@@ -17,7 +17,6 @@ import {
   busyRefusal,
   conversationRefusal,
   inspectDeliverySafety,
-  MAX_REPLY_CHARS,
   normalizeReplyText,
   recheckAutoDeliveryAllowed,
   refuseClaimed,
@@ -25,11 +24,7 @@ import {
   staleRefusal,
   unavailableRefusal,
 } from './autopilot-deliver-safety'
-import {
-  AUTOPILOT_ASSISTED_SENDER_ID,
-  AUTOPILOT_AUTO_SENDER_ID,
-  startClaimedTurn,
-} from './autopilot-deliver-turn'
+import { startClaimedTurn } from './autopilot-deliver-turn'
 import { buildExcerpt } from './autopilot-excerpt'
 import { defaultGateDeps } from './autopilot-gate'
 
@@ -42,7 +37,6 @@ import type { AutopilotDeliveryMode } from './autopilot-store'
 import type { Scope } from './proposal-store'
 import type { AgentConversation, AgentMessage } from '@/lib/agent/db'
 
-export { AUTOPILOT_ASSISTED_SENDER_ID, AUTOPILOT_AUTO_SENDER_ID, MAX_REPLY_CHARS }
 export type { AutopilotSendResult }
 
 const ACCEPT_TIMEOUT_MS = 20_000

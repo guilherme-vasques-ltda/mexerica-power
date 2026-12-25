@@ -72,7 +72,7 @@ export function ConnectionChecks({
         <Button
           type="button"
           size="sm"
-          variant="neutral"
+          variant="primary"
           disabled={!ready || disabled}
           onClick={() => void check('list')}
         >
@@ -81,7 +81,7 @@ export function ConnectionChecks({
         <Button
           type="button"
           size="sm"
-          variant="neutral"
+          variant="primary"
           disabled={!ready || disabled}
           onClick={() => void check('key')}
         >
@@ -130,7 +130,7 @@ export function ConnectionChecks({
       <Button
         type="button"
         size="sm"
-        variant="neutral"
+        variant="primary"
         disabled={!ready || disabled || !toolsAllowed || !fixedVisible || results.key === 'key'}
         onClick={() => void check('tools')}
       >

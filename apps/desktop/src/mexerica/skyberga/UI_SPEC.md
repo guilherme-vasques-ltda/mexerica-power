@@ -74,13 +74,22 @@ o overlay nativo, que usa as cinco cores fixas da marca (`brand/assets/logo/LEIA
 
 - `type: 'panel'`, sem moldura, transparente, não redimensionável, sem ícone no Dock.
   **[congelada]**
-- **Largura fixa de 392 pt.** A altura acompanha o conteúdo (de 132 a 460 pt) e cresce para o lado
-  oposto ao canto onde o HUD está preso.
+- **Largura fixa de 392 pt.** A altura acompanha o conteúdo (de 132 a 460 pt) e cresce para
+  baixo, a partir da barra.
 - A janela tem 28 pt de margem transparente para a sombra. Cliques na margem atravessam para o app
   de baixo.
 - Flutua sobre qualquer app, em todos os Spaces e sobre tela cheia.
-- **Posição padrão:** canto inferior direito da tela onde está o ponteiro, a 20 pt da área útil
-  (`visibleFrame`). Pode ser arrastado pelo cabeçalho. A posição é lembrada por tela.
+- **Posição padrão:** barra no centro do topo do monitor em que o Skyberga trabalha. O HUD abre para
+  baixo a partir dela. Pode ser arrastada, o lugar é lembrado por tela, e o duplo clique devolve ao
+  topo.
+- **Antes de enviar ou excluir de vez:** a barra não encolhe. Mostra o tipo ou a quantidade, o
+  destino único, a contagem de 3 s e **Cancelar** ao lado, acima da conversa. Para um formulário,
+  mostra o domínio confirmado pelo navegador, sem caminho, parâmetros nem dados a enviar.
+  O botão funciona desde o primeiro desenho. A contagem só começa depois que o tamanho da barra e
+  a posição de Cancelar se estabilizam com os controles visíveis. Pausar interrompe a
+  contagem. Continuar confere a janela e, nos apps do Mac em modo Agir, o rascunho da mensagem
+  antes de contar de novo. Parar encerra a sessão. Se a barra deixar de responder, o passo
+  não sai e o Live não atribui o cancelamento à pessoa. O cartão de aprovação continua separado.
 - **Não atrapalha:** se o anel ou o rótulo do overlay encostar no HUD, o HUD desliza para o canto
   oposto da mesma tela em 220 ms. Ele nunca cobre o alvo.
 - **Não aparece na captura:** o HUD e o overlay ficam fora do que o `cua-driver` e o recorte
@@ -157,20 +166,37 @@ Regras:
 - Se **Permitir o modo Agir** estiver desligado nas Configurações, a opção Agir fica apagada, com a
   dica “Ligue em Configurações › Skyberga”.
 - Na **primeira vez** neste Mac, escolher Agir abre uma confirmação dentro do HUD: “No modo Agir o
-  Skyberga move o mouse e digita por você. Você assume mexendo o mouse, e para tudo com Esc duas
-  vezes.” Botões **Ligar o Agir** e **Agora não**.
+  Skyberga move o mouse e digita por você. Mexer o seu mouse não o interrompe. Esc duas
+  vezes pausa. Parar encerra.” Botões **Ligar o Agir** e **Agora não**.
 - Agir → Mostre-me é imediato e cancela o que estava pendente.
 - Apagado durante `pointing` e nos erros sem sessão (`409`).
 
 ### 4.6 Parar e Retomar
 
-- **Parar** fica sempre no canto superior direito do HUD, em todos os estados com sessão viva.
+- **Parar** fica sempre na barra, ao lado de Pausar ou Continuar, em todos os estados com sessão viva.
   Mesmo lugar, mesmo tamanho (30 pt de altura), quadrado `status.danger` + “Parar”. Um clique para
   tudo, sem confirmação. **[congelada]**
+- **Continuar** aparece no lugar de Pausar e vale 500 ms depois de poder ser usado. Cliques seguidos
+  que começaram em Pausar nunca continuam: depois de um instante sem clicar, um clique novo vale. A
+  tecla mantida apertada não conta. Pausar vale na hora, menos no segundo clique de um clique duplo
+  em Continuar.
 - **`Esc` `Esc`** (duas vezes em 400 ms) para tudo de qualquer app. É fixo, não configurável.
 - **Retomar** só existe em `paused_human`, como botão primário dentro do aviso. O Skyberga **nunca**
   retoma sozinho: nem por tempo, nem quando o mouse para, nem ao soltar o atalho de apontar.
   **[congelada]**
+- **Pausando…** aparece até o trabalho no Chrome responder que parou; só então a barra diz
+  **Pausado**. Sem confirmação em 3 s, ou com recusa, a barra se abre com “Preciso de você” e “Não
+  consegui confirmar que parei no Chrome. Confira lá.” Se a confirmação chegar depois, volta a
+  **Pausado**. A pausa se renova a cada 20 s: uma renovação que acha trabalho no Chrome, ou três
+  seguidas sem resposta, também tira o **Pausado**. Continuar e Parar seguem disponíveis nos três casos.
+- **Trabalho em etapas:** a barra lê o registro das etapas, não o que o Bot disse. Na pausa, diz o que
+  falta enviar, salvar ou excluir (“Falta: Mensagem · Nota”). No fim, mostra cada um com a marca e o
+  texto do resultado da conversa: só diz enviado ou salvo quando o registro tem a prova; sem ela,
+  “Não confirmado”. Se parou em tela protegida, abre com “Preciso de você”. Com algo sem confirmação ou
+  tela protegida, a barra não encolhe até a pessoa tocar em “Entendi”, que só fecha o aviso; o que
+  falta confirmar vem primeiro. A próxima ação tira a lista, menos o
+  que ficou sem confirmação: isso volta até “Entendi”. Tudo some
+  em Parar. Nunca mostra o destino nem o texto.
 - Ao clicar em Retomar, o subtítulo vira **Retomando…** e a execução só é rearmada quando o
   ponteiro sai do HUD, ou depois de 600 ms parado. Esse intervalo impede que o próprio clique em
   Retomar seja lido como takeover. O teclado continua pausando na hora.
@@ -257,7 +283,10 @@ Enquanto o cartão espera, o overlay mostra o anel de pré-clique **parado** no 
 - O cartão **não recebe foco ao aparecer.** A pessoa pode estar digitando em outro app, e nenhum
   Enter dela chega aqui.
 - **Sem foco:** borda `line.control`, botões sem dica de tecla, e a nota “`⌃⇧Espaço` traz o foco.
-  Sem foco, Enter não aprova.” O clique do mouse nos botões funciona sempre.
+  Sem foco, Enter não aprova.” O clique do mouse funciona sem foco: em
+  Recusar, na hora; em Aprovar, 500 ms depois de o cartão aparecer.
+- O lugar das dicas de tecla e da nota fica sempre reservado: ganhar ou perder foco não move nem
+  redimensiona nenhum botão.
 - **Em foco** (clique no cartão ou `⌃⇧Espaço`): borda de 2 px em `action.primary`, subtítulo
   “Cartão em foco. Enter aprova, Esc recusa.”, e os botões ganham `↵` e `esc`.
 - O foco pousa no **contêiner do cartão**, não em um botão.
@@ -272,15 +301,19 @@ Enquanto o cartão espera, o overlay mostra o anel de pré-clique **parado** no 
 
 ### 5.3 Fim do cartão
 
-| Desfecho          | O que se vê                                                                                   |
-| ----------------- | --------------------------------------------------------------------------------------------- |
-| Aprovado          | O cartão vira uma linha “Aprovado. Conferindo o alvo…” e o HUD passa a `acting`.              |
-| Alvo mudou        | Linha “A tela mudou depois da aprovação. Nada foi feito.” + novo cartão, com nova contagem.   |
-| Recusado          | Linha “Recusado. Nada foi feito.” O HUD vai a `paused_human`.                                 |
-| Expirado          | Linha “A aprovação expirou. Nada foi feito.” + **Pedir de novo**. O HUD vai a `paused_human`. |
-| Parar ou takeover | O cartão some; vale o estado novo.                                                            |
+| Desfecho          | O que se vê                                                                                  |
+| ----------------- | -------------------------------------------------------------------------------------------- |
+| Aprovado          | O cartão vira uma linha “Aprovado. Conferindo o alvo…” e o HUD passa a `acting`.             |
+| Alvo mudou        | Linha “A tela mudou depois da aprovação. Nada foi feito.” + novo cartão, com nova contagem.  |
+| Recusado          | Linha “Recusado. Nada foi feito.” O HUD vai a `paused_human`.                                |
+| Expirado          | Linha “A aprovação expirou. Nada foi feito.” + **Pedir de novo**. Nada pausa: o resto segue. |
+| Parar ou takeover | O cartão some; vale o estado novo.                                                           |
 
 - O relógio que vale é o do processo principal (`expiresAt`). O cartão só desenha.
+- Pedido sem resposta: a barra mostra “Preciso de você” e que o passo não foi feito, até o próximo
+  pedido, uma pausa ou **Entendi**, que só fecha o aviso e não repete o passo. O texto aparece uma
+  vez só. No segundo seguido sem resposta, o Skyberga pausa até **Continuar**. Uma
+  resposta ou **Continuar** zera a conta. Ignorar nunca faz o passo nem tira da pausa.
 - Passar o ponteiro por cima **não** pausa a contagem.
 - Nos últimos 5 s o texto da contagem fica em `status.attention`, peso 700.
 - Sem som na v1.
@@ -712,7 +745,7 @@ Configurações e na dica do chip.
 | Expires in {n} s                                                | Expira em {n} s                                           |
 | Card in focus. Enter approves, Esc declines.                    | Cartão em foco. Enter aprova, Esc recusa.                 |
 | Without focus, Enter does not approve.                          | Sem foco, Enter não aprova.                               |
-| Move the mouse or type to take over.                            | Mexa o mouse ou tecle para assumir.                       |
+| Esc twice pauses. Stop ends it.                                 | Esc duas vezes pausa. Parar encerra.                      |
 | This Mac is already in use                                      | Este Mac já está em uso                                   |
 | I do not act in this app                                        | Não ajo neste app                                         |
 | Your own key is not responding                                  | Chave própria sem resposta                                |
@@ -874,8 +907,7 @@ e o comportamento quando ela falta.
   janela precisa seguir esse tamanho: o cartão de aprovação e os avisos não cabem em 190 pt.
 - **Foco.** `onFocusRequest` traz o destino que o processo principal escolheu, e só ele recebe o
   teclado (seção 17).
-- **Retomar.** Só o `canResume` do snapshot liga o botão. Uma pausa sem esse campo (processo
-  principal antigo) aparece com **Retomar** desligado. Nada retoma sozinho.
+- **Retomar.** Só o `canResume` do snapshot liga o botão. Nada retoma sozinho.
 - **Tentar de novo.** Sem sessão, pede `start`. Com a sessão em erro, manda `resume`; quem decide é
   o processo principal.
 - **Agir.** Fica desligado até as Configurações responderem que o modo é permitido. Não saber não
@@ -1160,7 +1192,7 @@ seções anteriores mudou de regra.
   não volta. O aceite é conferido de novo no clique.
 - Voltar para Mostre-me nunca pergunta e derruba uma pergunta aberta.
 - No Segundo plano o painel diz “Agindo em segundo plano no {app}” e “Seu mouse e seu teclado
-  continuam com você. Parar, ou Esc duas vezes, encerra.”
+  continuam com você. Esc duas vezes pausa. Parar encerra.”
 - O cartão de aprovação ganha a linha **Modo**, com o nome e o que o modo faz.
 
 ### 20.3 Evidência depois da ação
@@ -1432,6 +1464,11 @@ Faixa entre o corpo e o composer, com borda Laranja:
   (`liveMs`, `spentMicroUsd`, `capMicroUsd`); sem esses campos, não aparece nada inventado. A
   partir de 80% do teto, o texto fica âmbar (`text-status-warning`) e ganha “Perto do teto”.
   A dica diz “Estimativa. O provedor cobra na sua conta.”
+- **Pergunta do teto** (`data-live-notice="cap"`), a partir de 80%: “Permitir mais US$ 1,00” ou
+  “Manter o teto”. A barra abre sozinha. Sem resposta, vale o teto. O sim vale um passo, só para a
+  sessão no ar, até o teto máximo do app, e não muda o valor em Configurações. Mudar o teto em
+  Configurações zera o que foi permitido a mais. O clique só vale depois de 500 ms na tela. No teto,
+  o texto cita as duas saídas: permitir mais nesta sessão ou aumentar em Configurações.
 
 ### 22.3.1 Fora do painel: barra de menus do Mac
 
@@ -1458,21 +1495,21 @@ frente, ele continua ouvindo e a imagem espera a próxima janela. Um quadro que 
 Quando uma pausa já explica por que o `startLive` foi recusado, o aviso de erro dessa recusa não
 aparece junto.
 
-| `pausedReason`          | Título                                           | Botões                                  |
-| ----------------------- | ------------------------------------------------ | --------------------------------------- |
-| `protected_app`         | Live pausado: app protegido                      | Continuar o Live, Encerrar o Live       |
-| `secure_input`          | Live pausado: campo de senha                     | Continuar o Live, Encerrar o Live       |
-| `user_interrupted`      | Live pausado: você interrompeu                   | Continuar o Live, Encerrar o Live       |
-| `mic_muted`             | Live pausado: microfone silenciado               | Reativar microfone, Encerrar o Live     |
-| `mic_permission`        | Live pausado: permissão do microfone             | Continuar o Live, Encerrar o Live       |
-| `mic_unavailable`       | Live pausado: microfone indisponível             | Continuar o Live, Encerrar o Live       |
-| `audio_failed`          | Live pausado: falha de áudio neste Mac           | Continuar o Live, Encerrar o Live       |
-| `window_lost`           | Live pausado: perdi a janela                     | Continuar o Live, Encerrar o Live       |
-| `screen_permission`     | Live pausado: Gravação de Tela desligada         | Abrir Gravação de Tela, Encerrar o Live |
-| `provider_disconnected` | Live pausado: {provedor} desconectou             | Continuar o Live, Encerrar o Live       |
-| `consent_revoked`       | Live pausado: permissão retirada                 | Abrir Configurações, Encerrar o Live    |
-| `cost_cap`              | Live pausado: teto de custo atingido             | Abrir Configurações, Encerrar o Live    |
-| `usage_unavailable`     | Live pausado: {provedor} parou de informar o uso | Continuar o Live, Encerrar o Live       |
+| `pausedReason`          | Título                                           | Botões                                                       |
+| ----------------------- | ------------------------------------------------ | ------------------------------------------------------------ |
+| `protected_app`         | Live pausado: app protegido                      | Continuar o Live, Encerrar o Live                            |
+| `secure_input`          | Live pausado: campo de senha                     | Continuar o Live, Encerrar o Live                            |
+| `user_interrupted`      | Live pausado: você interrompeu                   | Continuar o Live, Encerrar o Live                            |
+| `mic_muted`             | Live pausado: microfone silenciado               | Reativar microfone, Encerrar o Live                          |
+| `mic_permission`        | Live pausado: permissão do microfone             | Continuar o Live, Encerrar o Live                            |
+| `mic_unavailable`       | Live pausado: microfone indisponível             | Continuar o Live, Encerrar o Live                            |
+| `audio_failed`          | Live pausado: falha de áudio neste Mac           | Continuar o Live, Encerrar o Live                            |
+| `window_lost`           | Live pausado: perdi a janela                     | Continuar o Live, Encerrar o Live                            |
+| `screen_permission`     | Live pausado: Gravação de Tela desligada         | Abrir Gravação de Tela, Encerrar o Live                      |
+| `provider_disconnected` | Live pausado: {provedor} desconectou             | Continuar o Live, Encerrar o Live                            |
+| `consent_revoked`       | Live pausado: permissão retirada                 | Abrir Configurações, Encerrar o Live                         |
+| `cost_cap`              | Live pausado: teto de custo atingido             | Permitir mais US$ 1,00, Abrir Configurações, Encerrar o Live |
+| `usage_unavailable`     | Live pausado: {provedor} parou de informar o uso | Continuar o Live, Encerrar o Live                            |
 
 - **Continuar o Live** é um `startLive` novo, com a mesma configuração, e só por clique. Nada
   retoma sozinho, nem quando a causa some, exceto `screen_permission`: o Main pergunta de novo ao

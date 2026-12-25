@@ -80,10 +80,7 @@ export function guardedMemoryTools(
 
           if (name === 'save_memory') {
             const attended = !byOwnerPost || (await turn.ownerPost?.().catch(() => false))
-            const verdict = guardMemoryChange({
-              turn: attended ? 'attended' : 'unattended',
-              action: 'write',
-            })
+            const verdict = guardMemoryChange({ turn: attended ? 'attended' : 'unattended' })
 
             if (!verdict.allow) return { ok: false, error: verdict.reason }
           }

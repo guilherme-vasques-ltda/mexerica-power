@@ -7,7 +7,6 @@ import { randomUUID } from 'node:crypto'
 
 import * as agentDb from '@/lib/agent/db'
 import { trackAgentProducer } from '@/lib/agent/producer-drain'
-import { withoutEmptyTurnSentinel } from '@/lib/claude-code-preview/empty-turn'
 import {
   createPreviewAssistantPartAccumulator,
   interruptToolSteps,
@@ -16,6 +15,7 @@ import {
 import { logError } from '@/lib/observability'
 import { clearOrReleaseHandoffTurn } from '@/mexerica/handoff-turn-fence'
 import { permissionAfterPluginRead } from '@/mexerica/plugins/turn-guard'
+import { autonomousReplyParts } from '@/mexerica/run-proof/autonomous'
 
 import { settleHandedOnTurn } from './chat-preview-empty-reply'
 import { CONNECTION_LOST_TOOL_ERROR } from './chat-preview-handoff'
@@ -30,7 +30,7 @@ import type { handleOpenAbPermissionRequest } from '@/lib/claude-code-preview/op
 import type { PreviewAgentUpdate } from '@/lib/claude-code-preview/preview-agent-update'
 import type { PreviewToolStep } from '@/lib/claude-code-preview/preview-transcript'
 import type { KnownTool } from '@/lib/claude-code-preview/unattended-permission'
-import type { UIMessage } from 'ai'
+import type { RunProofParts } from '@/mexerica/run-proof/autonomous'
 
 type AutonomousTurn = {
   messageId: string
@@ -40,9 +40,8 @@ type AutonomousTurn = {
   handleTool: (update: Extract<PreviewAgentUpdate, { kind: 'tool' }>) => void
   showPlan: (update: Extract<PreviewAgentUpdate, { kind: 'plan' }>) => string
   toolSteps: () => PreviewToolStep[]
+  proof?: RunProofParts
   knownTool?: (toolCallId: string) => KnownTool | undefined
-  text: string
-  reasoning: string
   orderedParts: ReturnType<typeof createPreviewAssistantPartAccumulator>
 }
 
@@ -50,7 +49,7 @@ type AutonomousTurnDeps = {
   begin: (
     context: ClaudeCodeAutonomousContext,
     messageId: string,
-  ) => Omit<AutonomousTurn, 'messageId' | 'context' | 'text' | 'reasoning' | 'orderedParts'>
+  ) => Omit<AutonomousTurn, 'messageId' | 'context' | 'orderedParts'>
   authorize?: typeof handleOpenAbPermissionRequest
 }
 
@@ -73,8 +72,6 @@ function beginTurn(context: ClaudeCodeAutonomousContext, deps: AutonomousTurnDep
       ...(context.handedOffTurnKey ? { handedOffTurnKey: context.handedOffTurnKey } : {}),
       ...(context.handoffAdoptionId ? { handoffAdoptionId: context.handoffAdoptionId } : {}),
     },
-    text: '',
-    reasoning: '',
     orderedParts: createPreviewAssistantPartAccumulator(),
   }
 }
@@ -97,10 +94,8 @@ async function finishTurn(
   } = turn.context
   const steps =
     interrupted || toolError ? interruptToolSteps(turn.toolSteps(), toolError) : turn.toolSteps()
-  const parts = [
-    ...withoutEmptyTurnSentinel(turn.orderedParts.materialize(steps)),
-    ...(interrupted ? [interrupted as unknown as UIMessage['parts'][number]] : []),
-  ]
+  const said = turn.orderedParts.materialize(steps)
+  const parts = autonomousReplyParts(said, { proof: turn.proof, interrupted, toolError })
   const empty = handedOffTurnKey ? await settleHandedOnTurn(turn, parts, outcome) : {}
 
   // Clear handedOffTurnKey / adoption lease BEFORE releasing the run and BEFORE awaiting transcript storage,
@@ -252,7 +247,6 @@ export function createClaudeCodeAutonomousUpdateHandler(deps: AutonomousTurnDeps
       const turn = openTurn(update)
 
       if (update.update.kind === 'text') {
-        turn.text += update.update.text
         if (turn.orderedParts.appendText(update.update.text, update.update)) {
           turn.emit({
             type: 'text-start',
@@ -262,7 +256,6 @@ export function createClaudeCodeAutonomousUpdateHandler(deps: AutonomousTurnDeps
         }
         turn.emit({ type: 'text-delta', delta: update.update.text })
       } else if (update.update.update.kind === 'thought') {
-        turn.reasoning += update.update.update.text
         turn.orderedParts.appendReasoning(update.update.update.text)
         turn.emit({ type: 'reasoning-delta', delta: update.update.update.text })
       } else if (update.update.update.kind === 'plan') {

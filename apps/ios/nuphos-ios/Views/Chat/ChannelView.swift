@@ -158,6 +158,7 @@ struct ChannelView: View {
                 MexericaWhatsappCard(bot: bot)
                 PlanStatusCard(bot: bot)
                 BotToolsCard(bot: bot)
+                BotInterviewCard(bot: bot, name: title)
                 BotInitiativeCard(bot: bot)
             }
         }
@@ -168,7 +169,9 @@ struct ChannelView: View {
         .sheet(isPresented: Binding(get: { editingBot != nil }, set: { if !$0 { editingBot = nil } })) {
             let row = store.bots.first { $0.sessionId == bot.sessionId }
             EditBotSheet(title: title, avatar: row?.avatar ?? agent?.avatar ?? "", background: row?.avatarBackground ?? agent?.avatarBackground,
-                         instructions: row?.instructions) { name, face, text in
+                         instructions: row?.instructions,
+                         versions: InstructionVersionsAPI(token: store.token, teamId: bot.teamId, botId: bot.sessionId),
+                         onRestored: { _ in Task { await store.reload(afterChange: true) } }) { name, face, text in
                 try await store.saveBot(bot.sessionId, title: name, face: face, instructions: text)
             }
         }
@@ -531,6 +534,7 @@ struct ChannelView: View {
                     refresh: { await store.loadMentionableSessions(teamId: channel.teamId) }
                 ),
                 voiceTeamId: channel.teamId,
+                compactChat: channel.channelId,
                 recipient: channel.title,
                 focusRequest: replyFocus,
                 onSend: { submission in

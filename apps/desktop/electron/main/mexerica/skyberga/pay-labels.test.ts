@@ -1,0 +1,128 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+
+import { paysNow } from './pay-labels.ts'
+
+/** The labels read the wrong way. */
+const wrong = (labels: string, pays: boolean, link = false) =>
+  labels.split('|').filter((label) => paysNow(label, link) !== pays)
+
+test('a button that finishes a purchase or a transfer is known in every language covered', () => {
+  assert.deepEqual(
+    wrong(
+      'Pay $10|Place your order|Confirm purchase|Confirm order|Purchase|Send payment|Make a payment|Complete your purchase|Transfer $500|Confirm transfer|Buy for $5',
+      true,
+    ),
+    [],
+  )
+  assert.deepEqual(
+    wrong(
+      'Concluir compra|Concluir a compra|Finalizar minha compra|Concluir pedido|Confirmar pedido|Realizar pagamento|Efetuar pagamento|Fazer transferência|Transferir agora|Confirmar transferência|Confirmar Pix|Comprar por R$ 50|Comprar!',
+      true,
+    ),
+    [],
+  )
+  assert.deepEqual(
+    wrong(
+      'Confirmar la compra|Realizar pago|Tramitar pedido|Confirmar transferencia|Hacer una transferencia',
+      true,
+    ),
+    [],
+  )
+  assert.deepEqual(
+    wrong(
+      'Valider la commande|Confirmer le paiement|Confirmer le virement|Commander|Conferma ordine|Conferma pagamento|Conferma il bonifico',
+      true,
+    ),
+    [],
+  )
+  assert.deepEqual(
+    wrong(
+      'Jetzt bestellen|Bestellung abschließen|Zahlung bestätigen|Zahlungs\u00adpflichtig bestellen|Überweisung ausführen',
+      true,
+    ),
+    [],
+  )
+  assert.deepEqual(
+    wrong(
+      'Potwierdź zakup|Złóż zamówienie|Potwierdź przelew|Подтвердить заказ|Подтвердить платеж|Підтвердити оплату|Підтвердити переказ',
+      true,
+    ),
+    [],
+  )
+  assert.deepEqual(
+    wrong(
+      'Konfirmasi pembayaran|Buat pesanan|Transfer sekarang|भुगतान की पुष्टि करें|ऑर्डर करें|অর্ডার নিশ্চিত করুন|ادائیگی کی تصدیق کریں',
+      true,
+    ),
+    [],
+  )
+  assert.deepEqual(
+    wrong(
+      '購入する|購入を確定|注文する|결제 확인|송금하기|ยืนยันการชำระเงิน|โอนเงิน|确认支付|确认转账|確認訂單',
+      true,
+    ),
+    [],
+  )
+})
+
+test('buying with one click and sending an amount pay, and sending anything else does not', () => {
+  assert.deepEqual(
+    wrong(
+      "Comprar com 1 clique|Comprar ya|Bestellung abschicken|Envoyer de l'argent|Send $50|Enviar R$ 50,00|付款",
+      true,
+    ),
+    [],
+  )
+  assert.deepEqual(
+    wrong('Send|Send 2 files|Enviar|Enviar 3 fotos|Abschicken|Envoyer|付款方式', false),
+    [],
+  )
+})
+
+test('ordinary words around shopping, files and forms stay free', () => {
+  assert.deepEqual(
+    wrong(
+      'Confirm|Complete|Confirm email|Order history|Sort order|My orders|Purchase history|Payment methods|Transfer file|Confirm file transfer|Transfer ownership|Place|Make a copy|Send message|Add to cart|Buyer guide',
+      false,
+    ),
+    [],
+  )
+  assert.deepEqual(
+    wrong(
+      'Confirmar|Concluir|Concluir tarefa|Confirmar presença|Meus pedidos|Ver pedido|Lista de compras|Formas de pagamento|Transferir arquivo|Confirmar transferência de arquivo|Realizar busca|Fazer login|Adicionar ao carrinho|Enviar',
+      false,
+    ),
+    [],
+  )
+  assert.deepEqual(
+    wrong(
+      'Confirmar correo|Mis pedidos|Ver el pedido|Métodos de pago|Hacer clic|Valider|Confirmer|Mes commandes|Moyens de paiement|Conferma|I miei ordini|Metodi di pagamento',
+      false,
+    ),
+    [],
+  )
+  assert.deepEqual(
+    wrong(
+      'Bestätigen|Meine Bestellungen|Zahlungsarten|Abschließen|Potwierdź|Moje zamówienia|Подтвердить|Мои заказы|Підтвердити|Мої замовлення|Konfirmasi|Pesanan saya|Kirim pesan',
+      false,
+    ),
+    [],
+  )
+  assert.deepEqual(
+    wrong(
+      'पुष्टि करें|मेरे ऑर्डर|নিশ্চিত করুন|تصدیق کریں|購入履歴|注文履歴|주문 내역|결제 수단|ยืนยัน|确认|购买记录|我的订单|訂單記錄',
+      false,
+    ),
+    [],
+  )
+})
+
+test('a link or a plain text only counts from its start', () => {
+  assert.deepEqual(wrong('Confirm purchase|Concluir compra', true, true), [])
+  assert.deepEqual(
+    wrong('How to confirm purchase details|Como concluir compra com desconto', false, true),
+    [],
+  )
+})

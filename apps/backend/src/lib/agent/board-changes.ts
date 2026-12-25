@@ -1,6 +1,6 @@
 import { boards } from '@/models/boards'
 
-import { teamChangeWatcher } from './team-change-watcher'
+import { CHANGE_WAIT_MS, teamChangeWatcher } from './team-change-watcher'
 
 import type { Board } from '@/models/boards'
 
@@ -11,7 +11,7 @@ export const onBoardChange = teamChangeWatcher<Board, string>(
         { $match: { operationType: { $in: ['insert', 'update', 'replace'] } } },
         { $project: { 'fullDocument.teamId': 1, 'fullDocument._id': 1 } },
       ],
-      { fullDocument: 'updateLookup' },
+      { fullDocument: 'updateLookup', maxAwaitTimeMS: CHANGE_WAIT_MS },
     ),
   'agent.board_changes',
   (event, publishToTeam) => {

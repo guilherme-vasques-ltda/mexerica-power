@@ -229,7 +229,7 @@ class BotsPageFixtureDeviceTest {
         compose.onNodeWithText("Diana: Shipping today").assertExists()
     }
 
-    @Test fun aLongPreviewWrapsOntoTwoLinesBeforeItIsCut() {
+    @Test fun aLongPreviewIsCutAfterOneLine() {
         val long = "Moved the staging rollout to Thursday so the database migration can finish first, and asked the on-call " +
             "team to watch the error rate after it ships. The checklist is pinned in the release chat for everyone."
         chats = "${oneOnOne.replace("Ready when you are", long)},$group"
@@ -248,8 +248,8 @@ class BotsPageFixtureDeviceTest {
         val layouts = mutableListOf<androidx.compose.ui.text.TextLayoutResult>()
         // The row merges its texts, so read the preview's own node rather than the row's first text, its title.
         compose.onNodeWithText(long, useUnmergedTree = true).performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.GetTextLayoutResult) { it(layouts) }
-        assertEquals("The preview takes two lines", 2, layouts.single().lineCount)
-        assertTrue("and is cut after them", layouts.single().hasVisualOverflow)
+        assertEquals("The preview takes one line", 1, layouts.single().lineCount)
+        assertTrue("and is cut after it", layouts.single().hasVisualOverflow)
         // As on iOS, the chevron follows the time on the name's line, above the preview.
         val name = compose.onNode(hasText("Ada") and hasAnyAncestor(hasTestTag("chat-row:chat-bot")), useUnmergedTree = true)
             .fetchSemanticsNode().boundsInRoot

@@ -3,7 +3,6 @@
 import { Hono } from 'hono'
 import { getCookie } from 'hono/cookie'
 
-import { config } from '@/config'
 import { AppError } from '@/lib/errors'
 import { authenticateSession } from '@/lib/identity/auth'
 import { decideDeviceLogin, findPendingDeviceLogin } from '@/lib/identity/device-login'
@@ -73,7 +72,8 @@ const RETURN_PATHS = new Set([DEVICE_PAGE_PATH, CONSENT_PATH, MANAGE_PATH])
 
 /** Only a return to these pages survives sign-in, so the parameter cannot redirect anywhere else. */
 export function safeNext(raw: unknown): string | undefined {
-  if (typeof raw !== 'string' || raw.length > 200) return undefined
+  if (typeof raw !== 'string' || raw.length > 200 || !URL.canParse(raw, 'http://local'))
+    return undefined
   const url = new URL(raw, 'http://local')
 
   if (url.origin !== 'http://local' || !RETURN_PATHS.has(url.pathname)) return undefined

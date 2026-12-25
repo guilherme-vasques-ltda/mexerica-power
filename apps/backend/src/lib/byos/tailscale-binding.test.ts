@@ -3,7 +3,7 @@ import { ObjectId } from 'mongodb'
 
 import { AppError } from '@/lib/errors'
 
-import { isFederatedTailscaleBinding, tailscaleAuthHandle } from './tailscale-binding'
+import { tailscaleAuthHandle } from './tailscale-binding'
 
 const teamId = new ObjectId('507f1f77bcf86cd799439011')
 
@@ -54,12 +54,5 @@ describe('tailscaleAuthHandle', () => {
 
   test('refuses a binding carrying neither credential', () => {
     expect(() => tailscaleAuthHandle({ clientId: 'abc123' }, teamId)).toThrow(AppError)
-  })
-})
-
-describe('isFederatedTailscaleBinding', () => {
-  test('distinguishes the two binding shapes', () => {
-    expect(isFederatedTailscaleBinding({ clientId: 'a', federation: { audience: 'x' } })).toBe(true)
-    expect(isFederatedTailscaleBinding({ clientId: 'a' })).toBe(false)
   })
 })

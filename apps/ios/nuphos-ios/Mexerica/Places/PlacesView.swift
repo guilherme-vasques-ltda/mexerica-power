@@ -2,7 +2,27 @@
 import MapKit
 import SwiftUI
 
-/// Settings → Places: the saved spots, what was last noticed at each, and the permission it takes.
+/// Why an automation by place needs "Always", said before iOS asks, and the button that asks. Shown only
+/// where an automation is waiting for it.
+struct PlacePermission: View {
+    private let monitor = PlaceMonitor.shared
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text("Allow location always").font(.headline).foregroundStyle(Theme.heading)
+            Text("Automations by place start when you arrive or leave, even with the app closed. To notice it, iOS needs location set to Always, with Precise Location on.")
+                .font(.subheadline).foregroundStyle(Theme.body)
+            Text("The iPhone tells Mexerica only when you arrive or leave. Nobody follows your way.")
+                .font(.subheadline).foregroundStyle(Theme.body)
+            Button { monitor.allow() } label: { monitor.access == .ask ? Text("Continue") : Text("Open Settings") }
+                .prominentButton()
+                .accessibilityIdentifier("places.allow")
+        }
+        .padding(.vertical, 6)
+    }
+}
+
+/// Settings → Places: the saved spots and what was last noticed at each.
 struct PlacesView: View {
     /// What the sheet is open for. One sheet on the whole list: on a section, which is several rows, it never opens.
     private enum Editing: Identifiable {
@@ -16,7 +36,9 @@ struct PlacesView: View {
 
     var body: some View {
         List {
-            if monitor.access != .ready { permission }
+            if monitor.access != .ready, !monitor.book.watched.isEmpty {
+                Section { PlacePermission() }.listRowBackground(Theme.surface)
+            }
             places
         }
         .listRowSeparator(.hidden)
@@ -30,7 +52,7 @@ struct PlacesView: View {
     private var places: some View {
         Section {
             if monitor.book.places.isEmpty {
-                Text("Save where you work, study or live, and Mexerica notices when you arrive and when you leave.")
+                Text("Save where you work, study or live, and an automation can start when you arrive or leave.")
                     .foregroundStyle(Theme.body)
             }
             ForEach(monitor.book.places) { place in
@@ -42,25 +64,9 @@ struct PlacesView: View {
                 .accessibilityIdentifier("places.add")
         } footer: {
             VStack(alignment: .leading, spacing: 8) {
-                Text("Your places and visits stay on this device. They are not sent to Mexerica or to your Bots, and signing out erases them.")
-                Text("Automations by place are not available yet.")
+                Text("Your places stay on this device. Mexerica only learns which automation started, and whether you arrived or left. Signing out erases your places.")
                 if monitor.book.isFull { Text("You can save up to 20 places.") }
             }
-        }
-        .listRowBackground(Theme.surface)
-    }
-
-    private var permission: some View {
-        Section {
-            VStack(alignment: .leading, spacing: 10) {
-                Text("Allow location always").font(.headline).foregroundStyle(Theme.heading)
-                Text("To notice an arrival with the app closed, iOS needs location set to Always, with Precise Location on.")
-                    .font(.subheadline).foregroundStyle(Theme.body)
-                Button { monitor.allow() } label: { monitor.access == .ask ? Text("Continue") : Text("Open Settings") }
-                    .prominentButton()
-                    .accessibilityIdentifier("places.allow")
-            }
-            .padding(.vertical, 6)
         }
         .listRowBackground(Theme.surface)
     }
@@ -82,16 +88,18 @@ struct PlacesView: View {
         return switch place.lastVisit {
         case .arrived(let date): String(localized: "Arrived \(ago(date))")
         case .left(let date): String(localized: "Left \(ago(date))")
-        case nil: String(localized: "No visits yet")
+        case nil: monitor.book.automations.contains { $0.placeId == place.id }
+            ? String(localized: "No visits yet") : String(localized: "No automation uses it")
         }
     }
 }
 
-/// Adds or changes one place: a name, the pin at the middle of the map, and what to notice.
-private struct PlaceEditor: View {
+/// Adds or changes one place: a name and the pin at the middle of the map.
+struct PlaceEditor: View {
     @Environment(\.dismiss) private var dismiss
     private let monitor = PlaceMonitor.shared
     private let isNew: Bool
+    private let saved: (SavedPlace) -> Void
 
     @State private var place: SavedPlace
     /// Where the map is centred, nil for a new place until the person picks a spot.
@@ -101,9 +109,11 @@ private struct PlaceEditor: View {
     @State private var found: [MKMapItem] = []
     @State private var searched = false
     @State private var failed = false
+    @State private var deleting = false
 
-    init(place: SavedPlace?) {
+    init(place: SavedPlace?, saved: @escaping (SavedPlace) -> Void = { _ in }) {
         isNew = place == nil
+        self.saved = saved
         _place = State(initialValue: place ?? SavedPlace(name: "", latitude: 0, longitude: 0))
         let spot = place.map { CLLocationCoordinate2D(latitude: $0.latitude, longitude: $0.longitude) }
         _spot = State(initialValue: spot)
@@ -127,20 +137,19 @@ private struct PlaceEditor: View {
 
                 spotSection
 
-                Section {
-                    Toggle("When I arrive", isOn: $place.arrivals)
-                    Toggle("When I leave", isOn: $place.departures)
-                }
-                .listRowBackground(Theme.surface)
-
                 if !isNew {
                     Section {
-                        Button("Delete place", role: .destructive) { if monitor.remove(place.id) { dismiss() } else { failed = true } }
+                        Button("Delete place", role: .destructive) { deleting = true }
+                            .foregroundStyle(Theme.danger)
+                            .confirmationDialog(Text("Delete “\(place.name)”?"), isPresented: $deleting, titleVisibility: .visible) {
+                                Button("Delete place", role: .destructive) { if monitor.remove(place.id) { dismiss() } else { failed = true } }
+                            } message: {
+                                Text("Automations that start here will ask for another place.")
+                            }
                     }
                     .listRowBackground(Theme.surface)
                 }
             }
-            .toggleStyle(SwitchColor())
             .scrollContentBackground(.hidden)
             .background(Theme.canvas)
             .navigationTitle(isNew ? Text("New place") : Text("Edit place"))
@@ -248,7 +257,7 @@ private struct PlaceEditor: View {
             place.latitude = spot.latitude
             place.longitude = spot.longitude
         }
-        if monitor.save(place) { dismiss() } else { failed = true }
+        if monitor.save(place) { saved(place); dismiss() } else { failed = true }
     }
 }
 #endif

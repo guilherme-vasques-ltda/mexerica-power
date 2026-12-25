@@ -57,7 +57,7 @@ export function toUiMessages(messages: Message[]): unknown[] {
         if (p.type === 'memory-ingest') return []
         if (p.type === 'memory-provenance') return []
         if (p.type === 'turn-interrupted') return []
-        if (p.type === 'data-mexerica-turn') return []
+        if (p.type === 'data-mexerica-turn' || p.type === 'data-mexerica-proof') return []
         // Runtime-acknowledged user input must survive subsequent transcript syncs.
         if (
           p.type === 'data-steering' ||
@@ -114,7 +114,7 @@ export function toPersistedMessages(messages: Message[]): AgentPersistedMessage[
       id: message.id,
       ...(message.metadata ? { metadata: message.metadata } : {}),
       role: message.role,
-      parts: message.parts.flatMap((part) => {
+      parts: message.parts.flatMap((part): Message['parts'] => {
         if (part.type === 'memory-ingest' && isHiddenMemoryIngestPart(part)) return []
         if (part.type !== 'tool' || part.liveOutput === undefined) return [part]
         // Running stdout/stderr is replayable transport state, not transcript

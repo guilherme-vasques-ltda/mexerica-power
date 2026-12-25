@@ -4,6 +4,8 @@ import { ObjectId } from 'mongodb'
 import { z } from 'zod'
 
 import { urlForReader } from '@/lib/byos/redact-url'
+import { encryptCustomMcpSecret } from '@/lib/byos/secrets'
+import { withTransaction } from '@/lib/db'
 import { AppError } from '@/lib/errors'
 import { probeRemoteMcpServer } from '@/lib/mcp/probe'
 import { teamMcpServers } from '@/lib/mcp/team-servers'
@@ -11,17 +13,23 @@ import { parseObjectId } from '@/lib/objectid'
 import { zv } from '@/lib/validate'
 import { chatConnectAvailable } from '@/mexerica/chat-connect'
 import { retestChatMcp } from '@/mexerica/chat-mcp-status'
+import { ensureConnectionPolicyIndexes } from '@/mexerica/connection-policy-store'
 import { resolveLanguage } from '@/mexerica/error-copy'
 import { forgetDeviceGrant } from '@/mexerica/mcp-assist/grants'
 import { invalidateMcpPromptsCache } from '@/mexerica/mcp-extras/prompts-client'
-import { queryRegistrationRevision } from '@/mexerica/mcp-query-profile'
+import {
+  leavesMintlify,
+  mintlifyRegistrationRevision,
+  queryRegistrationRevision,
+} from '@/mexerica/mcp-query-profile'
+import { closeAfterMintlify } from '@/mexerica/mintlify-registration'
 import { requireTeamRole } from '@/middleware/auth'
+import { sealHeaders } from '@/routes/stored-headers'
 
 import {
   createSchema,
   probeSchema,
   resolveProbeHeaders,
-  sealHeaders,
   updateSchema,
   view,
 } from './team-mcp-servers-schema'
@@ -30,6 +38,7 @@ import type { EncryptedSecret } from '@/lib/byos/secrets'
 import type { McpProbeInput, McpProbeResult } from '@/lib/mcp/probe'
 import type { TeamMcpServer } from '@/lib/mcp/team-servers'
 import type { TeamAuthVariables } from '@/middleware/auth'
+import type { ClientSession } from 'mongodb'
 
 const MAX_MCP_SERVERS = 20
 
@@ -73,10 +82,10 @@ function resolveUpdatedHeaders(
   urlChanged: boolean,
 ): { name: string; value: EncryptedSecret }[] | undefined {
   if (urlChanged) {
-    return headers ? sealHeaders([], headers) : []
+    return headers ? sealHeaders([], headers, encryptCustomMcpSecret) : []
   }
 
-  return headers ? sealHeaders(server.headers, headers) : undefined
+  return headers ? sealHeaders(server.headers, headers, encryptCustomMcpSecret) : undefined
 }
 
 export type TeamMcpServersRouteDeps = {
@@ -167,7 +176,7 @@ export function createTeamMcpServersRoutes(deps: TeamMcpServersRouteDeps = {}) {
       teamId,
       name: input.name,
       url: input.url,
-      headers: sealHeaders([], input.headers),
+      headers: sealHeaders([], input.headers, encryptCustomMcpSecret),
       createdBy: c.get('userId'),
       createdAt: now,
       updatedAt: now,
@@ -175,6 +184,9 @@ export function createTeamMcpServersRoutes(deps: TeamMcpServersRouteDeps = {}) {
     const revision = queryRegistrationRevision(server, server.url)
 
     if (revision) server.mexericaQueryRevision = revision
+    const mintlifyRevision = mintlifyRegistrationRevision(server.url)
+
+    if (mintlifyRevision) server.mexericaMintlifyRevision = mintlifyRevision
 
     try {
       await teamMcpServers().insertOne(server)
@@ -205,10 +217,13 @@ export function createTeamMcpServersRoutes(deps: TeamMcpServersRouteDeps = {}) {
       urlChanged || headers !== undefined || !server.mexericaQueryRevision
         ? queryRegistrationRevision(server, rest.url ?? server.url)
         : undefined
-    let updated: TeamMcpServer | null
-
-    try {
-      updated = await teamMcpServers().findOneAndUpdate(
+    const mintlifyRevision =
+      urlChanged || headers !== undefined
+        ? mintlifyRegistrationRevision(rest.url ?? server.url)
+        : undefined
+    let updated: TeamMcpServer | null = null
+    const save = (session?: ClientSession) =>
+      teamMcpServers().findOneAndUpdate(
         {
           _id: server._id,
           teamId: server.teamId,
@@ -219,11 +234,21 @@ export function createTeamMcpServersRoutes(deps: TeamMcpServersRouteDeps = {}) {
             ...rest,
             ...(nextHeaders !== undefined ? { headers: nextHeaders } : {}),
             ...(revision ? { mexericaQueryRevision: revision } : {}),
+            ...(mintlifyRevision ? { mexericaMintlifyRevision: mintlifyRevision } : {}),
             updatedAt: new Date(Math.max(Date.now(), server.updatedAt.getTime() + 1)),
           },
         },
-        { returnDocument: 'after' },
+        { returnDocument: 'after', session },
       )
+
+    try {
+      if (leavesMintlify(server, rest.url ?? server.url)) {
+        await ensureConnectionPolicyIndexes()
+        await withTransaction(async (session) => {
+          updated = await save(session)
+          if (updated) await closeAfterMintlify(server, c.get('userId'), session)
+        })
+      } else updated = await save()
     } catch (err) {
       if (isDuplicateKeyError(err)) {
         throw new AppError(

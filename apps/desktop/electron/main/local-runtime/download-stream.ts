@@ -7,7 +7,7 @@ import { dirname, isAbsolute, join } from 'node:path'
 import { Readable, Transform } from 'node:stream'
 import { pipeline } from 'node:stream/promises'
 
-import type { SocketEvent, SocketLike } from './tunnel-client.ts'
+import { LocalStream } from './local-stream.ts'
 
 type Request = { url: string; size: number; path: string; overwrite: boolean }
 
@@ -57,28 +57,15 @@ const reason = (error: unknown) => {
 }
 
 /** Saves one transfer file where its owner asked. Only this host fetches the signed URL. */
-export class LocalDownloadStream implements SocketLike {
-  readyState = 0
+export class LocalDownloadStream extends LocalStream {
   private started = false
   private readonly abort = new AbortController()
-  private readonly listeners = new Map<string, Set<(event: SocketEvent) => void>>()
 
   private readonly link: typeof link
 
   constructor(linkFile = link) {
+    super()
     this.link = linkFile
-    queueMicrotask(() => {
-      if (this.readyState !== 0) return
-      this.readyState = 1
-      this.emit('open', {})
-    })
-  }
-
-  addEventListener(type: string, listener: (event: SocketEvent) => void): void {
-    const listeners = this.listeners.get(type) ?? new Set()
-
-    listeners.add(listener)
-    this.listeners.set(type, listeners)
   }
 
   send(raw: string): void {
@@ -110,7 +97,7 @@ export class LocalDownloadStream implements SocketLike {
 
       if (!response.ok || !response.body) throw new Error('fetch_failed')
       await pipeline(
-        Readable.fromWeb(response.body as import('node:stream/web').ReadableStream),
+        Readable.fromWeb(response.body),
         capped(size),
         createWriteStream(temporary, { flags: 'wx' }),
         { signal: this.abort.signal },
@@ -123,7 +110,7 @@ export class LocalDownloadStream implements SocketLike {
       reply = { t: 'error', error: reason(error) }
     }
     // Gone before the answer, so whoever reads the folder next never sees it.
-    await unlink(temporary).catch(() => undefined)
+    await unlink(temporary).catch(() => {})
     this.answer(reply)
   }
 
@@ -138,7 +125,7 @@ export class LocalDownloadStream implements SocketLike {
       } catch (copyError) {
         // Only a copy this call created is removed; an existing file fails with EEXIST first.
         if ((copyError as NodeJS.ErrnoException)?.code !== 'EEXIST')
-          await unlink(path).catch(() => undefined)
+          await unlink(path).catch(() => {})
         throw copyError
       }
     }
@@ -150,15 +137,7 @@ export class LocalDownloadStream implements SocketLike {
     this.close()
   }
 
-  close(): void {
-    if (this.readyState === 3) return
-    this.readyState = 3
+  protected override release(): void {
     this.abort.abort()
-    this.emit('close', { code: 1000 })
-    this.listeners.clear()
-  }
-
-  private emit(type: string, event: SocketEvent): void {
-    for (const listener of this.listeners.get(type) ?? []) listener(event)
   }
 }

@@ -108,7 +108,7 @@ nonisolated extension BotStorageAPI {
     }
 
     private func botCall(_ rest: String, body: [String: String] = [:]) async throws -> Data {
-        let (path, query) = try BotStoragePaths.at(bot: bot, teamId: teamId, rest)
+        let (path, query) = try at(rest)
         guard let url = BotStoragePaths.url(base, path, query) else { throw URLError(.badURL) }
         return try await Self.send(session, Self.request(url, method: "POST", token: token, clientHeader: clientHeader,
                                                          consentVersion: consentVersion, body: body))

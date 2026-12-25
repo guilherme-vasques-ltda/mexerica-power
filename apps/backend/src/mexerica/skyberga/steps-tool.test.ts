@@ -1,0 +1,166 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { expect, mock, test } from 'bun:test'
+import { skybergaModules } from './wiring'
+
+const owner = { userId: 'owner', deviceId: 'computer', conversationId: 'chat' }
+const grant = { ...owner, sessionId: 'session', generation: 1, mode: 'act' }
+const ctx = {
+  userId: 'owner',
+  teamId: 'team',
+  sessionId: 'chat',
+  turnKey: 'turn',
+  turnOrigin: 'user' as const,
+  turnHuman: true,
+  locale: 'en',
+}
+const steps = [{ action: 'open_app', app: 'Notes' }]
+
+async function setup(
+  options: { recipients?: boolean; steps?: boolean; answers?: unknown[]; lost?: boolean } = {},
+) {
+  const calls: { op: string; fields?: Record<string, unknown> }[] = []
+  const answers = [...(options.answers ?? [{ status: 'done', steps: [], screen: null }])]
+  const module = await skybergaModules(
+    () => true,
+    async () => ({
+      owner,
+      request: async (op, fields) => {
+        if (op === 'status')
+          return { grant, steps: options.steps ?? true, recipients: options.recipients ?? true }
+        calls.push({ op, fields })
+        if (op === 'steps') return { status: 'running', steps: [] }
+        if (options.lost) throw new Error('lost')
+
+        return answers.shift() ?? null
+      },
+    }),
+    async () => {
+      calls.push({ op: 'mark' })
+    },
+  )[0]!()
+
+  return { calls, run: module.handlers(ctx).skyberga_steps!, module }
+}
+
+test('starts the steps once with the session grant and waits until they end', async () => {
+  const { run, calls } = await setup({
+    answers: [
+      { status: 'running', steps: [] },
+      { status: 'done', steps: [{ index: 0, status: 'done' }], screen: null },
+    ],
+  })
+  const reply = await run({ steps })
+
+  expect(reply.structuredContent).toMatchObject({ status: 'done' })
+  expect(calls.map(({ op }) => op)).toEqual(['mark', 'steps', 'steps-wait', 'steps-wait'])
+  expect(calls[1]!.fields).toMatchObject({ grant, turnId: 'turn', steps })
+  expect(calls[1]!.fields!.asked).toBeNumber()
+  expect(calls[2]!.fields).toEqual({ work: calls[1]!.fields!.work })
+})
+
+test('only a person’s own turn connects to the computer for steps, reads and follow-ups', async () => {
+  const open = mock(async () => ({
+    owner,
+    request: async () => ({ grant, steps: true, recipients: true }),
+  }))
+  const mark = mock(async () => {})
+  const module = await skybergaModules(() => true, open, mark)[0]!()
+
+  for (const change of [
+    { turnKey: undefined },
+    { turnOrigin: undefined },
+    { turnOrigin: 'trigger' as const },
+    { turnHuman: undefined },
+    { turnHuman: false },
+  ]) {
+    const run = module.handlers({ ...ctx, ...change }).skyberga_steps!
+
+    for (const input of [{ steps }, { steps: [] }, {}, { work: 'w1' }]) {
+      const reply = await run(input)
+
+      expect(reply.isError).toBe(true)
+      expect(JSON.stringify(reply.content)).toContain('policy_denied')
+      expect(reply.structuredContent).toBeUndefined()
+    }
+  }
+  expect(open).not.toHaveBeenCalled()
+  expect(mark).not.toHaveBeenCalled()
+})
+
+test('a pause answers at once, and the work is picked up again by its id', async () => {
+  const { run, calls } = await setup({
+    answers: [
+      { work: 'w1', status: 'paused', steps: [] },
+      { work: 'w1', status: 'done', steps: [] },
+    ],
+  })
+
+  expect((await run({ steps })).structuredContent).toMatchObject({ status: 'paused' })
+  expect((await run({ work: 'w1' })).structuredContent).toMatchObject({ status: 'done' })
+  expect(calls.filter(({ op }) => op === 'steps')).toHaveLength(1)
+})
+
+for (const reason of [undefined, 'notice_unavailable']) {
+  test(`returns ${reason ?? 'a person cancelling'} unchanged and never starts again`, async () => {
+    const report = {
+      status: 'cancelled',
+      steps: [{ index: 0, status: 'cancelled', ...(reason && { reason }) }],
+      left: [],
+    }
+    const { run, calls } = await setup({ answers: [report] })
+
+    expect((await run({ steps })).structuredContent).toEqual(report)
+    expect(calls.map(({ op }) => op)).toEqual(['mark', 'steps', 'steps-wait'])
+  })
+}
+
+test('losing access while waiting is not a receipt or permission to try again', async () => {
+  const { run, calls } = await setup({ answers: [null] })
+  const reply = await run({ steps })
+
+  expect(reply.isError).toBe(true)
+  expect(JSON.stringify(reply.content)).toContain('policy_denied')
+  expect(reply.structuredContent).toBeUndefined()
+  expect(calls.map(({ op }) => op)).toEqual(['mark', 'steps', 'steps-wait'])
+})
+
+test('a lost answer never starts the steps again', async () => {
+  const { run, calls } = await setup({ lost: true })
+  const reply = await run({ steps })
+
+  expect(reply.isError).toBe(true)
+  expect(JSON.stringify(reply)).toContain('may have run')
+  expect(calls.filter(({ op }) => op === 'steps')).toHaveLength(1)
+  expect(reply.structuredContent).toEqual({ status: 'unreachable', work: calls[1]!.fields!.work })
+  expect(JSON.stringify(reply.content)).toContain(calls[1]!.fields!.work as string)
+  const lostAgain = await run({ work: calls[1]!.fields!.work })
+
+  expect(lostAgain.structuredContent).toEqual(reply.structuredContent)
+  expect(calls.map(({ op }) => op)).toEqual(['mark', 'steps', 'steps-wait', 'mark', 'steps-wait'])
+})
+
+test('an older desktop, a scheduled turn and a malformed call run nothing', async () => {
+  const old = await setup({ steps: false })
+
+  expect((await old.run({ steps })).isError).toBe(true)
+  expect(old.calls).toEqual([])
+  // It has the steps and does not check who a message goes to.
+  const unchecked = await setup({ recipients: false })
+
+  expect((await unchecked.run({ steps })).isError).toBe(true)
+  expect(unchecked.calls).toEqual([])
+  const { run, calls, module } = await setup()
+  const scheduled = module.handlers({ ...ctx, turnOrigin: 'trigger' }).skyberga_steps!
+
+  expect((await scheduled({ steps })).isError).toBe(true)
+  for (const bad of [
+    { steps, grant },
+    { steps, work: 'w1' },
+    { work: 'not a work id' },
+    { work: '' },
+    { steps: 'all' },
+    { steps: Array(21) },
+  ])
+    expect((await run(bad)).isError).toBe(true)
+  expect(calls).toEqual([])
+})

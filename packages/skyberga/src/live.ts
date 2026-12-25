@@ -135,7 +135,8 @@ export const isLiveBroadcastState = union(
       pausedReason: isLivePauseReason,
       provider: isLiveProvider,
     },
-    metrics,
+    // What continuing the session also puts back on the air. Left out, nothing comes back.
+    { ...metrics, comesBack: literal('mic', 'screen', 'both') },
   ),
   refine(
     record({ ...connected, state: literal('live_listening'), speaking: off }, metrics),
@@ -223,6 +224,8 @@ export const isLiveCommand = union(
     { voiceConnectionConsent: isVoiceConnectionConsent },
   ),
   record({ ...scope, type: literal('bargeIn'), cause: isLiveBargeInCause }),
+  /** One step more for this session, over the cap the person was shown. */
+  record({ ...scope, type: literal('raiseCap'), capMicroUsd: counter }),
 )
 export type LiveCommand = Infer<typeof isLiveCommand>
 

@@ -3,6 +3,7 @@ import { readTurnPart } from '../../../mexerica/chat/checkpoints/turnPart.ts'
 import { readCloudSetupHandoff } from '../../../mexerica/cloud-setup-handoff.ts'
 import { outsideSignalsField } from '../../../mexerica/outside-signals/signals.ts'
 import { readStickerPart } from '../../../mexerica/reactions/sticker.ts'
+import { readProofPart } from '../../../mexerica/run-proof/proof.ts'
 
 import { isAgentMemoryIngestEventItem } from './memoryIngestEvent'
 import { memoryMatchesFrom, normalizeMemoryProvenanceLabels } from './memoryProvenanceLabels'
@@ -47,6 +48,7 @@ export function normalizePersistedPart(part: unknown): Part | null {
   }
   if (value.type === 'data-sticker') return readStickerPart(value)
   if (value.type === 'data-mexerica-turn') return readTurnPart(value)
+  if (value.type === 'data-mexerica-proof') return readProofPart(value)
   if (value.type === 'local-file' && typeof value.path === 'string') {
     return { type: 'local-file', path: value.path }
   }
@@ -65,10 +67,15 @@ export function normalizePersistedPart(part: unknown): Part | null {
   }
   if (value.type === 'transfer-upload') return normalizeTransferUploadPart(value)
   if (value.type === 'step-start') return { type: 'step-start' }
+  // 'tool' names its tool; a 'tool-<name>' part carries the name in its type.
+  const toolName =
+    typeof value.type === 'string' && value.type.startsWith('tool-')
+      ? value.type.slice('tool-'.length)
+      : value.type === 'tool' && value.toolName
+
   if (
-    value.type === 'tool' &&
     typeof value.toolCallId === 'string' &&
-    typeof value.toolName === 'string' &&
+    typeof toolName === 'string' &&
     (value.state === 'input-streaming' ||
       value.state === 'input-available' ||
       value.state === 'approval-requested' ||
@@ -79,41 +86,7 @@ export function normalizePersistedPart(part: unknown): Part | null {
     return {
       type: 'tool',
       toolCallId: value.toolCallId,
-      toolName: value.toolName,
-      state: value.state,
-      ...(typeof value.startedAt === 'number' ? { startedAt: value.startedAt } : {}),
-      ...(typeof value.completedAt === 'number' ? { completedAt: value.completedAt } : {}),
-      ...(typeof value.parentToolUseId === 'string' && value.parentToolUseId
-        ? { parentToolUseId: value.parentToolUseId }
-        : {}),
-      ...(value.subagent === true ? { subagent: true as const } : {}),
-      ...(value.input !== undefined ? { input: value.input } : {}),
-      ...(value.output !== undefined ? { output: value.output } : {}),
-      ...(typeof value.errorText === 'string' ? { errorText: value.errorText } : {}),
-      ...(value.approval && typeof value.approval === 'object'
-        ? { approval: value.approval as ToolPart['approval'] }
-        : {}),
-      ...(value.authorization && typeof value.authorization === 'object'
-        ? { authorization: value.authorization as ToolPart['authorization'] }
-        : {}),
-      ...outsideSignalsField(value.outsideSignals),
-    }
-  }
-  if (
-    typeof value.type === 'string' &&
-    value.type.startsWith('tool-') &&
-    typeof value.toolCallId === 'string' &&
-    (value.state === 'input-streaming' ||
-      value.state === 'input-available' ||
-      value.state === 'approval-requested' ||
-      value.state === 'approval-responded' ||
-      value.state === 'output-available' ||
-      value.state === 'output-error')
-  ) {
-    return {
-      type: 'tool',
-      toolCallId: value.toolCallId,
-      toolName: value.type.slice('tool-'.length),
+      toolName,
       state: value.state,
       ...(typeof value.startedAt === 'number' ? { startedAt: value.startedAt } : {}),
       ...(typeof value.completedAt === 'number' ? { completedAt: value.completedAt } : {}),

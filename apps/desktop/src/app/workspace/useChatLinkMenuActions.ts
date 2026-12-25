@@ -10,30 +10,22 @@ import type { ChatLinkMenuActions } from '../../components/agent/chatLinkMenuCon
 
 export function useChatLinkMenuActions({
   teamId,
-  resolveExternalLink = resolveExternalLinkFromApi,
   copyLink,
   openExternalLink,
   openNuphosLinkFromChat,
   openNuphosLinkInNewTab,
-}: ChatLinkMenuDeps): ChatLinkMenuActions {
+}: Omit<ChatLinkMenuDeps, 'resolveExternalLink'>): ChatLinkMenuActions {
   return useMemo(
     () =>
       buildChatLinkMenuActions({
         teamId,
-        resolveExternalLink,
+        resolveExternalLink: resolveExternalLinkFromApi,
         copyLink,
         openExternalLink,
         openNuphosLinkFromChat,
         openNuphosLinkInNewTab,
       }),
-    [
-      copyLink,
-      openExternalLink,
-      openNuphosLinkFromChat,
-      openNuphosLinkInNewTab,
-      resolveExternalLink,
-      teamId,
-    ],
+    [copyLink, openExternalLink, openNuphosLinkFromChat, openNuphosLinkInNewTab, teamId],
   )
 }
 

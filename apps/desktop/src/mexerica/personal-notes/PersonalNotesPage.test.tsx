@@ -243,6 +243,46 @@ test('a failed save keeps the text, and a conflict offers both versions', async 
   assert.equal(stores.get(JSON.stringify(A))![0]?.rev, 3)
 })
 
+test('an open note follows a newer version, but never while something typed is unsaved', async () => {
+  const id = crypto.randomUUID()
+  const now = new Date().toISOString()
+  const notes = [
+    { id, rev: 1, title: 'Nota A', body: 'original', category: '', createdAt: now, updatedAt: now },
+  ]
+  const text = () => field('Note text') as unknown as HTMLTextAreaElement
+  const grow = async (body: string) => {
+    notes[0] = { ...notes[0]!, body, rev: notes[0]!.rev + 1 }
+    await act(() => queryClient.invalidateQueries({ queryKey: ['mexerica-personal-notes'] }))
+    await settle()
+  }
+
+  stores.set(JSON.stringify(A), notes)
+  await mount()
+  await act(() => (container.querySelector('li button') as unknown as HTMLButtonElement).click())
+  await settle()
+  await grow('com transcrição')
+  assert.equal(text().value, 'com transcrição')
+  type(text(), 'com transcrição e mais')
+  await key(text(), { key: 's', metaKey: true })
+  await settle()
+  assert.match(status(), /Saved/u)
+  assert.equal(notes[0]?.body, 'com transcrição e mais')
+
+  type(text(), 'com MINHA transcrição e mais')
+  text().setSelectionRange(9, 9)
+  await grow('de outro aparelho')
+  assert.equal(text().value, 'com MINHA transcrição e mais')
+  assert.equal(text().selectionStart, 9)
+  await key(text(), { key: 's', metaKey: true })
+  await settle()
+  assert.match(status(), /Changed elsewhere/u)
+  assert.equal(notes[0]?.body, 'de outro aparelho')
+  assert.match(
+    dom.document.body.querySelector('[aria-label="Compare versions"]')?.textContent ?? '',
+    /com MINHA transcrição e mais[^]*de outro aparelho/u,
+  )
+})
+
 test('a late list for the previous owner is never shown to the next one', async () => {
   const now = new Date().toISOString()
 

@@ -7,7 +7,9 @@ import { isBergaSession } from '../berga/marker'
 
 import { actorOf, mayActAlone, ranAlone } from './policy'
 import { asksFirst, recorded } from './store'
+import { tasksAsk } from './task-edit'
 
+import type { AloneKind } from './kinds'
 import type { PreviewToolContext } from '@/lib/claude-code-preview/preview-tool-context'
 
 export const RENAME_TOOL = 'rename_conversation'
@@ -17,17 +19,29 @@ type Tool = { execute?: (input: never, options: never) => unknown }
 
 const inputOf = (value: unknown) => (value && typeof value === 'object' ? (value as Input) : {})
 
-/** The person asked to decide renames: Full Access does not skip this card. Naming a new task does. */
+/** Tools a person's "Always ask first", or a sync with Todoist, gives a card. A note or a contact becomes a suggestion instead. */
+const CARD: Record<string, AloneKind> = {
+  [RENAME_TOOL]: 'rename',
+  personal_task_create: 'task',
+  personal_task_update: 'task',
+}
+
+/** The person asked to decide it: Full Access does not skip this card. Naming a new task does. */
 export async function renameAsks(
   sessionId: string,
   userId: string,
   tool: string | null,
   input: unknown,
 ): Promise<boolean> {
-  if (tool !== RENAME_TOOL || inputOf(input).only_if_unnamed === true) return false
+  const kind = tool ? CARD[tool] : undefined
+
+  if (!kind || (kind === 'rename' && inputOf(input).only_if_unnamed === true)) return false
   const row = await agentConversations().findOne({ sessionId }, { projection: { teamId: 1 } })
 
-  return row?.teamId ? asksFirst({ teamId: row.teamId, userId }, 'rename') : false
+  if (!row?.teamId) return false
+  const scope = { teamId: row.teamId, userId }
+
+  return kind === 'task' ? tasksAsk(scope) : asksFirst(scope, kind)
 }
 
 const plain = z

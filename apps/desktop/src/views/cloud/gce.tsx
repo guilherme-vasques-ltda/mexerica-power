@@ -7,7 +7,6 @@ import { StatusBadge } from '../../components/StatusBadge'
 import { Table } from '../../components/Table'
 import { useWorkspaceTab } from '../../hooks/useWorkspaceTab'
 import { t } from '../../i18n'
-import { useRowLinkActions } from '../../lib/workspaceRowLink'
 import { useResourceList } from '../useResourceList'
 
 import { ErrorBlock } from './ErrorBlock'
@@ -25,11 +24,9 @@ export function GCEInstancesView({
   refreshKey,
   onCount,
   onLoading,
-  getRowLink,
 }: CommonProps & {
   loader: ResourceListLoader<GcpComputeInstance>
   onOpenSsh: (instance: GcpComputeInstance) => void
-  getRowLink?: (instance: GcpComputeInstance) => string
 }) {
   const [menu, setMenu] = useState<{ instance: GcpComputeInstance; x: number; y: number } | null>(
     null,
@@ -37,16 +34,11 @@ export function GCEInstancesView({
   const { pollTick } = useWorkspaceTab()
   const { items, loading, error } = useResourceList(loader, refreshKey, onLoading, { pollTick })
 
-  const linkActions = useRowLinkActions(getRowLink)
-
   function buildInstanceMenu(instance: GcpComputeInstance): ContextMenuItem[] {
     const running = instance.status === 'RUNNING'
     const canSsh = running && Boolean(instance.publicIp)
-    const linkItems = linkActions(instance)
 
     return [
-      ...linkItems,
-      ...(linkItems.length > 0 ? [{ key: 'sep0', separator: true } as const] : []),
       {
         key: 'ssh',
         label: 'SSH',

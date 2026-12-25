@@ -19,11 +19,6 @@ export type GcpServiceAccountBinding = {
   purpose?: BindingPurpose
 }
 
-/**
- * Bring-your-own-credential Tencent binding: the team provides its own CAM
- * SecretId/SecretKey (a sub-user scoped to TKE), like Linode/Secureframe. The
- * SecretKey is encrypted at rest; the SecretId is the non-secret identifier.
- */
 export type TencentAccountBinding = {
   id: ObjectId
   label: string
@@ -47,12 +42,6 @@ export type TencentAccountBinding = {
   access?: BindingAccess
 }
 
-/**
- * Bring-your-own-credential Alibaba Cloud (Aliyun) binding: the team provides
- * its own RAM AccessKeyId/AccessKeySecret (a sub-user scoped to ACK/ECS), like
- * Tencent/Linode. The AccessKeySecret is encrypted at rest; the AccessKeyId is
- * the non-secret identifier.
- */
 export type AliyunAccountBinding = {
   id: ObjectId
   label: string
@@ -110,14 +99,7 @@ export type CloudflareAccountBinding = {
    *  bindings that predate OAuth (encryptedApiKey present, authType absent). */
   authType?: 'api_token' | 'oauth'
   /** Present for api_token bindings (a scoped Cloudflare API token). */
-  encryptedApiKey?: {
-    v: 1
-    alg: 'A256GCM'
-    keyId: string
-    iv: string
-    authTag: string
-    ciphertext: string
-  }
+  encryptedApiKey?: EncryptedEnvelope
   /** Present for oauth bindings. Short-lived access token is auto-refreshed
    *  from the refresh token before it expires (see cloudflare-oauth.ts). */
   oauth?: {
@@ -144,14 +126,7 @@ export type CloudflareAccountBinding = {
 export type LinodeAccountBinding = {
   id: ObjectId
   label: string
-  encryptedToken: {
-    v: 1
-    alg: 'A256GCM'
-    keyId: string
-    iv: string
-    authTag: string
-    ciphertext: string
-  }
+  encryptedToken: EncryptedEnvelope
   createdAt: Date
   access?: BindingAccess
 }
@@ -184,14 +159,7 @@ export type OnpremClusterBinding = {
    * credential, so there is a real state where a cluster is reachable and has
    * none. Nothing about it reaches an agent session until this is set.
    */
-  encryptedKubeconfig?: {
-    v: 1
-    alg: 'A256GCM'
-    keyId: string
-    iv: string
-    authTag: string
-    ciphertext: string
-  }
+  encryptedKubeconfig?: EncryptedEnvelope
   createdAt: Date
   /** Set when the agent token was last (re-)issued; a rotation audit trail. */
   tokenIssuedAt: Date
@@ -202,14 +170,7 @@ export type OnpremClusterBinding = {
 export type HetznerAccountBinding = {
   id: ObjectId
   label: string
-  encryptedToken: {
-    v: 1
-    alg: 'A256GCM'
-    keyId: string
-    iv: string
-    authTag: string
-    ciphertext: string
-  }
+  encryptedToken: EncryptedEnvelope
   createdAt: Date
   access?: BindingAccess
 }

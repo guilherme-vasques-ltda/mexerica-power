@@ -127,7 +127,6 @@ export async function runOpenConversation(
       streamId: activeRun?.streamId ?? null,
       streamStartedAt: activeRun ? streamStartedAt : null,
       error: null,
-      autoResumeAttempts: 0,
       historyBaseIndex,
       credentialAccess,
       ...(detail.credentialSource ? { credentialSource: detail.credentialSource } : {}),

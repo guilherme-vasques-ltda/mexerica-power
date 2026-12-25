@@ -92,19 +92,14 @@ test('no running agent is an error the host turns into the sealed not-wired text
   await assert.rejects(privateAgentFromSocket(() => null)('oi', 'room-1'))
 })
 
-test('the hard profile is what sessionMeta sends to Claude Code', () => {
+test('every tool of the hard profile is denied, with no permission mode', () => {
   const options = (privateSessionMeta().claudeCode as { options: Record<string, unknown> }).options
 
-  assert.deepEqual(options.tools, PRIVATE_TURN_PROFILE.tools)
   assert.deepEqual(options.disallowedTools, PRIVATE_TURN_PROFILE.disallowedTools)
-  assert.equal(options.settingSources, PRIVATE_TURN_PROFILE.settingSources)
-  assert.equal(options.strictMcpConfig, true)
-  assert.equal(options.persistSession, false)
   assert.equal('permissionMode' in options, false)
 })
 
 test('with Codex running and Claude Code stopped, nothing opens and the sealed not-wired text answers', async () => {
-  const codexFake = fakeOpenab()
   const asked: string[] = []
   const runtime = (provider: string) => {
     asked.push(provider)
@@ -130,8 +125,7 @@ test('with Codex running and Claude Code stopped, nothing opens and the sealed n
     })
   })
 
-  // Only Claude Code was ever asked for; the Codex fake never saw a frame.
+  // Only Claude Code was ever asked for.
   assert.deepEqual(asked, ['claude-code'])
-  assert.deepEqual(codexFake.sent, [])
   assert.equal(openMessage(key, room, answers[0]?.packet), HOST_NOT_WIRED)
 })

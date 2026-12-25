@@ -5,11 +5,9 @@ import {
   databaseConnectionCreateSchema,
   databaseConnectionTestSchema,
 } from '@/lib/api/database-connections'
-import { parseDatabaseConnection } from '@/lib/database-connections'
 import { encryptDatabaseCredential } from '@/lib/database-credentials'
 import { probeDatabaseConnection } from '@/lib/database-health'
 import { assertDatabaseNetworkConfiguration, resolveDatabaseNetwork } from '@/lib/database-network'
-import { AppError } from '@/lib/errors'
 import { parseObjectId } from '@/lib/objectid'
 import { zv } from '@/lib/validate'
 import { canRequestUseBinding, requireTeamRole } from '@/middleware/auth'
@@ -21,12 +19,15 @@ import {
   conversationDatabaseAllowed,
   databaseAccess,
   mapDuplicateName,
+  parseSubmittedConnection,
   publicView,
   tailscaleSelection,
 } from '@/routes/database-connections/shared'
 
 import type { TeamAuthVariables } from '@/middleware/auth'
 import type { DatabaseConnection } from '@/models'
+import type { Context } from 'hono'
+import type { z } from 'zod'
 
 export const databaseConnectionRootRoutes = new Hono<{ Variables: TeamAuthVariables }>()
 
@@ -46,6 +47,25 @@ databaseConnectionRootRoutes.get('/', async (c) => {
   })
 })
 
+/** Parses and probes the direct connection an administrator submitted. */
+async function probeSubmittedConnection(
+  c: Context,
+  teamId: ObjectId,
+  input: z.infer<typeof databaseConnectionTestSchema>,
+) {
+  const tailscale = tailscaleSelection(input)
+
+  assertDatabaseNetworkConfiguration(input.networkMode, tailscale)
+  assertSupportedNetworkEngine(input.engine, input.networkMode)
+  const parsed = parseSubmittedConnection(input.engine, input.connectionUri)
+  const network = await resolveDatabaseNetwork(teamId, input.networkMode, tailscale, (access) =>
+    canRequestUseBinding(c, access),
+  )
+  const health = await probeDatabaseConnection(parsed, undefined, network.mongoOptions)
+
+  return { parsed, tailscale, health }
+}
+
 databaseConnectionRootRoutes.post(
   '/test',
   requireTeamRole('ADMINISTRATOR'),
@@ -53,25 +73,7 @@ databaseConnectionRootRoutes.post(
   async (c) => {
     const input = c.req.valid('json')
     const teamId = parseObjectId(c.get('teamId'), 'teamId')
-    const tailscale = tailscaleSelection(input)
-
-    assertDatabaseNetworkConfiguration(input.networkMode, tailscale)
-    assertSupportedNetworkEngine(input.engine, input.networkMode)
-    let parsed
-
-    try {
-      parsed = parseDatabaseConnection(input.engine, input.connectionUri)
-    } catch (error) {
-      throw new AppError(
-        400,
-        'invalid_database_connection_uri',
-        error instanceof Error ? error.message : 'Invalid database connection URI',
-      )
-    }
-    const network = await resolveDatabaseNetwork(teamId, input.networkMode, tailscale, (access) =>
-      canRequestUseBinding(c, access),
-    )
-    const health = await probeDatabaseConnection(parsed, undefined, network.mongoOptions)
+    const { parsed, health } = await probeSubmittedConnection(c, teamId, input)
 
     c.header('Cache-Control', 'no-store')
 
@@ -91,25 +93,7 @@ databaseConnectionRootRoutes.post(
   async (c) => {
     const input = c.req.valid('json')
     const teamId = parseObjectId(c.get('teamId'), 'teamId')
-    const tailscale = tailscaleSelection(input)
-
-    assertDatabaseNetworkConfiguration(input.networkMode, tailscale)
-    assertSupportedNetworkEngine(input.engine, input.networkMode)
-    let parsed
-
-    try {
-      parsed = parseDatabaseConnection(input.engine, input.connectionUri)
-    } catch (error) {
-      throw new AppError(
-        400,
-        'invalid_database_connection_uri',
-        error instanceof Error ? error.message : 'Invalid database connection URI',
-      )
-    }
-    const network = await resolveDatabaseNetwork(teamId, input.networkMode, tailscale, (access) =>
-      canRequestUseBinding(c, access),
-    )
-    const health = await probeDatabaseConnection(parsed, undefined, network.mongoOptions)
+    const { parsed, tailscale, health } = await probeSubmittedConnection(c, teamId, input)
 
     assertHealthyConnection(health)
     const now = new Date()
@@ -127,8 +111,8 @@ databaseConnectionRootRoutes.post(
       tailscale,
       encryptedCredential: encryptDatabaseCredential(parsed.connectionUri),
       // A database connection is always created as a team resource. Member
-      // visibility may be narrowed later by an administrator, but creation no
-      // longer exposes or honors a personal-resource mode.
+      // visibility may be narrowed later by an administrator, so a submitted
+      // member list is overridden here.
       access: databaseAccess({ ...input.access, memberAllowList: ['*'] }, c.get('userId'), now),
       changeApprovalPolicy: {
         minimumApprovals: 0,

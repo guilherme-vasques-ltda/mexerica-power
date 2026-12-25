@@ -1,9 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-// Test-only: stands in for the nuphos-runtime GitHub Releases feed and the ghcr manifests
-// behind it, so a test can say which release is the latest one — and which tags the
-// registry actually serves — without reaching the network.
-
-import { createHash } from 'node:crypto'
+// Test-only: stands in for the nuphos-runtime GitHub Releases feed, so a test can say which
+// release is the latest one without reaching the network.
 
 import { OPENAB_PROVIDERS } from './runtime-provider'
 import {
@@ -13,88 +10,32 @@ import {
   RUNTIME_RELEASES_URL,
 } from './runtime-release'
 
-import type { OpenAbProvider } from './runtime-provider'
-
 const realFetch = globalThis.fetch
 
-function digestOf(tag: string): string {
-  return `sha256:${createHash('sha256').update(tag).digest('hex')}`
-}
-
-/**
- * What the stubbed feed serves. `version` is the latest release, omitted for an outage;
- * `published` names the versions the registry serves manifests for, defaulting to
- * `version` alone; `advertises` names the providers the release body mentions an image
- * for, defaulting to both.
- */
-export type RuntimeFeed = {
-  version?: string
-  published?: string[]
-  advertises?: OpenAbProvider[]
-}
-
-let requests = 0
-
-/** How many requests the stub has served since it was last installed. */
-export function runtimeFeedRequests(): number {
-  return requests
-}
-
-function feed({ version, published, advertises }: RuntimeFeed) {
-  const tags = new Set(
-    (published ?? (version ? [version] : [])).flatMap((value) =>
-      OPENAB_PROVIDERS.map((provider) => `${value}-${provider}`),
-    ),
-  )
+function feed(version: string) {
   const releasesApi = RUNTIME_RELEASES_URL.replace(
     'https://github.com/',
     'https://api.github.com/repos/',
   )
   const repository = NUPHOS_RUNTIME_REPOSITORY
-  const body = (advertises ?? OPENAB_PROVIDERS)
-    .map((provider) => `${repository}:${version}-${provider}`)
-    .join('\n')
+  const body = OPENAB_PROVIDERS.map((provider) => `${repository}:${version}-${provider}`).join('\n')
 
   return (input: string | URL | Request) => {
     const url = input instanceof Request ? input.url : input.toString()
-    const manifest = /\/v2\/.+\/manifests\/(.+)$/.exec(url)
-
-    requests += 1
-    if (url.includes('/token?')) return Promise.resolve(Response.json({ token: 'anonymous' }))
-    if (manifest) {
-      const tag = manifest[1]!
-
-      return Promise.resolve(
-        tags.has(tag)
-          ? new Response(null, { headers: { 'docker-content-digest': digestOf(tag) } })
-          : new Response(null, { status: 404 }),
-      )
-    }
 
     return Promise.resolve(
-      version && url.startsWith(`${releasesApi}?`)
+      url.startsWith(`${releasesApi}?`)
         ? Response.json([{ tag_name: `runtime-v${version}`, body }])
         : new Response('', { status: 500 }),
     )
   }
 }
 
-function serve(spec: RuntimeFeed): void {
-  requests = 0
-  globalThis.fetch = feed(spec) as unknown as typeof globalThis.fetch
-}
-
 /** The whole fleet state: a resolver that has seen nothing else, now serving `spec`. */
-export async function publishRuntimeRelease(spec: RuntimeFeed = {}): Promise<void> {
+export async function publishRuntimeRelease({ version }: { version: string }): Promise<void> {
   resetRuntimeReleaseCache()
-  serve(spec)
+  globalThis.fetch = feed(version) as unknown as typeof globalThis.fetch
   await latestRuntimeRelease('claude-code')
-}
-
-/** A later feed, served to a resolver that already saw a release — an outage, or a rollback. */
-export async function refreshRuntimeRelease(spec: RuntimeFeed = {}): Promise<void> {
-  serve(spec)
-  await latestRuntimeRelease('claude-code', true)
 }
 
 export function restoreRuntimeReleases(): void {

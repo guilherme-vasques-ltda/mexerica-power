@@ -58,7 +58,7 @@ const create = async (name: string, query = 'from:boss') => {
         config: { query },
       },
     },
-    { ...actor, source: 'user', credentialMode: 'all' },
+    { ...actor, source: 'user' },
   )
 
   return { id: String(created.id) }

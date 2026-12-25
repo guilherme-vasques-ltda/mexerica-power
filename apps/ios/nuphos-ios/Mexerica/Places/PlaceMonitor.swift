@@ -4,8 +4,9 @@ import Observation
 import UIKit
 
 /// Notices when the person arrives at a saved place or leaves it, with the app closed too. iOS does the
-/// watching and opens the app only at a border; the app never follows the person around. What it
-/// notices stays on this device (`PlaceStore`).
+/// watching and opens the app only at a border; the app never follows the person around. Only places
+/// an automation uses are watched, and all the server is told is which automation, and arrival or
+/// departure (`PlaceNoticeRequest`).
 ///
 /// It uses `CLLocationManager`'s areas and not `CLMonitor`: developers report that one losing and
 /// repeating events in the background on iOS 26 (https://developer.apple.com/forums/thread/806783).
@@ -48,10 +49,14 @@ final class PlaceMonitor: NSObject {
         if CommandLine.arguments.contains("-places-preview") { return preview() }
         guard !PreviewIsolation.isActive else { return }
         #endif
+        NotificationCenter.default.addObserver(forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main) { _ in
+            MainActor.assumeIsolated { PlaceMonitor.shared.cameBack() }
+        }
         let accounts = SavedAccounts()
         // The Keychain cannot be read before the first unlock: the areas stay as they are.
         guard accounts.error == nil else { return }
         follow(accounts.active?.token == nil ? nil : accounts.active?.id)
+        deliver()
     }
 
     /// The account in use changed. Another account's places are not watched, and are there when it is back.
@@ -73,7 +78,9 @@ final class PlaceMonitor: NSObject {
     /// The person signed out of the account on this device.
     func erase(_ account: String) {
         store.erase(account)
-        if self.account == account { follow(nil) }
+        guard self.account == account else { return }
+        PlaceNotices.shared.cancel()
+        follow(nil)
     }
 
     #if DEBUG
@@ -83,8 +90,13 @@ final class PlaceMonitor: NSObject {
         loaded = true
         book = PlaceBook()
         book.save(SavedPlace(id: "office", name: "Office", latitude: -23.5614, longitude: -46.6559))
-        book.crossed("office", arriving: true, at: .now.addingTimeInterval(-7200))
-        book.save(SavedPlace(id: "gym", name: "Gym", latitude: -23.5505, longitude: -46.6333, departures: false))
+        book.save(SavedPlace(id: "gym", name: "Gym", latitude: -23.5505, longitude: -46.6333))
+        let team = "64b5f1c2e4b0a1d2c3e4f5a6"
+        book.use(PlaceAutomation(id: "place-in", teamId: team, placeId: "office", event: .arrive))
+        for (hours, outcome) in [(-50.0, PlaceStart.Outcome.offline), (-26, .started), (-2, .started)] {
+            book.crossed("office", arriving: false, at: .now.addingTimeInterval(hours * 3600 - 1800))
+            for start in book.crossed("office", arriving: true, at: .now.addingTimeInterval(hours * 3600)) { book.settle(start.id, outcome) }
+        }
         readAccess()
     }
     #endif
@@ -94,6 +106,72 @@ final class PlaceMonitor: NSObject {
     func save(_ place: SavedPlace) -> Bool { change { $0.save(place) } }
 
     func remove(_ id: String) -> Bool { change { $0.remove(id); return true } }
+
+    // MARK: Automations
+
+    func use(_ automation: PlaceAutomation) -> Bool { change { $0.use(automation) } }
+
+    /// What the server says now of a team's automations by place.
+    func follow(_ automations: [MexericaAutomation], teamId: String) {
+        let known = automations.compactMap { automation in automation.placeEvent.map { (id: automation.id, event: $0, enabled: automation.enabled) } }
+        var next = book
+        next.follow(known, teamId: teamId)
+        guard next != book else { return }
+        _ = change { $0 = next; return true }
+    }
+
+    /// Whether an automation can start at the place a person named in a call, and which one it is.
+    func called(_ said: String) -> (state: String, placeId: String?) {
+        readAccess()
+        guard loaded, let place = PlaceName.match(said, in: book.places) else { return (loaded && book.isFull ? "full" : "unknown", nil) }
+        return access == .ready ? ("ready", place.id) : ("permission", nil)
+    }
+
+    /// Back on screen: what still waits is told now, and what changed on another device is read.
+    private func cameBack() {
+        readAccess()
+        deliver()
+        guard let token = token(), !book.automations.isEmpty else { return }
+        let account = account
+        for team in Set(book.automations.map(\.teamId)) {
+            Task {
+                guard let list = try? await AutomationsAPI.list(token: token, teamId: team), account == self.account else { return }
+                follow(list, teamId: team)
+            }
+        }
+    }
+
+    /// The session of the account whose places these are, read again each time.
+    private func token() -> String? {
+        let accounts = SavedAccounts()
+        guard accounts.error == nil, let active = accounts.active, active.id == account else { return nil }
+        return active.token
+    }
+
+    /// Tells the server of each crossing it has not heard of yet.
+    private func deliver() {
+        note { $0.expire(at: .now) }
+        guard !book.waiting.isEmpty, let token = token() else { return }
+        for start in book.waiting {
+            Task {
+                let outcome = await PlaceNotices.shared.send(start, token: token)
+                told(start.id, outcome)
+            }
+        }
+    }
+
+    /// The server's answer to one crossing; without one it still waits, for an hour at most.
+    func told(_ startId: String, _ outcome: PlaceStart.Outcome?) {
+        note { book in
+            if let outcome { book.settle(startId, outcome) }
+            book.expire(at: .now)
+        }
+    }
+
+    private func crossed(_ place: String, arriving: Bool) {
+        note { $0.crossed(place, arriving: arriving, at: .now) }
+        deliver()
+    }
 
     private func change(_ edit: (inout PlaceBook) -> Bool) -> Bool {
         guard let account, loaded else { return false }
@@ -171,7 +249,7 @@ final class PlaceMonitor: NSObject {
 
     // MARK: The areas iOS watches
 
-    /// Makes iOS watch exactly the places that are switched on, and nothing without "Always".
+    /// Makes iOS watch exactly the places an automation uses, and nothing without "Always".
     private func sync() {
         guard let manager else { return }
         readAccess()
@@ -232,12 +310,12 @@ extension PlaceMonitor: CLLocationManagerDelegate {
 
     nonisolated func locationManager(_ manager: CLLocationManager, didEnterRegion region: CLRegion) {
         guard let id = Self.place(region) else { return }
-        MainActor.assumeIsolated { note { $0.crossed(id, arriving: true, at: .now) } }
+        MainActor.assumeIsolated { crossed(id, arriving: true) }
     }
 
     nonisolated func locationManager(_ manager: CLLocationManager, didExitRegion region: CLRegion) {
         guard let id = Self.place(region) else { return }
-        MainActor.assumeIsolated { note { $0.crossed(id, arriving: false, at: .now) } }
+        MainActor.assumeIsolated { crossed(id, arriving: false) }
     }
 
     nonisolated func locationManager(_ manager: CLLocationManager, didUpdateLocations locations: [CLLocation]) {

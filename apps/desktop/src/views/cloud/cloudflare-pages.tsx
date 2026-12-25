@@ -17,7 +17,7 @@ import { CloudflarePagesProjectDetailView } from './cloudflare-pages-detail'
 import { ErrorBlock } from './ErrorBlock'
 import { applyFilter } from './shared'
 
-import type { CfDetailRef, CfDrillProps, CfViewProps } from './cf-shared'
+import type { CfDrillProps, CfViewProps } from './cf-shared'
 import type { ResourceListLoader } from '../../lib/resourceListCache'
 import type { CloudflarePagesProject } from '../../types'
 
@@ -28,13 +28,10 @@ export function CloudflarePagesView({
   refreshKey,
   onCount,
   onLoading,
-  detail: propDetail,
-  setDetail: propSetDetail,
+  detail,
+  setDetail,
 }: CfViewProps & CfDrillProps) {
   const { pollTick } = useWorkspaceTab()
-  const [localDetail, setLocalDetail] = useState<CfDetailRef | null>(null)
-  const detail = propDetail !== undefined ? propDetail : localDetail
-  const setDetail = propSetDetail ?? setLocalDetail
   const [pendingDelete, setPendingDelete] = useState<CloudflarePagesProject | null>(null)
   const loader = useMemo<ResourceListLoader<CloudflarePagesProject>>(
     () =>

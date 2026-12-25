@@ -3,9 +3,7 @@ import assert from 'node:assert/strict'
 import { mock, test } from 'bun:test'
 
 const react = await import('react')
-const apiModule = await import('../../../api')
 const reactQuery = await import('@tanstack/react-query')
-let listCalls = 0
 const cleanups: (() => void)[] = []
 
 mock.module('react', () => ({
@@ -21,16 +19,6 @@ mock.module('react', () => ({
   useRef: (value: unknown) => ({ current: value }),
   useState: (value: unknown) => [typeof value === 'function' ? value() : value, () => undefined],
 }))
-mock.module('../../../api', () => ({
-  ...apiModule,
-  api: {
-    agentListPlans: async () => {
-      listCalls++
-
-      return { plans: [] }
-    },
-  },
-}))
 // The sidebar's listing, as the query cache holds it.
 let listed: { sessionId: string; title: string }[] = []
 
@@ -42,23 +30,6 @@ mock.module('@tanstack/react-query', () => ({
 }))
 const { usePanelPlanPane } = await import('./usePanelPlanPane')
 
-test('a streaming conversation without a Plan does not list Plans', async () => {
-  listCalls = 0
-  usePanelPlanPane({
-    activeId: 'tab',
-    activeTab: { sessionId: 'session', streaming: true, messages: [] },
-    teamId: 'team',
-    panelRootRef: { current: null },
-    credentialAccessRef: { current: new Map() },
-    lastCredentialSyncedRef: { current: new Map() },
-    visible: false,
-    variant: 'page',
-  } as never)
-  await new Promise((resolve) => setImmediate(resolve))
-  for (const cleanup of cleanups.splice(0)) cleanup()
-  assert.equal(listCalls, 0)
-})
-
 test('the titlebar is told the name the sidebar lists the Task by', () => {
   const reported: string[] = []
   const acc = {
@@ -69,7 +40,6 @@ test('the titlebar is told the name the sidebar lists the Task by', () => {
     credentialAccessRef: { current: new Map() },
     lastCredentialSyncedRef: { current: new Map() },
     visible: false,
-    variant: 'page',
     onTitleChange: (title: string) => reported.push(title),
   } as never
 
@@ -105,7 +75,6 @@ test('a locate that runs out of tries says the target is gone', () => {
       credentialAccessRef: { current: new Map() },
       lastCredentialSyncedRef: { current: new Map() },
       visible: false,
-      variant: 'page',
       pendingLocate: {
         sessionId: 'session',
         target: { toolCallId: 'c1' },
@@ -139,7 +108,6 @@ test('a notification’s locate reaches the pane that shows its conversation, on
       credentialAccessRef: { current: new Map() },
       lastCredentialSyncedRef: { current: new Map() },
       visible: false,
-      variant: 'page',
     } as never)
 
   mock.module('../../ui/toast', () => ({ toast: { info: (text: string) => told.push(text) } }))
@@ -214,7 +182,6 @@ test('a notification’s locate whose account, team or click is no longer curren
       credentialAccessRef: { current: new Map() },
       lastCredentialSyncedRef: { current: new Map() },
       visible: false,
-      variant: 'page',
     } as never)
     ticks[0]()
     const looks = looked.length

@@ -26,7 +26,7 @@ test('production host passes unimplemented label clicks to the model before any 
   assert.deepEqual(await hooks.onQuickText?.('explique esta página'), { handled: false })
 })
 
-test('production host refuses to open a link when the original grant or window changed during loading', async () => {
+test('production host refuses to open a link when the grant, the window or the rules changed during loading', async () => {
   const initial = {
     userId: 'fixture-owner',
     conversationId: 'fixture-chat',
@@ -36,7 +36,8 @@ test('production host refuses to open a link when the original grant or window c
     mode: 'act',
   }
 
-  for (const change of ['session', 'window', 'flag', 'cancel', 'none'] as const) {
+  for (const change of ['session', 'window', 'flag', 'cancel', 'gate', 'none'] as const) {
+    let gate = 'allowed'
     let current = initial
     let windowId = 1
     let enabled = true
@@ -50,15 +51,12 @@ test('production host refuses to open a link when the original grant or window c
           grant: () => current,
           snapshot: () => ({ state: 'idle' }),
         },
-        runtime: {
-          checkCapture: () => ({
-            kind: 'allowed',
-            surface: { windowId, appPid: 7, identity: 'fixture-window' },
-          }),
-        },
+        driver: { surface: () => ({ windowId, appPid: 7, identity: 'fixture-window' }) },
+        runtime: { checkOpen: () => ({ kind: gate }) },
       }),
       async () => {
         await Promise.resolve()
+        if (change === 'gate') gate = 'comm_error'
         if (change === 'session') current = { ...current, generation: 2 }
         if (change === 'window') windowId = 2
         if (change === 'flag') enabled = false
@@ -90,7 +88,10 @@ type Fixture = {
   mode?: 'act' | 'show'
   session?: boolean
   gate?: string
-  app?: { name: string; bundleId: string; sensitive: boolean; ownApp: boolean } | null
+  app?: { name: string; bundleId: string; sensitive: boolean; ownApp: boolean } | 'ambiguous' | null
+  openExternal?: (url: string) => Promise<void>
+  /** Nothing in front: the desk, or only a full-screen menu. */
+  emptyDesk?: boolean
 }
 
 function openAppHost(fixture: Fixture = {}) {
@@ -116,14 +117,16 @@ function openAppHost(fixture: Fixture = {}) {
         grant: () => (fixture.session === false ? null : grant),
         snapshot: () => ({ state: 'idle' }),
       },
-      runtime: {
-        checkCapture: () =>
-          fixture.gate
-            ? { kind: fixture.gate }
-            : { kind: 'allowed', surface: { windowId: 1, appPid: 7, identity: 'fixture-window' } },
+      driver: {
+        surface: () =>
+          fixture.emptyDesk ? null : { windowId: 1, appPid: 7, identity: 'fixture-window' },
       },
+      runtime: { checkOpen: () => ({ kind: fixture.gate ?? 'allowed' }) },
     }),
-    () => assert.fail('opening an app never loads the link opener'),
+    async () =>
+      fixture.openExternal
+        ? { openExternal: fixture.openExternal }
+        : assert.fail('opening an app never loads the link opener'),
     {
       async resolve(name) {
         calls.resolved.push(name)
@@ -139,12 +142,25 @@ function openAppHost(fixture: Fixture = {}) {
   return { hooks, calls }
 }
 
-test('open app launches the resolved installed app by bundle id', async () => {
-  const { hooks, calls } = openAppHost()
-  const result = await hooks.onQuickText?.('abre o Safari')
+test('an app and a site open with no window in front', async () => {
+  const opened: string[] = []
+  const app = openAppHost({ emptyDesk: true })
+  const site = openAppHost({
+    emptyDesk: true,
+    app: null,
+    openExternal: async (url) => void opened.push(url),
+  })
 
-  assert.deepEqual(result, { handled: true, ok: true, intent: 'open_app' })
-  assert.deepEqual(calls, { resolved: ['Safari'], opened: ['com.apple.Safari'] })
+  assert.deepEqual(await app.hooks.onQuickText('abre o Safari'), {
+    handled: true,
+    ok: true,
+    intent: 'open_app',
+  })
+  assert.deepEqual(app.calls.opened, ['com.apple.Safari'])
+  const result = await site.hooks.onQuickText('open YouTube')
+
+  assert.ok(result.handled && result.ok)
+  assert.deepEqual(opened, ['https://www.youtube.com/'])
 })
 
 test('open app refuses protected apps and Mexerica itself without launching anything', async () => {
@@ -176,11 +192,10 @@ test('open app refuses while the front window is protected, the person is typing
   }
 })
 
-test('open app refuses without a session, in Show me mode or when the app is not installed', async () => {
+test('open app refuses without a session, or in Show me mode', async () => {
   const cases: [Fixture, string][] = [
     [{ session: false }, 'quick_not_allowed'],
     [{ mode: 'show' }, 'quick_not_allowed'],
-    [{ app: null }, 'quick_target_missing'],
   ]
 
   for (const [fixture, error] of cases) {
@@ -191,6 +206,47 @@ test('open app refuses without a session, in Show me mode or when the app is not
     assert.equal(result.error, error)
     assert.deepEqual(calls.opened, [])
   }
+})
+
+test('an app that is not found, or two that fit, leave the whole request to the model', async () => {
+  for (const app of [null, 'ambiguous'] as const)
+    for (const text of ['abre as faturas de maio', 'open Quarterly Planner']) {
+      const { hooks, calls } = openAppHost({ app })
+
+      assert.deepEqual(await hooks.onQuickText(text), { handled: false }, text)
+      assert.deepEqual(calls.opened, [])
+    }
+})
+
+test('a known site opens at its fixed address only when no app has that name', async () => {
+  const opened: string[] = []
+  const openExternal = async (url: string) => void opened.push(url)
+
+  for (const text of ['abre o YouTube', 'open YouTube', 'Abra o you tube.']) {
+    const { hooks } = openAppHost({ app: null, openExternal })
+    const result = await hooks.onQuickText(text)
+
+    assert.ok(result.handled && result.ok, text)
+    assert.equal(result.intent, 'open_url')
+  }
+  assert.deepEqual(opened, Array(3).fill('https://www.youtube.com/'))
+
+  const installed = openAppHost({
+    app: { name: 'YouTube', bundleId: 'com.example.tube', sensitive: false, ownApp: false },
+  })
+
+  await installed.hooks.onQuickText('abre o YouTube')
+  assert.deepEqual(installed.calls.opened, ['com.example.tube'])
+
+  const unsure = openAppHost({ app: 'ambiguous' })
+
+  assert.deepEqual(await unsure.hooks.onQuickText('abre o YouTube'), { handled: false })
+
+  const guarded = openAppHost({ app: null, gate: 'policy_denied' })
+  const refused = await guarded.hooks.onQuickText('abre o YouTube')
+
+  assert.ok(refused.handled && !refused.ok)
+  assert.equal(refused.error, 'quick_protected_app')
 })
 
 type InputFixture = {
@@ -369,4 +425,170 @@ test('find with a term reports the real refusal when find could not open', async
 
   assert.ok(result?.handled && !result.ok)
   assert.equal(result.error, 'quick_protected_app')
+})
+
+test('stop, continue and end do the same said and written, and "continue" alone is conversation', async () => {
+  const calls: string[] = []
+  let paused = false
+  const grant = { sessionId: 's', generation: 1, mode: 'act' }
+  const hooks = createQuickHostHooks(
+    coreType({
+      values: () => ({ enabled: true, quick: { enabled: true, instant: false }, userApps: [] }),
+      active: () => grant,
+      controller: {
+        grant: () => grant,
+        snapshot: () => ({ state: paused ? 'paused_human' : 'idle' }),
+      },
+      work: {
+        paused: () => paused,
+        pause: () => {
+          paused = true
+          calls.push('pause')
+        },
+        resume: async () => {
+          paused = false
+          calls.push('resume')
+
+          return true
+        },
+      },
+      stop: () => void calls.push('stop'),
+    }),
+  )
+  const done = { handled: true, ok: true, intent: 'control' }
+
+  assert.equal(await hooks.control('resume'), false)
+  assert.deepEqual(await hooks.onQuickText('continua'), { handled: false })
+  assert.deepEqual(calls, [])
+  assert.equal(await hooks.control('pause'), true)
+  assert.equal(await hooks.control('resume'), true)
+  assert.deepEqual(await hooks.onQuickText('pare'), done)
+  assert.deepEqual(await hooks.onQuickText('continue'), done)
+  assert.deepEqual(await hooks.onQuickText('encerrar'), done)
+  assert.deepEqual(calls, ['pause', 'resume', 'pause', 'resume', 'stop'])
+})
+
+test('volume needs no window in front, and "again" repeats only the command just before it', async () => {
+  const volume: string[] = []
+  let sessionId = 's1'
+  let mode = 'act'
+  let works: boolean | 'throws' = true
+  let paused = false
+  let instant = true
+  const grant = () => ({ sessionId, generation: 1, mode })
+  const hooks = createQuickHostHooks(
+    coreType({
+      values: () => ({
+        enabled: true,
+        quick: { enabled: true, instant, instantInShow: true },
+        userApps: [],
+      }),
+      active: grant,
+      controller: { grant, snapshot: () => ({ state: 'idle' }) },
+      driver: { surface: () => assert.fail('the volume reads no window') },
+      ink: { clear: async () => ({ cleared: 0 }) },
+      work: {
+        pause: () => {
+          paused = true
+        },
+        paused: () => paused,
+        resume: async () => {
+          paused = false
+
+          return true
+        },
+      },
+    }),
+    undefined,
+    undefined,
+    'darwin',
+    async (action) => {
+      volume.push(action)
+      if (works === 'throws') throw new Error('broken')
+
+      return works
+    },
+  )
+  const done = { handled: true, ok: true, intent: 'volume' }
+
+  assert.deepEqual(await hooks.onQuickText('de novo'), { handled: false })
+  assert.deepEqual(await hooks.onQuickText('aumenta o volume'), done)
+  assert.deepEqual(await hooks.onQuickText('De novo.'), done)
+  assert.deepEqual(await hooks.onQuickText('again'), done)
+  assert.deepEqual(volume, ['up', 'up', 'up'])
+  // Something else came in between, or it is another session.
+  await hooks.onQuickText('explica esta tela')
+  assert.deepEqual(await hooks.onQuickText('de novo'), { handled: false })
+  await hooks.onQuickText('turn it down')
+  sessionId = 's2'
+  assert.deepEqual(await hooks.onQuickText('de novo'), { handled: false })
+  works = false
+  const refused = await hooks.onQuickText('mute')
+
+  assert.equal(refused.handled && !refused.ok && refused.error, 'quick_unsupported')
+  // The Bot never gets "again" after a command that failed: it would repeat its own last task.
+  const refusal = { handled: true, ok: false, intent: 'control', error: 'quick_not_repeated' }
+
+  assert.deepEqual(await hooks.onQuickText('de novo'), refusal)
+  assert.deepEqual(await hooks.onQuickText('again'), refusal)
+  mode = 'show'
+  // Also with light navigation allowed in Show me.
+  const show = await hooks.onQuickText('mute')
+
+  assert.equal(show.handled && !show.ok && show.error, 'quick_not_allowed')
+  assert.deepEqual(volume, ['up', 'up', 'up', 'down', 'mute'])
+  mode = 'act'
+  volume.length = 0
+  // Pausing and continuing, by voice or in writing, leaves nothing to repeat.
+  works = true
+  for (const words of [null, 'para']) {
+    await hooks.onQuickText('mute')
+    if (words) await hooks.onQuickText(words)
+    else await hooks.control('pause')
+    await hooks.control('resume')
+    assert.deepEqual(await hooks.onQuickText('de novo'), refusal)
+  }
+  assert.deepEqual(volume, ['mute', 'mute'])
+  // One that breaks, or is still going, is not repeated either.
+  works = 'throws'
+  await assert.rejects(hooks.onQuickText('unmute'))
+  assert.deepEqual(await hooks.onQuickText('de novo'), refusal)
+  works = true
+  const going = hooks.onQuickText('turn it up')
+
+  assert.deepEqual(await hooks.onQuickText('de novo'), refusal)
+  await going
+  assert.deepEqual(volume.splice(0), ['mute', 'mute', 'unmute', 'up'])
+  // Pausing while one is still going: its late answer is nothing to repeat.
+  const late = hooks.onQuickText('mute')
+
+  await hooks.control('pause')
+  await hooks.control('resume')
+  await late
+  assert.deepEqual(await hooks.onQuickText('de novo'), refusal)
+  // A message to the conversation, written or sent by voice, takes the place of the command.
+  for (const message of ['explica esta tela', null]) {
+    await hooks.onQuickText('mute')
+    if (message) await hooks.onQuickText(message)
+    else hooks.forget()
+    assert.deepEqual(await hooks.onQuickText('de novo'), { handled: false })
+  }
+  const forgotten = hooks.onQuickText('mute')
+
+  hooks.forget()
+  await forgotten
+  assert.deepEqual(await hooks.onQuickText('de novo'), { handled: false })
+  // A pause alone, without continuing, already ends what could be repeated.
+  await hooks.onQuickText('mute')
+  await hooks.onQuickText('para')
+  assert.deepEqual(await hooks.onQuickText('de novo'), refusal)
+  await hooks.control('resume')
+  // A repetition that nothing here takes is refused, never handed to the Bot.
+  await hooks.onQuickText('mute')
+  instant = false
+  assert.deepEqual(await hooks.onQuickText('de novo'), refusal)
+  instant = true
+  for (const words of ['mudo', 'sem som', 'tá sem som', 'mais alto', 'mais baixo'])
+    assert.deepEqual(await hooks.onQuickText(words), { handled: false }, words)
+  assert.deepEqual(volume, Array(6).fill('mute'))
 })

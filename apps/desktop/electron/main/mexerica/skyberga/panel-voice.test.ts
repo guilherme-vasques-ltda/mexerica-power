@@ -10,13 +10,14 @@ import type { AsrEngine, AsrEvent, AsrStartOptions } from './voice/asr.ts'
 
 const settle = () => new Promise((resolve) => setTimeout(resolve, 5))
 
-function rig(over: { granted?: boolean; allow?: boolean } = {}) {
+function rig(over: { granted?: boolean; allow?: boolean; signedOut?: boolean } = {}) {
   const listeners = new Set<(event: AsrEvent) => void>()
   const starts: AsrStartOptions[] = []
   const shown: PanelVoiceUpdate[] = []
   const sent: string[] = []
   const ran: string[] = []
   const controls: string[] = []
+  const hurried: string[] = []
   const state = {
     session: { id: 's1', pointing: false } as { id: string; pointing: boolean } | null,
     live: false,
@@ -27,6 +28,7 @@ function rig(over: { granted?: boolean; allow?: boolean } = {}) {
     asked: 0,
     /** What the recognizer finishes with when the microphone closes. */
     last: '',
+    obeys: true,
     fail: null as Extract<AsrEvent, { type: 'error' }>['code'] | null,
     result: { handled: false } as QuickRunResult,
   }
@@ -52,6 +54,7 @@ function rig(over: { granted?: boolean; allow?: boolean } = {}) {
 
       return true
     },
+    hurry: (text) => void hurried.push(text),
     async stop() {
       if (state.last) say({ type: 'final', text: state.last })
       state.open = false
@@ -62,7 +65,11 @@ function rig(over: { granted?: boolean; allow?: boolean } = {}) {
   }
   const voice = createPanelVoice({
     asr,
-    settings: () => ({ quick: state.quick, listenWhilePointing: state.listen }),
+    settings: () => {
+      if (over.signedOut) throw new Error('Not signed in')
+
+      return { quick: state.quick, listenWhilePointing: state.listen }
+    },
     session: () => state.session,
     liveOn: () => state.live,
     microphone: {
@@ -73,7 +80,11 @@ function rig(over: { granted?: boolean; allow?: boolean } = {}) {
         return over.allow ?? true
       },
     },
-    control: (action) => void controls.push(action),
+    control: (action) => {
+      controls.push(action)
+
+      return state.obeys
+    },
     instant: (text) => {
       ran.push(text)
 
@@ -86,10 +97,18 @@ function rig(over: { granted?: boolean; allow?: boolean } = {}) {
     wakeRetryMs: 10,
   })
 
-  return { voice, state, say, starts, shown, sent, ran, controls }
+  return { voice, state, say, starts, shown, sent, ran, controls, hurried }
 }
 
-test('holding the button writes what was said, and nothing is sent', async () => {
+test('the app starts, and the screen locks, with nobody signed in', () => {
+  const f = rig({ signedOut: true })
+
+  f.state.session = null
+  assert.doesNotThrow(() => f.voice.refresh())
+  f.voice.dispose()
+})
+
+test('letting go of the button sends what was said, and the box stays as it was', async () => {
   const f = rig()
 
   assert.equal(f.voice.request('startVoice'), true)
@@ -102,11 +121,39 @@ test('holding the button writes what was said, and nothing is sent', async () =>
   assert.deepEqual(f.shown.slice(1), [
     { type: 'phase', phase: 'transcribing' },
     { type: 'phase', phase: 'idle' },
-    { type: 'transcript', text: 'explica esta tela' },
   ])
-  assert.deepEqual(f.sent, [])
+  assert.deepEqual(f.sent, ['explica esta tela'])
   assert.equal(f.state.open, false)
   assert.equal(f.starts[0]?.continuous, false)
+  f.voice.dispose()
+})
+
+test('a take that may be missing its end fills the box: nothing is done or sent', async () => {
+  const f = rig()
+  const review = (text: string) => [
+    { type: 'transcript', text },
+    { type: 'notice', code: 'request_unsure' },
+  ]
+  const words = () => f.shown.filter(({ type }) => type !== 'phase')
+
+  // The last words never came after the button was let go.
+  f.state.result = { handled: true, ok: true, intent: 'scroll' }
+  f.voice.request('startVoice')
+  await settle()
+  f.voice.request('stopVoice')
+  f.say({ type: 'final', text: 'rola para', cut: true })
+  await settle()
+  assert.deepEqual(words(), review('rola para'))
+
+  // The recognizer ended on its own while the button was still held.
+  f.shown.length = 0
+  f.voice.request('startVoice')
+  await settle()
+  f.say({ type: 'final', text: 'abre as notas' })
+  f.voice.request('stopVoice')
+  await settle()
+  assert.deepEqual(words(), review('abre as notas'))
+  assert.deepEqual([f.ran, f.sent], [[], []])
   f.voice.dispose()
 })
 
@@ -137,7 +184,80 @@ test('a short command happens instead of being written, and a refusal is said', 
   await settle()
   f.voice.request('stopVoice')
   await settle()
-  assert.deepEqual(f.controls, ['stop'])
+  assert.deepEqual(f.controls, ['pause'])
+  f.voice.dispose()
+})
+
+test('"continue" goes on with what is paused, and is sent when nothing is', async () => {
+  const f = rig()
+
+  f.state.quick.voiceContinuous = true
+  f.voice.refresh()
+  await settle()
+  f.say({ type: 'final', text: 'Skyberga, continua' })
+  await settle()
+  assert.deepEqual([f.controls, f.sent], [['resume'], []])
+  f.state.obeys = false
+  f.say({ type: 'final', text: 'Skyberga, continua' })
+  await settle()
+  assert.deepEqual(f.sent, ['continua'])
+  f.voice.dispose()
+})
+
+test('only a whole command said to Skyberga closes sooner', async () => {
+  const f = rig()
+
+  f.state.quick.voiceContinuous = true
+  f.voice.refresh()
+  await settle()
+  for (const text of [
+    'rola para baixo',
+    'Skyberga',
+    'Skyberga rola',
+    'Skyberga abre o Google',
+    'Skyberga rola para baixo e clica em salvar',
+  ])
+    f.say({ type: 'partial', text })
+  assert.deepEqual(f.hurried, [])
+  f.say({ type: 'partial', text: 'Skyberga rola para baixo' })
+  // After the name alone, the command comes on its own.
+  f.say({ type: 'final', text: 'Skyberga' })
+  f.say({ type: 'partial', text: 'próxima aba' })
+  assert.deepEqual(f.hurried, ['Skyberga rola para baixo', 'próxima aba'])
+  // Nothing happens before the request is over.
+  assert.deepEqual([f.ran, f.sent], [[], []])
+  f.voice.dispose()
+})
+
+test('a command said after "é..." happens, and any other sentence stays as it was said', async () => {
+  const f = rig()
+
+  f.state.quick.voiceContinuous = true
+  f.voice.refresh()
+  await settle()
+  f.say({ type: 'final', text: 'Skyberga é hum rola para baixo' })
+  f.say({ type: 'final', text: 'Skyberga é, para' })
+  f.say({ type: 'final', text: 'Skyberga é possível abrir isto' })
+  f.say({ type: 'final', text: 'Skyberga um texto sobre gatos' })
+  await settle()
+  assert.equal(f.ran[0], 'rola para baixo')
+  assert.deepEqual(f.controls, ['pause'])
+  assert.deepEqual(f.sent.slice(1), ['é possível abrir isto', 'um texto sobre gatos'])
+  f.voice.dispose()
+})
+
+test('"onde está…" is tried on this Mac first, and other questions go straight to the conversation', async () => {
+  const f = rig()
+
+  f.state.quick.voiceContinuous = true
+  f.voice.refresh()
+  await settle()
+  f.say({ type: 'final', text: 'Skyberga onde está Salvar' })
+  await settle()
+  f.say({ type: 'final', text: 'Skyberga como eu salvo isto' })
+  await settle()
+  assert.deepEqual(f.ran, ['onde está Salvar'])
+  assert.deepEqual(f.sent, ['onde está Salvar', 'como eu salvo isto'])
   f.voice.dispose()
 })
 
@@ -230,7 +350,7 @@ test('the wake word sends what comes after it, and the rest is thrown away', asy
   f.state.last = 'explica esta tela'
   f.voice.request('stopVoice')
   await settle()
-  assert.ok(f.shown.some((u) => u.type === 'transcript'))
+  assert.deepEqual(f.sent, ['resume esta página', 'explica esta tela'])
   assert.equal(f.starts.at(-1)?.continuous, true)
   f.voice.dispose()
 })

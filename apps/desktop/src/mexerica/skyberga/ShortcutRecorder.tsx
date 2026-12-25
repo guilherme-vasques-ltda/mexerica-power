@@ -1,4 +1,3 @@
-import clsx from 'clsx'
 import { useRef, useState } from 'react'
 
 import { Button } from '../../components/ui/button'
@@ -15,14 +14,9 @@ import {
 import type { KeyboardEvent } from 'react'
 
 /** A combo as key caps, in Apple's order. */
-export function ShortcutKeys({ combo, className }: { combo: string; className?: string }) {
+export function ShortcutKeys({ combo }: { combo: string }) {
   return (
-    <kbd
-      className={clsx(
-        'inline-flex items-center gap-1 font-sans text-[12px] normal-case tracking-normal text-main',
-        className,
-      )}
-    >
+    <kbd className="inline-flex items-center gap-1 font-sans text-[12px] normal-case tracking-normal text-main">
       {shortcutParts(combo).map((part) => (
         <span
           key={part}

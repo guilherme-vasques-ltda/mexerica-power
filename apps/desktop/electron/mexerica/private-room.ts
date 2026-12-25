@@ -35,7 +35,6 @@ export type PrivateRole = 'user' | 'assistant'
 /** `unavailable`: the Bot's computer could not ask its agent; the app says so in the person's language. */
 export type PrivateMessage = { role: PrivateRole; text: string; unavailable?: true }
 export type PrivateDevice = { deviceId: string; privateKey: Buffer; publicKey: Buffer }
-export type WrapTarget = { deviceId: string; publicKey: string }
 export type PrivateCapabilities = { privateRooms: boolean }
 
 export { hostPinDecision, migrateHostPins, parseVaultDevices, pinRoom, resolveHostDevice }

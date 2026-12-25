@@ -2,13 +2,10 @@
 // acknowledgement and the single failure notice are query semantics a fake collection would only
 // echo. Runs when TEST_MONGODB_URI is set.
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
-import { Hono } from 'hono'
 import { ObjectId } from 'mongodb'
 
 import { closeDb, connectDb } from '@/lib/db'
-import { AppError } from '@/lib/errors'
 import { teams } from '@/lib/identity/shared'
-import { agentRemindersRoutes } from '@/routes/agent-reminders'
 
 import { agentMessages } from './db'
 import { agentConversations } from './db/shared'

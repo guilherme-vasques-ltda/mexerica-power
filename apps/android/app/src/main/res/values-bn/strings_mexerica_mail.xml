@@ -75,9 +75,13 @@
     <string name="mexerica_mail_filter_week">গত ৭ দিন</string>
     <string name="mexerica_mail_filters">অনুসন্ধান ফিল্টার</string>
     <string name="mexerica_mail_folder_archive">আর্কাইভ</string>
+    <string name="mexerica_mail_folder_collapse">%1$s সংকুচিত করুন</string>
+    <string name="mexerica_mail_folder_expand">%1$s প্রসারিত করুন</string>
     <string name="mexerica_mail_folder_sent">প্রেরিত</string>
     <string name="mexerica_mail_folder_trash">ট্র্যাশ</string>
     <string name="mexerica_mail_folders">ইমেল ফোল্ডার</string>
+    <string name="mexerica_mail_folders_all">সব ফোল্ডার দেখান</string>
+    <string name="mexerica_mail_folders_fewer">কম ফোল্ডার দেখান</string>
     <string name="mexerica_mail_forward">ফরওয়ার্ড করুন</string>
     <string name="mexerica_mail_forwarded">ফরওয়ার্ড করা বার্তা</string>
     <string name="mexerica_mail_from">প্রেরক</string>
@@ -92,6 +96,7 @@
     <string name="mexerica_mail_intro">Mexerica-র ভেতরেই ইমেল পড়ুন ও উত্তর দিন। আপনি নিশ্চিত না করা পর্যন্ত কিছুই পাঠানো হয় না।</string>
     <string name="mexerica_mail_invalid_address">একটি ঠিকানা বৈধ নয়।</string>
     <string name="mexerica_mail_left_out">এই ফাইলগুলো সীমার বেশি হওয়ায় বাদ পড়েছে: %1$s</string>
+    <string name="mexerica_mail_load_failed">ইমেল লোড হয়নি।</string>
     <string name="mexerica_mail_load_older">পুরোনো বার্তা লোড করুন</string>
     <string name="mexerica_mail_loading">লোড হচ্ছে…</string>
     <string name="mexerica_mail_mark_read">পঠিত হিসেবে চিহ্নিত করুন</string>
@@ -106,6 +111,7 @@
     <string name="mexerica_mail_no_recipient">এখনও কোনো প্রাপক নেই</string>
     <string name="mexerica_mail_no_sent_copy">প্রেরিত ফোল্ডারে একটি কপি সংরক্ষণ করা যায়নি</string>
     <string name="mexerica_mail_no_subject">(কোনো বিষয় নেই)</string>
+    <string name="mexerica_mail_not_offered">এই সার্ভারে ইমেল নেই।</string>
     <string name="mexerica_mail_older_failed">পুরোনো বার্তা লোড করা যায়নি</string>
     <string name="mexerica_mail_open_connectors">কানেক্টর খুলুন</string>
     <string name="mexerica_mail_open_draft_failed">খসড়া খোলা যায়নি</string>

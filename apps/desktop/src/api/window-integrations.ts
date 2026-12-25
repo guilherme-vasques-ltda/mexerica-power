@@ -1,10 +1,9 @@
-import type { BindingShare } from '../lib/bindingShare.ts'
 import type {
   AliyunEcsInstance,
   AliyunSwasInstance,
   TencentCvmInstance,
   VolcengineEcsInstance,
-} from '../types/compute.ts'
+} from '../../shared/types/compute.ts'
 import type {
   HetznerServer,
   LinodeInstance,
@@ -14,8 +13,8 @@ import type {
   ZeaburProject,
   ZeaburProvider,
   ZeaburServer,
-} from '../types/infra-integrations.ts'
-import type { BindingAccess } from '../types/k8s-core.ts'
+} from '../../shared/types/infra-integrations.ts'
+import type { BindingAccess } from '../../shared/types/k8s-core.ts'
 import type {
   AliyunAccount,
   AwsOidcInfo,
@@ -45,7 +44,8 @@ import type {
   VantaTest,
   VolcengineAccount,
   VolcengineOidcInfo,
-} from '../types/provider-accounts.ts'
+} from '../../shared/types/provider-accounts.ts'
+import type { BindingShare } from '../lib/bindingShare.ts'
 
 export type WindowIntegrationsApi = {
   atlasListLinodeAccounts(teamId: string): Promise<LinodeAccount[]>
@@ -120,45 +120,6 @@ export type WindowIntegrationsApi = {
     share?: BindingShare,
   ): Promise<UpstashAccount>
   atlasUnbindUpstashAccount(teamId: string, accountId: string): Promise<void>
-  atlasGetUpstashAccountAccess(teamId: string, accountId: string): Promise<BindingAccess>
-  atlasUpdateUpstashAccountAccess(
-    teamId: string,
-    accountId: string,
-    access: Pick<BindingAccess, 'memberAllowList'>,
-  ): Promise<BindingAccess>
-  atlasGetTencentAccountAccess(teamId: string, accountId: string): Promise<BindingAccess>
-  atlasUpdateTencentAccountAccess(
-    teamId: string,
-    accountId: string,
-    access: Pick<BindingAccess, 'memberAllowList'>,
-  ): Promise<BindingAccess>
-  atlasGetAliyunAccountAccess(teamId: string, accountId: string): Promise<BindingAccess>
-  atlasUpdateAliyunAccountAccess(
-    teamId: string,
-    accountId: string,
-    access: Pick<BindingAccess, 'memberAllowList'>,
-  ): Promise<BindingAccess>
-  atlasGetVolcengineAccountAccess(teamId: string, accountId: string): Promise<BindingAccess>
-  atlasUpdateVolcengineAccountAccess(
-    teamId: string,
-    accountId: string,
-    access: Pick<BindingAccess, 'memberAllowList'>,
-  ): Promise<BindingAccess>
-  atlasGetHuaweiAccountAccess(teamId: string, accountId: string): Promise<BindingAccess>
-  atlasUpdateHuaweiAccountAccess(
-    teamId: string,
-    accountId: string,
-    access: Pick<BindingAccess, 'memberAllowList'>,
-  ): Promise<BindingAccess>
-  atlasGetBetterStackIntegrationAccess(
-    teamId: string,
-    integrationId: string,
-  ): Promise<BindingAccess>
-  atlasUpdateBetterStackIntegrationAccess(
-    teamId: string,
-    integrationId: string,
-    access: Pick<BindingAccess, 'memberAllowList'>,
-  ): Promise<BindingAccess>
   atlasGetTrelloAccess(teamId: string, id: string): Promise<BindingAccess>
   atlasUpdateTrelloAccess(
     teamId: string,
@@ -207,12 +168,6 @@ export type WindowIntegrationsApi = {
   atlasUnbindAzureAccount(teamId: string, accountId: string): Promise<void>
   atlasListAzureClusters(teamId: string, accountId: string): Promise<AtlasCluster[]>
   atlasListAzureRoleAssignments(teamId: string, accountId: string): Promise<AzureRoleAssignment[]>
-  atlasGetAzureAccountAccess(teamId: string, accountId: string): Promise<BindingAccess>
-  atlasUpdateAzureAccountAccess(
-    teamId: string,
-    accountId: string,
-    access: Pick<BindingAccess, 'memberAllowList'>,
-  ): Promise<BindingAccess>
   atlasListAliyunAccounts(teamId: string): Promise<AliyunAccount[]>
   atlasGetAliyunOidcInfo(teamId: string): Promise<AliyunOidcInfo>
   atlasBindAliyunAccount(
@@ -287,10 +242,6 @@ export type WindowIntegrationsApi = {
     teamId: string,
     accountId: string,
     clusterId: number,
-    clusterLabel: string,
-  ): Promise<{ context: string; label: string }>
-  useClusterViaEndpoint(
-    host: string,
-    clusterLabel: string,
-  ): Promise<{ context: string; label: string }>
+  ): Promise<{ context: string }>
+  useClusterViaEndpoint(host: string): Promise<{ context: string }>
 }

@@ -19,6 +19,7 @@ export function serializeConversationDoc(
     runtimeOperation: _runtimeOperation,
     mexericaTaskPlan: _mexericaTaskPlan,
     mexericaChromeAsks: _mexericaChromeAsks,
+    mexericaChromeStops: _mexericaChromeStops,
     // Sent to the owner as `rewinds` (mexerica/rewind/view.ts).
     mexericaRewinds: _mexericaRewinds,
     mexericaRewoundAt: _mexericaRewoundAt,
@@ -42,6 +43,7 @@ export function serializeConversationDoc(
     taskCompletionPendingMerges: _taskCompletionPendingMerges,
     taskCompletionUncertainMerges: _taskCompletionUncertainMerges,
     groupPhoto: _groupPhoto,
+    jobStopPoints: _jobStopPoints,
     queueDelivery: _queueDelivery,
     // Send only open requests. Legacy pendingDecision is no longer read or sent.
     pendingDecision: _pendingDecision,

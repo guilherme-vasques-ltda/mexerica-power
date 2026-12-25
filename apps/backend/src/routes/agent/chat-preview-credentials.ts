@@ -94,5 +94,3 @@ export async function ensurePreviewChannelCredentialsSafe(
     return null
   }
 }
-
-export type { PreviewChannelCredentialArgs, PreviewCredentialDependencies }

@@ -1,13 +1,11 @@
 import {
-  getAppsApi,
-  getBatchApi,
   mapDaemonSetRow,
   mapDeploymentRow,
   mapJobRow,
   mapReplicaSetRow,
   mapStatefulSetRow,
 } from './k8s'
-import { getWorkloadResourcesFor } from './k8s-metrics'
+import { getWorkloadResourcesFor, listWorkloads } from './k8s-metrics'
 import { defaultKeyFromObject, scopeKeyFor } from './k8s-watch-shared'
 
 import type { WatchRegistryEntry } from './k8s-watch-shared'
@@ -20,15 +18,7 @@ export const WORKLOAD_REGISTRY: Record<
   Deployment: {
     listPath: (ns) =>
       ns ? `/apis/apps/v1/namespaces/${ns}/deployments` : '/apis/apps/v1/deployments',
-    listFn: (context, ns) => async () => {
-      const api = getAppsApi(context)
-
-      return ns
-        ? await api.listNamespacedDeployment({
-            namespace: ns,
-          })
-        : await api.listDeploymentForAllNamespaces()
-    },
+    listFn: (context, ns) => () => listWorkloads(context, 'Deployment', ns),
     mapRow: (obj, scope) => {
       const d = obj as k8s.V1Deployment
       const rowKey = defaultKeyFromObject(d)
@@ -42,15 +32,7 @@ export const WORKLOAD_REGISTRY: Record<
   ReplicaSet: {
     listPath: (ns) =>
       ns ? `/apis/apps/v1/namespaces/${ns}/replicasets` : '/apis/apps/v1/replicasets',
-    listFn: (context, ns) => async () => {
-      const api = getAppsApi(context)
-
-      return ns
-        ? await api.listNamespacedReplicaSet({
-            namespace: ns,
-          })
-        : await api.listReplicaSetForAllNamespaces()
-    },
+    listFn: (context, ns) => () => listWorkloads(context, 'ReplicaSet', ns),
     mapRow: (obj, scope) => {
       const r = obj as k8s.V1ReplicaSet
       const rowKey = defaultKeyFromObject(r)
@@ -64,15 +46,7 @@ export const WORKLOAD_REGISTRY: Record<
   StatefulSet: {
     listPath: (ns) =>
       ns ? `/apis/apps/v1/namespaces/${ns}/statefulsets` : '/apis/apps/v1/statefulsets',
-    listFn: (context, ns) => async () => {
-      const api = getAppsApi(context)
-
-      return ns
-        ? await api.listNamespacedStatefulSet({
-            namespace: ns,
-          })
-        : await api.listStatefulSetForAllNamespaces()
-    },
+    listFn: (context, ns) => () => listWorkloads(context, 'StatefulSet', ns),
     mapRow: (obj, scope) => {
       const s = obj as k8s.V1StatefulSet
       const rowKey = defaultKeyFromObject(s)
@@ -86,15 +60,7 @@ export const WORKLOAD_REGISTRY: Record<
   DaemonSet: {
     listPath: (ns) =>
       ns ? `/apis/apps/v1/namespaces/${ns}/daemonsets` : '/apis/apps/v1/daemonsets',
-    listFn: (context, ns) => async () => {
-      const api = getAppsApi(context)
-
-      return ns
-        ? await api.listNamespacedDaemonSet({
-            namespace: ns,
-          })
-        : await api.listDaemonSetForAllNamespaces()
-    },
+    listFn: (context, ns) => () => listWorkloads(context, 'DaemonSet', ns),
     mapRow: (obj, scope) => {
       const d = obj as k8s.V1DaemonSet
       const rowKey = defaultKeyFromObject(d)
@@ -107,15 +73,7 @@ export const WORKLOAD_REGISTRY: Record<
   },
   Job: {
     listPath: (ns) => (ns ? `/apis/batch/v1/namespaces/${ns}/jobs` : '/apis/batch/v1/jobs'),
-    listFn: (context, ns) => async () => {
-      const api = getBatchApi(context)
-
-      return ns
-        ? await api.listNamespacedJob({
-            namespace: ns,
-          })
-        : await api.listJobForAllNamespaces()
-    },
+    listFn: (context, ns) => () => listWorkloads(context, 'Job', ns),
     mapRow: (obj, scope) => {
       const j = obj as k8s.V1Job
       const rowKey = defaultKeyFromObject(j)

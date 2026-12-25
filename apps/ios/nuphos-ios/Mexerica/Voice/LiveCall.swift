@@ -28,6 +28,9 @@ final class LiveCall: Identifiable {
     /// The person has yet to say whether this Gemini call may reach their Bot; the screen asks once.
     private(set) var asksBot = false
 
+    /// The voice for the next call, and what of this one is kept.
+    let voices: LiveCallVoices
+
     private let token: String
     private let userID: String?
     private let silenceSeconds: Int?
@@ -42,10 +45,14 @@ final class LiveCall: Identifiable {
     private let readsWaiting: Bool
     private var takesAnswers = false
     var onCard: ((LiveCallServerMessage) -> Void)?
+    /// The place this iPhone found for each one the server asked about.
+    private var calledPlaces: [String: String] = [:]
     private var pathMonitor: NWPathMonitor?
     private var socket: URLSessionWebSocketTask?
     private var urlSession: URLSession?
     private var tasks: [Task<Void, Never>] = []
+    /// In the car, the sound made ready while the server opens its side.
+    private var audioReady: Task<Void, Error>?
     private var owedScheduled = false
     private var readyReceived = false
     private static let places = LiveCallPlaces()
@@ -65,6 +72,8 @@ final class LiveCall: Identifiable {
         self.provider = provider
         self.userID = userID
         self.silenceSeconds = silenceSeconds
+        voices = LiveCallVoices(botId: carPlayAttempt == nil && botSettings != nil ? chat.sessionId : nil, teamId: chat.teamId,
+                                token: token, provider: provider, userID: userID)
     }
 
     var shown: Shown {
@@ -107,6 +116,8 @@ final class LiveCall: Identifiable {
         guard takesAnswers, state.phase == .live else { return }
         send(LiveCallAppMessage.answer(card: card, allow: allow))
     }
+
+    func setPace(_ value: String) { apply(state.askPace(value)) }
 
     // MARK: Opening and closing
 
@@ -200,7 +211,10 @@ final class LiveCall: Identifiable {
         let claimed: String?
         do {
             claimed = try await Self.places.claim(abandoned: { self.state.ended },
-                                                  ask: { try await self.askForPlace(saved) },
+                                                  ask: {
+                                                      self.readyCarAudio()
+                                                      return try await self.askForPlace(saved)
+                                                  },
                                                   giveBack: { await self.giveBack($0) })
         } catch {
             guard !state.ended else { return }
@@ -285,13 +299,57 @@ final class LiveCall: Identifiable {
         session.finishTasksAndInvalidate()
     }
 
+    /// What opening this call asks of the server.
+    func callBody(model: String?, voice: String?) -> [String: Any] {
+        LiveCallModel.callBody(sessionId: chat.sessionId, provider: provider, model: model, voice: voice,
+                               language: LiveCallAPI.language, silenceSeconds: silenceSeconds,
+                               useBotSettings: botSettings != nil, cards: readsWaiting, places: preparesPlaces, car: fromCar)
+    }
+
     private func openCall(model: String?, voice: String?) async throws -> String {
-        let body = LiveCallModel.callBody(sessionId: chat.sessionId, provider: provider, model: model, voice: voice,
-                                          language: LiveCallAPI.language, silenceSeconds: silenceSeconds,
-                                          useBotSettings: botSettings != nil, cards: readsWaiting)
-        let opened = try await LiveCallAPI.openCall(teamId: chat.teamId, body: body, token: token)
+        let opened = try await LiveCallAPI.openCall(teamId: chat.teamId, body: callBody(model: model, voice: voice), token: token)
         takesAnswers = readsWaiting && opened.cards
         return opened.id
+    }
+
+    // MARK: Automations by place
+
+    /// Only where the server announces it, and not in a call opened just to read what waits.
+    private var preparesPlaces: Bool {
+        #if os(iOS) && !NUPHOS_SHARE_EXTENSION
+        !readsWaiting && VoiceOffer.shared.capabilities(for: token, consent: true)?.relay?.places == 1
+        #else
+        false
+        #endif
+    }
+
+    private func place(_ message: LiveCallServerMessage) {
+        #if os(iOS) && !NUPHOS_SHARE_EXTENSION
+        guard preparesPlaces, state.phase == .live else { return }
+        switch message {
+        case .place(let id, let name):
+            let called = PlaceMonitor.shared.called(name)
+            calledPlaces[id] = called.placeId
+            send(LiveCallAppMessage.place(id: id, state: called.state))
+        case .placeCreate(let id, let leaving, let task):
+            // Only the place this iPhone answered for, and once.
+            guard let placeId = calledPlaces.removeValue(forKey: id) else { return send(LiveCallAppMessage.placeCreated(id: id, ok: false)) }
+            var draft = AutomationDraft()
+            draft.start = leaving ? .leave : .arrive
+            draft.placeId = placeId
+            draft.botId = chat.sessionId
+            draft.task = task
+            Task {
+                let made = try? await AutomationsAPI.create(draft, key: "ios:\(self.id.uuidString):\(id)", token: token, teamId: chat.teamId)
+                let kept = made.map {
+                    PlaceMonitor.shared.use(PlaceAutomation(id: $0, teamId: chat.teamId, placeId: placeId, event: leaving ? .leave : .arrive))
+                }
+                guard state.phase == .live else { return }
+                send(LiveCallAppMessage.placeCreated(id: id, ok: kept == true))
+            }
+        default: break
+        }
+        #endif
     }
 
     private func fail(_ error: Error, at stage: LiveCallAttempt.Stage = .preflight) {
@@ -365,11 +423,11 @@ final class LiveCall: Identifiable {
                 }
                 // A message this app does not know is ignored: a newer server may say more.
                 guard let parsed = LiveCallServerMessage.parse(text) else { continue }
-                if case .ready(let maxCallSeconds, _) = parsed {
+                if case .ready(let maxCallSeconds, _, let pace) = parsed {
                     guard !readyReceived, !state.ended else { continue }
                     readyReceived = true
                     openingAudio = LiveCallOpeningBuffer()
-                    tasks.append(Task { await finishOpening(maxCallSeconds: maxCallSeconds) })
+                    tasks.append(Task { await finishOpening(maxCallSeconds: maxCallSeconds, pace: pace) })
                     continue
                 }
                 packet = .control(parsed)
@@ -389,12 +447,15 @@ final class LiveCall: Identifiable {
         }
     }
 
-    private func finishOpening(maxCallSeconds: Int) async {
+    private func finishOpening(maxCallSeconds: Int, pace: String?) async {
         guard !state.ended, !Task.isCancelled else { return }
         carPlayAttempt?.advance(.audio)
         do {
-            try await audio.prepare { [weak self] in
-                Task { @MainActor in self?.audioFailed(.interruption) }
+            if let audioReady {
+                try await audioReady.value
+                try await audio.recheckCarRoute()
+            } else {
+                try await prepareAudio()
             }
         } catch {
             if !Task.isCancelled { audioFailed(error as? LiveCallAudio.Failure) }
@@ -402,7 +463,7 @@ final class LiveCall: Identifiable {
         }
         guard !state.ended, !Task.isCancelled else { return }
         guard await startAudio(), !state.ended, !Task.isCancelled else { return }
-        state.audioStarted(maxCallSeconds: maxCallSeconds)
+        state.audioStarted(maxCallSeconds: maxCallSeconds, pace: pace)
         carPlayAttempt?.advance(.live)
         if muted { send(LiveCallAppMessage.mute(true)) }
         while !state.ended, !Task.isCancelled {
@@ -412,6 +473,20 @@ final class LiveCall: Identifiable {
             }
             await handle(packet)
         }
+    }
+
+    private func prepareAudio() async throws {
+        try await audio.prepare { [weak self] in
+            Task { @MainActor in self?.audioFailed(.interruption) }
+        }
+    }
+
+    /// The car takes up to seconds to give its microphone and speaker, so they are asked for with the
+    /// place on the server and not after it. What fails is said when the call is about to need them.
+    /// The microphone still opens only in `startAudio`, once the server is ready.
+    private func readyCarAudio() {
+        guard fromCar, audioReady == nil, !state.ended else { return }
+        audioReady = Task { try await prepareAudio() }
     }
 
     private func handle(_ packet: LiveCallOpeningBuffer.Packet) async {
@@ -425,7 +500,11 @@ final class LiveCall: Identifiable {
             apply(state.receive(message, nowMs: nowMs()))
             switch message {
             case .card, .cardState: onCard?(message)
+            case .place, .placeCreate: place(message)
             default: break
+            }
+            if case .pace(let value, true) = message, state.pace?.current == value, state.pace?.asked == nil {
+                Task { [voices] in await voices.keepPace(value) }
             }
         case .audio(let pcm):
             let attempt = carPlayAttempt
@@ -527,6 +606,8 @@ final class LiveCall: Identifiable {
     private func close(hangUp: Bool) {
         for task in tasks { task.cancel() }
         tasks = []
+        audioReady?.cancel()
+        audioReady = nil
         openingAudio = nil
         pathMonitor?.cancel()
         pathMonitor = nil

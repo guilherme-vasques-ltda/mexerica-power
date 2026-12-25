@@ -1,6 +1,8 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import catalog from '../../../../packages/mexeriquinhas/src/catalog.json'
 
+import { isWebUrl } from './protocol'
+
 type CatalogRole = {
   id: string
   art: string
@@ -42,17 +44,6 @@ export function derivedMexeriquinhaRole(agentId: string): string {
   return DEFAULTS[hash % DERIVED_COUNT] ?? 'base'
 }
 
-function isUploadedAvatarUrl(raw: string | null | undefined): raw is string {
-  if (!raw) return false
-  try {
-    const parsed = new URL(raw)
-
-    return parsed.protocol === 'https:' || parsed.protocol === 'http:'
-  } catch {
-    return false
-  }
-}
-
 /** Resolves the Mexeriquinha art key (`berga`, `developer`, `base`, etc.) for a Bot. */
 export function resolveMexeriquinhaArt(args: {
   sessionId: string
@@ -77,7 +68,7 @@ export function resolveBotAvatarSrc(args: {
   avatar?: string | null
   berga?: boolean
 }): { src: string; uploaded: boolean } {
-  if (!args.berga && isUploadedAvatarUrl(args.avatar)) {
+  if (!args.berga && isWebUrl(args.avatar)) {
     return { src: args.avatar, uploaded: true }
   }
   const art = resolveMexeriquinhaArt(args)

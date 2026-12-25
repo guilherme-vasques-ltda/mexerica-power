@@ -1,10 +1,16 @@
+import type { CanvaIntegration } from '../../shared/types/canva.ts'
+import type { FigmaIntegration } from '../../shared/types/figma.ts'
 import type {
   BetterStackIntegration,
   TailscaleOAuthClient,
   UptimeKumaInstance,
   ZeaburProvider,
-} from './infra-integrations.ts'
-import type { DiscordConnection, LarkInstallation, SlackInstallation } from './messaging'
+} from '../../shared/types/infra-integrations.ts'
+import type {
+  DiscordConnection,
+  LarkInstallation,
+  SlackInstallation,
+} from '../../shared/types/messaging'
 import type {
   AsanaAccount,
   GithubInstallation,
@@ -14,13 +20,7 @@ import type {
   LinearWorkspace,
   OnpremCluster,
   SentryAccount,
-} from './onprem-git.ts'
-import type { FigmaIntegration } from './figma.ts'
-import type { SupabaseIntegration } from './supabase.ts'
-import type { VercelIntegration } from './vercel.ts'
-import type { CanvaIntegration } from './canva.ts'
-import type { PlaudAccount } from './plaud.ts'
-import type { PosthogIntegration } from './posthog.ts'
+} from '../../shared/types/onprem-git.ts'
 import type {
   AliyunAccount,
   AwsAccount,
@@ -40,7 +40,11 @@ import type {
   UpstashAccount,
   VantaIntegration,
   VolcengineAccount,
-} from './provider-accounts.ts'
+} from '../../shared/types/provider-accounts.ts'
+import type { SupabaseIntegration } from '../../shared/types/supabase.ts'
+import type { VercelIntegration } from '../../shared/types/vercel.ts'
+import type { PlaudAccount } from './plaud.ts'
+import type { PosthogIntegration } from './posthog.ts'
 import type { SocialProvider } from './team.ts'
 
 // ---------- Monitoring overview (BYOS aggregation) ----------
@@ -105,8 +109,6 @@ export type FileTransferGroup = {
 // corresponding per-provider list endpoints exactly.
 export type TeamConnectorsBundle = {
   sharing?: Record<string, { owned: boolean; shared: boolean }>
-  // Optional: an older/mismatched backend may omit it, in which case the
-  // catalog simply doesn't pre-warn (the backend still enforces on bind).
   aws: AwsAccount[]
   gcp: GcpProject[]
   cloudflare: CloudflareAccount[]

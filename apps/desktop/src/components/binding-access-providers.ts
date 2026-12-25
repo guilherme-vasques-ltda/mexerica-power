@@ -3,43 +3,7 @@ import { t } from '../i18n/index.ts'
 
 import type { BindingAccess } from '../types'
 
-export type BindingAccessProvider =
-  | 'aws'
-  | 'gcp'
-  | 'azure'
-  | 'upstash'
-  | 'posthog'
-  | 'trello'
-  | 'plaud'
-  | 'tencent'
-  | 'aliyun'
-  | 'volcengine'
-  | 'huawei'
-  | 'betterstack'
-  | 'cloudflare'
-  | 'github'
-  | 'gitlab'
-  | 'grafana'
-  | 'linode'
-  | 'hetzner'
-  | 'tailscale'
-  | 'linear'
-  | 'jira'
-  | 'asana'
-  | 'sentry'
-  | 'notion'
-  | 'figma'
-  | 'supabase'
-  | 'vercel'
-  | 'canva'
-  | 'resend'
-  | 'sonarqube'
-  | 'vanta'
-  | 'secureframe'
-  | 'uptime-kuma'
-  | 'onprem'
-
-type ProviderConfig = {
+export type ProviderConfig = {
   /** The noun shown to the user for the thing being scoped. */
   resourceLabel: string
   load: (teamId: string, id: string, secondaryId?: string) => Promise<BindingAccess>
@@ -60,7 +24,7 @@ function generic(collection: string, resourceLabel: string): ProviderConfig {
   }
 }
 
-export const PROVIDERS: Record<BindingAccessProvider, ProviderConfig> = {
+export const PROVIDERS = {
   aws: {
     resourceLabel: t('role'),
     load: (teamId, id, roleId) => api.atlasGetAwsAccountAccess(teamId, id, roleId),
@@ -72,16 +36,8 @@ export const PROVIDERS: Record<BindingAccessProvider, ProviderConfig> = {
     save: (teamId, id, input, bindingId) =>
       api.atlasUpdateGcpProjectAccess(teamId, id, input, bindingId),
   },
-  azure: {
-    resourceLabel: t('app'),
-    load: (teamId, id) => api.atlasGetAzureAccountAccess(teamId, id),
-    save: (teamId, id, input) => api.atlasUpdateAzureAccountAccess(teamId, id, input),
-  },
-  upstash: {
-    resourceLabel: t('Upstash account'),
-    load: (teamId, id) => api.atlasGetUpstashAccountAccess(teamId, id),
-    save: (teamId, id, input) => api.atlasUpdateUpstashAccountAccess(teamId, id, input),
-  },
+  azure: generic('azure-accounts', t('app')),
+  upstash: generic('upstash-accounts', t('Upstash account')),
   trello: {
     resourceLabel: t('Trello account'),
     load: (teamId, id) => api.atlasGetTrelloAccess(teamId, id),
@@ -97,31 +53,11 @@ export const PROVIDERS: Record<BindingAccessProvider, ProviderConfig> = {
     load: (teamId, id) => api.atlasGetPlaudAccountAccess(teamId, id),
     save: (teamId, id, input) => api.atlasUpdatePlaudAccountAccess(teamId, id, input),
   },
-  tencent: {
-    resourceLabel: t('Tencent Cloud binding'),
-    load: (teamId, id) => api.atlasGetTencentAccountAccess(teamId, id),
-    save: (teamId, id, input) => api.atlasUpdateTencentAccountAccess(teamId, id, input),
-  },
-  aliyun: {
-    resourceLabel: t('Alibaba Cloud binding'),
-    load: (teamId, id) => api.atlasGetAliyunAccountAccess(teamId, id),
-    save: (teamId, id, input) => api.atlasUpdateAliyunAccountAccess(teamId, id, input),
-  },
-  volcengine: {
-    resourceLabel: t('Volcengine binding'),
-    load: (teamId, id) => api.atlasGetVolcengineAccountAccess(teamId, id),
-    save: (teamId, id, input) => api.atlasUpdateVolcengineAccountAccess(teamId, id, input),
-  },
-  huawei: {
-    resourceLabel: t('Huawei Cloud binding'),
-    load: (teamId, id) => api.atlasGetHuaweiAccountAccess(teamId, id),
-    save: (teamId, id, input) => api.atlasUpdateHuaweiAccountAccess(teamId, id, input),
-  },
-  betterstack: {
-    resourceLabel: t('Better Stack integration'),
-    load: (teamId, id) => api.atlasGetBetterStackIntegrationAccess(teamId, id),
-    save: (teamId, id, input) => api.atlasUpdateBetterStackIntegrationAccess(teamId, id, input),
-  },
+  tencent: generic('tencent-accounts', t('Tencent Cloud binding')),
+  aliyun: generic('aliyun-accounts', t('Alibaba Cloud binding')),
+  volcengine: generic('volcengine-accounts', t('Volcengine binding')),
+  huawei: generic('huawei-accounts', t('Huawei Cloud binding')),
+  betterstack: generic('betterstack-integrations', t('Better Stack integration')),
   cloudflare: generic('cloudflare-accounts', t('Cloudflare account')),
   github: generic('github-installations', t('GitHub installation')),
   gitlab: generic('gitlab-bindings', t('GitLab account')),
@@ -144,4 +80,6 @@ export const PROVIDERS: Record<BindingAccessProvider, ProviderConfig> = {
   secureframe: generic('secureframe-integrations', t('Secureframe integration')),
   'uptime-kuma': generic('uptime-kuma-instances', t('Uptime Kuma instance')),
   onprem: generic('onprem-clusters', t('Kubernetes cluster')),
-}
+} satisfies Record<string, ProviderConfig>
+
+export type BindingAccessProvider = keyof typeof PROVIDERS

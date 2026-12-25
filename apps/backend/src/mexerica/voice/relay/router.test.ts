@@ -122,7 +122,41 @@ describe('the GPT-Live router', () => {
     const said = await forProvider('talvez, não sei', 'request')
 
     expect(await route({ said: [said], card: null })).toBeNull()
-    expect(api.requests).toHaveLength(1)
+    expect(api.requests.map(({ body }) => body.reasoning)).toEqual([
+      { effort: 'none' },
+      { effort: 'low' },
+    ])
+  })
+
+  test('a request for the Bot is taken from the quick answer; any other action is decided with reasoning', async () => {
+    const said = [await forProvider('roda os testes', 'request')]
+    const efforts = async (name: string, card: string | null = null) => {
+      const api = fakeOpenAI(completed(call(name, {})))
+
+      expect((await openAIRouter(KEY, api.fetcher)({ said, card }))?.name as string).toBe(name)
+
+      return api.requests.map(({ body }) => (body.reasoning as { effort: string }).effort)
+    }
+
+    expect(await efforts('send_to_bot')).toEqual(['none'])
+    expect(await efforts('end_call')).toEqual(['none', 'low'])
+    expect(await efforts('bot_status')).toEqual(['none', 'low'])
+    expect(await efforts('send_to_bot', 'card-1')).toEqual(['low'])
+  })
+
+  test('where an automation by place may be asked for, nothing is sent on the quick answer', async () => {
+    const said = [await forProvider('quando eu chegar em casa, acenda as luzes', 'request')]
+    const words = { event: 'arrive', place: 'casa', task: 'acenda as luzes' } as const
+    const quick = fakeOpenAI(completed(call('send_to_bot', {})))
+    const whole = fakeOpenAI(completed(call('place_automation', words)))
+    const fetcher = (url: string, init: RequestInit) =>
+      ((init.body as string).includes('"effort":"low"') ? whole : quick).fetcher(url, init)
+
+    expect(await openAIRouter(KEY, fetcher, true)({ said, card: null })).toEqual({
+      name: 'place_automation',
+      ...words,
+    })
+    expect([quick.requests.length, whole.requests.length]).toEqual([0, 1])
   })
 
   test('an HTTP error is a code, never the response body or the key', async () => {

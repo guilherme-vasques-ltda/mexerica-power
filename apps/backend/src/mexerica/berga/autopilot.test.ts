@@ -16,14 +16,9 @@ import {
   TOOLLESS_TURN_MARK,
   toollessTurnRuntime,
 } from './autopilot-classifier'
-import {
-  buildExcerpt,
-  inspectActiveRuns,
-  inspectInterruption,
-  inspectQueueState,
-  isBaseEligible,
-  isVerifiedOwnerHumanMessage,
-} from './autopilot-gate'
+import { buildExcerpt, inspectInterruption, isVerifiedOwnerHumanMessage } from './autopilot-excerpt'
+import { isBaseEligible } from './autopilot-gate'
+import { inspectActiveRuns, inspectQueueState } from './autopilot-live-state'
 import { autopilotProposalId, toAutopilotView } from './autopilot-store'
 import { withBergaFullAccess } from './full-access-test-support'
 import { createBergaRoutes } from './routes'

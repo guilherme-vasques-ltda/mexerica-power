@@ -8,6 +8,7 @@ import {
   runtimeToolOutput,
 } from '@/lib/claude-code-preview/preview-tool-presentation'
 import { INTERRUPTED_TOOL_ERROR } from '@/lib/claude-code-preview/preview-transcript'
+import { withoutBotInstructions } from '@/mexerica/chat-settings/self-change-privacy'
 import { shownCuaInput } from '@/mexerica/computer-use/native-cua'
 import { shownToolError, shownToolOutput } from '@/mexerica/device-apps/model-only'
 import { outsideSignalsField } from '@/mexerica/outside-signals/detect'
@@ -157,10 +158,16 @@ export function handlePreviewToolUpdate(
       emitWarnedCall(emit, update, classic, { ...attribution, ...signals })
   }
   if (update.status === 'completed') {
-    const output = shownToolOutput(
-      classic,
-      input,
-      result ? runtimeToolOutput(result) : (update.rawOutput ?? update.contentText ?? null),
+    const { output } = withoutBotInstructions(
+      {
+        input,
+        output: shownToolOutput(
+          classic,
+          input,
+          result ? runtimeToolOutput(result) : (update.rawOutput ?? update.contentText ?? null),
+        ),
+      },
+      displayName,
     )
 
     if (result?.isError === true) {

@@ -11,6 +11,7 @@ import { livePace } from '../voice-tuning'
 
 import { botCallSettings } from './bot-call-settings'
 import { RelayCall } from './call'
+import { carCall } from './car'
 import { guarded } from './chat'
 import { silenceFor, watchAll } from './ending'
 import { geminiBotAllowed, mountGeminiBot, reachesBot } from './gemini-bot'
@@ -18,22 +19,20 @@ import { mountGeminiTerms, requireGeminiTerms } from './gemini-terms'
 import { RelaySlots } from './limits'
 import { LiveOperator } from './operator'
 import { appSocket } from './app-socket'
+import { startGeminiCall } from './gemini-call'
 import { startOpenAICall } from './openai-call'
+import { placesFor } from './place-automation'
 import { whoSpeaks } from './persona'
-import { RELAY_RATE } from './protocol'
 import { asPersonOf, defaultRelayDeps, watchSignIn } from './relay-deps'
 import {
   callBodyLimit,
   endReasonOf,
-  geminiOperatorInstructions,
-  instructions,
   openedCall,
   reachesChat,
   relayProvider,
   relayProviderGate,
 } from './requests'
 import { openAIRouter, voiceRouter } from './router'
-import { startGeminiLive } from './upstream/gemini-live'
 
 import type { VoiceProvider } from '../capabilities'
 import type { VoiceRouteDeps } from '../routes'
@@ -115,6 +114,8 @@ export function mountRelayRoutes(
       throw new AppError(429, 'voice_calls_limited', 'Too many live call requests; try again later')
     }
 
+    if (reachesChat(ticket)) slots.prepare(ticket.id, whoSpeaks(relay.persona(ticket), ticket.car))
+
     return c.json({ call: openedCall(ticket, settings.maxCallSeconds) })
   })
 
@@ -189,19 +190,26 @@ export function mountRelayRoutes(
     let releaseLive = () => {}
     let over = false
     const gemini = ticket.provider === 'google'
+    const places = placesFor(ticket, {
+      send: (message) => call?.send(message),
+      bot: async () => (await relay.persona(ticket))?.name,
+    })
+    const chat = relay.chat(ticket, asPerson)
     const operator = reachesChat(ticket)
       ? new LiveOperator({
-          chat: guarded(relay.chat(ticket, asPerson), mayUse, () => call?.end('consent')),
-          router: gemini ? voiceRouter : openAIRouter(key, deps.upstream),
+          chat: guarded(places?.over(chat) ?? chat, mayUse, () => call?.end('consent')),
+          router: gemini ? voiceRouter : openAIRouter(key, deps.upstream, ticket.places),
           // Gemini gives no word times: a card's answer is what comes once the voice stopped.
           ...(gemini ? { wordTimes: false as const } : {}),
           owner: { userId: ticket.userId, sessionId: ticket.sessionId },
           language: ticket.language,
+          car: carCall(ticket),
           card: (card) => call?.send({ type: 'card', ...card }),
           ...(ticket.cards && {
             cardState: (id, state) => call?.send({ type: 'card_state', id, state }),
           }),
           end: (reason) => call?.end(reason),
+          places,
         })
       : undefined
     const silence = silenceFor(
@@ -214,28 +222,20 @@ export function mountRelayRoutes(
 
       return upstream
     }
-    const connect = async (onEvent: UpstreamListener, signal: AbortSignal) => {
-      const who = operator ? await whoSpeaks(relay.persona(ticket)) : []
-
-      return ticket.provider === 'google'
-        ? startGeminiLive({
+    const connect = async (onEvent: UpstreamListener, signal: AbortSignal) =>
+      ticket.provider === 'google'
+        ? startGeminiCall({
+            ticket,
             key,
-            model: ticket.model,
-            voice: ticket.voice,
-            languageCode: ticket.language,
-            inputRate: RELAY_RATE,
-            instruction: ticket.bot
-              ? geminiOperatorInstructions(ticket.language, who)
-              : instructions(ticket.language),
-            functions: ticket.bot,
-            onEvent,
+            who: ticket.who ?? [],
             open: deps.openProviderSocket,
+            onEvent,
             signal,
           }).then(attach)
         : startOpenAICall({
             ticket,
             key,
-            who,
+            who: ticket.who ?? [],
             open: deps.openProviderSocket,
             pace: () => call?.paceInUse,
             allowed,
@@ -244,7 +244,6 @@ export function mountRelayRoutes(
             onEvent,
             signal,
           }).then(attach)
-    }
 
     return {
       onOpen: (_event: Event, ws: WSContext) => {
@@ -261,6 +260,7 @@ export function mountRelayRoutes(
             relay.log({
               ...summary,
               ...audio,
+              ...operator?.ledger.timings.summary(ticket.car),
               callId: ticket.id,
               provider: ticket.provider,
               model: ticket.model,
@@ -269,6 +269,7 @@ export function mountRelayRoutes(
           },
           shuttingDown: relay.shuttingDown,
           answer: ticket.cards && operator?.tapped,
+          place: operator && places?.answered,
           allowed,
           silenceSeconds: ticket.silenceSeconds,
           pace: livePace(ticket.provider, ticket.delivery),

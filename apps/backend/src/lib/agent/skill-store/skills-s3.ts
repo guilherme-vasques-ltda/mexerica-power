@@ -42,6 +42,10 @@ function toSkillObject(obj: _Object): SkillS3Object | null {
   }
 }
 
+// One client per configuration, so calls reuse its open connections instead of each paying for a
+// new TLS handshake. The key holds the secret: never log it.
+let shared: { key: string; store: SkillsS3Client } | undefined
+
 export class SkillsS3Client {
   readonly bucket: string
   private readonly client: S3Client
@@ -59,16 +63,21 @@ export class SkillsS3Client {
       throw new AppError(503, 'skills_store_unconfigured', unconfiguredMessage(bucket))
     }
 
-    return new SkillsS3Client(
-      makeS3Client({
+    const key = JSON.stringify([bucket, region, accessKeyId, secretAccessKey, endpoint])
+
+    if (shared?.key !== key) {
+      const client = makeS3Client({
         region,
         accessKeyId,
         secretAccessKey,
         endpoint,
         requestChecksumCalculation: 'WHEN_REQUIRED',
-      }),
-      bucket,
-    )
+      })
+
+      shared = { key, store: new SkillsS3Client(client, bucket) }
+    }
+
+    return shared.store
   }
 
   async listCommonPrefixes(prefix: string): Promise<string[]> {

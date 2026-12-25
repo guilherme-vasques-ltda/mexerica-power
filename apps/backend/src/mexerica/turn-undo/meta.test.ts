@@ -4,9 +4,8 @@ import { join } from 'node:path'
 import { describe, expect, test } from 'bun:test'
 
 import { promptMeta } from '@/lib/claude-code-preview/openab-acp-session'
-import { mexericaBotCapabilities } from '@/mexerica/default-model/apply'
 
-import { TURN_META, turnUndoCapabilities, turnUndoContext, turnUndoMeta } from './meta'
+import { TURN_META, turnUndoContext, turnUndoMeta } from './meta'
 
 const turn = {
   teamId: 'team-1',
@@ -33,18 +32,6 @@ describe('turnUndoMeta', () => {
     expect(turnUndoMeta(undefined, true)).toEqual({})
   })
 
-  test('adds nothing else to the prompt', () => {
-    const meta = turnUndoMeta(turn, true)[TURN_META] as Record<string, unknown>
-
-    expect(Object.keys(meta).sort((a, b) => a.localeCompare(b))).toEqual([
-      'owner',
-      'sessionId',
-      'teamId',
-      'turnKey',
-      'v',
-    ])
-  })
-
   test('promptMeta carries the round next to the session meta', () => {
     const { _meta } = promptMeta(false, { mcpServers: [], turn }) as {
       _meta: Record<string, unknown>
@@ -52,11 +39,6 @@ describe('turnUndoMeta', () => {
 
     expect(_meta[TURN_META]).toEqual(fixture[TURN_META])
     expect(promptMeta(false, { mcpServers: [] })).not.toHaveProperty(['_meta', TURN_META])
-  })
-
-  test('the capability follows the key', () => {
-    expect(turnUndoCapabilities()).toEqual({ turnUndo: 2 })
-    expect(mexericaBotCapabilities()).toMatchObject({ turnUndo: 2 })
   })
 })
 

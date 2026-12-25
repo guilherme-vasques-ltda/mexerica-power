@@ -50,7 +50,9 @@ export function InlineRename({
           setOptimistic({ from: value, to: outcome.shown })
           field.onSave(outcome.label).catch((error: unknown) => {
             setOptimistic(null)
-            toast.apiError(field.errorTitle, error)
+            toast.apiError(field.errorTitle, error, {
+              fallback: t('Check your connection and try again.'),
+            })
           })
         }}
       />

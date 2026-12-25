@@ -14,6 +14,7 @@ import type { AloneKind } from './kinds'
 import type { AloneAction, Scope } from './store'
 import type { Fields as NoteFields } from '../personal-notes/model'
 import type { Fields as PersonFields } from '../personal-people/model'
+import type { Item } from '../personal-tasks/model'
 
 /** True when what was there before is back, whoever put it back. */
 type Undo = (scope: Scope, action: AloneAction) => Promise<boolean>
@@ -23,6 +24,7 @@ const MOVED = new Set([
   'personal_notes_conflict',
   'personal_notes_gone',
   'personal_people_conflict',
+  'personal_tasks_conflict',
   'not_found',
 ])
 
@@ -87,6 +89,22 @@ const person: Undo = (scope, { target: id, rev: baseRev = 0, before }) => {
   )
 }
 
+/** The whole task as it was, its repeat and the hour it falls on included. */
+const task: Undo = (scope, { target: id, rev: baseRev = 0, before }) => {
+  const owner = ownerOf(scope)
+  const { tasks } = services()
+  const item = before as Item
+
+  return unlessMoved(
+    tasks.apply(owner, { kind: 'item.restore', id, baseRev, opId: opId(), item }),
+    async () => {
+      const now = (await tasks.snapshot(owner)).items.find((row) => row.id === id)
+
+      return now !== undefined && isDeepStrictEqual({ ...now, rev: item.rev }, item)
+    },
+  )
+}
+
 const botFace: Undo = async ({ userId, teamId }, { target, before, after }) => {
   const face = String(before)
 
@@ -117,7 +135,7 @@ const rename: Undo = async ({ userId, teamId }, { target, before, after }) => {
   )
 }
 
-const UNDO: Record<AloneKind, Undo> = { note, person, bot_face: botFace, rename }
+const UNDO: Record<AloneKind, Undo> = { note, person, bot_face: botFace, rename, task }
 
 /** Called only by the person's own signed-in app. Doing it twice is the same as once. */
 export async function undoAction(scope: Scope, id: string) {

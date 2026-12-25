@@ -8,6 +8,7 @@ import { DESKTOP_STREAM_LEFT } from './backend-log.ts'
 import { heldMisfit } from './computer-card-fit.ts'
 import { artifacts, until } from './processes.ts'
 import { fixtureBundle, startSecondComputer } from './second-computer.ts'
+import { newTaskOn } from './tunnel-scenarios.ts'
 import {
   newTask,
   openComputers,
@@ -50,29 +51,6 @@ async function painted(page: Page, shown = QUESTION) {
 
 const pointers = () =>
   existsSync(HOST_LOG) ? (readFileSync(HOST_LOG, 'utf8').match(/ pointer /gu)?.length ?? 0) : 0
-
-/** Adds the fixture agent as Claude Code on the computer, then opens a Task there. */
-async function newTaskOn(page: Page, label: string) {
-  await openComputers(page)
-  await page.getByRole('button', { name: `New runtime on ${label}` }).click()
-  await page.getByRole('menuitem', { name: 'Claude Code', exact: true }).click()
-  await page.getByRole('button', { name: 'Continue' }).click()
-  // Claude Code offers its account, an API key or a Vault token first.
-  await page
-    .getByRole('button', { name: /^Claude account with subscription/u })
-    .click({ timeout: 60_000 })
-  const code = page.getByPlaceholder('Paste code')
-
-  await code.waitFor({ timeout: 60_000 })
-  await code.fill('e2e-code#e2e-state')
-  await page.keyboard.press('Enter')
-  await page.getByText(`Claude Code is ready on ${label}`).waitFor({ timeout: 60_000 })
-  await page.getByRole('button', { name: 'Done', exact: true }).click()
-  await page.getByText('Back to app', { exact: true }).click()
-  await newTask(page)
-  await page.getByRole('button', { name: /^Runtime:/ }).click()
-  await pickInRow(page, label, /^Claude Code/)
-}
 
 export const computerCardScenarios: Scenario[] = [
   {

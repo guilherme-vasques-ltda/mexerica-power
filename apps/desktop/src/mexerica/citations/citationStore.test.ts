@@ -7,7 +7,6 @@ import {
   clearCitations,
   getCitations,
   removeCitation,
-  restoreCitations,
   subscribeCitations,
   updateCitationComment,
 } from './citationStore.ts'
@@ -82,7 +81,7 @@ test('citationStore deduplicates identical source+excerpt and notifies subscribe
     assert.equal(removed.length, 1)
     assert.equal(getCitations(key).length, 0)
 
-    restoreCitations(key, removed)
+    addCitation(key, removed[0], { id: 'first' })
     assert.equal(getCitations(key).length, 1)
 
     removeCitation(key, 'first')

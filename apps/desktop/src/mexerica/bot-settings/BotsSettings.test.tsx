@@ -112,3 +112,30 @@ test('a Bot opens its settings inside Settings, with its face, and comes back to
   assert.deepEqual(rowsShown(), ['Settings of Example Bot A', 'Settings of Example Bot B'])
   await act(() => root.unmount())
 })
+
+test('opened on one Bot, it shows that Bot at once and Back leaves Settings, not to the list', async () => {
+  const container = dom.document.createElement('div')
+  const root = createRoot(container as unknown as HTMLElement)
+  let left = 0
+
+  await act(async () =>
+    root.render(
+      <CurrentUserContext value={viewer}>
+        <BotsSettings
+          teamId="team"
+          opened={{ bot: 'bot-b', tab: 'connections' }}
+          onLeave={() => left++}
+          onOpenConversation={undefined}
+        />
+      </CurrentUserContext>,
+    ),
+  )
+  await settle()
+  assert.ok(container.querySelector('[data-detail="bot-b"]'))
+  const back = [...container.querySelectorAll('button')].find((b) => b.textContent === 'back')
+
+  await act(async () => back?.click())
+  assert.equal(left, 1)
+  assert.ok(container.querySelector('[data-detail="bot-b"]'))
+  await act(() => root.unmount())
+})

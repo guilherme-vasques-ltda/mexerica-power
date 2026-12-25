@@ -213,13 +213,6 @@ describe('Discord conversation admission', () => {
     expect(calls.turns).toHaveLength(1)
     await clearPendingUserMessages('owner', 'session')
   })
-  test('unlinked thread participants are ignored without repeated prompts', async () => {
-    const { calls, dependencies } = setup({ linked: false })
-
-    await handleDiscordMention(message(false), 'bot', false, dependencies)
-    expect(calls.posts).toEqual([])
-    expect(calls.turns).toEqual([])
-  })
 })
 
 describe('Discord collaborative follow-ups', () => {

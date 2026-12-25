@@ -58,12 +58,11 @@ export const resumableTransfer =
     account: SignedIn,
     { signal, progress }: { signal?: AbortSignal; progress?: (percent: number) => void } = {},
   ): UploadTransfer =>
-  async (entries, { teamId, sessionId, label }) => {
+  async (entries, { teamId, sessionId }) => {
     const only = entries.length === 1 ? entries[0] : undefined
     const group = await uploadInParts(entries, {
       teamId,
       sessionId,
-      label,
       post: uploadPost(account),
       signal: signal ? AbortSignal.any([signal, account.signal]) : account.signal,
       progress,

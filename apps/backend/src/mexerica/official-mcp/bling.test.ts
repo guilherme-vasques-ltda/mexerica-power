@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 
-import { providerAvailable, redirectUriFor } from './availability'
+import { redirectUriFor } from './availability'
 import { verifyProvider } from './oauth'
 import { checkBody } from './policy'
 import { OFFICIAL_MCP_PROVIDERS } from './providers'
@@ -92,14 +92,5 @@ describe('Bling provider', () => {
     }
     for (const name of [...WRITES, 'deleteProduct', 'LISTPRODUCTS', ''])
       expect(allowed(name)).toBe(false)
-  })
-
-  test('is not offered where its switch or the official connectors are off', () => {
-    const settings = { enabled: true, bling: true, providers: [] } as unknown as Parameters<
-      typeof providerAvailable
-    >[1]
-
-    expect(providerAvailable(provider, { ...settings!, bling: false })).toBe(false)
-    expect(providerAvailable(provider, { ...settings!, enabled: false })).toBe(false)
   })
 })

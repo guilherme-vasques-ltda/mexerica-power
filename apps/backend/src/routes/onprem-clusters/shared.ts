@@ -76,8 +76,8 @@ export function installPayload(clusterKey: string): {
 /**
  * Append a cluster to the team's bindings, returning false if the label is taken.
  *
- * Uniqueness is evaluated in the final Mongo write,
- * so concurrent enrolments cannot overrun either constraint.
+ * Label uniqueness is evaluated in the final Mongo write,
+ * so concurrent enrolments cannot both take a label.
  */
 export async function appendCluster(
   teamId: ObjectId,

@@ -2,7 +2,7 @@
 // Pure local voice control parser (pt-BR and en). Matches whole-sentence control commands only:
 // substeps like "cancela o envio" return null so they route to the model instead of acting locally.
 
-export type LocalVoiceControlAction = 'pause' | 'stop' | 'cancel' | 'clear'
+export type LocalVoiceControlAction = 'pause' | 'resume' | 'stop' | 'cancel' | 'clear'
 
 const fold = (value: string) =>
   value
@@ -12,8 +12,40 @@ const fold = (value: string) =>
     .replace(/\s+/g, ' ')
     .trim()
 
-const PAUSE_SET = new Set(['pausa', 'pausar', 'pause'])
-const STOP_SET = new Set(['para', 'parar', 'pare', 'stop'])
+/** "Stop" said in the middle of the work halts it at once and can be continued. */
+const PAUSE_SET = new Set([
+  'pausa',
+  'pausar',
+  'pause',
+  'para',
+  'parar',
+  'pare',
+  'para tudo',
+  'pare tudo',
+  'stop',
+  'stop everything',
+])
+const RESUME_SET = new Set([
+  'continua',
+  'continuar',
+  'continue',
+  'retoma',
+  'retomar',
+  'retome',
+  'resume',
+  'go on',
+])
+/** Ending throws the work away, so it takes a word that means nothing else. */
+const STOP_SET = new Set([
+  'encerra',
+  'encerrar',
+  'encerre',
+  'encerra o skyberga',
+  'encerrar o skyberga',
+  'end session',
+  'end the session',
+  'end skyberga',
+])
 const CANCEL_SET = new Set(['cancela', 'cancelar', 'cancel'])
 const CLEAR_SET = new Set([
   'limpa',
@@ -60,7 +92,7 @@ function stripPolite(raw: string): string {
   return out.trim()
 }
 
-/** Matches local stop/pause/cancel/clear voice commands only when they are the whole utterance. */
+/** Matches local pause/resume/stop/cancel/clear voice commands only when they are the whole utterance. */
 export function parseLocalVoiceControl(input: unknown): LocalVoiceControlAction | null {
   if (typeof input !== 'string') return null
   const trimmed = input.trim()
@@ -73,6 +105,7 @@ export function parseLocalVoiceControl(input: unknown): LocalVoiceControlAction 
   const key = fold(cleaned)
 
   if (PAUSE_SET.has(key)) return 'pause'
+  if (RESUME_SET.has(key)) return 'resume'
   if (STOP_SET.has(key)) return 'stop'
   if (CANCEL_SET.has(key)) return 'cancel'
   if (CLEAR_SET.has(key)) return 'clear'

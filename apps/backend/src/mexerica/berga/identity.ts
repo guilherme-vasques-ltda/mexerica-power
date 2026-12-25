@@ -19,16 +19,6 @@ import type { BergaScope } from './marker'
 import type { AgentConversation } from '@/lib/agent/db/shared'
 import type { OpenAbProvider } from '@/lib/claude-code-preview/runtime-provider'
 
-export {
-  BERGA_SOURCE,
-  bergaProtected,
-  isBerga,
-  isBergaSession,
-  NOT_BERGA,
-  refuseBerga,
-} from './marker'
-export type { BergaProtectedAction, BergaScope } from './marker'
-
 export const BERGA_TITLE = BERGA_NAME
 const INDEX_NAME = 'berga_identity_unique'
 const DUPLICATE_KEY = 11000

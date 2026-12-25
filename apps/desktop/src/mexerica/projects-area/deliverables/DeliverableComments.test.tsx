@@ -29,9 +29,11 @@ const deliverableId = '10000000-0000-4000-8000-000000000001'
 const commentId = '20000000-0000-4000-8000-000000000001'
 const owner = 'owner'
 const at = '2026-12-19T18:00:00.000Z'
+const UNCONFIRMED = 'Não foi possível confirmar o que aconteceu com esta mensagem.'
 const messages: string[] = []
 const ops: DeliverablesOperation[] = []
 const started: {
+  streamId: string
   sessionId: string
   locale?: string
   messages: { parts?: { text?: string }[] }[]
@@ -68,6 +70,16 @@ let comments: DeliverableComment[] = []
 let canComment = true
 let failures = 0
 
+type Frame = { streamId: string; event: { type: string; error?: string } }
+
+const listeners = new Set<(frame: Frame) => void>()
+/** The answer each start gets at once; null leaves it waiting for `answer`. */
+let outcome: Frame['event'] | null = { type: 'queued' }
+
+function answer(streamId: string | undefined, event: Frame['event']) {
+  for (const listener of [...listeners]) listener({ streamId: streamId ?? '', event })
+}
+
 Object.assign(dom, {
   api: {
     agentListConversations: async () => ({
@@ -83,8 +95,14 @@ Object.assign(dom, {
       ],
       nextCursor: null,
     }),
+    onAgentEvent: (listener: (frame: Frame) => void) => {
+      listeners.add(listener)
+
+      return () => listeners.delete(listener)
+    },
     agentStart: async (args: (typeof started)[number]) => {
       started.push(args)
+      if (outcome) answer(args.streamId, outcome)
     },
     mexericaProjects: async (_teamId: string, raw: ProjectOperation): Promise<ProjectResponse> => {
       if (raw.kind === 'capabilities') return { ok: true, value: capabilities }
@@ -149,7 +167,10 @@ mock.module('../../../components/ui/toast', () => ({
   toast: {
     success: (text: string) => messages.push(text),
     error: (text: string) => messages.push(text),
-    apiError: (title: string) => messages.push(title),
+    // As the real one: a request that outlived its account says nothing.
+    apiError: (title: string, error: Error) => {
+      if (error.message !== 'AccountChangedError') messages.push(title)
+    },
   },
 }))
 mock.module('../../../components/agent/MessageResponse', () => ({
@@ -227,6 +248,8 @@ afterEach(() => {
   messages.length = 0
   ops.length = 0
   started.length = 0
+  listeners.clear()
+  outcome = { type: 'queued' }
 })
 
 test('a server without comments shows the text alone and never asks for them', async () => {
@@ -383,6 +406,85 @@ test('Send to Bot asks the source conversation as the composer does', async () =
     assert.deepEqual(messages, ['Comentários abertos enviados ao Bot.'])
   } finally {
     await view.close()
+  }
+})
+
+test('Send to Bot is busy until the outcome and one click is one message', async () => {
+  comments = [comment()]
+  outcome = null
+  const view = await mount()
+
+  try {
+    await settle(() => buttons(view, 'Enviar para o Bot').length > 0, 'the send button')
+    await act(async () => button(view, 'Enviar para o Bot').click())
+    assert.equal(button(view, 'Enviando…').disabled, true)
+    await act(async () => button(view, 'Enviando…').click())
+    assert.equal(started.length, 1)
+    assert.deepEqual(messages, [])
+    await act(async () => answer(started[0]?.streamId, { type: 'queued' }))
+    assert.deepEqual(messages, ['Comentários abertos enviados ao Bot.'])
+    assert.equal(button(view, 'Enviar para o Bot').disabled, false)
+    assert.equal(listeners.size, 0)
+  } finally {
+    await view.close()
+  }
+})
+
+test('comments that were not sent, or that nobody can confirm, stay open to try again', async () => {
+  comments = [comment()]
+  const view = await mount()
+
+  try {
+    await settle(() => buttons(view, 'Enviar para o Bot').length > 0, 'the send button')
+    for (const [event, words] of [
+      [
+        { type: 'error', error: 'HTTP 403' },
+        ['Não foi possível enviar os comentários. Tente de novo.'],
+      ],
+      [{ type: 'chat-unconfirmed' }, [UNCONFIRMED]],
+      [{ type: 'aborted' }, []],
+    ] as const) {
+      messages.length = 0
+      outcome = event
+      await act(async () => button(view, 'Enviar para o Bot').click())
+      await settle(() => buttons(view, 'Enviar para o Bot').length > 0, 'the button back')
+      assert.deepEqual(messages, words)
+      assert.equal(button(view, 'Enviar para o Bot').disabled, false)
+      assert.match(text(view), /Abertos \(1\)/)
+    }
+    assert.equal(started.length, 3)
+    assert.equal(
+      ops.some((op) => op.kind === 'setDeliverableCommentStatus'),
+      false,
+    )
+  } finally {
+    await view.close()
+  }
+})
+
+test('leaving while it waits cancels nothing, and coming back does not send it twice', async () => {
+  comments = [comment()]
+  outcome = null
+  const left = await mount()
+
+  await settle(() => buttons(left, 'Enviar para o Bot').length > 0, 'the send button')
+  await act(async () => button(left, 'Enviar para o Bot').click())
+  await left.close()
+  assert.equal(started.length, 1)
+  assert.equal(listeners.size, 1)
+  const back = await mount()
+
+  try {
+    await settle(() => buttons(back, 'Enviar para o Bot').length > 0, 'the send button again')
+    await act(async () => button(back, 'Enviar para o Bot').click())
+    assert.equal(started.length, 1)
+    await act(async () => answer(started[0]?.streamId, { type: 'chat-unconfirmed' }))
+    // One notice on screen: the app shows equal ones once (toast.ts).
+    assert.deepEqual([...new Set(messages)], [UNCONFIRMED])
+    assert.equal(listeners.size, 0)
+    assert.equal(button(back, 'Enviar para o Bot').disabled, false)
+  } finally {
+    await back.close()
   }
 })
 

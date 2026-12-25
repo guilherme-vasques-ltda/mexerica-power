@@ -2,7 +2,7 @@
 import { agentLog } from './agent-log.ts'
 import { client, must } from './binding-access-scenarios.ts'
 import { rowOf } from './leave-helpers.ts'
-import { inDatabase } from './personal-credential-scenarios.ts'
+import { inDatabase } from './database.ts'
 import { artifacts, until } from './processes.ts'
 import { newTask, send } from './ui.ts'
 
@@ -74,7 +74,7 @@ export const personalConnectScenarios: Scenario[] = [
 
         // The Google consent can't run here, so the grant it stores is written directly.
         inDatabase(
-          stack,
+          stack.mongoUri,
           `await db.collection('personal_credentials').insertOne({
             userId: process.argv[2], provider: 'gmail', providerUserId: 'e2e-gmail',
             login: process.argv[4], teamId: process.argv[3], encryptedRefreshToken: null,
@@ -126,7 +126,7 @@ export const personalConnectScenarios: Scenario[] = [
         )
       } finally {
         inDatabase(
-          stack,
+          stack.mongoUri,
           `await db.collection('personal_credentials').deleteMany({ login: process.argv[2] })`,
           LOGIN,
         )

@@ -23,7 +23,7 @@
     <string name="box_state_connecting">Verbinden</string>
     <string name="box_state_paused">Angehalten</string>
     <string name="box_state_error">Nicht gestartet</string>
-    <string name="box_resume">Lebenslauf</string>
+    <string name="box_resume">Fortsetzen</string>
     <string name="box_create_failed">Computer konnte nicht erstellt werden</string>
     <string name="box_refresh_failed">Computer konnten nicht aktualisiert werden. Versuche es erneut.</string>
     <string name="box_resume_failed">Computer konnte nicht fortgesetzt werden. Versuche es erneut.</string>

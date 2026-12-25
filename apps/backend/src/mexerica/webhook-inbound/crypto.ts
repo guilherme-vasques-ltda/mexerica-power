@@ -80,12 +80,8 @@ export function parseFlexibleTimestampSeconds(value: unknown): number | null {
   return num >= 1e12 ? num / 1000 : num
 }
 
-export function isTimestampWithinWindow(
-  timestampSeconds: number,
-  nowMs = Date.now(),
-  toleranceSeconds = WEBHOOK_TIMESTAMP_TOLERANCE_SECONDS,
-): boolean {
+export function isTimestampWithinWindow(timestampSeconds: number, nowMs = Date.now()): boolean {
   const nowSeconds = Number.isInteger(timestampSeconds) ? Math.floor(nowMs / 1000) : nowMs / 1000
 
-  return Math.abs(nowSeconds - timestampSeconds) <= toleranceSeconds
+  return Math.abs(nowSeconds - timestampSeconds) <= WEBHOOK_TIMESTAMP_TOLERANCE_SECONDS
 }

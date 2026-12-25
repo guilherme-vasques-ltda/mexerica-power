@@ -1,5 +1,3 @@
-// A device as its clients see it: never its credential hash, and for a Box what instabox says of it.
-
 import { deviceOwner } from '@/lib/agent/devices/box-access'
 import { boxUpdatingSince } from '@/lib/agent/devices/box-updating'
 import { teamUse } from '@/lib/agent/devices/device-grants'

@@ -2,8 +2,11 @@ import { addDays, startOfDay, startOfWeek } from '../../views/triggers/calendar/
 
 import type { ScheduleViewMode } from '../../views/triggers/calendar/model.ts'
 
-export function calendarDays(mode: ScheduleViewMode, day: Date): Date[] {
+export type CalendarViewMode = ScheduleViewMode | 'upcoming'
+
+export function calendarDays(mode: CalendarViewMode, day: Date): Date[] {
   if (mode === 'day') return [startOfDay(day)]
+  if (mode === 'upcoming') return Array.from({ length: 7 }, (_, index) => addDays(day, index))
   if (mode === 'week') {
     const first = startOfWeek(day)
 

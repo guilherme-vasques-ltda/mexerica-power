@@ -21,9 +21,6 @@ type MigratedFields = Pick<ComposioConnection, 'migratedFrom' | 'composioAccount
 export type MovedBinding = FigmaIntegrationBinding | TrelloIntegrationBinding
 export type TeamMembersDoc = Awaited<ReturnType<typeof teamMembers>>
 
-export const isMigratedFigma = (row: Pick<ComposioConnection, 'migratedFrom'>) =>
-  row.migratedFrom?.kind === 'figma'
-
 /** The team binding kind a moved row came from (Figma, Trello), or none. */
 export const movedBindingKind = (row: Pick<ComposioConnection, 'migratedFrom'>) => {
   const kind = row.migratedFrom?.kind

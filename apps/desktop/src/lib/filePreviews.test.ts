@@ -7,7 +7,6 @@ import {
   filePreviewKind,
   filePreviewTitle,
   isFilePreviewId,
-  isHtmlFileName,
   putFilePreview,
   readFilePreview,
   subscribeFilePreviews,
@@ -15,12 +14,12 @@ import {
 import { artifactPagePath } from './sessionArtifacts.ts'
 
 test('recognises HTML files by extension, any case', () => {
-  assert.equal(isHtmlFileName('global-report-20261110.html'), true)
-  assert.equal(isHtmlFileName('INDEX.HTM'), true)
-  assert.equal(isHtmlFileName('page.xhtml'), true)
-  assert.equal(isHtmlFileName('notes.md'), false)
-  assert.equal(isHtmlFileName('html'), false)
-  assert.equal(isHtmlFileName('report.html.zip'), false)
+  assert.equal(filePreviewKind('global-report-20261110.html'), 'html')
+  assert.equal(filePreviewKind('INDEX.HTM'), 'html')
+  assert.equal(filePreviewKind('page.xhtml'), 'html')
+  assert.equal(filePreviewKind('notes.md'), 'markdown')
+  assert.equal(filePreviewKind('html'), null)
+  assert.equal(filePreviewKind('report.html.zip'), null)
 })
 
 test('Markdown files preview as documents, other files not at all', () => {
@@ -28,7 +27,6 @@ test('Markdown files preview as documents, other files not at all', () => {
   assert.equal(filePreviewKind('notes.Markdown'), 'markdown')
   assert.equal(filePreviewKind('report.html'), 'html')
   assert.equal(filePreviewKind('data.csv'), null)
-  assert.equal(isHtmlFileName('README.md'), false)
   assert.equal(filePreviewTitle('docs/README.md'), 'README')
 })
 

@@ -4,6 +4,7 @@ import { catalogDevelopment } from '../mexerica/mcp-catalog.ts'
 
 import { chatHeaders, CLIENT_CAPABILITIES } from './chat-request'
 import {
+  streamErrorContext,
   CHAT_STREAM_FIRST_BYTE_MAX_ATTEMPTS,
   effectiveFirstByteTimeout,
   traceStream,
@@ -26,7 +27,7 @@ export async function postChatAttempt(
   attemptAc: AbortController,
   shouldResume: boolean,
 ): Promise<Response | null> {
-  const { streamId, sessionId, teamId, explicitResume, state } = ctx
+  const { streamId, sessionId, teamId, state } = ctx
   const {
     messages,
     locale,
@@ -106,7 +107,9 @@ export async function postChatAttempt(
         computerWait: shouldResume ? undefined : args.computerWait,
         offlineComputerPolicy:
           shouldResume || args.computerWait ? undefined : args.offlineComputerPolicy,
-        clientCapabilities: CLIENT_CAPABILITIES,
+        // Mexerica (MEP-1539): this reader takes a send refused after the response opened; the
+        // offline outbox, which shares the rest, does not.
+        clientCapabilities: { ...CLIENT_CAPABILITIES, notStored: true },
         continueAfterInterruption:
           !shouldResume && continueAfterInterruption && state.resumeFrom === 0 ? true : undefined,
         resumeReason:
@@ -158,17 +161,7 @@ export async function postChatAttempt(
         type: 'error',
         error: formatAgentLocalError(
           `Agent chat request got no response headers within ${String(effectiveTimeout)}ms on ${String(state.firstByteTimeouts)} consecutive attempts.`,
-          {
-            phase: 'first_byte_timeout_exhausted',
-            streamId,
-            sessionId,
-            teamId,
-            resumeFrom: state.resumeFrom,
-            reconnectAttempts: state.reconnectAttempts,
-            freshRetryAttempts: state.freshRetryAttempts,
-            explicitResume,
-            shouldResume,
-          },
+          streamErrorContext(ctx, 'first_byte_timeout_exhausted', shouldResume),
         ),
       })
 

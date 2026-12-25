@@ -1,6 +1,8 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { describe, expect, test } from 'bun:test'
 
+import { simulatedClock } from '../simulated-clock.fixture'
+
 import { Ambiguous, Mismatch, Rejected } from './adapter'
 import { createRestAdapters } from './rest'
 
@@ -161,13 +163,21 @@ describe('REST adapter safety', () => {
       return new Promise<Response>(() => {})
     })
 
-    expect(await h.capy.launch(capyTarget, token, 'task', 'req')).toEqual({
-      id: '',
-      status: 'unknown',
-    })
+    const clock = simulatedClock()
+
+    try {
+      const launched = h.capy.launch(capyTarget, token, 'task', 'req')
+
+      await clock.pass(14_999)
+      expect(signal?.aborted).toBe(false)
+      await clock.pass(1)
+      expect(await launched).toEqual({ id: '', status: 'unknown' })
+    } finally {
+      clock.stop()
+    }
     expect(signal?.aborted).toBe(true)
     expect(calls).toBe(1)
-  }, 17_000)
+  })
 })
 
 describe('Capy REST', () => {
@@ -187,19 +197,10 @@ describe('Capy REST', () => {
       { ...thread, id: 'captain_1', projectId: 'other', visibility: 'org' },
     )
 
-    await expect(h.capy.verify({ ...capyTarget, captain: 'captain_1' }, token)).rejects.toThrow(
-      'Captain não pertence ao projeto.',
-    )
-  })
-  test('the Captain from another project is a mismatch', async () => {
-    const h = harness(
-      { id: 'project_1', visibility: 'org' },
-      { ...thread, id: 'captain_1', projectId: 'other', visibility: 'org' },
-    )
+    const refused = h.capy.verify({ ...capyTarget, captain: 'captain_1' }, token)
 
-    await expect(
-      h.capy.verify({ ...capyTarget, captain: 'captain_1' }, token),
-    ).rejects.toBeInstanceOf(Mismatch)
+    await expect(refused).rejects.toBeInstanceOf(Mismatch)
+    await expect(refused).rejects.toThrow('Captain não pertence ao projeto.')
   })
   test('resolve keeps a project id the key reaches', async () => {
     const h = harness({ id: 'project_1', visibility: 'org' })

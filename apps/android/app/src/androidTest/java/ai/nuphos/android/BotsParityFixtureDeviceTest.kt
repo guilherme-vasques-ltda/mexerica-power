@@ -61,11 +61,9 @@ import org.junit.runner.RunWith
 /**
  * Verifies Android Bots tab UI parity with iOS (`AgentPage.swift`, `PinShelf.swift`,
  * `BotConversationPreview.swift`, `ConversationRow.swift`):
- * - `PinBubble` text/attachment/typing bubbles & `mine` suppression
  * - `12sp` pinned Bot labels without mid-word truncation
  * - Pull-to-refresh on both populated list and empty state
- * - Uniform 2-line preview height on empty-message Bot rows
- * - Empty state on `Theme.canvas`
+ * - Uniform preview height on empty-message Bot rows
  */
 @RunWith(AndroidJUnit4::class)
 class BotsParityFixtureDeviceTest {
@@ -269,7 +267,8 @@ class BotsParityFixtureDeviceTest {
 
         // 1. A pinned Bot is a 72dp square with its face, a corner mark for news and its name under it on one line.
         compose.onNodeWithTag("pin-ready:chat-release", useUnmergedTree = true).assertIsDisplayed()
-        compose.onNodeWithTag("pin-ready:chat-ops", useUnmergedTree = true).assertDoesNotExist()
+        // As on iOS, what is past the read mark is news, whoever wrote the last line.
+        compose.onNodeWithTag("pin-ready:chat-ops", useUnmergedTree = true).assertIsDisplayed()
         val releaseLabel = compose.onNodeWithTag("pinned-bot-label:chat-release", useUnmergedTree = true).textLayout()
         assertEquals(12.sp, releaseLabel.layoutInput.style.fontSize)
         assertEquals(1, releaseLabel.lineCount)

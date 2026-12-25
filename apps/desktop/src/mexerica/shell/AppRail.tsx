@@ -1,13 +1,12 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import {
   Activity,
+  Blocks,
   CalendarDays,
   HardDrive,
   ListChecks,
   Mail,
   NotebookPen,
-  Plug,
-  Puzzle,
   Users,
 } from 'lucide-react'
 
@@ -16,16 +15,16 @@ import { SidebarInvitations } from '../../components/sidebar/parts'
 import { SidebarPageTabs } from '../../components/sidebar/SidebarPageTabs'
 import { t } from '../../i18n'
 import { BERGA_TOWER_PAGE } from '../berga/page'
+import { MailFailedMark } from '../mail/MailFailedMark'
 
 import { RailButton } from './RailButton'
-import { SettingsMenu } from './SettingsMenu'
+import { ProfileNews } from './ProfileNews'
 import { SkybergaRailToggle } from './SkybergaRailToggle'
 import { StatsMenuItem } from './StatsMenuItem'
 import '../../components/sidebar/sidebar-pages.css'
 import './app-rail.css'
 import './ardosia.css'
 
-import type { SettingsMenuProps } from './SettingsMenu'
 import type { SidebarStatsButtonProps } from '../../components/sidebar/SidebarStatsButton'
 import type { SidebarPage } from '../../components/sidebar/swipe-gesture'
 import type { SidebarProps } from '../../components/sidebar/types'
@@ -34,45 +33,43 @@ import type { ReactNode } from 'react'
 /** The rail's width in px; the list and its resize handle start after it. */
 export const RAIL_WIDTH = 52
 
-export type AppRailProps = SettingsMenuProps &
-  Pick<
-    SidebarProps,
-    | 'user'
-    | 'onOpenUserSettings'
-    | 'onLogout'
-    | 'pendingInvitations'
-    | 'onAcceptInvitation'
-    | 'onRejectInvitation'
-  > & {
-    /** The Bots, Tasks and Inbox tabs; left out with no team. */
-    tabs?: {
-      page: SidebarPage
-      onPage: (page: SidebarPage) => void
-      counts: readonly [number, number, number]
-      /** Whether the pages the tabs control are shown; not while a scope is. */
-      panels?: boolean
-    }
-    /** BERGA's fixed entry, above the tabs; left out where the server has no BERGA. */
-    berga?: ReactNode
-    stats?: SidebarStatsButtonProps
-    drive?: { active: boolean; onOpen: () => void }
-    calendar?: { active: boolean; onOpen: () => void }
-    sharedTasks?: { active: boolean; onOpen: () => void }
-    personalTasks?: { active: boolean; onOpen: () => void }
-    people?: { active: boolean; onOpen: () => void }
-    notes?: { active: boolean; onOpen: () => void }
-    mail?: { active: boolean; onOpen: () => void }
-    plugins?: { active: boolean; onOpen: () => void }
-    resourceMonitor?: { active: boolean; onOpen: () => void }
-    /** The Connectors page: whether it is shown, and opening it. Left out with no team. */
-    connectors?: { open: boolean; onOpen: () => void }
+export type AppRailProps = Pick<
+  SidebarProps,
+  | 'user'
+  | 'onOpenUserSettings'
+  | 'onLogout'
+  | 'pendingInvitations'
+  | 'onAcceptInvitation'
+  | 'onRejectInvitation'
+> & {
+  /** The Bots, Tasks and Inbox tabs; left out with no team. */
+  tabs?: {
+    page: SidebarPage
+    onPage: (page: SidebarPage) => void
+    counts: readonly [number, number, number]
+    /** Whether the pages the tabs control are shown; not while a scope is. */
+    panels?: boolean
   }
+  /** BERGA's fixed entry, above the tabs; left out where the server has no BERGA. */
+  berga?: ReactNode
+  stats?: SidebarStatsButtonProps
+  drive?: { active: boolean; onOpen: () => void }
+  calendar?: { active: boolean; onOpen: () => void }
+  sharedTasks?: { active: boolean; onOpen: () => void }
+  personalTasks?: { active: boolean; onOpen: () => void }
+  people?: { active: boolean; onOpen: () => void }
+  notes?: { active: boolean; onOpen: () => void }
+  /** `failed`: the server could not be asked about E-mail, which the page offers to try again. */
+  mail?: { active: boolean; failed?: boolean; onOpen: () => void }
+  resourceMonitor?: { active: boolean; onOpen: () => void }
+  /** Connectors, Plugins and Marketplace: whether one is shown, and opening Connectors. */
+  catalog?: { active: boolean; onOpen: () => void }
+}
 
 /**
  * The column of icons left of the list, under the top bar. It stays when the
- * list collapses. On top: the page tabs and Stats. At the foot: Connectors,
- * Settings, pending invitations and the profile, the
- * controls the list's footer and tab row used to hold.
+ * list collapses. On top: the page tabs. At the foot: Catalog, pending
+ * invitations and the profile, whose menu is the way into Settings and Stats.
  */
 export function AppRail({
   berga,
@@ -85,8 +82,7 @@ export function AppRail({
   notes,
   mail,
   drive,
-  connectors,
-  plugins,
+  catalog,
   resourceMonitor,
   user,
   onOpenUserSettings,
@@ -94,7 +90,6 @@ export function AppRail({
   pendingInvitations = [],
   onAcceptInvitation,
   onRejectInvitation,
-  ...settings
 }: AppRailProps) {
   const tasksEntry =
     personalTasks?.active || sharedTasks?.active
@@ -126,9 +121,8 @@ export function AppRail({
             people?.active ||
             notes?.active ||
             mail?.active ||
-            plugins?.active ||
             resourceMonitor?.active ||
-            connectors?.open ||
+            catalog?.active ||
             drive?.active ||
             stats?.active === BERGA_TOWER_PAGE
               ? false
@@ -171,8 +165,9 @@ export function AppRail({
       )}
       {mail && (
         <RailButton
-          label={t('Email')}
+          label={mail.failed ? t("Email didn't load.") : t('Email')}
           icon={<Mail strokeWidth={1.8} aria-hidden />}
+          badge={mail.failed && <MailFailedMark />}
           aria-pressed={mail.active}
           onClick={mail.onOpen}
         />
@@ -195,24 +190,15 @@ export function AppRail({
           onClick={resourceMonitor.onOpen}
         />
       )}
-      {plugins && (
-        <RailButton
-          label={t('Plugins')}
-          icon={<Puzzle strokeWidth={1.8} aria-hidden />}
-          aria-pressed={plugins.active}
-          onClick={plugins.onOpen}
-        />
-      )}
-      {connectors && (
+      {catalog && (
         <RailButton
           data-tour-target="connectors"
-          label={t('Connectors')}
-          icon={<Plug strokeWidth={1.8} />}
-          aria-pressed={connectors.open}
-          onClick={connectors.onOpen}
+          label={t('Catalog')}
+          icon={<Blocks strokeWidth={1.8} aria-hidden />}
+          aria-pressed={catalog.active}
+          onClick={catalog.onOpen}
         />
       )}
-      <SettingsMenu {...settings} onOpenUserSettings={onOpenUserSettings} />
       {pendingInvitations.length > 0 && (
         <SidebarInvitations
           invitations={pendingInvitations}
@@ -221,13 +207,16 @@ export function AppRail({
         />
       )}
       {user && (
-        <SidebarUserEntry
-          compact
-          user={user}
-          onOpenUserSettings={onOpenUserSettings}
-          onLogout={onLogout}
-          pages={stats && <StatsMenuItem onSelect={stats.onSelect} />}
-        />
+        <div data-tour-target="settings" className="relative">
+          <SidebarUserEntry
+            compact
+            user={user}
+            onOpenUserSettings={onOpenUserSettings}
+            onLogout={onLogout}
+            pages={stats && <StatsMenuItem onSelect={stats.onSelect} />}
+          />
+          <ProfileNews />
+        </div>
       )}
     </div>
   )

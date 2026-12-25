@@ -1,16 +1,15 @@
 import { ageOf, uniqueSorted } from './utils'
 
+import type {
+  ClusterRoleBindingItem,
+  ClusterRoleItem,
+  RoleBindingItem,
+  RoleItem,
+  ServiceAccountItem,
+} from '../../shared/types/k8s-resources.ts'
 import type * as k8s from '@kubernetes/client-node'
 
-export type ServiceAccountRow = {
-  namespace: string
-  name: string
-  secrets: number
-  image_pull_secrets: number
-  age: string | null
-}
-
-export function mapServiceAccountRow(sa: k8s.V1ServiceAccount): ServiceAccountRow {
+export function mapServiceAccountRow(sa: k8s.V1ServiceAccount): ServiceAccountItem {
   return {
     namespace: sa.metadata?.namespace ?? '',
     name: sa.metadata?.name ?? '',
@@ -45,19 +44,7 @@ type BindingLike = {
   subjects?: RbacSubject[]
 }
 
-export type RoleRow = {
-  namespace: string
-  name: string
-  rules: number
-  resources: string[]
-  verbs: string[]
-  rule_summaries: string[]
-  age: string | null
-}
-
-export type ClusterRoleRow = Omit<RoleRow, 'namespace'>
-
-export function mapRoleLike(row: RoleLike): RoleRow {
+export function mapRoleLike(row: RoleLike): RoleItem {
   const rules = row.rules ?? []
 
   return {
@@ -80,7 +67,7 @@ export function mapRoleLike(row: RoleLike): RoleRow {
   }
 }
 
-export function mapClusterRoleRow(row: RoleLike): ClusterRoleRow {
+export function mapClusterRoleRow(row: RoleLike): ClusterRoleItem {
   const mapped = mapRoleLike(row)
 
   return {
@@ -93,17 +80,7 @@ export function mapClusterRoleRow(row: RoleLike): ClusterRoleRow {
   }
 }
 
-export type RoleBindingRow = {
-  namespace: string
-  name: string
-  role_ref: string
-  subjects: string[]
-  age: string | null
-}
-
-export type ClusterRoleBindingRow = Omit<RoleBindingRow, 'namespace'>
-
-export function mapBindingLike(row: BindingLike): RoleBindingRow {
+export function mapBindingLike(row: BindingLike): RoleBindingItem {
   return {
     namespace: row.metadata?.namespace ?? '',
     name: row.metadata?.name ?? '',
@@ -118,7 +95,7 @@ export function mapBindingLike(row: BindingLike): RoleBindingRow {
   }
 }
 
-export function mapClusterRoleBindingRow(row: BindingLike): ClusterRoleBindingRow {
+export function mapClusterRoleBindingRow(row: BindingLike): ClusterRoleBindingItem {
   const mapped = mapBindingLike(row)
 
   return {

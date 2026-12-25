@@ -13,8 +13,6 @@ import {
 import type { LocalRuntimeStatus } from '@/lib/agent/devices/local-runtime/protocol'
 import type { SessionExecutionState } from './runtime-execution-snapshot'
 
-// Run with: cd apps/backend && bun test src/lib/claude-code-preview/session-desktops.test.ts
-
 const runtimeId = localRuntimeId({ userId: 'u1', deviceId: 'box-1', provider: 'claude-code' })
 const status = {
   agents: {},

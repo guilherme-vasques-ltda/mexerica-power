@@ -34,6 +34,7 @@ private struct Request: Decodable {
     let protectedApps: [String]?
     let maxLabels: Int?
     let timeoutMs: Int?
+    let accurate: Bool?
 }
 
 private struct RectOut: Encodable, Equatable {
@@ -117,10 +118,11 @@ private func recognizeLabels(
     windowFrame: CGRect,
     windowId: CGWindowID,
     limit: Int,
-    timeoutMs: Int
+    timeoutMs: Int,
+    accurate: Bool
 ) throws -> [LabelOut] {
     let vnRequest = VNRecognizeTextRequest()
-    vnRequest.recognitionLevel = .fast
+    vnRequest.recognitionLevel = accurate ? .accurate : .fast
     vnRequest.usesLanguageCorrection = false
     var langs = Array(Locale.preferredLanguages.prefix(2))
     for fallback in ["pt-BR", "en-US"] where !langs.contains(fallback) { langs.append(fallback) }
@@ -175,6 +177,8 @@ private func readWindowLabels(_ request: Request) async throws -> ResponseOut {
     let filter = SCContentFilter(desktopIndependentWindow: window)
     let config = SCStreamConfiguration()
     config.showsCursor = false
+    // Without it, a window on a screen that is not Retina fills only a corner of the picture.
+    config.scalesToFit = true
     config.ignoreShadowsSingleWindow = true
     let scale = min(2.0, 2048.0 / max(frame.width, frame.height))
     config.width = max(1, Int((frame.width * scale).rounded()))
@@ -183,13 +187,15 @@ private func readWindowLabels(_ request: Request) async throws -> ResponseOut {
     guard try frontWindow(request) == frame else { throw Refused.windowBinding }
 
     let limit = min(maxLabelsCap, max(1, request.maxLabels ?? maxLabelsCap))
-    let timeoutMs = min(1000, max(50, request.timeoutMs ?? defaultTimeoutMs))
+    let accurate = request.accurate ?? false
+    let timeoutMs = min(accurate ? 2500 : 1000, max(50, request.timeoutMs ?? defaultTimeoutMs))
     let labels = try recognizeLabels(
         image: captured,
         windowFrame: frame,
         windowId: request.windowId,
         limit: limit,
-        timeoutMs: timeoutMs
+        timeoutMs: timeoutMs,
+        accurate: accurate
     )
     guard try frontWindow(request) == frame else { throw Refused.windowBinding }
     return ResponseOut(ok: true, windowId: request.windowId, count: labels.count, labels: labels)

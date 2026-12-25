@@ -7,6 +7,8 @@ import { act, createElement } from 'react'
 import type { ModelChoice } from './sidechat'
 
 const toasts: string[] = []
+/** What the person reads under an error the server gave no code for; without it the app shows none. */
+const reasons: (string | undefined)[] = []
 const announced: string[] = []
 let models: ModelChoice[] = []
 let dialog: {
@@ -22,7 +24,10 @@ mock.module('../../components/sidebar/agentSessions', () => ({
 }))
 mock.module('../../components/ui/toast', () => ({
   toast: {
-    apiError: (title: string) => toasts.push(title),
+    apiError: (title: string, _error: unknown, opts?: { fallback?: string }) => {
+      toasts.push(title)
+      reasons.push(opts?.fallback)
+    },
     error: (title: string) => toasts.push(title),
   },
 }))
@@ -161,6 +166,7 @@ beforeEach(() => {
   queryClient.clear()
   calls.length = 0
   toasts.length = 0
+  reasons.length = 0
   announced.length = 0
   opened.length = 0
   restored.length = 0
@@ -268,6 +274,10 @@ test('a refused model asks again and sends nothing', async () => {
   await act(() => root.unmount())
 })
 
+const REFUSED = 'Could not send the job to the topic'
+const UNSURE = 'Could not confirm that the job reached the topic'
+const CHECK = 'Open the topic and check before sending it again, so the work is not done twice.'
+
 test('a task that fails to start opens and announces nothing, and keeps the text', async () => {
   const { root } = await mount()
   const { result } = await send('/sidechat resuma a reunião fictícia')
@@ -277,9 +287,29 @@ test('a task that fails to start opens and announces nothing, and keeps the text
   assert.equal(await result, false, 'the composer keeps the text')
   assert.deepEqual(opened, [])
   assert.deepEqual(announced, [])
-  assert.deepEqual(toasts, ['Could not send the job to the topic'])
+  assert.deepEqual(toasts, [UNSURE])
+  assert.deepEqual(reasons, [CHECK])
   assert.equal(latest.busy, false)
   await act(() => root.unmount())
+})
+
+test('a send the app could not even make gives a plain reason, not the raw error', async () => {
+  const { agentStart } = window.api
+
+  window.api.agentStart = async () => {
+    throw new Error("Error invoking remote method 'agent:start'")
+  }
+  try {
+    const { root } = await mount()
+    const { result } = await send('/sidechat resuma a reunião fictícia')
+
+    assert.equal(await result, false, 'the composer keeps the text')
+    assert.deepEqual(toasts, [REFUSED])
+    assert.deepEqual(reasons, ['Your message was not sent'])
+    await act(() => root.unmount())
+  } finally {
+    window.api.agentStart = agentStart
+  }
 })
 
 test('a person who moved on while it was pending is not pulled into the topic', async () => {
@@ -294,3 +324,87 @@ test('a person who moved on while it was pending is not pulled into the topic', 
   assert.deepEqual(announced, [])
   await act(() => root.unmount())
 })
+
+const opening = [
+  { type: 'sse', data: { type: 'atlas-turn-start', messages: [] } },
+  { type: 'sse', data: { type: 'phase', phase: 'request-accepted' } },
+]
+
+test('the side chat is announced only once the model has been checked', async () => {
+  const { root } = await mount()
+  const { result } = await send('/sidechat resuma a reunião fictícia')
+
+  await settle()
+  for (const event of opening) await frame(event)
+  await settle()
+  assert.deepEqual(opened, [])
+  assert.deepEqual(announced, [])
+  assert.equal(latest.busy, true)
+  await frame({ type: 'sse', data: { type: 'phase', phase: 'saving-turn' } })
+  assert.equal(await result, true)
+  assert.deepEqual(opened, ['topic-new'])
+  assert.deepEqual(announced, ['Side chat started'])
+  await act(() => root.unmount())
+})
+
+for (const [name, event, title, reason] of [
+  [
+    'the model is refused',
+    { type: 'topic-send-refused', reason: 'model' },
+    REFUSED,
+    'The model for this topic is not available',
+  ],
+  [
+    'Stop ends the check',
+    { type: 'topic-send-refused', reason: 'stopped' },
+    REFUSED,
+    'Your message was not sent',
+  ],
+  [
+    'the computer is offline and nothing was stored',
+    { type: 'computer-wait-offer' },
+    REFUSED,
+    'Your message was not sent',
+  ],
+  [
+    'the server answers with its own technical text',
+    {
+      type: 'error',
+      error:
+        'Agent chat request failed with unauthorized (HTTP 401 Unauthorized).\nfictício\ncontext=phase=run',
+    },
+    UNSURE,
+    CHECK,
+  ],
+  [
+    'the server says something the app knows how to translate',
+    { type: 'error', error: 'Agent not found\ncontext=phase=run' },
+    UNSURE,
+    `${CHECK} The AI chosen for this job was not found where it runs. Choose another and try again.`,
+  ],
+  [
+    'the AI needs a new sign-in',
+    { type: 'agent-setup-required', message: 'Your runtime sign-in is no longer valid.' },
+    UNSURE,
+    `${CHECK} Sign in again on its computer, or switch this Bot to another AI.`,
+  ],
+  ['the Bot is busy', { type: 'runtime-not-ready' }, UNSURE, `${CHECK} The AI isn't ready yet`],
+  ['the connection never says what happened', { type: 'chat-unconfirmed' }, UNSURE, CHECK],
+  ['the send is cut short', { type: 'aborted' }, UNSURE, CHECK],
+  ['the stream ends without saying', { type: 'end' }, UNSURE, CHECK],
+] as const)
+  test(`when ${name}, the text stays and nothing is announced`, async () => {
+    const { root } = await mount()
+    const { result } = await send('/sidechat resuma a reunião fictícia')
+
+    await settle()
+    for (const next of [...opening, event]) await frame(next)
+    assert.equal(await result, false, 'the composer keeps the text')
+    assert.deepEqual(opened, [])
+    assert.deepEqual(announced, [])
+    assert.deepEqual(toasts, [title])
+    assert.deepEqual(reasons, [reason])
+    assert.equal(listeners.size, 0)
+    assert.equal(latest.busy, false)
+    await act(() => root.unmount())
+  })

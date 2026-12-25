@@ -38,12 +38,11 @@ function getHasPendingSnapshot() {
  */
 export function registerNextPendingConversation(
   planner: NextPendingPlanner,
-  initialHasPending?: boolean,
   getActiveKey?: ActiveChatKeyReader,
 ): () => void {
   activePlanner = planner
   activeKeyReader = getActiveKey
-  hasPending = initialHasPending ?? Boolean(planner())
+  hasPending = Boolean(planner())
   emit()
 
   return () => {
@@ -56,8 +55,8 @@ export function registerNextPendingConversation(
 }
 
 /** Refreshes whether a next pending conversation currently exists. */
-export function notifyNextPendingConversation(nextHasPending?: boolean): void {
-  const value = activePlanner ? (nextHasPending ?? Boolean(activePlanner())) : false
+export function notifyNextPendingConversation(): void {
+  const value = activePlanner ? Boolean(activePlanner()) : false
 
   if (value === hasPending) return
   hasPending = value

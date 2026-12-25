@@ -3,7 +3,7 @@
 // resolve providers through here, never import an adapter directly). A new
 // backend = its impl dir + its adapter file + ONE line here + its env keys.
 //
-// Phase 2: models.ts's ['memory-providers', runMemoryProviderSetup] group
+// models.ts's ['memory-providers', runMemoryProviderSetup] group
 // runs setup() for EVERY registered provider — dormant stores keep valid
 // indexes so switch-back is instant (decision 3). A failing setup marks that
 // provider {state:'error'} in the setup-state cache consulted by
@@ -55,8 +55,7 @@ export function resetMemoryProviderSetupState(): void {
  * provider marks ITSELF error and never sinks the others or the boot. Mongo
  * 85/86 index conflicts keep models.ts's tolerate-and-warn semantics (another
  * branch's backend upgraded the index on a shared replica set): the provider
- * stays available, exactly as the old direct setupTeamMemoryIndexes entry
- * behaved under tolerateIndexConflict. */
+ * stays available. */
 /** Boot must not hang on one provider: a future external (network-backed)
  * setup() that stalls fails into the error cache after this deadline. */
 const SETUP_TIMEOUT_MS = 30_000

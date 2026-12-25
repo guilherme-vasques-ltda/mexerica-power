@@ -9,6 +9,7 @@ import { t } from '../../i18n'
 import { queryClient } from '../../lib/query/client'
 import { queryKeys } from '../../lib/query/keys'
 import { announce } from '../a11y/announce'
+import { withCurrentBots } from '../composio/use-catalog'
 
 import { officialMcpErrorText } from './copy'
 
@@ -29,20 +30,21 @@ export const officialMcpKey = (teamId: string) =>
 const refresh = (teamId: string) =>
   queryClient.invalidateQueries({ queryKey: officialMcpKey(teamId) })
 
-/** The person's official connectors; null on a server from before them, which shows no card. */
-export function useOfficialMcp(teamId: string, enabled = true): OfficialMcpProvider[] | null {
-  return (
-    useQuery(
-      {
-        queryKey: officialMcpKey(teamId),
-        queryFn: () => window.api.mexericaOfficialMcpList(teamId),
-        enabled: enabled && teamId !== '',
-        staleTime: 60 * 1000,
-      },
-      queryClient,
-    ).data ?? null
+export function useOfficialMcpList(teamId: string, enabled = true) {
+  return useQuery(
+    {
+      queryKey: officialMcpKey(teamId),
+      queryFn: () => window.api.mexericaOfficialMcpList(teamId),
+      enabled: enabled && teamId !== '',
+      staleTime: 60 * 1000,
+    },
+    queryClient,
   )
 }
+
+/** The person's official connectors; null on a server from before them, which shows no card. */
+export const useOfficialMcp = (teamId: string, enabled = true): OfficialMcpProvider[] | null =>
+  useOfficialMcpList(teamId, enabled).data ?? null
 
 /** Opens the provider's sign-in in the system browser; a broad-only one needs the acceptance. */
 export function useStartOfficialMcp(teamId: string) {
@@ -56,12 +58,17 @@ export function useStartOfficialMcp(teamId: string) {
         id: OfficialMcpId
         acceptBroad?: boolean
         target?: OfficialMcpSignInTarget
-      }) => window.api.mexericaStartOfficialMcp(teamId, id, acceptBroad, target),
+      }) =>
+        withCurrentBots(
+          teamId,
+          window.api.mexericaStartOfficialMcp(teamId, id, acceptBroad, target),
+        ),
       onMutate: ({ id }) => {
         if (id === 'keepa') announce(t('Connecting…'))
       },
       onError: (err, { id }) => {
-        const reason = id === 'keepa' ? officialMcpError(parseAtlasError(err).code) : 'failed'
+        const known = officialMcpError(parseAtlasError(err).code)
+        const reason = id === 'keepa' || known === 'bots_changed' ? known : 'failed'
 
         if (reason !== 'failed') {
           toast.error(
@@ -151,6 +158,23 @@ export function useOfficialMcpBot(teamId: string) {
           ),
         )
       },
+      onError: (err) => toast.apiError(t('Could not change the Bot access'), err),
+      onSettled: () => refresh(teamId),
+    },
+    queryClient,
+  )
+}
+
+/** Whether the Bots made later get one account. */
+export function useOfficialMcpNewBots(teamId: string) {
+  return useMutation(
+    {
+      mutationFn: ({
+        id,
+        connection,
+        allowed,
+      }: Omit<OfficialMcpAccount, 'name'> & { allowed: boolean }) =>
+        window.api.mexericaSetOfficialMcpNewBots(teamId, id, connection, allowed),
       onError: (err) => toast.apiError(t('Could not change the Bot access'), err),
       onSettled: () => refresh(teamId),
     },

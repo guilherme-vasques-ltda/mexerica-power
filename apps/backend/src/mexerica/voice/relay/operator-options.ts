@@ -1,7 +1,9 @@
 import { SAID } from './words'
 
+import type { CarCall } from './car'
 import type { ChatBridge } from './chat'
 import type { Clock } from './clock'
+import type { PlaceAutomations } from './place-automation'
 import type { CardState } from './protocol'
 import type { Router } from './router'
 import type { TurnLedger, Utterance } from './turns'
@@ -17,7 +19,11 @@ export type OperatorOptions = {
   /** Tells the app what became of it, in a call that shows what waits. */
   cardState?: (id: string, state: CardState) => void
   end: (reason: 'goodbye') => void
+  /** Automations by place, in a call from an iPhone that can create them. */
+  places?: Pick<PlaceAutomations, 'propose'>
   wordTimes?: false
+  /** A call from the car, where an approval takes a tap (car.ts). */
+  car?: CarCall
   clock?: Clock
 }
 

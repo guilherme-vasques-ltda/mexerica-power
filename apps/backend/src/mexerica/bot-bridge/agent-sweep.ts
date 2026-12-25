@@ -12,7 +12,6 @@ import type { AgentProvider } from './agent-clients'
 import type { AgentState } from './agents'
 import type { Link } from './store'
 
-const TICK_MS = 5_000
 const CLAIM_MS = 120_000
 const FAST_MS = 10_000
 const SLOW_MS = 60_000
@@ -155,28 +154,4 @@ export async function serveDueAgents(skipTeams: readonly string[] = [], limit = 
   }
 
   return done
-}
-
-export function startAgentSweep({
-  global,
-  allowed,
-  disabledTeams,
-}: {
-  global: boolean
-  allowed: readonly unknown[]
-  disabledTeams: readonly string[]
-}): () => void {
-  if (!global && !allowed.length) return () => {}
-  let running = false
-  const timer = setInterval(() => {
-    if (running) return
-    running = true
-    void serveDueAgents(disabledTeams)
-      .catch((error: unknown) => logError('External agent sweep failed', error))
-      .finally(() => {
-        running = false
-      })
-  }, TICK_MS)
-
-  return () => clearInterval(timer)
 }

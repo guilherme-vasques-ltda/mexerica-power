@@ -1,6 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { bumpConversationActivity } from '@/lib/agent/db/read-state'
 import { expireAgentRunMirror, mirrorAgentRunFrame } from '@/lib/agent/run-store'
+import { frameType as agentRunFrameType } from '@/lib/agent/run-store/shared'
 import { RunHandoff } from '@/lib/lifecycle'
 import { logError, logEvent } from '@/lib/observability'
 import { notifyAgentRunEnded, notifyApprovalRequested } from '@/lib/push/notify-entry'
@@ -100,11 +101,8 @@ function recordConversationActivity(run: AgentRun) {
 }
 
 /**
- * Prep phases used to be a client-only SSE frame: a turn that wedged between
- * `request-accepted` and `connecting-model` left the user watching a spinner
- * and left us with nothing server-side to point at. Each transition is now a
- * timed lifecycle event, so "which phase was it in, and for how long" is a
- * query rather than an inference from silence.
+ * Each phase change is also logged with the duration of the previous phase, so a
+ * turn stuck in preparation can be located on the server.
  */
 export function appendAgentRunPhase(run: AgentRun, phase: string) {
   const now = Date.now()
@@ -177,10 +175,11 @@ export function finishAgentRun(run: AgentRun, terminalPauseReason = 'stream-ende
     subscriber_count: run.subscribers.size,
   })
   for (const subscriber of run.subscribers) subscriber.poke()
+  scheduleAgentRunCleanup(run)
+  if (run.notStored) return
   wakeConversationForRun(run)
   notifyAgentRunEnded(run)
   queueWebhookEvents(run.sessionId)
-  scheduleAgentRunCleanup(run)
 }
 
 export function appendAgentRunError(run: AgentRun, error: unknown) {
@@ -245,18 +244,6 @@ export function appendAgentRunTurnPaused(
       ...(detail ? { detail } : {}),
     })}\n\n`,
   )
-}
-
-function agentRunFrameType(frame: string): string | undefined {
-  if (frame.startsWith(':')) return 'comment'
-  if (!frame.startsWith('data: ')) return undefined
-  try {
-    const payload = JSON.parse(frame.slice('data: '.length).trimEnd()) as { type?: unknown }
-
-    return typeof payload.type === 'string' ? payload.type : undefined
-  } catch {
-    return 'malformed'
-  }
 }
 
 /**

@@ -18,13 +18,6 @@ export type ApiOperation = {
   requestContentType?: 'application/json' | 'application/x-www-form-urlencoded'
   responseSchema: z.ZodTypeAny
   successStatus?: 200 | 201
-  agent?: {
-    toolName: string
-    readOnly: boolean
-    description: string
-    inputSchema?: z.AnyZodObject
-    requiresNonEmptyPatch?: boolean
-  }
 }
 
 const methodsWithJsonBody = new Set<HttpMethod>(['post', 'patch', 'put'])
@@ -46,8 +39,4 @@ export function routePathForMount(operation: ApiOperation, mountPath: string): s
   }
 
   return operation.path.slice(mountPath.length).replace(/\{([^{}]+)\}/g, ':$1')
-}
-
-export function byOperationId(operations: readonly ApiOperation[]): Map<string, ApiOperation> {
-  return new Map(operations.map((operation) => [operation.operationId, operation]))
 }

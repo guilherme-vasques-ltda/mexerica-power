@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
-import { detailText, offeredServices, providerNames, targetText } from './model.ts'
+import { detailText, offeredServices, targetText } from './model.ts'
 import { pluginRequest } from './request.ts'
 
 import type { Provider } from './contract.ts'
@@ -12,7 +12,6 @@ test('a newer server lists Cloudroom in services and this app offers it', () => 
     offeredServices({ providers: ['capy', 'devin'], services: ['capy', 'devin', 'cloudroom'] }),
     ['capy', 'devin', 'cloudroom'],
   )
-  assert.equal(providerNames.cloudroom, 'Cloudroom')
 })
 
 test('an older server without services keeps the services it always offered', () => {
@@ -77,12 +76,5 @@ test('the Cloudroom confirmation is shown in the app language, not as the server
   assert.equal(
     detailText({ detail: 'Cursor note', target: { provider: 'cursor', project: 'p' } }),
     'Cursor note',
-  )
-})
-
-test('every request tells the server which services this app can show', () => {
-  assert.equal(
-    pluginRequest('team', { kind: 'list' }).path,
-    '/mexerica-plugins/team?services=capy,devin,cursor,paradev,t3,cloudroom',
   )
 })

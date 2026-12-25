@@ -62,7 +62,7 @@ class VoiceInput(private val services: VoiceServices, private val scope: Corouti
                 } catch (e: CancellationException) { throw e }
                 catch (_: Exception) { cancel(); error = Words(R.string.fixed_recording_interrupted_limit) }
             }
-        } catch (_: Exception) { cancel(); error = "Could not start recording. Check microphone access and try again." }
+        } catch (_: Exception) { cancel(); error = Words(R.string.fixed_recording_start_failed) }
     }
     fun finish(thenSend: (() -> Unit)? = null) {
         if (phase != Phase.Recording) return
@@ -82,13 +82,13 @@ class VoiceInput(private val services: VoiceServices, private val scope: Corouti
                 } else reply.text
                 ensureActive()
                 if (words.isBlank()) {
-                    if (current == generation && access.current()) error = "No speech was detected. Your draft has not been sent."
+                    if (current == generation && access.current()) error = Words(R.string.fixed_no_speech)
                     return@launch
                 }
                 if (current == generation && access.current()) {
                     pendingText = words
                     if (!onText(words)) {
-                        error = "Could not add the transcript to this draft. Nothing has been sent."
+                        error = Words(R.string.fixed_transcript_not_added)
                         return@launch
                     }
                     pendingText = null

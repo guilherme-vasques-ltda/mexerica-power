@@ -11,7 +11,6 @@ import type { MiddlewareHandler } from 'hono'
 
 export type VercelIntegrationVariables = TeamAuthVariables & {
   vercelIntegrationId: string
-  vercelIntegrationLabel: string
   vercelAccess?: BindingAccess
   /** The binding used for server-side requests through Composio. */
   vercelBinding: VercelIntegrationBinding
@@ -41,7 +40,6 @@ export function requireVercelIntegration(): MiddlewareHandler<{
       )
     }
     c.set('vercelIntegrationId', param)
-    c.set('vercelIntegrationLabel', binding.label)
     c.set('vercelAccess', binding.access)
     c.set('vercelBinding', binding)
     await next()

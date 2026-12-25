@@ -65,8 +65,6 @@ const botItem = (id: string, label: string, extra: Partial<Item> = {}): Item => 
     enabled: true,
     bot: true,
     iconNode: <ChatIcon faces={faces} title={label} sidebar />,
-    time: '09:42',
-    preview: 'Tudo certo por aqui.',
     ...extra,
   }
 }

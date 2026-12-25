@@ -24,7 +24,6 @@ const idleSchema = z.object({
 export function registerBoxIdleRoute(
   routes: Hono<{ Variables: AuthVariables }>,
   { access }: Pick<AgentDeviceRouteDependencies, 'access'>,
-  save = setIdleMinutes,
 ) {
   routes.put(
     '/devices/:deviceId/box/idle',
@@ -40,7 +39,7 @@ export function registerBoxIdleRoute(
       )
       const { minutes } = c.req.valid('json')
 
-      if (!(await save(userId, deviceId, minutes)))
+      if (!(await setIdleMinutes(userId, deviceId, minutes)))
         throw new AppError(
           409,
           'box_state',

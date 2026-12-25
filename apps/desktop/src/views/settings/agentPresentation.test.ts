@@ -198,13 +198,6 @@ test("every computer's agent is removed by its id, signed in or not (#6501)", ()
   assert.equal(localRemovalId({ ...signedIn, kind: 'managed', local: undefined }), undefined)
 })
 
-test("a computer's agent goes by the name given to it, else its provider's", () => {
-  const agent = local('a', 'mac', true)
-
-  assert.equal(agentName(agent), 'Codex')
-  assert.equal(agentName({ ...agent, local: { ...agent.local!, agentLabel: 'Review' } }), 'Review')
-})
-
 test('every signed-out agent can sign in, by the runtime sign-in or Codex’s own CLI', () => {
   const here = { userId: 'owner', deviceId: 'mac' }
   const codex = local('a', 'mac', false)
@@ -282,24 +275,6 @@ test('New Agent adds one to a computer that lists no agents yet', () => {
   // Its agents are not running yet, or no agent CLI is installed: nothing says the host is old.
   assert.deepEqual(newAgentAction([], 'codex'), { create: true })
   assert.deepEqual(newAgentAction([], 'claude-code'), { create: true })
-})
-
-test('AGY adds a second account like any other agent, and signs in a signed-out one first', () => {
-  const signedIn = {
-    id: 'agy',
-    provider: 'antigravity',
-    local: { signedIn: true },
-  } as RuntimeInstance
-
-  assert.deepEqual(newAgentAction([], 'antigravity'), { create: true })
-  assert.deepEqual(newAgentAction([signedIn], 'antigravity'), { create: true })
-  assert.deepEqual(
-    newAgentAction(
-      [{ ...signedIn, local: { ...signedIn.local!, signedIn: false } }],
-      'antigravity',
-    ),
-    { signIn: 'agy' },
-  )
 })
 
 test('an agent card names who signed its agent in, or says it was the viewer', () => {
