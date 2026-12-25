@@ -204919,7 +204919,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bewegen"
+            "value" : "Verschieben"
           }
         },
         "es" : {
@@ -204949,7 +204949,7 @@
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "हटो"
+            "value" : "ले जाएँ"
           }
         },
         "id" : {
@@ -204961,7 +204961,7 @@
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Muoviti"
+            "value" : "Sposta"
           }
         },
         "ja" : {
@@ -204979,7 +204979,7 @@
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Rusz się"
+            "value" : "Przenieś"
           }
         },
         "pt-BR" : {
@@ -205009,13 +205009,13 @@
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "рухатися"
+            "value" : "Перемістити"
           }
         },
         "ur" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "منتقل"
+            "value" : "منتقل کریں"
           }
         },
         "zh-Hans" : {
@@ -205167,7 +205167,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bewege sich nach unten"
+            "value" : "Nach unten verschieben"
           }
         },
         "es" : {
@@ -205197,7 +205197,7 @@
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "नीचे जाएँ"
+            "value" : "नीचे ले जाएँ"
           }
         },
         "id" : {
@@ -205209,7 +205209,7 @@
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Spostati giù"
+            "value" : "Sposta giù"
           }
         },
         "ja" : {
@@ -205245,7 +205245,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Двигаться вниз"
+            "value" : "Переместить вниз"
           }
         },
         "th" : {
@@ -205257,13 +205257,13 @@
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Рухатися вниз"
+            "value" : "Перемістити вниз"
           }
         },
         "ur" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "نیچے کی طرف بڑھیں"
+            "value" : "نیچے لے جائیں"
           }
         },
         "zh-Hans" : {
@@ -205409,13 +205409,13 @@
         "bn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "সরান"
+            "value" : "এখানে সরান"
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bewege sich nach"
+            "value" : "Verschieben nach"
           }
         },
         "es" : {
@@ -205445,7 +205445,7 @@
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "की ओर बढ़ें"
+            "value" : "इसमें ले जाएँ"
           }
         },
         "id" : {
@@ -205457,7 +205457,7 @@
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Spostati in"
+            "value" : "Sposta in"
           }
         },
         "ja" : {
@@ -205475,7 +205475,7 @@
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Przejdź do"
+            "value" : "Przenieś do"
           }
         },
         "pt-BR" : {
@@ -205493,7 +205493,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Перейти к"
+            "value" : "Переместить в"
           }
         },
         "th" : {
@@ -205505,13 +205505,13 @@
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Перейти до"
+            "value" : "Перемістити до"
           }
         },
         "ur" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "میں منتقل کریں"
+            "value" : "اس میں منتقل کریں"
           }
         },
         "zh-Hans" : {
@@ -205581,7 +205581,7 @@
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Spostarsi in %@?"
+            "value" : "Passare a %@?"
           }
         },
         "ja" : {
@@ -205617,7 +205617,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Переехать в %@?"
+            "value" : "Перейти на %@?"
           }
         },
         "th" : {
@@ -205629,7 +205629,7 @@
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Перейти до %@?"
+            "value" : "Перейти на %@?"
           }
         },
         "ur" : {
@@ -205787,7 +205787,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bewege sich nach oben"
+            "value" : "Nach oben verschieben"
           }
         },
         "es" : {
@@ -205817,7 +205817,7 @@
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ऊपर बढ़ो"
+            "value" : "ऊपर ले जाएँ"
           }
         },
         "id" : {
@@ -205829,7 +205829,7 @@
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Vai su"
+            "value" : "Sposta su"
           }
         },
         "ja" : {
@@ -205847,7 +205847,7 @@
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Przesuń się w górę"
+            "value" : "Przesuń w górę"
           }
         },
         "pt-BR" : {
@@ -205865,7 +205865,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Вверх"
+            "value" : "Переместить вверх"
           }
         },
         "th" : {
@@ -205877,13 +205877,13 @@
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Рухатися вгору"
+            "value" : "Перемістити вгору"
           }
         },
         "ur" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "اوپر بڑھیں"
+            "value" : "اوپر لے جائیں"
           }
         },
         "zh-Hans" : {
@@ -454498,13 +454498,13 @@
         "bn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ড্রাইভ"
+            "value" : "Drive"
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Fahren"
+            "value" : "Drive"
           }
         },
         "es-AR" : {
@@ -454528,13 +454528,13 @@
         "gn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Omboguata"
+            "value" : "Drive"
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "चलाओ"
+            "value" : "Drive"
           }
         },
         "id" : {
@@ -454546,7 +454546,7 @@
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Guidare"
+            "value" : "Drive"
           }
         },
         "ja" : {
@@ -454564,7 +454564,7 @@
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Jedź"
+            "value" : "Drive"
           }
         },
         "pt-BR" : {
@@ -454582,7 +454582,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Драйв"
+            "value" : "Drive"
           }
         },
         "th" : {
@@ -454594,13 +454594,13 @@
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Драйв"
+            "value" : "Drive"
           }
         },
         "ur" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ڈرائیو"
+            "value" : "Drive"
           }
         },
         "zh-Hans" : {

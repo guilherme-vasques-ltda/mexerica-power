@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="mexerica_drive_actions">Дії: %1$s</string>
-    <string name="mexerica_drive_title">Драйв</string>
+    <string name="mexerica_drive_title">Drive</string>
     <string name="mexerica_drive_personal">Особисті</string>
     <string name="mexerica_drive_team">Команда</string>
     <string name="mexerica_drive_active">Активний</string>

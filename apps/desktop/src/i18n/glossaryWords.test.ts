@@ -23,6 +23,19 @@ const CURRICULUM =
 // The AI model, translated as the person who poses for fashion.
 const FASHION_MODEL = /\bmodel(?:k[aięąo]|ek)(?!\p{L})|\bmodell[ae]\b|\bmannequin/iu
 
+/** The Drive of the app; Google's own keeps the name Google gives it in each language. */
+const OWN_DRIVE = /(?<!Google )\bDrive\b/u
+
+// "Move" a file or a row, translated as telling the person to move.
+const MOVE_YOURSELF: Record<string, RegExp> = {
+  de: /^bewege sich|^zieh /iu,
+  it: /^(?:muoviti|spostati|spostarsi|trasferisciti|vai) ?/iu,
+  pl: /\b(?:rusz|ruszaj|przesuń|przenieś) się/iu,
+  hi: /हटो|बढ़ो|बढ़ें|चले जाओ/u,
+  ru: /двигаться|переезжай|переехать/iu,
+  uk: /рухатися|рухайтеся/iu,
+}
+
 function wrong(
   texts: AppText[],
   about: RegExp,
@@ -73,5 +86,19 @@ for (const [app, texts] of Object.entries({ desktop: desktop(), ios: ios(), andr
     )
 
     assert.deepEqual(found, [])
+  })
+
+  test(`${app}: Drive is a name, the same in every language`, () => {
+    assert.deepEqual(
+      wrong(texts, OWN_DRIVE, (text) => !text.includes('Drive')),
+      [],
+    )
+  })
+
+  test(`${app}: to move a thing never tells the person to move`, () => {
+    assert.deepEqual(
+      wrong(texts, /^Move\b/u, (text, locale) => Boolean(MOVE_YOURSELF[locale]?.test(text))),
+      [],
+    )
   })
 }

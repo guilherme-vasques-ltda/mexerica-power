@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="mexerica_drive_actions">%1$s کے لیے کارروائیاں</string>
-    <string name="mexerica_drive_title">ڈرائیو</string>
+    <string name="mexerica_drive_title">Drive</string>
     <string name="mexerica_drive_personal">ذاتی</string>
     <string name="mexerica_drive_team">ٹیم</string>
     <string name="mexerica_drive_active">فعال</string>
