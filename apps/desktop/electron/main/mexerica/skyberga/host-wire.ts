@@ -71,12 +71,13 @@ const notice = (v: unknown) =>
     (v.to === null || isBarDestination(v.to)))
 
 export const isBarUpdate = (v: unknown): v is BarUpdate =>
-  fields(v, ['step', 'needs', 'hold', 'notch', 'home', 'ending', 'halt']) &&
+  fields(v, ['step', 'needs', 'hold', 'missed', 'notch', 'home', 'ending', 'halt']) &&
   notice(v.ending) &&
   HALTS.some((halt) => halt === v.halt) &&
   line(v.step) &&
   line(v.needs) &&
   typeof v.hold === 'boolean' &&
+  typeof v.missed === 'boolean' &&
   typeof v.home === 'boolean' &&
   (v.notch === null ||
     (fields(v.notch, ['width', 'height']) && positive(v.notch.width) && positive(v.notch.height)))

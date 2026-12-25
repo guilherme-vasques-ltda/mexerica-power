@@ -108,6 +108,8 @@ An executor outside the session, such as a batch in Chrome, registers with
 stopped. Stop, 30 minutes unused and closing the app call `end`, paused or not: end the work of this
 session and never take it up again. What already went out is not undone, so never say it was.
 `BarUpdate.halt` carries `work.halt()` to the page, which says "Paused" only for `stopped`.
+`stop` gets a `report(stopped)` for what changes later in the same pause: Chrome's hold is renewed
+every 20 s, and a renewal that finds work there, or 3 lost in a row, takes "Paused" back.
 
 Say what is happening with `work.step(text, { hold })` and what the person has to do with
 `work.needs(text)`; `null` clears either. Both arrive translated, with no password and nothing the

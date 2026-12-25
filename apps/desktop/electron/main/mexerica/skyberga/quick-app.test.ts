@@ -40,7 +40,7 @@ function apps(
             return shown[entry] ?? entry
           }),
         )
-      if (file !== '/usr/bin/plutil') return ''
+      if (file !== '/usr/bin/plutil' || args[1] !== 'CFBundleIdentifier') return ''
       const plist = String(args.at(-1))
       const id = Object.entries(disk)
         .flatMap(([root, entries]) =>
@@ -139,6 +139,26 @@ test('two different apps with the wanted name are never guessed; the same app tw
   assert.equal((await only(named, 'notas'))?.bundleId, 'com.example.notas')
 })
 
+test('an installed app whose identity cannot be read is never taken for a missing one', async () => {
+  assert.equal(await apps().quick.resolve('Broken'), 'ambiguous')
+})
+
+test('a bank known only by its name on the screen is protected even when macOS does not list names', async () => {
+  const quick = createQuickApps({
+    platform: 'darwin',
+    protectedApps: () => [],
+    folders: ['/Applications'],
+    list: async () => ['Money.app'],
+    run: async (file, args) => {
+      if (file !== '/usr/bin/plutil') throw new Error('timed out')
+
+      return args[1] === 'CFBundleDisplayName' ? 'Nubank\n' : 'com.example.money\n'
+    },
+  })
+
+  assert.equal((await only(quick, 'Money'))?.sensitive, true)
+})
+
 test('a protected app is recognized by its name on the screen too', async () => {
   const { quick } = apps('darwin', ['tempo'], mac, portuguese)
 
@@ -175,15 +195,7 @@ test('resolves an installed app by exact name, ignoring case and accents, withou
 test('returns nothing for unknown apps, partial names, unsafe text or a malformed bundle id', async () => {
   const { quick, runs } = apps()
 
-  for (const name of [
-    'Chrome',
-    'Saf',
-    'Notes',
-    'Safari; rm -rf ~',
-    '$(reboot)',
-    '../Safari',
-    'Broken',
-  ]) {
+  for (const name of ['Chrome', 'Saf', 'Notes', 'Safari; rm -rf ~', '$(reboot)', '../Safari']) {
     assert.equal(await quick.resolve(name), null, name)
   }
   assert.ok(

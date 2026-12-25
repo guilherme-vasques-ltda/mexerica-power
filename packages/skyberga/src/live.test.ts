@@ -308,12 +308,16 @@ test('commands accept one closed shape and all five explicit interrupt causes', 
   expect(sky.LIVE_BARGE_IN_CAUSES).toEqual(['voice', 'escape', 'pointer', 'keyboard', 'manual'])
   for (const cause of sky.LIVE_BARGE_IN_CAUSES)
     expect(sky.isLiveCommand({ ...commands.interrupt, cause })).toBe(true)
+  expect(sky.isLiveCommand({ ...scope, type: 'raiseCap', capMicroUsd: 1_000_000 })).toBe(true)
   for (const bad of [
     { type: 'stopLive' },
     scope,
     { ...scope, type: 'startLive' },
     { ...scope, type: 'bargeIn' },
     { ...scope, type: 'resumeLive' },
+    { ...scope, type: 'raiseCap' },
+    { ...scope, type: 'raiseCap', capMicroUsd: -1 },
+    { ...commands.stop, capMicroUsd: 1_000_000 },
     { ...commands.stop, cause: 'escape' },
     { ...commands.interrupt, cause: 'auto' },
     { ...commands.start, generation: -1 },

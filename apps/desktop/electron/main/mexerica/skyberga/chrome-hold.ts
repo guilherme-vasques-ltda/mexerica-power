@@ -5,8 +5,9 @@
 import type { call } from '../../../atlas/client.ts'
 import type { SkybergaSessionController } from './session-controller.ts'
 
-/** The server lets go of a hold it has not heard about for 60 s. */
+/** The server lets go of a hold it has not heard about for 60 s: three renewals. */
 const RENEW_MS = 20_000
+const LAPSED = 3
 /** The server answers within 3 s; this leaves room for the way there and back. */
 const ANSWER_MS = 5000
 const TRIES = 3
@@ -62,15 +63,31 @@ export function createChromeHold(
   }
 
   return {
-    /** Rejects when it is not known that Chrome stopped. */
-    async stop(): Promise<void> {
+    /**
+     * Rejects when it is not known that Chrome stopped. `report` hears what each renewal found, and
+     * that the hold may have lapsed, letting a new request of the person reach Chrome.
+     */
+    async stop(report: (stopped: boolean) => void = () => {}): Promise<void> {
       const of = session
 
       if (!of) throw new Error('No session to pause')
       const mine = ++turn
 
       clearInterval(renewal)
-      renewal = setInterval(() => void ask(of, 'paused', mine).catch(() => {}), renewMs)
+      let unheard = 0
+      const renew = async () => {
+        try {
+          const answer = await ask(of, 'paused', mine)
+
+          if (mine !== turn) return
+          unheard = 0
+          report(answer?.stopped === true)
+        } catch {
+          if (mine === turn && ++unheard === LAPSED) report(false)
+        }
+      }
+
+      renewal = setInterval(() => void renew(), renewMs)
       const answer = await ask(of, 'paused', mine)
 
       if (!answer?.stopped) throw new Error('Chrome did not confirm that it stopped')
