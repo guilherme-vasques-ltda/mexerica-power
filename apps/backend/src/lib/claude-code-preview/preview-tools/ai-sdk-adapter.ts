@@ -37,6 +37,14 @@ export function toolInputJsonSchema(inputSchema: unknown): JsonSchemaObject {
       target: 'draft-07',
       io: 'input',
       unrepresentable: 'any',
+      override: ({ jsonSchema }) => {
+        if (jsonSchema.type === 'object' && jsonSchema.additionalProperties === undefined)
+          jsonSchema.additionalProperties = false
+        if (jsonSchema.type === 'integer') {
+          if (jsonSchema.minimum === Number.MIN_SAFE_INTEGER) delete jsonSchema.minimum
+          if (jsonSchema.maximum === Number.MAX_SAFE_INTEGER) delete jsonSchema.maximum
+        }
+      },
     })
 
     return schema
