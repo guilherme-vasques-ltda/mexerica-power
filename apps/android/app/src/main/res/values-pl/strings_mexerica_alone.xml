@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="mexerica_alone_switch">Działaj bez pytania, gdy można to cofnąć</string>
-    <string name="mexerica_alone_on_help">Gdy poprosisz o to w swoim prywatnym czacie, Berga i Bots, które zatwierdzają automatycznie, zrobią to od razu. Widzisz, co się zmieniło, i możesz to cofnąć przez 30 dni.</string>
-    <string name="mexerica_alone_off_help">Wyłączone: Berga i Twoje Bots pytają przed każdą z tych zmian.</string>
+    <string name="mexerica_alone_on_help">Gdy poprosisz o to w swoim prywatnym czacie, Berga i Boty, które zatwierdzają automatycznie, zrobią to od razu. Widzisz, co się zmieniło, i możesz to cofnąć przez 30 dni.</string>
+    <string name="mexerica_alone_off_help">Wyłączone: Berga i Twoje Boty pytają przed każdą z tych zmian.</string>
     <string name="mexerica_alone_always_ask">Zawsze pytaj najpierw</string>
     <string name="mexerica_alone_always_ask_kind">Zawsze pytaj najpierw: %1$s</string>
     <string name="mexerica_alone_will_ask">Od teraz najpierw padnie pytanie</string>
@@ -10,7 +10,7 @@
     <string name="mexerica_alone_save_failed">Nie udało się zapisać. Spróbuj ponownie.</string>
     <string name="mexerica_alone_notes">Notatki</string>
     <string name="mexerica_alone_people">Ludzie</string>
-    <string name="mexerica_alone_bot_faces">Twarze Bots</string>
+    <string name="mexerica_alone_bot_faces">Twarze Botów</string>
     <string name="mexerica_alone_conversation_names">Nazwy rozmów</string>
     <string name="mexerica_alone_undo">Cofnij</string>
     <string name="mexerica_alone_undone">Cofnięto</string>

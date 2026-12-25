@@ -51,7 +51,7 @@
     <string name="mexerica_vault_entries_field_main_phone">Główny telefon</string>
     <string name="mexerica_vault_entries_field_text">Tekst</string>
     <string name="mexerica_vault_entries_field_file">Plik</string>
-    <string name="mexerica_vault_entries_field_alias">Imię dla Bots</string>
+    <string name="mexerica_vault_entries_field_alias">Imię dla Botów</string>
     <string name="mexerica_vault_entries_field_title">Tytuł</string>
     <string name="mexerica_vault_entries_error_required">Wymagany.</string>
     <string name="mexerica_vault_entries_error_too_long">Za długo.</string>

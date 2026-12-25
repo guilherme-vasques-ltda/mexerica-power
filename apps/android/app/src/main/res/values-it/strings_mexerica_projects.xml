@@ -27,7 +27,7 @@
     <string name="mexerica_projects_no_more_repos">Niente più repository. Connetti GitHub in Impostazioni per vedere di più.</string>
     <string name="mexerica_projects_add_repo">Collega un repository GitHub</string>
     <string name="mexerica_projects_who">Chi lo vede</string>
-    <string name="mexerica_projects_shared_bots">Bots le altre persone con cui parlano possono partecipare solo a progetti visualizzati dall\'intero team.</string>
+    <string name="mexerica_projects_shared_bots">I Bot con cui parlano altre persone possono partecipare solo a progetti visualizzati dall\'intero team.</string>
     <string name="mexerica_projects_delete">Elimina progetto</string>
     <string name="mexerica_projects_create">Crea progetto</string>
     <string name="mexerica_projects_save">Salva</string>

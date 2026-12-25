@@ -86,7 +86,7 @@
     <string name="mexerica_mail_forwarded">Przekazana wiadomość</string>
     <string name="mexerica_mail_from">Od</string>
     <string name="mexerica_mail_from_people">Od: %1$s</string>
-    <string name="mexerica_mail_gmail_first">Najpierw połącz konto Gmail w programie Connectors.</string>
+    <string name="mexerica_mail_gmail_first">Najpierw połącz konto Gmail w Konektorach.</string>
     <string name="mexerica_mail_gmail_note">Mexerica korzysta z połączenia z Gmailem utworzonego w konektorach. Hasło nie jest potrzebne.</string>
     <string name="mexerica_mail_has_attachments">Ma załączniki</string>
     <string name="mexerica_mail_hidden_copy">Możliwe, że ta wiadomość dotarła do Ciebie jako ukryta kopia (UDW). Jeśli wyślesz odpowiedź, dowiedzą się o tym wszyscy w polach Do i DW.</string>
