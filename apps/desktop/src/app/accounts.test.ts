@@ -1,6 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import { setImmediate } from 'node:timers/promises'
 
 import {
   accountName,
@@ -85,7 +86,7 @@ test('one on another backend moves the app there before asking for it', async ()
   assert.deepEqual(events, [`switch ${bob.key}`, 'move https://nuphos.example.com', 'reload'])
 })
 
-test('an add-account request is held until it is cancelled, and announced', () => {
+test('an add-account request is held until it is cancelled, and announced', async () => {
   let changes = 0
   const stop = subscribeAddAccount(() => {
     changes += 1
@@ -97,7 +98,25 @@ test('an add-account request is held until it is cancelled, and announced', () =
   assert.equal(addAccountRequest(), null)
   stop()
   requestAddAccount()
+  await setImmediate()
   assert.equal(changes, 2)
+  cancelAddAccount()
+})
+
+test('adding an account waits for work not saved in any window', async (t) => {
+  let free = false
+
+  Object.assign(globalThis, {
+    window: { api: { authMayLeave: async () => free, suspendAppShortcuts: () => {} } },
+  })
+  t.after(() => Reflect.deleteProperty(globalThis, 'window'))
+  requestAddAccount()
+  await setImmediate()
+  assert.equal(addAccountRequest(), null)
+  free = true
+  requestAddAccount()
+  await setImmediate()
+  assert.deepEqual(addAccountRequest(), {})
   cancelAddAccount()
 })
 

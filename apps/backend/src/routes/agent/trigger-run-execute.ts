@@ -120,8 +120,9 @@ export async function executeAgentForTrigger(params: TriggerRunParams): Promise<
 
   if (!topicQuestion) await restoreArchivedForTurn(existingConversation, params)
   // A conversation opened over MCP starts with the app's default selection, as a
-  // new chat does; a Task under a Bot uses the Bot's instead.
-  const mcpFirstTurn = source === 'mcp' && !existingConversation && !params.parentSessionId
+  // new chat does; a Task under a Bot uses the Bot's instead, and one an agent opens its opener's.
+  const mcpFirstTurn =
+    source === 'mcp' && !existingConversation && !params.parentSessionId && !params.openedByAgent
 
   const chatSpan = startTraceSpan({
     name: 'turn',

@@ -1,7 +1,10 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { setTimeout as sleep } from 'node:timers/promises'
+
 import { getLocalActiveAgentRun } from '@/lib/agent/run-admission'
 import { getActiveAgentRunForSession, requestAgentRunCancellation } from '@/lib/agent/run-store'
 import { sessionReleased } from '@/lib/agent/session-released'
+import { sessionStopped } from '@/lib/agent/session-stopped'
 import { revokeStandingAccessForActor } from '@/lib/claude-code-preview/computer-access-control'
 import { abandonPendingPreviewWaits } from '@/lib/claude-code-preview/decision-waiter'
 import { agentHostAway } from '@/lib/claude-code-preview/openab-acp-connect'
@@ -48,6 +51,9 @@ export async function cancelSessionRun(userId: string, sessionId: string): Promi
   )
 }
 
+// A slow database never holds a Stop for longer than this.
+const APPROVALS_WAIT_MS = 500
+
 /**
  * A conversation's Stop. It ends what a waiting message is behind: the
  * runtime's turn, and a run the backend still holds for the session, which a
@@ -67,25 +73,30 @@ export async function stopConversationTurn(
 
   if (pause.outcome === 'lost' && options.yieldToPause) return 'pause_settled'
 
+  // First of all, for a turn that ends by itself just now: a message queued behind it keeps the
+  // time of its next try.
+  sessionStopped(userId, sessionId)
+
   // The call's next sentence would start the turn again, so its bot leaves.
   // Not awaited: Stop never waits on Recall.
   if (conversation.meeting)
     void leaveMeetingByBotId(conversation.meeting.botId).catch((error: unknown) => {
       logError('meeting.leave_failed', error, { session_id: sessionId })
     })
-  // Stop also cuts the computer access the turn holds (MEP-393); never waited on.
-  void revokeStandingAccessForActor(
-    conversation.userId,
-    userId,
-    conversation.teamId,
-    conversation.sessionId,
-  )
+  // Stop also cuts the computer access the turn holds (MEP-393). Once the turn is told to stop, the
+  // next queued message can start, so its approvals go before that; the computers are not waited on.
+  const approvalsEnded = new Promise<void>((resolve) => {
+    void revokeStandingAccessForActor(userId, userId, conversation.teamId, sessionId, resolve)
+  })
+
   // The steps Skyberga is doing on the computer stop with it (MEP-1923); never waited on.
   void stopSkybergaSteps(
     conversation,
     undefined,
     conversation.claudeCodePreviewContext?.activeTurnKey,
   )
+
+  await Promise.race([approvalsEnded, sleep(APPROVALS_WAIT_MS, undefined, { ref: false })])
   const runStopped = await cancelSessionRun(userId, sessionId)
 
   if (conversation.botTopicOf)
@@ -125,6 +136,8 @@ export async function stopConversationTurn(
     return 'requested'
   } finally {
     await pause.done()
-    sessionReleased(userId, sessionId)
+    void approvalsEnded.then(() => {
+      sessionReleased(userId, sessionId)
+    })
   }
 }

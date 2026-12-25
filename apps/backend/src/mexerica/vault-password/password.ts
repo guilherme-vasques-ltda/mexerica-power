@@ -9,8 +9,10 @@ import { devices, exclusive } from '@/lib/vault'
 import { assertVaultHolder } from '@/mexerica/vault-approval/approval'
 
 import { passwordView, passwords, recoveryWraps } from './store'
+import { wrapsToKeep } from './wraps'
 
 import type { Endorsement, KdfParams, VaultPasswordDoc } from './store'
+import type { WrapRef, WrapWrite } from './wraps'
 
 export type PasswordWrite = {
   kind: VaultPasswordDoc['kind']
@@ -21,6 +23,10 @@ export type PasswordWrite = {
   /** The password's id as the writer read it, null when there was none. */
   previous: string | null
   endorsements: Endorsement[]
+  /** With a new Vault key: the old key's wraps, wrapped again for the new one by their writer. */
+  wraps?: WrapWrite[]
+  /** With a new Vault key: the wraps the old key did not open, so they reach nothing. */
+  unopened?: WrapRef[]
 }
 
 const changed = () =>
@@ -63,7 +69,9 @@ export async function getVaultPassword(userId: string) {
 
 /**
  * Sets the password, or changes it: the same Vault key sealed again keeps its wraps and
- * endorsements; a new Vault key drops both, and the devices that hold one wrap again for it.
+ * endorsements; a new Vault key drops the endorsements and puts the wraps its writer sent in place
+ * of the old ones, all at once. It is refused while the old key still opens something the writer
+ * neither reads nor sent (`wrapsToKeep`): an older app sends none.
  */
 export function putVaultPassword(
   userId: string,
@@ -71,12 +79,14 @@ export function putVaultPassword(
   write: PasswordWrite,
 ) {
   return exclusive(userId, async () => {
-    await assertVaultHolder(userId, sessionId)
+    const holders = await assertVaultHolder(userId, sessionId)
     const current = await passwords().findOne({ userId })
 
     if ((current?._id ?? null) !== write.previous) throw changed()
     const given = await checkEndorsements(userId, write.endorsements)
     const sameKey = current?.publicKey === write.publicKey
+    const moved =
+      current && !sameKey ? await wrapsToKeep(userId, holders, current.publicKey, write) : []
     const kept = sameKey ? current.endorsements.filter((one) => !given.has(one.deviceId)) : []
     const now = new Date()
     const doc: VaultPasswordDoc = {
@@ -96,6 +106,16 @@ export function putVaultPassword(
     await withTransaction(async (session) => {
       if (current) await passwords().deleteOne({ _id: current._id, userId }, { session })
       await passwords().insertOne(doc, { session })
+      if (moved.length)
+        await recoveryWraps().bulkWrite(
+          moved.map(({ _id, wrapped }) => ({
+            updateOne: {
+              filter: { _id, userId },
+              update: { $set: { publicKey: write.publicKey, wrapped, updatedAt: now } },
+            },
+          })),
+          { session },
+        )
       if (!sameKey)
         await recoveryWraps().deleteMany(
           { userId, publicKey: { $ne: write.publicKey } },

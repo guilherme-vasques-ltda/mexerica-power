@@ -11,7 +11,7 @@ import {
   removePendingUserMessage,
 } from '@/lib/agent/pending-messages'
 import { listPendingUserMessages } from '@/lib/agent/pending-queue'
-import { requeueTurnQueue } from '@/lib/agent/session-released'
+import { installQueuedTurnStarter, requeueTurnQueue } from '@/lib/agent/session-released'
 import { queuedRefusal, refusal } from '@/lib/claude-code-preview/runtime-refusal'
 import { AppError, errorHandler } from '@/lib/errors'
 import { useAgentDb } from '@/lib/test/doubles/agent-db'
@@ -485,6 +485,31 @@ test('everyone in the conversation sees the queue; only the sender takes a messa
   expect((await request(`/conversations/${SESSION}/queue/mine`, 'DELETE')).status).toBe(404)
 })
 
+test('taking a message back starts what waited behind it', async () => {
+  const mine = {
+    ...buildPendingUserMessage({ renderedText: 'mine', source: 'app', actorUserId: OWNER }),
+    id: 'mine',
+  }
+  const behind = buildPendingUserMessage({ renderedText: 'CI passed', source: 'agent.thread' })
+
+  await enqueuePendingUserMessage(OWNER, SESSION, mine)
+  await enqueuePendingUserMessage(OWNER, SESSION, behind)
+  const started = new Promise<unknown[]>((resolve) => {
+    installQueuedTurnStarter(async (...args) => {
+      resolve(args)
+    })
+  })
+
+  try {
+    expect((await request(`/conversations/${SESSION}/queue/mine`, 'DELETE')).status).toBe(200)
+    // Nothing was let go: a retry already scheduled would keep its time.
+    expect(await started).toEqual([OWNER, SESSION, false])
+  } finally {
+    installQueuedTurnStarter(null)
+    await clearPendingUserMessages(OWNER, SESSION)
+  }
+})
+
 test('a sender moves their own waiting messages within the places they hold', async () => {
   const sent = (id: string, actorUserId: string, source = 'app') =>
     enqueuePendingUserMessage(OWNER, SESSION, {
@@ -504,8 +529,16 @@ test('a sender moves their own waiting messages within the places they hold', as
   await sent('a2', OWNER, 'mcp')
   await sent('a3', OWNER)
 
-  // The teammate's message keeps its place between them.
+  // The teammate's message keeps its place between them, and the new first one may run.
+  const started = new Promise<unknown[]>((resolve) => {
+    installQueuedTurnStarter(async (...args) => {
+      resolve(args)
+    })
+  })
+
   expect((await order(['a3', 'a1'])).status).toBe(200)
+  expect(await started).toEqual([OWNER, SESSION, false])
+  installQueuedTurnStarter(null)
   expect(await ids()).toEqual(['a3', 'b', 'a2', 'a1'])
   expect((await order(['a1', 'a2', 'a3'])).status).toBe(200)
   expect(await ids()).toEqual(['a1', 'b', 'a2', 'a3'])
