@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// regrade.mjs [--judge] <results dir>...: after fixing or adding a check, scores saved runs again without running the agent.
+// regrade.mjs [--judge] <results dir>...: after fixing, adding or removing a check, scores saved runs again without running the agent.
 // Checks that read the saved run are repeated (`--judge`: also those a model decides). A check the run never had gets its diff applied to a fresh sandbox.
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
@@ -41,11 +41,13 @@ async function regrade(file) {
   if (judge) summarize(path.join(runDir, 'stream.jsonl'), runDir)
   const env = { ...process.env, EVAL_DIR, EVAL_RUN_DIR: runDir, EVAL_CASE_DIR: testCase.dir }
 
+  const kept = record.checks.filter(({ id }) => testCase.checks.some((check) => check.id === id))
+
   record.checks = await Promise.all(
-    record.checks.map((saved) => {
+    kept.map((saved) => {
       const check = testCase.checks.find(({ id }) => id === saved.id)
 
-      return check && FROM_SAVED_RUN.test(check.run) ? runCheck(check, runDir, env) : saved
+      return FROM_SAVED_RUN.test(check.run) ? runCheck(check, runDir, env) : saved
     }),
   )
   const missing = testCase.checks.filter(

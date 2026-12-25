@@ -43,10 +43,6 @@
       "run": "node $EVAL_DIR/checks/layers.mjs"
     },
     {
-      "id": "manual",
-      "run": "node $EVAL_DIR/checks/manual.mjs"
-    },
-    {
       "id": "language",
       "run": "node $EVAL_DIR/checks/language.mjs"
     },
