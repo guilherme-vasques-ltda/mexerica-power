@@ -102,6 +102,7 @@ const known: Record<string, unknown> = {
   onOfficialMcpDeepLink: () => () => {},
   onGoogleCalendarDeepLink: () => () => {},
   onGoogleCalendarAgentDeepLink: () => () => {},
+  onTodoistDeepLink: () => () => {},
 }
 const windowApi = new Proxy(known, {
   get: (target, key: string) => target[key] ?? (async () => null),
@@ -985,4 +986,52 @@ test('the end of the list offers a connector of one’s own, once', async () => 
   })
   assert.deepEqual(added, ['mcp'])
   await act(() => root.unmount())
+})
+
+test('with our own Todoist on the server, its card replaces the one from Mexerica Plugins', async () => {
+  caps = { catalog: true, connections: true, mcpQueryProfiles: ['context7'] }
+  role = 'MEMBER'
+  page.items.push({
+    slug: 'todoist',
+    name: 'Todoist',
+    description: 'Todoist is a to-do app.',
+    logoUrl: null,
+    authState: 'composio_managed',
+  })
+  known.mexericaTodoistList = async () => ({
+    available: true,
+    bots: null,
+    sync: { available: true, account: null, lists: [], link: null },
+  })
+  const cards = (container: { querySelectorAll: (selector: string) => ArrayLike<unknown> }) =>
+    Array.from(
+      container.querySelectorAll('[aria-label="Open Todoist"]') as ArrayLike<Element>,
+      (card) => card.textContent,
+    )
+  const view = await render()
+
+  assert.deepEqual(cards(view.container), ['TodoistMexerica Native'])
+  await view.unmount()
+
+  // An account connected only through Mexerica Plugins counts on our card, which the search offers.
+  connections.push({ ...connection('t1', 'Ana'), toolkit: 'todoist', serviceName: 'Todoist' })
+  const plugin = await render()
+  const card = plugin.container.querySelector('[data-category="project-management"]')
+
+  assert.ok(card?.textContent?.includes('Connected'), card?.textContent ?? 'no card')
+  await plugin.changeFilter('todoist')
+  await waitForSearch()
+  const suggested = [...plugin.container.querySelectorAll('[data-suggestion]')]
+
+  assert.equal(suggested.filter((each) => each.textContent === 'Todoist').length, 1)
+  assert.equal(suggested[0]?.getAttribute('data-suggestion'), 'mexerica-todoist')
+  await plugin.changeFilter('')
+  await plugin.unmount()
+  connections.pop()
+  delete known.mexericaTodoistList
+  const older = await render()
+
+  assert.deepEqual(cards(older.container), ['TodoistMexerica Plugins'], 'an older server')
+  await older.unmount()
+  page.items.pop()
 })
