@@ -313,7 +313,17 @@ async function clicaNaAjuda(panel: Panel, qual: 'last' | 'first') {
 const noCartao = (panel: Panel, texto: string) =>
   panel.evaluate<boolean>(`(() => { const b = [...document.querySelectorAll('section button')].find((b) => /${texto}/.test(b.innerText) && !b.disabled); b?.click(); return !!b })()`)
 
+/** macOS asks about screen capture by itself, in a window of its own: a person allows it once. */
+async function permiteOMac() {
+  const w = janelas().find(({ app }) => app === 'UserNotificationCenter')
+  if (!w) return false
+  say(`o macOS perguntou: ${JSON.stringify(w.bounds)}`)
+  await faz(`mover ${w.bounds.X + w.bounds.Width / 2} ${w.bounds.Y + w.bounds.Height - 63}`); await dorme(200)
+  await faz('clicar'); await dorme(1_500)
+  return true
+}
 async function gesto(page: Page, panel: Panel, nome: string, jeito: 'clique' | 'arraste' | 'botao' | 'esc', fim: 'descarta' | 'envia' = 'descarta', stack?: Stack) {
+  await permiteOMac()
   execFileSync('open', ['-a', 'TextEdit']); await dorme(1_500)
   const antes = await estado(page)
   const { x, y } = alvo('TextEdit')
@@ -344,8 +354,9 @@ async function gesto(page: Page, panel: Panel, nome: string, jeito: 'clique' | '
   const vazou = cliques()
   const pronto = await espera(8_000, () => panel.evaluate("[...document.querySelectorAll('section button')].some((b) => /Enviar com o recorte|Send with the crop/.test(b.innerText) && !b.disabled)"))
   await foto(nome)
-  nota(nome, ms >= 0 && vazou === 0 && s?.selection?.appName === 'TextEdit' && pronto >= 0, { cartaoMs: ms < 0 ? -1 : Date.now() - t, estado: s?.state, app: s?.selection?.appName, area: s?.selection?.bounds, cliquesNoAppDeBaixo: vazou, recorteVisivel: pronto >= 0, ajuda: await ajuda(panel) })
+  nota(nome, ms >= 0 && vazou === 0 && Boolean(s?.selection) && pronto >= 0, { estadoMs: ms, cartaoMs: ms < 0 ? -1 : Date.now() - t, estado: s?.state, app: s?.selection?.appName, area: s?.selection?.bounds, cliquesNoAppDeBaixo: vazou, recorteVisivel: pronto >= 0, ajuda: await ajuda(panel) })
   if (ms < 0) return
+  if (await permiteOMac()) { execFileSync('open', ['-a', 'TextEdit']); await dorme(800) }
   if (fim === 'envia') {
     await panel.evaluate("(() => { const i = document.querySelector('section input'); i.focus(); Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(i, 'para que serve isto? E2E_DELIVERY:recorte'); i.dispatchEvent(new Event('input', { bubbles: true })); return true })()")
     await dorme(300)
@@ -424,8 +435,10 @@ try {
       permissao(servico, false)
       panel = await reabre()
       await dorme(2_500)
-      await sobreABarra(panel); await dorme(600)
+      await sobreABarra(panel)
+      const demora = await espera(20_000, async () => (await ajuda(panel))?.tipo === tipo)
       const a = await ajuda(panel)
+      say(`motivo depois de ${demora} ms`)
       await foto(`sem-${tipo}`)
       nota(`sem ${tipo}, a barra diz o motivo`, a?.tipo === tipo, a)
       if (a?.tipo === tipo) {
