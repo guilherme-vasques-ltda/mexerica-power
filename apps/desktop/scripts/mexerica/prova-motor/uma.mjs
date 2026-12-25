@@ -322,7 +322,7 @@ async function tarefas(rodada) {
   })
   const pidNavegador = preparado.dados.prepared_pid
   const janelaWeb = await ate(
-    async () => (await janelas()).find((janela) => janela.pid === pidNavegador),
+    async () => (await janelas()).find((janela) => janela.pid === pidNavegador && janela.title),
     20_000,
   )
 
@@ -400,7 +400,7 @@ async function tarefas(rodada) {
   let vez = 0
   let editor
   const escreverESalvar = async (digitando = false) => {
-    const arquivo = path.join(dentro, `relatorio-${++vez}.txt`)
+    const arquivo = path.join(dentro, `relatorio-${rodada}-${++vez}.txt`)
 
     so.matarEditor()
     await espera(500)
@@ -610,18 +610,24 @@ async function medidas() {
   dizer('\n## Speed')
   const saida = {}
   const mesa = await abrir(trava(pasta, 'medidas', [so.editor], so.porJanela))
-  const arquivo = path.join(pasta, 'medidas.txt')
+  let arquivo
+  let aberto = 0
   const novoEditor = async () => {
     so.matarEditor()
     await espera(800)
-    writeFileSync(arquivo, '')
+    // A name of its own, so a window a Mac brings back is never taken for the new one.
+    arquivo = path.join(pasta, `medida-${++aberto}.txt`)
+    if (!so.salvarComo) writeFileSync(arquivo, '')
     const antigas = new Set((await janelas()).map((janela) => janela.window_id))
 
     await mesa.chamar('launch_app', so.abrirEditor(arquivo))
     const achado = await ate(
       async () =>
         (await janelas()).find(
-          (janela) => nome(janela).includes(so.editorNome) && !antigas.has(janela.window_id),
+          (janela) =>
+            nome(janela).includes(so.editorNome) &&
+            (so.salvarComo || janela.title?.includes(path.basename(arquivo))) &&
+            !antigas.has(janela.window_id),
         ),
       20_000,
     )
@@ -665,22 +671,43 @@ async function medidas() {
         args: { ...ref(editor), ...extra, element_token: token, text: `v${vez}p${i} ` },
       })),
     })
-    const texto = await valor(mesa, editor)
+
+    return [r.ms, r.erro ? falhaDoLote(r.texto) : await conferir(passos, vez)]
+  }
+  const falhaDoLote = (texto) => `${texto.split('\n')[0]} | ${/[^\n]*ERROR[^\n]*/.exec(texto)?.[0] ?? ''}`
+  const conferir = async (passos, vez) => {
+    const texto = (await valor(mesa, editor)).toLowerCase()
     const tudo = Array.from({ length: passos }, (_, i) => `v${vez}p${i}`).join(' ')
 
-    return [r.ms, r.erro ? r.texto : texto.includes(tudo) ? '' : `text ${texto.slice(-80)}`]
+    return texto.includes(tudo) ? '' : `text ${texto.length}: ${texto.slice(0, 80)}`
+  }
+  /** The same steps in front, several calls of a few steps each. */
+  const emGrupos = (passos, grupo) => async (vez) => {
+    editor = await novoEditor()
+    const token = await ficha(mesa, editor)
+    let ms = 0
+
+    for (let de = 0; de < passos; de += grupo) {
+      const r = await mesa.chamar('run_steps', {
+        ...frente,
+        steps: Array.from({ length: Math.min(grupo, passos - de) }, (_, i) => ({
+          tool: 'type_text',
+          args: { ...ref(editor), element_token: token, text: `v${vez}p${de + i} ` },
+        })),
+      })
+
+      ms += r.ms
+      if (r.erro) return [ms, falhaDoLote(r.texto)]
+    }
+
+    return [ms, await conferir(passos, vez)]
   }
 
   await medir('20 steps, background', 3, lote(20, { delivery_mode: 'background' }))
   await medir('20 steps, front', 3, lote(20, frente))
   await medir('50 steps, background', 2, lote(50, { delivery_mode: 'background' }))
   await medir('50 steps, front', 2, lote(50, frente))
-  if (process.platform === 'darwin')
-    await medir(
-      '20 steps, background, no wait',
-      3,
-      lote(20, { delivery_mode: 'background' }, { post_action_wait: 'none' }),
-    )
+  await medir('20 steps, front, groups of 5', 3, emGrupos(20, 5))
 
   const longo = 'Relatório de ação: café, pão e açúcar. '.repeat(13).trim()
 
@@ -700,6 +727,24 @@ async function medidas() {
 
       return [r.ms, r.erro ? r.texto : texto.includes(longo) ? '' : `text ${texto.length}`]
     })
+  await medir('type 500 characters, front, in 5 pieces', 3, async () => {
+    editor = await novoEditor()
+    const token = await ficha(mesa, editor)
+    let ms = 0
+
+    for (let de = 0; de < longo.length; de += 101) {
+      const r = await mesa.chamar('type_text', {
+        ...{ ...ref(editor), element_token: token, text: longo.slice(de, de + 101) },
+        ...frente,
+      })
+
+      ms += r.ms
+      if (r.erro) return [ms, r.texto]
+    }
+    const texto = await valor(mesa, editor)
+
+    return [ms, texto.includes(longo) ? '' : `text ${texto.length}`]
+  })
   editor = await novoEditor()
   for (const [onde, extra] of [
     ['background', {}],
