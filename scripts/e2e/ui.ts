@@ -47,7 +47,7 @@ export async function send(page: Page, text: string) {
 
 /** Moves the open conversation to `label`'s Claude Code runtime. */
 export async function pickAgent(page: Page, label: string, provider = 'Claude Code') {
-  await page.getByRole('button', { name: /^Runtime:/ }).click()
+  await page.getByRole('button', { name: /^AI:/ }).click()
   await pickInRow(page, label, new RegExp(`^${provider}`))
 }
 
@@ -188,8 +188,8 @@ export async function openBotTask(page: Page) {
 }
 
 export async function newTask(page: Page) {
-  await page.getByRole('tab', { name: 'Tasks' }).click()
-  await page.getByRole('button', { name: 'New task', exact: true }).click()
+  await page.getByRole('tab', { name: 'Jobs' }).click()
+  await page.getByRole('button', { name: 'New job', exact: true }).click()
   // Until the Bot chat left behind is gone, its details' controls show beside the new Task's.
   await page.getByRole('complementary', { name: 'Bot details' }).waitFor({ state: 'hidden' })
 }

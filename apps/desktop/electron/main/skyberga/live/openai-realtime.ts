@@ -65,6 +65,7 @@ export async function connectOpenAI(
   let responding = false
   let interrupted = false
   let ready = false
+  const waiting: string[] = []
   const captions = captionLines(events)
   const channel = await connectSocket(
     config,
@@ -109,7 +110,11 @@ export async function connectOpenAI(
           const error = asObject(message.error)
 
           if (error.code === 'invalid_api_key') wire.invalidKey()
-          else if (error.code !== 'response_cancel_not_active') wire.disconnected()
+          else if (
+            error.code !== 'response_cancel_not_active' &&
+            error.code !== 'conversation_already_has_active_response'
+          )
+            wire.disconnected()
 
           return
         }
@@ -137,6 +142,7 @@ export async function connectOpenAI(
           responding = false
           interrupted = false
           wire.done()
+          if (waiting.length > 0) say(waiting.splice(0).join('\n'))
         }
         if (message.type === 'response.output_audio.delta' && !interrupted) {
           const bytes = decodeAudio(message.delta)
@@ -177,7 +183,23 @@ export async function connectOpenAI(
     },
   )
 
+  function say(text: string) {
+    return (
+      channel.send({
+        type: 'conversation.item.create',
+        item: { type: 'message', role: 'system', content: [{ type: 'input_text', text }] },
+      }) && channel.send({ type: 'response.create' })
+    )
+  }
+
   return {
+    /** One answer at a time: it waits for the one in course. */
+    tell(text: string) {
+      if (!responding) return say(text)
+      waiting.push(text)
+
+      return true
+    },
     audio: (bytes: Uint8Array) =>
       channel.send({
         type: 'input_audio_buffer.append',

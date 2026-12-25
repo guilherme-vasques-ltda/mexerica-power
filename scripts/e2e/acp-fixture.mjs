@@ -1,3 +1,4 @@
+/* eslint-disable max-lines -- one agent, whose turns each scenario asks for by marker */
 // Deterministic model substitute, behind the real OpenAB executable and ACP transport.
 // No network tools, GitHub credentials, or real inference are used.
 import { randomUUID } from 'node:crypto'
@@ -36,6 +37,7 @@ import {
 } from './fixture-settings.mjs'
 import { discoveryFails, initialize, opening, updatedRule } from './fixture-session.mjs'
 import { reportWorking, steer } from './fixture-steering.mjs'
+import { stream, streams } from './fixture-stream.mjs'
 import { retune } from './fixture-retune.mjs'
 import { refuse } from './fixture-turn-refusals.mjs'
 import { CLAUDE_TURN_QUOTA, CLAUDE_TURN_USAGE } from './fixture-usage.mjs'
@@ -110,6 +112,7 @@ async function prompt({ sessionId, prompt: parts, _meta }) {
     ...turnFacts(text),
     model: currentModel(sessionId),
   })
+  if (streams(text)) return stream({ call, send, log, sessionId, text })
   // #3051, #3055: the first agent refuses this prompt, or an E2E_ASK_LATE answer, as out of usage.
   if (text.includes('E2E_ASK_LATE')) late.add(sessionId)
   const outOfUsage =

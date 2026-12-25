@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import assert from 'node:assert/strict'
 
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
@@ -74,17 +75,11 @@ const { showBotTrigger } = await import('../../../lib/botDetailsPanel')
 
 const zone = Intl.DateTimeFormat().resolvedOptions().timeZone
 const { ChatSummaryTriggers } = await import('./ChatSummaryTriggers')
-const { AdvancedPage } = await import('../EditBotPages')
+const { BotTriggers } = await import('../EditBotPages')
 const { OccurrenceDetails } = await import('../../../mexerica/calendar/OccurrenceDetails')
 
 const editBot = () =>
-  createElement(AdvancedPage, {
-    teamId: 'team',
-    sessionId: 'bot',
-    name: 'Ledger',
-    instructions: '',
-    onInstructionsChange: () => {},
-  })
+  createElement(BotTriggers, { teamId: 'team', sessionId: 'bot', name: 'Ledger' })
 const summary = () => createElement(ChatSummaryTriggers, { teamId: 'team', sessionId: 'bot' })
 
 const roots: { unmount: () => void }[] = []
