@@ -61,7 +61,7 @@ case "processo": let pid = pid_t(a[4])!; clique(p, hid, 0) { $0.postToPid(pid) }
 case "atalho": atalho(20, 0); usleep(400_000); clique(p, hid, 0) { $0.post(tap: .cghidEventTap) }
 case "ax":
   let app = AXUIElementCreateApplication(pid_t(a[4])!)
-  AXUIElementSetAttributeValue(app, "AXManualAccessibility" as CFString, kCFBooleanTrue); usleep(1_500_000)
+  AXUIElementSetAttributeValue(app, "AXManualAccessibility" as CFString, kCFBooleanTrue); usleep(4_000_000)
   func ler(_ e: AXUIElement, _ n: String) -> AnyObject? { var v: AnyObject?; return AXUIElementCopyAttributeValue(e, n as CFString, &v) == .success ? v : nil }
   var fila = ler(app, "AXWindows") as? [AXUIElement] ?? [], n = 0, achou = false
   while n < fila.count && n < 3000 {

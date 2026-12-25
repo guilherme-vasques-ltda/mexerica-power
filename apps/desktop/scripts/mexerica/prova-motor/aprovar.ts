@@ -21,7 +21,7 @@ const T: Record<string, string> = { html: 'text/html', js: 'text/javascript', cs
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms))
 const file = path.join(SAIDA, 'aprovar.txt'); writeFileSync(file, '')
 const say = (t: string) => { appendFileSync(file, t + '\n'); console.log(t) }
-let falhas = 0
+let falhas = 0, fichas = 0
 const check = (n: string, ok: boolean, e: string) => { if (!ok) falhas++; say(`${ok ? 'OK    ' : 'FALHA '} ${n} -> ${e}`) }
 protocol.registerSchemesAsPrivileged([{ scheme: 'app', privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true } }])
 process.on('unhandledRejection', (e) => { say('ERRO ' + String((e as Error)?.stack ?? e).slice(0, 900)); app.exit(1) })
@@ -73,7 +73,7 @@ void app.whenReady().then(async () => {
     feitas = 0; respostas = []; eventos = []
     runtime = createSkybergaRuntime({ enabled: () => true, connected: () => true, grantAllowed: () => true, surface: () => surface, browserAllowed: () => false, hadSurfaceRead: () => false, consumeExecApproval: () => false,
       releaseInputOnInterrupt: () => {}, inputCleanup: new CuaInputCleanup(), launchGuard: (o: any) => launch(o, guarda),
-      observe: async (intent: any) => ({ intent: { ...intent, target: { ...intent.target, snapshotId: intent.target.snapshotId + '-novo' } }, identity: 'calc', geometryExpiresAt: performance.now() + 1000, elementToken: 't', redactedSummary: 'Clicar em Enviar' }),
+      observe: async (intent: any) => ({ intent: { ...intent, target: { ...intent.target, snapshotId: intent.target.snapshotId + '-novo' } }, identity: 'calc', geometryExpiresAt: performance.now() + 1000, elementToken: 't' + ++fichas, redactedSummary: 'Clicar em Enviar' }),
       prepareDispatch: async () => { feitas++; return null }, capturePointing: async () => null, confirmCrop: () => {} } as any)
     runtime.controller.subscribe((s: any) => { for (const f of subs) f(s) })
     hud = createSkybergaHudWindow(BrowserWindow as any, { document: HUD_URL, partition: 'skyberga-hud', preload: path.join(DIST, 'dist-electron/preload.cjs'), onInputScope: (s) => runtime.guard?.setHud(s) })
@@ -106,6 +106,7 @@ void app.whenReady().then(async () => {
     const simula = async (modo: string) => { const b = await botao('Aprovar'); if (!b) return; await new Promise<void>((r) => execFile(path.join(BIN, 'mao'), [modo, String(b.x), String(b.y), String(process.pid)], { timeout: 15000 }, (e, o, s) => { if (e || o || s) say('  ' + modo + ': ' + String(o || s || e).trim().slice(0, 200)); r() })); await wait(900) }
     const M = 'mouse como o da pessoa'
 
+    for (const g of ['guarda-ver', 'guarda-ver']) { await abrir(g); say('VER hud=' + JSON.stringify(hud.win.getBounds()) + ' botao=' + JSON.stringify(await botao('Aprovar'))); await clica('Aprovar'); say('VER ' + await resumo()) }
     for (let i = 1; i <= 5; i++) { await abrir(); await clica('Aprovar'); check(`1.${i} ${M}, sem atalho, aprova`, feitas === 1 && respostas.join() === 'approve aceito', await resumo()) }
     await abrir(); await clica('Recusar'); check(`1.6 ${M}, Recusar`, feitas === 0 && respostas.join() === 'deny aceito', await resumo())
 
