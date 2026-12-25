@@ -95,7 +95,7 @@ internal fun LiveCallVoiceChoices(pace: LiveCall.Pace?, voices: LiveCallVoices, 
         val note = if (voices.own) R.string.mexerica_live_voice_next_bot else R.string.mexerica_live_voice_next_usual
         when {
             options != null && voice != null -> {
-                VoiceRow(voice, options.voices) { scope.launch { voices.pickVoice(it) } }
+                VoiceRow(voice, options.voices, enabled = voices.saving == null) { scope.launch { voices.pickVoice(it) } }
                 if (voices.voiceNotSaved) Problem(R.string.mexerica_live_voice_not_saved) else Note(note, "mexerica-live-voice-note")
             }
             voices.optionsFailed -> {
@@ -111,17 +111,20 @@ internal fun LiveCallVoiceChoices(pace: LiveCall.Pace?, voices: LiveCallVoices, 
     }
 }
 
-/** The voice of the next call, as a line that opens the list; a pick made while another is saved is ignored. */
+/** The voice of the next call, as a line that opens the list; off while a pick is saved, so another is never lost in silence. */
 @Composable
-private fun VoiceRow(voice: String, voices: List<String>, onPick: (String) -> Unit) {
+private fun VoiceRow(voice: String, voices: List<String>, enabled: Boolean, onPick: (String) -> Unit) {
     var open by remember { mutableStateOf(false) }
+    val colors = MaterialTheme.colorScheme
+    val off = colors.onSurface.copy(alpha = 0.38f)
     Box(Modifier.fillMaxWidth()) {
         Row(
-            Modifier.fillMaxWidth().heightIn(min = 56.dp).clickable(role = Role.DropdownList) { open = true }.testTag("mexerica-live-next-voice"),
+            Modifier.fillMaxWidth().heightIn(min = 56.dp).clickable(enabled = enabled, role = Role.DropdownList) { open = true }.testTag("mexerica-live-next-voice"),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(SpeechVoices.label(voice), Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Icon(Icons.Outlined.ExpandMore, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(SpeechVoices.label(voice), Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge, color = if (enabled) colors.onSurface else off,
+                maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Icon(Icons.Outlined.ExpandMore, null, tint = if (enabled) colors.onSurfaceVariant else off)
         }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
             voices.forEach { DropdownMenuItem(text = { Text(SpeechVoices.label(it)) }, onClick = { open = false; if (it != voice) onPick(it) }) }
