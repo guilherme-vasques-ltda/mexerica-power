@@ -4,7 +4,7 @@ import { afterEach, describe, expect, test } from 'bun:test'
 
 import { connect, update } from './scripted-runtime'
 
-import type { ScriptedSocket } from './scripted-runtime'
+import type { FakeSocket } from './scripted-runtime'
 import type { PreviewAgentUpdate } from '@/lib/claude-code-preview/openab-acp-client'
 
 const HOURS = 3 * 60 * 60_000
@@ -67,7 +67,7 @@ async function advance(ms: number) {
   }
 }
 
-const cancels = (socket: ScriptedSocket) =>
+const cancels = (socket: FakeSocket) =>
   socket.sent.filter((frame) => frame.includes('session/cancel')).length
 
 async function start(sessionId: string, permission?: () => Promise<unknown>) {

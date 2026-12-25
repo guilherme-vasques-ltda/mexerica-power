@@ -6,7 +6,7 @@ import { ObjectId } from 'mongodb'
 
 import { config } from '@/config'
 import { decryptSlackSecret, encryptSlackSecret } from '@/lib/byos/secrets'
-import { finishConnectorOAuth } from '@/lib/connector-oauth'
+import { claimOAuthCallback, finishConnectorOAuth } from '@/lib/connector-oauth'
 import { desktopCallbackResponse } from '@/lib/desktop-callback-page'
 import { AppError } from '@/lib/errors'
 import { logEvent } from '@/lib/observability'
@@ -19,7 +19,7 @@ import {
   isSlackOAuthConfigured,
 } from '@/lib/slack/oauth'
 import { autoLinkInstaller, sendSlackInstallWelcomeDm } from '@/lib/slack/onboarding'
-import { slackPendingOAuth, teamByosBindings } from '@/models'
+import { emptyTeamByosBindings, slackPendingOAuth, teamByosBindings } from '@/models'
 
 import type { SlackWorkspaceBinding } from '@/models'
 import type { Context } from 'hono'
@@ -32,42 +32,10 @@ const desktopCallback = (c: Context, params: Record<string, string>) =>
   desktopCallbackResponse(c, DESKTOP_CALLBACK, params)
 
 slackAppRoutes.get('/setup', async (c) => {
-  const state = c.req.query('state') ?? ''
-  const code = c.req.query('code') ?? ''
-  const errorParam = c.req.query('error')
+  const claim = await claimOAuthCallback(c, 'Slack', slackPendingOAuth())
 
-  if (!state) {
-    throw new AppError(400, 'invalid_state', 'Missing state from Slack redirect')
-  }
-
-  if (errorParam) {
-    return desktopCallback(c, {
-      state,
-      error: errorParam,
-      error_description: c.req.query('error_description') ?? '',
-    })
-  }
-
-  if (!code) {
-    throw new AppError(400, 'invalid_code', 'Missing code from Slack redirect')
-  }
-
-  const pending = await slackPendingOAuth().findOneAndDelete({ _id: state })
-
-  if (!pending) {
-    return desktopCallback(c, {
-      state,
-      error: 'unknown_state',
-      error_description: 'OAuth state did not match a pending request (expired or already used)',
-    })
-  }
-  if (pending.expiresAt.getTime() < Date.now()) {
-    return desktopCallback(c, {
-      state,
-      error: 'expired',
-      error_description: 'OAuth request expired before approval',
-    })
-  }
+  if ('refused' in claim) return desktopCallback(c, claim.refused)
+  const { state, code, pending } = claim
 
   const redirectUri = getSetupRedirect()
   const credentials = getDefaultClientCredentials()
@@ -188,24 +156,15 @@ export async function persistSlackBinding(
         { arrayFilters: [{ 'el.id': existing.id }] },
       )
     } else {
+      // `$push` owns slackWorkspaces here, so the insert defaults must not set it too.
+      const { slackWorkspaces: _pushed, ...insertDefaults } = emptyTeamByosBindings()
+
       await teamByosBindings().updateOne(
         { _id: teamId },
         {
           $push: { slackWorkspaces: binding },
           $set: { updatedAt: new Date() },
-          $setOnInsert: {
-            awsRoles: [],
-            gcpServiceAccounts: [],
-            grafanaInstances: [],
-            githubInstallations: [],
-            gitlabAccounts: [],
-            cloudflareAccounts: [],
-            linodeAccounts: [],
-            betterStackIntegrations: [],
-            tailscaleClients: [],
-            zeaburProviders: [],
-            linearWorkspaces: [],
-          },
+          $setOnInsert: insertDefaults,
         },
         { upsert: true },
       )

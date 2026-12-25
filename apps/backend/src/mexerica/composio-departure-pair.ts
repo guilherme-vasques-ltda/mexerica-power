@@ -19,7 +19,7 @@ import {
 } from './composio-departure-marks'
 import { notHeldByBinding } from './composio-figma-live'
 import { retireOrigins } from './composio-google-migrated'
-import { revocations } from './composio-revocation-queue'
+import { queueRevocation, revocations } from './composio-revocation-queue'
 import { closeRemovedCatalogPolicies } from './composio-removed-policies'
 import type { DepartureVia, Membership } from './composio-departure-marks'
 
@@ -118,20 +118,7 @@ export async function departPair(
     const now = new Date()
 
     for (const accountId of departed.accounts) {
-      await revocations().updateOne(
-        { _id: accountId },
-        {
-          $setOnInsert: {
-            teamId: team,
-            userId: user,
-            via,
-            attempts: 0,
-            nextAttemptAt: now,
-            createdAt: now,
-          },
-        },
-        { upsert: true, session },
-      )
+      await queueRevocation(accountId, { teamId: team, userId: user }, via, session)
     }
     await retireOrigins(connections, session)
     await composioConnections().deleteMany(gone, { session, collation: ANY_CASE })

@@ -1,11 +1,10 @@
 import { Hono } from 'hono'
 import { z } from 'zod'
 
-import { AppError } from '@/lib/errors'
 import { zv } from '@/lib/validate'
 
 import { personSessionOnly } from '../google-calendar/routes'
-import { currentEntry } from '../official-mcp/membership'
+import { currentOwner as owner } from '../official-mcp/person'
 
 import { ottoAvailable, requireOtto } from './availability'
 import {
@@ -21,7 +20,6 @@ import {
 import { scheduled } from './posts'
 
 import type { OttoDeps } from './client'
-import type { Owner } from './connections'
 import type { AuthVariables } from '@/lib/identity/request-variables'
 
 type Vars = { Variables: AuthVariables & { teamId: string } }
@@ -44,16 +42,6 @@ export function createOttoRoutes(deps: OttoDeps = {}) {
     await next()
   })
   team.use('*', personSessionOnly)
-
-  const owner = async (c: { get: (key: 'teamId' | 'userId') => string }): Promise<Owner> => {
-    const teamId = c.get('teamId')
-    const userId = c.get('userId')
-    const membership = await currentEntry(teamId, userId)
-
-    if (membership === null) throw new AppError(403, 'forbidden', 'Only a member of this team')
-
-    return { teamId, userId, membership }
-  }
 
   team.get('/', async (c) => {
     const available = ottoAvailable()

@@ -3,6 +3,7 @@
 import { config } from '@/config'
 import { logEvent } from '@/lib/observability'
 
+import { errorSkip } from './error-skip'
 import { runExecGate } from './exec-runner'
 import { runHttpGate } from './http-runner'
 import { liveReadsDeps, runReadsGate } from './reads/runner'
@@ -24,24 +25,12 @@ export async function evaluateScheduledGate(
         ctx.execCommandAllowlist ?? config.mexericaScheduledGate.execCommandAllowlist
 
       if (!execEnabled) {
-        result = {
-          decision: 'skip',
-          kind: 'exec',
-          reason: 'exec_gates_disabled',
-          errored: true,
-          durationMs: Date.now() - startedAt,
-        }
+        result = errorSkip('exec', 'exec_gates_disabled', startedAt)
       } else if (
         !gate.ownerConsent?.approvedBy ||
         gate.ownerConsent.approvedBy !== ctx.ownerUserId
       ) {
-        result = {
-          decision: 'skip',
-          kind: 'exec',
-          reason: 'owner_consent_missing',
-          errored: true,
-          durationMs: Date.now() - startedAt,
-        }
+        result = errorSkip('exec', 'owner_consent_missing', startedAt)
       } else {
         result = await runExecGate(gate, { maxConcurrent, allowlist })
       }
@@ -55,13 +44,7 @@ export async function evaluateScheduledGate(
             request: ctx.request,
             excerptChars: ctx.excerptChars,
           })
-        : {
-            decision: 'skip',
-            kind: 'http',
-            reason: 'http_gates_disabled',
-            errored: true,
-            durationMs: Date.now() - startedAt,
-          }
+        : errorSkip('http', 'http_gates_disabled', startedAt)
     } else if (gate.kind === 'reads') {
       result = await runReadsGate({
         gate,
@@ -72,22 +55,10 @@ export async function evaluateScheduledGate(
         deps: { ...liveReadsDeps(), ...ctx.reads },
       })
     } else {
-      result = {
-        decision: 'skip',
-        kind: 'http',
-        reason: 'unsupported_gate_kind',
-        errored: true,
-        durationMs: Date.now() - startedAt,
-      }
+      result = errorSkip('http', 'unsupported_gate_kind', startedAt)
     }
   } catch {
-    result = {
-      decision: 'skip',
-      kind: gate.kind,
-      reason: 'evaluation_error',
-      errored: true,
-      durationMs: Date.now() - startedAt,
-    }
+    result = errorSkip(gate.kind, 'evaluation_error', startedAt)
   }
 
   const fields = {

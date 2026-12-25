@@ -1,6 +1,12 @@
 import { z } from 'zod'
 
-import { clampPercent, codexWindowLabel, onCodexCredits, unavailable } from './runtime-quota-shape'
+import {
+  clampPercent,
+  codexWindowLabel,
+  onCodexCredits,
+  quotaOf,
+  unavailable,
+} from './runtime-quota-shape'
 
 import type { RuntimeInstance } from './runtime-instances'
 import type { RuntimeQuota, RuntimeQuotaWindow } from './runtime-quota-shape'
@@ -78,14 +84,7 @@ export function normalizeClaudeUsage(
     })
   }
 
-  return {
-    runtimeId: instance.id,
-    provider: instance.provider,
-    fetchedAt,
-    available: windows.length > 0,
-    ...(windows.length ? {} : { reason: 'No usage windows reported' }),
-    windows,
-  }
+  return quotaOf(instance, fetchedAt, windows)
 }
 
 export function normalizeCodexUsage(
@@ -117,14 +116,8 @@ export function normalizeCodexUsage(
   }
 
   return {
-    runtimeId: instance.id,
-    provider: instance.provider,
-    fetchedAt,
-    available: windows.length > 0,
-    ...(windows.length ? {} : { reason: 'No usage windows reported' }),
-    ...(parsed.data.plan_type ? { plan: parsed.data.plan_type } : {}),
+    ...quotaOf(instance, fetchedAt, windows, parsed.data.plan_type),
     ...(onCodexCredits(parsed.data.credits) ? { onCredits: true as const } : {}),
-    windows,
   }
 }
 

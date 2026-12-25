@@ -11,9 +11,8 @@ import {
   PlaudApiError,
 } from '@/lib/byos/plaud'
 import { decryptPlaudSecret, encryptPlaudSecret } from '@/lib/byos/secrets'
-import { finishConnectorOAuth, reboundAccess } from '@/lib/connector-oauth'
+import { claimPkceOAuthCallback, finishConnectorOAuth, reboundAccess } from '@/lib/connector-oauth'
 import { desktopCallbackResponse } from '@/lib/desktop-callback-page'
-import { AppError } from '@/lib/errors'
 import { emptyTeamByosBindings, plaudPendingOAuth, teamByosBindings } from '@/models'
 
 import type { BindingAccess, PlaudAccountBinding } from '@/models'
@@ -27,29 +26,10 @@ const desktopCallback = (c: Context, params: Record<string, string>) =>
   desktopCallbackResponse(c, DESKTOP_CALLBACK, params)
 
 plaudAppRoutes.get('/callback', async (c) => {
-  const state = c.req.query('state') ?? ''
-  const code = c.req.query('code') ?? ''
-  const errorParam = c.req.query('error')
+  const claim = await claimPkceOAuthCallback(c, 'Plaud', plaudPendingOAuth())
 
-  if (!state) throw new AppError(400, 'invalid_state', 'Missing state from Plaud redirect')
-
-  if (errorParam) {
-    return desktopCallback(c, {
-      state,
-      error: errorParam,
-      error_description: c.req.query('error_description') ?? '',
-    })
-  }
-  const pending = await plaudPendingOAuth().findOneAndDelete({ _id: state })
-
-  if (!pending || pending.expiresAt.getTime() < Date.now()) {
-    return desktopCallback(c, {
-      state,
-      error: pending ? 'expired' : 'unknown_state',
-      error_description: 'The Plaud authorization expired or was already used. Try again.',
-    })
-  }
-  if (!code) throw new AppError(400, 'invalid_code', 'Missing code from Plaud redirect')
+  if ('refused' in claim) return desktopCallback(c, claim.refused)
+  const { state, code, pending } = claim
 
   let draft: PlaudBindingDraft
 

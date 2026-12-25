@@ -1,9 +1,9 @@
-import { agentMessages } from '@/lib/agent/db/shared'
 import { AppError } from '@/lib/errors'
 import { liveRelayActor } from '@/mexerica/bot-topics/relay'
 import { relayRoom } from '@/mexerica/bot-topics/relay-authorization'
 import { getBotTopicRoot, ownNativeTopic } from '@/mexerica/bot-topics/root'
 import { externalLinks, internal } from '@/mexerica/internal-audience'
+import { signedInOwnerPost } from '@/mexerica/notebooks/post'
 
 import { ENGINE } from './report'
 import { validTopicGrant } from './topic-host'
@@ -11,27 +11,6 @@ import { validTopicGrant } from './topic-host'
 import type { ChatGrant } from './actions'
 import type { AgentConversation } from '@/lib/agent/db/shared'
 import type { PreviewToolContext } from '@/lib/claude-code-preview/preview-tool-context'
-
-/** Whether the owner typed this post in the chat, signed in to the app. */
-export async function signedInOwnerPost(userId: string, channel: string, messageId: string) {
-  return Boolean(
-    await agentMessages().findOne(
-      {
-        sessionId: channel,
-        userId,
-        messageId,
-        signedInPostId: messageId,
-        role: 'user',
-        'metadata.sender.type': 'user',
-        'metadata.sender.id': userId,
-        'metadata.source': 'nuphos',
-        'metadata.cliTokenId': { $exists: false },
-        'metadata.unattested': { $exists: false },
-      },
-      { projection: { _id: 1 } },
-    ),
-  )
-}
 
 async function ownerRoomPost(actor: AgentConversation & { teamId: string }, channel: string) {
   const stamp = actor.claudeCodePreviewContext?.notebookSource

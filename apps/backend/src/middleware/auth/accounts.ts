@@ -9,7 +9,7 @@ import {
 } from '@/lib/byos/account'
 import { AppError } from '@/lib/errors'
 import { parseObjectId } from '@/lib/objectid'
-import { canRequestUseBinding } from '@/middleware/auth/binding-access'
+import { requireBindingMemberAccess } from '@/middleware/auth/binding-access'
 
 import type {
   HetznerAccountVariables,
@@ -47,20 +47,12 @@ export function requireLinodeAccount(): MiddlewareHandler<{
   }
 }
 
-export function requireLinodeMemberAccess(): MiddlewareHandler<{
-  Variables: LinodeAccountVariables
-}> {
-  return async (c, next) => {
-    if (!canRequestUseBinding(c, c.get('linodeAccess'))) {
-      throw new AppError(
-        403,
-        'linode_account_access_denied',
-        'You are not allowed to use this Linode account binding',
-      )
-    }
-    await next()
-  }
-}
+export const requireLinodeMemberAccess = () =>
+  requireBindingMemberAccess<{ Variables: LinodeAccountVariables }>(
+    (c) => c.get('linodeAccess'),
+    'linode_account_access_denied',
+    'You are not allowed to use this Linode account binding',
+  )
 
 export function requireHetznerAccount(): MiddlewareHandler<{
   Variables: HetznerAccountVariables
@@ -89,20 +81,12 @@ export function requireHetznerAccount(): MiddlewareHandler<{
   }
 }
 
-export function requireHetznerMemberAccess(): MiddlewareHandler<{
-  Variables: HetznerAccountVariables
-}> {
-  return async (c, next) => {
-    if (!canRequestUseBinding(c, c.get('hetznerAccess'))) {
-      throw new AppError(
-        403,
-        'hetzner_account_access_denied',
-        'You are not allowed to use this Hetzner account binding',
-      )
-    }
-    await next()
-  }
-}
+export const requireHetznerMemberAccess = () =>
+  requireBindingMemberAccess<{ Variables: HetznerAccountVariables }>(
+    (c) => c.get('hetznerAccess'),
+    'hetzner_account_access_denied',
+    'You are not allowed to use this Hetzner account binding',
+  )
 
 export function requireVantaIntegration(): MiddlewareHandler<{
   Variables: VantaIntegrationVariables
@@ -135,20 +119,12 @@ export function requireVantaIntegration(): MiddlewareHandler<{
   }
 }
 
-export function requireVantaMemberAccess(): MiddlewareHandler<{
-  Variables: VantaIntegrationVariables
-}> {
-  return async (c, next) => {
-    if (!canRequestUseBinding(c, c.get('vantaAccess'))) {
-      throw new AppError(
-        403,
-        'vanta_integration_access_denied',
-        'You are not allowed to use this Vanta integration binding',
-      )
-    }
-    await next()
-  }
-}
+export const requireVantaMemberAccess = () =>
+  requireBindingMemberAccess<{ Variables: VantaIntegrationVariables }>(
+    (c) => c.get('vantaAccess'),
+    'vanta_integration_access_denied',
+    'You are not allowed to use this Vanta integration binding',
+  )
 
 export function requireSecureframeIntegration(): MiddlewareHandler<{
   Variables: SecureframeIntegrationVariables
@@ -181,20 +157,12 @@ export function requireSecureframeIntegration(): MiddlewareHandler<{
   }
 }
 
-export function requireSecureframeMemberAccess(): MiddlewareHandler<{
-  Variables: SecureframeIntegrationVariables
-}> {
-  return async (c, next) => {
-    if (!canRequestUseBinding(c, c.get('secureframeAccess'))) {
-      throw new AppError(
-        403,
-        'secureframe_integration_access_denied',
-        'You are not allowed to use this Secureframe integration binding',
-      )
-    }
-    await next()
-  }
-}
+export const requireSecureframeMemberAccess = () =>
+  requireBindingMemberAccess<{ Variables: SecureframeIntegrationVariables }>(
+    (c) => c.get('secureframeAccess'),
+    'secureframe_integration_access_denied',
+    'You are not allowed to use this Secureframe integration binding',
+  )
 
 export function requireSonarqubeIntegration(): MiddlewareHandler<{
   Variables: SonarqubeIntegrationVariables
@@ -226,17 +194,9 @@ export function requireSonarqubeIntegration(): MiddlewareHandler<{
   }
 }
 
-export function requireSonarqubeMemberAccess(): MiddlewareHandler<{
-  Variables: SonarqubeIntegrationVariables
-}> {
-  return async (c, next) => {
-    if (!canRequestUseBinding(c, c.get('sonarqubeAccess'))) {
-      throw new AppError(
-        403,
-        'sonarqube_integration_access_denied',
-        'You are not allowed to use this SonarQube integration binding',
-      )
-    }
-    await next()
-  }
-}
+export const requireSonarqubeMemberAccess = () =>
+  requireBindingMemberAccess<{ Variables: SonarqubeIntegrationVariables }>(
+    (c) => c.get('sonarqubeAccess'),
+    'sonarqube_integration_access_denied',
+    'You are not allowed to use this SonarQube integration binding',
+  )

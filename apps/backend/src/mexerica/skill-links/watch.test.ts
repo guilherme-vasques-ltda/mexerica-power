@@ -4,7 +4,8 @@ import { skillContentHash, skillFileHashes } from '@/lib/agent/skill-store/githu
 
 import { changesSince, compare } from './compare'
 import { linkId } from './store'
-import { checkSkillLinks, LINK_CHECK_INTERVAL_MS } from './watch'
+import { CHECK_INTERVAL_MS } from './hourly-watch'
+import { checkSkillLinks } from './watch'
 
 import type { SkillLink } from './store'
 import type { LinkCheck, LinkWatchDeps } from './watch'
@@ -246,7 +247,7 @@ function keepingHarness(start: SkillOrigin[], files?: Record<string, Uint8Array>
     },
   }
   const round = async () => {
-    state.now = new Date(state.now.getTime() + LINK_CHECK_INTERVAL_MS)
+    state.now = new Date(state.now.getTime() + CHECK_INTERVAL_MS)
     await checkSkillLinks(deps)
   }
   const row = (o = origin()) => rows.get(linkId(o.scope, o.name))

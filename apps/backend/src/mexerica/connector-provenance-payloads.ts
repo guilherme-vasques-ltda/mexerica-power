@@ -2,7 +2,11 @@
 // Fail-closed Composio tool argument stamping and enforcement (MEP-900).
 import { AppError } from '@/lib/errors'
 
-import { stampCalendarArgs, stampDriveOrTeamsArgs } from './connector-provenance-calendar'
+import {
+  firstStampedText,
+  stampCalendarArgs,
+  stampDriveOrTeamsArgs,
+} from './connector-provenance-calendar'
 import {
   injectField,
   resolveArgsFormat,
@@ -19,22 +23,7 @@ import {
 } from './connector-provenance-tools'
 
 import type { StampOutcome } from './connector-provenance-direct'
-import type { ProvenanceFormat, ResolvedProvenance } from './connector-provenance-format'
-
-function firstStamped(
-  args: Record<string, unknown>,
-  keys: readonly string[],
-  provenance: ResolvedProvenance,
-  forcedFormat?: ProvenanceFormat,
-): StampOutcome | null {
-  for (const key of keys) {
-    const res = stampTextField(args, key, provenance, forcedFormat)
-
-    if (res) return res
-  }
-
-  return null
-}
+import type { ResolvedProvenance } from './connector-provenance-format'
 
 function stampGmailReply(
   args: Record<string, unknown>,
@@ -76,7 +65,7 @@ function stampGmailArgs(
     }
   }
   if (!GMAIL_BODY_TOOLS.has(tool)) return null
-  const stamped = firstStamped(args, ['body', 'message_body'], provenance)
+  const stamped = firstStampedText(args, ['body', 'message_body'], provenance)
 
   if (stamped) return stamped
   if (args.attachment || tool !== 'GMAIL_SEND_EMAIL') {
@@ -121,7 +110,7 @@ function stampOutlookMessageArgs(
   if (body) return body
   if (isReply) {
     return (
-      firstStamped(args, ['comment', 'message_body'], provenance) ??
+      firstStampedText(args, ['comment', 'message_body'], provenance) ??
       injectField(args, 'comment', provenance, resolveArgsFormat(args, ''))
     )
   }
@@ -136,7 +125,7 @@ function stampOutlookArgs(
 ): StampOutcome | null {
   if (OUTLOOK_CONTACT_TOOLS.has(tool)) {
     return (
-      firstStamped(args, ['personalNotes', 'notes'], provenance, 'text') ??
+      firstStampedText(args, ['personalNotes', 'notes'], provenance, 'text') ??
       (tool === 'OUTLOOK_CREATE_CONTACT'
         ? injectField(args, 'personalNotes', provenance, 'text')
         : { args, stamped: false })

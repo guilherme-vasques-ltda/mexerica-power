@@ -1,6 +1,6 @@
 import { EC2Client, DescribeVpcsCommand, DescribeInstancesCommand } from '@aws-sdk/client-ec2'
 
-import { setupForRole, tagsToRecord } from './aws-ec2-shared'
+import { mapEc2Instance, setupForRole, tagsToRecord } from './aws-ec2-shared'
 import { collectAwsRegionalList } from './aws-errors'
 
 import type { AwsEc2Instance } from './aws-ec2-shared'
@@ -61,23 +61,9 @@ export async function listEc2Instances(
       nextToken = out.NextToken
       for (const reservation of out.Reservations ?? []) {
         for (const inst of reservation.Instances ?? []) {
-          if (!inst.InstanceId) continue
-          const az = inst.Placement?.AvailabilityZone ?? ''
-          const instRegion = az ? az.slice(0, az.length - 1) : region
+          const instance = mapEc2Instance(inst, region)
 
-          instances.push({
-            instanceId: inst.InstanceId,
-            instanceType: inst.InstanceType ?? '',
-            state: inst.State?.Name ?? 'unknown',
-            region: instRegion,
-            availabilityZone: az,
-            publicIp: inst.PublicIpAddress ?? null,
-            privateIp: inst.PrivateIpAddress ?? null,
-            launchTime: inst.LaunchTime ? inst.LaunchTime.toISOString() : null,
-            platform: inst.Platform ?? null,
-            imageId: inst.ImageId ?? null,
-            tags: tagsToRecord(inst.Tags),
-          })
+          if (instance) instances.push(instance)
         }
       }
     } while (nextToken)
