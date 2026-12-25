@@ -111,7 +111,7 @@ For a built-in provider, both the server and the connected Desktop must support 
 - **When it finds an order,** or the free check above does while this one is on: the reply shows the same warning, and the Bot stops acting on its own until you write to it again in the app, even with Full Access. This also covers what it does by itself in between, such as a Trigger or a scheduled job; if you do not write, it ends after 36 hours. When a helper job read it, the Bot above it asks too. A webhook message is held for you, like the other held messages. It never allows something that would ask you, and "nothing found" does not mean the text is safe.
 - **Groups and webhooks:** the choice and the keys of the Bot's owner count, whoever is talking to it.
 - **Cost:** Google and OpenAI charge your accounts; the estimate is 20 to 60 US cents a month for about 900 texts. Up to 2,000 texts per person per day by default (a server administrator can change it), and one webhook uses at most a quarter of them.
-- **If a key is refused, has no credit, or the AI does not answer in time,** the Bot does not wait: the free check continues alone, and the screen says which key needs attention. Removing the Google key turns the check off.
+- **If a key is refused, has no credit, or the AI does not answer in time,** the Bot does not wait: the free check continues alone, and the screen says which key needs attention. Removing the Google key turns the check off, also when you remove it in **Settings → Voice** or with `mexerica voice remove google` in the CLI, which tells you so.
 
 ## Bots editing in the same folder
 
