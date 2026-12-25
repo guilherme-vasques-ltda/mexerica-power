@@ -34,6 +34,13 @@ const saved: ServerProject = {
   canEdit: true,
   revision: 4,
 }
+const note = {
+  id: '00000000-0000-4000-8000-000000000002',
+  kind: 'decision',
+  text: 'The API works out the discount.',
+  version: 2,
+  canManage: true,
+}
 const calls: ProjectOperation[] = []
 let listed: ServerProject[] = [saved]
 /** The next save lands on the server, and its answer never comes back. */
@@ -56,6 +63,7 @@ Object.assign(dom, {
       calls.push(op)
       if (op.kind === 'capabilities') return { ok: true, value: capabilities }
       if (op.kind === 'list') return { ok: true, value: { projects: listed } }
+      if (op.kind === 'notes') return { ok: true, value: { items: [note] } }
       if (op.kind === 'create') {
         const draft = op.project as {
           name: string
@@ -133,7 +141,13 @@ mock.module('../../lib/bindingAccess', () => ({
 mock.module('../../app/workspace/openInApp', () => ({
   openInApp: (href: string) => opened.push(href),
 }))
-const notify = (text: string) => messages.push(text)
+/** The second line of each message, where it has one. */
+const details: string[] = []
+
+function notify(text: string, detail?: unknown) {
+  messages.push(text)
+  if (typeof detail === 'string') details.push(detail)
+}
 
 mock.module('../../components/ui/toast', () => ({
   toast: { success: notify, error: notify, apiError: notify },
@@ -172,6 +186,7 @@ afterEach(async () => {
   opened.length = 0
   calls.length = 0
   messages.length = 0
+  details.length = 0
   resetProjectClonePreference()
 })
 
@@ -681,6 +696,126 @@ test('a draft a clone takes past 20 repositories says why it cannot be saved', a
   assert.equal(updates()[1]?.[0], 5)
   assert.equal(listed[0]?.repos.length, 20)
   assert.equal(left(), true)
+})
+
+const NOTE = 'textarea[aria-label="New note"]'
+const EDITED = 'textarea[aria-label="Edit note"]'
+const written = (field: string) => body.querySelector<HTMLTextAreaElement>(field)?.value
+const NOT_SAVED = 'What you wrote in this new note is not saved.'
+
+async function withNotes(project = saved) {
+  capabilities = { projects: 1, projectNotes: 1 }
+  await render(project)
+  await settle()
+}
+
+test('saving the project keeps the page open for a note not saved yet, as often as it is saved', async () => {
+  await withNotes()
+  await type(NOTE, 'A decision worth keeping')
+  for (const name of ['Loja 2', 'Loja 3']) {
+    await type('input', name)
+    await click('Save')
+    await settle()
+    assert.equal(left(), false)
+    assert.equal(written(NOTE), 'A decision worth keeping')
+    assert.equal(dom.document.activeElement, body.querySelector(NOTE))
+    assert.equal(listed[0]?.name, name)
+  }
+  assert.deepEqual(messages, ['Project saved', 'Project saved'])
+  assert.deepEqual(details, [NOT_SAVED, NOT_SAVED])
+  await type(NOTE, ' ')
+  await click('Save')
+  await settle()
+  assert.equal(left(), true)
+  assert.deepEqual(details, [NOT_SAVED, NOT_SAVED])
+  assert.deepEqual(
+    updates().map(([revision]) => revision),
+    [4, 5, 6],
+  )
+  assert.equal(
+    calls.some((op) => op.kind === 'addNote'),
+    false,
+  )
+})
+
+test('once the project is saved and only the note is left, the way out says Close', async () => {
+  await withNotes()
+  await type(NOTE, 'Half a decision')
+  await click('Save')
+  await settle()
+  await type('input', 'Loja 2')
+  assert.ok(button('Cancel'))
+  await click('Save')
+  await settle()
+  assert.equal(left(), false)
+  await click('Close')
+  assert.equal(left(), true)
+  assert.equal(
+    calls.some((op) => op.kind === 'addNote'),
+    false,
+  )
+})
+
+test('a note typed while the project is being saved is not lost either', async () => {
+  await withNotes()
+  await act(async () => {
+    button('Save').click()
+    const field = body.querySelector<HTMLTextAreaElement>(NOTE)
+
+    assert.ok(field)
+    Object.getOwnPropertyDescriptor(dom.HTMLTextAreaElement.prototype, 'value')?.set?.call(
+      field,
+      'Just in time',
+    )
+    field.dispatchEvent(new dom.Event('input', { bubbles: true }) as unknown as Event)
+  })
+  await settle()
+  assert.equal(left(), false)
+  assert.equal(written(NOTE), 'Just in time')
+})
+
+test('a note opened to be edited keeps the page open only once it was changed', async () => {
+  await withNotes()
+  await act(async () => body.querySelector<HTMLElement>('button[aria-label="Edit"]')?.click())
+  await type(EDITED, 'The API works out the discount, and rounds it.')
+  await click('Save')
+  await settle()
+  assert.equal(left(), false)
+  assert.deepEqual(details, ['This note has changes that are not saved yet.'])
+  await type(EDITED, note.text)
+  await click('Save')
+  await settle()
+  assert.equal(left(), true)
+  assert.equal(details.length, 1)
+})
+
+test('a note left behind the forgotten ones comes back with the cursor in it', async () => {
+  await withNotes()
+  await type(NOTE, 'Half a decision')
+  await act(async () => body.querySelector<HTMLElement>('[aria-label="Show"]')?.click())
+  await act(async () =>
+    [...body.querySelectorAll<HTMLElement>('[role="option"]')]
+      .find((item) => item.textContent === 'Forgotten')
+      ?.click(),
+  )
+  assert.equal(body.querySelector(NOTE), null)
+  await click('Save')
+  await settle()
+  assert.equal(left(), false)
+  assert.equal(written(NOTE), 'Half a decision')
+  assert.equal(dom.document.activeElement, body.querySelector(NOTE))
+})
+
+test('someone who only reads the project closes its page as before', async () => {
+  await withNotes({ ...saved, canEdit: false })
+  await type(NOTE, 'Half a decision')
+  assert.equal(
+    [...body.querySelectorAll('button')].some((item) => item.textContent === 'Save'),
+    false,
+  )
+  await click('Close')
+  assert.equal(left(), true)
+  assert.deepEqual(messages, [])
 })
 
 test('a saved project lists its sections on top only where the server has more than the form', async () => {
