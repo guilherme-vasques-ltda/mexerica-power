@@ -1,4 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+/* eslint max-lines: ["error", 310] -- Both ways a request leaves the panel stay side by side. */
 import { ipcMain } from 'electron'
 
 import { raiseWindow } from '../../../window-raise.ts'

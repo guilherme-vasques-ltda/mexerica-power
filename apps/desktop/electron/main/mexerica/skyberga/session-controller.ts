@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 1870] -- Keep generation changes, approval, and dispatch in one state machine. */
+/* eslint max-lines: ["error", 1940] -- Keep generation changes, approval, and dispatch in one state machine. */
 import { randomUUID } from 'node:crypto'
 import { isDeepStrictEqual } from 'node:util'
 
