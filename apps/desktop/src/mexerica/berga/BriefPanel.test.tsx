@@ -83,6 +83,7 @@ Object.assign(dom, {
 const { BriefPanel, UrgentNotices } = await import('./BriefPanel')
 const { minuteOptions } = await import('./brief-model')
 const { queryClient } = await import('../../lib/query/client')
+const { onlineManager } = await import('@tanstack/react-query')
 const { createRoot } = await import('react-dom/client')
 
 const settle = () =>
@@ -315,5 +316,35 @@ test('between slower summaries the choice stays beside the pace; an older server
   await panel.press('Notice settings')
   assert.match(panel.container.textContent ?? '', /every 2 days/)
   assert.equal(panel.find('Keep daily'), undefined)
+  await panel.unmount()
+})
+
+test('without a connection an answer fails at once, and a notice opened is told later', async () => {
+  const panel = await render(BriefPanel)
+
+  calls = []
+  // The app's provider does this: a mounted client hears the connection return.
+  queryClient.mount()
+  onlineManager.setOnline(false)
+  try {
+    await panel.press('Open')
+    assert.deepEqual(calls, [])
+    refuse = { ok: false, status: 0 } as BergaResponse
+    await panel.press('Dismiss')
+    assert.deepEqual(
+      calls.map(({ kind }) => kind),
+      ['dismiss'],
+    )
+    assert.equal(panel.find('Dismiss')?.disabled, false)
+    refuse = undefined
+  } finally {
+    onlineManager.setOnline(true)
+  }
+  await settle()
+  assert.deepEqual(
+    calls.map(({ kind }) => kind).filter((kind) => kind !== 'brief'),
+    ['dismiss', 'opened'],
+  )
+  queryClient.unmount()
   await panel.unmount()
 })

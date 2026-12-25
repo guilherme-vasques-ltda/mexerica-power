@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 
+import { t } from '../../i18n'
 import { formatValue } from '../format'
 import { lastNumeric, thresholdColor } from '../table'
 
@@ -13,9 +14,12 @@ type Props = {
 // Grafana "gauge" panel: a 270° arc filled proportionally to the value,
 // colored by the field thresholds, with a thin outer threshold band.
 export function GaugePanel({ frames, panel }: Props) {
+  const value = lastNumeric(frames)
+  const empty = value == null
   const containerRef = useRef<HTMLDivElement>(null)
   const [size, setSize] = useState({ w: 0, h: 0 })
 
+  // The measured element only exists while there is data.
   useEffect(() => {
     const el = containerRef.current
 
@@ -28,9 +32,8 @@ export function GaugePanel({ frames, panel }: Props) {
     ro.observe(el)
 
     return () => ro.disconnect()
-  }, [])
+  }, [empty])
 
-  const value = lastNumeric(frames)
   const defaults = panel.fieldConfig?.defaults
   const min = defaults?.min ?? 0
   const max = defaults?.max ?? 100
@@ -40,10 +43,10 @@ export function GaugePanel({ frames, panel }: Props) {
     value: typeof s.value === 'number' ? s.value : null,
   }))
 
-  if (value == null) {
+  if (empty) {
     return (
       <div className="absolute inset-0 flex items-center justify-center text-tertiary text-[12px]">
-        No data
+        {t('No data')}
       </div>
     )
   }

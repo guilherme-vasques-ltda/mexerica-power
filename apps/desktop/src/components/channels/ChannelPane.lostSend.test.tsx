@@ -10,7 +10,11 @@ import { act, StrictMode } from 'react'
 import type { AgentConversation } from '../../api'
 import type { UserInfo } from '../../types'
 
-type Request = { args: unknown[]; reject: (error: Error) => void }
+type Request = {
+  args: unknown[]
+  reject: (error: Error) => void
+  resolve: (answer: unknown) => void
+}
 
 const dom = new Window({ url: 'https://chat.test/' })
 const posts: Request[] = []
@@ -19,7 +23,7 @@ const uploads: Request[] = []
 const played =
   (requests: Request[]) =>
   (...args: unknown[]) =>
-    new Promise((_resolve, reject) => requests.push({ args, reject }))
+    new Promise((resolve, reject) => requests.push({ args, reject, resolve }))
 const calls: Record<string, unknown> = {
   agentPostChannelMessage: played(posts),
   fileTransferUpload: played(uploads),
@@ -73,6 +77,7 @@ const question = {
   },
 }
 
+let person = 'me'
 let close = () => Promise.resolve()
 
 afterEach(() => close())
@@ -81,6 +86,7 @@ afterEach(() => close())
 async function workspace(...open: string[]) {
   posts.length = 0
   uploads.length = 0
+  person = 'me'
   localStorage.clear()
   claimComposerDrafts('me')
   for (const chat of ['a', 'b'])
@@ -118,7 +124,7 @@ async function workspace(...open: string[]) {
                   key={chat}
                   teamId="team"
                   channelId={chat}
-                  user={{ id: 'me', name: 'Me' } as UserInfo}
+                  user={{ id: person, name: 'Me' } as UserInfo}
                   dockOpen={false}
                   onOpenSession={() => undefined}
                 />
@@ -160,6 +166,8 @@ async function workspace(...open: string[]) {
 
   return {
     show,
+    /** How many times the chats on screen show it. */
+    shown: (text: string) => host.textContent.split(text).length - 1,
     has: (label: string) => find(label) !== null,
     text: (pane = 0) => readEditorText(box(pane)),
     type: (text: string, pane = 0) =>
@@ -174,6 +182,17 @@ async function workspace(...open: string[]) {
       await settle()
     },
   }
+}
+
+/** Opens chat a and sends a message with a file, which stays uploading. */
+async function withFile(app: Awaited<ReturnType<typeof workspace>>) {
+  saveComposerDraft(composerDraftKey('team', 'a'), {
+    text: 'Here is the contract',
+    filePaths: ['/contract.pdf'],
+    folderPaths: [],
+  })
+  await app.show('a')
+  await app.send()
 }
 
 test('a message that fails after its chat was left comes back to that chat, once', async () => {
@@ -271,4 +290,73 @@ test('with one chat in two panes, it comes back to the pane it was sent from', a
   await app.send(1)
   await app.fail(posts[0])
   assert.deepEqual([app.text(0), app.text(1)], ['', 'From the second pane'])
+})
+
+test('a message whose file still uploads is on screen again when its chat is opened again', async () => {
+  const app = await workspace('b')
+
+  await withFile(app)
+  await app.show('b')
+  assert.equal(app.shown('Here is the contract'), 0, 'never in another chat')
+  await app.show('a')
+  assert.equal(app.shown('Here is the contract'), 1)
+  assert.equal(app.text(), '')
+  // The upload ends in failure: only the message box has it.
+  await app.fail(uploads[0])
+  assert.equal(app.shown('Here is the contract'), 1)
+  assert.equal(app.text(), 'Here is the contract')
+  await app.show('b')
+  await app.show('a')
+  assert.equal(app.text(), 'Here is the contract')
+  assert.ok(app.has('Remove file contract.pdf'))
+})
+
+test('opened again, the chat shows it once from the upload to the stored message', async () => {
+  const app = await workspace('b')
+
+  await withFile(app)
+  await app.show('b')
+  await app.show('a')
+  await act(async () => uploads[0].resolve({ groupId: 'group', files: [] }))
+  assert.equal(app.shown('Here is the contract'), 1)
+  await act(async () => posts[0].resolve({}))
+  assert.equal(app.shown('Here is the contract'), 1, 'taken, and not read yet')
+  await act(async () =>
+    queryClient.setQueryData(queryKeys.channel('team', 'a'), (chat: { detail: object }) => ({
+      ...chat,
+      detail: {
+        ...chat.detail,
+        messages: [
+          question,
+          { ...question, id: posts[0].args[3], parts: [{ type: 'text', text: posts[0].args[2] }] },
+        ],
+      },
+    })),
+  )
+  assert.equal(app.shown('Here is the contract'), 1)
+})
+
+test('both panes of one chat show it, and nobody else signed in here does', async () => {
+  const app = await workspace('a', 'a')
+
+  await app.type('Ship it on Friday')
+  await app.send()
+  assert.equal(app.shown('Ship it on Friday'), 2)
+  await app.show('b')
+  person = 'other'
+  await app.show('a')
+  assert.equal(app.shown('Ship it on Friday'), 0)
+  await act(async () => posts[0].resolve({}))
+})
+
+test('a message the server took while its chat was closed is the chat’s own to show', async () => {
+  const app = await workspace('a')
+
+  await app.type('Ship it on Friday')
+  await app.send()
+  await app.show('b')
+  await act(async () => posts[0].resolve({}))
+  // The chat as it is long after: that message is older than the ones it loads.
+  await app.show('a')
+  assert.equal(app.shown('Ship it on Friday'), 0)
 })

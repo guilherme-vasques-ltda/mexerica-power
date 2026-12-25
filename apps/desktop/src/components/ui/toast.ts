@@ -6,6 +6,7 @@ import {
   isAccountGone,
   isLegalConsentRequired,
   isNetworkError,
+  isUnansweredChange,
   parseAtlasError,
   safeApiErrorDescription,
 } from '../../api/errors'
@@ -102,7 +103,8 @@ export const toast = {
   // never fail silently: on an unexpected/transport error the toast shows this
   // hand-authored description instead of being suppressed. The raw error still
   // goes to PostHog (phase: 'fallback').
-  // Use it wherever a person typed or attached something. A request that outlived
+  // Use it wherever a person typed or attached something. A failed mutation that got
+  // no answer says to check the connection even without one. A request that outlived
   // its account stays quiet even with one.
   apiError: (
     title: ReactNode,
@@ -149,8 +151,13 @@ export const toast = {
       )
     }
     const raw = err instanceof Error ? err.message : String(err)
+    // Offline that is the reason, whatever else the caller would blame.
+    const fallback =
+      isUnansweredChange(err) && (opts?.fallback === undefined || !navigator.onLine)
+        ? t('Check your connection and try again.')
+        : opts?.fallback
 
-    if (opts?.fallback !== undefined && !isAccountGone(err)) {
+    if (fallback !== undefined && !isAccountGone(err)) {
       trackError(
         {
           source: 'toast',
@@ -161,7 +168,7 @@ export const toast = {
         err,
       )
 
-      return emit('error', title, opts.fallback, action, { skipReport: true, dedupe })
+      return emit('error', title, fallback, action, { skipReport: true, dedupe })
     }
     console.warn('[toast] suppressed error toast:', asReportText(title), err)
     // Offline, a timed-out request, or one cut off by a sign-out: not app

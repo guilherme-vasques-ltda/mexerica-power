@@ -89,7 +89,11 @@ export function useTaskCompletionAction(teamId: string) {
         queryClient.setQueriesData<AgentConversation[]>(
           { queryKey: queryKeys.agentSessions(teamId) },
           (rows) =>
-            rows?.map((row) => (row.sessionId === sessionId ? withLifecycle(row, lifecycle) : row)),
+            Array.isArray(rows)
+              ? rows.map((row) =>
+                  row.sessionId === sessionId ? withLifecycle(row, lifecycle) : row,
+                )
+              : undefined,
         )
         void queryClient.invalidateQueries({ queryKey: queryKeys.agentSessions(teamId) })
         void queryClient.invalidateQueries({

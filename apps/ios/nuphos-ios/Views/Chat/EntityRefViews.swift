@@ -315,6 +315,9 @@ struct EntitySheet: View {
     let onOpenTask: (String) -> Void
 
     @State private var questions: OpenQuestions
+    /// Its answer, or dismissal, is with the server: the sheet closes. A refused one stays, with why on its card.
+    /// An approval closes it at once.
+    @State private var landed = false
     @Environment(\.dismiss) private var dismiss
 
     init(entity: ResolvedEntity, token: String, teamId: String, onOpenTask: @escaping (String) -> Void) {
@@ -336,12 +339,10 @@ struct EntitySheet: View {
                         BotQuestionCard(
                             question: question, showsFrom: false, onOpen: openTask, teamId: questions.teamId, questions: questions,
                             onAnswer: { answer in
-                                Task { await questions.answer(question, with: answer) }
-                                dismiss()
+                                close(question) { await questions.answer(question, with: answer) }
                             },
                             onDismiss: {
-                                Task { await questions.dismiss(question) }
-                                dismiss()
+                                close(question) { await questions.dismiss(question) }
                             })
                     } else {
                         EntityRow(entity: entity).raisedCard(cornerRadius: Theme.Radius.card)
@@ -358,10 +359,20 @@ struct EntitySheet: View {
                 }
             }
         }
+        // Here, not in the tap: a sheet put away meanwhile closes nothing opened after it.
+        .onChange(of: landed) { if landed { dismiss() } }
         .task {
             guard entity.kind == .decision, entity.status == "pending", let session else { return }
             await questions.refresh { BotQuestions.open(rows: $0.filter { $0.sessionId == session }) }
         }
+    }
+
+    private func close(_ question: BotQuestion, _ send: @escaping () async -> Void) {
+        Task {
+            await send()
+            landed = questions.failures[question.id] == nil
+        }
+        if question.approval { dismiss() }
     }
 
     private func openTask() {

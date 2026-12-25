@@ -1,6 +1,7 @@
 // Mexerica (MEP-1207): validation for scheduled gate definitions.
 import { config } from '@/config'
 import { AppError } from '@/lib/errors'
+import { privateHostReason } from '@/lib/net/safe-outbound'
 import { isAgentCaller } from '@/mexerica/trigger-guard'
 
 import {
@@ -187,7 +188,7 @@ function parseHttpGate(raw: Record<string, unknown>, options: ParseGateOptions):
       'scheduledGate.url must not contain embedded credentials',
     )
   }
-  if (isPrivateOrLocalHostname(parsed.hostname)) {
+  if (isPrivateOrLocalHostname(parsed.hostname) || privateHostReason(parsed)) {
     throw new AppError(
       400,
       'invalid_scheduled_gate',

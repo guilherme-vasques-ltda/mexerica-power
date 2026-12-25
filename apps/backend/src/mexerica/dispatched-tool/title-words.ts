@@ -26,13 +26,16 @@ function writtenInput(rawInput: unknown): Fields {
   return input.variant === 'UseTool' ? input : { ...input, tool_name: toolName }
 }
 
+/** Whether the call is Claude Code's lookup of the tools it was given, by the name it states. */
+export const isToolSearch = (call: object) => statedName(call as Fields) === 'ToolSearch'
+
 /** Whether the call's title is its own text rather than the name of the tool it runs. */
 export function titledByItsText(call: object): boolean {
   const { kind, rawInput, title, ...rest } = call as Fields
   const name = statedName(rest)
 
   if (typeof title !== 'string') return false
-  if (name !== undefined) return name !== title && !/mcp/iu.test(name)
+  if (name !== undefined) return name !== title && (name.startsWith('mcp__') || !/mcp/iu.test(name))
   const input = writtenInput(rawInput)
 
   return (

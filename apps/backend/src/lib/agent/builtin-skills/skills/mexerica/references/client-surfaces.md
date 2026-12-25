@@ -55,6 +55,8 @@ Opening a **New tab** alongside a Bot or Job chat gives access to:
 - **Screens** (_Telas_ / Designs): clickable UI screen prototypes.
 - **Monitoring** (_Monitoramento_): uptime and health checks from connected providers (Better Stack, Grafana, etc.).
 
+**When you switch teams on Desktop**, the browser, files, local terminal and other team page tabs beside the new chat page and the main pages wait for that team, and are back when you return to it. A command in a local terminal and a web page keep running meanwhile, sound included. Cloud account and cluster pages, SSH, pod and node shells, and computer screens close when you switch. Leaving the team or signing out closes the waiting tabs.
+
 **Favorite an artifact (panel).** The star on an artifact's tab, or **Add to Favorites** in the tab menu, saves it with the conversation where it was made. Clicking the favorite, also after a restart, opens that conversation with the latest version beside it. File previews cannot be favorited. A favorite saved by an older version does not name its conversation: open that conversation, show the artifact and click the favorite again, or remove it.
 
 ### When the computer notifies

@@ -89,8 +89,9 @@ export function createComputerAlerts(deps: ComputerAlertDeps = defaults) {
               if (result.deadToken) await deps.devices.removeToken(device.token)
               else if (result.status !== 200)
                 logEvent('warn', 'push.fcm.rejected', { status: result.status })
-            } catch (error) {
-              logError('push.fcm.send_failed', error, { kind: 'computer' })
+            } catch {
+              // Authentication/transport errors can contain credentials: never log raw provider errors.
+              logEvent('warn', 'push.fcm.send_failed', { kind: 'computer' })
             }
           })
         : []
