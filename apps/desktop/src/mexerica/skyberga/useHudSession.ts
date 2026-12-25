@@ -39,6 +39,7 @@ export function useHudSession(bridge: SkybergaBridge, conversationId: string, au
     scoped,
     start: () => send({ type: 'start', conversationId }),
     stop: () => void scoped((scope) => ({ ...scope, type: 'stop' })),
+    pause: () => void scoped((scope) => ({ ...scope, type: 'pause' })),
     resume: () => {
       setResuming(true)
       void scoped((scope) => ({ ...scope, type: 'resume' })).finally(() => setResuming(false))

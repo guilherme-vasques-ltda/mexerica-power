@@ -59,10 +59,33 @@ const targets = [
   { scope: 'bot', sessionId: 'bot-1', title: 'Pip', canWrite: true },
 ]
 const reads: { op: string; sessionId?: string }[] = []
+let fromPackage = false
 
 Reflect.set(dom, 'api', {
   mexericaPublicBotsAvailable: async () => true,
   mexericaInstructionReviewOffered: async () => false,
+  mexericaBotPackages: async () => [{ id: 'reviewer' }],
+  mexericaBotPackagesRequest: async (_method: string, path: string) => {
+    if (path.endsWith('/capabilities'))
+      return fromPackage
+        ? { ok: true, body: { botPackages: { version: 1 } } }
+        : { ok: false, status: 404 }
+    if (path.endsWith('/installed'))
+      return {
+        ok: true,
+        body: { bots: [{ botId: 'bot-1', packageId: 'reviewer', version: '1.0.0', title: 'Pip' }] },
+      }
+
+    return {
+      ok: true,
+      body: {
+        packageId: 'reviewer',
+        version: '1.0.0',
+        revision: 1,
+        commands: [{ key: 'proofread', description: 'Reads a draft', needs: [] }],
+      },
+    }
+  },
   memoryCenter: async (_team: string, cmd: { op: string; sessionId?: string }) => {
     reads.push(cmd)
 
@@ -298,6 +321,16 @@ test('Commands show what the AI of this Bot lists now, without a visit to its se
   )
   assert.match(editor.container.textContent, /\/deploy/)
   assert.doesNotMatch(editor.container.textContent, /No commands yet/)
+  await editor.unmount()
+})
+
+test('Commands include the ones the package of this Bot brought, as the chat does', async () => {
+  fromPackage = true
+  const editor = await render({ initialTab: 'automations', runtimeId: 'never-listed' })
+
+  await settle()
+  assert.match(editor.container.textContent, /\/proofread/)
+  fromPackage = false
   await editor.unmount()
 })
 

@@ -2,6 +2,8 @@ import { useEffect } from 'react'
 
 import { readAgentCommands, rememberAgentCommands } from '../../components/agent/panel/slashUsage'
 import { useAgentRuntimeStates } from '../../lib/agentRuntimeStates'
+import { withPackageCommands } from '../bot-packages/contract'
+import { usePackageCommands } from '../bot-packages/use-bot-packages'
 
 import type { AgentCommand } from '../../lib/runtimeExecution'
 
@@ -15,7 +17,15 @@ export function useRememberBotCommands(
   }, [runtimeId, commands])
 }
 
-/** What the Bot's AI lists now, or else the last ones it listed on this computer. */
-export function useBotCommands(bot: string, runtimeId: string | undefined): AgentCommand[] {
-  return useAgentRuntimeStates().get(bot)?.commands ?? readAgentCommands(runtimeId)
+/**
+ * What `/` offers in the Bot's chat: its package's commands, then what its AI lists now, or else the
+ * last ones that AI listed on this computer.
+ */
+export function useBotCommands(teamId: string, bot: string, runtimeId: string | undefined) {
+  const listed = useAgentRuntimeStates().get(bot)?.commands
+
+  return withPackageCommands(
+    listed ?? readAgentCommands(runtimeId),
+    usePackageCommands(teamId, bot),
+  )
 }

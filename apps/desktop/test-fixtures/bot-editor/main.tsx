@@ -110,6 +110,25 @@ const known: Record<string, (...args: never[]) => unknown> = {
             otherPacks: [],
           },
         },
+  mexericaBotPackages: () => [{ id: 'atendente', version: '1.1.0', name: 'Atendente da loja' }],
+  mexericaBotPackagesRequest: (_method: string, path: string) =>
+    path.endsWith('/capabilities')
+      ? { ok: true, body: { botPackages: { version: 1 } } }
+      : path.endsWith('/installed')
+        ? { ok: true, body: { bots: [{ botId: 'lia', packageId: 'atendente', version: '1.0.0' }] } }
+        : path.endsWith('/bots/lia')
+          ? {
+              ok: true,
+              body: {
+                packageId: 'atendente',
+                version: '1.0.0',
+                revision: 1,
+                requirements: [],
+                commands: [{ key: 'pedido', description: 'Monta um pedido novo', needs: [] }],
+                memories: [{ id: 'm1', text: 'Conferir o endereço antes de fechar.' }],
+              },
+            }
+          : { ok: false, status: 404 },
   atlasListRuntimeInstances: () => [
     {
       id: 'r1',

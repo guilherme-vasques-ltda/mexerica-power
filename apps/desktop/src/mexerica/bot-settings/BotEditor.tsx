@@ -117,7 +117,7 @@ export function BotEditor({
       <>
         <BotTriggers teamId={teamId} sessionId={bot} name={title} />
         <SectionFold value="open">
-          <BotCommandsSection bot={bot} runtimeId={runtimeId} />
+          <BotCommandsSection teamId={teamId} bot={bot} runtimeId={runtimeId} />
         </SectionFold>
       </>
     ),

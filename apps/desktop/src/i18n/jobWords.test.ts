@@ -212,3 +212,24 @@ for (const [app, texts] of Object.entries({ desktop: desktop(), ios: ios(), andr
     assert.deepEqual(found, [])
   })
 }
+
+/** A to-do list and a meeting's action items, which English does not call tasks. */
+const PERSONAL_IN_PORTUGUESE = [
+  'mexerica_tool_updating_todos',
+  'onboarding_notifications_standup_done',
+]
+
+test('android: Portuguese says "tarefa" only for what a person does', () => {
+  const personal = new Set([...PERSONAL.android!, ...PERSONAL_IN_PORTUGUESE])
+
+  for (const qualifier of ['pt', 'pt-rBR']) {
+    const dir = join(APPS, `android/app/src/main/res/values-${qualifier}`)
+    const found = readdirSync(dir)
+      .filter((name) => name.endsWith('.xml'))
+      .flatMap((name) => [...readFileSync(join(dir, name), 'utf8').matchAll(ENTRY)])
+      .filter(([, , id, text]) => PERSONAL_WORD['pt-BR']!.test(text!) && !personal.has(id!))
+      .map(([, , id]) => id)
+
+    assert.deepEqual(found, [], qualifier)
+  }
+})

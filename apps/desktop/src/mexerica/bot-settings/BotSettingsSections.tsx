@@ -1,6 +1,7 @@
 import { BotGuestChatsSection } from '../../components/channels/BotGuestChatsSection'
 import { BotRuntimeSection } from '../../components/channels/BotRuntimeSection'
 import { BotInitiativeSection } from '../bot-initiative/BotInitiativeSection'
+import { BotPackageSection } from '../bot-packages/BotPackageSection'
 import { BotPacksSection } from '../bot-packs/BotPacksSection'
 import { BotToolsSection } from '../bot-tools/BotToolsSection'
 import { BotFilesSection } from '../files/BotFiles'
@@ -98,6 +99,7 @@ export function BotSettingsSections({
         <ReservedSection teamId={teamId} bot={bot} owned={owned} />
       </In>
       <In place="connections" tab={tab}>
+        <BotPackageSection teamId={teamId} bot={bot} owned={owned} />
         <BotPacksSection teamId={teamId} bot={bot} owned={owned} />
       </In>
     </>
