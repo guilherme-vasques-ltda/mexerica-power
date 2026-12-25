@@ -38,6 +38,7 @@ export function SidebarTeamPages({
   const row = useRef<HTMLDivElement>(null)
   const content = (index: 0 | 1) => (
     <SidebarPageList
+      key={`${listProps.scope.teamId}:${String(index)}`}
       page={index}
       activePage={page === index}
       sections={sections}

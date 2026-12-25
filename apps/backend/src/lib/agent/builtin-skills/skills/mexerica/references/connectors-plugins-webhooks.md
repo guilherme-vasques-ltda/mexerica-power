@@ -2,7 +2,7 @@
 
 ## Where to find them on Desktop
 
-**Catalog**, at the bottom of the sidebar, holds three tabs: **Connectors** (accounts), **Plugins** (extensions) and **Marketplace** (ready-made Bots and skills to add; adding one never connects an account). Old `/connectors` and `/plugins` links open their own tab.
+**Catalog**, at the bottom of the sidebar, holds four tabs: **Connectors** (accounts), **Plugins** (extensions), **Device apps** (which Bots may use the apps on your computers; the same screen is in Settings) and **Marketplace** (ready-made Bots and skills to add; adding one never connects an account). Old `/connectors` and `/plugins` links open their own tab.
 
 ## Mexerica Native vs Mexerica Plugins vs MCP
 
@@ -107,6 +107,10 @@ This is the opposite direction of a custom MCP server: an app outside Mexerica t
 - **See and end:** the same screen lists each connected app with where its access goes, the team, the Bots, until when and the last read. **Revoke access** ends it right away; what the app already received may stay with it. There is a browser version of the list for people without the Desktop app, with **Sign out** for a shared computer.
 - **It also ends** when the time is up, when you leave the team, change your password, or ask to delete the account. After that request, the account cannot connect new apps. Signing out your other devices does not end it: use **Revoke access**. An archived Bot, or one that is no longer yours, stops appearing.
 - Connecting the same app again in the same team replaces the earlier connection. Which apps work depends on the app: it must support remote MCP servers with sign-in.
+
+### The legacy MCP connection from another app
+
+The legacy MCP connection introduces Bots and Jobs to compatible AI apps. An admitted app can find a Bot in a team it can access, start a Job under that Bot, and check progress, results, or a request that needs input. Infrastructure work is still available when the existing permissions allow it. This introduction does not grant access to any team or Bot.
 
 ### MCP calls in the Audit log
 

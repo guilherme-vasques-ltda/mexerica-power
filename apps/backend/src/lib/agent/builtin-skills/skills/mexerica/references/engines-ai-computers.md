@@ -143,7 +143,7 @@ On by default on a server that keeps Bots' files; the server administrator can t
 - In Mexerica Desktop, a Mac or Linux computer's screen (including Boxes) can arrive over a faster direct connection when the server is set up for it; if that connection can't be made, the app quietly keeps the usual one. Nothing to turn on, and taking or handing back control works the same way.
 - Watching from iPhone or Android, and the screen of a Windows computer, keep the usual connection for now. A Mac may ask once to allow incoming network connections.
 
-### Device Apps (`Settings → Computers → Device apps` on Desktop)
+### Device Apps (`Catalog → Device apps` or `Settings → Computers → Device apps` on Desktop)
 
 On by default (a server administrator can turn it off), with every app closed until you allow it for a Bot. Grants private Bots controlled per-Bot access to native OS apps:
 
