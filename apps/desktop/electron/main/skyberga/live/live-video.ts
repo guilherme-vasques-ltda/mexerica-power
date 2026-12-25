@@ -77,7 +77,7 @@ export function createLiveVideo(
       )
         return
       pending = true
-      const asked = waiting
+      const asked = [...waiting]
       let frame: MaskedFrame | null = null
 
       try {
@@ -92,6 +92,7 @@ export function createLiveVideo(
         const fresh = admitted()
         const nowMs = now()
         const changed = !previous || liveFrameChanged(previous, frame.grid)
+        let delivered = false
 
         if (
           fresh &&
@@ -101,9 +102,11 @@ export function createLiveVideo(
           previous?.fill(0)
           previous = Uint8Array.from(frame.grid)
           lastSentMs = now()
+          delivered = true
           sent()
         }
-        for (const done of asked) done()
+        // A refused picture leaves the model on the old screen: the step keeps waiting.
+        if (delivered || !changed) for (const done of asked) done()
       } finally {
         pending = false
         frame?.grid.fill(0)

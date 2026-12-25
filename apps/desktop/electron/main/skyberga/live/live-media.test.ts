@@ -19,7 +19,7 @@ const grant: SkybergaGrant = {
 }
 const scope = { sessionId: grant.sessionId, generation: grant.generation }
 
-async function rig(videoEnabled: boolean) {
+async function rig(videoEnabled: boolean, { captureMs = 0, refuse = 0 } = {}) {
   const order: string[] = []
   let screen = 0
   let provider!: Events
@@ -28,10 +28,16 @@ async function rig(videoEnabled: boolean) {
     blocked: () => null,
     connect: async (_, __, events) => {
       provider = events
+      let refusals = refuse
 
       return {
         audio: () => true,
         frame: (picture) => {
+          if (picture[0] !== 0 && refusals > 0) {
+            refusals--
+
+            return false
+          }
           order.push('picture ' + String(picture[0]))
 
           return true
@@ -42,10 +48,17 @@ async function rig(videoEnabled: boolean) {
       }
     },
     openAudio: async () => ({ play: () => true, async interrupt() {}, mute() {}, close() {} }),
-    capture: async () => ({
-      picture: Uint8Array.of(screen),
-      grid: new Uint8Array(LIVE_FRAME_GATE.width * LIVE_FRAME_GATE.height * 4).fill(screen),
-    }),
+    capture: async () => {
+      // The picture shows the screen as it was when the capture began.
+      const seen = screen
+
+      if (captureMs) await new Promise((resolve) => setTimeout(resolve, captureMs))
+
+      return {
+        picture: Uint8Array.of(seen),
+        grid: new Uint8Array(LIVE_FRAME_GATE.width * LIVE_FRAME_GATE.height * 4).fill(seen),
+      }
+    },
     tool: async () => {
       screen += 50
 
@@ -93,6 +106,26 @@ test('the picture after a step reaches the model before the result of the step',
   await Promise.all([r.call('second', 'act'), r.call('third', 'act')])
   // Steps asked for together share the picture of how they left the screen.
   assert.deepEqual(r.order.slice(3), ['picture 150', 'result second', 'result third'])
+})
+
+test('a capture that began before the step does not release its result', async (t) => {
+  const r = await rig(true, { captureMs: 200 })
+
+  t.after(() => r.live.dispose())
+  while (r.order.length === 0) await new Promise((resolve) => setTimeout(resolve, 10))
+  // Past the one picture per second, the still screen is captured over and over.
+  await new Promise((resolve) => setTimeout(resolve, 1100))
+  await r.call('first', 'act')
+  assert.deepEqual(r.order, ['picture 0', 'picture 50', 'result first'])
+})
+
+test('a refused picture does not release the result of the step', async (t) => {
+  const r = await rig(true, { refuse: 1 })
+
+  t.after(() => r.live.dispose())
+  while (r.order.length === 0) await new Promise((resolve) => setTimeout(resolve, 10))
+  await r.call('first', 'act')
+  assert.deepEqual(r.order, ['picture 0', 'picture 50', 'result first'])
 })
 
 test('with no picture to send, or when only looking, the result does not wait', async (t) => {
