@@ -1,7 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { getLocalActiveAgentRun } from '@/lib/agent/run-admission'
 import { getActiveAgentRunForSession, requestAgentRunCancellation } from '@/lib/agent/run-store'
-import { sessionReleased } from '@/lib/agent/session-released'
+import { sessionReleased, sessionStopped } from '@/lib/agent/session-released'
 import { revokeStandingAccessForActor } from '@/lib/claude-code-preview/computer-access-control'
 import { abandonPendingPreviewWaits } from '@/lib/claude-code-preview/decision-waiter'
 import { agentHostAway } from '@/lib/claude-code-preview/openab-acp-connect'
@@ -86,6 +86,8 @@ export async function stopConversationTurn(
     undefined,
     conversation.claudeCodePreviewContext?.activeTurnKey,
   )
+  // Stop keeps today's wait: a queued message's next try stays where it was.
+  await sessionStopped(userId, sessionId)
   const runStopped = await cancelSessionRun(userId, sessionId)
 
   if (conversation.botTopicOf)
