@@ -17,8 +17,9 @@ import { createVisionService } from '../../electron/main/mexerica/vision/service
 const MB = 1024 * 1024
 const MAX_VISION_BYTES = 5 * MB
 const origin = 'http://vision.test'
-const vision = new URL('../../src/mexerica/vision/', import.meta.url)
-const module = (name) => stripTypeScriptTypes(readFileSync(new URL(name, vision), 'utf8'))
+// The page asks for a module by its path in the app, so its relative imports resolve too.
+const app = new URL('../../', import.meta.url)
+const module = (name) => stripTypeScriptTypes(readFileSync(new URL(name, app), 'utf8'))
 
 async function simulatedProvider() {
   const root = mkdtempSync(join(tmpdir(), 'vision-resize-'))
@@ -145,7 +146,7 @@ try {
   await page.route('**/*', serve)
   await page.goto(origin + '/')
   await page.evaluate(async () => {
-    const { prepareVisionImage } = await import('/resize.ts')
+    const { prepareVisionImage } = await import('/src/mexerica/vision/resize.ts')
     let seed = 7
     const random = () => (seed = (seed * 1103515245 + 12345) >>> 0) / 2 ** 32
 
@@ -516,7 +517,7 @@ try {
 
     window.camera = await load('camera48.jpg', 'image/jpeg')
     window.sheet = await load('sheet120.png', 'image/png')
-    const vision = await import('/resize.ts')
+    const vision = await import('/src/mexerica/vision/resize.ts')
     const shape = (file) => file && [file.name, file.type, file.size]
     const named = (name) => new File([window.sheet], name, { type: 'image/png' })
 
