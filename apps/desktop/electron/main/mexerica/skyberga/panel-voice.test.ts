@@ -103,7 +103,7 @@ function rig(over: { granted?: boolean; allow?: boolean; signedOut?: boolean } =
     show: (update) => void shown.push(update),
     used: () => {},
     work: {
-      activity: () => ({ step: state.step, needs: null, hold: false, missed: false }),
+      activity: () => ({ step: state.step, needs: null, hold: false, missed: false, job: null }),
       paused: () => state.paused,
       onActivity(listener) {
         activity.add(listener)

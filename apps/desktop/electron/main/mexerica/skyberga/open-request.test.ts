@@ -151,7 +151,7 @@ async function speak(text: string, wake: boolean) {
     show: (update) => void shown.push(update),
     used: () => {},
     work: {
-      activity: () => ({ step: null, needs: null, hold: false, missed: false }),
+      activity: () => ({ step: null, needs: null, hold: false, missed: false, job: null }),
       paused: () => false,
       onActivity: () => () => {},
     },
