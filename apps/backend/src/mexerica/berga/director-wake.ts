@@ -6,27 +6,14 @@ import { logError } from '@/lib/observability'
 import { utcDay } from '../ai-gateway-budget'
 import { personTokensOn } from '../ai-gateway-store'
 
-import { runAutopilotDiagnostic } from './autopilot'
-import { defaultGateDeps } from './autopilot-gate'
 import { readTeamPlan } from './autopilot-gateway'
-import { listEnabledAutopilotRules } from './autopilot-rules-store'
 import { nextSkipScanAt } from './autopilot-settings-policy'
 import { inQuietHours, localDay, MINUTE } from './brief-policy'
 import { readPreferences } from './brief-store'
 import { directorCandidates } from './director-gate'
-import { lessonRules } from './director-lessons-policy'
-import {
-  buildSummary,
-  estimateTokens,
-  rememberSeen,
-  summaryLines,
-  worthNotice,
-} from './director-memory'
-import { classifyWithChain } from './director-model'
-import { guardShare, roleText, wakeText } from './director-policy'
+import { buildSummary, rememberSeen, summaryLines, worthNotice } from './director-memory'
+import { guardShare } from './director-policy'
 
-import type { AutopilotDiagnoseResult } from './autopilot'
-import type { DiagnosticCandidate } from './autopilot-gate'
 import type { BriefPreferences } from './brief-policy'
 import type { DirectorGateDeps, DirectorItem } from './director-gate'
 import type {
@@ -38,6 +25,10 @@ import type {
 } from './director-store'
 import type { Scope } from './proposal-store'
 
+import { liveDiagnose } from './director-diagnose'
+import type { Diagnosis } from './director-diagnose'
+export { liveDiagnose }
+
 export type WakeDeps = {
   now: () => Date
   briefPrefs: (scope: Scope) => Promise<BriefPreferences>
@@ -47,40 +38,13 @@ export type WakeDeps = {
     item: DirectorItem,
     doc: DirectorDoc,
     onPrompt: (tokens: number) => void,
-  ) => Promise<AutopilotDiagnoseResult>
+  ) => Promise<Diagnosis>
   /** Share of the day's included AI tokens already used, or null when it is not measured. */
   usageShare: (scope: Scope, now: Date) => Promise<number | null>
   plan: (teamId: string) => Promise<string>
 }
 
 export type WakeOutput = WakeResult & { looked: number; lines: DirectorLine[]; tokens: number }
-
-/** The stalled-task check, narrowed to the one task the Director chose, on its own model chain. */
-async function liveDiagnose(
-  scope: Scope,
-  item: DirectorItem,
-  doc: DirectorDoc,
-  onPrompt: (tokens: number) => void,
-): Promise<AutopilotDiagnoseResult> {
-  const { settings } = doc
-  const chain = classifyWithChain(settings.models, `${wakeText(settings)}\n\n${roleText(settings)}`)
-  const lessons = lessonRules(doc.lessons ?? [], item)
-
-  return runAutopilotDiagnostic(scope, settings.locale, {
-    gate: {
-      findIdleCandidates: async (s, since, quietBefore) =>
-        (await defaultGateDeps.findIdleCandidates(s, since, quietBefore)).filter(
-          (row) => row.sessionId === item.sessionId,
-        ),
-    },
-    store: { listRules: async (s) => [...(await listEnabledAutopilotRules(s)), ...lessons] },
-    classify: (s, candidate: DiagnosticCandidate, locale, options) => {
-      onPrompt(estimateTokens(JSON.stringify(candidate.excerpt), roleText(settings)))
-
-      return chain(s, candidate, locale, options)
-    },
-  })
-}
 
 async function liveUsageShare(scope: Scope, now: Date): Promise<number | null> {
   const limit = config.mexericaAiGateway.dailyTokensPerPerson
@@ -122,17 +86,22 @@ async function modelBlock(
   return null
 }
 
-function decidedLine(
-  item: DirectorItem,
-  result: AutopilotDiagnoseResult,
-): DirectorLine | undefined {
+function decidedLine(item: DirectorItem, result: Diagnosis): DirectorLine | undefined {
   const proposal = result.proposals.find((entry) => entry.sessionId === item.sessionId)
 
   if (proposal) {
+    if (proposal.id === result.resumedId)
+      return {
+        sessionId: item.sessionId,
+        title: item.title,
+        verdict: 'unblocked',
+        reason: 'sent_auto',
+      }
+
     return {
       sessionId: item.sessionId,
       title: item.title,
-      verdict: proposal.verdict === 'nudge' ? 'unblocked' : 'needs_you',
+      verdict: 'needs_you',
       reason: proposal.verdict === 'nudge' ? 'proposal' : 'model_needs_you',
     }
   }
@@ -158,6 +127,7 @@ async function decide(
     tokens: 0,
     failed: false,
     block,
+    picked: pick?.sessionId,
   }
 
   if (!pick || block) return state
@@ -166,7 +136,7 @@ async function decide(
       state.tokens += estimate
     })
 
-    state.usedModel = result.checked > 0
+    state.usedModel = result.checked > 0 && !result.noInference
     state.failed = state.usedModel && result.failed === result.checked
     state.decided = decidedLine(pick, result)
   } catch (error) {
@@ -222,10 +192,19 @@ export async function runDirectorWake(
     return { ...base, looked: gate.looked, counted: true, outcome: 'nothing_new', nextWakeAt }
   }
   const shown = gate.fresh.slice(0, 5)
-  const { decided, usedModel, tokens, failed, block } = await decide(scope, doc, shown, day, deps)
+  const { decided, usedModel, tokens, failed, block, picked } = await decide(
+    scope,
+    doc,
+    shown,
+    day,
+    deps,
+  )
   const lines = summaryLines(shown, decided)
+  const unresolved = shown.filter(
+    (item) => item.sessionId !== decided?.sessionId || decided.verdict === 'needs_you',
+  )
   const notice =
-    worthNotice(shown) && countToday(doc, 'noticesToday', day) < doc.settings.dailyNoticeLimit
+    worthNotice(unresolved) && countToday(doc, 'noticesToday', day) < doc.settings.dailyNoticeLimit
 
   return {
     ...base,
@@ -237,7 +216,13 @@ export async function runDirectorWake(
     counted: true,
     outcome: outcomeOf(failed, decided),
     ...skipOf(block, failed),
-    seen: rememberSeen(doc.seen ?? [], shown, now, doc.settings.compactionPercent),
+    // A wake makes one decision. Leave the other private tasks for the next wake.
+    seen: rememberSeen(
+      doc.seen ?? [],
+      shown.filter((item) => !item.ownPrivate || (!block && !failed && item.sessionId === picked)),
+      now,
+      doc.settings.compactionPercent,
+    ),
     summary: buildSummary(lines, now, notice),
     nextWakeAt,
   }

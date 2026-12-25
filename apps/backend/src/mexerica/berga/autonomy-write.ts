@@ -15,6 +15,7 @@ function guidesLater(tool: string, input: unknown) {
 
   return (
     tool === 'save_memory' ||
+    tool === 'loop_schedule' ||
     (tool === DIRECTOR_SETTINGS_TOOL && changes !== undefined) ||
     (tool === DIRECTOR_LESSONS_TOOL && action !== 'list')
   )

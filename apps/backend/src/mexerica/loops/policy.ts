@@ -29,6 +29,8 @@ export const OPEN_STATUSES: readonly LoopStatus[] = ['active', 'paused']
 export type LoopRequest = {
   reason: string
   check: string
+  /** Exact URL of a linked PR to check on the server. */
+  mergeUrl?: string
   /** Minutes until the first check; ignored when `at` is given. */
   inMinutes?: number
   /** ISO time of the first check. */

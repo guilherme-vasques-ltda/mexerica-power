@@ -7,6 +7,8 @@ import { AppError } from '@/lib/errors'
 
 import { defaultDirectorRole, defaultWakeMessage } from './director-role'
 
+export const DIRECTOR_DECISIONS = ['gemini', 'jev'] as const
+export type DirectorDecision = (typeof DIRECTOR_DECISIONS)[number]
 export const DIRECTOR_MODES = ['off', 'learning', 'autonomous'] as const
 export type DirectorMode = (typeof DIRECTOR_MODES)[number]
 
@@ -46,6 +48,7 @@ export type DirectorSettings = {
   dailyModelWakeLimit: number
   dailyNoticeLimit: number
   models: DirectorModel[]
+  decisionModel?: DirectorDecision
   focus: DirectorFocus
   offerOpenChat: boolean
   role?: string
@@ -103,6 +106,7 @@ export const directorChanges = z
       .optional(),
     dailyModelWakeLimit: z.number().int().min(1).max(MAX_DAILY_MODEL_WAKES).optional(),
     dailyNoticeLimit: z.number().int().min(0).max(MAX_DAILY_NOTICES).optional(),
+    decisionModel: z.enum(DIRECTOR_DECISIONS).nullable().optional(),
     models: z.array(modelSchema).min(1).max(MAX_MODELS).optional(),
     focus: focusSchema.optional(),
     offerOpenChat: z.boolean().optional(),

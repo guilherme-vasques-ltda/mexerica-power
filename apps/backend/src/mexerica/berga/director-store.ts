@@ -61,6 +61,7 @@ export type DirectorDoc = Scope & {
   seen?: SeenEntry[]
   summary?: DirectorSummary
   lessons?: DirectorLesson[]
+  learnSince?: Date
   enrolledAt: Date
   updatedAt: Date
 }

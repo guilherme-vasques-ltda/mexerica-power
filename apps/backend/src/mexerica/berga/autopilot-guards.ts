@@ -3,7 +3,7 @@
 import { logError } from '@/lib/observability'
 
 import { listAutopilotProposals, runAutopilotDiagnostic } from './autopilot'
-import { classifyProposalsFreshness } from './autopilot-gate'
+import { defaultGateDeps, classifyProposalsFreshness } from './autopilot-gate'
 import { guardLimits } from './autopilot-guards-policy'
 import { countOpenedNotices } from './autopilot-review'
 import { REVIEW_CLOSED } from './autopilot-review-policy'
@@ -12,6 +12,9 @@ import { autopilotSettings } from './autopilot-scheduler-store'
 import { normalizeAutopilotScope } from './autopilot-settings-policy'
 import { autopilotProposals, markAutopilotStale, openOrExpiredSending } from './autopilot-store'
 import { DAY } from './brief-policy'
+import { directorReadiness } from './director-autonomy'
+import { inFocus, classifyRow } from './director-gate'
+import { readDirector } from './director-store'
 
 import type { AutopilotDeps } from './autopilot'
 import type { GateDeps } from './autopilot-gate'
@@ -29,7 +32,26 @@ export async function runScheduledDiagnostic(
   onCreated?: (proposalId: string) => void,
 ) {
   const ids: string[] = []
+  // The two schedulers share a claim per owner message. Leave autonomous tasks in focus to
+  // the Director so a faster scan cannot pre-empt the chosen model, lessons or spending limit.
+  const doc = await readDirector(scope)
+  const focus =
+    doc?.settings.mode === 'autonomous' && (await directorReadiness(scope)).autonomousReady
+      ? doc.settings.focus
+      : undefined
   const result = await runAutopilotDiagnostic(scope, locale, {
+    gate: focus
+      ? {
+          findIdleCandidates: async (s, since, quietBefore) => {
+            const rows = await defaultGateDeps.findIdleCandidates(s, since, quietBefore)
+            const now = new Date()
+
+            return rows.filter(
+              (row) => !inFocus(row, focus) || !classifyRow(row, s.userId, now).ownPrivate,
+            )
+          },
+        }
+      : undefined,
     onCreated: (id) => {
       ids.push(id)
       onCreated?.(id)

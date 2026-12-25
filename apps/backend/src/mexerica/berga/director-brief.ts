@@ -16,7 +16,8 @@ function detailOf(lines: readonly DirectorLine[], words: BriefWords): string {
   return countLine(words, [
     ['askedDecision', count((l) => l.reason === 'decision')],
     ['failedOrStuck', count((l) => l.reason === 'failed' || l.reason === 'blocked')],
-    ['suggestionReady', count((l) => l.verdict === 'unblocked')],
+    ['suggestionReady', count((l) => l.reason === 'proposal')],
+    ['sentAuto', count((l) => l.reason === 'sent_auto')],
     ['stoppedNeedsYou', count((l) => l.reason === 'stalled' || l.reason === 'model_needs_you')],
     ['finished', count((l) => l.verdict === 'finished')],
   ]).join(' · ')

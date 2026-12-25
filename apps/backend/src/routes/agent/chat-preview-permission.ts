@@ -1,6 +1,10 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { verifyPreviewMcpToken } from '@/lib/claude-code-preview/mcp-token'
 import { privateRun, readPermissions } from '@/mexerica/berga/autonomy-read'
+import { parseMessageMetadata } from '@/lib/agent/message-metadata'
+import { alarmId } from '@/mexerica/todo-policy/continuation'
+import { turnInputMessages } from './turn-start-frame'
+import { ownLoopResult } from '@/mexerica/loops/permission'
 import { planStatusPermissions } from '@/mexerica/plan-status-approval/permission'
 import { permissionAfterPluginRead } from '@/mexerica/plugins/turn-guard'
 import { skybergaAnswer } from '@/mexerica/skyberga/session-permission'
@@ -27,6 +31,44 @@ function directOwnerMessage(args: PreviewChatTurnArgs) {
     !args.slackThread &&
     !args.scheduledTriggerId
   )
+}
+
+function loopWake(args: PreviewChatTurnArgs) {
+  if (
+    args.origin !== 'trigger' ||
+    args.resume ||
+    args.humanTurn ||
+    args.run.trace?.route !== 'agent.resource' ||
+    args.run.deadlineAt === undefined ||
+    args.channelTurn ||
+    args.run.channelIds?.length ||
+    args.scheduledTriggerId ||
+    args.automationId ||
+    args.slackThread ||
+    (args.actorUserId && args.actorUserId !== args.userId)
+  )
+    return
+  const incoming = turnInputMessages(args.messages)
+  const message = incoming[0]
+  const metadata = parseMessageMetadata(message?.metadata)
+
+  if (incoming.length !== 1 || metadata?.source !== 'agent.resource' || metadata.unattested) return
+  const id = alarmId({ metadata })
+
+  return id && message?.id === 'reminder-task-' + id ? id : undefined
+}
+
+export function directMergeInput(args: PreviewChatTurnArgs) {
+  if (
+    !directOwnerMessage(args) ||
+    !args.signedIn ||
+    args.queued ||
+    args.run.trace?.route !== '/agent/chat'
+  )
+    return
+  const incoming = turnInputMessages(args.messages)
+
+  return incoming.length === 1 ? incoming[0] : undefined
 }
 
 type ToolLog = ReturnType<typeof createPreviewToolLog>
@@ -136,9 +178,11 @@ export function turnPermissions(
   turnKey: string,
   toolLog: ToolLog,
   callbacks: Pick<Bridge, 'handleTool' | 'onDecision' | 'automation' | 'beforeAsk'>,
+  unmixed: () => boolean = () => false,
 ): OpenAbPermissionHandler {
   const turn = ownerReadTurn(args, servers, state, turnKey, toolLog)
   const { teamId, sessionId, userId } = args
+  const alarm = loopWake(args)
   const ownerReads = turn && readPermissions(turn)
   const planReads =
     teamId && args.endpoint.provider === 'claude-code'
@@ -162,6 +206,27 @@ export function turnPermissions(
       signal: state.signal,
       run: args.run,
       reads,
+      ...(alarm
+        ? {
+            loopResult: async (tool: string | null, input: unknown) => {
+              if (!unmixed() || state.current() !== args.run || args.run.channelIds?.length)
+                return false
+              const codex = args.endpoint.provider === 'codex'
+
+              if (codex && otherOpenCalls(toolLog)(request.toolCall.toolCallId)?.length !== 0)
+                return false
+
+              return ownLoopResult(
+                { teamId, sessionId, userId, turnKey, alarm },
+                request,
+                toolLog.states.get(request.toolCall.toolCallId),
+                tool,
+                input,
+                codex,
+              )
+            },
+          }
+        : {}),
       ...(teamId && args.humanTurn && (args.actorUserId ?? userId) === userId
         ? {
             skyberga: (call: AskedCall) =>

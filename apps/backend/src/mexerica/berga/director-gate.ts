@@ -147,7 +147,7 @@ export function classifyRow(row: AgentConversation, userId: string, now: Date): 
     verdict: reason === 'finished' ? 'finished' : 'needs_you',
     reason,
     attentionAt: new Date(Math.max(...times)),
-    ownPrivate: reason === 'stalled' && ownPrivateShape(row, userId),
+    ownPrivate: (reason === 'stalled' || reason === 'failed') && ownPrivateShape(row, userId),
     idleMinutes: Math.max(0, Math.floor((now.getTime() - row.lastActiveAt.getTime()) / 60_000)),
     ...(row.mexericaProjectId ? { projectId: row.mexericaProjectId } : {}),
   }

@@ -59,6 +59,7 @@ export async function classifyCandidate(
     guidance?: string
     /** One model call: rules and guidance go in the same pass, and a nudge stays below high. */
     singlePass?: boolean
+    countPrompt?: (system: string, user: string) => void
   } = {},
 ): Promise<AutopilotClassification> {
   const deps: ClassifierDeps = { ...toollessDeps, ...overrides }
@@ -71,13 +72,19 @@ export async function classifyCandidate(
   if (overrides.singlePass) {
     const prompt = buildClassifierPrompt(candidate, locale, safeRules, overrides.guidance)
 
+    overrides.countPrompt?.(CLASSIFIER_SYSTEM_PROMPT, prompt)
+
     return capConfidence(await toollessAnswer(deps, scope, ask(prompt), remaining))
   }
   const basePrompt = buildClassifierPrompt(candidate, locale)
+
+  overrides.countPrompt?.(CLASSIFIER_SYSTEM_PROMPT, basePrompt)
   const baseline = await toollessAnswer(deps, scope, ask(basePrompt), remaining)
 
   if ((!safeRules.length && !overrides.guidance) || baseline.verdict !== 'nudge') return baseline
   const rulePrompt = buildClassifierPrompt(candidate, locale, safeRules, overrides.guidance)
+
+  overrides.countPrompt?.(CLASSIFIER_SYSTEM_PROMPT, rulePrompt)
 
   return clampRuleClassification(
     baseline,

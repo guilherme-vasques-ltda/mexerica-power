@@ -106,7 +106,8 @@ export function DirectorModelPicker({
       engine === model.engine ||
       (engine === 'mexerica-ai'
         ? offered.length > 0
-        : runtimes.some((runtime) => runtime.provider === engine && runtime.status === 'active')),
+        : engine === 'claude-code' &&
+          runtimes.some((runtime) => runtime.provider === engine && runtime.status === 'active')),
   )
   const runtimeId =
     model.engine === 'berga' || model.engine === 'mexerica-ai'

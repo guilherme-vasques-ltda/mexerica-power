@@ -183,6 +183,8 @@ At the end of that section, **What was left out** shows the latest runs (up to 5
 
 Loops let a Bot schedule a future check on itself when waiting for something external (a PR merge, an approval, a reply) so you do not have to ask again.
 
+- When the owner asks for a later result, save the check now with `loop_schedule`. Use `inMinutes` for delays. Confirm the next time only after it is saved, then end this turn. The Loop schedules its own retries. On wake, check with existing access, call `loop_resolve` once settled and report here.
+- An ordinary private check from a clean owner turn (up to 8 checks in 7 days) needs no extra approval. For a merge notification, use `mergeUrl` with the exact linked GitHub or GitLab PR URL. The server checks it without model turns and reports the result once. It never merges.
 - **Backoff schedule:** `15 min → 1 hour → 4 hours → 1 day` (repeating every 1 day thereafter).
 - **Limits:**
   - Minimum first interval: **10 min** (default **15 min**).

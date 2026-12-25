@@ -42,6 +42,8 @@ const RISKY_PATTERNS: readonly RegExp[] = [
   /\bgit\s+(?:push|reset)\b|\bforce[\s-]?push\b|\bmerge\b/iu,
   /\bdelete\b|\bapag(?:ue|ar)\b|\bexclu(?:a|ir)\b|\bdestroy\b/iu,
   /\bdeploy\b|\bprodu(?:ction|ção|cao)\b|\bprod\b|\bpublish\b|\bpublicar\b/iu,
+  /\b(?:pagar|pague|pix|comprar|compre|cobrar|cobre|transferir|transfira|pay|purchase|buy|refund)\b/iu,
+  /\b(?:enviar|envie|mandar|mande|send|post|publique|conceder|conceda|grant|share|compartilhar|compartilhe)\b/iu,
   /\bwire\s+transfer\b|\btransfer\s+(?:money|funds)\b|\bpayment\b|\bpagamento\b/iu,
   /\be-?mail\b|\bpassword\b|\bsenha\b|\bsecret\b|\bapi[\s-]?key\b|\btoken\b|\bcredential/iu,
 ]

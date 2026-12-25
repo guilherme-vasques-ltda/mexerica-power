@@ -1,3 +1,4 @@
+import { AppSelect } from '../../../components/ui/select'
 import { Button } from '../../../components/ui/button'
 import { Switch } from '../../../components/ui/Switch'
 import { t } from '../../../i18n'
@@ -12,6 +13,16 @@ import type { DirectorLogEntry, DirectorMode, DirectorView } from './director-ty
 import type { DirectorWrites } from './useDirectorWrites'
 
 const CHOICES = ['learning', 'autonomous'] as const
+
+function waitingFor(view: DirectorView) {
+  if (view.autonomousBlockedReason === 'disabled')
+    return t('Bounded automatic replies are disabled on this server.')
+  if (view.autonomousBlockedReason === 'paused') return t('Automatic checks are paused.')
+  if (view.autonomousBlockedReason === 'needs_auto_replies')
+    return [t('Automatic checks'), t('Bounded automatic replies')].join(' → ')
+
+  return t('Berga still needs permission to act. Until then, it only tells you.')
+}
 
 export function DirectorPower({
   view,
@@ -70,9 +81,7 @@ export function DirectorPower({
                     : t('It handles what it can and asks you about the rest.')}
                 </span>
                 {mode === 'autonomous' && !view.autonomousReady && (
-                  <span className="text-xs text-secondary">
-                    {t('Berga still needs permission to act. Until then, it only tells you.')}
-                  </span>
+                  <span className="text-xs text-secondary">{waitingFor(view)}</span>
                 )}
               </span>
             </label>
@@ -164,6 +173,39 @@ export function DirectorBasics({
             })
           }
         />
+        {view.decisionModels?.length || view.decisionModel ? (
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-sm font-medium text-primary">{t('Decision model|director')}</span>
+            <AppSelect
+              size="sm"
+              ariaLabel={t('Decision model|director')}
+              disabled={busy}
+              value={view.decisionModel ?? 'off'}
+              options={[
+                { value: 'off', label: t('Off|director') },
+                ...Array.from(
+                  new Set([
+                    ...(view.decisionModels ?? []),
+                    ...(view.decisionModel ? [view.decisionModel] : []),
+                  ]),
+                ).map((value) => ({
+                  value,
+                  label: value === 'gemini' ? 'Gemini Decision 2' : 'Jev 1.16',
+                })),
+              ]}
+              onValueChange={(value) =>
+                save.mutate({
+                  decisionModel: view.decisionModels?.find((m) => m === value) ?? null,
+                })
+              }
+            />
+            <p className="text-xs text-secondary">
+              {t(
+                'The provider checks your request and the Bot’s last question before an automatic reply. Charges may apply.',
+              )}
+            </p>
+          </div>
+        ) : null}
         <p className="text-xs text-secondary">
           {backups.length
             ? t('If it reaches its limit, we use another one automatically.')

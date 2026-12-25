@@ -50,7 +50,17 @@ export function DirectorLines({
                 {t('A task you can no longer open')}
               </span>
             )}
-            {line.reason && <span className="text-secondary"> · {line.reason}</span>}
+            {line.reason && (
+              <span className="text-secondary">
+                {' '}
+                ·{' '}
+                {line.reason === 'sent_auto'
+                  ? t('Sent automatically')
+                  : line.reason === 'proposal'
+                    ? t('Held for review')
+                    : line.reason}
+              </span>
+            )}
           </span>
         </li>
       ))}

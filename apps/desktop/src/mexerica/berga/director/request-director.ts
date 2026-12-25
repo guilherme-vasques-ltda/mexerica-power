@@ -1,5 +1,6 @@
 // Main's checks on the Director's writes: only what the contract names leaves for the server.
 import {
+  DIRECTOR_DECISIONS,
   DIRECTOR_EFFORTS,
   DIRECTOR_ENGINES,
   DIRECTOR_LESSON_CONFIDENCES,
@@ -97,6 +98,7 @@ const FIELDS: Record<
   dailyModelWakeLimit: (value) => int(value, DIRECTOR_LIMITS.modelWakes),
   dailyNoticeLimit: (value) => int(value, DIRECTOR_LIMITS.notices),
   models,
+  decisionModel: (value) => (value === null ? null : one(DIRECTOR_DECISIONS, value)),
   focus,
   offerOpenChat: (value) => (typeof value === 'boolean' ? value : fail()),
   role: (value) => textOrDefault(value, DIRECTOR_LIMITS.role),

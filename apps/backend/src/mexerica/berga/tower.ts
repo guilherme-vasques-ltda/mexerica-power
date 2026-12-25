@@ -29,9 +29,12 @@ export const towerCursor = z
 /** What `berga_tower` reads: a page of the tower, optionally one status only. */
 export const towerQuery = z
   .object({
-    label: z.string().max(200).optional(),
-    cursor: towerCursor.optional(),
     status: z.enum([...TASK_STATUSES, 'working', 'attention', 'unknown']).optional(),
+    cursor: towerCursor
+      .or(z.literal(''))
+      .optional()
+      .describe('Only for a later page. Omit unless the previous result supplied nextCursor.'),
+    label: z.string().max(200).optional(),
   })
   .strict()
 

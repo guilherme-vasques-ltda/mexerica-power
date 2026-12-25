@@ -1,0 +1,327 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { randomUUID } from 'node:crypto'
+
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, spyOn, test } from 'bun:test'
+import { ObjectId } from 'mongodb'
+
+import { agentConversations, agentMessages } from '@/lib/agent/db/shared'
+import { toollessDeps } from '../toolless-answer'
+import { runScheduledDiagnostic } from './autopilot-guards'
+import { turnRunner } from '@/lib/agent/turn-runner'
+import { closeDb, connectDb } from '@/lib/db'
+
+import { settings as memorySettings, updatePreferences } from '../memory-control/settings'
+import { BERGA_TEAM_DATA } from '../team-data/berga-data'
+
+import { dismissAutopilot, sendAutopilotReply } from './autopilot'
+import { fixedAutoReply } from './autopilot-auto-policy'
+import * as gateway from './autopilot-gateway'
+import { readAutopilotSettings, updateAutopilotSettings } from './autopilot-settings'
+import { autopilotProposals } from './autopilot-store'
+import { briefPreferences } from './brief-store'
+import {
+  readDirectorView,
+  resetDirector,
+  updateDirectorSettings,
+  wakeDirectorNow,
+} from './director'
+import { readDirector } from './director-store'
+
+import type { AutopilotClassification } from './autopilot-store'
+import type { AgentConversation, AgentMessage } from '@/lib/agent/db/shared'
+
+const scope = { teamId: new ObjectId().toHexString(), userId: new ObjectId().toHexString() }
+const choice: AutopilotClassification = {
+  verdict: 'nudge',
+  reasonCode: 'awaiting_confirmation',
+  confidence: 'high',
+  summary: 'Os testes estão prontos.',
+  suggestedReply: 'Rode os testes.',
+}
+const retry: AutopilotClassification = {
+  ...choice,
+  reasonCode: 'transient_failure',
+  summary: 'Falha temporária.',
+  suggestedReply: 'Tente de novo.',
+}
+const sent: string[] = []
+const prompts: string[] = []
+const routes: (string | undefined)[] = []
+let answer: (text: string) => Promise<AutopilotClassification>
+const setMode = async (mode: 'autonomous' | 'learning' | 'off') =>
+  updateDirectorSettings(scope, {
+    mode,
+    locale: 'pt-BR',
+    revision: (await readDirectorView(scope)).revision,
+  })
+const consent = () =>
+  updateAutopilotSettings(scope, {
+    revision: 0,
+    scheduleEnabled: true,
+    autonomousEnabled: true,
+    locale: 'pt-BR',
+  })
+const wake = () => wakeDirectorNow(scope, { sweep: false })
+
+async function stalled(
+  project = 'app',
+  question = 'Posso rodar os testes locais?',
+  request = 'Rode os testes locais do projeto.',
+  interrupted = false,
+) {
+  const now = new Date(Date.now() - 15 * 60000)
+  const sessionId = randomUUID()
+
+  await agentConversations().insertOne({
+    ...scope,
+    sessionId,
+    title: request,
+    firstMessage: request,
+    generalAccess: 'none',
+    metadata: { source: 'app' },
+    messageCount: 2,
+    mexericaProjectId: project,
+    createdAt: now,
+    lastActiveAt: now,
+  } as AgentConversation)
+  const common = { sessionId, userId: scope.userId, createdAt: now, updatedAt: now }
+
+  await agentMessages().insertMany([
+    {
+      ...common,
+      messageId: randomUUID(),
+      role: 'user',
+      index: 0,
+      metadata: {
+        version: 1,
+        source: 'nuphos',
+        sentAt: now.toISOString(),
+        sender: { type: 'user', id: scope.userId, displayName: 'Owner' },
+      },
+      parts: [{ type: 'text', text: request }],
+    },
+    {
+      ...common,
+      messageId: randomUUID(),
+      role: 'assistant',
+      index: 1,
+      parts: [
+        { type: 'text', text: question },
+        ...(interrupted ? [{ type: 'turn-interrupted', reason: 'timeout' }] : []),
+      ],
+    },
+  ] as AgentMessage[])
+
+  return sessionId
+}
+async function respond(action: 'accept' | 'edit' | 'dismiss' = 'accept', project = 'app') {
+  const sessionId = await stalled(project)
+
+  await wake()
+  const proposal = await autopilotProposals().findOne({ ...scope, sessionId, status: 'open' })
+
+  if (!proposal) throw new Error('Expected an open proposal')
+  if (action === 'dismiss') await dismissAutopilot(scope, proposal._id)
+  else await sendAutopilotReply(scope, proposal._id, action === 'edit' ? { reply: 'Espere.' } : {})
+  sent.length = 0
+}
+describe.skipIf(!process.env.TEST_MONGODB_URI)('Director bounded replies', () => {
+  let restore: () => void
+
+  beforeAll(async () => {
+    await connectDb()
+    const model = spyOn(gateway, 'completeViaMexericaAi').mockImplementation(
+      async (_s, _sys, text, _signal, options) => {
+        routes.push(options?.routeId)
+        prompts.push(text)
+
+        return JSON.stringify(await answer(text))
+      },
+    )
+    const runner = spyOn(turnRunner, 'runAgentForTrigger').mockImplementation((params) => {
+      const message = params.messages.at(-1)!
+      const first = message.parts[0]
+
+      if (first?.type === 'text') sent.push(first.text)
+      params.frameSink?.frame('data: {"type":"phase","phase":"connecting-model"}\n\n')
+
+      return Promise.resolve({ status: 'completed' })
+    })
+
+    restore = () => {
+      model.mockRestore()
+      runner.mockRestore()
+    }
+  })
+  afterAll(async () => {
+    restore()
+    await closeDb()
+  })
+  beforeEach(async () => {
+    sent.length = 0
+    prompts.length = 0
+    routes.length = 0
+    answer = () => Promise.resolve(choice)
+    await briefPreferences().insertOne({
+      ...scope,
+      quietStart: 0,
+      quietEnd: 0,
+      updatedAt: new Date(),
+    })
+  })
+  afterEach(async () => {
+    await Promise.all(BERGA_TEAM_DATA.map((entry) => entry.eraseTeam?.(scope.teamId)))
+    await agentConversations().deleteMany({ teamId: scope.teamId })
+    await agentMessages().deleteMany({ userId: scope.userId })
+    await memorySettings().deleteMany({ teamId: scope.teamId })
+  })
+  test('learning only suggests. Two unchanged choices teach the next step in that project only', async () => {
+    await consent()
+    await setMode('learning')
+    await respond()
+    await respond()
+    expect(prompts).toHaveLength(2)
+    expect((await setMode('autonomous')).autonomousReady).toBe(true)
+    await stalled('other')
+    await wake()
+    expect(sent).toEqual([])
+    const id = await stalled()
+
+    await wake()
+    expect(sent).toEqual([fixedAutoReply('awaiting_confirmation', 'pt-BR')])
+    const director = await readDirector(scope)
+
+    expect(director?.summary?.lines).toContainEqual(
+      expect.objectContaining({ sessionId: id, verdict: 'unblocked', reason: 'sent_auto' }),
+    )
+    expect((await readAutopilotSettings(scope)).autoSendsToday).toBe(1)
+    await wakeDirectorNow(scope, { sweep: true })
+    expect(sent).toHaveLength(1)
+  })
+  test('the Director alone cannot enable auto-replies or act on an old suggestion', async () => {
+    answer = () => Promise.resolve(retry)
+    expect((await setMode('autonomous')).autonomousReady).toBe(false)
+    await stalled()
+    await wake()
+    await consent()
+    await wakeDirectorNow(scope, { sweep: true })
+    expect(sent).toEqual([])
+    await updateAutopilotSettings(scope, { revision: 1, paused: true })
+    expect((await readDirectorView(scope)).autonomousBlockedReason).toBe('paused')
+  })
+  test('the scheduled scan leaves in-scope jobs to the Director, even when it runs first', async () => {
+    await consent()
+    await updateDirectorSettings(scope, {
+      revision: 0,
+      mode: 'autonomous',
+      locale: 'pt-BR',
+      focus: { kind: 'projects', projectIds: ['app'] },
+    })
+    answer = () => Promise.resolve(retry)
+    const id = await stalled('app', 'Posso tentar novamente?', 'Veja o relatório local.', true)
+    const other = await stalled('other')
+    const generic = spyOn(toollessDeps, 'completeViaGateway').mockResolvedValue(
+      JSON.stringify(choice),
+    )
+
+    try {
+      await runScheduledDiagnostic(scope, 'pt-BR')
+    } finally {
+      generic.mockRestore()
+    }
+    expect(await autopilotProposals().countDocuments({ ...scope, sessionId: id })).toBe(0)
+    expect(await autopilotProposals().countDocuments({ ...scope, sessionId: other })).toBe(1)
+    await wake()
+    expect(sent).toEqual([fixedAutoReply('transient_failure', 'pt-BR')])
+  })
+  test('a fresh private transient failure gets one fixed retry and no duplicate notice', async () => {
+    await consent()
+    await setMode('autonomous')
+    answer = () => Promise.resolve(retry)
+    await stalled(
+      'app',
+      'A leitura falhou com um erro temporário. Posso tentar a leitura de novo?',
+      'Consulte o relatório local.',
+      true,
+    )
+    await wake()
+    expect(prompts).toHaveLength(2)
+    expect(prompts[0]).not.toContain('<owner_director_role>')
+    expect(prompts[1]).toContain('<owner_director_role>')
+    expect(sent).toEqual([fixedAutoReply('transient_failure', 'pt-BR')])
+    expect((await readDirector(scope))?.summary?.notice).toBe(false)
+  })
+  for (const action of ['edit', 'dismiss', 'reset', 'pause'] as const) {
+    test(action + ' stops a learned continuation', async () => {
+      await consent()
+      await setMode('learning')
+      await respond()
+      await respond()
+      if (action === 'reset') await resetDirector(scope)
+      else if (action === 'pause') await updatePreferences(scope, { revision: 0, paused: true })
+      else await respond(action)
+      await setMode('autonomous')
+      await stalled()
+      await wake()
+      expect(sent).toEqual([])
+      expect((await readAutopilotSettings(scope)).autoSendsToday).toBe(0)
+    })
+  }
+  test('the chosen premium route is used and an unavailable second opinion prevents delivery', async () => {
+    await consent()
+    const route = 'premium-route'
+    const keys = await import('@/config/mexerica-berga-autopilot')
+    const offered = spyOn(keys, 'directorDecisionKeys').mockReturnValue({
+      gemini: 'test',
+      jev: undefined,
+    })
+    const view = await updateDirectorSettings(scope, {
+      revision: 0,
+      mode: 'autonomous',
+      locale: 'pt-BR',
+      models: [{ engine: 'mexerica-ai', model: route }],
+      decisionModel: 'gemini',
+    })
+
+    expect(view.decisionModels).toEqual(['gemini'])
+    offered.mockRestore()
+    answer = () => Promise.resolve(retry)
+    const sessionId = await stalled('app', 'Tentar novamente?', 'Verifique o relatório.', true)
+
+    await wake()
+    expect(routes.at(-1)).toBe(route)
+    expect(sent).toEqual([])
+    expect((await readDirector(scope))?.summary?.lines).toContainEqual(
+      expect.objectContaining({ sessionId, verdict: 'needs_you' }),
+    )
+  })
+  test('a stop during classification wins', async () => {
+    await consent()
+    await setMode('autonomous')
+    answer = async (text) => {
+      if (text.includes('<owner_director_role>')) await setMode('off')
+
+      return retry
+    }
+    await stalled('app', 'Tentar novamente?', 'Consulte o relatório local.', true)
+    await wake()
+    expect(sent).toEqual([])
+    expect((await readDirectorView(scope)).mode).toBe('off')
+  })
+  test('even a confident wrong suggestion does not answer a sensitive question', async () => {
+    await consent()
+    await setMode('autonomous')
+    answer = () => Promise.resolve(retry)
+    for (const question of [
+      'Posso fazer o pagamento?',
+      'Posso publicar em produção?',
+      'Posso enviar ao cliente?',
+      'Posso conceder acesso?',
+      'Posso apagar os originais?',
+    ]) {
+      await stalled('app', question, 'Compare os dados.', true)
+      await wake()
+      expect(sent).toEqual([])
+    }
+  })
+})

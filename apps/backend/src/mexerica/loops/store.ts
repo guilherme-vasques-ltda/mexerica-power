@@ -29,6 +29,8 @@ export type Loop = {
   sessionId: string
   /** Who was speaking when the Bot scheduled it; the owner when they were. */
   requestedBy: string
+  followUpKey?: string
+  merge?: { id: string; locale: string; number: number }
   reason: string
   check: string
   status: LoopStatus
@@ -62,6 +64,17 @@ export const loops = () => db().collection<Loop>('mexerica_loops')
 export const endedExpiry = (now: Date) => new Date(now.getTime() + ENDED_RETENTION_MS)
 
 export async function setupLoopIndexes(): Promise<void> {
+  await loops().createIndex(
+    { teamId: 1, userId: 1, sessionId: 1, requestedBy: 1, followUpKey: 1 },
+    {
+      name: 'unique_open_follow_up',
+      unique: true,
+      partialFilterExpression: {
+        followUpKey: { $type: 'string' },
+        status: { $in: ['active', 'paused'] },
+      },
+    },
+  )
   await loops().createIndex({ status: 1, reminderId: 1 }, { name: 'loop_status_reminder' })
   await loops().createIndex({ userId: 1, teamId: 1, status: 1 }, { name: 'loop_owner_status' })
   await loops().createIndex({ sessionId: 1, status: 1 }, { name: 'loop_session_status' })

@@ -33,6 +33,7 @@ const view = () => ({
   revision,
   mode,
   intervalMinutes: 60,
+  decisionModels: ['gemini', 'jev'],
   models: [{ engine: 'codex', model: 'example-model', effort: 'high' }],
   status: { lessons: 0, tokensThisWeek: 0 },
 })
@@ -168,6 +169,8 @@ test('a server with director: 1 shows the button, which opens the window', async
 test('saving sends the revision it read, and never offers max or ultra', async () => {
   const shown = await render(body())
 
+  assert.match(shown.text(), /Decision model/)
+  assert.match(shown.text(), /Charges may apply/)
   assert.doesNotMatch(shown.text(), /\b(max|ultra|high)\b/i)
   await shown.press('Director mode')
   const sent = calls.find((op) => op.kind === 'directorSetSettings')

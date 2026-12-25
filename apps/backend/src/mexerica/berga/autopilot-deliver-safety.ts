@@ -1,18 +1,12 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { config } from '@/config'
 import { AppError } from '@/lib/errors'
-import { isShuttingDown } from '@/lib/lifecycle'
 import { logError } from '@/lib/observability'
 
 import { privateAppTask } from '../internal-audience'
 
-import { evaluateAutoEligibility } from './autopilot-auto-policy'
-import { autoDeliveryRefusal } from './autopilot-auto-question'
+import { autoDeliveryRefusal, autoQuestionRefusal } from './autopilot-auto-question'
 import { buildExcerpt } from './autopilot-excerpt'
 import { isBaseEligible } from './autopilot-gate'
-import { readAutopilotSettingsDoc } from './autopilot-settings'
-import { inQuietHours } from './brief-policy'
-import { readPreferences } from './brief-store'
 
 import type { AutopilotAuditOutcome, RecordAutopilotAuditInput, SendClaim } from './autopilot-audit'
 import type { GateDeps } from './autopilot-gate'
@@ -117,7 +111,7 @@ export type AuditSink = {
     scope: Scope,
     id: string,
     leaseId: string,
-    receipt: { messageId: string; mode: AutopilotDeliveryMode },
+    receipt: { messageId: string; mode: AutopilotDeliveryMode; acceptedSuggestion?: boolean },
     now: Date,
   ) => Promise<boolean>
   releaseSend: (
@@ -194,6 +188,7 @@ export function conversationRefusal(
 ): SafetyRefusal | undefined {
   if (!privateAppTask(row, { ...scope, sessionId: proposal.sessionId }, links))
     return privacyRefusal()
+  if (row.mexericaProjectId !== proposal.projectId) return staleRefusal()
   if (!isBaseEligible(row, scope, links) || row.lastActiveAt > proposal.analyzedAt)
     return staleRefusal()
 }
@@ -235,66 +230,29 @@ export async function inspectDeliverySafety(
   if (parsed?.lastHumanMessageId !== proposal.lastHumanMessageId)
     return staleRefusal('This job has newer activity.')
 
+  if (mode === 'auto') {
+    const owner = parsed.excerpt.findLast((line) => line.role === 'user')
+    const retry = proposal.reasonCode === 'transient_failure'
+    const cause = parsed.interruption.reason
+
+    if (
+      !owner ||
+      autoQuestionRefusal(owner.text) ||
+      (proposal.directorWake &&
+        retry &&
+        !['timeout', 'connection-lost', 'runtime-restarted', 'rate-limited'].includes(cause ?? ''))
+    )
+      return makeRefusal(
+        'refused_policy',
+        false,
+        new AppError(
+          403,
+          'berga_autopilot_auto_unauthorized',
+          'The original request needs review.',
+        ),
+      )
+  }
   const risky = await autoDeliveryRefusal(gate, scope, proposal.sessionId, messages, mode)
 
   return risky ?? { ok: true, links }
-}
-
-const policyError = (status: 403 | 409, code: string, message: string) =>
-  makeRefusal('refused_policy', false, new AppError(status, code, message))
-
-function hasActiveAutoConsent(
-  settings: Awaited<ReturnType<typeof readAutopilotSettingsDoc>>,
-  brief: Awaited<ReturnType<typeof readPreferences>>,
-  now: Date,
-): settings is NonNullable<typeof settings> & { autonomousEnabledAt: Date } {
-  return Boolean(
-    settings?.scheduleEnabled &&
-    !settings.paused &&
-    settings.autonomousEnabled &&
-    settings.autonomousEnabledAt &&
-    !brief.preferences.focus &&
-    !inQuietHours(brief.preferences, now),
-  )
-}
-
-/**
- * Final pre-launch check for `auto` mode after acquiring the session lock: ensures the kill-switch,
- * global flag, quiet hours, Focus mode, consent timestamp, and hard eligibility still hold.
- */
-export async function recheckAutoDeliveryAllowed(
-  scope: Scope,
-  proposal: AutopilotProposalDoc,
-  now: Date,
-  consentAtMs: number,
-): Promise<SafetyRefusal | null> {
-  const paused = () =>
-    policyError(
-      409,
-      'berga_autopilot_auto_paused',
-      'Bounded autonomous replies are no longer active.',
-    )
-
-  if (!config.mexericaBergaAutopilot.autonomousEnabled || isShuttingDown()) return paused()
-  const [settings, brief] = await Promise.all([
-    readAutopilotSettingsDoc(scope),
-    readPreferences(scope),
-  ])
-
-  if (
-    !hasActiveAutoConsent(settings, brief, now) ||
-    settings.autonomousEnabledAt.getTime() !== consentAtMs
-  )
-    return paused()
-  const eligible = evaluateAutoEligibility(proposal, settings.autonomousEnabledAt, {
-    allowClaimedSending: true,
-  })
-
-  return eligible.ok
-    ? null
-    : policyError(
-        403,
-        'berga_autopilot_auto_unauthorized',
-        'Proposal is not eligible for autonomous reply.',
-      )
 }

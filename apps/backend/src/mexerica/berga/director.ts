@@ -2,6 +2,8 @@
 // and restart its memory. Every change is logged with what it was before.
 import { AppError } from '@/lib/errors'
 
+import { availableDecisions } from './director-decision'
+import { directorReadiness } from './director-autonomy'
 import { localDay, MINUTE } from './brief-policy'
 import { readPreferences } from './brief-store'
 import { isStopPatch, parseDirectorPatch, patchFields, roleText, wakeText } from './director-policy'
@@ -33,12 +35,13 @@ export async function directorView(doc: DirectorDoc, now: Date) {
   return {
     revision: doc.revision,
     mode: settings.mode,
-    autonomousReady: false,
-    autonomousBlockedReason: 'needs_berga_tools' as const,
+    ...(await directorReadiness(doc)),
     intervalMinutes: settings.intervalMinutes,
     dailyModelWakeLimit: settings.dailyModelWakeLimit,
     dailyNoticeLimit: settings.dailyNoticeLimit,
     models: settings.models,
+    decisionModel: settings.decisionModel,
+    decisionModels: availableDecisions(doc.userId),
     focus: settings.focus,
     offerOpenChat: settings.offerOpenChat,
     role: roleText(settings),
@@ -90,6 +93,13 @@ function describeChange(before: DirectorSettings, patch: DirectorPatch): string 
 export async function updateDirectorSettings(scope: Scope, input: unknown, via: Via = 'window') {
   const now = new Date()
   const patch = parseDirectorPatch(input)
+
+  if (
+    patch.decisionModel !== undefined &&
+    (via !== 'window' ||
+      (patch.decisionModel && !availableDecisions(scope.userId).includes(patch.decisionModel)))
+  )
+    throw new AppError(400, 'invalid_berga_director_settings', 'Decision model unavailable.')
   const current = await ensureDirector(scope, now, patch.locale)
   const { set, unset } = patchFields(patch)
   const stop = isStopPatch(patch)
@@ -173,7 +183,7 @@ export async function resetDirector(scope: Scope) {
     directorKey(scope),
     {
       $unset: { seen: '', summary: '' },
-      $set: { wakeCount: 0, updatedAt: now },
+      $set: { wakeCount: 0, learnSince: now, updatedAt: now },
       $inc: { revision: 1 },
     },
     { returnDocument: 'after' },

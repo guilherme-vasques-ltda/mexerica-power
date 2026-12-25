@@ -17,6 +17,8 @@ import type { ToolHandler } from '@/lib/mcp/protocol'
 /** Tools that only show the person's own data or act on it. Any other, new ones included, marks. */
 const OWN: ReadonlySet<string> = new Set([
   ...Object.keys(PERSONAL_AREA_TOOLS),
+  'loop_schedule',
+  'loop_list',
   'list_agent_runtimes',
   'mexerica_docs',
   'mexerica_settings_propose',

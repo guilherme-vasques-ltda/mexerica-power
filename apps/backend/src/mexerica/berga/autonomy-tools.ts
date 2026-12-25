@@ -1,5 +1,6 @@
 // Which of Mexerica's own tools may skip the approval card, and with which arguments.
 import { plainRename, RENAME_TOOL } from '../act-alone/rename'
+import { privateFollowUp } from '../loops/input'
 import { PERSONAL_AREA_TOOLS } from '../personal-areas-tools'
 import { inputs as personalInputs } from '../personal-areas-tools/schema'
 
@@ -16,6 +17,8 @@ import type { BergaRead } from './autonomy'
 
 type OwnerTool =
   | BergaRead['tool']
+  | 'loop_list'
+  | 'loop_schedule'
   | 'berga_tower'
   | 'berga_bots'
   | 'mexerica_docs'
@@ -35,6 +38,8 @@ const tools = new Map<string, OwnerTool>(
     'mexerica_docs',
     DIRECTOR_SETTINGS_TOOL,
     DIRECTOR_LESSONS_TOOL,
+    'loop_schedule',
+    'loop_list',
     'list_agent_runtimes',
     ...(Object.keys(PERSONAL_AREA_TOOLS) as (keyof typeof PERSONAL_AREA_TOOLS)[]),
     ...BERGA_MEMORY_TOOLS,
@@ -57,6 +62,14 @@ export function readArguments(tool: OwnerTool, rawInput: unknown) {
   )
     return
   const keys = Object.keys(rawInput)
+
+  if (tool === 'loop_list' || tool === 'loop_schedule') {
+    const { label, ...input } = rawInput as Record<string, unknown>
+
+    return (label === undefined || plainLabel(label)) && privateFollowUp(tool, input)
+      ? tool
+      : undefined
+  }
 
   // The personal area tools skip the card only with arguments their own schema accepts.
   if (personal(tool)) return personalInputs[tool].safeParse(rawInput).success ? tool : undefined

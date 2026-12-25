@@ -28,6 +28,7 @@ const TITLE_CHARS = 120
 export type DiagnosticCandidate = {
   sessionId: string
   taskTitle: string
+  projectId?: string
   lastHumanMessageId: string
   idleMinutes: number
   interrupted: boolean
@@ -118,6 +119,7 @@ function toCandidate(
 ): DiagnosticCandidate {
   return {
     sessionId: row.sessionId,
+    ...(row.mexericaProjectId ? { projectId: row.mexericaProjectId } : {}),
     taskTitle: clip(row.title || 'Untitled', TITLE_CHARS),
     lastHumanMessageId: parsed.lastHumanMessageId,
     idleMinutes: Math.max(1, Math.floor((now.getTime() - row.lastActiveAt.getTime()) / 60_000)),

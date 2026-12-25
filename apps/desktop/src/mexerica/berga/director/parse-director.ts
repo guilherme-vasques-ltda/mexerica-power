@@ -3,6 +3,7 @@
 import { isRaw, list, optional, strings, text } from '../parse-raw.ts'
 
 import {
+  DIRECTOR_DECISIONS,
   DIRECTOR_EFFORTS,
   DIRECTOR_ENGINES,
   DIRECTOR_LESSON_CONFIDENCES,
@@ -95,10 +96,18 @@ export function parseDirectorView(value: unknown): DirectorView {
     revision: value.revision,
     mode: pick(DIRECTOR_MODES, value.mode) ?? 'learning',
     autonomousReady: value.autonomousReady === true,
+    autonomousBlockedReason: pick(
+      ['disabled', 'paused', 'needs_auto_replies'] as const,
+      value.autonomousBlockedReason,
+    ),
     intervalMinutes: bounded(value.intervalMinutes, DIRECTOR_LIMITS.interval),
     dailyModelWakeLimit: bounded(value.dailyModelWakeLimit, DIRECTOR_LIMITS.modelWakes),
     dailyNoticeLimit: bounded(value.dailyNoticeLimit, DIRECTOR_LIMITS.notices),
     models: parseDirectorModels(value.models),
+    decisionModel: pick(DIRECTOR_DECISIONS, value.decisionModel),
+    decisionModels: DIRECTOR_DECISIONS.filter((name) =>
+      strings(value.decisionModels).includes(name),
+    ),
     focus: parseDirectorFocus(value.focus),
     offerOpenChat: value.offerOpenChat === true,
     role: (text(value.role) ?? '').slice(0, DIRECTOR_LIMITS.role),

@@ -37,7 +37,7 @@ export type Permission = {
   signal?: AbortSignal
 }
 
-/** Codex and Claude's dispatcher share these owner reads. Only My tasks can also write here. */
+/** Codex and Claude's dispatcher share these owner reads. Only My tasks and limited follow-ups can also write here. */
 const OWNER_CALLS = [
   'personal_tasks_list',
   'personal_task_create',
@@ -49,6 +49,8 @@ const OWNER_CALLS = [
   'berga_directory',
   'berga_tower',
   'berga_bots',
+  'loop_schedule',
+  'loop_list',
   'list_agent_runtimes',
 ] as const
 

@@ -5,37 +5,21 @@ import { db } from '@/lib/db'
 import { AppError } from '@/lib/errors'
 
 import { normalizeAutopilotScope } from './autopilot-settings-policy'
-import {
+import type {
+  AutopilotClaim,
+  AutopilotClassification,
+  AutopilotProposalDoc,
+  AutopilotProposalStatus,
+  AutopilotProposalView,
+} from './autopilot-types'
+import type { Scope } from './proposal-store'
+
+export {
   AUTOPILOT_CONFIDENCES,
   AUTOPILOT_REASON_CODES,
   AUTOPILOT_VERDICTS,
 } from './autopilot-types'
-
-import type {
-  AutopilotClaim,
-  AutopilotClassification,
-  AutopilotConfidence,
-  AutopilotDeliveryMode,
-  AutopilotProposalDoc,
-  AutopilotProposalStatus,
-  AutopilotProposalView,
-  AutopilotReasonCode,
-  AutopilotVerdict,
-} from './autopilot-types'
-import type { Scope } from './proposal-store'
-
-export { AUTOPILOT_CONFIDENCES, AUTOPILOT_REASON_CODES, AUTOPILOT_VERDICTS }
-export type {
-  AutopilotClaim,
-  AutopilotClassification,
-  AutopilotConfidence,
-  AutopilotDeliveryMode,
-  AutopilotProposalDoc,
-  AutopilotProposalStatus,
-  AutopilotProposalView,
-  AutopilotReasonCode,
-  AutopilotVerdict,
-}
+export type * from './autopilot-types'
 
 const DAY_MS = 86_400_000
 const RETENTION_MS = 30 * DAY_MS
@@ -111,7 +95,10 @@ export async function existingAutopilotIds(
 /** Atomically reserves one `(sessionId, lastHumanMessageId)` diagnosis for this caller. */
 export async function claimAutopilotAnalysis(
   scope: Scope,
-  input: { sessionId: string; lastHumanMessageId: string; taskTitle: string },
+  input: Pick<
+    AutopilotProposalDoc,
+    'sessionId' | 'lastHumanMessageId' | 'taskTitle' | 'projectId' | 'directorWake'
+  >,
   now = new Date(),
 ): Promise<AutopilotClaim> {
   const { teamId, userId } = normalizeAutopilotScope(scope)
@@ -119,6 +106,10 @@ export async function claimAutopilotAnalysis(
   const leaseId = randomUUID()
   const leaseUntil = new Date(now.getTime() + ANALYSIS_LEASE_MS)
   const purgeAt = new Date(now.getTime() + RETENTION_MS)
+  const context = {
+    ...(input.projectId ? { projectId: input.projectId } : {}),
+    ...(input.directorWake ? { directorWake: input.directorWake } : {}),
+  }
   const reclaimed = await autopilotProposals().updateOne(
     {
       _id: id,
@@ -127,7 +118,20 @@ export async function claimAutopilotAnalysis(
       status: 'analyzing',
       leaseUntil: { $lte: now },
     },
-    { $set: { taskTitle: input.taskTitle, leaseId, leaseUntil, updatedAt: now, purgeAt } },
+    {
+      $set: {
+        ...context,
+        taskTitle: input.taskTitle,
+        leaseId,
+        leaseUntil,
+        updatedAt: now,
+        purgeAt,
+      },
+      $unset: {
+        ...(!input.projectId ? { projectId: '' as const } : {}),
+        ...(!input.directorWake ? { directorWake: '' as const } : {}),
+      },
+    },
   )
 
   if (reclaimed.modifiedCount === 1) return { id, claimed: true, leaseId }
@@ -136,6 +140,7 @@ export async function claimAutopilotAnalysis(
       _id: id,
       teamId,
       userId,
+      ...context,
       sessionId: input.sessionId,
       lastHumanMessageId: input.lastHumanMessageId,
       taskTitle: input.taskTitle,

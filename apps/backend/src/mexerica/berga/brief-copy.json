@@ -80,6 +80,7 @@
     "askedDecision": "Asked for your decision",
     "failedOrStuck": "Failed or stuck",
     "suggestionReady": "Suggestion ready",
+    "sentAuto": "Sent automatically",
     "stoppedNeedsYou": "Stopped and need you",
     "finished": "Finished",
     "directorSeen": "Jobs you see in the Control tower that changed since the last look",
@@ -92,7 +93,13 @@
     "digestSlowed": {
       "one": "It comes every {n} day because the last ones were not opened.",
       "other": "It comes every {n} days because the last ones were not opened."
-    }
+    },
+    "mergeDone": "Merged",
+    "mergeClosed": "Closed",
+    "mergeOpen": "Open",
+    "mergeUnknown": "Unavailable",
+    "mergeWatch": "I’ll check {pr} in {min} min and tell you here when it merges.",
+    "mergePaused": "Paused"
   },
   "pt-BR": {
     "changedTitle": "Reunião alterada",
@@ -175,6 +182,7 @@
     "askedDecision": "Pediram sua decisão",
     "failedOrStuck": "Falharam ou travaram",
     "suggestionReady": "Com sugestão pronta",
+    "sentAuto": "Enviado automaticamente",
     "stoppedNeedsYou": "Parados que precisam de você",
     "finished": "Terminaram",
     "directorSeen": "Trabalhos que você vê na Torre e mudaram desde a última olhada",
@@ -187,7 +195,13 @@
     "digestSlowed": {
       "one": "Chega a cada {n} dia porque os últimos não foram abertos.",
       "other": "Chega a cada {n} dias porque os últimos não foram abertos."
-    }
+    },
+    "mergeDone": "Merge concluído",
+    "mergeClosed": "Fechada sem merge",
+    "mergeOpen": "Ainda aberta no fim do acompanhamento",
+    "mergeUnknown": "Não consegui confirmar o merge até o fim do acompanhamento",
+    "mergeWatch": "Vou conferir a {pr} em {min} min e avisar aqui quando o merge sair.",
+    "mergePaused": "Pausado"
   },
   "pt-PT": {
     "changedTitle": "Reunião alterada",
@@ -270,6 +284,7 @@
     "askedDecision": "Pediram a sua decisão",
     "failedOrStuck": "Falharam ou bloquearam",
     "suggestionReady": "Com sugestão pronta",
+    "sentAuto": "Enviado automaticamente",
     "stoppedNeedsYou": "Parados que precisam de si",
     "finished": "Terminaram",
     "directorSeen": "Trabalhos que vê na Torre e que mudaram desde a última verificação",
@@ -282,7 +297,13 @@
     "digestSlowed": {
       "one": "Chega a cada {n} dia porque os últimos não foram abertos.",
       "other": "Chega a cada {n} dias porque os últimos não foram abertos."
-    }
+    },
+    "mergeDone": "Mesclado",
+    "mergeClosed": "Fechado",
+    "mergeOpen": "Aberto",
+    "mergeUnknown": "Indisponível",
+    "mergeWatch": "Vou verificar a {pr} dentro de {min} min e avisar aqui quando for integrada.",
+    "mergePaused": "Pausado"
   },
   "es": {
     "changedTitle": "Reunión modificada",
@@ -365,6 +386,7 @@
     "askedDecision": "Pidieron tu decisión",
     "failedOrStuck": "Fallaron o se atascaron",
     "suggestionReady": "Con sugerencia lista",
+    "sentAuto": "Enviado automáticamente",
     "stoppedNeedsYou": "Parados que te necesitan",
     "finished": "Terminaron",
     "directorSeen": "Trabajos que ves en la Torre y que cambiaron desde la última revisión",
@@ -377,7 +399,13 @@
     "digestSlowed": {
       "one": "Llega cada {n} día porque no se abrieron los últimos.",
       "other": "Llega cada {n} días porque no se abrieron los últimos."
-    }
+    },
+    "mergeDone": "Fusionado",
+    "mergeClosed": "Cerrado",
+    "mergeOpen": "Abierto",
+    "mergeUnknown": "No disponible",
+    "mergeWatch": "Revisaré la {pr} en {min} min y te avisaré aquí cuando se integre.",
+    "mergePaused": "En pausa"
   },
   "es-AR": {
     "changedTitle": "Reunión modificada",
@@ -460,6 +488,7 @@
     "askedDecision": "Pidieron tu decisión",
     "failedOrStuck": "Fallaron o se atascaron",
     "suggestionReady": "Con sugerencia lista",
+    "sentAuto": "Enviado automáticamente",
     "stoppedNeedsYou": "Parados que te necesitan",
     "finished": "Terminaron",
     "directorSeen": "Trabajos que ves en la Torre y que cambiaron desde la última revisión",
@@ -472,7 +501,13 @@
     "digestSlowed": {
       "one": "Llega cada {n} día porque no se abrieron los últimos.",
       "other": "Llega cada {n} días porque no se abrieron los últimos."
-    }
+    },
+    "mergeDone": "Fusionado",
+    "mergeClosed": "Cerrado",
+    "mergeOpen": "Abierto",
+    "mergeUnknown": "No disponible",
+    "mergeWatch": "Voy a revisar la {pr} en {min} min y avisarte acá cuando se integre.",
+    "mergePaused": "En pausa"
   },
   "fr": {
     "changedTitle": "Réunion modifiée",
@@ -555,6 +590,7 @@
     "askedDecision": "Ont demandé votre décision",
     "failedOrStuck": "En échec ou bloqués",
     "suggestionReady": "Suggestion prête",
+    "sentAuto": "Envoyé automatiquement",
     "stoppedNeedsYou": "Arrêtés, ont besoin de vous",
     "finished": "Terminés",
     "directorSeen": "Travaux visibles dans la Tour qui ont changé depuis le dernier passage",
@@ -567,7 +603,13 @@
     "digestSlowed": {
       "one": "Il arrive tous les {n} jour, car les derniers n’ont pas été ouverts.",
       "other": "Il arrive tous les {n} jours, car les derniers n’ont pas été ouverts."
-    }
+    },
+    "mergeDone": "Fusionné",
+    "mergeClosed": "Fermé",
+    "mergeOpen": "Ouvert",
+    "mergeUnknown": "Indisponible",
+    "mergeWatch": "Je vérifierai la {pr} dans {min} min et vous préviendrai ici dès la fusion.",
+    "mergePaused": "En pause"
   },
   "it": {
     "changedTitle": "Riunione modificata",
@@ -650,6 +692,7 @@
     "askedDecision": "Hanno chiesto la tua decisione",
     "failedOrStuck": "Falliti o bloccati",
     "suggestionReady": "Suggerimento pronto",
+    "sentAuto": "Inviato automaticamente",
     "stoppedNeedsYou": "Fermi, hanno bisogno di te",
     "finished": "Terminati",
     "directorSeen": "Lavori che vedi nella Torre e che sono cambiati dall’ultimo controllo",
@@ -662,7 +705,13 @@
     "digestSlowed": {
       "one": "Arriva ogni {n} giorno perché gli ultimi non sono stati aperti.",
       "other": "Arriva ogni {n} giorni perché gli ultimi non sono stati aperti."
-    }
+    },
+    "mergeDone": "Uniti",
+    "mergeClosed": "Chiuso",
+    "mergeOpen": "Aperto",
+    "mergeUnknown": "Non disponibile",
+    "mergeWatch": "Controllerò la {pr} tra {min} min e ti avviserò qui quando sarà unita.",
+    "mergePaused": "In pausa"
   },
   "de": {
     "changedTitle": "Besprechung geändert",
@@ -745,6 +794,7 @@
     "askedDecision": "Bitten um deine Entscheidung",
     "failedOrStuck": "Fehlgeschlagen oder festgefahren",
     "suggestionReady": "Vorschlag bereit",
+    "sentAuto": "Automatisch gesendet",
     "stoppedNeedsYou": "Angehalten, brauchen dich",
     "finished": "Fertig",
     "directorSeen": "Jobs, die du im Kontrollturm siehst und die sich seit dem letzten Blick geändert haben",
@@ -757,7 +807,13 @@
     "digestSlowed": {
       "one": "Sie kommt alle {n} Tag, weil die letzten nicht geöffnet wurden.",
       "other": "Sie kommt alle {n} Tage, weil die letzten nicht geöffnet wurden."
-    }
+    },
+    "mergeDone": "Zusammengeführt",
+    "mergeClosed": "Geschlossen",
+    "mergeOpen": "Offen",
+    "mergeUnknown": "Nicht verfügbar",
+    "mergeWatch": "Ich prüfe {pr} in {min} Min. und melde mich hier nach dem Merge.",
+    "mergePaused": "Angehalten"
   },
   "pl": {
     "changedTitle": "Spotkanie zmienione",
@@ -846,6 +902,7 @@
     "askedDecision": "Proszą o twoją decyzję",
     "failedOrStuck": "Nieudane lub zablokowane",
     "suggestionReady": "Z gotową sugestią",
+    "sentAuto": "Wysyłane automatycznie",
     "stoppedNeedsYou": "Zatrzymane, potrzebują ciebie",
     "finished": "Zakończone",
     "directorSeen": "Zadania botów widoczne w Wieży kontrolnej, które zmieniły się od ostatniego przeglądu",
@@ -862,7 +919,13 @@
       "few": "Przychodzi co {n} dni, bo ostatnie nie zostały otwarte.",
       "many": "Przychodzi co {n} dni, bo ostatnie nie zostały otwarte.",
       "other": "Przychodzi co {n} dnia, bo ostatnie nie zostały otwarte."
-    }
+    },
+    "mergeDone": "Połączone",
+    "mergeClosed": "Zamknięte",
+    "mergeOpen": "Otwórz",
+    "mergeUnknown": "Niedostępne",
+    "mergeWatch": "Sprawdzę {pr} za {min} min i powiadomię Cię tutaj po scaleniu.",
+    "mergePaused": "Wstrzymano"
   },
   "ru": {
     "changedTitle": "Встреча изменена",
@@ -951,6 +1014,7 @@
     "askedDecision": "Просят вашего решения",
     "failedOrStuck": "С ошибкой или застряли",
     "suggestionReady": "Есть готовый совет",
+    "sentAuto": "Отправлено автоматически",
     "stoppedNeedsYou": "Остановлены, нужны вы",
     "finished": "Завершены",
     "directorSeen": "Работы, которые вы видите в Диспетчерской вышке и которые изменились с прошлого просмотра",
@@ -967,7 +1031,13 @@
       "few": "Приходит раз в {n} дня, потому что последние не были открыты.",
       "many": "Приходит раз в {n} дней, потому что последние не были открыты.",
       "other": "Приходит раз в {n} дня, потому что последние не были открыты."
-    }
+    },
+    "mergeDone": "Объединено",
+    "mergeClosed": "Закрыто",
+    "mergeOpen": "Открыть",
+    "mergeUnknown": "Недоступно",
+    "mergeWatch": "Проверю {pr} через {min} мин и сообщу здесь о слиянии.",
+    "mergePaused": "Приостановлено"
   },
   "uk": {
     "changedTitle": "Зустріч змінено",
@@ -1056,6 +1126,7 @@
     "askedDecision": "Просять вашого рішення",
     "failedOrStuck": "З помилкою або застрягли",
     "suggestionReady": "Є готова порада",
+    "sentAuto": "Надсилається автоматично",
     "stoppedNeedsYou": "Зупинені, потребують вас",
     "finished": "Завершені",
     "directorSeen": "Роботи, які ви бачите в Диспетчерській вежі та які змінилися з останнього перегляду",
@@ -1072,7 +1143,13 @@
       "few": "Надходить раз на {n} дні, бо останні не було відкрито.",
       "many": "Надходить раз на {n} днів, бо останні не було відкрито.",
       "other": "Надходить раз на {n} дня, бо останні не було відкрито."
-    }
+    },
+    "mergeDone": "Об'єднано",
+    "mergeClosed": "Закрито",
+    "mergeOpen": "відкритий",
+    "mergeUnknown": "Недоступний",
+    "mergeWatch": "Перевірю {pr} через {min} хв і повідомлю тут про злиття.",
+    "mergePaused": "Призупинено"
   },
   "hi": {
     "changedTitle": "मीटिंग बदली गई",
@@ -1155,6 +1232,7 @@
     "askedDecision": "आपका निर्णय माँगा",
     "failedOrStuck": "विफल या अटके हुए",
     "suggestionReady": "सुझाव तैयार",
+    "sentAuto": "स्वचालित रूप से भेजा गया",
     "stoppedNeedsYou": "रुके हुए, आपकी ज़रूरत है",
     "finished": "समाप्त",
     "directorSeen": "नियंत्रण टावर में दिखने वाले काम जो पिछली जाँच के बाद बदले",
@@ -1167,7 +1245,13 @@
     "digestSlowed": {
       "one": "यह हर {n} दिन में आता है, क्योंकि पिछले सारांश नहीं खोले गए।",
       "other": "यह हर {n} दिनों में आता है, क्योंकि पिछले सारांश नहीं खोले गए।"
-    }
+    },
+    "mergeDone": "विलय",
+    "mergeClosed": "बंद",
+    "mergeOpen": "खुला",
+    "mergeUnknown": "अनुपलब्ध",
+    "mergeWatch": "मैं {min} मिनट में {pr} की जाँच करूँगा और मर्ज होने पर यहीं बताऊँगा।",
+    "mergePaused": "रुका हुआ"
   },
   "bn": {
     "changedTitle": "মিটিং পরিবর্তিত হয়েছে",
@@ -1250,6 +1334,7 @@
     "askedDecision": "আপনার সিদ্ধান্ত চেয়েছে",
     "failedOrStuck": "ব্যর্থ বা আটকে আছে",
     "suggestionReady": "পরামর্শ প্রস্তুত",
+    "sentAuto": "স্বয়ংক্রিয়ভাবে পাঠানো হয়েছে",
     "stoppedNeedsYou": "থেমে আছে, আপনাকে দরকার",
     "finished": "শেষ হয়েছে",
     "directorSeen": "কন্ট্রোল টাওয়ারে আপনি যে কাজ দেখেন এবং শেষবার দেখার পর বদলেছে",
@@ -1262,7 +1347,13 @@
     "digestSlowed": {
       "one": "এটি {n} দিন পরপর আসে, কারণ শেষেরগুলো খোলা হয়নি।",
       "other": "এটি {n} দিন পরপর আসে, কারণ শেষেরগুলো খোলা হয়নি।"
-    }
+    },
+    "mergeDone": "একত্রিত হয়েছে",
+    "mergeClosed": "বন্ধ",
+    "mergeOpen": "খোলা",
+    "mergeUnknown": "অনুপলব্ধ",
+    "mergeWatch": "{min} মিনিট পর {pr} দেখব এবং মার্জ হলে এখানেই জানাব।",
+    "mergePaused": "বিরতি দেওয়া হয়েছে"
   },
   "ur": {
     "changedTitle": "ملاقات تبدیل ہو گئی",
@@ -1345,6 +1436,7 @@
     "askedDecision": "آپ کا فیصلہ مانگا",
     "failedOrStuck": "ناکام یا اٹکے ہوئے",
     "suggestionReady": "تجویز تیار",
+    "sentAuto": "خود بخود بھیج دیا گیا",
     "stoppedNeedsYou": "رکے ہوئے، آپ کی ضرورت ہے",
     "finished": "ختم ہوئے",
     "directorSeen": "کنٹرول ٹاور میں نظر آنے والے کام جو پچھلی نظر کے بعد تبدیل ہوئے",
@@ -1357,7 +1449,13 @@
     "digestSlowed": {
       "one": "یہ ہر {n} دن بعد آتا ہے کیونکہ پچھلے خلاصے نہیں کھولے گئے۔",
       "other": "یہ ہر {n} دن بعد آتا ہے کیونکہ پچھلے خلاصے نہیں کھولے گئے۔"
-    }
+    },
+    "mergeDone": "ضم ہو گیا",
+    "mergeClosed": "بند",
+    "mergeOpen": "کھولیں",
+    "mergeUnknown": "دستیاب نہیں",
+    "mergeWatch": "میں {min} منٹ بعد {pr} دیکھوں گا اور ضم ہونے پر یہیں اطلاع دوں گا۔",
+    "mergePaused": "روک دیا گیا"
   },
   "gn": {
     "changedTitle": "Atyguasu oñemoambue",
@@ -1440,6 +1538,7 @@
     "askedDecision": "Ojerure nde decisión",
     "failedOrStuck": "Ojavy térã ojejoko",
     "suggestionReady": "Ñe’ẽme’ẽ oĩmbáva",
+    "sentAuto": "Oñemondóva ijeheguiete",
     "stoppedNeedsYou": "Opyta ha oikotevẽ nderehe",
     "finished": "Opapáva",
     "directorSeen": "Tembiapo rehecháva Torre de control-pe ha oñemoambuéva pe jehecha paha guive",
@@ -1452,7 +1551,13 @@
     "digestSlowed": {
       "one": "Ou {n} ára javeve, noñembojurujái rupi umi ipahague.",
       "other": "Ou {n} ára javeve, noñembojurujái rupi umi ipahague."
-    }
+    },
+    "mergeDone": "Oñembojoaju",
+    "mergeClosed": "Oñemboty",
+    "mergeOpen": "Ojepe’a",
+    "mergeUnknown": "Ndojeguerekói",
+    "mergeWatch": "Ahecháta {pr} {min} aravo’i rire ha romomarandúta ko’ápe oñembojoajúvo.",
+    "mergePaused": "Opytu’u’imi"
   },
   "id": {
     "changedTitle": "Rapat berubah",
@@ -1532,6 +1637,7 @@
     "askedDecision": "Meminta keputusan Anda",
     "failedOrStuck": "Gagal atau macet",
     "suggestionReady": "Saran siap",
+    "sentAuto": "Terkirim otomatis",
     "stoppedNeedsYou": "Berhenti dan membutuhkan Anda",
     "finished": "Selesai",
     "directorSeen": "Pekerjaan yang Anda lihat di Menara kendali dan berubah sejak pemeriksaan terakhir",
@@ -1542,7 +1648,13 @@
     },
     "digestSlowed": {
       "other": "Datang setiap {n} hari karena yang terakhir tidak dibuka."
-    }
+    },
+    "mergeDone": "Di-merge",
+    "mergeClosed": "Ditutup",
+    "mergeOpen": "Terbuka",
+    "mergeUnknown": "Tidak tersedia",
+    "mergeWatch": "Saya akan memeriksa {pr} dalam {min} menit dan memberi tahu di sini saat sudah digabung.",
+    "mergePaused": "Dijeda"
   },
   "ja": {
     "changedTitle": "会議が変更されました",
@@ -1622,6 +1734,7 @@
     "askedDecision": "あなたの判断を求めています",
     "failedOrStuck": "失敗または停滞",
     "suggestionReady": "提案あり",
+    "sentAuto": "自動送信",
     "stoppedNeedsYou": "停止中、対応が必要",
     "finished": "終了",
     "directorSeen": "管制塔に表示され、前回の確認から変わったジョブ",
@@ -1632,7 +1745,13 @@
     },
     "digestSlowed": {
       "other": "最近のまとめが開かれていないため、{n}日ごとに届きます。"
-    }
+    },
+    "mergeDone": "マージ済み",
+    "mergeClosed": "クローズ",
+    "mergeOpen": "オープン",
+    "mergeUnknown": "利用不可",
+    "mergeWatch": "{min} 分後に {pr} を確認し、マージされたらここでお知らせします。",
+    "mergePaused": "一時停止中"
   },
   "ko": {
     "changedTitle": "회의가 변경됨",
@@ -1712,6 +1831,7 @@
     "askedDecision": "결정을 요청함",
     "failedOrStuck": "실패했거나 막힘",
     "suggestionReady": "제안 준비됨",
+    "sentAuto": "자동 전송됨",
     "stoppedNeedsYou": "멈춤, 확인 필요",
     "finished": "끝남",
     "directorSeen": "관제탑에서 볼 수 있고 마지막 확인 이후 바뀐 작업",
@@ -1722,7 +1842,13 @@
     },
     "digestSlowed": {
       "other": "최근 요약을 열지 않아 {n}일마다 옵니다."
-    }
+    },
+    "mergeDone": "병합됨",
+    "mergeClosed": "닫힘",
+    "mergeOpen": "열림",
+    "mergeUnknown": "사용할 수 없음",
+    "mergeWatch": "{min}분 후 {pr} 상태를 확인하고 병합되면 여기에 알려 드릴게요.",
+    "mergePaused": "일시 중지됨"
   },
   "th": {
     "changedTitle": "การประชุมมีการเปลี่ยนแปลง",
@@ -1802,6 +1928,7 @@
     "askedDecision": "ขอการตัดสินใจจากคุณ",
     "failedOrStuck": "ล้มเหลวหรือติดขัด",
     "suggestionReady": "มีคำแนะนำพร้อม",
+    "sentAuto": "ส่งอัตโนมัติแล้ว",
     "stoppedNeedsYou": "หยุดอยู่และต้องการคุณ",
     "finished": "เสร็จสิ้น",
     "directorSeen": "งานที่คุณเห็นในหอควบคุมและเปลี่ยนไปตั้งแต่การตรวจครั้งก่อน",
@@ -1812,7 +1939,13 @@
     },
     "digestSlowed": {
       "other": "มาทุก {n} วันเพราะไม่ได้เปิดสรุปล่าสุด"
-    }
+    },
+    "mergeDone": "ผสานแล้ว",
+    "mergeClosed": "ปิดแล้ว",
+    "mergeOpen": "เปิดอยู่",
+    "mergeUnknown": "ไม่พร้อมใช้งาน",
+    "mergeWatch": "ฉันจะตรวจสอบ {pr} ในอีก {min} นาทีและแจ้งที่นี่เมื่อรวมแล้ว",
+    "mergePaused": "หยุดชั่วคราว"
   },
   "zh-Hans": {
     "changedTitle": "会议有变动",
@@ -1892,6 +2025,7 @@
     "askedDecision": "请你决定",
     "failedOrStuck": "失败或卡住",
     "suggestionReady": "已有建议",
+    "sentAuto": "已自动发送",
     "stoppedNeedsYou": "已停下,需要你",
     "finished": "已结束",
     "directorSeen": "你在控制塔中能看到、且自上次查看后有变化的工作",
@@ -1902,7 +2036,13 @@
     },
     "digestSlowed": {
       "other": "由于最近的摘要没有打开，现在每 {n} 天送达一次。"
-    }
+    },
+    "mergeDone": "已合并",
+    "mergeClosed": "已关闭",
+    "mergeOpen": "打开",
+    "mergeUnknown": "不可用",
+    "mergeWatch": "我会在 {min} 分钟后检查 {pr}，合并后在这里通知你。",
+    "mergePaused": "已暂停"
   },
   "zh-Hant": {
     "changedTitle": "會議有變動",
@@ -1982,6 +2122,7 @@
     "askedDecision": "請你決定",
     "failedOrStuck": "失敗或卡住",
     "suggestionReady": "已有建議",
+    "sentAuto": "已自動傳送",
     "stoppedNeedsYou": "已停下,需要你",
     "finished": "已結束",
     "directorSeen": "你在控制塔中能看到、且自上次查看後有變化的工作",
@@ -1992,6 +2133,12 @@
     },
     "digestSlowed": {
       "other": "由於最近的摘要沒有開啟，現在每 {n} 天送達一次。"
-    }
+    },
+    "mergeDone": "已合併",
+    "mergeClosed": "已關閉",
+    "mergeOpen": "開啟中",
+    "mergeUnknown": "無法使用",
+    "mergeWatch": "我會在 {min} 分鐘後檢查 {pr}，合併後在這裡通知你。",
+    "mergePaused": "已暫停"
   }
 }

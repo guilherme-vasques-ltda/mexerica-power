@@ -1,5 +1,7 @@
 // The Director mode's contract with the server (MEP-993): the window's view, its log and lessons.
 
+export const DIRECTOR_DECISIONS = ['gemini', 'jev'] as const
+export type DirectorDecision = (typeof DIRECTOR_DECISIONS)[number]
 export const DIRECTOR_MODES = ['off', 'learning', 'autonomous'] as const
 export type DirectorMode = (typeof DIRECTOR_MODES)[number]
 
@@ -74,10 +76,13 @@ export type DirectorView = {
   revision: number
   mode: DirectorMode
   autonomousReady: boolean
+  autonomousBlockedReason?: 'disabled' | 'paused' | 'needs_auto_replies'
   intervalMinutes: number
   dailyModelWakeLimit: number
   dailyNoticeLimit: number
   models: DirectorModel[]
+  decisionModel?: DirectorDecision
+  decisionModels?: DirectorDecision[]
   focus: DirectorFocus
   offerOpenChat: boolean
   role: string
@@ -97,6 +102,7 @@ export type DirectorSettingsPatch = {
   dailyModelWakeLimit?: number
   dailyNoticeLimit?: number
   models?: DirectorModel[]
+  decisionModel?: DirectorDecision | null
   focus?: DirectorFocus
   offerOpenChat?: boolean
   role?: string | null

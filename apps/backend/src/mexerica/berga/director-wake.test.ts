@@ -109,8 +109,10 @@ describe('Director wake', () => {
 
     expect(calls).toEqual(['a'])
     expect(out.outcome).toBe('proposed')
-    expect(out.summary?.lines.find((l) => l.sessionId === 'a')?.verdict).toBe('unblocked')
-    expect(out.seen?.map((e) => e.sessionId).sort()).toEqual(['a', 'b', 'shared'])
+    expect(out.summary?.lines.find((l) => l.sessionId === 'a')?.verdict).toBe('needs_you')
+    expect(out.seen?.map((e) => e.sessionId).sort()).toEqual(['a', 'shared'])
+    await runDirectorWake(scope, doc({ seen: out.seen }), { sweep: false }, deps)
+    expect(calls).toEqual(['a', 'b'])
   })
 
   test('the daily cap and the usage guard keep the model out but still summarize', async () => {
@@ -124,6 +126,7 @@ describe('Director wake', () => {
 
     expect(capped.calls).toEqual([])
     expect(atCap.skipReason).toBe('daily_limit')
+    expect(atCap.seen).toEqual([])
     expect(atCap.summary?.lines).toHaveLength(1)
     const busy = harness([own('a')], { usageShare: () => Promise.resolve(0.85) })
     const guarded = await runDirectorWake(scope, doc(), { sweep: false }, busy.deps)

@@ -12,13 +12,13 @@ import {
   recordAutopilotAudit,
   releaseAutopilotSend,
 } from './autopilot-audit'
+import { recheckAutoDeliveryAllowed } from './autopilot-auto-consent'
 import { consumeAutoAuthorization, verifyAutoAuthorization } from './autopilot-auto-policy'
 import {
   busyRefusal,
   conversationRefusal,
   inspectDeliverySafety,
   normalizeReplyText,
-  recheckAutoDeliveryAllowed,
   refuseClaimed,
   rejectDuplicate,
   staleRefusal,

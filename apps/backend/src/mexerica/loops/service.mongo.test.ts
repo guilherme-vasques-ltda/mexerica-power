@@ -4,14 +4,16 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test'
 import { ObjectId } from 'mongodb'
 
-import { agentConversations } from '@/lib/agent/db/shared'
+import { agentConversations, agentMessages } from '@/lib/agent/db/shared'
+import { deliverDueReminders } from '@/lib/agent/reminder-delivery'
 import { reminders, setupReminderIndexes } from '@/lib/agent/reminders'
 import { agentTokenUsage } from '@/lib/agent/token-usage-db'
 import { closeDb, connectDb } from '@/lib/db'
 import { teams } from '@/lib/identity/shared'
 
-import { MAX_LOOPS_PER_BOT } from './policy'
 import { advanceLoops, CHECK_TURN_SOURCE, countLoopTokens } from './advance'
+import { checkMerge } from './merge'
+import { MAX_LOOPS_PER_BOT } from './policy'
 import { listLoops, pauseLoop, removeLoop, resumeLoop, scheduleLoop, settleLoop } from './service'
 import { loops, setupLoopIndexes } from './store'
 
@@ -83,9 +85,108 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Loops', () => {
     await reminders().deleteMany({ userId })
     await agentTokenUsage().deleteMany({ sessionId: { $in: [sessionId, otherSession] } })
     await agentConversations().deleteMany({ sessionId: { $in: [sessionId, otherSession] } })
+    await agentMessages().deleteMany({ sessionId })
     await teams().deleteOne({ _id: teamId })
     await closeDb()
   })
+
+  const url = 'https://github.com/demo/site/pull/42'
+
+  async function follow(maxChecks = 8) {
+    const link = {
+      id: 'pr42',
+      key: 'github/22/42',
+      integrationId: '22',
+      provider: 'github',
+      resourceId: '42',
+      number: 42,
+      title: 'Example',
+      url,
+      state: 'open',
+      linkedAt: T0.toISOString(),
+    } as const
+
+    await agentConversations().updateOne(
+      { sessionId },
+      { $set: { generalAccess: 'none', linkedResources: [link] } },
+    )
+
+    return scheduleLoop(
+      {
+        ...owner,
+        sessionId,
+        agentCaller: true,
+        requestedBy: userId,
+        locale: 'pt-BR',
+        request: { reason: 'PR 42', check: 'Tell me when merged', mergeUrl: url, maxChecks },
+      },
+      T0,
+    )
+  }
+  const alarmOf = async (loop: { reminderId?: string }) =>
+    (await reminders().findOne({ _id: new ObjectId(loop.reminderId) }))!
+
+  test('a linked PR retries without a model, saves the merge once and stops, including after restart', async () => {
+    const loop = await follow()
+
+    expect((await follow())._id).toEqual(loop._id)
+    expect(await reminders().countDocuments({ sessionId })).toBe(1)
+    const first = await alarmOf(loop)
+
+    expect(first.dedupeKey).toStartWith('loop-merge-')
+    await checkMerge(first, minutes(15), async () => 'open')
+    await advanceLoops(minutes(15))
+    const next = await reload(loop._id)
+
+    expect(next).toMatchObject({ gateSkips: 1, checks: 0, tokens: 0, nextCheckAt: minutes(30) })
+    const due = await alarmOf(next)
+    const completed = await checkMerge(due, minutes(30), async () => 'merged')
+
+    expect(completed?.text).toBe('PR #42 · Merge concluído')
+    const pushes: string[] = []
+
+    for (const minute of [30, 60]) {
+      await deliverDueReminders(minutes(minute), (_users, notice) => {
+        pushes.push(notice.body)
+      })
+      await advanceLoops(minutes(minute))
+    }
+    expect(pushes).toEqual([completed!.text])
+    expect(
+      await agentMessages().countDocuments({
+        sessionId,
+        messageId: 'reminder-' + due._id.toHexString(),
+      }),
+    ).toBe(1)
+    expect((await reload(loop._id)).status).toBe('resolved')
+    expect(await reminders().countDocuments({ sessionId, status: 'pending' })).toBe(0)
+  })
+  test('unlinked URLs fail, and a cancellation during a lookup wins', async () => {
+    await expect(schedule({ mergeUrl: url + '1' })).rejects.toThrow('exact link')
+    const loop = await follow()
+    const due = await alarmOf(loop)
+
+    await checkMerge(due, minutes(15), async () => {
+      await removeLoop(owner, loop._id.toHexString(), minutes(15))
+
+      return 'merged'
+    })
+    expect((await reload(loop._id)).status).toBe('cancelled')
+    expect((await alarmOf(loop)).status).toBe('cancelled')
+  })
+  for (const state of ['open', 'closed', 'error'])
+    test('last check never reports a merge on ' + state, async () => {
+      const loop = await follow(1)
+      const end = await checkMerge(await alarmOf(loop), minutes(15), async () => {
+        if (state === 'error') throw new Error('offline')
+
+        return state
+      })
+
+      expect(end?.text).not.toContain('Merge concluído')
+      expect(end?.kind).toBe('text')
+      expect((await reload(loop._id)).status).toBe(state === 'closed' ? 'resolved' : 'exhausted')
+    })
 
   test('scheduling puts the first check in the conversation as an alarm it set itself', async () => {
     const loop = await schedule({ inMinutes: 30 })

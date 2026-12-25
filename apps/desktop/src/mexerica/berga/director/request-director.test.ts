@@ -159,3 +159,9 @@ test('lessons are checked before they leave', () => {
   assert.throws(() => run({ kind: 'directorEditLesson', id: 'l1', lesson: { evidence: ' ' } }))
   assert.throws(() => run({ kind: 'directorEditLesson', id: 'l1', lesson: {} }))
 })
+
+test('the optional veto provider can be selected or cleared, never set to an arbitrary address', () => {
+  for (const decisionModel of ['gemini', 'jev', null])
+    assert.deepEqual(save({ decisionModel }).body, { revision: 1, decisionModel })
+  assert.throws(() => save({ decisionModel: 'other' }))
+})

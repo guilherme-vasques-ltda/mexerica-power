@@ -10,7 +10,7 @@ import { normalizeRuntimeError, raceDeadline } from './autopilot-gateway'
 
 import type { SendClaim } from './autopilot-audit'
 import type { AuditSink } from './autopilot-deliver-safety'
-import type { AutopilotDeliveryMode } from './autopilot-store'
+import type { AutopilotDeliveryMode, AutopilotSendResult } from './autopilot-store'
 import type { Scope } from './proposal-store'
 import type { AgentConversation, AgentMessage } from '@/lib/agent/db'
 import type { AgentRunOutcome, TriggerRunParams } from '@/lib/agent/turn-runner'
@@ -19,14 +19,7 @@ import type { UIMessage } from 'ai'
 export const AUTOPILOT_ASSISTED_SENDER_ID = 'berga-autopilot:assisted'
 export { AUTOPILOT_AUTO_SENDER_ID } from '@/lib/agent/message-system-sender'
 
-export type AutopilotSendResult = {
-  ok: true
-  id: string
-  sessionId: string
-  messageId: string
-  sentAt: string
-  mode: AutopilotDeliveryMode
-}
+export type { AutopilotSendResult } from './autopilot-types'
 
 export type TurnLaunchDeps = AuditSink & {
   acceptTimeoutMs: number
@@ -49,17 +42,17 @@ export type TurnContext = {
 const sentOutcome = (mode: AutopilotDeliveryMode) =>
   mode === 'auto' ? 'sent_auto' : 'sent_assisted'
 
+function receipt({ mode, messageId, replyText, claim }: TurnContext) {
+  const acceptedSuggestion = mode === 'assisted' && replyText === claim.proposal.suggestedReply
+
+  return { mode, messageId, acceptedSuggestion }
+}
+
 async function safeCompleteSend(ctx: TurnContext): Promise<void> {
-  const { deps, scope, claim, mode, messageId } = ctx
+  const { deps, scope, claim } = ctx
 
   try {
-    await deps.completeSend(
-      scope,
-      claim.proposal._id,
-      claim.sendLeaseId,
-      { messageId, mode },
-      deps.now(),
-    )
+    await deps.completeSend(scope, claim.proposal._id, claim.sendLeaseId, receipt(ctx), deps.now())
   } catch (error) {
     logError('mexerica.berga.autopilot_complete_send_failed', error, {
       team_id: scope.teamId,
@@ -277,7 +270,7 @@ export async function startClaimedTurn(
   }
   const sentAt = deps.now()
 
-  await deps.completeSend(scope, proposal._id, sendLeaseId, { messageId, mode }, sentAt)
+  await deps.completeSend(scope, proposal._id, sendLeaseId, receipt(ctx), sentAt)
   await safeAudit(
     deps,
     scope,
