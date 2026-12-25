@@ -5,7 +5,7 @@
   "checks": [
     {
       "id": "pt-only",
-      "run": "node $EVAL_DIR/checks/has.mjs 'locales/pt-BR.json' 'Turn into a Task.: .Virar Trabalho'",
+      "run": "node $EVAL_DIR/checks/has.mjs '**locales/pt-BR.json' 'Turn into a Task\": \"Virar Trabalho'",
       "weight": 3,
       "gate": true
     },

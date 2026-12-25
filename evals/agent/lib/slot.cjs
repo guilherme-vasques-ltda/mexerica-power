@@ -8,8 +8,9 @@ const path = require('node:path')
 
 const GB = 2 ** 30
 const LEFT_FOR_THE_REST = 3.5 * GB
-const budget =
-  Number(process.env.AGENT_EVAL_HEAVY_GB || 0) * GB || os.totalmem() - LEFT_FOR_THE_REST
+// A container's own limit counts, not only the memory of the machine.
+const memory = Math.min(os.totalmem(), process.constrainedMemory() || Infinity)
+const budget = Number(process.env.AGENT_EVAL_HEAVY_GB || 0) * GB || memory - LEFT_FOR_THE_REST
 const queue = process.env.AGENT_EVAL_LOCKS || '/var/tmp/agent-eval-queue'
 const real = [`${process.argv[1]}.real`, ...process.argv.slice(2)]
 // config.json warms this file up; resuming from it gives the same errors sooner.

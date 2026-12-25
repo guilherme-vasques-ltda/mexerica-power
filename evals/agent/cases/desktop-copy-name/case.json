@@ -5,7 +5,7 @@
   "checks": [
     {
       "id": "feature",
-      "run": "node $EVAL_DIR/checks/has.mjs 'apps/desktop/src/.*tsx?$' 'title' 'copied'",
+      "run": "node $EVAL_DIR/checks/has.mjs 'apps/desktop/src/**' 'title' 'copied'",
       "weight": 2,
       "gate": true
     },

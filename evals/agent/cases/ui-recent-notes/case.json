@@ -5,7 +5,7 @@
   "checks": [
     {
       "id": "feature",
-      "run": "node $EVAL_DIR/checks/has.mjs 'apps/desktop/src/.*tsx?$' 'projectNotesQuery' '<button|<Button|MenuItem'",
+      "run": "node $EVAL_DIR/checks/has.mjs 'apps/desktop/src/**' 'projectNotesQuery' '<button|<Button|MenuItem'",
       "weight": 2,
       "gate": true
     },

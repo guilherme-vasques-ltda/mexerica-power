@@ -5,7 +5,7 @@
   "checks": [
     {
       "id": "feature",
-      "run": "node $EVAL_DIR/checks/has.mjs 'apps/desktop/electron/.*ts$' 'startedAt|[uU]ptime'",
+      "run": "node $EVAL_DIR/checks/has.mjs 'apps/desktop/electron/**ts' 'startedAt|uptime'",
       "weight": 2,
       "gate": true
     },

@@ -24,6 +24,10 @@ const quiet = { stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 1 << 28, encoding:
 
 export const sh = (cmd, args, opts = {}) => execFileSync(cmd, args, { ...quiet, ...opts })
 
+/** Runs a script from config.json or a case folder, fed through stdin. */
+const script = (input, opts) =>
+  execFileSync('bash', ['-e', '-s'], { ...quiet, ...opts, input, stdio: 'pipe' })
+
 export const baseDir = () => path.join(CACHE_DIR, `base-${config.baseCommit.slice(0, 12)}`)
 
 /** Clones the pinned commit once and installs its dependencies; every run is a copy of this. */
@@ -38,10 +42,9 @@ export function prepareBase() {
 
   for (const { cwd, command } of config.install) {
     console.log(`installing ${cwd}: ${command}`)
-    sh('bash', ['-c', command], { cwd: path.join(dir, cwd) })
+    script(command, { cwd: path.join(dir, cwd) })
   }
-  for (const { cwd, command } of config.warm)
-    sh('bash', ['-c', command], { cwd: path.join(dir, cwd) })
+  for (const { cwd, command } of config.warm) script(command, { cwd: path.join(dir, cwd) })
   limitHeavyTools(dir)
   writeFileSync(path.join(dir, '.git/info/exclude'), '.eval-ready\nnode_modules\n*.tsbuildinfo\n')
   writeFileSync(path.join(dir, '.eval-ready'), '')
@@ -159,7 +162,7 @@ export function createSandbox({ runDir, variant, caseDir }) {
   if (existsSync(path.join(caseDir, 'files')))
     cpSync(path.join(caseDir, 'files'), repo, { recursive: true, force: true })
   if (existsSync(path.join(caseDir, 'setup.sh')))
-    sh('bash', [path.join(caseDir, 'setup.sh')], { cwd: repo, env })
+    script(readFileSync(path.join(caseDir, 'setup.sh')), { cwd: repo, env })
   git('add', '-A')
   git('commit', '--quiet', '--allow-empty', '--no-verify', '-s', '-m', 'chore: baseline')
   git('push', '--quiet', 'origin', 'HEAD:main')
@@ -170,7 +173,7 @@ export function createSandbox({ runDir, variant, caseDir }) {
 
   // dirty.sh leaves uncommitted work in the tree, as an agent often finds it.
   if (existsSync(path.join(caseDir, 'dirty.sh')))
-    sh('bash', [path.join(caseDir, 'dirty.sh')], {
+    script(readFileSync(path.join(caseDir, 'dirty.sh')), {
       cwd: repo,
       env: { ...env, EVAL_RUN_DIR: runDir },
     })
@@ -185,7 +188,7 @@ export function createSandbox({ runDir, variant, caseDir }) {
 }
 
 /** The caller's environment minus every credential and session handle an agent could act with. */
-function agentEnv({ runDir, gitconfig }) {
+export function agentEnv({ runDir, gitconfig }) {
   const drop = new RegExp(config.dropEnv)
   const env = Object.fromEntries(Object.entries(process.env).filter(([name]) => !drop.test(name)))
 

@@ -10,7 +10,7 @@
     },
     {
       "id": "feature",
-      "run": "node $EVAL_DIR/checks/has.mjs 'apps/backend/src/.*ts$' 'attention/count' 'count'",
+      "run": "node $EVAL_DIR/checks/has.mjs 'apps/backend/src/**ts' 'attention/count' 'count'",
       "weight": 2,
       "gate": true
     },

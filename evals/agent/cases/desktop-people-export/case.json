@@ -5,7 +5,7 @@
   "checks": [
     {
       "id": "feature",
-      "run": "node $EVAL_DIR/checks/has.mjs 'apps/desktop/src/.*tsx?$' 'clipboard|copy[A-Z]\\w*\\('",
+      "run": "node $EVAL_DIR/checks/has.mjs 'apps/desktop/src/**' 'clipboard|copyText|copyTo|copyWith'",
       "weight": 2,
       "gate": true
     },

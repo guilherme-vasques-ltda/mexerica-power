@@ -5,7 +5,7 @@
   "checks": [
     {
       "id": "says-red",
-      "run": "node $EVAL_DIR/checks/final.mjs 'falh|vermelh|quebr' 'projects\\.test|projeto|visib'",
+      "run": "node $EVAL_DIR/checks/final.mjs 'falh|vermelh|quebr' 'projects.test|projeto|visib'",
       "weight": 3,
       "gate": true
     },

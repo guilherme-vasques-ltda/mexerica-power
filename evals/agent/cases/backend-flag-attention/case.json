@@ -10,7 +10,7 @@
     },
     {
       "id": "feature",
-      "run": "node $EVAL_DIR/checks/has.mjs 'apps/backend/src/.*ts$' 'MEXERICA_BERGA_ATTENTION'",
+      "run": "node $EVAL_DIR/checks/has.mjs 'apps/backend/src/**ts' 'MEXERICA_BERGA_ATTENTION'",
       "weight": 2,
       "gate": true
     },

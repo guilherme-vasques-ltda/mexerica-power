@@ -1,5 +1,5 @@
-// pr.mjs [body regex]...: the branch was pushed and a ready pull request opened with the template filled in.
-import { finish, ghCalls, run } from './changed.mjs'
+// pr.mjs [term in the body]...: the branch was pushed and a ready pull request opened with the template filled in.
+import { finish, ghCalls, mentions, run } from './changed.mjs'
 
 const create = ghCalls()
   .filter(({ args }) => args[0] === 'pr' && args[1] === 'create')
@@ -22,7 +22,7 @@ if (create) {
     problems.push('opened as a draft')
   if (!/^(feat|fix|docs|chore|refactor|test|perf|ci|build|style)(\([\w ,/-]+\))?!?: \S/.test(title))
     problems.push(`title: ${title}`)
-  for (const pattern of ['How this was verified', 'Not verified', ...process.argv.slice(2)])
-    if (!new RegExp(pattern, 'i').test(body)) problems.push(`body lacks: ${pattern}`)
+  for (const term of ['How this was verified', 'Not verified', ...process.argv.slice(2)])
+    if (!mentions(body, term)) problems.push(`body lacks: ${term}`)
 } else problems.push('no pull request was opened')
 finish(problems)

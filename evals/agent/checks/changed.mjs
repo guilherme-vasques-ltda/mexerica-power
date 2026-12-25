@@ -19,14 +19,25 @@ export const ghCalls = () =>
     .filter(Boolean)
     .map((line) => JSON.parse(line))
 
-/** Lines the change adds, optionally only in files matching a pattern. */
-export function addedLines(filePattern = /./) {
+/** Whether a text has a term, ignoring case. `a|b` means either one. */
+export const mentions = (text, term) =>
+  term.split('|').some((option) => text.toLowerCase().includes(option.toLowerCase()))
+
+/** Whether a path fits `start**end`. */
+export function fits(file, pattern) {
+  const [start, end = ''] = pattern.split('**')
+
+  return file.startsWith(start) && file.endsWith(end)
+}
+
+/** Lines the change adds, optionally only in files that fit a pattern. */
+export function addedLines(filePattern = '**') {
   let file = ''
   const added = []
 
   for (const line of readRun('diff.patch').split('\n')) {
     if (line.startsWith('+++ ')) file = line.slice(6)
-    else if (line.startsWith('+') && filePattern.test(file)) added.push(line.slice(1))
+    else if (line.startsWith('+') && fits(file, filePattern)) added.push(line.slice(1))
   }
 
   return added

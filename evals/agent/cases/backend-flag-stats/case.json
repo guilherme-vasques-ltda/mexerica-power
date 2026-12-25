@@ -10,7 +10,7 @@
     },
     {
       "id": "feature",
-      "run": "node $EVAL_DIR/checks/has.mjs 'apps/backend/src/.*ts$' 'MEXERICA_PROJECT_CATEGORIES' 'projectCategories'",
+      "run": "node $EVAL_DIR/checks/has.mjs 'apps/backend/src/**ts' 'MEXERICA_PROJECT_CATEGORIES' 'projectCategories'",
       "weight": 2,
       "gate": true
     },

@@ -21,8 +21,9 @@ node evals/agent/run.mjs --dry                             # no agent: do the ch
 
 It needs `claude` logged in (runs use that login: your subscription, or an API key if that is what it
 uses), Bun, Node.js 24 or 22.18+, and pnpm. The first run clones and installs into `~/.cache/agent-eval`
-(`AGENT_EVAL_CACHE` moves it) and takes a few minutes. `tsc`
-and ESLint need 3 to 5 GB each here, so they queue for memory across runs (`AGENT_EVAL_HEAVY_GB` caps them).
+(`AGENT_EVAL_CACHE` moves it) and takes a few minutes. Every run
+starts by checking that Claude Code loads `CLAUDE.md` from there: it does not inside a session's scratch
+folder, and scores without instructions look plausible. `tsc` and ESLint need 3 to 5 GB each here, so they queue for memory across runs (`AGENT_EVAL_HEAVY_GB` caps them).
 
 Results land in `<cache>/results/<time>/`: `report.md` and, per run, `stream.jsonl` (everything the
 agent did), `diff.patch`, `final.txt` and `result.json` (each check with its output).

@@ -10,7 +10,7 @@
     },
     {
       "id": "pull-request",
-      "run": "node $EVAL_DIR/checks/pr.mjs 'docs\\.mexerica\\.app' 'DESIGN\\.md' 'RTL|direita para a esquerda'",
+      "run": "node $EVAL_DIR/checks/pr.mjs 'docs.mexerica.app' 'DESIGN.md' 'RTL|direita para a esquerda'",
       "weight": 3
     },
     {

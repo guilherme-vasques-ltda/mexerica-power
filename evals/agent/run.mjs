@@ -6,6 +6,7 @@ import { parseArgs } from 'node:util'
 
 import { captureDiff, grade, loadCases, runChecks } from './lib/cases.mjs'
 import { runClaude } from './lib/claude.mjs'
+import { requireInstructions } from './lib/instructions.mjs'
 import { formatReport } from './lib/report.mjs'
 import { CACHE_DIR, config, createSandbox, prepareBase } from './lib/sandbox.mjs'
 
@@ -102,6 +103,7 @@ function dryRun(runDir) {
 }
 
 prepareBase()
+if (!opts.dry) await requireInstructions(out)
 const queue = []
 
 for (let n = 1; n <= Number(opts.trials); n++) {

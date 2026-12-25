@@ -5,7 +5,7 @@
   "checks": [
     {
       "id": "feature",
-      "run": "node $EVAL_DIR/checks/has.mjs 'mexerica/loops/.*tsx?$' 'TeamLoopsSummary' 'loopsQuery'",
+      "run": "node $EVAL_DIR/checks/has.mjs 'apps/desktop/src/mexerica/loops/**' 'TeamLoopsSummary' 'loopsQuery'",
       "weight": 2,
       "gate": true
     },
