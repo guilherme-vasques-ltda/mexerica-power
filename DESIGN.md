@@ -1156,7 +1156,7 @@ Como conferir rápido: `rg -n "bg-gradient|from-purple|from-violet|shadow-2xl|te
 
 ## 13. Checklist de revisão de UI para PR
 
-Cole no PR e marque. Um item que não se aplica fica marcado com "n/a".
+Confira você mesmo, só na tela que mudou. Não precisa colar no PR: basta uma linha dizendo que seguiu o DESIGN.md e o que ficou de fora.
 
 - [ ] Li o DESIGN.md e segui. Se mudei visual, token, componente ou padrão, atualizei o DESIGN.md neste PR (e rodei `node design/gerar-tokens.mjs` se mexi em token).
 - [ ] Cores só por token; nenhum hex, `rgb()` ou cor nomeada do Tailwind na tela.
@@ -1173,7 +1173,7 @@ Cole no PR e marque. Um item que não se aplica fica marcado com "n/a".
 - [ ] Passei pela lista anti slop (seção 11) e não há item dela no PR.
 - [ ] Arte de `brand/` usada dentro da regra de licença.
 - [ ] Disse quais plataformas ficaram de fora e por quê, se a mudança não cobre todas.
-- [ ] Captura antes e depois no PR, com dado fictício, nos dois temas.
+- [ ] Uma captura da tela mudada no PR, com dado fictício. Os dois temas só quando a mudança mexe em cor.
 
 ## 14. Como manter este arquivo
 

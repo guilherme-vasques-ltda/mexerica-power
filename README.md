@@ -312,8 +312,10 @@ leitura e exclusão de tarefas existentes continuam disponíveis.
 
 ## Working Guidelines
 
-`AGENTS.md` and `CLAUDE.md` point coding agents here, so this section is the
-single source of repository rules for people and agents alike.
+`AGENTS.md` and `CLAUDE.md` point coding agents here. This section holds the
+repository rules for people and agents alike; how we work day to day (decide
+and go, check only what changed, no cross-review unless asked) is at the top of
+[`AGENTS.md`](AGENTS.md).
 
 ### Pull requests
 
