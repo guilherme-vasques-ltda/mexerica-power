@@ -1263,6 +1263,29 @@ test('a yes names the cap that was shown, and the question goes away', async () 
   assert.equal(side.memory.current()?.broadcast.capMicroUsd, 2_000_000)
 })
 
+test('a yes counts only after the button has been there a moment, each time it comes', async () => {
+  const side = main({ live: spending(100_000, 1_000_000) })
+  const clock = spyOn(Date, 'now').mockReturnValue(1000)
+
+  onTestFinished(() => clock.mockRestore())
+  const hud = await mount(side)
+  const yes = async (at: number) => {
+    clock.mockReturnValue(at)
+    await hud.click('Allow $1.00 more')
+
+    return raises(side).length
+  }
+
+  side.holdAnswers()
+  clock.mockReturnValue(60_000)
+  await hud.later(() => side.memory.publish(spending(800_000, 1_000_000)))
+  assert.equal(await yes(60_499), 0, 'the question came with the panel already open')
+  clock.mockReturnValue(90_000)
+  await hud.later(() => side.memory.publish(spending(1_000_000, 1_000_000, paused('cost_cap'))))
+  assert.equal(await yes(90_499), 0, 'and the button came again when Live stopped at the cap')
+  assert.equal(await yes(90_500), 1)
+})
+
 test('stopped at the cap Live offers the same step, but not past the highest cap', async () => {
   const at = async (capMicroUsd: number) => {
     const hud = await mount(main({ live: spending(capMicroUsd, capMicroUsd, paused('cost_cap')) }))
