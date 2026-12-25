@@ -34,4 +34,5 @@
     <string name="mexerica_drive_choose_host">Eiporavo mávapa ne komputadóra apytégui oñongatu ne kuatiakuéra.</string>
     <string name="mexerica_drive_host_needs_update">%1$s · oikotevẽ ñembohekopyahu</string>
     <string name="mexerica_drive_host_off">%1$s · ogue</string>
+    <string name="mexerica_drive_locked_folder">Ñongatuha mbotýpy</string>
 </resources>

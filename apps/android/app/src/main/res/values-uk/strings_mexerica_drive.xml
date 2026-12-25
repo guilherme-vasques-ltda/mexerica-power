@@ -34,4 +34,5 @@
     <string name="mexerica_drive_choose_host">Виберіть, на якому комп’ютері зберігаються ваші документи.</string>
     <string name="mexerica_drive_host_needs_update">%1$s · потребує оновлення</string>
     <string name="mexerica_drive_host_off">%1$s · вимкнено</string>
+    <string name="mexerica_drive_locked_folder">Заблокована папка</string>
 </resources>

@@ -34,4 +34,5 @@
     <string name="mexerica_drive_choose_host">Elige cuál de tus computadoras guarda tus documentos.</string>
     <string name="mexerica_drive_host_needs_update">%1$s · necesita una actualización</string>
     <string name="mexerica_drive_host_off">%1$s · apagada</string>
+    <string name="mexerica_drive_locked_folder">Carpeta bloqueada</string>
 </resources>

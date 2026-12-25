@@ -34,4 +34,5 @@
     <string name="mexerica_drive_choose_host">請選擇由哪台電腦保存你的文件。</string>
     <string name="mexerica_drive_host_needs_update">%1$s · 需要更新</string>
     <string name="mexerica_drive_host_off">%1$s · 離線</string>
+    <string name="mexerica_drive_locked_folder">已鎖定的資料夾</string>
 </resources>

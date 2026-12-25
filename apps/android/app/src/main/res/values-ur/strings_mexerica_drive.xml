@@ -34,4 +34,5 @@
     <string name="mexerica_drive_choose_host">منتخب کریں کہ آپ کا کون سا کمپیوٹر آپ کے دستاویزات کو رکھتا ہے۔</string>
     <string name="mexerica_drive_host_needs_update">%1$s · کو اپ ڈیٹ کی ضرورت ہے</string>
     <string name="mexerica_drive_host_off">%1$s · بند</string>
+    <string name="mexerica_drive_locked_folder">مقفل فولڈر</string>
 </resources>

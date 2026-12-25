@@ -1,6 +1,7 @@
 package ai.nuphos.android.mexerica.files
 
 import ai.nuphos.android.R
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -10,7 +11,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.MoreVert
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -37,13 +40,16 @@ internal class ItemAction(val label: Int, val danger: Boolean = false, val onCli
 /** A folder, a document or a file: what it is, its name, and a menu with only what this person may do. */
 @Composable
 internal fun ItemRow(
-    icon: ImageVector, name: String, details: String?, enabled: Boolean, actions: List<ItemAction>, modifier: Modifier = Modifier, onOpen: (() -> Unit)? = null,
+    icon: ImageVector, name: String, details: String?, enabled: Boolean, actions: List<ItemAction>, modifier: Modifier = Modifier, onOpen: (() -> Unit)? = null, locked: Boolean = false,
 ) = Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
     Row(
         Modifier.weight(1f).heightIn(min = 48.dp).then(if (onOpen != null) Modifier.clickable(onClick = onOpen) else Modifier).padding(vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Icon(icon, null, Modifier.size(22.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        Box {
+            Icon(icon, null, Modifier.size(22.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            if (locked) LockBadge(Modifier.align(Alignment.BottomEnd))
+        }
         Column(Modifier.weight(1f)) {
             Text(name, maxLines = 1, overflow = TextOverflow.Ellipsis)
             if (!details.isNullOrEmpty()) Text(details, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -62,3 +68,9 @@ internal fun ItemRow(
         }
     }
 }
+
+@Composable
+internal fun LockBadge(modifier: Modifier = Modifier) = Icon(
+    Icons.Outlined.Lock, stringResource(R.string.mexerica_drive_locked_folder),
+    modifier.size(12.dp).background(MaterialTheme.colorScheme.surface, CircleShape), tint = MaterialTheme.colorScheme.onSurface,
+)

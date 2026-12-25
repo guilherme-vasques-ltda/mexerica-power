@@ -34,4 +34,5 @@
     <string name="mexerica_drive_choose_host">문서를 보관할 컴퓨터를 선택하세요.</string>
     <string name="mexerica_drive_host_needs_update">%1$s · 업데이트 필요</string>
     <string name="mexerica_drive_host_off">%1$s · 꺼짐</string>
+    <string name="mexerica_drive_locked_folder">잠긴 폴더</string>
 </resources>

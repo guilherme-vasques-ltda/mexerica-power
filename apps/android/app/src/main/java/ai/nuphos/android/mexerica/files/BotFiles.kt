@@ -202,7 +202,8 @@ private fun BotFilesView(api: BotStorageApi, token: String, capabilities: Storag
             Text(stringResource(R.string.mexerica_files_back) + " · " + folderPath(context, here))
         }
         if (here != null) data.listing.folders.forEach { name ->
-            FolderRow("$here/$name", !busy, onOpen = { place = "$here/$name" }, onAsk = if (holdsFolders) ({ asked = it }) else null)
+            FolderRow("$here/$name", !busy, onOpen = { place = "$here/$name" }, onAsk = null,
+                locked = isLockedFolder(botSpace = true, here, name, data.listing.lockedFolders))
         }
         data.listing.files.forEach { file ->
             FileRow(context, file, inTrash, data.listing.canWrite, busy,

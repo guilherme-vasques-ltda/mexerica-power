@@ -101,11 +101,11 @@ internal fun NewFolderButton(enabled: Boolean, onClick: () -> Unit) = OutlinedBu
     Text(stringResource(R.string.mexerica_folders_new), Modifier.padding(start = 8.dp))
 }
 
-/** An inner folder, with what can be done to it when [onAsk] is there. */
+/** An inner folder, with what can be done to it when [onAsk] is there; a [locked] one is only opened. */
 @Composable
-internal fun FolderRow(path: String, enabled: Boolean, onOpen: () -> Unit, onAsk: ((FolderAsk) -> Unit)?) =
-    ItemRow(Icons.Outlined.Folder, nameOf(path), null, enabled, modifier = Modifier.testTag("mexerica-folders-row"), onOpen = onOpen,
-        actions = if (onAsk == null) emptyList() else listOf(
+internal fun FolderRow(path: String, enabled: Boolean, onOpen: () -> Unit, onAsk: ((FolderAsk) -> Unit)?, locked: Boolean = false) =
+    ItemRow(Icons.Outlined.Folder, nameOf(path), null, enabled, modifier = Modifier.testTag("mexerica-folders-row"), onOpen = onOpen, locked = locked,
+        actions = if (onAsk == null || locked) emptyList() else listOf(
             ItemAction(R.string.mexerica_home_rename) { onAsk(FolderAsk.RenameFolder(path)) },
             ItemAction(R.string.composer_move) { onAsk(FolderAsk.MoveFolder(path)) },
             ItemAction(R.string.mexerica_home_delete, danger = true) { onAsk(FolderAsk.DeleteFolder(path)) },

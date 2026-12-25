@@ -34,4 +34,5 @@
     <string name="mexerica_drive_choose_host">Pilih komputer mana yang menyimpan dokumen Anda.</string>
     <string name="mexerica_drive_host_needs_update">%1$s · perlu pembaruan</string>
     <string name="mexerica_drive_host_off">%1$s · mati</string>
+    <string name="mexerica_drive_locked_folder">Folder terkunci</string>
 </resources>

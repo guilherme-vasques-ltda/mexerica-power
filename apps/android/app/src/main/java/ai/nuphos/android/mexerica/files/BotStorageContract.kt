@@ -82,7 +82,13 @@ fun <T : Any> onPicked(pending: StoredFile?, document: T?, save: (StoredFile, T)
     if (pending == null) runCatching { discard(document) } else save(pending, document)
 }
 
-data class FileListing(val files: List<StoredFile>, val folders: List<String>, val canWrite: Boolean) {
+data class FileListing(
+    val files: List<StoredFile>,
+    val folders: List<String>,
+    val canWrite: Boolean,
+    /** Sent with the top of a space; null from an older server. */
+    val lockedFolders: List<String>? = null,
+) {
     /** The files shown in the trash when the person is asked, frozen: only these are deleted. */
     fun trashSnapshot() = TrashSnapshot(files.map { it.id }, files.sumOf { it.size })
 
@@ -95,6 +101,7 @@ data class FileListing(val files: List<StoredFile>, val folders: List<String>, v
                 (root["files"] as? JsonArray).orEmpty().mapNotNull(::fileOf),
                 (root["folders"] as? JsonArray).orEmpty().mapNotNull { it.text() },
                 root.isTrue("canWrite"),
+                (root["lockedFolders"] as? JsonArray)?.mapNotNull { it.text() },
             )
         }
     }

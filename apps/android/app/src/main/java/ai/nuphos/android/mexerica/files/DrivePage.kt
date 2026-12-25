@@ -178,7 +178,8 @@ private fun DriveFolder(
     }
     rows.folders.forEach { name ->
         val path = pathIn(place.folder, name)
-        FolderRow(path, !busy, onOpen = { onFolder(path) }, onAsk = if (holdsFolders) ({ asked = it }) else null)
+        FolderRow(path, !busy, onOpen = { onFolder(path) }, onAsk = if (holdsFolders) ({ asked = it }) else null,
+            locked = active && isLockedFolder(botSpace = false, place.folder, name, data.listing?.lockedFolders))
     }
     rows.documents.forEach { document ->
         DocumentRow(document, document.sharedWith(userId), !busy, onOpen = { onOpen(document.id) }, onAsk = { asked = it },

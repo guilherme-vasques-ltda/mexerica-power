@@ -34,4 +34,5 @@
     <string name="mexerica_drive_choose_host">Choisissez lequel de vos ordinateurs conserve vos documents.</string>
     <string name="mexerica_drive_host_needs_update">%1$s · mise à jour requise</string>
     <string name="mexerica_drive_host_off">%1$s · éteint</string>
+    <string name="mexerica_drive_locked_folder">Dossier verrouillé</string>
 </resources>

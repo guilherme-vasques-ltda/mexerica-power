@@ -34,4 +34,5 @@
     <string name="mexerica_drive_choose_host">Выберите, на каком из ваших компьютеров хранятся ваши документы.</string>
     <string name="mexerica_drive_host_needs_update">%1$s · требует обновления</string>
     <string name="mexerica_drive_host_off">%1$s · выкл.</string>
+    <string name="mexerica_drive_locked_folder">Заблокированная папка</string>
 </resources>

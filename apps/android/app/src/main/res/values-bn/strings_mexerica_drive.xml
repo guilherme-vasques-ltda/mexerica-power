@@ -34,4 +34,5 @@
     <string name="mexerica_drive_choose_host">আপনার কম্পিউটারগুলির মধ্যে কোনটি আপনার নথিগুলি রাখে তা চয়ন করুন৷</string>
     <string name="mexerica_drive_host_needs_update">%1$s · একটি আপডেট প্রয়োজন</string>
     <string name="mexerica_drive_host_off">%1$s · বন্ধ</string>
+    <string name="mexerica_drive_locked_folder">লক করা ফোল্ডার</string>
 </resources>
