@@ -20,6 +20,9 @@ const GROK_MENU = /Add a custom connector/gu
 const CURRICULUM =
   /lebenslauf|резюме|curr[ií]cul|życiorys|履歴書|简历|簡歷|履歷|이력서|जीवनवृत्त|रिज़?्यूम/iu
 
+// The AI model, translated as the person who poses for fashion.
+const FASHION_MODEL = /\bmodel(?:k[aięąo]|ek)(?!\p{L})|\bmodell[ae]\b|\bmannequin/iu
+
 function wrong(
   texts: AppText[],
   about: RegExp,
@@ -50,6 +53,16 @@ for (const [app, texts] of Object.entries({ desktop: desktop(), ios: ios(), andr
       wrong(texts, /\bresum(?:e|es|ed|ing)\b/iu, (text) => CURRICULUM.test(text)),
       [],
     )
+  })
+
+  test(`${app}: an AI model is never a fashion model`, () => {
+    const found = wrong(
+      texts,
+      /\bmodels?\b/iu,
+      (text, locale) => ['pl', 'it', 'fr'].includes(locale) && FASHION_MODEL.test(text),
+    )
+
+    assert.deepEqual(found, [])
   })
 
   test(`${app}: Polish and Italian do not keep the English plural "Bots"`, () => {
