@@ -53,6 +53,7 @@ export type PanelRequest =
         | 'context'
         | 'clearInk'
         | 'barState'
+        | 'show'
     }
 const line = (v: unknown) => v === null || (typeof v === 'string' && v.length <= 500)
 const positive = (v: unknown) => typeof v === 'number' && Number.isFinite(v) && v > 0
@@ -190,6 +191,7 @@ export function isPanelRequest(v: unknown): v is PanelRequest {
         'context',
         'clearInk',
         'barState',
+        'show',
       ].some((t) => t === v.type))
   )
 }

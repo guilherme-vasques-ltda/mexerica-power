@@ -1,5 +1,4 @@
 const english = [
-  'Open Skyberga',
   'Ready',
   'Thinking',
   'Change or remove key',
@@ -19,7 +18,6 @@ const english = [
 const copy: Record<string, readonly string[]> = {
   en: english,
   'pt-br': [
-    'Abrir Skyberga',
     'Pronto',
     'Pensando',
     'Trocar ou remover chave',
@@ -36,7 +34,6 @@ const copy: Record<string, readonly string[]> = {
     'Nenhuma chave foi salva. Confira a chave e tente de novo.',
   ],
   es: [
-    'Abrir Skyberga',
     'Listo',
     'Pensando',
     'Cambiar o eliminar clave',
@@ -53,7 +50,6 @@ const copy: Record<string, readonly string[]> = {
     'No se guardó ninguna clave. Compruébala y vuelve a probar.',
   ],
   fr: [
-    'Ouvrir Skyberga',
     'Prêt',
     'Réflexion',
     'Remplacer ou supprimer la clé',
@@ -70,7 +66,6 @@ const copy: Record<string, readonly string[]> = {
     'Aucune clé n’a été enregistrée. Vérifiez la clé et réessayez.',
   ],
   id: [
-    'Buka Skyberga',
     'Siap',
     'Berpikir',
     'Ganti atau hapus kunci',
@@ -87,7 +82,6 @@ const copy: Record<string, readonly string[]> = {
     'Kunci tidak disimpan. Periksa kunci dan coba lagi.',
   ],
   ja: [
-    'Skybergaを開く',
     '準備完了',
     '考え中',
     'キーを変更または削除',
@@ -104,7 +98,6 @@ const copy: Record<string, readonly string[]> = {
     'キーは保存されませんでした。キーを確認して再試行してください。',
   ],
   ko: [
-    'Skyberga 열기',
     '준비됨',
     '생각 중',
     '키 변경 또는 삭제',
@@ -121,7 +114,6 @@ const copy: Record<string, readonly string[]> = {
     '키가 저장되지 않았습니다. 키를 확인하고 다시 시도하세요.',
   ],
   th: [
-    'เปิด Skyberga',
     'พร้อม',
     'กำลังคิด',
     'เปลี่ยนหรือลบคีย์',
@@ -138,7 +130,6 @@ const copy: Record<string, readonly string[]> = {
     'ไม่ได้บันทึกคีย์ ตรวจสอบคีย์แล้วลองอีกครั้ง',
   ],
   'zh-cn': [
-    '打开 Skyberga',
     '就绪',
     '思考中',
     '更换或移除密钥',
@@ -155,7 +146,6 @@ const copy: Record<string, readonly string[]> = {
     '未保存密钥。请检查密钥后重试。',
   ],
   'zh-tw': [
-    '開啟 Skyberga',
     '就緒',
     '思考中',
     '更換或移除金鑰',

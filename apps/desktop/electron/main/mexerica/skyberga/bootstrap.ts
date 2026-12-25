@@ -236,9 +236,20 @@ export function startSkyberga({ stopLive }: { stopLive?: () => void } = {}) {
     onQuickText: quickHost.onQuickText,
     onCropSent: () => quickHost.forget(),
     onVoice: (...args) => voice.request(...args),
+    // A request waiting for an answer is already in view, and only the shortcut goes to it.
+    onShow: () => focusPanel(false),
   })
   const offLive = live.onPhase?.(voice.refresh)
 
+  function focusPanel(approval: boolean) {
+    const b = active()
+    const ticket = b ? controller.snapshot(b)?.approval?.ticketId : undefined
+    const focus = ticket ? 'approval' : 'composer'
+
+    if (!b || !state.hud || !state.measured || (ticket && !approval)) return
+    state.hud.setFocus(focus, ticket)
+    settings.requestFocus(state.hud.win.webContents, focus)
+  }
   function bindShortcut() {
     if (accelerator) globalShortcut.unregister(accelerator)
     accelerator = undefined
@@ -256,19 +267,7 @@ export function startSkyberga({ stopLive }: { stopLive?: () => void } = {}) {
       .replace('ctrl', 'Control')
 
     try {
-      if (
-        globalShortcut.register(shortcut, () => {
-          const b = active()
-
-          if (!b || !state.hud || !state.measured) return
-          const ticket = controller.snapshot(b)?.approval?.ticketId
-          const focus = ticket ? 'approval' : 'composer'
-
-          state.hud.setFocus(focus, ticket)
-          settings.requestFocus(state.hud.win.webContents, focus)
-        })
-      )
-        accelerator = shortcut
+      if (globalShortcut.register(shortcut, () => focusPanel(true))) accelerator = shortcut
     } catch {
       /* An unavailable accelerator never grants focus. */
     }

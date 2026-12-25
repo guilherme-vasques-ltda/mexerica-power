@@ -11,7 +11,6 @@ export const HUD_PT_BR = {
   'Open Settings': 'Abrir Configurações',
 
   'Ready to help': 'Pronto para ajudar',
-  'Open Skyberga': 'Abrir Skyberga',
   Ready: 'Pronto',
   Thinking: 'Pensando',
   'Hold {keys} and point, or write below.': 'Segure {keys} e aponte, ou escreva abaixo.',

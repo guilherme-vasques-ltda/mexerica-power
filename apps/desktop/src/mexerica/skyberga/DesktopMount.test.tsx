@@ -274,6 +274,7 @@ test('only the selected conversation receives HUD text, settings and voice event
     },
   }))
   const { ConversationControl } = await import('./ConversationControl')
+  const { openHere } = await import('./opener.ts')
   const Control = () =>
     createElement(ConversationControl, {
       conversationId: 'chat',
@@ -285,9 +286,8 @@ test('only the selected conversation receives HUD text, settings and voice event
   Object.assign(dom, { mexericaSkyberga: createSkybergaPreloadApi(ipc, true) })
   const el = await mount(Control)
 
-  await act(async () => {
-    el.querySelector('button')?.click()
-  })
+  assert.equal(el.innerHTML, '')
+  await act(async () => openHere()?.())
   assert.deepEqual(calls.at(-1), [SKYBERGA_IPC.command, { type: 'start', conversationId: 'chat' }])
   const ask = (request: unknown, conversationId = 'chat') =>
     listeners.get(HOST_IPC)?.({}, { teamId: 'team', conversationId, sessionId: 'session', request })

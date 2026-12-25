@@ -22,6 +22,8 @@ export type PanelHostHooks = {
   onQuickText?: (text: string) => Promise<QuickRunResult> | QuickRunResult
   /** What the person pointed at went to the conversation, with or without a question. */
   onCropSent?: () => void
+  /** The person clicked Skyberga in the app while the bar is already up. */
+  onShow?: () => void
   /** The panel's microphone on this Mac. False leaves it to the voice of the conversation. */
   onVoice?: (type: 'startVoice' | 'stopVoice' | 'cancelVoice') => boolean
 }
@@ -109,10 +111,15 @@ export function registerPanelHost(
     halt: work.halt(),
     ...(state.hud?.frame() ?? { notch: null, home: true }),
   })
+  /** For the icon in the app: how it goes, with no countdown to answer and no result to close. */
+  const iconState = (): BarUpdate => ({ ...bar(), ending: null, job: null })
   const showBar = () => {
     const hud = state.hud?.win
+    const app = state.source?.webContents
 
     if (hud && !hud.isDestroyed()) hud.webContents.mainFrame.send(BAR_IPC, bar())
+    if (app && !app.isDestroyed() && frameOf(app, app.mainFrame, trusted(app)))
+      app.mainFrame.send(BAR_IPC, iconState())
   }
   const offWork = work.onActivity(showBar)
   const offHalt = work.onHaltChange(showBar)
@@ -136,6 +143,12 @@ export function registerPanelHost(
 
         return null
       }
+      if (isPanelRequest(request) && request.type === 'barState') return iconState()
+      if (isPanelRequest(request) && request.type === 'show') {
+        hooks?.onShow?.()
+
+        return null
+      }
       const panel = state.hud.win
 
       if (sessionId !== grant.sessionId || !isVoiceUpdate(request) || panel.isDestroyed())
@@ -155,7 +168,8 @@ export function registerPanelHost(
     if (
       sender !== state.hud.win.webContents ||
       !isPanelRequest(request) ||
-      request.type === 'cropAck'
+      request.type === 'cropAck' ||
+      request.type === 'show'
     )
       return null
     if (request.type === 'context') return context.conversationId
