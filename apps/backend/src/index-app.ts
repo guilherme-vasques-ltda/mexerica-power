@@ -21,6 +21,7 @@ import { createBotStorageObjectRoutes } from '@/mexerica/bot-storage/routes'
 import { startIdleBoxSweep } from '@/mexerica/box-idle/sweep'
 import { calendlyHookRoutes, createCalendlyNoticeRoutes } from '@/mexerica/calendly/hook-routes'
 import { createChatSettingsRoutes } from '@/mexerica/chat-settings/routes'
+import { createChatSummaryRoutes } from '@/mexerica/chat-summary/routes'
 import { createChromeExtensionRoutes } from '@/mexerica/chrome-extension/routes'
 import { createXBotRoutes } from '@/mexerica/x-bot/routes'
 import { isInstanceAdmin, webAdminCheck } from '@/mexerica/x-bot/web-admin'
@@ -31,6 +32,7 @@ import { createComposioCatalogRoutes } from '@/mexerica/composio-catalog-routes'
 import { composioConnectionRoutes } from '@/mexerica/composio-connection-routes'
 import { officialMcpRoutes } from '@/mexerica/official-mcp/routes'
 import { googleCalendarRoutes } from '@/mexerica/google-calendar/routes'
+import { todoistRoutes } from '@/mexerica/todoist/routes'
 import { startComputerWaitSweep } from '@/mexerica/computer-wait/delivery'
 import { setupComputerWaitReceipts } from '@/routes/agent/chat-computer-wait-receipt'
 import { resolveVerifiedTeamId } from '@/routes/agent/team-scope'
@@ -215,6 +217,7 @@ app.route('/composio-catalog', createComposioCatalogRoutes())
 app.route('/composio-connections', composioConnectionRoutes.callback)
 app.route('/official-mcp', officialMcpRoutes.callback)
 app.route('/mexerica/google-calendar', googleCalendarRoutes.callback)
+app.route('/mexerica/todoist', todoistRoutes.callback)
 app.route('/connection-policies', createConnectionPolicyRoutes())
 app.route('/mexerica-ai', createMexericaAiRoutes())
 app.route('/mexerica-chrome', createChromeExtensionRoutes())
@@ -249,6 +252,7 @@ app.route('/mexerica-private', createPrivateRoomRoutes())
 app.route('/mexerica-reserved', createReservedBotRoutes())
 app.route('/mexerica-areas', createAreaPreferenceRoutes())
 app.route('/mexerica-reply-suggestions', createReplySuggestionRoutes(requireAuth))
+app.route('/mexerica-chat-summary', createChatSummaryRoutes(requireAuth))
 app.route('/mexerica-silence', createSilenceRoutes())
 app.route('/mexerica-initiative', createInitiativeRoutes(requireAuth))
 app.route('/mexerica-vault', createVaultEntryRoutes())

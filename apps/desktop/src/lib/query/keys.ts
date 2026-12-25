@@ -15,6 +15,9 @@ export const queryKeys = {
   modelCatalog: (teamId: string) => [...queryKeys.team(teamId), 'model-catalog'] as const,
   autoCompaction: (teamId: string, userId: string) =>
     [...queryKeys.team(teamId), 'auto-compaction', userId] as const,
+  /** Whether the server can summarize a conversation. */
+  chatSummaryAvailable: (userId: string | undefined) =>
+    ['user', userId, 'chat-summary-available'] as const,
   replySwitch: (teamId: string, userId: string) =>
     [...queryKeys.team(teamId), 'reply-switch', userId] as const,
   replySuggestions: (teamId: string, userId: string, channelId: string, messageId: string) =>
@@ -28,6 +31,8 @@ export const queryKeys = {
     [...queryKeys.triggers(teamId), 'list', ...scope] as const,
   trigger: (teamId: string, triggerId: string) =>
     [...queryKeys.triggers(teamId), 'detail', triggerId] as const,
+  triggerItems: (teamId: string, triggerId: string) =>
+    [...queryKeys.triggers(teamId), 'items', triggerId] as const,
   visualDesigns: (teamId: string) => [...queryKeys.team(teamId), 'designs'] as const,
   visualDesign: (teamId: string, id: string) => [...queryKeys.visualDesigns(teamId), id] as const,
   visualMap: (teamId: string, id: string) =>
@@ -77,6 +82,9 @@ export const queryKeys = {
   boxCapability: (userId: string | undefined) => ['user', userId, 'box-capability'] as const,
   channel: (teamId: string, channelId: string) =>
     [...queryKeys.team(teamId), 'channel', channelId] as const,
+  /** One group of files a Bot posted: read through its chat, or with the team's access without one. */
+  postedFiles: (teamId: string, channelId: string | undefined, groupId: string) =>
+    [...queryKeys.team(teamId), 'posted-files', channelId, groupId] as const,
   /** The Bot's checklist in its owner's private chat. */
   botChatPlan: (teamId: string, channelId: string) =>
     [...queryKeys.team(teamId), 'bot-chat-plan', channelId] as const,

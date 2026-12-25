@@ -89,7 +89,8 @@ describe.skipIf(!chromePath)('keys in a real Chrome page', () => {
     throw new Error(`Timed out: ${expression}`)
   }
 
-  const act = (action: BrowserAction) => performTabAction({ tabId, action })
+  const act = (action: BrowserAction) =>
+    performTabAction({ tabId, action, newLock: async () => null })
   const refOf = async (label: string) => {
     const { elements } = await lookTab(tabId)
     const found = elements.find((element) => element.text.startsWith(label))

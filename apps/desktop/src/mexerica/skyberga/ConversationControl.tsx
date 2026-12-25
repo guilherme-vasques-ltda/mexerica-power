@@ -63,8 +63,14 @@ function Control({ teamId, conversationId, send, bridge }: { bridge: DesktopBrid
   }
   const voice = useVoiceDictation({
     teamId,
-    onText: (text) => {
-      if (session.current) host.voice(session.current, { type: 'transcript', text })
+    // A take that ended on its own, at the longest one allowed, waits in the box instead.
+    onText: (text, { send: whole }) => {
+      if (session.current)
+        host.voice(session.current, {
+          type: 'transcript',
+          text,
+          ...(whole ? { send: true } : {}),
+        })
     },
   })
   const receive = useStableCallback((event: HostEvent) => {
@@ -72,6 +78,11 @@ function Control({ teamId, conversationId, send, bridge }: { bridge: DesktopBrid
     const { request, sessionId } = event
 
     switch (request.type) {
+      case 'bar':
+      case 'barState':
+      case 'holdShown':
+      case 'holdCancel':
+      case 'holdHidden':
       case 'cropAck':
       case 'cropCheck':
       case 'cropReady':
@@ -92,7 +103,7 @@ function Control({ teamId, conversationId, send, bridge }: { bridge: DesktopBrid
         void voice.start()
         break
       case 'stopVoice':
-        if (session.current === sessionId) voice.stop()
+        if (session.current === sessionId) voice.stop({ send: true })
         break
       case 'cancelVoice':
         if (session.current === sessionId) voice.cancel()

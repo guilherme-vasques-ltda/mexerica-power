@@ -8,7 +8,7 @@ import { act, createElement } from 'react'
 import { addedProjects } from '../../lib/taskProjects'
 import { MAX_SECTIONS } from '../../mexerica/home/sections'
 
-import type { Item, ItemMenuRequest } from './types'
+import type { Item, ItemMenuRequest, Section } from './types'
 
 let picked = 0
 let sessionCount = 0
@@ -40,7 +40,12 @@ mock.module('./SidebarBotPins', () => ({
     return null
   },
 }))
-mock.module('./sections-list', () => ({ SidebarSectionList: () => null }))
+mock.module('./sections-list', () => ({
+  SidebarSectionList: ({ sections }: { sections: Section[] }) =>
+    sections.flatMap((section) =>
+      section.items.map((item) => createElement('div', { key: item.key }, item.label)),
+    ),
+}))
 
 test('an empty Tasks page can pick a project folder and still start a plain task', async () => {
   const dom = new Window()
@@ -133,6 +138,105 @@ const row = (key: string, extra: Partial<Item>): Item => ({
   label: key,
   enabled: true,
   ...extra,
+})
+
+test('unread mode flattens Jobs, keeps an open conversation, and hides outside Active', async () => {
+  const dom = new Window()
+  const values = {
+    window: dom,
+    document: dom.document,
+    navigator: dom.navigator,
+    HTMLElement: dom.HTMLElement,
+    Element: dom.Element,
+    Node: dom.Node,
+    requestAnimationFrame: dom.requestAnimationFrame.bind(dom),
+    cancelAnimationFrame: dom.cancelAnimationFrame.bind(dom),
+    MutationObserver: dom.MutationObserver,
+    IS_REACT_ACT_ENVIRONMENT: true,
+  }
+  const original = Object.getOwnPropertyDescriptors(globalThis)
+
+  for (const [key, value] of Object.entries(values))
+    Object.defineProperty(globalThis, key, { configurable: true, value })
+  const container = dom.document.createElement('div')
+
+  dom.document.body.append(container)
+  const { createRoot } = await import('react-dom/client')
+  const { SidebarPageList } = await import('./SidebarPageList')
+  const root = createRoot(container as unknown as HTMLElement)
+  const ignore = () => {}
+  const render = (
+    filter: 'active' | 'snoozed' = 'active',
+    active = 'agent-session:open',
+    unread = true,
+    page: 0 | 1 = 1,
+  ) =>
+    act(() =>
+      root.render(
+        createElement(SidebarPageList, {
+          key: page,
+          page,
+          sections: [
+            {
+              title: 'Tasks',
+              items: [
+                row('agent-session:open', { task: true }),
+                row('agent-session:grouped', { task: true, unread, parentKey: 'project' }),
+                row('agent-session:waiting', { task: true, unread: true, dot: 'waiting' }),
+              ],
+            },
+            {
+              title: 'Channels',
+              items: [row('agent-session:pinned', { bot: true, unread: true })],
+            },
+          ],
+          onScroll: ignore,
+          lifecycle: { enabled: true, filter, setFilter: ignore },
+          listProps: {
+            active,
+            scope: { kind: 'team', teamId: 'team' },
+            teamView: true,
+            newChatActive: false,
+            archivingIds: new Set<string>(),
+            isGroupCollapsed: () => true,
+            toggleGroup: ignore,
+            favoriteMatch: (item) => ({ key: item.key, label: item.label }),
+            canFavorite: () => true,
+            toggleFavorite: ignore,
+            onItemMenu: ignore,
+            onSelect: ignore,
+          },
+        }),
+      ),
+    )
+  const unreadButton = () =>
+    [...container.querySelectorAll('button')].find((button) => button.textContent === 'Unread')
+
+  try {
+    await render()
+    assert.equal(unreadButton()?.getAttribute('aria-pressed'), 'false')
+    await act(() => unreadButton()?.click())
+    assert.match(container.textContent ?? '', /agent-session:open.*agent-session:grouped/)
+    assert.doesNotMatch(container.textContent ?? '', /agent-session:waiting/)
+
+    await render('snoozed')
+    assert.equal(unreadButton(), undefined)
+    await render('active', '', false)
+    assert.match(container.textContent ?? '', /Nothing to read/)
+
+    await render('active', '', false, 0)
+    await act(() => unreadButton()?.click())
+    assert.match(container.textContent ?? '', /agent-session:pinned/)
+  } finally {
+    await act(() => root.unmount())
+    await dom.happyDOM.close()
+    for (const key of Object.keys(values)) {
+      const descriptor = original[key]
+
+      if (descriptor) Object.defineProperty(globalThis, key, descriptor)
+      else Reflect.deleteProperty(globalThis, key)
+    }
+  }
 })
 
 test('a stored Task pin under a Bot stays out of the Bot pin shelf', async () => {

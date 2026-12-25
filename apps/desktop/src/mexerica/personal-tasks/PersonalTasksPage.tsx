@@ -1,6 +1,7 @@
 import { Plus } from 'lucide-react'
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 
+import { useStableCallback } from '../../hooks/useStableCallback'
 import { locale, t } from '../../i18n'
 
 import { ChangesNotice, TasksPlaceholder } from './ChangesNotice'
@@ -45,6 +46,14 @@ function ScopedPersonalTasks({ scope, teamName }: PageProps) {
   )
 }
 
+/** Kept between renders: the quick field's text is page state, so every key renders the page. */
+function useTaskViews(items: readonly Item[], show: string, today: string, zone: string) {
+  const groups = useMemo(() => groupTasks(items, show, today, zone), [items, show, today, zone])
+  const progress = useMemo(() => todayProgress(items, today, zone), [items, today, zone])
+
+  return { groups, progress }
+}
+
 function PersonalTasksContent({
   tasks,
   load,
@@ -70,8 +79,7 @@ function PersonalTasksContent({
   const selectedList = lists.find(({ id }) => id === filter)
   const selected = [...mainFilters, ...historyFilters].find(({ key }) => key === filter)
   const show = selectedList?.id ?? selected?.key ?? INBOX
-  const groups = groupTasks(items, show, today, zone)
-  const progress = todayProgress(items, today, zone)
+  const { groups, progress } = useTaskViews(items, show, today, zone)
   const blocked = !tasks.canWrite || tasks.busy || Boolean(tasks.pending)
   const targetList = selectedList?.id ?? INBOX
   const listName = (id: string) =>
@@ -100,6 +108,8 @@ function PersonalTasksContent({
       if (ok) finish(command)
     })
   }
+  const openItem = useStableCallback((item: Item) => open({ kind: 'editor', item }))
+  const sendRow = useStableCallback(send)
   const notice = <ChangesNotice tasks={tasks} closeAfterRetry={() => finish(tasks.pending)} />
   const contextName = teamName ?? load.teamName
 
@@ -191,8 +201,8 @@ function PersonalTasksContent({
           zone={zone}
           blocked={blocked}
           editing={editing}
-          openItem={(item) => open({ kind: 'editor', item })}
-          send={send}
+          openItem={openItem}
+          send={sendRow}
         />
       </section>
       {modal?.kind === 'editor' && (

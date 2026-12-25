@@ -45,12 +45,14 @@ services:
   mongo:
     # O Podman quebra em espacos os argumentos do teste de saude em forma de
     # lista, e o script do mongosh chegava cortado. Em forma de shell o script
-    # vai inteiro. O conteudo do teste e o mesmo da receita.
+    # vai inteiro. O conteudo do teste e o mesmo da receita: depois que passa,
+    # a marca /tmp/primary dispensa o mongosh por ate 5 minutos, e a marca de
+    # antes de um reinicio do conteiner nao vale.
     healthcheck:
       test:
         - CMD-SHELL
         - >-
-          mongosh --quiet --eval "try { quit(rs.status().members.some((m) => m.stateStr === 'PRIMARY') ? 0 : 1) } catch (e) { rs.initiate({ _id: 'rs0', members: [{ _id: 0, host: 'mongo:27017' }] }); quit(1) }"
+          find /tmp/primary -newer /proc/1 -mmin -5 2>/dev/null | grep -q . || { mongosh --quiet --eval "try { quit(rs.status().members.some((m) => m.stateStr === 'PRIMARY') ? 0 : 1) } catch (e) { rs.initiate({ _id: 'rs0', members: [{ _id: 0, host: 'mongo:27017' }] }); quit(1) }" && touch /tmp/primary; }
     # Depois de um boot, quem religa os conteineres e o podman-restart.service
     # do usuario, e ele so religa os de politica "always".
     restart: always
@@ -176,11 +178,13 @@ services:
       MEXERICA_GOOGLE_CALENDAR_ENCRYPTION_KEY_PREVIOUS: ${MEXERICA_GOOGLE_CALENDAR_ENCRYPTION_KEY_PREVIOUS:-}
       MEXERICA_GOOGLE_CALENDAR_ENCRYPTION_KEY_ID: ${MEXERICA_GOOGLE_CALENDAR_ENCRYPTION_KEY_ID:-}
       MEXERICA_LINEAR: ${MEXERICA_LINEAR:-}
+      MEXERICA_TODOIST: ${MEXERICA_TODOIST:-}
       MEXERICA_BOT_PACKS: ${MEXERICA_BOT_PACKS:-}
       MEXERICA_CONNECTION_NAMES: ${MEXERICA_CONNECTION_NAMES:-true}
       MEXERICA_COMPOSIO_PROJECT_CONNECTORS: ${MEXERICA_COMPOSIO_PROJECT_CONNECTORS:-false}
       MEXERICA_MCP_CONTEXT7_QUERY: ${MEXERICA_MCP_CONTEXT7_QUERY:-false}
       MEXERICA_MCP_FIRECRAWL_QUERY: ${MEXERICA_MCP_FIRECRAWL_QUERY:-false}
+      MEXERICA_MCP_MINTLIFY_SEARCH: ${MEXERICA_MCP_MINTLIFY_SEARCH:-true}
       MEXERICA_COMPOSIO_BRAVE_QUERY: ${MEXERICA_COMPOSIO_BRAVE_QUERY:-false}
       MEXERICA_CHAT_CONNECT: ${MEXERICA_CHAT_CONNECT:-true}
       MEXERICA_GOOGLE_DIRECT_OAUTH: ${MEXERICA_GOOGLE_DIRECT_OAUTH:-false}
@@ -288,6 +292,8 @@ services:
       MEXERICA_MCP_CALL_AUDIT: ${MEXERICA_MCP_CALL_AUDIT:-true}
       MEXERICA_MCP_CALL_AUDIT_RETENTION_DAYS: ${MEXERICA_MCP_CALL_AUDIT_RETENTION_DAYS:-7}
       MEXERICA_MCP_CALL_AUDIT_WRITES_PER_MINUTE: ${MEXERICA_MCP_CALL_AUDIT_WRITES_PER_MINUTE:-600}
+      MEXERICA_CONNECTOR_USAGE: ${MEXERICA_CONNECTOR_USAGE:-false}
+      MEXERICA_CONNECTOR_USAGE_RETENTION_DAYS: ${MEXERICA_CONNECTOR_USAGE_RETENTION_DAYS:-90}
       MEXERICA_EXTERNAL_MCP: ${MEXERICA_EXTERNAL_MCP:-false}
       MEXERICA_DELIVERABLE_COMMENTS: ${MEXERICA_DELIVERABLE_COMMENTS:-true}
       MEXERICA_SHARED_TASKS_PAIRS: ${MEXERICA_SHARED_TASKS_PAIRS:-}
@@ -373,6 +379,7 @@ services:
       MEXERICA_SCHEDULED_READS_GATES: ${MEXERICA_SCHEDULED_READS_GATES:-true}
       MEXERICA_SCHEDULED_GATE_MAX_CONCURRENT: ${MEXERICA_SCHEDULED_GATE_MAX_CONCURRENT:-4}
       MEXERICA_SCHEDULED_CHECKS: ${MEXERICA_SCHEDULED_CHECKS:-true}
+      MEXERICA_PLACE_AUTOMATIONS: ${MEXERICA_PLACE_AUTOMATIONS:-true}
       MEXERICA_IDLE_WARM_COMPACTION: ${MEXERICA_IDLE_WARM_COMPACTION:-true}
       MEXERICA_BOT_DATA: ${MEXERICA_BOT_DATA:-true}
       MEXERICA_USAGE_SPIKE: ${MEXERICA_USAGE_SPIKE:-true}

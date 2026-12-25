@@ -1,0 +1,158 @@
+// The Skyberga bar in each state with made-up data, for screenshots:
+// vite --config vite.skyberga-preview.config.mjs, then /bar.html?theme=dark&lang=en.
+/* eslint-disable react-refresh/only-export-components -- a page of its own, with nothing to export */
+import { createRoot } from 'react-dom/client'
+
+import type { ReactNode } from 'react'
+
+const params = new URLSearchParams(location.search)
+const theme = params.get('theme') === 'dark' ? 'dark' : 'light'
+
+localStorage.setItem('nuphos.locale', params.get('lang') ?? 'pt-BR')
+localStorage.setItem('nuphos.theme', theme)
+document.documentElement.classList.add(theme)
+await import('@fontsource-variable/nunito')
+await import('../../src/index.css')
+await import('../../src/mexerica/skyberga/hud-window.css')
+document.body.style.overflow = 'auto'
+const { SkybergaBar } = await import('../../src/mexerica/skyberga/SkybergaBar')
+const { SkybergaHudApp } = await import('../../src/mexerica/skyberga/SkybergaHudApp')
+const { barView, NO_ACTIVITY } = await import('../../src/mexerica/skyberga/bar-view')
+const { sky } = await import('../../src/mexerica/skyberga/copy')
+const { COMES_BACK } = await import('../../src/mexerica/skyberga/live-view')
+const { createMemoryBridge } = await import('../../src/mexerica/skyberga/memory-bridge')
+const { createMemorySettingsBridge } = await import('../../src/mexerica/skyberga/memory-settings')
+const { skybergaFixtures: f } = await import('../../../../packages/skyberga/src/fixtures')
+
+type Snapshot = NonNullable<Parameters<typeof barView>[0]['snapshot']>
+type Update = Partial<typeof NO_ACTIVITY>
+const none = () => {}
+const notch = { width: 205, height: 37 }
+
+function Screen({
+  name,
+  camera,
+  children,
+}: {
+  name: string
+  camera?: boolean
+  children: ReactNode
+}) {
+  return (
+    <div>
+      <p className="mb-2 text-[13px] font-semibold text-main">{name}</p>
+      <div className="relative flex h-[150px] items-start justify-center overflow-hidden rounded-xl bg-surface-sunken">
+        {camera && (
+          <span
+            className="absolute top-0 z-10 rounded-b-xl bg-black"
+            style={{ width: 186, height: 37 }}
+          />
+        )}
+        {children}
+      </div>
+    </div>
+  )
+}
+
+function Bar({
+  of,
+  small = false,
+  onAir = false,
+  back = null,
+  ...update
+}: { of: unknown; small?: boolean; onAir?: boolean; back?: string | null } & Update) {
+  const now = { ...NO_ACTIVITY, ...update }
+  const base = barView({ snapshot: of as Snapshot, update: now })
+  const view = { ...base, back, detail: back ? null : base.detail }
+
+  return (
+    <SkybergaBar
+      view={onAir ? { ...view, onAir: { mic: true, screen: true } } : view}
+      small={small}
+      open={false}
+      frame={now}
+      resuming={false}
+      onPause={none}
+      onResume={none}
+      onEnd={none}
+      onOpen={none}
+      onMove={none}
+    />
+  )
+}
+
+function Panel({ of }: { of: unknown }) {
+  return (
+    <SkybergaHudApp
+      api={
+        {
+          session: createMemoryBridge(of as Snapshot),
+          settings: createMemorySettingsBridge({ enabled: true }),
+          getCropPreviewSrc: async () => null,
+          onFocusRequest: () => none,
+        } as never
+      }
+      conversationId="demo"
+      onSend={none}
+      onClose={none}
+      onOpenSettings={none}
+      theme="inherit"
+      bar={{ update: NO_ACTIVITY, onMove: none }}
+    />
+  )
+}
+
+const paused = (pauseReason: string) => ({ ...f.paused_human, pauseReason })
+const acting = (action: string) => ({ ...f.acting, action })
+const root = document.getElementById('root')
+
+if (!root) throw new Error('Missing preview mount point')
+createRoot(root).render(
+  <div className="grid w-[1040px] grid-cols-2 gap-6 bg-appBg p-8">
+    <Screen name="Ready">
+      <Bar of={f.idle} />
+    </Screen>
+    <Screen name="Typing">
+      <Bar of={acting('type_text')} step="Preenchendo o campo Cidade" />
+    </Screen>
+    <Screen name="Scrolling, goes on">
+      <Bar of={acting('scroll')} hold />
+    </Screen>
+    <Screen name="Needs the person">
+      <Bar of={f.idle} needs="O portal pediu a senha. Digite na página." />
+    </Screen>
+    <Screen name="Paused, Live comes back">
+      <Bar of={paused('manual')} back={sky(COMES_BACK.both)} />
+    </Screen>
+    <Screen name="Pausing, waiting for Chrome">
+      <Bar of={paused('manual')} halt="stopping" />
+    </Screen>
+    <Screen name="Chrome did not confirm">
+      <Bar of={paused('manual')} halt="unconfirmed" />
+    </Screen>
+    <Screen name="Password field">
+      <Bar of={f.secure_input} />
+    </Screen>
+    <Screen name="Small">
+      <Bar of={acting('scroll')} small onAir />
+    </Screen>
+    <Screen name="Small and paused, moved">
+      <Bar of={paused('escape')} small home={false} />
+    </Screen>
+    <Screen name="Around the camera" camera>
+      <Bar of={paused('escape')} notch={notch} />
+    </Screen>
+    <Screen name="Small, around the camera" camera>
+      <Bar of={acting('click')} small notch={notch} />
+    </Screen>
+    <div className="flex justify-center">
+      <Panel of={f.awaiting_approval} />
+    </div>
+    <div className="flex justify-center" data-open>
+      <Panel of={f.idle} />
+    </div>
+  </div>,
+)
+setTimeout(() => {
+  document.querySelector<HTMLButtonElement>('[data-open] [aria-expanded]')?.click()
+}, 300)

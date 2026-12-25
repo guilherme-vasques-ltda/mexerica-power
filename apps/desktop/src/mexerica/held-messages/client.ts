@@ -5,12 +5,15 @@ import { announcesHeldMessages, parseHeldMessages } from './contract.ts'
 
 import type { HeldDecision, HeldMessage } from './contract.ts'
 
-/** Whether this team's server holds messages. An old server (404) or any failure says no. */
+/**
+ * Whether this team's server holds messages. An old one (404) says no; any other failure throws, so
+ * the last answer stays.
+ */
 export async function heldMessagesSupported(teamId: string): Promise<boolean> {
   try {
     return announcesHeldMessages(await askHome(teamId, { kind: 'capabilities' }))
   } catch (error) {
-    if (error instanceof HomeError) return false
+    if (error instanceof HomeError && error.status === 404) return false
     throw error
   }
 }

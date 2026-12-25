@@ -5,6 +5,7 @@ import { redactSignedTokens } from '@/lib/claude-code-preview/mcp-token'
 import { findSecrets, redactTokenShapes } from '@/lib/secrets/scan'
 import { withStoredUiBlocks } from '@/mexerica/chat-ui/stored-ui-blocks'
 import { keepOutsideSignals, storedOutsideSignals } from '@/mexerica/outside-signals/tool-result'
+import { decodedText } from '@/mexerica/secrets/decoded-text'
 
 import { preserveRuntimeToolResults, runtimeToolResults } from './transcript-runtime-tool-results'
 import { withoutToolOutputs } from './transcript-tool-output'
@@ -48,7 +49,7 @@ async function redacted(parts: unknown[]): Promise<unknown[]> {
   const json = JSON.stringify(parts)
   const clean = redactSignedTokens(json)
 
-  if (clean === json && (await findSecrets(json, 'tokenShapes')).length === 0) {
+  if (clean === json && (await findSecrets(decodedText(parts), 'tokenShapes')).length === 0) {
     return parts
   }
 

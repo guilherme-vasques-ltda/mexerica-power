@@ -463,9 +463,10 @@ final class ChatSession {
         let shown = loaded ? signature() : nil
         do {
             let observedAt = ProcessInfo.processInfo.systemUptime
-            await MexericaReactions.shared.refresh(token: token, teamId: teamId)
-            try Task.checkCancellation()
+            // Read beside the conversation and awaited before it shows, so the react button does not come in late.
+            async let reactionsRead: Void = MexericaReactions.shared.refresh(token: token, teamId: teamId)
             let detail = try await NuphosAPI.conversationDetail(token: token, teamId: teamId, sessionId: sessionId)
+            await reactionsRead
             try Task.checkCancellation()
             if let shown, streaming || signature() != shown { return }
             loadError = nil

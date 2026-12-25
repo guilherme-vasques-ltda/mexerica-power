@@ -1,3 +1,4 @@
+import type { MintlifySearchState } from '../../types/mcp-servers'
 import type { AddIntegrationKey } from '../AddIntegrationModal'
 import type { ConnectorInfoProvider } from '../ConnectorInfoView'
 
@@ -85,6 +86,8 @@ export type IntegrationPlatformRow = {
     | 'mcp'
   account: string
   principal: string
+  /** Set on a server at Mintlify's address. */
+  mintlifySearch?: MintlifySearchState
   status: string
   // Optional: rows for read-only providers with no per-connection detail view
   // (Vanta, Secureframe) omit this and open the provider's list instead.

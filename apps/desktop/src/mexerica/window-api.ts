@@ -14,8 +14,10 @@ import type {
   ConversationReadWindowApi,
   MarkUnreadWindowApi,
 } from '../../shared/mexerica/mark-unread'
+import type { CompactWindowApi } from '../../shared/mexerica/compact'
 import type { RewindWindowApi } from '../../shared/mexerica/rewind'
 import type { AutoCompactionWindowApi } from '../../shared/mexerica/auto-compaction'
+import type { ChatSummaryWindowApi } from '../../shared/mexerica/chat-summary'
 import type { ReplySuggestionsWindowApi } from '../../shared/mexerica/reply-suggestions'
 import type { UsageSpikeWindowApi } from '../../shared/mexerica/usage-spike'
 import type { ResponseStyleWindowApi } from '../../shared/mexerica/response-style'
@@ -48,6 +50,7 @@ import type { ReserveArea, ReserveChange } from '../../shared/mexerica/voice/voi
 import type { LocalRuntimeState } from '../api/device-types'
 import type { PersonalAreasWindowApi } from './areas/window-api'
 import type { BergaOperation, BergaResponse } from './berga/contract'
+import type { BotPackageCard, PackageAnswer } from './bot-packages/contract'
 import type { BotTools, BotToolsOffer } from './bot-tools/client'
 import type { StatusRule } from './plan-status-approval/contract'
 import type { ChatConnectAnswer, ChatConnectAnswered } from './chat-connect/contract'
@@ -78,6 +81,7 @@ import type {
   DeviceAppsCapabilities,
   DeviceDestinationApp,
   DeviceDestinations,
+  DeviceStatus,
   LocalDeviceApps,
   PersonalComputer,
 } from './device-apps/contract'
@@ -193,6 +197,7 @@ export type MexericaWindowApi = SealedWindowApi &
   EquivalentModelsWindowApi &
   ModelCatalogWindowApi &
   AutoCompactionWindowApi &
+  ChatSummaryWindowApi &
   ReplySuggestionsWindowApi &
   UsageSpikeWindowApi &
   ResponseStyleWindowApi &
@@ -200,6 +205,7 @@ export type MexericaWindowApi = SealedWindowApi &
   McpCallAuditWindowApi &
   PublicBotsWindowApi &
   ConnectedAppsWindowApi &
+  CompactWindowApi &
   RewindWindowApi &
   MarkUnreadWindowApi &
   ConversationReadWindowApi &
@@ -459,7 +465,8 @@ type MexericaBridge = AiBridge & {
   mexericaDeviceAppsCapabilities(): Promise<DeviceAppsCapabilities>
   mexericaDeviceAppsPersonalComputers(teamId: string, userId: string): Promise<PersonalComputer[]>
   mexericaDeviceAppsAccountDevices(teamId: string, userId: string): Promise<AccountDevice[]>
-  mexericaDeviceAppsGrants(botId: string): Promise<DeviceAppGrant[]>
+  mexericaDeviceAppsStatus(teamId: string, userId: string, deviceId: string): Promise<DeviceStatus>
+  mexericaDeviceAppsGrants(botId?: string): Promise<DeviceAppGrant[]>
   mexericaDeviceAppsSetGrant(input: {
     botId: string
     deviceId: string
@@ -517,6 +524,12 @@ type MexericaBridge = AiBridge & {
     path: string,
     body?: unknown,
   ): Promise<{ ok: true; body: unknown } | { ok: false; status: number }>
+  /** The complete packages this app carries. */
+  mexericaBotPackages(): Promise<BotPackageCard[]>
+  /** Forwards a GET or PUT under the packages route; a refusal comes back as its status and code. */
+  mexericaBotPackagesRequest(method: string, path: string, body?: unknown): Promise<PackageAnswer>
+  mexericaBotPackageUpdate(bot: string, id: string): Promise<PackageAnswer>
+  mexericaBotPackageSave(id: string): Promise<boolean>
   mexericaSearchMessages(
     teamId: string,
     params: MessageSearchParams,

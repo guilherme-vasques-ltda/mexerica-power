@@ -59,6 +59,7 @@ test('a team that refuses this account is listed again and left', async () => {
   let teams: AtlasTeam[] = []
   const Shell = () => {
     useWorkspaceTeams({
+      user: { id: 'nina' },
       setTeams: (next: AtlasTeam[]) => {
         teams = next
       },

@@ -2,6 +2,7 @@ import { callJson, teamQuery } from './http'
 
 import type {
   AgentTrigger,
+  AgentTriggerItems,
   CreateAgentTriggerInput as NewTrigger,
   DeleteAgentTriggerResult,
   RunAgentTriggerResult,
@@ -58,6 +59,29 @@ export async function runAgentTrigger(
     'POST',
     `/agent/triggers/${encodeURIComponent(triggerId)}/test-fire${teamQuery(teamId)}`,
     { requestId },
+  )
+}
+
+export async function agentTriggerItems(
+  triggerId: string,
+  teamId?: string,
+): Promise<AgentTriggerItems> {
+  return callJson<AgentTriggerItems>(
+    'GET',
+    `/agent/triggers/${encodeURIComponent(triggerId)}/items${teamQuery(teamId)}`,
+  )
+}
+
+export async function agentTriggerItemAgain(
+  triggerId: string,
+  itemId: string,
+  again: boolean,
+  teamId?: string,
+): Promise<AgentTriggerItems> {
+  return callJson<AgentTriggerItems>(
+    'PATCH',
+    `/agent/triggers/${encodeURIComponent(triggerId)}/items/${encodeURIComponent(itemId)}${teamQuery(teamId)}`,
+    { again },
   )
 }
 

@@ -531,6 +531,7 @@ struct ChannelView: View {
                     refresh: { await store.loadMentionableSessions(teamId: channel.teamId) }
                 ),
                 voiceTeamId: channel.teamId,
+                compactChat: channel.channelId,
                 recipient: channel.title,
                 focusRequest: replyFocus,
                 onSend: { submission in

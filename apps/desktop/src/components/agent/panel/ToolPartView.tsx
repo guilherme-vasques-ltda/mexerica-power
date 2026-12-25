@@ -11,6 +11,7 @@ import { detailsInput } from '../../../mexerica/chat/approval-copy'
 import { readCreatedItem } from '../../../mexerica/chat/created-item'
 import { CreatedItemLine } from '../../../mexerica/chat/CreatedItemLine'
 import { ottoApprovalShowsPost } from '../../../mexerica/otto/tool-labels'
+import { todoistApprovalQuestion, todoistToolLabel } from '../../../mexerica/todoist/tool-labels'
 import { OttoApprovalPost } from '../../../mexerica/otto/OttoApprovalPost'
 import { ConnectorDiagnostic } from '../../../mexerica/chat-connect/ConnectorDiagnostic'
 import {
@@ -56,6 +57,8 @@ export function ToolPartView({
   const approvalOpen = !card || (card.status === 'waiting' && card.canAnswer)
   const done = storedEnd || part.state === 'output-available' || part.state === 'output-error'
   const label = getToolLabel(part)
+  // Mexerica: the task to delete is read whole on its card (MEP-1975).
+  const question = todoistApprovalQuestion(part.toolName, part.input)
   const commandTool = isCommandTool(part)
   const hasLiveOutput = Boolean(part.liveOutput?.stdout || part.liveOutput?.stderr)
   const catalog = done && commandTool && isCatalogExecution(getCommandFromInput(part.input))
@@ -199,6 +202,9 @@ export function ToolPartView({
         </Collapsible.Panel>
       </Collapsible.Root>
       {card && storedEnd && <StoredApproval key={card.waitId} card={card} />}
+      {question && part.state === 'approval-requested' && approvalOpen && (
+        <p className="mt-2 whitespace-pre-wrap break-words text-[13px] text-main">{question}</p>
+      )}
       {part.state === 'approval-requested' && approvalOpen && (
         <AuthorizationApprovalActions
           toolCallId={part.toolCallId}
@@ -207,7 +213,7 @@ export function ToolPartView({
           reason={part.authorization?.reason}
           risk={part.approval?.risk}
           automation={part.approval?.automation}
-          action={label}
+          action={question ? (todoistToolLabel('todoist_delete_task') ?? label) : label}
         />
       )}
     </div>

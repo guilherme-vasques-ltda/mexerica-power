@@ -52,6 +52,7 @@ export function createComposioCatalogRoutes(
     mexericaComposioPersonalKeyConfigs?: PersonalKeyConfigs
     mexericaMcpContext7Query?: boolean
     mexericaMcpFirecrawlQuery?: boolean
+    mexericaMcpMintlifySearch?: boolean
     outbound?: { allowPrivateHosts: boolean }
     composio: { apiKey?: string }
   } = config.byos,
@@ -86,6 +87,7 @@ export function createComposioCatalogRoutes(
         ? [
             ...(flags.mexericaMcpContext7Query ? ['context7'] : []),
             ...(flags.mexericaMcpFirecrawlQuery ? ['firecrawl'] : []),
+            ...(flags.mexericaMcpMintlifySearch ? ['mintlify_search'] : []),
           ]
         : []
 
@@ -96,7 +98,7 @@ export function createComposioCatalogRoutes(
             ...(flags.mexericaComposioCatalogIndex
               ? { composioCatalogIndex: 1, composioCatalogPages: 1, composioCatalogPreview: 1 }
               : {}),
-            ...(connections ? { composioConnections: true } : {}),
+            ...(connections ? { composioConnections: true, composioBotAccess: 1 } : {}),
             ...(connections && flags.mexericaComposioCustomToolkits
               ? { composioCustomToolkits: 1 }
               : {}),

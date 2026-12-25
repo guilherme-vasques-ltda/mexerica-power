@@ -26,7 +26,11 @@ test('registerPanelHost intercepts HUD text when onQuickText handles it and pass
 
   const { registerPanelHost } = await import('./host-ipc.ts')
   const { createSkybergaPreloadApi } = await import('../../../preload-parts/skyberga.ts')
-  const hudFrame = { url: 'app://./skyberga-hud.html' }
+  const shown: unknown[] = []
+  const hudFrame = {
+    url: 'app://./skyberga-hud.html',
+    send: (_ch: string, payload: unknown) => void shown.push(payload),
+  }
   const sourceFrame = {
     url: 'app://./index.html',
     send(_ch: string, payload: unknown) {
@@ -62,6 +66,7 @@ test('registerPanelHost intercepts HUD text when onQuickText handles it and pass
       snapshot: () => null,
     },
     stop: () => {},
+    work: { onActivity: () => () => {}, halt: () => 'stopped', onHaltChange: () => () => {} },
     crops: { ack: () => {} },
     ink: {
       subscribe: () => () => {},
@@ -78,7 +83,12 @@ test('registerPanelHost intercepts HUD text when onQuickText handles it and pass
           approvalFocused: () => false,
           permit: async () => true,
         }
-      : undefined
+      : sender === sourceContents
+        ? {
+            url: sourceFrame.url,
+            owner: () => ({ userId: 'u', deviceId: 'd', conversationId: 'c' }),
+          }
+        : undefined
 
   const dispose = registerPanelHost(state as never, core as never, trusted as never, {
     onQuickText: async (text) => {
@@ -111,6 +121,24 @@ test('registerPanelHost intercepts HUD text when onQuickText handles it and pass
 
     // Unhandled natural language -> forwarded to source/model unchanged.
     await handler(hudEvent, { type: 'send', text: 'explique esta página' })
+    assert.equal(forwarded.length, 1)
+
+    // The voice of the conversation: heard to the end it acts or is sent, and the rest is shown.
+    const sourceEvent = { sender: sourceContents, senderFrame: sourceFrame }
+    const spoken = (text: string, send?: true) =>
+      handler(sourceEvent, { type: 'transcript', text, ...(send ? { send } : {}) }, 's1')
+
+    await spoken('rola para baixo', true)
+    assert.deepEqual(shown, [{ type: 'notice', code: 'quick_unsupported' }])
+    await spoken('resume esta página', true)
+    assert.deepEqual((forwarded.pop() as { request: unknown }).request, {
+      type: 'send',
+      text: 'resume esta página',
+    })
+    await spoken('rola para baixo')
+    assert.deepEqual(shown.at(-1), { type: 'transcript', text: 'rola para baixo' })
+    await handler(sourceEvent, { type: 'transcript', text: 'de outra', send: true }, 's0')
+    assert.equal(shown.length, 2)
     assert.equal(forwarded.length, 1)
 
     // Flag off -> instant phrase also forwards unchanged.

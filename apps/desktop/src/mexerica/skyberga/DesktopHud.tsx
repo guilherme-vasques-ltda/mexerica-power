@@ -1,11 +1,14 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 
 import { ThemeProvider } from '../../hooks/ThemeProvider'
 
+import { NO_ACTIVITY } from './bar-view.ts'
 import { desktopBridge } from './desktop-bridge.ts'
 import { sky } from './copy.ts'
+import { HudErrorBoundary } from './HudErrorBoundary'
 import { SkybergaHudApp } from './SkybergaHudApp'
 
+import type { BarMove, BarProof, BarUpdate } from '../../../../../packages/skyberga/src/bar.ts'
 import type { SkyKey } from './copy.ts'
 import type { DesktopBridge } from './desktop-bridge.ts'
 import type { SkybergaDictation, UseSkybergaDictation } from './dictation.ts'
@@ -18,10 +21,13 @@ type Notice = Extract<
 const NOTICE: Partial<Record<Notice, SkyKey>> = {
   quick_paused: 'Skyberga is paused. Resume before running commands.',
   quick_not_allowed: 'Switch to Act mode to run this instant command.',
+  quick_not_repeated: 'Skyberga did not repeat that. Say or type the whole command.',
   quick_find_term_not_written:
     'Find opened. Type the search term yourself; Skyberga did not write it.',
   request_too_long:
     'Your request went past 15 seconds, so Skyberga did not send it. Check the text in the box and send it yourself.',
+  request_unsure:
+    'Skyberga may not have heard all of it, so it did not send it. Check the text in the box and send it yourself.',
   request_missed: 'Skyberga heard its name but no request. Say “Skyberga” again and what you want.',
   voice_unavailable: 'Voice input is unavailable right now.',
   voice_local_unavailable: 'Voice input is unavailable right now.',
@@ -66,6 +72,32 @@ export function DesktopHud() {
   const [inkVisible, setInkVisible] = useState(false)
   const [quickNotice, setQuickNotice] = useState<string>()
   const [waiting, setWaiting] = useState(false)
+  // Until main says so, a pause is not known to have reached everything.
+  const [update, setUpdate] = useState<BarUpdate>({ ...NO_ACTIVITY, halt: 'stopping' })
+
+  useEffect(() => {
+    let initial = true
+    const off = bridge?.host.onBar?.((value) => {
+      initial = false
+      setUpdate(value)
+    })
+
+    void bridge?.host.bar?.().then((now) => initial && now && setUpdate(now))
+
+    return () => {
+      initial = false
+      off?.()
+    }
+  }, [bridge])
+  const onProof = useCallback((proof: BarProof) => bridge?.host.request(proof), [bridge])
+  const bar = useMemo(
+    () => ({
+      update,
+      onProof,
+      onMove: (move: BarMove) => bridge?.host.request({ type: 'bar', move }),
+    }),
+    [bridge, update, onProof],
+  )
 
   useEffect(() => {
     let live = true
@@ -95,32 +127,35 @@ export function DesktopHud() {
   const { api, host, resizeContent } = bridge
 
   return (
-    <ThemeProvider isolated>
-      <SkybergaHudApp
-        cornerStatus
-        inkCount={inkVisible ? 1 : 0}
-        onClearInk={() => host.request({ type: 'clearInk' })}
-        api={api}
-        conversationId={conversationId}
-        theme="inherit"
-        useDictation={usePanelDictation}
-        onContentSize={resizeContent}
-        localNotice={
-          quickNotice ?? (waiting ? sky('Say “Skyberga” and what you want.') : undefined)
-        }
-        onSend={(text) => {
-          setQuickNotice(undefined)
-          if (!host.sendText) return host.request({ type: 'send', text })
+    <HudErrorBoundary onFail={() => host.request({ type: 'close' })}>
+      <ThemeProvider isolated>
+        <SkybergaHudApp
+          cornerStatus
+          bar={bar}
+          inkCount={inkVisible ? 1 : 0}
+          onClearInk={() => host.request({ type: 'clearInk' })}
+          api={api}
+          conversationId={conversationId}
+          theme="inherit"
+          useDictation={usePanelDictation}
+          onContentSize={resizeContent}
+          localNotice={
+            quickNotice ?? (waiting ? sky('Say “Skyberga” and what you want.') : undefined)
+          }
+          onSend={(text) => {
+            setQuickNotice(undefined)
+            if (!host.sendText) return host.request({ type: 'send', text })
 
-          void host.sendText(text).then((result) => {
-            if (result) setQuickNotice(noticeText(result))
-          })
-        }}
-        onClose={() => host.request({ type: 'close' })}
-        onReleaseFocus={() => host.request({ type: 'releaseFocus' })}
-        onOpenLiveSettings={() => host.request({ type: 'settings', part: 'live' })}
-        onOpenSettings={(part) => host.request({ type: 'settings', part })}
-      />
-    </ThemeProvider>
+            void host.sendText(text).then((result) => {
+              if (result) setQuickNotice(noticeText(result))
+            })
+          }}
+          onClose={() => host.request({ type: 'close' })}
+          onReleaseFocus={() => host.request({ type: 'releaseFocus' })}
+          onOpenLiveSettings={() => host.request({ type: 'settings', part: 'live' })}
+          onOpenSettings={(part) => host.request({ type: 'settings', part })}
+        />
+      </ThemeProvider>
+    </HudErrorBoundary>
   )
 }

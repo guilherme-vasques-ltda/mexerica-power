@@ -33,6 +33,8 @@ export type ConversationShellInput = {
   webhookId?: string
   delegation?: { requestId: string; promptHash: string }
   originChannelIds?: string[]
+  /** Mexerica (MEP-1783): the stop points a job keeps from the run that opened it. */
+  jobStopPoints?: string[]
   /** A thread's parent, whose readers it copies in place of what its source starts with. */
   parentGrants?: ReadGrants
   kind?: 'channel'
@@ -46,6 +48,8 @@ export type ConversationShellInput = {
     public?: boolean
     /** Mexerica (MEP-1574): born reserved from other Bots. */
     reserved?: true
+    /** Mexerica (MEP-1954): its owner made it in the signed-in app. */
+    madeByOwner?: true
     change: ConversationTimelineEvent
   }
   workspace?: NonNullable<AgentConversation['workspace']>

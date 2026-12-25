@@ -2,7 +2,7 @@ import { useInfiniteQuery, useMutation, useQuery } from '@tanstack/react-query'
 import { useEffect, useMemo } from 'react'
 
 import { api } from '../../api'
-import { parseAtlasError } from '../../api/errors'
+import { isNetworkError, parseAtlasError } from '../../api/errors'
 import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n'
 import { queryClient } from '../../lib/query/client'
@@ -14,6 +14,7 @@ import { warmingRetry } from './catalog-warming'
 import { catalogConnectError, setupRequestError } from './contract'
 import { withoutMovedCopies } from './moved-copies'
 
+import type { BotAccessChoice } from '../../../shared/mexerica/bot-access'
 import type {
   CatalogConnectError,
   CatalogConnectionResult,
@@ -25,7 +26,9 @@ export const catalogKey = (teamId: string) =>
   [...queryKeys.team(teamId), 'composio-catalog'] as const
 
 /** Old servers, self-hosted ones without the flag or the key: no catalog and no error. */
-export function useCatalogCapabilities(teamId: string) {
+export const useCatalogCapabilities = (teamId: string) => useCatalogCapabilitiesQuery(teamId).data
+
+export function useCatalogCapabilitiesQuery(teamId: string) {
   return useQuery(
     {
       queryKey: [...catalogKey(teamId), 'capabilities'],
@@ -33,7 +36,7 @@ export function useCatalogCapabilities(teamId: string) {
       staleTime: 5 * 60 * 1000,
     },
     queryClient,
-  ).data
+  )
 }
 
 export function useCatalogConnections(teamId: string, enabled: boolean) {
@@ -123,6 +126,8 @@ function connectMessage(reason: Exclude<CatalogConnectError, 'other_account'>) {
   switch (reason) {
     case 'cancelled':
       return t('The connection was cancelled.')
+    case 'bots_changed':
+      return t('Your list of Bots changed. Check it and confirm again.')
     case 'limit':
       return t('You reached the limit of catalog connections.')
     case 'pending_limit':
@@ -131,6 +136,12 @@ function connectMessage(reason: Exclude<CatalogConnectError, 'other_account'>) {
       return t('This service needs setup on the server before it can be connected.')
     case 'not_configured':
       return t('Connecting catalog services is not set up on this server.')
+    case 'expired':
+      return t('This sign-in expired or was started elsewhere. Start it again.')
+    case 'service':
+      return t('Could not reach the service. Try again.')
+    case 'server':
+      return t('Could not reach the server. Try again.')
     case 'failed':
       return t('The connection could not be finished. Try again.')
   }
@@ -147,16 +158,21 @@ export function useStartCatalogConnection(teamId: string) {
         toolkit,
         reconnect,
         key,
+        bots,
       }: {
         toolkit: string
         reconnect?: string
         key?: true
+        /** Confirmed by the owner for a new account; saved only once it connects. */
+        bots?: BotAccessChoice
       }) =>
         key
-          ? api.atlasStartCatalogKeyConnection(teamId, toolkit, reconnect)
-          : api.atlasStartCatalogConnection(teamId, toolkit, reconnect),
+          ? api.atlasStartCatalogKeyConnection(teamId, toolkit, reconnect, bots)
+          : api.atlasStartCatalogConnection(teamId, toolkit, reconnect, bots),
       onError: (err) => {
-        const reason = catalogConnectError(parseAtlasError(err).code)
+        const reason = isNetworkError(err)
+          ? 'server'
+          : catalogConnectError(parseAtlasError(err).code)
 
         showConnectError(reason === 'other_account' ? 'failed' : reason)
       },

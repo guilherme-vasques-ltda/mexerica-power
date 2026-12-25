@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { botIsOnboarding } from '../../lib/agentInputRequests'
 import { useAgentSessions } from '../sidebar/agentSessions'
 
@@ -13,7 +14,8 @@ import { useBotTaskAccess } from './useBotTaskAccess'
 export function useBotTaskEntry(teamId: string, bot: string | undefined, owned: boolean) {
   const row = useAgentSessions(teamId).data?.find((session) => session.sessionId === bot)
   const settingUp = row ? botIsOnboarding(row) : false
-  const canOpenTask = useBotTaskAccess(teamId, bot, owned)
+  const access = useBotTaskAccess(teamId, bot, owned)
+  const canOpenTask = access === true
 
-  return { canOpenTask, earlier: canOpenTask && !settingUp && hasEarlierBotChat(row) }
+  return { access, canOpenTask, earlier: canOpenTask && !settingUp && hasEarlierBotChat(row) }
 }

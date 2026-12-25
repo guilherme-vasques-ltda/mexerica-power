@@ -49,6 +49,7 @@ export const BY_SESSION: Record<string, string> = {
   mexerica_computer_access_grants: 'sessionId',
   mexerica_computer_waits: 'sessionId',
   mexerica_chat_receipts: 'sessionId',
+  mexerica_coding_marked_bots: '_id',
   mexerica_chat_setting_proposals: 'sessionId',
   mexerica_conversation_file_moves: 'sessionId',
   mexerica_conversation_rewinds: 'sessionId',
@@ -66,6 +67,7 @@ export const BY_SESSION: Record<string, string> = {
   mexerica_scheduled_checks: 'sessionId',
   mexerica_slack_decision_reconcile_jobs: 'sessionId',
   mexerica_turn_pauses: 'sessionId',
+  mexerica_trigger_items: 'sessionId',
   permission_grant_proposals: 'sessionId',
   slack_agent_threads: 'sessionId',
   slack_reply_feedback: 'sessionId',
@@ -81,6 +83,7 @@ export const BY_SESSION: Record<string, string> = {
 export const BY_BOT: Record<string, string> = {
   mexerica_bot_voice: '_id',
   mexerica_bot_initiative: 'botId',
+  mexerica_bot_packages: '_id',
   mexerica_bot_packs: '_id',
   mexerica_bot_pack_sessions: 'botId',
   mexerica_image_orders: 'botId',
@@ -95,7 +98,6 @@ export const BY_BOT: Record<string, string> = {
   mexerica_device_app_grants: 'botId',
   mexerica_gmail_reviews: 'botId',
   mexerica_coding_plans: 'botId',
-  mexerica_coding_marked_bots: '_id',
   mexerica_transcription_bot_tools: '_id',
   mexerica_transcription_jobs: 'botId',
   mexerica_public_bots_turns: 'botId',
@@ -162,9 +164,8 @@ async function unlink(ids: Ids) {
   await rows('mexerica_image_choices').updateMany({ _id: ids.userId as never }, {
     $pull: { bots: botId },
   } as never)
-  await rows('mexerica_calendly_connections').updateMany({ 'bots.botId': botId }, {
-    $pull: { bots: { botId } },
-  } as never)
+  for (const each of ['mexerica_calendly_connections', 'mexerica_todoist_connections'])
+    await rows(each).updateMany({ 'bots.botId': botId }, { $pull: { bots: { botId } } } as never)
   await rows('mexerica_coding_connections').updateMany(
     { ...mine(ids), [`connection.grants.${botId}`]: { $exists: true } },
     {

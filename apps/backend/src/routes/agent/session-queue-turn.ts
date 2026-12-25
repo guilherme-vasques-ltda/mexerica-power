@@ -14,8 +14,10 @@ import {
 import { sessionReleased } from '@/lib/agent/session-released'
 import { startTraceSpan } from '@/lib/agent/tracing'
 import { resolveConversationChatRuntime } from '@/lib/claude-code-preview/agent-chat-runtime'
+import { refusal } from '@/lib/claude-code-preview/runtime-refusal'
 import { AppError } from '@/lib/errors'
 import { logEvent } from '@/lib/observability'
+import { assertTopicModelReady } from '@/mexerica/bot-topics/preflight'
 import { resolveBotTopicRoot } from '@/mexerica/bot-topics/root'
 import { offerComputerWait } from '@/mexerica/computer-wait/admission'
 import { computerWaitBarrier } from '@/mexerica/computer-wait/barrier'
@@ -126,10 +128,13 @@ export async function admitQueueableChat(
   if (conversation && args.context.decisionReplyTo)
     await assertDecisionUnanswered(conversation, args.context.decisionReplyTo, message.id)
   if (waits && args.runtimeOffline !== true) offerComputerWait(args, 'runtime_disconnected')
-  const release =
-    barrier || (await hasQueuedTranscriptMessage(owner, sessionId))
-      ? null
-      : await claimAgentRunForSession(owner, sessionId)
+  const behind = barrier || (await hasQueuedTranscriptMessage(owner, sessionId))
+  const release = behind ? null : await claimAgentRunForSession(owner, sessionId)
+
+  // Mexerica (MEP-1539): the first message to a chosen model does not wait behind a run, where a
+  // refusal would already have consumed it: the app keeps it and sends it again.
+  if (!behind && !release && conversation?.botTopicModel && !conversation.messageCount)
+    throw refusal('The agent cannot accept a message yet')
   const runtimeBusy =
     waits || legacyApproval || (args.snapshot?.schemaVersion === 2 && !args.snapshot.actions?.send)
 
@@ -245,6 +250,7 @@ export async function launchQueuedChatTurn(
 
     return
   }
+  await assertTopicModelReady(conversation)
   if (delivery !== 'starting') await recordStarting(sessionId, item)
   const input = await queuedComputerWaitInput(item, { ...conversation, teamId }, actorUserId)
   const chat = input ? { ...input, streamId: item.chat.streamId } : item.chat
@@ -296,7 +302,9 @@ export async function launchQueuedChatTurn(
     method: 'QUEUED',
     chatSpan,
   }
-  const run = createAgentRun(conversation.userId, sessionId, chat.streamId, runTrace)
+  const run = createAgentRun(conversation.userId, sessionId, chat.streamId, runTrace, {
+    humanTurn: true,
+  })
 
   logEvent('info', 'agent.chat.queued_turn_start', {
     request_id: requestId,

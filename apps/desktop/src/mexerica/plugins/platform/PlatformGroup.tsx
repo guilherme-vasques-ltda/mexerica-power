@@ -3,9 +3,12 @@ import { useRef, useState } from 'react'
 
 import { openInApp } from '../../../app/workspace/openInApp'
 import { Modal } from '../../../components/Modal'
+import { Button } from '../../../components/ui/button'
 import { StatusDot } from '../../../components/ui/status-dot'
 import { t } from '../../../i18n'
 import { emptyNavigation, pageLocationForNavigation } from '../../../lib/appRoutes'
+import { ModalBody, ModalFooter } from '../../dialog/ModalLayout'
+import { MailAccountsFact, MailActions, MailReady } from '../../mail/PluginActions'
 import { PluginGroup, PluginTile } from '../PluginTile'
 import { PluginLogo, ProviderMark } from '../ProviderMark'
 
@@ -28,7 +31,7 @@ function Logo({ logo }: { logo: Card['logo'] }) {
   const Icon = logo.kind === 'mail' ? Mail : Puzzle
 
   return (
-    <span className="plugin-logo" aria-hidden="true">
+    <span className="plugin-logo platform-logo" aria-hidden="true">
       <Icon size={20} />
     </span>
   )
@@ -46,43 +49,52 @@ function Status({ status }: { status: CardStatus }) {
 /** Read-only detail: no switch here, because the server has no route to change it yet. */
 export function PlatformDetail({
   card,
-  onOpenConnectors,
+  teamId,
+  userId,
 }: {
   card: Card
-  onOpenConnectors: () => void
+  teamId: string
+  userId: string
 }) {
   return (
-    <div className="platform-detail">
+    <ModalBody className="platform-detail">
       <div className="flex items-center gap-3">
         <Logo logo={card.logo} />
         <Status status={card.status} />
       </div>
       {card.description && <p>{card.description}</p>}
-      <p className="text-secondary">{statusReason(card.status)}</p>
+      {/* E-mail belongs to the person, so the lines about Bots do not fit it. */}
+      {card.flow === 'mail' && card.status !== 'unavailable' ? (
+        card.status === 'active' && <MailReady scope={{ teamId, userId }} />
+      ) : (
+        <p className="text-secondary">{statusReason(card.status)}</p>
+      )}
       <dl className="platform-facts">
         <dt>{t('Origin')}</dt>
         <dd>{originText(card.origin)}</dd>
         <dt>{t('Version')}</dt>
         <dd>{card.version}</dd>
+        {card.flow === 'mail' && card.status === 'active' && (
+          <MailAccountsFact scope={{ teamId, userId }} />
+        )}
       </dl>
-      {card.flow === 'connectors' && (
-        <button className="plugin-button primary self-start" onClick={onOpenConnectors}>
-          {t('Open connectors')}
-        </button>
-      )}
-    </div>
+    </ModalBody>
   )
 }
 
 /** Mexerica Plugins: what the server announces, one card per plugin the page has no tile for. */
 export function PlatformGroup({
   teamId,
+  userId,
   tab,
   platform,
+  onSelectPage,
 }: {
   teamId: string
+  userId: string
   tab: string
   platform: PlatformState
+  onSelectPage: (page: string) => void
 }) {
   const [open, setOpen] = useState<string | null>(null)
   const opener = useRef<HTMLElement | null>(null)
@@ -111,6 +123,7 @@ export function PlatformGroup({
   }
   const shown = cardsOnTab(platform.cards, tab)
   const card = platform.cards.find((item) => item.key === open)
+  const toMail = card?.flow === 'mail' && card.status !== 'unavailable'
   const connectors = () =>
     openInApp(
       pageLocationForNavigation(emptyNavigation({ kind: 'team', teamId }, 'team.integrations'))
@@ -161,8 +174,24 @@ export function PlatformGroup({
         }}
         title={card?.name ?? ''}
         width={520}
+        focusFirstControl={false}
+        footer={
+          (toMail || card?.flow === 'connectors') && (
+            <ModalFooter>
+              {toMail ? (
+                <MailActions
+                  scope={{ teamId, userId }}
+                  active={card.status === 'active'}
+                  onSelectPage={onSelectPage}
+                />
+              ) : (
+                <Button onClick={connectors}>{t('Open connectors')}</Button>
+              )}
+            </ModalFooter>
+          )
+        }
       >
-        {card && <PlatformDetail card={card} onOpenConnectors={connectors} />}
+        {card && <PlatformDetail card={card} teamId={teamId} userId={userId} />}
       </Modal>
     </>
   )

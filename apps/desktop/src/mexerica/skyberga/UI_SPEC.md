@@ -74,13 +74,22 @@ o overlay nativo, que usa as cinco cores fixas da marca (`brand/assets/logo/LEIA
 
 - `type: 'panel'`, sem moldura, transparente, não redimensionável, sem ícone no Dock.
   **[congelada]**
-- **Largura fixa de 392 pt.** A altura acompanha o conteúdo (de 132 a 460 pt) e cresce para o lado
-  oposto ao canto onde o HUD está preso.
+- **Largura fixa de 392 pt.** A altura acompanha o conteúdo (de 132 a 460 pt) e cresce para
+  baixo, a partir da barra.
 - A janela tem 28 pt de margem transparente para a sombra. Cliques na margem atravessam para o app
   de baixo.
 - Flutua sobre qualquer app, em todos os Spaces e sobre tela cheia.
-- **Posição padrão:** canto inferior direito da tela onde está o ponteiro, a 20 pt da área útil
-  (`visibleFrame`). Pode ser arrastado pelo cabeçalho. A posição é lembrada por tela.
+- **Posição padrão:** barra no centro do topo do monitor em que o Skyberga trabalha. O HUD abre para
+  baixo a partir dela. Pode ser arrastada, o lugar é lembrado por tela, e o duplo clique devolve ao
+  topo.
+- **Antes de enviar ou excluir de vez:** a barra não encolhe. Mostra o tipo ou a quantidade, o
+  destino único, a contagem de 3 s e **Cancelar** ao lado, acima da conversa. Para um formulário,
+  mostra o domínio confirmado pelo navegador, sem caminho, parâmetros nem dados a enviar.
+  O botão funciona desde o primeiro desenho. A contagem só começa depois que o tamanho da barra e
+  a posição de Cancelar se estabilizam com os controles visíveis. Pausar interrompe a
+  contagem. Continuar confere a janela e, nos apps do Mac em modo Agir, o rascunho da mensagem
+  antes de contar de novo. Parar encerra a sessão. Se a barra deixar de responder, o passo
+  não sai e o Live não atribui o cancelamento à pessoa. O cartão de aprovação continua separado.
 - **Não atrapalha:** se o anel ou o rótulo do overlay encostar no HUD, o HUD desliza para o canto
   oposto da mesma tela em 220 ms. Ele nunca cobre o alvo.
 - **Não aparece na captura:** o HUD e o overlay ficam fora do que o `cua-driver` e o recorte
@@ -164,13 +173,21 @@ Regras:
 
 ### 4.6 Parar e Retomar
 
-- **Parar** fica sempre no canto superior direito do HUD, em todos os estados com sessão viva.
+- **Parar** fica sempre na barra, ao lado de Pausar ou Continuar, em todos os estados com sessão viva.
   Mesmo lugar, mesmo tamanho (30 pt de altura), quadrado `status.danger` + “Parar”. Um clique para
   tudo, sem confirmação. **[congelada]**
+- **Continuar** aparece no lugar de Pausar e vale 500 ms depois de poder ser usado. Cliques seguidos
+  que começaram em Pausar nunca continuam: depois de um instante sem clicar, um clique novo vale. A
+  tecla mantida apertada não conta. Pausar vale na hora, menos no segundo clique de um clique duplo
+  em Continuar.
 - **`Esc` `Esc`** (duas vezes em 400 ms) para tudo de qualquer app. É fixo, não configurável.
 - **Retomar** só existe em `paused_human`, como botão primário dentro do aviso. O Skyberga **nunca**
   retoma sozinho: nem por tempo, nem quando o mouse para, nem ao soltar o atalho de apontar.
   **[congelada]**
+- **Pausando…** aparece até o trabalho no Chrome responder que parou; só então a barra diz
+  **Pausado**. Sem confirmação em 3 s, ou com recusa, a barra se abre com “Preciso de você” e “Não
+  consegui confirmar que parei no Chrome. Confira lá.” Se a confirmação chegar depois, volta a
+  **Pausado**. Continuar e Parar seguem disponíveis nos três casos.
 - Ao clicar em Retomar, o subtítulo vira **Retomando…** e a execução só é rearmada quando o
   ponteiro sai do HUD, ou depois de 600 ms parado. Esse intervalo impede que o próprio clique em
   Retomar seja lido como takeover. O teclado continua pausando na hora.
@@ -257,7 +274,10 @@ Enquanto o cartão espera, o overlay mostra o anel de pré-clique **parado** no 
 - O cartão **não recebe foco ao aparecer.** A pessoa pode estar digitando em outro app, e nenhum
   Enter dela chega aqui.
 - **Sem foco:** borda `line.control`, botões sem dica de tecla, e a nota “`⌃⇧Espaço` traz o foco.
-  Sem foco, Enter não aprova.” O clique do mouse nos botões funciona sempre.
+  Sem foco, Enter não aprova.” O clique do mouse funciona sem foco: em
+  Recusar, na hora; em Aprovar, 500 ms depois de o cartão aparecer.
+- O lugar das dicas de tecla e da nota fica sempre reservado: ganhar ou perder foco não move nem
+  redimensiona nenhum botão.
 - **Em foco** (clique no cartão ou `⌃⇧Espaço`): borda de 2 px em `action.primary`, subtítulo
   “Cartão em foco. Enter aprova, Esc recusa.”, e os botões ganham `↵` e `esc`.
 - O foco pousa no **contêiner do cartão**, não em um botão.
@@ -272,13 +292,13 @@ Enquanto o cartão espera, o overlay mostra o anel de pré-clique **parado** no 
 
 ### 5.3 Fim do cartão
 
-| Desfecho          | O que se vê                                                                                   |
-| ----------------- | --------------------------------------------------------------------------------------------- |
-| Aprovado          | O cartão vira uma linha “Aprovado. Conferindo o alvo…” e o HUD passa a `acting`.              |
-| Alvo mudou        | Linha “A tela mudou depois da aprovação. Nada foi feito.” + novo cartão, com nova contagem.   |
-| Recusado          | Linha “Recusado. Nada foi feito.” O HUD vai a `paused_human`.                                 |
-| Expirado          | Linha “A aprovação expirou. Nada foi feito.” + **Pedir de novo**. O HUD vai a `paused_human`. |
-| Parar ou takeover | O cartão some; vale o estado novo.                                                            |
+| Desfecho          | O que se vê                                                                                  |
+| ----------------- | -------------------------------------------------------------------------------------------- |
+| Aprovado          | O cartão vira uma linha “Aprovado. Conferindo o alvo…” e o HUD passa a `acting`.             |
+| Alvo mudou        | Linha “A tela mudou depois da aprovação. Nada foi feito.” + novo cartão, com nova contagem.  |
+| Recusado          | Linha “Recusado. Nada foi feito.” O HUD vai a `paused_human`.                                |
+| Expirado          | Linha “A aprovação expirou. Nada foi feito.” + **Pedir de novo**. Nada pausa: o resto segue. |
+| Parar ou takeover | O cartão some; vale o estado novo.                                                           |
 
 - O relógio que vale é o do processo principal (`expiresAt`). O cartão só desenha.
 - Passar o ponteiro por cima **não** pausa a contagem.

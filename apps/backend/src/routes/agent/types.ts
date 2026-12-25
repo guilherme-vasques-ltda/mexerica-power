@@ -58,6 +58,8 @@ export type AgentChatBody = {
    */
   offlineComputerPolicy?: 'ask'
   clientCapabilities?: {
+    /** Mexerica (MEP-1539): the client reads, from the open stream, that a send was not stored. */
+    notStored?: boolean
     localTools?: boolean
     /** The client draws the secure input card for a secret the agent asks for, as the phone apps do. */
     secretCard?: boolean
@@ -131,6 +133,13 @@ export type AgentRun = {
   sessionId: string
   userId: string
   trace?: AgentRunTrace
+  /**
+   * Mexerica (MEP-2052): the turn's key on record, in its session and in its Redis lease, so the
+   * replica that carries it on after a restart finds it. Never the client's X-Request-Id (MEP-900).
+   */
+  executionId?: string
+  /** Mexerica (MEP-2052): its actor sent the message, so a teammate's turn acts as them, also when resumed. */
+  humanTurn?: boolean
   // A turn the runtime started on its own: shown live, never a session claim.
   runtimeOwned?: boolean
   /** The channels whose posts started or were steered into this turn. */
@@ -152,6 +161,8 @@ export type AgentRun = {
   ranToEnd?: true
   /** Mexerica (MEP-1768): an automation run with no news, so its end tells nobody. */
   noNews?: string
+  /** Mexerica (MEP-1539): refused or stopped before it was stored, so its end tells nobody. */
+  notStored?: true
   /** The turn ended because a command needs the user's authorization. The pump
    *  emits a clean turn-complete (NOT turn-paused) so the desktop does NOT
    *  auto-resume — it must wait for the user's approve/deny. */

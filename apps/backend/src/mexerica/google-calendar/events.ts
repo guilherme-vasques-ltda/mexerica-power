@@ -32,6 +32,9 @@ import type {
 import type { FeedEventView, FeedSource } from './feeds/feeds'
 import type { GoogleCalendarConnection } from './store'
 
+/** Calendars of one account read from Google at the same time. */
+const CALENDARS_AT_ONCE = 5
+
 type ReadCalendar = Pick<CalendarView, 'id' | 'name' | 'hidden'> &
   Partial<Pick<CalendarView, 'accessRole' | 'primary'>>
 
@@ -148,6 +151,8 @@ export async function eventsFor(
   const events: (CalendarEventView | FeedEventView)[] = []
   const sources: (SourceStatus | FeedSource)[] = []
   const agent = actor.kind === 'bot' && agentCalendarEnabled() ? { owner, actor } : undefined
+  // A Bot's own consent may ask the person to confirm a read, so those stay one at a time.
+  const atOnce = agent ? 1 : CALENDARS_AT_ONCE
 
   for (const connection of agent || googleCalendarAvailable() ? await accountsOf(owner) : []) {
     const name = connection.label ?? connection.email
@@ -163,17 +168,27 @@ export async function eventsFor(
       const visible = allowed.slice(0, MAX_CALENDARS)
       let partial = agent !== undefined || allowed.length > visible.length
 
-      for (const calendar of visible) {
-        try {
-          const page = await readEvents(calendar.id, {
-            ...range,
-            limit: MAX_EVENTS - events.length,
-          })
+      for (let at = 0; at < visible.length; at += atOnce) {
+        const limit = MAX_EVENTS - events.length
+        const pages = await Promise.allSettled(
+          visible.slice(at, at + atOnce).map(async (calendar) => {
+            const page = await readEvents(calendar.id, { ...range, limit })
 
-          partial ||= page.truncated
-          events.push(...page.items.map((event) => eventView(event, connection, calendar)))
-        } catch {
-          partial = true
+            return {
+              truncated: page.truncated,
+              events: page.items.map((event) => eventView(event, connection, calendar)),
+            }
+          }),
+        )
+
+        // In the calendars' order, whichever answered first; each was read up to `limit`, so
+        // together they can bring more than fits.
+        for (const page of pages) {
+          const { truncated, events: found } =
+            page.status === 'fulfilled' ? page.value : { truncated: true, events: [] }
+
+          partial ||= truncated
+          events.push(...found.slice(0, MAX_EVENTS - events.length))
         }
         if (events.length >= MAX_EVENTS) {
           partial = true

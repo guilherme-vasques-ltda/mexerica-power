@@ -312,6 +312,35 @@ describe('relay routes', () => {
     expect(await open({ provider: 'google', cards: true })).not.toHaveProperty('cards')
   })
 
+  test('automations by place need the switch and an app that asks for them', async () => {
+    const answer = '{"type":"place","id":"place-1","state":"ready"}'
+    const run = async (settings: MexericaVoiceSettings, body: object) => {
+      const h = harness(settings)
+
+      await h.saveKey()
+      const res = await h.send('POST', '/relay/calls', {
+        sessionId: 'conv-1',
+        provider: 'openai',
+        ...body,
+      })
+      const { call } = (await res.json()) as { call: { id: string; places?: number } }
+      const { socket, got } = connect(h.serve().port ?? 0, call.id)
+
+      await until(() => got.texts.some(({ type }) => type === 'ready'))
+      socket.send(answer)
+      await Bun.sleep(50)
+      socket.send('{"type":"hangup"}')
+      await until(() => h.logs.length === 1)
+
+      return { places: call.places, reason: (h.logs[0] as { reason: string }).reason }
+    }
+    const places = { ...on, places: true }
+
+    expect(await run(places, { places: true })).toEqual({ places: 1, reason: 'hangup' })
+    expect(await run(places, {})).toEqual({ places: undefined, reason: 'protocol' })
+    expect(await run(on, { places: true })).toEqual({ places: undefined, reason: 'protocol' })
+  })
+
   test('a call from the car tells the voice that an approval takes a tap, and any other call does not', async () => {
     const h = harness()
 
@@ -514,6 +543,41 @@ describe('relay routes', () => {
     expect(seen).not.toContain(KEY)
     expect(seen).not.toContain(KEY.slice(6, 20))
     expect((await h.openCall()).res.status).toBe(200)
+  })
+
+  test('who the Bot is starts being read when the call is asked for, and the log says how long the opening took', async () => {
+    let asked = 0
+    const h = harness(on, undefined, gptLiveEcho, {
+      chat: () => ({
+        working: () => Promise.resolve(false),
+        asks: () => Promise.resolve([]),
+        answer: () => Promise.resolve('changed'),
+        news: () => Promise.resolve(null),
+        send: () => Promise.resolve({ id: 'msg-1' }),
+        reply: () => Promise.resolve(null),
+      }),
+      relay: {
+        persona: () => {
+          asked++
+
+          return Promise.resolve({ name: 'Financeiro', role: '', connections: [] })
+        },
+      },
+    })
+
+    await h.saveKey()
+    const { id } = await h.openCall()
+
+    expect(asked).toBe(1)
+    const { socket, got } = connect(h.serve().port ?? 0, id)
+
+    await until(() => got.texts.some((text) => text.type === 'ready'))
+    expect(asked).toBe(1)
+    expect(JSON.stringify(h.provider.opened.sent[0])).toContain('Financeiro')
+    socket.send('{"type":"hangup"}')
+    await got.closed
+    await until(() => h.logs.length === 1)
+    expect(h.logs[0]).toMatchObject({ openMs: expect.any(Number) as number, waits: {} })
   })
 
   test('a provider PCM message larger than 64 KiB travels intact over the relay socket', async () => {
@@ -1128,7 +1192,8 @@ describe('a call continues the conversation with the same Bot', () => {
           const said = body.input.findLast((item) => item.role === 'user')?.content ?? ''
           const yes = /^sim\b/iu.test(said)
 
-          routed.push(said)
+          // Asked again with reasoning when the quick answer sent nothing.
+          if (routed.at(-1) !== said) routed.push(said)
           if (firstResponse && routed.length === 1) return Promise.resolve(firstResponse())
 
           return Promise.resolve(
@@ -1269,6 +1334,8 @@ describe('a call continues the conversation with the same Bot', () => {
 
       app.socket.send(new Uint8Array(1920))
       await until(() => c.routed.length === 1)
+      // The router is asked before the words settle; the next request starts after they did.
+      await Bun.sleep(700)
       app.socket.send(new Uint8Array(1920))
       await until(() => c.notes().some((note) => note.includes('Não há pedido nesta conversa.')))
       expect(c.routed).toEqual([said, next])
