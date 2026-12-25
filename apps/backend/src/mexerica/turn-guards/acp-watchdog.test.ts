@@ -18,6 +18,9 @@ function heartbeats(socket: ScriptedSocket, sessionId: string) {
   }
 }
 
+// Windows wide enough that setting up the wait never races them, still passed many times over.
+const slow = { promptTimeoutMs: 120, promptProgressTimeoutMs: 180 }
+
 describe('turn watchdog in the ACP client', () => {
   test('a tool running past the progress window turns the turn quiet without stopping it', async () => {
     const { client, socket } = await connect()
