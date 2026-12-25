@@ -1,11 +1,13 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // The backend's push of which conversations changed (#3523): a Bot chat on screen reads
 // again as soon as it changes, instead of on a 4 s poll.
 import { useQueryClient } from '@tanstack/react-query'
 import { useEffect, useSyncExternalStore } from 'react'
 
 import { queryKeys } from '../../lib/query/keys.ts'
+import { readAgain } from '../../lib/query/readAgain.ts'
 
-import type { QueryClient } from '@tanstack/react-query'
+import type { QueryClient, QueryFilters, QueryKey } from '@tanstack/react-query'
 
 type Change = {
   teamId: string
@@ -31,6 +33,10 @@ const watch = (changed: () => void) => {
 /** `pushed`, re-rendering when it changes. */
 export const usePushed = (teamId: string) => useSyncExternalStore(watch, () => pushed(teamId))
 
+/** A chat known to be behind is read whole, without asking first whether it changed (loadChannel). */
+export const markBehind = (client: QueryClient, queryKey: QueryKey) =>
+  client.setQueryData<{ revision: string }>(queryKey, (last) => last && { ...last, revision: '' })
+
 type Cached = { agents?: { sessionId: string }[] } | undefined
 
 /**
@@ -53,19 +59,20 @@ export function applyChange(
   if (groupPhotoChanged)
     void client.invalidateQueries({ queryKey: queryKeys.agentSessions(teamId) })
 
-  // That chat is known to be behind, so it reads it all without asking first (loadChannel).
-  if (sessionId)
-    client.setQueryData<{ revision: string }>(
-      queryKeys.channel(teamId, sessionId),
-      (last) => last && { ...last, revision: '' },
-    )
-  void client.invalidateQueries({
+  const shown: QueryFilters = {
     queryKey: [...queryKeys.team(teamId), 'channel'],
     predicate: ({ queryKey, state }) =>
       sessionId === null ||
       queryKey.at(-1) === sessionId ||
       (state.data as Cached)?.agents?.some((agent) => agent.sessionId === sessionId) === true,
-  })
+  }
+
+  // The connection came or went: a read under way may be on the one that died, so it is replaced.
+  if (sessionId === null) void client.invalidateQueries(shown)
+  else {
+    markBehind(client, queryKeys.channel(teamId, sessionId))
+    void readAgain(client, shown, (queryKey) => markBehind(client, queryKey))
+  }
   // The objects posts name that live in that conversation, or are it (#6602).
   void client.invalidateQueries({
     queryKey: queryKeys.entityRefs(teamId),

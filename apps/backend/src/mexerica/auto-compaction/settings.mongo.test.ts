@@ -7,7 +7,8 @@ import { closeDb, connectDb } from '@/lib/db'
 import { prepareExecutionBoundSteer } from '@/mexerica/connector-provenance-steer'
 import { MEXERICA_TEAM_DATA } from '@/mexerica/team-data/registry'
 
-import { beginCompactionTurn } from './active-turn'
+import { beginCompactionTurn, compactionTurnKey } from './active-turn'
+import { compactionUnfinished, endHandedOnCompaction } from './handed-on'
 import {
   AUTO_COMPACTION_COLLECTION,
   DEFAULT_AUTO_COMPACTION,
@@ -96,5 +97,26 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('auto-compaction team settings in
     expect((await read())?.pendingUnsignedSteers).toBeUndefined()
     await clearConversationPreviewTurn(sessionId, first, 'compact-turn')
     expect((await read())?.claudeCodePreviewContext).toEqual(suggestion)
+  })
+
+  test('a compaction stays on record until the replica that carries it on ends it', async () => {
+    const key = compactionTurnKey()
+    const turn = { conversationId: sessionId, teamId: first, handedOffTurnKey: key }
+
+    for (const handedOff of [true, false]) {
+      await beginCompactionTurn(sessionId, first, 'owner', key)
+      // A replica that shuts down says so; one that dies leaves the turn active.
+      if (handedOff)
+        await clearConversationPreviewTurn(sessionId, first, key, { preserveHandoff: true })
+      expect(await compactionUnfinished(turn)).toBe(true)
+      expect(await compactionUnfinished({ ...turn, teamId: second })).toBe(false)
+      await endHandedOnCompaction({ ...turn, handedOffTurnKey: compactionTurnKey() })
+      expect(await compactionUnfinished(turn)).toBe(true)
+      await endHandedOnCompaction(turn)
+      expect(await compactionUnfinished(turn)).toBe(false)
+    }
+    await beginCompactionTurn(sessionId, first, 'owner', key)
+    await clearConversationPreviewTurn(sessionId, first, key)
+    expect(await compactionUnfinished(turn)).toBe(false)
   })
 })

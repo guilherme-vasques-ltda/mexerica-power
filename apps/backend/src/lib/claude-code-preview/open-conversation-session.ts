@@ -23,7 +23,7 @@ export async function openConversationSession(
   mcpServers: AcpHttpMcpServer[],
   systemPrompt: string | undefined,
   runtime: OpenAbSessionRuntime | undefined,
-  onFreshSession?: () => void,
+  onFreshSession?: (created?: boolean) => void,
   conversationOwnerUserId = userId,
   turnIdentity?: {
     turnKey?: string
@@ -104,7 +104,7 @@ export async function openConversationSession(
     }
 
     try {
-      const { openabSessionId, fresh, defaults, workingDirectory, resumeFence } =
+      const { openabSessionId, fresh, created, defaults, workingDirectory, resumeFence } =
         await attachOpenAbSession(
           client,
           teamId,
@@ -117,7 +117,7 @@ export async function openConversationSession(
           turnIdentity?.confirmBeforeLoad,
         )
 
-      if (fresh) onFreshSession?.()
+      if (fresh) onFreshSession?.(created)
       if (!session) observe(openabSessionId, defaults, workingDirectory)
       if (session && resumeFence) setSessionResumeFence(session, resumeFence)
     } catch (error) {

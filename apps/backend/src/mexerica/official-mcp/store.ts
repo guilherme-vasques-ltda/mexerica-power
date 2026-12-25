@@ -50,6 +50,8 @@ export type OfficialMcpGrant = {
   refreshToken: string | null
   expiresAt: number | null
   scopes: string[]
+  /** The account at the provider, hashed, when the provider names it. */
+  account?: string
 }
 
 /**
@@ -71,6 +73,8 @@ export type OfficialMcpConnection = {
   generation: number
   clientId: string
   scopes: string[]
+  /** The account at the provider, hashed: proof that a new sign-in is to the same one. */
+  account?: string
   grant?: OfficialMcpSecret
   accessExpiresAt?: Date | null
   /** Bots of this person allowed to use the connection, by the person, one by one. */

@@ -19,7 +19,11 @@ const api = new Proxy(
 Reflect.set(dom, 'api', api)
 Object.assign(globalThis, { window: dom, document: dom.document })
 
-const server = await createServer({ appType: 'custom', server: { middlewareMode: true } })
+const server = await createServer({
+  appType: 'custom',
+  server: { middlewareMode: true },
+  optimizeDeps: { noDiscovery: true },
+})
 
 test.after(async () => {
   await server.close()

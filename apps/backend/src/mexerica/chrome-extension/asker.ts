@@ -11,6 +11,8 @@ import { db } from '@/lib/db'
 import { wokenBy } from '@/mexerica/own-request/woken-by'
 import { isPauseNote, pauseOfNote } from '@/mexerica/turn-pause/actor'
 
+import { traceOpening } from './request-trace'
+
 import type { MessageMetadata } from '@/lib/agent/message-metadata'
 import type { PendingUserMessage } from '@/lib/agent/pending-message-types'
 
@@ -18,6 +20,12 @@ import type { PendingUserMessage } from '@/lib/agent/pending-message-types'
 export type ChromeAsk = {
   turnKey: string
   at: Date
+  /** When the person asked for it, also when the turn only goes on with that. */
+  since?: Date
+  /** The conversations it was handed on from. */
+  through?: string[]
+  /** No request of the person is behind it: a schedule, an automation or an outside event. */
+  apart?: true
   others?: true
   chats?: AskChat[]
 }
@@ -268,9 +276,9 @@ export async function stampChromeAsk(
       sessionId,
     )),
   )
-  if (last || earlier) {
-    const asks = (await askRecord(sessionId))?.mexericaChromeAsks ?? []
+  const asks = (await askRecord(sessionId))?.mexericaChromeAsks ?? []
 
+  if (last || earlier) {
     if (earlier && !(await allAreOwners(asks, userId, sessionId))) others = true
     if (asks.at(-1)?.others) others = true
     chats.push(...(asks.at(-1)?.chats ?? []))
@@ -278,6 +286,7 @@ export async function stampChromeAsk(
   const ask: ChromeAsk = {
     turnKey,
     at: new Date(),
+    ...(await traceOpening(sessionId, messages, userId)),
     ...(others ? { others } : {}),
     ...(chats.length ? { chats } : {}),
   }

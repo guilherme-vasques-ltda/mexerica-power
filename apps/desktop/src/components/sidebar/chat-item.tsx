@@ -60,6 +60,7 @@ export function chatSidebarItem({
     awaitsToolApproval(runtimeState)
   const dot = waiting ? 'waiting' : unread ? 'unread' : rowDot(conversation, runtimeState, unread)
   const status = <ChatRowStatus runtimeState={runtimeState} />
+  const foldedIndicator = chatRowIndicator(runtimeState, false)
 
   return {
     key: `agent-session:${conversation.sessionId}`,
@@ -139,8 +140,8 @@ export function chatSidebarItem({
       ) : (
         <PhoneViewingBadge sessionId={conversation.sessionId} />
       ),
-    // Only a status that shows: a folded parent shows the first one.
-    foldedStatus: chatRowIndicator(runtimeState, false) === 'none' ? undefined : status,
+    foldedStatus: foldedIndicator === 'none' ? undefined : status,
+    foldedIndicator,
     dot,
     failed: runFailed(runtimeState),
     taskState:
