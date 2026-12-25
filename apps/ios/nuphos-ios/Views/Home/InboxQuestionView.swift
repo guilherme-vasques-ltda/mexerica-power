@@ -23,7 +23,8 @@ struct InboxQuestionView: View {
     init(inbox: OpenQuestions, question: BotQuestion) {
         self.inbox = inbox
         self.question = question
-        _form = State(initialValue: QuestionForm(question.choices ?? [], typed: question.typed))
+        _form = State(initialValue: QuestionForm(question.choices ?? [], typed: question.typed,
+                                                 unsent: inbox.unsentAnswer(to: question)))
     }
 
     private var wide: Bool { sizeClass == .regular }

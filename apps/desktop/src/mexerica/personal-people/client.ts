@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 
-import { queryClient } from '../../lib/query/client'
+import { NOW, queryClient } from '../../lib/query/client'
 
 import { parseSnapshot } from './contract'
 
@@ -43,10 +43,10 @@ export function writable(scope: PeopleScope): boolean {
 async function confirmWritable(scope: PeopleScope): Promise<boolean> {
   if (writable(scope)) return true
   try {
-    const access = await queryClient.fetchQuery({ ...peopleCapabilityQuery(scope), staleTime: 0 })
+    const access = await queryClient.fetchQuery({ ...peopleCapabilityQuery(scope), ...NOW })
 
     if (access == null) return false
-    await queryClient.fetchQuery({ ...peopleSnapshotQuery(scope), staleTime: 0 })
+    await queryClient.fetchQuery({ ...peopleSnapshotQuery(scope), ...NOW })
   } catch {
     return false
   }

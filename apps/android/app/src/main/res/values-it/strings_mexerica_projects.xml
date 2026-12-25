@@ -3,6 +3,7 @@
     <string name="mexerica_projects_title">Progetti</string>
     <string name="mexerica_projects_leave">Lascia il progetto</string>
     <string name="mexerica_projects_failed">Impossibile salvare. Riprova.</string>
+    <string name="mexerica_projects_changed">Qualcun altro ha modificato questo progetto. Riaprilo per vedere le modifiche prima di salvare.</string>
     <string name="mexerica_projects_empty">Nessun progetto. Un progetto raggruppa i repository GitHub del team e le istruzioni.</string>
     <plurals name="mexerica_projects_repos_count">
         <item quantity="one">%1$d repository</item>

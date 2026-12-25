@@ -75,18 +75,24 @@ const notAllowed = () =>
 /**
  * Acting for the person's Vault as a device in it does (its password, MEP-1017): the calling
  * session must be tied to an enrolled device of the person's own, whatever the approval switch
- * says. A session ties to one by adding it or by proving it holds the device's key.
+ * says. A session ties to one by adding it or by proving it holds the device's key. Answers the
+ * ids of the devices the session is tied to, one as a rule.
  */
 export async function assertVaultHolder(userId: string, sessionId: string | undefined) {
-  const holder =
-    !!sessionId && (await devices().findOne({ userId, state: 'enrolled', sessionId, ...APPROVER }))
+  const holders = sessionId
+    ? await devices()
+        .find({ userId, state: 'enrolled', sessionId, ...APPROVER }, { projection: { _id: 1 } })
+        .toArray()
+    : []
 
-  if (!holder)
+  if (!holders.length)
     throw new AppError(
       403,
       'vault_password_holder_required',
       'Confirm this device in your Vault first',
     )
+
+  return holders.map((one) => one._id)
 }
 
 /** An enrolled device of the person's own, by id: one a computer link alone holds never is. */

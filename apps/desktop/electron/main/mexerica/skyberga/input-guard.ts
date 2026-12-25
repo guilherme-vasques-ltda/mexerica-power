@@ -7,6 +7,8 @@ import { isAbsolute } from 'node:path'
 import { isGuardEvent } from '../../../../../../packages/skyberga/src/v1.3.ts'
 import type { GuardEvent, SessionSnapshot } from '../../../../../../packages/skyberga/src/v1.3.ts'
 
+import { createPersonPress } from './person-press.ts'
+
 import type { HudInputScope } from './hud-window.ts'
 import type { GuardHealth } from './safety-gate.ts'
 import type { PauseReason, SkybergaSessionController } from './session-controller.ts'
@@ -41,6 +43,8 @@ function sameScope(left: Scope, right: Scope): boolean {
 }
 
 export class InputGuard {
+  /** What the person pressed on the panel, to tell their click from a simulated one. */
+  readonly press = createPersonPress()
   private readonly pipe: Pipe
   private readonly options: InputGuardOptions
   private readonly heartbeat: ReturnType<typeof setInterval>
@@ -84,6 +88,7 @@ export class InputGuard {
   }
 
   update(snapshot: SessionSnapshot): void {
+    this.press.about(snapshot.approval?.ticketId ?? null)
     this.scope = { sessionId: snapshot.sessionId, generation: snapshot.generation }
     this.send({
       op: 'scope',
@@ -287,6 +292,9 @@ export class InputGuard {
           message.generation === this.scope.generation
         )
           this.options.onPointing(message.gesture, this.scope)
+        break
+      case 'press':
+        if (sameScope(this.scope, message as Scope)) this.press.seen()
         break
       case 'ack':
         if (typeof message.id !== 'number' || typeof message.ok !== 'boolean') return this.fault()

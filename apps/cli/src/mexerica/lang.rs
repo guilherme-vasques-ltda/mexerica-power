@@ -15,7 +15,7 @@ const CHAT_MODEL_INCOMPATIBLE: &str = "This model does not support chat. Choose 
 const OPENCODE_START: &str = "OpenCode could not start. Send your message again. If it keeps failing, update OpenCode on the computer or choose another AI for the Bot.";
 
 #[rustfmt::skip]
-static TEXTS: [(&str, [&str; 20]); 195] = [
+static TEXTS: [(&str, [&str; 20]); 196] = [
     ("Start a new AI session?", [
         "Começar uma sessão nova da IA?",
         "Iniciar uma sessão nova da IA?",
@@ -3183,6 +3183,28 @@ static TEXTS: [(&str, [&str; 20]); 195] = [
         "Gib zuerst das aktuelle Tresor-Passwort auf diesem Computer ein.",
         "Najpierw wpisz obecne hasło do sejfu na tym komputerze.",
         "Спершу введіть поточний пароль сховища на цьому комп’ютері.",
+    ]),
+    ("Some items in your vault have not reached this computer yet, so the password was not changed. Try again in a few minutes, or change it on a device that opens them.", [
+        "Alguns itens do seu cofre ainda não chegaram a este computador, então a senha não foi trocada. Tente de novo em alguns minutos ou troque a senha em um aparelho que já abre esses itens.",
+        "Alguns itens do seu cofre ainda não chegaram a este computador, por isso a palavra-passe não foi alterada. Tente novamente dentro de alguns minutos ou altere-a num dispositivo que já abra esses itens.",
+        "Algunos elementos de tu bóveda aún no han llegado a este ordenador, así que la contraseña no se cambió. Inténtalo de nuevo en unos minutos o cámbiala en un dispositivo que ya los abra.",
+        "Algunos elementos de tu bóveda todavía no llegaron a esta computadora, así que la contraseña no se cambió. Probá de nuevo en unos minutos o cambiala en un dispositivo que ya los abra.",
+        "Certains éléments de votre coffre ne sont pas encore arrivés sur cet ordinateur : le mot de passe n’a donc pas été changé. Réessayez dans quelques minutes, ou changez-le sur un appareil qui les ouvre déjà.",
+        "Beberapa item di brankas Anda belum sampai ke komputer ini, jadi kata sandinya tidak diubah. Coba lagi beberapa menit lagi, atau ubah di perangkat yang sudah bisa membukanya.",
+        "保管庫の一部の項目がまだこのコンピューターに届いていないため、パスワードは変更されませんでした。数分後にもう一度試すか、それらの項目を開けるデバイスで変更してください。",
+        "보관함의 일부 항목이 아직 이 컴퓨터에 도착하지 않아 비밀번호를 변경하지 않았습니다. 몇 분 후 다시 시도하거나, 그 항목을 열 수 있는 기기에서 변경하세요.",
+        "บางรายการในตู้นิรภัยยังมาไม่ถึงคอมพิวเตอร์เครื่องนี้ จึงยังไม่ได้เปลี่ยนรหัสผ่าน ลองอีกครั้งในอีกไม่กี่นาที หรือเปลี่ยนในอุปกรณ์ที่เปิดรายการเหล่านั้นได้แล้ว",
+        "你的保险库中有些项目还没有同步到这台电脑，因此密码没有更改。请过几分钟再试，或在能打开这些项目的设备上更改。",
+        "你的保險庫中有些項目還沒有同步到這台電腦，因此密碼沒有變更。請過幾分鐘再試，或在能開啟這些項目的裝置上變更。",
+        "आपके वॉल्ट की कुछ चीज़ें अभी इस कंप्यूटर तक नहीं पहुँची हैं, इसलिए पासवर्ड नहीं बदला गया। कुछ मिनट बाद फिर कोशिश करें, या उसे ऐसे डिवाइस पर बदलें जो उन्हें पहले से खोलता है।",
+        "Alcuni elementi della tua cassaforte non sono ancora arrivati su questo computer, quindi la password non è stata cambiata. Riprova tra qualche minuto o cambiala su un dispositivo che li apre già.",
+        "আপনার ভল্টের কিছু আইটেম এখনও এই কম্পিউটারে পৌঁছায়নি, তাই পাসওয়ার্ড বদলানো হয়নি। কয়েক মিনিট পরে আবার চেষ্টা করুন, অথবা যে ডিভাইসে সেগুলো খোলে সেখানে বদলান।",
+        "Некоторые записи из хранилища ещё не дошли до этого компьютера, поэтому пароль не изменён. Попробуйте снова через несколько минут или смените его на устройстве, которое их уже открывает.",
+        "آپ کے والٹ کی کچھ چیزیں ابھی اس کمپیوٹر تک نہیں پہنچیں، اس لیے پاس ورڈ نہیں بدلا گیا۔ چند منٹ بعد دوبارہ کوشش کریں، یا اسے ایسی ڈیوائس پر بدلیں جو انہیں پہلے سے کھولتی ہو۔",
+        "Oĩ mba’e nde cofre-pegua ndoguahẽiva gueteri ko computadora-pe, upévare contraseña noñemoambuéi. Eha’ã jey mbovy aravo’i rire, térã emoambue peteĩ dispositivo oipe’amavape umi mba’e.",
+        "Einige Einträge in deinem Tresor sind noch nicht auf diesem Computer angekommen, deshalb wurde das Passwort nicht geändert. Versuch es in ein paar Minuten noch einmal oder ändere es auf einem Gerät, das sie schon öffnet.",
+        "Niektóre elementy z Twojego sejfu nie dotarły jeszcze na ten komputer, więc hasło nie zostało zmienione. Spróbuj ponownie za kilka minut albo zmień je na urządzeniu, które już je otwiera.",
+        "Деякі записи зі сховища ще не дійшли до цього комп’ютера, тому пароль не змінено. Спробуйте знову за кілька хвилин або змініть його на пристрої, який їх уже відкриває.",
     ]),
     ("Type the vault password once on this computer.", [
         "Digite a senha do cofre uma vez neste computador.",
