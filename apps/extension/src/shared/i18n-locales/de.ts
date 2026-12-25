@@ -202,4 +202,24 @@ export const DE: Record<MessageKey, string> = {
   aboutLinkArtLicense: 'Lizenz der Grafiken',
   aboutLinkDesktopDownload: 'App für Mac, Windows und Linux',
   aboutLinkIosBeta: 'Beta für iPhone und iPad',
+  compactRunning: 'Unterhaltung wird komprimiert…',
+  compactDone: 'Unterhaltung komprimiert. Deine Nachrichten sind unverändert.',
+  compactRenewed:
+    'Die KI hat eine neue Sitzung mit den letzten Nachrichten begonnen. Ältere Details sind nicht mehr in ihrem Gedächtnis.',
+  compactNothing: 'Es gibt noch nichts zu komprimieren.',
+  compactBusy:
+    'Die KI ist beschäftigt oder wartet auf dich. Versuche es erneut, wenn sie fertig ist.',
+  compactOffline: 'Die KI ist offline. Versuche es erneut, wenn sie wieder da ist.',
+  compactUnconfirmed: 'Die KI hat die Komprimierung nicht bestätigt.',
+  compactFailed: 'Die Unterhaltung konnte nicht komprimiert werden. Versuche es erneut.',
+  compactNoAi: 'In diesem Chat antwortet keine KI.',
+  compactNotOwner: 'Nur der Besitzer kann diese Unterhaltung komprimieren.',
+  compactOldServer: 'Aktualisiere den Server, um Unterhaltungen zu komprimieren.',
+  compactAlone: 'Sende /compact allein, ohne Text oder Dateien.',
+  compactConnection: 'Überprüfe deine Verbindung und versuche es erneut.',
+  compactConfirmTitle: 'Neue KI-Sitzung beginnen?',
+  compactConfirmBody:
+    'Mexerica hat keinen Weg gefunden, diese KI zu komprimieren. Eine neue Sitzung setzt ihren Kontext zurück und behält nur die letzten Nachrichten. Deine Nachrichten bleiben im Chat, aber die KI verliert ältere Details, und das lässt sich nicht rückgängig machen.',
+  compactConfirm: 'Neue Sitzung beginnen',
+  compactUnchanged: 'Nichts wurde geändert. Die Unterhaltung wurde nicht komprimiert.',
 }
