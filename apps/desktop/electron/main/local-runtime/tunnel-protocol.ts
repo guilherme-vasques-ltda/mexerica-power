@@ -68,6 +68,8 @@ export function binaryFrame(s: string, bytes: Buffer): Buffer {
 
 /** Lists only the agents running right now; the owner sees exactly these. */
 export type LocalRuntimeTunnelStatus = {
+  /** This Desktop can return an optional Director score using a saved connection. */
+  directorDecision?: true
   localCua?: boolean
   chromeProfileV1?: boolean
   macPidInputV1?: boolean

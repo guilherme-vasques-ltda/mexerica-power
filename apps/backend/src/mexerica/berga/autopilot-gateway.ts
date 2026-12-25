@@ -12,6 +12,8 @@ import { mongoAiGatewayStore } from '../ai-gateway-store'
 import { buildStableChatMessages } from '../cache-prefix'
 import { meterAiUsage } from '../metering/sources'
 
+import { directorGateway, managedDirector } from './director-cloud'
+
 import type { AiGatewaySettings, AiGatewayStore } from '../ai-gateway'
 import type { Scope } from './proposal-store'
 
@@ -40,6 +42,7 @@ export type GatewayClassifyDeps = {
   meter?: typeof meterAiUsage
   /** A specific IA do Mexerica route; the first one when absent. */
   routeId?: string
+  director?: boolean
   /** An answer that arrived but cannot be used is an error, never a reason to ask another engine. */
   strict?: boolean
   /** The longest answer asked for; the Director's short verdict when absent. */
@@ -82,10 +85,13 @@ export async function completeViaMexericaAi(
   signal: AbortSignal,
   overrides: Partial<GatewayClassifyDeps> = {},
 ): Promise<string | null> {
-  const settings = overrides.settings ?? config.mexericaAiGateway
-  const route = overrides.routeId
-    ? settings.routes.find((entry) => entry.id === overrides.routeId)
-    : settings.routes[0]
+  const base = overrides.settings ?? config.mexericaAiGateway
+  const managed = overrides.director && managedDirector()
+  const settings = managed ? directorGateway(base) : base
+  const route =
+    !managed && overrides.routeId
+      ? settings.routes.find((entry) => entry.id === overrides.routeId)
+      : settings.routes[0]
 
   if (!settings.enabled || !route) return null
   const isAllowed = overrides.allowed ?? mexericaAiAllowed(settings.allowedUsers)

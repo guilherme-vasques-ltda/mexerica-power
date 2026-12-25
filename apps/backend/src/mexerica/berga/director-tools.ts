@@ -37,7 +37,7 @@ async function settings(
   { scope, actor }: ToolInput,
   { changes }: z.output<typeof directorSettingsInput>,
 ) {
-  const before = await readDirectorView(scope, new Date(), actor.locale)
+  const before = await readDirectorView(scope, new Date(), actor.locale, false)
 
   if (!changes) return { settings: before }
   const after = await updateDirectorSettings(

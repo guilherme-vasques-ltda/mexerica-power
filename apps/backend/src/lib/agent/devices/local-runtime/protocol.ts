@@ -200,6 +200,7 @@ export const localRuntimeStatusSchema = z.object({
   /** Mexerica (MEP-997): above this share of RAM the machine starts no new session. */
   memoryLimit: memoryLimitSchema.optional().catch(undefined),
   /** Standing access an agent may use without asking (MEP-393); the computer keeps these switches. */
+  directorDecision: z.literal(true).optional().catch(undefined),
   skyberga: z.literal(true).optional().catch(undefined),
   computerAccess: z
     .object({

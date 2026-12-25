@@ -1,4 +1,3 @@
-import { directorDecisionKeys } from '@/config/mexerica-berga-autopilot'
 import { normalizeLanguage } from '@/mexerica/error-copy'
 
 import { runAutopilotDiagnostic } from './autopilot'
@@ -9,7 +8,8 @@ import { listEnabledAutopilotRules } from './autopilot-rules-store'
 import { claimAutopilotAnalysis } from './autopilot-store'
 import { briefWords } from './brief-copy'
 import { directorReadiness } from './director-autonomy'
-import { decisionAgrees } from './director-decision'
+import { managedDirector } from './director-cloud'
+import { directorDecisionAgrees } from './director-decision'
 import { lessonRules } from './director-lessons-policy'
 import { estimateTokens } from './director-memory'
 import { classifyWithChain } from './director-model'
@@ -31,7 +31,10 @@ export async function liveDiagnose(
   onPrompt: (tokens: number) => void,
 ): Promise<Diagnosis> {
   const { settings } = doc
-  const chain = classifyWithChain(settings.models, `${wakeText(settings)}\n\n${roleText(settings)}`)
+  const chain = classifyWithChain(
+    managedDirector() ? [{ engine: 'mexerica-ai' }] : settings.models,
+    `${wakeText(settings)}\n\n${roleText(settings)}`,
+  )
   const lessons = lessonRules(doc.lessons ?? [], item)
 
   const automatic =
@@ -75,16 +78,9 @@ export async function liveDiagnose(
         singlePass: !automatic,
         countPrompt: (system, user) => onPrompt(estimateTokens(system, user)),
       })
-      const model = settings.decisionModel
 
-      if (!automatic || !model || result.verdict !== 'nudge' || result.confidence !== 'high')
-        return result
-      const ok = await decisionAgrees(
-        model,
-        candidate,
-        directorDecisionKeys(scope.userId)[model],
-        options?.deadlineAt,
-      )
+      if (!automatic || result.verdict !== 'nudge' || result.confidence !== 'high') return result
+      const ok = await directorDecisionAgrees(scope, settings, candidate, options?.deadlineAt)
 
       return ok ? result : review
     },

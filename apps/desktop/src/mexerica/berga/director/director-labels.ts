@@ -2,6 +2,7 @@ import { t } from '../../../i18n/index.ts'
 import { AGENT_PROVIDER } from '../../../types/runtime.ts'
 
 import type {
+  DecisionConnection,
   DirectorEngine,
   DirectorLessonConfidence,
   DirectorLessonScope,
@@ -74,6 +75,28 @@ export function engineLabel(engine: DirectorEngine | 'berga'): string {
   if (engine === 'mexerica-ai') return t('Mexerica AI')
 
   return AGENT_PROVIDER[engine].label
+}
+
+export const RECOMMENDED_MODEL = 'DeepSeek V4.1 Flash 1214'
+export const GEMINI_DECISION = 'Gemini Decision 2'
+
+export function modelLabel(model: string) {
+  return model === 'deepseek/deepseek-v4.1-flash-1214' ? RECOMMENDED_MODEL : model
+}
+
+const decisionProviders = {
+  gemini: 'Google',
+  jev: 'TypeSafe',
+  'openrouter-jev': 'OpenRouter',
+  'openrouter-gemini': 'OpenRouter',
+  'vercel-jev': 'Vercel AI Gateway',
+  'vercel-gemini': 'Vercel AI Gateway',
+}
+
+export function decisionLabel({ route, label }: DecisionConnection) {
+  const model = route.endsWith('gemini') ? GEMINI_DECISION : 'Jev 1.16'
+
+  return [model, decisionProviders[route], label].join(' · ')
 }
 
 export function tokensLabel(tokens: number): string {

@@ -4,6 +4,7 @@ import { AppError } from '@/lib/errors'
 
 import { classifyCandidate } from './autopilot-classifier'
 import { completeViaMexericaAi } from './autopilot-gateway'
+import { personalCompletion } from './director-personal'
 
 import type { ClassifierDeps } from './autopilot-classifier'
 import type { DiagnosticCandidate } from './autopilot-gate'
@@ -35,12 +36,21 @@ const unsupported = () =>
   )
 
 /** How one entry of the chain runs: its gateway route, its runtime defaults, or neither. */
-export function modelDeps(model: DirectorModel): Partial<ClassifierDeps> | null {
+export function modelDeps(
+  model: DirectorModel,
+  sessionId?: string,
+): Partial<ClassifierDeps> | null {
   // A gateway answer that arrived but cannot be used fails the wake: it is never paid twice.
-  if (model.engine === 'berga') {
+  if (model.engine === 'berga') return { completeViaGateway: personalCompletion(sessionId) }
+  if (model.engine === 'mexerica-engine') {
+    if (!model.runtimeId) return null
+
     return {
-      completeViaGateway: (scope, system, user, signal) =>
-        completeViaMexericaAi(scope, system, user, signal, { strict: true }),
+      completeViaGateway: personalCompletion(sessionId, {
+        runtimeId: model.runtimeId,
+        model: model.model,
+      }),
+      resolveRuntime: () => Promise.reject(unsupported()),
     }
   }
   if (model.engine === 'mexerica-ai') {
@@ -48,12 +58,13 @@ export function modelDeps(model: DirectorModel): Partial<ClassifierDeps> | null 
       completeViaGateway: (scope, system, user, signal) =>
         completeViaMexericaAi(scope, system, user, signal, {
           strict: true,
+          director: true,
           ...(model.model ? { routeId: model.model } : {}),
         }),
       resolveRuntime: () => Promise.reject(unsupported()),
     }
   }
-  // Only Claude Code proves the tool-less session the check needs; other engines are skipped.
+  // Among external programs, only Claude Code proves a session has no tools.
   if (model.engine !== 'claude-code') return null
 
   return {
@@ -88,7 +99,7 @@ export function classifyWithChain(
     let last: unknown = unsupported()
 
     for (const model of models) {
-      const deps = modelDeps(model)
+      const deps = modelDeps(model, candidate.sessionId)
 
       if (!deps) continue
       try {

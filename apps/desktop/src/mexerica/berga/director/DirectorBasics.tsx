@@ -1,11 +1,13 @@
-import { AppSelect } from '../../../components/ui/select'
+import { LockKeyhole } from 'lucide-react'
+
 import { Button } from '../../../components/ui/button'
 import { Switch } from '../../../components/ui/Switch'
 import { t } from '../../../i18n'
 import { shortTime } from '../labels'
 
-import { intervalLabel } from './director-labels'
+import { GEMINI_DECISION, intervalLabel, RECOMMENDED_MODEL } from './director-labels'
 import { DIRECTOR_INTERVALS, DIRECTOR_LIMITS } from './director-types'
+import { DirectorDecisionPicker } from './DirectorDecisionPicker'
 import { DirectorModelPicker } from './DirectorModelPicker'
 import { NumberChoice } from './NumberChoice'
 
@@ -157,63 +159,41 @@ export function DirectorBasics({
           onSave={(intervalMinutes) => save.mutate({ intervalMinutes })}
         />
       </div>
-      <div className="flex flex-col gap-2">
-        <p className="text-sm font-medium text-primary">{t('Model')}</p>
-        <DirectorModelPicker
-          teamId={teamId}
-          model={primary}
-          disabled={busy}
-          simple
-          onChange={(model) =>
-            save.mutate({
-              models:
-                backups.length === 0 && model.engine !== 'berga'
-                  ? [model, { engine: 'berga' }]
-                  : [model, ...backups],
-            })
-          }
-        />
-        {view.decisionModels?.length || view.decisionModel ? (
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="text-sm font-medium text-primary">{t('Decision model|director')}</span>
-            <AppSelect
-              size="sm"
-              ariaLabel={t('Decision model|director')}
-              disabled={busy}
-              value={view.decisionModel ?? 'off'}
-              options={[
-                { value: 'off', label: t('Off|director') },
-                ...Array.from(
-                  new Set([
-                    ...(view.decisionModels ?? []),
-                    ...(view.decisionModel ? [view.decisionModel] : []),
-                  ]),
-                ).map((value) => ({
-                  value,
-                  label: value === 'gemini' ? 'Gemini Decision 2' : 'Jev 1.16',
-                })),
-              ]}
-              onValueChange={(value) =>
-                save.mutate({
-                  decisionModel: view.decisionModels?.find((m) => m === value) ?? null,
-                })
-              }
-            />
-            <p className="text-xs text-secondary">
-              {t(
-                'The provider checks your request and the Bot’s last question before an automatic reply. Charges may apply.',
-              )}
-            </p>
-          </div>
-        ) : null}
-        <p className="text-xs text-secondary">
-          {backups.length
-            ? t('If it reaches its limit, we use another one automatically.')
-            : t(
-                'To switch automatically when it reaches a limit, set a backup in Advanced settings.',
-              )}
+      {view.managedModels ? (
+        <p className="flex items-center gap-2 text-sm font-medium text-primary">
+          <LockKeyhole aria-hidden className="size-4 text-secondary" />
+          <span className="sr-only">{t('Models managed by Mexerica')}</span>
+          Mexerica AI
         </p>
-      </div>
+      ) : (
+        <div className="flex min-w-0 flex-col gap-2">
+          <div className="flex flex-col gap-1.5">
+            <p className="text-sm font-medium text-primary">{t('Main model')}</p>
+            <DirectorModelPicker
+              teamId={teamId}
+              model={primary}
+              personalModels={view.personalModels}
+              disabled={busy}
+              simple
+              onChange={(model) => save.mutate({ models: [model, ...backups] })}
+            />
+            {backups.length > 0 && (
+              <p className="text-xs text-secondary">
+                {t('If it reaches its limit, we use another one automatically.')}
+              </p>
+            )}
+          </div>
+          <DirectorDecisionPicker view={view} busy={busy} onSave={save.mutate} />
+          {(view.personalModels || view.decisionConnections) && (
+            <p className="text-xs text-secondary">
+              {t('We recommend {model} with {decision}.', {
+                model: RECOMMENDED_MODEL,
+                decision: GEMINI_DECISION,
+              })}
+            </p>
+          )}
+        </div>
+      )}
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-surface-sunken p-3">
         <LastCheck entries={entries} status={view.status} />
         <Button

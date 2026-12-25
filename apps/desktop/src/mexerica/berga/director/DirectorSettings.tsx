@@ -129,12 +129,15 @@ export function DirectorSettings(props: Props) {
 
   return (
     <div className="flex min-w-0 flex-col gap-4">
-      <DirectorModels
-        teamId={teamId}
-        models={view.models}
-        busy={busy}
-        onSave={(models) => onSave({ models })}
-      />
+      {!view.managedModels && (
+        <DirectorModels
+          teamId={teamId}
+          models={view.models}
+          personalModels={view.personalModels}
+          busy={busy}
+          onSave={(models) => onSave({ models })}
+        />
+      )}
       <Focus {...props} />
       <div className="flex items-start gap-3">
         <div className="min-w-0 flex-1">

@@ -19,6 +19,7 @@ import {
   removeDirectorLesson,
   teachDirectorLesson,
 } from './director-lessons'
+import { managedDirector } from './director-cloud'
 import { stillVisible } from './director-gate'
 import { ensureDirector, listDirectorLog } from './director-store'
 
@@ -53,7 +54,14 @@ const logView = (
   items: entry.items.map((item) =>
     visible.has(item.sessionId) ? item : { verdict: item.verdict, reason: item.reason },
   ),
-  ...(entry.note ? { note: entry.note } : {}),
+  ...(entry.note &&
+  !(
+    entry.kind === 'settings' &&
+    managedDirector() &&
+    /^(?:models|decisionModel|decisionConnection):/mu.test(entry.note)
+  )
+    ? { note: entry.note }
+    : {}),
 })
 
 export function createDirectorRoutes() {

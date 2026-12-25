@@ -2,6 +2,21 @@
 
 export const DIRECTOR_DECISIONS = ['gemini', 'jev'] as const
 export type DirectorDecision = (typeof DIRECTOR_DECISIONS)[number]
+export const DECISION_ROUTES = [
+  ...DIRECTOR_DECISIONS,
+  'openrouter-gemini',
+  'openrouter-jev',
+  'vercel-gemini',
+  'vercel-jev',
+] as const
+export type DecisionConnection = {
+  id: string
+  route: (typeof DECISION_ROUTES)[number]
+  label: string
+}
+export type PersonalModels = { runtimeId: string; label: string; models: string[] }
+export const DECISION_ID = /^[a-f0-9]{64}$/u
+export const RUNTIME_ID = /^local_[\w-]{1,394}$/u
 export const DIRECTOR_MODES = ['off', 'learning', 'autonomous'] as const
 export type DirectorMode = (typeof DIRECTOR_MODES)[number]
 
@@ -29,7 +44,8 @@ export const DIRECTOR_ENGINES = [
 export type DirectorEngine = (typeof DIRECTOR_ENGINES)[number]
 
 export type DirectorModel =
-  { engine: 'berga' } | { engine: DirectorEngine; model?: string; effort?: DirectorEffort }
+  | { engine: 'berga' }
+  | { engine: DirectorEngine; model?: string; effort?: DirectorEffort; runtimeId?: string }
 
 export type DirectorFocus =
   | { kind: 'all' }
@@ -80,7 +96,11 @@ export type DirectorView = {
   intervalMinutes: number
   dailyModelWakeLimit: number
   dailyNoticeLimit: number
+  managedModels?: boolean
   models: DirectorModel[]
+  personalModels?: PersonalModels[]
+  decisionConnections?: DecisionConnection[]
+  decisionConnection?: string
   decisionModel?: DirectorDecision
   decisionModels?: DirectorDecision[]
   focus: DirectorFocus
@@ -102,6 +122,7 @@ export type DirectorSettingsPatch = {
   dailyModelWakeLimit?: number
   dailyNoticeLimit?: number
   models?: DirectorModel[]
+  decisionConnection?: string | null
   decisionModel?: DirectorDecision | null
   focus?: DirectorFocus
   offerOpenChat?: boolean

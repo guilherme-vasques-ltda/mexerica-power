@@ -53,6 +53,7 @@ const responseSchema = z.discriminatedUnion('ok', [
   z.object({
     ok: z.literal(true),
     skyberga: z.unknown().optional(),
+    directorDecision: z.unknown().optional(),
     instance: agentInstanceSchema.optional(),
     display: z.number().int().min(0).optional(),
     enabled: z.boolean().optional(),
@@ -97,6 +98,7 @@ export function requestInstances(
       | 'autoInstall'
       | 'computerAccess'
       | 'skyberga'
+      | 'directorDecision'
       | 'memoryProtection'
       | 'memoryLimit'
       | 'vaultTokens'

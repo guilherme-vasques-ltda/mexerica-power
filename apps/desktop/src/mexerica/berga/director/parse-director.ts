@@ -3,6 +3,8 @@
 import { isRaw, list, optional, strings, text } from '../parse-raw.ts'
 
 import {
+  DECISION_ID,
+  DECISION_ROUTES,
   DIRECTOR_DECISIONS,
   DIRECTOR_EFFORTS,
   DIRECTOR_ENGINES,
@@ -13,6 +15,7 @@ import {
   DIRECTOR_MODES,
   DIRECTOR_OUTCOMES,
   DIRECTOR_VERDICTS,
+  RUNTIME_ID,
 } from './director-types.ts'
 
 import type { Raw } from '../parse-raw.ts'
@@ -50,9 +53,13 @@ export function parseDirectorModel(raw: unknown): DirectorModel | null {
   if (!engine) return null
   const model = text(raw.model)?.trim()
   const effort = pick(DIRECTOR_EFFORTS, raw.effort)
+  const runtimeId = text(raw.runtimeId)
 
   return {
     engine,
+    ...(engine === 'mexerica-engine' && runtimeId && RUNTIME_ID.test(runtimeId)
+      ? { runtimeId }
+      : {}),
     ...(model && model.length <= 200 ? { model } : {}),
     ...(effort ? { effort } : {}),
   }
@@ -88,6 +95,41 @@ function parseStatus(raw: unknown): DirectorStatus {
   )
 }
 
+function parseProviders(value: Raw) {
+  if (value.managedModels === true)
+    return { managedModels: true, models: [{ engine: 'mexerica-ai' as const }] }
+  const saved = text(value.decisionConnection)
+
+  return {
+    models: parseDirectorModels(value.models),
+    personalModels: Array.isArray(value.personalModels)
+      ? list(value.personalModels).flatMap((entry) => {
+          const runtimeId = text(entry.runtimeId)
+          const label = text(entry.label)?.trim()
+          const models = strings(entry.models).filter((name) => name.trim() && name.length <= 200)
+
+          return runtimeId && RUNTIME_ID.test(runtimeId) && label && models.length
+            ? [{ runtimeId, label, models }]
+            : []
+        })
+      : undefined,
+    decisionConnections: Array.isArray(value.decisionConnections)
+      ? list(value.decisionConnections).flatMap((entry) => {
+          const id = text(entry.id)
+          const route = pick(DECISION_ROUTES, entry.route)
+          const label = text(entry.label)?.trim()
+
+          return id && DECISION_ID.test(id) && route && label ? [{ id, route, label }] : []
+        })
+      : undefined,
+    decisionConnection: saved && DECISION_ID.test(saved) ? saved : undefined,
+    decisionModel: pick(DIRECTOR_DECISIONS, value.decisionModel),
+    decisionModels: DIRECTOR_DECISIONS.filter((name) =>
+      strings(value.decisionModels).includes(name),
+    ),
+  }
+}
+
 export function parseDirectorView(value: unknown): DirectorView {
   if (!isRaw(value) || typeof value.revision !== 'number' || !Number.isSafeInteger(value.revision))
     throw new Error('Invalid director')
@@ -103,11 +145,7 @@ export function parseDirectorView(value: unknown): DirectorView {
     intervalMinutes: bounded(value.intervalMinutes, DIRECTOR_LIMITS.interval),
     dailyModelWakeLimit: bounded(value.dailyModelWakeLimit, DIRECTOR_LIMITS.modelWakes),
     dailyNoticeLimit: bounded(value.dailyNoticeLimit, DIRECTOR_LIMITS.notices),
-    models: parseDirectorModels(value.models),
-    decisionModel: pick(DIRECTOR_DECISIONS, value.decisionModel),
-    decisionModels: DIRECTOR_DECISIONS.filter((name) =>
-      strings(value.decisionModels).includes(name),
-    ),
+    ...parseProviders(value),
     focus: parseDirectorFocus(value.focus),
     offerOpenChat: value.offerOpenChat === true,
     role: (text(value.role) ?? '').slice(0, DIRECTOR_LIMITS.role),

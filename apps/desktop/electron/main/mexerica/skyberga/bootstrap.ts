@@ -330,6 +330,12 @@ export function startSkyberga({ stopLive }: { stopLive?: () => void } = {}) {
   })
 
   const detach = attachSkyberga({
+    director: {
+      enabled: () => connected() && values().enabled,
+      decision,
+      revision: core.prefs.consentRevision,
+      keychain: core.keychain,
+    },
     locked: () => Boolean(controller.grant()),
     request: live.request,
     connectionChanged: () => {

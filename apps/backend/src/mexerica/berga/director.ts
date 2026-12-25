@@ -2,7 +2,7 @@
 // and restart its memory. Every change is logged with what it was before.
 import { AppError } from '@/lib/errors'
 
-import { availableDecisions } from './director-decision'
+import { directorOptions, validateDirectorOptions } from './director-options'
 import { directorReadiness } from './director-autonomy'
 import { localDay, MINUTE } from './brief-policy'
 import { readPreferences } from './brief-store'
@@ -25,7 +25,7 @@ import type { Scope } from './proposal-store'
 
 export type Via = DirectorLogDoc['via']
 
-export async function directorView(doc: DirectorDoc, now: Date) {
+export async function directorView(doc: DirectorDoc, now: Date, includeChoices = true) {
   const { settings } = doc
   const day = localDay(now, (await readPreferences(doc)).preferences.timeZone)
   const today = (field: 'wakesToday' | 'modelWakesToday' | 'noticesToday') =>
@@ -39,9 +39,7 @@ export async function directorView(doc: DirectorDoc, now: Date) {
     intervalMinutes: settings.intervalMinutes,
     dailyModelWakeLimit: settings.dailyModelWakeLimit,
     dailyNoticeLimit: settings.dailyNoticeLimit,
-    models: settings.models,
-    decisionModel: settings.decisionModel,
-    decisionModels: availableDecisions(doc.userId),
+    ...(await directorOptions(doc, settings, includeChoices)),
     focus: settings.focus,
     offerOpenChat: settings.offerOpenChat,
     role: roleText(settings),
@@ -65,8 +63,13 @@ export async function directorView(doc: DirectorDoc, now: Date) {
   }
 }
 
-export async function readDirectorView(scope: Scope, now = new Date(), locale?: string) {
-  return directorView(await ensureDirector(scope, now, locale), now)
+export async function readDirectorView(
+  scope: Scope,
+  now = new Date(),
+  locale?: string,
+  includeChoices = true,
+) {
+  return directorView(await ensureDirector(scope, now, locale), now, includeChoices)
 }
 
 const conflict = () =>
@@ -82,9 +85,11 @@ const shown = (value: unknown) =>
 function describeChange(before: DirectorSettings, patch: DirectorPatch): string {
   return Object.entries(patch as Record<string, unknown>)
     .filter(([key, value]) => key !== 'revision' && value !== undefined)
-    .map(
-      ([key, value]) => `${key}: ${shown(before[key as keyof DirectorSettings])} → ${shown(value)}`,
-    )
+    .map(([key, value]) => {
+      if (key === 'decisionConnection') return 'decisionConnection: ' + (value ? 'on' : 'off')
+
+      return `${key}: ${shown(before[key as keyof DirectorSettings])} → ${shown(value)}`
+    })
     .join('\n')
     .slice(0, 9000)
 }
@@ -94,12 +99,7 @@ export async function updateDirectorSettings(scope: Scope, input: unknown, via: 
   const now = new Date()
   const patch = parseDirectorPatch(input)
 
-  if (
-    patch.decisionModel !== undefined &&
-    (via !== 'window' ||
-      (patch.decisionModel && !availableDecisions(scope.userId).includes(patch.decisionModel)))
-  )
-    throw new AppError(400, 'invalid_berga_director_settings', 'Decision model unavailable.')
+  await validateDirectorOptions(scope, patch, via)
   const current = await ensureDirector(scope, now, patch.locale)
   const { set, unset } = patchFields(patch)
   const stop = isStopPatch(patch)
@@ -130,7 +130,7 @@ export async function updateDirectorSettings(scope: Scope, input: unknown, via: 
     note: describeChange(current.settings, patch),
   })
 
-  return directorView(updated, now)
+  return directorView(updated, now, via === 'window')
 }
 
 /** Acordar agora / Varrer tarefas: one wake under the same lease as the scheduler's. */

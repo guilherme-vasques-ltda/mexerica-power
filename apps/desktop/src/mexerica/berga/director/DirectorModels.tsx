@@ -8,17 +8,19 @@ import { moveModel } from './director-model-options'
 import { DIRECTOR_LIMITS } from './director-types'
 import { DirectorModelPicker } from './DirectorModelPicker'
 
-import type { DirectorModel } from './director-types'
+import type { DirectorModel, PersonalModels } from './director-types'
 
 /** The Director's models in order: the first is used, the rest take over when one hits a limit. */
 export function DirectorModels({
   teamId,
   models,
+  personalModels,
   busy,
   onSave,
 }: {
   teamId: string
   models: DirectorModel[]
+  personalModels?: PersonalModels[]
   busy: boolean
   onSave: (models: DirectorModel[]) => void
 }) {
@@ -45,6 +47,7 @@ export function DirectorModels({
             <DirectorModelPicker
               teamId={teamId}
               model={model}
+              personalModels={personalModels}
               disabled={busy}
               onChange={(next) => replace(index, next)}
             />

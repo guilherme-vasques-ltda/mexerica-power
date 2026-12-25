@@ -15,11 +15,12 @@ export type DirectorMode = (typeof DIRECTOR_MODES)[number]
 export const DIRECTOR_EFFORTS = ['low', 'medium', 'high', 'xhigh'] as const
 export type DirectorEffort = (typeof DIRECTOR_EFFORTS)[number]
 
-export const DIRECTOR_ENGINES = ['mexerica-ai', ...OPENAB_PROVIDERS] as const
+export const DIRECTOR_ENGINES = ['mexerica-ai', 'mexerica-engine', ...OPENAB_PROVIDERS] as const
 export type DirectorEngine = (typeof DIRECTOR_ENGINES)[number]
 
 export type DirectorModel =
-  { engine: 'berga' } | { engine: DirectorEngine; model?: string; effort?: DirectorEffort }
+  | { engine: 'berga' }
+  | { engine: DirectorEngine; runtimeId?: string; model?: string; effort?: DirectorEffort }
 
 export type DirectorFocus =
   | { kind: 'all' }
@@ -49,6 +50,7 @@ export type DirectorSettings = {
   dailyNoticeLimit: number
   models: DirectorModel[]
   decisionModel?: DirectorDecision
+  decisionConnection?: string
   focus: DirectorFocus
   offerOpenChat: boolean
   role?: string
@@ -77,11 +79,25 @@ const modelName = z
   .trim()
   .regex(/^[\w./:@+-]{1,100}$/u)
 
+const personalModel = z
+  .object({
+    engine: z.literal('mexerica-engine'),
+    runtimeId: z.string().regex(/^local_[\w-]{1,394}$/u),
+    model: z
+      .string()
+      .trim()
+      .min(1)
+      .max(200)
+      .regex(/^[^\p{Cc}]+$/u),
+  })
+  .strict()
+
 const modelSchema = z.union([
+  personalModel,
   z.object({ engine: z.literal('berga') }).strict(),
   z
     .object({
-      engine: z.enum(DIRECTOR_ENGINES),
+      engine: z.enum(DIRECTOR_ENGINES).exclude(['mexerica-engine']),
       model: modelName.optional(),
       effort: z.enum(DIRECTOR_EFFORTS).optional(),
     })
@@ -107,6 +123,11 @@ export const directorChanges = z
     dailyModelWakeLimit: z.number().int().min(1).max(MAX_DAILY_MODEL_WAKES).optional(),
     dailyNoticeLimit: z.number().int().min(0).max(MAX_DAILY_NOTICES).optional(),
     decisionModel: z.enum(DIRECTOR_DECISIONS).nullable().optional(),
+    decisionConnection: z
+      .string()
+      .regex(/^[a-f0-9]{64}$/u)
+      .nullable()
+      .optional(),
     models: z.array(modelSchema).min(1).max(MAX_MODELS).optional(),
     focus: focusSchema.optional(),
     offerOpenChat: z.boolean().optional(),
@@ -137,7 +158,8 @@ export type DirectorPatch = z.infer<typeof patchSchema>
 export function parseDirectorPatch(input: unknown): DirectorPatch {
   const parsed = patchSchema.safeParse(input)
 
-  if (parsed.success) return parsed.data
+  if (parsed.success && !(parsed.data.decisionConnection && parsed.data.decisionModel))
+    return parsed.data
   throw new AppError(400, 'invalid_berga_director_settings', 'Invalid Director mode settings.')
 }
 

@@ -1,5 +1,6 @@
 // Main's checks on the Director's writes: only what the contract names leaves for the server.
 import {
+  DECISION_ID,
   DIRECTOR_DECISIONS,
   DIRECTOR_EFFORTS,
   DIRECTOR_ENGINES,
@@ -8,6 +9,7 @@ import {
   DIRECTOR_LIMIT_GUARDS,
   DIRECTOR_LIMITS,
   DIRECTOR_MODES,
+  RUNTIME_ID,
 } from './director-types.ts'
 
 import type { BergaHttpRequest } from '../types.ts'
@@ -61,6 +63,18 @@ function model(raw: unknown): DirectorModel {
     if (typeof value.model !== 'string' || !value.model.trim() || value.model.length > 200) fail()
     out.model = value.model.trim()
   }
+  if (value.runtimeId !== undefined || engine === 'mexerica-engine') {
+    if (
+      engine !== 'mexerica-engine' ||
+      !out.model ||
+      /\p{Cc}/u.test(out.model) ||
+      value.effort !== undefined ||
+      typeof value.runtimeId !== 'string' ||
+      !RUNTIME_ID.test(value.runtimeId)
+    )
+      fail()
+    out.runtimeId = value.runtimeId
+  }
   if (value.effort !== undefined) out.effort = one(DIRECTOR_EFFORTS, value.effort)
 
   return out
@@ -98,6 +112,8 @@ const FIELDS: Record<
   dailyModelWakeLimit: (value) => int(value, DIRECTOR_LIMITS.modelWakes),
   dailyNoticeLimit: (value) => int(value, DIRECTOR_LIMITS.notices),
   models,
+  decisionConnection: (value) =>
+    value === null || (typeof value === 'string' && DECISION_ID.test(value)) ? value : fail(),
   decisionModel: (value) => (value === null ? null : one(DIRECTOR_DECISIONS, value)),
   focus,
   offerOpenChat: (value) => (typeof value === 'boolean' ? value : fail()),
@@ -121,7 +137,7 @@ export function directorSettingsBody(input: unknown): DirectorSettingsPatch {
     out[key] = check(raw[key])
     if (key !== 'locale') changed = true
   }
-  if (!changed) fail()
+  if (!changed || (out.decisionConnection && out.decisionModel)) fail()
 
   return out as DirectorSettingsPatch
 }

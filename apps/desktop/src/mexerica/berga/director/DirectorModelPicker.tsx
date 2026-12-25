@@ -1,5 +1,6 @@
 import { useState } from 'react'
 
+import { choiceValue } from '../../../../shared/mexerica/team-default-model'
 import { ModelSelector } from '../../../components/agent/panel/ModelSelector'
 import { useRuntimeModelConfig } from '../../../components/agent/panel/useRuntimeModelConfig'
 import { AppSelect } from '../../../components/ui/select'
@@ -8,13 +9,13 @@ import { useRuntimeInstancesQuery } from '../../../lib/query/runtime'
 import { AGENT_PROVIDERS } from '../../../types/runtime'
 import { useMexericaAiModels } from '../../connect-ai/mexerica-ai-offer'
 
-import { engineLabel } from './director-labels'
+import { engineLabel, modelLabel } from './director-labels'
 import { directorModelState, EFFORT_ID, MODEL_ID, offeredChoices } from './director-model-options'
 import { DIRECTOR_EFFORTS, DIRECTOR_ENGINES } from './director-types'
 
 import type { ModelControl } from '../../../components/agent/panel/ModelSelector'
 import type { AgentProvider } from '../../../types/runtime'
-import type { DirectorEngine, DirectorModel } from './director-types'
+import type { DirectorModel, PersonalModels } from './director-types'
 
 const NO_PICK = {}
 const ignore = () => {}
@@ -85,16 +86,18 @@ function EngineModel({
   )
 }
 
-/** One Director model: the engine, then its model and level in the chat's picker. */
+/** Personal connections save the exact pair from the list, never a provider-wide default. */
 export function DirectorModelPicker({
   teamId,
   model,
   disabled,
+  personalModels,
   simple = false,
   onChange,
 }: {
   teamId: string
   model: DirectorModel
+  personalModels?: PersonalModels[]
   simple?: boolean
   disabled: boolean
   onChange: (model: DirectorModel) => void
@@ -103,7 +106,7 @@ export function DirectorModelPicker({
   const offered = useMexericaAiModels().data ?? []
   const engines = DIRECTOR_ENGINES.filter(
     (engine) =>
-      engine === model.engine ||
+      (engine === model.engine && engine !== 'mexerica-engine') ||
       (engine === 'mexerica-ai'
         ? offered.length > 0
         : engine === 'claude-code' &&
@@ -115,24 +118,46 @@ export function DirectorModelPicker({
       : runtimes.find((runtime) => runtime.provider === model.engine && runtime.status === 'active')
           ?.id
 
+  const personal = model.engine === 'mexerica-engine'
+  const selected =
+    personal && model.runtimeId && model.model
+      ? choiceValue({ runtimeId: model.runtimeId, model: model.model })
+      : model.engine
+  const options = [
+    {
+      value: 'berga',
+      label: personalModels ? t('System default') : engineLabel('berga'),
+      next: { engine: 'berga' as const },
+    },
+    ...(personalModels ?? []).flatMap(({ runtimeId: id, label, models }) =>
+      models.map((name) => ({
+        value: choiceValue({ runtimeId: id, model: name }),
+        label: t('{connection} · {model}', { connection: label, model: modelLabel(name) }),
+        next: { engine: 'mexerica-engine' as const, runtimeId: id, model: name },
+      })),
+    ),
+    ...engines.map((engine) => ({ value: engine, label: engineLabel(engine), next: { engine } })),
+  ]
+
   return (
     <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5">
       <AppSelect
         size="sm"
-        ariaLabel={t('Engine')}
-        value={model.engine}
+        className="min-w-0 max-w-full"
+        triggerClassName="max-w-full"
+        contentClassName="max-w-[calc(100vw-2rem)]"
+        ariaLabel={t('Model')}
+        placeholder={t('Unavailable connection')}
+        value={selected}
         disabled={disabled}
-        options={(['berga', ...engines] as const).map((engine) => ({
-          value: engine,
-          label: engineLabel(engine),
-        }))}
+        options={options}
         onValueChange={(value) => {
-          const engine = DIRECTOR_ENGINES.find((entry) => entry === value)
+          const option = options.find((entry) => entry.value === value)
 
-          onChange(engine ? { engine: engine satisfies DirectorEngine } : { engine: 'berga' })
+          if (option) onChange(option.next)
         }}
       />
-      {model.engine !== 'berga' && (
+      {!personal && model.engine !== 'berga' && (
         <EngineModel
           {...{ teamId, runtimeId, offered, disabled, simple, onChange }}
           model={model}
