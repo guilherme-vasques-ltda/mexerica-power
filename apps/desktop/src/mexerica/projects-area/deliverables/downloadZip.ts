@@ -97,6 +97,8 @@ export async function downloadDeliverablesZip({
 
     if (saved.saved) toast.success(t('ZIP saved'), t('{n} file(s)', { n: String(items.length) }))
   } catch (error) {
-    toast.apiError(t('Download failed'), error)
+    toast.apiError(t('Download failed'), error, {
+      fallback: t('Something went wrong. Try again.'),
+    })
   }
 }
