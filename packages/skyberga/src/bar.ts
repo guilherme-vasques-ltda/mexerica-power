@@ -34,6 +34,9 @@ export type Activity = {
   missed: boolean
   job: BarJob | null
 }
+/** Something Skyberga is still in the middle of, which a pause holds until the person says so. */
+export const workInCourse = ({ step, job }: Pick<Activity, 'step' | 'job'>) =>
+  step !== null || job?.over === false
 export type BarMove = 'start' | 'move' | 'end' | 'home'
 /** What the page draws around: the camera, and whether the bar hangs from the top edge. */
 export type BarFrame = { notch: { width: number; height: number } | null; home: boolean }

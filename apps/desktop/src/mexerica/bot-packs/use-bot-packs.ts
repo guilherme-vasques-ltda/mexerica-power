@@ -1,15 +1,15 @@
-import { useQuery } from '@tanstack/react-query'
+import { useIsMutating, useQuery } from '@tanstack/react-query'
 
+import { useCurrentUser } from '../../hooks/useCurrentUser'
 import { queryClient } from '../../lib/query/client'
 import { queryKeys } from '../../lib/query/keys'
 import { useSettingChange } from '../bot-tools/use-setting-change'
-import { useServerOffer } from '../server-offer'
 
 import { readBotPacks, readBotPacksOffer, saveBotPacks } from './client'
 import { botPacksText } from './texts'
 
 import type { WhatsappRequest } from '../whatsapp/client'
-import type { BotPackList } from './client'
+import type { BotPackList, PacksView } from './client'
 
 /** The server's answer, or an error carrying its status (an older server is a 404). */
 const request: WhatsappRequest = async (method, path, body) => {
@@ -23,15 +23,31 @@ const request: WhatsappRequest = async (method, path, body) => {
 const packsKey = (teamId: string, bot: string) =>
   [...queryKeys.team(teamId), 'mexerica-bot-packs', bot] as const
 
-/** False (no section) until the server announces packs per Bot. */
-export const useBotPacksOffer = (enabled: boolean) =>
-  useServerOffer('mexerica-bot-packs-offer', () => readBotPacksOffer(request), enabled) ?? false
+/** Distinguish an unavailable feature from a failed capability check. */
+export function useBotPacksOffer(enabled: boolean) {
+  const user = useCurrentUser()
+
+  return useQuery(
+    {
+      queryKey: ['user', user?.id, 'mexerica-bot-packs-offer'],
+      queryFn: () => readBotPacksOffer(request),
+      enabled: enabled && Boolean(user?.id),
+      retry: false,
+      staleTime: 300_000,
+      refetchInterval: 300_000,
+    },
+    queryClient,
+  )
+}
 
 /** The list is read again whenever the section opens, so a revoked pack leaves it at once. */
 export function useBotPacks(teamId: string, bot: string, enabled: boolean) {
-  return useQuery(
+  const key = packsKey(teamId, bot)
+  const saving = useIsMutating({ mutationKey: key }, queryClient) > 0
+  const read = useQuery(
     {
-      queryKey: packsKey(teamId, bot),
+      queryKey: key,
+      refetchOnMount: !saving,
       queryFn: () => readBotPacks(request, bot),
       enabled,
       retry: false,
@@ -39,11 +55,13 @@ export function useBotPacks(teamId: string, bot: string, enabled: boolean) {
     },
     queryClient,
   )
+
+  return { ...read, saving }
 }
 
-export const useBotPacksChange = (teamId: string, bot: string) =>
+export const useBotPacksChange = (teamId: string, bot: string, view: PacksView) =>
   useSettingChange(
     packsKey(teamId, bot),
-    (packs: BotPackList) => saveBotPacks(request, bot, packs),
+    (packs: BotPackList) => saveBotPacks(request, bot, packs, view),
     botPacksText,
   )
