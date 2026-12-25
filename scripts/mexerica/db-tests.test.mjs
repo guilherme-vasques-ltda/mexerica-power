@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { test } from 'node:test'
 
-import { outcomeOf, partOf, selectSuites, verdictOf } from './db-tests.mjs'
+import { outcomeOf, partOf, planParts, secondsOf, selectSuites, verdictOf } from './db-tests.mjs'
 
 const src = 'apps/backend/src'
 const sources = new Map([
@@ -49,6 +49,27 @@ test('the parts share every suite once, by weight', () => {
     ['a', 'd'],
     ['b', 'c'],
   ])
+})
+
+test('a round takes as many machines as its suites are worth, up to six', () => {
+  const suites = (count) => Array.from({ length: count }, (_, i) => `${src}/s${i}.mongo.test.ts`)
+
+  assert.deepEqual(planParts([]), [])
+  assert.deepEqual(planParts(suites(1)), [1])
+  assert.deepEqual(planParts(suites(150)), [1, 2])
+  assert.deepEqual(planParts(suites(5000)), [1, 2, 3, 4, 5, 6])
+})
+
+test('a suite known to be slow weighs more, and every one named still exists', () => {
+  const slow = `${src}/lib/crash-reports.mongo.test.ts`
+
+  assert.ok(secondsOf(slow) > secondsOf(`${src}/b/rule.mongo.test.ts`))
+  const script = readFileSync(new URL('db-tests.mjs', import.meta.url), 'utf8')
+  const named = [...script.matchAll(/^ {2}'(src\/[^']+\.test\.ts)': \d+,$/gm)].map((m) => m[1])
+
+  assert.ok(named.length > 0)
+  for (const path of named)
+    assert.ok(existsSync(new URL(`../../apps/backend/${path}`, import.meta.url)), path)
 })
 
 test('a failure or a skipped test is not a pass', () => {

@@ -2,7 +2,7 @@ import { useInfiniteQuery, useMutation, useQuery } from '@tanstack/react-query'
 import { useEffect, useMemo } from 'react'
 
 import { api } from '../../api'
-import { parseAtlasError } from '../../api/errors'
+import { isNetworkError, parseAtlasError } from '../../api/errors'
 import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n'
 import { queryClient } from '../../lib/query/client'
@@ -25,7 +25,9 @@ export const catalogKey = (teamId: string) =>
   [...queryKeys.team(teamId), 'composio-catalog'] as const
 
 /** Old servers, self-hosted ones without the flag or the key: no catalog and no error. */
-export function useCatalogCapabilities(teamId: string) {
+export const useCatalogCapabilities = (teamId: string) => useCatalogCapabilitiesQuery(teamId).data
+
+export function useCatalogCapabilitiesQuery(teamId: string) {
   return useQuery(
     {
       queryKey: [...catalogKey(teamId), 'capabilities'],
@@ -33,7 +35,7 @@ export function useCatalogCapabilities(teamId: string) {
       staleTime: 5 * 60 * 1000,
     },
     queryClient,
-  ).data
+  )
 }
 
 export function useCatalogConnections(teamId: string, enabled: boolean) {
@@ -131,6 +133,12 @@ function connectMessage(reason: Exclude<CatalogConnectError, 'other_account'>) {
       return t('This service needs setup on the server before it can be connected.')
     case 'not_configured':
       return t('Connecting catalog services is not set up on this server.')
+    case 'expired':
+      return t('This sign-in expired or was started elsewhere. Start it again.')
+    case 'service':
+      return t('Could not reach the service. Try again.')
+    case 'server':
+      return t('Could not reach the server. Try again.')
     case 'failed':
       return t('The connection could not be finished. Try again.')
   }
@@ -156,7 +164,9 @@ export function useStartCatalogConnection(teamId: string) {
           ? api.atlasStartCatalogKeyConnection(teamId, toolkit, reconnect)
           : api.atlasStartCatalogConnection(teamId, toolkit, reconnect),
       onError: (err) => {
-        const reason = catalogConnectError(parseAtlasError(err).code)
+        const reason = isNetworkError(err)
+          ? 'server'
+          : catalogConnectError(parseAtlasError(err).code)
 
         showConnectError(reason === 'other_account' ? 'failed' : reason)
       },
