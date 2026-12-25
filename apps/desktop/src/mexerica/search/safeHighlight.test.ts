@@ -45,3 +45,17 @@ test('runs in linear time on adversarial regex-like inputs', () => {
   assert.equal(huge.slice(ranges[0]!.start, ranges[0]!.end), 'needle')
   assert.ok(performance.now() - started < 100)
 })
+
+test('matches Greek words whichever sigma they end with', () => {
+  for (const [text, query] of [
+    ['ΟΔΟΣ', 'ΟΔΟΣ'],
+    ['οδός', 'ΟΔΟΣ'],
+    ['ΟΔΟΣ', 'οδός'],
+  ] as const)
+    assert.deepEqual(findSafeHighlightRanges(text, query), [{ start: 0, end: 4 }], query)
+})
+
+test('an emoji before or inside the match keeps the highlight in place', () => {
+  assert.deepEqual(findSafeHighlightRanges('😀😀 hello', 'hello'), [{ start: 5, end: 10 }])
+  assert.deepEqual(findSafeHighlightRanges('oi 😀 fim', '😀'), [{ start: 3, end: 5 }])
+})

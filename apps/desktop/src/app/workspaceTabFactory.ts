@@ -100,6 +100,7 @@ export function retargetWorkspaceTabToNavigation(
     logDatasourceTarget: navigation.logDatasourceTarget,
     githubNav: navigation.githubNav,
     gitlabNav: navigation.gitlabNav,
+    repoProvider: navigation.repoProvider,
     agentSessionId: navigation.agentSessionId,
     s3Detail: navigation.s3Detail,
     awsDetail: navigation.awsDetail ?? null,

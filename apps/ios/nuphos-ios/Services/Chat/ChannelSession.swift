@@ -493,8 +493,14 @@ final class ChannelSession {
                 sending.removeAll { $0.id == id }
                 sendingUploads[id] = nil
                 sendError = error.localizedDescription
-                unsent = submission ?? ComposerSubmission(text: text, attachments: upload?.attachments ?? [])
-                replying = reply
+                // Several can fail before the composer takes one back, as when the connection drops: each
+                // comes back, the first to fail on top. A post that quoted nothing leaves the quote above
+                // the composer: another failed post's, or one picked since.
+                let failed = submission ?? ComposerSubmission(text: text, attachments: upload?.attachments ?? [])
+                unsent = ComposerSubmission(
+                    text: [unsent?.text ?? "", failed.text].filter { !$0.isEmpty }.joined(separator: "\n\n"),
+                    attachments: (unsent?.attachments ?? []) + failed.attachments)
+                replying = reply ?? replying
             }
         }
     }

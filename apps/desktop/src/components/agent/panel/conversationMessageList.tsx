@@ -50,6 +50,7 @@ import { useTransferDownloads } from './useTransferDownloads'
 
 import type { ConversationProps } from './conversationProps'
 import type { Message, Tab } from './model'
+import type { WaitingCardDrawn } from './WaitingApproval'
 
 const proposesPermission = (message: Message) =>
   message.parts.some((part) => part.type === 'tool' && part.toolName === 'propose_permission_grant')
@@ -64,6 +65,7 @@ function MessageList({
   sendingFeedback = false,
   hasEarlier,
   captureEarlierAnchor,
+  onWaitingCardDrawn,
   onLoadEarlier,
   activePlanCanAct,
   onOpenNuphosLink,
@@ -90,6 +92,7 @@ function MessageList({
   statusLabel: string | null
   hasEarlier: boolean
   captureEarlierAnchor: () => void
+  onWaitingCardDrawn: WaitingCardDrawn
   isTeamAdmin: boolean
   onRequestFeedbackComment: (messageId: string) => void
 }) {
@@ -304,7 +307,7 @@ function MessageList({
           onOpenNuphosLink={onOpenNuphosLink}
         />
       ))}
-      <OpenQuestionCards tab={tab} now={now} />
+      <OpenQuestionCards tab={tab} now={now} onWaitingCardDrawn={onWaitingCardDrawn} />
       {tab.movingTo && <MovingSessionLine label={tab.movingTo} />}
       <InlineBackgroundWork
         tab={tab}

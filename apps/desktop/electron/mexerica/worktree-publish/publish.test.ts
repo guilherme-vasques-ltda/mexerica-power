@@ -286,6 +286,79 @@ test('refuses to push a removed secret file from a folder with an accented name'
   assert.equal(git(bare, 'for-each-ref'), '')
 })
 
+test('looks at the files a merge adds, not the ones already in the base branch', async (t) => {
+  const { root, bare, store, record } = await fixture(t)
+  const push = () => publishStep(context(store, { bare }), { id: record.id, step: 'push' })
+
+  await writeFile(path.join(root, '.env.local'), 'SECRET_VALUE=1\n')
+  git(root, 'add', '.')
+  git(root, 'commit', '-m', 'Base env')
+  git(root, 'push', bare, 'main')
+  await writeFile(path.join(record.workspacePath, 'feature.txt'), 'hello\n')
+  git(record.worktreeRoot, 'add', '.')
+  git(record.worktreeRoot, 'commit', '-m', 'Feature')
+  git(record.worktreeRoot, 'merge', '--no-edit', 'main')
+  await push()
+  const published = git(bare, 'for-each-ref')
+
+  await writeFile(path.join(root, 'later.txt'), 'later\n')
+  git(root, 'add', '.')
+  git(root, 'commit', '-m', 'Later')
+  git(record.worktreeRoot, 'merge', '--no-commit', 'main')
+  await writeFile(path.join(record.workspacePath, '.env'), 'SECRET_VALUE=1\n')
+  git(record.worktreeRoot, 'add', '.env')
+  git(record.worktreeRoot, 'commit', '--no-edit')
+  await assert.rejects(push, (error: unknown) => {
+    assert.ok(error instanceof GithubGitError)
+    assert.equal(error.kind, 'secret-files')
+    assert.deepEqual(error.files, ['.env'])
+
+    return true
+  })
+  assert.equal(git(bare, 'for-each-ref'), published)
+})
+
+test('looks at base branch commits the remote does not have yet', async (t) => {
+  const { root, bare, store, record } = await fixture(t)
+  const push = () => publishStep(context(store, { bare }), { id: record.id, step: 'push' })
+
+  git(root, 'push', bare, 'main')
+  await writeFile(path.join(root, '.env'), 'SECRET_VALUE=1\n')
+  git(root, 'add', '.')
+  git(root, 'commit', '-m', 'Base env')
+  git(record.worktreeRoot, 'merge', 'main')
+  const refused = (error: unknown) =>
+    error instanceof GithubGitError &&
+    error.kind === 'secret-files' &&
+    error.files?.join() === '.env'
+
+  await assert.rejects(push, refused)
+
+  // The remote gets the commit and moves on to one this clone has only as origin/main.
+  git(root, 'push', bare, 'main')
+  git(root, 'update-ref', 'refs/remotes/origin/main', 'main')
+  const ahead = git(
+    bare,
+    '-c',
+    'user.name=Other',
+    '-c',
+    'user.email=other@example.invalid',
+    'commit-tree',
+    'main^{tree}',
+    '-p',
+    'main',
+    '-m',
+    'Ahead',
+  )
+
+  git(bare, 'update-ref', 'refs/heads/main', ahead)
+  await push()
+  assert.equal(
+    git(bare, 'rev-parse', `refs/heads/${record.branch}`),
+    git(record.worktreeRoot, 'rev-parse', 'HEAD'),
+  )
+})
+
 test('cancelling before push preserves the commit saved by the previous step', async (t) => {
   const { store, record } = await fixture(t)
 

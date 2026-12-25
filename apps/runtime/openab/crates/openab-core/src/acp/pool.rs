@@ -4364,6 +4364,9 @@ impl SessionPool {
                     None
                 }
             };
+            // This worker outlives `acquire_session`; an extra handle would make the
+            // idle sweeps treat the session as referenced and skip it.
+            drop(conn_ptr);
             let Some((claimed_sid, origin_epoch, sid_is_persisted, next_markers)) = claim_info
             else {
                 drop(_counter_guard);

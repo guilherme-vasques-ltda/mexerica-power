@@ -50,6 +50,7 @@ export type BridgeCapabilities = {
   /** Per-request progress on Grok and Muse; absent on older servers. */
   delivery?: 1
   personalCapy?: 3
+  capyProjects?: 1
 }
 export type { CheckInHours }
 
