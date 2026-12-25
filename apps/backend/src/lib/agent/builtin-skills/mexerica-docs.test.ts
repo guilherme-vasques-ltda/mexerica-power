@@ -26,9 +26,11 @@ test('the mexerica product skill stays synchronized across references, SKILL.md,
 
   const coreBerga = readFileSync(CORE_BERGA, 'utf8')
 
+  expect(coreBerga).toContain('doc="list"')
+  expect(coreBerga).toContain('section="list"')
   for (const doc of declared) {
     expect(skillMd).toContain(`references/${doc}.md`)
-    expect(coreBerga).toContain(doc)
+    expect(coreBerga).not.toContain('`' + doc + '`')
     const body = readFileSync(new URL(`${doc}.md`, REFS_DIR), 'utf8')
 
     expect(body.trim().length).toBeGreaterThan(200)
@@ -62,5 +64,21 @@ test('the product manual quotes no price for what Mexerica sells', () => {
     const hit = readFileSync(new URL(`${doc}.md`, REFS_DIR), 'utf8').match(OWN_PRICE)?.[0]
 
     expect({ doc, hit }).toEqual({ doc, hit: undefined })
+  }
+})
+
+test('capability guidance links to bundled details without loading the card recipe', () => {
+  const base = new URL('./skills/mexerica-capacidades/', import.meta.url)
+  const skill = readFileSync(new URL('SKILL.md', base), 'utf8')
+
+  expect(skill.trim().split(/\s+/u).length).toBeLessThan(160)
+  expect(skill).not.toContain('request_user_decision')
+  for (const file of ['recursos', 'conexoes']) {
+    const path = `references/${file}.md`
+
+    expect(skill).toContain(`](${path})`)
+    const text = readFileSync(new URL(path, base), 'utf8')
+
+    expect(text).toContain(file === 'recursos' ? 'mcp_search' : 'credentials: [{provider:"personal",id:"gmail"}]')
   }
 })

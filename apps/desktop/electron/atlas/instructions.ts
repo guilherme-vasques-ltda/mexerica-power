@@ -1,7 +1,10 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { call } from './client'
 
 import type {
   CreateInstructionInput,
+  InstructionContextEdit,
+  InstructionContext,
   Instruction,
   InstructionListing,
   UpdateInstructionInput,
@@ -11,6 +14,25 @@ function path(teamId: string, instructionId?: string): string {
   const base = `/teams/${encodeURIComponent(teamId)}/instructions`
 
   return instructionId ? `${base}/${encodeURIComponent(instructionId)}` : base
+}
+
+export async function instructionContext(teamId: string): Promise<InstructionContext[] | null> {
+  let missing = false
+
+  try {
+    return await call<InstructionContext[]>('GET', path(teamId, 'context'), undefined, {
+      onHttpError: (status) => {
+        missing = status === 404 || status === 405
+      },
+    })
+  } catch (error) {
+    if (missing) return null
+    throw error
+  }
+}
+
+export function saveInstructionContext(teamId: string, input: InstructionContextEdit) {
+  return call<{ text: string }>('PUT', path(teamId, 'context'), input, { retry: false })
 }
 
 export function listInstructions(teamId: string): Promise<InstructionListing> {

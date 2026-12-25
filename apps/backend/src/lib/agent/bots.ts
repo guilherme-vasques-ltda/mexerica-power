@@ -11,7 +11,6 @@ import { defaultCredentialAccess } from '@/routes/agent/credential-access'
 import { initializeSessionBypass } from './auto-mode/store'
 import { derivedAvatar } from './bot-avatars'
 import { botChange, upsertConversationShell } from './db'
-import { botStarterInstructions } from './bot-starters'
 import { logError } from '@/lib/observability'
 
 import type { BotAvatar, BotAvatarBackground } from './bot-avatars'
@@ -104,16 +103,8 @@ export async function createBot(
       ...(bot.madeByOwner ? { madeByOwner: true as const } : {}),
       change: botChange({ actorId: userId, ...source }, avatar),
     },
-    ...(bot.instructions
-      ? { instructions: bot.instructions }
-      : bot.onboarding || bot.starter
-        ? {
-            instructions:
-              agentRuntime === 'mexerica-engine'
-                ? 'Ask what the owner needs in their language. Use the chat to answer and propose standing instructions for the owner to approve.'
-                : botStarterInstructions(bot.starter),
-          }
-        : {}),
+    ...(bot.instructions ? { instructions: bot.instructions } : {}),
+    ...(!bot.instructions && bot.starter ? { botStarter: bot.starter } : {}),
     ...(bot.onboarding ? { botOnboarding: 'pending' as const } : {}),
     ...(bot.locale ? { locale: bot.locale } : {}),
     agentRuntime,

@@ -173,3 +173,21 @@ test('fetches live docs with caching, same-origin redirects, truncation flag, Mi
   expect(offline.source).toBe('fallback')
   expect(offline.bundledDocs).toEqual(BUNDLED_DOCS)
 })
+
+test('a guide is navigable by section without sending the whole manual', async () => {
+  const read = async (section?: string) =>
+    (await MEXERICA_DOCS_TOOL.read({ actor }, { doc: 'bots-sessions-tasks', section })).content ??
+    ''
+  const list = await read('list')
+
+  expect(list).toContain('2. Commands on Desktop')
+  expect(list).not.toContain('/memories')
+  const commands = await read('2')
+
+  expect(commands).toBe(await read('Commands on Desktop'))
+  expect(commands).toContain('/memories')
+  expect(commands).not.toContain('Sending with no internet')
+  expect(commands.length).toBeLessThan((await read()).length)
+  expect(await read('Unknown')).toBe(list)
+  expect(await read('999')).toBe(list)
+})

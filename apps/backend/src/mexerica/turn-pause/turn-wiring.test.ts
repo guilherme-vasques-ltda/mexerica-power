@@ -20,6 +20,7 @@ const args = (over: { clientCanDecide: boolean; unattended?: boolean }) => ({
 const handler = () => Promise.resolve('answered')
 
 const { durable } = turnPauseStorage
+const { enabled } = config.mexericaTurnPause
 
 beforeEach(() => {
   turnPauseStorage.durable = () => true
@@ -27,7 +28,7 @@ beforeEach(() => {
 })
 afterEach(() => {
   turnPauseStorage.durable = durable
-  config.mexericaTurnPause.enabled = false
+  config.mexericaTurnPause.enabled = enabled
 })
 
 test('an app that did not announce the card keeps the old warning: nothing is wired', () => {
