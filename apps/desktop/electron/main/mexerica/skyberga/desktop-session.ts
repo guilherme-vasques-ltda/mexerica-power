@@ -28,6 +28,7 @@ import { ordinaryPage } from './browser-page.ts'
 import { createAxResolver } from './ax-resolver.ts'
 import { createDecisionClient } from './decision-client.ts'
 import { desktopDriver } from './driver.ts'
+import { spareExecutor } from './execution-adapter.ts'
 import { desktopSurfaces } from './surface-look.ts'
 import { skybergaEnabled } from './entry.ts'
 import { createLiveInput } from '../../skyberga/live/live-input.ts'
@@ -49,6 +50,7 @@ import { cloudRequest, matches } from './session-link.ts'
 import { createHold } from './hold.ts'
 import { createPurchase } from './purchase.ts'
 import { createWork } from './work.ts'
+import { nativeHelper, windowsDriver } from './windows.ts'
 import { skybergaProviderKeychain } from './settings-ipc.ts'
 import { desktopFeatures } from '../../../../../../packages/skyberga/src/release.ts'
 import { ownDecision, scopedDecisionKeychain } from './byok-settings.ts'
@@ -72,12 +74,15 @@ export const appUrl = () =>
 
 export function createDesktopSession(state: PanelState) {
   const root = bundleRoot()
-  const driverConfig = cuaDriverConfig(root, true)
+  const guardPath = nativeHelper(root, 'guard')
+  const driverConfig =
+    process.platform === 'win32'
+      ? windowsDriver(cuaDriverConfig(root, false), guardPath)
+      : cuaDriverConfig(root, true)
 
   if (!driverConfig?.releaseInputOnInterrupt) return
   const dir = app.getPath('userData')
   const access = computerGate(join(dir, 'local-runtime'))
-  const guardPath = join(root, 'skyberga-guard')
   const prefs = preferences(dir)
   const account = () => {
     const { api, userId } = authSession.context()
@@ -171,7 +176,7 @@ export function createDesktopSession(state: PanelState) {
     surface: () => driver.surface(),
     timeoutMs: 1000,
   })
-  const executor = join(root, 'skyberga-executor')
+  const executor = nativeHelper(root, 'executor')
   const driver = desktopDriver(guardPath, driverConfig, current, () => live, executor)
 
   function sessionDecision(): DecisionConfig {
@@ -222,8 +227,11 @@ export function createDesktopSession(state: PanelState) {
     },
     deferGuard: true,
     onPointing: (...gesture) => pointing.onPointing(...gesture),
-    launchGuard: (options) =>
-      startSkybergaInputGuard(guardPath, join(root, 'cua-permission'), attach(options)),
+    launchGuard: (options) => {
+      spareExecutor.keep(executor)
+
+      return startSkybergaInputGuard(guardPath, join(root, 'cua-permission'), attach(options))
+    },
     releaseInputOnInterrupt: driverConfig.releaseInputOnInterrupt,
     interruptBrowser: driver.browser.interrupt,
     prepareProtectedPaste: (text, target, signal) => driver.preparePaste(text, target, signal),
