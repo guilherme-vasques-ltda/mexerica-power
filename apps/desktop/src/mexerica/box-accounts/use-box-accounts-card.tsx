@@ -47,6 +47,7 @@ export function boxAccountsCards(card: BoxAccountsCardState, category: string): 
     return {
       key: 'mexerica-box-accounts',
       name: boxAccountsName(),
+      source: 'native',
       connected: connected !== null,
       shared: count > 0,
       node: (

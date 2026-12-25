@@ -66,7 +66,6 @@ export type RailSidebarProps = Pick<
   | 'chatShown'
   | 'connectorsOpen'
   | 'onOpenMyPreferences'
-  | 'onOpenSettings'
   | 'onOpenComputers'
   | 'onOpenShortcutsHelp'
   | 'user'
@@ -193,7 +192,6 @@ export function useAppRail(props: RailSidebarProps, context: RailContext) {
         active: Boolean(props.connectorsOpen) || catalogTabOf(active) !== null,
         onOpen: () => onSelect('team.integrations'),
       }}
-      onOpenSettings={props.onOpenSettings}
       user={props.user}
       onOpenUserSettings={props.onOpenUserSettings}
       onLogout={props.onLogout}

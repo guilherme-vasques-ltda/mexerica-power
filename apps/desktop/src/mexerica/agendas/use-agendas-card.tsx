@@ -72,6 +72,7 @@ export function agendasCards(
     return {
       key: 'mexerica-agendas',
       name: t('Calendars'),
+      source: 'native',
       connected: connected !== null,
       shared,
       node: (

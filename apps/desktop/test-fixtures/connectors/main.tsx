@@ -224,7 +224,6 @@ export function Demo() {
           onSelect: () => {},
         }}
         catalog={{ active: true, onOpen: () => {} }}
-        onOpenSettings={() => {}}
         onOpenUserSettings={() => {}}
         user={person as never}
         onLogout={() => {}}

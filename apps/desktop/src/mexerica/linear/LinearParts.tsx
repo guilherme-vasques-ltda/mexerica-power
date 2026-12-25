@@ -17,6 +17,7 @@ export function LinearLoadError({ error, onRetry }: { error: unknown; onRetry: (
       logo={<LinearLogo size={40} />}
       smallLogo={<LinearLogo size={28} />}
       name="Linear"
+      connector="linear"
       description={linearDescription()}
       accounts={null}
       bots={[]}

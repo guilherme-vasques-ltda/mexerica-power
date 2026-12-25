@@ -47,6 +47,7 @@ export function ottoCards(card: OttoCardState, category: string): BrowseCard[] {
     return {
       key: 'mexerica-otto',
       name: 'Otto',
+      source: 'native',
       connected: connected !== null,
       shared: false,
       node: (

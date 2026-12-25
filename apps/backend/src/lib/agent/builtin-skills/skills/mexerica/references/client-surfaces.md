@@ -20,7 +20,7 @@ The full workspace app. Runs both the UI and your local computer host for Bots.
 
 ### Main workspace areas
 
-Sidebar and overview navigation include **Meus Bots** (with **Berga** pinned at the top), **Jobs**, **Inbox**, **Control tower**, **Catalog** (tabs for **Connectors**, **Plugins** and **Marketplace**), **Automation calendar**, **My tasks**, **People**, **Notes**, **Projects**, **Drive / Documents / Wiki**, **Shared tasks**, **Stats**, **Archived**, and **Settings**.
+Sidebar and overview navigation include **Meus Bots** (with **Berga** pinned at the top), **Jobs**, **Inbox**, **Control tower**, **Catalog** (tabs for **Connectors**, **Plugins** and **Marketplace**), **Automation calendar**, **My tasks**, **People**, **Notes**, **Projects**, **Drive / Documents / Wiki**, **Shared tasks**, **Stats**, **Archived**, and **Settings**. On the computer, open **Settings** from your profile picture at the bottom of the sidebar, or with `⌘,` (`Ctrl+,` on Windows and Linux); there is no separate gear.
 
 ### Team status at the top of Stats
 

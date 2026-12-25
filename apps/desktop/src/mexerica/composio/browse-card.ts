@@ -1,9 +1,13 @@
 import type { ReactNode } from 'react'
 
+import type { CardSource } from './card-source'
+
 /** One card of the Connectors grid, whatever it comes from, with what the tabs and sort read. */
 export type BrowseCard = {
   key: string
   name: string
+  /** Where its sign-in goes, for the origin filter. */
+  source: CardSource
   connected: boolean
   shared: boolean
   /** The server still has to turn it on: listed after the ones that work. */

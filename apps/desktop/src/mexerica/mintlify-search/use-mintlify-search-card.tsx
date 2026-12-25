@@ -46,6 +46,7 @@ export function mintlifySearchCards(card: MintlifySearchCardState, category: str
     {
       key: 'mexerica-mintlify',
       name: 'Mintlify',
+      source: null,
       connected: card.added,
       shared: card.added,
       node: (

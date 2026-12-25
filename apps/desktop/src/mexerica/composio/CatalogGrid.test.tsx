@@ -120,12 +120,12 @@ function Grid() {
     filter,
     catalog: AVAILABLE_CATALOG,
     rows,
-    onAdd: (key) => native.push(key),
-    onOpen: () => {},
     showSetup,
   })
   const sentry = AVAILABLE_CATALOG.flatMap(({ items }) => items).find(({ key }) => key === 'sentry')
-  const openSentry = sentry && grid.activate(sentry, null, () => {})
+  const openSentry = grid.enabled && sentry && grid.activate(sentry, null, () => {})
+
+  if (grid.native && !native.includes(grid.native.key)) native.push(grid.native.key)
 
   return createElement(
     'div',
@@ -238,13 +238,13 @@ test('a member sees the catalog in the grid, once per service, in their language
   assert.ok(section('document').includes('2 connections'))
   assert.ok(section('sales').includes('Sales & CRM'), 'HubSpot gets a sales category')
   assert.ok(section('sales').includes('HubSpot'))
-  assert.ok(section('sales').includes('Contacts, deals and marketing.'))
+  assert.ok(!text.includes('Contacts, deals and marketing.'), 'what it does is on its page')
   assert.ok(
     section('social').includes('Social media'),
     'the server filing makes a category of its own',
   )
   assert.ok(section('social').includes('Chirp'), 'a service sits where the server files it')
-  assert.ok(section('social').includes('Chirp is a social network.'), 'its own description')
+  assert.ok(!section('social').includes('Chirp is a social network.'))
   assert.ok(!section('social').includes('Social networks and posts.'), 'not the category line')
   assert.ok(text.includes('More services'), 'a service with no category falls to the rest')
   assert.ok(text.includes('Acme App'))
@@ -732,7 +732,8 @@ test('a paging server sends the counts at once and the cards a page at a time, a
   const view = await render()
   const chips = () =>
     [...view.container.querySelectorAll('[role="group"] button')].map((b) => b.textContent)
-  const cards = () => view.container.querySelectorAll('[data-category] [aria-label^="Add "]').length
+  const cards = () =>
+    view.container.querySelectorAll('[data-category] [aria-label^="Open "]').length
 
   try {
     assert.ok(

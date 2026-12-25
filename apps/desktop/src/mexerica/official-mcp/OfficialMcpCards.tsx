@@ -29,14 +29,12 @@ export function OfficialMcpCard({
       item={{
         key: provider.id as AddIntegrationKey,
         name: provider.name,
-        description: provider.available
-          ? officialMcpDescription(provider.id)
-          : `${t('Not turned on yet')} · ${officialMcpDescription(provider.id)}`,
+        description: officialMcpDescription(provider.id),
         haystack: '',
       }}
       installed={[]}
       source="native"
-      wrap
+      note={provider.available ? undefined : t('Not turned on yet')}
       connectedSummary={summary}
       logo={<OfficialMcpLogo id={provider.id} />}
       onActivate={onActivate}

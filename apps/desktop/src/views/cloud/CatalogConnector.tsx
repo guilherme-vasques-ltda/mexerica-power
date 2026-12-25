@@ -18,7 +18,10 @@ import type { ReactNode } from 'react'
 
 type ConnectedSummary = { text: string; attention: boolean }
 
-/** One catalog card. The whole card is the one control: it opens the connector's page, or its add form. */
+/**
+ * One catalog card: the logo, the name, where it comes from and, once connected, its accounts. What
+ * the service does is on its page, which the whole card, its one control, opens.
+ */
 export function CatalogConnector({
   item,
   installed,
@@ -29,12 +32,12 @@ export function CatalogConnector({
   onActivate,
   logo,
   source = cardSource(item.key, installed),
-  wrap,
+  note,
 }: {
   /** Where the sign-in goes, marked under the name; read from the card's provider unless said. */
   source?: CardSource
-  /** Shows the description on up to three lines instead of one, when its end matters too. */
-  wrap?: boolean
+  /** A state the person should know before opening it, such as not being offered here. */
+  note?: string
   onActivate?: () => void
   logo?: ReactNode
   item: CatalogItem
@@ -45,7 +48,6 @@ export function CatalogConnector({
   onOpen: (rows: IntegrationPlatformRow[]) => void
 }) {
   const sourceId = useId()
-  const connected = installed.length > 0 || connectedSummary !== null
   const open = () => {
     if (onActivate) onActivate()
     else if (installed.length > 0) onOpen(installed)
@@ -66,9 +68,7 @@ export function CatalogConnector({
         </span>
         <button
           type="button"
-          aria-label={
-            connected ? t('Open {name}', { name: item.name }) : t('Add {name}', { name: item.name })
-          }
+          aria-label={t('Open {name}', { name: item.name })}
           aria-describedby={source ? sourceId : undefined}
           className="min-w-0 flex-1 text-left outline-none focus-visible:shadow-none focus-visible:!outline-none"
         >
@@ -97,10 +97,8 @@ export function CatalogConnector({
           </span>
           <OverflowMarquee text={sharingSummary ?? connectedSummary.text} className="min-w-0" />
         </span>
-      ) : wrap ? (
-        <span className="line-clamp-3 text-[11.5px] text-secondary">{item.description}</span>
       ) : (
-        <OverflowMarquee text={item.description} className="text-[11.5px] text-secondary" />
+        note && <span className="text-[11.5px] text-secondary">{note}</span>
       )}
     </div>
   )

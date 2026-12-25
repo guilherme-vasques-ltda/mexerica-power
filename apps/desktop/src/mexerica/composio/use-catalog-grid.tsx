@@ -34,7 +34,7 @@ import { withoutMovedCopies } from './moved-copies'
 import { SHOW_SETUP_SERVICES } from './setup-services'
 import { connectable, useCatalogSource } from './use-catalog-source'
 import {
-  useCatalogCapabilities,
+  useCatalogCapabilitiesQuery,
   useCatalogConnections,
   useStartCatalogConnection,
 } from './use-catalog'
@@ -43,16 +43,13 @@ import { useCardView } from './use-card-view'
 import { useTeamConnections } from './use-team-connections'
 
 import type { CardView, WithAccounts } from './browse-card'
+import type { CardOrigin } from './card-source'
 import type { PluginCategoryId } from './catalog-categories'
 import type { CategoryPick } from './catalog-pick'
 import type { QueryCardId } from './catalog-text'
 import type { CatalogAuthState, CatalogService } from './contract'
 import type { PersonalCredentialProvider } from '../../types'
-import type {
-  AddIntegrationKey,
-  CatalogCategory,
-  CatalogItem,
-} from '../../views/addIntegrationCatalog'
+import type { CatalogCategory, CatalogItem } from '../../views/addIntegrationCatalog'
 import type { ExtraSuggestion } from '../../views/cloud/connector-search'
 import type { IntegrationPlatformRow } from '../../views/cloud/team-home-bind'
 
@@ -79,21 +76,18 @@ export function useCatalogGrid({
   filter,
   catalog,
   rows,
-  onAdd,
-  onOpen,
   showSetup = SHOW_SETUP_SERVICES,
 }: {
   teamId: string
   filter: string
   catalog: readonly CatalogCategory[]
-  /** The native connections, and how a native card adds or opens them. */
+  /** The native connections. */
   rows: readonly IntegrationPlatformRow[]
-  onAdd: (key: AddIntegrationKey) => void
-  onOpen: (rows: IntegrationPlatformRow[]) => void
   /** Lists what still needs setup on the server; off by default. */
   showSetup?: boolean
 }) {
-  const caps = useCatalogCapabilities(teamId)
+  const capabilities = useCatalogCapabilitiesQuery(teamId)
+  const caps = capabilities.data
   const enabled = caps?.connections === true
   const isAdmin = useTeamRole(teamId) === 'ADMINISTRATOR'
   const terms = searchTerms(filter)
@@ -106,10 +100,12 @@ export function useCatalogGrid({
   )
   const [view, setView] = useState<CardView>('all')
   const [picked, setPicked] = useState<CategoryPick | null>(null)
+  const [origin, setOrigin] = useState<CardOrigin>('all')
+  const [native, setNative] = useState<CatalogItem | null>(null)
   const matches = (words: string) => terms.every((term) => words.toLowerCase().includes(term))
   const otto = useOttoCard(teamId, matches)
   const boxAccounts = useBoxAccountsCard(teamId, matches)
-  const official = useOfficialMcpCards(teamId, matches, otto.offered ? ['otto'] : [])
+  const official = useOfficialMcpCards(teamId, matches, otto.offered ? ['otto'] : [], query !== '')
   const agendas = useAgendasCard(teamId, matches)
   const calendly = useCalendly(teamId).data
   const mintlify = useMintlifySearchCard(caps, rows, matches)
@@ -135,7 +131,7 @@ export function useCatalogGrid({
   })
   const { indexed, complete, searching, all, google } = source
   const start = useStartCatalogConnection(teamId)
-  const { credentials } = usePersonalCredentials(teamId)
+  const { credentials, googleClient } = usePersonalCredentials(teamId)
   const [detail, setDetail] = useState<Detail | null>(null)
   const logoOf = (slug: string) => all.find((service) => service.slug === slug)?.logoUrl
   const loaded = all.filter(
@@ -234,21 +230,18 @@ export function useCatalogGrid({
     startable.find(({ id }) => id === key) ?? (accountsOf(key).length > 0 ? { id: key } : null)
 
   /**
-   * A native card's click: when Mexerica Plugins also reaches the service, its detail offers both
-   * ways in; otherwise the card does what it always did.
+   * A native card's click opens its page, never the form that connects it. When Mexerica Plugins
+   * also reaches the service, that page offers both ways in.
    */
   const activate = (
     item: CatalogItem,
     personal: PersonalCredentialProvider | null,
     openPersonal: (provider: PersonalCredentialProvider) => void,
   ) => {
-    const own = personal ? () => openPersonal(personal) : undefined
-    const installed = rows.filter((row) => row.provider === item.key)
-    const native = own ?? (() => (installed.length > 0 ? onOpen(installed) : onAdd(item.key)))
-
+    const native = () => (personal ? openPersonal(personal) : setNative(item))
     const slug = serviceOf(item.key)
 
-    return readOnly(slug) ? () => openBoth(slug, item.name, native) : own
+    return readOnly(slug) ? () => openBoth(slug, item.name, native) : native
   }
 
   /** A native card's state, counting the accounts connected through Mexerica Plugins too. */
@@ -308,6 +301,19 @@ export function useCatalogGrid({
     complete,
     picked,
     pick: setPicked,
+    /** The one origin the grid keeps, or every card. */
+    origin,
+    setOrigin,
+    /** The native connector whose page is open. */
+    native,
+    closeNative: () => setNative(null),
+    googleClient,
+    /** Part of the catalog could not be read now; what is missing is unknown, not unavailable. */
+    unchecked: capabilities.isError || official.failed,
+    recheck: () => {
+      if (capabilities.isError) void capabilities.refetch()
+      if (official.failed) official.retry()
+    },
     ...tabs,
     ...filterState,
     pending,
@@ -365,7 +371,7 @@ export function useCatalogGrid({
     popular,
     /** The search box's extra props: catalog suggestions, and Google accounts routed here. */
     searchProps: (fallback: (provider: PersonalCredentialProvider) => void) => ({
-      extra: suggestions,
+      extra: origin === 'native' ? [] : suggestions,
       searching,
       onPickPersonal: (provider: PersonalCredentialProvider) => {
         if (!pickPersonal(provider)) fallback(provider)

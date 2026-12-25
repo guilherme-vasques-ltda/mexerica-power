@@ -381,6 +381,8 @@ test('a team account through Mexerica Plugins alone still opens the native card'
   const view = await render({ shared: [account('grafana', 'Grafana')] })
 
   await view.click(view.cards('Grafana')[0])
+  assert.deepEqual(calls, [], 'the card opens its page')
+  await view.click(view.button((text) => text === 'Connect'))
   assert.ok(calls.includes('add:grafana'), calls.join())
   await view.unmount()
 })
@@ -493,4 +495,80 @@ test('Confluence stays through Mexerica Plugins until the official one is offere
 
   assert.ok(!view.marks('Confluence').includes('Mexerica Plugins'))
   await view.unmount()
+})
+
+test('a connector’s own page lists every connection, its Skill, and starts nothing', async () => {
+  const sentry = (key: string, account: string) => ({
+    key,
+    provider: 'sentry',
+    account,
+    principal: account,
+    lastSyncAt: null,
+    status: 'connected',
+  })
+  const view = await render({
+    rows: [sentry('sentry:1', 'loja-a'), sentry('sentry:2', 'loja-b')] as IntegrationPlatformRow[],
+  })
+
+  await view.click(view.cards('Sentry')[0])
+  assert.deepEqual(calls, [])
+  assert.equal(view.dom.document.querySelector('[role="dialog"]'), null)
+  for (const text of ['loja-a', 'loja-b', 'Your Bots already have the “sentry” Skill'])
+    assert.ok(view.text().includes(text), text)
+  await view.click(view.dom.document.querySelector('[aria-label="Manage loja-b"]'))
+  assert.deepEqual(calls, ['open'])
+  await view.unmount()
+})
+
+test('the origin filter follows each card’s mark and can be cleared', async () => {
+  const view = await render({ official: [higgsfield] })
+  const filter = () =>
+    view.dom.document.querySelector<HTMLElement>('button[aria-label^="Filter by origin"]' as never)
+  const choose = async (role: string, name: string) => {
+    await view.click(filter())
+    await view.click(
+      [...view.dom.document.querySelectorAll(`[role="${role}"]`)].find(
+        (item) => item.textContent === name,
+      ),
+    )
+  }
+
+  await choose('menuitemradio', 'Mexerica Native')
+  assert.ok(filter()?.querySelector('[data-filtered]'), 'a dot says the filter is on')
+  assert.deepEqual(view.marks('Grafana'), ['Mexerica Native'])
+  assert.deepEqual(view.marks('HubSpot'), [])
+  assert.deepEqual(view.marks('Trello'), [])
+
+  await choose('menuitemradio', 'Mexerica Plugins')
+  assert.deepEqual(view.marks('Grafana'), [])
+  assert.deepEqual(view.marks('HubSpot'), ['Mexerica Plugins'])
+
+  await choose('menuitem', 'Clear filter')
+  assert.equal(filter()?.querySelector('[data-filtered]'), null)
+  assert.deepEqual(view.marks('Grafana'), ['Mexerica Native'])
+  await view.unmount()
+})
+
+test('a list that could not be read says so, keeps the rest and can be read again', async () => {
+  const read = known.mexericaOfficialMcpList
+  const notice = 'Some connectors could not be checked right now.'
+
+  known.mexericaOfficialMcpList = async () => {
+    throw new Error('offline')
+  }
+  const view = await render({ official: [higgsfield] })
+
+  try {
+    for (let i = 0; i < 100 && !view.text().includes(notice); i += 1) await settle()
+    assert.ok(view.text().includes(notice))
+    assert.deepEqual(view.marks('Grafana'), ['Mexerica Native'])
+    known.mexericaOfficialMcpList = read
+    await view.click(view.button((text) => text === 'Retry'))
+    await settle()
+    assert.ok(!view.text().includes(notice))
+    assert.ok(view.marks('Higgsfield').includes('Mexerica Native'))
+  } finally {
+    known.mexericaOfficialMcpList = read
+    await view.unmount()
+  }
 })

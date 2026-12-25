@@ -1,7 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 /* eslint-disable max-lines -- Keep the local attachment alongside its existing message. */
 import { AlarmClock, Loader2 } from 'lucide-react'
-import { Fragment, useMemo } from 'react'
+import { Fragment, useContext, useMemo } from 'react'
 
 import { t } from '../../../i18n'
 import { runtimeAllows, runtimeIsExecuting } from '../../../lib/runtimeExecution'
@@ -25,7 +25,11 @@ import {
 
 import { conversationActivity } from './activity'
 import { toolAnchorIds } from './chatTarget'
-import { CardConversationContext } from './connectCardContext'
+import {
+  CardConversationContext,
+  ConnectCardContext,
+  OpenQuestionsContext,
+} from './connectCardContext'
 import { unconfirmedChatNotice } from './conversationCatchUp'
 import { DecisionCardsProvider } from './DecisionCardsProvider'
 import { AgentHomeAnimation } from './homeAnimation'
@@ -44,6 +48,9 @@ import { useTransferDownloads } from './useTransferDownloads'
 
 import type { ConversationProps } from './conversationProps'
 import type { Message, Tab } from './model'
+
+const proposesPermission = (message: Message) =>
+  message.parts.some((part) => part.type === 'tool' && part.toolName === 'propose_permission_grant')
 
 function MessageList({
   tab,
@@ -158,7 +165,9 @@ function MessageList({
         isLatestReply={isLast}
         activePlanCanAct={activePlanCanAct ?? null}
         canReplyToQuestions={!tab.readOnly}
+        // Only a permission proposal reads it, so a turn starting or ending redraws no other reply.
         canActOnPlans={
+          proposesPermission(m) &&
           (runtimeAllows(tab.runtimeState, 'send') || runtimeAllows(tab.runtimeState, 'reply')) &&
           !tab.readOnly
         }
@@ -318,6 +327,7 @@ function MessageList({
 export function ConversationMessageList(props: Parameters<typeof MessageList>[0]) {
   const { teamId, isTeamAdmin } = props
   const { sessionId, title: name } = props.tab
+  const open = useContext(ConnectCardContext)?.openQuestions
   const conversation = useMemo(
     () => (teamId && sessionId ? { teamId, sessionId, name, isTeamAdmin } : null),
     [teamId, sessionId, name, isTeamAdmin],
@@ -327,7 +337,9 @@ export function ConversationMessageList(props: Parameters<typeof MessageList>[0]
     <DecisionCardsProvider tab={props.tab}>
       <CardConversationContext.Provider value={conversation}>
         <RewindScope tab={props.tab} teamId={teamId}>
-          <UndoGate tab={props.tab} list={<MessageList {...props} />} />
+          <OpenQuestionsContext.Provider value={open?.length ? open : undefined}>
+            <UndoGate tab={props.tab} list={<MessageList {...props} />} />
+          </OpenQuestionsContext.Provider>
         </RewindScope>
       </CardConversationContext.Provider>
     </DecisionCardsProvider>
