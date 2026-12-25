@@ -331,7 +331,7 @@ test('a quick task without a date in its text is only its title, saved in the In
 
     assert.ok(input)
     await typeInto(input, 'Comprar pão fictício')
-    await act(() => {
+    await act(async () => {
       input.form?.dispatchEvent(
         new dom.Event('submit', { bubbles: true, cancelable: true }) as never,
       )
@@ -361,7 +361,7 @@ const quickInput = (container: ReturnType<typeof dom.document.createElement>) =>
   return input
 }
 const pressEnter = (input: HTMLInputElement) =>
-  act(() => {
+  act(async () => {
     input.form?.dispatchEvent(new dom.Event('submit', { bubbles: true, cancelable: true }) as never)
   })
 const tag = (container: ReturnType<typeof dom.document.createElement>) =>
@@ -1031,5 +1031,243 @@ test('the first key after midnight moves the tasks to their new day', async () =
   } finally {
     setSystemTime()
     await view.close()
+  }
+})
+
+/** A server that answers each write by hand: the writes it got, and what it holds. */
+async function mountHeld(items: object[] = []) {
+  const answers: ((reply: unknown) => void)[] = []
+  const sent: { owner: TaskScope; operation: Applied }[] = []
+  const state = { denied: 0, down: 0, reading: Promise.resolve() }
+  const view = await mount(async (owner, op) => {
+    if (op.kind === 'apply') {
+      const { operation } = op as unknown as { operation: Applied }
+
+      sent.push({ owner: owner as TaskScope, operation })
+
+      return new Promise((resolve) => answers.push(resolve))
+    }
+    const status = state.denied || (op.kind === 'snapshot' && state.down)
+
+    if (status) return { ok: false, status }
+    if (op.kind === 'snapshot') await state.reading
+
+    return op.kind === 'capability' ? ready : { ok: true, value: { lists: [], items, revision: 1 } }
+  })
+  const input = quickInput(view.container)
+
+  return {
+    view,
+    input,
+    sent,
+    state,
+    titles: () => sent.map(({ operation }) => operation.fields?.title ?? operation.kind),
+    enter: async (text: string) => {
+      await typeInto(input, text)
+      await pressEnter(input)
+    },
+    answer: (status = 200) =>
+      act(async () => answers.shift()?.({ ok: status === 200, status, value: { revision: 2 } })),
+  }
+}
+
+test('quick tasks typed in a row are saved one at a time, in order, with the field kept open', async () => {
+  const page = await mountHeld()
+
+  try {
+    page.input.focus()
+    for (const text of ['Buy milk', 'Call Ana', 'Pay rent']) {
+      await page.enter(text)
+      await pressEnter(page.input)
+      assert.equal(page.input.value, '')
+      assert.equal(page.input.disabled, false)
+      assert.equal(dom.document.activeElement, page.input as never)
+    }
+    assert.deepEqual(page.titles(), ['Buy milk'])
+    await page.answer()
+    assert.deepEqual(page.titles(), ['Buy milk', 'Call Ana'])
+    await typeInto(page.input, 'Half a')
+    await page.answer()
+    await page.answer()
+    assert.deepEqual(page.titles(), ['Buy milk', 'Call Ana', 'Pay rent'])
+    assert.equal(page.input.value, 'Half a')
+    assert.match(page.view.container.textContent, /Saved in Inbox/u)
+  } finally {
+    await page.view.close()
+  }
+})
+
+test('a failure gives every unsaved text back in order, and its retry takes out only its own', async () => {
+  const page = await mountHeld()
+
+  try {
+    for (const text of ['Buy milk', ' Call Ana', 'Pay rent']) await page.enter(text)
+    await page.answer()
+    await typeInto(page.input, 'Half a')
+    await page.answer(503)
+    assert.equal(page.input.value, ' Call Ana Pay rent Half a')
+    assert.equal(page.input.disabled, true)
+    await focus()
+    const list = Promise.withResolvers<void>()
+
+    page.state.reading = list.promise
+    await act(() => button(page.view.container, 'Retry same change').click())
+    await page.answer()
+    // Saved, but the list is still being read: Enter now would add the same task again.
+    assert.equal(page.input.disabled, true)
+    await act(async () => list.resolve())
+    assert.deepEqual(page.titles(), ['Buy milk', 'Call Ana', 'Call Ana'])
+    assert.equal(page.sent[1]?.operation.opId, page.sent[2]?.operation.opId)
+    assert.equal(page.input.value, 'Pay rent Half a')
+    assert.equal(page.input.disabled, false)
+    await pressEnter(page.input)
+    assert.equal(page.titles().at(-1), 'Pay rent Half a')
+  } finally {
+    await page.view.close()
+  }
+})
+
+const existing = { ...saved.value.items[0], rev: 1, due: { date: today() }, completedAt: null }
+
+test('a quick task waits for another change, and nothing else is let in between its saves', async () => {
+  const page = await mountHeld([existing])
+  const tick = () => rowButton(page.view.container, 'Complete Saved private task')
+
+  try {
+    await act(() => tick().click())
+    await page.enter('Buy milk')
+    await page.enter('Call Ana')
+    assert.equal(page.input.value, '')
+    assert.deepEqual(page.titles(), ['item.complete'])
+    const opened: boolean[] = []
+    const observer = new dom.MutationObserver(() => opened.push(!tick().disabled))
+
+    observer.observe(tick() as never, { attributes: true })
+    for (let saves = 0; saves < 3; saves += 1) {
+      assert.equal(tick().disabled, true)
+      await act(() => tick().click())
+      await page.answer()
+    }
+    observer.disconnect()
+    assert.deepEqual(page.titles(), ['item.complete', 'Buy milk', 'Call Ana'])
+    assert.deepEqual(opened, [true])
+    assert.equal(tick().disabled, false)
+  } finally {
+    await page.view.close()
+  }
+})
+
+test.each([
+  [503, /Retry same change/u],
+  [400, /./u],
+] as const)(
+  'when the change ahead fails (%i), its notice stays and the waiting text comes back',
+  async (status, notice) => {
+    const page = await mountHeld([existing])
+
+    try {
+      await act(() => rowButton(page.view.container, 'Complete Saved private task').click())
+      await page.enter('Buy milk')
+      await page.answer(status)
+      assert.deepEqual(page.titles(), ['item.complete'])
+      assert.equal(page.input.value, 'Buy milk')
+      const shown = page.view.container.querySelector('.personal-task-notice')?.textContent
+
+      assert.match(shown ?? '', notice)
+      if (status === 400) return
+      await focus()
+      await act(() => button(page.view.container, 'Retry same change').click())
+      await page.answer()
+      assert.equal(page.input.value, 'Buy milk')
+      assert.equal(page.sent[0]?.operation.opId, page.sent[1]?.operation.opId)
+    } finally {
+      await page.view.close()
+    }
+  },
+)
+
+test('a list that can no longer be read after a save holds the next quick task', async () => {
+  const page = await mountHeld()
+
+  try {
+    await page.enter('Buy milk')
+    await page.enter('Call Ana')
+    page.state.down = 503
+    await page.answer()
+    assert.deepEqual(page.titles(), ['Buy milk'])
+    assert.match(page.view.container.textContent, /out of date/u)
+    assert.equal(page.input.value, 'Call Ana')
+  } finally {
+    await page.view.close()
+  }
+})
+
+test.each(['the save', 'the list read after it'])(
+  'a denial on %s drops the waiting quick tasks and never shows them again',
+  async (where) => {
+    const page = await mountHeld()
+
+    try {
+      await page.enter('Buy milk')
+      await page.enter('Call Ana')
+      await typeInto(page.input, 'Half a')
+      page.state.denied = 403
+      await page.answer(where === 'the save' ? 403 : 200)
+      assert.match(page.view.container.textContent, /not available/u)
+      page.state.denied = 0
+      await focus()
+      assert.equal(quickInput(page.view.container).value, '')
+      assert.deepEqual(page.titles(), ['Buy milk'])
+    } finally {
+      await page.view.close()
+    }
+  },
+)
+
+test('after another account signs in, waiting quick tasks keep their own and stop when refused', async () => {
+  const page = await mountHeld()
+  const next = { ...scope, userId: 'other-user' }
+
+  try {
+    for (const text of ['Buy milk', 'Call Ana', 'Pay rent']) await page.enter(text)
+    await page.view.render(next)
+    assert.equal(quickInput(page.view.container).value, '')
+    await page.answer()
+    // The main process refuses a request whose account is not the one signed in.
+    await page.answer(404)
+    assert.deepEqual(page.titles(), ['Buy milk', 'Call Ana'])
+    assert.ok(page.sent.every(({ owner }) => owner.userId === scope.userId))
+    assert.equal(quickInput(page.view.container).value, '')
+    assert.equal(quickInput(page.view.container).disabled, false)
+    assert.doesNotMatch(page.view.container.textContent, /Call Ana|Pay rent|Saved in/u)
+  } finally {
+    await page.view.close()
+  }
+})
+
+test('leaving the page still saves the quick tasks already entered', async () => {
+  const page = await mountHeld()
+
+  for (const text of ['Buy milk', 'Call Ana', 'Pay rent']) await page.enter(text)
+  await page.view.close()
+  for (let saves = 0; saves < 3; saves += 1) await page.answer()
+  assert.deepEqual(page.titles(), ['Buy milk', 'Call Ana', 'Pay rent'])
+})
+
+test('a refused quick task keeps the date taken off its text', async () => {
+  const page = await mountHeld()
+
+  try {
+    await page.enter('Buy milk')
+    await typeInto(page.input, 'Sample party tomorrow')
+    await act(() => removeDate(page.view.container)?.click())
+    await pressEnter(page.input)
+    await page.answer()
+    await page.answer(400)
+    assert.equal(page.input.value, 'Sample party tomorrow')
+    assert.equal(page.input.disabled, false)
+    assert.equal(tag(page.view.container), '')
+  } finally {
+    await page.view.close()
   }
 })
