@@ -1,4 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { randomUUID } from 'node:crypto'
+
 import { hasPendingUserMessage, removePendingUserMessage } from '@/lib/agent/pending-messages'
 import { runnableQueue, takePendingUserMessages } from '@/lib/agent/pending-queue'
 import { agentRuns, claimAgentRunForSession } from '@/lib/agent/run-admission'
@@ -61,8 +63,14 @@ export function createAgentRun(
   sessionId: string,
   streamId: string,
   trace?: AgentRunTrace,
-  options: { runtimeOwned?: boolean; channelIds?: string[]; channelWoken?: boolean } = {},
+  options: {
+    runtimeOwned?: boolean
+    channelIds?: string[]
+    channelWoken?: boolean
+    executionId?: string
+  } = {},
 ): AgentRun {
+  const executionId = options.executionId ?? randomUUID()
   const now = Date.now()
   const abortController = new AbortController()
   const channelIds = [...(options.channelIds ?? [])]
@@ -79,6 +87,7 @@ export function createAgentRun(
     sessionId,
     userId,
     trace,
+    executionId,
     ...(options.runtimeOwned ? { runtimeOwned: true } : {}),
     channelIds,
     ...(options.channelWoken ? { channelWoken: true } : {}),
@@ -95,7 +104,7 @@ export function createAgentRun(
     releaseOwnership: startAgentRunOwnership(userId, sessionId, streamId, {
       actorUserId: trace?.userId ?? userId,
       teamId: trace?.teamId,
-      turnKey: trace?.requestId,
+      turnKey: executionId,
       runtimeOwned: options.runtimeOwned,
       onCancellationRequested: () => {
         abortController.abort()

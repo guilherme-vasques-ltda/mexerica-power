@@ -156,6 +156,8 @@ export async function executeAgentForTrigger(params: TriggerRunParams): Promise<
   const run = createAgentRun(conversationOwnerUserId, sessionId, streamId, runTrace, {
     channelIds: params.channelIds,
     channelWoken: params.channelWoken,
+    // MEP-1981: a compaction's key says what it is to the replica that carries it on.
+    ...(compact ? { executionId: requestId } : {}),
   })
 
   // Every caller of this function is headless — nobody on the other end can
@@ -183,7 +185,7 @@ export async function executeAgentForTrigger(params: TriggerRunParams): Promise<
         teamId &&
         userId === conversationOwnerUserId &&
         (await runRestrictedTopicAnswer(
-          { sessionId, userId, teamId, turnKey: requestId, locale },
+          { sessionId, userId, teamId, turnKey: run.executionId ?? requestId, locale },
           { ...chatRuntime.endpoint, provider: chatRuntime.runtime },
           params.botTopicQuestionIds,
           run.abortController.signal,
