@@ -244,6 +244,7 @@
   "GET /agent/bots/:sessionId/mexerica-deletion": "user",
   "GET /agent/bots/:sessionId/mexerica-storage/deletions": "user",
   "GET /agent/bots/:sessionId/mexerica-storage/prototypes/:id": "user",
+  "GET /agent/bots/:sessionId/mexerica-storage/prototypes/:id/versions/:version/link": "user",
   "GET /agent/bots/:sessionId/mexerica-storage/files": "user",
   "GET /agent/memories/:memoryId/history": "user",
   "GET /agent/memory-methods": "user",

@@ -9,6 +9,7 @@ import {
   parseStorageCapabilities,
 } from './contract.ts'
 import { downloadUrl } from '../../../shared/mexerica/download-url.ts'
+import { pageLinkPath, parsePageVersions } from '../prototypes/contract.ts'
 import { parsePendingUpload, uploadSlotRequest } from './upload.ts'
 import { parseMediaRemoval } from './whatsapp-media.ts'
 
@@ -20,6 +21,7 @@ import type {
   StorageCapabilities,
   StorageQuota,
 } from './contract.ts'
+import type { PageVersion } from '../prototypes/contract.ts'
 import type { UploadRequest } from './upload.ts'
 import type { MediaRemoval } from './whatsapp-media.ts'
 
@@ -34,7 +36,9 @@ export type BotStorageResult<K extends BotStorageOp['kind']> = K extends 'list' 
       ? DeletionRequest[]
       : K extends 'removeWhatsappMedia'
         ? MediaRemoval
-        : null
+        : K extends 'pageVersions'
+          ? PageVersion[]
+          : null
 
 /** What the server offers; an old server (404), {} or any failure turns every screen off. */
 export async function readStorageCapabilities(
@@ -77,7 +81,9 @@ export async function runBotStorage<Op extends BotStorageOp>(
           ? parseDeletions(answer)
           : op.kind === 'removeWhatsappMedia'
             ? parseMediaRemoval(answer)
-            : null
+            : op.kind === 'pageVersions'
+              ? parsePageVersions(answer)
+              : null
 
   return parsed as BotStorageResult<Op['kind']>
 }
@@ -93,6 +99,23 @@ export async function botDownloadLink(
   const url = downloadUrl(await request('GET', downloadPath(sessionId, teamId, fileId)), server)
 
   if (!url) throw new Error('The server answered without a download link')
+
+  return url
+}
+
+/** The link of a few minutes that shows one version of a Bot's page in a browser. */
+export async function botPageLink(
+  request: StorageRequest,
+  server: string,
+  teamId: string | undefined,
+  sessionId: string,
+  artifactId: string,
+  version: number,
+): Promise<string> {
+  const path = pageLinkPath(sessionId, teamId, artifactId, version)
+  const url = downloadUrl(await request('GET', path), server)
+
+  if (!url) throw new Error('The server answered without a page link')
 
   return url
 }

@@ -98,7 +98,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('prototypes in the Bot’s Drive'
     expect(await keep(BOT, 'someone-else')).toBeUndefined()
     const full = () => ({ ...storage, maxFileBytes: 1 })
 
-    expect(await keep(BOT, OWNER, full)).toContain('could not be saved')
-    expect(await keep(BOT)).toBe('Saved in your Drive as version 2.')
+    expect((await keep(BOT, OWNER, full))?.result).toContain('could not be saved')
+    expect(await keep(BOT)).toEqual({ botId: BOT, result: 'Saved in your Drive as version 2.' })
   })
 })
