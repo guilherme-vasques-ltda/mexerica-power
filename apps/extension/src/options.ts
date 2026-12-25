@@ -3,6 +3,7 @@ import { MexericaClient } from './api/mexerica-client'
 import { composerSendKeyRow } from './mexerica/composer-send-option'
 import { createAboutSection } from './shared/about-view'
 import { createAccessSection } from './shared/access-card'
+import { createAccountPill } from './shared/account-pill'
 import { mountMexericaAuthView } from './shared/auth-view'
 import { currentLocale, LOCALE_OPTIONS, setLocale, t } from './shared/i18n'
 import { createBrandWordmark, ICONS } from './shared/icons'
@@ -15,21 +16,15 @@ import {
   saveAuth,
   saveSettings,
 } from './shared/storage'
+import { createSwitchRow } from './shared/switch-row'
 import { DEFAULT_X_HANDLES_SETTING } from './shared/x-mentions'
 
 import type { BackgroundMode, DiagnosticsSnapshot, DriverMode } from './shared/protocol'
-import type { LanguagePref, StoredAuth, ThemePref } from './shared/storage'
+import type { LanguagePref, ThemePref } from './shared/storage'
 
 const root = document.getElementById('root') as HTMLElement
 let lastDiag: DiagnosticsSnapshot | null = null
 let savedTimer: ReturnType<typeof setTimeout> | null = null
-
-function initialsOf(auth: StoredAuth): string {
-  const source = auth.user.name?.trim() || auth.user.email
-  const parts = source.split(/[\s@._-]+/).filter(Boolean)
-
-  return ((parts[0]?.[0] ?? 'M') + (parts[1]?.[0] ?? '')).toUpperCase()
-}
 
 function flashSaved(): void {
   const pill = document.getElementById('opts-saved-pill')
@@ -38,6 +33,40 @@ function flashSaved(): void {
   pill.classList.add('visible')
   if (savedTimer) clearTimeout(savedTimer)
   savedTimer = setTimeout(() => pill.classList.remove('visible'), 1800)
+}
+
+function choiceGrid<T extends string>(
+  choices: { value: T; name: string; desc: string }[],
+  selected: T,
+  onPick: (value: T) => Promise<unknown>,
+): HTMLElement {
+  const grid = document.createElement('div')
+
+  grid.className = 'opts-choice-grid'
+  for (const item of choices) {
+    const btn = document.createElement('button')
+
+    btn.type = 'button'
+    btn.className = `opts-choice${selected === item.value ? ' selected' : ''}`
+    const n = document.createElement('span')
+
+    n.className = 'opts-choice-name'
+    n.textContent = item.name
+    const d = document.createElement('span')
+
+    d.className = 'opts-choice-desc'
+    d.textContent = item.desc
+    btn.append(n, d)
+    btn.addEventListener('click', async () => {
+      await onPick(item.value)
+      grid.querySelectorAll('.opts-choice').forEach((c) => c.classList.remove('selected'))
+      btn.classList.add('selected')
+      flashSaved()
+    })
+    grid.appendChild(btn)
+  }
+
+  return grid
 }
 
 async function render(): Promise<void> {
@@ -104,30 +133,14 @@ async function render(): Promise<void> {
     const row = document.createElement('div')
 
     row.className = 'opts-account-row'
-    const pill = document.createElement('div')
-
-    pill.className = 'ob-account-pill'
-    pill.style.flex = '1'
-    const avatar = document.createElement('span')
-
-    avatar.className = 'ob-avatar'
-    avatar.textContent = initialsOf(auth)
-    const meta = document.createElement('div')
-
-    meta.className = 'ob-account-meta'
-    const nameEl = document.createElement('div')
-
-    nameEl.className = 'ob-account-name'
-    nameEl.textContent = auth.user.name || auth.user.email
-    const emailEl = document.createElement('div')
-
-    emailEl.className = 'ob-account-email'
-    emailEl.textContent =
+    const pill = createAccountPill(
+      auth,
       auth.serverUrl === DEFAULT_SERVER_URL
         ? auth.user.email
-        : `${auth.user.email} · ${auth.serverUrl}`
-    meta.append(nameEl, emailEl)
-    pill.append(avatar, meta)
+        : `${auth.user.email} · ${auth.serverUrl}`,
+    )
+
+    pill.style.flex = '1'
 
     const logoutBtn = document.createElement('button')
 
@@ -152,73 +165,31 @@ async function render(): Promise<void> {
   drvTitle.className = 'opts-section-title'
   drvTitle.textContent = t('driverModeLabel')
 
-  const drvGrid = document.createElement('div')
-
-  drvGrid.className = 'opts-choice-grid'
   const driverChoices: { value: DriverMode; name: string; desc: string }[] = [
     { value: 'ask', name: t('driverAsk'), desc: t('driverAskDesc') },
     { value: 'auto', name: t('driverAuto'), desc: t('driverAutoDesc') },
     { value: 'read-only', name: t('driverReadOnly'), desc: t('driverReadOnlyDesc') },
   ]
 
-  for (const item of driverChoices) {
-    const btn = document.createElement('button')
-
-    btn.type = 'button'
-    btn.className = `opts-choice${settings.driverMode === item.value ? ' selected' : ''}`
-    const n = document.createElement('span')
-
-    n.className = 'opts-choice-name'
-    n.textContent = item.name
-    const d = document.createElement('span')
-
-    d.className = 'opts-choice-desc'
-    d.textContent = item.desc
-    btn.append(n, d)
-    btn.addEventListener('click', async () => {
-      await saveSettings({ driverMode: item.value })
-      drvGrid.querySelectorAll('.opts-choice').forEach((c) => c.classList.remove('selected'))
-      btn.classList.add('selected')
-      flashSaved()
-    })
-    drvGrid.appendChild(btn)
-  }
+  const drvGrid = choiceGrid(driverChoices, settings.driverMode, async (driverMode) =>
+    saveSettings({ driverMode }),
+  )
 
   const bgTitle = document.createElement('h2')
 
   bgTitle.className = 'opts-section-title'
   bgTitle.textContent = t('bgModeLabel')
 
-  const bgGrid = document.createElement('div')
-
-  bgGrid.className = 'opts-choice-grid two-col'
   const bgChoices: { value: BackgroundMode; name: string; desc: string }[] = [
     { value: 'tab-group', name: t('bgGroup'), desc: t('bgGroupDesc') },
     { value: 'dedicated-window', name: t('bgWindow'), desc: t('bgWindowDesc') },
   ]
 
-  for (const item of bgChoices) {
-    const btn = document.createElement('button')
+  const bgGrid = choiceGrid(bgChoices, settings.backgroundMode, async (backgroundMode) =>
+    saveSettings({ backgroundMode }),
+  )
 
-    btn.type = 'button'
-    btn.className = `opts-choice${settings.backgroundMode === item.value ? ' selected' : ''}`
-    const n = document.createElement('span')
-
-    n.className = 'opts-choice-name'
-    n.textContent = item.name
-    const d = document.createElement('span')
-
-    d.className = 'opts-choice-desc'
-    d.textContent = item.desc
-    btn.append(n, d)
-    btn.addEventListener('click', async () => {
-      await saveSettings({ backgroundMode: item.value })
-      bgGrid.querySelectorAll('.opts-choice').forEach((c) => c.classList.remove('selected'))
-      btn.classList.add('selected')
-      flashSaved()
-    })
-    bgGrid.appendChild(btn)
-  }
+  bgGrid.classList.add('two-col')
 
   browserSection.append(drvTitle, drvGrid, bgTitle, bgGrid)
   shell.append(
@@ -292,32 +263,12 @@ async function render(): Promise<void> {
   langField.append(langLbl, langSel)
   row2.append(themeField, langField)
 
-  const switchRow = document.createElement('div')
+  const { row: switchRow, input: swInput } = createSwitchRow(
+    t('notifyLabel'),
+    t('notifyDesc'),
+    settings.notifications,
+  )
 
-  switchRow.className = 'opts-switch-row'
-  const swCopy = document.createElement('div')
-
-  swCopy.className = 'opts-switch-copy'
-  const swLbl = document.createElement('span')
-
-  swLbl.className = 'opts-switch-label'
-  swLbl.textContent = t('notifyLabel')
-  const swDesc = document.createElement('span')
-
-  swDesc.className = 'opts-switch-desc'
-  swDesc.textContent = t('notifyDesc')
-  swCopy.append(swLbl, swDesc)
-
-  const sw = document.createElement('label')
-
-  sw.className = 'mx-switch'
-  const swInput = document.createElement('input')
-
-  swInput.type = 'checkbox'
-  swInput.checked = settings.notifications
-  const swTrack = document.createElement('span')
-
-  swTrack.className = 'mx-switch-track'
   swInput.addEventListener('change', async () => {
     let enabled = swInput.checked
 
@@ -334,8 +285,6 @@ async function render(): Promise<void> {
     await saveSettings({ notifications: enabled })
     flashSaved()
   })
-  sw.append(swInput, swTrack)
-  switchRow.append(swCopy, sw)
 
   prefsSection.append(
     row2,
@@ -356,38 +305,16 @@ async function render(): Promise<void> {
   xTitle.className = 'opts-section-title'
   xTitle.textContent = t('xMentionsTitle')
 
-  const xSwitchRow = document.createElement('div')
+  const { row: xSwitchRow, input: xSwInput } = createSwitchRow(
+    t('xMentionsEnableLabel'),
+    t('xMentionsEnableDesc'),
+    settings.xMentionsEnabled !== false,
+  )
 
-  xSwitchRow.className = 'opts-switch-row'
-  const xSwCopy = document.createElement('div')
-
-  xSwCopy.className = 'opts-switch-copy'
-  const xSwLbl = document.createElement('span')
-
-  xSwLbl.className = 'opts-switch-label'
-  xSwLbl.textContent = t('xMentionsEnableLabel')
-  const xSwDesc = document.createElement('span')
-
-  xSwDesc.className = 'opts-switch-desc'
-  xSwDesc.textContent = t('xMentionsEnableDesc')
-  xSwCopy.append(xSwLbl, xSwDesc)
-
-  const xSw = document.createElement('label')
-
-  xSw.className = 'mx-switch'
-  const xSwInput = document.createElement('input')
-
-  xSwInput.type = 'checkbox'
-  xSwInput.checked = settings.xMentionsEnabled !== false
-  const xSwTrack = document.createElement('span')
-
-  xSwTrack.className = 'mx-switch-track'
   xSwInput.addEventListener('change', async () => {
     await saveSettings({ xMentionsEnabled: xSwInput.checked })
     flashSaved()
   })
-  xSw.append(xSwInput, xSwTrack)
-  xSwitchRow.append(xSwCopy, xSw)
 
   const xHandlesField = document.createElement('div')
 
