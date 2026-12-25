@@ -61,11 +61,11 @@ final class MexericaAutomacoesCapturasUITests: XCTestCase {
         let office = app.buttons["automation.place.office"].firstMatch
         XCTAssertTrue(office.waitForExistence(timeout: 5), "The saved places are not offered")
         office.tap()
-        let bot = app.descendants(matching: .any)["automation.bot"].firstMatch
+        let bot = app.buttons["automation.bot"].firstMatch
         reach(bot, in: app)
         bot.tap()
         app.buttons["Financeiro"].firstMatch.tap()
-        let task = app.descendants(matching: .any)["automation.task"].firstMatch
+        let task = app.textFields["automation.task"].firstMatch
         reach(task, in: app)
         task.tap()
         task.typeText("Me passe os recados que chegaram")
@@ -106,7 +106,10 @@ final class MexericaAutomacoesCapturasUITests: XCTestCase {
     }
 
     private func reach(_ element: XCUIElement, in app: XCUIApplication) {
-        for _ in 0..<4 where !element.exists || !element.isHittable { app.swipeUp(velocity: .slow) }
+        for _ in 0..<4 {
+            if element.exists && element.isHittable { return }
+            app.swipeUp(velocity: .slow)
+        }
         XCTAssertTrue(element.exists && element.isHittable, "\(element) is out of reach")
     }
 
