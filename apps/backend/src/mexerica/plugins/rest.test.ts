@@ -1,5 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { describe, expect, jest, test } from 'bun:test'
+import { describe, expect, test } from 'bun:test'
+
+import { simulatedClock } from '../simulated-clock.fixture'
 
 import { Ambiguous, Mismatch, Rejected } from './adapter'
 import { createRestAdapters } from './rest'
@@ -161,16 +163,17 @@ describe('REST adapter safety', () => {
       return new Promise<Response>(() => {})
     })
 
-    jest.useFakeTimers()
+    const clock = simulatedClock()
+
     try {
       const launched = h.capy.launch(capyTarget, token, 'task', 'req')
 
-      jest.advanceTimersByTime(14_999)
+      await clock.pass(14_999)
       expect(signal?.aborted).toBe(false)
-      jest.advanceTimersByTime(1)
+      await clock.pass(1)
       expect(await launched).toEqual({ id: '', status: 'unknown' })
     } finally {
-      jest.useRealTimers()
+      clock.stop()
     }
     expect(signal?.aborted).toBe(true)
     expect(calls).toBe(1)

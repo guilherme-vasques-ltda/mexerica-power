@@ -1,11 +1,13 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { afterEach, beforeEach, expect, jest, test } from 'bun:test'
+import { afterEach, beforeEach, expect, test } from 'bun:test'
+
+import { simulatedClock } from '../simulated-clock.fixture'
 
 import { startTranscriptionWorker } from './worker-loop'
 
 import type { WorkerDeps } from './worker-deps'
 
-const never = new Promise<never>(() => undefined)
+const never = new Promise<never>(() => {})
 const worker = (
   claim: (options: { skipOwners: readonly string[] }) => Promise<unknown>,
   claimMs?: number,
@@ -24,20 +26,13 @@ const worker = (
     claimMs,
   )
 
-/** Lets this much of the queue's time go by, 10 ms at a time, answering what each moment asked. */
-async function pass(ms: number) {
-  for (let gone = 0; gone < ms; gone += 10) {
-    jest.advanceTimersByTime(10)
-    await Promise.resolve()
-    await Promise.resolve()
-  }
-}
+let clock: ReturnType<typeof simulatedClock>
 
 beforeEach(() => {
-  jest.useFakeTimers()
+  clock = simulatedClock()
 })
 afterEach(() => {
-  jest.useRealTimers()
+  clock.stop()
 })
 
 test('while one owner’s file is on its way, only other owners are asked for', async () => {
@@ -49,7 +44,7 @@ test('while one owner’s file is on its way, only other owners are asked for', 
   })
 
   try {
-    await pass(4_500)
+    await clock.pass(4_500)
   } finally {
     stop()
   }
@@ -66,7 +61,7 @@ test('a slow database is asked once at a time, so one owner never takes both pla
 
   try {
     // Two rounds come due while the first answer is still awaited.
-    await pass(4_500)
+    await clock.pass(4_500)
   } finally {
     stop()
   }
@@ -82,7 +77,7 @@ test('a database that never answers is asked again, so the queue does not stop f
   }, 50)
 
   try {
-    await pass(4_500)
+    await clock.pass(4_500)
   } finally {
     stop()
   }
