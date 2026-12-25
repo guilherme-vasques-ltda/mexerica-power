@@ -125,8 +125,8 @@ test('only a line the server took counts as sent; anything else brings the card 
     ['no words', [http('odd', '400 Bad Request', '')], 'Something went wrong. Try again.'],
     [
       'signed out there',
-      [{ type: 'agent-setup-required', message: 'Sign in to Claude Code again.' }],
-      'Sign in to Claude Code again.',
+      [{ type: 'agent-setup-required', message: 'Claude Code is not set up yet.' }],
+      'Sign in again on its computer, or switch this Bot to another AI.',
     ],
     ['not ready', [{ type: 'runtime-not-ready' }], "The AI isn't ready yet"],
     [

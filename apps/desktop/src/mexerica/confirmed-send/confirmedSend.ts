@@ -103,6 +103,9 @@ export const unconfirmedText = () => t('Could not confirm what happened to this 
 
 /** Why it was refused, in the person's words: never the diagnostics the app keeps with an error. */
 function refusal({ type, error, message }: StreamEvent): string {
+  // Its own message comes in English, whatever the app's language.
+  if (type === 'agent-setup-required')
+    return t('Sign in again on its computer, or switch this Bot to another runtime.')
   if (type === 'runtime-not-ready') return t("The runtime isn't ready yet")
   if (type === 'computer-wait-offer') return localizedServerError('runtime_offline', '')
   if (type !== 'error')
