@@ -8,24 +8,34 @@ import ai.nuphos.android.mexerica.voice.LiveCallVoices
 import ai.nuphos.android.mexerica.voice.LiveValue
 import ai.nuphos.android.mexerica.voice.LiveVoiceChoice
 import ai.nuphos.android.mexerica.voice.VoiceApi
+import ai.nuphos.android.mexerica.voice.wordLabel
 import ai.nuphos.android.ui.theme.NuphosTheme
 import android.graphics.Bitmap
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.unit.Density
 import androidx.test.core.app.ApplicationProvider
 import com.sun.net.httpserver.HttpServer
 import kotlinx.coroutines.coroutineScope
@@ -202,10 +212,12 @@ class LiveCallVoicesTest {
 
     private fun text(id: Int): String = ApplicationProvider.getApplicationContext<android.app.Application>().getString(id)
 
-    private fun show(voices: LiveCallVoices, pace: LiveCall.Pace?, dark: Boolean = false, onPace: (String) -> Unit = {}) {
+    private fun show(voices: LiveCallVoices, pace: LiveCall.Pace?, dark: Boolean = false, letters: Float = 1f, onPace: (String) -> Unit = {}) {
         compose.setContent {
-            NuphosTheme(darkTheme = dark) {
-                Surface(color = MaterialTheme.colorScheme.background) { LiveCallVoiceChoices(pace, voices, rememberCoroutineScope(), onPace) }
+            CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, letters)) {
+                NuphosTheme(darkTheme = dark) {
+                    Surface(color = MaterialTheme.colorScheme.background) { LiveCallVoiceChoices(pace, voices, rememberCoroutineScope(), onPace) }
+                }
             }
         }
         compose.waitUntil(10_000) { voices.options != null || voices.optionsFailed }
@@ -287,6 +299,36 @@ class LiveCallVoicesTest {
         optionsFail = false
         compose.onNodeWithText(text(R.string.try_again)).performClick()
         compose.waitUntil(10_000) { compose.onAllNodesWithTag("mexerica-live-next-voice").fetchSemanticsNodes().isNotEmpty() }
+    }
+
+    private fun top(pace: String) = compose.onNodeWithTag("mexerica-live-pace-$pace").fetchSemanticsNode().boundsInRoot.top
+
+    /** No name of a pace is cut, and each one still marks and picks its own pace. */
+    private fun everyPaceIsWhole(letters: Float, shot: String) {
+        val asked = mutableListOf<String>()
+        show(voices(own), LiveCall.Pace("normal"), letters = letters) { asked += it }
+        save(shot)
+        for (word in listOf("slow", "normal", "fast")) {
+            val lines = mutableListOf<TextLayoutResult>()
+            compose.onNode(hasText(text(wordLabel(word))) and hasAnyAncestor(hasTestTag("mexerica-live-pace-$word")), useUnmergedTree = true)
+                .performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(lines) }
+            assertFalse("$word is cut", lines.single().hasVisualOverflow)
+            assertEquals("$word breaks in the middle", 1, lines.single().lineCount)
+        }
+        assertTrue(top("slow") < top("normal") && top("normal") < top("fast"))
+        compose.onNodeWithTag("mexerica-live-pace-normal").assertIsSelected()
+        compose.onNodeWithTag("mexerica-live-pace-slow").performClick()
+        assertEquals(listOf("slow"), asked)
+    }
+
+    @Test @Config(qualifiers = "pl-w360dp-h900dp-xhdpi") fun largeTextInPolish() = everyPaceIsWhole(1.3f, "ligacao-letra-130-polones")
+    @Test @Config(qualifiers = "ru-w360dp-h900dp-xhdpi") fun largeTextInRussian() = everyPaceIsWhole(1.3f, "ligacao-letra-130-russo")
+    @Test @Config(qualifiers = "b+gn-w360dp-h900dp-xhdpi") fun largeTextInGuarani() = everyPaceIsWhole(1.3f, "ligacao-letra-130-guarani")
+    @Test @Config(qualifiers = "pt-rBR-w320dp-h900dp-xhdpi") fun theLargestTextOnANarrowPhone() = everyPaceIsWhole(2f, "ligacao-letra-200-estreito")
+
+    @Test @Config(qualifiers = "pt-rBR-w360dp-h900dp-xhdpi") fun regularTextKeepsThePacesSideBySide() {
+        show(voices(own), LiveCall.Pace("normal"))
+        assertEquals(top("slow"), top("fast"))
     }
 
     @Test @Config(qualifiers = "ur-w411dp-h900dp-xhdpi") fun rightToLeft() {

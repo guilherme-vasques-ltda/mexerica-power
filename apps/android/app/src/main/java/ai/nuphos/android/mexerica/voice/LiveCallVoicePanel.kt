@@ -4,6 +4,7 @@ import ai.nuphos.android.R
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -12,6 +13,8 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.ExpandMore
@@ -22,6 +25,8 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.RadioButtonDefaults
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
@@ -36,6 +41,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -43,6 +49,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.CoroutineScope
@@ -50,6 +57,9 @@ import kotlinx.coroutines.launch
 
 /** A text button's own padding, taken back so its words line up with the title above. */
 private val TEXT_BUTTON_INSET = (-12).dp
+
+/** What a segmented button keeps around its name, with its border and a hair to spare. */
+private val SEGMENT_PADDING = 26.dp
 
 /** The voice and the pace of the call in progress, over the call's screen. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -123,21 +133,42 @@ private fun VoiceRow(voice: String, voices: List<String>, onPick: (String) -> Un
 @Composable
 private fun PaceChoices(pace: LiveCall.Pace, kept: Boolean, notKept: Boolean, onPick: (String) -> Unit) {
     val colors = MaterialTheme.colorScheme
-    SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-        BOT_VOICE_PACES.forEachIndexed { index, value ->
-            SegmentedButton(
-                selected = pace.current == value,
-                onClick = { onPick(value) },
-                enabled = pace.asked == null,
-                shape = SegmentedButtonDefaults.itemShape(index, BOT_VOICE_PACES.size),
-                // Inverted, like the muted microphone; the mark stays as strong while a pace is on its way.
-                colors = SegmentedButtonDefaults.colors(
-                    activeContainerColor = colors.onSurface, activeContentColor = colors.surface,
-                    disabledActiveContainerColor = colors.onSurface, disabledActiveContentColor = colors.surface,
-                ),
-                icon = {},
-                modifier = Modifier.testTag("mexerica-live-pace-$value"),
-            ) { Text(stringResource(wordLabel(value)), maxLines = 1) }
+    val free = pace.asked == null
+    val names = BOT_VOICE_PACES.map { stringResource(wordLabel(it)) }
+    val measurer = rememberTextMeasurer()
+    val style = MaterialTheme.typography.labelLarge
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val widest = with(LocalDensity.current) { names.maxOf { measurer.measure(it, style, maxLines = 1, softWrap = false).size.width }.toDp() }
+        if (widest + SEGMENT_PADDING <= maxWidth / names.size) SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+            BOT_VOICE_PACES.forEachIndexed { index, value ->
+                SegmentedButton(
+                    selected = pace.current == value,
+                    onClick = { onPick(value) },
+                    enabled = free,
+                    shape = SegmentedButtonDefaults.itemShape(index, BOT_VOICE_PACES.size),
+                    // Inverted, like the muted microphone; the mark stays as strong while a pace is on its way.
+                    colors = SegmentedButtonDefaults.colors(
+                        activeContainerColor = colors.onSurface, activeContentColor = colors.surface,
+                        disabledActiveContainerColor = colors.onSurface, disabledActiveContentColor = colors.surface,
+                    ),
+                    icon = {},
+                    modifier = Modifier.testTag("mexerica-live-pace-$value"),
+                ) { Text(names[index], style = style, maxLines = 1) }
+            }
+        } else Column(Modifier.selectableGroup()) {
+            // With large text a name does not fit in a third of the line: one below the other, each one whole.
+            BOT_VOICE_PACES.forEachIndexed { index, value ->
+                Row(
+                    Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                        .selectable(selected = pace.current == value, enabled = free, role = Role.RadioButton) { onPick(value) }
+                        .testTag("mexerica-live-pace-$value"),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    RadioButton(selected = pace.current == value, onClick = null, enabled = free,
+                        colors = RadioButtonDefaults.colors(selectedColor = colors.onSurface, disabledSelectedColor = colors.onSurface))
+                    Text(names[index], Modifier.padding(start = 12.dp), style = MaterialTheme.typography.bodyLarge)
+                }
+            }
         }
     }
     val status = when {
