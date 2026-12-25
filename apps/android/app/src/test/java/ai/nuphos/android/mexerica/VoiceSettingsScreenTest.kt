@@ -68,7 +68,7 @@ class VoiceSettingsScreenTest {
     private val answers = ANSWERS.toMutableMap()
     private val statuses = mutableMapOf<String, Int>()
     private data class Hit(val method: String, val path: String, val query: String?, val body: String)
-    private val hits = java.util.Collections.synchronizedList(mutableListOf<Hit>())
+    private val hits = java.util.concurrent.CopyOnWriteArrayList<Hit>()
     /** A voice preview the fake server holds open, so the preview is still playing while the test acts. */
     private val held = java.util.concurrent.CountDownLatch(1)
 

@@ -1,0 +1,3 @@
+[test]
+# The component tests run on a clock that jumps over their waits; see the file.
+preload = ["./test-fixtures/clock/jump-clock.bun.mjs"]
