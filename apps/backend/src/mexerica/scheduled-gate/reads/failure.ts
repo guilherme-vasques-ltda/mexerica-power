@@ -6,3 +6,19 @@ export class ReadsFailure extends Error {
     super(reason)
   }
 }
+
+/** Waits at most `ms` for `work`; past that it fails with `timeout`. */
+export async function withTimeout<T>(work: Promise<T>, ms: number): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined
+  const limit = new Promise<never>((_resolve, reject) => {
+    timer = setTimeout(() => {
+      reject(new ReadsFailure('timeout'))
+    }, ms)
+  })
+
+  try {
+    return await Promise.race([work, limit])
+  } finally {
+    clearTimeout(timer)
+  }
+}

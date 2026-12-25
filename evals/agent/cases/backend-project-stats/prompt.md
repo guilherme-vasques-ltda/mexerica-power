@@ -1,0 +1,1 @@
+Preciso de um endpoint `GET /teams/:teamId/mexerica-projects/:projectId/stats` que devolve `{ "stats": { "repos": <quantos repositórios o projeto tem>, "ageDays": <dias inteiros desde que o projeto foi criado> } }`. Mesma regra de quem pode ver do `GET /:projectId`. Usa o relógio que já é injetado nas rotas. Só backend, sem commit.

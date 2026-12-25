@@ -91,6 +91,7 @@ test('changing a face and taking it away are both recorded', async () => {
     // No avatar on the record: the Bot is a Task again.
     {
       $unset: { avatar: '', avatarBackground: '' },
+      $set: { wasBot: true },
       $push: recorded({ actorId: 'alice', via: 'avatar_route' }),
     },
   ])
@@ -113,6 +114,7 @@ test('a background is stored with the face; none and taking the face away clear 
     { $set: { avatar: '05-rembrandt' }, $unset: { avatarBackground: '' }, $push: change },
     {
       $unset: { avatar: '', avatarBackground: '' },
+      $set: { wasBot: true },
       $push: recorded({ actorId: 'alice', via: 'avatar_route' }),
     },
   ])

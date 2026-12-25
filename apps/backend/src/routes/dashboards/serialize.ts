@@ -40,10 +40,6 @@ export function appendScriptVersion(
   return { scriptVersion: nextVersion, versions: next }
 }
 
-// ---------------------------------------------------------------------------
-// Serialization
-// ---------------------------------------------------------------------------
-
 export function serializeDashboard(doc: NuphosDashboard) {
   return {
     id: doc._id.toHexString(),

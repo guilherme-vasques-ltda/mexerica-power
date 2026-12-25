@@ -45,7 +45,6 @@ export function Conversation({
   tab,
   teamId,
   currentUrl,
-  sidebar = false,
   composer = null,
   visible = true,
   onDockToSidebar,
@@ -187,7 +186,7 @@ export function Conversation({
           onBeforeJump={lockScrollToHistory}
           {...{ tab, visible, hasEarlier, onLoadEarlier, onQuote }}
         >
-          <ChatColumn sidebar={sidebar}>
+          <ChatColumn>
             {tab.berga && !tab.messages.length && !tab.streaming && <BergaWelcome />}
             <ConversationMessageList
               tab={tab}

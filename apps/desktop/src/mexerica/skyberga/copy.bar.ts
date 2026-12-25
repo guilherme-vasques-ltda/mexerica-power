@@ -16,7 +16,6 @@ export const BAR_PT_BR = {
   Reading: 'Lendo',
   Showing: 'Mostrando',
   Pointing: 'Apontando',
-  '{action}… say “stop”': '{action}… diga “pare”',
   'I need you': 'Preciso de você',
   'Answer below.': 'Responda abaixo.',
   Paused: 'Pausado',
@@ -42,6 +41,20 @@ export const BAR_PT_BR = {
   'Tell me what to do.': 'Diga o que fazer.',
   'Sending your microphone': 'Enviando o seu microfone',
   'Sending your screen': 'Enviando a sua tela',
+  'I asked and nobody answered, so that step was not done. Ask me again when you are here.':
+    'Pedi e ninguém respondeu, então esse passo não foi feito. Peça de novo quando estiver aqui.',
+  'The time to answer ran out. That step was not done. Choose Continue, then ask me again.':
+    'O tempo para responder acabou. Esse passo não foi feito. Toque em Continuar e peça de novo.',
+  'Live pauses at the cap. Allow {more} more for this session?':
+    'O Live pausa ao chegar no teto. Permitir mais {more} nesta sessão?',
+  'Allow {more} more': 'Permitir mais {more}',
+  'Or allow {more} more, for this session only.': 'Ou permita mais {more}, só nesta sessão.',
+  'Got it': 'Entendi',
+  'Still to do: {list}': 'Falta: {list}',
+  'This screen is protected. Do this part yourself, then ask me for the rest.':
+    'Esta tela é protegida. Faça essa parte e depois me peça o resto.',
+  'Nothing was done. Ask again.': 'Nada foi feito. Peça de novo.',
+  'Keep the cap': 'Manter o teto',
   Form: 'Formulário',
   Message: 'Mensagem',
   Note: 'Nota',
@@ -69,7 +82,6 @@ export const BAR_LOCALES: Record<Exclude<Locale, 'en'>, Record<BarKey, string>> 
     Reading: 'A ler',
     Showing: 'A mostrar',
     Pointing: 'A apontar',
-    '{action}… say “stop”': '{action}… diga “para”',
     'I need you': 'Preciso de si',
     'Answer below.': 'Responda abaixo.',
     Paused: 'Em pausa',
@@ -96,6 +108,20 @@ export const BAR_LOCALES: Record<Exclude<Locale, 'en'>, Record<BarKey, string>> 
     'Tell me what to do.': 'Diga o que fazer.',
     'Sending your microphone': 'A enviar o seu microfone',
     'Sending your screen': 'A enviar o seu ecrã',
+    'I asked and nobody answered, so that step was not done. Ask me again when you are here.':
+      'Pedi e ninguém respondeu, por isso esse passo não foi feito. Peça de novo quando estiver aqui.',
+    'The time to answer ran out. That step was not done. Choose Continue, then ask me again.':
+      'O tempo para responder acabou. Esse passo não foi feito. Escolha Continuar e peça de novo.',
+    'Live pauses at the cap. Allow {more} more for this session?':
+      'O Live faz uma pausa ao chegar ao limite. Permitir mais {more} nesta sessão?',
+    'Allow {more} more': 'Permitir mais {more}',
+    'Or allow {more} more, for this session only.': 'Ou permita mais {more}, só nesta sessão.',
+    'Got it': 'Percebi',
+    'Still to do: {list}': 'Falta: {list}',
+    'This screen is protected. Do this part yourself, then ask me for the rest.':
+      'Este ecrã está protegido. Faça essa parte e depois peça-me o resto.',
+    'Nothing was done. Ask again.': 'Nada foi feito. Peça de novo.',
+    'Keep the cap': 'Manter o limite',
     Form: 'Formulário',
     Message: 'Mensagem',
     Note: 'Nota',
@@ -118,7 +144,6 @@ export const BAR_LOCALES: Record<Exclude<Locale, 'en'>, Record<BarKey, string>> 
     Reading: 'Leyendo',
     Showing: 'Mostrando',
     Pointing: 'Señalando',
-    '{action}… say “stop”': '{action}… di «para»',
     'I need you': 'Te necesito',
     'Answer below.': 'Responde abajo.',
     Paused: 'En pausa',
@@ -145,6 +170,20 @@ export const BAR_LOCALES: Record<Exclude<Locale, 'en'>, Record<BarKey, string>> 
     'Tell me what to do.': 'Dime qué hacer.',
     'Sending your microphone': 'Enviando tu micrófono',
     'Sending your screen': 'Enviando tu pantalla',
+    'I asked and nobody answered, so that step was not done. Ask me again when you are here.':
+      'Pregunté y nadie respondió, así que ese paso no se hizo. Pídemelo otra vez cuando estés aquí.',
+    'The time to answer ran out. That step was not done. Choose Continue, then ask me again.':
+      'Se acabó el tiempo para responder. Ese paso no se hizo. Elige Continuar y pídemelo otra vez.',
+    'Live pauses at the cap. Allow {more} more for this session?':
+      'Live se pausa al llegar al límite. ¿Permitir {more} más en esta sesión?',
+    'Allow {more} more': 'Permitir {more} más',
+    'Or allow {more} more, for this session only.': 'O permite {more} más, solo en esta sesión.',
+    'Got it': 'Entendido',
+    'Still to do: {list}': 'Falta: {list}',
+    'This screen is protected. Do this part yourself, then ask me for the rest.':
+      'Esta pantalla está protegida. Haz tú esta parte y luego pídeme el resto.',
+    'Nothing was done. Ask again.': 'No se hizo nada. Pídelo de nuevo.',
+    'Keep the cap': 'Mantener el límite',
     Form: 'Formulario',
     Message: 'Mensaje',
     Note: 'Nota',
@@ -167,7 +206,6 @@ export const BAR_LOCALES: Record<Exclude<Locale, 'en'>, Record<BarKey, string>> 
     Reading: 'Leyendo',
     Showing: 'Mostrando',
     Pointing: 'Señalando',
-    '{action}… say “stop”': '{action}… decí «pará»',
     'I need you': 'Te necesito',
     'Answer below.': 'Respondé abajo.',
     Paused: 'En pausa',
@@ -194,6 +232,20 @@ export const BAR_LOCALES: Record<Exclude<Locale, 'en'>, Record<BarKey, string>> 
     'Tell me what to do.': 'Decime qué hacer.',
     'Sending your microphone': 'Enviando tu micrófono',
     'Sending your screen': 'Enviando tu pantalla',
+    'I asked and nobody answered, so that step was not done. Ask me again when you are here.':
+      'Pregunté y nadie respondió, así que ese paso no se hizo. Pedímelo de nuevo cuando estés acá.',
+    'The time to answer ran out. That step was not done. Choose Continue, then ask me again.':
+      'Se acabó el tiempo para responder. Ese paso no se hizo. Elegí Continuar y pedímelo de nuevo.',
+    'Live pauses at the cap. Allow {more} more for this session?':
+      'Live se pausa al llegar al límite. ¿Permitir {more} más en esta sesión?',
+    'Allow {more} more': 'Permitir {more} más',
+    'Or allow {more} more, for this session only.': 'O permití {more} más, solo en esta sesión.',
+    'Got it': 'Entendido',
+    'Still to do: {list}': 'Falta: {list}',
+    'This screen is protected. Do this part yourself, then ask me for the rest.':
+      'Esta pantalla está protegida. Hacé vos esta parte y después pedime el resto.',
+    'Nothing was done. Ask again.': 'No se hizo nada. Pedilo de nuevo.',
+    'Keep the cap': 'Mantener el límite',
     Form: 'Formulario',
     Message: 'Mensaje',
     Note: 'Nota',
@@ -216,7 +268,6 @@ export const BAR_LOCALES: Record<Exclude<Locale, 'en'>, Record<BarKey, string>> 
     Reading: 'Lecture',
     Showing: 'Affichage',
     Pointing: 'Pointage',
-    '{action}… say “stop”': '{action}… dites « stop »',
     'I need you': 'J’ai besoin de vous',
     'Answer below.': 'Répondez ci-dessous.',
     Paused: 'En pause',
@@ -243,6 +294,21 @@ export const BAR_LOCALES: Record<Exclude<Locale, 'en'>, Record<BarKey, string>> 
     'Tell me what to do.': 'Dites-moi quoi faire.',
     'Sending your microphone': 'Envoi de votre micro',
     'Sending your screen': 'Envoi de votre écran',
+    'I asked and nobody answered, so that step was not done. Ask me again when you are here.':
+      'J’ai demandé et personne n’a répondu : cette étape n’a pas été faite. Redemandez-moi quand vous serez là.',
+    'The time to answer ran out. That step was not done. Choose Continue, then ask me again.':
+      'Le temps de réponse est écoulé. Cette étape n’a pas été faite. Choisissez Continuer, puis redemandez-moi.',
+    'Live pauses at the cap. Allow {more} more for this session?':
+      'Live se met en pause au plafond. Autoriser {more} de plus pour cette session ?',
+    'Allow {more} more': 'Autoriser {more} de plus',
+    'Or allow {more} more, for this session only.':
+      'Ou autorisez {more} de plus, pour cette session seulement.',
+    'Got it': 'Compris',
+    'Still to do: {list}': 'Reste à faire : {list}',
+    'This screen is protected. Do this part yourself, then ask me for the rest.':
+      'Cet écran est protégé. Faites cette partie vous-même, puis demandez-moi la suite.',
+    'Nothing was done. Ask again.': 'Rien n’a été fait. Redemandez.',
+    'Keep the cap': 'Garder le plafond',
     Form: 'Formulaire',
     Message: 'Message',
     Note: 'Note',
@@ -265,7 +331,6 @@ export const BAR_LOCALES: Record<Exclude<Locale, 'en'>, Record<BarKey, string>> 
     Reading: 'Lettura',
     Showing: 'Sto mostrando',
     Pointing: 'Sto indicando',
-    '{action}… say “stop”': '{action}… di’ «stop»',
     'I need you': 'Ho bisogno di te',
     'Answer below.': 'Rispondi qui sotto.',
     Paused: 'In pausa',
@@ -292,6 +357,21 @@ export const BAR_LOCALES: Record<Exclude<Locale, 'en'>, Record<BarKey, string>> 
     'Tell me what to do.': 'Dimmi cosa fare.',
     'Sending your microphone': 'Invio del microfono',
     'Sending your screen': 'Invio dello schermo',
+    'I asked and nobody answered, so that step was not done. Ask me again when you are here.':
+      'Ho chiesto e nessuno ha risposto, quindi quel passaggio non è stato fatto. Chiedimelo di nuovo quando ci sei.',
+    'The time to answer ran out. That step was not done. Choose Continue, then ask me again.':
+      'Il tempo per rispondere è scaduto. Quel passaggio non è stato fatto. Scegli Continua e chiedimelo di nuovo.',
+    'Live pauses at the cap. Allow {more} more for this session?':
+      'Live va in pausa al limite. Consentire altri {more} per questa sessione?',
+    'Allow {more} more': 'Consenti altri {more}',
+    'Or allow {more} more, for this session only.':
+      'Oppure consenti altri {more}, solo per questa sessione.',
+    'Got it': 'Ho capito',
+    'Still to do: {list}': 'Da fare: {list}',
+    'This screen is protected. Do this part yourself, then ask me for the rest.':
+      'Questa schermata è protetta. Fai tu questa parte, poi chiedimi il resto.',
+    'Nothing was done. Ask again.': 'Non è stato fatto nulla. Chiedi di nuovo.',
+    'Keep the cap': 'Mantieni il limite',
     Form: 'Modulo',
     Message: 'Messaggio',
     Note: 'Nota',
@@ -314,7 +394,6 @@ export const BAR_LOCALES: Record<Exclude<Locale, 'en'>, Record<BarKey, string>> 
     Reading: 'Liest',
     Showing: 'Zeigt',
     Pointing: 'Zeigt darauf',
-    '{action}… say “stop”': '{action} … sag „Stopp“',
     'I need you': 'Ich brauche dich',
     'Answer below.': 'Antworte unten.',
     Paused: 'Pausiert',
@@ -342,6 +421,21 @@ export const BAR_LOCALES: Record<Exclude<Locale, 'en'>, Record<BarKey, string>> 
     'Tell me what to do.': 'Sag mir, was ich tun soll.',
     'Sending your microphone': 'Mikrofon wird gesendet',
     'Sending your screen': 'Bildschirm wird gesendet',
+    'I asked and nobody answered, so that step was not done. Ask me again when you are here.':
+      'Ich habe gefragt und niemand hat geantwortet. Dieser Schritt wurde nicht ausgeführt. Bitte mich erneut, wenn du da bist.',
+    'The time to answer ran out. That step was not done. Choose Continue, then ask me again.':
+      'Die Zeit zum Antworten ist abgelaufen. Dieser Schritt wurde nicht ausgeführt. Wähle Fortsetzen und bitte mich erneut.',
+    'Live pauses at the cap. Allow {more} more for this session?':
+      'Live pausiert am Limit. Für diese Sitzung {more} mehr erlauben?',
+    'Allow {more} more': '{more} mehr erlauben',
+    'Or allow {more} more, for this session only.':
+      'Oder erlaube {more} mehr, nur für diese Sitzung.',
+    'Got it': 'Verstanden',
+    'Still to do: {list}': 'Noch offen: {list}',
+    'This screen is protected. Do this part yourself, then ask me for the rest.':
+      'Dieser Bildschirm ist geschützt. Erledige diesen Teil selbst und bitte mich dann um den Rest.',
+    'Nothing was done. Ask again.': 'Es wurde nichts ausgeführt. Bitte erneut darum.',
+    'Keep the cap': 'Limit beibehalten',
     Form: 'Formular',
     Message: 'Nachricht',
     Note: 'Notiz',
@@ -364,7 +458,6 @@ export const BAR_LOCALES: Record<Exclude<Locale, 'en'>, Record<BarKey, string>> 
     Reading: 'Czytam',
     Showing: 'Pokazuję',
     Pointing: 'Wskazuję',
-    '{action}… say “stop”': '{action}… powiedz „stop”',
     'I need you': 'Potrzebuję Cię',
     'Answer below.': 'Odpowiedz poniżej.',
     Paused: 'Wstrzymano',
@@ -390,6 +483,21 @@ export const BAR_LOCALES: Record<Exclude<Locale, 'en'>, Record<BarKey, string>> 
     'Tell me what to do.': 'Powiedz mi, co zrobić.',
     'Sending your microphone': 'Wysyłanie mikrofonu',
     'Sending your screen': 'Wysyłanie ekranu',
+    'I asked and nobody answered, so that step was not done. Ask me again when you are here.':
+      'Zapytałem i nikt nie odpowiedział, więc ten krok nie został wykonany. Poproś mnie ponownie, gdy tu będziesz.',
+    'The time to answer ran out. That step was not done. Choose Continue, then ask me again.':
+      'Czas na odpowiedź minął. Ten krok nie został wykonany. Wybierz Kontynuuj i poproś mnie ponownie.',
+    'Live pauses at the cap. Allow {more} more for this session?':
+      'Live wstrzyma się po osiągnięciu limitu. Zezwolić na dodatkowe {more} w tej sesji?',
+    'Allow {more} more': 'Zezwól na dodatkowe {more}',
+    'Or allow {more} more, for this session only.':
+      'Albo zezwól na dodatkowe {more}, tylko w tej sesji.',
+    'Got it': 'Rozumiem',
+    'Still to do: {list}': 'Do zrobienia: {list}',
+    'This screen is protected. Do this part yourself, then ask me for the rest.':
+      'Ten ekran jest chroniony. Zrób tę część samodzielnie, a potem poproś mnie o resztę.',
+    'Nothing was done. Ask again.': 'Nic nie zostało zrobione. Poproś ponownie.',
+    'Keep the cap': 'Zachowaj limit',
     Form: 'Formularz',
     Message: 'Wiadomość',
     Note: 'Notatka',
@@ -412,7 +520,6 @@ export const BAR_LOCALES: Record<Exclude<Locale, 'en'>, Record<BarKey, string>> 
     Reading: 'Читаю',
     Showing: 'Показываю',
     Pointing: 'Указываю',
-    '{action}… say “stop”': '{action}… скажите «стоп»',
     'I need you': 'Нужна ваша помощь',
     'Answer below.': 'Ответьте ниже.',
     Paused: 'На паузе',
@@ -440,6 +547,21 @@ export const BAR_LOCALES: Record<Exclude<Locale, 'en'>, Record<BarKey, string>> 
     'Tell me what to do.': 'Скажите, что сделать.',
     'Sending your microphone': 'Отправка микрофона',
     'Sending your screen': 'Отправка экрана',
+    'I asked and nobody answered, so that step was not done. Ask me again when you are here.':
+      'Я спросил, но никто не ответил, поэтому этот шаг не выполнен. Попросите меня снова, когда будете здесь.',
+    'The time to answer ran out. That step was not done. Choose Continue, then ask me again.':
+      'Время на ответ истекло. Этот шаг не выполнен. Нажмите «Продолжить» и попросите меня снова.',
+    'Live pauses at the cap. Allow {more} more for this session?':
+      'Live приостановится на лимите. Разрешить ещё {more} для этого сеанса?',
+    'Allow {more} more': 'Разрешить ещё {more}',
+    'Or allow {more} more, for this session only.':
+      'Или разрешите ещё {more}, только для этой сессии.',
+    'Got it': 'Понятно',
+    'Still to do: {list}': 'Осталось: {list}',
+    'This screen is protected. Do this part yourself, then ask me for the rest.':
+      'Этот экран защищён. Сделайте эту часть сами, а потом попросите меня продолжить.',
+    'Nothing was done. Ask again.': 'Ничего не сделано. Попросите ещё раз.',
+    'Keep the cap': 'Оставить лимит',
     Form: 'Форма',
     Message: 'Сообщение',
     Note: 'Заметка',
@@ -462,7 +584,6 @@ export const BAR_LOCALES: Record<Exclude<Locale, 'en'>, Record<BarKey, string>> 
     Reading: 'Читаю',
     Showing: 'Показую',
     Pointing: 'Вказую',
-    '{action}… say “stop”': '{action}… скажіть «стоп»',
     'I need you': 'Потрібна ваша допомога',
     'Answer below.': 'Дайте відповідь нижче.',
     Paused: 'На паузі',
@@ -490,6 +611,20 @@ export const BAR_LOCALES: Record<Exclude<Locale, 'en'>, Record<BarKey, string>> 
     'Tell me what to do.': 'Скажіть, що зробити.',
     'Sending your microphone': 'Надсилання мікрофона',
     'Sending your screen': 'Надсилання екрана',
+    'I asked and nobody answered, so that step was not done. Ask me again when you are here.':
+      'Я запитав, але ніхто не відповів, тому цей крок не виконано. Попросіть мене знову, коли будете тут.',
+    'The time to answer ran out. That step was not done. Choose Continue, then ask me again.':
+      'Час на відповідь минув. Цей крок не виконано. Натисніть «Продовжити» і попросіть мене знову.',
+    'Live pauses at the cap. Allow {more} more for this session?':
+      'Live призупиниться на ліміті. Дозволити ще {more} для цього сеансу?',
+    'Allow {more} more': 'Дозволити ще {more}',
+    'Or allow {more} more, for this session only.': 'Або дозвольте ще {more}, лише для цієї сесії.',
+    'Got it': 'Зрозуміло',
+    'Still to do: {list}': 'Залишилося: {list}',
+    'This screen is protected. Do this part yourself, then ask me for the rest.':
+      'Цей екран захищено. Зробіть цю частину самостійно, а потім попросіть мене продовжити.',
+    'Nothing was done. Ask again.': 'Нічого не зроблено. Попросіть ще раз.',
+    'Keep the cap': 'Залишити ліміт',
     Form: 'Форма',
     Message: 'Повідомлення',
     Note: 'Нотатка',
@@ -512,7 +647,6 @@ export const BAR_LOCALES: Record<Exclude<Locale, 'en'>, Record<BarKey, string>> 
     Reading: '正在阅读',
     Showing: '正在展示',
     Pointing: '正在指向',
-    '{action}… say “stop”': '{action}…说“停”',
     'I need you': '需要你',
     'Answer below.': '请在下方回答。',
     Paused: '已暂停',
@@ -536,6 +670,20 @@ export const BAR_LOCALES: Record<Exclude<Locale, 'en'>, Record<BarKey, string>> 
     'Tell me what to do.': '告诉我要做什么。',
     'Sending your microphone': '正在发送你的麦克风',
     'Sending your screen': '正在发送你的屏幕',
+    'I asked and nobody answered, so that step was not done. Ask me again when you are here.':
+      '我询问了，但没有人回应，所以那一步没有执行。你在的时候请再让我做一次。',
+    'The time to answer ran out. That step was not done. Choose Continue, then ask me again.':
+      '回应时间已过。那一步没有执行。请选择“继续”，然后再让我做一次。',
+    'Live pauses at the cap. Allow {more} more for this session?':
+      'Live 达到上限时会暂停。本次会话再允许 {more} 吗？',
+    'Allow {more} more': '再允许 {more}',
+    'Or allow {more} more, for this session only.': '也可以仅在本次会话中再允许 {more}。',
+    'Got it': '知道了',
+    'Still to do: {list}': '还剩：{list}',
+    'This screen is protected. Do this part yourself, then ask me for the rest.':
+      '此屏幕受保护。请自己完成这一步，然后让我继续做剩下的。',
+    'Nothing was done. Ask again.': '没有执行任何操作。请重新提出请求。',
+    'Keep the cap': '保持上限',
     Form: '表单',
     Message: '消息',
     Note: '笔记',
@@ -558,7 +706,6 @@ export const BAR_LOCALES: Record<Exclude<Locale, 'en'>, Record<BarKey, string>> 
     Reading: '正在閱讀',
     Showing: '正在展示',
     Pointing: '正在指向',
-    '{action}… say “stop”': '{action}…說「停」',
     'I need you': '需要你',
     'Answer below.': '請在下方回答。',
     Paused: '已暫停',
@@ -583,6 +730,20 @@ export const BAR_LOCALES: Record<Exclude<Locale, 'en'>, Record<BarKey, string>> 
     'Tell me what to do.': '告訴我要做什麼。',
     'Sending your microphone': '正在傳送你的麥克風',
     'Sending your screen': '正在傳送你的螢幕',
+    'I asked and nobody answered, so that step was not done. Ask me again when you are here.':
+      '我詢問了，但沒有人回應，所以那一步沒有執行。你在的時候請再讓我做一次。',
+    'The time to answer ran out. That step was not done. Choose Continue, then ask me again.':
+      '回應時間已過。那一步沒有執行。請選擇「繼續」，然後再讓我做一次。',
+    'Live pauses at the cap. Allow {more} more for this session?':
+      'Live 達到上限時會暫停。這次工作階段再允許 {more} 嗎？',
+    'Allow {more} more': '再允許 {more}',
+    'Or allow {more} more, for this session only.': '也可以只在這次工作階段再允許 {more}。',
+    'Got it': '知道了',
+    'Still to do: {list}': '還剩：{list}',
+    'This screen is protected. Do this part yourself, then ask me for the rest.':
+      '此畫面受到保護。請自行完成這一步，再請我處理剩下的部分。',
+    'Nothing was done. Ask again.': '沒有執行任何操作。請重新提出要求。',
+    'Keep the cap': '保持上限',
     Form: '表單',
     Message: '訊息',
     Note: '筆記',
@@ -605,7 +766,6 @@ export const BAR_LOCALES: Record<Exclude<Locale, 'en'>, Record<BarKey, string>> 
     Reading: '読んでいます',
     Showing: '表示中',
     Pointing: '指しています',
-    '{action}… say “stop”': '{action}…「止めて」と言ってください',
     'I need you': 'あなたの操作が必要です',
     'Answer below.': '下で答えてください。',
     Paused: '一時停止中',
@@ -632,6 +792,21 @@ export const BAR_LOCALES: Record<Exclude<Locale, 'en'>, Record<BarKey, string>> 
     'Tell me what to do.': 'してほしいことを教えてください。',
     'Sending your microphone': 'マイクを送信中',
     'Sending your screen': '画面を送信中',
+    'I asked and nobody answered, so that step was not done. Ask me again when you are here.':
+      '確認をお願いしましたが返事がなかったため、その操作は行っていません。戻ったらもう一度頼んでください。',
+    'The time to answer ran out. That step was not done. Choose Continue, then ask me again.':
+      '返事の時間が切れました。その操作は行っていません。「続ける」を選んでから、もう一度頼んでください。',
+    'Live pauses at the cap. Allow {more} more for this session?':
+      'Live は上限に達すると一時停止します。このセッションであと {more} 許可しますか？',
+    'Allow {more} more': 'あと {more} 許可',
+    'Or allow {more} more, for this session only.':
+      'または、このセッションに限り、あと {more} 許可できます。',
+    'Got it': 'わかりました',
+    'Still to do: {list}': '残り: {list}',
+    'This screen is protected. Do this part yourself, then ask me for the rest.':
+      'この画面は保護されています。この部分はご自身で行い、その後で残りを頼んでください。',
+    'Nothing was done. Ask again.': '何も実行していません。もう一度頼んでください。',
+    'Keep the cap': '上限を変えない',
     Form: 'フォーム',
     Message: 'メッセージ',
     Note: 'メモ',
@@ -654,7 +829,6 @@ export const BAR_LOCALES: Record<Exclude<Locale, 'en'>, Record<BarKey, string>> 
     Reading: '읽는 중',
     Showing: '보여 주는 중',
     Pointing: '가리키는 중',
-    '{action}… say “stop”': '{action}… “멈춰”라고 말하세요',
     'I need you': '도움이 필요해요',
     'Answer below.': '아래에서 답해 주세요.',
     Paused: '일시 정지됨',
@@ -681,6 +855,20 @@ export const BAR_LOCALES: Record<Exclude<Locale, 'en'>, Record<BarKey, string>> 
     'Tell me what to do.': '무엇을 할지 알려 주세요.',
     'Sending your microphone': '마이크를 보내는 중',
     'Sending your screen': '화면을 보내는 중',
+    'I asked and nobody answered, so that step was not done. Ask me again when you are here.':
+      '요청했지만 응답이 없어서 그 단계는 실행하지 않았어요. 자리에 돌아오면 다시 요청해 주세요.',
+    'The time to answer ran out. That step was not done. Choose Continue, then ask me again.':
+      '응답 시간이 지났어요. 그 단계는 실행하지 않았어요. 계속을 선택한 다음 다시 요청해 주세요.',
+    'Live pauses at the cap. Allow {more} more for this session?':
+      '한도에 도달하면 Live가 일시 중지돼요. 이 세션에서 {more} 더 허용할까요?',
+    'Allow {more} more': '{more} 더 허용',
+    'Or allow {more} more, for this session only.': '또는 이 세션에서만 {more} 더 허용하세요.',
+    'Got it': '확인',
+    'Still to do: {list}': '남은 일: {list}',
+    'This screen is protected. Do this part yourself, then ask me for the rest.':
+      '보호된 화면입니다. 이 부분은 직접 하신 다음 나머지를 요청해 주세요.',
+    'Nothing was done. Ask again.': '아무것도 실행하지 않았어요. 다시 요청해 주세요.',
+    'Keep the cap': '한도 유지',
     Form: '양식',
     Message: '메시지',
     Note: '메모',
@@ -703,7 +891,6 @@ export const BAR_LOCALES: Record<Exclude<Locale, 'en'>, Record<BarKey, string>> 
     Reading: 'กำลังอ่าน',
     Showing: 'กำลังแสดง',
     Pointing: 'กำลังชี้',
-    '{action}… say “stop”': '{action}… พูดว่า “หยุด”',
     'I need you': 'ต้องการคุณ',
     'Answer below.': 'ตอบด้านล่าง',
     Paused: 'หยุดชั่วคราว',
@@ -729,6 +916,20 @@ export const BAR_LOCALES: Record<Exclude<Locale, 'en'>, Record<BarKey, string>> 
     'Tell me what to do.': 'บอกฉันว่าให้ทำอะไร',
     'Sending your microphone': 'กำลังส่งไมโครโฟนของคุณ',
     'Sending your screen': 'กำลังส่งหน้าจอของคุณ',
+    'I asked and nobody answered, so that step was not done. Ask me again when you are here.':
+      'ฉันขอแล้วแต่ไม่มีใครตอบ ขั้นตอนนั้นจึงยังไม่ได้ทำ ขอฉันอีกครั้งเมื่อคุณอยู่ตรงนี้',
+    'The time to answer ran out. That step was not done. Choose Continue, then ask me again.':
+      'หมดเวลาตอบแล้ว ขั้นตอนนั้นยังไม่ได้ทำ เลือกทำต่อ แล้วขอฉันอีกครั้ง',
+    'Live pauses at the cap. Allow {more} more for this session?':
+      'Live จะหยุดชั่วคราวเมื่อถึงเพดาน อนุญาตเพิ่มอีก {more} สำหรับเซสชันนี้ไหม',
+    'Allow {more} more': 'อนุญาตเพิ่มอีก {more}',
+    'Or allow {more} more, for this session only.': 'หรืออนุญาตเพิ่มอีก {more} เฉพาะเซสชันนี้',
+    'Got it': 'เข้าใจแล้ว',
+    'Still to do: {list}': 'ยังเหลือ: {list}',
+    'This screen is protected. Do this part yourself, then ask me for the rest.':
+      'หน้าจอนี้ได้รับการปกป้อง โปรดทำส่วนนี้เอง แล้วค่อยขอให้ฉันทำส่วนที่เหลือ',
+    'Nothing was done. Ask again.': 'ยังไม่ได้ทำอะไร โปรดขออีกครั้ง',
+    'Keep the cap': 'คงเพดานไว้',
     Form: 'แบบฟอร์ม',
     Message: 'ข้อความ',
     Note: 'โน้ต',
@@ -751,7 +952,6 @@ export const BAR_LOCALES: Record<Exclude<Locale, 'en'>, Record<BarKey, string>> 
     Reading: 'Membaca',
     Showing: 'Menunjukkan',
     Pointing: 'Menunjuk',
-    '{action}… say “stop”': '{action}… ucapkan “berhenti”',
     'I need you': 'Saya butuh Anda',
     'Answer below.': 'Jawab di bawah.',
     Paused: 'Dijeda',
@@ -778,6 +978,21 @@ export const BAR_LOCALES: Record<Exclude<Locale, 'en'>, Record<BarKey, string>> 
     'Tell me what to do.': 'Beri tahu saya apa yang harus dilakukan.',
     'Sending your microphone': 'Mengirim mikrofon Anda',
     'Sending your screen': 'Mengirim layar Anda',
+    'I asked and nobody answered, so that step was not done. Ask me again when you are here.':
+      'Saya sudah meminta tetapi tidak ada yang menjawab, jadi langkah itu tidak dilakukan. Minta saya lagi saat Anda sudah di sini.',
+    'The time to answer ran out. That step was not done. Choose Continue, then ask me again.':
+      'Waktu untuk menjawab habis. Langkah itu tidak dilakukan. Pilih Lanjutkan, lalu minta saya lagi.',
+    'Live pauses at the cap. Allow {more} more for this session?':
+      'Live dijeda saat mencapai batas. Izinkan {more} lagi untuk sesi ini?',
+    'Allow {more} more': 'Izinkan {more} lagi',
+    'Or allow {more} more, for this session only.':
+      'Atau izinkan {more} lagi, hanya untuk sesi ini.',
+    'Got it': 'Mengerti',
+    'Still to do: {list}': 'Belum selesai: {list}',
+    'This screen is protected. Do this part yourself, then ask me for the rest.':
+      'Layar ini dilindungi. Kerjakan bagian ini sendiri, lalu minta saya melanjutkan sisanya.',
+    'Nothing was done. Ask again.': 'Tidak ada yang dilakukan. Minta lagi.',
+    'Keep the cap': 'Pertahankan batas',
     Form: 'Formulir',
     Message: 'Pesan',
     Note: 'Catatan',
@@ -800,7 +1015,6 @@ export const BAR_LOCALES: Record<Exclude<Locale, 'en'>, Record<BarKey, string>> 
     Reading: 'पढ़ रहा है',
     Showing: 'दिखा रहा है',
     Pointing: 'इशारा कर रहा है',
-    '{action}… say “stop”': '{action}… “रुको” कहें',
     'I need you': 'आपकी ज़रूरत है',
     'Answer below.': 'नीचे जवाब दें।',
     Paused: 'रुका हुआ',
@@ -827,6 +1041,21 @@ export const BAR_LOCALES: Record<Exclude<Locale, 'en'>, Record<BarKey, string>> 
     'Tell me what to do.': 'बताएँ कि क्या करना है।',
     'Sending your microphone': 'आपका माइक्रोफ़ोन भेजा जा रहा है',
     'Sending your screen': 'आपकी स्क्रीन भेजी जा रही है',
+    'I asked and nobody answered, so that step was not done. Ask me again when you are here.':
+      'मैंने पूछा और किसी ने जवाब नहीं दिया, इसलिए वह चरण नहीं किया गया। जब आप यहाँ हों, तो मुझसे फिर कहें।',
+    'The time to answer ran out. That step was not done. Choose Continue, then ask me again.':
+      'जवाब देने का समय खत्म हो गया। वह चरण नहीं किया गया। जारी रखें चुनें, फिर मुझसे दोबारा कहें।',
+    'Live pauses at the cap. Allow {more} more for this session?':
+      'सीमा पर पहुँचने पर Live रुक जाता है। इस सत्र के लिए {more} और की अनुमति दें?',
+    'Allow {more} more': '{more} और की अनुमति दें',
+    'Or allow {more} more, for this session only.':
+      'या सिर्फ़ इस सत्र के लिए {more} और की अनुमति दें।',
+    'Got it': 'समझ गया',
+    'Still to do: {list}': 'बाकी है: {list}',
+    'This screen is protected. Do this part yourself, then ask me for the rest.':
+      'यह स्क्रीन सुरक्षित है। यह हिस्सा खुद करें, फिर बाकी काम मुझसे कहें।',
+    'Nothing was done. Ask again.': 'कुछ नहीं किया गया। फिर से कहें।',
+    'Keep the cap': 'सीमा बनाए रखें',
     Form: 'फ़ॉर्म',
     Message: 'संदेश',
     Note: 'नोट',
@@ -849,7 +1078,6 @@ export const BAR_LOCALES: Record<Exclude<Locale, 'en'>, Record<BarKey, string>> 
     Reading: 'পড়ছে',
     Showing: 'দেখাচ্ছে',
     Pointing: 'নির্দেশ করছে',
-    '{action}… say “stop”': '{action}… “থামো” বলুন',
     'I need you': 'আপনাকে দরকার',
     'Answer below.': 'নিচে উত্তর দিন।',
     Paused: 'বিরতিতে',
@@ -876,6 +1104,21 @@ export const BAR_LOCALES: Record<Exclude<Locale, 'en'>, Record<BarKey, string>> 
     'Tell me what to do.': 'কী করতে হবে বলুন।',
     'Sending your microphone': 'আপনার মাইক্রোফোন পাঠানো হচ্ছে',
     'Sending your screen': 'আপনার স্ক্রিন পাঠানো হচ্ছে',
+    'I asked and nobody answered, so that step was not done. Ask me again when you are here.':
+      'আমি জিজ্ঞেস করেছি কিন্তু কেউ উত্তর দেয়নি, তাই ওই ধাপটি করা হয়নি। আপনি এখানে থাকলে আমাকে আবার বলুন।',
+    'The time to answer ran out. That step was not done. Choose Continue, then ask me again.':
+      'উত্তর দেওয়ার সময় শেষ। ওই ধাপটি করা হয়নি। চালিয়ে যান বেছে নিন, তারপর আমাকে আবার বলুন।',
+    'Live pauses at the cap. Allow {more} more for this session?':
+      'সীমায় পৌঁছালে Live থেমে যায়। এই সেশনের জন্য আরও {more} অনুমতি দেবেন?',
+    'Allow {more} more': 'আরও {more} অনুমতি দিন',
+    'Or allow {more} more, for this session only.':
+      'অথবা শুধু এই সেশনের জন্য আরও {more} অনুমতি দিন।',
+    'Got it': 'বুঝেছি',
+    'Still to do: {list}': 'বাকি আছে: {list}',
+    'This screen is protected. Do this part yourself, then ask me for the rest.':
+      'এই স্ক্রিনটি সুরক্ষিত। এই অংশটি নিজে করুন, তারপর বাকিটা আমাকে বলুন।',
+    'Nothing was done. Ask again.': 'কিছুই করা হয়নি। আবার বলুন।',
+    'Keep the cap': 'সীমা একই রাখুন',
     Form: 'ফর্ম',
     Message: 'বার্তা',
     Note: 'নোট',
@@ -898,7 +1141,6 @@ export const BAR_LOCALES: Record<Exclude<Locale, 'en'>, Record<BarKey, string>> 
     Reading: 'پڑھ رہا ہے',
     Showing: 'دکھا رہا ہے',
     Pointing: 'اشارہ کر رہا ہے',
-    '{action}… say “stop”': '{action}… ”رکو“ کہیں',
     'I need you': 'آپ کی ضرورت ہے',
     'Answer below.': 'نیچے جواب دیں۔',
     Paused: 'وقفے پر',
@@ -925,6 +1167,21 @@ export const BAR_LOCALES: Record<Exclude<Locale, 'en'>, Record<BarKey, string>> 
     'Tell me what to do.': 'بتائیں کیا کرنا ہے۔',
     'Sending your microphone': 'آپ کا مائیکروفون بھیجا جا رہا ہے',
     'Sending your screen': 'آپ کی اسکرین بھیجی جا رہی ہے',
+    'I asked and nobody answered, so that step was not done. Ask me again when you are here.':
+      'میں نے پوچھا اور کسی نے جواب نہیں دیا، اس لیے وہ مرحلہ نہیں ہوا۔ جب آپ یہاں ہوں تو مجھ سے دوبارہ کہیں۔',
+    'The time to answer ran out. That step was not done. Choose Continue, then ask me again.':
+      'جواب دینے کا وقت ختم ہو گیا۔ وہ مرحلہ نہیں ہوا۔ جاری رکھیں چنیں، پھر مجھ سے دوبارہ کہیں۔',
+    'Live pauses at the cap. Allow {more} more for this session?':
+      'حد پر پہنچنے پر Live رک جاتا ہے۔ اس سیشن کے لیے مزید {more} کی اجازت دیں؟',
+    'Allow {more} more': 'مزید {more} کی اجازت دیں',
+    'Or allow {more} more, for this session only.':
+      'یا صرف اس سیشن کے لیے مزید {more} کی اجازت دیں۔',
+    'Got it': 'ٹھیک ہے',
+    'Still to do: {list}': 'باقی ہے: {list}',
+    'This screen is protected. Do this part yourself, then ask me for the rest.':
+      'یہ اسکرین محفوظ ہے۔ یہ حصہ خود کریں، پھر باقی کام مجھ سے کہیں۔',
+    'Nothing was done. Ask again.': 'کچھ نہیں کیا گیا۔ دوبارہ کہیں۔',
+    'Keep the cap': 'حد برقرار رکھیں',
     Form: 'فارم',
     Message: 'پیغام',
     Note: 'نوٹ',
@@ -947,7 +1204,6 @@ export const BAR_LOCALES: Record<Exclude<Locale, 'en'>, Record<BarKey, string>> 
     Reading: 'Omoñe’ẽ hína',
     Showing: 'Ohechauka hína',
     Pointing: 'Oikuave’ẽ hína',
-    '{action}… say “stop”': '{action}… ere “epyta”',
     'I need you': 'Aikotevẽ nderehe',
     'Answer below.': 'Embohovái iguýpe.',
     Paused: 'Opytu’u',
@@ -974,6 +1230,21 @@ export const BAR_LOCALES: Record<Exclude<Locale, 'en'>, Record<BarKey, string>> 
     'Tell me what to do.': 'Ere chéve mba’épa ajapóta.',
     'Sending your microphone': 'Oñemondo ne mikrofóno',
     'Sending your screen': 'Oñemondo ne pantálla',
+    'I asked and nobody answered, so that step was not done. Ask me again when you are here.':
+      'Aporandu ha avave nombohovái, upévare upe mba’e ndojejapói. Ejerure jey chéve reime vove ko’ápe.',
+    'The time to answer ran out. That step was not done. Choose Continue, then ask me again.':
+      'Opa ára embohovái hag̃ua. Upe mba’e ndojejapói. Eiporavo Eku’ejey ha ejerure jey chéve.',
+    'Live pauses at the cap. Allow {more} more for this session?':
+      'Live opyta og̃uahẽvo límitepe. ¿Remoneĩpa {more} hetave ko sesión-pe g̃uarã?',
+    'Allow {more} more': 'Emoneĩ {more} hetave',
+    'Or allow {more} more, for this session only.':
+      'Térã emoneĩ {more} hetave, ko ñemongetápe añoite.',
+    'Got it': 'Aikũmby',
+    'Still to do: {list}': 'Opyta gueteri: {list}',
+    'This screen is protected. Do this part yourself, then ask me for the rest.':
+      'Ko pantalla oñeñangareko. Ejapo nde voi ko parte, upéi ejerure chéve hembýva.',
+    'Nothing was done. Ask again.': 'Ndojejapói mba’eve. Ejerure jey.',
+    'Keep the cap': 'Eheja límite péicha',
     Form: 'Kuatiarogue',
     Message: 'Ñe’ẽmondo',
     Note: 'Ñehaipy',

@@ -12,46 +12,18 @@ import {
   requireCanDisconnect,
   requireTeamRole,
 } from '@/middleware/auth'
-import { teamByosBindings } from '@/models'
+import { requireCloudAccount } from '@/routes/cloud-accounts-shared'
 
 import type { TeamAuthVariables } from '@/middleware/auth'
 import type { TencentAccountBinding } from '@/models'
-import type { MiddlewareHandler } from 'hono'
 
 type TencentAccountVariables = TeamAuthVariables & {
   tencentBinding: TencentAccountBinding
 }
 
-/**
- * Resolve the `:accountId` binding and pin it on ctx. Deliberately does NOT
- * assume the role: admin repair routes (DELETE, access) must keep working even
- * when the OIDC connector is unconfigured. Routes that actually call TKE assume
- * the role lazily via `tencentHandleFor`.
- */
-function requireTencentAccount(): MiddlewareHandler<{ Variables: TencentAccountVariables }> {
-  return async (c, next) => {
-    const teamId = parseObjectId(c.get('teamId'), 'teamId')
-    const accountIdParam = c.req.param('accountId')
-
-    if (!accountIdParam) throw new AppError(400, 'invalid_request', 'Missing accountId param')
-    const accountId = parseObjectId(accountIdParam, 'accountId')
-    const doc = await teamByosBindings().findOne(
-      { _id: teamId },
-      { projection: { tencentAccounts: 1 } },
-    )
-    const binding = (doc?.tencentAccounts ?? []).find((b) => b.id.equals(accountId))
-
-    if (!binding) {
-      throw new AppError(404, 'tencent_account_not_found', 'Tencent account binding not found')
-    }
-    c.set('tencentBinding', binding)
-    await next()
-  }
-}
-
 export const tencentAccountScoped = new Hono<{ Variables: TencentAccountVariables }>()
 
-tencentAccountScoped.use('*', requireTencentAccount())
+tencentAccountScoped.use('*', requireCloudAccount('tencent', 'Tencent'))
 
 registerBindingAccessRoutes(tencentAccountScoped, 'tencentAccounts', (c) => c.get('tencentBinding'))
 

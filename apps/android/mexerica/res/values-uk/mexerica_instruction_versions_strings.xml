@@ -21,4 +21,8 @@
     <string name="mexerica_instruction_versions_load_failed">Не вдалося завантажити історію</string>
     <string name="mexerica_instruction_versions_restore_failed">Не вдалося відновити цю версію</string>
     <string name="mexerica_instruction_versions_import">Імпортовано</string>
+    <string name="mexerica_instruction_versions_delete">Видалити версію</string>
+    <string name="mexerica_instruction_versions_delete_title">Видалити версію %1$d?</string>
+    <string name="mexerica_instruction_versions_delete_failed">Не вдалося видалити цю версію</string>
+    <string name="mexerica_instruction_versions_delete_confirm">Її текст стирається назавжди. Поточні інструкції залишаються без змін. Якщо інша версія має такий самий текст, видаліть і її.</string>
 </resources>

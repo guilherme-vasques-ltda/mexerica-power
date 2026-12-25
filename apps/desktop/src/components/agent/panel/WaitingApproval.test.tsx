@@ -179,7 +179,7 @@ test('a card asked before the app opened is answered in its chat, once its detai
   await show([w1])
   assert.equal(box.textContent, '')
   await act(async () => later.resolve(KEY))
-  assert.match(box.textContent ?? '', /mac_press_key/)
+  assert.match(box.textContent ?? '', /Press a key/)
   assert.match(box.textContent ?? '', /321/)
   assert.deepEqual(reads, ['w1'])
   settle()

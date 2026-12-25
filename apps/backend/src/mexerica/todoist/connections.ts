@@ -3,7 +3,8 @@
 import { AppError } from '@/lib/errors'
 import { logEvent } from '@/lib/observability'
 
-import { ownBot } from '../calendly/connections'
+import { roomForBot } from '../account-bots'
+import { ownAccountBot } from '../account-bot'
 import { CONNECTION_EFFECTS } from '../connection-policy'
 
 import { isTodoistId, listProjects, openToOthers } from './api'
@@ -17,8 +18,6 @@ import type { ConnectionEffect } from '../connection-policy'
 
 export type Owner = { teamId: string; userId: string; membership: number }
 
-const MAX_BOTS = 100
-
 export const MAX_PROJECTS = 300
 
 export type TodoistAccountView = {
@@ -28,6 +27,7 @@ export type TodoistAccountView = {
   /** The person chose read-only access on Todoist's screen: nothing can be written. */
   readOnly: boolean
   bots: TodoistBotGrant[]
+  newBots: boolean
   allProjects: boolean
   projectIds: string[]
   createdAt: string
@@ -43,6 +43,7 @@ export const accountView = (row: TodoistConnection): TodoistAccountView => ({
   status: row.status,
   readOnly: !canWrite(row),
   bots: row.bots,
+  newBots: row.newBots === true,
   allProjects: row.allProjects,
   projectIds: row.projectIds,
   createdAt: row.createdAt.toISOString(),
@@ -119,7 +120,7 @@ export async function setBot(
   const filter = { ...owner, purpose: 'bots' as const }
 
   await ready()
-  if (chosen.length > 0 && !(await ownBot(owner, botId))) {
+  if (chosen.length > 0 && !(await ownAccountBot(owner, botId))) {
     throw new AppError(400, 'todoist_bot_invalid', 'Choose your own Bots in this team')
   }
   const others = { $filter: { input: '$bots', cond: { $ne: ['$$this.botId', botId] } } }
@@ -127,7 +128,7 @@ export async function setBot(
     chosen.length > 0
       ? {
           ...filter,
-          $or: [{ [`bots.${String(MAX_BOTS - 1)}`]: { $exists: false } }, { 'bots.botId': botId }],
+          $or: [roomForBot('bots'), { 'bots.botId': botId }],
         }
       : filter,
     [
@@ -139,6 +140,23 @@ export async function setBot(
         },
       },
     ],
+    { returnDocument: 'after' },
+  )
+
+  if (!updated) throw notConnected()
+
+  return accountView(updated)
+}
+
+/** Whether each Bot the person makes later gets this account; the Bots they have do not change. */
+export async function setNewBots(owner: Owner, allowed: boolean): Promise<TodoistAccountView> {
+  await ready()
+  const updatedAt = new Date()
+  const updated = await todoistConnections().findOneAndUpdate(
+    { ...owner, purpose: 'bots', ...(allowed ? { status: 'active' as const } : {}) },
+    allowed
+      ? { $set: { newBots: true, updatedAt } }
+      : { $set: { updatedAt }, $unset: { newBots: '' } },
     { returnDocument: 'after' },
   )
 

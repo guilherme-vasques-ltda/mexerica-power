@@ -80,7 +80,7 @@ const AGENT_ENV_PASSTHROUGH = [
 // Claude Code alone also learns where its host hands over the vault's token (vault-token.ts).
 const CLAUDE_ENV = [...AGENT_ENV_PASSTHROUGH, 'NUPHOS_VAULT_SOCKET', 'NUPHOS_VAULT_KEY']
 
-/** Must match `deriveRuntimeControlKey` in the backend and `nuphos-runtime-start`. */
+/** Must match `nuphos-runtime-start`. */
 export function deriveControlKey(authKey: string): string {
   return createHmac('sha256', authKey).update('nuphos-runtime-control-v1').digest('hex')
 }

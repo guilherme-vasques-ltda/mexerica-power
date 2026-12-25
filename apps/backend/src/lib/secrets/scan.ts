@@ -7,7 +7,7 @@ import { lintSource } from '@secretlint/core'
 import { secretLintProfiler } from '@secretlint/profiler'
 import { rules as recommendedRules } from '@secretlint/secretlint-rule-preset-recommend'
 
-import { escapesAsSpace } from '@/mexerica/secrets/escaped-text'
+import { escapesAsSpace, percentAsSpace } from '@/mexerica/secrets/escaped-text'
 
 import { findNuphosSecrets } from './nuphos-rule'
 import { kindRank, mergeFindings } from './scan-merge'
@@ -16,10 +16,6 @@ import { scanView } from './scan-view'
 import type { NuphosRuleOptions } from './nuphos-rule'
 import type { SecretFinding } from './scan-merge'
 import type { SecretLintCoreConfig, SecretLintRuleCreator } from '@secretlint/types'
-
-export { shannonEntropy } from './nuphos-rule'
-
-export type { SecretFinding } from './scan-merge'
 
 // On by default, it leaves about a hundred performance marks per scan that are never cleared.
 secretLintProfiler.setEnabled(false)
@@ -155,10 +151,24 @@ async function scanFindings(
   signal?: AbortSignal,
 ): Promise<SecretFinding[]> {
   const findings: SecretFinding[] = findNuphosSecrets(text, PROFILES[profile])
+  const preset = await presetFindings(text, signal)
+  // The Nuphos rule reads percent escapes as spaces by itself; the preset has to be given both.
+  const spaced = percentAsSpace(text)
+  const inEscapes = spaced === text ? [] : await presetFindings(spaced, signal, true)
+
+  return [...findings, ...preset, ...inEscapes]
+}
+
+async function presetFindings(
+  text: string,
+  signal?: AbortSignal,
+  again = false,
+): Promise<SecretFinding[]> {
+  const findings: SecretFinding[] = []
 
   for (const [chunk, [chunkStart, end]] of chunkBounds(text).entries()) {
     // Let other requests run between the synchronous parts of each lint.
-    if (chunk > 0) await new Promise((resolve) => setImmediate(resolve))
+    if (again || chunk > 0) await new Promise((resolve) => setImmediate(resolve))
     signal?.throwIfAborted()
     const start = lintStart(chunkStart)
     const result = await lintSource({

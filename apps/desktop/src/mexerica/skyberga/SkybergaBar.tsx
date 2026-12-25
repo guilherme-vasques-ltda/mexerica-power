@@ -7,6 +7,7 @@ import { Button } from '../../components/ui/button'
 import { MexeriquinhaImage } from '../MexeriquinhaImage'
 
 import { sky } from './copy.ts'
+import { JobResults } from './JobResults'
 import { useClickGuard } from './useClickGuard.ts'
 
 import type { BarFrame, BarMove } from '../../../../../packages/skyberga/src/bar.ts'
@@ -146,8 +147,20 @@ function Words({ view, small }: Pick<SkybergaBarProps, 'view' | 'small'>) {
         {view.onAir.screen && <OnAir icon={MonitorUp} label={sky('Sending your screen')} />}
       </p>
       {!small && view.detail && (
-        <p className="line-clamp-2 break-words text-[12px] leading-4 text-secondary">
+        // What the person has to do is never cut short.
+        <p
+          className={clsx(
+            'break-words text-[12px] leading-4 text-secondary',
+            !view.attention && 'line-clamp-2',
+          )}
+        >
           {view.detail}
+        </p>
+      )}
+      {!small && view.results.length > 0 && <JobResults results={view.results} />}
+      {!small && view.left && (
+        <p data-bar-left className="break-words text-[12px] leading-4 text-main">
+          {view.left}
         </p>
       )}
       {!small && view.warning && (

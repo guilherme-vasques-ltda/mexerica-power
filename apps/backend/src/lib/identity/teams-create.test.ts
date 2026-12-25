@@ -46,8 +46,6 @@ describe('createTeamForUser', () => {
     const team = await createTeamForUser(CREATOR._id.toHexString(), 'Acme')
 
     expect(insertedTeam?.members).toHaveLength(1)
-    // The invariant: whatever role the seeding rule assigns is the role the
-    // caller is told. If the rule changes, both move together or this fails.
     expect(team.role).toBe(insertedTeam!.members[0]!.role)
     expect(team.role).toBe('ADMINISTRATOR')
   })

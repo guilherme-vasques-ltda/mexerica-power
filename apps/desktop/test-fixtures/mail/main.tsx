@@ -150,11 +150,19 @@ function full(op: Extract<MailOp, { kind: 'message' }>): Message {
 
 let active = scene !== 'off'
 let linked: MailAccount[] =
-  scene === 'connect' || scene === 'gmail' || scene === 'gmail-none'
+  scene === 'connect' ||
+  scene === 'google' ||
+  scene === 'microsoft' ||
+  scene === 'gmail' ||
+  scene === 'gmail-none'
     ? []
     : scene === 'gmail-again'
       ? [{ ...accounts[0], provider: 'gmail', address: 'ana@example.com', status: 'reconnect' }]
-      : accounts
+      : scene === 'google-account'
+        ? [{ ...accounts[0], provider: 'gmail', direct: ['read'] }]
+        : scene === 'microsoft-account'
+          ? [{ ...accounts[0], provider: 'outlook', direct: ['read'] }]
+          : accounts
 /** A draft the server keeps back: it may have gone out, or it is going out now. */
 const kept: Draft = {
   id: 'd1',
@@ -176,8 +184,13 @@ const gmail = scene?.startsWith('gmail')
 const state = () => ({
   mail: {
     version: 1,
-    providers: gmail ? ['imap', 'gmail'] : ['imap'],
+    providers: gmail || scene === 'google-account' ? ['imap', 'gmail'] : ['imap'],
     features: ['forward', 'search'],
+    signIn: scene?.startsWith('google')
+      ? ['gmail']
+      : scene?.startsWith('microsoft')
+        ? ['outlook']
+        : [],
   },
   active,
 })
@@ -254,6 +267,7 @@ function answer(op: MailOp): unknown {
       active = false
 
       return state()
+    case 'leaveSignIn':
     case 'updateAccount':
     case 'removeAccount':
     case 'removeAttachment':
@@ -262,7 +276,11 @@ function answer(op: MailOp): unknown {
 }
 
 Object.assign(window, {
-  api: { mexericaMail: async (_user: string, _team: string, op: MailOp) => answer(op) },
+  api: {
+    mexericaMail: async (_user: string, _team: string, op: MailOp) => answer(op),
+    mexericaMailSignIn: async () => undefined,
+    onMailSignIn: () => () => undefined,
+  },
 })
 
 const root = document.getElementById('root')

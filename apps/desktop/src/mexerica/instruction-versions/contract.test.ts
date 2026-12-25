@@ -2,11 +2,15 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
 import {
+  deleteVersion,
   listVersions,
   readVersion,
   restoreVersion,
 } from '../../../electron/mexerica/instruction-versions.ts'
-import { readInstructionVersionsOffer } from '../../../shared/mexerica/instruction-versions.ts'
+import {
+  readInstructionVersionDeleteOffer,
+  readInstructionVersionsOffer,
+} from '../../../shared/mexerica/instruction-versions.ts'
 
 const bot = { teamId: 'team', sessionId: 'bot/1' }
 const base = '/agent/conversations/bot%2F1/instructions/versions'
@@ -80,5 +84,19 @@ test('a restore is sent once, with the newest version on screen', async () => {
     `${base}/1/restore`,
     { expectedRevision: 3, teamId: 'team' },
   ])
+  assert.equal((sent[0]?.[3] as { retry: boolean }).retry, false)
+})
+
+test('only a server that erases versions offers it, and one version is asked for once', async () => {
+  for (const features of [null, { instructionVersions: 1 }, { instructionVersionDelete: true }])
+    assert.equal(await readInstructionVersionDeleteOffer(async () => features), false)
+  assert.equal(
+    await readInstructionVersionDeleteOffer(async () => ({ instructionVersionDelete: 1 })),
+    true,
+  )
+  const { sent, send } = server({ deleted: true })
+
+  await deleteVersion({ ...bot, revision: 2 }, send)
+  assert.deepEqual(sent[0]?.slice(0, 3), ['DELETE', `${base}/2?teamId=team`, undefined])
   assert.equal((sent[0]?.[3] as { retry: boolean }).retry, false)
 })

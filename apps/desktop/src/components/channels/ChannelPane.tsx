@@ -351,7 +351,9 @@ export function ChannelPane({
 
       return true
     } catch (error) {
-      toast.apiError(t('Could not send the message'), error)
+      toast.apiError(t('Could not send the message'), error, {
+        fallback: t('Check your connection and try again.'),
+      })
 
       return false
     } finally {
@@ -394,7 +396,9 @@ export function ChannelPane({
       )
     } catch (error) {
       setSending((posts) => posts.filter((post) => post.id !== id))
-      toast.apiError(t('Could not send the message'), error)
+      toast.apiError(t('Could not send the message'), error, {
+        fallback: t('Check your connection and try again.'),
+      })
       if (!options?.confirm)
         giveBack(text, { filePaths: paths, mentions, unsent: { key, id, reply } })
       setReplying((current) => current ?? reply ?? null)

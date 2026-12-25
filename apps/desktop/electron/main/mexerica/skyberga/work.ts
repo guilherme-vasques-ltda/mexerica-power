@@ -3,13 +3,15 @@
 // before each step, and nobody else keeps a "paused" of their own: the session controller owns it.
 import { isDeepStrictEqual } from 'node:util'
 
-import type { Activity } from '../../../../../../packages/skyberga/src/bar.ts'
+import type { Activity, BarJob } from '../../../../../../packages/skyberga/src/bar.ts'
 import type { SkybergaGrant } from '../../../../../../packages/skyberga/src/v1.3.ts'
 import { createHalt } from './halt.ts'
 import type { SkybergaSessionController } from './session-controller.ts'
 
 /** The executor has 2.5 s to be gone after a pause, so Continue waits a little longer than that. */
 const READY_MS = 3000
+
+const NOTHING: Activity = { step: null, needs: null, hold: false, missed: false, job: null }
 
 export type Go = {
   /** Pausing and continuing change the generation: the grant from before is refused. */
@@ -25,7 +27,7 @@ export function createWork(controller: Sessions, readyMs = READY_MS) {
   /** Moves at each pause asked here, also while already paused: a waiting Continue gives way. */
   let pauses = 0
 
-  let activity: Activity = { step: null, needs: null, hold: false }
+  let activity: Activity = NOTHING
   const listeners = new Set<() => void>()
 
   function show(next: Partial<Activity>) {
@@ -77,9 +79,25 @@ export function createWork(controller: Sessions, readyMs = READY_MS) {
     return current.abort.signal
   }
 
+  /** The last thing published was a request that ran out. */
+  let ranOut = false
   const unsubscribe = controller.subscribe((snapshot) => {
+    const expired = snapshot.state === 'error' && snapshot.error === 'approval_expired'
+
+    if (expired) show({ missed: true })
+    // The next request or a pause takes its place on the bar, and the person can close it: only
+    // that takes the session from the error straight to idle.
+    else if (
+      snapshot.state === 'awaiting_approval' ||
+      snapshot.state === 'paused_human' ||
+      (snapshot.state === 'idle' && ranOut)
+    )
+      show({ missed: false })
+    ranOut = expired
+    // What ended is told until the next action. Only looking at the screen does not take it away.
+    if (activity.job?.over && snapshot.state === 'acting') show({ job: null })
     if (snapshot.state !== 'stopped') return
-    show({ step: null, needs: null, hold: false })
+    show(NOTHING)
     if (current?.sessionId === snapshot.sessionId) {
       current.abort.abort()
       current = null
@@ -119,6 +137,8 @@ export function createWork(controller: Sessions, readyMs = READY_MS) {
     },
     step: (step: string | null, { hold = false } = {}) => show({ step, hold: hold && !!step }),
     needs: (needs: string | null) => show({ needs }),
+    /** The work in several steps, as its own record has it. */
+    job: (job: BarJob | null) => show({ job }),
     activity: () => activity,
     onActivity(listener: () => void) {
       listeners.add(listener)

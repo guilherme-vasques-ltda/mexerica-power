@@ -269,7 +269,8 @@ export const toolInstructions =
   'protected_app means that app or field is protected; person_busy means the user is using ' +
   'the mouse or keyboard; cancelled means the user declined or stopped it; ' +
   'approval_expired means nobody approved it in time; not_found means that control is not ' +
-  'visible; screen_unavailable means you cannot see the current window; busy means an earlier ' +
+  'visible; app_unsure means an app has that name but this computer cannot be sure which one, ' +
+  'so never say it is not installed: ask the user to open it, then go on; screen_unavailable means you cannot see the current window; busy means an earlier ' +
   'step failed or is still running, so this one was not tried; live_paused means Live is paused; act_only means keys and ' +
   'window scrolling need the session in Act, so say "I can only press keys or scroll in Act; ' +
   'switch this session to Act." in the language the user speaks; locked means it is a ' +

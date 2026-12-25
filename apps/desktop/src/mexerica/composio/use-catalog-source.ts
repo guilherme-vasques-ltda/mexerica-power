@@ -64,7 +64,6 @@ export function useGoogleService(
 type Stream = {
   /** More of the list is on the server, read when the grid scrolls near its end. */
   hasNext: boolean
-  loading: boolean
   fetchNext: () => void
 }
 
@@ -150,16 +149,15 @@ export function useCatalogSource({
   }
   const loadedPages = remote.only?.length === 0 ? [] : (pages.data?.pages ?? [])
   const stream: Stream = firstLook
-    ? { hasNext: preview.isPending, loading: preview.isFetching, fetchNext: () => {} }
+    ? { hasNext: preview.isPending, fetchNext: () => {} }
     : pagesOn
       ? {
           hasNext: remote.only?.length !== 0 && (pages.hasNextPage || pages.isPending),
-          loading: pages.isFetching,
           fetchNext: () => {
             if (pages.hasNextPage) void pages.fetchNextPage({ cancelRefetch: false })
           },
         }
-      : { hasNext: false, loading: false, fetchNext: () => {} }
+      : { hasNext: false, fetchNext: () => {} }
 
   return {
     indexed,

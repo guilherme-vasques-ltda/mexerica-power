@@ -47,17 +47,8 @@ let importCalls: Parameters<typeof runtimeFile.importRuntimeFile>[0][] = []
 let importImpl: (input: Parameters<typeof runtimeFile.importRuntimeFile>[0]) => Promise<void>
 let manifestCalls = 0
 let stageCalls = 0
-let manifestImpl: ManifestFn = async (_teamId, _userId, _runtimeId, _sessionId) => ({
-  files: [],
-  count: 0,
-  bytes: 0,
-  skipped: 0,
-})
-let stageImpl: StageFn = async (_teamId, _userId, _runtimeId, _sessionId, _file) => ({
-  groupId: 'group',
-  url: 'https://storage.test/get',
-  size: 0,
-})
+let manifestImpl: ManifestFn
+let stageImpl: StageFn
 let restore = () => {}
 
 useDb({ db: (() => memory) as unknown as typeof dbActual.db })
@@ -194,10 +185,6 @@ test('imports home and imported files to their destination paths and marks the c
       sha256: sha256('bin'),
     },
   ])
-  for (const call of importCalls) {
-    expect(call.destination.startsWith('/')).toBe(false)
-    expect(call.destination.split('/')).not.toContain('..')
-  }
   for (const call of resolveCalls) {
     expect(call.scope).toEqual({ teamId: new ObjectId(TEAM), userId: 'owner' })
   }

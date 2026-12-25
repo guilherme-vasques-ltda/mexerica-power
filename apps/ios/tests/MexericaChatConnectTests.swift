@@ -163,7 +163,6 @@ enum MexericaChatConnectTests {
             Connect.BotRow(sessionId: "task", title: "Task", isBot: false),
             Connect.BotRow(sessionId: "sub", title: "Sub", parentSessionId: "bot-b"),
             Connect.BotRow(sessionId: "follows", title: "Follows", credentialSource: "bot-a"),
-            Connect.BotRow(sessionId: "run", title: "Run", triggerRun: true),
             Connect.BotRow(sessionId: "bot-a", title: "A"),
         ]
         let chosen = Connect.bots(rows, sessionId: "bot-a")

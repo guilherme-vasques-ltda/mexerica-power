@@ -40,8 +40,7 @@ function applyToDocument(resolved: 'light' | 'dark') {
  * Owns the single source of truth for the app theme and keeps the `html.light`
  * class in sync. Mounted once at the root so the `prefers-color-scheme`
  * listener stays alive for the whole session — that's what makes a "System"
- * preference follow live macOS appearance changes (previously the listener
- * only existed while Settings or a terminal view happened to be mounted).
+ * preference follow live macOS appearance changes.
  */
 export function ThemeProvider({
   children,

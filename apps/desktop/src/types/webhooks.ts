@@ -48,21 +48,4 @@ export type WebhookMutationResult = {
   signingSecret?: string | null
 }
 
-export type WebhookRotateSecretOptions = {
-  graceHours?: number
-}
-
-export type WebhookDeliverySummary = {
-  id: string
-  event: WebhookEvent | null
-  sessionId: string
-  state: 'pending' | 'delivered' | 'skipped' | 'failed'
-  attempts: number
-  status: number | null
-  error: string | null
-  createdAt: string
-  nextAttemptAt: string
-  deliveredAt: string | null
-}
-
 export type WebhookTestResult = { ok: boolean; status: number | null; error: string | null }

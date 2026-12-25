@@ -21,16 +21,6 @@ pub fn validate_bot_token(token: &str) -> anyhow::Result<()> {
     Ok(())
 }
 
-/// Validate agent command
-#[cfg(test)]
-pub fn validate_agent_command(cmd: &str) -> anyhow::Result<()> {
-    let valid = ["kiro", "claude", "codex", "gemini"];
-    if !valid.contains(&cmd) {
-        anyhow::bail!("Agent must be one of: {}", valid.join(", "));
-    }
-    Ok(())
-}
-
 /// Validate channel ID is numeric
 pub fn validate_channel_id(id: &str) -> anyhow::Result<()> {
     if id.is_empty() {
@@ -59,14 +49,6 @@ mod tests {
         assert!(validate_bot_token("token\nnewline").is_err());
         assert!(validate_bot_token("token\ttab").is_err());
         assert!(validate_bot_token("token with space").is_err());
-    }
-
-    #[test]
-    fn validate_agent_command_known_and_unknown() {
-        for agent in &["kiro", "claude", "codex", "gemini"] {
-            assert!(validate_agent_command(agent).is_ok());
-        }
-        assert!(validate_agent_command("invalid").is_err());
     }
 
     #[test]

@@ -643,7 +643,7 @@ struct HomeView: View {
             show(.agent)
         case .runtimes: workspacePage = .runtimes
         case .plugins: workspacePage = .connectors
-        case .automations, .mcp, .mail, .notes, .people, .tower, .vault: mexericaSheet = destination
+        case .automations, .mcp, .mail, .drive, .notes, .people, .tower, .vault: mexericaSheet = destination
         case .switchTeam: showTeamPicker = true
         case .settings: showProfile = true
         case .signOut: session.signOut()
@@ -682,6 +682,9 @@ struct HomeView: View {
                 MexericaMailView(store: mail, openConnectors: { mexericaSheet = nil; workspacePage = .connectors }) { mexericaSheet = nil }
                     .id(ObjectIdentifier(mail))
             }
+        case .drive:
+            MexericaDriveView(token: store.token, teamId: teamId, userId: user.id, capabilities: home.storage) { mexericaSheet = nil }
+                .id(teamId)
         case .notes:
             MexericaNotesView(token: store.token, teamId: teamId, userId: user.id) { mexericaSheet = nil }
         case .people:

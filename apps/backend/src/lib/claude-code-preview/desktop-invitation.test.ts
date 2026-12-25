@@ -4,8 +4,6 @@ import { recheckInvitation } from './desktop-invitation'
 
 import type { Invited } from './desktop-invitation'
 
-// Run with: cd apps/backend && bun test src/lib/claude-code-preview/desktop-invitation.test.ts
-
 const settle = () => new Promise((resolve) => setTimeout(resolve, 30))
 
 let rejections: unknown[] = []

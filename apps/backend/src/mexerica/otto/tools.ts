@@ -11,13 +11,13 @@ import { logEvent } from '@/lib/observability'
 
 import { approvedFirst } from '@/lib/claude-code-preview/preview-tools/local-cua-approval'
 
-import { directChat, directChatDefaults } from '../google-calendar/direct-chat'
+import { directChat, directChatDefaults, PROJECT_BOT } from '../google-calendar/direct-chat'
 import { currentEntry } from '../official-mcp/membership'
 
 import { ottoAvailable } from './availability'
 import { OttoError } from './client'
 import { accountsForBot } from './connections'
-import { accountOut, findDraft, fullDrafts, otto, postView, radarView, scheduled } from './posts'
+import { accountOut, exactDraft, fullDrafts, otto, postView, radarView, scheduled } from './posts'
 import { picker } from './pick'
 import { checkProposal } from './proposal'
 import { ottoConnections, ready } from './store'
@@ -62,7 +62,6 @@ export type OttoToolDeps = {
   direct: DirectChatDeps
   membership: (teamId: string, userId: string) => Promise<number | null>
   otto: OttoDeps
-  now: () => number
 }
 
 const defaults = (): OttoToolDeps => ({
@@ -70,7 +69,6 @@ const defaults = (): OttoToolDeps => ({
   direct: directChatDefaults(),
   membership: currentEntry,
   otto: {},
-  now: Date.now,
 })
 
 const NOT_DIRECT =
@@ -97,7 +95,11 @@ function handler(ctx: PreviewToolContext, deps: OttoToolDeps, name: string, run:
   return async (args: Record<string, unknown>): Promise<ToolResult> => {
     const direct = await directChat(ctx, deps.direct)
 
-    if ('problem' in direct || !ctx.turnKey) return toolError(NOT_DIRECT)
+    if ('problem' in direct || !ctx.turnKey) {
+      return toolError(
+        'problem' in direct && direct.problem === PROJECT_BOT ? PROJECT_BOT : NOT_DIRECT,
+      )
+    }
     const membership = await deps.membership(ctx.teamId, ctx.userId)
 
     if (membership === null) return toolError('This person is no longer in the team.')
@@ -107,10 +109,7 @@ function handler(ctx: PreviewToolContext, deps: OttoToolDeps, name: string, run:
       const accounts = await accountsForBot(owner, direct.botId)
 
       if (accounts.length === 0) return toolError(NO_ACCOUNT)
-      const data = await run(
-        { owner, botId: direct.botId, turnKey: ctx.turnKey, accounts, pick: picker(accounts) },
-        args,
-      )
+      const data = await run({ accounts, pick: picker(accounts) }, args)
 
       logEvent('info', 'mexerica.otto.tool', { tool: name, outcome: 'ok' })
 
@@ -180,7 +179,7 @@ export function ottoHandlers(ctx: PreviewToolContext, deps: OttoToolDeps) {
       const args = postArgs.parse(raw)
       const row = call.pick(args.accountId)
 
-      if (!(await findDraft(row, args.postId, o))) {
+      if (!(await exactDraft(row, args.postId, o))) {
         throw new AppError(409, 'otto_not_a_draft', 'Only a draft can be deleted here')
       }
       await otto(row, 'delete_post', { postId: args.postId }, o)

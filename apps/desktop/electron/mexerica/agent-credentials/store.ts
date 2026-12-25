@@ -123,7 +123,6 @@ export function createCredentialStore(dir: () => string, keys: KeyStore, scopeOf
   return {
     list,
     scope: scopeOf,
-    find: (name: string) => list().find((item) => item.name === name),
     /** Saves the rules, and the value when one is given; a rule change alone keeps the value. */
     save: (input: CredentialInput): Promise<void> =>
       serial(async (scope) => {

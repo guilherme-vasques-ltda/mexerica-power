@@ -51,7 +51,6 @@ export type BoxAccountRouteDeps = {
   drivers?: Drivers
   /** The account's machines, also the ones still ending: until gone they may bill and need the key. */
   machinesOn?: (teamId: string, accountId: string) => Promise<string[]>
-  now?: () => Date
 }
 
 export const machinesOnAccount = async (teamId: string, accountId: string) =>
@@ -87,7 +86,6 @@ async function verify(provider: string, key: string, drivers: Drivers) {
 export function createBoxAccountRoutes(deps: BoxAccountRouteDeps = {}) {
   const routes = new Hono<{ Variables: TeamAuthVariables }>()
   const drivers = () => deps.drivers ?? BOX_DRIVERS
-  const now = () => deps.now?.() ?? new Date()
   const machinesOn = deps.machinesOn ?? machinesOnAccount
 
   async function requireAccount(teamId: string, accountId: string): Promise<BoxAccount> {
@@ -119,7 +117,7 @@ export function createBoxAccountRoutes(deps: BoxAccountRouteDeps = {}) {
     if (!canSealBoxKeys())
       throw new AppError(503, 'box_accounts_unavailable', 'This server cannot keep keys yet.')
     await verify(body.provider, body.apiKey, drivers())
-    const at = now()
+    const at = new Date()
     const account: BoxAccount = {
       _id: randomUUID(),
       teamId: c.get('teamId'),
@@ -152,9 +150,9 @@ export function createBoxAccountRoutes(deps: BoxAccountRouteDeps = {}) {
         )
       if (key) {
         await verify(account.provider, key, drivers())
-        await replaceBoxAccountKey(account, key, now())
+        await replaceBoxAccountKey(account, key, new Date())
       }
-      if (changes.label || changes.limits) await updateBoxAccount(account, changes, now())
+      if (changes.label || changes.limits) await updateBoxAccount(account, changes, new Date())
 
       return c.json(boxAccountView((await findBoxAccount(account.teamId, account._id)) ?? account))
     },

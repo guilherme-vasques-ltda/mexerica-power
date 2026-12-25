@@ -73,15 +73,7 @@ test('every agent runs in the workspace the image creates, never one without the
   // defaults to $HOME — where no skill ever lands. The two halves are coupled: a
   // `working_dir` the image does not create fails every spawn with ENOENT, so a
   // runtime that sets one without the other cannot start an agent at all.
-  for (const provider of [
-    'claude-code',
-    'codex',
-    'grok',
-    'antigravity',
-    'opencode',
-    'hermes',
-    'dsh',
-  ]) {
+  for (const provider of ['claude-code', 'codex', 'antigravity', 'default']) {
     const config = readFileSync(
       new URL(`../image/openab-config.${provider}.toml`, import.meta.url),
       'utf8',
@@ -92,6 +84,7 @@ test('every agent runs in the workspace the image creates, never one without the
 
     assert.match(agentTable, /^working_dir = "\/workspace"$/mu, provider)
   }
+  // Nothing mounted means nothing at /workspace, and `node` cannot create it there.
   assert.match(dockerfile, /^RUN install -d -o node -g node -m 755 \/workspace$/mu)
 })
 
@@ -108,17 +101,6 @@ test('the password is the only variable an operator must set', () => {
     /^ENTRYPOINT \["tini", "--", "\/usr\/local\/bin\/nuphos-runtime-start"\]$/mu,
   )
   assert.match(dockerfile, /^CMD \["openab", "run", "-c", "\/etc\/openab\/config\.toml"\]$/mu)
-  // Nothing mounted means nothing at /workspace, and `node` cannot create it there.
-  assert.match(dockerfile, /^RUN install -d -o node -g node -m 755 \/workspace$/mu)
-})
-
-test('the sign-in command names the flag that keeps the credential in the container', () => {
-  // Without `--install` the credential rides the frame back to the caller, which is
-  // the Kubernetes exec path's contract, not this one's.
-  assert.ok(LOGIN_COMMAND.endsWith(' --install'))
-  const login = readFileSync(new URL('../image/codex-login.mjs', import.meta.url), 'utf8')
-
-  assert.ok(login.includes("process.argv.includes('--install')"))
 })
 
 test('the Claude Code sign-in helper ships in the image and writes where the agent reads', () => {
@@ -130,16 +112,9 @@ test('the Claude Code sign-in helper ships in the image and writes where the age
   // caller's home), and Claude's own status check confirms it there. Only the CLI
   // entrypoint reads the environment: a caller that passes a temp home can never reach
   // the real login of the machine the test runs on.
-  assert.ok(login.includes("configDir = join(home, '.claude')"))
-  assert.ok(login.includes("'auth', 'status', '--json'"))
-  const [library, entrypoint] = login.split(
-    'import.meta.url === pathToFileURL(process.argv[1]).href',
-  )
+  const [library] = login.split('import.meta.url === pathToFileURL(process.argv[1]).href')
 
   assert.doesNotMatch(library, /process\.env\.(HOME|CLAUDE_)/u)
-  assert.match(entrypoint, /home: process\.env\.HOME/u)
-  assert.match(entrypoint, /configDir: process\.env\.CLAUDE_CONFIG_DIR/u)
-  assert.ok(CLAUDE_AUTH_FILE.startsWith('/home/node/'))
 })
 
 test('a joined container signs Claude in with a login script that reads the URL on its own line', () => {

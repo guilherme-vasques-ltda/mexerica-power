@@ -38,6 +38,7 @@ struct InstructionVersionsSheet: View {
     let onRestored: (String) -> Void
     @Environment(\.dismiss) private var dismiss
     @State private var confirming = false
+    @State private var deleting = false
 
     var body: some View {
         NavigationStack {
@@ -133,9 +134,22 @@ struct InstructionVersionsSheet: View {
                     .controlSize(.large)
                     .disabled(unsaved || opened.same || model.busy)
                     .accessibilityIdentifier("instruction-version-restore")
+                if model.deletes {
+                    Button("Delete version", role: .destructive) { deleting = true }
+                        .buttonStyle(.borderless)
+                        .frame(minHeight: 44)
+                        .disabled(model.busy)
+                        .accessibilityIdentifier("instruction-version-delete")
+                }
             }
             .padding(20)
             .background(Theme.canvas)
+        }
+        .alert(Text("Delete version \(opened.version.revision)?"), isPresented: $deleting) {
+            Button("Cancel", role: .cancel) {}
+            Button("Delete version", role: .destructive) { Task { await model.delete() } }
+        } message: {
+            Text("Its text is erased for good. The current instructions stay as they are. If another version has the same text, delete it too.")
         }
         .alert(Text("Restore version \(opened.version.revision)?"), isPresented: $confirming) {
             Button("Cancel", role: .cancel) {}
@@ -158,6 +172,7 @@ struct InstructionVersionsSheet: View {
                 switch problem {
                 case .load: Text("Could not load the history")
                 case .restore: Text("Could not restore this version")
+                case .delete: Text("Could not delete this version")
                 case .changed: Text("The instructions changed elsewhere. Check the versions again.")
                 }
             }

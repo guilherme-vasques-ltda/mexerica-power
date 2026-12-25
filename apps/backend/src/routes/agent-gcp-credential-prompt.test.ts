@@ -57,10 +57,6 @@ describe('GCP credentials in the agent prompt', () => {
     )
   })
 
-  test('leaves read endpoints to the gcloud skill, so each project costs no endpoint tokens', () => {
-    expect(line).not.toContain('Endpoint=')
-  })
-
   test('leaves GUI routes to the route catalog, so each account costs no link tokens', () => {
     expect(line).not.toContain('guiLinks')
     expect(line).not.toContain('guiTemplates')

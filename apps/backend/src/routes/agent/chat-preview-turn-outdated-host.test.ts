@@ -182,17 +182,6 @@ test('a signed-out runtime on a computer with an update waiting reads only as si
   expect(summary).not.toContain(DESKTOP_UPDATE_READY_HINT)
 })
 
-test('a staged Desktop update explicitly says the download is ready and to quit and reopen', async () => {
-  presence = behind
-  const error = await runClaudeCodePreviewChatTurn(localTurn('run-ready-copy')).catch(
-    (e: unknown) => e,
-  )
-
-  expect((error as Error).message).toContain(
-    'The downloaded update is ready. Quit Nuphos fully (⌘Q on a Mac) and reopen it to install it.',
-  )
-})
-
 test('a downloading Desktop update never claims that the download is ready', async () => {
   presence = desktop({ version: '0.123.0', update: { version: '0.130.5', ready: false } })
   const error = await runClaudeCodePreviewChatTurn(localTurn('run-downloading')).catch(

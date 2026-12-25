@@ -33,12 +33,3 @@ function subscribe(listener: () => void): () => void {
 export function usePublishEnabled(): boolean {
   return useSyncExternalStore(subscribe, publishEnabled, () => true)
 }
-
-export function resetPublishPreference(): void {
-  try {
-    if (typeof window !== 'undefined') localStorage.removeItem(KEY)
-  } catch {
-    // Storage is unavailable.
-  }
-  for (const listener of listeners) listener()
-}

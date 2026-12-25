@@ -1,4 +1,3 @@
-import type { secretsStatus } from './context'
 import type { ActivityReason, ActivitySink } from './activity'
 import type { ResourceTable } from './resources'
 import type { InstanceKey, InstanceRow, pluginStore } from './store'
@@ -44,7 +43,6 @@ export type LifecycleDeps = {
   manifest: (pluginId: string) => PluginManifest | undefined
   module: (pluginId: string) => PluginModule | undefined
   activity: ActivitySink
-  sealer?: NonNullable<Parameters<typeof secretsStatus>[2]>
   /** Called once an instance is active. Errors are ignored. */
   onActive?: (key: InstanceKey) => Promise<unknown>
   /** Clears what the instance left waiting. A failure keeps it blocked until a later stop clears it. */

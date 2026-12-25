@@ -2,12 +2,12 @@ import { queryOptions, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Loader2, Package } from 'lucide-react'
 import { useState } from 'react'
 
+import { parseAtlasError } from '../../api/errors'
 import { Modal } from '../../components/Modal'
 import { Button } from '../../components/ui/button'
-import { parseAtlasError } from '../../api/errors'
 import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n'
-import { skillProblemText } from '../skill-problem'
+import { useSkillRun } from '../use-skill-run'
 
 import { packsCapabilityQuery } from './capability'
 import { defaultPackSelection, MAX_PACK_NAMES, pendingUpdates, updatable } from './contract'
@@ -53,27 +53,15 @@ export function SkillPacks({
   const waiting = (packs.data ?? []).reduce((sum, pack) => sum + pendingUpdates(pack), 0)
   const [step, setStep] = useState<Step>({ kind: 'list' })
   const [selected, setSelected] = useState<string[]>([])
-  const [pending, setPending] = useState(false)
+  const { pending, run } = useSkillRun((err) => {
+    if (parseAtlasError(err).code === 'skill_pack_review_required') setStep({ kind: 'list' })
+  })
 
   if (!offered) return null
 
   const refresh = async (name: string | null) => {
     await queryClient.invalidateQueries({ queryKey: ['team', teamId, 'mexerica-skill-packs'] })
     onChanged(name)
-  }
-
-  const run = async (title: string, action: () => Promise<void>, updating = false) => {
-    setPending(true)
-    try {
-      await action()
-    } catch (err) {
-      if (parseAtlasError(err).code === 'skill_pack_review_required') {
-        setStep({ kind: 'list' })
-      }
-      toast.apiError(title, err, { safeDescription: (code) => skillProblemText(code, updating) })
-    } finally {
-      setPending(false)
-    }
   }
 
   const choose = (pack: SkillPack) =>

@@ -101,11 +101,6 @@ internal fun QuestionOptions(
     }
 }
 
-/**
- * A multi-select question, or several, as one form (#5257): each question picks its options or
- * "Other" with its words under them, numbered when there are several, and one footer ends the card:
- * Snooze and Dismiss, then "Answer N more" until every question is answered, and Send.
- */
 /** A form's entries, kept across a rotation; keyed on the questions too: an agent can correct an open card, keeping its id. */
 @Composable
 internal fun rememberFormEntries(id: String, questions: List<DecisionQuestion>): SnapshotStateList<FormEntry> =

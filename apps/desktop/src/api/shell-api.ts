@@ -1,9 +1,9 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import type { Plan } from './plan-types.ts'
-import type { K8sWatchEvent, K8sWatchKind } from './watch-types.ts'
+import type { PodExecEvent, SshTerminalEvent } from '../../shared/types/aws-compute.ts'
+import type { PortForwardEvent } from '../../shared/types/navigation.ts'
+import type { Plan } from '../../shared/types/plan-types.ts'
+import type { K8sWatchEvent, K8sWatchKind } from '../../shared/types/watch-types.ts'
 import type { WindowSurface } from './window-shell.ts'
-import type { PodExecEvent, SshTerminalEvent } from '../types/aws-compute.ts'
-import type { PortForwardEvent } from '../types/navigation.ts'
 
 export const shellApi = {
   onSidebarGesture: (callback: (phase: 'begin' | 'end') => void) =>
@@ -43,7 +43,6 @@ export const shellApi = {
   onRuntimeDesktopEvent: (...args: Parameters<typeof window.api.onRuntimeDesktopEvent>) =>
     window.api.onRuntimeDesktopEvent(...args),
   appOpenExternal: (url: string) => window.api.appOpenExternal(url),
-  appOpenSsh: (url: string) => window.api.appOpenSsh(url),
   sshTerminalInput: (id: string, data: string) => window.api.sshTerminalInput(id, data),
   sshTerminalReplay: (id: string) => window.api.sshTerminalReplay(id),
   sshTerminalClose: (id: string) => window.api.sshTerminalClose(id),
@@ -55,7 +54,7 @@ export const shellApi = {
     namespace: string,
     pod: string,
     container: string,
-    opts?: { cols?: number; rows?: number; shell?: string },
+    opts?: { cols?: number; rows?: number },
   ) => window.api.podExecStart(id, context, namespace, pod, container, opts),
   nodeExecStart: (
     id: string,
@@ -71,7 +70,6 @@ export const shellApi = {
   podExecResize: (id: string, cols: number, rows: number) =>
     window.api.podExecResize(id, cols, rows),
   podExecReplay: (id: string) => window.api.podExecReplay(id),
-  podExecClose: (id: string) => window.api.podExecClose(id),
   onPodExecEvent: (cb: (payload: PodExecEvent) => void) => window.api.onPodExecEvent(cb),
   onAgentPlanUpdated: (cb: (payload: { plan: Plan }) => void) => window.api.onAgentPlanUpdated(cb),
   k8sStartPortForward: (...args: Parameters<typeof window.api.k8sStartPortForward>) =>

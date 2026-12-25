@@ -5,13 +5,7 @@ import { config } from '@/config'
 import * as composioClient from '@/lib/composio'
 import { figmaUser } from '@/routes/figma-app'
 
-import {
-  FIGMA_TOOLS,
-  FIGMA_WRITE_TOOLS,
-  executeFigmaTool,
-  figmaTokenRevoked,
-  figmaToolArguments,
-} from './figma'
+import { FIGMA_TOOLS, FIGMA_WRITE_TOOLS, executeFigmaTool, figmaToolArguments } from './figma'
 
 const KEY = 'AbCdEf0123456789'
 const byName = (a: string, b: string) => a.localeCompare(b)
@@ -115,18 +109,6 @@ describe('Figma tool allow-list', () => {
   ])('refuses %s with %j', (tool, args) => {
     expect(() => figmaToolArguments(tool, args)).toThrow()
   })
-})
-
-describe('figmaTokenRevoked', () => {
-  test('recognizes a revoked token', () => {
-    expect(figmaTokenRevoked('{"status":401,"err":"Invalid token"}')).toBe(true)
-  })
-  test.each([['{"status":403,"err":"Forbidden"}'], ['{"status":404}'], ['not json'], [undefined]])(
-    'treats %j as an ordinary failed read',
-    (error) => {
-      expect(figmaTokenRevoked(error)).toBe(false)
-    },
-  )
 })
 
 describe('a failed call', () => {

@@ -170,14 +170,6 @@ export function useWorkspaceShellState() {
     target: JournalChatTarget
     missingNotice?: string
   } | null>(null)
-  const [sidebarAgentPagePendingImport, setSidebarAgentPagePendingImport] = useState<{
-    tabId: string
-    snapshot: AgentSessionSnapshot
-  } | null>(null)
-  const clearSidebarAgentPagePendingImport = useCallback(
-    () => setSidebarAgentPagePendingImport(null),
-    [],
-  )
   // Counter-based seed channel: each push increments `nonce` so the AgentPanel
   // effect refires even when the same link is pushed twice in a row. The
   // counter lives in a ref so consumers can reset the state back to null
@@ -255,9 +247,6 @@ export function useWorkspaceShellState() {
     clearAgentSidebarPendingFork,
     auditChatLocate,
     setAuditChatLocate,
-    sidebarAgentPagePendingImport,
-    setSidebarAgentPagePendingImport,
-    clearSidebarAgentPagePendingImport,
     chatPromptNonceRef,
     pendingChatPromptQueue,
     setPendingChatPromptQueue,

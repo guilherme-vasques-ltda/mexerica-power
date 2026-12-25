@@ -29,9 +29,6 @@ import { isSkybergaVoiceVaultPath } from '@/mexerica/skyberga/voice-vault-privac
 
 import type { MiddlewareHandler } from 'hono'
 
-// Headers that frequently carry tokens / cookies — never put them on a span.
-const REDACTED_HEADERS = new Set(['authorization', 'cookie', 'set-cookie', 'x-api-key'])
-
 function extractIncomingContext(headers: Headers) {
   // Hono's Headers iterator yields lowercase keys, perfect for the
   // case-insensitive getter the W3C propagator expects.
@@ -217,5 +214,3 @@ export const otelHono = (): MiddlewareHandler => {
     })
   }
 }
-
-export { REDACTED_HEADERS }

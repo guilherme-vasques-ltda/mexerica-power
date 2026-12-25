@@ -14,7 +14,6 @@ import type { WorktreeForkRequest } from '../../../mexerica/project-workspaces/c
 import type { UserInfo } from '../../../types'
 import type { AgentProvider, RuntimeInstance, RuntimeQuota } from '../../../types/runtime'
 import type { JournalChatTarget } from '../JournalPanel'
-import type { ActivePlan } from './applyEvent'
 import type { ComposerRecall } from './composerRecall'
 import type { CredentialSelectorControl } from './credentialSections'
 import type { AgentPromptSeed, Message, MessageRating, Tab } from './model'
@@ -30,16 +29,13 @@ type Ref<T> = { current: T }
 // render in AgentPanel and threaded to the slice hooks, extracted handler
 // modules, and view components via `Pick<PanelCtx, …>` subsets.
 export type PanelCtx = {
-  variant: 'panel' | 'page'
   open?: boolean
-  onOpenChange?: (open: boolean) => void
   currentUser?: UserInfo | null
   userName?: string
   teamId?: string
   url?: string
   runtimeUrlRef?: Ref<string | undefined>
   unbound: boolean
-  isSidebarMode: boolean
   visible: boolean
   isTeamAdmin: boolean
   sessionIdProp?: string | null
@@ -75,19 +71,13 @@ export type PanelCtx = {
   focusComposerOnOpen: boolean
   composerDraftId?: string
   newChatDraftId: string
-  hideTranscript: boolean
   openQuestions?: ReplyQuestion[]
   kubeContext?: string | null
   runtimeKubeContextRef?: Ref<string | null | undefined>
   onDockToSidebar?: (snapshot: Tab | null) => void
-  onExpandToPage?: (snapshot: Tab | null, opts?: { newTab?: boolean }) => void
   urlRef: Ref<string | undefined>
   kubeContextRef: Ref<string | null | undefined>
   teamIdRef: Ref<string | undefined>
-  widthVw: number
-  setWidthVw: Dispatch<SetStateAction<number>>
-  dragging: boolean
-  setDragging: Dispatch<SetStateAction<boolean>>
   tabs: Tab[]
   setTabs: Dispatch<SetStateAction<Tab[]>>
   activeId: string
@@ -137,10 +127,7 @@ export type PanelCtx = {
   bypassBySession: Record<string, boolean>
   setBypassBySession: Dispatch<SetStateAction<Record<string, boolean>>>
   defaultPermissionMode: PermissionMode
-  setDefaultPermissionMode: Dispatch<SetStateAction<PermissionMode>>
-  applyDefaultPermissionMode: (mode: PermissionMode) => void
   selectDefaultPermissionMode: (bypass: boolean) => void
-  applyBypass: (sessionId: string, next: boolean) => void
   selectBypassMode: (bypass: boolean) => void
   refreshHistory: () => Promise<void>
   syncTranscriptNow: (tab: Tab) => void
@@ -158,34 +145,20 @@ export type PanelCtx = {
   refreshCredentialSaving: () => void
   refreshCredentialOptions: (opts?: { quiet?: boolean }) => Promise<void>
   updateCredentialSelection: (next: AgentCredentialSelection) => void
-  activePlan: ActivePlan | null
-  canUseJournalPane: boolean
-  journalPaneOpen: boolean
-  setJournalPaneOpen: Dispatch<SetStateAction<boolean>>
-  journalFocus: JournalChatTarget | null
   locateInChat: (target: JournalChatTarget) => boolean
   activePlanCanAct: {
     toolCallId: string
     keepPolling: boolean
   } | null
   dockCurrentSession: () => void
-  expandCurrentSession: (opts?: { newTab?: boolean }) => void
   pendingOpenRef: Ref<string | null>
   startNewChat: () => void
   queueTranscriptSync: (tab: Tab, delayMs: number) => void
   appendTextToStream: (streamId: string, delta: string) => void
-  drainTextBuffer: (streamId: string) => void
   enqueueTextDelta: (streamId: string, delta: string) => void
   flushTextBuffer: (streamId: string) => void
   deferEndUntilTextDrained: (streamId: string, onDrained: () => void) => boolean
   fireStopNotification: (notification: StopNotification, sessionId: string) => void
-  continueTurnAfterClientTools: (payload: {
-    tabId: string
-    sessionId: string
-    title: string
-    messages: Message[]
-    credentialAccess: AgentCredentialSelection
-  }) => Promise<void>
   executeClientToolsAndContinue: (payload: {
     tabId: string
     sessionId: string
@@ -237,8 +210,6 @@ export type PanelCtx = {
     modelHint?: import('../../../api/agent-types').AgentMessageModelHint,
   ) => boolean | Promise<boolean>
   steerQueued: (tabId: string, queuedId: string) => Promise<void>
-  decideAuthorization: (toolCallId: string, decision: AuthorizationDecisionAction) => void
-  resumePermissionTurn: (toolCallId: string, output: Record<string, unknown>) => void
   authorizationContextValue: {
     decide: (toolCallId: string, decision: AuthorizationDecisionAction) => void
     activeToolCallId: string | null
@@ -266,14 +237,12 @@ export type PanelCtx = {
 export type OpeningConversation = { sessionId: string; title: string; unavailable?: true }
 
 export type PanelRenderState = {
-  activeTabIsBlankDraft: boolean
   showingConversationPage: boolean
   homeShown: boolean
   onPanelDragEnter: (e: DragEvent<HTMLDivElement>) => void
   onPanelDragOver: (e: DragEvent<HTMLDivElement>) => void
   onPanelDragLeave: (e: DragEvent<HTMLDivElement>) => void
   onPanelDrop: (e: DragEvent<HTMLDivElement>) => void
-  credentialSelectorControl: CredentialSelectorControl | undefined
   visibleHomeCredentialSelector: CredentialSelectorControl | undefined
   /** The conversation's selection, as its Connect cards change it. */
   conversationCredentialSelector: CredentialSelectorControl | undefined

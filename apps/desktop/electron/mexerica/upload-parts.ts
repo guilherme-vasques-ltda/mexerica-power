@@ -22,7 +22,6 @@ const IDLE_ROUNDS = 3
 export type PartsUpload = {
   teamId: string
   sessionId?: string
-  label?: string
   post: PostTransfer
   slot?: TransferSlot
   /** Kept before the first byte goes, so a later try finds the same place on the server. */
@@ -31,7 +30,6 @@ export type PartsUpload = {
   progress?: (percent: number) => void
   send?: typeof fetch
   wait?: (ms: number) => Promise<unknown>
-  now?: () => number
 }
 
 const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
@@ -144,8 +142,9 @@ export async function uploadInParts(
   entries: LocalEntry[],
   options: PartsUpload,
 ): Promise<TransferGroup> {
-  const { teamId, sessionId, label, post, save, signal, progress, now = Date.now } = options
-  let slot = options.slot && Date.parse(options.slot.expiresAt) > now() ? options.slot : undefined
+  const { teamId, sessionId, post, save, signal, progress } = options
+  let slot =
+    options.slot && Date.parse(options.slot.expiresAt) > Date.now() ? options.slot : undefined
   const total = entries.reduce((sum, { size }) => sum + size, 0)
   const done = new Map<string, number>()
   let last = -1
@@ -165,7 +164,6 @@ export async function uploadInParts(
     if (!slot) {
       const created = await post<CreatedTransfer>(teamId, sessionId, '', {
         direction: 'upload',
-        ...(label ? { label } : {}),
         files: entries.map(({ fileName, relPath, size, contentType }) => ({
           fileName,
           relPath,

@@ -2,14 +2,11 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
-import { loadAllLocalesForTest } from '../../i18n/loadAllLocalesForTest.ts'
-
 import { DEFAULT_DESTINATION } from './contract.ts'
 import { destinationApps, releaseTargets, sharedLine } from './destinations.ts'
 
 import type { DeviceDestination } from './contract.ts'
 
-const MESSAGES = loadAllLocalesForTest()
 const item = (over: Partial<DeviceDestination> = {}): DeviceDestination => ({
   id: 'cal-1',
   title: 'Trabalho',
@@ -49,26 +46,5 @@ test('only Calendar, Reminders and Notes, offered with writes, get a list to che
       { app: 'contacts', platforms: ['macos'], write: true },
     ]),
     ['calendar', 'notes'],
-  )
-})
-
-test('every language has the shared line, the list titles and the not-released reasons', () => {
-  const keys = [
-    'If this calendar is shared, whoever has access sees what the Bot creates.',
-    'If this list is shared, whoever has access sees what the Bot creates.',
-    'Calendars for all your Bots',
-    'Reminder lists for all your Bots',
-    'Notes folders for all your Bots',
-    'This calendar is not released to Bots',
-    'This list is not released to Bots',
-    'This Notes folder is not released to Bots',
-  ]
-
-  for (const [code, messages] of Object.entries(MESSAGES)) {
-    for (const key of keys) assert.ok(messages[key], `${code}: ${key}`)
-  }
-  assert.equal(
-    MESSAGES['pt-BR']['If this calendar is shared, whoever has access sees what the Bot creates.'],
-    'Se este calendário for compartilhado, quem tem acesso vê o que o Bot criar.',
   )
 })

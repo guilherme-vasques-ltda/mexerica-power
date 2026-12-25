@@ -38,7 +38,7 @@ const summary: MeetingSummary = {
 }
 const { body: recorded } = buildMeetingNote({
   title: 'Local meeting',
-  startedAt: '2026-12-22T10:00:00',
+  dateLabel: '22 de dez. de 2026, 10:00',
   durationMs: 600_000,
   transcriptExcerpt: said,
   transcript: [{ speaker: 'Áudio', text: said }],

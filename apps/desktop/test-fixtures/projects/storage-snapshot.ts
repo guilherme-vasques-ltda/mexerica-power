@@ -2,7 +2,6 @@ import { mkdtempSync, realpathSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
-import { localDataCapability } from '../../electron/mexerica/bot-data/guidance.ts'
 import { localData } from '../../electron/mexerica/bot-data/local.ts'
 import { createPrivateRoot } from '../../electron/mexerica/bot-data/private-files.ts'
 
@@ -40,12 +39,10 @@ export async function storageSnapshot() {
           },
         ],
       }))
-    const capability = localDataCapability(true, service().tool)!
-
-    if (!capability.loadSkill('local-data')) throw new Error('Missing guidance')
+    const { tool } = service()
     const save = async (key: string, value: number) =>
       JSON.parse(
-        await capability.tools[0].run(
+        await tool.run(
           {
             op: 'save',
             key,

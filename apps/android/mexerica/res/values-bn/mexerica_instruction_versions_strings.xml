@@ -21,4 +21,8 @@
     <string name="mexerica_instruction_versions_load_failed">ইতিহাস লোড করা যায়নি</string>
     <string name="mexerica_instruction_versions_restore_failed">এই সংস্করণ পুনরুদ্ধার করা যায়নি</string>
     <string name="mexerica_instruction_versions_import">আমদানি করা</string>
+    <string name="mexerica_instruction_versions_delete">সংস্করণ মুছে দিন</string>
+    <string name="mexerica_instruction_versions_delete_title">%1$d সংস্করণ মুছে দেবেন?</string>
+    <string name="mexerica_instruction_versions_delete_failed">এই সংস্করণ মুছে দেওয়া যায়নি</string>
+    <string name="mexerica_instruction_versions_delete_confirm">এর লেখা চিরতরে মুছে যায়। বর্তমান নির্দেশাবলি যেমন আছে তেমনই থাকে। অন্য কোনো সংস্করণে একই লেখা থাকলে সেটিও মুছে দিন।</string>
 </resources>

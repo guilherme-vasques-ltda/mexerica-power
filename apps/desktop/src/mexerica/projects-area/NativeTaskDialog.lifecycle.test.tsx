@@ -191,34 +191,3 @@ test('archiving warns about active routines and offers Done for now', async () =
     await view.close()
   }
 })
-
-test('Archive anyway archives and with nothing active Archive goes straight through', async () => {
-  automations = { loops: 1, triggers: 0 }
-  const view = await render(task({ ...EMPTY }))
-
-  try {
-    await act(() => button(dom.document, 'Archive Job')!.click())
-    await act(() => Promise.resolve())
-    const dialog = warningDialog()!
-
-    await act(() => button(dialog, 'Archive anyway')!.click())
-    await act(() => Promise.resolve())
-    assert.deepEqual(calls.at(-1), ['archive', 'chat-1', true, 'team'])
-  } finally {
-    await view.close()
-  }
-  calls.length = 0
-  automations = { loops: 0, triggers: 0 }
-  const plain = await render(task({ ...EMPTY }))
-
-  try {
-    await act(() => button(dom.document, 'Archive Job')!.click())
-    await act(() => Promise.resolve())
-    assert.deepEqual(
-      calls.map((call) => call[0]),
-      ['get', 'archive'],
-    )
-  } finally {
-    await plain.close()
-  }
-})

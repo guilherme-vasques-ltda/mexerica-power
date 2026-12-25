@@ -2,13 +2,11 @@
 // instant next to the viewer's wall clock; every function takes the zone
 // explicitly so callers (and tests) decide whose clock "your time" means.
 
-import { locale } from '../../i18n/index.ts'
-
 export function viewerTimeZone(): string {
   return Intl.DateTimeFormat().resolvedOptions().timeZone
 }
 
-type ZonedParts = { weekday: string; ymd: string; hm: string }
+type ZonedParts = { ymd: string; hm: string }
 
 const partsFormatters = new Map<string, Intl.DateTimeFormat>()
 
@@ -18,7 +16,6 @@ function zonedParts(instant: Date, timeZone: string): ZonedParts {
   if (!formatter) {
     formatter = new Intl.DateTimeFormat('en-US', {
       timeZone,
-      weekday: 'short',
       year: 'numeric',
       month: '2-digit',
       day: '2-digit',
@@ -32,7 +29,6 @@ function zonedParts(instant: Date, timeZone: string): ZonedParts {
     formatter.formatToParts(instant).find((p) => p.type === type)?.value ?? ''
 
   return {
-    weekday: part('weekday'),
     ymd: `${part('year')}-${part('month')}-${part('day')}`,
     hm: `${part('hour')}:${part('minute')}`,
   }
@@ -58,33 +54,6 @@ export function zoneLabel(timeZone: string, instant: Date): string {
   const offset = utcOffsetLabel(instant, timeZone)
 
   return timeZone === 'UTC' ? offset : `${zonePlace(timeZone)}, ${offset}`
-}
-
-/**
- * "09:00 UTC (17:00 your time)". When the two clocks fall on different dates
- * both sides carry their weekday: "Sun 23:00 UTC (Mon 07:00 your time)".
- * A viewer on UTC just gets "09:00 UTC".
- */
-export function formatUtcAndLocal(instant: Date, timeZone: string): string {
-  const utc = zonedParts(instant, 'UTC')
-  const local = zonedParts(instant, timeZone)
-
-  if (utc.ymd === local.ymd && utc.hm === local.hm) return `${utc.hm} UTC`
-  if (utc.ymd === local.ymd) return `${utc.hm} UTC (${local.hm} your time)`
-
-  return `${utc.weekday} ${utc.hm} UTC (${local.weekday} ${local.hm} your time)`
-}
-
-const UTC_RUN_DATE = new Intl.DateTimeFormat(locale, {
-  timeZone: 'UTC',
-  weekday: 'short',
-  month: 'short',
-  day: 'numeric',
-})
-
-/** A run in a list: "Mon, Sep 28 · 09:00 UTC (17:00 your time)", dated in UTC. */
-export function formatUtcRun(instant: Date, timeZone: string): string {
-  return `${UTC_RUN_DATE.format(instant)} · ${formatUtcAndLocal(instant, timeZone)}`
 }
 
 /**

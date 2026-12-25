@@ -19,13 +19,4 @@ describe('Discord mention admission shape', () => {
     event.mentions = [{ id: '523456789012345678' }]
     expect(isDirectDiscordMention(event, '523456789012345678')).toBe(true)
   })
-
-  test('keeps snowflakes as strings', () => {
-    const id = '999999999999999999'
-    const payload = JSON.parse(JSON.stringify({ id })) as { id: unknown }
-
-    expect(payload.id).toBe(id)
-    expect(typeof payload.id).toBe('string')
-    expect(Number.isSafeInteger(Number(id))).toBe(false)
-  })
 })

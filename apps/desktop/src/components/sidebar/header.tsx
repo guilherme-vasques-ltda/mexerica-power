@@ -19,10 +19,8 @@ import { SidebarHistoryButtons } from './history-buttons'
 import { SidebarToggleButton } from './nav-stack'
 import { TeamSwitcherMenu } from './team-switcher-menu'
 import type { TeamSwitcherActions } from './team-switcher-menu'
-import { SidebarStatsButton } from './SidebarStatsButton'
 
 import type { ChatLookup, HistoryTimeline } from './historyRows'
-import type { SidebarStatsButtonProps } from './SidebarStatsButton'
 import type { AccountSummary, UserInfo } from '../../types'
 import type { BreadcrumbSegment } from '../Toolbar'
 import type { ReactNode } from 'react'
@@ -40,9 +38,7 @@ export function SidebarHeaderBar({
   history,
   chatOf,
   onSearch,
-  stats,
 }: {
-  stats?: SidebarStatsButtonProps
   onToggleCollapse?: () => void
   canGoBack: boolean
   canGoForward: boolean
@@ -60,9 +56,8 @@ export function SidebarHeaderBar({
       <div className="titlebar-no-drag flex items-center titlebar-lead-pad">
         {onToggleCollapse && <SidebarToggleButton collapsed={false} onClick={onToggleCollapse} />}
         {onSearch && <SidebarSearchButton onSearch={onSearch} />}
-        {stats && <SidebarStatsButton {...stats} />}
       </div>
-      <div className={stats ? '[&_button]:w-6' : undefined}>
+      <div>
         <SidebarHistoryButtons
           canGoBack={canGoBack}
           canGoForward={canGoForward}

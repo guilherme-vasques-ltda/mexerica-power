@@ -397,14 +397,6 @@
   background: var(--mx-selected-fill);
 }
 
-.empty-bot-dot {
-  width: 7px;
-  height: 7px;
-  border-radius: 999px;
-  background: var(--mx-brand);
-  flex-shrink: 0;
-}
-
 .msg {
   display: flex;
 }

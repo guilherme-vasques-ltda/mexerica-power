@@ -39,6 +39,7 @@ for (const scenario of [
     const bytes = Uint8Array.of(11, 22, 33)
     const calls: string[] = []
     const taken: string[] = []
+    const repeated: boolean[] = []
     const frame = {
       send(_ch: string, event: unknown) {
         assert.ok(isHostEvent(event))
@@ -55,7 +56,8 @@ for (const scenario of [
 
         assert.ok(isPanelRequest({ type: 'cropAck', id: offer.id, accepted }))
         if (delivery.ack(offer.id, accepted)) taken.push(offer.type)
-        assert.equal(delivery.ack(offer.id, true), false, 'an answer counts once')
+        // Checked at the end: `send` swallows what this throws.
+        repeated.push(delivery.ack(offer.id, true), delivery.ack('unknown', true))
       },
     }
     let live = frame
@@ -105,6 +107,7 @@ for (const scenario of [
       if (!['failed upload', 'bad receipt', 'no acknowledgement'].includes(scenario))
         assert.ok(!calls.includes('put'))
     }
+    assert.ok(!repeated.includes(true), 'an answer counts once, and only for a known offer')
     assert.deepEqual(taken, scenario === 'accepted' ? ['cropReady'] : [])
     assert.deepEqual(bytes, new Uint8Array(3))
   })

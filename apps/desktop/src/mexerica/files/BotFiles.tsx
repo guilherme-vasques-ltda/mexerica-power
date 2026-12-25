@@ -29,8 +29,6 @@ import {
 import type { Place } from './FileRows'
 import type { DeletionRequest, StoredFile } from './contract'
 
-export { StorageUsageBar } from './StorageUsageBar'
-
 /** Every file the person can still see, to name what a deletion request would lose. */
 function useKnownFiles(teamId: string, bot: string, enabled: boolean): StoredFile[] {
   const lists = [

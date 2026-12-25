@@ -8,13 +8,13 @@ import { useBergaChatId } from '../berga/queries'
 import { pickerBots } from './picker'
 
 /** The Bots the person may give access to: their own in this team, and their Berga. */
-export function useEligibleBots(teamId: string, userId: string, enabled: boolean) {
+export function useEligibleBots(teamId: string, userId: string) {
   const sessions = agentSessionsQuery(teamId)
   const query = useQuery(
-    { ...sessions, queryKey: [...sessions.queryKey, 'device-apps', userId], enabled },
+    { ...sessions, queryKey: [...sessions.queryKey, 'device-apps', userId] },
     queryClient,
   )
-  const berga = useBergaChatId(enabled ? teamId : undefined)
+  const berga = useBergaChatId(teamId)
   const own = (query.isSuccess ? query.data : []).filter(
     (row) =>
       isBotRow(row) &&

@@ -970,7 +970,6 @@ final class InboxUITests: XCTestCase {
         first.typeText("ap-south")
         shot("18-inbox-two-questions-first-other")
 
-        // The bug itself first, so the parent fails here rather than on this change's own controls.
         other.element(boundBy: 1).tap()
         let fields = app.textFields.matching(identifier: "Your answer")
         XCTAssertTrue(fields.element(boundBy: 1).waitForExistence(timeout: 5), "The second Other… does not open its own box")

@@ -1,10 +1,17 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
+import { atlasError } from '../../api/errors.ts'
+
 import { parseVoiceCapabilities } from './contract.ts'
 import { sendTake, TakeDiscarded } from './dictation-take.ts'
 import { saveModelSelection } from './model-selection.ts'
-import { saveVoiceToText, savedVoiceToText, voiceToTextAccount } from './voice-to-text.ts'
+import {
+  dictationMayWorkAgain,
+  saveVoiceToText,
+  savedVoiceToText,
+  voiceToTextAccount,
+} from './voice-to-text.ts'
 
 import type { VoiceCapabilities, VoiceKey } from './contract.ts'
 import type { TakeDeps } from './dictation-take.ts'
@@ -363,4 +370,48 @@ test('a take cancelled while it turns into WAV for Muse is never sent', async ()
     TakeDiscarded,
   )
   assert.deepEqual(h.sent, ['wav take.webm'])
+})
+
+test('a failed take says whether the same recording may still work', async () => {
+  const again = async (failure: Error, change: Partial<TakeDeps> = {}) => {
+    const { deps, release } = harness('https://a.example')
+    const provider = () => Promise.reject(failure)
+
+    release()
+
+    return dictationMayWorkAgain(
+      await sendTake({ ...deps, provider, ...change }, 't1', file, undefined, () => false).then(
+        () => assert.fail('it was sent'),
+        (err: unknown) => err,
+      ),
+    )
+  }
+  const coded = (code: string) => atlasError({ message: '', code })
+
+  for (const code of [
+    'voice_provider_unreachable',
+    'voice_provider_timeout',
+    'voice_provider_limited',
+    'voice_provider_no_credit',
+    'voice_unreachable',
+    'internal_error',
+  ])
+    assert.equal(await again(coded(code)), true, code)
+  assert.equal(await again(new Error('fetch failed')), true)
+  assert.equal(await again(new Error('HTTP 502')), true)
+
+  for (const code of [
+    'voice_key_missing',
+    'voice_key_invalid',
+    'voice_provider_refused',
+    'voice_recording_too_long',
+    'recording_too_large',
+    'voice_audio_invalid',
+  ])
+    assert.equal(await again(coded(code)), false, code)
+  assert.equal(await again(new DOMException('Unable to decode audio data', 'EncodingError')), false)
+  const other = { account: 'u2@https://a.example', safe: true }
+
+  assert.equal(await again(new Error('not reached'), { signed: Promise.resolve(other) }), false)
+  assert.equal(await again(new Error('not reached'), { signed: Promise.resolve(null) }), false)
 })

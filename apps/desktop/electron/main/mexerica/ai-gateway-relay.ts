@@ -1,10 +1,11 @@
 import { timingSafeEqual } from 'node:crypto'
 import { readFileSync } from 'node:fs'
+import { createServer } from 'node:http'
 import path from 'node:path'
 
-import type { IncomingMessage, ServerResponse } from 'node:http'
+import type { IncomingMessage, Server, ServerResponse } from 'node:http'
 
-/* The pieces of IA do Mexerica's loopback relay that hold no state. */
+/* The pieces of IA do Mexerica's loopback relay that hold no sign-in state. */
 
 const TURN_FOLDER = /^[0-9a-f]{32}$/u
 const MAX_BODY = 16 * 1024 * 1024
@@ -18,6 +19,47 @@ export const sameKey = (given: string, key: string) => {
 
 // eslint-disable-next-line sonarjs/no-hardcoded-ip -- loopback allowlist for the local relay
 export const LOOPBACK = new Set(['127.0.0.1', '::1', '::ffff:127.0.0.1'])
+
+/** A server on this computer's loopback, started by the first `listen`; `fail` answers a relay that threw. */
+export function loopbackServer(
+  relay: (req: IncomingMessage, res: ServerResponse) => Promise<void>,
+  fail: (res: ServerResponse) => void,
+) {
+  let server: Server | undefined
+  let port: Promise<number> | undefined
+
+  return {
+    listen() {
+      port ??= new Promise<number>((resolve, reject) => {
+        const started = createServer((req, res) => {
+          relay(req, res).catch(() => {
+            if (res.headersSent) res.destroy()
+            else fail(res)
+          })
+        })
+
+        started.once('error', (error) => {
+          port = undefined
+          reject(error)
+        })
+        started.listen(0, '127.0.0.1', () => {
+          server = started
+          const address = started.address()
+
+          resolve(typeof address === 'object' && address ? address.port : 0)
+        })
+      })
+
+      return port
+    },
+    close() {
+      server?.close()
+      server?.closeAllConnections()
+      server = undefined
+      port = undefined
+    },
+  }
+}
 
 export function reply(res: ServerResponse, status: number, code: string, message: string) {
   res.writeHead(status, { 'content-type': 'application/json', 'cache-control': 'no-store' })

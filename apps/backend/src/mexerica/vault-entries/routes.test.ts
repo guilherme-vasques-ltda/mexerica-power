@@ -6,8 +6,6 @@ import { useIdentity } from '@/lib/test/doubles/identity'
 
 import type { EntryWrite } from './store'
 
-// Run with: cd apps/backend && bun test src/mexerica/vault-entries/routes.test.ts
-
 const OWNER = '64b5f1c2e4b0a1d2c3e4f5a6'
 const ID = '123e4567-e89b-42d3-a456-426614174000'
 const DEVICE = '223e4567-e89b-42d3-a456-426614174000'

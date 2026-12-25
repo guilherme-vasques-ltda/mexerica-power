@@ -5,8 +5,10 @@ import { desktopCallbackResponse } from '@/lib/desktop-callback-page'
 import { AppError } from '@/lib/errors'
 import { zv } from '@/lib/validate'
 
+import { newBotsChoice } from '../account-bots'
 import { appLink } from '../app-link'
 import { personOnly } from '../calendly/routes'
+import { botAccessChoice } from '../connection-bot-access'
 import { CONNECTION_EFFECTS } from '../connection-policy'
 import { currentEntry } from '../official-mcp/membership'
 import { INBOX } from '../personal-tasks/model'
@@ -19,6 +21,7 @@ import {
   MAX_PROJECTS,
   projectsOf,
   setBot,
+  setNewBots,
   setProjects,
 } from './connections'
 import { startTodoistSweep } from './departures'
@@ -41,7 +44,10 @@ const DESKTOP_RETURN = appLink('todoist-callback')
 const initiator = z.string().min(32).max(128)
 const purpose = z.enum(TODOIST_PURPOSES)
 const oneTime = z.string().min(1).max(256)
-const startBody = z.object({ purpose, initiator }).strict()
+const startBody = z
+  .object({ purpose, initiator, bots: botAccessChoice.optional() })
+  .strict()
+  .refine((body) => !(body.bots && body.purpose === 'sync'))
 const completeBody = z.object({ state: oneTime, code: oneTime, initiator }).strict()
 const todoistId = z.string().min(1).max(64)
 const projectsBody = z
@@ -114,6 +120,8 @@ export function createTodoistRoutes(deps: TodoistDeps = {}) {
 
     return c.json({
       version: 1 as const,
+      /** A new account asks which Bots use it. */
+      botAccess: true as const,
       available: true,
       bots: bots && accountView(bots),
       sync: {
@@ -126,14 +134,14 @@ export function createTodoistRoutes(deps: TodoistDeps = {}) {
     })
   })
 
-  team.post('/start', zv('json', startBody), async (c) =>
-    c.json(
-      await startSignIn(
-        { teamId: c.get('teamId'), userId: c.get('userId'), ...c.req.valid('json') },
-        deps,
-      ),
-    ),
-  )
+  team.post('/start', zv('json', startBody), async (c) => {
+    const { bots, ...body } = c.req.valid('json')
+    const person = { teamId: c.get('teamId'), userId: c.get('userId') }
+
+    return c.json(
+      await startSignIn({ ...person, ...body, ...(bots ? { botAccess: bots } : {}) }, deps),
+    )
+  })
 
   team.post('/complete', zv('json', completeBody), async (c) =>
     c.json(
@@ -156,6 +164,10 @@ export function createTodoistRoutes(deps: TodoistDeps = {}) {
 
   team.put('/projects', zv('json', projectsBody), async (c) =>
     c.json(await setProjects(await owner(c), c.req.valid('json'))),
+  )
+
+  team.put('/new-bots', zv('json', newBotsChoice), async (c) =>
+    c.json(await setNewBots(await owner(c), c.req.valid('json').allowed)),
   )
 
   team.put('/bots/:botId', zv('json', botBody), async (c) =>

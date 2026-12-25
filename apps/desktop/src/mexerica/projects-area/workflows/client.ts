@@ -1,7 +1,7 @@
 // Workflows (MEP-1389) as the app calls them: the same project bridge `projects/client.ts`
 // uses, with operations main turns into workflow routes. Failures keep the HTTP status and the
 // server code so the page says what happened in words.
-import { parseAtlasError } from '../../../api/errors.ts'
+import { ProjectBridgeError, projectRequest as request } from '../project-bridge.ts'
 
 import { isWorkflowId } from './contract.ts'
 import { parseStoppedAutomations } from './parse-repair.ts'
@@ -12,7 +12,6 @@ import {
   parseWorkflowTemplates,
 } from './parse.ts'
 
-import type { ProjectOperation, ProjectResponse } from '../../projects/contract.ts'
 import type {
   RecoverAnswer,
   RunDecision,
@@ -21,46 +20,8 @@ import type {
   WorkflowDraft,
   WorkflowList,
   WorkflowRun,
-  WorkflowsOperation,
   WorkflowTemplate,
 } from './contract.ts'
-
-export class WorkflowsError extends Error {
-  readonly status: number
-  readonly code?: string
-
-  constructor(message: string, status: number, code?: string) {
-    super(message)
-    this.name = 'WorkflowsError'
-    this.status = status
-    this.code = code
-  }
-}
-
-type ProjectsApi = {
-  mexericaProjects(team: string, op: ProjectOperation): Promise<ProjectResponse>
-}
-
-function projectsApi(): ProjectsApi {
-  const api = window.api as ProjectsApi | undefined
-
-  if (!api || typeof api.mexericaProjects !== 'function')
-    throw new WorkflowsError('Projects unavailable', 0)
-
-  return api
-}
-
-async function request(teamId: string, op: WorkflowsOperation): Promise<unknown> {
-  const response = await projectsApi().mexericaProjects(teamId, op)
-
-  if (!response.ok) {
-    const parsed = parseAtlasError(new Error(response.message))
-
-    throw new WorkflowsError(response.message, response.status, parsed.code)
-  }
-
-  return response.value
-}
 
 export async function listWorkflows(teamId: string, projectId: string): Promise<WorkflowList> {
   return parseWorkflowList(await request(teamId, { kind: 'workflows', projectId }))
@@ -84,7 +45,7 @@ export async function listStoppedAutomations(
 function workflowAnswer(value: unknown): Workflow {
   const workflow = parseWorkflow(value)
 
-  if (!workflow) throw new WorkflowsError('Unexpected workflow answer', 0)
+  if (!workflow) throw new ProjectBridgeError('Unexpected workflow answer', 0)
 
   return workflow
 }
@@ -92,13 +53,13 @@ function workflowAnswer(value: unknown): Workflow {
 function runAnswer(value: unknown): WorkflowRun {
   const run = parseWorkflowRun(value)
 
-  if (!run) throw new WorkflowsError('Unexpected workflow answer', 0)
+  if (!run) throw new ProjectBridgeError('Unexpected workflow answer', 0)
 
   return run
 }
 
-const checkedId = (value: string, pattern: (id: unknown) => id is string): string => {
-  if (!pattern(value)) throw new WorkflowsError('Invalid workflow request', 0)
+const checkedId = (value: string): string => {
+  if (!isWorkflowId(value)) throw new ProjectBridgeError('Invalid workflow request', 0)
 
   return value
 }
@@ -121,7 +82,7 @@ export async function setWorkflowEnabled(
     await request(teamId, {
       kind: 'setWorkflowEnabled',
       projectId,
-      workflowId: checkedId(workflowId, isWorkflowId),
+      workflowId: checkedId(workflowId),
       enabled,
     }),
   )
@@ -135,7 +96,7 @@ export async function removeWorkflow(
   await request(teamId, {
     kind: 'removeWorkflow',
     projectId,
-    workflowId: checkedId(workflowId, isWorkflowId),
+    workflowId: checkedId(workflowId),
   })
 }
 
@@ -143,13 +104,13 @@ export async function startWorkflowRun(
   teamId: string,
   projectId: string,
   workflowId: string,
-  options: { input?: string; automationId?: string } = {},
+  options: { automationId?: string } = {},
 ): Promise<WorkflowRun> {
   return runAnswer(
     await request(teamId, {
       kind: 'startWorkflowRun',
       projectId,
-      workflowId: checkedId(workflowId, isWorkflowId),
+      workflowId: checkedId(workflowId),
       ...options,
     }),
   )
@@ -166,7 +127,7 @@ export async function decideWorkflowRun(
     await request(teamId, {
       kind: 'decideWorkflowRun',
       projectId,
-      runId: checkedId(runId, isWorkflowId),
+      runId: checkedId(runId),
       decision,
       ...(version === undefined ? {} : { version }),
     }),
@@ -183,7 +144,7 @@ export async function recoverWorkflowRun(
     await request(teamId, {
       kind: 'recoverWorkflowRun',
       projectId,
-      runId: checkedId(runId, isWorkflowId),
+      runId: checkedId(runId),
       ...answer,
     }),
   )
@@ -198,7 +159,7 @@ export async function pauseWorkflowRun(
     await request(teamId, {
       kind: 'pauseWorkflowRun',
       projectId,
-      runId: checkedId(runId, isWorkflowId),
+      runId: checkedId(runId),
     }),
   )
 }
@@ -212,7 +173,7 @@ export async function resumeWorkflowRun(
     await request(teamId, {
       kind: 'resumeWorkflowRun',
       projectId,
-      runId: checkedId(runId, isWorkflowId),
+      runId: checkedId(runId),
     }),
   )
 }
@@ -226,13 +187,13 @@ export async function cancelWorkflowRun(
     await request(teamId, {
       kind: 'cancelWorkflowRun',
       projectId,
-      runId: checkedId(runId, isWorkflowId),
+      runId: checkedId(runId),
     }),
   )
 }
 
 const hasCode = (code: string) => (error: unknown) =>
-  error instanceof WorkflowsError && error.code === code
+  error instanceof ProjectBridgeError && error.code === code
 
 export const isRepairChanged = hasCode('repair_changed')
 export const isRepairNotOwner = hasCode('repair_needs_owner')
@@ -244,27 +205,27 @@ export const isAutomationNotStopped = hasCode('automation_not_stopped')
 export const isWorkflowCreatorGone = hasCode('workflow_creator_without_access')
 
 export const isWorkflowDisabled = (error: unknown): boolean =>
-  error instanceof WorkflowsError && error.code === 'workflow_disabled'
+  error instanceof ProjectBridgeError && error.code === 'workflow_disabled'
 
 export const isTooManyRuns = (error: unknown): boolean =>
-  error instanceof WorkflowsError && error.code === 'too_many_runs'
+  error instanceof ProjectBridgeError && error.code === 'too_many_runs'
 
 export const isWorkflowOpenRuns = (error: unknown): boolean =>
-  error instanceof WorkflowsError && error.code === 'workflow_has_open_runs'
+  error instanceof ProjectBridgeError && error.code === 'workflow_has_open_runs'
 
 export const isWorkflowInvalidSession = (error: unknown): boolean =>
-  error instanceof WorkflowsError && error.code === 'invalid_session'
+  error instanceof ProjectBridgeError && error.code === 'invalid_session'
 
 export const isWorkflowConflict = (error: unknown): boolean =>
-  error instanceof WorkflowsError &&
+  error instanceof ProjectBridgeError &&
   (error.code === 'conflict' || error.code === 'illegal_transition')
 
 export const isWorkflowForbidden = (error: unknown): boolean =>
-  error instanceof WorkflowsError &&
+  error instanceof ProjectBridgeError &&
   (error.status === 403 || error.code === 'forbidden' || error.code === 'project_people_only')
 
 export const isWorkflowMissing = (error: unknown): boolean =>
-  error instanceof WorkflowsError &&
+  error instanceof ProjectBridgeError &&
   (error.status === 404 ||
     error.code === 'not_found' ||
     error.code === 'project_not_found' ||

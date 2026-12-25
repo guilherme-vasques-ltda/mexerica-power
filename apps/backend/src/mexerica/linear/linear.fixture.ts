@@ -43,11 +43,7 @@ export function fakeLinear() {
     slug: string,
     options: {
       kind?: 'key' | 'oauth'
-      name?: string
-      organizationName?: string
-      urlKey?: string | null
       token?: string
-      viewerId?: string
       rejectStatus?: number | null
       retryAfter?: string | null
       emptyViewer?: boolean
@@ -62,11 +58,11 @@ export function fakeLinear() {
     const account: FakeLinearAccount = {
       kind,
       token,
-      viewerId: options.viewerId ?? `user-${slug}`,
-      name: options.name ?? `Pessoa ${slug}`,
+      viewerId: `user-${slug}`,
+      name: `Pessoa ${slug}`,
       organizationId: `org-${slug}`,
-      organizationName: options.organizationName ?? 'Organizacao Exemplo',
-      urlKey: options.urlKey === undefined ? `exemplo-${slug}` : options.urlKey,
+      organizationName: 'Organizacao Exemplo',
+      urlKey: `exemplo-${slug}`,
       rejectStatus: options.rejectStatus ?? null,
       retryAfter: options.retryAfter ?? null,
       emptyViewer: options.emptyViewer ?? false,

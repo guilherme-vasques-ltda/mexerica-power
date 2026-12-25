@@ -26,8 +26,6 @@ export type GithubAccountRulesView = {
   accounts: GithubAccountOption[]
   status: GithubAccountRulesStatus
 }
-export const githubAccountRulesPath = (teamId: string) =>
-  `/teams/${encodeURIComponent(teamId)}/mexerica/github-account-rules`
 
 /** An older server, the server switch off, or a member who may not read it: hide the section. */
 export function githubAccountRulesUnavailable(error: unknown): boolean {

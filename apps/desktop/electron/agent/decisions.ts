@@ -6,6 +6,7 @@ import type {
   ToolApprovalDetails,
   ToolApprovalIdentity,
   ToolApprovalResult,
+  DecisionAnswer,
 } from '../../src/api/agent-chat-types.ts'
 
 const EXPLAIN_TIMEOUT_MS = 75_000
@@ -93,19 +94,6 @@ export function snoozeDecision(
     `/agent/conversations/${encodeURIComponent(sessionId)}/decisions/${encodeURIComponent(requestId)}/snooze${teamQuery(teamId)}`,
     { until },
   )
-}
-
-/** A person's answer to a question: the server wakes the asking agent with it; no message is sent. */
-export type DecisionAnswer = {
-  choices?: string[]
-  text?: string
-  questions?: { choices?: string[]; text?: string }[]
-  /** Given in the Inbox: its record in the chat says so. */
-  answeredIn?: 'inbox'
-  /** Mexerica: the earlier question whose answer Berga suggested and the person confirmed. */
-  suggestedFrom?: string
-  /** Mexerica: the revision of the question it answers, as the card showed it. */
-  revision?: number
 }
 
 export function answerDecision(

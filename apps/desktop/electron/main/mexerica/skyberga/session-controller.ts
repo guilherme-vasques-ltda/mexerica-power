@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 1855] -- Keep generation changes, approval, and dispatch in one state machine. */
+/* eslint max-lines: ["error", 1870] -- Keep generation changes, approval, and dispatch in one state machine. */
 import { randomUUID } from 'node:crypto'
 import { isDeepStrictEqual } from 'node:util'
 
@@ -75,6 +75,9 @@ import type { DraftCheck, StepBinding } from './step-draft.ts'
 export type SessionOwner = Pick<SkybergaGrant, 'deviceId' | 'userId' | 'conversationId'>
 export type PauseReason = Extract<SessionSnapshot, { state: 'paused_human' }>['pauseReason']
 type Summary = Extract<SessionSnapshot, { state: 'stopped' }>['summary']
+/** Requests in a row nobody answered, from which the session waits for Continue. */
+const MAX_UNANSWERED = 2
+
 type Mode = SkybergaGrant['mode']
 type Timer = ReturnType<typeof setTimeout> | number
 type Recipient = { id: string; name: string }
@@ -234,6 +237,7 @@ export class SkybergaSessionController {
   private lastGrant: SkybergaGrant | null = null
   private approval?: Approval
   private approvalTimer?: Timer
+  private unanswered = 0
   private cropTimer?: Timer
   private readonly pins: StoredPin[] = []
   private pendingPin?: PendingCapture
@@ -818,6 +822,7 @@ export class SkybergaSessionController {
       this.openedByPerson = true
       this.decision = { ...settings }
       this.summary = emptySummary()
+      this.unanswered = 0
       this.recipient = undefined
       this.pointAnswer = undefined
       this.advance()
@@ -857,6 +862,7 @@ export class SkybergaSessionController {
 
           return denied(blocked ?? 'busy_human')
         }
+        this.unanswered = 0
         this.advance()
         this.publish('idle', 'none')
         break
@@ -1385,6 +1391,7 @@ export class SkybergaSessionController {
     if (!approval || this.state?.state !== 'awaiting_approval') return denied('approval_invalid')
     const result = this.slot.respond(input)
 
+    if (result === 'denied' || result === 'reobserve') this.unanswered = 0
     if (result === 'denied') this.pause('approvalDeclined')
     else if (result === 'reobserve') {
       this.summary.approved++
@@ -1588,7 +1595,14 @@ export class SkybergaSessionController {
     const decision = await answer
 
     if (job.done || signal.aborted) return
-    if (decision === 'approval_expired') return this.failJob(job, decision)
+    if (decision === 'approval_expired') {
+      // Nobody answered: only this step ends, with nothing sent. Other work goes on, until nobody
+      // answers again: then it waits for the person instead of asking on and on.
+      this.failJob(job, decision)
+      if (++this.unanswered === MAX_UNANSWERED) this.pause('approvalExpired')
+
+      return
+    }
     if (decision !== 'reobserve') return
     const reobserveGate = this.admit(initial.intent)
 
@@ -1790,11 +1804,6 @@ export class SkybergaSessionController {
 
     const result = this.actionFailure(job.intent, reported, false)
 
-    // Nobody answered: only this step ends, with nothing sent. Other work goes on.
-    if (error === 'approval_expired') {
-      this.slot.revoke()
-      this.clearApproval()
-    }
     this.endFailed(job, result, error)
   }
 

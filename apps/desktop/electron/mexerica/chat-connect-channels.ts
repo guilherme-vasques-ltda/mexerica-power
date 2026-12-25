@@ -68,8 +68,12 @@ export const chatConnectChannels = {
   ...calendlyChannels,
   ...linearChannels,
   ...todoistChannels,
-  'mexerica:todoistStart': (_e: unknown, teamId: string, purpose: TodoistPurpose) =>
-    startTodoist(teamId, purpose).then(openExternal),
+  'mexerica:todoistStart': (
+    _e: unknown,
+    teamId: string,
+    purpose: TodoistPurpose,
+    bots?: BotAccessChoice,
+  ) => startTodoist(teamId, purpose, bots).then(openExternal),
   'mexerica:googleCalendarStart': (_e: unknown, teamId: string) =>
     startGoogleCalendar(teamId).then(openExternal),
   'mexerica:googleCalendarAgentStart': (_e: unknown, teamId: string, accountId: string) =>

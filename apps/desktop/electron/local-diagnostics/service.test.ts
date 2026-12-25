@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict'
-import { setImmediate } from 'node:timers/promises'
 import { test } from 'node:test'
+import { setImmediate } from 'node:timers/promises'
 
 import { LocalDiagnosticsService } from './service.ts'
 
-import type { LocalDiagnosticsEvent } from '../../src/api/local-diagnostics-types.ts'
+import type { LocalDiagnosticsEvent } from '../../shared/types/local-diagnostics-types.ts'
 import type { ProcessTable } from './process-system.ts'
 
 const shell = { pid: 42109, ppid: 1, birth: 'a', bornAt: 0, cpuMs: 0, name: 'sh' }
@@ -108,7 +108,7 @@ test('ownerless exec conflict has no output or process authority and pressure wo
   t.after(() => service.dispose())
   service.thermalChanged('critical')
   assert.equal(service.state(owner).pressure.thermal, 'critical')
-  const run = service.register({ source: 'exec', pid: child.pid, sessionId: 'opaque-runtime-id' })
+  const run = service.register({ source: 'exec', pid: child.pid })
 
   run?.output('bind: address already in use\n', 'stderr')
   run?.dispose()
@@ -118,7 +118,6 @@ test('ownerless exec conflict has no output or process authority and pressure wo
 
   assert.equal(state.conflict?.port, undefined)
   assert.ok(state.conflict)
-  assert.equal(JSON.stringify(state).includes('opaque-runtime-id'), false)
   assert.equal(
     ports.listeners.some(({ canTerminate }) => canTerminate),
     false,

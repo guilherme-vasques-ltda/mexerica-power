@@ -1,10 +1,10 @@
 /* eslint-disable max-lines -- the file was at the limit; the choice for all of a person's Bots adds its lines */
 import { agentConversations } from '@/lib/agent/db'
-import { isLiveBotOf } from '@/lib/agent/db/read-state'
 import { db } from '@/lib/db'
 import { AppError } from '@/lib/errors'
 import { logEvent } from '@/lib/observability'
 
+import { ACCOUNT_BOT, takesAccountsOf } from './account-bot'
 import { withTeamRow } from './composio-connection-slots'
 import { normalizeId } from './composio-departure-marks'
 import { teamConnectionsOn } from './composio-team-connections'
@@ -90,21 +90,14 @@ const isDuplicateKey = (error: unknown) =>
 /** Creates the pair index; call before a transaction, where an index cannot be created. */
 export const ensureConnectionPolicyIndexes = () => ensureIndexes()
 
-const FOLLOWS_ALL = {
-  userId: 1,
-  teamId: 1,
-  kind: 1,
-  avatar: 1,
-  archivedAt: 1,
-  madeByOwner: 1,
-} as const
+const FOLLOWS_ALL = { ...ACCOUNT_BOT, madeByOwner: 1 } as const
 
 /** Whether the owner's choice for all their bots reaches this one. */
 export const followsAllBots = (
-  bot: Parameters<typeof isLiveBotOf>[0] & { madeByOwner?: true },
+  bot: Parameters<typeof takesAccountsOf>[0] & { madeByOwner?: true },
   ownerId: string,
   teamId: string,
-) => isLiveBotOf(bot, ownerId, teamId) && bot.madeByOwner === true
+) => takesAccountsOf(bot, ownerId, teamId) && bot.madeByOwner === true
 
 /** The connections a bot uses only through its owner's choice for all their bots. */
 async function openThroughAll(teamId: string, botId: string, session?: ClientSession) {

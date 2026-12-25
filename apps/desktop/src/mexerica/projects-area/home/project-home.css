@@ -28,7 +28,7 @@
   min-height: 52px;
   flex: none;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   border-bottom: 1px solid rgb(var(--color-border));
   padding: 6px 12px;
 }
@@ -63,7 +63,7 @@
 .project-home-title p {
   display: flex;
   align-items: center;
-  gap: 5px;
+  gap: 4px;
   font-size: 12px;
   color: rgb(var(--color-text-secondary));
 }
@@ -123,9 +123,19 @@
   padding: 12px;
   font-size: 13px;
 }
-.project-home-tools > input {
-  min-width: 0;
-  flex: 1;
+/* Beside the list the header does not name the project; the chat's does. */
+.project-home-name {
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  padding: 12px 16px 0;
+  font-size: 12px;
+  color: rgb(var(--color-text-secondary));
+}
+.project-home-name > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .project-home-scroll {
   min-height: 0;
@@ -147,14 +157,14 @@
   gap: 12px;
   margin: 0 auto;
   max-width: 380px;
-  padding: 40px 16px;
+  padding: 32px 16px;
   text-align: center;
   font-size: 13px;
   color: rgb(var(--color-text-secondary));
 }
 .project-home-stack {
   display: grid;
-  gap: 18px;
+  gap: 16px;
 }
 .project-home-stack > nav {
   margin-bottom: 0;
@@ -180,7 +190,7 @@
 .project-rule-sent {
   border-radius: 10px;
   background: rgb(var(--color-appBg));
-  padding: 10px 12px;
+  padding: 8px 12px;
 }
 .project-home-link {
   width: fit-content;
@@ -208,13 +218,15 @@
 }
 .project-work-group h3 {
   display: flex;
+  min-height: 24px;
   align-items: center;
   justify-content: space-between;
-  padding: 4px 8px;
+  padding: 0 8px;
   color: var(--state);
 }
 .project-work-group h3 button {
   display: inline-flex;
+  min-height: 24px;
   align-items: center;
   gap: 4px;
 }
@@ -226,9 +238,11 @@
   align-items: center;
   border-radius: 10px;
 }
-.project-work-group li:hover,
+.project-work-group li:hover {
+  background: var(--color-state-hover);
+}
 .project-work-group li[data-open='true'] {
-  background: rgb(var(--color-appBg));
+  background: var(--color-state-selected);
 }
 .project-work-group li > button:first-child {
   display: grid;
@@ -244,13 +258,22 @@
   white-space: nowrap;
   font-weight: 500;
 }
+/* As wide as a target must be, its dots under the group's number. */
+.project-work-group li > .projects-act {
+  width: 24px;
+  height: 24px;
+  flex: none;
+  margin-inline-end: 4px;
+}
 .project-work-group li > button > span {
   font-size: 12px;
   color: rgb(var(--color-text-secondary));
 }
+/* A row's text lines up with the title over it; its own shape reaches past both. */
 .project-rules {
   display: grid;
   gap: 2px;
+  margin-inline: -8px;
 }
 .project-rules button {
   display: flex;
@@ -263,12 +286,7 @@
   text-align: start;
 }
 .project-rules button:hover {
-  background: rgb(var(--color-appBg));
-}
-.project-rules-drafts {
-  border: 1px dashed rgb(var(--color-border));
-  border-radius: 12px;
-  padding: 10px;
+  background: var(--color-state-hover);
 }
 
 /* One screen at a time. */
