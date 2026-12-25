@@ -420,10 +420,12 @@ export class MexericaClient {
   async getConversation(
     sessionId: string,
     teamId: string,
-    opts?: { omitMessages?: boolean; tail?: number },
+    opts?: { omitMessages?: boolean; tail?: number; live?: boolean },
   ): Promise<ConversationDetail> {
     const q = new URLSearchParams({ teamId })
 
+    // Without it the server waits for the person's computer, up to 3 s when it is asleep.
+    if (!opts?.live) q.set('runtimeState', 'omit')
     if (opts?.omitMessages) q.set('messages', 'omit')
     else q.set('tail', String(opts?.tail ?? 80))
 
