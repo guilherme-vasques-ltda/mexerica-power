@@ -4,6 +4,8 @@ import os from 'node:os'
 import path from 'node:path'
 import { before, mock, test } from 'node:test'
 
+import * as meetings from './unsaved-meetings.ts'
+
 import type * as Bridge from './global-dictation-bridge.ts'
 
 type Sender = {
@@ -156,15 +158,15 @@ test('a meeting counts as unsaved in any window, with the microphone already fre
   const a = sender()
   const b = sender()
 
-  assert.equal(bridge.meetingUnsaved(), false)
+  assert.equal(meetings.meetingUnsaved(), false)
   unsaved(a, true)
   unsaved(b, true)
   assert.deepEqual(await mic(a, 'claim', 'chat'), { ok: true })
   await mic(a, 'release', 'chat')
   unsaved(a, false)
-  assert.equal(bridge.meetingUnsaved(), true)
+  assert.equal(meetings.meetingUnsaved(), true)
   unsaved(b, false)
-  assert.equal(bridge.meetingUnsaved(), false)
+  assert.equal(meetings.meetingUnsaved(), false)
 })
 
 test('a window that crashes, reloads or closes holds no meeting any more', () => {
@@ -173,7 +175,7 @@ test('a window that crashes, reloads or closes holds no meeting any more', () =>
 
     unsaved(a, true)
     a.handlers[event]!()
-    assert.equal(bridge.meetingUnsaved(), false, event)
+    assert.equal(meetings.meetingUnsaved(), false, event)
   }
 })
 
@@ -183,11 +185,11 @@ test('audio kept for a week stops counting, however often it was retried', () =>
   mock.timers.enable({ apis: ['Date'] })
   try {
     unsaved(a, true)
-    mock.timers.tick(bridge.UNSAVED_MEETING_MS - 1)
+    mock.timers.tick(meetings.UNSAVED_MEETING_MS - 1)
     unsaved(a, true)
-    assert.equal(bridge.meetingUnsaved(), true)
+    assert.equal(meetings.meetingUnsaved(), true)
     mock.timers.tick(1)
-    assert.equal(bridge.meetingUnsaved(), false)
+    assert.equal(meetings.meetingUnsaved(), false)
   } finally {
     mock.timers.reset()
     unsaved(a, false)

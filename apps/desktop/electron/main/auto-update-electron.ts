@@ -14,7 +14,7 @@ import {
   shouldAutoInstall,
 } from './auto-update.ts'
 import { taskActivity } from './local-runtime/sleep-prevention-electron.ts'
-import { meetingUnsaved } from './mexerica/global-dictation-bridge.ts'
+import { meetingUnsaved } from './mexerica/unsaved-meetings.ts'
 
 import type { AutoInstallPreferences } from './auto-update.ts'
 

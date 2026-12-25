@@ -21,7 +21,7 @@ before(() => {
   mock.module('./local-runtime/sleep-prevention-electron.ts', {
     namedExports: { taskActivity: { refresh: async () => false } },
   })
-  mock.module('./mexerica/global-dictation-bridge.ts', {
+  mock.module('./mexerica/unsaved-meetings.ts', {
     namedExports: { meetingUnsaved: () => unsaved },
   })
 })
