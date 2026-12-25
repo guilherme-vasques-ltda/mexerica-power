@@ -43,6 +43,7 @@ export function serializeConversationDoc(
     taskCompletionPendingMerges: _taskCompletionPendingMerges,
     taskCompletionUncertainMerges: _taskCompletionUncertainMerges,
     groupPhoto: _groupPhoto,
+    jobStopPoints: _jobStopPoints,
     queueDelivery: _queueDelivery,
     // Send only open requests. Legacy pendingDecision is no longer read or sent.
     pendingDecision: _pendingDecision,

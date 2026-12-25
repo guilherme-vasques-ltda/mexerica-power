@@ -17261,6 +17261,9 @@
                                   "type": "string"
                                 }
                               },
+                              "itemJobs": {
+                                "type": "boolean"
+                              },
                               "notifyMode": {
                                 "type": "string",
                                 "enum": [
@@ -17351,6 +17354,9 @@
                                 "items": {
                                   "type": "string"
                                 }
+                              },
+                              "itemJobs": {
+                                "type": "boolean"
                               },
                               "notifyMode": {
                                 "type": "string",

@@ -44,6 +44,7 @@ export type CreateTriggerInput = {
   expiresAt?: Date
   timeoutSeconds?: number
   stopPoints?: string[]
+  itemJobs?: boolean
   notifyMode?: NotifyMode
   /** Idempotency key: creating again with the same key returns the existing trigger. */
   dedupeKey?: string
@@ -78,6 +79,7 @@ export type UpdateTriggerPatch = {
   timeoutSeconds?: number | null
   /** An empty list removes the points. */
   stopPoints?: string[]
+  itemJobs?: boolean
   notifyMode?: NotifyMode
   /** An empty list removes the rules. */
   payloadFilters?: unknown
@@ -232,6 +234,7 @@ export function serializeTrigger(
     ...rest,
     timeoutSeconds: rest.timeoutSeconds ?? null,
     stopPoints: rest.stopPoints ?? [],
+    itemJobs: rest.itemJobs ?? false,
     ...newsOnlyFields(rest, exposeReadsGate),
     ...(rest.scheduledGate
       ? {

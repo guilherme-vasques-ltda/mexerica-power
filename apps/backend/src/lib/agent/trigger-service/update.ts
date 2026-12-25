@@ -12,6 +12,7 @@ import {
   revokeReadsGateState,
 } from '@/mexerica/scheduled-gate/reads/state'
 import { assertReadsHolder, revokeReadsConsent } from '@/mexerica/scheduled-gate/reads/validate'
+import { assertItemJobsTarget } from '@/mexerica/item-jobs/target'
 import { parsePlaceStart } from '@/mexerica/place-automations/place'
 import { assertAgentKeepsStopPoints, assertStopPointsTarget } from '@/mexerica/stop-points/points'
 import { assertAgentMayArm, humanArmUpdate } from '@/mexerica/trigger-guard'
@@ -73,6 +74,7 @@ export async function updateTrigger(
   assertRepairRevision(trigger, repair)
   await assertTriggerTimeoutTarget(patch.timeoutSeconds, trigger.targetSessionId)
   await assertStopPointsTarget(patch.stopPoints, trigger.targetSessionId)
+  await assertItemJobsTarget(patch.itemJobs, trigger.targetSessionId)
   assertAgentKeepsStopPoints(actor, trigger.stopPoints, patch.stopPoints)
 
   const nextName =
@@ -193,6 +195,8 @@ export async function updateTrigger(
   const stopPointsChanged =
     patch.stopPoints !== undefined &&
     JSON.stringify(patch.stopPoints) !== JSON.stringify(trigger.stopPoints ?? [])
+  const itemJobsChanged =
+    patch.itemJobs !== undefined && patch.itemJobs !== (trigger.itemJobs ?? false)
   const notifyModeChanged =
     patch.notifyMode !== undefined && patch.notifyMode !== (trigger.notifyMode ?? 'always')
   const substantiveChanged =
@@ -203,6 +207,7 @@ export async function updateTrigger(
     expiresAtChanged ||
     timeoutChanged ||
     stopPointsChanged ||
+    itemJobsChanged ||
     notifyModeChanged ||
     filtersChanged ||
     webhookAuthModeChanged ||
@@ -256,6 +261,7 @@ export async function updateTrigger(
       ...(expiresAtChanged && patch.expiresAt ? { expiresAt: patch.expiresAt } : {}),
       ...(timeoutChanged && patch.timeoutSeconds ? { timeoutSeconds: patch.timeoutSeconds } : {}),
       ...(stopPointsChanged && patch.stopPoints?.length ? { stopPoints: patch.stopPoints } : {}),
+      ...(itemJobsChanged && patch.itemJobs ? { itemJobs: true } : {}),
       ...(notifyModeChanged ? { notifyMode: patch.notifyMode } : {}),
       ...(filtersChanged && nextFilters?.length ? { payloadFilters: nextFilters } : {}),
       ...(webhookAuthModeChanged && nextWebhookAuthMode
@@ -276,6 +282,7 @@ export async function updateTrigger(
     if (expiresAtChanged && patch.expiresAt === null) delete updated.expiresAt
     if (timeoutChanged && patch.timeoutSeconds === null) delete updated.timeoutSeconds
     if (stopPointsChanged && !patch.stopPoints?.length) delete updated.stopPoints
+    if (itemJobsChanged && !patch.itemJobs) delete updated.itemJobs
     if (webhookSigningSecretCleared) delete updated.webhookSigningSecret
     if (gateChanged && !nextGate) delete updated.scheduledGate
     if (precheckChanged && !nextPrecheck) delete updated.precheck
@@ -297,6 +304,7 @@ export async function updateTrigger(
     if (expiresAtChanged && patch.expiresAt === null) $unset.expiresAt = true
     if (timeoutChanged && patch.timeoutSeconds === null) $unset.timeoutSeconds = true
     if (stopPointsChanged && !patch.stopPoints?.length) $unset.stopPoints = true
+    if (itemJobsChanged && !patch.itemJobs) $unset.itemJobs = true
     if (precheckChanged && !nextPrecheck) $unset.precheck = true
     if (precheckChanged) $unset.precheckState = true
     if (filtersChanged && !nextFilters?.length) $unset.payloadFilters = true

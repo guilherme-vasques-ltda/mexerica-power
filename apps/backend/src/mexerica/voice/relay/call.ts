@@ -33,6 +33,7 @@ export class RelayCall {
   private opening: AbortController | undefined
   private ended: EndReason | undefined
   private live = false
+  private openMs: number | undefined
   private muted = false
   private seq = 0
   private readonly audio = new CallAudio()
@@ -97,6 +98,7 @@ export class RelayCall {
 
     this.limitAt = this.now() + seconds * 1000
     this.live = true
+    this.openMs = this.now() - this.startedAt
     this.send({
       type: 'ready',
       protocol: RELAY_PROTOCOL,
@@ -270,6 +272,7 @@ export class RelayCall {
       droppedOut: this.audio.droppedOut,
       ...(this.reopened > 0 ? { reopened: this.reopened } : {}),
       unknown: this.unknown,
+      ...(this.openMs === undefined ? {} : { openMs: this.openMs }),
     }
 
     this.options.onEnd(summary, this.audio.evidence)
