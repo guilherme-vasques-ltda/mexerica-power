@@ -24,6 +24,7 @@ import type {
 } from '../../../shared/mexerica/mail-contract'
 import type { MailPlace } from './queries'
 import type { ActionBatch } from './use-mail-actions'
+import type { ReactNode } from 'react'
 
 const SEARCH_DELAY_MS = 350
 
@@ -44,6 +45,26 @@ function useRefreshOnRefusal(scope: MailScope, code: string | undefined) {
     if (code === 'mail_inactive')
       void queryClient.invalidateQueries({ queryKey: mailKeys.state(scope) })
   }, [scope, code])
+}
+
+/** A read that failed, with the way to try it again. */
+function Failure({
+  text,
+  busy,
+  onRetry,
+}: {
+  text: string
+  busy: boolean
+  onRetry: () => Promise<unknown>
+}) {
+  return (
+    <div className="flex items-center gap-2 px-4 py-1" role="status">
+      <p className="min-w-0 flex-1 text-[12px] text-status-warning">{text}</p>
+      <Button size="xs" variant="ghost" disabled={busy} onClick={() => void onRetry()}>
+        {t('Try again')}
+      </Button>
+    </div>
+  )
 }
 
 function SelectionBar({
@@ -101,6 +122,7 @@ export function MessageList({
   searchFilters,
   openKey,
   busy,
+  notices,
   onOpen,
   onAct,
 }: {
@@ -112,6 +134,8 @@ export function MessageList({
   searchFilters: boolean
   openKey: string | null
   busy: boolean
+  /** Accounts of the merged view that show nothing, and why. */
+  notices?: ReactNode
   onOpen: (message: MessageSummary) => void
   onAct: (batches: ActionBatch[], action: MessageAction) => Promise<boolean>
 }) {
@@ -237,10 +261,17 @@ export function MessageList({
           onAct={(action) => void act(action)}
         />
       )}
-      {failed.length > 0 && (
-        <p className="px-4 py-1 text-[12px] text-status-warning" role="status">
-          {t("Couldn't load: {accounts}", { accounts: named(failed) })}
-        </p>
+      {notices}
+      {/* What was loaded stays; this says it may be behind. */}
+      {list.isRefetchError && (
+        <Failure text={describeMailError(code)} busy={list.isFetching} onRetry={list.refetch} />
+      )}
+      {failed.length > 0 && !list.isRefetchError && (
+        <Failure
+          text={t("Couldn't load: {accounts}", { accounts: named(failed) })}
+          busy={list.isFetching}
+          onRetry={list.refetch}
+        />
       )}
       {unsupported.length > 0 && (
         <p className="px-4 py-1 text-[12px] text-status-warning" role="status">

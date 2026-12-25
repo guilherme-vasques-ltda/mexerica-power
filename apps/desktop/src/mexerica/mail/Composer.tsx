@@ -11,6 +11,7 @@ import { t } from '../../i18n'
 
 import { ComposerAttachments } from './ComposerAttachments'
 import { ComposerNotes, ComposerNotice } from './ComposerNotice'
+import { describeMailError } from './errors'
 import { MAIL_LIMITS } from '../../../shared/mexerica/mail-contract'
 import { AccountDot } from './parts'
 import { composerActions } from './use-composer-actions'
@@ -92,18 +93,22 @@ function From({
 export function Composer({
   scope,
   accounts,
+  refusalFor,
   start,
   onClose,
   onFlush,
 }: {
   scope: MailScope
   accounts: MailAccount[]
+  /** Why nothing can be sent from an account, if it cannot. */
+  refusalFor: (accountId: string) => string | undefined
   start: ComposerStart
   onClose: () => void
   onFlush: (saving: Promise<unknown>) => void
 }) {
   const { session, snapshot } = useDraft(scope, start, onFlush)
   const { fields, draft, files, leftOut, busy, unconfirmed, dirty } = snapshot
+  const refusal = refusalFor(fields.accountId)
   const [copies, setCopies] = useState(() => Boolean(fields.cc || fields.bcc))
   const [discarding, setDiscarding] = useState(false)
   const actions = composerActions(scope, session, onClose)
@@ -186,11 +191,21 @@ export function Composer({
         onAdd={(files) => void actions.attach(files)}
         onRemove={(id) => void actions.detach(id)}
       />
+      {refusal && (
+        <p className="shrink-0 text-[12.5px] text-status-warning" role="status">
+          {describeMailError(refusal)}
+        </p>
+      )}
       <div className="flex shrink-0 items-center gap-2">
         {(!draft || draft.state === 'draft') && (
           <Button
             disabled={
-              locked || busy === 'attaching' || unconfirmed || files !== null || !hasRecipient
+              locked ||
+              Boolean(refusal) ||
+              busy === 'attaching' ||
+              unconfirmed ||
+              files !== null ||
+              !hasRecipient
             }
             onClick={() => void actions.send()}
           >

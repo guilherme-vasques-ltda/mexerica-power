@@ -1,7 +1,7 @@
 import { t } from '../../../i18n/index.ts'
 import { wakeupTailLeavesHole } from '../../../lib/runtimeWakeup.ts'
 
-import type { Message } from './model.ts'
+import type { Message, Tab } from './model.ts'
 
 const polling = new Set<string>()
 
@@ -23,6 +23,79 @@ export function singleConversationRead(
     })
 
     return pending
+  }
+}
+
+const WAKEUP_POLL_MS = 4_000
+const FOLLOW_UP_MS = 400
+const LAST_FOLLOW_UP_MS = 1_600
+const FOLLOW_UP_READS_MS = [FOLLOW_UP_MS, 800, LAST_FOLLOW_UP_MS]
+
+type FollowedTab = Pick<Tab, 'streaming' | 'queued' | 'queueHeld' | 'messages'>
+
+const holdsQueued = (tab: FollowedTab) =>
+  !tab.queueHeld && Boolean(tab.queued?.some((item) => !item.failed))
+
+/**
+ * Reads the conversation now, on the regular poll and shortly after it changes, until the
+ * returned function runs. The server announces a queued message just before the runtime takes
+ * it, so a read made on the announcement still finds no run to join: one more follows every
+ * change, and two later ones while a turn is expected.
+ */
+export function scheduleReads(
+  sessionId: string,
+  read: () => Promise<void>,
+  readTab: () => FollowedTab | undefined,
+) {
+  let timer: number | undefined
+  let latest = 0
+  let step = 0
+  let reading = false
+  const idleTab = () => {
+    const tab = readTab()
+
+    return tab?.streaming ? undefined : tab
+  }
+  const readIn = (wait: number) => {
+    window.clearTimeout(timer)
+    timer = window.setTimeout(() => void readAndFollow(), wait)
+  }
+
+  async function readAndFollow() {
+    timer = undefined
+    if (!idleTab()) return
+    reading = true
+    await read()
+    reading = false
+    const tab = idleTab()
+    const wait = FOLLOW_UP_READS_MS[step]
+
+    if (!tab || !wait) return
+    if (step > 0 && !holdsQueued(tab) && tab.messages.at(-1)?.role !== 'user') return
+    step += 1
+    latest = Date.now() + LAST_FOLLOW_UP_MS
+    readIn(wait)
+  }
+
+  const stopChanges = window.api.onAgentChanges((change) => {
+    if (change.sessionId !== sessionId || !idleTab()) return
+    // The read under way may have missed this change: the follow-ups start over after it.
+    step = 0
+    if (reading) return
+    if (timer === undefined) return void readAndFollow()
+    // A burst shares one read, and `latest` keeps a steady stream from postponing it forever.
+    step = 1
+    readIn(Math.min(FOLLOW_UP_MS, Math.max(0, latest - Date.now())))
+  })
+  const opened = idleTab()
+
+  void (opened && holdsQueued(opened) ? readAndFollow() : read())
+  const poll = window.setInterval(() => void read(), WAKEUP_POLL_MS)
+
+  return () => {
+    window.clearInterval(poll)
+    window.clearTimeout(timer)
+    stopChanges()
   }
 }
 
