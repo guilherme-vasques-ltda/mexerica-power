@@ -7,11 +7,9 @@ import { json, parsed, personOnly, unavailable } from '../bot-storage/http'
 
 import { callPages } from './gateway'
 
+import type { SignedInEnv } from '../bot-storage/http'
 import type { MexericaPagesSettings } from '@/config/mexerica-pages'
-import type { AuthVariables } from '@/middleware/auth'
 import type { Context } from 'hono'
-
-type Env = { Variables: AuthVariables }
 
 const pageId = z.uuid()
 const version = z.number().int().positive()
@@ -29,8 +27,8 @@ const change = z.union([
 export function createPagesRoutes(
   settings: () => MexericaPagesSettings = () => config.mexericaPages,
 ) {
-  const app = new Hono<Env>()
-  const ready = (c: Context<Env>) => {
+  const app = new Hono<SignedInEnv>()
+  const ready = (c: Context<SignedInEnv>) => {
     const current = settings()
 
     if (!current) return unavailable()
