@@ -84,7 +84,7 @@ export type HudBodyProps = {
   focusShortcut?: string
   now: () => number
   approvalRef: Ref<ApprovalCardHandle>
-  onApproval: (decision: 'approve' | 'deny', ticketId: string) => void
+  onApproval: (decision: 'approve' | 'deny', ticketId: string) => unknown
   onNoticeAction: (action: HudAction) => void
   onModeAnswer: (accepted: boolean) => void
 }
@@ -92,10 +92,12 @@ export type HudBodyProps = {
 /** What the state asks for, between the header and the composer. Often nothing. */
 export function HudBody(props: HudBodyProps) {
   const { snapshot, view } = props
+  // The card says it when its answer is refused, and that is not about a protected app.
+  const onCard = snapshot?.state === 'awaiting_approval' && props.refused === 'policy_denied'
 
   return (
     <>
-      {props.refused && <RefusedLine error={props.refused} />}
+      {props.refused && !onCard && <RefusedLine error={props.refused} />}
       {snapshot?.state === 'awaiting_approval' && (
         <div className="mx-3 mt-3">
           <ApprovalCard

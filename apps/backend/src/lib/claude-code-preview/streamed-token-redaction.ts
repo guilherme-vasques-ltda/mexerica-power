@@ -136,6 +136,8 @@ function heldBack(emit: (text: string, metadata?: PreviewTextMetadata) => void) 
       // The start of a signed token stays: only one character sent is read again for those.
       if (!held || !onlyOpensKey(held) || TOKEN_STARTS.some((start) => start.startsWith(held)))
         return
+      // More of a key whose beginning is already out waits for the rest of it.
+      if (pendingKeyStart(before + held) < before.length) return
       const word = held
 
       held = ''

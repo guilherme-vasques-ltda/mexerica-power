@@ -173,7 +173,10 @@ export function createPanelVoice(options: PanelVoiceOptions) {
     if (!lost) return
     if (lost.mode === 'wake' && code === 'voice_unavailable') {
       clearTimeout(retry)
-      retry = setTimeout(refresh, options.wakeRetryMs ?? WAKE_RETRY_MS)
+      retry = setTimeout(() => {
+        retry = undefined
+        refresh()
+      }, options.wakeRetryMs ?? WAKE_RETRY_MS)
 
       return
     }
@@ -195,6 +198,7 @@ export function createPanelVoice(options: PanelVoiceOptions) {
     if (!session) return
     close()
     clearTimeout(retry)
+    retry = undefined
     const next: Take = { mode, session: session.id, ending: false }
 
     take = next
@@ -239,7 +243,8 @@ export function createPanelVoice(options: PanelVoiceOptions) {
       if (listenWhilePointing && take?.mode !== 'hold' && options.microphone.granted())
         return void open('point')
     }
-    if (!take && !session.pointing && quick.voiceContinuous && !wakeless) void open('wake')
+    if (!take && !session.pointing && quick.voiceContinuous && !wakeless && !retry)
+      void open('wake')
   }
 
   /** Follows the session, the settings, the work and Live: called whenever one of them changed. */
