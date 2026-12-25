@@ -12,6 +12,7 @@ import { ObjectId } from 'mongodb'
 
 import { config } from '@/config'
 import { agentConversations } from '@/lib/agent/db/shared'
+import { setSessionBypass } from '@/lib/agent/auto-mode/store'
 import { createMessageMetadata } from '@/lib/agent/message-attribution'
 import * as runStore from '@/lib/agent/run-store'
 import { answerPermissionRequest } from '@/lib/claude-code-preview/openab-acp-permission'
@@ -244,6 +245,26 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('a whole turn over own data', () 
       await saveAloneSettings(scope, back)
     }
     expect(await answered('claude-code', 'personal_task_update', edit)).toBe('allow-once')
+  }, 30_000)
+
+  test('codex: with Full Access and "Always ask first", a list asked about beside an open edit asks too', async () => {
+    const list = (tool?: string) =>
+      answered('codex', 'personal_tasks_list', {}, (prompt) => {
+        if (!tool) return
+        const { update } = RUNTIMES.codex(tool, { id: randomUUID(), title: 'Ligar para a Ana' })
+
+        prompt.onAgentUpdate?.(parseToolUpdate('beside', update))
+      })
+
+    await setSessionBypass(sessionId, scope.userId, true)
+    expect(await list('personal_task_update')).toBe('allow_once')
+    await saveAloneSettings(scope, { kind: 'task', ask: true })
+    expect(await list('personal_task_update')).toBeUndefined()
+    expect(await list('personal_task_create')).toBeUndefined()
+    expect(await list('berga_bots')).toBe('allow_once')
+    expect(await list()).toBe('allow_once')
+    await saveAloneSettings(scope, { kind: 'task', ask: false })
+    await setSessionBypass(sessionId, scope.userId, false)
   }, 30_000)
 
   test('an app that cannot undo an edit in My tasks still shows its card, and adds with none', async () => {

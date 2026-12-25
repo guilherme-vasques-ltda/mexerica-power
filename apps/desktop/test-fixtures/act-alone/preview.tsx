@@ -21,6 +21,7 @@ const RENAME = '0b7c3f8e-2d4a-4f6b-9c1e-5a7d9e3b2c10'
 const PERSON = '5a541a44-b285-44ab-9e36-3853c710db68'
 const NOTE = 'ad2fdce1-7342-4fa8-9798-755f7129c0fd'
 const FACE = '7270e93c-2489-482c-8866-ce3debc1facb'
+const TASK = 'c1f1a7a4-5f0e-4a53-9c1d-0d2f6f1b7e55'
 const undone = new Set<string>()
 let settings: AloneSettings = {
   off: false,
@@ -34,12 +35,17 @@ const text = [
   { field: 'body', from: 'Entrega às terças até 7h.', to: 'Entrega às quartas até 8h.' },
 ]
 const face = [{ field: 'face', from: 'Codaba', to: 'Decopon' }]
+const task = [
+  { field: 'priority', from: 'none', to: 'high' },
+  { field: 'due', from: '2026-12-28 09:00', to: '2026-12-29 09:00' },
+]
 const at = (minutesAgo: number) => new Date(Date.now() - minutesAgo * 60_000).toISOString()
 const entries = () =>
   [
     { id: RENAME, title: 'Orçamento da padaria', subject: 'rename', changes: renamed, at: at(4) },
     { id: PERSON, title: 'Ana Souza', subject: 'person', changes: contact, at: at(6) },
     { id: NOTE, title: 'Reunião com a Ana', subject: 'note', changes: text, at: at(9) },
+    { id: TASK, title: 'Pagar o aluguel', subject: 'task', changes: task, at: at(12) },
     {
       id: FACE,
       title: 'Vendas',
@@ -149,6 +155,15 @@ const PARTS = [
       changes: text,
     },
   }),
+  part('personal_task_update', {
+    edited: {
+      area: 'tasks',
+      title: 'Pagar o aluguel',
+      open: '/teams/t1/personal-tasks',
+      acted: { id: TASK, teamId: 't1' },
+      changes: task,
+    },
+  }),
 ]
 
 function Me({ children }: { children: ReactNode }) {
@@ -164,10 +179,11 @@ function Chat() {
     <main className="mx-auto flex max-w-2xl flex-col gap-4 p-8 text-[13px]">
       <Me>
         O e-mail da Ana agora é ana@padariatrigo.example e a entrega passou para quarta até 8h. Muda
-        também o nome desta conversa para Orçamento da padaria.
+        também o nome desta conversa para Orçamento da padaria e passa a tarefa do aluguel para o
+        dia 29, com prioridade alta.
       </Me>
       <div className="flex flex-col gap-2">
-        <p>Pronto, troquei os três. Se algo não ficou como você queria, dá para desfazer aqui.</p>
+        <p>Pronto, troquei tudo. Se algo não ficou como você queria, dá para desfazer aqui.</p>
         {PARTS.map((each) => (
           <ToolPartView key={each.toolCallId} part={each} now={0} />
         ))}
