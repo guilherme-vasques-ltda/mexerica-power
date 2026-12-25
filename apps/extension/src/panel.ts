@@ -653,7 +653,7 @@ async function loadWorkspaceData(teamId: string): Promise<void> {
     await openExistingConversation(bots[0]!.sessionId, teamId)
   } else {
     startFreshConversationState()
-    await refreshModelOptions()
+    void refreshModelOptions()
   }
 }
 
@@ -701,11 +701,8 @@ async function openExistingConversation(sessionId: string, teamId: string): Prom
         waitId: c.waitId,
       }))
   }
-  await refreshModelOptions()
-
-  if (convGen !== conversationLoadGen || activeTeamId !== teamId || activeSessionId !== sessionId) {
-    return false
-  }
+  // Not awaited: the chat shows now, and the model picker fills when its list arrives.
+  void refreshModelOptions()
 
   if (loaded?.activeRun?.streamId) {
     void attachToActiveServerRun(teamId, sessionId, loaded.activeRun.streamId, 0)

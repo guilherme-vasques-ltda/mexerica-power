@@ -17,16 +17,23 @@ import { useVoiceCapabilities } from '../voice/use-voice'
 
 import { BotSettingsDetail } from './BotSettingsDetail'
 
+import type { BotEditorRoute } from './route'
+
 /** Settings → Bots: each Bot with its face, opening its settings right here. */
 export function BotsSettings({
   teamId,
+  opened,
+  onLeave,
   onOpenConversation,
 }: {
   teamId: string
+  /** The Bot Settings was opened on, from its chat or a link: Back returns there, not to the list. */
+  opened?: BotEditorRoute
+  onLeave?: () => void
   onOpenConversation: ((sessionId: string) => void) | undefined
 }) {
   const user = useCurrentUser()
-  const [selected, setSelected] = useState<string | null>(null)
+  const [selected, setSelected] = useState<string | null>(opened?.bot ?? null)
   const rows = useQuery(agentSessionsQuery(teamId), queryClient).data
   const bots = (rows ?? []).filter(
     (row) => isBotRow(row) && row.isOwner !== false && !row.group && row.kind !== 'channel',
@@ -46,7 +53,9 @@ export function BotsSettings({
         teamId={teamId}
         bot={selected}
         user={user}
-        onBack={() => setSelected(null)}
+        {...(opened && onLeave
+          ? { tab: opened.tab, backLabel: t('Back'), onBack: onLeave }
+          : { onBack: () => setSelected(null) })}
         onOpenConversation={onOpenConversation}
       />
     )
@@ -56,7 +65,7 @@ export function BotsSettings({
       <SectionHeader
         title={t('Bot settings')}
         description={t(
-          'Pick a Bot to change its access, computers, credentials, tools, files and WhatsApp here.',
+          'Pick a Bot to change its name, instructions, memory, connections and tools.',
         )}
       />
       {!rows && <p className="text-[13px] text-tertiary">{t('Loading…')}</p>}

@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { useSyncExternalStore } from 'react'
 
 import { runtimeStateOf, subscribeRuntimeStates } from '../../lib/agentRuntimeStates'
@@ -47,7 +48,6 @@ export function GroupBotDetails({
       loading={false}
       owned={owned}
       botState={botState}
-      onEdited={refresh}
       credentials={credentials}
       runtime={runtime}
     />

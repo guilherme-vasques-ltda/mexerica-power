@@ -1,5 +1,9 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { useContext } from 'react'
 import { createPortal } from 'react-dom'
+
+import { FoldedSection } from '../../../mexerica/bot-settings/FoldedSection'
+import { SectionFold } from '../../../mexerica/bot-settings/section-fold'
 
 import { SummaryLayoutActions, SummaryLayoutTitle } from './summaryLayoutContext'
 
@@ -21,9 +25,19 @@ export function SummarySection({
   ref?: Ref<HTMLElement>
   children: ReactNode
 }) {
+  const fold = useContext(SectionFold)
   const layoutTitle = useContext(SummaryLayoutTitle)
   const actionHost = useContext(SummaryLayoutActions)
   const actionTarget = actionHost?.target
+
+  if (fold)
+    return (
+      <FoldedSection ref={ref} title={title} action={action} start={fold}>
+        {header}
+        <div className="flex flex-col gap-0.5">{children}</div>
+      </FoldedSection>
+    )
+
   const portaled = layoutTitle === title && actionTarget && action
   const heading =
     layoutTitle === title ? null : <h3 className="text-[13px] font-medium text-main">{title}</h3>

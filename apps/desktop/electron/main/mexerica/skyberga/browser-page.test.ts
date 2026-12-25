@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import test, { afterEach } from 'node:test'
 
 import { registerOwnOrigins } from '../../../mexerica/own-desktop.ts'
-import { ordinaryPage } from './browser-page.ts'
+import { ordinaryOrigin, ordinaryPage } from './browser-page.ts'
 import { PAYMENT_DOMAINS } from './payment-surfaces.ts'
 
 const shows = (...pages: unknown[]) => ordinaryPage(pages)
@@ -15,6 +15,20 @@ test('an ordinary site and an empty tab are named by the browser', () => {
   assert.equal(shows('http://localhost:8765/'), 'http://localhost:8765/')
   assert.equal(shows('about:blank'), 'about:blank')
   assert.equal(shows('chrome://newtab/'), 'chrome://newtab/')
+})
+
+test('a form only belongs to one known web origin, never a blank tab or an app', () => {
+  assert.equal(ordinaryOrigin(['https://lab.test:8080/form?name=A']), 'https://lab.test:8080')
+  for (const pages of [
+    undefined,
+    [],
+    ['https://lab.test/', 'https://other.test/'],
+    ['https://lab.test/', 'file:///'],
+    ['about:blank'],
+    ['chrome://newtab/'],
+    ['https://vault.bitwarden.com/'],
+  ])
+    assert.equal(ordinaryOrigin(pages), null)
 })
 
 test('a page of the app stays out of reach, alone or beside another page', () => {

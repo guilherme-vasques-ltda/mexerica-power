@@ -222,14 +222,13 @@ export function createMemoryBridge(
 
       return { ok: true, snapshot: outcome.snapshot }
     }
-    // An approval that ran out leaves the session paused; a crop that ran out is erased.
+    // An approval that ran out ends only its step; a crop that ran out is erased.
     if (outcome.error === 'approval_expired')
       publish({
-        ...revoke(current),
-        state: 'paused_human',
-        canResume: true,
+        ...carry(current),
+        state: 'error',
         activity: 'none',
-        pauseReason: 'approvalExpired',
+        error: 'approval_expired',
       })
     if (outcome.error === 'cancelled')
       publish({ ...carry(current), state: 'idle', activity: 'none' })

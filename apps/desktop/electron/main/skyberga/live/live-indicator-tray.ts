@@ -18,9 +18,13 @@ type Live = {
 
 /**
  * A menu bar item on the Mac while Live sends the microphone or the screen, with Stop, so it is
- * seen with the panel hidden. Locking the screen or putting the Mac to sleep stops Live too.
+ * seen when the bar, which shows the same, is not on the screen. Locking the screen or putting the Mac to sleep stops Live too.
  */
-export function installLiveIndicator(live: Live, locale = activeLocaleCode) {
+export function installLiveIndicator(
+  live: Live,
+  locale = activeLocaleCode,
+  barShown: () => boolean = () => false,
+) {
   if (process.platform !== 'darwin') return () => {}
   let tray: electron.Tray | null = null
   let shown = ''
@@ -35,7 +39,7 @@ export function installLiveIndicator(live: Live, locale = activeLocaleCode) {
       })
   }
   const render = (snapshot: LiveSnapshot) => {
-    const view = liveIndicator(snapshot, locale())
+    const view = barShown() ? null : liveIndicator(snapshot, locale())
 
     if (!view) {
       tray?.destroy()

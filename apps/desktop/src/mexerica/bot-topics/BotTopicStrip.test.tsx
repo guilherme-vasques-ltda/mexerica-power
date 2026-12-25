@@ -25,6 +25,12 @@ mock.module('../../components/ui/toast', () => ({
   },
 }))
 
+// The dialog has its own tests; here only whether, and why, the + asks.
+mock.module('./StartTopicDialog', () => ({
+  StartTopicDialog: (props: { refused?: boolean }) =>
+    createElement('div', { role: 'dialog', 'data-refused': String(Boolean(props.refused)) }),
+}))
+
 const dom = new Window()
 
 for (const [key, value] of Object.entries({
@@ -68,10 +74,12 @@ Object.assign(dom, {
 })
 
 const { BotTopicStrip } = await import('./BotTopicStrip')
+const { TopicHeadingBot } = await import('./TopicHeadingBot')
 const { useBotTopicOf, resetBotTopicNotes } = await import('./topicOf')
 const { queryClient } = await import('../../lib/query/client')
 const { rememberOpenedConversation } = await import('../../lib/openedConversation')
 const { createRoot } = await import('react-dom/client')
+const { QueryClientProvider } = await import('@tanstack/react-query')
 
 type Props = Parameters<typeof BotTopicStrip>[0]
 
@@ -85,14 +93,18 @@ async function mount(props: Partial<Props> = {}) {
   const render = (next: Partial<Props>) =>
     act(async () => {
       root.render(
-        createElement(BotTopicStrip, {
-          teamId: 'equipe',
-          bot: 'bot-1',
-          current: 'chat-1',
-          mainChatId: 'chat-1',
-          onOpen: (id: string) => opened.push(id),
-          ...next,
-        }),
+        createElement(
+          QueryClientProvider,
+          { client: queryClient },
+          createElement(BotTopicStrip, {
+            teamId: 'equipe',
+            bot: 'bot-1',
+            current: 'chat-1',
+            mainChatId: 'chat-1',
+            onOpen: (id: string) => opened.push(id),
+            ...next,
+          }),
+        ),
       )
     })
 
@@ -103,7 +115,8 @@ async function mount(props: Partial<Props> = {}) {
 }
 
 const settle = () => act(async () => new Promise((resolve) => setTimeout(resolve, 20)))
-const nav = (container: { querySelector: (s: string) => unknown }) => container.querySelector('nav')
+const nav = (container: { querySelector: (s: string) => unknown }) =>
+  container.querySelector('nav') as HTMLElement | null
 const labels = (container: {
   querySelectorAll: (s: string) => ArrayLike<{ textContent: string }>
 }) =>
@@ -165,17 +178,25 @@ test('the main chat first, then each topic; untitled ones get distinct names', a
   })
   const { container, root } = await mount()
 
-  assert.deepEqual(labels(container), [
-    'Ana FictíciaMain conversation',
-    'Topic 1',
-    'Viagem fictícia',
-    'Topic 3',
-    '',
-  ])
+  assert.deepEqual(labels(container), ['Main', 'Topic 1', 'Viagem fictícia', 'Topic 3', ''])
   const current = container.querySelector('[aria-current="page"]') as unknown as HTMLElement
 
-  assert.match(current.textContent, /Ana Fictícia/)
+  assert.equal(current.textContent, 'Main')
+  // The header above shows the Bot: its name and face are not repeated in the tab.
+  assert.doesNotMatch(nav(container)?.textContent ?? '', /Ana Fictícia/)
+  assert.equal(current.querySelector('img, svg'), null)
   assert.ok(plus(container))
+  await act(() => root.unmount())
+})
+
+test('with no topic yet there is only Main and the +; the header keeps the Bot', async () => {
+  const { container, root } = await mount()
+
+  assert.deepEqual(labels(container), ['Main', ''])
+  await act(async () => {
+    root.render(createElement(TopicHeadingBot, { teamId: 'equipe', bot: 'bot-1' }))
+  })
+  assert.match(container.textContent, /Ana Fictícia/)
   await act(() => root.unmount())
 })
 
@@ -200,6 +221,68 @@ test('+ opens an empty topic of the same Bot and goes there', async () => {
     dom.document.querySelector('[role="status"]')?.textContent,
     'Blank conversation opened',
   )
+  await act(() => root.unmount())
+})
+
+const offering = (capabilities: string[], topics: unknown[] = []) => {
+  listAnswer = async () => ({ topics, capabilities })
+}
+const created = () => calls.filter(([kind]) => kind === 'create').map((call) => call[3])
+const dialog = () => dom.document.querySelector('[role="dialog"]')
+const everything = ['model', 'instructions', 'repick_model']
+
+test('where an untouched topic can change its model, + opens at once from the main chat', async () => {
+  offering(everything)
+  const { container, root } = await mount()
+
+  await act(async () => plus(container).click())
+  await settle()
+
+  assert.equal(dialog(), null)
+  assert.deepEqual(created(), [undefined], 'the main chat is the Bot’s own model, the default')
+  assert.deepEqual(opened, ['topic-new'])
+  await act(() => root.unmount())
+})
+
+test('from a topic, + starts the new one like it', async () => {
+  offering(everything, [{ sessionId: 'topic-a', title: '' }])
+  const { container, root } = await mount({ current: 'topic-a', mainChatId: undefined })
+
+  await act(async () => plus(container).click())
+  await settle()
+
+  assert.equal(dialog(), null)
+  assert.deepEqual(created(), [{ from: 'topic-a' }])
+  await act(() => root.unmount())
+})
+
+test('a model that can no longer be used is asked for, with nothing picked for the person', async () => {
+  offering(everything)
+  createAnswer = async () => {
+    throw new Error(
+      `__ATLAS_API_ERROR__${JSON.stringify({ message: 'server words', code: 'model_unavailable' })}`,
+    )
+  }
+  const { container, root } = await mount()
+
+  await act(async () => plus(container).click())
+  await settle()
+
+  assert.equal(dialog()?.getAttribute('data-refused'), 'true')
+  assert.deepEqual(opened, [])
+  assert.deepEqual(toasts, [])
+  await act(() => root.unmount())
+})
+
+test('a server that takes the model only at creation is still asked before it opens', async () => {
+  offering(['model', 'instructions'], [{ sessionId: 'topic-a', title: '' }])
+  const { container, root } = await mount({ current: 'topic-a', mainChatId: undefined })
+
+  await act(async () => plus(container).click())
+  await settle()
+
+  assert.equal(dialog()?.getAttribute('data-refused'), 'false')
+  assert.deepEqual(created(), [])
   await act(() => root.unmount())
 })
 
