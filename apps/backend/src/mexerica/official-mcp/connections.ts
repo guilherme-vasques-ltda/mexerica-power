@@ -48,8 +48,8 @@ const accountFilter = (input: Account, provider: OfficialMcpProvider) => ({
 
 /**
  * The catalog for one person: every provider, whether it can be used, and their accounts. One with
- * no classified tool, or that waits for the server to name it, is left out unless the person has an
- * account to manage. The oldest account is also sent as `connection` for apps that know one per provider.
+ * no classified tool is left out, since nobody can turn it on, unless the person has an account to
+ * manage. The oldest account is also sent as `connection` for apps that know one per provider.
  */
 export async function listForPerson(input: Person) {
   await ready()
@@ -71,21 +71,20 @@ export async function listForPerson(input: Person) {
     const provider = officialMcpProvider(id)!
     const accounts = connections.filter((row) => row.provider === id).map(connectionView)
 
-    const offered = providerAvailable(provider)
-
-    if (accounts.length === 0 && (!isClassified(provider) || (provider.namedOnly && !offered)))
-      return []
+    if (accounts.length === 0 && !isClassified(provider)) return []
 
     return [
       {
         id,
         name: provider.name,
-        available: offered,
+        available: providerAvailable(provider),
         broadOnly: provider.broadOnly,
         /** A new account asks which Bots use it. */
         botAccess: true as const,
         ...(provider.loopback ? { desktopOnly: true } : {}),
-        ...(id === 'titanos' && privateMediaEnabled() && offered ? { privateMedia: true } : {}),
+        ...(id === 'titanos' && privateMediaEnabled() && providerAvailable(provider)
+          ? { privateMedia: true }
+          : {}),
         ...(accounts[0] ? { connection: accounts[0] } : {}),
         connections: accounts,
       },

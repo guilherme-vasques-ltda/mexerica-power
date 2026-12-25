@@ -5601,7 +5601,7 @@
   "Listing metric descriptors…": "Mencantumkan deskriptor metrik…",
   "Listing metrics in this region…": "Memuat daftar metrik di region ini…",
   "Lists": "Daftar",
-  "Lists the boards in the Trello workspaces you choose. Read only.": "Menampilkan papan di ruang kerja Trello yang Anda pilih. Hanya baca.",
+  "Boards, lists and cards in the Trello workspaces you choose. Your Bots can create and change them.": "Papan, daftar, dan kartu di ruang kerja Trello yang Anda pilih. Bot Anda dapat membuat dan mengubahnya.",
   "Live": "Live",
   "Live Pods": "Pod aktif",
   "Live call": "Panggilan langsung",

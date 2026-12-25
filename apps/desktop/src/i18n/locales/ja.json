@@ -5601,7 +5601,7 @@
   "Listing metric descriptors…": "メトリクス記述子を取得中…",
   "Listing metrics in this region…": "このリージョンのメトリクスを一覧表示中…",
   "Lists": "リスト",
-  "Lists the boards in the Trello workspaces you choose. Read only.": "選択したTrelloワークスペースのボードを一覧表示します。読み取り専用。",
+  "Boards, lists and cards in the Trello workspaces you choose. Your Bots can create and change them.": "選択したTrelloワークスペースのボード、リスト、カード。Botが作成や変更を行えます。",
   "Live": "ライブ",
   "Live Pods": "稼働中の Pod",
   "Live call": "ライブ通話",

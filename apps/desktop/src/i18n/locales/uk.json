@@ -5601,7 +5601,7 @@
   "Listing metric descriptors…": "Перелік дескрипторів показників…",
   "Listing metrics in this region…": "Перелік показників у цьому регіоні…",
   "Lists": "списки",
-  "Lists the boards in the Trello workspaces you choose. Read only.": "Показує дошки у вибраних вами робочих просторах Trello. Лише читання.",
+  "Boards, lists and cards in the Trello workspaces you choose. Your Bots can create and change them.": "Дошки, списки й картки у вибраних вами робочих просторах Trello. Ваші Боти можуть створювати та змінювати їх.",
   "Live": "Жити",
   "Live Pods": "Живі стручки",
   "Live call": "Живий дзвінок",

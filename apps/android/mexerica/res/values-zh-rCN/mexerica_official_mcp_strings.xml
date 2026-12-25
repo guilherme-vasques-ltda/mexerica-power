@@ -35,7 +35,7 @@
     <string name="mexerica_official_mcp_text_bling">Bling 中的商品、库存、订单、发票和账单。只读。</string>
     <string name="mexerica_official_mcp_text_monid">Monid 中的工具目录、价格和余额。只读。</string>
     <string name="mexerica_official_mcp_text_clerk">您的 Clerk 工作区中的应用。只读。</string>
-    <string name="mexerica_official_mcp_text_trello">列出你所选 Trello 工作区中的看板。只读。</string>
+    <string name="mexerica_official_mcp_text_trello">你所选 Trello 工作区中的看板、列表和卡片。你的 Bot 可以创建和更改它们。</string>
     <string name="mexerica_official_mcp_off">尚未开启</string>
     <string name="mexerica_official_mcp_ask">管理此服务器的人还需要开启 %1$s。复制请求并发给对方。之后，你可以在这里用自己的账号登录。</string>
     <string name="mexerica_official_mcp_request">请在我们的 Mexerica 服务器上开启 %1$s，这样我就能用自己的账号登录。</string>

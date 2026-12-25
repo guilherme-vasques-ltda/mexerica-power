@@ -16,17 +16,42 @@ export const trelloProviders = {
     register: `${AUTHORIZATION_SERVER}/${TENANT}/dcr/register`,
     revoke: `${AUTHORIZATION_SERVER}/oauth/revoke`,
     issInResponse: false,
-    // Writing, members, Inbox and Planner have scopes of their own, never asked for.
-    scopes: ['read:board:trello', 'offline_access'],
+    // Every scope the server publishes. The person may leave some out on Atlassian's page.
+    scopes: [
+      'offline_access',
+      'read:me',
+      'read:account',
+      'read:board:trello',
+      'write:board:trello',
+      'read:organization:trello',
+      'write:organization:trello',
+      'read:member:trello',
+      'read:member.inbox:trello',
+      'write:member.inbox:trello',
+      'read:member.planner:trello',
+      'write:member.planner:trello',
+    ],
     broadOnly: false,
-    namedOnly: true,
-    // github.com/atlassian/trello-mcp-server, skills/trello-use: each tool runs the operation named
-    // in `action`, so only the ones that list boards are allowed.
-    readTools: new Set(['trelloReadBoard']),
-    dispatchTool: {
-      name: 'trelloReadBoard',
-      argument: 'action',
-      local: new Set(['list', 'list_by_workspace']),
-    },
+    // github.com/atlassian/trello-mcp-server (README and skills/trello-use), read on 2026-12-25.
+    // Atlassian splits reading and writing by tool, and offers no permanent deletion.
+    readTools: new Set([
+      'trelloReadBoard',
+      'trelloReadCard',
+      'trelloReadChecklist',
+      'trelloReadInbox',
+      'trelloReadList',
+      'trelloReadMember',
+      'trelloReadPlanner',
+      'trelloReadWorkspace',
+      'trelloSearch',
+    ]),
+    writeTools: new Set([
+      'trelloWriteBoard',
+      'trelloWriteCard',
+      'trelloWriteChecklist',
+      'trelloWriteInbox',
+      'trelloWriteList',
+      'trelloWritePlanner',
+    ]),
   },
 } satisfies Record<string, OfficialMcpProvider>

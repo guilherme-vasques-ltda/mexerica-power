@@ -5601,7 +5601,7 @@
   "Listing metric descriptors…": "กำลังแสดงรายการตัวอธิบายเมตริก…",
   "Listing metrics in this region…": "กำลังแสดงรายการเมตริกในภูมิภาคนี้…",
   "Lists": "รายการ",
-  "Lists the boards in the Trello workspaces you choose. Read only.": "แสดงรายการบอร์ดในพื้นที่ทำงาน Trello ที่คุณเลือก อ่านอย่างเดียว",
+  "Boards, lists and cards in the Trello workspaces you choose. Your Bots can create and change them.": "บอร์ด รายการ และการ์ดในพื้นที่ทำงาน Trello ที่คุณเลือก Bot ของคุณสร้างและแก้ไขได้",
   "Live": "สด",
   "Live Pods": "Pod ที่ทำงานอยู่",
   "Live call": "โทรสด",

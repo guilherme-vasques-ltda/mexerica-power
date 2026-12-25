@@ -5,13 +5,14 @@ import { ObjectId } from 'mongodb'
 import { config } from '@/config'
 import { agentConversations } from '@/lib/agent/db/shared'
 import { revokeDepartedMember } from '@/lib/byos/departing-member'
-import { closeDb, connectDb } from '@/lib/db'
+import { closeDb, connectDb, db } from '@/lib/db'
 import { errorHandler } from '@/lib/errors'
 import { teams } from '@/lib/identity/shared'
 
 import { botPacksForTurn } from '../bot-packs/context'
 import { eraseBotPacks, mongoPackStore } from '../bot-packs/store'
 import { botPacksToolModule } from '../bot-packs/tools'
+import { mongoConnectionPolicyStore } from '../connection-policy-store'
 
 import { officialMcpProviders } from './availability'
 import {
@@ -36,6 +37,7 @@ import { mediaAccess } from './titanos-upload-route'
 import { accessTokenFor } from './tokens'
 
 import type { PackStates } from '../bot-packs/model'
+import type { ConnectionEffect } from '../connection-policy'
 import type { OfficialMcpPending } from './store'
 import type { AgentRef } from '@/lib/agents/identity'
 import type { PreviewToolContext } from '@/lib/claude-code-preview/preview-tool-context'
@@ -43,7 +45,7 @@ import type { McpProxyFetch } from '@/lib/mcp/proxy'
 
 const helium = OFFICIAL_MCP_PROVIDERS.helium10
 const titanos = OFFICIAL_MCP_PROVIDERS.titanos
-const { conty, himetrica, dinzo, monid } = OFFICIAL_MCP_PROVIDERS
+const { conty, himetrica, dinzo, monid, trello } = OFFICIAL_MCP_PROVIDERS
 const teamId = new ObjectId().toHexString()
 const userId = new ObjectId().toHexString()
 const otherId = new ObjectId().toHexString()
@@ -161,9 +163,14 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('official MCP sign-in on MongoDB'
     fake = fakeProvider(helium)
     titanosFake = fakeProvider(titanos)
     newProviders = new Map(
-      [conty, himetrica, dinzo, monid].map((provider) => [provider.issuer, fakeProvider(provider)]),
+      [conty, himetrica, dinzo, monid, trello].map((provider) => [
+        provider.issuer,
+        fakeProvider(provider),
+      ]),
     )
     newProviders.set(new URL(monid.resource).origin, newProviders.get(monid.issuer)!)
+    for (const url of [trello.resource, trello.issuer])
+      newProviders.set(new URL(url).origin, newProviders.get(trello.issuer)!)
   })
 
   afterEach(async () => {
@@ -180,8 +187,8 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('official MCP sign-in on MongoDB'
     test('the new cards are listed without a grant even when sign-in is unavailable', async () => {
       const catalog = await listForPerson({ teamId, userId })
 
-      expect(catalog.slice(-3)).toEqual(
-        [conty, himetrica, dinzo].map(({ id, name, broadOnly }) => ({
+      expect(catalog.slice(-4)).toEqual(
+        [conty, himetrica, dinzo, trello].map(({ id, name, broadOnly }) => ({
           id,
           name,
           broadOnly,
@@ -211,6 +218,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('official MCP sign-in on MongoDB'
         'conty',
         'himetrica',
         'dinzo',
+        'trello',
       ])
       config.mexericaOfficialMcp = { ...named, providers: [], encryptionKey: undefined }
       expect(officialMcpProviders()).toEqual([])
@@ -759,6 +767,36 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('official MCP sign-in on MongoDB'
       }
     })
 
+    test('Trello: an allowed Bot reads and writes, within the choice saved for it', async () => {
+      await seed()
+      config.mexericaOfficialMcp.providers = ['trello']
+      const upstream = newProviders.get(trello.issuer)!
+      const person = { teamId, userId, provider: trello.id }
+      const account = await connect(trello)
+      const asBot = app({ userId, sessionId: bot })
+      const run = (name: string) => asBot(call(name), `trello/${account.id}`)
+      const pair = { teamId, botId: bot, connection: 'official-mcp:trello' }
+      const choose = (effects: ConnectionEffect[], revision: number) =>
+        mongoConnectionPolicyStore.save(pair, { mode: 'selected', effects }, revision, userId)
+
+      expect((await run('trelloWriteCard')).status).toBe(403)
+      await setAccountBot({ ...person, connection: account.id, botId: bot, allowed: true })
+      expect((await run('trelloReadCard')).status).toBe(200)
+      expect((await run('trelloWriteCard')).status).toBe(200)
+      expect(await (await run('trelloDeleteCard')).json()).toMatchObject({
+        error: { code: -32001 },
+      })
+      expect(upstream.state.mcpBodies).toHaveLength(2)
+
+      await choose(['read'], 0)
+      expect((await run('trelloReadCard')).status).toBe(200)
+      expect((await run('trelloWriteCard')).status).toBe(403)
+      await choose(['read', 'create', 'edit'], 1)
+      expect((await run('trelloWriteCard')).status).toBe(200)
+      expect(upstream.state.mcpBodies).toHaveLength(4)
+      await db().collection('mexerica_connection_policies').deleteMany({ teamId })
+    })
+
     for (const [provider, scope, read, write] of [
       [conty, 'campaigns:read', 'listar_campanhas', 'criar_campanha'],
       [himetrica, 'mcp', 'get_analytics', 'create_funnel'],
@@ -812,94 +850,6 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('official MCP sign-in on MongoDB'
         ).toBe(200)
       })
     }
-
-    test('Trello: boards of the granted account only, then permission refused, disconnect and list', async () => {
-      await seed()
-      const { trello } = OFFICIAL_MCP_PROVIDERS
-      const upstream = fakeProvider(trello)
-      const listed = async (user = userId) =>
-        (await listForPerson({ teamId, userId: user })).find(({ id }) => id === 'trello')
-      const boards = (action: string, name = 'trelloReadBoard') => ({
-        ...call(name),
-        params: { name, arguments: { action } },
-      })
-
-      for (const key of [trello.issuer, 'https://auth.atlassian.com', 'https://mcp.trello.com'])
-        newProviders.set(key, upstream)
-      expect(await listed()).toBeUndefined()
-      await expect(
-        startSignIn({ teamId, userId, provider: 'trello', initiator }, deps()),
-      ).rejects.toMatchObject({ code: 'official_mcp_unavailable' })
-
-      config.mexericaOfficialMcp.providers = ['trello']
-      expect(await listed()).toMatchObject({ available: true, broadOnly: false, connections: [] })
-      const person = { teamId, userId, provider: 'trello' }
-      const denied = await startSignIn({ ...person, initiator }, deps())
-      const { state } = upstream.approve(denied.authorizeUrl)
-
-      expect(await finishCallback('trello', { state, error: 'access_denied' }, deps())).toEqual({
-        error: 'access_denied',
-      })
-      const first = await connect(trello)
-      const second = await connect(trello, userId, teamId, { kind: 'add' })
-      const asBot = app({ userId, sessionId: bot })
-      const own = app({ userId, sessionId: conversation })
-
-      expect(first.scopes).toEqual(['read:board:trello', 'offline_access'])
-      expect((await listed(otherId))?.connections).toEqual([])
-      expect((await asBot(boards('list'), `trello/${first.id}`)).status).toBe(403)
-      await setAccountBot({ ...person, connection: first.id, botId: bot, allowed: true })
-      const board = {
-        id: `ari:cloud:trello::board/workspace/${'a'.repeat(24)}/${'1'.repeat(24)}`,
-        name: 'Launch',
-      }
-
-      upstream.state.mcpAnswer = () =>
-        Response.json({
-          jsonrpc: '2.0',
-          id: 9,
-          result: {
-            structuredContent: {
-              boards: [{ ...board, lists: [{ name: 'private' }] }],
-              pageInfo: { hasNextPage: false },
-            },
-          },
-        })
-      const allowed = await asBot(boards('list'), `trello/${first.id}`)
-      const answer = await allowed.json()
-
-      expect(allowed.status).toBe(200)
-      expect(answer).toMatchObject({ id: 9, result: { structuredContent: { boards: [board] } } })
-      expect(JSON.stringify(answer)).not.toContain('private')
-      upstream.state.mcpAnswer = null
-      expect((await asBot(boards('list'), `trello/${second.id}`)).status).toBe(403)
-      for (const refused of [boards('get'), boards('create', 'trelloWriteBoard')])
-        expect(await (await asBot(refused, `trello/${first.id}`)).json()).toMatchObject({
-          error: { code: -32001 },
-        })
-      expect(upstream.state.mcpBodies).toHaveLength(1)
-
-      // Access removed at Atlassian: the person is told to sign in again.
-      upstream.state.mcpStatus = 401
-      const revoked = await own(boards('list'), `trello/${second.id}`)
-
-      expect([revoked.status, await revoked.json()]).toMatchObject([
-        409,
-        { error: { code: 'official_mcp_reconnect' } },
-      ])
-      upstream.state.mcpStatus = 200
-      await expect(disconnectAccount({ ...person, connection: first.id }, deps())).resolves.toEqual(
-        { revoked: true },
-      )
-      expect((await asBot(boards('list'), `trello/${first.id}`)).status).toBe(403)
-
-      // No longer offered: nothing runs, and the account left can still be disconnected.
-      config.mexericaOfficialMcp.providers = ['conty']
-      expect((await own(boards('list'), `trello/${second.id}`)).status).toBe(404)
-      expect(await listed()).toMatchObject({ available: false, connections: [{ id: second.id }] })
-      await disconnectAccount({ ...person, connection: second.id }, deps())
-      expect(await listed()).toBeUndefined()
-    })
 
     test('the owner reads in their own conversation; the bearer is added on the server only', async () => {
       await seed()

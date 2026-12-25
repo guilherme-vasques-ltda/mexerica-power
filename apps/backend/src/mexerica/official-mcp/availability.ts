@@ -23,8 +23,8 @@ export function callbackUri(provider: OfficialMcpProvider): string | null {
 }
 
 /**
- * Offered when the server names no provider. Keepa waits for the apps to open its sign-in, Trello
- * waits to be named, and Rank Agents and Bling each have their own switch.
+ * Offered when the server names no provider. Keepa waits for the apps to open its sign-in, and
+ * Rank Agents and Bling each have their own switch.
  */
 const READY: ReadonlySet<OfficialMcpProviderId> = new Set([
   'titanos',
@@ -34,6 +34,7 @@ const READY: ReadonlySet<OfficialMcpProviderId> = new Set([
   'himetrica',
   'dinzo',
   'clerk',
+  'trello',
 ])
 
 function selected(id: OfficialMcpProviderId, settings: typeof config.mexericaOfficialMcp) {

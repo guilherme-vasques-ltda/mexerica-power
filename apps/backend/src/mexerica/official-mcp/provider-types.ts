@@ -31,7 +31,7 @@ export type OfficialMcpProvider = {
   revoke: string | null
   /** The provider sends `iss` on the authorization response (RFC 9207), so it is required. */
   issInResponse: boolean
-  /** What is asked for at sign-in: read access only. */
+  /** What is asked for at sign-in: read access only, unless the provider has `writeTools`. */
   scopes: readonly string[]
   /**
    * The provider offers only one broad permission, so its read limit is ours alone: the person
@@ -43,6 +43,11 @@ export type OfficialMcpProvider = {
    * else is refused until it is classified here; remote annotations are never trusted for this.
    */
   readTools: ReadonlySet<string>
+  /**
+   * Tools that create or change data, for a provider whose Bots may write. They run under the same
+   * approval cards as any other connector tool.
+   */
+  writeTools?: ReadonlySet<string>
   /**
    * The sign-in lapses on the provider's schedule even while in use, and so does our registered
    * client. The client is checked before each sign-in, and a conversation is told to sign in again
@@ -70,14 +75,6 @@ export type OfficialMcpProvider = {
    * none a default set it does not publish. So the scopes above are sent at registration too.
    */
   registersScopes?: true
-  /**
-   * The apps already connect this service another way: it is offered only where the server names it,
-   * and stays out of the list until then, so nobody sees the service twice.
-   */
-  namedOnly?: true
-  /**
-   * A tool that runs what one of its arguments names, another tool or an operation: allowed only
-   * for the values in `local`.
-   */
+  /** A meta-tool that runs another tool by name: allowed only for a read tool named in `name`. */
   dispatchTool?: { name: string; argument: string; local: ReadonlySet<string> }
 }

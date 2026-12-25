@@ -37,7 +37,9 @@ export function officialMcpDescription(id: OfficialMcpId): string {
     case 'clerk':
       return t('The applications in your Clerk workspace. Read only.')
     case 'trello':
-      return t('Lists the boards in the Trello workspaces you choose. Read only.')
+      return t(
+        'Boards, lists and cards in the Trello workspaces you choose. Your Bots can create and change them.',
+      )
   }
 }
 

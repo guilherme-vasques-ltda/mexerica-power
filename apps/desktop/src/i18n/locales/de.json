@@ -5601,7 +5601,7 @@
   "Listing metric descriptors…": "Metrikdeskriptoren werden aufgelistet…",
   "Listing metrics in this region…": "Messwerte in dieser Region auflisten…",
   "Lists": "Listen",
-  "Lists the boards in the Trello workspaces you choose. Read only.": "Listet die Boards der Trello-Arbeitsbereiche auf, die du auswählst. Nur Lesen.",
+  "Boards, lists and cards in the Trello workspaces you choose. Your Bots can create and change them.": "Boards, Listen und Karten der Trello-Arbeitsbereiche, die du auswählst. Deine Bots können sie erstellen und ändern.",
   "Live": "Lebe",
   "Live Pods": "Live-Pods",
   "Live call": "Live-Anruf",

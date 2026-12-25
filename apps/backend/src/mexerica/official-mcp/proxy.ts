@@ -17,13 +17,12 @@ import { providerAvailable } from './availability'
 import { eraseWhere } from './connections'
 import { closeConnection } from './grants'
 import { stillMember } from './membership'
-import { checkBody, refused } from './policy'
+import { checkBody } from './policy'
 import { officialMcpProvider } from './providers'
 import { rankAgentsReply } from './rankagents'
 import { officialMcpConnections, ready } from './store'
 import { studioResponse } from './titanos-studio'
 import { accessTokenFor } from './tokens'
-import { boardsResponse } from './trello-boards'
 
 import type { GuardDeps } from '../bot-packs/call-guard'
 import type { TokenDeps } from './tokens'
@@ -67,6 +66,17 @@ async function readBody(req: Request): Promise<Uint8Array> {
 
   return Buffer.concat(chunks, total)
 }
+
+const refused = (id: unknown) =>
+  Response.json({
+    jsonrpc: '2.0',
+    id: id ?? null,
+    error: {
+      code: -32001,
+      message:
+        'Mexerica blocked this request: only functions it has classified for this service run on this connection.',
+    },
+  })
 
 export type OfficialProxyDeps = TokenDeps & {
   upstream?: McpProxyFetch
@@ -173,7 +183,7 @@ export function createOfficialMcpProxyHandler(deps: OfficialProxyDeps = {}) {
       if (check.calls > 0 && usable.bot && !check.studio) {
         await enforceConfiguredConnectionPolicy(
           { teamId, botId: usable.bot, connection: `official-mcp:${provider.id}` },
-          { effects: ['read'], verified: true },
+          { effects: check.writes ? ['read', 'create', 'edit'] : ['read'], verified: true },
         )
       }
     }
@@ -277,7 +287,6 @@ export function createOfficialMcpProxyHandler(deps: OfficialProxyDeps = {}) {
         (await studioResponse(response, check.studio, check.studio.id)) ?? refused(check.studio.id)
       )
     }
-    if (check?.boards) return boardsResponse(response, check.boards)
     const out = new Headers()
 
     for (const name of RESPONSE_HEADERS) {

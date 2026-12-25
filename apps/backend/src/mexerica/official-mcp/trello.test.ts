@@ -72,13 +72,13 @@ const serving = (server: object = published.server) =>
       : Response.json({}, { status: 404 })
   }) as OAuthFetch
 
-const allowed = (params: unknown) =>
+const checked = (params: unknown) =>
   checkBody(
     provider,
     new TextEncoder().encode(
       JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params }),
     ),
-  ).allowed
+  )
 
 describe('Trello provider', () => {
   test('matches the published discovery and refuses a moved endpoint', async () => {
@@ -91,58 +91,64 @@ describe('Trello provider', () => {
     ).rejects.toMatchObject({ kind: 'metadata' })
   })
 
-  test('asks to read boards only, with scopes Trello publishes', () => {
-    expect(provider.scopes).toEqual(['read:board:trello', 'offline_access'])
-    for (const scope of provider.scopes)
-      expect(published.resource.scopes_supported).toContain(scope)
-  })
-
-  test('refuses a grant wider than asked', () => {
+  test('asks for every scope Trello publishes and refuses one it does not', () => {
     const token = { access_token: 'at', token_type: 'Bearer', expires_in: 3600 }
 
+    expect([...provider.scopes]).toEqual(published.resource.scopes_supported)
     expect(grantOf({ ...token, scope: 'read:board:trello' }, provider.scopes).scopes).toEqual([
       'read:board:trello',
     ])
     expect(() =>
-      grantOf({ ...token, scope: 'read:board:trello write:board:trello' }, provider.scopes),
+      grantOf({ ...token, scope: 'read:board:trello delete:board:trello' }, provider.scopes),
     ).toThrow()
   })
 
-  test('lists boards and runs no other operation of the same tool', () => {
-    for (const action of ['list', 'list_by_workspace'])
-      expect(allowed({ name: 'trelloReadBoard', arguments: { action } })).toBe(true)
-    for (const args of [
-      { action: 'get' },
-      { action: 'list_labels' },
-      { action: 'create' },
-      { action: 'LIST' },
-      { action: ['list'] },
-      {},
-      undefined,
-    ])
-      expect(allowed({ name: 'trelloReadBoard', arguments: args })).toBe(false)
-  })
-
-  test('refuses writing, search, members, Inbox, Planner and tools it does not know', () => {
+  test('tells reading from writing, and refuses a tool it does not know', () => {
+    for (const area of ['Board', 'Card', 'Checklist', 'Inbox', 'List', 'Planner']) {
+      expect(checked({ name: `trelloRead${area}` })).toEqual({ allowed: true, calls: 1 })
+      expect(checked({ name: `trelloWrite${area}` })).toEqual({
+        allowed: true,
+        calls: 1,
+        writes: true,
+      })
+    }
+    for (const name of ['trelloReadMember', 'trelloReadWorkspace', 'trelloSearch'])
+      expect(checked({ name })).toEqual({ allowed: true, calls: 1 })
     for (const name of [
-      'trelloWriteBoard',
-      'trelloWriteList',
-      'trelloWriteCard',
-      'trelloWriteChecklist',
-      'trelloWriteInbox',
-      'trelloWritePlanner',
-      'trelloSearch',
-      'trelloReadMember',
-      'trelloReadInbox',
-      'trelloReadPlanner',
-      'trelloReadList',
-      'trelloReadCard',
-      'trelloReadSomethingNew',
+      'trelloDeleteBoard',
+      'trelloWriteSomethingNew',
+      'trellowritecard',
+      '',
+      null,
     ])
-      expect(allowed({ name, arguments: { action: 'list' } })).toBe(false)
+      expect(checked({ name }).allowed).toBe(false)
   })
 
-  test('is offered only where the server names it', () => {
+  test('a batch with one write counts as writing, and an unknown tool refuses it whole', () => {
+    const batch = (...names: string[]) =>
+      checkBody(
+        provider,
+        new TextEncoder().encode(
+          JSON.stringify(
+            names.map((name, id) => ({
+              jsonrpc: '2.0',
+              id,
+              method: 'tools/call',
+              params: { name },
+            })),
+          ),
+        ),
+      )
+
+    expect(batch('trelloWriteCard', 'trelloReadCard')).toEqual({
+      allowed: true,
+      calls: 2,
+      writes: true,
+    })
+    expect(batch('trelloReadCard', 'trelloDeleteBoard').allowed).toBe(false)
+  })
+
+  test('is offered by default, and left out of a list that does not name it', () => {
     const publicUrl = config.agent.publicBackendUrl
     const settings = {
       ...config.mexericaOfficialMcp,
@@ -153,7 +159,7 @@ describe('Trello provider', () => {
 
     config.agent.publicBackendUrl = 'https://api.example.test'
     try {
-      expect(providerAvailable(provider, { ...settings, providers: [] })).toBe(false)
+      expect(providerAvailable(provider, { ...settings, providers: [] })).toBe(true)
       expect(providerAvailable(provider, { ...settings, providers: ['conty'] })).toBe(false)
       expect(providerAvailable(provider, { ...settings, providers: ['trello'] })).toBe(true)
       expect(

@@ -150,7 +150,7 @@ enum MexericaOfficialMcp {
         case "bling": String(localized: "Products, stock, orders, invoices and bills in Bling. Read only.")
         case "monid": String(localized: "Tool catalog, prices and balance in Monid. Read only.")
         case "clerk": String(localized: "The applications in your Clerk workspace. Read only.")
-        case "trello": String(localized: "Lists the boards in the Trello workspaces you choose. Read only.")
+        case "trello": String(localized: "Boards, lists and cards in the Trello workspaces you choose. Your Bots can create and change them.")
         default: ""
         }
     }

@@ -197,17 +197,18 @@ export function OfficialMcpDetail({
         name: provider.name,
       })}
       {...(several && {
-        footnote: provider.privateMedia
-          ? asks
-            ? t('You choose which Bots use each account.')
-            : t('Each account starts with no Bot allowed.')
-          : asks
-            ? t(
-                'You choose which Bots use each account. Bots only read: nothing is changed in your account.',
-              )
-            : t(
-                'Each account starts with no Bot allowed. Bots only read: nothing is changed in your account.',
-              ),
+        footnote:
+          provider.privateMedia || provider.id === 'trello'
+            ? asks
+              ? t('You choose which Bots use each account.')
+              : t('Each account starts with no Bot allowed.')
+            : asks
+              ? t(
+                  'You choose which Bots use each account. Bots only read: nothing is changed in your account.',
+                )
+              : t(
+                  'Each account starts with no Bot allowed. Bots only read: nothing is changed in your account.',
+                ),
       })}
     >
       <ConfirmDialog

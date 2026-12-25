@@ -5601,7 +5601,7 @@
   "Listing metric descriptors…": "正在列出指标描述符…",
   "Listing metrics in this region…": "正在列出该区域的指标…",
   "Lists": "列表",
-  "Lists the boards in the Trello workspaces you choose. Read only.": "列出你所选 Trello 工作区中的看板。只读。",
+  "Boards, lists and cards in the Trello workspaces you choose. Your Bots can create and change them.": "你所选 Trello 工作区中的看板、列表和卡片。你的 Bot 可以创建和更改它们。",
   "Live": "实时",
   "Live Pods": "运行中的 Pod",
   "Live call": "实时通话",

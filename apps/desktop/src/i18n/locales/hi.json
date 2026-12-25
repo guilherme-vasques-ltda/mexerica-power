@@ -5601,7 +5601,7 @@
   "Listing metric descriptors…": "मीट्रिक विवरणकों को सूचीबद्ध करना...",
   "Listing metrics in this region…": "इस क्षेत्र में मेट्रिक्स सूचीबद्ध करना…",
   "Lists": "सूचियाँ",
-  "Lists the boards in the Trello workspaces you choose. Read only.": "आपके चुने हुए Trello वर्कस्पेस के बोर्ड दिखाता है। सिर्फ़ पढ़ने की अनुमति।",
+  "Boards, lists and cards in the Trello workspaces you choose. Your Bots can create and change them.": "आपके चुने हुए Trello वर्कस्पेस के बोर्ड, सूचियाँ और कार्ड। आपके Bot इन्हें बना और बदल सकते हैं।",
   "Live": "जियो",
   "Live Pods": "लाइव पॉड्स",
   "Live call": "लाइव कॉल",
