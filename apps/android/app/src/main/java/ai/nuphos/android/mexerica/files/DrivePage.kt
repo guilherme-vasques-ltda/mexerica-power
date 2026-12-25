@@ -67,7 +67,7 @@ internal class DriveStart(val scope: DriveScope, val folder: String = "", val do
 /** The personal and the team Drive (MEP-1833), with the folders and actions of the computer. */
 @Composable
 fun MexericaDrivePage(token: String, teamId: String, userId: String, capabilities: StorageCapabilities, onBack: () -> Unit) = key(token, teamId) {
-    DrivePage({ scope -> BotStorageApi(token, teamId, "", drive = scope) }, userId, capabilities, onBack)
+    DrivePage({ scope -> BotStorageApi(token, teamId, "", drive = scope) }, userId, capabilities, onBack = onBack)
 }
 
 @Composable

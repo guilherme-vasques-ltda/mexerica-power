@@ -259,9 +259,7 @@ internal fun MoveDialog(
                 }
                 if (folders == null) CircularProgressIndicator(Modifier.size(24.dp))
                 folders.orEmpty().filter { it !in moved }.forEach { path ->
-                    ItemRow(Icons.Outlined.Folder, if (drive || '/' in path) nameOf(path) else folderPath(context, path), null, !busy, emptyList()) {
-                        here = path
-                    }
+                    ItemRow(Icons.Outlined.Folder, if (drive || '/' in path) nameOf(path) else folderPath(context, path), null, !busy, emptyList(), onOpen = { here = path })
                 }
                 Problem(if (failed) R.string.mexerica_files_failed_load else refused)
             }
