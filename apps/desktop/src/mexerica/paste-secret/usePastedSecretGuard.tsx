@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
 import { api } from '../../api'
+import { atlasError } from '../../api/errors'
 import { insertTextIntoEditor } from '../../components/agent/panel/composerSerialize'
 import { toast } from '../../components/ui/toast'
 import { useCurrentUser } from '../../hooks/useCurrentUser'
@@ -78,9 +79,16 @@ export function usePastedSecretGuard(
       const [status, items] = await Promise.all([api.vaultStatus(), api.vaultItems()])
       const target = vaultSaveTarget(status, items, item)
 
-      if (!target) throw new Error(t('Turn on the Vault on this computer in Settings first.'))
+      if (!target)
+        throw atlasError({
+          code: 'vault_desktop',
+          message: t('Turn on the Vault on this computer in Settings first.'),
+        })
       if (target.updatedAt)
-        throw new Error(t('A secret with this name already exists. Pick another name.'))
+        throw atlasError({
+          code: 'vault_desktop',
+          message: t('A secret with this name already exists. Pick another name.'),
+        })
       await api.vaultSet(item, secret.value, target.deviceIds, null)
       const replaced =
         mountedRef.current && editor.current
@@ -105,7 +113,10 @@ export function usePastedSecretGuard(
       void invalidateVault()
     },
     onError: (err) => {
-      if (!isVaultConfirmDeclined(err)) toast.apiError(t('Could not save it to the Vault'), err)
+      if (!isVaultConfirmDeclined(err))
+        toast.apiError(t('Could not save it to the Vault'), err, {
+          fallback: t('Check your connection and try again.'),
+        })
     },
   })
 
@@ -150,14 +161,20 @@ export function usePastedSecretGuard(
       }
       const real = failed.filter((f) => !isVaultConfirmDeclined(f.error))
 
-      if (real.length > 0) toast.apiError(t('Could not save it to the Vault'), real[0].error)
+      if (real.length > 0)
+        toast.apiError(t('Could not save it to the Vault'), real[0].error, {
+          fallback: t('Check your connection and try again.'),
+        })
     },
     onSettled: () => {
       saveBatch.reset()
       void invalidateVault()
     },
     onError: (err) => {
-      if (!isVaultConfirmDeclined(err)) toast.apiError(t('Could not save it to the Vault'), err)
+      if (!isVaultConfirmDeclined(err))
+        toast.apiError(t('Could not save it to the Vault'), err, {
+          fallback: t('Check your connection and try again.'),
+        })
     },
   })
 

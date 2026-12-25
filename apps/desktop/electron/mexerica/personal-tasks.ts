@@ -1,4 +1,5 @@
 import { accountSignal, signedIn, stillCurrent } from '../account-request.ts'
+import { CLIENT_VERSION_HEADER, CLIENT_VERSION_VALUE } from '../client-version.ts'
 
 import type { Reply, Request, TaskScope } from '../../../../packages/personal-areas/src/tasks.ts'
 
@@ -23,6 +24,7 @@ async function personalTasks(_event: unknown, scope: TaskScope, request: Request
   const headers = {
     Authorization: `Bearer ${account.token}`,
     'X-Mexerica-Expected-User': scope.userId,
+    [CLIENT_VERSION_HEADER]: CLIENT_VERSION_VALUE,
     'Content-Type': 'application/json',
   }
   const init = {

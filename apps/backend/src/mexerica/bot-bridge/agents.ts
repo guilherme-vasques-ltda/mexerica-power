@@ -8,6 +8,7 @@ import { AppError } from '@/lib/errors'
 import { webhookKeyEnvs } from '../webhook-secrets'
 
 import { AgentApiError, agentClients } from './agent-clients'
+import { saveCapyLink } from './personal-capy-link-write'
 import { externalBotProviders } from './providers'
 import {
   bridgeLinks,
@@ -32,6 +33,14 @@ export type AgentAccountDoc = Scope & {
   key: EncryptedSecret
   org?: string
   savedAt: Date
+  /** Capy sources this person shows under a team project in Tasks (MEP-1940). Ids only. */
+  links?: CapyLink[]
+}
+
+export type CapyLink = {
+  source: 'captain' | 'project'
+  sourceId: string
+  mexericaProject: string
 }
 
 /** What a chat with an `api` provider keeps: where to send and where reading stopped. */
@@ -125,6 +134,9 @@ export async function personalCapyAccount(scope: Scope, session: ClientSession) 
   return {
     open: () => sealer.open(saved.key),
     revision: hash(`${saved.key.iv}:${saved.key.authTag}:${saved.key.ciphertext}`),
+    links: saved.links ?? [],
+    save: (link: Omit<CapyLink, 'mexericaProject'> & { mexericaProject: string | null }) =>
+      saveCapyLink(agentAccounts(), saved, link),
   }
 }
 

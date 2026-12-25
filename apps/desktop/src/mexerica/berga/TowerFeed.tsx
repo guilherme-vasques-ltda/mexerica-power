@@ -57,7 +57,12 @@ function Feed({ teamId, userId, expanded, onOpenConversation, onOpenInbox }: Tow
     return (
       <TowerNotice>
         {t('Could not load the Control tower.')}
-        <Button size="sm" variant="secondary" onClick={() => void refresh()}>
+        <Button
+          size="sm"
+          variant="secondary"
+          disabled={tower.isFetching}
+          onClick={() => void refresh()}
+        >
           {t('Retry')}
         </Button>
       </TowerNotice>

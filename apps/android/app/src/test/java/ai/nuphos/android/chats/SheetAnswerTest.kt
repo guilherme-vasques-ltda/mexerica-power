@@ -151,6 +151,15 @@ class SheetAnswerTest {
         until { sent.isNotEmpty() }
     }
 
+    /** In a summary the card leaves while its answer is sent; a refusal before the next frame would leave it open. */
+    private fun refusedOnceTheCardLeft() {
+        status = 503
+        reply = CountDownLatch(1)
+        answerInWords()
+        until { !present("bot-question") }
+        reply.countDown()
+    }
+
     @Test fun aRefusedAnswerStaysWithWhyAndItsWords() {
         fromAChat()
         status = 503
@@ -201,9 +210,8 @@ class SheetAnswerTest {
     }
 
     @Test fun inATaskSummaryARefusedAnswerIsFoundAsItWasWritten() {
-        status = 503
         fromTheSummary("Which title?")
-        answerInWords()
+        refusedOnceTheCardLeft()
         openRow("Which title?")
         waitForTag("bot-question-failure")
         compose.onNode(hasSetTextAction()).assertTextContains("Pomar in spring")
@@ -211,9 +219,8 @@ class SheetAnswerTest {
     }
 
     @Test fun inATaskSummaryARefusedApprovalStartsEmpty() {
-        status = 503
         fromTheSummary("Send the invitations?")
-        answerInWords()
+        refusedOnceTheCardLeft()
         openRow("Send the invitations?")
         waitForTag("bot-question-failure")
         compose.onNode(hasSetTextAction()).assertDoesNotExist()

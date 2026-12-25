@@ -300,7 +300,6 @@
   "slack.agent.error_reply.error",
   "slack.agent.event.error",
   "slack.agent.mapping.upsert",
-  "slack.agent.permalink.error",
   "slack.agent.permalink.failed",
   "slack.agent.user_mapping.auto_link",
   "slack.agent.user_mapping.auto_link_conflict",

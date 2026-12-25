@@ -18,6 +18,17 @@ function isCombiningDiacritic(code: number): boolean {
   )
 }
 
+/** Lowercases without diacritics. `ς` becomes `σ`: a whole word lowercases a final Σ to `ς`. */
+function fold(text: string): string {
+  let out = ''
+
+  for (const ch of text.normalize('NFD').toLowerCase()) {
+    if (!isCombiningDiacritic(ch.charCodeAt(0))) out += ch === 'ς' ? 'σ' : ch
+  }
+
+  return out
+}
+
 function foldWithMap(text: string): { folded: string; startMap: number[]; endMap: number[] } {
   let folded = ''
   const startMap: number[] = []
@@ -26,14 +37,12 @@ function foldWithMap(text: string): { folded: string; startMap: number[]; endMap
   for (let i = 0; i < text.length;) {
     const cp = text.codePointAt(i) ?? 0
     const step = cp > 0xffff ? 2 : 1
-    const decomposed = text
-      .slice(i, i + step)
-      .normalize('NFD')
-      .toLowerCase()
 
-    for (const ch of decomposed) {
-      if (isCombiningDiacritic(ch.charCodeAt(0))) continue
-      folded += ch
+    const part = fold(text.slice(i, i + step))
+
+    folded += part
+    // One entry per UTF-16 unit, since indexOf counts units: an emoji is two.
+    while (startMap.length < folded.length) {
       startMap.push(i)
       endMap.push(i + step)
     }
@@ -41,17 +50,6 @@ function foldWithMap(text: string): { folded: string; startMap: number[]; endMap
   }
 
   return { folded, startMap, endMap }
-}
-
-function foldQueryToken(raw: string): string {
-  const decomposed = raw.normalize('NFD').toLowerCase()
-  let out = ''
-
-  for (let i = 0; i < decomposed.length; i += 1) {
-    if (!isCombiningDiacritic(decomposed.charCodeAt(i))) out += decomposed[i]!
-  }
-
-  return out
 }
 
 function mergeRanges(ranges: readonly HighlightRange[], length: number): HighlightRange[] {
@@ -87,7 +85,7 @@ export function findSafeHighlightRanges(text: string, query: string): HighlightR
     .slice(0, MAX_QUERY_CHARS)
     .trim()
     .split(/\s+/)
-    .map(foldQueryToken)
+    .map(fold)
     .filter((token) => token.length > 0)
     .slice(0, MAX_TOKENS)
 

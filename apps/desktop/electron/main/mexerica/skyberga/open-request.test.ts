@@ -150,6 +150,11 @@ async function speak(text: string, wake: boolean) {
     send: (words) => void sent.push(words),
     show: (update) => void shown.push(update),
     used: () => {},
+    work: {
+      activity: () => ({ step: null, needs: null, hold: false, missed: false, job: null }),
+      paused: () => false,
+      onActivity: () => () => {},
+    },
     locale: () => 'pt-BR',
   })
   const settle = () => new Promise((resolve) => setTimeout(resolve, 5))
