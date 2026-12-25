@@ -13,6 +13,8 @@ import type {
   DriveOperation,
   DriveRecovery,
   DriveTarget,
+  LinkedItem,
+  PublicLink,
 } from './contract'
 import type { StoredFile } from '../files/contract'
 
@@ -31,7 +33,13 @@ export function driveAccessRejected(error: unknown) {
 }
 
 async function driveFlag(
-  name: 'botStorageDocuments' | 'driveMove' | 'driveOwnPlace' | 'driveFolders' | 'driveCopy',
+  name:
+    | 'botStorageDocuments'
+    | 'driveMove'
+    | 'driveOwnPlace'
+    | 'driveFolders'
+    | 'driveCopy'
+    | 'drivePublicLinks',
 ) {
   try {
     const flags = await request<Record<string, unknown>>('', { kind: 'capabilities' })
@@ -64,6 +72,21 @@ export function driveFoldersEnabled() {
 /** Whether the server copies a file by itself. */
 export function driveCopyEnabled() {
   return driveFlag('driveCopy')
+}
+
+/** Whether the server opens an item to anyone who has its public link. */
+export function drivePublicLinksEnabled() {
+  return driveFlag('drivePublicLinks')
+}
+
+export async function listPublicLinks(teamId: string, target: DriveTarget) {
+  return (await request<{ links: PublicLink[] }>(teamId, { kind: 'publicLinks', target })).links
+}
+export async function createPublicLink(teamId: string, target: DriveTarget, link: LinkedItem) {
+  await request(teamId, { kind: 'createPublicLink', target, link })
+}
+export async function deletePublicLink(teamId: string, target: DriveTarget, id: string) {
+  await request(teamId, { kind: 'deletePublicLink', target, id })
 }
 
 export async function driveHosts(teamId: string) {
