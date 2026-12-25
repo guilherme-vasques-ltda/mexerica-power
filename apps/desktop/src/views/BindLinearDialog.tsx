@@ -87,12 +87,7 @@ export function BindLinearDialog({ open, teamId, onClose, onBound }: Props) {
         )}
 
         {phase === 'idle' && (
-          <BindShareField
-            teamId={teamId}
-            provider="linear"
-            value={shareList}
-            onChange={setShareList}
-          />
+          <BindShareField teamId={teamId} value={shareList} onChange={setShareList} />
         )}
 
         {phase === 'waiting' && (

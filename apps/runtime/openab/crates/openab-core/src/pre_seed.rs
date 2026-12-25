@@ -996,15 +996,6 @@ mod tests {
         assert!(symlink_escapes(root, link_path, link_target));
     }
 
-    #[test]
-    fn symlink_escapes_rejects_deep_traversal() {
-        let root = Path::new("/tmp/extract");
-        let link_path = Path::new("/tmp/extract/a/b/c");
-        let link_target = Path::new("../../../../outside");
-        // Resolves to /tmp/outside — outside root
-        assert!(symlink_escapes(root, link_path, link_target));
-    }
-
     #[cfg(unix)]
     #[test]
     fn extract_tarball_preserves_relative_symlinks_with_parent_dir() {

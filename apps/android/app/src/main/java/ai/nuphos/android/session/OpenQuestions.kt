@@ -1,6 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 package ai.nuphos.android.session
 
+import ai.nuphos.android.R
 import ai.nuphos.android.data.AgentChatApi
 import ai.nuphos.android.data.JsonValue
 import ai.nuphos.android.data.NuphosApi
@@ -8,6 +9,7 @@ import ai.nuphos.android.model.AgentConversation
 import ai.nuphos.android.mexerica.questionexplain.QuestionExplainApi
 import ai.nuphos.android.mexerica.questionexplain.QuestionExplanation
 import ai.nuphos.android.model.CredentialSelection
+import ai.nuphos.android.model.Words
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -147,7 +149,7 @@ class OpenQuestions(private val source: Source, private val clock: () -> Instant
      */
     suspend fun useOwn(ids: List<String>, question: BotQuestion, connected: Set<String>?, signIn: suspend (String) -> PersonalSignIn) {
         if (connected == null) {
-            failures = failures + (question.id to "Couldn't load your credentials. Try again.")
+            failures = failures + (question.id to Words(R.string.onboarding_connector_no_credentials))
             return
         }
         failures = failures - question.id
@@ -179,7 +181,7 @@ class OpenQuestions(private val source: Source, private val clock: () -> Instant
         }
         refresh()
         if (listed.any { it.id == question.id }) {
-            failures = failures + (question.id to "The selection adds no credential this question asks for.")
+            failures = failures + (question.id to Words(R.string.fixed_credentials_not_asked))
         }
     }
 

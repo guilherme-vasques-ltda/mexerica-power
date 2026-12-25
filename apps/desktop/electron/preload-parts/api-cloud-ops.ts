@@ -108,16 +108,14 @@ export const cloudOpsApi = {
     ipcRenderer.invoke('atlas:useOnpremCluster', teamId, clusterId),
   atlasListOnpremClusters: (teamId: string) =>
     ipcRenderer.invoke('atlas:listOnpremClusters', teamId),
-  atlasEnrolOnpremCluster: (teamId: string, label: string, kubeconfig?: string) =>
-    ipcRenderer.invoke('atlas:enrolOnpremCluster', teamId, label, kubeconfig),
+  atlasEnrolOnpremCluster: (teamId: string, label: string) =>
+    ipcRenderer.invoke('atlas:enrolOnpremCluster', teamId, label),
   atlasOnpremClusterConnection: (teamId: string, clusterId: string) =>
     ipcRenderer.invoke('atlas:onpremClusterConnection', teamId, clusterId),
   atlasOnpremClusterAccess: (teamId: string, clusterId: string) =>
     ipcRenderer.invoke('atlas:onpremClusterAccess', teamId, clusterId),
   atlasSetOnpremClusterKubeconfig: (teamId: string, clusterId: string, kubeconfig: string) =>
     ipcRenderer.invoke('atlas:setOnpremClusterKubeconfig', teamId, clusterId, kubeconfig),
-  atlasRotateOnpremClusterToken: (teamId: string, clusterId: string) =>
-    ipcRenderer.invoke('atlas:rotateOnpremClusterToken', teamId, clusterId),
   atlasDeleteOnpremCluster: (teamId: string, clusterId: string) =>
     ipcRenderer.invoke('atlas:deleteOnpremCluster', teamId, clusterId),
   atlasListGrafanaInstances: (teamId: string) =>

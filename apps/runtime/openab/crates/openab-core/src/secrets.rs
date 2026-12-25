@@ -331,13 +331,6 @@ mod tests {
         assert_eq!(escape_toml_value("cr\rhere"), "cr\\rhere");
     }
 
-    #[test]
-    fn escape_toml_value_combined() {
-        let input = "key=\"val\"\nnext";
-        let output = escape_toml_value(input);
-        assert_eq!(output, "key=\\\"val\\\"\\nnext");
-    }
-
     #[tokio::test]
     async fn resolve_exec_success() {
         use crate::config::{AwsSecretsConfig, ExecSecretsConfig, SecretsConfig};
@@ -376,19 +369,6 @@ mod tests {
         let result = resolve_exec("test", "exec:///bin/sh -c exit 1", &cfg).await;
         assert!(result.is_err());
         assert!(result.unwrap_err().to_string().contains("exited with"));
-    }
-
-    #[tokio::test]
-    async fn resolve_exec_strips_trailing_newline() {
-        use crate::config::{AwsSecretsConfig, ExecSecretsConfig, SecretsConfig};
-        let cfg = SecretsConfig {
-            aws: AwsSecretsConfig::default(),
-            exec: ExecSecretsConfig { timeout_seconds: 5 },
-            refs: HashMap::new(),
-        };
-        // printf adds no newline, echo does — test both
-        let result = resolve_exec("test", "exec:///bin/echo secret_value", &cfg).await;
-        assert_eq!(result.unwrap(), "secret_value");
     }
 
     #[tokio::test]

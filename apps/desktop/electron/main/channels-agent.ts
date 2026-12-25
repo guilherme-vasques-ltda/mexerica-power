@@ -103,9 +103,9 @@ export const agentChannels = {
     agent.reportFailure(streamId, payload),
   'agent:abortClientTools': (_e: unknown, sessionId: string) => agent.abortClientTools(sessionId),
   'agent:executeClientTool': (
-    e: IpcMainInvokeEvent,
+    _e: unknown,
     args: { sessionId: string; toolCallId: string; toolName: string; input: unknown },
-  ) => agent.executeClientTool({ ...args, parentWindow: BrowserWindow.fromWebContents(e.sender) }),
+  ) => agent.executeClientTool(args),
   'agent:listConversations': (
     _e: unknown,
     teamId: string,
@@ -288,10 +288,6 @@ export const agentChannels = {
     teamId?: string,
     scope?: agent.MemoryScope,
   ) => agent.restoreMemory(memoryId, teamId, scope),
-  'agent:listPlans': (
-    _e: unknown,
-    args: { teamId?: string; mine?: boolean; cursor?: string; limit?: number },
-  ) => agent.listPlans(args ?? {}),
   'agent:getPlan': (_e: unknown, planId: string, teamId?: string) => agent.getPlan(planId, teamId),
   ...agentTriggerChannels,
   'agent:getAutoModeBypass': (_e: unknown, sessionId: string) => agent.getAutoModeBypass(sessionId),

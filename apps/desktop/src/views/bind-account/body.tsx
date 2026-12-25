@@ -22,12 +22,9 @@ export function BindDialogBody({
 }: {
   cloudflareShareField?: ReactNode
   st: BindState
-  // Kept for call-site compatibility; the AWS/Tailscale steps now read the
-  // team-scoped subject from the fetched OIDC details instead of teamId.
-  teamId?: string
   onConnectCloudflare: (scopes: string[]) => void
 }) {
-  const { provider, purpose } = st
+  const { provider } = st
 
   return (
     <>
@@ -37,12 +34,10 @@ export function BindDialogBody({
           oidc={st.awsOidc}
           roleArn={st.roleArn}
           onRoleArnChange={st.setRoleArn}
-          purpose={purpose}
         />
       ) : provider === 'gcp' ? (
         <GcpBindWizard
           step={st.gcpStep}
-          purpose={purpose}
           wif={st.gcpWif}
           saEmail={st.saEmail}
           onSaEmailChange={st.setSaEmail}
@@ -129,7 +124,6 @@ export function BindDialogBody({
         <AzureBindWizard
           step={st.azureStep}
           oidc={st.azureOidc}
-          purpose={purpose}
           label={st.azureLabel}
           onLabelChange={st.setAzureLabel}
           tenantId={st.azureTenantId}

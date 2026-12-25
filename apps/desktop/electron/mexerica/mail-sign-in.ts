@@ -18,9 +18,21 @@ import type { SignedIn } from '../account-request.ts'
 const HOST = 'mail-sign-in-callback'
 const PENDING_MS = 10 * 60 * 1000
 const EXPIRED = 'mail_sign_in_expired'
+
+function isMicrosoftAuthorizeUrl(value: unknown): value is string {
+  const url = typeof value === 'string' ? URL.parse(value) : null
+
+  return (
+    url?.origin === 'https://login.microsoftonline.com' &&
+    url.username === '' &&
+    url.password === ''
+  )
+}
+
 /** The only page the app opens for each provider. */
 const OPENS: Record<SignInProvider, (url: unknown) => url is string> = {
   gmail: isGoogleAuthorizeUrl,
+  outlook: isMicrosoftAuthorizeUrl,
 }
 
 /** The initiator never leaves the main process except to the server; a newer start replaces it. */

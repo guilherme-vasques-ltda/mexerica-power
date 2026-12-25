@@ -18,7 +18,7 @@ const { handlePreviewToolUpdate } = await import('@/routes/agent/chat-preview-to
 const { handleOpenAbPermissionRequest } =
   await import('@/lib/claude-code-preview/openab-permission-bridge')
 const { refuseExecution } = await import('@/mexerica/berga/permission')
-const { EAGER_TOOLS, isLeanRuntime } = await import('@/mexerica/lean-tools')
+const { EAGER_TOOLS } = await import('@/mexerica/lean-tools')
 const { answerPermissionRequest } = await import('@/lib/claude-code-preview/openab-acp-permission')
 
 type ToolLog = Parameters<typeof handlePreviewToolUpdate>[1]
@@ -534,7 +534,7 @@ async function codexDecides(
   setting: Parameters<typeof decide>[1],
   answer?: string,
 ) {
-  const dispatched = isLeanRuntime('codex', lean) && !EAGER_TOOLS.has(tool)
+  const dispatched = lean && !EAGER_TOOLS.has(tool)
   const form = runtimes[dispatched ? 'Codex dispatcher' : 'Codex direct']!(tool, args)
   const id = `codex-${String(lean)}-${String(++calls)}`
   const { toolCall, options: received } = await asReceived(id)

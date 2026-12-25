@@ -29,7 +29,6 @@ export function EventsView({ namespace, filter, refreshKey, onCount, onLoading }
     kind: 'Event',
     namespace: namespace || null,
     rowKey: (e) => e.uid ?? `${e.namespace}/${e.kind}/${e.name}/${e.reason}/${e.timestamp ?? ''}`,
-    scopeKey: `events:${namespace}`,
     refreshKey,
   })
 

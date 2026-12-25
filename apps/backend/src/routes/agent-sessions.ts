@@ -9,7 +9,7 @@ import { listSelectedCredentials } from '@/lib/claude-code-preview/credential-li
 import {
   CREDENTIALS_MCP_SURFACE,
   credentialsMcpTools,
-} from '@/lib/claude-code-preview/credentials-mcp'
+} from '@/lib/claude-code-preview/credentials-mcp-surface'
 import { scopedPathAllowed, verifyPreviewMcpToken } from '@/lib/claude-code-preview/mcp-token'
 import {
   isStaleTurnBoundContext,
@@ -294,9 +294,6 @@ teamScoped.get('/mcp-tools', sseUnsupported)
 const teamMcpProxy = createTeamMcpProxyHandler({ discovery: runtimeMcpCatalog.open })
 
 teamScoped.on(['POST', 'GET', 'DELETE'], '/mcp-servers/:serverId', teamMcpProxy)
-
-// Script-backed native Claude Code skill. The same conversation-scoped bearer
-// as the MCP mounts authenticates these REST calls; Plan itself is not an MCP.
 
 // Mounted under `/agent-sessions/:sessionId/teams/:teamId/...` for cloud/connector credentials and kubeconfigs.
 teamScoped.route('/aws-accounts/:accountId', accountScoped)

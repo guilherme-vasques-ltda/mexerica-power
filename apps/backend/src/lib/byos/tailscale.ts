@@ -2,12 +2,7 @@ import { mintTailscaleAccessToken, TAILSCALE_API, TailscaleApiError } from './ta
 
 import type { TailscaleAuthHandle } from './tailscale-auth'
 
-export type {
-  TailscaleAccessToken,
-  TailscaleAuthHandle,
-  TailscaleFederatedHandle,
-  TailscaleOAuthHandle,
-} from './tailscale-auth'
+export type { TailscaleAuthHandle } from './tailscale-auth'
 export {
   mintTailscaleAccessToken,
   tailscaleFederationAudience,

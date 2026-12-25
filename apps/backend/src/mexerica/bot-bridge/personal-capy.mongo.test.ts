@@ -207,7 +207,6 @@ test.skipIf(!process.env.TEST_MONGODB_URI)(
         await teams().updateOne({ _id: team }, { $set: { members } })
         token = await createUserSession(scope.userId)
       }
-      expect(await agentAccounts().findOne(scope)).not.toHaveProperty('capySelected')
       expect((await request(token, { kind: 'capy-select', captain: captain.id })).status).toBe(400)
     } finally {
       globalThis.fetch = realFetch

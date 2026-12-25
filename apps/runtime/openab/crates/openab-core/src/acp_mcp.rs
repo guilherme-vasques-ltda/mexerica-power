@@ -1,9 +1,5 @@
 //! Agent-facing wiring for MCP-over-ACP browser control.
 //!
-//! The module name is historical. It no longer hosts a proxy: the per-session loopback MCP
-//! server, its bearer and its per-session config rewrite were removed along with the stdio
-//! bridge, leaving the OAB MCP Facade as the only way an agent reaches browser tools.
-//!
 //! What remains is the seam between core and the colocated agent CLI:
 //!
 //! - [`report_facade_status`] — startup report of whether browser control is on.
@@ -23,11 +19,7 @@ pub trait AcpMcpTunnel: Send + Sync {
     /// tunnel is currently attached to that session.
     ///
     /// `server_id` selects among multiple `type:acp` servers on one session (compound-key
-    /// registry, P1). An empty `server_id` is a sentinel meaning "the sole tunnel on this
-    /// channel". This used to say the "proxy/bridge callers" do not yet know the client-declared
-    /// id at spawn time; those callers were removed with the proxy and the bridge, so the sentinel
-    /// now exists for the facade source's own single-server path (real per-server routing lands
-    /// in P2).
+    /// registry, P1).
     async fn call(
         &self,
         channel_id: &str,
@@ -39,27 +31,19 @@ pub trait AcpMcpTunnel: Send + Sync {
     /// Resolve a declared server NAME to the `server_id` the registry keys that tunnel by, for one
     /// channel.
     ///
-    /// The only way to reach a tunnel by name. There was also an enumerating `servers()`, and both
-    /// its callers collapsed `name -> id` themselves: routing took the first match, discovery took
-    /// whichever a `HashMap` kept last. Two collapse rules for one fact, neither beside the eviction
-    /// that makes the fact true. Both now call this, and the enumerator is gone rather than left as a
-    /// second route someone would reasonably mistake for the supported one.
+    /// The only way to reach a tunnel by name.
     ///
     /// Required, with no default. A default returning `None` compiles for every existing implementor
     /// and then silently answers "not connected" for all routing — the failure surfaces at run time,
     /// in tests belonging to whoever did NOT add the method. A missing implementation should be a
-    /// compile error, not a behaviour change. This was not hypothetical: adding it with a `None`
-    /// default broke five routing tests that had nothing to do with the change.
+    /// compile error, not a behaviour change.
     fn resolve_by_name(&self, channel_id: &str, server_name: &str) -> Option<String>;
 
     /// The declared **names** of the servers currently attached to this channel — the set the
-    /// facade's discovery iterates now that the operator allowlist is gone (D-29 removed
-    /// `[[mcp.acp_servers]]`; without it `tools()` had no source of names, because the allowlist
-    /// was doing double duty as the security gate AND the discovery list).
+    /// facade's discovery iterates.
     ///
-    /// **Names only, deduplicated — never `(name, id)`.** This is deliberately not the enumerating
-    /// `servers()` that `74315a60` removed: that returned a name→id mapping and its two callers
-    /// collapsed it by different rules. Here the caller resolves each name to an id through
+    /// **Names only, deduplicated — never `(name, id)`.**
+    /// The caller resolves each name to an id through
     /// [`AcpMcpTunnel::resolve_by_name`], so the name→id collapse stays in one place, beside the
     /// eviction that makes the answer unique. Discovery is the only caller; routing never uses this.
     /// A same-name collision (two tunnels mid-eviction) is one server to discover — hence dedup, and
@@ -84,11 +68,6 @@ async fn write_json_atomic(path: &std::path::Path, value: &Value) -> std::io::Re
     // renaming a path that no longer existed. A pid alone does not fix that — the racing writers
     // are usually two tasks in the SAME process — so the counter is what makes each attempt
     // distinct, and the pid keeps a respawn that overlaps its predecessor off the same paths.
-    //
-    // This separates two concerns that were tangled: the lock orders read-modify-write so a writer
-    // cannot publish over a state it never read, and the unique temp name stops writers colliding
-    // on the intermediate file. Previously the lock was doing both, which is why removing it
-    // failed with ENOENT — a filename collision reported as if it were a lost update.
     static TMP_SEQ: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
     let tmp = dir.join(format!(
         ".{}.openab-tmp.{}.{}",
@@ -149,9 +128,7 @@ async fn write_json_atomic(path: &std::path::Path, value: &Value) -> std::io::Re
 }
 
 /// Author the static `openab` facade entry into the one file openab owns
-/// (Facade mode). The entry is byte-identical for every session — the bridge it used to be
-/// compared against here was removed with the rest of Option C, so the comparison is gone
-/// rather than left pointing at code that no longer exists.
+/// (Facade mode). The entry is byte-identical for every session.
 ///
 /// The per-session secret is NOT in the file: the entry references the
 /// `OPENAB_SESSION_TOKEN` environment variable, which the pool injects into each spawned
@@ -216,11 +193,6 @@ pub trait SessionTokenRegistrar: Send + Sync {
 ///
 /// Call this from configuration/startup, **not** from a session path: nothing per-session is
 /// decided by it, and a warning on that path would repeat for every spawn.
-///
-/// There used to be a migration notice here for `OPENAB_BROWSER_MODE`. It was removed on
-/// 2026-07-31 (D-23): that variable was introduced and retired entirely within this changeset and
-/// never appeared in any release, so the notice told operators that something they never had is
-/// now ignored.
 pub fn report_facade_status(mcp_configured: bool, workdir: &str) {
     if mcp_configured {
         // "enabled" alone became false when openab stopped wiring vendor configs (D-15). The
@@ -262,10 +234,6 @@ pub fn report_facade_status(mcp_configured: bool, workdir: &str) {
 /// The destructive cases for the facade config writer — the one file openab owns,
 /// `.openab/mcp-facade.json`. It touches a user's `mcp.json` nowhere at all any more; the
 /// boundary test below is what asserts that.
-///
-/// Each of these previously either destroyed a file or panicked the process, and none of them is
-/// exotic: a comment in a JSON config is common, `[]` is what an empty array-shaped config looks
-/// like, and two sessions starting together is the normal case on a busy pod.
 #[cfg(test)]
 mod facade_config_writer {
     use super::*;
@@ -332,10 +300,7 @@ mod facade_config_writer {
             .await
             .unwrap();
 
-        // Byte-for-byte, including the stale `openab-browser` entry and its grant. openab no
-        // longer retires those — see the PR body: that cleanup became operator-performed, and it
-        // is a policy bypass rather than a convenience, so it is stated rather than silently
-        // dropped.
+        // Byte-for-byte, including the stale `openab-browser` entry and its grant.
         assert_eq!(
             tokio::fs::read_to_string(&cursor).await.unwrap(),
             cursor_body
@@ -409,23 +374,4 @@ mod facade_config_writer {
         );
         let _ = tokio::fs::remove_dir_all(&wd).await;
     }
-}
-
-#[cfg(test)]
-mod tests {
-
-    /// Unique throwaway workdir with a `.kiro/agents/` tree.
-    async fn tmp_workdir(tag: &str) -> std::path::PathBuf {
-        let dir = std::env::temp_dir().join(format!(
-            "oab-mcp-proxy-test-{tag}-{}-{}",
-            std::process::id(),
-            uuid::Uuid::new_v4()
-        ));
-        tokio::fs::create_dir_all(dir.join(".kiro").join("agents"))
-            .await
-            .unwrap();
-        dir
-    }
-
-    const INIT_BODY: &str = r#"{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-03-26","capabilities":{},"clientInfo":{"name":"t","version":"1"}}}"#;
 }

@@ -102,16 +102,22 @@ export const toast = {
   // never fail silently: on an unexpected/transport error the toast shows this
   // hand-authored description instead of being suppressed. The raw error still
   // goes to PostHog (phase: 'fallback').
+  // Use it wherever a person typed or attached something. A request that outlived
+  // its account stays quiet even with one.
   apiError: (
     title: ReactNode,
     err: unknown,
     opts?: {
       fallback?: string
       action?: ToastAction
+      /** False when each toast has its own action, so a second failure never replaces the first. */
+      dedupe?: boolean
       safeDescription?: (code: string | undefined) => string
     },
   ) => {
     if (isLegalConsentRequired(err)) return
+    const { action, dedupe } = opts ?? {}
+
     if (opts?.safeDescription) {
       const description = safeApiErrorDescription(
         err,
@@ -119,7 +125,7 @@ export const toast = {
         t('Check your connection and try again.'),
       )
 
-      return description === undefined ? undefined : emit('error', title, description, opts.action)
+      return description === undefined ? undefined : emit('error', title, description, action)
     }
     const decision = decideErrorToast(err)
 
@@ -138,13 +144,13 @@ export const toast = {
         'error',
         title,
         localizedServerError(parseAtlasError(err).code, decision.description),
-        opts?.action,
-        { skipReport: true },
+        action,
+        { skipReport: true, dedupe },
       )
     }
     const raw = err instanceof Error ? err.message : String(err)
 
-    if (opts?.fallback !== undefined) {
+    if (opts?.fallback !== undefined && !isAccountGone(err)) {
       trackError(
         {
           source: 'toast',
@@ -155,7 +161,7 @@ export const toast = {
         err,
       )
 
-      return emit('error', title, opts.fallback, undefined, { skipReport: true })
+      return emit('error', title, opts.fallback, action, { skipReport: true, dedupe })
     }
     console.warn('[toast] suppressed error toast:', asReportText(title), err)
     // Offline, a timed-out request, or one cut off by a sign-out: not app

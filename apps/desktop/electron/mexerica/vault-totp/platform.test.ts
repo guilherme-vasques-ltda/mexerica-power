@@ -1,14 +1,13 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
-import { MIN_WINDOWS_BUILD, captureExcluded, totpFlagOn, totpSupported } from './platform.ts'
+import { captureExcluded, totpFlagOn, totpSupported } from './platform.ts'
 
 /** The packaged app: Electron, not started as `electron .`. */
 const PACKAGED = { versions: { ...process.versions, electron: '39.0.0' }, defaultApp: false }
 const WINDOWS = { platform: 'win32', version: '10.0.26100', proc: PACKAGED } as const
 
 test('only Windows 10 2004 and later keep the setup window out of every capture', () => {
-  assert.equal(MIN_WINDOWS_BUILD, 19041)
   assert.equal(captureExcluded('win32', '10.0.19041'), true)
   assert.equal(captureExcluded('win32', '10.0.26100'), true)
   assert.equal(captureExcluded('win32', '10.0.19040'), false)

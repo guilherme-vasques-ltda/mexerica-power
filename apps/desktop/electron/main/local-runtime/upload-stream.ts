@@ -81,14 +81,7 @@ export class LocalUploadStream implements SocketLike {
       if (!(await stat(path)).isFile()) return this.fail('not_a_file')
       // Mexerica: an opened Vault value never leaves this computer as a file.
       if (isOpenedVaultFile(path)) return this.fail('vault_file')
-      await this.upload(
-        '',
-        undefined,
-        await collectEntries([path]),
-        this.post,
-        undefined,
-        this.abort.signal,
-      )
+      await this.upload('', undefined, await collectEntries([path]), this.post, this.abort.signal)
       if (this.readyState !== 1) return
       this.emit('message', { data: JSON.stringify({ t: 'done' }) })
       this.close()

@@ -20,7 +20,6 @@ export const connectChannels = {
     teamId: string,
     accountId: string,
     clusterId: number,
-    clusterLabel: string,
   ) => {
     const yaml = await atlas.getLinodeLkeKubeconfig(teamId, accountId, clusterId)
     const context = await k8s.loadKubeconfigYaml(
@@ -29,7 +28,7 @@ export const connectChannels = {
       async () => ({ yaml: await atlas.getLinodeLkeKubeconfig(teamId, accountId, clusterId) }),
     )
 
-    return { context, label: clusterLabel }
+    return { context }
   },
   // Clusters reached via an alternative API server endpoint —
   // e.g. a control-plane-ACL'd cluster whose only ingress is the Tailscale
@@ -38,7 +37,7 @@ export const connectChannels = {
   // tailnet-identity impersonation), so the kubeconfig is credential-less —
   // same shape as `tailscale configure kubeconfig` writes. No refresh
   // callback: there is nothing to expire.
-  'k8s:useClusterViaEndpoint': async (_e: unknown, host: string, clusterLabel: string) => {
+  'k8s:useClusterViaEndpoint': async (_e: unknown, host: string) => {
     if (!/^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$/i.test(host)) {
       throw new Error(`Invalid endpoint hostname: ${host}`)
     }
@@ -63,7 +62,7 @@ export const connectChannels = {
     ].join('\n')
     const context = await k8s.loadKubeconfigYaml(yamlText, host)
 
-    return { context, label: clusterLabel }
+    return { context }
   },
   'atlas:useAwsCluster': async (
     _e: unknown,

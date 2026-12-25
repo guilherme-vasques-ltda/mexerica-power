@@ -610,6 +610,190 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Google Calendar on MongoDB', () 
     expect(google.calls.at(-1)?.sendUpdates).toBe('all')
   })
 
+  /** The app's own route for a new event, over the simulated Google; `fail` loses its answers. */
+  function appSaves(accountId: string) {
+    const root = new Hono()
+    const net = { fail: (_method: string, _url: string) => false }
+
+    root.onError(errorHandler)
+    root.use('*', async (c, next) => {
+      c.set('userId' as never, userId as never)
+      c.set('sessionId' as never, 'app-session' as never)
+      c.set('teamId' as never, teamId as never)
+      await next()
+    })
+    root.route(
+      '/g',
+      createGoogleCalendarRoutes({
+        fetch: async (url, init) => {
+          const answer = await google.fetch(url, init)
+
+          if (net.fail(init.method ?? 'GET', url)) throw new Error('connection reset')
+
+          return answer
+        },
+      }).team,
+    )
+    const save = async (newId?: string, change: object = {}, calendarId = 'sub-ana-main') => {
+      const query = newId === undefined ? '' : `?newId=${newId}`
+      const res = await root.request(
+        `/g/accounts/${accountId}/calendars/${calendarId}/events${query}`,
+        {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({
+            title: 'Almoço',
+            start: iso(22, 12),
+            end: iso(22, 13),
+            allDay: false,
+            attendees: ['bruno@example.com'],
+            ...change,
+          }),
+        },
+      )
+      const body = (await res.json()) as { id?: string; title?: string; error?: { code: string } }
+
+      return { status: res.status, body }
+    }
+
+    return { net, save }
+  }
+  const NEW_ID = '0123456789abcdef0123456789abcdef'
+  const anaEvents = () =>
+    google.accounts
+      .get('sub-ana')!
+      .events.get('sub-ana-main')!
+      .filter((event) => event.status !== 'cancelled')
+
+  test('a save repeated after a lost answer gives the event back and invites nobody twice', async () => {
+    const view = await connect()
+    const { net, save } = appSaves(view.id)
+
+    net.fail = (method, url) => method === 'POST' && url.includes('/events')
+    expect((await save(NEW_ID)).body.error?.code).toBe('google_calendar_failed')
+    expect(anaEvents()).toHaveLength(1)
+    // Google writes the same instant in the calendar's own offset.
+    Object.assign(anaEvents()[0]!, { start: { dateTime: '2026-12-22T15:00:00Z' } })
+    net.fail = () => false
+    const again = await save(NEW_ID)
+
+    expect(anaEvents()).toHaveLength(1)
+    expect(again).toMatchObject({
+      status: 200,
+      body: {
+        id: NEW_ID,
+        title: 'Almoço',
+        canEdit: true,
+        attendees: [{ email: 'bruno@example.com' }],
+      },
+    })
+    // Not knowing whether it is there, the server makes nothing.
+    net.fail = (method, url) => method === 'GET' && url.includes('/events/')
+    expect((await save(NEW_ID)).body.error?.code).toBe('google_calendar_failed')
+    expect(anaEvents()).toHaveLength(1)
+  })
+
+  test('two saves of the same event at once make one event', async () => {
+    const view = await connect()
+    const { save } = appSaves(view.id)
+    const both = await Promise.all([save(NEW_ID), save(NEW_ID)])
+
+    expect(both.map(({ status, body }) => [status, body.id])).toEqual([
+      [200, NEW_ID],
+      [200, NEW_ID],
+    ])
+    expect(anaEvents()).toHaveLength(1)
+  })
+
+  test('a save repeated after its event was deleted makes a new one', async () => {
+    const view = await connect()
+    const { save } = appSaves(view.id)
+
+    await save(NEW_ID)
+    await deleteEventFor(
+      owner(),
+      { accountId: view.id, calendarId: 'sub-ana-main', eventId: NEW_ID },
+      PERSON,
+      deps(),
+    )
+    expect(anaEvents()).toHaveLength(0)
+    const remade = await save(NEW_ID)
+
+    expect(remade.status).toBe(200)
+    expect(remade.body.id).not.toBe(NEW_ID)
+    expect(anaEvents()).toHaveLength(1)
+  })
+
+  test('the id of an event other than the one being saved never gives that event', async () => {
+    const view = await connect()
+    const { save } = appSaves(view.id)
+    const other = google.addEvent('sub-ana', 'sub-ana-main', {
+      id: NEW_ID,
+      summary: 'Consulta',
+      start: { dateTime: iso(22, 12) },
+      end: { dateTime: iso(22, 13) },
+      attendees: [{ email: 'bruno@example.com' }],
+    })
+    const same = { summary: 'Almoço' }
+
+    for (const difference of [
+      {},
+      { ...same, start: { dateTime: iso(22, 11) } },
+      { ...same, end: { dateTime: iso(22, 14) } },
+      { ...same, attendees: [] },
+    ]) {
+      const kept = { ...other, ...difference }
+
+      google.accounts.get('sub-ana')!.events.set('sub-ana-main', [kept])
+      const made = await save(NEW_ID)
+
+      expect(made.status).toBe(200)
+      expect(made.body.title).toBe('Almoço')
+      expect(made.body.id).not.toBe(NEW_ID)
+      expect(anaEvents()).toHaveLength(2)
+      expect(anaEvents()[0]).toEqual(kept)
+    }
+  })
+
+  test('an id is no way into a calendar the person cannot change', async () => {
+    const view = await connect()
+    const { save } = appSaves(view.id)
+    const theirs = await connect('sub-ana-work', otherId)
+
+    google.addEvent('sub-ana', 'sub-ana-holidays', {
+      id: NEW_ID,
+      summary: 'Almoço',
+      start: { dateTime: iso(22, 12) },
+      end: { dateTime: iso(22, 13) },
+    })
+    google.calls.length = 0
+    expect((await save(NEW_ID, { attendees: [] }, 'sub-ana-holidays')).body.error?.code).toBe(
+      'google_calendar_read_only',
+    )
+    expect((await appSaves(theirs.id).save(NEW_ID, {}, 'sub-ana-work-main')).status).toBe(404)
+    expect(google.calls.filter((call) => call.url.includes('/events'))).toEqual([])
+  })
+
+  test('an app that sends no id saves as before, and anything that is not one is refused', async () => {
+    const view = await connect()
+    const { save } = appSaves(view.id)
+
+    expect((await save()).status).toBe(200)
+    expect((await save()).status).toBe(200)
+    expect(anaEvents()).toHaveLength(2)
+    for (const bad of [
+      '',
+      'evt1',
+      NEW_ID.slice(1),
+      `${NEW_ID}0`,
+      NEW_ID.toUpperCase(),
+      `${NEW_ID.slice(1)}z`,
+      `${NEW_ID.slice(1)}%2F`,
+    ])
+      expect((await save(bad)).body.error?.code).toBe('validation_error')
+    expect(anaEvents()).toHaveLength(2)
+  })
+
   test('a Bot leaves a whole repeating series alone', async () => {
     const view = await connect()
     const series = google.addEvent('sub-ana', 'sub-ana-main', {

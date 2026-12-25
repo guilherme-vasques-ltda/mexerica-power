@@ -19,6 +19,9 @@ const KEYS: Record<string, string> = {
   github: ['ghp_', 'AbCdEfGhIjKlMnOpQrStUvWxYz0123456789'].join(''),
   nuphos: ['nup_', 'abcdefghijklmnopqrst12'].join(''),
   slack: ['xoxb-', '123456789012-abcdef'].join(''),
+  supabase: ['sbp_', '0123456789abcdef'.repeat(2), '01234567'].join(''),
+  supabaseOauth: ['sbp_', 'oauth_', '0123456789abcdef'.repeat(2), '01234567'].join(''),
+  supabaseSecret: ['sb_', 'secret_', 'Ab1_cD2-eF3gH4iJ5kL6mN', '_7oP8qR9s'].join(''),
   sk: ['sk-', 'abcdefghij1234567890ab'].join(''),
   openai: ['sk-', 'proj-', 'Ab1_cD2-', 'eF3gH4iJ5kL6mN7oP8qR9'].join(''),
   service: ['sk-', 'svcacct-', 'Ab1_cD2-', 'eF3gH4iJ5kL6mN7oP8qR9'].join(''),
@@ -326,6 +329,8 @@ describe('a key in streamed text', () => {
       instabox: ['ibk_', 'aB1cD2eF3g'.repeat(5), '12'].join(''),
       google: ['AIza', `Sy${'A1b2C3d4E5'.repeat(3)}678`].join(''),
       github: ['ghp_', 'aB1cD2eF3g'.repeat(3), '123456'].join(''),
+      supabase: ['sbp_', '0123456789abcdef'.repeat(2), '01234567'].join(''),
+      supabaseSecret: ['sb_', 'secret_', 'aB1cD2eF3g'.repeat(3), '123'].join(''),
     }
 
     for (const [kind, key] of Object.entries(endings))

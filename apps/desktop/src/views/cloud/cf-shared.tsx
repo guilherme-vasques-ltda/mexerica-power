@@ -14,18 +14,14 @@ export type CfViewProps = CommonProps & { teamId: string; accountId: string }
  * GLOBAL breadcrumb owns the section + leaf chrome (App.tsx). Detail views must
  * NOT render their own section breadcrumb — that produces a double breadcrumb.
  * `name` is the leaf label; `id` is the stable API id when it differs (D1/KV);
- * `prefix` is the R2 object-browser path. When the props are omitted the view
- * falls back to local state so it still works standalone.
+ * `prefix` is the R2 object-browser path.
  */
 export type CfDetailRef = { name: string; id?: string; prefix?: string }
-// Controlled as a pair: either both are provided (lifted to tab state) or
-// neither (the view falls back to local state). Splitting them would let a
-// caller pass a controlled value with no way to change it.
-export type CfDrillProps =
-  | { detail: CfDetailRef | null; setDetail: (d: CfDetailRef | null) => void }
-  | { detail?: undefined; setDetail?: undefined }
+export type CfDrillProps = {
+  detail: CfDetailRef | null
+  setDetail: (d: CfDetailRef | null) => void
+}
 
-/** Top action bar shared by the Cloudflare list views (matches the DNS bar). */
 /**
  * Slim right-aligned action bar for a Cloudflare detail view. The detail view's
  * section + leaf live in the GLOBAL breadcrumb (App.tsx), so detail views never
@@ -59,8 +55,6 @@ export function CfMetaRow({
     </div>
   )
 }
-
-// --- Workers ---------------------------------------------------------------
 
 export function CreateNameDialog({
   title,

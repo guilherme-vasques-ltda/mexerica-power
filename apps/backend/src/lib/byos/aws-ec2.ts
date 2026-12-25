@@ -9,10 +9,6 @@ import type { Vpc } from '@aws-sdk/client-ec2'
 export { listNacls, getNacl, replaceNaclEntries } from './aws-ec2-nacl'
 export { getEc2InstanceSshAccess } from './aws-ec2-ssh'
 
-export type { AwsNaclEntry, AwsNacl } from './aws-ec2-nacl'
-export type { AwsEc2Instance } from './aws-ec2-shared'
-export type { AwsEc2SshAccess } from './aws-ec2-ssh'
-
 export type AwsVpc = {
   id: string
   region: string

@@ -93,9 +93,6 @@ azureAccountsRoutes.post(
 
     check(sameApp?.azureAccounts ?? [])
 
-    // Refuse before the credential round trips below: a workspace at its
-    // plan's environment limit shouldn't finish a bind it can't keep.
-
     // Fail fast on a bad federation / missing role assignment before storing a
     // dead binding.
     await verifyAzureBinding({ tenantId, clientId, subscriptionId }, c.get('teamId'))

@@ -21,8 +21,6 @@ import { teamOrderingVcpus } from './store'
 
 import type { BoxAccountRef, BoxSize } from './box-instabox-account'
 
-export type { BoxSize } from './box-instabox-account'
-
 /** The team's limit and whether its own document sets it; undefined limit is unlimited. */
 export async function teamVcpuLimit(teamId: string) {
   const team = await teams().findOne(

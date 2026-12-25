@@ -53,7 +53,6 @@ final class NewBotFailureUITests: XCTestCase {
         fail("POST /agent/bots")
         try write()
         launch()
-        // Since #3343, New Bot is in the home's Create menu.
         let create = app.buttons["Create"].firstMatch
         XCTAssertTrue(create.waitForExistence(timeout: 10))
         create.tap()

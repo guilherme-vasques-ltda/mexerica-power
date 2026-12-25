@@ -2,9 +2,6 @@ import SwiftUI
 
 /// Native Personal Notes screen connected to `/teams/:teamId/personal-notes/v1`.
 struct MexericaNotesView: View {
-    let token: String
-    let teamId: String
-    let userId: String
     let onClose: () -> Void
 
     @State private var store: MexericaNotesStore
@@ -13,9 +10,6 @@ struct MexericaNotesView: View {
     @State private var loadingNoteId: String?
 
     init(token: String, teamId: String, userId: String, onClose: @escaping () -> Void) {
-        self.token = token
-        self.teamId = teamId
-        self.userId = userId
         self.onClose = onClose
         _store = State(initialValue: MexericaNotesStore(token: token, teamId: teamId, userId: userId))
     }

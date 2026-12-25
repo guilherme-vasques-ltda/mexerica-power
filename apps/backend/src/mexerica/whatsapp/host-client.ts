@@ -110,11 +110,9 @@ export function dialHostWhatsapp(ref: HostRef): BridgeDial {
 }
 
 /** The host bridge client for one number, starting unauthenticated: the tunnel is the proof. */
-export function hostBridgeClient(ref: HostRef, timeoutMs?: number): BridgeClient {
+export function hostBridgeClient(ref: HostRef): BridgeClient {
   return new BridgeClient({
     dial: dialHostWhatsapp(ref),
     token: '',
-    admit: async () => true,
-    timeoutMs,
   })
 }

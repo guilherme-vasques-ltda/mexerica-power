@@ -4,7 +4,7 @@ import { test } from 'node:test'
 import type { ActionIntent, SkybergaGrant } from '../../../../../../packages/skyberga/src/v1.2.ts'
 
 import { registerOwnOrigins } from '../../../mexerica/own-desktop.ts'
-import { SafetyGate, checkCuaGate, isTerminal } from './safety-gate.ts'
+import { SafetyGate, isTerminal } from './safety-gate.ts'
 import type { GuardHealth, Surface } from './safety-gate.ts'
 import { TYPED_LINE_CAP } from './typed-guard.ts'
 
@@ -219,16 +219,6 @@ test('gate maps human contention to 409, denies policy at 403 and fails closed o
   f.setHealth({ tapActive: true })
   f.setGrant({ ...grant, generation: 2 })
   assert.deepEqual(f.gate.action(intent), denied)
-  assert.deepEqual(
-    checkCuaGate(() => {
-      throw new Error('offline')
-    }, grant),
-    { kind: 'comm_error' },
-  )
-  assert.deepEqual(
-    checkCuaGate(() => true as never, grant),
-    { kind: 'comm_error' },
-  )
 })
 
 test('system credential, banking and privacy restrictions survive user settings and Full Access', () => {

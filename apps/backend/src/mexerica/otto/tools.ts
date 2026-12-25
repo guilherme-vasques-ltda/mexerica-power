@@ -62,7 +62,6 @@ export type OttoToolDeps = {
   direct: DirectChatDeps
   membership: (teamId: string, userId: string) => Promise<number | null>
   otto: OttoDeps
-  now: () => number
 }
 
 const defaults = (): OttoToolDeps => ({
@@ -70,7 +69,6 @@ const defaults = (): OttoToolDeps => ({
   direct: directChatDefaults(),
   membership: currentEntry,
   otto: {},
-  now: Date.now,
 })
 
 const NOT_DIRECT =
@@ -111,10 +109,7 @@ function handler(ctx: PreviewToolContext, deps: OttoToolDeps, name: string, run:
       const accounts = await accountsForBot(owner, direct.botId)
 
       if (accounts.length === 0) return toolError(NO_ACCOUNT)
-      const data = await run(
-        { owner, botId: direct.botId, turnKey: ctx.turnKey, accounts, pick: picker(accounts) },
-        args,
-      )
+      const data = await run({ accounts, pick: picker(accounts) }, args)
 
       logEvent('info', 'mexerica.otto.tool', { tool: name, outcome: 'ok' })
 

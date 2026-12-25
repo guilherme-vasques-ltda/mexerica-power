@@ -57,7 +57,6 @@ const toolDeps = (conversation: object = direct, humanTurn = true): OttoToolDeps
   },
   membership: async () => 0,
   otto: deps(),
-  now: Date.now,
 })
 const tools = (turnKey = 'turn-1', conversation?: object) =>
   ottoHandlers(ctx(turnKey), toolDeps(conversation))

@@ -44,7 +44,6 @@ export function requireResendIntegration(): MiddlewareHandler<{
       )
     }
     c.set('resendIntegrationId', param)
-    c.set('resendIntegrationLabel', binding.label)
     c.set('resendAccess', binding.access)
     c.set('resendBinding', binding)
     await next()
@@ -227,7 +226,6 @@ export function requireUptimeKumaInstance(): MiddlewareHandler<{
     }
     c.set('uptimeKumaInstanceId', param)
     c.set('uptimeKumaBinding', binding)
-    c.set('uptimeKumaLabel', binding.label)
     c.set('uptimeKumaAccess', binding.access)
     await next()
   }

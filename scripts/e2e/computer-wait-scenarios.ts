@@ -203,10 +203,6 @@ export const computerWaitScenarios: {
           .click({ timeout: OFFLINE_MS })
         await page.getByText('held-draft.txt').first().waitFor()
         await page.screenshot({ path: join(artifacts, 'computer-wait-file-draft.png') })
-        check(
-          'the cancelled send’s file came back into the composer',
-          (await page.getByText('held-draft.txt').count()) > 0,
-        )
         await clearComposer(page)
         // The restored file leaves with the draft, so it rides on nothing sent later.
         for (const remove of await page.getByRole('button', { name: /^Remove/ }).all())
@@ -282,7 +278,6 @@ export const computerWaitScenarios: {
           'the server to open the held first message’s conversation',
           async () => conversationWith(stack, 'first') !== null,
         )
-        check('the server opened the conversation for the held first message', true)
       })
       await page.getByText(`ACK ${marker('first')}`).waitFor({ timeout: OFFLINE_MS })
       await pause(10_000)

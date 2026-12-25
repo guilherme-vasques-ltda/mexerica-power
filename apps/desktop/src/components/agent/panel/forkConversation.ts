@@ -103,7 +103,6 @@ function buildForkTab(
     streamId: null,
     streamStartedAt: null,
     error: null,
-    autoResumeAttempts: 0,
     // Source credentials may belong to someone else; use the caller's defaults.
     credentialAccess: normalizeCredentialAccess(
       credentialOptionsCount(credentialOptions) > 0

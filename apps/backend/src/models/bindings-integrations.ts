@@ -15,7 +15,7 @@ export type SlackWorkspaceBinding = {
 // A bound Lark (Feishu) CUSTOM app. Each team registers its own 企业自建应用, so
 // the binding holds that app's credentials: appId (plaintext identifier),
 // app_secret + event Encrypt Key encrypted at rest. domain picks the Feishu vs
-// Lark host. tenantKey/tenantName are learned from the first inbound event (for
+// Lark host. tenantName is learned from the first inbound event (for
 // display); the webhook routes by appId (carried in the request URL), because an
 // encrypted event body hides the app_id until decrypted.
 export type LarkAppBinding = {
@@ -26,7 +26,6 @@ export type LarkAppBinding = {
   // team must set one — the webhook fails closed without it.
   encryptedEncryptKey: EncryptedEnvelope
   domain: 'feishu' | 'larksuite'
-  tenantKey?: string
   tenantName?: string
   createdAt: Date
 }

@@ -165,7 +165,7 @@ export function countStates(tasks: AreaTask[]): StateCounts {
 }
 
 /** "há 3 min": how long ago, in the app's language; nothing when the service did not say. */
-export function sinceLabel(iso: string | null, now = Date.now()): string {
+export function sinceLabel(iso: string | null, now: number): string {
   const at = iso ? Date.parse(iso) : Number.NaN
 
   if (Number.isNaN(at)) return ''

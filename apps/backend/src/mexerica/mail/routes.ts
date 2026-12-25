@@ -13,6 +13,7 @@ import {
   LIMITS,
   MAIL_FEATURES,
   MAIL_VERSION,
+  SIGN_IN_PROVIDERS,
   actionBody,
   attachQuery,
   completeSignInBody,
@@ -33,7 +34,7 @@ import { safeType } from './message-view'
 import { activateMail, deactivateMail, mailActive, mailEnabled } from './plugin'
 import { createMailService } from './service'
 import { signInReturned } from './sign-in/flow'
-import { gmailSignInOffered } from './sign-in/gmail'
+import { SIDES } from './sign-in/providers'
 
 import type { MailState } from './contract'
 import type { MailScope } from './plugin'
@@ -55,7 +56,7 @@ export const stateView = (active: boolean): MailState => ({
     version: MAIL_VERSION,
     providers: ['imap', ...(gmailOffered() ? (['gmail'] as const) : [])],
     features: [...MAIL_FEATURES],
-    signIn: gmailSignInOffered() ? ['gmail'] : [],
+    signIn: SIGN_IN_PROVIDERS.filter((provider) => SIDES[provider].offered()),
   },
   active,
 })
@@ -81,17 +82,18 @@ export function createMailRoutes<V extends { userId: string }>(
   })
 
   // The provider's redirect, in the person's browser: only the app that started can use what it carries.
-  app.get('/oauth/gmail/callback', async (c) => {
-    if (!enabled()) throw new AppError(404, 'not_found', 'Not found')
-    c.header('Cache-Control', 'no-store')
-    c.header('Referrer-Policy', 'no-referrer')
-    const { code, state, error } = c.req.query()
-    const result = await signInReturned({ code, state, error }).catch(() => ({
-      error: 'mail_sign_in_refused',
-    }))
+  for (const provider of SIGN_IN_PROVIDERS)
+    app.get(`/oauth/${provider}/callback`, async (c) => {
+      if (!enabled()) throw new AppError(404, 'not_found', 'Not found')
+      c.header('Cache-Control', 'no-store')
+      c.header('Referrer-Policy', 'no-referrer')
+      const { code, state, error } = c.req.query()
+      const result = await signInReturned(provider, { code, state, error }).catch(() => ({
+        error: 'mail_sign_in_refused',
+      }))
 
-    return desktopCallbackResponse(c, SIGN_IN_RETURN, result)
-  })
+      return desktopCallbackResponse(c, SIGN_IN_RETURN, result)
+    })
 
   app.get('/v1/:teamId/state', async (c) => c.json(stateView(await mailActive(scopeOf(c)))))
   app.post('/v1/:teamId/activate', async (c) => c.json(stateView(await activateMail(scopeOf(c)))))

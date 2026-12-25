@@ -218,7 +218,6 @@ export function MobileSimulatorPanel({
                     <SimulatorPreview
                       teamId={teamId}
                       device={selected}
-                      enabled
                       visible={visible}
                       onError={simulator.showError}
                       onInput={(input) => simulator.sendInput(selected, input)}

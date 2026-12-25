@@ -47,10 +47,8 @@ export type MachineMemory = {
   used: number | null
   total: number | null
   limit: MemoryLimit
-  adjustable: boolean
   /** Only a live reading blocks a new session. */
   blocked: boolean
-  live: boolean
   sessions: { label: string; bytes: number }[]
 }
 
@@ -70,9 +68,7 @@ export function machineMemory(device: AgentDevice | undefined): MachineMemory | 
     used: memory?.used ?? null,
     total: memory?.total ?? null,
     limit,
-    adjustable: device.memoryLimitAdjustable === true,
     blocked: device.memoryBlocked ?? (live && limit.enabled && raw !== null && raw > limit.percent),
-    live,
     sessions: (current ? device.metrics?.sessions : undefined) ?? [],
   }
 }

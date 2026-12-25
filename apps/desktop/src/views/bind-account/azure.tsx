@@ -1,7 +1,7 @@
 import clsx from 'clsx'
 
 import { t } from '../../i18n'
-import { azureSteps } from '../../lib/cloudBindSteps'
+import { AZURE_STEPS } from '../../lib/cloudBindSteps'
 
 import { AzureWizardStepContent } from './azure-steps'
 
@@ -18,7 +18,6 @@ const STEP_LABEL: Record<AzureStepTitle, string> = {
 export function AzureBindWizard({
   step,
   oidc,
-  purpose,
   label,
   onLabelChange,
   tenantId,
@@ -30,7 +29,6 @@ export function AzureBindWizard({
 }: {
   step: number
   oidc: AzureOidcInfo | null
-  purpose: 'operational'
   label: string
   onLabelChange: (v: string) => void
   tenantId: string
@@ -40,7 +38,7 @@ export function AzureBindWizard({
   subscriptionId: string
   onSubscriptionIdChange: (v: string) => void
 }) {
-  const steps = azureSteps(purpose)
+  const steps = AZURE_STEPS
 
   return (
     <div>
@@ -82,7 +80,6 @@ export function AzureBindWizard({
             <AzureWizardStepContent
               step={i}
               oidc={oidc}
-              purpose={purpose}
               label={label}
               onLabelChange={onLabelChange}
               tenantId={tenantId}

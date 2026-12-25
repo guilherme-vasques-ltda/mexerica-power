@@ -120,23 +120,6 @@ export async function bindBetterStackIntegration(
   )
 }
 
-export async function updateBetterStackIntegration(
-  teamId: string,
-  integrationId: string,
-  patch: {
-    label?: string
-    uptimeApiToken?: string | null
-    telemetryApiToken?: string | null
-  },
-): Promise<BetterStackIntegration> {
-  return call<BetterStackIntegration>(
-    'PATCH',
-    `/teams/${teamId}/betterstack-integrations/${integrationId}`,
-    patch,
-    { retry: false },
-  )
-}
-
 export async function unbindBetterStackIntegration(
   teamId: string,
   integrationId: string,
@@ -242,7 +225,3 @@ export async function deleteBetterStackHeartbeatById(
     `/teams/${teamId}/betterstack-integrations/${integrationId}/uptime/heartbeats/${encodeURIComponent(heartbeatId)}`,
   )
 }
-
-// ---------------------------------------------------------------------------
-// Permission-grant proposals (agent proposes → admin approves → backend executes)
-// ---------------------------------------------------------------------------

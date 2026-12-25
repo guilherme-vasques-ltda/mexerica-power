@@ -46,16 +46,6 @@ export const DIRECTOR_OUTCOMES = [
 ] as const
 export type DirectorOutcome = (typeof DIRECTOR_OUTCOMES)[number]
 
-export const DIRECTOR_SKIP_REASONS = [
-  'quiet_hours',
-  'focus',
-  'daily_limit',
-  'usage_limit',
-  'no_model',
-  'error',
-] as const
-export type DirectorSkipReason = (typeof DIRECTOR_SKIP_REASONS)[number]
-
 export const DIRECTOR_VERDICTS = ['unblocked', 'needs_you', 'finished', 'skipped'] as const
 export type DirectorVerdict = (typeof DIRECTOR_VERDICTS)[number]
 
@@ -75,15 +65,8 @@ export const DIRECTOR_LIMITS = {
 export const DIRECTOR_COMPACTION_STEPS = [30, 50, 70, 85] as const
 
 export type DirectorStatus = {
-  nextWakeAt?: string
   lastWakeAt?: string
-  lastOutcome?: DirectorOutcome
-  lastSkipReason?: DirectorSkipReason
-  wakesToday: number
-  modelWakesToday: number
-  noticesToday: number
   tokensThisWeek: number
-  seenCount: number
   lessons: number
 }
 
@@ -91,7 +74,6 @@ export type DirectorView = {
   revision: number
   mode: DirectorMode
   autonomousReady: boolean
-  autonomousBlockedReason?: 'needs_berga_tools'
   intervalMinutes: number
   dailyModelWakeLimit: number
   dailyNoticeLimit: number

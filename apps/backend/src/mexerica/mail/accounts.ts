@@ -15,6 +15,7 @@ import type {
   ConnectGmailBody,
   MailAccess,
   MailAccount,
+  SignInProvider,
   UpdateAccountBody,
 } from './contract'
 import type { MailScope } from './plugin'
@@ -60,7 +61,9 @@ export type DirectGrant = {
  * With `direct` the account uses that sign-in and nothing else, so it never has two ways out.
  */
 export type GmailRow = CommonRow & { provider: 'gmail'; direct?: DirectGrant }
-export type AccountRow = ImapRow | GmailRow
+/** Only ever signed in to here. */
+export type OutlookRow = CommonRow & { provider: 'outlook'; direct: DirectGrant }
+export type AccountRow = ImapRow | GmailRow | OutlookRow
 
 export const mailAccounts = () => db().collection<AccountRow>(ACCOUNTS)
 const sealer = sealers[ACCOUNT_SEALED.sealer]
@@ -108,7 +111,7 @@ export const accountView = (row: AccountRow): MailAccount => ({
   displayName: row.displayName,
   color: row.color,
   status: row.status,
-  ...(row.provider === 'gmail' && row.direct ? { direct: row.direct.access } : {}),
+  ...(row.provider !== 'imap' && row.direct ? { direct: row.direct.access } : {}),
 })
 
 export async function listAccounts(scope: MailScope): Promise<AccountRow[]> {
@@ -175,8 +178,21 @@ export const newGmailAccount = async (
   body: ConnectGmailBody,
 ): Promise<GmailRow> => ({ ...(await commonRow(scope, body)), provider: 'gmail' })
 
+/** Not stored yet: an account the person just signed in to, with its tokens sealed for it. */
+export async function newDirectAccount(
+  scope: MailScope,
+  provider: SignInProvider,
+  body: ConnectGmailBody,
+  { tokens, ...grant }: Pick<DirectGrant, 'subject' | 'access'> & { tokens: unknown },
+): Promise<GmailRow | OutlookRow> {
+  const row = await commonRow(scope, body)
+  const secret = sealFor(scope, row._id, tokens)
+
+  return { ...row, provider, direct: { ...grant, version: randomUUID(), secret } }
+}
+
 /** A sealed value opens only in its own account, so it is sealed again for the one that stays. */
-const directFor = (scope: MailScope, id: string, { _id, direct }: GmailRow) => ({
+const directFor = (scope: MailScope, id: string, { _id, direct }: GmailRow | OutlookRow) => ({
   ...direct!,
   ...(direct?.secret ? { secret: sealFor(scope, id, openFor(scope, _id, direct.secret)) } : {}),
 })

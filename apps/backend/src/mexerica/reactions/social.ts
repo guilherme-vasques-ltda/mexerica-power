@@ -18,8 +18,6 @@ import type { ReactionSettingsDeps } from './settings'
 import type { AgentConversation, AgentMessage } from '@/lib/agent/db'
 import type { UIMessage } from 'ai'
 
-export { socialReaction } from './social-phrases'
-
 export const GREETING_WINDOW_MS = 12 * 60 * 60 * 1000
 const textOf = (parts: readonly unknown[]) =>
   parts
@@ -105,7 +103,6 @@ export type SocialDeps = ReactionSettingsDeps & {
   now?: () => Date
 }
 
-/** The message stored right before the note. */
 export const noteIndex = async (place: Place, noteId: string) =>
   (
     await agentMessages().findOne(

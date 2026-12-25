@@ -19,8 +19,6 @@ export const ADD_COMPUTER_UNAVAILABLE = 'Adding your own computer is not availab
  */
 export const PASSKEYS_ENABLED = true as boolean
 
-export const PASSKEYS_UNAVAILABLE = 'Passkeys are not available in this app yet.'
-
 /**
  * Antigravity on a Google Cloud project (the upstream option in a custom provider). It runs on
  * this computer's gcloud sign-in and is kept hidden until it is reviewed for this product.

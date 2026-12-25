@@ -145,13 +145,9 @@ async fn process_line_webhook_events(
     // redeliver solely because gateway-side attachment work is slow. We keep one
     // task per webhook payload so events from the same payload preserve order.
     //
-    // Tradeoff:
-    // - Pros: lowers webhook latency and reduces redelivery pressure from LINE.
-    // - Cons: once 200 OK is returned, a later crash/task failure will not be
-    //   retried by LINE. This PR intentionally keeps scope small and does not add
-    //   background-task durability or duplicate suppression on top of early-ack.
-    // - Cons: an earlier image event from one webhook payload can also be emitted
-    //   after a later text event from another payload if the image path is slower.
+    // Tradeoffs:
+    // - Once 200 OK is returned, a later crash/task failure is not retried by LINE.
+    // - An image event may be emitted after a later text event from another payload.
     // - Guardrail: a shared semaphore bounds how many LINE payloads can enter the
     //   post-ack path concurrently. When saturated, new webhooks wait for capacity
     //   before spawning background work so bursts do not create unbounded backlog.

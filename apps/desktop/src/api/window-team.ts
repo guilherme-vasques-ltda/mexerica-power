@@ -21,9 +21,8 @@ import type {
   SlackUserMapping,
   DiscordConnection,
 } from '../types/messaging.ts'
-import type { AtlasClustersResponse, AwsAccount, GcpProject } from '../types/provider-accounts.ts'
+import type { AwsAccount, GcpProject } from '../types/provider-accounts.ts'
 import type {
-  AgentProvider,
   RuntimeInstance,
   RuntimeLoginStatus,
   RuntimeMetrics,
@@ -182,7 +181,6 @@ export type WindowTeamApi = {
   atlasUpdateTeam(teamId: string, input: { name: string }): Promise<AtlasTeam>
   atlasSetTeamAvatar(teamId: string, image: Uint8Array | null): Promise<AtlasTeam>
   atlasSetTeamEmailDomainDiscovery(teamId: string, enabled: boolean): Promise<AtlasTeam>
-  atlasSetTeamAgentRuntime(teamId: string, runtime: AgentProvider): Promise<AtlasTeam>
   atlasListDiscoverableTeams(): Promise<DiscoverableTeam[]>
   atlasJoinDiscoverableTeam(teamId: string): Promise<AtlasTeam>
   atlasListTeamMembers(teamId: string, includeRemoved?: boolean): Promise<TeamMember[]>
@@ -229,10 +227,6 @@ export type WindowTeamApi = {
     teamId: string,
   ): Promise<{ slackWorkspaceId: string | null; channels: SlackChannelOption[] }>
   atlasGetMySlackUserMapping(teamId: string): Promise<SlackUserMapping | null>
-  atlasLinkMySlackUser(
-    teamId: string,
-    input: { slackWorkspaceId: string; slackUserId: string },
-  ): Promise<SlackUserMapping>
   atlasUpsertSlackChannelMapping(
     teamId: string,
     input: { slackWorkspaceId: string; slackChannelId: string; enabled?: boolean },
@@ -241,20 +235,6 @@ export type WindowTeamApi = {
     teamId: string,
     slackWorkspaceId: string,
     slackChannelId: string,
-  ): Promise<void>
-  atlasUpsertSlackUserMapping(
-    teamId: string,
-    input: {
-      slackWorkspaceId: string
-      slackUserId: string
-      nuphosUserId: string
-      enabled?: boolean
-    },
-  ): Promise<SlackUserMapping>
-  atlasDeleteSlackUserMapping(
-    teamId: string,
-    slackWorkspaceId: string,
-    slackUserId: string,
   ): Promise<void>
   atlasGetLarkInstallation(
     teamId: string,
@@ -271,7 +251,6 @@ export type WindowTeamApi = {
     teamId: string,
     input: { chatId: string; enabled?: boolean; name?: string },
   ): Promise<LarkChatMapping>
-  atlasDeleteLarkChatMapping(teamId: string, chatId: string): Promise<void>
   atlasListLarkUserMappings(teamId: string): Promise<LarkUserMapping[]>
   atlasDeleteLarkUserMapping(teamId: string, openId: string): Promise<void>
   atlasCreateLarkPairCode(teamId: string): Promise<LarkPairCode>
@@ -279,13 +258,6 @@ export type WindowTeamApi = {
   atlasConnectWhatsApp(teamId: string, apiKey: string): Promise<void>
   atlasDisconnectWhatsApp(teamId: string): Promise<void>
   atlasGetApiUrl(): Promise<string>
-  atlasListClusters(teamId: string): Promise<AtlasClustersResponse>
-  atlasUseCluster(
-    teamId: string,
-    provider: string,
-    region: string,
-    name: string,
-  ): Promise<{ context: string; expiresAt: string | null }>
   atlasListAwsAccounts(teamId: string): Promise<AwsAccount[]>
   atlasListGcpProjects(teamId: string): Promise<GcpProject[]>
 }

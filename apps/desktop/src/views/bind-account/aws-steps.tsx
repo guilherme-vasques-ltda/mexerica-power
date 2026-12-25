@@ -14,13 +14,11 @@ export function AwsWizardStepContent({
   oidc,
   roleArn,
   onRoleArnChange,
-  purpose,
 }: {
   step: number
   oidc: AwsOidcInfo | null
   roleArn: string
   onRoleArnChange: (v: string) => void
-  purpose: 'operational'
 }) {
   // Render the backend-provided values, or a muted placeholder until oidc-info
   // loads. Never fall back to a hard-coded issuer/audience/subject: a wrong
@@ -118,7 +116,7 @@ export function AwsWizardStepContent({
         </div>
       )}
 
-      {step === 2 && purpose === 'operational' && (
+      {step === 2 && (
         <div className="space-y-3">
           <div className="text-[12px] text-secondary leading-relaxed">
             <Fill

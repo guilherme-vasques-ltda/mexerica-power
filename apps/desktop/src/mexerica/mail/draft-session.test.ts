@@ -277,6 +277,9 @@ test('a refusal from before the send says it was not sent, and keeps the draft r
     'mail_sign_in_again',
     'mail_gmail_reconnect',
     'mail_gmail_off',
+    'mail_access_organize',
+    'mail_outlook_unreachable',
+    'mail_outlook_off',
   ]) {
     let refused = true
     const fake = server({

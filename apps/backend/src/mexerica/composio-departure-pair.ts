@@ -163,5 +163,3 @@ export async function departPair(
 
   return departed
 }
-
-/** Every member the team had and everyone with a catalog row in it, each removed as a departure. */

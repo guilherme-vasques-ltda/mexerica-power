@@ -21,10 +21,12 @@ import type { ServerProject } from '../contract'
 export function CloneByLink({
   teamId,
   project,
+  onSaved,
   onCloneStarted,
 }: {
   teamId: string
   project: ServerProject
+  onSaved: (saved: ServerProject) => void
   onCloneStarted: () => void
 }) {
   const inputId = useId()
@@ -42,13 +44,15 @@ export function CloneByLink({
           const branch = await defaultBranchFor(teamId, fullName)
           const list = [...repos, { fullName, branch }]
 
-          await updateProject(teamId, project.id, project.revision, {
+          const saved = await updateProject(teamId, project.id, project.revision, {
             name: project.name,
             repos: list,
             instructions: project.instructions,
             visibility: project.visibility,
             memberIds: project.memberIds,
           })
+
+          onSaved(saved)
           await refreshProjects(teamId, userId)
         }
         await cloneRepository(teamId, project.id, existing?.fullName ?? fullName)

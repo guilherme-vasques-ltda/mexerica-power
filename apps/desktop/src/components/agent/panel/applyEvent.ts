@@ -10,7 +10,7 @@ import { replyId, updateCurrentAssistantParts } from './turnBoundaries.ts'
 
 import type { Tab } from './model.ts'
 import type { MemoryIngestPart, MemoryProvenancePart, Part } from './parts.ts'
-import type { Plan, PlanLifecycleStatus } from '../../../api'
+import type { Plan } from '../../../api'
 
 export type ActivePlan = {
   /** toolCallId of the Plan-producing part (so the inline copy can suppress its action bar) */
@@ -20,12 +20,6 @@ export type ActivePlan = {
   /** The DB plan document — source of truth for status + per-command progress. */
   plan: Plan
 }
-
-export const ACTIVE_LIFECYCLE_STATUSES: ReadonlySet<PlanLifecycleStatus> = new Set([
-  'proposed',
-  'approved',
-  'executing',
-])
 
 // The propose_permission_grant tool returns `{ proposalId, status, summary }`.
 export function extractProposalIdFromOutput(output: unknown): string | null {

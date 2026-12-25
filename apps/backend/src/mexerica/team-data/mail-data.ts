@@ -15,7 +15,7 @@ export const MAIL_TEAM_DATA: TeamDataEntry[] = [
   {
     collection: ACCOUNTS,
     holds:
-      "Each person's own mail accounts in a team: address, name and color shown in the app, mail servers, user name, the password sealed with the server key and whether it needs reconnecting; for Gmail, only the address, name and color, and, when the person signed in to it from E-mail, Google's id for the account, what they allowed and the tokens sealed with the server key",
+      "Each person's own mail accounts in a team: address, name and color shown in the app, mail servers, user name, the password sealed with the server key and whether it needs reconnecting; for Gmail and Outlook, only the address, name and color, and, when the person signed in to it from E-mail, the provider's id for the account, what they allowed and the tokens sealed with the server key",
     exported: false,
     why: 'A connection to another service is a credential; the person connects it again',
     eraseTeam: (teamId) => eraseMailConnections({ teamId: sameTeam(teamId) }),

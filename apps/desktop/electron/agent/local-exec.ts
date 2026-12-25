@@ -198,7 +198,6 @@ export function runLocalCommand(
       diagnostics = localDiagnostics.register({
         pid: child.pid,
         source: 'exec',
-        sessionId,
       })
     }
 
@@ -239,12 +238,7 @@ export function runLocalCommand(
   return result
 }
 
-/**
- * Stop every in-flight client-side local tool for a session: kill running
- * local commands (whole process tree) and deny approval dialogs still waiting
- * on the user. Leaving an approval pending would also poison the next
- * identical command via the pendingLocalExecApprovals dedupe.
- */
+/** Kills a session's running local commands, with their whole process tree. */
 export function abortClientTools(sessionId: string): void {
   const aborts = runningLocalCommandAborts.get(sessionId)
 

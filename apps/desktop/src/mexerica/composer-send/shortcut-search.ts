@@ -28,7 +28,7 @@ function fold(value: string): string {
   return value.normalize('NFD').replace(/\p{M}/gu, '').trim().toLowerCase()
 }
 
-function aliases(combo: string, mac: boolean, localNames: KeyNames): string[][] {
+function aliases(combo: string, mac: boolean): string[][] {
   const shown = comboParts(combo, mac)
 
   return combo.split('+').map((part, index) => {
@@ -39,7 +39,6 @@ function aliases(combo: string, mac: boolean, localNames: KeyNames): string[][] 
       shown[index],
       ...(COMMON_KEY_NAMES[token] ?? []),
       ...(mac ? (MAC_KEY_NAMES[token] ?? []) : []),
-      ...(localNames[token] ?? []),
     ].map(fold)
   })
 }
@@ -59,11 +58,11 @@ function exactCombination(parts: string[][], keys: string[]): boolean {
   })
 }
 
-function matchesCombo(combo: string, query: string, mac: boolean, keyNames: KeyNames): boolean {
+function matchesCombo(combo: string, query: string, mac: boolean): boolean {
   const shown = fold(comboText(combo, mac))
 
   if (query === shown) return true
-  const parts = aliases(combo, mac, keyNames)
+  const parts = aliases(combo, mac)
   const compactMac = mac && /^[⌘⌥⌃⇧]+/u.exec(query)?.[0]
 
   if (compactMac && !query.includes('+')) {
@@ -92,7 +91,6 @@ export function filterShortcutGroups(
   groups: ShortcutGroup[],
   query: string,
   mac: boolean = isMac,
-  keyNames: KeyNames = {},
 ): ShortcutGroup[] {
   const needle = fold(query)
 
@@ -102,7 +100,7 @@ export function filterShortcutGroups(
     const entries = group.entries.filter(
       (entry) =>
         [entry.label, ...(entry.searchTerms ?? [])].some((name) => fold(name).includes(needle)) ||
-        entry.combos.some((combo) => matchesCombo(combo, needle, mac, keyNames)),
+        entry.combos.some((combo) => matchesCombo(combo, needle, mac)),
     )
 
     return entries.length > 0 ? [{ ...group, entries }] : []

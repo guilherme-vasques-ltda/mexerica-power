@@ -86,12 +86,7 @@ export function BindAsanaDialog({ open, teamId, onClose, onBound }: Props) {
         )}
 
         {phase !== 'waiting' && (
-          <BindShareField
-            teamId={teamId}
-            provider="asana"
-            value={shareList}
-            onChange={setShareList}
-          />
+          <BindShareField teamId={teamId} value={shareList} onChange={setShareList} />
         )}
 
         {phase === 'waiting' && (

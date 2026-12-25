@@ -64,7 +64,7 @@ describe('browserPage theme and contrast', () => {
     expect(contrastRatio(dark.muted!, dark.card!)).toBeGreaterThanOrEqual(4.5)
   })
 
-  test('uses design-scale 20px card radius and keeps pages free of external URLs', () => {
+  test('keeps pages free of external URLs', () => {
     const html = browserPage({
       lang: 'pt-BR',
       title: 'Confirmar acesso',
@@ -72,7 +72,6 @@ describe('browserPage theme and contrast', () => {
       body: '<p>Código validado.</p>',
     })
 
-    expect(BROWSER_PAGE_STYLE).toContain('border-radius:20px')
     expect(html).not.toMatch(/https?:\/\//i)
   })
 

@@ -35,7 +35,6 @@ export function EndpointSlicesView({
     kind: 'EndpointSlice',
     namespace: namespace || null,
     rowKey: (r) => `${r.namespace}/${r.name}`,
-    scopeKey: `endpointslices:${namespace}`,
     refreshKey,
   })
 

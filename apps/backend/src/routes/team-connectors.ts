@@ -72,10 +72,6 @@ export function connectorViews<T, V>(
   })
 }
 
-// Zeabur identities are refreshed opportunistically on list; keep the same
-// throttle as the dedicated /zeabur-providers route.
-const ZEABUR_IDENTITY_SYNC_INTERVAL_MS = 5 * 60 * 1000
-
 // Aggregated connector inventory: everything the Connectors page shows, in one
 // round trip. Each field carries exactly the same shape (and member-visibility
 // rules) as the corresponding per-provider list endpoint — the mapping is the
@@ -89,11 +85,8 @@ teamConnectorsRoutes.get('/', async (c) => {
   const [aws, gcp, zeaburBindings, slackBinding, slackMappings, larkBinding, discord] =
     await Promise.all([
       awsAccountsView(doc?.awsRoles, userId, teamRole),
-      gcpProjectsView(doc?.gcpServiceAccounts, userId, teamRole, teamId.toHexString()),
-      syncZeaburProviderBindings(teamId, {
-        minIntervalMs: ZEABUR_IDENTITY_SYNC_INTERVAL_MS,
-        fallbackOnError: true,
-      }),
+      gcpProjectsView(doc?.gcpServiceAccounts, userId, teamRole),
+      syncZeaburProviderBindings(teamId),
       getSlackBindingForTeam(teamId),
       listSlackChannelMappings(teamId.toHexString()),
       getLarkBindingForTeam(teamId),

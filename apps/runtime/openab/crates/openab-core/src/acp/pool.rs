@@ -1238,7 +1238,6 @@ struct ActiveSessionCommit {
     session_id: Option<String>,
     resumable: bool,
     target_workdir: Option<String>,
-    prev_persisted_workdir: Option<(Option<String>, String)>,
 }
 
 enum ActivePersistError {
@@ -2324,28 +2323,6 @@ fn stage_selectively_invalidated_resumable_sidecar(
     Ok(Some((fallback_tmp, data)))
 }
 
-/// Selectively invalidates only affected/stale entries in `thread_resumable.json`
-/// after a primary sidecar write failure, preserving every unrelated session's
-/// confirmed entry intact via an atomic fallback temp rename. Never deletes the
-/// entire sidecar file when unrelated records exist.
-#[cfg(test)]
-fn selectively_invalidate_resumable_sidecar(
-    sidecar_path: &Path,
-    desired: &HashMap<String, PersistedResumabilityEntry>,
-    seq: u64,
-) -> std::io::Result<()> {
-    let Some((fallback_tmp, _)) =
-        stage_selectively_invalidated_resumable_sidecar(sidecar_path, desired, seq)?
-    else {
-        return Ok(());
-    };
-    if let Err(error) = std::fs::rename(&fallback_tmp, sidecar_path) {
-        let _ = std::fs::remove_file(&fallback_tmp);
-        return Err(error);
-    }
-    Ok(())
-}
-
 #[cfg(test)]
 fn arm_pause(
     slot: &std::sync::Mutex<Vec<TestPauseEntry>>,
@@ -2489,10 +2466,6 @@ pub struct SessionGuard {
 impl SessionGuard {
     pub fn is_fresh(&self) -> bool {
         self.is_fresh
-    }
-
-    pub fn thread_id(&self) -> &str {
-        &self.thread_id
     }
 
     async fn require_model(&self, model: &str) -> Result<(), SessionStartError> {
@@ -2938,9 +2911,7 @@ fn classify_hung_or_stop_ignored(
 /// Emit the force-evict warning with **both** ids redacted.
 ///
 /// `key` is a pool key `<platform>:<channel_id>` (`acp_<uuid>`) and `session_id` is `sess_<uuid>`;
-/// either resumes the session, so both are credentials. Extracted from the loop in `cleanup_idle`
-/// so the redaction can be exercised by a test for real — R1 redacted the sites it enumerated and
-/// this force-evict site was outside that list, logging both ids raw.
+/// either resumes the session, so both are credentials.
 fn warn_force_evicting_hung(
     key: &str,
     session_id: Option<&str>,
@@ -3049,9 +3020,7 @@ async fn setup_facade_session(
 /// Remove every non-`active` pool entry for `key`.
 ///
 /// The single implementation for both hung eviction and [`SessionPool::reset_session`]; the latter
-/// removes `active` itself and then calls this. It used to be a second copy of the same list, which
-/// is how the two could drift — and the line most likely to be lost from a copy is the one below
-/// about the creating gate, because it says *not* to remove something.
+/// removes `active` itself and then calls this, so the two cannot drift.
 ///
 /// Hung eviction must NOT leave the session resumable: the old streaming task still holds an Arc
 /// clone of the connection, so the agent process may be alive and mid-turn. If the session id
@@ -3310,14 +3279,6 @@ impl SessionPool {
         keys.sort();
         keys.dedup();
         keys
-    }
-
-    pub async fn steer_session(
-        &self,
-        thread_id: &str,
-        prompt: serde_json::Value,
-    ) -> Result<serde_json::Value, (i32, String)> {
-        self.steer_session_checked(thread_id, prompt, || true).await
     }
 
     pub async fn steer_session_checked<F>(
@@ -3583,11 +3544,6 @@ impl SessionPool {
         self.hibernation_paused.store(paused, Ordering::Release);
     }
 
-    /// Configured proactive idle hibernation threshold in seconds, if enabled.
-    pub fn idle_hibernate_secs(&self) -> Option<u64> {
-        self.idle_hibernate_secs
-    }
-
     /// `[pool] prewarm`: keep one initialized agent ready and give it to the next new or
     /// restored session, instead of starting one while the user waits.
     pub fn with_prewarm(mut self, prewarm: bool) -> Self {
@@ -3617,8 +3573,7 @@ impl SessionPool {
     /// That is necessary but NOT sufficient for browser capabilities to route
     /// through the facade. The operator must still put the written entry in front
     /// of the agent, and a `type:acp` server must actually attach over `/acp` —
-    /// admission is that transport auth, not a config allowlist (D-29 removed
-    /// `[[mcp.acp_servers]]`, reversing D-20).
+    /// admission is that transport auth, not a config allowlist.
     pub fn with_facade_sessions(
         mut self,
         registrar: Option<Arc<dyn crate::acp_mcp::SessionTokenRegistrar>>,
@@ -3868,97 +3823,16 @@ impl SessionPool {
     }
 
     #[cfg(test)]
-    async fn write_mapping_snapshot_cancellable(
-        path: PathBuf,
-        order: Arc<OrderedFile>,
-        (seq, snapshot, resumable): PersistedMappingSnapshot,
-        cancelled: Option<Arc<AtomicBool>>,
-    ) -> std::io::Result<MappingWriteStatus> {
-        let task = tokio::task::spawn_blocking(move || -> std::io::Result<MappingWriteStatus> {
-            #[cfg(test)]
-            if let Some((reached, resume)) = take_mapping_write_pause(&path, seq) {
-                reached.notify_one();
-                let _ = resume.recv();
-            }
-            let mut written = order.written.lock().unwrap_or_else(|e| e.into_inner());
-            if cancelled
-                .as_ref()
-                .is_some_and(|flag| flag.load(Ordering::Acquire))
-            {
-                return Err(std::io::Error::new(
-                    std::io::ErrorKind::Interrupted,
-                    "mapping write cancelled before disk write",
-                ));
-            }
-            if seq <= *written {
-                return Ok(MappingWriteStatus::Superseded);
-            }
-            if let Err(error) = resolve_pending_map_rollback_for_write(&path, &order, false, false)
-            {
-                warn!(path = %path.display(), %error, "cannot persist session state while pending map rollback remains unresolved");
-                return Err(error);
-            }
-            let result = serde_json::to_string_pretty(&snapshot)
-                .map_err(std::io::Error::other)
-                .and_then(|data| {
-                    let tmp = path.with_extension("json.tmp");
-                    std::fs::write(&tmp, data).and_then(|_| std::fs::rename(&tmp, &path))
-                });
-            if let Err(error) = result {
-                warn!(path = %path.display(), %error, "failed to persist session state");
-                return Err(error);
-            }
-            if let Some(resumable) = resumable {
-                let sidecar_path = resumable_path_for(&path);
-                let sidecar_res = serde_json::to_string_pretty(&resumable)
-                    .map_err(std::io::Error::other)
-                    .and_then(|data| {
-                        let tmp = sidecar_path.with_extension("json.tmp");
-                        std::fs::write(&tmp, data)
-                            .and_then(|_| std::fs::rename(&tmp, &sidecar_path))
-                    });
-                if let Err(error) = sidecar_res {
-                    warn!(path = %sidecar_path.display(), %error, "failed to persist session resumability sidecar");
-                    match selectively_invalidate_resumable_sidecar(&sidecar_path, &resumable, seq) {
-                        Ok(()) => {
-                            warn!(
-                                path = %sidecar_path.display(),
-                                "selectively invalidated stale session resumability sidecar entries after write failure"
-                            );
-                        }
-                        Err(inv_err) => {
-                            warn!(
-                                path = %sidecar_path.display(),
-                                error = %inv_err,
-                                "failed to selectively invalidate stale session resumability sidecar entries"
-                            );
-                            return Err(error);
-                        }
-                    }
-                }
-            }
-            *written = seq;
-            Ok(MappingWriteStatus::Persisted)
-        });
-        match task.await {
-            Ok(res) => res,
-            Err(error) => {
-                warn!(%error, "session state writer failed");
-                Err(std::io::Error::other(error))
-            }
-        }
-    }
-
-    #[cfg(test)]
     async fn try_save_mapping(
         &self,
         snapshot: PersistedMappingSnapshot,
     ) -> std::io::Result<MappingWriteStatus> {
-        Self::write_mapping_snapshot_cancellable(
+        Self::stage_and_promote_mapping_once(
             self.mapping_path.clone(),
             Arc::clone(&self.mapping_order),
             snapshot,
-            None,
+            PrevSideFilesCapture::NONE,
+            false,
         )
         .await
     }
@@ -4505,7 +4379,6 @@ impl SessionPool {
                         }
                         Err(error) => {
                             final_res = Err(ActivePersistError::Io(error));
-                            let _ = &commit.prev_persisted_workdir;
                         }
                     }
                 }
@@ -4561,7 +4434,7 @@ impl SessionPool {
                 .into());
         }
 
-        let (origin_epoch, target_workdir, prev_persisted_workdir, mapping, meta) = {
+        let (origin_epoch, target_workdir, mapping, meta) = {
             let mut state = self.state.write().await;
             let still_same = state
                 .active
@@ -4602,7 +4475,6 @@ impl SessionPool {
                 return Ok(());
             }
             let origin_epoch = state.reset_epoch(thread_id);
-            let prev_persisted_workdir = state.persisted_workdirs.get(thread_id).cloned();
             state.unpersisted_active.insert(
                 thread_id.to_string(),
                 UnpersistedActiveEntry {
@@ -4643,7 +4515,6 @@ impl SessionPool {
             (
                 origin_epoch,
                 target_workdir,
-                prev_persisted_workdir,
                 mapping,
                 meta,
             )
@@ -4660,7 +4531,6 @@ impl SessionPool {
                 session_id: target_sid_opt,
                 resumable,
                 target_workdir,
-                prev_persisted_workdir,
             },
         )
         .await
@@ -7401,7 +7271,6 @@ impl SessionPool {
             installed_conn,
             target_sid,
             target_workdir,
-            prev_persisted_workdir,
             mapping,
             meta,
         ) = {
@@ -7522,7 +7391,6 @@ impl SessionPool {
                 let needs_mapping = !pre_commit_persisted;
                 let has_confirmed_prior_sid =
                     saved_session_id.is_some() || origin_persisted_sid.is_some();
-                let prev_persisted_workdir = state.persisted_workdirs.get(thread_id).cloned();
                 if working_dir_override.is_some() {
                     // Persist workspace override only after session spawn succeeded (口渡 F2).
                     // Replace any orphaned workdir when there is no confirmed prior session.
@@ -7655,7 +7523,6 @@ impl SessionPool {
                     installed_conn,
                     target_sid,
                     target_workdir,
-                    prev_persisted_workdir,
                     mapping,
                     meta,
                 )
@@ -7675,7 +7542,6 @@ impl SessionPool {
                         session_id: target_sid,
                         resumable: supports_load_session,
                         target_workdir,
-                        prev_persisted_workdir,
                     },
                 )
                 .await
@@ -9551,12 +9417,6 @@ mod tests {
     async fn no_token_is_minted_when_the_facade_config_write_fails() {
         let dir = tempfile::tempdir().unwrap();
         // Make `<workdir>/.openab` a FILE, so `create_dir_all` inside the writer fails.
-        //
-        // This used to block on `.cursor`, which openab no longer creates: since D-15 it authors
-        // only `.openab/mcp-facade.json` and never touches a vendor directory. Left pointing at
-        // `.cursor` the write would SUCCEED, the test would fail, and — worse if it had been
-        // written the other way round — a test asserting "no mint on failure" would have been
-        // passing against a call that never failed.
         std::fs::write(dir.path().join(".openab"), b"not a directory").unwrap();
 
         let counting = Arc::new(CountingRegistrar::default());
@@ -10067,31 +9927,6 @@ mod tests {
     }
 
     #[test]
-    fn persisted_mapping_can_include_active_and_suspended_sessions() {
-        let persisted = HashMap::from([
-            ("active-thread".to_string(), "session-active".to_string()),
-            (
-                "suspended-thread".to_string(),
-                "session-suspended".to_string(),
-            ),
-        ]);
-
-        let serialized =
-            serde_json::to_string_pretty(&persisted).expect("serialize persisted mapping");
-        let roundtrip: HashMap<String, String> =
-            serde_json::from_str(&serialized).expect("deserialize persisted mapping");
-
-        assert_eq!(
-            roundtrip.get("active-thread"),
-            Some(&"session-active".to_string())
-        );
-        assert_eq!(
-            roundtrip.get("suspended-thread"),
-            Some(&"session-suspended".to_string())
-        );
-    }
-
-    #[test]
     fn meta_working_dir_takes_only_an_absolute_path() {
         let meta = |dir: serde_json::Value| serde_json::json!({ "dev.openab/workingDir": dir });
         assert_eq!(
@@ -10152,9 +9987,10 @@ mod tests {
             HashMap::new(),
         );
         let result = pool
-            .steer_session(
+            .steer_session_checked(
                 "acp:no-handle",
                 serde_json::json!([{"type": "text", "text": "Focus"}]),
+                || true,
             )
             .await
             .expect("missing steering handle must return a typed pre-delivery refusal");
@@ -13833,6 +13669,14 @@ for raw in sys.stdin:
         );
         let raw_sidecar_after2 = super::SessionPool::load_resumable_mapping(&sidecar_path2);
         assert_eq!(
+            raw_sidecar_after2.get(key_a2),
+            Some(&super::PersistedResumabilityEntry {
+                session_id: sid_a2.clone(),
+                resumable: false,
+            }),
+            "Session A's record must stay resumable:false on disk"
+        );
+        assert_eq!(
             raw_sidecar_after2.get(key_b2),
             Some(&super::PersistedResumabilityEntry {
                 session_id: sid_b2.clone(),
@@ -14823,180 +14667,6 @@ for raw in sys.stdin:
         assert_eq!(p_disk.get(key_b), Some(&sid_b));
         assert_eq!(r_disk.get(key_b), Some(&true));
 
-        pool.shutdown().await;
-    }
-
-    /// Reproduces Important #2 (R15): `EISDIR` during Phase 1 staging or Phase 2
-    /// synchronous commit must never leave a provisional `resumable: true` on
-    /// disk while in-memory remains `false`, must clean up `.tmp` staging files,
-    /// and must release `mapping_persist_mu`.
-    #[cfg(unix)]
-    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-    async fn capability_transition_eisdir_aborts_cleanly_leaving_disk_and_memory_consistent() {
-        const LOAD_OK_MOCK: &str = r#"#!/usr/bin/env python3
-import json, sys
-
-for raw in sys.stdin:
-    req = json.loads(raw)
-    mid = req.get("id")
-    method = req.get("method")
-    if method == "initialize":
-        resp = {
-            "jsonrpc": "2.0",
-            "id": mid,
-            "result": {
-                "protocolVersion": 1,
-                "agentCapabilities": {"loadSession": True},
-                "agentInfo": {"name": "eisdir-stage-mock", "version": "1.0"},
-            },
-        }
-    elif method == "session/load":
-        resp = {"jsonrpc": "2.0", "id": mid, "result": {}}
-    else:
-        resp = {"jsonrpc": "2.0", "id": mid, "result": {}}
-    sys.stdout.write(json.dumps(resp) + "\n")
-    sys.stdout.flush()
-"#;
-
-        let dir = tempfile::tempdir().unwrap();
-        let mapping_path = dir.path().join("thread_map.json");
-        let sidecar_path = super::resumable_path_for(&mapping_path);
-        let map_tmp = mapping_path.with_extension("json.tmp");
-        let sidecar_tmp = sidecar_path.with_extension("json.tmp");
-        let key_a = "acp:eisdir_cap_a";
-        let key_b = "acp:eisdir_cap_b";
-        let sid_a = "sess_eisdir_a".to_string();
-        let sid_b = "sess_eisdir_b".to_string();
-        std::fs::write(
-            &mapping_path,
-            serde_json::to_string_pretty(&HashMap::from([(key_a, &sid_a), (key_b, &sid_b)]))
-                .unwrap(),
-        )
-        .unwrap();
-        std::fs::write(
-            &sidecar_path,
-            serde_json::to_string_pretty(&HashMap::from([
-                (
-                    key_a,
-                    super::PersistedResumabilityEntry {
-                        session_id: sid_a.clone(),
-                        resumable: false,
-                    },
-                ),
-                (
-                    key_b,
-                    super::PersistedResumabilityEntry {
-                        session_id: sid_b.clone(),
-                        resumable: true,
-                    },
-                ),
-            ]))
-            .unwrap(),
-        )
-        .unwrap();
-
-        let pool = test_pool_with_custom_agent(&dir, LOAD_OK_MOCK, 2, 60, None);
-        let (p, r) = super::SessionPool::load_persisted_state(&mapping_path);
-        {
-            let mut state = pool.state.write().await;
-            state.persisted = p.clone();
-            state.persisted_resumable = r;
-            state.suspended = p;
-        }
-
-        // Case 1: Phase 1 staging hits EISDIR on `thread_resumable.json.tmp` and
-        // selective invalidation fails -> live sidecar stays `false`, `.tmp` map
-        // file is removed, and `mapping_persist_mu` is released.
-        std::fs::create_dir(&sidecar_tmp).unwrap();
-        super::FAIL_SIDECAR_INVALIDATE_PATHS
-            .lock()
-            .unwrap_or_else(|e| e.into_inner())
-            .get_or_insert_with(std::collections::HashSet::new)
-            .insert(sidecar_path.clone());
-        let err1 = pool
-            .restore_for_config(key_a, &[], None)
-            .await
-            .expect_err("Phase 1 EISDIR must abort restore");
-        assert!(
-            err1.to_string()
-                .contains("Failed to persist updated session resumability state"),
-            "unexpected error: {err1}"
-        );
-        super::FAIL_SIDECAR_INVALIDATE_PATHS
-            .lock()
-            .unwrap_or_else(|e| e.into_inner())
-            .as_mut()
-            .map(|s| s.remove(&sidecar_path));
-        std::fs::remove_dir(&sidecar_tmp).unwrap();
-
-        assert!(
-            !map_tmp.exists(),
-            "Phase 1 error must remove staged thread_map.json.tmp"
-        );
-        {
-            let guard = tokio::time::timeout(
-                std::time::Duration::from_secs(2),
-                pool.mapping_persist_mu.lock(),
-            )
-            .await
-            .expect("mapping_persist_mu must be released after Phase 1 EISDIR");
-            drop(guard);
-            let state = pool.state.read().await;
-            assert!(!state.active.contains_key(key_a));
-            assert_eq!(state.persisted_resumable.get(key_a), Some(&false));
-        }
-        let (p_disk, r_disk) = super::SessionPool::load_persisted_state(&mapping_path);
-        assert_eq!(p_disk.get(key_a), Some(&sid_a));
-        assert_eq!(r_disk.get(key_a), Some(&false));
-        assert_eq!(r_disk.get(key_b), Some(&true));
-
-        // Case 2: Phase 1 succeeds, then target `thread_resumable.json` becomes a
-        // directory before Phase 2 synchronous `rename(2)` commit -> commit fails
-        // with EISDIR without mutating `PoolState` and cleans up `.tmp` files.
-        let reached = Arc::new(tokio::sync::Notify::new());
-        let resume = Arc::new(tokio::sync::Notify::new());
-        super::arm_stage_consume_pause(
-            mapping_path.clone(),
-            Arc::clone(&reached),
-            Arc::clone(&resume),
-        );
-
-        let pool_a = Arc::clone(&pool);
-        let restore_task =
-            tokio::spawn(async move { pool_a.restore_for_config(key_a, &[], None).await });
-        wait_notified(&reached, "reached").await;
-
-        std::fs::remove_file(&sidecar_path).unwrap();
-        std::fs::create_dir(&sidecar_path).unwrap();
-        resume.notify_one();
-
-        let err2 = restore_task
-            .await
-            .unwrap()
-            .expect_err("Phase 2 EISDIR on thread_resumable.json must abort commit");
-        assert!(
-            err2.to_string()
-                .contains("Failed to commit updated session resumability state"),
-            "unexpected error: {err2}"
-        );
-        assert!(
-            !map_tmp.exists() && !sidecar_tmp.exists(),
-            "Phase 2 EISDIR must clean up staged .tmp files"
-        );
-        {
-            let guard = tokio::time::timeout(
-                std::time::Duration::from_secs(2),
-                pool.mapping_persist_mu.lock(),
-            )
-            .await
-            .expect("mapping_persist_mu must be released after Phase 2 EISDIR");
-            drop(guard);
-            let state = pool.state.read().await;
-            assert!(!state.active.contains_key(key_a));
-            assert_eq!(state.persisted_resumable.get(key_a), Some(&false));
-        }
-
-        std::fs::remove_dir(&sidecar_path).unwrap();
         pool.shutdown().await;
     }
 
@@ -17874,145 +17544,6 @@ for raw in sys.stdin:
         pool.shutdown().await;
     }
 
-    /// Reproduces Important #1 (R25): `reset_session()` via `save_mapping_owned`
-    /// must use the staged two-file rollback protocol so when `thread_resumable.json`
-    /// fails with `EISDIR` (both preflight and mid-commit right after the first
-    /// rename), `reset_session()` returns `Err` and rolls `thread_map.json` back
-    /// cleanly, preserving the previous SID intact across restart.
-    #[cfg(unix)]
-    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-    async fn reset_session_sidecar_eisdir_rolls_back_thread_map_preserving_previous_sid() {
-        let dir = tempfile::tempdir().unwrap();
-        let mapping_path = dir.path().join("thread_map.json");
-        let sidecar_path = super::resumable_path_for(&mapping_path);
-        let pool = Arc::new(test_pool_with_mock_agent(&dir, 2, None, None, true));
-        let key = "acp:r25_reset_eisdir";
-
-        let guard = pool.acquire_session(key, None, &[], None).await.unwrap();
-        let prev_sid = pool
-            .with_leased_connection(&guard, |conn| {
-                Box::pin(async move { Ok(conn.acp_session_id.clone().unwrap()) })
-            })
-            .await
-            .unwrap();
-        drop(guard);
-
-        let prev_map_json = std::fs::read_to_string(&mapping_path).unwrap();
-        let prev_sidecar_json = std::fs::read_to_string(&sidecar_path).unwrap();
-
-        // Case 1: `thread_resumable.json` is already a directory (`EISDIR` preflight).
-        std::fs::remove_file(&sidecar_path).unwrap();
-        std::fs::create_dir(&sidecar_path).unwrap();
-        let err_preflight = pool
-            .reset_session(key)
-            .await
-            .expect_err("reset_session must fail when thread_resumable.json is a directory");
-        assert!(err_preflight
-            .to_string()
-            .contains("Failed to persist reset session state"));
-        assert_eq!(
-            std::fs::read_to_string(&mapping_path).unwrap(),
-            prev_map_json,
-            "preflight EISDIR on sidecar must preserve previous SID in thread_map.json"
-        );
-        assert!(!super::rollback_record_path_for(&mapping_path).exists());
-
-        // Case 2: `thread_resumable.json` becomes a directory right AFTER the
-        // first rename (`map_src -> map_dst`) during `reset_session()`.
-        std::fs::remove_dir(&sidecar_path).unwrap();
-        std::fs::write(&sidecar_path, &prev_sidecar_json).unwrap();
-        // Restore active state so we exercise a live reset hitting mid-commit EISDIR.
-        let guard2 = pool.acquire_session(key, None, &[], None).await.unwrap();
-        let prev_sid_2 = pool
-            .with_leased_connection(&guard2, |conn| {
-                Box::pin(async move { Ok(conn.acp_session_id.clone().unwrap()) })
-            })
-            .await
-            .unwrap();
-        drop(guard2);
-        let prev_map_json_2 = std::fs::read_to_string(&mapping_path).unwrap();
-        let prev_sidecar_json_2 = std::fs::read_to_string(&sidecar_path).unwrap();
-
-        super::arm_commit_after_map_rename_hook(
-            mapping_path.clone(),
-            Box::new(|_sidecar_src, sidecar_dst| {
-                let _ = std::fs::remove_file(sidecar_dst);
-                let _ = std::fs::create_dir(sidecar_dst);
-            }),
-        );
-
-        let err_mid = pool
-            .reset_session(key)
-            .await
-            .expect_err("mid-commit EISDIR on sidecar must fail reset_session");
-        assert!(err_mid
-            .to_string()
-            .contains("Failed to persist reset session state"));
-        assert_eq!(
-            std::fs::read_to_string(&mapping_path).unwrap(),
-            prev_map_json_2,
-            "mid-commit EISDIR must roll thread_map.json back to previous SID"
-        );
-        assert!(!super::rollback_record_path_for(&mapping_path).exists());
-
-        // Simulate restart after removing the bogus sidecar directory: previous
-        // SID is intact on disk (never overwritten with `{}`).
-        std::fs::remove_dir(&sidecar_path).unwrap();
-        std::fs::write(&sidecar_path, &prev_sidecar_json_2).unwrap();
-        let (restarted_map, restarted_resumable) =
-            super::SessionPool::load_persisted_state(&mapping_path);
-        assert_eq!(restarted_map.get(key), Some(&prev_sid_2));
-        assert_eq!(restarted_resumable.get(key), Some(&true));
-        let _ = prev_sid;
-
-        pool.shutdown().await;
-    }
-
-    /// Reproduces Important #2 (R25): when `session_meta.json` (`cwd`) fails
-    /// with `EISDIR` during initial acquisition, the acquisition must return
-    /// `Err` **without** publishing the new SID to `thread_map.json`, so a
-    /// restart never sees an orphaned SID lacking its explicit `cwd`.
-    #[cfg(unix)]
-    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-    async fn session_meta_eisdir_fails_before_publishing_new_sid_to_thread_map() {
-        let dir = tempfile::tempdir().unwrap();
-        let explicit_workdir = dir.path().join("explicit_r25_ws");
-        std::fs::create_dir_all(&explicit_workdir).unwrap();
-        let workdir_str = explicit_workdir.to_string_lossy().into_owned();
-        let mapping_path = dir.path().join("thread_map.json");
-        let meta_path = dir.path().join("session_meta.json");
-
-        // Replace `session_meta.json` itself with a directory so `rename` fails with `EISDIR`.
-        std::fs::create_dir(&meta_path).unwrap();
-        let pool = Arc::new(test_pool_with_mock_agent(&dir, 2, None, None, true));
-        let key = "acp:r25_meta_eisdir";
-
-        let err = pool
-            .acquire_session(key, Some(workdir_str.as_str()), &[], None)
-            .await
-            .err()
-            .expect("acquire_session must fail closed when session_meta.json is a directory");
-        assert!(err.to_string().contains("Failed to persist session state"));
-
-        // `thread_map.json` must NOT have been published with an orphaned SID!
-        assert!(
-            !mapping_path.exists(),
-            "thread_map.json must not publish new SID when session_meta.json fails"
-        );
-        let (restarted_map, _) = super::SessionPool::load_persisted_state(&mapping_path);
-        assert_eq!(restarted_map.get(key), None);
-        assert!(pool.state.read().await.persisted.get(key).is_none());
-        assert!(pool
-            .state
-            .read()
-            .await
-            .unpersisted_meta_sids
-            .contains_key(key));
-
-        std::fs::remove_dir(&meta_path).unwrap();
-        pool.shutdown().await;
-    }
-
     /// Reproduces Important #3 (R25): after `session_meta.json` fails on
     /// initial acquisition of a newly created session, suspending that
     /// connection, removing the `session_meta.json` obstruction, and resuming
@@ -18327,6 +17858,7 @@ for raw in sys.stdin:
             Some(&expected_workdir)
         );
         let prev_sidecar_json = std::fs::read_to_string(&sidecar_path).unwrap();
+        let prev_map_json = std::fs::read_to_string(&mapping_path).unwrap();
 
         // Case 1: preflight EISDIR on `thread_resumable.json`.
         std::fs::remove_file(&sidecar_path).unwrap();
@@ -18355,6 +17887,11 @@ for raw in sys.stdin:
                 .get(key),
             Some(&sid)
         );
+        assert_eq!(
+            std::fs::read_to_string(&mapping_path).unwrap(),
+            prev_map_json
+        );
+        assert!(!super::rollback_record_path_for(&mapping_path).exists());
 
         // Case 2: mid-commit EISDIR on `thread_resumable.json` right after first rename.
         std::fs::remove_dir(&sidecar_path).unwrap();
@@ -18390,6 +17927,11 @@ for raw in sys.stdin:
                 .get(key),
             Some(&sid)
         );
+        assert_eq!(
+            std::fs::read_to_string(&mapping_path).unwrap(),
+            prev_map_json
+        );
+        assert!(!super::rollback_record_path_for(&mapping_path).exists());
 
         // Case 3: once obstruction is cleared, restart observes both SID and `cwd`,
         // and a subsequent successful `reset_session()` clears both cleanly.

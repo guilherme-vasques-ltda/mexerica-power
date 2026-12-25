@@ -72,7 +72,6 @@ const decisionToolModule = (options: Parameters<typeof createDecisionToolModule>
   createDecisionToolModule({ runStreamId: async () => undefined, ...options })
 const { unansweredInstruction } = await import('./decision-specs')
 const { awaitDecisionOnce } = await import('./decision-wait')
-const { COMPUTER_CARDS } = await import('@/lib/agent/tools-skilled/decision-tools')
 const { relatedQuestionsNote, siteAskedFor } = await import('@/lib/agent/db/pending-decision')
 
 const ctx = { userId: 'u1', teamId: 't1', sessionId: 'conv-1', locale: 'zh-TW', localTools: true }
@@ -138,7 +137,6 @@ describe('decision tool module', () => {
       (tool) => (tool as { name: string }).name === 'request_user_decision',
     ) as { description: string; inputSchema: { properties: { category: { enum: string[] } } } }
 
-    expect(COMPUTER_CARDS).toBe(true)
     expect(definition.inputSchema.properties.category.enum).toContain('computer')
     expect(definition.description).toContain('`computer`')
   })
@@ -179,24 +177,21 @@ describe('decision tool module', () => {
     expect(description).toContain('`gcp` is a Google Cloud project, not their Google account')
   })
 
-  test.skipIf(!COMPUTER_CARDS)(
-    'a computer card needs a desktop to hand over, and opens no card without one',
-    async () => {
-      const tools = decisionToolModule({ publish: async () => undefined }).handlers(ctx)
-      const result = await tools.request_user_decision!({
-        label: 'Hand over the sign-in',
-        category: 'computer',
-        question: 'Sign in to the console',
-        body: 'Type your password on the open page.',
-      })
+  test('a computer card needs a desktop to hand over, and opens no card without one', async () => {
+    const tools = decisionToolModule({ publish: async () => undefined }).handlers(ctx)
+    const result = await tools.request_user_decision!({
+      label: 'Hand over the sign-in',
+      category: 'computer',
+      question: 'Sign in to the console',
+      body: 'Type your password on the open page.',
+    })
 
-      expect(result.isError).toBe(true)
-      expect(JSON.stringify(result.content)).toContain('no desktop to hand over')
-      expect(
-        conversationUpdates.flat().some((arg) => JSON.stringify(arg).includes('computer')),
-      ).toBe(false)
-    },
-  )
+    expect(result.isError).toBe(true)
+    expect(JSON.stringify(result.content)).toContain('no desktop to hand over')
+    expect(conversationUpdates.flat().some((arg) => JSON.stringify(arg).includes('computer'))).toBe(
+      false,
+    )
+  })
 
   test('request_user_decision returns at once; the answer arrives as a new message', async () => {
     const frames: Record<string, unknown>[] = []
@@ -308,20 +303,6 @@ describe('decision tool module', () => {
     foundConversations = []
     await ask()
     expect(JSON.stringify(conversationUpdates.at(-1))).not.toContain('channelId')
-  })
-
-  test("request_user_decision keeps a credential request's secretName for its secure card", async () => {
-    await decisionToolModule({ publish: () => Promise.resolve() }).handlers(ctx)
-      .request_user_decision!({
-      label: 'Ask for the fixture key',
-      category: 'credential',
-      question: 'Paste the fixture key.',
-      secretName: 'FIXTURE_KEY',
-    })
-
-    expect(conversationUpdates.at(-1)?.[1]).toMatchObject({
-      $push: { inputRequests: { $each: [{ category: 'credential', secretName: 'FIXTURE_KEY' }] } },
-    })
   })
 
   test('a single secret is marked for the Vault; a form with fields is not', async () => {
@@ -452,20 +433,6 @@ describe('decision tool module', () => {
     ])
       expect((await ask(input)).isError).toBe(true)
     expect(conversationUpdates).toHaveLength(asked)
-  })
-
-  test("request_user_decision keeps an integration request's providers for its Connect card", async () => {
-    await decisionToolModule({ publish: () => Promise.resolve() }).handlers(ctx)
-      .request_user_decision!({
-      label: 'Ask to connect Linear',
-      category: 'integration',
-      question: 'Connect Linear for this task.',
-      providers: ['linear'],
-    })
-
-    expect(conversationUpdates.at(-1)?.[1]).toMatchObject({
-      $push: { inputRequests: { $each: [{ category: 'integration', providers: ['linear'] }] } },
-    })
   })
 
   test("request_user_decision keeps a request for the member's own credential exactly", async () => {

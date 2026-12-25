@@ -14,6 +14,8 @@ const STARTS = [
   'phx_',
   'nus_',
   'nup_',
+  'sbp_',
+  'sb_secret_',
   'gho_',
   'ghp_',
   'ghr_',

@@ -137,7 +137,7 @@ export async function ring(bell: Pick<Bell, 'url' | 'key'>, waiting: number): Pr
   }
 }
 
-type Due = Link & { bell: Bell; mongoNow: Date }
+type Due = Link & { bell: Bell }
 
 async function claimOne(skipTeams: readonly string[]): Promise<Due | null> {
   const claim = randomUUID()
@@ -156,7 +156,7 @@ async function claimOne(skipTeams: readonly string[]): Promise<Due | null> {
     { returnDocument: 'after' },
   )
 
-  return claimed?.bell?.claim === claim ? ({ ...claimed, mongoNow: now } as Due) : null
+  return claimed?.bell?.claim === claim ? (claimed as Due) : null
 }
 
 async function handle(link: Due) {

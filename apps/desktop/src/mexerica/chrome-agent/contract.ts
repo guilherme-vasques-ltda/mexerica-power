@@ -60,8 +60,6 @@ export type ChromeCommand<T extends ChromeTool = ChromeTool> = T extends ChromeT
   : never
 
 export type ChromeReply = { ok: true; data?: unknown } | { ok: false; code: string }
-export type ChromeResult = ChromeReply &
-  Pick<ChromeCommand, 'version' | 'id' | 'connectionId' | 'leaseId' | 'sequence'>
 export type PairingInvite = { version: 1; port: number; secret: string; expiresAt: number }
 export type PairResponse = {
   version: 1

@@ -8,7 +8,6 @@ const MAX_ELEMENTS = 6000
 
 export type PageScan = {
   tokens: string[] // token names present on the page, sorted
-  scannedElements: number
   skippedAlpha: number // opacity-modified colors that couldn't be matched
 }
 
@@ -42,7 +41,6 @@ export function usePageTokens(registry: RegistrySnapshot) {
 
     setScan({
       tokens: [...found].sort((a, b) => a.localeCompare(b)),
-      scannedElements: count,
       skippedAlpha: skipped,
     })
   }, [registry])

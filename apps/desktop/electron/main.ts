@@ -66,11 +66,7 @@ import {
 } from './main/deep-links'
 import { startDevBackendHealthProbe } from './main/dev-backend-health'
 import { isDev } from './main/env'
-import {
-  claimFirstLaunchPending,
-  prepareFirstLaunch,
-  setFirstLaunchPending,
-} from './main/first-launch'
+import { prepareFirstLaunch, setFirstLaunchPending } from './main/first-launch'
 import './main/account-leave'
 import { applyAppIcon, readAppIcon, setDockBadge } from './main/app-icon'
 import { initBrowserSessionGuards, startBrowserExtensions } from './main/browser-sessions'
@@ -117,8 +113,6 @@ import * as sentryInstall from './sentry-install'
 import { resolveShellEnv } from './shell-env'
 import * as slackInstall from './slack-install'
 import * as terminal from './terminal'
-
-export type { UpdaterState } from './main/updater'
 
 initDeepLinkWindowHooks({ focusedAppWindow, showMainWindow })
 
@@ -174,8 +168,6 @@ if (gotInstanceLock) watchCrashes()
 else app.quit()
 
 setFirstLaunchPending(gotInstanceLock && (isDev || claimIntro()))
-
-ipcMain.handle('app:claimFirstLaunchIntro', () => claimFirstLaunchPending())
 
 app.on('second-instance', (_event, argv) => {
   showMainWindow()
@@ -260,8 +252,6 @@ function runDeferredStartupOnce() {
   startDeferredStartup()
 }
 
-// Nothing stops before will-quit: a window can still cancel the quit after before-quit,
-// and the app then lives on without its runtime, its computer offline.
 registerWorkspaceTurnGuard()
 
 teardownOnQuit(app, () => {

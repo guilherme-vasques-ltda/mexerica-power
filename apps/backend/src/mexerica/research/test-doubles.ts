@@ -27,7 +27,6 @@ export const makerTurn = (overrides: Partial<PreviewToolContext> = {}): PreviewT
 export const answered = (body: unknown, status = 200): SafeFetchResult => ({
   ok: true,
   status,
-  url: '',
   finalUrl: '',
   contentType: 'application/json',
   body: typeof body === 'string' ? body : JSON.stringify(body),

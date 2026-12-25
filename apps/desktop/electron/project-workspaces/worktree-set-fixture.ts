@@ -40,12 +40,8 @@ export async function fixture(t: TestContext) {
   const store = new Worktrees(directory)
   const roots = await Promise.all(['one', 'two', 'three'].map((name) => makeRepo(temp, name)))
   const projects = await Promise.all(roots.map((root) => store.authorize(root, guard)))
-  const createSet = (
-    projectIds: string[],
-    sessionId = randomUUID(),
-    branchSlug = 'task',
-    runGuard = guard,
-  ) => store.createSet({ projectIds, sessionId, runtimeId: 'local-runtime', branchSlug }, runGuard)
+  const createSet = (projectIds: string[], sessionId = randomUUID(), branchSlug = 'task') =>
+    store.createSet({ projectIds, sessionId, runtimeId: 'local-runtime', branchSlug }, guard)
 
   return { temp, directory, store, roots, projects, createSet }
 }

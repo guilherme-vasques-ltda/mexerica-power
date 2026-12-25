@@ -87,4 +87,3 @@ export function mcpCallView(doc: McpCallDoc) {
     startedAt: record.startedAt.toISOString(),
   }
 }
-export type McpCallView = NonNullable<ReturnType<typeof mcpCallView>>

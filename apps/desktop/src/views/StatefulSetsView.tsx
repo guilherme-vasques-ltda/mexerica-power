@@ -49,7 +49,6 @@ export function StatefulSetsView({
     kind: 'StatefulSet',
     namespace: namespace || null,
     rowKey: (r) => `${r.namespace}/${r.name}`,
-    scopeKey: `statefulsets:${namespace}`,
     refreshKey,
   })
 

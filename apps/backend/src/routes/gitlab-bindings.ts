@@ -223,8 +223,3 @@ gitlabBindingsRoutes.get('/namespaces', async (c) => {
 })
 
 gitlabBindingsRoutes.route('/:bindingId', bindingScoped)
-
-// Re-exported so the public /gitlab-app/setup route (which is not team-scoped
-// and can't reach gitlabBindingsRoutes' middleware) can ack the bind from a
-// browser redirect.
-export { OAUTH_PENDING_TTL_MS }

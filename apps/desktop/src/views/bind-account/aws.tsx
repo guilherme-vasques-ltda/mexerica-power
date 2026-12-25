@@ -1,32 +1,28 @@
 import clsx from 'clsx'
 
 import { t } from '../../i18n'
-import { awsContentStep, awsSteps } from '../../lib/cloudBindSteps'
+import { AWS_STEPS } from '../../lib/cloudBindSteps'
 
 import { AwsWizardStepContent } from './aws-steps'
 
 import type { AwsOidcInfo } from '../../types'
 
-// ---------------------------------------------------------------------------
 // AWS bind wizard — one console step per page. The sub condition entered in
 // step 2 pins the role to this team; it is the security boundary that stops
 // any other Nuphos team from assuming the role.
-// ---------------------------------------------------------------------------
 
 export function AwsBindWizard({
   step,
   oidc,
   roleArn,
   onRoleArnChange,
-  purpose,
 }: {
   step: number
   oidc: AwsOidcInfo | null
   roleArn: string
   onRoleArnChange: (v: string) => void
-  purpose: 'operational'
 }) {
-  const steps = awsSteps(purpose)
+  const steps = AWS_STEPS
 
   return (
     <div>
@@ -66,11 +62,10 @@ export function AwsBindWizard({
             }
           >
             <AwsWizardStepContent
-              step={awsContentStep(purpose, i)}
+              step={i}
               oidc={oidc}
               roleArn={roleArn}
               onRoleArnChange={onRoleArnChange}
-              purpose={purpose}
             />
           </section>
         ))}

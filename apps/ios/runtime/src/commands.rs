@@ -227,14 +227,13 @@ fn cut(a: &[String]) -> c_int {
     let mut i = 0;
     while i < a.len() {
         let arg = a[i].as_str();
-        let mut take = |flag: &str| -> Option<String> {
+        let mut take = || -> Option<String> {
             if arg.len() > 2 {
                 Some(arg[2..].to_string())
             } else if i + 1 < a.len() {
                 i += 1;
                 Some(a[i].clone())
             } else {
-                let _ = flag;
                 None
             }
         };
@@ -245,12 +244,12 @@ fn cut(a: &[String]) -> c_int {
                     "c" => CutMode::Chars,
                     _ => CutMode::Fields,
                 });
-                list = take(arg).and_then(|l| parse_list(&l));
+                list = take().and_then(|l| parse_list(&l));
                 if list.is_none() {
                     return fail("cut", "invalid list", 1);
                 }
             }
-            Some("-d") => match take(arg) {
+            Some("-d") => match take() {
                 Some(d) if d.len() == 1 => delim = d.as_bytes()[0],
                 _ => return fail("cut", "the delimiter must be a single character", 1),
             },

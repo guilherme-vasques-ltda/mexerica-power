@@ -24,6 +24,4 @@ export const agentTriggerChannels = {
     again: boolean,
     teamId?: string,
   ) => agent.agentTriggerItemAgain(triggerId, itemId, again, teamId),
-  'agent:deleteTrigger': (_e: unknown, triggerId: string, teamId?: string) =>
-    agent.deleteAgentTrigger(triggerId, teamId),
 } as const

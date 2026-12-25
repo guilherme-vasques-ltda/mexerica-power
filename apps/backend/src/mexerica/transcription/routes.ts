@@ -32,9 +32,6 @@ import type { AuthVariables } from '@/middleware/auth'
 import type { StagedKeyStore } from '@/mexerica/voice/keys'
 import type { VoiceRouteDeps } from '@/mexerica/voice/routes'
 
-export { transcriptionCapabilities }
-export type { TranscriptionCapabilities } from './capabilities'
-
 /** The vault, its sealer and the provider, shared with the voice keys. */
 export type TranscriptionKeyDeps = Pick<
   VoiceRouteDeps,

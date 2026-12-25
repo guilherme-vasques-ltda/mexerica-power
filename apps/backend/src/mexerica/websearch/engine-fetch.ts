@@ -90,7 +90,6 @@ export async function runFetchChain(
     kind: 'fetch',
     enabledRecipes: ctx.settings.enabledRecipes,
     paidFallback: ctx.settings.paidFallback,
-    freeFirst: true,
   })
   const attempts: ChainAttempt[] = []
   const trimmedTurn = scope.turnKey?.trim()

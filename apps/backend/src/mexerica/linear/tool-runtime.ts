@@ -10,7 +10,7 @@ import { getNuphosUserById } from '@/lib/identity'
 import { toolError, toolResult } from '@/lib/mcp/protocol'
 import { logEvent } from '@/lib/observability'
 
-import { appendProvenanceStamp, resolveConnectorProvenance } from '../connector-provenance'
+import { resolveConnectorProvenance } from '../connector-provenance'
 import { authorizedTurn } from '../device-apps/live-turn'
 import { directChat, directChatDefaults } from '../google-calendar/direct-chat'
 
@@ -36,8 +36,6 @@ export type LinearToolDeps = {
   consumeLimit?: typeof consumeLinearToolCall
   /** Operation lease duration; tests inject a short one. */
   operationLeaseMs?: number
-  /** How often an active operation renews its lease; defaults to a third of the lease. */
-  operationRenewMs?: number
 }
 
 export const defaultLinearToolDeps = (): LinearToolDeps => ({})
@@ -252,12 +250,6 @@ export async function linearProvenance(
     botSessionId: ctx.sessionId,
     trustedBotLabel,
   })
-}
-
-export function stampLinearText(text: string, provenance: ResolvedProvenance): string {
-  return provenance.kind === 'owner_direct'
-    ? text
-    : appendProvenanceStamp(text, provenance, { format: 'markdown' })
 }
 
 export function logLinearTool(name: string, outcome: string): void {

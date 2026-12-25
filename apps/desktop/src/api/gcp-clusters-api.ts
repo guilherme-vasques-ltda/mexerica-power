@@ -107,16 +107,14 @@ export const gcpClustersApi = {
     fresh?: boolean,
   ) => window.api.atlasUseVolcengineCluster(teamId, accountId, clusterId, region, fresh),
   atlasListOnpremClusters: (teamId: string) => window.api.atlasListOnpremClusters(teamId),
-  atlasEnrolOnpremCluster: (teamId: string, label: string, kubeconfig?: string) =>
-    window.api.atlasEnrolOnpremCluster(teamId, label, kubeconfig),
+  atlasEnrolOnpremCluster: (teamId: string, label: string) =>
+    window.api.atlasEnrolOnpremCluster(teamId, label),
   atlasOnpremClusterConnection: (teamId: string, clusterId: string) =>
     window.api.atlasOnpremClusterConnection(teamId, clusterId),
   atlasOnpremClusterAccess: (teamId: string, clusterId: string) =>
     window.api.atlasOnpremClusterAccess(teamId, clusterId),
   atlasSetOnpremClusterKubeconfig: (teamId: string, clusterId: string, kubeconfig: string) =>
     window.api.atlasSetOnpremClusterKubeconfig(teamId, clusterId, kubeconfig),
-  atlasRotateOnpremClusterToken: (teamId: string, clusterId: string) =>
-    window.api.atlasRotateOnpremClusterToken(teamId, clusterId),
   atlasDeleteOnpremCluster: (teamId: string, clusterId: string) =>
     window.api.atlasDeleteOnpremCluster(teamId, clusterId),
   atlasListGrafanaInstances: (teamId: string) => window.api.atlasListGrafanaInstances(teamId),

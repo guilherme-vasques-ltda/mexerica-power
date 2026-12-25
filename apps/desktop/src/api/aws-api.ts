@@ -3,13 +3,8 @@ import type { AwsCloudWatchMetricQuery, AwsLogSearchOptions } from '../types/aws
 export const awsApi = {
   atlasListAwsVpcs: (teamId: string, accountId: string, region?: string, roleId?: string) =>
     window.api.atlasListAwsVpcs(teamId, accountId, region, roleId),
-  atlasListAwsNacls: (
-    teamId: string,
-    accountId: string,
-    region?: string,
-    vpcId?: string,
-    roleId?: string,
-  ) => window.api.atlasListAwsNacls(teamId, accountId, region, vpcId, roleId),
+  atlasListAwsNacls: (teamId: string, accountId: string, roleId?: string) =>
+    window.api.atlasListAwsNacls(teamId, accountId, roleId),
   atlasListAwsClusters: (teamId: string, accountId: string, roleId?: string) =>
     window.api.atlasListAwsClusters(teamId, accountId, roleId),
   atlasGetAwsIamPermissions: (teamId: string, accountId: string, roleId?: string) =>

@@ -2,7 +2,6 @@ import { useMutation, useQuery } from '@tanstack/react-query'
 
 import { toast } from '../../components/ui/toast'
 import { useCurrentUser } from '../../hooks/useCurrentUser'
-import { locale } from '../../i18n'
 import { queryClient } from '../../lib/query/client'
 import { queryKeys } from '../../lib/query/keys'
 
@@ -72,5 +71,3 @@ export function useReservedArchived(teamId: string, enabled: boolean) {
     queryClient,
   )
 }
-
-export const oincognitoLocale = () => locale

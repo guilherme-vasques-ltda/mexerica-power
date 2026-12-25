@@ -204,8 +204,6 @@ export const agentApi = {
     ipcRenderer.invoke('agent:getAutoModeBypass', sessionId),
   agentSetAutoModeBypass: (sessionId: string, bypass: boolean) =>
     ipcRenderer.invoke('agent:setAutoModeBypass', sessionId, bypass),
-  agentListPlans: (args: { teamId?: string; mine?: boolean; cursor?: string; limit?: number }) =>
-    ipcRenderer.invoke('agent:listPlans', args),
   agentGetPlan: (planId: string, teamId?: string) =>
     ipcRenderer.invoke('agent:getPlan', planId, teamId),
   agentListTriggers: (teamId?: string, targetSessionId?: string) =>
@@ -223,10 +221,7 @@ export const agentApi = {
     },
     teamId?: string,
   ) => ipcRenderer.invoke('agent:updateTrigger', triggerId, patch, teamId),
-  agentDeleteTrigger: (triggerId: string, teamId?: string) =>
-    ipcRenderer.invoke('agent:deleteTrigger', triggerId, teamId),
   appOpenExternal: (url: string) => ipcRenderer.invoke('app:openExternal', url),
-  appOpenSsh: (url: string) => ipcRenderer.invoke('app:openSsh', url),
   sshTerminalInput: (id: string, data: string) =>
     ipcRenderer.invoke('ssh-terminal:input', id, data),
   sshTerminalReplay: (id: string) => ipcRenderer.invoke('ssh-terminal:replay', id),
@@ -237,7 +232,7 @@ export const agentApi = {
     ns: string,
     pod: string,
     container: string,
-    opts?: { cols?: number; rows?: number; shell?: string },
+    opts?: { cols?: number; rows?: number },
   ) => ipcRenderer.invoke('pod-exec:start', id, ctx, ns, pod, container, opts),
   nodeExecStart: (id: string, ctx: string, node: string, opts?: { cols?: number; rows?: number }) =>
     ipcRenderer.invoke('node-exec:start', id, ctx, node, opts),
@@ -249,7 +244,6 @@ export const agentApi = {
   podExecResize: (id: string, cols: number, rows: number) =>
     ipcRenderer.invoke('pod-exec:resize', id, cols, rows),
   podExecReplay: (id: string) => ipcRenderer.invoke('pod-exec:replay', id),
-  podExecClose: (id: string) => ipcRenderer.invoke('pod-exec:close', id),
   onPodExecEvent: (cb: (payload: unknown) => void) => {
     const handler = (_e: unknown, payload: unknown) => cb(payload)
 

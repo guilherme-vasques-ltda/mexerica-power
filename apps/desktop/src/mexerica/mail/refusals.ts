@@ -1,6 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-// A Gmail the person may no longer read: unlinked, switched off, or refused by a request. What was
-// read from it leaves the screen and the memory. A passing failure is none of these.
+// An account the person may no longer read: a Gmail unlinked, one switched off, or a sign-in refused.
+// What was read from it leaves the screen and the memory. A passing failure is none of these.
 import { useQuery } from '@tanstack/react-query'
 import { useEffect } from 'react'
 
@@ -12,7 +12,12 @@ import { mailKeys } from './keys'
 import type { MailScope } from './client'
 import type { MailAccount } from '../../../shared/mexerica/mail-contract'
 
-const REFUSALS = new Set(['mail_gmail_off', 'mail_gmail_reconnect', 'mail_sign_in_again'])
+const REFUSALS = new Set([
+  'mail_gmail_off',
+  'mail_gmail_reconnect',
+  'mail_sign_in_again',
+  'mail_outlook_off',
+])
 
 /** Why a request was refused, by account. */
 export type Refused = Readonly<Record<string, string>>
@@ -23,7 +28,7 @@ export const isRefusal = (error: unknown) => REFUSALS.has(mailErrorCode(error) ?
 
 /** Why nothing of this account may show: the server's records, or a request it refused. */
 export function refusalOf(account: MailAccount, refused: Refused): string | undefined {
-  if (!isGmail(account)) return undefined
+  if (!isGmail(account) && !account.direct) return undefined
   if (account.status === 'reconnect')
     return account.direct ? 'mail_sign_in_again' : 'mail_gmail_reconnect'
 

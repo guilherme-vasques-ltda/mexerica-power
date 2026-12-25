@@ -3,7 +3,6 @@ import test from 'node:test'
 
 import {
   AUTO_INSTALL_IDLE_SECONDS,
-  DEFAULT_AUTO_INSTALL,
   idleThreshold,
   parseAutoInstall,
   shouldAutoInstall,
@@ -18,10 +17,6 @@ const quiet: AutoInstallSignals = {
   busy: false,
   idleSeconds: AUTO_INSTALL_IDLE_SECONDS,
 }
-
-test('on by default', () => {
-  assert.deepEqual(DEFAULT_AUTO_INSTALL, { enabled: true })
-})
 
 test('restarts once a ready update meets an idle computer with no agent work', () => {
   assert.equal(shouldAutoInstall(quiet), true)

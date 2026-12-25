@@ -41,8 +41,6 @@ import type { RemoteObject } from './local-setup-plan.ts'
 import type { LocalSetupResult, LocalSetupStatus } from './local-setup-state.ts'
 import type { LocalSkillEntry } from './local-skills.ts'
 
-export type { LocalSetupResult, LocalSetupStatus } from './local-setup-state.ts'
-
 async function readClaudeMd(): Promise<string | null> {
   return fs.readFile(path.join(claudeDir(), 'CLAUDE.md'), 'utf8').catch(() => null)
 }
@@ -172,7 +170,7 @@ async function runSync(teamId: string): Promise<LocalSetupResult> {
   let uploaded = 0
 
   // One file in memory at a time, SKILL.md first within each skill (the planner
-  // keeps localSkillEntries' order), so a partial pass still leaves listable skills.
+  // keeps walkSkill's order), so a partial pass still leaves listable skills.
   for (const upload of plan.uploads) {
     const entry = entries.get(upload.name)?.get(upload.file.relPath)
 

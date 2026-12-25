@@ -163,11 +163,8 @@ export function useWorkspaceRefresh(a: Args) {
     : null
 
   return {
-    reloadActiveSsh,
     onRefresh,
     teamSegment,
     sidebarBack,
   }
 }
-
-export type WorkspaceRefreshResult = ReturnType<typeof useWorkspaceRefresh>

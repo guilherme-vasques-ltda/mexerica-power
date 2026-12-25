@@ -68,7 +68,6 @@ function hud({
   input = 'Peça ou pergunte…',
   typed = false,
   listening = false,
-  focused = false,
   stop = 'Parar',
 }) {
   const send = typed && !listening ? 'send ready' : 'send'
@@ -83,8 +82,8 @@ function hud({
     </header>
     <div class="hud-line"></div>
     ${body ? `<div class="hud-body">${body}</div>` : ''}
-    <div class="hud-composer${focused ? ' focused' : ''}">
-      <div class="hud-input${typed ? ' has-text' : ''}">${listening ? wave() : ''}<span>${input}${focused ? '<i class="caret"></i>' : ''}</span></div>
+    <div class="hud-composer">
+      <div class="hud-input${typed ? ' has-text' : ''}">${listening ? wave() : ''}<span>${input}</span></div>
       <div class="hud-tools">
         ${modeToggle(mode, modeDisabled)}
         ${SOURCES[source]}
@@ -161,13 +160,6 @@ function dock() {
   </div>`
 }
 
-/** Troca cada `<i data-i="nome">` pelo ícone. */
-function inlineIcons(root = document) {
-  for (const el of root.querySelectorAll('i[data-i]')) {
-    el.outerHTML = ic(el.dataset.i, el.getAttribute('style') ?? '')
-  }
-}
-
 /**
  * Desenha o anel do overlay em volta de `el`, com o rótulo ao lado. As medidas são as do
  * UI_SPEC: folga de 6 pt, rótulo a 12 pt do anel, bico apontando para o alvo.
@@ -175,16 +167,7 @@ function inlineIcons(root = document) {
 function ringAround(
   layer,
   el,
-  {
-    pad = 6,
-    label = '',
-    n = '',
-    icon = '',
-    place = 'below',
-    align = 'start',
-    dashed = false,
-    beak = 18,
-  } = {},
+  { pad = 6, label = '', n = '', icon = '', align = 'start', dashed = false, beak = 18 } = {},
 ) {
   const host = layer.getBoundingClientRect()
   const box = el.getBoundingClientRect()
@@ -198,13 +181,13 @@ function ringAround(
   layer.append(ring)
   if (!label) return ring
   const tag = document.createElement('div')
-  tag.className = `ov-label${place === 'above' ? ' up' : ''}`
+  tag.className = 'ov-label'
   tag.innerHTML = `<span class="n">${icon ? ic(icon) : n}</span>${label}`
   layer.append(tag)
   // `align: 'end'` encosta o rótulo na borda direita do anel, para não cobrir o que está à direita.
   const left = align === 'end' ? x + w - tag.offsetWidth : x
   tag.style.setProperty('--beak', `${align === 'end' ? tag.offsetWidth - beak - 12 : beak}px`)
-  const top = place === 'above' ? y - 5 - 12 - 32 : y + h + 5 + 12
+  const top = y + h + 5 + 12
   tag.style.left = `${left}px`
   tag.style.top = `${top}px`
   return ring

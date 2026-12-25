@@ -7,7 +7,6 @@ import { ObjectId } from 'mongodb'
 import { config } from '@/config'
 import { errorHandler } from '@/lib/errors'
 import { useModels } from '@/lib/test/doubles/models'
-import { mexericaConnectorAvailability } from '@/mexerica/connector-availability'
 
 type Ready = Record<string, unknown> & { _id: string }
 const staged = new Map<string, Ready>()
@@ -90,10 +89,6 @@ function complete(state: string, code: string, teamRole: string) {
 }
 
 describe('POST /connector-oauth/:state/complete', () => {
-  test('the imported connectors are unavailable by default', () => {
-    expect(mexericaConnectorAvailability.supabaseAndVercel).toBe(false)
-  })
-
   test.each(['supabase', 'vercel'])(
     'a paused connector leaves an approved grant untouched',
     async (provider) => {

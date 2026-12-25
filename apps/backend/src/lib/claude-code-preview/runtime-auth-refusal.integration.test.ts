@@ -7,7 +7,7 @@ import { useSessionExecutionState } from '@/lib/test/doubles/session-execution-s
 import { registry, sessionsByConversation } from './agent-chat-registry'
 import { runClaudeCodePreviewPrompt } from './agent-chat-runtime'
 import { OpenAbAcpClient } from './openab-acp-client'
-import { authRefusedRuntimes, forgetAuthRefusal } from './runtime-auth-refusal'
+import { authRefusedRuntimes } from './runtime-auth-refusal'
 
 import { nudgeDeps } from '@/lib/agent/sign-in-request'
 import { unavailableReason } from '@/lib/agent/thread-runtime'
@@ -189,15 +189,6 @@ for (const [method, stage, error] of stages)
     expect(await send()).toMatchObject({ stopReason: 'end_turn' })
     expect(await ready(RUNTIME, 'codex')).toBe(true)
   })
-
-test('a completed sign-in clears it without a turn', async () => {
-  refuse = { method: 'session/prompt', error: CODEX_REFRESH_EXPIRED }
-  await expect(send()).rejects.toThrow()
-  expect(await ready(RUNTIME, 'codex')).toBe(false)
-
-  await forgetAuthRefusal(TEAM, RUNTIME)
-  expect(await ready(RUNTIME, 'codex')).toBe(true)
-})
 
 test('a generic -32000 or a usage limit from the runtime marks nothing', async () => {
   for (const error of [
