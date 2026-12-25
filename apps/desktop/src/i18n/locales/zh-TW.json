@@ -6697,6 +6697,7 @@
   "No skills match your search.": "沒有符合搜尋條件的技能。",
   "No slot available. Still paused. Try again later.": "目前沒有空位。請求仍暫停，請稍後重試。",
   "No space for files on this account. The Bot cannot keep new files.": "此帳戶沒有檔案空間。Bot 無法保存新檔案。",
+  "No space left. Free up space and try again.": "空間已滿。請釋出空間後再試一次。",
   "No space left. The Bot cannot keep new files until you free some up.": "空間已滿。在你釋出空間之前，Bot 無法保存新檔案。",
   "No spans returned for this trace.": "此追蹤未傳回任何 Span。",
   "No specialists yet. Tell Berga what you need: it suggests the first one and creates it only after you confirm.": "還沒有專家。告訴 Berga 你需要什麼：它會建議第一個，並且只在你確認後建立。",

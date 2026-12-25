@@ -500,11 +500,14 @@ test('a transfer that breaks off says so, and leaves no file behind', async () =
   assert.deepEqual(await readdir(disk), [])
 })
 
-test('an upload refused with words during the transfer says them, not the connection', async () => {
-  const busy = refuse(503, 'storage_busy', 'Too many uploads at once. Try again.')
+test('an upload refused during the transfer says why, not the connection', async () => {
+  const busy = refuse(503, 'storage_busy', 'English of the server')
   const { upload: said } = await told(transfer(busy), moving)
 
-  assert.equal(said, 'Could not upload the file / a.txt: Too many uploads at once. Try again.')
+  assert.equal(
+    said,
+    'Could not upload the file / a.txt: The server is busy. Try again in a moment.',
+  )
 })
 
 test('a file that cannot be written is not blamed on the connection, nor is its path shown', async () => {

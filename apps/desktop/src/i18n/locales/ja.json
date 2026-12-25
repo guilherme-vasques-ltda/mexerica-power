@@ -6697,6 +6697,7 @@
   "No skills match your search.": "検索に一致するスキルはありません。",
   "No slot available. Still paused. Try again later.": "空きがありません。一時停止したままです。後でもう一度お試しください。",
   "No space for files on this account. The Bot cannot keep new files.": "このアカウントにはファイル用の容量がありません。Bot は新しいファイルを保存できません。",
+  "No space left. Free up space and try again.": "空き容量がありません。空き容量を作ってからもう一度お試しください。",
   "No space left. The Bot cannot keep new files until you free some up.": "空き容量がありません。容量を空けるまで、Bot は新しいファイルを保存できません。",
   "No spans returned for this trace.": "このトレースのスパンは返されませんでした。",
   "No specialists yet. Tell Berga what you need: it suggests the first one and creates it only after you confirm.": "スペシャリストはまだいません。必要なことを Berga に伝えると、最初の候補を提案し、確認後にだけ作成します。",

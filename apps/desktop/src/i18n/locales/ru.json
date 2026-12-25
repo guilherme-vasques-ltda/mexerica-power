@@ -6697,6 +6697,7 @@
   "No skills match your search.": "Нет навыков, соответствующих вашему запросу.",
   "No slot available. Still paused. Try again later.": "Нет доступного слота. Все равно сделал паузу. Повторите попытку позже.",
   "No space for files on this account. The Bot cannot keep new files.": "В этом аккаунте нет места для файлов. Bot не может хранить новые файлы.",
+  "No space left. Free up space and try again.": "Не осталось места. Освободите место и попробуйте ещё раз.",
   "No space left. The Bot cannot keep new files until you free some up.": "Не осталось места. Bot не может хранить новые файлы, пока вы не освободите некоторые из них.",
   "No spans returned for this trace.": "Для этой трассировки не возвращено ни одного промежутка.",
   "No specialists yet. Tell Berga what you need: it suggests the first one and creates it only after you confirm.": "Специалистов пока нет. Сообщите Berga, что вам нужно: он предложит первое и создаст его только после вашего подтверждения.",
