@@ -2,10 +2,9 @@ import { afterEach, describe, expect, test } from 'bun:test'
 import { Hono } from 'hono'
 
 import { errorHandler } from '@/lib/errors'
-import {
-  assertLegacyGoogleSignIn,
-  LEGACY_GOOGLE_SIGN_IN_FLAG,
-} from '@/mexerica/legacy-google-sign-in'
+import { assertLegacyGoogleSignIn } from '@/mexerica/legacy-google-sign-in'
+
+const LEGACY_GOOGLE_SIGN_IN_FLAG = 'MEXERICA_LEGACY_GOOGLE_SIGN_IN'
 
 const app = new Hono()
 

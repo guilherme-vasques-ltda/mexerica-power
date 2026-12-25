@@ -208,7 +208,7 @@ export function mongoImageOrderStore(
   }
 }
 
-export function mongoImageUsageStore(now: () => Date = () => new Date()): ImageUsageStore {
+export function mongoImageUsageStore(): ImageUsageStore {
   const reserve = async (
     bot: StorageBot,
     day: string,
@@ -223,7 +223,7 @@ export function mongoImageUsageStore(now: () => Date = () => new Date()): ImageU
           $setOnInsert: {
             teamId: bot.teamId,
             payerUserId: bot.userId,
-            expiresAt: new Date(now().getTime() + USAGE_KEPT_MS),
+            expiresAt: new Date(Date.now() + USAGE_KEPT_MS),
           },
         },
         { upsert: true },

@@ -36,7 +36,6 @@ export function ConfigMapsView({
     kind: 'ConfigMap',
     namespace: namespace || null,
     rowKey: (r) => `${r.namespace}/${r.name}`,
-    scopeKey: `configmaps:${namespace}`,
     refreshKey,
   })
 

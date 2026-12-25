@@ -22,12 +22,12 @@ export const agendasKey = (teamId: string) =>
 const refresh = (teamId: string) => queryClient.invalidateQueries({ queryKey: agendasKey(teamId) })
 
 /** The person's calendars; null on a server from before them, which hides the screen. */
-export function useAgendas(teamId: string, enabled = true) {
+export function useAgendas(teamId: string) {
   return useQuery(
     {
       queryKey: agendasKey(teamId),
       queryFn: () => window.api.mexericaGoogleCalendarList(teamId),
-      enabled: enabled && teamId !== '',
+      enabled: teamId !== '',
       staleTime: 60 * 1000,
     },
     queryClient,
@@ -122,7 +122,10 @@ export function useUpdateGoogleCalendarAccount(teamId: string) {
     {
       mutationFn: ({ id, change }: { id: string; change: GoogleCalendarAccountChange }) =>
         window.api.mexericaGoogleCalendarUpdateAccount(teamId, id, change),
-      onError: (err) => toast.apiError(t('Could not save'), err),
+      // The name field itself says that a rename failed.
+      onError: (err, { change }) => {
+        if (change.label === undefined) toast.apiError(t('Could not save'), err)
+      },
       onSettled: () => refresh(teamId),
     },
     queryClient,

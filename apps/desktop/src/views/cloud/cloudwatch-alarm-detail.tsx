@@ -31,17 +31,17 @@ export function CloudWatchAlarmDetailView({
   /** Names the team, account and role the alarm is read through. */
   scope: string
   alarm: AwsCloudWatchAlarm
-  metricDataLoader?: (
+  metricDataLoader: (
     alarm: AwsCloudWatchAlarm,
     rangeMinutes: number,
   ) => Promise<AwsCloudWatchMetricData>
-  historyLoader?: (alarm: AwsCloudWatchAlarm) => Promise<AwsCloudWatchAlarmHistoryItem[]>
+  historyLoader: (alarm: AwsCloudWatchAlarm) => Promise<AwsCloudWatchAlarmHistoryItem[]>
   onCount: (n: number) => void
   onLoading?: (loading: boolean) => void
   refreshKey: number
 }) {
   const [rangeMinutes, setRangeMinutes] = useState(180)
-  const canChart = alarm.kind === 'metric' && !!alarm.metricName && !!metricDataLoader
+  const canChart = alarm.kind === 'metric' && !!alarm.metricName
   // An alarm can be retargeted without changing its ARN. Only range changes
   // may reuse datapoints from the same metric configuration.
   const series = hashKey([
@@ -53,7 +53,7 @@ export function CloudWatchAlarmDetailView({
   ])
   const metric = useQuery({
     queryKey: queryKeys.cloudWatchAlarm(scope, alarm.arn, 'metric', series, rangeMinutes),
-    queryFn: () => metricDataLoader?.(alarm, rangeMinutes) ?? null,
+    queryFn: () => metricDataLoader(alarm, rangeMinutes),
     enabled: canChart,
     placeholderData: (previous, query) => {
       const key = query?.queryKey
@@ -65,8 +65,7 @@ export function CloudWatchAlarmDetailView({
   })
   const historyQuery = useQuery({
     queryKey: queryKeys.cloudWatchAlarm(scope, alarm.arn, 'history'),
-    queryFn: () => historyLoader?.(alarm) ?? [],
-    enabled: Boolean(historyLoader),
+    queryFn: () => historyLoader(alarm),
   })
   const metricData = metric.data ?? null
   const metricLoading = metric.isFetching
@@ -234,36 +233,34 @@ export function CloudWatchAlarmDetailView({
             <dd className="font-mono text-secondary break-all">{alarm.arn}</dd>
           </dl>
 
-          {historyLoader && (
-            <div>
-              <div className="text-[11px] text-tertiary uppercase tracking-wider mb-1.5">
-                {t('History (latest 50)')}
-              </div>
-              {historyError ? (
-                <div className="text-error text-[12px]">{historyError}</div>
-              ) : history === null ? (
-                <div className="text-tertiary text-[12px]">{t('Loading history…')}</div>
-              ) : history.length === 0 ? (
-                <div className="text-tertiary text-[12px] italic">{t('No recorded history.')}</div>
-              ) : (
-                <div className="border border-line-control rounded bg-surface-sheet divide-y divide-line-control">
-                  {history.map((h, i) => (
-                    <div key={i} className="px-2.5 py-1.5 text-[11.5px] flex gap-3">
-                      <span className="text-tertiary shrink-0 tabular-nums">
-                        {formatLogTimestamp(h.timestamp)}
-                      </span>
-                      <span className="text-secondary">
-                        {h.summary}
-                        {h.type && h.type !== 'StateUpdate' ? (
-                          <span className="text-tertiary"> · {h.type}</span>
-                        ) : null}
-                      </span>
-                    </div>
-                  ))}
-                </div>
-              )}
+          <div>
+            <div className="text-[11px] text-tertiary uppercase tracking-wider mb-1.5">
+              {t('History (latest 50)')}
             </div>
-          )}
+            {historyError ? (
+              <div className="text-error text-[12px]">{historyError}</div>
+            ) : history === null ? (
+              <div className="text-tertiary text-[12px]">{t('Loading history…')}</div>
+            ) : history.length === 0 ? (
+              <div className="text-tertiary text-[12px] italic">{t('No recorded history.')}</div>
+            ) : (
+              <div className="border border-line-control rounded bg-surface-sheet divide-y divide-line-control">
+                {history.map((h, i) => (
+                  <div key={i} className="px-2.5 py-1.5 text-[11.5px] flex gap-3">
+                    <span className="text-tertiary shrink-0 tabular-nums">
+                      {formatLogTimestamp(h.timestamp)}
+                    </span>
+                    <span className="text-secondary">
+                      {h.summary}
+                      {h.type && h.type !== 'StateUpdate' ? (
+                        <span className="text-tertiary"> · {h.type}</span>
+                      ) : null}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
         </div>
       </div>
     </div>

@@ -41,7 +41,6 @@ export function WorkspaceMainPage({
   const breadcrumb = computeBreadcrumb(tab.scope, {
     ...ws,
     ...fields,
-    agentSessionTitle: null,
     agentSessionId: null,
     agentSessionIcon: tab.pageMeta?.icon,
     updateActiveTab: (updater) => updateTab(tab.id, updater),

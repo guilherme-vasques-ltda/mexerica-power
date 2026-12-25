@@ -151,25 +151,3 @@ export async function listSecureframeTests(
 
   return out
 }
-
-/** List security controls, following pagination (used for framework coverage). */
-export async function listSecureframeControls(
-  creds: SecureframeCredentials,
-  opts: { query?: string } = {},
-): Promise<unknown[]> {
-  const out: unknown[] = []
-  let page = 1
-
-  for (; page <= 50; page++) {
-    const query: Record<string, string | number> = { page, per_page: 100 }
-
-    if (opts.query) query.q = opts.query
-    const body = await secureframeGet(creds, '/controls', query)
-    const records = extractRecords(body)
-
-    out.push(...records)
-    if (records.length < 100) break
-  }
-
-  return out
-}

@@ -17,46 +17,10 @@ import type {
 import type { ProvenanceConversationSnapshot } from './connector-provenance-turn'
 import type { PreviewMcpClaims } from '@/lib/claude-code-preview/mcp-token'
 
-export {
-  provenanceHandoutMetadata,
-  stampDirectGmailMimeMessage,
-  stampGitHubWritePayload,
-  stampLinearMutationVariables,
-} from './connector-provenance-direct'
-export type { ProvenanceHandoutMetadata } from './connector-provenance-direct'
-export {
-  appendProvenanceBlock,
-  appendProvenanceStamp,
-  escapeProvenanceHtml,
-  escapeProvenanceMarkdown,
-  formatProvenanceLine,
-  formatProvenanceStamp,
-  isTokenProvenance,
-  sanitizeProvenanceLabel,
-} from './connector-provenance-format'
-export type {
-  AutomationProvenanceOrigin,
-  ProvenanceFormat,
-  ResolvedProvenance,
-  TokenProvenance,
-} from './connector-provenance-format'
-export {
-  applyProvenanceToExternalPayload,
-  enforceComposioToolProvenance,
-  enforceComposioToolProvenanceWithFields,
-  stampComposioToolArguments,
-} from './connector-provenance-payloads'
-export type { ExternalPayloadTarget } from './connector-provenance-payloads'
-export {
-  classifyComposioToolProvenance,
-  isProvenanceStampedComposioTool,
-} from './connector-provenance-tools'
-export type { ComposioProvenanceAction } from './connector-provenance-tools'
-export { resolveTurnOwnerRequestId, resolveTurnProvenanceToken } from './connector-provenance-turn'
-export type {
-  ProvenanceConversationSnapshot,
-  TurnProvenanceArgs,
-} from './connector-provenance-turn'
+export { appendProvenanceStamp, formatProvenanceStamp } from './connector-provenance-format'
+export type { ResolvedProvenance } from './connector-provenance-format'
+export { enforceComposioToolProvenanceWithFields } from './connector-provenance-payloads'
+export { classifyComposioToolProvenance } from './connector-provenance-tools'
 
 export type ResolveProvenanceInput = {
   ownerUserId: string
@@ -73,7 +37,6 @@ export type ResolveProvenanceInput = {
   botSessionId?: string | null
   /** Only server-approved labels (never model-editable conversation.title). */
   trustedBotLabel?: string | null
-  explicitOrigin?: AutomationProvenanceOrigin | null
 }
 
 export type ProvenanceClaims = Pick<
@@ -155,7 +118,6 @@ function detectConversationOrigin(
 }
 
 function detectAutomationOrigin(input: ResolveProvenanceInput): AutomationProvenanceOrigin | null {
-  if (input.explicitOrigin) return input.explicitOrigin
   if (input.tokenProvenance && input.tokenProvenance !== 'owner_direct') {
     return input.tokenProvenance
   }
@@ -235,7 +197,6 @@ export function resolveConnectorProvenance(input: ResolveProvenanceInput): Resol
       displayName,
       verifiedId,
       botTitle,
-      ...(origin ? { origin } : {}),
     }
   }
   if (hasPositiveDirectOwnerProof(input, actorUserId, origin)) return { kind: 'owner_direct' }

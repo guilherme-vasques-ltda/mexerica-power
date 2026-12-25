@@ -6,9 +6,9 @@ import path from 'node:path'
 import test from 'node:test'
 
 import {
-  ensureWhatsappBridgeComponent,
   WHATSAPP_BRIDGE_SPEC,
   WHATSAPP_BRIDGE_VERSION,
+  whatsappBridgeStore,
 } from './whatsapp-bridge-component.ts'
 
 test('the bridge is pinned by version, checksum and size, with its license beside it', () => {
@@ -45,7 +45,7 @@ test('a bridge download that does not match its pin is refused and nothing runs'
   }
 
   await assert.rejects(
-    ensureWhatsappBridgeComponent(dir, { fetch: fetchImpl, base: 'https://example.invalid' }),
+    whatsappBridgeStore(dir, { fetch: fetchImpl, base: 'https://example.invalid' }).ensure(),
     /does not match its checksum/u,
   )
   assert.ok(

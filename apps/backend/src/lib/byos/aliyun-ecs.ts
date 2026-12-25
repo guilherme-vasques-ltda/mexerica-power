@@ -14,7 +14,6 @@ import {
   mapLimit,
   mapPool,
   withSweepDeadline,
-  aliyunErrorCode,
   isAliyunAuthError,
   withAliyunRateLimitRetry,
 } from './aliyun'
@@ -227,5 +226,3 @@ export async function listEcsInstances(
 
   return { instances, errors }
 }
-
-export { aliyunErrorCode }

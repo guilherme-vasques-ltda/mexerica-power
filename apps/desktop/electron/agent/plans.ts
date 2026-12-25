@@ -87,29 +87,6 @@ export type Plan = {
   updatedAt: string
 }
 
-export type PlansPage = {
-  plans: Plan[]
-  nextCursor: string | null
-  hasMore: boolean
-}
-
-export async function listPlans(args: {
-  teamId?: string
-  mine?: boolean
-  cursor?: string
-  limit?: number
-}): Promise<PlansPage> {
-  const params = new URLSearchParams()
-
-  if (args.cursor) params.set('cursor', args.cursor)
-  if (args.limit) params.set('limit', String(args.limit))
-  if (args.teamId) params.set('teamId', args.teamId)
-  if (args.mine) params.set('mine', '1')
-  const q = params.toString() ? `?${String(params)}` : ''
-
-  return callJson<PlansPage>('GET', `/agent/plans${q}`)
-}
-
 export async function getPlan(planId: string, teamId?: string): Promise<Plan> {
   return callJson<Plan>(
     'GET',

@@ -4,15 +4,9 @@ import { mock, test } from 'node:test'
 import { CronExpression } from 'cron-parser'
 
 import { parseV4CronExpression } from './cron-v4.ts'
-import {
-  buildScheduleEvents,
-  buildWebhookRunEvents,
-  cronOccurrencesInRange,
-  layoutDayEvents,
-  nextOccurrencesAfter,
-} from './occurrences.ts'
+import { buildScheduleEvents, cronOccurrencesInRange, nextOccurrencesAfter } from './occurrences.ts'
 
-import type { AgentConversation, AgentTrigger } from '../../../api.ts'
+import type { AgentTrigger } from '../../../api.ts'
 
 const trigger = (overrides: Partial<AgentTrigger>): AgentTrigger =>
   ({
@@ -91,53 +85,6 @@ test('nextOccurrencesAfter returns the runs strictly after the given time', () =
   assert.equal(next.length, 2)
   assert.equal(next[0].getUTCDate(), 21)
   assert.equal(next[1].getUTCDate(), 22)
-})
-
-test('buildWebhookRunEvents places received webhook runs, always solid', () => {
-  const conversations = [
-    {
-      sessionId: 's1',
-      createdAt: '2026-08-19T02:30:00Z',
-      triggerRun: { id: 'hook', kind: 'webhook' },
-    },
-    // A cron trigger's run — not a webhook event, stays off the overlay.
-    { sessionId: 's2', createdAt: '2026-08-19T03:00:00Z', triggerRun: { id: 'cron' } },
-    { sessionId: 's3', createdAt: 'not a date', triggerRun: { id: 'hook' } },
-  ] as AgentConversation[]
-  const events = buildWebhookRunEvents(
-    [
-      trigger({ id: 'hook', triggerType: 'webhook', cronExpression: undefined, enabled: false }),
-      trigger({ id: 'cron' }),
-    ],
-    conversations,
-  )
-
-  assert.deepEqual(
-    events.map((event) => ({ key: event.key, kind: event.kind, enabled: event.enabled })),
-    [{ key: 'run:s1', kind: 'webhook', enabled: true }],
-  )
-})
-
-const at = (hour: number, minute: number, id: string) => ({
-  key: `${id}@${String(hour)}:${String(minute)}`,
-  triggerId: id,
-  name: id,
-  start: new Date(2026, 7, 20, hour, minute),
-  enabled: true,
-  kind: 'cron' as const,
-})
-
-test('lane layout splits overlapping chips and leaves separate ones full-width', () => {
-  const positioned = layoutDayEvents([at(9, 0, 'a'), at(9, 15, 'b'), at(14, 0, 'c')])
-
-  assert.deepEqual(
-    positioned.map((p) => ({ lane: p.lane, laneCount: p.laneCount })),
-    [
-      { lane: 0, laneCount: 2 },
-      { lane: 1, laneCount: 2 },
-      { lane: 0, laneCount: 1 },
-    ],
-  )
 })
 
 test('imported schedules use their IANA clock across daylight saving time', () => {

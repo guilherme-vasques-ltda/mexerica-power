@@ -27,8 +27,6 @@ import type { UpdatePhase } from '../mexerica/update-failure.ts'
 import type { UpdaterState } from './updater-state.ts'
 import type { AppUpdater } from 'electron-updater'
 
-export type { UpdaterState } from './updater-state.ts'
-
 const isPackagedSmoke = packagedSmokeHome() !== undefined
 
 let loadedUpdater: AppUpdater | null = null

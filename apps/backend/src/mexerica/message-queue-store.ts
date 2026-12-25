@@ -86,7 +86,7 @@ export function reorderEntries<T extends { message: PendingUserMessage | null }>
   return next
 }
 
-type Rewrite<R> = { entries: Entry[]; movedIds?: string[]; result: R } | { result: R }
+type Rewrite<R> = { entries: Entry[]; movedIds: string[]; result: R } | { result: R }
 
 async function rewriteLocal<R>(
   queue: QueueOwner,
@@ -100,7 +100,7 @@ async function rewriteLocal<R>(
     const outcome = await rewrite(local.map((message) => ({ raw: '', message })))
 
     if (!('entries' in outcome)) return { result: outcome.result }
-    const movedIds = outcome.movedIds ?? []
+    const movedIds = outcome.movedIds
     const step = await withReorderFence(queue.userId, queue.sessionId, movedIds, async () => {
       const current = localQueues.get(key) ?? []
 
@@ -112,8 +112,7 @@ async function rewriteLocal<R>(
       )
       const bumped = bumpLocalMoveEpochs(queue.userId, queue.sessionId, movedIds)
 
-      if (movedIds.length > 0)
-        await abandonReorderedPromotions(queue.userId, queue.sessionId, bumped)
+      await abandonReorderedPromotions(queue.userId, queue.sessionId, bumped)
 
       return { result: outcome.result }
     })
@@ -138,7 +137,7 @@ async function rewriteQueue<R>(
     const outcome = await rewrite(raw.map((value) => ({ raw: value, message: parse(value) })))
 
     if (!('entries' in outcome)) return { result: outcome.result }
-    const movedIds = outcome.movedIds ?? []
+    const movedIds = outcome.movedIds
     const step = await withReorderFence(queue.userId, queue.sessionId, movedIds, async () => {
       const nextRaw = outcome.entries.map((entry) => entry.raw)
       const epochKey = reorderEpochKey(queue.userId, queue.sessionId)
@@ -167,8 +166,7 @@ async function rewriteQueue<R>(
       )
 
       if (resolution.status === 'ok') {
-        if (movedIds.length > 0)
-          await abandonReorderedPromotions(queue.userId, queue.sessionId, resolution.epochs)
+        await abandonReorderedPromotions(queue.userId, queue.sessionId, resolution.epochs)
         await clearReorderOp(queue.userId, queue.sessionId, opId)
 
         return { result: outcome.result }

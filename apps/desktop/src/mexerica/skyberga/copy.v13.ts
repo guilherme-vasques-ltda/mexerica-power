@@ -7,11 +7,6 @@ export const V13_PT_BR = {
   TypeSafe: 'TypeSafe',
   Gemini: 'Gemini',
   OpenAI: 'OpenAI',
-  'Mexerica Cloud|to': 'o Mexerica Cloud',
-  'TypeSafe|to': 'a TypeSafe',
-  'OpenRouter|to': 'o OpenRouter',
-  'Google|to': 'o Google',
-  'OpenAI|to': 'a OpenAI',
   'Your Google AI Studio key. It has a free tier and answers fast. The key never reaches the Bots or the chat.':
     'A sua chave do Google AI Studio. Tem uso gratuito e responde rápido.',
   'Your OpenAI Platform key. OpenAI bills you, and the key never reaches the Bots or the chat.':
@@ -43,8 +38,6 @@ export const V13_PT_BR = {
   'Add a key of your own, or use Mexerica Cloud.':
     'Adicione uma chave própria, ou use o Mexerica Cloud.',
   'Use Mexerica Cloud': 'Usar o Mexerica Cloud',
-  'Chosen source: {source}. The labels go to {receiver}.':
-    'Você escolheu {source}. Os nomes dos botões vão para {receiver}.',
   'Only common button and menu words from a fixed Mexerica list go, with the type of each control and the action requested. Any other text, such as names, numbers and titles, is covered first.':
     'Só saem palavras comuns de botões e menus de uma lista fixa do Mexerica, com o tipo de cada controle e a ação pedida. Qualquer outro texto, como nomes, números e títulos, é coberto antes.',
   'I did not switch to another source: that choice is yours alone.':

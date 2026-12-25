@@ -41,7 +41,6 @@ let cards: Record<string, unknown>[] = []
 let answers: { requestId: string; text: string }[] = []
 let dispatched: { path: string; method?: string; auth: string | null; body: unknown }[] = []
 let screenStatus = 200
-let withdrawn: string[] = []
 
 function setup(overrides: Partial<ChatSettingsRouteDeps> = {}) {
   const deps: ChatSettingsRouteDeps = {
@@ -50,12 +49,6 @@ function setup(overrides: Partial<ChatSettingsRouteDeps> = {}) {
     now: () => now,
     available: () => true,
     member: () => Promise.resolve(true),
-    withdraw: (_session, _user, requestId) => {
-      withdrawn.push(requestId)
-      cards = cards.filter((card) => card.id !== requestId)
-
-      return Promise.resolve(true)
-    },
     conversation: (session, userId) =>
       Promise.resolve(
         session === sessionId && userId === owner.id
@@ -144,7 +137,6 @@ beforeEach(() => {
   answers = []
   dispatched = []
   screenStatus = 200
-  withdrawn = []
 })
 
 test("authorizing runs the screen route once, with the person's own session, and tells the Bot", async () => {
@@ -383,7 +375,6 @@ test('a person who left the team cannot apply a proposal they had', async () => 
   expect(store.rows.get(id)?.status).toBe('open')
   expect(store.rows.get(id)?.decidedBy).toBeUndefined()
   expect(answers).toHaveLength(0)
-  expect(withdrawn).toHaveLength(0)
 })
 
 test('a person who leaves the team while deciding runs nothing and the proposal stays open', async () => {
@@ -405,7 +396,6 @@ test('a person who leaves the team while deciding runs nothing and the proposal 
   expect(store.rows.get(id)).toMatchObject({ status: 'open' })
   expect(store.rows.get(id)?.running).toBeUndefined()
   expect(answers).toHaveLength(0)
-  expect(withdrawn).toHaveLength(0)
 })
 
 test('when membership cannot be read, nothing is applied', async () => {

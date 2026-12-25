@@ -10,7 +10,7 @@ import { verifyStorageTicket } from './ticket'
 
 import type { BotStorageRouteDeps } from './space-routes'
 
-const uploads = new Map<number, Semaphore>()
+let slots: Semaphore | undefined
 
 /** With group and team spaces turned off, a ticket already given for one opens nothing. */
 async function sharedOff(fileId: string, shared: boolean | undefined) {
@@ -41,12 +41,7 @@ export function createBotStorageObjectRoutes({ settings, context }: BotStorageRo
     const body = c.req.raw.body
 
     if (!body) throw new AppError(400, 'invalid_request', 'Invalid request')
-    let slots = uploads.get(current.concurrentUploads)
-
-    if (!slots) {
-      slots = new Semaphore(current.concurrentUploads)
-      uploads.set(current.concurrentUploads, slots)
-    }
+    slots ??= new Semaphore(current.concurrentUploads)
     const release = slots.tryAcquire()
 
     if (!release) throw new AppError(503, 'storage_busy', 'Too many uploads at once. Try again.')

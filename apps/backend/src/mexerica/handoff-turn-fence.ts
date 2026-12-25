@@ -9,15 +9,6 @@ import type { AgentConversation } from '@/lib/agent/db/shared'
 import type { AgentSessionOrigin } from '@/lib/agent/message-origin'
 import type { RuntimeHandoff } from '@/lib/claude-code-preview/runtime-handoff-store'
 
-export {
-  admitSessionResumeGeneration,
-  getSessionResumeFence,
-  loadRefreshResumeFence,
-  resetSessionResumeGenerations,
-  resolveRefreshResumeFence,
-  setSessionResumeFence,
-} from './resume-fence'
-
 export type HandoffTurnMode = 'active' | 'handedOff' | 'untagged'
 export type HandoffTurnCheck =
   { ok: true; mode: HandoffTurnMode; activeTurnOrigin?: AgentSessionOrigin } | { ok: false }
@@ -32,7 +23,6 @@ export type HandoffAdoptionInput = {
   previousAdoptionId?: string
   expectedGeneration?: number
   now?: Date
-  leaseMs?: number
 }
 export type HandoffCleanupStore = {
   clearConversationHandedOffTurn: typeof clearConversationHandedOffTurn
@@ -162,7 +152,7 @@ export async function acquireConversationHandoffAdoption(
   input: HandoffAdoptionInput,
 ): Promise<boolean> {
   const now = input.now ?? new Date()
-  const expiresAt = new Date(now.getTime() + (input.leaseMs ?? HANDOFF_ADOPTION_LEASE_MS))
+  const expiresAt = new Date(now.getTime() + HANDOFF_ADOPTION_LEASE_MS)
   const result = await agentConversations().updateOne(
     {
       ...adoptionBaseFilter(input),
@@ -191,7 +181,7 @@ export async function confirmConversationHandoffAdoption(
   input: HandoffAdoptionInput,
 ): Promise<boolean> {
   const now = input.now ?? new Date()
-  const expiresAt = new Date(now.getTime() + (input.leaseMs ?? HANDOFF_ADOPTION_LEASE_MS))
+  const expiresAt = new Date(now.getTime() + HANDOFF_ADOPTION_LEASE_MS)
   const result = await agentConversations().updateOne(
     {
       ...adoptionBaseFilter(input),

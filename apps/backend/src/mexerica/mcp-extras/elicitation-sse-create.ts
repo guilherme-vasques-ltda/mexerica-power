@@ -6,6 +6,7 @@ import {
   validateElicitationUrl,
 } from './elicitation-schema'
 import { buildPostBackHeaders, postUpstreamRpc } from './elicitation-sse-stream'
+import { ELICITATION_TTL_MS } from './elicitation-store'
 
 import type { SseInterceptContext } from './elicitation-sse-stream'
 import type { ElicitationStore } from './elicitation-store'
@@ -94,7 +95,6 @@ export async function handleElicitationCreate(
       mode: 'form',
       message,
       fields: parsed.schema.fields,
-      ttlMs: ctx.elicitationTtlMs,
     }
   } else {
     const urlCheck = validateElicitationUrl(params.url)
@@ -127,7 +127,6 @@ export async function handleElicitationCreate(
       url: urlCheck.url,
       host: urlCheck.host,
       ...(remoteId ? { remoteElicitationId: remoteId } : {}),
-      ttlMs: ctx.elicitationTtlMs,
     }
   }
 
@@ -140,7 +139,7 @@ export async function handleElicitationCreate(
     elicitationId: record._id,
   })
   const beat = setInterval(() => enqueueRaw(': keep-alive\n\n'), ctx.keepAliveMs)
-  const signal = AbortSignal.any([ctx.signal, AbortSignal.timeout(ctx.elicitationTtlMs)])
+  const signal = AbortSignal.any([ctx.signal, AbortSignal.timeout(ELICITATION_TTL_MS)])
 
   try {
     const decision = await ctx.store.waitForDecision({

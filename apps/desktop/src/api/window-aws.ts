@@ -42,13 +42,7 @@ export type WindowAwsApi = {
     region?: string,
     roleId?: string,
   ): Promise<Vpc[]>
-  atlasListAwsNacls(
-    teamId: string,
-    accountId: string,
-    region?: string,
-    vpcId?: string,
-    roleId?: string,
-  ): Promise<Nacl[]>
+  atlasListAwsNacls(teamId: string, accountId: string, roleId?: string): Promise<Nacl[]>
   atlasListAwsClusters(teamId: string, accountId: string, roleId?: string): Promise<AtlasCluster[]>
   atlasGetAwsIamPermissions(
     teamId: string,

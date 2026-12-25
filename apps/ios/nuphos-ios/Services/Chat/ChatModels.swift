@@ -186,7 +186,6 @@ struct ChatMessage: Identifiable, Equatable, Sendable {
         }.joined(separator: "\n\n")
     }
 
-    /// The user's visible text, for the "New chat" title rule.
     static func user(_ text: String) -> ChatMessage {
         ChatMessage(role: .user, parts: [.text(.init(text: text, state: .done))])
     }

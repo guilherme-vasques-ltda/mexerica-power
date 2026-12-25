@@ -250,9 +250,6 @@ export function verifyPreviewMcpToken(token: string, toolsPath?: string): Previe
   if (claims.prv !== undefined && !isTokenProvenance(claims.prv)) return null
   if (claims.req !== undefined && (typeof claims.req !== 'string' || !claims.req)) return null
   if (typeof claims.sub !== 'string' || !claims.sub) return null
-  // Tokens minted before the owner/actor split are same-principal tokens.
-  // Normalize them here so a rolling deploy does not strand active turns.
-  if (typeof claims.own === 'undefined') claims.own = claims.sub
   if (typeof claims.own !== 'string' || !claims.own) return null
   if (typeof claims.sid !== 'string' || !claims.sid) return null
   if (typeof claims.tid !== 'string' || !claims.tid) return null

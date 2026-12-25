@@ -70,7 +70,6 @@ plaudAppRoutes.get('/callback', async (c) => {
       encryptedAccessToken: encryptPlaudSecret(tokens.accessToken),
       encryptedRefreshToken: tokens.refreshToken ? encryptPlaudSecret(tokens.refreshToken) : null,
       accessTokenExpiresAt: tokens.expiresAt,
-      requesterUserId: pending.requesterUserId,
     }
   } catch (e) {
     return desktopCallback(c, {
@@ -94,15 +93,13 @@ plaudAppRoutes.get('/callback', async (c) => {
   )
 })
 
-type PlaudBindingDraft = Omit<PlaudAccountBinding, 'id' | 'label' | 'createdAt' | 'access'> & {
-  requesterUserId: string
-}
+type PlaudBindingDraft = Omit<PlaudAccountBinding, 'id' | 'label' | 'createdAt' | 'access'>
 
 // Reconnecting the same Plaud user replaces that binding's tokens and keeps
 // its id, label and access list.
 export async function persistPlaudBinding(
   teamId: ObjectId,
-  { requesterUserId: _requesterUserId, ...draft }: PlaudBindingDraft,
+  draft: PlaudBindingDraft,
   access: BindingAccess,
 ): Promise<Record<string, string>> {
   const doc = await teamByosBindings().findOne(

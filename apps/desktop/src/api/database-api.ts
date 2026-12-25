@@ -29,19 +29,13 @@ export const databaseApi = {
     window.api.atlasSampleMongoMonitoring(teamId, connectionId),
   atlasListDatabaseQueryAudit: (teamId: string, connectionId: string, limit?: number) =>
     window.api.atlasListDatabaseQueryAudit(teamId, connectionId, limit),
-  atlasListDatabaseChangeRequests: (teamId: string, connectionId: string, limit?: number) =>
-    window.api.atlasListDatabaseChangeRequests(teamId, connectionId, limit),
+  atlasListDatabaseChangeRequests: (teamId: string, connectionId: string) =>
+    window.api.atlasListDatabaseChangeRequests(teamId, connectionId),
   atlasCreateDatabaseChangeRequest: (
     teamId: string,
     connectionId: string,
     input: DatabaseChangeRequestInput,
   ) => window.api.atlasCreateDatabaseChangeRequest(teamId, connectionId, input),
-  atlasUpdateDatabaseChangeRequest: (
-    teamId: string,
-    connectionId: string,
-    changeId: string,
-    patch: Partial<DatabaseChangeRequestInput>,
-  ) => window.api.atlasUpdateDatabaseChangeRequest(teamId, connectionId, changeId, patch),
   atlasDecideDatabaseChangeRequest: (
     teamId: string,
     connectionId: string,

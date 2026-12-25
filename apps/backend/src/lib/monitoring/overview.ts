@@ -20,12 +20,6 @@ import type {
 import type { BindingAccess } from '@/models'
 import type { ObjectId } from 'mongodb'
 
-export type {
-  MonitoringOverview,
-  MonitoringOverviewRow,
-  MonitoringProviderError,
-} from './overview-types'
-
 export async function aggregateMonitoringOverview(
   teamId: ObjectId,
   /** Whether the request may use a binding, by the same rule as the binding's own routes. */

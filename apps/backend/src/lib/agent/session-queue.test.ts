@@ -54,7 +54,6 @@ import {
   requeueTurnQueue,
   sessionReleased,
   sweepQueuedSessions,
-  waitingOutRefusal,
 } from './session-released'
 import * as failedRuns from './trigger-failed-runs'
 import { TRIGGER_SENDER_PREFIX } from './trigger-missed-runs'
@@ -463,18 +462,6 @@ test('a turn that ends takes the send it ran, but not the one it put back counte
     [send.id, 1],
     [expect.any(String), undefined],
   ])
-})
-
-test('a head stored before refusedAt still waits out its own releases', () => {
-  const head = {
-    ...human('stored earlier'),
-    retryAfter: new Date(Date.now() + 5 * 60_000 - 1_000).toISOString(),
-  }
-
-  expect(waitingOutRefusal(head, true)).toBe(true)
-  expect(
-    waitingOutRefusal({ ...head, retryAfter: new Date(Date.now() + 60_000).toISOString() }, true),
-  ).toBe(false)
 })
 
 test("releasing the session starts the queue for a teammate's message too", async () => {

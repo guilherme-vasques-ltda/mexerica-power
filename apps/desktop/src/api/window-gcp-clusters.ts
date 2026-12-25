@@ -145,7 +145,6 @@ export type WindowGcpClustersApi = {
   atlasEnrolOnpremCluster(
     teamId: string,
     label: string,
-    kubeconfig?: string,
   ): Promise<{ cluster: OnpremCluster; install: OnpremClusterInstall }>
   atlasOnpremClusterConnection(teamId: string, clusterId: string): Promise<OnpremClusterConnection>
   atlasOnpremClusterAccess(teamId: string, clusterId: string): Promise<OnpremClusterAccess>
@@ -154,10 +153,6 @@ export type WindowGcpClustersApi = {
     clusterId: string,
     kubeconfig: string,
   ): Promise<{ cluster: OnpremCluster }>
-  atlasRotateOnpremClusterToken(
-    teamId: string,
-    clusterId: string,
-  ): Promise<{ install: OnpremClusterInstall }>
   atlasDeleteOnpremCluster(teamId: string, clusterId: string): Promise<void>
   atlasListGrafanaInstances(teamId: string): Promise<GrafanaInstance[]>
   atlasBindGrafanaInstance(

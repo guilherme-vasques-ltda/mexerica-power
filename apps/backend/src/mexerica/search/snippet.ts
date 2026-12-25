@@ -110,11 +110,7 @@ function mergeRanges(ranges: HighlightRange[]): HighlightRange[] {
   return merged
 }
 
-export function findLinearMatchRanges(
-  text: string,
-  tokens: readonly string[],
-  maxRanges = MAX_RANGES,
-): HighlightRange[] {
+export function findLinearMatchRanges(text: string, tokens: readonly string[]): HighlightRange[] {
   if (!text || tokens.length === 0) return []
   const { folded, startMap, endMap } = foldTextWithMap(text)
 
@@ -125,7 +121,7 @@ export function findLinearMatchRanges(
   for (const token of foldedTokens) {
     let from = 0
 
-    while (rawRanges.length < maxRanges * 2) {
+    while (rawRanges.length < MAX_RANGES * 2) {
       const idx = folded.indexOf(token, from)
 
       if (idx === -1) break
@@ -137,7 +133,7 @@ export function findLinearMatchRanges(
     }
   }
 
-  return mergeRanges(rawRanges).slice(0, maxRanges)
+  return mergeRanges(rawRanges).slice(0, MAX_RANGES)
 }
 
 export function textHasAnyToken(text: string, tokens: readonly string[]): boolean {

@@ -293,7 +293,7 @@ export function AddedReceipt({
           {undoing && <Loader2 className="h-3.5 w-3.5 animate-spin" strokeWidth={2} />}
           {t('Undo')}
         </Button>
-        <Popover.Close render={<Button variant="neutral" size="sm" />}>{t('Done')}</Popover.Close>
+        <Popover.Close render={<Button variant="primary" size="sm" />}>{t('Done')}</Popover.Close>
       </div>
     </div>
   )

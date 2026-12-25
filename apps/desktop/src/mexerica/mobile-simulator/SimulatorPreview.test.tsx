@@ -94,7 +94,6 @@ async function renderPreview(device: MobileSimulatorDevice) {
       createElement(SimulatorPreview, {
         teamId: 'team-1',
         device,
-        enabled: true,
         visible: true,
         onError: () => {},
         onInput: async (input) => {

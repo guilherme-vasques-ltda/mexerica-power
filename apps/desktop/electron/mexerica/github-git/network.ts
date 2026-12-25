@@ -88,7 +88,11 @@ function classify(stderr: string) {
   return new GithubGitError('unknown', 'Git command failed')
 }
 
-async function run(root: string, args: string[], options: RunOptions) {
+// Plain output may be shortened; a path list is read whole or refused.
+const OUTPUT_LIMIT = 1_000_000
+const PATHS_LIMIT = 64_000_000
+
+async function run(root: string, args: string[], options: RunOptions, wholeOutput = false) {
   assertPublishConfig(await verifyGitConfig(root))
   if (options.signal?.aborted) throw new GithubGitError('cancelled', 'Cancelled')
   const env = gitEnv(options)
@@ -106,6 +110,7 @@ async function run(root: string, args: string[], options: RunOptions) {
     let stderr = ''
     let timedOut = false
     let aborted = false
+    let tooLong = false
     const onAbort = () => {
       aborted = true
       child.kill('SIGKILL')
@@ -119,7 +124,11 @@ async function run(root: string, args: string[], options: RunOptions) {
     child.stdout.setEncoding('utf8')
     child.stderr.setEncoding('utf8')
     child.stdout.on('data', (chunk: string) => {
-      if (stdout.length < 1_000_000) stdout += chunk
+      if (stdout.length < (wholeOutput ? PATHS_LIMIT : OUTPUT_LIMIT)) stdout += chunk
+      else if (wholeOutput) {
+        tooLong = true
+        child.kill('SIGKILL')
+      }
     })
     child.stderr.on('data', (chunk: string) => {
       if (stderr.length < 1_000_000) stderr += chunk
@@ -134,6 +143,7 @@ async function run(root: string, args: string[], options: RunOptions) {
       options.signal?.removeEventListener('abort', onAbort)
       if (aborted) reject(new GithubGitError('cancelled', 'Cancelled'))
       else if (timedOut) reject(new GithubGitError('network', 'GitHub is unreachable'))
+      else if (tooLong) reject(new GithubGitError('unknown', 'Git command failed'))
       else if (code === 0) resolve(stdout)
       else reject(classify(stderr))
     })
@@ -152,4 +162,13 @@ export async function localGit(
   options: Omit<RunOptions, 'token'> = {},
 ) {
   return await run(root, args, options)
+}
+
+/** Runs a `-z` command and returns every path it lists. */
+export async function localGitPaths(
+  root: string,
+  args: string[],
+  options: Pick<RunOptions, 'signal'> = {},
+) {
+  return (await run(root, args, options, true)).split('\0').filter(Boolean)
 }

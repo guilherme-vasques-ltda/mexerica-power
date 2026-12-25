@@ -20,11 +20,9 @@ struct LegalDocStatus: Decodable, Equatable, Sendable {
     let version: String?
     let accepted: Bool
     let acceptedAt: String?
-    let updatedAt: String?
 }
 
 struct LegalConsentStatus: Decodable, Equatable, Sendable {
-    let version: String
     let terms: LegalDocStatus
     let privacy: LegalDocStatus
     let allAccepted: Bool
@@ -36,8 +34,6 @@ struct LegalDocumentSection: Decodable, Equatable, Sendable {
 }
 
 struct LegalDocumentPayload: Decodable, Equatable, Sendable {
-    let doc: LegalDocId
-    let version: String
     let url: String
     let title: String
     let updatedLabel: String?
@@ -46,8 +42,6 @@ struct LegalDocumentPayload: Decodable, Equatable, Sendable {
 }
 
 enum LegalConsentAPI {
-    static let version = "2026-12-19"
-
     /// Returns `nil` when talking to an older server without `/auth/legal-consent`.
     static func read(token: String) async throws -> LegalConsentStatus? {
         do {

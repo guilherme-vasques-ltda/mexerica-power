@@ -1,9 +1,6 @@
 // Real Codex on Windows, signing in the owner's home and an agent's home that links to it
-// (#2653). Run with `node --test` and LINK_MODULE naming the
-// module to check: main's agent-home (hardLinkFrom) or this branch's owner-file-link
-// (linkOwnerFile). EXPECT=shared asserts that a newer login made in the agent reaches the owner
-// and nothing older is linked back; EXPECT=refused asserts main's bug: Codex will not save over
-// the hard link main makes, so the agent cannot sign in or refresh its token.
+// (#2653). Run with `node --test` and LINK_MODULE naming the module with linkOwnerFile. A newer
+// login made in the agent reaches the owner and nothing older is linked back.
 import assert from 'node:assert/strict'
 import { execSync } from 'node:child_process'
 import fs from 'node:fs'
@@ -28,14 +25,12 @@ const linkModule = (await import(
   pathToFileURL(path.resolve(process.env.LINK_MODULE ?? '')).href
 )) as {
   linkOwnerFile?: Link
-  hardLinkFrom?: Link
 }
-const link = linkModule.linkOwnerFile ?? linkModule.hardLinkFrom
+const link = linkModule.linkOwnerFile
 // The npm-installed codex.cmd, by its full path.
 const codex = `"${process.env.CODEX_BIN ?? ''}" -c cli_auth_credentials_store=file`
 
 assert.ok(link, `no link function in ${String(process.env.LINK_MODULE)}`)
-const expectShared = process.env.EXPECT === 'shared'
 
 /** `codex login --with-api-key`, which saves auth.json the way a token refresh does. */
 function codexLogin(home: string, key: string) {
@@ -56,7 +51,7 @@ function signedInAs(home: string): string {
 }
 
 for (const allowed of [true, false]) {
-  void test(`symlinks ${allowed ? 'allowed' : 'not allowed'}: a newer login in the agent ${expectShared ? 'reaches the owner' : 'cannot be saved'}`, async () => {
+  void test(`symlinks ${allowed ? 'allowed' : 'not allowed'}: a newer login in the agent reaches the owner`, async () => {
     symlinksAllowed = allowed
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'codex-login-link-'))
     const owner = path.join(dir, 'owner')
@@ -70,11 +65,6 @@ for (const allowed of [true, false]) {
 
     // Codex in the agent saves a newer login (as a refresh does), then the agent is prepared again.
     await new Promise((resolve) => setTimeout(resolve, 1100))
-    if (!expectShared) {
-      assert.throws(() => codexLogin(agent, 'sk-agent-login-000000000000AGENT'))
-
-      return
-    }
     codexLogin(agent, 'sk-agent-login-000000000000AGENT')
     link(owner, agent, 'auth.json')
     const [agentNow, ownerNow] = [signedInAs(agent), signedInAs(owner)]

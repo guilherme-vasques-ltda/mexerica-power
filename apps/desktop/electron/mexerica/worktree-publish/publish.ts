@@ -4,7 +4,7 @@ import { inspectGit } from '../../project-workspaces/git.ts'
 import { workspaceTurnActive } from '../../project-workspaces/turns.ts'
 import { githubToken, resolveGithubInstallation } from '../github-git/account.ts'
 import { createPull, findOpenPull } from '../github-git/github-api.ts'
-import { GithubGitError, localGit, networkGit } from '../github-git/network.ts'
+import { GithubGitError, localGit, localGitPaths, networkGit } from '../github-git/network.ts'
 import { githubHttpsUrl, parseGithubRemote } from '../github-git/remote.ts'
 import { blockedSecretPaths } from '../github-git/secrets.ts'
 
@@ -108,11 +108,11 @@ async function commit(
 
   if (!status.dirty) return { sha: null }
   await localGit(record.worktreeRoot, ['add', '-A', '--', '.'], { signal })
-  const staged = (
-    await localGit(record.worktreeRoot, ['diff', '--cached', '--name-only', '-z'], { signal })
+  const staged = await localGitPaths(
+    record.worktreeRoot,
+    ['diff', '--cached', '--name-only', '-z'],
+    { signal },
   )
-    .split('\0')
-    .filter(Boolean)
 
   if (!staged.length) return { sha: null }
   const blocked = blockedSecretPaths(staged)
@@ -150,16 +150,11 @@ async function push(
   await inspectGit(record.worktreeRoot, 'check-ref-format', '--branch', record.branch).catch(() => {
     throw new GithubGitError('rejected', 'Invalid branch name')
   })
-  const history = (
-    await localGit(
-      record.worktreeRoot,
-      ['log', '--name-only', '--format=', `refs/heads/${record.baseBranch}..HEAD`],
-      { signal },
-    )
+  const history = await localGitPaths(
+    record.worktreeRoot,
+    ['log', '-z', '--name-only', '--format=', `refs/heads/${record.baseBranch}..HEAD`],
+    { signal },
   )
-    .split(/\r?\n/)
-    .map((line) => line.trim())
-    .filter(Boolean)
   const blockedHistory = [...new Set(blockedSecretPaths(history))]
 
   if (blockedHistory.length)

@@ -11,24 +11,11 @@ import type {
   BetterStackIncident,
   BetterStackMonitor,
   BetterStackMonitorInput,
-  BetterStackOutgoingWebhook,
   BetterStackUptimeHandle,
 } from './betterstack-core'
 
 export { BetterStackApiError, betterStackApiErrorMessage } from './betterstack-core'
-export type {
-  BetterStackCollector,
-  BetterStackDashboard,
-  BetterStackHeartbeat,
-  BetterStackIncident,
-  BetterStackMetric,
-  BetterStackMonitor,
-  BetterStackMonitorInput,
-  BetterStackOutgoingWebhook,
-  BetterStackSource,
-  BetterStackTelemetryHandle,
-  BetterStackUptimeHandle,
-} from './betterstack-core'
+export type { BetterStackMonitorInput } from './betterstack-core'
 export {
   listBetterStackCollectors,
   listBetterStackDashboards,
@@ -69,54 +56,6 @@ export async function listBetterStackMonitors(
       updatedAt: typeof a.updated_at === 'string' ? a.updated_at : null,
     }
   })
-}
-
-function outgoingWebhook(item: any): BetterStackOutgoingWebhook {
-  const a = attr(item)
-
-  return {
-    id: String(item.id),
-    name: typeof a.name === 'string' ? a.name : null,
-    url: typeof a.url === 'string' ? a.url : null,
-    triggerType: typeof a.trigger_type === 'string' ? a.trigger_type : null,
-  }
-}
-
-export async function listBetterStackOutgoingWebhooks(
-  handle: BetterStackUptimeHandle,
-): Promise<BetterStackOutgoingWebhook[]> {
-  const items = await betterStackPaginatedRequest<any>(
-    UPTIME_API,
-    handle.uptimeApiToken,
-    '/outgoing-webhooks',
-  )
-
-  return items.map(outgoingWebhook)
-}
-
-export async function getBetterStackOutgoingWebhook(
-  handle: BetterStackUptimeHandle,
-  outgoingWebhookId: string,
-): Promise<BetterStackOutgoingWebhook> {
-  const item = await betterStackRequest<any>(
-    UPTIME_API,
-    handle.uptimeApiToken,
-    `/outgoing-webhooks/${encodeURIComponent(outgoingWebhookId)}`,
-  )
-
-  return outgoingWebhook(item)
-}
-
-export async function deleteBetterStackOutgoingWebhook(
-  handle: BetterStackUptimeHandle,
-  outgoingWebhookId: string,
-): Promise<void> {
-  await betterStackRequest<void>(
-    UPTIME_API,
-    handle.uptimeApiToken,
-    `/outgoing-webhooks/${encodeURIComponent(outgoingWebhookId)}`,
-    { method: 'DELETE' },
-  )
 }
 
 function monitorPayload(input: BetterStackMonitorInput): Record<string, unknown> {
@@ -194,13 +133,11 @@ export async function deleteBetterStackHeartbeat(
 
 export async function listBetterStackHeartbeats(
   handle: BetterStackUptimeHandle,
-  options: { perPage?: number } = {},
 ): Promise<BetterStackHeartbeat[]> {
   const items = await betterStackPaginatedRequest<any>(
     UPTIME_API,
     handle.uptimeApiToken,
     '/heartbeats',
-    { perPage: options.perPage },
   )
 
   return items.map((item) => {
@@ -222,13 +159,11 @@ export async function listBetterStackHeartbeats(
 
 export async function listBetterStackIncidents(
   handle: BetterStackUptimeHandle,
-  options: { perPage?: number } = {},
 ): Promise<BetterStackIncident[]> {
   const items = await betterStackPaginatedRequest<any>(
     UPTIME_API_V3,
     handle.uptimeApiToken,
     '/incidents',
-    { perPage: options.perPage ?? 50 },
   )
 
   return items.map((item) => {

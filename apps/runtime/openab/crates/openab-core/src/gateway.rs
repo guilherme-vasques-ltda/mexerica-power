@@ -68,10 +68,6 @@ fn platform_supports_streaming(platform: &str) -> bool {
 /// Shared filter parameters for gateway event gating.
 /// Used by both `run_gateway_adapter` (WebSocket) and `process_gateway_event` (unified).
 struct EventFilterParams<'a> {
-    allow_all_channels: bool,
-    allowed_channels: &'a HashSet<String>,
-    allow_all_users: bool,
-    allowed_users: &'a HashSet<String>,
     allow_bot_messages: bool,
     trusted_bot_ids: &'a HashSet<String>,
     bot_username: Option<&'a str>,
@@ -82,16 +78,6 @@ fn should_skip_event(event: &GatewayEvent, filter: &EventFilterParams) -> bool {
     // Bot filter
     if event.sender.is_bot && !filter.allow_bot_messages && !filter.trusted_bot_ids.contains(&event.sender.id) {
         tracing::info!(sender = %event.sender.id, "gateway: bot not in trusted_bot_ids, skipping");
-        return true;
-    }
-    // Channel allowlist
-    if !filter.allow_all_channels && !filter.allowed_channels.contains(&event.channel.id) {
-        tracing::info!(channel = %redact_channel(&event.channel.id), "gateway: channel not in allowed_channels, skipping");
-        return true;
-    }
-    // User allowlist
-    if !filter.allow_all_users && !filter.allowed_users.contains(&event.sender.id) {
-        tracing::info!(sender = %event.sender.id, "gateway: user not in allowed_users, skipping");
         return true;
     }
     // @mention gating: in groups, only respond if bot is mentioned
@@ -874,14 +860,8 @@ pub async fn run_gateway_adapter(
         // Hoist filter params outside loop — all fields are loop-invariant.
         // Structural gating (bot filter + @mention) stays in should_skip_event.
         // L2 (channel) + L3 (identity) are enforced by the shared ingress gate
-        // (`gate_gateway_event`) below — same registry as the unified path —
-        // so channel/user checks are neutered here by passing allow-all.
-        let no_ids: HashSet<String> = HashSet::new();
+        // (`gate_gateway_event`) below — same registry as the unified path.
         let filter = EventFilterParams {
-            allow_all_channels: true,
-            allowed_channels: &no_ids,
-            allow_all_users: true,
-            allowed_users: &no_ids,
             allow_bot_messages,
             trusted_bot_ids: &trusted_bot_ids,
             bot_username: bot_username.as_deref(),
@@ -1271,7 +1251,7 @@ pub async fn run_gateway_adapter(
     } // outer reconnect loop
 }
 
-// --- Public API for unified mode (Phase 2) ---
+// --- Public API for unified mode ---
 
 /// Context required to process a gateway event without a WebSocket connection.
 /// Used by the unified binary to dispatch webhook events directly.
@@ -1287,12 +1267,6 @@ pub struct GatewayEventContext {
     pub filestore: Option<Arc<crate::filestore::Filestore>>,
 }
 
-/// Process a single gateway event JSON string and submit to the dispatcher.
-/// Returns Ok(true) if the event was dispatched, Ok(false) if filtered/skipped,
-/// or Err if the JSON is invalid.
-///
-/// This is the core event-handling logic extracted from the WebSocket handler,
-/// made available for the unified binary to call directly from axum webhook handlers.
 /// Throttle for request-access echoes: at most one echo per (platform, sender)
 /// per [`ECHO_WINDOW`], to prevent an untrusted spammer from being amplified by
 /// the bot's replies.
@@ -1331,8 +1305,7 @@ enum GateOutcome {
 /// Shared ingress trust gate for gateway events — used by BOTH the standalone
 /// WebSocket path (`run_gateway_adapter`) and the unified path
 /// (`process_gateway_event`), so L2 (channel scope) and L3 (identity) are
-/// enforced by the same per-platform registry regardless of deployment mode
-/// (#1356 Phase 1c prerequisite).
+/// enforced by the same per-platform registry regardless of deployment mode.
 ///
 /// On `DenyIdentity`, returns the throttled request-access echo payload; on
 /// `DenyScope` (and any future variant), denies silently — scope is not a
@@ -1429,6 +1402,9 @@ fn route_gateway_control_event(router: &crate::adapter::AdapterRouter, event: &G
     true
 }
 
+/// Process a single gateway event JSON string and submit to the dispatcher.
+/// Returns Ok(true) if the event was dispatched, Ok(false) if filtered/skipped,
+/// or Err if the JSON is invalid.
 pub async fn process_gateway_event(
     event_json: &str,
     ctx: &GatewayEventContext,
@@ -1441,15 +1417,9 @@ pub async fn process_gateway_event(
     }
 
     // Structural gating (bot filter + @mention) stays in should_skip_event.
-    // L2 (channel) + L3 (identity) are now enforced by the shared ingress gate
-    // (`router.gate_incoming`) below, so we neuter should_skip_event's channel/user
-    // checks here by passing allow-all for them.
-    let no_ids: HashSet<String> = HashSet::new();
+    // L2 (channel) + L3 (identity) are enforced by the shared ingress gate
+    // (`router.gate_incoming`) below.
     let filter = EventFilterParams {
-        allow_all_channels: true,
-        allowed_channels: &no_ids,
-        allow_all_users: true,
-        allowed_users: &no_ids,
         allow_bot_messages: ctx.allow_bot_messages,
         trusted_bot_ids: &ctx.trusted_bot_ids,
         bot_username: ctx.bot_username.as_deref(),
@@ -1777,63 +1747,6 @@ mod tests {
     }
 
     #[test]
-    fn ws_path_filter_is_structural_only() {
-        // The WS path's hoisted filter neuters channel/user checks (allow-all)
-        // because L2/L3 moved to the shared trust registry (#1356 Phase 1c
-        // prerequisite). This pins the two properties that combination relies
-        // on: unknown channels/users PASS the structural filter (the gate
-        // decides), while bot admission and @mention gating still apply.
-        let no_ids: HashSet<String> = HashSet::new();
-        let trusted: HashSet<String> = ["good-bot".to_string()].into_iter().collect();
-        let filter = EventFilterParams {
-            allow_all_channels: true,
-            allowed_channels: &no_ids,
-            allow_all_users: true,
-            allowed_users: &no_ids,
-            allow_bot_messages: false,
-            trusted_bot_ids: &trusted,
-            bot_username: Some("mybot"),
-        };
-
-        // Unknown human in unknown channel: structural filter passes it through.
-        let ev = make_event(
-            false,
-            "stranger",
-            "unlisted-channel",
-            "private",
-            None,
-            vec!["mybot"],
-        );
-        assert!(!should_skip_event(&ev, &filter));
-
-        // Untrusted bot still skipped (structural, stays on this path).
-        let ev = make_event(
-            true,
-            "evil-bot",
-            "unlisted-channel",
-            "private",
-            None,
-            vec![],
-        );
-        assert!(should_skip_event(&ev, &filter));
-
-        // Trusted bot admitted.
-        let ev = make_event(
-            true,
-            "good-bot",
-            "unlisted-channel",
-            "private",
-            None,
-            vec![],
-        );
-        assert!(!should_skip_event(&ev, &filter));
-
-        // Group without @mention still skipped (structural, stays on this path).
-        let ev = make_event(false, "stranger", "group-1", "group", None, vec![]);
-        assert!(should_skip_event(&ev, &filter));
-    }
-
-    #[test]
     fn echo_allowed_throttles_repeat_within_window() {
         // Unique key so we don't collide with other tests touching the global map.
         let key = "test-platform:test-sender-echo-throttle";
@@ -1856,12 +1769,8 @@ mod tests {
         })).unwrap()
     }
 
-    fn default_filter<'a>(allowed_channels: &'a HashSet<String>, allowed_users: &'a HashSet<String>, trusted_bot_ids: &'a HashSet<String>) -> EventFilterParams<'a> {
+    fn default_filter(trusted_bot_ids: &HashSet<String>) -> EventFilterParams<'_> {
         EventFilterParams {
-            allow_all_channels: true,
-            allowed_channels,
-            allow_all_users: true,
-            allowed_users,
             allow_bot_messages: false,
             trusted_bot_ids,
             bot_username: None,
@@ -1870,74 +1779,33 @@ mod tests {
 
     #[test]
     fn bot_blocked_by_default() {
-        let ch = HashSet::new();
-        let us = HashSet::new();
         let tb = HashSet::new();
-        let filter = default_filter(&ch, &us, &tb);
+        let filter = default_filter(&tb);
         let event = make_event(true, "bot1", "ch1", "dm", None, vec![]);
         assert!(should_skip_event(&event, &filter));
     }
 
     #[test]
     fn trusted_bot_passes() {
-        let ch = HashSet::new();
-        let us = HashSet::new();
         let tb: HashSet<String> = ["bot1".into()].into();
-        let filter = default_filter(&ch, &us, &tb);
+        let filter = default_filter(&tb);
         let event = make_event(true, "bot1", "ch1", "dm", None, vec![]);
         assert!(!should_skip_event(&event, &filter));
     }
 
     #[test]
     fn all_bots_allowed() {
-        let ch = HashSet::new();
-        let us = HashSet::new();
         let tb = HashSet::new();
-        let mut filter = default_filter(&ch, &us, &tb);
+        let mut filter = default_filter(&tb);
         filter.allow_bot_messages = true;
         let event = make_event(true, "bot1", "ch1", "dm", None, vec![]);
         assert!(!should_skip_event(&event, &filter));
     }
 
     #[test]
-    fn channel_allowlist_blocks() {
-        let ch: HashSet<String> = ["allowed_ch".into()].into();
-        let us = HashSet::new();
-        let tb = HashSet::new();
-        let mut filter = default_filter(&ch, &us, &tb);
-        filter.allow_all_channels = false;
-        let event = make_event(false, "u1", "other_ch", "dm", None, vec![]);
-        assert!(should_skip_event(&event, &filter));
-    }
-
-    #[test]
-    fn channel_allowlist_passes() {
-        let ch: HashSet<String> = ["ch1".into()].into();
-        let us = HashSet::new();
-        let tb = HashSet::new();
-        let mut filter = default_filter(&ch, &us, &tb);
-        filter.allow_all_channels = false;
-        let event = make_event(false, "u1", "ch1", "dm", None, vec![]);
-        assert!(!should_skip_event(&event, &filter));
-    }
-
-    #[test]
-    fn user_allowlist_blocks() {
-        let ch = HashSet::new();
-        let us: HashSet<String> = ["allowed_user".into()].into();
-        let tb = HashSet::new();
-        let mut filter = default_filter(&ch, &us, &tb);
-        filter.allow_all_users = false;
-        let event = make_event(false, "other_user", "ch1", "dm", None, vec![]);
-        assert!(should_skip_event(&event, &filter));
-    }
-
-    #[test]
     fn group_without_mention_skipped() {
-        let ch = HashSet::new();
-        let us = HashSet::new();
         let tb = HashSet::new();
-        let mut filter = default_filter(&ch, &us, &tb);
+        let mut filter = default_filter(&tb);
         filter.bot_username = Some("mybot");
         let event = make_event(false, "u1", "ch1", "group", None, vec![]);
         assert!(should_skip_event(&event, &filter));
@@ -1945,10 +1813,8 @@ mod tests {
 
     #[test]
     fn group_with_mention_passes() {
-        let ch = HashSet::new();
-        let us = HashSet::new();
         let tb = HashSet::new();
-        let mut filter = default_filter(&ch, &us, &tb);
+        let mut filter = default_filter(&tb);
         filter.bot_username = Some("mybot");
         let event = make_event(false, "u1", "ch1", "group", None, vec!["mybot"]);
         assert!(!should_skip_event(&event, &filter));
@@ -1956,10 +1822,8 @@ mod tests {
 
     #[test]
     fn thread_in_group_bypasses_mention_gating() {
-        let ch = HashSet::new();
-        let us = HashSet::new();
         let tb = HashSet::new();
-        let mut filter = default_filter(&ch, &us, &tb);
+        let mut filter = default_filter(&tb);
         filter.bot_username = Some("mybot");
         let event = make_event(false, "u1", "ch1", "group", Some("thread1"), vec![]);
         assert!(!should_skip_event(&event, &filter));

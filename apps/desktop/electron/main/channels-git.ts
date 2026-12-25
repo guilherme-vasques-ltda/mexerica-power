@@ -21,8 +21,8 @@ import type { IpcMainInvokeEvent } from 'electron'
 
 export const gitChannels = {
   'atlas:listOnpremClusters': (_e: unknown, teamId: string) => atlas.listOnpremClusters(teamId),
-  'atlas:enrolOnpremCluster': (_e: unknown, teamId: string, label: string, kubeconfig?: string) =>
-    atlas.enrolOnpremCluster(teamId, label, kubeconfig),
+  'atlas:enrolOnpremCluster': (_e: unknown, teamId: string, label: string) =>
+    atlas.enrolOnpremCluster(teamId, label),
   'atlas:onpremClusterConnection': (_e: unknown, teamId: string, clusterId: string) =>
     atlas.onpremClusterConnection(teamId, clusterId),
   'atlas:onpremClusterAccess': (_e: unknown, teamId: string, clusterId: string) =>
@@ -33,8 +33,6 @@ export const gitChannels = {
     clusterId: string,
     kubeconfig: string,
   ) => atlas.setOnpremClusterKubeconfig(teamId, clusterId, kubeconfig),
-  'atlas:rotateOnpremClusterToken': (_e: unknown, teamId: string, clusterId: string) =>
-    atlas.rotateOnpremClusterToken(teamId, clusterId),
   'atlas:deleteOnpremCluster': (_e: unknown, teamId: string, clusterId: string) =>
     atlas.deleteOnpremCluster(teamId, clusterId),
   'atlas:listGrafanaInstances': (_e: unknown, teamId: string) => atlas.listGrafanaInstances(teamId),

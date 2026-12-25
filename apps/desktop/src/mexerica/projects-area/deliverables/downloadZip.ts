@@ -76,7 +76,6 @@ export async function downloadDeliverablesZip({
             {
               folder: entry.item.folder,
               title: entry.item.title,
-              kind: entry.item.kind,
               content: entry.item.content,
               link: entry.item.link,
             },

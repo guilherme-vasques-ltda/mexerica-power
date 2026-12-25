@@ -5,8 +5,6 @@ import { useDb } from '@/lib/test/doubles/db'
 
 import { createMessageMetadata } from './message-attribution'
 
-import type * as dbActual from '@/lib/db'
-
 const sender = '64b7f0c2a1b2c3d4e5f60718'
 const devices = [
   { userId: 'someone-else', deviceId: 'theirs', label: 'Their Mac', platform: 'darwin' },

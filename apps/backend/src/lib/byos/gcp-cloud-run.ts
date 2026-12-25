@@ -11,7 +11,6 @@ import type {
 } from './gcp-cloud-run-mapping'
 
 export type { GcpUpstreamError } from './gcp-cloud-run-http'
-export type { GcpCloudRunRevision, GcpCloudRunService } from './gcp-cloud-run-mapping'
 
 export async function listCloudRunServices(handle: GcpHandle): Promise<GcpCloudRunService[]> {
   ensureConfigured()

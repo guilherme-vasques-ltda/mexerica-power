@@ -62,8 +62,6 @@ export async function directorView(doc: DirectorDoc, now: Date) {
   }
 }
 
-export type DirectorView = Awaited<ReturnType<typeof directorView>>
-
 export async function readDirectorView(scope: Scope, now = new Date(), locale?: string) {
   return directorView(await ensureDirector(scope, now, locale), now)
 }
@@ -89,12 +87,8 @@ function describeChange(before: DirectorSettings, patch: DirectorPatch): string 
 }
 
 /** Applies one change under its revision. Turning the Director off always wins. */
-export async function updateDirectorSettings(
-  scope: Scope,
-  input: unknown,
-  via: Via = 'window',
-  now = new Date(),
-) {
+export async function updateDirectorSettings(scope: Scope, input: unknown, via: Via = 'window') {
+  const now = new Date()
   const patch = parseDirectorPatch(input)
   const current = await ensureDirector(scope, now, patch.locale)
   const { set, unset } = patchFields(patch)
@@ -130,13 +124,8 @@ export async function updateDirectorSettings(
 }
 
 /** Acordar agora / Varrer tarefas: one wake under the same lease as the scheduler's. */
-export async function wakeDirectorNow(
-  scope: Scope,
-  input: { sweep: boolean; via?: Via },
-  deps: Partial<WakeDeps> = {},
-) {
-  const wakeDeps: WakeDeps = { ...defaultWakeDeps, ...deps }
-  const now = wakeDeps.now()
+export async function wakeDirectorNow(scope: Scope, input: { sweep: boolean }) {
+  const now = new Date()
   const current = await ensureDirector(scope, now)
 
   if (current.settings.mode === 'off')
@@ -144,9 +133,9 @@ export async function wakeDirectorNow(
   const claim = await claimDirectorNow(scope, now)
 
   if (!claim) throw new AppError(409, 'berga_director_busy', 'The Director is already awake.')
-  await completeWake(scope, claim, input.sweep, input.via ?? 'window', wakeDeps)
+  await completeWake(scope, claim, input.sweep, 'window', defaultWakeDeps)
 
-  return directorView((await directors().findOne(directorKey(scope))) ?? claim.doc, wakeDeps.now())
+  return directorView((await directors().findOne(directorKey(scope))) ?? claim.doc, new Date())
 }
 
 export async function completeWake(
@@ -176,7 +165,9 @@ export async function completeWake(
 }
 
 /** Reiniciar conversa: forgets what it saw and its last card; the log stays. */
-export async function resetDirector(scope: Scope, via: Via = 'window', now = new Date()) {
+export async function resetDirector(scope: Scope) {
+  const now = new Date()
+
   await ensureDirector(scope, now)
   const updated = await directors().findOneAndUpdate(
     directorKey(scope),
@@ -188,7 +179,7 @@ export async function resetDirector(scope: Scope, via: Via = 'window', now = new
     { returnDocument: 'after' },
   )
 
-  await appendDirectorLog(scope, { at: now, kind: 'reset', via, looked: 0, items: [] })
+  await appendDirectorLog(scope, { at: now, kind: 'reset', via: 'window', looked: 0, items: [] })
   if (!updated) throw conflict()
 
   return directorView(updated, now)

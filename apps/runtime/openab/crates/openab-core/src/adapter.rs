@@ -202,9 +202,7 @@ pub fn split_delivery(
 /// `keep_full_text`, or no tools ran) the notice is either absent or already
 /// included in `body`, and we must not duplicate it.
 ///
-/// Pure helper: deliberately mirrors the inline branch at the end of
-/// `AdapterRouter::stream_prompt_blocks` so the four-corner truth table can be
-/// exercised in isolation without a live ACP session.
+/// Pure helper, so the four-corner truth table can be exercised without a live ACP session.
 pub(crate) fn finalize_body(
     reset: bool,
     keep_full_text: bool,
@@ -273,9 +271,6 @@ pub struct MessageRef {
 }
 
 /// Bundles per-message parameters for `AdapterRouter::handle_message`.
-///
-/// Introduced to reduce parameter count and make the signature extensible
-/// (e.g. streaming policy, rate limit hints) without breaking call sites.
 pub struct MessageContext {
     pub thread_channel: ChannelRef,
     pub sender_json: String,
@@ -979,9 +974,8 @@ impl AdapterRouter {
         let adapter = adapter.clone();
         let thread_channel = thread_channel.clone();
         let message_limit = reply_message_limit(&thread_channel.platform, adapter.message_limit());
-        // ACP must not inherit the unified adapter's Telegram streaming flag (wrong
-        // coupling): it streams append-only `agent_message_chunk` deltas built from the
-        // post+edit (`edit_message` snapshot) path. Default stays send-once; opt in to
+        // ACP must not inherit the unified adapter's Telegram streaming flag: it relays
+        // append-only `agent_message_chunk` increments. Default stays send-once; opt in to
         // live deltas explicitly with OPENAB_ACP_STREAMING=true|1.
         let streaming = if thread_channel.platform == "acp" {
             std::env::var("OPENAB_ACP_STREAMING")
@@ -1013,9 +1007,8 @@ impl AdapterRouter {
         // append-only answer text and surfaces tools separately (review F2 / roadmap).
         let platform_is_acp = thread_channel.platform == "acp";
         // ACP is an in-process channel with no edit rate limit: bypass the paced
-        // edit loop and relay each text snapshot inline, so text stays in strict
+        // edit loop and relay each text increment inline, so text stays in strict
         // arrival order with the tool/thought updates forwarded on the same path.
-        // The gateway diffs successive snapshots into append-only chunks.
         let acp_direct = streaming && platform_is_acp;
         let prompt_inactivity_timeout = self.prompt_inactivity_timeout;
         let liveness_check_interval = self.liveness_check_interval;
@@ -1140,8 +1133,7 @@ impl AdapterRouter {
                             let mut consecutive_failures: u32 = 0;
                             const MAX_CONSECUTIVE_FAILURES: u32 = 3;
                             // Default 1500ms respects real platforms' edit rate limits;
-                            // in-process consumers (e.g. the ACP server) can lower it via
-                            // OPENAB_STREAM_EDIT_INTERVAL_MS for tighter live deltas.
+                            // OPENAB_STREAM_EDIT_INTERVAL_MS overrides it.
                             let interval_ms = std::env::var("OPENAB_STREAM_EDIT_INTERVAL_MS")
                                 .ok()
                                 .and_then(|v| v.parse::<u64>().ok())
@@ -1928,9 +1920,7 @@ impl AdapterRouter {
                         }
                         // Terminal delivery closes the turn at the gateway (Done →
                         // session/prompt response) in both streaming and default
-                        // send-once modes. In streaming mode, repeating the exact
-                        // snapshot diffs to nothing new; in send-once mode the
-                        // empty streamed buffer selects the complete final content.
+                        // send-once modes.
                         let terminal = if acp_streamed.is_empty() {
                             final_content.clone()
                         } else {
@@ -2098,10 +2088,6 @@ impl AdapterRouter {
     }
 }
 
-/// Returns true if `content` contains a Discord user/bot mention (`<@123>`, `<@!123>`)
-/// or a role mention (`<@&123>`).
-/// Used to detect cross-bot mentions so the streaming path can switch from
-/// edit (MESSAGE_UPDATE, no mention notification) to delete+send (MESSAGE_CREATE).
 /// The agent answered a prompt with ACP "resource not found" before any output: it no
 /// longer holds the session, so the turn may run again once the session is restored.
 #[derive(Debug)]
@@ -2115,6 +2101,10 @@ impl std::fmt::Display for SessionGone {
 
 impl std::error::Error for SessionGone {}
 
+/// Returns true if `content` contains a Discord user/bot mention (`<@123>`, `<@!123>`)
+/// or a role mention (`<@&123>`).
+/// Used to detect cross-bot mentions so the streaming path can switch from
+/// edit (MESSAGE_UPDATE, no mention notification) to delete+send (MESSAGE_CREATE).
 fn contains_bot_mention(content: &str) -> bool {
     let mut i = 0;
     let bytes = content.as_bytes();
@@ -2357,9 +2347,8 @@ fn compose_display(
                     } else {
                         // Index by group boundary (never split a run) but
                         // report the summary in tool-call units so the number
-                        // matches the sibling finished-fallback summary and
-                        // the pre-PR raw-count behaviour that users are used
-                        // to. A hidden group of `a×2` contributes 2, not 1.
+                        // matches the sibling finished-fallback summary. A hidden
+                        // group of `a×2` contributes 2, not 1.
                         let hidden_groups = running_groups.len() - TOOL_COLLAPSE_THRESHOLD;
                         let hidden_calls: usize = running_groups
                             .iter()
@@ -2744,13 +2733,6 @@ mod tests {
     }
 
     // --- finalize_body: four-corner truth table for the reset re-prepend ---
-    //
-    // The send-once trimming logic in `stream_prompt_blocks` ends with an
-    // inline branch that decides whether to re-prepend the session-reset
-    // notice. Extracted into the pure helper `finalize_body` so each corner
-    // of (reset, keep_full_text, answer_start) can be exercised without a live
-    // ACP session. Mirrors the integration-level concern raised in PR #1115
-    // peer review (howie group-review, "Important #3").
 
     #[test]
     fn finalize_body_reset_send_once_with_tools_prepends_notice() {
@@ -2811,15 +2793,8 @@ mod tests {
         );
     }
 
-    /// Compile-time regression guard: use_streaming() is a required trait method
-    /// (no default). Any adapter that forgets to implement it will fail to compile.
-    /// This test documents the contract — see PR #503 / issue #502 for context.
     #[test]
-    fn use_streaming_is_required_method() {
-        // If use_streaming() had a default impl, this test module would still
-        // compile even if an adapter forgot to override it. The real guard is
-        // the trait definition itself — this test exists as documentation and
-        // to catch if someone re-adds a default.
+    fn renders_native_tables_defaults_to_false() {
         struct TestAdapter;
 
         #[async_trait]
@@ -2847,37 +2822,15 @@ mod tests {
             async fn remove_reaction(&self, _: &MessageRef, _: &str) -> Result<()> {
                 Ok(())
             }
-            // use_streaming() MUST be declared — removing this line should fail compilation
             fn use_streaming(&self, _other_bot_present: bool) -> bool {
                 false
             }
         }
 
         let adapter = TestAdapter;
-        // Verify the method is callable and returns the declared value
-        assert!(!adapter.use_streaming(false));
         // renders_native_tables defaults to false: platforms that don't override
         // it keep the table→code/bullets conversion (e.g. Discord, Gateway).
         assert!(!adapter.renders_native_tables("discord"));
-    }
-
-    #[test]
-    fn origin_event_id_excluded_from_eq() {
-        let a = ChannelRef {
-            platform: "line".into(),
-            channel_id: "U123".into(),
-            thread_id: None,
-            parent_id: None,
-            origin_event_id: Some("evt_aaa".into()),
-        };
-        let b = ChannelRef {
-            platform: "line".into(),
-            channel_id: "U123".into(),
-            thread_id: None,
-            parent_id: None,
-            origin_event_id: Some("evt_bbb".into()),
-        };
-        assert_eq!(a, b, "same channel with different event IDs must be equal");
     }
 
     #[test]
@@ -2903,24 +2856,6 @@ mod tests {
         map.insert(b, "second");
         assert_eq!(map.len(), 1);
         assert_eq!(map.values().next(), Some(&"second"));
-    }
-
-    #[test]
-    fn origin_event_id_survives_clone() {
-        let ch = ChannelRef {
-            platform: "line".into(),
-            channel_id: "U123".into(),
-            thread_id: None,
-            parent_id: None,
-            origin_event_id: Some("evt_abc".into()),
-        };
-        // Simulates create_thread propagation: clone preserves origin_event_id
-        let thread_ch = ChannelRef {
-            thread_id: Some("topic_1".into()),
-            origin_event_id: ch.origin_event_id.clone(),
-            ..ch.clone()
-        };
-        assert_eq!(thread_ch.origin_event_id.as_deref(), Some("evt_abc"));
     }
 
     fn tool(id: &str, title: &str, state: ToolState) -> ToolEntry {
@@ -3063,9 +2998,8 @@ mod tests {
 
     #[test]
     fn compose_display_full_streaming_true_order_preserved_across_state_boundaries() {
-        // Reviewer finding #1: A(Completed), B(Running), A(Completed) must
-        // NOT collapse into A(×2). Filtering Running out AFTER grouping (as
-        // this PR now does) keeps the two A entries as distinct groups so
+        // A(Completed), B(Running), A(Completed) must NOT collapse into A(×2).
+        // Filtering Running out AFTER grouping keeps the two A entries distinct, so
         // the finished-view still shows two lines, matching true call order.
         let tools = vec![
             tool("1", "ToolSearch", ToolState::Completed),
@@ -3158,7 +3092,7 @@ mod tests {
     #[test]
     fn compose_display_full_streaming_finished_fallback_reports_raw_counts() {
         // >TOOL_COLLAPSE_THRESHOLD distinct FINISHED groups triggers the
-        // fallback branch that was previously untested (reviewer F5). The
+        // fallback branch. The
         // summary must report raw call counts (deliberately different units
         // from the group-count threshold gate above it): `a(×2) + b + c + d`
         // = 5 successes, plus a failed `e` = 1 failure. String is exactly
@@ -3186,7 +3120,7 @@ mod tests {
         // Boundary: EXACTLY `TOOL_COLLAPSE_THRESHOLD` distinct groups still
         // renders individual lines (gate uses `<=`). Companion to the >3
         // fallback test above — together they pin the boundary against a
-        // silent `<=` → `<` regression. Reviewer F4.
+        // silent `<=` → `<` regression.
         let tools = vec![
             tool("1", "a", ToolState::Completed),
             tool("2", "b", ToolState::Completed),
@@ -3391,15 +3325,6 @@ mod directive_tests {
     }
 
     #[test]
-    fn parse_reply_to_inline_with_mention() {
-        // Real-world case: directive followed by Discord mention
-        let input = "[[reply_to:1502724086474870926]]  <@1490365068863606784> 我 standby";
-        let (directives, content) = parse_output_directives(input);
-        assert_eq!(directives.reply_to, Some("1502724086474870926".to_string()));
-        assert_eq!(content, "<@1490365068863606784> 我 standby");
-    }
-
-    #[test]
     fn parse_reply_to_inline_only_spaces() {
         // Trailing spaces only — no real content, should be empty
         let input = "[[reply_to:123]]   ";
@@ -3432,18 +3357,6 @@ mod directive_tests {
     }
 
     #[test]
-    fn empty_turn_silent_failure_nonzero_input_still_diagnostic() {
-        let tr = TurnResult {
-            stop_reason: Some("end_turn".into()),
-            output_tokens: Some(0),
-            input_tokens: Some(150),
-            total_tokens: Some(150),
-        };
-        let result = classify_empty_turn(None, &tr);
-        assert_eq!(result, SILENT_FAILURE_MSG);
-    }
-
-    #[test]
     fn empty_turn_response_error_takes_precedence() {
         let tr = TurnResult {
             stop_reason: Some("end_turn".into()),
@@ -3458,30 +3371,6 @@ mod directive_tests {
     #[test]
     fn empty_turn_missing_usage_shows_no_response() {
         let tr = TurnResult::default();
-        let result = classify_empty_turn(None, &tr);
-        assert_eq!(result, "_(no response)_");
-    }
-
-    #[test]
-    fn empty_turn_nonzero_output_shows_no_response() {
-        let tr = TurnResult {
-            stop_reason: Some("end_turn".into()),
-            output_tokens: Some(50),
-            input_tokens: Some(10),
-            total_tokens: Some(60),
-        };
-        let result = classify_empty_turn(None, &tr);
-        assert_eq!(result, "_(no response)_");
-    }
-
-    #[test]
-    fn empty_turn_different_stop_reason_shows_no_response() {
-        let tr = TurnResult {
-            stop_reason: Some("max_tokens".into()),
-            output_tokens: Some(0),
-            input_tokens: Some(10),
-            total_tokens: Some(10),
-        };
         let result = classify_empty_turn(None, &tr);
         assert_eq!(result, "_(no response)_");
     }

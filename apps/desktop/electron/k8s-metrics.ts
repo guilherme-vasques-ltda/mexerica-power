@@ -56,7 +56,7 @@ export function attachMetricsSubscriber(
 ) {
   // Only one subscriber per scope today; the watch manager handles fan-out to
   // multiple windows internally.
-  subscribers.set(scopeKey, { scopeKey, context, namespace, onUpdates, latest: new Map() })
+  subscribers.set(scopeKey, { context, namespace, onUpdates, latest: new Map() })
   if (timers.has(scopeKey)) return
   // Kick off an immediate poll so newly-mounted views see metrics fast.
   void pollOnce(scopeKey)

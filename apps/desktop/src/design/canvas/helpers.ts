@@ -13,9 +13,8 @@ export const INK_COLORS = [
   '#2B6CB0',
   '#000000',
 ]
-export const NOTE_COLORS = ['#FFF3A3', '#FFD6A5', '#CDE8FF', '#D9F7D0', '#F5D0FE']
 export const DEFAULT_INK = INK_COLORS[0]
-export const DEFAULT_NOTE = NOTE_COLORS[0]
+export const DEFAULT_NOTE = '#FFF3A3'
 
 export function genId(): string {
   return crypto.randomUUID().replaceAll('-', '').slice(0, 10)

@@ -1,4 +1,3 @@
-// --- Cloudflare Workers ---
 export type CloudflareWorkerScript = {
   name: string
   usageModel: string | null
@@ -33,37 +32,11 @@ export type CloudflareWorkerDeployment = {
   createdOn: string | null
 }
 
-export type CloudflareWorkerDomain = {
-  id: string
-  hostname: string
-  zoneName: string | null
-  service: string | null
-  environment: string | null
-}
-
-// --- Cloudflare R2 ---
 export type CloudflareR2Bucket = {
   name: string
   creationDate: string | null
   location: string | null
   storageClass: string | null
-}
-
-export type CloudflareR2BucketUsage = {
-  payloadSize: number | null
-  metadataSize: number | null
-  objectCount: number | null
-}
-
-export type CloudflareR2ManagedDomain = {
-  domain: string | null
-  enabled: boolean
-}
-
-export type CloudflareR2CustomDomain = {
-  domain: string
-  enabled: boolean
-  status: string | null
 }
 
 export type CloudflareR2Object = {
@@ -100,7 +73,6 @@ export type CloudflareR2BucketInput = {
   storageClass?: string
 }
 
-// --- Cloudflare Pages ---
 export type CloudflarePagesDeploymentSummary = {
   id: string
   shortId: string | null
@@ -137,7 +109,6 @@ export type CloudflarePagesLogLine = {
   line: string
 }
 
-// --- Cloudflare D1 ---
 export type CloudflareD1Database = {
   uuid: string
   name: string
@@ -169,7 +140,6 @@ export type CloudflareD1DatabaseInput = {
   primaryLocationHint?: string
 }
 
-// --- Cloudflare KV ---
 export type CloudflareKvNamespace = {
   id: string
   title: string

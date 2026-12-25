@@ -19,7 +19,7 @@ export type TunnelPurpose =
   // Records a person's Bots keep on their computer (MEP-825).
   | 'botData'
   // A sealed private-room packet to the bot's computer (MEP-396); the host
-  // opens it there. Carrying the purpose is enough until Desktop answers it:
-  // an older Desktop refuses the stream, which reads as offline, never a leak.
+  // opens it there. An older Desktop refuses the stream, which reads as
+  // offline, never a leak.
   | 'private'
   | 'whatsapp'

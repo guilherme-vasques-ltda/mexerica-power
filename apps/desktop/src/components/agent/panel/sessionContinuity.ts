@@ -26,8 +26,3 @@ export function touchOpenedTab(tabs: Tab[], id: string): Tab[] {
 export function eventEmittedAt(event: Record<string, unknown>, fallback = Date.now()): number {
   return typeof event.emittedAt === 'number' ? event.emittedAt : fallback
 }
-
-/** An acknowledgement must not change the positional target of live events. */
-export function acceptQueuedSteer(tab: Tab, queuedId: string): Tab {
-  return { ...tab, queued: (tab.queued ?? []).filter((item) => item.id !== queuedId) }
-}

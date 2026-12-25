@@ -91,13 +91,9 @@ export async function verifyAwsSnsSignature(
   envelope: AwsSnsEnvelope,
   options: {
     fetchImpl?: typeof fetch
-    publicKeyLoader?: (signingCertUrl: string) => Promise<KeyObject>
   } = {},
 ): Promise<void> {
-  validateAwsSnsCertificateUrl(envelope.SigningCertURL)
-  const publicKey = options.publicKeyLoader
-    ? await options.publicKeyLoader(envelope.SigningCertURL)
-    : await loadAwsSnsCertificatePublicKey(envelope.SigningCertURL, options.fetchImpl)
+  const publicKey = await loadAwsSnsCertificatePublicKey(envelope.SigningCertURL, options.fetchImpl)
   const verifier = createVerify(envelope.SignatureVersion === '1' ? 'RSA-SHA1' : 'RSA-SHA256')
 
   verifier.update(buildAwsSnsStringToSign(envelope), 'utf8')

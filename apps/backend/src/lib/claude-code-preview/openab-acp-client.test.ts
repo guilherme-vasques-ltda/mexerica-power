@@ -620,25 +620,6 @@ describe('OpenAbAcpClient', () => {
     expect(JSON.stringify(seen)).not.toContain(token)
   })
 
-  test('times out a prompt that streams nothing for the inactivity window', async () => {
-    const h = harness()
-    const client = await OpenAbAcpClient.connect({
-      url: 'wss://openab.example/acp',
-      authKey: 'transport-key',
-      socketFactory: h.connect,
-      promptTimeoutMs: 5,
-    })
-
-    await expect(client.prompt('sess-silent', 'hello', () => {})).rejects.toThrow(
-      'session/prompt timed out',
-    )
-    expect(JSON.parse(h.socket().sent.at(-1)!)).toEqual({
-      jsonrpc: '2.0',
-      method: 'session/cancel',
-      params: { sessionId: 'sess-silent' },
-    })
-  })
-
   test('closes a retired transport after unrelated pending work drains', async () => {
     const h = harness()
     const client = await OpenAbAcpClient.connect({

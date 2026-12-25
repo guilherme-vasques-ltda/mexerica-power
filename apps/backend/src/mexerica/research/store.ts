@@ -203,8 +203,8 @@ async function counted(write: () => Promise<unknown>, again = true): Promise<boo
   }
 }
 
-export function mongoResearchUsageStore(now: () => Date = () => new Date()): ResearchUsageStore {
-  const kept = (ms: number) => new Date(now().getTime() + ms)
+export function mongoResearchUsageStore(): ResearchUsageStore {
+  const kept = (ms: number) => new Date(Date.now() + ms)
   const payer = (bot: StorageBot) => ({ teamId: bot.teamId, payerUserId: bot.userId })
 
   return {

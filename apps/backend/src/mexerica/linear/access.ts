@@ -19,7 +19,6 @@ import {
 } from '@/lib/byos/linear'
 import { LinearApiError as OriginLinearApiError } from '@/lib/byos/linear-http'
 import { AppError } from '@/lib/errors'
-import { getTeamMembership } from '@/lib/identity'
 import { personalOwnToken } from '@/lib/personal-credentials'
 import { personalCredentials, teamByosBindings } from '@/models'
 
@@ -62,8 +61,6 @@ export type LinearConversation = DirectChatConversation & {
 export type LinearAccessDeps = {
   directChat?: Partial<DirectChatDeps>
   conversation?: (ctx: PreviewToolContext) => Promise<LinearConversation | null>
-  membership?: (teamId: string, userId: string) => Promise<number | null>
-  teamRole?: (teamId: string, userId: string) => Promise<NuphosTeamRole | null | undefined>
 }
 
 export type LinearAccountHandle =
@@ -372,7 +369,7 @@ export async function usableLinearAccounts(
   deps: LinearAccessDeps = {},
 ): Promise<LinearAccessAccount[]> {
   if (!linearEnabled() || !LINEAR_VERBS.includes(verb)) return []
-  const membership = await (deps.membership ?? currentEntry)(ctx.teamId, ctx.userId)
+  const membership = await currentEntry(ctx.teamId, ctx.userId)
 
   if (membership === null) return []
   const chatOf: (ctx: PreviewToolContext) => Promise<LinearConversation | null> =
@@ -393,8 +390,7 @@ export async function usableLinearAccounts(
   const roles = await activeTeamRoles(ctx.teamId)
 
   if (!roles) return []
-  const requesterRole =
-    (await deps.teamRole?.(ctx.teamId, ctx.userId)) ?? roles.get(ctx.userId) ?? undefined
+  const requesterRole = roles.get(ctx.userId)
   let selection: Awaited<ReturnType<typeof effectiveCredentialAccess>>
 
   try {

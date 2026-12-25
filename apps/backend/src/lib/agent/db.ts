@@ -1,23 +1,14 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-export {
-  getAdminConversations,
-  getAdminConversationStats,
-  getLastActiveByTeam,
-  getLastActiveByUser,
-} from './db/admin'
+export { getAdminConversations, getAdminConversationStats } from './db/admin'
 export { getAdminConversationWithMessages, getAdminFeedback } from './db/admin-feedback'
 export {
-  buildModelFallbackMark,
   getConversation,
   getConversationBySessionId,
   getConversationMemoryProvider,
   getConversationMessages,
-  getConversationModelFallbackModelId,
   getConversationWithMessages,
   getLatestAssistantMessage,
   getReadableConversation,
-  markConversationModelFallbackActive,
-  pickModelFallbackModelId,
   setConversationPreviewContext,
   setMessageFeedback,
   stampConversationMemoryProvider,
@@ -47,16 +38,9 @@ export {
   stampConversationRuntimeInstance,
   setConversationInstructionsDigest,
 } from './db/conversations-runtime'
-export {
-  buildEmptyContentFilteredReplyEvent,
-  EMPTY_CONTENT_FILTERED_REPLY_EVENT,
-  listAgentEvents,
-  recordAgentEvent,
-  setupAgentIndexes,
-} from './db/events'
+export { listAgentEvents, recordAgentEvent, setupAgentIndexes } from './db/events'
 export {
   getCompactionSummary,
-  updateCompactionSummary,
   updateConversationTitle,
   renameConversation,
   setConversationAvatar,
@@ -65,11 +49,7 @@ export {
   botChange,
   claimBotAvatar,
 } from './db/maintenance'
-export {
-  addInputRequest,
-  resolveInputRequest,
-  resolvePlanInputRequests,
-} from './db/pending-decision'
+export { resolveInputRequest, resolvePlanInputRequests } from './db/pending-decision'
 export {
   bumpConversationActivity,
   conversationReadState,
@@ -77,7 +57,7 @@ export {
   markConversationRead,
 } from './db/read-state'
 export { resourceLinks, storeResource } from './db/resource-links'
-export { agentConversations, agentEvents, agentMessages } from './db/shared'
+export { agentConversations, agentMessages } from './db/shared'
 export {
   appendAutonomousConversationTurn,
   appendConversationMessages,
@@ -95,24 +75,14 @@ export { restoreArchivedConversation, setConversationArchived } from './db/archi
 export { archiveConversationAs, setMemberArchived } from './db/member-archive'
 export { setConversationWatched } from './db/watch'
 
-export type { AdminFilterOp, StatWindows } from './db/admin'
-export type { AdminFeedbackEntry } from './db/admin-feedback'
-export type { ConversationReadState } from './db/read-state'
 export type {
   AgentClientMeta,
   AgentConversation,
   AgentCredentialAccess,
-  AgentEventDoc,
   AgentMessage,
-  AgentMessageFeedback,
   AgentMessageReaction,
   BackgroundWorkLoss,
 } from './db/shared'
-export type {
-  ConversationsArchivedFilter,
-  ConversationsScope,
-  ConversationsSort,
-} from './db/conversations-list'
+export type { ConversationsArchivedFilter, ConversationsSort } from './db/conversations-list'
 export { setConversationCredentialFields } from './db/credential-fields'
 export { credentialHeirs, credentialSource, credentialSourceOf } from './db/credential-source'
-export type { CredentialSource } from './db/credential-source'

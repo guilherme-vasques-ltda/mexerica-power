@@ -120,7 +120,6 @@ export function MemorySettings({
         tab={tab}
         teamId={team.id}
         filter={filter}
-        refreshKey={0}
         onCount={setCount}
         onOpenAgentChat={onOpenAgentChat}
       />

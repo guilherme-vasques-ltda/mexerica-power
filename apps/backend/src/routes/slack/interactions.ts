@@ -127,10 +127,7 @@ async function handleSlackInteraction(
       slackWorkspaceId,
       slackUserId,
       decision: action.action_id === PERMISSION_APPROVE_ACTION ? 'approve' : 'reject',
-      value: action.value ?? '',
       responseUrl: payload.response_url,
-      channelId: payload.channel?.id,
-      threadTs: payload.message?.thread_ts ?? payload.message?.ts,
     }).catch((err: unknown) => {
       logError('slack.permission.decide.error', err, {
         slack_workspace_id: slackWorkspaceId,

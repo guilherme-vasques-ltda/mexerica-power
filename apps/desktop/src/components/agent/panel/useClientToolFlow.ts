@@ -43,8 +43,6 @@ export function useClientToolFlow(acc: Acc) {
   } = acc
 
   // Hand the client-tool results back to the model and start the next stream.
-  // Shared by the normal path and the phase watchdog, which submits the same
-  // shape with error-carrying tool outputs.
   const continueTurnAfterClientTools = useCallback(
     async (payload: {
       tabId: string
@@ -72,7 +70,6 @@ export function useClientToolFlow(acc: Acc) {
         error: null,
         agentSetupRequired: null,
         bootQuiet: true,
-        autoResumeAttempts: 0,
         credentialAccess: payload.credentialAccess,
       }
 
@@ -160,9 +157,9 @@ export function useClientToolFlow(acc: Acc) {
 
             output = localToolFallbackOutput(part.toolName, message)
           }
-          // Stop landed while the tool was running: stopActive already
-          // finalized the tool parts and reset the tab — don't overwrite that
-          // with the late output, and don't start a follow-up stream.
+          // The run was cancelled while the tool was running
+          // (useCommittedClientToolDispatch): don't write its late output, and
+          // don't start a follow-up stream.
           if (runToken.cancelled) return
 
           nextMessages = applyClientToolOutput(nextMessages, part.toolCallId, output)
@@ -195,5 +192,5 @@ export function useClientToolFlow(acc: Acc) {
     [continueTurnAfterClientTools],
   )
 
-  return { continueTurnAfterClientTools, executeClientToolsAndContinue }
+  return { executeClientToolsAndContinue }
 }

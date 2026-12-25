@@ -2,7 +2,6 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 
 import { useAgentRuntimeStates } from '../../../lib/agentRuntimeStates'
 
-import { AGENT_WIDTH_KEY, DEFAULT_WIDTH_VW, MAX_WIDTH_VW, MIN_WIDTH_VW } from './constants'
 import { HOME_TAB_ID } from './model'
 import { panelVisible } from './panelVisibility'
 import { useNewConversationRuntime } from './useNewConversationRuntime'
@@ -12,15 +11,14 @@ import type { Tab } from './model'
 
 type Acc = Pick<
   PanelCtx,
-  'kubeContext' | 'open' | 'runtimeKubeContextRef' | 'runtimeUrlRef' | 'teamId' | 'url' | 'variant'
+  'kubeContext' | 'open' | 'runtimeKubeContextRef' | 'runtimeUrlRef' | 'teamId' | 'url'
 >
 
 export function usePanelBase(acc: Acc) {
-  const { kubeContext, open, runtimeKubeContextRef, runtimeUrlRef, teamId, url, variant } = acc
+  const { kubeContext, open, runtimeKubeContextRef, runtimeUrlRef, teamId, url } = acc
 
   const conversationRuntime = useNewConversationRuntime(teamId)
-  const visible = panelVisible(variant, open)
-  const isSidebarMode = variant === 'panel'
+  const visible = panelVisible(open)
   // Read the latest URL inside callbacks without re-creating them on every nav.
   const localUrlRef = useRef<string | undefined>(url)
 
@@ -45,39 +43,6 @@ export function usePanelBase(acc: Acc) {
   useEffect(() => {
     teamIdRef.current = teamId
   }, [teamId])
-
-  const [widthVw, setWidthVw] = useState<number>(() => {
-    if (typeof window === 'undefined') return DEFAULT_WIDTH_VW
-    const v = Number(localStorage.getItem(AGENT_WIDTH_KEY))
-
-    if (!v || Number.isNaN(v)) return DEFAULT_WIDTH_VW
-
-    return Math.min(MAX_WIDTH_VW, Math.max(MIN_WIDTH_VW, v))
-  })
-  const [dragging, setDragging] = useState(false)
-
-  useEffect(() => {
-    if (!dragging) return
-    function move(e: MouseEvent) {
-      const next = ((window.innerWidth - e.clientX) / window.innerWidth) * 100
-
-      setWidthVw(Math.min(MAX_WIDTH_VW, Math.max(MIN_WIDTH_VW, next)))
-    }
-    function up() {
-      setDragging(false)
-    }
-    document.addEventListener('mousemove', move)
-    document.addEventListener('mouseup', up)
-
-    return () => {
-      document.removeEventListener('mousemove', move)
-      document.removeEventListener('mouseup', up)
-    }
-  }, [dragging])
-
-  useEffect(() => {
-    localStorage.setItem(AGENT_WIDTH_KEY, String(widthVw))
-  }, [widthVw])
 
   const [localTabs, setTabs] = useState<Tab[]>([])
   const runtimeStates = useAgentRuntimeStates()
@@ -109,14 +74,9 @@ export function usePanelBase(acc: Acc) {
   return {
     ...conversationRuntime,
     visible,
-    isSidebarMode,
     urlRef,
     kubeContextRef,
     teamIdRef,
-    widthVw,
-    setWidthVw,
-    dragging,
-    setDragging,
     tabs,
     setTabs,
     activeId,

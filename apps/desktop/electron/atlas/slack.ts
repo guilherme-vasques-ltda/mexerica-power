@@ -156,20 +156,6 @@ export async function getMySlackUserMapping(teamId: string): Promise<SlackUserMa
   return data.mapping ?? null
 }
 
-export async function linkMySlackUser(
-  teamId: string,
-  input: { slackWorkspaceId: string; slackUserId: string },
-): Promise<SlackUserMapping> {
-  const data = await call<{ mapping: SlackUserMapping }>(
-    'PUT',
-    '/slack/user-mappings/self',
-    { teamId, ...input },
-    { retry: false },
-  )
-
-  return data.mapping
-}
-
 export async function upsertSlackChannelMapping(
   teamId: string,
   input: { slackWorkspaceId: string; slackChannelId: string; enabled?: boolean },
@@ -192,38 +178,6 @@ export async function deleteSlackChannelMapping(
   await call<void>(
     'DELETE',
     `/slack/mappings/${slackWorkspaceId}/${slackChannelId}?teamId=${encodeURIComponent(teamId)}`,
-    undefined,
-    { retry: false },
-  )
-}
-
-export async function upsertSlackUserMapping(
-  teamId: string,
-  input: {
-    slackWorkspaceId: string
-    slackUserId: string
-    nuphosUserId: string
-    enabled?: boolean
-  },
-): Promise<SlackUserMapping> {
-  const data = await call<{ mapping: SlackUserMapping }>(
-    'PUT',
-    '/slack/user-mappings',
-    { teamId, ...input },
-    { retry: false },
-  )
-
-  return data.mapping
-}
-
-export async function deleteSlackUserMapping(
-  teamId: string,
-  slackWorkspaceId: string,
-  slackUserId: string,
-): Promise<void> {
-  await call<void>(
-    'DELETE',
-    `/slack/user-mappings/${slackWorkspaceId}/${slackUserId}?teamId=${encodeURIComponent(teamId)}`,
     undefined,
     { retry: false },
   )

@@ -30,14 +30,7 @@ import { joinParts } from '@/mexerica/resumable-upload/parts'
 import { assertConversationReads } from '@/mexerica/transfer-conversation'
 import { fileTransferGroups, fileTransferItems } from '@/models'
 
-export type {
-  CreatedItemView,
-  CreatedTransferView,
-  FileIntentInput,
-  ResolvedFileView,
-  TransferGroupView,
-  TransferScope,
-} from './service-shared'
+export type { FileIntentInput, TransferGroupView, TransferScope } from './service-shared'
 
 export async function createTransfer(
   scope: TransferScope,

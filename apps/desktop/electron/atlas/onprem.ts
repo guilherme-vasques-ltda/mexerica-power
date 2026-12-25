@@ -55,14 +55,11 @@ export async function listOnpremClusters(
 export async function enrolOnpremCluster(
   teamId: string,
   label: string,
-  // Omitted by the wizard: enrolment is tunnel-first, and the credential arrives
-  // through setOnpremClusterKubeconfig once the agent has been seen connecting.
-  kubeconfig?: string,
 ): Promise<{ cluster: OnpremCluster; install: OnpremClusterInstall }> {
   return call<{ cluster: OnpremCluster; install: OnpremClusterInstall }>(
     'POST',
     `/teams/${teamId}/onprem-clusters`,
-    kubeconfig ? { label, kubeconfig } : { label },
+    { label },
   )
 }
 
@@ -99,16 +96,6 @@ export async function setOnpremClusterKubeconfig(
     'PUT',
     `/teams/${teamId}/onprem-clusters/${clusterId}/kubeconfig`,
     { kubeconfig },
-  )
-}
-
-export async function rotateOnpremClusterToken(
-  teamId: string,
-  clusterId: string,
-): Promise<{ install: OnpremClusterInstall }> {
-  return call<{ install: OnpremClusterInstall }>(
-    'POST',
-    `/teams/${teamId}/onprem-clusters/${clusterId}/rotate-token`,
   )
 }
 

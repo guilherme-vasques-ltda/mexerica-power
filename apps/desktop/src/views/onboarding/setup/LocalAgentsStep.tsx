@@ -1,28 +1,20 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { Box, ExternalLink, Loader2 } from 'lucide-react'
 
-import { api } from '../../../api'
 import { ClaudeIcon, CodexIcon } from '../../../components/agent/panel/icons'
 import { Button } from '../../../components/ui/button'
 import { useLocalRuntimeState } from '../../../hooks/useLocalRuntimeState'
 import { t } from '../../../i18n'
-import { isMac } from '../../../lib/platform'
-import { ownSignIn } from '../../settings/agentPresentation'
 import { RENTED_COMPUTER_DESCRIPTION } from '../../settings/boxCreatePresentation'
 import { ClaudeSignInCode } from '../../settings/ClaudeSignInCode'
 import { useAgentDevices } from '../../settings/useAgentDevices'
 import { useLocalAgentLogin } from '../../settings/useLocalAgentLogin'
 
-import {
-  LOCAL_AGENT_INFO,
-  LOCAL_SETUP_PROVIDERS,
-  setupAgentStatus,
-  readyLocalAgents,
-} from './agentSetup'
+import { LOCAL_AGENT_INFO, LOCAL_SETUP_PROVIDERS, setupAgentStatus } from './agentSetup'
 import { openCloudComputer } from './agentSetupStore'
 import { MissingCli, MissingCliActions } from './MissingCliActions'
 import { useScannedRuntimes } from './runtimeScan'
-import { SetupScreen, StatusPill } from './SetupChrome'
+import { StatusPill } from './SetupChrome'
 
 import type { CliLoginProvider } from '../../../api'
 
@@ -92,11 +84,9 @@ export function SignInProgress({
 function LocalAgentSetupCard({
   provider,
   scanned,
-  plain,
 }: {
   provider: CliLoginProvider
   scanned: readonly string[] | null
-  plain: boolean
 }) {
   const state = useLocalRuntimeState()
   const status = setupAgentStatus(state, provider, scanned)
@@ -104,13 +94,7 @@ function LocalAgentSetupCard({
   const Icon = ICON[provider]
 
   return (
-    <div
-      className={
-        plain
-          ? 'space-y-2.5 py-3 text-left'
-          : 'space-y-3 rounded-xl border border-line-control bg-surface-sheet px-4 py-3.5'
-      }
-    >
+    <div className="space-y-3 rounded-xl border border-line-control bg-surface-sheet px-4 py-3.5">
       <div className="flex items-center gap-3">
         <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-surface-sunken text-main">
           <Icon className="h-5 w-5" />
@@ -145,72 +129,10 @@ function LocalAgentSetupCard({
   )
 }
 
-export function LocalAgentsStep({
-  teamId,
-  onContinue,
-  onCloud,
-}: {
-  teamId?: string
-  onContinue: () => void
-  onCloud?: () => void
-}) {
-  const state = useLocalRuntimeState()
-  const ready = readyLocalAgents(state).length > 0
-  const checking = LOCAL_SETUP_PROVIDERS.some(
-    (provider) => setupAgentStatus(state, provider) === 'checking',
-  )
-  const importSignInsAndContinue = () => {
-    for (const provider of LOCAL_SETUP_PROVIDERS)
-      if (ownSignIn(state, provider)) void api.localRuntimeAdopt(provider).catch(() => {})
-    onContinue()
-  }
-  let continueLabel = t('Set up later')
-
-  if (ready) continueLabel = t('Continue')
-  else if (checking) continueLabel = t('Checking runtimes…')
-
-  return (
-    <SetupScreen
-      step={1}
-      title={isMac ? t('Connect runtimes on this Mac') : t('Connect runtimes on this computer')}
-      subtitle={
-        isMac
-          ? t(
-              'Use Claude Code or Codex with the subscriptions you already have. Here’s what we found on this Mac.',
-            )
-          : t(
-              'Use Claude Code or Codex with the subscriptions you already have. Here’s what we found on this computer.',
-            )
-      }
-      hint={t('You can connect more runtimes later on the Runtimes page.')}
-      actions={
-        <>
-          {checking && !ready && (
-            <Button variant="ghost" onClick={onContinue}>
-              {t('Set up later')}
-            </Button>
-          )}
-          <Button onClick={importSignInsAndContinue} disabled={checking && !ready}>
-            {continueLabel}
-          </Button>
-        </>
-      }
-    >
-      <LocalAgentSetupCards teamId={teamId} onCloud={onCloud} />
-    </SetupScreen>
-  )
-}
-
 /**
- * The same account cards, usable in-place without the onboarding screen. With a team its
- * admins may rent a computer from Nuphos there instead; `onCloud` closes what the cards sit in.
- * `plain` draws them as rows, under the onboarding's picture of this computer.
+ * The account cards. With a team its admins may rent a computer from Nuphos there instead.
  */
-export function LocalAgentSetupCards({
-  teamId,
-  onCloud,
-  plain = false,
-}: { teamId?: string; onCloud?: () => void; plain?: boolean } = {}) {
+export function LocalAgentSetupCards({ teamId }: { teamId?: string } = {}) {
   const state = useLocalRuntimeState()
   const scanned = useScannedRuntimes(Boolean(state?.detectionDisabled))
   const devices = useAgentDevices(() => 0, teamId ?? '', {
@@ -219,7 +141,7 @@ export function LocalAgentSetupCards({
   }).list
 
   return (
-    <div className={plain ? 'divide-y divide-line-control/70' : 'space-y-3'}>
+    <div className="space-y-3">
       {state?.detectionDisabled && !scanned && (
         <p
           role="status"
@@ -231,16 +153,13 @@ export function LocalAgentSetupCards({
         </p>
       )}
       {LOCAL_SETUP_PROVIDERS.map((provider) => (
-        <LocalAgentSetupCard key={provider} provider={provider} scanned={scanned} plain={plain} />
+        <LocalAgentSetupCard key={provider} provider={provider} scanned={scanned} />
       ))}
       {teamId && devices?.boxAvailable && devices.canCreateBox && (
         // Drawn as this list's rows, a little apart: not on this computer.
         <button
           type="button"
-          onClick={() => {
-            onCloud?.()
-            openCloudComputer(teamId)
-          }}
+          onClick={() => openCloudComputer(teamId)}
           className="!mt-5 flex w-full items-center gap-3 rounded-xl border border-line-control bg-surface-sheet px-4 py-3.5 text-left transition-colors hover:bg-surface-sunken"
         >
           <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-surface-sunken text-main">

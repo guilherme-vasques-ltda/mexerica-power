@@ -32,10 +32,6 @@ export type KubeconfigResponse = {
  *  null/undefined = a normal operational binding. */
 export type BindingPurpose = 'permission-admin' | null
 
-export async function listClusters(teamId: string): Promise<ClustersResponse> {
-  return call<ClustersResponse>('GET', `/teams/${teamId}/clusters`)
-}
-
 export async function listTencentClusters(
   teamId: string,
   accountId: string,
@@ -121,15 +117,6 @@ export async function fetchKubeconfig(route: string): Promise<KubeconfigResponse
   stillCurrent(account)
 
   return { yaml: kubeconfig, expiresAt: res.headers.get('x-kubeconfig-expires-at') }
-}
-
-export async function getKubeconfig(
-  teamId: string,
-  provider: string,
-  region: string,
-  name: string,
-): Promise<KubeconfigResponse> {
-  return fetchKubeconfig(`/teams/${teamId}/clusters/${provider}/${region}/${name}/kubeconfig`)
 }
 
 export async function getAwsClusterKubeconfig(

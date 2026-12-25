@@ -95,7 +95,6 @@ export const operation = z.discriminatedUnion('kind', [
 
 export type Operation = z.infer<typeof operation>
 export type Fields = z.infer<typeof fields>
-export type LogEntry = z.infer<typeof logEntry>
 export type Person = Fields & { id: string; rev: number }
 export type Snapshot = { revision: number; people: Person[] }
 export type Result = { revision: number }

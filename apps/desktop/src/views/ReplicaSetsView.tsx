@@ -40,7 +40,6 @@ export function ReplicaSetsView({
     kind: 'ReplicaSet',
     namespace: namespace || null,
     rowKey: (r) => `${r.namespace}/${r.name}`,
-    scopeKey: `replicasets:${namespace}`,
     refreshKey,
   })
 

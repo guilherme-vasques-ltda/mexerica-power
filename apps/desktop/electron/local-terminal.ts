@@ -123,7 +123,6 @@ export class LocalTerminalSessions {
             source: 'terminal',
             owner: diagnosticPage(owner),
             terminalId: id,
-            sessionId: conversationId,
           })
         : undefined
     const session: TerminalSession = {

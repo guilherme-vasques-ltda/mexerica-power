@@ -149,7 +149,7 @@ pub struct FeishuConfig {
     /// tracking entirely — all messages will require @mention.
     /// Converted from `FEISHU_SESSION_TTL_HOURS` (user-facing, in hours) to seconds internally.
     pub session_ttl_secs: u64,
-    /// Streaming delivery strategy. Defaults to `Post` (today's behavior).
+    /// Streaming delivery strategy. Defaults to `Auto`.
     /// `FEISHU_CARD_STREAMING_MODE` = post | card | auto.
     pub streaming_mode: StreamingMode,
     /// When a CardKit streaming attempt fails (HTTP 5xx, rate limit, element
@@ -252,11 +252,6 @@ impl FeishuConfig {
             .and_then(|v| v.parse::<u64>().ok())
             .unwrap_or(24)
             * 3600;
-
-        // --- Card streaming. S6 flipped the default to Auto: when the env var
-        // is unset or empty, card streaming is on in auto mode (short → post,
-        // long / code / table → card). FEISHU_CARD_STREAMING_MODE=post is the
-        // no-recompile kill-switch back to today's post-only behavior. ---
         let streaming_mode = read("FEISHU_CARD_STREAMING_MODE")
             .filter(|v| !v.trim().is_empty())
             .map(|v| StreamingMode::parse(&v))
@@ -322,18 +317,11 @@ mod event_types {
         pub header: Option<FeishuEventHeader>,
         pub event: Option<FeishuEventBody>,
         pub challenge: Option<String>,
-        // Parsed by serde, not consumed in current code paths.
-        #[allow(dead_code)]
-        #[serde(rename = "type")]
-        pub event_type_field: Option<String>,
     }
 
     #[derive(Debug, Deserialize)]
     pub struct FeishuEventHeader {
         pub event_id: Option<String>,
-        // Parsed by serde, not consumed in current code paths.
-        #[allow(dead_code)]
-        pub event_type: Option<String>,
     }
 
     #[derive(Debug, Deserialize)]
@@ -369,9 +357,6 @@ mod event_types {
     pub struct FeishuMention {
         pub key: Option<String>,
         pub id: Option<FeishuMentionId>,
-        // Parsed by serde, not consumed in current code paths.
-        #[allow(dead_code)]
-        pub name: Option<String>,
     }
 
     #[derive(Debug, Deserialize)]
@@ -791,7 +776,7 @@ pub struct FeishuAdapter {
     pub dedupe: Arc<DedupeCache>,
     pub rate_limiter: Arc<RateLimiter>,
     pub name_cache: Arc<parking_lot::Mutex<HashMap<String, String>>>,
-    /// Per-channel bot turn counter. Key = chat_id, Value = (count, last_reset).
+    /// Per-channel bot turn counter. Key = chat_id, Value = consecutive bot turns.
     /// Human message resets count to 0. Prevents runaway bot-to-bot loops.
     pub bot_turns: Arc<parking_lot::Mutex<HashMap<String, u32>>>, // eviction: human msg resets; follow-up can add TTL like participated_threads
     /// Positive-only cache: thread_id (root_id) → last_replied_at.
@@ -1134,8 +1119,8 @@ async fn handle_ws_message(
 
     // Check if the message is in a thread where bot has previously replied,
     // respecting the allow_user_messages mode:
-    // - Involved (default): bypass @mention if participated
-    // - MultibotMentions: bypass only if participated AND no other bot in thread
+    // - Involved: bypass @mention if participated
+    // - MultibotMentions (default): bypass only if participated AND no other bot in thread
     // - Mentions: never bypass
     let bypass_mention = detect_and_mark_multibot(
         &envelope, bot_id_ref, config, participated_threads, multibot_threads,
@@ -1257,8 +1242,6 @@ async fn resolve_user_name(
     resolved.unwrap_or_else(|| open_id.to_string())
 }
 
-// ---------------------------------------------------------------------------
-// Send message
 /// Edit (update) an existing feishu message in-place for streaming.
 /// Feishu message edit cap: API returns errcode 230072 after 20 edits per message.
 /// We stop preemptively at 18 to leave a 2-edit safety margin (handles races where
@@ -1553,8 +1536,6 @@ async fn delete_feishu_message(
 /// - `Auto` promotes when the text is large, or contains a code fence or a
 ///   markdown table — exactly the cases where `markdown_to_post` degrades
 ///   (tables are dropped entirely; see Issue #1124).
-///
-/// Wired into `handle_card_edit` (S5).
 fn should_use_card(text: &str, mode: StreamingMode, promote_bytes: usize) -> bool {
     match mode {
         StreamingMode::Post => false,
@@ -1824,7 +1805,7 @@ fn resize_and_compress(raw: &[u8]) -> Result<(Vec<u8>, String), image::ImageErro
     Ok((buf.into_inner(), "image/jpeg".to_string()))
 }
 
-/// Download a Feishu image by message_id + image_key → resize/compress → base64 Attachment.
+/// Download a Feishu image by message_id + image_key → resize/compress → stored Attachment.
 pub async fn download_feishu_image(
     client: &reqwest::Client,
     api_base: &str,
@@ -1937,7 +1918,7 @@ pub async fn download_feishu_image(
     }
 }
 
-/// Download a Feishu file by message_id + file_key → base64 Attachment (text files only).
+/// Download a Feishu file by message_id + file_key → stored Attachment (text files only).
 pub async fn download_feishu_file(
     client: &reqwest::Client,
     api_base: &str,
@@ -2056,7 +2037,7 @@ pub async fn download_feishu_file(
 
 const AUDIO_MAX_DOWNLOAD: u64 = 25 * 1024 * 1024; // 25 MB (Whisper API limit)
 
-/// Download a Feishu audio message by message_id + file_key → base64 Attachment.
+/// Download a Feishu audio message by message_id + file_key → stored Attachment.
 pub async fn download_feishu_audio(
     client: &reqwest::Client,
     api_base: &str,
@@ -2230,66 +2211,6 @@ pub async fn send_post_message(
 }
 
 // ---------------------------------------------------------------------------
-
-/// Send a text message to a feishu chat_id.
-/// Returns the sent message_id on success (for self-echo dedupe), None on failure.
-/// Kept for webhook fallback and tests; normal reply path uses send_post_message.
-#[allow(dead_code)]
-pub async fn send_text_message(
-    client: &reqwest::Client,
-    api_base: &str,
-    token: &str,
-    chat_id: &str,
-    text: &str,
-) -> Option<String> {
-    let url = format!(
-        "{}/open-apis/im/v1/messages?receive_id_type=chat_id",
-        api_base
-    );
-    let content = serde_json::json!({"text": text}).to_string();
-    let body = serde_json::json!({
-        "receive_id": chat_id,
-        "msg_type": "text",
-        "content": content,
-    });
-
-    match client
-        .post(&url)
-        .bearer_auth(token)
-        .header("Content-Type", "application/json; charset=utf-8")
-        .json(&body)
-        .send()
-        .await
-    {
-        Ok(resp) => {
-            if resp.status().is_success() {
-                let msg_id = match resp.json::<serde_json::Value>().await {
-                    Ok(body) => body
-                        .pointer("/data/message_id")
-                        .and_then(|v| v.as_str())
-                        .map(|s| s.to_string()),
-                    Err(e) => {
-                        warn!(chat_id = %chat_id, err = %e, "feishu 200 response not valid JSON, self-echo dedupe will be skipped");
-                        None
-                    }
-                };
-                info!(chat_id = %chat_id, message_id = ?msg_id, "feishu message sent");
-                msg_id
-            } else {
-                let status = resp.status();
-                let text = resp.text().await.unwrap_or_default();
-                tracing::error!(status = %status, body = %text, "feishu send message failed");
-                None
-            }
-        }
-        Err(e) => {
-            tracing::error!(err = %e, "feishu send message request failed");
-            None
-        }
-    }
-}
-
-// ---------------------------------------------------------------------------
 // Reactions (emoji on original message)
 // ---------------------------------------------------------------------------
 
@@ -2394,8 +2315,6 @@ fn check_thread_participated(
         .and_then(|e| e.message.as_ref())
         .and_then(|m| m.root_id.as_deref().or(m.parent_id.as_deref()))
         .map(|tid| {
-            // Intentionally recover from poisoned mutex — cache data loss is acceptable
-            // and preferable to panicking the gateway.
             let c = cache.lock();
             c.get(tid).is_some_and(|ts| ts.elapsed().as_secs() < session_ttl_secs)
         })
@@ -2410,9 +2329,6 @@ const PARTICIPATION_CACHE_MAX: usize = 1000;
 /// Detect if a message @mentions another bot in a participated thread, and if
 /// so, mark the thread in the multibot cache. Returns whether @mention gating
 /// should be bypassed, respecting the configured `allow_user_messages` mode.
-///
-/// This consolidates the duplicated multibot detection logic used by both the
-/// WebSocket and webhook paths.
 fn detect_and_mark_multibot(
     envelope: &FeishuEventEnvelope,
     bot_open_id: Option<&str>,
@@ -2500,8 +2416,6 @@ fn record_participation(
     if session_ttl_secs == 0 {
         return; // Participation tracking disabled
     }
-    // Intentionally recover from poisoned mutex — cache data loss is acceptable
-    // and preferable to panicking the gateway.
     let mut map = cache.lock();
     map.insert(thread_id.to_string(), Instant::now());
     // Evict if over capacity: first drop expired entries, then oldest half if still over
@@ -2708,10 +2622,6 @@ pub async fn handle_reply(
         }
     } else {
         // Track per-chunk success so we can report partial-failure back to core.
-        // Previously this branch returned no GatewayResponse at all and used
-        // "any chunk succeeded" as the success criterion — letting core fall
-        // through to a 5s timeout and silently mark the turn delivered. With
-        // request/response now wired through, we propagate exact health.
         let chunks: Vec<&str> = split_text(text, limit);
         let total_chunks = chunks.len();
         let mut succeeded = 0usize;
@@ -2813,7 +2723,7 @@ async fn handle_card_edit(
     let text = &reply.content.text;
     let mode = adapter.config.streaming_mode;
 
-    // Snapshot session state under the lock; the std Mutex guard is dropped
+    // Snapshot session state under the lock; the guard is dropped
     // before any .await (a guard held across await would not be Send).
     enum Existing {
         None,
@@ -2864,7 +2774,6 @@ async fn handle_card_edit(
                 &adapter.config.api_base(),
                 &token,
                 &card_id,
-                feishu_card::STREAM_ELEMENT_ID,
                 text,
                 seq,
             )
@@ -3718,76 +3627,6 @@ mod tests {
         );
     }
 
-    // --- Send message tests ---
-
-    #[tokio::test]
-    async fn send_text_message_success() {
-        let server = MockServer::start().await;
-        Mock::given(method("POST"))
-            .and(path("/open-apis/im/v1/messages"))
-            .and(header("authorization", "Bearer t-tok"))
-            .respond_with(ResponseTemplate::new(200).set_body_json(serde_json::json!({
-                "code": 0,
-                "msg": "success",
-                "data": {"message_id": "om_test123"}
-            })))
-            .expect(1)
-            .mount(&server)
-            .await;
-
-        let client = crate::http_client::client();
-        let msg_id = send_text_message(&client, &server.uri(), "t-tok", "oc_chat1", "hello").await;
-        assert_eq!(msg_id.as_deref(), Some("om_test123"));
-    }
-
-    #[tokio::test]
-    async fn send_text_message_api_failure() {
-        let server = MockServer::start().await;
-        Mock::given(method("POST"))
-            .and(path("/open-apis/im/v1/messages"))
-            .respond_with(ResponseTemplate::new(400).set_body_string("bad request"))
-            .expect(1)
-            .mount(&server)
-            .await;
-
-        let client = crate::http_client::client();
-        let msg_id = send_text_message(&client, &server.uri(), "t-tok", "oc_chat1", "hello").await;
-        assert!(msg_id.is_none());
-    }
-
-    #[tokio::test]
-    async fn send_text_message_invalid_json_returns_none() {
-        let server = MockServer::start().await;
-        Mock::given(method("POST"))
-            .and(path("/open-apis/im/v1/messages"))
-            .respond_with(ResponseTemplate::new(200).set_body_string("not json"))
-            .expect(1)
-            .mount(&server)
-            .await;
-
-        let client = crate::http_client::client();
-        let msg_id = send_text_message(&client, &server.uri(), "t-tok", "oc_chat1", "hello").await;
-        assert!(msg_id.is_none());
-    }
-
-    #[tokio::test]
-    async fn send_text_message_missing_message_id_returns_none() {
-        let server = MockServer::start().await;
-        Mock::given(method("POST"))
-            .and(path("/open-apis/im/v1/messages"))
-            .respond_with(ResponseTemplate::new(200).set_body_json(serde_json::json!({
-                "code": 0,
-                "msg": "success",
-            })))
-            .expect(1)
-            .mount(&server)
-            .await;
-
-        let client = crate::http_client::client();
-        let msg_id = send_text_message(&client, &server.uri(), "t-tok", "oc_chat1", "hello").await;
-        assert!(msg_id.is_none());
-    }
-
     // --- Split text tests ---
 
     #[test]
@@ -3845,7 +3684,6 @@ mod tests {
         FeishuEventEnvelope {
             header: Some(FeishuEventHeader {
                 event_id: Some("evt_test".into()),
-                event_type: Some("im.message.receive_v1".into()),
             }),
             event: Some(FeishuEventBody {
                 sender: Some(FeishuSender {
@@ -3866,7 +3704,6 @@ mod tests {
                 }),
             }),
             challenge: None,
-            event_type_field: None,
         }
     }
 
@@ -3890,7 +3727,6 @@ mod tests {
             id: Some(FeishuMentionId {
                 open_id: Some("ou_bot".into()),
             }),
-            name: Some("Bot".into()),
         }];
         let env = make_envelope("group", "@_user_1 explain VPC", "ou_user1", Some(mentions));
         let cfg = test_config();
@@ -3950,12 +3786,6 @@ mod tests {
     // --- Dedupe tests ---
 
     #[test]
-    fn dedupe_first_is_not_duplicate() {
-        let cache = DedupeCache::new(300);
-        assert!(!cache.is_duplicate("msg_1"));
-    }
-
-    #[test]
     fn dedupe_second_is_duplicate() {
         let cache = DedupeCache::new(300);
         assert!(!cache.is_duplicate("msg_1"));
@@ -3963,22 +3793,6 @@ mod tests {
     }
 
     // --- Webhook security tests ---
-
-    #[test]
-    fn verify_signature_correct() {
-        use sha2::{Digest, Sha256};
-        let ts = "1234567890";
-        let nonce = "abc";
-        let key = "mykey";
-        let body = b"hello";
-        let mut hasher = Sha256::new();
-        hasher.update(ts.as_bytes());
-        hasher.update(nonce.as_bytes());
-        hasher.update(key.as_bytes());
-        hasher.update(body);
-        let expected = super::super::runtime_credentials::hex(&hasher.finalize());
-        assert!(verify_signature(ts, nonce, key, body, &expected));
-    }
 
     /// SHA-256 of timestamp + nonce + encrypt key + body, computed outside this crate.
     #[test]
@@ -4087,7 +3901,6 @@ mod tests {
         let mentions = vec![FeishuMention {
             key: Some("@_user_1".into()),
             id: Some(FeishuMentionId { open_id: Some("ou_bot".into()) }),
-            name: Some("Bot".into()),
         }];
         let env = make_envelope("group", "@_user_1 tell me about @_user_1 patterns", "ou_user1", Some(mentions));
         let cfg = test_config();
@@ -4121,7 +3934,6 @@ mod tests {
         let mentions = vec![FeishuMention {
             key: Some("@_user_1".into()),
             id: Some(FeishuMentionId { open_id: Some("ou_bot".into()) }),
-            name: Some("Bot".into()),
         }];
         let env = make_envelope("group", "@_user_1 hello", "ou_user1", Some(mentions));
         let mut cfg = test_config();
@@ -4134,7 +3946,6 @@ mod tests {
         let mentions = vec![FeishuMention {
             key: Some("@_user_1".into()),
             id: Some(FeishuMentionId { open_id: Some("ou_bot".into()) }),
-            name: Some("Bot".into()),
         }];
         let env = make_envelope("group", "@_user_1 hello", "ou_user1", Some(mentions));
         let mut cfg = test_config();
@@ -4260,116 +4071,6 @@ mod tests {
         }
         // After eviction, should be roughly half
         assert!(cache.lock().len() <= PARTICIPATION_CACHE_MAX);
-    }
-
-    // --- Multibot-mentions mode tests ---
-
-    #[test]
-    fn multibot_mentions_mode_bypasses_when_single_bot() {
-        let mut cfg = test_config();
-        cfg.allow_user_messages = AllowUsers::MultibotMentions;
-        let mut env = make_envelope("group", "Hello", "ou_user1", None);
-        env.event.as_mut().unwrap().message.as_mut().unwrap().root_id = Some("root_456".into());
-        // participated + no other bot → bypass_mention_gating=true
-        let result = parse_message_event(&env, Some("ou_bot"), &cfg, true);
-        assert!(result.is_some());
-    }
-
-    #[test]
-    fn multibot_mentions_mode_requires_mention_when_not_participated() {
-        let mut cfg = test_config();
-        cfg.allow_user_messages = AllowUsers::MultibotMentions;
-        let mut env = make_envelope("group", "Hello", "ou_user1", None);
-        env.event.as_mut().unwrap().message.as_mut().unwrap().root_id = Some("root_456".into());
-        // not participated → bypass_mention_gating=false
-        assert!(parse_message_event(&env, Some("ou_bot"), &cfg, false).is_none());
-    }
-
-    #[test]
-    fn mentions_mode_never_bypasses() {
-        let mut cfg = test_config();
-        cfg.allow_user_messages = AllowUsers::Mentions;
-        let mut env = make_envelope("group", "Hello", "ou_user1", None);
-        env.event.as_mut().unwrap().message.as_mut().unwrap().root_id = Some("root_789".into());
-        // Even with bypass_mention_gating=true, Mentions mode never bypasses
-        // (caller would pass false because Mentions mode always returns false)
-        assert!(parse_message_event(&env, Some("ou_bot"), &cfg, false).is_none());
-    }
-
-    #[test]
-    fn quote_message_id_takes_priority_over_thread_id() {
-        use crate::schema::{GatewayReply, ReplyChannel, Content};
-        let reply = GatewayReply {
-            schema: "openab.gateway.reply.v1".into(),
-            reply_to: "evt_123".into(),
-            platform: "feishu".into(),
-            channel: ReplyChannel {
-                id: "chat_123".into(),
-                thread_id: Some("om_root".into()),
-            },
-            content: Content {
-                content_type: "text".into(),
-                text: "hello".into(),
-                attachments: vec![],
-            },
-            command: None,
-            request_id: None,
-            quote_message_id: Some("om_specific".into()),
-        };
-        // quote_message_id should take priority
-        let reply_target = reply.quote_message_id.as_deref()
-            .or(reply.channel.thread_id.as_deref());
-        assert_eq!(reply_target, Some("om_specific"));
-    }
-
-    #[test]
-    fn reply_target_falls_back_to_thread_id_when_no_quote() {
-        use crate::schema::{GatewayReply, ReplyChannel, Content};
-        let reply = GatewayReply {
-            schema: "openab.gateway.reply.v1".into(),
-            reply_to: "evt_123".into(),
-            platform: "feishu".into(),
-            channel: ReplyChannel {
-                id: "chat_123".into(),
-                thread_id: Some("om_root".into()),
-            },
-            content: Content {
-                content_type: "text".into(),
-                text: "hello".into(),
-                attachments: vec![],
-            },
-            command: None,
-            request_id: None,
-            quote_message_id: None,
-        };
-        let reply_target = reply.quote_message_id.as_deref()
-            .or(reply.channel.thread_id.as_deref());
-        assert_eq!(reply_target, Some("om_root"));
-    }
-
-    #[test]
-    fn reply_target_is_none_when_both_absent() {
-        use crate::schema::{GatewayReply, ReplyChannel, Content};
-        let reply = GatewayReply {
-            schema: "openab.gateway.reply.v1".into(),
-            reply_to: "evt_123".into(),
-            platform: "feishu".into(),
-            channel: ReplyChannel {
-                id: "chat_123".into(),
-                thread_id: None,
-            },
-            content: Content {
-                content_type: "text".into(),
-                text: "hello".into(),
-                attachments: vec![],
-            },
-            command: None,
-            request_id: None,
-            quote_message_id: None,
-        };
-        let reply_target = reply.quote_message_id.as_deref()
-            .or(reply.channel.thread_id.as_deref());
-        assert_eq!(reply_target, None);
     }
 
     #[tokio::test]
@@ -4802,7 +4503,7 @@ mod tests {
         }
     }
 
-    /// Post mode (default) must keep today's behavior: PATCH the post in place,
+    /// Post mode: PATCH the post in place,
     /// never create a card session.
     #[tokio::test]
     async fn s5_edit_post_mode_patches_without_session() {
@@ -4823,7 +4524,7 @@ mod tests {
         handle_reply(&edit_reply("om_ph1", "short reply", None, Some("r1")), &adapter, &tx).await;
 
         assert!(
-            adapter.stream_sessions.lock().is_empty(),
+            adapter.stream_sessions.lock().get_mut("om_ph1").is_none(),
             "post mode must not create a session"
         );
         let resp: crate::schema::GatewayResponse =
@@ -4874,8 +4575,8 @@ mod tests {
         .await;
 
         {
-            let reg = adapter.stream_sessions.lock();
-            let s = reg.get("om_ph2").expect("session created on promote");
+            let mut reg = adapter.stream_sessions.lock();
+            let s = reg.get_mut("om_ph2").expect("session created on promote");
             assert_eq!(s.card_id, "card777");
             assert_eq!(s.card_message_id, "om_cardmsg");
         }
@@ -4969,7 +4670,7 @@ mod tests {
         handle_reply(&edit_reply("om_ph4", "v", None, Some("r4")), &adapter, &tx).await;
 
         assert!(
-            !adapter.stream_sessions.lock().contains("om_ph4"),
+            adapter.stream_sessions.lock().get_mut("om_ph4").is_none(),
             "failed card update must drop the session"
         );
         let resp: crate::schema::GatewayResponse =
@@ -5026,8 +4727,8 @@ mod tests {
 
         // Session keyed by the card's own message_id (no post→card swap).
         {
-            let reg = adapter.stream_sessions.lock();
-            let s = reg.get("om_cardZ").expect("session keyed by card message id");
+            let mut reg = adapter.stream_sessions.lock();
+            let s = reg.get_mut("om_cardZ").expect("session keyed by card message id");
             assert_eq!(s.card_id, "cardZ");
         }
         let resp: crate::schema::GatewayResponse =

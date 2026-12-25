@@ -100,10 +100,3 @@ export function clearAll(theme: Theme): OverrideStore {
 
   return store
 }
-
-// Apply saved overrides for the active theme once on app start.
-export function bootPalette(): void {
-  const theme: Theme = root().classList.contains('light') ? 'light' : 'dark'
-
-  applyOverrides(theme)
-}

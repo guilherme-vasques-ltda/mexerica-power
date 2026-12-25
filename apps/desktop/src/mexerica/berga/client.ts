@@ -105,11 +105,6 @@ export async function bergaCapabilities(teamId: string): Promise<BergaCapabiliti
   }
 }
 
-/** BERGA on this server; an old one answers 404 and the app shows nothing of it. */
-export async function bergaSupported(teamId: string): Promise<boolean> {
-  return (await bergaCapabilities(teamId)).berga
-}
-
 /** The person's private BERGA conversation; a 409 says no computer can run it yet. */
 export async function openBergaChat(teamId: string, locale?: string) {
   const value = (await request(teamId, { kind: 'chat', ...(locale ? { locale } : {}) })) as {

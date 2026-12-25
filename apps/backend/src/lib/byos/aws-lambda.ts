@@ -18,13 +18,6 @@ import type { FunctionConfiguration } from '@aws-sdk/client-lambda'
 export { getLambdaFunctionMetrics } from './aws-lambda-metrics'
 export { listLambdaTriggers } from './aws-lambda-triggers'
 
-export type { AwsLambdaMetricSeries, AwsLambdaMetricsResponse } from './aws-lambda-metrics'
-export type {
-  AwsLambdaEventSourceMapping,
-  AwsLambdaPolicyTrigger,
-  AwsLambdaTriggers,
-} from './aws-lambda-triggers'
-
 export type AwsLambdaFunction = {
   name: string
   arn: string

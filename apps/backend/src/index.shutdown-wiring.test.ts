@@ -83,7 +83,6 @@ async function drainAs(
       expect(run).toBe('run-a')
     },
     forcePauseAtMs: waitMs,
-    pollIntervalMs: 250,
     now: () => now,
     sleep: (ms) => {
       now += ms
@@ -136,8 +135,7 @@ describe('shutdown() stage wiring in index.ts', () => {
 
     // A run that would have finished on its own a second in. With the drain
     // DEADLINE wired here (5s at this grace period) it would be allowed to; with
-    // the force-pause point (0) it is paused immediately instead. That is the
-    // trade this PR makes, and it is the wiring's most visible consequence.
+    // the force-pause point (0) it is paused immediately instead.
     const { pausedAtMs, elapsedMs } = await drainAs(waitMs, 1_000)
 
     expect(pausedAtMs).toBe(0)

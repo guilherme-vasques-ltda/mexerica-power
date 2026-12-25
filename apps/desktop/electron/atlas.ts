@@ -1,4 +1,4 @@
-export { ATLAS_ERROR_SENTINEL, getApiUrl } from './atlas/client'
+export { getApiUrl } from './atlas/client'
 export * from './atlas/aws-cloudwatch'
 export * from './atlas/aws-ecs'
 export * from './atlas/aws-lambda'
@@ -57,7 +57,6 @@ export * from './atlas/tailscale'
 export * from './atlas/team-extras'
 export * from './atlas/voice'
 export * from './atlas/teams'
-export * from './atlas/claude-code'
 export * from './atlas/uptime-kuma'
 
 export * from './atlas/runtime-instances'

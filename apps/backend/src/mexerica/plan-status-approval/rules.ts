@@ -16,7 +16,6 @@ type Owner = Pick<Authentication, 'teamId' | 'userId'>
 type Management = { ownerRevision: string; policyRevision: string }
 
 export type RuleDeps = {
-  enabled?: boolean
   ledger: Ledger
   plan: ReadPlan
   connections: ReadConnections
@@ -52,7 +51,7 @@ export function ruleManagement(deps: RuleDeps, now: () => number) {
 
   return {
     async list(auth: Authentication, botId: string) {
-      if (deps.enabled !== true || !fromApp(auth)) return []
+      if (!fromApp(auth)) return []
       try {
         const management = await deps.manages(auth, botId)
 
@@ -67,7 +66,7 @@ export function ruleManagement(deps: RuleDeps, now: () => number) {
       }
     },
     async revoke(auth: Authentication, botId: string, id: string) {
-      if (!validWait(id) || deps.enabled !== true || !fromApp(auth)) return false
+      if (!validWait(id) || !fromApp(auth)) return false
       try {
         if (!(await deps.manages(auth, botId))) return false
 

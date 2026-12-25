@@ -56,7 +56,6 @@ struct MexericaProject: Identifiable, Equatable, Hashable, Sendable {
     var instructions: String
     var visibility: Visibility
     var memberIds: [String]
-    var createdBy: String
     var canEdit: Bool
     var revision: Int
 
@@ -67,7 +66,7 @@ struct MexericaProject: Identifiable, Equatable, Hashable, Sendable {
 
 extension MexericaProject: Decodable {
     private enum CodingKeys: String, CodingKey {
-        case id, name, folder, repos, instructions, visibility, memberIds, createdBy, canEdit, revision
+        case id, name, folder, repos, instructions, visibility, memberIds, canEdit, revision
     }
 
     /// Lenient past the fields a row needs, as the desktop's `parseProject`: an odd value is a default.
@@ -81,7 +80,6 @@ extension MexericaProject: Decodable {
         instructions = (try? c.decodeIfPresent(String.self, forKey: .instructions)) ?? ""
         visibility = (try? c.decodeIfPresent(Visibility.self, forKey: .visibility)) ?? .team
         memberIds = (try? c.decodeIfPresent([String].self, forKey: .memberIds)) ?? []
-        createdBy = (try? c.decodeIfPresent(String.self, forKey: .createdBy)) ?? ""
         canEdit = (try? c.decodeIfPresent(Bool.self, forKey: .canEdit)) ?? false
         revision = try c.decode(Int.self, forKey: .revision)
     }

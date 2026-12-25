@@ -150,7 +150,7 @@ export function imageWorld(
   const calls: FalRequest[] = []
   const logs: unknown[] = []
   const frames: Record<string, unknown>[] = []
-  const saved = new Map<string, { file: ImageFile; bytes: Uint8Array; whole: boolean }>()
+  const saved = new Map<string, { file: ImageFile; bytes: Uint8Array }>()
   const sealer = {
     seal: (plaintext: string) => ({
       v: 1 as const,
@@ -228,11 +228,11 @@ export function imageWorld(
         const file = { id: crypto.randomUUID(), name, type }
 
         if (!(await begun(file))) return null
-        saved.set(file.id, { file, bytes, whole: true })
+        saved.set(file.id, { file, bytes })
 
         return file
       },
-      saved: (_bot, { id }) => Promise.resolve(saved.get(id)?.whole ?? false),
+      saved: (_bot, { id }) => Promise.resolve(saved.has(id)),
       drop: (_bot, { id }) => {
         saved.delete(id)
 

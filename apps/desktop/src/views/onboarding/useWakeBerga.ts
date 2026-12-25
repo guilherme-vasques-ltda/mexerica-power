@@ -67,7 +67,6 @@ export function useWakeReadiness(teamId: string | undefined, connectedHere: bool
         state,
         instances,
         cardRuntimeIds,
-        mexericaAi: false,
       }),
     [connectedHere, state, instances, cardRuntimeIds],
   )

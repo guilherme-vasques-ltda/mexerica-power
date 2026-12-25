@@ -94,11 +94,10 @@ function InlineBackgroundWorkInner({
         sessionId: tab.sessionId,
         conversations: conversationLists,
         runtimeStates,
-        runtimeState: tab.runtimeState,
         commands,
         now: effectiveNow,
       }),
-    [tab.sessionId, conversationLists, runtimeStates, tab.runtimeState, commands, effectiveNow],
+    [tab.sessionId, conversationLists, runtimeStates, commands, effectiveNow],
   )
 
   useEffect(() => {

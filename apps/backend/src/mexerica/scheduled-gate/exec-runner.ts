@@ -24,7 +24,6 @@ const HARD_TIMEOUT_SETTLE_GRACE_MS = 250
 export type RunExecGateOptions = {
   maxConcurrent: number
   allowlist: readonly string[]
-  childEnv?: Record<string, string>
 }
 
 export async function runExecGate(
@@ -50,10 +49,9 @@ export async function runExecGate(
   }
 
   const timeoutMs = clampGateTimeoutMs(gate.timeoutMs)
-  const env = options.childEnv ? { ...options.childEnv } : buildGateChildEnv()
 
   try {
-    return await spawnIsolated(gate, env, timeoutMs, startedAt)
+    return await spawnIsolated(gate, buildGateChildEnv(), timeoutMs, startedAt)
   } finally {
     releaseGateSlot()
   }

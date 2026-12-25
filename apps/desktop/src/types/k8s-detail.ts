@@ -61,7 +61,6 @@ export type PodDetail = {
 }
 
 // Rich Node detail for the NodeOverview page (more than the NodeItem list row).
-// Utilization aggregates and scheduled pods are added by later sub-issues.
 export type NodeTaint = { key: string; value: string | null; effect: string }
 export type NodeCondition = { type: string; status: string }
 
@@ -115,5 +114,3 @@ export type EventItem = {
   timestamp: string | null
   type_: string
 }
-
-export type ResourceKind = 'Pod' | 'Deployment' | 'Node' | 'Service'

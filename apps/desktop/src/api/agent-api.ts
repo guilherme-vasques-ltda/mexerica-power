@@ -280,8 +280,6 @@ export const agentApi = {
   agentGetAutoModeBypass: (sessionId: string) => window.api.agentGetAutoModeBypass(sessionId),
   agentSetAutoModeBypass: (sessionId: string, bypass: boolean) =>
     window.api.agentSetAutoModeBypass(sessionId, bypass),
-  agentListPlans: (args: { teamId?: string; mine?: boolean; cursor?: string; limit?: number }) =>
-    window.api.agentListPlans(args),
   agentGetPlan: (planId: string, teamId?: string) => window.api.agentGetPlan(planId, teamId),
   agentListTriggers: (teamId?: string, targetSessionId?: string) =>
     window.api.agentListTriggers(teamId, targetSessionId),
@@ -294,6 +292,4 @@ export const agentApi = {
   agentRunTrigger: (triggerId: string, requestId: string, teamId?: string) =>
     window.api.agentRunTrigger(triggerId, requestId, teamId),
   ...triggerItemsAgentApi,
-  agentDeleteTrigger: (triggerId: string, teamId?: string) =>
-    window.api.agentDeleteTrigger(triggerId, teamId),
 }

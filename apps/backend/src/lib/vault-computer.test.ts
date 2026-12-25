@@ -11,8 +11,6 @@ import { addComputerToVault, offerComputerKey } from './vault-computer'
 
 import type { VaultComputerDeps } from './vault-computer'
 
-// Run with: cd apps/backend && bun test src/lib/vault-computer.test.ts
-
 const KEY = Buffer.alloc(32, 7).toString('base64')
 
 function deps(overrides: Partial<VaultComputerDeps> = {}) {

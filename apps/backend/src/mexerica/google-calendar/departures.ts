@@ -79,12 +79,9 @@ export async function sweepGoogleCalendar(deps: ConnectionDeps = {}) {
   await reconcileDepartures(deps)
 }
 
-export function startGoogleCalendarSweep(
-  sweep = () => sweepGoogleCalendar(),
-  firstAfterMs = 30_000,
-) {
-  const tick = () => void sweep().catch(() => undefined)
-  const first = setTimeout(tick, firstAfterMs)
+export function startGoogleCalendarSweep() {
+  const tick = () => void sweepGoogleCalendar().catch(() => undefined)
+  const first = setTimeout(tick, 30_000)
   const timer = setInterval(tick, SWEEP_EVERY_MS)
 
   first.unref()

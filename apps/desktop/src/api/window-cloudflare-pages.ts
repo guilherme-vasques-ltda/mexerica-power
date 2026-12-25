@@ -10,7 +10,6 @@ import type {
   CloudflarePagesLogLine,
   CloudflarePagesProject,
 } from '../types/cloudflare.ts'
-import type { DatabaseConnection } from '../types/database.ts'
 
 export type WindowCloudflarePagesApi = {
   atlasListCloudflarePagesProjects(
@@ -36,7 +35,6 @@ export type WindowCloudflarePagesApi = {
     teamId: string,
     accountId: string,
     projectName: string,
-    branch?: string,
   ): Promise<CloudflarePagesDeploymentSummary>
   atlasRetryCloudflarePagesDeployment(
     teamId: string,
@@ -79,16 +77,6 @@ export type WindowCloudflarePagesApi = {
     accountId: string,
     input: CloudflareD1DatabaseInput,
   ): Promise<CloudflareD1Database>
-  atlasGetCloudflareD1Database(
-    teamId: string,
-    accountId: string,
-    databaseId: string,
-  ): Promise<CloudflareD1Database>
-  atlasOpenCloudflareD1InDatabases(
-    teamId: string,
-    accountId: string,
-    databaseId: string,
-  ): Promise<DatabaseConnection>
   atlasDeleteCloudflareD1Database(
     teamId: string,
     accountId: string,
@@ -104,7 +92,6 @@ export type WindowCloudflarePagesApi = {
     accountId: string,
     databaseId: string,
     sql: string,
-    params?: string[],
   ): Promise<CloudflareD1QueryResult>
   atlasListCloudflareKvNamespaces(
     teamId: string,
