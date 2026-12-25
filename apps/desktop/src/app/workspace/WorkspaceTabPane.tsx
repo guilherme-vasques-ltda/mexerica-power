@@ -45,6 +45,7 @@ export const WorkspaceTabPane = memo(
     scopeChipForPath,
     onOpenPath,
     onOpenKey,
+    onOpenNuphosLink,
     onOpenNodeLink,
     onOpenPlanInChat,
     onOpenConversation,
@@ -231,6 +232,7 @@ export const WorkspaceTabPane = memo(
                             isTeamAdmin={isTeamAdmin}
                             onOpenAuditConversation={onOpenAuditConversation}
                             onOpenNodeLink={onOpenNodeLink}
+                            onOpenNuphosLink={onOpenNuphosLink}
                           />
                         )}
                       </KubeContextProvider>
