@@ -27,11 +27,8 @@ import type { AgentRef } from '@/lib/agents/identity'
 /** `box`: a Nuphos computer, whose screen nobody sits at. */
 export type AvailableDevice = LocalExecDevice & { box?: boolean }
 
-/** Only computers the conversation's owner may open this shell on are offered. */
-export async function resolveAvailableLocalExecDevices(
-  ctx: PreviewToolContext,
-  purpose: ShellPurpose = 'exec',
-): Promise<AvailableDevice[]> {
+/** What the conversation selected, and the computers there are to select from. */
+async function deviceSelection(ctx: PreviewToolContext) {
   const userId = ctx.conversationOwnerUserId ?? ctx.userId
   const agent: AgentRef = {
     userId,
@@ -40,10 +37,21 @@ export async function resolveAvailableLocalExecDevices(
       ? { conversationOwnerUserId: ctx.conversationOwnerUserId }
       : {}),
   }
-  const [access, options] = await Promise.all([
+
+  return Promise.all([
     getAgentCredentialAccess(agent, ctx.teamId),
     getAgentCredentialOptions(ctx.teamId, userId),
   ])
+}
+
+/** Only computers the conversation's owner may open this shell on are offered. */
+export async function resolveAvailableLocalExecDevices(
+  ctx: PreviewToolContext,
+  purpose: ShellPurpose = 'exec',
+  selection: ReturnType<typeof deviceSelection> = deviceSelection(ctx),
+): Promise<AvailableDevice[]> {
+  const userId = ctx.conversationOwnerUserId ?? ctx.userId
+  const [access, options] = await selection
   const selected = new Set(access.deviceIds)
 
   // Sharing delegates this conversation's selected devices, not computer-wide access.
@@ -92,10 +100,12 @@ export async function resolveAvailableLocalExecDevices(
 }
 
 export async function localExecToolModule(ctx: PreviewToolContext): Promise<PreviewToolModule> {
+  // One reading for both lists; each still asks who may open that shell on each computer.
+  const selection = deviceSelection(ctx)
   // A terminal may open where commands may not: on a Box its owner lets users open one on.
   const [devices, terminals] = await Promise.all([
-    resolveAvailableLocalExecDevices(ctx),
-    resolveAvailableLocalExecDevices(ctx, 'terminal'),
+    resolveAvailableLocalExecDevices(ctx, 'exec', selection),
+    resolveAvailableLocalExecDevices(ctx, 'terminal', selection),
   ])
   const turn = {
     userId: ctx.userId,

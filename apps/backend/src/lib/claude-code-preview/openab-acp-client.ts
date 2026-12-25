@@ -49,6 +49,8 @@ type JsonRpcResult = Record<string, unknown>
 export class OpenAbAcpClient extends OpenAbAcpLifecycle {
   private nextId = 1
   supportsComputerWait = false
+  /** Mexerica: the runtime holds a prompt to `dev.openab/requiredModel`. */
+  supportsRequiredModel = false
   private readonly pending = new Map<number, PendingCall>()
   private readonly sessionUpdateHandlers = new Map<
     string,
@@ -94,6 +96,7 @@ export class OpenAbAcpClient extends OpenAbAcpLifecycle {
     const capabilities = result.agentCapabilities as { _meta?: Record<string, unknown> } | undefined
 
     this.supportsComputerWait = capabilities?._meta?.['ai.mexerica/computerWait'] === 1
+    this.supportsRequiredModel = capabilities?._meta?.['dev.openab/requiredModel'] === true
 
     return result
   }

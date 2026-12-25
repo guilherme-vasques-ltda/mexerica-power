@@ -1,10 +1,11 @@
 import {
   parseSkillPackCapabilities,
   parseSkillPacks,
-} from '../../src/mexerica/skill-packs/contract'
-import { call } from '../atlas/client'
+} from '../../src/mexerica/skill-packs/contract.ts'
+import { isRouteNotFound, parseAtlasError } from '../../src/api/errors.ts'
+import { call } from '../atlas/client.ts'
 
-import type { SkillPackScope } from '../../src/mexerica/skill-packs/contract'
+import type { SkillPackScope } from '../../src/mexerica/skill-packs/contract.ts'
 
 function route(teamId: string, tail: string, scope?: SkillPackScope) {
   const query = scope === 'personal' ? '?scope=personal' : ''
@@ -14,11 +15,13 @@ function route(teamId: string, tail: string, scope?: SkillPackScope) {
 
 const pack = (id: string) => `/${encodeURIComponent(id)}`
 
-/** Whether the server offers skill packs; an old server, or any failure, says no. */
+/** Whether the server offers skill packs; an old server says no. */
 export async function readSkillPackCapabilities(teamId: string): Promise<boolean> {
   try {
     return parseSkillPackCapabilities(await call('GET', route(teamId, '/capabilities')))
-  } catch {
+  } catch (error) {
+    if (!isRouteNotFound(parseAtlasError(error))) throw error
+
     return false
   }
 }
