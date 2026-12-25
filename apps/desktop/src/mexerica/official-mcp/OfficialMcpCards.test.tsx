@@ -240,7 +240,8 @@ test('the cards say what the person needs to sign in', async () => {
 test('only Trello, where Bots also write, leaves out that nothing is changed', async () => {
   for (const id of ['trello', 'clerk'] as const) {
     const name = officialMcpName(id)
-    const page = await render([provider({ id, name, connections: [], botAccess: true })])
+    const account = { ...connection, provider: id, id: 'a1', name }
+    const page = await render([provider({ id, name, connections: [account], botAccess: true })])
 
     await page.click(page.card(`Open ${name}`))
     assert.ok(page.text().includes('You choose which Bots use each account.'))
