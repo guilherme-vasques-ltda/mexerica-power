@@ -104,7 +104,9 @@ export const isBarUpdate = (v: unknown): v is BarUpdate =>
     'ending',
     'halt',
     'live',
+    'hearsStop',
   ]) &&
+  typeof v.hearsStop === 'boolean' &&
   (v.live === null || LIVE_NOW.some((live) => live === v.live)) &&
   job(v.job) &&
   notice(v.ending) &&

@@ -131,11 +131,7 @@ export function startSkyberga({ stopLive }: { stopLive?: () => void } = {}) {
         if (!userId || !token) return null
 
         return (
-          frame.owner() ?? {
-            userId,
-            deviceId: getLocalRuntimeState().deviceId,
-            conversationId: '',
-          }
+          frame.owner() ?? { userId, deviceId: getLocalRuntimeState().deviceId, conversationId: '' }
         )
       },
     }
@@ -230,6 +226,7 @@ export function startSkyberga({ stopLive }: { stopLive?: () => void } = {}) {
     },
     used: idle.used,
     work: core.work,
+    onHearsStop: () => state.barMoved?.(),
     locale: activeLocaleCode,
   })
   const removeHost = registerPanelHost(state, core, trusted, {
@@ -240,6 +237,7 @@ export function startSkyberga({ stopLive }: { stopLive?: () => void } = {}) {
     // A request waiting for an answer is already in view, and only the shortcut goes to it.
     onShow: () => focusPanel(false),
     onLive: live.onPhase,
+    hearsStop: () => voice.hearsStop(),
   })
   const offLive = live.onPhase?.(voice.refresh)
 
