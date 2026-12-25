@@ -30,12 +30,12 @@ struct BotQuestion: Identifiable, Equatable, Sendable {
     /// A yes or no that lets something happen, a plan's included.
     var approval: Bool { request.planId != nil || request.category == "approval" }
 
-    /// Whether an answer that could not be sent stays for the question to come back with. Never an
-    /// approval, given anew each time, nor a credential, where the words could be a secret; and nothing
-    /// for a category this app does not know.
+    /// Whether an answer that could not be sent stays for the question to come back with: a plain
+    /// `preference` alone, as on the desktop. Never an approval, a risk, a plan, a secret or a card that
+    /// asks for more than an answer.
     var keepsAnswer: Bool {
-        !approval && request.secretName == nil
-            && ["preference", "integration", "risk_tradeoff", "computer"].contains(request.category)
+        request.category == "preference" && request.planId == nil && request.secretName == nil
+            && request.mexericaConnect == nil && request.mexericaSettings == nil
     }
 
     /// A secret request as its tool call carries it in the transcript, so the secure input card

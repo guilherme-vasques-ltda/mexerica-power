@@ -100,14 +100,16 @@ import Testing
         }
     }
 
-    /// An approval, a plan's included, and a credential come back as they were asked, and nothing is kept of them.
-    @Test @MainActor static func anApprovalAndASecretAreNeverKept() async {
+    /// Anything but a plain preference comes back as it was asked, and nothing is kept of its answer.
+    @Test @MainActor static func onlyAPlainPreferenceIsKept() async {
         await run { questions in
             for (fields, kept) in [
-                (#""category":"preference""#, true), (#""category":"risk_tradeoff""#, true),
+                (#""category":"preference""#, true), (#""category":"risk_tradeoff""#, false),
                 (#""category":"approval""#, false), (#""category":"preference","planId":"p1""#, false),
                 (#""category":"credential""#, false), (#""category":"credential","secretName":"API_KEY""#, false),
                 (#""category":"preference","secretName":"API_KEY""#, false), (#""category":"new""#, false), (#""status":"open""#, false),
+                (#""category":"integration""#, false), (#""category":"computer""#, false),
+                (#""category":"preference","mexericaConnect":{}"#, false), (#""category":"preference","mexericaSettings":{}"#, false),
             ] {
                 let json = #"{"id":"\#(UUID().uuidString)","question":"Which one?","options":["A","B"],\#(fields)}"#
                 let asked = BotQuestion(sessionId: "s", title: "Bot", request: try! JSONDecoder().decode(

@@ -4,6 +4,7 @@ import { createContext } from 'react'
 import type { CredentialSelectorControl } from './credentialSections'
 import type { DecisionCardRef, ReplyQuestion } from './replyTarget'
 import type { DecisionAnswer } from '../../../api/agent-chat-types'
+import type { UnsentPlace } from '../../../views/inbox/unsentAnswers'
 import type { ReactNode } from 'react'
 
 export type ConnectCardContextValue = {
@@ -16,6 +17,8 @@ export type ConnectCardContextValue = {
   send: (text: string, card?: DecisionCardRef) => boolean | void
   /** Answers a card's question: the server wakes the agent that asked it; no message is sent. */
   answer?: (answer: DecisionAnswer, card: DecisionCardRef) => boolean | void | Promise<boolean>
+  /** Where a card's answer that could not be sent waits, for its form to open with. */
+  unsent?: (card: DecisionCardRef) => UnsentPlace | undefined
   /** Withdraws a card's question unanswered, telling the agent why when `reason` is given; false when it could not be. */
   dismiss?: (card: DecisionCardRef, reason?: string) => Promise<boolean>
   /** Sets a card's question aside until a time; given only to its owner, whose Inbox it is. */

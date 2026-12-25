@@ -16,6 +16,7 @@ import androidx.compose.runtime.setValue
 import kotlinx.coroutines.CancellationException
 import java.time.Instant
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -198,8 +199,9 @@ class OpenQuestions(private val source: Source, private val clock: () -> Instant
     /**
      * Answers a question with [body] as its form builds it: one question's choices or text, or one per question.
      * [inInbox] tells the server it was given in the Inbox, which the chat's record of it says, as on iOS (#3548).
+     * The job ends once it landed, or [failures] says why not.
      */
-    fun answer(question: BotQuestion, body: JsonValue, scope: CoroutineScope, inInbox: Boolean = false) {
+    fun answer(question: BotQuestion, body: JsonValue, scope: CoroutineScope, inInbox: Boolean = false): Job {
         answered = answered + question.id
         failures = failures - question.id
         val extra = buildMap<String, JsonValue> {
@@ -208,7 +210,7 @@ class OpenQuestions(private val source: Source, private val clock: () -> Instant
             question.request.revision?.let { put("revision", JsonValue.Number(it.toDouble())) }
         }
         val sent = if (body is JsonValue.Obj && extra.isNotEmpty()) JsonValue.Obj(body.value + extra) else body
-        scope.launch {
+        return scope.launch {
             try {
                 source.answer(question.sessionId, question.request.id, sent)
             } catch (e: CancellationException) {
@@ -268,12 +270,12 @@ class OpenQuestions(private val source: Source, private val clock: () -> Instant
 
     /**
      * Dismisses a question: hidden at once and closed with [reason] for the agent that asked.
-     * If the server refuses, the card comes back with why.
+     * If the server refuses, the card comes back with why. The job ends as [answer]'s does.
      */
-    fun dismiss(question: BotQuestion, reason: String?, scope: CoroutineScope) {
+    fun dismiss(question: BotQuestion, reason: String?, scope: CoroutineScope): Job {
         answered = answered + question.id
         failures = failures - question.id
-        scope.launch { withContext(NonCancellable) { sendDismissal(question, reason) } }
+        return scope.launch { withContext(NonCancellable) { sendDismissal(question, reason) } }
     }
 
     private suspend fun sendDismissal(question: BotQuestion, reason: String?) {
