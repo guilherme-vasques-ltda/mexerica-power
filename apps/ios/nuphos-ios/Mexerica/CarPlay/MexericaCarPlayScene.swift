@@ -184,6 +184,7 @@ final class MexericaCarPlayScene: NSObject, CPTemplateApplicationSceneDelegate, 
         guard let account, let attempt else { return }
         let call = CarPlayCall(account: account, row: row, attempt: attempt) { [weak self] state, failure in self?.changed(state, failure) }
         self.call = call
+        call.prepare()
         Task {
             // No call without the screen that ends it: the microphone opens only once it is shown.
             let presented = try? await interface.presentTemplate(voice, animated: true)
