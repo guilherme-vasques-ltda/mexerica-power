@@ -5,9 +5,11 @@
 - **Bot:** a persistent teammate with its own name, Mexeriquinha face, standing instructions, memory, private 1:1 chat, optional triggers, and connections. Best for ongoing roles (support, sales, scheduling, finance, content).
 - **Change your own Bot (Desktop):** the pencil in the Bot's details, **Edit Bot** in its sidebar menu, and **Settings → Bot settings** all open the same page for that Bot. Only its owner can change it.
   - **General:** name, character, background, **Public**, where it runs, and whether it is reserved.
-  - **Connections:** what it may access, WhatsApp, the **Bot package** of a Bot that came complete, and its connections and skills.
+  - **Connections:** what it may access, WhatsApp, the **Bot package** of a Bot that came complete, and its connection settings.
   - Beside the Bot's chat, **Connections** starts closed and opens to only the icons and names of the connections you opened to it. **See the Bot's connections** goes to the **Connections** tab here, where you search and change what each one may do, Gmail accounts included.
   - **Instructions:** the Bot's own instructions and its notebook, under **Memory**. Your memories and the team's are not kept per Bot: **Open Memories** goes to them.
+  - **Copy from another Bot** in **Instructions** previews saved text from another Bot you own in this team. Replace or append, edit, then **Save**. This copies no memory, skills or access.
+  - **Skills** shows the installed package and team skills for this Bot. For installation and the three settings see `memories-and-skills.md`.
   - **Automations:** its automations, the commands `/` offers in its chat, from its package and its AI (only shown here), and **Start conversations**.
   - **Tools:** files, voice, research, images and other tools the server offers.
   - Name, character, background, **Public** and instructions change only with **Save**. The notebook and a package's starting notes each have their own save. Leaving with unsaved changes asks first. Everything else applies at once. **Back** returns to the chat, or to the list if you came from it.
@@ -459,6 +461,24 @@ With **2 characters or more**, Search (**⌘K** / **Ctrl+K**) also looks in the 
 - **Keyboard:** with something typed, **Tab** moves through the filters and then People, and **Shift+Tab** goes back. With the field empty, Tab switches to People as before.
 - **What was not searched** is written at the end of the list: a place that did not answer (with **Retry**), Wiki pages seen only by title, projects whose folder is not on this computer, or files left out.
 - Tables and the public skills catalog are not searched. On an older server, some of these places do not appear.
+
+## Following a Bot’s reply on Desktop
+
+The little fruit next to the status looks around while the Bot thinks. Its segments turn as the Bot works, light up while content loads and open as a visual takes shape. A moving leaf means the Bot is waiting for another job. When you need to answer, the fruit holds still. The words beside it explain what to do. If you prefer less motion, turn on reduced motion on your computer.
+
+In a chart, choose **Table** to check the numbers, sort rows or copy them. A dash means there is no value for that point. Choose **Chart** to return to the plot.
+
+When a Bot asks to create an image, check the request and maximum cost before you confirm. During creation and after delivery you can reopen **Details** to see the request. A little sunrise holds the place for the finished image. If you use the separate image studio with previews enabled, the latest preview stays visible until the next one is ready. If the studio cannot open the list of images, **Retry** reloads the list without creating another image.
+
+## Trying a plan in a Bot reply (Desktop)
+
+With **Visuals in answers** on, you can ask a Bot for an interactive draft in your direct chat. For example, try “Give me a board for the fair, with tasks grouped by stage.”
+
+- **Task board.** Choose a task, then the stage you want to move it to. This drafts a plan without changing the team’s tasks.
+- **Layout.** Choose two places to swap them. Press Escape to cancel the first choice. Use **Undo** to reverse a swap or a task move.
+- **Cost estimate.** Give the Bot a unit price and ask how many copies to print. Adjust attendance, people per copy and the reserve. The number of copies rounds up, and the total changes as you go. **Reset** restores the original values. No order is placed.
+
+Choose **Copy** to keep your version before leaving the chat. Reopening the reply starts from the Bot’s original draft. On other devices you can read the summary.
 
 ## Creating and editing images (Desktop)
 

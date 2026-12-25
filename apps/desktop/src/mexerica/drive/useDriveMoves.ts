@@ -7,6 +7,7 @@ import { queryClient } from '../../lib/query/client'
 
 import { canMoveTo, itemErrorOf, itemName, moveItem } from './items'
 import { useDriveDrop } from './useDriveDrop'
+import { unanswered } from './useDriveUpload'
 
 import type { DriveItem } from './items'
 import type { Location } from './library'
@@ -64,11 +65,15 @@ export function useDriveMoves(options: Options) {
       mutationFn: async ({ entries, folder }: Batch) => {
         const failed: { key: string; name: string; error: unknown }[] = []
 
-        for (const [key, item] of entries) {
+        for (const [index, [key, item]] of entries.entries()) {
           try {
             await moveItem(teamId, item, folder)
           } catch (error) {
-            failed.push({ key, name: itemName(item), error })
+            // A refusal is about this item. With no answer at all, the others would only wait too.
+            const left = unanswered(error) ? entries.slice(index) : [[key, item] as const]
+
+            for (const [id, one] of left) failed.push({ key: id, name: itemName(one), error })
+            if (left.length > 1) break
           }
         }
 

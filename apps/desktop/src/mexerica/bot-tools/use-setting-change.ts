@@ -13,6 +13,7 @@ export function useSettingChange<T>(
 ) {
   return useMutation(
     {
+      mutationKey: queryKey,
       mutationFn: save,
       onMutate: async (value) => {
         await queryClient.cancelQueries({ queryKey })

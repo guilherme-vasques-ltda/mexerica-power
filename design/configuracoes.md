@@ -58,7 +58,7 @@ Confirmação do aparelho no Cofre (Desktop no Mac, `electron/mexerica/vault-con
 
 ## Instruções no Desktop
 
-Em **Ajustes dos Bots**, o Berga aparece no topo de **Seus Bots**, com seu avatar e o papel fixo de CEO. Expanda a linha para ajustar as preferências privadas. Os demais Bots mostram o avatar, um trecho da missão salva e o computador. A missão fica na aba **Instruções** de cada Bot. O roteiro inicial fica fora do campo. **Grupos** mostra só os grupos do dono. **Regras globais** é um resumo de leitura.
+Em **Ajustes dos Bots**, o Berga aparece no topo de **Seus Bots**, com seu avatar e o papel fixo de CEO. Expanda a linha para ajustar as preferências privadas. Os demais Bots mostram o avatar, um trecho da missão salva e o computador. Em **Instruções**, o dono pode copiar a missão de outro Bot e editar antes de salvar. **Skills** mostra as do pacote e as da equipe, com atalho para instalar pela biblioteca. O roteiro inicial fica fora do campo. **Grupos** mostra só os grupos do dono. **Regras globais** é um resumo de leitura.
 
 **Memórias e instruções** mantém as regras pessoais e da equipe. Cada projeto guarda as próprias orientações.
 

@@ -14,4 +14,7 @@ export const DESKTOP_UI_CATALOG: readonly ChatUiCatalogId[] = [
   'map@1',
   'message-draft@1',
   'status-list@1',
+  'task-board@1',
+  'layout-plan@1',
+  'quantity-estimate@1',
 ]

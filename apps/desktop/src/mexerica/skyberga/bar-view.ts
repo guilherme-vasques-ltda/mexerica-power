@@ -1,5 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // What the bar at the top of the screen says, in a few words. Pure, like `hud-view.ts`.
+import { workInCourse } from '../../../../../packages/skyberga/src/bar.ts'
 import { jobEnd, jobLeft } from './bar-job.ts'
 import { DOING, THING } from './bar-words.ts'
 import { canResumeSession } from './bridge.ts'
@@ -110,7 +111,9 @@ function pausedPart(
         ? null
         : say(
             secure
-              ? 'Leave the password field, then choose Continue.'
+              ? back && !workInCourse(update)
+                ? 'Leave the password field to resume.'
+                : 'Leave the password field, then choose Continue.'
               : lost
                 ? halt === 'stopped'
                   ? 'I stopped to be safe. Continue comes back when I can go on.'

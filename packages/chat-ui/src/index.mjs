@@ -13,6 +13,12 @@ import {
   projectToWorld,
 } from './blocks/map.mjs'
 import { messageDraftBlockSpec } from './blocks/message-draft.mjs'
+import {
+  calculateEstimate,
+  taskBoardBlockSpec,
+  layoutPlanBlockSpec,
+  quantityEstimateBlockSpec,
+} from './blocks/planning.mjs'
 import { sourcesBlockSpec } from './blocks/sources.mjs'
 import {
   sortStatusItems,
@@ -41,6 +47,10 @@ export {
   sortStatusItems,
   STATUS_LIST_STATUSES,
   statusListBlockSpec,
+  taskBoardBlockSpec,
+  layoutPlanBlockSpec,
+  quantityEstimateBlockSpec,
+  calculateEstimate,
   createBlockDefinition,
   createCatalog,
   formatBlockId,
@@ -55,6 +65,9 @@ export const BUILTIN_BLOCK_SPECS = Object.freeze([
   mapBlockSpec,
   messageDraftBlockSpec,
   statusListBlockSpec,
+  taskBoardBlockSpec,
+  layoutPlanBlockSpec,
+  quantityEstimateBlockSpec,
 ])
 
 export const CATALOG = createCatalog(BUILTIN_BLOCK_SPECS)
