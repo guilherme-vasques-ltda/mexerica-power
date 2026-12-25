@@ -1,6 +1,13 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // Closed pt-BR and en phrase tables and word guards for Skyberga Quick instant commands.
 
+export const OPEN_VERBS = ['abre', 'abra', 'abrir', 'open', 'launch'] as const
+
+export const ARTICLES = ['the', 'o', 'a', 'os', 'as'] as const
+
+export const COUNTED_THINGS =
+  /^(?:\d+|um|uma|dois|duas|tres|quatro|cinco|mais|an|two|three|four|five|another) /u
+
 export const CLEAR_PHRASES = new Set([
   'limpa',
   'limpar',

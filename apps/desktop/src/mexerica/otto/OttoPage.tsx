@@ -111,6 +111,7 @@ export function OttoPage({ teamId, state }: { teamId: string; state: OttoState }
       logo={<OfficialMcpLogo id="otto" size={40} />}
       smallLogo={<OfficialMcpLogo id="otto" size={28} />}
       name="Otto"
+      connector="otto"
       description={ottoDescription()}
       notice={
         !state.available && (

@@ -151,6 +151,7 @@ class HudPanelFixture extends EventEmitter {
   focused = false
   protected = false
   focusable = true
+  destroyed = false
   workspaceOptions: unknown
   readonly config: BrowserWindowConstructorOptions
   constructor(options: BrowserWindowConstructorOptions) {
@@ -182,8 +183,13 @@ class HudPanelFixture extends EventEmitter {
     this.focused = false
   }
   isDestroyed() {
-    return false
+    return this.destroyed
   }
+  destroy() {
+    this.destroyed = true
+    this.emit('closed')
+  }
+  setAlwaysOnTop() {}
   isVisible() {
     return this.visible
   }
@@ -241,6 +247,37 @@ test('HUD stays passive until explicit focus, protects capture, and binds approv
   hud.setClickThrough(false)
   assert.deepEqual(panel.forwarding.at(-1), [false, false])
   panel.emit('closed')
+})
+
+test('a bar that broke or stopped answering no longer counts as seen, and a broken one closes', async () => {
+  const screen = { id: 1, bounds: { x: 0, y: 0, width: 1440, height: 900 } }
+  const hud = createSkybergaHudWindow(HudPanelFixture as unknown as typeof BrowserWindow, {
+    document: '/app/hud.html',
+    preload: '/app/preload.js',
+    onInputScope: () => {},
+    bar: {
+      screens: () => [{ ...screen, workArea: screen.bounds, internal: false }] as never,
+      cursor: () => ({ x: 2, y: 3 }),
+      spots: { get: () => null, set: () => {} } as never,
+      platform: 'darwin',
+      moved: () => {},
+    },
+  })
+
+  await hud.ready
+  const panel = hud.win as unknown as HudPanelFixture
+  let closed = 0
+
+  panel.on('closed', () => closed++)
+  hud.show()
+  assert.equal(hud.shown(), true)
+  panel.emit('unresponsive')
+  assert.equal(hud.shown(), false)
+  panel.emit('responsive')
+  assert.equal(hud.shown(), true)
+  panel.webContents.emit('render-process-gone')
+  assert.equal(closed, 1)
+  assert.equal(hud.shown(), false)
 })
 
 test('HUD expands for content inside the current work area without taking focus', async () => {

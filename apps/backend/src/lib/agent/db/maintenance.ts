@@ -4,6 +4,7 @@ import { isHiddenSession } from '@/lib/identity/token-team-scope'
 import { NOT_BERGA, refuseBerga } from '@/mexerica/berga/marker'
 import { ENGINE } from '@/mexerica/engine/report'
 import { boundaryLeft } from '@/mexerica/reserved-bots/boundary'
+import { taskReadGrants } from '@/mexerica/plugins/private-history'
 import { assertNoSecretInInstructions } from '@/mexerica/instruction-secrets'
 
 import { isBotChat } from './archive'
@@ -77,6 +78,8 @@ export async function setConversationAvatar(
   expectedAvatar?: string,
 ): Promise<boolean> {
   const $push = botChanged({ actorId, via: 'avatar_route' }, avatar)
+  // Mexerica: a Bot that read plugin data stays its owner's as a Task too (MEP-1968).
+  const grants = avatar === null ? await taskReadGrants(sessionId) : {}
   const result = await agentConversations().updateOne(
     {
       sessionId,
@@ -86,7 +89,11 @@ export async function setConversationAvatar(
         : { avatar: expectedAvatar ?? { $exists: true } }),
     },
     avatar === null
-      ? { $unset: { avatar: '', avatarBackground: '' }, $push }
+      ? {
+          $unset: { avatar: '', avatarBackground: '' },
+          ...(Object.keys(grants).length ? { $set: grants } : {}),
+          $push,
+        }
       : background === 'none'
         ? { $set: { avatar }, $unset: { avatarBackground: '' }, $push }
         : { $set: { avatar, ...(background ? { avatarBackground: background } : {}) }, $push },

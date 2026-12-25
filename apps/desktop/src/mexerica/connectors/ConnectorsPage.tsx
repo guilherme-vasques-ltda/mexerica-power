@@ -1,5 +1,14 @@
 import { Plug } from 'lucide-react'
-import { Suspense, lazy, useCallback, useContext, useState } from 'react'
+import {
+  Suspense,
+  lazy,
+  useCallback,
+  useContext,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react'
 
 import { useWorkspaceTab } from '../../hooks/useWorkspaceTab'
 import { t } from '../../i18n'
@@ -7,6 +16,7 @@ import { ConnectorHeaderContext } from '../../views/cloud/connector-header'
 import { PageCrumbs } from '../shell/PageCrumbs'
 import '../plugins/plugins.css'
 
+import { offerBackStep } from './back-step'
 import { ConnectorsPageFrame, ConnectorsPageHost } from './host'
 import { connectorsPageChange } from './page-state'
 
@@ -47,22 +57,38 @@ export function ConnectorsPage() {
     [current, tabId, updateTab],
   )
 
+  const pane = host?.ws.workspaceStore
+  // A saved connection's own page is a step of the tab's history; Back leaves that one first.
+  const pageBack =
+    tab?.active === 'team.integrations' && !tab.connectorDetail
+      ? (header?.parent?.back ?? header?.back)
+      : undefined
+
+  useEffect(() => (pane && pageBack ? offerBackStep(pane, pageBack) : undefined), [pane, pageBack])
+
   if (!host || !tab) return null
   const shown: ConnectorsDialogState = {
     detail: tab.connectorDetail ?? null,
-    addIntegrationOpen: tab.addIntegrationOpen ?? false,
+    // The page is the list to add from; an old link to the add window lands on it.
+    addIntegrationOpen: false,
   }
   const { detail } = shown
   const subpage = detail ? detail.name : header?.back ? header.title : null
   const goHome = () => {
     if (detail) update({ detail: null })
-    else header?.back?.()
+    header?.back?.()
   }
+  // A connection managed from its connector's page goes back there first.
+  const parent = !detail
+    ? header?.parent
+    : header?.back
+      ? { title: header.title, back: () => update({ detail: null }) }
+      : undefined
 
   return (
     <ConnectorsPageLayout
       subpage={subpage}
-      parent={detail ? undefined : header?.parent}
+      parent={parent}
       onHome={goHome}
       onManage={header?.manage}
     >
@@ -105,12 +131,28 @@ export function ConnectorsPageLayout({
   onManage?: () => void
   children: ReactNode
 }) {
+  const scroller = useRef<HTMLDivElement>(null)
+  const listTop = useRef(0)
+  const onList = subpage === null
+
+  useLayoutEffect(() => {
+    const top = onList ? listTop.current : 0
+
+    if (scroller.current) scroller.current.scrollTop = top
+  }, [onList, subpage])
+
   return (
-    <div className="min-h-0 flex-1 overflow-y-auto">
+    <div
+      ref={scroller}
+      onScroll={(event) => {
+        if (onList) listTop.current = event.currentTarget.scrollTop
+      }}
+      className="min-h-0 flex-1 overflow-y-auto"
+    >
       <main className="plugins-page">
         {subpage ? (
           <PageCrumbs
-            home={t('Connectors')}
+            home={t('Back to list')}
             trail={[
               ...(parent ? [{ label: parent.title, go: parent.back }] : []),
               { label: subpage },

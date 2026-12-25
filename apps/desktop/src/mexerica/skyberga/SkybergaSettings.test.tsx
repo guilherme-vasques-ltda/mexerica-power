@@ -135,7 +135,7 @@ test('with Skyberga off the rest is disabled but still readable', async () => {
   assert.equal(toggle('Allow the modes that act').getAttribute('aria-checked'), 'true')
 })
 
-test('the shortcuts show their defaults, and Stop everything is fixed', async () => {
+test('the shortcuts show their defaults, and Pause everything is fixed', async () => {
   const { container, recorder } = await mount(ON)
   const names = [...container.querySelectorAll('[role="img"][aria-label^="Shortcut for"]')].map(
     (s) => s.getAttribute('aria-label'),
@@ -146,7 +146,7 @@ test('the shortcuts show their defaults, and Stop everything is fixed', async ()
     'Shortcut for Bring focus to Skyberga: ⌃⇧Space',
   ])
   assert.ok(within(recorder('Point and Ask'), 'Change'))
-  assert.equal(within(recorder('Stop everything'), 'Change'), undefined)
+  assert.equal(within(recorder('Pause everything'), 'Change'), undefined)
   assert.match(
     container.textContent,
     /Combinations with Control \+ Option are not accepted: they belong to VoiceOver\./,

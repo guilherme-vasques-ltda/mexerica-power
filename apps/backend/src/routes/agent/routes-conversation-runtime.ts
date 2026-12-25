@@ -16,6 +16,7 @@ import { resolveByReply, steeredReply } from '@/mexerica/chat-connect-reply'
 import { followSteer } from '@/mexerica/chrome-extension/request-trace'
 import { closeCardsForAcceptedSend } from '@/mexerica/decision-cards/chat-reply'
 import { fromSignedInApp, insertedUnsigned, keepsOwnerRequest } from '@/mexerica/owner-typed'
+import { stopSkybergaSteps } from '@/mexerica/skyberga/steps-stop'
 import { reserveForSteer } from '@/mexerica/steer-claim'
 
 import { agent } from './router'
@@ -119,6 +120,9 @@ agent.post('/conversations/:sessionId/steer', async (c) => {
   if (!keepDirect) await insertedUnsigned(sessionId)
   const messageId = reserved?.messageId ?? steeringMessageId(groupId)
   const acceptedAt = new Date()
+
+  // The message may change what is being done on the computer (MEP-1923); never waited on.
+  void stopSkybergaSteps(conversation)
   const sent = await steerConversationRuntime(
     conversation,
     {

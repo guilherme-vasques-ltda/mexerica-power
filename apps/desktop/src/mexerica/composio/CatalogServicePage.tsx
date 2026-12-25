@@ -141,6 +141,7 @@ export function CatalogServicePage({
       logo={logo(40)}
       smallLogo={logo(28)}
       name={name}
+      source="plugins"
       description={catalogServiceText({ slug, authState: 'composio_managed' })}
       notice={notice}
       accounts={views}

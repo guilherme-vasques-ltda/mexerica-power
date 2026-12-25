@@ -1,0 +1,170 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+// What the Bot is told of the window in front: names of controls, never values, passwords or pixels.
+import { createHash } from 'node:crypto'
+
+import { redactAxLabel } from './decision-client.ts'
+import { ordinaryOrigin } from './browser-page.ts'
+import { openNames, showsPage } from './recipient.ts'
+import { redactKeepingReceipt } from './receipt-number.ts'
+import { expectedDraft, messageItems } from './step-draft.ts'
+
+import type { AxSnapshot } from './ax-resolver.ts'
+import type { SurfaceIdentity } from './safety-gate.ts'
+import type { MessageProbe } from './step-draft.ts'
+
+const MAX_CONTROLS = 150
+const FIELDS = new Set(['AXTextField', 'AXTextArea', 'AXComboBox', 'AXSearchField'])
+
+export type WindowView = {
+  app: string
+  title: string
+  controls: { role: string; label: string }[]
+  /** More controls than fit here. */
+  more: boolean
+}
+
+/** One window as it was at one moment. `content` tells two conversations of one window apart. */
+export type Sight = {
+  screen: WindowView
+  window: StepWindow
+  content: string
+  pageContent: string | null
+  /** The content that typing leaves as it is: no fields, and no buttons, which often follow them. */
+  around: string
+  /** Who or what is open, as the window itself says. Compared here, never sent. */
+  names: string[]
+  sentItems: ReturnType<typeof messageItems>
+  draft?: (action: Parameters<typeof expectedDraft>[1]) => ReturnType<typeof expectedDraft>
+  /** A page of a browser is open, not a program. */
+  page: boolean
+}
+
+export type StepWindow = SurfaceIdentity &
+  Pick<AxSnapshot, 'bundleId' | 'site'> & {
+    windowTitle?: string
+  }
+
+export const stillThere = (
+  snapshot: AxSnapshot,
+  front: { windowId: number; windowTitle?: string; pages?: unknown } | null | undefined,
+) =>
+  typeof snapshot.windowTitle === 'string' &&
+  front?.windowId === snapshot.window_id &&
+  front.windowTitle === snapshot.windowTitle &&
+  (!snapshot.site || snapshot.site === ordinaryOrigin(front.pages))
+
+const FOLLOWS_TYPING = /Button$|^AXImage$|^AXMenuItem$/
+
+/** Whether a node is inside a field: what was typed shows there too. */
+function insideField({ nodes }: AxSnapshot) {
+  const byIndex = new Map(nodes.map((node) => [node.index, node]))
+
+  return (parent: number | null) => {
+    for (let at = parent, depth = 0; at !== null && depth < 64; depth++) {
+      const node = byIndex.get(at)
+
+      if (!node) return false
+      if (FIELDS.has(node.role) || node.role === 'AXSecureTextField') return true
+      at = node.parent_index
+    }
+
+    return false
+  }
+}
+
+/** Every text of the window, digits too: another order number is another conversation. */
+const contentOf = ({
+  nodes,
+  windowTitle,
+  site,
+}: Pick<AxSnapshot, 'nodes' | 'windowTitle' | 'site'>) =>
+  createHash('sha256')
+    .update(
+      JSON.stringify([
+        windowTitle,
+        site,
+        nodes.map(({ role, label, title, description }) => [role, label, title, description]),
+      ]),
+    )
+    .digest('hex')
+
+/** The same content as `Sight.content`, only of this window. */
+export const placeOf = (snapshot: AxSnapshot) =>
+  [snapshot.pid, snapshot.window_id, snapshot.surfaceIdentity, contentOf(snapshot)].join(':')
+
+function pageContent(snapshot: AxSnapshot, inside: ReturnType<typeof insideField>) {
+  if (!showsPage(snapshot) || !snapshot.nodes.some(({ role }) => role === 'AXWebArea')) return null
+  const area = new Set<number>()
+  const nodes = snapshot.nodes.filter(({ index, role, parent_index }) => {
+    if (role !== 'AXWebArea' && (parent_index === null || !area.has(parent_index))) return false
+    area.add(index)
+
+    return !FOLLOWS_TYPING.test(role) || !inside(parent_index)
+  })
+
+  return nodes.some(({ role }) => FIELDS.has(role)) ? contentOf({ ...snapshot, nodes }) : null
+}
+
+export function sightOf(snapshot: AxSnapshot, probe?: MessageProbe): Sight {
+  const typed = insideField(snapshot)
+  const menu = new Set<number>()
+  const safari = snapshot.site && snapshot.bundleId === 'com.apple.Safari'
+  const nodes = snapshot.nodes.filter(({ role, index, parent_index }) => {
+    if (
+      safari &&
+      ((role === 'AXMenuBar' && parent_index === null) ||
+        (parent_index !== null && menu.has(parent_index)))
+    ) {
+      menu.add(index)
+
+      return false
+    }
+
+    return !FIELDS.has(role) && !FOLLOWS_TYPING.test(role) && !typed(parent_index)
+  })
+
+  return {
+    screen: windowView(snapshot),
+    window: {
+      appPid: snapshot.pid,
+      windowId: snapshot.window_id,
+      identity: snapshot.surfaceIdentity,
+      bundleId: snapshot.bundleId,
+      windowTitle: snapshot.windowTitle,
+      site: snapshot.site,
+    },
+    content: placeOf(snapshot),
+    draft: (action) => expectedDraft(snapshot, action),
+    pageContent: pageContent(snapshot, typed),
+    around: contentOf({ ...snapshot, nodes }),
+    names: openNames(snapshot),
+    get sentItems() {
+      return messageItems(snapshot, typed, probe)
+    },
+    page: showsPage(snapshot),
+  }
+}
+
+export function windowView(snapshot: AxSnapshot): WindowView {
+  const typed = insideField(snapshot)
+  let above = ''
+  const controls = snapshot.nodes.flatMap((node) => {
+    const { role, label, title, description, enabled, parent_index } = node
+
+    if (role === 'AXSecureTextField' || enabled === false || typed(parent_index)) return []
+    // The driver gives a field with no name what was typed in it as its label.
+    const text = (FIELDS.has(role) ? '' : label) || title || description || ''
+    const name = redactKeepingReceipt(text, above)
+
+    above = text
+
+    return name || FIELDS.has(role) ? [{ role, label: name }] : []
+  })
+
+  return {
+    app: redactAxLabel(snapshot.appName),
+    title: redactAxLabel(snapshot.windowTitle),
+    controls: controls.slice(0, MAX_CONTROLS),
+    more: controls.length > MAX_CONTROLS,
+  }
+}
