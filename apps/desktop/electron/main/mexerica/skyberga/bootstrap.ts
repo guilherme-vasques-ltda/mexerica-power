@@ -229,6 +229,7 @@ export function startSkyberga({ stopLive }: { stopLive?: () => void } = {}) {
       if (panel && !panel.isDestroyed()) panel.webContents.mainFrame.send(HOST_IPC, update)
     },
     used: idle.used,
+    work: core.work,
     locale: activeLocaleCode,
   })
   const removeHost = registerPanelHost(state, core, trusted, {
