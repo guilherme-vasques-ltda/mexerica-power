@@ -25,6 +25,7 @@ import { desktopVoiceVault } from './desktop-voice-vault.ts'
 import { installLiveIndicator } from './live-indicator-tray.ts'
 import { registerLiveIpc } from './live-ipc.ts'
 import { createLiveHandoff } from './live-handoff.ts'
+import { createLiveMacSettings } from './live-mac-settings.ts'
 import { createLivePoint } from './live-point.ts'
 import { followSession } from './live-session.ts'
 import { createLiveProvider, sameLiveAccount } from './live-provider.ts'
@@ -36,7 +37,7 @@ import { liveDirectFor } from '../../mexerica/skyberga/live-actions.ts'
 import { createStepHands } from '../../mexerica/skyberga/step-hands.ts'
 import { createStepWork } from '../../mexerica/skyberga/step-work.ts'
 import { permitsLive } from './live-preferences.ts'
-import { sightPause } from './live-surface.ts'
+import { besideOwnApp, sightPause } from './live-surface.ts'
 import { createScreenPermission } from './live-screen-permission.ts'
 import { screenHost } from '../../local-runtime/mac-screen.ts'
 import { screenPermission } from '../../local-runtime/screen-permission-probe.ts'
@@ -196,7 +197,7 @@ export function registerDesktopLive(
       if (!health?.tapActive) return 'window_lost'
 
       return sightPause({
-        access: runtime.checkSight(grant, core.visible(driver.glance())),
+        access: runtime.checkSight(grant, besideOwnApp(core.visible(driver.glance()))),
         focused: () => !!driver.glance()?.focused,
         blocked: runtime.sightBlocked(grant),
         screenMissing: config.videoEnabled && screen.missing(),
@@ -307,13 +308,7 @@ export function registerDesktopLive(
       )
     },
     (sender) => (core.values().enabled ? settingsFrame(sender) : undefined),
-    // Loaded on use: it brings the macOS permission prompts this file does not need otherwise.
-    async () => {
-      if (live.snapshot()?.broadcast.pausedReason !== 'screen_permission') return
-      const { askMacPermission } = await import('../../mac-permissions.ts')
-
-      await askMacPermission('screen', hostBinary)
-    },
+    createLiveMacSettings(() => live.snapshot()?.broadcast.pausedReason ?? null, hostBinary),
     voice.prepare,
   )
 

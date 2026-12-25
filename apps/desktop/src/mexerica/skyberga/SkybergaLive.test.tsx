@@ -797,6 +797,22 @@ test('without the Screen Recording grant, the pause opens that list and says Liv
   await hud.unmount()
 })
 
+test('a microphone pause opens the System Settings list that solves it, and can go on from there', async () => {
+  for (const [reason, open] of [
+    ['mic_permission', 'Open microphone permission'],
+    ['mic_unavailable', 'Open Sound settings'],
+  ] as const) {
+    const side = main({ live: paused(reason) })
+    const hud = await mount(side)
+
+    await hud.click(open)
+    assert.equal(side.screenSettings(), 1)
+    assert.deepEqual(types(side), [])
+    assert.ok(hud.button('Continue Live'))
+    await hud.unmount()
+  }
+})
+
 test('a start that a pause stopped shows only the pause, not a second notice', async () => {
   const side = main({
     settings: { liveConfig: configs.openai, liveConsent: true },

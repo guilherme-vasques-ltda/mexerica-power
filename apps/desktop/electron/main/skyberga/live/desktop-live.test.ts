@@ -242,6 +242,20 @@ test('a window of Mexerica in front is never pictured, and Live goes on', async 
   assert.deepEqual(sent, [])
 })
 
+test('the main window of Mexerica in front neither stops Live from starting nor pauses it', async (t) => {
+  const { desk, start, paused } = setup(t)
+  const main = front('Mexerica', 3, { bundleId: 'computer.mexerica.desktop' })
+
+  desk.glanced = main
+  desk.found = main
+  assert.equal((await start()).ok, true)
+  await pictures()
+  assert.equal(paused(), null)
+  assert.deepEqual(sent, [])
+  desk.glanced = vault
+  assert.equal(paused(), 'protected_app')
+})
+
 test('a key or a click of the person cuts the step alone and never interrupts Live', async (t) => {
   const { input, person, start } = setup(t)
   const takeover = { ...scope, timestamp: 1, type: 'takeover', source: 'eventTap' }
