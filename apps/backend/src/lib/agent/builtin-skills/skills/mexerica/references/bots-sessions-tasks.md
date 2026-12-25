@@ -425,9 +425,13 @@ Open **Search** in the bottom bar and type a word or phrase. Besides Bots, jobs 
 - Without internet, the group offers **Try again**. If the message was deleted meanwhile, the conversation opens and says it is no longer there.
 - On an older server the **Messages** filter does not appear, and the rest of Search works as before.
 
-## See only what is unread (iPhone and Android)
+## See only what is unread
 
 Above the Bots list and the Jobs list, choose **Unread** to see only the conversations with something new, and **All** to go back. A conversation leaves the Unread list once you read it. Pinned Bots with something new are listed too.
+
+On Desktop, **All / Unread** is below **Active / Snoozed / Done** and only applies to Active conversations. The list keeps the current conversation visible until you leave it. Questions that need your input are in the Inbox.
+
+Hover over a pinned Bot or focus it with the keyboard to preview its latest message and status without opening or reading the conversation. Press Esc to close the preview. When a collapsed Job or project hides several statuses, a failure takes precedence over a Job that is still working.
 
 ## Search documents, files, memories, skills and notes (Desktop)
 With **2 characters or more**, Search (**⌘K** / **Ctrl+K**) also looks in the places below. Each one that finds something gets its own group and a filter with how many it found. **Show all** or the filter lists up to **20**; a **+** after the number means there are more.
