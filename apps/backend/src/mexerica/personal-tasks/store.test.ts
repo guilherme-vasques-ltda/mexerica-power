@@ -41,8 +41,17 @@ test.each([false, true])(
     )
 
     if (replay) {
-      expect(await service.apply(owner, command)).toEqual({ revision: 1 })
-      expect(await service.apply(owner, command)).toEqual({ revision: 1 })
+      const written = await service.apply(owner, command)
+
+      expect(written).toEqual({
+        revision: 1,
+        snapshot: {
+          revision: 1,
+          lists: [],
+          items: [{ ...command.fields, id: command.id, rev: 1, completedAt: null }],
+        },
+      })
+      expect(await service.apply(owner, command)).toEqual(written)
     }
     advanceOnRead = true
     await expect(service.apply(owner, command)).rejects.toMatchObject({
@@ -51,6 +60,29 @@ test.each([false, true])(
     expect(commits).toBe(replay ? 1 : 0)
   },
 )
+
+test('a stored receipt keeps only the revision, never the list answered with it', async () => {
+  const states: RecordState[] = []
+  const service = createPersonalTasksService(
+    {
+      read: () => Promise.resolve(states.at(-1) ?? null),
+      commit(_owner, _key, _revision, next) {
+        states.push(structuredClone(next))
+
+        return Promise.resolve(true)
+      },
+    },
+    'synthetic-key',
+    () => issued,
+  )
+  const { snapshot } = await service.apply(owner, command)
+
+  expect(snapshot).not.toHaveProperty('receipts')
+  expect(snapshot).toEqual(await service.snapshot(owner))
+  expect(states.at(-1)?.receipts).toEqual([
+    { opId: command.opId, fingerprint: expect.any(String), result: { revision: 1 } },
+  ])
+})
 
 test('an operation that expires during a revision conflict cannot try a second write', async () => {
   let now = deadline

@@ -64,7 +64,7 @@
     <string name="composer_no_runtimes_body">Откройте Nuphos на компьютере, чтобы добавить Box или подключить свой компьютер.</string>
     <string name="composer_manage_runtimes">Управляйте компьютерами и инструментами искусственного интеллекта</string>
     <string name="composer_refresh_runtimes">Обновить движки ИИ</string>
-    <string name="composer_move_to">Переехать в %1$s?</string>
+    <string name="composer_move_to">Перейти на %1$s?</string>
     <string name="composer_move_local_body">Этот движок ИИ работает на вашем компьютере. После переноса отвечать смогут только те, кто может пользоваться этим компьютером; остальные смогут читать.</string>
     <string name="composer_move">Переместить</string>
     <string name="composer_changes_not_applied">Изменения не применены.</string>

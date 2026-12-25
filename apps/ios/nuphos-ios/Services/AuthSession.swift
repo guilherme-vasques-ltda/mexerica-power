@@ -48,6 +48,8 @@ final class AuthSession {
     private(set) var legalConsentLoaded = false
     private(set) var legalConsentError: String?
     private var checkingLegalConsent = false
+    /// Counts what makes a launch's own consent answers old: a consent asked for, saved or revoked after them.
+    private var consentChanges = 0
     var legalConsentAccepted: Bool {
         !legalConsentSupported || (legalConsentStatus?.allAccepted == true)
     }
@@ -180,14 +182,22 @@ final class AuthSession {
             aiConsentVersion = cached.aiConsentVersion
             state = .signedIn(cached.user)
         }
+        // Both consents are asked for beside the user, and told only once the user is confirmed:
+        // until then neither an answer nor a failure of theirs decides anything.
+        let changes = consentChanges
+        let aiConsent = Task { try await readAIConsent(saved) }
+        let legalConsent = Task { try await LegalConsentAPI.read(token: saved) }
+        defer { aiConsent.cancel(); legalConsent.cancel() }
         do {
             let user = try await NuphosAPI.currentUser(token: saved)
             guard generation == expected, token == saved else { return }
             if let account, user.id != account.user.id { throw NuphosAPI.Failure.unauthorized }
             try savedAccounts.save(user: user, token: saved, origin: identityOrigin)
             clearLegacyToken()
-            await loadAIConsent()
-            await loadLegalConsent()
+            // The AI consent first: the legal one opens Home, and a withdrawn consent must not see it.
+            await loadAIConsent { token in try await early(aiConsent, changes) { try await readAIConsent(token) } }
+            guard generation == expected, token == saved else { return }
+            await loadLegalConsent { token in try await early(legalConsent, changes) { try await LegalConsentAPI.read(token: token) } }
             // Home may already be open from the cache, so the user can sign
             // out, or in again, before this answers. That session wins.
             guard generation == expected, token == saved else { return }
@@ -442,11 +452,20 @@ final class AuthSession {
     /// build answers with the previous notice, and comparing that answer against
     /// the notice this build ships would leave the account with no way to agree.
     func loadAIConsent() async {
+        consentChanges += 1
+        await loadAIConsent(readAIConsent)
+    }
+
+    private func readAIConsent(_ token: String) async throws -> AccountAPI.Consent {
+        try await AccountAPI.request("ai-consent", token: token)
+    }
+
+    private func loadAIConsent(_ read: (String) async throws -> AccountAPI.Consent) async {
         aiConsentError = nil
         guard let token else { return }
         let expected = generation
         do {
-            let result: AccountAPI.Consent = try await AccountAPI.request("ai-consent", token: token)
+            let result = try await read(token)
             guard generation == expected, self.token == token else { return }
             aiConsentVersion = result.version
             aiConsentAccepted = result.accepted
@@ -459,8 +478,10 @@ final class AuthSession {
         guard let token else { throw NuphosAPI.Failure.unauthorized }
         let version = aiConsentVersion ?? AccountAPI.aiConsentVersion
         let expected = generation
+        consentChanges += 1
         let result: AccountAPI.Consent = try await AccountAPI.request("ai-consent", method: "PUT", token: token, body: ["version": version, "accepted": accepted])
         guard generation == expected, self.token == token else { return }
+        consentChanges += 1
         aiConsentAccepted = result.accepted
         if !accepted {
             ComposerDrafts.clear()
@@ -468,12 +489,26 @@ final class AuthSession {
         }
     }
 
+    /// What a launch asked for beside its user. After a change since then that answer is older, so the server is asked again.
+    private func early<T: Sendable>(_ asked: Task<T, Error>, _ changes: Int, orAsk ask: () async throws -> T) async throws -> T {
+        if changes == consentChanges {
+            let answer = await asked.result
+            if changes == consentChanges { return try answer.get() }
+        }
+        return try await ask()
+    }
+
     func loadLegalConsent() async {
+        consentChanges += 1
+        await loadLegalConsent { try await LegalConsentAPI.read(token: $0) }
+    }
+
+    private func loadLegalConsent(_ read: (String) async throws -> LegalConsentStatus?) async {
         legalConsentError = nil
         guard let token else { return }
         let expected = generation
         do {
-            let result = try await LegalConsentAPI.read(token: token)
+            let result = try await read(token)
             guard generation == expected, self.token == token else { return }
             if let result {
                 legalConsentSupported = true
@@ -502,6 +537,7 @@ final class AuthSession {
     func acceptLegalConsent(termsVersion: String, privacyVersion: String) async throws {
         guard let token else { throw NuphosAPI.Failure.unauthorized }
         let expected = generation
+        consentChanges += 1
         let result = try await LegalConsentAPI.save(
             token: token,
             termsVersion: termsVersion,
@@ -510,6 +546,7 @@ final class AuthSession {
             privacyAccepted: true
         )
         guard generation == expected, self.token == token else { return }
+        consentChanges += 1
         legalConsentSupported = true
         legalConsentStatus = result
         legalConsentLoaded = true

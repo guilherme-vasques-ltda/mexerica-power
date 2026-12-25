@@ -64,9 +64,9 @@
     <string name="composer_no_runtimes_body">Apri Nuphos sul computer per aggiungere una Box o collegare il tuo computer.</string>
     <string name="composer_manage_runtimes">Gestire computer e strumento AI</string>
     <string name="composer_refresh_runtimes">Aggiorna motori IA</string>
-    <string name="composer_move_to">Spostarsi in %1$s?</string>
+    <string name="composer_move_to">Passare a %1$s?</string>
     <string name="composer_move_local_body">Questo motore IA gira sul tuo computer. Dopo lo spostamento, le persone in questo lavoro potranno rispondere solo se possono usare questo computer; gli altri potranno comunque leggere.</string>
-    <string name="composer_move">Muoviti</string>
+    <string name="composer_move">Sposta</string>
     <string name="composer_changes_not_applied">Le modifiche non sono state applicate.</string>
     <string name="composer_updating_model">Aggiornamento impostazioni modello…</string>
     <string name="composer_changes_after_reply">Le modifiche verranno applicate dopo questa risposta.</string>

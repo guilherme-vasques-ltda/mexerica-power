@@ -53,6 +53,8 @@ export const NO_ACTIVITY: BarUpdate = {
   job: null,
   ending: null,
   halt: 'stopped',
+  live: null,
+  hearsStop: false,
   notch: null,
   home: true,
 }
@@ -228,8 +230,11 @@ export function barView(input: BarInput): BarView {
   const who = phase === 'speaking' ? 'model' : 'user'
   const said = phase === 'speaking' || phase === 'listening' ? live?.captions[who] : null
   const onAir = { mic: sending(live, 'mic'), screen: sending(live, 'screen') }
-  // It goes on until told to stop, so the bar says how. What is said to Live does not pause it.
+  // It goes on until told to stop, so the bar says how. What is said to Live does not pause it:
+  // “say stop” is offered only while the microphone of this Mac would act on it.
   const goesOn = part.running === true && update.hold
+  const spoken = goesOn && update.hearsStop
+  const title = spoken ? say('{action}… say “stop”', { action: part.title }) : part.title
   const short = ending
     ? ending.count > 1
       ? say('Items: {count}', { count: String(ending.count) })
@@ -260,7 +265,7 @@ export function barView(input: BarInput): BarView {
           detail: needs === missed && expired ? null : needs,
         }
       : {}),
-    title: needs || ending ? short : part.title,
+    title: needs || ending ? short : title,
     short,
     onAir,
     left: snapshot?.state === 'paused_human' ? jobLeft(update.job, language) : null,

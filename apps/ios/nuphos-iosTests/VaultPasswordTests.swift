@@ -176,6 +176,11 @@ import Testing
         var stored: ((VaultPasswordRecord) -> VaultPasswordRecord)?
         var knownWraps: [VaultPasswordWrap] = []
         var pending = true
+        var takesWraps = true
+        /// What this iPhone does not read, asked on a server that takes no wraps with a new key.
+        var unread: Set<String> = []
+        /// What the server answers a write with, instead of saving it.
+        var refuse: (any Error)?
         let me: Device
 
         init(me: Device, others: [Device] = [], record: VaultPasswordRecord? = nil, listedKeys: [String: String] = [:]) {
@@ -187,9 +192,11 @@ import Testing
         }
 
         func available() async -> Bool { calls.append("available"); return available }
+        func takesWraps() async -> Bool { takesWraps }
         func record() async throws -> VaultPasswordRecord? { record }
         func put(_ write: VaultPasswordWrite) async throws -> VaultPasswordRecord {
             calls.append("put")
+            if let refuse { throw refuse }
             written = write
             let saved = VaultPasswordRecord(
                 id: "record-2", kind: write.kind, kdf: write.kdf, salt: write.salt, publicKey: write.publicKey,
@@ -231,6 +238,7 @@ import Testing
                     return .init(healed: 0, wrapped: 0)
                 },
                 pending: { _, _ in self.pending },
+                someUnread: { _, wraps in wraps.contains { self.unread.contains($0.ref) } },
                 kdf: VaultPasswordTests.floor
             ))
         }
@@ -412,6 +420,126 @@ import Testing
         #expect(fresh.rawRepresentation != old.rawRepresentation)
         #expect(!VaultPasswordCrypto.endorsementMatches(old, mac: write.endorsements[0].mac, userId: user, deviceId: "phone", devicePublicKey: world.me.publicKey))
         #expect(world.kept?.publicKey == write.publicKey && world.calls.last == "putWraps" && world.calls.contains("sync:\(write.publicKey)"))
+    }
+
+    /// The old key's wraps: an item, a stale one, an entry, and one no key opens.
+    private static func wrapped(_ old: Curve25519.KeyAgreement.PrivateKey) throws -> (item: Data, entry: Data, listed: [VaultPasswordWrap]) {
+        let item = Data(repeating: 7, count: 32), entry = Data(repeating: 9, count: 32), to = old.publicKey.rawRepresentation
+        return (item, entry, [
+            .init(target: "item", ref: "ONE", revision: "r-1", wrapped: try VaultFormat.wrap(item, name: "ONE", to: to), stale: false),
+            .init(target: "item", ref: "OLDER", revision: "r-0", wrapped: try VaultFormat.wrap(item, name: "OLDER", to: to), stale: true),
+            .init(target: "entry", ref: "e-1", revision: "3", wrapped: try EntrySeal.wrapKey(entry, bound: .init(userId: user, id: "e-1"), to: to), stale: false),
+            .init(target: "item", ref: "DAMAGED", revision: "r-1", wrapped: Data(repeating: 1, count: 80).base64EncodedString(), stale: false),
+        ])
+    }
+
+    @Test static func aFreshVaultKeyTakesEveryWrapTheOldOneOpens() async throws {
+        let old = Curve25519.KeyAgreement.PrivateKey()
+        let (item, entry, listed) = try wrapped(old)
+        let world = World(me: Device(id: "phone"), record: try record(vault: old))
+        world.kept = .init(publicKey: VaultPasswordCrypto.publicKey(of: old), privateKey: old.rawRepresentation)
+        world.knownWraps = listed
+        world.unread = ["ONE", "OLDER", "e-1", "DAMAGED"]
+        try await world.service().create(.password, secret: "a brand new phrase for the vault", fresh: true)
+
+        let taken = try #require(world.written?.taken)
+        let now = try Curve25519.KeyAgreement.PrivateKey(rawRepresentation: try #require(world.kept).privateKey)
+        #expect(taken.wraps.map { "\($0.target):\($0.ref)@\($0.revision)" } == ["item:ONE@r-1", "item:OLDER@r-0", "entry:e-1@3"])
+        #expect(try VaultFormat.unwrap(taken.wraps[0].wrapped, name: "ONE", with: now) == item)
+        #expect(try VaultFormat.unwrap(taken.wraps[1].wrapped, name: "OLDER", with: now) == item)
+        #expect(try EntrySeal.unwrapKey(taken.wraps[2].wrapped, bound: .init(userId: user, id: "e-1"), with: now) == entry)
+        #expect((try? VaultFormat.unwrap(taken.wraps[0].wrapped, name: "ONE", with: old)) == nil)
+        #expect(taken.unopened == [.init(target: "item", ref: "DAMAGED", revision: "r-1")])
+
+        // The same key under another password sends none: the server keeps them.
+        let same = World(me: Device(id: "phone"), record: try record(vault: old))
+        same.kept = .init(publicKey: VaultPasswordCrypto.publicKey(of: old), privateKey: old.rawRepresentation)
+        same.knownWraps = listed
+        try await same.service().create(.password, secret: "a brand new phrase for the vault", fresh: false)
+        #expect(same.written != nil && same.written?.taken == nil)
+    }
+
+    @Test static func onAnOlderServerNoFreshKeyIsMadeWhileTheOldOneOpensWhatThisIPhoneDoesNot() async throws {
+        let old = Curve25519.KeyAgreement.PrivateKey()
+        let record = try record(vault: old)
+        func world(unread: Set<String>) throws -> World {
+            let world = World(me: Device(id: "phone"), record: record)
+            world.kept = .init(publicKey: record.publicKey, privateKey: old.rawRepresentation)
+            world.knownWraps = try wrapped(old).listed
+            world.takesWraps = false
+            world.unread = unread
+            return world
+        }
+        let waiting = try world(unread: ["ONE"])
+        await #expect(throws: VaultPasswordService.Failure.itemsLeft) {
+            try await waiting.service().create(.password, secret: "a brand new phrase for the vault", fresh: true)
+        }
+        // A pass went first, under the old key, and nothing changed.
+        #expect(waiting.calls == ["sync:\(record.publicKey)", "putWraps"])
+        #expect(waiting.kept?.publicKey == record.publicKey)
+
+        // A stale one and one no key opens never hold it back, and the server gets no field it refuses.
+        let ready = try world(unread: ["OLDER", "DAMAGED"])
+        try await ready.service().create(.password, secret: "a brand new phrase for the vault", fresh: true)
+        #expect(ready.written != nil && ready.written?.taken == nil)
+    }
+
+    @Test static func aRefusedChangeLeavesTheKeyAndTheOldPasswordWorking() async throws {
+        let old = Curve25519.KeyAgreement.PrivateKey()
+        let record = try record(vault: old)
+        let world = World(me: Device(id: "phone"), record: record)
+        let kept = VaultPasswordService.Kept(publicKey: record.publicKey, privateKey: old.rawRepresentation)
+        world.kept = kept
+        world.refuse = NuphosAPI.Failure.http(422, message: "Not yet", serverCode: "vault_password_items_left")
+        await #expect(throws: NuphosAPI.Failure.self) {
+            try await world.service().create(.password, secret: "a brand new phrase for the vault", fresh: true)
+        }
+        #expect(world.kept == kept && !world.calls.contains("saveKey") && !world.calls.contains("forgetKey"))
+        #expect(world.calls.filter { $0 == "put" }.count == 1)
+        #expect(try await world.service().status().unlockedHere)
+        try await world.service().unlock(secret)
+        #expect(world.kept == kept)
+    }
+
+    @Test static func anItemOrEntryCountsAsReadOnlyWhenTheListsSaySo() async throws {
+        struct Lost: Error {}
+        let wraps = [VaultPasswordWrap(target: "item", ref: "ONE", revision: "r", wrapped: "w"),
+                     VaultPasswordWrap(target: "entry", ref: "e-1", revision: "1", wrapped: "w")]
+        func unread(_ readers: [String], entries: @escaping () throws -> [VaultPasswordSync.Entry]) async throws -> Bool {
+            try await VaultPasswordSync(routes: .init(
+                items: { [.init(name: "ONE", updatedAt: "r", deviceIds: readers)] }, item: { _ in throw Lost() },
+                putItem: { _, _, _, _ in "" }, entries: { try entries() }, entry: { _ in throw Lost() }, putEntry: { _, _, _, _, _, _ in 0 }
+            )).someUnread(ownId: "phone", wraps: wraps)
+        }
+        let entry = VaultPasswordSync.Entry(id: "e-1", revision: 1, summary: "", keys: [.init(deviceId: "phone", wrapped: "w")])
+        #expect(try await !unread(["phone", "tablet"]) { [entry] })
+        #expect(try await unread(["tablet"]) { [entry] })
+        #expect(try await unread(["phone"]) { [] })
+        #expect(try await unread(["phone"]) { throw Lost() })
+    }
+
+    @Test static func theOldWrapsAreSentOnlyWhenThereAreSome() throws {
+        func sent(_ taken: VaultPasswordOldWraps?) throws -> [String: Any] {
+            let write = VaultPasswordWrite(kind: .password, kdf: floor, salt: "s", publicKey: "p", sealed: "x", previous: nil, endorsements: [], taken: taken)
+            return try #require(try JSONSerialization.jsonObject(with: JSONEncoder().encode(write)) as? [String: Any])
+        }
+        let bare = try sent(nil)
+        #expect(bare["wraps"] == nil && bare["unopened"] == nil)
+        let full = try sent(.init(wraps: [.init(target: "item", ref: "A", revision: "r", wrapped: "w", stale: true)],
+                                  unopened: [.init(target: "item", ref: "B", revision: "r")]))
+        #expect(full["wraps"] as? [[String: String]] == [["target": "item", "ref": "A", "revision": "r", "wrapped": "w"]])
+        #expect(full["unopened"] as? [[String: String]] == [["target": "item", "ref": "B", "revision": "r"]])
+    }
+
+    @Test static func theServerSaysWhetherItTakesTheOldWraps() async {
+        func api(_ caps: String) -> VaultPasswordAPI {
+            VaultPasswordAPI(call: { _, _, _ in Data() }, capabilities: { Data(caps.utf8) }, userId: user, device: { ("phone", .init()) })
+        }
+        let newer = api(#"{"vaultPassword":1,"vaultPasswordWraps":1}"#), older = api(#"{"vaultPassword":1}"#)
+        #expect(await newer.takesWraps())
+        #expect(await newer.available())
+        #expect(await !older.takesWraps())
+        #expect(await older.available())
     }
 
     // MARK: Trust and sync

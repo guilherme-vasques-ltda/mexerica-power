@@ -4,6 +4,7 @@
     <string name="mexerica_projects_title">Projets</string>
     <string name="mexerica_projects_leave">Quitter le projet</string>
     <string name="mexerica_projects_failed">Impossible d’enregistrer. Réessayez.</string>
+    <string name="mexerica_projects_changed">Quelqu’un d’autre a modifié ce projet. Rouvrez-le pour voir les changements avant d’enregistrer.</string>
     <string name="mexerica_projects_empty">Aucun projet pour l’instant. Un projet regroupe les dépôts GitHub de l’équipe, chacun sur une branche, avec des instructions pour chaque travail.</string>
     <plurals name="mexerica_projects_repos_count">
         <item quantity="one">%1$d dépôt</item>

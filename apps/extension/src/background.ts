@@ -38,7 +38,7 @@ import { applyMexericaPageOverlay } from './content/page-overlay'
 import { MEXERICA_SYMBOL_SVG } from './shared/brand'
 import { setLocale, t } from './shared/i18n'
 import { isWebUrl, PANEL_PORT_NAME, STATUS_PORT_NAME } from './shared/protocol'
-import { isOnboarded, loadSettings } from './shared/storage'
+import { accountKey, isOnboarded, loadAuth, loadSettings } from './shared/storage'
 import {
   enqueuePendingXMention,
   parseXHandles,
@@ -94,7 +94,7 @@ const activeOverlayTabs = new Set<number>()
 const tabQueues = new Map<number, Promise<void>>()
 /** Tabs of the person with a step running now; the queue allows one step per tab. */
 const borrowedSteps = new Set<number>()
-/** Actions and batches going on: a stop has to reach them also when nothing waits for it. */
+/** Steps going on or waiting for their tab: a stop has to reach them also when nothing waits for it. */
 type RunningBatch = {
   /** The panel that started it; its conversation may change while this runs. */
   entry: PanelEntry
@@ -685,6 +685,11 @@ async function executeExtensionCall(
   const own = targetTabId === entry.tabId || isSessionManagedTab(entry.sessionKey, targetTabId)
 
   return enqueueTabWork(targetTabId, async () => {
+    // A batch looks at the stop itself, for its report. No `stopped` code: for the server that is a
+    // panel that never answered.
+    if (op !== 'act_batch' && runningBatches.get(call.callId)?.stopped) {
+      return { ok: false, error: 'Stopped by the person.' }
+    }
     if (own) return runSerializedTabOp(entry, call, targetTabId)
     if (!(await canBorrowTab(targetTabId))) return tabNotFound()
     entry.borrowedTabs.add(targetTabId)
@@ -1145,16 +1150,10 @@ chrome.runtime.onConnect.addListener((port) => {
       return
     }
     if (msg.type === 'execute-call') {
-      const { callId, op } = msg.call
+      const { callId } = msg.call
 
       // Known from its arrival, so a stop also reaches work still waiting for its tab.
-      if (op === 'act_batch' || op === 'act') {
-        runningBatches.set(callId, {
-          entry,
-          stopped: false,
-          receivedAt: Date.now(),
-        })
-      }
+      runningBatches.set(callId, { entry, stopped: false, receivedAt: Date.now() })
       void executeExtensionCall(entry, msg.call)
         .finally(() => runningBatches.delete(callId))
         .then((result) => {
@@ -1246,7 +1245,11 @@ chrome.runtime.onMessage.addListener((raw, sender, sendResponse) => {
       payload: sanitized,
     }
 
-    void enqueuePendingXMention(pending).then(async () => {
+    void (async () => {
+      const auth = await loadAuth().catch(() => null)
+
+      if (auth) pending.account = accountKey(auth)
+      await enqueuePendingXMention(pending)
       recordDiag('info', `Captured X mention (${pending.payload.posts.length} posts)`)
       const targetPanel =
         senderTabId !== undefined
@@ -1272,7 +1275,7 @@ chrome.runtime.onMessage.addListener((raw, sender, sendResponse) => {
         setLocale(settings.language)
         await maybeNotifyUser(true, `x-${pending.id}`, t('appName'), t('xMentionReceived'))
       }
-    })
+    })()
 
     return
   }

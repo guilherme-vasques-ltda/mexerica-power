@@ -76,7 +76,7 @@ async function probe(
   const response = await fetch(trimmed(azure ? azureOrigin(baseUrl) : baseUrl) + route, {
     method,
     headers,
-    ...(compatible ? { redirect: 'manual' } : {}),
+    redirect: 'manual',
     ...(method === 'POST' ? { body: '{}' } : {}),
     signal: AbortSignal.timeout(10_000),
   }).catch(() => null)
@@ -94,6 +94,12 @@ async function probe(
 /** One that does not serve Codex's API answers 404 or 405. */
 const servesResponses = (status: number) => status !== 404 && status !== 405
 
+/**
+ * Codex's API took the key: it answered, or refused only the empty body. A 429 or a 5xx may come
+ * before the key is read, so it confirms nothing.
+ */
+const confirmsResponses = ({ ok, status }: Response) => ok || status === 400 || status === 422
+
 /** What one request with this key told: reached in `ms`, and what failed, with the request. */
 export type CustomProviderCheck =
   | { host: string; reached: false }
@@ -101,7 +107,7 @@ export type CustomProviderCheck =
       host: string
       reached: true
       ms: number
-      failure?: { reason: 'key' | 'api'; request: string }
+      failure?: { reason: 'key' | 'api' | 'unconfirmed'; request: string }
       /** How many of the given model ids the provider lists; not for Codex or Azure. */
       models?: { answered: number; total: number }
       modelIds?: string[]
@@ -141,6 +147,8 @@ export async function checkWithKey(
 
     return { host, reached: true, ms, failure: { reason: 'api', request } }
   }
+  if (responses && !confirmsResponses(response))
+    return { host, reached: true, ms, failure: { reason: 'unconfirmed', request } }
   if (compatible) {
     const listed = await compatibleModels(response, key).catch(() => null)
 
