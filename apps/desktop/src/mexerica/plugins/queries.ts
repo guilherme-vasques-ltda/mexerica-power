@@ -4,8 +4,8 @@ import { useState } from 'react'
 
 import { useCurrentUser } from '../../hooks/useCurrentUser'
 import { queryClient } from '../../lib/query/client'
-import { queryKeys } from '../../lib/query/keys'
 
+import { catalogKey, pluginsKey } from './catalog-key'
 import { readPluginCatalog, readPluginSnapshot } from './client'
 import { saveRefusal } from './save-error'
 
@@ -13,8 +13,7 @@ import type { PluginOp } from './contract'
 import type { SaveRefusal } from './save-error'
 
 export const pluginKeys = {
-  all: (teamId: string, userId: string) =>
-    [...queryKeys.team(teamId), 'native-plugins', userId] as const,
+  all: pluginsKey,
   list: (teamId: string, userId: string, sessionId?: string) =>
     [...pluginKeys.all(teamId, userId), sessionId ?? 'all'] as const,
 }
@@ -25,7 +24,7 @@ export function usePluginCatalog(teamId: string, enabled = true) {
 
   return useQuery(
     {
-      queryKey: [...pluginKeys.all(teamId, userId), 'catalog'] as const,
+      queryKey: catalogKey(teamId, userId),
       queryFn: () => readPluginCatalog(teamId),
       enabled: enabled && Boolean(userId),
       retry: false,

@@ -1,20 +1,21 @@
 import { SAID } from './words'
 
 import type { Redacted } from './redact'
+import type { HandOver } from './router'
 import type { TurnLedger } from './turns'
 
 /** What the voice model hands to the server, by the provider's id for each. */
 
-type HandOver = { action?: 'send' | 'status'; at: number }
+type Handed = { action?: HandOver; at: number }
 
 export class HandOvers {
-  private readonly tasks = new Map<string, HandOver>()
+  private readonly tasks = new Map<string, Handed>()
   latest: string | undefined
   /** Handed over before its words were whole. */
   private pending: string | undefined
 
   /** False for one already known. */
-  add(id: string, action: HandOver['action'], at: number) {
+  add(id: string, action: HandOver | undefined, at: number) {
     if (this.tasks.has(id)) return false
     this.tasks.set(id, { action, at })
     this.latest = id
