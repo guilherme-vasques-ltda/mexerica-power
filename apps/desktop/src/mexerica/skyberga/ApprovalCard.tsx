@@ -38,6 +38,8 @@ export type ApprovalCardProps = {
   target: OverlayTarget
   /** Resolves to false when main did not take the answer: the card then takes another. */
   onDecide: (decision: 'approve' | 'deny') => unknown
+  /** The panel already says why, so the card does not say it again. */
+  toldAbove?: boolean
   /** The mode the action would be done in, named so the person knows what a yes means. */
   mode?: ExecutionMode
   /** The combo that brings focus to the card, to name it in the hint. */
@@ -146,6 +148,7 @@ export function ApprovalCard({
   focusShortcut = DEFAULT_SHORTCUTS.focusHud,
   now = Date.now,
   handle,
+  toldAbove = false,
 }: ApprovalCardProps) {
   const hintId = useId()
   const [focused, setFocused] = useState(false)
@@ -267,13 +270,6 @@ export function ApprovalCard({
           })}
         </span>
       </p>
-      {refused && !expired && (
-        <p role="alert" className="mt-2 text-[12px] font-semibold text-status-danger">
-          {sky('Your answer did not go through. Try again, or press {keys} first.', {
-            keys: shortcutText(focusShortcut),
-          })}
-        </p>
-      )}
       <div className="mt-2.5 flex gap-2">
         <Button size="sm" disabled={expired} onClick={() => clickCounts() && decide('approve')}>
           {sky('Approve once')}
@@ -284,6 +280,13 @@ export function ApprovalCard({
           <Kbd combo="esc" className={clsx(!focused && 'invisible')} />
         </Button>
       </div>
+      {refused && !toldAbove && !expired && (
+        <p role="alert" className="mt-2 text-[12px] font-semibold text-status-danger">
+          {sky('Your answer did not go through. Try again, or press {keys} first.', {
+            keys: shortcutText(focusShortcut),
+          })}
+        </p>
+      )}
     </div>
   )
 }

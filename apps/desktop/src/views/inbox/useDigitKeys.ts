@@ -1,5 +1,7 @@
 import { useEffect } from 'react'
 
+import { onlyThisPress } from '../../components/agent/panel/onePress'
+
 import type { DecisionAnswer } from '../../api/agent-chat-types'
 
 /** 1–9 choose an option of a question answered by a click, unless a field has the caret. */
@@ -20,6 +22,7 @@ export function useDigitKeys(
 
       if (option === undefined) return
       event.preventDefault()
+      onlyThisPress(event)
       onAnswer({ choices: [option] })
     }
 

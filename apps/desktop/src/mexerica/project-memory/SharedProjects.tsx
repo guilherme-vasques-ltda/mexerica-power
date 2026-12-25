@@ -18,6 +18,7 @@ import {
 import { LocalSelections, ProjectGrants, SharedFields } from './SharedFields'
 
 import type { SharedContent, SharedDirectory, SharedGrant, SharedProject } from './contract'
+import type { ReactElement } from 'react'
 
 type Target = { id: string; access?: boolean }
 type Props = {
@@ -27,7 +28,9 @@ type Props = {
   close: () => void
 }
 
-function Form({ teamId, people, target, close, latest }: Props & { latest?: SharedProject }) {
+type FormProps = Props & { latest?: SharedProject; unavailable?: ReactElement }
+
+function Form({ teamId, people, target, close, latest, unavailable }: FormProps) {
   // Stay on the reviewed revision when a background read sees a newer edit.
   const [original] = useState(latest)
   const [content, change] = useState<SharedContent>({
@@ -42,6 +45,13 @@ function Form({ teamId, people, target, close, latest }: Props & { latest?: Shar
   const readOnly = original?.role === 'reader'
   const invalid = !content.name.trim() || content.decisions.some((item) => !item.trim())
   const disabled = save.isPending || stale || (!target.access && invalid)
+
+  // A failed read hides the project and keeps what was typed for when it answers again.
+  if (unavailable) {
+    if (confirm) removing(false)
+
+    return unavailable
+  }
 
   function submit() {
     if (!original) return save.mutate({ action: 'create', content, grants })
@@ -127,22 +137,24 @@ function SharedDialog(props: Props) {
   const detail = useSharedDetail(props.teamId, props.target.id)
 
   if (!props.target.id) return <Form {...props} />
-  if (detail.isError || !detail.data || (props.target.access && detail.data.role !== 'owner')) {
-    return (
-      <Modal open title={t('Synced projects')} onClose={props.close}>
-        <div className="space-y-2 px-5 py-4 text-secondary">
-          <p>{detail.isLoading ? t('Loading…') : t('Unavailable')}</p>
-          {detail.isError && (
-            <Button size="sm" onClick={() => void detail.refetch()}>
-              {t('Retry')}
-            </Button>
-          )}
-        </div>
-      </Modal>
-    )
-  }
+  const { data } = detail
+  const failed = detail.isError || (props.target.access && data?.role !== 'owner')
+  const unavailable = (
+    <Modal open title={t('Synced projects')} onClose={props.close}>
+      <div className="space-y-2 px-5 py-4 text-secondary">
+        <p>{detail.isLoading ? t('Loading…') : t('Unavailable')}</p>
+        {detail.isError && (
+          <Button size="sm" onClick={() => void detail.refetch()}>
+            {t('Retry')}
+          </Button>
+        )}
+      </div>
+    </Modal>
+  )
 
-  return <Form {...props} latest={detail.data} />
+  if (!data) return unavailable
+
+  return <Form {...props} latest={data} unavailable={failed ? unavailable : undefined} />
 }
 
 function Directory({ teamId }: { teamId: string }) {

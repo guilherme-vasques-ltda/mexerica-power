@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react'
 
 import { api } from '../../api'
+import { onlyThisPress } from '../agent/panel/onePress'
 
 import type { ToolApprovalResult } from '../../api/agent-chat-types'
 
@@ -21,6 +22,7 @@ export function useToolApproval(
   const decide = async (choice: Choice) => {
     if (sendingRef.current || result?.ok) return
     sendingRef.current = true
+    onlyThisPress()
     setSending(true)
     setFailed(false)
     if (request.current?.choice !== choice) request.current = { choice, id: crypto.randomUUID() }

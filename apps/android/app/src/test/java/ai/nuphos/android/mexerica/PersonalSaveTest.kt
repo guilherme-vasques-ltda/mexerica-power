@@ -25,7 +25,7 @@ class PersonalSaveTest {
         var down = false
         val writes = mutableListOf<String>()
         private val requests = mutableMapOf<String, JsonValue>()
-        private val rev get() = row!!["rev"]!!.numberValue!!.toInt()
+        private val rev get() = row?.get("rev")?.numberValue?.toInt()
 
         fun put(id: String, rev: Int, fields: JsonValue) {
             row = (fields as JsonValue.Obj).value.toMutableMap().also { it["id"] = JsonValue.Str(id); it["rev"] = JsonValue.Number(rev.toDouble()) }
@@ -38,7 +38,7 @@ class PersonalSaveTest {
             val opId = body!!["opId"]!!.stringValue!!
             requests[opId]?.let { return if (it == body) "{}" else refuse("duplicate") }
             val base = body["baseRev"]?.numberValue?.toInt()
-            if (if (base == null) row != null else base != rev) refuse("conflict")
+            if (base != rev) refuse("conflict")
             requests[opId] = body
             put(body["id"]!!.stringValue!!, (base ?: 0) + 1, body["fields"]!!)
             writes += (body["fields"]!!["body"] ?: body["fields"]!!["notes"])!!.stringValue!!

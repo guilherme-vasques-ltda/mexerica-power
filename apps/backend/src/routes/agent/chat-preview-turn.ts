@@ -376,12 +376,12 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
                 wait_id: wait.waitId,
               }),
             )
-            handOff.take()
+            void handOff.take()
           }
         : undefined,
       onTextDelta: (delta, metadata) => {
         diagnostic.progress()
-        handOff.take()
+        void handOff.take()
         steer.observe()
         acc.text += delta
         if (orderedParts.appendText(delta, metadata)) {
@@ -431,7 +431,7 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
           return
         }
         diagnostic.progress()
-        handOff.take()
+        void handOff.take()
         if (update.kind === 'plan') {
           todoAdoption?.plan()
           orderedParts.appendTool(plan.show(update))
@@ -451,6 +451,8 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
         turnPermissions(args, state, access.mcpServers, executionId, toolLog, {
           handleTool,
           onDecision: adopt,
+          // Asking means the agent started on this send: it leaves the queue first.
+          beforeAsk: handOff.take,
           ...(automation ? { automation } : {}),
         }),
       ),
