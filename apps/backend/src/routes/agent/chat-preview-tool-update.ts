@@ -114,7 +114,9 @@ export function handlePreviewToolUpdate(
   )
   // A lookup is told by the name the runtime gives the tool, not by its title alone.
   const lookup =
-    isToolSearchTitle(name) && (update.acpCall?.tool === 'ToolSearch' || known?.hidden === true)
+    classic === undefined &&
+    isToolSearchTitle(name) &&
+    (update.acpCall?.tool === 'ToolSearch' || known?.hidden === true)
   const hidden =
     update.revealed || runtimeOwned ? false : (known?.hidden ?? (lookup || classic !== undefined))
   // Undefined until the call's input arrives; a steer can cut a call off before.

@@ -357,6 +357,19 @@ describe('a call titled like a tool lookup', () => {
     expect(run(payload)).toEqual({ shown: true, steps: 1 })
   })
 
+  test('a Mexerica tool keeps the input that arrives last', () => {
+    const log = createRealToolLog()
+    const inputs = [{ label: title }, { label: title, page: 2 }]
+
+    for (const rawInput of inputs) {
+      const update = parseToolUpdate('call', { title: 'mcp__nuphos-tools__channel_read', rawInput })
+
+      if (update.kind === 'tool') handlePreviewToolUpdate(() => {}, log, update)
+    }
+
+    expect(log.list()[0]?.input).toEqual(inputs[1])
+  })
+
   test('the lookup itself stays hidden', () => {
     const rawInput = { query: title }
 
