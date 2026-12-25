@@ -10,8 +10,8 @@ xcrun swiftc -O "$T/olho.swift" -o /tmp/lab/olho || exit 1
 for h in guard capture executor overlay; do P=""; [ $h = capture ] && P=-parse-as-library
  xcrun swiftc $P -O -target arm64-apple-macosx14.0 "$W/local-runtime/skyberga-$h.swift" -o "$RT/skyberga-$h" || exit 1; done
 xcrun swiftc -O -target arm64-apple-macosx12.0 "$W/local-runtime/computer-use-permission.swift" -o "$RT/cua-permission"
-node -e "import('$W/scripts/mexerica/prova-motor/motor.mjs').then((m) => require('fs').writeFileSync('/tmp/motor', m.baixarMotor('/tmp')))" || exit 1
-lipo "$(cat /tmp/motor)" -thin arm64 -output "$RT/cua-driver" && codesign --force --sign - "$RT/cua-driver" || exit 1
+node -e "import('$W/scripts/mexerica/prova-motor/motor.mjs').then((m) => require('fs').writeFileSync('/tmp/lab/motor', m.baixarMotor('/tmp')))" || exit 1
+lipo "$(cat /tmp/lab/motor)" -thin arm64 -output "$RT/cua-driver" && codesign --force --sign - "$RT/cua-driver" || exit 1
 ( cd "$W" && npx -y pnpm@10.34.9 install --frozen-lockfile --ignore-scripts > /tmp/pnpm.log 2>&1 ) || exit 1
 # macOS gives the permissions to an app, so an app of its own runs the list.
 A=/Applications/Prova.app/Contents; sudo mkdir -p $A/MacOS; sudo chown -R "$USER" /Applications/Prova.app
