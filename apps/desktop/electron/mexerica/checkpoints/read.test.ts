@@ -6,8 +6,8 @@ import { test } from 'node:test'
 
 import { begin, end } from './engine.ts'
 import { LIMITS } from './limits.ts'
-import { findTurn, latestTurn, readCopy, readTurns } from './read.ts'
-import { blobPath, copyIn } from './store.ts'
+import { readTurns } from './read.ts'
+import { blobPath, copyIn, readBlob } from './store.ts'
 import { sandbox } from './test-helpers.ts'
 
 const sha = (data: string | Buffer) => createHash('sha256').update(data).digest('hex')
@@ -42,22 +42,20 @@ function snapshot(dir: string) {
   })
 }
 
-test('a round is found by its conversation and its round key, and reading writes nothing', async (t) => {
+test('every round of a folder is read, oldest first, and reading writes nothing', async (t) => {
   const box = sandbox()
 
   t.after(box.done)
   const first = await round(box, 'conversation-1', 'request-1', 1000)
   const second = await round(box, 'conversation-1', 'request-2', 2000)
 
-  await round(box, 'conversation-2', 'request-1', 3000)
+  const third = await round(box, 'conversation-2', 'request-1', 3000)
   const before = snapshot(box.vault)
 
-  assert.equal((await readTurns(box.vault)).length, 3)
-  assert.equal((await findTurn(box.vault, 'conversation-1', 'request-1'))?.id, first?.id)
-  assert.equal((await findTurn(box.vault, 'conversation-1', 'request-2'))?.id, second?.id)
-  assert.equal(await findTurn(box.vault, 'conversation-1', 'request-9'), undefined)
-  assert.equal((await latestTurn(box.vault, 'conversation-1'))?.id, second?.id)
-  assert.equal(await latestTurn(box.vault, 'conversation-9'), undefined)
+  assert.deepEqual(
+    (await readTurns(box.vault)).map(({ record }) => record.id),
+    [first?.id, second?.id, third?.id],
+  )
   assert.deepEqual(snapshot(box.vault), before)
 })
 
@@ -77,7 +75,7 @@ test('a copy is read by its sha, checked against it', async (t) => {
 
   t.after(box.done)
   await copyIn(box.vault, box.write('a.txt', 'content'), 100)
-  assert.equal((await readCopy(box.vault, sha('content'))).toString(), 'content')
+  assert.equal((await readBlob(box.vault, sha('content'), LIMITS.fileBytes)).toString(), 'content')
 })
 
 test('a copy whose content does not match its sha is refused', async (t) => {
@@ -86,7 +84,7 @@ test('a copy whose content does not match its sha is refused', async (t) => {
   t.after(box.done)
   await copyIn(box.vault, box.write('a.txt', 'content'), 100)
   writeFileSync(blobPath(box.vault, sha('content')), 'changed')
-  await assert.rejects(readCopy(box.vault, sha('content')), /Damaged copy/)
+  await assert.rejects(readBlob(box.vault, sha('content'), LIMITS.fileBytes), /Damaged copy/)
 })
 
 test('a copy over 5 MB is refused before it is read', async (t) => {
@@ -98,22 +96,28 @@ test('a copy over 5 MB is refused before it is read', async (t) => {
 
   mkdirSync(path.dirname(file), { recursive: true })
   writeFileSync(file, big)
-  await assert.rejects(readCopy(box.vault, sha(big)), /Too big/)
+  await assert.rejects(readBlob(box.vault, sha(big), LIMITS.fileBytes), /Too big/)
 })
 
 test('a missing, malformed or linked copy is refused', async (t) => {
   const box = sandbox()
 
   t.after(box.done)
-  await assert.rejects(readCopy(box.vault, sha('nothing')), /Missing copy/)
-  await assert.rejects(readCopy(box.vault, '../../etc/passwd'), /Invalid copy/)
-  await assert.rejects(readCopy(box.vault, sha('x').toUpperCase()), /Invalid copy/)
+  await assert.rejects(readBlob(box.vault, sha('nothing'), LIMITS.fileBytes), /Missing copy/)
+  await assert.rejects(readBlob(box.vault, '../../etc/passwd', LIMITS.fileBytes), /Invalid copy/)
+  await assert.rejects(
+    readBlob(box.vault, sha('x').toUpperCase(), LIMITS.fileBytes),
+    /Invalid copy/,
+  )
   if (process.platform !== 'win32') {
     const target = box.write('../outside/x', 'x')
     const file = blobPath(box.vault, sha('x'))
 
     mkdirSync(path.dirname(file), { recursive: true })
     symlinkSync(target, file)
-    await assert.rejects(readCopy(box.vault, sha('x')), /Missing copy|Invalid copy/)
+    await assert.rejects(
+      readBlob(box.vault, sha('x'), LIMITS.fileBytes),
+      /Missing copy|Invalid copy/,
+    )
   }
 })

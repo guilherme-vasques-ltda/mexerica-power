@@ -4,7 +4,7 @@ import { childBoxes, validBranchWeights } from './splitWeights.ts'
 import type { SplitLayout } from './splitWeights.ts'
 
 export { equalizeSplit, resizeSplit, splitDividers } from './splitWeights.ts'
-export type { SplitBranch, SplitDivider, SplitLayout } from './splitWeights.ts'
+export type { SplitDivider, SplitLayout } from './splitWeights.ts'
 export type PaneRect = { id: string; left: number; top: number; width: number; height: number }
 
 export function splitPane(

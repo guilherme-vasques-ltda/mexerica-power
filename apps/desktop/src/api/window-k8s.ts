@@ -1,7 +1,5 @@
-import type { ApplyResourceIdentity, ScalableWorkloadKind } from './app-types.ts'
-import type { WorkloadLogEvent } from './watch-types.ts'
+import type { ApplyResourceIdentity, ScalableWorkloadKind } from '../../shared/types/app-types.ts'
 import type {
-  ContextInfo,
   DeploymentEnvContainerType,
   DeploymentEnvDetail,
   DeploymentEnvUpdateInput,
@@ -10,8 +8,7 @@ import type {
   NodeItem,
   PodItem,
   PodLabelSelector,
-} from '../types/k8s-core.ts'
-import type { EventItem, NodeDetail, PodDetail } from '../types/k8s-detail.ts'
+} from '../../shared/types/k8s-core.ts'
 import type {
   ClusterRoleBindingItem,
   ClusterRoleItem,
@@ -21,7 +18,6 @@ import type {
   CustomResourceType,
   EndpointSliceItem,
   HelmReleaseItem,
-  IngressItem,
   NetworkPolicyItem,
   PersistentVolumeClaimItem,
   PersistentVolumeItem,
@@ -29,8 +25,7 @@ import type {
   RoleItem,
   SecretItem,
   ServiceAccountItem,
-  StorageClassItem,
-} from '../types/k8s-resources.ts'
+} from '../../shared/types/k8s-resources.ts'
 import type {
   ContainerUsageRow,
   CronJobDetail,
@@ -43,10 +38,11 @@ import type {
   ServiceItem,
   StatefulSetItem,
   WorkloadLogLine,
-} from '../types/k8s-workloads.ts'
+} from '../../shared/types/k8s-workloads.ts'
+import type { WorkloadLogEvent } from '../../shared/types/watch-types.ts'
+import type { EventItem, NodeDetail, PodDetail } from '../types/k8s-detail.ts'
 
 export type WindowK8sApi = {
-  listContexts(): Promise<ContextInfo[]>
   probeClusterAccess(context: string): Promise<{ ok: boolean; errors: string[] }>
   listNamespaceNames(
     context: string,
@@ -63,12 +59,10 @@ export type WindowK8sApi = {
   listJobs(context: string, namespace: string | null): Promise<JobItem[]>
   listCronJobs(context: string, namespace: string | null): Promise<CronJobItem[]>
   getCronJobDetail(context: string, namespace: string, name: string): Promise<CronJobDetail>
-  listIngresses(context: string, namespace: string | null): Promise<IngressItem[]>
   listNetworkPolicies(context: string, namespace: string | null): Promise<NetworkPolicyItem[]>
   listEndpointSlices(context: string, namespace: string | null): Promise<EndpointSliceItem[]>
   listConfigMaps(context: string, namespace: string | null): Promise<ConfigMapItem[]>
   listSecrets(context: string, namespace: string | null): Promise<SecretItem[]>
-  listStorageClasses(context: string): Promise<StorageClassItem[]>
   listServiceAccounts(context: string, namespace: string | null): Promise<ServiceAccountItem[]>
   listRoles(context: string, namespace: string | null): Promise<RoleItem[]>
   listRoleBindings(context: string, namespace: string | null): Promise<RoleBindingItem[]>

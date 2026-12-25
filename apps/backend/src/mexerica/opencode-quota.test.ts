@@ -62,25 +62,17 @@ test('an OpenCode agent low on its Go allowance moves to the next one before the
   } as RuntimeInstance
   const quota = await fetchRuntimeQuota(local, {})
 
-  expect(quota).toMatchObject({ available: true, plan: 'go' })
+  expect(quota).toMatchObject({
+    available: true,
+    plan: 'go',
+    windows: [{ id: 'rolling' }, { id: 'weekly' }, { id: 'monthly' }],
+  })
   expect(lowOnUsage(quota, Date.parse(fetchedAt))).toBe(true)
 
   const easy = { ...GO, monthly: { ...GO.monthly, percent: 20, limited: false } }
   const relaxed = normalizeOpenCodeUsage(opencode, { go: easy }, fetchedAt)
 
   expect(lowOnUsage(relaxed, Date.parse(fetchedAt))).toBe(false)
-})
-
-test('an agent on a computer reports its OpenCode Go allowance with its presence', async () => {
-  const local = {
-    ...opencode,
-    local: { usage: { go: GO }, usageAt: fetchedAt },
-  } as RuntimeInstance
-
-  expect(await fetchRuntimeQuota(local, {})).toMatchObject({
-    available: true,
-    windows: [{ id: 'rolling' }, { id: 'weekly' }, { id: 'monthly' }],
-  })
 })
 
 test('a reset OpenCode cannot date is unknown rather than a failed reading', () => {

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { mock, test } from 'node:test'
 
-import type { GcpProject } from '../../types/provider-accounts.ts'
+import type { GcpProject } from '../../../shared/types/provider-accounts.ts'
 
 let calls = 0
 let failure = false

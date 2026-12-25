@@ -8,7 +8,7 @@ import { join, resolve } from 'node:path'
 import { connect, createServer } from 'node:net'
 
 import { agentEvents, agentLog } from './agent-log.ts'
-import { inDatabase } from './agent-sign-in-scenarios.ts'
+import { inDatabase } from './database.ts'
 import { client, must } from './binding-access-scenarios.ts'
 import { startDesktop } from './desktop.ts'
 import { artifacts, freePorts, logPath, spawn, stopAll, until } from './processes.ts'

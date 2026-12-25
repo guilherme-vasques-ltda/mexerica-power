@@ -7,7 +7,7 @@ import { useContext, useState } from 'react'
 import { t } from '../../../i18n'
 import { readActed } from '../../../mexerica/act-alone/acted'
 import { ActedLine } from '../../../mexerica/act-alone/ActedLine'
-import { detailsInput } from '../../../mexerica/chat/approval-copy'
+import { detailsInput, isWithheldInput } from '../../../mexerica/chat/approval-copy'
 import { readCreatedItem } from '../../../mexerica/chat/created-item'
 import { CreatedItemLine } from '../../../mexerica/chat/CreatedItemLine'
 import { ottoApprovalShowsPost } from '../../../mexerica/otto/tool-labels'
@@ -52,6 +52,13 @@ export function ToolPartView({
     (initiallyOpen || part.state === 'approval-requested') &&
       (isCommandTool(part) || ottoApprovalShowsPost(part.toolName)),
   )
+  // Its approval card says the action; any other call keeps its details in view.
+  const input =
+    part.toolName === 'local_cua' &&
+    part.approval?.hasNativeCuaSummary &&
+    isWithheldInput(part.input)
+      ? undefined
+      : detailsInput(part.input)
   const card = useContext(ApprovalCardsContext).get(part.toolCallId)
   const storedEnd = card && card.status !== 'waiting' && card.status !== 'finished'
   const approvalOpen = !card || (card.status === 'waiting' && card.canAnswer)
@@ -186,9 +193,7 @@ export function ToolPartView({
                 {ottoApprovalShowsPost(part.toolName) ? (
                   <OttoApprovalPost input={part.input} />
                 ) : (
-                  detailsInput(part.input) !== undefined && (
-                    <CodeSection label={t('Input')} value={detailsInput(part.input)} />
-                  )
+                  input !== undefined && <CodeSection label={t('Input')} value={input} />
                 )}
                 {part.output !== undefined && (
                   <CodeSection label={t('Output')} value={part.output} />

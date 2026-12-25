@@ -18,8 +18,6 @@ import type { ProjectDoc } from './schema'
 
 export const AREA_LIMITS = { name: 80, groups: 50, placements: 2000 } as const
 
-export type { AreaOwner } from './area-refs'
-
 type GroupDoc = AreaOwner & {
   _id: string
   name: string

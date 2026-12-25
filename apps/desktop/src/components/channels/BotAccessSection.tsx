@@ -5,6 +5,7 @@ import { useEffect, useRef } from 'react'
 import { t } from '../../i18n'
 import { takeBotAccessAsk, useBotAccessAsks } from '../../lib/botDetailsPanel'
 import { BotConnectionPolicies } from '../../mexerica/BotConnectionPolicies'
+import { BotConnectionsSummary } from '../../mexerica/bot-settings/BotConnectionsSummary'
 import { BotGmailAccess } from '../../mexerica/BotGmailAccess'
 import { keepGmailProvider } from '../../mexerica/gmail-contract'
 import { MintlifyBotNotice } from '../../mexerica/mintlify-search/MintlifyBotNotice'
@@ -28,6 +29,7 @@ export function BotAccessSection({
   owned,
   teamId,
   botId,
+  compact = false,
 }: {
   /** Undefined until the Bot's selection loads. */
   credentials: CredentialSelectorControl | undefined
@@ -40,6 +42,8 @@ export function BotAccessSection({
   owned: boolean
   teamId?: string
   botId?: string
+  /** Beside the chat: the connections by name only, with the way to the Bot's editor. */
+  compact?: boolean
 }) {
   const ref = useRef<HTMLElement>(null)
   const asks = useBotAccessAsks()
@@ -89,7 +93,7 @@ export function BotAccessSection({
             personalIdentity
             asRow
           />
-          {gmail?.grant && teamId && botId && (
+          {!compact && gmail?.grant && teamId && botId && (
             <BotGmailAccess
               teamId={teamId}
               botId={botId}
@@ -97,8 +101,13 @@ export function BotAccessSection({
               grant={gmail.grant}
             />
           )}
-          {teamId && botId && <MintlifyBotNotice teamId={teamId} botId={botId} />}
-          {teamId && botId && <BotConnectionPolicies teamId={teamId} botId={botId} />}
+          {teamId && botId && compact && <BotConnectionsSummary teamId={teamId} botId={botId} />}
+          {teamId && botId && !compact && (
+            <>
+              <MintlifyBotNotice teamId={teamId} botId={botId} />
+              <BotConnectionPolicies teamId={teamId} botId={botId} />
+            </>
+          )}
           {bypassControl && <BypassControlMenu bypassControl={bypassControl} hero={false} asRow />}
         </>
       ) : (

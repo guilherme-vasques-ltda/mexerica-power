@@ -82,14 +82,13 @@ export function createChatImageService({
   send = fetch,
   now = () => performance.now(),
   timeoutMs,
-  directOffers = (connections ?? metaImageConnection) &&
-    ((owner, scope, signal) =>
-      savedImageOffers(
-        { connections, send, googleAuthority, metaImageConnection },
-        owner,
-        scope,
-        signal,
-      )),
+  directOffers = (owner, scope, signal) =>
+    savedImageOffers(
+      { connections, send, googleAuthority, metaImageConnection },
+      owner,
+      scope,
+      signal,
+    ),
 }: ChatImageServiceOptions) {
   const pending = new Map<number, Job>()
   const active = new Map<number, Job>()

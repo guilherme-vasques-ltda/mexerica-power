@@ -4,9 +4,9 @@ import { agentConversations } from '@/lib/agent/db/shared'
 import { liveChannels } from '@/lib/agent/live-channels'
 import { activeRunForSession } from '@/lib/agent/run-admission'
 import { externalLinks, internal } from '@/mexerica/internal-audience'
+import { signedInOwnerPost } from '@/mexerica/notebooks/post'
 import { oneToOneChat } from '@/mexerica/one-to-one-chat'
 
-import { signedInOwnerPost } from './topic-turn'
 import { authorizedBot } from './turn-check'
 
 import type { PreviewToolContext } from '@/lib/claude-code-preview/preview-tool-context'

@@ -22,12 +22,24 @@ export function redirectNotice(redirectUri: string): string {
   return `<p class="dest">${browserCopy.oauth.returnsTo(escapeHtml(host))}</p>${warning}`
 }
 
+const hidden = (name: string, value: string) =>
+  `<input type="hidden" name="${name}" value="${escapeHtml(value)}" />`
+
+/** The authorize request, carried through the form so the POST validates it again. */
+const authorizeFields = (params: AuthorizeParams) =>
+  `${hidden('response_type', 'code')}
+    ${hidden('client_id', params.clientId)}
+    ${hidden('redirect_uri', params.redirectUri)}
+    ${hidden('state', params.state)}
+    ${hidden('scope', params.scope)}
+    ${hidden('code_challenge', params.codeChallenge)}
+    ${hidden('code_challenge_method', 'S256')}
+    ${hidden('resource', params.resource)}`
+
 export function consentPage(
   params: AuthorizeParams,
   opts: { clientName: string | null; error?: string },
 ): string {
-  const hidden = (name: string, value: string) =>
-    `<input type="hidden" name="${name}" value="${escapeHtml(value)}" />`
   const appName = escapeHtml(opts.clientName || browserCopy.oauth.appFallback)
   const errorHtml = opts.error ? `<p class="error">${escapeHtml(opts.error)}</p>` : ''
 
@@ -36,14 +48,7 @@ export function consentPage(
     title: browserCopy.oauth.title,
     heading: browserCopy.oauth.heading,
     body: `<p class="sub">${browserCopy.oauth.wantsAccess(appName)}</p>${redirectNotice(params.redirectUri)}${errorHtml}<div class="scope">${browserCopy.oauth.scope(escapeHtml(params.scope))}</div><form method="post" action="/oauth/authorize">
-    ${hidden('response_type', 'code')}
-    ${hidden('client_id', params.clientId)}
-    ${hidden('redirect_uri', params.redirectUri)}
-    ${hidden('state', params.state)}
-    ${hidden('scope', params.scope)}
-    ${hidden('code_challenge', params.codeChallenge)}
-    ${hidden('code_challenge_method', 'S256')}
-    ${hidden('resource', params.resource)}
+    ${authorizeFields(params)}
     <label for="email">${browserCopy.oauth.email}</label>
     <input id="email" name="email" type="email" autocomplete="email" required />
     <button type="button" class="secondary" id="send">${browserCopy.oauth.send}</button>
@@ -90,8 +95,6 @@ export function mfaPage(
   params: AuthorizeParams,
   opts: { clientName: string | null; mfaToken: string; error?: string },
 ): string {
-  const hidden = (name: string, value: string) =>
-    `<input type="hidden" name="${name}" value="${escapeHtml(value)}" />`
   const appName = escapeHtml(opts.clientName || browserCopy.oauth.appFallback)
   const errorHtml = opts.error ? `<p class="error">${escapeHtml(opts.error)}</p>` : ''
 
@@ -100,14 +103,7 @@ export function mfaPage(
     title: browserCopy.oauth.title,
     heading: browserCopy.oauth.heading,
     body: `<p class="sub">${browserCopy.oauth.wantsAccess(appName)}</p>${redirectNotice(params.redirectUri)}<div class="scope">${browserCopy.oauth.scope(escapeHtml(params.scope))}</div><p>${browserCopy.oauth.mfaInstructions}</p>${errorHtml}<form method="post" action="/oauth/authorize">
-    ${hidden('response_type', 'code')}
-    ${hidden('client_id', params.clientId)}
-    ${hidden('redirect_uri', params.redirectUri)}
-    ${hidden('state', params.state)}
-    ${hidden('scope', params.scope)}
-    ${hidden('code_challenge', params.codeChallenge)}
-    ${hidden('code_challenge_method', 'S256')}
-    ${hidden('resource', params.resource)}
+    ${authorizeFields(params)}
     ${hidden('mfa_token', opts.mfaToken)}
     <label for="mfa_code">${browserCopy.oauth.mfaCode}</label>
     <input id="mfa_code" name="mfa_code" type="text" autocomplete="one-time-code" autofocus required />
@@ -123,8 +119,6 @@ export function oneClickConsentPage(
   params: AuthorizeParams,
   opts: { clientName: string | null; email: string; consentToken: string },
 ): string {
-  const hidden = (name: string, value: string) =>
-    `<input type="hidden" name="${name}" value="${escapeHtml(value)}" />`
   const appName = escapeHtml(opts.clientName || browserCopy.oauth.appFallback)
 
   return browserPage({
@@ -132,14 +126,7 @@ export function oneClickConsentPage(
     title: browserCopy.oauth.title,
     heading: browserCopy.oauth.heading,
     body: `<p class="sub">${browserCopy.oauth.wantsAccess(appName)}</p>${redirectNotice(params.redirectUri)}<div class="scope">${browserCopy.oauth.scope(escapeHtml(params.scope))}</div><p class="who">${browserCopy.oauth.signedInAs(escapeHtml(opts.email))}</p><form method="post" action="/oauth/authorize">
-    ${hidden('response_type', 'code')}
-    ${hidden('client_id', params.clientId)}
-    ${hidden('redirect_uri', params.redirectUri)}
-    ${hidden('state', params.state)}
-    ${hidden('scope', params.scope)}
-    ${hidden('code_challenge', params.codeChallenge)}
-    ${hidden('code_challenge_method', 'S256')}
-    ${hidden('resource', params.resource)}
+    ${authorizeFields(params)}
     ${hidden('consent_token', opts.consentToken)}
     <button type="submit">${browserCopy.oauth.authorize}</button>
   </form><a class="switch" href="${signInAgainUrl(params)}">${browserCopy.oauth.switchAccount}</a>`,

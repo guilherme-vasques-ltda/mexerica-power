@@ -35,7 +35,6 @@ export const agentWordScenarios: Scenario[] = [
     },
   },
   {
-    // Batch 2 of #3250: the cards to add to the home page describe Bots and tasks.
     name: 'the home cards on offer never say agent',
     run: async (page) => {
       const stats = page.getByRole('button', { name: 'Stats', exact: true })
@@ -57,7 +56,6 @@ export const agentWordScenarios: Scenario[] = [
     },
   },
   {
-    // Batch 3 of #3250: Settings describe Bots, tasks and runtimes.
     name: 'Settings pages never say agent',
     // The e2e backend has no skills store, so the Skills page's list answers 503.
     expected: /Skills store is not configured|skills_store_unconfigured/,
@@ -67,7 +65,6 @@ export const agentWordScenarios: Scenario[] = [
 
       for (const [settings, section, shot] of [
         ['Team settings', 'Instructions', 'agent-words-team-instructions'],
-        // Batch 5: the team's skills, memories and audit log.
         ['Team settings', 'Skills', 'agent-words-team-skills'],
         ['Team settings', 'Memories', 'agent-words-team-memories'],
         ['Team settings', 'Audit log', 'agent-words-team-audit'],
@@ -103,7 +100,6 @@ export const agentWordScenarios: Scenario[] = [
     },
   },
   {
-    // Batch 4 of #3250: the Connectors list describes Nuphos, Bots and tasks.
     name: 'the Connectors list never says agent',
     run: async (page) => {
       await page.getByRole('button', { name: 'Connectors', exact: true }).click()

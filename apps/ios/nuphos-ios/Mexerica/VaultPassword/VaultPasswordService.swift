@@ -195,10 +195,10 @@ struct VaultPasswordService {
         try await syncNow(record, vaultKey, mine)
     }
 
-    /// One sync pass, when this iPhone keeps the record's Vault key. Unless `force`, a pass the lists show
+    /// One sync pass, when this iPhone keeps the record's Vault key. A pass the lists show
     /// has nothing to do (no device the Vault key endorses waits to be trusted, no item or entry to take in
     /// or wrap) reads no key and asks for no Face ID.
-    func sync(force: Bool = false) async throws {
+    func sync() async throws {
         guard let record = try await d.routes.record(), d.keptPublicKey() == record.publicKey,
               let ownId = d.ownId() else { return }
         let listed = try await d.devices()
@@ -207,20 +207,13 @@ struct VaultPasswordService {
             d.forgetKey()
             return
         }
-        if !force {
-            let waiting = record.endorsements.contains { endorsement in
-                listed.contains {
-                    $0.id == endorsement.deviceId && $0.id != ownId && $0.state == .enrolled && $0.computer != true && !d.isTrusted($0)
-                }
+        let waiting = record.endorsements.contains { endorsement in
+            listed.contains {
+                $0.id == endorsement.deviceId && $0.id != ownId && $0.state == .enrolled && $0.computer != true && !d.isTrusted($0)
             }
-            if !waiting, try await !d.pending(ownId, try await d.routes.wraps()) { return }
         }
+        if !waiting, try await !d.pending(ownId, try await d.routes.wraps()) { return }
         guard let key = try await held(record) else { return }
         try await syncNow(record, key, try await own())
     }
-
-    /// Erases the kept Vault key: this iPhone forgot its own key or left the Vault.
-    func forget() { d.forgetKey() }
-
-    func newRecoveryKey() -> String { VaultPasswordCrypto.newRecoveryKey() }
 }

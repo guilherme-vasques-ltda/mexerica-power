@@ -35,7 +35,7 @@ mock.module('../../api', () => ({
 }))
 mock.module('../../components/ui/toast', () => ({
   toastManager: { close: () => {} },
-  toast: { apiError: () => {}, error: () => {} },
+  toast: { apiError: () => {}, error: () => {}, success: () => {} },
 }))
 mock.module('../../components/agent/BotAvatarImage', () => ({ BotAvatarImage: () => null }))
 mock.module('../../components/agent/useTeamDirectory', () => ({
@@ -65,6 +65,20 @@ let fromPackage = false
 Reflect.set(dom, 'api', {
   mexericaPublicBotsAvailable: async () => true,
   mexericaInstructionReviewOffered: async () => false,
+  mexericaInstructionVersionsOffered: async () => true,
+  mexericaInstructionVersions: async () => [
+    { revision: 2, source: 'person' },
+    { revision: 1, source: 'earlier' },
+  ],
+  mexericaInstructionVersion: async ({ revision }: { revision: number }) => ({
+    revision,
+    instructions: revision === 1 ? 'Be formal.' : 'Be brief.',
+  }),
+  mexericaRestoreInstructions: async (request: object) => {
+    calls.push(['restore', request])
+
+    return { instructions: 'Be formal.', revision: 3 }
+  },
   mexericaBotPackages: async () => [{ id: 'reviewer' }],
   mexericaBotPackagesRequest: async (_method: string, path: string) => {
     if (path.endsWith('/capabilities'))
@@ -376,6 +390,35 @@ test('a Bot whose notebook the server does not list shows none, never another on
   assert.equal(
     reads.some(({ op }) => op === 'entries'),
     false,
+  )
+  await editor.unmount()
+})
+
+test('restoring an earlier text keeps the other edits and leaves no old text to save', async () => {
+  const editor = await render()
+
+  await editor.type(editor.name(), 'Pipoca')
+  await editor.tab('Instructions')
+  await editor.type(editor.text(), 'Be loud.')
+  await editor.press('Versions')
+  assert.equal(editor.button('Restore version')?.disabled, true, 'an unsaved text is not lost')
+  await editor.press('Close')
+  await editor.type(editor.text(), 'Be brief.')
+  await editor.press('Versions')
+  await editor.press('Restore version')
+  await editor.press('Restore')
+  assert.deepEqual(calls, [
+    ['restore', { teamId: 'team-1', sessionId: 'bot-1', revision: 1, expectedRevision: 2 }],
+  ])
+  await editor.show({ instructions: 'Be formal.' })
+  assert.equal(editor.text().value, 'Be formal.')
+  assert.equal(editor.name().value, 'Pipoca', 'the name being edited is still there')
+  calls.length = 0
+  await editor.press('Save')
+  assert.deepEqual(
+    calls.map(([call]) => call),
+    ['rename'],
+    'only the name was left to save',
   )
   await editor.unmount()
 })

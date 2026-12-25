@@ -12,9 +12,7 @@ import type { TeamAuthVariables } from '@/middleware/auth'
 import type { DashboardPanelAlert } from '@/models'
 import type { Hono } from 'hono'
 
-// ---------------------------------------------------------------------------
 // Alerts (per-panel, Grafana-style; evaluated after each complete snapshot)
-// ---------------------------------------------------------------------------
 
 /** Discord webhook URLs and email recipient lists are delivery secrets; only
  *  editors/admins (who can also set them) see them in full. Read-only viewers

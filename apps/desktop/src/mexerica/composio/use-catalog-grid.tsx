@@ -206,12 +206,20 @@ export function useCatalogGrid({
   const feed = catalogFeed({ source, services, ...tabs, order, picked })
 
   const accountsOf = (slug: string) => connections.filter(({ toolkit }) => toolkit === slug)
-  const connect = (slug: string, authState: CatalogAuthState, bots?: BotAccessChoice) =>
-    start.mutate({
-      toolkit: slug,
-      ...(authState === 'personal_key' ? { key: true as const } : {}),
-      ...(bots ? { bots } : {}),
-    })
+  const connect = (
+    slug: string,
+    authState: CatalogAuthState,
+    bots?: BotAccessChoice,
+    onStarted?: () => void,
+  ) =>
+    start.mutate(
+      {
+        toolkit: slug,
+        ...(authState === 'personal_key' ? { key: true as const } : {}),
+        ...(bots ? { bots } : {}),
+      },
+      { onSuccess: onStarted },
+    )
   /** A click only opens the service's page; connecting is asked for there. */
   const open = (service: Pick<Service, 'slug' | 'name' | 'authState'>) =>
     setDetail({ slug: service.slug, name: service.name, key: service.authState === 'personal_key' })

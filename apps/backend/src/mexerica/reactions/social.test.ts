@@ -1,7 +1,8 @@
 import { describe, expect, test } from 'bun:test'
 
-import { GREETING_WINDOW_MS, reactInsteadOfTurn, socialReaction } from './social'
+import { GREETING_WINDOW_MS, reactInsteadOfTurn } from './social'
 import { reactInChannelInstead } from './social-channel'
+import { socialReaction } from './social-phrases'
 
 import type { ReactionPreferenceStore } from './preference-store'
 import type { SocialDeps, SocialTurn } from './social'

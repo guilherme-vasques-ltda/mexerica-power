@@ -29,9 +29,8 @@ export function mergeReloadedDrafts(
   current: Record<string, ContainerEnvDraft>,
   containers: DeploymentEnvContainer[],
   nextDrafts: Record<string, ContainerEnvDraft>,
-  preferredKey?: string | null,
+  preferredKey: string,
 ): Record<string, ContainerEnvDraft> {
-  if (!preferredKey) return nextDrafts
   const mergedDrafts: Record<string, ContainerEnvDraft> = {}
 
   for (const container of containers) {
@@ -46,9 +45,9 @@ export function mergeReloadedDrafts(
 export function pickSelectedKey(
   current: string | null,
   keys: string[],
-  preferredKey?: string | null,
+  preferredKey: string,
 ): string | null {
-  if (preferredKey && keys.includes(preferredKey)) return preferredKey
+  if (keys.includes(preferredKey)) return preferredKey
   if (current && keys.includes(current)) return current
 
   return keys[0] ?? null

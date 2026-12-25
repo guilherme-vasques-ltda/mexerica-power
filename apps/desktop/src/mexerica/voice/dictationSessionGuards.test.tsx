@@ -88,6 +88,7 @@ Object.defineProperty(globalThis, 'AudioContext', { configurable: true, value: F
 Object.defineProperty(globalThis, 'MediaRecorder', { configurable: true, value: FakeMediaRecorder })
 
 mock.module('../../components/ui/toast', () => ({
+  toastManager: { close: () => {} },
   toast: {
     info: () => {},
     error: (_title: string, description?: string) => errors.push(description ?? ''),

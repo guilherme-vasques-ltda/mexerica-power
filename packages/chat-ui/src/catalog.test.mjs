@@ -14,7 +14,6 @@ import {
   MAX_TABLE_COLUMNS,
   MAX_TABLE_ROWS,
   MAX_TITLE_LENGTH,
-  buildEnvelopeSchema,
   createBlockDefinition,
   createCatalog,
   fallbackOf,
@@ -23,8 +22,6 @@ import {
   isSafeHttpsUrl,
   isSafeUrl,
   parseBlock,
-  parseBlockId,
-  parseBlocks,
   toMarkdown,
   fitMapView,
   MAP_SIZE,
@@ -153,9 +150,6 @@ describe('@mexerica/chat-ui catalog metadata and registry', () => {
       'status-list@1',
     ])
     assert.equal(formatBlockId('info-card', 1), 'info-card@1')
-    assert.deepEqual(parseBlockId('data-table@1'), { type: 'data-table', version: 1 })
-    assert.equal(parseBlockId('bad_id'), null)
-    assert.equal(parseBlockId('callout@0'), null)
   })
 
   test('supports registering new block types in an open catalog', () => {
@@ -178,20 +172,6 @@ describe('@mexerica/chat-ui catalog metadata and registry', () => {
     if (parsed.ok) {
       assert.equal(extended.toMarkdown(parsed.block), 'Note: Exemplo aberto')
     }
-  })
-
-  test('buildEnvelopeSchema filters by client capability IDs', () => {
-    const subset = buildEnvelopeSchema(['callout@1', 'sources@1'])
-    assert.equal(subset.safeParse(VALID_CALLOUT).success, true)
-    assert.equal(subset.safeParse(VALID_SOURCES).success, true)
-    assert.equal(subset.safeParse(VALID_INFO_CARD).success, false)
-
-    const single = buildEnvelopeSchema(['info-card@1'])
-    assert.equal(single.safeParse(VALID_INFO_CARD).success, true)
-    assert.equal(single.safeParse(VALID_CALLOUT).success, false)
-
-    const empty = buildEnvelopeSchema([])
-    assert.equal(empty.safeParse(VALID_CALLOUT).success, false)
   })
 })
 
@@ -445,20 +425,6 @@ describe('parseBlock rejections and hard limits', () => {
       ['callout@1', 'sources@1'],
     )
     assert.deepEqual(filterCatalogIds('not-an-array'), [])
-  })
-
-  test('parseBlocks enforces the 10-block-per-message limit', () => {
-    const ten = Array.from({ length: MAX_BLOCKS_PER_MESSAGE }, () => VALID_CALLOUT)
-    const okTen = parseBlocks(ten)
-    assert.equal(okTen.ok, true)
-    if (okTen.ok) {
-      assert.equal(okTen.blocks.length, MAX_BLOCKS_PER_MESSAGE)
-    }
-
-    const eleven = [...ten, VALID_CALLOUT]
-    const overLimit = parseBlocks(eleven)
-    assert.equal(overLimit.ok, false)
-    assert.match(overLimit.reason, /maximum of 10 UI blocks/i)
   })
 
   test('rejects reserved prototype keys in data-table column definitions', () => {

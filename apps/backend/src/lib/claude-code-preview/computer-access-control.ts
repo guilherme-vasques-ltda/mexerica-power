@@ -19,7 +19,6 @@ import { agentDevices } from '@/lib/agent/devices/store'
 import { AppError } from '@/lib/errors'
 import { setLocalComputerAccess } from '@/mexerica/computer-access/instances-access'
 
-import type { DeviceAccessDeps } from '@/lib/agent/devices/box-access'
 import type { ComputerAccess } from '@/lib/agent/devices/computer-access'
 import type { AgentDevice } from '@/lib/agent/devices/store'
 
@@ -100,8 +99,6 @@ export async function setComputerAccess(
 
   return now
 }
-
-export type { DeviceAccessDeps }
 
 /**
  * The emergency stop's cut (MEP-393): closes what this actor has open on the conversation

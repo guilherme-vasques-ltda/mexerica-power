@@ -2,12 +2,7 @@ import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import test from 'node:test'
 
-import {
-  DELIVERABLE_KINDS,
-  DELIVERABLE_LIMITS,
-  deliverablesRequest,
-  isDeliverablesOperation,
-} from './contract.ts'
+import { DELIVERABLE_LIMITS, deliverablesRequest, isDeliverablesOperation } from './contract.ts'
 import { parseDeliverable, parseDeliverableAnswer, parseDeliverableList } from './parse.ts'
 
 import type { Deliverable, DeliverablesOperation } from './contract.ts'
@@ -182,7 +177,6 @@ test('every deliverable route the app asks for is one the server declares', asyn
 
     assert.ok(route in declared, route)
   }
-  assert.equal(DELIVERABLE_KINDS.length, 6)
 })
 
 test('a deliverable reads back and unknown fields are ignored, never kept', () => {

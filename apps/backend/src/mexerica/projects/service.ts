@@ -2,10 +2,13 @@
 import { randomUUID } from 'node:crypto'
 
 import { AppError } from '@/lib/errors'
+import { logError } from '@/lib/observability'
 
 import { canCreateProject, canEditProject, canSeeProject } from './access'
+import { finishDeletion } from './deletion'
 import { folderFor, homeFolder, keptRepos } from './schema'
 
+import type { ProjectDeletions } from './deletion'
 import type { CreateProject, ProjectDoc, UpdateProject } from './schema'
 import type { ProjectStore } from './store'
 import type { NuphosTeamRole } from '@/lib/identity/types'
@@ -21,6 +24,12 @@ export type ProjectDeps = {
   keepAreaOfViewers?: (project: ProjectDoc) => Promise<void>
   /** Drops a deleted project's notebook (MEP-501). */
   removeNotes?: (teamId: string, projectId: string) => Promise<void>
+  /** A renamed project's Bot takes the new name (MEP-1974). */
+  renameBot?: (project: ProjectDoc, before: string) => Promise<void>
+  /** A deleted project lets its Bot go, archived (MEP-1974). */
+  releaseBot?: (teamId: string, projectId: string, userId: string) => Promise<void>
+  /** What was asked to go and is not all gone yet (MEP-1974). */
+  deletions?: ProjectDeletions
 }
 
 export function serializeProject(doc: ProjectDoc, actor: ProjectActor) {
@@ -32,6 +41,8 @@ export function serializeProject(doc: ProjectDoc, actor: ProjectActor) {
     ...(doc.driveFolder !== undefined ? { driveFolder: doc.driveFolder } : {}),
     repos: doc.repos.map((repo) => ({ ...repo, useWithBots: repo.useWithBots !== false })),
     instructions: doc.instructions,
+    // Its maker's alone, drafts too, whoever else sees the project (MEP-1974).
+    ...(doc.createdBy === actor.userId ? { rules: doc.rules ?? [] } : {}),
     visibility: doc.visibility,
     memberIds: doc.visibility === 'members' ? doc.memberIds : [],
     createdBy: doc.createdBy,
@@ -79,14 +90,20 @@ export async function createProject(deps: ProjectDeps, actor: ProjectActor, inpu
     input.visibility === 'members' ? await checkedMembers(deps, actor.teamId, input.memberIds) : []
   const base = folderFor(input.name)
   const now = deps.now()
+  // Every name with no Latin letter gives the same folder, so past the numbers one is made up.
+  const folders = [
+    base,
+    ...Array.from({ length: 19 }, (_, n) => `${base}-${String(n + 2)}`),
+    `${base}-${randomUUID().slice(0, 8)}`,
+  ]
 
-  for (let n = 1; n <= 20; n++) {
+  for (const folder of folders) {
     const doc: ProjectDoc = {
       _id: randomUUID(),
       teamId: actor.teamId,
       name: input.name,
       ...(input.category !== undefined ? { category: input.category } : {}),
-      folder: n === 1 ? base : `${base}-${String(n)}`,
+      folder,
       ...(input.driveFolder !== undefined ? { driveFolder: input.driveFolder } : {}),
       repos: keptRepos(input.repos),
       instructions: input.instructions,
@@ -113,6 +130,8 @@ export async function updateProject(
 
   if (!canEditProject(current, actor.userId, actor.role))
     throw new AppError(403, 'forbidden', 'Only its maker or an administrator changes a project')
+  if (input.rules && current.createdBy !== actor.userId)
+    throw new AppError(403, 'forbidden', 'Only its maker changes a project’s rules')
   const { expectedRevision, memberIds, repos, ...rest } = input
   const visibility = rest.visibility ?? current.visibility
   const members =
@@ -134,15 +153,30 @@ export async function updateProject(
   if (!saved)
     throw new AppError(409, 'project_changed', 'The project changed elsewhere; refresh and retry')
   await deps.keepAreaOfViewers?.(saved)
+  await deps.renameBot?.(saved, current.name)
 
   return saved
 }
 
 export async function deleteProject(deps: ProjectDeps, actor: ProjectActor, id: string) {
+  const { teamId, userId } = actor
+  const halfway = await deps.deletions?.find(teamId, id)
+
+  // Whoever deleted it asks again after a failure: the project is gone, the rest may not be.
+  if (halfway?.userId === userId && !(await deps.store.get(teamId, id)))
+    return finishDeletion(deps, halfway)
   const current = await readProject(deps, actor, id)
 
   if (!canEditProject(current, actor.userId, actor.role))
     throw new AppError(403, 'forbidden', 'Only its maker or an administrator deletes a project')
-  await deps.store.remove(actor.teamId, id)
-  await deps.removeNotes?.(actor.teamId, id)
+  const deletion = { _id: id, teamId, userId, at: deps.now() }
+
+  await deps.deletions?.begin(deletion)
+  try {
+    await finishDeletion(deps, deletion)
+  } catch (error) {
+    // Written down and already gone from the person's list, it is finished by the sweep.
+    if (!deps.deletions || (await deps.store.get(teamId, id))) throw error
+    logError('mexerica.projects.deletion_failed', error, { team_id: teamId })
+  }
 }

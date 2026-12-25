@@ -11,6 +11,10 @@ nonisolated enum BotFolderAsk: Identifiable, Equatable, Sendable {
     case deleteFolder(String)
     case renameFile(StoredFile)
     case moveFile(StoredFile)
+    case trashFile(StoredFile)
+    case renameDocument(DriveEntry)
+    case moveDocument(DriveEntry)
+    case archiveDocument(DriveEntry)
 
     var id: String {
         switch self {
@@ -20,6 +24,10 @@ nonisolated enum BotFolderAsk: Identifiable, Equatable, Sendable {
         case .deleteFolder(let path): "delete-\(path)"
         case .renameFile(let file): "rename-file-\(file.id)"
         case .moveFile(let file): "move-file-\(file.id)"
+        case .trashFile(let file): "trash-file-\(file.id)"
+        case .renameDocument(let document): "rename-document-\(document.id)"
+        case .moveDocument(let document): "move-document-\(document.id)"
+        case .archiveDocument(let document): "archive-document-\(document.id)"
         }
     }
 
@@ -28,18 +36,21 @@ nonisolated enum BotFolderAsk: Identifiable, Equatable, Sendable {
         switch self {
         case .create: ""
         case .renameFolder(let path), .moveFolder(let path), .deleteFolder(let path): botPathName(path)
-        case .renameFile(let file), .moveFile(let file): file.name
+        case .renameFile(let file), .moveFile(let file), .trashFile(let file): file.name
+        case .renameDocument(let document), .moveDocument(let document), .archiveDocument(let document): document.title
         }
     }
 
-    /// Where it may be moved to; nil is the list of the Bot's folders, which holds nothing itself.
-    func canMove(to folder: String?) -> Bool {
+    /// Where it may be moved to; nil is the list of the Bot's folders, which holds nothing itself. The [drive] takes it anywhere.
+    func canMove(to folder: String?, drive: Bool = false) -> Bool {
         guard let folder else { return false }
         switch self {
         case .moveFile(let file):
-            return folder != file.folder && botUploadFolderAllowed(folder)
+            return folder != file.folder && (drive || botUploadFolderAllowed(folder))
+        case .moveDocument(let document):
+            return folder != document.folder
         case .moveFolder(let path):
-            return (folder == botFolderRoot || folder.hasPrefix(botFolderRoot + "/"))
+            return (drive || folder == botFolderRoot || folder.hasPrefix(botFolderRoot + "/"))
                 && folder != botPathParent(path) && !(folder + "/").hasPrefix(path + "/")
         default:
             return false
@@ -50,9 +61,13 @@ nonisolated enum BotFolderAsk: Identifiable, Equatable, Sendable {
 nonisolated func botPathName(_ path: String) -> String { path.split(separator: "/").last.map(String.init) ?? "" }
 nonisolated func botPathParent(_ path: String) -> String { path.split(separator: "/").dropLast().joined(separator: "/") }
 
-/// Where a folder can be made or changed: only on a server that says so, and only under "gerados".
-nonisolated func botCanHoldFolders(_ place: String?, canWrite: Bool, capabilities: StorageCapabilities) -> Bool {
+/// [name] inside [folder], where "" is the top of the Drive.
+nonisolated func botPathIn(_ folder: String, _ name: String) -> String { folder.isEmpty ? name : "\(folder)/\(name)" }
+
+/// Where a folder can be made or changed: only on a server that says so, and in a Bot's files only under "gerados".
+nonisolated func botCanHoldFolders(_ place: String?, canWrite: Bool, capabilities: StorageCapabilities, drive: Bool = false) -> Bool {
     guard capabilities.folders, canWrite, let parts = place?.split(separator: "/") else { return false }
+    if drive { return parts.count < 8 }
     return parts.first.map(String.init) == botFolderRoot && parts.count < 8
 }
 
@@ -67,7 +82,7 @@ nonisolated func botValidName(_ typed: String) -> String? {
 
 nonisolated extension BotStorageAPI {
     private func change(_ method: String, _ rest: String, _ body: [String: Any]) async throws {
-        let (path, query) = try BotStoragePaths.at(bot: bot, teamId: teamId, rest)
+        let (path, query) = try at(rest)
         guard let url = BotStoragePaths.url(base, path, query) else { throw URLError(.badURL) }
         let request = Self.request(url, method: method, token: token, clientHeader: clientHeader, consentVersion: consentVersion)
         _ = try await Self.send(session, Self.json(request, body))
@@ -81,7 +96,7 @@ nonisolated extension BotStorageAPI {
 
     /// Its files go to the trash and its documents are archived.
     func deleteFolder(_ folder: String) async throws {
-        let (path, query) = try BotStoragePaths.at(bot: bot, teamId: teamId, "folders", [("folder", folder)])
+        let (path, query) = try at("folders", [("folder", folder)])
         guard let url = BotStoragePaths.url(base, path, query) else { throw URLError(.badURL) }
         _ = try await Self.send(session, Self.request(url, method: "DELETE", token: token, clientHeader: clientHeader, consentVersion: consentVersion))
     }
@@ -89,12 +104,16 @@ nonisolated extension BotStorageAPI {
     /// Does what was asked, with the new `name` or the chosen `folder`.
     func perform(_ ask: BotFolderAsk, name: String = "", folder: String = "") async throws {
         switch ask {
-        case .create(let inside): try await createFolder("\(inside)/\(name)")
-        case .renameFolder(let path): try await renameFolder(path, to: "\(botPathParent(path))/\(name)")
-        case .moveFolder(let path): try await renameFolder(path, to: "\(folder)/\(botPathName(path))")
+        case .create(let inside): try await createFolder(botPathIn(inside, name))
+        case .renameFolder(let path): try await renameFolder(path, to: botPathIn(botPathParent(path), name))
+        case .moveFolder(let path): try await renameFolder(path, to: botPathIn(folder, botPathName(path)))
         case .deleteFolder(let path): try await deleteFolder(path)
         case .renameFile(let file): try await renameFile(file.id, name: name)
         case .moveFile(let file): try await moveFile(file.id, folder: folder)
+        case .trashFile(let file): try await trash(file.id)
+        case .renameDocument(let document): try await changeDocument(document.id, title: name)
+        case .moveDocument(let document): try await changeDocument(document.id, folder: folder)
+        case .archiveDocument(let document): try await setArchived(document.id, true)
         }
     }
 }

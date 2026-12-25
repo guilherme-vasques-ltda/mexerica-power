@@ -23,11 +23,6 @@ export type WorkflowSnapshot = Pick<
   'stages' | 'maxAttemptsPerStage' | 'maxTokensPerRun' | 'sessionId' | 'createdBy'
 >
 
-export type WorkflowTrigger = {
-  kind: 'manual' | 'trigger' | 'webhook'
-  ref?: string
-}
-
 export type WorkflowRun = {
   _id: ObjectId
   teamId: string
@@ -68,7 +63,6 @@ export type WorkflowRun = {
   startedBy: string
   /** Someone other than the workflow's creator moved the run, or may have: its steps are not only theirs. */
   askedByOthers?: true
-  trigger: WorkflowTrigger
   history: RunHistoryEntry[]
   version: number
   reason?: string

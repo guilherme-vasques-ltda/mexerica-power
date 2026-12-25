@@ -32,16 +32,6 @@ class FakeCollection {
       sort: () => ({ toArray: async () => rows }),
     }
   }
-
-  async deleteMany(filter: Record<string, unknown>) {
-    this.docs = this.docs.filter(
-      (doc) => !Object.entries(filter).every(([key, value]) => doc[key] === value),
-    )
-  }
-
-  async createIndex() {
-    return 'index'
-  }
 }
 
 const collection = new FakeCollection()
@@ -50,12 +40,8 @@ useDb({
   db: (() => ({ collection: () => collection })) as unknown as typeof dbActual.db,
 })
 
-const {
-  mergePreviewMemoryActivity,
-  purgeConversationPreviewMemoryActivity,
-  recordPreviewMemoryActivity,
-  setupPreviewMemoryActivityIndexes,
-} = await import('./preview-activity-store')
+const { mergePreviewMemoryActivity, recordPreviewMemoryActivity } =
+  await import('./preview-activity-store')
 
 describe('preview memory activity store', () => {
   beforeEach(() => {
@@ -100,16 +86,5 @@ describe('preview memory activity store', () => {
     expect(acc.view().fetchedIds).toEqual(['memory-1'])
     expect(acc.view().fetchedLabels.get('memory-1')).toBe('Switched t3 to m7i-flex')
     expect(frames).toEqual([])
-  })
-
-  test('supports setup and conversation erasure', async () => {
-    await recordPreviewMemoryActivity('session-1', 'request-1', 'fetched', {
-      id: 'memory-1',
-      scope: 'personal',
-    })
-    await setupPreviewMemoryActivityIndexes()
-    await purgeConversationPreviewMemoryActivity('session-1')
-
-    expect(collection.docs).toEqual([])
   })
 })

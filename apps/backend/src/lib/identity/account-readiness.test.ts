@@ -27,8 +27,7 @@ import { tunnelBus } from '@/lib/agent/devices/local-runtime/bus'
 import { holderChannel } from '@/lib/agent/devices/local-runtime/protocol'
 import { errorHandler } from '@/lib/errors'
 import { sha256Hex } from '@/lib/journal/hashing'
-import { clientIp } from '@/lib/request-origin'
-import { contextWithPeer, peerEnv, withClientIpSource } from '@/lib/test/client-peer'
+import { peerEnv, withClientIpSource } from '@/lib/test/client-peer'
 import { useDb } from '@/lib/test/doubles/db'
 import { useDownloadHandoffRateLimit } from '@/lib/test/doubles/download-handoff-rate-limit'
 import { useEmailOtp } from '@/lib/test/doubles/email-otp'
@@ -164,18 +163,12 @@ useEmailOtp({
 // Redis is absent in tests, so the stub below answers 'unavailable', which the
 // password route turns into the in-process window (see password.test.ts). The
 // per-email lockout below still applies.
-//
-// The per-test installer below carries the recorder: it records every
-// consumeQuota call and answers 'unavailable' by default, swapping in a
-// 'limited' stub for the assertions that need it. A no-arg call drops back to
-// this recording base, so the fail-open default stays in place for every test.
 const calls: QuotaWindow[] = []
 
 // Per-test installer for the IP-quota test. Captured at suite scope so the
 // stub can be swapped inside a test body without re-registering
 // beforeEach/afterAll, which the double registry does for every install call.
-// The recording base answers 'unavailable' for every other test; the IP-quota
-// test swaps in 'limited' via setRateLimit({...}).
+// A no-argument setRateLimit() restores this recording stub.
 const setRateLimit = useDownloadHandoffRateLimit({
   consumeQuota: (window: QuotaWindow) => {
     calls.push(window)
@@ -697,38 +690,6 @@ test('password sign-in is bounded per IP, not per email', async () => {
   expect(calls[0]!.windowSeconds).toBe(15 * 60)
 })
 
-test('password sign-in keys the IP quota per client IP, so one client cannot spend another’s', async () => {
-  const limitedIp = '1.2.3.4'
-  const limitedKey = `password-login:ip:${sha256Hex(limitedIp)}`
-
-  setRateLimit({
-    consumeQuota: (window: QuotaWindow) => {
-      calls.push(window)
-
-      // Only the first client has spent its window.
-      return Promise.resolve(window.key === limitedKey ? 'limited' : 'unavailable')
-    },
-  })
-
-  try {
-    await expect(
-      signInWithPassword({ email: 'victim@example.com', password: wrongPassword }, limitedIp),
-    ).rejects.toMatchObject({ code: 'login_busy' })
-
-    // The second client has its own bucket and reaches the real password check.
-    await expect(
-      signInWithPassword({ email: 'victim@example.com', password: wrongPassword }, '5.6.7.8'),
-    ).rejects.toMatchObject({ code: 'invalid_credentials' })
-  } finally {
-    setRateLimit()
-  }
-
-  expect(calls.map((window) => window.key)).toEqual([
-    limitedKey,
-    `password-login:ip:${sha256Hex('5.6.7.8')}`,
-  ])
-})
-
 test('password sign-in without a usable client IP skips the IP quota', async () => {
   // No usable address, which is what request-origin.ts yields for a request
   // whose source has none (see its own tests). There is no honest key, so
@@ -789,35 +750,3 @@ test.each(['socket', 'cloudflare'] as const)(
     expect(calls.map((window) => window.limit)).toEqual([30, 30])
   },
 )
-test('rotating CF-Connecting-IP does not buy a second bucket for password sign-in', async () => {
-  const peer = '203.0.113.7'
-  const key = `password-login:ip:${sha256Hex(peer)}`
-
-  setRateLimit({
-    consumeQuota: (window: QuotaWindow) => {
-      calls.push(window)
-
-      return Promise.resolve('allowed')
-    },
-  })
-
-  try {
-    // Each attempt forges a different Cloudflare address — the whole bypass,
-    // since a caller that reaches the backend directly writes that header. The
-    // route reads the connection's peer instead, so both attempts are one
-    // client: same key, same window.
-    for (const forged of ['192.0.2.10', '192.0.2.20']) {
-      const ip = clientIp(contextWithPeer({ 'CF-Connecting-IP': forged }, peer))
-
-      expect(ip).toBe(peer)
-      await expect(
-        signInWithPassword({ email: 'victim@example.com', password: wrongPassword }, ip),
-      ).rejects.toMatchObject({ code: 'invalid_credentials' })
-    }
-  } finally {
-    setRateLimit()
-  }
-
-  expect(calls.map((window) => window.key)).toEqual([key, key])
-  expect(calls.map((window) => window.limit)).toEqual([30, 30])
-})

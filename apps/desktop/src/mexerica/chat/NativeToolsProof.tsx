@@ -65,20 +65,18 @@ const TONES: Record<NativeToolsStatus, { Icon: typeof Check; tone: string }> = {
   api: { Icon: X, tone: 'text-error' },
 }
 
-export function Proof({
+function Proof({
   profile,
   model,
   teamId,
   chatId,
-  defaultOpen = false,
 }: {
   profile: Profile
   model: string
   teamId: string
   chatId: string
-  defaultOpen?: boolean
 }) {
-  const [open, setOpen] = useState(defaultOpen)
+  const [open, setOpen] = useState(false)
   const label = t('Test tools')
 
   return (

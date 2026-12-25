@@ -28,7 +28,6 @@ final class BotMentionUITests: XCTestCase {
         let other = app.buttons["Sign-in helper"]
         let offered = other.waitForExistence(timeout: 10)
         shot("bot-chat-mention-list")
-        if ProcessInfo.processInfo.environment["NUPHOS_EVIDENCE_BASELINE"] == "1" { return }
         XCTAssertTrue(offered, "`@` in a Bot's chat does not offer the other Bot")
 
         other.tap()

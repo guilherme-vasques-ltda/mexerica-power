@@ -1,8 +1,7 @@
 // A Box whose machine instabox is still pausing (#4094): its owner hears so, and it stays.
-import { randomUUID } from 'node:crypto'
 import { join } from 'node:path'
 
-import { boxRow, me } from './box-scenarios.ts'
+import { makeBox } from './box-scenarios.ts'
 import { instaboxMachines } from './instabox-stub.ts'
 import { artifacts } from './processes.ts'
 import { openComputers } from './ui.ts'
@@ -19,26 +18,8 @@ export const boxBusyScenarios: Scenario[] = [
     // The refused delete is its 409, as it should be.
     expected: /box_busy|still pausing/,
     run: async (page, stack) => {
-      const deviceId = randomUUID()
-      const sandboxId = `m_e2e_${deviceId.slice(0, 8)}`
-      const label = `E2E Box ${deviceId.slice(0, 8)}`
-      const userId = await me(stack)
+      const { sandboxId, label, remove } = await makeBox(stack, {}, { pausing: true })
 
-      instaboxMachines.set(sandboxId, {
-        id: sandboxId,
-        state: 'running',
-        operations: [],
-        pausing: true,
-      })
-      boxRow(stack.mongoUri, {
-        userId,
-        deviceId,
-        label,
-        platform: 'linux',
-        allowLocalExec: true,
-        box: { provider: 'instabox', sandboxId, teamId: stack.teamId, createdBy: userId },
-        access: [{ teamId: stack.teamId, everyone: false, userIds: [], managerIds: [] }],
-      })
       try {
         await openComputers(page)
         const card = page.getByText(label, { exact: true })
@@ -58,8 +39,7 @@ export const boxBusyScenarios: Scenario[] = [
         if (!instaboxMachines.has(sandboxId)) throw new Error('Its machine went')
         await page.getByText('Back to app', { exact: true }).click()
       } finally {
-        boxRow(stack.mongoUri, { remove: deviceId })
-        instaboxMachines.delete(sandboxId)
+        remove()
       }
     },
   },

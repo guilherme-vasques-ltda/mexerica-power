@@ -5,10 +5,9 @@
 // adapter's contract under test: full delegation, and the internal 'gene'
 // vocabulary NEVER crossing the SPI boundary.
 
-import { afterAll, beforeEach, describe, expect, mock, test } from 'bun:test'
+import { beforeEach, describe, expect, test } from 'bun:test'
 import { ObjectId } from 'mongodb'
 
-import * as configActual from '@/config'
 import { useDb } from '@/lib/test/doubles/db'
 import { useIdentity } from '@/lib/test/doubles/identity'
 
@@ -20,37 +19,7 @@ import type {
   MemoryToolContext,
   MemoryViewer,
 } from './types'
-import type * as dbActual from '@/lib/db'
-import type * as identityActual from '@/lib/identity'
 import type { ClientSession } from 'mongodb'
-
-// ── Config: mutable agent overrides behind a frozen-config facade ──────────
-// Snapshot the REAL values eagerly: configActual is a live binding that points
-// at the mock once installed — referencing it inside the getter would recurse.
-// Eager namespace snapshots for post-suite restore: once mock.module installs,
-// the `*Actual` live bindings point AT the mock — spreading them later would
-// re-capture the mock. bun runs every test file in one process, so a mock of
-// a shared module (config) leaks into files that need the real one.
-// afterAll below re-mocks each specifier with these
-// snapshots to undo the pollution.
-const configModuleSnapshot = { ...configActual }
-
-afterAll(async () => {
-  await mock.module('@/config', () => configModuleSnapshot)
-})
-const realAgent = { ...configActual.config.agent }
-const realConfig = { ...configActual.config }
-const agentOverrides: Record<string, unknown> = {}
-
-await mock.module('@/config', () => ({
-  ...configActual,
-  config: {
-    ...realConfig,
-    get agent() {
-      return { ...realAgent, ...agentOverrides }
-    },
-  },
-}))
 
 // ── Identity: mutable membership role ──────────────────────────────────────
 let membershipRole: 'ADMINISTRATOR' | 'EDITOR' | 'VIEWER' | null = 'EDITOR'
@@ -358,30 +327,10 @@ beforeEach(() => {
     c.docs = []
   })
   membershipRole = 'EDITOR'
-  for (const key of Object.keys(agentOverrides)) delete agentOverrides[key]
 })
 
 describe('provider surface', () => {
-  test('meta, prefix, storage descriptor, availability, capability absences', async () => {
-    expect(nativeMemoryProvider.meta).toEqual({
-      id: 'native',
-      displayName: 'Nuphos Memory',
-      dataResidency: 'local',
-      spiVersion: 1,
-    })
-    expect(nativeMemoryProvider.collectionPrefix).toBe('memory_native_')
-    expect(nativeMemoryProvider.storageDescriptor?.()).toEqual({
-      kind: 'mongo',
-      collections: [
-        'agent_team_memories',
-        'agent_team_memory_proposals',
-        'agent_memories',
-        'mexerica_memory_controls',
-        'mexerica_memory_reviews',
-        'mexerica_memory_writes',
-        'agent_conversations',
-      ],
-    })
+  test('availability, capability absences', async () => {
     expect(await nativeMemoryProvider.availability({ teamId: null })).toEqual({ state: 'ready' })
     expect(await nativeMemoryProvider.availability({ teamId: TEAM })).toEqual({ state: 'ready' })
     expect(nativeMemoryProvider.feedback).toBeUndefined()
@@ -390,11 +339,6 @@ describe('provider surface', () => {
     expect(nativeMemoryProvider).not.toHaveProperty('purgeUser')
     expect(nativeMemoryProvider).not.toHaveProperty('purgeTeam')
     expect(nativeMemoryProvider.records?.cursorTier).toBe('strict')
-  })
-
-  test('setup() delegates to the native index builder and is idempotent', async () => {
-    await nativeMemoryProvider.setup()
-    await nativeMemoryProvider.setup()
   })
 })
 

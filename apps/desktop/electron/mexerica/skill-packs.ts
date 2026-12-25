@@ -33,7 +33,12 @@ export const skillPackChannels = {
   'mexerica:skillPacks': async (_e: unknown, teamId: string, scope?: SkillPackScope) =>
     parseSkillPacks(await call('GET', route(teamId, '', scope))),
   'mexerica:skillPackPreview': (_e: unknown, teamId: string, id: string, scope?: SkillPackScope) =>
-    call('POST', route(teamId, `${pack(id)}/preview`, scope), {}, { timeoutMs: 120_000 }),
+    call(
+      'POST',
+      route(teamId, `${pack(id)}/preview`, scope),
+      {},
+      { retry: true, timeoutMs: 120_000 },
+    ),
   'mexerica:skillPackInstall': (
     _e: unknown,
     teamId: string,
@@ -46,7 +51,12 @@ export const skillPackChannels = {
       timeoutMs: 120_000,
     }),
   'mexerica:skillPackUpdates': (_e: unknown, teamId: string, id: string, scope?: SkillPackScope) =>
-    call('POST', route(teamId, `${pack(id)}/updates`, scope), {}, { timeoutMs: 180_000 }),
+    call(
+      'POST',
+      route(teamId, `${pack(id)}/updates`, scope),
+      {},
+      { retry: true, timeoutMs: 180_000 },
+    ),
   'mexerica:skillPackUpdate': (
     _e: unknown,
     teamId: string,

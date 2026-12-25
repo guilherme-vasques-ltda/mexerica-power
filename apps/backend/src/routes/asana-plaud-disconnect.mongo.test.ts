@@ -70,7 +70,6 @@ const providers: {
       persistPlaudBinding(
         team,
         {
-          requesterUserId: MEMBER,
           plaudUserId: 'plaud-user',
           userName: 'Fixture',
           userEmail: null,

@@ -26,7 +26,7 @@ test('production host passes unimplemented label clicks to the model before any 
   assert.deepEqual(await hooks.onQuickText?.('explique esta página'), { handled: false })
 })
 
-test('production host refuses to open a link when the original grant or window changed during loading', async () => {
+test('production host refuses to open a link when the grant, the window or the rules changed during loading', async () => {
   const initial = {
     userId: 'fixture-owner',
     conversationId: 'fixture-chat',
@@ -36,7 +36,8 @@ test('production host refuses to open a link when the original grant or window c
     mode: 'act',
   }
 
-  for (const change of ['session', 'window', 'flag', 'cancel', 'none'] as const) {
+  for (const change of ['session', 'window', 'flag', 'cancel', 'gate', 'none'] as const) {
+    let gate = 'allowed'
     let current = initial
     let windowId = 1
     let enabled = true
@@ -51,10 +52,11 @@ test('production host refuses to open a link when the original grant or window c
           snapshot: () => ({ state: 'idle' }),
         },
         driver: { surface: () => ({ windowId, appPid: 7, identity: 'fixture-window' }) },
-        runtime: { checkOpen: () => ({ kind: 'allowed' }) },
+        runtime: { checkOpen: () => ({ kind: gate }) },
       }),
       async () => {
         await Promise.resolve()
+        if (change === 'gate') gate = 'comm_error'
         if (change === 'session') current = { ...current, generation: 2 }
         if (change === 'window') windowId = 2
         if (change === 'flag') enabled = false
@@ -139,14 +141,6 @@ function openAppHost(fixture: Fixture = {}) {
 
   return { hooks, calls }
 }
-
-test('open app launches the resolved installed app by bundle id', async () => {
-  const { hooks, calls } = openAppHost()
-  const result = await hooks.onQuickText?.('abre o Safari')
-
-  assert.deepEqual(result, { handled: true, ok: true, intent: 'open_app' })
-  assert.deepEqual(calls, { resolved: ['Safari'], opened: ['com.apple.Safari'] })
-})
 
 test('an app and a site open with no window in front', async () => {
   const opened: string[] = []
@@ -480,12 +474,13 @@ test('volume needs no window in front, and "again" repeats only the command just
   let mode = 'act'
   let works: boolean | 'throws' = true
   let paused = false
+  let instant = true
   const grant = () => ({ sessionId, generation: 1, mode })
   const hooks = createQuickHostHooks(
     coreType({
       values: () => ({
         enabled: true,
-        quick: { enabled: true, instant: true, instantInShow: true },
+        quick: { enabled: true, instant, instantInShow: true },
         userApps: [],
       }),
       active: grant,
@@ -578,7 +573,22 @@ test('volume needs no window in front, and "again" repeats only the command just
     else hooks.forget()
     assert.deepEqual(await hooks.onQuickText('de novo'), { handled: false })
   }
+  const forgotten = hooks.onQuickText('mute')
+
+  hooks.forget()
+  await forgotten
+  assert.deepEqual(await hooks.onQuickText('de novo'), { handled: false })
+  // A pause alone, without continuing, already ends what could be repeated.
+  await hooks.onQuickText('mute')
+  await hooks.onQuickText('para')
+  assert.deepEqual(await hooks.onQuickText('de novo'), refusal)
+  await hooks.control('resume')
+  // A repetition that nothing here takes is refused, never handed to the Bot.
+  await hooks.onQuickText('mute')
+  instant = false
+  assert.deepEqual(await hooks.onQuickText('de novo'), refusal)
+  instant = true
   for (const words of ['mudo', 'sem som', 'tá sem som', 'mais alto', 'mais baixo'])
     assert.deepEqual(await hooks.onQuickText(words), { handled: false }, words)
-  assert.deepEqual(volume, ['mute', 'mute', 'mute'])
+  assert.deepEqual(volume, Array(6).fill('mute'))
 })

@@ -70,17 +70,6 @@ test('an invalid fence shows its fallback with no error on screen', () => {
   assert.doesNotMatch(html, /<section/)
 })
 
-test('a block this app does not draw shows its Markdown fallback', () => {
-  const sources = {
-    v: 1,
-    type: 'sources',
-    props: { items: [{ id: 1, title: 'Relatório exemplo', url: 'https://docs.example.com/q4' }] },
-  }
-
-  assert.match(toolPart({ output: sources }), /Relatório exemplo/)
-  assert.match(reply(fence(JSON.stringify(sources))), /Relatório exemplo/)
-})
-
 test('a catalog callout matches the Markdown Callout visual, supports success + link, and sanitizes HTML', () => {
   const callout = {
     v: 1,

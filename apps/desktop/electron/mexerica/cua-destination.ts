@@ -10,6 +10,8 @@ import {
   systemApps,
 } from '../main/mexerica/skyberga/surface-policy.ts'
 
+import { isPress } from './cua-lock.ts'
+import { coversWindow } from './cua-seen.ts'
 import { appNameFromPath, isSensitiveApp, normalizeAppName } from './cua-sensitive-apps.ts'
 import { isBrowserApp, isOwnApp } from './own-desktop.ts'
 
@@ -183,7 +185,6 @@ const tabKeys = (mod: string) =>
   ])
 const TAB_KEYS = { cmd: tabKeys('cmd'), ctrl: tabKeys('ctrl') }
 
-const PRESSES = new Set(['click', 'double_click', 'right_click', 'drag'])
 const locked = (element: Omit<SeenElement, 'frame'>, place?: Place) =>
   element.is_password === true ||
   element.role === 'AXSecureTextField' ||
@@ -258,12 +259,15 @@ export function actionRefusal(
   if (action.token !== undefined) {
     const element = seen?.elements.get(action.token)
 
-    if (!element) return UNREAD
+    if (!seen || !element) return UNREAD
     if (locked(element, place)) return PERSON
-    if (PRESSES.has(action.tool) && seen && pressesLocked(action.token, seen, place)) return PERSON
+    if (isPress(action.tool)) {
+      if (!coversWindow(seen)) return UNREAD
+      if (pressesLocked(action.token, seen, place)) return PERSON
+    }
   } else if (!keyed && action.tool !== 'type_text' && action.tool !== 'scroll') {
     // A point does not say what is under it, so the window must have nothing only the person fills in.
-    if (!seen?.complete && !seen?.noFocus && !seen?.uncut) return UNREAD
+    if (!coversWindow(seen)) return UNREAD
     if (parts.some((part) => locked(part, place))) return POINT
   }
   const typed = action.args.text ?? action.args.value

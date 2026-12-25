@@ -32,7 +32,6 @@ import type { PreviewAgentUpdate } from '@/lib/claude-code-preview/preview-agent
 import type { PreviewToolStep } from '@/lib/claude-code-preview/preview-transcript'
 import type { KnownTool } from '@/lib/claude-code-preview/unattended-permission'
 import type { RunProofParts } from '@/mexerica/run-proof/autonomous'
-import type { UIMessage } from 'ai'
 
 type AutonomousTurn = {
   messageId: string
@@ -44,8 +43,6 @@ type AutonomousTurn = {
   toolSteps: () => PreviewToolStep[]
   proof?: RunProofParts
   knownTool?: (toolCallId: string) => KnownTool | undefined
-  text: string
-  reasoning: string
   orderedParts: ReturnType<typeof createPreviewAssistantPartAccumulator>
 }
 
@@ -53,7 +50,7 @@ type AutonomousTurnDeps = {
   begin: (
     context: ClaudeCodeAutonomousContext,
     messageId: string,
-  ) => Omit<AutonomousTurn, 'messageId' | 'context' | 'text' | 'reasoning' | 'orderedParts'>
+  ) => Omit<AutonomousTurn, 'messageId' | 'context' | 'orderedParts'>
   authorize?: typeof handleOpenAbPermissionRequest
 }
 
@@ -76,8 +73,6 @@ function beginTurn(context: ClaudeCodeAutonomousContext, deps: AutonomousTurnDep
       ...(context.handedOffTurnKey ? { handedOffTurnKey: context.handedOffTurnKey } : {}),
       ...(context.handoffAdoptionId ? { handoffAdoptionId: context.handoffAdoptionId } : {}),
     },
-    text: '',
-    reasoning: '',
     orderedParts: createPreviewAssistantPartAccumulator(),
   }
 }
@@ -252,7 +247,6 @@ export function createClaudeCodeAutonomousUpdateHandler(deps: AutonomousTurnDeps
       const turn = openTurn(update)
 
       if (update.update.kind === 'text') {
-        turn.text += update.update.text
         if (turn.orderedParts.appendText(update.update.text, update.update)) {
           turn.emit({
             type: 'text-start',
@@ -262,7 +256,6 @@ export function createClaudeCodeAutonomousUpdateHandler(deps: AutonomousTurnDeps
         }
         turn.emit({ type: 'text-delta', delta: update.update.text })
       } else if (update.update.update.kind === 'thought') {
-        turn.reasoning += update.update.update.text
         turn.orderedParts.appendReasoning(update.update.update.text)
         turn.emit({ type: 'reasoning-delta', delta: update.update.update.text })
       } else if (update.update.update.kind === 'plan') {

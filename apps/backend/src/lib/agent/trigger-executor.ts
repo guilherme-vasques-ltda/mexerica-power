@@ -24,8 +24,6 @@ import type { MessageMetadata } from './message-metadata'
 import type { AgentTrigger } from './trigger-db'
 import type { OutsideSpan } from '@/mexerica/outside-content'
 
-export { resolveMessageTemplate } from './trigger-executor-context'
-
 type TriggerFireOptions = {
   /**
    * How this fire came about. Required — only the caller knows, and the run

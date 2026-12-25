@@ -30,7 +30,6 @@ export type ComputerAccess = Record<ComputerAccessKind, boolean>
 
 type AccessRevocation = ComputerAccessKind | 'all'
 type RevocationListener = (kind: AccessRevocation) => void
-export type { ComputerPreferences }
 
 export const COMPUTER_PREFERENCE_KEYS: (keyof ComputerPreferences)[] = [
   'avoidBrowsers',
@@ -146,13 +145,6 @@ export function revokeComputerAccess(dataDir: string, kind: AccessRevocation = '
 
 export const COMPUTER_ACCESS_KINDS: ComputerAccessKind[] = ['screen', 'apps', 'terminal']
 
-/** Standing access a computer that never chose keeps: everything off (a team Box, the CLI). */
-export const DEFAULT_COMPUTER_ACCESS: ComputerAccess = {
-  screen: false,
-  apps: false,
-  terminal: false,
-}
-
 /** What a new install of the Desktop on the person's own computer starts with (MEP-1241). */
 export const OWN_COMPUTER_ACCESS: ComputerAccess = {
   screen: true,
@@ -165,17 +157,13 @@ export const OWN_COMPUTER_ACCESS: ComputerAccess = {
  * one, is never touched: an existing install keeps what it had, and the stricter mode until the
  * person changes it here.
  */
-export function seedComputerAccess(
-  dataDir: string,
-  access: ComputerAccess,
-  preferences: ComputerPreferences = OWN_COMPUTER_PREFERENCES,
-): boolean {
+export function seedComputerAccess(dataDir: string): boolean {
   const file = computerAccessFile(dataDir)
 
   if (existsSync(file)) return false
   mkdirSync(dataDir, { recursive: true, mode: 0o700 })
   try {
-    writeFileSync(file, JSON.stringify({ ...access, ...preferences }), {
+    writeFileSync(file, JSON.stringify({ ...OWN_COMPUTER_ACCESS, ...OWN_COMPUTER_PREFERENCES }), {
       mode: 0o600,
       flag: 'wx',
     })

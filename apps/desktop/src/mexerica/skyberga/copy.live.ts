@@ -94,7 +94,6 @@ export const LIVE_PT_BR = {
   'I cannot read the state of Live mode': 'Não consigo ler o estado do Modo Live',
   'I do not know whether the microphone and the screen are being sent. Stop to be sure.':
     'Não sei se o microfone e a tela estão sendo enviados. Pare para garantir.',
-  'Got it': 'Entendi',
   'I did not switch providers or keys: that choice is yours alone.':
     'Não troquei de provedor nem de chave: essa escolha é só sua.',
   'Gemini Live has no key': 'Falta a chave do Google',

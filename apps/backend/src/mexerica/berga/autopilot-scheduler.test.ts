@@ -31,7 +31,8 @@ import {
 import { DEFAULT_PREFERENCES } from './brief-policy'
 import { createBergaRoutes } from './routes'
 
-import type { ClaimedSchedule, FinishClaimInput, SchedulerDeps } from './autopilot-scheduler'
+import type { SchedulerDeps } from './autopilot-scheduler'
+import type { ClaimedSchedule, FinishClaimInput } from './autopilot-scheduler-store'
 import type { AutopilotSettingsDoc } from './autopilot-settings'
 import type { BriefPreferences } from './brief-policy'
 import type { TeamAuthVariables } from '@/middleware/auth'
@@ -224,7 +225,7 @@ describe('Berga autopilot assisted scheduler', () => {
     expect(await scanDueAutopilot(focus.deps)).toBe(1)
     expect(focus.diagnosed).toHaveLength(0)
     expect(focus.finished).toMatchObject([
-      { skipReason: 'focus', consumedBudget: false, scanned: false, nextScansToday: 2 },
+      { skipReason: 'focus', consumedBudget: false, scanned: false },
     ])
 
     const quiet = makeSchedulerHarness([baseAccount()], { now: () => nighttime })
@@ -232,7 +233,7 @@ describe('Berga autopilot assisted scheduler', () => {
     expect(await scanDueAutopilot(quiet.deps)).toBe(1)
     expect(quiet.diagnosed).toHaveLength(0)
     expect(quiet.finished).toMatchObject([
-      { skipReason: 'quiet_hours', consumedBudget: false, scanned: false, nextScansToday: 0 },
+      { skipReason: 'quiet_hours', consumedBudget: false, scanned: false },
     ])
     // Midnight America/Sao_Paulo -> jumps past 08:00 quietEnd (08:01 local = 11:01Z), not 30m later.
     expect(quiet.finished[0]!.nextScanAt.toISOString()).toBe('2026-12-14T11:01:00.000Z')
@@ -242,7 +243,7 @@ describe('Berga autopilot assisted scheduler', () => {
     expect(await scanDueAutopilot(capped.deps)).toBe(1)
     expect(capped.diagnosed).toHaveLength(0)
     expect(capped.finished).toMatchObject([
-      { skipReason: 'daily_limit', consumedBudget: false, scanned: false, nextScansToday: 8 },
+      { skipReason: 'daily_limit', consumedBudget: false, scanned: false },
     ])
     // 11:00 local -> jumps to 00:01 next local day (03:01Z), not 30m later.
     expect(capped.finished[0]!.nextScanAt.toISOString()).toBe('2026-12-14T03:01:00.000Z')
@@ -268,9 +269,7 @@ describe('Berga autopilot assisted scheduler', () => {
     })
 
     await scanDueAutopilot(empty.deps)
-    expect(empty.finished).toMatchObject([
-      { scanned: true, consumedBudget: false, nextScansToday: 2 },
-    ])
+    expect(empty.finished).toMatchObject([{ scanned: true, consumedBudget: false }])
 
     // Previous day resets counter before incrementing to 1.
     const rollover = makeSchedulerHarness([baseAccount({ scansDay: '2026-12-12', scansToday: 8 })])
@@ -278,7 +277,7 @@ describe('Berga autopilot assisted scheduler', () => {
     await scanDueAutopilot(rollover.deps)
     expect(rollover.diagnosed).toEqual([{ ...scope, locale: 'pt-BR' }])
     expect(rollover.finished).toMatchObject([
-      { scanned: true, consumedBudget: true, scansDay: '2026-12-13', nextScansToday: 1 },
+      { scanned: true, consumedBudget: true, scansDay: '2026-12-13' },
     ])
 
     // Runtime offline backs off >= 30 min without burning budget.
@@ -290,7 +289,6 @@ describe('Berga autopilot assisted scheduler', () => {
     expect(offline.finished[0]).toMatchObject({
       skipReason: 'runtime_unavailable',
       consumedBudget: false,
-      nextScansToday: 2,
     })
     expect(offline.finished[0]!.nextScanAt.getTime() - daytime.getTime()).toBe(30 * 60_000)
 
@@ -303,7 +301,6 @@ describe('Berga autopilot assisted scheduler', () => {
     expect(broken.finished[0]).toMatchObject({
       skipReason: 'scan_error',
       consumedBudget: true,
-      nextScansToday: 3,
     })
   })
 

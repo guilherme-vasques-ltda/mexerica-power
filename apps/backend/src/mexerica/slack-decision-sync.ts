@@ -71,22 +71,16 @@ export async function runSerializedForCard<T>(
 export const runSerializedForSession = <T>(
   sessionId: string,
   fn: (lease: SlackCardLeaseGuard) => Promise<T>,
-  options?: CardLockOptions,
-) => runSerializedForCard(slackSessionLockKey(sessionId), fn, options)
+) => runSerializedForCard(slackSessionLockKey(sessionId), fn)
 
 export const runSerializedForRequest = <T>(
   sessionId: string,
   requestId: string,
   fn: (lease: SlackCardLeaseGuard) => Promise<T>,
-  options?: CardLockOptions,
-) => runSerializedForCard(slackRequestLockKey(sessionId, requestId), fn, options)
+) => runSerializedForCard(slackRequestLockKey(sessionId, requestId), fn)
 
 export function combineLeaseGuards(leases: readonly SlackCardLeaseGuard[]): SlackCardLeaseGuard {
-  const primary = leases.at(-1)
-
   return {
-    lockKey: primary?.lockKey,
-    owner: primary?.owner,
     signal: AbortSignal.any(leases.map((lease) => lease.signal)),
     isLost: () => leases.some((lease) => lease.isLost()),
     verifyLease: async () => {
@@ -123,13 +117,7 @@ export const runSerializedForSessionAndRequest = <T>(
   sessionId: string,
   requestId: string,
   fn: (lease: SlackCardLeaseGuard) => Promise<T>,
-  options?: CardLockOptions,
-) =>
-  runLockChain(
-    [slackSessionLockKey(sessionId), slackRequestLockKey(sessionId, requestId)],
-    fn,
-    options,
-  )
+) => runLockChain([slackSessionLockKey(sessionId), slackRequestLockKey(sessionId, requestId)], fn)
 
 export const runSerializedForRequestAndCard = <T>(
   sessionId: string,
@@ -149,16 +137,11 @@ export const runSerializedForRequestAndCard = <T>(
 export { isSlackCardLockError, withDistributedSlackCardLock } from './slack-decision-lock'
 export type { SlackCardLeaseGuard } from './slack-decision-lock'
 
-export function canApplyOpenCardUpdate(
-  key: string,
-  revision: number,
-  options?: { liveOpenVerified?: boolean },
-): boolean {
+export function canApplyOpenCardUpdate(key: string, revision: number): boolean {
   const state = cardProgress.get(key)
 
   if (!state) return true
   if (state.closed) {
-    if (!options?.liveOpenVerified) return false
     cardProgress.delete(key)
 
     return true

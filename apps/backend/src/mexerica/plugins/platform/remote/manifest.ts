@@ -10,7 +10,6 @@ export const REMOTE_EFFECTS = ['read', 'write', 'send'] as const
 export type RemoteEffect = (typeof REMOTE_EFFECTS)[number]
 /** The only kinds of data a remote tool may ever send out. */
 export const DATA_SCOPES = ['text', 'title', 'summary', 'identifier', 'name', 'timestamp'] as const
-export type DataScope = (typeof DATA_SCOPES)[number]
 
 export const REMOTE_LIMITS = { destinations: 8, fields: 16, path: 200, tools: 16 } as const
 const DEFAULT_PORT = 443

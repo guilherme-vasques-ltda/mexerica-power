@@ -1,4 +1,5 @@
-// The Gmail accounts a person already connected to Mexerica Plugins, and the one way E-mail asks Gmail for something.
+// The one way E-mail asks Gmail for something: with the person's own sign-in when the account has one,
+// otherwise through the account they already connected to Mexerica Plugins.
 import { config } from '@/config'
 import { composioPostOnce } from '@/lib/composio'
 import { AppError } from '@/lib/errors'
@@ -8,10 +9,13 @@ import { personalCredentials } from '@/models'
 import { gmailSuspended } from '../gmail-suspension'
 
 import { mailErrors } from './errors'
+import { accessFor, askGmail } from './gmail-direct'
 import { NETWORK_TIMEOUT_MS } from './network'
+import { tokenFor } from './sign-in/grants'
 
 import type { GmailRow } from './accounts'
 import type { MailRun, MailScope } from './plugin'
+import type { SignInDeps } from './sign-in/grants'
 import type { GmailOperation, GmailSuspension } from '../gmail-suspension'
 
 const API = 'https://gmail.googleapis.com/gmail/v1/users/me'
@@ -68,9 +72,12 @@ function parsed(data: unknown): unknown {
   }
 }
 
+type Row = Pick<GmailRow, '_id' | 'provider' | 'teamId' | 'ownerUserId' | 'address' | 'direct'>
+
 export function createGmailConnection(
   post: GmailPost = composioPostOnce,
   suspended: GmailSuspension = gmailSuspended,
+  deps: SignInDeps = {},
 ) {
   /** Each connected address and whether it is switched off, from our own records alone. */
   async function linked(scope: MailScope): Promise<Map<string, boolean>> {
@@ -90,17 +97,39 @@ export function createGmailConnection(
     )
   }
 
+  /** A token Google no longer takes is renewed once. A send is never asked twice, whatever the answer. */
+  async function straight(
+    row: Row,
+    signal: AbortSignal,
+    what: GmailRequest,
+    operation: GmailOperation,
+    timeoutMs: number,
+  ) {
+    // Switched off for the team or the person. A switch on one connection of Connectors is not about this one.
+    if (await suspended({ teamId: row.teamId, userId: row.ownerUserId }, operation))
+      throw mailErrors.gmailOff()
+    const access = accessFor(what)
+    const token = await tokenFor(row, access, deps)
+    const answer = await askGmail(token, what, timeoutMs, signal, deps.fetch)
+
+    if (answer.status !== 401 || access === 'send') return answer
+
+    return askGmail(await tokenFor(row, access, deps, token), what, timeoutMs, signal, deps.fetch)
+  }
+
   /**
    * One request, never repeated. The connection is looked up each time, so one removed, or switched
    * off for the person, stops here at once.
    */
   async function request(
-    row: Pick<GmailRow, 'teamId' | 'ownerUserId' | 'address'>,
+    row: Row,
     { signal }: Pick<MailRun, 'signal'>,
-    { method, path, query, body }: GmailRequest,
+    what: GmailRequest,
     operation: GmailOperation = 'read',
     timeoutMs = NETWORK_TIMEOUT_MS,
   ): Promise<GmailAnswer> {
+    if (row.direct) return straight(row, signal, what, operation, timeoutMs)
+    const { method, path, query, body } = what
     const scope = { teamId: row.teamId, userId: row.ownerUserId }
     const connection = (await connections(scope)).find(({ address }) => address === row.address)
 
@@ -137,7 +166,7 @@ export function createGmailConnection(
 
   /** A request whose answer matters only when Gmail accepted it. */
   async function ask(
-    row: Parameters<typeof request>[0],
+    row: Row,
     run: Pick<MailRun, 'signal'>,
     what: GmailRequest,
   ): Promise<Record<string, unknown>> {
@@ -154,20 +183,29 @@ export function createGmailConnection(
     if (status !== null && status >= 200 && status < 300) return isRecord(data) ? data : {}
     if (refusal === 429) throw mailErrors.busy()
     if (status === 401 || (status === null && (refusal === 404 || refusal === 410)))
-      throw mailErrors.gmailReconnect()
+      throw row.direct ? mailErrors.signInAgain() : mailErrors.gmailReconnect()
     if (status === 400 || status === 404) throw mailErrors.notFound()
     throw mailErrors.gmailUnreachable()
   }
 
   /** The address Gmail itself gives has to be the one the person sees here. */
-  async function verify(row: Parameters<typeof request>[0], run: Pick<MailRun, 'signal'>) {
+  async function verify(row: Row, run: Pick<MailRun, 'signal'>) {
     const { emailAddress } = await ask(row, run, { method: 'GET', path: '/profile' })
 
     if (typeof emailAddress !== 'string' || emailAddress.toLowerCase() !== row.address)
-      throw mailErrors.gmailReconnect()
+      throw row.direct ? mailErrors.signInAgain() : mailErrors.gmailReconnect()
   }
 
-  return { request, ask, verify, linked }
+  /** Whether Gmail is switched off for the person, whatever the connection. */
+  const switchedOff = (scope: MailScope) => suspended(scope, 'read')
+
+  /** Before a send starts, so a draft never leaves its state for a permission nobody gave. */
+  async function readyToSend(row: Row, run: Pick<MailRun, 'signal'>) {
+    if (row.direct && !row.direct.access.includes('send')) throw mailErrors.accessNeeded('send')
+    await verify(row, run)
+  }
+
+  return { request, ask, verify, linked, switchedOff, readyToSend }
 }
 
 export type GmailConnection = ReturnType<typeof createGmailConnection>

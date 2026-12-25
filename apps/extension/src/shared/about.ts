@@ -17,9 +17,8 @@ export function extensionAbout(
   return { version, links: getAboutLinks(locale), updateLink: EXTENSION_UPDATE_LINK }
 }
 
-export function copyExtensionAboutVersion(
-  version: string | null,
-  clipboard: Pick<Clipboard, 'writeText'> | undefined = globalThis.navigator?.clipboard,
-) {
+export function copyExtensionAboutVersion(version: string | null) {
+  const clipboard: Clipboard | undefined = globalThis.navigator?.clipboard
+
   return copyAboutVersion(version, clipboard?.writeText.bind(clipboard))
 }

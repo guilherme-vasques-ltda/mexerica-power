@@ -58,6 +58,7 @@ const VIEWER = '642802f4c38340345aa2384d'
 // Every list keeps agents and channels apart; see conversations-list-kind.test.ts.
 const READABLE = {
   'metadata.source': { $ne: 'agent.berga' },
+  projectBotOf: { $exists: false },
   $and: [readableByFilter(VIEWER)],
   botTopicOf: { $exists: false },
   kind: { $ne: 'channel' },

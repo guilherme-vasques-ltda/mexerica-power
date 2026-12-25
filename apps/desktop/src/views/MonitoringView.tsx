@@ -32,7 +32,6 @@ import type { MonitoringOverview, MonitoringOverviewRow } from '../types'
 import type { ProviderFilter, StatusFilter } from './monitoring/constants'
 
 export { WatchDestinationDialog } from './monitoring/WatchDestinationDialog'
-export type { WatchDestinationDialogProps } from './monitoring/WatchDestinationDialog'
 
 // Read-only aggregation across the team's bound observability providers. Rows
 // come live from each provider's API via the backend fan-out endpoint — Nuphos

@@ -17,6 +17,31 @@ final class ReplySuggestionsUITests: XCTestCase {
         XCTAssertFalse(app.buttons["replies.option.0"].waitForExistence(timeout: 5))
     }
 
+    /// A dictation that ended, here refused by the server, gives the replies back without leaving the chat.
+    func testRepliesComeBackAfterADictation() throws {
+        XCUIApplication().resetAuthorizationStatus(for: .microphone)
+        addUIInterruptionMonitor(withDescription: "Microphone") { alert in
+            let allow = alert.buttons["Allow"].firstMatch
+            guard allow.exists else { return false }
+            allow.tap()
+            return true
+        }
+        try openChat(ai: "ready", refusesDictation: true)
+        let first = app.buttons["replies.option.0"]
+        XCTAssertTrue(first.waitForExistence(timeout: 15), "The server suggests replies, yet none is shown")
+        app.buttons["Voice input"].tap()
+        let stop = app.buttons["Finish voice input"]
+        // Touching the app answers the microphone prompt.
+        for _ in 0..<5 where !(stop.waitForExistence(timeout: 3) && stop.isEnabled) { app.swipeUp() }
+        XCTAssertTrue(stop.isEnabled, "Voice input never started recording")
+        XCTAssertFalse(first.exists, "The replies stay during a dictation")
+        stop.tap()
+        let ok = app.alerts["Voice input failed"].buttons["OK"]
+        XCTAssertTrue(ok.waitForExistence(timeout: 10), "The refused dictation shows no notice")
+        ok.tap()
+        XCTAssertTrue(first.waitForExistence(timeout: 5), "The replies stay hidden after the dictation ended")
+    }
+
     func testSettingsExplainAPlanIsNotUsed() throws { try settings(dark: false) }
     func testSettingsExplainAPlanIsNotUsedDark() throws { try settings(dark: true) }
 
@@ -47,8 +72,12 @@ final class ReplySuggestionsUITests: XCTestCase {
         shot("replies-settings", dark)
     }
 
-    private func openChat(ai: String?, dark: Bool = false) throws {
+    private func openChat(ai: String?, dark: Bool = false, refusesDictation: Bool = false) throws {
         var responses = try fixture("bot-desktop-responses.json")
+        if refusesDictation {
+            responses["POST /teams/64b5f1c2e4b0a1d2c3e4f5a6/voice-transcriptions"] =
+                ["status": 402, "body": ["error": ["code": "subscription_required", "message": "Refused"]]]
+        }
         let chatKey = "GET /agent/conversations/chat-bot-plain"
         var chat = try XCTUnwrap(responses[chatKey] as? [String: Any])
         var body = try XCTUnwrap(chat["body"] as? [String: Any])

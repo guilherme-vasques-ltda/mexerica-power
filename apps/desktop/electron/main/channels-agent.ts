@@ -103,9 +103,9 @@ export const agentChannels = {
     agent.reportFailure(streamId, payload),
   'agent:abortClientTools': (_e: unknown, sessionId: string) => agent.abortClientTools(sessionId),
   'agent:executeClientTool': (
-    e: IpcMainInvokeEvent,
+    _e: unknown,
     args: { sessionId: string; toolCallId: string; toolName: string; input: unknown },
-  ) => agent.executeClientTool({ ...args, parentWindow: BrowserWindow.fromWebContents(e.sender) }),
+  ) => agent.executeClientTool(args),
   'agent:listConversations': (
     _e: unknown,
     teamId: string,
@@ -255,12 +255,16 @@ export const agentChannels = {
     cursor?: string,
     limit?: number,
     teamId?: string,
-    scope?: agent.MemoryScope,
+    scope?: agent.AgentMemoryScope,
     state?: 'live' | 'removed',
     freshness?: 'stale' | 'soon',
   ) => agent.listMemories(cursor, limit, teamId, scope, state, freshness),
-  'agent:getMemory': (_e: unknown, memoryId: string, teamId?: string, scope?: agent.MemoryScope) =>
-    agent.getMemory(memoryId, teamId, scope),
+  'agent:getMemory': (
+    _e: unknown,
+    memoryId: string,
+    teamId?: string,
+    scope?: agent.AgentMemoryScope,
+  ) => agent.getMemory(memoryId, teamId, scope),
   'agent:getMemoryIngestEvent': (
     _e: unknown,
     sessionId: string,
@@ -279,19 +283,15 @@ export const agentChannels = {
     _e: unknown,
     memoryId: string,
     teamId?: string,
-    scope?: agent.MemoryScope,
+    scope?: agent.AgentMemoryScope,
     reason?: string,
   ) => agent.deleteMemory(memoryId, teamId, scope, reason),
   'agent:restoreMemory': (
     _e: unknown,
     memoryId: string,
     teamId?: string,
-    scope?: agent.MemoryScope,
+    scope?: agent.AgentMemoryScope,
   ) => agent.restoreMemory(memoryId, teamId, scope),
-  'agent:listPlans': (
-    _e: unknown,
-    args: { teamId?: string; mine?: boolean; cursor?: string; limit?: number },
-  ) => agent.listPlans(args ?? {}),
   'agent:getPlan': (_e: unknown, planId: string, teamId?: string) => agent.getPlan(planId, teamId),
   ...agentTriggerChannels,
   'agent:getAutoModeBypass': (_e: unknown, sessionId: string) => agent.getAutoModeBypass(sessionId),

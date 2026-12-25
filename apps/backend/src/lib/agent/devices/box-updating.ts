@@ -23,14 +23,10 @@ export function boxUpdatingSince(device: AgentDevice, now = Date.now()): Date | 
 }
 
 /** Notes that an update has just restarted the Box's host. */
-export async function markBoxUpdateStarted(
-  userId: string,
-  deviceId: string,
-  at = new Date(),
-): Promise<void> {
+export async function markBoxUpdateStarted(userId: string, deviceId: string): Promise<void> {
   await agentDevices().updateOne(
     { userId, deviceId, box: { $exists: true } },
-    { $set: { 'box.updateStartedAt': at } },
+    { $set: { 'box.updateStartedAt': new Date() } },
   )
 }
 

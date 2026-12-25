@@ -24,9 +24,6 @@ export type ShutdownBudgetInput = {
   terminationGraceMs: number
   lbGraceMs: number
   agentDrainDeadlineMs: number
-  httpDrainMs?: number
-  guardFlushMs?: number
-  safetyMarginMs?: number
 }
 
 export type ShutdownBudget = {
@@ -61,32 +58,32 @@ export type ShutdownBudget = {
  * zero.
  */
 export function resolveShutdownBudget(input: ShutdownBudgetInput): ShutdownBudget {
-  const httpDrainMs = input.httpDrainMs ?? HTTP_DRAIN_MS
-  const guardFlushMs = input.guardFlushMs ?? GUARD_FLUSH_MS
-  const safetyMarginMs = input.safetyMarginMs ?? SAFETY_MARGIN_MS
   const terminationGraceMs = Math.max(0, input.terminationGraceMs)
 
   const requestedLbGraceMs = Math.max(0, input.lbGraceMs)
   const requestedAgentDrainDeadlineMs = Math.max(0, input.agentDrainDeadlineMs)
 
-  const reservedMs = httpDrainMs + guardFlushMs + safetyMarginMs
+  const reservedMs = HTTP_DRAIN_MS + GUARD_FLUSH_MS + SAFETY_MARGIN_MS
 
   const lbGraceMs = Math.min(requestedLbGraceMs, Math.max(0, terminationGraceMs - reservedMs))
   const availableForDrainMs = Math.max(0, terminationGraceMs - reservedMs - lbGraceMs)
   const agentDrainDeadlineMs = Math.min(requestedAgentDrainDeadlineMs, availableForDrainMs)
 
-  const agentDrainForcePauseAtMs = Math.max(0, agentDrainDeadlineMs - (httpDrainMs + guardFlushMs))
+  const agentDrainForcePauseAtMs = Math.max(
+    0,
+    agentDrainDeadlineMs - (HTTP_DRAIN_MS + GUARD_FLUSH_MS),
+  )
 
-  const totalMs = lbGraceMs + agentDrainDeadlineMs + httpDrainMs + guardFlushMs
+  const totalMs = lbGraceMs + agentDrainDeadlineMs + HTTP_DRAIN_MS + GUARD_FLUSH_MS
 
   return {
     terminationGraceMs,
     lbGraceMs,
     agentDrainDeadlineMs,
     agentDrainForcePauseAtMs,
-    httpDrainMs,
-    guardFlushMs,
-    safetyMarginMs,
+    httpDrainMs: HTTP_DRAIN_MS,
+    guardFlushMs: GUARD_FLUSH_MS,
+    safetyMarginMs: SAFETY_MARGIN_MS,
     totalMs,
     headroomMs: terminationGraceMs - totalMs,
     requestedAgentDrainDeadlineMs,
@@ -96,12 +93,13 @@ export function resolveShutdownBudget(input: ShutdownBudgetInput): ShutdownBudge
   }
 }
 
+const DRAIN_POLL_INTERVAL_MS = 250
+
 export type DrainRunsOptions<TRun> = {
   listInFlight: () => TRun[]
   /** Must not throw. */
   forcePause: (run: TRun) => void
   forcePauseAtMs: number
-  pollIntervalMs?: number
   onWaitStart?: (inFlightCount: number) => void
   onForcePause?: (inFlightCount: number, waitedMs: number) => void
   now?: () => number
@@ -109,7 +107,6 @@ export type DrainRunsOptions<TRun> = {
 }
 
 export async function drainRunsUntilForcePause<TRun>(opts: DrainRunsOptions<TRun>): Promise<void> {
-  const pollIntervalMs = opts.pollIntervalMs ?? 250
   const now = opts.now ?? (() => Date.now())
   const sleep = opts.sleep ?? ((ms: number) => new Promise<void>((r) => setTimeout(r, ms)))
 
@@ -119,7 +116,7 @@ export async function drainRunsUntilForcePause<TRun>(opts: DrainRunsOptions<TRun
   if (inFlight.length > 0) opts.onWaitStart?.(inFlight.length)
 
   while (inFlight.length > 0 && now() - start < opts.forcePauseAtMs) {
-    await sleep(pollIntervalMs)
+    await sleep(DRAIN_POLL_INTERVAL_MS)
     inFlight = opts.listInFlight()
   }
 

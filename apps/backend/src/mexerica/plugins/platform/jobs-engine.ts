@@ -13,7 +13,7 @@ export function createJobs(deps: JobsDeps) {
   const clock = deps.now ?? Date.now
   const owner = deps.owner ?? randomUUID()
   const sink = deps.activity ?? pluginActivity
-  const cap = deps.concurrent ?? JOB_LIMITS.concurrent
+  const cap = JOB_LIMITS.concurrent
   let active = 0
 
   const audit = (row: JobRow, outcome: 'ok' | 'denied' | 'failed', reason: ActivityReason) =>

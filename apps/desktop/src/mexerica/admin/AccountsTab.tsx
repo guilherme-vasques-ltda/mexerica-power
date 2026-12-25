@@ -1,11 +1,10 @@
 import { useDeferredValue, useState } from 'react'
 
-import { Button } from '../../components/ui/button'
 import { AppSelect } from '../../components/ui/select'
 import { inputClasses } from '../../views/settings/styles'
 
 import { ACCOUNT_SORTS } from './contract'
-import { Block, Loaded, Table } from './parts'
+import { Block, Loaded, LoadMore, Table } from './parts'
 import { accountCountry, adminNumber, adminText, adminTime, signInLabel } from './text'
 import { useAdminAccounts } from './use-admin'
 
@@ -98,19 +97,7 @@ export function AccountsTab() {
                   accountCountry(row.lastCountry),
                 ])}
               />
-              {accounts.hasNextPage && (
-                <div className="mt-3">
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="secondary"
-                    disabled={accounts.isFetchingNextPage}
-                    onClick={() => void accounts.fetchNextPage()}
-                  >
-                    {adminText('loadMore')}
-                  </Button>
-                </div>
-              )}
+              <LoadMore query={accounts} />
             </>
           )
         }}

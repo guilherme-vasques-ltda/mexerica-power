@@ -181,6 +181,8 @@ test(
 
       mkdirSync(bin)
       writeFileSync(join(bin, 'systemctl'), '#!/bin/sh\nexit 1\n', { mode: 0o700 })
+      // The script's waits for the agent, in tenths of their seconds.
+      writeFileSync(join(bin, 'sleep'), '#!/bin/sh\nexec /bin/sleep "0.$1"\n', { mode: 0o700 })
       writeFileSync(join(home, 'installer'), installer)
       writeFileSync(
         join(bin, 'curl'),

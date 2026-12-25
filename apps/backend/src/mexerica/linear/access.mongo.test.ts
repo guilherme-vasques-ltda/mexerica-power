@@ -239,7 +239,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Linear access on MongoDB', () =>
       ctx({ turnOrigin: 'trigger' }),
       ctx({ conversationOwnerUserId: otherId }),
       ctx({ turnKey: undefined }),
-      ctx({ bergaRole: 'specialist' }),
+      ctx({ bergaRole: 'leader' }),
     ]) {
       expect(await usableLinearAccounts(context, 'read', deps)).toEqual([])
     }

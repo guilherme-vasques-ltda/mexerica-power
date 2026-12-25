@@ -5,7 +5,7 @@ import { test } from 'node:test'
 import { isStepResult } from '../../../../shared/mexerica/skyberga-result.ts'
 
 import { startingReport } from './step-left.ts'
-import { resultRecord, summarize } from './step-result.ts'
+import { jobOf, resultRecord, summarize } from './step-result.ts'
 import { readWorkSteps } from './work-step.ts'
 
 import type { StepReport, WorkReport } from './step-left.ts'
@@ -106,6 +106,36 @@ test('work in progress does not say later steps were skipped', () => {
     action: 'open',
     outcome: 'uncertain',
   })
+})
+
+test('the bar gets only what is sent, saved or deleted, and nothing left counts as done', () => {
+  const outcomes = (now: WorkReport) => jobOf(steps, now)?.goals.map(({ outcome }) => outcome)
+
+  assert.deepEqual(jobOf(steps, report('running', done.slice(0, 2))), {
+    over: false,
+    goals: ['note', 'message', 'submit', 'delete'].map((action) => ({
+      action,
+      outcome: 'waiting',
+    })),
+    yours: false,
+  })
+  assert.deepEqual(
+    outcomes(report('running', [...done.slice(0, 2), { ...done[2]!, saved: true }])),
+    ['saved', 'waiting', 'waiting', 'waiting'],
+  )
+  assert.deepEqual(outcomes(report('done', done)), Array(4).fill('uncertain'))
+  const ended = (reason: StepReport['reason']) =>
+    jobOf(steps, report('failed', [{ ...done[0]!, status: 'failed', reason }]))
+
+  assert.deepEqual(
+    ended('locked')?.goals.map(({ outcome }) => outcome),
+    Array(4).fill('skipped'),
+  )
+  assert.equal(ended('locked')?.yours, true)
+  assert.equal(ended('protected_app')?.yours, true)
+  assert.equal(ended('approval_expired')?.yours, false)
+  assert.equal(ended('target_changed')?.yours, false)
+  assert.equal(jobOf(steps, { ...report('done', done), total: 1 }), null)
 })
 
 test('a contradictory or incomplete record cannot turn into proof', () => {

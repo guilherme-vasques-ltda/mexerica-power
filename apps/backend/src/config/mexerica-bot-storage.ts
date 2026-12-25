@@ -66,8 +66,8 @@ export type ManagedBucket = {
 const MiB = 1024 * 1024
 const GiB = 1024 * MiB
 
-function managedBucket(enabled: boolean): ManagedBucket | null {
-  if (!enabled || !bool('MEXERICA_BOT_STORAGE_MANAGED', false)) return null
+function managedBucket(): ManagedBucket | null {
+  if (!bool('MEXERICA_BOT_STORAGE_MANAGED', false)) return null
   const endpoint = optional('MEXERICA_BOT_STORAGE_MANAGED_ENDPOINT')
   const bucket = optional('MEXERICA_BOT_STORAGE_MANAGED_BUCKET')
   const accessKeyId = optional('MEXERICA_BOT_STORAGE_MANAGED_ACCESS_KEY_ID')
@@ -124,7 +124,7 @@ export function mexericaBotStorageConfig(): MexericaBotStorageSettings {
       Boolean(optional('MEXERICA_BOT_STORAGE_ENCRYPTION_KEY')),
     s3Endpoints: optionalList('MEXERICA_BOT_STORAGE_S3_ENDPOINTS'),
     encryptionKeyId: optional('MEXERICA_BOT_STORAGE_ENCRYPTION_KEY_ID') ?? 'v1',
-    managed: managedBucket(true),
+    managed: managedBucket(),
     freeBytes: optional('MEXERICA_BOT_STORAGE_FREE_MB')
       ? boundedInt('MEXERICA_BOT_STORAGE_FREE_MB', 1024, { min: 0, max: 1_048_576 }) * MiB
       : bool('MEXERICA_BOT_STORAGE_MANAGED', false)

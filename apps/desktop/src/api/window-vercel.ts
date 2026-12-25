@@ -1,5 +1,5 @@
+import type { VercelBindResult, VercelIntegration } from '../../shared/types/vercel.ts'
 import type { BindingShare } from '../lib/bindingShare.ts'
-import type { VercelBindResult, VercelIntegration } from '../types/vercel.ts'
 
 export type WindowVercelApi = {
   atlasListVercelIntegrations(teamId: string): Promise<VercelIntegration[]>

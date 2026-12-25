@@ -24,10 +24,9 @@ export type GeminiAccess = Omit<CapabilityInput, 'identity' | 'now' | 'request'>
 type AccessOptions = Readonly<{
   model: string
   access: (identity: ModelIdentity) => GeminiAccess | null
-  content?: 'verified-public'
 }>
 
-function grantOf(access: GeminiAccess | null, requiresPaid: boolean) {
+function grantOf(access: GeminiAccess | null) {
   if (!access || !eligibleAccess(access)) return null
   const account = access.observation?.access
 
@@ -42,7 +41,6 @@ function grantOf(access: GeminiAccess | null, requiresPaid: boolean) {
 
   if (billing.state === 'active' && billing.project.trim() && billing.project === account.project)
     return grant
-  if (!requiresPaid && billing.state === 'free') return grant
 
   return null
 }
@@ -60,7 +58,6 @@ function eligibleAccess({ scope, delivery, eligible }: GeminiAccess) {
 function permit(
   options: AccessOptions,
   operation: 'chat' | 'tools',
-  paid: boolean,
   system: boolean | undefined,
   returned?: string,
 ) {
@@ -71,7 +68,7 @@ function permit(
     operation,
   }
   const input = options.access(identity)
-  const grant = grantOf(input, paid)
+  const grant = grantOf(input)
   const published = publishedProfile(identity)
 
   if (!input || !grant || !published || published.published.status === 'no') return null
@@ -121,15 +118,14 @@ function supports(execution: ModelExecution, operation: 'chat' | 'tools', system
 }
 
 export function geminiAccess(options: AccessOptions, hasTools: boolean) {
-  const requiresPaid = hasTools || options.content !== 'verified-public'
   let pinned: NonNullable<ReturnType<typeof grantOf>> | undefined
   const current = (returned?: string, system?: boolean) => {
-    const grant = permit(options, 'chat', requiresPaid, system, returned)
+    const grant = permit(options, 'chat', system, returned)
 
     if (
       !grant ||
       (pinned && !isDeepStrictEqual(pinned, grant)) ||
-      (hasTools && !isDeepStrictEqual(grant, permit(options, 'tools', true, system, returned)))
+      (hasTools && !isDeepStrictEqual(grant, permit(options, 'tools', system, returned)))
     )
       return null
     pinned ??= structuredClone(grant)

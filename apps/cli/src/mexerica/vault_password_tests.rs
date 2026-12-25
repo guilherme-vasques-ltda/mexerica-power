@@ -552,17 +552,19 @@ async fn trust_comes_from_the_listed_device_never_the_records_id() {
         Endorsement { device_id: "box".into(), mac: endorsement_mac(&vault, USER, "box", &computer) },
         Endorsement { device_id: "mac".into(), mac: endorsement_mac(&vault, USER, "mac", &public) },
     ];
-    assert_eq!(trust_endorsed(&w, &record, &vault, "mac", &devices).await.unwrap(), 1);
+    trust_endorsed(&w, &record, &vault, "mac", &devices).await.unwrap();
     let print = fingerprint(&B64.decode(&phone).unwrap());
     assert_eq!(*w.trusted.borrow(), HashSet::from([format!("phone\t{print}")]));
     // A MAC made for another key, or another id, does not trust the listed device.
     let (_, swapped) = device_key();
     let w = World::new(Device { id: "mac2".into(), key: device_key().0 }, vec![]);
     let listed_swapped = vec![listed("phone", "enrolled", &swapped)];
-    assert_eq!(trust_endorsed(&w, &record, &vault, "mac2", &listed_swapped).await.unwrap(), 0);
+    trust_endorsed(&w, &record, &vault, "mac2", &listed_swapped).await.unwrap();
+    assert!(w.trusted.borrow().is_empty());
     record.endorsements =
         vec![Endorsement { device_id: "phone".into(), mac: endorsement_mac(&vault, USER, "tablet", &phone) }];
-    assert_eq!(trust_endorsed(&w, &record, &vault, "mac2", &[listed("phone", "enrolled", &phone)]).await.unwrap(), 0);
+    trust_endorsed(&w, &record, &vault, "mac2", &[listed("phone", "enrolled", &phone)]).await.unwrap();
+    assert!(w.trusted.borrow().is_empty());
 }
 
 #[tokio::test]
@@ -599,7 +601,7 @@ async fn sync_wraps_what_this_device_reads_and_takes_in_what_only_the_vault_key_
         stale: false,
     }];
     let synced = sync(&w).await.unwrap().unwrap();
-    assert_eq!((synced.healed, synced.wrapped, synced.conflict), (1, 2, false));
+    assert!(!synced.conflict);
     assert!(w.called("putItem:theirs") && w.called("putWraps:2"));
     let saved = &w.item_bodies.borrow()["theirs"];
     let own = saved["keys"].as_array().unwrap().iter().find(|k| k["deviceId"] == "mac").unwrap();

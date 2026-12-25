@@ -6,19 +6,19 @@ import { ARN_PATTERN, AZURE_GUID_PATTERN, SA_PATTERN } from '../../lib/cloudBind
 import {
   ALIYUN_OIDC_PROVIDER_ARN_PATTERN,
   ALIYUN_ROLE_ARN_PATTERN,
-  errorMessage,
   HUAWEI_AGENCY_NAME_PATTERN,
   HUAWEI_DOMAIN_ID_PATTERN,
   HUAWEI_IDP_NAME_PATTERN,
   TENCENT_ROLE_ARN_PATTERN,
   TRN_PATTERN,
 } from './constants'
+import { runBind } from './submit-env'
 
 import type { SubmitEnv } from './submit-env'
 import type { BindState } from './use-bind-state'
 
 export async function submitAws(st: BindState, env: SubmitEnv) {
-  const { roleArn, setError, setSubmitting, reset } = st
+  const { roleArn, setError } = st
 
   if (!ARN_PATTERN.test(roleArn.trim())) {
     setError(
@@ -29,20 +29,11 @@ export async function submitAws(st: BindState, env: SubmitEnv) {
 
     return
   }
-  setSubmitting(true)
-  try {
-    await api.atlasBindAwsAccount(env.teamId, roleArn.trim())
-    reset()
-    env.onBound()
-    env.onClose()
-  } catch (e) {
-    setError(errorMessage(e))
-    setSubmitting(false)
-  }
+  await runBind(st, env, () => api.atlasBindAwsAccount(env.teamId, roleArn.trim()))
 }
 
 export async function submitGcp(st: BindState, env: SubmitEnv) {
-  const { saEmail, projectId, setError, setSubmitting, reset } = st
+  const { saEmail, projectId, setError } = st
 
   if (!SA_PATTERN.test(saEmail.trim())) {
     setError(t('Invalid service account email.'))
@@ -54,8 +45,7 @@ export async function submitGcp(st: BindState, env: SubmitEnv) {
 
     return
   }
-  setSubmitting(true)
-  try {
+  await runBind(st, env, async () => {
     const bound = await api.atlasBindGcpProject(env.teamId, saEmail.trim(), projectId.trim())
 
     // Error toasts persist until dismissed, which is what a "go grant one
@@ -63,17 +53,10 @@ export async function submitGcp(st: BindState, env: SubmitEnv) {
     for (const warning of bound?.warnings ?? []) {
       toast.error(t('GCP project bound with a gap'), warning)
     }
-    reset()
-    env.onBound()
-    env.onClose()
-  } catch (e) {
-    setError(errorMessage(e))
-    setSubmitting(false)
-  }
+  })
 }
 
 export async function submitTencent(st: BindState, env: SubmitEnv) {
-  const { setSubmitting, reset } = st
   const label = st.tencentLabel.trim()
   const roleArn = st.tencentRoleArn.trim()
   const providerId = st.tencentProviderId.trim()
@@ -97,29 +80,26 @@ export async function submitTencent(st: BindState, env: SubmitEnv) {
 
     return
   }
-  setSubmitting(true)
-  try {
-    await api.atlasBindTencentAccount(
-      env.teamId,
-      label,
-      st.tencentSite,
-      roleArn,
-      providerId,
-      env.share,
-    )
-    reset()
-    env.onBound()
-    env.onClose()
-  } catch (e) {
-    toast.apiError(t('Could not connect {name}', { name: 'Tencent Cloud' }), e, {
-      fallback: t('Check the details and your connection, then try again.'),
-    })
-    setSubmitting(false)
-  }
+  await runBind(
+    st,
+    env,
+    () =>
+      api.atlasBindTencentAccount(
+        env.teamId,
+        label,
+        st.tencentSite,
+        roleArn,
+        providerId,
+        env.share,
+      ),
+    (e) =>
+      toast.apiError(t('Could not connect {name}', { name: 'Tencent Cloud' }), e, {
+        fallback: t('Check the details and your connection, then try again.'),
+      }),
+  )
 }
 
 export async function submitAliyun(st: BindState, env: SubmitEnv) {
-  const { setSubmitting, reset } = st
   const label = st.aliyunLabel.trim()
   const roleArn = st.aliyunRoleArn.trim()
   const oidcProviderArn = st.aliyunOidcProviderArn.trim()
@@ -147,29 +127,26 @@ export async function submitAliyun(st: BindState, env: SubmitEnv) {
 
     return
   }
-  setSubmitting(true)
-  try {
-    await api.atlasBindAliyunAccount(
-      env.teamId,
-      label,
-      st.aliyunSite,
-      roleArn,
-      oidcProviderArn,
-      env.share,
-    )
-    reset()
-    env.onBound()
-    env.onClose()
-  } catch (e) {
-    toast.apiError(t('Could not connect {name}', { name: 'Alibaba Cloud' }), e, {
-      fallback: t('Check the details and your connection, then try again.'),
-    })
-    setSubmitting(false)
-  }
+  await runBind(
+    st,
+    env,
+    () =>
+      api.atlasBindAliyunAccount(
+        env.teamId,
+        label,
+        st.aliyunSite,
+        roleArn,
+        oidcProviderArn,
+        env.share,
+      ),
+    (e) =>
+      toast.apiError(t('Could not connect {name}', { name: 'Alibaba Cloud' }), e, {
+        fallback: t('Check the details and your connection, then try again.'),
+      }),
+  )
 }
 
 export async function submitVolcengine(st: BindState, env: SubmitEnv) {
-  const { setSubmitting, reset } = st
   const label = st.volcengineLabel.trim()
   const roleTrn = st.volcengineRoleTrn.trim()
 
@@ -187,22 +164,18 @@ export async function submitVolcengine(st: BindState, env: SubmitEnv) {
 
     return
   }
-  setSubmitting(true)
-  try {
-    await api.atlasBindVolcengineAccount(env.teamId, label, roleTrn, env.share)
-    reset()
-    env.onBound()
-    env.onClose()
-  } catch (e) {
-    toast.apiError(t('Could not connect {name}', { name: 'Volcengine' }), e, {
-      fallback: t('Check the details and your connection, then try again.'),
-    })
-    setSubmitting(false)
-  }
+  await runBind(
+    st,
+    env,
+    () => api.atlasBindVolcengineAccount(env.teamId, label, roleTrn, env.share),
+    (e) =>
+      toast.apiError(t('Could not connect {name}', { name: 'Volcengine' }), e, {
+        fallback: t('Check the details and your connection, then try again.'),
+      }),
+  )
 }
 
 export async function submitHuawei(st: BindState, env: SubmitEnv) {
-  const { setSubmitting, reset } = st
   const label = st.huaweiLabel.trim()
   const domainId = st.huaweiDomainId.trim()
   const idpId = st.huaweiIdpId.trim()
@@ -228,22 +201,18 @@ export async function submitHuawei(st: BindState, env: SubmitEnv) {
 
     return
   }
-  setSubmitting(true)
-  try {
-    await api.atlasBindHuaweiAccount(env.teamId, label, domainId, idpId, agencyName, env.share)
-    reset()
-    env.onBound()
-    env.onClose()
-  } catch (e) {
-    toast.apiError(t('Could not connect {name}', { name: 'Huawei Cloud' }), e, {
-      fallback: t('Check the details and your connection, then try again.'),
-    })
-    setSubmitting(false)
-  }
+  await runBind(
+    st,
+    env,
+    () => api.atlasBindHuaweiAccount(env.teamId, label, domainId, idpId, agencyName, env.share),
+    (e) =>
+      toast.apiError(t('Could not connect {name}', { name: 'Huawei Cloud' }), e, {
+        fallback: t('Check the details and your connection, then try again.'),
+      }),
+  )
 }
 
 export async function submitAzure(st: BindState, env: SubmitEnv) {
-  const { setSubmitting, reset } = st
   const label = st.azureLabel.trim()
   const tenantId = st.azureTenantId.trim()
   const clientId = st.azureClientId.trim()
@@ -263,16 +232,13 @@ export async function submitAzure(st: BindState, env: SubmitEnv) {
 
     return
   }
-  setSubmitting(true)
-  try {
-    await api.atlasBindAzureAccount(env.teamId, label, tenantId, clientId, subscriptionId)
-    reset()
-    env.onBound()
-    env.onClose()
-  } catch (e) {
-    toast.apiError(t('Could not connect {name}', { name: 'Azure' }), e, {
-      fallback: t('Check the details and your connection, then try again.'),
-    })
-    setSubmitting(false)
-  }
+  await runBind(
+    st,
+    env,
+    () => api.atlasBindAzureAccount(env.teamId, label, tenantId, clientId, subscriptionId),
+    (e) =>
+      toast.apiError(t('Could not connect {name}', { name: 'Azure' }), e, {
+        fallback: t('Check the details and your connection, then try again.'),
+      }),
+  )
 }

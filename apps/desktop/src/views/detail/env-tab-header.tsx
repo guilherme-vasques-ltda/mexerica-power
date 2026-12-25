@@ -14,7 +14,6 @@ export function EnvTabHeader({
   selectedKey,
   dirtyKeys,
   unsavedStatus,
-  embedded,
   saving,
   changed,
   onSelect,
@@ -26,7 +25,6 @@ export function EnvTabHeader({
   selectedKey: string
   dirtyKeys: Set<string>
   unsavedStatus: string | null
-  embedded: boolean
   saving: boolean
   changed: boolean
   onSelect: (key: string) => void
@@ -35,12 +33,7 @@ export function EnvTabHeader({
   onSave: () => void
 }) {
   return (
-    <div
-      className={clsx(
-        'z-10 border-b border-line-control py-2.5',
-        embedded ? 'bg-transparent px-6' : 'sticky top-0 bg-surface-sheet px-6',
-      )}
-    >
+    <div className="z-10 border-b border-line-control bg-transparent px-6 py-2.5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex min-w-0 flex-wrap items-center gap-1.5">
           {containers.map((container) => {

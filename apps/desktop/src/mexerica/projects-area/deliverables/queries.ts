@@ -1,6 +1,5 @@
-import { queryOptions, useQuery } from '@tanstack/react-query'
+import { queryOptions } from '@tanstack/react-query'
 
-import { agentSessionsQuery } from '../../../components/sidebar/agentSessions'
 import { queryClient } from '../../../lib/query/client'
 import { queryKeys } from '../../../lib/query/keys'
 import { useCapability } from '../../projects/queries'
@@ -79,20 +78,6 @@ export function useDeliverableHistoryEnabled(teamId: string | undefined): boolea
 /** Whether this server offers project deliverables (MEP-1296); an older one says no. */
 export function useDeliverablesEnabled(teamId: string | undefined): boolean {
   return useCapability(teamId, 'deliverables')
-}
-
-/** The team's conversations, shared with the sidebar's listing; undefined until read. */
-export function useDeliverySessions(teamId: string | undefined, active: boolean) {
-  const available =
-    typeof window !== 'undefined' &&
-    typeof (window.api as { agentListConversations?: unknown } | undefined)
-      ?.agentListConversations === 'function'
-  const query = useQuery(
-    { ...agentSessionsQuery(teamId ?? ''), enabled: active && Boolean(teamId) && available },
-    queryClient,
-  )
-
-  return query.data
 }
 
 export function refreshDeliverables(teamId: string, userId: string, projectId?: string) {
