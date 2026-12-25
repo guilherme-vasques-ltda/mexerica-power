@@ -94,7 +94,7 @@ const activeOverlayTabs = new Set<number>()
 const tabQueues = new Map<number, Promise<void>>()
 /** Tabs of the person with a step running now; the queue allows one step per tab. */
 const borrowedSteps = new Set<number>()
-/** Actions and batches going on: a stop has to reach them also when nothing waits for it. */
+/** Steps going on or waiting for their tab: a stop has to reach them also when nothing waits for it. */
 type RunningBatch = {
   /** The panel that started it; its conversation may change while this runs. */
   entry: PanelEntry
@@ -685,6 +685,11 @@ async function executeExtensionCall(
   const own = targetTabId === entry.tabId || isSessionManagedTab(entry.sessionKey, targetTabId)
 
   return enqueueTabWork(targetTabId, async () => {
+    // A batch looks at the stop itself, for its report. No `stopped` code: for the server that is a
+    // panel that never answered.
+    if (op !== 'act_batch' && runningBatches.get(call.callId)?.stopped) {
+      return { ok: false, error: 'Stopped by the person.' }
+    }
     if (own) return runSerializedTabOp(entry, call, targetTabId)
     if (!(await canBorrowTab(targetTabId))) return tabNotFound()
     entry.borrowedTabs.add(targetTabId)
@@ -1145,16 +1150,10 @@ chrome.runtime.onConnect.addListener((port) => {
       return
     }
     if (msg.type === 'execute-call') {
-      const { callId, op } = msg.call
+      const { callId } = msg.call
 
       // Known from its arrival, so a stop also reaches work still waiting for its tab.
-      if (op === 'act_batch' || op === 'act') {
-        runningBatches.set(callId, {
-          entry,
-          stopped: false,
-          receivedAt: Date.now(),
-        })
-      }
+      runningBatches.set(callId, { entry, stopped: false, receivedAt: Date.now() })
       void executeExtensionCall(entry, msg.call)
         .finally(() => runningBatches.delete(callId))
         .then((result) => {

@@ -1944,7 +1944,10 @@ async function consumePendingXMention(expectedId?: string): Promise<void> {
   if (!client || !activeTeamId || activeRun || claimingXMention) return
   claimingXMention = true
   const startClient = client
+  const startTeamId = activeTeamId
   const account = auth && accountKey(auth)
+  /** It then stays saved for the next trigger. */
+  const moved = () => client !== startClient || activeTeamId !== startTeamId
 
   try {
     const queue = await readPendingXMentions()
@@ -1958,7 +1961,7 @@ async function consumePendingXMention(expectedId?: string): Promise<void> {
       return true
     })
 
-    if (!pending || client !== startClient) return
+    if (!pending || moved()) return
 
     const configuredBotId =
       settings.xMentionsBotByTeam?.[activeTeamId] ?? settings.xMentionsBotSessionId
@@ -1976,6 +1979,7 @@ async function consumePendingXMention(expectedId?: string): Promise<void> {
           .getConversation(configuredBotId, activeTeamId, { omitMessages: true })
           .catch(() => null)
 
+        if (moved()) return
         resolvedTarget = Boolean(probe)
       }
       if (!resolvedTarget) {
@@ -1987,7 +1991,7 @@ async function consumePendingXMention(expectedId?: string): Promise<void> {
       }
       const switched = await selectConversationTarget(configuredBotId)
 
-      if (!switched || client !== startClient) return
+      if (!switched || moved() || activeSessionId !== configuredBotId) return
     }
 
     const prompt = formatXThreadPrompt(pending.payload, t('xMentionDefaultAsk'))
@@ -2278,6 +2282,7 @@ async function followQueuedTurn(
       .getConversation(runCtx.sessionId, runCtx.teamId, { omitMessages: true, live: true })
       .catch(() => null)
 
+    if (activeRun?.token !== runCtx.token) return
     // Only attach when the server is executing THIS queued stream, never an older active run.
     if (detail?.activeRun?.streamId === expectedStreamId) {
       runCtx.streamId = expectedStreamId
@@ -2290,6 +2295,7 @@ async function followQueuedTurn(
       .getConversation(runCtx.sessionId, runCtx.teamId, { live: true })
       .catch(() => null)
 
+    if (activeRun?.token !== runCtx.token) return
     if (full && !detail?.activeRun) {
       const userIdx = full.messages.findIndex((m) => m.id === userMessageId)
       const hasAssistantReplyAfter =
@@ -2353,6 +2359,7 @@ async function resumeStreamLoop(runCtx: ActiveRunContext, initialOffset: number)
       .getConversation(runCtx.sessionId, runCtx.teamId, { omitMessages: true })
       .catch(() => null)
 
+    if (activeRun?.token !== runCtx.token) return
     if (!status?.activeRun || status.activeRun.streamId !== runCtx.streamId) {
       await reconcileConversation(runCtx.teamId, runCtx.sessionId)
       runCtx.state.terminal = 'complete'

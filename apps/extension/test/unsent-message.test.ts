@@ -47,6 +47,10 @@ describe.skipIf(!chromePath)('a message that never left the side panel', () => {
   let refused = ''
   /** Every request, as `<method> <account><path>`. */
   let asked: string[] = []
+  /** The message the pretend server put in line, and whether it does that. */
+  let queueing = false
+  let queued = ''
+  let teamsSentTo: string[] = []
   /** What reached the server: the chat and the text of each message. */
   let sent: string[] = []
 
@@ -220,13 +224,36 @@ describe.skipIf(!chromePath)('a message that never left the side panel', () => {
     if (pathname === '/mexerica-chrome/links') return json({ ok: true })
     if (pathname.endsWith('/events')) return events(new ReadableStream())
     if (pathname === '/agent/chat') {
-      const { id, messages } = (await request.json()) as {
+      const { id, teamId, messages } = (await request.json()) as {
         id: string
-        messages: { parts: { text?: string }[] }[]
+        teamId: string
+        messages: { id: string; parts: { text?: string }[] }[]
       }
 
       sent.push(`${id}: ${messages[0]?.parts[0]?.text?.split('\n').at(-1)}`)
+      teamsSentTo.push(teamId)
+      if (queueing) {
+        queueing = false
+        queued = messages[0]!.id
+
+        return json({ status: 'queued', streamId: 'q' }, 202)
+      }
+
       return events('data: {"type":"atlas-turn-complete"}\n\n')
+    }
+    if (queued && path === 'u1/agent/conversations/A' && searchParams.get('messages') !== 'omit') {
+      asked.push('the queued reply')
+      await held.reply?.promise
+      const message = (id: string, role: string) => ({
+        id,
+        role,
+        parts: [{ type: 'text', text: `${role} in Bot A` }],
+      })
+
+      return json({
+        activeRun: null,
+        messages: [message(queued, 'user'), message('r', 'assistant')],
+      })
     }
     if (/^\/agent\/conversations\/[^/]+$/.test(pathname)) {
       return json({ title: 'x', runtimeId: 'r', messages: [], activeRun: null })
@@ -307,6 +334,9 @@ describe.skipIf(!chromePath)('a message that never left the side panel', () => {
     failing = ''
     refused = ''
     asked = []
+    queueing = false
+    queued = ''
+    teamsSentTo = []
     sent = []
     await evaluate(
       blank,
@@ -725,6 +755,63 @@ describe.skipIf(!chromePath)('a message that never left the side panel', () => {
     ).toHaveLength(1)
     expect(asked.filter((request) => /^POST .*links$/.test(request))).toEqual([])
   }, 20_000)
+
+  for (const next of ['chat', 'sign-in']) {
+    test(`a queued reply lands only in the chat it belongs to: another ${next} opened`, async () => {
+      const shown = () =>
+        evaluate<string>(panel, `return document.getElementById('chat-list').innerText`)
+
+      queueing = true
+      hold('reply')
+      await type('for A')
+      await press('btn-send')
+      const end = Date.now() + 8000
+
+      while (!asked.includes('the queued reply') && Date.now() < end) await Bun.sleep(20)
+      expect(asked).toContain('the queued reply')
+      if (next === 'chat') await pick('Bot B')
+      else await signInAgain('u2')
+      held.reply!.resolve()
+      await Bun.sleep(300)
+      await type('mine')
+      await press('btn-send')
+      await waitFor((now) => now.shown > 0 && now.send === 'Send')
+      expect(await shown()).toContain('mine')
+      expect(await shown()).not.toContain('in Bot A')
+    }, 25_000)
+  }
+
+  for (const next of ['team', 'chat']) {
+    test(`a mention is sent only where it started: another ${next} opened meanwhile`, async () => {
+      const saved = () =>
+        evaluate<number>(
+          blank,
+          `return (await chrome.storage.local.get('mexerica.xMentionPending'))['mexerica.xMentionPending']?.length ?? 0;`,
+        )
+
+      await evaluate(
+        blank,
+        `const { 'mexerica.settings': now } = await chrome.storage.local.get('mexerica.settings');
+        await chrome.storage.local.set({ 'mexerica.settings': { ...now, xMentionsBotSessionId: 'B' } });`,
+      )
+      await Bun.sleep(100)
+      hold('/links')
+      await evaluate(
+        blank,
+        `const payload = { replyText: 'x', ask: 'x', pageUrl: 'https://x.com/a/status/1', posts: [], capturedAt: Date.now() };
+        await chrome.storage.local.set({ 'mexerica.xMentionPending': [{ id: 'x', payload }] });`,
+      )
+      await waitFor((now) => now.chat === 'Bot B')
+      await Bun.sleep(100)
+      if (next === 'team') await pickTeam('t2')
+      else await click('Bot A')
+      await Bun.sleep(400)
+      held['/links']!.resolve()
+      await Bun.sleep(500)
+      expect(teamsSentTo).toEqual([])
+      expect(await saved()).toBe(1)
+    }, 20_000)
+  }
 
   test('a post saved from X waits for the account that saved it', async () => {
     await signInAgain('u2')
