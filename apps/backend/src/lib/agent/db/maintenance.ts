@@ -150,61 +150,46 @@ export async function updateBotSelf(
   if (update.botOnboarding && !update.instructions?.trim()) return false
   await assertNoSecretInInstructions(update.instructions)
   const write = (session?: ClientSession) =>
-    writeBotSelf(sessionId, userId, teamId, update, via, session)
-  const bot =
-    update.instructions === undefined
-      ? await write()
-      : await keepingInstructionVersion(sessionId, update.instructions, change, write)
+    agentConversations().findOneAndUpdate(
+      withTeamScope(
+        {
+          sessionId,
+          userId,
+          avatar: { $exists: true },
+          ...(update.botOnboarding
+            ? {
+                botOnboarding: 'active',
+                inputRequests: { $not: { $elemMatch: { status: 'open', category: 'preference' } } },
+              }
+            : {}),
+        },
+        teamId,
+      ),
+      {
+        $set: {
+          ...update,
+          ...(update.title === undefined
+            ? {}
+            : {
+                titleManuallySet: true,
+                ...(via === 'update_self' ? { titleSetByAgent: true } : {}),
+              }),
+        },
+        ...(update.title !== undefined && via === 'bot_import'
+          ? { $unset: { titleSetByAgent: '' } }
+          : {}),
+        ...(update.avatar === undefined
+          ? {}
+          : { $push: botChanged({ actorId: userId, via }, update.avatar) }),
+      },
+      { projection: { userId: 1, teamId: 1, instructions: 1 }, session },
+    )
+  const bot = await keepingInstructionVersion(sessionId, update.instructions, change, write)
 
   // A photo the Bot wore until now is no longer its face.
   if (bot && update.avatar !== undefined) await pruneAvatars(bot._id.toHexString())
 
   return bot !== null
-}
-
-/** Writes the update and returns the Bot as it was before it; null when it is not the caller's. */
-function writeBotSelf(
-  sessionId: string,
-  userId: string,
-  teamId: string | undefined,
-  update: BotSelfUpdate,
-  via: 'update_self' | 'bot_import',
-  session?: ClientSession,
-) {
-  return agentConversations().findOneAndUpdate(
-    withTeamScope(
-      {
-        sessionId,
-        userId,
-        avatar: { $exists: true },
-        ...(update.botOnboarding
-          ? {
-              botOnboarding: 'active',
-              inputRequests: { $not: { $elemMatch: { status: 'open', category: 'preference' } } },
-            }
-          : {}),
-      },
-      teamId,
-    ),
-    {
-      $set: {
-        ...update,
-        ...(update.title === undefined
-          ? {}
-          : {
-              titleManuallySet: true,
-              ...(via === 'update_self' ? { titleSetByAgent: true } : {}),
-            }),
-      },
-      ...(update.title !== undefined && via === 'bot_import'
-        ? { $unset: { titleSetByAgent: '' } }
-        : {}),
-      ...(update.avatar === undefined
-        ? {}
-        : { $push: botChanged({ actorId: userId, via }, update.avatar) }),
-    },
-    { projection: { userId: 1, teamId: 1, instructions: 1 }, session },
-  )
 }
 
 // Nests a conversation under another one, or stops nesting it when

@@ -104,13 +104,15 @@ async function record(
 /**
  * Runs `write`, which sets the Bot's instructions to `text` and returns the Bot as it was, and
  * keeps the text as a version. Two writes at once meet on the Bot itself, so both are kept.
+ * An update that leaves the instructions alone (`text` undefined) only writes.
  */
 export async function keepingInstructionVersion<T extends BotBefore>(
   sessionId: string,
-  text: string,
+  text: string | undefined,
   change: InstructionChange,
-  write: (session: ClientSession) => Promise<T | null>,
+  write: (session?: ClientSession) => Promise<T | null>,
 ): Promise<T | null> {
+  if (text === undefined) return write()
   let bot: T | null = null
 
   await ready()
