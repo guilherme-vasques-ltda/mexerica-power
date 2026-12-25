@@ -80,3 +80,12 @@ export function refreshWorkflows(teamId: string, userId: string, projectId: stri
     queryKey: workflowKeys.list(teamId, userId, projectId),
   })
 }
+
+/** The list read again after an action failed. When this read fails too, the page keeps what it shows. */
+export async function rereadWorkflows(teamId: string, userId: string, projectId: string) {
+  const list = await listWorkflows(teamId, projectId).catch(() => null)
+
+  if (list) queryClient.setQueryData(workflowKeys.list(teamId, userId, projectId), list)
+
+  return list
+}
