@@ -37,9 +37,11 @@ import type { OpenMessage } from './Reader'
 import type { ComposerStart } from './use-draft'
 import type { ActionBatch } from './use-mail-actions'
 
-export function Mailbox({ scope }: { scope: MailScope }) {
+export function Mailbox({ scope, onAccounts }: { scope: MailScope; onAccounts?: boolean }) {
   const accounts = useMailAccounts(scope)
-  const [screen, setScreen] = useState<'mail' | 'accounts' | 'connect'>('mail')
+  const [screen, setScreen] = useState<'mail' | 'accounts' | 'connect'>(
+    onAccounts ? 'accounts' : 'mail',
+  )
 
   const [openedAt] = useState(Date.now)
   // Nothing kept from Gmail shows until the server, asked since this opening, says it is linked.
