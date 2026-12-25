@@ -45,6 +45,21 @@ final class PersonHistoryUITests: XCTestCase {
         XCTAssertEqual(sentLines(), ["Older line", "Newer line", "Third"])
     }
 
+    func testALineBeingTypedStaysWhenGoingBackToTheList() throws {
+        openContact(showing: "Newer line")
+        let field = app.textFields["Add to history…"].firstMatch
+        tap(field)
+        field.typeText("Call back")
+        tap(app.navigationBars["Clara"].buttons.firstMatch)
+        XCTAssertTrue(field.waitForNonExistence(timeout: 10), app.debugDescription)
+        tap(row)
+        XCTAssertTrue(field.waitForExistence(timeout: 10), app.debugDescription)
+        XCTAssertEqual(field.value as? String, "Call back")
+        XCTAssertNil(sentLines(), "Going back sent something")
+    }
+
+    private var row: XCUIElement { app.buttons.matching(NSPredicate(format: "label CONTAINS 'Clara'")).firstMatch }
+
     /// Opens Clara from the list, where her newest line shows under her name.
     private func openContact(showing line: String) {
         app = XCUIApplication()
@@ -53,7 +68,6 @@ final class PersonHistoryUITests: XCTestCase {
         app.launch()
         tap(app.buttons["home.shortcuts.button"])
         tap(app.buttons["home.shortcut.people"])
-        let row = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Clara'")).firstMatch
         XCTAssertTrue(row.waitForExistence(timeout: 25), app.debugDescription)
         XCTAssertTrue(row.label.contains(line), "The list shows \(row.label)")
         row.tap()
