@@ -212,9 +212,7 @@ export function PluginsPage({
           onSelectPage={onSelectPage}
         />
         {tab === 'installed' && <RecentTasks teamId={teamId} plans={snapshot?.plans ?? []} />}
-        <p className="plugin-notice">
-          {t('You confirm each external action in the chat. New Bots start with no access.')}
-        </p>
+        <p className="plugin-notice">{t('You choose which Bots use each account.')}</p>
       </main>
       <Modal
         open={Boolean(destination)}

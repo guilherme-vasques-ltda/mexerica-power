@@ -23,7 +23,7 @@ export function AreaTiles({
         <PluginTile
           key={key}
           logo={
-            <span className="plugin-logo" aria-hidden="true">
+            <span className="plugin-logo" data-kind="area" aria-hidden="true">
               <Icon size={20} />
             </span>
           }

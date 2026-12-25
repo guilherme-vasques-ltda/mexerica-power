@@ -12600,7 +12600,6 @@
   "You chose read-only access in Todoist, so Bots cannot change tasks. Sign in again and choose full access.": "Todoist에서 읽기 전용을 선택했으므로 Bot이 할 일을 변경할 수 없습니다. 다시 로그인하여 전체 접근을 선택하세요.",
   "You chose to keep the automatic checks.": "자동 확인을 유지하기로 했습니다.",
   "You chose to pause the automatic checks.": "자동 확인을 일시 중지하기로 했습니다.",
-  "You confirm each external action in the chat. New Bots start with no access.": "채팅에서 각 외부 작업을 확인합니다. 새 Bot은 액세스 권한 없이 시작합니다.",
   "You declined or dismissed it, so the count started again.": "거절하거나 제안을 닫으셔서 처음부터 다시 세고 있어요.",
   "You declined this command.": "이 명령을 거부했습니다.",
   "You do not have access to this project.": "이 프로젝트에 접근할 수 없습니다.",

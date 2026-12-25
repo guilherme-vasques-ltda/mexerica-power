@@ -12600,7 +12600,6 @@
   "You chose read-only access in Todoist, so Bots cannot change tasks. Sign in again and choose full access.": "คุณเลือกสิทธิ์อ่านอย่างเดียวใน Todoist ดังนั้น Bot จึงแก้ไขงานไม่ได้ ลงชื่อเข้าใช้อีกครั้งและเลือกสิทธิ์เข้าถึงแบบเต็ม",
   "You chose to keep the automatic checks.": "คุณเลือกใช้การตรวจสอบอัตโนมัติต่อ",
   "You chose to pause the automatic checks.": "คุณเลือกหยุดการตรวจสอบอัตโนมัติชั่วคราว",
-  "You confirm each external action in the chat. New Bots start with no access.": "You confirm each external action in the chat. New Bots start with no access.",
   "You declined or dismissed it, so the count started again.": "คุณปฏิเสธหรือปิดข้อเสนอ จึงเริ่มนับใหม่",
   "You declined this command.": "คุณปฏิเสธคำสั่งนี้แล้ว",
   "You do not have access to this project.": "คุณไม่มีสิทธิ์เข้าถึงโปรเจกต์นี้",
