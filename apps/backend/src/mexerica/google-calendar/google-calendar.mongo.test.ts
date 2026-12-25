@@ -746,6 +746,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Google Calendar on MongoDB', () 
         direct: {
           conversation: async () => conversation as never,
           humanTurn: async () => humanTurn,
+          chatTurn: async () => false,
           member: async () => true,
         },
         membership: async () => 0,

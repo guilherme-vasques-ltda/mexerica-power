@@ -11,7 +11,7 @@ import { logEvent } from '@/lib/observability'
 
 import { approvedFirst } from '@/lib/claude-code-preview/preview-tools/local-cua-approval'
 
-import { directChat, directChatDefaults } from '../google-calendar/direct-chat'
+import { directChat, directChatDefaults, PROJECT_BOT } from '../google-calendar/direct-chat'
 import { currentEntry } from '../official-mcp/membership'
 
 import { ottoAvailable } from './availability'
@@ -97,7 +97,11 @@ function handler(ctx: PreviewToolContext, deps: OttoToolDeps, name: string, run:
   return async (args: Record<string, unknown>): Promise<ToolResult> => {
     const direct = await directChat(ctx, deps.direct)
 
-    if ('problem' in direct || !ctx.turnKey) return toolError(NOT_DIRECT)
+    if ('problem' in direct || !ctx.turnKey) {
+      return toolError(
+        'problem' in direct && direct.problem === PROJECT_BOT ? PROJECT_BOT : NOT_DIRECT,
+      )
+    }
     const membership = await deps.membership(ctx.teamId, ctx.userId)
 
     if (membership === null) return toolError('This person is no longer in the team.')

@@ -52,6 +52,7 @@ const toolDeps = (conversation: object = direct, humanTurn = true): OttoToolDeps
   direct: {
     conversation: async () => conversation as never,
     humanTurn: async () => humanTurn,
+    chatTurn: async () => false,
     member: async () => true,
   },
   membership: async () => 0,

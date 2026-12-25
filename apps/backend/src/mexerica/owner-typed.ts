@@ -30,6 +30,7 @@ export async function revokeTypedTurn(turn: ActiveTurn): Promise<boolean> {
       'claudeCodePreviewContext.ownerRequestId': '',
       'claudeCodePreviewContext.directTurnNonce': '',
     },
+    $set: { 'claudeCodePreviewContext.unsignedText': true },
   })
 
   return matchedCount === 1
@@ -61,9 +62,11 @@ export async function ownerTypedSince(sessionId: string, at: Date): Promise<bool
 
 /**
  * Text put into a running turn by anything but the owner's signed-in app (a token without an app
- * session) is not typed by the owner: the turn it joins loses the stamp before it gets the text.
+ * session) is not typed by the owner: the turn it joins loses the stamp before it gets the text, and
+ * keeps on record that it did. New posts of `chatId`, which the turn already answers, need no such
+ * record: who wrote each one is read from the chat itself.
  */
-export async function insertedUnsigned(sessionId: string) {
+export async function insertedUnsigned(sessionId: string, chatId?: string) {
   let conversations
 
   try {
@@ -73,12 +76,13 @@ export async function insertedUnsigned(sessionId: string) {
     return
   }
   await conversations.updateOne(
-    { sessionId },
+    { sessionId, claudeCodePreviewContext: { $exists: true } },
     {
       $unset: {
         'claudeCodePreviewContext.ownerRequestId': '',
         'claudeCodePreviewContext.directTurnNonce': '',
       },
+      ...(chatId ? {} : { $set: { 'claudeCodePreviewContext.unsignedText': true } }),
     },
   )
 }
