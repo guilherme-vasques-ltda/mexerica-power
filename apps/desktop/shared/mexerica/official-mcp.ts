@@ -15,6 +15,7 @@ export const OFFICIAL_MCP_IDS = [
   'keepa',
   'rankagents',
   'bling',
+  'monid',
 ] as const
 
 export type OfficialMcpId = (typeof OFFICIAL_MCP_IDS)[number]
@@ -61,6 +62,7 @@ const NAMES: Record<OfficialMcpId, string> = {
   keepa: 'Keepa',
   rankagents: 'Rank Agents',
   bling: 'Bling',
+  monid: 'Monid',
 }
 
 /** The provider's own name, the same in every language. */
@@ -82,6 +84,7 @@ const CATEGORY: Record<OfficialMcpId, OfficialMcpCategory> = {
   keepa: 'research',
   rankagents: 'research',
   bling: 'sales',
+  monid: 'research',
 }
 
 export const officialMcpCategory = (id: OfficialMcpId): OfficialMcpCategory => CATEGORY[id]
@@ -214,6 +217,7 @@ const AUTHORIZE_HOST: Record<Exclude<OfficialMcpId, 'keepa'>, string> = {
   dinzo: 'api.dinzo.com.br',
   rankagents: 'rankagents.app',
   bling: 'mcp.bling.com.br',
+  monid: 'clerk.app.monid.ai',
 }
 
 /** The page a sign-in opens: https on the provider's own host only. */

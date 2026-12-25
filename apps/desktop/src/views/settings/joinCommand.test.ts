@@ -20,6 +20,45 @@ import { installAndJoinCommand } from '../../../../backend/src/mexerica/join-com
 
 import { joinCommand } from './joinCommand.ts'
 
+/** What a machine may already have set: another server, another sign-in and other folders. */
+const inherited = Object.fromEntries(
+  [
+    'MEXERICA_API_URL',
+    'NUPHOS_API_URL',
+    'ATLAS_API_URL',
+    'MEXERICA_JOIN_TOKEN',
+    'NUPHOS_JOIN_TOKEN',
+    'MEXERICA_CLI_TOKEN',
+    'NUPHOS_CLI_TOKEN',
+    'NUPHOS_SESSION_TOKEN',
+    'MEXERICA_AGENT_HOME',
+    'NUPHOS_AGENT_HOME',
+    'NUPHOS_CLI_CONFIG',
+    'NUPHOS_LOCAL_RUNTIME_DIR',
+    'MEXERICA_DOWNLOAD_URL',
+    'NUPHOS_LATEST_URL',
+    'NUPHOS_ARCHIVE',
+  ].map((name) => [name, `/inherited/${name}`]),
+)
+
+/** The setting of the agent's service alone, for what the CLI does not set there itself. */
+const serviceDropIn = (home: string) =>
+  readFileSync(
+    path.join(home, '.config/systemd/user/mexerica-agent.service.d/mexerica-join.conf'),
+    'utf8',
+  )
+const dropIn =
+  '[Service]\nUnsetEnvironment=ATLAS_API_URL MEXERICA_CLI_TOKEN NUPHOS_CLI_TOKEN NUPHOS_SESSION_TOKEN NUPHOS_CLI_CONFIG NUPHOS_LOCAL_RUNTIME_DIR\n'
+
+/** What reaches the CLI: this join's server, code and folder under both names, and no mirror. */
+const joinedWith = (home: string, api: string, token: string) =>
+  ['MEXERICA', 'NUPHOS'].flatMap((prefix) => [
+    `${prefix}_AGENT_HOME=${path.join(home, '.local/share/mexerica/agent')}`,
+    `${prefix}_API_URL=${api}`,
+    `${prefix}_DOWNLOAD_URL=`,
+    `${prefix}_JOIN_TOKEN=${token}`,
+  ])
+
 test(
   'the command names the API and runs only the provisioned Mexerica CLI',
   { skip: process.platform === 'win32' },
@@ -40,19 +79,21 @@ test(
       }
       mkdirSync(pathBin, { recursive: true })
       writeFileSync(official, original, { mode: 0o700 })
+      writeFileSync(path.join(pathBin, 'systemctl'), '#!/bin/sh\nexit 1\n', { mode: 0o700 })
       const alias = path.join(home, 'config alias')
 
       symlinkSync(path.dirname(config), alias)
       const join = { token: "to'k", expiresAt: '', apiUrl: 'https://api.example.test' }
-      const run = (apiUrl: string | null, inherited = path.dirname(config)) =>
+      const run = (apiUrl: string | null, folder = path.dirname(config)) =>
         spawnSync('/bin/sh', ['-c', joinCommand({ ...join, apiUrl })], {
           encoding: 'utf8',
           env: {
+            ...inherited,
             HOME: home,
             PATH: `${pathBin}:/usr/bin:/bin`,
-            NUPHOS_CLI_CONFIG: path.join(inherited, 'config.yaml'),
-            NUPHOS_AGENT_HOME: inherited,
-            NUPHOS_LOCAL_RUNTIME_DIR: inherited,
+            NUPHOS_CLI_CONFIG: path.join(folder, 'config.yaml'),
+            NUPHOS_AGENT_HOME: folder,
+            NUPHOS_LOCAL_RUNTIME_DIR: folder,
           },
         })
 
@@ -63,10 +104,16 @@ test(
       mkdirSync(privateBin, { recursive: true })
       writeFileSync(
         path.join(privateBin, 'nuphos'),
-        '#!/bin/sh\ntest -z "${NUPHOS_CLI_CONFIG+x}${NUPHOS_AGENT_HOME+x}${NUPHOS_LOCAL_RUNTIME_DIR+x}" || exit 98\nprintf "%s|%s|%s" "$NUPHOS_API_URL" "$NUPHOS_JOIN_TOKEN" "$1"\n',
+        '#!/bin/sh\ntest -z "${NUPHOS_CLI_CONFIG+x}${NUPHOS_LOCAL_RUNTIME_DIR+x}" || exit 98\nenv | grep -E "^(MEXERICA|NUPHOS|ATLAS)_" | sort >"$HOME/agent-env"\nprintf "%s|%s|%s" "$NUPHOS_API_URL" "$NUPHOS_JOIN_TOKEN" "$1"\n',
         { mode: 0o700 },
       )
       assert.equal(run(join.apiUrl).stdout, "https://api.example.test|to'k|agent")
+      // Only this join's server and code reach the CLI, whatever the machine had set.
+      assert.deepEqual(
+        readFileSync(path.join(home, 'agent-env'), 'utf8').trim().split('\n'),
+        joinedWith(home, join.apiUrl, "to'k"),
+      )
+      assert.equal(serviceDropIn(home), dropIn)
       assert.equal(run(null, alias).stdout, "|to'k|agent")
       assert.equal(readFileSync(official, 'utf8'), original)
       for (const file of [service, config]) assert.equal(readFileSync(file, 'utf8'), 'unchanged')
@@ -144,8 +191,9 @@ test(
       }
       writeFileSync(
         path.join(home, 'nuphos'),
-        '#!/bin/sh\ncase "$1" in --version) echo fixture 0.0.1;; agent) printf "%s|%s|%s\\n" "$NUPHOS_JOIN_TOKEN" "$NUPHOS_API_URL" "$PATH";; esac\n',
+        '#!/bin/sh\ncase "$1" in --version) echo fixture 0.0.1;; agent) env | grep -E "^(MEXERICA|NUPHOS|ATLAS)_" | sort >"$HOME/agent-env"; printf "%s|%s|%s\\n" "$NUPHOS_JOIN_TOKEN" "$NUPHOS_API_URL" "$PATH";; esac\n',
       )
+      writeFileSync(path.join(bin, 'systemctl'), '#!/bin/sh\nexit 1\n', { mode: 0o700 })
       const asset = path.join(home, 'asset')
       const tar = spawnSync('/usr/bin/tar', ['-czf', asset, '-C', home, 'nuphos'])
 
@@ -153,7 +201,7 @@ test(
       const checksum = Buffer.from(hash('sha256', readFileSync(asset)))
       const release = testReleaseKey(readFileSync(sourcePath, 'utf8'))
       const target = `${process.arch === 'arm64' ? 'aarch64' : 'x86_64'}-unknown-linux-musl`
-      const installer = `test -z "\${NUPHOS_CLI_CONFIG+x}\${NUPHOS_AGENT_HOME+x}\${NUPHOS_LOCAL_RUNTIME_DIR+x}" || exit 98\nexport NUPHOS_DOWNLOAD_URL=https://mexerica.app/assets NUPHOS_VERSION=0.0.1\n${release.installer}`
+      const installer = `test -z "\${NUPHOS_CLI_CONFIG+x}\${NUPHOS_LOCAL_RUNTIME_DIR+x}" || exit 98\nexport NUPHOS_DOWNLOAD_URL=https://mexerica.app/assets NUPHOS_VERSION=0.0.1\n${release.installer}`
 
       writeFileSync(path.join(home, 'checksum'), checksum)
       writeFileSync(
@@ -199,6 +247,7 @@ test(
         spawnSync('/bin/sh', ['-c', command], {
           encoding: 'utf8',
           env: {
+            ...inherited,
             HOME: home,
             PATH: pathEnv,
             STATUS,
@@ -210,8 +259,16 @@ test(
           },
         })
 
+      const refused = run('403', '22')
+
+      assert.notEqual(refused.status, 0)
+      assert.match(refused.stderr, /refused the address of this computer \(error 403\)/)
+      assert.match(refused.stderr, /Nothing was installed/)
       assert.notEqual(run('302', '0').status, 0)
-      assert.notEqual(run('200', '18').status, 0)
+      const cut = run('200', '18')
+
+      assert.notEqual(cut.status, 0)
+      assert.doesNotMatch(cut.stderr, /403/)
       assert.equal(existsSync(installed), false)
       // An installer the release key did not sign for cli/install.sh never runs.
       writeFileSync(path.join(home, 'installer.sig'), release.sign('cli/latest', installer))
@@ -223,6 +280,13 @@ test(
       assert.equal(success.status, 0, success.stderr)
       assert.match(success.stdout, /Installed fixture/)
       assert.ok(success.stdout.includes(`test'token|https://example.test|${pathEnv}`))
+      const agentEnv = readFileSync(path.join(home, 'agent-env'), 'utf8')
+
+      assert.doesNotMatch(agentEnv, /inherited/)
+      for (const line of joinedWith(home, 'https://example.test', "test'token"))
+        // The fixture's installer sets its own mirror and hands on the code as install.sh does.
+        if (!/^NUPHOS_DOWNLOAD_URL/.test(line)) assert.ok(agentEnv.split('\n').includes(line), line)
+      assert.equal(serviceDropIn(home), dropIn)
       assert.equal(statSync(installed).mode & 0o777, 0o700)
       for (const [file, text] of fixtures) assert.equal(readFileSync(file, 'utf8'), text)
     } finally {

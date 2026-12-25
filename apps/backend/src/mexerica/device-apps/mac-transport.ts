@@ -5,6 +5,8 @@
 // version 3, which a Desktop from before its Notes rules refuses unread. A write sent but never
 // answered is `unconfirmed`, and so is a write whose answer cannot be used because the turn, team
 // or grant ended meanwhile.
+import { randomUUID } from 'node:crypto'
+
 import { tunnelBus } from '@/lib/agent/devices/local-runtime/bus'
 import { runtimePresenceStore } from '@/lib/agent/devices/local-runtime/presence'
 import {
@@ -67,7 +69,7 @@ function versionOf(call: DeviceAppCall): number {
  */
 function callOverTunnel(
   deps: MacTransportDeps,
-  { userId, teamId, deviceId }: DeviceAppTarget,
+  { userId, teamId, deviceId }: Pick<DeviceAppTarget, 'userId' | 'teamId' | 'deviceId'>,
   call: DeviceAppCall,
   still: DeviceAppStillValid,
 ): Promise<DeviceAppResult> {
@@ -158,13 +160,43 @@ function callOverTunnel(
   return done.promise
 }
 
+const withDefaults = (
+  overrides: Partial<MacTransportDeps>,
+  timeoutMs = MAC_CALL_MS,
+): MacTransportDeps => ({
+  bus: overrides.bus ?? tunnelBus(),
+  presence: overrides.presence ?? runtimePresenceStore(),
+  timeoutMs: overrides.timeoutMs ?? timeoutMs,
+  ...(overrides.livenessMs ? { livenessMs: overrides.livenessMs } : {}),
+})
+
+/** How long the person's screen waits for a Mac to say what macOS allows there. */
+const STATUS_MS = 10_000
+
+/**
+ * Asks a Mac what macOS allows Mexerica for each app, for the person's own screen and never for a
+ * bot: the `status` operation reads no content and raises no prompt. Null while it is not connected.
+ */
+export async function askMacStatus(
+  target: Pick<DeviceAppTarget, 'userId' | 'teamId' | 'deviceId'>,
+  still: DeviceAppStillValid,
+  overrides: Partial<MacTransportDeps> = {},
+): Promise<DeviceAppResult | null> {
+  const deps = withDefaults(overrides, STATUS_MS)
+
+  if (!(await deps.presence.get(target.userId, target.deviceId))) return null
+  const id = randomUUID()
+
+  return await callOverTunnel(
+    deps,
+    target,
+    { id, session: id, turn: id, app: 'calendar', op: 'status', args: {} },
+    still,
+  )
+}
+
 export function macTransport(overrides: Partial<MacTransportDeps> = {}): DeviceAppsTransport {
-  const deps: MacTransportDeps = {
-    bus: overrides.bus ?? tunnelBus(),
-    presence: overrides.presence ?? runtimePresenceStore(),
-    timeoutMs: overrides.timeoutMs ?? MAC_CALL_MS,
-    ...(overrides.livenessMs ? { livenessMs: overrides.livenessMs } : {}),
-  }
+  const deps = withDefaults(overrides)
 
   return {
     call: async (target, call, still = () => Promise.resolve(true)) => {

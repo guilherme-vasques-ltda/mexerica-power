@@ -166,22 +166,21 @@ function LegacyBotVoice({
               ? t('A voice just for this Bot, chosen below.')
               : t('Uses the voice and calls you chose in Settings > Voice.')
           }
-          control={
-            <AppSelect
-              size="sm"
-              className="w-52"
-              value={current.mode}
-              options={[
-                { value: 'default', label: t('Account default') },
-                { value: 'custom', label: t('Own voice') },
-              ]}
-              onValueChange={(mode) =>
-                change(mode === 'custom' ? ownVoice(current) : { mode: 'default', speaks: true })
-              }
-              ariaLabel={t('Which voice')}
-            />
-          }
-        />
+        >
+          <AppSelect
+            size="sm"
+            className="w-full"
+            value={current.mode}
+            options={[
+              { value: 'default', label: t('Account default') },
+              { value: 'custom', label: t('Own voice') },
+            ]}
+            onValueChange={(mode) =>
+              change(mode === 'custom' ? ownVoice(current) : { mode: 'default', speaks: true })
+            }
+            ariaLabel={t('Which voice')}
+          />
+        </SettingsRow>
       )}
       {current.speaks && own && (
         <>

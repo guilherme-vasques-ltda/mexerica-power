@@ -4,6 +4,7 @@ import { AudioLines, Hand, Settings, TriangleAlert } from 'lucide-react'
 import { Button } from '../../components/ui/button'
 
 import { sky } from './copy.ts'
+import { COMES_BACK } from './live-view.ts'
 
 import type { SkyKey } from './copy.ts'
 import type { LiveAction } from './live-view.ts'
@@ -17,12 +18,6 @@ const ACTIONS: Record<LiveAction, SkyKey> = {
   openScreenSettings: 'Open Screen Recording',
   end: 'End Live',
 }
-
-const COMES_BACK = {
-  both: 'The microphone and the screen come back together with Skyberga. End Live to keep them off.',
-  mic: 'The microphone comes back together with Skyberga. End Live to keep it off.',
-  screen: 'The screen comes back together with Skyberga. End Live to keep it off.',
-} as const
 
 function Box({
   tone,

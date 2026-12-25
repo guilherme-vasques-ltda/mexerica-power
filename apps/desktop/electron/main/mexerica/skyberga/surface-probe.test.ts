@@ -1,0 +1,143 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import assert from 'node:assert/strict'
+import { EventEmitter } from 'node:events'
+import { PassThrough } from 'node:stream'
+import { test } from 'node:test'
+import { createSurfaceProbe } from './surface-probe.ts'
+import { desktopSurfaces } from './surface-look.ts'
+import type { Sample } from './surface-look.ts'
+
+function setup() {
+  const processes: ReturnType<typeof start>[] = []
+  const requests: number[] = []
+  let now = 0
+
+  function start() {
+    const stdin = new PassThrough()
+    const stdout = new PassThrough()
+    const child = Object.assign(new EventEmitter(), {
+      stdin,
+      stdout,
+      kill: () => stdout.end(),
+      answer: (at: number, surface: unknown) =>
+        stdout.write(JSON.stringify({ at, surface }) + '\n'),
+    })
+
+    stdin.on('data', (line) => requests.push(Number(String(line))))
+
+    return child
+  }
+
+  const probe = createSurfaceProbe({
+    launch() {
+      const child = start()
+
+      processes.push(child)
+
+      return child
+    },
+    parse: (v) => (typeof v === 'string' ? v : null),
+    now: () => now,
+  })
+
+  return {
+    ...probe,
+    requests,
+    processes,
+    advance: (ms: number) => {
+      now += ms
+    },
+  }
+}
+
+test('a fresh direct question per check, never a cached answer, even on the same turn', async () => {
+  const r = setup()
+
+  try {
+    const first = r.read()
+    const child = r.processes[0]!
+
+    child.answer(r.requests[0]!, 'first')
+    assert.equal(await first, 'first')
+    const next = r.read()
+    const last = r.read()
+
+    assert.equal(r.processes.length, 1)
+    assert.equal(new Set(r.requests).size, 3)
+    child.answer(r.requests[0]!, 'stale')
+    child.answer(r.requests[2]!, null)
+    child.answer(r.requests[1]!, 'second')
+    assert.equal(await next, 'second')
+    assert.equal(await last, null)
+  } finally {
+    r.close()
+  }
+})
+
+test('a delayed, aborted or broken read never spills into the next window', async () => {
+  const r = setup()
+  const slow = r.read()
+
+  r.advance(501)
+  r.processes[0]!.answer(r.requests[0]!, 'old')
+  assert.equal(await slow, null)
+  const abort = new AbortController()
+  const abandoned = r.read(abort.signal)
+
+  abort.abort()
+  assert.equal(await abandoned, null)
+  const lost = r.read()
+
+  r.processes.at(-1)!.emit('exit')
+  assert.equal(await lost, null)
+  const fresh = r.read()
+
+  r.processes.at(-1)!.answer(r.requests.at(-1)!, 'back')
+  assert.equal(await fresh, 'back')
+  const stopped = r.read()
+
+  r.close()
+  assert.equal(await stopped, null)
+})
+
+test('a look respects exclusions and both permissions even when they change in flight', async () => {
+  const sample: Sample = {
+    windowId: 3,
+    appPid: 4,
+    identity: 'doc',
+    appName: 'Notes',
+    bundleId: 'test.notes',
+    windowTitle: 'Doc',
+    category: 'ordinary',
+    focused: true,
+    windowFrame: { x: 1, y: 1, width: 100, height: 100 },
+    startTime: '10:1',
+  }
+
+  for (const change of ['none', 'screen', 'apps', 'excluded', 'aborted']) {
+    let denied = ''
+    let reads = 0
+    const c = new AbortController()
+    const surfaces = desktopSurfaces(
+      {
+        surface: () => assert.fail('not the previous look'),
+        probe: async () => {
+          reads++
+
+          return sample
+        },
+      },
+      (permission) => denied !== permission,
+      () => true,
+      (id) => denied === 'excluded' && id === sample.windowId,
+    )
+    const promise = surfaces.probe(c.signal)
+
+    denied = change
+    if (denied === 'aborted') c.abort()
+    assert.equal(await promise, change === 'none' ? sample : null)
+    if (['screen', 'apps', 'aborted'].includes(change))
+      assert.equal(await surfaces.probe(c.signal), null)
+    assert.equal(reads, 1)
+  }
+})

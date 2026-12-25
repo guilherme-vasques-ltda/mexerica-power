@@ -40,6 +40,13 @@ export function sshJoinNotice(problem: SshJoinProblem | 'timeout', host: string)
           logFile: '~/.mexerica-agent.log',
         }),
       }
+    case 'blocked':
+      return {
+        title: t('{host} is blocked from reaching Mexerica', { host }),
+        description: t(
+          'Mexerica refused the address of that machine (error 403), which happens with some cloud providers. Connect a machine from another provider, or contact support.',
+        ),
+      }
     case 'failed':
       return {
         title: t('Setup failed on {host}', { host }),

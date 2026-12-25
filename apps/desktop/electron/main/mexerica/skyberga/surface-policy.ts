@@ -1,5 +1,23 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import type { Surface } from './safety-gate.ts'
+import type { Surface, SurfaceIdentity } from './safety-gate.ts'
+
+export function isSurfaceIdentity(value: unknown): value is SurfaceIdentity {
+  if (!value || typeof value !== 'object') return false
+  const { windowId, appPid, identity } = value as SurfaceIdentity
+
+  return (
+    Number.isSafeInteger(windowId) &&
+    windowId > 0 &&
+    Number.isSafeInteger(appPid) &&
+    appPid > 0 &&
+    typeof identity === 'string' &&
+    identity.trim().length > 0
+  )
+}
+
+export function sameSurface(a: SurfaceIdentity, b: SurfaceIdentity): boolean {
+  return a.windowId === b.windowId && a.appPid === b.appPid && a.identity === b.identity
+}
 
 export { TypedLineTracker } from './typed-guard.ts'
 

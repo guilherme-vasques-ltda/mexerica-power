@@ -198,6 +198,11 @@ enum Command {
         #[command(subcommand)]
         command: FilesCommand,
     },
+    /// Install the official wacli on this computer, to run by hand. Needs no sign-in.
+    Wacli {
+        #[command(subcommand)]
+        command: mexerica::wacli::WacliCommand,
+    },
     /// Your own storage (Cloudflare R2, Amazon S3, Backblaze B2 or Bunny): where to connect it.
     Storage,
     /// The team's projects with GitHub repositories, on servers that offer them: list, or show NAME.
@@ -420,6 +425,7 @@ async fn run(args: Args) -> Result<i32> {
             return Ok(0);
         }
         Some(Command::Update) => return update::update().await,
+        Some(Command::Wacli { command }) => return mexerica::wacli::command(*command, args.json).await,
         Some(Command::Voice { command: None }) => {
             println!("{}", voice::answer(args.json));
             return Ok(0);
@@ -572,6 +578,7 @@ async fn run(args: Args) -> Result<i32> {
             | Command::Logout
             | Command::Auth { .. }
             | Command::Update
+            | Command::Wacli { .. }
             | Command::Voice { .. }
             | Command::Transcription { .. }
             | Command::Resume { .. },

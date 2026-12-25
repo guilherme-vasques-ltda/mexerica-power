@@ -99,6 +99,27 @@ test('the menu bar item lives exactly while something is on the air, and Stop st
   off()
 })
 
+test('the menu bar item gives way to the bar and comes back without it', () => {
+  const double = liveDouble()
+  let bar = true
+  const before = trays.length
+  const off = installLiveIndicator(
+    double.live,
+    () => 'en',
+    () => bar,
+  )
+
+  double.emit(snapshots.listening)
+  assert.equal(trays.length, before, 'the bar already shows it')
+  bar = false
+  double.emit(snapshots.listening)
+  assert.equal(trays.length, before + 1)
+  bar = true
+  double.emit(snapshots.listening)
+  assert.equal(trays.at(-1)!.destroyed, true)
+  off()
+})
+
 test('locking the screen or sleeping the Mac stops Live, and disposing removes everything', () => {
   const double = liveDouble()
   const off = installLiveIndicator(double.live, () => 'en')

@@ -1,5 +1,6 @@
 // One short answer from the AI a conversation already runs on, in a session of its own that has no
 // tools, no files, no history and no other server: the text it reads can never make it act.
+import { redactSignedTokens } from '@/lib/claude-code-preview/mcp-token'
 import { OpenAbAcpClient } from '@/lib/claude-code-preview/openab-acp-client'
 import { supportsRuntimeAuthority } from '@/lib/claude-code-preview/openab-acp-session'
 import {
@@ -103,7 +104,7 @@ export async function ownAiAnswer(
     )
 
     if (!signal.aborted && result.stopReason === 'end_turn' && answer.length <= maxChars)
-      return answer.trim() || undefined
+      return redactSignedTokens(answer.trim()) || undefined
   } finally {
     clearTimeout(deadline)
     signal.removeEventListener('abort', cancel)

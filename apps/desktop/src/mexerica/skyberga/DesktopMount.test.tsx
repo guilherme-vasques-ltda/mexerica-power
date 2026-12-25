@@ -117,15 +117,18 @@ test('real preload mounts Settings and the isolated panel; dictation fills the c
   const hud = await mount(DesktopHud)
 
   assert.ok(hud.querySelector('[data-skyberga-hud] [data-state="idle"]'))
-  assert.match(hud.querySelector('header')?.textContent ?? '', /Ready/)
+  const bar = () => hud.querySelector('[data-skyberga-bar]')
+
+  assert.match(bar()?.textContent ?? '', /Ready/)
   await act(() => {
     listeners.get(HOST_IPC)?.({}, { type: 'phase', phase: 'recording' })
   })
-  assert.match(hud.querySelector('header')?.textContent ?? '', /Listening/)
+  assert.match(bar()?.textContent ?? '', /Listening/)
   await act(() => {
     listeners.get(HOST_IPC)?.({}, { type: 'phase', phase: 'idle' })
   })
-  assert.match(hud.querySelector('header')?.textContent ?? '', /Ready/)
+  assert.match(bar()?.textContent ?? '', /Ready/)
+  assert.equal(hud.querySelector('input'), null, 'the box is there only while the bar is open')
   assert.equal(Reflect.get(dom, 'api'), undefined)
   await act(() => {
     listeners.get(HOST_IPC)?.({}, { type: 'transcript', text: 'Question' })
@@ -133,7 +136,8 @@ test('real preload mounts Settings and the isolated panel; dictation fills the c
   assert.equal(hud.querySelector('input')?.value, 'Question')
   assert.ok(
     invoked.every(
-      ([ch, value]) => ch !== HOST_IPC || (value as { type: string }).type === 'context',
+      ([ch, value]) =>
+        ch !== HOST_IPC || ['context', 'barState'].includes((value as { type: string }).type),
     ),
   )
   const clear = () =>
@@ -167,7 +171,8 @@ test('a request that was cut or never came is said in the panel until the name i
   const sent: unknown[] = []
   const ipc = {
     invoke: async (channel: string, value?: { type: string }) => {
-      if (channel === HOST_IPC && value?.type !== 'context') sent.push(value)
+      if (channel === HOST_IPC && !['context', 'barState'].includes(value?.type ?? ''))
+        sent.push(value)
       if (channel === HOST_IPC) return 'conversation'
 
       return channel === SKYBERGA_IPC.getSnapshot ? skybergaFixtures.idle : null

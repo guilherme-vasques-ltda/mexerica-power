@@ -67,6 +67,13 @@ export type LiveView = {
   meter: { line: string; near: boolean } | null
 }
 
+/** What the session going on puts back on the air, and how to keep it off. */
+export const COMES_BACK = {
+  both: 'The microphone and the screen come back together with Skyberga. End Live to keep them off.',
+  mic: 'The microphone comes back together with Skyberga. End Live to keep it off.',
+  screen: 'The screen comes back together with Skyberga. End Live to keep it off.',
+} as const
+
 const PAUSE_ECHOES = new Set<string>(Object.values(LIVE_PAUSE_ERRORS))
 
 /**

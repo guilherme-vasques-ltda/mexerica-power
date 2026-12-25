@@ -11,3 +11,16 @@ body {
 #root {
   overflow-y: auto;
 }
+
+@media (prefers-reduced-motion: no-preference) {
+  .skyberga-bar-in {
+    animation: skyberga-bar-in 180ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+}
+
+@keyframes skyberga-bar-in {
+  from {
+    opacity: 0;
+    transform: translateY(-3px);
+  }
+}

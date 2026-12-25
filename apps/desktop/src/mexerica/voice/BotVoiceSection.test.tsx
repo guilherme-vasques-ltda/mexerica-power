@@ -211,6 +211,29 @@ test('the block tells reading aloud apart from calling, and each control says wh
     assert.ok(html.includes(words), words)
 })
 
+test('which voice keeps its text on top and its choice under it, in the full width', () => {
+  for (const voice of [
+    { mode: 'default', speaks: true },
+    {
+      mode: 'custom',
+      speaks: true,
+      readAloud: { provider: 'device' },
+      live: { enabled: false },
+    },
+  ]) {
+    const page = new Window().document
+
+    page.body.innerHTML = show(offer, { voice, badge: 'read-aloud' })
+    const trigger = page.querySelector('[role="combobox"][aria-label="Which voice"]')
+    const field = trigger?.parentElement
+    const text = field?.parentElement?.previousElementSibling
+
+    assert.ok(field?.classList.contains('w-full'))
+    assert.ok(text?.textContent?.startsWith('Which voice'))
+    assert.equal(text?.querySelector('[role="combobox"]'), null)
+  }
+})
+
 test('each row lets its control drop under the label when the panel is narrow', () => {
   const html = show(offer, {
     voice: {

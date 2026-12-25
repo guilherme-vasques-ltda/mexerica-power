@@ -12,7 +12,7 @@ import { SearchBox } from '../components/Toolbar'
 import { toast } from '../components/ui/toast'
 import { t } from '../i18n'
 import { useConnectorCatalog } from '../mexerica/use-connector-catalog'
-import { DeviceAppsSection } from '../mexerica/device-apps/DeviceAppsSection'
+import { DeviceAppsShortcut } from '../mexerica/device-apps/DeviceAppsShortcut'
 import { PRODUCT_SITE_URL } from '../mexerica/product-urls.ts'
 
 import { useResetOnKey } from './useResetOnKey'
@@ -165,7 +165,7 @@ export function AddIntegrationModal({
             {visible.map((cat) => (
               <CatalogSection key={cat.title} cat={cat} onPick={onPick} />
             ))}
-            {teamId && !query.trim() && <DeviceAppsSection teamId={teamId} />}
+            {teamId && !query.trim() && <DeviceAppsShortcut onOpen={onClose} />}
           </div>
         )}
       </div>

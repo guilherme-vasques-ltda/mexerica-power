@@ -1,6 +1,8 @@
 # WhatsApp, Recall.ai Meeting Bots & Other Channels
 
 ## WhatsApp per Bot
+The **wacli** tool on the Plugins page is a different thing: you run it yourself and Mexerica connects no Bot to it, though a Bot running on the same computer can reach it once your phone is linked.
+
 Installed from **Plugins → WhatsApp** (`whatsapp-bridge`), which runs as a separate GPL-3.0 process using **Baileys** (WhatsApp Web protocol).
 - **Important warning:** this is **not** an official Meta/WhatsApp Business API integration. Mexerica shows a mandatory risk notice recommending a **dedicated phone number** for your Bot.
 - **Two run modes:**

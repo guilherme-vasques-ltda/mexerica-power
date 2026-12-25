@@ -6,6 +6,7 @@ import {
   NO_DEVICE_APPS,
   parseAccountDevices,
   parseDeviceAppsCapabilities,
+  parseDeviceStatus,
   parsePersonalComputers,
 } from './contract.ts'
 
@@ -96,6 +97,44 @@ describe('the app asks the server before showing device apps', () => {
     )
     for (const bad of [{}, { devices: [{ deviceId: 'a' }] }, { devices: [{ ...device, apps: 1 }] }])
       assert.throws(() => parseAccountDevices(bad))
+  })
+
+  test('a computer’s model is optional, and an empty one is none', () => {
+    const device = { deviceId: 'a', platform: 'macos' }
+
+    assert.deepEqual(
+      parseAccountDevices({
+        devices: [
+          { ...device, model: 'Mac mini' },
+          { ...device, model: '' },
+          { ...device, model: 3 },
+        ],
+      }),
+      [{ ...device, model: 'Mac mini' }, device, device],
+    )
+  })
+
+  test('another Mac’s state is asked only of a server that announces it, and never guessed', () => {
+    for (const deviceStatus of [undefined, 2, true])
+      assert.deepEqual(
+        parseDeviceAppsCapabilities({ deviceApps: { version: 1, apps: [], deviceStatus } }),
+        NO_DEVICE_APPS,
+      )
+    assert.deepEqual(
+      parseDeviceAppsCapabilities({ deviceApps: { version: 1, apps: [], deviceStatus: 1 } }),
+      { apps: [], deviceStatus: 1 },
+    )
+    assert.deepEqual(
+      parseDeviceStatus({
+        state: 'ready',
+        apps: { calendar: 'authorized', notes: 'later', mail: 'authorized' },
+      }),
+      { state: 'ready', apps: { calendar: 'authorized' } },
+    )
+    for (const state of ['offline', 'unsupported', 'unknown'] as const)
+      assert.deepEqual(parseDeviceStatus({ state, apps: { calendar: 'authorized' } }), { state })
+    for (const odd of [null, {}, { state: 'ready' }, { state: 'later' }])
+      assert.deepEqual(parseDeviceStatus(odd), { state: 'unknown' })
   })
 
   test('a newer server: unknown apps, platforms and fields are left out', () => {

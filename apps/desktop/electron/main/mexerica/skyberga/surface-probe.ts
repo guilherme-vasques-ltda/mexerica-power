@@ -1,0 +1,100 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { createInterface } from 'node:readline'
+import type { Readable, Writable } from 'node:stream'
+
+type Pipe = {
+  stdin: Writable
+  stdout: Readable
+  once: (event: 'error' | 'exit', listener: () => void) => unknown
+  kill: () => unknown
+}
+type Options<T> = {
+  launch: () => Pipe
+  parse: (value: unknown) => T | null
+  now?: () => number
+}
+
+const LIMIT_MS = 500
+
+export function createSurfaceProbe<T>({
+  launch,
+  parse,
+  now = () => performance.now(),
+}: Options<T>) {
+  let serial = 0
+  let child: Pipe | undefined
+  let idle: ReturnType<typeof setTimeout> | undefined
+  const pending = new Map<number, (sample: T | null) => void>()
+
+  function close() {
+    const old = child
+
+    child = undefined
+    for (const finish of pending.values()) finish(null)
+    clearTimeout(idle)
+    old?.kill()
+  }
+
+  function start() {
+    const own = launch()
+    const stop = () => {
+      if (child === own) close()
+    }
+
+    child = own
+    own.once('exit', stop)
+    own.once('error', stop)
+    own.stdin.once('error', stop)
+    own.stdout.once('error', stop)
+    const replies = createInterface({ input: own.stdout })
+
+    replies.once('close', stop)
+    replies.on('line', (line) => {
+      if (child !== own) return
+      if (line.length > 16384) return stop()
+      try {
+        const { at, surface } = JSON.parse(line)
+
+        pending.get(at)?.(parse(surface))
+      } catch {
+        stop()
+      }
+    })
+
+    return own
+  }
+
+  function read(signal?: AbortSignal): Promise<T | null> {
+    if (signal?.aborted || pending.size >= 8) return Promise.resolve(null)
+    clearTimeout(idle)
+    const id = ++serial
+    const until = now() + LIMIT_MS
+
+    return new Promise((resolve) => {
+      const abort = () => finish(null)
+      const timer = setTimeout(close, LIMIT_MS)
+      const finish = (sample: T | null) => {
+        clearTimeout(timer)
+        pending.delete(id)
+        signal?.removeEventListener('abort', abort)
+        if (child && !pending.size) {
+          idle = setTimeout(close, 2000)
+          idle.unref()
+        }
+        resolve(!signal?.aborted && now() < until ? sample : null)
+      }
+
+      pending.set(id, finish)
+      signal?.addEventListener('abort', abort, { once: true })
+      try {
+        const process = child ?? start()
+
+        process.stdin.write(`${id}\n`)
+      } catch {
+        close()
+      }
+    })
+  }
+
+  return { read, close }
+}

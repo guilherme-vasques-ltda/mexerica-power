@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 380] -- One list of words in every language, kept whole. */
+/* eslint max-lines: ["error", 400] -- One list of words in every language, kept whole. */
 // The names of buttons and links that finish a purchase or move money. Skyberga, Computer Use and
 // the Chrome extension read this one list, so all of them leave the same step to the person.
 
@@ -66,6 +66,12 @@ const PAY_LABELS = [
   'ادائیگی کریں',
   'ابھی خریدیں',
   'buy it now',
+  'buy with 1 click',
+  'comprar com 1 clique',
+  'comprar con 1 clic',
+  'comprar ya',
+  'bestellung abschicken',
+  'envoyer de argent',
   'purchase now',
   'confirm purchase',
   'confirm order',
@@ -217,6 +223,7 @@ const PAY_WHOLE = [
   'खरीदें',
   'কিনুন',
   'خریدیں',
+  '付款',
   'purchase',
   'buy for',
   'transfer now',
@@ -287,6 +294,8 @@ const PAY_WHOLE = [
   '转账',
   '轉帳',
 ]
+/** Said of messages too: they only move money when the button also has the amount. */
+const PAY_AMOUNT = ['send', 'enviar', 'envoyer', 'invia', 'senden', 'wyślij', 'kirim']
 const PAY_SCRIPTS = [
   '支払う',
   '今すぐ買う',
@@ -353,16 +362,20 @@ const words = (value: string) => {
 const LABELS = PAY_LABELS.map(words)
 const JOINED = PAY_JOINED.map(words)
 const WHOLE = new Set(PAY_WHOLE.map(words))
+const AMOUNT = new Set(PAY_AMOUNT.map(words))
+const MONEY = /\p{Sc}\s*\p{N}|\p{N}\s*\p{Sc}/u
 
 /** Whether pressing what has this name pays, buys or transfers. */
 export function paysNow(label: string, link: boolean): boolean {
   if (!label) return false
   const text = words(label)
+  const unpriced = words(label.replace(/r\$|\p{N}/giu, ' '))
 
   return (
     LABELS.some((entry) => (link ? text.startsWith(entry) : text.includes(entry))) ||
     JOINED.some((entry) => text.includes(entry)) ||
-    WHOLE.has(words(label.replace(/r\$|\p{N}/giu, ' '))) ||
+    WHOLE.has(unpriced) ||
+    (MONEY.test(label) && AMOUNT.has(unpriced)) ||
     PAY_SCRIPTS.some((entry) => plain(label).includes(entry))
   )
 }

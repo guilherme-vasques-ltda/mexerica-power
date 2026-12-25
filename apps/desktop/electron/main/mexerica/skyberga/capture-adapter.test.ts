@@ -3,7 +3,12 @@ import assert from 'node:assert/strict'
 import { EventEmitter } from 'node:events'
 import { PassThrough } from 'node:stream'
 import { test } from 'node:test'
-import { createCaptureAdapter, frameChanged, FRAME_GRID } from './capture-adapter.ts'
+import {
+  createCaptureAdapter,
+  createLiveCapture,
+  frameChanged,
+  FRAME_GRID,
+} from './capture-adapter.ts'
 import type { spawn } from 'node:child_process'
 
 test('native capture rechecks ProcessIdentity and wipes bytes after late revocation', async () => {
@@ -52,4 +57,91 @@ test('FrameGate compares RGB on the fixed 256 by 160 grid with configurable thre
   assert.equal(frameChanged(before, after.subarray(0, 4)), false)
   for (let at = 0; at < after.length; at += 4) after.fill(0, at, at + 3)
   assert.equal(frameChanged(before, after, 0.01), false)
+})
+
+const front = {
+  appPid: 12,
+  windowId: 7,
+  identity: '12:100:15:7:Bank',
+  startTime: '100:15',
+  windowFrame: { x: 1, y: 1, width: 20, height: 20 },
+  page: 'https://example.com',
+}
+const picture = [137, 80, 78, 71, 13, 10, 26, 10, 50]
+
+async function liveCapture(
+  after: () => Promise<typeof front | null>,
+  authorize: (surface: typeof front) => boolean = () => true,
+  controller = new AbortController(),
+) {
+  let launches = 0
+  const output = new PassThrough()
+  const child = Object.assign(new EventEmitter(), {
+    stdin: new PassThrough(),
+    stdout: output,
+    kill() {},
+  })
+  const capture = createLiveCapture({
+    executable: '/fixture/skyberga-capture',
+    launch: (() => {
+      launches++
+
+      return child
+    }) as unknown as typeof spawn,
+    look: after,
+    excludedWindows: () => [],
+  })
+  const pending = capture(front, controller.signal, authorize)
+
+  output.write(Buffer.from(picture))
+  child.emit('close', 0)
+
+  return { bytes: await pending, launches }
+}
+
+test('a Live picture is used only when the same window is still in front', async () => {
+  const { bytes } = await liveCapture(async () => ({ ...front }))
+
+  assert.deepEqual([...(bytes ?? [])], picture)
+  for (const change of [
+    { windowId: 8 },
+    { appPid: 13 },
+    { startTime: '101:15' },
+    { identity: '12:100:15:7:Another tab' },
+  ])
+    assert.equal((await liveCapture(async () => ({ ...front, ...change }))).bytes, null)
+  assert.equal((await liveCapture(async () => null)).bytes, null)
+  assert.equal((await liveCapture(() => Promise.reject(new Error('helper missing')))).bytes, null)
+})
+
+test('a Live picture is judged by the window found after it, page included', async () => {
+  const other = { ...front, page: 'https://bank.example' }
+  const judged = await liveCapture(
+    async () => other,
+    ({ page }) => page === front.page,
+  )
+
+  assert.equal(judged.launches, 1)
+  assert.equal(judged.bytes, null)
+})
+
+test('a refused window is never pictured, and a stop during the last look drops the picture', async () => {
+  const refused = await liveCapture(
+    async () => front,
+    () => false,
+  )
+
+  assert.deepEqual(refused, { bytes: null, launches: 0 })
+  const controller = new AbortController()
+  const stopped = await liveCapture(
+    async () => {
+      controller.abort()
+
+      return front
+    },
+    () => true,
+    controller,
+  )
+
+  assert.equal(stopped.bytes, null)
 })

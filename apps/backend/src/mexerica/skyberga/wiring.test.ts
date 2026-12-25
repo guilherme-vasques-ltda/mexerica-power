@@ -175,6 +175,7 @@ test('enabled handlers bind only a live device grant and stop on revocation', as
     'skyberga_show',
     'skyberga_act',
     'skyberga_browser',
+    'skyberga_steps',
     'skyberga_ink',
   ])
   const input = { action: 'show', args: {}, target: skybergaFixtures.observing.overlay }

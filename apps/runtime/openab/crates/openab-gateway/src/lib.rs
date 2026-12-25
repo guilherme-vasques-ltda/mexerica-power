@@ -147,6 +147,8 @@ pub struct AcpPoolConfigRequest {
     pub thread_key: String,
     pub selection: Option<(String, String)>,
     pub restore: Option<(Vec<serde_json::Value>, Option<serde_json::Value>)>,
+    /// With `restore`: start the agent as a prompt would, also when nothing is saved yet.
+    pub prepare: bool,
     pub reply: tokio::sync::oneshot::Sender<Result<serde_json::Value, (i32, String)>>,
 }
 

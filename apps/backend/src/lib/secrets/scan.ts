@@ -7,6 +7,8 @@ import { lintSource } from '@secretlint/core'
 import { secretLintProfiler } from '@secretlint/profiler'
 import { rules as recommendedRules } from '@secretlint/secretlint-rule-preset-recommend'
 
+import { escapesAsSpace } from '@/mexerica/secrets/escaped-text'
+
 import { findNuphosSecrets } from './nuphos-rule'
 import { kindRank, mergeFindings } from './scan-merge'
 import { scanView } from './scan-view'
@@ -129,7 +131,11 @@ export async function findSecrets(
   signal?.throwIfAborted()
   if (text.length === 0) return []
   const view = scanView(text)
+  const spaced = escapesAsSpace(text)
   const findings = await scanFindings(text, profile, signal)
+
+  // The letter of a `\n` or of a terminal colour hides the token right after it.
+  if (spaced !== text) findings.push(...(await findSecrets(spaced, profile, signal)))
 
   // A hidden character next to a token can break a word boundary that the
   // original text satisfies, so the original and the view are both scanned.
@@ -226,8 +232,10 @@ export function redactTokenShapesSync(text: string): string {
 // The synchronous scan reads the original and the invisible-character-free view, like findSecrets.
 function findSecretsSync(text: string, profile: ScanProfile): SecretFinding[] {
   const view = scanView(text)
+  const spaced = escapesAsSpace(text)
   const findings: SecretFinding[] = findNuphosSecrets(text, PROFILES[profile])
 
+  if (spaced !== text) findings.push(...findSecretsSync(spaced, profile))
   if (view) {
     for (const { kind, range } of findNuphosSecrets(view.text, PROFILES[profile])) {
       findings.push({ kind, range: view.toOriginal(range) })

@@ -103,7 +103,7 @@
     <string name="composer_secret_closed">Solicitação de %1$s encerrada. Peça ao agente para solicitá-la de novo.</string>
     <string name="composer_secret_owner_only">Só o dono deste trabalho pode fornecer este segredo.</string>
     <string name="composer_secret_busy">O Bot está trabalhando. Você pode enviar isto quando a resposta terminar.</string>
-    <string name="composer_secret_save_failed">Não foi possível salvar no computador da tarefa. Tente de novo. Detalhes: %1$s</string>
+    <string name="composer_secret_save_failed">Não foi possível salvar no computador do trabalho. Tente de novo. Detalhes: %1$s</string>
     <string name="composer_unknown_error">erro desconhecido</string>
     <string name="composer_secret_needed">Segredo necessário:</string>
     <string name="composer_paste_value">Cole o valor</string>

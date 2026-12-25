@@ -1,7 +1,16 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import { existsSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
+import { generateKeyPairSync, sign } from 'node:crypto'
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
@@ -96,7 +105,7 @@ test('the script starts the agent in the background with the token from stdin', 
     sshJoinScript({ token: 'nj_1', apiUrl: 'https://api.mexerica.app' }),
     /NUPHOS_API_URL='https:\/\/api.mexerica.app' /,
   )
-  assert.doesNotMatch(sshJoinScript({ token: 'nj_1', apiUrl: null }), /API_URL/)
+  assert.doesNotMatch(sshJoinScript({ token: 'nj_1', apiUrl: null }), /API_URL=/)
   // An agent that exits without joining fails the run with its log, instead of a silent wait;
   // one that installed the systemd service exits once it joined.
   assert.match(
@@ -108,6 +117,144 @@ test('the script starts the agent in the background with the token from stdin', 
   // A credential still missing after the wait leaves the id out instead of failing the run.
   assert.match(script, /Device: [^\n]*"\$cred" 2>\/dev\/null \|\| true\n/)
   assert.throws(() => sshJoinScript({ token: "x'; rm -rf ~", apiUrl: null }))
+})
+
+/** What a machine may already have set: another server, another sign-in and other folders. */
+const inherited = Object.fromEntries(
+  [
+    'MEXERICA_API_URL',
+    'NUPHOS_API_URL',
+    'ATLAS_API_URL',
+    'MEXERICA_JOIN_TOKEN',
+    'NUPHOS_JOIN_TOKEN',
+    'MEXERICA_CLI_TOKEN',
+    'NUPHOS_CLI_TOKEN',
+    'NUPHOS_SESSION_TOKEN',
+    'MEXERICA_AGENT_HOME',
+    'NUPHOS_AGENT_HOME',
+    'NUPHOS_CLI_CONFIG',
+    'NUPHOS_LOCAL_RUNTIME_DIR',
+    'MEXERICA_DOWNLOAD_URL',
+    'NUPHOS_LATEST_URL',
+    'NUPHOS_ARCHIVE',
+  ].map((name) => [name, `/inherited/${name}`]),
+)
+
+/** Whether this machine's OpenSSL checks ed25519, as the installer check does with the release key. */
+const openssl3 = /^OpenSSL [3-9]/u.test(
+  spawnSync('/bin/sh', ['-c', 'openssl version'], { encoding: 'utf8' }).stdout ?? '',
+)
+
+test(
+  'SSH installs only a signed installer, which never gets the token, then joins',
+  { skip: process.platform !== 'linux' || !openssl3 },
+  () => {
+    const home = mkdtempSync(join(tmpdir(), 'ssh install '))
+
+    try {
+      const { privateKey, publicKey } = generateKeyPairSync('ed25519')
+      const spki = publicKey.export({ type: 'spki', format: 'der' }).toString('base64')
+      const key = {
+        pem: ['-----BEGIN PUBLIC KEY-----', spki, '-----END PUBLIC KEY-----'],
+        ssh: 'ssh-ed25519 unused',
+      }
+      const url = 'https://download.mexerica.app/cli/install.sh'
+      const installer = [
+        'printf "%s" "${NUPHOS_JOIN_TOKEN:-none}" >"$HOME/installer-saw"',
+        'env >"$HOME/installer-env"',
+        'mkdir -p "$NUPHOS_INSTALL_DIR"',
+        'cat >"$NUPHOS_INSTALL_DIR/nuphos" <<"CLI"',
+        '#!/bin/sh',
+        'mkdir -p "$NUPHOS_AGENT_HOME"',
+        'printf "%s" "$NUPHOS_JOIN_TOKEN" >"$HOME/agent-saw"',
+        'env | grep -E "^(MEXERICA|NUPHOS|ATLAS)_" | sort >"$HOME/agent-env"',
+        'echo \'{"deviceId": "device-1"}\' >"$NUPHOS_AGENT_HOME/device-credential.json"',
+        'CLI',
+        'chmod 700 "$NUPHOS_INSTALL_DIR/nuphos"',
+        '',
+      ].join('\n')
+      const signature = (name: string) =>
+        sign(null, Buffer.from(`mexerica-release:${name}\n${installer}`), privateKey).toString(
+          'base64',
+        )
+      const bin = join(home, 'bin')
+
+      mkdirSync(bin)
+      writeFileSync(join(bin, 'systemctl'), '#!/bin/sh\nexit 1\n', { mode: 0o700 })
+      writeFileSync(join(home, 'installer'), installer)
+      writeFileSync(
+        join(bin, 'curl'),
+        [
+          '#!/bin/sh',
+          'while [ "$#" -gt 0 ]; do',
+          '  case "$1" in https://*) url=$1;; -o) shift; output=$1;; esac',
+          '  shift',
+          'done',
+          'case "$url" in',
+          `  ${url}) cp "$HOME/installer" "$output"; printf 200;;`,
+          `  ${url}.sig) cp "$HOME/signature" "$output";;`,
+          '  *) exit 8;;',
+          'esac',
+          '',
+        ].join('\n'),
+        { mode: 0o700 },
+      )
+      const script = sshJoinScript(
+        { token: 'fixture', apiUrl: 'https://api.example.test', cliInstallUrl: url },
+        key,
+      )
+      const child = () =>
+        spawnSync('/bin/sh', ['-s'], {
+          input: script,
+          encoding: 'utf8',
+          env: { ...inherited, HOME: home, PATH: `${bin}:/usr/bin:/bin` },
+        })
+
+      writeFileSync(join(home, 'signature'), signature('cli/latest'))
+      const refused = child()
+
+      assert.notEqual(refused.status, 0)
+      assert.match(refused.stderr, /The Mexerica CLI could not be installed/)
+      assert.equal(existsSync(join(home, 'installer-saw')), false)
+      assert.equal(existsSync(join(home, 'agent-saw')), false)
+
+      writeFileSync(join(home, 'signature'), signature('cli/install.sh'))
+      const joined = child()
+
+      assert.equal(joined.status, 0, joined.stderr)
+      assert.equal(readFileSync(join(home, 'installer-saw'), 'utf8'), 'none')
+      assert.equal(readFileSync(join(home, 'agent-saw'), 'utf8'), 'fixture')
+      // Nothing the machine had set reaches either of them: only this join's server and folder do.
+      assert.doesNotMatch(readFileSync(join(home, 'installer-env'), 'utf8'), /\/inherited\//)
+      assert.deepEqual(readFileSync(join(home, 'agent-env'), 'utf8').trim().split('\n'), [
+        'MEXERICA_AGENT_HOME=' + join(home, '.local/share/mexerica/agent'),
+        'MEXERICA_API_URL=https://api.example.test',
+        'MEXERICA_DOWNLOAD_URL=',
+        'MEXERICA_JOIN_TOKEN=fixture',
+        'NUPHOS_AGENT_HOME=' + join(home, '.local/share/mexerica/agent'),
+        'NUPHOS_API_URL=https://api.example.test',
+        'NUPHOS_DOWNLOAD_URL=',
+        'NUPHOS_JOIN_TOKEN=fixture',
+      ])
+      // The service alone drops what the CLI does not set for it.
+      assert.equal(
+        readFileSync(
+          join(home, '.config/systemd/user/mexerica-agent.service.d/mexerica-join.conf'),
+          'utf8',
+        ),
+        '[Service]\nUnsetEnvironment=ATLAS_API_URL MEXERICA_CLI_TOKEN NUPHOS_CLI_TOKEN NUPHOS_SESSION_TOKEN NUPHOS_CLI_CONFIG NUPHOS_LOCAL_RUNTIME_DIR\n',
+      )
+      assert.equal(sshJoinDevice(joined.stdout), 'device-1')
+      assert.equal((joined.stdout + joined.stderr).includes('fixture'), false)
+    } finally {
+      rmSync(home, { recursive: true, force: true })
+    }
+  },
+)
+
+test('without the published installer SSH downloads nothing', () => {
+  for (const cliInstallUrl of [undefined, 'https://installer.example/install.sh'])
+    assert.doesNotMatch(sshJoinScript({ token: 'nj_1', apiUrl: null, cliInstallUrl }), /curl/)
 })
 
 test(
@@ -173,6 +320,9 @@ test('failures are told apart by what ssh wrote', () => {
   assert.equal(sshJoinProblem(255, 'me@box: Permission denied (publickey).'), 'auth')
   assert.equal(sshJoinProblem(255, 'ssh: Could not resolve hostname box'), 'unreachable')
   assert.equal(sshJoinProblem(1, 'The Nuphos CLI did not install.'), 'failed')
+  assert.equal(sshJoinProblem(1, 'curl: (22) The requested URL returned error: 403\n'), 'blocked')
+  assert.equal(sshJoinProblem(1, 'Error: Could not join Mexerica (HTTP 403).'), 'blocked')
+  assert.equal(sshJoinProblem(1, 'curl: (22) The requested URL returned error: 404'), 'failed')
   assert.equal(sshJoinProblem(1, 'mkdir: /opt/x: Permission denied'), 'failed')
 })
 

@@ -25,6 +25,7 @@ pub mod vault_password_flow;
 pub mod vault_password_sync;
 pub mod vault_restart;
 pub mod vault_trust;
+pub mod wacli;
 
 pub(crate) fn hex(bytes: &[u8]) -> String {
     use std::fmt::Write;

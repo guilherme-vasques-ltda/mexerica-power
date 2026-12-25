@@ -6,6 +6,10 @@ import CryptoKit
 import Darwin
 import Foundation
 
+private func fingerprint(_ text: String) -> String {
+    SHA256.hash(data: Data(text.utf8)).map { String(format: "%02x", $0) }.joined()
+}
+
 private struct ControlIdentity: Decodable {
     let identifier, title, description, label: String?
 
@@ -15,8 +19,7 @@ private struct ControlIdentity: Decodable {
         // A text view, as in TextEdit, answers with a plain failure when it has no description.
         if [.noValue, .attributeUnsupported, .failure].contains(status) { return (true, nil) }
         guard status == .success, let text = value as? String else { return (false, nil) }
-        return (true, text.isEmpty ? nil : SHA256.hash(data: Data(text.utf8))
-            .map { String(format: "%02x", $0) }.joined())
+        return (true, text.isEmpty ? nil : fingerprint(text))
     }
 
     func matches(_ item: AXUIElement) -> Bool {
@@ -42,6 +45,7 @@ private struct Request: Decodable {
     let mode, action, role, deadlineNs: String
     let bounds: Bounds
     let controlIdentity: ControlIdentity?
+    let draft: DraftCheck?
     let eventTag: Int64
     let button, text, direction, keys: String?
     let amount: Double?
@@ -52,6 +56,61 @@ private struct Bounds: Decodable {
     var rect: CGRect { CGRect(x: x, y: y, width: width, height: height) }
     var valid: Bool {
         [x, y, width, height].allSatisfy(\.isFinite) && width > 0 && height > 0
+    }
+}
+
+private struct DraftCheck: Decodable {
+    let title, text, role: String
+    let bounds: Bounds
+    let identity: ControlIdentity
+
+    func matches(_ app: AXUIElement, _ window: AXUIElement, _ request: Request) -> Bool {
+        guard request.action == "click" || request.action == "live_keys",
+              bounds.valid, ["AXTextField", "AXTextArea", "AXComboBox"].contains(role),
+              let name = attr(window, kAXTitleAttribute) as? String, fingerprint(name) == title,
+              let area = frame(window), area.contains(bounds.rect) else { return false }
+        let candidate = request.mode == "background"
+            ? exactBackgroundElement(app, area, request, field: self)
+            : exactElementAtCenter(app, request, field: self)
+        guard let field = candidate, !secure(field), let enclosing = element(attr(field, kAXWindowAttribute)),
+              CFEqual(enclosing, window) else { return false }
+        if request.action == "live_keys" {
+            guard let key = request.keys?.split(separator: "+").last, key == "return" || key == "enter",
+                  let focused = element(attr(app, kAXFocusedUIElementAttribute)), CFEqual(field, focused)
+            else { return false }
+        }
+        var pid: pid_t = 0
+        guard AXUIElementGetPid(field, &pid) == .success, pid == request.pid,
+              identity.matches(field), let value = attr(field, kAXValueAttribute) as? String,
+              fingerprint(value) == text else { return false }
+        return true
+    }
+}
+
+private struct DraftProbe: Decodable {
+    let pid: Int32
+    let startTime: String
+    let windowId: CGWindowID
+    let draft: DraftCheck
+    let keys: String?
+
+    func matches() -> Bool {
+        let deadline = DispatchTime.now().uptimeNanoseconds + 500_000_000
+        let request = Request(pid: pid, startTime: startTime, windowId: windowId, mode: "act",
+                              action: keys == nil ? "click" : "live_keys", role: draft.role,
+                              deadlineNs: String(deadline), bounds: draft.bounds, controlIdentity: nil,
+                              draft: draft, eventTag: 0, button: nil, text: nil, direction: nil,
+                              keys: keys, amount: nil)
+        guard allowedProcess(request), let area = windowFrame(request),
+              NSWorkspace.shared.frontmostApplication?.processIdentifier == pid else { return false }
+        let app = AXUIElementCreateApplication(pid)
+        AXUIElementSetMessagingTimeout(app, 0.15)
+        guard let window = element(attr(app, kAXFocusedWindowAttribute)),
+              let bounds = frame(window), near(bounds, area), draft.matches(app, window, request)
+        else { return false }
+        return allowedProcess(request) && windowFrame(request) == area &&
+            NSWorkspace.shared.frontmostApplication?.processIdentifier == pid &&
+            DispatchTime.now().uptimeNanoseconds < deadline
     }
 }
 
@@ -167,6 +226,28 @@ private struct State {
            range.location != next.location || range.length != next.length { return "selection_changed" }
         if let focused, focused == false, after.focused == true { return "focus_changed" }
         return nil
+    }
+}
+
+/// The text field with the focus, other than the control used, with something written in it. A Send
+/// button often changes nothing but this: the message leaves the field. The text stays here.
+private struct Draft {
+    let field: AXUIElement
+
+    init?(_ app: AXUIElement, besides hit: AXUIElement) {
+        guard let field = element(attr(app, kAXFocusedUIElementAttribute)), !CFEqual(field, hit),
+              Draft.isEmpty(field) == false else { return nil }
+        self.field = field
+    }
+
+    /// Only an empty field counts: the person may be typing in it. One that cannot be read says nothing.
+    var left: Bool { Draft.isEmpty(field) == true }
+
+    private static func isEmpty(_ field: AXUIElement) -> Bool? {
+        guard !secure(field), let role = attr(field, kAXRoleAttribute) as? String,
+              ["AXTextField", "AXTextArea", "AXComboBox"].contains(role),
+              let text = attr(field, kAXValueAttribute) as? String else { return nil }
+        return text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     }
 }
 
@@ -410,6 +491,7 @@ private func performFrontWindow(_ request: Request) -> Evidence {
     if let focused = element(attr(app, kAXFocusedUIElementAttribute)), secure(focused) { return refused }
     guard allowedProcess(request), windowFrame(request) == window,
           NSWorkspace.shared.frontmostApplication?.processIdentifier == request.pid,
+          request.draft?.matches(app, focusedWindow, request) ?? true,
           DispatchTime.now().uptimeNanoseconds < deadline,
           frontWindowEvents(request, window) else { return refused }
     // Let posted events drain before main disarms the watchdog for this tag.
@@ -417,7 +499,8 @@ private func performFrontWindow(_ request: Request) -> Evidence {
     return Evidence(verified: false, via: "pid-events", observedSummary: "unconfirmed")
 }
 
-private func exactBackgroundElement(_ app: AXUIElement, _ window: CGRect, _ request: Request) -> AXUIElement? {
+private func exactBackgroundElement(_ app: AXUIElement, _ window: CGRect, _ request: Request,
+                                    field: DraftCheck? = nil) -> AXUIElement? {
     guard let candidates = attr(app, kAXWindowsAttribute) as? [AXUIElement] else { return nil }
     let matching = candidates.filter { candidate in
         frame(candidate).map { near($0, window) } ?? false
@@ -431,8 +514,8 @@ private func exactBackgroundElement(_ app: AXUIElement, _ window: CGRect, _ requ
               deadline > DispatchTime.now().uptimeNanoseconds else { return nil }
         let item = queue[index]
         index += 1
-        if let position = frame(item), near(position, request.bounds.rect),
-           attr(item, kAXRoleAttribute) as? String == request.role {
+        if let position = frame(item), near(position, (field?.bounds ?? request.bounds).rect),
+           attr(item, kAXRoleAttribute) as? String == (field?.role ?? request.role) {
             if found != nil { return nil }
             found = item
         }
@@ -446,8 +529,9 @@ private func exactBackgroundElement(_ app: AXUIElement, _ window: CGRect, _ requ
 /// The requested control at its own center. What is drawn there may be a part of it, as the words of
 /// a button in a page, so its parents count. Chrome answers the first question from its last look at
 /// the page and only then looks again, so a different answer is asked a few more times.
-private func exactElementAtCenter(_ app: AXUIElement, _ request: Request) -> AXUIElement? {
-    let center = request.bounds.rect
+private func exactElementAtCenter(_ app: AXUIElement, _ request: Request, field: DraftCheck? = nil) -> AXUIElement? {
+    let center = (field?.bounds ?? request.bounds).rect
+    let role = field?.role ?? request.role
     for attempt in 0..<5 {
         if attempt > 0 { Thread.sleep(forTimeInterval: 0.015) }
         guard let deadline = UInt64(request.deadlineNs), DispatchTime.now().uptimeNanoseconds < deadline
@@ -456,7 +540,7 @@ private func exactElementAtCenter(_ app: AXUIElement, _ request: Request) -> AXU
         _ = AXUIElementCopyElementAtPosition(app, Float(center.midX), Float(center.midY), &current)
         for _ in 0..<8 {
             guard let item = current else { break }
-            if attr(item, kAXRoleAttribute) as? String == request.role,
+            if attr(item, kAXRoleAttribute) as? String == role,
                let place = frame(item), near(place, center) { return item }
             current = element(attr(item, kAXParentAttribute))
         }
@@ -508,6 +592,7 @@ private func perform(_ request: Request) -> Evidence {
 
     func permitsWrite() -> Bool {
         return allowedProcess(request) && windowFrame(request) == window && !secure(hit) &&
+            (request.draft?.matches(app, enclosing, request) ?? true) &&
             controlMatches() && DispatchTime.now().uptimeNanoseconds < deadline
     }
 
@@ -527,6 +612,7 @@ private func perform(_ request: Request) -> Evidence {
         guard hasFocus() else { return refused }
     }
     let prior = State(hit, request)
+    let draft = request.action == "click" ? Draft(app, besides: hit) : nil
     let expected = isText ? expectedText(hit, prior, request.text) : nil
     if isText && (expected == nil || expected == prior.value) { return refused }
     var via: String?
@@ -535,9 +621,9 @@ private func perform(_ request: Request) -> Evidence {
         guard text.utf16.count <= 4096, let parts = webKeys(text, role: role) else { return refused }
         via = "pid-events"
         for (index, part) in parts.enumerated() {
-            guard hasFocus(), permitsWrite(), postKeys(part, request: request) else {
-                return index == 0 ? refused : Evidence(verified: false, via: via, observedSummary: "unconfirmed")
-            }
+            let unsure = Evidence(verified: false, via: via, observedSummary: "unconfirmed")
+            guard hasFocus(), permitsWrite() else { return index == 0 ? refused : unsure }
+            guard postKeys(part, request: request) else { return unsure }
         }
         result = .success
     } else if request.action == "click", request.button == "left" {
@@ -574,7 +660,9 @@ private func perform(_ request: Request) -> Evidence {
             result = AXUIElementSetAttributeValue(hit, kAXValueAttribute as CFString, text as CFString)
         }
     }
-    if [.actionUnsupported, .attributeUnsupported, .notImplemented].contains(result) {
+    // An app can say it does not support what it was asked and do it anyway, so this route is only
+    // for a control that was not asked anything yet. A refusal always means nothing was tried.
+    if via == nil, result == .actionUnsupported {
         // The PID route targets coordinates, so check the live element at the same binding too.
         if request.action != "paste" {
             var current: AXUIElement?
@@ -587,11 +675,10 @@ private func perform(_ request: Request) -> Evidence {
         }
         guard !isText || prior.focused == true, permitsWrite(), pidEvents(request) else { return refused }
         via = "pid-events"
-    } else if result != .success {
-        return Evidence(verified: false, via: via, observedSummary: "unconfirmed")
+        result = .success
     }
     if request.action == "paste" { via = "paste-protected" }
-    for _ in 0..<(webText ? 12 : 4) {
+    for _ in 0..<(webText ? 20 : draft == nil ? 4 : 8) {
         Thread.sleep(forTimeInterval: 0.04)
         guard allowedProcess(request), !secure(hit) else {
             return Evidence(verified: false, via: via, observedSummary: "unconfirmed")
@@ -600,10 +687,51 @@ private func perform(_ request: Request) -> Evidence {
         if let effect = prior.effect(next, text: isText), !isText || next.value == expected {
             return Evidence(verified: true, via: via, observedSummary: effect)
         }
+        if draft?.left == true {
+            return Evidence(verified: true, via: via, observedSummary: "state_changed")
+        }
     }
-    return Evidence(verified: false, via: via, observedSummary: "no_change")
+    // An app can answer with an error and still do what was asked, so only the effect tells.
+    return Evidence(verified: false, via: via, observedSummary: result == .success ? "no_change" : "unconfirmed")
 }
 
+/// A mark of the file open in the window with the focus, that changes when the file is written. Only
+/// its dates and size are looked at, never what it says, and its place never leaves here.
+private func writtenMark(_ pid: pid_t, _ windowId: CGWindowID) -> String? {
+    guard NSWorkspace.shared.frontmostApplication?.processIdentifier == pid,
+          let rows = CGWindowListCopyWindowInfo(.optionIncludingWindow, windowId) as? [[String: Any]],
+          let row = rows.first, row[kCGWindowOwnerPID as String] as? Int32 == pid,
+          let info = row[kCGWindowBounds as String] as? [String: Any],
+          let bounds = CGRect(dictionaryRepresentation: info as CFDictionary) else { return nil }
+    let app = AXUIElementCreateApplication(pid)
+    AXUIElementSetMessagingTimeout(app, 0.15)
+    guard let window = element(attr(app, kAXFocusedWindowAttribute)),
+          let place = frame(window), near(place, bounds),
+          let document = attr(window, kAXDocumentAttribute),
+          let url = (document as? URL) ?? (document as? String).flatMap({ URL(string: $0) }), url.isFileURL,
+          (url.host ?? "").isEmpty, (try? url.resourceValues(forKeys: [.volumeIsLocalKey]))?.volumeIsLocal == true,
+          let file = try? FileManager.default.attributesOfItem(atPath: url.path),
+          file[.type] as? FileAttributeType == .typeRegular,
+          let date = file[.modificationDate] as? Date else { return nil }
+    func digest(_ value: String) -> String {
+        SHA256.hash(data: Data(value.utf8)).map { String(format: "%02x", $0) }.joined()
+    }
+    let mark = "\(date.timeIntervalSince1970)|\(file[.size] ?? 0)|\(file[.systemFileNumber] ?? 0)"
+    return digest(url.path) + ":" + digest(mark)
+}
+
+if CommandLine.arguments.dropFirst() == ["--check-draft"] {
+    guard let input = readLine(), input.utf8.count <= 4096,
+          let probe = try? JSONDecoder().decode(DraftProbe.self, from: Data(input.utf8)),
+          probe.matches() else { exit(1) }
+    print("match")
+    exit(0)
+}
+if CommandLine.arguments.count == 4, CommandLine.arguments[1] == "--written",
+   let pid = pid_t(CommandLine.arguments[2]), let window = CGWindowID(CommandLine.arguments[3]) {
+    if let mark = writtenMark(pid, window) { print(mark) }
+    exit(0)
+}
 if CommandLine.arguments.dropFirst() == ["--self-test"] {
     _ = KeyboardLayout.key(for: "v")
     let state: [String: Any] = ["mode": "background", "action": "paste", "pid": 2,

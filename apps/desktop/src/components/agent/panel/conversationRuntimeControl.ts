@@ -14,6 +14,7 @@ import {
   destinationNotice,
   destinationRefusal,
 } from '../../../mexerica/conversation-move/destination'
+import { useTopicRepick } from '../../../mexerica/bot-topics/useTopicRepick'
 import { carryFilesPlan, fileMoveFailure } from '../../../mexerica/conversation-move/files'
 import { readCarryFilesSetting } from '../../../mexerica/conversation-move/preference'
 import { useCarriedFilesStatus } from '../../../mexerica/conversation-move/useCarriedFilesStatus'
@@ -21,6 +22,7 @@ import { shownEngineName } from '../../../mexerica/engine/builtInName.ts'
 import { agentProvider } from '../../../types/runtime'
 import { toast } from '../../ui/toast'
 
+import type { TopicRepick } from '../../../mexerica/bot-topics/useTopicRepick'
 import type { RuntimeInstance } from '../../../types/runtime'
 import type { PanelViewCtx } from './ctx'
 import type { RuntimeControl } from './RuntimeSelector'
@@ -31,20 +33,27 @@ const ENGINE = 'mexerica-engine'
  *  conversation runs on, and lists the others — picking one moves it there. */
 export function useConversationRuntimeControl(c: PanelViewCtx): {
   runtimeControl: RuntimeControl | undefined
+  /** Mexerica (MEP-1539): set while a Bot's topic has not started and may change its model. */
+  topicRepick: TopicRepick | undefined
 } {
   const catalog = useRuntimeInstances(c.activeTab ? c.teamId : undefined)
   const instances = useAccountLabelledInstances(catalog.instances)
 
+  const update = (patch: Partial<RuntimeTab>) =>
+    c.setTabs((previous) =>
+      previous.map((entry) => (entry.id === c.activeTab?.id ? { ...entry, ...patch } : entry)),
+    )
+  const topicRepick = useTopicRepick(c.teamId, c.activeTab, update)
+
   return {
+    topicRepick,
     runtimeControl: useSessionRuntimeControl({
       ...c,
       runtimeInstances: instances,
       runtimeInstancesLoading: catalog.loading,
       runtimeInstancesError: catalog.error,
-      update: (patch) =>
-        c.setTabs((previous) =>
-          previous.map((entry) => (entry.id === c.activeTab?.id ? { ...entry, ...patch } : entry)),
-        ),
+      update,
+      topicRepick,
     }),
   }
 }
@@ -76,6 +85,7 @@ type SessionRuntimeContext = Pick<
 > & {
   activeTab: RuntimeTab | null
   update: (patch: Partial<RuntimeTab>) => void
+  topicRepick?: TopicRepick
 }
 
 function confirmMoveLabel(carryFiles: boolean, withoutFiles: boolean): string {
@@ -98,6 +108,7 @@ export function useSessionRuntimeControl(c: SessionRuntimeContext): RuntimeContr
     onOpenAgentSettings,
     refreshHistory,
     update: setTab,
+    topicRepick,
   } = c
   const sessionId = tab?.sessionId
   const tabId = tab?.id
@@ -222,7 +233,8 @@ export function useSessionRuntimeControl(c: SessionRuntimeContext): RuntimeContr
     if (!sessionId || !teamId || tab?.readOnly) return
     // A teammate's conversation: its agent's state and fixes, nothing to pick, as only its
     // owner can move it.
-    // Mexerica (MEP-1539): a Bot's topic stays on the connection it was made on.
+    // Mexerica (MEP-1539): a Bot's topic never moves; an untouched one changes its connection
+    // on the topic itself.
     const canMove = !tab?.foreign && !embedded && !tab?.botTopicOf
 
     return {
@@ -241,8 +253,12 @@ export function useSessionRuntimeControl(c: SessionRuntimeContext): RuntimeContr
           }
         : null,
       options: runtimeInstances.filter(
-        (instance) => instance.provider !== ENGINE || instance === current,
+        (instance) =>
+          instance.provider !== ENGINE ||
+          instance === current ||
+          instance.id === topicRepick?.nativeRuntimeId,
       ),
+      ...(topicRepick && { onSelect: (runtimeId: string) => topicRepick.moveTo(runtimeId) }),
       ...(canMove && {
         onSelect: async (runtimeId: string, access) => {
           const target = runtimeInstances.find((instance) => instance.id === runtimeId)
@@ -349,6 +365,7 @@ export function useSessionRuntimeControl(c: SessionRuntimeContext): RuntimeContr
     runtimeInstancesError,
     runtimeQuotas,
     onOpenAgentSettings,
+    topicRepick,
   ])
 
   return runtimeControl

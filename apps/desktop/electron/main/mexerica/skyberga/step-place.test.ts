@@ -1,0 +1,179 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+
+import { NO_DRAFTS } from './recipient.ts'
+import { createStepPlace } from './step-place.ts'
+import { refusalCheck } from './step-retry.ts'
+import { readWorkSteps } from './work-step.ts'
+
+import type { Sight } from './window-view.ts'
+
+const page = (content: string, identity = 'first', around = content): Sight => ({
+  window: { appPid: 10, windowId: 2, identity, site: 'https://lab.test' },
+  page: true,
+  pageContent: content,
+  content,
+  around,
+  names: [],
+  sentItems: [],
+  screen: { app: 'Safari', title: 'Test', controls: [], more: false },
+})
+
+function opening(items: object[], readings: Sight[]) {
+  const steps = readWorkSteps(items)!
+  const place = createStepPlace({
+    steps,
+    shown: null,
+    drafts: NO_DRAFTS,
+    pending: new Map(),
+    here: () => page('loading').window,
+    look: async () => readings.shift() ?? null,
+    appears: async () => true,
+    wait: async () => readings.length > 0,
+  })
+
+  return place
+}
+
+test('the first field waits for two matching page readings in the same window', async () => {
+  const form = [
+    { action: 'open_url', url: 'https://lab.test/form' },
+    { action: 'type', role: 'AXTextField', label: 'Name', text: 'Ana' },
+    { action: 'type', role: 'AXTextField', label: 'City', text: 'Recife' },
+    { action: 'click', role: 'AXButton', label: 'Send', ends: 'send', what: 'form' },
+  ]
+  const reads = ['header', 'fields', 'complete', 'complete'].map((part) => page(part))
+  const place = opening(form, reads)
+
+  await place.settle(0)
+  assert.equal(await place.check(1, false), 'here')
+  assert.equal(place.of(1)?.content, 'complete')
+  assert.equal(reads.length, 0)
+  const changed = opening(form, [page('loading'), page('done', 'other'), page('done', 'other')])
+
+  await changed.settle(0)
+  assert.equal(await changed.check(1, false), 'changed')
+})
+
+test('a changed Safari frame needs two new matching reads after a refusal, never on Continue', async () => {
+  const form = [
+    { action: 'open_url', url: 'https://lab.test/form' },
+    { action: 'type', role: 'AXTextField', label: 'Name', text: 'Ana' },
+    { action: 'type', role: 'AXTextField', label: 'City', text: 'Recife' },
+    { action: 'click', role: 'AXButton', label: 'Send', ends: 'send', what: 'form' },
+  ]
+  const reading = (content: string) => {
+    const sight = page(content, 'first', 'unchanged')
+
+    sight.window.bundleId = 'com.apple.Safari'
+    sight.pageContent = 'same form'
+
+    return sight
+  }
+
+  for (const trial of ['no refusal', 'paused', 'partial', 'other window', 'moving', 'stable']) {
+    const last = reading(trial === 'moving' ? 'new menu' : 'menu')
+
+    if (trial === 'partial') last.screen.more = true
+    if (trial === 'other window') last.window.windowId++
+    const place = opening(form, [reading('a'), reading('a'), reading('menu'), last])
+
+    await place.settle(0)
+    assert.equal(await place.check(1, false), 'here')
+    const outcome = await place.check(1, trial === 'paused', trial !== 'no refusal')
+
+    assert.equal(outcome, trial === 'stable' ? 'here' : 'changed', trial)
+    assert.equal(place.of(1)?.content, trial === 'stable' ? 'menu' : 'a')
+  }
+})
+
+test('only a complete matching page with a different named field can rule out a loading wait', async () => {
+  const form = readWorkSteps([
+    { action: 'type', role: 'AXTextField', label: 'Name', text: 'Ana' },
+    { action: 'click', role: 'AXButton', label: 'Send', ends: 'send', what: 'form' },
+  ])!
+  const { window, content } = page('form')
+  const place = { window, content }
+
+  for (const state of ['missing', 'present', 'partial', 'unnamed', 'changed', 'never seen']) {
+    const sight = page(state === 'changed' ? 'next' : 'form')
+    const label = state === 'unnamed' ? '' : state === 'present' ? 'Full Name' : 'City'
+
+    sight.screen.controls.push({ role: 'AXTextField', label })
+    sight.screen.more = state === 'partial'
+    const shown = state === 'never seen' ? null : place
+    const check = refusalCheck(form, 0, new AbortController().signal, shown)
+    let waited = false
+    const failure = await check('target_changed', {
+      place,
+      look: async () => sight,
+      appears: async () => {
+        waited = true
+
+        return true
+      },
+    })
+
+    assert.equal(waited, state !== 'missing', state)
+    assert.equal(failure, state === 'missing' ? 'not_found' : null, state)
+  }
+})
+
+test('a refused field is still in its place when only what is in the fields differs', async () => {
+  const form = [
+    { action: 'open_url', url: 'https://lab.test/form' },
+    { action: 'type', role: 'AXTextField', label: 'Name', text: 'Ana' },
+    { action: 'type', role: 'AXTextField', label: 'City', text: 'Recife' },
+    { action: 'click', role: 'AXButton', label: 'Send', ends: 'send', what: 'form' },
+  ]
+  const after = async (reading: Sight | null) => {
+    const place = opening(form, [page('form'), page('form'), ...(reading ? [reading] : [])])
+
+    await place.settle(0)
+    assert.equal(await place.check(1, false), 'here')
+
+    return { gone: await place.gone(1), content: place.of(1)?.content }
+  }
+
+  // The cursor went into the field and the browser drew its own button there.
+  assert.deepEqual(await after(page('with button', 'first', 'form')), {
+    gone: false,
+    content: 'with button',
+  })
+  assert.deepEqual(await after(null), { gone: false, content: 'form' })
+  assert.equal((await after(page('other page'))).gone, true)
+  assert.equal((await after(page('with button', 'other', 'form'))).gone, true)
+})
+
+test('delete after opening cannot follow a different title during the first reading', async () => {
+  const place = opening(
+    [
+      { action: 'open_app', app: 'Messenger' },
+      { action: 'click', role: 'AXButton', label: 'Delete', ends: 'delete' },
+    ],
+    [page('other', 'other')],
+  )
+
+  await place.settle(0)
+  assert.equal(await place.check(1, false), 'changed')
+})
+
+test('a lookalike or unproven origin cannot take the fields of the page asked for', async () => {
+  const form = [
+    { action: 'open_url', url: 'https://lab.test/form' },
+    { action: 'type', role: 'AXTextField', label: 'Name', text: 'Ana' },
+    { action: 'type', role: 'AXTextField', label: 'City', text: 'Recife' },
+    { action: 'click', role: 'AXButton', label: 'Send', ends: 'send', what: 'form' },
+  ]
+
+  for (const site of ['https://other.test', 'http://lab.test', 'https://lab.test:8443', null]) {
+    const sight = page('identical')
+
+    sight.window.site = site
+    const place = opening(form, [sight, sight])
+
+    await place.settle(0)
+    assert.notEqual(await place.check(1, false), 'here')
+  }
+})

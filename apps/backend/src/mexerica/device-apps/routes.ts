@@ -15,6 +15,7 @@ import { isTeamIdShape } from '@/lib/team-id'
 import { listAccountDevices } from './account-devices'
 import { busDeviceAppBodyRelay } from './bodies'
 import { mongoDeviceAppCardStore } from './cards'
+import { readDeviceStatus } from './device-status'
 import { deviceAppHosts } from './devices'
 import { mongoDeviceAppGrantStore } from './grants'
 import { mountInstallationRoutes } from './installation-routes'
@@ -28,6 +29,7 @@ import {
   DEVICE_APP_IDS,
   DEVICE_APP_INSTALLATIONS_VERSION,
   DEVICE_APPS_VERSION,
+  DEVICE_STATUS_VERSION,
   PERSONAL_COMPUTERS_VERSION,
 } from './types'
 
@@ -53,6 +55,7 @@ export function deviceAppsCapabilities(
       installations: DEVICE_APP_INSTALLATIONS_VERSION,
       personalComputers: PERSONAL_COMPUTERS_VERSION,
       accountDevices: ACCOUNT_DEVICES_VERSION,
+      deviceStatus: DEVICE_STATUS_VERSION,
       apps: ready.map((offer) => ({ ...offer, platforms: [...offer.platforms] })),
     },
   }
@@ -67,6 +70,7 @@ export type DeviceAppsRouteDeps = InstallationRouteDeps & {
   ownBot: (botId: string, userId: string) => Promise<{ teamId: string } | null>
   cards: () => DeviceAppCardStore
   now: () => Date
+  deviceStatus: typeof readDeviceStatus
 }
 
 const liveDeps: DeviceAppsRouteDeps = {
@@ -81,6 +85,7 @@ const liveDeps: DeviceAppsRouteDeps = {
   },
   cards: mongoDeviceAppCardStore,
   now: () => new Date(),
+  deviceStatus: readDeviceStatus,
   installations: mongoDeviceAppInstallationStore,
   pending: mongoPendingCallStore,
   bodies: busDeviceAppBodyRelay,
@@ -156,6 +161,25 @@ export function createDeviceAppsRoutes(overrides: Partial<DeviceAppsRouteDeps> =
         },
       ),
     })
+  })
+
+  /** One of the person's own Macs, asked now; any other device is not found, whoever owns it. */
+  app.get('/mexerica-device-apps/device-status', requireSignedInPerson, async (c) => {
+    const userId = await personInTeam(c)
+    const teamId = c.req.query('teamId') ?? ''
+    const deviceId = c.req.query('deviceId') ?? ''
+    const ownMac = async () =>
+      (await deps.hosts(userId)).some((h) => h.deviceId === deviceId && h.platform === 'macos')
+
+    if (!(await ownMac())) throw new AppError(404, 'device_not_found', 'Device not found')
+
+    return c.json(
+      await deps.deviceStatus(
+        { userId, teamId, deviceId },
+        async () => (await ownMac()) && (await deps.member(userId, teamId)),
+        deps.ready,
+      ),
+    )
   })
 
   app.get('/mexerica-device-apps/grants', requireSignedInPerson, async (c) => {

@@ -1,12 +1,14 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { refusal } from '@/lib/claude-code-preview/runtime-refusal'
 import { conversationExecutionState } from '@/lib/claude-code-preview/session-execution-state'
+import { assertTopicPickCurrent } from '@/mexerica/bot-topics/repick'
 
 import { awaitAdoptedPreviewRun, resolvePreviewWaitFromChat } from './chat-preview-resume'
 import { handleExistingRun, resumeFromRedisOrThrow } from './chat-resume'
 import { claimAgentRunForSession } from './run-registry'
 import { admitRuntimeChat } from './runtime-chat-admission'
 import { admitQueueableChat, queuedChatReply } from './session-queue-turn'
+import { refuseBeforeResponse } from './topic-held-send'
 
 import type { QueueableChat } from './session-queue-turn'
 import type { ResumeParams } from './types'
@@ -38,6 +40,7 @@ export async function admitChatPost(
     : undefined
 
   if (directOnly) {
+    await refuseBeforeResponse(body, conversationForResume)
     await admitRuntimeChat(runtimeSnapshot, {
       attached: conversationForResume?.claudeCodePreview ? conversationForResume : undefined,
       replying: false,
@@ -45,6 +48,7 @@ export async function admitChatPost(
     })
     releaseAgentRunClaim = await claimAgentRunForSession(runOwnerUserId, id)
     if (!releaseAgentRunClaim) throw refusal('The agent cannot accept a message yet')
+    await keepTopicPick(conversationForResume, releaseAgentRunClaim)
 
     return { releaseAgentRunClaim, queuedItem }
   }
@@ -67,6 +71,8 @@ export async function admitChatPost(
 
       return attached ?? (await resumeFromRedisOrThrow(resumeParams))
     }
+    // Mexerica (MEP-1539): before the queue and the claim, so a refused send is never stored.
+    await refuseBeforeResponse(body, conversationForResume)
     const queue = await admitQueueableChat({ ...resumeParams, snapshot: runtimeSnapshot })
 
     if (queue?.mode === 'queued') return queuedChatReply(body, { status: 'queued', streamId })
@@ -84,6 +90,18 @@ export async function admitChatPost(
       if (!releaseAgentRunClaim) throw refusal('The agent cannot accept a message yet')
     }
   }
+  await keepTopicPick(conversationForResume, releaseAgentRunClaim)
 
   return { releaseAgentRunClaim, queuedItem }
+}
+
+/** Mexerica (MEP-1539): a topic's model changed since this send read it lets the claim go. */
+async function keepTopicPick(
+  conversation: Parameters<typeof assertTopicPickCurrent>[0],
+  release: (() => void) | null,
+) {
+  await assertTopicPickCurrent(conversation).catch((error: unknown) => {
+    release?.()
+    throw error
+  })
 }

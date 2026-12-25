@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { spawn } from 'node:child_process'
+import { execFile, spawn } from 'node:child_process'
 import { randomBytes } from 'node:crypto'
 import { createInterface } from 'node:readline'
 import {
@@ -11,6 +11,7 @@ import type { Bounds, SessionMode } from '../../../../../../packages/skyberga/sr
 import type { DriverResult } from './session-controller.ts'
 import { isFreshGeometry } from './geometry.ts'
 import type { ControlIdentity } from './control-identity.ts'
+import type { DraftCheck } from './step-draft.ts'
 
 type Request = {
   pid: number
@@ -20,12 +21,35 @@ type Request = {
   action: 'click' | 'type_text' | 'scroll' | 'paste' | 'keys' | 'live_keys' | 'window_scroll'
   role: string
   controlIdentity?: ControlIdentity
+  draft?: DraftCheck
   bounds: Bounds
   button?: string
   text?: string
   direction?: string
   amount?: number
   keys?: string
+}
+
+export async function checkNativeDraft(
+  executable: string,
+  target: Pick<Request, 'pid' | 'startTime' | 'windowId'>,
+  draft: DraftCheck,
+  keys: string | undefined,
+  signal: AbortSignal,
+) {
+  if (signal.aborted) return false
+
+  return new Promise<boolean>((resolve) => {
+    const child = execFile(
+      executable,
+      ['--check-draft'],
+      { encoding: 'utf8', timeout: 750, maxBuffer: 32, signal },
+      (error, out) => resolve(!error && !signal.aborted && out === 'match\n'),
+    )
+
+    child.stdin?.on('error', () => resolve(false))
+    child.stdin?.end(JSON.stringify({ ...target, draft, keys }) + '\n')
+  })
 }
 
 export function verifyNativeAction(
@@ -129,8 +153,10 @@ export async function prepareNativeExecution(
           try {
             const evidence: unknown = JSON.parse(line)
 
-            if (line.length > 256 || !isActionEvidence(evidence) || !('via' in evidence))
-              return finish('unknown')
+            if (line.length > 256 || !isActionEvidence(evidence)) return finish('unknown')
+            // The executor names how it acted. Without that it refused before writing anything.
+            if (!('via' in evidence))
+              return finish(evidence.verified === false ? 'not_dispatched' : 'unknown')
             const { verified, observedSummary, via } = evidence
 
             if (

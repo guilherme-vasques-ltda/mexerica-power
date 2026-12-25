@@ -1,5 +1,4 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { ADD_COMPUTER_ENABLED, ADD_COMPUTER_UNAVAILABLE } from '../../src/mexerica/availability.ts'
 import { signedIn, stillCurrent } from '../account-request.ts'
 import { requireBoxes } from '../mexerica/box-availability.ts'
 import { localizeDesktopOpenError } from '../mexerica/desktop-permission-error.ts'
@@ -22,6 +21,7 @@ import type {
 import type { SignedIn } from '../account-request.ts'
 
 export { listAgentDevices } from '../mexerica/box-availability.ts'
+export { boxJoinToken } from '../mexerica/join-token.ts'
 
 // Boxes belong to a team: every Box route is scoped to the page's team.
 const deviceRoute = (deviceId: string, teamId: string) =>
@@ -171,17 +171,6 @@ export async function openSessionDesktop(
   ).catch((error: unknown) => {
     throw localizeDesktopOpenError(error)
   })
-}
-export function boxJoinToken(): Promise<{
-  token: string
-  expiresAt: string
-  apiUrl: string | null
-  cliInstallUrl?: string
-}> {
-  // Refused before the backend is asked for a pairing credential (mexerica/availability.ts).
-  if (!ADD_COMPUTER_ENABLED) return Promise.reject(new Error(ADD_COMPUTER_UNAVAILABLE))
-
-  return call('POST', '/agent/devices/join-tokens', { expiresInSec: 3600 }, { retry: false })
 }
 /** Deletes a Box; `machineLeft` when instabox could not stop its machine, which may still run. */
 export function deleteBox(

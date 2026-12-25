@@ -90,6 +90,19 @@ export async function consumeChatStream(
           // delivered answer into a failed turn or trigger a full replay.
           state.terminalEventDetected = true
         }
+        // Mexerica (MEP-1539): refused or stopped after the response opened, before anything was
+        // stored, so the text goes back to the message box.
+        if (data.notStored === true) {
+          const code = typeof data.errorCode === 'string' ? data.errorCode : undefined
+          let reason: 'model' | 'update' | 'stopped' = 'stopped'
+
+          if (code) reason = code === 'topic_runtime_outdated' ? 'update' : 'model'
+          const message = typeof data.errorText === 'string' ? data.errorText : ''
+
+          emit({ type: 'topic-send-refused', reason, message })
+
+          return 'stop'
+        }
         if (data.type === 'error') {
           // A refusal the backend could only make after the stream opened
           // (e.g. it reattached a parked continuation first) is the same

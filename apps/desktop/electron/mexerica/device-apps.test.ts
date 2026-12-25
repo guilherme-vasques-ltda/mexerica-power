@@ -143,6 +143,42 @@ test("a bot's grants are read for that bot, and anything unknown is left out", a
   assert.deepEqual(await deviceApps.readDeviceAppGrants(''), [])
 })
 
+test('without a Bot named, every grant of the person is read at once', async () => {
+  calls.length = 0
+  answer = () => ({
+    grants: [
+      { botId: 'a', deviceId: 'mac-1', app: 'calendar', access: 'read' },
+      { botId: 'b', deviceId: 'mac-2', app: 'notes', access: 'readWrite' },
+    ],
+  })
+  const grants = await deviceApps.deviceAppsChannels['agent:mexericaDeviceAppsGrants'](null)
+
+  assert.equal(grants.length, 2)
+  assert.deepEqual(calls, ['GET /agent/mexerica-device-apps/grants'])
+})
+
+test('another Mac is asked by its own GET, for the account on screen, and a refusal is not a state', async () => {
+  const teamId = 'abcdef0123456789abcdef01'
+  const read = deviceApps.deviceAppsChannels['agent:mexericaDeviceAppsStatus']
+
+  calls.length = 0
+  answer = () => ({ state: 'ready', apps: { calendar: 'denied', mail: 'authorized' } })
+  assert.deepEqual(await read(null, teamId, 'owner', 'mac 2'), {
+    state: 'ready',
+    apps: { calendar: 'denied' },
+  })
+  await assert.rejects(read(null, teamId, 'stale-renderer', 'mac 2'))
+  await assert.rejects(read(null, 'malformed', 'owner', 'mac 2'))
+  await assert.rejects(read(null, teamId, 'owner', ''))
+  assert.deepEqual(calls, [
+    `GET /agent/mexerica-device-apps/device-status?teamId=${teamId}&deviceId=mac%202`,
+  ])
+  answer = () => {
+    throw new AtlasHttpError(404)
+  }
+  await assert.rejects(read(null, teamId, 'owner', 'mac 2'), AtlasHttpError)
+})
+
 test('an incomplete grant response is not a successful read with no grants', async () => {
   answer = () => ({})
   await assert.rejects(deviceApps.readDeviceAppGrants('bot'))

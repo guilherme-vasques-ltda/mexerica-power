@@ -18,7 +18,7 @@ import type { OfficialMcpProvider } from './providers'
 
 const titanos = OFFICIAL_MCP_PROVIDERS.titanos
 const helium = OFFICIAL_MCP_PROVIDERS.helium10
-const { conty, himetrica, dinzo } = OFFICIAL_MCP_PROVIDERS
+const { conty, himetrica, dinzo, monid } = OFFICIAL_MCP_PROVIDERS
 
 const json = (body: unknown, status = 200) => Response.json(body, { status })
 
@@ -58,9 +58,9 @@ describe('provider catalog', () => {
         ...(provider.revoke ? [provider.revoke] : []),
       ])
         expect(new URL(url).protocol).toBe('https:')
-      expect(provider.scopes.some((scope) => /:(write|invoke|execute|run)$/u.test(scope))).toBe(
-        false,
-      )
+      expect(
+        provider.scopes.some((scope) => /:(write|invoke|execute|run|call)$/u.test(scope)),
+      ).toBe(false)
     }
   })
 
@@ -96,6 +96,12 @@ describe('verifyProvider', () => {
         resource: 'https://api.dinzo.com.br/mcp',
         authorize: 'https://api.dinzo.com.br/oauth/authorize',
         revoke: null,
+      },
+      {
+        provider: monid,
+        resource: 'https://mcp.monid.ai/v1',
+        authorize: 'https://clerk.app.monid.ai/oauth/authorize',
+        revoke: 'https://clerk.app.monid.ai/oauth/token/revoke',
       },
     ]
 
@@ -411,6 +417,29 @@ describe('checkBody', () => {
         })
       }
     }
+  })
+
+  test('Monid looks up the catalog and balance, and nothing that spends reaches it', () => {
+    expect(monid.scopes).toEqual(['openid', 'offline_access', 'user:org:read'])
+    for (const name of monid.readTools)
+      expect(checkBody(monid, body(call(name)))).toEqual({ allowed: true, calls: 1 })
+    for (const name of [
+      'monid_run',
+      'monid_topup',
+      'monid_redeem_promo_code',
+      'monid_release_resource',
+      'monid_dispute',
+      'monid_stop_run',
+      'monid_get_run',
+      'monid_list_runs',
+      'monid_list_resources',
+      'monid_get_resource',
+      'monid_list_resource_events',
+    ])
+      expect(checkBody(monid, body(call(name, { readOnlyHint: true })))).toEqual({
+        allowed: false,
+        id: 1,
+      })
   })
 
   test("Titanos' dispatcher runs only a read tool", () => {

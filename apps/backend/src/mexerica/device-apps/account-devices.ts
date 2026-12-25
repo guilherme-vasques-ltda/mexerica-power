@@ -19,6 +19,8 @@ export type AccountDevice = {
   /** The name the device registered with; an Android phone has none. */
   label?: string
   platform: 'macos' | 'windows' | 'linux' | 'ios' | 'android'
+  /** What the system calls the machine, such as "MacBook Pro", when it said. */
+  model?: string
   /** Known for computers only. */
   online?: boolean
   /** The device this request came from, when the server can tell. */
@@ -29,7 +31,7 @@ export type AccountDevice = {
 
 const COMPUTERS = { darwin: 'macos', win32: 'windows', linux: 'linux' } as const
 
-type ComputerRow = Pick<AgentDevice, 'deviceId' | 'label' | 'credentialHash'> & {
+type ComputerRow = Pick<AgentDevice, 'deviceId' | 'label' | 'credentialHash' | 'model'> & {
   platform: keyof typeof COMPUTERS
 }
 
@@ -43,7 +45,7 @@ async function computers(userId: string): Promise<AccountDevice[]> {
         box: { $exists: false },
         platform: { $in: Object.keys(COMPUTERS) },
       },
-      { projection: { _id: 0, deviceId: 1, label: 1, platform: 1, credentialHash: 1 } },
+      { projection: { _id: 0, deviceId: 1, label: 1, platform: 1, credentialHash: 1, model: 1 } },
     )
     .toArray()
 
@@ -52,6 +54,7 @@ async function computers(userId: string): Promise<AccountDevice[]> {
       deviceId: row.deviceId,
       label: row.label,
       platform: COMPUTERS[row.platform],
+      ...(row.model ? { model: row.model } : {}),
       online: await isDevicePresent(userId, row.deviceId),
       ...(deviceAppPlatform(row) ? {} : { apps: [] }),
     })),

@@ -46,6 +46,9 @@ mock.module('../../components/agent/panel/ConversationTitleEditor', () => ({
   RenameConversationDialog: none,
 }))
 mock.module('../../mexerica/bot-topics/BotTopicStrip', () => ({ BotTopicStrip: none }))
+mock.module('../../mexerica/bot-topics/TopicHeadingBot', () => ({
+  TopicHeadingBot: marker('topic-bot'),
+}))
 mock.module('../../components/agent/summary/ChatSummaryPanel', () => ({ ChatSummaryPanel: none }))
 mock.module('../../components/agent/summary/ChatSummaryToggle', () => ({ ChatSummaryToggle: none }))
 mock.module('../../components/agent/summary/useSessionInputRequests', () => ({
@@ -164,6 +167,8 @@ test("a Bot's private topic offers no people, sharing or task menu, and is renam
       await render()
       assert.equal(container.querySelector('[data-mock="participants"]'), null)
       assert.equal(container.querySelector('[data-mock="task-menu"]'), null)
+      // The Bot's name and face sit in the header, since the strip's first tab says only "Main".
+      assert.ok(container.querySelector('[data-mock="topic-bot"]'))
       assert.equal(titleProps.canRename, true)
     } finally {
       await act(() => resetBotTopicNotes())

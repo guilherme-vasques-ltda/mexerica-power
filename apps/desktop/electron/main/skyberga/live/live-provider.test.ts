@@ -190,3 +190,52 @@ for (const provider of ['gemini_live', 'openai_realtime'] as const) {
     )
   })
 }
+
+for (const provider of ['gemini_live', 'openai_realtime'] as const)
+  test(provider + ' is told how the steps of the Bot ended, one answer at a time', async () => {
+    const socket = new MockSocket()
+    const live = createLiveProvider({
+      socket: () => {
+        queueMicrotask(() => socket.dispatchEvent(new Event('open')))
+
+        return socket as unknown as Socket
+      },
+      cloud: async () => Response.json({ provider, token: 'token-cloud' }),
+      key: async () => null,
+      fetch,
+    })
+    const config: LiveConfig = {
+      provider,
+      credentialSource: 'cloud',
+      voiceEnabled: true,
+      videoEnabled: false,
+      maxFps: 0,
+    }
+    let dropped = 0
+    const transport = await live(config, new AbortController().signal, {
+      ...quiet,
+      disconnected: () => dropped++,
+    })
+    const from = socket.sent.length
+
+    if (provider === 'gemini_live') {
+      assert.equal(transport.tell!('Status'), true)
+      assert.deepEqual(socket.sent.slice(from), [{ realtimeInput: { text: 'Status' } }])
+    } else {
+      socket.receive({ type: 'response.created' })
+      assert.equal(transport.tell!('Status'), true)
+      assert.equal(socket.sent.length, from)
+      socket.receive({ type: 'response.done' })
+      assert.deepEqual(
+        socket.sent.slice(from).map(({ type }) => type),
+        ['conversation.item.create', 'response.create'],
+      )
+      assert.ok(JSON.stringify(socket.sent[from]).includes('Status'))
+      socket.receive({
+        type: 'error',
+        error: { code: 'conversation_already_has_active_response' },
+      })
+    }
+    assert.equal(dropped, 0)
+    transport.close()
+  })

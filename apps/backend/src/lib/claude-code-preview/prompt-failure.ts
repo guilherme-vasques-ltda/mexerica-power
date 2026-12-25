@@ -1,5 +1,6 @@
 import { forgetConversationPreviewSession } from '@/lib/agent/db'
 import { logError } from '@/lib/observability'
+import { REQUIRED_MODEL_REFUSED, topicModelUnavailable } from '@/mexerica/bot-topics/model'
 
 import { acpErrorCode, OpenAbRpcError } from './openab-acp-errors'
 import { chatModelRefusal } from './plain-failure'
@@ -34,6 +35,9 @@ export async function promptFailure(
   defaults?: RuntimeDefaults,
 ): Promise<unknown> {
   if (error instanceof OpenAbRpcError && error.code === -32001) return refusal(error.message)
+  // The agent started for this prompt, or a recreated one, could not be put on the topic's model.
+  if (error instanceof OpenAbRpcError && acpErrorCode(error) === REQUIRED_MODEL_REFUSED)
+    return topicModelUnavailable()
   const incompatible = chatModelRefusal(error)
 
   if (incompatible) return incompatible

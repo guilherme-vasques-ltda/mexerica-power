@@ -54,3 +54,19 @@ test('nothing is run from the folder the files of the other run are put in', () 
     assert.doesNotMatch(step.run ?? '', /cd site|prova\\site/u)
   }
 })
+
+test('the installed app is opened with no switch it refuses', () => {
+  const guard = readFileSync(
+    new URL('../../electron/main/mexerica/packaged-debug-guard.ts', import.meta.url),
+    'utf8',
+  )
+  const list = /FORBIDDEN_SWITCHES = new Set\(\[([^\]]+)\]/u.exec(guard)[1]
+  const refused = [...list.matchAll(/'([^']+)'/gu)].map(([, name]) => name)
+  const { run } = workflow.jobs.windows.steps.find((step) => step.run?.includes('$antigo ='))
+  const start = run.slice(run.indexOf('$antigo ='))
+  const switches = [...start.matchAll(/--([a-z-]+)/gu)].map(([, name]) => name)
+
+  assert.ok(refused.includes('ignore-certificate-errors'))
+  assert.ok(switches.includes('host-resolver-rules'))
+  for (const name of switches) assert.ok(!refused.includes(name), `--${name}`)
+})

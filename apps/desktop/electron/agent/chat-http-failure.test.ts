@@ -73,6 +73,34 @@ test('an unavailable computer reports the refusal without retrying the chat requ
   assert.deepEqual(emitted, [{ type: 'error', error: message }])
 })
 
+test('a topic send refused over its model is told apart, only before the run exists', async () => {
+  const refuse = async (code: string, shouldResume: boolean) => {
+    const emitted: { type: string; reason?: string }[] = []
+
+    await handleChatHttpFailure(
+      {
+        streamId: 'stream-1',
+        sessionId: 'session-1',
+        explicitResume: false,
+        signal: new AbortController().signal,
+        state: createChatStreamState(0),
+        emit: (event) => emitted.push(event as { type: string; reason?: string }),
+        noteFirstFrame: () => {},
+      },
+      new Response(JSON.stringify({ error: { code, message: 'refused' } }), { status: 409 }),
+      shouldResume,
+    )
+
+    return emitted.map(({ type, reason }) => [type, reason])
+  }
+
+  assert.deepEqual(await refuse('model_unavailable', false), [['topic-send-refused', 'model']])
+  assert.deepEqual(await refuse('topic_runtime_outdated', false), [
+    ['topic-send-refused', 'update'],
+  ])
+  assert.notEqual((await refuse('model_unavailable', true))[0]?.[0], 'topic-send-refused')
+})
+
 test('any other payment failure keeps its diagnostics', async () => {
   const emitted: { type: string; error: string }[] = []
 

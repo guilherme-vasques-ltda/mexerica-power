@@ -1,17 +1,20 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 /** Components the Desktop downloads on demand (MEP-980), as the Plugins page sees them. */
-export const COMPONENT_IDS = ['whatsapp-bridge'] as const
+export const COMPONENT_IDS = ['whatsapp-bridge', 'wacli'] as const
 export type ComponentId = (typeof COMPONENT_IDS)[number]
 
 export type ComponentAction = 'install' | 'update' | 'rollback' | 'uninstall'
 
 /** Why the last action or check failed, in words the page turns into text. */
-export type ComponentProblem = 'download' | 'unsigned' | 'checksum' | 'older' | 'other'
+export type ComponentProblem =
+  'download' | 'unsigned' | 'checksum' | 'older' | 'unsupported' | 'foreign' | 'other'
 
 export type ComponentStatus = {
   id: ComponentId
   /** The version installed on this computer, if any. */
   installed?: string
+  /** Where a tool the person runs by hand is: once installed, or where another file is in its way. */
+  program?: string
   /** The version kept to go back to. */
   previous?: string
   /** The newest version the signed feed names, once checked. */
@@ -22,7 +25,8 @@ export type ComponentStatus = {
 }
 
 /** A component's name, the product's own, the same in every language. */
-export const componentName = (id: ComponentId) => ({ 'whatsapp-bridge': 'WhatsApp' })[id]
+export const componentName = (id: ComponentId) =>
+  ({ 'whatsapp-bridge': 'WhatsApp', wacli: 'wacli' })[id]
 
 export const isComponentId = (value: unknown): value is ComponentId =>
   COMPONENT_IDS.includes(value as ComponentId)

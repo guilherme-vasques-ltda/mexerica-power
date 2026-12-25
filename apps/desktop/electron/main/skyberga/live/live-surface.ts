@@ -8,11 +8,14 @@ import type { CaptureAdmission } from '../../mexerica/skyberga/safety-gate.ts'
  * protected app or a busy person pauses it. Between windows, or with no window it may see in
  * front, Live keeps listening and the picture waits for the next window.
  */
-export function surfacePause(access: CaptureAdmission, focused: boolean): LivePauseReason | null {
+export function surfacePause(
+  access: CaptureAdmission,
+  focused: () => boolean,
+): LivePauseReason | null {
   if (access.kind === 'allowed') return null
   if (access.kind === 'busy_human') return 'user_interrupted'
 
-  return access.kind === 'policy_denied' && focused ? 'protected_app' : null
+  return access.kind === 'policy_denied' && focused() ? 'protected_app' : null
 }
 
 /**
@@ -21,7 +24,8 @@ export function surfacePause(access: CaptureAdmission, focused: boolean): LivePa
  */
 export function sightPause(options: {
   access: CaptureAdmission
-  focused: boolean
+  /** Looks at the window in front again, which holds the process: only a refusal asks for it. */
+  focused: () => boolean
   /** Something other than the window in front keeps Live from seeing. */
   blocked: boolean
   /** macOS said no Screen Recording, and Live sends the screen. */

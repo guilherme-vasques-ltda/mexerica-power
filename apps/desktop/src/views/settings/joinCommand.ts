@@ -1,5 +1,10 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { privateJoinCommand } from '../../../../backend/src/mexerica/join-command.ts'
+import {
+  installAndJoinCommand,
+  privateJoinCommand,
+} from '../../../../backend/src/mexerica/join-command.ts'
+
+export { installAndJoinCommand }
 
 export type BoxJoin = {
   token: string

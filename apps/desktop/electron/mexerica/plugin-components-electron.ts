@@ -4,9 +4,10 @@
 // every change pushed to the windows.
 import { BrowserWindow } from 'electron'
 
-import { isComponentId } from '../../shared/mexerica/plugin-components.ts'
+import { COMPONENT_IDS, isComponentId } from '../../shared/mexerica/plugin-components.ts'
 
 import { ComponentError } from './plugin-components.ts'
+import { wacliBuild, wacliStore } from './wacli-component.ts'
 import { whatsappBridgeStore } from './whatsapp-bridge-component.ts'
 
 import type {
@@ -15,7 +16,7 @@ import type {
   ComponentProblem,
   ComponentStatus,
 } from '../../shared/mexerica/plugin-components.ts'
-import type { ComponentRelease, ComponentStore } from './plugin-components.ts'
+import type { ComponentStore } from './plugin-components.ts'
 
 const CHECK_EVERY_MS = 6 * 60 * 60_000
 const ACTIONS: ReadonlySet<unknown> = new Set<ComponentAction>([
@@ -25,22 +26,46 @@ const ACTIONS: ReadonlySet<unknown> = new Set<ComponentAction>([
   'uninstall',
 ])
 
+type Version = { version: string }
+/** What the page needs of a component, however its files are obtained. */
+type Store = {
+  state(): { installed?: Version; previous?: Version }
+  available(): Promise<Version>
+  install(): Promise<{ installed?: Version }>
+  rollback(): unknown
+  uninstall(): unknown
+  /** The path the person runs, for a tool used by hand. */
+  program?: string
+}
+
 type Entry = {
-  store: () => ComponentStore
-  latest?: ComponentRelease
+  store: () => Store
+  latest?: Version
   checkedAt?: number
   busy?: ComponentStatus['busy']
   problem?: ComponentProblem
 }
 
+const wacli = wacliStore()
+
 const entries: Record<ComponentId, Entry> = {
-  'whatsapp-bridge': { store: () => whatsappBridgeStore() },
+  'whatsapp-bridge': { store: (): ComponentStore => whatsappBridgeStore() },
+  wacli: { store: () => wacli },
 }
+
+/** The components this computer can have: wacli only where its project publishes a program. */
+const offered = () => COMPONENT_IDS.filter((id) => id !== 'wacli' || wacliBuild() !== undefined)
 
 export function problemOf(error: unknown): ComponentProblem {
   if (!(error instanceof ComponentError)) return 'other'
   if (error.code === 'unsigned' || error.code === 'invalid-feed') return 'unsigned'
-  if (error.code === 'checksum' || error.code === 'older' || error.code === 'download')
+  if (
+    error.code === 'checksum' ||
+    error.code === 'older' ||
+    error.code === 'download' ||
+    error.code === 'unsupported' ||
+    error.code === 'foreign'
+  )
     return error.code
 
   return 'other'
@@ -48,10 +73,14 @@ export function problemOf(error: unknown): ComponentProblem {
 
 function statusOf(id: ComponentId): ComponentStatus {
   const entry = entries[id]
-  let state: ReturnType<ComponentStore['state']> = {}
+  let state: ReturnType<Store['state']> = {}
+  let program: string | undefined
 
   try {
-    state = entry.store().state()
+    const store = entry.store()
+
+    state = store.state()
+    program = store.program
   } catch {
     // An unreadable folder reads as not installed; installing writes it again.
   }
@@ -59,6 +88,7 @@ function statusOf(id: ComponentId): ComponentStatus {
   return {
     id,
     ...(state.installed ? { installed: state.installed.version } : {}),
+    ...((state.installed || entry.problem === 'foreign') && program ? { program } : {}),
     ...(state.previous ? { previous: state.previous.version } : {}),
     ...(entry.latest ? { latest: entry.latest.version } : {}),
     ...(entry.busy ? { busy: entry.busy } : {}),
@@ -66,8 +96,7 @@ function statusOf(id: ComponentId): ComponentStatus {
   }
 }
 
-export const componentStatuses = (): ComponentStatus[] =>
-  (Object.keys(entries) as ComponentId[]).map(statusOf)
+export const componentStatuses = (): ComponentStatus[] => offered().map(statusOf)
 
 function broadcast() {
   const state = componentStatuses()
@@ -111,7 +140,7 @@ async function check(id: ComponentId) {
 
 export async function checkComponents(force = false): Promise<ComponentStatus[]> {
   await Promise.all(
-    (Object.keys(entries) as ComponentId[])
+    offered()
       .filter((id) => force || Date.now() - (entries[id].checkedAt ?? 0) > CHECK_EVERY_MS)
       .map(check),
   )

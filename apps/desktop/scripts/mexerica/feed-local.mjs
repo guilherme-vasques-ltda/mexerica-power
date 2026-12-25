@@ -5,8 +5,9 @@
 //   node scripts/mexerica/feed-local.mjs <folder> <port> <key.pem> <cert.pem> <log>
 //
 // The folder holds the feed, its .sig and the installers the feed names. The app is opened
-// with --host-resolver-rules pointing the download site here and --ignore-certificate-errors
-// for the throwaway certificate; it still checks the feed's release signature and the
+// with --host-resolver-rules pointing the download site here, on a disposable computer or
+// profile that trusts the throwaway certificate: the installed app refuses
+// --ignore-certificate-errors. It still checks the feed's release signature and the
 // installer's sha512, so nothing unsigned can be installed this way.
 import { appendFileSync, createReadStream, readdirSync, readFileSync, statSync } from 'node:fs'
 import { createServer } from 'node:https'

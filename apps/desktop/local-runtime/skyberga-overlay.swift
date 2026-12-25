@@ -1033,7 +1033,7 @@ private final class Overlay {
            let requestId = command.requestId, let action = command.action {
             completion = { [weak self] finished in
                 self?.send(["ack": id, "sessionId": sessionId, "generation": generation, "requestId": requestId,
-                            "action": action, "completed": finished])
+                            "action": action, "completed": finished, "uptimeMs": uptimeMilliseconds()])
             }
         } else {
             completion = nil

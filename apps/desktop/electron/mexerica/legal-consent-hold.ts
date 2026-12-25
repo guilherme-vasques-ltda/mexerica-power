@@ -2,6 +2,7 @@
 // every request that says this app can show them. After the first refusal the app stops asking:
 // what already runs keeps its timers, but nothing goes out until the acceptance is on record.
 
+import { normalizedApi } from '../auth/accounts.ts'
 import { authSession } from '../auth-session.ts'
 
 export const LEGAL_CONSENT_REQUIRED = 'legal_consent_required'
@@ -11,8 +12,9 @@ type Account = { readonly api: string; readonly token: string }
 let held: (Account & { readonly message: string }) | null = null
 const listeners = new Set<(held: boolean) => void>()
 
+// The session keeps the backend as it was typed and the saved sign-in keeps `normalizedApi` of it.
 const same = (a: Account, b: { api: string; token: string | null }) =>
-  a.api === b.api && a.token === b.token
+  a.token === b.token && normalizedApi(a.api) === normalizedApi(b.api)
 
 // The routes the backend answers without the acceptance (enforceLegalConsent in core.ts).
 function answeredAnyway(route: string): boolean {
