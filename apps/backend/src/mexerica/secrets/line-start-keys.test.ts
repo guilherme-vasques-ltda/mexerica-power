@@ -210,7 +210,15 @@ describe('a key in streamed text', () => {
 
   for (const [kind, key] of Object.entries(KEYS))
     test(`${kind} right after a percent escape is masked wherever it is cut`, () => {
-      for (const before of ['https://example.com/?a%3D', 'a%3d', '%2F', '?a%20', '%3D%22']) {
+      for (const before of [
+        'https://example.com/?a%3D',
+        'a%3d',
+        '%2F',
+        '?a%20',
+        '%3D%22',
+        '?a%253D',
+        '%252f',
+      ]) {
         const whole = `${before}${key}%26b%3D1 fim`
         const masked = redactTokenShapesSync(whole)
 
@@ -232,7 +240,7 @@ describe('a key in streamed text', () => {
     ),
   }))
     test(`${kind} between escapes and ending in a number is not cut at the number`, () => {
-      for (const before of ['?a%3D', '%2F', '?a%20'])
+      for (const before of ['?a%3D', '%2F', '?a%20', '?a%253D'])
         for (const after of [
           '%3A',
           '%3a',
@@ -243,6 +251,8 @@ describe('a key in streamed text', () => {
           '%',
           '%3Db',
           '%3A%3A',
+          '%253A',
+          '%253A443',
         ]) {
           const whole = `${before}${key}${after} fim`
           const masked = redactTokenShapesSync(whole)
@@ -255,6 +265,32 @@ describe('a key in streamed text', () => {
             expect(stream(whole.match(new RegExp(`.{1,${size}}`, 'g')) ?? []).text).toBe(masked)
         }
     })
+
+  test('unfinished escapes repeated many times are neither held nor slow', () => {
+    for (const piece of ['%3', '%25', '%253', '1:A1']) {
+      const text = piece.repeat(3_000)
+      const started = performance.now()
+
+      expect(stream(Array.from(text)).text).toBe(text)
+      expect(performance.now() - started).toBeLessThan(1_500)
+    }
+  })
+
+  test('two keys one after the other, both ending in a number, are not cut', () => {
+    const aws = ['AKIA', 'QWERTYUIOPASD123'].join('')
+    const github = ['ghp_', 'AbCdEfGhIjKlMnOpQrStUvWxYz0123456789'].join('')
+
+    for (const whole of [`%3D${github}%3A${aws}%3 fim`, `%20${aws}%3A${aws}% fim`]) {
+      const masked = redactTokenShapesSync(whole)
+
+      expect(stream(Array.from(whole)).text).toBe(masked)
+      for (let from = 0; from <= whole.length; from++)
+        for (let to = from; to <= whole.length; to += 3)
+          expect(stream([whole.slice(0, from), whole.slice(from, to), whole.slice(to)]).text).toBe(
+            masked,
+          )
+    }
+  })
 
   test('an escaped address arrives unchanged wherever it is cut', () => {
     const text =
