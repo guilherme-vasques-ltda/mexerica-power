@@ -13,7 +13,6 @@ import {
 import { botInstructions } from '@/lib/agent/bot-instructions'
 import { startBotOnboarding } from '@/lib/agent/bot-onboarding'
 import { AVATAR_FEATURES, isMexeriquinha } from '@/lib/agent/mexeriquinhas'
-import { createBot } from '@/lib/agent/bots'
 import { steerMembershipNotice } from '@/lib/agent/channel-membership-notice'
 import { startConversationTurn } from '@/lib/agent/conversation-turn'
 import {
@@ -33,6 +32,7 @@ import { pruneAvatars, storeAvatar } from '@/lib/identity/avatar-upload'
 import { logError } from '@/lib/observability'
 import { openAccountsToNewBot } from '@/mexerica/account-bots'
 import { fromSignedInApp, isAgentCaller } from '@/mexerica/berga/guard'
+import { createBotForCaller } from '@/mexerica/bot-from-maker'
 import { assertGeneralRuntime } from '@/mexerica/engine/placement'
 import { mexericaBotCapabilities, newBotWithTeamDefault } from '@/mexerica/default-model/apply'
 import { changeBotEngine } from '@/mexerica/engine/routes'
@@ -229,13 +229,13 @@ agent.post('/bots', async (c) => {
   if (!teamId) throw new AppError(403, 'forbidden', 'Workspace membership is required')
 
   // A Bot works on its own, so it starts in full access, as a new chat would set it.
-  // That is its person's to give: one a task or agent token makes starts without.
-  const fullAccess = !isAgentCaller(c)
+  // That is its person's to give: one a task or agent token makes starts without, and with
+  // that agent's own selection.
   const requested = { agentRuntime, runtimeId, runtimeLabel }
 
   return c.json(
     await newBotWithTeamDefault(c, teamId, requested, (placement) =>
-      createBot(c.get('userId'), teamId, fullAccess, {
+      createBotForCaller(c, teamId, {
         source: { via: 'new_bot' },
         madeByOwner: fromSignedInApp(c),
         onboarding: body.data.onboarding,
