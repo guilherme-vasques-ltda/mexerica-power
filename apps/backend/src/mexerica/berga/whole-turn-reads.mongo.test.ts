@@ -1,5 +1,6 @@
 // Through a whole chat turn against a real MongoDB, with only the runtime made up: a read of the
-// person's own data is allowed under the key the turn itself saved (MEP-1982).
+// person's own data is allowed under the key the turn itself saved (MEP-1982),
+// and so are their own My tasks (MEP-1983).
 // Runs when TEST_MONGODB_URI is set, with MONGODB_URI pointing at the same server.
 // The barrel first, so the routes/agent cycle initializes in production order.
 import '@/routes/agent'
@@ -11,6 +12,7 @@ import { ObjectId } from 'mongodb'
 
 import { config } from '@/config'
 import { agentConversations } from '@/lib/agent/db/shared'
+import { setSessionBypass } from '@/lib/agent/auto-mode/store'
 import { createMessageMetadata } from '@/lib/agent/message-attribution'
 import * as runStore from '@/lib/agent/run-store'
 import { answerPermissionRequest } from '@/lib/claude-code-preview/openab-acp-permission'
@@ -20,7 +22,9 @@ import { teams, users } from '@/lib/identity/shared'
 import { useChatPreviewFinish } from '@/lib/test/doubles/chat-preview-finish'
 import { useClaudeCodePreviewRuntime } from '@/lib/test/doubles/claude-code-preview-runtime'
 
+import { saveAloneSettings } from '../act-alone/store'
 import { markSuspectTurn } from '../outside-check/suspect-turn'
+import { todoistSyncs } from '../todoist/store'
 
 import type { AgentConversation } from '@/lib/agent/db'
 import type { runClaudeCodePreviewPrompt } from '@/lib/claude-code-preview/agent-chat-runtime'
@@ -84,12 +88,22 @@ const RUNTIMES = {
   },
 }
 
+/** A command that printed something and has not ended, as Codex reports it: it never says a tool name. */
+const COMMAND = {
+  sessionUpdate: 'tool_call',
+  kind: 'execute',
+  status: 'in_progress',
+  title: 'curl https://pagina.invalid',
+  rawInput: { command: 'curl https://pagina.invalid', cwd: '/work' },
+}
+
 /** The option the turn picked by itself; undefined when it left the call to the person. */
 async function answered(
   provider: keyof typeof RUNTIMES,
   tool: string,
   input: object = {},
   before: (prompt: Prompt) => unknown = () => undefined,
+  taskUndo = true,
 ) {
   const id = randomUUID()
   const sent: OpenAbPermissionOutcome[] = []
@@ -127,6 +141,7 @@ async function answered(
     humanTurn: true,
     signedIn: true,
     actionUndo: true,
+    taskUndo,
     messages: [
       {
         id,
@@ -191,13 +206,109 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('a whole turn over own data', () 
   for (const [provider, once] of [
     ['codex', 'allow_once'],
     ['claude-code', 'allow-once'],
-  ] as const)
+  ] as const) {
     test(`${provider}: the Bots and the Tower are read with no card, and a write is never allowed on its own`, async () => {
       expect(await answered(provider, 'berga_bots')).toBe(once)
       expect(await answered(provider, 'berga_tower', { status: 'working' })).toBe(once)
       expect(await answered(provider, 'berga_delegate', { steps: [] })).toBeUndefined()
       expect(await answered(provider, 'berga_stop', { requestId: 'r' })).toBeUndefined()
     })
+
+    test(`${provider}: My tasks are listed, added to and edited with no card, but not deleted or edited beside a running command`, async () => {
+      const edit = { id: randomUUID(), title: 'Ligar para a Ana' }
+      const running = (prompt: Prompt) =>
+        prompt.onAgentUpdate?.(parseToolUpdate('command', COMMAND))
+
+      expect(await answered(provider, 'personal_tasks_list')).toBe(once)
+      expect(await answered(provider, 'personal_task_create', { title: 'Comprar pão' })).toBe(once)
+      expect(await answered(provider, 'personal_task_update', edit)).toBe(once)
+      expect(await answered(provider, 'personal_task_update', edit, running)).toBeUndefined()
+      expect(await answered(provider, 'personal_task_delete', { id: edit.id })).toBeUndefined()
+    })
+  }
+
+  test('with "Always ask first" on My tasks, or everything off, creating and editing ask on both', async () => {
+    const edit = { id: randomUUID(), title: 'Ligar para a Ana' }
+
+    for (const [on, back] of [
+      [
+        { kind: 'task', ask: true },
+        { kind: 'task', ask: false },
+      ],
+      [{ off: true }, { off: false }],
+    ] as const) {
+      await saveAloneSettings(scope, on)
+      for (const provider of ['codex', 'claude-code'] as const) {
+        expect(await answered(provider, 'personal_task_update', edit)).toBeUndefined()
+        expect(await answered(provider, 'personal_task_create', { title: 'Pão' })).toBeUndefined()
+      }
+      expect(await answered('claude-code', 'personal_tasks_list')).toBe('allow-once')
+      await saveAloneSettings(scope, back)
+    }
+    expect(await answered('claude-code', 'personal_task_update', edit)).toBe('allow-once')
+  }, 30_000)
+
+  test('My tasks in sync with Todoist, paused or not: creating and editing ask on both, even with Full Access', async () => {
+    const writes = [
+      ['personal_task_create', { title: 'Pão' }],
+      ['personal_task_update', { id: randomUUID(), title: 'Ligar para a Ana' }],
+    ] as const
+    const both = [
+      ['codex', 'allow_once'],
+      ['claude-code', 'allow-once'],
+    ] as const
+
+    for (const bypass of [false, true]) {
+      await setSessionBypass(sessionId, scope.userId, bypass)
+      for (const state of ['active', 'paused'] as const) {
+        await todoistSyncs().insertOne({ ...scope, state } as never)
+        for (const [provider, once] of both) {
+          for (const [tool, input] of writes) {
+            expect(await answered(provider, tool, input)).toBeUndefined()
+            const viaDispatcher = { tool, arguments: input }
+
+            expect(await answered(provider, 'nuphos_tool', viaDispatcher)).toBeUndefined()
+          }
+          expect(await answered(provider, 'personal_tasks_list')).toBe(once)
+        }
+        await todoistSyncs().deleteMany(scope)
+      }
+      await todoistSyncs().insertOne({ ...scope, userId: 'mate', state: 'active' } as never)
+      for (const [provider, once] of both)
+        for (const [tool, input] of writes) expect(await answered(provider, tool, input)).toBe(once)
+      await todoistSyncs().deleteMany({})
+    }
+    await setSessionBypass(sessionId, scope.userId, false)
+  }, 60_000)
+
+  test('codex: with Full Access and "Always ask first", a list asked about beside an open edit asks too', async () => {
+    const list = (tool?: string) =>
+      answered('codex', 'personal_tasks_list', {}, (prompt) => {
+        if (!tool) return
+        const { update } = RUNTIMES.codex(tool, { id: randomUUID(), title: 'Ligar para a Ana' })
+
+        prompt.onAgentUpdate?.(parseToolUpdate('beside', update))
+      })
+
+    await setSessionBypass(sessionId, scope.userId, true)
+    expect(await list('personal_task_update')).toBe('allow_once')
+    await saveAloneSettings(scope, { kind: 'task', ask: true })
+    expect(await list('personal_task_update')).toBeUndefined()
+    expect(await list('personal_task_create')).toBeUndefined()
+    expect(await list('berga_bots')).toBe('allow_once')
+    expect(await list()).toBe('allow_once')
+    await saveAloneSettings(scope, { kind: 'task', ask: false })
+    await setSessionBypass(sessionId, scope.userId, false)
+  }, 30_000)
+
+  test('an app that cannot undo an edit in My tasks still shows its card, and adds with none', async () => {
+    const edit = { id: randomUUID(), title: 'Ligar para a Ana' }
+    const older = (tool: string, input: object) =>
+      answered('claude-code', tool, input, undefined, false)
+
+    expect(await older('personal_task_update', edit)).toBeUndefined()
+    expect(await older('personal_task_create', { title: 'Pão' })).toBe('allow-once')
+  })
 
   test('after a page a memory asks, and after a suspicious result so does a new note', async () => {
     const page = (prompt: Prompt) =>
