@@ -40,8 +40,8 @@ export type OfficialMcpProvider = {
   broadOnly: boolean
   /**
    * The provider always names the scopes it grants, and reads none as all of them. A grant with
-   * other scopes, or none, is revoked and the account asks to sign in again. Without this, such a
-   * grant is only refused, and the account keeps what it had.
+   * other scopes, or none, is discarded, the provider is asked to revoke it, and the account asks
+   * to sign in again. Without this, such a grant is only refused, and the account keeps its own.
    */
   exactGrant?: true
   /**

@@ -63,7 +63,7 @@ export async function markReconnect(connection: OfficialMcpConnection, generatio
  * access. A renewal whose outcome is unknown is not repeated, since a rotating refresh token may
  * already be spent; the connection asks to sign in again instead. Only a provider that answers a
  * repeated token with the same pair is asked once more, and keeps its grant if that fails too.
- * Under `exactGrant`, a renewal with other permissions is revoked and asks to sign in again.
+ * Under `exactGrant`, a renewal with other permissions is discarded and asks to sign in again.
  */
 export async function accessTokenFor(
   connectionId: OfficialMcpConnection['_id'],
