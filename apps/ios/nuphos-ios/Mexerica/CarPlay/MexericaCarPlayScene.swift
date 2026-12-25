@@ -62,8 +62,7 @@ final class MexericaCarPlayScene: NSObject, CPTemplateApplicationSceneDelegate, 
         // A voice screen the system had put away is back.
         if talking != nil, voice == nil, let back = aTemplate as? CPVoiceControlTemplate {
             voice = back
-            wantsVoice = true
-            Task { await settle() }
+            Task { await comeBack() }
         }
     }
 
