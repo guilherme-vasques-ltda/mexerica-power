@@ -81,7 +81,9 @@ export function useQueueActions({
           return true
         } catch (error) {
           update(false)
-          toast.apiError(t('Could not take the message back'), error)
+          toast.apiError(t('Could not take the message back'), error, {
+            fallback: t('Check your connection and try again.'),
+          })
 
           return false
         }
@@ -108,7 +110,9 @@ export function useQueueActions({
               ),
             )
           }
-          toast.apiError(t('Could not take the message back'), error)
+          toast.apiError(t('Could not take the message back'), error, {
+            fallback: t('Check your connection and try again.'),
+          })
 
           return false
         })
@@ -134,7 +138,9 @@ export function useQueueActions({
       try {
         await api.agentReorderQueue(tab.sessionId, [queuedId, ahead.id], teamId)
       } catch (error) {
-        toast.apiError(t('Could not move the message'), error)
+        toast.apiError(t('Could not move the message'), error, {
+          fallback: t('Check your connection and try again.'),
+        })
         const read = await api.agentListQueue(tab.sessionId, teamId).catch(() => null)
 
         if (read)

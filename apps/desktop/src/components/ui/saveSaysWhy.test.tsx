@@ -7,6 +7,7 @@ import { afterEach, mock, test } from 'bun:test'
 import { Window } from 'happy-dom'
 import { act, useState } from 'react'
 
+import { buildAtlasError } from '../../../electron/atlas/error.ts'
 import { AccountChangedError } from '../../../electron/auth-session.ts'
 import { backendFailure } from '../../../electron/fetch-error.ts'
 
@@ -36,6 +37,8 @@ async function refusedConnection() {
   throw new Error('the connection was not refused')
 }
 const down = await refusedConnection()
+/** A proxy in front of a stopped server: a page, with no code. */
+const badGateway = overIpc(buildAtlasError('<html><h1>502 Bad Gateway</h1></html>'))
 const accountChanged = overIpc(new AccountChangedError())
 const notSignedIn = overIpc(new Error('Not signed in'))
 const answered = overIpc(
@@ -52,8 +55,12 @@ const save = () => {
 }
 const calls: Record<string, unknown> = {
   agentPostChannelMessage: save,
+  agentCancelRuntime: save,
   agentCreateChannel: save,
+  agentSetMessageReaction: save,
+  atlasAcceptInvitation: save,
   atlasStartPersonalCredential: save,
+  atlasUpdateTeamMemberRole: save,
   boxRename: save,
   instructionsSave: save,
   mexericaGoogleCalendarCalendars: () =>
@@ -429,6 +436,103 @@ async function signInToLinear() {
   )
   await click('Sign in')
 }
+
+async function stopTurn() {
+  const { usePanelQueueWatchdogs } = await import('../agent/panel/usePanelQueueWatchdogs')
+  const tab = { id: 'a', sessionId: 'a', streaming: true, messages: [] }
+  const tabs = { current: [tab] }
+
+  function Panel() {
+    const { stopActive } = usePanelQueueWatchdogs({
+      activeId: 'a',
+      activeTab: tab,
+      panelRootRef: { current: null },
+      setTabs: (change: (now: unknown[]) => unknown[]) => {
+        tabs.current = change(tabs.current) as (typeof tab)[]
+      },
+      tabsRef: tabs,
+      teamIdRef: { current: 'team' },
+    } as unknown as Parameters<typeof usePanelQueueWatchdogs>[0])
+
+    return <button onClick={stopActive}>Stop</button>
+  }
+
+  await mount(<Panel />)
+  await click('Stop')
+  assert.equal((tabs.current[0] as { phase?: unknown }).phase, null)
+}
+
+async function changeRole() {
+  const { useMemberActions } = await import('../../views/members/useMemberActions')
+  const member = { id: 'm', name: 'Ana', email: 'ana@example.com', role: 'VIEWER' }
+
+  function Row() {
+    const { buildRowMenu } = useMemberActions({
+      teamId: 'team',
+      currentUserId: 'me',
+      actingRowKey: null,
+      setActingRowKey: () => undefined,
+      setMembers: () => assert.fail('the role stays as it was'),
+    } as unknown as Parameters<typeof useMemberActions>[0])
+    const menu = buildRowMenu({ kind: 'member', member } as unknown as Parameters<
+      typeof buildRowMenu
+    >[0])
+    const item = menu.find(({ key }) => key === 'role-EDITOR') as { onSelect: () => void }
+
+    return <button onClick={item.onSelect}>Make editor</button>
+  }
+
+  await mount(<Row />)
+  await click('Make editor')
+}
+
+async function react() {
+  const { setReaction, shownReactions } = await import('../reactions/reactionStore')
+  const viewer = { id: 'me', name: 'Me', type: 'user' } as unknown as Parameters<
+    typeof setReaction
+  >[0]['viewer']
+
+  close = () => Promise.resolve()
+  await setReaction({ teamId: 'team', sessionId: 'a', viewer }, 'message', [], '👍', true)
+  assert.deepEqual(shownReactions('a', 'message', []), [])
+}
+
+async function acceptInvitation() {
+  const { TeamInvitationsTakeover } = await import('../TeamInvitationsPanel')
+
+  await mount(
+    <TeamInvitationsTakeover
+      invitations={
+        [
+          { id: 'i', teamId: 'other', team: { name: 'Pomar' }, role: 'EDITOR' },
+        ] as unknown as Parameters<typeof TeamInvitationsTakeover>[0]['invitations']
+      }
+      onAcceptInvitation={() => api.atlasAcceptInvitation()}
+      onRejectInvitation={() => assert.fail('nothing was rejected')}
+      onClose={() => assert.fail('the invitations stay open')}
+      onContinue={() => assert.fail('no team was joined')}
+    />,
+  )
+  await click('Accept')
+}
+
+for (const [press, run, title] of [
+  ['stopping a turn', stopTurn, 'Could not send the stop request'],
+  ['changing a role', changeRole, 'Role change failed'],
+  ['a reaction', react, 'Could not save reaction'],
+  ['accepting an invitation', acceptInvitation, 'Could not accept invitation'],
+] as const)
+  for (const [reason, error, said] of [
+    ['without a connection says so, once', down, [`${title} / ${TRY_AGAIN}`]],
+    ['behind a stopped server says so, once', badGateway, [`${title} / ${TRY_AGAIN}`]],
+    ['stays quiet when the account changed meanwhile', accountChanged, []],
+  ] as const)
+    test(`${press} ${reason}`, async () => {
+      failure = error
+      await run()
+      assert.equal(saves, 1)
+      assert.deepEqual(shown, said)
+    })
 
 for (const [place, run, title] of [
   ['an instruction', saveInstruction, 'Couldn’t save the instruction'],

@@ -160,7 +160,11 @@ export function makeBot(teamId: string, sessionId: string) {
         ).href,
       )
     })
-    .catch((err: unknown) => toast.apiError(t('Could not change avatar'), err))
+    .catch((err: unknown) =>
+      toast.apiError(t('Could not change avatar'), err, {
+        fallback: t('Check your connection and try again.'),
+      }),
+    )
 }
 
 /**
@@ -178,5 +182,9 @@ export function turnIntoTask(teamId: string, sessionId: string) {
           announceChatArchived({ sessionId: chatId, teamId })
       }),
     )
-    .catch((err: unknown) => toast.apiError(t('Could not change avatar'), err))
+    .catch((err: unknown) =>
+      toast.apiError(t('Could not change avatar'), err, {
+        fallback: t('Check your connection and try again.'),
+      }),
+    )
 }

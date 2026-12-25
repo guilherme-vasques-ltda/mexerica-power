@@ -74,7 +74,9 @@ export function useEndOfStream(acc: Acc) {
           ...(teamId ? { teamId } : {}),
         })
         .catch((err: unknown) => {
-          toast.apiError(t('Could not save feedback'), err)
+          toast.apiError(t('Could not save feedback'), err, {
+            fallback: t('Check your connection and try again.'),
+          })
         })
     },
     [setTabs, teamId],

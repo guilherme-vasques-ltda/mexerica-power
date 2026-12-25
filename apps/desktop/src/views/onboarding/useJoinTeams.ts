@@ -55,7 +55,7 @@ export function useJoinTeams({
         setSelected((ids) => toggled(ids, id))
       } catch (error) {
         failed = true
-        toast.apiError(title, error)
+        toast.apiError(title, error, { fallback: t('Check your connection and try again.') })
       }
     }
 
