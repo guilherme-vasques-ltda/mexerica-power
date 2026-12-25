@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 430] -- One loop decides what each step may do next. */
+/* eslint max-lines: ["error", 440] -- One loop decides what each step may do next. */
 // Work in several steps across apps. It keeps what is left to do, waits out a pause, gives a slow
 // screen time to catch up and stops only when it is done or no longer knows what happened.
 import { pauseFor, STEP_WATCH_MS, watchFor } from './step-evidence.ts'
@@ -19,7 +19,10 @@ import type { Place } from './step-place.ts'
 import type { StepReport, WorkReport } from './step-left.ts'
 import type { ResultRequest } from './step-result.ts'
 import type { WorkStep } from './work-step.ts'
-import type { SkybergaGrant } from '../../../../../../packages/skyberga/src/v1.3.ts'
+import type {
+  SkybergaErrorCode,
+  SkybergaGrant,
+} from '../../../../../../packages/skyberga/src/v1.3.ts'
 
 export type { StepReport, WorkReport } from './step-left.ts'
 
@@ -27,7 +30,7 @@ type Deps = ReturnType<typeof createStepHands> & {
   work: Pick<SkybergaWork, 'checkpoint' | 'signal' | 'paused'>
   activity?: (line: ReturnType<typeof activityOf> | null, continuous: boolean) => void
   /** Tells when the session pauses or goes on. */
-  sessions: Pick<SkybergaSessionController, 'subscribe' | 'notFound'>
+  sessions: Pick<SkybergaSessionController, 'subscribe' | 'gaveUp'>
   hold: Pick<SkybergaHold, 'wait'>
 }
 
@@ -44,6 +47,14 @@ type Job = {
 }
 type Ending = Exclude<WorkReport['status'], 'running' | 'paused' | 'done'>
 
+/** What the panel says when the work stops for one of these. */
+const GAVE_UP: Partial<Record<NonNullable<StepReport['reason']>, SkybergaErrorCode>> = {
+  target_changed: 'target_not_found',
+  not_found: 'target_not_found',
+  failed: 'driver_error',
+  screen_unavailable: 'comm_error',
+  live_paused: 'comm_error',
+}
 const RECIPIENT_POLL_MS = 100
 const SCROLL_PAUSE_MS = 350
 const SCROLL_MAX_MS = 10 * 60_000
@@ -300,8 +311,9 @@ export function createStepWork(deps: Deps) {
     const { report } = current
     const { reason } = report.steps.at(-1) ?? {}
 
-    if (go && ending === 'failed' && (reason === 'target_changed' || reason === 'not_found'))
-      deps.sessions.notFound(go.grant)
+    const missing = ending === 'failed' && reason ? GAVE_UP[reason] : undefined
+
+    if (go && missing) deps.sessions.gaveUp(go.grant, missing)
     report.status = ending ?? (signal.aborted ? 'stopped' : 'done')
     report.left = stepsLeft(current.steps, report.steps, report.status)
     tell(current)

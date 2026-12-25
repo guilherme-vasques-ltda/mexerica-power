@@ -111,6 +111,7 @@ export function createStepHands(deps: Deps) {
         signal,
         counted: ends !== null,
         goesOn: ends === null,
+        retried: true,
         onLocked: () => {
           locked = true
         },
