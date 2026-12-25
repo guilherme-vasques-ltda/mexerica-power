@@ -10175,6 +10175,7 @@
   "Task summary": "Краткое описание работы",
   "Task unarchived": "Работа разархивирована",
   "Task unavailable": "Работа недоступна",
+  "Task updated: {title}": "Задача обновлена: {title}",
   "Task usage is unavailable on this computer.": "На этом компьютере данные об использовании ресурсов работами недоступны.",
   "Tasks": "Работы",
   "Tasks & projects.": "Задачи и проекты.",

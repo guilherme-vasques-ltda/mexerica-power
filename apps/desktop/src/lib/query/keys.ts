@@ -85,6 +85,9 @@ export const queryKeys = {
   /** One group of files a Bot posted: read through its chat, or with the team's access without one. */
   postedFiles: (teamId: string, channelId: string | undefined, groupId: string) =>
     [...queryKeys.team(teamId), 'posted-files', channelId, groupId] as const,
+  /** The pictures of one group of files, with links that last minutes. */
+  transferPreviews: (teamId: string, channelId: string | undefined, groupId: string) =>
+    [...queryKeys.team(teamId), 'transfer-previews', channelId, groupId] as const,
   /** The Bot's checklist in its owner's private chat. */
   botChatPlan: (teamId: string, channelId: string) =>
     [...queryKeys.team(teamId), 'bot-chat-plan', channelId] as const,

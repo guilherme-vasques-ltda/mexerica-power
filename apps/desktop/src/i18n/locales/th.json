@@ -10175,6 +10175,7 @@
   "Task summary": "สรุปภารกิจ",
   "Task unarchived": "ยกเลิกการเก็บถาวรภารกิจแล้ว",
   "Task unavailable": "ภารกิจไม่พร้อมใช้งาน",
+  "Task updated: {title}": "อัปเดตงานแล้ว: {title}",
   "Task usage is unavailable on this computer.": "ดูการใช้ทรัพยากรของภารกิจบนคอมพิวเตอร์เครื่องนี้ไม่ได้",
   "Tasks": "ภารกิจ",
   "Tasks & projects.": "งานและโปรเจกต์",
