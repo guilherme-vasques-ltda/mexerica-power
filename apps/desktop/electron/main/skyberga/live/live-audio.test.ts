@@ -215,3 +215,25 @@ test(
     assert.equal(losses, 1)
   },
 )
+
+test('an answer that arrives all at once reaches the sound helper whole', { skip }, async (t) => {
+  const executable = await host(
+    t,
+    `send({ opening: true }); send({ sampleReady: true })
+let played = 0
+setTimeout(() => {
+  require('node:readline').createInterface({ input: process.stdin }).on('line', () => {
+    if (++played === 60) send({ drained: 0 })
+  })
+}, 200)`,
+  )
+  const drained = deferred<void>()
+  const audio = await openLiveAudioHost(executable, new AbortController().signal, {
+    ...events,
+    drained: () => drained.resolve(),
+  })
+
+  t.after(() => audio.close())
+  for (let part = 0; part < 60; part++) assert.equal(audio.play(new Uint8Array(4_800)), true)
+  await drained.promise
+})
