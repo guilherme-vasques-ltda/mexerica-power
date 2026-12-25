@@ -54,11 +54,18 @@ jobs:
             apps/backend
             scripts/mexerica
           persist-credentials: false
+      # The workflow is main's, the script is the branch's: one cut earlier cannot plan.
       - name: Count the suites the change reaches
         id: plan
         env:
           BASE: ${{ github.event.pull_request.base.sha }}
-        run: node scripts/mexerica/db-tests.mjs plan "$BASE" | tee -a "$GITHUB_OUTPUT"
+        run: |
+          if grep -q "'plan'" scripts/mexerica/db-tests.mjs; then
+            node scripts/mexerica/db-tests.mjs plan "$BASE" | tee -a "$GITHUB_OUTPUT"
+          else
+            echo "This branch's db-tests.mjs has no plan: two machines, as before"
+            echo 'parts=[1,2]' >> "$GITHUB_OUTPUT"
+          fi
 
   suites:
     name: Database tests (part ${{ matrix.part }}, informative)

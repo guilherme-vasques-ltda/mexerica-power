@@ -10,6 +10,11 @@ name: Mexerica PR checks
 # the pull request's commits, so a pull request cannot loosen the checks that
 # judge it. scripts, backend and desktop run the pull request's own code.
 #
+# backend and desktop are matrices, one machine per task, so a pull request waits for
+# the slowest task and not for their sum. A matrix job succeeds only when every one of
+# its machines does, and that is the result `ok` reads. The lint is the slowest task:
+# lint-shard.mjs splits it by file.
+#
 # The heavier suites run in `heavy-tests`, which stays off until a maintainer
 # sets the repository variable MEXERICA_HEAVY_TESTS_RUNNER (see that job).
 
@@ -195,13 +200,24 @@ jobs:
         run: bun run lint
 
   backend:
-    name: Backend (typecheck + lint)
+    name: Backend (${{ matrix.task }}${{ matrix.part && format(' {0}/{1}', matrix.part, matrix.parts) || '' }})
     needs: changes
     if: needs.changes.outputs.backend == 'true'
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 20
     permissions:
       contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { task: typecheck }
+          - { task: lint, part: 1, parts: 4 }
+          - { task: lint, part: 2, parts: 4 }
+          - { task: lint, part: 3, parts: 4 }
+          - { task: lint, part: 4, parts: 4 }
+          - { task: unit tests, part: 1, parts: 2 }
+          - { task: unit tests, part: 2, parts: 2 }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -220,25 +236,46 @@ jobs:
         run: bun install --frozen-lockfile
       # tsc and the type-aware lint rules need more than node's default heap.
       - name: Typecheck
+        if: matrix.task == 'typecheck'
         working-directory: apps/backend
         env:
           NODE_OPTIONS: --max-old-space-size=4096
         run: bun run typecheck
+      # A branch cut before lint-shard.mjs runs this workflow without having the script:
+      # its part 1 lints everything.
       - name: Lint
+        if: matrix.task == 'lint'
         working-directory: apps/backend
         env:
-          NODE_OPTIONS: --max-old-space-size=4096
-        run: bun run lint
+          NODE_OPTIONS: --max-old-space-size=8192
+          PART: ${{ matrix.part }}
+          PARTS: ${{ matrix.parts }}
+        run: |
+          if [ -f ../../scripts/mexerica/lint-shard.mjs ]; then
+            node ../../scripts/mexerica/lint-shard.mjs "$PART" "$PARTS"
+          elif [ "$PART" = 1 ]; then
+            bun run lint
+          else
+            echo "This branch has no lint-shard.mjs: part 1 lints every file"
+          fi
       # The suites that need no MongoDB, Redis or runtime: the same split ci.yml uses, so
       # a suite that mocks a contended module keeps its own process. The *.mongo.test.ts
-      # suites and the Redis-only suite are not run here.
+      # suites and the Redis-only suite are not run here. Each machine takes every
+      # PARTS-th suite of both lists.
       - name: Unit tests
+        if: matrix.task == 'unit tests'
         working-directory: apps/backend
+        env:
+          PART: ${{ matrix.part }}
+          PARTS: ${{ matrix.parts }}
         run: |
           CONTENDED='@/routes/agent|@/lib/identity|@/lib/agent/db|@/models|@/lib/slack/api|@/lib/slack/agent-bot|@/middleware/auth'
           # run-frames.test.ts fails now and then when it shares a process; it runs alone.
           isolated=$({ grep -rlE "mock\.module\('($CONTENDED)'|import\('@/index-app'\)" src --include='*.test.ts' --exclude='*.mongo.test.ts'; echo src/routes/agent/run-frames.test.ts; } | sort -u)
           shared=$(find src -name '*.test.ts' ! -name '*.mongo.test.ts' | sort | comm -23 - <(echo "$isolated"))
+          mine() { awk -v part="$PART" -v parts="$PARTS" 'NR % parts == part - 1'; }
+          isolated=$(mine <<< "$isolated")
+          shared=$(mine <<< "$shared")
           dir="$RUNNER_TEMP/suites"
           mkdir -p "$dir"
           for i in 0 1 2 3; do awk -v i="$i" 'NR % 4 == i' <<< "$shared" > "$dir/shared-$i"; done
@@ -267,52 +304,103 @@ jobs:
           exit "$failed"
 
   desktop:
-    name: Desktop (typecheck + lint)
+    name: Desktop (${{ matrix.task }}${{ matrix.part && format(' {0}/{1}', matrix.part, matrix.parts) || '' }})
     needs: changes
     if: needs.changes.outputs.desktop == 'true'
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 20
     permissions:
       contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { task: typecheck }
+          - { task: lint, part: 1, parts: 8 }
+          - { task: lint, part: 2, parts: 8 }
+          - { task: lint, part: 3, parts: 8 }
+          - { task: lint, part: 4, parts: 8 }
+          - { task: lint, part: 5, parts: 8 }
+          - { task: lint, part: 6, parts: 8 }
+          - { task: lint, part: 7, parts: 8 }
+          - { task: lint, part: 8, parts: 8 }
+          - { task: unit tests, part: 1, parts: 2 }
+          - { task: unit tests, part: 2, parts: 2 }
+          - { task: component tests, part: 1, parts: 3 }
+          - { task: component tests, part: 2, parts: 3 }
+          - { task: component tests, part: 3, parts: 3 }
+          - { task: rtc-host }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.event.pull_request.head.sha }}
           persist-credentials: false
       - uses: pnpm/action-setup@0ebf47130e4866e96fce0953f49152a61190b271 # v6.0.9
+        if: matrix.task != 'rtc-host'
         with:
           version: 10
       - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        if: matrix.task != 'rtc-host'
         with:
           node-version: 24
           package-manager-cache: false
       - name: Install dependencies
+        if: matrix.task != 'rtc-host'
         working-directory: apps/desktop
         run: pnpm install --frozen-lockfile
       - name: Typecheck
+        if: matrix.task == 'typecheck'
         working-directory: apps/desktop
         run: pnpm typecheck
+      # A branch cut before lint-shard.mjs runs this workflow without having the script:
+      # its part 1 lints everything.
       - name: Lint
+        if: matrix.task == 'lint'
         working-directory: apps/desktop
         env:
           NODE_OPTIONS: --max-old-space-size=8192
-        run: pnpm lint
+          PART: ${{ matrix.part }}
+          PARTS: ${{ matrix.parts }}
+        run: |
+          if [ -f ../../scripts/mexerica/lint-shard.mjs ]; then
+            node ../../scripts/mexerica/lint-shard.mjs "$PART" "$PARTS"
+          elif [ "$PART" = 1 ]; then
+            pnpm lint
+          else
+            echo "This branch has no lint-shard.mjs: part 1 lints every file"
+          fi
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        if: matrix.task == 'unit tests' || matrix.task == 'component tests'
         with:
           bun-version-file: .bun-version
           no-cache: true
+      # node reads its options before the test globs only, so `pnpm test --test-shard` would
+      # run everything twice. The command stays the one of package.json, plus the shard.
       - name: Unit tests
+        if: matrix.task == 'unit tests'
         working-directory: apps/desktop
-        run: pnpm test
+        env:
+          SHARD: ${{ matrix.part }}/${{ matrix.parts }}
+        run: |
+          command=$(jq -r .scripts.test package.json)
+          sharded=${command/ --test / --test --test-shard=$SHARD }
+          [ "$sharded" != "$command" ] || { echo '::error::The test script no longer has " --test " to shard'; exit 1; }
+          pnpm exec bash -c "$sharded"
       - name: Component tests
+        if: matrix.task == 'component tests'
         working-directory: apps/desktop
-        run: pnpm test:ui
+        run: pnpm test:ui "$PART/$PARTS"
+        env:
+          PART: ${{ matrix.part }}
+          PARTS: ${{ matrix.parts }}
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        if: matrix.task == 'rtc-host'
         with:
           go-version-file: apps/desktop/local-runtime/rtc-host/go.mod
           cache: false
       # The Mac screen's WebRTC peer, which prepare.mjs builds for the Mac.
       - name: Test rtc-host
+        if: matrix.task == 'rtc-host'
         working-directory: apps/desktop/local-runtime/rtc-host
         run: |
           test -z "$(gofmt -l .)"
