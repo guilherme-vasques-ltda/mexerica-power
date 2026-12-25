@@ -253,7 +253,6 @@ enum MexericaChatConnect {
         var parentSessionId: String?
         /// The Bot a Task under it uses the credentials of.
         var credentialSource: String?
-        var triggerRun = false
     }
 
     struct Bot: Equatable, Identifiable, Sendable {
@@ -261,13 +260,13 @@ enum MexericaChatConnect {
         let title: String
     }
 
-    /// The Bots the card offers: the person's own, never a Task, a chat or a trigger run. The Bot this
+    /// The Bots the card offers: the person's own, never a Task or a chat. The Bot this
     /// chat runs as comes first and is the one chosen at first; nothing else is chosen for them.
     static func bots(_ rows: [BotRow], sessionId: String) -> (bots: [Bot], thisBot: String?) {
         let here = rows.first { $0.sessionId == sessionId }
         let thisBot = here?.credentialSource ?? sessionId
         let offered = rows
-            .filter { $0.isBot && $0.isOwner != false && $0.parentSessionId == nil && $0.credentialSource == nil && !$0.triggerRun }
+            .filter { $0.isBot && $0.isOwner != false && $0.parentSessionId == nil && $0.credentialSource == nil }
             .map { Bot(id: $0.sessionId, title: $0.title) }
         var seen = Set<String>()
         let unique = offered.filter { seen.insert($0.id).inserted }

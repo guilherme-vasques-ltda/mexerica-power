@@ -337,36 +337,7 @@ describe('verifyHuaweiIdentity', () => {
     )
   })
 
-  test('rejects a wildcard action grant (sts:agencies:*) with no sub condition', async () => {
-    const providerUrn = `iam::${IDENTITY.domainId}:oidcProvider:${IDENTITY.idpId}`
-
-    agencyTrustPolicy = JSON.stringify({
-      Version: '5.0',
-      Statement: [
-        {
-          Action: ['sts:agencies:assumeWithOIDC'],
-          Effect: 'Allow',
-          Principal: { Federated: [providerUrn] },
-          Condition: { StringEquals: { 'oidc:sub': [`nuphos:team:${TEAM_ID}`] } },
-        },
-        {
-          // Broader than the specific action, but still grants it — must
-          // count as an applicable statement, not be ignored for lacking an
-          // exact string match.
-          Action: ['sts:agencies:*'],
-          Effect: 'Allow',
-          Principal: { Federated: [providerUrn] },
-        },
-      ],
-    })
-    stubFetch(federationResponder)
-
-    await expect(verifyHuaweiIdentity(IDENTITY, TEAM_ID)).rejects.toThrow(
-      /does not condition its trust policy on oidc:sub/,
-    )
-  })
-
-  test.each([['sts:*'], ['*']])(
+  test.each([['sts:agencies:*'], ['sts:*'], ['*']])(
     'rejects a broader wildcard action grant (%s) with no sub condition',
     async (action) => {
       const providerUrn = `iam::${IDENTITY.domainId}:oidcProvider:${IDENTITY.idpId}`

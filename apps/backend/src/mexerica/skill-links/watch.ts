@@ -13,6 +13,7 @@ import { liveSkillNotice } from '../live-teams'
 import { storedLinkedOrigins } from '../skill-packs/stored-origins'
 
 import { compare, COMPARE_RULES } from './compare'
+import { leaseCheck, startHourlyWatch } from './hourly-watch'
 import { latestSourceCommit } from './latest'
 import { linkId, modeOf, skillLinks, teamOfScope } from './store'
 
@@ -21,7 +22,6 @@ import type { Latest } from './latest'
 import type { CheckedFor, SkillLink } from './store'
 import type { SkillOrigin } from '@/lib/agent/skill-store/github/origin'
 
-export const LINK_CHECK_INTERVAL_MS = 6 * 60 * 60 * 1000
 const FIRST_CHECK_MS = 3 * 60 * 1000
 
 export type LinkCheck = {
@@ -60,24 +60,8 @@ export const defaultLinkWatchDeps: LinkWatchDeps = {
     skillLinks()
       .find({ _id: { $in: ids } })
       .toArray(),
-  lease: async (id, now) => {
-    const due = new Date(now.getTime() - LINK_CHECK_INTERVAL_MS + 60_000)
-    const previous = await checks().findOneAndUpdate(
-      { _id: id, checkedAt: { $lt: due } },
-      { $set: { checkedAt: now } },
-    )
-
-    if (previous) return previous
-    try {
-      const first = { _id: id, etag: null, latestCommit: null, checkedAt: now }
-
-      await checks().insertOne(first)
-
-      return first
-    } catch {
-      return null
-    }
-  },
+  lease: (id, now) =>
+    leaseCheck(checks(), { _id: id, etag: null, latestCommit: null, checkedAt: now }),
   saveCheck: async (id, check) => {
     await checks().updateOne({ _id: id }, { $set: check }, { upsert: true })
   },
@@ -180,28 +164,11 @@ export async function checkSkillLinks(deps: LinkWatchDeps = defaultLinkWatchDeps
   }
 }
 
-/** Starts the watch when links are on; returns a stop function. */
-export function startSkillLinkWatch(enabled: () => boolean): () => void {
-  let running = false
-  const round = async () => {
-    if (running || !enabled()) return
-    running = true
-    try {
-      await checkSkillLinks()
-    } catch (error) {
+/** Starts the watch, which checks while links are on. */
+export function startSkillLinkWatch(enabled: () => boolean) {
+  startHourlyWatch(enabled, FIRST_CHECK_MS, () =>
+    checkSkillLinks().catch((error: unknown) => {
       logError('mexerica.skill_links.round_failed', error)
-    } finally {
-      running = false
-    }
-  }
-  const first = setTimeout(() => void round(), FIRST_CHECK_MS)
-  const timer = setInterval(() => void round(), 60 * 60 * 1000)
-
-  first.unref()
-  timer.unref()
-
-  return () => {
-    clearTimeout(first)
-    clearInterval(timer)
-  }
+    }),
+  )
 }

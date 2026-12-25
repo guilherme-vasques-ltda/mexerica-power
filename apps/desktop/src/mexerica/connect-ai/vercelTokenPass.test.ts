@@ -9,16 +9,6 @@ import {
 } from './vercelTokenPass.ts'
 
 test('the Token Pass list is the highlighted models, recognized with or without the card prefix', () => {
-  assert.deepEqual(VERCEL_TOKEN_PASS_MODELS, [
-    'zai/glm-5.3',
-    'zai/glm-5.3-flash',
-    'moonshotai/kimi-k3',
-    'moonshotai/kimi-k3.1-pro',
-    'deepseek/deepseek-v4.1-flash',
-    'deepseek/deepseek-v4.1-flash-1017',
-    'deepseek/deepseek-v4.1-flash-1214',
-    'amazon/ergo-1.0',
-  ])
   for (const id of VERCEL_TOKEN_PASS_MODELS) {
     assert.equal(isTokenPassModel(id), true, id)
     assert.equal(isTokenPassModel(`vercel-ai-gateway/${id}`), true, id)

@@ -3,7 +3,6 @@ import { DatabaseSync } from 'node:sqlite'
 import { isDeepStrictEqual } from 'node:util'
 
 import { describeDataset, digest, extendsDataset, parseRequest, requireValue } from './contract.ts'
-import { parameters } from './guidance.ts'
 import { createFile, disposalPlan, privateRoot, sizes } from './private-files.ts'
 
 import type { SavedRecord } from './contract.ts'
@@ -20,7 +19,6 @@ export function localData(root: string, current: () => Context) {
   requireValue(catalog.size === ctx.datasets.length && catalog.size <= 50)
   const pathOf = (id: string) =>
     join(root, `${digest(server, owner, team, device, bot, purpose, id)}.sqlite`)
-  let pending: Preview | undefined
 
   function check(right: Right, signal?: AbortSignal) {
     signal?.throwIfAborted()
@@ -54,7 +52,7 @@ export function localData(root: string, current: () => Context) {
   ): T {
     check(right, signal)
     const path = pathOf(id)
-    const writing = right === 'save' || right === 'correct' || right === 'remove'
+    const writing = right === 'save' || right === 'correct'
     const files = sizes(path)
     const exists = files.main > 0
 
@@ -77,12 +75,10 @@ export function localData(root: string, current: () => Context) {
           CREATE TABLE state(version INTEGER NOT NULL,schema TEXT NOT NULL) STRICT`)
         db.prepare('INSERT INTO state VALUES(0,?)').run(schema)
       }
-      if (right !== 'recover') {
-        const stored = db.prepare('SELECT schema FROM state').get()?.schema
+      const stored = db.prepare('SELECT schema FROM state').get()?.schema
 
-        requireValue(extendsDataset(stored, schema))
-        if (writing && stored !== schema) db.prepare('UPDATE state SET schema=?').run(schema)
-      }
+      requireValue(extendsDataset(stored, schema))
+      if (writing && stored !== schema) db.prepare('UPDATE state SET schema=?').run(schema)
       const result = fn(db)
 
       check(right, signal)
@@ -133,39 +129,6 @@ export function localData(root: string, current: () => Context) {
 
     return { dataset: id, count: Number(row.count), version: Number(row.version) }
   }
-  function preview(id: string) {
-    check('read')
-    const d = dataset(id)
-
-    pending = Object.freeze(access(d.id, 'preview', (db) => snapshot(db, d.id)))
-
-    return pending
-  }
-  function remove(plan: Preview, confirmed: boolean) {
-    requireValue(Object.is(confirmed, true) && plan === pending)
-    pending = undefined
-    check('read')
-    access(plan.dataset, 'remove', (db) => {
-      requireValue(isDeepStrictEqual(plan, snapshot(db, plan.dataset)))
-      db.exec('DELETE FROM facts; UPDATE state SET version=version+1')
-    })
-  }
-  function recover(id: string) {
-    check('read')
-
-    return access(dataset(id).id, 'recover', (db) => {
-      const schema = db.prepare('SELECT schema FROM state').get()?.schema
-
-      requireValue(typeof schema === 'string')
-      const original = JSON.parse(schema) as Dataset
-
-      requireValue(original.id === id && describeDataset(original) === schema)
-
-      return (
-        db.prepare('SELECT * FROM facts ORDER BY updated DESC LIMIT 1000').all() as Row[]
-      ).map((row) => visible(original, row))
-    })
-  }
   function disposal(id: string) {
     check('read')
     check('preview')
@@ -190,7 +153,6 @@ export function localData(root: string, current: () => Context) {
         dataset: d.id,
         name: d.name,
         bot,
-        measured: Date.now(),
       }
 
       try {
@@ -279,14 +241,8 @@ export function localData(root: string, current: () => Context) {
       return Array.from(catalog.values()).flatMap((d) => rows(d))
     },
     measure,
-    preview,
-    remove,
-    recover,
     disposal,
     tool: {
-      name: 'local_data',
-      description: 'Authorized local measurements. Load local-data first.',
-      parameters,
       async run(input: unknown, signal: AbortSignal) {
         const result = execute(input, signal)
 

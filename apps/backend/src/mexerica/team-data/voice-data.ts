@@ -1,16 +1,12 @@
 // What voice keeps for each person, for the registry: keys, read-aloud choices and counters.
 import { db } from '@/lib/db'
 
-import {
-  audioChoiceCollection,
-  audioUsageCollection,
-  eraseAccountAudioTools,
-} from '../voice/audio-tools/store'
+import { audioUsageCollection, eraseAccountAudioTools } from '../voice/audio-tools/store'
 import { botVoiceCollection, eraseAccountBotVoices } from '../voice/bot-voice-store'
 import { deleteAllVoiceKeys } from '../voice/key-store'
 import { voicePreferenceCollection } from '../voice/speech-voices'
 
-import { sameTeam } from './sign-in-erasure'
+import { sameTeam, sweepErasedAccountRows } from './sign-in-erasure'
 
 import type { TeamDataEntry } from './registry'
 
@@ -18,24 +14,11 @@ import type { TeamDataEntry } from './registry'
  * Takes back a choice (the account's or one of its Bots') a save left after the account's final receipt, when the save stopped
  * between writing it and checking for the deletion request.
  */
-export async function sweepErasedVoicePreferences() {
-  const receipts = db()
-    .collection<{ _id: string }>('mexerica_data_erasures')
-    .find({ _id: /^account:/, erasedAt: { $exists: true } }, { projection: { _id: 1 } })
-  let erased: string[] = []
-  const takeBack = async () => {
-    await voicePreferenceCollection().deleteMany({ _id: { $in: erased } })
-    await botVoiceCollection().deleteMany({ userId: { $in: erased } })
-    await audioChoiceCollection().deleteMany({ userId: { $in: erased } })
-    erased = []
-  }
-
-  for await (const { _id } of receipts) {
-    erased.push(_id.slice('account:'.length))
-    if (erased.length === 1000) await takeBack()
-  }
-  if (erased.length) await takeBack()
-}
+export const sweepErasedVoicePreferences = sweepErasedAccountRows([
+  ['mexerica_voice_preferences', '_id'],
+  ['mexerica_bot_voice', 'userId'],
+  ['mexerica_voice_audio_tools', 'userId'],
+])
 
 export const VOICE_TEAM_DATA: TeamDataEntry[] = [
   {

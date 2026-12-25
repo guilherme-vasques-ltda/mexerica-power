@@ -18,35 +18,32 @@ type RawMessages = {
 }
 
 type Loader = () => Promise<[{ default: unknown }, { default: unknown }]>
+type LocaleData = { locale: string; load: Loader }
 
+// Shared by the locales with no emoji names of their own.
+
+const EN: LocaleData = {
+  locale: 'en',
+  load: () =>
+    Promise.all([import('emojibase-data/en/data.json'), import('emojibase-data/en/messages.json')]),
+}
+const ES: LocaleData = {
+  locale: 'es',
+  load: () =>
+    Promise.all([import('emojibase-data/es/data.json'), import('emojibase-data/es/messages.json')]),
+}
+const PT: LocaleData = {
+  locale: 'pt',
+  load: () =>
+    Promise.all([import('emojibase-data/pt/data.json'), import('emojibase-data/pt/messages.json')]),
+}
 // One entry per app locale, spelled out so the bundle carries these and no
 // other emojibase locale. Each loads on first open of the picker, from the app
 // itself: nothing is fetched from a CDN. Emojibase has no Indonesian names.
-const LOADERS: Record<Locale, { locale: string; load: Loader }> = {
-  en: {
-    locale: 'en',
-    load: () =>
-      Promise.all([
-        import('emojibase-data/en/data.json'),
-        import('emojibase-data/en/messages.json'),
-      ]),
-  },
-  id: {
-    locale: 'en',
-    load: () =>
-      Promise.all([
-        import('emojibase-data/en/data.json'),
-        import('emojibase-data/en/messages.json'),
-      ]),
-  },
-  es: {
-    locale: 'es',
-    load: () =>
-      Promise.all([
-        import('emojibase-data/es/data.json'),
-        import('emojibase-data/es/messages.json'),
-      ]),
-  },
+const LOADERS: Record<Locale, LocaleData> = {
+  en: EN,
+  id: EN,
+  es: ES,
   fr: {
     locale: 'fr',
     load: () =>
@@ -55,14 +52,7 @@ const LOADERS: Record<Locale, { locale: string; load: Loader }> = {
         import('emojibase-data/fr/messages.json'),
       ]),
   },
-  'pt-BR': {
-    locale: 'pt',
-    load: () =>
-      Promise.all([
-        import('emojibase-data/pt/data.json'),
-        import('emojibase-data/pt/messages.json'),
-      ]),
-  },
+  'pt-BR': PT,
   ja: {
     locale: 'ja',
     load: () =>
@@ -103,22 +93,8 @@ const LOADERS: Record<Locale, { locale: string; load: Loader }> = {
         import('emojibase-data/zh-hant/messages.json'),
       ]),
   },
-  'es-AR': {
-    locale: 'es',
-    load: () =>
-      Promise.all([
-        import('emojibase-data/es/data.json'),
-        import('emojibase-data/es/messages.json'),
-      ]),
-  },
-  'pt-PT': {
-    locale: 'pt',
-    load: () =>
-      Promise.all([
-        import('emojibase-data/pt/data.json'),
-        import('emojibase-data/pt/messages.json'),
-      ]),
-  },
+  'es-AR': ES,
+  'pt-PT': PT,
   hi: {
     locale: 'hi',
     load: () =>
@@ -151,22 +127,8 @@ const LOADERS: Record<Locale, { locale: string; load: Loader }> = {
         import('emojibase-data/ru/messages.json'),
       ]),
   },
-  ur: {
-    locale: 'en',
-    load: () =>
-      Promise.all([
-        import('emojibase-data/en/data.json'),
-        import('emojibase-data/en/messages.json'),
-      ]),
-  },
-  gn: {
-    locale: 'en',
-    load: () =>
-      Promise.all([
-        import('emojibase-data/en/data.json'),
-        import('emojibase-data/en/messages.json'),
-      ]),
-  },
+  ur: EN,
+  gn: EN,
   de: {
     locale: 'de',
     load: () =>

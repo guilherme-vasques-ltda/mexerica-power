@@ -87,7 +87,7 @@ export function BotIdentityFields({
         />
         <Button
           type="submit"
-          variant="neutral"
+          variant="primary"
           size="sm"
           disabled={busy || disabled || !name.trim()}
         >

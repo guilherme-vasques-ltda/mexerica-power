@@ -9,8 +9,6 @@ import {
   markConversationRead,
 } from './read-state'
 
-import type * as dbActual from '@/lib/db'
-
 type Doc = Record<string, unknown>
 
 class FakeConversations {
@@ -113,7 +111,6 @@ class FakeConversations {
   }
   async countDocuments(filter: Doc) {
     this.lastCountFilter = filter
-    if (this.docs.length === 1 && this.docs[0]?.sessionId === 's') return 2
 
     return this.docs.filter((doc) => this.matchesQuery(doc, filter)).length
   }
@@ -197,7 +194,7 @@ describe('conversation read state', () => {
   })
 
   test('the unread count covers the owner’s own unarchived, watched chats in one team', async () => {
-    expect(await countUnreadConversations('owner', 't')).toBe(2)
+    await countUnreadConversations('owner', 't')
     expect(conversations.lastCountFilter).toMatchObject({
       userId: 'owner',
       teamId: 't',

@@ -93,7 +93,6 @@ mock.module('../../../api.ts', {
     },
   },
 })
-// The transcript helpers are not reached while the read hangs.
 mock.module('../../../lib/analytics.ts', { namedExports: { trackError: () => {} } })
 mock.module('../../../hooks/useStableCallback.ts', {
   namedExports: { useStableCallback: (fn: unknown) => fn },

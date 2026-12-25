@@ -10,7 +10,6 @@ import type {
   MemoryRetentionScore,
   MemoryScope,
   MemoryTurnSummary,
-  TurnDistillOutcome,
 } from './attribution-types'
 import type { Collection } from 'mongodb'
 
@@ -43,7 +42,6 @@ export function deriveTier(signals: AttributionSignalEntry[]): AttributionTier {
 
   if (judge?.verdict) return judge.verdict
   if (find('fetch_log')) return 'fetched'
-  if (find('recall_log')) return 'recalled'
 
   return 'recalled'
 }

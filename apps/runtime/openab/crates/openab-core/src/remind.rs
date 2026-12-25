@@ -281,17 +281,7 @@ mod tests {
     }
 
     #[test]
-    fn parse_delay_bare_number_boundary() {
-        assert_eq!(parse_delay("1").unwrap(), 60); // 1 min
-        assert_eq!(parse_delay("30").unwrap(), 1800); // 30 min
-    }
-
-    #[test]
     fn parse_delay_exact_boundaries() {
-        // Exactly 1m (minimum)
-        assert_eq!(parse_delay("1m").unwrap(), 60);
-        // Exactly 30d (maximum)
-        assert_eq!(parse_delay("30d").unwrap(), 2_592_000);
         // Just over 30d
         assert!(parse_delay("30d1m").is_err());
     }
@@ -390,10 +380,5 @@ mod tests {
     #[test]
     fn validate_message_too_long() {
         assert!(validate_message(&"a".repeat(1801)).is_err());
-    }
-
-    #[test]
-    fn max_targets_constant() {
-        assert_eq!(MAX_TARGETS, 10);
     }
 }

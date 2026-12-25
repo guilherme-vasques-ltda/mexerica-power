@@ -188,8 +188,7 @@ fn redact(command: &str) -> String {
 }
 
 /// The event Swift gets for a finished tool call. Only its kind, id and status: an item's command
-/// line, arguments and output can hold secrets and must not reach the app's logs. It used to carry
-/// the item's JSON cut at 1200 bytes, which panicked when the cut fell inside a multibyte character.
+/// line, arguments and output can hold secrets and must not reach the app's logs.
 fn item_event(item: &Value) -> Value {
     json!({"codexItem": {"type": item["type"], "id": item["id"], "status": item["status"]}})
 }

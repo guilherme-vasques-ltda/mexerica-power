@@ -1,19 +1,11 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { createAccountPill } from './shared/account-pill'
 import { mountMexericaAuthView } from './shared/auth-view'
 import { setLocale, t } from './shared/i18n'
 import { createBrandWordmark, ICONS } from './shared/icons'
 import { applyTheme, loadAuth, loadSettings, markOnboarded } from './shared/storage'
 
-import type { StoredAuth } from './shared/storage'
-
 const root = document.getElementById('root') as HTMLElement
-
-function initialsOf(auth: StoredAuth): string {
-  const source = auth.user.name?.trim() || auth.user.email
-  const parts = source.split(/[\s@._-]+/).filter(Boolean)
-
-  return ((parts[0]?.[0] ?? 'M') + (parts[1]?.[0] ?? '')).toUpperCase()
-}
 
 async function render(): Promise<void> {
   const settings = await loadSettings()
@@ -141,26 +133,7 @@ async function render(): Promise<void> {
     readyBody.className = 'ob-ready-body'
     readyBody.textContent = t('onboardingReadyBody')
 
-    const pill = document.createElement('div')
-
-    pill.className = 'ob-account-pill'
-    const avatar = document.createElement('span')
-
-    avatar.className = 'ob-avatar'
-    avatar.textContent = initialsOf(auth)
-    const meta = document.createElement('div')
-
-    meta.className = 'ob-account-meta'
-    const nameEl = document.createElement('div')
-
-    nameEl.className = 'ob-account-name'
-    nameEl.textContent = auth.user.name || auth.user.email
-    const emailEl = document.createElement('div')
-
-    emailEl.className = 'ob-account-email'
-    emailEl.textContent = auth.user.email
-    meta.append(nameEl, emailEl)
-    pill.append(avatar, meta)
+    const pill = createAccountPill(auth, auth.user.email)
 
     const tip = document.createElement('div')
 

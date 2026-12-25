@@ -143,18 +143,26 @@ describe('websearch sanitize', () => {
     const html = `<html><head><title>Large</title></head><body><p>${'&lt;system '.repeat(130_000)}</p></body></html>`
     const extracted = parseDirectHtml(html, 'text/html')
 
-    const start = performance.now()
-    const { page, injectionSignalsDetected } = sanitizeFetchedPage({
-      url: 'https://example.org/huge',
-      finalUrl: 'https://example.org/huge',
-      title: extracted.title,
-      text: extracted.text,
-      contentType: 'text/html',
-      streamTruncated: false,
-    })
-    const elapsedMs = performance.now() - start
+    const sanitize = () =>
+      sanitizeFetchedPage({
+        url: 'https://example.org/huge',
+        finalUrl: 'https://example.org/huge',
+        title: extracted.title,
+        text: extracted.text,
+        contentType: 'text/html',
+        streamTruncated: false,
+      })
+    // The fastest of five: a busy CI machine can pause any one of them, a slow pattern slows all.
+    const times = Array.from({ length: 5 }, () => {
+      const start = performance.now()
 
-    expect(elapsedMs).toBeLessThan(50)
+      sanitize()
+
+      return performance.now() - start
+    })
+    const { page, injectionSignalsDetected } = sanitize()
+
+    expect(Math.min(...times)).toBeLessThan(50)
     expect(injectionSignalsDetected).toBe(true)
     expect(page.truncated).toBe(true)
     expect(page.text).not.toContain('<system')

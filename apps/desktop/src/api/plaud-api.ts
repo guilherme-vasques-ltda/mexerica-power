@@ -1,5 +1,5 @@
+import type { BindingAccess } from '../../shared/types/k8s-core.ts'
 import type { BindingShare } from '../lib/bindingShare.ts'
-import type { BindingAccess } from '../types/k8s-core.ts'
 
 export const plaudApi = {
   atlasListPlaudAccounts: (teamId: string) => window.api.atlasListPlaudAccounts(teamId),

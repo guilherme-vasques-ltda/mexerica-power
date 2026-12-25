@@ -49,6 +49,9 @@ with the same operation from the open page. When a refresh fails temporarily,
 the open page keeps its draft in memory for the same server, account and team,
 marks the list as possibly out of date, and blocks writes until the next
 successful refresh. An access denial or scope change clears the draft and list.
+A write refused with 404 may mean either a task or list deleted on another device
+or an area no longer available, so the client reads the list again once: that read
+clears everything if access ended, and otherwise the draft stays with a message.
 Before offering offline edits, add
 an account-scoped, protected local store with a durable outbox; then verify
 restart, lost responses, reconciliation, logout and missing system protection.

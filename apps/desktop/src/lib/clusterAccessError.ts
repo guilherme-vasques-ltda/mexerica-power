@@ -3,26 +3,13 @@
 // strings because they crossed the Electron IPC boundary, which keeps the
 // message but drops the class.
 
-const FORBIDDEN_RE = /is forbidden|"reason"\s*:\s*"Forbidden"|HTTP-Code:\s*403/i
-
 // `K8sTimeoutError` / "did not respond within" come from the main process's
 // request deadline; the bare codes are Node's own DNS/connect/TLS failures.
 const UNREACHABLE_RE =
   /K8sTimeoutError|did not respond within|ENOTFOUND|EAI_AGAIN|ECONNREFUSED|ETIMEDOUT|ECONNRESET/i
 
-export function isForbiddenK8sError(message: string): boolean {
-  return FORBIDDEN_RE.test(message)
-}
-
 export function isUnreachableK8sError(message: string): boolean {
   return UNREACHABLE_RE.test(message)
-}
-
-/** Pull the denied identity out of a k8s 403 body: `User "xxx" cannot list ...`. */
-export function parseForbiddenSubject(message: string): string | null {
-  const m = /User\s+\\*"([^"\\]+)\\*"/.exec(message)
-
-  return m ? m[1] : null
 }
 
 export type ProbeVerdict =

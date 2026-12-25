@@ -26,12 +26,12 @@ function failed(title: string) {
 }
 
 /** The person's Otto accounts; null on a server from before Otto, which hides the card. */
-export function useOtto(teamId: string, enabled = true) {
+export function useOtto(teamId: string) {
   return useQuery(
     {
       queryKey: ottoKey(teamId),
       queryFn: () => window.api.mexericaOttoList(teamId),
-      enabled: enabled && teamId !== '',
+      enabled: teamId !== '',
       staleTime: 60 * 1000,
     },
     queryClient,

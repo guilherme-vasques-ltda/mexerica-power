@@ -2,6 +2,8 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
+import { mapPoint } from '../../../../shared/mexerica/mobile-simulator-geometry.ts'
+
 import {
   androidAppearanceCommand,
   androidInputCommands,
@@ -11,13 +13,11 @@ import {
   androidScreenshotCommand,
   androidTapCommand,
   androidTextCommand,
-  androidWmSizeCommand,
   avdListCommand,
   bootIosCommand,
   iosAppearanceCommand,
   iosListCommand,
   iosScreenshotCommand,
-  mapPoint,
   openSimulatorCommand,
   runCommand,
   shutdownIosCommand,
@@ -105,10 +105,6 @@ test('builds exact argv arrays for every simulator command', () => {
   assert.deepEqual(openSimulatorCommand(UDID), {
     file: '/usr/bin/open',
     args: ['-a', 'Simulator', '--args', '-CurrentDeviceUDID', UDID],
-  })
-  assert.deepEqual(androidWmSizeCommand('adb', 'emulator-5554'), {
-    file: 'adb',
-    args: ['-s', 'emulator-5554', 'shell', 'wm', 'size'],
   })
 })
 

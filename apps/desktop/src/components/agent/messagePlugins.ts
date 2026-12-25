@@ -104,10 +104,14 @@ function getCachedPlugins(
   return config
 }
 
-export function useMessagePlugins(markdown: string, visualize: boolean): PluginConfig {
+export function useMessagePlugins(
+  markdown: string,
+  visualize: boolean,
+  diagrams = true,
+): PluginConfig {
   const needsCode = hasCodeFence(markdown)
   const needsMath = hasMathBlock(markdown)
-  const needsMermaid = needsCode && hasMermaidFence(markdown)
+  const needsMermaid = diagrams && needsCode && hasMermaidFence(markdown)
   const needsAny = needsCode || needsMath || needsMermaid
 
   useEffect(() => {

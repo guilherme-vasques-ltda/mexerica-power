@@ -10,12 +10,7 @@ import { t } from '../../i18n'
 import { authLabel, catalogServiceText } from './catalog-text'
 import { isQueryCatalogCard, logoTone } from './contract'
 import { SHOW_SETUP_SERVICES } from './setup-services'
-import {
-  useCatalogCapabilities,
-  useCatalogServicePages,
-  useStartCatalogConnection,
-} from './use-catalog'
-import { useRequestCatalogSetup } from './use-catalog-setup'
+import { useCatalogServicePages } from './use-catalog'
 import { useStartTeamConnection } from './use-team-connections'
 
 import type { CatalogService } from './contract'
@@ -77,21 +72,14 @@ export function CatalogPicker({
   teamId,
   open,
   onClose,
-  space,
 }: {
   teamId: string
   open: boolean
   onClose: () => void
-  /** An administrator's team connection: services signed in on their page only. */
-  space?: 'team'
 }) {
   const [search, setSearch] = useState('')
   const services = useCatalogServicePages(teamId, search.trim())
-  const start = useStartCatalogConnection(teamId)
-  const requestSetup = useRequestCatalogSetup(teamId)
   const startTeam = useStartTeamConnection(teamId)
-  const caps = useCatalogCapabilities(teamId)
-  const genericKeys = !space && caps?.genericKeys === true
   const visible = services.data?.pages
     .flatMap((page) => page.items)
     .filter(
@@ -100,14 +88,9 @@ export function CatalogPicker({
         (SHOW_SETUP_SERVICES || service.authState !== 'needs_setup'),
     )
   const needsPreparation = visible?.some((service) => service.authState !== 'composio_managed')
-  const hasKeyService = visible?.some((service) => service.authState === 'personal_key')
 
   return (
-    <Modal
-      open={open}
-      title={space ? t('Connect for the team') : t('Add from the catalog')}
-      onClose={onClose}
-    >
+    <Modal open={open} title={t('Connect for the team')} onClose={onClose}>
       <div className="space-y-3 px-4 py-3">
         <InputGroup>
           <InputGroupInput
@@ -119,13 +102,9 @@ export function CatalogPicker({
           />
         </InputGroup>
         <p className="text-[12px] text-secondary">
-          {space
-            ? t(
-                'You sign in on the service page with the team’s account. New team connections start with no member allowed.',
-              )
-            : t(
-                'You sign in on the service page; Mexerica never sees your password. New connections start with no Bot allowed.',
-              )}
+          {t(
+            'You sign in on the service page with the team’s account. New team connections start with no member allowed.',
+          )}
         </p>
         <div className="max-h-[360px] space-y-1 overflow-y-auto">
           {services.isPending && <p role="status">{t('Loading...')}</p>}
@@ -143,74 +122,25 @@ export function CatalogPicker({
                   {catalogServiceText(service) || authLabel(service.authState)}
                 </span>
               </span>
-              {genericKeys && service.authState === 'needs_setup' ? (
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="secondary"
-                  disabled={service.setupRequested === true || requestSetup.isPending}
-                  aria-label={t('Request setup for {name}', { name: service.name })}
-                  onClick={() => requestSetup.mutate({ toolkit: service.slug, name: service.name })}
-                >
-                  {service.setupRequested ? t('Setup requested') : t('Request setup')}
-                </Button>
-              ) : (
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="secondary"
-                  disabled={
-                    !(
-                      service.authState === 'composio_managed' ||
-                      (genericKeys && service.authState === 'personal_key')
-                    ) ||
-                    start.isPending ||
-                    startTeam.isPending
-                  }
-                  aria-label={t('Connect {name}', { name: service.name })}
-                  onClick={() =>
-                    space
-                      ? startTeam.mutate({ toolkit: service.slug }, { onSuccess: onClose })
-                      : start.mutate(
-                          {
-                            toolkit: service.slug,
-                            ...(service.authState === 'personal_key' ? { key: true as const } : {}),
-                          },
-                          { onSuccess: onClose },
-                        )
-                  }
-                >
-                  {t('Connect')}
-                </Button>
-              )}
+              <Button
+                type="button"
+                size="sm"
+                variant="secondary"
+                disabled={service.authState !== 'composio_managed' || startTeam.isPending}
+                aria-label={t('Connect {name}', { name: service.name })}
+                onClick={() => startTeam.mutate({ toolkit: service.slug }, { onSuccess: onClose })}
+              >
+                {t('Connect')}
+              </Button>
             </div>
           ))}
         </div>
-        {genericKeys ? (
-          <>
-            {hasKeyService && (
-              <p className="text-[12px] text-secondary">
-                {t(
-                  'Services that use your own key ask for it on the service page. Mexerica never sees it.',
-                )}
-              </p>
+        {needsPreparation && (
+          <p className="text-[12px] text-secondary">
+            {t(
+              'Services that need your own key or a one-time setup by whoever runs this server cannot be connected yet.',
             )}
-            {visible?.some((service) => service.authState === 'needs_setup') && (
-              <p className="text-[12px] text-secondary">
-                {t(
-                  'Ask for setup on services that need it. Whoever runs this server prepares each one once, for everyone.',
-                )}
-              </p>
-            )}
-          </>
-        ) : (
-          needsPreparation && (
-            <p className="text-[12px] text-secondary">
-              {t(
-                'Services that need your own key or a one-time setup by whoever runs this server cannot be connected yet.',
-              )}
-            </p>
-          )
+          </p>
         )}
         {services.hasNextPage && (
           <div className="flex justify-center">

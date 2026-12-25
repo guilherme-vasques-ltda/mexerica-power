@@ -44,7 +44,6 @@ const fileQuery = z.object({
 export type MessageSearchRouteDeps = {
   /** Whether this server searches inside files. */
   offersFiles?: () => boolean
-  storedFile?: typeof storedFileLink
   search?: (query: MessageSearchQuery) => Promise<MessageSearchResponse>
   searchMemories?: (
     viewer: { userId: string; teamId: string },
@@ -143,7 +142,7 @@ export function createMessageSearchRoutes(deps: MessageSearchRouteDeps) {
     c.header('Cache-Control', 'no-store')
 
     return c.json(
-      await (deps.storedFile ?? storedFileLink)({
+      await storedFileLink({
         teamId,
         sessionId,
         fileId,

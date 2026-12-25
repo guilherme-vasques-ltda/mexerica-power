@@ -492,12 +492,6 @@ watchUpdater(() => {
   tunnel?.sendStatus()
 })
 
-export const commitLocalAgent = (instanceId: string) =>
-  controller.instanceRequest({ method: 'commit', instanceId })
-
-export const discardLocalAgent = (instanceId: string) =>
-  controller.instanceRequest({ method: 'remove', instanceId })
-
 export const adoptLocalAgent = (provider: unknown) =>
   controller.instanceRequest({ method: 'adopt', provider }).then(getLocalRuntimeState)
 
@@ -544,7 +538,6 @@ export function initLocalRuntime(): void {
         ),
       ]
     },
-    leftAlone: null,
     log: logLocalTool,
   })
   // A new backend always comes with a new session, so this one subscription

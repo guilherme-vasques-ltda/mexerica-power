@@ -2,12 +2,7 @@ import { cloudflareRequest } from './cloudflare'
 
 import type { CloudflareAccountHandle } from './cloudflare'
 
-export type {
-  CloudflareR2Object,
-  CloudflareR2ObjectListing,
-  CloudflareR2ObjectPreview,
-  R2S3Handle,
-} from './cloudflare-r2-objects'
+export type { R2S3Handle } from './cloudflare-r2-objects'
 export {
   deleteR2Object,
   getR2ObjectDownloadUrl,

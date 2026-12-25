@@ -138,7 +138,6 @@ const mcp = await listen((req, res, body) => {
   }
   const m = JSON.parse(body)
   mcpLog.push({
-    path: req.url,
     method: m.method,
     auth: req.headers.authorization === 'Bearer turn-credential-0123456789',
   })
@@ -251,13 +250,8 @@ if (!ws) {
 let id = 1
 const pending = new Map()
 const permissions = []
-const inbound = []
 ws.onmessage = (event) => {
   const msg = JSON.parse(event.data)
-  if (msg.method)
-    inbound.push(
-      msg.method + (msg.method === 'session/update' ? ':' + msg.params?.update?.sessionUpdate : ''),
-    )
   if (msg.id !== undefined && pending.has(msg.id) && !msg.method) {
     const p = pending.get(msg.id)
     pending.delete(msg.id)
@@ -356,8 +350,6 @@ out.errors = Object.fromEntries(
     .map((p) => [p.tool_use_id, p.is_error === true]),
 )
 out.permissions = permissions
-out.inbound = [...new Set(inbound)]
-out.mcpPaths = [...new Set(mcpLog.map((e) => e.path))]
 out.elsewhere = other
 out.mcp = mcpLog.map((e) => `${e.method}:${e.auth}`)
 out.heron = JSON.stringify(requests).includes('heron-23')

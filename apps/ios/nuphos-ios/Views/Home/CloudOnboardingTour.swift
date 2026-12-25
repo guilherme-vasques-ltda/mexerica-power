@@ -62,31 +62,31 @@ struct CloudOnboardingTour<More: View>: View {
     @ViewBuilder private var tour: some View {
         if claimed {
             NavigationStack {
-                ClaimFlow(animate: !reduceMotion, startClaimed: true, done: {}, skip: onFinish, onFinish: onFinish, session: session, onOpenBot: onOpenBot, toolPicks: toolPicks)
+                ClaimFlow(animate: !reduceMotion, startClaimed: true, skip: onFinish, onFinish: onFinish, session: session, onOpenBot: onOpenBot, toolPicks: toolPicks)
                     .modifier(TourChrome(more: more))
             }
         } else {
             NavigationStack(path: $path) {
-                tourPage(0) { animate, done in
-                    AppDemoPage(animate: animate, done: done) { path.append(.computer) }
+                tourPage { animate in
+                    AppDemoPage(animate: animate) { path.append(.computer) }
                 }
                 .navigationDestination(for: Page.self) { page in
                     switch page {
                     case .computer:
-                        tourPage(1) { animate, done in
-                            ComputerPage(animate: animate, done: done) { path.append(.tools) }
+                        tourPage { animate in
+                            ComputerPage(animate: animate) { path.append(.tools) }
                         }
                     case .tools:
-                        tourPage(2) { animate, done in
-                            ToolsPage(animate: animate, done: done, picks: $toolPicks) { path.append(.notifications) }
+                        tourPage { animate in
+                            ToolsPage(animate: animate, picks: $toolPicks) { path.append(.notifications) }
                         }
                     case .notifications:
-                        tourPage(3) { animate, done in
-                            NotificationsPage(animate: animate, done: done) { path.append(.claim) }
+                        tourPage { animate in
+                            NotificationsPage(animate: animate) { path.append(.claim) }
                         }
                     case .claim:
-                        tourPage(4) { animate, done in
-                            ClaimFlow(animate: animate, done: done, skip: onFinish, onFinish: onFinish, session: session, onOpenBot: onOpenBot, toolPicks: toolPicks)
+                        tourPage { animate in
+                            ClaimFlow(animate: animate, skip: onFinish, onFinish: onFinish, session: session, onOpenBot: onOpenBot, toolPicks: toolPicks)
                         }
                     }
                 }
@@ -96,9 +96,9 @@ struct CloudOnboardingTour<More: View>: View {
 
     /// A page plays its animation every time it is shown, coming back to it included.
     private func tourPage<Content: View>(
-        _ index: Int, @ViewBuilder content: (Bool, @escaping () -> Void) -> Content
+        @ViewBuilder content: (Bool) -> Content
     ) -> some View {
-        Replay(content: content(!reduceMotion, {}))
+        Replay(content: content(!reduceMotion))
             .modifier(TourChrome(more: more))
     }
 }
@@ -286,7 +286,6 @@ private func play(
 }
 
 private let deskTurn = Animation.timingCurve(0.65, 0, 0.35, 1, duration: 0.92)
-private let slap = Animation.spring(response: 0.32, dampingFraction: 0.62)
 
 /// A Bot's face, from the same set the app gives its Bots.
 private struct BotFace: View {
@@ -320,7 +319,6 @@ private struct AppIconImage: View {
 /// Tasks, as its own tab bar shows them. The tabs can be tapped.
 private struct AppDemoPage: View {
     let animate: Bool
-    let done: () -> Void
     let next: () -> Void
 
     enum Tab { case bots, tasks, inbox }
@@ -413,7 +411,6 @@ private struct AppDemoPage: View {
                 rows = 3
                 revealed = true
             }
-            done()
         } label: {
             VStack(spacing: 3) {
                 Image(image).renderingMode(.template).resizable().scaledToFit().frame(width: 20, height: 20)
@@ -503,23 +500,7 @@ private struct AppDemoPage: View {
             (1.0, .easeOut(duration: 0.2), { tab = .inbox; rows = 0 }),
             (0.15, .spring(response: 0.4, dampingFraction: 0.85), { rows = 1 }),
             (0.2, .spring(response: 0.4, dampingFraction: 0.85), { rows = 2 }),
-        ], stopped: { tookOver }) { revealed = true; done() }
-    }
-}
-
-private struct TourTypingDots: View {
-    @State private var phase = 0.0
-
-    var body: some View {
-        HStack(spacing: 4) {
-            ForEach(0..<3, id: \.self) { index in
-                Circle().frame(width: 5, height: 5)
-                    .opacity(0.3 + 0.7 * max(0, sin(phase - Double(index) * 0.6)))
-            }
-        }
-        .foregroundStyle(Theme.muted)
-        .frame(height: 16)
-        .onAppear { withAnimation(.linear(duration: 1).repeatForever(autoreverses: false)) { phase = .pi * 2 } }
+        ], stopped: { tookOver }) { revealed = true }
     }
 }
 
@@ -530,7 +511,6 @@ private struct TourTypingDots: View {
 /// can be tapped.
 private struct ComputerPage: View {
     let animate: Bool
-    let done: () -> Void
     let next: () -> Void
 
     enum DockTab: Int, CaseIterable { case mail, calendar }
@@ -598,7 +578,6 @@ private struct ComputerPage: View {
                 asked = true; working = true; answered = true
                 revealed = true
             }
-            done()
         }
     }
 
@@ -808,7 +787,7 @@ private struct ComputerPage: View {
             (0.9, .snappy, { dock = false }),
             (0.4, .spring(response: 0.35, dampingFraction: 0.8), { answered = true }),
         ]
-        await play(animate, steps: steps, stopped: { tookOver }) { revealed = true; done() }
+        await play(animate, steps: steps, stopped: { tookOver }) { revealed = true }
     }
 }
 
@@ -831,7 +810,6 @@ private let toolGroups = OnboardingConnectors.tourGroups(connectKeys: Credential
 
 private struct ToolsPage: View {
     let animate: Bool
-    let done: () -> Void
     @Binding var picks: String
     let next: () -> Void
 
@@ -879,7 +857,7 @@ private struct ToolsPage: View {
         .task {
             var steps: [(Double, Animation?, () -> Void)] = [(0.2, nil, {})]
             for _ in toolGroups { steps.append((0.12, .easeOut(duration: 0.35), { shown += 1 })) }
-            await play(animate, steps: steps) { revealed = true; done() }
+            await play(animate, steps: steps) { revealed = true }
         }
     }
 
@@ -961,7 +939,6 @@ private struct NotificationsPage: View {
     }
 
     let animate: Bool
-    let done: () -> Void
     let next: () -> Void
 
     @State private var activity = false
@@ -1059,7 +1036,7 @@ private struct NotificationsPage: View {
                 (0.6, .spring(response: 0.5, dampingFraction: 0.85), { activity = true }),
                 (1.0, .spring(response: 0.45, dampingFraction: 0.8), { count = 1 }),
                 (1.0, .spring(response: 0.45, dampingFraction: 0.8), { count = 2 }),
-            ]) { revealed = true; done() }
+            ]) { revealed = true }
         }
     }
 
@@ -1208,7 +1185,6 @@ private struct ClaimFlow: View {
     @State private var short = false
     let animate: Bool
     var startClaimed = false
-    let done: () -> Void
     let skip: () -> Void
     let onFinish: () -> Void
     var session: AuthSession? = nil
@@ -1338,7 +1314,6 @@ private struct ClaimFlow: View {
                 (0.5, nil, {}),
             ]) {
                 offered = true
-                done()
             }
             if startClaimed { claim() }
         }
@@ -1410,7 +1385,7 @@ private struct ClaimFlow: View {
             ZStack(alignment: .top) {
                 VStack(spacing: 10) {
                     OnboardingBox(turn: turn, light: ready ? 1 : (starting ? (pulse ? 1 : 0.15) : 0),
-                                  side: side, mark: "InstaBoxMark") { EmptyView() }
+                                  side: side)
                         .accessibilityElement(children: .contain)
                         .accessibilityLabel("Your Mexerica computer")
                     PoweredByInstaBox()

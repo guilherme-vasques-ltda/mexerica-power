@@ -62,7 +62,9 @@ and do not run on `guilherme-vasques-ltda/mexerica-power`.
 
 Because the default PR check workflow runs typecheck, lint, format, and script
 checks without full component unit test suites, run the local checks for every
-workspace your change touches before opening a pull request:
+workspace your change touches before opening a pull request. While you work,
+`bun run check:changed --fix` lints, formats and runs only the guards that the
+files you changed can break, in about a minute. The full commands:
 
 ```sh
 bun run test                                                         # root tests (brand, scripts, eslint-rules, packages)

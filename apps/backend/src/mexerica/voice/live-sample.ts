@@ -1,5 +1,5 @@
 import { providerFailed, socketText } from './provider-socket'
-import { pcmToWav } from './speech'
+import { pcmToWav } from './pcm-to-wav'
 
 import type { ProviderSocket } from './provider-socket'
 

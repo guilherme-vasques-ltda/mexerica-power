@@ -23,7 +23,6 @@ export function pushNavPickerCrumbs(ctx: BreadcrumbContext, out: BreadcrumbSegme
     nuphosDashboard,
     nuphosDashboards,
     connectorDetail,
-    agentSessionTitle,
     agentSessionId,
     agentSessionIcon,
     awsDetail,
@@ -72,11 +71,7 @@ export function pushNavPickerCrumbs(ctx: BreadcrumbContext, out: BreadcrumbSegme
     out.push({
       label: currentNavItem.label,
       icon: currentNavItem.icon,
-      // The picker stays put inside a drill-down. It used to be dropped there
-      // so the crumb could be clicked back to the list instead — the toolbar
-      // rendered a crumb with a menu as the menu trigger and nothing else, so
-      // it was one or the other. A crumb is a split button now: the label goes
-      // back to the list, the chevron still offers the siblings.
+      // The label goes back to the list; the chevron still offers the siblings.
       options: navItems
         // Connector-settings pages (AWS roles, GCP service accounts,
         // Cloudflare IAM, …) are reached from the Connectors page and are
@@ -142,7 +137,7 @@ export function pushNavPickerCrumbs(ctx: BreadcrumbContext, out: BreadcrumbSegme
     }
     if (inAgentConversation) {
       out.push({
-        label: agentSessionTitle || t('Task'),
+        label: t('Task'),
         isResource: true,
         icon: agentSessionIcon,
       })

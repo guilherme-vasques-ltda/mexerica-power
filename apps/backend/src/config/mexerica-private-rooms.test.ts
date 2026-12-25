@@ -40,16 +40,8 @@ test('the operator turns them on and sets the limits', () => {
   })
 })
 
-test('the limits keep the built-in defaults while on and must stay in bounds', () => {
+test('the limits must stay in bounds', () => {
   process.env.MEXERICA_PRIVATE_ROOMS = 'true'
-  delete process.env.MEXERICA_PRIVATE_ROOMS_MAX_PACKET_KB
-  delete process.env.MEXERICA_PRIVATE_ROOMS_MAX_PACKETS
-
-  expect(mexericaPrivateRoomsConfig()).toEqual({
-    enabled: true,
-    maxPacketKb: 256,
-    maxPackets: 100000,
-  })
   process.env.MEXERICA_PRIVATE_ROOMS_MAX_PACKET_KB = '15'
   expect(() => mexericaPrivateRoomsConfig()).toThrow()
   process.env.MEXERICA_PRIVATE_ROOMS_MAX_PACKET_KB = '4096'

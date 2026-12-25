@@ -1,66 +1,28 @@
-import { useCallback } from 'react'
+import { useCallback, useMemo } from 'react'
 
 import type { UpdateWorkspaceTab } from './paneTypes'
-import type { DatasourceSummary } from '../../grafana/client'
-import type { RepoProvider } from '../../lib/appRoutes'
-import type { GithubNavState } from '../../views/GithubView'
-import type { GitlabNavState } from '../../views/gitlabNav'
+import type { WorkspaceTabState } from '../workspaceTabState'
 
 export function useTabViewSetters(tabId: string, updateTab: UpdateWorkspaceTab) {
-  const setGrafanaInstance = useCallback(
-    (grafanaInstance: { id: string; name: string; url: string } | null) => {
-      updateTab(tabId, (cur) =>
-        cur.grafanaInstance === grafanaInstance ? cur : { ...cur, grafanaInstance },
-      )
-    },
-    [tabId, updateTab],
-  )
-  const setDashboardTarget = useCallback(
-    (dashboardTarget: { uid: string; title: string; folderTitle?: string } | null) => {
-      updateTab(tabId, (cur) =>
-        cur.dashboardTarget === dashboardTarget ? cur : { ...cur, dashboardTarget },
-      )
-    },
-    [tabId, updateTab],
-  )
-  const setTraceDatasourceTarget = useCallback(
-    (traceDatasourceTarget: DatasourceSummary | null) => {
-      updateTab(tabId, (cur) =>
-        cur.traceDatasourceTarget === traceDatasourceTarget
-          ? cur
-          : { ...cur, traceDatasourceTarget },
-      )
-    },
-    [tabId, updateTab],
-  )
-  const setLogDatasourceTarget = useCallback(
-    (logDatasourceTarget: DatasourceSummary | null) => {
-      updateTab(tabId, (cur) =>
-        cur.logDatasourceTarget === logDatasourceTarget ? cur : { ...cur, logDatasourceTarget },
-      )
-    },
-    [tabId, updateTab],
-  )
-  const setGithubNav = useCallback(
-    (githubNav: GithubNavState) => {
-      updateTab(tabId, (cur) => (cur.githubNav === githubNav ? cur : { ...cur, githubNav }))
-    },
-    [tabId, updateTab],
-  )
-  const setRepoProvider = useCallback(
-    (repoProvider: RepoProvider) => {
-      updateTab(tabId, (cur) =>
-        cur.repoProvider === repoProvider ? cur : { ...cur, repoProvider },
-      )
-    },
-    [tabId, updateTab],
-  )
-  const setGitlabNav = useCallback(
-    (gitlabNav: GitlabNavState) => {
-      updateTab(tabId, (cur) => (cur.gitlabNav === gitlabNav ? cur : { ...cur, gitlabNav }))
-    },
-    [tabId, updateTab],
-  )
+  const fields = useMemo(() => {
+    const field =
+      <K extends keyof WorkspaceTabState>(key: K) =>
+      (value: WorkspaceTabState[K]) => {
+        updateTab(tabId, (cur) => (cur[key] === value ? cur : { ...cur, [key]: value }))
+      }
+
+    return {
+      setGrafanaInstance: field('grafanaInstance'),
+      setDashboardTarget: field('dashboardTarget'),
+      setTraceDatasourceTarget: field('traceDatasourceTarget'),
+      setLogDatasourceTarget: field('logDatasourceTarget'),
+      setGithubNav: field('githubNav'),
+      setRepoProvider: field('repoProvider'),
+      setGitlabNav: field('gitlabNav'),
+      onCount: field('count'),
+      onLoading: field('viewLoading'),
+    }
+  }, [tabId, updateTab])
   const onSelectActive = useCallback(
     // `filter` lets callers deep-link to a list pre-narrowed to a query (e.g.
     // the Cluster Overview jumping to Pods + `status=Running`). Defaults to
@@ -87,18 +49,6 @@ export function useTabViewSetters(tabId: string, updateTab: UpdateWorkspaceTab) 
     },
     [tabId, updateTab],
   )
-  const onCount = useCallback(
-    (count: number) => {
-      updateTab(tabId, (cur) => (cur.count === count ? cur : { ...cur, count }))
-    },
-    [tabId, updateTab],
-  )
-  const onLoading = useCallback(
-    (viewLoading: boolean) => {
-      updateTab(tabId, (cur) => (cur.viewLoading === viewLoading ? cur : { ...cur, viewLoading }))
-    },
-    [tabId, updateTab],
-  )
   const onAccountsChanged = useCallback(() => {
     // Stale-while-revalidate: keep the cached rows on screen and let the
     // refreshKey-driven refetch swap them atomically when it lands. Dropping
@@ -108,16 +58,8 @@ export function useTabViewSetters(tabId: string, updateTab: UpdateWorkspaceTab) 
   }, [tabId, updateTab])
 
   return {
-    setGrafanaInstance,
-    setDashboardTarget,
-    setTraceDatasourceTarget,
-    setLogDatasourceTarget,
-    setGithubNav,
-    setRepoProvider,
-    setGitlabNav,
+    ...fields,
     onSelectActive,
-    onCount,
-    onLoading,
     onAccountsChanged,
   }
 }

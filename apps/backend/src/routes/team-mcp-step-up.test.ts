@@ -9,7 +9,7 @@ import { useDb } from '@/lib/test/doubles/db'
 import { useIdentity } from '@/lib/test/doubles/identity'
 import { noReservedBots, useReservedBoundary } from '@/lib/test/doubles/reserved-boundary'
 import { requireAuth } from '@/middleware/auth/core'
-import { conversationTeamApiRoute } from '@/routes/teams/conversation-auth'
+import { conversationTeamApiRoute } from '@/routes/teams/conversation-api-routes'
 
 useReservedBoundary(noReservedBots)
 

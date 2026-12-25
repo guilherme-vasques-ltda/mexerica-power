@@ -11,7 +11,6 @@ import type { Collection } from 'mongodb'
 export type {
   AgentTrigger,
   ComposioTriggerBinding,
-  TriggerExecutionAuthorizationStatus,
   TriggerSource,
   TriggerSourceContext,
   TriggerType,

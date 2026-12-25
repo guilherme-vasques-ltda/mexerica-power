@@ -14,6 +14,12 @@ class MicrophoneTake(private val context: Context) : VoiceTake {
     private var file: File? = null
     override var full = false; private set
     private var interrupted = false
+    companion object {
+        /** Recordings the app was closed or killed on. Called at launch, before any take, and on sign-out. */
+        fun deleteLeftovers(directory: File) {
+            directory.listFiles { file -> file.name.startsWith("dictation-") }?.forEach { it.delete() }
+        }
+    }
     override fun start() {
         check(recorder == null)
         if (androidx.core.content.ContextCompat.checkSelfPermission(context, android.Manifest.permission.RECORD_AUDIO) != android.content.pm.PackageManager.PERMISSION_GRANTED) {

@@ -57,14 +57,6 @@ enum ConversationSwipePreference {
         )
     }
 
-    static func load(_ defaults: UserDefaults = .standard) -> ConversationSwipeSettings {
-        settings(
-            leading: defaults.string(forKey: leadingKey),
-            trailing: defaults.string(forKey: trailingKey),
-            fullSwipe: defaults.bool(forKey: fullSwipeKey)
-        )
-    }
-
     /// Leading is the left edge in LTR and the right edge in RTL.
     static func edge(for side: ConversationSwipeSide, rightToLeft: Bool) -> ConversationSwipeEdge {
         switch (side, rightToLeft) {

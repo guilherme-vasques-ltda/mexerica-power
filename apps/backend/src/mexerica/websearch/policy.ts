@@ -251,7 +251,6 @@ export async function safeWebFetch(
       return {
         ok: true,
         status: response.status,
-        url: rawUrl,
         finalUrl: state.url.toString(),
         contentType: response.headers.get('content-type') ?? '',
         body: streamed.text,

@@ -1,4 +1,5 @@
 import { config } from '@/config'
+import { providerFetch } from '@/lib/byos/provider-fetch'
 
 // Atlassian (Jira Cloud) is a single hosted OAuth provider. Access tokens are
 // short-lived (~1h) and rotate refresh tokens on every exchange, so bindings
@@ -11,7 +12,6 @@ const ATLASSIAN_ACCESSIBLE_RESOURCES_URL =
 // audience is required by Atlassian 3LO so the token works against the Jira REST API.
 const ATLASSIAN_AUDIENCE = 'api.atlassian.com'
 const USER_AGENT = 'mexerica-backend'
-const JIRA_FETCH_TIMEOUT_MS = 30_000
 
 export class JiraApiError extends Error {
   constructor(
@@ -28,23 +28,7 @@ export class JiraOAuthNotConfigured extends Error {
   }
 }
 
-async function jiraFetch(url: string, init: RequestInit): Promise<Response> {
-  try {
-    return await fetch(url, {
-      ...init,
-      signal: init.signal ?? AbortSignal.timeout(JIRA_FETCH_TIMEOUT_MS),
-    })
-  } catch (e) {
-    const name = (e as { name?: string }).name
-
-    if (name === 'TimeoutError' || name === 'AbortError') {
-      throw new JiraApiError(504, `Jira request timed out after ${String(JIRA_FETCH_TIMEOUT_MS)}ms`)
-    }
-    const message = e instanceof Error ? e.message : 'unknown transport error'
-
-    throw new JiraApiError(502, `Jira request failed: ${message}`)
-  }
-}
+const jiraFetch = providerFetch('Jira', JiraApiError)
 
 export function getDefaultClientCredentials(): { clientId: string; clientSecret: string } | null {
   const { clientId, clientSecret } = config.byos.jira

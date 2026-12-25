@@ -3,7 +3,7 @@
 // small enough that the report stays within 1 MB. Nothing leaves until the person sends the card.
 import { MAX_REPORT_IMAGES, REPORT_MAX_BYTES } from '../../../shared/mexerica/support'
 
-export type Screenshot = { id: string; base64: string; url: string; bytes: number; marked: boolean }
+export type Screenshot = { id: string; base64: string; url: string; marked: boolean }
 
 const MAX_SIDE = 1600
 const QUALITIES = [0.85, 0.7, 0.55, 0.4]
@@ -53,7 +53,7 @@ export async function prepareScreenshot(
         const blob = await encode(canvas, quality)
 
         if (blob && blob.size <= budget)
-          return { base64: await toBase64(blob), url: URL.createObjectURL(blob), bytes: blob.size }
+          return { base64: await toBase64(blob), url: URL.createObjectURL(blob) }
       }
       scale *= 0.6
     }

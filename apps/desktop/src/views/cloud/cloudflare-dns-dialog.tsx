@@ -5,7 +5,6 @@ import { Button } from '../../components/ui/button'
 import { fieldClass } from '../../components/ui/input-group'
 import { AppSelect } from '../../components/ui/select'
 import { t } from '../../i18n'
-import { useResetOnKey } from '../useResetOnKey'
 
 import type { CloudflareDnsRecord, CloudflareDnsRecordInput } from '../../types'
 import type { FormEvent } from 'react'
@@ -32,13 +31,11 @@ function canProxyRecord(type: string): boolean {
 }
 
 export function DnsRecordDialog({
-  open,
   zoneName,
   record,
   onClose,
   onSubmit,
 }: {
-  open: boolean
   zoneName: string
   record: CloudflareDnsRecord | null
   onClose: () => void
@@ -53,24 +50,6 @@ export function DnsRecordDialog({
   const [comment, setComment] = useState(record?.comment ?? '')
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
-
-  // Seed the fields from `record` on every open. Keyed on the record id rather
-  // than its identity so a background refresh of the zone can't stomp edits in
-  // an already-open dialog.
-  useResetOnKey(`${String(open)}|${record?.id ?? ''}`, () => {
-    if (!open) return
-    setType(record?.type ?? 'A')
-    setName(record?.name ?? '')
-    setContent(record?.content ?? '')
-    setTtl(String(record?.ttl ?? 1))
-    setProxied(record?.proxied ?? false)
-    setPriority(record?.priority != null ? String(record.priority) : '')
-    setComment(record?.comment ?? '')
-    setSaving(false)
-    setError(null)
-  })
-
-  if (!open) return null
 
   const proxyCapable = canProxyRecord(type)
 

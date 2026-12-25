@@ -15,6 +15,8 @@ export type BriefChange =
   | { kind: 'answer'; id: string; answer: BriefAnswer }
   | { kind: 'undoRule'; id: string }
   | { kind: 'prefs'; prefs: Partial<BriefPreferences> }
+  /** This computer's time zone, which the app sends by itself. */
+  | { kind: 'zone'; timeZone: string }
 
 export type BriefWrite = { pending: boolean; mutate: (change: BriefChange) => void }
 

@@ -8,7 +8,12 @@ import type { ProjectCapabilities } from './client'
 import type { ServerProject } from './contract'
 import type { ComponentType } from 'react'
 
-export type ProjectSectionProps = { teamId: string; project: ServerProject }
+export type ProjectSectionProps = {
+  teamId: string
+  project: ServerProject
+  /** Told of each change a section saves to the project itself, as the server answered it. */
+  onSaved: (saved: ServerProject) => void
+}
 
 export type ProjectSection = {
   /** Also its anchor on the page: `project-section-<id>`. */

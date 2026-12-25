@@ -1,6 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { useQuery } from '@tanstack/react-query'
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef } from 'react'
 
 import { toast } from '../../ui/toast'
 import { agentSessionsQuery } from '../../sidebar/agentSessions'
@@ -22,7 +22,6 @@ import type { Tab } from './model'
 
 type Acc = Pick<
   PanelCtx,
-  | 'activeId'
   | 'activeTab'
   | 'credentialAccessRef'
   | 'lastCredentialSyncedRef'
@@ -39,13 +38,11 @@ type Acc = Pick<
   | 'setActiveId'
   | 'setTabs'
   | 'teamId'
-  | 'variant'
   | 'visible'
 >
 
 export function usePanelPlanPane(acc: Acc) {
   const {
-    activeId,
     activeTab,
     credentialAccessRef,
     lastCredentialSyncedRef,
@@ -62,7 +59,6 @@ export function usePanelPlanPane(acc: Acc) {
     setActiveId,
     setTabs,
     teamId,
-    variant,
     visible,
   } = acc
 
@@ -89,15 +85,6 @@ export function usePanelPlanPane(acc: Acc) {
     }
   }, [resolvedPlanRef, activePlanDoc])
 
-  const canUseJournalPane = variant === 'page'
-  // Audit journal remains a detail pane. Plans deliberately do not share this
-  // surface anymore: their canonical presentation is the inline chat card.
-  const [journalPaneOpen, setJournalPaneOpen] = useState(false)
-  // Journal entry the pane should scroll to (chat -> journal anchoring).
-  // Chat->journal anchoring lost its entry points when the audit-journal
-  // buttons were removed; the pane still accepts a focus target, so keep the
-  // (now always-null) value it renders with.
-  const [journalFocus] = useState<JournalChatTarget | null>(null)
   // journal -> chat: scroll the transcript to the anchored message/tool card
   // and flash it. DOM query over React state on purpose — anchors are plain
   // data attributes and the transcript is virtual-scroll-free.
@@ -138,14 +125,6 @@ export function usePanelPlanPane(acc: Acc) {
 
     return () => window.clearInterval(timer)
   }, [locate, notificationLocate, activeTab?.sessionId, locateInChat, onLocateConsumed])
-  // Reset the journal pane when switching conversations.
-  const [journalPaneTabId, setJournalPaneTabId] = useState(activeId)
-
-  if (activeId !== journalPaneTabId) {
-    setJournalPaneTabId(activeId)
-    setJournalPaneOpen(false)
-  }
-
   // The latest plan's card keeps polling while its tab streams.
   const activePlanCanAct = useMemo(() => {
     if (!activePlan || !activeTab) return null
@@ -212,12 +191,7 @@ export function usePanelPlanPane(acc: Acc) {
     sessionIdProp,
   ])
 
-  useEffect(() => {
-    // Kicking off the fetch is the effect; the loading flag it raises is the
-    // request's own state, not state derived from anything rendered here.
-
-    if (visible) void refreshHistory()
-  }, [visible, refreshHistory])
+  useEffect(() => {}, [visible, refreshHistory])
 
   useEffect(() => {
     if (!pendingImport) return
@@ -245,11 +219,6 @@ export function usePanelPlanPane(acc: Acc) {
   }, [pendingImport, onImportConsumed, sendableCredentialAccess])
 
   return {
-    activePlan,
-    canUseJournalPane,
-    journalPaneOpen,
-    setJournalPaneOpen,
-    journalFocus,
     locateInChat,
     activePlanCanAct,
   }

@@ -55,40 +55,6 @@ export function AgentTile({ agent, onSelect }: { agent: RuntimeInstance; onSelec
   )
 }
 
-/** The agents past the card's two rows, each a click from the same details panel as its tile. */
-export function MoreAgentsMenu({
-  agents,
-  onSelect,
-}: {
-  agents: RuntimeInstance[]
-  onSelect: (runtimeId: string) => void
-}) {
-  const more = t('+{count} more', { count: agents.length })
-
-  return (
-    <Menu>
-      <MenuTrigger
-        aria-label={more}
-        title={more}
-        className="flex h-8 w-8 items-center justify-center rounded-lg bg-surface-muted text-[11px] font-medium tabular-nums text-secondary transition-colors hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-line-focus"
-      >
-        +{agents.length}
-      </MenuTrigger>
-      <MenuContent align="start">
-        {agents.map((agent) => (
-          <MenuItem
-            key={agent.id}
-            icon={<AgentProviderIcon provider={agent.provider} className="h-4 w-4" />}
-            onClick={() => onSelect(agent.id)}
-          >
-            {tileLabel(agent)}
-          </MenuItem>
-        ))}
-      </MenuContent>
-    </Menu>
-  )
-}
-
 /** Whose a teammate's own computer is, under its status. Never a Box, which is the team's. */
 export function OwnerLine({
   device,

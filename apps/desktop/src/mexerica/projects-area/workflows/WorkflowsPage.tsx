@@ -12,10 +12,11 @@ import { useProjectPageHome } from '../../projects/page-home'
 import { ProjectPageFrame } from '../../projects/PageFrame'
 import { openProjectPage } from '../../projects/project-page'
 import { useServerProject } from '../../projects/queries'
+import { useTeamConversations } from '../useTeamConversations'
 
 import { isWorkflowMissing } from './client'
 import { NewWorkflowModal } from './NewWorkflowModal'
-import { useWorkflowSessions, useWorkflowsEnabled, workflowsListQuery } from './queries'
+import { useWorkflowsEnabled, workflowsListQuery } from './queries'
 import { WorkflowCard } from './WorkflowCard'
 
 import type { AgentConversation } from '../../../api/agent-types'
@@ -37,7 +38,7 @@ export function WorkflowsPage({ teamId, projectId }: { teamId: string; projectId
     queryClient,
   )
   const workflows = list.data?.workflows ?? []
-  const sessions = useWorkflowSessions(teamId, enabled && workflows.length > 0)
+  const sessions = useTeamConversations(teamId, enabled && workflows.length > 0)
   const denied = isWorkflowMissing(list.error)
   const empty = list.isSuccess && workflows.length === 0
   const trail = [

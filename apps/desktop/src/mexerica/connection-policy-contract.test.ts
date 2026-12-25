@@ -1,11 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
-import {
-  connectionPolicies,
-  connectionPoliciesUnavailable,
-  policyReach,
-} from './connection-policy-contract.ts'
+import { connectionPolicies, connectionPoliciesUnavailable } from './connection-policy-contract.ts'
 
 import type { ConnectionPolicyEntry } from './connection-policy-contract.ts'
 
@@ -71,17 +67,4 @@ test('an older server without the route hides the editor; a refusal from a new o
   assert.equal(connectionPoliciesUnavailable(atlasError(404, 'route_not_found', 'Not Found')), true)
   assert.equal(connectionPoliciesUnavailable(atlasError(404, 'not_found', 'Bot not found')), false)
   assert.equal(connectionPoliciesUnavailable(atlasError(403, 'session_required', 'Sign in')), false)
-})
-
-test('the summary lists what is allowed and keeps unclassified actions blocked unless all is chosen', () => {
-  assert.deepEqual(policyReach(entry({ mode: 'selected', effects: ['read'], revision: 1 })), {
-    allowed: ['read'],
-    blocked: ['create', 'edit', 'delete'],
-    unclassifiedAllowed: false,
-  })
-  assert.deepEqual(
-    policyReach(entry({ mode: 'all', effects: [], revision: 2 })).unclassifiedAllowed,
-    true,
-  )
-  assert.deepEqual(policyReach(entry({ mode: 'none', effects: [], revision: 3 })).allowed, [])
 })

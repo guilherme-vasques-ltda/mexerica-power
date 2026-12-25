@@ -115,13 +115,8 @@ export function androidInputCommands(
   return androidRotateCommands(adb, serial, gesture.rotation)
 }
 
-export const androidWmSizeCommand = (adb: string, serial: string): CommandSpec => ({
-  file: adb,
-  args: ['-s', serial, 'shell', 'wm', 'size'],
-})
-
 export type ExecResult = { stdout: Buffer; stderr: Buffer }
-export type ExecOptions = { timeoutMs?: number; maxBuffer?: number; env?: NodeJS.ProcessEnv }
+export type ExecOptions = { timeoutMs?: number; maxBuffer?: number }
 export type Runner = (spec: CommandSpec, options?: ExecOptions) => Promise<ExecResult>
 
 export const RUN_TIMEOUT_MS = 30_000
@@ -143,7 +138,6 @@ export const runCommand: Runner = (spec, options = {}) =>
           encoding: 'buffer',
           timeout: options.timeoutMs ?? RUN_TIMEOUT_MS,
           maxBuffer: options.maxBuffer ?? MAX_OUTPUT_BUFFER,
-          ...(options.env ? { env: options.env } : {}),
         },
         (error, stdout, stderr) => {
           const stderrText = asBuffer(stderr ?? Buffer.alloc(0))
@@ -173,5 +167,3 @@ export const runCommand: Runner = (spec, options = {}) =>
       reject(new MobileSimulatorFailure('failed', error instanceof Error ? error.message : ''))
     }
   })
-
-export { mapPoint } from '../../../../shared/mexerica/mobile-simulator-geometry.ts'

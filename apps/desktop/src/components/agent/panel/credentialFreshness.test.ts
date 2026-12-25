@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { mock, test } from 'node:test'
 
-import { debounced, hasUnseenCredentials, unseenCredentials } from './credentialFreshness.ts'
+import { debounced, unseenCredentials } from './credentialFreshness.ts'
 
 import type { AgentCredentialSelection } from '../../../api'
 
@@ -51,15 +51,13 @@ test('flags only options bound after the selection was last saved', () => {
   const unseen = unseenCredentials(available, seen)
 
   assert.deepEqual(unseen, selection({ gcpServiceAccountIds: ['sa-new'] }))
-  assert.equal(hasUnseenCredentials(unseen), true)
 })
 
 test('nothing is new before a baseline exists or once everything was seen', () => {
   const available = selection({ awsRoleIds: ['r1'] })
 
   assert.equal(unseenCredentials(available, undefined), undefined)
-  assert.equal(hasUnseenCredentials(unseenCredentials(available, undefined)), false)
-  assert.equal(hasUnseenCredentials(unseenCredentials(available, available)), false)
+  assert.deepEqual(unseenCredentials(available, available), selection({}))
 })
 
 test('a key missing from an older baseline counts as entirely new', () => {

@@ -9,8 +9,8 @@ import test from 'node:test'
 import {
   claudeTokens,
   cliVault,
+  openVaultSocket,
   readClaudeToken,
-  serveVaultToken,
   VaultItemGone,
   withVaultToken,
   writeVaultRef,
@@ -37,7 +37,7 @@ function nuphosVaultToken(env: Record<string, string>): Promise<string | null> {
 test('the adapter gets the token as the host reads it now, and only with the key', async () => {
   let shared: string | null = 'sk-ant-oat01-fictional-host'
   let reads = 0
-  const env = serveVaultToken(() => {
+  const { env } = openVaultSocket(() => {
     reads += 1
 
     return Promise.resolve(shared)
@@ -49,7 +49,7 @@ test('the adapter gets the token as the host reads it now, and only with the key
   assert.equal(await nuphosVaultToken(env), null)
   assert.equal(reads, 2)
   // A read that fails is no token; a wrong key never reaches the vault.
-  const failing = serveVaultToken(() => Promise.reject(new Error('not shared')))
+  const { env: failing } = openVaultSocket(() => Promise.reject(new Error('not shared')))
 
   assert.equal(await nuphosVaultToken(failing), null)
   assert.equal(await nuphosVaultToken({ ...env, NUPHOS_VAULT_KEY: 'x'.repeat(64) }), null)

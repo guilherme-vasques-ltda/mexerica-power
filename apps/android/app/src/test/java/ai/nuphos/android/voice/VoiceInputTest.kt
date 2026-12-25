@@ -29,7 +29,7 @@ class VoiceInputTest {
     }
     private class Transport : WhisperTransport {
         var uploads = 0
-        val result = CompletableDeferred<Transcript>()
+        var result = CompletableDeferred<Transcript>()
         override suspend fun transcribe(file: File, token: String, teamId: String, prompt: String): Transcript { uploads++; return result.await() }
     }
     /** The same list as iOS's `Whisper.defaultPrompt`. */
@@ -168,7 +168,101 @@ class VoiceInputTest {
             VoiceAccess("fixture-token", "A", { true })) { true }
         input.awaitingPermission(); input.permissionResult(true); input.finish { sends++ }; runCurrent()
         transport.result.completeExceptionally(VoiceFailure(503)); runCurrent()
-        assertEquals(0, sends); assertNotNull(input.error); assertFalse(take.file.exists())
+        assertEquals(0, sends); assertNotNull(input.error)
+        // Kept for the notice's Try again, and gone once the notice is closed.
+        assertTrue(input.canRetryAudio); assertTrue(take.file.exists())
+        input.dismissError()
+        assertFalse(input.canRetryAudio); assertNull(input.error); assertFalse(take.file.exists())
+    }
+
+    @Test fun failedAudioIsSentAgainOnceAndOnlyJoinsTheDraft() = runTest {
+        val take = Take(); val transport = Transport(); var draft = "Existing"; var sends = 0
+        val input = VoiceInput(VoiceServices(Settings(), transport, { take }), backgroundScope,
+            VoiceAccess("fixture-token", "A", { true })) { draft = appendDictation(draft, it); true }
+        input.awaitingPermission(); input.permissionResult(true); input.finish { sends++ }; runCurrent()
+        transport.result.completeExceptionally(VoiceFailure(0)); runCurrent()
+        // Still offline: the recording is there for one more try.
+        transport.result = CompletableDeferred()
+        input.retryAudio(); runCurrent()
+        assertEquals(VoiceInput.Phase.Transcribing, input.phase); assertNull(input.error)
+        transport.result.completeExceptionally(VoiceFailure(0)); runCurrent()
+        assertTrue(input.canRetryAudio)
+        transport.result = CompletableDeferred()
+        input.retryAudio(); input.retryAudio(); runCurrent()
+        assertEquals(3, transport.uploads); assertEquals(1, take.stops)
+        transport.result.complete(Transcript("spoken words", "english")); runCurrent()
+        assertEquals("Existing spoken words", draft); assertEquals(0, sends)
+        assertEquals(VoiceInput.Phase.Idle, input.phase)
+        assertFalse(input.canRetryAudio); assertFalse(take.file.exists())
+    }
+
+    @Test fun aFailureThatWouldRepeatIsNotOfferedAgain() = runTest {
+        for (failure in listOf(VoiceFailure(401), VoiceFailure(402), VoiceFailure(413), VoiceFailure(503, "voice_unavailable"),
+            ai.nuphos.android.mexerica.voice.VoiceToTextFailure("no key"), IllegalArgumentException("empty"))) {
+            val take = Take(); val transport = Transport()
+            val input = VoiceInput(VoiceServices(Settings(), transport, { take }), backgroundScope,
+                VoiceAccess("fixture-token", "A", { true })) { true }
+            input.awaitingPermission(); input.permissionResult(true); input.finish(); runCurrent()
+            transport.result.completeExceptionally(failure); runCurrent()
+            assertNotNull(input.error); assertFalse(failure.toString(), input.canRetryAudio); assertFalse(take.file.exists())
+        }
+    }
+
+    @Test fun leavingTheChatOrTheAccountDeletesTheKeptAudio() = runTest {
+        for (leaves in listOf(true, false)) {
+            val take = Take(); val transport = Transport(); var current = true
+            val input = VoiceInput(VoiceServices(Settings(), transport, { take }), backgroundScope,
+                VoiceAccess("fixture-token", "A", { current })) { true }
+            input.awaitingPermission(); input.permissionResult(true); input.finish(); runCurrent()
+            transport.result.completeExceptionally(VoiceFailure(0)); runCurrent()
+            assertTrue(take.file.exists())
+            if (leaves) input.cancel() else { current = false; input.retryAudio(); runCurrent() }
+            assertEquals(1, transport.uploads); assertFalse(input.canRetryAudio); assertFalse(take.file.exists())
+        }
+    }
+
+    @Test fun aTeamOrAccountChangedDuringTheRetryNeverGetsTheWords() = runTest {
+        val take = Take(); val transport = Transport(); var current = true; var received = false
+        val input = VoiceInput(VoiceServices(Settings(), transport, { take }), backgroundScope,
+            VoiceAccess("fixture-token", "A", { current })) { received = true; true }
+        input.awaitingPermission(); input.permissionResult(true); input.finish(); runCurrent()
+        transport.result.completeExceptionally(VoiceFailure(0)); runCurrent()
+        transport.result = CompletableDeferred()
+        input.retryAudio(); runCurrent()
+        assertEquals(2, transport.uploads)
+        current = false
+        transport.result.complete(Transcript("private late result", "english")); runCurrent()
+        assertFalse(received); assertNull(input.pendingText); assertFalse(input.canRetryAudio); assertFalse(take.file.exists())
+    }
+
+    @Test fun onlyTheSameOwnerGetsARecordingBackAfterTheScreenIsDrawnAgain() = runTest {
+        for (same in listOf(true, false)) {
+            val take = Take(); val transport = Transport(); val redrawn = RedrawnDictation()
+            fun input() = VoiceInput(VoiceServices(Settings(), transport, { take }), backgroundScope,
+                VoiceAccess("fixture-token", "A", { true })) { true }
+            val before = input()
+            before.awaitingPermission(); before.permissionResult(true); before.finish(); runCurrent()
+            transport.result.completeExceptionally(VoiceFailure(0)); runCurrent()
+            val notice = before.error
+            redrawn.keep("owner", before); before.cancel()
+            assertTrue(take.file.exists())
+            val after = input()
+            redrawn.returnTo(if (same) "owner" else "someone else", after)
+            assertEquals(same, after.canRetryAudio); assertEquals(same, take.file.exists())
+            assertEquals(notice.takeIf { same }, after.error)
+            after.cancel()
+            assertFalse(take.file.exists())
+        }
+    }
+
+    @Test fun launchDeletesOnlyRecordingsLeftBehind() {
+        val directory = kotlin.io.path.createTempDirectory("voice-leftovers").toFile()
+        val left = File(directory, "dictation-1.m4a").apply { writeText("audio") }
+        val others = listOf("transfer-1", "my-dictation-1.m4a").map { File(directory, it).apply { writeText("file") } }
+        val below = File(directory, "drafts").apply { mkdirs() }.let { File(it, "dictation-2.m4a") }.apply { writeText("file") }
+        MicrophoneTake.deleteLeftovers(directory)
+        assertFalse(left.exists()); assertTrue(others.all { it.exists() }); assertTrue(below.exists())
+        directory.deleteRecursively()
     }
 
     @Test fun rejectedTranscriptApplicationNeverSendsOldDraftAndCanRecoverWithoutSending() = runTest {

@@ -17,7 +17,6 @@ export type GraphEdge = {
 export type GraphData = {
   nodes: GraphNode[]
   edges: GraphEdge[]
-  maxDepth: number
 }
 
 export function buildGraph(registry: RegistrySnapshot, includeIsolated: boolean): GraphData {
@@ -66,7 +65,5 @@ export function buildGraph(registry: RegistrySnapshot, includeIsolated: boolean)
     nodes.push({ name, depth: depthOf(name) })
   }
 
-  const maxDepth = nodes.reduce((m, n) => Math.max(m, n.depth), 0)
-
-  return { nodes, edges, maxDepth }
+  return { nodes, edges }
 }

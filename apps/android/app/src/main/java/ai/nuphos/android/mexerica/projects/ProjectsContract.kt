@@ -41,6 +41,12 @@ data class ProjectDraft(
         fun of(project: ServerProject) =
             ProjectDraft(project.name, project.repos, project.instructions, project.visibility, project.memberIds)
     }
+
+    private val people get() = if (visibility == ProjectVisibility.Members) memberIds.toSet() else emptySet()
+
+    /** Whether saving this over [other] would change nothing. The order of the people says nothing. */
+    fun same(other: ProjectDraft) = name.trim() == other.name.trim() && repos == other.repos && instructions == other.instructions &&
+        visibility == other.visibility && people == other.people
 }
 
 /** A repository the team's GitHub App reaches, to pick from. */

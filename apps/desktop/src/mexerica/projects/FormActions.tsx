@@ -1,12 +1,16 @@
 import { Button } from '../../components/ui/button'
 import { t } from '../../i18n'
 
-/** Delete on the left; Cancel and Create or Save on the right, at the end of the form. */
+/**
+ * Delete on the left; Cancel and Create or Save on the right, at the end of the form. Cancel reads
+ * Close when leaving gives up nothing of the project.
+ */
 export function FormActions({
   saved,
   editable,
   busy,
   canSave,
+  justSaved,
   onDelete,
   onCancel,
   onSave,
@@ -15,6 +19,7 @@ export function FormActions({
   editable: boolean
   busy: boolean
   canSave: boolean
+  justSaved: boolean
   onDelete: () => void
   onCancel: () => void
   onSave: () => void
@@ -28,7 +33,7 @@ export function FormActions({
       )}
       <div className="flex-1" />
       <Button size="sm" variant="secondary" disabled={busy} onClick={onCancel}>
-        {editable ? t('Cancel') : t('Close')}
+        {editable && !justSaved ? t('Cancel') : t('Close')}
       </Button>
       {editable && (
         <Button size="sm" disabled={busy || !canSave} onClick={onSave}>

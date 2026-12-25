@@ -158,6 +158,10 @@ swiftc -parse-as-library -default-isolation MainActor nuphos-ios/Services/Chat/J
 "$test_dir/berga-notices-tests"
 # Projects' pure rules: capabilities, names the server accepts, the bodies sent, a project's rows (MEP-500).
 swiftc -parse-as-library tests/support/LinuxLocalized.swift nuphos-ios/Mexerica/Projects/MexericaProjects.swift tests/MexericaProjectsTests.swift -o "$test_dir/mexerica-projects-tests"
+# Saving a project another person changed meanwhile, against a server with a revision per write, and a check that fails.
+swiftc -parse-as-library -default-isolation MainActor tests/support/LinuxLocalized.swift nuphos-ios/Services/Chat/JSONValue.swift \
+  nuphos-ios/Mexerica/Projects/{MexericaProjects,MexericaProjectsAPI,MexericaProjectsStore}.swift tests/MexericaProjectsSaveTests.swift -o "$test_dir/mexerica-projects-save-tests"
+"$test_dir/mexerica-projects-save-tests"
 # A removed person: the app's label, never the server's English name, only for an exact true (MEP-1272).
 swiftc -parse-as-library nuphos-ios/Services/Chat/JSONValue.swift nuphos-ios/Mexerica/RemovedPerson/MexericaRemovedPerson.swift tests/support/LinuxLocalized.swift \
   tests/MexericaRemovedPersonTests.swift -o "$test_dir/mexerica-removed-person-tests"
@@ -262,6 +266,11 @@ swiftc -parse-as-library -default-isolation MainActor nuphos-ios/Mexerica/Mexeri
   nuphos-ios/Mexerica/BotFiles/BotFolders.swift nuphos-ios/Mexerica/Drive/DriveContract.swift tests/DriveTests.swift -o "$test_dir/drive-tests"
 "$test_dir/drive-tests"
 "$test_dir/my-storage-tests"
+# Saving a note or a contact whose earlier answer was lost.
+swiftc -parse-as-library -default-isolation MainActor tests/support/LinuxLocalized.swift nuphos-ios/Mexerica/Notes/MexericaNotesAPI.swift \
+  nuphos-ios/Mexerica/Notes/MexericaNotesStore.swift nuphos-ios/Mexerica/People/MexericaPeopleAPI.swift nuphos-ios/Mexerica/People/MexericaPeopleStore.swift \
+  tests/MexericaPersonalSaveTests.swift -o "$test_dir/personal-save-tests"
+"$test_dir/personal-save-tests"
 # The iPhone's side of the device apps contract, both ways (MEP-194).
 swiftc -parse-as-library -default-isolation MainActor nuphos-ios/Mexerica/DeviceApps/MexericaDeviceAppsWire.swift \
   nuphos-ios/Mexerica/DeviceApps/MexericaDeviceAppsModel.swift \

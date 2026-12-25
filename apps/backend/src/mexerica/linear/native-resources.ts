@@ -34,7 +34,6 @@ function conversationContext(conversation: AgentConversation, actorId: string): 
 async function accountsForConversation(
   conversation: AgentConversation,
   actorId: string,
-  verb: 'read',
   deps: LinearAccessDeps = {},
 ): Promise<LinearAccessAccount[]> {
   if (!linearEnabled() || !conversation.teamId) return []
@@ -42,7 +41,7 @@ async function accountsForConversation(
 
   if (!chat) return []
 
-  return usableLinearAccounts(conversationContext(conversation, actorId), verb, {
+  return usableLinearAccounts(conversationContext(conversation, actorId), 'read', {
     ...deps,
     conversation: async () => chat,
   })
@@ -85,7 +84,7 @@ export async function resolveNativeLinearResource(
   })
 
   if (!link && /^[a-f\d]{24}$/iu.test(input.workspaceId)) return null
-  const accounts = await accountsForConversation(conversation, actorId, 'read', options.access)
+  const accounts = await accountsForConversation(conversation, actorId, options.access)
   const account = accountForLookup(
     accounts,
     input.workspaceId,
@@ -138,7 +137,7 @@ export async function nativeLinearResourceAllowed(
   })
 
   if (!link) return false
-  const accounts = await accountsForConversation(conversation, actorId, 'read')
+  const accounts = await accountsForConversation(conversation, actorId)
 
   return accounts.some(
     (account) => account.id === link.account || account.organizationId === resource.integrationId,

@@ -52,10 +52,8 @@ function withNode(sentence: string, token: string, node: ReactNode) {
 type Props = {
   teamId: string
   currentUserId: string
-  refreshKey: number
   filter?: string
   onCount?: (n: number) => void
-  onLoading?: (loading: boolean) => void
   /** Open a fresh agent chat and auto-send the given prompt. */
   onOpenAgentChat?: (prompt: string, options?: { send?: boolean }) => void
   /** Mexerica: the new skill approval page opened or closed, so the frame hides its search. */
@@ -65,10 +63,8 @@ type Props = {
 export function TeamSkillsView({
   teamId,
   currentUserId,
-  refreshKey,
   filter = '',
   onCount,
-  onLoading,
   onOpenAgentChat,
   onApprovalOpenChange,
 }: Props) {
@@ -77,10 +73,8 @@ export function TeamSkillsView({
     teamId,
     scope,
     currentUserId,
-    refreshKey,
     filter,
     onCount,
-    onLoading,
   })
   const {
     state,

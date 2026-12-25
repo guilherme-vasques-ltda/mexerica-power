@@ -7,7 +7,6 @@ const theme = params.get('theme') === 'light' ? 'light' : 'dark'
 
 localStorage.setItem('nuphos.locale', 'pt-BR')
 localStorage.setItem('atlas.theme', theme)
-localStorage.setItem('nuphos.theme', theme)
 localStorage.removeItem('mexerica.style')
 if (params.get('counters') === 'off') localStorage.setItem('mexerica.sidebar.statusCounters', 'off')
 else localStorage.removeItem('mexerica.sidebar.statusCounters')

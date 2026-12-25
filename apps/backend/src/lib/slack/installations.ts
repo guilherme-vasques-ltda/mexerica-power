@@ -62,24 +62,13 @@ export async function resolveInstalledWorkspaceBot(slackTeamId: string): Promise
   }
 }
 
-export async function resolveSlackBotForWorkspace(
-  slackTeamId: string,
-): Promise<ResolvedSlackBot | null> {
-  const installed = await getSlackBindingByWorkspaceId(slackTeamId)
-
-  if (installed) {
-    return {
-      botToken: decryptSlackSecret(installed.binding.encryptedBotToken),
-      botUserId: installed.binding.botUserId,
-      nuphosTeamId: installed.nuphosTeamId.toHexString(),
-      binding: installed.binding,
-    }
-  }
+/** The bot of the shared token in the environment, for a server set up without installations. */
+function legacyBot(nuphosTeamId: string, slackTeamId: string): ResolvedSlackBot | null {
   if (config.slack.botToken) {
     return {
       botToken: config.slack.botToken,
       botUserId: config.slack.botUserId ?? '',
-      nuphosTeamId: '',
+      nuphosTeamId,
       binding: {
         id: new ObjectId(),
         slackTeamId,
@@ -103,6 +92,23 @@ export async function resolveSlackBotForWorkspace(
   return null
 }
 
+export async function resolveSlackBotForWorkspace(
+  slackTeamId: string,
+): Promise<ResolvedSlackBot | null> {
+  const installed = await getSlackBindingByWorkspaceId(slackTeamId)
+
+  if (installed) {
+    return {
+      botToken: decryptSlackSecret(installed.binding.encryptedBotToken),
+      botUserId: installed.binding.botUserId,
+      nuphosTeamId: installed.nuphosTeamId.toHexString(),
+      binding: installed.binding,
+    }
+  }
+
+  return legacyBot('', slackTeamId)
+}
+
 export async function resolveSlackBotForTeam(teamId: ObjectId): Promise<ResolvedSlackBot | null> {
   const binding = await getSlackBindingForTeam(teamId)
 
@@ -114,32 +120,8 @@ export async function resolveSlackBotForTeam(teamId: ObjectId): Promise<Resolved
       binding,
     }
   }
-  if (config.slack.botToken) {
-    return {
-      botToken: config.slack.botToken,
-      botUserId: config.slack.botUserId ?? '',
-      nuphosTeamId: teamId.toHexString(),
-      binding: {
-        id: new ObjectId(),
-        slackTeamId: '',
-        slackTeamName: '',
-        botUserId: config.slack.botUserId ?? '',
-        encryptedBotToken: {
-          v: 1,
-          alg: 'A256GCM',
-          keyId: 'legacy',
-          iv: '',
-          authTag: '',
-          ciphertext: '',
-        },
-        installerSlackUserId: null,
-        scope: '',
-        createdAt: new Date(),
-      },
-    }
-  }
 
-  return null
+  return legacyBot(teamId.toHexString(), '')
 }
 
 export function publicSlackInstallationView(binding: SlackWorkspaceBinding) {

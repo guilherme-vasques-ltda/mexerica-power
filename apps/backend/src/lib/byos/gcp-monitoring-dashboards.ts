@@ -14,13 +14,3 @@ export {
 } from './gcp-monitoring-dashboards/normalize'
 export { queryGcpMonitoringDashboardWidget } from './gcp-monitoring-dashboards/query'
 export { monitoringSeriesKey, rankSeries } from './gcp-monitoring-dashboards/series'
-export type {
-  GcpMonitoringDashboard,
-  GcpMonitoringDashboardFilter,
-  GcpMonitoringDashboardQuery,
-  GcpMonitoringDashboardQueryResult,
-  GcpMonitoringDashboardSeries,
-  GcpMonitoringDashboardSummary,
-  GcpMonitoringDashboardWidget,
-  GcpMonitoringDashboardWidgetQueryInput,
-} from './gcp-monitoring-dashboards/types'

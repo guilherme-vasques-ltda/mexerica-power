@@ -27,7 +27,6 @@ auth_token="$(nuphos_token)" || exit 1
 team_enc="$(urlencode "$team_id")"
 binding_enc="$(urlencode "$binding_id")"
 
-# Session-scoped ONLY, with no team-scoped fallback: the backend hands out the
 # This endpoint exists only for conversation principals; the ordinary team URL
 # still enforces that this binding is selected by the current conversation.
 path="/teams/${team_enc}/resend-integrations/${binding_enc}/credentials"

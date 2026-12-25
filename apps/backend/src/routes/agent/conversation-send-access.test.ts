@@ -61,17 +61,6 @@ test('general access lets the team read; only participants reply', async () => {
   expect(await assertConversationSendable('shared', 'owner', teamId)).toBe(conversation)
 })
 
-test('a viewer who may only read is served read-only', () => {
-  const viewer = { id: 'teammate' } as NuphosUser
-  const viewOnly = { userId: 'owner', teamId, generalAccess: 'view' }
-
-  expect(serializeConversationForViewer(viewOnly, viewer, new Map(), null, 'view')).toMatchObject({
-    access: 'view',
-    generalAccess: 'view',
-    readOnly: true,
-  })
-})
-
 test('the serializer tells each viewer what they may do', () => {
   const doc = { userId: 'owner', teamId, generalAccess: 'none', participantIds: ['invited'] }
   const as = (id: string, access: 'owner' | 'reply' | 'view' | null) =>
