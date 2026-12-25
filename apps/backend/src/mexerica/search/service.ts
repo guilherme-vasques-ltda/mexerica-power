@@ -2,6 +2,7 @@
 import { ACCESS_PROJECTION, readableByFilter, readsConversation } from '@/lib/agent/db/access'
 import { agentConversations, agentMessages } from '@/lib/agent/db/shared'
 import { NOT_BERGA } from '@/mexerica/berga/marker'
+import { NOT_SKYBERGA_CHAT } from '@/mexerica/skyberga/chat-marker'
 
 import { isSearchBackfillPending } from './backfill'
 import { scheduleSessionMessagesDelete } from './indexer'
@@ -48,6 +49,7 @@ function buildConvFilter(query: MessageSearchQuery): Record<string, unknown> {
     botTopicOf: { $exists: false },
     external: { $exists: false },
     ...NOT_BERGA,
+    ...NOT_SKYBERGA_CHAT,
     'metadata.trigger.id': { $exists: false },
   }
 

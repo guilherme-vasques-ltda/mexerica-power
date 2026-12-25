@@ -38,6 +38,7 @@ const READABLE = {
   projectBotOf: { $exists: false },
   $and: [readableByFilter(VIEWER)],
   botTopicOf: { $exists: false },
+  skybergaChat: { $exists: false },
   kind: { $ne: 'channel' },
   external: { $exists: false },
 }

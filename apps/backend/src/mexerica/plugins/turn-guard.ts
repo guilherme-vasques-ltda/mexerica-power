@@ -278,6 +278,7 @@ export async function permissionAfterPluginRead(
   return handleOpenAbPermissionRequest(
     {
       ...asked,
+      afterRead: read,
       automation: input.automation?.askOnly(),
       request: { ...input.request, options: onceOnly(input.request.options) },
       emit: (frame) =>

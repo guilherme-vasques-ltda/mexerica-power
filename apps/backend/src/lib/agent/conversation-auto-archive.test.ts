@@ -61,6 +61,7 @@ describe('idleConversationFilter', () => {
         },
         { 'metadata.source': { $ne: 'agent.berga' } },
         { projectBotOf: { $exists: false } },
+        { skybergaChat: { $exists: false } },
       ],
     })
   })

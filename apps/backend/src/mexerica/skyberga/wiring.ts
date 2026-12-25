@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 350] -- Keep Skyberga HTTP routes and tool module wiring in one owner. */
+/* eslint max-lines: ["error", 352] -- Keep Skyberga HTTP routes and tool module wiring in one owner. */
 import { randomUUID } from 'node:crypto'
 import type { Hono } from 'hono'
 import { createLiveSessionHandler } from '@/skyberga/live/live-session'
@@ -13,6 +13,7 @@ import type {
 import { toolError, toolResult } from '@/lib/mcp/protocol'
 import { isSkybergaGrant } from '../../../../../packages/skyberga/src/v1.3.ts'
 import type { SkybergaGrant } from '../../../../../packages/skyberga/src/v1.3.ts'
+import { registerSkybergaChatRoutes } from './chat-routes'
 import { handleSkybergaInk, inkToolDefinition } from './ink-tool'
 import { handleSkybergaSteps, stepsToolDefinition } from './steps-tool'
 import { sameGrant, sameOwner } from './session-grant'
@@ -124,6 +125,7 @@ export function registerSkybergaRoutes(app: App, on = enabled, open: Link = conn
   if (!on()) return
   const liveOn = () => on() && config.mexericaSkyberga.live
 
+  registerSkybergaChatRoutes(app, on)
   registerVoiceVaultRoutes(
     app,
     skybergaVoiceVault(liveOn, sendableConversation, async ({ teamId, userId }, op, proof) => {
