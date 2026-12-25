@@ -42,6 +42,7 @@ test('asking for it nicely opens it, and a real question stays a question', () =
     'can you explain this screen?',
     'é possível abrir isto',
     'rola?',
+    'tá sem som',
   ])
     assert.equal(withoutFillers(text), text)
 })

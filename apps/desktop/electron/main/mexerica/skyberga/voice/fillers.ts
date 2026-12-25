@@ -2,7 +2,7 @@
 import { asksAgain } from '../again.ts'
 import { parseInstantCommand } from '../instant.ts'
 
-const FILLERS = new Set('é éé eh hum hm hmm hã ah uh uhm um er então tá so well'.split(' '))
+const FILLERS = new Set('é éé eh hum hm hmm hã ah uh uhm um er então so well'.split(' '))
 
 const ASKING = ['você pode ', 'voce pode ', 'pode ', 'poderia ', 'can you ', 'could you ']
 

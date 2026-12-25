@@ -478,7 +478,8 @@ test('volume needs no window in front, and "again" repeats only the command just
   const volume: string[] = []
   let sessionId = 's1'
   let mode = 'act'
-  let works = true
+  let works: boolean | 'throws' = true
+  let paused = false
   const grant = () => ({ sessionId, generation: 1, mode })
   const hooks = createQuickHostHooks(
     coreType({
@@ -491,12 +492,24 @@ test('volume needs no window in front, and "again" repeats only the command just
       controller: { grant, snapshot: () => ({ state: 'idle' }) },
       driver: { surface: () => assert.fail('the volume reads no window') },
       ink: { clear: async () => ({ cleared: 0 }) },
+      work: {
+        pause: () => {
+          paused = true
+        },
+        paused: () => paused,
+        resume: async () => {
+          paused = false
+
+          return true
+        },
+      },
     }),
     undefined,
     undefined,
     'darwin',
     async (action) => {
       volume.push(action)
+      if (works === 'throws') throw new Error('broken')
 
       return works
     },
@@ -518,10 +531,41 @@ test('volume needs no window in front, and "again" repeats only the command just
   const refused = await hooks.onQuickText('mute')
 
   assert.equal(refused.handled && !refused.ok && refused.error, 'quick_unsupported')
-  assert.deepEqual(await hooks.onQuickText('de novo'), { handled: false })
+  // The Bot never gets "again" after a command that failed: it would repeat its own last task.
+  const refusal = { handled: true, ok: false, intent: 'volume', error: 'quick_unsupported' }
+
+  assert.deepEqual(await hooks.onQuickText('de novo'), refusal)
+  assert.deepEqual(await hooks.onQuickText('again'), refusal)
   mode = 'show'
   const show = await hooks.onQuickText('mute')
 
   assert.equal(show.handled && !show.ok && show.error, 'quick_not_allowed')
   assert.deepEqual(volume, ['up', 'up', 'up', 'down', 'mute'])
+  mode = 'act'
+  volume.length = 0
+  // Pausing and continuing, by voice or in writing, leaves nothing to repeat.
+  works = true
+  for (const words of [null, 'para']) {
+    await hooks.onQuickText('mute')
+    if (words) await hooks.onQuickText(words)
+    else await hooks.control('pause')
+    await hooks.control('resume')
+    assert.deepEqual(await hooks.onQuickText('de novo'), refusal)
+  }
+  assert.deepEqual(volume, ['mute', 'mute'])
+  // One that breaks, or is still going, is not repeated either.
+  works = 'throws'
+  await assert.rejects(hooks.onQuickText('unmute'))
+  const broken = await hooks.onQuickText('de novo')
+
+  assert.equal(broken.handled && !broken.ok && broken.error, 'quick_stale_target')
+  works = true
+  const going = hooks.onQuickText('turn it up')
+  const early = await hooks.onQuickText('de novo')
+
+  assert.equal(early.handled && early.ok, false)
+  await going
+  assert.deepEqual(volume, ['mute', 'mute', 'unmute', 'up'])
+  await hooks.onQuickText('explica esta tela')
+  assert.deepEqual(await hooks.onQuickText('de novo'), { handled: false })
 })

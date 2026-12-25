@@ -11,6 +11,7 @@ import { setVolume } from './volume.ts'
 
 import type { CuaGateResult } from '../../../../../../packages/skyberga/src/v1.3.ts'
 import type { createDesktopSession } from './desktop-session.ts'
+import type { InstantIntent } from './instant.ts'
 import type { LocalVoiceControlAction } from './voice/control.ts'
 import type { QuickInput } from './quick-input.ts'
 import type { QuickRunError, QuickRunResult } from './quick-runner-types.ts'
@@ -23,6 +24,15 @@ function refusal(kind: CuaGateResult['kind']): QuickRunError {
   if (kind === 'comm_error') return 'quick_unsupported'
 
   return 'quick_protected_app'
+}
+
+/** The quick command just given. Without `text`, "again" gets `error` instead of doing it. */
+type Last = {
+  /** Null while the command is still going, or when it broke. */
+  sessionId: string | null
+  text: string | null
+  intent: InstantIntent['kind']
+  error: QuickRunError
 }
 
 /**
@@ -40,7 +50,8 @@ export function createQuickHostHooks(
   volume: typeof setVolume = setVolume,
 ) {
   const quick = () => effectiveQuickSettings(core.values())
-  let last: { sessionId: string; text: string } | null = null
+  let last: Last | null = null
+  let turn = 0
   let pendingUrl: AbortController | undefined
   const unsupported = { ok: false, error: 'quick_unsupported' } as const
 
@@ -199,26 +210,52 @@ export function createQuickHostHooks(
     clickLabel: async () => ({ ok: false, error: 'quick_unsupported' }),
   })
 
+  /** What "again" may do after this: the same once more, or say why not. Null leaves it to the Bot. */
+  function remember(sessionId: string, text: string, result: QuickRunResult, before: Last | null) {
+    if (!result.handled) return null
+    // Pausing or clearing in between is no command to repeat, and what came before is over.
+    if (result.intent === 'control' || result.intent === 'clear')
+      return before && { ...before, text: null }
+    const { intent } = result
+    const error = result.ok ? 'quick_unsupported' : result.error
+
+    return { sessionId, text: result.ok && repeats(intent) ? text : null, intent, error }
+  }
+
   async function onQuickText(asked: string): Promise<QuickRunResult> {
     const said = withoutFillers(asked)
     const again = asksAgain(said)
     const session = () => core.controller.grant()?.sessionId
+    const before = last && (last.sessionId === null || last.sessionId === session()) ? last : null
 
-    if (again && (!last || last.sessionId !== session())) return { handled: false }
-    const text = again ? last!.text : said
+    if (again && !before) return { handled: false }
+    // The Bot would take "again" for its own last task, and send something twice.
+    const refused = (from: Last) =>
+      ({ handled: true, ok: false, intent: from.intent, error: from.error }) as const
+
+    if (again && before && before.text === null) return refused(before)
+    const text = (again && before?.text) || said
+    const mine = ++turn
+
+    // Until this one is over, and if it breaks, there is nothing sure to repeat.
+    last = { sessionId: null, text: null, intent: 'control', error: 'quick_stale_target' }
     const result = await runner.run(text)
-    const done = result.handled && result.ok && repeats(result.intent)
-    const sessionId = done ? session() : undefined
 
-    last = sessionId ? { sessionId, text } : null
+    if (mine === turn) {
+      const sessionId = result.handled ? session() : undefined
 
-    return result
+      last = sessionId ? remember(sessionId, text, result, before) : null
+    }
+
+    return again && before && !result.handled ? refused(before) : result
   }
 
   return {
     onQuickText,
     /** Works even with instant commands off. False when there is nothing paused to continue. */
     async control(action: LocalVoiceControlAction): Promise<boolean> {
+      turn++
+      if (last) last = { ...last, text: null }
       if (action === 'clear') await core.ink.clear('user')
       else if (action === 'pause') core.work.pause()
       else if (action === 'resume') {
