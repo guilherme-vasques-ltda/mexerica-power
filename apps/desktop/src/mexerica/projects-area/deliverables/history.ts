@@ -119,23 +119,6 @@ const answer = (value: unknown): Deliverable => {
   return item
 }
 
-/** Whether this server keeps versions and a trash; an older one says no. */
-export async function deliverableHistoryEnabled(teamId: string): Promise<boolean> {
-  const api = window.api as Bridge | undefined
-
-  try {
-    if (!api || typeof api.mexericaProjects !== 'function') return false
-    const response = await api.mexericaProjects(teamId, { kind: 'capabilities' })
-
-    if (!response.ok) return false
-    const value = response.value as { deliverables?: unknown; deliverableHistory?: unknown } | null
-
-    return value?.deliverables === 1 && value.deliverableHistory === 1
-  } catch {
-    return false
-  }
-}
-
 export const listVersions = async (teamId: string, projectId: string, deliverableId: string) =>
   items(await request(teamId, { kind: 'deliverableVersions', projectId, deliverableId })).flatMap(
     (row) => parseVersion(row) ?? [],
