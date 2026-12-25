@@ -3,10 +3,11 @@ import SwiftUI
 enum CompactAPI {
     /// `POST /agent/conversations/:id/compact`; the server writes a blank every few seconds while the AI works.
     static func run(token: String, teamId: String, sessionId: String, renew: [String]) async throws -> [CompactOutcome] {
+        let body: [String: [String]] = renew.isEmpty ? [:] : ["renew": renew]
         do {
             return try CompactOutcome.decode(try await AgentChatAPI.send(
                 "POST", "agent/conversations/\(sessionId)/compact", query: [URLQueryItem(name: "teamId", value: teamId)],
-                token: token, body: renew.isEmpty ? .object([:]) : .object(["renew": .array(renew.map(JSONValue.string))]), timeout: 60))
+                token: token, body: body, timeout: 60))
         } catch AgentChatAPI.Conflict.other(let code, _, _) {
             throw CompactRefused(code: code)
         }
