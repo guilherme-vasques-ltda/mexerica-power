@@ -131,6 +131,38 @@ test('parses clear, local control, open app, open URL and click label', () => {
   })
 })
 
+test('takes the article off the name of what to open, in pt-BR and en', () => {
+  for (const [text, app] of [
+    ['abre as notas', 'notas'],
+    ['Abra as Notas.', 'Notas'],
+    ['abre os lembretes', 'lembretes'],
+    ['abrir o calendário, por favor', 'calendário'],
+    ['abre o YouTube', 'YouTube'],
+    ['open the calendar', 'calendar'],
+    ['open Chrome, please', 'Chrome'],
+    ['open 1Password', '1Password'],
+    ['abre o OneDrive', 'OneDrive'],
+  ] as const)
+    assert.deepEqual(parseInstantCommand(text), { kind: 'open_app', app }, text)
+})
+
+test('a larger request that starts with "open" is left whole', () => {
+  for (const text of [
+    'abre 3 abas',
+    'abre três abas',
+    'abre mais uma aba',
+    'abre as notas e escreve comprar leite',
+    'abre as notas, escreve comprar leite',
+    'abre o YouTube e procura receita de bolo',
+    'abre o Chrome depois o Mail',
+    'open 3 tabs',
+    'open two windows',
+    'open Notes and write buy milk',
+    'open YouTube then search for a cake recipe',
+  ])
+    assert.equal(parseInstantCommand(text), null, text)
+})
+
 test('flags unsafe URLs explicitly as invalid_url instead of falling through or opening', () => {
   const scriptScheme = 'javascript'
 

@@ -2,17 +2,19 @@ import { useState } from 'react'
 
 import { officialMcpCategory } from '../../../shared/mexerica/official-mcp'
 
-import { officialMcpDescription } from './copy'
+import { ownAccounts } from '../composio/browse-card'
+
+import { officialMcpDescription, officialMcpSummary } from './copy'
 import { OfficialMcpCard } from './OfficialMcpCards'
 import {
   useDisconnectOfficialMcp,
-  useOfficialMcp,
+  useOfficialMcpList,
   useOfficialMcpReturn,
   useStartOfficialMcp,
 } from './use-official-mcp'
 
 import type { OfficialMcpId, OfficialMcpProvider } from '../../../shared/mexerica/official-mcp'
-import type { BrowseCard } from '../composio/browse-card'
+import type { BrowseCard, WithAccounts } from '../composio/browse-card'
 import type { OfficialMcpSignInTarget } from './window-api'
 
 /**
@@ -23,8 +25,11 @@ export function useOfficialMcpCards(
   teamId: string,
   matches: (words: string) => boolean,
   hidden: readonly OfficialMcpId[] = [],
+  /** A search also finds what this server does not offer, to say so on its page. */
+  searching = false,
 ) {
-  const providers = useOfficialMcp(teamId) ?? []
+  const list = useOfficialMcpList(teamId)
+  const providers = list.data ?? []
   const start = useStartOfficialMcp(teamId)
   const disconnect = useDisconnectOfficialMcp(teamId)
   const [detail, setDetail] = useState<OfficialMcpId | null>(null)
@@ -35,8 +40,10 @@ export function useOfficialMcpCards(
 
   useOfficialMcpReturn(teamId)
   const shown = providers.filter(
-    ({ id, name }) =>
-      !hidden.includes(id) && matches(`${name} ${id} ${officialMcpDescription(id)}`),
+    ({ id, name, available, connection, connections }) =>
+      (available || searching || connection !== undefined || (connections?.length ?? 0) > 0) &&
+      !hidden.includes(id) &&
+      matches(`${name} ${id} ${officialMcpDescription(id)}`),
   )
   /** Another account (`add`), or one of the person's again (`connection`); a broad-only one asks first. */
   const signIn = (provider: OfficialMcpProvider, target?: OfficialMcpSignInTarget) => {
@@ -47,6 +54,9 @@ export function useOfficialMcpCards(
   return {
     teamId,
     providers,
+    /** The list could not be read now: what is missing is unknown, never "not offered". */
+    failed: list.isError,
+    retry: () => void list.refetch(),
     busy: start.isPending || disconnect.isPending,
     connecting: start.isPending ? start.variables : undefined,
     /** The cards of one category, after the search. */
@@ -77,19 +87,31 @@ export function useOfficialMcpCards(
 export type OfficialMcpCardsState = ReturnType<typeof useOfficialMcpCards>
 
 /** The cards of one category, with what the tabs and the sort read. */
-export function officialMcpCards(state: OfficialMcpCardsState, category: string): BrowseCard[] {
-  return state.inCategory(category).map((provider) => ({
-    key: `official-${provider.id}`,
-    name: provider.name,
-    connected: provider.connection !== undefined,
-    shared: false,
-    waiting: !provider.available && provider.connection === undefined,
-    node: (
-      <OfficialMcpCard
-        key={`official-${provider.id}`}
-        provider={provider}
-        onActivate={() => state.activate(provider)}
-      />
-    ),
-  }))
+export function officialMcpCards(
+  state: OfficialMcpCardsState,
+  category: string,
+  withAccounts: WithAccounts = ownAccounts,
+): BrowseCard[] {
+  return state.inCategory(category).map((provider) => {
+    const card = withAccounts(provider.id, provider.name, officialMcpSummary(provider), () =>
+      state.activate(provider),
+    )
+
+    return {
+      key: `official-${provider.id}`,
+      name: provider.name,
+      source: 'native',
+      connected: card.summary !== null,
+      shared: card.shared,
+      waiting: !provider.available && provider.connection === undefined,
+      node: (
+        <OfficialMcpCard
+          key={`official-${provider.id}`}
+          provider={provider}
+          summary={card.summary}
+          onActivate={card.open}
+        />
+      ),
+    }
+  })
 }

@@ -13,7 +13,7 @@ const pattern = (starts: string, joined: string) =>
 
 const SENDS = pattern(
   `
-  send submit forward reply share post(?!\\p{L}) publish invite call transfer pay buy purchase
+  send deliver(?!\\p{L}) submit forward reply share post(?!\\p{L}) publish invite call transfer pay buy purchase
   checkout donate place\\sorder
   envi(?!ad) encaminh reencaminh postar respond compartilh partilh public convid ligar mandar
   pagar pague pagam compra

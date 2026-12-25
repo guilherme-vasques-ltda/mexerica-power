@@ -324,6 +324,39 @@ fn platform_trust_override(
 
 static PROCESS_STARTED: std::sync::OnceLock<std::time::Instant> = std::sync::OnceLock::new();
 
+/// Answers one request about a session's configuration, starting or restoring it first if asked.
+#[cfg(feature = "acp")]
+async fn answer_config(pool: Arc<acp::SessionPool>, request: openab_gateway::AcpPoolConfigRequest) {
+    // A queued request whose caller disconnected must not silently apply later.
+    if request.reply.is_closed() {
+        return;
+    }
+    if let Some((servers, meta)) = &request.restore {
+        let started = if request.prepare {
+            pool.get_or_create(&request.thread_key, None, servers, meta.as_ref())
+                .await
+                .map(|_| ())
+                .map_err(|e| e.config_refusal())
+        } else {
+            pool.restore_for_config(&request.thread_key, servers, meta.as_ref())
+                .await
+                .map_err(|_| (-32004, "Saved session could not be restored".into()))
+        };
+        if let Err(refused) = started {
+            let _ = request.reply.send(Err(refused));
+            return;
+        }
+    }
+    let selection = request
+        .selection
+        .as_ref()
+        .map(|(id, value)| (id.as_str(), value.as_str()));
+    let result = pool
+        .session_config_options(&request.thread_key, selection)
+        .await;
+    let _ = request.reply.send(result);
+}
+
 #[tokio::main]
 async fn main() -> anyhow::Result<()> {
     let _ = PROCESS_STARTED.set(std::time::Instant::now());
@@ -1286,32 +1319,12 @@ async fn main() -> anyhow::Result<()> {
                 let config_pool = pool.clone();
                 tokio::spawn(async move {
                     while let Some(request) = config_rx.recv().await {
-                        // A queued request whose caller disconnected must not
-                        // silently apply later.
-                        if request.reply.is_closed() {
-                            continue;
+                        // An agent start may take long; it must not hold other sessions' requests.
+                        if request.prepare {
+                            tokio::spawn(answer_config(config_pool.clone(), request));
+                        } else {
+                            answer_config(config_pool.clone(), request).await;
                         }
-                        if let Some((servers, meta)) = &request.restore {
-                            if config_pool
-                                .restore_for_config(&request.thread_key, servers, meta.as_ref())
-                                .await
-                                .is_err()
-                            {
-                                let _ = request.reply.send(Err((
-                                    -32004,
-                                    "Saved session could not be restored".into(),
-                                )));
-                                continue;
-                            }
-                        }
-                        let selection = request
-                            .selection
-                            .as_ref()
-                            .map(|(id, value)| (id.as_str(), value.as_str()));
-                        let result = config_pool
-                            .session_config_options(&request.thread_key, selection)
-                            .await;
-                        let _ = request.reply.send(result);
                     }
                 });
 
