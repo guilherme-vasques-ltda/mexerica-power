@@ -16,7 +16,7 @@ import { isPublicBot } from '@/mexerica/public-bots'
 import { guestBotsOpen } from '@/mexerica/public-bots-state'
 import { reactedInChannel } from '@/mexerica/reactions/social-channel'
 import { endPauseByMessage } from '@/mexerica/turn-pause/admission'
-import { stampPauseClient } from '@/mexerica/turn-pause/chat'
+import { stampChatClient } from '@/mexerica/chat-ui/channel-client'
 
 import { externalPost } from './channel-external-post'
 import { hasChannelPost, persistChannelPost } from './channel-post-transcript'
@@ -47,8 +47,7 @@ type Post = {
   files?: object[]
   /** Typed in the app by a signed-in person, not sent with a CLI or agent-run token. */
   signedIn?: boolean
-  /** The app it was typed in draws the card of a paused turn (MEP-1787). */
-  turnPause?: boolean
+  chatClient?: import('@/mexerica/chat-ui/channel-client').ChatClient
   /** Mexerica (MEP-1768): an automation's fire that marks nothing unread; its Bot's turn decides. */
   newsOnly?: true
   topicReply?: (
@@ -76,7 +75,7 @@ export async function postChannelMessage(
 
   if (duplicate || (!topicReply && !(await persist()))) return false
   await stampSignedInPost(channel, post, authorSessionId)
-  if (!authorSessionId) await stampPauseClient(channel, post)
+  if (!authorSessionId) await stampChatClient(channel, post)
   let told = !post.newsOnly
   const tell = async () => {
     await bumpConversationActivity(channel.sessionId, channel.userId)

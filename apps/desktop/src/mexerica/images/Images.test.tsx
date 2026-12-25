@@ -143,6 +143,9 @@ describe('the card', () => {
   test('shows the exact text, size, model and most it costs, and where the text goes', () => {
     const html = card({})
 
+    assert.match(html, /data-motion="asking"/)
+    assert.doesNotMatch(html, /<details/)
+
     for (const said of [
       'A lighthouse at dusk',
       '1024 × 1024',
@@ -158,6 +161,10 @@ describe('the card', () => {
   test('in progress it can be canceled, with no promise of a refund and no second yes', () => {
     const html = card({ state: 'running', mayHaveCharged: true })
 
+    assert.match(html, /data-motion="generating"/)
+    assert.match(html, /<details/)
+    assert.match(html, /mx-orchard/)
+    assert.match(html, /aspect-ratio:1024 \/ 1024/)
     assert.match(html, /does not guarantee a refund/)
     assert.match(html, />Cancel</)
     assert.doesNotMatch(html, />Create image</)
@@ -204,6 +211,7 @@ describe('the card', () => {
     const file = { id: 'f1', name: 'a.jpg', type: 'image/jpeg' }
     const html = card({ state: 'ready', mayHaveCharged: true, file })
 
+    assert.match(html, /data-motion="ready"/)
     assert.match(html, /Kept in the Bot’s files/)
     assert.doesNotMatch(html, /fal\.media/)
   })
