@@ -7,6 +7,9 @@ import { areaName, priorityName, repeatName } from './inputs'
 
 import type { Item, List } from './contract'
 
+/** Built once: changing the language reloads the window. */
+const dueDay = new Intl.DateTimeFormat(locale, { month: 'short', day: 'numeric', timeZone: 'UTC' })
+
 export function TaskRow({
   item,
   lists,
@@ -82,13 +85,7 @@ export function TaskRow({
         )}
         {day && (
           <span>
-            <time dateTime={day}>
-              {new Intl.DateTimeFormat(locale, {
-                month: 'short',
-                day: 'numeric',
-                timeZone: 'UTC',
-              }).format(new Date(`${day}T00:00:00Z`))}
-            </time>
+            <time dateTime={day}>{dueDay.format(new Date(`${day}T00:00:00Z`))}</time>
             {timed && (
               <time title={`${timed.time} ${timed.zone}`} dateTime={timed.instant}>
                 {timeIn(timed.instant, zone)}

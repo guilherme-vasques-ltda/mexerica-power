@@ -68,3 +68,27 @@ test('a crowded hour grows for every day instead of overlapping the next hour', 
   assert.equal(grid.tops.get('c'), seventeen)
   assert.ok((grid.tops.get('b') ?? 0) + BLOCK_HEIGHT <= seventeen)
 })
+test('upcoming starts at local midnight and crosses calendar boundaries without skipping a day', () => {
+  const oldZone = process.env.TZ
+
+  try {
+    process.env.TZ = 'America/New_York'
+    const year = calendarDays('upcoming', new Date(2026, 11, 29, 19))
+
+    assert.deepEqual(
+      year.map((day) => day.getDate()),
+      [29, 30, 31, 1, 2, 3, 4],
+    )
+    const dst = calendarDays('upcoming', new Date(2026, 2, 6, 21))
+
+    assert.deepEqual(
+      dst.map((day) => day.getDate()),
+      [6, 7, 8, 9, 10, 11, 12],
+    )
+    assert.ok(dst.every((day) => day.getHours() === 0))
+    assert.equal((dst[3].getTime() - dst[2].getTime()) / 3_600_000, 23)
+  } finally {
+    if (oldZone === undefined) delete process.env.TZ
+    else process.env.TZ = oldZone
+  }
+})

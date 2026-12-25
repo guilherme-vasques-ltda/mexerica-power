@@ -48,7 +48,8 @@ type Channel = { send(value: unknown): boolean; close(): void }
  * One Gemini Live session over as many connections as it needs. The token is reused, and the
  * last resumption handle the provider gave carries the conversation to the next connection, when
  * the provider says it is going away or the connection drops. Without a handle, or after
- * GEMINI_RESUME_TRIES failed tries in a row, Live stops as before.
+ * GEMINI_RESUME_TRIES failed tries in a row, Live stops as before. After a pause it starts from the
+ * handle of before; one the provider no longer takes gives way to a new conversation.
  */
 export async function connectGemini(
   config: LiveConfig,
@@ -64,7 +65,7 @@ export async function connectGemini(
   url.searchParams.set('access_token', token)
   let interrupted = false
   let responding = false
-  let handle: string | null = null
+  let handle = events.previous ?? null
   let channel: Channel | null = null
   let resuming = false
   let ended = false
@@ -164,8 +165,10 @@ export async function connectGemini(
             update.resumable === true &&
             typeof update.newHandle === 'string' &&
             /^[\w./~+=-]{1,2048}$/.test(update.newHandle)
-          )
+          ) {
             handle = update.newHandle
+            events.remember?.(handle)
+          }
           if (message.goAway) return void resume()
           const content = asObject(message.serverContent)
 
@@ -223,7 +226,13 @@ export async function connectGemini(
   }
 
   try {
-    channel = await open(null)
+    channel = await open(handle).catch((error: unknown) => {
+      if (!handle || !active()) throw error
+      handle = null
+      events.remember?.(null)
+
+      return open(null)
+    })
   } catch (error) {
     end()
     throw error
