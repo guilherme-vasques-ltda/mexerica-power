@@ -410,7 +410,11 @@ try {
   const barra = () => panel.evaluate<string>("document.querySelector('[data-skyberga-bar]')?.innerText ?? ''")
   const escreve = async (texto: string) => {
     const c = "[...document.querySelectorAll('input')].find((i) => /Mensagem para o Skyberga|Message to Skyberga/.test(i.ariaLabel ?? i.getAttribute('aria-label') ?? ''))"
-    if (!(await panel.evaluate<boolean>(`!!${c}`))) { await sobreABarra(panel); await dorme(800) }
+    if (!(await panel.evaluate<boolean>(`!!${c}`))) {
+      await sobreABarra(panel); await dorme(400)
+      await panel.evaluate("(() => { const b = document.querySelector('[data-skyberga-bar] button[aria-expanded=false]'); b?.click(); return !!b })()")
+      await dorme(1_000)
+    }
     const achou = await panel.evaluate<boolean>(`(() => { const i = ${c}; if (!i) return false; Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(i, ${JSON.stringify(texto)}); i.dispatchEvent(new Event('input', { bubbles: true })); return true })()`)
     await dorme(120)
     const foi = await panel.evaluate<boolean>("(() => { const b = [...document.querySelectorAll('button')].find((b) => /^(Enviar|Send)$/.test(b.getAttribute('aria-label') ?? '') && !b.disabled); b?.click(); return !!b })()")
