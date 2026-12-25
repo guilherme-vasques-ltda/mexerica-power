@@ -23,6 +23,13 @@ With **Allow the modes that act** on (the default), a session opens in the mode 
 - **Pause and stop:** press **`Esc` twice (`Esc Esc`)** anytime, in any app, to pause right away; **Continue** goes on. **Stop** ends the session. Moving your mouse does not stop it. A macOS password field in focus (Secure Input) pauses Skyberga automatically.
 - **Work in Chrome:** pausing also stops what you asked for in this conversation and a Bot is doing in your Chrome, helper jobs included. Only **Continue** takes it up again. Stopping, closing the app or 30 minutes unused end that work, paused or not: to go on, ask again in a new message. What was already sent is not undone. Automations and work in other conversations go on.
 
+## Skyberga's Own Conversation (being rolled out)
+
+The server can now give Skyberga a conversation of its own: one for each Mac, private to you, outside the list of conversations and outside search. It runs on the AI you already use. Until the Mexerica app on your Mac is updated to use it, what you write or say in the panel still goes to the conversation on the screen.
+
+- **Nothing in it asks for approval.** With Skyberga open in Act or Background, apps, Chrome, the terminal and its other tools run right away. The Vault, destructive commands and actions that always need your yes do not run there: Skyberga says what is left for you.
+- **It reaches the Mac it is open on, and none of your connected accounts.** For those, ask it to pass the request to Berga or to one of your Bots.
+
 ## Asking for Several Things at Once
 
 Type a request in the panel or hold the microphone to dictate it. Check the words, then send it. A request can cross apps and sites, for example, “Send Ana this reference and save it in my open note.” The Bot can put the steps it already knows in one list. It can start or check that list only in response to a message you send yourself. If it needs to read something new, such as a number a site gives back, it may need a new message from you before it can act on that information.
