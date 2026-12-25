@@ -5,9 +5,11 @@
 - **Bot:** a persistent teammate with its own name, Mexeriquinha face, standing instructions, memory, private 1:1 chat, optional triggers, and connections. Best for ongoing roles (support, sales, scheduling, finance, content).
 - **Change your own Bot (Desktop):** the pencil in the Bot's details, **Edit Bot** in its sidebar menu, and **Settings → Bot settings** all open the same page for that Bot. Only its owner can change it.
   - **General:** name, character, background, **Public**, where it runs, and whether it is reserved.
-  - **Connections:** what it may access, WhatsApp, the **Bot package** of a Bot that came complete, and its connections and skills.
+  - **Connections:** what it may access, WhatsApp, the **Bot package** of a Bot that came complete, and its connection settings.
   - Beside the Bot's chat, **Connections** starts closed and opens to only the icons and names of the connections you opened to it. **See the Bot's connections** goes to the **Connections** tab here, where you search and change what each one may do, Gmail accounts included.
   - **Instructions:** the Bot's own instructions and its notebook, under **Memory**. Your memories and the team's are not kept per Bot: **Open Memories** goes to them.
+  - **Copy from another Bot** in **Instructions** previews saved text from another Bot you own in this team. Replace or append, edit, then **Save**. This copies no memory, skills or access.
+  - **Skills** shows the installed package and team skills for this Bot. For installation and the three settings see `memories-and-skills.md`.
   - **Automations:** its automations, the commands `/` offers in its chat, from its package and its AI (only shown here), and **Start conversations**.
   - **Tools:** files, voice, research, images and other tools the server offers.
   - Name, character, background, **Public** and instructions change only with **Save**. The notebook and a package's starting notes each have their own save. Leaving with unsaved changes asks first. Everything else applies at once. **Back** returns to the chat, or to the list if you came from it.

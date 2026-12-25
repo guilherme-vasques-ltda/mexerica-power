@@ -11,6 +11,7 @@ let listed: Partial<AgentConversation>
 let owned: boolean
 let access: Partial<ConversationAccessState> | undefined
 let loaded = true
+let failed = false
 
 for (const [key, value] of Object.entries({
   window: dom,
@@ -39,12 +40,20 @@ mock.module('../../components/channels/useBotCredentials', () => ({
 mock.module('../../components/channels/useBotRuntimeControl', () => ({
   useBotRuntimeControl: () => null,
 }))
+mock.module('../../views/settings/useAdminName', () => ({ useAdminName: () => null }))
 mock.module('../../components/sidebar/agentSessions', () => ({
-  useAgentSessions: () => ({ data: loaded ? [listed] : undefined }),
+  useAgentSessions: () => ({
+    data: loaded ? [listed] : undefined,
+    isError: failed,
+    refetch: () => {
+      failed = false
+    },
+  }),
 }))
 mock.module('../../lib/query/client', () => ({ queryClient: {} }))
 mock.module('../../lib/query/team', () => ({ participantsQuery: () => ({}) }))
 mock.module('../../components/agent/AgentAvatar', () => ({ AgentAvatar: () => null }))
+mock.module('./BotSkills', () => ({ BotSkills: () => null }))
 mock.module('./BotSettingsSections', () => ({
   BotSettingsSections: ({ owned, readable }: { owned: boolean; readable: boolean }) => (
     <i data-owned={String(owned)} data-readable={String(readable)} />
@@ -150,6 +159,13 @@ test('only the owner edits, and only once what is saved has arrived', async () =
     await render()
     expect(editor()).toBeNull()
 
+    failed = true
+    await render()
+    expect(container.querySelector('[role="alert"]')?.textContent).toContain(
+      'Could not load conversations',
+    )
+    await act(async () => container.querySelector('[role="alert"] button')?.click())
+    expect(failed).toBe(false)
     loaded = true
     await render()
     expect(editor()?.getAttribute('data-editor')).toBe('bot')
