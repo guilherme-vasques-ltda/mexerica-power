@@ -116,6 +116,18 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('instruction versions, on a real 
     ])
   })
 
+  test('a key the text already had does not outlive its removal', async () => {
+    const key = `ghp_${'a1B2c3D4e5F6'.repeat(3)}`
+
+    await agentConversations().updateOne(
+      { sessionId: bot },
+      { $set: { instructions: `Use ${key}.` } },
+    )
+    expect((await save('Use the vault.')).status).toBe(200)
+    expect(await kept()).toEqual([[1, 'person', 'Use the vault.']])
+    expect(JSON.stringify(await instructionVersions().find({}).toArray())).not.toContain(key)
+  })
+
   test('the same text, or another field, keeps no version', async () => {
     await save('First.')
     await updateBotSelf(bot, OWNER, TEAM, { title: 'Bia' })
@@ -202,8 +214,11 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('instruction versions, on a real 
   test('an old version that holds a key is not restored', async () => {
     const key = ['-----BEGIN', 'PRIVATE KEY-----'].join(' ')
 
-    await agentConversations().updateOne({ sessionId: bot }, { $set: { instructions: key } })
     await save('Clean.')
+    await instructionVersions().updateOne(
+      { sessionId: bot, revision: 1 },
+      { $set: { instructions: key } },
+    )
     expect((await restore(1, 2)).status).toBe(422)
     expect(await text()).toBe('Clean.')
   })

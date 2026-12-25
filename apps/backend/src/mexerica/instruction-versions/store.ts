@@ -4,6 +4,7 @@ import { randomUUID } from 'node:crypto'
 
 import { db, withTransaction } from '@/lib/db'
 import { AppError } from '@/lib/errors'
+import { findEmbeddedSecret } from '@/lib/secrets/scan'
 
 import type { ClientSession } from 'mongodb'
 
@@ -85,8 +86,9 @@ async function record(
   })
   let next = (newest?.revision ?? 0) + 1
 
-  // Written before the history began, or by a server that keeps none.
-  if (before && newest?.instructions !== before)
+  // Written before the history began, or by a server that keeps none. One with a key is not copied:
+  // a person who takes the key out of the instructions must not find it here.
+  if (before && newest?.instructions !== before && !(await findEmbeddedSecret(before)))
     await instructionVersions().insertOne(
       version(next++, { instructions: before, source: 'earlier' }),
       { session },
