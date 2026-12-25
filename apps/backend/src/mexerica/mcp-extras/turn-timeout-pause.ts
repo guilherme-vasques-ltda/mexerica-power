@@ -8,20 +8,17 @@ import {
 
 export { holdConversationWatchdog, observeElicitationTurnFrame, registerConversationWatchdog }
 
-export function pauseConversationTurnTimeout(
-  params: {
-    teamId: string
-    sessionId: string
-    userId: string
-    conversationOwnerUserId?: string
-    elicitationId: string
-  },
-  publish: typeof publishPreviewFrame = publishPreviewFrame,
-): () => void {
+export function pauseConversationTurnTimeout(params: {
+  teamId: string
+  sessionId: string
+  userId: string
+  conversationOwnerUserId?: string
+  elicitationId: string
+}): () => void {
   const releaseWatchdog = holdConversationWatchdog(params.teamId, params.sessionId)
   let released = false
 
-  void publish(
+  void publishPreviewFrame(
     {
       userId: params.userId,
       sessionId: params.sessionId,
@@ -40,7 +37,7 @@ export function pauseConversationTurnTimeout(
     if (released) return
     released = true
     releaseWatchdog()
-    void publish(
+    void publishPreviewFrame(
       {
         userId: params.userId,
         sessionId: params.sessionId,

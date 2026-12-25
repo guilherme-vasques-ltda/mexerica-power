@@ -11,7 +11,6 @@ const PLAIN: Record<string, string> = plain
 
 // Screens other work owns or that configure a technical service by its own words.
 const ALLOWED = new Set([
-  'MongoDB runtime parameters',
   'Runtime health',
   'Runtime|cloud',
   'No Bot uses {name} yet. Pick it as a Bot’s runtime.',

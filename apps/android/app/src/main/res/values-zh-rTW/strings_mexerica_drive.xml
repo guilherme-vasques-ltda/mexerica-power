@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_drive_actions">%1$s 的操作</string>
+    <string name="mexerica_drive_title">Drive</string>
+    <string name="mexerica_drive_personal">個人</string>
+    <string name="mexerica_drive_team">團隊</string>
+    <string name="mexerica_drive_active">進行中</string>
+    <string name="mexerica_drive_archived">已封存</string>
+    <string name="mexerica_drive_shared">與我分享的項目</string>
+    <string name="mexerica_drive_new_document">新增文件</string>
+    <string name="mexerica_drive_document_title">標題</string>
+    <string name="mexerica_drive_document_content">內容</string>
+    <string name="mexerica_drive_write">使用 Markdown 撰寫…</string>
+    <string name="mexerica_drive_edit">編輯</string>
+    <string name="mexerica_drive_archive">封存</string>
+    <string name="mexerica_drive_archive_title">要封存這份文件嗎？</string>
+    <string name="mexerica_drive_archive_body">還原文件後才能編輯。</string>
+    <string name="mexerica_drive_trash_title">將「%1$s」移到垃圾桶？</string>
+    <string name="mexerica_drive_trash_body">在永久刪除之前，你可以從垃圾桶還原它。</string>
+    <string name="mexerica_drive_conflict">有人同時變更了此內容。請再試一次。</string>
+    <string name="mexerica_drive_changed">文件已變更。請查看最新版本。</string>
+    <string name="mexerica_drive_current_version">目前版本</string>
+    <string name="mexerica_drive_save_mine">儲存我的版本</string>
+    <string name="mexerica_drive_discard">捨棄</string>
+    <string name="mexerica_drive_discard_title">捨棄變更?</string>
+    <string name="mexerica_drive_keep_editing">繼續編輯</string>
+    <string name="mexerica_drive_failed_load">無法載入部分項目。</string>
+    <string name="mexerica_drive_failed_open">無法開啟這份文件。</string>
+    <string name="mexerica_drive_failed_create">無法建立文件。請確認資料夾和你的存取權限。</string>
+    <string name="mexerica_drive_failed_change">無法儲存變更。請再試一次。</string>
+    <string name="mexerica_drive_no_place">請連接你自己的儲存空間，或在電腦上開啟 Mexerica 來保存文件。</string>
+    <string name="mexerica_drive_host_offline">保存此文件的電腦已離線。請在它開機後再試。</string>
+    <string name="mexerica_drive_host_outdated">請更新保存文件的電腦上的 Mexerica。</string>
+    <string name="mexerica_drive_choose_host">請選擇由哪台電腦保存你的文件。</string>
+    <string name="mexerica_drive_host_needs_update">%1$s · 需要更新</string>
+    <string name="mexerica_drive_host_off">%1$s · 離線</string>
+</resources>

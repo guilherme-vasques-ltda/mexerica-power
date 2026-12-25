@@ -50,9 +50,3 @@ export function deriveFirstName(user: UserInfo): string {
 
   return first.includes('@') ? first.slice(0, first.indexOf('@')) : first
 }
-
-export function deriveDefaultWorkspaceName(user: UserInfo): string {
-  const first = deriveFirstName(user)
-
-  return first ? `${first}'s Workspace` : 'My Workspace'
-}

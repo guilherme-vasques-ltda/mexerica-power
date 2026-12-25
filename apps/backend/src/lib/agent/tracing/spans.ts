@@ -65,14 +65,12 @@ export class AgentTraceSpan implements SpanLike {
     this.otelSpan?.addEvent(name, prefixedAttrs('atlas.', attrs))
   }
 
-  end(): number {
+  end(): void {
     if (!this.localEnded) {
       this.localEnded = true
       this.mongoSpan.end()
       this.otelSpan?.end()
     }
-
-    return Date.now() / 1000
   }
 
   withActive<R>(fn: () => R): R {

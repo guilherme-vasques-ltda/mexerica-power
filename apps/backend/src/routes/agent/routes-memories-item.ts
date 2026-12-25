@@ -83,11 +83,9 @@ agent.delete('/memories/:memoryId', async (c) => {
   )
 
   if (!deleted) throw new AppError(503, 'memory_unavailable', 'Memory provider unavailable')
-  // supported:false (no delete capability) and a miss both read as 404 — the
+  // No delete capability and a miss both read as 404 — the
   // affordance shouldn't exist client-side either way.
   if (!deleted.ok) throw new AppError(404, 'not_found', 'Memory not found')
 
   return c.json({ ok: true, provider: deleted.provider })
 })
-
-// Conversation history endpoints

@@ -9,6 +9,7 @@ import { updateBotSelf } from '@/lib/agent/db/maintenance'
 import { closeDb, connectDb, db } from '@/lib/db'
 import { errorHandler } from '@/lib/errors'
 import { useIdentity } from '@/lib/test/doubles/identity'
+import { mongoProposalStore } from '@/mexerica/chat-settings/store'
 import { INSTRUCTION_VERSIONS_TEAM_DATA } from '@/mexerica/team-data/instruction-versions-data'
 import { agent } from '@/routes/agent/router'
 
@@ -49,6 +50,7 @@ async function call(method: string, path = '', body?: object, env?: object) {
 const save = (instructions: string, env?: object) => call('PATCH', '', { instructions }, env)
 const restore = (revision: number, expectedRevision: number) =>
   call('POST', `/versions/${revision}/restore`, { expectedRevision })
+const erase = (revision: number) => call('DELETE', `/versions/${revision}`)
 const text = async () => (await agentConversations().findOne({ sessionId: bot }))?.instructions
 const kept = async () =>
   (await instructionVersions().find({ sessionId: bot }).sort({ revision: 1 }).toArray()).map(
@@ -128,6 +130,20 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('instruction versions, on a real 
     expect(JSON.stringify(await instructionVersions().find({}).toArray())).not.toContain(key)
   })
 
+  test('a password the text already had does not outlive its removal, a document link does', async () => {
+    await agentConversations().updateOne(
+      { sessionId: bot },
+      { $set: { instructions: 'The panel password: girassol-22.' } },
+    )
+    await save('Use the vault.')
+    expect(await kept()).toEqual([[1, 'person', 'Use the vault.']])
+    const link = 'Read https://docs.google.com/document/d/1xYzQ7bLmN3pRt9KvWcE5uJh2AsDfGgHk8Lq/edit'
+
+    await agentConversations().updateOne({ sessionId: bot }, { $set: { instructions: link } })
+    await save('Use the wiki.')
+    expect((await kept()).map(([, , at]) => at)).toEqual(['Use the vault.', link, 'Use the wiki.'])
+  })
+
   test('the same text, or another field, keeps no version', async () => {
     await save('First.')
     await updateBotSelf(bot, OWNER, TEAM, { title: 'Bia' })
@@ -185,6 +201,137 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('instruction versions, on a real 
     expect(await kept()).toHaveLength(3)
   })
 
+  test('an erased version is gone, asked twice too, and nothing else changes', async () => {
+    await save('Second.')
+    await save('Third.')
+    expect(await erase(1)).toEqual({ status: 200, body: { deleted: true } })
+    expect(await erase(1)).toEqual({ status: 200, body: { deleted: true } })
+    expect(await text()).toBe('Third.')
+    expect(await kept()).toEqual([
+      [2, 'person', 'Second.'],
+      [3, 'person', 'Third.'],
+    ])
+    expect((await call('GET', '/versions/1')).status).toBe(404)
+    expect((await restore(1, 3)).status).toBe(404)
+    expect(
+      JSON.stringify(await instructionVersions().find({ sessionId: bot }).toArray()),
+    ).not.toContain('First.')
+    await save('Fourth.')
+    expect((await kept()).map(([revision]) => revision)).toEqual([2, 3, 4])
+  })
+
+  test('the version in use, or one that never was, is not erased', async () => {
+    expect((await erase(1)).status).toBe(404)
+    await save('Second.')
+    expect((await erase(2)).status).toBe(409)
+    expect((await erase(9)).status).toBe(409)
+    expect(await kept()).toHaveLength(2)
+  })
+
+  test('an erased text leaves every card of the Bot, and none is approved blank', async () => {
+    const cards = db().collection('mexerica_chat_setting_proposals')
+    const now = new Date()
+    const minutes = (count: number) => new Date(now.getTime() + count * 60_000)
+    const card = (status: string, before: string, after: string, more: object = {}) => ({
+      _id: new ObjectId(),
+      teamId: TEAM,
+      sessionId: bot,
+      forUserId: OWNER,
+      botId: bot,
+      setting: 'bot.instructions',
+      lock: bot,
+      status,
+      before,
+      beforeDisplay: before,
+      after,
+      afterDisplay: after,
+      createdAt: minutes(-1),
+      expiresAt: minutes(9),
+      ...more,
+    })
+    const run = { decidedBy: OWNER, decidedAt: now }
+    const decided = card('done', 'First.', 'Second.')
+    const refused = card('refused', 'Second.', 'First.')
+    const forgotten = card('open', 'Second.', 'First.', { expiresAt: minutes(-1) })
+    const waiting = card('open', 'Second.', 'First.')
+    const running = card('executing', 'Second.', 'First.', run)
+    const unrelated = card('open', 'Second.', 'Third.')
+    const elsewhere = card('open', 'First.', 'Second.', { botId: `other-${bot}` })
+    const rows = [decided, refused, forgotten, waiting, running, unrelated, elsewhere]
+    const claim = ({ _id }: { _id: ObjectId }) =>
+      mongoProposalStore.claim(
+        _id.toHexString(),
+        { userId: OWNER, requestId: 'card' },
+        'executing',
+        now,
+      )
+
+    await save('Second.')
+    await cards.insertMany(rows)
+    try {
+      await erase(1)
+      const left = await cards.find({ _id: { $in: rows.map(({ _id }) => _id) } }).toArray()
+      const shown = ({ _id }: { _id: ObjectId }) => {
+        const row = left.find((entry) => entry._id.equals(_id))
+
+        return [row?.before, row?.beforeDisplay, row?.after, row?.afterDisplay]
+      }
+
+      expect(shown(decided)).toEqual(['', '', 'Second.', 'Second.'])
+      for (const row of [refused, forgotten, waiting, running])
+        expect(shown(row)).toEqual(['Second.', 'Second.', '', ''])
+      expect(shown(unrelated)).toEqual(['Second.', 'Second.', 'Third.', 'Third.'])
+      expect(shown(elsewhere)).toEqual(['First.', 'First.', 'Second.', 'Second.'])
+
+      await mongoProposalStore.reopen(running._id.toHexString())
+      for (const row of [forgotten, waiting, running]) expect(await claim(row)).toBeNull()
+      expect(await claim(unrelated)).toMatchObject({ status: 'executing', after: 'Third.' })
+    } finally {
+      await cards.deleteMany({ teamId: TEAM })
+    }
+  })
+
+  test('an erased text leaves the record of the import that brought it', async () => {
+    const imports = db().collection('agent_bot_imports')
+    const source = (key: string, instructions: string) => ({ key, instructions })
+    const item = (key: string, sessionId: string, state = 'applied') => ({
+      key,
+      kind: 'bot',
+      sessionId,
+      state,
+    })
+    const record = (userId: string, state?: string) => ({
+      _id: new ObjectId(),
+      teamId: TEAM,
+      userId,
+      manifest: {
+        bots: [source('one', 'Read {{file:a.md}}.'), source('two', 'Read {{file:a.md}}.')],
+      },
+      items: [item('one', bot, state), item('two', `other-${bot}`)],
+    })
+    const mine = record(OWNER)
+    const unfinished = record(OWNER, 'failed')
+    const theirs = record(MATE)
+    const left = async ({ _id }: { _id: ObjectId }) =>
+      (await imports.findOne({ _id }))?.manifest.bots.map(
+        (entry: { instructions: string }) => entry.instructions,
+      )
+
+    await save(`Read imported/${bot}/a.md.`)
+    await save('Third.')
+    await imports.insertMany([mine, unfinished, theirs])
+    try {
+      await erase(1)
+      expect(await left(mine)).toEqual(['Read {{file:a.md}}.', 'Read {{file:a.md}}.'])
+      await erase(2)
+      expect(await left(mine)).toEqual(['', 'Read {{file:a.md}}.'])
+      expect(await left(unfinished)).toEqual(['Read {{file:a.md}}.', 'Read {{file:a.md}}.'])
+      expect(await left(theirs)).toEqual(['Read {{file:a.md}}.', 'Read {{file:a.md}}.'])
+    } finally {
+      await imports.deleteMany({ teamId: TEAM })
+    }
+  })
+
   test('changes made at once are all kept, in the order they landed', async () => {
     const texts = ['A', 'B', 'C', 'D', 'E']
 
@@ -223,7 +370,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('instruction versions, on a real 
     expect(await text()).toBe('Clean.')
   })
 
-  test('nobody but the owner, signed in to the app, lists, reads or restores', async () => {
+  test('nobody but the owner, signed in to the app, lists, reads, restores or erases', async () => {
     await save('Second.')
     for (const [who, status] of [
       [{ id: MATE, auth: PERSON }, 404],
@@ -235,8 +382,10 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('instruction versions, on a real 
       expect((await call('GET', '/versions')).status).toBe(status)
       expect((await call('GET', '/versions/1')).status).toBe(status)
       expect((await restore(1, 2)).status).toBe(status)
+      expect((await erase(1)).status).toBe(status)
     }
     expect(await text()).toBe('Second.')
+    expect(await kept()).toHaveLength(2)
   })
 
   test('the team’s and the account’s deletion take the versions', async () => {

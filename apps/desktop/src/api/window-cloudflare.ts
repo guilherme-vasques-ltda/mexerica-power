@@ -1,15 +1,11 @@
 import type {
   CloudflareR2Bucket,
   CloudflareR2BucketInput,
-  CloudflareR2BucketUsage,
   CloudflareR2CredentialsStatus,
-  CloudflareR2CustomDomain,
-  CloudflareR2ManagedDomain,
   CloudflareR2ObjectListing,
   CloudflareR2ObjectPreview,
   CloudflareWorkerCronTrigger,
   CloudflareWorkerDeployment,
-  CloudflareWorkerDomain,
   CloudflareWorkerScript,
   CloudflareWorkerSettings,
 } from '../types/cloudflare.ts'
@@ -44,10 +40,6 @@ export type WindowCloudflareApi = {
     recordId: string,
   ): Promise<void>
   atlasListCloudflareWorkers(teamId: string, accountId: string): Promise<CloudflareWorkerScript[]>
-  atlasListCloudflareWorkerDomains(
-    teamId: string,
-    accountId: string,
-  ): Promise<CloudflareWorkerDomain[]>
   atlasGetCloudflareWorkerSettings(
     teamId: string,
     accountId: string,
@@ -84,7 +76,6 @@ export type WindowCloudflareApi = {
     accountId: string,
     input: { accessKeyId: string; secretAccessKey: string },
   ): Promise<CloudflareR2CredentialsStatus>
-  atlasUnbindCloudflareR2Credentials(teamId: string, accountId: string): Promise<void>
   atlasListCloudflareR2Buckets(teamId: string, accountId: string): Promise<CloudflareR2Bucket[]>
   atlasCreateCloudflareR2Bucket(
     teamId: string,
@@ -95,39 +86,6 @@ export type WindowCloudflareApi = {
     teamId: string,
     accountId: string,
     bucketName: string,
-  ): Promise<void>
-  atlasGetCloudflareR2BucketUsage(
-    teamId: string,
-    accountId: string,
-    bucketName: string,
-  ): Promise<CloudflareR2BucketUsage>
-  atlasGetCloudflareR2ManagedDomain(
-    teamId: string,
-    accountId: string,
-    bucketName: string,
-  ): Promise<CloudflareR2ManagedDomain>
-  atlasSetCloudflareR2ManagedDomain(
-    teamId: string,
-    accountId: string,
-    bucketName: string,
-    enabled: boolean,
-  ): Promise<CloudflareR2ManagedDomain>
-  atlasListCloudflareR2CustomDomains(
-    teamId: string,
-    accountId: string,
-    bucketName: string,
-  ): Promise<CloudflareR2CustomDomain[]>
-  atlasAddCloudflareR2CustomDomain(
-    teamId: string,
-    accountId: string,
-    bucketName: string,
-    input: { domain: string; zoneId: string; enabled?: boolean },
-  ): Promise<void>
-  atlasDeleteCloudflareR2CustomDomain(
-    teamId: string,
-    accountId: string,
-    bucketName: string,
-    domain: string,
   ): Promise<void>
   atlasListCloudflareR2Objects(
     teamId: string,

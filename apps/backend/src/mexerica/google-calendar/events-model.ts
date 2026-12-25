@@ -17,8 +17,11 @@ import type { GoogleCalendarConnection } from './store'
 
 export type CalendarDeps = { fetch?: GoogleFetch; now?: () => number }
 
-/** The person in the app, or one of their Bots in a direct chat with them. */
-export type CalendarActor = { kind: 'person' } | { kind: 'bot'; botId: string }
+/**
+ * The person in the app, or one of their Bots in a direct chat with them. A Bot with `needsChoice`
+ * uses only what the person chose for it: with nothing saved, it gets nothing.
+ */
+export type CalendarActor = { kind: 'person' } | { kind: 'bot'; botId: string; needsChoice?: true }
 
 export type Owner = { teamId: string; userId: string; membership: number }
 
@@ -123,23 +126,30 @@ export async function guarded<T>(work: () => Promise<T>): Promise<T> {
   }
 }
 
-/** Every effect is still allowed for this Bot on this account, under its saved permissions. */
-export async function allowBot(
+/** Every effect is still allowed for this Bot on this calendar source, under its saved permissions. */
+export async function allowSource(
+  owner: Owner,
+  actor: CalendarActor,
+  connection: string,
+  effects: ConnectionEffect[],
+) {
+  if (actor.kind !== 'bot') return
+  const chosen = await enforceConfiguredConnectionPolicy(
+    { teamId: owner.teamId, botId: actor.botId, connection },
+    { effects, verified: true },
+  )
+
+  if (!chosen && actor.needsChoice) {
+    throw refused('connection_policy_denied', 'This calendar is not enabled for this Bot')
+  }
+}
+
+export const allowBot = (
   owner: Owner,
   actor: CalendarActor,
   connection: GoogleCalendarConnection,
   effects: ConnectionEffect[],
-) {
-  if (actor.kind !== 'bot') return
-  await enforceConfiguredConnectionPolicy(
-    {
-      teamId: owner.teamId,
-      botId: actor.botId,
-      connection: `google-calendar:${connection._id.toHexString()}`,
-    },
-    { effects, verified: true },
-  )
-}
+) => allowSource(owner, actor, `google-calendar:${connection._id.toHexString()}`, effects)
 
 export async function accountsOf(owner: Owner): Promise<GoogleCalendarConnection[]> {
   await ready()

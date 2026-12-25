@@ -1,3 +1,4 @@
+import type { BotAccessChoice } from '../../../shared/mexerica/bot-access'
 import type {
   TodoistAccount,
   TodoistEffect,
@@ -15,7 +16,12 @@ import type {
 /** The Todoist calls on the window API; the sign-in itself stays in main. */
 export type TodoistWindowApi = {
   mexericaTodoistList(teamId: string): Promise<TodoistState | null>
-  mexericaTodoistStart(teamId: string, purpose: TodoistPurpose): Promise<void>
+  mexericaTodoistStart(
+    teamId: string,
+    purpose: TodoistPurpose,
+    bots?: BotAccessChoice,
+  ): Promise<void>
+  mexericaTodoistSetNewBots(teamId: string, allowed: boolean): Promise<TodoistAccount>
   mexericaTodoistDisconnect(teamId: string, purpose: TodoistPurpose): Promise<{ revoked: boolean }>
   mexericaTodoistProjects(teamId: string, purpose: TodoistPurpose): Promise<TodoistProject[]>
   mexericaTodoistSetProjects(teamId: string, choice: TodoistProjectChoice): Promise<TodoistAccount>

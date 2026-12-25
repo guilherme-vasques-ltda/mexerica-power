@@ -14,9 +14,6 @@ import { collectAwsRegionalList } from './aws-errors'
 export { listEcsTasks, listEcsContainerInstances } from './aws-ecs-tasks'
 export { getEcsClusterMetrics } from './aws-ecs-metrics'
 
-export type { AwsEcsTask, AwsEcsContainerInstance } from './aws-ecs-tasks'
-export type { AwsEcsMetricSeries, AwsEcsClusterMetricsResponse } from './aws-ecs-metrics'
-
 export type AwsEcsCluster = {
   clusterArn: string
   clusterName: string

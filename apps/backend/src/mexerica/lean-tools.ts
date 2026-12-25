@@ -15,10 +15,10 @@ import type { PreviewToolModule } from '@/lib/claude-code-preview/preview-tool-c
 export const LEAN_TOOLS_RUNTIMES: ReadonlySet<string> = new Set(['opencode', 'codex'])
 
 /** Codex is lean only while MEXERICA_LEAN_TOOLS_CODEX is on; off, it declares every tool. */
-export function isLeanRuntime(agentRuntime?: string, codex = config.mexericaLeanToolsCodex) {
+export function isLeanRuntime(agentRuntime?: string) {
   if (!agentRuntime || !LEAN_TOOLS_RUNTIMES.has(agentRuntime)) return false
 
-  return agentRuntime !== 'codex' || codex
+  return agentRuntime !== 'codex' || config.mexericaLeanToolsCodex
 }
 
 /**
@@ -112,9 +112,8 @@ export function leanToolModules(
   agentRuntime?: string,
   berga = false,
   epoch = LEAN_TOOLS_EPOCH,
-  codex = config.mexericaLeanToolsCodex,
 ): PreviewToolModule[] {
-  if (!berga && (!agentRuntime || !isLeanRuntime(agentRuntime, codex))) return modules
+  if (!berga && (!agentRuntime || !isLeanRuntime(agentRuntime))) return modules
   const eager = berga ? bergaEagerTools() : EAGER_TOOLS
   const deferred = modules.map((module) => only(module, (name) => !eager.has(String(name))))
 

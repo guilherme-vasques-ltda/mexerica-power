@@ -31,13 +31,6 @@ export type ChainVerifyOptions = {
    */
   resumeFrom?: { seq: number; entryHash: string }
   /**
-   * Skip recomputing payloadHash from event.payload — used for header-only
-   * projections (payload omitted for memory). entryHash still covers the
-   * RECORDED payloadHash, so linkage/order/edit detection stays intact; only
-   * "payload no longer matches its recorded hash" is not checked.
-   */
-  payloadCheck?: boolean
-  /**
    * Shared eventId registry for batched verification: pass the SAME set to
    * every batch so a duplicate eventId split across batches is still caught.
    * The verifier adds every id it sees. Defaults to a per-call set.
@@ -57,7 +50,6 @@ export function verifyConversationChain(
   const violations: ChainViolation[] = []
   const sorted = [...events].sort((a, b) => a.seq - b.seq)
   const seenEventIds = options?.knownEventIds ?? new Set<string>()
-  const payloadCheck = options?.payloadCheck ?? true
   let prevHash = options?.resumeFrom?.entryHash ?? GENESIS_PREV_HASH
   let expectedSeq = (options?.resumeFrom?.seq ?? 0) + 1
 
@@ -106,16 +98,14 @@ export function verifyConversationChain(
       })
     }
 
-    if (payloadCheck) {
-      const payloadHash = computePayloadHash(event.payload)
+    const payloadHash = computePayloadHash(event.payload)
 
-      if (!digestEquals(payloadHash, event.payloadHash)) {
-        violations.push({
-          seq: event.seq,
-          code: 'payload_hash_mismatch',
-          message: 'payload does not hash to recorded payloadHash — payload was modified',
-        })
-      }
+    if (!digestEquals(payloadHash, event.payloadHash)) {
+      violations.push({
+        seq: event.seq,
+        code: 'payload_hash_mismatch',
+        message: 'payload does not hash to recorded payloadHash — payload was modified',
+      })
     }
 
     const { entryHash: recordedEntryHash, ...header } = event

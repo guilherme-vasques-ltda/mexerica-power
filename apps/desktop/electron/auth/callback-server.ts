@@ -9,7 +9,7 @@ export const CALLBACK_WAIT_INTERVAL_MS = 50
 /** A request that arrived on our loopback listener, waiting for a response. */
 export type CallbackHit = {
   params: URLSearchParams
-  respond: (status: number, body: string, contentType?: string) => void
+  respond: (status: number, body: string) => void
 }
 
 export function listenOnLoopback(server: Server): Promise<number> {
@@ -58,11 +58,14 @@ export function onCallback(
 
     handler({
       params: url.searchParams,
-      respond: (status, body, contentType = 'text/html; charset=utf-8') => {
+      respond: (status, body) => {
         if (answered) return
         answered = true
         try {
-          res.writeHead(status, { 'content-type': contentType, 'access-control-allow-origin': '*' })
+          res.writeHead(status, {
+            'content-type': 'text/html; charset=utf-8',
+            'access-control-allow-origin': '*',
+          })
           res.end(body)
         } catch {
           // already responded / socket gone

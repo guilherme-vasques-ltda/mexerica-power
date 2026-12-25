@@ -245,7 +245,6 @@ export type RuleMinerDeps = {
     userPrompt: string,
     signal: AbortSignal,
   ) => Promise<string | null>
-  timeoutMs?: number
 }
 
 export async function mineRuleCandidates(
@@ -257,13 +256,12 @@ export async function mineRuleCandidates(
   if (!quotes.length) return []
   const prompt = buildRuleMinerPrompt(quotes, locale)
   const controller = new AbortController()
-  const timeoutMs = deps.timeoutMs ?? SUGGEST_TIMEOUT_MS
   const raw = await raceDeadline(
     () =>
       deps
         .completeViaGateway(scope, RULE_MINER_SYSTEM_PROMPT, prompt, controller.signal)
         .catch(() => null),
-    timeoutMs,
+    SUGGEST_TIMEOUT_MS,
     {
       onTimeout: () => {
         controller.abort()

@@ -194,22 +194,13 @@ function parseAutoBounds(
 
 function parseScheduleOptionalMeta(
   raw: Raw,
-): Pick<
-  AutopilotSettings,
-  'nextScanAt' | 'lastScanAt' | 'lastAutoSendAt' | 'lastSkipReason' | 'lastSkipAt'
-> {
+): Pick<AutopilotSettings, 'nextScanAt' | 'lastSkipReason'> {
   const nextScanAt = nonEmpty(raw.nextScanAt)
-  const lastScanAt = nonEmpty(raw.lastScanAt)
-  const lastAutoSendAt = nonEmpty(raw.lastAutoSendAt)
   const lastSkipReason = AUTOPILOT_SKIP_REASONS.find((entry) => entry === raw.lastSkipReason)
-  const lastSkipAt = nonEmpty(raw.lastSkipAt)
 
   return {
     ...(nextScanAt ? { nextScanAt } : {}),
-    ...(lastScanAt ? { lastScanAt } : {}),
-    ...(lastAutoSendAt ? { lastAutoSendAt } : {}),
     ...(lastSkipReason ? { lastSkipReason } : {}),
-    ...(lastSkipAt ? { lastSkipAt } : {}),
   }
 }
 

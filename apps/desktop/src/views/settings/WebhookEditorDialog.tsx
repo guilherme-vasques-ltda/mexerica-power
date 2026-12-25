@@ -199,7 +199,9 @@ export function WebhookEditorDialog({
       await onSubmit(input)
       onClose()
     } catch (err) {
-      toast.apiError(t('Couldn’t save the webhook'), err)
+      toast.apiError(t('Couldn’t save the webhook'), err, {
+        fallback: t('Check your connection and try again.'),
+      })
     } finally {
       setSaving(false)
     }

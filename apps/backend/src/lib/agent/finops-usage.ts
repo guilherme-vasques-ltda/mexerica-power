@@ -147,10 +147,7 @@ function foldProviders(tokenRows: KeyedUsageTokenRow[]): FinopsProviderRow[] {
 const teamKey = { $ifNull: ['$teamId', NO_TEAM] }
 
 /** Totals for the whole install over one range, plus the per-team breakdown. */
-export async function getFinopsSummary(
-  range: FinopsRange,
-  now: Date = new Date(),
-): Promise<FinopsSummary> {
+export async function getFinopsSummary(range: FinopsRange): Promise<FinopsSummary> {
   const { rows, totals, counts, tokenRows } = await runLevel(teamKey, {
     createdAt: rangeFilter(range),
   })
@@ -160,7 +157,7 @@ export async function getFinopsSummary(
     range: range.key,
     since: range.since.toISOString(),
     until: range.until?.toISOString() ?? null,
-    asOf: now.toISOString(),
+    asOf: new Date().toISOString(),
     totals,
     providers: foldProviders(tokenRows),
     teams: rows.map((row) => ({

@@ -19,7 +19,6 @@ import { toast } from './ui/toast'
 import type { BindingAccessProvider } from './binding-access-providers'
 import type { BindingAccess, TeamMember } from '../types'
 
-export { AllowListSelect } from './binding-access-allow-list'
 export type { BindingAccessProvider } from './binding-access-providers'
 
 const SHARE_LABELS = {

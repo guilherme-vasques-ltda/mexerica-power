@@ -56,12 +56,6 @@ function helperPath(target: AgentChatSkillTarget, skill: SkillDefinition): strin
   return path.join(skillRoot(target, skill), 'scripts', skill.helperName)
 }
 
-function legacyHelperPath(target: AgentChatSkillTarget, skill: SkillDefinition): string | null {
-  if (!skill.legacyName || !skill.legacyHelperName) return null
-
-  return path.join(legacySkillRoot(target, skill.legacyName), 'scripts', skill.legacyHelperName)
-}
-
 const SKILLS: SkillDefinition[] = [
   {
     id: 'open-in-nuphos',
@@ -69,7 +63,6 @@ const SKILLS: SkillDefinition[] = [
     description: 'Open a Nuphos Agent chat with bug context, prompts, and local files.',
     helperName: 'open-in-nuphos',
     legacyName: LEGACY_SKILL_NAME,
-    legacyHelperName: 'open-agent-chat.sh',
     skillBody: openInNuphosSkillBody,
     helperScript: openInNuphosHelperScript,
   },
@@ -104,9 +97,6 @@ export async function installAgentChatSkill(
   await fs.writeFile(skillPath(target, skill), skill.skillBody(target), 'utf8')
   await fs.writeFile(scriptPath, skill.helperScript, 'utf8')
   await fs.chmod(scriptPath, 0o700)
-  const oldHelperPath = legacyHelperPath(target, skill)
-
-  if (oldHelperPath) await fs.rm(oldHelperPath, { force: true })
   if (skill.legacyName) {
     await fs.rm(legacySkillRoot(target, skill.legacyName), { recursive: true, force: true })
   }

@@ -36,6 +36,7 @@ export type Conversation = {
   readSeq?: number
   /** Per-viewer lifecycle, present only from a server that announces MEP-1385. */
   lifecycle?: ConversationLifecycle
+  listedLifecycle?: ConversationLifecycle
 }
 
 export type AgentCredentialSelection = {

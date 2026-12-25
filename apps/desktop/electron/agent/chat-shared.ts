@@ -141,9 +141,6 @@ export function createChatStreamState(resumeFrom: number): ChatStreamState {
     forceFreshStart: false,
     freshRetryAttempts: 0,
     initialGatewayRetryAttempts: 0,
-    // Sticky for this user turn. Once the agent has produced output, a later
-    // failure must never restart the full request: that would run the turn
-    // again, repeating its answer and any tool writes.
     rebaseBaseIndex: undefined,
   }
 }
@@ -173,10 +170,9 @@ export function reportFailure(streamId: string, payload: Record<string, unknown>
  * One breadcrumb per transition in a chat stream's life.
  *
  * This layer — the only one that actually issues the POST, retries it, and
- * times it out — had no telemetry of any kind. A turn that died here produced
- * silence in every surface at once: the backend never saw a request, and the
- * renderer only reports once it gives up, which a stuck turn never does. That
- * is how a 3m40s hang came to have no root cause.
+ * times it out — is the only place a turn that dies here can be seen: the
+ * backend never saw a request, and the renderer only reports once it gives up,
+ * which a stuck turn never does.
  *
  * Everything goes to PostHog (batched, cheap). `beacon` additionally POSTs to
  * the backend so the breadcrumb lands in the same Tempo trace as the

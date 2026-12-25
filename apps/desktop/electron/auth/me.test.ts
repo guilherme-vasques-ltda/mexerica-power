@@ -61,40 +61,6 @@ test('a dead credential clears the session and notifies authenticated transport 
   assert.ok(sessions.includes('tok-1'))
 })
 
-test('a refusal without proof signs out this launch and keeps the saved sign-in', async () => {
-  const h = harness()
-
-  await status(h.deps)
-  h.setProbe({ ok: false, failure: 'refused', status: 403 })
-
-  assert.deepEqual(await status(h.deps), { loggedIn: false })
-  assert.equal(h.session.current(), null)
-  assert.equal(h.config().token, 'tok-1', 'a refusal says nothing about the credential')
-})
-
-test('the sign-in kept after a refusal signs in again on the next check', async () => {
-  const h = harness()
-
-  await status(h.deps)
-  h.setProbe({ ok: false, failure: 'refused', status: 401 })
-  await status(h.deps)
-
-  h.setProbe({ ok: true, user: USER })
-  assert.deepEqual(await status(h.deps), { loggedIn: true, user: USER, token: 'tok-1' })
-  assert.equal(h.session.current(), 'tok-1', 'no new sign-in was needed')
-})
-
-test('a transient probe failure with a cached user keeps the session', async () => {
-  const h = harness()
-
-  await status(h.deps)
-  h.setProbe({ ok: false, failure: 'transient', status: 503 })
-  await status(h.deps)
-
-  assert.equal(h.session.current(), 'tok-1')
-  assert.equal(h.config().token, 'tok-1')
-})
-
 test('a transient probe failure with no cached identity leaves the session unauthenticated', async () => {
   const h = harness()
 

@@ -35,7 +35,6 @@ export function IngressesView({
     kind: 'Ingress',
     namespace: namespace || null,
     rowKey: (r) => `${r.namespace}/${r.name}`,
-    scopeKey: `ingresses:${namespace}`,
     refreshKey,
   })
 

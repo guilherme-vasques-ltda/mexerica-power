@@ -174,7 +174,6 @@ export function BotDetailsPanel({
   onOpenTask?: (sessionId: string) => void
   onOpenSession: (sessionId: string) => void
   onOpenLink?: (href: string) => void
-  /** Starts this message to the Bot in the chat's composer. */
   /** The Bot's selection, for its Access section; undefined until it loads. */
   credentials: CredentialSelectorControl | undefined
   /** The owner's control of the Bot's runtime, for its Runtime section. */
@@ -244,6 +243,7 @@ export function BotDetailsPanel({
             owned={owned}
             teamId={teamId}
             botId={bot}
+            compact
           />
         }
         lead={

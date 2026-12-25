@@ -77,11 +77,7 @@ enum VoiceAPI {
 
     /// The audio of `text` in the provider's voice, made with the person's own key. Kept in memory only.
     /// With a `choice`, reads in that model and voice without saving it, as the preview does.
-    static func speech(text: String, provider: String, token: String, choice: SpeechChoice? = nil) async throws -> Data {
-        try await speech(text: text, provider: provider, token: token, choice: choice, reserve: [:]).audio
-    }
-
-    /// The same read with the backup's two marks when it is in force (MEP-1449); `reserveUsed` only when the server says
+    /// `reserve` carries the backup's two marks when it is in force (MEP-1449); `reserveUsed` only when the server says
     /// the backup answered. A failure is shown as it is, never asked again here.
     static func speech(text: String, provider: String, token: String, choice: SpeechChoice?, reserve: [String: Any]) async throws
         -> (audio: Data, reserveUsed: Bool) {

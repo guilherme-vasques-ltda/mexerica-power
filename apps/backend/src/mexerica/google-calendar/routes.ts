@@ -56,6 +56,11 @@ const accountBody = z
   .strict()
 const windowQuery = z.object({ from: z.string().max(64), to: z.string().max(64) })
 const eventBody = eventInput.strict()
+/**
+ * The id the app gives a new event, so a repeated save finds the first one: a UUID without dashes
+ * (Google takes a-v and 0-9). In the query, as an older server refuses an unknown field in the body.
+ */
+const newEventId = z.string().regex(/^[0-9a-f]{32}$/u)
 const feedName = z.object({ name: z.string().trim().min(1).max(60) }).strict()
 const feedBody = z
   .object({ name: z.string().trim().min(1).max(60), url: z.string().min(1).max(2048) })
@@ -205,16 +210,21 @@ export function createGoogleCalendarRoutes(
     c.json(await eventsFor(await owner(c), c.req.valid('query'), PERSON, deps)),
   )
 
-  team.post('/accounts/:id/calendars/:calendarId/events', zv('json', eventBody), async (c) =>
-    c.json(
-      await createEventFor(
-        await owner(c),
-        { accountId: c.req.param('id'), calendarId: c.req.param('calendarId') },
-        c.req.valid('json'),
-        PERSON,
-        deps,
+  team.post(
+    '/accounts/:id/calendars/:calendarId/events',
+    zv('query', z.object({ newId: newEventId.optional() })),
+    zv('json', eventBody),
+    async (c) =>
+      c.json(
+        await createEventFor(
+          await owner(c),
+          { accountId: c.req.param('id'), calendarId: c.req.param('calendarId') },
+          c.req.valid('json'),
+          PERSON,
+          deps,
+          c.req.valid('query').newId,
+        ),
       ),
-    ),
   )
 
   team.patch(

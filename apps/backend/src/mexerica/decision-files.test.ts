@@ -34,8 +34,10 @@ test('files on an agent question are off unless the server turns them on', () =>
 })
 
 test('while off, a question is published without its files', () => {
-  expect(decisionFiles(['group-1'], false)).toBeUndefined()
-  expect(decisionFiles(['group-1'], true)).toEqual(['group-1'])
+  config.mexericaDecisionFiles.enabled = false
+  expect(decisionFiles(['group-1'])).toBeUndefined()
+  config.mexericaDecisionFiles.enabled = true
+  expect(decisionFiles(['group-1'])).toEqual(['group-1'])
 })
 
 test('while off, the tool neither offers nor accepts files', () => {

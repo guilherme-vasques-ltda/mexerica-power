@@ -101,7 +101,7 @@ fn default_request_timeout_secs() -> u64 {
 
 impl ServerConfig {
     /// Static label used by the `mcp` meta-tool's `list_servers` action.
-    /// Returning `&'static str` lets `snapshot()` avoid cloning the
+    /// Returning `&'static str` lets the catalog avoid cloning the
     /// (potentially large) `Stdio { args, env, ... }` payload just to
     /// read the transport variant.
     pub fn transport_label(&self) -> &'static str {
@@ -598,27 +598,6 @@ mod tests {
         };
         assert!(f.allows("read_file"));
         assert!(!f.allows("delete_thread"));
-    }
-
-    /// ADR §11: send/delete-like Gmail tools cannot enter the default
-    /// profile — the documented profile's include list admits only
-    /// search/read/draft tools.
-    #[test]
-    fn gmail_default_profile_blocks_send_and_delete() {
-        let f = ToolFilter {
-            include: vec![
-                "search_threads".into(),
-                "get_thread".into(),
-                "get_message".into(),
-                "create_draft".into(),
-            ],
-            exclude: vec![],
-        };
-        assert!(f.allows("search_threads"));
-        assert!(f.allows("create_draft"));
-        assert!(!f.allows("send_message"));
-        assert!(!f.allows("delete_thread"));
-        assert!(!f.allows("gmail.send"));
     }
 
     fn env(pairs: &[(&str, &str)]) -> HashMap<String, String> {

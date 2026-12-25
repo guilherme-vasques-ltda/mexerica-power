@@ -27,8 +27,6 @@ type AiSources = {
   instances: readonly RuntimeInstance[]
   /** The runtimes that are Connect your AI cards: OpenCode with a key of the person's own. */
   cardRuntimeIds: ReadonlySet<string>
-  /** Whether the server offers IA do Mexerica to this account. */
-  mexericaAi: boolean
 }
 
 /**

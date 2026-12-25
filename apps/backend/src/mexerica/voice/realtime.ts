@@ -76,12 +76,7 @@ async function readCapped(response: Response, max: number): Promise<Uint8Array> 
   return Buffer.concat(parts)
 }
 
-async function askProvider(
-  upstream: Upstream,
-  url: string,
-  init: RequestInit,
-  maxBytes = 1024 * 1024,
-): Promise<unknown> {
+async function askProvider(upstream: Upstream, url: string, init: RequestInit): Promise<unknown> {
   let response: Response
 
   try {
@@ -97,7 +92,7 @@ async function askProvider(
     await response.body?.cancel().catch(() => undefined)
     throw refusal(response.status)
   }
-  const text = Buffer.from(await readCapped(response, maxBytes)).toString('utf8')
+  const text = Buffer.from(await readCapped(response, 1024 * 1024)).toString('utf8')
 
   try {
     return JSON.parse(text) as unknown

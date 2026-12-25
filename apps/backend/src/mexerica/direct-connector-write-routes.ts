@@ -38,7 +38,6 @@ import { ownerClaims } from './personal-owner-access'
 
 import type { GetDirectConnectorCredentialAccess } from './direct-connector-team-bindings'
 
-const SAFE_SEGMENT = /^[A-Za-z0-9_.-]{1,100}$/u
 /** A GitHub owner or repository name: never `.` or `..`, which the URL would resolve away. */
 const GITHUB_SEGMENT = /^(?!\.{1,2}$)[A-Za-z0-9_.-]{1,100}$/u
 

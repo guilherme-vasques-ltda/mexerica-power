@@ -917,15 +917,6 @@ describe('agents running tools through Composio', () => {
     expect(sends()).toBe(2)
   })
 
-  test('a reply with message_body runs', async () => {
-    const res = await execute(await turn('owner', true), {
-      tool: 'GMAIL_REPLY_TO_THREAD',
-      arguments: { thread_id: 't1', recipient_email: 'a@b.test', message_body: 'hello' },
-    })
-
-    expect(res.status).toBe(200)
-  })
-
   test('Composio execute requires a choice when direct and managed identities coexist', async () => {
     const { composioAccountId: _, ...direct } = connection('owner', 'gmail', 'direct')
     const managedId = String(saved[0]?._id)

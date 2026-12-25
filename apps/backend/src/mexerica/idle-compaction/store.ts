@@ -61,10 +61,7 @@ export type IdleCompactionIntent = {
 export type NewIdleCompactionIntent = Omit<
   IdleCompactionIntent,
   '_id' | 'status' | 'claimedAt' | 'claimLeaseUntil' | 'workerId' | 'error' | 'expireAt'
-> & {
-  status?: 'pending'
-  expireAt?: Date
-}
+>
 
 export const IDLE_COMPACTION_COLLECTION = 'mexerica_idle_compactions'
 
@@ -105,7 +102,7 @@ export async function enqueueIdleCompaction(
     const doc = {
       ...intent,
       status: intent.source === 'context_threshold' ? 'threshold_pending' : 'pending',
-      expireAt: intent.expireAt ?? retentionExpiry(intent.createdAt),
+      expireAt: retentionExpiry(intent.createdAt),
     } as IdleCompactionIntent
     const result = await idleCompactions().insertOne(doc)
 

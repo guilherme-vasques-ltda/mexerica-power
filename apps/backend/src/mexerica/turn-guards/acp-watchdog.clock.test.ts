@@ -8,6 +8,8 @@ import type { ScriptedSocket } from './scripted-runtime'
 import type { PreviewAgentUpdate } from '@/lib/claude-code-preview/openab-acp-client'
 
 const HOURS = 3 * 60 * 60_000
+// The client's default wait for any frame.
+const INACTIVITY = 180_000
 
 // A hand-rolled clock: the module-registry guard keeps `jest` out of the suite.
 type Pending = { at: number; fn: () => void }
@@ -144,6 +146,39 @@ describe('turn watchdog on a simulated clock', () => {
     run.socket.receive({ jsonrpc: '2.0', id: run.id, result: { stopReason: 'end_turn' } })
     await flush()
     expect(run.state).toEqual({ settled: true, error: undefined })
+  })
+
+  test('a person who answers just before a deadline does not lose the turn to it', async () => {
+    let decide: (() => void) | undefined
+    const run = await start(
+      's-late',
+      () =>
+        new Promise((resolve) => {
+          decide = () => {
+            resolve({ outcome: { outcome: 'selected', optionId: 'allow' } })
+          }
+        }),
+    )
+
+    run.socket.receive({
+      jsonrpc: '2.0',
+      id: 900,
+      method: 'session/request_permission',
+      params: {
+        sessionId: 's-late',
+        toolCall: { toolCallId: 'perm', title: 'Run' },
+        options: [{ optionId: 'allow', name: 'Allow', kind: 'allow_once' }],
+      },
+    })
+    await advance(INACTIVITY - 1000)
+    decide?.()
+    await flush()
+    await advance(2000)
+    expect(run.state.settled).toBe(false)
+    expect(cancels(run.socket)).toBe(0)
+    await advance(2 * INACTIVITY)
+    expect(run.state.settled).toBe(true)
+    expect(String(run.state.error)).toContain('timed out')
   })
 
   test('a tool silent for hours is never aborted, shows quiet, and Stop releases the session', async () => {

@@ -78,7 +78,6 @@ export function useConnectionChecks(
   const toolsAllowed = usable && toolTestAllowed(limit)
   const shownModel = apiKey && selected.includes(apiKey) ? '' : selected
   const summary = capabilitySummary({
-    via: 'key',
     key: results.key,
     list: results.list,
     listed: results.models && listed,

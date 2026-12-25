@@ -1,5 +1,3 @@
-// Run with: cd apps/backend && bun test src/lib/agent/devices/managed-runtime-device.test.ts
-
 import { beforeEach, describe, expect, test } from 'bun:test'
 
 import { useDb } from '@/lib/test/doubles/db'

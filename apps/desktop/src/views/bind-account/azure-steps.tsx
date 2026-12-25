@@ -1,11 +1,11 @@
 import { t } from '../../i18n'
-import { azureSteps } from '../../lib/cloudBindSteps'
+import { AZURE_STEPS } from '../../lib/cloudBindSteps'
 
 import {
   AZURE_APP_REGISTRATIONS_URL,
   AZURE_ENTRA_OVERVIEW_URL,
-  azureAppName,
-  azureCredentialName,
+  AZURE_APP_NAME,
+  AZURE_CREDENTIAL_NAME,
 } from './azure-console'
 import { AzureBindSubscriptionStep, AzureRoleAssignmentStep } from './azure-steps-subscription'
 import { StepList, ConsoleLink, CopyableValue, Fill } from './shared'
@@ -17,7 +17,6 @@ import type { AzureOidcInfo } from '../../types'
 export function AzureWizardStepContent({
   step,
   oidc,
-  purpose,
   label,
   onLabelChange,
   tenantId,
@@ -29,7 +28,6 @@ export function AzureWizardStepContent({
 }: {
   step: number
   oidc: AzureOidcInfo | null
-  purpose: 'operational'
   label: string
   onLabelChange: (v: string) => void
   tenantId: string
@@ -39,8 +37,7 @@ export function AzureWizardStepContent({
   subscriptionId: string
   onSubscriptionIdChange: (v: string) => void
 }) {
-  const title: AzureStepTitle | undefined = azureSteps(purpose)[step]
-  const appName = azureAppName(purpose)
+  const title: AzureStepTitle | undefined = AZURE_STEPS[step]
   // Render the backend-provided value, or a muted placeholder until oidc-info
   // loads. Never fall back to hard-coded issuer/subject/audience — a wrong value
   // would guide the user to author a mismatched federated credential.
@@ -69,7 +66,7 @@ export function AzureWizardStepContent({
               <Fill
                 text={t('{button} — name it {name}, single tenant, no redirect URI, then Register')}
                 button={<span className="text-main">New registration</span>}
-                name={<CopyableValue value={appName} />}
+                name={<CopyableValue value={AZURE_APP_NAME} />}
               />
             </li>
             <li>
@@ -98,7 +95,7 @@ export function AzureWizardStepContent({
             <li>
               <Fill
                 text={t('Name (cannot be changed later): {value}')}
-                value={<CopyableValue value={azureCredentialName(purpose)} />}
+                value={<CopyableValue value={AZURE_CREDENTIAL_NAME} />}
               />
             </li>
             <li>
@@ -139,7 +136,7 @@ export function AzureWizardStepContent({
         </div>
       )}
       {title === 'Assign a role on the subscription' && (
-        <AzureRoleAssignmentStep purpose={purpose} appName={appName} />
+        <AzureRoleAssignmentStep appName={AZURE_APP_NAME} />
       )}
       {title === 'Bind the subscription' && (
         <AzureBindSubscriptionStep

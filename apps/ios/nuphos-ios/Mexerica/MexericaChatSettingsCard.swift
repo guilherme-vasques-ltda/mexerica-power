@@ -101,7 +101,7 @@ struct MexericaChatSettingsCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            QuestionTitle(text: question.request.question, size: 17, identifier: "mexericaSettings.title")
+            QuestionTitle(text: question.request.question, identifier: "mexericaSettings.title")
             switch content {
             case .loading:
                 ProgressView().frame(maxWidth: .infinity, alignment: .leading)

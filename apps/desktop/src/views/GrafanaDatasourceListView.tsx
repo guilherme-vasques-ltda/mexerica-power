@@ -35,9 +35,6 @@ export function GrafanaDatasourceListView({
 
     if (!effectiveFilter) return list
 
-    // The toolbar search already narrows by type (e.g. "prometheus"), so a
-    // dedicated type dropdown would only duplicate it — and rebuild the header
-    // band this page just shed.
     return list.filter(
       (d) =>
         d.name.toLowerCase().includes(effectiveFilter) ||

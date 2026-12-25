@@ -57,11 +57,6 @@ export function vaultRestart(deps: Partial<RestartDeps> = {}) {
         .call<{ vaultRestart?: number }>('GET', '/mexerica-vault/capabilities')
         .catch(() => null)
     )?.vaultRestart === 1
-  const progress = (steps: RestartStep[], browser?: boolean): RestartProgress => ({
-    steps,
-    done: steps.length === 0 && Boolean(pending?.receipt),
-    ...(browser ? { browser } : {}),
-  })
   const current = () => {
     if (!pending) throw fail('Start confirming who you are again.')
 
@@ -86,7 +81,7 @@ export function vaultRestart(deps: Partial<RestartDeps> = {}) {
       pending = { challengeId: started.challengeId }
       if (started.browserUrl) await d.open(started.browserUrl)
 
-      return progress(started.steps, Boolean(started.browserUrl))
+      return { steps: started.steps }
     },
     async answer(answers: RestartAnswers): Promise<RestartProgress> {
       const at = current()
@@ -99,7 +94,7 @@ export function vaultRestart(deps: Partial<RestartDeps> = {}) {
 
       if (answered.receipt) at.receipt = answered.receipt
 
-      return progress(answered.steps)
+      return { steps: answered.steps }
     },
     async emailCode(): Promise<void> {
       await d.call(

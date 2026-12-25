@@ -147,7 +147,7 @@ export function TodoistSync({ teamId, state }: { teamId: string; state: TodoistS
       variant={reconnect && state.bots?.status === 'active' ? 'primary' : 'secondary'}
       focusableWhenDisabled
       disabled={start.isPending}
-      onClick={() => start.mutate('sync')}
+      onClick={() => start.mutate({ purpose: 'sync' })}
     >
       {reconnect ? t('Sign in again') : t('Connect for sync')}
     </Button>

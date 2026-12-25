@@ -65,7 +65,7 @@ function rig() {
     controller: { grant: () => ({ ...current }), snapshot: () => ({ state: 'idle' }) },
     active: () => owner,
     work: {
-      activity: () => ({ step: null, needs: null, hold: false }),
+      activity: () => ({ step: null, needs: null, hold: false, missed: false, job: null }),
       onActivity: () => () => {},
       halt: () => outside.halt,
       onHaltChange(listener: () => void) {

@@ -208,7 +208,7 @@ fn plist(exe: &Path, vars: &[(&str, String)], join: Option<&str>, log: &Path) ->
     let escape = |text: &str| text.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;");
     let string = |text: &str| format!("<string>{}</string>", escape(text));
     let join: Vec<(&'static str, String)> = match join {
-        Some(token) => vec![("MEXERICA_JOIN_TOKEN", token.to_owned()), ("NUPHOS_JOIN_TOKEN", token.to_owned())],
+        Some(token) => vec![("MEXERICA_JOIN_TOKEN", token.to_owned())],
         None => Vec::new(),
     };
     let env: String = vars
@@ -328,7 +328,7 @@ fn unit(exe: &Path, env: &Path) -> String {
 
 fn env_file(vars: &[(&str, String)], join: Option<&str>) -> String {
     let join: Vec<(&'static str, String)> = match join {
-        Some(token) => vec![("MEXERICA_JOIN_TOKEN", token.to_owned()), ("NUPHOS_JOIN_TOKEN", token.to_owned())],
+        Some(token) => vec![("MEXERICA_JOIN_TOKEN", token.to_owned())],
         None => Vec::new(),
     };
     vars.iter().cloned().chain(join).map(|(key, value)| format!("{key}={value}\n")).collect()
@@ -374,9 +374,9 @@ mod tests {
         assert!(text.contains("<key>Label</key><string>computer.mexerica.agent</string>"));
         assert!(text.contains("<array><string>/Users/a b/.local/bin/nuphos</string><string>agent</string></array>"));
         assert!(text.contains("<key>NUPHOS_API_URL</key><string>https://a.dev/?x=1&amp;y=&lt;2&gt;</string>"));
-        assert!(text.contains("<key>NUPHOS_JOIN_TOKEN</key><string>nbj_1</string>"));
+        assert!(text.contains("<key>MEXERICA_JOIN_TOKEN</key><string>nbj_1</string>"));
         assert!(text.contains("<key>KeepAlive</key><dict><key>SuccessfulExit</key><false/></dict>"));
-        assert!(!plist(Path::new("/n"), &vars, None, log).contains("NUPHOS_JOIN_TOKEN"));
+        assert!(!plist(Path::new("/n"), &vars, None, log).contains("MEXERICA_JOIN_TOKEN"));
     }
 
     #[test]
@@ -426,6 +426,6 @@ mod tests {
     fn env_file_holds_the_token_only_when_given() {
         let vars = [("PATH", "/usr/bin:/bin".to_owned()), ("NUPHOS_API_URL", "https://api.dev".to_owned())];
         assert_eq!(env_file(&vars, None), "PATH=/usr/bin:/bin\nNUPHOS_API_URL=https://api.dev\n");
-        assert!(env_file(&vars, Some("nbj_1")).ends_with("NUPHOS_JOIN_TOKEN=nbj_1\n"));
+        assert!(env_file(&vars, Some("nbj_1")).ends_with("MEXERICA_JOIN_TOKEN=nbj_1\n"));
     }
 }

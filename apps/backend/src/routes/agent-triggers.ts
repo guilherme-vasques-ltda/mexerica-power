@@ -10,8 +10,6 @@ import { triggerActor } from '@/routes/agent-triggers/shared'
 
 import type { AuthVariables } from '@/middleware/auth'
 
-export { jsonObjectBody } from '@/routes/agent-triggers/shared'
-
 // Thin HTTP shells over lib/agent/trigger-service.ts — the service owns
 // validation, secrets, scheduling, rollback, and quota so the agent tools and
 // automation callers behave identically to this UI-facing surface.
@@ -33,7 +31,6 @@ agentTriggersRoutes.get('/scheduler-status', async (c) => {
   return c.json({ cronEnabled: redisEnabled() })
 })
 
-// List triggers
 agentTriggersRoutes.get('/', async (c) => {
   const actor = await triggerActor(c, c.req.query('teamId'))
 

@@ -7,7 +7,7 @@ import { gitMarker } from '../../project-memory/sources-git.ts'
 import { inspectGit, repository } from '../../project-workspaces/git.ts'
 import { isInside } from '../../project-workspaces/paths.ts'
 import { githubToken, resolveGithubInstallation } from '../github-git/account.ts'
-import { GithubGitError, localGit, networkGit } from '../github-git/network.ts'
+import { GithubGitError, localGit, localGitPaths, networkGit } from '../github-git/network.ts'
 import { blockedSecretPaths } from '../github-git/secrets.ts'
 import { tooBroad } from '../project-folders-core.ts'
 import { commitIdentity, needsSignoff } from '../worktree-publish/commit-identity.ts'
@@ -202,11 +202,8 @@ export async function hasOperation(dest: string) {
 }
 
 export async function checkSecrets(dest: string) {
-  const tracked = (await localGit(dest, ['ls-files', '-z'])).split('\0').filter(Boolean)
-  const history = (await localGit(dest, ['log', '--name-only', '--format=', 'HEAD']))
-    .split(/\r?\n/)
-    .map((line) => line.trim())
-    .filter(Boolean)
+  const tracked = await localGitPaths(dest, ['ls-files', '-z'])
+  const history = await localGitPaths(dest, ['log', '-z', '--name-only', '--format=', 'HEAD'])
   const blocked = [...new Set(blockedSecretPaths([...tracked, ...history]))]
 
   if (blocked.length)

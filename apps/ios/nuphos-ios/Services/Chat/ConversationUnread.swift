@@ -14,7 +14,6 @@ final class ConversationUnread {
     typealias MarkRead = @MainActor (_ team: String, _ session: String, _ seq: Int) async -> Marker?
     typealias Probe = @MainActor (_ team: String, _ session: String) async -> Void
 
-    static let shared = ConversationUnread()
     private final class Weak { weak var value: ConversationUnread?; init(_ value: ConversationUnread) { self.value = value } }
     private static var accounts: [String: Weak] = [:]
 
@@ -78,7 +77,7 @@ final class ConversationUnread {
     }
 
     /// A turn ended here. An on-screen conversation fetches its new marker right away.
-    func observe(team: String, session: String, turn _: String) {
+    func observe(team: String, session: String) {
         guard isReading(key(team, session)), let probe else { return }
         Task {
             try? await Task.sleep(for: .milliseconds(750))

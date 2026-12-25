@@ -111,7 +111,6 @@ export function BergaRow({
         anchor={anchor}
         open={offer}
         onOpenChange={setOffer}
-        side="bottom"
         onOpenComputers={onOpenComputers}
         onOpenTower={onOpenTower}
       />

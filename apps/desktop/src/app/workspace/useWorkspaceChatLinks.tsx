@@ -59,7 +59,6 @@ type Args = WorkspaceProps &
 export function useWorkspaceChatLinks(a: Args) {
   const paneActive = useWorkspacePane()?.active ?? true
   const {
-    dockAgentToSidebar,
     openInChat,
     openAgentChatWithPrompt,
     openPlanInChat,
@@ -261,7 +260,6 @@ export function useWorkspaceChatLinks(a: Args) {
 
   // Props rooted in `tabs`/`activeTab` churn every poll; one unstable prop
   // re-renders every memoized pane.
-  const stableDockAgentToSidebar = useStableCallback(dockAgentToSidebar)
   const stableOpenNuphosLinkFromChat = useStableCallback(openNuphosLinkFromChat)
   const stableOpenNodeLink = useStableCallback(openNodeLink)
   const stableOpenSessionResource = useStableCallback(openSessionResource)
@@ -283,7 +281,6 @@ export function useWorkspaceChatLinks(a: Args) {
   return {
     chatLinkMenuActions,
     openNuphosLinkFromChat,
-    stableDockAgentToSidebar,
     stableOpenNuphosLinkFromChat,
     stableOpenNodeLink,
     stableOpenSessionResource,

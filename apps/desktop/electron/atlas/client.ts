@@ -267,8 +267,3 @@ export const withAwsRole = (route: string, roleId?: string): string =>
 
 export const withGcpServiceAccount = (route: string, serviceAccountId?: string): string =>
   appendQuery(route, { serviceAccountId })
-
-// Defined in a leaf module so the agent HTTP client can share it; re-exported
-// here because this is where callers already import it from (buildAtlasError is
-// also used below, hence the import as well as the re-export).
-export { ATLAS_ERROR_SENTINEL, buildAtlasError } from './error.ts'

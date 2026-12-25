@@ -38,10 +38,8 @@ export async function subscribe(
   const id = randomUUID()
   const sub: Subscription = {
     id,
-    scope,
     scopeKey: entry.scopeKey,
     webContents,
-    primed: true,
     release: onPageGone(webContents, () => unsubscribe(id)),
   }
 
@@ -76,7 +74,6 @@ export async function subscribe(
         }
       }
       for (const s of entry.subscribers) {
-        if (!s.primed) continue
         safeSend(s.webContents, 'k8s:watch:event', {
           subscriptionId: s.id,
           type: 'metrics',
@@ -151,9 +148,3 @@ export function unsubscribe(subscriptionId: string) {
     scheduleTeardown(entry)
   }
 }
-
-// No global "context change" tear-down needed anymore: every informer is
-// keyed by its kubeconfig context, so switching one tab to a different
-// cluster simply causes that tab to subscribe under a different scopeKey.
-// Old subscribers stay attached to their cluster's informer, which is exactly
-// what multi-tab parallel viewing requires.

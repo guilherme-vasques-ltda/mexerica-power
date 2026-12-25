@@ -88,12 +88,11 @@ export async function createCloudflarePagesDeployment(
   teamId: string,
   accountId: string,
   projectName: string,
-  branch?: string,
 ): Promise<CloudflarePagesDeploymentSummary> {
   return call<CloudflarePagesDeploymentSummary>(
     'POST',
     `${cfBase(teamId, accountId)}/pages/projects/${encodeURIComponent(projectName)}/deployments`,
-    branch ? { branch } : {},
+    {},
     { retry: false },
   )
 }
@@ -186,5 +185,3 @@ export async function deleteCloudflarePagesDomain(
     )}/domains/${encodeURIComponent(name)}`,
   )
 }
-
-// --- D1 --------------------------------------------------------------------

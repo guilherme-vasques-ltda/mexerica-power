@@ -171,8 +171,10 @@ test('Alt+arrow saves the same order in the vertical rail as in the horizontal r
       )
       const bots = container.querySelector('#sidebar-bots-tab')!
 
-      await act(() => {
+      await act(async () => {
         bots.dispatchEvent(new dom.KeyboardEvent('keydown', { key, altKey: true, bubbles: true }))
+        // The move takes the focus back on the next frame.
+        await new Promise((resolve) => setTimeout(resolve, 50))
       })
 
       return [...sidebarTabOrder()]

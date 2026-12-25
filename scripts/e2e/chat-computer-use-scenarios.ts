@@ -79,11 +79,7 @@ const code = (reply: { body: unknown }) =>
 
 // The app's own computer stands in for the owner's: the stack's user owns it and shares it with
 // one teammate by name, then invites another to a chat on it, which gives them use of it too.
-export async function removalKeepsComputerFlow(
-  page: Page,
-  stack: Stack,
-  log: (line: string) => void = () => {},
-) {
+export async function removalKeepsComputerFlow(page: Page, stack: Stack) {
   const owner = client(stack.apiUrl, stack.token)
   let deviceId = ''
 
@@ -99,7 +95,6 @@ export async function removalKeepsComputerFlow(
 
     return deviceId
   })
-  log(`the app's computer: ${deviceId}`)
   const ownerId = await userId(owner)
   const invitee = await join(stack, owner, 'invitee')
   const user = await join(stack, owner, 'user')
@@ -139,7 +134,6 @@ export async function removalKeepsComputerFlow(
     const kept = (removed.body as { computerStillShared?: { deviceId: string; label: string } })
       .computerStillShared
 
-    log(`${what}: ${String(removed.status)} ${JSON.stringify(kept)}`)
     must(removed.status === 200, `the ${what} to land, got ${String(removed.status)}`)
     must(
       kept?.deviceId === deviceId && kept.label === label,
@@ -159,7 +153,6 @@ export async function removalKeepsComputerFlow(
     const named = (asked.body as { error?: { details?: { computer?: { label?: string } } } }).error
       ?.details?.computer?.label
 
-    log(`invite unconfirmed: ${String(asked.status)} ${asked.text.slice(0, 200)}`)
     must(
       asked.status === 409 && code(asked) === 'computer_use_required' && named === label,
       'the invite to ask before giving use of the computer, naming it',

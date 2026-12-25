@@ -466,7 +466,7 @@ pub fn is_text_file(filename: &str, content_type: Option<&str>) -> bool {
 }
 
 /// Download a text-based file and return it as a ContentBlock::Text.
-/// Files larger than 512 KB are skipped to avoid bloating the prompt.
+/// Without a `filestore`, files larger than 512 KB are skipped to avoid bloating the prompt.
 ///
 /// Pass `auth_token` for platforms that require authentication (e.g. Slack private files).
 ///
@@ -475,7 +475,7 @@ pub fn is_text_file(filename: &str, content_type: Option<&str>) -> bool {
 /// returned instead of the file contents.
 ///
 /// Note: the caller already guards total size via a total cap; the per-file
-/// MAX_SIZE check here is intentional defense-in-depth so this function remains
+/// `TEXT_INLINE_LIMIT` check here is intentional defense-in-depth so this function remains
 /// self-contained and safe when called from other contexts.
 #[cfg(feature = "filestore")]
 pub async fn download_and_read_text_file(
@@ -494,7 +494,7 @@ pub async fn download_and_read_text_file(
         return None;
     }
 
-    download_text_file_inner(url, filename, size, auth_token, filestore).await
+    download_text_file_inner(url, filename, auth_token, filestore).await
 }
 
 /// Download a text-based file and return it as a ContentBlock::Text.
@@ -503,7 +503,7 @@ pub async fn download_and_read_text_file(
 /// Pass `auth_token` for platforms that require authentication (e.g. Slack private files).
 ///
 /// Note: the caller already guards total size via a total cap; the per-file
-/// MAX_SIZE check here is intentional defense-in-depth so this function remains
+/// `TEXT_INLINE_LIMIT` check here is intentional defense-in-depth so this function remains
 /// self-contained and safe when called from other contexts.
 #[cfg(not(feature = "filestore"))]
 pub async fn download_and_read_text_file(
@@ -525,7 +525,6 @@ pub async fn download_and_read_text_file(
 async fn download_text_file_inner(
     url: &str,
     filename: &str,
-    _size: u64,
     auth_token: Option<&str>,
     filestore: Option<&crate::filestore::Filestore>,
 ) -> Option<(ContentBlock, u64)> {
@@ -963,8 +962,7 @@ async fn upload_bytes_to_filestore(
     let actual_size = bytes.len() as u64;
 
     // Centralized size cap — defense-in-depth regardless of which caller
-    // invokes this function (download_and_upload_to_filestore or the
-    // post-download fallback in download_text_file_inner).
+    // invokes this function.
     let max_size = filestore.max_file_size();
     if actual_size > max_size {
         tracing::warn!(
@@ -1267,30 +1265,8 @@ mod tests {
 
     #[test]
     fn media_fetch_error_display_renders() {
-        let _ = MediaFetchError::NotAnImage.to_string();
-        let _ = MediaFetchError::UnsupportedResponseType {
-            actual: Some("text/html".into()),
-        }
-        .to_string();
         let s = MediaFetchError::UnsupportedResponseType { actual: None }.to_string();
         assert!(s.contains("none"), "None branch should render as 'none'");
-        let _ = MediaFetchError::InvalidImageBody {
-            magic_prefix_hex: "3c21444f43545950".into(),
-        }
-        .to_string();
-        let _ = MediaFetchError::SizeExceeded {
-            actual: 11_000_000,
-            limit: 10_000_000,
-        }
-        .to_string();
-        let _ = MediaFetchError::HttpStatus(reqwest::StatusCode::UNAUTHORIZED).to_string();
-        let _ = MediaFetchError::ProcessingFailed(image::ImageError::Unsupported(
-            image::error::UnsupportedError::from_format_and_kind(
-                image::error::ImageFormatHint::Unknown,
-                image::error::UnsupportedErrorKind::Color(image::ExtendedColorType::Rgba16),
-            ),
-        ))
-        .to_string();
     }
 
     #[test]

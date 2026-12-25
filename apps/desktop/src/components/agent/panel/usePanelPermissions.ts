@@ -180,10 +180,7 @@ export function usePanelPermissions(acc: Acc) {
     bypassBySession,
     setBypassBySession,
     defaultPermissionMode,
-    setDefaultPermissionMode,
-    applyDefaultPermissionMode,
     selectDefaultPermissionMode,
-    applyBypass,
     selectBypassMode,
     refreshHistory,
   }

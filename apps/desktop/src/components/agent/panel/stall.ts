@@ -1,16 +1,10 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { Bug, FileSearch, Shield, Terminal } from 'lucide-react'
-
 import { isNetworkError } from '../../../api.ts'
-import { t } from '../../../i18n/index.ts'
-import { reportFrontendError } from '../../../lib/frontendErrorReporter.ts'
 import { markOwnedAgentStream } from '../../../lib/ownedAgentStreams.ts'
 import { mexericaToolNoun } from '../../../mexerica/tool-labels.ts'
 import { interruptionText } from '../../../mexerica/turn-failure/interruption.ts'
 
 import { SANDBOX_EXPIRED_MESSAGE } from './constants.ts'
-
-import type { Message } from './model.ts'
 
 // Mirrors backend acp-refusal-notice.ts so Desktop also trims URLs in events stored before that fix.
 const PROVIDER_MANAGEMENT_URL =
@@ -91,66 +85,11 @@ export function newAgentStreamId(): string {
   return streamId
 }
 
-export const PRESETS = [
-  {
-    icon: FileSearch,
-    title: t('Investigate a CrashLoopBackOff'),
-    prompt: 'Why is my pod stuck in CrashLoopBackOff and how do I fix it?',
-  },
-  {
-    icon: Terminal,
-    title: t('Tail logs across pods'),
-    prompt: 'Show me logs across all pods of a deployment, filter by level=error.',
-  },
-  {
-    icon: Bug,
-    title: t('Diagnose a flaky service'),
-    prompt: 'A service is intermittently 502-ing. Walk me through diagnosing it.',
-  },
-  {
-    icon: Shield,
-    title: t('Review security posture'),
-    prompt: 'Audit the security groups and NACLs in my AWS account for risks.',
-  },
-]
-
-import { INCOMPLETE_TOOL_MESSAGE } from './toolInterruption.ts'
-
 export {
   INCOMPLETE_TOOL_MESSAGE,
   INTERRUPTED_TOOL_MESSAGE,
   incompleteToolErrorText,
 } from './toolInterruption.ts'
-
-// Model-only corrective nudge: when a resume follows a tool call that
-// never finished streaming, tell the model to re-issue a complete call instead
-// of replaying the half-open one (which just re-stalls, burning continuations).
-// Injected into the resume payload only — never persisted or shown, like the
-// backend's continuation text.
-export const INCOMPLETE_TOOL_RESUME_NUDGE =
-  '[automatic continuation — not typed by the user] The previous turn began a tool call but did not ' +
-  'emit a complete invocation before the stream stalled. Re-issue exactly one complete tool call with all ' +
-  'required arguments, or respond in text. Do not try to resume the partial call.'
-
-// True when the last assistant message ends on a never-materialized tool call
-// (finalized to INCOMPLETE_TOOL_MESSAGE) — the model stalled mid-emission.
-// Checks the last model-visible part (text or tool), not just `some`, so a turn
-// that recovered with newer text or a complete call no longer re-triggers the
-// nudge/telemetry on every following continuation.
-export function lastMessageHasIncompleteToolCall(messages: Message[]): boolean {
-  const last = messages[messages.length - 1]
-
-  if (last?.role !== 'assistant') return false
-  const lastModelPart = [...last.parts]
-    .reverse()
-    .find((p) => p.type === 'text' || p.type === 'tool')
-
-  return (
-    lastModelPart?.type === 'tool' &&
-    lastModelPart.state === 'output-error' &&
-    lastModelPart.errorText === INCOMPLETE_TOOL_MESSAGE
-  )
-}
 
 // The structured cause chain the backend attaches to an atlas-turn-paused frame
 // (mirrors buildPauseDetail in apps/backend/src/routes/agent.ts). Every field is
@@ -219,56 +158,4 @@ export function describeStallCause(reason: string, detail?: StallDetail): string
     default:
       return `The turn stopped (${reason}).`
   }
-}
-
-// One-line diagnostic suffix so the full chain is greppable in logs/telemetry
-// even when the friendly sentence is shown collapsed.
-export function stallContextLine(
-  detail: StallDetail | undefined,
-  streamId: string | null,
-  sessionId: string,
-): string {
-  return (
-    `context=streamId=${detail?.streamId ?? streamId ?? 'unknown'} sessionId=${sessionId} ` +
-    `reason=${detail?.reason ?? 'unknown'} stallPhase=${detail?.stallPhase ?? 'unknown'} ` +
-    `noFrameMs=${String(detail?.noFrameMs ?? '?')} stallTimeoutMs=${String(detail?.stallTimeoutMs ?? '?')} ` +
-    `lastFrameType=${detail?.lastFrameType ?? '?'} toolName=${detail?.toolName ? mexericaToolNoun(detail.toolName) : '?'} ` +
-    `elapsedMs=${String(detail?.elapsedMs ?? '?')}`
-  )
-}
-
-// Beacon a terminal turn failure to the backend so the give-up is recorded
-// server-side too (the backend pump only ever saw recoverable pauses). No-op
-// when we have no streamId to correlate. Best-effort.
-export function reportAgentFailureToBackend(payload: {
-  streamId: string | null
-  sessionId: string
-  phase: string
-  message: string
-  pausedReason: string | null
-  autoResumeAttempts: number
-  detail: StallDetail | null
-}): void {
-  const { streamId } = payload
-
-  if (!streamId) return
-  // Telemetry must never break the error path, so the call goes through a
-  // microtask: that turns a synchronous bridge throw (uncloneable payload)
-  // into a rejection the `.catch` below swallows along with a real one.
-  void Promise.resolve()
-    .then(() =>
-      window.api.agentReportFailure(streamId, payload as unknown as Record<string, unknown>),
-    )
-    .catch((cause: unknown) => {
-      reportFrontendError(
-        {
-          source: 'agent_failure_reporting',
-          phase: 'backend_report_failed',
-          message: 'Could not report an Agent failure to the backend.',
-          streamId,
-          sessionId: payload.sessionId,
-        },
-        cause,
-      )
-    })
 }

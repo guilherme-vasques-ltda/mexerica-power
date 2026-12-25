@@ -359,7 +359,6 @@ export function WorkloadOverview({
               namespace={target.namespace}
               name={target.name}
               onNavigate={onNavigate}
-              embedded
             />
           </OperationsPanel>
         )}

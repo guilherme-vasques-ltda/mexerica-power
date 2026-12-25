@@ -103,8 +103,8 @@ async function addReaction({ bot, channel }: GuestScene, input: z.infer<typeof r
 }
 
 /** The turn's job while its credential and lease hold and the Bot may still act there. */
-async function liveScene(token: string, now: () => Date): Promise<GuestScene | null> {
-  const job: GuestJob | null = await liveGuestTurn(token, now())
+async function liveScene(token: string): Promise<GuestScene | null> {
+  const job: GuestJob | null = await liveGuestTurn(token, new Date())
 
   return job && guestScene(job)
 }
@@ -112,9 +112,8 @@ async function liveScene(token: string, now: () => Date): Promise<GuestScene | n
 /** The surface and handlers for one call, or null when the credential does not hold. */
 export async function guestTurnMcp(
   token: string,
-  now: () => Date = () => new Date(),
 ): Promise<{ surface: McpSurface; tools: Record<string, ToolHandler> } | null> {
-  if (!(await liveScene(token, now))) return null
+  if (!(await liveScene(token))) return null
   // Checked again on every call, since a turn outlives one request.
   const tool =
     <T extends z.ZodTypeAny>(schema: T, run: (scene: GuestScene, input: z.infer<T>) => unknown) =>
@@ -122,7 +121,7 @@ export async function guestTurnMcp(
       const parsed = schema.safeParse(args)
 
       if (!parsed.success) return toolError(parsed.error.message)
-      const scene = await liveScene(token, now)
+      const scene = await liveScene(token)
 
       if (!scene) return ended()
 

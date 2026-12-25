@@ -15,7 +15,7 @@ const CHAT_MODEL_INCOMPATIBLE: &str = "This model does not support chat. Choose 
 const OPENCODE_START: &str = "OpenCode could not start. Send your message again. If it keeps failing, update OpenCode on the computer or choose another AI for the Bot.";
 
 #[rustfmt::skip]
-static TEXTS: [(&str, [&str; 20]); 194] = [
+static TEXTS: [(&str, [&str; 20]); 195] = [
     ("Start a new AI session?", [
         "Começar uma sessão nova da IA?",
         "Iniciar uma sessão nova da IA?",
@@ -2721,6 +2721,28 @@ static TEXTS: [(&str, [&str; 20]); 194] = [
         "Nur ich",
         "Tylko ja",
         "Лише я",
+    ]),
+    ("Rules in force", [
+        "Regras em uso",
+        "Regras em uso",
+        "Reglas en vigor",
+        "Reglas en vigor",
+        "Règles en vigueur",
+        "Aturan yang berlaku",
+        "有効なルール",
+        "적용 중인 규칙",
+        "กฎที่มีผลอยู่",
+        "生效中的规则",
+        "生效中的規則",
+        "लागू नियम",
+        "Regole in vigore",
+        "কার্যকর নিয়ম",
+        "Действующие правила",
+        "نافذ قواعد",
+        "Regla oikóva",
+        "Regeln in Kraft",
+        "Obowiązujące reguły",
+        "Чинні правила",
     ]),
     ("People I choose", [
         "Pessoas que eu escolher",

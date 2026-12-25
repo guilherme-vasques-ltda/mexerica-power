@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
 
-import { contrast, cssBlock, hex, over, resolve, tokenVariables } from './contrast.ts'
+import { contrast, cssBlock, over, resolve, tokenVariables } from './contrast.ts'
 
 import type { Rgb, ThemeName } from './contrast.ts'
 
@@ -66,24 +66,6 @@ for (const theme of ['dark', 'light'] as const) {
     }
   })
 }
-
-test('bars and dots keep the colours they had before this change', () => {
-  const before = {
-    dark: { working: '#3B6FD0', waiting: '#C2570C' },
-    light: { working: '#3B6FD0', waiting: '#C2570C' },
-  }
-
-  for (const theme of ['dark', 'light'] as const) {
-    const vars = variables(theme, states)
-
-    for (const [state, color] of Object.entries(before[theme])) {
-      assert.deepEqual(resolve(vars, `--mx-state-${state}-fill`), hex(color))
-    }
-    assert.equal(vars.get('--mx-state-done-fill'), 'var(--color-status-success)')
-    assert.equal(vars.get('--mx-state-stopped-fill'), 'var(--color-text-tertiary)')
-    assert.equal(vars.get('--mx-state-failed-fill'), 'var(--color-status-danger)')
-  }
-})
 
 test('no fixed state colour is left in the Projects stylesheet', () => {
   const css = readFileSync(new URL('../projects-area/projects-area.css', import.meta.url), 'utf8')

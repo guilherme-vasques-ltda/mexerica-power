@@ -92,6 +92,5 @@ enum FreeComputerClaimTests {
         expect(FreeComputerClaim.step(devices: [], runtimes: [], elapsed: limit), "failed", "No Box does not fail at the limit")
         expect(FreeComputerClaim.step(devices: [mac], runtimes: [openCode(on: "d-mac")], elapsed: limit + 30),
                "failed", "No Box does not fail after the limit")
-        print("Free computer claim passed")
     }
 }

@@ -27,7 +27,6 @@ import { grantOwnerConnections, settleBergaConnections } from './connections'
 import { withBergaFullAccess } from './full-access-test-support'
 import { bergaRouteGuard, withoutBergaSessions } from './guard'
 import {
-  BERGA_SOURCE,
   findBerga,
   openBerga,
   RENAME_FILTER,
@@ -36,6 +35,7 @@ import {
   resetBergaIdentityIndexCheck,
   setupBergaIdentity,
 } from './identity'
+import { BERGA_SOURCE } from './marker'
 import { emptyBergaCredentials } from './permissions'
 
 import type { OpenBergaDeps } from './identity'

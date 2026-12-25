@@ -106,7 +106,6 @@ export type WindowShellApi = {
   runtimeDesktopClose(id: string): Promise<void>
   onRuntimeDesktopEvent(callback: (event: RuntimeDesktopEvent) => void): () => void
   appOpenExternal(url: string): Promise<void>
-  appOpenSsh(url: string): Promise<void>
   sshTerminalInput(id: string, data: string): Promise<void>
   sshTerminalReplay(id: string): Promise<void>
   sshTerminalClose(id: string): Promise<void>
@@ -117,7 +116,7 @@ export type WindowShellApi = {
     namespace: string,
     pod: string,
     container: string,
-    opts?: { cols?: number; rows?: number; shell?: string },
+    opts?: { cols?: number; rows?: number },
   ): Promise<{ id: string }>
   nodeExecStart(
     id: string,
@@ -131,7 +130,6 @@ export type WindowShellApi = {
   podExecInput(id: string, data: string): Promise<void>
   podExecResize(id: string, cols: number, rows: number): Promise<void>
   podExecReplay(id: string): Promise<void>
-  podExecClose(id: string): Promise<void>
   onPodExecEvent(cb: (payload: PodExecEvent) => void): () => void
   onAgentEvent(cb: (payload: { streamId: string; event: unknown }) => void): () => void
   /** A team's conversation that changed; `sessionId` null: the push stream came up or went down. */

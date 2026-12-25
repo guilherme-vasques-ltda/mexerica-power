@@ -17,20 +17,6 @@ export {
 } from './plans/queries'
 export { closePlan } from './plans/close'
 export { cancelOpenAgentPlans } from './plans/retire'
-export type { PlanScope } from './plans/scope'
 export { serializePlan } from './plans/serialize'
 export type { PlanDTO } from './plans/serialize'
-export type {
-  CommandStatus,
-  MongoDatabasePlanAction,
-  MongoDatabasePlanActionDTO,
-  Plan,
-  PlanApproval,
-  PlanApprovalProgress,
-  PlanApprovalRequirement,
-  PlanCommand,
-  PlanDecision,
-  PlanJob,
-  PlanLifecycleStatus,
-  PlanStep,
-} from './plans/types'
+export type { MongoDatabasePlanAction, Plan } from './plans/types'

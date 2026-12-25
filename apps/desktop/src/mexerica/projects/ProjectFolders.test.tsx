@@ -181,7 +181,9 @@ const settle = () => act(async () => new Promise((resolve) => setTimeout(resolve
 
 async function render() {
   root = createRoot(container as unknown as HTMLElement)
-  await act(async () => root.render(<ProjectFolders teamId={team} project={project} />))
+  await act(async () =>
+    root.render(<ProjectFolders teamId={team} project={project} onSaved={() => undefined} />),
+  )
   await settle()
 }
 
@@ -341,7 +343,6 @@ test('a finished clone turns the repository to Ready', async () => {
 })
 
 test('a failed clone shows a human message by kind and Try again retries', async () => {
-  cloneStates = [{ fullName: 'acme/api', state: 'failed', kind: 'auth' }]
   const cases = [
     [
       'auth',

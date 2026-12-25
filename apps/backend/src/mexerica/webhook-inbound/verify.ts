@@ -18,7 +18,6 @@ export type WebhookTriggerAuthTarget = {
 }
 
 export type AuthenticateWebhookOptions = {
-  maxBodyBytes?: number
   nowMs?: number
 }
 
@@ -254,7 +253,7 @@ export async function authenticateWebhookRequest(
     throw new AppError(401, 'invalid_secret', 'Webhook secret missing or incorrect')
   }
 
-  const rawBody = await readRawWebhookBody(c, options.maxBodyBytes ?? MAX_WEBHOOK_BODY_BYTES)
+  const rawBody = await readRawWebhookBody(c, MAX_WEBHOOK_BODY_BYTES)
 
   verifyProviderChallenge(challenge, hmacSecret, rawBody)
 

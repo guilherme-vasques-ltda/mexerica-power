@@ -17,7 +17,6 @@ export function FailureRow({
   onSwitchAgent,
   onSetUpFallback,
   onRetry,
-  retrying = false,
   copyText,
 }: {
   children: ReactNode
@@ -28,7 +27,6 @@ export function FailureRow({
   /** Sets the failed runtime's team fallback and moves there: only while it has none. */
   onSetUpFallback?: () => void
   onRetry?: () => void
-  retrying?: boolean
   copyText?: string
 }) {
   return (
@@ -51,7 +49,7 @@ export function FailureRow({
                 </Button>
               )}
               {onRetry && (
-                <Button size="sm" variant="ghost" disabled={retrying} onClick={onRetry}>
+                <Button size="sm" variant="ghost" onClick={onRetry}>
                   {t('Retry')}
                 </Button>
               )}

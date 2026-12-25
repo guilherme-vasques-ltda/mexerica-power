@@ -21,4 +21,8 @@
     <string name="mexerica_instruction_versions_load_failed">履歴を読み込めませんでした</string>
     <string name="mexerica_instruction_versions_restore_failed">このバージョンを復元できませんでした</string>
     <string name="mexerica_instruction_versions_import">インポート</string>
+    <string name="mexerica_instruction_versions_delete">このバージョンを削除</string>
+    <string name="mexerica_instruction_versions_delete_title">バージョン %1$d を削除しますか？</string>
+    <string name="mexerica_instruction_versions_delete_failed">このバージョンを削除できませんでした</string>
+    <string name="mexerica_instruction_versions_delete_confirm">文章は完全に消去されます。現在の指示は変わりません。同じ文章のバージョンがほかにもある場合は、それも削除してください。</string>
 </resources>

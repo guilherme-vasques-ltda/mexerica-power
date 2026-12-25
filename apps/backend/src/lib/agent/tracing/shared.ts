@@ -13,7 +13,7 @@ export const otelEnabled = config.otel.enabled && config.otel.traces.enabled
 // are enabled. The implementation can write MongoDB, OTel, or both.
 export type SpanLike = {
   export: () => Promise<string>
-  end: () => number
+  end: () => void
   log: (event: {
     input?: unknown
     output?: unknown

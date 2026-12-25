@@ -11,6 +11,9 @@ process.env.NUPHOS_CLI_CONFIG = path.join(dir, 'cli.yaml')
 process.env.NUPHOS_API_URL = 'http://127.0.0.1:3718'
 process.env.NUPHOS_LOCAL_RUNTIME_DIR = path.join(dir, 'unbundled')
 delete process.env.ATLAS_API_URL
+// Registering asks each AI program on the computer for its version: the system's folders have none.
+process.env.HOME = dir
+process.env.PATH = '/usr/bin:/bin:/usr/sbin:/sbin'
 const requests: string[] = []
 const sockets: string[] = []
 let stopped = 0
@@ -28,7 +31,6 @@ mock.module('../env.ts', { namedExports: { isDev: true } })
 mock.module('../../project-memory/service.ts', {
   namedExports: { projectPromptMemory: () => undefined },
 })
-mock.module('../app-paths.ts', { namedExports: { leftAloneDir: null } })
 mock.module('../device-identity.ts', {
   namedExports: {
     readDeviceIdentity: () => ({ deviceId: 'dev-device', label: 'M5', createdAt: '' }),

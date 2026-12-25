@@ -45,7 +45,6 @@ export function ServicesView({
     kind: 'Service',
     namespace: namespace || null,
     rowKey: (r) => `${r.namespace}/${r.name}`,
-    scopeKey: `services:${namespace}`,
     refreshKey,
   })
 

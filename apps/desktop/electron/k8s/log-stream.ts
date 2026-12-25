@@ -50,9 +50,7 @@ export function getWorkloadSelector(
 // `startWorkloadLogStream` resolves the workload's selector + matched pods,
 // then opens a `follow:true` log stream per (pod, container) using the
 // kubernetes SDK's Log helper. Each line is parsed off the stream and
-// pushed to the renderer via `k8s:workloadlog:event`. The renderer keeps
-// the same shape as the previous one-shot `WorkloadLogLine`, so the same
-// merge / display logic works for tail backfill *and* live tail.
+// pushed to the renderer via `k8s:workloadlog:event`.
 //
 // One session can serve one log view. Stopping a session aborts every
 // underlying connection and clears state — the destroy listener on the
@@ -84,7 +82,6 @@ export type WorkloadLogEvent =
   | { sessionId: string; type: 'ready' }
 
 type LogStreamSession = {
-  sessionId: string
   webContents: import('electron').WebContents
   controllers: AbortController[]
   followedKeys: Set<string>
@@ -119,7 +116,6 @@ export function startWorkloadLogStream(
   const { tailLines, sinceSeconds } = query
   const sessionId = randomUUID()
   const session: LogStreamSession = {
-    sessionId,
     webContents,
     controllers: [],
     followedKeys: new Set(),

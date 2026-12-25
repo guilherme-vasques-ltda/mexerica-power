@@ -232,8 +232,6 @@ export function evaluateCuaCall(call: CuaPolicyCall, ctx: CuaPolicyContext): Cua
 }
 
 export type CuaPolicyDeps = {
-  /** The apps this session may reach; absent or empty leaves the list off. */
-  allowedApps?: () => readonly string[] | undefined
   resolvePid?: (pid: number) => Promise<AppIdentity | null>
   frontmost?: () => Promise<AppIdentity | null>
 }
@@ -273,7 +271,7 @@ export function cuaCallPolicy(deps: CuaPolicyDeps = {}): CuaCallPolicy {
 
     return evaluateCuaCall(call, {
       mode: cuaModeOf(call),
-      allowedApps: deps.allowedApps?.() ?? sentAllowedApps(call.allowedApps),
+      allowedApps: sentAllowedApps(call.allowedApps),
       targets,
       frontmost: front,
     })

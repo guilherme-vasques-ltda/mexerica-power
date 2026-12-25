@@ -4,8 +4,6 @@ import * as actual from '@/lib/byos/cloudflare-d1'
 
 import { buildDouble, makeInstaller } from '../double-registry'
 
-export const real = { ...actual }
-
 const double = buildDouble('@/lib/byos/cloudflare-d1', actual)
 
 await mock.module('@/lib/byos/cloudflare-d1', () => double)

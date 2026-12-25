@@ -48,8 +48,8 @@ export function normalizeSecret(kind: SecretKind, secret: string): string {
 }
 
 /** A key the app makes for the person: 24 characters, about 120 bits, in groups of four. */
-export function newRecoveryKey(random: (size: number) => Buffer = nodeCrypto.randomBytes): string {
-  const chars = [...random(24)].map((byte) => BASE32[byte % 32])
+export function newRecoveryKey(): string {
+  const chars = [...nodeCrypto.randomBytes(24)].map((byte) => BASE32[byte % 32])
 
   return Array.from({ length: 6 }, (_, at) => chars.slice(at * 4, at * 4 + 4).join('')).join('-')
 }

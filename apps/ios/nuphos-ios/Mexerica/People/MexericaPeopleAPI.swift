@@ -39,7 +39,6 @@ enum MexericaPeopleLimits {
 }
 
 struct MexericaPeopleCapabilities: Equatable, Sendable {
-    let teamName: String?
     let extras: Bool
     let history: Bool
 }
@@ -119,22 +118,6 @@ struct MexericaPerson: Identifiable, Equatable, Hashable, Sendable, Decodable {
 
     private enum CodingKeys: String, CodingKey {
         case id, rev, name, relation, notes, contact, dates, routines, log
-    }
-
-    init(
-        id: String, rev: Int, name: String, relation: String = "", notes: String = "",
-        contact: String? = nil, dates: [MexericaPersonDate] = [],
-        routines: [MexericaPersonRoutine] = [], log: [MexericaPersonLogEntry] = []
-    ) {
-        self.id = id
-        self.rev = rev
-        self.name = name
-        self.relation = relation
-        self.notes = notes
-        self.contact = contact
-        self.dates = dates
-        self.routines = routines
-        self.log = log
     }
 
     init(from decoder: Decoder) throws {
@@ -254,7 +237,6 @@ struct MexericaPeopleAPI: Sendable {
             let version: Int?
             let personExtras: Int?
             let personLog: Int?
-            let teamName: String?
         }
         let data = try await send("GET", "capability", body: Optional<Int>.none, timeout: 15)
         guard let wire = try? JSONDecoder().decode(Wire.self, from: data),
@@ -262,7 +244,6 @@ struct MexericaPeopleAPI: Sendable {
             throw MexericaPeopleError.unavailable
         }
         return MexericaPeopleCapabilities(
-            teamName: wire.teamName,
             extras: (wire.personExtras ?? 0) >= 1,
             history: (wire.personLog ?? 0) >= 1
         )

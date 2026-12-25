@@ -49,7 +49,7 @@ export type DictationStartOptions = {
     file: Recording,
     prompt: string | undefined,
     discarded: () => boolean,
-    signal?: AbortSignal,
+    signal: AbortSignal,
   ) => Promise<{ text: string; language: string | null }>
 }
 
@@ -168,6 +168,13 @@ export function insertAtCaret(editor: HTMLDivElement, text: string): void {
 
   // execCommand keeps undo and fires the editor's input handling, like a paste.
   if (piece) document.execCommand('insertText', false, piece)
+}
+
+/** Puts the caret after whatever is selected, so text that arrives late replaces nothing. */
+export function keepSelectedText(): void {
+  const selection = window.getSelection()
+
+  if (selection?.rangeCount) selection.collapseToEnd()
 }
 
 /**

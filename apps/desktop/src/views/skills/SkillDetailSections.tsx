@@ -78,7 +78,7 @@ export function SkillUploadSection({
   onUploadKeyChange: (value: string) => void
   uploading: boolean
   fileInputRef: RefObject<HTMLInputElement | null>
-  onUploadFile: (file: File, keyOverride?: string) => void
+  onUploadFile: (file: File) => void
 }) {
   return (
     <section className="space-y-2 rounded-md border border-line-control/60 px-3 py-3">
@@ -120,13 +120,10 @@ export function SkillUploadSection({
             const file = event.target.files?.[0]
 
             if (!file) return
-            let nextKey = uploadKey.trim()
+            const key = uploadKey.trim()
 
-            if (nextKey.endsWith('/')) {
-              nextKey = `${nextKey}${file.name}`
-              onUploadKeyChange(nextKey)
-            }
-            onUploadFile(file, nextKey)
+            if (key.endsWith('/')) onUploadKeyChange(`${key}${file.name}`)
+            onUploadFile(file)
           }}
         />
         <Button

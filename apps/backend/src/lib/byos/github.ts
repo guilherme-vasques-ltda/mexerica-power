@@ -6,10 +6,8 @@ import type { GithubRequestInit } from '@/lib/byos/github-http'
 
 export {
   buildInstallUrl,
-  generateAppJwt,
   getGithubAppSlug,
   GithubAppNotConfigured,
-  isGithubAppConfigured,
   verifyWebhookSignature,
 } from '@/lib/byos/github-app-auth'
 export { GithubApiError } from '@/lib/byos/github-http'

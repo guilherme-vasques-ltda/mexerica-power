@@ -201,10 +201,9 @@ describe('Berga with full access loads its coordination tools up front (MEP-1020
   })
 })
 
-const leanHash = (runtime: string | undefined, epoch?: number, codex?: boolean) =>
+const leanHash = (runtime: string | undefined, epoch?: number) =>
   toolsHash(
-    nuphosToolsSurface(leanToolModules(modules(), runtime, false, epoch, codex), runtime)
-      .toolDefinitions,
+    nuphosToolsSurface(leanToolModules(modules(), runtime, false, epoch), runtime).toolDefinitions,
   )
 
 describe('lean tools on Codex', () => {
@@ -230,10 +229,8 @@ describe('lean tools on Codex', () => {
     expect(
       JSON.stringify(nuphosToolsSurface(toolModulesForRuntime(modules(), 'codex'), 'codex')),
     ).toBe(JSON.stringify(full))
-    expect(leanHash('codex', LEAN_TOOLS_EPOCH, false)).toBe(toolsHash(full.toolDefinitions))
-    expect(leanHash('codex', LEAN_TOOLS_EPOCH + 1, false)).toBe(
-      leanHash('codex', LEAN_TOOLS_EPOCH, false),
-    )
+    expect(leanHash('codex', LEAN_TOOLS_EPOCH)).toBe(toolsHash(full.toolDefinitions))
+    expect(leanHash('codex', LEAN_TOOLS_EPOCH + 1)).toBe(leanHash('codex', LEAN_TOOLS_EPOCH))
   })
 
   test("never change OpenCode's surface or hash", () => {
@@ -243,7 +240,6 @@ describe('lean tools on Codex', () => {
     config.mexericaLeanToolsCodex = false
     expect(JSON.stringify(declared('opencode'))).toBe(on)
     expect(leanHash('opencode')).toBe(hash)
-    expect(leanHash('opencode', LEAN_TOOLS_EPOCH, false)).toBe(hash)
   })
 
   test('log each dispatched call by tool name and step alone', async () => {

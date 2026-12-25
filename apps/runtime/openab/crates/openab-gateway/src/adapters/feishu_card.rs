@@ -23,11 +23,6 @@
 //!   session (S4/S5) creates a fresh entity per streaming reply.
 //! - `streaming_mode` must be on (set at create time) for the content API to
 //!   work (errcode 300309 / 200850 otherwise); finalize turns it back off.
-//!
-// Most of this module is wired in as of S5 (REST client + session registry +
-// idle reaper). A few convenience APIs remain exercised only by tests or
-// reserved for phase two (card splitting): `FeishuStreamRegistry::{get,
-// contains, len, is_empty}`.
 
 use serde_json::Value;
 use std::borrow::Cow;
@@ -397,7 +392,6 @@ pub async fn update_card_stream(
     api_base: &str,
     token: &str,
     card_id: &str,
-    element_id: &str,
     text: &str,
     sequence: i64,
 ) -> CardOutcome {
@@ -406,7 +400,7 @@ pub async fn update_card_stream(
     // the create/finalize paths.
     let text = strip_redundant_table_fence(text);
     let url =
-        format!("{api_base}/open-apis/cardkit/v1/cards/{card_id}/elements/{element_id}/content");
+        format!("{api_base}/open-apis/cardkit/v1/cards/{card_id}/elements/{STREAM_ELEMENT_ID}/content");
     let body = serde_json::json!({
         "content": text.as_ref(),
         "sequence": sequence,
@@ -563,46 +557,14 @@ impl FeishuStreamRegistry {
         }
     }
 
-    /// Returns the session for `om_post`, if any.
-    ///
-    /// Reserved for phase-two card splitting; production callers use `get_mut`.
-    #[allow(dead_code)]
-    pub fn get(&self, om_post: &str) -> Option<&FeishuStreamSession> {
-        self.sessions.get(om_post)
-    }
-
     pub fn get_mut(&mut self, om_post: &str) -> Option<&mut FeishuStreamSession> {
         self.sessions.get_mut(om_post)
-    }
-
-    /// Returns `true` if a session for `om_post` exists.
-    ///
-    /// Reserved for phase-two card splitting.
-    #[allow(dead_code)]
-    pub fn contains(&self, om_post: &str) -> bool {
-        self.sessions.contains_key(om_post)
     }
 
     /// Remove a session (after finalize / cleanup). `order` keeps the key; the
     /// FIFO evictor tolerates and skips entries already gone from `sessions`.
     pub fn remove(&mut self, om_post: &str) -> Option<FeishuStreamSession> {
         self.sessions.remove(om_post)
-    }
-
-    /// Number of active sessions.
-    ///
-    /// Reserved for phase-two card splitting.
-    #[allow(dead_code)]
-    pub fn len(&self) -> usize {
-        self.sessions.len()
-    }
-
-    /// Returns `true` if no sessions are active.
-    ///
-    /// Reserved for phase-two card splitting.
-    #[allow(dead_code)]
-    pub fn is_empty(&self) -> bool {
-        self.sessions.is_empty()
     }
 
     /// Keys of sessions that are finalize candidates for the idle reaper: they
@@ -802,21 +764,6 @@ mod tests {
     // streaming monotonicity + invariants
 
     #[test]
-    fn strip_streaming_unclosed_then_closed() {
-        // While unclosed → no-op (stable); once closed → unwrap.
-        let open = "```\n| a | b |\n| - | - |\n| 1 | 2 |";
-        assert!(matches!(
-            strip_redundant_table_fence(open),
-            std::borrow::Cow::Borrowed(_)
-        ));
-        let closed = format!("{open}\n```");
-        assert_eq!(
-            strip_redundant_table_fence(&closed).as_ref(),
-            "| a | b |\n| - | - |\n| 1 | 2 |"
-        );
-    }
-
-    #[test]
     fn strip_edge_cases_do_not_panic() {
         for s in [
             "",
@@ -921,7 +868,6 @@ mod tests {
             &server.uri(),
             "tok",
             card_id,
-            STREAM_ELEMENT_ID,
             full,
             3,
         )
@@ -943,7 +889,6 @@ mod tests {
             &server.uri(),
             "tok",
             "cid",
-            STREAM_ELEMENT_ID,
             "text",
             1,
         )
@@ -968,7 +913,6 @@ mod tests {
             &server.uri(),
             "tok",
             "cid",
-            STREAM_ELEMENT_ID,
             "text",
             1,
         )
@@ -1087,10 +1031,10 @@ mod tests {
     #[test]
     fn registry_promote_get_remove() {
         let mut reg = FeishuStreamRegistry::default();
-        assert!(!reg.contains("om_post1"));
+        assert!(!reg.sessions.contains_key("om_post1"));
         reg.promote("om_post1", "card_a".into(), "om_card_msg".into(), "seed".into());
-        assert!(reg.contains("om_post1"));
-        let s = reg.get("om_post1").expect("session present");
+        assert!(reg.sessions.contains_key("om_post1"));
+        let s = reg.sessions.get("om_post1").expect("session present");
         assert_eq!(s.card_id, "card_a");
         assert_eq!(s.card_message_id, "om_card_msg");
         assert_eq!(s.sequence, 0);
@@ -1101,7 +1045,7 @@ mod tests {
         // Remove.
         let removed = reg.remove("om_post1").expect("removed");
         assert_eq!(removed.card_id, "card_a");
-        assert!(!reg.contains("om_post1"));
+        assert!(!reg.sessions.contains_key("om_post1"));
     }
 
     #[test]
@@ -1112,8 +1056,8 @@ mod tests {
         // Re-promoting the same key replaces the session and keeps a single
         // order entry (a fresh session, sequence reset).
         reg.promote("om_post1", "card_b".into(), "m2".into(), "t2".into());
-        assert_eq!(reg.len(), 1);
-        let s = reg.get("om_post1").unwrap();
+        assert_eq!(reg.sessions.len(), 1);
+        let s = reg.sessions.get("om_post1").unwrap();
         assert_eq!(s.card_id, "card_b");
         assert_eq!(s.sequence, 0);
     }
@@ -1159,13 +1103,13 @@ mod tests {
             );
         }
         assert!(
-            reg.len() <= STREAM_SESSIONS_MAX,
+            reg.sessions.len() <= STREAM_SESSIONS_MAX,
             "len {} should be <= cap {STREAM_SESSIONS_MAX}",
-            reg.len()
+            reg.sessions.len()
         );
         // The most recently inserted session must survive.
-        assert!(reg.contains(&format!("om_{}", total - 1)));
+        assert!(reg.sessions.contains_key(&format!("om_{}", total - 1)));
         // The very first inserted session should have been evicted.
-        assert!(!reg.contains("om_0"));
+        assert!(!reg.sessions.contains_key("om_0"));
     }
 }

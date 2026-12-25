@@ -59,7 +59,6 @@ export type GithubInstallationVariables = TeamAuthVariables & {
 }
 
 export type GitlabBindingVariables = TeamAuthVariables & {
-  gitlabBindingId: string
   gitlabBinding: GitlabBinding
 }
 
@@ -75,28 +74,24 @@ type CloudflareEncryptedSecret = {
 export type LinearWorkspaceVariables = TeamAuthVariables & {
   linearWorkspaceId: string
   linearBinding: LinearWorkspaceBinding
-  linearLabel: string
   linearAccess?: BindingAccess
 }
 
 export type JiraSiteVariables = TeamAuthVariables & {
   jiraSiteId: string
   jiraBinding: JiraSiteBinding
-  jiraLabel: string
   jiraAccess?: BindingAccess
 }
 
 export type AsanaAccountVariables = TeamAuthVariables & {
   asanaAccountId: string
   asanaBinding: AsanaAccountBinding
-  asanaLabel: string
   asanaAccess?: BindingAccess
 }
 
 export type SentryAccountVariables = TeamAuthVariables & {
   sentryAccountId: string
   sentryBinding: SentryAccountBinding
-  sentryLabel: string
   sentryAccess?: BindingAccess
 }
 
@@ -164,7 +159,6 @@ export type SecureframeIntegrationVariables = TeamAuthVariables & {
 
 export type SonarqubeIntegrationVariables = TeamAuthVariables & {
   sonarqubeIntegrationId: string
-  sonarqubeIntegrationLabel: string
   sonarqubeAccess?: BindingAccess
   sonarqubeBinding: SonarqubeIntegrationBinding
 }
@@ -189,7 +183,6 @@ export type UpstashAccountVariables = TeamAuthVariables & {
 
 export type ResendIntegrationVariables = TeamAuthVariables & {
   resendIntegrationId: string
-  resendIntegrationLabel: string
   resendAccess?: BindingAccess
   /** The full binding — the credentials route decrypts the API key to hand it to
    *  the agent sandbox. */
@@ -218,7 +211,6 @@ export type BetterStackIntegrationVariables = TeamAuthVariables & {
 export type UptimeKumaInstanceVariables = TeamAuthVariables & {
   uptimeKumaInstanceId: string
   uptimeKumaBinding: UptimeKumaInstanceBinding
-  uptimeKumaLabel: string
   uptimeKumaAccess?: BindingAccess
 }
 
@@ -240,7 +232,6 @@ export type ZeaburProviderVariables = TeamAuthVariables & {
 
 export type TrelloIntegrationVariables = TeamAuthVariables & {
   trelloIntegrationId: string
-  trelloIntegrationLabel: string
   trelloAccess?: BindingAccess
   trelloBinding: TrelloIntegrationBinding
 }

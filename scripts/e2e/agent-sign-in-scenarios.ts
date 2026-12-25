@@ -62,11 +62,7 @@ async function userId(as: Client): Promise<string> {
 
 // The app's own computer stands in for the teammate's: the stack's user owns it, shares it with
 // a manager and with someone who only uses it, and each of them meets its Claude Code agent.
-export async function managerSignInFlow(
-  page: Page,
-  stack: Stack,
-  log: (line: string) => void = () => {},
-) {
+export async function managerSignInFlow(page: Page, stack: Stack) {
   const owner = client(stack.apiUrl, stack.token)
   let deviceId = ''
 
@@ -82,7 +78,6 @@ export async function managerSignInFlow(
 
     return deviceId
   })
-  log(`the app's computer: ${deviceId}`)
   const ownerId = await userId(owner)
   const manager = await join(stack, owner, 'manager')
   const user = await join(stack, owner, 'user')
@@ -118,12 +113,10 @@ export async function managerSignInFlow(
     // Signing its agent in: the manager's attempt starts, the other teammate is refused.
     const started = await manager.member('POST', `${team}/login`)
 
-    log(`manager signs in: ${String(started.status)} ${started.text.slice(0, 200)}`)
     must(started.status === 202, `the manager's sign-in to start, got ${String(started.status)}`)
     const { attemptId } = started.body as { attemptId?: string }
     const refused = await user.member('POST', `${team}/login`)
 
-    log(`teammate who only uses it signs in: ${String(refused.status)}`)
     must(
       refused.status === 403,
       `one who only uses it to be refused, got ${String(refused.status)}`,
@@ -146,7 +139,6 @@ export async function managerSignInFlow(
     const ask = async (as: Client) => as('POST', `${team}/sign-in-requests`, { sessionId })
     const asked = await ask(user.member)
 
-    log(`teammate asks: ${String(asked.status)} ${asked.text.slice(0, 200)}`)
     must(asked.status === 200, `the teammate's ask to be taken, got ${String(asked.status)}`)
     const askedUserIds = JSON.parse(
       inDatabase(
@@ -157,14 +149,12 @@ export async function managerSignInFlow(
       ),
     ) as string[]
 
-    log(`asked: ${JSON.stringify(askedUserIds)}`)
     must(
       JSON.stringify(askedUserIds) === JSON.stringify([ownerId, manager.id]),
       'the ask to reach the owner first, then the manager',
     )
     const own = await ask(manager.member)
 
-    log(`manager asks: ${String(own.status)} ${own.text.slice(0, 200)}`)
     must(
       own.status === 409 && own.text.includes('can_sign_in'),
       'the manager to be told they can sign it in themselves',

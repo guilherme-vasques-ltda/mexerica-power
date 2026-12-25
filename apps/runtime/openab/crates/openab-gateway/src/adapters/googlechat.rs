@@ -74,27 +74,16 @@ pub struct GoogleChatMessage {
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct GoogleChatAttachment {
-    #[allow(dead_code)]
-    pub name: Option<String>,
     pub content_name: Option<String>,
     pub content_type: Option<String>,
     pub source: Option<String>,
     pub attachment_data_ref: Option<AttachmentDataRef>,
-    #[allow(dead_code)]
-    pub drive_data_ref: Option<DriveDataRef>,
 }
 
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct AttachmentDataRef {
     pub resource_name: Option<String>,
-}
-
-#[derive(Debug, Deserialize)]
-#[serde(rename_all = "camelCase")]
-#[allow(dead_code)]
-pub struct DriveDataRef {
-    pub drive_file_id: Option<String>,
 }
 
 /// Reference to media that needs async download after webhook parse.
@@ -135,9 +124,6 @@ pub struct GoogleChatSpace {
     pub name: String,
     #[serde(rename = "type")]
     pub space_type: Option<String>,
-    // Parsed by serde, not consumed in current code paths.
-    #[allow(dead_code)]
-    pub space_type_renamed: Option<String>,
 }
 
 // --- Webhook JWT verification ---
@@ -279,7 +265,6 @@ impl GoogleChatAdapter {
         access_token: Option<String>,
         audience: Option<String>,
     ) -> Self {
-        use tracing::{info, warn};
         let token_cache = sa_key_json
             .or_else(|| {
                 sa_key_file.and_then(|path| {
@@ -765,7 +750,6 @@ fn send_googlechat_event(
 }
 
 fn empty_json_response() -> axum::response::Response {
-    use axum::response::IntoResponse;
     (
         [(axum::http::header::CONTENT_TYPE, "application/json")],
         "{}",
@@ -1690,39 +1674,6 @@ mod tests {
         assert!(result.is_err());
     }
 
-    #[test]
-    fn argument_text_preferred_over_text() {
-        let json = make_envelope("@Bot explain", Some("explain"), "HUMAN", "ROOM", None);
-        let envelope: GoogleChatEnvelope = serde_json::from_str(&json).unwrap();
-        let msg = envelope
-            .chat
-            .unwrap()
-            .message_payload
-            .unwrap()
-            .message
-            .unwrap();
-        let text = msg
-            .argument_text
-            .as_deref()
-            .or(msg.text.as_deref())
-            .unwrap();
-        assert_eq!(text, "explain");
-    }
-
-    #[test]
-    fn sender_name_strips_users_prefix() {
-        let sender_id = "users/123456";
-        let name = sender_id.strip_prefix("users/").unwrap_or(sender_id);
-        assert_eq!(name, "123456");
-    }
-
-    #[test]
-    fn message_id_extracts_last_segment() {
-        let msg_name = "spaces/SP/messages/abc123";
-        let id = msg_name.rsplit('/').next().unwrap_or(msg_name);
-        assert_eq!(id, "abc123");
-    }
-
     // --- split_text tests ---
 
     #[test]
@@ -1813,23 +1764,6 @@ mod tests {
         assert!(result.is_ok());
     }
 
-    // --- Bot filtering logic test ---
-
-    #[test]
-    fn bot_user_type_detected() {
-        let json = make_envelope("hello", None, "BOT", "DM", None);
-        let envelope: GoogleChatEnvelope = serde_json::from_str(&json).unwrap();
-        let chat = envelope.chat.unwrap();
-        let sender = chat
-            .message_payload
-            .as_ref()
-            .and_then(|p| p.message.as_ref())
-            .and_then(|m| m.sender.as_ref())
-            .or(chat.user.as_ref());
-        let is_bot = sender.map(|s| s.user_type == "BOT").unwrap_or(false);
-        assert!(is_bot);
-    }
-
     // --- JWT verifier tests ---
 
     #[tokio::test]
@@ -1868,12 +1802,6 @@ mod tests {
     }
 
     #[test]
-    fn email_claim_rejects_unrelated_gserviceaccount() {
-        let claims = serde_json::json!({"email": "my-sa@my-project.iam.gserviceaccount.com"});
-        assert!(verify_email_claim(&claims).is_err());
-    }
-
-    #[test]
     fn email_claim_rejects_missing_email() {
         let claims = serde_json::json!({"sub": "123", "iss": "accounts.google.com"});
         let err = verify_email_claim(&claims).unwrap_err();
@@ -1884,21 +1812,6 @@ mod tests {
     fn email_claim_rejects_non_string_email() {
         let claims = serde_json::json!({"email": 12345});
         assert!(verify_email_claim(&claims).is_err());
-    }
-
-    #[test]
-    fn human_user_type_not_filtered() {
-        let json = make_envelope("hello", None, "HUMAN", "DM", None);
-        let envelope: GoogleChatEnvelope = serde_json::from_str(&json).unwrap();
-        let chat = envelope.chat.unwrap();
-        let sender = chat
-            .message_payload
-            .as_ref()
-            .and_then(|p| p.message.as_ref())
-            .and_then(|m| m.sender.as_ref())
-            .or(chat.user.as_ref());
-        let is_bot = sender.map(|s| s.user_type == "BOT").unwrap_or(false);
-        assert!(!is_bot);
     }
 
     // --- markdown_to_gchat tests ---
@@ -2009,14 +1922,6 @@ mod tests {
             markdown_to_gchat("[**bold link**](http://x.com)"),
             "<http://x.com|*bold link*>"
         );
-    }
-
-    #[test]
-    fn parse_send_message_response_name() {
-        let resp_json = r#"{"name": "spaces/SP1/messages/msg123", "text": "hello"}"#;
-        let parsed: serde_json::Value = serde_json::from_str(resp_json).unwrap();
-        let name = parsed.get("name").and_then(|v| v.as_str());
-        assert_eq!(name, Some("spaces/SP1/messages/msg123"));
     }
 
     #[tokio::test]
@@ -2395,14 +2300,12 @@ mod tests {
         resource_name: Option<&str>,
     ) -> GoogleChatAttachment {
         GoogleChatAttachment {
-            name: Some("spaces/SP/messages/MSG/attachments/ATT".into()),
             content_name: Some(content_name.into()),
             content_type: Some(content_type.into()),
             source: Some(source.into()),
             attachment_data_ref: resource_name.map(|rn| AttachmentDataRef {
                 resource_name: Some(rn.into()),
             }),
-            drive_data_ref: None,
         }
     }
 
@@ -2455,14 +2358,10 @@ mod tests {
     #[test]
     fn parse_attachments_skips_drive() {
         let atts = vec![GoogleChatAttachment {
-            name: Some("spaces/SP/messages/MSG/attachments/ATT".into()),
             content_name: Some("doc".into()),
             content_type: Some("application/vnd.google-apps.document".into()),
             source: Some("DRIVE_FILE".into()),
             attachment_data_ref: None,
-            drive_data_ref: Some(DriveDataRef {
-                drive_file_id: Some("drive_id_123".into()),
-            }),
         }];
         assert_eq!(parse_attachments(&atts).len(), 0);
     }

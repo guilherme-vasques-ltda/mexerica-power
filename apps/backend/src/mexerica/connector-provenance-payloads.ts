@@ -9,7 +9,7 @@ import {
   stampBodyOrGraph,
   stampTextField,
 } from './connector-provenance-direct'
-import { appendProvenanceStamp, detectProvenanceFormat } from './connector-provenance-format'
+import { appendProvenanceStamp } from './connector-provenance-format'
 import {
   GMAIL_BODY_TOOLS,
   OUTLOOK_BODY_TOOLS,
@@ -20,76 +20,6 @@ import {
 
 import type { StampOutcome } from './connector-provenance-direct'
 import type { ProvenanceFormat, ResolvedProvenance } from './connector-provenance-format'
-
-export type ExternalPayloadTarget =
-  | { kind: 'email'; text?: string; html?: string; body?: string; isHtml?: boolean }
-  | { kind: 'calendar_event'; description?: string; body?: string; isHtml?: boolean }
-  | { kind: 'teams_message'; content: string; contentType?: 'text' | 'html' }
-  | { kind: 'comment'; body: string; provider?: 'linear' | 'github' }
-
-function applyCalendarProvenance(
-  target: Extract<ExternalPayloadTarget, { kind: 'calendar_event' }>,
-  provenance: ResolvedProvenance,
-) {
-  const next = { ...target }
-  const calFmt = (text: string) =>
-    detectProvenanceFormat(next.isHtml, text) === 'html' ? 'html' : 'calendar'
-
-  if (typeof next.body === 'string' && next.body.trim()) {
-    next.body = appendProvenanceStamp(next.body, provenance, { format: calFmt(next.body) })
-  } else if (typeof next.description === 'string') {
-    next.description = appendProvenanceStamp(next.description, provenance, {
-      format: calFmt(next.description),
-    })
-  }
-
-  return next
-}
-
-function applyEmailProvenance(
-  target: Extract<ExternalPayloadTarget, { kind: 'email' }>,
-  provenance: ResolvedProvenance,
-) {
-  const next = { ...target }
-
-  if (typeof next.text === 'string' && next.text.trim())
-    next.text = appendProvenanceStamp(next.text, provenance, { format: 'text' })
-  if (typeof next.html === 'string' && next.html.trim())
-    next.html = appendProvenanceStamp(next.html, provenance, { format: 'html' })
-  if (typeof next.body === 'string' && next.body.trim()) {
-    next.body = appendProvenanceStamp(next.body, provenance, {
-      format: detectProvenanceFormat(next.isHtml, next.body),
-    })
-  }
-
-  return next
-}
-
-export function applyProvenanceToExternalPayload<T extends ExternalPayloadTarget>(
-  payload: T,
-  provenance: ResolvedProvenance,
-): T {
-  if (provenance.kind === 'owner_direct') return payload
-  const target: ExternalPayloadTarget = payload
-
-  if (target.kind === 'teams_message') {
-    const format = detectProvenanceFormat(target.contentType, target.content)
-
-    return {
-      ...target,
-      content: appendProvenanceStamp(target.content, provenance, { format }),
-    } as T
-  }
-  if (target.kind === 'comment') {
-    return {
-      ...target,
-      body: appendProvenanceStamp(target.body, provenance, { format: 'markdown' }),
-    } as T
-  }
-  if (target.kind === 'calendar_event') return applyCalendarProvenance(target, provenance) as T
-
-  return applyEmailProvenance(target, provenance) as T
-}
 
 function firstStamped(
   args: Record<string, unknown>,
@@ -228,16 +158,6 @@ function runComposioAdapter(tool: string, args: Record<string, unknown>, p: Reso
   )
 }
 
-export function stampComposioToolArguments(
-  tool: string,
-  args: Record<string, unknown>,
-  provenance: ResolvedProvenance,
-): Record<string, unknown> {
-  return provenance.kind === 'owner_direct'
-    ? args
-    : (runComposioAdapter(tool, args, provenance)?.args ?? args)
-}
-
 export type EnforcedComposioProvenance = {
   arguments: Record<string, unknown>
   requireSchema: boolean
@@ -268,10 +188,3 @@ export function enforceComposioToolProvenanceWithFields(
     stampedFields: outcome.stampedFields ?? [],
   }
 }
-
-export const enforceComposioToolProvenance = (
-  tool: string,
-  args: Record<string, unknown>,
-  provenance: ResolvedProvenance,
-): Record<string, unknown> =>
-  enforceComposioToolProvenanceWithFields(tool, args, provenance).arguments

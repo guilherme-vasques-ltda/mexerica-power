@@ -574,17 +574,13 @@ async fn main() -> anyhow::Result<()> {
     #[cfg(feature = "acp")]
     let facade_serving = cfg.mcp.is_some();
     // Startup, not per-session: report whether the facade is serving, so an operator learns it
-    // here rather than by inferring it from tools that never appear. This is NOT the
-    // `OPENAB_BROWSER_MODE` migration notice — that was removed (see `acp_mcp`), and nothing
-    // reports the variable now.
+    // here rather than by inferring it from tools that never appear.
     #[cfg(feature = "acp")]
     openab_core::acp_mcp::report_facade_status(cfg.mcp.is_some(), &cfg.agent.working_dir);
     if let Some(mcp_cfg) = cfg.mcp.clone() {
         let listen = mcp_cfg.listen.clone();
         let tokens = facade_sessions.clone();
-        // The ACP tunnel source is registered unconditionally under the `acp` feature. It used to
-        // be skipped in bridge mode; with the bridge gone there is no mode in which the facade
-        // runs without it.
+        // The ACP tunnel source is registered unconditionally under the `acp` feature.
         #[cfg(feature = "acp")]
         let sources: Vec<Arc<dyn openab_mcp::mcp::sources::CapabilitySource>> = vec![Arc::new(
             acp_tunnel_source::AcpTunnelSource::new(acp_tunnel.clone()),
@@ -612,7 +608,7 @@ async fn main() -> anyhow::Result<()> {
     .with_prewarm(cfg.pool.prewarm);
     // Facade session wiring: only when the facade is actually serving. With no `[mcp]` there is
     // no registrar and no facade url, and the pool simply starts sessions without browser
-    // capabilities — there is no longer a proxy path for it to fall back to.
+    // capabilities.
     #[cfg(feature = "acp")]
     let pool_inner = pool_inner.with_facade_sessions(
         facade_serving.then(|| {
@@ -648,11 +644,10 @@ async fn main() -> anyhow::Result<()> {
         info!(model = %cfg.stt.model, base_url = %cfg.stt.base_url, "STT enabled");
     }
 
-    // Build the per-platform trust registry for the gateway platforms from the
-    // same GATEWAY_* env the unified bridge uses (behavior-preserving: defaults
-    // allow-all, matching today's should_skip_event). L2/L3 enforcement moves to
-    // the router's ingress gate; should_skip_event keeps only bot + @mention
-    // gating for the unified path. Discord/Slack are wired in a later PR.
+    // Build the per-platform trust registry for the gateway platforms from the GATEWAY_*
+    // env the unified bridge uses (channels open by default, users deny-all). L2/L3 are
+    // enforced at the router's ingress gate; should_skip_event keeps only bot + @mention
+    // gating for the unified path.
     let gateway_trust = {
         use openab_core::trust::{PlatformTrustConfigs, TrustConfig};
         let env_bool = |k: &str, default: bool| {
@@ -670,8 +665,7 @@ async fn main() -> anyhow::Result<()> {
         };
         let allow_all_channels = env_bool("GATEWAY_ALLOW_ALL_CHANNELS", true);
         let allowed_channels = env_set("GATEWAY_ALLOWED_CHANNELS");
-        // L3 identity: trust-none by default (Phase 3). Was `true` in #1267
-        // (behavior-preserving); now defaults deny-all — set GATEWAY_ALLOW_ALL_USERS=true
+        // L3 identity: trust-none by default — set GATEWAY_ALLOW_ALL_USERS=true
         // or list GATEWAY_ALLOWED_USERS to admit senders. L2 (channels) stays open.
         let allow_all_users = env_bool("GATEWAY_ALLOW_ALL_USERS", false);
         let allowed_users = env_set("GATEWAY_ALLOWED_USERS");
@@ -701,8 +695,7 @@ async fn main() -> anyhow::Result<()> {
         // [gateway] section seed for the standalone WS platform: the WebSocket
         // path now enforces L2/L3 via this registry (gate_gateway_event) instead
         // of its own inline allowlist checks, so the section's values must land
-        // here (behavior-preserving: same resolve_allow_all semantics the old
-        // inline filter used). Precedence: GATEWAY_* env (uniform seed above)
+        // here. Precedence: GATEWAY_* env (uniform seed above)
         // < [gateway] (this insert) < [<platform>] section
         // (platform_trust_override below, which runs in both modes).
         if let Some(ref gw) = cfg.gateway {
@@ -983,7 +976,6 @@ async fn main() -> anyhow::Result<()> {
         Arc::new(slack::SlackAdapter::new(
             s.bot_token.clone(),
             session_ttl_dur,
-            s.allow_bot_messages,
             s.assistant_mode,
             multibot_cache.clone(),
             s.streaming,
@@ -1168,7 +1160,6 @@ async fn main() -> anyhow::Result<()> {
         None
     };
 
-    // Spawn cron scheduler (background task)
     // Spawn embedded webhook server when gateway adapters are compiled in (unified mode).
     // In unified mode, platform webhooks hit this axum server directly → Dispatcher.submit(),
     // bypassing the WebSocket hop of the two-process model.
@@ -2155,16 +2146,6 @@ mod tests {
         let cli = Cli::try_parse_from(["openab", "run", "--config", "my-config.toml"]).unwrap();
         match cli.command.unwrap() {
             Commands::Run { config } => assert_eq!(config.unwrap(), "my-config.toml"),
-            _ => panic!("expected Run"),
-        }
-    }
-
-    #[test]
-    fn cli_run_with_remote_url() {
-        let cli = Cli::try_parse_from(["openab", "run", "-c", "https://example.com/config.toml"])
-            .unwrap();
-        match cli.command.unwrap() {
-            Commands::Run { config } => assert!(config.unwrap().starts_with("https://")),
             _ => panic!("expected Run"),
         }
     }

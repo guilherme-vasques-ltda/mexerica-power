@@ -7,7 +7,6 @@ import { AppError } from '@/lib/errors'
 import { getTeamMembership } from '@/lib/identity'
 import { connectorOAuthReady } from '@/models'
 
-import type { NuphosTeam } from '@/lib/identity/types'
 import type { BindingAccess, BindingShareChoice, ConnectorOAuthReady } from '@/models'
 import type { ObjectId } from 'mongodb'
 
@@ -139,24 +138,6 @@ export async function claimConnectorOAuth(input: {
   }
 
   return ready
-}
-
-/**
- * The list a staged grant is bound with. Grants staged before the access was
- * kept start private to the member who connected them.
- */
-export function stagedGrantAccess(
-  ready: Pick<ConnectorOAuthReady, 'access' | 'provider' | 'requesterUserId'>,
-  team: Pick<NuphosTeam, 'bindingShareDefault'> | undefined,
-): BindingAccess {
-  return (
-    ready.access ??
-    initialBindingAccess({
-      userId: ready.requesterUserId,
-      team,
-      highPrivilege: HIGH_PRIVILEGE_PROVIDERS.has(ready.provider),
-    })
-  )
 }
 
 function sha256(value: string): string {

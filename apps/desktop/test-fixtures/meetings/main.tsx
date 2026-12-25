@@ -17,7 +17,6 @@ const theme = params.get('theme') === 'dark' ? 'dark' : 'light'
 const page = params.get('page') ?? 'notes'
 
 localStorage.setItem('nuphos.locale', 'pt-BR')
-localStorage.setItem('nuphos.theme', theme)
 document.documentElement.classList.add(theme)
 
 const DAY = 86_400_000
@@ -41,7 +40,6 @@ const meeting = (
   const at = dayAt(daysAgo, title.length)
   const built = buildMeetingNote({
     title,
-    startedAt: at,
     dateLabel: at.toLocaleString('pt-BR', { dateStyle: 'medium', timeStyle: 'short' }),
     durationMs: minutes * 60_000,
     consentConfirmed: true,

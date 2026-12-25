@@ -19,11 +19,6 @@ export type GcpServiceAccountBinding = {
   purpose?: BindingPurpose
 }
 
-/**
- * Bring-your-own-credential Tencent binding: the team provides its own CAM
- * SecretId/SecretKey (a sub-user scoped to TKE), like Linode/Secureframe. The
- * SecretKey is encrypted at rest; the SecretId is the non-secret identifier.
- */
 export type TencentAccountBinding = {
   id: ObjectId
   label: string
@@ -47,12 +42,6 @@ export type TencentAccountBinding = {
   access?: BindingAccess
 }
 
-/**
- * Bring-your-own-credential Alibaba Cloud (Aliyun) binding: the team provides
- * its own RAM AccessKeyId/AccessKeySecret (a sub-user scoped to ACK/ECS), like
- * Tencent/Linode. The AccessKeySecret is encrypted at rest; the AccessKeyId is
- * the non-secret identifier.
- */
 export type AliyunAccountBinding = {
   id: ObjectId
   label: string

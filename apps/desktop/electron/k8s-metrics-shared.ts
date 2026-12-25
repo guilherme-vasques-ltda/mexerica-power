@@ -16,7 +16,6 @@ export type MetricsUpdate = {
 }
 
 export type Subscriber = {
-  scopeKey: string
   context: string
   namespace: string | null
   onUpdates: (updates: MetricsUpdate[]) => void

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 import { execFileSync } from 'node:child_process'
-import { readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { pathToFileURL } from 'node:url'
 
@@ -210,8 +210,10 @@ export function evaluateRatchet(counts, ceilings, rules = LAYER_RULES) {
   return { failures, tightenable }
 }
 
-function listTrackedFiles(root = REPO_ROOT) {
-  const out = execFileSync('git', ['ls-files', '--', ...SCAN_ROOTS], {
+/** New files count before they are added to git, or the guard passes here and fails in CI. */
+function listSourceFiles(root = REPO_ROOT) {
+  const listed = ['ls-files', '--cached', '--others', '--exclude-standard', '--', ...SCAN_ROOTS]
+  const out = execFileSync('git', listed, {
     cwd: root,
     encoding: 'utf8',
     maxBuffer: 16 * 1024 * 1024,
@@ -221,12 +223,12 @@ function listTrackedFiles(root = REPO_ROOT) {
     .split('\n')
     .filter(Boolean)
     .filter((file) => SOURCE_EXTENSIONS.test(file))
-    .filter((file) => !TEST_FILE_PATTERN.test(file))
+    .filter((file) => !TEST_FILE_PATTERN.test(file) && existsSync(path.join(root, file)))
 }
 
 function main() {
   const update = process.argv.includes('--update')
-  const files = listTrackedFiles()
+  const files = listSourceFiles()
   const { counts, edges } = scanFiles(files, (rel) =>
     readFileSync(path.join(REPO_ROOT, rel), 'utf8'),
   )

@@ -8,8 +8,6 @@ import type { DesignNodeData } from './nodeParts'
 import type { DesignInk, DesignShape } from '../schema'
 import type { NodeProps } from '@xyflow/react'
 
-// --- Ink and shapes ---------------------------------------------------------
-
 export function InkNode({ data, selected }: NodeProps) {
   const { object: ink } = data as DesignNodeData<DesignInk>
   const width = Math.max(ink.width, 1)

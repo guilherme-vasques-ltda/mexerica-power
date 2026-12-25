@@ -82,11 +82,11 @@ export function occurrence(start: string, unit: RoutineUnit, every: number, k: n
 
 const dayNumber = (value: string) => Date.parse(`${value}T00:00:00Z`) / 86_400_000
 
-/** The next time a routine is due after it was last done; none while it is paused. */
+/** The next time a routine is due after it was last done; none while paused or half filled in. */
 export function nextRoutine(routine: Routine, today: string) {
-  if (routine.paused) return null
   const { start, unit, every, lastDone } = routine
 
+  if (routine.paused || !parseDay(start) || every < 1) return null
   if (!lastDone || lastDone < start) return { date: start, overdue: start < today }
   const span =
     unit === 'week' ? 7 * every : unit === 'day' ? every : (unit === 'year' ? 366 : 31) * every

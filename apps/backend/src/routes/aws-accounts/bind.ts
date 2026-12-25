@@ -130,9 +130,6 @@ export function registerAwsBindRoutes(routes: Hono<{ Variables: TeamAuthVariable
       assertMayBindRole(c, roles, (b: { roleArn: string }) => b.roleArn, roleArn)
 
     check(bound?.awsRoles ?? [])
-    // After the duplicate check (re-binding a known role adds no environment)
-    // but before the credential round trips: a workspace at its plan's limit
-    // shouldn't finish a bind it can't keep.
 
     // Reject the bind if the connector can't assume the role yet — better a
     // clear error here than a dead binding that fails on first use.

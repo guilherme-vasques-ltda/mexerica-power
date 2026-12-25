@@ -287,10 +287,6 @@ export type WindowIntegrationsApi = {
     teamId: string,
     accountId: string,
     clusterId: number,
-    clusterLabel: string,
-  ): Promise<{ context: string; label: string }>
-  useClusterViaEndpoint(
-    host: string,
-    clusterLabel: string,
-  ): Promise<{ context: string; label: string }>
+  ): Promise<{ context: string }>
+  useClusterViaEndpoint(host: string): Promise<{ context: string }>
 }

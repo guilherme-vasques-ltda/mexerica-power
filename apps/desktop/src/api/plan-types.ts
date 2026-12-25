@@ -132,12 +132,6 @@ export type Plan = {
   updatedAt: string
 }
 
-export type PlansPage = {
-  plans: Plan[]
-  nextCursor: string | null
-  hasMore: boolean
-}
-
 /** The team store, or the signed-in member's own skills within this team. */
 export type SkillScope = 'team' | 'personal'
 

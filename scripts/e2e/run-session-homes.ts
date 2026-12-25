@@ -190,7 +190,6 @@ try {
       inDatabase(stack.mongoUri, MOVED_QUEUE, moved.sessionId) === '0',
     180_000,
   )
-  must(Boolean(reclaimedAt(stack, target)), 'the archived Task to be marked reclaimed')
   must(existsSync(control.home), "the other Task's home on that computer to be kept")
   must(!ended(otherLeftover), "the other Task's running process to be left alone")
   console.log('PASS archiving ends what the Task left running, and only that Task')

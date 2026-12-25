@@ -75,8 +75,7 @@ impl<'de> Deserialize<'de> for AllowBots {
 /// **Strict.** An unknown key here is a hard startup failure, not a warning — a mistyped `listen`
 /// or `tunnel_timeout_seconds` should stop startup, not be silently ignored into its default.
 ///
-/// **The operator allowlist this attribute used to guard was removed on 2026-07-31 (D-29),
-/// reversing D-20's fail-closed default.** `[[mcp.acp_servers]]` is gone: admission for
+/// There is no operator allowlist here: admission for
 /// client-declared `type:acp` servers is now the `/acp` transport auth alone
 /// (`OPENAB_ACP_AUTH_KEY`, or loopback + `OPENAB_ACP_ALLOWED_ORIGINS`), because the extension
 /// already authenticates to reach the tunnel and a second operator allowlist duplicated that
@@ -97,9 +96,8 @@ pub struct McpFacadeConfig {
     /// Enforced server-side because on this tunnel OPENAB is the requester and the peer is a
     /// browser extension we neither ship nor control, so there is nobody else to bound it.
     /// The default sits STRICTLY beneath the ACP per-chunk idle timeout in `handle_session_prompt`
-    /// (`ACP_PROMPT_IDLE_TIMEOUT_SECS`, 180s), and the margin is the point. Referenced by name, not
-    /// by line: the same claim was written as a line number twice and was wrong both times, because
-    /// every edit above it moves the target. Setting the two equal makes which one fires
+    /// (`ACP_PROMPT_IDLE_TIMEOUT_SECS`, 180s), and the margin is the point.
+    /// Setting the two equal makes which one fires
     /// first undecidable at the boundary, and they do different things: only when this one wins
     /// does the peer receive `mcp/cancel` and the caller see a timeout error. If the idle timeout
     /// wins the turn simply ends, which leaves exactly the stranded work on the extension that
@@ -116,8 +114,7 @@ pub struct McpFacadeConfig {
     /// single edit. It does not remove coupling: this crate cannot see the constant, since
     /// `openab-gateway` does not depend on `openab-core`, and the gateway never sees this value. The
     /// binary is the only place both are visible, and it already depends on the gateway. Moving the
-    /// constant into this crate would ADD a dependency edge to save nothing. Earlier wording said to "raise both, in that
-    /// order" — there is no second knob to raise, so that instruction could not be followed.
+    /// constant into this crate would ADD a dependency edge to save nothing.
     #[serde(default = "default_tunnel_timeout_seconds")]
     pub tunnel_timeout_seconds: u64,
 }
@@ -1130,8 +1127,6 @@ pub struct ResolvedWecom {
     pub webhook_path: String,
     pub streaming_enabled: bool,
     pub debounce_secs: u64,
-    pub allow_all_users: bool,
-    pub allowed_users: Vec<String>,
 }
 
 impl WecomConfig {
@@ -1163,22 +1158,6 @@ impl WecomConfig {
                     .and_then(|v| v.parse().ok())
                     .unwrap_or(3)
             }),
-            allow_all_users: self.allow_all_users.unwrap_or_else(|| {
-                std::env::var("WECOM_ALLOW_ALL_USERS")
-                    .ok()
-                    .filter(|v| !v.is_empty())
-                    .map(|v| v != "0" && !v.eq_ignore_ascii_case("false"))
-                    .unwrap_or(false)
-            }),
-            allowed_users: match &self.allowed_users {
-                Some(list) => list.clone(),
-                None => std::env::var("WECOM_ALLOWED_USERS")
-                    .unwrap_or_default()
-                    .split(',')
-                    .map(|s| s.trim().to_string())
-                    .filter(|s| !s.is_empty())
-                    .collect(),
-            },
         }
     }
 
@@ -1237,8 +1216,6 @@ pub struct ResolvedGoogleChat {
     pub access_token: Option<String>,
     pub audience: Option<String>,
     pub webhook_path: String,
-    pub allow_all_users: bool,
-    pub allowed_users: Vec<String>,
 }
 
 impl GoogleChatConfig {
@@ -1263,22 +1240,6 @@ impl GoogleChatConfig {
             audience: opt_str(&self.audience, "GOOGLE_CHAT_AUDIENCE"),
             webhook_path: opt_str(&self.webhook_path, "GOOGLE_CHAT_WEBHOOK_PATH")
                 .unwrap_or_else(|| "/webhook/googlechat".into()),
-            allow_all_users: self.allow_all_users.unwrap_or_else(|| {
-                std::env::var("GOOGLE_CHAT_ALLOW_ALL_USERS")
-                    .ok()
-                    .filter(|v| !v.is_empty())
-                    .map(|v| v != "0" && !v.eq_ignore_ascii_case("false"))
-                    .unwrap_or(false)
-            }),
-            allowed_users: match &self.allowed_users {
-                Some(list) => list.clone(),
-                None => std::env::var("GOOGLE_CHAT_ALLOWED_USERS")
-                    .unwrap_or_default()
-                    .split(',')
-                    .map(|s| s.trim().to_string())
-                    .filter(|s| !s.is_empty())
-                    .collect(),
-            },
         }
     }
 
@@ -1332,8 +1293,6 @@ pub struct ResolvedTeams {
     pub oauth_endpoint: String,
     pub openid_metadata: String,
     pub webhook_path: String,
-    pub allow_all_users: bool,
-    pub allowed_users: Vec<String>,
 }
 
 impl TeamsConfig {
@@ -1369,14 +1328,6 @@ impl TeamsConfig {
                 }),
             webhook_path: opt_str(&self.webhook_path, "TEAMS_WEBHOOK_PATH")
                 .unwrap_or_else(|| "/webhook/teams".into()),
-            allow_all_users: self.allow_all_users.unwrap_or_else(|| {
-                std::env::var("TEAMS_ALLOW_ALL_USERS")
-                    .ok()
-                    .filter(|v| !v.is_empty())
-                    .map(|v| v != "0" && !v.eq_ignore_ascii_case("false"))
-                    .unwrap_or(false)
-            }),
-            allowed_users: csv(&self.allowed_users, "TEAMS_ALLOWED_USERS"),
         }
     }
 
@@ -1579,9 +1530,6 @@ impl FeishuConfig {
 /// type remains as the common denominator the binary's
 /// `platform_trust_override` consumes. Resolution order per field:
 /// `[section].field` → `{PREFIX}_*` env var → deny-all default.
-/// Platforms that later
-/// need extra trust fields (e.g. `trusted_bot_ids`) graduate to their own
-/// struct, as LINE will for group policy.
 #[derive(Debug, Clone, Default, Deserialize)]
 #[serde(default)]
 pub struct PlatformTrustConfig {
@@ -2249,36 +2197,6 @@ fn parse_config(raw: &str, source: &str) -> anyhow::Result<Config> {
     parse_config_inner(&expanded, source)
 }
 
-#[cfg(test)]
-fn load_config(path: &Path) -> anyhow::Result<Config> {
-    let raw = std::fs::read_to_string(path)
-        .map_err(|e| anyhow::anyhow!("failed to read {}: {e}", path.display()))?;
-    parse_config(&raw, path.display().to_string().as_str())
-}
-
-#[cfg(test)]
-async fn load_config_from_url(url: &str) -> anyhow::Result<Config> {
-    let client = crate::http_client::client_builder()
-        .timeout(std::time::Duration::from_secs(10))
-        .build()?;
-    let resp = client
-        .get(url)
-        .send()
-        .await
-        .map_err(|e| anyhow::anyhow!("failed to fetch remote config from {url}: {e}"))?;
-    let status = resp.status();
-    if !status.is_success() {
-        anyhow::bail!("remote config request to {url} returned HTTP {status}");
-    }
-    let bytes = resp
-        .bytes()
-        .await
-        .map_err(|e| anyhow::anyhow!("failed to read response body from {url}: {e}"))?;
-    let raw = String::from_utf8(bytes.to_vec())
-        .map_err(|e| anyhow::anyhow!("remote config from {url} is not valid UTF-8: {e}"))?;
-    parse_config(&raw, url)
-}
-
 fn parse_config_inner(expanded: &str, source: &str) -> anyhow::Result<Config> {
     let mut config: Config = toml::from_str(expanded)
         .map_err(|e| anyhow::anyhow!("failed to parse config from {source}: {e}"))?;
@@ -2589,9 +2507,7 @@ mod tests {
     /// The operator allowlist was removed on 2026-07-31 (D-29), reversing D-20. `[[mcp.acp_servers]]`
     /// is no longer a field on `McpFacadeConfig`, and `deny_unknown_fields` turns a leftover block
     /// from a silent no-op into a hard parse failure — a stale allowlist must announce itself rather
-    /// than look effective. This replaces the pair of tests that pinned the allowlist's
-    /// mistyped-vs-correct spellings: there is no correct spelling any more, and the entry-key test
-    /// went with the `AcpServerPolicy` struct it exercised.
+    /// than look effective.
     #[test]
     fn an_acp_servers_block_is_now_refused_because_the_allowlist_was_removed() {
         let err = parse_config_str(
@@ -2619,16 +2535,6 @@ mod tests {
         .expect("the surviving [mcp] shape must keep working");
         let mcp = cfg.mcp.expect("[mcp] present");
         assert_eq!(mcp.listen, "127.0.0.1:9000");
-    }
-
-    #[test]
-    fn mcp_facade_listen_override() {
-        let cfg = parse_config_str(
-            "[discord]\nbot_token = \"x\"\n[mcp]\nlisten = \"127.0.0.1:9000\"\n",
-            "test",
-        )
-        .unwrap();
-        assert_eq!(cfg.mcp.unwrap().listen, "127.0.0.1:9000");
     }
     use std::io::Write;
 
@@ -2738,9 +2644,8 @@ mod tests {
         assert_eq!(r.webhook_path, "/webhook/telegram"); // env not set → default
 
         // --- Scenario 7: allowed_users config wins over env; the separate
-        //     allow_all_users flag resolves independently (config → env →
-        //     auto-detect) and here falls through to the env var since the
-        //     config struct didn't set it explicitly ---
+        //     allow_all_users flag resolves independently (config → env → false)
+        //     and here comes from the env var ---
         std::env::set_var("TELEGRAM_ALLOW_ALL_USERS", "true");
         std::env::set_var("TELEGRAM_ALLOWED_USERS", "999"); // must be ignored — config list wins
         let cfg = TelegramConfig {
@@ -2759,8 +2664,8 @@ mod tests {
         assert!(r.allowed_users.is_empty());
         assert!(!r.allow_all_users);
 
-        // --- Scenario 9: non-empty list + no explicit flag → auto-detects
-        //     false (deny-all-except-list) ---
+        // --- Scenario 9: non-empty list + no explicit flag → false
+        //     (deny-all-except-list) ---
         let cfg = TelegramConfig {
             allowed_users: Some(vec!["176096071".into()]),
             ..Default::default()
@@ -3598,7 +3503,7 @@ command = "echo"
 
     #[test]
     fn load_config_missing_file_returns_error() {
-        let result = load_config(Path::new("/tmp/agent-broker-nonexistent.toml"));
+        let result = load_config_raw(Path::new("/tmp/agent-broker-nonexistent.toml"));
         assert!(result.is_err());
         assert!(result.unwrap_err().to_string().contains("failed to read"));
     }
@@ -3607,13 +3512,14 @@ command = "echo"
     fn load_config_from_file() {
         let mut tmp = tempfile::NamedTempFile::new().unwrap();
         write!(tmp, "{}", MINIMAL_TOML).unwrap();
-        let cfg = load_config(tmp.path()).unwrap();
+        let raw = load_config_raw(tmp.path()).unwrap();
+        let cfg = parse_config_str(&raw, "test").unwrap();
         assert_eq!(cfg.discord.unwrap().bot_token, "test-token");
     }
 
     #[tokio::test]
     async fn load_config_from_url_invalid_host() {
-        let result = load_config_from_url("https://invalid.test.example/config.toml").await;
+        let result = load_config_raw_from_url("https://invalid.test.example/config.toml").await;
         assert!(result.is_err());
         assert!(result
             .unwrap_err()
