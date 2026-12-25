@@ -82,6 +82,8 @@ let account = 'owner'
 let browserFailure = 0
 let filesFailure = false
 let folders = false
+let copies = false
+let refusedCopy: string | undefined
 let railListing = false
 let writable = false
 let refused: string | undefined
@@ -101,6 +103,7 @@ function respond(op: DriveOperation) {
         botStorageDocuments: enabled,
         ...(ownPlace ? { driveOwnPlace: true } : {}),
         ...(folders ? { driveFolders: true } : {}),
+        ...(copies ? { driveCopy: true } : {}),
       }
     case 'browser':
       return { available: true }
@@ -163,6 +166,7 @@ function respond(op: DriveOperation) {
         files: [{ ...file, trashedAt: '2026-01-03', purgeAfter: '2026-02-02' }],
       }
     case 'changeFile':
+    case 'copyFile':
     case 'trashFile':
     case 'restoreFile':
     case 'createFolder':
@@ -192,6 +196,8 @@ Object.assign(dom, {
       if (op.kind === 'files' && filesFailure)
         return { ok: false, status: 503, message: 'unavailable' }
       if (offline && op.kind === 'changeFile') return { ok: false, status: 0, message: 'offline' }
+      if (op.kind === 'copyFile' && op.id === refusedCopy)
+        return { ok: false, status: 409, message: refusal('storage_file_unavailable') }
       if (refused && op.kind === 'renameFolder')
         return { ok: false, status: 409, message: refusal(refused) }
       if (op.kind === 'files' && pendingFiles) return { ok: true, value: await pendingFiles }
@@ -325,6 +331,8 @@ afterEach(async () => {
   browserFailure = 0
   filesFailure = false
   folders = false
+  copies = false
+  refusedCopy = undefined
   railListing = false
   writable = false
   refused = undefined
@@ -685,6 +693,58 @@ test('copying an internal link grants no access and opening one fetches details 
   assert.equal(calls.filter((op) => op.kind === 'fileInfo').length, 1)
 })
 
+test('a file, a document and a whole folder are duplicated beside the original', async () => {
+  folders = true
+  copies = true
+  writable = true
+  await openRail()
+  await menu('Projects')
+  await pick('Duplicate')
+  const space = { scope: 'personal' }
+
+  assert.deepEqual(changes(), [
+    { kind: 'createFolder', target: space, folder: 'Projects (2)' },
+    { kind: 'createFolder', target: space, folder: 'Projects (2)/2026' },
+    { kind: 'copyFile', target: space, id: 'file', folder: 'Projects (2)/2026' },
+  ])
+  await menu('Draft')
+  await pick('Duplicate')
+  assert.deepEqual(
+    calls.flatMap((op) => (op.kind === 'create' ? [op.input] : [])),
+    [{ scope: 'personal', title: 'Copy of Draft', folder: '', template: true, content: '# One' }],
+  )
+  calls.length = 0
+  await click('Projects')
+  await click('2026')
+  await menu('Plan.pdf')
+  await pick('Duplicate')
+  assert.deepEqual(changes(), [
+    { kind: 'copyFile', target: space, id: 'file', folder: 'Projects/2026' },
+  ])
+  assert.deepEqual(messages, ['Done', 'Done', 'Done'])
+})
+
+test('a folder that is only partly copied names what stayed behind', async () => {
+  folders = true
+  copies = true
+  writable = true
+  refusedCopy = 'file'
+  await openRail()
+  await menu('Projects')
+  await pick('Duplicate')
+  assert.deepEqual(messages, ['Plan.pdf'])
+})
+
+test('without a server that copies, only documents are duplicated', async () => {
+  folders = true
+  writable = true
+  await openRail()
+  assert.ok(!(await menu('Projects')).includes('Duplicate'))
+  await act(async () => root.unmount())
+  await openRail()
+  assert.ok((await menu('Draft')).includes('Duplicate'))
+})
+
 test('a new folder is made in the open one, and a taken or invalid name is refused first', async () => {
   folders = true
   writable = true
@@ -745,6 +805,7 @@ test('a document keeps its text when renamed, and is archived at the sequence ju
     'Export Markdown (.md)',
     'Rename',
     'Move',
+    'Duplicate',
     'Share',
     'Archive',
   ])
