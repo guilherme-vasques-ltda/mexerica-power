@@ -48,7 +48,12 @@ class ProjectsState(private val source: ProjectsSource) {
         } catch (e: CancellationException) {
             throw e
         } catch (e: AgentChatApi.Conflict.Other) {
-            error = e.code
+            error = e.code.orEmpty()
+            // Opening it again after someone else's change starts from what they saved.
+            if (e.code == ProjectsContract.CHANGED) {
+                projects = runCatching { source.list() }.getOrElse { if (it is CancellationException) throw it; projects }
+                opened = named(opened?.id) ?: opened
+            }
             null
         } catch (e: Exception) {
             error = ""

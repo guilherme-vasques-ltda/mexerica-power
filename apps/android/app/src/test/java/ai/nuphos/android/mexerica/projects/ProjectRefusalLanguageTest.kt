@@ -22,19 +22,28 @@ import org.robolectric.annotation.Config
 class ProjectRefusalLanguageTest {
     @get:Rule val compose = createComposeRule()
 
-    private fun refuse(code: String, status: Int) {
-        val state = ProjectsState(object : ProjectsSource {
-            override suspend fun supported() = true
-            override suspend fun list() = emptyList<ServerProject>()
-            override suspend fun create(draft: ProjectDraft) = error("unused")
-            override suspend fun update(id: String, expectedRevision: Long, draft: ProjectDraft) = error("unused")
-            override suspend fun remove(id: String) = Unit
-            override suspend fun moveBot(sessionId: String, projectId: String?) =
-                throw AgentChatApi.Conflict.Other(code, SERVER_WORDS, status)
-            override suspend fun repositories() = emptyList<RepoChoice>()
-        })
+    private val mine = ServerProject("00000000-0000-4000-8000-000000000001", "Store", "Mexerica/store", emptyList(), "",
+        ProjectVisibility.Team, emptyList(), "me", true, 1)
+    private val theirs = mine.copy(name = "Shop", revision = 2)
+
+    private fun refusing(code: String?, status: Int) = ProjectsState(object : ProjectsSource {
+        override suspend fun supported() = true
+        override suspend fun list() = listOf(theirs)
+        override suspend fun create(draft: ProjectDraft) = error("unused")
+        override suspend fun update(id: String, expectedRevision: Long, draft: ProjectDraft) =
+            throw AgentChatApi.Conflict.Other(code, SERVER_WORDS, status)
+        override suspend fun remove(id: String) = Unit
+        override suspend fun moveBot(sessionId: String, projectId: String?) =
+            throw AgentChatApi.Conflict.Other(code, SERVER_WORDS, status)
+        override suspend fun repositories() = emptyList<RepoChoice>()
+    })
+
+    private fun show(state: ProjectsState) = compose.setContent { BotProjectSheet(MexericaHome("token", null, null, state)) {} }
+
+    private fun refuse(code: String?, status: Int) {
+        val state = refusing(code, status)
         assertEquals(false, runBlocking { state.moveBot("bot", "project") })
-        compose.setContent { BotProjectSheet(MexericaHome("token", null, null, state)) {} }
+        show(state)
     }
 
     private fun says(text: String) {
@@ -50,6 +59,22 @@ class ProjectRefusalLanguageTest {
     @Test fun anyOtherRefusal() {
         refuse("project_not_found", 404)
         says("Não foi possível salvar. Tente de novo.")
+    }
+
+    @Test fun aRefusalWithoutACode() {
+        refuse(null, 502)
+        says("Não foi possível salvar. Tente de novo.")
+    }
+
+    @Test fun aProjectSomeoneElseChangedIsReadAgain() {
+        val state = refusing("project_changed", 409)
+        state.opened = mine
+        state.editing = mine
+        assertEquals(null, runBlocking { state.save(mine, ProjectDraft.of(mine)) })
+        assertEquals(theirs, state.opened)
+        assertEquals("What was typed stays on screen", mine, state.editing)
+        show(state)
+        says("Outra pessoa alterou este projeto. Abra de novo para conferir as mudanças antes de salvar.")
     }
 
     private companion object {

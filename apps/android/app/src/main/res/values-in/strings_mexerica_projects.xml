@@ -4,6 +4,7 @@
     <string name="mexerica_projects_title">Proyek</string>
     <string name="mexerica_projects_leave">Keluar dari proyek</string>
     <string name="mexerica_projects_failed">Tidak dapat menyimpan. Coba lagi.</string>
+    <string name="mexerica_projects_changed">Orang lain mengubah proyek ini. Buka lagi untuk melihat perubahannya sebelum menyimpan.</string>
     <string name="mexerica_projects_empty">Belum ada proyek. Proyek mengumpulkan repositori GitHub tim, masing-masing dengan satu branch, beserta instruksi untuk setiap pekerjaan.</string>
     <plurals name="mexerica_projects_repos_count">
         <item quantity="one">%1$d repositori</item>
