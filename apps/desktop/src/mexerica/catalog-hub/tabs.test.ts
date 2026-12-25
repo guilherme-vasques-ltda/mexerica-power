@@ -21,6 +21,7 @@ test('old and new addresses each open their own Catalog tab', () => {
   assert.equal(tabAt('connectors'), 'team.integrations')
   assert.equal(tabAt('settings/integrations'), 'team.integrations')
   assert.equal(tabAt('plugins'), 'team.plugins')
+  assert.equal(tabAt('device-apps'), 'team.deviceApps')
   assert.equal(tabAt('marketplace'), 'team.marketplace')
   assert.equal(tabAt('mail'), null)
   assert.equal(catalogTabOf('team.accounts'), 'team.integrations')
@@ -28,6 +29,7 @@ test('old and new addresses each open their own Catalog tab', () => {
 
 test('every Catalog tab opens as a full main page, so the tabs stay in place', () => {
   assert.ok(isTeamManagementKey('team.marketplace'))
+  assert.ok(isTeamManagementKey('team.deviceApps'))
   for (const tab of [...CATALOG_TABS, 'team.accounts']) assert.ok(isFullWidthTeamPage(tab), tab)
 })
 
