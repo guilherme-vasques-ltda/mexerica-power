@@ -72,6 +72,8 @@ final class CarPlayCall {
         }
     }
 
+    var started: Bool { opening != nil }
+
     /// The voice screen is shown: the call may open.
     func start() {
         guard opening == nil, !over else { return }
