@@ -1,5 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 /* eslint-disable max-lines -- Keep the local attachment alongside its existing message. */
+import clsx from 'clsx'
 import { AlarmClock, Loader2 } from 'lucide-react'
 import { Fragment, useContext, useMemo } from 'react'
 
@@ -197,13 +198,17 @@ function MessageList({
         <div
           // Read by SessionFindBar: part of the conversation is not in the DOM.
           data-earlier-messages
-          className="flex items-center justify-center gap-2 py-1 text-[11.5px] text-tertiary"
+          className={clsx(
+            'flex items-center justify-center py-1 text-[11.5px] text-tertiary',
+            // A search result reads them from further down: it says so there too.
+            tab.loadingEarlier && 'pointer-events-none sticky top-0 z-10',
+          )}
         >
           {tab.loadingEarlier ? (
-            <>
+            <span className="flex items-center gap-2 rounded-full bg-agentCanvas px-2">
               <Loader2 className="h-3 w-3 animate-spin" />
               {t('Loading earlier messages…')}
-            </>
+            </span>
           ) : (
             <button
               type="button"

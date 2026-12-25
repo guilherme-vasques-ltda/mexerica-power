@@ -1,8 +1,11 @@
 // Original clean-room implementation for Mexerica (MEP-898).
-import { useEffect, useRef, useSyncExternalStore } from 'react'
+import { useEffect, useSyncExternalStore } from 'react'
 
 import { locateChatTarget } from '../../components/agent/panel/chatTarget'
 import { openChannelAtPost } from '../../components/channels/postJump'
+import { toast } from '../../components/ui/toast'
+import { t } from '../../i18n'
+import { messageGoneInChatText } from '../notification-target/texts'
 
 import {
   clearPendingMessageReveal,
@@ -46,31 +49,37 @@ function centerOnceStill(root: HTMLElement | null, reveal: MessageRevealTarget):
   setTimeout(() => over.abort(), SETTLE_MS)
 }
 
+/** Its place is loaded and it is not there. One loaded with nothing to show, or newer than what is loaded, is not gone. */
+function missing(tab: Tab | undefined, { messageId, messageIndex }: MessageRevealTarget) {
+  return (
+    tab !== undefined &&
+    messageIndex < (tab.historyBaseIndex ?? 0) + tab.messages.length &&
+    !tab.messages.some((message) => message.id === messageId)
+  )
+}
+
 export function useSearchMessageReveal(acc: {
   activeTab: Tab | null | undefined
   tabsRef: RefObject<Tab[]>
   panelRootRef: RefObject<HTMLElement | null>
-  loadEarlierMessages: (tabId: string) => Promise<void>
+  loadEarlierMessages: (tabId: string, limit?: number) => Promise<void>
 }): void {
   const { activeTab, tabsRef, panelRootRef, loadEarlierMessages } = acc
   const target = useSyncExternalStore(subscribeMessageReveal, getPendingMessageReveal)
-  const inFlightRef = useRef<string | null>(null)
 
   useEffect(() => {
     const currentTarget = target
 
     if (!currentTarget || currentTarget.conversationKind !== 'agent') return
     if (activeTab?.sessionId !== currentTarget.sessionId) return
-    const key = `${currentTarget.sessionId}:${currentTarget.messageId}:${currentTarget.toolCallId ?? ''}`
-
-    if (inFlightRef.current === key) return
-    inFlightRef.current = key
     let cancelled = false
 
     async function run(reveal: MessageRevealTarget) {
+      const openTab = () => tabsRef.current.find((tab) => tab.sessionId === reveal.sessionId)
       const outcome = await revealAgentConversationMessage({
         target: reveal,
-        getActiveTab: () => tabsRef.current.find((tab) => tab.sessionId === reveal.sessionId),
+        // Nobody waits for it once another conversation is on screen.
+        getActiveTab: () => (cancelled ? undefined : openTab()),
         loadEarlierMessages,
         locateMessage: () => locateReveal(panelRootRef.current, reveal),
       })
@@ -95,11 +104,12 @@ export function useSearchMessageReveal(acc: {
         }
       }
       clearPendingMessageReveal(reveal.sessionId, reveal.messageId)
+      if (outcome === 'failed')
+        toast.error(t("Couldn't load older messages"), t('Check your connection and try again.'))
+      else if (missing(openTab(), reveal)) toast.info(messageGoneInChatText())
     }
 
-    void run(currentTarget).finally(() => {
-      if (inFlightRef.current === key) inFlightRef.current = null
-    })
+    void run(currentTarget)
 
     return () => {
       cancelled = true

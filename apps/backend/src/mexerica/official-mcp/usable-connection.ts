@@ -1,12 +1,13 @@
 import { ObjectId } from 'mongodb'
 
-import { isBot, isLiveBotOf } from '@/lib/agent/db/read-state'
+import { isLiveBotOf } from '@/lib/agent/db/read-state'
 import { getTeamMembership } from '@/lib/identity'
 
 import { botSourceOf } from '../bot-topics/bot-source'
 
 import { eraseWhere } from './connections'
 import { closeConnection } from './grants'
+import { accountGate } from './kept-accounts'
 import { stillMember } from './membership'
 import { officialMcpProvider } from './providers'
 import { officialMcpConnections } from './store'
@@ -65,11 +66,10 @@ export async function usableConnection(
   }
   const source = await (deps.source ?? botSourceOf)(agent.sessionId)
 
-  if (!source || source.userId !== owner) return null
-  const bot = isBot(source) ? source.sessionId : null
-
-  if (bot && !connection.botIds.includes(bot)) return null
-
+  if (!source || source.userId !== owner || !(await accountGate(source))(connection)) return null
   // A topic reads what its Bot reads, less the Studio, which stays in the Bot's own conversation.
-  return { connection, bot, liveBot: !source.topic && isLiveBotOf(source, owner, teamId) }
+  const liveBot = !source.topic && isLiveBotOf(source, owner, teamId)
+
+  // The choice for the provider is the Bot's, or the one a Task brought from its Bot.
+  return { connection, chooser: source.sessionId, liveBot }
 }

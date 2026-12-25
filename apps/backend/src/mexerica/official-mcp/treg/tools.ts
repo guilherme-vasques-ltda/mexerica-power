@@ -184,12 +184,10 @@ async function runPaid(ctx: PreviewToolContext, raw: unknown, deps: TregToolDeps
       )
     }
     // What a paid tool does is not classified, so a Bot limited to reading does not run one.
-    if (usable.bot) {
-      await (deps.policy ?? enforceConfiguredConnectionPolicy)(
-        { teamId: ctx.teamId, botId: usable.bot, connection: 'official-mcp:treg' },
-        { effects: null, verified: true },
-      )
-    }
+    await (deps.policy ?? enforceConfiguredConnectionPolicy)(
+      { teamId: ctx.teamId, botId: usable.chooser, connection: 'official-mcp:treg' },
+      { effects: null, verified: true },
+    )
 
     return usable.connection
   }

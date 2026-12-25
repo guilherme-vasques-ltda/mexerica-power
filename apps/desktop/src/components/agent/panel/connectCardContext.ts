@@ -13,8 +13,9 @@ export type ConnectCardContextValue = {
   /**
    * A card says what it asked, to find its open request when the ids differ.
    * Without one it is a plain message, as when a failed one is sent again.
+   * False when nothing was sent; a card that must say so waits for the answer.
    */
-  send: (text: string, card?: DecisionCardRef) => boolean | void
+  send: (text: string, card?: DecisionCardRef) => boolean | void | Promise<boolean>
   /** Answers a card's question: the server wakes the agent that asked it; no message is sent. */
   answer?: (answer: DecisionAnswer, card: DecisionCardRef) => boolean | void | Promise<boolean>
   /** Where a card's answer that could not be sent waits, for its form to open with. */

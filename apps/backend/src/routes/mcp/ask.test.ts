@@ -8,6 +8,7 @@ import { useAgentDb } from '@/lib/test/doubles/agent-db'
 import { useAutoModeStore } from '@/lib/test/doubles/auto-mode-store'
 import { useClaimOrEnqueue } from '@/lib/test/doubles/claim-or-enqueue'
 import { useConversationComputer } from '@/lib/test/doubles/conversation-computer'
+import { useDb } from '@/lib/test/doubles/db'
 import { useDecisionAnswer } from '@/lib/test/doubles/decision-answer'
 import { useIdentity } from '@/lib/test/doubles/identity'
 import { useAgentRunStore } from '@/lib/test/doubles/agent-run-store'
@@ -46,6 +47,7 @@ let refuseRun: AppError | undefined
 let carried: PendingUserMessage[]
 let requeued: { carried: PendingUserMessage[]; queued?: PendingUserMessage }[]
 
+useDb({ db: (() => ({ collection: () => ({ updateOne: () => Promise.resolve() }) })) as never })
 useIdentity({ getTeamMembership: async () => ({ role: 'MEMBER' }) as never })
 useMessageAttribution({
   createMessageMetadata: async (userId, _source, _device, cliToken) =>

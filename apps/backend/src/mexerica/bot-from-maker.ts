@@ -5,22 +5,46 @@ import { noConversationCredentials } from '@/lib/agent/db/credential-access'
 import { credentialSourceOf } from '@/lib/agent/db/credential-source'
 
 import { inheritConnectionPolicies } from './connection-policy-store'
+import { copyGrants } from './held-grants'
+import { keepAccounts } from './official-mcp/kept-accounts'
+import { projectIdOf } from './projects/github-scope'
+import { holdToProject } from './projects/held-limit'
 import { reservedObserver } from './reserved-bots/caller'
 
 import type { NewBot } from '@/lib/agent/bots'
 import type { AgentCredentialAccess } from '@/lib/agent/db'
+import type { CredentialSource } from '@/lib/agent/db/credential-source'
 
-/** A Bot an agent makes starts with that agent's connection choices. */
+/**
+ * What the maker has outside its selection: its choices for each connection, packs and accounts,
+ * and the project that limits the repositories of `agentId`, the conversation the agent works in.
+ */
+async function passOn(
+  maker: CredentialSource,
+  agentId: string,
+  sessionId: string,
+  userId: string,
+  teamId: string,
+) {
+  await inheritConnectionPolicies(teamId, maker.sessionId, sessionId, userId)
+  await copyGrants(maker, sessionId, { teamId, userId })
+  const project = await projectIdOf(agentId)
+
+  if (project) await holdToProject({ sessionId, teamId, userId, projectId: project.projectId })
+}
+
+/** A Bot an agent makes starts with that agent's connection choices and project limit. */
 export async function createBotFromMaker(
-  maker: { sessionId: string } | null | undefined,
+  maker: CredentialSource | null | undefined,
   userId: string,
   teamId: string,
   bypass: boolean,
   bot: NewBot,
+  agentId = maker?.sessionId ?? '',
 ) {
   const sessionId = randomUUID()
 
-  if (maker) await inheritConnectionPolicies(teamId, maker.sessionId, sessionId, userId)
+  if (maker) await passOn(maker, agentId, sessionId, userId, teamId)
 
   return createBot(userId, teamId, bypass, bot, sessionId)
 }
@@ -52,7 +76,7 @@ export async function createBotForCaller(
   if (caller === null) return createBot(userId, teamId, true, bot)
   const { maker, credentialAccess = null } = await makerOf(caller, userId, teamId)
 
-  return createBotFromMaker(maker, userId, teamId, false, { ...bot, credentialAccess })
+  return createBotFromMaker(maker, userId, teamId, false, { ...bot, credentialAccess }, caller)
 }
 
 /**
@@ -67,7 +91,8 @@ export async function openedByAgent(
   const { sessionId, userId, teamId } = conversation
   const { maker, credentialAccess } = await makerOf(caller, userId, teamId)
 
-  if (maker) await inheritConnectionPolicies(teamId, maker.sessionId, sessionId, userId)
+  if (maker) await passOn(maker, caller, sessionId, userId, teamId)
+  else await keepAccounts(conversation, [])
 
   return { credentialAccess }
 }

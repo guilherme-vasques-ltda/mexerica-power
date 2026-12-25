@@ -6,7 +6,8 @@ name: Mexerica Windows teste
 # the installed app and proves the main window comes up without a main-process
 # error for ~20 s, like abrir-app.mjs proves on macOS/Linux. Nothing is
 # published and nothing is signed; the installer and logs are kept as artifacts.
-# Manual dispatch (also from a PR branch) or a PR that touches the desktop, beyond its tests.
+# It runs on main once a day, on a PR that changes what the installer is packed from, and by
+# hand, also from a PR branch.
 #
 # The installer is packed at the fastest level, not the one of a release: what is proved
 # here is that it installs and opens. node-pty takes one to two minutes to compile, so its
@@ -18,6 +19,8 @@ name: Mexerica Windows teste
 # main's. Only this test reads that cache: a release never ships a binary from it.
 on:
   workflow_dispatch: {}
+  schedule:
+    - cron: '47 5 * * *'
   push:
     branches: [main]
     paths:
@@ -28,17 +31,20 @@ on:
   pull_request:
     branches: [main]
     paths:
-      - 'apps/desktop/**'
-      - '!apps/desktop/**/*.test.*'
-      - '!apps/desktop/test-fixtures/**'
-      - 'brand/**'
+      - 'apps/desktop/package.json'
+      - 'apps/desktop/pnpm-lock.yaml'
+      - 'apps/desktop/vite.config.ts'
+      - 'apps/desktop/build/**'
+      - 'apps/desktop/patches/**'
+      - 'apps/desktop/local-runtime/prepare.mjs'
+      - 'brand/desktop-builder.mjs'
       - 'apps/runtime/openab/**'
-      - 'apps/runtime/image/**'
       - '.github/workflows/mexerica-windows-teste.yml'
 
 concurrency:
   group: mexerica-windows-teste-${{ github.ref }}
-  cancel-in-progress: true
+  # A round on main fills the cache of openab that every PR reads: let it finish.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read

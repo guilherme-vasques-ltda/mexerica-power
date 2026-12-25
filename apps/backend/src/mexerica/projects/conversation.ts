@@ -9,6 +9,7 @@ import { isFirstTurn } from '@/routes/agent/chat-permission-mode'
 import { canSeeProject } from './access'
 import { placeNewTaskInGroup } from './area'
 import { isProjectBot, projectBotProtected } from './bot-marker'
+import { releaseFromProject } from './held-limit'
 import { PROJECT_ID } from './schema'
 import { mongoProjectStore } from './store'
 
@@ -109,6 +110,7 @@ export async function moveBot(move: BotMove, store: ProjectStore = mongoProjectS
       { sessionId, teamId },
       { $unset: { mexericaProjectId: '' } },
     )
+    await releaseFromProject(sessionId, teamId)
 
     return
   }
@@ -126,4 +128,5 @@ export async function moveBot(move: BotMove, store: ProjectStore = mongoProjectS
     { sessionId, teamId },
     { $set: { mexericaProjectId: projectId } },
   )
+  await releaseFromProject(sessionId, teamId)
 }

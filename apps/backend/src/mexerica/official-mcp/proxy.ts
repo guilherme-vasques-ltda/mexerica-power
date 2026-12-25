@@ -90,9 +90,9 @@ export function createOfficialMcpProxyHandler(deps: OfficialProxyDeps = {}) {
 
     if (check) {
       if (!check.allowed) return refused(check.id, provider.refusalHint)
-      if (check.calls > 0 && usable.bot && !check.studio) {
+      if (check.calls > 0 && !check.studio) {
         await enforceConfiguredConnectionPolicy(
-          { teamId, botId: usable.bot, connection: `official-mcp:${provider.id}` },
+          { teamId, botId: usable.chooser, connection: `official-mcp:${provider.id}` },
           { effects: check.writes ? ['create', 'edit'] : ['read'], verified: true },
         )
       }
@@ -161,18 +161,17 @@ export function createOfficialMcpProxyHandler(deps: OfficialProxyDeps = {}) {
 
       if (
         !current?.liveBot ||
-        !current.bot ||
-        current.bot !== usable.bot ||
+        current.chooser !== usable.chooser ||
         !current.connection.scopes.includes(check.studio.scope)
       )
         return refused(null)
       await enforceConfiguredConnectionPolicy(
-        { teamId, botId: current.bot, connection: 'official-mcp:titanos' },
+        { teamId, botId: current.chooser, connection: 'official-mcp:titanos' },
         { effects: ['read'], verified: true },
       )
       logEvent('info', 'titanos.studio.read', {
         teamId,
-        botId: usable.bot,
+        botId: usable.chooser,
         connection: usable.connection._id.toHexString(),
         operation: check.studio.name,
       })
