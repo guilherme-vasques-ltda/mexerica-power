@@ -309,6 +309,15 @@ private final class SkybergaGuard {
         return (target == 0 || target == Int64(owner)) && hudAt(input.location)
     }
 
+    /// macOS sometimes draws the pointer in a window of its own, over everything and always under the
+    /// click. Only the system's counts: a program of this person could be signalled.
+    func isPointer(_ window: [String: Any]) -> Bool {
+        guard window[kCGWindowLayer as String] as? Int == Int(CGWindowLevelForKey(.cursorWindow)),
+              let pid = window[kCGWindowOwnerPID as String] as? pid_t, pid > 1
+        else { return false }
+        return kill(pid, 0) != 0 && errno == EPERM
+    }
+
     func hudAt(_ point: CGPoint) -> Bool {
         guard let hud, hud.bounds.contains(point),
               let windows = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements],
@@ -318,7 +327,7 @@ private final class SkybergaGuard {
         for window in windows {
             guard let bounds = window[kCGWindowBounds as String] as? NSDictionary,
                   let rect = CGRect(dictionaryRepresentation: bounds),
-                  rect.contains(point)
+                  rect.contains(point), !isPointer(window)
             else { continue }
             return window[kCGWindowNumber as String] as? CGWindowID == hud.windowId &&
                 window[kCGWindowOwnerPID as String] as? pid_t == owner
