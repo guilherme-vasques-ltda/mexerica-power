@@ -1,0 +1,14 @@
+<resources>
+    <string name="mexerica_live_voice_and_pace">Suara dan tempo</string>
+    <string name="mexerica_live_pace">Tempo bicara</string>
+    <string name="mexerica_live_pace_gemini">Di Gemini, tempo bicara tidak dapat diubah.</string>
+    <string name="mexerica_live_pace_changing">Mengubah tempo bicara…</string>
+    <string name="mexerica_live_pace_refused">Tempo tidak berubah. Panggilan tetap berjalan.</string>
+    <string name="mexerica_live_pace_not_kept">Tempo berubah pada panggilan ini, tetapi tidak disimpan untuk panggilan berikutnya.</string>
+    <string name="mexerica_live_pace_kept">Juga berlaku untuk panggilan berikutnya dengan Bot ini.</string>
+    <string name="mexerica_live_pace_once">Hanya untuk panggilan ini.</string>
+    <string name="mexerica_live_voice_next_bot">Berlaku mulai panggilan berikutnya dengan Bot ini.</string>
+    <string name="mexerica_live_voice_next_usual">Berlaku mulai panggilan berikutnya. Ini suara Anda yang biasa, jadi Bot tanpa suara sendiri juga ikut berubah.</string>
+    <string name="mexerica_live_voice_not_saved">Tidak dapat menyimpan suara</string>
+    <string name="mexerica_live_voices_failed">Tidak dapat memuat suara</string>
+</resources>

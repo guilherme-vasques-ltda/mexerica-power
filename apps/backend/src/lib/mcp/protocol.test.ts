@@ -33,6 +33,10 @@ describe('handleMcpMessage', () => {
     expect(result.protocolVersion).toBe('2025-06-18')
     expect(result.capabilities.tools).toBeDefined()
     expect(result.serverInfo.name).toBe('nuphos-agent')
+    expect(result.instructions).toContain('bot: true')
+    expect(result.instructions).toContain('parent_session_id')
+    expect(result.instructions).toContain('wait: false to get the job’s session_id')
+    expect(result.instructions).toContain('job’s own session_id with nuphos_check')
   })
 
   test('tools/list returns exactly the advertised tools', async () => {
@@ -97,7 +101,18 @@ describe('handleMcpMessage', () => {
 
     expect(result.isError).toBeUndefined()
     expect(result.structuredContent.agent).toBe('nuphos-agent')
-    expect(Array.isArray(result.structuredContent.supported_task_types)).toBe(true)
+    expect(result.structuredContent.description).toContain('Mexerica Bots take on jobs')
+    expect(result.structuredContent.description).toContain('requests that need your input')
+    expect(result.structuredContent.supported_task_types).toEqual([
+      'infrastructure-provisioning',
+      'kubernetes-operations',
+      'deployment-debugging',
+      'cloud-account-management',
+      'general-question',
+      'research-and-summary',
+      'planning',
+      'writing-and-editing',
+    ])
   })
 
   test('tools/call on an unknown tool is an MCP tool error, not a protocol error', async () => {

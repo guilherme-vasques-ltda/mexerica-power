@@ -25,6 +25,8 @@ const NOTICE: Partial<Record<Notice, SkyKey>> = {
     'Find opened. Type the search term yourself; Skyberga did not write it.',
   request_too_long:
     'Your request went past 15 seconds, so Skyberga did not send it. Check the text in the box and send it yourself.',
+  request_unsure:
+    'Skyberga may not have heard all of it, so it did not send it. Check the text in the box and send it yourself.',
   request_missed: 'Skyberga heard its name but no request. Say “Skyberga” again and what you want.',
   voice_unavailable: 'Voice input is unavailable right now.',
   voice_local_unavailable: 'Voice input is unavailable right now.',
