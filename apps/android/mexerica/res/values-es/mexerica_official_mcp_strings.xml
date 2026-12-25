@@ -34,6 +34,7 @@
     <string name="mexerica_official_mcp_text_rankagents">Análisis y rankings de herramientas de IA. Solo lectura.</string>
     <string name="mexerica_official_mcp_text_bling">Productos, stock, pedidos, facturas y cuentas en Bling. Solo lectura.</string>
     <string name="mexerica_official_mcp_text_monid">Catálogo de herramientas, precios y saldo en Monid. Solo lectura.</string>
+    <string name="mexerica_official_mcp_text_clerk">Las aplicaciones de tu espacio de trabajo de Clerk. Solo lectura.</string>
     <string name="mexerica_official_mcp_text_trello">Muestra los tableros de los espacios de trabajo de Trello que elijas. Solo lectura.</string>
     <string name="mexerica_official_mcp_off">Aún no está activado</string>
     <string name="mexerica_official_mcp_ask">Quien administra este servidor todavía tiene que activar %1$s. Copia la solicitud y envíasela. Después, inicias sesión aquí con tu propia cuenta.</string>

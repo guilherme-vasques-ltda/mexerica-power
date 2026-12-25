@@ -12,6 +12,7 @@ export type OfficialMcpProviderId =
   | 'rankagents'
   | 'bling'
   | 'monid'
+  | 'clerk'
   | 'trello'
 
 export type OfficialMcpProvider = {
@@ -59,6 +60,11 @@ export type OfficialMcpProvider = {
    * own port, and so its own registered client.
    */
   loopback?: true
+  /**
+   * The provider keeps a client to the scopes named when it registers, and gives one that names
+   * none a default set it does not publish. So the scopes above are sent at registration too.
+   */
+  registersScopes?: true
   /**
    * The apps already connect this service another way: it is offered only where the server names it,
    * and stays out of the list until then, so nobody sees the service twice.

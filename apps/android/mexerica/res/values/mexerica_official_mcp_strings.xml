@@ -13,6 +13,7 @@
     <string name="mexerica_official_mcp_text_rankagents">Reviews and rankings of AI tools. Read only.</string>
     <string name="mexerica_official_mcp_text_bling">Products, stock, orders, invoices and bills in Bling. Read only.</string>
     <string name="mexerica_official_mcp_text_monid">Tool catalog, prices and balance in Monid. Read only.</string>
+    <string name="mexerica_official_mcp_text_clerk">The applications in your Clerk workspace. Read only.</string>
     <string name="mexerica_official_mcp_text_trello">Lists the boards in the Trello workspaces you choose. Read only.</string>
     <string name="mexerica_official_mcp_unavailable">Not available on this server yet</string>
     <string name="mexerica_official_mcp_reconnect">Sign in again</string>

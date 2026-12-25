@@ -19,6 +19,7 @@ Os arquivos são locais: o cartão não busca imagem na rede. Os PNG foram reduz
 | Himetrica     | Ícone do site, reduzido      | https://www.himetrica.com (`/apple-touch-icon.png`)                                                                       | Marca da Himetrica. Usada só para identificar o serviço conectado    |
 | Dinzo         | Ícone do site, reduzido      | https://dinzo.com.br (`/favicon.ico`, imagem de 256 × 256)                                                                | Marca do Dinzo. Usada só para identificar o serviço conectado        |
 | Monid         | Ícone oficial, reduzido      | https://github.com/monid-ai/plugins (`plugins/monid/assets/icon.png`)                                                     | Marca do Monid. Usada só para identificar o serviço conectado        |
+| Clerk         | Símbolo oficial, reduzido    | https://clerk.com/brand-assets (`/v2/downloads/symbol-primary.png`, 23/12/2026)                                           | Marca da Clerk. Usada só para identificar o serviço conectado        |
 | Keepa         | Ícone do site, reduzido      | https://keepa.com (`/cdn/android-chrome-192x192.png`)                                                                     | Marca da Keepa. Usada só para identificar o serviço conectado        |
 | Trello        | Ícone oficial, na cor padrão | Pacote `@atlaskit/logo` 23.4.1 da Atlassian (`dist/esm/artifacts/logo-components/trello/icon.js`, Apache-2.0)             | Marca da Atlassian. Usada só para identificar o serviço conectado    |
 

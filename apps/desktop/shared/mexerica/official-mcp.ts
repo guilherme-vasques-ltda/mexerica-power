@@ -16,6 +16,7 @@ export const OFFICIAL_MCP_IDS = [
   'rankagents',
   'bling',
   'monid',
+  'clerk',
   'trello',
 ] as const
 
@@ -64,6 +65,7 @@ const NAMES: Record<OfficialMcpId, string> = {
   rankagents: 'Rank Agents',
   bling: 'Bling',
   monid: 'Monid',
+  clerk: 'Clerk',
   trello: 'Trello',
 }
 
@@ -72,7 +74,13 @@ export const officialMcpName = (id: OfficialMcpId): string => NAMES[id]
 
 /** The Connectors grid's category for each card (ids of `catalog-categories.ts`). */
 export type OfficialMcpCategory =
-  'sales' | 'social' | 'finance' | 'media' | 'research' | 'project-management'
+  | 'sales'
+  | 'social'
+  | 'finance'
+  | 'media'
+  | 'research'
+  | 'infrastructure'
+  | 'project-management'
 
 const CATEGORY: Record<OfficialMcpId, OfficialMcpCategory> = {
   titanos: 'sales',
@@ -88,6 +96,7 @@ const CATEGORY: Record<OfficialMcpId, OfficialMcpCategory> = {
   rankagents: 'research',
   bling: 'sales',
   monid: 'research',
+  clerk: 'infrastructure',
   trello: 'project-management',
 }
 
@@ -222,6 +231,7 @@ const AUTHORIZE_HOST: Record<Exclude<OfficialMcpId, 'keepa'>, string> = {
   rankagents: 'rankagents.app',
   bling: 'mcp.bling.com.br',
   monid: 'clerk.app.monid.ai',
+  clerk: 'clerk.clerk.com',
   trello: 'auth.atlassian.com',
 }
 
