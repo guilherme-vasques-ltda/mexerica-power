@@ -59,6 +59,7 @@ export const GN: Record<MessageKey, string> = {
   dropFilesHint: 'Epoi ápe {n} archivo peve',
   dropFilesSub: 'Ta’anga, video, PDF térã documento — eñe’ẽ hese @img1, @arq1… rupive',
   maxFilesReached: 'Oñeg̃uahẽma {n} archivo límite peteĩ ñe’ẽme.',
+  unsentElsewhere: 'Ne marandu noñemondói. Eipe’a “{name}” ereguereko jey hag̃ua.',
   insertTagHint: 'Eclic emoinge haguã {tag} ñe’ẽme',
   downloadsTitle: 'Pytyvõhára archivo-kuéra',
   downloadFile: 'Emboguejy',

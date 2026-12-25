@@ -19,7 +19,14 @@ const CORS = {
 }
 
 type Reply = { id?: number; result?: unknown; error?: { message: string } }
-type PanelState = { chat?: string; box?: string; files: string[]; shown: number; send?: string }
+type PanelState = {
+  chat?: string
+  box?: string
+  files: string[]
+  shown: number
+  send?: string
+  notice: string
+}
 type Gate = { promise: Promise<void>; resolve: () => void }
 
 describe.skipIf(!chromePath)('a message that never left the side panel', () => {
@@ -37,6 +44,9 @@ describe.skipIf(!chromePath)('a message that never left the side panel', () => {
   let held: Record<string, Gate> = {}
   let uploading = false
   let failing = ''
+  let refused = ''
+  /** Every request, as `<method> <account><path>`. */
+  let asked: string[] = []
   /** What reached the server: the chat and the text of each message. */
   let sent: string[] = []
 
@@ -85,12 +95,13 @@ describe.skipIf(!chromePath)('a message that never left the side panel', () => {
         files: [...document.querySelectorAll('.tray-pill--file > span:not(.tray-size)')].map((f) => f.textContent),
         shown: document.querySelectorAll('.msg-bubble').length,
         send: document.getElementById('btn-send')?.title,
+        notice: [...document.querySelectorAll('#error-banner[role=alert]:not([hidden])')].map((b) => b.textContent).join(),
       };`,
     )
 
   const waitFor = async (ready: (now: PanelState) => boolean): Promise<PanelState> => {
     const end = Date.now() + 4000
-    let now: PanelState = { files: [], shown: 0 }
+    let now: PanelState = { files: [], shown: 0, notice: '' }
 
     while (Date.now() < end) {
       now = await state().catch(() => now)
@@ -168,15 +179,25 @@ describe.skipIf(!chromePath)('a message that never left the side panel', () => {
     }
     if (request.method === 'OPTIONS') return new Response(null, { headers: CORS })
     if (pathname === '/put') uploading = true
-    const step = Object.keys(held).find((path) => pathname.endsWith(path))
+    const account = request.headers.get('authorization')?.slice('Bearer '.length) ?? ''
+    const path = account + pathname
+    const step = Object.keys(held).find((end) => path.endsWith(end))
 
+    asked.push(`${request.method} ${path}`)
     if (step) await held[step]!.promise
-    if (failing && pathname.endsWith(failing)) return json({}, 500)
+    if (failing && path.endsWith(failing)) return json({}, 500)
+    if (refused && path.endsWith(refused)) return json({}, 401)
     if (pathname === '/put') return new Response('', { headers: CORS })
     if (pathname.endsWith('/file-transfers')) {
+      const { files } = (await request.json()) as { files: { fileName: string }[] }
+
       return json({
         groupId: 'g',
-        files: [{ id: 'f', fileName: 'a.txt', uploadUrl: `${origin}/put` }],
+        files: files.map(({ fileName }) => ({
+          id: fileName,
+          fileName,
+          uploadUrl: `${origin}/put`,
+        })),
       })
     }
     if (pathname.endsWith('/finalize')) {
@@ -284,6 +305,8 @@ describe.skipIf(!chromePath)('a message that never left the side panel', () => {
     hold('/put')
     uploading = false
     failing = ''
+    refused = ''
+    asked = []
     sent = []
     await evaluate(
       blank,
@@ -304,6 +327,7 @@ describe.skipIf(!chromePath)('a message that never left the side panel', () => {
     await send('Target.closeTarget', { targetId: panelTarget })
   })
 
+  const waitsIn = (name: string) => `Your message was not sent. Open “${name}” to get it back.`
   const backInBox = { box: 'for A', files: ['a.txt'], shown: 0, send: 'Send' }
 
   test('Stop during the upload puts it back at once, and it can be sent again once', async () => {
@@ -333,7 +357,7 @@ describe.skipIf(!chromePath)('a message that never left the side panel', () => {
     20_000,
   )
 
-  test('the page in use comes back too, and not for another account', async () => {
+  test('the page in use comes back too, and the next sign-in starts without it', async () => {
     const { targetId } = await send<{ targetId: string }>('Target.createTarget', {
       url: `${server.url.origin}/site`,
     })
@@ -384,7 +408,7 @@ describe.skipIf(!chromePath)('a message that never left the side panel', () => {
     })
   }, 20_000)
 
-  const doubleClickSend = async () => {
+  const doubleClickSend = async (pause = 80) => {
     const [x, y] = await evaluate<[number, number]>(
       panel,
       `const box = document.getElementById('btn-send').getBoundingClientRect();
@@ -397,8 +421,9 @@ describe.skipIf(!chromePath)('a message that never left the side panel', () => {
 
         await send('Input.dispatchMouseEvent', event, panel)
       }
-      await Bun.sleep(80)
+      if (clickCount === 1) await Bun.sleep(pause)
     }
+    await Bun.sleep(80)
   }
 
   test('a double click on Stop does not send it', async () => {
@@ -409,11 +434,61 @@ describe.skipIf(!chromePath)('a message that never left the side panel', () => {
     expect(sent).toEqual([])
   }, 20_000)
 
-  test('a double click on Send puts it back', async () => {
+  test('a double click on Send sends it once', async () => {
     await attach('a.txt')
     await type('for A')
     await doubleClickSend()
-    expect(await state()).toMatchObject(backInBox)
+    expect(await state()).toMatchObject({ box: '', send: 'Stop' })
+    await finishUpload()
+    await waitFor((now) => now.shown === 1 && now.send === 'Send')
+    expect(sent).toEqual(['A: for A'])
+  }, 20_000)
+
+  test('Stop right after Send works, also when Chrome counts both as a double click', async () => {
+    await attach('a.txt')
+    await type('for A')
+    await doubleClickSend(450)
+    expect(await waitFor((now) => now.box !== '')).toMatchObject(backInBox)
+    await finishUpload()
+    expect(sent).toEqual([])
+  }, 20_000)
+
+  test('a label in the text still names its own file after the return', async () => {
+    await attach('a.txt')
+    await type('read @arq1')
+    await press('btn-send')
+    while (!uploading) await Bun.sleep(10)
+    await attach('b.txt')
+    await type('then @arq1')
+    await press('btn-send')
+    expect(await waitFor((now) => now.files.length === 2)).toMatchObject({
+      box: 'read @arq1\n\nthen @arq2',
+      files: ['a.txt', 'b.txt'],
+    })
+  }, 20_000)
+
+  test('more files than a message takes all come back, and wait for the person', async () => {
+    const names = Array.from({ length: 10 }, (_, i) => `${i}.txt`)
+    const full = 'Maximum of 10 files per message reached.'
+
+    for (const name of names) await attach(name)
+    await press('btn-send')
+    while (!uploading) await Bun.sleep(10)
+    await attach('b.txt')
+    await press('btn-send')
+    expect(await waitFor((now) => now.files.length > 1)).toMatchObject({
+      files: [...names, 'b.txt'],
+      notice: full,
+    })
+    held['/put']!.resolve()
+    await press('btn-send')
+    await Bun.sleep(200)
+    expect(await state()).toMatchObject({ files: [...names, 'b.txt'], notice: full, send: 'Send' })
+    await evaluate(panel, `document.querySelector('.tray-remove-btn').click()`)
+    expect(await state()).toMatchObject({ files: [...names.slice(1), 'b.txt'], notice: '' })
+    await press('btn-send')
+    await waitFor((now) => now.shown === 1 && now.send === 'Send')
+    expect(sent).toHaveLength(1)
   }, 20_000)
 
   test('what was written during the upload stays, after the returned text', async () => {
@@ -446,12 +521,13 @@ describe.skipIf(!chromePath)('a message that never left the side panel', () => {
     await pick('Bot B')
     await type('for B')
     await finishUpload()
-    expect(await state()).toMatchObject({ box: 'for B', files: [] })
+    expect(await state()).toMatchObject({ box: 'for B', files: [], notice: waitsIn('Bot A') })
     await press('btn-send')
     await waitFor((now) => now.shown === 1 && now.send === 'Send')
     expect(sent).toEqual(['B: for B'])
+    expect(await state()).toMatchObject({ notice: waitsIn('Bot A') })
     await pick('Bot A')
-    expect(await state()).toMatchObject(backInBox)
+    expect(await state()).toMatchObject({ ...backInBox, notice: '' })
     await press('btn-send')
     await waitFor((now) => now.shown === 1 && now.send === 'Send')
     await pick('Bot B')
@@ -478,12 +554,15 @@ describe.skipIf(!chromePath)('a message that never left the side panel', () => {
     hold('/conversations/A')
     await click('Bot A')
     await attach('b.txt')
-    await type('second')
+    await type('second @arq1')
     await press('btn-send')
     await pick('Bot B')
     held['/conversations/A']!.resolve()
     await pick('Bot A')
-    expect(await state()).toMatchObject({ box: 'for A\n\nsecond', files: ['a.txt', 'b.txt'] })
+    expect(await state()).toMatchObject({
+      box: 'for A\n\nsecond @arq2',
+      files: ['a.txt', 'b.txt'],
+    })
   }, 20_000)
 
   test('a new chat gets its message back when a new chat is opened again', async () => {
@@ -491,7 +570,7 @@ describe.skipIf(!chromePath)('a message that never left the side panel', () => {
     await waitFor((now) => now.chat === 'New chat')
     await sendWithFile()
     await pick('Bot B')
-    expect(await state()).toMatchObject({ box: '', files: [] })
+    expect(await state()).toMatchObject({ box: '', files: [], notice: waitsIn('New chat') })
     await press('btn-new')
     expect(await waitFor((now) => now.box !== '')).toMatchObject(backInBox)
   }, 20_000)
@@ -510,13 +589,13 @@ describe.skipIf(!chromePath)('a message that never left the side panel', () => {
     await pickTeam('t2')
     await finishUpload()
     await Bun.sleep(600)
-    expect(await state()).toMatchObject({ box: '', files: [] })
+    expect(await state()).toMatchObject({ box: '', files: [], notice: waitsIn('Bot A · t1') })
     expect(sent).toEqual([])
     await pickTeam('t1')
     expect(await waitFor((now) => now.box !== '')).toMatchObject(backInBox)
   }, 20_000)
 
-  test('another account never gets a message left in a chat', async () => {
+  test('the panel starts empty for each sign-in: a message waiting in a chat', async () => {
     await sendWithFile()
     await pick('Bot B')
     await signInAgain('u2')
@@ -525,13 +604,13 @@ describe.skipIf(!chromePath)('a message that never left the side panel', () => {
     expect(await state()).toMatchObject({ box: '', files: [] })
   }, 20_000)
 
-  test('the panel starts empty for another account that signs in during the upload', async () => {
+  test('the panel starts empty for each sign-in: during the upload', async () => {
     await sendWithFile()
     await signInAgain('u2')
     expect(await state()).toMatchObject({ box: '', files: [] })
   }, 20_000)
 
-  test('the panel starts empty for another account that signs in after Stop', async () => {
+  test('the panel starts empty for each sign-in: after Stop', async () => {
     await sendWithFile()
     await press('btn-send')
     await waitFor((now) => now.box !== '')
@@ -539,7 +618,7 @@ describe.skipIf(!chromePath)('a message that never left the side panel', () => {
     expect(await state()).toMatchObject({ box: '', files: [] })
   }, 20_000)
 
-  test('another account never gets a message that is stopped after it signs in', async () => {
+  test('the panel starts empty for each sign-in: just before the post', async () => {
     hold('/links')
     await type('for A')
     await press('btn-send')
@@ -564,7 +643,7 @@ describe.skipIf(!chromePath)('a message that never left the side panel', () => {
       },
     ],
   ])(
-    'a session saved over the current one while %s never gets the message',
+    'the panel starts empty when the session changes while %s',
     async (_, step, start) => {
       await start()
       hold('/teams')
@@ -585,17 +664,81 @@ describe.skipIf(!chromePath)('a message that never left the side panel', () => {
     20_000,
   )
 
-  test('nothing is sent from the old screen while another session loads', async () => {
+  test('the panel shows its first screen again while a new session loads', async () => {
     await type('for A')
     hold('/teams')
     await signIn('u2')
-    await Bun.sleep(300)
-    await press('btn-send')
-    await Bun.sleep(300)
-    expect(sent).toEqual([])
+    await waitFor((now) => now.chat === undefined)
+    expect((await state()).box).toBeUndefined()
     held['/teams']!.resolve()
-    await waitFor((now) => now.box === '')
+    expect(await waitFor((now) => now.chat === 'Bot A')).toMatchObject({ box: '', shown: 0 })
     expect(sent).toEqual([])
+  }, 20_000)
+
+  test('a new session whose teams do not load starts with empty lists', async () => {
+    await type('for A')
+    await press('btn-send')
+    await waitFor((now) => now.shown === 1 && now.send === 'Send')
+    failing = 'u2/teams'
+    await signIn('u2')
+    expect(await waitFor((now) => now.chat === 'New chat')).toMatchObject({ box: '', shown: 0 })
+    expect(
+      await evaluate(
+        panel,
+        `return [...document.querySelectorAll('.conv-opt, #sel-team option')].map((o) => o.textContent).join();`,
+      ),
+    ).not.toMatch(/Bot|t1/)
+  }, 20_000)
+
+  test('of two sign-ins in a row the last one stays, also when the first is refused late', async () => {
+    hold('u2/teams')
+    refused = 'u2/teams'
+    await signIn('u2')
+    await Bun.sleep(200)
+    await signIn('u3')
+    await waitFor((now) => now.chat === 'Bot A')
+    held['u2/teams']!.resolve()
+    await Bun.sleep(300)
+    expect(await state()).toMatchObject({ chat: 'Bot A' })
+    expect(
+      await evaluate(
+        blank,
+        `return (await chrome.storage.local.get('mexerica.auth'))['mexerica.auth'].token;`,
+      ),
+    ).toBe('u3')
+    await type('mine')
+    await press('btn-send')
+    await waitFor((now) => now.shown === 1 && now.send === 'Send')
+    expect(asked.filter((request) => request.endsWith('/agent/chat'))).toEqual([
+      'POST u3/agent/chat',
+    ])
+  }, 20_000)
+
+  test('the browser link of a session closes with it, also when the new one has no teams', async () => {
+    failing = 'u2/teams'
+    asked = []
+    await signIn('u2')
+    await waitFor((now) => now.chat === 'New chat')
+    await Bun.sleep(200)
+    expect(
+      asked.filter((request) => /^DELETE u1.mexerica-chrome.links/.test(request)),
+    ).toHaveLength(1)
+    expect(asked.filter((request) => /^POST .*links$/.test(request))).toEqual([])
+  }, 20_000)
+
+  test('a post saved from X waits for the account that saved it', async () => {
+    await signInAgain('u2')
+    await evaluate(
+      blank,
+      `const payload = { replyText: 'x', ask: 'x', pageUrl: 'https://x.com/a/status/1', posts: [], capturedAt: Date.now() };
+      await chrome.storage.local.set({ 'mexerica.xMentionPending': [{ id: 'x', account: '${server.url.origin} u1', payload }] });`,
+    )
+    await Bun.sleep(300)
+    expect(sent).toEqual([])
+    await signInAgain('u1')
+    await waitFor((now) => now.shown === 1)
+    await Bun.sleep(200)
+    expect(sent).toHaveLength(1)
   }, 20_000)
 
   test('text alone comes back too when stopped just before it leaves', async () => {

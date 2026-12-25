@@ -10,6 +10,7 @@ import {
   assignAttachmentTags,
   formatAttachmentTagLegend,
   formatFileSize,
+  joinAttachmentBlocks,
   MAX_ATTACHMENTS,
 } from './panel/attachments'
 import { ExtensionServerBridge } from './panel/bridge'
@@ -28,7 +29,14 @@ import {
   isWebUrl,
   PANEL_PORT_NAME,
 } from './shared/protocol'
-import { applyTheme, loadAuth, loadSettings, saveAuth, saveSettings } from './shared/storage'
+import {
+  accountKey,
+  applyTheme,
+  loadAuth,
+  loadSettings,
+  saveAuth,
+  saveSettings,
+} from './shared/storage'
 import {
   formatXThreadPrompt,
   readPendingXMentions,
@@ -78,6 +86,9 @@ type PendingAttachment = {
 /** A message that never left for the server; `key` is the chat it was written in. */
 type UnsentMessage = {
   key: string
+  /** The chat and its team; no chat name means a new one. */
+  chat: string
+  team: string
   text: string
   page: PageRead | null
   files: PendingAttachment[]
@@ -132,6 +143,7 @@ let attachedFiles: PendingAttachment[] = []
 /** Kept until their own chat is open again: they belong to one account, team and conversation. */
 let unsentMessages: UnsentMessage[] = []
 let annotating = false
+let annotatedTabId: number | null = null
 const frameworkByPin = new Map<number, FrameworkInfo>()
 let recorder: VoiceRecorder | null = null
 let voiceState: 'idle' | 'starting' | 'recording' | 'transcribing' = 'idle'
@@ -145,6 +157,8 @@ let conversationLoadGen = 0
 let modelLoadGen = 0
 let claimingXMention = false
 let errorBanner = ''
+let stopShownAt = 0
+let initGen = 0
 /** What `/compact` said last in each conversation (MEP-1981). */
 const compactNotices = new Map<
   string,
@@ -391,6 +405,8 @@ async function finishAnnotationCapture(
   tabId: number,
   rawSnapshot: Record<string, unknown>,
 ): Promise<void> {
+  const startClient = client
+
   try {
     const tab = await chrome.tabs.get(tabId)
 
@@ -438,6 +454,7 @@ async function finishAnnotationCapture(
       })
       const blob = dataUrlToBlob(annotatedUrl, 'image/jpeg')
 
+      if (client !== startClient) return
       attachedPage = cleaned
       attachedFiles.push({
         name: `mexerica-anotacoes-${Date.now()}.jpg`,
@@ -488,12 +505,7 @@ function installStorageSyncListener(): void {
       const prevServer = auth?.serverUrl ?? null
 
       if (!nextAuth) {
-        cancelActiveVoice()
-        detachActiveRunUiOnly()
-        bridge.stop()
-        postBg({ type: 'stop-session' })
-        auth = null
-        client = null
+        leaveSession()
         renderAuthScreen()
 
         return
@@ -585,37 +597,77 @@ function installTabSyncListener(): void {
   })
 }
 
+/** Nothing of a session stays for the next one: neither its work nor what was prepared in it. */
+function leaveSession(): void {
+  initGen += 1
+  workspaceLoadGen += 1
+  modelLoadGen += 1
+  if (client) {
+    bridge.stop()
+    postBg({ type: 'stop-session' })
+  }
+  auth = null
+  client = null
+  cancelActiveVoice()
+  if (annotatedTabId !== null) void destroyAnnotatorInTab(annotatedTabId)
+  annotatedTabId = null
+  annotating = false
+  frameworkByPin.clear()
+  teams = []
+  activeTeamId = ''
+  bergaSessionId = ''
+  bergaNeedsComputer = false
+  bots = []
+  conversations = []
+  runtimes = []
+  activeRuntimeId = ''
+  modelConfigOptions = []
+  browserApprovals = []
+  pendingHandoffs = []
+  managedTabs = []
+  workingLabel = ''
+  errorBanner = ''
+  compactNotices.clear()
+  unsentMessages = []
+  attachedPage = null
+  attachedFiles = []
+  startFreshConversationState()
+}
+
 async function init(): Promise<void> {
+  const gen = ++initGen
+
   installStorageSyncListener()
   installTabSyncListener()
   settings = await loadSettings()
   setLocale(settings.language)
   applyTheme(settings.theme)
-  auth = await loadAuth()
-  // The panel starts empty for each sign-in, and nothing leaves until the new one has its team.
-  cancelActiveVoice()
-  detachActiveRunUiOnly()
-  activeTeamId = ''
-  unsentMessages = []
-  attachedPage = null
-  attachedFiles = []
+  const savedAuth = await loadAuth()
 
+  // Another sign-in or a sign-out took over meanwhile.
+  if (gen !== initGen) return
+  if (client) root.replaceChildren()
+  leaveSession()
+  auth = savedAuth
   if (!auth) {
-    bridge.stop()
     renderAuthScreen()
 
     return
   }
 
-  client = new MexericaClient(auth.serverUrl, auth.token, currentLocale())
+  const session = new MexericaClient(auth.serverUrl, auth.token, currentLocale())
+
+  client = session
   try {
-    teams = await client.listTeams()
+    const found = await session.listTeams()
+
+    if (client !== session) return
+    teams = found
   } catch (err) {
+    if (client !== session) return
     if (err instanceof MexericaApiError && err.status === 401) {
       await saveAuth(null)
-      auth = null
-      client = null
-      bridge.stop()
+      leaveSession()
       renderAuthScreen('Sessão expirada. Entre novamente.')
 
       return
@@ -627,8 +679,8 @@ async function init(): Promise<void> {
   if (activeTeamId) {
     await loadWorkspaceData(activeTeamId)
   }
-  // Signed out elsewhere while loading: the sign-in screen is already showing.
-  if (!client) return
+  // Signed out or in again elsewhere while loading: that one shows its own screen.
+  if (client !== session) return
 
   renderMainShell()
   await connectBridgeAndBg()
@@ -904,7 +956,7 @@ function renderMainShell(): void {
       <span id="working-text"></span>
       <button id="btn-stop-work" type="button" class="btn-stop-sm">${t('stop')}</button>
     </div>
-    <div id="error-banner" class="error-banner" hidden></div>
+    <div id="error-banner" class="error-banner" role="alert" hidden></div>
 
     <div id="access-slot" class="access-slot" hidden></div>
     <section id="chat-list" class="chat-list"></section>
@@ -1291,13 +1343,8 @@ function bindShellEvents(): void {
   })
 
   document.getElementById('btn-logout')?.addEventListener('click', async () => {
-    cancelActiveVoice()
-    detachActiveRunUiOnly()
-    bridge.stop()
-    postBg({ type: 'stop-session' })
+    leaveSession()
     await saveAuth(null)
-    auth = null
-    client = null
     renderAuthScreen()
   })
 
@@ -1466,8 +1513,9 @@ function bindShellEvents(): void {
     if (action === 'send') void handleSendOrStop()
   })
   sendBtn.addEventListener('click', (ev) => {
-    // The second click of a double click on Stop must not send what the first one gave back.
-    if (ev.detail > 1 && !activeRun) return
+    // The second click of a double click neither stops what the first one sent nor sends what it
+    // gave back. A later click on Stop counts, also when Chrome takes both for a double click.
+    if (ev.detail > 1 && (!activeRun || performance.now() - stopShownAt < 400)) return
     void handleSendOrStop()
   })
 }
@@ -1483,13 +1531,31 @@ function returnUnsentMessages(): void {
   const key = unsentKey()
   const returned = unsentMessages.filter((m) => m.key === key)
 
-  if (!input || returned.length === 0) return
-  unsentMessages = unsentMessages.filter((m) => m.key !== key)
-  input.value = [...returned.map((m) => m.text), input.value].filter(Boolean).join('\n\n')
-  attachedPage ??= returned.find((m) => m.page)?.page ?? null
-  attachedFiles = [...returned.flatMap((m) => m.files), ...attachedFiles]
-  syncAttachmentTags()
-  renderComposerTray()
+  if (input && returned.length > 0) {
+    const joined = joinAttachmentBlocks([...returned, { text: input.value, files: attachedFiles }])
+
+    unsentMessages = unsentMessages.filter((m) => m.key !== key)
+    input.value = joined.text
+    attachedPage ??= returned.find((m) => m.page)?.page ?? null
+    attachedFiles = joined.files
+    renderComposerTray()
+  }
+  updateErrorBanner()
+}
+
+/** Says where a message that was not sent waits, for as long as another chat is open. */
+function unsentNotice(): string {
+  const waiting = unsentMessages.filter((m) => m.key !== unsentKey()).at(-1)
+
+  if (!waiting) return ''
+  const otherTeam = teams.find((tm) => tm.id === waiting.team && tm.id !== activeTeamId)
+  const name = [waiting.chat || t('newChat'), otherTeam?.name].filter(Boolean).join(' · ')
+
+  return t('unsentElsewhere', { name })
+}
+
+function overFileLimit(): boolean {
+  return attachedFiles.length > MAX_ATTACHMENTS
 }
 
 function syncAttachmentTags(): void {
@@ -1497,6 +1563,7 @@ function syncAttachmentTags(): void {
 }
 
 async function addPendingFiles(files: File[]): Promise<void> {
+  const startClient = client
   const remaining = Math.max(0, MAX_ATTACHMENTS - attachedFiles.length)
 
   if (remaining === 0) {
@@ -1515,6 +1582,7 @@ async function addPendingFiles(files: File[]): Promise<void> {
       ? await readFileAsDataUrl(file).catch(() => undefined)
       : undefined
 
+    if (client !== startClient) return
     attachedFiles.push({
       name: file.name || `arquivo-${Date.now()}`,
       mimeType,
@@ -1547,6 +1615,7 @@ function insertTextAtCursor(text: string): void {
 }
 
 async function attachCurrentPage(): Promise<void> {
+  const startClient = client
   const tab = await resolveCurrentTab()
 
   if (!tab?.id || !isWebUrl(tab.url)) {
@@ -1563,7 +1632,7 @@ async function attachCurrentPage(): Promise<void> {
     })
     const cleaned = cleanPageRead(res[0]?.result)
 
-    if (cleaned) {
+    if (cleaned && client === startClient) {
       attachedPage = cleaned
       errorBanner = ''
       renderComposerTray()
@@ -1576,8 +1645,10 @@ async function attachCurrentPage(): Promise<void> {
 }
 
 async function startAnnotation(): Promise<void> {
+  const startClient = client
   const tab = await resolveCurrentTab()
 
+  if (client !== startClient) return
   if (!tab?.id || !isWebUrl(tab.url)) {
     errorBanner = 'Abra um site http(s) nesta aba para anotar elementos.'
     updateErrorBanner()
@@ -1585,6 +1656,7 @@ async function startAnnotation(): Promise<void> {
     return
   }
   annotating = true
+  annotatedTabId = tab.id
   frameworkByPin.clear()
   renderComposerTray()
   try {
@@ -1602,6 +1674,7 @@ async function startAnnotation(): Promise<void> {
       ],
       world: 'ISOLATED',
     })
+    if (client !== startClient) await destroyAnnotatorInTab(tab.id)
   } catch (err) {
     annotating = false
     errorBanner = err instanceof Error ? err.message : String(err)
@@ -1870,9 +1943,13 @@ async function askXBotAck(api: MexericaClient, ack: XBotAckRequest): Promise<voi
 async function consumePendingXMention(expectedId?: string): Promise<void> {
   if (!client || !activeTeamId || activeRun || claimingXMention) return
   claimingXMention = true
+  const startClient = client
+  const account = auth && accountKey(auth)
+
   try {
     const queue = await readPendingXMentions()
     const pending = queue.find((item) => {
+      if (item.account && item.account !== account) return false
       if (expectedId && item.id !== expectedId) return false
       if (boundTabId !== null && item.tabId !== undefined && item.tabId !== boundTabId) {
         return false
@@ -1881,7 +1958,7 @@ async function consumePendingXMention(expectedId?: string): Promise<void> {
       return true
     })
 
-    if (!pending) return
+    if (!pending || client !== startClient) return
 
     const configuredBotId =
       settings.xMentionsBotByTeam?.[activeTeamId] ?? settings.xMentionsBotSessionId
@@ -1910,7 +1987,7 @@ async function consumePendingXMention(expectedId?: string): Promise<void> {
       }
       const switched = await selectConversationTarget(configuredBotId)
 
-      if (!switched) return
+      if (!switched || client !== startClient) return
     }
 
     const prompt = formatXThreadPrompt(pending.payload, t('xMentionDefaultAsk'))
@@ -1985,6 +2062,7 @@ async function handleSendOrStop(
     const command = compactCommand(userText, attachedFiles.length + (attachedPage ? 1 : 0))
 
     if (command) return runCompact(command, input)
+    if (overFileLimit()) return updateErrorBanner()
   }
   if (!compactNotices.get(activeSessionId)?.running) compactNotices.delete(activeSessionId)
 
@@ -2028,12 +2106,20 @@ async function handleSendOrStop(
   let committedUserMsg: ChatMessage | null = null
   const turnClient = client
   const turnKey = unsentKey()
+  const turnChat = isExistingConversation ? currentConversationTitle() : ''
   let posted = false
   const giveBack = () => {
     if (client !== turnClient) return
     messages = messages.filter((m) => m.id !== committedUserMsg?.id)
     if (overrideText !== undefined) return
-    unsentMessages.push({ key: turnKey, text: userText, page: capturedPage, files: capturedFiles })
+    unsentMessages.push({
+      key: turnKey,
+      chat: turnChat,
+      team: turnTeamId,
+      text: userText,
+      page: capturedPage,
+      files: capturedFiles,
+    })
     returnUnsentMessages()
   }
   let acceptedNotified = false
@@ -2083,6 +2169,7 @@ async function handleSendOrStop(
 
     const tab = await resolveCurrentTab()
 
+    runCtx.abort.signal.throwIfAborted()
     await bridge.syncMeta({
       sessionId: turnSessionId,
       pageUrl: tab?.url && isWebUrl(tab.url) ? tab.url : undefined,
@@ -2260,6 +2347,7 @@ async function resumeStreamLoop(runCtx: ActiveRunContext, initialOffset: number)
     if (runCtx.state.terminal !== 'none' || runCtx.state.errorText) return
     offset = runCtx.state.receivedFrames
     await sleepAbortable(1000 * (attempt + 1), runCtx.abort.signal)
+    if (activeRun?.token !== runCtx.token) return
 
     const status = await client
       .getConversation(runCtx.sessionId, runCtx.teamId, { omitMessages: true })
@@ -2310,7 +2398,9 @@ async function attachToActiveServerRun(
 }
 
 async function finalizeCompletedRun(runCtx: ActiveRunContext): Promise<void> {
-  if (!client) return
+  const startClient = client
+
+  if (!startClient) return
   if (activeTeamId !== runCtx.teamId || activeSessionId !== runCtx.sessionId) return
   isExistingConversation = true
   if (runCtx.state.text.trim()) {
@@ -2337,6 +2427,7 @@ async function finalizeCompletedRun(runCtx: ActiveRunContext): Promise<void> {
   }
 
   await saveSettings({ lastSessionId: runCtx.sessionId })
+  if (client !== startClient) return
   const knownIds = new Set([
     ...(bergaSessionId ? [bergaSessionId] : []),
     ...bots.map((b) => b.sessionId),
@@ -2344,9 +2435,10 @@ async function finalizeCompletedRun(runCtx: ActiveRunContext): Promise<void> {
   ])
 
   if (!knownIds.has(runCtx.sessionId)) {
-    const refreshed = await client.listConversations(runCtx.teamId).catch(() => conversations)
+    const refreshed = await startClient.listConversations(runCtx.teamId).catch(() => conversations)
     const botIds = new Set(bots.map((b) => b.sessionId))
 
+    if (client !== startClient) return
     if (activeTeamId === runCtx.teamId) {
       conversations = refreshed.filter(
         (c) => c.sessionId !== bergaSessionId && !c.berga && !botIds.has(c.sessionId) && !c.avatar,
@@ -2354,12 +2446,13 @@ async function finalizeCompletedRun(runCtx: ActiveRunContext): Promise<void> {
     }
   }
   const [detail, latestDownloads] = await Promise.all([
-    client
+    startClient
       .getConversation(runCtx.sessionId, runCtx.teamId, { omitMessages: true })
       .catch(() => null),
-    client.listConversationDownloads(runCtx.teamId, runCtx.sessionId).catch(() => null),
+    startClient.listConversationDownloads(runCtx.teamId, runCtx.sessionId).catch(() => null),
   ])
 
+  if (client !== startClient) return
   if (activeTeamId !== runCtx.teamId || activeSessionId !== runCtx.sessionId) return
   if (detail?.runtimeId) conversationLockedRuntimeId = detail.runtimeId
   if (latestDownloads) downloadGroups = latestDownloads
@@ -2370,13 +2463,22 @@ async function finalizeCompletedRun(runCtx: ActiveRunContext): Promise<void> {
 
 async function reconcileConversation(teamId: string, sessionId: string): Promise<void> {
   if (!client || activeTeamId !== teamId || activeSessionId !== sessionId) return
-  const loaded = await client.getConversation(sessionId, teamId).catch(() => null)
+  const startClient = client
+  const loaded = await startClient.getConversation(sessionId, teamId).catch(() => null)
 
-  if (loaded && activeTeamId === teamId && activeSessionId === sessionId) {
+  if (
+    loaded &&
+    client === startClient &&
+    activeTeamId === teamId &&
+    activeSessionId === sessionId
+  ) {
     messages = loaded.messages
-    downloadGroups = await client
+    const downloads = await startClient
       .listConversationDownloads(teamId, sessionId)
       .catch(() => downloadGroups)
+
+    if (client !== startClient) return
+    downloadGroups = downloads
     refreshChatArea()
   }
 }
@@ -2532,6 +2634,7 @@ function renderComposerTray(): void {
   if (annotateLbl) annotateLbl.textContent = annotating ? t('annotating') : t('annotate')
   if (!tray) return
   tray.replaceChildren()
+  updateErrorBanner()
 
   if (attachedPage) {
     const pill = document.createElement('span')
@@ -2671,8 +2774,13 @@ function updateErrorBanner(): void {
   const banner = document.getElementById('error-banner')
 
   if (!banner) return
-  banner.hidden = !errorBanner
-  banner.textContent = errorBanner
+  const text = overFileLimit()
+    ? t('maxFilesReached', { n: MAX_ATTACHMENTS })
+    : errorBanner || unsentNotice()
+
+  banner.hidden = !text
+  // Screen readers read each change aloud.
+  if (banner.textContent !== text) banner.textContent = text
 }
 
 function updateSendButton(): void {
@@ -2681,6 +2789,7 @@ function updateSendButton(): void {
   if (!btn) return
   const stopping = Boolean(activeRun)
 
+  if (stopping && !btn.classList.contains('stopping')) stopShownAt = performance.now()
   btn.classList.toggle('stopping', stopping)
   btn.innerHTML = stopping ? ICONS.stopSquare : ICONS.sendArrow
   btn.title = stopping ? t('stop') : t('send')

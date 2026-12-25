@@ -38,7 +38,7 @@ import { applyMexericaPageOverlay } from './content/page-overlay'
 import { MEXERICA_SYMBOL_SVG } from './shared/brand'
 import { setLocale, t } from './shared/i18n'
 import { isWebUrl, PANEL_PORT_NAME, STATUS_PORT_NAME } from './shared/protocol'
-import { isOnboarded, loadSettings } from './shared/storage'
+import { accountKey, isOnboarded, loadAuth, loadSettings } from './shared/storage'
 import {
   enqueuePendingXMention,
   parseXHandles,
@@ -1246,7 +1246,11 @@ chrome.runtime.onMessage.addListener((raw, sender, sendResponse) => {
       payload: sanitized,
     }
 
-    void enqueuePendingXMention(pending).then(async () => {
+    void (async () => {
+      const auth = await loadAuth().catch(() => null)
+
+      if (auth) pending.account = accountKey(auth)
+      await enqueuePendingXMention(pending)
       recordDiag('info', `Captured X mention (${pending.payload.posts.length} posts)`)
       const targetPanel =
         senderTabId !== undefined
@@ -1272,7 +1276,7 @@ chrome.runtime.onMessage.addListener((raw, sender, sendResponse) => {
         setLocale(settings.language)
         await maybeNotifyUser(true, `x-${pending.id}`, t('appName'), t('xMentionReceived'))
       }
-    })
+    })()
 
     return
   }
