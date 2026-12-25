@@ -17,6 +17,8 @@ const ACTIONS: Record<LiveAction, SkyKey> = {
   raiseCap: 'Allow {more} more',
   openSettings: 'Open Settings',
   openScreenSettings: 'Open Screen Recording',
+  openMicSettings: 'Open microphone permission',
+  openSoundSettings: 'Open Sound settings',
   end: 'End Live',
 }
 

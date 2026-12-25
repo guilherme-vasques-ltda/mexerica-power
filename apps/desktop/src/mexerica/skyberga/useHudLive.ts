@@ -12,6 +12,7 @@ import {
   voiceConnectionRefusal,
   voiceConnectionSetup,
 } from './hud-live-ask.ts'
+import { opensMacSettings } from './live-audio-copy.ts'
 import { sameLiveConfig } from './live-preferences.ts'
 import {
   echoesLivePause,
@@ -273,7 +274,7 @@ export function useHudLive(options: {
       if (action === 'end') end()
       else if (action === 'raiseCap') cap.raise()
       else if (action === 'openSettings') options.onOpenSettings()
-      else if (action === 'openScreenSettings') feed?.openScreenSettings()
+      else if (opensMacSettings(action)) feed?.openScreenSettings()
       else if (action === 'unmute' || action === 'continue') {
         if (view.phase === 'paused' && running?.credentialSource === 'voice_connection') {
           if (resume === 'yes')
