@@ -11,9 +11,20 @@ const real = {
 }
 const { useFakeTimers, useRealTimers } = jest
 
+const realDate = () => performance.timeOrigin + real.now()
+
+/** A date the test set by hand stays where the test put it, and only the timers go on. */
 function start() {
-  setSystemTime(Date.now())
-  jumpClock((ms) => setSystemTime(Date.now() + ms))
+  let ours = Date.now()
+
+  setSystemTime(ours)
+  jumpClock((ms) => {
+    const now = Date.now()
+
+    if (now !== ours && Math.abs(now - realDate()) > 1000) return
+    ours = now + ms
+    setSystemTime(ours)
+  })
 }
 
 /** The computer's own clock again, for a test that waits on files or on another program. */
