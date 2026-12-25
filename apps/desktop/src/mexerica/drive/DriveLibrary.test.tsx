@@ -13,6 +13,7 @@ import type { ReactNode } from 'react'
 const dom = new Window()
 const browser: Record<string, unknown> = {
   window: dom,
+  localStorage: dom.localStorage,
   navigator: dom.navigator,
   IS_REACT_ACT_ENVIRONMENT: true,
 }
@@ -300,6 +301,7 @@ async function render(initial: DrivePage = 'team.drive') {
 afterEach(async () => {
   await act(async () => root.unmount())
   queryClient.clear()
+  dom.localStorage.removeItem('mexerica.drive.view')
   consumeChannelSeed('chat')
   enabled = true
   checkFailure = undefined
@@ -416,10 +418,126 @@ test('from the rail, documents open in the editor and the path is walked by keyb
   assert.ok(button('Projects'))
 })
 
+async function pressLabel(label: string) {
+  const element = inPage(`button[aria-label="${label}"]`)[0]
+
+  assert.ok(element, label)
+  await act(async () => element.click())
+
+  return element
+}
+
+test('Grid and List keep the open folder, the selected order and the preferred view', async () => {
+  await openRail()
+  assert.equal(inPage('[aria-label="Grid"]')[0].getAttribute('aria-pressed'), 'true')
+  assert.match(container.textContent, /3 items/)
+  await pressLabel('Sort by Name')
+  await pick('Name (Z–A)')
+  await pressLabel('List')
+  assert.equal(dom.localStorage.getItem('mexerica.drive.view'), 'list')
+  assert.match(container.querySelector('li')!.textContent, /^Projects/)
+  await click('Draft')
+  await click('Close')
+  assert.equal(inPage('[aria-label="List"]')[0].getAttribute('aria-pressed'), 'true')
+  await click('Projects')
+  await pressLabel('Grid')
+  assert.equal(inPage('[aria-current="location"]')[0].textContent, 'Projects')
+  assert.match(container.textContent, /1 item/)
+  assert.equal(changes().length, 0)
+})
+
+test('size and date order use the metadata without mixing folders into the files', async () => {
+  pendingFiles = Promise.resolve({
+    canWrite: true,
+    folders: ['Projects'],
+    files: [
+      { ...file, folder: '' },
+      { ...file, folder: '', id: 'b', name: 'Larger.zip', size: 9, updatedAt: '2025-10-01' },
+    ],
+  })
+  await openRail()
+  const names = () =>
+    inPage('li').map((item) => item.querySelector('[title]')?.getAttribute('title'))
+
+  await pressLabel('Sort by Name')
+  await pick('Size')
+  assert.deepEqual(names(), ['Projects', 'Larger.zip', 'Plan.pdf', 'Draft'])
+  await pressLabel('Sort by Size')
+  await pick('Last modified')
+  assert.deepEqual(names(), ['Projects', 'Draft', 'Plan.pdf', 'Larger.zip'])
+  assert.equal(calls.filter((op) => op.kind === 'files').length, 1)
+})
+
+test('only an inspected folder reads its contents, and Escape returns focus without opening it', async () => {
+  await openRail()
+  const foldersRead = () => calls.flatMap((op) => (op.kind === 'files' ? [op.folder] : []))
+
+  assert.deepEqual(foldersRead(), [''])
+  const trigger = await pressLabel('Details of Projects')
+  const panel = inPage('aside')[0]
+
+  assert.deepEqual(foldersRead(), ['', 'Projects'])
+  assert.match(panel.textContent!, /1 item.*2026/)
+  await pressLabel('Refresh')
+  assert.deepEqual(foldersRead().slice(2).sort(), ['', 'Projects'])
+  assert.equal(inPage('[aria-current="location"]')[0].textContent, 'All folders')
+  await act(async () => {
+    panel.dispatchEvent(
+      new dom.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }) as unknown as Event,
+    )
+  })
+  assert.equal(inPage('aside').length, 0)
+  assert.equal(dom.document.activeElement, trigger)
+  await pressLabel('Details of Draft')
+  assert.match(inPage('aside')[0].textContent!, /OwnerYou.*Version2.*AccessEditor/)
+  assert.equal(
+    calls.some((op) => op.kind === 'read'),
+    false,
+  )
+  await click('Projects')
+  assert.equal(inPage('aside').length, 0)
+  await click('2026')
+  await pressLabel('Details of Plan.pdf')
+  assert.match(inPage('aside')[0].textContent!, /PDF.*4 B/)
+  assert.ok(!calls.some((op) => op.kind === 'download'))
+  assert.deepEqual(changes(), [])
+})
+
+test('a failed preview can retry and is removed along with Drive access', async () => {
+  await openRail()
+  filesFailure = true
+  await pressLabel('Details of Projects')
+  assert.match(inPage('aside')[0].textContent!, /Some items could not be loaded/)
+  assert.doesNotMatch(inPage('aside')[0].textContent!, /Nothing in this folder/)
+  filesFailure = false
+  await click('Retry')
+  assert.match(inPage('aside')[0].textContent!, /2026/)
+  browserFailure = 403
+  await act(async () => {
+    await queryClient.refetchQueries({
+      queryKey: [...queryKeys.team('team'), 'drive', 'owner', 'browser'],
+    })
+  })
+  assert.equal(inPage('aside').length, 0)
+  assert.doesNotMatch(container.textContent, /Projects|2026/)
+})
+
+test('an older server keeps document creation and import in New, without folder creation', async () => {
+  writable = true
+  await openRail()
+  await click('New')
+  assert.deepEqual(
+    inPage('[role="menuitem"]').map((item) => item.textContent),
+    ['New document', 'Import .md or .txt'],
+  )
+  await pick('New document')
+  assert.ok(button('Create'))
+})
+
 test('someone who can only read sees no way to change the place', async () => {
   folders = true
   await openRail()
-  for (const action of ['New folder', 'Upload file', 'New document', 'Import'])
+  for (const action of ['New', 'New folder', 'Upload file', 'New document', 'Import'])
     assert.equal(button(action), undefined, action)
   assert.equal(inPage('[aria-label="Actions for Projects"]').length, 0)
   await click('Empty folder')
@@ -447,7 +565,8 @@ test('a new folder is made in the open one, and a taken or invalid name is refus
   writable = true
   await openRail()
   await click('Projects')
-  await click('New folder')
+  await click('New')
+  await pick('New folder')
   await type('2026')
   assert.match(container.textContent, /already exists here/)
   assert.equal(button('Create')?.disabled, true)

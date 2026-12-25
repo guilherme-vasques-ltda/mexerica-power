@@ -10,7 +10,7 @@ import { SIGNUP_DEFAULT } from '@/mexerica/language-adopt'
 import { listFiles } from '../bot-storage/files'
 import { storageSpaces } from '../bot-storage/store'
 
-import names from './default-folders.json'
+import names from '../../../../../packages/personal-areas/src/drive-folders.json'
 import { documentFolders } from './folders'
 
 import type { StorageSpace } from '../bot-storage/types'
