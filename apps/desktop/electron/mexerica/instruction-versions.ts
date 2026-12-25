@@ -3,6 +3,7 @@ import {
   parseInstructionVersion,
   parseInstructionVersions,
   parseRestoredInstructions,
+  readInstructionVersionDeleteOffer,
   readInstructionVersionsOffer,
 } from '../../shared/mexerica/instruction-versions.ts'
 import { call } from '../atlas/client.ts'
@@ -51,12 +52,28 @@ export const restoreVersion = async (
     ),
   )
 
+export async function deleteVersion(
+  { revision, ...bot }: BotRef & { revision: number },
+  send: Send = call,
+) {
+  await send(
+    'DELETE',
+    instructionVersionsPath(bot, `/${String(revision)}${inTeam(bot.teamId)}`),
+    undefined,
+    { retry: false, timeoutMs: TIMEOUT_MS },
+  )
+}
+
+const capabilities = (path: string) => call('GET', path, undefined, { timeoutMs: TIMEOUT_MS })
+
 export const instructionVersionsChannels = {
-  'mexerica:instructionVersionsOffered': () =>
-    readInstructionVersionsOffer((path) => call('GET', path, undefined, { timeoutMs: TIMEOUT_MS })),
+  'mexerica:instructionVersionsOffered': () => readInstructionVersionsOffer(capabilities),
+  'mexerica:instructionVersionDeleteOffered': () => readInstructionVersionDeleteOffer(capabilities),
   'mexerica:instructionVersions': (_event: unknown, bot: BotRef) => listVersions(bot),
   'mexerica:instructionVersion': (_event: unknown, request: BotRef & { revision: number }) =>
     readVersion(request),
   'mexerica:restoreInstructions': (_event: unknown, request: RestoreInstructionsRequest) =>
     restoreVersion(request),
+  'mexerica:deleteInstructionVersion': (_event: unknown, request: BotRef & { revision: number }) =>
+    deleteVersion(request),
 }

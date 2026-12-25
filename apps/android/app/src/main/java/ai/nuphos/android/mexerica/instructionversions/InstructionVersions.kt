@@ -30,7 +30,12 @@ data class RestoredInstructions(val instructions: String, val revision: Int)
 
 object InstructionVersionsContract {
     /** Only `instructionVersions: 1` counts: an older server keeps the editor as it was. */
-    fun offered(body: String): Boolean = JsonValue.parse(body)?.get("instructionVersions")?.numberValue == 1.0
+    fun offered(body: String): Boolean = announces(body, "instructionVersions")
+
+    /** A server that keeps the versions but erases none shows them without the way to delete. */
+    fun deletes(body: String): Boolean = announces(body, "instructionVersionDelete")
+
+    private fun announces(body: String, feature: String) = JsonValue.parse(body)?.get(feature)?.numberValue == 1.0
 
     /** Newest first; an answer this app cannot read is an error, never an empty list. */
     fun list(body: String): List<InstructionVersion> {
@@ -71,11 +76,13 @@ class InstructionVersionsApi(
 
     private suspend fun ask(method: String, path: String, body: JsonValue? = null) = http(method, path, listOf("teamId" to team), body)
 
-    suspend fun offered(): Boolean = InstructionVersionsContract.offered(http("GET", ApprovalDefault.CAPABILITIES_PATH, emptyList(), null))
+    suspend fun capabilities(): String = http("GET", ApprovalDefault.CAPABILITIES_PATH, emptyList(), null)
 
     suspend fun list(): List<InstructionVersion> = InstructionVersionsContract.list(ask("GET", root))
 
     suspend fun text(revision: Int): String = InstructionVersionsContract.text(ask("GET", "$root/$revision"))
+
+    suspend fun delete(revision: Int) { ask("DELETE", "$root/$revision") }
 
     /** The server refuses when there is a version newer than [newest], the one on screen. */
     suspend fun restore(revision: Int, newest: Int): RestoredInstructions = InstructionVersionsContract.restored(
@@ -90,6 +97,8 @@ internal class InstructionVersionsModel(private val api: InstructionVersionsApi)
 
     var offered by mutableStateOf(false)
         private set
+    var deletes by mutableStateOf(false)
+        private set
     var versions by mutableStateOf<List<InstructionVersion>?>(null)
         private set
     var opened by mutableStateOf<Opened?>(null)
@@ -102,9 +111,11 @@ internal class InstructionVersionsModel(private val api: InstructionVersionsApi)
     private var newest: String? = null
 
     suspend fun askOffer() {
-        offered = try {
-            api.offered()
-        } catch (e: CancellationException) { throw e } catch (_: Exception) { false }
+        val body = try {
+            api.capabilities()
+        } catch (e: CancellationException) { throw e } catch (_: Exception) { "" }
+        offered = InstructionVersionsContract.offered(body)
+        deletes = InstructionVersionsContract.deletes(body)
     }
 
     suspend fun load() {
@@ -144,6 +155,17 @@ internal class InstructionVersionsModel(private val api: InstructionVersionsApi)
             if (problem == null) problem = R.string.mexerica_instruction_versions_changed
         }
         return saved
+    }
+
+    /** Erases the version on screen and reads the list again; when it could not, it stays and [problem] says why. */
+    suspend fun delete() {
+        val picked = opened ?: return
+        var gone = false
+        doing(R.string.mexerica_instruction_versions_delete_failed) {
+            api.delete(picked.version.revision)
+            gone = true
+        }
+        if (gone) load()
     }
 
     private suspend fun doing(failure: Int, work: suspend () -> Unit) {

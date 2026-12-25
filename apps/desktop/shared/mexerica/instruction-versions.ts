@@ -26,6 +26,8 @@ export type InstructionVersionsWindowApi = {
     request: BotRef & { revision: number },
   ): Promise<InstructionVersionText>
   mexericaRestoreInstructions(request: RestoreInstructionsRequest): Promise<RestoredInstructions>
+  mexericaInstructionVersionDeleteOffered(): Promise<boolean>
+  mexericaDeleteInstructionVersion(request: BotRef & { revision: number }): Promise<void>
 }
 
 export const instructionVersionsPath = ({ sessionId }: BotRef, rest = '') =>
@@ -36,12 +38,20 @@ const isObject = (value: unknown): value is Record<string, unknown> =>
 
 const isRevision = (value: unknown): value is number => Number.isSafeInteger(value) && value !== 0
 
-/** Only `instructionVersions: 1` counts: an older server keeps the editor as it was. */
-export async function readInstructionVersionsOffer(read: (path: string) => Promise<unknown>) {
+type Read = (path: string) => Promise<unknown>
+
+async function announces(read: Read, feature: string) {
   const features = await read(BOT_CAPABILITIES_PATH).catch(() => null)
 
-  return isObject(features) && features.instructionVersions === 1
+  return isObject(features) && features[feature] === 1
 }
+
+/** Only `instructionVersions: 1` counts: an older server keeps the editor as it was. */
+export const readInstructionVersionsOffer = (read: Read) => announces(read, 'instructionVersions')
+
+/** A server that keeps the versions but erases none shows them without the way to delete. */
+export const readInstructionVersionDeleteOffer = (read: Read) =>
+  announces(read, 'instructionVersionDelete')
 
 function parseVersion(value: unknown): InstructionVersion | null {
   if (!isObject(value) || !isRevision(value.revision)) return null
