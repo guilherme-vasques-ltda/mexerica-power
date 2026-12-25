@@ -292,6 +292,25 @@ describe('a key in streamed text', () => {
     }
   })
 
+  test('a Bearer value right after an escaped percent sign is masked wherever it is cut', async () => {
+    const key = (KEYS.bearer ?? '').slice('Bearer '.length)
+
+    for (const before of ['100%25', '100%2525', '%253D', '%2520']) {
+      const whole = `${before}Bearer ${key} fim`
+      const masked = redactTokenShapesSync(whole)
+
+      expect(masked).toBe(`${before}Bearer [REDACTED:bearer-token] fim`)
+      expect(toolUpdate(whole)).not.toContain(key)
+      expect(await stored(whole)).not.toContain(key)
+      expect(stream(Array.from(whole)).text).toBe(masked)
+      for (let from = 0; from <= whole.length; from++)
+        for (let to = from; to <= whole.length; to++)
+          expect(stream([whole.slice(0, from), whole.slice(from, to), whole.slice(to)]).text).toBe(
+            masked,
+          )
+    }
+  })
+
   test('an escaped address arrives unchanged wherever it is cut', () => {
     const text =
       'https://example.com/?next=%2Fdocs%2Fstart%3Fpage%3D2%26task%3Dnu%20fim 100% pronto'
