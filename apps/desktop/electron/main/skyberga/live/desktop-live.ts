@@ -50,6 +50,7 @@ export function registerDesktopLive(
   sendRequest: (grant: SkybergaGrant, text: string) => boolean,
   enabled = true,
   barShown?: () => boolean,
+  showResult?: Parameters<typeof desktopRequest>[0]['showResult'],
 ) {
   const { runtime, driver, controller, liveCapture, screenAllowed, appsAllowed, liveInput } = core
   const device = {
@@ -166,9 +167,7 @@ export function registerDesktopLive(
         runtime.finishTurn(intent.grant, turnId)
       }
     },
-    step: (grant, line) => {
-      live.caption.step(grant, liveStepText(line, activeLocaleCode()))
-    },
+    step: (grant, line) => live.caption.step(grant, liveStepText(line, activeLocaleCode())),
     point: pointer.draw,
     sketch: pointer.sketch,
   })
@@ -331,6 +330,7 @@ export function registerDesktopLive(
     request: desktopRequest({
       ...device,
       steps,
+      showResult,
       cloudConsent: () =>
         core.sessionDecision().source === 'cloud' && core.sessionDecision().consent,
       voiceVault: voice.authorize,

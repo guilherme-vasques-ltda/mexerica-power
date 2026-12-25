@@ -54,11 +54,17 @@ screen again before acting. A step cut by a pause may have gone out (`uncertainE
 not send that step again. Work that outlives a pause uses `work.signal(sessionId)`, which
 ends only with the session. Live follows the same pause through `live-session.ts`.
 
-When a reply to `steps` or `steps-wait` is lost, the tool returns `unreachable` with the original
-work ID. Only a lookup of that ID can recover a result. The handler can wait within the original
-call, but the server's turn policy may deny a subsequent call after a screen read, including a
-lookup. In that case the result stays unknown; do not restart the work. A different
-session cannot read the report. A delayed stop for a previous turn cannot cancel a newer request.
+If the original call loses a `steps` or `steps-wait` reply, a Desktop advertising `stepResult: 1`
+can receive one `steps-result` notice for that work. The server binds the signed-in owner's
+message at dispatch and again on loss. The notice can only show the local record in the source
+window. It cannot run a step, read the screen, or send the result to the Bot or transcript.
+The server's no-store status check with `resultFor` confirms access to the request, not its
+outcome. Each update needs this check and the same active grant, generation and work. Stop,
+replacement or revocation clears the view; the renderer also expires it without fresh updates.
+Older peers keep the original work-ID response and no notice. The turn policy after a screen read
+still applies, including to lookups by ID. Never restart work to find out what happened.
+
+A delayed stop for a previous turn cannot cancel a newer request.
 The same request cannot repeat an attempted send, permanent deletion or save by submitting a new
 list. The check also applies to an item later in that list, before its text can be entered twice.
 Typing in a different window does not change which draft or saved file the check concerns. A save
