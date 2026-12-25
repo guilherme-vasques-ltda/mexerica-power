@@ -80,6 +80,35 @@ export function initialStates(
   }))
 }
 
+/** The same for any card: a question a click answers opens its field from a button. */
+export function blankStates(questions: readonly DecisionQuestion[], typeable: boolean) {
+  return clickOptions(questions)
+    ? [{ picked: [], other: false, words: '' }]
+    : initialStates(questions, typeable)
+}
+
+/**
+ * A form's state once the Bot changed what it asks: nothing is picked, and the words typed stay
+ * with their question, or in their place when that question is worded in another way.
+ */
+export function keepWords(
+  states: readonly QuestionState[],
+  before: readonly DecisionQuestion[],
+  after: readonly DecisionQuestion[],
+  typeable: boolean,
+): QuestionState[] {
+  const stays = (index: number) => after.some((q) => q.question === before[index]?.question)
+
+  return blankStates(after, typeable).map((blank, index) => {
+    const same = before.findIndex((q) => q.question === after[index]?.question)
+    const typed = same < 0 && !stays(index) ? states[index] : states[same]
+
+    return typed
+      ? { picked: [], other: typeable && (blank.other || typed.other), words: typed.words }
+      : blank
+  })
+}
+
 /** A question is answered by its words when "Other" is picked, by its picks otherwise. */
 export function isAnswered(state: QuestionState) {
   return state.other ? state.words.trim() !== '' : state.picked.length > 0

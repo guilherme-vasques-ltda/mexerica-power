@@ -6,9 +6,9 @@ import { useContext, useEffect, useRef, useState } from 'react'
 import { t } from '../../../i18n'
 import { snoozedUntil } from '../../../lib/agentInputRequests'
 import { comboText, isMac } from '../../../lib/platform'
-import { returnTime } from '../../../views/inbox/snooze'
 import { useClockPresentation } from '../../../mexerica/clock-format/preference'
 import { CardExplain } from '../../../mexerica/question-explain/CardExplain'
+import { returnTime } from '../../../views/inbox/snooze'
 import { SnoozeMenu } from '../../../views/inbox/SnoozeMenu'
 import { PushedFiles } from '../../channels/ChannelFiles'
 import { Button } from '../../ui/button'
@@ -149,6 +149,7 @@ export function ChoiceCard({
             questions={form}
             disabled={!interactive}
             typeable={typeable}
+            revision={matchInputRequest(card, ctx?.openQuestions ?? [])?.revision}
             unsent={ctx?.unsent?.(card)}
             hint={
               canAct && (

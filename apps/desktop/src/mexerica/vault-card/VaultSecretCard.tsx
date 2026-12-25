@@ -9,6 +9,7 @@ import {
   ConnectCardContext,
 } from '../../components/agent/panel/connectCardContext'
 import { DecisionAnswersContext } from '../../components/agent/panel/decisionAnswers'
+import { useQuestionChange } from '../../components/agent/panel/useQuestionChange'
 import { Button } from '../../components/ui/button'
 import { InputGroup, InputGroupInput } from '../../components/ui/input-group'
 import { toast } from '../../components/ui/toast'
@@ -60,6 +61,9 @@ export function VaultSecretCard({
   const [revealed, setRevealed] = useState(false)
   const [cancelled, setCancelled] = useState<'no' | 'sending' | 'yes'>('no')
   const card = { toolCallId, requestId, question: reason, secretName: name }
+
+  // What was typed was for the question as it read then.
+  useQuestionChange(ctx, card, () => setValue(''))
   const save = useMutation({
     mutationFn: async () => {
       const [status, items] = await Promise.all([api.vaultStatus(), api.vaultItems()])

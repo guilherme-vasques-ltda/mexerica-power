@@ -10,6 +10,7 @@ import { AgentQuote } from './ConnectCardRows'
 import { DecisionAnswersContext } from './decisionAnswers'
 import { DismissReason } from './DismissReason'
 import { secretSaveFailure } from './secretCardModel'
+import { useQuestionChange } from './useQuestionChange'
 
 import type { CardAnswerState } from './replyTarget'
 import type { SecretField } from './secretCardModel'
@@ -54,6 +55,11 @@ export function SecretCard({
   const interactive = Boolean(ctx?.saveSecret) && state === 'open'
   const [dismissed, setDismissed] = useState<'no' | 'sending' | 'yes'>('no')
   const [asking, setAsking] = useState(false)
+
+  // What was typed was for the question as it read then.
+  useQuestionChange(ctx, { toolCallId, requestId, question: reason, secretName: name }, () =>
+    setValues((current) => current.map(() => '')),
+  )
   const submit = async () => {
     if (!ctx?.saveSecret || !complete || dismissed !== 'no') return
     setPhase('saving')

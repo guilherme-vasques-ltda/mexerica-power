@@ -30,6 +30,7 @@ export function AnswerField({
   maxLength,
   voiceTeamId,
   autoFocus = true,
+  asked,
 }: {
   text: string
   onText: (text: string) => void
@@ -47,8 +48,11 @@ export function AnswerField({
   voiceTeamId?: string
   /** It takes the caret as it opens; false for one shown from the start, as a form's "Reply…". */
   autoFocus?: boolean
+  /** Which question it answers: ↑ pressed for an earlier one leaves its transcript in the field. */
+  asked?: number
 }) {
   const field = useRef<HTMLInputElement>(null)
+  const sendFor = useRef(asked)
   const voice = useVoiceDictation({
     teamId: voiceTeamId,
     meter: true,
@@ -57,7 +61,7 @@ export function AnswerField({
       const next = text + dictationInsert(spoken, text)
 
       onText(next)
-      if (send && next.trim()) onSend(next.trim())
+      if (send && sendFor.current === asked && next.trim()) onSend(next.trim())
     },
   })
 
@@ -79,7 +83,10 @@ export function AnswerField({
         levels={voice.levels}
         onCancel={voice.cancel}
         onStop={() => voice.stop()}
-        onSend={() => voice.stop({ send: true })}
+        onSend={() => {
+          sendFor.current = asked
+          voice.stop({ send: true })
+        }}
       />
     )
 
