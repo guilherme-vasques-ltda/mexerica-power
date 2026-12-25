@@ -165,3 +165,26 @@ test('only exact Autopilot resource senders get the corresponding badge', async 
   assert.deepEqual(render('trigger:other'), [])
   assert.deepEqual(render('berga-autopilot:assisted', 'nuphos'), [])
 })
+
+test('an answer that came after the deadline is told to the agent and not to the person', async () => {
+  const { renderToStaticMarkup } = await import('react-dom/server')
+  const metadata = parseMessageMetadata({
+    version: 1,
+    sender: { type: 'system', id: 'nuphos:decision', displayName: 'Nuphos' },
+    source: 'agent.resource',
+    sentAt: '2026-12-25T00:00:00.000Z',
+  })
+  const render = (text: string) => {
+    assert.ok(metadata)
+
+    return renderToStaticMarkup(createElement(AgentEventMessage, { metadata, text }))
+  }
+
+  assert.equal(
+    render(
+      'The person answered approval card "exec-1" for "OpenAB tool" after its deadline: allow.',
+    ),
+    '',
+  )
+  assert.notEqual(render('Something else happened.'), '')
+})

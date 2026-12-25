@@ -15,6 +15,7 @@ import {
   COUNTED_THINGS,
   HISTORY_PHRASES,
   LEADING_QUESTION_WORDS,
+  FOR_ME,
   OPEN_VERBS,
   PAGE_DOWN_PHRASES,
   PAGE_UP_PHRASES,
@@ -389,8 +390,20 @@ function parseClickLabel(raw: string): InstantIntent | null {
   }
 }
 
+/** "abre aí o Chrome pra mim": what is said around the name and is not part of it. */
+function withoutAround(target: string): string {
+  const words = target.trim().split(/\s+/)
+  const there = (word?: string) => word !== undefined && fold(word) === 'ai'
+
+  if (there(words[0])) words.shift()
+  if (FOR_ME.has(fold(words.slice(-2).join(' ')))) words.splice(-2)
+  if (there(words.at(-1))) words.pop()
+
+  return words.join(' ')
+}
+
 function parseOpen(raw: string): InstantIntent | null {
-  const afterVerb = stripLeadingPrefix(raw, OPEN_VERBS)
+  const afterVerb = withoutAround(stripLeadingPrefix(raw, OPEN_VERBS) ?? '')
 
   if (!afterVerb) return null
   const target = stripLeadingPrefix(afterVerb, ARTICLES) ?? afterVerb

@@ -1,5 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-// A request in several steps said to Live goes to the Bot, and Live says how the steps ended.
+// A request in several steps said to Live goes to Skyberga's own conversation, never to a Bot's, and
+// Live says how the steps ended.
 import { pauseFor } from '../../mexerica/skyberga/step-evidence.ts'
 import { ASK_BOT, refused, toolDone } from './live-transport.ts'
 
@@ -10,16 +11,16 @@ import type { Speaker, ToolOutcome } from './live-transport.ts'
 export const askBotSchema = {
   name: ASK_BOT,
   description:
-    'Hand the request the user just said to the Bot, which plans and does it across apps and ' +
-    'sites. Use it when the request needs more than one app or site, or carries something from ' +
-    'one place to another. It takes no arguments: the Bot gets the exact words of the last thing ' +
-    'the user said, and nothing from before.',
+    'Hand the request the user just said to the rest of Skyberga, which plans and does it across ' +
+    'apps and sites. Use it when the request needs more than one app or site, or carries something ' +
+    'from one place to another. It takes no arguments: Skyberga gets the exact words of the last ' +
+    'thing the user said, and nothing from before. The answer shows in the Skyberga panel.',
   parameters: { type: 'object', properties: {}, required: [] },
 }
 
 export const askBotInstructions =
-  'For ask_bot, ok: true only means the Bot has the request: say it is on its way, never that it is ' +
-  'done, and leave the computer to it. busy then means the Bot is still working. A status from ' +
+  'For ask_bot, ok: true only means the request was handed over: say you are on it, never that it is ' +
+  'done, and leave the computer alone. busy then means those steps are still going. A status from ' +
   'Skyberga tells you later how its steps ended. invalid_request means the words of the user were ' +
   'not heard, so ask them to say it again. After asking the user something back, have them say ' +
   'the whole request again before ask_bot.'
@@ -30,7 +31,7 @@ const SILENCE_MS = 8000
 const RECENT_MS = 30_000
 
 type Options = {
-  /** Puts the words in the conversation as the person's own message. False when it could not. */
+  /** Asks it in Skyberga's own conversation. False when it could not. */
   send: (grant: SkybergaGrant, text: string) => boolean
   steps: Pick<SkybergaStepWork, 'current' | 'subscribe'>
   /** Says something to the model on the air. False while there is none. */
@@ -82,7 +83,7 @@ export function workNews(report: WorkReport): string {
     JSON.stringify({ steps: doubt ? 'ended, not all confirmed' : report.status, items }) +
     (cancelled ? ' Do not retry.' : '') +
     (missing ? ' The notice was unavailable, not a user decision.' : '') +
-    ' Tell the user in one short sentence only what this shows. The Bot may still have more to do.'
+    ' Tell the user in one short sentence only what this shows. There may still be more to do.'
   )
 }
 
@@ -154,7 +155,7 @@ export function createLiveHandoff(options: Options) {
 
       return toolDone
     },
-    /** The Bot has the computer: Live does not act on top of it. */
+    /** Those steps have the computer: Live does not act on top of them. */
     working: () => inCourse(options.steps.current()),
     flush,
     dispose: off,
