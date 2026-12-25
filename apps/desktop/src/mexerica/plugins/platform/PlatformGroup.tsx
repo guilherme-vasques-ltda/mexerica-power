@@ -9,7 +9,7 @@ import { t } from '../../../i18n'
 import { emptyNavigation, pageLocationForNavigation } from '../../../lib/appRoutes'
 import { ModalBody, ModalFooter } from '../../dialog/ModalLayout'
 import { MailAccountsFact, MailActions, MailReady } from '../../mail/PluginActions'
-import { PluginGroup, PluginTile } from '../PluginTile'
+import { PluginGroup, PluginMark, PluginTile } from '../PluginTile'
 import { PluginLogo, ProviderMark } from '../ProviderMark'
 
 import { cardsOnTab, originText, statusReason, statusText } from './model'
@@ -103,7 +103,7 @@ export function PlatformGroup({
   const title = t('Mexerica Plugins')
 
   if (platform.status !== 'ready') {
-    if (tab !== 'installed') return null
+    if (tab === 'updates') return null
 
     return (
       <section className="space-y-3" aria-label={title}>
@@ -130,7 +130,7 @@ export function PlatformGroup({
         .href,
     )
 
-  if (platform.empty && tab === 'installed')
+  if (platform.empty && tab !== 'updates')
     return (
       <section className="space-y-3" aria-label={title}>
         <h2 className="plugin-group-title">{title}</h2>
@@ -140,31 +140,38 @@ export function PlatformGroup({
       </section>
     )
   if (!shown.length) return null
+  const show = (key: string) => {
+    opener.current = document.activeElement as HTMLElement | null
+    setOpen(key)
+  }
 
   return (
     <>
       <PluginGroup title={title}>
-        {shown.map((item) => (
-          <PluginTile
-            key={item.key}
-            logo={<Logo logo={item.logo} />}
-            name={item.name}
-            description={item.description}
-            meta={<Status status={item.status} />}
-            off={item.status !== 'active'}
-            action={
-              <button
-                className="plugin-button"
-                onClick={(event) => {
-                  opener.current = event.currentTarget
-                  setOpen(item.key)
-                }}
-              >
-                {t('Details')}
-              </button>
-            }
-          />
-        ))}
+        {shown.map((item) => {
+          const marked = tab === 'available' && item.status === 'active'
+
+          return (
+            <PluginTile
+              key={item.key}
+              logo={<Logo logo={item.logo} />}
+              name={item.name}
+              description={item.description}
+              meta={<Status status={item.status} />}
+              off={item.status !== 'active'}
+              action={
+                marked ? (
+                  <PluginMark label={t('Installed')} onClick={() => show(item.key)} />
+                ) : (
+                  <button className="plugin-button" onClick={() => show(item.key)}>
+                    {t('Details')}
+                  </button>
+                )
+              }
+              {...(marked ? { onOpen: () => show(item.key) } : {})}
+            />
+          )
+        })}
       </PluginGroup>
       <Modal
         open={Boolean(card)}
