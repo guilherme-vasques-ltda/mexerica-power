@@ -108,6 +108,8 @@ export type BergaRequestDoc = {
   stepsHash: string
   locale: string
   title: string
+  /** The owner's stop points the asking turn was under; every step's job is under them too. */
+  stopPoints?: string[]
   status: BergaRequestStatus
   steps: StoredStep[]
   createdAt: Date
