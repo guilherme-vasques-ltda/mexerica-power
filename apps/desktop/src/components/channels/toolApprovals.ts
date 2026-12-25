@@ -1,5 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { isToolApproval } from '../../lib/runtimeExecution.ts'
+import { approvalTitle, approvalToolTitle } from '../../mexerica/chat/approval-copy.ts'
 import { approvalMarks } from '../../mexerica/outside-signals/approval-marks.ts'
 
 import type { AgentApprovalCard } from '../../api/agent-input-request'
@@ -56,7 +57,7 @@ export function pendingToolApprovals(
       return {
         waitId: request.waitId,
         toolCallId: request.ref!,
-        title: (request.toolCall?.title ?? tool?.title)?.trim() ?? '',
+        title: approvalTitle((request.toolCall?.title ?? tool?.title)?.trim() ?? '', input),
         description: (tool?.description ?? (typeof said === 'string' ? said : ''))?.trim() ?? '',
         input,
         ...approvalMarks(request.toolCall),
@@ -76,7 +77,7 @@ export function pendingToolApprovals(
       return {
         waitId: card.waitId,
         toolCallId: card.toolCallId,
-        title: tool?.title || card.toolName,
+        title: tool?.title ? approvalTitle(tool.title) : approvalToolTitle(card.toolName),
         description: tool?.description ?? '',
         at: Date.parse(card.askedAt),
         persistent: true,

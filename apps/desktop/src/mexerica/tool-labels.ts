@@ -63,7 +63,8 @@ function known(tool: string): string | null {
   }
 }
 
-function plain(tool: string): string {
+/** A tool's own name as words: `plugin_status` reads "Plugin status". */
+export function plain(tool: string): string {
   const words = tool
     .replace(/nuphos/giu, '')
     .replace(/[_-]+/gu, ' ')

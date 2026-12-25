@@ -66,6 +66,32 @@ test('a call carries its title and the input it was given, and says what it is f
   )
 })
 
+test('a raw tool name never titles a call', () => {
+  const titled = (title: string, input?: unknown) =>
+    pendingToolApprovals({
+      state: 'active',
+      requests: [
+        {
+          waitId: 'w',
+          kind: 'agent-permission',
+          ref: 'a',
+          toolCall: { title, input },
+          createdAt: 1,
+        },
+      ],
+    })[0]?.title
+
+  assert.equal(
+    titled('local_cua', { tool: 'mac_press_key', arguments: '[REDACTED]' }),
+    'Press a key',
+  )
+  assert.equal(titled('local_cua'), 'Control the screen')
+  assert.equal(titled('mcp__github__delete_repo'), 'Delete repo')
+  assert.equal(titled('local_exec', { command: 'ls' }), 'Running a command')
+  assert.equal(titled('plugin_status'), 'Plugin status')
+  assert.equal(titled('rm -rf build, dist'), 'rm -rf build, dist')
+})
+
 test('a call carries why its tool deserves attention, and nothing when there is no known reason', () => {
   const request = (waitId: string, risk?: unknown) => ({
     waitId,
@@ -106,7 +132,7 @@ test('the persisted card survives timeout and a later terminal state masks a sta
   } as const
 
   assert.equal(pendingToolApprovals(undefined, [card])[0]?.timedOut, true)
-  assert.equal(pendingToolApprovals(undefined, [card])[0]?.title, 'local_exec')
+  assert.equal(pendingToolApprovals(undefined, [card])[0]?.title, 'Running a command')
   assert.equal(
     pendingToolApprovals({ ...runtime, requests: [...runtime.requests] }, [card]).length,
     1,

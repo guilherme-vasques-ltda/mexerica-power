@@ -8,9 +8,9 @@ const SENTENCE = 'Needs your OK: “{action}”. Nothing runs before that.'
 const ACTIONS = [
   'Open a web page',
   'See the open tabs',
-  'Read a web page',
+  'Read a web page|action',
   'Click on the page',
-  'Type text',
+  'Type text|action',
   'Press a key',
   'Scroll the page',
   'Show a tab',

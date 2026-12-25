@@ -1,4 +1,5 @@
 import { t } from '../../i18n'
+import { isWithheldInput } from '../../mexerica/chat/approval-copy'
 import { ToolRiskNotice } from '../../mexerica/outside-signals/ToolRiskNotice'
 import { CodeSection } from '../agent/panel/CommandTerminalView'
 
@@ -14,13 +15,15 @@ export function ToolApprovalDetails({
   input?: unknown
   risk?: ToolRisk
 }) {
-  if (!description && input === undefined && !risk) return null
+  const shown = isWithheldInput(input) ? undefined : input
+
+  if (!description && shown === undefined && !risk) return null
 
   return (
     <div className="mt-2 flex flex-col gap-2">
       {description && <p className="break-words text-[13px] text-secondary">{description}</p>}
       <ToolRiskNotice risk={risk} />
-      {input !== undefined && <CodeSection label={t('Input')} value={input} />}
+      {shown !== undefined && <CodeSection label={t('Input')} value={shown} />}
     </div>
   )
 }

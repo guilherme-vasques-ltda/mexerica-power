@@ -7,6 +7,7 @@ import {
   approveButtonText,
   computerActionText,
   detailsInput,
+  isWithheldInput,
 } from './approval-copy.ts'
 import { mexericaToolLabel } from '../tool-labels.ts'
 import { readCreatedItem } from './created-item.ts'
@@ -66,7 +67,14 @@ test('a computer action never shows the name of its tool', () => {
   assert.equal(detailsInput({ tool: 'mac_press_key', arguments: '[REDACTED]' }), undefined)
 })
 
+test('a title that ends in a full stop does not double it', () => {
+  assert.equal(approvalAction('Conferir a agenda de amanhã.'), 'Conferir a agenda de amanhã')
+  assert.equal(approvalAction('画面を操作します。'), '画面を操作します')
+  assert.equal(approvalAction('Waiting...'), 'Waiting...')
+})
+
 test('details never repeat the label and hide an input that only had one', () => {
+  assert.equal(isWithheldInput({ tool: 'x', arguments: '[REDACTED]', path: '/a' }), false)
   assert.equal(detailsInput({ label: 'Conferir Bots' }), undefined)
   assert.deepEqual(detailsInput({ label: 'x', query: 'pão' }), { query: 'pão' })
   assert.deepEqual(detailsInput({ command: 'ls' }), { command: 'ls' })

@@ -1,7 +1,7 @@
 // What the chat says about a tool call and its approval, in plain words (MEP-983): one line
 // with what the Bot wants to do, a card that says it in one sentence and a button that names it.
 import { t } from '../../i18n/index.ts'
-import { isProgressLabel } from '../tool-labels.ts'
+import { isProgressLabel, mexericaToolLabel, plain, toolDisplayName } from '../tool-labels.ts'
 
 const MAX_ACTION = 60
 
@@ -10,7 +10,10 @@ const MAX_ACTION = 60
  * is no action to approve. Quoted as written, it reads right whatever its language and word form.
  */
 export function approvalAction(label: string | null | undefined): string | null {
-  const text = label?.replace(/\s+/gu, ' ').trim()
+  const text = label
+    ?.replace(/\s+/gu, ' ')
+    .trim()
+    .replace(/(?<!\.)[.。।۔]$/u, '')
 
   if (!text || isProgressLabel(text)) return null
 
@@ -36,12 +39,12 @@ export function computerActionText(tool: string): string {
     case 'list_tabs':
       return t('See the open tabs')
     case 'read':
-      return t('Read a web page')
+      return t('Read a web page|action')
     case 'click':
       return t('Click on the page')
     case 'type':
     case 'type_text':
-      return t('Type text')
+      return t('Type text|action')
     case 'press_key':
       return t('Press a key')
     case 'scroll':
@@ -55,17 +58,43 @@ export function computerActionText(tool: string): string {
   }
 }
 
-/** The call's input without the `label` it already shows as its line; undefined when nothing else is left. */
-export function detailsInput(input: unknown): unknown {
-  if (!input || typeof input !== 'object' || Array.isArray(input)) return input
-  // A computer action whose details the server withheld: only its tool's name is left.
-  if (
+/** The title of a call in the Inbox or a Bot's chat: a tool's raw name becomes plain words. */
+export function approvalTitle(title: string, input?: unknown): string {
+  if (title === 'local_cua') {
+    const tool = (input as { tool?: unknown } | null | undefined)?.tool
+
+    return computerActionText(typeof tool === 'string' ? tool : '')
+  }
+
+  if (!/^[a-z]+(?:_[a-z\d]+)+$/u.test(title)) return toolDisplayName(title)
+  const label = mexericaToolLabel(title)
+
+  return label === t('Using a tool|tool') ? plain(title) : label
+}
+
+/** The same for a call known only by its tool's name. */
+export function approvalToolTitle(toolName: string): string {
+  const title = approvalTitle(toolName)
+
+  return title === toolName ? mexericaToolLabel(toolName) : title
+}
+
+/** A computer action whose details the server withheld: only its tool's name is left. */
+export function isWithheldInput(input: unknown): boolean {
+  return (
+    typeof input === 'object' &&
+    input !== null &&
     'arguments' in input &&
     input.arguments === '[REDACTED]' &&
     Object.keys(input).every((key) => key === 'tool' || key === 'arguments')
   )
-    return undefined
-  if (!('label' in input)) return input
+}
+
+/** The call's input without the `label` it already shows as its line; undefined when nothing else is left. */
+export function detailsInput(input: unknown): unknown {
+  if (isWithheldInput(input)) return undefined
+  if (!input || typeof input !== 'object' || Array.isArray(input) || !('label' in input))
+    return input
   const { label: _label, ...rest } = input as Record<string, unknown>
 
   return Object.keys(rest).length ? rest : undefined
