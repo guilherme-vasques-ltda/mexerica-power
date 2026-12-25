@@ -8,7 +8,7 @@ import { toast } from '../ui/toast'
 import { agentPeople, leaveSession } from './channelPeople'
 import { TIMELINE_CHANGED_EVENT, announceTimelineChange } from './panel/timelineEvents'
 import { SessionParticipantsPopup } from './SessionParticipantsPopup'
-import { useComputerSharing } from './useComputerSharing'
+import { said, useComputerSharing } from './useComputerSharing'
 import { useJoinableBots } from './useJoinableBots'
 import {
   bridgeCall,
@@ -186,7 +186,7 @@ export function SessionParticipants({
 
   const remove = (person: AgentConversationParticipant) => {
     const { id, name } = person
-    const failed = (err: unknown) => toast.apiError(t('Failed to remove {name}', { name }), err)
+    const failed = said(t('Failed to remove {name}', { name }))
 
     setPending(id)
     const externalId = externalMentionId(id)
@@ -211,12 +211,14 @@ export function SessionParticipants({
     api
       .agentSetConversationGeneralAccess(sessionId, teamId, value)
       .then(apply)
-      .catch((err: unknown) => toast.apiError(t('Failed to change general access'), err))
+      .catch(said(t('Failed to change general access')))
       .finally(() => setPending(null))
   }
 
   const undo = () => {
     if (!added) return
+    const failed = said(t('Failed to undo'))
+
     setPending('undo')
     // Undo takes them out of the chat only; whoever is still in stays on the receipt.
     if (added.some((item) => item.externalLinkId)) {
@@ -224,7 +226,7 @@ export function SessionParticipants({
         added.map((item) =>
           item.externalLinkId
             ? bridgeCall(teamId, { kind: 'revoke', id: item.externalLinkId, channel: sessionId })
-            : sharing.removeEach([item], (err) => toast.apiError(t('Failed to undo'), err)),
+            : sharing.removeEach([item], failed),
         ),
       )
         .then(() => {
@@ -232,13 +234,13 @@ export function SessionParticipants({
           channel?.onAgentsChange()
           void externalBots.refresh()
         })
-        .catch((err) => toast.apiError(t('Failed to undo'), err))
+        .catch(failed)
         .finally(() => setPending(null))
 
       return
     }
     void sharing
-      .removeEach(added, (err) => toast.apiError(t('Failed to undo'), err))
+      .removeEach(added, failed)
       .then((left) => {
         if (left.length) return setAdded(left)
         setPicked(added)

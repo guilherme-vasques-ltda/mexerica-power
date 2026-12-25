@@ -125,6 +125,31 @@ test('the card to delete a Todoist task shows its whole name and a short button'
   }
 })
 
+test('the card of a Confluence confirmation shows the whole question and a short button', async () => {
+  const title = `Turn off the public link of this Confluence content · {"contentId":"123"}`
+  const part = {
+    ...waiting,
+    toolName: 'mcp__nuphos-tools__confluence_confirm',
+    input: { title },
+  } as unknown as ToolPart
+  const view = await render(() => (
+    <AuthorizationActionContext.Provider
+      value={{ activeToolCallId: 'call', readOnly: false, decide: () => {} }}
+    >
+      <ToolPartView part={part} now={0} initiallyOpen />
+    </AuthorizationActionContext.Provider>
+  ))
+
+  try {
+    assert.ok([...view.container.querySelectorAll('p')].some((p) => p.textContent === title))
+    const buttons = [...view.container.querySelectorAll('button')].map((b) => b.textContent ?? '')
+
+    assert.ok(buttons.includes('Approve: Confirm an action in Confluence'), buttons.join(' | '))
+  } finally {
+    await view.close()
+  }
+})
+
 test('only a computer action with its summary hides the input the server withheld', async () => {
   const input = { tool: 'mac_press_key', arguments: '[REDACTED]' }
   const textOf = async (toolName: string, hasNativeCuaSummary: boolean) => {

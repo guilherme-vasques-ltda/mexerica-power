@@ -145,25 +145,14 @@ fun MexericaNotesPage(
             extras = capabilities?.extras == true,
             busy = busy,
             onBack = { creating = false; editing = null },
-            onSave = { current, draftId, draftOpId, title, body, category, pinned ->
+            onSave = { current, draftId, title, body, category, pinned ->
                 busy = true
                 try {
                     try {
-                        if (current != null) {
-                            api.edit(current, draftOpId, title, body, category, pinned, capabilities?.extras == true)
-                        } else {
-                            api.create(draftId, draftOpId, title, body, category, pinned, capabilities?.extras == true)
+                        api.save(current, draftId, title, body, category, pinned, capabilities?.extras == true)?.let { latest ->
+                            refreshListQuietly()
+                            return@NoteEditorPage NoteWriteOutcome.Conflict(latest)
                         }
-                    } catch (_: NotesError.Conflict) {
-                        val latest = try {
-                            api.read(current?.id ?: draftId)
-                        } catch (_: NotesError.Gone) {
-                            return@NoteEditorPage NoteWriteOutcome.Gone
-                        } catch (_: Exception) {
-                            return@NoteEditorPage NoteWriteOutcome.Failed(saveErrorText)
-                        }
-                        refreshListQuietly()
-                        return@NoteEditorPage NoteWriteOutcome.Conflict(latest)
                     } catch (_: NotesError.Gone) {
                         if (current != null) {
                             notes = notes.filterNot { it.id == current.id }
@@ -383,13 +372,12 @@ internal fun NoteEditorPage(
     extras: Boolean,
     busy: Boolean,
     onBack: () -> Unit,
-    onSave: suspend (current: PersonalNote?, draftId: String, draftOpId: String, title: String, body: String, category: String, pinned: Boolean) -> NoteWriteOutcome,
+    onSave: suspend (current: PersonalNote?, draftId: String, title: String, body: String, category: String, pinned: Boolean) -> NoteWriteOutcome,
     onDelete: suspend (current: PersonalNote, opId: String) -> NoteWriteOutcome,
 ) {
     val scope = rememberCoroutineScope()
     var currentNote by remember(initialNote?.id) { mutableStateOf(initialNote) }
     var draftId by remember(initialNote?.id) { mutableStateOf(initialNote?.id ?: NotesApi.newId()) }
-    var draftOpId by remember(initialNote?.id) { mutableStateOf(NotesApi.newOpId()) }
     var title by remember(initialNote?.id) { mutableStateOf(initialNote?.title.orEmpty()) }
     var category by remember(initialNote?.id) { mutableStateOf(initialNote?.category.orEmpty()) }
     var body by remember(initialNote?.id) { mutableStateOf(initialNote?.body.orEmpty()) }
@@ -430,7 +418,7 @@ internal fun NoteEditorPage(
         if (busy || problem != null) return
         editorError = null
         scope.launch {
-            handleOutcome(onSave(currentNote, draftId, draftOpId, title, body, category, pinned))
+            handleOutcome(onSave(currentNote, draftId, title, body, category, pinned))
         }
     }
 
@@ -474,7 +462,6 @@ internal fun NoteEditorPage(
                                     category = latest.category
                                     body = latest.body
                                     pinned = latest.pinned
-                                    draftOpId = NotesApi.newOpId()
                                     conflictLatest = null
                                     editorError = null
                                 }) {
@@ -482,7 +469,6 @@ internal fun NoteEditorPage(
                                 }
                                 Button(enabled = !busy && problem == null, onClick = {
                                     currentNote = latest
-                                    draftOpId = NotesApi.newOpId()
                                     conflictLatest = null
                                     editorError = null
                                     triggerSave()
@@ -495,7 +481,6 @@ internal fun NoteEditorPage(
                             Button(enabled = !busy && problem == null, onClick = {
                                 currentNote = null
                                 draftId = NotesApi.newId()
-                                draftOpId = NotesApi.newOpId()
                                 noteGone = false
                                 editorError = null
                                 triggerSave()

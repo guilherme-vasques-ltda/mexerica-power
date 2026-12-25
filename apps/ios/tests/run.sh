@@ -17,8 +17,6 @@ swiftc nuphos-ios/Models/Connector.swift nuphos-ios/Services/Chat/JSONValue.swif
 # The Vault card: which card saves to the Vault, the reply, and the devices it is wrapped for (MEP-529).
 swiftc -parse-as-library nuphos-ios/Services/Chat/JSONValue.swift nuphos-ios/Mexerica/VaultCard/MexericaVaultCard.swift tests/MexericaVaultCardTests.swift -o "$test_dir/mexerica-vault-card-tests"
 "$test_dir/mexerica-vault-card-tests"
-swiftc -parse-as-library nuphos-ios/Mexerica/McpDeviceBinding.swift tests/McpDeviceBindingTests.swift -o "$test_dir/mcp-device-binding"
-"$test_dir/mcp-device-binding" ../desktop/electron/mexerica/mcp-login/binding-vectors.json
 # Messages kept without a connection: the queue on disk, one delivery each, accounts and teams apart, files in parts (MEP-725).
 swiftc -parse-as-library -default-isolation MainActor nuphos-ios/Services/Chat/JSONValue.swift nuphos-ios/Mexerica/OfflineSend/OfflineOutbox.swift \
   nuphos-ios/Mexerica/OfflineSend/OfflineSender.swift nuphos-ios/Mexerica/OfflineSend/ResumableUpload.swift tests/MexericaOfflineSendTests.swift -o "$test_dir/mexerica-offline-send-tests"

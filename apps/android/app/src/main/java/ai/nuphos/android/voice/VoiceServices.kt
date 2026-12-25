@@ -40,6 +40,8 @@ class VoiceAccess(val token: String, val teamId: String, val current: () -> Bool
 interface VoiceTake {
     fun start()
     fun level(): Float
+    /** The longest take was reached and the recorder stopped by itself; what was said until then is whole. */
+    val full: Boolean get() = false
     fun stop(): File
     fun cancel()
 }

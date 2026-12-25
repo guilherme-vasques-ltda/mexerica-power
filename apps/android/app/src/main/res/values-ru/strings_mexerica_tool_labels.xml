@@ -42,4 +42,5 @@
     <string name="mexerica_tool_todoist_reopen_task">Снова открыть задачу Todoist</string>
     <string name="mexerica_tool_todoist_move_task">Переместить задачу Todoist</string>
     <string name="mexerica_tool_todoist_delete_task">Удалить задачу Todoist</string>
+    <string name="mexerica_tool_confluence_confirm">Подтвердить действие в Confluence</string>
 </resources>

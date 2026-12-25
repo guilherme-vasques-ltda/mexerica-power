@@ -32,6 +32,13 @@ function apps(
     list: async (folder) => Object.keys(disk[folder] ?? {}),
     run: async (file, args) => {
       runs.push([file, args])
+      if (file === '/usr/bin/osascript' && !args[4]?.startsWith('/')) {
+        for (const [folder, entries] of Object.entries(disk))
+          for (const [entry, id] of Object.entries(entries))
+            if (id === args[4]) return JSON.stringify([`${folder}/${entry}`, shown[entry] ?? entry])
+
+        return 'null'
+      }
       if (file === '/usr/bin/osascript')
         return JSON.stringify(
           args.slice(4).map((path) => {
@@ -318,21 +325,73 @@ test('an app still starting when the wait ends is open; a refusal from macOS is 
 
 test('Live names an app by bundle id, keeps protection and checks it is running without a shell', async () => {
   const { quick, runs } = apps('darwin', ['com.example.notes'])
+  const byId = async (id: string) => {
+    const app = await quick.resolveBundle(id)
 
-  assert.deepEqual(quick.resolveBundle('com.apple.Safari'), {
-    name: 'com.apple.Safari',
+    return app === 'ambiguous' ? assert.fail(id) : app
+  }
+  const safari = await byId('com.apple.Safari')
+
+  assert.deepEqual(safari, {
+    name: 'Safari',
     bundleId: 'com.apple.Safari',
     sensitive: false,
     ownApp: false,
   })
-  assert.equal(quick.resolveBundle('computer.mexerica.desktop')?.ownApp, true)
-  assert.equal(quick.resolveBundle('com.apple.Passwords')?.sensitive, true)
-  assert.equal(quick.resolveBundle('com.example.notes')?.sensitive, true)
-  for (const id of ['Safari', '-rf; echo', 'com.apple Safari', ''])
-    assert.equal(quick.resolveBundle(id), null, id)
-  assert.equal(apps('linux').quick.resolveBundle('com.apple.Safari'), null)
-  const safari = quick.resolveBundle('com.apple.Safari')!
+  assert.equal((await byId('computer.mexerica.desktop'))?.ownApp, true)
+  assert.equal((await byId('com.apple.Passwords'))?.sensitive, true)
+  assert.equal((await byId('com.example.notes'))?.sensitive, true)
+  assert.equal(await byId('com.example.missing'), null)
+  const before = runs.length
 
-  assert.equal(await quick.running(safari), false)
+  for (const id of ['Safari', '-rf; echo', 'com.apple Safari', ''])
+    assert.equal(await byId(id), null, id)
+  assert.equal(await apps('linux').quick.resolveBundle('com.apple.Safari'), null)
+  assert.equal(runs.length, before)
+  assert.equal(await quick.running(safari!), false)
   assert.deepEqual(runs.at(-1), ['/usr/bin/lsappinfo', ['find', 'bundleid=com.apple.Safari']])
+})
+
+test('an app named by bundle id is held to the same names as one asked for by name', async () => {
+  const money = (path: string, shown: string, declared = '') =>
+    createQuickApps({
+      platform: 'darwin',
+      protectedApps: () => [],
+      run: async (file) =>
+        file === '/usr/bin/osascript' ? JSON.stringify([path, shown]) : declared,
+    }).resolveBundle('com.example.money')
+  const sensitive = async (app: ReturnType<typeof money>) => {
+    const found = await app
+
+    return found !== 'ambiguous' && found?.sensitive
+  }
+
+  assert.equal(await sensitive(money('/Applications/Money.app', 'Money')), false)
+  assert.equal(await sensitive(money('/Applications/Nubank.app', 'Money')), true)
+  assert.equal(await sensitive(money('/Applications/Money.app', 'Nubank')), true)
+  assert.equal(await sensitive(money('/Applications/Money.app', 'Money', 'Nubank')), true)
+})
+
+test('a bundle id macOS does not answer for is only taken when the id itself is known', async () => {
+  for (const answer of [new Error('timed out'), '', '["/Applications/Money.app"]', '["", null]']) {
+    const quick = createQuickApps({
+      platform: 'darwin',
+      protectedApps: () => ['com.example.mine'],
+      run: async () => {
+        if (answer instanceof Error) throw answer
+
+        return answer
+      },
+    })
+    const known = async (id: string) => {
+      const app = await quick.resolveBundle(id)
+
+      return app === 'ambiguous' ? app : app && [app.sensitive, app.ownApp]
+    }
+
+    assert.equal(await known('com.example.money'), 'ambiguous')
+    assert.deepEqual(await known('com.example.mine'), [true, false])
+    assert.deepEqual(await known('computer.mexerica.desktop'), [false, true])
+    assert.deepEqual(await known('com.apple.Safari'), [false, false])
+  }
 })

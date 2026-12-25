@@ -224,6 +224,8 @@ beforeEach(async () => {
   asked = undefined
   await show(null)
   told()
+  // Whatever the last test pressed is over: typing here sets the text without its keys.
+  dom.document.body.dispatchEvent(new dom.KeyboardEvent('keydown', { key: 'a', bubbles: true }))
 })
 
 for (const [name, surface] of Object.entries(surfaces))

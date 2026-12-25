@@ -1,5 +1,6 @@
+import { onlineManager } from '@tanstack/react-query'
 import clsx from 'clsx'
-import { useEffect } from 'react'
+import { useEffect, useSyncExternalStore } from 'react'
 
 import { Button } from '../../components/ui/button'
 
@@ -13,6 +14,9 @@ import { useReadContact, useWhatsappMessages } from './use-whatsapp'
 
 import type { WhatsappContact } from './contacts'
 import type { StoredState, WhatsappMessage } from './messages'
+
+const onConnection = (changed: () => void) => onlineManager.subscribe(changed)
+const isOnline = () => onlineManager.isOnline()
 
 const duration = (seconds: number) =>
   `${String(Math.floor(seconds / 60))}:${String(Math.round(seconds % 60)).padStart(2, '0')}`
@@ -110,9 +114,13 @@ export function WhatsappConversation({
   const { mutate: markRead } = useReadContact(teamId, bot)
   const unread = contact.unread > 0
 
+  const online = useSyncExternalStore(onConnection, isOnline)
+
+  // Told again when the connection returns, while the conversation is still open: sent later on its
+  // own, it could mark as read what arrived after the person left.
   useEffect(() => {
     if (unread) markRead(contact.id)
-  }, [contact.id, unread, markRead])
+  }, [contact.id, unread, online, markRead])
 
   const pages = read.data?.pages ?? []
   const messages = conversationOf(pages)

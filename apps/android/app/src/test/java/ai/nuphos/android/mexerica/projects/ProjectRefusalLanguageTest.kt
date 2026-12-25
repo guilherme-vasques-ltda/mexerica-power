@@ -26,9 +26,10 @@ class ProjectRefusalLanguageTest {
         ProjectVisibility.Team, emptyList(), "me", true, 1)
     private val theirs = mine.copy(name = "Shop", revision = 2)
 
-    private fun refusing(code: String?, status: Int) = ProjectsState(object : ProjectsSource {
+    private fun refusing(code: String?, status: Int, lostReads: Int = 0) = ProjectsState(object : ProjectsSource {
         override suspend fun supported() = true
-        override suspend fun list() = listOf(theirs)
+        private var lost = lostReads
+        override suspend fun list() = if (lost-- > 0) throw java.io.IOException("timeout") else listOf(theirs)
         override suspend fun create(draft: ProjectDraft) = error("unused")
         override suspend fun update(id: String, expectedRevision: Long, draft: ProjectDraft) =
             throw AgentChatApi.Conflict.Other(code, SERVER_WORDS, status)
@@ -66,8 +67,9 @@ class ProjectRefusalLanguageTest {
         says("Não foi possível salvar. Tente de novo.")
     }
 
+    /** The save could not read what they changed, to keep both. */
     @Test fun aProjectSomeoneElseChangedIsReadAgain() {
-        val state = refusing("project_changed", 409)
+        val state = refusing("project_changed", 409, lostReads = 1)
         state.opened = mine
         state.editing = mine
         assertEquals(null, runBlocking { state.save(mine, ProjectDraft.of(mine)) })

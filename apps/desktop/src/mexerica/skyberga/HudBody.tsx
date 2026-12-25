@@ -108,6 +108,7 @@ export function HudBody(props: HudBodyProps) {
             mode={snapshot.mode}
             now={props.now}
             handle={props.approvalRef}
+            toldAbove={Boolean(props.refused) && !onCard}
             onDecide={(decision) => props.onApproval(decision, snapshot.approval.ticketId)}
           />
         </div>

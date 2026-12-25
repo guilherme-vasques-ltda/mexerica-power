@@ -133,7 +133,7 @@ export function turnPermissions(
   servers: AcpHttpMcpServer[],
   turnKey: string,
   toolLog: ToolLog,
-  callbacks: Pick<Bridge, 'handleTool' | 'onDecision' | 'automation'>,
+  callbacks: Pick<Bridge, 'handleTool' | 'onDecision' | 'automation' | 'beforeAsk'>,
 ): OpenAbPermissionHandler {
   const turn = ownerReadTurn(args, servers, state, turnKey, toolLog)
   const { teamId, sessionId, userId } = args

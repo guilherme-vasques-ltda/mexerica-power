@@ -4,7 +4,19 @@
 
 ## Design system
 
-The root [`DESIGN.md`](../../DESIGN.md) holds the visual and copy rules for every surface. Read it before changing UI, and update it in the same PR when a visual, token or component changes. The rules below stay in force.
+Read the root [`DESIGN.md`](../../DESIGN.md) and the `design/` file of the screen you change; update them in the same PR.
+
+## What CI fails on most
+
+- **300 lines per file**, blank lines and comments included (tests exempt). Check `wc -l` first and move a cohesive part to a new file beside it.
+- **Layers:** `electron/` does not import from `src/`. A type both use lives in `shared/`.
+- **Locale files:** all 21 languages, keys sorted (`node scripts/sort-locales.mjs`).
+- **Tests:** `*.test.tsx` uses `bun:test`, one file per process (`bun test src/x/Y.test.tsx`); `*.test.ts` uses `node:test`. A new import in a component breaks the tests that mock that module without the new name.
+
+## Screens that load data
+
+- Loading, failed and empty are three different states. A failed read says so and offers a retry.
+- Urdu reads right to left: `ms-`/`me-`, `ps-`/`pe-`, `start-`/`end-`, `text-start`/`text-end`, never left/right.
 
 ## Components
 

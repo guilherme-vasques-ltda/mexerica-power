@@ -43,4 +43,5 @@
     <string name="mexerica_tool_todoist_reopen_task">Buka kembali tugas Todoist</string>
     <string name="mexerica_tool_todoist_move_task">Pindahkan tugas Todoist</string>
     <string name="mexerica_tool_todoist_delete_task">Hapus tugas Todoist</string>
+    <string name="mexerica_tool_confluence_confirm">Konfirmasi tindakan di Confluence</string>
 </resources>

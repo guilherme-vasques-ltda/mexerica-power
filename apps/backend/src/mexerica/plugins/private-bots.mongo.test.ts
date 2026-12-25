@@ -21,6 +21,7 @@ import { bringExternalChatBot } from '@/lib/slack/external-chats'
 import { bindSlackAgentThread } from '@/lib/slack/agent-bot/thread-binding'
 
 import {
+  guardTeamInvite,
   markBots,
   markedBots,
   pluginJoinNotices,
@@ -313,10 +314,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
       }
     })
 
-    test('past a thousand team-wide rooms, joining waits rather than guessing', async () => {
-      const t = await setup()
-      const plain = await t.bot(false)
-
+    const manyRooms = async (t: Awaited<ReturnType<typeof setup>>, bot: string) => {
       await agentConversations().insertMany(
         Array.from({ length: 1001 }, () => ({
           sessionId: randomUUID(),
@@ -329,10 +327,56 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
           messageCount: 0,
           kind: 'channel' as const,
           generalAccess: 'reply' as const,
-          agentSessionIds: [plain],
+          agentSessionIds: [bot],
         })),
       )
+    }
+
+    test('past a thousand team-wide rooms, joining waits rather than guessing', async () => {
+      const t = await setup()
+
+      await manyRooms(t, await t.bot(false))
       expect((await teamWideMarkedRooms(t.teamId)).length).toBeGreaterThan(1000)
+    })
+
+    test('with plugins off, past a thousand rooms only a team with a mark of its own waits', async () => {
+      const [marked, granted, planned, teamless, plain] = await Promise.all([
+        setup(),
+        setup(),
+        setup(),
+        setup(),
+        setup(),
+      ])
+
+      await marked.bot(true)
+      await db()
+        .collection('mexerica_coding_connections')
+        .insertOne({ teamId: granted.teamId, userId: granted.owner, connection: { grants: {} } })
+      await db()
+        .collection('mexerica_coding_plans')
+        .insertOne({ teamId: planned.teamId, botId: randomUUID() })
+      const loose = await teamless.bot(false)
+
+      await markBots({ teamId: '', userId: teamless.owner }, [loose])
+      for (const t of [marked, granted, planned, plain]) await manyRooms(t, await t.bot(false))
+      await manyRooms(teamless, loose)
+      const key = config.byos.linear.encryptionKey
+
+      config.byos.linear.encryptionKey = ''
+      try {
+        for (const t of [marked, granted, planned, teamless]) {
+          await expect(guardTeamInvite(t.teamId)).rejects.toMatchObject({
+            code: 'plugin_team_invite_blocked',
+          })
+          await expect(
+            addUserToTeam(t.teamId, (await person()).toHexString()),
+          ).rejects.toMatchObject({ code: 'plugin_team_join_blocked' })
+        }
+        await guardTeamInvite(plain.teamId)
+        expect(await addUserToTeam(plain.teamId, (await person()).toHexString())).toBe(true)
+      } finally {
+        config.byos.linear.encryptionKey = key
+      }
     })
 
     test('joining the team waits while a team-wide room holds a marked Bot', async () => {

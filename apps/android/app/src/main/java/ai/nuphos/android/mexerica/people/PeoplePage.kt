@@ -134,15 +134,11 @@ fun MexericaPeoplePage(
             extras = caps.extras,
             busy = busy,
             onBack = { creating = false; editing = null },
-            onSave = { current, draftId, draftOpId, name, relation, contact, notes ->
+            onSave = { current, draftId, name, relation, contact, notes ->
                 busy = true
                 try {
                     try {
-                        if (current != null) {
-                            api.edit(current, draftOpId, name, relation, contact, notes, caps)
-                        } else {
-                            api.create(draftId, draftOpId, name, relation, contact, notes, caps)
-                        }
+                        api.save(current, draftId, name, relation, contact, notes, caps)
                     } catch (_: PeopleError.Conflict) {
                         val updated = refreshSnapshotQuietly() ?: return@PersonEditorPage PersonWriteOutcome.Failed(saveErrorText)
                         val latest = updated.firstOrNull { it.id == (current?.id ?: draftId) }
@@ -552,12 +548,11 @@ internal fun PersonEditorPage(
     extras: Boolean,
     busy: Boolean,
     onBack: () -> Unit,
-    onSave: suspend (current: PersonalPerson?, draftId: String, draftOpId: String, name: String, relation: String, contact: String, notes: String) -> PersonWriteOutcome,
+    onSave: suspend (current: PersonalPerson?, draftId: String, name: String, relation: String, contact: String, notes: String) -> PersonWriteOutcome,
 ) {
     val scope = rememberCoroutineScope()
     var currentPerson by remember(initialPerson?.id) { mutableStateOf(initialPerson) }
     var draftId by remember(initialPerson?.id) { mutableStateOf(initialPerson?.id ?: PeopleApi.newId()) }
-    var draftOpId by remember(initialPerson?.id) { mutableStateOf(PeopleApi.newOpId()) }
     var name by remember(initialPerson?.id) { mutableStateOf(initialPerson?.name.orEmpty()) }
     var relation by remember(initialPerson?.id) { mutableStateOf(initialPerson?.relation.orEmpty()) }
     var contact by remember(initialPerson?.id) { mutableStateOf(initialPerson?.contact.orEmpty()) }
@@ -579,7 +574,7 @@ internal fun PersonEditorPage(
         if (busy || problem != null) return
         editorError = null
         scope.launch {
-            when (val outcome = onSave(currentPerson, draftId, draftOpId, name, relation, contact, notes)) {
+            when (val outcome = onSave(currentPerson, draftId, name, relation, contact, notes)) {
                 PersonWriteOutcome.Saved -> Unit
                 is PersonWriteOutcome.Conflict -> {
                     conflictLatest = outcome.latest
@@ -624,7 +619,6 @@ internal fun PersonEditorPage(
                                     relation = latest.relation
                                     contact = latest.contact.orEmpty()
                                     notes = latest.notes
-                                    draftOpId = PeopleApi.newOpId()
                                     conflictLatest = null
                                     editorError = null
                                 }) {
@@ -632,7 +626,6 @@ internal fun PersonEditorPage(
                                 }
                                 Button(enabled = !busy && problem == null, onClick = {
                                     currentPerson = latest
-                                    draftOpId = PeopleApi.newOpId()
                                     conflictLatest = null
                                     editorError = null
                                     triggerSave()
@@ -645,7 +638,6 @@ internal fun PersonEditorPage(
                             Button(enabled = !busy && problem == null, onClick = {
                                 currentPerson = null
                                 draftId = PeopleApi.newId()
-                                draftOpId = PeopleApi.newOpId()
                                 removedElsewhere = false
                                 editorError = null
                                 triggerSave()
