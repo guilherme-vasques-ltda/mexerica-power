@@ -34,6 +34,8 @@ import {
 } from '@/mexerica/chat-settings/card'
 import { chatSettingsOf } from '@/mexerica/chat-settings/request'
 import { withExplanation } from '@/mexerica/question-explain/tool'
+import { skybergaChatOf } from '@/mexerica/skyberga/chat-marker'
+import { NOT_IN_SKYBERGA } from '@/mexerica/skyberga/session-permission'
 import { publishDecisionToSlack } from '@/mexerica/slack-decision-cards'
 import { runStopPointsOf } from '@/mexerica/stop-points/answered'
 import { stopPointOf, stopPointProblem, withStopPoint } from '@/mexerica/stop-points/card'
@@ -165,6 +167,7 @@ function requestHandler(
   options: BlockOptions,
 ): ToolHandler {
   const handle = async (raw: Record<string, unknown>) => {
+    if (await skybergaChatOf(ctx.sessionId)) return toolError(NOT_IN_SKYBERGA)
     // Written out in the body too, for clients that draw only question and body.
     const written = withQuestionsInBody(raw)
     const args = written === undefined ? raw : { ...raw, body: written }
@@ -282,6 +285,7 @@ function clientToolHandler(
         reason: 'no_desktop_session',
         instruction: CLIENT_TOOL_UNREACHABLE_INSTRUCTION,
       })
+    if (await skybergaChatOf(ctx.sessionId)) return toolError(NOT_IN_SKYBERGA)
     const toolCallId = `nuphos-${randomUUID()}`
     const streamId = await options.runStreamId(ctx).catch(() => {})
     const durableInput = JSON.stringify(args).length <= MAX_DURABLE_INPUT_CHARS
