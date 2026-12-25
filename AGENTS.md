@@ -16,6 +16,17 @@ We are a small team. Speed and low cost matter more than perfection, and most mi
 - **Do not narrow what was asked out of caution.** A connector reads and writes whatever the official service offers, through the permissions and approval cards the app already has. Read-only is for a service that offers nothing more, or when the person asks for it.
 - **It broke after the merge?** Revert or send a small fix.
 
+## How we write code
+
+Simple code comes first. When two solutions work, take the one with less code and fewer parts.
+
+- **Reuse before you write.** Search for a component, helper, route or pattern that already does it, and extend that one. Say in the PR what you reused, or that nothing fit.
+- **See where it fits.** Before adding, know which part of the system owns this, what calls it and what it affects. A new piece plugs into the existing flow, never a parallel one.
+- **KISS.** No layer, option, abstraction or dependency for a need nobody has yet. Delete what your change leaves unused.
+- **Single responsibility and SOLID.** Each file, function and component does one thing, with a clear name. Split when it gains a second reason to change, not to follow a pattern.
+- **Working with AI.** Read the code before changing it, keep the change small and on one subject, and check against the source instead of guessing an API, a name or a result.
+- **Documentation goes with the change.** Update the bundled guide in the same PR, `docs.mexerica.app` (Mintlify) when a user notices the change, and the team's project notes when a decision was made and you have access to them.
+
 ## What always holds
 
 - **This repository is public.** No secrets, personal data, private addresses, prices or internal decisions in code, commits, PRs, comments or logs. A vulnerability goes through `SECURITY.md`, never through an issue or PR.
