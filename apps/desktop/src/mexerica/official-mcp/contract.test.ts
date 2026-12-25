@@ -64,6 +64,7 @@ test('a server added by address is an official connector only on its exact https
   assert.equal(officialMcpAt('https://mcp.monid.ai/v1'), 'monid')
   assert.equal(officialMcpAt('https://mcp.clerk.com/mcp'), 'clerk')
   assert.equal(officialMcpAt('https://mcp.neon.tech/mcp?readonly=true'), 'neon')
+  assert.equal(officialMcpAt('https://treg.to/mcp/'), 'treg')
   for (const address of [
     // Atlassian's server also has Jira and more: an address there is not taken for Confluence.
     'https://mcp.atlassian.com/v2/mcp',
@@ -97,6 +98,7 @@ test('the cards, ids and categories match the server contract', () => {
       'monid',
       'clerk',
       'neon',
+      'treg',
     ],
   )
   assert.deepEqual(OFFICIAL_MCP_IDS.map(officialMcpCategory), [
@@ -116,6 +118,7 @@ test('the cards, ids and categories match the server contract', () => {
     'research',
     'infrastructure',
     'infrastructure',
+    'research',
   ])
 })
 
@@ -335,6 +338,8 @@ test("only an https sign-in page on the provider's own host opens", () => {
   assert.equal(isAuthorizeUrl('clerk', 'https://dashboard.clerk.com/oauth/authorize'), false)
   assert.equal(isAuthorizeUrl('neon', 'https://mcp.neon.tech/api/authorize'), true)
   assert.equal(isAuthorizeUrl('neon', 'https://neon.tech/api/authorize'), false)
+  assert.equal(isAuthorizeUrl('treg', 'https://treg.to/oauth/authorize'), true)
+  assert.equal(isAuthorizeUrl('treg', 'https://www.treg.to/oauth/authorize'), false)
   assert.equal(isAuthorizeUrl('conty', 'https://api.dinzo.com.br/oauth/authorize'), false)
   assert.equal(isAuthorizeUrl('himetrica', 'https://www.himetrica.com/oauth/authorize'), false)
 })

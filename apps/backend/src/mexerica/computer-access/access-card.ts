@@ -96,6 +96,8 @@ export type CardInput = {
   deviceId: string
   access: AccessKind | 'command'
   protectedCard?: boolean
+  /** What the phones' card shows before it is opened: they read only `command` there. */
+  phoneLine?: string
 }
 
 /** How a card ended: a yes, a no (or a cancel), or no answer before the wait ran out. */
@@ -116,7 +118,12 @@ export async function askChatCardOutcome(
     type: 'tool-input-available',
     toolCallId: waitId,
     toolName: input.toolName,
-    input: { title: input.line, deviceId: input.deviceId, access: input.access },
+    input: {
+      title: input.line,
+      deviceId: input.deviceId,
+      access: input.access,
+      ...(input.phoneLine ? { command: input.phoneLine } : {}),
+    },
   })
   // A command asks as a tool approval, so the owner's Bot chat lists it and answers it too.
   const command = input.access === 'command'

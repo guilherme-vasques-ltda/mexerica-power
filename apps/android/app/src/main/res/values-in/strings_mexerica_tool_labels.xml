@@ -44,4 +44,6 @@
     <string name="mexerica_tool_todoist_move_task">Pindahkan tugas Todoist</string>
     <string name="mexerica_tool_todoist_delete_task">Hapus tugas Todoist</string>
     <string name="mexerica_tool_confluence_confirm">Konfirmasi tindakan di Confluence</string>
+    <string name="mexerica_tool_treg_call">Gunakan alat Treg berbayar</string>
+    <string name="mexerica_tool_treg_answer">Ambil hasil dari Treg</string>
 </resources>

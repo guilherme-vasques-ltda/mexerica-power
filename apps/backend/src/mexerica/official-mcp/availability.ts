@@ -35,6 +35,7 @@ const READY: ReadonlySet<OfficialMcpProviderId> = new Set([
   'dinzo',
   'clerk',
   'confluence',
+  'treg',
 ])
 
 function selected(id: OfficialMcpProviderId, settings: typeof config.mexericaOfficialMcp) {

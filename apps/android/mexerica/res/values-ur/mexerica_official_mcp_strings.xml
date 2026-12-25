@@ -39,6 +39,7 @@
     <string name="mexerica_official_mcp_text_neon">ایک Neon پروجیکٹ کی برانچز، ڈیٹابیس اور SQL۔ Bots تبدیلیاں بھی کر سکتے ہیں۔</string>
     <string name="mexerica_official_mcp_step_neon">Neon کے صفحے پر “One project” منتخب کریں اور Branches کو منتخب رہنے دیں۔</string>
     <string name="mexerica_official_mcp_error_neon">Neon نے صرف ایک پروجیکٹ تک رسائی کی تصدیق نہیں کی، اس لیے کچھ بھی منسلک نہیں ہوا۔ دوبارہ کوشش کریں اور “One project” منتخب کریں۔</string>
+    <string name="mexerica_official_mcp_text_treg">Treg میں فی استعمال ادائیگی والے ٹولز۔ Bots قیمتیں دیکھتے ہیں اور ہر کٹوتی سے پہلے آپ سے پوچھتے ہیں۔</string>
     <string name="mexerica_official_mcp_off">ابھی تک آن نہیں ہوا</string>
     <string name="mexerica_official_mcp_ask">اس سرور کو چلانے والے شخص کو ابھی %1$s آن کرنا ہے۔ درخواست کاپی کریں اور انہیں بھیجیں۔ پھر آپ یہاں اپنے اکاؤنٹ سے سائن ان کریں۔</string>
     <string name="mexerica_official_mcp_request">براہ کرم ہمارے Mexerica سرور پر %1$s آن کریں، تاکہ میں اپنے اکاؤنٹ سے سائن ان کر سکوں۔</string>

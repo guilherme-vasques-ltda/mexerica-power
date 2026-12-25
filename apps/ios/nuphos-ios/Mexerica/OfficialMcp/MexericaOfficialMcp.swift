@@ -31,6 +31,7 @@ enum MexericaOfficialMcp {
         Known(id: "monid", name: "Monid", category: "research", logo: "logo-official-monid", authorizeHost: "clerk.app.monid.ai"),
         Known(id: "clerk", name: "Clerk", category: "infrastructure", logo: "logo-official-clerk", authorizeHost: "clerk.clerk.com"),
         Known(id: "neon", name: "Neon", category: "infrastructure", logo: "logo-official-neon", authorizeHost: "mcp.neon.tech"),
+        Known(id: "treg", name: "Treg", category: "research", logo: "logo-official-treg", authorizeHost: "treg.to"),
     ]
 
     static func known(_ id: String) -> Known? { known.first { $0.id == id } }
@@ -153,6 +154,7 @@ enum MexericaOfficialMcp {
         case "monid": String(localized: "Tool catalog, prices and balance in Monid. Read only.")
         case "clerk": String(localized: "The applications in your Clerk workspace. Read only.")
         case "neon": String(localized: "Branches, databases and SQL in one Neon project. Bots can also make changes.")
+        case "treg": String(localized: "Paid tools by the use, in Treg. Bots check prices and ask you before each charge.")
         default: ""
         }
     }

@@ -4,6 +4,7 @@ import test from 'node:test'
 
 import { loadAllLocalesForTest } from '../i18n/loadAllLocalesForTest.ts'
 
+import { serverApprovalQuestion } from './todoist/tool-labels.ts'
 import {
   mexericaToolLabel,
   mexericaToolNoun,
@@ -290,4 +291,14 @@ test('every Todoist tool is shown by a label of its own', () => {
     ['todoist_delete_task', 'Delete a Todoist task'],
   ])
     assert.equal(mexericaToolLabel(`mcp__nuphos-tools__${name}`), label)
+})
+
+test('a paid Treg use has its label, and its card shows the whole question', () => {
+  assert.equal(mexericaToolLabel('mcp__nuphos-tools__treg_call'), 'Use a paid Treg tool')
+  assert.equal(mexericaToolLabel('mcp__nuphos-tools__treg_answer'), 'Get a Treg result')
+  const title = 'Use the paid tool · Estimated price: USD 0.01'
+
+  assert.equal(serverApprovalQuestion('treg_call', { title }), title)
+  assert.equal(serverApprovalQuestion('treg_answer', { title }), null)
+  assert.equal(serverApprovalQuestion('treg_call', {}), null)
 })

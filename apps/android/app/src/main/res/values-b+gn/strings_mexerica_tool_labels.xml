@@ -43,4 +43,6 @@
     <string name="mexerica_tool_todoist_move_task">Emova peteĩ tembiaporã Todoist-pe</string>
     <string name="mexerica_tool_todoist_delete_task">Embogue peteĩ tembiaporã Todoist-pe</string>
     <string name="mexerica_tool_confluence_confirm">Emoneĩ peteĩ tembiapo Confluence-pe</string>
+    <string name="mexerica_tool_treg_call">Eipuru peteĩ Treg rembipuru ojehepyme’ẽva</string>
+    <string name="mexerica_tool_treg_answer">Egueru Treg osẽva</string>
 </resources>

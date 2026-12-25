@@ -15,6 +15,7 @@ import neon from './neon-light.svg?url'
 import otto from './otto.png?url'
 import rankagents from './rankagents.png?url'
 import titanos from './titanos.png?url'
+import treg from './treg.png?url'
 import visor from './visor.png?url'
 
 import type { OfficialMcpId } from '../../../../shared/mexerica/official-mcp'
@@ -36,6 +37,7 @@ const LOGOS: Record<OfficialMcpId, string> = {
   monid,
   clerk,
   neon,
+  treg,
 }
 
 /** The provider's own file for a dark background, when it asks for another one there. */

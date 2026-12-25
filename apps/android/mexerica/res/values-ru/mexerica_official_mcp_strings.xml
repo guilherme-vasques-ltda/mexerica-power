@@ -39,6 +39,7 @@
     <string name="mexerica_official_mcp_text_neon">Ветки, базы данных и SQL одного проекта Neon. Боты также могут вносить изменения.</string>
     <string name="mexerica_official_mcp_step_neon">На странице Neon выберите «One project» и оставьте Branches отмеченным.</string>
     <string name="mexerica_official_mcp_error_neon">Neon не подтвердил доступ только к одному проекту, поэтому ничего не подключено. Попробуйте ещё раз и выберите «One project».</string>
+    <string name="mexerica_official_mcp_text_treg">Инструменты Treg с оплатой за использование. Bots узнают цены и спрашивают вас перед каждым списанием.</string>
     <string name="mexerica_official_mcp_off">Еще не включен</string>
     <string name="mexerica_official_mcp_ask">Тому, кто управляет этим сервером, ещё нужно включить %1$s. Скопируйте запрос и отправьте этому человеку. Затем вы войдёте здесь под своей учётной записью.</string>
     <string name="mexerica_official_mcp_request">Пожалуйста, включите %1$s на нашем сервере Mexerica, чтобы можно было войти с моей учётной записью.</string>

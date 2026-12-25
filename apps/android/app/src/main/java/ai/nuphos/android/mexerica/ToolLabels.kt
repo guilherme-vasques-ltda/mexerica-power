@@ -53,6 +53,8 @@ internal object ToolLabels {
         "todoist_move_task" -> R.string.mexerica_tool_todoist_move_task
         "todoist_delete_task" -> R.string.mexerica_tool_todoist_delete_task
         "confluence_confirm" -> R.string.mexerica_tool_confluence_confirm
+        "treg_call" -> R.string.mexerica_tool_treg_call
+        "treg_answer" -> R.string.mexerica_tool_treg_answer
         else -> null
     }
 

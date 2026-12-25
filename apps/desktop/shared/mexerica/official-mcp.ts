@@ -20,6 +20,7 @@ export const OFFICIAL_MCP_IDS = [
   'monid',
   'clerk',
   'neon',
+  'treg',
 ] as const
 
 export type OfficialMcpId = (typeof OFFICIAL_MCP_IDS)[number]
@@ -74,6 +75,7 @@ const NAMES: Record<OfficialMcpId, string> = {
   monid: 'Monid',
   clerk: 'Clerk',
   neon: 'Neon',
+  treg: 'Treg',
 }
 
 /** The provider's own name, the same in every language. */
@@ -100,6 +102,7 @@ const CATEGORY: Record<OfficialMcpId, OfficialMcpCategory> = {
   monid: 'research',
   clerk: 'infrastructure',
   neon: 'infrastructure',
+  treg: 'research',
 }
 
 export const officialMcpCategory = (id: OfficialMcpId): OfficialMcpCategory => CATEGORY[id]
@@ -238,6 +241,7 @@ const AUTHORIZE_HOST: Record<Exclude<OfficialMcpId, 'keepa'>, string> = {
   monid: 'clerk.app.monid.ai',
   clerk: 'clerk.clerk.com',
   neon: 'mcp.neon.tech',
+  treg: 'treg.to',
 }
 
 /** The page a sign-in opens: https on the provider's own host only. */
