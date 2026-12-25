@@ -658,6 +658,7 @@
     "DELETE /teams/:teamId/mexerica-projects/:projectId/area/groups/:groupId",
     "PATCH /teams/:teamId/mexerica-projects/:projectId/area/groups/:groupId",
     "PUT /teams/:teamId/mexerica-projects/:projectId/area/placements",
+    "POST /teams/:teamId/mexerica-projects/:projectId/bot",
     "GET /teams/:teamId/mexerica-projects/:projectId/folders",
     "DELETE /teams/:teamId/mexerica-projects/:projectId/folders/:device",
     "PUT /teams/:teamId/mexerica-projects/:projectId/folders/:device",

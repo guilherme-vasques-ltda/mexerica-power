@@ -230,7 +230,8 @@ describe.skipIf(!mongoEnabled)('projects in Mongo', () => {
   test('erasing a person keeps team projects and drops their own', async () => {
     const person = new ObjectId().toHexString()
     const own = project({ visibility: 'private', createdBy: person })
-    const teamWide = project({ createdBy: person })
+    const rules = [{ id: randomUUID(), text: 'Regra da pessoa.', active: true }]
+    const teamWide = project({ createdBy: person, rules })
     const listed = project({ visibility: 'members', memberIds: [person, bia] })
 
     for (const doc of [own, teamWide, listed]) await store.insert(doc)
@@ -238,6 +239,7 @@ describe.skipIf(!mongoEnabled)('projects in Mongo', () => {
 
     expect(await store.get(team, own._id)).toBeNull()
     expect((await store.get(team, teamWide._id))?.createdBy).toBe('')
+    expect(await store.get(team, teamWide._id)).not.toHaveProperty('rules')
     expect((await store.get(team, listed._id))?.memberIds).toEqual([bia])
   })
 

@@ -153363,132 +153363,132 @@
         }
       }
     },
-    "Its tasks and Bots stay, out of any project. The repositories on GitHub are not touched." : {
+    "If the project has its own Bot, that Bot and the tasks it opened are archived, even if still running. Other tasks and Bots stay, without the project. The repositories on GitHub are not touched." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Its jobs and Bots stay, out of any project. The repositories on GitHub are not touched."
+            "value" : "If the project has its own Bot, that Bot and the jobs it opened are archived, even if still running. Other jobs and Bots stay, without the project. The repositories on GitHub are not touched."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sus trabajos y Bots se quedan, fuera de cualquier proyecto. Los repositorios en GitHub no se tocan."
+            "value" : "Si el proyecto tiene su propio Bot, ese Bot y los trabajos que abrió se archivan, aunque sigan en curso. Los demás trabajos y Bots se mantienen, sin el proyecto. Los repositorios en GitHub no se tocan."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ses travaux et Bots restent, hors de tout projet. Les dépôts sur GitHub ne sont pas modifiés."
+            "value" : "Si le projet a son propre Bot, ce Bot et les travaux qu’il a ouverts sont archivés, même s’ils sont encore en cours. Les autres travaux et Bots restent, sans le projet. Les dépôts sur GitHub ne sont pas modifiés."
           }
         },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Pekerjaan dan Bot-nya tetap ada, di luar proyek mana pun. Repositori di GitHub tidak disentuh."
+            "value" : "Jika proyek punya Bot sendiri, Bot itu dan pekerjaan yang dibukanya diarsipkan, meski masih berjalan. Pekerjaan dan Bot lainnya tetap ada, tanpa proyek. Repositori di GitHub tidak disentuh."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ジョブと Bot はプロジェクトの外に残ります。GitHub のリポジトリには触れません。"
+            "value" : "プロジェクト専用の Bot がある場合、その Bot と Bot が開いたジョブは、実行中でもアーカイブされます。ほかのジョブと Bot はプロジェクトなしで残ります。GitHub のリポジトリには触れません。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "작업과 Bot은 프로젝트 밖에 그대로 남습니다. GitHub 저장소는 건드리지 않습니다."
+            "value" : "프로젝트 전용 Bot이 있으면 그 Bot과 Bot이 연 작업은 진행 중이어도 보관됩니다. 다른 작업과 Bot은 프로젝트 없이 유지됩니다. GitHub 저장소는 건드리지 않습니다."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Os trabalhos e os Bots dele continuam, fora de qualquer projeto. Os repositórios no GitHub não são mexidos."
+            "value" : "Se o projeto tem um Bot próprio, ele e os trabalhos que ele abriu são arquivados, mesmo os que ainda estão em andamento. Os outros trabalhos e Bots continuam, sem o projeto. Os repositórios no GitHub não são mexidos."
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ภารกิจและ Bot ยังอยู่ โดยไม่อยู่ในโปรเจกต์ใด รีโพสิทอรีบน GitHub จะไม่ถูกแตะต้อง"
+            "value" : "หากโปรเจกต์มี Bot ของตัวเอง Bot นั้นและภารกิจที่ Bot เปิดจะถูกเก็บถาวร แม้ยังทำงานอยู่ ภารกิจและ Bot อื่นยังคงอยู่โดยไม่มีโปรเจกต์ รีโพสิทอรีบน GitHub จะไม่ถูกแตะต้อง"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "其工作和 Bot 会保留，不属于任何项目。GitHub 上的仓库不受影响。"
+            "value" : "如果项目有自己的 Bot，该 Bot 及其打开的工作都会被归档，即使仍在进行中。其他工作和 Bot 会保留，但不再属于项目。GitHub 上的仓库不受影响。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "其工作和 Bot 會保留，不屬於任何專案。GitHub 上的儲存庫不受影響。"
+            "value" : "如果專案有自己的 Bot，該 Bot 及其開啟的工作都會被封存，即使仍在進行中。其他工作和 Bot 會保留，但不再屬於專案。GitHub 上的儲存庫不受影響。"
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "इसके काम और Bot किसी प्रोजेक्ट से बाहर बने रहेंगे। GitHub की रिपॉज़िटरी छुई नहीं जाएँगी।"
+            "value" : "अगर प्रोजेक्ट का अपना Bot है, तो वह Bot और उसके खोले हुए काम संग्रहीत हो जाते हैं, भले ही वे अभी चल रहे हों। बाकी काम और Bots प्रोजेक्ट के बिना बने रहते हैं। GitHub की रिपॉज़िटरी छुई नहीं जाएँगी।"
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Os trabalhos e os Bots ficam guardados, fora de qualquer projeto. Os repositórios no GitHub não são alterados."
+            "value" : "Se o projeto tiver um Bot próprio, ele e os trabalhos que abriu são arquivados, mesmo os que ainda estão em curso. Os outros trabalhos e Bots continuam, sem o projeto. Os repositórios no GitHub não são alterados."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "I suoi lavori e i Bot restano, fuori da qualsiasi progetto. I repository su GitHub non vengono toccati."
+            "value" : "Se il progetto ha un proprio Bot, quel Bot e i lavori che ha aperto vengono archiviati, anche se ancora in corso. Gli altri lavori e Bot restano, senza il progetto. I repository su GitHub non vengono toccati."
           }
         },
         "bn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "এর জব ও Bot কোনো প্রোজেক্টের বাইরে থেকে যাবে। GitHub-এর রিপোজিটরি অপরিবর্তিত থাকবে।"
+            "value" : "প্রকল্পের নিজস্ব Bot থাকলে, সেই Bot এবং তার খোলা জবগুলো আর্কাইভ করা হয়, এখনো চলতে থাকলেও। অন্য জব ও Bots প্রকল্প ছাড়াই থাকে। GitHub-এর রিপোজিটরি অপরিবর্তিত থাকবে।"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Его работы и Bot останутся вне проектов. Репозитории на GitHub не затрагиваются."
+            "value" : "Если у проекта есть свой Бот, он и открытые им работы отправляются в архив, даже если ещё выполняются. Остальные работы и Bots остаются, без проекта. Репозитории на GitHub не затрагиваются."
           }
         },
         "ur" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "اس کے ٹاسک اور Bot کسی پروجیکٹ کے باہر رہیں گے۔ GitHub ریپوزٹریز کو نہیں چھوا جائے گا۔"
+            "value" : "اگر پروجیکٹ کا اپنا Bot ہے تو وہ Bot اور اس کے کھولے ہوئے ٹاسک آرکائیو ہو جاتے ہیں، چاہے ابھی چل رہے ہوں۔ باقی ٹاسک اور Bots پروجیکٹ کے بغیر رہتے ہیں۔ GitHub ریپوزٹریز کو نہیں چھوا جائے گا۔"
           }
         },
         "gn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Hembiapo ha Bot opyta, proyecto okápe. GitHub repositorio ndojehechái."
+            "value" : "Proyecto oguerekóramo iBot tee, upe Bot ha umi tembiapo oipe’ava’ekue oñeñongatu archívope, oñemboguatáramo jepe gueteri. Ambue tembiapo ha Bots opyta, proyecto ỹre. GitHub repositorio ndojehechái."
           }
         },
         "es-AR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sus trabajos y Bots quedan guardados, fuera de cualquier proyecto. Los repositorios en GitHub no se tocan."
+            "value" : "Si el proyecto tiene su propio Bot, ese Bot y los trabajos que abrió se archivan, aunque sigan en curso. Los demás trabajos y Bots se mantienen, sin el proyecto. Los repositorios en GitHub no se tocan."
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Die Aufträge und Bots bleiben außerhalb jedes Projekts erhalten. Die Repositories auf GitHub bleiben unberührt."
+            "value" : "Hat das Projekt einen eigenen Bot, werden dieser Bot und die von ihm geöffneten Aufträge archiviert, auch wenn sie noch laufen. Andere Aufträge und Bots bleiben, ohne das Projekt. Die Repositories auf GitHub bleiben unberührt."
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Jego zlecenia i Boty pozostają poza projektami. Repozytoria na GitHubie nie są zmieniane."
+            "value" : "Jeśli projekt ma własnego Bota, ten Bot i otwarte przez niego zlecenia trafiają do archiwum, nawet jeśli jeszcze trwają. Pozostałe zlecenia i Boty zostają, bez projektu. Repozytoria na GitHubie nie są zmieniane."
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Його доручення та Bot залишаться поза проєктами. Репозиторії на GitHub не змінюються."
+            "value" : "Якщо проєкт має власного Бота, він і відкриті ним доручення потрапляють до архіву, навіть якщо ще виконуються. Інші доручення та Bots залишаються, без проєкту. Репозиторії на GitHub не змінюються."
           }
         }
       }

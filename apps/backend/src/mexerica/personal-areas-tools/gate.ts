@@ -3,6 +3,7 @@
 import { config } from '@/config'
 import { memoryAudience } from '@/lib/claude-code-preview/preview-tools/memory-audience'
 import { getTeamMembership } from '@/lib/identity'
+import { projectBotOfSession } from '@/mexerica/projects/bot-wall'
 
 import type { PreviewToolContext } from '@/lib/claude-code-preview/preview-tool-context'
 
@@ -42,6 +43,8 @@ export async function ownerTurn(ctx: PreviewToolContext): Promise<boolean> {
     return false
 
   return (
+    // A project's Bot, and what it opened, work without the person's own areas (MEP-1974).
+    !(await projectBotOfSession(ctx.sessionId)) &&
     (await memoryAudience(ctx)) === 'private' &&
     Boolean(await getTeamMembership(ctx.userId, ctx.teamId))
   )

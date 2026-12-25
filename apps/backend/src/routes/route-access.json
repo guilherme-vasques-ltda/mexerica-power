@@ -1413,6 +1413,7 @@
   "POST /teams/:teamId/mexerica-project-deliverables/:projectId/:deliverableId/comments/:commentId/replies": "member",
   "POST /teams/:teamId/mexerica-projects/:projectId/notes": "member",
   "POST /teams/:teamId/mexerica-projects/:projectId/area/groups": "member",
+  "POST /teams/:teamId/mexerica-projects/:projectId/bot": "member",
   "POST /teams/:teamId/mexerica-projects/:projectId/notes/sealed": "member",
   "POST /teams/:teamId/migration/export": "admin",
   "POST /teams/:teamId/mexerica-projects": "member",
