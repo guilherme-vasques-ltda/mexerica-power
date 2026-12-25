@@ -1,5 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 /* eslint-disable max-lines -- the origin's file plus the Mexerica hooks */
+import { chatSettingsAvailable } from '@/mexerica/chat-settings/catalog-base'
 import { tool } from 'ai'
 import { z } from 'zod'
 
@@ -219,7 +220,9 @@ export function createSessionTools(
   }
   const update_self = withLabel(
     tool({
-      description: UPDATE_SELF_DESCRIPTION,
+      description: chatSettingsAvailable()
+        ? 'Finish active setup with onboardingComplete and the exact persisted instructions after all answers. For changes use mexerica_settings_propose and its approval card.'
+        : UPDATE_SELF_DESCRIPTION,
       inputSchema: z.object(updateSelfShape),
       execute: async ({ name, avatar, instructions, onboardingComplete }) => {
         if (onboardingComplete && !instructions?.trim())

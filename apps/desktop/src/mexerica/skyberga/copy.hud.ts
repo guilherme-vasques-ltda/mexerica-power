@@ -13,9 +13,7 @@ export const HUD_PT_BR = {
   'Ready to help': 'Pronto para ajudar',
   Ready: 'Pronto',
   Thinking: 'Pensando',
-  'Hold {keys} and point, or write below.': 'Segure {keys} e aponte, ou escreva abaixo.',
   Pointing: 'Apontando',
-  'Release {keys} to check and ask.': 'Solte {keys} para conferir e perguntar.',
   'Looking at the screen': 'Olhando a tela',
   'Finding what you asked for.': 'Procurando o que você pediu.',
   'Showing where to click': 'Mostrando onde clicar',
@@ -144,7 +142,6 @@ export const HUD_PT_BR = {
   Send: 'Enviar',
   'Ask or tell Skyberga what to do': 'Peça ou diga ao Skyberga o que fazer',
   'Message to Skyberga': 'Mensagem para o Skyberga',
-  'Turn Act on': 'Ligar o Agir',
   'Not now': 'Agora não',
 
   'Expires in {n} s': 'Expira em {n} s',

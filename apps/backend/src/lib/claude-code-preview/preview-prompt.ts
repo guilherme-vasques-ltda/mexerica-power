@@ -19,6 +19,7 @@ import { turnPending } from '@/lib/agent/todos'
 import { generateContextPrompt, parseUrlContext } from '@/lib/agent/url-context'
 import { loadInstructionsBlock } from '@/lib/instructions/prompt'
 import { agentBasePrompt } from '@/mexerica/agent-prompt'
+import { coordinationPreferences } from '@/mexerica/agent-prompt/mexerica-role'
 import { bergaInstructions } from '@/mexerica/berga/prompt'
 import { chatVisualsGuide } from '@/mexerica/chat-ui/visuals-guide'
 import { chromeExtNote, chromeExtTurnLine } from '@/mexerica/chrome-extension/tool-module'
@@ -260,12 +261,19 @@ export async function withPageContext(
 export async function buildPreviewSystemPrompt(args: PreviewPromptArgs): Promise<string> {
   if (args.provider === 'mexerica-engine') return enginePrompt(args)
   if (args.coordinationOnly) {
-    const [preferences, clientTime] = await Promise.all([
+    const [preferences, clientTime, coordinator] = await Promise.all([
       loadInstructionsBlock(args.teamId, args.userId),
       clientTimeBlockFor(args.teamId, args.userId).catch(() => ''),
+      args.conversation ?? getConversationBySessionId(args.sessionId).catch(() => null),
     ])
 
-    return [preferences, clientTime, bergaInstructions(false)].filter(Boolean).join('\n\n')
+    return [
+      preferences,
+      clientTime,
+      bergaInstructions(false) + coordinationPreferences(coordinator, args.teamId, args.userId),
+    ]
+      .filter(Boolean)
+      .join('\n\n')
   }
   const noAccess = { credentials: '', permissionWall: '' }
   const [base, cloudAccess, instructions, clientTime, where, taskName, channels, visuals] =

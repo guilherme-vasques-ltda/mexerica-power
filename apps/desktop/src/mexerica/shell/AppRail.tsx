@@ -19,6 +19,7 @@ import { MailFailedMark } from '../mail/MailFailedMark'
 
 import { RailButton } from './RailButton'
 import { ProfileNews } from './ProfileNews'
+import { SkybergaControl } from '../skyberga/SkybergaControl'
 import { SkybergaEntry } from './SkybergaEntry'
 import { StatsMenuItem } from './StatsMenuItem'
 import '../../components/sidebar/sidebar-pages.css'
@@ -53,6 +54,8 @@ export type AppRailProps = Pick<
   /** BERGA's fixed entry, above the tabs; left out where the server has no BERGA. */
   berga?: ReactNode
   stats?: SidebarStatsButtonProps
+  /** The team Skyberga opens in; left out with no team. */
+  skybergaTeam?: string
   drive?: { active: boolean; onOpen: () => void }
   calendar?: { active: boolean; onOpen: () => void }
   sharedTasks?: { active: boolean; onOpen: () => void }
@@ -73,6 +76,7 @@ export type AppRailProps = Pick<
  */
 export function AppRail({
   berga,
+  skybergaTeam,
   tabs,
   stats,
   calendar,
@@ -182,6 +186,7 @@ export function AppRail({
       )}
       <div className="flex-1" />
       <SkybergaEntry />
+      {skybergaTeam && <SkybergaControl key={skybergaTeam} teamId={skybergaTeam} />}
       {resourceMonitor && (
         <RailButton
           label={t('Bot resource use')}

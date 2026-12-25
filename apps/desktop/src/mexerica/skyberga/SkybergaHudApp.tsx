@@ -3,13 +3,14 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 
 import { barView } from './bar-view.ts'
+import { CropUnsent } from './CropUnsent'
 import { HoldNotice } from './HoldNotice'
 import { scopeOf } from './bridge.ts'
-import { sky } from './copy.ts'
 import { useHudVoice, useNoDictation } from './dictation.ts'
 import { useContentSize, useHudSettings } from './hud-shell-hooks.ts'
 import { HudPoint } from './HudPoint'
 import { PointAndAskCard } from './PointAndAskCard'
+import { BarPoint } from './PointHelp'
 import { resolveSkybergaPreloadApi } from './preload-adapter.ts'
 import { CloseJob } from './JobResults'
 import { useEndedJobs } from './useEndedJobs.ts'
@@ -23,8 +24,8 @@ import { useHudSession } from './useHudSession.ts'
 import { useHudTheme } from './useHudTheme.ts'
 import { usePointExtras } from './usePointExtras.ts'
 
-import type { BarMove, BarProof, BarUpdate } from '../../../../../packages/skyberga/src/bar.ts'
-import type { ExecutionMode } from './bridge.ts'
+import type { ReactNode } from 'react'
+import type { BarWiring } from './PointHelp'
 import type { UseSkybergaDictation } from './dictation.ts'
 import type { HudAction } from './hud-copy.ts'
 import type { SkybergaPreloadApi } from './preload-adapter.ts'
@@ -58,8 +59,10 @@ export type SkybergaHudAppProps = {
   inkCount?: number
   onClearInk?: () => void
   localNotice?: string
+  /** The answer to the last request, under the bar. */
+  reply?: ReactNode
   /** Draws the panel as the bar at the top of the screen. Left out, it is the panel alone. */
-  bar?: { update: BarUpdate; onMove: (move: BarMove) => void; onProof?: (proof: BarProof) => void }
+  bar?: BarWiring
 }
 
 type ShellProps = Omit<SkybergaHudAppProps, 'api'> & { api: SkybergaPreloadApi }
@@ -69,8 +72,6 @@ function HudShell({ api, conversationId, autoStart, now = Date.now, ...props }: 
   const hud = useHudSession(api.session, conversationId, autoStart)
   const { snapshot } = hud
   const [draft, setDraft] = useState('')
-  // The modes that act whose first-time explanation was accepted in this window, each its own.
-  const [acknowledged, setAcknowledged] = useState<readonly ExecutionMode[]>([])
   const [dictated, setDictated] = useState(0)
   const [focusAsked, setFocusAsked] = useState(0)
   const handle = useRef<SkybergaHudHandle>(null)
@@ -183,10 +184,6 @@ function HudShell({ api, conversationId, autoStart, now = Date.now, ...props }: 
       resuming={hud.resuming}
       shortcuts={settings.shortcuts}
       actAllowed={settings.actAllowed}
-      acknowledged={acknowledged}
-      onAcknowledged={(mode) =>
-        setAcknowledged((kept) => (kept.includes(mode) ? kept : [...kept, mode]))
-      }
       voice={voice}
       draft={draft}
       onDraftChange={setDraft}
@@ -237,6 +234,9 @@ function HudShell({ api, conversationId, autoStart, now = Date.now, ...props }: 
           onOpen={setOpen}
           onMove={bar.onMove}
         >
+          {!small && (
+            <BarPoint {...bar} state={snapshot?.state} shortcut={settings.shortcuts?.pointAndAsk} />
+          )}
           {barState.toClose && <CloseJob onClose={job.close} />}
           {barState.ending && bar.onProof && (
             <HoldNotice ending={barState.ending} answer={bar.onProof} />
@@ -260,24 +260,13 @@ function HudShell({ api, conversationId, autoStart, now = Date.now, ...props }: 
         </div>
       )}
       <HudPoint point={point} standalone={!selection} now={now} />
+      {props.reply}
       {props.localNotice && (
         <p role="status" className="rounded-xl bg-surface p-3 text-[12px] text-main">
           {props.localNotice}
         </p>
       )}
-      {crop.unsent && (
-        <p
-          role="alert"
-          className="rounded-xl border border-status-warning/40 bg-status-warning/10 px-3 py-2 font-sans text-[12px] font-semibold text-status-warning"
-        >
-          {sky(
-            // Said only while it is true: the box holds that very question.
-            crop.unsentWords !== null && draft === crop.unsentWords
-              ? 'The crop was not sent. Your question is in the box below.'
-              : 'The crop was not sent.',
-          )}
-        </p>
-      )}
+      {crop.unsent && <CropUnsent kept={crop.unsentWords !== null && draft === crop.unsentWords} />}
       {!bar && view}
     </div>
   )

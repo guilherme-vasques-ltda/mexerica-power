@@ -1,27 +1,19 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import clsx from 'clsx'
-import {
-  Download,
-  File,
-  FileArchive,
-  FileCode,
-  FileSpreadsheet,
-  FileText,
-  FileX,
-  Loader2,
-} from 'lucide-react'
+import { Download, FileX, Loader2 } from 'lucide-react'
 import { useEffect, useState } from 'react'
 
 import { useStableCallback } from '../../../hooks/useStableCallback'
 import { t } from '../../../i18n'
 import { filePreviewKind } from '../../../lib/filePreviews'
 import { isXlsxFile } from '../../../lib/xlsxPreview'
+import { extension, fileKind } from '../../../mexerica/files/fileKind'
 import { Button } from '../../ui/button'
 
 import { openFilePreview, openSpreadsheetPreview, prefetchFilePreview } from './filePreview'
 import { formatTransferBytes } from './transferDownloads'
 
 import type { FileTransferGroup } from '../../../types'
-import type { LucideIcon } from 'lucide-react'
 
 // One file: type tile, name, "PDF · 237.9 KB", and its actions. Rows in a group
 // get icon-only buttons so a long list doesn't repeat "Download". An HTML,
@@ -176,55 +168,7 @@ function usePrefetchWhenShown(prefetch: (() => void) | null, key: string) {
   return setNode
 }
 
-function extension(fileName: string): string {
-  const dot = fileName.lastIndexOf('.')
-
-  return dot > 0 ? fileName.slice(dot + 1).toLowerCase() : ''
-}
-
 // "PDF · 237.9 KB"
 function fileMeta(fileName: string, size: number | null): string {
   return [extension(fileName).toUpperCase(), formatTransferBytes(size)].filter(Boolean).join(' · ')
-}
-
-const KINDS: { exts: string[]; Icon: LucideIcon; color: string }[] = [
-  {
-    exts: ['zip', 'tar', 'gz', 'tgz', '7z', 'rar'],
-    Icon: FileArchive,
-    color: 'text-status-warning',
-  },
-  { exts: ['pdf'], Icon: FileText, color: 'text-status-danger' },
-  {
-    exts: ['xlsx', 'xls', 'csv', 'tsv', 'numbers'],
-    Icon: FileSpreadsheet,
-    color: 'text-status-success',
-  },
-  { exts: ['md', 'txt', 'doc', 'docx', 'rtf'], Icon: FileText, color: 'text-data-1' },
-  {
-    exts: [
-      'ts',
-      'tsx',
-      'js',
-      'jsx',
-      'py',
-      'go',
-      'rs',
-      'sh',
-      'json',
-      'yaml',
-      'yml',
-      'toml',
-      'sql',
-      'html',
-      'css',
-    ],
-    Icon: FileCode,
-    color: 'text-secondary',
-  },
-]
-
-function fileKind(fileName: string): { Icon: LucideIcon; color: string } {
-  const ext = extension(fileName)
-
-  return KINDS.find((k) => k.exts.includes(ext)) ?? { Icon: File, color: 'text-tertiary' }
 }

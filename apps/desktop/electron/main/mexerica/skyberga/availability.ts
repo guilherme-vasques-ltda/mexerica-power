@@ -1,13 +1,11 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { BrowserWindow, ipcMain } from 'electron'
 
-import { AVAILABILITY_IPC } from './host-wire.ts'
-import { frameOf } from './ipc.ts'
+import { AVAILABILITY_IPC, CHAT_IPC } from './host-wire.ts'
 
 import type { createDesktopSession } from './desktop-session.ts'
 import type { Availability } from './host-wire.ts'
-import type { TrustedFrame } from './ipc.ts'
-import type { WebContents } from 'electron'
+import type { IpcMainInvokeEvent, WebContents } from 'electron'
 
 type CloudCheck = {
   connected: () => boolean
@@ -40,26 +38,59 @@ export async function cloudAvailability({
   }
 }
 
-/** A read for the notice in the conversation: it opens no session and sends no message. */
+/** What the app asks before it opens Skyberga, and for the notice when it could not. */
 export function registerAvailability(
   core: NonNullable<ReturnType<typeof createDesktopSession>>,
-  trusted: (sender: WebContents) => TrustedFrame | undefined,
+  appUrl: () => string,
 ) {
   /** Why each window's last start was refused, so the answer does not wait on the server twice. */
   const refused = new WeakMap<WebContents, Availability>()
+  /** The team each window last asked to open it in. */
+  const teams = new WeakMap<WebContents, string>()
 
-  ipcMain.handle(AVAILABILITY_IPC, async ({ sender, senderFrame }): Promise<Availability> => {
+  /** Only a window of the app itself, and never the panel. */
+  function windowOf({ sender, senderFrame }: IpcMainInvokeEvent) {
+    return senderFrame && senderFrame === sender.mainFrame && senderFrame.url === appUrl()
+      ? BrowserWindow.fromWebContents(sender)
+      : null
+  }
+  /** What is in the way before the server is asked anything. */
+  function inTheWay(): Availability | null {
+    if (!core.values().enabled) return 'off'
+
+    return core.controller.grant() ? 'busy' : null
+  }
+
+  // Skyberga's own conversation in the team on screen: its id, or why there is none.
+  ipcMain.handle(CHAT_IPC, async (event, teamId: unknown) => {
+    const win = windowOf(event)
+
+    if (!win || typeof teamId !== 'string' || !/^[\w-]{1,128}$/.test(teamId))
+      return { refused: 'failed' }
+    const reason = inTheWay()
+
+    if (reason) return { refused: reason }
+    teams.set(event.sender, teamId)
+    const chat = await core.openChat(win, teamId)
+
+    return typeof chat === 'string' ? { refused: chat } : { conversationId: chat.conversationId }
+  })
+  ipcMain.handle(AVAILABILITY_IPC, async (event): Promise<Availability> => {
+    const { sender } = event
     const reason = refused.get(sender)
 
     refused.delete(sender)
-    const win = BrowserWindow.fromWebContents(sender)
-    const binding = win && frameOf(sender, senderFrame, trusted(sender)) ? core.pane(win) : null
+    const win = windowOf(event)
 
-    if (!binding) return 'failed'
-    if (!core.values().enabled) return 'off'
-    if (core.controller.grant()) return 'busy'
+    if (!win) return 'failed'
+    const blocked = inTheWay()
 
-    return reason ?? core.available(binding)
+    if (blocked || reason) return blocked ?? reason!
+    const teamId = teams.get(sender)
+    // It may not have been reached when it was asked for, so this is also how it comes back.
+    const chat = core.pane(win) ?? (teamId ? await core.openChat(win, teamId) : 'failed')
+
+    return typeof chat === 'string' ? chat : core.available(chat)
   })
 
   return {
@@ -71,6 +102,9 @@ export function registerAvailability(
 
       return state === 'ready'
     },
-    dispose: () => ipcMain.removeHandler(AVAILABILITY_IPC),
+    dispose: () => {
+      ipcMain.removeHandler(AVAILABILITY_IPC)
+      ipcMain.removeHandler(CHAT_IPC)
+    },
   }
 }

@@ -1,5 +1,11 @@
 # Memories & Skills
 
+## Where to change a rule on Desktop
+
+- **Bot settings** → **Global rules** for the read-only summary. Expand **Berga** for private coordination preferences. The CEO role is fixed. Select a Bot → **Instructions** for its mission. Use **Groups** for guidance shared only within a group you own.
+- **Memories and instructions** → **Personal** for your profile facts and preferences, **Team** for shared rules. A private topic can add local instructions.
+- Each project keeps its own rules. For the **Team Wiki**, see `projects-drive-files` → **Team Wiki in Settings**. No instruction grants access or replaces approval.
+
 ## Memories and instructions (`Desktop → Settings → Memories and instructions`)
 Memories are what Bots remember. Instructions are rules they should follow. The settings are in one place, but memories and instructions keep their own access and controls.
 

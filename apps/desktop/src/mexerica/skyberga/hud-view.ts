@@ -5,7 +5,7 @@ import { actionPhrase, sayIn } from './describe.ts'
 import { evidenceOf } from './evidence-view.ts'
 import { ERROR_COPY, PAUSE_COPY, RESUME_BLOCKERS } from './hud-copy.ts'
 import { jevOf } from './jev-view.ts'
-import { DEFAULT_SHORTCUTS, shortcutText } from './shortcut-rules.ts'
+import { DEFAULT_SHORTCUTS, shortcutWords } from './shortcut-rules.ts'
 
 import type { MexeriquinhaState } from '../mexeriquinhaState.ts'
 import type { CommandError, SessionSnapshot } from './bridge.ts'
@@ -179,14 +179,14 @@ function actingPart(snapshot: Extract<SessionSnapshot, { state: 'acting' }>, say
   }
 }
 
-function activePart(snapshot: SessionSnapshot, keys: string, say: Say): Part | null {
+function activePart(snapshot: SessionSnapshot, say: Say): Part | null {
   switch (snapshot.state) {
     case 'pointing':
       return {
         mascot: 'trabalhando',
         tone: 'brand',
         title: say('Pointing'),
-        subtitle: say('Release {keys} to check and ask.', { keys }),
+        subtitle: say('Click what you want, or drag over an area. Esc leaves.'),
         modeLocked: true,
       }
     case 'observing':
@@ -242,14 +242,14 @@ function restingPart(snapshot: SessionSnapshot, keys: string, say: Say): Part {
     mascot: 'livre',
     tone: 'neutral',
     title: say('Ready to help'),
-    subtitle: say('Hold {keys} and point, or write below.', { keys }),
+    subtitle: say('Hold {keys} and click what you want, or write below.', { keys }),
   }
 }
 
 /** The whole panel for one snapshot. With no snapshot there is no session: nothing to stop. */
 export function hudView(snapshot: SessionSnapshot | null, options: HudOptions = {}): HudView {
   const say = sayIn(options.language)
-  const keys = shortcutText(
+  const keys = shortcutWords(
     options.pointShortcut ?? DEFAULT_SHORTCUTS.pointAndAsk,
     options.language,
   )
@@ -260,12 +260,12 @@ export function hudView(snapshot: SessionSnapshot | null, options: HudOptions = 
       mascot: 'livre',
       tone: 'neutral',
       title: say('Ready to help'),
-      subtitle: say('Hold {keys} and point, or write below.', { keys }),
+      subtitle: say('Hold {keys} and click what you want, or write below.', { keys }),
       headerAction: 'close',
       modeLocked: true,
       jev: null,
     }
-  const part = activePart(snapshot, keys, say) ?? restingPart(snapshot, keys, say)
+  const part = activePart(snapshot, say) ?? restingPart(snapshot, keys, say)
 
   return { ...QUIET, ...part, evidence: evidenceOf(snapshot, say), jev: jevOf(snapshot, say) }
 }

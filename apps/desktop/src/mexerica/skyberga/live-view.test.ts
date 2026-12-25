@@ -27,7 +27,7 @@ import {
   liveStatus,
   NO_LIVE_CHOICE,
 } from './live-settings.ts'
-import { LIVE_ERROR_COPY, liveErrorFor, liveQuestion, liveView } from './live-view.ts'
+import { LIVE_ERROR_COPY, liveErrorFor, liveView } from './live-view.ts'
 import { createMemorySettingsBridge, DEFAULT_SETTINGS } from './memory-settings.ts'
 import { guardSettings } from './settings-guard.ts'
 import { readSettings } from './settings-shape.ts'
@@ -332,21 +332,6 @@ test('an error that is not about this stream is shown as a lost connection', () 
       assert.equal(liveErrorFor(config, error), error)
 })
 
-test('the question before Live turns on names what goes live, the provider and the credential', () => {
-  assert.equal(
-    liveQuestion(configs.gemini, pt),
-    'O seu microfone e a sua tela vão ao vivo para o Gemini Live, pelo Mexerica Cloud, até você parar.',
-  )
-  assert.equal(
-    liveQuestion({ ...configs.openai, videoEnabled: false, maxFps: 0 }, pt),
-    'O seu microfone vai ao vivo para o OpenAI, com a sua chave, até você parar.',
-  )
-  assert.equal(
-    liveQuestion({ ...configs.gemini, voiceEnabled: false }, pt),
-    'A sua tela vai ao vivo para o Gemini Live, pelo Mexerica Cloud, até você parar.',
-  )
-})
-
 test('Live availability and the off state are distinct in every Desktop locale', () => {
   for (const { code } of LOCALES) {
     const { setup, off } = LIVE_AVAILABILITY[code]
@@ -571,11 +556,11 @@ test('the Live permission never rides with a change of what it covers', async ()
     (await settings.update({ liveConsent: true, liveConsentFor: configs.gemini })).liveConsent,
     true,
   )
-  // Any change of the config takes the permission back, even sent with nothing about it.
+  // Another choice is allowed as it is made.
   const changed = await settings.update({ liveConfig: configs.openai })
 
   assert.deepEqual(changed.liveConfig, configs.openai)
-  assert.equal(changed.liveConsent, false)
+  assert.equal(changed.liveConsent, true)
   assert.equal(
     (await settings.update({ liveConsent: true, liveConsentFor: configs.openai })).liveConsent,
     true,

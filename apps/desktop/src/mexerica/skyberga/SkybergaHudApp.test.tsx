@@ -1100,11 +1100,11 @@ test('with no dictation given the microphone is off and says where to turn it on
 })
 
 const ACTING = [
-  ['background', 'Background', 'Turn Background on'],
-  ['act', 'Act', 'Turn Act on'],
+  ['background', 'Background'],
+  ['act', 'Act'],
 ] as const
 
-for (const [mode, label, accept] of ACTING) {
+for (const [mode, label] of ACTING) {
   const radio = (view: Awaited<ReturnType<typeof mount>>) =>
     view.all('[role="radio"]').find((r) => r.textContent === label)
   const off = (view: Awaited<ReturnType<typeof mount>>) =>
@@ -1126,8 +1126,6 @@ for (const [mode, label, accept] of ACTING) {
 
     assert.equal(off(on), false)
     await on.click(radio(on) as unknown as HTMLElement)
-    assert.deepEqual(commandsOf(allowed), [], `the first time, ${label} asks before it turns on`)
-    await on.click(on.button(accept))
     assert.deepEqual(allowed.session.commands, [
       { sessionId: fixtures.idle.sessionId, generation: 3, type: 'setMode', mode },
     ])
@@ -1147,16 +1145,11 @@ for (const [mode, label, accept] of ACTING) {
           allowAct instanceof Error ? reject(allowAct) : resolve({ ...state, allowAct }),
         ),
       )
-    // The first-time question is open when the panel is focused and the settings are read again.
-    await view.click(radio(view) as unknown as HTMLElement)
-    assert.ok(view.button(accept))
     await view.later(() => side.ask('composer'))
     assert.equal(answers.length, 1, 'a focus request reads the settings again')
     assert.equal(off(view), true, 'off at once, with main yet to answer')
-    assert.equal(view.button(accept), undefined, 'and the open question is cancelled')
     await view.later(() => answers[0]?.(true))
     assert.equal(off(view), false, 'on again only when main said so')
-    assert.equal(view.button(accept), undefined, 'the cancelled question does not come back')
     // Two reads in a row: the answer of the older one is not the answer in course.
     await view.later(() => side.ask('composer'))
     await view.later(() => side.ask('composer'))
@@ -1178,50 +1171,12 @@ for (const [mode, label, accept] of ACTING) {
   })
 }
 
-test('each mode that acts is accepted once per window, and one never stands for the other', async () => {
-  const side = main(fixtures.idle, { settings: { allowAct: true } })
-  const view = await mount(side)
-  const radio = (label: string) =>
-    view.all('[role="radio"]').find((r) => r.textContent === label) as unknown as HTMLElement
-  const modes = () => side.session.commands.map((c) => (c.type === 'setMode' ? c.mode : c.type))
-
-  await view.click(radio('Background'))
-  await view.click(view.button('Turn Background on'))
-  assert.deepEqual(modes(), ['background'])
-  // Background was accepted; Act was not.
-  await view.click(radio('Act'))
-  assert.deepEqual(modes(), ['background'], 'Act still asks')
-  assert.ok(view.button('Turn Act on'))
-  assert.equal(view.button('Turn Background on'), undefined)
-  await view.click(view.button('Turn Act on'))
-  assert.deepEqual(modes(), ['background', 'act'])
-  // Both accepted in this window: from here each turns on at the click, and Show me always did.
-  await view.click(radio('Show me'))
-  await view.click(radio('Background'))
-  await view.click(radio('Act'))
-  assert.deepEqual(modes(), ['background', 'act', 'show', 'background', 'act'])
-  assert.equal(view.container.querySelector('[data-mode-question]'), null)
-  // Another window starts over: nothing was accepted there.
-  const other = await mount(side)
-  const there = other.all('[role="radio"]').find((r) => r.textContent === 'Show me')
-
-  await other.click(there as unknown as HTMLElement)
-  await other.click(
-    other
-      .all('[role="radio"]')
-      .find((r) => r.textContent === 'Background') as unknown as HTMLElement,
-  )
-  assert.ok(other.button('Turn Background on'))
-})
-
-test('under StrictMode Background is asked once, turns on once and shows what main checked', async () => {
+test('under StrictMode Background turns on once and shows what main checked', async () => {
   const side = main(fixtures.idle, { settings: { allowAct: true } })
   const view = await mount(side, { strict: true })
   const radio = () => view.all('[role="radio"]').find((r) => r.textContent === 'Background')
 
   await view.click(radio() as unknown as HTMLElement)
-  assert.equal(view.all('[data-mode-question]').length, 1)
-  await view.click(view.button('Turn Background on'))
   assert.deepEqual(side.session.commands, [
     { sessionId: fixtures.idle.sessionId, generation: 3, type: 'setMode', mode: 'background' },
   ])

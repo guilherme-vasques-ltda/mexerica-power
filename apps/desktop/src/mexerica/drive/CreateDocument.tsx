@@ -25,6 +25,7 @@ export type Source =
 
 type Props = {
   source: Source
+  teamOnly?: boolean
   teamId: string
   choices: DriveChoices
   folder: string
@@ -44,6 +45,7 @@ function initialTitle(source: Source) {
 export function CreateDocument({
   teamId,
   source,
+  teamOnly,
   choices,
   folder: initialFolder,
   target,
@@ -54,7 +56,7 @@ export function CreateDocument({
   const [folder, setFolder] = useState(initialFolder)
   const [destination, setDestination] = useState(targetKey(target ?? { scope: 'personal' }))
   const options = scopeOptions(choices)
-  const selected = options.find((option) => option.value === destination)
+  const selected = options.find((option) => option.value === (teamOnly ? 'team' : destination))
   const inputId = useId()
   const hostId = useId()
   const ownPlace = useDriveOwnPlace()
@@ -116,7 +118,13 @@ export function CreateDocument({
     <Modal
       open
       onClose={create.isPending ? undefined : onClose}
-      title={source.kind === 'import' ? t('Import document') : t('New document')}
+      title={
+        teamOnly
+          ? t('New page')
+          : source.kind === 'import'
+            ? t('Import document')
+            : t('New document')
+      }
     >
       <form
         className="space-y-4 p-5 text-[13px] text-main"
@@ -135,16 +143,20 @@ export function CreateDocument({
             onChange={(event) => setTitle(event.target.value)}
           />
         </label>
-        <div>
-          <label htmlFor={inputId}>{t('Save to')}</label>
-          <AppSelect
-            className="mt-1.5"
-            id={inputId}
-            value={destination}
-            options={options}
-            onValueChange={setDestination}
-          />
-        </div>
+        {teamOnly ? (
+          <p className="text-secondary">{t('Shared with the team')}</p>
+        ) : (
+          <div>
+            <label htmlFor={inputId}>{t('Save to')}</label>
+            <AppSelect
+              className="mt-1.5"
+              id={inputId}
+              value={destination}
+              options={options}
+              onValueChange={setDestination}
+            />
+          </div>
+        )}
         <label className="block">
           {t('Project or folder')}
           <input

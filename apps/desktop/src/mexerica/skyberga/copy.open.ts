@@ -9,8 +9,8 @@ export const OPEN_PT_BR = {
   'Skyberga is off on this Mac.': 'O Skyberga está desligado neste Mac.',
   'Skyberga is turned off on this server. Ask whoever runs it to turn it on.':
     'O Skyberga está desligado neste servidor. Peça a quem cuida dele para ligar.',
-  'Mexerica cannot use this Mac in this conversation yet. Check that it is the computer chosen here.':
-    'O Mexerica ainda não consegue usar este Mac nesta conversa. Confira se ele é o computador escolhido aqui.',
+  'Mexerica cannot use this Mac yet. Try again in a moment.':
+    'O Mexerica ainda não consegue usar este Mac. Tente de novo daqui a pouco.',
   'Mexerica did not answer. This notice goes away when it does.':
     'O Mexerica não respondeu. Este aviso some quando ele responder.',
   'Skyberga did not open.': 'O Skyberga não abriu.',
@@ -34,8 +34,8 @@ export const OPEN_LOCALES: Record<Exclude<Locale, 'en'>, Record<OpenKey, string>
     'Skyberga is off on this Mac.': 'Skyberga está desactivado en este Mac.',
     'Skyberga is turned off on this server. Ask whoever runs it to turn it on.':
       'Skyberga está desactivado en este servidor. Pide a quien lo administra que lo active.',
-    'Mexerica cannot use this Mac in this conversation yet. Check that it is the computer chosen here.':
-      'Mexerica todavía no puede usar este Mac en esta conversación. Comprueba que sea el ordenador elegido aquí.',
+    'Mexerica cannot use this Mac yet. Try again in a moment.':
+      'Mexerica todavía no puede usar este Mac. Inténtalo de nuevo en un momento.',
     'Mexerica did not answer. This notice goes away when it does.':
       'Mexerica no respondió. Este aviso desaparece cuando responda.',
     'Skyberga did not open.': 'Skyberga no se abrió.',
@@ -54,8 +54,8 @@ export const OPEN_LOCALES: Record<Exclude<Locale, 'en'>, Record<OpenKey, string>
     'Skyberga is off on this Mac.': 'Skyberga está desactivado en esta Mac.',
     'Skyberga is turned off on this server. Ask whoever runs it to turn it on.':
       'Skyberga está desactivado en este servidor. Pedile a quien lo administra que lo active.',
-    'Mexerica cannot use this Mac in this conversation yet. Check that it is the computer chosen here.':
-      'Mexerica todavía no puede usar esta Mac en esta conversación. Fijate que sea la computadora elegida acá.',
+    'Mexerica cannot use this Mac yet. Try again in a moment.':
+      'Mexerica todavía no puede usar esta Mac. Intentá de nuevo en un momento.',
     'Mexerica did not answer. This notice goes away when it does.':
       'Mexerica no respondió. Este aviso desaparece cuando responda.',
     'Skyberga did not open.': 'Skyberga no se abrió.',
@@ -74,8 +74,8 @@ export const OPEN_LOCALES: Record<Exclude<Locale, 'en'>, Record<OpenKey, string>
     'Skyberga is off on this Mac.': 'O Skyberga está desativado neste Mac.',
     'Skyberga is turned off on this server. Ask whoever runs it to turn it on.':
       'O Skyberga está desativado neste servidor. Peça a quem o gere para o ativar.',
-    'Mexerica cannot use this Mac in this conversation yet. Check that it is the computer chosen here.':
-      'O Mexerica ainda não consegue usar este Mac nesta conversa. Confirme que é o computador escolhido aqui.',
+    'Mexerica cannot use this Mac yet. Try again in a moment.':
+      'O Mexerica ainda não consegue usar este Mac. Tente novamente daqui a pouco.',
     'Mexerica did not answer. This notice goes away when it does.':
       'O Mexerica não respondeu. Este aviso desaparece quando responder.',
     'Skyberga did not open.': 'O Skyberga não abriu.',
@@ -94,8 +94,8 @@ export const OPEN_LOCALES: Record<Exclude<Locale, 'en'>, Record<OpenKey, string>
     'Skyberga is off on this Mac.': 'Skyberga est désactivé sur ce Mac.',
     'Skyberga is turned off on this server. Ask whoever runs it to turn it on.':
       'Skyberga est désactivé sur ce serveur. Demandez à la personne qui le gère de l’activer.',
-    'Mexerica cannot use this Mac in this conversation yet. Check that it is the computer chosen here.':
-      'Mexerica ne peut pas encore utiliser ce Mac dans cette conversation. Vérifiez que c’est bien l’ordinateur choisi ici.',
+    'Mexerica cannot use this Mac yet. Try again in a moment.':
+      'Mexerica ne peut pas encore utiliser ce Mac. Réessayez dans un instant.',
     'Mexerica did not answer. This notice goes away when it does.':
       'Mexerica n’a pas répondu. Cet avis disparaîtra dès qu’il répondra.',
     'Skyberga did not open.': 'Skyberga ne s’est pas ouvert.',
@@ -114,8 +114,8 @@ export const OPEN_LOCALES: Record<Exclude<Locale, 'en'>, Record<OpenKey, string>
     'Skyberga is off on this Mac.': 'Skyberga 在這台 Mac 上已關閉。',
     'Skyberga is turned off on this server. Ask whoever runs it to turn it on.':
       'Skyberga 在此伺服器上已關閉。請聯絡伺服器管理者開啟。',
-    'Mexerica cannot use this Mac in this conversation yet. Check that it is the computer chosen here.':
-      'Mexerica 還無法在此對話中使用這台 Mac。請確認它是這裡選擇的電腦。',
+    'Mexerica cannot use this Mac yet. Try again in a moment.':
+      'Mexerica 還無法使用這台 Mac。請稍後再試。',
     'Mexerica did not answer. This notice goes away when it does.':
       'Mexerica 沒有回應。恢復回應後，此通知會自動消失。',
     'Skyberga did not open.': 'Skyberga 未能開啟。',
@@ -134,8 +134,8 @@ export const OPEN_LOCALES: Record<Exclude<Locale, 'en'>, Record<OpenKey, string>
     'Skyberga is off on this Mac.': 'Skyberga 在这台 Mac 上已关闭。',
     'Skyberga is turned off on this server. Ask whoever runs it to turn it on.':
       'Skyberga 在此服务器上已关闭。请联系服务器管理者开启。',
-    'Mexerica cannot use this Mac in this conversation yet. Check that it is the computer chosen here.':
-      'Mexerica 还无法在此对话中使用这台 Mac。请确认它是这里选择的电脑。',
+    'Mexerica cannot use this Mac yet. Try again in a moment.':
+      'Mexerica 还无法使用这台 Mac。请稍后再试。',
     'Mexerica did not answer. This notice goes away when it does.':
       'Mexerica 没有响应。恢复响应后，此提示会自动消失。',
     'Skyberga did not open.': 'Skyberga 未能打开。',
@@ -154,8 +154,8 @@ export const OPEN_LOCALES: Record<Exclude<Locale, 'en'>, Record<OpenKey, string>
     'Skyberga is off on this Mac.': 'この Mac では Skyberga がオフになっています。',
     'Skyberga is turned off on this server. Ask whoever runs it to turn it on.':
       'このサーバーでは Skyberga がオフになっています。サーバーの管理者に有効化を依頼してください。',
-    'Mexerica cannot use this Mac in this conversation yet. Check that it is the computer chosen here.':
-      'Mexerica はまだこの会話でこの Mac を使えません。ここで選択したコンピュータか確認してください。',
+    'Mexerica cannot use this Mac yet. Try again in a moment.':
+      'Mexerica はまだこの Mac を使えません。少し待ってからもう一度お試しください。',
     'Mexerica did not answer. This notice goes away when it does.':
       'Mexerica から応答がありません。応答が戻るとこの通知は消えます。',
     'Skyberga did not open.': 'Skyberga を開けませんでした。',
@@ -174,8 +174,8 @@ export const OPEN_LOCALES: Record<Exclude<Locale, 'en'>, Record<OpenKey, string>
     'Skyberga is off on this Mac.': '이 Mac에서 Skyberga가 꺼져 있습니다.',
     'Skyberga is turned off on this server. Ask whoever runs it to turn it on.':
       '이 서버에서 Skyberga가 꺼져 있습니다. 서버 관리자에게 켜 달라고 요청하세요.',
-    'Mexerica cannot use this Mac in this conversation yet. Check that it is the computer chosen here.':
-      '아직 이 대화에서 Mexerica가 이 Mac을 사용할 수 없습니다. 여기서 선택한 컴퓨터인지 확인하세요.',
+    'Mexerica cannot use this Mac yet. Try again in a moment.':
+      '아직 Mexerica가 이 Mac을 사용할 수 없습니다. 잠시 후 다시 시도하세요.',
     'Mexerica did not answer. This notice goes away when it does.':
       'Mexerica가 응답하지 않았습니다. 응답이 돌아오면 이 알림은 사라집니다.',
     'Skyberga did not open.': 'Skyberga가 열리지 않았습니다.',
@@ -194,8 +194,8 @@ export const OPEN_LOCALES: Record<Exclude<Locale, 'en'>, Record<OpenKey, string>
     'Skyberga is off on this Mac.': 'Skyberga ปิดอยู่บน Mac เครื่องนี้',
     'Skyberga is turned off on this server. Ask whoever runs it to turn it on.':
       'Skyberga ปิดอยู่บนเซิร์ฟเวอร์นี้ ขอให้ผู้ดูแลเซิร์ฟเวอร์เปิดใช้งาน',
-    'Mexerica cannot use this Mac in this conversation yet. Check that it is the computer chosen here.':
-      'Mexerica ยังใช้ Mac เครื่องนี้ในการสนทนานี้ไม่ได้ ตรวจสอบว่าเป็นคอมพิวเตอร์ที่เลือกไว้ที่นี่',
+    'Mexerica cannot use this Mac yet. Try again in a moment.':
+      'Mexerica ยังใช้ Mac เครื่องนี้ไม่ได้ ลองอีกครั้งในอีกสักครู่',
     'Mexerica did not answer. This notice goes away when it does.':
       'Mexerica ไม่ตอบกลับ ข้อความนี้จะหายไปเมื่อมีการตอบกลับ',
     'Skyberga did not open.': 'Skyberga ไม่เปิด',
@@ -214,8 +214,8 @@ export const OPEN_LOCALES: Record<Exclude<Locale, 'en'>, Record<OpenKey, string>
     'Skyberga is off on this Mac.': 'Skyberga nonaktif di Mac ini.',
     'Skyberga is turned off on this server. Ask whoever runs it to turn it on.':
       'Skyberga nonaktif di server ini. Minta pengelola server untuk mengaktifkannya.',
-    'Mexerica cannot use this Mac in this conversation yet. Check that it is the computer chosen here.':
-      'Mexerica belum bisa memakai Mac ini dalam percakapan ini. Pastikan ini komputer yang dipilih di sini.',
+    'Mexerica cannot use this Mac yet. Try again in a moment.':
+      'Mexerica belum bisa memakai Mac ini. Coba lagi sebentar lagi.',
     'Mexerica did not answer. This notice goes away when it does.':
       'Mexerica tidak menjawab. Pemberitahuan ini hilang saat ada jawaban.',
     'Skyberga did not open.': 'Skyberga tidak terbuka.',
@@ -234,8 +234,8 @@ export const OPEN_LOCALES: Record<Exclude<Locale, 'en'>, Record<OpenKey, string>
     'Skyberga is off on this Mac.': 'Skyberga इस Mac पर बंद है।',
     'Skyberga is turned off on this server. Ask whoever runs it to turn it on.':
       'Skyberga इस सर्वर पर बंद है। सर्वर संभालने वाले से इसे चालू करने को कहें।',
-    'Mexerica cannot use this Mac in this conversation yet. Check that it is the computer chosen here.':
-      'Mexerica अभी इस बातचीत में इस Mac का इस्तेमाल नहीं कर सकता। देखें कि यहाँ यही कंप्यूटर चुना गया है।',
+    'Mexerica cannot use this Mac yet. Try again in a moment.':
+      'Mexerica अभी इस Mac का इस्तेमाल नहीं कर सकता। थोड़ी देर में फिर कोशिश करें।',
     'Mexerica did not answer. This notice goes away when it does.':
       'Mexerica ने जवाब नहीं दिया। जवाब मिलते ही यह सूचना हट जाएगी।',
     'Skyberga did not open.': 'Skyberga नहीं खुला।',
@@ -254,8 +254,8 @@ export const OPEN_LOCALES: Record<Exclude<Locale, 'en'>, Record<OpenKey, string>
     'Skyberga is off on this Mac.': 'Skyberga è disattivato su questo Mac.',
     'Skyberga is turned off on this server. Ask whoever runs it to turn it on.':
       'Skyberga è disattivato su questo server. Chiedi a chi lo gestisce di attivarlo.',
-    'Mexerica cannot use this Mac in this conversation yet. Check that it is the computer chosen here.':
-      'Mexerica non può ancora usare questo Mac in questa conversazione. Controlla che sia il computer scelto qui.',
+    'Mexerica cannot use this Mac yet. Try again in a moment.':
+      'Mexerica non può ancora usare questo Mac. Riprova tra poco.',
     'Mexerica did not answer. This notice goes away when it does.':
       'Mexerica non ha risposto. Questo avviso sparisce quando risponde.',
     'Skyberga did not open.': 'Skyberga non si è aperto.',
@@ -274,8 +274,8 @@ export const OPEN_LOCALES: Record<Exclude<Locale, 'en'>, Record<OpenKey, string>
     'Skyberga is off on this Mac.': 'Skyberga এই Mac-এ বন্ধ আছে।',
     'Skyberga is turned off on this server. Ask whoever runs it to turn it on.':
       'Skyberga এই সার্ভারে বন্ধ আছে। যিনি সার্ভার চালান তাঁকে এটি চালু করতে বলুন।',
-    'Mexerica cannot use this Mac in this conversation yet. Check that it is the computer chosen here.':
-      'Mexerica এখনও এই কথোপকথনে এই Mac ব্যবহার করতে পারছে না। এখানে এই কম্পিউটারটিই বেছে নেওয়া আছে কি না দেখুন।',
+    'Mexerica cannot use this Mac yet. Try again in a moment.':
+      'Mexerica এখনও এই Mac ব্যবহার করতে পারছে না। একটু পরে আবার চেষ্টা করুন।',
     'Mexerica did not answer. This notice goes away when it does.':
       'Mexerica সাড়া দেয়নি। সাড়া দিলে এই বার্তা চলে যাবে।',
     'Skyberga did not open.': 'Skyberga খোলেনি।',
@@ -294,8 +294,8 @@ export const OPEN_LOCALES: Record<Exclude<Locale, 'en'>, Record<OpenKey, string>
     'Skyberga is off on this Mac.': 'Skyberga выключен на этом Mac.',
     'Skyberga is turned off on this server. Ask whoever runs it to turn it on.':
       'Skyberga выключен на этом сервере. Попросите того, кто им управляет, включить его.',
-    'Mexerica cannot use this Mac in this conversation yet. Check that it is the computer chosen here.':
-      'Mexerica пока не может использовать этот Mac в этой беседе. Проверьте, что здесь выбран именно этот компьютер.',
+    'Mexerica cannot use this Mac yet. Try again in a moment.':
+      'Mexerica пока не может использовать этот Mac. Повторите попытку чуть позже.',
     'Mexerica did not answer. This notice goes away when it does.':
       'Mexerica не отвечает. Это уведомление исчезнет, когда ответ придёт.',
     'Skyberga did not open.': 'Skyberga не открылся.',
@@ -314,8 +314,8 @@ export const OPEN_LOCALES: Record<Exclude<Locale, 'en'>, Record<OpenKey, string>
     'Skyberga is off on this Mac.': 'Skyberga اس Mac پر بند ہے۔',
     'Skyberga is turned off on this server. Ask whoever runs it to turn it on.':
       'Skyberga اس سرور پر بند ہے۔ سرور چلانے والے سے اسے آن کرنے کو کہیں۔',
-    'Mexerica cannot use this Mac in this conversation yet. Check that it is the computer chosen here.':
-      'Mexerica ابھی اس گفتگو میں یہ Mac استعمال نہیں کر سکتا۔ دیکھیں کہ یہاں یہی کمپیوٹر منتخب ہے۔',
+    'Mexerica cannot use this Mac yet. Try again in a moment.':
+      'Mexerica ابھی یہ Mac استعمال نہیں کر سکتا۔ تھوڑی دیر میں دوبارہ کوشش کریں۔',
     'Mexerica did not answer. This notice goes away when it does.':
       'Mexerica نے جواب نہیں دیا۔ جواب ملتے ہی یہ اطلاع ہٹ جائے گی۔',
     'Skyberga did not open.': 'Skyberga نہیں کھلا۔',
@@ -334,8 +334,8 @@ export const OPEN_LOCALES: Record<Exclude<Locale, 'en'>, Record<OpenKey, string>
     'Skyberga is off on this Mac.': 'Skyberga oñembogue ko Mac-pe.',
     'Skyberga is turned off on this server. Ask whoever runs it to turn it on.':
       'Skyberga oñembogue ko servidor-pe. Ejerure pe oñangarekóvape tomyandy.',
-    'Mexerica cannot use this Mac in this conversation yet. Check that it is the computer chosen here.':
-      'Mexerica ndaikatúi gueteri oipuru ko Mac ko ñomongetápe. Ehecha ha’épa pe mohendaha ojeporavóva ápe.',
+    'Mexerica cannot use this Mac yet. Try again in a moment.':
+      'Mexerica ndaikatúi gueteri oipuru ko Mac. Eha’ã jey sapy’ami rire.',
     'Mexerica did not answer. This notice goes away when it does.':
       'Mexerica nombohovái. Ko marandu oguéta ombohovái vove.',
     'Skyberga did not open.': 'Skyberga ndojepe’ái.',
@@ -354,8 +354,8 @@ export const OPEN_LOCALES: Record<Exclude<Locale, 'en'>, Record<OpenKey, string>
     'Skyberga is off on this Mac.': 'Skyberga ist auf diesem Mac ausgeschaltet.',
     'Skyberga is turned off on this server. Ask whoever runs it to turn it on.':
       'Skyberga ist auf diesem Server ausgeschaltet. Bitten Sie die zuständige Person, es einzuschalten.',
-    'Mexerica cannot use this Mac in this conversation yet. Check that it is the computer chosen here.':
-      'Mexerica kann diesen Mac in dieser Unterhaltung noch nicht nutzen. Prüfen Sie, ob er hier als Computer ausgewählt ist.',
+    'Mexerica cannot use this Mac yet. Try again in a moment.':
+      'Mexerica kann diesen Mac noch nicht nutzen. Versuchen Sie es gleich noch einmal.',
     'Mexerica did not answer. This notice goes away when it does.':
       'Mexerica hat nicht geantwortet. Dieser Hinweis verschwindet, sobald eine Antwort kommt.',
     'Skyberga did not open.': 'Skyberga wurde nicht geöffnet.',
@@ -374,8 +374,8 @@ export const OPEN_LOCALES: Record<Exclude<Locale, 'en'>, Record<OpenKey, string>
     'Skyberga is off on this Mac.': 'Skyberga jest wyłączona na tym Macu.',
     'Skyberga is turned off on this server. Ask whoever runs it to turn it on.':
       'Skyberga jest wyłączona na tym serwerze. Poproś osobę, która nim zarządza, o włączenie.',
-    'Mexerica cannot use this Mac in this conversation yet. Check that it is the computer chosen here.':
-      'Mexerica nie może jeszcze używać tego Maca w tej rozmowie. Sprawdź, czy to ten komputer jest tu wybrany.',
+    'Mexerica cannot use this Mac yet. Try again in a moment.':
+      'Mexerica nie może jeszcze używać tego Maca. Spróbuj ponownie za chwilę.',
     'Mexerica did not answer. This notice goes away when it does.':
       'Mexerica nie odpowiada. Ten komunikat zniknie, gdy odpowie.',
     'Skyberga did not open.': 'Skyberga się nie otworzyła.',
@@ -394,8 +394,8 @@ export const OPEN_LOCALES: Record<Exclude<Locale, 'en'>, Record<OpenKey, string>
     'Skyberga is off on this Mac.': 'Skyberga вимкнено на цьому Mac.',
     'Skyberga is turned off on this server. Ask whoever runs it to turn it on.':
       'Skyberga вимкнено на цьому сервері. Попросіть того, хто ним керує, увімкнути його.',
-    'Mexerica cannot use this Mac in this conversation yet. Check that it is the computer chosen here.':
-      'Mexerica ще не може використовувати цей Mac у цій розмові. Перевірте, що тут вибрано саме цей комп’ютер.',
+    'Mexerica cannot use this Mac yet. Try again in a moment.':
+      'Mexerica ще не може використовувати цей Mac. Спробуйте ще раз трохи згодом.',
     'Mexerica did not answer. This notice goes away when it does.':
       'Mexerica не відповідає. Це сповіщення зникне, коли надійде відповідь.',
     'Skyberga did not open.': 'Skyberga не відкрився.',

@@ -138,8 +138,10 @@ export type AgentConversation = ConversationTaskState & {
     version: string
     requirements: { provider: string; required: boolean; reason: string }[]
   }
-  /** A Bot's own standing instructions, written by the Bot through `update_self`. */
+  /** The owner's mission for this Bot, or the shared guidance for a group. */
   instructions?: string
+  /** Private owner preferences for Berga. Its CEO role always comes from the server. */
+  bergaPreferences?: string
   firstMessage: string
   messageCount: number
   transcriptUpdatedAt?: Date
@@ -198,6 +200,8 @@ export type AgentConversation = ConversationTaskState & {
   /** Mexerica (MEP-1783): the owner's stop points of the run that opened this job, for all its turns. */
   jobStopPoints?: string[]
   parentSessionId?: string // The managing conversation: create_thread's opener or set_thread_parent's choice.
+  /** Mexerica (MEP-2193): Skyberga's own chat, on this computer. Set on insert, by the server alone. */
+  skybergaChat?: { deviceId: string }
   botTopicOf?: string
   botTopicInstructions?: string
   botTopicModel?: { runtimeId: string; modelId: string }
@@ -262,6 +266,7 @@ export type AgentConversation = ConversationTaskState & {
   claudeCodePreviewWorkLost?: { at: Date; reason: BackgroundWorkLoss }
   /** sha256 of the standing instructions the attached agent was last given (see `instructionsUpdate`). */
   instructionsDigest?: string
+  botStarter?: 'coordinate'
   /** `started` is the legacy one-time introduction, not an active setup lifecycle. */
   botOnboarding?: 'pending' | 'active' | 'completed' | 'started'
   webhookDispatched?: true

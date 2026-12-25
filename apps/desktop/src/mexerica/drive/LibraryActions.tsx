@@ -1,10 +1,11 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { useMutation } from '@tanstack/react-query'
-import { FileUp, FolderPlus, Plus, Upload } from 'lucide-react'
+import { ChevronDown, FilePlus, FileUp, FolderPlus, Plus, Upload } from 'lucide-react'
 import { useRef, useState } from 'react'
 
 import { Modal } from '../../components/Modal'
 import { Button } from '../../components/ui/button'
+import { Menu, MenuContent, MenuItem, MenuTrigger } from '../../components/ui/menu'
 import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n'
 import { queryClient } from '../../lib/query/client'
@@ -20,6 +21,7 @@ type Props = {
   teamId: string
   upload?: DriveUpload
   canCreate: boolean
+  compact?: boolean
   onNewFolder?: () => void
   /** Only the ways to start, for an empty folder. */
   short?: boolean
@@ -65,6 +67,7 @@ export function LibraryActions({
   teamId,
   upload,
   canCreate,
+  compact,
   onNewFolder,
   bot,
   onRefresh,
@@ -83,9 +86,9 @@ export function LibraryActions({
   )
 
   return (
-    <div className="flex flex-wrap items-center gap-2">
+    <div className="flex max-w-full flex-wrap items-center gap-2">
       {bot && !short && <BotManager teamId={teamId} bot={bot} onRefresh={onRefresh} />}
-      {onNewFolder && (
+      {onNewFolder && !compact && (
         <Button variant="secondary" size="sm" onClick={onNewFolder}>
           <FolderPlus className="size-3.5" />
           {t('New folder')}
@@ -108,7 +111,7 @@ export function LibraryActions({
           />
           <Button
             variant="secondary"
-            size="sm"
+            size={compact ? 'md' : 'sm'}
             disabled={upload.uploading}
             onClick={() => uploadInput.current?.click()}
           >
@@ -120,38 +123,70 @@ export function LibraryActions({
       {canCreate && (
         <>
           {!short && (
-            <>
-              <input
-                hidden
-                ref={importInput}
-                type="file"
-                aria-label={t('Import document')}
-                accept=".md,.txt"
-                onChange={(event) => {
-                  const file = event.target.files?.[0]
+            <input
+              hidden
+              ref={importInput}
+              type="file"
+              aria-label={t('Import document')}
+              accept=".md,.txt"
+              onChange={(event) => {
+                const file = event.target.files?.[0]
 
-                  event.target.value = ''
-                  if (file)
-                    importing.mutate(file, {
-                      onSuccess: (result) => onCreate({ kind: 'import', ...result }),
-                    })
-                }}
-              />
-              <Button
-                variant="secondary"
-                size="sm"
-                disabled={importing.isPending}
-                onClick={() => importInput.current?.click()}
-              >
-                <FileUp className="size-3.5" />
-                {t('Import .md or .txt')}
+                event.target.value = ''
+                if (file)
+                  importing.mutate(file, {
+                    onSuccess: (result) => onCreate({ kind: 'import', ...result }),
+                  })
+              }}
+            />
+          )}
+          {compact ? (
+            <Menu>
+              <MenuTrigger render={<Button size="md" />}>
+                <Plus className="size-4" />
+                {t('New')}
+                <ChevronDown className="size-3.5" />
+              </MenuTrigger>
+              <MenuContent align="end">
+                {onNewFolder && (
+                  <MenuItem icon={<FolderPlus className="size-4" />} onClick={onNewFolder}>
+                    {t('New folder')}
+                  </MenuItem>
+                )}
+                <MenuItem
+                  icon={<FilePlus className="size-4" />}
+                  onClick={() => onCreate({ kind: 'blank' })}
+                >
+                  {t('New document')}
+                </MenuItem>
+                <MenuItem
+                  icon={<FileUp className="size-4" />}
+                  disabled={importing.isPending}
+                  onClick={() => importInput.current?.click()}
+                >
+                  {t('Import .md or .txt')}
+                </MenuItem>
+              </MenuContent>
+            </Menu>
+          ) : (
+            <>
+              {!short && (
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  disabled={importing.isPending}
+                  onClick={() => importInput.current?.click()}
+                >
+                  <FileUp className="size-3.5" />
+                  {t('Import .md or .txt')}
+                </Button>
+              )}
+              <Button size="sm" onClick={() => onCreate({ kind: 'blank' })}>
+                <Plus className="size-4" />
+                {t('New document')}
               </Button>
             </>
           )}
-          <Button size="sm" onClick={() => onCreate({ kind: 'blank' })}>
-            <Plus className="size-4" />
-            {t('New document')}
-          </Button>
         </>
       )}
     </div>

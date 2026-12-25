@@ -3,7 +3,7 @@ import { z } from 'zod'
 import { AppError } from '@/lib/errors'
 
 import { createFolder, deleteFolder, keepFolder, renameFolder } from '../drive/folders'
-import { seedDefaultFolders } from '../drive/default-folders'
+import { seedDefaultFolders, systemFolders } from '../drive/default-folders'
 
 import { createPendingFile, fileInSpace, listFiles, moveFile, publicFile } from './files'
 import { failed, json, nameOf, parsed, personOnly } from './http'
@@ -62,6 +62,17 @@ function ownFolder(access: SpaceAccess, value: string): string {
   return folder
 }
 
+// Protect the folder itself; permissions for its files are independent.
+function mutableFolder(access: SpaceAccess, value: string) {
+  const folder = ownFolder(access, value)
+  const { space } = access
+
+  if (space.kind === 'bot' || systemFolders(space).includes(folder))
+    throw new AppError(403, 'storage_read_only', 'This folder is locked')
+
+  return folder
+}
+
 /**
  * The file routes of one kind of space under `prefix`, e.g. "/bots/:sessionId". `open` turns
  * the request into the caller's access, or throws; `ready` throws while the kind is off.
@@ -88,7 +99,12 @@ export function registerSpaceRoutes(
 
     const space = trash ? access.space : await seedDefaultFolders(access.space, c)
 
-    return c.json({ ...(await listFiles(space, folder, trash)), canWrite: access.write })
+    return c.json({
+      ...(await listFiles(space, folder, trash)),
+      canWrite: access.write,
+      ...(!trash && !folder ? { lockedFolders: systemFolders(space) } : {}),
+      fileLinks: true,
+    })
   })
 
   app.post(`${base}/folders`, async (c) => {
@@ -106,16 +122,18 @@ export function registerSpaceRoutes(
     const { folder, to } = parsed(renameBody, await json(c))
 
     return c.json(
-      await renameFolder(writable(access), ownFolder(access, folder), ownFolder(access, to)).catch(
-        failed,
-      ),
+      await renameFolder(
+        writable(access),
+        mutableFolder(access, folder),
+        ownFolder(access, to),
+      ).catch(failed),
     )
   })
 
   app.delete(`${base}/folders`, async (c) => {
     personOnly(c)
     const { ctx, access } = await enter(c)
-    const folder = ownFolder(writable(access), c.req.query('folder') ?? '')
+    const folder = mutableFolder(writable(access), c.req.query('folder') ?? '')
 
     if (!folder) throw new AppError(400, 'storage_invalid_folder', 'Invalid folder')
 
@@ -148,6 +166,19 @@ export function registerSpaceRoutes(
       },
       201,
     )
+  })
+
+  // An internal link resolves by ID, even after a move. No object URL or download ticket.
+  app.get(`${base}/files/:fileId`, async (c) => {
+    personOnly(c)
+    const { access } = await enter(c)
+    const found = await file(access, c)
+
+    if (found.trashedAt) throw new AppError(404, 'not_found', 'File not found')
+
+    c.header('Cache-Control', 'private, no-store')
+
+    return c.json(publicFile(found))
   })
 
   app.get(`${base}/files/:fileId/download`, async (c) => {

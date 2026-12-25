@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { X } from 'lucide-react'
+import { Link2, X } from 'lucide-react'
 import { useEffect, useState } from 'react'
 
 import { Modal } from '../../components/Modal'
@@ -9,6 +9,8 @@ import { fieldClass } from '../../components/ui/input-group'
 import { AppSelect } from '../../components/ui/select'
 import { locale, t } from '../../i18n'
 
+import { useWorkspaceRowLink } from '../../lib/workspaceRowLink'
+import { DRIVE_BROWSER } from './contract'
 import { changeGrant } from './EditorDraft'
 
 import type { DriveChoices } from './contract'
@@ -113,6 +115,8 @@ export function Comments({ session, choices, close, selection }: Props & { selec
 
 export function Sharing({ session, choices, close }: Props) {
   const { head, ready, pending, update } = session
+  const { linkForRow, copyLink } = useWorkspaceRowLink()
+  const href = linkForRow({ active: 'team.drive', filter: DRIVE_BROWSER + head.id })
   const [grants, setGrants] = useState(head.grants)
   const [filter, setFilter] = useState('')
   const [version] = useState(head.version)
@@ -162,6 +166,17 @@ export function Sharing({ session, choices, close }: Props) {
         <p className="text-secondary">
           {t('Editors can change this document and add comments. Readers can view it.')}
         </p>
+        {href && (
+          <div className="flex items-center gap-3">
+            <Button variant="secondary" size="sm" onClick={() => void copyLink(href)}>
+              <Link2 className="size-4" />
+              {t('Copy link')}
+            </Button>
+            <span className="text-xs text-tertiary">
+              {t('Only people who already have access can open this link.')}
+            </span>
+          </div>
+        )}
         <input
           className={`${fieldClass} h-8`}
           type="search"

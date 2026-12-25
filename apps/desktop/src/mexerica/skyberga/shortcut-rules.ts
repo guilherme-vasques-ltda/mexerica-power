@@ -172,6 +172,16 @@ export function shortcutParts(combo: string, language?: SkyLanguage): string[] {
 }
 
 /** The combo as one string, for sentences and accessible names: `⌃⇧Espaço`. */
+const WORDS = { ctrl: 'Control', alt: 'Option', shift: 'Shift', mod: 'Command' } as const
+
+/** The keys as they are written on the keyboard, for who does not know the symbols. */
+export function shortcutWords(combo: string, language?: SkyLanguage): string {
+  const { modifiers, key } = parseCombo(combo)
+  const held = MODIFIERS.filter((name) => modifiers.has(name)).map((name) => WORDS[name])
+
+  return (key ? [...held, ...shortcutParts(key, language)] : held).join(' + ')
+}
+
 export function shortcutText(combo: string, language?: SkyLanguage): string {
   return shortcutParts(combo, language).join('')
 }

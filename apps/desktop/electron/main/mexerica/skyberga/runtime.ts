@@ -51,6 +51,8 @@ type Options = Omit<
     /** Current backend-confirmed grant, cached only for this exact generation and mode. */
     grantAllowed: (grant: SkybergaGrant) => boolean
     deferGuard?: boolean
+    /** What the pointing gestures do. Left out, holding and letting go takes what is under it. */
+    onPointing?: InputGuardOptions['onPointing']
     /** The window in front for seeing only; acting keeps `surface`. Defaults to `surface`. */
     sightSurface?: SafetyDependencies['surface']
     /** This computer lets Skyberga open apps. Told apart from a desk with no window. */
@@ -170,7 +172,7 @@ export function createSkybergaRuntime(options: Options) {
 
   function launchGuard(): InputGuard {
     binding?.dispose()
-    binding = bindSkybergaInputGuard(controller, options.launchGuard)
+    binding = bindSkybergaInputGuard(controller, options.launchGuard, options.onPointing)
     guard = binding.guard
     const grant = controller.grant()
     const snapshot = grant && controller.snapshot(grant)
@@ -424,6 +426,8 @@ export function createSkybergaRuntime(options: Options) {
     },
     decisionSettings: options.decisionSettings,
     startMode: options.startMode,
+    modeChosen: options.modeChosen,
+    atLock: options.atLock,
     now: options.now,
     monotonicNow: options.monotonicNow,
     setTimer: options.setTimer,

@@ -360,6 +360,7 @@ export function createLiveController(options: LiveOptions) {
           : 'live_comm_error'
 
       if (error instanceof LiveAudioFault) suspend(error.reason)
+      else if (code === 'live_mic_permission_denied') suspend('mic_permission')
       else if (code.endsWith('_disconnected')) suspend('provider_disconnected')
       else {
         config = null
