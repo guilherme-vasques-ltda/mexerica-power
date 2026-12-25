@@ -81,6 +81,8 @@ final class UnsentAnswerUITests: XCTestCase {
              "target": ["sessionId": "task-guide"]] as [String: Any],
         ]]]
         try launch(["-page", "agent", "-open-links", "https://web.mexerica.app/teams/\(team)/agent/chat-release"])
+        // The app starts and opens the chat first, which takes a slow Mac longer than a tap's own wait.
+        XCTAssertTrue(app.buttons["entity.decision.ask-title"].waitForExistence(timeout: 90), screen)
         tap(app.buttons["entity.decision.ask-title"])
     }
 
