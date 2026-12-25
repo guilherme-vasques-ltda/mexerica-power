@@ -35,10 +35,17 @@ data class BotQuestion(
     val approval: Boolean get() = request.planId != null || request.category == "approval"
 
     /**
-     * What a refused answer is kept under, so its card comes back as it was filled in: this question in this
-     * wording, as the entries of one belong to no other. Null for an approval and for a secret, which are never kept.
+     * Desktop's `ordinary` (replyTarget.ts): a plain preference, whose refused answer comes back on its card. Never an
+     * approval, a risk, a plan, a secret or a card that asks for more than an answer: those come back empty.
      */
-    val keptUnder: String? get() = if (approval || request.secretName != null) null
+    val ordinary: Boolean get() = request.category == "preference" && request.planId == null && request.secretName == null &&
+        request.mexericaConnect == null && request.mexericaSettings == null
+
+    /**
+     * What a sheet keeps an [ordinary] question's answer under: this question in this wording, as the entries of
+     * one belong to no other. Null for any other question.
+     */
+    val keptUnder: String? get() = if (!ordinary) null
         else "$id:${listOf(request.question, request.options, form).hashCode()}"
 
     /**
