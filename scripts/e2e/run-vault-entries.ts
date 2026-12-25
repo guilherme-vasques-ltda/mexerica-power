@@ -107,7 +107,7 @@ try {
   await page.getByRole('heading', { name: 'Entries' }).waitFor()
   const mine = ((await ok('GET', '/vault/devices')).devices as Json[])[0]!.id as string
 
-  nameDevice(mongoUri, mine, 'This Mac (Desktop)')
+  nameDevice(mongoUri, 'nuphos_e2e_vault_entries', mine, 'This Mac (Desktop)')
 
   // Read the vault again, so the screenshots show the fixed name and never the host's.
   await openVault(page, true)

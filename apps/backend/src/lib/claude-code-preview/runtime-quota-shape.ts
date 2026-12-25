@@ -110,6 +110,24 @@ export function unavailable(
   }
 }
 
+/** A reading with its windows, or the reason it has none. */
+export function quotaOf(
+  instance: RuntimeInstance,
+  fetchedAt: string,
+  windows: RuntimeQuotaWindow[],
+  plan?: string | null,
+): RuntimeQuota {
+  return {
+    runtimeId: instance.id,
+    provider: instance.provider,
+    fetchedAt,
+    available: windows.length > 0,
+    ...(windows.length ? {} : { reason: 'No usage windows reported' }),
+    ...(plan ? { plan } : {}),
+    windows,
+  }
+}
+
 /** Whether an agent's usage is used up, and when the latest used-up window resets.
  *  Antigravity keeps one quota per model family, so a `model` of a known family is run out
  *  only by its own windows (the `3p-` ones are Claude and GPT's, the rest Gemini's).

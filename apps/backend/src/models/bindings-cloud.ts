@@ -99,14 +99,7 @@ export type CloudflareAccountBinding = {
    *  bindings that predate OAuth (encryptedApiKey present, authType absent). */
   authType?: 'api_token' | 'oauth'
   /** Present for api_token bindings (a scoped Cloudflare API token). */
-  encryptedApiKey?: {
-    v: 1
-    alg: 'A256GCM'
-    keyId: string
-    iv: string
-    authTag: string
-    ciphertext: string
-  }
+  encryptedApiKey?: EncryptedEnvelope
   /** Present for oauth bindings. Short-lived access token is auto-refreshed
    *  from the refresh token before it expires (see cloudflare-oauth.ts). */
   oauth?: {
@@ -133,14 +126,7 @@ export type CloudflareAccountBinding = {
 export type LinodeAccountBinding = {
   id: ObjectId
   label: string
-  encryptedToken: {
-    v: 1
-    alg: 'A256GCM'
-    keyId: string
-    iv: string
-    authTag: string
-    ciphertext: string
-  }
+  encryptedToken: EncryptedEnvelope
   createdAt: Date
   access?: BindingAccess
 }
@@ -173,14 +159,7 @@ export type OnpremClusterBinding = {
    * credential, so there is a real state where a cluster is reachable and has
    * none. Nothing about it reaches an agent session until this is set.
    */
-  encryptedKubeconfig?: {
-    v: 1
-    alg: 'A256GCM'
-    keyId: string
-    iv: string
-    authTag: string
-    ciphertext: string
-  }
+  encryptedKubeconfig?: EncryptedEnvelope
   createdAt: Date
   /** Set when the agent token was last (re-)issued; a rotation audit trail. */
   tokenIssuedAt: Date
@@ -191,14 +170,7 @@ export type OnpremClusterBinding = {
 export type HetznerAccountBinding = {
   id: ObjectId
   label: string
-  encryptedToken: {
-    v: 1
-    alg: 'A256GCM'
-    keyId: string
-    iv: string
-    authTag: string
-    ciphertext: string
-  }
+  encryptedToken: EncryptedEnvelope
   createdAt: Date
   access?: BindingAccess
 }

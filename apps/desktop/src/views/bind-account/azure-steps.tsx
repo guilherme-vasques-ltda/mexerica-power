@@ -8,7 +8,7 @@ import {
   AZURE_CREDENTIAL_NAME,
 } from './azure-console'
 import { AzureBindSubscriptionStep, AzureRoleAssignmentStep } from './azure-steps-subscription'
-import { StepList, ConsoleLink, CopyableValue, Fill } from './shared'
+import { ConsoleLink, CopyableValue, Fill, OidcNotConfigured, OidcValue, StepList } from './shared'
 
 import type { AzureStepTitle } from '../../lib/cloudBindSteps'
 import type { AzureOidcInfo } from '../../types'
@@ -38,11 +38,6 @@ export function AzureWizardStepContent({
   onSubscriptionIdChange: (v: string) => void
 }) {
   const title: AzureStepTitle | undefined = AZURE_STEPS[step]
-  // Render the backend-provided value, or a muted placeholder until oidc-info
-  // loads. Never fall back to hard-coded issuer/subject/audience — a wrong value
-  // would guide the user to author a mismatched federated credential.
-  const oidcValue = (v: string | undefined) =>
-    v ? <CopyableValue value={v} /> : <span className="text-tertiary italic">{t('loading…')}</span>
 
   return (
     <>
@@ -81,7 +76,7 @@ export function AzureWizardStepContent({
               />
             </li>
             <li>
-              <Fill text={t('Issuer: {value}')} value={oidcValue(oidc?.issuer)} />
+              <Fill text={t('Issuer: {value}')} value={<OidcValue value={oidc?.issuer} />} />
             </li>
             <li>
               <Fill
@@ -90,7 +85,7 @@ export function AzureWizardStepContent({
               />
             </li>
             <li>
-              <Fill text={t('Value: {value}')} value={oidcValue(oidc?.subject)} />
+              <Fill text={t('Value: {value}')} value={<OidcValue value={oidc?.subject} />} />
             </li>
             <li>
               <Fill
@@ -99,7 +94,7 @@ export function AzureWizardStepContent({
               />
             </li>
             <li>
-              <Fill text={t('Audience: {value}')} value={oidcValue(oidc?.audience)} />
+              <Fill text={t('Audience: {value}')} value={<OidcValue value={oidc?.audience} />} />
             </li>
             {/* Two pages, two moves, so two items. Both IDs are asked for in the
                 final step, and neither is on the page the user is left standing
@@ -126,13 +121,7 @@ export function AzureWizardStepContent({
               />
             </li>
           </StepList>
-          {oidc && !oidc.configured && (
-            <div className="text-[11.5px] text-status-attention">
-              {t(
-                "Nuphos's OIDC connector isn't configured on this backend yet — binding will fail until it is.",
-              )}
-            </div>
-          )}
+          <OidcNotConfigured oidc={oidc} />
         </div>
       )}
       {title === 'Assign a role on the subscription' && (

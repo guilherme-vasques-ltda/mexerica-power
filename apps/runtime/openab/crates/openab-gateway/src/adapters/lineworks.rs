@@ -11,6 +11,7 @@
 //! streaming), no reactions, no threads, plain-text only, 10,000-char text
 //! limit, and no reply-token mechanism (push-style sends only).
 
+use super::cached_token;
 use crate::media::{
     audio_extension, format_bytes, is_text_extension, resize_and_compress, AUDIO_MAX_DOWNLOAD,
     FILE_MAX_DOWNLOAD, IMAGE_MAX_DOWNLOAD,
@@ -295,8 +296,6 @@ fn strip_boundary_mention(text: &str, mention: &str) -> Option<String> {
 
 // --- Token cache with JWT auto-refresh ---
 
-const TOKEN_REFRESH_MARGIN_SECS: u64 = 300;
-
 struct LineWorksTokenCache {
     token: RwLock<Option<(String, Instant, u64)>>,
 }
@@ -313,24 +312,12 @@ impl LineWorksTokenCache {
         client: &reqwest::Client,
         config: &LineWorksConfig,
     ) -> Result<String, String> {
-        {
-            let guard = self.token.read().await;
-            if let Some((ref tok, ref ts, ttl)) = *guard {
-                if ts.elapsed().as_secs() < ttl.saturating_sub(TOKEN_REFRESH_MARGIN_SECS) {
-                    return Ok(tok.clone());
-                }
-            }
-        }
-        let mut guard = self.token.write().await;
-        if let Some((ref tok, ref ts, ttl)) = *guard {
-            if ts.elapsed().as_secs() < ttl.saturating_sub(TOKEN_REFRESH_MARGIN_SECS) {
-                return Ok(tok.clone());
-            }
-        }
-        let (new_token, expire) = refresh_token(client, config).await?;
-        *guard = Some((new_token.clone(), Instant::now(), expire));
-        info!("lineworks access token refreshed (expires in {expire}s)");
-        Ok(new_token)
+        cached_token(&self.token, async {
+            let (token, expire) = refresh_token(client, config).await?;
+            info!("lineworks access token refreshed (expires in {expire}s)");
+            Ok((token, expire))
+        })
+        .await
     }
 
     /// Drop the cached token only if it is still the one that failed, so a
@@ -1149,6 +1136,14 @@ mod tests {
         }
     }
 
+    fn signed_headers(secret: &str, body: &str, bot_id: &str) -> axum::http::HeaderMap {
+        let mut headers = axum::http::HeaderMap::new();
+        let signature = sign(secret, body.as_bytes());
+        headers.insert("x-works-signature", signature.parse().unwrap());
+        headers.insert("x-works-botid", bot_id.parse().unwrap());
+        headers
+    }
+
     fn sign(secret: &str, body: &[u8]) -> String {
         use base64::Engine;
         use hmac::{Hmac, KeyInit, Mac};
@@ -1624,12 +1619,7 @@ mod tests {
         assert_eq!(status, axum::http::StatusCode::UNAUTHORIZED);
 
         // Good signature + bot id → 200 and event broadcast (async worker).
-        let mut headers = axum::http::HeaderMap::new();
-        headers.insert(
-            "x-works-signature",
-            sign(&secret, body.as_bytes()).parse().unwrap(),
-        );
-        headers.insert("x-works-botid", "12345".parse().unwrap());
+        let headers = signed_headers(&secret, &body, "12345");
         let status = webhook(State(state), headers, axum::body::Bytes::from(body)).await;
         assert_eq!(status, axum::http::StatusCode::OK);
 
@@ -1664,12 +1654,7 @@ mod tests {
             "content": {"type": "text", "text": "ping"}
         })
         .to_string();
-        let mut headers = axum::http::HeaderMap::new();
-        headers.insert(
-            "x-works-signature",
-            sign(&secret, body.as_bytes()).parse().unwrap(),
-        );
-        headers.insert("x-works-botid", "12345".parse().unwrap());
+        let headers = signed_headers(&secret, &body, "12345");
         let status = webhook(State(state), headers, axum::body::Bytes::from(body)).await;
         assert_eq!(status, axum::http::StatusCode::SERVICE_UNAVAILABLE);
     }
@@ -1700,12 +1685,7 @@ mod tests {
             "content": {"type": "image", "fileId": "F_slow"}
         })
         .to_string();
-        let mut headers = axum::http::HeaderMap::new();
-        headers.insert(
-            "x-works-signature",
-            sign(&secret, body.as_bytes()).parse().unwrap(),
-        );
-        headers.insert("x-works-botid", "12345".parse().unwrap());
+        let headers = signed_headers(&secret, &body, "12345");
 
         let started = std::time::Instant::now();
         let status = webhook(State(state), headers, axum::body::Bytes::from(body)).await;
@@ -1746,12 +1726,7 @@ mod tests {
             "content": {"type": "image", "fileId": "F_untrusted"}
         })
         .to_string();
-        let mut headers = axum::http::HeaderMap::new();
-        headers.insert(
-            "x-works-signature",
-            sign(&secret, body.as_bytes()).parse().unwrap(),
-        );
-        headers.insert("x-works-botid", "12345".parse().unwrap());
+        let headers = signed_headers(&secret, &body, "12345");
         let status = webhook(State(state), headers, axum::body::Bytes::from(body)).await;
         assert_eq!(status, axum::http::StatusCode::OK);
 
@@ -1795,12 +1770,7 @@ mod tests {
             "content": {"type": "image", "fileId": "F_gated"}
         })
         .to_string();
-        let mut headers = axum::http::HeaderMap::new();
-        headers.insert(
-            "x-works-signature",
-            sign(&secret, body.as_bytes()).parse().unwrap(),
-        );
-        headers.insert("x-works-botid", "12345".parse().unwrap());
+        let headers = signed_headers(&secret, &body, "12345");
         let status = webhook(State(state), headers, axum::body::Bytes::from(body)).await;
         assert_eq!(status, axum::http::StatusCode::OK);
         // No event may be broadcast, and the scoped mock's expect(0) verifies
@@ -1812,12 +1782,7 @@ mod tests {
     async fn webhook_sends_ack_message_when_configured() {
         let server = MockServer::start().await;
         let _token = mount_token_endpoint(&server, "tok_ack").await;
-        let _send = Mock::given(method("POST"))
-            .and(path("/bots/12345/users/U1/messages"))
-            .respond_with(ResponseTemplate::new(201))
-            .expect(1)
-            .mount_as_scoped(&server)
-            .await;
+        let _send = expect_sends(&server, "/bots/12345/users/U1/messages", 1).await;
 
         let mut config = test_config(&server.uri(), &server.uri());
         config.ack_message = Some("🤔 處理中…".into());
@@ -1830,12 +1795,7 @@ mod tests {
             "content": {"type": "text", "text": "ping"}
         })
         .to_string();
-        let mut headers = axum::http::HeaderMap::new();
-        headers.insert(
-            "x-works-signature",
-            sign(&secret, body.as_bytes()).parse().unwrap(),
-        );
-        headers.insert("x-works-botid", "12345".parse().unwrap());
+        let headers = signed_headers(&secret, &body, "12345");
         let status = webhook(State(state), headers, axum::body::Bytes::from(body)).await;
         assert_eq!(status, axum::http::StatusCode::OK);
         // The event is still broadcast to the agent path (async worker).
@@ -1871,12 +1831,7 @@ mod tests {
         let (state, _event_rx) = test_state(Some(LineWorksAdapter::new(config)));
 
         let body = r#"{"type":"message"}"#.to_string();
-        let mut headers = axum::http::HeaderMap::new();
-        headers.insert(
-            "x-works-signature",
-            sign(&secret, body.as_bytes()).parse().unwrap(),
-        );
-        headers.insert("x-works-botid", "99999".parse().unwrap());
+        let headers = signed_headers(&secret, &body, "99999");
         let status = webhook(State(state), headers, axum::body::Bytes::from(body)).await;
         assert_eq!(status, axum::http::StatusCode::UNAUTHORIZED);
     }
@@ -2035,12 +1990,7 @@ mod tests {
             "content": {"type": "text", "text": "ping"}
         })
         .to_string();
-        let mut headers = axum::http::HeaderMap::new();
-        headers.insert(
-            "x-works-signature",
-            sign(&secret, body.as_bytes()).parse().unwrap(),
-        );
-        headers.insert("x-works-botid", "12345".parse().unwrap());
+        let headers = signed_headers(&secret, &body, "12345");
         let status = webhook(State(state.clone()), headers, axum::body::Bytes::from(body)).await;
         assert_eq!(status, axum::http::StatusCode::OK);
 
@@ -2086,12 +2036,7 @@ mod tests {
             "content": {"type": "text", "text": "ping"}
         })
         .to_string();
-        let mut headers = axum::http::HeaderMap::new();
-        headers.insert(
-            "x-works-signature",
-            sign(&secret, body.as_bytes()).parse().unwrap(),
-        );
-        headers.insert("x-works-botid", "12345".parse().unwrap());
+        let headers = signed_headers(&secret, &body, "12345");
         let status = webhook(State(state), headers, axum::body::Bytes::from(body)).await;
         assert_eq!(status, axum::http::StatusCode::SERVICE_UNAVAILABLE);
     }
@@ -2159,6 +2104,24 @@ mod tests {
         }
     }
 
+    async fn expect_sends(server: &MockServer, to: &str, times: u64) -> wiremock::MockGuard {
+        Mock::given(method("POST"))
+            .and(path(to))
+            .respond_with(ResponseTemplate::new(201))
+            .expect(times)
+            .mount_as_scoped(server)
+            .await
+    }
+
+    async fn send_text(server: &MockServer, channel_id: &str, text: &str) -> bool {
+        dispatch_lineworks_reply(
+            &crate::http_client::client(),
+            &LineWorksAdapter::new(test_config(&server.uri(), &server.uri())),
+            &text_reply(channel_id, text, None),
+        )
+        .await
+    }
+
     #[tokio::test]
     async fn dispatch_selects_user_endpoint_and_sends_text() {
         let server = MockServer::start().await;
@@ -2174,14 +2137,7 @@ mod tests {
             .mount_as_scoped(&server)
             .await;
 
-        let adapter = LineWorksAdapter::new(test_config(&server.uri(), &server.uri()));
-        let ok = dispatch_lineworks_reply(
-            &crate::http_client::client(),
-            &adapter,
-            &text_reply("user:U1", "hello back", None),
-        )
-        .await;
-        assert!(ok);
+        assert!(send_text(&server, "user:U1", "hello back").await);
 
         let sent = server
             .received_requests()
@@ -2199,43 +2155,19 @@ mod tests {
     async fn dispatch_selects_channel_endpoint() {
         let server = MockServer::start().await;
         let _token = mount_token_endpoint(&server, "tok_send").await;
-        let _send = Mock::given(method("POST"))
-            .and(path("/bots/12345/channels/C9/messages"))
-            .respond_with(ResponseTemplate::new(201))
-            .expect(1)
-            .mount_as_scoped(&server)
-            .await;
+        let _send = expect_sends(&server, "/bots/12345/channels/C9/messages", 1).await;
 
-        let adapter = LineWorksAdapter::new(test_config(&server.uri(), &server.uri()));
-        let ok = dispatch_lineworks_reply(
-            &crate::http_client::client(),
-            &adapter,
-            &text_reply("C9", "to the channel", None),
-        )
-        .await;
-        assert!(ok);
+        assert!(send_text(&server, "C9", "to the channel").await);
     }
 
     #[tokio::test]
     async fn dispatch_splits_long_text() {
         let server = MockServer::start().await;
         let _token = mount_token_endpoint(&server, "tok_send").await;
-        let _send = Mock::given(method("POST"))
-            .and(path("/bots/12345/users/U1/messages"))
-            .respond_with(ResponseTemplate::new(201))
-            .expect(2)
-            .mount_as_scoped(&server)
-            .await;
+        let _send = expect_sends(&server, "/bots/12345/users/U1/messages", 2).await;
 
         let long_text = "あ".repeat(LINEWORKS_TEXT_LIMIT + 1);
-        let adapter = LineWorksAdapter::new(test_config(&server.uri(), &server.uri()));
-        let ok = dispatch_lineworks_reply(
-            &crate::http_client::client(),
-            &adapter,
-            &text_reply("user:U1", &long_text, None),
-        )
-        .await;
-        assert!(ok);
+        assert!(send_text(&server, "user:U1", &long_text).await);
     }
 
     #[tokio::test]
@@ -2263,21 +2195,9 @@ mod tests {
     async fn dispatch_sends_flex_for_markdown_reply() {
         let server = MockServer::start().await;
         let _token = mount_token_endpoint(&server, "tok_flex").await;
-        let _send = Mock::given(method("POST"))
-            .and(path("/bots/12345/users/U1/messages"))
-            .respond_with(ResponseTemplate::new(201))
-            .expect(1)
-            .mount_as_scoped(&server)
-            .await;
+        let _send = expect_sends(&server, "/bots/12345/users/U1/messages", 1).await;
 
-        let adapter = LineWorksAdapter::new(test_config(&server.uri(), &server.uri()));
-        let ok = dispatch_lineworks_reply(
-            &crate::http_client::client(),
-            &adapter,
-            &text_reply("user:U1", "# 報告\n- 第一點\n- 第二點", None),
-        )
-        .await;
-        assert!(ok);
+        assert!(send_text(&server, "user:U1", "# 報告\n- 第一點\n- 第二點").await);
 
         let sent = server
             .received_requests()
@@ -2304,21 +2224,9 @@ mod tests {
             .expect(1)
             .mount_as_scoped(&server)
             .await;
-        let _text = Mock::given(method("POST"))
-            .and(path("/bots/12345/users/U1/messages"))
-            .respond_with(ResponseTemplate::new(201))
-            .expect(1)
-            .mount_as_scoped(&server)
-            .await;
+        let _text = expect_sends(&server, "/bots/12345/users/U1/messages", 1).await;
 
-        let adapter = LineWorksAdapter::new(test_config(&server.uri(), &server.uri()));
-        let ok = dispatch_lineworks_reply(
-            &crate::http_client::client(),
-            &adapter,
-            &text_reply("user:U1", "# 標題\n內容", None),
-        )
-        .await;
-        assert!(ok);
+        assert!(send_text(&server, "user:U1", "# 標題\n內容").await);
 
         let bodies: Vec<serde_json::Value> = server
             .received_requests()
@@ -2337,21 +2245,9 @@ mod tests {
     async fn dispatch_plain_text_skips_flex() {
         let server = MockServer::start().await;
         let _token = mount_token_endpoint(&server, "tok_plain").await;
-        let _send = Mock::given(method("POST"))
-            .and(path("/bots/12345/users/U1/messages"))
-            .respond_with(ResponseTemplate::new(201))
-            .expect(1)
-            .mount_as_scoped(&server)
-            .await;
+        let _send = expect_sends(&server, "/bots/12345/users/U1/messages", 1).await;
 
-        let adapter = LineWorksAdapter::new(test_config(&server.uri(), &server.uri()));
-        let ok = dispatch_lineworks_reply(
-            &crate::http_client::client(),
-            &adapter,
-            &text_reply("user:U1", "純文字回覆，沒有任何排版", None),
-        )
-        .await;
-        assert!(ok);
+        assert!(send_text(&server, "user:U1", "純文字回覆，沒有任何排版").await);
 
         let body: serde_json::Value = serde_json::from_slice(
             &server
@@ -2379,21 +2275,9 @@ mod tests {
             .expect(1)
             .mount_as_scoped(&server)
             .await;
-        let _second = Mock::given(method("POST"))
-            .and(path("/bots/12345/users/U1/messages"))
-            .respond_with(ResponseTemplate::new(201))
-            .expect(1)
-            .mount_as_scoped(&server)
-            .await;
+        let _second = expect_sends(&server, "/bots/12345/users/U1/messages", 1).await;
 
-        let adapter = LineWorksAdapter::new(test_config(&server.uri(), &server.uri()));
-        let ok = dispatch_lineworks_reply(
-            &crate::http_client::client(),
-            &adapter,
-            &text_reply("user:U1", "retry me", None),
-        )
-        .await;
-        assert!(ok);
+        assert!(send_text(&server, "user:U1", "retry me").await);
 
         // Token endpoint hit twice: initial fetch + post-401 refresh.
         let token_requests = server

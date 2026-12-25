@@ -1,4 +1,4 @@
-import type { GithubRefState, GithubRefSummary } from '../src/types/github-pr-detail.ts'
+import type { GithubRefState, GithubRefSummary } from '../shared/types/github-pr-detail.ts'
 
 // One fixed read for a chat chip: the title, state and review decision of a
 // pull request or issue, as the user's own `gh` login can see it.

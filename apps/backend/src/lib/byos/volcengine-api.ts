@@ -1,9 +1,8 @@
-import { randomInt } from 'node:crypto'
-
 import { Service } from '@volcengine/openapi'
 
 import { SWEEP_READ_TIMEOUT_MS } from './aliyun'
 import { assertCloudRegion } from './cloud-region'
+import { withRateLimitRetry } from './rate-limit-retry'
 
 /**
  * Short-lived credentials used for VKE/ECS calls, obtained via OIDC web-identity
@@ -86,22 +85,8 @@ export function isVolcRateLimit(e: unknown): boolean {
 }
 
 /** Retry a call on Volcengine throttling — exponential backoff with jitter. */
-export async function withVolcRateLimitRetry<T>(fn: () => Promise<T>, attempts = 6): Promise<T> {
-  let lastErr: unknown
-
-  for (let i = 0; i < attempts; i++) {
-    try {
-      return await fn()
-    } catch (e) {
-      lastErr = e
-      if (!isVolcRateLimit(e) || i === attempts - 1) throw e
-      const backoff = 300 * 2 ** i + randomInt(400)
-
-      await new Promise((r) => setTimeout(r, Math.min(backoff, 4000)))
-    }
-  }
-  throw lastErr
-}
+export const withVolcRateLimitRetry = <T>(fn: () => Promise<T>): Promise<T> =>
+  withRateLimitRetry(isVolcRateLimit, fn)
 
 /**
  * Signed caller for one Volcengine service in one region, via the

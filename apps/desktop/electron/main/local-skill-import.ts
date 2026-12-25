@@ -15,35 +15,12 @@ import {
   walkSkill,
 } from './local-skills.ts'
 
-import type { LocalSkillInfo, LocalSkillReviewedFile } from './local-skills.ts'
+import type { LocalSkillImportOutcome } from '../../shared/types/app-types.ts'
 import type { SkillScope } from '../atlas.ts'
+import type { LocalSkillInfo, LocalSkillReviewedFile } from './local-skills.ts'
 
 /** One skill the member picked, with the files they reviewed for it. */
 export type LocalSkillImportPick = { id: string; reviewed: LocalSkillReviewedFile[] }
-
-export type LocalSkillImportOutcome = {
-  id: string
-  name: string
-  status: 'imported' | 'skipped' | 'failed'
-  /** Why it was skipped or failed. */
-  reason?:
-    | 'name_taken'
-    | 'builtin'
-    | 'changed'
-    | 'missing'
-    | 'error'
-    | 'scan_blocked'
-    | 'scan_review'
-    | 'scan_incomplete'
-    /** A walk cap stopped before the whole skill was seen. */
-    | 'incomplete'
-    /** Larger than agents can load: the runtime would refuse every skill in the store. */
-    | 'too_large'
-  /** Object keys written, in upload order. */
-  keys: string[]
-  /** Files left behind because the store would reject them for size. */
-  tooLarge: string[]
-}
 
 const CONTENT_TYPES: Record<string, string> = {
   '.md': 'text/markdown',

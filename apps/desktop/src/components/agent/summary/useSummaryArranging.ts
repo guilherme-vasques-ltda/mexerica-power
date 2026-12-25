@@ -1,7 +1,7 @@
 import { useDragControls } from 'framer-motion'
 import { useEffect, useRef, useState } from 'react'
 
-import { useTabPickup } from './useSummaryPickup'
+import { useTabPickup } from '../../sidebar/useTabPickup'
 
 /** How long items keep gliding after a drop or a keyboard move, while they settle. */
 const SETTLE_MS = 500

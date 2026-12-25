@@ -1,4 +1,3 @@
-import type { BindingShare } from '../../src/lib/bindingShare'
 import * as asanaInstall from '../asana-install'
 import * as atlas from '../atlas'
 import * as cloudflareInstall from '../cloudflare-install'
@@ -16,7 +15,8 @@ import type {
   GithubPullRef,
   GithubRefKey,
   GithubReviewEvent,
-} from '../../src/types/github-pr-detail.ts'
+} from '../../shared/types/github-pr-detail.ts'
+import type { BindingShare } from '../../src/lib/bindingShare'
 import type { IpcMainInvokeEvent } from 'electron'
 
 export const gitChannels = {

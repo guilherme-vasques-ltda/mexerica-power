@@ -1,9 +1,7 @@
-import clsx from 'clsx'
-
-import { t } from '../../i18n'
 import { AWS_STEPS } from '../../lib/cloudBindSteps'
 
 import { AwsWizardStepContent } from './aws-steps'
+import { BindWizardShell } from './wizard-shell'
 
 import type { AwsOidcInfo } from '../../types'
 
@@ -22,54 +20,16 @@ export function AwsBindWizard({
   roleArn: string
   onRoleArnChange: (v: string) => void
 }) {
-  const steps = AWS_STEPS
-
   return (
-    <div>
-      <div className="mb-4">
-        <div className="flex items-center gap-1 mb-2">
-          {steps.map((title, i) => (
-            <div
-              key={title}
-              className={clsx(
-                'h-1 flex-1 rounded-full transition-colors',
-                i <= step ? 'bg-action-primary' : 'bg-surface-sunken',
-              )}
-            />
-          ))}
-        </div>
-        <div className="text-[11px] text-tertiary uppercase tracking-wider">
-          {t('Step {n} of {total}', { n: step + 1, total: steps.length })}
-        </div>
-        <div className="text-[13.5px] text-main font-medium">{steps[step]}</div>
-      </div>
-
-      <div className="t-page-slide t-wizard-slide" data-page={step + 1}>
-        {steps.map((title, i) => (
-          <section
-            key={title}
-            className="t-page"
-            data-page-id={i + 1}
-            style={
-              i === step
-                ? undefined
-                : ({
-                    '--t-page-from-x':
-                      i < step
-                        ? 'calc(var(--page-slide-distance) * -1)'
-                        : 'var(--page-slide-distance)',
-                  } as React.CSSProperties)
-            }
-          >
-            <AwsWizardStepContent
-              step={i}
-              oidc={oidc}
-              roleArn={roleArn}
-              onRoleArnChange={onRoleArnChange}
-            />
-          </section>
-        ))}
-      </div>
-    </div>
+    <BindWizardShell step={step} titles={AWS_STEPS}>
+      {(i) => (
+        <AwsWizardStepContent
+          step={i}
+          oidc={oidc}
+          roleArn={roleArn}
+          onRoleArnChange={onRoleArnChange}
+        />
+      )}
+    </BindWizardShell>
   )
 }

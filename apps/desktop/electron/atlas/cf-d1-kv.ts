@@ -1,36 +1,16 @@
 import { cfBase } from './cf-dns'
 import { call } from './client'
 
-export type CloudflareD1Database = {
-  uuid: string
-  name: string
-  version: string | null
-  numTables: number | null
-  fileSize: number | null
-  createdAt: string | null
-  runningInRegion: string | null
-}
+import type {
+  CloudflareD1Database,
+  CloudflareD1DatabaseInput,
+  CloudflareD1QueryResult,
+  CloudflareKvKeyPage,
+  CloudflareKvNamespace,
+  CloudflareKvValue,
+} from '../../shared/types/cloudflare.ts'
 
-export type CloudflareD1QueryMeta = {
-  durationMs: number | null
-  rowsRead: number | null
-  rowsWritten: number | null
-  changes: number | null
-  lastRowId: number | null
-  sizeAfter: number | null
-}
-
-export type CloudflareD1QueryResult = {
-  success: boolean
-  results: Record<string, unknown>[]
-  columns: string[]
-  meta: CloudflareD1QueryMeta | null
-}
-
-export type CloudflareD1DatabaseInput = {
-  name: string
-  primaryLocationHint?: string
-}
+export type { CloudflareD1DatabaseInput } from '../../shared/types/cloudflare.ts'
 
 export async function listCloudflareD1Databases(
   teamId: string,
@@ -93,29 +73,6 @@ export async function queryCloudflareD1(
 }
 
 // --- KV --------------------------------------------------------------------
-
-export type CloudflareKvNamespace = {
-  id: string
-  title: string
-  supportsUrlEncoding: boolean
-}
-
-export type CloudflareKvKey = {
-  name: string
-  expiration: number | null
-  metadata: Record<string, unknown> | null
-}
-
-export type CloudflareKvKeyPage = {
-  keys: CloudflareKvKey[]
-  cursor: string | null
-  listComplete: boolean
-}
-
-export type CloudflareKvValue = {
-  value: string
-  isText: boolean
-}
 
 export async function listCloudflareKvNamespaces(
   teamId: string,

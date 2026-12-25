@@ -3,6 +3,7 @@ import type { TailscaleBindingAuth } from '@/lib/byos/tailscale-binding'
 import type {
   AwsRoleBinding,
   BindingAccess,
+  EncryptedEnvelope,
   GithubInstallationBinding,
   BetterStackIntegrationBinding,
   UptimeKumaInstanceBinding,
@@ -62,15 +63,6 @@ export type GitlabBindingVariables = TeamAuthVariables & {
   gitlabBinding: GitlabBinding
 }
 
-type CloudflareEncryptedSecret = {
-  v: 1
-  alg: 'A256GCM'
-  keyId: string
-  iv: string
-  authTag: string
-  ciphertext: string
-}
-
 export type LinearWorkspaceVariables = TeamAuthVariables & {
   linearWorkspaceId: string
   linearBinding: LinearWorkspaceBinding
@@ -102,11 +94,11 @@ export type CloudflareAccountVariables = TeamAuthVariables & {
    *  (decrypt static api token, or refresh the OAuth access token). */
   cloudflareBinding: CloudflareAccountBinding
   /** Present only for legacy api_token bindings. Null for OAuth bindings. */
-  cloudflareEncryptedApiKey: CloudflareEncryptedSecret | null
+  cloudflareEncryptedApiKey: EncryptedEnvelope | null
   /** R2 S3 credentials, present only when bound for the object browser. */
   cloudflareR2S3: {
     accessKeyId: string
-    encryptedSecretAccessKey: CloudflareEncryptedSecret
+    encryptedSecretAccessKey: EncryptedEnvelope
     createdAt: Date
   } | null
 }
@@ -115,28 +107,14 @@ export type LinodeAccountVariables = TeamAuthVariables & {
   linodeAccountId: string
   linodeAccountLabel: string
   linodeAccess?: BindingAccess
-  linodeEncryptedToken: {
-    v: 1
-    alg: 'A256GCM'
-    keyId: string
-    iv: string
-    authTag: string
-    ciphertext: string
-  }
+  linodeEncryptedToken: EncryptedEnvelope
 }
 
 export type HetznerAccountVariables = TeamAuthVariables & {
   hetznerAccountId: string
   hetznerAccountLabel: string
   hetznerAccess?: BindingAccess
-  hetznerEncryptedToken: {
-    v: 1
-    alg: 'A256GCM'
-    keyId: string
-    iv: string
-    authTag: string
-    ciphertext: string
-  }
+  hetznerEncryptedToken: EncryptedEnvelope
 }
 
 export type VantaIntegrationVariables = TeamAuthVariables & {

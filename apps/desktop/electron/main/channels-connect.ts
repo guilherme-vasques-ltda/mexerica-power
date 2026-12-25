@@ -1,6 +1,19 @@
 import * as atlas from '../atlas'
 import * as k8s from '../k8s'
 
+type Kubeconfig = Awaited<ReturnType<typeof atlas.getAwsClusterKubeconfig>>
+
+/** Loads a cluster's kubeconfig; `fetch` runs again when it expires, `first` only for this one. */
+async function connect(
+  label: string,
+  fetch: () => Promise<Kubeconfig>,
+  first: () => Promise<Kubeconfig> = fetch,
+) {
+  const { yaml, expiresAt } = await first()
+
+  return { context: await k8s.loadKubeconfigYaml(yaml, label, fetch, expiresAt), expiresAt }
+}
+
 export const connectChannels = {
   'atlas:useOnpremCluster': async (_e: unknown, teamId: string, clusterId: string) => {
     const context = await k8s.loadKubeconfigYaml(
@@ -64,124 +77,73 @@ export const connectChannels = {
 
     return { context }
   },
-  'atlas:useAwsCluster': async (
+  'atlas:useAwsCluster': (
     _e: unknown,
     teamId: string,
     accountId: string,
     name: string,
     region?: string,
     roleId?: string,
-  ) => {
-    const r = await atlas.getAwsClusterKubeconfig(teamId, accountId, name, region, roleId)
-    const context = await k8s.loadKubeconfigYaml(
-      r.yaml,
-      `aws/${teamId}/${accountId}/${roleId ?? 'auto'}/${name}`,
-      () => atlas.getAwsClusterKubeconfig(teamId, accountId, name, region, roleId),
-      r.expiresAt,
-    )
-
-    return { context, expiresAt: r.expiresAt }
-  },
-  'atlas:useGcpCluster': async (
+  ) =>
+    connect(`aws/${teamId}/${accountId}/${roleId ?? 'auto'}/${name}`, () =>
+      atlas.getAwsClusterKubeconfig(teamId, accountId, name, region, roleId),
+    ),
+  'atlas:useGcpCluster': (
     _e: unknown,
     teamId: string,
     projectId: string,
     name: string,
     location?: string,
     serviceAccountId?: string,
-  ) => {
-    const r = await atlas.getGcpClusterKubeconfig(
-      teamId,
-      projectId,
-      name,
-      location,
-      serviceAccountId,
-    )
-    const context = await k8s.loadKubeconfigYaml(
-      r.yaml,
-      `gcp/${teamId}/${projectId}/${serviceAccountId ?? 'auto'}/${name}`,
-      () => atlas.getGcpClusterKubeconfig(teamId, projectId, name, location, serviceAccountId),
-      r.expiresAt,
-    )
-
-    return { context, expiresAt: r.expiresAt }
-  },
-  'atlas:useTencentCluster': async (
+  ) =>
+    connect(`gcp/${teamId}/${projectId}/${serviceAccountId ?? 'auto'}/${name}`, () =>
+      atlas.getGcpClusterKubeconfig(teamId, projectId, name, location, serviceAccountId),
+    ),
+  'atlas:useTencentCluster': (
     _e: unknown,
     teamId: string,
     accountId: string,
     clusterId: string,
     region?: string,
-  ) => {
-    const r = await atlas.getTencentClusterKubeconfig(teamId, accountId, clusterId, region)
-    const context = await k8s.loadKubeconfigYaml(
-      r.yaml,
-      `tencent/${teamId}/${accountId}/${clusterId}`,
-      () => atlas.getTencentClusterKubeconfig(teamId, accountId, clusterId, region),
-      r.expiresAt,
-    )
-
-    return { context, expiresAt: r.expiresAt }
-  },
-  'atlas:useAzureCluster': async (
+  ) =>
+    connect(`tencent/${teamId}/${accountId}/${clusterId}`, () =>
+      atlas.getTencentClusterKubeconfig(teamId, accountId, clusterId, region),
+    ),
+  'atlas:useAzureCluster': (
     _e: unknown,
     teamId: string,
     accountId: string,
     clusterName: string,
     resourceGroup?: string,
-  ) => {
-    const r = await atlas.getAzureClusterKubeconfig(teamId, accountId, clusterName, resourceGroup)
-    const context = await k8s.loadKubeconfigYaml(
-      r.yaml,
+  ) =>
+    connect(
       // Include the resource group: AKS clusters are addressed by (resourceGroup,
       // name), so two same-named clusters in different groups must not alias to
       // the same local context.
       `azure/${teamId}/${accountId}/${resourceGroup ?? '_'}/${clusterName}`,
       () => atlas.getAzureClusterKubeconfig(teamId, accountId, clusterName, resourceGroup),
-      r.expiresAt,
-    )
-
-    return { context, expiresAt: r.expiresAt }
-  },
-  'atlas:useAliyunCluster': async (
+    ),
+  'atlas:useAliyunCluster': (
     _e: unknown,
     teamId: string,
     accountId: string,
     clusterId: string,
     region?: string,
-  ) => {
-    const r = await atlas.getAliyunClusterKubeconfig(teamId, accountId, clusterId, region)
-    const context = await k8s.loadKubeconfigYaml(
-      r.yaml,
-      `aliyun/${teamId}/${accountId}/${clusterId}`,
-      () => atlas.getAliyunClusterKubeconfig(teamId, accountId, clusterId, region),
-      r.expiresAt,
-    )
-
-    return { context, expiresAt: r.expiresAt }
-  },
-  'atlas:useVolcengineCluster': async (
+  ) =>
+    connect(`aliyun/${teamId}/${accountId}/${clusterId}`, () =>
+      atlas.getAliyunClusterKubeconfig(teamId, accountId, clusterId, region),
+    ),
+  'atlas:useVolcengineCluster': (
     _e: unknown,
     teamId: string,
     accountId: string,
     clusterId: string,
     region?: string,
     fresh?: boolean,
-  ) => {
-    const r = await atlas.getVolcengineClusterKubeconfig(
-      teamId,
-      accountId,
-      clusterId,
-      region,
-      fresh,
-    )
-    const context = await k8s.loadKubeconfigYaml(
-      r.yaml,
+  ) =>
+    connect(
       `volcengine/${teamId}/${accountId}/${clusterId}`,
       () => atlas.getVolcengineClusterKubeconfig(teamId, accountId, clusterId, region),
-      r.expiresAt,
-    )
-
-    return { context, expiresAt: r.expiresAt }
-  },
+      () => atlas.getVolcengineClusterKubeconfig(teamId, accountId, clusterId, region, fresh),
+    ),
 } as const

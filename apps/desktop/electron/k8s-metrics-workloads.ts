@@ -1,4 +1,4 @@
-import { POLL_MS } from './k8s-metrics-shared.ts'
+import { createMetricsPoller } from './k8s-metrics-shared.ts'
 import {
   aggregateWorkloadResources,
   getAppsApi,
@@ -10,7 +10,7 @@ import {
   withAuthRetry,
 } from './k8s.ts'
 
-import type { MetricsUpdate } from './k8s-metrics-shared.ts'
+import type { K8sWatchMetricsUpdate } from '../shared/types/watch-types.ts'
 import type * as k8s from '@kubernetes/client-node'
 
 // Workload-level (Deployment / StatefulSet / DaemonSet / ReplicaSet / Job)
@@ -25,13 +25,10 @@ type WorkloadSubscriber = {
   context: string
   namespace: string | null
   kind: WorkloadKind
-  onUpdates: (updates: MetricsUpdate[]) => void
+  onUpdates: (updates: K8sWatchMetricsUpdate[]) => void
   /** The last poll's aggregate per workload rowKey; only lists workloads that exist. */
   latest: Map<string, WorkloadEntry>
 }
-
-const workloadSubscribers = new Map<string, WorkloadSubscriber>()
-const workloadTimers = new Map<string, NodeJS.Timeout>()
 
 type WorkloadEntry = {
   cpu: number | null
@@ -62,61 +59,55 @@ type AnyWorkload = {
   spec?: { selector?: k8s.V1LabelSelector }
 }
 
-async function fetchWorkloads(
-  context: string,
-  kind: WorkloadKind,
-  namespace: string | null,
-): Promise<AnyWorkload[]> {
-  return withAuthRetry(context, async () => {
-    if (kind === 'Deployment') {
+/** Lists one workload kind in a namespace, or in the whole cluster when it is `null`. */
+export async function listWorkloads(context: string, kind: WorkloadKind, namespace: string | null) {
+  switch (kind) {
+    case 'Deployment': {
       const api = getAppsApi(context)
-      const r = namespace
+
+      return namespace
         ? await api.listNamespacedDeployment({ namespace })
         : await api.listDeploymentForAllNamespaces()
-
-      return r.items
     }
-    if (kind === 'StatefulSet') {
+    case 'StatefulSet': {
       const api = getAppsApi(context)
-      const r = namespace
+
+      return namespace
         ? await api.listNamespacedStatefulSet({ namespace })
         : await api.listStatefulSetForAllNamespaces()
-
-      return r.items
     }
-    if (kind === 'DaemonSet') {
+    case 'DaemonSet': {
       const api = getAppsApi(context)
-      const r = namespace
+
+      return namespace
         ? await api.listNamespacedDaemonSet({ namespace })
         : await api.listDaemonSetForAllNamespaces()
-
-      return r.items
     }
-    if (kind === 'ReplicaSet') {
+    case 'ReplicaSet': {
       const api = getAppsApi(context)
-      const r = namespace
+
+      return namespace
         ? await api.listNamespacedReplicaSet({ namespace })
         : await api.listReplicaSetForAllNamespaces()
-
-      return r.items
     }
-    // Job
-    const api = getBatchApi(context)
-    const r = namespace
-      ? await api.listNamespacedJob({ namespace })
-      : await api.listJobForAllNamespaces()
+    case 'Job': {
+      const api = getBatchApi(context)
 
-    return r.items
-  })
+      return namespace
+        ? await api.listNamespacedJob({ namespace })
+        : await api.listJobForAllNamespaces()
+    }
+  }
 }
 
-async function pollWorkloadOnce(scopeKey: string) {
-  const sub = workloadSubscribers.get(scopeKey)
-
-  if (!sub) return
+async function pollWorkloadOnce(sub: WorkloadSubscriber) {
   const { context, namespace, kind } = sub
   const [workloads, podsRes, metricsRes] = await Promise.all([
-    fetchWorkloads(context, kind, namespace).catch(() => null),
+    withAuthRetry(context, async (): Promise<AnyWorkload[]> => {
+      const res = await listWorkloads(context, kind, namespace)
+
+      return res.items
+    }).catch(() => null),
     withAuthRetry(context, async () => {
       const api = getCoreApi(context)
 
@@ -131,7 +122,7 @@ async function pollWorkloadOnce(scopeKey: string) {
 
   if (!workloads || !podsRes) return
   const usageByKey = podMetricsToUsageMap(metricsRes)
-  const updates: MetricsUpdate[] = []
+  const updates: K8sWatchMetricsUpdate[] = []
   const latest = new Map<string, WorkloadEntry>()
 
   for (const wl of workloads) {
@@ -160,37 +151,26 @@ async function pollWorkloadOnce(scopeKey: string) {
   if (updates.length > 0) sub.onUpdates(updates)
 }
 
+const workloadPoller = createMetricsPoller(pollWorkloadOnce)
+
 export function attachWorkloadMetricsSubscriber(
   context: string,
   kind: WorkloadKind,
   scopeKey: string,
   namespace: string | null,
-  onUpdates: (updates: MetricsUpdate[]) => void,
+  onUpdates: (updates: K8sWatchMetricsUpdate[]) => void,
 ) {
-  workloadSubscribers.set(scopeKey, {
+  workloadPoller.attach(scopeKey, {
     context,
     namespace,
     kind,
     onUpdates,
     latest: new Map(),
   })
-  if (workloadTimers.has(scopeKey)) return
-  void pollWorkloadOnce(scopeKey)
-  const t = setInterval(() => void pollWorkloadOnce(scopeKey), POLL_MS)
-
-  workloadTimers.set(scopeKey, t)
 }
 
-export function detachWorkloadMetricsSubscriber(scopeKey: string) {
-  workloadSubscribers.delete(scopeKey)
-  const t = workloadTimers.get(scopeKey)
-
-  if (t) {
-    clearInterval(t)
-    workloadTimers.delete(scopeKey)
-  }
-}
+export const detachWorkloadMetricsSubscriber = workloadPoller.detach
 
 export function getWorkloadResourcesFor(scopeKey: string, rowKey: string): WorkloadEntry | null {
-  return workloadSubscribers.get(scopeKey)?.latest.get(rowKey) ?? null
+  return workloadPoller.get(scopeKey)?.latest.get(rowKey) ?? null
 }

@@ -38,6 +38,14 @@ const EXPORTED_OTEL_PARENT_TTL_MS = 60 * 60 * 1000
 
 export type SpanType = 'llm' | 'score' | 'function' | 'eval' | 'task' | 'tool' | 'review'
 
+export type TraceSpanArgs = {
+  name: string
+  type?: SpanType
+  parent?: string
+  metadata?: Record<string, unknown>
+  input?: unknown
+}
+
 function pruneExportedOtelParents(now = Date.now()) {
   if (exportedOtelParents.size <= EXPORTED_OTEL_PARENT_MAX) return
   for (const [key, value] of exportedOtelParents) {

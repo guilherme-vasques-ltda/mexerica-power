@@ -1,6 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { bumpConversationActivity } from '@/lib/agent/db/read-state'
 import { expireAgentRunMirror, mirrorAgentRunFrame } from '@/lib/agent/run-store'
+import { frameType as agentRunFrameType } from '@/lib/agent/run-store/shared'
 import { RunHandoff } from '@/lib/lifecycle'
 import { logError, logEvent } from '@/lib/observability'
 import { notifyAgentRunEnded, notifyApprovalRequested } from '@/lib/push/notify-entry'
@@ -243,18 +244,6 @@ export function appendAgentRunTurnPaused(
       ...(detail ? { detail } : {}),
     })}\n\n`,
   )
-}
-
-function agentRunFrameType(frame: string): string | undefined {
-  if (frame.startsWith(':')) return 'comment'
-  if (!frame.startsWith('data: ')) return undefined
-  try {
-    const payload = JSON.parse(frame.slice('data: '.length).trimEnd()) as { type?: unknown }
-
-    return typeof payload.type === 'string' ? payload.type : undefined
-  } catch {
-    return 'malformed'
-  }
 }
 
 /**

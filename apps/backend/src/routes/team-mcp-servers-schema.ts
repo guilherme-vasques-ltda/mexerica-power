@@ -1,7 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { z } from 'zod'
 
-import { decryptCustomMcpSecret, encryptCustomMcpSecret } from '@/lib/byos/secrets'
+import { decryptCustomMcpSecret } from '@/lib/byos/secrets'
 import { AppError } from '@/lib/errors'
 import {
   MCP_SERVER_NAME_PATTERN,
@@ -9,6 +9,7 @@ import {
   reservedMcpServerName,
 } from '@/lib/mcp/team-servers'
 import { mintlifySearchState } from '@/mexerica/mcp-query-profile'
+import { headerValue, uniqueNames } from '@/routes/stored-headers'
 
 import type { EncryptedSecret } from '@/lib/byos/secrets'
 import type { TeamMcpServer } from '@/lib/mcp/team-servers'
@@ -41,15 +42,6 @@ const headerName = z
   .string()
   .regex(/^[A-Za-z0-9!#$%&'*+.^_`|~-]{1,64}$/, 'Invalid header name')
   .refine((name) => !RESERVED_HEADER.test(name), 'This header is set by Nuphos')
-
-const headerValue = z
-  .string()
-  .min(1)
-  .max(4096)
-  .regex(/^[^\r\n\0]*$/, 'Invalid header value')
-
-const uniqueNames = (headers: { name: string }[]) =>
-  new Set(headers.map((header) => header.name.toLowerCase())).size === headers.length
 
 const headerList = z
   .array(z.object({ name: headerName, value: headerValue }))
@@ -91,25 +83,6 @@ export function view(server: TeamMcpServer) {
     createdAt: server.createdAt,
     updatedAt: server.updatedAt,
   }
-}
-
-export function sealHeaders(
-  stored: { name: string; value: EncryptedSecret }[],
-  headers: { name: string; value?: string }[],
-): { name: string; value: EncryptedSecret }[] {
-  const previous = new Map(stored.map((header) => [header.name.toLowerCase(), header.value]))
-
-  return headers.map((header) => {
-    const value =
-      header.value === undefined
-        ? previous.get(header.name.toLowerCase())
-        : encryptCustomMcpSecret(header.value)
-
-    if (!value)
-      throw new AppError(400, 'header_value_required', `Enter a value for ${header.name}.`)
-
-    return { name: header.name, value }
-  })
 }
 
 export function resolveProbeHeaders(

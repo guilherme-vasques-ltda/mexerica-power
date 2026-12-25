@@ -2,7 +2,6 @@
 import { AppError } from '@/lib/errors'
 import { logError, logEvent } from '@/lib/observability'
 import { upsertSlackReplyFeedback } from '@/lib/slack/agent-bot'
-import { canVerifySlackRequests, verifySlackSignature } from '@/lib/slack/api'
 import { HOME_REFRESH_ACTION } from '@/lib/slack/home-tab'
 import { isDecisionChoiceAction, isDecisionOpenAction } from '@/mexerica/slack-decision-cards'
 import { handleDecisionChoiceInteraction } from '@/mexerica/slack-decision-decide'
@@ -18,6 +17,7 @@ import {
   TOOL_APPROVAL_REJECT_ACTION,
 } from '@/routes/slack/tool-approval-cards'
 import { handleToolApprovalInteraction } from '@/routes/slack/tool-approval-decide'
+import { readVerifiedSlackBody } from '@/routes/slack/verified-body'
 
 import type { AuthVariables } from '@/middleware/auth'
 import type { SlackInteractionPayload } from '@/routes/slack/types'
@@ -230,18 +230,7 @@ export function registerSlackInteractionRoutes(
   slackRoutes: Hono<{ Variables: AuthVariables }>,
 ): void {
   slackRoutes.post('/interactions', async (c) => {
-    if (!canVerifySlackRequests()) {
-      throw new AppError(503, 'slack_not_configured', 'SLACK_SIGNING_SECRET is not configured')
-    }
-
-    const rawBody = await c.req.text()
-    const valid = verifySlackSignature(
-      rawBody,
-      c.req.header('X-Slack-Request-Timestamp'),
-      c.req.header('X-Slack-Signature'),
-    )
-
-    if (!valid) throw new AppError(401, 'invalid_signature', 'Invalid Slack signature')
+    const rawBody = await readVerifiedSlackBody(c)
 
     const params = new URLSearchParams(rawBody)
     const payloadRaw = params.get('payload')

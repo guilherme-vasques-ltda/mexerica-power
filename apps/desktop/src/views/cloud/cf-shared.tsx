@@ -56,6 +56,36 @@ export function CfMetaRow({
   )
 }
 
+export function DialogFooter({
+  saving,
+  onCancel,
+  onSave,
+  label,
+  savingLabel = t('Saving…'),
+}: {
+  saving: boolean
+  onCancel: () => void
+  onSave: () => void
+  label: string
+  savingLabel?: string
+}) {
+  return (
+    <div className="flex items-center justify-end gap-2 px-5 py-3 border-t border-line-control">
+      <button
+        type="button"
+        onClick={onCancel}
+        disabled={saving}
+        className="px-3 py-1.5 rounded-md text-secondary hover:text-main text-[12.5px] disabled:opacity-50"
+      >
+        {t('Cancel')}
+      </button>
+      <Button size="sm" type="button" onClick={onSave} disabled={saving}>
+        {saving ? savingLabel : label}
+      </Button>
+    </div>
+  )
+}
+
 export function CreateNameDialog({
   title,
   label,
@@ -107,18 +137,12 @@ export function CreateNameDialog({
           />
         </label>
       </div>
-      <div className="flex items-center justify-end gap-2 px-5 py-3 border-t border-line-control">
-        <button
-          onClick={onClose}
-          disabled={saving}
-          className="px-3 py-1.5 rounded-md text-secondary hover:text-main text-[12.5px] disabled:opacity-50"
-        >
-          {t('Cancel')}
-        </button>
-        <Button size="sm" onClick={() => void create()} disabled={saving}>
-          {saving ? t('Saving…') : (confirmLabel ?? t('Create'))}
-        </Button>
-      </div>
+      <DialogFooter
+        saving={saving}
+        onCancel={onClose}
+        onSave={() => void create()}
+        label={confirmLabel ?? t('Create')}
+      />
     </Modal>
   )
 }

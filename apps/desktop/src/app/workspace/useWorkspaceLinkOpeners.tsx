@@ -29,42 +29,13 @@ import { connectorsDialogOf } from './store/connectorsDialog'
 import { selectActiveTab, selectCurrentBucket, selectScope } from './store/workspaceState'
 import { useWorkspacePane } from './WorkspacePaneContext'
 
-import type { WorkspaceAccountsResult } from './useWorkspaceAccounts'
-import type { WorkspaceActiveTabResult } from './useWorkspaceActiveTab'
-import type { WorkspaceAgentLinksResult } from './useWorkspaceAgentLinks'
-import type { WorkspaceBreadcrumbResult } from './useWorkspaceBreadcrumb'
-import type { WorkspaceClusterEntryResult } from './useWorkspaceClusterEntry'
-import type { WorkspaceInvitationsResult } from './useWorkspaceInvitations'
-import type { WorkspaceNamespacesResult } from './useWorkspaceNamespaces'
-import type { WorkspaceScopeActionsResult } from './useWorkspaceScopeActions'
-import type { WorkspaceShellStateResult } from './useWorkspaceShellState'
-import type { WorkspaceSidebarNavResult } from './useWorkspaceSidebarNav'
-import type { WorkspaceTabSyncResult } from './useWorkspaceTabSync'
-import type { WorkspaceTakeoverResult } from './useWorkspaceTakeover'
-import type { WorkspaceTeamResourcesResult } from './useWorkspaceTeamResources'
-import type { WorkspaceTeamsResult } from './useWorkspaceTeams'
+import type { WorkspaceRefreshArgs } from './useWorkspaceRefresh'
 import type { WorkspaceToolbarResult } from './useWorkspaceToolbar'
-import type { WorkspaceProps } from './workspaceProps'
 import type { AppOpenDeepLinkPayload } from '../../api'
 
-type Args = WorkspaceProps &
-  WorkspaceShellStateResult &
-  WorkspaceActiveTabResult &
-  WorkspaceTabSyncResult &
-  WorkspaceTeamsResult &
-  WorkspaceInvitationsResult &
-  WorkspaceTeamResourcesResult &
-  WorkspaceNamespacesResult &
-  WorkspaceAccountsResult &
-  WorkspaceScopeActionsResult &
-  WorkspaceAgentLinksResult &
-  WorkspaceTakeoverResult &
-  WorkspaceClusterEntryResult &
-  WorkspaceSidebarNavResult &
-  WorkspaceBreadcrumbResult &
-  WorkspaceToolbarResult
+export type WorkspaceLinkOpenersArgs = WorkspaceRefreshArgs & WorkspaceToolbarResult
 
-export function useWorkspaceLinkOpeners(a: Args) {
+export function useWorkspaceLinkOpeners(a: WorkspaceLinkOpenersArgs) {
   const {
     accountsByTeam,
     databaseConnectionsByTeam,

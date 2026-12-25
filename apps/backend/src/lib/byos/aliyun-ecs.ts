@@ -19,27 +19,10 @@ import {
 } from './aliyun'
 
 import type { AliyunHandle } from './aliyun'
+import type { CloudInstance } from './types'
 
 /** ECS caps DescribeInstances PageSize at 100. */
 const ECS_PAGE_SIZE = 100
-
-export type AliyunEcsInstance = {
-  instanceId: string
-  name: string
-  instanceType: string
-  /** Aliyun state, e.g. Running / Stopped / Starting. */
-  state: string
-  region: string
-  zone: string
-  publicIp: string | null
-  privateIp: string | null
-  cpu: number | null
-  /** Memory in GB (ECS reports MB, converted here). */
-  memoryGb: number | null
-  osName: string | null
-  imageId: string | null
-  createdAt: string | null
-}
 
 export type AliyunEcsListError = { region?: string; message: string }
 
@@ -71,7 +54,7 @@ type RawEcsInstance = NonNullable<
   NonNullable<$ECS.DescribeInstancesResponseBody['instances']>['instance']
 >[number]
 
-function mapInstance(inst: RawEcsInstance, region: string): AliyunEcsInstance | null {
+function mapInstance(inst: RawEcsInstance, region: string): CloudInstance | null {
   if (!inst.instanceId) return null
   const publicIp = inst.publicIpAddress?.ipAddress?.[0] ?? inst.eipAddress?.ipAddress ?? null
   const privateIp =
@@ -105,7 +88,7 @@ function mapInstance(inst: RawEcsInstance, region: string): AliyunEcsInstance | 
  */
 export async function listEcsInstances(
   handle: AliyunHandle,
-): Promise<{ instances: AliyunEcsInstance[]; errors: AliyunEcsListError[] }> {
+): Promise<{ instances: CloudInstance[]; errors: AliyunEcsListError[] }> {
   let regions: string[]
 
   try {
@@ -130,7 +113,7 @@ export async function listEcsInstances(
     }
   }
 
-  const instances: AliyunEcsInstance[] = []
+  const instances: CloudInstance[] = []
   const errors: AliyunEcsListError[] = []
   const rawErrors: unknown[] = []
   // How many regions returned a clean answer (even if 0 instances). Lets us tell

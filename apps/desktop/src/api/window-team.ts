@@ -1,10 +1,3 @@
-import type { SessionConfigPick, SessionConfigState } from './session-config-types.ts'
-import type {
-  SaveTeamRecallAccountInput,
-  TeamRecallAccount,
-  TestTeamRecallAccountInput,
-} from '../mexerica/meetings/recall-byok-types'
-import type { TeamToolCredits } from '../mexerica/billing/tool-credits-types'
 import type {
   LarkAvailableChat,
   LarkBindInput,
@@ -20,8 +13,14 @@ import type {
   SlackInstallation,
   SlackUserMapping,
   DiscordConnection,
-} from '../types/messaging.ts'
-import type { AwsAccount, GcpProject } from '../types/provider-accounts.ts'
+} from '../../shared/types/messaging.ts'
+import type { AwsAccount, GcpProject } from '../../shared/types/provider-accounts.ts'
+import type { TeamToolCredits } from '../mexerica/billing/tool-credits-types'
+import type {
+  SaveTeamRecallAccountInput,
+  TeamRecallAccount,
+  TestTeamRecallAccountInput,
+} from '../mexerica/meetings/recall-byok-types'
 import type {
   RuntimeInstance,
   RuntimeLoginStatus,
@@ -51,6 +50,7 @@ import type {
   SidebarFavoritesCloudSnapshot,
 } from '../types/team.ts'
 import type { TeamUsageAnswer, TeamUsageQuery } from '../types/usage.ts'
+import type { SessionConfigPick, SessionConfigState } from './session-config-types.ts'
 
 export type WhatsAppStatus = { connected: boolean; invalid: boolean }
 

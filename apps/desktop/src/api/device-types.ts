@@ -3,6 +3,7 @@
 import type { BoxStatus } from './box-types.ts'
 import type { CustomProviderAgent, CustomProviderSaved } from './custom-provider-types.ts'
 import type { CustomAgentInput, LocalAgentProvider } from './local-agent-providers.ts'
+
 export type { CustomAgentInput, LocalAgentProvider }
 export type * from './custom-provider-types.ts'
 
@@ -228,7 +229,7 @@ export type AgentDeviceList = {
 
 export type BoxSize = { vcpus: number; memMiB: number }
 
-export type { InstaboxAccount } from '../types/provider-accounts.ts'
+export type { InstaboxAccount } from '../../shared/types/provider-accounts.ts'
 
 /** The team's Box vCPU limit and use, from the backend. */
 export type BoxUsage = {

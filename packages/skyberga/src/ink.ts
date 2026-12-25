@@ -864,7 +864,7 @@ export function validateInkRequest(raw: unknown): InkValidationResult {
       continue
     }
 
-    if (verb === 'box' || verb === 'ellipse') {
+    if (verb === 'box' || verb === 'ellipse' || verb === 'circle') {
       const icon = optionalIcon()
 
       if (icon === null) return { ok: false, error: 'ink_invalid_op', detail: 'Unsupported icon' }
@@ -877,7 +877,8 @@ export function validateInkRequest(raw: unknown): InkValidationResult {
           entry.x !== undefined ||
           entry.y !== undefined ||
           entry.w !== undefined ||
-          entry.h !== undefined
+          entry.h !== undefined ||
+          entry.r !== undefined
         ) {
           return { ok: false, error: 'ink_invalid_op', detail: `Invalid target on ${verb}` }
         }
@@ -888,60 +889,7 @@ export function validateInkRequest(raw: unknown): InkValidationResult {
           ...(lbl.label !== undefined ? { label: lbl.label } : {}),
           ...(icon !== undefined ? { icon } : {}),
         })
-      } else {
-        const frame = requireFrame()
-
-        if (!frame)
-          return { ok: false, error: 'ink_invalid_op', detail: 'frameId and frameSize required' }
-        if (
-          !isFiniteNum(entry.x) ||
-          !isFiniteNum(entry.y) ||
-          !isFiniteNum(entry.w) ||
-          !isFiniteNum(entry.h)
-        ) {
-          return { ok: false, error: 'ink_invalid_op', detail: `Invalid ${verb} geometry` }
-        }
-        if (!inBoundsRect(entry.x, entry.y, entry.w, entry.h, frame)) {
-          return { ok: false, error: 'ink_out_of_bounds', detail: `${verb} outside frame` }
-        }
-        normalized.push({
-          op: verb,
-          ...common,
-          x: entry.x,
-          y: entry.y,
-          w: entry.w,
-          h: entry.h,
-          ...(lbl.label !== undefined ? { label: lbl.label } : {}),
-          ...(icon !== undefined ? { icon } : {}),
-        })
-      }
-      continue
-    }
-
-    if (verb === 'circle') {
-      const icon = optionalIcon()
-
-      if (icon === null) return { ok: false, error: 'ink_invalid_op', detail: 'Unsupported icon' }
-      const lbl = optionalLabel()
-
-      if (!lbl.ok) return lbl
-      if (entry.target !== undefined) {
-        if (
-          !isInkTargetRef(entry.target) ||
-          entry.x !== undefined ||
-          entry.y !== undefined ||
-          entry.r !== undefined
-        ) {
-          return { ok: false, error: 'ink_invalid_op', detail: 'Invalid target on circle' }
-        }
-        normalized.push({
-          op: 'circle',
-          ...common,
-          target: entry.target,
-          ...(lbl.label !== undefined ? { label: lbl.label } : {}),
-          ...(icon !== undefined ? { icon } : {}),
-        })
-      } else {
+      } else if (verb === 'circle') {
         const frame = requireFrame()
 
         if (!frame)
@@ -968,6 +916,32 @@ export function validateInkRequest(raw: unknown): InkValidationResult {
           x: entry.x,
           y: entry.y,
           r: entry.r,
+          ...(lbl.label !== undefined ? { label: lbl.label } : {}),
+          ...(icon !== undefined ? { icon } : {}),
+        })
+      } else {
+        const frame = requireFrame()
+
+        if (!frame)
+          return { ok: false, error: 'ink_invalid_op', detail: 'frameId and frameSize required' }
+        if (
+          !isFiniteNum(entry.x) ||
+          !isFiniteNum(entry.y) ||
+          !isFiniteNum(entry.w) ||
+          !isFiniteNum(entry.h)
+        ) {
+          return { ok: false, error: 'ink_invalid_op', detail: `Invalid ${verb} geometry` }
+        }
+        if (!inBoundsRect(entry.x, entry.y, entry.w, entry.h, frame)) {
+          return { ok: false, error: 'ink_out_of_bounds', detail: `${verb} outside frame` }
+        }
+        normalized.push({
+          op: verb,
+          ...common,
+          x: entry.x,
+          y: entry.y,
+          w: entry.w,
+          h: entry.h,
           ...(lbl.label !== undefined ? { label: lbl.label } : {}),
           ...(icon !== undefined ? { icon } : {}),
         })

@@ -2,10 +2,11 @@
 // one service in use and the Bots let into each, and what each Bot used per turn and per day.
 import { randomUUID } from 'node:crypto'
 
-import { MongoServerError, ObjectId } from 'mongodb'
+import { ObjectId } from 'mongodb'
 
 import { db } from '@/lib/db'
 import { AppError } from '@/lib/errors'
+import { countedUpsert } from '@/mexerica/counted-upsert'
 import { accountDeletionRequested, mongoVoiceKeyStore } from '@/mexerica/voice/key-store'
 
 import { researchService } from './services'
@@ -187,20 +188,10 @@ const ready = () => {
   return indexed
 }
 
-/** Whether the write took a call; false when its row exists and no longer fits the filter. */
-async function counted(write: () => Promise<unknown>, again = true): Promise<boolean> {
+async function counted(write: () => Promise<unknown>): Promise<boolean> {
   await ready()
-  try {
-    await write()
 
-    return true
-  } catch (error) {
-    // The row did not match, so the upsert tried to add another one and met the key.
-    if (!(error instanceof MongoServerError) || error.code !== 11000) throw error
-
-    // Two first calls at once: the other one added the row, so this one may still count in it.
-    return again && counted(write, false)
-  }
+  return countedUpsert(write)
 }
 
 export function mongoResearchUsageStore(): ResearchUsageStore {

@@ -25,6 +25,7 @@ import {
   RUNTIME_FILE_BUDGET,
   splitInstruction,
 } from './local-setup-plan.ts'
+import { linksReviewed, skillsOfFolders, snapshotLocalSkills } from './local-setup-snapshot.ts'
 import {
   claudeDir,
   readHashCache,
@@ -34,11 +35,10 @@ import {
   syncFolders,
   updateTeam,
 } from './local-setup-state.ts'
-import { linksReviewed, skillsOfFolders, snapshotLocalSkills } from './local-setup-snapshot.ts'
 import { codexSkillsDir, outsideFiles, readSkillFile } from './local-skills.ts'
 
+import type { LocalSetupResult, LocalSetupStatus } from '../../shared/types/app-types.ts'
 import type { RemoteObject } from './local-setup-plan.ts'
-import type { LocalSetupResult, LocalSetupStatus } from './local-setup-state.ts'
 import type { LocalSkillEntry } from './local-skills.ts'
 
 async function readClaudeMd(): Promise<string | null> {
@@ -244,7 +244,7 @@ export function syncLocalSetup(teamId: string): Promise<LocalSetupResult> {
 
 /** A pass that starts after the one in flight, so it sees what changed since that began. */
 export async function syncLocalSetupAfter(teamId: string): Promise<LocalSetupResult> {
-  await running.get(teamId)?.catch(() => undefined)
+  await running.get(teamId)?.catch(() => {})
 
   return syncLocalSetup(teamId)
 }

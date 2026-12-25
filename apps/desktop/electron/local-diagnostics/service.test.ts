@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict'
-import { setImmediate } from 'node:timers/promises'
 import { test } from 'node:test'
+import { setImmediate } from 'node:timers/promises'
 
 import { LocalDiagnosticsService } from './service.ts'
 
-import type { LocalDiagnosticsEvent } from '../../src/api/local-diagnostics-types.ts'
+import type { LocalDiagnosticsEvent } from '../../shared/types/local-diagnostics-types.ts'
 import type { ProcessTable } from './process-system.ts'
 
 const shell = { pid: 42109, ppid: 1, birth: 'a', bornAt: 0, cpuMs: 0, name: 'sh' }

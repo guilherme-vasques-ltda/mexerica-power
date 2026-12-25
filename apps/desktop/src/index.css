@@ -1417,7 +1417,6 @@
 }
 .t-memory-detail-reveal {
   --pulse-dur: 900ms;
-  --reveal-dur: 280ms;
   min-height: 440px;
 }
 .t-memory-detail-reveal.is-revealed {
@@ -1428,8 +1427,6 @@
 }
 .t-sidebar-section-reveal {
   --pulse-dur: 900ms;
-  --reveal-dur: 280ms;
-  --reveal-blur: 2px;
   min-height: 104px;
 }
 .t-sidebar-section-reveal.is-revealed {
@@ -1443,7 +1440,6 @@
 }
 .t-access-avatar-reveal {
   --pulse-dur: 800ms;
-  --reveal-dur: 280ms;
   --reveal-blur: 1px;
   min-height: 24px;
 }
@@ -1736,7 +1732,6 @@
    a smaller travel; the class is removed when the one-shot entrance finishes. */
 .t-message-send {
   --panel-translate-y: 6px;
-  --panel-open-dur: 340ms;
 }
 /* Establish the entrance pose immediately before animating to data-open=true.
    Transitioning into this pose would reverse at zero progress in the same frame. */
@@ -1745,14 +1740,9 @@
 }
 .t-agent-memory-event {
   --panel-translate-y: 6px;
-  --panel-open-dur: 340ms;
-  --panel-close-dur: 280ms;
 }
 .t-agent-composer-reveal {
   --panel-translate-y: 14px;
-  --panel-open-dur: 340ms;
-  --panel-close-dur: 280ms;
-  --panel-blur: 2px;
 }
 @media (prefers-reduced-motion: reduce) {
   .t-panel-slide {
@@ -1763,8 +1753,6 @@
 /* Turn fold (Worked for Xs) — grid-rows collapse with the panel-reveal fade +
    cross-blur. Content stays mounted; the inner row clips via overflow. */
 .t-turn-fold {
-  --panel-open-dur: 340ms;
-  --panel-close-dur: 280ms;
   display: grid;
   grid-template-rows: 0fr;
   opacity: 0;
@@ -1997,15 +1985,9 @@
 }
 .t-detail-sidebar-content {
   --panel-translate-y: 10px;
-  --panel-open-dur: 340ms;
-  --panel-close-dur: 280ms;
-  --panel-blur: 2px;
 }
 .t-detail-loaded-content {
   --panel-translate-y: 14px;
-  --panel-open-dur: 340ms;
-  --panel-close-dur: 280ms;
-  --panel-blur: 2px;
 }
 
 @media (prefers-reduced-motion: reduce) {

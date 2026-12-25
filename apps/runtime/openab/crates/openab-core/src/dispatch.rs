@@ -450,6 +450,27 @@ impl Dispatcher {
         let max_tokens = self.max_batch_tokens;
         let idle_timeout = self.idle_timeout;
 
+        let spawn_handle = |generation| {
+            let (tx, rx) = tokio::sync::mpsc::channel(cap);
+            let consumer = tokio::spawn(consumer_loop(
+                thread_key.clone(),
+                thread_channel.clone(),
+                rx,
+                Arc::clone(&target),
+                Arc::clone(&adapter),
+                cap,
+                max_tokens,
+                idle_timeout,
+            ));
+            ThreadHandle {
+                tx,
+                consumer,
+                generation,
+                channel_id: thread_channel.channel_id.clone(),
+                adapter_kind: adapter.platform().to_string(),
+            }
+        };
+
         // Pre-fetch a generation in case we end up inserting a fresh handle.
         // Wasted if the entry already exists; generations need only be monotonic.
         let next_g = self.next_generation.fetch_add(1, Ordering::Relaxed);
@@ -468,26 +489,9 @@ impl Dispatcher {
                 }
             }
 
-            let entry = map.entry(thread_key.clone()).or_insert_with(|| {
-                let (tx, rx) = tokio::sync::mpsc::channel(cap);
-                let consumer = tokio::spawn(consumer_loop(
-                    thread_key.clone(),
-                    thread_channel.clone(),
-                    rx,
-                    Arc::clone(&target),
-                    Arc::clone(&adapter),
-                    cap,
-                    max_tokens,
-                    idle_timeout,
-                ));
-                ThreadHandle {
-                    tx,
-                    consumer,
-                    generation: next_g,
-                    channel_id: thread_channel.channel_id.clone(),
-                    adapter_kind: adapter.platform().to_string(),
-                }
-            });
+            let entry = map
+                .entry(thread_key.clone())
+                .or_insert_with(|| spawn_handle(next_g));
             (entry.tx.clone(), entry.generation)
         };
 
@@ -512,26 +516,9 @@ impl Dispatcher {
             let (retry_tx, retry_gen) = {
                 // SAFETY: no .await while this guard is held — guard drops at end of block.
                 let mut map = self.per_thread.lock().unwrap();
-                let entry = map.entry(thread_key.clone()).or_insert_with(|| {
-                    let (tx, rx) = tokio::sync::mpsc::channel(cap);
-                    let consumer = tokio::spawn(consumer_loop(
-                        thread_key.clone(),
-                        thread_channel.clone(),
-                        rx,
-                        Arc::clone(&target),
-                        Arc::clone(&adapter),
-                        cap,
-                        max_tokens,
-                        idle_timeout,
-                    ));
-                    ThreadHandle {
-                        tx,
-                        consumer,
-                        generation: retry_g,
-                        channel_id: thread_channel.channel_id.clone(),
-                        adapter_kind: adapter.platform().to_string(),
-                    }
-                });
+                let entry = map
+                    .entry(thread_key.clone())
+                    .or_insert_with(|| spawn_handle(retry_g));
                 (entry.tx.clone(), entry.generation)
             };
 
@@ -1452,47 +1439,6 @@ mod tests {
         }
     }
 
-    /// Mock `ChatAdapter` — every method is a no-op success. The dispatch loop
-    /// invokes `add_reaction` (queued 👀), `platform`, and on the error path
-    /// `send_message`; nothing else needs real behavior here.
-    struct MockChatAdapter;
-
-    #[async_trait]
-    impl ChatAdapter for MockChatAdapter {
-        fn platform(&self) -> &'static str {
-            "mock"
-        }
-        fn message_limit(&self) -> usize {
-            2000
-        }
-
-        async fn send_message(&self, channel: &ChannelRef, _content: &str) -> Result<MessageRef> {
-            Ok(MessageRef {
-                channel: channel.clone(),
-                message_id: "mock-msg".into(),
-            })
-        }
-
-        async fn create_thread(
-            &self,
-            channel: &ChannelRef,
-            _trigger_msg: &MessageRef,
-            _title: &str,
-        ) -> Result<ChannelRef> {
-            Ok(channel.clone())
-        }
-
-        async fn add_reaction(&self, _msg: &MessageRef, _emoji: &str) -> Result<()> {
-            Ok(())
-        }
-        async fn remove_reaction(&self, _msg: &MessageRef, _emoji: &str) -> Result<()> {
-            Ok(())
-        }
-        fn use_streaming(&self, _other_bot_present: bool) -> bool {
-            false
-        }
-    }
-
     /// Records the two ways a turn can report a failure.
     #[derive(Default)]
     struct RecordingAdapter {
@@ -1713,7 +1659,7 @@ mod tests {
     ) -> Vec<RecordedDispatch> {
         let mock = Arc::new(MockDispatchTarget::new());
         let target: Arc<dyn DispatchTarget> = mock.clone();
-        let adapter: Arc<dyn ChatAdapter> = Arc::new(MockChatAdapter);
+        let adapter: Arc<dyn ChatAdapter> = Arc::new(RecordingAdapter::default());
         let (tx, rx) = tokio::sync::mpsc::channel::<BufferedMessage>(msgs.len().max(1));
         for m in msgs {
             tx.send(m).await.unwrap();
@@ -1790,7 +1736,7 @@ mod tests {
     async fn consumer_dispatch_preserves_thread_route_while_refreshing_origin_event_id() {
         let mock = Arc::new(MockDispatchTarget::new());
         let target: Arc<dyn DispatchTarget> = mock.clone();
-        let adapter: Arc<dyn ChatAdapter> = Arc::new(MockChatAdapter);
+        let adapter: Arc<dyn ChatAdapter> = Arc::new(RecordingAdapter::default());
         let (tx, rx) = tokio::sync::mpsc::channel::<BufferedMessage>(1);
 
         let mut msg = make_msg("hi", 10);
@@ -1846,7 +1792,7 @@ mod tests {
         // "all senders dropped" branch.
         let mock = Arc::new(MockDispatchTarget::new());
         let target: Arc<dyn DispatchTarget> = mock.clone();
-        let adapter: Arc<dyn ChatAdapter> = Arc::new(MockChatAdapter);
+        let adapter: Arc<dyn ChatAdapter> = Arc::new(RecordingAdapter::default());
         let (tx, rx) = tokio::sync::mpsc::channel::<BufferedMessage>(1);
         let consumer = tokio::spawn(consumer_loop(
             "mock:T".into(),
@@ -1884,7 +1830,7 @@ mod tests {
             BatchGrouping::Thread,
             DEFAULT_CONSUMER_IDLE_TIMEOUT,
         );
-        let adapter: Arc<dyn ChatAdapter> = Arc::new(MockChatAdapter);
+        let adapter: Arc<dyn ChatAdapter> = Arc::new(RecordingAdapter::default());
 
         let key = "mock:T".to_string();
         let parked = {

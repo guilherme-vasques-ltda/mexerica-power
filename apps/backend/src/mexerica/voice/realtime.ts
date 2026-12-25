@@ -1,6 +1,7 @@
 import { AppError } from '@/lib/errors'
 
 import { isLiveModel, LIVE_MODELS, liveModelOrder, REALTIME_VOICES, retired } from './live-catalog'
+import { declaredOver, readCapped } from './speech'
 
 import type { VoiceProvider } from './capabilities'
 import type { Upstream } from './keys'
@@ -16,6 +17,7 @@ export type RealtimeOptions = {
 }
 
 const PROVIDER_TIMEOUT_MS = 15_000
+const MAX_ANSWER_BYTES = 1024 * 1024
 const GOOGLE_API = 'https://generativelanguage.googleapis.com/v1beta'
 /** Pages of a Google list read at most, each of up to 1000 entries. */
 const GOOGLE_MAX_PAGES = 5
@@ -46,36 +48,6 @@ function refusal(status: number): AppError {
   return unreachable()
 }
 
-/** Reads a body up to `max` bytes; a declared or actual size above it is refused unread. */
-async function readCapped(response: Response, max: number): Promise<Uint8Array> {
-  const length = Number(response.headers.get('content-length') ?? '')
-
-  if ((Number.isFinite(length) && length > max) || !response.body) {
-    await response.body?.cancel().catch(() => undefined)
-    throw unreachable()
-  }
-  const body: ReadableStream<Uint8Array> = response.body
-  const reader = body.getReader()
-  const parts: Uint8Array[] = []
-  let size = 0
-
-  for (;;) {
-    const { done, value } = await reader.read().catch(() => {
-      throw unreachable()
-    })
-
-    if (done) break
-    size += value.byteLength
-    if (size > max) {
-      await reader.cancel().catch(() => undefined)
-      throw unreachable()
-    }
-    parts.push(value)
-  }
-
-  return Buffer.concat(parts)
-}
-
 async function askProvider(upstream: Upstream, url: string, init: RequestInit): Promise<unknown> {
   let response: Response
 
@@ -92,7 +64,14 @@ async function askProvider(upstream: Upstream, url: string, init: RequestInit): 
     await response.body?.cancel().catch(() => undefined)
     throw refusal(response.status)
   }
-  const text = Buffer.from(await readCapped(response, 1024 * 1024)).toString('utf8')
+  if (declaredOver(response, MAX_ANSWER_BYTES) || !response.body) {
+    await response.body?.cancel().catch(() => undefined)
+    throw unreachable()
+  }
+  const bytes = await readCapped(response.body, MAX_ANSWER_BYTES).catch(() => {
+    throw unreachable()
+  })
+  const text = Buffer.from(bytes).toString('utf8')
 
   try {
     return JSON.parse(text) as unknown

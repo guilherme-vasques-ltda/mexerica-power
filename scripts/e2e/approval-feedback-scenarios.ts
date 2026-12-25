@@ -3,11 +3,35 @@
 import { randomUUID } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 
+import { fixtureRuntimeId } from './backend-log.ts'
 import { client, must } from './binding-access-scenarios.ts'
 import { artifacts, until } from './processes.ts'
 import { send } from './ui.ts'
 
+import type { Stack } from './stack.ts'
 import type { Scenario } from './ui.ts'
+
+/** Starts a Task on the fixture agent with Full Access off, through `nuphos_ask`. */
+export async function askTask(stack: Stack, sessionId: string, prompt: string, runtimeId?: string) {
+  const asked = await client(stack.apiUrl, stack.token)('POST', '/mcp', {
+    jsonrpc: '2.0',
+    id: 1,
+    method: 'tools/call',
+    params: {
+      name: 'nuphos_ask',
+      arguments: {
+        team_id: stack.teamId,
+        session_id: sessionId,
+        prompt,
+        full_access: false,
+        runtime_id: runtimeId ?? (await fixtureRuntimeId(stack)),
+        wait: false,
+      },
+    },
+  })
+
+  must(asked.status === 200, `the task to start, got ${asked.text}`)
+}
 
 export const approvalFeedbackScenarios: Scenario[] = [
   {
@@ -15,36 +39,13 @@ export const approvalFeedbackScenarios: Scenario[] = [
     run: async (page, stack) => {
       const sessionId = randomUUID()
       const prompt = 'Run a safe test command. E2E_PERMISSION E2E_DELIVERY:approval-feedback'
-      const as = client(stack.apiUrl, stack.token)
-      const listed = await as('GET', `/teams/${stack.teamId}/agent-runtimes`)
-      const runtimeId = (
-        listed.body as { runtimes: { id: string; label: string }[] }
-      ).runtimes.find((runtime) => runtime.label.endsWith(' in E2E fixture agent'))?.id
-
-      must(typeof runtimeId === 'string', `the fixture agent, got ${listed.status}`)
+      const runtimeId = await fixtureRuntimeId(stack)
       let release = stack.holdSessionOpening()
 
       try {
         // Named, so the new Task does not inherit the last one's model: checking that model
         // opens a session on the agent, which the hold above keeps waiting for about 110 s.
-        const asked = await as('POST', '/mcp', {
-          jsonrpc: '2.0',
-          id: 1,
-          method: 'tools/call',
-          params: {
-            name: 'nuphos_ask',
-            arguments: {
-              team_id: stack.teamId,
-              session_id: sessionId,
-              prompt,
-              full_access: false,
-              runtime_id: runtimeId,
-              wait: false,
-            },
-          },
-        })
-
-        must(asked.status === 200, `the task to start, got ${asked.text}`)
+        await askTask(stack, sessionId, prompt, runtimeId)
         await page.getByRole('tab', { name: 'Tasks' }).click()
         await page
           .locator('[data-sidebar-row]')

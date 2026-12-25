@@ -3,8 +3,8 @@ import clsx from 'clsx'
 import { FileDiff, GitCommitHorizontal } from 'lucide-react'
 
 import { MessageResponse } from '../../components/agent/MessageResponse'
-import { relativeTimeFromNow } from '../../components/agent/panel/textUtils'
 import { Avatar } from '../../components/Avatar'
+import { Timestamp } from '../../components/Timestamp'
 import { t } from '../../i18n'
 
 import { DiffLine } from './ChangedFile'
@@ -15,8 +15,6 @@ import { PullRequestMergeBox } from './PullRequestMergeBox'
 import { PullRequestSidebar } from './PullRequestSidebar'
 import { TONE_BADGE } from './toneClasses'
 
-import type { StatusTone } from './pullRequestChecks'
-import type { PullRequestStatus } from './pullRequestStatus'
 import type {
   GithubPRComment,
   GithubPRCommit,
@@ -24,25 +22,13 @@ import type {
   GithubPRReview,
   GithubPullRef,
 } from '../../types'
+import type { StatusTone } from './pullRequestChecks'
+import type { PullRequestStatus } from './pullRequestStatus'
 import type { ReactNode } from 'react'
 
 // The commented line is the last one of the hunk; a few lines above it are
 // enough context to place the comment without re-reading the whole diff.
 const HUNK_CONTEXT_LINES = 4
-
-function Timestamp({ value }: { value: string }) {
-  const date = new Date(value)
-
-  return (
-    <time
-      dateTime={value}
-      title={Number.isNaN(date.getTime()) ? undefined : date.toLocaleString()}
-      className="text-tertiary"
-    >
-      {relativeTimeFromNow(value)}
-    </time>
-  )
-}
 
 function AuthorLine({
   name,

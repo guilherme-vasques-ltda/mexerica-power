@@ -14,7 +14,8 @@ import type { ApiRequest } from './rest-shared'
 const PAGE = 100
 const WALK = 10
 const OWN = 60_000
-const owned = z.string().max(2000)
+
+export const owned = z.string().max(2000)
 
 export const chatCursor = z.string().regex(/^[0-9A-Za-z_-]{13,26}$/u)
 /**
@@ -61,7 +62,8 @@ const receipt = z.object({ id: z.string().max(64), deduped: z.boolean().nullish(
 type Raw = z.infer<typeof captain>
 type Transcript = z.infer<typeof transcript>
 
-const date = (value?: string | null) => (value && !Number.isNaN(Date.parse(value)) ? value : null)
+export const date = (value?: string | null) =>
+  value && !Number.isNaN(Date.parse(value)) ? value : null
 const face = (raw: Raw) =>
   raw.avatar?.kind === 'emoji' && raw.avatar.value && raw.avatar.value.length <= 16
     ? raw.avatar.value

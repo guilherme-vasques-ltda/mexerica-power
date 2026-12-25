@@ -502,6 +502,21 @@ fn dirs_home() -> std::path::PathBuf {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use flate2::{write::GzEncoder, Compression};
+
+    type ZipWriter = zip::ZipWriter<std::io::Cursor<Vec<u8>>>;
+
+    fn build_zip(fill: impl FnOnce(&mut ZipWriter, zip::write::SimpleFileOptions)) -> Vec<u8> {
+        let mut writer = ZipWriter::new(Default::default());
+        fill(&mut writer, Default::default());
+        writer.finish().unwrap().into_inner()
+    }
+
+    fn build_tar_gz(fill: impl FnOnce(&mut tar::Builder<GzEncoder<Vec<u8>>>)) -> Vec<u8> {
+        let mut builder = tar::Builder::new(GzEncoder::new(Vec::new(), Compression::default()));
+        fill(&mut builder);
+        builder.into_inner().unwrap().finish().unwrap()
+    }
 
     #[test]
     fn extract_zip_basic() {
@@ -509,17 +524,14 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let deadline = Instant::now() + std::time::Duration::from_secs(60);
 
-        let buf = Vec::new();
-        let cursor = std::io::Cursor::new(buf);
-        let mut writer = zip::ZipWriter::new(cursor);
-        let options = zip::write::SimpleFileOptions::default();
-        writer.start_file("hello.txt", options).unwrap();
-        writer.write_all(b"world").unwrap();
-        writer.start_file("sub/nested.txt", options).unwrap();
-        writer.write_all(b"nested content").unwrap();
-        let cursor = writer.finish().unwrap();
+        let zip_bytes = build_zip(|writer, options| {
+            writer.start_file("hello.txt", options).unwrap();
+            writer.write_all(b"world").unwrap();
+            writer.start_file("sub/nested.txt", options).unwrap();
+            writer.write_all(b"nested content").unwrap();
+        });
 
-        extract_zip_with_limits(cursor.get_ref(), dir.path(), deadline).unwrap();
+        extract_zip_with_limits(&zip_bytes, dir.path(), deadline).unwrap();
 
         assert_eq!(
             std::fs::read_to_string(dir.path().join("hello.txt")).unwrap(),
@@ -539,15 +551,12 @@ mod tests {
 
         std::fs::write(target.path().join("existing.txt"), "keep").unwrap();
 
-        let buf = Vec::new();
-        let cursor = std::io::Cursor::new(buf);
-        let mut writer = zip::ZipWriter::new(cursor);
-        let options = zip::write::SimpleFileOptions::default();
-        writer.start_file("new.txt", options).unwrap();
-        writer.write_all(b"added").unwrap();
-        let cursor = writer.finish().unwrap();
+        let zip_bytes = build_zip(|writer, options| {
+            writer.start_file("new.txt", options).unwrap();
+            writer.write_all(b"added").unwrap();
+        });
 
-        extract_and_apply(cursor.get_ref(), target.path(), deadline).unwrap();
+        extract_and_apply(&zip_bytes, target.path(), deadline).unwrap();
 
         assert_eq!(
             std::fs::read_to_string(target.path().join("existing.txt")).unwrap(),
@@ -566,16 +575,13 @@ mod tests {
         // Already expired deadline
         let deadline = Instant::now() - std::time::Duration::from_secs(1);
 
-        let buf = Vec::new();
-        let cursor = std::io::Cursor::new(buf);
-        let mut writer = zip::ZipWriter::new(cursor);
-        let options = zip::write::SimpleFileOptions::default();
-        writer.start_file("a.txt", options).unwrap();
-        writer.write_all(b"data").unwrap();
-        let cursor = writer.finish().unwrap();
+        let zip_bytes = build_zip(|writer, options| {
+            writer.start_file("a.txt", options).unwrap();
+            writer.write_all(b"data").unwrap();
+        });
 
         // extract_and_apply should fail due to expired deadline
-        let result = extract_and_apply(cursor.get_ref(), dir.path(), deadline);
+        let result = extract_and_apply(&zip_bytes, dir.path(), deadline);
         assert!(result.is_err());
         assert!(result.unwrap_err().to_string().contains("timed out"));
     }
@@ -587,15 +593,12 @@ mod tests {
         let deadline = Instant::now() + std::time::Duration::from_secs(60);
         std::fs::write(target.path().join("hello.txt"), "original").unwrap();
 
-        let buf = Vec::new();
-        let cursor = std::io::Cursor::new(buf);
-        let mut writer = zip::ZipWriter::new(cursor);
-        let options = zip::write::SimpleFileOptions::default();
-        writer.start_file("hello.txt", options).unwrap();
-        writer.write_all(b"overwritten").unwrap();
-        let cursor = writer.finish().unwrap();
+        let zip_bytes = build_zip(|writer, options| {
+            writer.start_file("hello.txt", options).unwrap();
+            writer.write_all(b"overwritten").unwrap();
+        });
 
-        extract_and_apply(cursor.get_ref(), target.path(), deadline).unwrap();
+        extract_and_apply(&zip_bytes, target.path(), deadline).unwrap();
 
         assert_eq!(
             std::fs::read_to_string(target.path().join("hello.txt")).unwrap(),
@@ -646,18 +649,15 @@ mod tests {
         let deadline = Instant::now() + std::time::Duration::from_secs(60);
 
         // Create a zip with 3 files of 10 bytes each (30 bytes total extracted)
-        let buf = Vec::new();
-        let cursor = std::io::Cursor::new(buf);
-        let mut writer = zip::ZipWriter::new(cursor);
-        let options = zip::write::SimpleFileOptions::default();
-        for i in 0..3 {
-            writer.start_file(format!("file_{i}.txt"), options).unwrap();
-            writer.write_all(&[b'x'; 10]).unwrap();
-        }
-        let cursor = writer.finish().unwrap();
+        let zip_bytes = build_zip(|writer, options| {
+            for i in 0..3 {
+                writer.start_file(format!("file_{i}.txt"), options).unwrap();
+                writer.write_all(&[b'x'; 10]).unwrap();
+            }
+        });
 
         // Set max extracted bytes to 20 — fails on 3rd file (cumulative 30 > 20)
-        let result = extract_zip_budgeted(cursor.get_ref(), dir.path(), deadline, 10_000, 20);
+        let result = extract_zip_budgeted(&zip_bytes, dir.path(), deadline, 10_000, 20);
         assert!(result.is_err());
         assert!(
             result
@@ -675,18 +675,15 @@ mod tests {
         let deadline = Instant::now() + std::time::Duration::from_secs(60);
 
         // Create a zip with 5 files
-        let buf = Vec::new();
-        let cursor = std::io::Cursor::new(buf);
-        let mut writer = zip::ZipWriter::new(cursor);
-        let options = zip::write::SimpleFileOptions::default();
-        for i in 0..5 {
-            writer.start_file(format!("f_{i}.txt"), options).unwrap();
-            writer.write_all(b"x").unwrap();
-        }
-        let cursor = writer.finish().unwrap();
+        let zip_bytes = build_zip(|writer, options| {
+            for i in 0..5 {
+                writer.start_file(format!("f_{i}.txt"), options).unwrap();
+                writer.write_all(b"x").unwrap();
+            }
+        });
 
         // Set max file count to 3 — should fail (5 > 3)
-        let result = extract_zip_budgeted(cursor.get_ref(), dir.path(), deadline, 3, u64::MAX);
+        let result = extract_zip_budgeted(&zip_bytes, dir.path(), deadline, 3, u64::MAX);
         assert!(result.is_err());
         assert!(
             result.unwrap_err().to_string().contains("too many entries"),
@@ -696,32 +693,24 @@ mod tests {
 
     #[test]
     fn extract_tarball_basic() {
-        use flate2::write::GzEncoder;
-        use flate2::Compression;
-
         let dir = tempfile::tempdir().unwrap();
         let deadline = Instant::now() + std::time::Duration::from_secs(60);
 
-        let buf = Vec::new();
-        let enc = GzEncoder::new(buf, Compression::default());
-        let mut builder = tar::Builder::new(enc);
+        let tarball_bytes = build_tar_gz(|builder| {
+            let mut header = tar::Header::new_gnu();
+            header.set_size(5);
+            header.set_mode(0o644);
+            builder
+                .append_data(&mut header, "hello.txt", &b"world"[..])
+                .unwrap();
 
-        let mut header = tar::Header::new_gnu();
-        header.set_size(5);
-        header.set_mode(0o644);
-        builder
-            .append_data(&mut header, "hello.txt", &b"world"[..])
-            .unwrap();
-
-        let mut header2 = tar::Header::new_gnu();
-        header2.set_size(14);
-        header2.set_mode(0o644);
-        builder
-            .append_data(&mut header2, "sub/nested.txt", &b"nested content"[..])
-            .unwrap();
-
-        let enc = builder.into_inner().unwrap();
-        let tarball_bytes = enc.finish().unwrap();
+            let mut header2 = tar::Header::new_gnu();
+            header2.set_size(14);
+            header2.set_mode(0o644);
+            builder
+                .append_data(&mut header2, "sub/nested.txt", &b"nested content"[..])
+                .unwrap();
+        });
 
         extract_tarball_with_limits(&tarball_bytes, dir.path(), deadline).unwrap();
 
@@ -737,23 +726,17 @@ mod tests {
 
     #[test]
     fn extract_and_apply_detects_tarball_via_magic_bytes() {
-        use flate2::write::GzEncoder;
-        use flate2::Compression;
-
         let target = tempfile::tempdir().unwrap();
         let deadline = Instant::now() + std::time::Duration::from_secs(60);
 
-        let buf = Vec::new();
-        let enc = GzEncoder::new(buf, Compression::default());
-        let mut builder = tar::Builder::new(enc);
-        let mut header = tar::Header::new_gnu();
-        header.set_size(5);
-        header.set_mode(0o644);
-        builder
-            .append_data(&mut header, "hello.txt", &b"world"[..])
-            .unwrap();
-        let enc = builder.into_inner().unwrap();
-        let tarball_bytes = enc.finish().unwrap();
+        let tarball_bytes = build_tar_gz(|builder| {
+            let mut header = tar::Header::new_gnu();
+            header.set_size(5);
+            header.set_mode(0o644);
+            builder
+                .append_data(&mut header, "hello.txt", &b"world"[..])
+                .unwrap();
+        });
 
         // Magic bytes detection — no URI needed
         extract_and_apply(&tarball_bytes, target.path(), deadline).unwrap();
@@ -765,26 +748,20 @@ mod tests {
 
     #[test]
     fn extract_tarball_respects_deadline() {
-        use flate2::write::GzEncoder;
-        use flate2::Compression;
-
         let dir = tempfile::tempdir().unwrap();
         let expired = Instant::now() - std::time::Duration::from_secs(1);
 
-        let buf = Vec::new();
-        let enc = GzEncoder::new(buf, Compression::default());
-        let mut builder = tar::Builder::new(enc);
-        // Create > 10 files to trigger deadline check
-        for i in 0..11 {
-            let mut header = tar::Header::new_gnu();
-            header.set_size(1);
-            header.set_mode(0o644);
-            builder
-                .append_data(&mut header, format!("f{i}.txt"), &b"x"[..])
-                .unwrap();
-        }
-        let enc = builder.into_inner().unwrap();
-        let tarball_bytes = enc.finish().unwrap();
+        let tarball_bytes = build_tar_gz(|builder| {
+            // Create > 10 files to trigger deadline check
+            for i in 0..11 {
+                let mut header = tar::Header::new_gnu();
+                header.set_size(1);
+                header.set_mode(0o644);
+                builder
+                    .append_data(&mut header, format!("f{i}.txt"), &b"x"[..])
+                    .unwrap();
+            }
+        });
 
         let result = extract_tarball_with_limits(&tarball_bytes, dir.path(), expired);
         assert!(result.is_err());
@@ -861,16 +838,13 @@ mod tests {
         // Lock down parent so tempdir_in(parent) would fail
         std::fs::set_permissions(&restricted, std::fs::Permissions::from_mode(0o555)).unwrap();
 
-        let buf = Vec::new();
-        let cursor = std::io::Cursor::new(buf);
-        let mut writer = zip::ZipWriter::new(cursor);
-        let options = zip::write::SimpleFileOptions::default();
-        writer.start_file("test.txt", options).unwrap();
-        writer.write_all(b"data").unwrap();
-        let cursor = writer.finish().unwrap();
+        let zip_bytes = build_zip(|writer, options| {
+            writer.start_file("test.txt", options).unwrap();
+            writer.write_all(b"data").unwrap();
+        });
 
         let deadline = Instant::now() + std::time::Duration::from_secs(60);
-        let result = extract_and_apply(cursor.get_ref(), &target, deadline);
+        let result = extract_and_apply(&zip_bytes, &target, deadline);
 
         // Restore permissions before asserting (for cleanup)
         std::fs::set_permissions(&restricted, std::fs::Permissions::from_mode(0o755)).unwrap();
@@ -892,16 +866,13 @@ mod tests {
         let target = base.path().join("deep").join("target");
         // target doesn't exist yet — create_dir_all should handle it
 
-        let buf = Vec::new();
-        let cursor = std::io::Cursor::new(buf);
-        let mut writer = zip::ZipWriter::new(cursor);
-        let options = zip::write::SimpleFileOptions::default();
-        writer.start_file("test.txt", options).unwrap();
-        writer.write_all(b"hello").unwrap();
-        let cursor = writer.finish().unwrap();
+        let zip_bytes = build_zip(|writer, options| {
+            writer.start_file("test.txt", options).unwrap();
+            writer.write_all(b"hello").unwrap();
+        });
 
         let deadline = Instant::now() + std::time::Duration::from_secs(60);
-        extract_and_apply(cursor.get_ref(), &target, deadline).unwrap();
+        extract_and_apply(&zip_bytes, &target, deadline).unwrap();
 
         assert_eq!(
             std::fs::read_to_string(target.join("test.txt")).unwrap(),
@@ -999,35 +970,27 @@ mod tests {
     #[cfg(unix)]
     #[test]
     fn extract_tarball_preserves_relative_symlinks_with_parent_dir() {
-        use flate2::write::GzEncoder;
-        use flate2::Compression;
-
         let dir = tempfile::tempdir().unwrap();
         let deadline = Instant::now() + std::time::Duration::from_secs(60);
 
-        let buf = Vec::new();
-        let enc = GzEncoder::new(buf, Compression::default());
-        let mut builder = tar::Builder::new(enc);
+        let tarball_bytes = build_tar_gz(|builder| {
+            // Create a real file at aws-cli/bin/aws
+            let mut header = tar::Header::new_gnu();
+            header.set_size(11);
+            header.set_mode(0o755);
+            builder
+                .append_data(&mut header, "aws-cli/bin/aws", &b"#!/bin/bash"[..])
+                .unwrap();
 
-        // Create a real file at aws-cli/bin/aws
-        let mut header = tar::Header::new_gnu();
-        header.set_size(11);
-        header.set_mode(0o755);
-        builder
-            .append_data(&mut header, "aws-cli/bin/aws", &b"#!/bin/bash"[..])
-            .unwrap();
-
-        // Create a relative symlink: bin/aws -> ../aws-cli/bin/aws
-        let mut header = tar::Header::new_gnu();
-        header.set_entry_type(tar::EntryType::Symlink);
-        header.set_size(0);
-        header.set_mode(0o777);
-        builder
-            .append_link(&mut header, "bin/aws", "../aws-cli/bin/aws")
-            .unwrap();
-
-        let enc = builder.into_inner().unwrap();
-        let tarball_bytes = enc.finish().unwrap();
+            // Create a relative symlink: bin/aws -> ../aws-cli/bin/aws
+            let mut header = tar::Header::new_gnu();
+            header.set_entry_type(tar::EntryType::Symlink);
+            header.set_size(0);
+            header.set_mode(0o777);
+            builder
+                .append_link(&mut header, "bin/aws", "../aws-cli/bin/aws")
+                .unwrap();
+        });
 
         extract_tarball_with_limits(&tarball_bytes, dir.path(), deadline).unwrap();
 
@@ -1051,27 +1014,19 @@ mod tests {
     #[cfg(unix)]
     #[test]
     fn extract_tarball_skips_escaping_symlink_without_writing() {
-        use flate2::write::GzEncoder;
-        use flate2::Compression;
-
         let dir = tempfile::tempdir().unwrap();
         let deadline = Instant::now() + std::time::Duration::from_secs(60);
 
-        let buf = Vec::new();
-        let enc = GzEncoder::new(buf, Compression::default());
-        let mut builder = tar::Builder::new(enc);
-
-        // Create an escaping symlink: evil -> ../../../etc/passwd
-        let mut header = tar::Header::new_gnu();
-        header.set_entry_type(tar::EntryType::Symlink);
-        header.set_size(0);
-        header.set_mode(0o777);
-        builder
-            .append_link(&mut header, "evil", "../../../etc/passwd")
-            .unwrap();
-
-        let enc = builder.into_inner().unwrap();
-        let tarball_bytes = enc.finish().unwrap();
+        let tarball_bytes = build_tar_gz(|builder| {
+            // Create an escaping symlink: evil -> ../../../etc/passwd
+            let mut header = tar::Header::new_gnu();
+            header.set_entry_type(tar::EntryType::Symlink);
+            header.set_size(0);
+            header.set_mode(0o777);
+            builder
+                .append_link(&mut header, "evil", "../../../etc/passwd")
+                .unwrap();
+        });
 
         extract_tarball_with_limits(&tarball_bytes, dir.path(), deadline).unwrap();
 
@@ -1085,35 +1040,27 @@ mod tests {
     #[cfg(unix)]
     #[test]
     fn extract_tarball_allows_valid_hard_link_within_root() {
-        use flate2::write::GzEncoder;
-        use flate2::Compression;
-
         let dir = tempfile::tempdir().unwrap();
         let deadline = Instant::now() + std::time::Duration::from_secs(60);
 
-        let buf = Vec::new();
-        let enc = GzEncoder::new(buf, Compression::default());
-        let mut builder = tar::Builder::new(enc);
+        let tarball_bytes = build_tar_gz(|builder| {
+            // Create a real file at lib/core.so
+            let mut header = tar::Header::new_gnu();
+            header.set_size(7);
+            header.set_mode(0o644);
+            builder
+                .append_data(&mut header, "lib/core.so", &b"ELF\x00\x00\x00\x00"[..])
+                .unwrap();
 
-        // Create a real file at lib/core.so
-        let mut header = tar::Header::new_gnu();
-        header.set_size(7);
-        header.set_mode(0o644);
-        builder
-            .append_data(&mut header, "lib/core.so", &b"ELF\x00\x00\x00\x00"[..])
-            .unwrap();
-
-        // F9: Hard link at bin/core.so -> lib/core.so (relative to archive root)
-        let mut header = tar::Header::new_gnu();
-        header.set_entry_type(tar::EntryType::Link);
-        header.set_size(0);
-        header.set_mode(0o644);
-        builder
-            .append_link(&mut header, "bin/core.so", "lib/core.so")
-            .unwrap();
-
-        let enc = builder.into_inner().unwrap();
-        let tarball_bytes = enc.finish().unwrap();
+            // F9: Hard link at bin/core.so -> lib/core.so (relative to archive root)
+            let mut header = tar::Header::new_gnu();
+            header.set_entry_type(tar::EntryType::Link);
+            header.set_size(0);
+            header.set_mode(0o644);
+            builder
+                .append_link(&mut header, "bin/core.so", "lib/core.so")
+                .unwrap();
+        });
 
         extract_tarball_with_limits(&tarball_bytes, dir.path(), deadline).unwrap();
 
@@ -1129,27 +1076,19 @@ mod tests {
     #[cfg(unix)]
     #[test]
     fn extract_tarball_skips_escaping_hard_link() {
-        use flate2::write::GzEncoder;
-        use flate2::Compression;
-
         let dir = tempfile::tempdir().unwrap();
         let deadline = Instant::now() + std::time::Duration::from_secs(60);
 
-        let buf = Vec::new();
-        let enc = GzEncoder::new(buf, Compression::default());
-        let mut builder = tar::Builder::new(enc);
-
-        // F9: Hard link with escaping target -> ../../../etc/passwd (relative to archive root)
-        let mut header = tar::Header::new_gnu();
-        header.set_entry_type(tar::EntryType::Link);
-        header.set_size(0);
-        header.set_mode(0o644);
-        builder
-            .append_link(&mut header, "evil_link", "../../../etc/passwd")
-            .unwrap();
-
-        let enc = builder.into_inner().unwrap();
-        let tarball_bytes = enc.finish().unwrap();
+        let tarball_bytes = build_tar_gz(|builder| {
+            // F9: Hard link with escaping target -> ../../../etc/passwd (relative to archive root)
+            let mut header = tar::Header::new_gnu();
+            header.set_entry_type(tar::EntryType::Link);
+            header.set_size(0);
+            header.set_mode(0o644);
+            builder
+                .append_link(&mut header, "evil_link", "../../../etc/passwd")
+                .unwrap();
+        });
 
         extract_tarball_with_limits(&tarball_bytes, dir.path(), deadline).unwrap();
 

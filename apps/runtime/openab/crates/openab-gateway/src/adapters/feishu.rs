@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-use crate::media::format_bytes;
+use crate::media::{fetch_limited, open_download, read_limited, Refusal};
 use crate::schema::*;
 use axum::extract::State;
 use prost::Message as ProstMessage;
@@ -10,16 +10,8 @@ use std::time::Instant;
 use tokio::sync::RwLock;
 use tracing::{debug, info, warn};
 
-use super::feishu_card;
-
-/// Timing-safe string comparison to prevent side-channel attacks on tokens.
-fn constant_time_eq(a: &str, b: &str) -> bool {
-    use subtle::ConstantTimeEq;
-    if a.len() != b.len() {
-        return false;
-    }
-    a.as_bytes().ct_eq(b.as_bytes()).into()
-}
+use super::runtime_credentials::ct_eq;
+use super::{cached_token, feishu_card, split_text};
 
 // ---------------------------------------------------------------------------
 // Feishu WebSocket protobuf frame (pbbp2.Frame)
@@ -677,9 +669,6 @@ pub struct FeishuTokenCache {
     app_secret: String,
 }
 
-/// Refresh margin: renew 5 minutes before expiry.
-const TOKEN_REFRESH_MARGIN_SECS: u64 = 300;
-
 impl FeishuTokenCache {
     pub fn new(config: &FeishuConfig) -> Self {
         Self {
@@ -702,26 +691,7 @@ impl FeishuTokenCache {
 
     /// Get a valid tenant_access_token, refreshing if expired or missing.
     pub async fn get_token(&self, client: &reqwest::Client) -> anyhow::Result<String> {
-        // Fast path: read lock
-        {
-            let guard = self.token.read().await;
-            if let Some((ref tok, ref ts, ttl)) = *guard {
-                if ts.elapsed().as_secs() < ttl.saturating_sub(TOKEN_REFRESH_MARGIN_SECS) {
-                    return Ok(tok.clone());
-                }
-            }
-        }
-        // Slow path: write lock + refresh
-        let mut guard = self.token.write().await;
-        // Double-check after acquiring write lock
-        if let Some((ref tok, ref ts, ttl)) = *guard {
-            if ts.elapsed().as_secs() < ttl.saturating_sub(TOKEN_REFRESH_MARGIN_SECS) {
-                return Ok(tok.clone());
-            }
-        }
-        let (new_token, expire) = self.refresh(client).await?;
-        *guard = Some((new_token.clone(), Instant::now(), expire));
-        Ok(new_token)
+        cached_token(&self.token, self.refresh(client)).await
     }
 
     async fn refresh(&self, client: &reqwest::Client) -> anyhow::Result<(String, u64)> {
@@ -1817,69 +1787,19 @@ pub async fn download_feishu_image(
         "{}/open-apis/im/v1/messages/{}/resources/{}?type=image",
         api_base, message_id, image_key
     );
-    let resp = match client.get(&url).bearer_auth(token).send().await {
-        Ok(r) => r,
-        Err(e) => {
-            tracing::warn!(image_key, error = %e, "feishu image download failed");
+    let bytes = match fetch_limited(client.get(&url).bearer_auth(token), IMAGE_MAX_DOWNLOAD).await {
+        Ok(bytes) => bytes,
+        Err((size, reason)) => {
+            tracing::warn!(image_key, size, reason, "feishu image download refused");
             return crate::schema::Attachment::rejected(
                 "image",
                 format!("{}.jpg", image_key),
                 "application/octet-stream",
-                0,
-                "download failed: network error",
+                size,
+                reason,
             );
         }
     };
-    if !resp.status().is_success() {
-        let status = resp.status();
-        tracing::warn!(image_key, status = %status, "feishu image download failed");
-        return crate::schema::Attachment::rejected(
-            "image",
-            format!("{}.jpg", image_key),
-            "application/octet-stream",
-            0,
-            format!("download failed: HTTP {}", status.as_u16()),
-        );
-    }
-    // Early gate: reject oversized downloads before buffering the full body
-    if let Some(cl) = resp.headers().get(reqwest::header::CONTENT_LENGTH) {
-        if let Ok(size) = cl.to_str().unwrap_or("0").parse::<u64>() {
-            if size > IMAGE_MAX_DOWNLOAD {
-                tracing::warn!(image_key, size, "feishu image Content-Length exceeds 10MB limit, skipping download");
-                return crate::schema::Attachment::rejected(
-                    "image",
-                    format!("{}.jpg", image_key),
-                    "application/octet-stream",
-                    size,
-                    format!("size exceeded: {} exceeds {}", format_bytes(size), format_bytes(IMAGE_MAX_DOWNLOAD)),
-                );
-            }
-        }
-    }
-    let bytes = match resp.bytes().await {
-        Ok(b) => b,
-        Err(e) => {
-            tracing::warn!(image_key, error = %e, "feishu image body read failed");
-            return crate::schema::Attachment::rejected(
-                "image",
-                format!("{}.jpg", image_key),
-                "application/octet-stream",
-                0,
-                "download failed: body read error",
-            );
-        }
-    };
-    // Fallback check (Content-Length may be absent or misreported)
-    if bytes.len() as u64 > IMAGE_MAX_DOWNLOAD {
-        tracing::warn!(image_key, size = bytes.len(), "feishu image exceeds 10MB limit");
-        return crate::schema::Attachment::rejected(
-            "image",
-            format!("{}.jpg", image_key),
-            "application/octet-stream",
-            bytes.len() as u64,
-            format!("size exceeded: {} exceeds {}", format_bytes(bytes.len() as u64), format_bytes(IMAGE_MAX_DOWNLOAD)),
-        );
-    }
     let (compressed, mime) = match resize_and_compress(&bytes) {
         Ok(v) => v,
         Err(e) => {
@@ -1948,69 +1868,19 @@ pub async fn download_feishu_file(
         "{}/open-apis/im/v1/messages/{}/resources/{}?type=file",
         api_base, message_id, file_key
     );
-    let resp = match client.get(&url).bearer_auth(token).send().await {
-        Ok(r) => r,
-        Err(e) => {
-            tracing::warn!(file_name, error = %e, "feishu file download failed");
+    let bytes = match fetch_limited(client.get(&url).bearer_auth(token), FILE_MAX_DOWNLOAD).await {
+        Ok(bytes) => bytes,
+        Err((size, reason)) => {
+            tracing::warn!(file_name, size, reason, "feishu file download refused");
             return crate::schema::Attachment::rejected(
                 "text_file",
                 file_name.to_string(),
                 "application/octet-stream",
-                0,
-                "download failed: network error",
+                size,
+                reason,
             );
         }
     };
-    if !resp.status().is_success() {
-        let status = resp.status();
-        tracing::warn!(file_name, status = %status, "feishu file download failed");
-        return crate::schema::Attachment::rejected(
-            "text_file",
-            file_name.to_string(),
-            "application/octet-stream",
-            0,
-            format!("download failed: HTTP {}", status.as_u16()),
-        );
-    }
-    // Early gate: reject oversized downloads before buffering the full body
-    if let Some(cl) = resp.headers().get(reqwest::header::CONTENT_LENGTH) {
-        if let Ok(size) = cl.to_str().unwrap_or("0").parse::<u64>() {
-            if size > FILE_MAX_DOWNLOAD {
-                tracing::warn!(file_name, size, "feishu file Content-Length exceeds 512KB limit, skipping download");
-                return crate::schema::Attachment::rejected(
-                    "text_file",
-                    file_name.to_string(),
-                    "application/octet-stream",
-                    size,
-                    format!("size exceeded: {} exceeds {}", format_bytes(size), format_bytes(FILE_MAX_DOWNLOAD)),
-                );
-            }
-        }
-    }
-    let bytes = match resp.bytes().await {
-        Ok(b) => b,
-        Err(e) => {
-            tracing::warn!(file_name, error = %e, "feishu file body read failed");
-            return crate::schema::Attachment::rejected(
-                "text_file",
-                file_name.to_string(),
-                "application/octet-stream",
-                0,
-                "download failed: body read error",
-            );
-        }
-    };
-    // Fallback check (Content-Length may be absent or misreported)
-    if bytes.len() as u64 > FILE_MAX_DOWNLOAD {
-        tracing::warn!(file_name, size = bytes.len(), "feishu file exceeds 512KB limit");
-        return crate::schema::Attachment::rejected(
-            "text_file",
-            file_name.to_string(),
-            "application/octet-stream",
-            bytes.len() as u64,
-            format!("size exceeded: {} exceeds {}", format_bytes(bytes.len() as u64), format_bytes(FILE_MAX_DOWNLOAD)),
-        );
-    }
     let path = match crate::store::store_media(&bytes).await {
         Some(p) => p,
         None => {
@@ -2050,73 +1920,30 @@ pub async fn download_feishu_audio(
         "{}/open-apis/im/v1/messages/{}/resources/{}?type=file",
         api_base, encode(message_id), encode(file_key)
     );
-    let resp = match client.get(&url).bearer_auth(token).send().await {
-        Ok(r) => r,
-        Err(e) => {
-            tracing::warn!(file_key, error = %e, "feishu audio download failed");
-            return crate::schema::Attachment::rejected(
-                "audio",
-                format!("{}.ogg", file_key),
-                "audio/ogg",
-                0,
-                "download failed: network error",
-            );
-        }
-    };
-    if !resp.status().is_success() {
-        let status = resp.status();
-        tracing::warn!(file_key, status = %status, "feishu audio download failed");
-        return crate::schema::Attachment::rejected(
+    let refused = |(size, reason): Refusal| {
+        tracing::warn!(file_key, size, reason, "feishu audio download refused");
+        crate::schema::Attachment::rejected(
             "audio",
             format!("{}.ogg", file_key),
             "audio/ogg",
-            0,
-            format!("download failed: HTTP {}", status.as_u16()),
-        );
-    }
+            size,
+            reason,
+        )
+    };
+    let resp = match open_download(client.get(&url).bearer_auth(token)).await {
+        Ok(resp) => resp,
+        Err(refusal) => return refused(refusal),
+    };
     let content_type = resp
         .headers()
         .get(reqwest::header::CONTENT_TYPE)
         .and_then(|v| v.to_str().ok())
         .unwrap_or("audio/ogg")
         .to_string();
-    if let Some(cl) = resp.headers().get(reqwest::header::CONTENT_LENGTH) {
-        if let Ok(size) = cl.to_str().unwrap_or("0").parse::<u64>() {
-            if size > AUDIO_MAX_DOWNLOAD {
-                tracing::warn!(file_key, size, "feishu audio exceeds 25MB limit");
-                return crate::schema::Attachment::rejected(
-                    "audio",
-                    format!("{}.ogg", file_key),
-                    "audio/ogg",
-                    size,
-                    format!("size exceeded: {} exceeds {}", format_bytes(size), format_bytes(AUDIO_MAX_DOWNLOAD)),
-                );
-            }
-        }
-    }
-    let bytes = match resp.bytes().await {
-        Ok(b) => b,
-        Err(e) => {
-            tracing::warn!(file_key, error = %e, "feishu audio body read failed");
-            return crate::schema::Attachment::rejected(
-                "audio",
-                format!("{}.ogg", file_key),
-                "audio/ogg",
-                0,
-                "download failed: body read error",
-            );
-        }
+    let bytes = match read_limited(resp, AUDIO_MAX_DOWNLOAD).await {
+        Ok(bytes) => bytes,
+        Err(refusal) => return refused(refusal),
     };
-    if bytes.len() as u64 > AUDIO_MAX_DOWNLOAD {
-        tracing::warn!(file_key, size = bytes.len(), "feishu audio exceeds 25MB limit");
-        return crate::schema::Attachment::rejected(
-            "audio",
-            format!("{}.ogg", file_key),
-            "audio/ogg",
-            bytes.len() as u64,
-            format!("size exceeded: {} exceeds {}", format_bytes(bytes.len() as u64), format_bytes(AUDIO_MAX_DOWNLOAD)),
-        );
-    }
     tracing::debug!(file_key, size = bytes.len(), "feishu audio downloaded");
     let path = match crate::store::store_media(&bytes).await {
         Some(p) => p,
@@ -2466,19 +2293,13 @@ pub async fn handle_reply(
                     "feishu: refusing command — message_id failed shape validation"
                 );
             }
-            if let Some(ref req_id) = reply.request_id {
-                let resp = crate::schema::GatewayResponse {
-                    schema: "openab.gateway.response.v1".into(),
-                    request_id: req_id.clone(),
-                    success: false,
-                    thread_id: None,
-                    message_id: None,
-                    error: Some("invalid message_id format".to_string()),
-                };
-                if let Ok(json) = serde_json::to_string(&resp) {
-                    let _ = event_tx.send(json);
-                }
-            }
+            emit_response(
+                event_tx,
+                &reply.request_id,
+                false,
+                None,
+                Some("invalid message_id format".to_string()),
+            );
             return;
         }
         match cmd.as_str() {
@@ -2533,19 +2354,13 @@ pub async fn handle_reply(
         Ok(t) => t,
         Err(e) => {
             tracing::error!(err = %e, "feishu: cannot get token for reply");
-            if let Some(ref req_id) = reply.request_id {
-                let resp = crate::schema::GatewayResponse {
-                    schema: "openab.gateway.response.v1".into(),
-                    request_id: req_id.clone(),
-                    success: false,
-                    thread_id: None,
-                    message_id: None,
-                    error: Some(format!("token error: {e}")),
-                };
-                if let Ok(json) = serde_json::to_string(&resp) {
-                    let _ = event_tx.send(json);
-                }
-            }
+            emit_response(
+                event_tx,
+                &reply.request_id,
+                false,
+                None,
+                Some(format!("token error: {e}")),
+            );
             return;
         }
     };
@@ -2589,35 +2404,17 @@ pub async fn handle_reply(
                     record_participation(&adapter.participated_threads, tid, adapter.config.session_ttl_secs);
                 }
                 // Send response with message_id back to OAB core (for streaming edit)
-                if let Some(ref req_id) = reply.request_id {
-                    let resp = crate::schema::GatewayResponse {
-                        schema: "openab.gateway.response.v1".into(),
-                        request_id: req_id.clone(),
-                        success: true,
-                        thread_id: None,
-                        message_id: Some(msg_id),
-                        error: None,
-                    };
-                    if let Ok(json) = serde_json::to_string(&resp) {
-                        let _ = event_tx.send(json);
-                    }
-                }
+                emit_response(event_tx, &reply.request_id, true, Some(msg_id), None);
             }
             None => {
                 // Send failure response so core doesn't wait 5s for timeout
-                if let Some(ref req_id) = reply.request_id {
-                    let resp = crate::schema::GatewayResponse {
-                        schema: "openab.gateway.response.v1".into(),
-                        request_id: req_id.clone(),
-                        success: false,
-                        thread_id: None,
-                        message_id: None,
-                        error: Some("send_post_message failed".into()),
-                    };
-                    if let Ok(json) = serde_json::to_string(&resp) {
-                        let _ = event_tx.send(json);
-                    }
-                }
+                emit_response(
+                    event_tx,
+                    &reply.request_id,
+                    false,
+                    None,
+                    Some("send_post_message failed".into()),
+                );
             }
         }
     } else {
@@ -2651,57 +2448,21 @@ pub async fn handle_reply(
         }
         // Report back to core. Success requires every chunk delivered — partial
         // success becomes failure so dispatch surfaces ❌ rather than 🆗.
-        if let Some(ref req_id) = reply.request_id {
-            let success = succeeded == total_chunks && total_chunks > 0;
-            let error = if success {
-                None
-            } else {
-                Some(format!(
-                    "chunked send delivered {succeeded}/{total_chunks} chunks"
-                ))
-            };
-            let resp = crate::schema::GatewayResponse {
-                schema: "openab.gateway.response.v1".into(),
-                request_id: req_id.clone(),
-                success,
-                thread_id: None,
-                message_id: last_msg_id,
-                error,
-            };
-            if let Ok(json) = serde_json::to_string(&resp) {
-                let _ = event_tx.send(json);
-            }
-        }
+        let success = succeeded == total_chunks && total_chunks > 0;
+        let error = if success {
+            None
+        } else {
+            Some(format!(
+                "chunked send delivered {succeeded}/{total_chunks} chunks"
+            ))
+        };
+        emit_response(event_tx, &reply.request_id, success, last_msg_id, error);
     }
 }
 
 // ---------------------------------------------------------------------------
 // Card streaming wiring (S5)
 // ---------------------------------------------------------------------------
-
-/// Emit a GatewayResponse back to core, but only if the reply carried a
-/// request_id (fire-and-forget replies don't expect one).
-fn emit_response(
-    event_tx: &tokio::sync::broadcast::Sender<String>,
-    request_id: &Option<String>,
-    success: bool,
-    message_id: Option<String>,
-    error: Option<String>,
-) {
-    if let Some(req_id) = request_id {
-        let resp = crate::schema::GatewayResponse {
-            schema: "openab.gateway.response.v1".into(),
-            request_id: req_id.clone(),
-            success,
-            thread_id: None,
-            message_id,
-            error,
-        };
-        if let Ok(json) = serde_json::to_string(&resp) {
-            let _ = event_tx.send(json);
-        }
-    }
-}
 
 /// Handle an `edit_message` command with card-streaming awareness.
 ///
@@ -3070,38 +2831,6 @@ pub async fn run_idle_reaper(
     }
 }
 
-/// Split text into chunks of at most `limit` bytes, breaking at newline or
-/// space boundaries when possible. Safe for multi-byte UTF-8 (e.g. Chinese).
-fn split_text(text: &str, limit: usize) -> Vec<&str> {
-    let mut chunks = Vec::new();
-    let mut start = 0;
-    while start < text.len() {
-        if start + limit >= text.len() {
-            chunks.push(&text[start..]);
-            break;
-        }
-        // Find a char-safe boundary at or before start + limit
-        let mut end = start + limit;
-        while !text.is_char_boundary(end) {
-            end -= 1;
-        }
-        // Try to break at a newline or space within the last 200 bytes.
-        // search_start must also be on a char boundary to avoid panic.
-        let mut search_start = if end > start + 200 { end - 200 } else { start };
-        while search_start < end && !text.is_char_boundary(search_start) {
-            search_start += 1;
-        }
-        let break_at = text[search_start..end]
-            .rfind('\n')
-            .or_else(|| text[search_start..end].rfind(' '))
-            .map(|pos| search_start + pos + 1)
-            .unwrap_or(end);
-        chunks.push(&text[start..break_at]);
-        start = break_at;
-    }
-    chunks
-}
-
 // ---------------------------------------------------------------------------
 // Webhook handler
 // ---------------------------------------------------------------------------
@@ -3158,7 +2887,7 @@ fn verify_signature(
     hasher.update(encrypt_key.as_bytes());
     hasher.update(body);
     let result = super::runtime_credentials::hex(&hasher.finalize());
-    constant_time_eq(&result, expected_sig)
+    ct_eq(&result, expected_sig)
 }
 
 /// Decrypt AES-CBC encrypted event body.
@@ -3295,7 +3024,7 @@ pub async fn webhook(
         if let Some(ref expected_token) = feishu.config.verification_token {
             let token = event_json.get("token").and_then(|v| v.as_str());
             match token {
-                Some(t) if constant_time_eq(t, expected_token) => {}
+                Some(t) if ct_eq(t, expected_token) => {}
                 _ => {
                     warn!("feishu webhook: URL verification token mismatch");
                     return axum::http::StatusCode::UNAUTHORIZED.into_response();
@@ -3313,7 +3042,7 @@ pub async fn webhook(
             .or_else(|| event_json.get("token"))
             .and_then(|v| v.as_str());
         match token {
-            Some(t) if constant_time_eq(t, expected_token) => {}
+            Some(t) if ct_eq(t, expected_token) => {}
             _ => {
                 warn!("feishu webhook rejected: invalid verification token");
                 return axum::http::StatusCode::UNAUTHORIZED.into_response();
@@ -3627,52 +3356,6 @@ mod tests {
         );
     }
 
-    // --- Split text tests ---
-
-    #[test]
-    fn split_text_short() {
-        let chunks = split_text("hello", 100);
-        assert_eq!(chunks, vec!["hello"]);
-    }
-
-    #[test]
-    fn split_text_exact_limit() {
-        let text = "a".repeat(100);
-        let chunks = split_text(&text, 100);
-        assert_eq!(chunks.len(), 1);
-    }
-
-    #[test]
-    fn split_text_chinese_utf8_safe() {
-        // Each Chinese char is 3 bytes. 20 chars = 60 bytes.
-        // Limit 10 would land mid-char without boundary check.
-        let text = "你好世界測試飛書中文聊天消息分割安全驗證完成";
-        let chunks = split_text(text, 10);
-        assert!(chunks.len() > 1);
-        let reassembled: String = chunks.concat();
-        assert_eq!(reassembled, text);
-    }
-
-    #[test]
-    fn split_text_search_start_char_boundary() {
-        // Regression: search_start = end - 200 could land mid-char.
-        // 300 Chinese chars (900 bytes) with limit=500 forces search_start
-        // into the middle of multi-byte chars.
-        let text: String = "飛書".repeat(150); // 300 chars, 900 bytes
-        let chunks = split_text(&text, 500);
-        assert!(chunks.len() >= 2);
-        let reassembled: String = chunks.concat();
-        assert_eq!(reassembled, text);
-    }
-
-    #[test]
-    fn split_text_long_breaks_at_newline() {
-        let text = format!("{}\n{}", "a".repeat(50), "b".repeat(50));
-        let chunks = split_text(&text, 60);
-        assert_eq!(chunks.len(), 2);
-        assert!(chunks[0].ends_with('\n'));
-    }
-
     // --- Event parsing tests ---
 
     fn make_envelope(
@@ -3835,16 +3518,10 @@ mod tests {
     #[tokio::test]
     async fn resolve_user_name_success_and_cache() {
         let server = MockServer::start().await;
-        Mock::given(method("POST"))
-            .and(path("/open-apis/auth/v3/tenant_access_token/internal"))
-            .respond_with(ResponseTemplate::new(200).set_body_json(serde_json::json!({
-                "code": 0, "tenant_access_token": "t-tok", "expire": 7200
-            })))
-            .mount(&server)
-            .await;
+        token_mock().mount(&server).await;
         Mock::given(method("GET"))
             .and(path("/open-apis/contact/v3/users/ou_user1"))
-            .and(header("authorization", "Bearer t-tok"))
+            .and(header("authorization", "Bearer t-test"))
             .respond_with(ResponseTemplate::new(200).set_body_json(serde_json::json!({
                 "code": 0,
                 "data": { "user": { "name": "Alice", "open_id": "ou_user1" } }
@@ -3869,13 +3546,7 @@ mod tests {
     #[tokio::test]
     async fn resolve_user_name_api_error_falls_back_to_open_id() {
         let server = MockServer::start().await;
-        Mock::given(method("POST"))
-            .and(path("/open-apis/auth/v3/tenant_access_token/internal"))
-            .respond_with(ResponseTemplate::new(200).set_body_json(serde_json::json!({
-                "code": 0, "tenant_access_token": "t-tok", "expire": 7200
-            })))
-            .mount(&server)
-            .await;
+        token_mock().mount(&server).await;
         Mock::given(method("GET"))
             .and(path("/open-apis/contact/v3/users/ou_unknown"))
             .respond_with(ResponseTemplate::new(200).set_body_json(serde_json::json!({
@@ -3983,23 +3654,6 @@ mod tests {
         // expect(2) verifies it was called twice
     }
 
-    // --- constant_time_eq ---
-
-    #[test]
-    fn constant_time_eq_same() {
-        assert!(constant_time_eq("abc123", "abc123"));
-    }
-
-    #[test]
-    fn constant_time_eq_different() {
-        assert!(!constant_time_eq("abc123", "abc124"));
-    }
-
-    #[test]
-    fn constant_time_eq_different_length() {
-        assert!(!constant_time_eq("short", "longer_string"));
-    }
-
     // --- Thread ID parsing ---
 
     #[test]
@@ -4080,15 +3734,7 @@ mod tests {
         let server = MockServer::start().await;
 
         // Token endpoint
-        Mock::given(method("POST"))
-            .and(path("/open-apis/auth/v3/tenant_access_token/internal"))
-            .respond_with(ResponseTemplate::new(200).set_body_json(serde_json::json!({
-                "code": 0,
-                "tenant_access_token": "t-test",
-                "expire": 7200
-            })))
-            .mount(&server)
-            .await;
+        token_mock().mount(&server).await;
 
         // Reply API returns 400 (invalid quote_message_id)
         Mock::given(method("POST"))
@@ -4118,21 +3764,9 @@ mod tests {
         let (event_tx, _rx) = tokio::sync::broadcast::channel(16);
 
         let reply = crate::schema::GatewayReply {
-            schema: "openab.gateway.reply.v1".into(),
-            reply_to: "evt_123".into(),
-            platform: "feishu".into(),
-            channel: crate::schema::ReplyChannel {
-                id: "oc_chat1".into(),
-                thread_id: None,
-            },
-            content: crate::schema::Content {
-                content_type: "text".into(),
-                text: "hello from fallback test".into(),
-                attachments: vec![],
-            },
             command: None,
-            request_id: None,
             quote_message_id: Some("om_invalid".into()),
+            ..edit_reply("evt_123", "hello from fallback test", None, None)
         };
 
         handle_reply(&reply, &adapter, &event_tx).await;
@@ -4285,26 +3919,13 @@ mod tests {
     // --- edit_feishu_message integration (wiremock): proves the cap is detected
     //     through the HTTP-status gate, including the HTTP-200 + body-code case ---
 
-    async fn mount_token(server: &MockServer) {
-        Mock::given(method("POST"))
-            .and(path("/open-apis/auth/v3/tenant_access_token/internal"))
-            .respond_with(ResponseTemplate::new(200).set_body_json(serde_json::json!({
-                "code": 0,
-                "msg": "ok",
-                "tenant_access_token": "t-edit-test",
-                "expire": 7200
-            })))
-            .mount(server)
-            .await;
-    }
-
     #[tokio::test]
     async fn edit_cap_detected_on_http_200_body_code() {
         // Feishu returns the edit-cap rejection as HTTP 200 + {"code":230072}.
         // Regression guard for the body-code-first fix: a status-only success
         // gate would miscount this as Edited and never trip cap detection.
         let server = MockServer::start().await;
-        mount_token(&server).await;
+        token_mock().mount(&server).await;
         Mock::given(method("PUT"))
             .and(path("/open-apis/im/v1/messages/om_capped"))
             .respond_with(ResponseTemplate::new(200).set_body_json(serde_json::json!({
@@ -4331,7 +3952,7 @@ mod tests {
     async fn edit_success_on_http_200_code_zero() {
         // HTTP 200 + {"code":0} is a real success → Edited + count incremented.
         let server = MockServer::start().await;
-        mount_token(&server).await;
+        token_mock().mount(&server).await;
         Mock::given(method("PUT"))
             .and(path("/open-apis/im/v1/messages/om_ok"))
             .respond_with(ResponseTemplate::new(200).set_body_json(serde_json::json!({
@@ -4359,7 +3980,7 @@ mod tests {
     async fn edit_failure_on_http_200_other_code() {
         // HTTP 200 + non-zero, non-cap code is a genuine failure, not a success.
         let server = MockServer::start().await;
-        mount_token(&server).await;
+        token_mock().mount(&server).await;
         Mock::given(method("PUT"))
             .and(path("/open-apis/im/v1/messages/om_err"))
             .respond_with(ResponseTemplate::new(200).set_body_json(serde_json::json!({
@@ -4393,23 +4014,8 @@ mod tests {
         let adapter = FeishuAdapter::new(test_config());
         let (event_tx, mut event_rx) = tokio::sync::broadcast::channel(8);
 
-        let reply = crate::schema::GatewayReply {
-            schema: "openab.gateway.reply.v1".into(),
-            reply_to: "draft".into(), // sentinel, not an om_ id → rejected
-            platform: "feishu".into(),
-            channel: crate::schema::ReplyChannel {
-                id: "oc_chat1".into(),
-                thread_id: None,
-            },
-            content: crate::schema::Content {
-                content_type: "text".into(),
-                text: "hello".into(),
-                attachments: vec![],
-            },
-            command: Some("edit_message".into()),
-            request_id: Some("req_seam_1".into()),
-            quote_message_id: None,
-        };
+        // sentinel, not an om_ id → rejected
+        let reply = edit_reply("draft", "hello", None, Some("req_seam_1"));
 
         handle_reply(&reply, &adapter, &event_tx).await;
 
@@ -4425,22 +4031,10 @@ mod tests {
         let adapter = FeishuAdapter::new(test_config());
         let (event_tx, mut event_rx) = tokio::sync::broadcast::channel(8);
 
+        // URL metachar → rejected
         let reply = crate::schema::GatewayReply {
-            schema: "openab.gateway.reply.v1".into(),
-            reply_to: "om_bad/segment".into(), // URL metachar → rejected
-            platform: "feishu".into(),
-            channel: crate::schema::ReplyChannel {
-                id: "oc_chat1".into(),
-                thread_id: None,
-            },
-            content: crate::schema::Content {
-                content_type: "text".into(),
-                text: "hello".into(),
-                attachments: vec![],
-            },
             command: Some("delete_message".into()),
-            request_id: None,
-            quote_message_id: None,
+            ..edit_reply("om_bad/segment", "hello", None, None)
         };
 
         handle_reply(&reply, &adapter, &event_tx).await;
@@ -4706,21 +4300,8 @@ mod tests {
         let adapter = FeishuAdapter::new(config);
         let (tx, mut rx) = tokio::sync::broadcast::channel(16);
         let reply = crate::schema::GatewayReply {
-            schema: "openab.gateway.reply.v1".into(),
-            reply_to: "evt_1".into(),
-            platform: "feishu".into(),
-            channel: crate::schema::ReplyChannel {
-                id: "oc_chat".into(),
-                thread_id: None,
-            },
-            content: crate::schema::Content {
-                content_type: "text".into(),
-                text: "first chunk".into(),
-                attachments: vec![],
-            },
             command: None,
-            request_id: Some("r1".into()),
-            quote_message_id: None,
+            ..edit_reply("evt_1", "first chunk", None, Some("r1"))
         };
 
         handle_reply(&reply, &adapter, &tx).await;

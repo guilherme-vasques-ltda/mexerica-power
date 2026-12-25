@@ -6,13 +6,13 @@
 // brings the same chat back, and "New incognito chat" starts over.
 import clsx from 'clsx'
 import { HatGlasses, Maximize2, Minimize2, SquarePen, X } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
 
 import { useWorkspacePane } from '../../app/workspace/WorkspacePaneContext'
 import { useAgentSessions } from '../../components/sidebar/agentSessions'
 import { IconButton } from '../../components/ui/icon-button'
 import { useCurrentUser } from '../../hooks/useCurrentUser'
 import { t } from '../../i18n'
+import { PanelResizeHandle } from '../PanelResizeHandle'
 
 import { incognitoOpening, setIncognitoPanel, useIncognitoPanel } from './incognito-panel'
 import { ConfirmHost, IncognitoComposer, Transcript } from './IncognitoParts'
@@ -41,6 +41,8 @@ export function IncognitoToggle({ bot }: { bot: string }) {
   )
 }
 
+const resizeIncognito = (width: number) => setIncognitoPanel({ width })
+
 /** Incognito beside the Bot's chat: resizable by its left edge, closable, and expandable over the chat. */
 export function IncognitoSidePanel({
   teamId,
@@ -58,28 +60,9 @@ export function IncognitoSidePanel({
   const userId = useCurrentUser()?.id
   const pane = useWorkspacePane()
   const active = foreground && (pane?.active ?? true)
-  const [dragging, setDragging] = useState(false)
-  const start = useRef<{ x: number; width: number } | null>(null)
   const sessions = useAgentSessions(teamId).data
   // Undefined until the Bots are listed: the room waits for the Bot's computer to be known.
   const runtimeId = sessions && (sessions.find((row) => row.sessionId === bot)?.runtimeId ?? null)
-
-  useEffect(() => {
-    if (!dragging) return
-    const move = (event: PointerEvent) => {
-      if (start.current)
-        setIncognitoPanel({ width: start.current.width + start.current.x - event.clientX })
-    }
-    const stop = () => setDragging(false)
-
-    window.addEventListener('pointermove', move)
-    window.addEventListener('pointerup', stop)
-
-    return () => {
-      window.removeEventListener('pointermove', move)
-      window.removeEventListener('pointerup', stop)
-    }
-  }, [dragging])
 
   if (openFor !== bot || !privateRooms) return null
 
@@ -97,25 +80,7 @@ export function IncognitoSidePanel({
       )}
     >
       {!expanded && (
-        <div
-          role="separator"
-          aria-orientation="vertical"
-          aria-label={t('Resize incognito')}
-          onPointerDown={(event) => {
-            event.preventDefault()
-            start.current = { x: event.clientX, width }
-            setDragging(true)
-          }}
-          className="group absolute inset-y-0 -left-1.5 z-10 flex w-3 cursor-col-resize items-center justify-center"
-        >
-          <div
-            aria-hidden
-            className={clsx(
-              'h-9 w-1 rounded-full transition-colors motion-reduce:transition-none',
-              dragging ? 'bg-line-brand' : 'bg-transparent group-hover:bg-line-brand/60',
-            )}
-          />
-        </div>
+        <PanelResizeHandle label={t('Resize incognito')} width={width} onWidth={resizeIncognito} />
       )}
       <IncognitoRoom
         key={JSON.stringify([bot, incognitoOpening()])}

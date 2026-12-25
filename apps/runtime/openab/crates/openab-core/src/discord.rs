@@ -268,6 +268,51 @@ pub struct Handler {
 }
 
 impl Handler {
+    /// Buffer `msg` for passive observation. Returns `false` when it has nothing to buffer.
+    async fn submit_ambient(
+        &self,
+        ambient: &crate::ambient::AmbientDispatcher,
+        msg: &Message,
+        bot_id: UserId,
+        adapter: &Arc<dyn ChatAdapter>,
+    ) -> bool {
+        let prompt = resolve_mentions(&msg.content, bot_id, &self.allowed_role_ids);
+        if prompt.is_empty() && msg.attachments.is_empty() {
+            return false;
+        }
+        let display_name = msg
+            .member
+            .as_ref()
+            .and_then(|m| m.nick.as_ref())
+            .or(msg.author.global_name.as_ref())
+            .unwrap_or(&msg.author.name);
+        let channel_id = msg.channel_id.get().to_string();
+        let channel_ref = ChannelRef {
+            platform: "discord".into(),
+            channel_id: channel_id.clone(),
+            thread_id: None,
+            parent_id: None,
+            origin_event_id: None,
+        };
+        let ambient_msg = crate::ambient::AmbientMessage {
+            sender_name: display_name.to_owned(),
+            sender_id: msg.author.id.to_string(),
+            prompt,
+            extra_blocks: Vec::new(), // Skip attachments for ambient v1
+        };
+        let target = Arc::clone(&self.router) as Arc<dyn DispatchTarget>;
+        ambient
+            .submit(
+                &channel_id,
+                channel_ref,
+                adapter.clone(),
+                target,
+                ambient_msg,
+            )
+            .await;
+        true
+    }
+
     /// Check if the bot has participated in a Discord thread, and whether
     /// other bots have also posted in it.
     /// Returns `(involved, other_bot_present)`.
@@ -568,43 +613,8 @@ impl EventHandler for Handler {
             if let Some(ambient) = self.ambient.as_ref() {
                 if !ambient.allow_bot_messages() {
                     debug!(channel_id = %msg.channel_id, bot_id = %msg.author.id, "ambient early-route: bot msg rejected (allow_bot_messages=false)");
-                } else {
-                    let prompt = resolve_mentions(&msg.content, bot_id, &self.allowed_role_ids);
-                    if prompt.is_empty() && msg.attachments.is_empty() {
-                        return;
-                    }
-
-                    let display_name = msg
-                        .member
-                        .as_ref()
-                        .and_then(|m| m.nick.as_ref())
-                        .or(msg.author.global_name.as_ref())
-                        .unwrap_or(&msg.author.name);
-
-                    let channel_ref = ChannelRef {
-                        platform: "discord".into(),
-                        channel_id: channel_id.to_string(),
-                        thread_id: None,
-                        parent_id: None,
-                        origin_event_id: None,
-                    };
-
-                    let ambient_msg = crate::ambient::AmbientMessage {
-                        sender_name: display_name.to_owned(),
-                        sender_id: msg.author.id.to_string(),
-                        prompt,
-                        extra_blocks: Vec::new(),
-                    };
-
-                    let target = Arc::clone(&self.router) as Arc<dyn DispatchTarget>;
+                } else if self.submit_ambient(ambient, &msg, bot_id, &adapter).await {
                     debug!(channel_id = %msg.channel_id, bot_id = %msg.author.id, "ambient early-route: bot msg buffered");
-                    ambient.submit(
-                        &channel_id.to_string(),
-                        channel_ref,
-                        adapter.clone(),
-                        target,
-                        ambient_msg,
-                    ).await;
                 }
             }
             return;
@@ -731,41 +741,7 @@ impl EventHandler for Handler {
                         return;
                     }
 
-                    let prompt = resolve_mentions(&msg.content, bot_id, &self.allowed_role_ids);
-                    if prompt.is_empty() && msg.attachments.is_empty() {
-                        return;
-                    }
-
-                    let display_name = msg
-                        .member
-                        .as_ref()
-                        .and_then(|m| m.nick.as_ref())
-                        .or(msg.author.global_name.as_ref())
-                        .unwrap_or(&msg.author.name);
-
-                    let channel_ref = ChannelRef {
-                        platform: "discord".into(),
-                        channel_id: channel_id.to_string(),
-                        thread_id: None,
-                        parent_id: None,
-                        origin_event_id: None,
-                    };
-
-                    let ambient_msg = crate::ambient::AmbientMessage {
-                        sender_name: display_name.to_owned(),
-                        sender_id: msg.author.id.to_string(),
-                        prompt,
-                        extra_blocks: Vec::new(), // Skip attachments for ambient v1
-                    };
-
-                    let target = Arc::clone(&self.router) as Arc<dyn DispatchTarget>;
-                    ambient.submit(
-                        &channel_id.to_string(),
-                        channel_ref,
-                        adapter.clone(),
-                        target,
-                        ambient_msg,
-                    ).await;
+                    self.submit_ambient(ambient, &msg, bot_id, &adapter).await;
                     return;
                 }
             }
@@ -1691,12 +1667,13 @@ impl Handler {
         let thread_key = format!("discord:{}", cmd.channel_id.get());
 
         if !self.router.pool().has_active_session(&thread_key).await {
-            let response = CreateInteractionResponse::Message(
-                CreateInteractionResponseMessage::new()
-                    .content("⚠️ No active session. Start a conversation first by @mentioning the bot.")
-                    .ephemeral(true),
-            );
-            if let Err(e) = cmd.create_response(&ctx.http, response).await {
+            if let Err(e) = reply_ephemeral(
+                ctx,
+                cmd,
+                "⚠️ No active session. Start a conversation first by @mentioning the bot.",
+            )
+            .await
+            {
                 tracing::error!(error = %e, "failed to respond to /usage command");
             }
             return;
@@ -1741,12 +1718,7 @@ impl Handler {
             Err(e) => format!("⚠️ {e}"),
         };
 
-        let response = CreateInteractionResponse::Message(
-            CreateInteractionResponseMessage::new()
-                .content(msg)
-                .ephemeral(true),
-        );
-        if let Err(e) = cmd.create_response(&ctx.http, response).await {
+        if let Err(e) = reply_ephemeral(ctx, cmd, msg).await {
             tracing::error!(error = %e, "failed to respond to /cancel command");
         }
     }
@@ -1776,12 +1748,7 @@ impl Handler {
             (Err(_), _) => "🛑 Buffered messages cleared. No active session to cancel.".to_string(),
         };
 
-        let response = CreateInteractionResponse::Message(
-            CreateInteractionResponseMessage::new()
-                .content(msg)
-                .ephemeral(true),
-        );
-        if let Err(e) = cmd.create_response(&ctx.http, response).await {
+        if let Err(e) = reply_ephemeral(ctx, cmd, msg).await {
             tracing::error!(error = %e, "failed to respond to /cancel-all command");
         }
     }
@@ -1814,12 +1781,7 @@ impl Handler {
             }
         };
 
-        let response = CreateInteractionResponse::Message(
-            CreateInteractionResponseMessage::new()
-                .content(msg)
-                .ephemeral(true),
-        );
-        if let Err(e) = cmd.create_response(&ctx.http, response).await {
+        if let Err(e) = reply_ephemeral(ctx, cmd, msg).await {
             tracing::error!(error = %e, "failed to respond to /reset command");
         }
     }
@@ -1831,12 +1793,7 @@ impl Handler {
     ) {
         // Only humans can use /remind
         if cmd.user.bot {
-            let response = CreateInteractionResponse::Message(
-                CreateInteractionResponseMessage::new()
-                    .content("⚠️ Only humans can set reminders.")
-                    .ephemeral(true),
-            );
-            let _ = cmd.create_response(&ctx.http, response).await;
+            let _ = reply_ephemeral(ctx, cmd, "⚠️ Only humans can set reminders.").await;
             return;
         }
 
@@ -1856,12 +1813,12 @@ impl Handler {
             .unwrap_or("");
 
         if targets_raw.is_empty() || message.is_empty() || delay_raw.is_empty() {
-            let response = CreateInteractionResponse::Message(
-                CreateInteractionResponseMessage::new()
-                    .content("⚠️ All fields (targets, message, delay) are required.")
-                    .ephemeral(true),
-            );
-            let _ = cmd.create_response(&ctx.http, response).await;
+            let _ = reply_ephemeral(
+                ctx,
+                cmd,
+                "⚠️ All fields (targets, message, delay) are required.",
+            )
+            .await;
             return;
         }
 
@@ -1869,23 +1826,13 @@ impl Handler {
         let delay_secs = match remind::parse_delay(delay_raw) {
             Ok(s) => s,
             Err(e) => {
-                let response = CreateInteractionResponse::Message(
-                    CreateInteractionResponseMessage::new()
-                        .content(format!("⚠️ Invalid delay: {e}"))
-                        .ephemeral(true),
-                );
-                let _ = cmd.create_response(&ctx.http, response).await;
+                let _ = reply_ephemeral(ctx, cmd, format!("⚠️ Invalid delay: {e}")).await;
                 return;
             }
         };
 
         if let Err(e) = remind::validate_message(message) {
-            let response = CreateInteractionResponse::Message(
-                CreateInteractionResponseMessage::new()
-                    .content(format!("⚠️ {e}"))
-                    .ephemeral(true),
-            );
-            let _ = cmd.create_response(&ctx.http, response).await;
+            let _ = reply_ephemeral(ctx, cmd, format!("⚠️ {e}")).await;
             return;
         }
 
@@ -1900,22 +1847,25 @@ impl Handler {
             .collect();
 
         if targets.is_empty() {
-            let response = CreateInteractionResponse::Message(
-                CreateInteractionResponseMessage::new()
-                    .content("⚠️ No valid mentions found in targets. Use @user or @role.")
-                    .ephemeral(true),
-            );
-            let _ = cmd.create_response(&ctx.http, response).await;
+            let _ = reply_ephemeral(
+                ctx,
+                cmd,
+                "⚠️ No valid mentions found in targets. Use @user or @role.",
+            )
+            .await;
             return;
         }
 
         if targets.len() > remind::MAX_TARGETS {
-            let response = CreateInteractionResponse::Message(
-                CreateInteractionResponseMessage::new()
-                    .content(format!("⚠️ Too many targets (max {}). Use a @role instead.", remind::MAX_TARGETS))
-                    .ephemeral(true),
-            );
-            let _ = cmd.create_response(&ctx.http, response).await;
+            let _ = reply_ephemeral(
+                ctx,
+                cmd,
+                format!(
+                    "⚠️ Too many targets (max {}). Use a @role instead.",
+                    remind::MAX_TARGETS
+                ),
+            )
+            .await;
             return;
         }
 
@@ -1924,12 +1874,12 @@ impl Handler {
         let pending = self.reminder_store.pending().await;
         let user_count = pending.iter().filter(|r| r.sender_id == user_id).count();
         if user_count >= 5 {
-            let response = CreateInteractionResponse::Message(
-                CreateInteractionResponseMessage::new()
-                    .content("⚠️ You already have 5 active reminders. Wait for some to fire before adding more.")
-                    .ephemeral(true),
-            );
-            let _ = cmd.create_response(&ctx.http, response).await;
+            let _ = reply_ephemeral(
+                ctx,
+                cmd,
+                "⚠️ You already have 5 active reminders. Wait for some to fire before adding more.",
+            )
+            .await;
             return;
         }
 
@@ -1950,15 +1900,16 @@ impl Handler {
         remind::schedule_reminder(ctx.http.clone(), self.reminder_store.clone(), reminder);
 
         let delay_str = remind::format_delay(delay_secs);
-        let response = CreateInteractionResponse::Message(
-            CreateInteractionResponseMessage::new()
-                .content(format!(
-                    "⏰ Reminder set! Will fire in **{delay_str}** and mention {}",
-                    targets.join(" ")
-                ))
-                .ephemeral(true),
-        );
-        if let Err(e) = cmd.create_response(&ctx.http, response).await {
+        if let Err(e) = reply_ephemeral(
+            ctx,
+            cmd,
+            format!(
+                "⏰ Reminder set! Will fire in **{delay_str}** and mention {}",
+                targets.join(" ")
+            ),
+        )
+        .await
+        {
             tracing::error!(error = %e, "failed to respond to /remind command");
         }
     }
@@ -1970,12 +1921,7 @@ impl Handler {
     ) {
         // Reject bot users — consistent with other slash-command handlers (e.g. /remind).
         if cmd.user.bot {
-            let response = CreateInteractionResponse::Message(
-                CreateInteractionResponseMessage::new()
-                    .content("🤖 Bots cannot use `/auth`.")
-                    .ephemeral(true),
-            );
-            let _ = cmd.create_response(&ctx.http, response).await;
+            let _ = reply_ephemeral(ctx, cmd, "🤖 Bots cannot use `/auth`.").await;
             return;
         }
 
@@ -1986,23 +1932,13 @@ impl Handler {
             &self.allowed_users,
             cmd.user.id.get(),
         ) {
-            let response = CreateInteractionResponse::Message(
-                CreateInteractionResponseMessage::new()
-                    .content("🚫 You are not allowed to use this bot.")
-                    .ephemeral(true),
-            );
-            let _ = cmd.create_response(&ctx.http, response).await;
+            let _ = reply_ephemeral(ctx, cmd, "🚫 You are not allowed to use this bot.").await;
             return;
         }
 
         // DM-only — auth codes are sensitive; reject if not in a DM channel.
         if cmd.guild_id.is_some() {
-            let response = CreateInteractionResponse::Message(
-                CreateInteractionResponseMessage::new()
-                    .content("🔒 `/auth` is only available in DMs for security. Please DM me and run `/auth` there.")
-                    .ephemeral(true),
-            );
-            let _ = cmd.create_response(&ctx.http, response).await;
+            let _ = reply_ephemeral(ctx, cmd, "🔒 `/auth` is only available in DMs for security. Please DM me and run `/auth` there.").await;
             return;
         }
 
@@ -2010,12 +1946,12 @@ impl Handler {
         static AUTH_IN_PROGRESS: std::sync::atomic::AtomicBool =
             std::sync::atomic::AtomicBool::new(false);
         if AUTH_IN_PROGRESS.swap(true, std::sync::atomic::Ordering::Acquire) {
-            let response = CreateInteractionResponse::Message(
-                CreateInteractionResponseMessage::new()
-                    .content("⚠️ Authentication already in progress. Please wait for it to complete.")
-                    .ephemeral(true),
-            );
-            let _ = cmd.create_response(&ctx.http, response).await;
+            let _ = reply_ephemeral(
+                ctx,
+                cmd,
+                "⚠️ Authentication already in progress. Please wait for it to complete.",
+            )
+            .await;
             return;
         }
 
@@ -2023,12 +1959,12 @@ impl Handler {
             Ok(val) if !val.is_empty() => val,
             _ => {
                 AUTH_IN_PROGRESS.store(false, std::sync::atomic::Ordering::Release);
-                let response = CreateInteractionResponse::Message(
-                    CreateInteractionResponseMessage::new()
-                        .content("⚠️ No auth command configured (`OPENAB_AGENT_AUTH_COMMAND` not set).")
-                        .ephemeral(true),
-                );
-                let _ = cmd.create_response(&ctx.http, response).await;
+                let _ = reply_ephemeral(
+                    ctx,
+                    cmd,
+                    "⚠️ No auth command configured (`OPENAB_AGENT_AUTH_COMMAND` not set).",
+                )
+                .await;
                 return;
             }
         };
@@ -2048,9 +1984,8 @@ impl Handler {
         let user_id = cmd.user.id.get();
 
         tokio::spawn(async move {
-            use tokio::io::AsyncBufReadExt;
-            use tokio::process::Command as TokioCommand;
             use std::sync::Arc;
+            use tokio::process::Command as TokioCommand;
 
             // Drop guard ensures AUTH_IN_PROGRESS is cleared even on panic.
             struct AuthGuard;
@@ -2074,13 +2009,12 @@ impl Handler {
                 Ok(c) => c,
                 Err(e) => {
                     tracing::error!(error = %e, "/auth: failed to spawn auth command");
-                    let _ = http.create_followup_message(
+                    let _ = followup_ephemeral(
+                        &http,
                         &token,
-                        &CreateInteractionResponseFollowup::new()
-                            .content(format!("❌ Failed to start auth command: {e}"))
-                            .ephemeral(true),
-                        Vec::new(),
-                    ).await;
+                        format!("❌ Failed to start auth command: {e}"),
+                    )
+                    .await;
                     return;
                 }
             };
@@ -2092,35 +2026,10 @@ impl Handler {
             let url_found = Arc::new(tokio::sync::Notify::new());
 
             // Spawn background drain tasks — they run to EOF, keeping pipes open.
-            let lines_out = lines.clone();
-            let url_found_out = url_found.clone();
-            let stdout_task = tokio::spawn(async move {
-                if let Some(stdout) = stdout {
-                    let mut reader = tokio::io::BufReader::new(stdout).lines();
-                    while let Ok(Some(line)) = reader.next_line().await {
-                        let has_url = line.contains("http://") || line.contains("https://");
-                        lines_out.lock().unwrap_or_else(|e| e.into_inner()).push(line);
-                        if has_url {
-                            url_found_out.notify_one();
-                        }
-                    }
-                }
-            });
-
-            let lines_err = lines.clone();
-            let url_found_err = url_found.clone();
-            let stderr_task = tokio::spawn(async move {
-                if let Some(stderr) = stderr {
-                    let mut reader = tokio::io::BufReader::new(stderr).lines();
-                    while let Ok(Some(line)) = reader.next_line().await {
-                        let has_url = line.contains("http://") || line.contains("https://");
-                        lines_err.lock().unwrap_or_else(|e| e.into_inner()).push(line);
-                        if has_url {
-                            url_found_err.notify_one();
-                        }
-                    }
-                }
-            });
+            let stdout_task =
+                tokio::spawn(drain_auth_output(stdout, lines.clone(), url_found.clone()));
+            let stderr_task =
+                tokio::spawn(drain_auth_output(stderr, lines.clone(), url_found.clone()));
 
             // Wait for a URL to appear, the command to exit early, or a 30s timeout.
             let mut early_exit: Option<std::io::Result<std::process::ExitStatus>> = None;
@@ -2169,13 +2078,7 @@ impl Handler {
                     }
                     Err(e) => format!("❌ Error waiting for auth command: {e}"),
                 };
-                let _ = http.create_followup_message(
-                    &token,
-                    &CreateInteractionResponseFollowup::new()
-                        .content(content)
-                        .ephemeral(true),
-                    Vec::new(),
-                ).await;
+                let _ = followup_ephemeral(&http, &token, content).await;
                 return;
             }
 
@@ -2185,13 +2088,7 @@ impl Handler {
                 warn!("/auth: no output captured, killing child process");
                 let _ = child.kill().await;
                 let _ = tokio::join!(stdout_task, stderr_task);
-                let _ = http.create_followup_message(
-                    &token,
-                    &CreateInteractionResponseFollowup::new()
-                        .content("⚠️ Auth command produced no output within 30 seconds. Verify `OPENAB_AGENT_AUTH_COMMAND` is set and prints a login URL to stdout/stderr.")
-                        .ephemeral(true),
-                    Vec::new(),
-                ).await;
+                let _ = followup_ephemeral(&http, &token, "⚠️ Auth command produced no output within 30 seconds. Verify `OPENAB_AGENT_AUTH_COMMAND` is set and prints a login URL to stdout/stderr.").await;
                 return;
             }
 
@@ -2206,13 +2103,7 @@ impl Handler {
             // `truncate_to_utf16_budget` for the testable implementation.
             let truncated = truncate_to_utf16_budget(&output, prefix, suffix, 2000);
             let msg = format!("{prefix}{truncated}{suffix}");
-            let _ = http.create_followup_message(
-                &token,
-                &CreateInteractionResponseFollowup::new()
-                    .content(msg)
-                    .ephemeral(true),
-                Vec::new(),
-            ).await;
+            let _ = followup_ephemeral(&http, &token, msg).await;
 
             // Wait for the process to complete (user authorizes in browser).
             // Use 14min (not 15) to leave headroom for the Discord interaction token TTL.
@@ -2220,44 +2111,33 @@ impl Handler {
             match tokio::time::timeout(timeout, child.wait()).await {
                 Ok(Ok(status)) if status.success() => {
                     info!("/auth: authentication successful");
-                    let _ = http.create_followup_message(
-                        &token,
-                        &CreateInteractionResponseFollowup::new()
-                            .content("✅ Authentication successful!")
-                            .ephemeral(true),
-                        Vec::new(),
-                    ).await;
+                    let _ =
+                        followup_ephemeral(&http, &token, "✅ Authentication successful!").await;
                 }
                 Ok(Ok(status)) => {
                     warn!(%status, "/auth: authentication failed");
-                    let _ = http.create_followup_message(
+                    let _ = followup_ephemeral(
+                        &http,
                         &token,
-                        &CreateInteractionResponseFollowup::new()
-                            .content(format!("❌ Authentication failed (exit code: {}).", status))
-                            .ephemeral(true),
-                        Vec::new(),
-                    ).await;
+                        format!("❌ Authentication failed (exit code: {}).", status),
+                    )
+                    .await;
                 }
                 Ok(Err(e)) => {
                     tracing::error!(error = %e, "/auth: error waiting for auth process");
-                    let _ = http.create_followup_message(
-                        &token,
-                        &CreateInteractionResponseFollowup::new()
-                            .content(format!("❌ Auth process error: {e}"))
-                            .ephemeral(true),
-                        Vec::new(),
-                    ).await;
+                    let _ =
+                        followup_ephemeral(&http, &token, format!("❌ Auth process error: {e}"))
+                            .await;
                 }
                 Err(_) => {
                     warn!("/auth: timed out waiting for authorization");
                     let _ = child.kill().await;
-                    let _ = http.create_followup_message(
+                    let _ = followup_ephemeral(
+                        &http,
                         &token,
-                        &CreateInteractionResponseFollowup::new()
-                            .content("⏰ Authentication timed out. Run `/auth` again to retry.")
-                            .ephemeral(true),
-                        Vec::new(),
-                    ).await;
+                        "⏰ Authentication timed out. Run `/auth` again to retry.",
+                    )
+                    .await;
                 }
             }
 
@@ -2277,12 +2157,9 @@ impl Handler {
             &self.allowed_users,
             cmd.user.id.get(),
         ) {
-            let response = CreateInteractionResponse::Message(
-                CreateInteractionResponseMessage::new()
-                    .content("🚫 You are not allowed to use this bot.")
-                    .ephemeral(true),
-            );
-            if let Err(e) = cmd.create_response(&ctx.http, response).await {
+            if let Err(e) =
+                reply_ephemeral(ctx, cmd, "🚫 You are not allowed to use this bot.").await
+            {
                 tracing::error!(error = %e, "failed to deny /export-thread command");
             }
             return;
@@ -2315,12 +2192,13 @@ impl Handler {
         };
 
         if !export_allowed {
-            let response = CreateInteractionResponse::Message(
-                CreateInteractionResponseMessage::new()
-                    .content("⚠️ Run this command inside an allowed Discord thread or DM.")
-                    .ephemeral(true),
-            );
-            if let Err(e) = cmd.create_response(&ctx.http, response).await {
+            if let Err(e) = reply_ephemeral(
+                ctx,
+                cmd,
+                "⚠️ Run this command inside an allowed Discord thread or DM.",
+            )
+            .await
+            {
                 tracing::error!(error = %e, "failed to respond to /export-thread rejection");
             }
             return;
@@ -2335,12 +2213,12 @@ impl Handler {
 
         let filter_count = limit_opt.is_some() as u8 + since_opt.is_some() as u8 + days_opt.is_some() as u8 + all_opt as u8;
         if filter_count > 1 {
-            let response = CreateInteractionResponse::Message(
-                CreateInteractionResponseMessage::new()
-                    .content("⚠️ Please specify only one filter: `limit`, `since`, `days`, or `all`.")
-                    .ephemeral(true),
-            );
-            let _ = cmd.create_response(&ctx.http, response).await;
+            let _ = reply_ephemeral(
+                ctx,
+                cmd,
+                "⚠️ Please specify only one filter: `limit`, `since`, `days`, or `all`.",
+            )
+            .await;
             return;
         }
 
@@ -2348,12 +2226,7 @@ impl Handler {
             ExportFilter::All
         } else if let Some(n) = limit_opt {
             if !(1..=5000).contains(&n) {
-                let response = CreateInteractionResponse::Message(
-                    CreateInteractionResponseMessage::new()
-                        .content("⚠️ `limit` must be between 1 and 5000.")
-                        .ephemeral(true),
-                );
-                let _ = cmd.create_response(&ctx.http, response).await;
+                let _ = reply_ephemeral(ctx, cmd, "⚠️ `limit` must be between 1 and 5000.").await;
                 return;
             }
             ExportFilter::Limit(n as usize)
@@ -2361,23 +2234,13 @@ impl Handler {
             match id_str.parse::<u64>() {
                 Ok(id) if id > 0 => ExportFilter::After(MessageId::new(id)),
                 _ => {
-                    let response = CreateInteractionResponse::Message(
-                        CreateInteractionResponseMessage::new()
-                            .content("⚠️ `since` must be a valid message ID (right-click a message → Copy Message ID).")
-                            .ephemeral(true),
-                    );
-                    let _ = cmd.create_response(&ctx.http, response).await;
+                    let _ = reply_ephemeral(ctx, cmd, "⚠️ `since` must be a valid message ID (right-click a message → Copy Message ID).").await;
                     return;
                 }
             }
         } else if let Some(d) = days_opt {
             if !(1..=365).contains(&d) {
-                let response = CreateInteractionResponse::Message(
-                    CreateInteractionResponseMessage::new()
-                        .content("⚠️ `days` must be between 1 and 365.")
-                        .ephemeral(true),
-                );
-                let _ = cmd.create_response(&ctx.http, response).await;
+                let _ = reply_ephemeral(ctx, cmd, "⚠️ `days` must be between 1 and 365.").await;
                 return;
             }
             let since_ts = chrono::Utc::now() - chrono::Duration::days(d);
@@ -2388,12 +2251,7 @@ impl Handler {
             ExportFilter::Limit(100)
         };
 
-        let response = CreateInteractionResponse::Message(
-            CreateInteractionResponseMessage::new()
-                .content("Preparing thread export...")
-                .ephemeral(true),
-        );
-        if let Err(e) = cmd.create_response(&ctx.http, response).await {
+        if let Err(e) = reply_ephemeral(ctx, cmd, "Preparing thread export...").await {
             tracing::error!(error = %e, "failed to acknowledge /export-thread command");
             return;
         }
@@ -2653,6 +2511,50 @@ enum ExportFilter {
     After(MessageId),
 }
 
+/// Answer a slash command with a message only its author sees.
+async fn reply_ephemeral(
+    ctx: &Context,
+    cmd: &serenity::model::application::CommandInteraction,
+    text: impl Into<String>,
+) -> serenity::Result<()> {
+    let message = CreateInteractionResponseMessage::new()
+        .content(text)
+        .ephemeral(true);
+    cmd.create_response(&ctx.http, CreateInteractionResponse::Message(message))
+        .await
+}
+
+/// Ephemeral follow-up to an interaction that was already answered or deferred.
+async fn followup_ephemeral(
+    http: &Http,
+    token: &str,
+    text: impl Into<String>,
+) -> serenity::Result<Message> {
+    let message = CreateInteractionResponseFollowup::new()
+        .content(text)
+        .ephemeral(true);
+    http.create_followup_message(token, &message, Vec::new())
+        .await
+}
+
+/// Collect command output to EOF, waking `url_found` on each line that carries a URL.
+async fn drain_auth_output(
+    pipe: Option<impl tokio::io::AsyncRead + Unpin>,
+    lines: Arc<std::sync::Mutex<Vec<String>>>,
+    url_found: Arc<tokio::sync::Notify>,
+) {
+    use tokio::io::AsyncBufReadExt;
+    let Some(pipe) = pipe else { return };
+    let mut reader = tokio::io::BufReader::new(pipe).lines();
+    while let Ok(Some(line)) = reader.next_line().await {
+        let has_url = line.contains("http://") || line.contains("https://");
+        lines.lock().unwrap_or_else(|e| e.into_inner()).push(line);
+        if has_url {
+            url_found.notify_one();
+        }
+    }
+}
+
 /// Discord epoch: 2015-01-01T00:00:00Z in milliseconds.
 const DISCORD_EPOCH_MS: u64 = 1_420_070_400_000;
 
@@ -2679,100 +2581,51 @@ async fn export_channel_messages(
     let mut messages = Vec::new();
     let mut hit_cap = false;
 
-    match &filter {
-        ExportFilter::All | ExportFilter::Limit(_) => {
-            // Fetch newest-first using `before` pagination, then reverse.
-            let mut before = None;
-            loop {
-                if messages.len() >= cap {
-                    hit_cap = true;
-                    break;
-                }
-                let remaining = cap - messages.len();
-                let limit = remaining.min(100) as u8;
-                let mut request = GetMessages::new().limit(limit);
-                if let Some(before_id) = before {
-                    request = request.before(before_id);
-                }
-                let batch = channel_id.messages(http, request).await?;
-                if batch.is_empty() {
-                    break;
-                }
-                before = batch.last().map(|m| m.id);
-                let batch_len = batch.len();
-                messages.extend(batch);
-                if batch_len < limit as usize {
-                    break;
-                }
-            }
-            // Probe to confirm we actually left messages behind.
-            if hit_cap {
-                let probe = GetMessages::new().limit(1);
-                let probe = if let Some(before_id) = before {
-                    probe.before(before_id)
-                } else {
-                    probe
-                };
-                if matches!(channel_id.messages(http, probe).await, Ok(b) if b.is_empty()) {
-                    hit_cap = false;
-                }
-            }
-            messages.reverse();
+    let after_id = match &filter {
+        ExportFilter::After(id) => Some(*id),
+        ExportFilter::All | ExportFilter::Limit(_) => None,
+    };
+    let in_window = |m: &Message| after_id.is_none_or(|after| m.id > after);
+
+    // Fetch newest-first using `before` pagination, stopping at the `after`
+    // boundary if there is one, then reverse. When the cap is reached this
+    // keeps the *newest* messages in the window.
+    let mut before = None;
+    loop {
+        if messages.len() >= cap {
+            hit_cap = true;
+            break;
         }
-        ExportFilter::After(after_id) => {
-            // Fetch newest-first using `before` pagination, stop when we hit
-            // messages at or before the filter boundary. This ensures that when
-            // the cap is reached, we keep the *newest* messages in the window.
-            let mut before = None;
-            loop {
-                if messages.len() >= cap {
-                    hit_cap = true;
-                    break;
-                }
-                let remaining = cap - messages.len();
-                let limit = remaining.min(100) as u8;
-                let mut request = GetMessages::new().limit(limit);
-                if let Some(before_id) = before {
-                    request = request.before(before_id);
-                }
-                let batch = channel_id.messages(http, request).await?;
-                if batch.is_empty() {
-                    break;
-                }
-                before = batch.last().map(|m| m.id);
-                let batch_len = batch.len();
-                // Filter out messages at or before the boundary.
-                let filtered: Vec<_> = batch.into_iter().filter(|m| m.id > *after_id).collect();
-                let hit_boundary = filtered.len() < batch_len;
-                messages.extend(filtered);
-                if hit_boundary {
-                    // We've reached the time boundary; no need to fetch older.
-                    break;
-                }
-                if batch_len < limit as usize {
-                    break;
-                }
-            }
-            // Probe only if we stopped due to cap (not boundary).
-            if hit_cap {
-                let probe = GetMessages::new().limit(1);
-                let probe = if let Some(before_id) = before {
-                    probe.before(before_id)
-                } else {
-                    probe
-                };
-                if let Ok(batch) = channel_id.messages(http, probe).await {
-                    // If the next message is beyond our filter boundary,
-                    // we didn't actually leave relevant messages behind.
-                    let has_more_in_window = batch.iter().any(|m| m.id > *after_id);
-                    if !has_more_in_window {
-                        hit_cap = false;
-                    }
-                }
-            }
-            messages.reverse();
+        let remaining = cap - messages.len();
+        let limit = remaining.min(100) as u8;
+        let mut request = GetMessages::new().limit(limit);
+        if let Some(before_id) = before {
+            request = request.before(before_id);
+        }
+        let batch = channel_id.messages(http, request).await?;
+        if batch.is_empty() {
+            break;
+        }
+        before = batch.last().map(|m| m.id);
+        let batch_len = batch.len();
+        let kept = messages.len();
+        messages.extend(batch.into_iter().filter(in_window));
+        let hit_boundary = messages.len() - kept < batch_len;
+        if hit_boundary || batch_len < limit as usize {
+            break;
         }
     }
+    // Probe to confirm the cap actually left messages of the window behind.
+    if hit_cap {
+        let mut probe = GetMessages::new().limit(1);
+        if let Some(before_id) = before {
+            probe = probe.before(before_id);
+        }
+        if matches!(channel_id.messages(http, probe).await, Ok(b) if !b.iter().any(in_window)) {
+            hit_cap = false;
+        }
+    }
+    messages.reverse();
 
     let filename = export_filename(channel_id, channel_name);
     if attachment_size_limit < 2048 {

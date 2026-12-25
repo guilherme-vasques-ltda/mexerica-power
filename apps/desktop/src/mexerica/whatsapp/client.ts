@@ -68,10 +68,15 @@ export type WhatsappResult<K extends WhatsappOp['kind'] = WhatsappOp['kind']> = 
 
 const PHONE = /^\d{8,15}$/u
 
-const status = (error: unknown) => (error as { status?: unknown } | null)?.status
-
 export const offer = (request: WhatsappRequest, path: string) =>
   request('GET', path).catch(() => null)
+
+/** Null when the server answers 404; any other failure is thrown on. */
+export const nullOn404 = <T>(answer: Promise<T>): Promise<T | null> =>
+  answer.catch((error: unknown) => {
+    if ((error as { status?: unknown } | null)?.status === 404) return null
+    throw error
+  })
 
 /**
  * What the server offers; an old server (404), the area off or any failure hides the screen.
@@ -143,13 +148,9 @@ async function transcriptionRoute(
 ): Promise<BotTranscription | null> {
   if (op.kind === 'setTranscription')
     return parseTranscription(await request('PUT', path, transcriptionBody(op.change)))
+
   // A server without transcription answers 404: the switches stay hidden.
-  try {
-    return parseTranscription(await request('GET', path))
-  } catch (error) {
-    if (status(error) === 404) return null
-    throw error
-  }
+  return nullOn404(request('GET', path).then(parseTranscription))
 }
 
 async function contacts(
@@ -170,14 +171,9 @@ async function contacts(
   }
   if (op.cursor !== undefined && !CONTACTS_CURSOR.test(op.cursor)) throw new Error('Invalid page')
   // A server before the contact routes answers 404: the list stays hidden.
-  try {
-    const query = op.cursor ? `?cursor=${op.cursor}` : ''
+  const query = op.cursor ? `?cursor=${op.cursor}` : ''
 
-    return parseContactsPage(await request('GET', `${path}${query}`))
-  } catch (error) {
-    if (status(error) === 404) return null
-    throw error
-  }
+  return nullOn404(request('GET', `${path}${query}`).then(parseContactsPage))
 }
 
 /** One page of a conversation, newest first; null when the contact is gone (404). */
@@ -188,17 +184,13 @@ async function messages(
 ): Promise<MessagesPage | null> {
   if (!CONTACT_ID.test(op.contactId)) throw new Error('Invalid contact')
   if (op.cursor !== undefined && !CONTACTS_CURSOR.test(op.cursor)) throw new Error('Invalid page')
-  try {
-    const query = op.cursor ? `?cursor=${op.cursor}` : ''
+  const query = op.cursor ? `?cursor=${op.cursor}` : ''
 
-    return parseMessagesPage(
-      await request('GET', `${path}/${op.contactId}/messages${query}`),
-      CONTACTS_CURSOR,
-    )
-  } catch (error) {
-    if (status(error) === 404) return null
-    throw error
-  }
+  return nullOn404(
+    request('GET', `${path}/${op.contactId}/messages${query}`).then((page) =>
+      parseMessagesPage(page, CONTACTS_CURSOR),
+    ),
+  )
 }
 
 const PICTURE = /^[A-Za-z0-9+/]+={0,2}$/u
@@ -210,17 +202,12 @@ async function picture(
   contactId: string,
 ): Promise<string | null> {
   if (!CONTACT_ID.test(contactId)) throw new Error('Invalid contact')
-  try {
-    const image = ((await request('GET', `${path}/${contactId}/picture`)) as { image?: unknown })
-      ?.image
+  const answer = await nullOn404(request('GET', `${path}/${contactId}/picture`))
+  const image = (answer as { image?: unknown } | null)?.image
 
-    return typeof image === 'string' && image.length <= 400_000 && PICTURE.test(image)
-      ? `data:image/jpeg;base64,${image}`
-      : null
-  } catch (error) {
-    if (status(error) === 404) return null
-    throw error
-  }
+  return typeof image === 'string' && image.length <= 400_000 && PICTURE.test(image)
+    ? `data:image/jpeg;base64,${image}`
+    : null
 }
 
 async function run(

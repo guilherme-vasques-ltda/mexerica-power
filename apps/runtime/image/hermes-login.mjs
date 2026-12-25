@@ -17,6 +17,7 @@ import { createInterface } from 'node:readline'
 import { pathToFileURL } from 'node:url'
 
 import { networkEnv } from './network-env.mjs'
+import { loginPrompts } from './opencode-login.mjs'
 
 const HERMES = process.env.NUPHOS_AGENT_EXECUTABLE || 'hermes'
 const HOME = process.env.NUPHOS_AGENT_HOME || process.env.HOME || '/home/node'
@@ -155,23 +156,7 @@ export async function runHermesLogin({
     listing.end()
     prepared = listing.done.catch(() => {})
   }
-  const answer = async () => {
-    const { value, done } = await lines.next()
-    if (done) throw new LoginError('No answer')
-    return value.trim()
-  }
-  const choose = async (message, options) => {
-    emit({ type: 'choose', message, options })
-    const value = await answer()
-    if (!options.some((option) => option.value === value)) throw new LoginError('Unknown choice')
-    return value
-  }
-  const input = async (frame) => {
-    emit({ type: 'input', ...frame })
-    const value = await answer()
-    if (!value) throw new LoginError('Empty answer')
-    return value
-  }
+  const { answer, choose, input } = loginPrompts({ lines, emit })
 
   // Hermes asks for an API key, and for OpenRouter's code, with a hidden prompt, which on
   // Windows reads the console and never stdin; those sign-ins wait for a later Hermes there.

@@ -219,33 +219,35 @@ pub fn markdown_to_card_v2(text: &str, streaming: bool) -> Value {
     })
 }
 
-/// Classify a CardKit (PUT/PATCH) response into a `CardOutcome`.
-async fn classify(resp: reqwest::Response, op: &'static str) -> CardOutcome {
+/// Body of a CardKit response whose status and `code` both say it worked.
+async fn card_body(resp: reqwest::Response, op: &'static str) -> Result<Value, CardOutcome> {
     let status = resp.status();
     if status.as_u16() == 429 {
         tracing::warn!(op, "feishu cardkit rate limited (429)");
-        return CardOutcome::RateLimited;
+        return Err(CardOutcome::RateLimited);
     }
-    let body: Value = match resp.json().await {
-        Ok(v) => v,
-        Err(e) => {
-            return CardOutcome::Failed {
-                code: 0,
-                message: format!("{op}: bad response body: {e}"),
-            };
-        }
-    };
+    let body: Value = resp.json().await.map_err(|e| CardOutcome::Failed {
+        code: 0,
+        message: format!("{op}: bad response body: {e}"),
+    })?;
     let code = body.get("code").and_then(|c| c.as_i64()).unwrap_or(-1);
     if status.is_success() && code == 0 {
-        CardOutcome::Updated
-    } else {
-        let msg = body
-            .get("msg")
-            .and_then(|m| m.as_str())
-            .unwrap_or("")
-            .to_string();
-        tracing::warn!(op, %status, code, msg = %msg, "feishu cardkit op failed");
-        CardOutcome::Failed { code, message: msg }
+        return Ok(body);
+    }
+    let msg = body
+        .get("msg")
+        .and_then(|m| m.as_str())
+        .unwrap_or("")
+        .to_string();
+    tracing::warn!(op, %status, code, msg = %msg, "feishu cardkit op failed");
+    Err(CardOutcome::Failed { code, message: msg })
+}
+
+/// Classify a CardKit (PUT/PATCH) response into a `CardOutcome`.
+async fn classify(resp: reqwest::Response, op: &'static str) -> CardOutcome {
+    match card_body(resp, op).await {
+        Ok(_) => CardOutcome::Updated,
+        Err(outcome) => outcome,
     }
 }
 
@@ -280,37 +282,15 @@ pub async fn create_streaming_card(
             })
         }
     };
-    let status = resp.status();
-    if status.as_u16() == 429 {
-        return Err(CardOutcome::RateLimited);
+    let rb = card_body(resp, "create").await?;
+    if let Some(id) = rb.pointer("/data/card_id").and_then(|v| v.as_str()) {
+        tracing::info!(card_id = %id, "feishu streaming card created");
+        return Ok(id.to_string());
     }
-    let rb: Value = match resp.json().await {
-        Ok(v) => v,
-        Err(e) => {
-            return Err(CardOutcome::Failed {
-                code: 0,
-                message: format!("create: bad response body: {e}"),
-            })
-        }
-    };
-    let code = rb.get("code").and_then(|c| c.as_i64()).unwrap_or(-1);
-    if status.is_success() && code == 0 {
-        if let Some(id) = rb.pointer("/data/card_id").and_then(|v| v.as_str()) {
-            tracing::info!(card_id = %id, "feishu streaming card created");
-            return Ok(id.to_string());
-        }
-        return Err(CardOutcome::Failed {
-            code: 0,
-            message: "create: response missing data.card_id".into(),
-        });
-    }
-    let msg = rb
-        .get("msg")
-        .and_then(|m| m.as_str())
-        .unwrap_or("")
-        .to_string();
-    tracing::warn!(%status, code, msg = %msg, "feishu create card failed");
-    Err(CardOutcome::Failed { code, message: msg })
+    Err(CardOutcome::Failed {
+        code: 0,
+        message: "create: response missing data.card_id".into(),
+    })
 }
 
 /// Send an interactive card message referencing `card_id`.

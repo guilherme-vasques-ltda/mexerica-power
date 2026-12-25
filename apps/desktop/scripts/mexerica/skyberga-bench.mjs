@@ -58,7 +58,7 @@ export function percentile(values, p) {
 }
 
 export function createPracticeSimulator() {
-  let state = {
+  const initial = () => ({
     status: 'Ready',
     saveCount: 0,
     silentSave: false,
@@ -73,26 +73,12 @@ export function createPracticeSimulator() {
     pendingActions: 0,
     dispatchedActions: 0,
     targetEpoch: 1,
-  }
+  })
+  let state = initial()
 
   return {
     reset() {
-      state = {
-        status: 'Ready',
-        saveCount: 0,
-        silentSave: false,
-        duplicateSave: false,
-        colorChanged: false,
-        scrollOffset: 0,
-        activeTab: 0,
-        zoomLevel: 100,
-        findOpen: false,
-        openedUrls: [],
-        inkIds: [],
-        pendingActions: 0,
-        dispatchedActions: 0,
-        targetEpoch: 1,
-      }
+      state = initial()
     },
     snapshot() {
       return { ...state, openedUrls: [...state.openedUrls], inkIds: [...state.inkIds] }
@@ -256,6 +242,14 @@ export async function connectFixturePractice(binaryPath, locale = 'en') {
   }
 }
 
+const screenLabels = (raw) =>
+  raw.map((item, idx) => ({
+    text: item.text,
+    role: item.role,
+    rect: { x: 20 + idx * 100, y: 20, width: 80, height: 28 },
+    windowId: 1,
+  }))
+
 async function runScenarioOnce(scenarioId, harness, { mode, modelDelayMs }) {
   harness.reset()
   const start = process.hrtime.bigint()
@@ -324,12 +318,7 @@ async function runScenarioOnce(scenarioId, harness, { mode, modelDelayMs }) {
     case 'label-click-save': {
       const intent = parseInstantCommand('click Save')
       const raw = harness.readLabels()
-      const labels = raw.map((item, idx) => ({
-        text: item.text,
-        role: item.role,
-        rect: { x: 20 + idx * 100, y: 20, width: 80, height: 28 },
-        windowId: 1,
-      }))
+      const labels = screenLabels(raw)
       const match =
         intent?.kind === 'click_label'
           ? matchExactLabel(labels, intent.query, { quoted: intent.quoted })
@@ -352,12 +341,7 @@ async function runScenarioOnce(scenarioId, harness, { mode, modelDelayMs }) {
     case 'label-click-ambiguous': {
       await harness.setDuplicateSave(true)
       const raw = harness.readLabels()
-      const labels = raw.map((item, idx) => ({
-        text: item.text,
-        role: item.role,
-        rect: { x: 20 + idx * 100, y: 20, width: 80, height: 28 },
-        windowId: 1,
-      }))
+      const labels = screenLabels(raw)
       const match = matchExactLabel(labels, 'Save')
 
       marks.intentAt = mark()
@@ -370,12 +354,7 @@ async function runScenarioOnce(scenarioId, harness, { mode, modelDelayMs }) {
     }
     case 'label-stale': {
       const raw = harness.readLabels()
-      const labels = raw.map((item, idx) => ({
-        text: item.text,
-        role: item.role,
-        rect: { x: 20 + idx * 100, y: 20, width: 80, height: 28 },
-        windowId: 1,
-      }))
+      const labels = screenLabels(raw)
       const match = matchExactLabel(labels, 'Save')
 
       marks.intentAt = mark()
@@ -435,27 +414,9 @@ async function runScenarioOnce(scenarioId, harness, { mode, modelDelayMs }) {
       ok = corrected.ok && corrected.dispatched === 1 && corrected.pending === 0
       break
     }
-    case 'verify-save-ok': {
-      const matches = harness.readLabels().filter((item) => item.text === 'Save')
-
-      marks.intentAt = mark()
-      marks.approvedAt = mark()
-      marks.dispatchAt = mark()
-      const clicked = await harness.clickSave(matches[0].epoch)
-      const evidence = {
-        captureOk: true,
-        treeTexts: ['Save', clicked.status ?? harness.snapshot().status],
-      }
-      const step = checkStepExpectation(evidence, { kind: 'tree_text', text: 'Saved' })
-      const goal = evaluateGoalLocal('Save document', evidence, step.result)
-
-      marks.effectAt = mark()
-      ok = goal.verdict === 'complete'
-      if (!ok) error = goal.code ?? 'verify_unconfirmed'
-      break
-    }
+    case 'verify-save-ok':
     case 'verify-save-fake': {
-      await harness.setSilentSave(true)
+      if (scenarioId === 'verify-save-fake') await harness.setSilentSave(true)
       const matches = harness.readLabels().filter((item) => item.text === 'Save')
 
       marks.intentAt = mark()

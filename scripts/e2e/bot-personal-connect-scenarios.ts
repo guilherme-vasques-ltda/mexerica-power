@@ -2,7 +2,7 @@
 // connected, while the chat stays open and after switching away and back, with no reload.
 import { agentLog } from './agent-log.ts'
 import { client, must } from './binding-access-scenarios.ts'
-import { inDatabase } from './personal-credential-scenarios.ts'
+import { inDatabase } from './database.ts'
 import { artifacts, until } from './processes.ts'
 import { send } from './ui.ts'
 
@@ -35,7 +35,7 @@ async function shoot(page: Page, name: string) {
 /** What the sign-in's deep link leaves behind: the grant stored, and the app told. */
 function connect(page: Page, stack: Stack, userId: string) {
   inDatabase(
-    stack,
+    stack.mongoUri,
     `await db.collection('personal_credentials').insertOne({
       userId: process.argv[2], provider: 'gmail', providerUserId: 'e2e-bot-gmail',
       login: process.argv[4], teamId: process.argv[3], encryptedRefreshToken: null,
@@ -51,7 +51,7 @@ function connect(page: Page, stack: Stack, userId: string) {
 
 function disconnect(stack: Stack) {
   inDatabase(
-    stack,
+    stack.mongoUri,
     `await db.collection('personal_credentials').deleteMany({ login: process.argv[2] })`,
     LOGIN,
   )
@@ -116,9 +116,9 @@ export const botPersonalConnectScenarios: Scenario[] = [
       )`
 
       try {
-        inDatabase(stack, others)
+        inDatabase(stack.mongoUri, others)
         inDatabase(
-          stack,
+          stack.mongoUri,
           `const bot = await db.collection('agent_conversations').findOne({ title: process.argv[2], kind: { $ne: 'channel' } })
           await db.collection('agent_conversations').updateOne(
             { kind: 'channel', agentSessionIds: [bot.sessionId], archivedAt: { $exists: false } },
@@ -135,7 +135,7 @@ export const botPersonalConnectScenarios: Scenario[] = [
         await button(page, 'Connect').waitFor()
         await shoot(page, 'bot-gmail-named-chat')
       } finally {
-        inDatabase(stack, restore)
+        inDatabase(stack.mongoUri, restore)
       }
     },
   },

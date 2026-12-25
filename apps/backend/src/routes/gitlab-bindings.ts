@@ -3,7 +3,6 @@ import crypto from 'node:crypto'
 import { Hono } from 'hono'
 import { z } from 'zod'
 
-import { requestedBindingShare } from '@/lib/byos/initial-access'
 import {
   buildAuthorizeUrl,
   getSetupRedirect,
@@ -12,6 +11,7 @@ import {
   normalizeHostUrl,
   resolveOAuthClient,
 } from '@/lib/byos/gitlab'
+import { requestedBindingShare } from '@/lib/byos/initial-access'
 import { encryptGitlabSecret } from '@/lib/byos/secrets'
 import { AppError } from '@/lib/errors'
 import { parseObjectId } from '@/lib/objectid'
@@ -23,6 +23,7 @@ import {
   requireTeamRole,
 } from '@/middleware/auth'
 import { teamByosBindings, gitlabPendingOAuth } from '@/models'
+import { registerOAuthCancel } from '@/routes/connector-oauth-shared'
 import {
   registerGitlabBindingAdminRoutes,
   registerGitlabBindingScopedRoutes,
@@ -169,20 +170,7 @@ gitlabBindingsRoutes.post(
   },
 )
 
-gitlabBindingsRoutes.delete('/start-oauth/:state', requireTeamRole('ADMINISTRATOR'), async (c) => {
-  // Allow the desktop to cancel a pending grant if the user closes the
-  // dialog before authorising in the browser. Idempotent.
-  const state = c.req.param('state')
-
-  if (!state || !/^[a-f0-9]{1,128}$/i.test(state)) {
-    throw new AppError(400, 'invalid_state', 'Invalid state token')
-  }
-  const teamId = parseObjectId(c.get('teamId'), 'teamId')
-
-  await gitlabPendingOAuth().deleteOne({ _id: state, teamId })
-
-  return c.body(null, 204)
-})
+registerOAuthCancel(gitlabBindingsRoutes, gitlabPendingOAuth)
 
 const bindingScoped = new Hono<{ Variables: GitlabBindingVariables }>()
 
