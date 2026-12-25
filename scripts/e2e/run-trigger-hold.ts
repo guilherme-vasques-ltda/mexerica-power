@@ -1,33 +1,12 @@
-// A webhook Trigger with minIntervalSeconds against a real backend, MongoDB and Redis (with the
-// Sentinel the backend requires): deliveries inside the window are kept, answered 202, and fired
-// once when the window ends. Before the change the second delivery got 429 and was lost.
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+// A webhook Trigger with minIntervalSeconds against a real backend, MongoDB and Redis: deliveries
+// inside the window are kept, answered 202, and fired once when the window ends.
 import { runOnBareBackend } from './bare-backend.ts'
-import { artifacts, freePorts, spawn, until } from './processes.ts'
+import { startRedis } from './replicas.ts'
 
 import type { Json } from './bare-backend.ts'
 
 const WINDOW_SECONDS = 8
-const REDIS_SERVER = process.env.REDIS_SERVER ?? 'redis-server'
-const REDIS_SENTINEL = process.env.REDIS_SENTINEL ?? 'redis-sentinel'
-const [redisPort, sentinelPort] = await freePorts(2)
-
-const startRedis = async () => {
-  spawn('redis', [REDIS_SERVER, '--port', String(redisPort), '--bind', '127.0.0.1', '--save', ''])
-  const sentinelConf = `${artifacts}/sentinel.conf`
-
-  await Bun.write(
-    sentinelConf,
-    `port ${String(sentinelPort)}\nbind 127.0.0.1\nsentinel monitor mymaster 127.0.0.1 ${String(redisPort)} 1\n`,
-  )
-  spawn('sentinel', [REDIS_SENTINEL, sentinelConf])
-  await until('Redis and Sentinel to answer', async () => {
-    const out = await Bun.$`printf 'PING\r\n' | nc -w 1 127.0.0.1 ${redisPort}`.text()
-    const sentinel =
-      await Bun.$`printf 'SENTINEL get-master-addr-by-name mymaster\r\n' | nc -w 1 127.0.0.1 ${sentinelPort}`.text()
-
-    return out.includes('PONG') && sentinel.includes(String(redisPort))
-  })
-}
 
 const sleep = (ms: number) => new Promise((done) => setTimeout(done, ms))
 
@@ -110,12 +89,5 @@ await runOnBareBackend(
       String(quiet.status),
     )
   },
-  async () => {
-    await startRedis()
-
-    return {
-      ATLAS_REDIS_ENABLED: 'true',
-      ATLAS_REDIS_SENTINELS: `127.0.0.1:${String(sentinelPort)}`,
-    }
-  },
+  startRedis,
 )

@@ -1,6 +1,7 @@
 // The official MCP sign-ins (MEP-1032), for the registry: each is a personal credential, so none
 // is exported; deleting a team or an account revokes them at the provider and removes them.
 import { eraseWhere } from '../official-mcp/connections'
+import { KEPT_ACCOUNTS_COLLECTION, keptAccounts } from '../official-mcp/kept-accounts'
 
 import type { TeamDataEntry } from './registry'
 
@@ -25,6 +26,14 @@ export const OFFICIAL_MCP_TEAM_DATA: TeamDataEntry[] = [
     why: 'Work in progress against another service',
     expiresWithin: '10 minutes, then a day for the sweep to revoke an unclaimed grant',
     ...erase,
+  },
+  {
+    collection: KEPT_ACCOUNTS_COLLECTION,
+    holds: 'Which of these sign-ins a conversation that left its Bot may still use (ids only)',
+    exported: false,
+    why: 'It names sign-ins that are not migrated',
+    eraseTeam: (teamId: string) => keptAccounts().deleteMany({ teamId }),
+    eraseAccount: (userId: string) => keptAccounts().deleteMany({ userId }),
   },
   {
     collection: 'mexerica_official_mcp_clients',

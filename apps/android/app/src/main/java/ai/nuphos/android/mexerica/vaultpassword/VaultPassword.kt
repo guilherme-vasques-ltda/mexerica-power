@@ -111,14 +111,23 @@ class VaultPassword(
                     Endorsement(id, VaultPasswordCrypto.endorsementMac(pair.privateKey, userId, id, key))
                 }
                 val taken = if (fresh && record != null && held != null) oldWraps(record, held, pair.publicKey, own) else null
-                val saved = asHolder(own) {
-                    routes.put(PasswordWrite(kind, kdf, salt, publicKey, sealed, record?.id, endorsements, taken))
-                }
+                val saved = save(PasswordWrite(kind, kdf, salt, publicKey, sealed, record?.id, endorsements, taken), own)
                 if (saved.publicKey != publicKey) throw Refused(Reason.MISMATCH)
                 kept.save(publicKey, pair.privateKey)
                 syncAfter(saved, pair.privateKey, own)
             } finally { pair.privateKey.fill(0); held?.fill(0) }
         } finally { own.privateKey.fill(0) }
+    }
+
+    /**
+     * Writes the record. When the write fails, the server is asked what it holds: a record with this very seal is
+     * this write, whose answer was lost, so it stands. Anything else is the failure it was.
+     */
+    private suspend fun save(write: PasswordWrite, own: Own): PasswordRecord = try { asHolder(own) { routes.put(write) } }
+    catch (e: CancellationException) { throw e } catch (e: Exception) {
+        val now = try { routes.record() } catch (c: CancellationException) { throw c } catch (_: Exception) { null }
+        if (now == null || now.sealed != write.sealed || now.publicKey != write.publicKey) throw e
+        now
     }
 
     /**

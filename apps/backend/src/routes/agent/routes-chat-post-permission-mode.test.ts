@@ -32,7 +32,9 @@ let prompted: number
 // The credential selection each turn was stored with.
 let selections: unknown[]
 
-useDb({ db: () => ({ collection: () => ({ findOne: async () => null }) }) })
+useDb({
+  db: () => ({ collection: () => ({ findOne: async () => null, updateOne: async () => {} }) }),
+})
 useAuthMiddleware({
   requireAuth: async (c: { set: (k: string, v: unknown) => void }, next: () => Promise<void>) => {
     c.set('userId', USER)

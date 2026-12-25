@@ -6,6 +6,9 @@ import { t } from '../../i18n/index.ts'
 
 import type { DashboardViewRange, NuphosDashboard, NuphosDashboardDetail } from '../schema'
 
+const POLL_MS = 2_500
+const POLL_MAX_MS = 60_000
+
 type Args = {
   teamId: string
   viewRange?: DashboardViewRange
@@ -33,6 +36,8 @@ export function useDashboardData({
   const [detail, setDetail] = useState<NuphosDashboardDetail | null>(null)
   const [detailError, setDetailError] = useState(false)
   const [loading, setLoading] = useState(false)
+  // Polls that failed in a row. Each one arms the next, later each time.
+  const [failedPolls, setFailedPolls] = useState(0)
   const loadSeq = useRef(0)
   const viewKey = JSON.stringify([teamId, selectedId, viewRange])
   const viewKeyRef = useRef(viewKey)
@@ -134,16 +139,20 @@ export function useDashboardData({
           return
         setDetail(d)
         setDetailError(false)
+        setFailedPolls(0)
         onCount?.(d.panels.length)
       } catch (err) {
         if (
           seq === loadSeq.current &&
           selectedIdRef.current === id &&
-          viewKeyRef.current === viewKey &&
-          !opts?.silent
+          viewKeyRef.current === viewKey
         ) {
-          toast.apiError(t('Could not load dashboard'), err)
-          setDetailError(true)
+          if (!opts?.silent) {
+            toast.apiError(t('Could not load dashboard'), err)
+            setDetailError(true)
+          }
+          // Without a new detail to draw, nothing else asks again.
+          setFailedPolls((n) => n + 1)
         }
       } finally {
         if (
@@ -192,12 +201,13 @@ export function useDashboardData({
     const anyRunning = detail.panels.some((p) => p.currentSnapshot?.status === 'running')
 
     if (!anyRunning) return
-    const timer = setTimeout(() => {
-      void loadDetail(selectedId, { silent: true })
-    }, 2_500)
+    const timer = setTimeout(
+      () => void loadDetail(selectedId, { silent: true }),
+      Math.min(POLL_MS * 2 ** failedPolls, POLL_MAX_MS),
+    )
 
     return () => clearTimeout(timer)
-  }, [detail, selectedId, loadDetail])
+  }, [detail, selectedId, loadDetail, failedPolls])
 
   return {
     dashboards,

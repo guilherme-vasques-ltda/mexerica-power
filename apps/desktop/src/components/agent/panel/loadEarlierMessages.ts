@@ -12,7 +12,11 @@ type LoadEarlierCtx = Pick<PanelCtx, 'setTabs' | 'tabsRef' | 'teamId'>
 // Prepend the previous page of a tail-loaded conversation (scroll-up paging).
 // historyBaseIndex walks down toward 0 as pages arrive; the double-check
 // against `before` drops a stale response if two triggers raced.
-export async function runLoadEarlierMessages(ctx: LoadEarlierCtx, tabId: string) {
+export async function runLoadEarlierMessages(
+  ctx: LoadEarlierCtx,
+  tabId: string,
+  limit = EARLIER_MESSAGES_PAGE_SIZE,
+) {
   const { setTabs, tabsRef, teamId } = ctx
   const tab = tabsRef.current.find((t) => t.id === tabId)
 
@@ -22,11 +26,7 @@ export async function runLoadEarlierMessages(ctx: LoadEarlierCtx, tabId: string)
   if (before <= 0 || tab.loadingEarlier) return
   setTabs((prev) => prev.map((t) => (t.id === tabId ? { ...t, loadingEarlier: true } : t)))
   try {
-    const page = await api.agentGetConversationMessages(
-      tab.sessionId,
-      { before, limit: EARLIER_MESSAGES_PAGE_SIZE },
-      teamId,
-    )
+    const page = await api.agentGetConversationMessages(tab.sessionId, { before, limit }, teamId)
     const earlier = finalizeIncompleteTools(
       fromPersistedMessages(page.messages),
       INTERRUPTED_TOOL_MESSAGE,

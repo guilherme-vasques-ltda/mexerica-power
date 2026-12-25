@@ -64,6 +64,7 @@ useAutoModeStore({
 useDb({
   db: () => ({
     collection: () => ({
+      updateOne: () => Promise.resolve(),
       find: () => {
         const cursor = {
           toArray: () =>

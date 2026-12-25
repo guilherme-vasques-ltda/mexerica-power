@@ -44,6 +44,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -95,6 +96,8 @@ fun MexericaPeoplePage(
     var query by remember(api) { mutableStateOf("") }
     var notice by remember(api) { mutableStateOf<String?>(null) }
     var selectedId by remember(api) { mutableStateOf<String?>(null) }
+    // The history line being typed for each contact: the list and the editor do not drop it.
+    val typedLines = remember(api) { mutableStateMapOf<String, String>() }
     var creating by remember(api) { mutableStateOf(false) }
     var editing by remember(api) { mutableStateOf<PersonalPerson?>(null) }
     val listState = rememberLazyListState()
@@ -174,11 +177,13 @@ fun MexericaPeoplePage(
             busy = busy,
             onBack = { selectedId = null },
             onEdit = { editing = opened },
-            onAddHistory = { draft ->
+            historyDraft = typedLines[opened.id].orEmpty(),
+            onHistoryDraft = { typedLines[opened.id] = it },
+            onAddHistory = { text ->
                 busy = true
                 try {
                     try {
-                        api.addHistory(opened, draft, caps)
+                        api.addHistory(opened, text, caps)
                     } catch (_: PeopleError.Conflict) {
                         val updated = refreshSnapshotQuietly() ?: return@PersonDetailPage PersonWriteOutcome.Failed(saveErrorText)
                         return@PersonDetailPage PersonWriteOutcome.Conflict(updated.firstOrNull { it.id == opened.id })
@@ -366,13 +371,13 @@ private fun PersonDetailPage(
     busy: Boolean,
     onBack: () -> Unit,
     onEdit: () -> Unit,
-    onAddHistory: suspend (draft: HistoryDraft) -> PersonWriteOutcome,
+    historyDraft: String,
+    onHistoryDraft: (String) -> Unit,
+    onAddHistory: suspend (text: String) -> PersonWriteOutcome,
     onOpenConversation: (String) -> Unit,
     onDelete: suspend (opId: String) -> PersonWriteOutcome,
 ) {
     val scope = rememberCoroutineScope()
-    var historyDraft by remember(person.id) { mutableStateOf("") }
-    var pendingHistory by remember(person.id) { mutableStateOf<HistoryDraft?>(null) }
     var detailError by remember(person.id) { mutableStateOf<String?>(null) }
     var confirmDelete by remember { mutableStateOf(false) }
 
@@ -432,7 +437,7 @@ private fun PersonDetailPage(
                                 OutlinedTextField(
                                     enabled = !busy,
                                     value = historyDraft,
-                                    onValueChange = { historyDraft = it },
+                                    onValueChange = onHistoryDraft,
                                     placeholder = { Text(stringResource(R.string.mexerica_people_add_history)) },
                                     isError = historyOver,
                                     singleLine = true,
@@ -440,19 +445,14 @@ private fun PersonDetailPage(
                                 )
                                 Button(
                                     onClick = {
-                                        val draft = pendingHistory?.takeIf { it.entry.text == historyDraft.trim() }
-                                            ?: HistoryDraft(historyDraft)
-                                        pendingHistory = draft
                                         detailError = null
                                         scope.launch {
-                                            when (val outcome = onAddHistory(draft)) {
+                                            when (val outcome = onAddHistory(historyDraft)) {
                                                 PersonWriteOutcome.Saved -> {
-                                                    if (historyDraft.trim() == draft.entry.text) historyDraft = ""
-                                                    pendingHistory = null
+                                                    onHistoryDraft("")
                                                     detailError = null
                                                 }
                                                 is PersonWriteOutcome.Conflict -> {
-                                                    pendingHistory = null
                                                     detailError = historyConflictText
                                                 }
                                                 is PersonWriteOutcome.Failed -> {

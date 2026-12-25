@@ -1759,6 +1759,13 @@ class ChatSession(
                         runCatching { readDetail(token, teamId, sessionId) }.getOrNull()?.let { adoptMessages(it.messages, it.messagesFirstIndex ?: 0) }
                         return TurnResult.Failed(Words(R.string.convtext_task_reloaded), definiteRejection = true)
                     }
+                    // A restart answers so for longer than one try: a run already followed waits as for any lost connection.
+                    isNative && (accepted || options.explicitResume) && conflict is AgentChatApi.Conflict.Other && err.code in GATEWAY && reconnects < 20 -> {
+                        reconnects += 1
+                        phaseLabel = Words(R.string.convtext_phase_reconnecting)
+                        delay(backoff(reconnects, 0.5, 3.0).toLong())
+                        continue
+                    }
                     conflict is AgentChatApi.Conflict.Other && reconnects == 0 && err.code in GATEWAY && gatewayRetries < 3 -> {
                         gatewayRetries += 1
                         delay(backoff(gatewayRetries, 0.7, 5.0).toLong())

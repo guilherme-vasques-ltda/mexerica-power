@@ -97,6 +97,10 @@ const AGENT_DENIED: [RegExp, RegExp][] = [
   [/^(PUT|DELETE)$/, /^\/(slack|lark)\/user-mappings(\/|$)/],
   [/^POST$/, /^\/lark\/pair-code\/?$/],
   [/^POST$/, /^\/teams\/[^/]+\/(slack|discord)-installations\/start-(oauth|link)\/?$/],
+  // Installing or removing a chat app, choosing its Discord channels, and adding, testing,
+  // changing or deleting a database connection are a team admin's call, in the app.
+  [/^(POST|PUT|PATCH|DELETE)$/, /^\/teams\/[^/]+\/(slack|lark|discord)-installations(\/|$)/],
+  [/^(POST|PATCH|DELETE)$/, /^\/teams\/[^/]+\/database-connections(\/[^/]+)?(\/test)?\/?$/],
   // A linked PR's review watch caps the Bot's own automatic fixes: the person's switch.
   [/^PATCH$/, /^\/agent\/conversations\/[^/]+\/resources\/[^/]+\/watch\/?$/],
   [/^POST$/, /^\/agent\/bot-imports\/(preview|[^/]+\/apply)\/?$/],
@@ -148,7 +152,7 @@ export function cliTokenDenied(
   if (hit(SESSION_ONLY))
     return 'Sign in on your Mexerica server to do this; a CLI token or agent run cannot.'
   if (cliToken.kind !== 'personal' && hit(AGENT_DENIED)) {
-    return 'A bot or job cannot manage the account, its tokens, computers, agents, vault, team membership, billing, linked chat accounts and channels, instance shells, a Bot’s face and instructions or who a conversation or connection is shared with, or answer its person’s questions, tool approvals, permission requests and credential choices.'
+    return 'A bot or job cannot manage the account, its tokens, computers, agents, vault, team membership, billing, linked chat accounts, apps and channels, database connections, instance shells, a Bot’s face and instructions or who a conversation or connection is shared with, or answer its person’s questions, tool approvals, permission requests and credential choices.'
   }
   if (cliToken.kind === 'run' && hit(RUN_DENIED)) {
     return 'A task reacts with message_react, as itself.'
