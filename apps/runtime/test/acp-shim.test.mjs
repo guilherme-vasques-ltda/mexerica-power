@@ -696,7 +696,8 @@ test('a warmed cursor agent that cannot take the session is restarted under it',
     async ({ call, children }) => {
       await call('initialize', { protocolVersion: 1 })
       // A working directory it cannot enter: the handoff fails.
-      const { seen } = (await call('session/new', session('Be Nuphos.'))).result
+      const cwd = '/no-such-workspace'
+      const { seen } = (await call('session/new', { ...session('Be Nuphos.'), cwd })).result
 
       assert.equal(children.length, 2)
       assert.match(seen.env.HOME, /\.mexerica\/session-homes\/[0-9a-f]{64}$/)

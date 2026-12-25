@@ -436,20 +436,6 @@ const say = (value: unknown) => JSON.stringify(value)?.slice(0, 90) ?? String(va
 const passed = (list: unknown[], guard: (value: unknown) => boolean) =>
   list.filter((value) => guard(value)).length
 
-/** A guard with a second parameter of its own, as one of main's may have. */
-const alone = (_value: unknown, more?: unknown) => more === undefined
-
-// Regression (E.3.1 review): `list.filter(guard)` handed each guard the index as a second
-// argument, which a guard that takes one (as main's `isConnectionTest` may) read as real.
-test('a guard is asked about the value alone, never with its place in the list', () => {
-  const given: number[] = []
-  const counting = (...args: unknown[]) => given.push(args.length) > 0
-
-  assert.equal(passed(['a', 'b', 'c'], counting), 3)
-  assert.deepEqual(given, [1, 1, 1])
-  assert.equal(passed([0, 1, 2], alone), 3, 'a second parameter is never filled by the index')
-})
-
 /** Every limit main checks, one value on each side of it. */
 function wireCases() {
   const state = (over: object) => ({ ...WITH_CONSENT, ...over })

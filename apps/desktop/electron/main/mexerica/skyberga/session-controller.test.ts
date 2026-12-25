@@ -1565,8 +1565,17 @@ async function lockedRun(c: LockCase, decision: 'approve' | 'deny' = 'deny') {
       : aimed,
   )
 
+  const progress = { ended: false }
+  const end = () => {
+    progress.ended = true
+  }
+
+  work.then(end, end)
   await flush()
   await flush()
+  // A busy machine takes more turns of the event loop to reach the card.
+  while (!progress.ended && ctl.controller.snapshot(owner)?.state !== 'awaiting_approval')
+    await flush()
   const snapshot = ctl.controller.snapshot(owner)
 
   if (snapshot?.state === 'awaiting_approval')

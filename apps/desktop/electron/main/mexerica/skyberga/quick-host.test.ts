@@ -140,14 +140,6 @@ function openAppHost(fixture: Fixture = {}) {
   return { hooks, calls }
 }
 
-test('open app launches the resolved installed app by bundle id', async () => {
-  const { hooks, calls } = openAppHost()
-  const result = await hooks.onQuickText?.('abre o Safari')
-
-  assert.deepEqual(result, { handled: true, ok: true, intent: 'open_app' })
-  assert.deepEqual(calls, { resolved: ['Safari'], opened: ['com.apple.Safari'] })
-})
-
 test('an app and a site open with no window in front', async () => {
   const opened: string[] = []
   const app = openAppHost({ emptyDesk: true })

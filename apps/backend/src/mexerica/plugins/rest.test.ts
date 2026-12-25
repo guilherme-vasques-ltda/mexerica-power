@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { describe, expect, test } from 'bun:test'
+import { describe, expect, jest, test } from 'bun:test'
 
 import { Ambiguous, Mismatch, Rejected } from './adapter'
 import { createRestAdapters } from './rest'
@@ -161,13 +161,20 @@ describe('REST adapter safety', () => {
       return new Promise<Response>(() => {})
     })
 
-    expect(await h.capy.launch(capyTarget, token, 'task', 'req')).toEqual({
-      id: '',
-      status: 'unknown',
-    })
+    jest.useFakeTimers()
+    try {
+      const launched = h.capy.launch(capyTarget, token, 'task', 'req')
+
+      jest.advanceTimersByTime(14_999)
+      expect(signal?.aborted).toBe(false)
+      jest.advanceTimersByTime(1)
+      expect(await launched).toEqual({ id: '', status: 'unknown' })
+    } finally {
+      jest.useRealTimers()
+    }
     expect(signal?.aborted).toBe(true)
     expect(calls).toBe(1)
-  }, 17_000)
+  })
 })
 
 describe('Capy REST', () => {

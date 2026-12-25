@@ -432,7 +432,10 @@ test('keyboard focus opens token and quota details and permissions remain select
         target.focus()
       })
       assert.match(document.querySelector('[data-base-ui-portal]')?.textContent ?? '', detail)
-      await act(async () => target.blur())
+      await act(async () => {
+        target.blur()
+        await new Promise((resolve) => setTimeout(resolve, 300))
+      })
     }
     await act(async () =>
       host.querySelector<HTMLButtonElement>('[aria-label="Authorization mode"]')?.click(),

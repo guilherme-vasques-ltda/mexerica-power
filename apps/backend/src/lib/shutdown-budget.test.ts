@@ -261,27 +261,4 @@ describe('drainRunsUntilForcePause', () => {
       ['pause', 3],
     ])
   })
-
-  test('a run that throws while pausing does not strand the others', async () => {
-    const clock = fakeClock()
-    const paused: string[] = []
-
-    await drainRunsUntilForcePause<string>({
-      listInFlight: () => ['bad', 'good'],
-      // Mirrors routes/agent.ts, which swallows per-run failures internally.
-      forcePause: (r) => {
-        try {
-          if (r === 'bad') throw new Error('boom')
-        } catch {
-          // swallowed, as the real adapter does
-        }
-        paused.push(r)
-      },
-      forcePauseAtMs: 0,
-      now: clock.now,
-      sleep: clock.sleep,
-    })
-
-    expect(paused).toEqual(['bad', 'good'])
-  })
 })

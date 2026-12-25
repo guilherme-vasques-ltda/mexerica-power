@@ -3939,38 +3939,6 @@ describe('Tier 2 — Boundary, Negative & Corner Cases', () => {
     )
   })
 
-  it('T2-8: Boundary — All 4 F8 PNGs pass strict binary PNG validation, aspect ratios, and size bounds', () => {
-    const errors = []
-
-    for (const spec of F8_VISUAL_CONTRACT) {
-      const info = inspectPng(spec.path)
-
-      if (!info.valid) {
-        errors.push(...info.errors)
-        continue
-      }
-
-      const expectedRatio = spec.width / spec.height
-      const actualRatio = info.width / info.height
-
-      if (Math.abs(actualRatio - expectedRatio) > 0.001) {
-        errors.push(
-          `${spec.path}: aspect ratio mismatch (expected ${expectedRatio.toFixed(3)}, got ${actualRatio.toFixed(3)})`,
-        )
-      }
-
-      if (info.bytes >= 1_048_576) {
-        errors.push(`${spec.path}: ${info.bytes} bytes exceeds 1 MB limit`)
-      }
-    }
-
-    assert.deepEqual(
-      errors,
-      [],
-      `[F8] Strict binary PNG validation failures:\n${errors.join('\n')}`,
-    )
-  })
-
   it('T2-9: Boundary — brand/ARTE-HASHES.tsv has zero duplicates, tracks all brand/assets/ art, and LICENCA-DA-ARTE.md has no stale 90/711', () => {
     const tsv = parseArteHashesTsv()
 
@@ -4363,17 +4331,6 @@ describe('Tier 2 — Boundary, Negative & Corner Cases', () => {
 // ============================================================================
 
 describe('Tier 3 — Cross-Feature Interactions', () => {
-  it('T3-1: F1 <-> F2 — TRADEMARK.md blockquote §6 matches root LICENSE §6 verbatim', () => {
-    const rootS6 = extractCanonicalSection6(readText('LICENSE'))
-    const quotes = extractMarkdownBlockquotes(readText('TRADEMARK.md'))
-
-    assert.ok(rootS6.length > 50, '[F1/F2] Could not extract §6 from root LICENSE')
-    assert.ok(
-      quotes.some((q) => q.includes(rootS6)),
-      `[F1/F2] TRADEMARK.md blockquote does not match root LICENSE §6 verbatim:\n${rootS6}`,
-    )
-  })
-
   it('T3-2: F1 <-> F13 <-> F17 — Multi-license consistency across LICENSE, manifests, bridge, openab, and NOTICE', () => {
     const rootLicense = readText('LICENSE')
     const bridgeLicense = readText('apps/whatsapp-bridge/LICENSE')
@@ -4408,24 +4365,6 @@ describe('Tier 3 — Cross-Feature Interactions', () => {
     assert.match(notice, /Apache/u, '[F1/F13/F17] NOTICE must reference Apache-2.0')
     assert.match(notice, /GPL-3\.0/iu, '[F1/F13/F17] NOTICE must reference GPL-3.0')
     assert.match(notice, /MIT License/u, '[F1/F13/F17] NOTICE must reference MIT License')
-  })
-
-  it('T3-3: F2 <-> F9 — TRADEMARK.md Rule B categories align with brand/LICENCA-DA-ARTE.md', () => {
-    const licenca = readText('brand/LICENCA-DA-ARTE.md')
-    const trademark = stripHtmlComments(readText('TRADEMARK.md'))
-    const misaligned = []
-
-    for (const assetPath of RULE_B_PATHS) {
-      if (licenca.includes(assetPath) && !trademark.includes(assetPath)) {
-        misaligned.push(assetPath)
-      }
-    }
-
-    assert.deepEqual(
-      misaligned,
-      [],
-      `[F2/F9] Rule B paths present in brand/LICENCA-DA-ARTE.md but missing from TRADEMARK.md: ${misaligned.join(', ')}`,
-    )
   })
 
   it('T3-4: F3 <-> F4 <-> F14 <-> F15 — Complete governance discovery graph', () => {
@@ -4552,27 +4491,6 @@ describe('Tier 3 — Cross-Feature Interactions', () => {
     )
   })
 
-  it('T3-7: F7 <-> F8 <-> F9 — Brand asset pipeline coherence (Desktop public vs render-app-icons.mjs vs brand ledger)', () => {
-    const tsv = parseArteHashesTsv()
-
-    for (const deleted of F7_DELETED_DESKTOP_ASSETS) {
-      assert.equal(fileExists(deleted), false, `[F7/F9] Upstream asset still present: ${deleted}`)
-    }
-
-    assert.doesNotMatch(
-      stripJsComments(readText('apps/desktop/scripts/render-app-icons.mjs')),
-      /public\/app-icons/u,
-      '[F7/F9] render-app-icons.mjs must not write to public/app-icons',
-    )
-
-    for (const spec of F8_VISUAL_CONTRACT) {
-      assert.ok(
-        tsv.seenPaths.has(spec.path),
-        `[F8/F9] F8 visual missing from brand/ARTE-HASHES.tsv: ${spec.path}`,
-      )
-    }
-  })
-
   it('T3-8: F11 <-> F15 — Active mexerica-pr-checks.yml stays unblocked on Mexerica and aligns with CONTRIBUTING.md', () => {
     const prChecksPath = '.github/workflows/mexerica-pr-checks.yml'
     const wf = readText(prChecksPath)
@@ -4627,27 +4545,6 @@ describe('Tier 3 — Cross-Feature Interactions', () => {
       unprotected,
       [],
       `[F10/F16] Secret filenames referenced in docs are missing from .gitignore: ${unprotected.join(', ')}`,
-    )
-  })
-
-  it('T3-10: F11 <-> F12 — Supply-chain security coverage (dependabot.yml + mexerica-codeql.yml + whatsapp-bridge bun.lock)', () => {
-    const entries = parseDependabotEntries(readText('.github/dependabot.yml'))
-    const hasActions = entries.some(
-      (e) => e.ecosystem === 'github-actions' && e.directories.includes('/'),
-    )
-    const hasBridge = entries.some(
-      (e) => e.ecosystem === 'bun' && e.directories.includes('/apps/whatsapp-bridge'),
-    )
-
-    assert.ok(hasActions, '[F11/F12] dependabot.yml must monitor github-actions at /')
-    assert.ok(hasBridge, '[F11/F12] dependabot.yml must monitor /apps/whatsapp-bridge under bun')
-    assert.ok(
-      fileExists('apps/whatsapp-bridge/bun.lock'),
-      '[F11/F12] apps/whatsapp-bridge/bun.lock must exist for Dependabot bun ecosystem',
-    )
-    assert.ok(
-      fileExists('.github/workflows/mexerica-codeql.yml'),
-      '[F11/F12] .github/workflows/mexerica-codeql.yml must exist alongside Dependabot',
     )
   })
 

@@ -271,9 +271,12 @@ const flockBinary = ['/usr/bin/flock', '/opt/homebrew/bin/flock'].find((path) =>
 
 /** Hold the sync lock from outside, the way a run in its critical section would. */
 function holdSyncLock(claude, seconds) {
-  const holder = spawn(flockBinary, [join(claude, '.skills-sync.lock'), 'sleep', String(seconds)], {
-    stdio: 'ignore',
-  })
+  // Without `-o` the sleep inherits the lock and keeps it after its parent is killed.
+  const holder = spawn(
+    flockBinary,
+    ['-o', join(claude, '.skills-sync.lock'), 'sleep', String(seconds)],
+    { stdio: 'ignore' },
+  )
 
   return {
     release: () => holder.kill('SIGKILL'),

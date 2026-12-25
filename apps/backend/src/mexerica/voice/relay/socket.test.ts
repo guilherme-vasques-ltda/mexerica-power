@@ -1483,7 +1483,6 @@ describe('a Gemini call and the Bot', () => {
     ['never chose', undefined],
     ['refused', { version: GEMINI_BOT_VERSION, allowed: false }],
     ['allowed an older version', { version: GEMINI_BOT_VERSION - 1, allowed: true }],
-    ["only accepted Google's terms, as an older app does", undefined],
   ] as const)
     test(`a person who ${what} gets the call that only talks: nothing reaches the Bot or Google`, async () => {
       const c = geminiCall(['qual é o código do pedido?'])

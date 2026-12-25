@@ -3,12 +3,15 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
 import { fakeMac, fakeSession } from './fake-mac.ts'
+import { jumpClock } from '../../../../test-fixtures/clock/jump-clock.ts'
 import { stepsLeft } from './step-left.ts'
 import { readWorkSteps } from './work-step.ts'
 
 import type { FakeMac } from './fake-mac.ts'
 import type { Hold } from './hold.ts'
 import type { StepReport, WorkReport } from './step-work.ts'
+
+jumpClock()
 
 const site = { action: 'open_url', url: 'https://lab.test/form' }
 const type = (label: string, text: string) => ({ action: 'type', role: 'AXTextField', label, text })

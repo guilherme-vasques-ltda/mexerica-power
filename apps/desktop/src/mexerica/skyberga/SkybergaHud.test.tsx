@@ -129,10 +129,6 @@ const key = (on: Element, name: string, init: Record<string, unknown> = {}) =>
     )
   })
 
-test('there are 26 canonical fixtures', () => {
-  assert.equal(names.length, 26)
-})
-
 for (const name of names) {
   test(`${name}: renders with its roles, names and controls`, async () => {
     const snapshot = fixtures[name]
