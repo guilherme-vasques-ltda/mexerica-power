@@ -110,6 +110,8 @@ export async function claimBotAvatar(
   sessionId: string,
   avatar: string,
   actorId: string,
+  /** Whether its owner asked in the signed-in app; the route always says. */
+  madeByOwner?: boolean,
 ): Promise<boolean> {
   const result = await agentConversations().updateOne(
     {
@@ -121,7 +123,8 @@ export async function claimBotAvatar(
     },
     // `botGreeting`: its first chat opens with a word from it, not blank (`greetFromTask`).
     {
-      $set: { avatar, botGreeting: 'pending' },
+      $set: { avatar, botGreeting: 'pending', ...(madeByOwner ? { madeByOwner: true } : {}) },
+      ...(madeByOwner === false ? { $unset: { madeByOwner: '' } } : {}),
       $push: botChanged({ actorId, via: 'make_bot' }, avatar),
     },
   )

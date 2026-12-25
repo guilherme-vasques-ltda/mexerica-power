@@ -69,7 +69,8 @@ export function OneTimeChecksPanel({ teamId, userId, conversations, onOpenConver
         {t('Loading…')}
       </p>
     )
-  if (query.isError)
+  // A failed refresh does not take the form, and what was typed, away.
+  if (query.data === undefined || (query.isError && !creating))
     return (
       <div className="px-5 py-6">
         <Button variant="secondary" size="sm" onClick={() => void query.refetch()}>

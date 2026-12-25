@@ -302,7 +302,9 @@ export async function launchQueuedChatTurn(
     method: 'QUEUED',
     chatSpan,
   }
-  const run = createAgentRun(conversation.userId, sessionId, chat.streamId, runTrace)
+  const run = createAgentRun(conversation.userId, sessionId, chat.streamId, runTrace, {
+    humanTurn: true,
+  })
 
   logEvent('info', 'agent.chat.queued_turn_start', {
     request_id: requestId,

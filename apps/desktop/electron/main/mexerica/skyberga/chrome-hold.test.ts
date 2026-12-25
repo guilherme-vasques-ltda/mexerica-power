@@ -1,19 +1,39 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import assert from 'node:assert/strict'
-import { test } from 'node:test'
-import { setTimeout as wait } from 'node:timers/promises'
+import { beforeEach, mock, test } from 'node:test'
 
 import { createChromeHold } from './chrome-hold.ts'
+
+// The clock only moves when a test moves it, so a slow machine changes nothing here.
+beforeEach(() => {
+  mock.timers.reset()
+  mock.timers.enable({ apis: ['setTimeout', 'setInterval'] })
+})
+
+/** For the answers of the server: over once the clock has moved this much. */
+const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms))
+
+/** Moves the clock, letting what each moment set off run before the next one. */
+async function pass(ms: number, step = 1) {
+  for (let moved = 0; moved <= ms; moved += step) {
+    if (moved) mock.timers.tick(step)
+    await new Promise((resolve) => setImmediate(resolve))
+  }
+}
 
 type Body = { state: string; conversationId: string; pauseId: string }
 
 function rig(answer: (state: string) => Promise<unknown>, renewMs?: number) {
   const sent: string[] = []
+  const turns: number[] = []
   let grant: { conversationId: string; sessionId: string } | null = null
   let tell = () => {}
   const hold = createChromeHold(
     (async (method: string, route: string, body: Body) => {
-      assert.equal(`${method} ${route}`, 'PUT /mexerica-chrome/hold')
+      const [path, turn] = route.split('?turn=')
+
+      assert.equal(`${method} ${path}`, 'PUT /mexerica-chrome/hold')
+      turns.push(Number(turn))
       assert.deepEqual(Object.keys(body).sort(), ['conversationId', 'pauseId', 'state'])
       sent.push(`${body.state} ${body.conversationId} ${body.pauseId}`)
 
@@ -36,7 +56,7 @@ function rig(answer: (state: string) => Promise<unknown>, renewMs?: number) {
 
   session('a')
 
-  return { hold, sent, session }
+  return { hold, sent, turns, session }
 }
 
 test('a pause holds Chrome for the conversation of the session, and continuing lets it go', async () => {
@@ -44,7 +64,7 @@ test('a pause holds Chrome for the conversation of the session, and continuing l
 
   await hold.stop()
   hold.go()
-  await wait(5)
+  await pass(5)
   assert.deepEqual(sent, ['paused chat-a a', 'running chat-a a'])
 })
 
@@ -59,27 +79,79 @@ test('it says so when Chrome did not confirm the stop, and still lets go later',
 
     await assert.rejects(hold.stop())
     hold.go()
-    await wait(5)
+    await pass(5)
     assert.deepEqual(sent, ['paused chat-a a', 'running chat-a a'])
   }
 })
 
 test('a long pause is renewed, and a slow renewal never lands after the release', async () => {
   const landed: string[] = []
-  const { hold } = rig(async (state) => {
-    if (landed.length > 0 && state === 'paused') await wait(30)
+  // As slow as the app lets a request be before it gives up.
+  const { hold, sent } = rig(async (state) => {
+    if (landed.length > 0 && state === 'paused') await wait(5000)
     landed.push(state)
 
     return { stopped: true }
-  }, 10)
+  })
 
   await hold.stop()
-  await wait(60)
+  await pass(61_000, 500)
+  assert.equal(sent.length, 4)
+  assert.deepEqual(landed, ['paused', 'paused', 'paused'])
   hold.go()
-  await wait(120)
-  assert.ok(landed.filter((state) => state === 'paused').length >= 2)
-  assert.equal(landed.at(-1), 'running')
-  assert.equal(landed.filter((state) => state === 'running').length, 1)
+  await pass(3500, 500)
+  assert.deepEqual(landed, ['paused', 'paused', 'paused'])
+  await pass(500, 500)
+  assert.deepEqual(landed, ['paused', 'paused', 'paused', 'paused', 'running'])
+  await pass(60_000, 500)
+  assert.equal(landed.length, 5)
+})
+
+test('continuing is told again when the network fails, up to three times', async () => {
+  for (const failures of [2, 9]) {
+    let failed = 0
+    const { hold, sent, turns } = rig(async (state) => {
+      if (state === 'running' && failed++ < failures) throw new Error('offline')
+
+      return { stopped: true }
+    })
+
+    await hold.stop()
+    hold.go()
+    await pass(60_000, 500)
+    assert.deepEqual(sent, ['paused chat-a a', ...Array(3).fill('running chat-a a')])
+    assert.deepEqual(turns, [1, 2, 2, 2])
+  }
+})
+
+test('a Continue that did not get through is dropped once the person pauses or stops', async () => {
+  for (const newer of ['pause', 'stop']) {
+    // The person is quicker than the first answer, or comes between two tries.
+    for (const after of [1000, 5500]) {
+      const landed: string[] = []
+      const { hold, turns, session } = rig(async (state) => {
+        if (state === 'running') {
+          await wait(5000)
+          throw new Error('no answer')
+        }
+        landed.push(state)
+
+        return { stopped: true }
+      })
+
+      await hold.stop()
+      hold.go()
+      await pass(after, 500)
+      if (newer === 'pause') void hold.stop()
+      else {
+        session(null)
+        hold.end()
+      }
+      await pass(15_000, 500)
+      assert.deepEqual(landed, ['paused', newer === 'pause' ? 'paused' : 'ended'])
+      assert.deepEqual(turns, [1, 2, 3])
+    }
+  }
 })
 
 test('the end is told once the session is over, paused before or not, and stops the renewal', async () => {
@@ -93,10 +165,10 @@ test('the end is told once the session is over, paused before or not, and stops 
     const told = sent.length
 
     assert.equal(sent.at(-1), 'ended chat-a a')
-    await wait(40)
+    await pass(40)
     hold.go()
     hold.end()
-    await wait(5)
+    await pass(5)
     assert.equal(sent.length, told)
   }
 })
@@ -109,11 +181,11 @@ test('the end does not wait for a pause going on, and no renewal follows it', as
   }, 10)
   const stopping = hold.stop()
 
-  await wait(25)
+  await pass(25)
   hold.end()
   assert.deepEqual(sent, ['paused chat-a a', 'ended chat-a a'])
+  await pass(60)
   await stopping
-  await wait(60)
   assert.equal(sent.length, 2)
 })
 
@@ -127,7 +199,7 @@ test('an end that did not get through is told again, for its own session', async
 
   hold.end()
   session('b')
-  await wait(20)
+  await pass(20)
   assert.deepEqual(sent, ['ended chat-a a', 'ended chat-a a'])
   hold.end()
   await hold.settled()
@@ -146,17 +218,16 @@ test('a pause of the next session neither waits for the old one nor takes its an
   })
   const old = assert.rejects(hold.stop())
 
-  await wait(5)
+  await pass(5)
   session(null)
   hold.end()
   session('b')
-  const begun = Date.now()
-
+  // The clock stands still, so the old answer has not come yet.
   await hold.stop()
-  assert.ok(Date.now() - begun < 40)
+  await pass(60)
   await old
   hold.go()
-  await wait(5)
+  await pass(5)
   assert.deepEqual(sent, [
     'paused chat-a a',
     'ended chat-a a',

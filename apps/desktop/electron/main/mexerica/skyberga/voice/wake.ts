@@ -131,6 +131,14 @@ export function createWakeWordGate(
 
       if (normalized.length >= 2) wakeFolded = normalized
     },
+    /** What is being asked so far, without changing anything. Null when nobody called. */
+    peek(text: string): string | null {
+      const hit = stripWakePrefix(text, wakeFolded)
+
+      if (hit.matched) return hit.stripped
+
+      return now() <= armedUntil ? text.trim() : null
+    },
     isArmed() {
       return now() <= armedUntil
     },

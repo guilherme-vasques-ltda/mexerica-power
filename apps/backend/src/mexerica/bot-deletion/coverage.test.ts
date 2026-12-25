@@ -30,6 +30,7 @@ const OWN_STEP = [
   'mexerica_private_rooms',
   'mexerica_session_recents',
   'mexerica_storage_files',
+  'mexerica_todoist_connections',
   'mexerica_whatsapp_contacts',
   'mexerica_whatsapp_inboxes',
   'mexerica_whatsapp_messages',
@@ -71,6 +72,7 @@ const STAYS: Record<string, string[]> = {
     'skill_events',
   ],
   'it is a choice or permission of the person that only lists the id of a Bot': [
+    'mexerica_composio_connection_pending',
     'mexerica_external_mcp_connections',
     'mexerica_external_mcp_keys',
     'mexerica_research_choices',

@@ -54,6 +54,8 @@ Opening a **New tab** alongside a Bot or Job chat gives access to:
 - **Screens** (_Telas_ / Designs): clickable UI screen prototypes.
 - **Monitoring** (_Monitoramento_): uptime and health checks from connected providers (Better Stack, Grafana, etc.).
 
+**Favorite an artifact (panel).** The star on an artifact's tab, or **Add to Favorites** in the tab menu, saves it with the conversation where it was made. Clicking the favorite, also after a restart, opens that conversation with the latest version beside it. File previews cannot be favorited. A favorite saved by an older version does not name its conversation: open that conversation, show the artifact and click the favorite again, or remove it.
+
 ### When the computer notifies
 
 On the computer, you are told when a Bot finishes, fails or is waiting for you, and when someone mentions you, unless the window you are using is already showing that conversation. Another conversation or the Inbox in that window, another Mexerica window or another app in front all count as not looking, so the notification appears.

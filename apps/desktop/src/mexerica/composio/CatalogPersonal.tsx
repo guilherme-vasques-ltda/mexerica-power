@@ -116,9 +116,10 @@ export function GoogleCatalogAccounts({
         teamId={teamId}
         caps={caps}
         slug={slug}
+        name={nameOf(provider)}
         keyed={false}
         busy={start.isPending}
-        onAdd={() => start.mutate({ toolkit: slug })}
+        onAdd={(bots) => start.mutate({ toolkit: slug, ...(bots ? { bots } : {}) })}
       />
       <CatalogReturn teamId={teamId} />
     </div>

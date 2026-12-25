@@ -305,6 +305,7 @@ export function createPreviewRunState(args: {
         args.sessionId,
         decision.streamId ?? randomUUID(),
         current.trace,
+        { executionId: current.executionId, humanTurn: current.humanTurn },
       )
 
       registerAgentRun(next)
