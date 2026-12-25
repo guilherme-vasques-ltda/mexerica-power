@@ -1309,6 +1309,8 @@ final class ChatSession {
         let serverTotal = (detail.messagesFirstIndex ?? 0) + detail.messages.count
         let localTotal = baseIndex + messages.count
         guard rewound || serverTotal >= localTotal, !detail.messages.isEmpty else { return }
+        // The answer went on by itself after a restart: nothing to ask for.
+        if serverTotal > localTotal, detail.messages.last?.role == .assistant, error == describeStall(Paused(reason: "shutdown", detail: nil)) { error = nil }
 
         let serverBase = detail.messagesFirstIndex ?? 0
         let adopted: [ChatMessage]
@@ -1597,6 +1599,12 @@ final class ChatSession {
                     notReadyRetries += 1
                     phaseLabel = String(localized: "Waiting for the runtime to be ready…")
                     try? await Task.sleep(for: backoff(notReadyRetries, base: 0.5, max: 3))
+                    continue
+                // A restart answers so for longer than one try: a run already followed waits as for any lost connection.
+                case .other(_, _, let code) where isNativeRuntime && (accepted || options.explicitResume) && reconnects < 20 && [502, 503, 504, 520, 521, 522, 523, 524].contains(code):
+                    reconnects += 1
+                    phaseLabel = String(localized: "Reconnecting…")
+                    try? await Task.sleep(for: backoff(reconnects, base: 0.5, max: 3))
                     continue
                 case .other(_, _, let code) where reconnects == 0 && [502, 503, 504, 520, 521, 522, 523, 524].contains(code) && gatewayRetries < 3:
                     gatewayRetries += 1
