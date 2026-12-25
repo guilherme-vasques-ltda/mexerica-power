@@ -86,8 +86,9 @@ private struct PointingChord {
         return true
     }
 
-    mutating func activate(_ now: UInt64) -> Bool {
-        guard let started, !held, now - started >= 150 * milliseconds else { return false }
+    /// `wait` is longer while a request waits: its own shortcut starts with the same keys.
+    mutating func activate(_ now: UInt64, after wait: UInt64 = 150) -> Bool {
+        guard let started, !held, now - started >= wait * milliseconds else { return false }
         held = true
         return true
     }
@@ -167,6 +168,8 @@ private final class SkybergaGuard {
     /// The executor a shared key or click cut and the helper that lets its keys go. What they had
     /// already posted can arrive late, and it is not another process taking over.
     var retired: Set<Int64> = []
+    /// The person's left button went down on the panel while a request waited for an answer.
+    var pressing = false
     var stopping: ProcessIdentity?
     var releasing: Process?
     var releaseDeadline: UInt64 = 0
@@ -285,7 +288,9 @@ private final class SkybergaGuard {
             releasing.terminate()
             releaseDeadline = UInt64.max
         }
-        if tapHealthy && !secure && pointing.activate(time) { gesture("begin") }
+        if tapHealthy && !secure && pointing.activate(time, after: phase == "awaiting_approval" ? 800 : 150) {
+            gesture("begin")
+        }
         health()
         if shutdown && stopping == nil && releasing == nil { exit(cleanupFailed ? 1 : 0) }
     }
@@ -304,6 +309,15 @@ private final class SkybergaGuard {
         return (target == 0 || target == Int64(owner)) && hudAt(input.location)
     }
 
+    /// macOS sometimes draws the pointer in a window of its own, over everything and always under the
+    /// click. Only the system's counts: a program of this person could be signalled.
+    func isPointer(_ window: [String: Any]) -> Bool {
+        guard window[kCGWindowLayer as String] as? Int == Int(CGWindowLevelForKey(.cursorWindow)),
+              let pid = window[kCGWindowOwnerPID as String] as? pid_t, pid > 1
+        else { return false }
+        return kill(pid, 0) != 0 && errno == EPERM
+    }
+
     func hudAt(_ point: CGPoint) -> Bool {
         guard let hud, hud.bounds.contains(point),
               let windows = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements],
@@ -313,12 +327,24 @@ private final class SkybergaGuard {
         for window in windows {
             guard let bounds = window[kCGWindowBounds as String] as? NSDictionary,
                   let rect = CGRect(dictionaryRepresentation: bounds),
-                  rect.contains(point)
+                  rect.contains(point), !isPointer(window)
             else { continue }
             return window[kCGWindowNumber as String] as? CGWindowID == hud.windowId &&
                 window[kCGWindowOwnerPID as String] as? pid_t == owner
         }
         return false
+    }
+
+    /// Tells main of a whole click of the person on the panel. Input another process posted never
+    /// counts, and it undoes a press that was under way. The event names the app in front, which is
+    /// not the panel's, so the window under the pointer decides.
+    func press(_ type: CGEventType, _ input: CGEvent, physical: Bool) {
+        guard type == .leftMouseDown || type == .leftMouseUp else { return }
+        let counts = physical && phase == "awaiting_approval" && hudAt(input.location)
+        if type == .leftMouseUp && pressing && counts {
+            send(scope.fields.merging(["kind": "press"]) { _, supplied in supplied })
+        }
+        pressing = type == .leftMouseDown && counts
     }
 
     func onInput(_ type: CGEventType, _ input: CGEvent) {
@@ -352,7 +378,7 @@ private final class SkybergaGuard {
         }
         if type == .flagsChanged && physical {
             if pointing.matches(input.flags, chord) {
-                if pointing.begin(time) && (phase == "acting" || phase == "awaiting_approval") {
+                if pointing.begin(time) && phase == "acting" {
                     event("takeover", "eventTap", reason: "pointing")
                 }
                 return
@@ -363,6 +389,7 @@ private final class SkybergaGuard {
             }
         }
         if type == .keyDown && !pointing.held { _ = pointing.reset() }
+        press(type, input, physical: physical)
         if physical && targetsHud(input, keyboard: keyboard) { return }
         if physical && type == .mouseMoved &&
             ["pointing", "confirming_crop", "awaiting_approval"].contains(phase) { return }
@@ -881,6 +908,8 @@ if CommandLine.arguments.dropFirst().first == "--self-test" {
     precondition(!pointing.activate(149 * milliseconds))
     precondition(pointing.activate(150 * milliseconds))
     precondition(!pointing.activate(160 * milliseconds) && pointing.reset())
+    precondition(pointing.begin(0) && !pointing.activate(799 * milliseconds, after: 800))
+    precondition(pointing.activate(800 * milliseconds, after: 800) && pointing.reset())
     precondition(!pointing.reset())
     precondition(!escape.press(0, repeated: false))
     precondition(!escape.press(100 * milliseconds, repeated: true))
