@@ -21,7 +21,14 @@ export function drivePlaceError(code: string | undefined): string | undefined {
   return code && Object.hasOwn(REFUSALS, code) ? REFUSALS[code]!() : undefined
 }
 
-export const placeErrorOf = (error: unknown) => drivePlaceError(parseAtlasError(error).code)
+/** The same for a failed request, or that no server answered it. */
+export function placeErrorOf(error: unknown) {
+  const { code } = parseAtlasError(error)
+
+  return code === 'server_unreachable'
+    ? t('Check your connection and try again.')
+    : drivePlaceError(code)
+}
 
 const PLACES: Record<Exclude<DrivePlace, 'computer'>, () => string> = {
   own: () => t('Kept in: own cloud'),
