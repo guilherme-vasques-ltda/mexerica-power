@@ -264,31 +264,59 @@ export const STATUS_LIST_STATUSES: readonly StatusListStatus[]
 export function sortStatusItems(items: readonly StatusListItem[]): StatusListItem[]
 export const statusListBlockSpec: BlockSpec<'status-list', StatusListProps>
 
-export type TaskBoardBlock = BlockEnvelope<'task-board', {
-  title: string
-  columns: { label: string; tasks: { label: string; owner?: string }[] }[]
-}>
-export type LayoutPlanBlock = BlockEnvelope<'layout-plan', {
-  title: string
-  columns: number
-  places: { label: string; symbol?: 'store' | 'fruit' | 'bread' | 'flowers' | 'coffee' | 'dairy' | 'honey' | 'seat' | 'tree' | 'door' }[]
-}>
-export type QuantityEstimateBlock = BlockEnvelope<'quantity-estimate', {
-  title: string
-  quantityLabel: string
-  groupLabel: string
-  extraLabel: string
-  resultLabel: string
-  quantity: number
-  perUnit: number
-  extraPercent: number
-  unitPrice: number
-  currency: string
-}>
-export function calculateEstimate(props: QuantityEstimateBlock['props']): { units: number; total: number }
+export type TaskBoardBlock = BlockEnvelope<
+  'task-board',
+  {
+    title: string
+    columns: { label: string; tasks: { label: string; owner?: string }[] }[]
+  }
+>
+export type LayoutPlanBlock = BlockEnvelope<
+  'layout-plan',
+  {
+    title: string
+    columns: number
+    places: {
+      label: string
+      symbol?:
+        | 'store'
+        | 'fruit'
+        | 'bread'
+        | 'flowers'
+        | 'coffee'
+        | 'dairy'
+        | 'honey'
+        | 'seat'
+        | 'tree'
+        | 'door'
+    }[]
+  }
+>
+export type QuantityEstimateBlock = BlockEnvelope<
+  'quantity-estimate',
+  {
+    title: string
+    quantityLabel: string
+    groupLabel: string
+    extraLabel: string
+    resultLabel: string
+    quantity: number
+    perUnit: number
+    extraPercent: number
+    unitPrice: number
+    currency: string
+  }
+>
+export function calculateEstimate(props: QuantityEstimateBlock['props']): {
+  units: number
+  total: number
+}
 export const taskBoardBlockSpec: BlockSpec<'task-board', TaskBoardBlock['props']>
 export const layoutPlanBlockSpec: BlockSpec<'layout-plan', LayoutPlanBlock['props']>
-export const quantityEstimateBlockSpec: BlockSpec<'quantity-estimate', QuantityEstimateBlock['props']>
+export const quantityEstimateBlockSpec: BlockSpec<
+  'quantity-estimate',
+  QuantityEstimateBlock['props']
+>
 
 export type ChatUiBlock =
   | CalloutBlock
