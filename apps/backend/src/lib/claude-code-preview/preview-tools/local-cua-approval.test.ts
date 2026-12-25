@@ -73,7 +73,7 @@ describe('approveAppForComputerUse', () => {
       'tool-output-available',
     ])
 
-    if (skybergaEnabled()) expect(frames[0]?.input).toEqual({ title: 'Screen control' })
+    if (skybergaEnabled()) expect(frames[0]?.input).toEqual({ title: 'Control the screen' })
     else expect(frames[0]).toMatchObject({ input: { title: request.message } })
     expect(frames[1]).toMatchObject({ toolCallId: card, approvalId: card })
   })
@@ -164,7 +164,7 @@ describe('approvedFirst', () => {
     ])
     expect(frames[0]?.toolName).toBe('local_exec')
     expect(frames[0]?.input).toEqual(
-      skybergaEnabled() ? { title: 'This action' } : { command: 'ls' },
+      skybergaEnabled() ? { title: 'Run this action' } : { command: 'ls' },
     )
   })
 

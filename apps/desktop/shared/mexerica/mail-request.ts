@@ -1,9 +1,16 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // The allowlisted routes and bodies of E-mail. Never takes a URL, a header or a method from IPC,
 // and never puts a value of the request in an error.
-import { MAIL_LIMITS, MESSAGE_ACTIONS } from './mail-contract.ts'
+import { MAIL_ACCESS, MAIL_LIMITS, MESSAGE_ACTIONS, SIGN_IN_PROVIDERS } from './mail-contract.ts'
 
-import type { DraftInput, MailDownload, MailEndpoint, MailOp, MailUpload } from './mail-contract.ts'
+import type {
+  DraftInput,
+  MailDownload,
+  MailEndpoint,
+  MailOp,
+  MailUpload,
+  SignInInput,
+} from './mail-contract.ts'
 
 export type MailRequest = {
   method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'
@@ -124,6 +131,7 @@ const REQUESTS: { [K in MailOp['kind']]: Builder<K> } = {
     })
   },
   removeAccount: (base, op) => write('DELETE', account(base, op.accountId)),
+  leaveSignIn: (base, op) => write('DELETE', `${account(base, op.accountId)}/sign-in`),
   folders: (base, op) => read(`${account(base, op.accountId)}/folders`),
   messages: (base, op) => {
     const query = new URLSearchParams({ folder: text(op.folder, 512, 1) })
@@ -185,6 +193,28 @@ export function mailRequest(teamId: string, op: MailOp): MailRequest {
 
   return (REQUESTS[op.kind] as (base: string, op: MailOp) => MailRequest)(base, op)
 }
+
+export function signInRequest(teamId: string, input: SignInInput, initiator: string): MailRequest {
+  if (!SIGN_IN_PROVIDERS.includes(input.provider) || !Array.isArray(input.access)) throw invalid()
+
+  return write('POST', `${mailBase(teamId)}/sign-in`, {
+    provider: input.provider,
+    access: MAIL_ACCESS.filter((each) => each === 'read' || input.access.includes(each)),
+    displayName: text(input.displayName, 80),
+    ...(input.accountId === undefined ? {} : { accountId: text(input.accountId, 64, 1) }),
+    initiator,
+  })
+}
+
+export const completeSignInRequest = (
+  teamId: string,
+  body: { state: string; code: string; initiator: string },
+): MailRequest =>
+  write('POST', `${mailBase(teamId)}/sign-in/complete`, {
+    state: text(body.state, 256, 1),
+    code: text(body.code, 256, 1),
+    initiator: body.initiator,
+  })
 
 export function uploadRequest(teamId: string, file: MailUpload) {
   if (!(file.bytes instanceof Uint8Array) || file.bytes.length > MAIL_LIMITS.attachmentBytes)

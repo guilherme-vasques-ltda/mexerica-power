@@ -9,6 +9,7 @@ import { steeringHistoryText } from '../steering-history'
 import { getReadableConversation } from './conversations'
 import { agentMessages } from './shared'
 import { transcriptTurnDiagnostics } from './transcript-diagnostics'
+import { withoutStoredInstructions } from './transcript-tool-output'
 
 import type { AgentMessage } from './shared'
 import type { LiveTurn } from '../live-turn'
@@ -179,7 +180,9 @@ export async function getConversationTranscriptForAgent(
       instructions: instructionsShownTo(conversation, viewerUserId),
     },
     lines: page.map((message) =>
-      compactTranscriptLine(message, { includeToolDetails: options.includeToolDetails }),
+      compactTranscriptLine(withoutStoredInstructions(message), {
+        includeToolDetails: options.includeToolDetails,
+      }),
     ),
     turnDiagnostics: (await Promise.all(page.map(transcriptTurnDiagnostics))).flat(),
     nextIndex: messages.length > limit && last ? last.index + 1 : null,

@@ -12,7 +12,7 @@ import { mailKeys } from './keys'
 import type { MailScope } from './client'
 import type { MailAccount } from '../../../shared/mexerica/mail-contract'
 
-const REFUSALS = new Set(['mail_gmail_off', 'mail_gmail_reconnect'])
+const REFUSALS = new Set(['mail_gmail_off', 'mail_gmail_reconnect', 'mail_sign_in_again'])
 
 /** Why a request was refused, by account. */
 export type Refused = Readonly<Record<string, string>>
@@ -24,7 +24,8 @@ export const isRefusal = (error: unknown) => REFUSALS.has(mailErrorCode(error) ?
 /** Why nothing of this account may show: the server's records, or a request it refused. */
 export function refusalOf(account: MailAccount, refused: Refused): string | undefined {
   if (!isGmail(account)) return undefined
-  if (account.status === 'reconnect') return 'mail_gmail_reconnect'
+  if (account.status === 'reconnect')
+    return account.direct ? 'mail_sign_in_again' : 'mail_gmail_reconnect'
 
   return account.off ? 'mail_gmail_off' : refused[account.id]
 }

@@ -165,6 +165,7 @@ describe('WhatsApp inbox intake', () => {
 
   test('history is stored one message at a time, in the order it came', async () => {
     const order: string[] = []
+    const all = Promise.withResolvers<void>()
     let open = 0
     const take = historyIntakeOf({
       numbers: { get: async () => number() },
@@ -175,6 +176,7 @@ describe('WhatsApp inbox intake', () => {
           await new Promise((resolve) => setTimeout(resolve, 2))
           order.push(message.id)
           open--
+          if (order.length === 3) all.resolve()
 
           return true
         },
@@ -183,7 +185,7 @@ describe('WhatsApp inbox intake', () => {
 
     for (const id of ['H1', 'H2', 'H3'])
       take(event({ id, timestamp: Math.floor(Date.now() / 1000) }))
-    await new Promise((resolve) => setTimeout(resolve, 30))
+    await all.promise
     expect(order).toEqual(['H1', 'H2', 'H3'])
   })
 
