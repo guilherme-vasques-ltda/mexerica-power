@@ -141,7 +141,7 @@ export function usePersonalTasks({ teamId, userId, server }: TaskScope) {
     setBusy(true)
     setError(undefined)
     try {
-      const response = await ask({ kind: 'apply', operation })
+      const response = await ask({ kind: 'apply', operation, list: true })
 
       if (!response.ok) {
         if (response.status >= 401 && response.status <= 403) {
@@ -165,11 +165,12 @@ export function usePersonalTasks({ teamId, userId, server }: TaskScope) {
       // Absent from a server that answers only the revision.
       const { snapshot } = response.value as { snapshot?: Snapshot }
 
-      if (snapshot && run.current === current && connected())
+      if (snapshot && run.current === current && connected()) {
+        readable.current = true
         setLoad((previous) =>
           previous.kind === 'ready' ? { ...previous, snapshot, stale: false } : previous,
         )
-      else await reload(false)
+      } else await reload(false)
 
       return true
     } finally {

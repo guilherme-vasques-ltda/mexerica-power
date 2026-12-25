@@ -577,6 +577,118 @@ test('a connection that drops and returns during a write still reads the list ag
   }
 })
 
+/** Every task ticked by clicks at these moments (ms), at `y`, while the server answers at once. */
+async function ticks(clicks: readonly { at: number; detail: number; y?: number }[]) {
+  const done: string[] = []
+  const list = {
+    lists: [],
+    items: ['a', 'b', 'c', 'd'].map((id) => ({
+      ...saved.value.items[0],
+      id,
+      title: id,
+      completedAt: null as string | null,
+    })),
+    revision: 1,
+  }
+  const view = await mount(async (_, op) => {
+    if (op.kind === 'capability') return ready
+    if (op.kind === 'apply') {
+      const { id } = (op as unknown as { operation: { id: string } }).operation
+
+      done.push(id)
+      list.items = list.items.map((item) =>
+        item.id === id ? { ...item, completedAt: '2026-12-16T16:00:00Z' } : item,
+      )
+      list.revision += 1
+
+      return { ok: true, value: { revision: list.revision, snapshot: structuredClone(list) } }
+    }
+
+    return { ok: true, value: structuredClone(list) }
+  })
+
+  try {
+    await act(() => button(view.container, 'No date').click())
+    for (const { at, detail, y = 100 } of clicks) {
+      // The task under the pointer: rows are 50 px high, the first one around 100.
+      const row = view.container.querySelectorAll('[aria-label^="Complete "]')[
+        Math.round((y - 100) / 50)
+      ]
+      const click = new dom.MouseEvent('click', { bubbles: true, detail, clientY: y })
+
+      Object.defineProperty(click, 'timeStamp', { value: 1000 + at })
+      assert.ok(row)
+      await act(() => void row.dispatchEvent(click))
+    }
+
+    return done.join('')
+  } finally {
+    await view.close()
+  }
+}
+
+test('one double click ticks one task, never the one that takes its place', async () => {
+  assert.equal(
+    await ticks([
+      { at: 0, detail: 1 },
+      { at: 180, detail: 2, y: 103 },
+    ]),
+    'a',
+  )
+  assert.equal(
+    await ticks([
+      { at: 0, detail: 1 },
+      { at: 150, detail: 2 },
+      { at: 300, detail: 3 },
+    ]),
+    'a',
+  )
+  assert.equal(
+    await ticks([
+      { at: 0, detail: 1 },
+      { at: 490, detail: 2 },
+    ]),
+    'a',
+  )
+})
+
+test('ticking different tasks in a row is never held back', async () => {
+  // In other places, by mouse or touch, as fast as the page takes them.
+  assert.equal(
+    await ticks([
+      { at: 0, detail: 1 },
+      { at: 90, detail: 1, y: 150 },
+      { at: 180, detail: 1 },
+    ]),
+    'acb',
+  )
+  // In one place, one task after the other: detail keeps counting.
+  assert.equal(
+    await ticks([
+      { at: 0, detail: 1 },
+      { at: 500, detail: 2 },
+      { at: 1000, detail: 3 },
+    ]),
+    'abc',
+  )
+  // By keyboard or an assistive tool.
+  assert.equal(
+    await ticks([
+      { at: 0, detail: 0, y: 100 },
+      { at: 90, detail: 0, y: 100 },
+    ]),
+    'ab',
+  )
+  // The first of two quick clicks met a page still saving, so the second is the one that counts.
+  assert.equal(
+    await ticks([
+      { at: 0, detail: 1 },
+      { at: 300, detail: 2, y: 150 },
+    ]),
+    'ac',
+  )
+})
+
 test('the side detail sends type, area and repeat only to a server that offers them', async () => {
   for (const [capability, expectDetails] of [
     [v2, true],

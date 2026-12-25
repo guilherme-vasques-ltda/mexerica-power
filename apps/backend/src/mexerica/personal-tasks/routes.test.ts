@@ -221,13 +221,23 @@ describe('private personal tasks', () => {
     expect((await h.request('/apply', create({ opId: op(now - 90_000_000) }))).status).toBe(409)
   })
 
-  test('each write answers with the same list the next read gives', async () => {
+  test('a write answers with only the revision unless the list was asked for', async () => {
+    const answer = await harness().request('/apply', create())
+
+    expect(await answer.json()).toEqual({ revision: 1 })
+  })
+
+  test('each write that asks for the list gets the same one the next read gives', async () => {
     const h = harness()
     const daily = crypto.randomUUID()
     const due = { date: '2026-12-16', time: '09:00', zone: 'America/Sao_Paulo' }
     const start = { ...due, time: '10:00' }
     const write = async (command: object) => {
-      const answer = await h.request('/apply', { opId: op(), ...command })
+      const answer = await h.request(
+        '/apply',
+        { opId: op(), ...command },
+        { Prefer: 'return=representation' },
+      )
       const { revision, snapshot } = (await answer.json()) as {
         revision: number
         snapshot: Snapshot

@@ -87,7 +87,12 @@ export function createPersonalTasksRoutes(
       parsed.data,
     )
 
-    return c.json({ revision, snapshot: offered(snapshot) })
+    // The whole list only for who shows it: the others read just whether it worked.
+    return c.json(
+      c.req.header('Prefer') === 'return=representation'
+        ? { revision, snapshot: offered(snapshot) }
+        : { revision },
+    )
   })
 
   return app
