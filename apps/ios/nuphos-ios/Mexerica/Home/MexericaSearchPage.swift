@@ -146,6 +146,7 @@ struct MexericaSearchPage: View {
         var all: [(icon: String, title: String, destination: MexericaAccountSheet.Destination)] = []
         if store.selectedTeam != nil {
             if home.showsMail { all.append(("mail", String(localized: "mail.title"), .mail)) }
+            if home.showsDrive { all.append(("drive", String(localized: "Drive"), .drive)) }
             all += [("notes", String(localized: "Notes"), .notes), ("people", String(localized: "People"), .people),
                     ("tower", String(localized: "Control Tower"), .tower)]
             if home.showsAgenda {
