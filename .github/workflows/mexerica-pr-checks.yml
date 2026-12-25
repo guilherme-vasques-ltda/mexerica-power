@@ -303,13 +303,19 @@ jobs:
       matrix:
         include:
           - { task: typecheck }
-          - { task: lint, part: 1, parts: 4 }
-          - { task: lint, part: 2, parts: 4 }
-          - { task: lint, part: 3, parts: 4 }
-          - { task: lint, part: 4, parts: 4 }
+          - { task: lint, part: 1, parts: 8 }
+          - { task: lint, part: 2, parts: 8 }
+          - { task: lint, part: 3, parts: 8 }
+          - { task: lint, part: 4, parts: 8 }
+          - { task: lint, part: 5, parts: 8 }
+          - { task: lint, part: 6, parts: 8 }
+          - { task: lint, part: 7, parts: 8 }
+          - { task: lint, part: 8, parts: 8 }
           - { task: unit tests, part: 1, parts: 2 }
           - { task: unit tests, part: 2, parts: 2 }
-          - { task: component tests }
+          - { task: component tests, part: 1, parts: 3 }
+          - { task: component tests, part: 2, parts: 3 }
+          - { task: component tests, part: 3, parts: 3 }
           - { task: rtc-host }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -370,7 +376,10 @@ jobs:
       - name: Component tests
         if: matrix.task == 'component tests'
         working-directory: apps/desktop
-        run: pnpm test:ui
+        run: pnpm test:ui "$PART/$PARTS"
+        env:
+          PART: ${{ matrix.part }}
+          PARTS: ${{ matrix.parts }}
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         if: matrix.task == 'rtc-host'
         with:
