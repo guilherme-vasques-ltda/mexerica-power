@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { ObjectId } from 'mongodb'
 
 import { agentConversations } from '@/lib/agent/db/shared'
@@ -20,6 +21,16 @@ export function accountEventTriggerExclusion(trigger: { _id?: unknown }): Exclus
     sourceId: String(trigger._id),
     reason: 'Email and calendar Triggers watch a connection that is not migrated',
     nextAction: 'Reconnect the account on the destination and recreate the Trigger',
+  }
+}
+
+/** Mexerica (MEP-1912): its place is known only to its owner's iPhone, linked by the Trigger's id. */
+export function placeTriggerExclusion(trigger: { _id?: unknown }): Exclusion {
+  return {
+    category: 'place-trigger',
+    sourceId: String(trigger._id),
+    reason: 'The place of this automation is only on its owner’s iPhone',
+    nextAction: 'Create it again on the iPhone, on the destination',
   }
 }
 
