@@ -103,6 +103,7 @@ async function status(link: Device, expected?: SkybergaGrant) {
     steps?: unknown
     recipients?: unknown
     stepResult?: unknown
+    pointer?: unknown
   } | null
   const grant = reply?.grant
 
@@ -116,6 +117,7 @@ async function status(link: Device, expected?: SkybergaGrant) {
         inkEnabled: reply?.inkEnabled === true,
         steps: reply?.steps === true && reply.recipients === true,
         stepResult: reply?.stepResult === 1,
+        pointer: reply?.pointer === true,
       }
     : null
 }

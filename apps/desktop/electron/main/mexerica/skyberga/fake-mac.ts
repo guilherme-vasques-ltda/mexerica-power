@@ -344,7 +344,12 @@ export async function fakeSession(
       if (input.action === 'live_keys' && input.draft && mac.checkDraft?.(input.draft) === false)
         return 'refused'
       const window = mac.front === null ? null : mac.windows[mac.front]
-      const what = input.action === 'window_scroll' ? 'scroll' : input.keys
+      const what =
+        input.action === 'window_scroll'
+          ? 'scroll'
+          : input.action === 'menu'
+            ? input.menu
+            : input.keys
 
       await act((window?.app ?? '') + ':' + what, () => window?.key?.(mac, what))
 

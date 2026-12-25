@@ -26,8 +26,7 @@ import type { PointWindow } from './point-reply.ts'
 import { readFocus } from './confirm-policy.ts'
 import { ordinaryOrigin } from './browser-page.ts'
 import type { AxFacts } from './confirm-policy.ts'
-import type { LiveKeysInput } from './live-keys.ts'
-import type { QuickInput } from './quick-input.ts'
+import type { WindowInput } from './live-keys.ts'
 import type { createActionRunner } from './action-runner.ts'
 
 type Runner = Parameters<typeof createActionRunner>[0]
@@ -120,6 +119,7 @@ export function desktopDriver(
     expiresAt,
     controlIdentity,
     draft,
+    drop,
   ) => {
     if (
       intent.browser ||
@@ -152,6 +152,7 @@ export function desktopDriver(
         role: target.semantic.role,
         controlIdentity,
         ...(draft && { draft }),
+        ...(drop && { drop }),
         bounds: target.bounds,
         action: intent.action,
         ...intent.args,
@@ -185,16 +186,16 @@ export function desktopDriver(
   }
 
   function prepareQuickInput(
-    input: QuickInput | LiveKeysInput,
+    input: WindowInput,
     target: PointWindow,
     signal: AbortSignal,
   ) {
     return prepareWindowRequest(input, target, signal)
   }
 
-  /** One executor request for the exact front window the caller admitted, in Act only. */
+  /** One executor request for the exact front window the caller admitted. Pasting is for Act only. */
   function prepareWindowRequest(
-    input: QuickInput | LiveKeysInput | { action: 'paste'; text: string },
+    input: WindowInput | { action: 'paste'; text: string },
     target: PointWindow,
     signal: AbortSignal,
   ) {
@@ -203,7 +204,8 @@ export function desktopDriver(
 
     if (
       !active ||
-      active.mode !== 'act' ||
+      active.mode === 'show' ||
+      (input.action === 'paste' && active.mode !== 'act') ||
       !current(active) ||
       !sample ||
       sample.appPid !== target.appPid ||

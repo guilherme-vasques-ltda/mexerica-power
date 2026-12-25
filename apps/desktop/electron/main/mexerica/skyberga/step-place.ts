@@ -39,8 +39,8 @@ export const opens = ({ direct }: WorkStep) =>
 /** Anything but typing may bring up another window of the same app, or change what this one shows. */
 const moves = ({ step }: WorkStep) => step?.action !== 'type_text'
 /** It goes out to whatever is open. */
-const goesOut = ({ ends, direct }: WorkStep) =>
-  ends !== null || (direct?.action === 'keys' && /(?:^|\+)(?:return|enter)$/i.test(direct.keys))
+const goesOut = ({ ends, direct, stays }: WorkStep) =>
+  ends !== null || (!stays && direct?.action === 'keys' && /(?:^|\+)(?:return|enter)$/i.test(direct.keys))
 
 /** The same window, whatever its title says now. */
 const sameWindow = (a: SurfaceIdentity, b: SurfaceIdentity) =>

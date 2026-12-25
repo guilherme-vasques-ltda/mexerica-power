@@ -97,7 +97,8 @@ export function desktopRequest(options: Options) {
           grant,
           cloudConsent: options.cloudConsent(),
           // `recipients`: a message only goes to who the Bot named. The server asks for both.
-          ...(options.steps && { steps: true, recipients: true }),
+          // `pointer`: double_click, drag and menu are understood here.
+          ...(options.steps && { steps: true, recipients: true, pointer: true }),
           ...(options.steps && options.showResult && { stepResult: 1 }),
           ...(options.ink && { contractVersion: '1.5', inkEnabled: options.ink.supported(grant) }),
         }

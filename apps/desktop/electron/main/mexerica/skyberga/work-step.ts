@@ -5,8 +5,9 @@ import { readCall } from '../../skyberga/live/live-tools-schema.ts'
 import { WORK_KINDS, isBarDestination } from '../../../../../../packages/skyberga/src/bar.ts'
 
 import { careOf } from './careful-labels.ts'
+import { menuPath } from './live-keys.ts'
 import { savesWith } from './step-evidence.ts'
-import { afterStep, hasDraft, NO_DRAFTS } from './recipient.ts'
+import { afterStep, hasDraft, isDraft, NO_DRAFTS } from './recipient.ts'
 
 import type { EndingKind } from './hold.ts'
 import type { Drafts } from './recipient.ts'
@@ -35,6 +36,8 @@ export type WorkStep = (
   marked: boolean
   /** For the person to read. Null for a step on the way. */
   mark: WorkMark | null
+  /** A Return that only searches or starts a new line. */
+  stays?: true
   /** Scrolls on until the person pauses it or the page ends. */
   keepsGoing: boolean
 }
@@ -85,8 +88,10 @@ function endingOf(
       return 'delete'
   }
   if (said === 'send' || said === 'delete') return said
-  if (step?.action !== 'click') return null
-  const care = careOf(selector.redactedLabel.normalize('NFKC').toLowerCase())
+  const item = direct?.action === 'menu' ? menuPath(direct.menu).at(-1) : undefined
+
+  if (step?.action !== 'click' && !item) return null
+  const care = careOf((item ?? selector.redactedLabel).normalize('NFKC').toLowerCase())
 
   if (care.denies || care.undoes) return null
   if (care.deletes) return 'delete'
@@ -171,14 +176,38 @@ export function readWorkSteps(value: unknown): WorkStep[] | null {
   return sendsOnReturn(steps, NO_DRAFTS)
 }
 
-/** Return after a text may send it, also a text from the call before. Only a search box does not. */
-export function sendsOnReturn(steps: readonly WorkStep[], drafts: Drafts): WorkStep[] {
+/** Where text is written and never sent, by bundle id and by the name the person's Mac shows. */
+const WRITING_APP =
+  /^(?:com\.apple\.(?:notes|textedit|iwork\.pages)|com\.microsoft\.word|notes|notas|note|notizen|catatan|заметки|нотатки|notatki|メモ|메모|备忘录|備忘錄|โน้ต|textedit|editor de texto|edición de texto|pages|(?:microsoft )?word)$/iu
+
+/**
+ * Return after a text may send it, also a text from the call before. Right after a search box it
+ * searches, and in an app for writing it starts a new line. `app`: the one in front now.
+ */
+export function sendsOnReturn(
+  steps: readonly WorkStep[],
+  drafts: Drafts,
+  app = '',
+): WorkStep[] {
   let now = drafts
+  let front = app
+  let searching = false
 
   return steps.map((said) => {
-    const sends = said.direct && !said.ends && returns(said.direct) && hasDraft(now)
+    if (said.step?.action === 'type_text') searching = !isDraft(said)
+    else if (!returns(said.direct)) searching = false
+    if (said.direct?.action === 'open_url') front = ''
+    if (said.direct?.action === 'open_app' || said.direct?.action === 'switch_app')
+      front = said.direct.app.trim()
+    const plainReturn = said.direct && !said.ends && returns(said.direct)
+    const stays = plainReturn && (searching || WRITING_APP.test(front))
+    const sends = plainReturn && !stays && hasDraft(now)
     const mark: WorkMark = { what: 'other', to: said.recipient, ...said.mark, ends: 'send' }
-    const step: WorkStep = sends ? { ...said, ends: 'send', mark } : said
+    const step: WorkStep = sends
+      ? { ...said, ends: 'send', mark }
+      : stays
+        ? { ...said, stays }
+        : said
 
     now = afterStep(now, step)
 

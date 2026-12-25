@@ -16,6 +16,7 @@ import type { SkybergaSessionController } from './session-controller.ts'
 import type { SkybergaWork } from './work.ts'
 import type { createStepHands } from './step-hands.ts'
 import type { Place } from './step-place.ts'
+import type { StepWindow } from './window-view.ts'
 import type { StepReport, WorkReport } from './step-left.ts'
 import type { ResultRequest } from './step-result.ts'
 import type { WorkStep } from './work-step.ts'
@@ -368,7 +369,8 @@ export function createStepWork(deps: Deps) {
         effects = effectRecord(typed)
       }
       const previous = job
-      const steps = sendsOnReturn(asSaid, drafts)
+      const front: StepWindow | null = deps.here(grant)
+      const steps = sendsOnReturn(asSaid, drafts, front?.bundleId)
 
       started.add(id)
       previous?.abort.abort()

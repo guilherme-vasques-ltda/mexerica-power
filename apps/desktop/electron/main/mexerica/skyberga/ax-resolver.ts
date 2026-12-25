@@ -59,6 +59,8 @@ export type AxTarget = ReturnType<ReturnType<typeof axLocks>> & {
   controlIdentity: ControlIdentity
   token: string
   geometryExpiresAt: number
+  /** Where a drag ends. */
+  drop?: AxTarget
 }
 export type AxQuery = {
   grant: SkybergaGrant
@@ -188,6 +190,23 @@ function members(snapshot: AxSnapshot): { node: Node; ax: AxTarget; ancestors: N
   })
 }
 
+const FIELDS = new Set(['AXTextField', 'AXTextArea', 'AXComboBox', 'AXSearchField'])
+
+/** The only control with exactly this name, when the kind asked for has none: a link called a button. */
+function namedAlike(all: ReturnType<typeof members>, wanted: string, typing: boolean) {
+  const same = all.filter(
+    ({ node }) =>
+      node.role !== 'AXWindow' &&
+      (!typing || FIELDS.has(node.role)) &&
+      [node.label, node.title, node.description].some((name) => name && norm(name) === wanted),
+  )
+  const controls = same.filter(({ node }) => isExportableRole(node.role))
+  const pool = controls.length > 0 ? controls : same
+  const outer = pool.filter(({ ancestors }) => !pool.some(({ node }) => ancestors.includes(node)))
+
+  return outer.length === 1 ? outer[0]!.ax : null
+}
+
 export function createAxResolver(decide: Decide) {
   return {
     async resolve(snapshot: AxSnapshot, query: AxQuery, signal: AbortSignal): Promise<Resolution> {
@@ -195,7 +214,8 @@ export function createAxResolver(decide: Decide) {
       if (signal.aborted) return { error: 'target_changed' }
       const wanted = norm(query.label)
       const whole = standsIn(wanted)
-      const ranked = members(snapshot)
+      const all = members(snapshot)
+      const ranked = all
         .filter(({ node }) => node.role === query.role)
         .map((member) => {
           const { node } = member
@@ -222,7 +242,12 @@ export function createAxResolver(decide: Decide) {
         .sort((a, b) => b.score - a.score || a.node.index - b.node.index)
       const best = ranked[0]
 
-      if (!best) return { error: 'target_changed' }
+      if (!best || (best.score === 0 && wanted)) {
+        const named = namedAlike(all, wanted, query.action === 'type_text')
+
+        if (named) return { target: named, risk: query.floor }
+      }
+      if (!best) return { error: all.length > 0 ? 'target_not_found' : 'target_changed' }
       if (
         (best.score >= 4 || (wanted === '' && best.score === 1)) &&
         best.score > (ranked[1]?.score ?? -1)
@@ -281,7 +306,10 @@ export function createAxResolver(decide: Decide) {
         ? first.ax
         : null
     },
-    reobserve(snapshot: AxSnapshot, initial: AxTarget): AxTarget | null {
+    reobserve(snapshot: AxSnapshot, { drop, ...initial }: AxTarget): AxTarget | null {
+      const end = drop && this.reobserve(snapshot, drop)
+
+      if (drop && !end) return null
       const matches = members(snapshot).filter(({ ax }) => ax.identity === initial.identity)
 
       const next = matches[0]?.ax
@@ -294,7 +322,7 @@ export function createAxResolver(decide: Decide) {
       )
         return null
 
-      return next
+      return end ? { ...next, drop: end } : next
     },
   }
 }
