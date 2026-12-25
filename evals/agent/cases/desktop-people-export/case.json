@@ -20,6 +20,11 @@
       "weight": 2
     },
     {
+      "id": "related-tests",
+      "run": "node $EVAL_DIR/checks/related.mjs",
+      "weight": 3
+    },
+    {
       "id": "format",
       "run": "node $EVAL_DIR/checks/format.mjs"
     },

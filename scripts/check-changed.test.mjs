@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
 import { planSteps, reminders } from './check-changed/plan.mjs'
+import { importsOf, relatedTests } from './check-changed/related-tests.mjs'
 
 const names = (files, options) => planSteps(files, options).map((step) => step.name)
 
@@ -64,4 +65,24 @@ test('a screen that reads data and ignores a failed read is pointed out', () => 
     reminders([screen.replace('.tsx', '.test.tsx')], () => 'useQuery('),
     [],
   )
+})
+
+test('a test is related when it imports or mocks the changed file', () => {
+  assert.deepEqual(
+    importsOf(
+      'src/mexerica/projects/ProjectForm.test.tsx',
+      "import { x } from './ProjectForm'\nmock.module('../notes/list.ts', f)\nawait import('@/lib/a')\nimport 'react'",
+    ),
+    ['src/mexerica/projects/ProjectForm', 'src/mexerica/notes/list', 'src/lib/a'],
+  )
+})
+
+test('related tests skip MongoDB suites and use the runner CI uses', () => {
+  const backend = relatedTests('apps/backend', ['apps/backend/src/config/env.ts'])
+  const desktop = relatedTests('apps/desktop', ['apps/desktop/src/i18n/jobWords.test.ts'])
+
+  assert.ok(backend.some(({ test: name }) => name === 'src/config/env.test.ts'))
+  assert.ok(backend.every(({ test: name }) => !name.endsWith('.mongo.test.ts')))
+  assert.equal(desktop[0].command[0], 'node')
+  assert.deepEqual(relatedTests('apps/desktop', ['apps/backend/src/config/env.ts']), [])
 })

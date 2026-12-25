@@ -54,5 +54,7 @@ Create `cases/<id>/` with:
 Run it with `--dry`: guards must pass on untouched code and the gate must fail. Then run the baseline and
 read a few transcripts: a case that never fails, or fails for a reason of its own, measures nothing.
 
+After fixing or adding a check, `regrade.mjs <results dir>` scores saved runs again without running the agent.
+
 Tune on the `dev` split and look at `holdout` only to confirm. A change that helps `dev` alone was fitted
 to the cases. Write cases with invented names and data; never paste from a real conversation.

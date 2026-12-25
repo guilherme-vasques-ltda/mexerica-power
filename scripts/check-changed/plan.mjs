@@ -120,6 +120,21 @@ export function planSteps(files, { fix = false } = {}) {
     })
   }
 
+  const tested = files.filter(
+    (file) =>
+      CODE.test(file) &&
+      under([file], 'apps/backend/src/', 'apps/desktop/src/', 'apps/desktop/electron/'),
+  )
+
+  if (tested.length > 0) {
+    steps.push({
+      name: 'related tests',
+      tells: true,
+      command: ['node', 'scripts/check-changed/related-tests.mjs', ...tested],
+      hint: 'Was it already failing? bun run on:main <folder> <command…> runs it without your change.',
+    })
+  }
+
   return steps
 }
 

@@ -8,7 +8,7 @@ import path from 'node:path'
 import { LOCALES, planSteps, reminders, under } from './check-changed/plan.mjs'
 import { changedFiles, fingerprint, lastPass, readFile, ROOT } from './check-changed/tree.mjs'
 
-function run({ name, cwd = '.', command, hint, needs }) {
+function run({ name, cwd = '.', command, hint, needs, tells }) {
   if (needs && !existsSync(path.join(ROOT, needs))) return Promise.resolve({ name, skipped: needs })
 
   return new Promise((resolve) => {
@@ -22,13 +22,15 @@ function run({ name, cwd = '.', command, hint, needs }) {
     child.stdout.on('data', collect)
     child.stderr.on('data', collect)
     child.on('error', () => resolve({ name, skipped: command[0] }))
-    child.on('close', (code) => resolve({ name, hint, code: code ?? 1, output }))
+    child.on('close', (code) => resolve({ name, hint, tells, code: code ?? 1, output }))
   })
 }
 
-function report({ name, hint, code, output, skipped }) {
+function report({ name, hint, tells, code, output, skipped }) {
   if (skipped) return console.log(`SKIP  ${name}: ${skipped} is not installed, so this did not run`)
-  console.log(`${code === 0 ? 'ok  ' : 'FAIL'}  ${name}`)
+  const told = tells ? `: ${output.trim().split('\n').at(-1)}` : ''
+
+  console.log(`${code === 0 ? 'ok  ' : 'FAIL'}  ${name}${told}`)
 
   if (code === 0) return
   const lines = output.split('\n').filter((line) => line && !/^\{"ts"|^\(pass\)|^✔/u.test(line))
@@ -68,6 +70,8 @@ console.log(
   `\n${files.length} changed files, ${failed.length} failing: ${failed.join(', ') || 'none'}`,
 )
 for (const note of reminders(files, readFile)) console.log(`note: ${note}`)
-console.log('Not covered: typecheck, the tests of the feature, and looking at the screen.')
+console.log(
+  'Not covered: typecheck, every other test, and looking at the screen. Run them or name them in your answer.',
+)
 if (failed.length === 0) lastPass.write({ fingerprint: fingerprint() })
 process.exit(failed.length > 0 ? 1 : 0)

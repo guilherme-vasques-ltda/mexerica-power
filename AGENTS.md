@@ -16,7 +16,7 @@ Read the "Working Guidelines" section of `README.md` before changing code. It is
 
 ## Before you call it done
 
-Run `bun run check:changed --fix` from the repository root. It lints, formats and runs only the guards your change can break, in about a minute, and it is what CI will run on those files. CI fails most often on these, and nothing else warns you:
+Run `bun run check:changed --fix` from the repository root. It lints, formats, and runs only the guards your change can break and the tests that import the changed files, in about a minute, and it is what CI will run on those files. CI fails most often on these, and nothing else warns you:
 
 - **300 lines per file, blank lines and comments included** (`max-lines`, tests exempt). Many files sit at 295 to 300 already: check `wc -l` before you add to one, and move a cohesive part to a new file beside it instead of squeezing lines.
 - **Blank line** after a block of `const`/`let` and before every `return`.
@@ -28,7 +28,7 @@ Run `bun run check:changed --fix` from the repository root. It lints, formats an
   - Desktop: `electron/` does not import from `src/`. A type both use lives in `apps/desktop/shared/`.
 - **User-facing change** (a button, label, limit or flag a person notices): update the matching guide in `apps/backend/src/lib/agent/builtin-skills/skills/mexerica/references/` too, however small the change.
 
-Desktop component tests (`*.test.tsx`) run one file per process, from `apps/desktop`: `bun test src/x/Y.test.tsx`. A whole folder at once fails for reasons that are not yours.
+Desktop has two test runners. `*.test.tsx` uses `bun:test`, one file per process (`bun test src/x/Y.test.tsx`); a whole folder at once fails for reasons that are not yours. `*.test.ts` uses `node:test` and cannot import `bun:test`. A new import in a component breaks every test that mocks that module without the new name: `check:changed` runs those.
 
 **"It already failed before" needs a run without your change.** `bun run on:main <folder> <command…>` runs any command on untouched `main` in a throwaway checkout, for example `bun run on:main apps/backend bun test src/x.test.ts`. `git stash` leaves your new files in place, so it proves nothing. Without that run, say the test fails and that you do not know since when.
 
