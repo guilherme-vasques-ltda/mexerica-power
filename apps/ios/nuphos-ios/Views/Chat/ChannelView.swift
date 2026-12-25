@@ -158,6 +158,7 @@ struct ChannelView: View {
                 MexericaWhatsappCard(bot: bot)
                 PlanStatusCard(bot: bot)
                 BotToolsCard(bot: bot)
+                BotInterviewCard(bot: bot, name: title)
                 BotInitiativeCard(bot: bot)
             }
         }

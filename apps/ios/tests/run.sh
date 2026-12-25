@@ -137,6 +137,10 @@ swiftc -parse-as-library nuphos-ios/Mexerica/Home/BotSections.swift nuphos-ios/M
 swiftc -parse-as-library -default-isolation MainActor nuphos-ios/Services/Chat/JSONValue.swift nuphos-ios/Mexerica/MessageSearch/MessageSearch.swift \
   nuphos-ios/Mexerica/MessageSearch/EarlierTranscript.swift tests/MessageSearchTests.swift -o "$test_dir/message-search-tests"
 "$test_dir/message-search-tests"
+# A Bot's interview: the server's answers, and trying, judging and adjusting a case (MEP-1793).
+swiftc -parse-as-library -default-isolation MainActor nuphos-ios/Services/Chat/JSONValue.swift \
+  nuphos-ios/Mexerica/BotInterview/BotInterview.swift tests/BotInterviewTests.swift -o "$test_dir/bot-interview-tests"
+"$test_dir/bot-interview-tests"
 # What was done without asking and its undo, with and without the server that keeps it (MEP-1707).
 swiftc -parse-as-library -default-isolation MainActor nuphos-ios/Services/Chat/JSONValue.swift nuphos-ios/Mexerica/ActAlone/ActAlone.swift \
   nuphos-ios/Mexerica/ActAlone/ActAloneModel.swift tests/ActAloneTests.swift -o "$test_dir/act-alone-tests"

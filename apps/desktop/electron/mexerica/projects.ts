@@ -1,14 +1,15 @@
 import { isFolderOperation } from '../../shared/mexerica/project-folders.ts'
+import { homeRequest, isHomeOperation } from '../../shared/mexerica/project-home.ts'
+import {
+  isWorkflowsOperation,
+  workflowsRequest,
+} from '../../shared/mexerica/project-workflows/request.ts'
 import { areaRequest, isAreaOperation } from '../../src/mexerica/projects/area-contract.ts'
 import { projectRequest } from '../../src/mexerica/projects/contract.ts'
 import {
   deliverablesRequest,
   isDeliverablesOperation,
 } from '../../src/mexerica/projects-area/deliverables/contract.ts'
-import {
-  isWorkflowsOperation,
-  workflowsRequest,
-} from '../../shared/mexerica/project-workflows/request.ts'
 import { agentAccount, AtlasHttpError, callJson } from '../agent/http.ts'
 import { atlasErrorInfo } from '../atlas/error.ts'
 import { answerProjectFolders } from '../main/mexerica/conversation-move/folder.ts'
@@ -42,6 +43,7 @@ export async function runProjects(
     if (isWorkflowsOperation(op)) request = workflowsRequest(teamId, op)
     else if (isDeliverablesOperation(op)) request = deliverablesRequest(teamId, op)
     else if (isAreaOperation(op)) request = areaRequest(teamId, op)
+    else if (isHomeOperation(op)) request = homeRequest(teamId, op)
     else request = projectRequest(teamId, op)
     const { method, path: route, body } = request
     const account = await agentAccount()
@@ -49,7 +51,12 @@ export async function runProjects(
     return { ok: true, value: await callJson(method, route, body, 30_000, account) }
   } catch (error) {
     if (error instanceof AtlasHttpError)
-      return { ok: false, status: error.status, message: error.message }
+      return {
+        ok: false,
+        status: error.status,
+        message: error.message,
+        ...(error.code ? { code: error.code } : {}),
+      }
     // A refusal main or the Vault wrote for the person (no device, key elsewhere, changed key).
     if (error instanceof Error && atlasErrorInfo(error).code)
       return { ok: false, status: 0, message: error.message }

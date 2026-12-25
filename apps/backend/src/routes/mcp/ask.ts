@@ -19,11 +19,12 @@ import { AppError } from '@/lib/errors'
 import { getTeamMembership } from '@/lib/identity'
 import { toolError, toolResult } from '@/lib/mcp/protocol'
 import { logError } from '@/lib/observability'
+import { projectBotOfSession } from '@/mexerica/reserved-bots/boundary'
 import { claimAgentRunOrEnqueue, runAgentForTrigger } from '@/routes/agent'
 import { startChoice } from '@/routes/mcp/ask-pick'
 import { actsForPerson } from '@/routes/mcp/bot-scope'
 import { queuedReply } from '@/routes/mcp/queue-hold'
-import { mcpMayReach } from '@/routes/mcp/reserved'
+import { mcpMayReach, mcpObserver } from '@/routes/mcp/reserved'
 import { answerToolAuthorization } from '@/routes/mcp/tool-authorizations'
 import { persistedMessageToUiMessage, readLatestAnswer } from '@/routes/mcp/transcript'
 
@@ -143,6 +144,11 @@ export async function nuphosAsk(
         : `Session not found: ${sessionId}`,
     )
   }
+  // Mexerica (MEP-1974): a new session here belongs to no project, so a project's Bot starts none.
+  if (!existing && (await projectBotOfSession(mcpObserver(ctx) ?? '')))
+    return toolError(
+      'A project’s Bot, and the work it opened, start new work with create_thread, which stays in the project.',
+    )
   const ownerUserId = existing?.userId ?? ctx.userId
   const start = await startChoice(args, existing, teamId, ctx.userId, actsForPerson(ctx))
 

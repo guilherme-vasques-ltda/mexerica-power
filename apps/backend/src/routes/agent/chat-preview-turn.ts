@@ -40,6 +40,7 @@ import {
   settleComputerWait,
 } from '@/mexerica/computer-wait/transitions'
 import { CUT_STOP_REASON } from '@/mexerica/cut-reply/cut'
+import { pauseWhenShown } from '@/mexerica/decision-cards/pause-when-shown'
 import { isPublicSearchNotice } from '@/mexerica/engine/public-search-notice'
 import { publicSearchUnavailable } from '@/mexerica/engine/public-search-policy'
 import { agentHostAway } from '@/lib/claude-code-preview/openab-acp-connect'
@@ -149,6 +150,9 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
     clientCanDecide: args.turnPauseClient === true,
     state: () => state,
   })
+  const cards = pauseWhenShown((wait) => {
+    state.onPause(wait)
+  })
   const state = createPreviewRunState({
     run,
     userId,
@@ -159,6 +163,7 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
         observeElicitationTurnFrame(teamId, sessionId, frame)
       }
       pausing.frame(frame)
+      cards.frame(frame)
     },
   })
 
@@ -235,10 +240,11 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
     onPause: (wait) => {
       repeats.stopFailures()
       pausing.decision(wait.waitId, false)
-      state.onPause(wait)
+      cards.waiting(wait)
     },
     onResume: (wait, decision) => {
       pausing.decision(wait.waitId, true)
+      cards.answered(wait)
       adopt(decision)
     },
   })

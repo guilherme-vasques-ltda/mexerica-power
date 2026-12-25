@@ -12,6 +12,7 @@ import { offeredSessionConfig } from '@/lib/claude-code-preview/session-config-c
 import { choiceList } from '@/lib/claude-code-preview/session-config-options'
 import { AppError } from '@/lib/errors'
 import { teamWebhooks } from '@/lib/webhooks/store'
+import { isProjectBot } from '@/mexerica/projects/bot-marker'
 
 import type { AgentConversation } from '@/lib/agent/db'
 import type { RuntimeDefaults } from '@/lib/claude-code-preview/openab-acp-session'
@@ -76,7 +77,11 @@ async function ownBot(
 ): Promise<AgentConversation | null> {
   const bot = await getConversationBySessionId(sessionId)
 
-  return bot?.avatar && bot.kind !== 'channel' && bot.userId === userId && bot.teamId === teamId
+  return bot?.avatar &&
+    !isProjectBot(bot) &&
+    bot.kind !== 'channel' &&
+    bot.userId === userId &&
+    bot.teamId === teamId
     ? bot
     : null
 }

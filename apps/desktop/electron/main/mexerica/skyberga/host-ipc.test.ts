@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict'
 import { mock, test } from 'node:test'
 
-import { HOST_IPC } from './host-wire.ts'
+import { HOST_IPC, isPanelVoiceUpdate } from './host-wire.ts'
 
 test('registerPanelHost intercepts HUD text when onQuickText handles it and passes through otherwise', async () => {
   const handlers = new Map<string, (...args: unknown[]) => unknown>()
@@ -40,6 +40,7 @@ test('registerPanelHost intercepts HUD text when onQuickText handles it and pass
   const hudContents = { mainFrame: hudFrame, isDestroyed: () => false }
   const sourceContents = { mainFrame: sourceFrame, isDestroyed: () => false }
   let generation = 1
+  const cropReady = '0f8fad5b-d9cb-469f-a165-70867728950e'
   const state = {
     closed: false,
     source: { webContents: sourceContents },
@@ -67,7 +68,7 @@ test('registerPanelHost intercepts HUD text when onQuickText handles it and pass
     },
     stop: () => {},
     work: { onActivity: () => () => {}, halt: () => 'stopped', onHaltChange: () => () => {} },
-    crops: { ack: () => {} },
+    crops: { ack: (id: string, accepted: boolean) => accepted && id === cropReady },
     ink: {
       subscribe: () => () => {},
       clear: async () => {
@@ -90,7 +91,11 @@ test('registerPanelHost intercepts HUD text when onQuickText handles it and pass
           }
         : undefined
 
+  let crops = 0
   const dispose = registerPanelHost(state as never, core as never, trusted as never, {
+    onCropSent: () => {
+      crops++
+    },
     onQuickText: async (text) => {
       if (text === 'pergunta antiga') {
         await Promise.resolve()
@@ -125,6 +130,16 @@ test('registerPanelHost intercepts HUD text when onQuickText handles it and pass
 
     // The voice of the conversation: heard to the end it acts or is sent, and the rest is shown.
     const sourceEvent = { sender: sourceContents, senderFrame: sourceFrame }
+    const id = cropReady
+    const cropCheck = '7c9e6679-7425-40de-944b-e07fc1f90ae7'
+
+    await handler(sourceEvent, { type: 'cropAck', id, accepted: false }, 's1')
+    await handler(hudEvent, { type: 'cropAck', id, accepted: true }, 's1')
+    await handler(sourceEvent, { type: 'cropAck', id: cropCheck, accepted: true }, 's1')
+    assert.equal(crops, 0)
+    await handler(sourceEvent, { type: 'cropAck', id, accepted: true }, 's1')
+    assert.equal(crops, 1)
+    assert.ok(isPanelVoiceUpdate({ type: 'notice', code: 'quick_not_repeated' }))
     const spoken = (text: string, send?: true) =>
       handler(sourceEvent, { type: 'transcript', text, ...(send ? { send } : {}) }, 's1')
 
