@@ -7,7 +7,7 @@ import { isBot, NOT_A_BOT } from '@/lib/agent/db/read-state'
 import { agentConversations } from '@/lib/agent/db/shared'
 import { db } from '@/lib/db'
 import { AppError } from '@/lib/errors'
-import { normalizeCredentialAccess } from '@/routes/agent-sessions/credential-normalize'
+import { normalizeCredentialAccess } from '@/lib/agent/credential-normalize'
 
 import { choicesInForce, inheritConnectionPolicies } from './connection-policy-store'
 import { legacyGmailAccount } from './gmail-accounts'

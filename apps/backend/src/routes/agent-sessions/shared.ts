@@ -9,7 +9,7 @@ import { withoutHiddenMcp } from '@/mexerica/bot-packs/call-guard'
 import { dashboardPanels } from '@/models'
 import { allCredentialAccessFromOptions, withAllExpanded } from '@/routes/agent/credential-access'
 import { getAgentCredentialOptions } from '@/routes/agent/credential-options'
-import { normalizeCredentialAccess } from '@/routes/agent-sessions/credential-normalize'
+import { normalizeCredentialAccess } from '@/lib/agent/credential-normalize'
 
 import type { AgentRef } from '@/lib/agents/identity'
 import type {
