@@ -68,14 +68,15 @@ function emitExit(
   send(target, session, { id: session.id, type: 'exit', code, reason })
 }
 
-function expireSession(id: string): void {
-  setTimeout(() => sessions.delete(id), 5 * 60_000).unref()
+// Ids are reused when a tab returns to a pod, so teardown goes by the session itself.
+function expireSession(session: PodExecSession): void {
+  setTimeout(() => {
+    if (sessions.get(session.id) === session) sessions.delete(session.id)
+  }, 5 * 60_000).unref()
 }
 
-function cleanup(id: string): void {
-  const session = sessions.get(id)
-
-  if (!session || session.closed) return
+function cleanup(session: PodExecSession): void {
+  if (session.closed) return
   session.closed = true
   try {
     session.stdin.end()
@@ -95,7 +96,7 @@ function cleanup(id: string): void {
       // best-effort
     }
   }
-  expireSession(id)
+  expireSession(session)
 }
 
 // Build + register a session with its stdin/stdout wired to the renderer.
@@ -184,14 +185,14 @@ export async function attachExec(
   session.ws = socket
   ws.on('close', () => {
     emitExit(target, session, null, null)
-    cleanup(session.id)
+    cleanup(session)
   })
   ws.on('error', (err: Error) => {
     // A socket error is terminal — surface it and tear down so input becomes
     // a no-op and the session doesn't linger writable.
     send(target, session, { id: session.id, type: 'error', message: err.message })
     emitExit(target, session, null, null)
-    cleanup(session.id)
+    cleanup(session)
   })
 }
 
@@ -234,7 +235,7 @@ export function closePodExecSession(id: string): void {
   } catch {
     // best-effort
   }
-  cleanup(id)
+  cleanup(session)
   // Explicit teardown (pod switch / detail close) — drop it now rather than
   // holding the websocket ref + buffer until the idle expiry.
   sessions.delete(id)
