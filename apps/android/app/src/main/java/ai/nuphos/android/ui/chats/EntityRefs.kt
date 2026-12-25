@@ -1,8 +1,10 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 package ai.nuphos.android.ui.chats
 
 import ai.nuphos.android.R
 import ai.nuphos.android.model.EntityRef
 import ai.nuphos.android.model.ResolvedEntity
+import ai.nuphos.android.session.BotQuestion
 import ai.nuphos.android.session.BotQuestions
 import ai.nuphos.android.session.OpenQuestions
 import ai.nuphos.android.ui.components.AgentAvatar
@@ -47,6 +49,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -71,6 +74,8 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
 
 // The Nuphos objects a post names (#6602), as iOS draws them: card rows under the post, chips
 // in its text, and the marks both wear.
@@ -376,6 +381,17 @@ private fun EntitySheetFrame(title: String, onDismiss: () -> Unit, footer: (@Com
 internal fun EntitySheet(entity: ResolvedEntity, token: String, teamId: String, onOpenTask: (String) -> Unit, onDismiss: () -> Unit) {
     val questions = remember(token, teamId) { OpenQuestions(OpenQuestions.Api(token, teamId)) }
     val scope = rememberCoroutineScope()
+    // The card leaves while its answer is sent; refused, it comes back as it was filled in.
+    val forms = rememberSaveableStateHolder()
+    // Closes once the answer or dismissal is with the server; refused, the sheet stays with why. Put away
+    // meanwhile, its scope is gone and closes nothing opened after it. An approval closes at once.
+    fun closeAfter(question: BotQuestion, sent: Job) {
+        if (question.approval) onDismiss()
+        else scope.launch {
+            sent.join()
+            if (question.id !in questions.failures) onDismiss()
+        }
+    }
     val connect = rememberQuestionConnect(questions) { true }
     val session = entity.sessionId
     val question = questions.list.firstOrNull { it.sessionId == session && it.request.id == entity.ref.id }
@@ -392,16 +408,18 @@ internal fun EntitySheet(entity: ResolvedEntity, token: String, teamId: String, 
         }
     }) {
         if (question != null) {
-            BotQuestionCard(
-                question, showsFrom = false,
-                onOpen = { onDismiss(); onOpenTask(question.sessionId) },
-                onAnswer = { questions.answer(question, it, scope); onDismiss() },
-                onForm = { questions.answer(question, it, scope); onDismiss() },
-                failure = questions.failures[question.id],
-                onConnect = { connect(question) },
-                onDismiss = { reason -> questions.dismiss(question, reason, scope); onDismiss() },
-                questions = questions,
-            )
+            forms.KeepAnswer(question) {
+                BotQuestionCard(
+                    question, showsFrom = false,
+                    onOpen = { onDismiss(); onOpenTask(question.sessionId) },
+                    onAnswer = { closeAfter(question, questions.answer(question, it, scope)) },
+                    onForm = { closeAfter(question, questions.answer(question, it, scope)) },
+                    failure = questions.failures[question.id],
+                    onConnect = { connect(question) },
+                    onDismiss = { reason -> closeAfter(question, questions.dismiss(question, reason, scope)) },
+                    questions = questions,
+                )
+            }
         } else {
             Box(Modifier.fillMaxWidth().clip(NuphosRadius.card).background(IosColor.raised).border(1.dp, IosColor.separator, NuphosRadius.card)) {
                 EntityRow(entity)

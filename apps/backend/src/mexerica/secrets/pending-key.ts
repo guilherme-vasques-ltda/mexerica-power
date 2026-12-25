@@ -30,6 +30,21 @@ const STARTS = [
   'SG.',
   'sk-',
   'AIza',
+  'npm_',
+  'github_pat_',
+  'glpat-',
+  'lin_api_',
+  'sk_live_',
+  'sk_test_',
+  'rk_live_',
+  'rk_test_',
+  'shpat_',
+  'shpca_',
+  'shppa_',
+  'shpss_',
+  'hf_',
+  'gsk_',
+  'figd_',
   'Bearer',
 ]
 // Invisible characters count: the scanner reads through them.
@@ -123,6 +138,10 @@ function pendingStart(text: string, next = '', ended = false): number {
 
   return Math.min(...starts.filter((start) => text.length - start <= MAX_HELD))
 }
+
+/** Whether `text` is at most how a key begins, such as `npm`, or a number: nothing secret yet. */
+export const onlyOpensKey = (text: string) =>
+  /^\d+$/.test(text) || STARTS.some((start) => start.startsWith(text))
 
 /** The end of `text` to scan ahead of what follows it. A word it cuts in half cannot begin a key. */
 export function wordContext(text: string): string {

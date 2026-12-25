@@ -165,7 +165,7 @@ struct MexericaPeopleView: View {
                     .font(.body.weight(.semibold))
                     .foregroundStyle(Theme.heading)
                     .lineLimit(1)
-                let subtitle = [person.relation, person.log.first?.text ?? person.contact ?? ""]
+                let subtitle = [person.relation, person.log.last?.text ?? person.contact ?? ""]
                     .filter { !$0.isEmpty }
                     .joined(separator: " · ")
                 if !subtitle.isEmpty {
@@ -193,12 +193,12 @@ private struct MexericaPersonDetailView: View {
 
     @Environment(\.dismiss) private var dismiss
     @State private var editing: MexericaPerson?
-    @State private var historyDraft = ""
-    @State private var pendingHistory: MexericaHistoryDraft?
     @State private var detailError: String?
     @State private var confirmDelete = false
 
     private var person: MexericaPerson? { store.person(id: personId) }
+
+    private var historyDraft: String { store.typedLine[personId, default: ""] }
 
     private var historyProblem: MexericaPeopleLimits.Problem? {
         MexericaPeopleLimits.validateHistory(historyDraft)
@@ -251,7 +251,7 @@ private struct MexericaPersonDetailView: View {
 
                             if store.capabilities?.history == true {
                                 HStack(spacing: 8) {
-                                    TextField("Add to history…", text: $historyDraft)
+                                    TextField("Add to history…", text: Binding(get: { historyDraft }, set: { store.typedLine[personId] = $0 }))
                                         .disabled(store.busy)
                                         .textFieldStyle(.plain)
                                         .padding(.horizontal, 12)
@@ -259,23 +259,18 @@ private struct MexericaPersonDetailView: View {
                                         .background(Theme.sunken, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
                                     Button("Add") {
                                         let text = historyDraft.trimmingCharacters(in: .whitespacesAndNewlines)
-                                        let draft = pendingHistory.flatMap { $0.entry.text == text ? $0 : nil }
-                                            ?? MexericaHistoryDraft(text: text)
-                                        pendingHistory = draft
                                         detailError = nil
                                         Task {
-                                            let outcome = await store.addHistoryEntry(to: person, draft: draft)
+                                            let outcome = await store.addHistoryEntry(to: person, text: text)
                                             switch outcome {
                                             case .saved:
                                                 if historyDraft.trimmingCharacters(in: .whitespacesAndNewlines) == text {
-                                                    historyDraft = ""
+                                                    store.typedLine[personId] = nil
                                                 }
-                                                pendingHistory = nil
                                                 detailError = nil
                                             case .validationError(let msg), .failed(let msg):
                                                 detailError = msg
                                             case .conflict:
-                                                pendingHistory = nil
                                                 detailError = String(localized: "This contact changed elsewhere. Your draft is preserved — tap Add again.")
                                             }
                                         }
@@ -296,7 +291,7 @@ private struct MexericaPersonDetailView: View {
                                     .font(.footnote)
                                     .foregroundStyle(Theme.muted)
                             } else {
-                                ForEach(person.log) { entry in
+                                ForEach(person.log.reversed()) { entry in
                                     VStack(alignment: .leading, spacing: 4) {
                                         Text(verbatim: entry.text)
                                             .font(.subheadline)

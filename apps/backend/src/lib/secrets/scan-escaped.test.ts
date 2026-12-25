@@ -34,7 +34,6 @@ describe('a token right after a percent escape', () => {
     }
   })
 
-  // Only the secretlint preset knows these, so only the scans that await it cover them.
   const presetTokens = {
     npm: ['npm_', 'a1B2'.repeat(9)].join(''),
     githubPat: ['github_pat_', 'a1B2c3D4e5F6g7H8i9J0k1', '_', 'a1B2'.repeat(14), 'c3D'].join(''),
@@ -61,6 +60,8 @@ describe('a token right after a percent escape', () => {
       expect([before, await redactTokenShapes(text)]).not.toEqual([before, text])
       expect(await redactTokenShapes(text)).not.toContain(token)
       expect((await redactSecrets(text)).redacted).not.toContain(token)
+      expect(redactTokenShapesSync(text)).not.toContain(token)
+      expect(redactSecretsSync(text)).not.toContain(token)
       expect(await findEmbeddedSecret(text)).not.toBeNull()
     }
   })

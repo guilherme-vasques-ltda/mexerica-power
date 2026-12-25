@@ -36,6 +36,11 @@ const NOTICE: Partial<Record<Notice, SkyKey>> = {
   voice_language_missing:
     'This Mac does not understand your language on its own yet. Add it in System Settings › Keyboard › Dictation, or turn off Voice on this Mac to use the voice from Settings › Voice.',
 }
+/** Not worth trying again as written: half of it was done, or the notice asks for other words. */
+const DONE_WITH: ReadonlySet<Notice> = new Set([
+  'quick_find_term_not_written',
+  'quick_not_repeated',
+])
 const noticeText = (code: Notice) =>
   sky(
     NOTICE[code] ??
@@ -142,12 +147,14 @@ export function DesktopHud() {
           localNotice={
             quickNotice ?? (waiting ? sky('Say “Skyberga” and what you want.') : undefined)
           }
-          onSend={(text) => {
+          onSend={(text, back) => {
             setQuickNotice(undefined)
             if (!host.sendText) return host.request({ type: 'send', text })
 
             void host.sendText(text).then((result) => {
-              if (result) setQuickNotice(noticeText(result))
+              if (!result) return
+              setQuickNotice(noticeText(result))
+              if (!DONE_WITH.has(result)) back()
             })
           }}
           onClose={() => host.request({ type: 'close' })}

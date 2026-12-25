@@ -34,6 +34,8 @@ export type ReplyQuestion = {
   snoozedUntil?: string
   explain?: AgentInputRequest['explain']
   revision?: number
+  /** A plain `preference`: never an approval, a risk, a plan or a card that asks for more than an answer. */
+  ordinary?: true
 }
 
 /** A question card as the transcript shows it. */
@@ -69,9 +71,10 @@ export function requestQuestion({
   snoozedUntil,
   explain,
   revision,
+  planId,
 }: Pick<
   AgentInputRequest,
-  'category' | (keyof ReplyQuestion & keyof AgentInputRequest)
+  'category' | 'planId' | (keyof ReplyQuestion & keyof AgentInputRequest)
 >): ReplyQuestion {
   return {
     id,
@@ -93,6 +96,10 @@ export function requestQuestion({
     ...(snoozedUntil && { snoozedUntil }),
     ...(explain && { explain }),
     ...(revision !== undefined && { revision }),
+    ...(category === 'preference' &&
+      !planId &&
+      !mexericaConnect &&
+      !mexericaSettings && { ordinary: true as const }),
   }
 }
 

@@ -36,6 +36,7 @@ import { useVoiceSuspension } from '../../../mexerica/voice/useVoiceSuspension'
 import { VoiceSuspendedNotice } from '../../../mexerica/voice/VoiceSuspendedNotice'
 import { useTaskWhereYouLeftOff } from '../../../mexerica/where-you-left-off/TaskWhereYouLeftOff'
 import { cardAsides } from '../../../views/inbox/dismissQuestion'
+import { unsentPlace } from '../../../views/inbox/unsentAnswers'
 import { cardAnswers } from '../../../views/inbox/useInbox'
 import { VisualizePromptContext, useLocalPromptSeed } from '../visualize/visualizePromptContext'
 
@@ -54,7 +55,7 @@ import { OfflineQueuedStrip } from './OfflineQueuedStrip'
 import { AuthorizationActionContext } from './parts'
 import { ownsPermissionMode } from './permissionModeMenu'
 import { canStopTurn, usageHoldNotice, waitingMessages } from './queuedAutoSend'
-import { cardReplyId } from './replyTarget'
+import { cardReplyId, matchInputRequest } from './replyTarget'
 import { canQueuePastApproval } from './sendRouting'
 import { serverHasConversation } from './sessionActions'
 import { TurnSwitchAgentContext } from './turnFailureActions'
@@ -194,6 +195,8 @@ export function PanelConversationPage({ c }: { c: PanelViewCtx }) {
       send: (text, card) =>
         stableSendInActive(text, [], undefined, card && cardReplyId(card, questions)) === true,
       answer: canReply ? cardAnswers(teamId, activeSessionId, questions) : undefined,
+      unsent: (card) =>
+        unsentPlace(teamId, activeSessionId, questions && matchInputRequest(card, questions)),
       // Offered only on a card that can be answered, so `answer` already gates it.
       ...(hasActiveTab
         ? cardAsides(
