@@ -67,6 +67,7 @@ import {
   teamPrefix,
 } from './sign-in-erasure'
 import { SKYBERGA_TEAM_DATA } from './skyberga-data'
+import { ITEM_JOBS_TEAM_DATA } from './item-jobs-data'
 import { TURN_PAUSE_TEAM_DATA } from './turn-pause-data'
 import { VAULT_ENTRIES_TEAM_DATA } from './vault-entries-data'
 import { VOICE_TEAM_DATA } from './voice-data'
@@ -121,6 +122,7 @@ export const MEXERICA_TEAM_DATA: TeamDataEntry[] = [
   ...CLOUD_MACHINES_TEAM_DATA,
   ...BOX_ACCOUNTS_TEAM_DATA,
   ...TURN_PAUSE_TEAM_DATA,
+  ...ITEM_JOBS_TEAM_DATA,
   {
     collection: AUTO_COMPACTION_COLLECTION,
     holds: 'The team’s automatic conversation compaction preference',
