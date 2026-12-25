@@ -12,6 +12,7 @@ import {
   announcementState,
   backupFeeds,
   blockmapSize,
+  bundleWhatsappBridge,
   checkMacSignature,
   CLI_TARGETS,
   cliPlan,
@@ -29,6 +30,7 @@ import {
 } from './publicar-downloads.mjs'
 import { publicKeyOf, RELEASE_PUBLIC_KEY, signedMessage } from './release-signature.mjs'
 
+const bun = spawnSync('bun', ['--version']).status === 0
 const sshKeygen = spawnSync('ssh-keygen', ['-Y', 'verify']).status !== null
 const sha512 = (bytes) => createHash('sha512').update(bytes).digest('base64')
 
@@ -589,6 +591,27 @@ test('a newer WhatsApp bridge is published under its own version, with the pin l
   assert.equal(plan.files[0].key, 'desktop/stable/whatsapp-bridge/0.2.0/host.mjs')
   assert.equal(JSON.parse(plan.feeds[0].bytes.toString('utf8')).version, '0.2.0')
   assert.throws(() => whatsappBridgePlan(Buffer.from(''), Buffer.from(''), pin, '0.2'), /X\.Y\.Z/u)
+})
+
+test('the WhatsApp bridge is built to the same bytes from any folder', { skip: !bun }, () => {
+  const build = (prefix) => {
+    const dir = mkdtempSync(join(tmpdir(), prefix))
+    const out = join(dir, 'host.mjs')
+
+    mkdirSync(join(dir, 'src'))
+    writeFileSync(join(dir, 'src/worker.cjs'), "exports.at = __dirname + '/worker.js'\n")
+    writeFileSync(
+      join(dir, 'src/host-index.ts'),
+      "import worker from './worker.cjs'\nconsole.log(worker.at)\n",
+    )
+    bundleWhatsappBridge(dir, out)
+
+    return readFileSync(out, 'utf8')
+  }
+  const built = build('bridge-a-')
+
+  assert.equal(build('bridge-longer-name-'), built)
+  assert.match(built, /\/whatsapp-bridge/u)
 })
 
 test('a component feed already live at a newer version stops the publish', async () => {
