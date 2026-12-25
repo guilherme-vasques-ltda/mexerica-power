@@ -10,6 +10,7 @@ import { queryKeys } from '../../lib/query/keys'
 
 import { todoistErrorText } from './copy'
 
+import type { BotAccessChoice } from '../../../shared/mexerica/bot-access'
 import type {
   TodoistEffect,
   TodoistProjectChoice,
@@ -88,7 +89,10 @@ export const useStartTodoist = (teamId: string) =>
   useChange(
     teamId,
     () => t('Could not start the sign-in'),
-    (purpose: TodoistPurpose) => window.api.mexericaTodoistStart(teamId, purpose),
+    ({ purpose, bots }: { purpose: TodoistPurpose; bots?: BotAccessChoice }) =>
+      bots
+        ? window.api.mexericaTodoistStart(teamId, purpose, bots)
+        : window.api.mexericaTodoistStart(teamId, purpose),
   )
 
 export function useDisconnectTodoist(teamId: string) {
@@ -115,6 +119,14 @@ export const useTodoistBot = (teamId: string) =>
     () => t('Could not change what this Bot may do'),
     (input: { botId: string; effects: TodoistEffect[] }) =>
       window.api.mexericaTodoistSetBot(teamId, input.botId, input.effects),
+  )
+
+/** Whether the Bots made later get the account. */
+export const useTodoistNewBots = (teamId: string) =>
+  useChange(
+    teamId,
+    () => t('Could not save'),
+    (allowed: boolean) => window.api.mexericaTodoistSetNewBots(teamId, allowed),
   )
 
 export const useSetTodoistProjects = (teamId: string) =>

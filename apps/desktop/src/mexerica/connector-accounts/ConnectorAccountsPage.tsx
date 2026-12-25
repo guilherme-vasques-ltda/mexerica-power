@@ -11,6 +11,7 @@ import { ConnectorSkills } from '../connectors/ConnectorSkills'
 
 import { BotFace } from './BotFace'
 import { BotVerbsTable } from './BotVerbs'
+import { NewBotsSwitch } from './NewBotsSwitch'
 
 import type { CardSource } from '../composio/card-source'
 import type { AccountView, OwnBot } from './types'
@@ -183,8 +184,9 @@ export function AccountCard({
       {account.bots ? (
         <div className="border-t border-line-control/45 pt-3">{account.bots}</div>
       ) : account.access ? (
-        <div className="border-t border-line-control/45 pt-3">
+        <div className="space-y-3 border-t border-line-control/45 pt-3">
           <AccountBots account={account} bots={bots} />
+          {account.newBots && <NewBotsSwitch name={account.name} newBots={account.newBots} />}
         </div>
       ) : (
         account.note && <p className="text-[12.5px] text-tertiary">{account.note}</p>
@@ -250,10 +252,7 @@ export function AccountsSection({
   )
 }
 
-/**
- * Every connector's page in Connectors: what the service is and where it comes from, a notice when
- * something is missing, the Skill it comes with, the person's accounts of it (each with its name, Bots and own disconnect) and connecting another.
- */
+/** Every connector's page: the service, what is missing, its Skill and the person's accounts. */
 export function ConnectorAccountsPage({
   logo,
   name,

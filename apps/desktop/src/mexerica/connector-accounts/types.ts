@@ -37,6 +37,9 @@ export type BotAccess = {
   verbs?: BotVerb[]
 }
 
+/** Whether the Bots made later get an account, for the services that keep it on the account. */
+export type NewBots = { on: boolean; disabled?: boolean; onChange: (on: boolean) => void }
+
 /** One account of a service, as the page shows it. */
 export type AccountView = {
   key: string
@@ -52,6 +55,8 @@ export type AccountView = {
   disconnect?: { disabled?: boolean; onClick: () => void }
   /** Per Bot access; absent with `note`, when the server cannot tell Bots apart for it. */
   access?: (bot: OwnBot) => BotAccess | null
+  /** Shown under the per Bot list. */
+  newBots?: NewBots
   note?: string
   /** Its own section on which Bots use it, in the place of the plain per Bot list. */
   bots?: ReactNode

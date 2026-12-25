@@ -62,7 +62,8 @@ export function useStartOfficialMcp(teamId: string) {
         if (id === 'keepa') announce(t('Connecting…'))
       },
       onError: (err, { id }) => {
-        const reason = id === 'keepa' ? officialMcpError(parseAtlasError(err).code) : 'failed'
+        const known = officialMcpError(parseAtlasError(err).code)
+        const reason = id === 'keepa' || known === 'bots_changed' ? known : 'failed'
 
         if (reason !== 'failed') {
           toast.error(
@@ -152,6 +153,23 @@ export function useOfficialMcpBot(teamId: string) {
           ),
         )
       },
+      onError: (err) => toast.apiError(t('Could not change the Bot access'), err),
+      onSettled: () => refresh(teamId),
+    },
+    queryClient,
+  )
+}
+
+/** Whether the Bots made later get one account. */
+export function useOfficialMcpNewBots(teamId: string) {
+  return useMutation(
+    {
+      mutationFn: ({
+        id,
+        connection,
+        allowed,
+      }: Omit<OfficialMcpAccount, 'name'> & { allowed: boolean }) =>
+        window.api.mexericaSetOfficialMcpNewBots(teamId, id, connection, allowed),
       onError: (err) => toast.apiError(t('Could not change the Bot access'), err),
       onSettled: () => refresh(teamId),
     },

@@ -8,6 +8,8 @@ import { queryKeys } from '../../lib/query/keys'
 
 import { ottoErrorText } from './copy'
 
+import type { BotAccessChoice } from '../../../shared/mexerica/bot-access'
+
 export const ottoKey = (teamId: string) => [...queryKeys.team(teamId), 'otto'] as const
 
 const refresh = (teamId: string) => queryClient.invalidateQueries({ queryKey: ottoKey(teamId) })
@@ -37,7 +39,10 @@ export function useOtto(teamId: string, enabled = true) {
 export function useConnectOtto(teamId: string) {
   return useMutation(
     {
-      mutationFn: (key: string) => window.api.mexericaOttoConnect(teamId, key),
+      mutationFn: ({ key, bots }: { key: string; bots?: BotAccessChoice }) =>
+        bots
+          ? window.api.mexericaOttoConnect(teamId, key, undefined, bots)
+          : window.api.mexericaOttoConnect(teamId, key),
       onSuccess: (account) => toast.success(t('{name} connected', { name: account.name })),
       onError: failed(t('Could not connect Otto')),
       onSettled: () => refresh(teamId),
@@ -73,6 +78,19 @@ export function useOttoBot(teamId: string) {
     {
       mutationFn: ({ id, botId, allowed }: { id: string; botId: string; allowed: boolean }) =>
         window.api.mexericaOttoSetBot(teamId, id, botId, allowed),
+      onError: failed(t('Could not save')),
+      onSettled: () => refresh(teamId),
+    },
+    queryClient,
+  )
+}
+
+/** Whether the Bots made later get one account. */
+export function useOttoNewBots(teamId: string) {
+  return useMutation(
+    {
+      mutationFn: ({ id, allowed }: { id: string; allowed: boolean }) =>
+        window.api.mexericaOttoSetNewBots(teamId, id, allowed),
       onError: failed(t('Could not save')),
       onSettled: () => refresh(teamId),
     },
