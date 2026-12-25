@@ -6,9 +6,9 @@ import { useContext, useEffect, useRef, useState } from 'react'
 import { t } from '../../../i18n'
 import { snoozedUntil } from '../../../lib/agentInputRequests'
 import { comboText, isMac } from '../../../lib/platform'
-import { returnTime } from '../../../views/inbox/snooze'
 import { useClockPresentation } from '../../../mexerica/clock-format/preference'
 import { CardExplain } from '../../../mexerica/question-explain/CardExplain'
+import { returnTime } from '../../../views/inbox/snooze'
 import { SnoozeMenu } from '../../../views/inbox/SnoozeMenu'
 import { PushedFiles } from '../../channels/ChannelFiles'
 import { Button } from '../../ui/button'
@@ -17,10 +17,11 @@ import { MessageResponse } from '../MessageResponse'
 import { CardConversationContext, ConnectCardContext } from './connectCardContext'
 import { AnsweredInChatContext, DecisionAnswersContext } from './decisionAnswers'
 import { clickOptions, formQuestions, ownBody } from './decisionFormModel'
-import { DecisionOptions, PILL, SelectToAnswer } from './DecisionOptions'
+import { DecisionOptions, PILL } from './DecisionOptions'
 import { DecisionTitle } from './DecisionTitle'
 import { DismissReason } from './DismissReason'
 import { matchInputRequest } from './replyTarget'
+import { SelectToAnswer } from './SelectToAnswer'
 import { useDecisionKeys } from './useDecisionKeys'
 import { useDecisionSubmit as useSubmit } from './useDecisionSubmit'
 
@@ -149,6 +150,7 @@ export function ChoiceCard({
             questions={form}
             disabled={!interactive}
             typeable={typeable}
+            revision={matchInputRequest(card, ctx?.openQuestions ?? [])?.revision}
             unsent={ctx?.unsent?.(card)}
             hint={
               canAct && (

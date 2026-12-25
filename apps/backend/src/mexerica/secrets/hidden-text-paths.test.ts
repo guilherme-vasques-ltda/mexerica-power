@@ -22,10 +22,6 @@ const at = '2026-12-22T12:00:00.000Z'
 async function journaled(value: string): Promise<string> {
   const payloads: unknown[] = []
   const ctx: JournalContext = {
-    actor: { userId: 'user-1', teamId: 'team-1' },
-    base: { conversationId: 'conv-1', requestId: 'req-1' },
-    collection: () => Promise.reject(new Error('unused')),
-    append: async (_type, payload) => payloads.push(payload),
     appendOpen: async (_type, payload) => {
       payloads.push(payload)
     },

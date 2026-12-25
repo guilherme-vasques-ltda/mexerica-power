@@ -66,7 +66,7 @@
     <string name="composer_refresh_runtimes">AI इंजन ताज़ा करें</string>
     <string name="composer_move_to">%1$s पर जाएँ?</string>
     <string name="composer_move_local_body">यह AI इंजन आपके कंप्यूटर पर चलता है। बदलने के बाद केवल वही लोग उत्तर दे सकेंगे जो इस कंप्यूटर का उपयोग कर सकते हैं; बाकी पढ़ सकेंगे।</string>
-    <string name="composer_move">हटो</string>
+    <string name="composer_move">ले जाएँ</string>
     <string name="composer_changes_not_applied">बदलाव लागू नहीं किए गए।</string>
     <string name="composer_updating_model">मॉडल सेटिंग्स अपडेट हो रही हैं…</string>
     <string name="composer_changes_after_reply">इस उत्तर के बाद परिवर्तन लागू होते हैं.</string>
