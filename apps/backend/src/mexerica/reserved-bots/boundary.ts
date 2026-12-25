@@ -12,7 +12,7 @@ import { ObjectId } from 'mongodb'
 import { agentConversations } from '@/lib/agent/db/shared'
 import { teams } from '@/lib/identity/shared'
 
-import { mayReachPage } from '../official-mcp/page-rooms'
+import { mayReachPage, pagesHiddenFrom } from '../official-mcp/page-rooms'
 
 import type { AgentConversation } from '@/lib/agent/db/shared'
 
@@ -245,25 +245,30 @@ export async function boundaryLeft(
 }
 
 export type ReservedView = {
-  /** Sub-agents and chats inside a boundary the observer is not in: left out of every listing. */
+  /**
+   * Sub-agents and chats inside a boundary the observer is not in, and conversations that hold a
+   * page only their owner reads: left out of every listing.
+   */
   hide: string[]
   /** The reserved Bots the observer is not: shown only as a stub, and never matched by a text search. */
   roots: string[]
 }
 
-/** What an agent working in `teams` may not reach there. One read where no Bot is reserved. */
+/** What an agent working in `teams` may not reach there. */
 export async function reservedViewFor(
   teams: string | string[],
   observer: string,
 ): Promise<ReservedView> {
   const teamIds = [teams].flat()
 
-  if (!(await hasBoundaries(teamIds))) return { hide: [], roots: [] }
+  const pages = await pagesHiddenFrom(teamIds, observer)
+
+  if (!(await hasBoundaries(teamIds))) return { hide: pages, roots: [] }
   const boundaries = new Map(
     (await Promise.all(teamIds.map(reservedBoundaries))).flatMap((team) => [...team]),
   )
   const own = await reservedRootOf(observer)
-  const hide: string[] = []
+  const hide = pages
   const roots: string[] = []
 
   for (const [root, inside] of boundaries) {

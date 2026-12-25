@@ -2,6 +2,7 @@
 import { createHash, randomUUID } from 'node:crypto'
 
 import { isBergaStep } from '@/mexerica/berga/step-key'
+import { keepHelperPrivate } from '@/mexerica/official-mcp/page-rooms'
 import { helperReadGrants } from '@/mexerica/plugins/private-history'
 import { assertRoomBelow } from '@/mexerica/reserved-bots/boundary'
 
@@ -54,6 +55,7 @@ export async function prepareThread(
   // A Trigger run's threads are part of that run: Chats lists none of them.
   const trigger = normalizeConversationTriggerRun(source.metadata)
 
+  await keepHelperPrivate(actor, threadId)
   const { isNew } = await upsertConversationShell({
     sessionId: threadId,
     userId: actor.userId,

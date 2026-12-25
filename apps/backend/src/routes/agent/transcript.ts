@@ -5,6 +5,7 @@ import { stripInlineFileData } from '@/lib/agent/inbound-files'
 import { parseMessageMetadata } from '@/lib/agent/message-metadata'
 import { parseAgentMessageOrigin } from '@/lib/agent/message-origin'
 import { AppError } from '@/lib/errors'
+import { keepCopyPrivate } from '@/mexerica/official-mcp/page-rooms'
 import { outsideSignalsField } from '@/mexerica/outside-signals/detect'
 import { withoutTurnParts } from '@/mexerica/turn-undo/reply-key'
 
@@ -238,6 +239,7 @@ export async function persistAcceptedConversationTurn(args: {
   const transcriptMessages = uiMessagesToTranscript(args.messages)
 
   if (transcriptMessages.length === 0) return null
+  await keepCopyPrivate(args, transcriptMessages)
 
   return await appendTranscriptMessages({
     sessionId: args.sessionId,

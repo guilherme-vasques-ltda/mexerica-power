@@ -262,7 +262,7 @@ agent.put('/conversations/:sessionId/transcript', async (c) => {
       ? { kind: 'folder' as const, path: requestedWorkspace.path, runtimeId: instance.id }
       : undefined
 
-  await keepCopyPrivate({ sessionId, userId, teamId }, existing, messages)
+  await keepCopyPrivate({ sessionId, userId, teamId }, messages)
   const { isNew } = await syncConversationTranscript({
     sessionId,
     userId,

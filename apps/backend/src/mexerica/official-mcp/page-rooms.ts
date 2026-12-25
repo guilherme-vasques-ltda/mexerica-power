@@ -8,19 +8,21 @@ import { externalLinks } from '../internal-audience'
 import { markBots, privateBot } from '../plugins/private-bots'
 
 import type { AgentConversation } from '@/lib/agent/db/shared'
+import type { Filter } from 'mongodb'
 
 type Scope = { teamId: string; userId: string }
 
+type Mark = Scope & { _id: string; page?: true }
+
 /** The plugins' marks, where `page` tells the ones a page left. */
-const marks = () =>
-  db().collection<Scope & { _id: string; page?: true }>('mexerica_coding_marked_bots')
+const marks = () => db().collection<Mark>('mexerica_coding_marked_bots')
 
 export async function markPage(scope: Scope, sessionIds: string[]) {
   await markBots(scope, sessionIds)
   await marks().updateMany({ _id: { $in: sessionIds } }, { $set: { page: true } })
 }
 
-export async function holdPage(sessionIds: string[]): Promise<Set<string>> {
+async function pagesIn(filter: Filter<Mark>): Promise<Set<string>> {
   let marked: ReturnType<typeof marks>
 
   try {
@@ -29,12 +31,12 @@ export async function holdPage(sessionIds: string[]): Promise<Set<string>> {
     // No database here means no mark was ever written to it either.
     return new Set()
   }
-  const rows = await marked
-    .find({ _id: { $in: sessionIds }, page: true }, { projection: { _id: 1 } })
-    .toArray()
+  const rows = await marked.find({ ...filter, page: true }, { projection: { _id: 1 } }).toArray()
 
   return new Set(rows.map((row) => row._id))
 }
+
+export const holdPage = (sessionIds: string[]) => pagesIn({ _id: { $in: sessionIds } })
 
 const onlyOwner = (row: AgentConversation, owner: string) =>
   row.userId === owner &&
@@ -95,23 +97,28 @@ export async function guardPageJoin(channelId: string, botId: string) {
  */
 export async function keepCopyPrivate(
   { sessionId, userId, teamId = '' }: { sessionId: string; userId: string; teamId?: string },
-  existing: AgentConversation | null,
   messages: { id: string }[],
 ) {
-  const rows = await marks()
-    .find({ userId, page: true, _id: { $ne: sessionId } }, { projection: { _id: 1 } })
-    .toArray()
+  const sources = await pagesIn({ userId, _id: { $ne: sessionId } })
 
-  if (!rows.length) return
+  if (!sources.size) return
   const messageIds = messages.map(({ id }) => id)
   const copied = await agentMessages().findOne(
-    { userId, sessionId: { $in: rows.map((row) => row._id) }, messageId: { $in: messageIds } },
+    { userId, sessionId: { $in: [...sources] }, messageId: { $in: messageIds } },
     { projection: { _id: 1 } },
   )
 
   if (!copied) return
+  const existing = await agentConversations().findOne({ sessionId })
+
   if (existing && !onlyOwner(existing, userId)) throw privateBot()
   await markPage({ teamId, userId }, [sessionId])
+}
+
+/** Before a conversation where a page was read opens a helper job: it is held to the same rule. */
+export async function keepHelperPrivate(from: Scope & { sessionId: string }, helperId: string) {
+  if ((await holdPage([from.sessionId])).size)
+    await markPage({ teamId: from.teamId, userId: from.userId }, [helperId])
 }
 
 /** Whether a Bot may read or write to a conversation of someone it acts for, as far as pages go. */
@@ -119,4 +126,11 @@ export async function mayReachPage(observer: string, target: string): Promise<bo
   const held = await holdPage([observer, target])
 
   return !held.has(target) || held.has(observer)
+}
+
+/** The conversations of these teams, and those in no team, that this Bot is not under the rule to read. */
+export async function pagesHiddenFrom(teamIds: string[], observer: string): Promise<string[]> {
+  if ((await holdPage([observer])).size) return []
+
+  return [...(await pagesIn({ teamId: { $in: [...teamIds, ''] } }))]
 }
