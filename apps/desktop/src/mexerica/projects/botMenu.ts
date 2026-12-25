@@ -8,6 +8,7 @@ import { queryKeys } from '../../lib/query/keys'
 
 import { moveBotToProject } from './client'
 import { projectKeys } from './queries'
+import { projectGone } from './save-error'
 
 import type { ServerProject } from './contract'
 import type { ContextMenuItem } from '../../components/ContextMenu'
@@ -18,7 +19,7 @@ const here = createElement(Check, { className: 'size-3.5', strokeWidth: 2.4 })
 function move(teamId: string, sessionId: string, projectId: string | null) {
   moveBotToProject(teamId, sessionId, projectId).then(
     () => void queryClient.invalidateQueries({ queryKey: queryKeys.agentSessions(teamId) }),
-    (error: unknown) => toast.apiError(t('Could not move the Bot'), error),
+    (error: unknown) => toast.apiError(t('Could not move the Bot'), projectGone(error)),
   )
 }
 
