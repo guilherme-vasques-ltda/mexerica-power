@@ -13,6 +13,7 @@ import { saveProjectRules } from '../../projects/home-client'
 import { RULE_LIMITS } from '../../projects/home-contract'
 import { refreshProjects } from '../../projects/queries'
 import { projectSaveFailed } from '../../projects/save-error'
+import { PageCrumbs } from '../../shell/PageCrumbs'
 
 import type { ServerProject } from '../../projects/contract'
 import type { ProjectRule } from '../../projects/home-contract'
@@ -133,7 +134,11 @@ function RuleDetail({
 
   return (
     <div className="project-home-stack">
-      <h3>{rule ? (rule.active ? t('In force') : t('Draft')) : t('New rule')}</h3>
+      <PageCrumbs
+        home={t('Rules')}
+        trail={[{ label: rule ? (rule.active ? t('In force') : t('Draft')) : t('New rule') }]}
+        onHome={onCancel}
+      />
       <textarea
         rows={5}
         readOnly={!canEdit}

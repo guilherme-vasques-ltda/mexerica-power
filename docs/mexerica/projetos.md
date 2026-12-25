@@ -22,7 +22,7 @@ Esta página trata do projeto da equipe, que fica no servidor. A [memória de pr
 | Pasta no Drive         | Só no Desktop, em servidor com o Drive da equipe ligado. Um atalho para uma pasta do Drive da equipe                                                     |
 | Quem vê                | **Toda a equipe**, **Só eu** ou **Pessoas que eu escolher**                                                                                              |
 
-Quem criou o projeto ou um administrador que o vê pode mudar ou apagar. Apagar um projeto não apaga as tarefas, os Bots nem os clones já baixados.
+Quem criou o projeto ou um administrador que o vê pode mudar ou apagar. Apagar um projeto não apaga conversas nem os clones já baixados. Se ele tem um [Bot próprio](#bot-do-projeto), esse Bot e os trabalhos que ele abriu são arquivados, mesmo os que ainda estão em andamento. Os outros trabalhos e Bots continuam, sem o projeto.
 
 ### Pasta no Drive
 
@@ -45,19 +45,20 @@ No Desktop, cada projeto privado (**Só eu**) tem **um Bot só dele**. Quem crio
 - **Sem outros Bots:** ele abre Trabalhos, que ficam no projeto, mas não cria outro Bot. Quem cria Bots é a pessoa.
 - **Fica no projeto:** ele não aparece na lista geral de Bots e não pode ser movido, compartilhado, arquivado nem virar tarefa enquanto o projeto existe. Avisos automáticos do GitHub e do Linear e a BERGA não passam trabalho para ele.
 - **Nome:** é o do projeto e acompanha a mudança de nome, a menos que a pessoa tenha dado outro.
-- **Projeto apagado:** o Bot vira um Bot comum arquivado. A conversa fica com a pessoa, que pode ler, restaurar ou apagar. Se a exclusão for interrompida, o servidor termina o que faltou, sem apagar conversas.
+- **Projeto apagado:** o Bot e os Trabalhos que ele abriu são arquivados, mesmo os que ainda estão em andamento, e a confirmação avisa antes, também no iPhone e no Android. As conversas ficam com a pessoa, que pode ler, restaurar ou apagar. Se a exclusão for interrompida, o servidor termina o que faltou, sem apagar conversas.
 - **Sem IA na equipe:** a tela diz o que falta e leva às configurações.
 
 ### Trabalhos
 
-Ao lado do chat, **Trabalhos** lista o que está em andamento no projeto, com pesquisa e filtro. Escolher um abre o chat dele no lugar do chat do Bot, e **Voltar** retorna à lista como estava. Só abre ali um Trabalho do próprio projeto. Se ele não é desse projeto, ou deixou de ser, aparece a lista.
+Ao lado do chat, **Trabalhos** lista o que está em andamento no projeto, com pesquisa e filtro. Escolher um abre o chat dele no lugar do chat do Bot, e a seta **Voltar** retorna à lista como estava. No chat do Bot, a mesma seta sai do projeto. Só abre ali um Trabalho do próprio projeto. Se ele não é desse projeto, ou deixou de ser, aparece a lista.
 
 | Grupo              | Quando                                                                    |
 | ------------------ | ------------------------------------------------------------------------- |
 | **Esperando você** | Falta uma resposta, um login ou uma aprovação sua                         |
+| **Deu erro**       | Falhou antes de terminar                                                  |
 | **Fazendo**        | Está rodando agora                                                        |
 | **Em revisão**     | O Bot terminou a parte dele. Fica aqui até a pessoa marcar como concluído |
-| **Parado**         | Foi interrompido, falhou ou foi adiado                                    |
+| **Parado**         | A pessoa parou, foi interrompido ou foi adiado                            |
 | **Pronto**         | A pessoa marcou como concluído. Começa fechado                            |
 
 **Grupos**, no pé da lista, abre a página de grupos.
@@ -66,7 +67,7 @@ Ao lado do chat, **Trabalhos** lista o que está em andamento no projeto, com pe
 
 - **Visão geral:** repositórios, instruções, regras e as últimas notas.
 - **Wiki:** as notas e os entregáveis do projeto. O Bot do projeto não lê as notas sozinho.
-- **Regras:** até 30, com até 400 caracteres cada. Cada regra abre sozinha. As **em uso** vão para todas as conversas do projeto enquanto ele é privado. Os **rascunhos** ficam separados e não chegam a Bot nenhum. Uma regra nunca dá um acesso que a conversa não tinha. Só quem criou o projeto vê e muda as regras: se ele passa a ser visto por outros, elas ficam guardadas, sem valer, e o servidor não envia o texto a mais ninguém.
+- **Regras:** até 30, com até 400 caracteres cada. Cada regra abre sozinha, com o caminho de volta para **Regras** no topo. As **em uso** vão para todas as conversas do projeto enquanto ele é privado. Os **rascunhos** ficam separados e não chegam a Bot nenhum. Uma regra nunca dá um acesso que a conversa não tinha. Só quem criou o projeto vê e muda as regras: se ele passa a ser visto por outros, elas ficam guardadas, sem valer, e o servidor não envia o texto a mais ninguém.
 
 Em janela estreita, aparece uma tela por vez, e **Voltar** sobe um passo.
 

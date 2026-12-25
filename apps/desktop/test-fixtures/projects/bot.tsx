@@ -2,6 +2,7 @@
 // A project open on its own Bot (MEP-1974), with made-up projects: /bot.html, ?dark, ?classico,
 // ?lang=<locale>, ?filter=<address inside the project>, ?semIa for a team with no AI.
 import { QueryClientProvider } from '@tanstack/react-query'
+import { PanelRight } from 'lucide-react'
 import React from 'react'
 import { createRoot } from 'react-dom/client'
 
@@ -64,11 +65,15 @@ const bots: Record<string, { sessionId: string; name: string; avatar: string }> 
   [AURORA]: { sessionId: 'bot-aurora', name: 'Loja Aurora', avatar: '07-ada' },
   [PESQUISA]: { sessionId: 'bot-pesquisa', name: 'Pesquisa de mercado', avatar: '16-athena' },
 }
-const shown = ['menu', 'inicial', 'busca', 'letras', 'icones', 'botoes', 'email']
+const shown = ['menu', 'inicial', 'busca', 'letras', 'icones', 'botoes', 'email', 'senha']
 const tasks = tasksOnly
   .filter((task) => shown.includes(task.sessionId.slice('demo-'.length)))
   .map((task) => ({
     ...task,
+    // One its person stopped halfway: the runtime rests, and only its phase says so.
+    ...(task.sessionId === 'demo-icones' && {
+      runtimeState: { state: 'idle', phase: 'cancelled' },
+    }),
     canArchive: true,
     lifecycle: {
       settledAt: task.sessionId === 'demo-botoes' ? minutesAgo(20) : null,
@@ -200,15 +205,25 @@ export function Demo() {
 
   return (
     <div className="flex bg-appBg text-main" style={{ height: '100vh' }}>
-      <main className="m-2 min-w-0 flex-1 overflow-hidden rounded-2xl border border-main bg-main">
-        <ProjectsPage
-          teamId="demo"
-          filter={filter}
-          onFilterChange={setFilter}
-          onOpenConversation={() => undefined}
-          onOpenAgentChat={() => undefined}
-        />
+      <main data-workspace-focus-surface="session" className="flex min-w-0 flex-1">
+        <div className="workspace-content-surface min-w-0 flex-1 overflow-hidden">
+          <ProjectsPage
+            teamId="demo"
+            filter={filter}
+            onFilterChange={setFilter}
+            onOpenConversation={() => undefined}
+            onOpenAgentChat={() => undefined}
+          />
+        </div>
       </main>
+      {/* The app draws it over this corner, so the header has to leave it room. */}
+      <button
+        type="button"
+        aria-label="Painel"
+        className="workspace-dock-toggle flex h-7 w-7 items-center justify-center rounded-md text-secondary"
+      >
+        <PanelRight className="h-4 w-4" strokeWidth={1.7} />
+      </button>
     </div>
   )
 }

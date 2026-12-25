@@ -1,5 +1,7 @@
 /* A project's Bot, its Trabalhos and its context (MEP-1974). */
 .project-home {
+  --project-bar-end: 12px;
+
   container-type: inline-size;
   display: flex;
   height: 100%;
@@ -17,7 +19,8 @@
   flex: 1;
 }
 .project-home-side {
-  flex: 0 0 clamp(300px, 32cqi, 400px);
+  /* Never too narrow for its two tabs beside the room kept at the end of its header. */
+  flex: 0 0 max(clamp(300px, 32cqi, 400px), calc(212px + var(--project-bar-end)));
   border-inline-start: 1px solid rgb(var(--color-border));
 }
 .project-home-bar {
@@ -28,6 +31,20 @@
   gap: 10px;
   border-bottom: 1px solid rgb(var(--color-border));
   padding: 6px 12px;
+}
+/* The button that opens the workspace panel sits over the top right corner while that panel is
+   closed (see `.workspace-dock-toggle`): the header under it, whichever it is, stops short. */
+[data-workspace-focus-surface='session']
+  .workspace-content-surface:not(.workspace-content-surface--leading)
+  .project-home {
+  --project-bar-end: var(--dock-toggle-pad);
+}
+.project-home-side > .project-home-bar,
+[dir='rtl'] .project-home-chat > .project-home-bar {
+  padding-right: var(--project-bar-end);
+}
+[dir='rtl'] .project-home-side > .project-home-bar {
+  padding-right: 12px;
 }
 .project-home-title {
   min-width: 0;
@@ -138,6 +155,9 @@
 .project-home-stack {
   display: grid;
   gap: 18px;
+}
+.project-home-stack > nav {
+  margin-bottom: 0;
 }
 .project-home-stack section {
   display: grid;
@@ -255,6 +275,10 @@
 @container (max-width: 759px) {
   .project-home .project-home-narrow {
     display: inline-flex;
+  }
+  .project-home-chat > .project-home-bar,
+  [dir='rtl'] .project-home-side > .project-home-bar {
+    padding-right: var(--project-bar-end);
   }
   .project-home-side {
     flex: 1;

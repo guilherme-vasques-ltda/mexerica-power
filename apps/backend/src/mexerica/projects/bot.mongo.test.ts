@@ -1,4 +1,4 @@
-import { randomUUID } from 'node:crypto'
+import { createHash, randomUUID } from 'node:crypto'
 
 import { afterAll, beforeAll, describe, expect, mock, test } from 'bun:test'
 import { ObjectId } from 'mongodb'
@@ -22,7 +22,7 @@ import { isBotTopicRoot } from '../bot-topics/root'
 import { reservedMemoryGate } from '../reserved-bots/memory'
 import { observerMayReach, sameBoundary } from '../reserved-bots/boundary'
 
-import { openProjectBot, projectBotSessionId, releaseProjectBot, renameProjectBot } from './bot'
+import { openProjectBot, releaseProjectBot, renameProjectBot } from './bot'
 import { projectWorkOf } from './bot-marker'
 import { hiddenProjectBots } from './bot-wall'
 import { moveBot } from './conversation'
@@ -59,6 +59,21 @@ const made = mock((...args: Parameters<typeof createBot>) => {
 
   return createBot(userId, teamId, bypass, { ...bot, agentRuntime: 'claude-code' }, sessionId)
 })
+const botsOf = (project: ProjectDoc) =>
+  agentConversations().countDocuments({ projectBotOf: project._id })
+
+/** The id a project's Bot had when it was worked out from the team and the project. */
+function guessable(project: ProjectDoc) {
+  const hex = createHash('sha256').update(`project-bot:${team}:${project._id}`).digest('hex')
+
+  return [
+    hex.slice(0, 8),
+    hex.slice(8, 12),
+    `5${hex.slice(13, 16)}`,
+    `8${hex.slice(17, 20)}`,
+    hex.slice(20, 32),
+  ].join('-')
+}
 const open = (project: ProjectDoc, who = as(ana)) =>
   openProjectBot(live, who, project._id, 'pt-BR', { create: made })
 
@@ -113,9 +128,10 @@ async function work(parent: string) {
   return sessionId
 }
 
-async function plain(over: Record<string, unknown> = {}) {
-  const sessionId = randomUUID()
-
+async function plain({
+  sessionId = randomUUID(),
+  ...over
+}: Record<string, unknown> & { sessionId?: string } = {}) {
   await agentConversations().insertOne({
     sessionId,
     userId: ana,
@@ -196,6 +212,46 @@ describe.skipIf(!mongoEnabled)('a project opens on its own Bot (MEP-1974)', () =
     expect(await agentConversations().countDocuments({ mexericaProjectId: project._id })).toBe(1)
   })
 
+  test('nobody can take the Bot’s place by working out its id', async () => {
+    const project = await newProject({ name: 'Id adivinhado' })
+    const taken = await plain({ sessionId: guessable(project), userId: bia })
+    const { sessionId } = await open(project)
+
+    expect(sessionId).not.toBe(taken)
+    expect((await open(project)).sessionId).toBe(sessionId)
+    expect(conversationAccess((await row(sessionId))!, bia)).toBeNull()
+    expect((await row(taken))?.projectBotOf).toBeUndefined()
+  })
+
+  test('the database refuses a second Bot for the same project', async () => {
+    const project = await newProject({ name: 'Um só' })
+
+    await open(project)
+    await expect(plain({ projectBotOf: project._id })).rejects.toMatchObject({ code: 11000 })
+    expect(await botsOf(project)).toBe(1)
+  })
+
+  test('a Bot made under the older id is still the one that opens, is renamed and let go', async () => {
+    const project = await newProject({ name: 'Com Bot antigo' })
+    const old = await plain({
+      sessionId: guessable(project),
+      title: project.name,
+      avatar: '05-rembrandt',
+      agentRuntime: 'claude-code',
+      projectBotOf: project._id,
+      mexericaProjectId: project._id,
+    })
+
+    await say(old, 'já estava aqui')
+    expect((await open(project)).sessionId).toBe(old)
+    expect(await botsOf(project)).toBe(1)
+    await updateProject(live, as(ana), project._id, { expectedRevision: 1, name: 'Renomeado' })
+    expect((await open(project)).name).toBe('Renomeado')
+    await deleteProject(live, as(ana), project._id)
+    expect(await row(old)).toMatchObject({ projectBotId: old, archivedAt: expect.any(Date) })
+    expect(await agentMessages().countDocuments({ sessionId: old })).toBe(1)
+  })
+
   test('a project from before opens on its Bot, with nothing in it changed', async () => {
     const old = await newProject({
       name: 'De antes',
@@ -236,7 +292,7 @@ describe.skipIf(!mongoEnabled)('a project opens on its own Bot (MEP-1974)', () =
       })
 
       expect(await code(open(project))).toBe('project_bot_private_only')
-      expect(await row(projectBotSessionId(team, project._id))).toBeNull()
+      expect(await botsOf(project)).toBe(0)
     }
   })
 
@@ -265,7 +321,7 @@ describe.skipIf(!mongoEnabled)('a project opens on its own Bot (MEP-1974)', () =
     })
 
     expect(await code(failing)).toBe('project_bot_runtime_required')
-    expect(await row(projectBotSessionId(team, project._id))).toBeNull()
+    expect(await botsOf(project)).toBe(0)
   })
 
   test('it is in no list of Bots or tasks, and its questions still reach the Inbox', async () => {

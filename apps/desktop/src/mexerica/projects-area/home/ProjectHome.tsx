@@ -1,5 +1,6 @@
 // A project opens on the chat of its own Bot (MEP-1974), with its Trabalhos and its context beside
-// it. In a narrow window each is a screen of its own, and Back goes up one step at a time.
+// it. In a narrow window each is a screen of its own, and Back goes up one step at a time. Beside
+// each other, the chat's Back is the chat's own: from a Trabalho to the Bot, from the Bot to Projects.
 import { useQuery } from '@tanstack/react-query'
 import { ArrowLeft, FolderGit2, PanelRight } from 'lucide-react'
 
@@ -63,7 +64,7 @@ export function ProjectHome(props: Props) {
           error={opened.error}
           retry={() => void opened.refetch()}
           workId={workId}
-          onBack={() => (above ? go(above) : onNavigate(''))}
+          onBack={() => (workId ? go({ screen: 'work' }) : onNavigate(''))}
           onPanel={() => go({ screen: 'work' })}
         />
       </section>

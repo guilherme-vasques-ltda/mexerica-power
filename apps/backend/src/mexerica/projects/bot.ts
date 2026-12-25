@@ -4,8 +4,6 @@
 // the project exists. It starts with no connection of the person's: its Git reach is the project's
 // repositories (see github-scope.ts), and its computer is the one it runs on. A project that stops
 // being private keeps its Bot, with what was said, and opens on it again once it is private again.
-import { createHash } from 'node:crypto'
-
 import { createBot } from '@/lib/agent/bots'
 import { restoreArchivedConversation, setConversationArchived } from '@/lib/agent/db/archive'
 import { noConversationCredentials } from '@/lib/agent/db/credential-access'
@@ -13,6 +11,7 @@ import { agentConversations } from '@/lib/agent/db/shared'
 import { AppError } from '@/lib/errors'
 import { logError, logEvent } from '@/lib/observability'
 
+import { setupProjectBotIndex } from './bot-marker'
 import { readProject } from './service'
 
 import type { ProjectDoc } from './schema'
@@ -24,19 +23,6 @@ const DUPLICATE_KEY = 11000
 
 /** The Bot's name until its person gives it another: the project's, which the app shows beside it. */
 const botName = (projectName: string) => projectName
-
-/** The same project always asks for the same Bot, so two first opens at once cannot make two. */
-export function projectBotSessionId(teamId: string, projectId: string): string {
-  const hex = createHash('sha256').update(`project-bot:${teamId}:${projectId}`).digest('hex')
-
-  return [
-    hex.slice(0, 8),
-    hex.slice(8, 12),
-    `5${hex.slice(13, 16)}`,
-    `8${hex.slice(17, 20)}`,
-    hex.slice(20, 32),
-  ].join('-')
-}
 
 /**
  * No connection of the person's. GitHub alone is left out of the selection, which the server reads
@@ -65,11 +51,7 @@ const runtimeRequired = (cause: AppError) =>
 
 const find = (project: ProjectDoc) =>
   agentConversations().findOne(
-    {
-      sessionId: projectBotSessionId(project.teamId, project._id),
-      teamId: project.teamId,
-      projectBotOf: project._id,
-    },
+    { teamId: project.teamId, projectBotOf: project._id },
     {
       projection: {
         sessionId: 1,
@@ -82,21 +64,20 @@ const find = (project: ProjectDoc) =>
     },
   )
 
+/**
+ * Its id is drawn at random, like any Bot's: one worked out from the project could be taken by
+ * someone else first. Of two first opens at once, the index keeps one Bot and both find it.
+ */
 async function make(project: ProjectDoc, locale: string | undefined, deps: ProjectBotDeps) {
+  await setupProjectBotIndex()
   try {
-    await deps.create(
-      project.createdBy,
-      project.teamId,
-      false,
-      {
-        source: { via: 'new_bot' },
-        title: botName(project.name),
-        credentialAccess: projectBotCredentials(project.createdBy),
-        projectBotOf: project._id,
-        ...(locale ? { locale } : {}),
-      },
-      projectBotSessionId(project.teamId, project._id),
-    )
+    await deps.create(project.createdBy, project.teamId, false, {
+      source: { via: 'new_bot' },
+      title: botName(project.name),
+      credentialAccess: projectBotCredentials(project.createdBy),
+      projectBotOf: project._id,
+      ...(locale ? { locale } : {}),
+    })
   } catch (error) {
     if ((error as { code?: unknown }).code === DUPLICATE_KEY) return
     if (error instanceof AppError && error.code.endsWith('_setup_required'))
@@ -168,11 +149,7 @@ export async function renameProjectBot(project: ProjectDoc, before: string): Pro
   if (project.name === before) return
   try {
     await agentConversations().updateOne(
-      {
-        sessionId: projectBotSessionId(project.teamId, project._id),
-        projectBotOf: project._id,
-        title: botName(before),
-      },
+      { teamId: project.teamId, projectBotOf: project._id, title: botName(before) },
       { $set: { title: botName(project.name) } },
     )
   } catch (error) {
@@ -191,12 +168,18 @@ export async function releaseProjectBot(
   projectId: string,
   userId: string,
 ): Promise<void> {
-  const sessionId = projectBotSessionId(teamId, projectId)
+  const projection = { sessionId: 1 } as const
+  const bot =
+    (await agentConversations().findOneAndUpdate(
+      { teamId, projectBotOf: projectId },
+      [{ $set: { projectBotId: '$sessionId' } }, { $unset: 'projectBotOf' }],
+      { projection },
+    )) ??
+    // Already let go: the first time may have stopped right here, before it was archived.
+    (await agentConversations().findOne(
+      { teamId, mexericaProjectId: projectId, $expr: { $eq: ['$projectBotId', '$sessionId'] } },
+      { projection },
+    ))
 
-  await agentConversations().updateOne(
-    { sessionId, teamId, projectBotOf: projectId },
-    { $unset: { projectBotOf: '' }, $set: { projectBotId: sessionId } },
-  )
-  // Asked again even when it was already let go: the first time may have stopped right here.
-  await setConversationArchived(sessionId, true, { source: 'user', userId })
+  if (bot) await setConversationArchived(bot.sessionId, true, { source: 'user', userId })
 }

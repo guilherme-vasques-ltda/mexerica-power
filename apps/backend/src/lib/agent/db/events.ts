@@ -1,6 +1,7 @@
 import { db } from '@/lib/db'
 import { logError } from '@/lib/observability'
 import { replicaId } from '@/lib/redis'
+import { setupProjectBotIndex } from '@/mexerica/projects/bot-marker'
 
 import { setupLinkIndexes } from './resource-links'
 import { agentConversations, agentEvents, agentMessages } from './shared'
@@ -64,10 +65,7 @@ export async function setupAgentIndexes(): Promise<void> {
       { background: true, partialFilterExpression: { reservedFromBots: true } },
     )
     // Mexerica (MEP-1974): the projects' own Bots, which every agent request leaves out.
-    await c.createIndex(
-      { teamId: 1, projectBotOf: 1 },
-      { background: true, partialFilterExpression: { projectBotOf: { $exists: true } } },
-    )
+    await setupProjectBotIndex()
     await c.createIndex(
       { teamId: 1, reservedMemberId: 1 },
       { background: true, partialFilterExpression: { reservedMemberId: { $exists: true } } },

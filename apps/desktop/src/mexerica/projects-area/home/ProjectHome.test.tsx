@@ -170,8 +170,8 @@ async function open(filter: string, userId = 'ana') {
     text: () => container.textContent ?? '',
     chats: () =>
       [...container.querySelectorAll('[data-chat]')].map((item) => item.getAttribute('data-chat')),
-    click: async (label: string) => {
-      const target = [...container.querySelectorAll('button')].find(
+    click: async (label: string, within = '') => {
+      const target = [...container.querySelectorAll(`${within} button`)].find(
         (item) => item.getAttribute('aria-label') === label || item.textContent?.includes(label),
       )
 
@@ -231,10 +231,51 @@ test('a Trabalho opens its own chat, and Back returns to the list and the Bot as
       bot,
       'the Bot’s chat was never closed',
     )
-    await view.click('Back')
-    assert.equal(view.at(), P)
+    // Beside the Bot's chat the list is only its panel: the chat's Back leaves the project.
     await view.click('Back')
     assert.equal(view.at(), '')
+  } finally {
+    await view.close()
+  }
+})
+
+test('Back always changes something, whatever the panel beside the chat shows', async () => {
+  const view = await open(P)
+
+  try {
+    for (const panel of ['Context', 'Rules', 'Maybe write docs.']) {
+      await view.go(P)
+      await view.click('Context')
+      if (panel !== 'Context') await view.click('Rules')
+      if (panel === 'Maybe write docs.') await view.click(panel)
+      await view.click('Back')
+      assert.equal(view.at(), '', panel)
+    }
+    await view.go(P)
+    await view.click('Context')
+    await view.click('Jobs')
+    assert.equal(view.at(), `${P}/work`)
+    await view.click('Back')
+    assert.equal(view.at(), '')
+    // In a narrow window the panel is a screen, with a Back of its own that goes up one step.
+    await view.go(`${P}/context/rules/${DRAFT}`)
+    for (const above of [`${P}/context/rules`, P]) {
+      await view.click('Back', '.project-home-side')
+      assert.equal(view.at(), above)
+    }
+  } finally {
+    await view.close()
+  }
+})
+
+test('an open rule has a way back to the rules beside the chat', async () => {
+  const view = await open(`${P}/context/rules/${RULE}`)
+
+  try {
+    assert.match(view.container.querySelector('nav')?.textContent ?? '', /Rules.*In force/)
+    await view.click('Rules', 'nav')
+    assert.equal(view.at(), `${P}/context/rules`)
+    assert.match(view.text(), /Maybe write docs/)
   } finally {
     await view.close()
   }

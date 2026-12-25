@@ -5,13 +5,21 @@ import { t } from '../../../i18n/index.ts'
 
 import type { AreaTask } from '../model.ts'
 
-export type WorkGroup = 'waiting' | 'working' | 'review' | 'stopped' | 'ready'
+export type WorkGroup = 'waiting' | 'failed' | 'working' | 'review' | 'stopped' | 'ready'
 
-export const WORK_GROUPS: WorkGroup[] = ['waiting', 'working', 'review', 'stopped', 'ready']
+export const WORK_GROUPS: WorkGroup[] = [
+  'waiting',
+  'failed',
+  'working',
+  'review',
+  'stopped',
+  'ready',
+]
 
 export const workGroupLabel = (group: WorkGroup) =>
   ({
     waiting: t('Waiting for you|task'),
+    failed: t('Something went wrong|task'),
     working: t('Doing'),
     review: t('To review'),
     stopped: t('Stopped|task'),
@@ -25,7 +33,9 @@ export const workGroupLabel = (group: WorkGroup) =>
 export function workGroupOf(task: AreaTask): WorkGroup {
   if (task.state === 'waiting' || task.state === 'working') return task.state
   if (task.lifecycle?.settledAt) return 'ready'
-  if (task.lifecycle?.snoozedUntil || task.state !== 'done') return 'stopped'
+  if (task.lifecycle?.snoozedUntil) return 'stopped'
+  if (task.state === 'failed') return 'failed'
+  if (task.state !== 'done') return 'stopped'
 
   return 'review'
 }
@@ -36,7 +46,7 @@ export function workReason(task: AreaTask): string {
 
   if (group === 'review') return t('Finished its part. You check it.')
   if (group === 'stopped' && task.lifecycle?.snoozedUntil) return t('Snoozed')
-  if (task.state === 'failed') return t('Something went wrong|task')
+  if (task.state === 'failed' && group !== 'failed') return t('Something went wrong|task')
   if (group === 'waiting' && task.waitingFor)
     return {
       question: t('Answer question'),

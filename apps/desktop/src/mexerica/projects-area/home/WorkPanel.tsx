@@ -138,6 +138,7 @@ export function WorkPanel({
 const stateOf = (group: WorkGroup) =>
   ({
     waiting: 'waiting',
+    failed: 'failed',
     working: 'working',
     review: 'waiting',
     stopped: 'stopped',
