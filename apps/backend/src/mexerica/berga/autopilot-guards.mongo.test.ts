@@ -9,7 +9,8 @@ import { listBergaAttention } from './attention'
 import { autopilotAudit, listAutopilotAudit, setupAutopilotAudit } from './autopilot-audit'
 import { markNoticesRead, pauseForUnreadNotices } from './autopilot-guards'
 import { listScheduleEvents } from './autopilot-schedule-events'
-import { claimDueAutopilotSchedule, scanDueAutopilot } from './autopilot-scheduler'
+import { scanDueAutopilot } from './autopilot-scheduler'
+import { claimDueAutopilotSchedule } from './autopilot-scheduler-store'
 import {
   autopilotSettings,
   finishScheduledClaim,
@@ -21,7 +22,7 @@ import { autopilotProposals, setupAutopilot } from './autopilot-store'
 import { DEFAULT_PREFERENCES } from './brief-policy'
 
 import type { GateDeps } from './autopilot-gate'
-import type { ClaimedSchedule } from './autopilot-scheduler'
+import type { ClaimedSchedule } from './autopilot-scheduler-store'
 import type { AutopilotSettingsDoc } from './autopilot-settings'
 import type { AgentConversation, AgentMessage } from '@/lib/agent/db/shared'
 
@@ -328,7 +329,6 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('automatic-check guards on MongoD
         now,
         nextScanAt: now,
         scansDay: '2026-12-22',
-        nextScansToday: 0,
         consumedBudget: false,
         scanned: false,
         skipReason,

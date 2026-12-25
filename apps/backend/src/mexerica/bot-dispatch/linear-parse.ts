@@ -25,7 +25,6 @@ const linearIssueDataSchema = z.object({
   botActor: z.unknown().optional(),
   state: linearStateSchema.optional(),
   labels: z.array(linearLabelSchema).optional(),
-  labelIds: z.array(z.string()).optional(),
 })
 const linearUserSchema = z.object({
   id: z.string().optional(),

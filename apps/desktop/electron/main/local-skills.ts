@@ -91,13 +91,7 @@ async function resolveEntry(entry: Dirent, full: string): Promise<Resolved | nul
  * point, like `cp -L`. Where that is outside the skill is not refused here but
  * shown before upload (LocalSkillFileInfo.outside). A link back to a directory
  * being walked is skipped, and depth, entries and files are capped.
- */
-export async function localSkillEntries(root: string): Promise<LocalSkillEntry[]> {
-  return (await walkSkill(root)).entries
-}
-
-/**
- * localSkillEntries, and whether a cap cut the walk short: a partial list must
+ * `truncated` says whether a cap cut the walk short: a partial list must
  * not stand in for the whole skill, or sync would delete what it did not reach.
  */
 export async function walkSkill(
@@ -166,9 +160,7 @@ export async function walkSkill(
 
 /** The files a link brings into `skill` from outside its folder, for review before sync. */
 export function outsideFiles(skill: LocalSkillInfo) {
-  return skill.files
-    .filter((file) => file.outside)
-    .map(({ relPath, realPath }) => ({ skill: skill.name, relPath, realPath }))
+  return skill.files.filter((file) => file.outside)
 }
 
 /** Whether a fresh walk found exactly the files the member reviewed, each where it was. */
@@ -275,7 +267,7 @@ export async function listSkillsIn(dir: string, source: LocalSkillSource) {
   const names = await fs.readdir(dir, { withFileTypes: true }).catch(() => [])
   const skills = await Promise.all(
     names
-      // A linked root is fine: localSkillEntries walks where it resolves to.
+      // A linked root is fine: walkSkill walks where it resolves to.
       .filter(
         (entry) =>
           (entry.isDirectory() || entry.isSymbolicLink()) &&

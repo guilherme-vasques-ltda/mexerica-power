@@ -67,7 +67,8 @@ test('native approval shows the pending summary before enabling approval', async
       }),
     )
     approve = container.querySelector('button')
-    assert.match(container.textContent ?? '', /mac_press_key/)
+    assert.match(container.textContent ?? '', /Press a key/)
+    assert.doesNotMatch(container.textContent ?? '', /mac_press_key/)
     assert.match(container.textContent ?? '', /321/)
     assert.match(container.textContent ?? '', /control \+ shift \+ enter/)
     assert.equal(approve?.disabled, false)

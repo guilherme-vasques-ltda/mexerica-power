@@ -75,8 +75,7 @@ impl<'de> Deserialize<'de> for AllowBots {
 /// **Strict.** An unknown key here is a hard startup failure, not a warning — a mistyped `listen`
 /// or `tunnel_timeout_seconds` should stop startup, not be silently ignored into its default.
 ///
-/// **The operator allowlist this attribute used to guard was removed on 2026-07-31 (D-29),
-/// reversing D-20's fail-closed default.** `[[mcp.acp_servers]]` is gone: admission for
+/// There is no operator allowlist here: admission for
 /// client-declared `type:acp` servers is now the `/acp` transport auth alone
 /// (`OPENAB_ACP_AUTH_KEY`, or loopback + `OPENAB_ACP_ALLOWED_ORIGINS`), because the extension
 /// already authenticates to reach the tunnel and a second operator allowlist duplicated that
@@ -97,9 +96,8 @@ pub struct McpFacadeConfig {
     /// Enforced server-side because on this tunnel OPENAB is the requester and the peer is a
     /// browser extension we neither ship nor control, so there is nobody else to bound it.
     /// The default sits STRICTLY beneath the ACP per-chunk idle timeout in `handle_session_prompt`
-    /// (`ACP_PROMPT_IDLE_TIMEOUT_SECS`, 180s), and the margin is the point. Referenced by name, not
-    /// by line: the same claim was written as a line number twice and was wrong both times, because
-    /// every edit above it moves the target. Setting the two equal makes which one fires
+    /// (`ACP_PROMPT_IDLE_TIMEOUT_SECS`, 180s), and the margin is the point.
+    /// Setting the two equal makes which one fires
     /// first undecidable at the boundary, and they do different things: only when this one wins
     /// does the peer receive `mcp/cancel` and the caller see a timeout error. If the idle timeout
     /// wins the turn simply ends, which leaves exactly the stranded work on the extension that
@@ -116,8 +114,7 @@ pub struct McpFacadeConfig {
     /// single edit. It does not remove coupling: this crate cannot see the constant, since
     /// `openab-gateway` does not depend on `openab-core`, and the gateway never sees this value. The
     /// binary is the only place both are visible, and it already depends on the gateway. Moving the
-    /// constant into this crate would ADD a dependency edge to save nothing. Earlier wording said to "raise both, in that
-    /// order" — there is no second knob to raise, so that instruction could not be followed.
+    /// constant into this crate would ADD a dependency edge to save nothing.
     #[serde(default = "default_tunnel_timeout_seconds")]
     pub tunnel_timeout_seconds: u64,
 }
@@ -765,6 +762,14 @@ pub struct ResolvedTelegram {
     pub allowed_users: Vec<String>,
 }
 
+/// Config value when set and non-empty, else the `env` variable as is.
+fn config_or_env(cfg: &Option<String>, env: &str) -> Option<String> {
+    cfg.as_ref()
+        .filter(|s| !s.is_empty())
+        .cloned()
+        .or_else(|| std::env::var(env).ok())
+}
+
 impl TelegramConfig {
     /// Resolve every field: config value (if set) → `TELEGRAM_*` env → default.
     ///
@@ -772,28 +777,14 @@ impl TelegramConfig {
     /// unset env vars, so `bot_token = "${UNSET_VAR}"` correctly falls through
     /// to the `TELEGRAM_BOT_TOKEN` env fallback rather than holding `Some("")`.
     pub fn resolve(&self) -> ResolvedTelegram {
-        let allowed_users: Vec<String> = match &self.allowed_users {
-            Some(list) => list.clone(),
-            None => std::env::var("TELEGRAM_ALLOWED_USERS")
-                .unwrap_or_default()
-                .split(',')
-                .map(|s| s.trim().to_string())
-                .filter(|s| !s.is_empty())
-                .collect(),
-        };
+        let trust = PlatformTrustConfig {
+            allow_all_users: self.allow_all_users,
+            allowed_users: self.allowed_users.clone(),
+        }
+        .resolve_with_env("TELEGRAM");
         ResolvedTelegram {
-            bot_token: self
-                .bot_token
-                .as_ref()
-                .filter(|s| !s.is_empty())
-                .cloned()
-                .or_else(|| std::env::var("TELEGRAM_BOT_TOKEN").ok()),
-            secret_token: self
-                .secret_token
-                .as_ref()
-                .filter(|s| !s.is_empty())
-                .cloned()
-                .or_else(|| std::env::var("TELEGRAM_SECRET_TOKEN").ok()),
+            bot_token: config_or_env(&self.bot_token, "TELEGRAM_BOT_TOKEN"),
+            secret_token: config_or_env(&self.secret_token, "TELEGRAM_SECRET_TOKEN"),
             trusted_source_only: self
                 .trusted_source_only
                 .unwrap_or_else(|| env_flag_true_one("TELEGRAM_TRUSTED_SOURCE_ONLY")),
@@ -805,21 +796,10 @@ impl TelegramConfig {
                     .ok()
                     .map(|v| !(v == "0" || v.eq_ignore_ascii_case("false")))
             }),
-            webhook_path: self
-                .webhook_path
-                .as_ref()
-                .filter(|s| !s.is_empty())
-                .cloned()
-                .or_else(|| std::env::var("TELEGRAM_WEBHOOK_PATH").ok())
+            webhook_path: config_or_env(&self.webhook_path, "TELEGRAM_WEBHOOK_PATH")
                 .unwrap_or_else(|| "/webhook/telegram".into()),
-            allow_all_users: self.allow_all_users.unwrap_or_else(|| {
-                std::env::var("TELEGRAM_ALLOW_ALL_USERS")
-                    .ok()
-                    .filter(|v| !v.is_empty())
-                    .map(|v| v != "0" && !v.eq_ignore_ascii_case("false"))
-                    .unwrap_or(false)
-            }),
-            allowed_users,
+            allow_all_users: trust.allow_all_users,
+            allowed_users: trust.allowed_users,
         }
     }
 }
@@ -888,52 +868,26 @@ impl LineConfig {
     /// `channel_secret = "${UNSET}"` correctly falls through to the
     /// `LINE_CHANNEL_SECRET` env fallback rather than holding `Some("")`.
     pub fn resolve(&self) -> ResolvedLine {
-        let allowed_users: Vec<String> = match &self.allowed_users {
-            Some(list) => list.clone(),
-            None => std::env::var("LINE_ALLOWED_USERS")
-                .unwrap_or_default()
-                .split(',')
-                .map(|s| s.trim().to_string())
-                .filter(|s| !s.is_empty())
-                .collect(),
-        };
+        let trust = self.trust_config().resolve_with_env("LINE");
         ResolvedLine {
-            channel_secret: self
-                .channel_secret
-                .as_ref()
-                .filter(|s| !s.is_empty())
-                .cloned()
-                .or_else(|| std::env::var("LINE_CHANNEL_SECRET").ok()),
-            channel_access_token: self
-                .channel_access_token
-                .as_ref()
-                .filter(|s| !s.is_empty())
-                .cloned()
-                .or_else(|| std::env::var("LINE_CHANNEL_ACCESS_TOKEN").ok()),
-            webhook_path: self
-                .webhook_path
-                .as_ref()
-                .filter(|s| !s.is_empty())
-                .cloned()
-                .or_else(|| std::env::var("LINE_WEBHOOK_PATH").ok())
+            channel_secret: config_or_env(&self.channel_secret, "LINE_CHANNEL_SECRET"),
+            channel_access_token: config_or_env(
+                &self.channel_access_token,
+                "LINE_CHANNEL_ACCESS_TOKEN",
+            ),
+            webhook_path: config_or_env(&self.webhook_path, "LINE_WEBHOOK_PATH")
                 .unwrap_or_else(|| "/webhook/line".into()),
-            allow_all_users: self.allow_all_users.unwrap_or_else(|| {
-                std::env::var("LINE_ALLOW_ALL_USERS")
-                    .ok()
-                    .filter(|v| !v.is_empty())
-                    .map(|v| v != "0" && !v.eq_ignore_ascii_case("false"))
-                    .unwrap_or(false)
-            }),
-            allowed_users,
+            allow_all_users: trust.allow_all_users,
+            allowed_users: trust.allowed_users,
         }
     }
 
-    /// Whether any first-class LINE trust configuration exists — a `[line]`
-    /// section or `LINE_ALLOW_ALL_USERS` / `LINE_ALLOWED_USERS` env. Used by
-    /// the binary to decide whether LINE trust still rides on the deprecated
-    /// uniform `GATEWAY_*` seed (and to warn when it does).
-    pub fn env_trust_present() -> bool {
-        std::env::var("LINE_ALLOW_ALL_USERS").is_ok() || std::env::var("LINE_ALLOWED_USERS").is_ok()
+    /// Trust-fields view for the shared registry override path.
+    pub fn trust_config(&self) -> PlatformTrustConfig {
+        PlatformTrustConfig {
+            allow_all_users: self.allow_all_users,
+            allowed_users: self.allowed_users.clone(),
+        }
     }
 }
 
@@ -1130,27 +1084,19 @@ pub struct ResolvedWecom {
     pub webhook_path: String,
     pub streaming_enabled: bool,
     pub debounce_secs: u64,
-    pub allow_all_users: bool,
-    pub allowed_users: Vec<String>,
 }
 
 impl WecomConfig {
     /// Resolve every field: config value (if set) → `WECOM_*` env → default.
     /// String fields filter empty strings from `${}` expansion of unset vars.
     pub fn resolve(&self) -> ResolvedWecom {
-        let opt_str = |cfg: &Option<String>, env: &str| -> Option<String> {
-            cfg.as_ref()
-                .filter(|s| !s.is_empty())
-                .cloned()
-                .or_else(|| std::env::var(env).ok())
-        };
         ResolvedWecom {
-            corp_id: opt_str(&self.corp_id, "WECOM_CORP_ID"),
-            secret: opt_str(&self.secret, "WECOM_SECRET"),
-            token: opt_str(&self.token, "WECOM_TOKEN"),
-            encoding_aes_key: opt_str(&self.encoding_aes_key, "WECOM_ENCODING_AES_KEY"),
-            agent_id: opt_str(&self.agent_id, "WECOM_AGENT_ID"),
-            webhook_path: opt_str(&self.webhook_path, "WECOM_WEBHOOK_PATH")
+            corp_id: config_or_env(&self.corp_id, "WECOM_CORP_ID"),
+            secret: config_or_env(&self.secret, "WECOM_SECRET"),
+            token: config_or_env(&self.token, "WECOM_TOKEN"),
+            encoding_aes_key: config_or_env(&self.encoding_aes_key, "WECOM_ENCODING_AES_KEY"),
+            agent_id: config_or_env(&self.agent_id, "WECOM_AGENT_ID"),
+            webhook_path: config_or_env(&self.webhook_path, "WECOM_WEBHOOK_PATH")
                 .unwrap_or_else(|| "/webhook/wecom".into()),
             streaming_enabled: self.streaming_enabled.unwrap_or_else(|| {
                 std::env::var("WECOM_STREAMING_ENABLED")
@@ -1163,22 +1109,6 @@ impl WecomConfig {
                     .and_then(|v| v.parse().ok())
                     .unwrap_or(3)
             }),
-            allow_all_users: self.allow_all_users.unwrap_or_else(|| {
-                std::env::var("WECOM_ALLOW_ALL_USERS")
-                    .ok()
-                    .filter(|v| !v.is_empty())
-                    .map(|v| v != "0" && !v.eq_ignore_ascii_case("false"))
-                    .unwrap_or(false)
-            }),
-            allowed_users: match &self.allowed_users {
-                Some(list) => list.clone(),
-                None => std::env::var("WECOM_ALLOWED_USERS")
-                    .unwrap_or_default()
-                    .split(',')
-                    .map(|s| s.trim().to_string())
-                    .filter(|s| !s.is_empty())
-                    .collect(),
-            },
         }
     }
 
@@ -1237,48 +1167,24 @@ pub struct ResolvedGoogleChat {
     pub access_token: Option<String>,
     pub audience: Option<String>,
     pub webhook_path: String,
-    pub allow_all_users: bool,
-    pub allowed_users: Vec<String>,
 }
 
 impl GoogleChatConfig {
     /// Resolve every field: config value (if set) → `GOOGLE_CHAT_*` env →
     /// default. String fields filter empty strings from `${}` expansion.
     pub fn resolve(&self) -> ResolvedGoogleChat {
-        let opt_str = |cfg: &Option<String>, env: &str| -> Option<String> {
-            cfg.as_ref()
-                .filter(|s| !s.is_empty())
-                .cloned()
-                .or_else(|| std::env::var(env).ok())
-        };
         ResolvedGoogleChat {
             enabled: self.enabled.unwrap_or_else(|| {
                 std::env::var("GOOGLE_CHAT_ENABLED")
                     .map(|v| v == "true" || v == "1")
                     .unwrap_or(false)
             }),
-            sa_key_json: opt_str(&self.sa_key_json, "GOOGLE_CHAT_SA_KEY_JSON"),
-            sa_key_file: opt_str(&self.sa_key_file, "GOOGLE_CHAT_SA_KEY_FILE"),
-            access_token: opt_str(&self.access_token, "GOOGLE_CHAT_ACCESS_TOKEN"),
-            audience: opt_str(&self.audience, "GOOGLE_CHAT_AUDIENCE"),
-            webhook_path: opt_str(&self.webhook_path, "GOOGLE_CHAT_WEBHOOK_PATH")
+            sa_key_json: config_or_env(&self.sa_key_json, "GOOGLE_CHAT_SA_KEY_JSON"),
+            sa_key_file: config_or_env(&self.sa_key_file, "GOOGLE_CHAT_SA_KEY_FILE"),
+            access_token: config_or_env(&self.access_token, "GOOGLE_CHAT_ACCESS_TOKEN"),
+            audience: config_or_env(&self.audience, "GOOGLE_CHAT_AUDIENCE"),
+            webhook_path: config_or_env(&self.webhook_path, "GOOGLE_CHAT_WEBHOOK_PATH")
                 .unwrap_or_else(|| "/webhook/googlechat".into()),
-            allow_all_users: self.allow_all_users.unwrap_or_else(|| {
-                std::env::var("GOOGLE_CHAT_ALLOW_ALL_USERS")
-                    .ok()
-                    .filter(|v| !v.is_empty())
-                    .map(|v| v != "0" && !v.eq_ignore_ascii_case("false"))
-                    .unwrap_or(false)
-            }),
-            allowed_users: match &self.allowed_users {
-                Some(list) => list.clone(),
-                None => std::env::var("GOOGLE_CHAT_ALLOWED_USERS")
-                    .unwrap_or_default()
-                    .split(',')
-                    .map(|s| s.trim().to_string())
-                    .filter(|s| !s.is_empty())
-                    .collect(),
-            },
         }
     }
 
@@ -1332,19 +1238,11 @@ pub struct ResolvedTeams {
     pub oauth_endpoint: String,
     pub openid_metadata: String,
     pub webhook_path: String,
-    pub allow_all_users: bool,
-    pub allowed_users: Vec<String>,
 }
 
 impl TeamsConfig {
     /// Resolve every field: config value (if set) → `TEAMS_*` env → default.
     pub fn resolve(&self) -> ResolvedTeams {
-        let opt_str = |cfg: &Option<String>, env: &str| -> Option<String> {
-            cfg.as_ref()
-                .filter(|s| !s.is_empty())
-                .cloned()
-                .or_else(|| std::env::var(env).ok())
-        };
         let csv = |cfg: &Option<Vec<String>>, env: &str| -> Vec<String> {
             match cfg {
                 Some(list) => list.clone(),
@@ -1357,26 +1255,19 @@ impl TeamsConfig {
             }
         };
         ResolvedTeams {
-            app_id: opt_str(&self.app_id, "TEAMS_APP_ID"),
-            app_secret: opt_str(&self.app_secret, "TEAMS_APP_SECRET"),
+            app_id: config_or_env(&self.app_id, "TEAMS_APP_ID"),
+            app_secret: config_or_env(&self.app_secret, "TEAMS_APP_SECRET"),
             allowed_tenants: csv(&self.allowed_tenants, "TEAMS_ALLOWED_TENANTS"),
-            oauth_endpoint: opt_str(&self.oauth_endpoint, "TEAMS_OAUTH_ENDPOINT").unwrap_or_else(
-                || "https://login.microsoftonline.com/botframework.com/oauth2/v2.0/token".into(),
-            ),
-            openid_metadata: opt_str(&self.openid_metadata, "TEAMS_OPENID_METADATA")
+            oauth_endpoint: config_or_env(&self.oauth_endpoint, "TEAMS_OAUTH_ENDPOINT")
+                .unwrap_or_else(|| {
+                    "https://login.microsoftonline.com/botframework.com/oauth2/v2.0/token".into()
+                }),
+            openid_metadata: config_or_env(&self.openid_metadata, "TEAMS_OPENID_METADATA")
                 .unwrap_or_else(|| {
                     "https://login.botframework.com/v1/.well-known/openidconfiguration".into()
                 }),
-            webhook_path: opt_str(&self.webhook_path, "TEAMS_WEBHOOK_PATH")
+            webhook_path: config_or_env(&self.webhook_path, "TEAMS_WEBHOOK_PATH")
                 .unwrap_or_else(|| "/webhook/teams".into()),
-            allow_all_users: self.allow_all_users.unwrap_or_else(|| {
-                std::env::var("TEAMS_ALLOW_ALL_USERS")
-                    .ok()
-                    .filter(|v| !v.is_empty())
-                    .map(|v| v != "0" && !v.eq_ignore_ascii_case("false"))
-                    .unwrap_or(false)
-            }),
-            allowed_users: csv(&self.allowed_users, "TEAMS_ALLOWED_USERS"),
         }
     }
 
@@ -1579,9 +1470,6 @@ impl FeishuConfig {
 /// type remains as the common denominator the binary's
 /// `platform_trust_override` consumes. Resolution order per field:
 /// `[section].field` → `{PREFIX}_*` env var → deny-all default.
-/// Platforms that later
-/// need extra trust fields (e.g. `trusted_bot_ids`) graduate to their own
-/// struct, as LINE will for group policy.
 #[derive(Debug, Clone, Default, Deserialize)]
 #[serde(default)]
 pub struct PlatformTrustConfig {
@@ -2249,36 +2137,6 @@ fn parse_config(raw: &str, source: &str) -> anyhow::Result<Config> {
     parse_config_inner(&expanded, source)
 }
 
-#[cfg(test)]
-fn load_config(path: &Path) -> anyhow::Result<Config> {
-    let raw = std::fs::read_to_string(path)
-        .map_err(|e| anyhow::anyhow!("failed to read {}: {e}", path.display()))?;
-    parse_config(&raw, path.display().to_string().as_str())
-}
-
-#[cfg(test)]
-async fn load_config_from_url(url: &str) -> anyhow::Result<Config> {
-    let client = crate::http_client::client_builder()
-        .timeout(std::time::Duration::from_secs(10))
-        .build()?;
-    let resp = client
-        .get(url)
-        .send()
-        .await
-        .map_err(|e| anyhow::anyhow!("failed to fetch remote config from {url}: {e}"))?;
-    let status = resp.status();
-    if !status.is_success() {
-        anyhow::bail!("remote config request to {url} returned HTTP {status}");
-    }
-    let bytes = resp
-        .bytes()
-        .await
-        .map_err(|e| anyhow::anyhow!("failed to read response body from {url}: {e}"))?;
-    let raw = String::from_utf8(bytes.to_vec())
-        .map_err(|e| anyhow::anyhow!("remote config from {url} is not valid UTF-8: {e}"))?;
-    parse_config(&raw, url)
-}
-
 fn parse_config_inner(expanded: &str, source: &str) -> anyhow::Result<Config> {
     let mut config: Config = toml::from_str(expanded)
         .map_err(|e| anyhow::anyhow!("failed to parse config from {source}: {e}"))?;
@@ -2589,9 +2447,7 @@ mod tests {
     /// The operator allowlist was removed on 2026-07-31 (D-29), reversing D-20. `[[mcp.acp_servers]]`
     /// is no longer a field on `McpFacadeConfig`, and `deny_unknown_fields` turns a leftover block
     /// from a silent no-op into a hard parse failure — a stale allowlist must announce itself rather
-    /// than look effective. This replaces the pair of tests that pinned the allowlist's
-    /// mistyped-vs-correct spellings: there is no correct spelling any more, and the entry-key test
-    /// went with the `AcpServerPolicy` struct it exercised.
+    /// than look effective.
     #[test]
     fn an_acp_servers_block_is_now_refused_because_the_allowlist_was_removed() {
         let err = parse_config_str(
@@ -2620,16 +2476,6 @@ mod tests {
         let mcp = cfg.mcp.expect("[mcp] present");
         assert_eq!(mcp.listen, "127.0.0.1:9000");
     }
-
-    #[test]
-    fn mcp_facade_listen_override() {
-        let cfg = parse_config_str(
-            "[discord]\nbot_token = \"x\"\n[mcp]\nlisten = \"127.0.0.1:9000\"\n",
-            "test",
-        )
-        .unwrap();
-        assert_eq!(cfg.mcp.unwrap().listen, "127.0.0.1:9000");
-    }
     use std::io::Write;
 
     #[test]
@@ -2639,18 +2485,21 @@ mod tests {
         // under Rust's default parallel test execution (std::env is process-global).
 
         // --- Clear all TELEGRAM_* env vars ---
-        for k in [
-            "TELEGRAM_BOT_TOKEN",
-            "TELEGRAM_SECRET_TOKEN",
-            "TELEGRAM_TRUSTED_SOURCE_ONLY",
-            "TELEGRAM_RICH_MESSAGES",
-            "TELEGRAM_STREAMING",
-            "TELEGRAM_WEBHOOK_PATH",
-            "TELEGRAM_ALLOW_ALL_USERS",
-            "TELEGRAM_ALLOWED_USERS",
-        ] {
-            std::env::remove_var(k);
-        }
+        let clear_env = || {
+            for k in [
+                "TELEGRAM_BOT_TOKEN",
+                "TELEGRAM_SECRET_TOKEN",
+                "TELEGRAM_TRUSTED_SOURCE_ONLY",
+                "TELEGRAM_RICH_MESSAGES",
+                "TELEGRAM_STREAMING",
+                "TELEGRAM_WEBHOOK_PATH",
+                "TELEGRAM_ALLOW_ALL_USERS",
+                "TELEGRAM_ALLOWED_USERS",
+            ] {
+                std::env::remove_var(k);
+            }
+        };
+        clear_env();
 
         // --- Scenario 1: Config values win over env ---
         std::env::set_var("TELEGRAM_BOT_TOKEN", "env-token");
@@ -2674,17 +2523,6 @@ mod tests {
         std::env::remove_var("TELEGRAM_BOT_TOKEN");
 
         // --- Scenario 2: All unset → built-in defaults ---
-        for k in [
-            "TELEGRAM_BOT_TOKEN",
-            "TELEGRAM_SECRET_TOKEN",
-            "TELEGRAM_TRUSTED_SOURCE_ONLY",
-            "TELEGRAM_RICH_MESSAGES",
-            "TELEGRAM_STREAMING",
-            "TELEGRAM_WEBHOOK_PATH",
-        ] {
-            std::env::remove_var(k);
-        }
-
         let r = TelegramConfig::default().resolve();
         assert_eq!(r.bot_token, None);
         assert_eq!(r.secret_token, None);
@@ -2738,9 +2576,8 @@ mod tests {
         assert_eq!(r.webhook_path, "/webhook/telegram"); // env not set → default
 
         // --- Scenario 7: allowed_users config wins over env; the separate
-        //     allow_all_users flag resolves independently (config → env →
-        //     auto-detect) and here falls through to the env var since the
-        //     config struct didn't set it explicitly ---
+        //     allow_all_users flag resolves independently (config → env → false)
+        //     and here comes from the env var ---
         std::env::set_var("TELEGRAM_ALLOW_ALL_USERS", "true");
         std::env::set_var("TELEGRAM_ALLOWED_USERS", "999"); // must be ignored — config list wins
         let cfg = TelegramConfig {
@@ -2759,8 +2596,8 @@ mod tests {
         assert!(r.allowed_users.is_empty());
         assert!(!r.allow_all_users);
 
-        // --- Scenario 9: non-empty list + no explicit flag → auto-detects
-        //     false (deny-all-except-list) ---
+        // --- Scenario 9: non-empty list + no explicit flag → false
+        //     (deny-all-except-list) ---
         let cfg = TelegramConfig {
             allowed_users: Some(vec!["176096071".into()]),
             ..Default::default()
@@ -2818,18 +2655,7 @@ mod tests {
         std::env::remove_var("TELEGRAM_ALLOW_ALL_USERS");
 
         // --- Cleanup ---
-        for k in [
-            "TELEGRAM_BOT_TOKEN",
-            "TELEGRAM_SECRET_TOKEN",
-            "TELEGRAM_TRUSTED_SOURCE_ONLY",
-            "TELEGRAM_RICH_MESSAGES",
-            "TELEGRAM_STREAMING",
-            "TELEGRAM_WEBHOOK_PATH",
-            "TELEGRAM_ALLOW_ALL_USERS",
-            "TELEGRAM_ALLOWED_USERS",
-        ] {
-            std::env::remove_var(k);
-        }
+        clear_env();
     }
 
     #[test]
@@ -2896,7 +2722,7 @@ allowed_users = ["U1234567890abcdef0123456789abcdef"]
         let r = LineConfig::default().resolve();
         assert!(!r.allow_all_users);
         assert!(r.allowed_users.is_empty());
-        assert!(!LineConfig::env_trust_present());
+        assert!(!PlatformTrustConfig::env_trust_present("LINE"));
 
         // --- Scenario 2: config wins over env ---
         std::env::set_var("LINE_ALLOW_ALL_USERS", "true");
@@ -2922,7 +2748,7 @@ allowed_users = ["U1234567890abcdef0123456789abcdef"]
             r.allowed_users,
             vec!["Uaaa".to_string(), "Ubbb".to_string(), "Uccc".to_string()]
         );
-        assert!(LineConfig::env_trust_present());
+        assert!(PlatformTrustConfig::env_trust_present("LINE"));
 
         // --- Scenario 4: empty-string env flag treated as unset → deny-all ---
         std::env::set_var("LINE_ALLOW_ALL_USERS", "");
@@ -3598,7 +3424,7 @@ command = "echo"
 
     #[test]
     fn load_config_missing_file_returns_error() {
-        let result = load_config(Path::new("/tmp/agent-broker-nonexistent.toml"));
+        let result = load_config_raw(Path::new("/tmp/agent-broker-nonexistent.toml"));
         assert!(result.is_err());
         assert!(result.unwrap_err().to_string().contains("failed to read"));
     }
@@ -3607,13 +3433,14 @@ command = "echo"
     fn load_config_from_file() {
         let mut tmp = tempfile::NamedTempFile::new().unwrap();
         write!(tmp, "{}", MINIMAL_TOML).unwrap();
-        let cfg = load_config(tmp.path()).unwrap();
+        let raw = load_config_raw(tmp.path()).unwrap();
+        let cfg = parse_config_str(&raw, "test").unwrap();
         assert_eq!(cfg.discord.unwrap().bot_token, "test-token");
     }
 
     #[tokio::test]
     async fn load_config_from_url_invalid_host() {
-        let result = load_config_from_url("https://invalid.test.example/config.toml").await;
+        let result = load_config_raw_from_url("https://invalid.test.example/config.toml").await;
         assert!(result.is_err());
         assert!(result
             .unwrap_err()

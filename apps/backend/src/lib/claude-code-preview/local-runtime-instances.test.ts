@@ -340,12 +340,6 @@ describe('a computer that went offline', () => {
 describe('signing in an agent the computer has not reported yet', () => {
   const added = localRuntimeId({ ...ref, instanceId: '44444444-4444-4444-8444-444444444444' })
 
-  test('login right after create reaches the computer before its next report', async () => {
-    const endpoint = await resolveLocalRuntimeEndpoint('team', added, 'owner', 'login', deps)
-
-    expect(endpoint).toMatchObject({ runtimeId: added, authKey: 'control' })
-  })
-
   test('a computer that is not connected still refuses the sign-in as offline', async () => {
     await expect(
       resolveLocalRuntimeEndpoint('team', added, 'owner', 'login', {

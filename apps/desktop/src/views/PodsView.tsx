@@ -66,7 +66,6 @@ export function PodsView({
     kind: 'Pod',
     namespace: namespace || null,
     rowKey: (p) => `${p.namespace}/${p.name}`,
-    scopeKey: `pods:${namespace}`,
     refreshKey,
   })
 

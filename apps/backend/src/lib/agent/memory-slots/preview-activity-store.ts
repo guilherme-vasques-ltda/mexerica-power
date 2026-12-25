@@ -48,12 +48,6 @@ export async function mergePreviewMemoryActivity(
   }
 }
 
-export async function purgeConversationPreviewMemoryActivity(
-  conversationId: string,
-): Promise<void> {
-  await activities().deleteMany({ conversationId })
-}
-
 export async function setupPreviewMemoryActivityIndexes(): Promise<void> {
   await activities().createIndex(
     { conversationId: 1, turnKey: 1, activity: 1, memoryId: 1 },

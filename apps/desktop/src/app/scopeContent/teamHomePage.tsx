@@ -3,7 +3,8 @@ import { ChartNoAxesColumn } from 'lucide-react'
 
 import { t } from '../../i18n'
 
-import { LazyNuphosDashboardsView, LazyTeamHomeView } from './TeamToolLazyViews'
+import { LazyTeamHomeView } from './teamLazyPages'
+import { LazyNuphosDashboardsView } from './TeamToolLazyViews'
 
 import type { ScopeRenderContext } from './context'
 

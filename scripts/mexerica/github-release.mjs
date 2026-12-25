@@ -124,7 +124,6 @@ export function renderNotes({
   previousSha,
   prs,
   downloads,
-  note,
   summary,
 }) {
   const { delivery } = COMPONENTS[component]
@@ -133,7 +132,6 @@ export function renderNotes({
     '',
   ]
 
-  if (note) lines.push(note, '')
   if (summary) lines.push('## O que há de novo', '', summary.trim(), '')
   if (downloads?.length) {
     lines.push('## Baixar', '', ...downloads.map(({ label, url }) => `- [${label}](${url})`), '')

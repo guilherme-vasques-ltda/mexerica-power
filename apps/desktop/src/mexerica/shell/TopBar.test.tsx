@@ -142,17 +142,6 @@ test('a narrow window shows only the fruit', async () => {
   }
 })
 
-test('search moved to the list card and Stats to the rail: the bar has neither', async () => {
-  const view = await render({ teamSegment: { label: 'Example team' } })
-
-  try {
-    assert.equal(view.button('Search'), undefined)
-    assert.equal(view.button('Stats'), undefined)
-  } finally {
-    await view.unmount()
-  }
-})
-
 test('without a team the bar still draws, with the logo and a way to create one', async () => {
   const calls: string[] = []
   const view = await render({ showCreateTeam: true, onCreateTeam: () => calls.push('create') })

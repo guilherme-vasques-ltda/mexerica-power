@@ -57,7 +57,6 @@ export type PlatformToolsDeps = {
     input: unknown,
   ) => Promise<unknown>
   activity?: ActivitySink
-  accountId?: (auth: AuthContext, pluginId: string) => string
 }
 
 export type CallResult =
@@ -176,7 +175,7 @@ export function createPlatformTools(deps: PlatformToolsDeps) {
       pluginId,
       instanceId,
       botId: auth.botId!,
-      accountId: deps.accountId?.(auth, pluginId) ?? 'none',
+      accountId: 'none',
       tool: tool.name,
       argsHash: argsHash(input),
       declaration: fingerprintOf(auth.teamId, manifest),

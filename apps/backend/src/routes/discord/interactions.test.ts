@@ -36,11 +36,6 @@ function approvalDependencies(
   const dependencies = {
     discordDecisions: () => ({
       findOne: async () => decision,
-      findOneAndUpdate: async () => {
-        calls.claims++
-
-        return decision
-      },
     }),
     discordUserMappings: () => ({
       findOne: async () => (options.linked === false ? null : { nuphosUserId: 'actor' }),

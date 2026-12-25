@@ -90,14 +90,20 @@ export async function createProject(deps: ProjectDeps, actor: ProjectActor, inpu
     input.visibility === 'members' ? await checkedMembers(deps, actor.teamId, input.memberIds) : []
   const base = folderFor(input.name)
   const now = deps.now()
+  // Every name with no Latin letter gives the same folder, so past the numbers one is made up.
+  const folders = [
+    base,
+    ...Array.from({ length: 19 }, (_, n) => `${base}-${String(n + 2)}`),
+    `${base}-${randomUUID().slice(0, 8)}`,
+  ]
 
-  for (let n = 1; n <= 20; n++) {
+  for (const folder of folders) {
     const doc: ProjectDoc = {
       _id: randomUUID(),
       teamId: actor.teamId,
       name: input.name,
       ...(input.category !== undefined ? { category: input.category } : {}),
-      folder: n === 1 ? base : `${base}-${String(n)}`,
+      folder,
       ...(input.driveFolder !== undefined ? { driveFolder: input.driveFolder } : {}),
       repos: keptRepos(input.repos),
       instructions: input.instructions,

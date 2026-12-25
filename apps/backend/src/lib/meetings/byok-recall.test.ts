@@ -44,7 +44,6 @@ const newJoinsPaused = config.meetings.newJoinsPaused
 afterEach(() => {
   config.meetings.newJoinsPaused = newJoinsPaused
 })
-const realLinodeKey = config.byos.linode.encryptionKeyId
 const realLinodeEnv = process.env.LINODE_BYOK_ENCRYPTION_KEY
 
 function mountAccountApp(opts: { role: string; isAgentRun?: boolean }) {
@@ -136,7 +135,6 @@ beforeEach(() => {
 
 afterAll(() => {
   config.meetings.recall = realRecall
-  config.byos.linode.encryptionKeyId = realLinodeKey
   if (realLinodeEnv === undefined) delete process.env.LINODE_BYOK_ENCRYPTION_KEY
   else process.env.LINODE_BYOK_ENCRYPTION_KEY = realLinodeEnv
   for (const spy of [created, tested, left, status, thread, turn, member]) spy.mockRestore()

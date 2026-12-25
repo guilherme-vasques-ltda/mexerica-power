@@ -1,13 +1,19 @@
 import clsx from 'clsx'
 import { ExternalLink } from 'lucide-react'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 
 import { OTTO_KEY_PAGE } from '../../../shared/mexerica/otto'
 import { Button } from '../../components/ui/button'
 import { t } from '../../i18n'
 import { inputClasses } from '../../views/settings/styles'
 
+import { NewAccountBots } from '../composio/NewAccountBots'
+import { useFocusBack } from '../connector-accounts/use-focus-back'
+
 import { useConnectOtto } from './use-otto'
+
+import type { BotAccessChoice } from '../../../shared/mexerica/bot-access'
+import type { OwnBot } from '../connector-accounts/types'
 
 function KeyHelp() {
   return (
@@ -22,18 +28,55 @@ function KeyHelp() {
   )
 }
 
-/** The key form: the steps in Otto, the hidden field and Connect. */
-export function ConnectForm({ teamId, first }: { teamId: string; first: boolean }) {
+/** The key form: the steps in Otto, the hidden field and Connect, which asks who will use it. */
+export function ConnectForm({
+  teamId,
+  first,
+  bots,
+}: {
+  teamId: string
+  first: boolean
+  /** Absent on a server that does not take the choice. */
+  bots?: OwnBot[]
+}) {
   const connect = useConnectOtto(teamId)
   const [key, setKey] = useState('')
   const [help, setHelp] = useState(first)
+  const [asking, setAsking] = useState(false)
+  const send = (choice?: BotAccessChoice) =>
+    connect.mutate(
+      { key, ...(choice && { bots: choice }) },
+      {
+        onSuccess: () => {
+          setKey('')
+          setAsking(false)
+        },
+      },
+    )
+  const field = useRef<HTMLInputElement>(null)
+
+  useFocusBack(asking, field)
+
+  if (asking && bots) {
+    return (
+      <NewAccountBots
+        teamId={teamId}
+        name="Otto"
+        bots={bots}
+        busy={connect.isPending}
+        onConfirm={send}
+        onCancel={() => setAsking(false)}
+      />
+    )
+  }
 
   return (
     <form
       className="space-y-3 rounded-xl border border-line-control/60 bg-surface-sheet px-4 py-3"
       onSubmit={(event) => {
         event.preventDefault()
-        connect.mutate(key, { onSuccess: () => setKey('') })
+        if (bots) setAsking(true)
+        else send()
       }}
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -61,6 +104,7 @@ export function ConnectForm({ teamId, first }: { teamId: string; first: boolean 
       </a>
       <div className="flex flex-wrap gap-2">
         <input
+          ref={field}
           type="password"
           autoComplete="off"
           spellCheck={false}

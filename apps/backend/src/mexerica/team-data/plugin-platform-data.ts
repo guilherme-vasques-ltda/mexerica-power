@@ -8,41 +8,13 @@ import {
 } from '../plugins/platform/activity'
 import { VALUES_COLLECTION } from '../plugins/platform/context'
 import { OWNER_MARK } from '../plugins/platform/context-model'
-import { COLLECTION, pluginStore } from '../plugins/platform/store'
+import { COLLECTION } from '../plugins/platform/store'
 import { DEDUPE_RETENTION_MS, WORK_COLLECTION } from '../plugins/platform/work'
 
 import { sameTeam } from './sign-in-erasure'
 
 import type { InstanceRow } from '../plugins/platform/store'
 import type { TeamDataEntry } from './registry'
-
-/** What may leave with a team: the team's own switches, never approvals, grants or consents. */
-export type PortableInstance = {
-  pluginId: string
-  instanceId: string
-  declarationVersion: string
-}
-
-export async function portableInstances(teamId: string): Promise<PortableInstance[]> {
-  return (await pluginStore.forTeam(teamId))
-    .filter((row) => row.subjectKind === 'team')
-    .map((row) => ({
-      pluginId: row.pluginId,
-      instanceId: row.instanceId,
-      declarationVersion: row.declaration.version,
-    }))
-}
-
-/** A restored instance is inactive and carries no approval, denial, consent or fingerprint match. */
-export const restoredRow = (teamId: string, item: PortableInstance) =>
-  ({
-    teamId,
-    pluginId: item.pluginId,
-    instanceId: item.instanceId,
-    subjectKind: 'team',
-    subjectId: teamId,
-    declaration: { version: item.declarationVersion, fingerprint: 'restored' },
-  }) satisfies Parameters<typeof pluginStore.create>[0]
 
 export const PLUGIN_PLATFORM_DATA: TeamDataEntry[] = [
   {

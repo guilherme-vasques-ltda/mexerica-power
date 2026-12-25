@@ -19,14 +19,13 @@ import {
   confirmConversationHandoffAdoption,
   releaseConversationHandoffAdoption,
   releasePublishedHandoffAdoptions,
-  resolveRefreshResumeFence,
-  setSessionResumeFence,
   withHandoffAdoptionRenewal,
 } from './handoff-turn-fence'
 import {
   SESSION_RESUME_RANK_TTL_MS,
-  evictSessionResumeGeneration,
+  resolveRefreshResumeFence,
   sessionResumeRankCount,
+  setSessionResumeFence,
 } from './resume-fence'
 
 import type { AgentConversation, ConversationPreviewContext } from '@/lib/agent/db/shared'
@@ -439,7 +438,6 @@ describe('handoff-turn-fence atomic lease lifecycle', () => {
 
     expect(
       await requeueContendedHandoff(base, {
-        maxAttempts: 3,
         maxAgeMs: 60_000,
         now,
         enqueue: (next) => {
@@ -454,21 +452,19 @@ describe('handoff-turn-fence atomic lease lifecycle', () => {
     // If Redis enqueue fails (returns false), requeueContendedHandoff reports false and does not claim success.
     expect(
       await requeueContendedHandoff(base, {
-        maxAttempts: 3,
         maxAgeMs: 60_000,
         now,
         enqueue: () => Promise.resolve(false),
       }),
     ).toBe(false)
 
-    // Contention past maxAttempts but still inside maxAgeMs MUST keep requeueing (never ACK/drop!).
+    // Repeated contention still inside maxAgeMs MUST keep requeueing (never ACK/drop!).
     let acks = 0
 
     expect(
       await requeueContendedHandoff(
         { ...base, attempts: 10 },
         {
-          maxAttempts: 3,
           maxAgeMs: 60_000,
           now,
           enqueue: (next) => {
@@ -493,7 +489,6 @@ describe('handoff-turn-fence atomic lease lifecycle', () => {
       await requeueContendedHandoff(
         { ...base, at: now - 60_000, attempts: 11 },
         {
-          maxAttempts: 3,
           maxAgeMs: 60_000,
           now,
           enqueue: (next) => {
@@ -873,10 +868,6 @@ describe('handoff-turn-fence atomic lease lifecycle', () => {
     expect(admitSessionResumeGeneration('s-3', 1, 0, { now: t0 + 3, maxEntries: 2 })).toBe(true)
     expect(sessionResumeRankCount()).toBe(2)
     expect(admitSessionResumeGeneration('s-1', 1, 9, { now: t0 + 4, maxEntries: 2 })).toBe(false)
-
-    // Explicit eviction removes a closed session immediately.
-    evictSessionResumeGeneration('s-3')
-    expect(sessionResumeRankCount()).toBe(1)
 
     // Entries idle past SESSION_RESUME_RANK_TTL_MS expire on the next admission.
     const expiredAt = t0 + SESSION_RESUME_RANK_TTL_MS + 100

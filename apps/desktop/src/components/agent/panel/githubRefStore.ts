@@ -6,13 +6,13 @@ import { reviewers } from '../../../views/github-repo/pullRequestStatus'
 
 import { githubRef } from './githubRefs'
 
-import type { GithubRef } from './githubRefs'
-import type { GithubInstallation } from '../../../types'
 import type {
   GithubPRDetail,
   GithubRefState,
   GithubRefSummary,
-} from '../../../types/github-pr-detail'
+} from '../../../../shared/types/github-pr-detail'
+import type { GithubInstallation } from '../../../types'
+import type { GithubRef } from './githubRefs'
 
 // Chips re-read a reference they show when it is older than this, so a pull
 // request merged since keeps its old state only until the next look.

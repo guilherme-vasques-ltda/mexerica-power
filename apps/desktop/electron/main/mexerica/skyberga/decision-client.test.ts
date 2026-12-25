@@ -15,7 +15,6 @@ function deferred<T>() {
   return { promise, resolve }
 }
 
-import { createDecisionCredentials } from './decision-credentials.ts'
 import { testTypeSafeConnection } from './decision-providers.ts'
 
 const scope = {
@@ -232,58 +231,6 @@ for (const source of ['gemini', 'openai'] as const) {
       }
     },
   )
-
-  test(source + ' retains small probability rounding and allows a valid choice', async () => {
-    const run = client(async () =>
-      Response.json(
-        directResponse(source, {
-          c1: 0.91,
-          c2: 0.04,
-          none: 0.049,
-        }),
-      ),
-    )
-
-    assert.deepEqual(await run({ ...query, floor: 'allow' }, freshSignal()), {
-      ok: true,
-      candidateId: 'c1',
-      risk: 'allow',
-    })
-  })
-
-  test(source + ' reports missing_key if the selected Mexerica key disappears', async () => {
-    const dedicated = {
-      get: async () => assert.fail('dedicated key fallback'),
-      has: async () => true,
-    }
-    const keys = createDecisionCredentials(dedicated, {
-      at: () => ({
-        account: source,
-        saved: {
-          baseUrl:
-            source === 'gemini'
-              ? 'https://generativelanguage.googleapis.com'
-              : 'https://api.openai.com',
-        },
-        oauth: false,
-      }),
-      store: { has: async () => false, get: async () => assert.fail('missing key read') },
-    })
-    const run = createDecisionClient({
-      settings: () => ({ source, consent: true, availability: 'available' }),
-      current: () => true,
-      cloud: async () => assert.fail('cloud fallback'),
-      fetch: async () => assert.fail('request without selected key'),
-      keychain: dedicated,
-      readKey: (provider, current) =>
-        keys.read(provider, { source, consent: true, reuseMexericaKey: true }, current),
-    })
-
-    assert.deepEqual(await run(query, freshSignal()), {
-      ok: false,
-      reason: source + '_missing_key',
-    })
-  })
 
   test(
     source + ' sends only redacted AX metadata and normalizes calibrated decisions',

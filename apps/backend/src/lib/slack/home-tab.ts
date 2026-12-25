@@ -18,8 +18,6 @@ import type { BindingAccess } from '@/models'
 
 export { HOME_REFRESH_ACTION } from '@/lib/slack/home-tab/blocks'
 
-export type { SlackHomeCredentialGroup, SlackHomeViewModel } from '@/lib/slack/home-tab/blocks'
-
 // Which of the team's cloud credential bindings this Nuphos user may use,
 // grouped by provider. Applies the same per-binding member allowlist the REST
 // routes enforce (lib/byos/access.ts); bindings without an access field are

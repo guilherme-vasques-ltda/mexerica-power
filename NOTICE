@@ -172,7 +172,6 @@ apps/desktop/electron/main/local-runtime/cli-host-session.ts
 apps/desktop/electron/main/local-runtime/cli-host.ts
 apps/desktop/electron/main/local-runtime/config.test.ts
 apps/desktop/electron/main/local-runtime/config.ts
-apps/desktop/electron/main/local-runtime/cua-browser-access.ts
 apps/desktop/electron/main/local-runtime/custom-provider-codex.ts
 apps/desktop/electron/main/local-runtime/custom-provider.test.ts
 apps/desktop/electron/main/local-runtime/custom-provider.ts
@@ -472,10 +471,6 @@ Modified device availability, management and translation paths:
 - apps/desktop/src/views/cloud/connector-suggestions.ts
 - apps/desktop/src/views/cloud/team-home-bind-flow.tsx
 - apps/desktop/src/views/cloud/team-home-table.tsx
-- apps/desktop/src/views/onboarding/tour/CloudTour.tsx
-- apps/desktop/src/views/onboarding/tour/FirstBotPage.tsx
-- apps/desktop/src/views/onboarding/tour/NotificationsPage.tsx
-- apps/desktop/src/views/onboarding/tour/RuntimesPage.tsx
 - apps/desktop/src/views/onboarding/tour/claimComputer.ts
 - apps/desktop/src/views/settings/AddAgentDialog.tsx
 - apps/desktop/src/views/settings/BillingSection.tsx

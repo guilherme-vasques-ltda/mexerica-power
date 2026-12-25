@@ -100,7 +100,6 @@ async function captureElement(view: WebviewTag, picked: PickedElement, n: number
     const image = await view.capturePage(captureArea(picked.rect))
 
     return await api.savePastedAttachments({
-      paths: [],
       files: [
         {
           name: `browser-comment-${String(n)}.png`,

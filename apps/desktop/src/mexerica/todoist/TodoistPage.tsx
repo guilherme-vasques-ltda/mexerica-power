@@ -6,12 +6,19 @@ import { t } from '../../i18n'
 import { ConnectorAccountsPage } from '../connector-accounts/ConnectorAccountsPage'
 import { useEffectsAccess } from '../connector-accounts/use-effects-access'
 import { useOwnBots } from '../connector-accounts/use-own-bots'
+import { NewAccountBots } from '../composio/NewAccountBots'
 
 import { todoistDescription, todoistErrorText } from './copy'
 import { TodoistLogo } from './TodoistLogo'
 import { TodoistProjects } from './TodoistProjects'
 import { TodoistSync } from './TodoistSync'
-import { useDisconnectTodoist, useStartTodoist, useTodoist, useTodoistBot } from './use-todoist'
+import {
+  useDisconnectTodoist,
+  useStartTodoist,
+  useTodoist,
+  useTodoistBot,
+  useTodoistNewBots,
+} from './use-todoist'
 
 import type { TodoistAccount, TodoistState } from '../../../shared/mexerica/todoist'
 import type { AccountView } from '../connector-accounts/types'
@@ -49,7 +56,9 @@ export function TodoistPage({
     busy: setBot.isPending,
     write: (_id, botId, effects) => setBot.mutate({ botId, effects }),
   })
+  const newBots = useTodoistNewBots(teamId)
   const [leaving, setLeaving] = useState(false)
+  const [asking, setAsking] = useState(false)
   const { available } = state
   const view = (account: TodoistAccount): AccountView => {
     const reconnect = account.status === 'reconnect'
@@ -67,7 +76,7 @@ export function TodoistPage({
           size="sm"
           variant={reconnect ? 'primary' : 'secondary'}
           disabled={start.isPending}
-          onClick={() => start.mutate('bots')}
+          onClick={() => start.mutate({ purpose: 'bots' })}
         >
           {t('Sign in again')}
         </Button>
@@ -79,6 +88,14 @@ export function TodoistPage({
         email: account.email,
         usable: !reconnect,
         bots: account.bots,
+      }),
+      ...(account.newBots !== undefined && {
+        newBots: {
+          on: account.newBots,
+          disabled: reconnect && !account.newBots,
+          saving: newBots.isPending,
+          onChange: (allowed) => newBots.mutate(allowed),
+        },
       }),
       extra: (
         <div className="space-y-3">
@@ -115,11 +132,32 @@ export function TodoistPage({
         add: {
           disabled: start.isPending,
           secondary: state.sync.account !== null,
-          onClick: () => start.mutate('bots'),
+          onClick: state.botAccess
+            ? () => setAsking(true)
+            : () => start.mutate({ purpose: 'bots' }),
         },
       })}
+      adding={
+        asking &&
+        !state.bots && (
+          <NewAccountBots
+            teamId={teamId}
+            name="Todoist"
+            bots={bots}
+            busy={start.isPending}
+            onConfirm={(choice) => {
+              start.mutate({ purpose: 'bots', bots: choice }, { onSuccess: () => setAsking(false) })
+            }}
+            onCancel={() => setAsking(false)}
+          />
+        )
+      }
       empty={t('No account connected yet.')}
-      footnote={t('It starts with no Bot allowed and no project chosen.')}
+      footnote={
+        state.botAccess
+          ? t('You choose which Bots use it. They only reach the projects you choose below.')
+          : t('It starts with no Bot allowed and no project chosen.')
+      }
     >
       {available && <TodoistSync teamId={teamId} state={state} />}
       {onOpenPlugin && (

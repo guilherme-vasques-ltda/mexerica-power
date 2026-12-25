@@ -158,7 +158,7 @@ export function ChangeBotAvatarDialog({
           >
             {t('Cancel')}
           </Button>
-          <Button type="submit" variant="neutral" size="sm" disabled={busy}>
+          <Button type="submit" variant="primary" size="sm" disabled={busy}>
             {busy && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
             {t('Save')}
           </Button>

@@ -64,11 +64,13 @@ export function useQuickTasks(
     return !(await saving.current).includes(typed)
   }
 
-  /** A retry saved this change: takes its text, and only its text, out of the field. */
+  /** A retry saved this change: takes its text, and only its text, out. False if it is not from here. */
   function confirm(id: string) {
-    if (returned?.command.id !== id) return
+    if (returned?.command.id !== id) return false
     setReturned(undefined)
     setText((all) => all.slice(returned.text.length).trimStart())
+
+    return true
   }
 
   return { text, waiting, returned: Boolean(returned), edit, send, confirm }

@@ -1,6 +1,7 @@
 package ai.nuphos.android.mexerica.people
 
 import ai.nuphos.android.R
+import ai.nuphos.android.mexerica.files.DiscardChangesDialog
 import ai.nuphos.android.ui.profile.PushedPage
 import ai.nuphos.android.ui.theme.LocalAttention
 import androidx.compose.foundation.BorderStroke
@@ -65,7 +66,7 @@ import java.time.format.FormatStyle
 
 private enum class PeoplePhase { Loading, Unavailable, Ready, Error }
 
-private sealed interface PersonWriteOutcome {
+internal sealed interface PersonWriteOutcome {
     data object Saved : PersonWriteOutcome
     data class Conflict(val latest: PersonalPerson?) : PersonWriteOutcome
     data class Failed(val message: String) : PersonWriteOutcome
@@ -343,7 +344,7 @@ fun MexericaPeoplePage(
                                             Text(person.name, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                             val sub = listOfNotNull(
                                                 person.relation.takeIf(String::isNotBlank),
-                                                person.log.firstOrNull()?.text?.takeIf(String::isNotBlank) ?: person.contact?.takeIf(String::isNotBlank),
+                                                person.log.lastOrNull()?.text?.takeIf(String::isNotBlank) ?: person.contact?.takeIf(String::isNotBlank),
                                             ).joinToString(" · ")
                                             if (sub.isNotBlank()) {
                                                 Text(sub, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -481,7 +482,7 @@ private fun PersonDetailPage(
                         if (person.log.isEmpty()) {
                             Text(stringResource(R.string.mexerica_people_no_history), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         } else {
-                            person.log.forEach { entry ->
+                            person.log.asReversed().forEach { entry ->
                                 val formattedDate = remember(entry.at) { formatHistoryTimestamp(entry.at) }
                                 Surface(shape = RoundedCornerShape(10.dp), color = MaterialTheme.colorScheme.surfaceVariant) {
                                     Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -546,7 +547,7 @@ private fun PersonDetailPage(
 }
 
 @Composable
-private fun PersonEditorPage(
+internal fun PersonEditorPage(
     initialPerson: PersonalPerson?,
     extras: Boolean,
     busy: Boolean,
@@ -564,6 +565,11 @@ private fun PersonEditorPage(
     var editorError by remember(initialPerson?.id) { mutableStateOf<String?>(null) }
     var conflictLatest by remember(initialPerson?.id) { mutableStateOf<PersonalPerson?>(null) }
     var removedElsewhere by remember(initialPerson?.id) { mutableStateOf(false) }
+    var leaving by remember { mutableStateOf(false) }
+
+    // A contact removed elsewhere now exists only here.
+    val changed = removedElsewhere || name.trim() != currentPerson?.name.orEmpty().trim() || relation.trim() != currentPerson?.relation.orEmpty().trim() ||
+        contact.trim() != currentPerson?.contact.orEmpty().trim() || notes != currentPerson?.notes.orEmpty()
 
     val problem = PeopleLimits.validatePerson(name, relation, contact, notes)
     val conflictDraftText = stringResource(R.string.mexerica_people_conflict_draft)
@@ -587,7 +593,7 @@ private fun PersonEditorPage(
 
     PushedPage(
         title = stringResource(if (currentPerson == null) R.string.mexerica_people_new else R.string.mexerica_people_edit),
-        onBack = { if (!busy) onBack() },
+        onBack = { if (!busy) { if (changed) leaving = true else onBack() } },
         actions = {
             TextButton(
                 onClick = { triggerSave() },
@@ -710,4 +716,6 @@ private fun PersonEditorPage(
             )
         }
     }
+
+    if (leaving) DiscardChangesDialog(onKeep = { leaving = false }, onDiscard = { leaving = false; onBack() })
 }

@@ -16,7 +16,7 @@ import type { UploadProgress } from './upload-progress'
 /** Mexerica (MEP-725): sends the prepared files in parts instead, when the server resumes them. */
 export type UploadTransfer = (
   entries: LocalEntry[],
-  target: { teamId: string; sessionId?: string; label?: string },
+  target: { teamId: string; sessionId?: string },
 ) => Promise<TransferGroup>
 
 let uploadTmpSeq = 0
@@ -49,25 +49,23 @@ export async function uploadFiles(
     teamId: string
     sessionId?: string
     filePaths: string[]
-    label?: string
   },
   control?: UploadProgress & { post: PostTransfer },
   transfer?: UploadTransfer,
 ): Promise<TransferGroup> {
-  const { teamId, sessionId, filePaths, label } = args
+  const { teamId, sessionId, filePaths } = args
   const entries = await collectEntries(filePaths)
 
   if (entries.length === 0) throw new Error('No files to upload')
 
   if (!(await sendsAsOneArchive(filePaths, entries))) {
-    if (transfer) return transfer(entries, { teamId, sessionId, label })
+    if (transfer) return transfer(entries, { teamId, sessionId })
 
     return uploadEntriesIndividually(
       teamId,
       sessionId,
       entries,
       control?.post ?? postFileTransfer,
-      label,
       control?.signal,
       control?.progress,
     )
@@ -78,8 +76,7 @@ export async function uploadFiles(
     teamId,
     sessionId,
     entries,
-    deriveArchiveName(filePaths, singleDir, label),
-    label,
+    deriveArchiveName(filePaths, singleDir),
     control,
     transfer,
   )
@@ -91,7 +88,6 @@ async function uploadEntriesAsArchive(
   sessionId: string | undefined,
   entries: LocalEntry[],
   archiveName: string,
-  label?: string,
   control?: UploadProgress & { post: PostTransfer },
   transfer?: UploadTransfer,
 ): Promise<TransferGroup> {
@@ -110,7 +106,6 @@ async function uploadEntriesAsArchive(
       const group = await transfer([{ ...zip, contentType: 'application/zip' }], {
         teamId,
         sessionId,
-        label,
       })
 
       return { ...group, archive: true, archiveEntryCount: entries.length }
@@ -118,7 +113,6 @@ async function uploadEntriesAsArchive(
     const post = control?.post ?? postFileTransfer
     const created = await post<CreatedTransfer>(teamId, sessionId, '', {
       direction: 'upload',
-      ...(label ? { label } : {}),
       files: [
         { fileName: archiveName, relPath: archiveName, size, contentType: 'application/zip' },
       ],

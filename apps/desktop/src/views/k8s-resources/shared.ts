@@ -4,19 +4,7 @@ import { api } from '../../api'
 import { t } from '../../i18n/index.ts'
 
 import type { ContextMenuItem } from '../../components/ContextMenu'
-import type {
-  ClusterRoleBindingItem,
-  ClusterRoleItem,
-  CronJobItem,
-  CustomResourceDefinitionItem,
-  HelmReleaseItem,
-  NetworkPolicyItem,
-  PersistentVolumeClaimItem,
-  PersistentVolumeItem,
-  RoleBindingItem,
-  RoleItem,
-  ServiceAccountItem,
-} from '../../types'
+import type { HelmReleaseItem } from '../../types'
 
 export type BaseProps<T> = {
   filter: string
@@ -39,65 +27,24 @@ export type DeleteTarget = {
 
 export type RowActionFactory<T> = (row: T, context: string) => ContextMenuItem[]
 
-export const cronJobDeleteTarget = (r: CronJobItem): DeleteTarget => ({
-  kind: 'CronJob',
-  namespace: r.namespace,
-  name: r.name,
-})
+const deleteTargetFor =
+  (kind: string) =>
+  (r: { name: string; namespace?: string }): DeleteTarget => ({
+    kind,
+    namespace: r.namespace ?? null,
+    name: r.name,
+  })
 
-export const networkPolicyDeleteTarget = (r: NetworkPolicyItem): DeleteTarget => ({
-  kind: 'NetworkPolicy',
-  namespace: r.namespace,
-  name: r.name,
-})
-
-export const serviceAccountDeleteTarget = (r: ServiceAccountItem): DeleteTarget => ({
-  kind: 'ServiceAccount',
-  namespace: r.namespace,
-  name: r.name,
-})
-
-export const roleDeleteTarget = (r: RoleItem): DeleteTarget => ({
-  kind: 'Role',
-  namespace: r.namespace,
-  name: r.name,
-})
-
-export const roleBindingDeleteTarget = (r: RoleBindingItem): DeleteTarget => ({
-  kind: 'RoleBinding',
-  namespace: r.namespace,
-  name: r.name,
-})
-
-export const clusterRoleDeleteTarget = (r: ClusterRoleItem): DeleteTarget => ({
-  kind: 'ClusterRole',
-  namespace: null,
-  name: r.name,
-})
-
-export const clusterRoleBindingDeleteTarget = (r: ClusterRoleBindingItem): DeleteTarget => ({
-  kind: 'ClusterRoleBinding',
-  namespace: null,
-  name: r.name,
-})
-
-export const persistentVolumeDeleteTarget = (r: PersistentVolumeItem): DeleteTarget => ({
-  kind: 'PersistentVolume',
-  namespace: null,
-  name: r.name,
-})
-
-export const persistentVolumeClaimDeleteTarget = (r: PersistentVolumeClaimItem): DeleteTarget => ({
-  kind: 'PersistentVolumeClaim',
-  namespace: r.namespace,
-  name: r.name,
-})
-
-export const crdDeleteTarget = (r: CustomResourceDefinitionItem): DeleteTarget => ({
-  kind: 'CustomResourceDefinition',
-  namespace: null,
-  name: r.name,
-})
+export const cronJobDeleteTarget = deleteTargetFor('CronJob')
+export const networkPolicyDeleteTarget = deleteTargetFor('NetworkPolicy')
+export const serviceAccountDeleteTarget = deleteTargetFor('ServiceAccount')
+export const roleDeleteTarget = deleteTargetFor('Role')
+export const roleBindingDeleteTarget = deleteTargetFor('RoleBinding')
+export const clusterRoleDeleteTarget = deleteTargetFor('ClusterRole')
+export const clusterRoleBindingDeleteTarget = deleteTargetFor('ClusterRoleBinding')
+export const persistentVolumeDeleteTarget = deleteTargetFor('PersistentVolume')
+export const persistentVolumeClaimDeleteTarget = deleteTargetFor('PersistentVolumeClaim')
+export const crdDeleteTarget = deleteTargetFor('CustomResourceDefinition')
 
 export const helmReleaseActions: RowActionFactory<HelmReleaseItem> = (release, context) => [
   {

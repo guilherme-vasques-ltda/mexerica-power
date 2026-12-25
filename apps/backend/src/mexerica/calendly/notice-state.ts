@@ -2,9 +2,7 @@
 import { config } from '@/config'
 
 import type { CalendlyFetch } from './api'
-import type { CalendlyConnection, CalendlyNoticeKind, CalendlyNoticeSwitches } from './store'
-
-export const NOTICE_KINDS: readonly CalendlyNoticeKind[] = ['booked', 'canceled', 'rescheduled']
+import type { CalendlyConnection, CalendlyNoticeSwitches } from './store'
 
 export type HookDeps = { fetch?: CalendlyFetch; baseUrl?: string | null }
 

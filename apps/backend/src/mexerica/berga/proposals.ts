@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto'
 
 import { isBot } from '@/lib/agent/db/access'
+import { noConversationCredentials } from '@/lib/agent/db/credential-access'
 import { agentConversations } from '@/lib/agent/db/shared'
 import { AppError } from '@/lib/errors'
 import { assertNoSecretInInstructions } from '@/mexerica/instruction-secrets'
@@ -8,7 +9,6 @@ import { sameBoundary } from '@/mexerica/reserved-bots/boundary'
 
 import { authorizeHandoff, freshHandoff, noteHandoff } from './autonomy-handoff'
 import { berga } from './hooks'
-import { emptyBergaCredentials } from './permissions'
 import {
   buildLoopControlAction,
   fulfillLoopControl,
@@ -226,7 +226,8 @@ async function fulfill({
         source: { via: 'new_bot' },
         instructions: action.role,
         ...(action.avatar ? { avatar: action.avatar } : {}),
-        credentialAccess: emptyBergaCredentials(userId),
+        // An omitted selection grants the owner's current and future connections.
+        credentialAccess: noConversationCredentials(userId),
       },
       newBotId,
     )

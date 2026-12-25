@@ -129,11 +129,6 @@ export function canHostTools(settings: AiGatewaySettings): boolean {
   )
 }
 
-/** Whether this request may carry a hosted tool, and the reserve it takes. */
-export function hostedHold(settings: AiGatewaySettings, kind: ToolKind): number {
-  return kind === 'hosted' && canHostTools(settings) ? settings.hostedToolWorstCaseTokens : 0
-}
-
 export function nextUtcMidnight(now: Date) {
   const next = new Date(now)
 

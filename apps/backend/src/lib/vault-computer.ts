@@ -45,7 +45,6 @@ const defaultDeps: VaultComputerDeps = {
   ownerKey: desktopKey,
 }
 
-/** The key Desktop holds in its owner's vault, when the computer is a Desktop that linked it. */
 export async function desktopKey(computer: Computer): Promise<string | null> {
   const linked = await devices().findOne({
     userId: computer.userId,

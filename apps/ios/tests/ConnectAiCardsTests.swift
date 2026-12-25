@@ -31,7 +31,7 @@ enum ConnectAiCardsTests {
         check(ConnectAiCards.answer(pi, options: ["mexerica-card:openrouter", "fixture-model"]) == nil,
               "a Pi model question is never answered by the card, even under its name")
         for card in ConnectAiCards.cards where card.id != "other" {
-            check(card.initial == nil, "\(card.id) shows its logo, not an initial")
+            check(card.asset != nil, "\(card.id) shows its logo")
         }
         check(ConnectAiCards.cards.first { $0.id == "maritaca" }?.asset == "connect-ai-maritaca", "Maritaca has its logo")
         print("ConnectAiCardsTests passed")

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
-import { primaryActionColumnKey, TABLE_CELL_ACTION_CLASS } from './primaryAction.ts'
+import { primaryActionColumnKey } from './primaryAction.ts'
 
 import type { Column } from './support.ts'
 
@@ -37,9 +37,4 @@ test('falls back to an ID and then the first visible data column', () => {
 test('never chooses the blank row-actions column', () => {
   assert.equal(primaryActionColumnKey([column('__row_actions', ''), column('name')]), 'name')
   assert.equal(primaryActionColumnKey([column('__row_actions', '')]), null)
-})
-
-test('every navigable table value has a visible violet text affordance', () => {
-  assert.match(TABLE_CELL_ACTION_CLASS, /(?:^|\s)text-primary(?:\s|$)/)
-  assert.match(TABLE_CELL_ACTION_CLASS, /\[&_\*\]:!text-inherit/)
 })

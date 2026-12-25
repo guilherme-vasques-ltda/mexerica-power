@@ -46,23 +46,6 @@ struct MexericaNoteSummary: Identifiable, Equatable, Hashable, Sendable, Decodab
         case id, rev, title, category, color, pinned, archived, preview, createdAt, updatedAt
     }
 
-    init(
-        id: String, rev: Int, title: String, category: String, color: String = "",
-        pinned: Bool = false, archived: Bool = false, preview: String = "",
-        createdAt: String = "", updatedAt: String = ""
-    ) {
-        self.id = id
-        self.rev = rev
-        self.title = title
-        self.category = category
-        self.color = color
-        self.pinned = pinned
-        self.archived = archived
-        self.preview = preview
-        self.createdAt = createdAt
-        self.updatedAt = updatedAt
-    }
-
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         id = try c.decode(String.self, forKey: .id)
@@ -92,23 +75,6 @@ struct MexericaNote: Identifiable, Equatable, Sendable, Decodable {
 
     private enum CodingKeys: String, CodingKey {
         case id, rev, title, body, category, color, pinned, archived, createdAt, updatedAt
-    }
-
-    init(
-        id: String, rev: Int, title: String, body: String, category: String,
-        color: String = "", pinned: Bool = false, archived: Bool = false,
-        createdAt: String = "", updatedAt: String = ""
-    ) {
-        self.id = id
-        self.rev = rev
-        self.title = title
-        self.body = body
-        self.category = category
-        self.color = color
-        self.pinned = pinned
-        self.archived = archived
-        self.createdAt = createdAt
-        self.updatedAt = updatedAt
     }
 
     init(from decoder: Decoder) throws {

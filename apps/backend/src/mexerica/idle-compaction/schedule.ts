@@ -18,8 +18,6 @@ import { cancelPendingCompactions, enqueueIdleCompaction } from './store'
 
 import type { IdleCompactionSource } from './store'
 
-export { IDLE_COMPACTION_SOURCE } from './policy'
-
 export type RecurringNextRun = {
   source: IdleCompactionSource
   sourceId: string
@@ -38,10 +36,8 @@ export type ScheduleIdleCompactionParams = {
   turnId: string
   lastTurnText?: string
   turnStartedAt?: Date
-  lastTurnCompletedAt?: Date
   scheduledTriggerId?: string
   source?: string
-  now?: Date
 }
 
 function nextCronDate(
@@ -165,8 +161,7 @@ export async function maybeScheduleIdleWarmCompaction(
     return { scheduled: false, reason: 'last_turn_was_compact' }
   }
 
-  const now = params.now ?? new Date()
-  const completedAt = params.lastTurnCompletedAt ?? now
+  const now = new Date()
   const conversation = await getConversationBySessionId(params.sessionId)
 
   if (!conversation) return { scheduled: false, reason: 'conversation_missing' }
@@ -185,14 +180,10 @@ export async function maybeScheduleIdleWarmCompaction(
     params.turnStartedAt,
   )
   const decision = evaluateIdleWarmCompaction({
-    enabled: config.mexericaIdleWarmCompaction,
-    provider,
-    archived: Boolean(conversation.archivedAt),
     lastTurnText: params.lastTurnText,
-    isRecurringSameSession: true,
     nextScheduledRunAt: recurring.nextScheduledRunAt,
     contextTokens: usage.contextTokens,
-    lastTurnCompletedAt: completedAt,
+    lastTurnCompletedAt: now,
     now,
     rawUsage: usage.rawUsage,
   })

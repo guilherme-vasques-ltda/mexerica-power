@@ -14,7 +14,6 @@ import { memoryMatchesFrom, normalizeMemoryProvenanceLabels } from './memoryProv
 import { AGENT_TURN_COMPLETE_EVENT, AGENT_TURN_PAUSED_EVENT, AGENT_TURN_START_EVENT } from './model'
 import { fromPersistedMessages } from './persistence'
 import { handleRuntimeStateFrame } from './runtimeStateFrame'
-import { eventEmittedAt } from './sessionContinuity'
 import { parseStallDetail, uid } from './stall'
 import {
   parseAgentPhase,
@@ -218,16 +217,13 @@ export function handleSseControlFrame(
   }
   if (sse.type === 'phase') {
     const phase = parseAgentPhase(sse.phase)
-    const phaseStartedAt = eventEmittedAt(sse)
 
     setTabs((prev) => {
       const tab = prev.find((t) => t.streamId === streamId)
 
       if (!tab || tab.phase === 'stopping' || (tab.connected && tab.phase === phase)) return prev
 
-      return prev.map((t) =>
-        t.streamId === streamId ? { ...t, connected: true, phase, phaseStartedAt } : t,
-      )
+      return prev.map((t) => (t.streamId === streamId ? { ...t, connected: true, phase } : t))
     })
 
     return true

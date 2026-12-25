@@ -1,12 +1,3 @@
-// Re-exported so existing `k8s.DeploymentEnv*` importers keep resolving.
-export type {
-  DeploymentEnvContainer,
-  DeploymentEnvContainerType,
-  DeploymentEnvEntry,
-  DeploymentEnvFromEntry,
-  DeploymentEnvSource,
-} from './containerEnv'
-
 export * from './k8s/client'
 export * from './k8s/configmap-secret'
 export * from './k8s/context-refreshers'

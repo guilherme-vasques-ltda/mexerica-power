@@ -1,13 +1,12 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
-import { canUpdate, reviewedCommits } from '../views/skills/githubSkillUpdates.ts'
-
 import { decideErrorToast, safeApiErrorDescription } from '../api/errors.ts'
+import { canUpdate, reviewedCommits } from '../views/skills/githubSkillUpdates.ts'
 
 import { skillPreviewTitle, skillProblemText } from './skill-problem.ts'
 
-import type { GithubSkillUpdate } from '../api/plan-types.ts'
+import type { GithubSkillUpdate } from '../../shared/types/plan-types.ts'
 
 test('uses local copy for scan outcomes and unknown problem codes', () => {
   assert.match(skillProblemText('scan_review'), /needs changes/)

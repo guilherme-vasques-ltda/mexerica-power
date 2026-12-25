@@ -41,18 +41,3 @@ export function useSentinelAutoLoad(hasNextPage: boolean, loadMore: () => Promis
 
   return { scrollRef, sentinelRef }
 }
-
-/**
- * The latest value of a callback, readable from an effect without listing it
- * as a dependency. Lets a caller pass an inline function without its changing
- * identity re-running the fetch that reports to it.
- */
-export function useEventCallbackRef<T>(callback: T) {
-  const ref = useRef(callback)
-
-  useEffect(() => {
-    ref.current = callback
-  }, [callback])
-
-  return ref
-}

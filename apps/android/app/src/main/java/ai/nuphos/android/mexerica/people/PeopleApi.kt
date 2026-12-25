@@ -146,7 +146,8 @@ class PeopleApi(
     }
 
     suspend fun addHistory(existing: PersonalPerson, draft: HistoryDraft, caps: PeopleCapabilities) {
-        val updatedLog = (listOf(draft.entry) + existing.log).take(PeopleLimits.MAX_LOG_ENTRIES)
+        // The newest line is the last one, as the server, the computer and the Bots keep it.
+        val updatedLog = (existing.log + draft.entry).takeLast(PeopleLimits.MAX_LOG_ENTRIES)
         call(
             "POST",
             "apply",

@@ -6,12 +6,11 @@ import {
   claudeUsageUnsupported,
   formatResetsDuration,
   formatResetsIn,
-  quotaDetailLines,
   quotaNote,
   quotaSignedOut,
   quotaSummary,
-  quotaTone,
   quotaWindowLabel,
+  quotaWindowLine,
   quotaWindowTone,
   vaultUsage,
 } from './runtimeQuota.ts'
@@ -37,21 +36,12 @@ test('summary follows the most constrained window', () => {
   ])
 
   assert.equal(quotaSummary(q), '37% left')
-  assert.equal(quotaTone(q), 'ok')
 })
 
-test('exhausted and warning tones', () => {
+test('an exhausted window has nothing left', () => {
   assert.equal(
     quotaSummary(quota([{ id: 'a', label: 'A', usedPercent: 100, resetsAt: null }])),
     '0% left',
-  )
-  assert.equal(
-    quotaTone(quota([{ id: 'a', label: 'A', usedPercent: 100, resetsAt: null }])),
-    'exhausted',
-  )
-  assert.equal(
-    quotaTone(quota([{ id: 'a', label: 'A', usedPercent: 80, resetsAt: null }])),
-    'warning',
   )
 })
 
@@ -66,18 +56,14 @@ test('each window carries its own tone', () => {
 test('unavailable quota has no summary or details', () => {
   assert.equal(quotaSummary(quota([], false)), null)
   assert.equal(quotaSummary(undefined), null)
-  assert.deepEqual(quotaDetailLines(quota([], false), now), [])
 })
 
 test('detail lines carry usage and reset timing', () => {
-  const lines = quotaDetailLines(
-    quota([
-      { id: 'five_hour', label: '5-hour', usedPercent: 38, resetsAt: '2026-09-15T14:30:00Z' },
-      { id: 'seven_day', label: 'Weekly', usedPercent: 12, resetsAt: '2026-09-18T09:00:00Z' },
-      { id: 'x', label: 'Other', usedPercent: 5, resetsAt: null },
-    ]),
-    now,
-  )
+  const lines = quota([
+    { id: 'five_hour', label: '5-hour', usedPercent: 38, resetsAt: '2026-09-15T14:30:00Z' },
+    { id: 'seven_day', label: 'Weekly', usedPercent: 12, resetsAt: '2026-09-18T09:00:00Z' },
+    { id: 'x', label: 'Other', usedPercent: 5, resetsAt: null },
+  ]).windows.map((window) => quotaWindowLine(window, now))
 
   assert.equal(lines.length, 3)
   assert.equal(lines[0], '5-hour: 62% left · resets in 2h 10m')

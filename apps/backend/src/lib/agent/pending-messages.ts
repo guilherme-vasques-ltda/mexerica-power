@@ -264,22 +264,20 @@ export async function drainPendingUserMessages(
   return [...selectedLocal, ...parseAll(result)]
 }
 
-function parseAll(raws: unknown): PendingUserMessage[] {
-  const messages: PendingUserMessage[] = []
+/** One stored queue entry; null when it is unreadable, so it cannot swallow the rest. */
+export function parsePending(raw: unknown): PendingUserMessage | null {
+  if (typeof raw !== 'string') return null
+  try {
+    const parsed = JSON.parse(raw) as PendingUserMessage
 
-  for (const raw of Array.isArray(raws) ? raws : []) {
-    if (typeof raw !== 'string') continue
-    try {
-      const parsed = JSON.parse(raw) as PendingUserMessage
-
-      if (typeof parsed?.renderedText === 'string') messages.push(parsed)
-    } catch {
-      // A single unreadable entry must not swallow the rest of the queue.
-    }
+    return typeof parsed?.renderedText === 'string' ? parsed : null
+  } catch {
+    return null
   }
-
-  return messages
 }
+
+const parseAll = (raws: unknown): PendingUserMessage[] =>
+  (Array.isArray(raws) ? raws : []).map(parsePending).filter((m) => m !== null)
 
 export async function hasPendingUserMessages(
   userId: string,

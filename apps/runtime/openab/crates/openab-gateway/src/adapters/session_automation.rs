@@ -460,9 +460,17 @@ mod tests {
             &accepted(channel),
         );
     }
-    #[tokio::test]
-    async fn runtime_starts_one_continuation_without_a_backend_prompt() {
-        let (events, mut incoming) = tokio::sync::broadcast::channel(16);
+    /// App state with an idle session on `channel`, plus its event and message receivers.
+    #[allow(clippy::type_complexity)]
+    fn automation_state(
+        channel: &str,
+    ) -> (
+        Arc<crate::AppState>,
+        AcpReplyRegistry,
+        tokio::sync::broadcast::Receiver<String>,
+        mpsc::UnboundedReceiver<String>,
+    ) {
+        let (events, incoming) = tokio::sync::broadcast::channel(16);
         let mut state = crate::AppState::test_default(events);
         state.acp_session_snapshot = Some(Arc::new(|_| {
             Box::pin(async { json!({"state":"idle","operation":"none"}) })
@@ -470,22 +478,36 @@ mod tests {
         let registry = new_reply_registry();
         state.acp_reply_registry = Some(registry.clone());
         let state = Arc::new(state);
-        let channel = "acp_173201f5-7973-4186-ae78-e63c2988d1b9";
-        let session = "sess_173201f5-7973-4186-ae78-e63c2988d1b9";
-        let (output, mut messages) = mpsc::unbounded_channel();
+        let (output, messages) = mpsc::unbounded_channel();
         install_reply_sink(
             &registry,
             channel,
             ReplySink {
                 turn_id: None,
                 tx: None,
-                session_id: session.into(),
+                session_id: channel.replacen("acp_", "sess_", 1),
                 out_tx: output,
                 owner: "client".into(),
                 generation: 1,
                 permission_relay: None,
             },
         );
+        (state, registry, incoming, messages)
+    }
+
+    async fn finish_turn(registry: &AcpReplyRegistry, channel: &str, event_id: &Value) {
+        let response: GatewayReply = serde_json::from_value(json!({
+            "schema":"openab.gateway.reply.v1", "platform":"acp", "channel":{"id":channel}, "reply_to":event_id,
+            "content":{"type":"text","text":"continued"}, "command":"finish_turn:end_turn"
+        }))
+        .unwrap();
+        handle_reply(&response, registry).await;
+    }
+
+    #[tokio::test]
+    async fn runtime_starts_one_continuation_without_a_backend_prompt() {
+        let channel = "acp_173201f5-7973-4186-ae78-e63c2988d1b9";
+        let (state, registry, mut incoming, mut messages) = automation_state(channel);
         state.acp_session_automation.configure(
             channel,
             vec![],
@@ -516,12 +538,7 @@ mod tests {
             read_runtime_snapshot(&state, channel).await.unwrap()["phase"],
             "resuming"
         );
-        let response: GatewayReply = serde_json::from_value(json!({
-            "schema":"openab.gateway.reply.v1", "platform":"acp", "channel":{"id":channel}, "reply_to":event["event_id"],
-            "content":{"type":"text","text":"continued"}, "command":"finish_turn:end_turn"
-        }))
-        .unwrap();
-        handle_reply(&response, &registry).await;
+        finish_turn(&registry, channel, &event["event_id"]).await;
         tokio::time::timeout(std::time::Duration::from_secs(2), task)
             .await
             .unwrap()
@@ -536,7 +553,10 @@ mod tests {
         );
         let message: Value = serde_json::from_str(&messages.recv().await.unwrap()).unwrap();
         assert_eq!(message["method"], "session/update");
-        assert_eq!(message["params"]["sessionId"], session);
+        assert_eq!(
+            message["params"]["sessionId"],
+            channel.replacen("acp_", "sess_", 1)
+        );
         assert!(
             !registry.lock().unwrap()[channel].out_tx.is_closed(),
             "idle route survives internal response forwarding"
@@ -571,30 +591,8 @@ mod tests {
             .finish();
         let _guard = tracing::subscriber::set_default(sub);
 
-        let (events, mut incoming) = tokio::sync::broadcast::channel(16);
-        let mut state = crate::AppState::test_default(events);
-        state.acp_session_snapshot = Some(Arc::new(|_| {
-            Box::pin(async { json!({"state":"idle","operation":"none"}) })
-        }));
-        let registry = new_reply_registry();
-        state.acp_reply_registry = Some(registry.clone());
-        let state = Arc::new(state);
         let channel = "acp_bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb";
-        let session = "sess_bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb";
-        let (output, _messages) = mpsc::unbounded_channel();
-        install_reply_sink(
-            &registry,
-            channel,
-            ReplySink {
-                turn_id: None,
-                tx: None,
-                session_id: session.into(),
-                out_tx: output,
-                owner: "client".into(),
-                generation: 1,
-                permission_relay: None,
-            },
-        );
+        let (state, registry, mut incoming, _messages) = automation_state(channel);
         state
             .acp_session_automation
             .configure(channel, vec![], None);
@@ -616,12 +614,7 @@ mod tests {
         // before ever answering, so the mid-wait log has time to fire.
         tokio::time::sleep(std::time::Duration::from_millis(2500)).await;
 
-        let response: GatewayReply = serde_json::from_value(json!({
-            "schema":"openab.gateway.reply.v1", "platform":"acp", "channel":{"id":channel}, "reply_to":event["event_id"],
-            "content":{"type":"text","text":"continued"}, "command":"finish_turn:end_turn"
-        }))
-        .unwrap();
-        handle_reply(&response, &registry).await;
+        finish_turn(&registry, channel, &event["event_id"]).await;
         tokio::time::timeout(std::time::Duration::from_secs(2), task)
             .await
             .unwrap()

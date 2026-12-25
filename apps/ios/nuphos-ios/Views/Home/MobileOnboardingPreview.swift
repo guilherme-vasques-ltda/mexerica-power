@@ -726,14 +726,5 @@ struct MobileOnboardingPreview: View {
         .buttonStyle(DesignPrimaryButtonStyle())
     }
 
-    private func secondary(_ title: LocalizedStringKey, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Text(title).font(.callout.weight(.medium)).frame(maxWidth: .infinity, minHeight: 36)
-        }
-        .buttonStyle(.bordered)
-        .buttonBorderShape(.roundedRectangle(radius: Theme.Radius.button))
-        .tint(Theme.heading)
-    }
-
 }
 #endif

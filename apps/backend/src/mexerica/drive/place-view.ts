@@ -1,4 +1,3 @@
-// Where a document's revision is kept, as its readers may see it (MEP-427).
 import { getAgentDevice } from '@/lib/agent/devices/store'
 
 import { storageFiles } from '../bot-storage/store'

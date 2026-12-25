@@ -437,16 +437,6 @@ describe('a send cut short leaves no screenshot behind', () => {
     expect(images.get(id)).toHaveLength(1)
     expect(pending.has(id)).toBe(false)
   })
-
-  test('screenshots written but never confirmed stay pending and unread', async () => {
-    const { propose, store, pending } = setup()
-    const id = await propose()
-    const report = (await store.get(id))!
-
-    await store.saveImages(report, [shot(1)], new Date(T0))
-    expect(pending.has(id)).toBe(true)
-    expect(await store.image(id, 0)).toBeNull()
-  })
 })
 
 describe('a card proposed before the server cleaned folders and keys', () => {

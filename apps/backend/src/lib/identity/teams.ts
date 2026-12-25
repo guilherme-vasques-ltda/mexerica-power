@@ -205,17 +205,6 @@ export async function addUserToTeam(
   return result.modifiedCount > 0
 }
 
-/** Active (non-tombstoned) member count. */
-export async function countActiveTeamMembers(teamId: string): Promise<number> {
-  if (!MongoObjectId.isValid(teamId)) return 0
-  const team = await teams().findOne(
-    { _id: new MongoObjectId(teamId), deletedAt: { $exists: false } },
-    { projection: { members: 1 } },
-  )
-
-  return team?.members.filter((member) => !member.deletedAt).length ?? 0
-}
-
 export async function getTeamMembers(
   teamId: string,
   opts?: { includeRemoved?: boolean },

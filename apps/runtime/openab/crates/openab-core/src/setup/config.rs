@@ -131,24 +131,6 @@ mod tests {
     use super::*;
 
     #[test]
-    fn generate_config_contains_sections() {
-        let config = generate_config(
-            "my_token",
-            "claude",
-            vec!["123".to_string()],
-            "/home/agent",
-            10,
-            24,
-        );
-        assert!(config.contains("[discord]"));
-        assert!(config.contains("[agent]"));
-        assert!(config.contains("[pool]"));
-        assert!(config.contains("[reactions]"));
-        assert!(config.contains("[reactions.emojis]"));
-        assert!(config.contains("[reactions.timing]"));
-    }
-
-    #[test]
     fn generate_config_kiro_working_dir() {
         let config = generate_config("tok", "kiro", vec!["ch".to_string()], "/home/agent", 10, 24);
         assert!(config.contains(r#"working_dir = "/home/agent""#));

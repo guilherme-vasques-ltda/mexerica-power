@@ -1,4 +1,3 @@
-import type { BindingShare } from '../lib/bindingShare.ts'
 import type {
   BetterStackCollector,
   BetterStackDashboard,
@@ -8,9 +7,10 @@ import type {
   BetterStackMonitor,
   BetterStackSource,
   UptimeKumaInstance,
-} from '../types/infra-integrations.ts'
-import type { BindingAccess } from '../types/k8s-core.ts'
-import type { AwsAccount, CloudflareAccount, GcpProject } from '../types/provider-accounts.ts'
+} from '../../shared/types/infra-integrations.ts'
+import type { BindingAccess } from '../../shared/types/k8s-core.ts'
+import type { AwsAccount, GcpProject } from '../../shared/types/provider-accounts.ts'
+import type { BindingShare } from '../lib/bindingShare.ts'
 
 export type WindowProviderAccessApi = {
   atlasBindAwsAccount(teamId: string, roleArn: string): Promise<AwsAccount>
@@ -43,11 +43,6 @@ export type WindowProviderAccessApi = {
     access: Pick<BindingAccess, 'memberAllowList'>,
     serviceAccountId?: string,
   ): Promise<BindingAccess>
-  atlasBindCloudflareAccount(
-    teamId: string,
-    accountId: string,
-    apiKey: string,
-  ): Promise<CloudflareAccount>
   atlasUnbindCloudflareAccount(teamId: string, accountId: string): Promise<void>
   atlasListBetterStackIntegrations(teamId: string): Promise<BetterStackIntegration[]>
   atlasBindBetterStackIntegration(
@@ -56,15 +51,6 @@ export type WindowProviderAccessApi = {
     uptimeApiToken: string | null,
     telemetryApiToken: string | null,
     share?: BindingShare,
-  ): Promise<BetterStackIntegration>
-  atlasUpdateBetterStackIntegration(
-    teamId: string,
-    integrationId: string,
-    patch: {
-      label?: string
-      uptimeApiToken?: string | null
-      telemetryApiToken?: string | null
-    },
   ): Promise<BetterStackIntegration>
   atlasUnbindBetterStackIntegration(teamId: string, integrationId: string): Promise<void>
   atlasListBetterStackMonitors(teamId: string, integrationId: string): Promise<BetterStackMonitor[]>

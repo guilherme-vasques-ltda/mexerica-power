@@ -105,6 +105,9 @@ export async function serializeConversationList<T extends ListedConversation>(
   viewer: Parameters<typeof serializeConversationForViewer>[1],
   teamId: string | undefined,
   taskCompletion = false,
+  /** Also say where the lifecycle filter puts each row, `lifecycle` itself unchanged: a client that
+   *  lists every row takes a filter's rows from it, without a second listing. */
+  listedLifecycle = false,
 ): Promise<Record<string, unknown>[]> {
   const sessionIds = conversations.map((conversation) => conversation.sessionId)
   const slackThreadsPromise: Promise<SlackAgentThreadSummary[]> = getSlackAgentThreadsBySessionIds(
@@ -166,13 +169,14 @@ export async function serializeConversationList<T extends ListedConversation>(
   const bots = conversations.filter(
     (conversation) => conversation.avatar && conversation.kind !== 'channel',
   )
-  const lifecycleByIndex = taskCompletion
-    ? Promise.all(
-        conversations.map((row) =>
-          viewerLifecycle(row as unknown as AgentConversation, viewer.id, true),
-        ),
-      )
-    : undefined
+  const lifecycleByIndex =
+    taskCompletion || listedLifecycle
+      ? Promise.all(
+          conversations.map((row) =>
+            viewerLifecycle(row as unknown as AgentConversation, viewer.id, true),
+          ),
+        )
+      : undefined
   const [desktops, faces, answering, lastMessages, runtimes, holds] = await Promise.all([
     Promise.all(conversations.map((conversation) => sessionDesktops(conversation))),
     Promise.all(
@@ -231,7 +235,8 @@ export async function serializeConversationList<T extends ListedConversation>(
           answering[index],
         ),
       ),
-      ...(lifecycles ? { lifecycle: lifecycles[index] } : {}),
+      ...(lifecycles && taskCompletion ? { lifecycle: lifecycles[index] } : {}),
+      ...(lifecycles && listedLifecycle ? { listedLifecycle: lifecycles[index] } : {}),
       ...(markable.has(conversation.sessionId) && { canMarkUnread: true }),
       linkedResources: [
         ...(threadResources.get(conversation.sessionId) ?? []),

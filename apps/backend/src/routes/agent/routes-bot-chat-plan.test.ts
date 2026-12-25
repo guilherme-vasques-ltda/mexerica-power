@@ -101,7 +101,6 @@ describe('the stamp that ties a Bot reply to its turn', () => {
 
   test('the answer carries the post and the steps only', async () => {
     const ended = { state: 'ended' as const, items: plan.items, after: 'post-1' }
-    const { app } = build()
     const custom = new Hono<{ Variables: AuthVariables }>()
 
     custom.use('*', async (c, next) => {
@@ -116,7 +115,6 @@ describe('the stamp that ties a Bot reply to its turn', () => {
         plan: () => Promise.resolve(ended),
       }),
     )
-    expect(app).toBeDefined()
     expect(await (await read(custom)).json()).toEqual({ plan: ended })
   })
 })

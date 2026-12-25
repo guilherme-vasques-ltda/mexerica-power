@@ -58,14 +58,14 @@ export function useDeviceAppsCapabilities() {
 }
 
 /** This Mac and what macOS allows, read again whenever the window comes back to the front. */
-export function useThisMac(enabled: boolean) {
+export function useThisMac() {
   const user = useCurrentUser()
 
   return useQuery(
     {
       queryKey: keys.thisMac(user?.id),
       queryFn: () => window.api.mexericaDeviceAppsThisMac(),
-      enabled: enabled && Boolean(user?.id),
+      enabled: Boolean(user?.id),
       staleTime: 0,
       refetchOnWindowFocus: 'always',
       retry: false,
@@ -75,7 +75,7 @@ export function useThisMac(enabled: boolean) {
 }
 
 /** Every access the person saved, for all their Bots and devices. */
-export function useDeviceAppGrants(teamId: string, enabled: boolean) {
+export function useDeviceAppGrants(teamId: string) {
   const user = useCurrentUser()
 
   return useQuery(
@@ -83,7 +83,7 @@ export function useDeviceAppGrants(teamId: string, enabled: boolean) {
       queryKey: keys.grants(teamId, user?.id),
       queryFn: () => window.api.mexericaDeviceAppsGrants(),
       retry: false,
-      enabled: enabled && Boolean(user?.id),
+      enabled: Boolean(user?.id),
     },
     queryClient,
   )

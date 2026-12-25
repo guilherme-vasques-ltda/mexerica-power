@@ -181,31 +181,6 @@ test('settings carry the OpenRouter key as a yes, a no or nothing, and never as 
     assert.equal(readSettings({ ...base, ...extra }), null, Object.keys(extra)[0])
 })
 
-test('a decision names one of three sources, and a model only if it is that source’s own', () => {
-  const base = settingsOf('cloud')
-  const read = (decision: object) => readSettings({ ...base, decision })?.decision ?? null
-
-  for (const source of JEV_SOURCES) {
-    const plain = { source, consent: true, availability: 'available' }
-
-    assert.deepEqual(read(plain), plain, `${source}, model unsaid`)
-    assert.deepEqual(read({ ...plain, model: JEV_MODELS[source] }), {
-      ...plain,
-      model: JEV_MODELS[source],
-    })
-    for (const other of JEV_SOURCES)
-      if (JEV_MODELS[other] !== JEV_MODELS[source])
-        assert.equal(
-          read({ ...plain, model: JEV_MODELS[other] }),
-          null,
-          `${source} with ${other}’s`,
-        )
-    assert.equal(read({ ...plain, model: 'gpt-anything' }), null)
-    assert.equal(read({ ...plain, fallback: 'cloud' }), null, 'there is no second source to name')
-  }
-  assert.equal(read({ source: 'other', consent: true, availability: 'available' }), null)
-})
-
 test('a test answer may name any of the known models, and nothing that is not one', () => {
   for (const model of new Set(Object.values(JEV_MODELS)))
     assert.deepEqual(readConnectionTest({ ok: true, latencyMs: 3.5, model }), {

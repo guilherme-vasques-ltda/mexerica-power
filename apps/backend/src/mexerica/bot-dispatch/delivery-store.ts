@@ -30,7 +30,6 @@ export type BotDispatchDeliveryDoc = BotDispatchDeliveryKey & {
   confirmationLeaseToken?: string
   confirmationLeaseExpiresAt?: Date
   confirmationAttempted?: true
-  confirmationAttemptedAt?: Date
   commentId?: string
   createdAt: Date
   updatedAt: Date

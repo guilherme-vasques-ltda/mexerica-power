@@ -31,6 +31,7 @@ import {
 import { AppError } from '@/lib/errors'
 import { pruneAvatars, storeAvatar } from '@/lib/identity/avatar-upload'
 import { logError } from '@/lib/observability'
+import { openAccountsToNewBot } from '@/mexerica/account-bots'
 import { fromSignedInApp, isAgentCaller } from '@/mexerica/berga/guard'
 import { assertGeneralRuntime } from '@/mexerica/engine/placement'
 import { mexericaBotCapabilities, newBotWithTeamDefault } from '@/mexerica/default-model/apply'
@@ -286,6 +287,7 @@ agent.post('/conversations/:sessionId/bot', async (c) => {
 
     return c.json({ avatar: current?.avatar ?? avatar })
   }
+  if (fromSignedInApp(c)) await openAccountsToNewBot(userId, teamId, sessionId)
   // Runs or queues as its own turn; the reply streams to whoever watches. Both
   // the hand-off and the turn itself report a failure here, not as unhandled.
   void startConversationTurn(

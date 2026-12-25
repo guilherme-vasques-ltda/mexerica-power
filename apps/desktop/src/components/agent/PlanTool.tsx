@@ -1,12 +1,10 @@
 import { useMemo } from 'react'
 
 import { planToPayload, planToProgress } from './plan-tool/planData'
-import { PlanStatusBadge } from './plan-tool/PlanStatusBadge'
 import { PlanTool } from './plan-tool/PlanToolCard'
 import { usePlan } from './planUpdates'
 
-export { PlanStatusBadge, PlanTool }
-export type { CommandStatus } from './plan-tool/planData'
+export { PlanTool }
 
 type PlanCardProps = {
   /** The ONLY identity input. Everything rendered is fetched from the API. */

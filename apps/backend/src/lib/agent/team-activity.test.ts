@@ -40,8 +40,8 @@ useIdentity({
     ] as never,
 })
 
-const { getTeamActivity, sessionSlots, turnIntervals, withOwnTitles } =
-  await import('@/lib/agent/team-activity')
+const { getTeamActivity, sessionSlots, withOwnTitles } = await import('@/lib/agent/team-activity')
+const { turnIntervals } = await import('@/lib/agent/team-turns')
 
 const msg = (sessionId: string, role: string, min: number) => ({
   sessionId,

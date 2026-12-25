@@ -3,43 +3,14 @@ import { useCallback } from 'react'
 import { api } from '../../api'
 import { sidebarBackTarget } from '../../app/sidebarBackTarget'
 
+import { attachSshSession } from './openSshTab'
 import { selectActiveTab } from './store/workspaceState'
 
-import type { WorkspaceAccountsResult } from './useWorkspaceAccounts'
-import type { WorkspaceActiveTabResult } from './useWorkspaceActiveTab'
-import type { WorkspaceAgentLinksResult } from './useWorkspaceAgentLinks'
-import type { WorkspaceBreadcrumbResult } from './useWorkspaceBreadcrumb'
-import type { WorkspaceClusterEntryResult } from './useWorkspaceClusterEntry'
-import type { WorkspaceInvitationsResult } from './useWorkspaceInvitations'
-import type { WorkspaceNamespacesResult } from './useWorkspaceNamespaces'
-import type { WorkspaceScopeActionsResult } from './useWorkspaceScopeActions'
-import type { WorkspaceShellStateResult } from './useWorkspaceShellState'
-import type { WorkspaceSidebarNavResult } from './useWorkspaceSidebarNav'
-import type { WorkspaceTabSyncResult } from './useWorkspaceTabSync'
-import type { WorkspaceTakeoverResult } from './useWorkspaceTakeover'
-import type { WorkspaceTeamResourcesResult } from './useWorkspaceTeamResources'
-import type { WorkspaceTeamsResult } from './useWorkspaceTeams'
-import type { WorkspaceTeamsSyncResult } from './useWorkspaceTeamsSync'
-import type { WorkspaceProps } from './workspaceProps'
+import type { WorkspaceBreadcrumbArgs, WorkspaceBreadcrumbResult } from './useWorkspaceBreadcrumb'
 
-type Args = WorkspaceProps &
-  WorkspaceShellStateResult &
-  WorkspaceActiveTabResult &
-  WorkspaceTabSyncResult &
-  WorkspaceTeamsResult &
-  WorkspaceTeamsSyncResult &
-  WorkspaceInvitationsResult &
-  WorkspaceTeamResourcesResult &
-  WorkspaceNamespacesResult &
-  WorkspaceAccountsResult &
-  WorkspaceScopeActionsResult &
-  WorkspaceAgentLinksResult &
-  WorkspaceTakeoverResult &
-  WorkspaceClusterEntryResult &
-  WorkspaceSidebarNavResult &
-  WorkspaceBreadcrumbResult
+export type WorkspaceRefreshArgs = WorkspaceBreadcrumbArgs & WorkspaceBreadcrumbResult
 
-export function useWorkspaceRefresh(a: Args) {
+export function useWorkspaceRefresh(a: WorkspaceRefreshArgs) {
   const {
     breadcrumb,
     workspaceStore,
@@ -97,49 +68,7 @@ export function useWorkspaceRefresh(a: Args) {
     }
     if (!promise) return
 
-    promise
-      .then((session) => {
-        if (closedSshTabsRef.current.has(tab.id)) {
-          closedSshTabsRef.current.delete(tab.id)
-          void api.sshTerminalClose(session.id)
-
-          return
-        }
-        updateTab(tab.id, (cur) =>
-          cur.sshTerminal
-            ? {
-                ...cur,
-                sshTerminal: {
-                  ...cur.sshTerminal,
-                  sessionId: session.id,
-                  status: 'connected',
-                  error: null,
-                },
-              }
-            : cur,
-        )
-      })
-      .catch((e: unknown) => {
-        if (closedSshTabsRef.current.has(tab.id)) {
-          closedSshTabsRef.current.delete(tab.id)
-
-          return
-        }
-        const message = String(e instanceof Error ? e.message : e)
-
-        updateTab(tab.id, (cur) =>
-          cur.sshTerminal
-            ? {
-                ...cur,
-                sshTerminal: {
-                  ...cur.sshTerminal,
-                  status: 'error',
-                  error: message,
-                },
-              }
-            : cur,
-        )
-      })
+    attachSshSession({ closedSshTabsRef, updateTab }, tab.id, promise)
   }, [closedSshTabsRef, updateTab, workspaceStore])
 
   const onRefresh = useCallback(() => {
@@ -163,11 +92,8 @@ export function useWorkspaceRefresh(a: Args) {
     : null
 
   return {
-    reloadActiveSsh,
     onRefresh,
     teamSegment,
     sidebarBack,
   }
 }
-
-export type WorkspaceRefreshResult = ReturnType<typeof useWorkspaceRefresh>

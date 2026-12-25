@@ -54,11 +54,9 @@ export function ArchFlowNode({ data, selected, isConnectable }: NodeProps) {
       onMouseEnter={() => setHover(true)}
       onMouseLeave={() => setHover(false)}
       style={{
-        // FIXED width AND height so the backend can reason about node extents
-        // exactly (it enforces non-overlap). Same width also means same x =>
-        // same centre, enabling straight vertical edges. Height fits a 2-line
-        // label PLUS the subtitle without clipping (must match NODE_H in
-        // edges.tsx and the backend diagram-geometry).
+        // FIXED width AND height: same width means same x => same centre,
+        // enabling straight vertical edges. Height fits a 2-line label PLUS the
+        // subtitle without clipping (both must match NODE_W/NODE_H in edges.tsx).
         width: 200,
         height: 84,
         boxSizing: 'border-box',
@@ -169,8 +167,8 @@ export type ArchGroupNodeData = {
 }
 
 // Container/boundary node (VPC, cluster, namespace). Fills its node box (sized by
-// ReactFlow via style width/height) and shows a header label; children render on
-// top via ReactFlow's parent/child ordering.
+// ReactFlow via style width/height) and shows a header label; it sits behind the
+// nodes through zIndex 0 (see graph.ts).
 export function ArchGroupNode({ data, selected }: NodeProps) {
   const d = data as ArchGroupNodeData
 

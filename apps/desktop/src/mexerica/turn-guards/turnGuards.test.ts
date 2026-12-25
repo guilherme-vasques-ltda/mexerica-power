@@ -30,7 +30,7 @@ test('keeps the latest repeat count and the quiet state per stream', () => {
   })
   handleTurnGuardFrame('s1', { type: 'atlas-turn-guard', guard: 'quiet', quiet: true, since: 1000 })
   assert.deepEqual(turnGuardState('s1'), {
-    repeat: { count: 3, toolCallId: 'a' },
+    repeat: { count: 3 },
     quietSince: 1000,
   })
   handleTurnGuardFrame('s1', {
@@ -45,7 +45,7 @@ test('keeps the latest repeat count and the quiet state per stream', () => {
     quiet: false,
     since: 2000,
   })
-  assert.deepEqual(turnGuardState('s1'), { repeat: { count: 6, toolCallId: 'b' } })
+  assert.deepEqual(turnGuardState('s1'), { repeat: { count: 6 } })
   assert.equal(turnGuardState('s2'), undefined)
   assert.equal(calls, 4)
   stop()

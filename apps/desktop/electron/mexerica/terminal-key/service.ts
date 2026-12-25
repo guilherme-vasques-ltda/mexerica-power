@@ -35,10 +35,9 @@ export function createTerminalKey(deps: {
   account: () => string | null
   /** Whether the server says whose request each prompt is; without it nothing is asked or used. */
   serverMarks: () => Promise<boolean>
-  fetch?: typeof fetch
 }) {
   const grants = new TerminalKeyGrants()
-  const relay = createTerminalKeyRelay(grants, deps.fetch)
+  const relay = createTerminalKeyRelay(grants)
   /** By agent home: a terminal login that could stand in, as its last probe found. */
   const found = new Map<string, { agent: TerminalKeyAgent; login: TerminalLogin }>()
   /** By agent home: what its running agent uses. */
@@ -222,5 +221,3 @@ export function createTerminalKey(deps: {
     },
   }
 }
-
-export type TerminalKey = ReturnType<typeof createTerminalKey>

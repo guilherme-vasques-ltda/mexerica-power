@@ -3,7 +3,6 @@ import { beforeEach, mock, test } from 'node:test'
 
 import { nativeKeyOf } from './composio/catalog-dedupe.ts'
 import {
-  NATIVE_NOT_READY_DEFAULT,
   isNotConfiguredCode,
   nativeNotReady,
   noteNativeNotReady,
@@ -29,7 +28,6 @@ const learned = () =>
   Object.keys(JSON.parse(store.get('mexerica.native-not-ready') ?? '{}') as object)
 
 test('GitHub starts hidden, and the catalog service takes its place', () => {
-  assert.deepEqual(NATIVE_NOT_READY_DEFAULT, ['github'])
   assert.equal(nativeKeyOf('github'), 'github')
   assert.equal(nativeKeyOf('github', new Set(['github'])), null)
   assert.equal(nativeKeyOf('slack', new Set(['github'])), 'slack')

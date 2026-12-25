@@ -71,4 +71,3 @@ jobs:
     with:
       release_tag: runtime-v${{ needs.tag.outputs.version }}
       provider: all
-      reuse_base: false

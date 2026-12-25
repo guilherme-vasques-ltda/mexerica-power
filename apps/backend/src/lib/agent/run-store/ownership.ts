@@ -88,20 +88,7 @@ export function startAgentRunOwnership(
     onCancellationRequested()
   }
 
-  void heartbeat().catch((err: unknown) => {
-    traceRunStoreError(
-      'agent.run.redis_owner_heartbeat_failed',
-      err,
-      { userId, sessionId, streamId },
-      {
-        redis_stream_key: key,
-        redis_owner_key: oKey,
-        redis_active_key: aKey,
-        owner_ttl_sec: OWNER_TTL_SEC,
-      },
-    )
-  })
-  const timer = setInterval(() => {
+  const beat = () => {
     void heartbeat().catch((err: unknown) => {
       traceRunStoreError(
         'agent.run.redis_owner_heartbeat_failed',
@@ -115,7 +102,10 @@ export function startAgentRunOwnership(
         },
       )
     })
-  }, heartbeatMs)
+  }
+
+  beat()
+  const timer = setInterval(beat, heartbeatMs)
 
   return () => {
     if (state.released) return

@@ -11,36 +11,7 @@ import { app } from 'electron'
 
 import { readConfig } from '../auth/config.ts'
 
-import type { SkippedSkill } from './local-setup-plan.ts'
-import type { LocalSkillFileInfo } from './local-skills.ts'
-
-export type LocalSetupResult = {
-  at: string
-  syncedSkills: number
-  uploadedFiles: number
-  removedSkills: number
-  skipped: SkippedSkill[]
-  instruction: 'synced' | 'removed' | 'none' | 'too_long'
-  instructionParts: number
-  /** Skills whose upload the store refused, e.g. a reserved name. */
-  failed: string[]
-  /** The folder each synced skill came from. */
-  sources?: Record<string, string>
-}
-
-export type LocalSetupStatus = {
-  autoSync: boolean
-  running: boolean
-  /** The folders synced, ~/.claude/skills first: a name in two goes from the first. */
-  folders: { path: string; skills: number }[]
-  /** Where Codex keeps its skills, offered as a folder to add. */
-  codexFolder: string
-  /** Skills linking outside their own folder: sync reads one only once reviewed. */
-  linkedSkills: { name: string; files: LocalSkillFileInfo[]; reviewed: boolean }[]
-  claudeMdChars: number | null
-  last: LocalSetupResult | null
-  budget: { files: number; bytes: number }
-}
+import type { LocalSetupResult } from '../../shared/types/app-types.ts'
 
 export type TeamState = {
   autoSync: boolean

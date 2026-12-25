@@ -14,11 +14,7 @@ before(async () => {
   mock.module('./endEventDecision.ts', {
     namedExports: {
       emptyEndDecision: () => ({ updaterRan: false, stopNotification: null }),
-      decideEndOfStream: (
-        _ctx: unknown,
-        args: { decision: Record<string, unknown> },
-        prev: Tab[],
-      ) => {
+      decideEndOfStream: (args: { decision: Record<string, unknown> }, prev: Tab[]) => {
         args.decision.updaterRan = true
         args.decision.stopNotification = { title: 'Review', body: 'All done.', sessionId: 's' }
 

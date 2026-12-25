@@ -8,6 +8,10 @@ import {
 } from '@aws-sdk/client-s3'
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner'
 
+import { previewObjectText } from './object-text-preview'
+
+import type { ObjectTextPreview } from './object-text-preview'
+
 // ---------------------------------------------------------------------------
 // Object-level operations (R2 S3-compatible API — needs separate access keys)
 // ---------------------------------------------------------------------------
@@ -102,53 +106,12 @@ export async function getR2ObjectDownloadUrl(
   })
 }
 
-const TEXT_PREVIEW_LIMIT = 256 * 1024
-
-export type CloudflareR2ObjectPreview = {
-  text: string
-  truncated: boolean
-  size: number
-  contentType: string | null
-}
-
 export async function getR2ObjectTextPreview(
   handle: R2S3Handle,
   bucket: string,
   key: string,
-): Promise<CloudflareR2ObjectPreview> {
-  const s3 = r2Client(handle)
-  const out = await s3.send(
-    new GetObjectCommand({
-      Bucket: bucket,
-      Key: key,
-      Range: `bytes=0-${String(TEXT_PREVIEW_LIMIT - 1)}`,
-    }),
-  )
-  const body = out.Body
-
-  if (!body) {
-    return { text: '', truncated: false, size: 0, contentType: out.ContentType ?? null }
-  }
-  const bytes = await (
-    body as { transformToByteArray: () => Promise<Uint8Array> }
-  ).transformToByteArray()
-  const text = new TextDecoder('utf-8', { fatal: false }).decode(bytes)
-  let fullSize = out.ContentLength ?? bytes.length
-  const range = out.ContentRange
-
-  if (range) {
-    const total = range.split('/')[1]
-    const parsed = total && total !== '*' ? Number(total) : NaN
-
-    if (Number.isFinite(parsed)) fullSize = parsed
-  }
-
-  return {
-    text,
-    truncated: bytes.length < fullSize,
-    size: fullSize,
-    contentType: out.ContentType ?? null,
-  }
+): Promise<ObjectTextPreview> {
+  return previewObjectText(r2Client(handle), bucket, key)
 }
 
 export async function putR2Object(

@@ -94,8 +94,6 @@ export type Variable = {
   // Default current value(s) baked into the dashboard. Used as the initial
   // pick until the user changes it via a picker. Multi-select variables carry
   // several values; the `$__all` sentinel means "All".
-  currentValue: string
-  currentText: string
   currentValues: string[]
   currentTexts: string[]
   multi?: boolean

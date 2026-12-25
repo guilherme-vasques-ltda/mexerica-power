@@ -46,16 +46,6 @@ export const DIRECTOR_OUTCOMES = [
 ] as const
 export type DirectorOutcome = (typeof DIRECTOR_OUTCOMES)[number]
 
-export const DIRECTOR_SKIP_REASONS = [
-  'quiet_hours',
-  'focus',
-  'daily_limit',
-  'usage_limit',
-  'no_model',
-  'error',
-] as const
-export type DirectorSkipReason = (typeof DIRECTOR_SKIP_REASONS)[number]
-
 export const DIRECTOR_VERDICTS = ['unblocked', 'needs_you', 'finished', 'skipped'] as const
 export type DirectorVerdict = (typeof DIRECTOR_VERDICTS)[number]
 
@@ -75,15 +65,8 @@ export const DIRECTOR_LIMITS = {
 export const DIRECTOR_COMPACTION_STEPS = [30, 50, 70, 85] as const
 
 export type DirectorStatus = {
-  nextWakeAt?: string
   lastWakeAt?: string
-  lastOutcome?: DirectorOutcome
-  lastSkipReason?: DirectorSkipReason
-  wakesToday: number
-  modelWakesToday: number
-  noticesToday: number
   tokensThisWeek: number
-  seenCount: number
   lessons: number
 }
 
@@ -91,7 +74,6 @@ export type DirectorView = {
   revision: number
   mode: DirectorMode
   autonomousReady: boolean
-  autonomousBlockedReason?: 'needs_berga_tools'
   intervalMinutes: number
   dailyModelWakeLimit: number
   dailyNoticeLimit: number
@@ -124,13 +106,6 @@ export type DirectorSettingsPatch = {
   locale?: string
 }
 
-export type DirectorLogItem = {
-  sessionId: string
-  title: string
-  verdict: DirectorVerdict
-  reason: string
-}
-
 export type DirectorLogEntry = {
   id: string
   at: string
@@ -138,7 +113,7 @@ export type DirectorLogEntry = {
   via?: 'window' | 'chat' | 'schedule'
   outcome?: DirectorOutcome
   looked: number
-  items: DirectorLogItem[]
+  items: DirectorBriefLine[]
   note?: string
 }
 
@@ -147,21 +122,6 @@ export type DirectorLessonScope = (typeof DIRECTOR_LESSON_SCOPES)[number]
 
 export const DIRECTOR_LESSON_CONFIDENCES = ['high', 'medium', 'low'] as const
 export type DirectorLessonConfidence = (typeof DIRECTOR_LESSON_CONFIDENCES)[number]
-
-export type DirectorLesson = {
-  id: string
-  scope: DirectorLessonScope
-  sessionId?: string
-  projectId?: string
-  words: string
-  meaning: string
-  evidence?: string
-  confidence?: DirectorLessonConfidence
-  confounded?: boolean
-  createdAt: string
-  updatedAt: string
-  via: 'window' | 'chat'
-}
 
 export type DirectorLessonInput = {
   scope: DirectorLessonScope
@@ -172,6 +132,13 @@ export type DirectorLessonInput = {
   evidence?: string
   confidence?: DirectorLessonConfidence
   confounded?: boolean
+}
+
+export type DirectorLesson = DirectorLessonInput & {
+  id: string
+  createdAt: string
+  updatedAt: string
+  via: 'window' | 'chat'
 }
 
 export type DirectorLessonPatch = Omit<

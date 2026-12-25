@@ -7,6 +7,7 @@ import { AnswerFailure } from '../../views/inbox/AnswerFailure'
 import { dismissQuestion, explainQuestion, snoozeQuestion } from '../../views/inbox/dismissQuestion'
 import { DismissQuestionButton } from '../../views/inbox/DismissQuestionButton'
 import { QuestionSource } from '../../views/inbox/QuestionRail'
+import { unsentPlace } from '../../views/inbox/unsentAnswers'
 import { answerQuestion, useAnswerFailure } from '../../views/inbox/useInbox'
 import { DecisionToolPart } from '../agent/panel/ConnectCard'
 import { CardConversationContext, ConnectCardContext } from '../agent/panel/connectCardContext'
@@ -100,6 +101,7 @@ export function BotChatQuestion({
       // Only a secure card sends: the line naming where its value was saved.
       send: (text, card) => void answerQuestion(teamId, sessionId, replyTo(card), text),
       answer: (answer, card) => stableOnAnswer(answer, replyTo(card)),
+      unsent: () => unsentPlace(teamId, sessionId, questions[0], answerKey),
       dismiss,
       snooze,
       unsnooze,
@@ -112,6 +114,7 @@ export function BotChatQuestion({
       fullBody,
     }
   }, [
+    answerKey,
     credentials,
     dismissible,
     fullBody,

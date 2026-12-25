@@ -24,8 +24,6 @@ import type {
 import type { AgentConversation } from '../../api'
 import type { DecisionAnswer } from '../../api/agent-chat-types'
 
-export type { BotTopic, BotTopicCapability }
-
 const NO_CAPABILITIES: BotTopicCapability[] = []
 
 const TOPICS_MS = 60_000

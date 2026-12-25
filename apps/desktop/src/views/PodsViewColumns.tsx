@@ -1,27 +1,14 @@
-import { Age } from '../components/Age'
 import { PodStatus, ReadyCount } from '../components/K8sHealth'
-import { UsageBar } from '../components/UsageBar'
 import { t } from '../i18n'
-import { formatCpu, formatMemory } from '../utils'
+
+import { ageColumn, cpuColumn, memoryColumn, nameColumn, namespaceColumn } from './k8sColumns'
 
 import type { Column } from '../components/Table'
 import type { PodItem } from '../types'
 
 export const podColumns: Column<PodItem>[] = [
-  {
-    key: 'namespace',
-    header: t('Namespace'),
-    width: 160,
-    sortAccessor: (r) => r.namespace,
-    render: (r) => <span className="text-secondary">{r.namespace}</span>,
-  },
-  {
-    key: 'name',
-    header: t('Name'),
-    width: 280,
-    sortAccessor: (r) => r.name,
-    render: (r) => <span className="text-primary">{r.name}</span>,
-  },
+  namespaceColumn,
+  nameColumn,
   {
     key: 'ready',
     header: t('Ready'),
@@ -43,30 +30,8 @@ export const podColumns: Column<PodItem>[] = [
     sortAccessor: (r) => r.restarts,
     render: (r) => <span className={r.restarts > 0 ? 'text-warning' : ''}>{r.restarts}</span>,
   },
-  {
-    key: 'cpu',
-    header: t('CPU'),
-    width: 150,
-    sortAccessor: (r) => r.cpu,
-    render: (r) => (
-      <UsageBar used={r.cpu} requested={r.cpu_request} capacity={r.cpu_limit} format={formatCpu} />
-    ),
-  },
-  {
-    key: 'memory',
-    header: t('Memory'),
-    width: 160,
-    sortAccessor: (r) => r.memory,
-    render: (r) => (
-      <UsageBar
-        resource="memory"
-        used={r.memory}
-        requested={r.memory_request}
-        capacity={r.memory_limit}
-        format={formatMemory}
-      />
-    ),
-  },
+  { ...cpuColumn, width: 150 },
+  { ...memoryColumn, width: 160 },
   {
     key: 'node',
     header: t('Node'),
@@ -74,17 +39,7 @@ export const podColumns: Column<PodItem>[] = [
     sortAccessor: (r) => r.node ?? '',
     render: (r) => <span className="text-secondary text-[12px]">{r.node || '-'}</span>,
   },
-  {
-    key: 'age',
-    header: t('Age'),
-    width: 100,
-    sortAccessor: (r) => r.age ?? '',
-    render: (r) => (
-      <span className="text-tertiary">
-        <Age value={r.age} />
-      </span>
-    ),
-  },
+  ageColumn,
 ]
 
 export function bulkRestartText(n: number): string {
