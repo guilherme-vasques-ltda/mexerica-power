@@ -182,6 +182,7 @@ test('enabled handlers bind only a live device grant and stop on revocation', as
   expect(module.definitions).toMatchObject([
     { name: 'skyberga_show' },
     { name: 'skyberga_act' },
+    { name: 'skyberga_steps' },
     { name: 'skyberga_ink' },
   ])
   const input = { action: 'show', args: {}, target: skybergaFixtures.observing.overlay }
