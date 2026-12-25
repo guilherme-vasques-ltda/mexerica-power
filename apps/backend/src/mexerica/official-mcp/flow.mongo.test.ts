@@ -3,9 +3,10 @@ import { Hono } from 'hono'
 import { ObjectId } from 'mongodb'
 
 import { config } from '@/config'
+import { setConversationParent } from '@/lib/agent/db'
 import { agentConversations } from '@/lib/agent/db/shared'
 import { revokeDepartedMember } from '@/lib/byos/departing-member'
-import { closeDb, connectDb } from '@/lib/db'
+import { closeDb, connectDb, db } from '@/lib/db'
 import { errorHandler } from '@/lib/errors'
 import { teams } from '@/lib/identity/shared'
 
@@ -27,6 +28,8 @@ import { reconcileDepartures, revokeOfficialMcpOnDeparture, sweepOfficialMcp } f
 import { completeSignIn, finishCallback, startSignIn } from './flow'
 import { sweepAbandoned } from './grants'
 import { fakeKeepaProtocol } from './keepa-protocol.fixture'
+import { keptAccounts } from './kept-accounts'
+import '../held-access'
 import { fakeProvider } from './provider.fixture'
 import { OFFICIAL_MCP_PROVIDERS } from './providers'
 import { createOfficialMcpProxyHandler } from './proxy'
@@ -873,6 +876,53 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('official MCP sign-in on MongoDB'
         expect((await asBot(call('get_listing_score'))).status).toBe(200)
       } finally {
         await eraseBotPacks({ teamId })
+      }
+    })
+
+    test('a Task out of its Bot reads only the accounts that Bot had, under the same choice', async () => {
+      const sent = (task: string) => app({ userId, sessionId: task })(call('get_listing_score'))
+      const task = async (sessionId: string) => {
+        await agentConversations().insertOne({
+          userId,
+          teamId,
+          sessionId,
+          parentSessionId: bot,
+          createdAt: new Date(),
+        } as never)
+
+        return sessionId
+      }
+
+      await seed()
+      await connect()
+      const shut = await task('task-shut')
+
+      expect((await sent(shut)).status).toBe(403)
+      await setConversationParent(shut, userId, teamId, null)
+      await setBots({ teamId, userId, provider: 'helium10', botIds: [bot] })
+      const [open, chosen] = [await task('task-open'), await task('task-chosen')]
+
+      expect((await sent(open)).status).toBe(200)
+      await setConversationParent(open, userId, teamId, null)
+      const choices = db().collection('mexerica_connection_policies')
+
+      try {
+        await choices.insertOne({
+          teamId,
+          botId: bot,
+          connection: 'official-mcp:helium10',
+          mode: 'none',
+          effects: [],
+          revision: 1,
+        })
+        await setConversationParent(chosen, userId, teamId, null)
+
+        expect((await sent(shut)).status).toBe(403)
+        expect((await sent(open)).status).toBe(200)
+        expect((await sent(chosen)).status).toBe(403)
+      } finally {
+        await choices.deleteMany({ teamId })
+        await keptAccounts().deleteMany({ teamId })
       }
     })
 

@@ -5,6 +5,7 @@ import { isHiddenSession } from '@/lib/identity/token-team-scope'
 import { NOT_BERGA, refuseBerga } from '@/mexerica/berga/marker'
 import { refuseProjectBot } from '@/mexerica/projects/bot-marker'
 import { ENGINE } from '@/mexerica/engine/report'
+import { keptOnLeaving } from '@/mexerica/leaving-parent'
 import { boundaryLeft } from '@/mexerica/reserved-bots/boundary'
 import { taskReadGrants } from '@/mexerica/plugins/private-history'
 import { assertNoSecretInInstructions } from '@/mexerica/instruction-secrets'
@@ -225,7 +226,10 @@ export async function setConversationParent(
     }
     // Mexerica (MEP-1574): what was said inside a reserved Bot's boundary stays in it when moved out.
     const kept = await boundaryLeft(conversation, parentSessionId)
+    // Mexerica: out of a Bot, it keeps what it could reach there and no more.
+    const held = parentSessionId === null ? await keptOnLeaving(sessionId) : null
     const set = {
+      ...held?.$set,
       ...(parentSessionId === null ? {} : { parentSessionId }),
       ...(kept ? { reservedMemberId: kept } : {}),
     }
@@ -233,7 +237,7 @@ export async function setConversationParent(
       { ...filter, parentSessionId: conversation.parentSessionId ?? { $exists: false } },
       {
         ...(Object.keys(set).length ? { $set: set } : {}),
-        ...(parentSessionId === null ? { $unset: { parentSessionId: '' } } : {}),
+        ...(parentSessionId === null ? { $unset: { parentSessionId: '', ...held?.$unset } } : {}),
       },
     )
 

@@ -6,6 +6,7 @@ import { ObjectId } from 'mongodb'
 
 import { config } from '@/config'
 import { noConversationCredentials } from '@/lib/agent/db/credential-access'
+import { credentialSourceOf } from '@/lib/agent/db/credential-source'
 import { agentConversations } from '@/lib/agent/db/shared'
 import { closeDb, connectDb } from '@/lib/db'
 import { errorHandler } from '@/lib/errors'
@@ -17,7 +18,11 @@ import { useChatPreviewTurn } from '@/lib/test/doubles/chat-preview-turn'
 import { useClaudeCodePreviewRuntime } from '@/lib/test/doubles/claude-code-preview-runtime'
 import { useConversationTurn } from '@/lib/test/doubles/conversation-turn'
 import { real as options, useCredentialOptions } from '@/lib/test/doubles/credential-options'
+import { botPacks, mongoPackStore } from '@/mexerica/bot-packs/store'
 import { mongoConnectionPolicyStore } from '@/mexerica/connection-policy-store'
+import { accountsOpenTo, keepAccounts, keptAccounts } from '@/mexerica/official-mcp/kept-accounts'
+import { projectIdOf } from '@/mexerica/projects/github-scope'
+import { projectLimits } from '@/mexerica/projects/held-limit'
 import { agent } from '@/routes/agent'
 import { mcp } from '@/routes/mcp'
 
@@ -219,6 +224,9 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('a conversation an agent opens', 
     await teams().deleteMany({ _id: new ObjectId(teamId) })
     await userSessions().deleteMany({ userId: owner })
     await cliTokens().deleteMany({ userId: owner })
+    await botPacks().deleteMany({ teamId })
+    await keptAccounts().deleteMany({ teamId })
+    await projectLimits().deleteMany({ teamId })
     await closeDb()
   })
 
@@ -261,6 +269,38 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('a conversation an agent opens', 
       expect(
         await mongoConnectionPolicyStore.read({ teamId, connection, botId: sessionId }),
       ).toMatchObject({ mode: 'none' })
+    })
+
+    test("is held to its opener's project, and is not in it", async () => {
+      const opener = await conversation(all)
+
+      await agentConversations().updateOne(
+        { sessionId: opener },
+        { $set: { mexericaProjectId: 'p1' } },
+      )
+      const sessionId = await open(run(opener))
+
+      expect((await projectIdOf(sessionId))?.projectId).toBe('p1')
+      expect(await stored(sessionId)).not.toHaveProperty('mexericaProjectId')
+    })
+
+    test("has its opener's packs and official accounts, and none with no opener", async () => {
+      const opener = await conversation(all)
+      const states = { 'mcp:a': 'off' } as const
+      const key = await mintCliToken({ kind: 'agent', userId: owner, teamId, name: 'key' })
+      const accounts = async (sessionId: string) =>
+        accountsOpenTo((await credentialSourceOf(sessionId))!)
+
+      await mongoPackStore.saveStates({ botId: opener, teamId, ownerId: owner }, states, now)
+      const free = await open(run(opener))
+
+      expect((await mongoPackStore.bot({ botId: free, teamId, ownerId: owner })).states).toEqual(
+        states,
+      )
+      expect(await accounts(free)).toBeNull()
+      await keepAccounts({ sessionId: opener, teamId, userId: owner }, ['one'])
+      expect(await accounts(await open(run(opener)))).toEqual(['one'])
+      expect(await accounts(await open(key.token))).toEqual([])
     })
   })
 

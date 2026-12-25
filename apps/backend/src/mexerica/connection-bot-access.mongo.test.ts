@@ -5,6 +5,7 @@ import { ObjectId } from 'mongodb'
 import { config } from '@/config'
 import { createBot } from '@/lib/agent/bots'
 import { agentConversations } from '@/lib/agent/db'
+import { credentialSourceOf } from '@/lib/agent/db/credential-source'
 import { closeDb, connectDb, db } from '@/lib/db'
 import { errorHandler, notFoundHandler } from '@/lib/errors'
 
@@ -434,8 +435,8 @@ describe.skipIf(!mongoEnabled)('which Bots use a Mexerica Plugins account, with 
     runtimeId: 'fixture',
     runtimeLabel: 'fixture',
   }
-  const byMaker = (sessionId: string) =>
-    createBotFromMaker({ sessionId }, ana, team, false, {
+  const byMaker = async (sessionId: string) =>
+    createBotFromMaker(await credentialSourceOf(sessionId), ana, team, false, {
       ...made,
       source: { via: 'create_bot', sessionId },
     })
