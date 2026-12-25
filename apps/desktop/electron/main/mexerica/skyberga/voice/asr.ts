@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 320] -- The engine, its stub and its replay share one contract. */
+/* eslint max-lines: ["error", 330] -- The engine, its stub and its replay share one contract. */
 // Common AsrEngine interface with macOS Apple Speech adapter, Windows/Linux stub, and WAV replay fake.
 // Audio stays strictly in memory; no PCM or WAV files are ever written to disk.
 import { spawn } from 'node:child_process'
@@ -47,6 +47,8 @@ export type AsrStartOptions = {
 export type AsrEngine = {
   readonly id: AsrEngineId
   start(options: AsrStartOptions): Promise<boolean>
+  /** `text`, the last partial, is already a whole command: a shorter silence closes it. */
+  hurry?(text: string): void
   stop(): Promise<void>
   cancel(): void
   onEvent(listener: (event: AsrEvent) => void): () => void
@@ -75,6 +77,14 @@ export function createAppleSpeechAsrEngine(options: {
 
   const emit = (event: AsrEvent) => {
     for (const listener of listeners) listener(event)
+  }
+
+  const tell = (message: { op: 'hurry'; text: string } | { op: 'cancel' }) => {
+    try {
+      child?.stdin?.write(JSON.stringify(message) + '\n')
+    } catch {
+      /* A helper that is gone tells so on its own. */
+    }
   }
 
   function cleanup(killChild: boolean) {
@@ -173,6 +183,7 @@ export function createAppleSpeechAsrEngine(options: {
 
       return true
     },
+    hurry: (text) => tell({ op: 'hurry', text }),
     async stop() {
       const proc = child
 
@@ -195,11 +206,7 @@ export function createAppleSpeechAsrEngine(options: {
     },
     cancel() {
       if (!child) return
-      try {
-        child.stdin?.write(JSON.stringify({ op: 'cancel' }) + '\n')
-      } catch {
-        /* Ignore broken pipe on cancel. */
-      }
+      tell({ op: 'cancel' })
       cleanup(true)
     },
   }

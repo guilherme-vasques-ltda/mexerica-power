@@ -10,9 +10,9 @@
     <string name="connectors_empty_title">Brak Connectors</string>
     <string name="connectors_empty_body_admin">Połącz konto chmurowe lub integrację, aby AI mogła w niej pracować.</string>
     <string name="connectors_empty_body_member">Administrator zespołu może łączyć konta chmurowe i integracje.</string>
-    <string name="connectors_add">Dodaj złącze</string>
+    <string name="connectors_add">Dodaj konektor</string>
     <string name="connectors_copy_id">Kopiuj ID Connector</string>
-    <string name="connectors_search">Wyszukaj złącza</string>
+    <string name="connectors_search">Szukaj konektorów</string>
     <string name="connectors_clear_search">Wyczyść wyszukiwanie Connectors</string>
     <string name="connectors_none_found">Nie znaleziono Connectors</string>
     <string name="connectors_field_optional">%1$s (opcjonalnie)</string>

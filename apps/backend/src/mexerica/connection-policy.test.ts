@@ -241,6 +241,17 @@ test('a bot run, a CLI token and no session cannot read or change permissions', 
     expect(write.status).toBe(403)
     expect(await write.json()).toMatchObject({ error: { code: 'session_required' } })
     expect((await call(`/${teamId}/bots/${botId}/connections`, undefined, token)).status).toBe(403)
+    const account = `/${teamId}/connections/composio:64b5f1c2e4b0a1d2c3e4f5c4/bots`
+
+    for (const path of [`/${teamId}/bots-to-confirm`, account, `${account}-to-confirm`])
+      expect((await call(path, undefined, token)).status).toBe(403)
+    const confirmed = await call(
+      account,
+      { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: '{}' },
+      token,
+    )
+
+    expect(confirmed.status).toBe(403)
   }
   expect((await call('/capabilities', undefined, 'unknown')).status).toBe(401)
   expect(store.rows.size).toBe(0)

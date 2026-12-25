@@ -34,6 +34,8 @@ export type NewBot = {
   public?: boolean
   /** Mexerica (MEP-1574): reserved from other Bots from its first write; never public. */
   reserved?: true
+  /** Mexerica (MEP-1954): its owner makes it in the signed-in app, never an agent or a token. */
+  madeByOwner?: boolean
   agentRuntime?: NonNullable<AgentConversation['agentRuntime']>
   runtimeId?: string
   runtimeLabel?: string
@@ -95,6 +97,7 @@ export async function createBot(
       ...(background ? { background } : {}),
       ...(isPublic ? { public: true } : {}),
       ...(bot.reserved ? { reserved: true as const } : {}),
+      ...(bot.madeByOwner ? { madeByOwner: true as const } : {}),
       change: botChange({ actorId: userId, ...source }, avatar),
     },
     ...(bot.instructions

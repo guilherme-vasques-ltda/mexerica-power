@@ -15875,7 +15875,7 @@
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Administrator zespołu dodaje to w sekcji Łączniki"
+            "value" : "Administrator zespołu dodaje to w sekcji Konektory"
           }
         },
         "uk" : {
@@ -25287,7 +25287,7 @@
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dodaj złącze"
+            "value" : "Dodaj konektor"
           }
         },
         "pt-BR" : {
@@ -25305,7 +25305,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Добавить соединитель"
+            "value" : "Добавить коннектор"
           }
         },
         "th" : {
@@ -25317,7 +25317,7 @@
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Додайте з’єднувач"
+            "value" : "Додати конектор"
           }
         },
         "ur" : {
@@ -73838,7 +73838,7 @@
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Najpierw połącz je w sekcji Łączniki w Mexerica Desktop."
+            "value" : "Najpierw połącz je w sekcji Konektory w Mexerica Desktop."
           }
         },
         "uk" : {
@@ -76228,7 +76228,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Anschlüsse"
+            "value" : "Konnektoren"
           }
         },
         "es" : {
@@ -76252,7 +76252,7 @@
         "gn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Conectores rehegua"
+            "value" : "Conectores"
           }
         },
         "hi" : {
@@ -76288,7 +76288,7 @@
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Złącza"
+            "value" : "Konektory"
           }
         },
         "pt-BR" : {
@@ -76306,7 +76306,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Разъемы"
+            "value" : "Коннекторы"
           }
         },
         "th" : {
@@ -76318,7 +76318,7 @@
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Роз'єми"
+            "value" : "Конектори"
           }
         },
         "ur" : {
@@ -138452,7 +138452,7 @@
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nie udało się wczytać łączników"
+            "value" : "Nie udało się wczytać konektorów"
           }
         },
         "uk" : {
@@ -215834,7 +215834,7 @@
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Otwórz złącza"
+            "value" : "Otwórz konektory"
           }
         },
         "pt-BR" : {
@@ -215852,7 +215852,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Открытые разъемы"
+            "value" : "Открыть коннекторы"
           }
         },
         "th" : {
@@ -243218,7 +243218,7 @@
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Wyszukaj złącza"
+            "value" : "Szukaj konektorów"
           }
         },
         "pt-BR" : {
@@ -243236,7 +243236,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Поиск разъемов"
+            "value" : "Поиск коннекторов"
           }
         },
         "th" : {
@@ -384265,6 +384265,1370 @@
         }
       }
     },
+    "See Todoist projects" : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Todoist-এর প্রকল্প দেখুন"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Todoist-Projekte ansehen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ver proyectos de Todoist"
+          }
+        },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ver proyectos de Todoist"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voir les projets Todoist"
+          }
+        },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ehecha umi proyecto Todoist-pe"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Todoist के प्रोजेक्ट देखें"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lihat proyek Todoist"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vedi i progetti di Todoist"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Todoist のプロジェクトを見る"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Todoist 프로젝트 보기"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zobacz projekty Todoist"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ver projetos do Todoist"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ver projetos do Todoist"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Посмотреть проекты Todoist"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ดูโปรเจกต์ Todoist"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Переглянути проєкти Todoist"
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Todoist کے پروجیکٹس دیکھیں"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "查看 Todoist 项目"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "查看 Todoist 專案"
+          }
+        }
+      }
+    },
+    "See Todoist sections" : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Todoist-এর বিভাগ দেখুন"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Todoist-Abschnitte ansehen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ver secciones de Todoist"
+          }
+        },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ver secciones de Todoist"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voir les sections Todoist"
+          }
+        },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ehecha umi sección Todoist-pe"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Todoist के सेक्शन देखें"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lihat bagian Todoist"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vedi le sezioni di Todoist"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Todoist のセクションを見る"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Todoist 섹션 보기"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zobacz sekcje Todoist"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ver seções do Todoist"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ver secções do Todoist"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Посмотреть разделы Todoist"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ดูส่วนต่าง ๆ ใน Todoist"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Переглянути розділи Todoist"
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Todoist کے سیکشن دیکھیں"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "查看 Todoist 分区"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "查看 Todoist 分區"
+          }
+        }
+      }
+    },
+    "Read Todoist tasks" : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Todoist-এর কাজগুলো পড়ুন"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Todoist-Aufgaben lesen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Leer tareas de Todoist"
+          }
+        },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Leer tareas de Todoist"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lire les tâches Todoist"
+          }
+        },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Emoñe’ẽ umi tembiaporã Todoist-pe"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Todoist के कार्य पढ़ें"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Baca tugas Todoist"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Leggi i compiti di Todoist"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Todoist のタスクを読む"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Todoist 할 일 목록 읽기"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Czytaj zadania z Todoist"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ler tarefas do Todoist"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ler tarefas do Todoist"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Прочитать задачи Todoist"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "อ่านงานใน Todoist"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Прочитати завдання з Todoist"
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Todoist کے کام پڑھیں"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "读取 Todoist 任务列表"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "讀取 Todoist 任務清單"
+          }
+        }
+      }
+    },
+    "Read a Todoist task" : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Todoist-এর একটি কাজ পড়ুন"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eine Todoist-Aufgabe lesen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Leer una tarea de Todoist"
+          }
+        },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Leer una tarea de Todoist"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lire une tâche Todoist"
+          }
+        },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Emoñe’ẽ peteĩ tembiaporã Todoist-pe"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Todoist का एक कार्य पढ़ें"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Baca satu tugas Todoist"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Leggi un compito di Todoist"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Todoist のタスクを 1 件読む"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Todoist 할 일 읽기"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Przeczytaj zadanie z Todoist"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ler uma tarefa do Todoist"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ler uma tarefa do Todoist"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Прочитать задачу Todoist"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "อ่านงานหนึ่งรายการใน Todoist"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Прочитати одне завдання Todoist"
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Todoist کا ایک کام پڑھیں"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "读取一个 Todoist 任务"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "讀取一個 Todoist 任務"
+          }
+        }
+      }
+    },
+    "See completed Todoist tasks" : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Todoist-এর সম্পন্ন কাজ দেখুন"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Erledigte Todoist-Aufgaben ansehen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ver tareas completadas de Todoist"
+          }
+        },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ver tareas completadas de Todoist"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voir les tâches Todoist terminées"
+          }
+        },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ehecha umi tembiaporã oñemohu’ãva Todoist-pe"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Todoist के पूरे हुए कार्य देखें"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lihat tugas Todoist yang selesai"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vedi i compiti completati di Todoist"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Todoist の完了済みタスクを見る"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "완료된 Todoist 할 일 보기"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zobacz ukończone zadania z Todoist"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ver tarefas concluídas do Todoist"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ver tarefas concluídas do Todoist"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Посмотреть завершённые задачи Todoist"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ดูงานที่เสร็จแล้วใน Todoist"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Переглянути завершені завдання Todoist"
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Todoist کے مکمل شدہ کام دیکھیں"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "查看已完成的 Todoist 任务"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "查看已完成的 Todoist 任務"
+          }
+        }
+      }
+    },
+    "Create a Todoist task" : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Todoist-এ কাজ তৈরি করুন"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eine Todoist-Aufgabe erstellen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Crear una tarea en Todoist"
+          }
+        },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Crear una tarea en Todoist"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Créer une tâche Todoist"
+          }
+        },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Emoheñói peteĩ tembiaporã Todoist-pe"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Todoist में कार्य बनाएँ"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Buat tugas Todoist"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Crea un compito in Todoist"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Todoist にタスクを作成"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Todoist 할 일 만들기"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Utwórz zadanie w Todoist"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Criar uma tarefa no Todoist"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Criar uma tarefa no Todoist"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Создать задачу Todoist"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "สร้างงานใน Todoist"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Створити завдання Todoist"
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Todoist میں کام بنائیں"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "创建 Todoist 任务"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "建立 Todoist 任務"
+          }
+        }
+      }
+    },
+    "Change a Todoist task" : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Todoist-এর কাজ বদলান"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eine Todoist-Aufgabe ändern"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cambiar una tarea de Todoist"
+          }
+        },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cambiar una tarea de Todoist"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Modifier une tâche Todoist"
+          }
+        },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Emoambue peteĩ tembiaporã Todoist-pe"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Todoist का कार्य बदलें"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ubah tugas Todoist"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Modifica un compito di Todoist"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Todoist のタスクを変更"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Todoist 할 일 변경"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zmień zadanie w Todoist"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alterar uma tarefa do Todoist"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alterar uma tarefa do Todoist"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Изменить задачу Todoist"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "แก้ไขงานใน Todoist"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Змінити завдання Todoist"
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Todoist کا کام تبدیل کریں"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "修改 Todoist 任务"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "修改 Todoist 任務"
+          }
+        }
+      }
+    },
+    "Complete a Todoist task" : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Todoist-এর কাজ সম্পন্ন করুন"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eine Todoist-Aufgabe erledigen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Completar una tarea de Todoist"
+          }
+        },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Completar una tarea de Todoist"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Terminer une tâche Todoist"
+          }
+        },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Emohu’ã peteĩ tembiaporã Todoist-pe"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Todoist का कार्य पूरा करें"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Selesaikan tugas Todoist"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Completa un compito di Todoist"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Todoist のタスクを完了"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Todoist 할 일 완료"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ukończ zadanie w Todoist"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Concluir uma tarefa do Todoist"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Concluir uma tarefa do Todoist"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Завершить задачу Todoist"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ทำงานใน Todoist ให้เสร็จ"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Завершити завдання Todoist"
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Todoist کا کام مکمل کریں"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "完成 Todoist 任务"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "完成 Todoist 任務"
+          }
+        }
+      }
+    },
+    "Reopen a Todoist task" : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Todoist-এর কাজ আবার খুলুন"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eine Todoist-Aufgabe wieder öffnen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reabrir una tarea de Todoist"
+          }
+        },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reabrir una tarea de Todoist"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rouvrir une tâche Todoist"
+          }
+        },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eipe’a jey peteĩ tembiaporã Todoist-pe"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Todoist का कार्य फिर से खोलें"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Buka kembali tugas Todoist"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Riapri un compito di Todoist"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Todoist のタスクを再開"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Todoist 할 일 다시 열기"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Otwórz ponownie zadanie w Todoist"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reabrir uma tarefa do Todoist"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reabrir uma tarefa do Todoist"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Снова открыть задачу Todoist"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เปิดงานใน Todoist อีกครั้ง"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Знову відкрити завдання Todoist"
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Todoist کا کام دوبارہ کھولیں"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "重新打开 Todoist 任务"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "重新開啟 Todoist 任務"
+          }
+        }
+      }
+    },
+    "Move a Todoist task" : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Todoist-এর কাজ সরান"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eine Todoist-Aufgabe verschieben"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mover una tarea de Todoist"
+          }
+        },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mover una tarea de Todoist"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Déplacer une tâche Todoist"
+          }
+        },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Emova peteĩ tembiaporã Todoist-pe"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Todoist का कार्य ले जाएँ"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pindahkan tugas Todoist"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sposta un compito di Todoist"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Todoist のタスクを移動"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Todoist 할 일 이동"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Przenieś zadanie w Todoist"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mover uma tarefa do Todoist"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mover uma tarefa do Todoist"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Переместить задачу Todoist"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ย้ายงานใน Todoist"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Перемістити завдання Todoist"
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Todoist کا کام منتقل کریں"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "移动 Todoist 任务"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "移動 Todoist 任務"
+          }
+        }
+      }
+    },
+    "Delete a Todoist task" : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Todoist-এর কাজ মুছুন"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eine Todoist-Aufgabe löschen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eliminar una tarea de Todoist"
+          }
+        },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eliminar una tarea de Todoist"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Supprimer une tâche Todoist"
+          }
+        },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Embogue peteĩ tembiaporã Todoist-pe"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Todoist का कार्य हटाएँ"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hapus tugas Todoist"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elimina un compito di Todoist"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Todoist のタスクを削除"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Todoist 할 일 삭제"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usuń zadanie w Todoist"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Excluir uma tarefa do Todoist"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eliminar uma tarefa do Todoist"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Удалить задачу Todoist"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ลบงานใน Todoist"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Видалити завдання Todoist"
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Todoist کا کام حذف کریں"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "删除 Todoist 任务"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "刪除 Todoist 任務"
+          }
+        }
+      }
+    },
     "Search Linear issues" : {
       "localizations" : {
         "bn" : {
@@ -419182,126 +420546,126 @@
         }
       }
     },
-    "You see a warning, and the Bot does not act on its own until that reply ends. A message from a webhook waits for you." : {
+    "You see a warning, and the Bot does not act on its own until you write to it again. A message from a webhook waits for you." : {
       "localizations" : {
         "bn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "আপনি একটি সতর্কতা দেখেন, এবং সেই উত্তর শেষ না হওয়া পর্যন্ত Bot নিজে থেকে কিছু করে না। webhook-এর বার্তা আপনার জন্য অপেক্ষা করে।"
+            "value" : "আপনি একটি সতর্কতা দেখেন, এবং আপনি তাকে আবার না লেখা পর্যন্ত Bot নিজে থেকে কিছু করে না। webhook-এর বার্তা আপনার জন্য অপেক্ষা করে।"
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Du siehst eine Warnung, und der Bot handelt bis zum Ende dieser Antwort nicht eigenständig. Die Nachricht eines Webhooks wartet auf dich."
+            "value" : "Du siehst eine Warnung, und der Bot handelt nicht eigenständig, bis du ihm wieder schreibst. Die Nachricht eines Webhooks wartet auf dich."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ves un aviso y el Bot no actúa por su cuenta hasta que termina esa respuesta. El mensaje de un webhook espera tu decisión."
+            "value" : "Ves un aviso y el Bot no actúa por su cuenta hasta que le escribes de nuevo. El mensaje de un webhook espera tu decisión."
           }
         },
         "es-AR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ves un aviso y el Bot no actúa por su cuenta hasta que termina esa respuesta. El mensaje de un webhook espera tu decisión."
+            "value" : "Ves un aviso y el Bot no actúa por su cuenta hasta que le escribís de nuevo. El mensaje de un webhook espera tu decisión."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Vous voyez un avertissement, et le Bot n’agit pas seul jusqu’à la fin de cette réponse. Le message d’un webhook attend votre décision."
+            "value" : "Vous voyez un avertissement, et le Bot n’agit pas seul tant que vous ne lui avez pas réécrit. Le message d’un webhook attend votre décision."
           }
         },
         "gn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Rehecha peteĩ marandu, ha Bot nomba’apói ijehegui opa peve pe ñembohovái. Peteĩ webhook marandu nera’arõ."
+            "value" : "Rehecha peteĩ marandu, ha Bot nomba’apói ijehegui ehai jey peve chupe. Peteĩ webhook marandu nera’arõ."
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "आपको चेतावनी दिखती है और उस जवाब के ख़त्म होने तक Bot अपने आप कुछ नहीं करता। webhook का संदेश आपका इंतज़ार करता है।"
+            "value" : "आपको चेतावनी दिखती है और जब तक आप उसे दोबारा नहीं लिखते, Bot अपने आप कुछ नहीं करता। webhook का संदेश आपका इंतज़ार करता है।"
           }
         },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Anda melihat peringatan, dan Bot tidak bertindak sendiri sampai jawaban itu selesai. Pesan dari webhook menunggu Anda."
+            "value" : "Anda melihat peringatan, dan Bot tidak bertindak sendiri sampai Anda menulis kepadanya lagi. Pesan dari webhook menunggu Anda."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Vedi un avviso e il Bot non agisce da solo fino alla fine di quella risposta. Il messaggio di un webhook aspetta te."
+            "value" : "Vedi un avviso e il Bot non agisce da solo finché non gli scrivi di nuovo. Il messaggio di un webhook aspetta te."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "警告が表示され、その返信が終わるまで Bot は自分の判断で操作しません。Webhook からのメッセージはあなたの確認を待ちます。"
+            "value" : "警告が表示され、あなたがもう一度メッセージを送るまで Bot は自分の判断で操作しません。Webhook からのメッセージはあなたの確認を待ちます。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "경고가 표시되고, 그 답변이 끝날 때까지 Bot이 스스로 작업하지 않습니다. Webhook 메시지는 내 결정을 기다립니다."
+            "value" : "경고가 표시되고, 내가 다시 메시지를 보낼 때까지 Bot이 스스로 작업하지 않습니다. Webhook 메시지는 내 결정을 기다립니다."
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Widzisz ostrzeżenie, a Bot nie działa samodzielnie do końca tej odpowiedzi. Wiadomość z webhooka czeka na Ciebie."
+            "value" : "Widzisz ostrzeżenie, a Bot nie działa samodzielnie, dopóki znowu do niego nie napiszesz. Wiadomość z webhooka czeka na Ciebie."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Você vê um aviso, e o Bot não age sozinho até o fim daquela resposta. A mensagem de um link de aviso espera por você."
+            "value" : "Você vê um aviso, e o Bot não age sozinho até você escrever para ele de novo. A mensagem de um link de aviso espera por você."
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Vê um aviso, e o Bot não age sozinho até ao fim dessa resposta. A mensagem de um link de aviso espera por si."
+            "value" : "Vê um aviso, e o Bot não age sozinho até lhe escrever de novo. A mensagem de um link de aviso espera por si."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Вы видите предупреждение, и Bot не действует сам до конца этого ответа. Сообщение от webhook ждёт вашего решения."
+            "value" : "Вы видите предупреждение, и Bot не действует сам, пока вы не напишете ему снова. Сообщение от webhook ждёт вашего решения."
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "คุณจะเห็นคำเตือน และ Bot จะไม่ทำอะไรเองจนกว่าคำตอบนั้นจะจบ ข้อความจาก Webhook จะรอคุณ"
+            "value" : "คุณจะเห็นคำเตือน และ Bot จะไม่ทำอะไรเองจนกว่าคุณจะเขียนถึง Bot อีกครั้ง ข้อความจาก Webhook จะรอคุณ"
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ви бачите попередження, і Bot не діє сам до кінця цієї відповіді. Повідомлення від webhook чекає на ваше рішення."
+            "value" : "Ви бачите попередження, і Bot не діє сам, доки ви не напишете йому знову. Повідомлення від webhook чекає на ваше рішення."
           }
         },
         "ur" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "آپ کو انتباہ نظر آتا ہے، اور اس جواب کے ختم ہونے تک Bot خود سے کچھ نہیں کرتا۔ webhook کا پیغام آپ کا انتظار کرتا ہے۔"
+            "value" : "آپ کو انتباہ نظر آتا ہے، اور جب تک آپ اسے دوبارہ نہ لکھیں، Bot خود سے کچھ نہیں کرتا۔ webhook کا پیغام آپ کا انتظار کرتا ہے۔"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "您会看到警告，在该回复结束前 Bot 不会自行操作。来自 Webhook 的消息会等待您处理。"
+            "value" : "您会看到警告，在您再次给 Bot 发消息之前，它不会自行操作。来自 Webhook 的消息会等待您处理。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "您會看到警告，在該回覆結束前 Bot 不會自行操作。來自 Webhook 的訊息會等待您處理。"
+            "value" : "您會看到警告，在您再次傳訊息給 Bot 之前，它不會自行操作。來自 Webhook 的訊息會等待您處理。"
           }
         }
       }

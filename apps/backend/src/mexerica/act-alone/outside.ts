@@ -7,6 +7,7 @@ import { personalLookup } from '../berga/memory'
 import { PERSONAL_AREA_TOOLS } from '../personal-areas-tools/schema'
 import { autoStore } from '../plugins/auto-store'
 
+import type { AgentConversation } from '@/lib/agent/db/shared'
 import type {
   PreviewToolContext,
   PreviewToolModule,
@@ -42,6 +43,17 @@ type Turn = { teamId: string; userId: string; turnKey: string }
 
 const mark = ({ teamId, userId, turnKey }: Turn) =>
   autoStore.markOutside({ teamId, userId }, turnKey)
+
+/** MEP-2052: what a turn read before a restart is unknown, so what it changes after it asks first. */
+export async function markResumedTurn(
+  handoff: { teamId: string; ownerUserId: string; turnKey?: string },
+  conversation: Pick<AgentConversation, 'claudeCodePreviewContext'>,
+) {
+  const { teamId, ownerUserId: userId, turnKey } = handoff
+
+  if (turnKey && conversation.claudeCodePreviewContext?.actionUndo)
+    await mark({ teamId, userId, turnKey })
+}
 
 /** Mexerica's own tools: the mark is written before the tool runs, or the tool does not run. */
 export function markOutsideTools(

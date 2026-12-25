@@ -284,7 +284,7 @@ agent.post('/chat', async (c) => {
       method: 'POST',
       chatSpan,
     }
-    const run = createAgentRun(runOwnerUserId, id, streamId, runTrace)
+    const run = createAgentRun(runOwnerUserId, id, streamId, runTrace, { humanTurn: true })
 
     acceptAgentRun(run, messages)
     launchChatWithAttachments(media, {

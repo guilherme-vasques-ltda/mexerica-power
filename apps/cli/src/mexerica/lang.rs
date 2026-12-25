@@ -15,7 +15,7 @@ const CHAT_MODEL_INCOMPATIBLE: &str = "This model does not support chat. Choose 
 const OPENCODE_START: &str = "OpenCode could not start. Send your message again. If it keeps failing, update OpenCode on the computer or choose another AI for the Bot.";
 
 #[rustfmt::skip]
-static TEXTS: [(&str, [&str; 20]); 186] = [
+static TEXTS: [(&str, [&str; 20]); 187] = [
     ("Start a new AI session?", [
         "Começar uma sessão nova da IA?",
         "Iniciar uma sessão nova da IA?",
@@ -3645,6 +3645,28 @@ static TEXTS: [(&str, [&str; 20]); 186] = [
         "Warte, bis die Antwort beginnt, oder drücke esc, um sie zu stoppen.",
         "Poczekaj, aż odpowiedź się zacznie, albo naciśnij esc, aby ją zatrzymać.",
         "Зачекайте, доки почнеться відповідь, або натисніть esc, щоб зупинити її.",
+    ]),
+    (crate::voice::CHECK_OFF, [
+        "A conferência de ordens escondidas foi desligada: ela precisa de uma chave do Google. Para usá-la de novo, salve uma chave e ligue a conferência no app Mexerica.",
+        "A verificação de ordens escondidas foi desligada: precisa de uma chave do Google. Para a usar de novo, guarde uma chave e ligue a verificação na app Mexerica.",
+        "La revisión de órdenes ocultas se desactivó: necesita una clave de Google. Para volver a usarla, guarda una clave y activa la revisión en la app Mexerica.",
+        "La revisión de órdenes ocultas se desactivó: necesita una clave de Google. Para volver a usarla, guardá una clave y activá la revisión en la app Mexerica.",
+        "La vérification des ordres cachés est désactivée : elle a besoin d’une clé Google. Pour l’utiliser à nouveau, enregistrez une clé et activez la vérification dans l’app Mexerica.",
+        "Pemeriksaan perintah tersembunyi dimatikan karena memerlukan kunci Google. Untuk memakainya lagi, simpan kunci dan nyalakan pemeriksaan di aplikasi Mexerica.",
+        "隠された命令の確認はオフになりました。Google のキーが必要です。もう一度使うには、Mexerica アプリでキーを保存し、確認をオンにしてください。",
+        "숨겨진 명령 확인이 꺼졌습니다. 이 기능에는 Google 키가 필요합니다. 다시 사용하려면 Mexerica 앱에서 키를 저장하고 확인을 켜세요.",
+        "การตรวจหาคำสั่งที่ซ่อนอยู่ถูกปิดแล้ว เพราะต้องใช้คีย์ Google หากต้องการใช้อีกครั้ง ให้บันทึกคีย์และเปิดการตรวจหาในแอป Mexerica",
+        "隐藏命令检查已关闭：它需要一个 Google 密钥。要再次使用，请在 Mexerica 应用中保存密钥并开启检查。",
+        "隱藏命令檢查已關閉：它需要一個 Google 金鑰。若要再次使用，請在 Mexerica 應用程式中儲存金鑰並開啟檢查。",
+        "छिपे आदेशों की जाँच बंद हो गई है: इसे Google की कुंजी चाहिए। इसे फिर से इस्तेमाल करने के लिए Mexerica ऐप में कुंजी सहेजें और जाँच चालू करें।",
+        "Il controllo degli ordini nascosti è stato disattivato: richiede una chiave Google. Per usarlo di nuovo, salva una chiave e attiva il controllo nell'app Mexerica.",
+        "লুকানো আদেশ যাচাই বন্ধ হয়েছে: এর জন্য একটি Google কী দরকার। আবার ব্যবহার করতে Mexerica অ্যাপে একটি কী সংরক্ষণ করে যাচাই চালু করুন।",
+        "Проверка на скрытые приказы выключена: для неё нужен ключ Google. Чтобы снова ею пользоваться, сохраните ключ и включите проверку в приложении Mexerica.",
+        "چھپے ہوئے حکم کی جانچ بند ہو گئی ہے: اسے Google کی کلید چاہیے۔ اسے دوبارہ استعمال کرنے کے لیے Mexerica ایپ میں کلید محفوظ کریں اور جانچ آن کریں۔",
+        "Tembiapoukapy ñemi jehechajey oñembogue: oikotevẽ peteĩ llave Google mba’éva. Reipuru jey hag̃ua, eñongatu peteĩ llave ha emyandy jehechajey Mexerica app-pe.",
+        "Die Prüfung auf versteckte Anweisungen ist jetzt aus: Sie braucht einen Google-Schlüssel. Um sie wieder zu nutzen, speichere einen Schlüssel und schalte die Prüfung in der Mexerica-App ein.",
+        "Wykrywanie ukrytych poleceń zostało wyłączone: wymaga klucza Google. Aby znów z niego korzystać, zapisz klucz i włącz wykrywanie w aplikacji Mexerica.",
+        "Перевірку на приховані накази вимкнено: для неї потрібен ключ Google. Щоб знову нею користуватися, збережіть ключ і ввімкніть перевірку в застосунку Mexerica.",
     ]),
     ("Something the Bot read may carry a hidden order.", [
         "Algo que o Bot leu pode trazer uma ordem escondida.",

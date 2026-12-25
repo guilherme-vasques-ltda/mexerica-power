@@ -40,7 +40,14 @@ const known: Record<string, unknown> = {
   mexericaBoxAccountsList: () => Promise.resolve(null),
   ...boxAccountsMocks(params),
   atlasCatalogCapabilities: () =>
-    Promise.resolve({ catalog: true, connections: true, index: true, pages: true, preview: true }),
+    Promise.resolve({
+      catalog: true,
+      connections: true,
+      index: true,
+      pages: true,
+      preview: true,
+      botAccess: params.get('server') !== 'old' || undefined,
+    }),
   atlasCatalogPage: () => Promise.resolve({ items: services, nextCursor: null }),
   atlasCatalogServices: () => Promise.resolve({ items: services, nextCursor: null }),
   atlasCatalogCounts: () => Promise.resolve({ total: services.length, categories: {} }),

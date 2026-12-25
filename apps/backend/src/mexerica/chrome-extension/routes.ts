@@ -8,7 +8,7 @@ import { getTeamMembership } from '@/lib/identity'
 import { zv } from '@/lib/validate'
 import * as authMiddleware from '@/middleware/auth'
 
-import { endChrome, hasEnded, holdChrome, releaseChrome } from './hold'
+import { endChrome, hasEnded, holdChrome, pausedAfter, releaseChrome } from './hold'
 import {
   attachExtensionStream,
   listExtensionLinks,
@@ -41,6 +41,12 @@ const holdSchema = z
 const requireAuth: typeof authMiddleware.requireAuth = (c, next) =>
   authMiddleware.requireAuth(c, next)
 
+/**
+ * Counts the presses of Pause and Continue in a session, so that a Continue that was slow on its way
+ * never lifts a newer pause. In the address, since an older server refuses a body it does not know.
+ */
+const holdQuery = z.object({ turn: z.coerce.number().int().positive().optional() })
+
 export function createChromeExtensionRoutes(stops = { saveContinue, saveEnd, savePause }) {
   const routes = new Hono<{ Variables: AuthVariables }>()
 
@@ -70,15 +76,24 @@ export function createChromeExtensionRoutes(stops = { saveContinue, saveEnd, sav
   })
 
   // The pause of Skyberga on the person's computer reaches the work in their Chrome through here.
-  routes.put('/hold', zv('json', holdSchema), async (c) => {
+  routes.put('/hold', zv('query', holdQuery), zv('json', holdSchema), async (c) => {
     // Only the person pauses and continues: never a Bot's turn or a command-line token.
     if (!c.get('sessionId') || c.get('agentRun') || c.get('cliToken'))
       throw new AppError(403, 'forbidden', 'Only the person can pause this')
     const { state, pauseId, conversationId } = c.req.valid('json')
     const scope = { userId: c.get('userId'), conversationId }
+    const { turn } = c.req.valid('query')
 
     if (state === 'running') {
+      const late = () => turn !== undefined && pausedAfter(scope, pauseId, turn)
+
+      if (late()) return c.json({ state: 'paused' })
       await stops.saveContinue(scope, pauseId)
+      if (late()) {
+        await stops.savePause(scope, pauseId)
+
+        return c.json({ state: 'paused' })
+      }
       releaseChrome(scope, pauseId)
 
       return c.json({ state })
@@ -89,7 +104,7 @@ export function createChromeExtensionRoutes(stops = { saveContinue, saveEnd, sav
     // Cut first: what is going on must not wait for the database.
     const [stopped] = await Promise.all(
       state === 'paused'
-        ? [holdChrome(scope, pauseId), stops.savePause(scope, pauseId)]
+        ? [holdChrome(scope, pauseId, undefined, undefined, turn), stops.savePause(scope, pauseId)]
         : [endChrome(scope, pauseId), stops.saveEnd(scope)],
     )
 
