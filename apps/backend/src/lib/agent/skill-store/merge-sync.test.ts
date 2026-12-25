@@ -81,11 +81,17 @@ async function syncWith(list: (scope: 'global' | 'team') => Promise<void>): Prom
   }
 }
 
-test('repeated syncs list both scopes every time over the same connections', async () => {
+test('repeated syncs list both scopes every time and open no new connections', async () => {
+  // Over plain HTTP the SDK creates its connection pool on first use, so two overlapping first
+  // requests can each create one and the first is dropped. The second sync fills the kept pool.
+  for (let i = 0; i < 2; i += 1) await syncSharedSkills(TEAM_ID)
+  const opened = [...ports]
+
+  lists = 0
   for (let i = 0; i < 5; i += 1) await syncSharedSkills(TEAM_ID)
 
   expect(lists).toBe(10)
-  expect(ports.size).toBeLessThanOrEqual(2)
+  expect([...ports]).toEqual(opened)
 })
 
 test('the global and team scopes are listed at the same time', async () => {
