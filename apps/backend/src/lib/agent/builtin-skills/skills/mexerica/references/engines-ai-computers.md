@@ -147,7 +147,13 @@ On by default on a server that keeps Bots' files; the server administrator can t
 
 On by default (a server administrator can turn it off), with every app closed until you allow it for a Bot. Grants private Bots controlled per-Bot access to native OS apps:
 
-On Desktop, choose a Bot to see its app access. **This computer** is where you change local permissions on a supported Mac. If the server supports it, choose **Load** under **Devices** to see your account's other computers, iPhones and Android phones, in read-only form, with the apps each one can connect. **No compatible apps** means that device cannot connect any: today that is every Windows and Linux computer and every Android phone. **Could not verify compatible apps** means the server cannot confirm it, as with another Mac: open Mexerica there to check. Shared computers from other accounts and rented Boxes are not listed. Choose **Refresh** to check again; if you leave this screen or switch teams or accounts, choose **Load** again. Older servers list only computers, or show only the controls for this computer. If a computer is offline or its apps cannot be verified, Desktop says so; a saved permission does not prove an app is available. To change permissions, open Mexerica on that device. Use the iPhone app to configure a registered iPhone. The same read-only list is on iPhone (**Device apps → Devices → Load**) and on Android (**Account → Device apps**).
+On Desktop, one screen shows it all, in three steps:
+
+1. **Choose a computer.** Only computers of your own account are listed, this one first, each one **Online** or **Offline**. A computer that only has a technical network name shows its model instead; choose **Rename** to give it a name.
+2. **Choose an app** that computer has. Each app shows which Bots have access. If macOS has not allowed Mexerica to use an app, the screen says so: allow it on that computer itself, never from another one.
+3. **Choose Bots:** check **All my Bots** or only some, pick **No access**, **Only view** or **View and create**, then **Review changes**. Nothing is saved until you confirm. It applies to the Bots you have now; Bots you create later start with no access.
+
+If a computer is offline, does not answer or the server is older, you can only remove access that is already saved. **No compatible apps** means that computer cannot connect any: today that is every Windows and Linux computer. **Could not verify compatible apps** means it did not say. Choose **Refresh** to check again. Removing access takes effect on the Bot's next use of the app. Shared computers from other accounts and rented Boxes are not listed. Phones are listed only to see: use Mexerica on the iPhone to choose its access. The read-only list of devices is also on iPhone (**Device apps → Devices → Load**) and on Android (**Account → Device apps**).
 
 - **Calendar** (macOS, iOS): None / Read / Read & write (updating or deleting events **always** shows an approval card).
 - **Reminders** (macOS, iOS): None / Read / Read & write (updating or deleting **always** shows an approval card).
@@ -164,9 +170,14 @@ On Desktop, choose a Bot to see its app access. **This computer** is where you c
 
 ### Connecting a Private Linux Server / VPS (24/7)
 
-- **Coming soon:** in current Desktop builds, the **"Your own computer"** option (SSH / one-time join command) and running the built-in AI on a VPS are marked **Coming soon** until the official CLI installer is published. Check the live server flags before promising it.
-- **When it is turned on:** go to **Settings → Computers & AI → Add computer → Your own computer** and connect via your local SSH (if the `mexerica` CLI is installed) or run the one-time join command (`mexerica agent --join -`, valid once for 1 h in UI) on a Linux x64/ARM64 server with glibc ≥ 2.36, Node 22+, and an unlocked Secret Service session. Then approve the server's fingerprint in **Settings → Vault** and share with it the Vault item the setup asks for.
-- **Immediate alternative while VPS pairing is disabled:** install **Mexerica Desktop** on a second always-on Mac/Windows/Linux computer and sign in with the same account, or use a **Rented Box** if available on your server.
+- **How to connect:** in Mexerica Desktop go to **Settings → Computers & AI → Add computer → Your own computer**. There are two ways, and both install the Mexerica CLI on the server from the official signed installer and add it to your account:
+  - **By SSH:** type `user@host` or pick a host from your SSH config, then **Connect**. Desktop uses this computer's own SSH, keys and ssh-agent; they never go to Mexerica. A server you never connected to is refused until you accept its key once in a terminal (`ssh user@host`).
+  - **By command:** copy the command shown and run it on the server. It carries a one-time code: it works once and expires in an hour. Do not share it; open the window again for a new one.
+- **What the server needs:** Linux x64 or ARM64 with internet access. The CLI runs as a service of that user and comes back after a restart. The computer belongs to your account only; share it with a team from its card, or remove it there to disconnect it.
+- **When the window offers no install:** a self-hosted Mexerica server whose operator did not set the installer address connects only machines that already have the Mexerica CLI.
+- **When the server's address is blocked (error 403):** Mexerica refuses the addresses of some cloud providers. By SSH, the window says **is blocked from reaching Mexerica**; by command, the terminal says the address was refused. Trying again does not help: connect a machine from another provider, or contact support.
+- **From a phone:** iPhone and Android cannot start this connection. Connect the server from Mexerica Desktop; it then appears on the phone.
+- **Coming soon:** running the built-in AI on a VPS. Use another AI on the server, or install **Mexerica Desktop** on a second always-on computer.
 
 ### Rented Computers (Boxes / instabox)
 
