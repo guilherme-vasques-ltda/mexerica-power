@@ -15,7 +15,8 @@ type Load =
     }
 type Rejected = Extract<Reply, { ok: false }>
 
-const unreachable = (status: number) =>
+/** The server gave no answer of its own: no connection, a timeout, too many requests or an error. */
+export const unreachable = (status: number) =>
   status === 0 || status === 408 || status === 429 || status >= 500
 const markStale = (previous: Load): Load => {
   if (previous.kind === 'ready') return { ...previous, stale: true }
