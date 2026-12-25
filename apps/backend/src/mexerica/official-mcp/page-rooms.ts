@@ -126,10 +126,10 @@ export async function keepCopyPrivate(
   await markPage({ teamId, userId }, [sessionId])
 }
 
-/** Before a conversation where a page was read opens a helper job: it is held to the same rule. */
-export async function keepHelperPrivate(from: Scope & { sessionId: string }, helperId: string) {
+/** Before a conversation where a page was read opens a helper job or makes a Bot: the same rule holds it. */
+export async function keepMadePrivate(from: Scope & { sessionId: string }, madeId: string) {
   if (await marks().findOne({ _id: from.sessionId, page: true }, { projection: { _id: 1 } }))
-    await markPage({ teamId: from.teamId, userId: from.userId }, [helperId])
+    await markPage({ teamId: from.teamId, userId: from.userId }, [madeId])
 }
 
 /** Whether a Bot may read or write to a conversation of someone it acts for, as far as pages go. */

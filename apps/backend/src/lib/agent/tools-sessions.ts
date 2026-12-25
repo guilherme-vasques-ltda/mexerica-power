@@ -9,6 +9,7 @@ import { createBotFromMaker } from '@/mexerica/bot-from-maker'
 import { isReserved, projectBotOfSession, reservedRootOf } from '@/mexerica/reserved-bots/boundary'
 import { reservedStub } from '@/mexerica/reserved-bots/stub'
 import { updateSelfUnderCard } from '@/mexerica/chat-settings/self-edit'
+import { holdPage } from '@/mexerica/official-mcp/page-rooms'
 import { ownersWordMissing } from '@/mexerica/owners-word'
 
 import { getSessionBypass } from './auto-mode/store'
@@ -285,6 +286,12 @@ export function createSessionTools(
         const refused = visible && (await ownersWordMissing({ sessionId: conversationId, teamId }))
 
         if (refused) return { error: refused }
+        // Mexerica (MEP-1961): what was read of a page is its person's alone.
+        if (visible && (await holdPage([conversationId])).size)
+          return {
+            error:
+              'A Confluence page was read in this conversation, so the Bots it creates stay private. Create it without public, or the person can create a public Bot from the app.',
+          }
         // Never more access than the caller has, as create_thread does.
         const [bypass, maker] = await Promise.all([
           getSessionBypass(conversationId, userId),

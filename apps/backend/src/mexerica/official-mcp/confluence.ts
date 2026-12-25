@@ -55,6 +55,7 @@ const result = z.object({
 /** What is kept of the answer; authors, readership and edit tokens are dropped. */
 const document = z.object({
   id: z.union([z.string(), z.number()]).transform(String),
+  type: z.string(),
   title: z.string(),
   // Not in the answers seen from Atlassian (2026-12-25); one that brings it has to agree.
   externalUrl: z.string().optional(),
@@ -63,6 +64,8 @@ const document = z.object({
     lostFeatures: z.array(z.string()).optional(),
   }),
 })
+/** A live doc is a page, but Atlassian documents no type for it: any that says "live" is taken as one. */
+const isPage = (type: string) => /^page$|live/iu.test(type)
 const wrapped = z.object({ data: z.record(z.string(), z.unknown()) })
 
 type Input = {
@@ -190,10 +193,11 @@ async function readPage(input: Input, page: ConfluencePage) {
   const found = document.safeParse(inner.success ? inner.data.data : given)
 
   if (!found.success) throw new Notice(MOVED_NOTE)
-  const { id, title, externalUrl, body } = found.data
+  const { id, type, title, externalUrl, body } = found.data
 
   // The site was fixed in the request, and a page's number is its own in the whole site.
   if (id !== page.id) throw new Notice(MOVED_NOTE)
+  if (!isPage(type)) throw new Notice(LINK_NOTE)
   if (externalUrl !== undefined) {
     const opened = confluencePage(externalUrl)
 

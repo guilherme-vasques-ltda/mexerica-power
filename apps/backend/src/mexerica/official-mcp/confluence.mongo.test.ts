@@ -712,6 +712,23 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Confluence on MongoDB', () => {
     }
   })
 
+  test('only a page is handed over, a live doc by any of its names included', async () => {
+    const { id } = await connect()
+
+    await say(LINK)
+    for (const type of ['page', 'live', 'live_doc', 'LiveDoc']) {
+      fake.state.page = pageAnswer({ type })
+      expect([type, (await read(id)).isError]).toEqual([type, false])
+    }
+    for (const type of ['blogpost', 'comment', 'database', 'whiteboard', 'folder', undefined]) {
+      fake.state.page = pageAnswer({ type, title: 'Salários' })
+      const answer = await read(id)
+
+      expect([type, answer.isError]).toEqual([type, true])
+      expect(answer.text).not.toContain('Salários')
+    }
+  })
+
   test('a live doc is read again as HTML, and a long page says it was cut', async () => {
     const { id } = await connect()
 
