@@ -122,7 +122,10 @@ async function relist(client: QueryClient, teamId: string, change: (rows: Rows) 
   const queryKey = queryKeys.agentSessions(teamId)
 
   await client.cancelQueries({ queryKey })
-  client.setQueriesData<Rows>({ queryKey }, (rows) => rows && change(rows))
+  // Other queries under this key (the lifecycle probe) hold no rows.
+  client.setQueriesData<Rows>({ queryKey }, (rows) =>
+    Array.isArray(rows) ? change(rows) : undefined,
+  )
   // Not awaited: the archive receipt and Undo follow the change, not the next listing.
   void client.invalidateQueries({ queryKey })
 }
