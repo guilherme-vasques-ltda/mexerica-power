@@ -2,8 +2,6 @@
 // Self-contained on purpose: the room and team helpers of the origin call it before they write.
 import { ObjectId } from 'mongodb'
 
-import { config } from '@/config'
-
 import { generalAccessOf, isBot } from '@/lib/agent/db/access'
 import { agentConversations } from '@/lib/agent/db/shared'
 import { db } from '@/lib/db'
@@ -11,83 +9,18 @@ import { isEmailConfigured, sendEmail } from '@/lib/email'
 import { AppError } from '@/lib/errors'
 import { teams, users } from '@/lib/identity/shared'
 
+import { closeArchivedChats, keepsHistory, privateHistory } from './private-history'
+import { guarding, markedBots, otherMembers } from './private-marks'
+
 import type { AgentConversation } from '@/lib/agent/db/shared'
 
-type Scope = { teamId: string; userId: string }
+export { markBots, markedBots, pluginMarkedBots } from './private-marks'
 
-type MarkRow = Scope & { _id: string; at: Date }
+const ACCESS = ['none', 'view', 'reply'] as const
 
-/** Bots that read plugin or Health data, or were given plugin access: what they read stays in their session. */
-export const pluginMarkedBots = () => db().collection<MarkRow>('mexerica_coding_marked_bots')
 /** One notice to a team's owner per day about a held-back join. */
 export const pluginJoinNotices = () =>
   db().collection<{ _id: string; teamId: string; expiresAt: Date }>('mexerica_coding_join_notices')
-
-/**
- * Guards run while plugins can run (the key is set) or once any Bot was marked: removing the key
- * later does not undo what a Bot already read.
- */
-async function guarding() {
-  if (config.byos.linear.encryptionKey) return true
-  try {
-    return (await pluginMarkedBots().countDocuments({}, { limit: 1 })) > 0
-  } catch {
-    // No database here means no mark was ever written to it either.
-    return false
-  }
-}
-
-export async function markBots(scope: Scope, botIds: readonly string[]) {
-  await Promise.all(
-    [...new Set(botIds)].map((id) =>
-      pluginMarkedBots().updateOne(
-        { _id: id },
-        { $set: { teamId: scope.teamId, userId: scope.userId }, $setOnInsert: { at: new Date() } },
-        { upsert: true },
-      ),
-    ),
-  )
-}
-
-/**
- * Marked, or with any plugin access or plan now: reads before the mark existed left none, so a
- * grant, a project view or a plan of the Bot counts too.
- */
-export async function markedBots(botIds: readonly string[]): Promise<Set<string>> {
-  const ids = [...new Set(botIds)]
-
-  if (!ids.length) return new Set()
-  const [marks, connections, plans] = await Promise.all([
-    pluginMarkedBots()
-      .find({ _id: { $in: ids } }, { projection: { _id: 1 } })
-      .toArray(),
-    db()
-      .collection<{ connection: { grants: Record<string, string>; overview?: string[] } }>(
-        'mexerica_coding_connections',
-      )
-      .find(
-        {
-          $or: [
-            ...ids.map((id) => ({ [`connection.grants.${id}`]: { $exists: true } })),
-            { 'connection.overview': { $in: ids } },
-          ],
-        },
-        { projection: { 'connection.grants': 1, 'connection.overview': 1 } },
-      )
-      .toArray(),
-    db()
-      .collection<{ botId: string }>('mexerica_coding_plans')
-      .distinct('botId', { botId: { $in: ids } }),
-  ])
-  const found = new Set<string>([...marks.map((mark) => mark._id), ...plans])
-
-  for (const row of connections)
-    for (const id of ids)
-      if (Object.hasOwn(row.connection.grants, id) || row.connection.overview?.includes(id))
-        found.add(id)
-
-  return found
-}
 
 export const privateBot = () =>
   new AppError(
@@ -95,15 +28,6 @@ export const privateBot = () =>
     'plugin_private_bot',
     'This Bot read Mexerica Plugins or Health data and talks only with the person who created it. Use another Bot here.',
   )
-
-async function otherMembers(teamId: string, owner: string) {
-  if (!ObjectId.isValid(teamId)) return true
-  const team = await teams().findOne({ _id: new ObjectId(teamId) }, { projection: { members: 1 } })
-
-  if (!team) return true
-
-  return team.members.some((member) => !member.deletedAt && member.userId.toHexString() !== owner)
-}
 
 type Room = Pick<
   AgentConversation,
@@ -120,7 +44,8 @@ type Room = Pick<
 
 /**
  * Refuses a change that would let someone besides its owner read a marked Bot. `room` is the
- * room as it would be after the change; an archived room never counts.
+ * room as it would be after the change. An archived room does not count; a change that lets
+ * someone new read it clears `archivedAt`, since people read an archived room too.
  */
 export async function assertPrivateRoom(room: Room) {
   if (!(await guarding())) return
@@ -158,8 +83,12 @@ export async function guardBotJoin(channelId: string, botId: string, guest: bool
   const current = await room(channelId)
 
   if (!current) return
+  if (guest && (await keepsHistory(current))) throw privateHistory()
+  const joins = !current.agentSessionIds?.includes(botId)
+
   await assertPrivateRoom({
     ...current,
+    ...(joins ? { archivedAt: undefined } : {}),
     agentSessionIds: [...new Set([...(current.agentSessionIds ?? []), botId])],
     ...(guest ? { guestAgentIds: [...(current.guestAgentIds ?? []), botId] } : {}),
   })
@@ -171,8 +100,14 @@ export async function guardPeopleJoin(sessionId: string, userIds: readonly strin
   const current = await room(sessionId)
 
   if (!current) return
+  const added = userIds.some(
+    (id) => id !== current.userId && !(current.participantIds ?? []).includes(id),
+  )
+
+  if (added && (await keepsHistory(current))) throw privateHistory()
   await assertPrivateRoom({
     ...current,
+    ...(added ? { archivedAt: undefined } : {}),
     participantIds: [...new Set([...(current.participantIds ?? []), ...userIds])],
   })
 }
@@ -185,7 +120,15 @@ export async function guardGeneralAccess(
   if (!(await guarding())) return
   const current = await room(sessionId)
 
-  if (current) await assertPrivateRoom({ ...current, generalAccess: value })
+  if (!current) return
+  const opens = ACCESS.indexOf(value ?? 'reply') > ACCESS.indexOf(generalAccessOf(current))
+
+  if (opens && (await keepsHistory(current))) throw privateHistory()
+  await assertPrivateRoom({
+    ...current,
+    ...(opens ? { archivedAt: undefined } : {}),
+    generalAccess: value,
+  })
 }
 
 /** Before an archived room comes back. */
@@ -202,6 +145,7 @@ export async function guardExternalLink(sessionId: string) {
   const current = await room(sessionId)
   const ids = current?.kind === 'channel' ? (current.agentSessionIds ?? []) : [sessionId]
 
+  if (current && (await keepsHistory(current))) throw privateHistory()
   if ((await markedBots(ids)).size) throw privateBot()
 }
 
@@ -264,7 +208,7 @@ async function firstNoticeToday(teamId: string) {
 /** Before a new member joins: refuse while a team-wide room holds a marked Bot, and tell the owner. */
 export async function guardTeamJoin(teamId: string) {
   if (!(await guarding())) return
-  if (!(await teamWideMarkedRooms(teamId)).length) return
+  if (!(await teamWideMarkedRooms(teamId)).length) return await closeArchivedChats(teamId)
   const team = ObjectId.isValid(teamId)
     ? await teams().findOne({ _id: new ObjectId(teamId) }, { projection: { ownerID: 1 } })
     : null
