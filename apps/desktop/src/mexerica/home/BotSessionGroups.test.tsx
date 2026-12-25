@@ -154,6 +154,48 @@ test('with no Session the Bots list as before, and a New Session button', async 
   await view.unmount()
 })
 
+test('with no Session, Capy Captains and My Bots are the two sections', async () => {
+  const container = dom.document.createElement('div')
+
+  dom.document.body.append(container)
+  const root = createRoot(container as unknown as HTMLElement)
+
+  await act(() =>
+    root.render(
+      createElement(BotSessionGroups, {
+        teamId: 't1',
+        sections: [{ items: defaultItems }],
+        listProps,
+        capy: createElement('p', null, 'Captains'),
+        sessions: {
+          sections: [],
+          edit: (change: BotSectionsEdit) => {
+            edits.push(change)
+
+            return Promise.resolve()
+          },
+        },
+      }),
+    ),
+  )
+  const blocks = [...container.querySelectorAll('[data-section-block]')]
+
+  assert.deepEqual(
+    blocks.map((block) => block.getAttribute('data-section-block')),
+    ['capy:captains', 'bots:mine'],
+  )
+  assert.equal(rows(blocks[1]).length, 3)
+  await act(async () => {
+    blocks[1].querySelector('[data-session-drop]')?.dispatchEvent(
+      dragEvent('drop', {
+        [SESSION_DRAG_TYPE]: JSON.stringify({ sessionId: 'a', teamId: 't1' }),
+      }),
+    )
+  })
+  assert.deepEqual(edits, [])
+  await act(() => root.unmount())
+})
+
 test('Bots appear under their Session in its order, the rest under My Bots', async () => {
   sections = [
     { id: 's1', name: 'Loja', collapsed: false, sessionIds: ['c', 'a'] },
