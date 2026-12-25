@@ -228,6 +228,10 @@ function failureCode(error: unknown): string {
   return typeof code === 'string' ? code : 'unknown'
 }
 
+/** What failed, safe to log: a raw transport error can contain credentials. */
+export const apnsFailure = (error: unknown): Error =>
+  new Error(`${error instanceof Error ? error.name : 'Error'}: ${failureCode(error)}`)
+
 /** The cached session goes before the wait, so the retry is not on it. */
 async function retryAfter(host: string, attempt: number, code: string): Promise<void> {
   resetSession(host)

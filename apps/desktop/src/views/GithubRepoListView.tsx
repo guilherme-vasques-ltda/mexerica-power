@@ -132,7 +132,7 @@ export function GithubRepoListView({
   ]
 
   if (error) {
-    return <CenteredError message={error} />
+    return <CenteredError message={error} surface="github_repo_list_error" />
   }
 
   if (loading) {

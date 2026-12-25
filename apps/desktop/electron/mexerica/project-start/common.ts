@@ -203,7 +203,8 @@ export async function hasOperation(dest: string) {
 
 export async function checkSecrets(dest: string) {
   const tracked = await localGitPaths(dest, ['ls-files', '-z'])
-  const history = await localGitPaths(dest, ['log', '-z', '--name-only', '--format=', 'HEAD'])
+  // -c lists what a merge itself adds; plain log prints nothing for a merge.
+  const history = await localGitPaths(dest, ['log', '-c', '-z', '--name-only', '--format=', 'HEAD'])
   const blocked = [...new Set(blockedSecretPaths([...tracked, ...history]))]
 
   if (blocked.length)
