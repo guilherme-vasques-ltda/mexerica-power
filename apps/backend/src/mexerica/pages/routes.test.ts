@@ -47,7 +47,7 @@ beforeEach(() => {
   signedIn = 'signed-in-app'
   on = true
   seen = []
-  answer = { status: 200, body: { result: { id: PAGE } } }
+  answer = { status: 200, body: { result: { id: PAGE, pages: [] } } }
 })
 afterAll(() => gateway.stop(true))
 
@@ -73,16 +73,23 @@ test('the owner is who signed in, whatever the app sends', async () => {
   expect((await call('PATCH', `/${PAGE}`, spoofed)).status).toBe(400)
 })
 
-test('a private page opens with a code', async () => {
+test('a private page opens by a link whose code no server sees', async () => {
   answer = { status: 200, body: { result: 'once' } }
-  expect(await (await call('POST', `/${PAGE}/open`)).json()).toEqual({ ticket: 'once' })
+  const { url } = (await (await call('POST', `/${PAGE}/open`, { slug: 'painel-1' })).json()) as {
+    url: string
+  }
+
+  expect(new URL(url).pathname).toEndWith('/mexerica-pages/open')
+  expect(new URL(url).search).toBe('')
+  expect(new URL(url).hash).toBe('#painel-1.once')
+  expect((await call('POST', `/${PAGE}/open`, { slug: 'a.b/' })).status).toBe(400)
 })
 
 test('an agent’s token, a wrong id and a server without the gateway never reach it', async () => {
   signedIn = undefined
   expect((await call('GET')).status).toBe(403)
   signedIn = 'signed-in-app'
-  expect((await call('POST', '/other/open')).status).toBe(400)
+  expect((await call('POST', '/other/open', { slug: 'a' })).status).toBe(400)
   expect((await call('DELETE', `/${PAGE}`)).status).toBe(400)
   on = false
   expect((await call('GET')).status).toBe(404)

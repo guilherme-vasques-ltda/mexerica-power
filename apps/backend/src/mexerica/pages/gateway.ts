@@ -34,7 +34,17 @@ export type PublishedPages = {
   pages: PublishedPage[]
 }
 
+export type PageInput = {
+  title: string
+  html: string
+  /** The same for every try of one publication, so a lost answer never publishes twice. */
+  requestId: string
+  /** The page this comes from; an account has one live publication of each. */
+  source: string
+} & ({ slug: string } | { pageId: string; baseVersion: number })
+
 type Actions = {
+  publish: [{ input: PageInput }, { pageId: string; version: number }]
   list: [{ offset: number }, PublishedPages]
   open: [{ id: string }, string]
   change: [{ id: string; version: number; action: string; value?: string }, { id: string }]
@@ -69,4 +79,23 @@ export async function callPages<A extends keyof Actions>(
 
   if (refusal) throw new AppError(refusal[0], `pages_${String(body?.error)}`, refusal[1])
   throw new AppError(503, 'pages_unreachable', 'Published pages are not available right now')
+}
+
+/** Where a page answers on the web. */
+export const pageUrl = (slug: string) => `https://${slug}.mexerica.page/`
+
+const PER_ANSWER = 50
+
+/** The account's usage and its live publication of `source`, if there is one. */
+export async function findPage(
+  settings: NonNullable<MexericaPagesSettings>,
+  owner: string,
+  source: string,
+) {
+  for (let offset = 0; ; offset += PER_ANSWER) {
+    const { stats, pages } = await callPages(settings, 'list', owner, { offset })
+    const page = pages.find((item) => item.source === source)
+
+    if (page || pages.length < PER_ANSWER) return { stats, page }
+  }
 }
