@@ -56,15 +56,22 @@ pub fn audio_extension(content_type: &str) -> &'static str {
     }
 }
 
-/// Check if a filename has a text-like extension suitable for reading as UTF-8.
-pub fn is_text_extension(filename: &str) -> bool {
+/// Check if a file name has a text-like extension, or is a well-known text file,
+/// so its content can be read as UTF-8.
+pub fn is_text_file(filename: &str) -> bool {
     const TEXT_EXTS: &[&str] = &[
         "txt", "csv", "log", "md", "json", "jsonl", "yaml", "yml", "toml", "xml", "rs", "py", "js",
-        "ts", "jsx", "tsx", "go", "java", "c", "cpp", "h", "hpp", "rb", "sh", "bash", "sql",
-        "html", "css", "ini", "cfg", "conf",
+        "ts", "jsx", "tsx", "go", "java", "c", "cpp", "h", "hpp", "rb", "sh", "bash", "zsh",
+        "fish", "ps1", "bat", "sql", "html", "css", "scss", "less", "ini", "cfg", "conf", "env",
+        "swift", "kt", "scala", "r", "pl", "lua", "graphql", "tsv",
     ];
-    let ext = filename.rsplit('.').next().unwrap_or("").to_lowercase();
-    TEXT_EXTS.contains(&ext.as_str())
+    const TEXT_NAMES: &[&str] = &[
+        "dockerfile", "makefile", "justfile", "rakefile", "gemfile", "procfile", "vagrantfile",
+        ".gitignore", ".dockerignore", ".editorconfig",
+    ];
+    let name = filename.to_lowercase();
+    let ext = name.rsplit('.').next().unwrap_or("");
+    TEXT_EXTS.contains(&ext) || TEXT_NAMES.contains(&name.as_str())
 }
 
 /// Why a download was refused: the size known so far and the attachment status text.
@@ -82,10 +89,11 @@ fn check_size(size: u64, max: u64) -> Result<(), Refusal> {
     Ok(())
 }
 
-/// Send a download request and refuse any non-success status.
+/// Send a download request and refuse any non-success status. Some platforms put the bot
+/// token in the URL, so the logs here and below leave it out.
 pub async fn open_download(request: reqwest::RequestBuilder) -> Result<reqwest::Response, Refusal> {
     let resp = request.send().await.map_err(|e| {
-        tracing::warn!(error = %e, "media download request failed");
+        tracing::warn!(error = %e.without_url(), "media download request failed");
         (0, "download failed: network error".to_string())
     })?;
     check_status(resp)
@@ -135,7 +143,7 @@ pub async fn read_limited_chunks(
 }
 
 fn body_read_error(e: reqwest::Error) -> Refusal {
-    tracing::warn!(error = %e, "media download body read failed");
+    tracing::warn!(error = %e.without_url(), "media download body read failed");
     (0, "download failed: body read error".to_string())
 }
 
@@ -158,9 +166,67 @@ pub fn format_bytes(n: u64) -> String {
     }
 }
 
+/// Collects this thread's logs until the guard drops.
+#[cfg(test)]
+pub(crate) fn capture_logs() -> (
+    std::sync::Arc<std::sync::Mutex<Vec<u8>>>,
+    tracing::subscriber::DefaultGuard,
+) {
+    #[derive(Clone)]
+    struct Sink(std::sync::Arc<std::sync::Mutex<Vec<u8>>>);
+    impl std::io::Write for Sink {
+        fn write(&mut self, bytes: &[u8]) -> std::io::Result<usize> {
+            self.0.lock().unwrap().extend_from_slice(bytes);
+            Ok(bytes.len())
+        }
+        fn flush(&mut self) -> std::io::Result<()> {
+            Ok(())
+        }
+    }
+    let logs = std::sync::Arc::default();
+    let sink = Sink(std::sync::Arc::clone(&logs));
+    let subscriber = tracing_subscriber::fmt()
+        .with_ansi(false)
+        .with_writer(move || sink.clone())
+        .finish();
+    (logs, tracing::subscriber::set_default(subscriber))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[tokio::test]
+    async fn failed_downloads_are_logged_without_their_url() {
+        use tokio::io::{AsyncReadExt, AsyncWriteExt};
+
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let address = listener.local_addr().unwrap();
+        tokio::spawn(async move {
+            // The first request gets no answer, the second a body cut short.
+            drop(listener.accept().await.unwrap());
+            let (mut socket, _) = listener.accept().await.unwrap();
+            let _ = socket.read(&mut [0; 1024]).await;
+            let _ = socket
+                .write_all(b"HTTP/1.1 200 OK\r\ncontent-length: 9\r\n\r\ncut")
+                .await;
+        });
+        let client = crate::http_client::client_builder()
+            .no_proxy()
+            .retry(reqwest::retry::never())
+            .build()
+            .unwrap();
+        let url = format!("http://{address}/file/botfixture-token/a.txt");
+        let (logs, _guard) = capture_logs();
+
+        assert!(fetch_limited(client.get(&url), 100).await.is_err());
+        assert!(fetch_limited(client.get(&url), 100).await.is_err());
+
+        let logs = String::from_utf8(logs.lock().unwrap().clone()).unwrap();
+        assert!(logs.contains("media download request failed"), "{logs}");
+        assert!(logs.contains("media download body read failed"), "{logs}");
+        assert!(!logs.contains("fixture-token"), "{logs}");
+    }
 
     #[test]
     fn gif_under_limit_passes_through() {
@@ -205,11 +271,16 @@ mod tests {
     }
 
     #[test]
-    fn text_extension_check() {
-        assert!(is_text_extension("main.rs"));
-        assert!(is_text_extension("data.csv"));
-        assert!(!is_text_extension("archive.zip"));
-        assert!(!is_text_extension("photo.jpg"));
+    fn text_file_check() {
+        assert!(is_text_file("main.rs"));
+        assert!(is_text_file("data.csv"));
+        assert!(is_text_file("MAIN.PY"));
+        assert!(is_text_file("App.swift"));
+        assert!(is_text_file("Dockerfile"));
+        assert!(is_text_file(".gitignore"));
+        assert!(!is_text_file("archive.zip"));
+        assert!(!is_text_file("photo.jpg"));
+        assert!(!is_text_file("doc.pdf"));
     }
 
     #[test]

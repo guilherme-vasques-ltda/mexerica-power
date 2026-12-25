@@ -7,6 +7,7 @@ import { BUTTON_LABELS } from '../../../electron/main/mexerica/skyberga/button-l
 import { exportAxLabel } from '../../../electron/main/mexerica/skyberga/decision-redaction.ts'
 import { LOCALES } from '../../i18n/languages.ts'
 
+import { ANSWER_LOCALES } from './copy.answer.ts'
 import { CARD_KEYS, CARD_LOCALES } from './copy.card.ts'
 import { CONTROL_LOCALES, CONTROL_PT_BR } from './copy.control.ts'
 import { ENGINE_LOCALES, ENGINE_PT_BR } from './copy.engine.ts'
@@ -200,6 +201,7 @@ test('everything the request card says reads in all 21 app locales (MEP-2070)', 
   for (const { code: language } of LOCALES) {
     if (language === 'en' || language === 'pt-BR') continue
     const table: Record<string, string> = {
+      ...ANSWER_LOCALES[language],
       ...CARD_LOCALES[language],
       ...CONTROL_LOCALES[language],
       ...LOCK_LOCALES[language],

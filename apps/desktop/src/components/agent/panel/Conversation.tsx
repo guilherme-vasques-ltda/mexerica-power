@@ -101,6 +101,7 @@ export function Conversation({
     hasEarlier,
     scrollToBottom,
     captureEarlierAnchor,
+    followLatestOrMarkUnseen,
     handleScroll,
     handleWheel,
     handleTouchStart,
@@ -195,9 +196,8 @@ export function Conversation({
               now={now}
               statusLabel={displayStatusLabel}
               sendingFeedback={sendingFeedback}
-              hasEarlier={hasEarlier}
-              captureEarlierAnchor={captureEarlierAnchor}
-              onLoadEarlier={onLoadEarlier}
+              {...{ hasEarlier, captureEarlierAnchor, onLoadEarlier }}
+              onWaitingCardDrawn={followLatestOrMarkUnseen}
               activePlanCanAct={activePlanCanAct}
               onOpenNuphosLink={onOpenNuphosLink}
               onOpenAgentSettings={onOpenAgentSettings}

@@ -1,5 +1,8 @@
+import { PanelRight } from 'lucide-react'
 import { useState } from 'react'
 import { createRoot } from 'react-dom/client'
+
+import { isLinkOp, linkAnswer, projectsBridge } from './links'
 
 import type { BridgeOp } from '../../shared/mexerica/bot-bridge'
 
@@ -19,6 +22,7 @@ const names = [
     name: 'Pomar Digital',
     description: 'Organiza o catálogo e acompanha a loja.',
     status: 'working',
+    face: { emoji: '🍊', background: '#f6d7b0' },
   },
   {
     id: 'jam_fiction_2',
@@ -46,6 +50,7 @@ Object.assign(window, {
     appOpenExternal: async (url: string) => {
       document.documentElement.dataset.opened = url
     },
+    mexericaProjects: projectsBridge,
     mexericaSharedTaskEpoch: async () => epoch,
     onMexericaSharedTaskScope: (listener: (value: number) => void) => {
       listeners.add(listener)
@@ -60,7 +65,7 @@ Object.assign(window, {
       if (op.kind === 'capabilities') {
         if (state === 'server-offline') throw new Error('Offline')
 
-        return { personalCapy: state === 'older' ? 2 : 3 }
+        return { personalCapy: state === 'older' ? 2 : 3, capyProjects: 1 }
       }
       if (scope?.epoch !== epoch || scope.userId !== user) throw new Error('Account changed')
       if (op.kind === 'agent-connect' || op.kind === 'agent-disconnect') {
@@ -96,6 +101,7 @@ Object.assign(window, {
               chosen: items.filter((entry) => op.pinned?.includes(entry.id)),
               cursor: null,
             }
+      if (isLinkOp(op)) return linkAnswer(op, revision, items)
       if (op.kind === 'capy-history') {
         const captain = items.find((entry) => entry.id === op.captain)
 
@@ -111,11 +117,20 @@ Object.assign(window, {
         return {
           captain,
           items: [
-            { id: 'm1', source: 'user', text: 'Como está a revisão do catálogo de verão?' },
+            {
+              id: 'm1',
+              source: 'user',
+              text: 'Como está a revisão do catálogo de verão?\nPreciso fechar hoje.',
+            },
             {
               id: 'm2',
               source: 'assistant',
-              text: 'As fotos estão prontas. A equipe está revisando as descrições de 12 produtos e conferindo o estoque.',
+              text: 'As fotos estão **prontas**. A equipe está:\n\n- revisando as descrições de 12 produtos;\n- conferindo o estoque.',
+            },
+            {
+              id: 'm3',
+              source: 'assistant',
+              text: 'O caminho até a publicação:\n\n```mermaid\ngraph TD\n  Fotos --> Descrições --> Estoque\n```\n\n![Gráfico](https://images.example.com/grafico.png)',
             },
             ...[...sent.values()]
               .filter((item) => item.captain === op.captain)
@@ -170,14 +185,17 @@ document.documentElement.classList.add(theme)
 await import('../../src/index.css')
 const { CurrentUserContext } = await import('../../src/hooks/useCurrentUser')
 const { PersonalCapy } = await import('../../src/mexerica/bot-bridge/PersonalCapy')
+const { CapyCaptainPage } = await import('../../src/mexerica/bot-bridge/CapyCaptainPage')
 const { Button } = await import('../../src/components/ui/button')
 const { queryClient } = await import('../../src/lib/query/client')
+const { TasksTree } = await import('./tasks-tree')
 
 export function Fixture() {
   const [page, setPage] = useState<'bots' | 'tasks'>(
     params.get('page') === 'tasks' ? 'tasks' : 'bots',
   )
   const [identity, setIdentity] = useState(user)
+  const [opened, setOpened] = useState(false)
   const switchUser = () => {
     user = user === first ? second : first
     epoch += 1
@@ -192,7 +210,7 @@ export function Fixture() {
 
   return (
     <CurrentUserContext.Provider value={{ id: identity } as never}>
-      <main className="flex gap-3 bg-surface-canvas p-3 text-main" style={{ minHeight: '100vh' }}>
+      <main className="flex gap-2 bg-surface-canvas p-2 text-main" style={{ height: '100vh' }}>
         <aside className="w-72 shrink-0 rounded-xl border border-line-control bg-surface-sheet px-2 py-3">
           <div className="flex gap-1 px-2">
             <Button
@@ -211,13 +229,23 @@ export function Fixture() {
             </Button>
           </div>
           {page === 'bots' && <div className="px-4 pt-4 text-[13px] font-medium">Berga</div>}
-          <PersonalCapy teamId={team} active={page === 'bots'} />
+          <PersonalCapy
+            teamId={team}
+            active={page === 'bots'}
+            current={opened}
+            onOpen={() => setOpened(true)}
+          />
           <PersonalCapy teamId={team} active={page === 'tasks'} tasks />
+          {page === 'tasks' && <TasksTree key={identity} teamId={team} />}
         </aside>
-        <div className="flex-1 rounded-xl border border-line-control bg-surface-sheet p-6">
-          <h1 className="text-lg font-semibold">Prévia com dados fictícios</h1>
+        <div className="flex min-w-0 flex-1 flex-col rounded-xl border border-line-control bg-surface-sheet">
+          {opened ? (
+            <CapyCaptainPage key={identity} teamId={team} />
+          ) : (
+            <h1 className="p-6 text-lg font-semibold">Prévia com dados fictícios</h1>
+          )}
           {params.has('qa') && (
-            <div className="flex gap-2 pt-4">
+            <div className="flex flex-wrap gap-2 p-3">
               <Button onClick={switchUser}>Trocar conta fictícia</Button>
               <Button onClick={() => void setState('offline')}>Simular falha</Button>
               <Button onClick={() => void setState('connected')}>Restaurar conexão</Button>
@@ -225,6 +253,14 @@ export function Fixture() {
             </div>
           )}
         </div>
+        {/* The app's floating panel button, at its real position: headers must stay clear of it. */}
+        <button
+          type="button"
+          aria-label="Painel fictício"
+          className="workspace-dock-toggle flex h-7 w-7 items-center justify-center rounded-md border border-line-control"
+        >
+          <PanelRight className="h-4 w-4" />
+        </button>
       </main>
     </CurrentUserContext.Provider>
   )

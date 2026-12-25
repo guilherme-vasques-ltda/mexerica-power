@@ -1,26 +1,21 @@
-import { ArrowUp, RefreshCw } from 'lucide-react'
-import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { clsx } from 'clsx'
+import { RefreshCw } from 'lucide-react'
+import { useLayoutEffect, useRef, useState } from 'react'
 
+import { MessageResponse } from '../../components/agent/MessageResponse'
+import { ChatColumn } from '../../components/agent/panel/ChatColumn'
 import { Button } from '../../components/ui/button'
+import { HeaderEdge } from '../../components/ui/header-edge'
 import { IconButton } from '../../components/ui/icon-button'
-import { InputGroup, inputGroupControlClass } from '../../components/ui/input-group'
 import { t } from '../../i18n'
 
-import { call, statusText, useCapy } from './personal-capy-queries'
-import {
-  capyConnectionState,
-  editDraft,
-  readDraft,
-  sendDraft,
-  subscribeCapyConnection,
-} from './personal-capy-session'
-import { CapyMark, QueryState } from './PersonalCapyStates'
+import { statusText, useCapy } from './personal-capy-queries'
+import { CapyComposer } from './PersonalCapyComposer'
+import { CapyAvatar, ConversationSkeleton, QueryState } from './PersonalCapyStates'
 
-import type { CapyTarget } from '../../../shared/mexerica/personal-capy-contract'
 import type { Captain, History, Scope } from './personal-capy-queries'
 
 type Page = { before?: string; after?: string }
-type Receipt = { id: string; deduped: boolean }
 
 export function CapyHistory({
   scope,
@@ -40,16 +35,23 @@ export function CapyHistory({
     else void history.refetch()
   }
 
+  const name = data?.captain.name || captain.name || 'Capy'
+
   return (
-    <div data-ph-mask="" className="space-y-3 px-5 pb-5 text-[13px]">
-      <div className="flex items-center gap-2">
-        <CapyMark />
-        <h3 className="min-w-0 flex-1 truncate font-medium text-main" dir="auto">
-          {data?.captain.name || 'Capy'}
-        </h3>
-        {data && (
-          <span className="text-[12px] text-secondary">{statusText(data.captain.status)}</span>
-        )}
+    <div data-ph-mask="" className="flex min-h-0 min-w-0 flex-1 flex-col text-[13px]">
+      {/* Full width, so the panel button that floats at the pane's corner never covers Refresh. */}
+      <div className="sheet-titlebar-row flex shrink-0 items-center gap-2 pl-3 pr-[var(--dock-toggle-pad)]">
+        <div className="titlebar-drag flex min-w-0 flex-1 items-center gap-2 self-stretch overflow-hidden">
+          <CapyAvatar face={data?.captain.face ?? captain.face} />
+          <h2 className="min-w-0 truncate text-[13px] font-medium text-main" dir="auto">
+            {name}
+          </h2>
+          {data && (
+            <span className="shrink-0 text-[12px] text-secondary">
+              {statusText(data.captain.status)}
+            </span>
+          )}
+        </div>
         <IconButton
           label={t('Refresh')}
           disabled={history.isFetching}
@@ -57,32 +59,43 @@ export function CapyHistory({
           onClick={() => void history.refetch()}
         />
       </div>
-      {!data ? (
-        <QueryState query={history} />
-      ) : (
-        <Transcript data={data} page={page} move={setPage} />
-      )}
-      {(page.before || page.after) && (
-        <Button variant="ghost" size="xs" onClick={latest}>
-          {t('Latest')}
-        </Button>
-      )}
-      <Composer scope={scope} target={target} data={data} refresh={latest} />
+      <HeaderEdge className="flex min-h-0 flex-1 flex-col">
+        {data ? (
+          <Transcript data={data} name={name} page={page} move={setPage} />
+        ) : history.isError ? (
+          <ChatColumn className="min-h-0 flex-1 py-4">
+            <QueryState query={history} />
+          </ChatColumn>
+        ) : (
+          <ConversationSkeleton />
+        )}
+      </HeaderEdge>
+      <ChatColumn className="shrink-0 pb-3">
+        {(page.before || page.after) && (
+          <Button variant="ghost" size="xs" onClick={latest}>
+            {t('Latest')}
+          </Button>
+        )}
+        <CapyComposer scope={scope} target={target} name={name} data={data} refresh={latest} />
+      </ChatColumn>
     </div>
   )
 }
 
 function Transcript({
   data,
+  name,
   page,
   move,
 }: {
   data: History
+  name: string
   page: Page
   move: (page: Page) => void
 }) {
   const { items, cursor, beforeCursor } = data
   const end = useRef<HTMLDivElement>(null)
+  const face = data.captain.face
   const follows = useRef(true)
 
   useLayoutEffect(() => {
@@ -93,148 +106,86 @@ function Transcript({
   }, [items, page])
 
   return (
-    <div className="space-y-2">
-      {beforeCursor && beforeCursor !== page.before && (
-        <Button size="xs" variant="ghost" onClick={() => move({ before: beforeCursor })}>
-          {t('Load older messages')}
-        </Button>
-      )}
-      <div
-        className="max-h-[40vh] space-y-3 overflow-y-auto overscroll-contain py-1"
-        ref={end}
-        onScroll={({ currentTarget: el }) => {
-          follows.current = el.scrollHeight - el.clientHeight - el.scrollTop < 24
-        }}
-      >
+    <div
+      className="selectable min-h-0 flex-1 overflow-y-auto overscroll-contain scrollbar-thin"
+      ref={end}
+      onScroll={({ currentTarget: el }) => {
+        follows.current = el.scrollHeight - el.clientHeight - el.scrollTop < 24
+      }}
+    >
+      <ChatColumn className="py-4">
+        {beforeCursor && beforeCursor !== page.before && (
+          <Button size="xs" variant="ghost" onClick={() => move({ before: beforeCursor })}>
+            {t('Load older messages')}
+          </Button>
+        )}
         {!items.length && (
           <p className="text-secondary">{t('No messages to show on this page.')}</p>
         )}
-        <ol className="space-y-3" aria-label={t('Conversation')}>
-          {items.map((message) => (
-            <li
-              key={message.id}
-              className={
-                message.source === 'user'
-                  ? 'user-message-bubble ms-auto w-fit max-w-full px-3 py-2'
-                  : 'py-1'
-              }
-            >
-              <div dir="auto" className="text-[12px] font-medium text-secondary">
-                {message.source === 'assistant' ? data.captain.name : t('Message')}
-              </div>
-              <p dir="auto" className="selectable whitespace-pre-wrap wrap-anywhere text-main">
-                {message.text}
-              </p>
-            </li>
-          ))}
-        </ol>
-      </div>
-      {cursor &&
-        (cursor === page.after ? (
-          <p role="status" className="text-secondary">
-            {t('Waiting')}
-          </p>
-        ) : (
-          <Button size="xs" variant="secondary" onClick={() => move({ after: cursor })}>
-            {t('Next page')}
-          </Button>
-        ))}
-    </div>
-  )
-}
+        <ol className="my-4" aria-label={t('Conversation')}>
+          {items.map((message, index) => {
+            // The face and the name open a run of the Captain's messages, as in a Bot's chat.
+            const first = items[index - 1]?.source !== message.source
+            const gap = first ? 'mt-4 first:mt-0' : 'mt-1'
 
-function Composer({
-  scope,
-  target,
-  data,
-  refresh,
-}: {
-  scope: Scope
-  target: CapyTarget
-  data: History | null
-  refresh: () => void
-}) {
-  const id = JSON.stringify([
-    scope.userId,
-    scope.teamId,
-    scope.epoch,
-    target.revision,
-    target.projectId,
-    target.captain,
-  ])
-  const draft = useSyncExternalStore(subscribeCapyConnection, () => readDraft(id))
-  const uncertain = draft.clientKey && !draft.pending
-  const [queued, setQueued] = useState<string>()
-
-  useEffect(() => {
-    if (!queued) return
-    const timeout = setTimeout(() => setQueued(undefined), 5000)
-
-    return () => clearTimeout(timeout)
-  }, [queued])
-
-  if (queued && (!data || draft.text || data.items.some((item) => item.id === queued)))
-    setQueued(undefined)
-  if (!data) return null
-
-  return (
-    <form
-      className="space-y-2 border-t border-line-control pt-3"
-      onSubmit={(event) => {
-        event.preventDefault()
-        if (capyConnectionState().version !== scope.connectionVersion) return
-        const form = event.currentTarget
-
-        void sendDraft(id, (text, clientKey) =>
-          call<Receipt>(scope, { kind: 'capy-send', ...target, text, clientKey }),
-        ).then((receipt) => {
-          if (!form.isConnected) return
-          setQueued(receipt)
-          refresh()
-        })
-      }}
-    >
-      <p className="text-[12px] text-secondary">
-        {t('Anyone with access to this chat in Capy can read your message.')}
-      </p>
-      <InputGroup className="flex items-end gap-2 rounded-xl border border-line-control bg-surface p-2">
-        <textarea
-          rows={2}
-          maxLength={4000}
-          dir="auto"
-          aria-label={t('Message to the captain')}
-          placeholder={t('Message to the captain')}
-          className={`${inputGroupControlClass} min-w-0 flex-1 resize-none px-1 py-1 text-[13px] text-main placeholder:text-tertiary`}
-          disabled={draft.pending}
-          value={draft.text}
-          onChange={(event) => editDraft(id, event.target.value)}
-          onKeyDown={(event) => {
-            if (
-              event.key !== 'Enter' ||
-              event.shiftKey ||
-              event.nativeEvent.isComposing ||
-              event.keyCode === 229
+            return message.source === 'user' ? (
+              <li key={message.id} className={clsx('flex justify-end', gap)}>
+                <div
+                  dir="auto"
+                  className="user-message-bubble chat-bubble-mine max-w-[85%] min-w-0 rounded-2xl rounded-tr-md px-3.5 py-2 break-words"
+                >
+                  <span className="sr-only">{t('Message')}</span>
+                  <MessageResponse
+                    className="[&_li]:whitespace-pre-wrap [&_p]:whitespace-pre-wrap"
+                    disableRawHtml
+                    disableDiagrams
+                  >
+                    {message.text}
+                  </MessageResponse>
+                </div>
+              </li>
+            ) : (
+              <li key={message.id} className={clsx('flex items-start gap-2.5', gap)}>
+                <div className="w-[33px] shrink-0">
+                  {first && <CapyAvatar face={face} size="post" />}
+                </div>
+                <div className="flex min-w-0 max-w-[85%] flex-col items-start gap-1">
+                  {first && (
+                    <div
+                      dir="auto"
+                      className="max-w-full truncate px-1 text-xs leading-4 font-medium text-secondary"
+                    >
+                      {name}
+                    </div>
+                  )}
+                  <div
+                    dir="auto"
+                    className="max-w-full rounded-2xl rounded-tl-md bg-state-selected px-3.5 py-2 break-words"
+                  >
+                    <MessageResponse
+                      className="[&_p]:whitespace-pre-wrap"
+                      disableRawHtml
+                      disableDiagrams
+                    >
+                      {message.text}
+                    </MessageResponse>
+                  </div>
+                </div>
+              </li>
             )
-              return
-            event.preventDefault()
-            if (!event.repeat) event.currentTarget.form?.requestSubmit()
-          }}
-        />
-        <Button type="submit" size="sm" disabled={!draft.text.trim() || draft.pending}>
-          <ArrowUp className="size-3.5" aria-hidden />
-          {draft.pending ? t('Sending…') : uncertain ? t('Try again') : t('Send')}
-        </Button>
-      </InputGroup>
-      {uncertain && (
-        <p role="alert" className="text-[12px] text-secondary">
-          {t('Could not confirm what happened to this message.')}
-        </p>
-      )}
-      {queued && (
-        <p role="status" className="text-[12px] text-secondary">
-          {t('Queued')} · Capy
-        </p>
-      )}
-    </form>
+          })}
+        </ol>
+        {cursor &&
+          (cursor === page.after ? (
+            <p role="status" className="text-secondary">
+              {t('Waiting')}
+            </p>
+          ) : (
+            <Button size="xs" variant="secondary" onClick={() => move({ after: cursor })}>
+              {t('Next page')}
+            </Button>
+          ))}
+      </ChatColumn>
+    </div>
   )
 }

@@ -61,6 +61,13 @@ const installed: Record<string, ResolvedQuickApp> = {
     sensitive: false,
     ownApp: false,
   },
+  renamed: {
+    name: 'Renamed',
+    declared: 'PayPal',
+    bundleId: 'com.example.renamed',
+    sensitive: false,
+    ownApp: false,
+  },
   paypal: { name: 'PayPal', bundleId: 'com.paypal.PayPal', sensitive: false, ownApp: false },
 }
 
@@ -275,6 +282,13 @@ test('an app that cannot be told for sure is not opened, nor taken for a missing
 
   assert.equal(await r.run({ action: 'open_app', app: 'Unclear' }), 'app_unsure')
   assert.equal(await r.run({ action: 'switch_app', app: 'Unclear' }), 'app_unsure')
+  assert.deepEqual(r.opened, [])
+})
+
+test('a renamed payment app is known by the name it says of itself', async () => {
+  const r = rig()
+
+  assert.equal(await r.run({ action: 'open_app', app: 'renamed' }), 'locked')
   assert.deepEqual(r.opened, [])
 })
 

@@ -12,6 +12,15 @@ describe('snippet and linear highlight matching', () => {
     expect(text.slice(ranges[0]!.start, ranges[0]!.end)).toBe('Ação')
   })
 
+  test('a match after an emoji keeps its place, and an emoji itself can match', () => {
+    const text = '🍊🍊 Plano de Ação 🍊'
+    const marked = (token: string) =>
+      findLinearMatchRanges(text, [token]).map(({ start, end }) => text.slice(start, end))
+
+    expect(marked('acao')).toEqual(['Ação'])
+    expect(marked('🍊')).toEqual(['🍊🍊', '🍊'])
+  })
+
   test('centers snippet around match in long text, collapses whitespace, and keeps plain text', () => {
     const prefix = `${'intro '.repeat(40)}\n\n`
     const body = 'The <script>alert(1)</script> quarterly   revenue   forecast passed review.'

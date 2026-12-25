@@ -20,6 +20,9 @@ server signing secret; rotating that secret can invalidate in-flight retries,
 which should be reconciled by reloading. Operation IDs may be retried for 24
 hours; expired requests are rejected, not replayed as new writes.
 The server rechecks expiration after each read and before a transaction writes.
+`POST /apply` answers with the new revision. With `Prefer: return=representation` it also
+answers with the whole list as saved (`snapshot`, the same as `GET /snapshot`), so the page
+does not read it again; receipts never hold that list.
 
 The pilot requires MongoDB with transactions. Writes check that the account
 and team are still active and the person still belongs to the team, inside the
@@ -49,6 +52,9 @@ with the same operation from the open page. When a refresh fails temporarily,
 the open page keeps its draft in memory for the same server, account and team,
 marks the list as possibly out of date, and blocks writes until the next
 successful refresh. An access denial or scope change clears the draft and list.
+A write refused with 404 may mean either a task or list deleted on another device
+or an area no longer available, so the client reads the list again once: that read
+clears everything if access ended, and otherwise the draft stays with a message.
 Before offering offline edits, add
 an account-scoped, protected local store with a durable outbox; then verify
 restart, lost responses, reconciliation, logout and missing system protection.

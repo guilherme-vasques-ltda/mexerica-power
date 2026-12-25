@@ -25,12 +25,35 @@ mock.module('../api', () => ({
 }))
 mock.module('../components/agent/panel/composerDrafts', () => ({ claimComposerDrafts: () => {} }))
 mock.module('../lib/analytics', () => ({ identifyUser: () => {} }))
+let kept: string[] = []
+
+mock.module('../mexerica/meetings/meetingOwner', () => ({
+  returnKeptMeeting: async (id: string) => void kept.push(id),
+}))
+let putAway = true
+let reloads = 0
+
+mock.module('./leaveAccount', () => ({
+  reloadForNextAccount: async () => {
+    if (putAway) reloads += 1
+
+    return putAway
+  },
+}))
 
 const { enterAs } = await import('./startupAuth')
+const { setStorageAccount } = await import('./accountStorage')
 
-async function signIn(id: string) {
+function enter(id: string) {
   active = id
-  await enterAs({ id, name: id, username: id, email: id + '@example.test' })
+
+  return enterAs({ id, name: id, username: id, email: id + '@example.test' })
+}
+
+/** In a page of its own, as every account opens. */
+async function signIn(id: string) {
+  setStorageAccount(null)
+  await enter(id)
 }
 
 test('a second account in the same team lands on Bots even when the first left Tasks open', async () => {
@@ -41,4 +64,18 @@ test('a second account in the same team lands on Bots even when the first left T
   setSidebarMode('shared', 2)
   await signIn('alex')
   assert.equal(sidebarMode('shared', 1), 0, 'switching back should open Bots')
+})
+
+test('a page that showed somebody else reloads for the next person, and goes on for the same one', async () => {
+  await signIn('alex')
+  kept = []
+  assert.equal((await enter('alex')).status, 'authenticated')
+  assert.equal(reloads, 0)
+  assert.equal((await enter('sam')).status, 'anonymous')
+  assert.equal(reloads, 1)
+  assert.deepEqual(kept, ['alex'])
+  // A meeting that could not be put away never keeps the next person out.
+  putAway = false
+  assert.equal((await enter('sam')).status, 'authenticated')
+  assert.equal(reloads, 1)
 })

@@ -21,9 +21,11 @@ import { BotChatQuestion } from '../../components/channels/BotChatQuestions'
 import { PushedFiles } from '../../components/channels/ChannelFiles'
 import { useBotCredentials } from '../../components/channels/useBotCredentials'
 import { Button } from '../../components/ui/button'
+import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n'
 import { maySuggestAnswer } from '../../mexerica/berga/answer-suggestion'
 import { SuggestedAnswer } from '../../mexerica/berga/SuggestedAnswer'
+import { unconfirmedText } from '../../mexerica/confirmed-send/confirmedSend'
 import { QuestionExplain } from '../../mexerica/question-explain/QuestionExplain'
 
 import { AnswerFailure } from './AnswerFailure'
@@ -31,6 +33,7 @@ import { explainQuestion } from './dismissQuestion'
 import { KeyHint } from './KeyHint'
 import { QuestionSource } from './QuestionRail'
 import { SnoozeMenu } from './SnoozeMenu'
+import { unsentPlace } from './unsentAnswers'
 import { useAnswerFailure } from './useInbox'
 
 import type { DecisionAnswer } from '../../api/agent-chat-types'
@@ -77,7 +80,7 @@ export function DecisionCard({
   // Answered by selecting it in the asking conversation's credentials, with or without a Connect card.
   const connect = answeredBySelection(request)
   const credentials = useBotCredentials(teamId, connect && canManage ? sessionId : undefined)
-  const { part, typed } = botChatQuestion(request)
+  const { part, questions, typed } = botChatQuestion(request)
   const page = pageChoice(request, part.input, typed)
   const failure = useAnswerFailure(request.id)
   const [other, setOther] = useState(false)
@@ -170,6 +173,7 @@ export function DecisionCard({
                 questions={page.questions}
                 disabled={false}
                 typeable={typed}
+                unsent={unsentPlace(teamId, sessionId, questions[0])}
                 keyTitle={digitKeysLive ? digitKey : undefined}
                 keyAria={digitKeysLive ? digitKey : undefined}
                 onSubmit={onAnswer}
@@ -192,6 +196,11 @@ export function DecisionCard({
               teamId={teamId}
               credentials={credentials}
               onAnswer={(answer) => onAnswer(answer)}
+              onSendFailed={(reason) =>
+                reason === unconfirmedText()
+                  ? toast.error(reason)
+                  : toast.error(t('Could not send your answer'), reason)
+              }
               fullBody
             />
             {/* The conversation's own picker, as its composer has it: a personal

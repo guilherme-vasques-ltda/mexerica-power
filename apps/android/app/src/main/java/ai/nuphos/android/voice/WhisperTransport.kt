@@ -27,7 +27,7 @@ interface WhisperTransport {
 data class Transcript(val text: String, val language: String?)
 
 /** Messages are fixed client copy: never display a response body or echo credentials. */
-class VoiceFailure(val status: Int, val code: String? = null) : IOException(when (status) {
+class VoiceFailure(val status: Int, val code: String? = null, val canRetry: Boolean = passing(status, code)) : IOException(when (status) {
     401 -> Words(R.string.fixed_voice_expired)
     402 -> Words(R.string.fixed_voice_subscription)
     403 -> if (code == "ai_consent_required") Words(R.string.fixed_voice_consent)
@@ -37,7 +37,16 @@ class VoiceFailure(val status: Int, val code: String? = null) : IOException(when
     503 -> if (code == "voice_unavailable") Words(R.string.fixed_voice_unavailable_server)
         else Words(R.string.fixed_voice_transcribe_failed)
     else -> Words(R.string.fixed_voice_failed_connection)
-})
+}) {
+    companion object {
+        /**
+         * Whether the same recording may work on another try: no answer, or a busy or broken server or provider.
+         * A missing key, a plan or a recording that is too long would only be refused again.
+         */
+        fun passing(status: Int, code: String?): Boolean =
+            status == 0 || status == 408 || status == 429 || (status >= 500 && code != "voice_unavailable")
+    }
+}
 
 /** Nuphos owns the provider key; consent and account authentication stay on the normal client. */
 class NuphosWhisperTransport(

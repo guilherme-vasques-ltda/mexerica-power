@@ -113,6 +113,14 @@ export function isSessionRejected(e: unknown): boolean {
   return parseAtlasError(e).code === 'unauthorized'
 }
 
+/** No server put this failure in words: main gave it one of its own codes
+ *  (electron/mexerica/failure-text.ts). The request may have gone through all the same. */
+export function isUnanswered(e: unknown): boolean {
+  const { code } = parseAtlasError(e)
+
+  return code === 'server_unreachable' || code === 'request_failed'
+}
+
 /** The account has yet to accept the current Terms and Privacy Policy. The screen that asks for it
  *  covers the workspace (LegalConsentGate), so no toast or report repeats it. */
 export function isLegalConsentRequired(e: unknown): boolean {
@@ -173,3 +181,18 @@ export function isNetworkError(e: unknown): boolean {
     raw.includes('socket hang up')
   )
 }
+
+const failedChanges = new WeakSet<object>()
+
+/** Every failed mutation comes through here before its own `onError` (lib/query/client.ts). */
+export function noteFailedChange(e: unknown): void {
+  if (typeof e === 'object' && e) failedChanges.add(e)
+}
+
+/** A change somebody made got no answer: they always hear it, where a read would stay quiet. */
+export const isUnansweredChange = (e: unknown): boolean =>
+  typeof e === 'object' &&
+  e !== null &&
+  failedChanges.has(e) &&
+  isNetworkError(e) &&
+  !isAccountGone(e)

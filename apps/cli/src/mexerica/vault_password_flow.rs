@@ -24,7 +24,7 @@ use super::vault_password::{
     random_nonce, random_recovery_key, seal_vault_key, strong_enough, Kdf, Kind, SealBinding, VaultKey,
     MIN_PASSWORD_LENGTH, STRENGTH_LABELS,
 };
-use super::vault_password_sync::{sync_wraps, trust_endorsed, Synced};
+use super::vault_password_sync::{rewrap, some_unread, sync_wraps, trust_endorsed, Synced};
 use crate::api::{Api, ApiError};
 use crate::cli::Ctx;
 use crate::vault::{fingerprint, forget_device, load_device, save_device, Device, PrivateKey};
@@ -69,6 +69,22 @@ pub(crate) struct ListedWrap {
     pub(crate) stale: bool,
 }
 
+/// One wrap at the revision it was read at.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+pub(crate) struct WrapRef {
+    pub(crate) target: String,
+    #[serde(rename = "ref")]
+    pub(crate) reference: String,
+    pub(crate) revision: String,
+}
+
+/// The old Vault key's wraps, as they go with a new one; `unopened` are the ones the old key does not open.
+#[derive(Debug, Default)]
+pub(crate) struct OldWraps {
+    pub(crate) wraps: Vec<Wrap>,
+    pub(crate) unopened: Vec<WrapRef>,
+}
+
 /// The Vault key kept on this device, with the public half it was kept for.
 pub(crate) struct Kept {
     pub(crate) public_key: String,
@@ -85,6 +101,8 @@ pub(crate) trait Host {
     fn trusted(&self) -> Result<HashSet<String>>;
     fn trust(&self, print: &str, device_id: &str) -> Result<()>;
     async fn available(&self) -> bool;
+    /// Whether the server takes the old wraps in the same write as a new Vault key.
+    async fn takes_wraps(&self) -> bool;
     async fn devices(&self) -> Result<Vec<Value>>;
     async fn record(&self) -> Result<Option<Record>>;
     async fn put(&self, write: &Value) -> Result<Record>;
@@ -190,8 +208,27 @@ pub(crate) async fn status<H: Host>(h: &H) -> Result<(Status, Option<(Record, Va
     Ok((status, record.zip(key)))
 }
 
+/// What a new Vault key takes over from `old`, so nothing only the old one opens is left behind, read here
+/// or not. A server that takes no wraps with the key drops the old ones: there a pass runs first, and no
+/// new key is made while the old one opens something not read here.
+async fn old_wraps<H: Host>(h: &H, record: &Record, old: &VaultKey, new: &VaultKey) -> Result<Option<OldWraps>> {
+    if h.takes_wraps().await {
+        return Ok(Some(rewrap(&h.wraps().await?, h.user_id(), old, new)?));
+    }
+    sync_now(h, record, old).await?;
+    let live: Vec<ListedWrap> = h.wraps().await?.into_iter().filter(|one| !one.stale).collect();
+    let open = rewrap(&live, h.user_id(), old, new)?.wraps;
+    if !open.is_empty() && some_unread(h, &own(h)?.0.id, &open).await? {
+        return Err(fail(
+            "Some items in your vault have not reached this computer yet, so the password was not changed. Try again in a few minutes, or change it on a device that opens them.",
+        ));
+    }
+    Ok(None)
+}
+
 /// Creates the password, or changes it from a device that holds the Vault key. `fresh` makes a new
-/// Vault key: someone who saw the old password and its seal no longer opens anything new.
+/// Vault key: someone who saw the old password and its seal no longer opens anything new, and
+/// the new password opens all the old one did.
 /// Returns whether a password was there before.
 pub(crate) async fn create<H: Host>(h: &H, kind: Kind, secret: &str, fresh: bool) -> Result<bool> {
     if let Err(text) = check_secret(kind, secret) {
@@ -204,9 +241,9 @@ pub(crate) async fn create<H: Host>(h: &H, kind: Kind, secret: &str, fresh: bool
     if record.is_some() && kept.is_none() {
         return Err(fail("Type the current vault password on this computer first."));
     }
-    let key = match kept {
-        Some(kept) if !fresh => kept,
-        _ => VaultKey::generate()?,
+    let (key, old) = match kept {
+        Some(kept) if !fresh => (kept, None),
+        kept => (VaultKey::generate()?, kept),
     };
     let public_key = key.public_b64();
     let kdf = default_kdf();
@@ -238,17 +275,23 @@ pub(crate) async fn create<H: Host>(h: &H, kind: Kind, secret: &str, fresh: bool
         .iter()
         .map(|(id, their)| json!({ "deviceId": id, "mac": endorsement_mac(&key, &user, id, their) }))
         .collect();
-    let stored = h
-        .put(&json!({
-            "kind": kind,
-            "kdf": kdf,
-            "salt": salt,
-            "publicKey": public_key,
-            "sealed": sealed,
-            "previous": record.as_ref().map(|r| r.id.clone()),
-            "endorsements": endorsements,
-        }))
-        .await?;
+    let mut write = json!({
+        "kind": kind,
+        "kdf": kdf,
+        "salt": salt,
+        "publicKey": public_key,
+        "sealed": sealed,
+        "previous": record.as_ref().map(|r| r.id.clone()),
+        "endorsements": endorsements,
+    });
+    if let (Some(record), Some(old)) = (&record, &old) {
+        // Sent only to a server that takes them: an older one refuses a field it does not know.
+        if let Some(taken) = old_wraps(h, record, old, &key).await? {
+            write["wraps"] = json!(taken.wraps);
+            write["unopened"] = json!(taken.unopened);
+        }
+    }
+    let stored = h.put(&write).await?;
     if stored.public_key != public_key {
         return Err(mismatch());
     }
@@ -342,6 +385,14 @@ impl Live<'_> {
         &self.ctx.api
     }
 
+    async fn offers(&self, capability: &str) -> bool {
+        self.api()
+            .call(Method::GET, "/mexerica-vault/capabilities", &[], None)
+            .await
+            .map(|caps| caps[capability] == 1)
+            .unwrap_or(false)
+    }
+
     async fn prove_holder(&self) -> Result<()> {
         let (device, _) = own(self)?;
         let challenge = self
@@ -393,11 +444,11 @@ impl Host for Live<'_> {
     }
 
     async fn available(&self) -> bool {
-        self.api()
-            .call(Method::GET, "/mexerica-vault/capabilities", &[], None)
-            .await
-            .map(|caps| caps["vaultPassword"] == 1)
-            .unwrap_or(false)
+        self.offers("vaultPassword").await
+    }
+
+    async fn takes_wraps(&self) -> bool {
+        self.offers("vaultPasswordWraps").await
     }
 
     async fn devices(&self) -> Result<Vec<Value>> {
@@ -432,7 +483,8 @@ impl Host for Live<'_> {
 
     async fn wraps(&self) -> Result<Vec<ListedWrap>> {
         let found = self.api().call(Method::GET, &format!("{BASE}/wraps"), &[], None).await?;
-        Ok(serde_json::from_value(found["wraps"].clone()).unwrap_or_default())
+        // An answer that does not read is an error, never an empty list: a new Vault key takes these over.
+        Ok(serde_json::from_value(found["wraps"].clone())?)
     }
 
     async fn put_wraps(&self, public_key: &str, wraps: &[Wrap]) -> Result<()> {

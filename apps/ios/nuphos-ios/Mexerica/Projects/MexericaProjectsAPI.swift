@@ -6,12 +6,22 @@ enum MexericaProjectsAPI {
         route.isEmpty ? "teams/\(teamId)/mexerica-projects" : "teams/\(teamId)/mexerica-projects/\(route)"
     }
 
-    /// What the server announces; nothing on any failure, as an older server has no route.
-    static func capabilities(token: String, teamId: String) async -> MexericaProjectsCapabilities {
-        guard let data = try? await AgentChatAPI.send(
-            "GET", path(teamId, "capabilities"), token: token, body: JSONValue?.none, timeout: 10
-        ) else { return .none }
-        return MexericaProjectsCapabilities(data: data)
+    /// What the server announces: nothing when it refuses, or has no route (404), as an older one. Throws only when it did
+    /// not answer, which says nothing about the person's projects.
+    static func capabilities(token: String, teamId: String) async throws -> MexericaProjectsCapabilities {
+        do {
+            return MexericaProjectsCapabilities(data: try await AgentChatAPI.send(
+                "GET", path(teamId, "capabilities"), token: token, body: JSONValue?.none, timeout: 10))
+        } catch let error where unanswered(error) {
+            throw error
+        } catch {
+            return .none
+        }
+    }
+
+    private static func unanswered(_ error: Error) -> Bool {
+        if case AgentChatAPI.Conflict.other(_, _, let status) = error { return status >= 500 || status == 408 || status == 429 }
+        return error is URLError || error is CancellationError
     }
 
     static func list(token: String, teamId: String) async throws -> [MexericaProject] {

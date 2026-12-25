@@ -67,7 +67,7 @@ export function GrafanaDashboardListView({ target, filter, onSelect, onCount }: 
   const { onRowContextMenu, menu } = useLinkOnlyRowMenu(getRowLink)
 
   if (!items && error) {
-    return <CenteredError message={error.message} />
+    return <CenteredError message={error.message} surface="grafana_dashboard_list_error" />
   }
 
   if (!items) {
