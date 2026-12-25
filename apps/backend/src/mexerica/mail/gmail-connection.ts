@@ -106,7 +106,7 @@ export function createGmailConnection(
     timeoutMs: number,
   ) {
     // Switched off for the team or the person. A switch on one connection of Connectors is not about this one.
-    if (await gmailSuspended({ teamId: row.teamId, userId: row.ownerUserId }, operation))
+    if (await suspended({ teamId: row.teamId, userId: row.ownerUserId }, operation))
       throw mailErrors.gmailOff()
     const access = accessFor(what)
     const token = await tokenFor(row, access, deps)

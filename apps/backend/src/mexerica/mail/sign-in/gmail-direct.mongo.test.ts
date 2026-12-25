@@ -603,6 +603,7 @@ describe('Gmail switched off by the plugin platform', () => {
     )
     expect(await codeOf(service.folders(scope, id))).toBe('mail_gmail_off')
     expect(await codeOf(send(draft))).toBe('mail_gmail_off')
+    expect(await service.accounts(scope)).toMatchObject([{ id, status: 'connected', off: true }])
     expect(google.state.urls).toEqual([])
     expect(await service.drafts(scope)).toMatchObject([{ id: draft.id, state: 'draft' }])
 
@@ -638,6 +639,7 @@ describe('Gmail switched off by the plugin platform', () => {
     const { id } = await signIn(scope)
 
     await switchOff('channel', insertedId.toHexString())
+    expect((await service.accounts(scope))[0]).not.toHaveProperty('off')
     expect(await codeOf(service.folders(scope, id))).toBe('ok')
     await service.leaveSignIn(scope, id)
     expect(await codeOf(service.folders(scope, id))).toBe('mail_gmail_off')

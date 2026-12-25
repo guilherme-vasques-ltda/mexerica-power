@@ -159,9 +159,7 @@ function AccountCard({ scope, account }: { scope: MailScope; account: MailAccoun
         <SignIn key={account.direct?.join()} scope={scope} account={account} />
       )}
       <div className="flex flex-wrap gap-2">
-        {refusal && refusal !== 'mail_sign_in_again' && (
-          <OpenConnectors teamId={scope.teamId} />
-        )}
+        {refusal && refusal !== 'mail_sign_in_again' && <OpenConnectors teamId={scope.teamId} />}
         {canSignIn && !signingIn && !(lost && account.direct) && account.direct?.length !== 3 && (
           <Button size="sm" variant="ghost" onClick={() => setSigningIn(true)}>
             {account.direct ? t('Allow more') : t('Sign in with Google')}

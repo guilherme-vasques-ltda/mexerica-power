@@ -84,6 +84,8 @@ type Server = {
   features?: string[]
   folders?: MailFolder[]
   signIn?: string[]
+  /** Why every read of a mailbox is refused. */
+  refuse?: string
   /** Accounts that refuse every search. */
   noSearch?: string[]
 }
@@ -150,6 +152,8 @@ function answer(op: MailOp): unknown {
 
       return { account: server.accounts[0] }
     case 'folders':
+      if (server.refuse) throw buildAtlasError('No', server.refuse)
+
       return {
         folders: server.folders ?? [{ path: 'INBOX', name: 'INBOX', role: 'inbox', unread: 0 }],
       }
@@ -583,6 +587,41 @@ test('an account signed in to can allow more, sign in again or go back to Connec
   await click(await button('Use the Connectors connection'))
   await until(() => text().includes('Connect it again in Connectors.'))
   assert.ok(ops.some((op) => op.kind === 'leaveSignIn' && op.accountId === 'g'))
+})
+
+test('a sign-in Google refuses while reading says so, and signing in again shows the mail', async () => {
+  const direct: MailAccount = {
+    ...account('g', 'ana@gmail.com'),
+    provider: 'gmail',
+    direct: ['read'],
+  }
+
+  server.signIn = ['gmail']
+  server.gmail = []
+  server.accounts = [direct]
+  server.messages.g = []
+  server.refuse = 'mail_sign_in_again'
+  await render()
+  await until(() => text().includes('Google no longer accepts this sign-in.'))
+  assert.equal(text().includes('Connectors'), false)
+  server.refuse = undefined
+  await come({ userId: 'ana', teamId: 'team', account: direct })
+  await until(() => text().includes('No messages here.'))
+})
+
+test('a direct Gmail turned off for the person offers no sign-in until it is on', async () => {
+  server.signIn = ['gmail']
+  server.gmail = []
+  server.accounts = [
+    { ...account('g', 'ana@gmail.com'), provider: 'gmail', direct: ['read'], off: true },
+  ]
+  await render()
+  await click(await button('Accounts'))
+  await until(() => text().includes('Gmail is turned off for you in this team.'))
+  assert.equal(
+    all('button').some((item) => item.textContent === 'Allow more'),
+    false,
+  )
 })
 
 test('an older server offers no sign-in with Google', async () => {
