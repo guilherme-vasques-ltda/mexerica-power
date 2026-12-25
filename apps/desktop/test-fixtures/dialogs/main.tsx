@@ -79,6 +79,7 @@ const { WorktreeActions } = await import('../../src/mexerica/project-workspaces/
 const { PanelEditorModal } = await import('../../src/dashboards/PanelEditorModal')
 const { AlertModal } = await import('../../src/dashboards/AlertModal')
 const { AvatarCropDialog } = await import('../../src/views/settings/AvatarCropDialog')
+const { ContactDialog } = await import('../../src/mexerica/contact/ContactDialog')
 const { worktree, worktreeStatus, projectWorkspace } = await import('./workspace-data')
 const { Creation, SetPills } = await import('./workspace-fixtures')
 
@@ -210,6 +211,7 @@ const entries: Record<string, ReactNode> = {
       onContinue={noop}
     />
   ),
+  contact: <ContactDialog onClose={noop} />,
   'powered-by-instabox': <PoweredByInstaBox onOpen={noop} />,
   'worktree-actions': (
     <WorktreeActions

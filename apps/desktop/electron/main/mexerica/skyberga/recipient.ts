@@ -123,7 +123,7 @@ export function afterStep({ at, waiting }: Drafts, step: WorkStep): Drafts {
   if (direct?.action === 'open_url')
     return { at: PAGE, waiting: new Set([...waiting].filter((place) => place !== PAGE)) }
   if (isDraft(step)) return { at, waiting: new Set([...waiting, at]) }
-  if (!step.ends) return { at, waiting }
+  if (!step.ends || (direct?.action === 'keys' && step.ends === 'delete')) return { at, waiting }
 
   return { at, waiting: new Set([...waiting].filter((place) => place !== at && place !== null)) }
 }
