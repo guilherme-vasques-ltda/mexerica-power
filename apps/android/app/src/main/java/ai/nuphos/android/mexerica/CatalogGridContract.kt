@@ -88,6 +88,13 @@ object CatalogGridContract {
 
     fun nativeKeyOf(slug: String): String? = NATIVE[slug]
 
+    /** Services reached through Mexerica Plugins that an official connector of the same product replaces. */
+    private val OVER_PLUGINS = setOf("trello", "confluence")
+
+    /** Those whose official connector the server offers now: only then does the older row or card leave the list. */
+    fun replacedByOfficial(official: List<ai.nuphos.android.mexerica.officialmcp.OfficialMcpProvider>): Set<String> =
+        official.filter { it.available && it.id in OVER_PLUGINS }.mapTo(HashSet()) { it.id }
+
     /** Where a service sits; null sends it to "More services". */
     fun categoryOf(slug: String): String? = CATEGORY_OF[slug] ?: NATIVE[slug]?.let { ConnectorCatalog.named(it)?.category }
 
@@ -109,7 +116,7 @@ object CatalogGridContract {
      * service the member has accounts on (a native or project one included, so they stay manageable), each listed once.
      */
     fun cards(services: List<CatalogEntry>, connections: List<CatalogConnection>, query: String, categories: Collection<String>,
-               known: Map<String, String?> = emptyMap()): List<CatalogCard> {
+               known: Map<String, String?> = emptyMap(), replaced: Set<String> = emptySet()): List<CatalogCard> {
         val accounts = connections.groupBy { it.toolkit }
         val logos = known + services.filter { it.logoUrl != null }.associate { it.slug to it.logoUrl }
         val filed = services.mapNotNull { entry -> serverCategoryOf(entry.category)?.let { entry.slug to it } }.toMap()
@@ -119,16 +126,25 @@ object CatalogGridContract {
             return CatalogCard(slug, native?.let { ConnectorCatalog.named(it)?.title } ?: name, logos[slug], category, native, accounts[slug].orEmpty())
         }
         val listed = services
-            .filter { !ChatConnectContract.isQueryCard(it.slug) && nativeKeyOf(it.slug) == null && CatalogScreenContract.canConnect(it) }
+            .filter { !ChatConnectContract.isQueryCard(it.slug) && nativeKeyOf(it.slug) == null && it.slug !in replaced && CatalogScreenContract.canConnect(it) }
             .distinctBy { it.slug }
             .map { card(it.slug, it.name) }
         val shown = listed.mapTo(HashSet()) { it.slug }
-        val connectedOnly = accounts.filterKeys { it !in shown }.entries.groupBy { nativeKeyOf(it.key) ?: it.key }.map { (key, group) ->
+        val connectedOnly = accounts.filterKeys { it !in shown && it !in replaced }.entries.groupBy { nativeKeyOf(it.key) ?: it.key }.map { (key, group) ->
             val main = group.firstOrNull { it.key == key } ?: group.first()
             card(main.key, main.value.first().serviceName).copy(accounts = group.flatMap { it.value })
         }
         return (listed + connectedOnly).filter { matches(query, it.name, it.slug) }.sortedBy { it.name.lowercase() }
     }
+
+    /** The catalog cards that gave their place to an official connector, with the accounts its card now leads to. */
+    fun older(connections: List<CatalogConnection>, replaced: Set<String>, categories: Collection<String>,
+              known: Map<String, String?> = emptyMap()): List<CatalogCard> =
+        cards(emptyList(), connections.filter { it.toolkit in replaced }, "", categories, known)
+
+    /** The official cards, each holding the accounts of the catalog card it stands for. */
+    fun withOlder(official: List<CatalogCard>, older: List<CatalogCard>): List<CatalogCard> =
+        official.map { card -> older.firstOrNull { it.slug == card.official?.id }?.let { card.copy(accounts = it.accounts) } ?: card }
 
     /** The services with accounts whose catalog entry the screen has not read yet. */
     fun unknown(cards: List<CatalogCard>, known: Set<String>): List<String> = cards.map { it.slug }.filter { it !in known }.distinct()

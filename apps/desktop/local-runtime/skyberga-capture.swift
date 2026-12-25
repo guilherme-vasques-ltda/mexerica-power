@@ -119,6 +119,8 @@ private func capture(_ request: Request) async throws -> Data {
     let filter = SCContentFilter(desktopIndependentWindow: window)
     let config = SCStreamConfiguration()
     config.showsCursor = false
+    // Without it, a window on a screen that is not Retina fills only a corner of the picture.
+    config.scalesToFit = true
     config.ignoreShadowsSingleWindow = true
     let scale = min(2, 4096 / max(frame.width, frame.height))
     config.width = max(1, Int((frame.width * scale).rounded()))

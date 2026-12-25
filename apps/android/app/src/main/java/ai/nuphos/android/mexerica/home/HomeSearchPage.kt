@@ -3,11 +3,14 @@ package ai.nuphos.android.mexerica.home
 import ai.nuphos.android.R
 import ai.nuphos.android.mexerica.messagesearch.MessageHit
 import ai.nuphos.android.mexerica.messagesearch.MessageSearchState
+import ai.nuphos.android.mexerica.projects.ServerProject
 import ai.nuphos.android.model.AgentConversation
 import ai.nuphos.android.model.HistoryTime
 import ai.nuphos.android.session.BotQuestion
 import ai.nuphos.android.session.OpenQuestions
+import ai.nuphos.android.ui.chats.ChatIcon
 import ai.nuphos.android.ui.components.AgentAvatar
+import ai.nuphos.android.ui.theme.IosColor
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -35,6 +38,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -70,7 +74,6 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.CancellationException
@@ -83,6 +86,9 @@ class SearchActions(
     val openTask: (AgentConversation) -> Unit,
     val openInbox: (BotQuestion) -> Unit,
     val openMessage: (MessageHit) -> Unit,
+    val openProject: (ServerProject) -> Unit = {},
+    /** Opens Berga with this in the composer, for the person to send. */
+    val askBerga: (String) -> Unit = {},
 )
 
 private sealed interface TaskResults {
@@ -93,12 +99,13 @@ private sealed interface TaskResults {
 }
 
 /**
- * The Search tab (MEP-413): one field for Bots, Tasks and Inbox questions, with filters and the recent searches.
- * Bots and questions are matched here, without accents or case; Tasks through the conversation listing's `search`, and
+ * The Search tab (MEP-413): one field for Bots, jobs, projects, messages, Inbox questions and the app's own areas, with
+ * filters; with nothing typed, the recent searches and conversations. What finds nothing can go to Berga.
+ * Bots, projects, areas and questions are matched here, without accents or case; Tasks through the conversation listing's `search`, and
  * messages through the server's own search, which only looks where the person can read (MEP-1743).
  */
 @Composable
-fun MexericaSearchPage(home: MexericaHome, bots: List<AgentConversation>, inbox: OpenQuestions?, actions: SearchActions, modifier: Modifier = Modifier) {
+fun MexericaSearchPage(home: MexericaHome, bots: List<AgentConversation>, inbox: OpenQuestions?, areas: AccountActions?, actions: SearchActions, modifier: Modifier = Modifier) {
     BackHandler { home.searchOpen = false }
     val context = LocalContext.current
     val recents = remember(context) { RecentSearches(context) }
@@ -129,21 +136,34 @@ fun MexericaSearchPage(home: MexericaHome, bots: List<AgentConversation>, inbox:
     val sections = home.sections?.takeIf { home.sectionsReady }?.sections.orEmpty()
     val botHits = if (q.isEmpty()) emptyList() else bots.filter { SearchText.matches(q, MexericaHome.rowTitle(it), it.previewLine) }
     val questionHits = if (q.isEmpty()) emptyList() else inbox?.waiting.orEmpty().filter { SearchText.matches(q, it.request.question, it.sourceTitle) }
+    val projectsOffered = home.projects?.supported == true
+    val projectHits = if (q.isEmpty() || !projectsOffered) emptyList()
+        else home.projects?.projects.orEmpty().filter { p -> SearchText.matches(q, p.name, *p.repos.map { it.fullName }.toTypedArray()) }
+    val areaHits = if (q.isEmpty() || areas == null) emptyList() else areaGroups(areas).flatten().filter { SearchText.matches(q, it.label) }
     Column(modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface).statusBarsPadding().testTag("mexerica-search")) {
         SearchField(query, { query = it }, focus, messages.available) { if (q.isNotEmpty()) { remember(q); keyboard?.hide() } }
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 6.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            SearchFilter.entries.filter { it != SearchFilter.Messages || messages.available }.forEach { f -> Chip(filterLabel(f), filter == f) { filter = f } }
+            SearchFilter.entries.filter { (it != SearchFilter.Messages || messages.available) && (it != SearchFilter.Projects || projectsOffered) }.forEach { f -> Chip(filterLabel(f), filter == f) { filter = f } }
         }
         LazyColumn(Modifier.fillMaxSize()) {
             if (q.isEmpty()) {
                 if (recent.isNotEmpty()) item { GroupTitle(stringResource(R.string.mexerica_home_recent), null) }
                 items(recent, key = { "recent:$it" }) { text ->
-                    Row(Modifier.fillMaxWidth().heightIn(min = 52.dp).clickable { query = text; remember(text) }.padding(horizontal = 16.dp),
+                    Row(Modifier.fillMaxWidth().heightIn(min = 52.dp).clickable { query = text; remember(text) }.padding(start = 16.dp, end = 4.dp),
                         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                         Glyph(R.drawable.mexerica_home_clock, 34)
-                        Text(text, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(text, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        IconButton(onClick = { recent = recents.remove(text) }) {
+                            Icon(painterResource(R.drawable.mexerica_home_x), stringResource(R.string.mexerica_look_remove, text), Modifier.size(18.dp),
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
                     }
+                }
+                if (bots.isNotEmpty()) item(key = "latest") { GroupTitle(stringResource(R.string.mexerica_look_recent), null) }
+                items(bots.take(4), key = { "latest:${it.sessionId}" }) { row ->
+                    ResultRow(leading = { RowFace(row) }, title = AnnotatedString(MexericaHome.rowTitle(row)),
+                        subtitle = AnnotatedString(row.previewLine.orEmpty()), tag = "search-latest:${row.sessionId}") { actions.openBot(row) }
                 }
                 return@LazyColumn
             }
@@ -153,7 +173,7 @@ fun MexericaSearchPage(home: MexericaHome, bots: List<AgentConversation>, inbox:
                 group(this, R.string.shell_page_bots, botHits, { "bot:${it.sessionId}" }) { row ->
                     val section = sections.firstOrNull { s -> BotSections.ids(row).any { it in s.sessionIds } }
                     ResultRow(
-                        leading = { AgentAvatar(row.sessionId, row.agentRuntime, 40.dp) },
+                        leading = { RowFace(row) },
                         title = highlight(MexericaHome.rowTitle(row), q),
                         subtitle = buildAnnotatedString {
                             section?.let { append(it.name); append(" · ") }
@@ -177,6 +197,23 @@ fun MexericaSearchPage(home: MexericaHome, bots: List<AgentConversation>, inbox:
                     } }
                 TaskResults.Idle -> Unit
             }
+            if (filter == SearchFilter.All || filter == SearchFilter.Projects) {
+                shown += projectHits.size
+                group(this, R.string.mexerica_projects_title, projectHits, { "project:${it.id}" }) { project ->
+                    ResultRow(leading = { Glyph(R.drawable.dock_lucide_folder, 40) }, title = highlight(project.name, q),
+                        subtitle = AnnotatedString(project.repos.joinToString(" · ") { it.fullName }), tag = "search-project:${project.id}") {
+                        remember(q); actions.openProject(project)
+                    }
+                }
+            }
+            if (filter == SearchFilter.All) {
+                shown += areaHits.size
+                group(this, R.string.mexerica_look_areas, areaHits, { "area:${it.tag}" }) { area ->
+                    ResultRow(leading = { Glyph(area.icon, 40) }, title = highlight(area.label, q), subtitle = null, tag = "search-area:${area.tag}") {
+                        remember(q); keyboard?.hide(); area.open()
+                    }
+                }
+            }
             if (filter == SearchFilter.All || filter == SearchFilter.Inbox) {
                 shown += questionHits.size
                 group(this, R.string.shell_page_inbox, questionHits, { "question:${it.id}" }) { question ->
@@ -190,8 +227,8 @@ fun MexericaSearchPage(home: MexericaHome, bots: List<AgentConversation>, inbox:
                     remember(q); keyboard?.hide(); actions.openMessage(hit)
                 }
             }
-            if (shown == 0) item { Empty(q, messages.available) }
-            if (messages.available && messages.indexing && filter != SearchFilter.Bots && filter != SearchFilter.Tasks && filter != SearchFilter.Inbox) item {
+            if (shown == 0) item { Empty(q, messages.available, if (home.berga.enabled) ({ keyboard?.hide(); actions.askBerga(q) }) else null) }
+            if (messages.available && messages.indexing && (filter == SearchFilter.All || filter == SearchFilter.Messages)) item {
                 Text(stringResource(R.string.mexerica_search_indexing), Modifier.padding(16.dp),
                     style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
@@ -237,7 +274,7 @@ private fun Retry(retry: () -> Unit) {
 
 @Composable
 private fun MessageRow(hit: MessageHit, onClick: () -> Unit) {
-    val mark = SpanStyle(fontWeight = FontWeight.SemiBold, textDecoration = TextDecoration.Underline, color = MaterialTheme.colorScheme.onSurface)
+    val mark = SpanStyle(fontWeight = FontWeight.SemiBold, color = IosColor.link)
     val text = buildAnnotatedString {
         hit.senderName?.let { append(it); append(": ") }
         hit.fileName?.takeIf { it !in hit.snippet }?.let { append(it); append(" · ") }
@@ -261,18 +298,18 @@ private fun filterLabel(filter: SearchFilter): String = stringResource(when (fil
     SearchFilter.All -> R.string.mexerica_home_filter_all
     SearchFilter.Bots -> R.string.shell_page_bots
     SearchFilter.Tasks -> R.string.page_agent
+    SearchFilter.Projects -> R.string.mexerica_projects_title
     SearchFilter.Inbox -> R.string.shell_page_inbox
     SearchFilter.Messages -> R.string.mexerica_home_filter_messages
 })
 
-/** [text] with the part that matches [query] underlined and bold. */
+/** [text] with the part that matches [query] in the link colour and bold. */
 @Composable
 internal fun highlight(text: String, query: String): AnnotatedString {
     val range = SearchText.match(text, query) ?: return AnnotatedString(text)
     return buildAnnotatedString {
         append(text)
-        addStyle(SpanStyle(fontWeight = FontWeight.SemiBold, textDecoration = TextDecoration.Underline,
-            color = MaterialTheme.colorScheme.onSurface), range.first, range.last + 1)
+        addStyle(SpanStyle(fontWeight = FontWeight.SemiBold, color = IosColor.link), range.first, range.last + 1)
     }
 }
 
@@ -302,18 +339,25 @@ private fun SearchField(value: String, onChange: (String) -> Unit, focus: FocusR
     }
 }
 
+/** The face a row of the Bots list wears: a conversation's members, or the Bot itself. */
+@Composable
+private fun RowFace(row: AgentConversation) {
+    if (row.isChannel) ChatIcon(row.faces.orEmpty(), MexericaHome.rowTitle(row), 40.dp, row.groupPhoto)
+    else AgentAvatar(row.sessionId, row.agentRuntime, 40.dp)
+}
+
 @Composable
 internal fun Chip(label: String, selected: Boolean, onClick: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     Box(
-        Modifier.heightIn(min = 44.dp).clip(RoundedCornerShape(14.dp))
-            .background(if (selected) colors.onSurface else colors.surface)
-            .border(1.dp, if (selected) colors.onSurface else colors.onSurface.copy(alpha = 0.12f), RoundedCornerShape(14.dp))
+        Modifier.heightIn(min = 44.dp).clip(CircleShape)
+            .background(if (selected) colors.primary else colors.surface)
+            .border(1.dp, if (selected) colors.primary else colors.onSurface.copy(alpha = 0.12f), CircleShape)
             .clickable(role = Role.Tab, onClick = onClick).semantics { this.selected = selected }
             .padding(horizontal = 16.dp),
         contentAlignment = Alignment.Center,
     ) {
-        Text(label, color = if (selected) colors.surface else colors.onSurface, style = MaterialTheme.typography.bodyLarge, maxLines = 1)
+        Text(label, color = if (selected) colors.onPrimary else colors.onSurface, style = MaterialTheme.typography.bodyLarge, maxLines = 1)
     }
 }
 
@@ -355,12 +399,15 @@ private fun Skeleton(fraction: Float) {
 }
 
 @Composable
-private fun Empty(query: String, messages: Boolean) {
+private fun Empty(query: String, messages: Boolean, askBerga: (() -> Unit)?) {
     Column(Modifier.fillMaxWidth().padding(horizontal = 32.dp, vertical = 48.dp).testTag("mexerica-search-empty"),
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Icon(painterResource(R.drawable.mexerica_home_search), null, Modifier.size(32.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
         Text(stringResource(R.string.mexerica_home_nothing), style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
         Text(stringResource(if (messages) R.string.mexerica_home_nothing_body_messages else R.string.mexerica_home_nothing_body, query), style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
+        if (askBerga != null) Button(onClick = askBerga, modifier = Modifier.heightIn(min = 48.dp).testTag("search-berga")) {
+            Text(stringResource(R.string.mexerica_look_ask_berga))
+        }
     }
 }

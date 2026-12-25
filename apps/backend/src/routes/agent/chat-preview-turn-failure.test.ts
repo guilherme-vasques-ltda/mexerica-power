@@ -136,6 +136,7 @@ test('runtime failures persist partial work and close dangling tools instead of 
 
     expect(messages.map((message) => message.role)).toEqual(['user', 'assistant'])
     expect(messages.at(-1)!.parts).toEqual([
+      expect.objectContaining({ type: 'data-mexerica-proof' }),
       expect.objectContaining({ type: 'text', text: 'Saved the first change.' }),
       expect.objectContaining({
         toolCallId: 'saved',

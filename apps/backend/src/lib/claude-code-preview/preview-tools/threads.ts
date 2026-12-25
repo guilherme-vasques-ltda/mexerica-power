@@ -1,3 +1,4 @@
+/* eslint-disable max-lines -- the origin's file plus the Mexerica changes */
 import { z } from 'zod'
 
 import {
@@ -9,6 +10,7 @@ import {
   updateThread,
 } from '@/lib/agent/thread-bridge'
 import { stopAgentThread } from '@/lib/agent/thread-stop'
+import { threadShareGate } from '@/mexerica/reserved-bots/threads'
 
 import { MODEL_ID_HINT } from '@/lib/mcp/model-id-hint'
 import { toolError, toolResult } from '@/lib/mcp/protocol'
@@ -243,9 +245,13 @@ export function threadToolModule(
           const parsed = send.safeParse(args)
 
           if (!parsed.success) return toolError(parsed.error.message)
+          // Mexerica (MEP-1574): a reserved Bot sends outside only what its owner approves.
+          const gate = await threadShareGate(ctx, parsed.data.threadId, parsed.data.prompt)
+
+          if ('refusal' in gate) return toolError(gate.refusal)
 
           return presentedByRuntime(publish, ctx, 'send_message_to_thread', parsed.data, () =>
-            sendAgentThreadMessage(ctx, parsed.data.threadId, parsed.data.prompt),
+            sendAgentThreadMessage(ctx, parsed.data.threadId, parsed.data.prompt, gate.approved),
           )
         },
         archive_thread: async (args) => {

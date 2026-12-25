@@ -9,6 +9,7 @@ import { AppError } from '@/lib/errors'
 import { getTeamMembership } from '@/lib/identity'
 import { isTeamIdShape } from '@/lib/team-id'
 import { opensAsBot } from '@/mexerica/berga/guard'
+import { callerMayReach } from '@/mexerica/reserved-bots/caller'
 import { readTeamIdCandidate, resolveVerifiedTeamId } from '@/routes/agent/team-scope'
 
 import { botSpace, ensureSpace } from './files'
@@ -47,7 +48,10 @@ export const teamOf = (c: Ctx) => resolveVerifiedTeamId(c, readTeamIdCandidate(c
 async function readable(c: Ctx) {
   const userId = c.get('userId')
   const teamId = await teamOf(c)
-  const conversation = await getReadableConversation(c.req.param('sessionId') ?? '', userId, teamId)
+  const sessionId = c.req.param('sessionId') ?? ''
+  // Mexerica (MEP-1574): an agent's token opens nothing inside another Bot's reserved boundary.
+  const hidden = !(await callerMayReach(c, sessionId))
+  const conversation = hidden ? null : await getReadableConversation(sessionId, userId, teamId)
 
   return { userId, conversation }
 }

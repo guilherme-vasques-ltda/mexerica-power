@@ -12,7 +12,9 @@ export const playbackRate = 24_000
 export const maxAudioBytes = 32_000
 export const maxFrameBytes = 384 * 1024
 
-export type ToolCall = { id: string; tool: LiveToolV15; input: unknown }
+/** Hands the request to the Bot. It acts on nothing by itself, so no route of the contract has it. */
+export const ASK_BOT = 'ask_bot' as const
+export type ToolCall = { id: string; tool: LiveToolV15 | typeof ASK_BOT; input: unknown }
 export type Speaker = 'user' | 'model'
 /** Why a tool did not run, in words the model can turn into a plain sentence for the person. */
 export const TOOL_REFUSALS = Object.freeze([
@@ -54,6 +56,8 @@ export type LiveTransport = {
   directAudio?: { activate(): void }
   audio(bytes: Uint8Array): boolean
   frame(bytes: Uint8Array): boolean
+  /** Text for the model to answer aloud. Only on providers that can act. */
+  tell?(text: string): boolean
   mute(): void
   interrupt(): void
   close(): void
@@ -99,7 +103,7 @@ export function decodeAudio(value: unknown): Buffer | null {
   return null
 }
 
-const captionChars = 1000
+const captionChars = 4000
 
 /**
  * Puts a provider's transcript pieces together into one line per speaker. A speaker's line

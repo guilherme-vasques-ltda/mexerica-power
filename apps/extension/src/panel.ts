@@ -218,7 +218,7 @@ function connectBgPort(): void {
       bgReconnectBackoff = Math.min(8000, bgReconnectBackoff * 2)
       bgReconnectTimer = setTimeout(() => {
         connectBgPort()
-        if (auth && activeTeamId) void sendPanelInitToBg()
+        if (auth && activeTeamId) sendPanelInitToBg()
       }, delay)
     })
   } catch {
@@ -227,13 +227,12 @@ function connectBgPort(): void {
   }
 }
 
-async function sendPanelInitToBg(): Promise<void> {
+/** Must reach the background before any call: without it the panel has no tab of its own there. */
+function sendPanelInitToBg(): void {
   if (!settings) return
-  const tab = await resolveCurrentTab()
-
   postBg({
     type: 'panel-init',
-    tabId: tab?.id ?? boundTabId,
+    tabId: boundTabId,
     sessionKey: currentSessionKey(),
     sessionTitle: currentConversationTitle(),
     driverMode: settings.driverMode,
@@ -243,7 +242,10 @@ async function sendPanelInitToBg(): Promise<void> {
 
 const bridge = new ExtensionServerBridge(linkId, {
   onCall: (call) => {
-    if (!bgPortConnected) connectBgPort()
+    if (!bgPortConnected) {
+      connectBgPort()
+      sendPanelInitToBg()
+    }
     postBg({ type: 'execute-call', call })
   },
   onCancel: (callId) => {
@@ -770,7 +772,7 @@ async function connectBridgeAndBg(): Promise<void> {
   if (!client || !activeTeamId) return
   const tab = await resolveCurrentTab()
 
-  await sendPanelInitToBg()
+  sendPanelInitToBg()
   bridge.start(client, {
     teamId: activeTeamId,
     sessionId: activeSessionId,

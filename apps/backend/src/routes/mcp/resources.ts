@@ -7,6 +7,8 @@ import { escapeRegExp } from '@/lib/agent/db/shared'
 import { getTeamMembership } from '@/lib/identity'
 import { toolError, toolResult } from '@/lib/mcp/protocol'
 
+import { mcpMayReach } from '@/routes/mcp/reserved'
+
 import type { ToolResult } from '@/lib/mcp/protocol'
 import type { McpCallContext } from '@/routes/mcp/types'
 
@@ -64,10 +66,15 @@ export async function nuphosFindPrSessions(
     .limit(limit + 1)
     .toArray()
   const page = conversations.slice(0, limit)
+  // What is bound to a pull request inside a reserved Bot's boundary is not listed to a caller outside it.
+  const visible: typeof page = []
+
+  for (const conversation of page)
+    if (await mcpMayReach(ctx, conversation.sessionId)) visible.push(conversation)
 
   return toolResult({
     bound_to: { provider: 'github', repository, number },
-    sessions: page.map((conversation) => ({
+    sessions: visible.map((conversation) => ({
       session_id: conversation.sessionId,
       title: conversation.title,
       ...(conversation.runtimeLabel ? { agent: conversation.runtimeLabel } : {}),

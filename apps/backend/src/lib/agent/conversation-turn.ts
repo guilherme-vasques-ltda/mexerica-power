@@ -332,7 +332,7 @@ export async function runTurn(
         ...(actor === data.userId ? {} : { conversationOwnerUserId: data.userId }),
         teamId: data.teamId,
         sessionId: data.targetSessionId,
-        nuphosToken: signNuphosToken(actor, 8 * 60 * 60),
+        nuphosToken: signNuphosToken(actor, 8 * 60 * 60, data.targetSessionId),
         messages: [
           ...(publicSearch ? [] : prior),
           ...fresh.map((message): UIMessage => ({

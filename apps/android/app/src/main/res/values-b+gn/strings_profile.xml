@@ -124,7 +124,6 @@
         <item quantity="one">%1$d código jekopyty orembýva</item>
         <item quantity="other">%1$d código jekopyty orembýva</item>
     </plurals>
-    <string name="account_danger_zone">Zona de peligro rehegua</string>
     <string name="account_delete_account">Embogue cuenta</string>
     <string name="profile_usage_data">Emondo jeporu datos</string>
     <string name="profile_usage_data_help">Oñeñongatu ko tembiporúpe. Mexerica Android-pe nomondói gueteri datos.</string>

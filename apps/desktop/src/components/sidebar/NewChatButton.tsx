@@ -22,6 +22,7 @@ import { connectExternalBot } from '../../mexerica/bot-bridge/connectExternalBot
 import { AgentConnectDialog } from '../../mexerica/bot-bridge/AgentConnectDialog'
 import { useExternalBots, useExternalCapabilities } from '../../mexerica/bot-bridge/useExternalBots'
 import { derivedMexeriquinha } from '../../mexerica/mexeriquinhas'
+import { OIncognitoRow } from '../../mexerica/reserved-bots/OIncognitoRow'
 import { BotIdentityFields } from '../agent/BotIdentityFields'
 import { useNewConversationRuntime } from '../agent/panel/useNewConversationRuntime'
 import { PublicBotField } from '../agent/PublicBotField'
@@ -266,6 +267,22 @@ export function NewChatButton({
       )}
       {pickerOpen && (
         <LazyBotTemplatePicker
+          before={
+            <OIncognitoRow
+              teamId={teamId}
+              onOpen={(sessionId) => {
+                setPickerOpen(false)
+                onCreated(sessionId)
+              }}
+            />
+          }
+          packages={{
+            teamId,
+            onOpen: (sessionId) => {
+              setPickerOpen(false)
+              onCreated(sessionId)
+            },
+          }}
           onClose={() => setPickerOpen(false)}
           onPick={(picked) => {
             setPickerOpen(false)

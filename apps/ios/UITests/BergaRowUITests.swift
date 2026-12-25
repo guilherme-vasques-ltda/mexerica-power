@@ -108,7 +108,7 @@ final class BergaRowUITests: XCTestCase {
             let matches = wantsDark ? device == .dark : device == .light
             print("MOBILE_THEME \(name) requested=\(style) device=\(device) darkPixels=\(darkPixels)/256")
             if !rendered || !matches || (darkPixels > samples.count / 2) != wantsDark {
-                mismatchedScreens.append(name)
+                mismatchedScreens.append("\(name) (device \(device.rawValue), dark \(darkPixels)/256)")
             }
         }
         let note: [String: Any] = ["id": "n1", "rev": 1, "title": noteTitle, "body": ptBR ? "Frutas e flores" : "Fruit and flowers", "category": ptBR ? "Compras" : "Shopping"]
@@ -234,7 +234,11 @@ final class BergaRowUITests: XCTestCase {
         XCTAssertEqual((answer?["body"] as? [String: Any])?["accept"] as? Bool, true, "The approval did not reach the server")
 
         // A new specialist asks first, as on Desktop.
-        app.buttons["berga.approve.p-bot"].tap()
+        let create = app.buttons["berga.approve.p-bot"]
+        XCTAssertTrue(create.wait(for: \.isEnabled, toEqual: true, timeout: 5), "The other proposal stays locked after an answer")
+        // The list reads again after an answer; the tap waits for its rows to rest.
+        RunLoop.current.run(until: Date().addingTimeInterval(1.5))
+        create.tap()
         XCTAssertTrue(app.alerts["Create Jurídico?"].waitForExistence(timeout: 5), "Creating a Bot did not ask first")
         app.alerts.buttons["Cancel"].tap()
     }

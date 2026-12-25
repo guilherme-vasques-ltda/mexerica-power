@@ -35,7 +35,6 @@
         <item quantity="one">%1$s، %2$s اور %3$d دیگر کام کر رہے ہیں…</item>
         <item quantity="other">%1$s، %2$s اور %3$d دیگر کام کر رہے ہیں…</item>
     </plurals>
-    <string name="chats_unread_posts">غیر پڑھی ہوئی پوسٹس</string>
     <string name="chats_opening">کھل رہا ہے</string>
     <string name="chats_untitled_chat">بلا عنوان چیٹ</string>
     <string name="chats_new_bot_create">بنائیں</string>

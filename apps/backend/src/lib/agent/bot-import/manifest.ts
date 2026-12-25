@@ -1,6 +1,8 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { z } from 'zod'
 
+import { packageProblems } from '@/mexerica/bot-packages/manifest-rules'
+
 export const BUNDLE_LIMITS = {
   uploadBytes: 100_000_000,
   expandedBytes: 500 * 1024 * 1024,
@@ -16,6 +18,12 @@ const key = z
   .max(64)
 const name = z.string().trim().min(1).max(120)
 const instruction = z.string().max(8000)
+const semver = z
+  .string()
+  .regex(/^\d+\.\d+\.\d+$/)
+  .max(64)
+/** Mexerica (MEP-1935): the requirements a skill or command cannot work without. */
+const needs = z.array(key).max(16).optional()
 const memory = z.string().trim().min(1).max(500)
 
 export function bundlePath(path: string): boolean {
@@ -123,11 +131,26 @@ const bot = z
               .regex(/^\d+\.\d+\.\d+$/)
               .max(64)
               .optional(),
+            needs,
           })
           .strict(),
       )
       .max(64)
       .default([]),
+    /** Mexerica (MEP-1935): `/key` in a message to the Bot; only in a complete package. */
+    commands: z
+      .array(
+        z
+          .object({
+            key,
+            description: z.string().trim().min(1).max(300),
+            prompt: instruction.min(1),
+            needs,
+          })
+          .strict(),
+      )
+      .max(32)
+      .optional(),
     files: z
       .array(z.object({ path, destination: path }).strict())
       .max(5000)
@@ -160,6 +183,10 @@ export const botBundleSchema = z
           application: z.literal('mexerica-backup'),
           exportedAt: z.string().datetime({ offset: true }),
         })
+        .strict(),
+      // Mexerica (MEP-1935): a complete Bot package. An older server refuses it whole.
+      z
+        .object({ application: z.literal('mexerica-package'), packageId: key, version: semver })
         .strict(),
       z
         .object({
@@ -204,9 +231,16 @@ export const botBundleSchema = z
         if (item.skills.some((skill) => !skill.version))
           context.addIssue({ code: 'custom', message: 'Template skills require a package version' })
       }
+    } else if (value.source.application === 'mexerica-package') {
+      for (const message of packageProblems(value)) context.addIssue({ code: 'custom', message })
     } else if (value.requirements) {
       context.addIssue({ code: 'custom', message: 'Requirements are only supported for templates' })
     }
+    if (
+      value.source.application !== 'mexerica-package' &&
+      value.bots.some((item) => item.commands || item.skills.some((skill) => skill.needs))
+    )
+      context.addIssue({ code: 'custom', message: 'Commands are only supported for packages' })
     const unique = (keys: string[], label: string) => {
       if (new Set(keys).size !== keys.length)
         context.addIssue({ code: 'custom', message: `Duplicate ${label} key` })
@@ -248,5 +282,9 @@ export const botBundleSchema = z
   })
 
 export type BotBundle = z.infer<typeof botBundleSchema>
+
+/** What comes from a catalog brings its routines turned off, whatever the import asked. */
+export const shipsRoutinesOff = ({ source }: BotBundle) =>
+  source.application === 'nuphos-template' || source.application === 'mexerica-package'
 export type ImportedBot = BotBundle['bots'][number]
 export type ImportedChat = BotBundle['chats'][number]

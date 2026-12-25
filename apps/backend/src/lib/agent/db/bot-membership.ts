@@ -1,6 +1,12 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { AppError } from '@/lib/errors'
 import { guardBotJoin } from '@/mexerica/plugins/private-bots'
+import { keepChatPrivate } from '@/mexerica/plugins/private-history'
+import {
+  guardReservedJoin,
+  reservedGroup,
+  reservedJoinTerms,
+} from '@/mexerica/reserved-bots/groups'
 import { assertPublicBotsAllowed } from '@/mexerica/public-bots'
 
 import { isBotChat, withdrawQuestionsAbout } from './archive'
@@ -41,34 +47,50 @@ export async function addChannelAgent(
 
   // Mexerica: a Bot that read plugin data stays with its owner (MEP-600).
   await guardBotJoin(channelId, agentSessionId, guest)
-  const chat = { sessionId: channelId, kind: 'channel' as const, external: { $exists: false } }
+  // Mexerica (MEP-1574): a reserved Bot shares no chat with another Bot.
+  await guardReservedJoin(channelId, agentSessionId)
+  const { where, whereNew, mark } = await reservedJoinTerms(agentSessionId)
+  const base = { sessionId: channelId, kind: 'channel' as const, external: { $exists: false } }
+  let entered: AgentConversation | null
 
   if (guest) {
     // Joining opens the span its owner may read.
-    const joined = await agentConversations().findOneAndUpdate(
-      { ...chat, agentSessionIds: { $ne: agentSessionId } },
+    entered =
+      (await agentConversations().findOneAndUpdate(
+        { ...base, ...whereNew },
+        {
+          $addToSet: { agentSessionIds: agentSessionId, guestAgentIds: agentSessionId },
+          $push: { guestSpans: { agentSessionId, from: new Date() } },
+          ...mark,
+        },
+        { returnDocument: 'after' },
+      )) ?? (await agentConversations().findOne({ ...base, agentSessionIds: agentSessionId }))
+  } else {
+    await closeGuestSpan(channelId, agentSessionId)
+    entered = await agentConversations().findOneAndUpdate(
+      { ...base, ...where },
       {
-        $addToSet: { agentSessionIds: agentSessionId, guestAgentIds: agentSessionId },
-        $push: { guestSpans: { agentSessionId, from: new Date() } },
+        $addToSet: { agentSessionIds: agentSessionId },
+        $pull: { guestAgentIds: agentSessionId },
+        ...mark,
       },
       { returnDocument: 'after' },
     )
-
-    return joined ?? agentConversations().findOne(chat)
   }
-  await closeGuestSpan(channelId, agentSessionId)
 
-  return agentConversations().findOneAndUpdate(
-    chat,
-    { $addToSet: { agentSessionIds: agentSessionId }, $pull: { guestAgentIds: agentSessionId } },
-    { returnDocument: 'after' },
-  )
+  // Refused by the terms of the write itself, not for want of a chat: another entry got there first.
+  if (!entered && (await agentConversations().countDocuments(base, { limit: 1 })) > 0)
+    throw reservedGroup()
+
+  return entered
 }
 
 export async function removeChannelAgent(
   channelId: string,
   agentSessionId: string,
 ): Promise<AgentConversation | null> {
+  // Mexerica: what a Bot that read plugin data said stays with its owner (MEP-1968).
+  await keepChatPrivate(channelId, agentSessionId)
   await closeGuestSpan(channelId, agentSessionId)
 
   return await agentConversations().findOneAndUpdate(
@@ -125,6 +147,8 @@ export async function setBotPublic(
 
 /** Takes an agent out of one chat it is in. */
 async function leaveChat(chat: AgentConversation, agentSessionId: string) {
+  // Mexerica: as in `removeChannelAgent` (MEP-1968).
+  await keepChatPrivate(chat.sessionId, agentSessionId)
   await closeGuestSpan(chat.sessionId, agentSessionId)
   await agentConversations().updateOne(
     { sessionId: chat.sessionId },

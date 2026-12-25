@@ -231,3 +231,27 @@ test('offers a terminal only on a computer whose runtime reports it can open one
   expect(terminals.map((device) => device.deviceId)).toEqual(['mac'])
   expect(devices.map((device) => device.deviceId)).toEqual(['mac', 'box'])
 })
+
+test('listing the tools reads the selection and the computers once, not once per shell', async () => {
+  const read = { access: 0, options: 0 }
+
+  credentialAccess({
+    getAgentCredentialAccess: () => {
+      read.access += 1
+
+      return Promise.resolve(access)
+    },
+  })
+  credentialOptions({
+    getAgentCredentialOptions: () => {
+      read.options += 1
+
+      return Promise.resolve(options)
+    },
+  })
+  await localExecToolModule(ctx)
+  expect(read).toEqual({ access: 1, options: 1 })
+  // The next listing sees what changed since.
+  await localExecToolModule(ctx)
+  expect(read).toEqual({ access: 2, options: 2 })
+})

@@ -3,6 +3,9 @@ import { BadgeCheck, Search } from 'lucide-react'
 import { useState } from 'react'
 
 import { t } from '../../i18n'
+import { BotPackageRows } from '../../mexerica/bot-packages/BotPackageRows'
+import { searchable } from '../../mexerica/bot-packages/contract'
+import { useBotPackages } from '../../mexerica/bot-packages/use-bot-packages'
 import { MexeriquinhaImage } from '../../mexerica/MexeriquinhaImage'
 import { mexeriquinhaArt } from '../../mexerica/mexeriquinhas'
 import { Modal } from '../Modal'
@@ -12,19 +15,28 @@ import { useBotTemplates } from './botTemplates'
 import { filterBotTemplates, groupBotTemplates } from './botTemplateSearch'
 
 import type { BotTemplateCard } from './botTemplates'
+import type { ReactNode } from 'react'
 
 /** "Start from a template": the bundled catalog, searchable and grouped by category. */
 export function BotTemplatePicker({
   onPick,
   onClose,
+  before,
+  packages,
 }: {
   onPick: (template: { id: string; version: string }) => void
   onClose: () => void
+  /** Mexerica (MEP-1574): models of our own, above the catalog. */
+  before?: ReactNode
+  /** Mexerica (MEP-1935): where a complete Bot is added; without it none are listed. */
+  packages?: { teamId: string; onOpen: (sessionId: string) => void }
 }) {
   const templates = useBotTemplates()
   const [query, setQuery] = useState('')
   const all = templates.data ?? []
   const groups = groupBotTemplates(filterBotTemplates(all, query))
+  const offered = useBotPackages()
+  const complete = packages ? filterBotTemplates(offered.map(searchable), query) : []
 
   return (
     <Modal open title={t('Start from a template')} width={560} onClose={onClose}>
@@ -49,6 +61,8 @@ export function BotTemplatePicker({
         </div>
       )}
       <div className={`space-y-5 px-5 pb-5 text-sm text-primary ${all.length > 0 ? '' : 'pt-5'}`}>
+        {packages && <BotPackageRows packages={complete} {...packages} />}
+        {before}
         {templates.isPending && <p className="text-secondary">{t('Loading templates…')}</p>}
         {templates.isError && (
           <div className="space-y-3">
@@ -59,7 +73,7 @@ export function BotTemplatePicker({
           </div>
         )}
         {templates.data?.length === 0 && <p className="text-secondary">{t('No templates yet.')}</p>}
-        {all.length > 0 && groups.length === 0 && (
+        {all.length > 0 && groups.length + complete.length === 0 && (
           <p className="text-secondary">{t('No templates match.')}</p>
         )}
         {groups.map((group) => (

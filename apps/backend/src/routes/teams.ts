@@ -7,7 +7,12 @@ import { getAgentStats, isTimeZone } from '@/lib/agent/agent-stats'
 import { boxUsageView } from '@/lib/agent/devices/box-instabox-limit'
 import { listBoxUsageHistory } from '@/lib/agent/devices/box-usage-history'
 import { entityRef, resolveEntityRefs } from '@/lib/agent/entity-refs'
-import { ACTIVITY_RANGES, getTeamActivity, withOwnTitles } from '@/lib/agent/team-activity'
+import {
+  ACTIVITY_RANGES,
+  getTeamActivity,
+  withOwnTitles,
+  withoutHidden,
+} from '@/lib/agent/team-activity'
 import { usageNames } from '@/lib/agent/usage-names'
 import { USAGE_BUCKETS, USAGE_DIMENSIONS, queryTeamUsage } from '@/lib/agent/usage-query'
 import { getTeamUsageSeries } from '@/lib/agent/usage-summary'
@@ -200,7 +205,7 @@ teamScoped.get('/agent-changes', teamAgentChanges)
 // Every member sees the whole team's activity and stats; only an administrator
 // sees the titles of other members' sessions.
 teamScoped.get('/agent-activity', zv('query', activityQuerySchema), async (c) => {
-  const activity = await getTeamActivity(c.get('teamId'), c.req.valid('query').range)
+  const activity = withoutHidden(await getTeamActivity(c.get('teamId'), c.req.valid('query').range))
 
   return c.json(
     c.get('teamRole') === 'ADMINISTRATOR' ? activity : withOwnTitles(activity, c.get('userId')),

@@ -9,6 +9,7 @@ import {
   setClaudeCodeAutonomousUpdateHandler,
 } from '@/lib/claude-code-preview/agent-chat-runtime'
 import { logError } from '@/lib/observability'
+import { observeRunProof } from '@/mexerica/run-proof/observe'
 import { createTurnRepeatGuard } from '@/mexerica/turn-guards/frames'
 
 import { createClaudeCodeAutonomousUpdateHandler } from './chat-preview-autonomous'
@@ -48,6 +49,7 @@ export const autonomous = createClaudeCodeAutonomousUpdateHandler({
       sessionId: context.conversationId,
     })
     const tools = createPreviewToolLog()
+    const proof = observeRunProof()
     const repeats = createTurnRepeatGuard(state.emit)
     const plan = createPreviewPlanDisplay(state.emit, tools)
     const nativeReads = watchNativeReads(
@@ -78,12 +80,14 @@ export const autonomous = createClaudeCodeAutonomousUpdateHandler({
       },
       handleTool: (toolUpdate) => {
         repeats.tool(toolUpdate)
+        proof.tool(toolUpdate)
         handlePreviewToolUpdate(state.emit, tools, toolUpdate)
         nativeReads.tool(toolUpdate)
         plan.observe(toolUpdate)
       },
       showPlan: plan.show,
       toolSteps: tools.list,
+      proof: proof.parts,
       knownTool: (toolCallId) => tools.states.get(toolCallId),
     }
   },

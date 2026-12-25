@@ -1,6 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { AppError } from '@/lib/errors'
 import { getTeamMembership } from '@/lib/identity'
+import { isHiddenSession } from '@/lib/identity/token-team-scope'
 
 import { assertAgentMayChange } from '@/mexerica/trigger-guard'
 
@@ -81,6 +82,8 @@ export async function readsTriggerConversation(
   resource: TeamOwnedTriggerResource,
   userId: string,
 ): Promise<boolean> {
+  // Mexerica (MEP-1574): an agent reads no Trigger of a Task reserved from it, its person's own included.
+  if (resource.targetSessionId && isHiddenSession(resource.targetSessionId)) return false
   if (canManageTrigger(resource, userId)) return true
   if (!resource.targetSessionId) return false
   const conversation = await getConversationBySessionId(resource.targetSessionId)

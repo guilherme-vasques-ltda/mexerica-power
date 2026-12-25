@@ -192,8 +192,8 @@ function OnAir({ live }: { live: HudLive }) {
       <p className="mt-1.5 text-[11.5px] leading-4 text-tertiary">
         {sky(
           speaking
-            ? 'Esc interrupts the speech. Stop, or Esc twice, ends everything.'
-            : 'Stop, or Esc twice, ends everything.',
+            ? 'Esc interrupts the speech. Esc twice pauses. Stop ends it.'
+            : 'Esc twice pauses. Stop ends it.',
         )}
       </p>
     </div>

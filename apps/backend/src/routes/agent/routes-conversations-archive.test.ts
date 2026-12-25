@@ -7,10 +7,13 @@ import { useAgentDb } from '@/lib/test/doubles/agent-db'
 import { useArchiveCleanup } from '@/lib/test/doubles/archive-cleanup'
 import { useDb } from '@/lib/test/doubles/db'
 import { useIdentity } from '@/lib/test/doubles/identity'
+import { noReservedBots, useReservedBoundary } from '@/lib/test/doubles/reserved-boundary'
 
 import { agent } from './router'
 
 import type { ArchiveActor, ArchiveUnit } from '@/lib/agent/db/archive'
+
+useReservedBoundary(noReservedBots)
 
 const teamId = 'aaaaaaaaaaaaaaaaaaaaaaaa'
 const caller = 'bbbbbbbbbbbbbbbbbbbbbbbb'

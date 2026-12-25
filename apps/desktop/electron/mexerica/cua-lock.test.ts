@@ -141,6 +141,59 @@ test('password, vault and payment places are left to the person', () => {
   )
 })
 
+test('a button that finishes a purchase is left to the person, on every system', () => {
+  for (const element of [
+    { role: 'AXButton', label: 'Comprar agora' },
+    { role: 'Button', label: 'Place your order' },
+  ])
+    assert.match(
+      judge('click', { element_token: 's1:1' }, seen({ 's1:1': element })) ?? '',
+      /only the person/,
+    )
+  assert.equal(
+    judge(
+      'click',
+      { element_token: 's1:1' },
+      seen({ 's1:1': { role: 'AXButton', label: 'Send' } }),
+    ),
+    undefined,
+  )
+})
+
+test('a click that lands on a purchase button is left to the person, whatever it names', () => {
+  const box = (x: number, y: number, w: number, h: number) => ({ frame: { x, y, w, h } })
+  const page = (label: string) =>
+    seen({
+      's1:1': { element_index: 1, role: 'AXGroup', label: 'Resumo', ...box(0, 0, 100, 60) },
+      's1:2': {
+        element_index: 2,
+        parent_index: 1,
+        role: 'AXButton',
+        label,
+        ...box(40, 25, 20, 10),
+      },
+      's1:3': { element_index: 3, parent_index: 2, role: 'AXStaticText', label: 'R$ 50' },
+      's1:4': {
+        element_index: 4,
+        parent_index: 1,
+        role: 'AXButton',
+        label: 'Voltar',
+        ...box(0, 0, 10, 9),
+      },
+    })
+
+  for (const token of ['s1:1', 's1:3'])
+    for (const tool of ['click', 'double_click']) {
+      assert.match(
+        judge(tool, { element_token: token }, page('Comprar agora')) ?? '',
+        /only the person/,
+      )
+      assert.equal(judge(tool, { element_token: token }, page('Ver detalhes')), undefined)
+    }
+  assert.equal(judge('click', { element_token: 's1:4' }, page('Comprar agora')), undefined)
+  assert.equal(judge('scroll', { element_token: 's1:1' }, page('Comprar agora')), undefined)
+})
+
 test('an element nobody read, or typing with none, does not run', () => {
   assert.match(judge('click', { element_token: 's9:1' }, seen()) ?? '', /get_window_state/)
   assert.match(judge('type_text', { text: 'x' }) ?? '', /get_window_state/)

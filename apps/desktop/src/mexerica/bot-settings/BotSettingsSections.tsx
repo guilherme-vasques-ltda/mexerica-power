@@ -1,10 +1,12 @@
 import { BotGuestChatsSection } from '../../components/channels/BotGuestChatsSection'
 import { BotRuntimeSection } from '../../components/channels/BotRuntimeSection'
 import { BotInitiativeSection } from '../bot-initiative/BotInitiativeSection'
+import { BotPackageSection } from '../bot-packages/BotPackageSection'
 import { BotPacksSection } from '../bot-packs/BotPacksSection'
 import { BotToolsSection } from '../bot-tools/BotToolsSection'
 import { BotFilesSection } from '../files/BotFiles'
 import { BotImagesSection } from '../images/BotImagesSection'
+import { ReservedSection } from '../reserved-bots/ReservedSection'
 import { useStatusRules } from '../plan-status-approval/use-status-rules'
 import { BotResearchSection } from '../research/BotResearchSection'
 import { BotAudioToolsSection } from '../voice/BotAudioToolsSection'
@@ -53,6 +55,8 @@ export function BotSettingsSections({
       <BotResearchSection bot={bot} owned={owned} />
       <BotImagesSection bot={bot} owned={owned} />
       <BotToolsSection teamId={teamId} bot={bot} owned={owned} planStatus={planStatus} />
+      <ReservedSection teamId={teamId} bot={bot} owned={owned} />
+      <BotPackageSection teamId={teamId} bot={bot} owned={owned} />
       <BotPacksSection teamId={teamId} bot={bot} owned={owned} />
     </>
   )

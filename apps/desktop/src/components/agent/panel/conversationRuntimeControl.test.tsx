@@ -100,6 +100,10 @@ mock.module('../../../i18n/index.ts', () => ({
   t: (text: string, vars?: Record<string, string | number>) =>
     vars ? text.replace(/\{(\w+)\}/g, (match, key: string) => String(vars[key] ?? match)) : text,
 }))
+// The untouched-topic change has its own tests (useTopicRepick.test.tsx).
+mock.module('../../../mexerica/bot-topics/useTopicRepick', () => ({
+  useTopicRepick: () => undefined,
+}))
 mock.module('../../../lib/agentAvatarChoices.ts', () => ({ agentAvatarPick: () => undefined }))
 mock.module('../../../hooks/useRuntimeInstances', () => ({
   useRuntimeInstances: () => ({

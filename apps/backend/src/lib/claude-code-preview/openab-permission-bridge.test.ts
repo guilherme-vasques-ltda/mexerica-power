@@ -1,5 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 
+import { noReservedBots, useReservedBoundary } from '@/lib/test/doubles/reserved-boundary'
 import { readPassingTools } from '@/mexerica/outside-signals/session-tools'
 import { describe, expect, test } from 'bun:test'
 
@@ -12,6 +13,8 @@ import {
 import { approvalCardOf } from './openab-permission-card'
 
 import type { KnownTool } from './unattended-permission'
+
+useReservedBoundary(noReservedBots)
 
 type BridgeDeps = NonNullable<Parameters<typeof handleOpenAbPermissionRequest>[1]>
 

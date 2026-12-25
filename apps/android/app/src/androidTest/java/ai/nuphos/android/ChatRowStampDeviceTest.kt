@@ -10,6 +10,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import ai.nuphos.android.model.AgentConversation
 import ai.nuphos.android.model.HistoryTime
 import ai.nuphos.android.model.Words
+import ai.nuphos.android.mexerica.home.BotActivity
 import ai.nuphos.android.ui.chats.ChatRow
 import ai.nuphos.android.ui.theme.NuphosTheme
 import java.time.DayOfWeek
@@ -46,7 +47,7 @@ class ChatRowStampDeviceTest {
             NuphosTheme {
                 Column {
                     for (c in listOf(chat("alpha", today.toInstant()), chat("beta", yesterday), chat("gamma", threeDays.toInstant()), chat("delta", tenDays.toInstant()))) {
-                        ChatRow(c, typing = false, selected = false, opening = false, pinned = false, pinEnabled = false, onPin = {}, onOpen = {})
+                        ChatRow(c, typing = false, activity = BotActivity.Quiet, role = null, selected = false, opening = false, pinned = false, pinEnabled = false, onPin = {}, onOpen = {})
                     }
                 }
             }

@@ -189,6 +189,7 @@ export function LinearPage({ teamId, status }: { teamId: string; status: LinearS
       logo={<LinearLogo size={40} />}
       smallLogo={<LinearLogo size={28} />}
       name="Linear"
+      connector="linear"
       description={linearDescription()}
       notice={
         !status.enabled ? (

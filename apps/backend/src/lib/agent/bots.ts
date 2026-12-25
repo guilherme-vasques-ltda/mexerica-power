@@ -32,6 +32,8 @@ export type NewBot = {
   background?: BotAvatarBackground
   /** Any teammate may find it and bring it into a chat (#5683). Left out, it is private. */
   public?: boolean
+  /** Mexerica (MEP-1574): reserved from other Bots from its first write; never public. */
+  reserved?: true
   agentRuntime?: NonNullable<AgentConversation['agentRuntime']>
   runtimeId?: string
   runtimeLabel?: string
@@ -61,7 +63,7 @@ export async function createBot(
   const avatar = bot.avatar ?? derivedAvatar(sessionId)
   const title = bot.title ?? 'New Bot'
   const { source } = bot
-  const isPublic = Boolean(bot.public) && publicBotsEnabled()
+  const isPublic = Boolean(bot.public) && !bot.reserved && publicBotsEnabled()
   // Stored on its runtime before its first turn, so every list shows the right mark.
   const { agentRuntime, runtimeId, runtimeLabel } = bot.agentRuntime
     ? bot
@@ -92,6 +94,7 @@ export async function createBot(
       ...(bot.visualOnlyAvatar ? { visualOnlyAvatar: true } : {}),
       ...(background ? { background } : {}),
       ...(isPublic ? { public: true } : {}),
+      ...(bot.reserved ? { reserved: true as const } : {}),
       change: botChange({ actorId: userId, ...source }, avatar),
     },
     ...(bot.instructions

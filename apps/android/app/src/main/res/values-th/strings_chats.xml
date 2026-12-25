@@ -33,7 +33,6 @@
     <plurals name="chats_working_others">
         <item quantity="other">%1$s, %2$s และอีก %3$d คนกำลังทำงาน…</item>
     </plurals>
-    <string name="chats_unread_posts">มีข้อความที่ยังไม่ได้อ่าน</string>
     <string name="chats_opening">กำลังเปิด</string>
     <string name="chats_untitled_chat">แชทไม่มีชื่อ</string>
     <string name="chats_new_bot_create">สร้าง</string>

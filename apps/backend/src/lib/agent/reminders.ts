@@ -3,7 +3,11 @@ import { ObjectId } from 'mongodb'
 import { db } from '@/lib/db'
 import { AppError } from '@/lib/errors'
 import { getTeamMembership } from '@/lib/identity'
-import { tokenTeamFilter } from '@/lib/identity/token-team-scope'
+import {
+  isHiddenSession,
+  tokenTeamFilter,
+  withoutHiddenSessions,
+} from '@/lib/identity/token-team-scope'
 
 import { getConversationBySessionId } from './db'
 import { isTimeZone, parseDueAt } from './reminder-time'
@@ -121,6 +125,7 @@ export async function ownConversation(userId: string, sessionId: string, teamId?
 
   if (
     !conversation ||
+    isHiddenSession(sessionId) ||
     conversation.userId !== userId ||
     !conversation.teamId ||
     (teamId && conversation.teamId !== teamId) ||
@@ -227,6 +232,7 @@ export async function listReminders(
     .find({
       ...notACheck,
       userId: scope.userId,
+      ...withoutHiddenSessions(),
       ...(filter.teamId ? { teamId: filter.teamId } : {}),
       // An agent conversation sees only its own, whatever it asks for.
       ...(scope.sessionId
@@ -249,6 +255,7 @@ export async function getReminder(scope: ReminderScope, id: string): Promise<Rem
         _id: new ObjectId(id),
         userId: scope.userId,
         ...(tokenTeam ? { teamId: tokenTeam } : {}),
+        ...withoutHiddenSessions(),
         ...(scope.sessionId ? { sessionId: scope.sessionId } : {}),
       })
     : null
