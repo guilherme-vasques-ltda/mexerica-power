@@ -54,7 +54,7 @@ async function onlyOwnerPosts(
     others.some(({ messageId }) => messageId === woke) &&
     others.every(
       ({ messageId, signedInPostId, metadata }) =>
-        messageId !== undefined &&
+        Boolean(signedInPostId) &&
         signedInPostId === messageId &&
         typedByPerson(metadata, bot.userId),
     )

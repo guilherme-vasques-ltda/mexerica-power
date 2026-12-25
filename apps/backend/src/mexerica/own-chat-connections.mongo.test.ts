@@ -246,7 +246,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
 
     /** One issue of the simulated Linear, and the statuses it was moved to. */
     function linearIssues(init: RequestInit) {
-      const { query = '', variables } = JSON.parse(String(init.body)) as {
+      const { query = '', variables } = JSON.parse(init.body as string) as {
         query?: string
         variables?: { input?: { stateId?: string } }
       }
@@ -328,7 +328,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
       installTurnRunner({
         claimAgentRunOrEnqueue: async () => ({ mode: 'run', release: () => {}, carried: [] }),
         runAgentForTrigger: async (params: TriggerRunParams) => {
-          const woken = start(params.sessionId, params as never, params.channelIds as string[])
+          const woken = start(params.sessionId, params as never, params.channelIds!)
 
           awaited.resolve(woken)
           await woken
@@ -348,9 +348,9 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
       calendly = fakeCalendly()
       linear = fakeLinear()
       web = spyOn(globalThis, 'fetch').mockImplementation(((url: string, init: RequestInit) => {
-        if (String(url).startsWith(OTTO_ENDPOINT)) return otto.fetch(url, init as never)
-        if (String(url).startsWith(CALENDLY_API)) return calendly.fetch(url, init as never)
-        if (String(url).startsWith(LINEAR_API))
+        if (url.startsWith(OTTO_ENDPOINT)) return otto.fetch(url, init as never)
+        if (url.startsWith(CALENDLY_API)) return calendly.fetch(url, init as never)
+        if (url.startsWith(LINEAR_API))
           return linearIssues(init) ?? linear.fetch(url, init as never)
 
         return google.fetch(url, init)
