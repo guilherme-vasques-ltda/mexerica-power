@@ -35,8 +35,29 @@ const KEYS: Record<string, string> = {
   sendgrid: ['SG', 'Ab1_cD2-eF3gH4iJ5kL6mN', 'aB1cD2eF3gH4iJ5kL6mN7oP8qR9sT0uV1wX2yZ3aB4c'].join(
     '.',
   ),
+  npm: ['npm_', 'aB1cD2'.repeat(6)].join(''),
+  githubPat: ['github_', 'pat_', 'a1B2c3D4e5F6g7H8i9J0k1', '_', 'a1B2'.repeat(14), 'c3D'].join(''),
+  gitlab: ['glpat-', 'aB1_cD2-eF3gH4iJ5kL6'].join(''),
+  linear: ['lin_', 'api_', 'a1B2'.repeat(10)].join(''),
+  stripe: ['sk_', 'live_', 'a1B2'.repeat(6)].join(''),
+  stripeRestricted: ['rk_', 'test_', 'a1B2'.repeat(24), 'c3D'].join(''),
+  shopify: ['shpat_', 'a1b2'.repeat(8)].join(''),
+  huggingface: ['hf_', 'aBcD'.repeat(8), 'eF'].join(''),
+  groq: ['gsk_', 'a1B2'.repeat(13)].join(''),
+  figma: ['figd_', 'a1B2_c-3D4'.repeat(4)].join(''),
   jwt: ['eyJhbGciOiJub25l', 'eyJzdWIiOiJ0ZXN0', 'c2lnbmF0dXJl'].join('.'),
 }
+const PRESET_STARTS = [
+  'npm_',
+  'github_pat_',
+  'glpat-',
+  'lin_api_',
+  'sk_live_',
+  'shpat_',
+  'hf_',
+  'gsk_',
+  'figd_',
+]
 const BEFORE = ['', 'saída:\n', 'saída:\r\n', 'nome\t', 'saída: ', '\u001B[32m', '\u001B[1;31m']
 const ORDINARY =
   'Olá 👩‍💻 task-list, risk-free as "skills"\n\tghost gh.\r\nmenus = nu; sk- e AKIA, eyJ? session token = ok\n日本語sk-テキスト fim'
@@ -186,10 +207,19 @@ describe('text that only begins like a key', () => {
       }
   })
 
+  test('names that share a beginning with a key are left alone', async () => {
+    const names =
+      'npm_config_registry npm_lifecycle_event hf_transfer hf_hub_download lin_api_key_name sk_live_example glpat-exemplo github_pat_curto gsk_nome figd_nome shpat_nome pk_live_publica'
+
+    expect(toolUpdate(names)).toContain(names)
+    expect(await stored(names)).toContain(names)
+    expect(stream(Array.from(names)).text).toBe(names)
+  })
+
   test('is scanned in linear time', () => {
     const started = performance.now()
 
-    for (const start of ['sk-proj-', 'sk-ant-api03-', 'sk-or-v1-'])
+    for (const start of ['sk-proj-', 'sk-ant-api03-', 'sk-or-v1-', ...PRESET_STARTS])
       redactTokenShapesSync(start.repeat(Math.ceil(1_000_000 / start.length)))
     redactTokenShapesSync(`sk-proj-${'a'.repeat(1_000_000)}`)
     expect(performance.now() - started).toBeLessThan(10_000)
@@ -268,6 +298,14 @@ describe('a key in streamed text', () => {
             expect(stream(whole.match(new RegExp(`.{1,${size}}`, 'g')) ?? []).text).toBe(masked)
         }
     })
+
+  test('the starts of keys repeated many times are not slow', () => {
+    const chunks = Array.from(PRESET_STARTS.join('').repeat(100))
+    const started = performance.now()
+
+    stream(chunks)
+    expect(performance.now() - started).toBeLessThan(10_000)
+  }, 20_000)
 
   test('unfinished escapes repeated many times are neither held nor slow', () => {
     for (const piece of ['%3', '%25', '%253', '1:A1']) {
@@ -375,6 +413,32 @@ describe('a key in streamed text', () => {
 
     expect(seen.slice(0, 3).join('|')).toBe('teste |12|tool')
     expect(seen.join('')).not.toContain('Ab1_cD2-eF')
+  })
+
+  test('a word that begins like a key stays before the tool that follows it', () => {
+    const key = KEYS.npm ?? ''
+
+    for (const word of ['npm', 'github', 'sk', 'lin', 'hf_']) {
+      const seen: string[] = []
+      const live = redactStreamedUpdates((update) =>
+        seen.push(update.kind === 'text' ? update.text : 'tool'),
+      )
+      const tool = {
+        kind: 'agent',
+        update: { kind: 'tool', toolCallId: 'call-1', title: 'Bash', status: 'completed' },
+      } as OpenAbSessionUpdate
+
+      live.deliver({ kind: 'text', text: `usa ${word}` })
+      live.deliver(tool)
+      live.deliver({ kind: 'text', text: ' e segue. npm' })
+      live.deliver(tool)
+      live.deliver({ kind: 'text', text: `${key.slice(3)} fim` })
+      live.flush()
+
+      expect(seen.join('')).toStartWith(`usa ${word}tool e segue. npmtool`)
+      expect(seen.join('')).not.toContain(key.slice(3))
+      expect(seen.join('')).toEndWith('[REDACTED:npm] fim')
+    }
   })
 
   test('a key that ends in digits is not cut by what follows it', () => {
