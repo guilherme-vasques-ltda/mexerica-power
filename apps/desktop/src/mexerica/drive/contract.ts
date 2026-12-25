@@ -133,6 +133,8 @@ export type DriveOperation =
   | { kind: 'browserDocuments' }
   | {
       kind: 'upload'
+      /** Who chose the file: it never goes out as another account. */
+      userId: string
       target: DriveTarget
       folder: string
       name: string

@@ -1,7 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { ObjectId } from 'mongodb'
 
-import { withoutHiddenSessions } from '@/lib/identity/token-team-scope'
+import { limitedToProject, withoutHiddenSessions } from '@/lib/identity/token-team-scope'
 
 import { availableTo, playbookScope } from './availability'
 import {
@@ -23,9 +23,18 @@ const view = { projection: { hybridVector: 0 } }
 export const notHidden = (filter: Filter<AgentMemoryRecord>): Filter<AgentMemoryRecord> => {
   const hidden = withoutHiddenSessions('conversationId').$nor
 
-  return hidden
-    ? { $and: [filter, { $nor: hidden.map((one) => ({ scope: 'personal', ...one })) }] }
-    : filter
+  if (!hidden) return filter
+  // MEP-1974: nor any of the person's own, for a project's Bot, but what was saved for it alone.
+  const own = limitedToProject()
+    ? [{ scope: 'personal' as const, restrictedToSessionId: { $exists: false } }]
+    : []
+
+  return {
+    $and: [
+      filter,
+      { $nor: [...hidden.map((one) => ({ scope: 'personal' as const, ...one })), ...own] },
+    ],
+  }
 }
 
 export const recordRows = (filter: Filter<AgentMemoryRecord>) =>

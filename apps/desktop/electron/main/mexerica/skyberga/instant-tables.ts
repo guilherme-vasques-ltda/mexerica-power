@@ -1,6 +1,13 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // Closed pt-BR and en phrase tables and word guards for Skyberga Quick instant commands.
 
+export const OPEN_VERBS = ['abre', 'abra', 'abrir', 'open', 'launch'] as const
+
+export const ARTICLES = ['the', 'o', 'a', 'os', 'as'] as const
+
+export const COUNTED_THINGS =
+  /^(?:\d+|um|uma|dois|duas|tres|quatro|cinco|mais|an|two|three|four|five|another) /u
+
 export const CLEAR_PHRASES = new Set([
   'limpa',
   'limpar',
@@ -50,6 +57,11 @@ export const ZOOM_PHRASES: Readonly<Record<string, 'in' | 'out' | 'reset'>> = Ob
   'aumenta zoom': 'in',
   'aumentar zoom': 'in',
   'mais zoom': 'in',
+  'da zoom': 'in',
+  'dar zoom': 'in',
+  'da um zoom': 'in',
+  'dar um zoom': 'in',
+  'da mais zoom': 'in',
   'zoom in': 'in',
   'diminui o zoom': 'out',
   'diminuir o zoom': 'out',
@@ -58,6 +70,8 @@ export const ZOOM_PHRASES: Readonly<Record<string, 'in' | 'out' | 'reset'>> = Ob
   diminui: 'out',
   'menos zoom': 'out',
   'zoom out': 'out',
+  'tira o zoom': 'reset',
+  'tirar o zoom': 'reset',
   'reseta o zoom': 'reset',
   'resetar o zoom': 'reset',
   'zoom padrao': 'reset',
@@ -70,6 +84,8 @@ export const HISTORY_PHRASES: Readonly<Record<string, 'back' | 'forward' | 'relo
   Object.freeze({
     volta: 'back',
     voltar: 'back',
+    'volta uma pagina': 'back',
+    'voltar uma pagina': 'back',
     'pagina anterior': 'back',
     back: 'back',
     'go back': 'back',
@@ -93,6 +109,43 @@ export const HISTORY_PHRASES: Readonly<Record<string, 'back' | 'forward' | 'relo
     undo: 'undo',
   })
 
+export const VOLUME_PHRASES: Readonly<Record<string, 'up' | 'down' | 'mute' | 'unmute'>> =
+  Object.freeze({
+    'aumenta o volume': 'up',
+    'aumentar o volume': 'up',
+    'aumenta o som': 'up',
+    'aumentar o som': 'up',
+    'volume up': 'up',
+    'turn up the volume': 'up',
+    'turn the volume up': 'up',
+    'turn it up': 'up',
+    louder: 'up',
+    'diminui o volume': 'down',
+    'diminuir o volume': 'down',
+    'abaixa o volume': 'down',
+    'abaixar o volume': 'down',
+    'baixa o volume': 'down',
+    'baixar o volume': 'down',
+    'diminui o som': 'down',
+    'abaixa o som': 'down',
+    'baixa o som': 'down',
+    'volume down': 'down',
+    'turn down the volume': 'down',
+    'turn the volume down': 'down',
+    'turn it down': 'down',
+    quieter: 'down',
+    'tira o som': 'mute',
+    'tirar o som': 'mute',
+    mute: 'mute',
+    'mute the sound': 'mute',
+    'volta o som': 'unmute',
+    'voltar o som': 'unmute',
+    'devolve o som': 'unmute',
+    'liga o som': 'unmute',
+    unmute: 'unmute',
+    'sound on': 'unmute',
+  })
+
 export const REPEAT_SCROLL_PHRASES = new Set([
   'mais um pouco',
   'rola mais um pouco',
@@ -101,6 +154,10 @@ export const REPEAT_SCROLL_PHRASES = new Set([
   'scroll a little more',
   'scroll more',
 ])
+
+/** Words that leave a scroll as it is: "desce mais", "rola para baixo". */
+export const SCROLL_FILLERS = new Set(['para', 'pra', 'a', 'mais', 'more'])
+export const SCROLL_A_LITTLE = [' um pouco', ' um pouquinho', ' a little', ' a bit'] as const
 
 export const PAGE_DOWN_PHRASES = new Set([
   'desce uma pagina',

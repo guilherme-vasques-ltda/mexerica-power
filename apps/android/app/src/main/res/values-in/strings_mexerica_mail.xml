@@ -75,9 +75,13 @@
     <string name="mexerica_mail_filter_week">7 hari terakhir</string>
     <string name="mexerica_mail_filters">Filter pencarian</string>
     <string name="mexerica_mail_folder_archive">Arsip</string>
+    <string name="mexerica_mail_folder_collapse">Ciutkan %1$s</string>
+    <string name="mexerica_mail_folder_expand">Luaskan %1$s</string>
     <string name="mexerica_mail_folder_sent">Terkirim</string>
     <string name="mexerica_mail_folder_trash">Sampah</string>
     <string name="mexerica_mail_folders">Folder email</string>
+    <string name="mexerica_mail_folders_all">Tampilkan semua folder</string>
+    <string name="mexerica_mail_folders_fewer">Tampilkan lebih sedikit folder</string>
     <string name="mexerica_mail_forward">Teruskan</string>
     <string name="mexerica_mail_forwarded">Pesan yang diteruskan</string>
     <string name="mexerica_mail_from">Dari</string>
@@ -92,6 +96,7 @@
     <string name="mexerica_mail_intro">Baca dan balas email di dalam Mexerica. Tidak ada yang dikirim sampai Anda mengonfirmasi.</string>
     <string name="mexerica_mail_invalid_address">Salah satu alamat tidak valid.</string>
     <string name="mexerica_mail_left_out">File ini tidak muat dan tidak disertakan: %1$s</string>
+    <string name="mexerica_mail_load_failed">Email tidak termuat.</string>
     <string name="mexerica_mail_load_older">Muat pesan sebelumnya</string>
     <string name="mexerica_mail_loading">Memuat…</string>
     <string name="mexerica_mail_mark_read">Tandai sudah dibaca</string>
@@ -106,6 +111,7 @@
     <string name="mexerica_mail_no_recipient">Belum ada penerima</string>
     <string name="mexerica_mail_no_sent_copy">Salinan tidak dapat disimpan di folder Terkirim</string>
     <string name="mexerica_mail_no_subject">(tanpa subjek)</string>
+    <string name="mexerica_mail_not_offered">Server ini tidak memiliki Email.</string>
     <string name="mexerica_mail_older_failed">Pesan lama tidak dapat dimuat</string>
     <string name="mexerica_mail_open_connectors">Buka konektor</string>
     <string name="mexerica_mail_open_draft_failed">Draf tidak dapat dibuka</string>

@@ -1,3 +1,4 @@
+import '../../test-fixtures/clock/long-timers-let-go.ts'
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 

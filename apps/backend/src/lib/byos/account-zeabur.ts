@@ -5,18 +5,6 @@ import { teamByosBindings } from '@/models'
 import type { ZeaburProviderBinding } from '@/models'
 import type { ObjectId } from 'mongodb'
 
-export async function findZeaburProvider(
-  teamId: ObjectId,
-  providerId: ObjectId,
-): Promise<ZeaburProviderBinding | null> {
-  const doc = await teamByosBindings().findOne(
-    { _id: teamId },
-    { projection: { zeaburProviders: 1 } },
-  )
-
-  return (doc?.zeaburProviders ?? []).find((b) => b.id.equals(providerId)) ?? null
-}
-
 export async function findZeaburProviderByZeaburId(
   teamId: ObjectId,
   zeaburId: string,
@@ -44,27 +32,10 @@ export async function listZeaburProviderBindings(
   return doc?.zeaburProviders ?? []
 }
 
-function zeaburIdentitiesEqual(
-  a: ZeaburProviderBinding['identities'],
-  b: ZeaburProviderBinding['identities'],
-): boolean {
-  if (a.length !== b.length) return false
-
-  return a.every((identity, index) => {
-    const other = b[index]
-
-    return (
-      other &&
-      identity.zeaburId === other.zeaburId &&
-      identity.kind === other.kind &&
-      identity.name === other.name
-    )
-  })
-}
+const ZEABUR_IDENTITY_SYNC_INTERVAL_MS = 5 * 60 * 1000
 
 export async function syncZeaburProviderBindings(
   teamId: ObjectId,
-  options: { minIntervalMs?: number; fallbackOnError?: boolean } = {},
 ): Promise<ZeaburProviderBinding[]> {
   const bindings = await listZeaburProviderBindings(teamId)
 
@@ -75,9 +46,8 @@ export async function syncZeaburProviderBindings(
   const synced = await Promise.all(
     bindings.map(async (binding) => {
       if (
-        options.minIntervalMs &&
         binding.lastSyncedAt &&
-        now.getTime() - binding.lastSyncedAt.getTime() < options.minIntervalMs
+        now.getTime() - binding.lastSyncedAt.getTime() < ZEABUR_IDENTITY_SYNC_INTERVAL_MS
       ) {
         return binding
       }
@@ -85,16 +55,10 @@ export async function syncZeaburProviderBindings(
 
       try {
         identities = await discoverZeaburIdentities(decryptZeaburToken(binding.encryptedToken))
-      } catch (err) {
-        if (options.fallbackOnError) return binding
-        throw err
+      } catch {
+        return binding
       }
-      if (!zeaburIdentitiesEqual(binding.identities ?? [], identities)) {
-        changed = true
-      }
-      if (options.minIntervalMs) {
-        changed = true
-      }
+      changed = true
 
       return { ...binding, identities, lastSyncedAt: now }
     }),

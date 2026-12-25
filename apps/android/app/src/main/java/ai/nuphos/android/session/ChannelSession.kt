@@ -79,7 +79,9 @@ class ChannelSession(
     }
 
     class Api(private val token: String, private val teamId: String, private val channelId: String) : Transport {
-        private val replyFailures = ai.nuphos.android.mexerica.replyfailure.ReplyFailure.Ask { AgentChatApi.send("GET", "agent/bots/capabilities", token) }
+        private val replyFailures = ai.nuphos.android.mexerica.replyfailure.ReplyFailure.Ask(
+            NuphosApi.baseUrl(token), ai.nuphos.android.mexerica.replyfailure.ReplyFailure.servers,
+        ) { AgentChatApi.send("GET", "agent/bots/capabilities", token) }
         override suspend fun detail(tail: Int) = NuphosApi.conversationDetail(token, teamId, channelId, tail, runtimeState = false, extra = replyFailures.query())
         override suspend fun agents() = NuphosApi.channelAgents(token, teamId, channelId)
         override suspend fun earlier(before: Int, limit: Int) =
@@ -447,7 +449,7 @@ class ChannelSession(
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            if (!loaded) { loadError = "Couldn't load this chat."; loaded = true }
+            if (!loaded) { loadError = Words(R.string.mexerica_compact_connection); loaded = true }
             return false
         } finally {
             reads++
@@ -654,7 +656,7 @@ class ChannelSession(
                 else -> null
             }?.trim()
             return message?.takeIf { it.isNotEmpty() && it.length <= 300 && it.first() !in "<{[" }
-                ?: "Check your connection and try again."
+                ?: Words(R.string.mexerica_compact_connection)
         }
         const val TAIL = 200
         const val POLL_MS = 4_000L

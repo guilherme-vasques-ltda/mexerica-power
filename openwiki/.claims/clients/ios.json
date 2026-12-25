@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:974b1777f6ebfed819019f86d75bd76aa41e64621048a25230117f9790d6a39e",
+  "pageVersion": "sha256:eb9aa3ddc3f2a564ebca1f2ca8d9a1fbf46488704e9f84964706af4f8b20495d",
   "claims": [
     {
       "id": "claim_a22bf627204442f987ffb4ffd9561adc",
@@ -8,7 +8,7 @@
       "evidence": [
         {
           "resource": "repo://apps/ios/nuphos-ios/Services/NuphosAPIBase.swift",
-          "version": "repo-file-v1:sha256:aee266824743c6519293ed13cd9b5bf4042aa6bb81ff3289836bd8987c5ade3d"
+          "version": "repo-file-v1:sha256:84c990d94c6dfc49f5e6f6448e9f9979a6495e09f6ea2707d7601d1941d87dd4"
         }
       ]
     },
@@ -18,7 +18,7 @@
       "evidence": [
         {
           "resource": "repo://apps/ios/nuphos-ios/Services/NuphosAPIBase.swift#L59-L63",
-          "version": "repo-lines-v1:sha256:e2a87588e6bedc6b190c1c027c7b76bbc92f0535dd09a3b4c9599083b4cacf70:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNDg4NGI3ZTAyNDJlYTdkODRiM2QxMDUxOGE4YTFkYTlmYzJjYmNmNDc4ZDBhODk0YjdiNWUxZDk0NGZkMDA1NiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDg5M2Y0MGUzNzgxZWI4OTZjODJkMDQ2YTA4MDY3YTExZTM1Y2RmMmYxZGZhZjI2ZmVhOTBiOGRiNjY3NjQxMyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMjliNmExZTQ4ODFhYmNlNzEwOGZkMWE2M2M0MDgxODVmYTNlNGMyYmU3Njk0OTZkZjI0YjI3MWQ4YWJhYTI1NCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTY1MjYwOWM0MDYxMmI5ZmI4OTNiODk3ODk2M2Q0M2Y2ZWQ1NDQwNjY1ODgzMWM5ODc4ZDM3Yzk3ZDFjMTAwZCJ9"
+          "version": "repo-lines-v1:sha256:e2a87588e6bedc6b190c1c027c7b76bbc92f0535dd09a3b4c9599083b4cacf70:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNDg4NGI3ZTAyNDJlYTdkODRiM2QxMDUxOGE4YTFkYTlmYzJjYmNmNDc4ZDBhODk0YjdiNWUxZDk0NGZkMDA1NiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDg5M2Y0MGUzNzgxZWI4OTZjODJkMDQ2YTA4MDY3YTExZTM1Y2RmMmYxZGZhZjI2ZmVhOTBiOGRiNjY3NjQxMyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMjliNmExZTQ4ODFhYmNlNzEwOGZkMWE2M2M0MDgxODVmYTNlNGMyYmU3Njk0OTZkZjI0YjI3MWQ4YWJhYTI1NCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZjFhMjFjZWFjZjYxMGQxN2NhZWMyOThjMTM3NDY0OWY3YTVhM2RiMjkyZTJlN2Q3OTJjMDA3NGRkMzU2MTMyNSJ9"
         }
       ]
     },
@@ -174,7 +174,7 @@
       "evidence": [
         {
           "resource": "repo://apps/ios/nuphos-ios/Mexerica/Berga/MexericaBergaViews.swift",
-          "version": "repo-file-v1:sha256:7a43be0bebe0ba55ef242a84558e497b055d53a5e99443cfda706c36ada3d05c"
+          "version": "repo-file-v1:sha256:b46c949ea82e4657ed42b301089b05a81c157ac95a97f0ea8dad0a78cdb9a220"
         },
         {
           "resource": "repo://apps/ios/tests/MexericaBergaTests.swift",
@@ -182,7 +182,7 @@
         },
         {
           "resource": "repo://apps/ios/UITests/BergaRowUITests.swift",
-          "version": "repo-file-v1:sha256:ef0d10eaf6d20d94810a91eab2273fa7be7419a965b2c2e16934f56d316f3c9a"
+          "version": "repo-file-v1:sha256:e588ead24676165efa6861469da4eb39f7beb62982966b818e485a3e133413c2"
         }
       ]
     },
@@ -196,7 +196,7 @@
         },
         {
           "resource": "repo://apps/ios/nuphos-ios/Mexerica/MexericaChatConnectCard.swift",
-          "version": "repo-file-v1:sha256:27e60e66c66187ff551213c1e1f3a1007fa0e735b82810903ef81445ce18626a"
+          "version": "repo-file-v1:sha256:85bb072fd71982b0db2eecec42d7f256ddfd5d210753c9d5db77646e98bba314"
         },
         {
           "resource": "repo://apps/ios/tests/MexericaChatConnectTests.swift",
@@ -210,7 +210,7 @@
       "evidence": [
         {
           "resource": "repo://apps/ios/nuphos-ios/Views/Home/ProfileSheet.swift",
-          "version": "repo-file-v1:sha256:db7070868660bb0a604e9452cb046abce2923a3caf0f4ede5f47ca0b80d2c737"
+          "version": "repo-file-v1:sha256:8581f76dfcaab0b9604dbe11785779b9212900131239f8cd9616d506c91679d4"
         },
         {
           "resource": "repo://apps/ios/nuphos-iosTests/VaultCardTrustTests.swift",
@@ -228,11 +228,11 @@
       "evidence": [
         {
           "resource": "repo://apps/ios/nuphos-ios/Mexerica/Voice/LiveCallModel.swift",
-          "version": "repo-file-v1:sha256:fbe5de277f0f32b781af133905f73b90ca63807064e8a0c155618ae3a08d84c0"
+          "version": "repo-file-v1:sha256:e4eca9b44f47c08cab3d107b70ad3757ee0b49f6aed6946fe2006dd5aaa387b9"
         },
         {
           "resource": "repo://apps/ios/tests/LiveCallModelTests.swift",
-          "version": "repo-file-v1:sha256:4cd16d6aaf2ea152911815b1118bd72f8c3a46f095126de4c5575f8c6a2bc25b"
+          "version": "repo-file-v1:sha256:d6500b265eb845d61fcd024822692e19597cafcb670f011638c43061b8d46543"
         }
       ]
     },
@@ -252,7 +252,7 @@
     },
     {
       "id": "claim_15d41d0eec142ff693befd49382060dd",
-      "statement": "On iPhone, paused work remains accessible separately from the decision count. Confirmed resume does not automatically retry if capacity is unavailable.",
+      "statement": "On iPhone, paused work remains accessible separately from the decision count, and resuming needs a confirmed request.",
       "evidence": [
         {
           "resource": "repo://apps/ios/tests/MexericaBergaTests.swift",
@@ -260,11 +260,11 @@
         },
         {
           "resource": "repo://apps/ios/UITests/BergaRowUITests.swift",
-          "version": "repo-file-v1:sha256:ef0d10eaf6d20d94810a91eab2273fa7be7419a965b2c2e16934f56d316f3c9a"
+          "version": "repo-file-v1:sha256:e588ead24676165efa6861469da4eb39f7beb62982966b818e485a3e133413c2"
         },
         {
           "resource": "repo://apps/ios/nuphos-ios/Mexerica/Berga/MexericaBergaViews.swift",
-          "version": "repo-file-v1:sha256:7a43be0bebe0ba55ef242a84558e497b055d53a5e99443cfda706c36ada3d05c"
+          "version": "repo-file-v1:sha256:b46c949ea82e4657ed42b301089b05a81c157ac95a97f0ea8dad0a78cdb9a220"
         }
       ]
     },
@@ -306,7 +306,7 @@
         },
         {
           "resource": "repo://apps/ios/tests/VoiceMarkTests.swift",
-          "version": "repo-file-v1:sha256:2930739508c4f1e3f7bddf1b679241bab0479bad2ae01701f4bec7ed3abfe503"
+          "version": "repo-file-v1:sha256:7e41610c1e6cefb0b40560d7dfd1ce3b8954aba781a3df59752330cfe5728840"
         },
         {
           "resource": "repo://apps/ios/nuphos-ios/Mexerica/Voice/VoiceMark.swift",
@@ -329,38 +329,16 @@
       ]
     },
     {
-      "id": "claim_063dec72e2b6b1debda0e9bf21adda5a",
-      "statement": "iOS retains text fallback for the desktop viewer, explains existing roles and does not overwrite an unreadable saved accounts registry.",
-      "evidence": [
-        {
-          "resource": "repo://apps/ios/nuphos-ios/Services/Desktop/DesktopSession.swift",
-          "version": "repo-file-v1:sha256:e92a398f49ad95c25d65caa1b05fca62b7b1a81423093702975b0a334b812f6b"
-        },
-        {
-          "resource": "repo://apps/ios/nuphos-ios/Models/TeamRoleCapabilities.swift",
-          "version": "repo-file-v1:sha256:26aec0efef9054f44037d6afea38a79faaba84115fbcb6a585c254a6c69a9dec"
-        },
-        {
-          "resource": "repo://apps/ios/nuphos-ios/Services/SavedAccounts.swift",
-          "version": "repo-file-v1:sha256:5037ebde39e8127c2155d69830b6e0c56637dfb95d18b1670a9fcaf2b93c272b"
-        },
-        {
-          "resource": "repo://apps/ios/tests/SavedAccountsTests.swift",
-          "version": "repo-file-v1:sha256:3743824ef81bfdec1d7657cb307322603d8d8e93a0606b76dfb710cce41ea797"
-        }
-      ]
-    },
-    {
       "id": "claim_a25f0a930dee93519031945377f0600f",
       "statement": "iOS opens on Bots before or after onboarding without automatically switching tabs when chats load.",
       "evidence": [
         {
           "resource": "repo://apps/ios/nuphos-ios/Views/Home/HomeView.swift",
-          "version": "repo-file-v1:sha256:0df624b3dbfc9eb477823e4e4e07cb4e8799b464dda6c9128ffac5b1ca23c830"
+          "version": "repo-file-v1:sha256:2809d571e85aae8e85a92aa95b1f652e08325a1d47637bf06e96f1a967264635"
         },
         {
           "resource": "repo://apps/ios/UITests/MobileOnboardingReleaseUITests.swift",
-          "version": "repo-file-v1:sha256:f9875594ef07334745507209e4183fe5d1a3333b81eb9a2166e58316afa37c15"
+          "version": "repo-file-v1:sha256:c3c654c5c76c4239b588229c1557cf2455c6b20088cbf9df4b31176eedb53864"
         }
       ]
     },
@@ -387,26 +365,22 @@
       ]
     },
     {
-      "id": "claim_e8a85523d88f3fb534ccdc5c73fb504a",
-      "statement": "The inherited iOS UI workflow defines scheduled and manual runs; check its activation separately.",
+      "id": "claim_e4a60248ede9ccaa7c1ab5c83791a7b9",
+      "statement": "iOS retains a base64 text fallback for the desktop viewer, which reads binary frames from newer servers.",
       "evidence": [
         {
-          "resource": "repo://.github/workflows/ios-ui.yml",
-          "version": "repo-file-v1:sha256:d945df8107305108b63de1dbe9b369cd6526691ae80b4b28d98768991adce4dd"
+          "resource": "repo://apps/ios/nuphos-ios/Services/Desktop/DesktopSession.swift",
+          "version": "repo-file-v1:sha256:6064d36a0c70f94c3b06e8f2108167e31fb85f15a83adf1a2ed315169242d803"
         }
       ]
     },
     {
-      "id": "claim_27d76ad2dc309c8bad0e733091ef1a8d",
-      "statement": "Before a Gemini live call the iOS app reads a separately versioned choice to let the call reach the Bot, asks only while the version it shows is unanswered, and treats a failed read or another version as calling without asking, never as a yes.",
+      "id": "claim_51a2182d355601e8098f95c5eac419b6",
+      "statement": "iOS does not overwrite the saved accounts registry when it is unreadable or unsafe to write.",
       "evidence": [
         {
-          "resource": "repo://apps/ios/nuphos-ios/Mexerica/Voice/LiveCallModel.swift",
-          "version": "repo-file-v1:sha256:fbe5de277f0f32b781af133905f73b90ca63807064e8a0c155618ae3a08d84c0"
-        },
-        {
-          "resource": "repo://apps/ios/tests/LiveCallModelTests.swift",
-          "version": "repo-file-v1:sha256:4cd16d6aaf2ea152911815b1118bd72f8c3a46f095126de4c5575f8c6a2bc25b"
+          "resource": "repo://apps/ios/nuphos-ios/Services/SavedAccounts.swift",
+          "version": "repo-file-v1:sha256:5037ebde39e8127c2155d69830b6e0c56637dfb95d18b1670a9fcaf2b93c272b"
         }
       ]
     }

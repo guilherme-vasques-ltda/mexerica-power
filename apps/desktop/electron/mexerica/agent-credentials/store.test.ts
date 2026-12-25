@@ -74,11 +74,11 @@ describe('authorized credentials', () => {
     await assert.rejects(store.save(input({ value: undefined })))
     await store.save(input())
     await store.save(input({ value: undefined, pathPrefix: '/v2' }))
-    assert.equal(store.find('BILLING_API')?.pathPrefix, '/v2')
+    assert.equal(store.list().find((item) => item.name === 'BILLING_API')?.pathPrefix, '/v2')
     await store.setActive('BILLING_API', false)
-    assert.equal(store.find('BILLING_API')?.active, false)
+    assert.equal(store.list().find((item) => item.name === 'BILLING_API')?.active, false)
     await store.save(input({ value: undefined }))
-    assert.equal(store.find('BILLING_API')?.active, false)
+    assert.equal(store.list().find((item) => item.name === 'BILLING_API')?.active, false)
     rmSync(dirs.path, { recursive: true, force: true })
   })
 
@@ -154,7 +154,7 @@ describe('authorized credentials', () => {
     await store.save(input({ value: 'another-fake-value-9876543210' }))
     scope.current = SCOPE_A
     assert.equal((await store.readBound('BILLING_API'))?.value, FAKE)
-    assert.equal(store.find('BILLING_API')?.active, true)
+    assert.equal(store.list().find((item) => item.name === 'BILLING_API')?.active, true)
     rmSync(dirs.path, { recursive: true, force: true })
   })
 

@@ -9,6 +9,7 @@ import { skybergaEnabled } from '@/mexerica/skyberga/legacy'
 import { getSessionBypass } from '@/lib/agent/auto-mode/store'
 import { getLocalActiveAgentRun, runChannels } from '@/lib/agent/run-admission'
 import { getActiveAgentRunForSession } from '@/lib/agent/run-store'
+import { cardTitleFor } from '@/mexerica/computer-access/card-title'
 import { nativeCuaApprovalSummary, safeCuaInput } from '@/mexerica/computer-use/native-cua'
 import { toolError } from '@/lib/mcp/protocol'
 
@@ -27,6 +28,7 @@ import { awaitDecisionOnce } from './decision-wait'
 
 import type { PreviewToolCall } from '../decision-waiter'
 import type { PreviewToolContext, PreviewToolModule } from '../preview-tool-context'
+import type { CardTitle } from '@/mexerica/computer-access/card-title'
 import type { NativeCuaApprovalSummary } from '@/mexerica/computer-use/native-cua'
 import type { OpenAbProvider } from '../runtime-provider'
 
@@ -131,7 +133,7 @@ export async function approveAppForComputerUse(
     toolName: 'local_cua',
     // `title` is what the card shows as its heading.
     input: skybergaEnabled()
-      ? { title: 'Screen control' }
+      ? { title: await cardTitleFor(ctx.userId, 'screen') }
       : { title: request.message, app: request.meta.tool_params },
   })
   if (await fullAccess(ctx, deps)) {
@@ -154,12 +156,18 @@ export async function approveAppForComputerUse(
 // through its dispatcher, so the permission bridge decides those. Any other runtime,
 // Codex in its full-access mode included, runs a call as soon as its agent makes it.
 const RUNTIMES_THAT_ASK = new Set<OpenAbProvider>(['claude-code', 'antigravity'])
+// What the agent is told; the person's card is worded in their language.
 const APPROVAL_TITLES: Partial<Record<string, string>> = {
   local_cua: 'Screen control',
   local_browser: 'Browser control',
   meeting_join: 'Joining a meeting',
   otto_publish_now: 'Publishing a post',
   otto_schedule: 'Scheduling a post',
+}
+const CARD_TITLES: Partial<Record<string, CardTitle>> = {
+  local_cua: 'screen',
+  local_browser: 'browser',
+  meeting_join: 'meeting',
 }
 // Mexerica: the person approves a post only seeing all of it, where it goes and when (MEP-1289).
 const SHOWN_IN_FULL = new Set(['otto_publish_now', 'otto_schedule'])
@@ -186,7 +194,10 @@ async function refusal(
   await card.publish({
     type: 'tool-input-available',
     toolName: name,
-    input: skybergaEnabled() && shown === args && !SHOWN_IN_FULL.has(name) ? { title } : shown,
+    input:
+      skybergaEnabled() && shown === args && !SHOWN_IN_FULL.has(name)
+        ? { title: await cardTitleFor(ctx.userId, CARD_TITLES[name] ?? 'action') }
+        : shown,
   })
 
   const summary = name === 'local_cua' ? nativeCuaApprovalSummary(args) : undefined

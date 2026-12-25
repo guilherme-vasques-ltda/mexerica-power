@@ -71,6 +71,7 @@ export type OfficialMcpConnectionView = {
   status: OfficialMcpConnection['status']
   scopes: string[]
   botIds: string[]
+  newBots: boolean
   createdAt: string
   updatedAt: string
 }
@@ -82,6 +83,7 @@ export const connectionView = (connection: OfficialMcpConnection): OfficialMcpCo
   status: connection.status,
   scopes: connection.scopes,
   botIds: connection.botIds,
+  newBots: connection.newBots === true,
   createdAt: connection.createdAt.toISOString(),
   updatedAt: connection.updatedAt.toISOString(),
 })

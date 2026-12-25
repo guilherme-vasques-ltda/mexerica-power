@@ -115,11 +115,14 @@ nonisolated final class LiveCallAttempt: @unchecked Sendable {
         var outputSignal = false
         var played = 0
         var playedSignal = false
+        /// Milliseconds from the tap to each stage reached, and to the first sound of the voice.
+        var reached: [(name: String, ms: Int)] = []
     }
 
     private let lock = NSLock()
     private var snapshot = Snapshot()
     private let origin: Origin
+    private let begun = ContinuousClock.now
     private let publish: @MainActor (LiveCallAttempt) -> Void
 
     init(origin: Origin, publish: @escaping @MainActor (LiveCallAttempt) -> Void) {
@@ -133,8 +136,11 @@ nonisolated final class LiveCallAttempt: @unchecked Sendable {
                   let current = Stage.allCases.firstIndex(of: snapshot.stage),
                   let next = Stage.allCases.firstIndex(of: stage), next > current else { return }
             snapshot.stage = stage
+            snapshot.reached.append((stage.rawValue, elapsed))
         }
     }
+
+    private var elapsed: Int { Int((ContinuousClock.now - begun) / .milliseconds(1)) }
 
     @MainActor
     func finish(_ end: End, at stage: Stage? = nil) {
@@ -185,6 +191,7 @@ nonisolated final class LiveCallAttempt: @unchecked Sendable {
                 snapshot.outputSignal = snapshot.outputSignal || signal
             case .played:
                 snapshot.played += 1
+                if signal, !snapshot.playedSignal { snapshot.reached.append(("voice", elapsed)) }
                 snapshot.playedSignal = snapshot.playedSignal || signal
             }
         }
@@ -205,6 +212,9 @@ nonisolated final class LiveCallAttempt: @unchecked Sendable {
         lines.append("echoSilenceSent=\(sample.silenceSent)")
         lines.append("captureSignal=\(sample.captureSignal ? 1 : 0) micSignal=\(sample.inputSignal ? 1 : 0) micSentSignal=\(sample.sentSignal ? 1 : 0)")
         lines.append("audioSignal=\(sample.outputSignal ? 1 : 0) audioPlayedSignal=\(sample.playedSignal ? 1 : 0)")
+        if !sample.reached.isEmpty {
+            lines.append("msAt=" + sample.reached.map { "\($0.name):\($0.ms)" }.joined(separator: ","))
+        }
         return lines.joined(separator: "\n")
     }
 }

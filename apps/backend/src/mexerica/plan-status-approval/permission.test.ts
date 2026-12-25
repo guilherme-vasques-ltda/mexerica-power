@@ -196,7 +196,7 @@ test('the executor reads through the reservation and leaves every other call as 
           seen.push([call, raw])
 
           return kind === 'status'
-            ? { kind, allow: 'allow_once', status: { planId, state: 'active', steps: [] } }
+            ? { kind, status: { planId, state: 'active', steps: [] } }
             : { kind }
         },
       },

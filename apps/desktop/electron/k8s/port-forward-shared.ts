@@ -2,21 +2,8 @@ import { Writable } from 'node:stream'
 
 import { BrowserWindow } from 'electron'
 
+import type { PortForwardInfo } from '../../shared/types/navigation.ts'
 import type net from 'node:net'
-
-export type PortForwardInfo = {
-  id: string
-  // kubeconfig context the forward is bound to. Needed so the agent (and the
-  // bottom bar in multi-cluster sessions) can distinguish forwards across
-  // contexts; previously the type didn't surface this, but each forward is
-  // already created against a specific context's clients.
-  context: string
-  namespace: string
-  podName: string
-  targetPort: number
-  localPort: number
-  startedAt: string
-}
 
 export type ActiveForwarder = {
   server: net.Server
@@ -28,12 +15,6 @@ export type ActiveForwarder = {
 export type PortForwardWebSocket = {
   close: () => void
   on: (event: 'close' | 'error', listener: () => void) => void
-}
-
-export type PortForwardPort = {
-  name?: string
-  port: number
-  protocol?: string
 }
 
 export const activeForwarders = new Map<string, ActiveForwarder>()

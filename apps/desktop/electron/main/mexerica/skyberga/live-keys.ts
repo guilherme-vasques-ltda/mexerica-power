@@ -1,6 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // Broad keyboard combos that Live may send to the admitted front window. Quick keeps its closed list.
 import { isQuickInput } from './quick-input.ts'
+import type { DraftCheck } from './step-draft.ts'
 
 import type { QuickInput } from './quick-input.ts'
 
@@ -78,7 +79,7 @@ export const LIVE_BLOCKED = Object.freeze([
   ['opt', 'cmd', 'escape'],
 ])
 
-export type LiveKeysInput = { action: 'live_keys'; keys: string }
+export type LiveKeysInput = { action: 'live_keys'; keys: string; draft?: DraftCheck }
 
 export function isLiveShortcut(value: unknown): value is string {
   if (typeof value !== 'string') return false

@@ -60,16 +60,19 @@ export function requestMessageReveal(
   emitChange()
 }
 
+/** A loaded page is read back from the tab only after the panel renders it. */
+async function pageRendered(getActiveTab: () => RevealTabState | undefined): Promise<void> {
+  for (let waited = 0; waited < 5000 && getActiveTab()?.loadingEarlier; waited += 20)
+    await new Promise((resolve) => setTimeout(resolve, 20))
+}
+
 export async function revealAgentConversationMessage(args: {
   target: MessageRevealTarget
   getActiveTab: () => RevealTabState | undefined
   loadEarlierMessages: (tabId: string) => Promise<void>
   locateMessage: (messageId: string) => boolean
-  maxPages?: number
 }): Promise<'located' | 'aborted' | 'not_found'> {
-  const maxPages = args.maxPages ?? MAX_EARLIER_REVEAL_PAGES
-
-  for (let page = 0; page <= maxPages; page += 1) {
+  for (let page = 0; page <= MAX_EARLIER_REVEAL_PAGES; page += 1) {
     const tab = args.getActiveTab()
 
     if (!tab || tab.sessionId !== args.target.sessionId) return 'aborted'
@@ -77,11 +80,15 @@ export async function revealAgentConversationMessage(args: {
 
     const baseIndex = tab.historyBaseIndex ?? 0
 
-    if (baseIndex <= 0 || args.target.messageIndex >= baseIndex || page >= maxPages) {
+    if (
+      baseIndex <= 0 ||
+      args.target.messageIndex >= baseIndex ||
+      page >= MAX_EARLIER_REVEAL_PAGES
+    ) {
       return 'not_found'
     }
-    if (tab.loadingEarlier) return 'aborted'
     await args.loadEarlierMessages(tab.id)
+    await pageRendered(args.getActiveTab)
   }
 
   return 'not_found'

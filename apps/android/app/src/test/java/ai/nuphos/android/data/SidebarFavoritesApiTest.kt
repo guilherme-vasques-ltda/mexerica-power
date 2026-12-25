@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 package ai.nuphos.android.data
 
 import kotlinx.coroutines.test.runTest
@@ -32,6 +33,14 @@ class SidebarFavoritesApiTest {
         for (href in listOf("/docs", "/teams//agent/chat", "/teams/team/agent/", "/teams/team/agent/chat/extra", "%"))
             assertNull(href, id(href))
         assertNull(SidebarFavorites.Entry("row", key = "agent-session:").sessionId)
+    }
+
+    @Test fun starredPanelsAreNotPinnedChatsAndSurvivePinEdits() {
+        val panel = SidebarFavorites.Entry("Report", href = "/teams/team/artifacts/report?chat=bot")
+        assertNull(panel.sessionId)
+        val pinned = SidebarFavorites(listOf(panel), 1).settingPinned("team", "bot", "Bot", true)
+        assertEquals(listOf(null, "bot"), pinned.entries.map { it.sessionId })
+        assertEquals(listOf(panel), pinned.settingPinned("team", "bot", "Bot", false).entries)
     }
 
     @Test fun pinEditsPreserveLegacyAndUnknownFavoritesAndReplaceBothSessionIdentities() {

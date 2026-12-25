@@ -4,36 +4,13 @@
 import { join } from 'node:path'
 
 import { fixtureRuntimeId } from './backend-log.ts'
+import { rest } from './leave-helpers.ts'
 import { artifacts } from './processes.ts'
+import { createTrigger, taskWith } from './trigger-scenarios.ts'
 import { newTask, send } from './ui.ts'
 
-import type { Stack } from './stack.ts'
 import type { Scenario } from './ui.ts'
 import type { Page } from 'playwright-core'
-
-async function api<T>(stack: Stack, method: string, path: string, body?: unknown): Promise<T> {
-  const response = await fetch(stack.apiUrl + path, {
-    method,
-    headers: { authorization: `Bearer ${stack.token}`, 'content-type': 'application/json' },
-    ...(body === undefined ? {} : { body: JSON.stringify(body) }),
-  })
-
-  if (!response.ok) throw new Error(`${method} ${path} answered ${String(response.status)}`)
-
-  return (await response.json()) as T
-}
-
-/** An hourly Trigger that runs in `targetSessionId`. */
-function trigger(stack: Stack, name: string, targetSessionId: string | undefined) {
-  return api<{ id: string }>(stack, 'POST', '/agent/triggers', {
-    teamId: stack.teamId,
-    targetSessionId,
-    name,
-    triggerType: 'cron',
-    cronExpression: '0 * * * *',
-    messageTemplate: `Run ${name}`,
-  })
-}
 
 /** Has the open chat's agent show the Trigger's card, and returns the card. */
 async function showCard(page: Page, id: string, name: string, marker: string) {
@@ -57,21 +34,16 @@ export const triggerLinkScenarios: Scenario[] = [
     expected: /"(?:provider_error_code|error_code)":"(?:runtime_file_unavailable|forbidden_path)"/,
     run: async (page, stack) => {
       await startTask(page, 'Weekly metrics', 'link-home')
-      const search = encodeURIComponent('E2E_DELIVERY:link-home')
-      const { conversations } = await api<{ conversations: { sessionId: string }[] }>(
-        stack,
-        'GET',
-        `/agent/conversations?teamId=${stack.teamId}&search=${search}`,
-      )
-      const here = await trigger(stack, 'Metrics digest', conversations[0]?.sessionId)
-      const bot = await api<{ sessionId: string }>(stack, 'POST', '/agent/bots', {
+      const home = await taskWith(stack, 'E2E_DELIVERY:link-home')
+      const here = await createTrigger(stack, home, 'Metrics digest', 'Run Metrics digest')
+      const bot = await rest(stack, stack.token)<{ sessionId: string }>('POST', '/agent/bots', {
         teamId: stack.teamId,
         title: 'Metrics Bot',
         avatar: '07-ada',
         agentRuntime: 'claude-code',
         runtimeId: await fixtureRuntimeId(stack),
       })
-      const forBot = await trigger(stack, 'Bot digest', bot.sessionId)
+      const forBot = await createTrigger(stack, bot.sessionId, 'Bot digest', 'Run Bot digest')
 
       // In the Task it runs in, the card has nowhere else to open.
       const own = await showCard(page, here.id, 'Metrics digest', 'link-card')

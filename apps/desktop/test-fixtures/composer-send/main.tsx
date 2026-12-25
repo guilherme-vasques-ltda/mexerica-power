@@ -15,7 +15,6 @@ if (params.get('os') === 'mac') {
 
 localStorage.setItem('nuphos.locale', params.get('lang') ?? 'pt-BR')
 localStorage.setItem('atlas.theme', theme)
-localStorage.setItem('nuphos.theme', theme)
 if (classic) localStorage.setItem('mexerica.style', 'classic')
 else localStorage.removeItem('mexerica.style')
 if (params.get('mode') === 'newline')

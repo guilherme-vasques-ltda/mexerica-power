@@ -28,6 +28,8 @@ struct ChatComposerBar<Controls: View>: View {
     var mentions: MentionSource? = nil
     /// The team voice input transcribes for; nil hides the microphone.
     var voiceTeamId: String? = nil
+    /// Mexerica (MEP-1981): the chat `/compact` compacts; nil is one still to start.
+    var compactChat: String? = nil
     /// Who a message goes to, such as a chat's `#name`; nil asks Nuphos.
     var recipient: String? = nil
     /// Each change raises the keyboard, as choosing to reply does.
@@ -60,6 +62,8 @@ struct ChatComposerBar<Controls: View>: View {
     @State private var dictation: VoiceDictation?
     @State private var transcription: Task<Void, Never>?
     @State private var dictationError: String?
+    /// The take whose words did not arrive, kept on this iPhone only while its notice is open.
+    @State private var failedTake: VoiceDictation?
     /// Mexerica: why the microphone did not open in a chat without a team (MEP-198).
     @State private var voiceNote: String?
     /// Mexerica: the sign-in and team the take started with; it is sent only there (MEP-198).
@@ -118,10 +122,12 @@ struct ChatComposerBar<Controls: View>: View {
                     focused = true
                 }
             }
+            CompactNotice(chat: compactChat)
             composerSurface
         }
         .onChange(of: nextPromptScope, initial: true) { _, scope in activeNextPromptScope = scope }
         .onDisappear { activeNextPromptScope = nil }
+        .onChange(of: DictationScope.current(auth, teamId: voiceTeamId)) { dictationScopeChanged() }
     }
 
     private var availableNextPrompt: NextPromptOffer? {
@@ -432,7 +438,15 @@ struct ChatComposerBar<Controls: View>: View {
             focused = true
         }
         .alert("Voice input failed", isPresented: Binding(get: { dictationError != nil }, set: { if !$0 { dictationError = nil } })) {
-            Button("OK", role: .cancel) { dictationError = nil }
+            if failedTake != nil {
+                Button("Try again", action: retryDictation)
+                Button("Cancel", role: .cancel) {
+                    dropFailedTake()
+                    dictationError = nil
+                }
+            } else {
+                Button("OK", role: .cancel) { dictationError = nil }
+            }
         } message: {
             Text(dictationError ?? "")
         }
@@ -578,6 +592,7 @@ struct ChatComposerBar<Controls: View>: View {
         if voiceTeamId == nil, let held = VoiceToText.personalHold(auth) { voiceNote = held; return }
         dictationScope = .current(auth, teamId: voiceTeamId)
         focused = false
+        dropFailedTake()
         let take = VoiceDictation()
         dictation = take
         Task {
@@ -593,14 +608,41 @@ struct ChatComposerBar<Controls: View>: View {
         }
     }
 
-    private func finishDictation(thenSend: Bool) {
+    /// Sends the kept recording again. The words only join the draft: nothing is sent by itself.
+    private func retryDictation() {
+        guard let take = failedTake else { return }
+        failedTake = nil
+        dictationError = nil
+        dictation = take
+        finishDictation(thenSend: false, again: true)
+    }
+
+    private func dropFailedTake() {
+        failedTake?.discard()
+        failedTake = nil
+    }
+
+    /// The account or the team changed with a take on its way, or kept for another try: its words land nowhere and the
+    /// recording is deleted. One still recording is checked when it finishes.
+    private func dictationScopeChanged() {
+        guard failedTake != nil || dictation?.phase == .transcribing else { return }
+        cancelDictation()
+        dictationError = VoiceToText.discardedTake
+    }
+
+    private func finishDictation(thenSend: Bool, again: Bool = false) {
         guard let take = dictation else { return }
+        let asked = ContinuousClock.now
         guard let scope = DictationScope.finish(started: dictationScope, now: .current(auth, teamId: voiceTeamId)) else {
             dictationError = VoiceToText.discardedTake
             return cancelDictation()
         }
         transcription = Task {
             do {
+                // A voice offer that could not be read while offline is read now, or no other try would work.
+                if again, VoiceOffer.shared.readAt(for: scope.token) == nil {
+                    await VoiceOffer.shared.refresh(token: scope.token, consent: auth.aiConsentAccepted)
+                }
                 let words = try await take.finish(token: scope.token, teamId: scope.teamId, consent: auth.aiConsentAccepted)
                 if !Task.isCancelled, let note = VoiceReserveStore.shared.takeDictationNote(token: scope.token) { voiceNote = note }
                 if !Task.isCancelled, !words.isEmpty {
@@ -608,9 +650,18 @@ struct ChatComposerBar<Controls: View>: View {
                     if thenSend { send() }
                 }
             } catch {
-                if !Task.isCancelled { dictationError = error.localizedDescription }
+                // The notice just tapped may still be closing; another one asked for now might not show.
+                if again { try? await Task.sleep(until: asked + .milliseconds(600), clock: .continuous) }
+                if !Task.isCancelled {
+                    if take.canRetry { failedTake = take }
+                    dictationError = error.localizedDescription
+                }
             }
-            if dictation === take { dictation = nil }
+            if dictation === take {
+                dictation = nil
+                // The take is over: Return sends again and the suggestions come back.
+                transcription = nil
+            }
         }
     }
 
@@ -619,6 +670,7 @@ struct ChatComposerBar<Controls: View>: View {
         transcription = nil
         dictation?.cancel()
         dictation = nil
+        dropFailedTake()
     }
 
     private var attachmentStrip: some View {
@@ -754,8 +806,19 @@ struct ChatComposerBar<Controls: View>: View {
     /// take what has been typed.
     private var filled: Bool { action == .stop || hasPayload }
 
+    /// Mexerica (MEP-1981): `/compact` runs here and never reaches the chat.
+    private func compact(_ command: CompactCommand, keepingFocus: Bool) {
+        let token = auth.token ?? "", team = voiceTeamId ?? "", chat = compactChat ?? ""
+        guard Compactor.shared.run(command, chat: compactChat, ask: { renew in
+            try await CompactAPI.run(token: token, teamId: team, sessionId: chat, renew: renew)
+        }) else { return }
+        text = ""
+        focused = keepingFocus
+    }
+
     private func send(keepingFocus: Bool = false) {
         guard !preparingSubmission, canSend, hasPayload, allowsAttachments || attachments.isEmpty else { return }
+        if let command = CompactCommand.read(text, files: attachments.count) { return compact(command, keepingFocus: keepingFocus) }
         let draft = ComposerSubmission(text: SessionMention.expand(text, links: mentionLinks).trimmingCharacters(in: .whitespacesAndNewlines), attachments: attachments, queueOnly: sendKeyMode.queuesInsteadOfSteering)
         preparingSubmission = true
         Task {

@@ -104,9 +104,10 @@ const open = (call, method, mcpServers) =>
     mcpServers,
     ...(method === 'session/new' ? {} : { sessionId: 's1' }),
   })
+// A timer may fire a few ms early by the other process's clock.
 const within = (reply, min, max) =>
   assert(
-    reply.result.after >= min && reply.result.after < max,
+    reply.result.after >= min - 10 && reply.result.after < max,
     `answered ${reply.result.after} ms after the session opened, expected ${min}-${max}`,
   )
 

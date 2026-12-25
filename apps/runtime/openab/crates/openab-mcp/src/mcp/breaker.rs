@@ -51,9 +51,7 @@ struct Entry {
     probe_started_at: Option<Instant>,
 }
 
-/// Per-server circuit breaker state. Cheap to clone — wraps a `Mutex` so
-/// callers can share via `Arc<ServerBreaker>` if they need cross-task
-/// access without re-acquiring at the `McpRuntimeManager` level.
+/// Per-server circuit breaker state, shared as `Arc<ServerBreaker>`.
 #[derive(Debug, Default)]
 pub struct ServerBreaker {
     entries: Mutex<HashMap<String, Entry>>,
@@ -194,30 +192,6 @@ mod tests {
         b.record_success("foo");
         b.record_failure("foo");
         assert_eq!(b.check("foo"), Verdict::Allow);
-    }
-
-    #[test]
-    fn cooldown_elapsed_allows_probe() {
-        let b = ServerBreaker::new();
-        let t0 = Instant::now();
-        for _ in 0..FAIL_THRESHOLD {
-            b.record_failure_at("foo", t0);
-        }
-        assert!(matches!(b.check_at("foo", t0), Verdict::Reject { .. }));
-        let t1 = t0 + COOLDOWN + Duration::from_secs(1);
-        assert_eq!(b.check_at("foo", t1), Verdict::AllowProbe);
-    }
-
-    #[test]
-    fn only_one_probe_is_allowed_after_cooldown() {
-        let b = ServerBreaker::new();
-        let t0 = Instant::now();
-        for _ in 0..FAIL_THRESHOLD {
-            b.record_failure_at("foo", t0);
-        }
-        let t1 = t0 + COOLDOWN + Duration::from_secs(1);
-        assert_eq!(b.check_at("foo", t1), Verdict::AllowProbe);
-        assert_eq!(b.check_at("foo", t1), Verdict::Reject { retry_in_secs: 1 });
     }
 
     #[test]

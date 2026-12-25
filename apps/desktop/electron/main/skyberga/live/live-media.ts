@@ -22,6 +22,7 @@ import type {
   ToolCall,
   ToolOutcome,
 } from './live-transport.ts'
+import { readTool } from './live-tools-schema.ts'
 import { createLiveVideo } from './live-video.ts'
 import type { MaskedFrame } from './live-video.ts'
 
@@ -39,6 +40,8 @@ export type LiveOptions = {
   ) => Promise<LiveTransport>
   openAudio: OpenAudio
   capture: (grant: SkybergaGrant, signal: AbortSignal) => Promise<MaskedFrame | null>
+  /** Every line said, whole, before it is cut for the panel. */
+  heard?: (speaker: Speaker, text: string) => void
   tool: (
     snapshot: LiveSnapshot,
     grant: SkybergaGrant,
@@ -72,9 +75,14 @@ type Options = {
   muted: () => boolean
   caption: (speaker: Speaker, text: string) => void
   duplexUsage: NonNullable<Events['duplexUsage']>
+  previous?: string
+  remember: NonNullable<Events['remember']>
   connected: () => void
   now: () => number
 }
+
+/** The limit of one picture per second, plus the time to take it. The result never waits longer. */
+const AFTER_STEP_MS = 1300
 
 export async function connectMedia(
   media: Media,
@@ -128,6 +136,7 @@ export async function connectMedia(
     }
     media.audio = audio
   }
+  const shown: { video?: ReturnType<typeof createLiveVideo> } = {}
   const transport = await options.connect(config, signal, {
     audio(bytes) {
       try {
@@ -154,9 +163,20 @@ export async function connectMedia(
     speaking(value) {
       if (options.check()) options.speaking(value)
     },
-    tool: options.tool,
+    async tool(call) {
+      const outcome = await options.tool(call)
+
+      // The model reads the result with the last picture it got, so the new one goes first.
+      if (config.videoEnabled && !readTool(call.tool)) {
+        await shown.video?.settled(AFTER_STEP_MS, signal)
+      }
+
+      return outcome
+    },
     caption: options.caption,
     duplexUsage: options.duplexUsage,
+    previous: options.previous,
+    remember: options.remember,
   })
 
   if (!options.check()) {
@@ -178,7 +198,7 @@ export async function connectMedia(
       audio.activate()
     }
   }
-  const video = createLiveVideo(
+  const pictures = createLiveVideo(
     options.snapshot,
     options.admitted,
     options.capture,
@@ -187,7 +207,8 @@ export async function connectMedia(
     options.now,
   )
 
-  media.clearVideo = () => video.clear()
+  shown.video = pictures
+  media.clearVideo = () => pictures.clear()
 
   return () => {
     if (signal.aborted || !options.current()) return
@@ -196,7 +217,7 @@ export async function connectMedia(
     media.timer = setInterval(() => {
       if (options.check() && config.videoEnabled)
         // One frame that fails is skipped: Live waits for the next one instead of pausing.
-        void video.tick(signal).catch(() => undefined)
+        void pictures.tick(signal).catch(() => undefined)
     }, 100)
     media.timer.unref()
   }

@@ -13,32 +13,13 @@ import {
   isTencentAuthError,
 } from './tencent'
 
-import type { TencentHandle } from './tencent'
+import type { TencentHandle, TkeListError } from './tencent'
+import type { CloudInstance } from './types'
 
 const CvmClient = cvm.v20170312.Client
 
 /** Page size for DescribeInstances (CVM caps Limit at 100). */
 const CVM_PAGE_LIMIT = 100
-
-export type TencentCvmInstance = {
-  instanceId: string
-  name: string
-  instanceType: string
-  /** Tencent state string, e.g. RUNNING / STOPPED / PENDING. */
-  state: string
-  region: string
-  zone: string
-  publicIp: string | null
-  privateIp: string | null
-  cpu: number | null
-  /** Memory in GB (CVM reports GB directly). */
-  memoryGb: number | null
-  osName: string | null
-  imageId: string | null
-  createdAt: string | null
-}
-
-export type TencentCvmListError = { region?: string; message: string }
 
 function cvmClient(region: string, handle: TencentHandle) {
   return new CvmClient({
@@ -66,7 +47,7 @@ type RawCvmInstance = NonNullable<
   Awaited<ReturnType<InstanceType<typeof CvmClient>['DescribeInstances']>>['InstanceSet']
 >[number]
 
-function mapInstance(inst: RawCvmInstance, region: string): TencentCvmInstance | null {
+function mapInstance(inst: RawCvmInstance, region: string): CloudInstance | null {
   if (!inst.InstanceId) return null
 
   return {
@@ -94,7 +75,7 @@ function mapInstance(inst: RawCvmInstance, region: string): TencentCvmInstance |
  */
 export async function listCvmInstances(
   handle: TencentHandle,
-): Promise<{ instances: TencentCvmInstance[]; errors: TencentCvmListError[] }> {
+): Promise<{ instances: CloudInstance[]; errors: TkeListError[] }> {
   let regions: string[]
 
   try {
@@ -119,8 +100,8 @@ export async function listCvmInstances(
     }
   }
 
-  const instances: TencentCvmInstance[] = []
-  const errors: TencentCvmListError[] = []
+  const instances: CloudInstance[] = []
+  const errors: TkeListError[] = []
   const rawErrors: unknown[] = []
 
   await mapLimit(regions, REGION_SCAN_CONCURRENCY, async (region) => {

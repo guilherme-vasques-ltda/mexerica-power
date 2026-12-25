@@ -75,9 +75,13 @@
     <string name="mexerica_mail_filter_week">Últimos 7 días</string>
     <string name="mexerica_mail_filters">Filtros de búsqueda</string>
     <string name="mexerica_mail_folder_archive">Archivo</string>
+    <string name="mexerica_mail_folder_collapse">Contraer %1$s</string>
+    <string name="mexerica_mail_folder_expand">Expandir %1$s</string>
     <string name="mexerica_mail_folder_sent">Enviados</string>
     <string name="mexerica_mail_folder_trash">Papelera</string>
     <string name="mexerica_mail_folders">Carpetas de correo</string>
+    <string name="mexerica_mail_folders_all">Mostrar todas las carpetas</string>
+    <string name="mexerica_mail_folders_fewer">Mostrar menos carpetas</string>
     <string name="mexerica_mail_forward">Reenviar</string>
     <string name="mexerica_mail_forwarded">Mensaje reenviado</string>
     <string name="mexerica_mail_from">De</string>
@@ -92,6 +96,7 @@
     <string name="mexerica_mail_intro">Leé y respondé tu correo dentro de Mexerica. No se manda nada hasta que lo confirmes.</string>
     <string name="mexerica_mail_invalid_address">Una de las direcciones no es válida.</string>
     <string name="mexerica_mail_left_out">Estos archivos no entraban y quedaron afuera: %1$s</string>
+    <string name="mexerica_mail_load_failed">El correo no se cargó.</string>
     <string name="mexerica_mail_load_older">Cargar mensajes anteriores</string>
     <string name="mexerica_mail_loading">Cargando…</string>
     <string name="mexerica_mail_mark_read">Marcar como leído</string>
@@ -106,6 +111,7 @@
     <string name="mexerica_mail_no_recipient">Todavía sin destinatario</string>
     <string name="mexerica_mail_no_sent_copy">No se pudo guardar una copia en la carpeta Enviados</string>
     <string name="mexerica_mail_no_subject">(sin asunto)</string>
+    <string name="mexerica_mail_not_offered">Este servidor no tiene correo.</string>
     <string name="mexerica_mail_older_failed">No se pudieron cargar mensajes anteriores</string>
     <string name="mexerica_mail_open_connectors">Abrir conectores</string>
     <string name="mexerica_mail_open_draft_failed">No se pudo abrir el borrador</string>

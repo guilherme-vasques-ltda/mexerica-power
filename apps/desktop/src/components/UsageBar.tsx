@@ -8,18 +8,10 @@ type Props = {
   requested: number | null
   capacity: number | null
   format: (n: number | null) => string
-  noCapacityLabel?: string
   resource?: 'cpu' | 'memory'
 }
 
-export function UsageBar({
-  used,
-  requested,
-  capacity,
-  format,
-  noCapacityLabel = t('no limit'),
-  resource = 'cpu',
-}: Props) {
+export function UsageBar({ used, requested, capacity, format, resource = 'cpu' }: Props) {
   const hasCapacity = capacity != null && capacity > 0
   const hasRequest = requested != null && requested > 0
   let scale = 0
@@ -48,7 +40,7 @@ export function UsageBar({
     )
   }
   if (requested != null) lines.push(t('requested: {value}', { value: format(requested) }))
-  lines.push(hasCapacity ? t('capacity: {value}', { value: format(capacity) }) : noCapacityLabel)
+  lines.push(hasCapacity ? t('capacity: {value}', { value: format(capacity) }) : t('no limit'))
 
   return (
     <div className="resource-meter flex w-full items-center gap-2" title={lines.join('\n')}>

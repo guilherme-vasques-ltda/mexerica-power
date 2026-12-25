@@ -9,9 +9,11 @@ import { isValidCronExpression } from '@/lib/cron'
 import { AppError } from '@/lib/errors'
 import { logError } from '@/lib/observability'
 
+import { assertItemJobsTarget } from '@/mexerica/item-jobs/target'
 import { parseScheduledGate } from '@/mexerica/scheduled-gate'
 import { assertReadsDestinationPrivate } from '@/mexerica/scheduled-gate/reads/destination'
 import { assertStopPointsTarget } from '@/mexerica/stop-points/points'
+import { placeOfNewTrigger } from '@/mexerica/place-automations/place'
 import { draftForAgent, isAgentCaller } from '@/mexerica/trigger-guard'
 import { parseTriggerPrecheck } from '@/mexerica/trigger-precheck'
 
@@ -63,9 +65,12 @@ export async function createTrigger(
   if (!name) throw new AppError(400, 'invalid_request', 'name is required')
 
   validateCreateTriggerShape(input)
+  const place = placeOfNewTrigger(input, ctx)
+
   await assertBindableSession(input.targetSessionId, ctx.teamId, ctx.userId)
   await assertTriggerTimeoutTarget(input.timeoutSeconds, input.targetSessionId)
   await assertStopPointsTarget(input.stopPoints, input.targetSessionId)
+  await assertItemJobsTarget(input.itemJobs, input.targetSessionId)
 
   const messageTemplate = input.messageTemplate.trim()
 
@@ -159,6 +164,7 @@ export async function createTrigger(
       ...(webhookSigningSecret ? { webhookSigningSecret } : {}),
       ...(webhookAuthMode ? { webhookAuthMode } : {}),
       ...(composio ? { composio } : {}),
+      ...(place ? { place } : {}),
       targetSessionId: input.targetSessionId,
       messageTemplate,
       enabled: input.enabled ?? true,
@@ -168,6 +174,7 @@ export async function createTrigger(
       ...(input.expiresAt ? { expiresAt: input.expiresAt } : {}),
       ...(input.timeoutSeconds !== undefined ? { timeoutSeconds: input.timeoutSeconds } : {}),
       ...(input.stopPoints?.length ? { stopPoints: input.stopPoints } : {}),
+      ...(input.itemJobs ? { itemJobs: true } : {}),
       ...(input.notifyMode === 'news' ? { notifyMode: input.notifyMode } : {}),
       ...(dedupeKey ? { dedupeKey } : {}),
       ...(minIntervalSeconds !== undefined ? { minIntervalSeconds } : {}),

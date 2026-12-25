@@ -8,6 +8,8 @@ import { runtimeAllows } from '../../../lib/runtimeExecution'
 import { withEngine } from '../../../mexerica/chat/chatEngine'
 import { ComposerCard } from '../../../mexerica/chat/ComposerCard'
 import { ComposerContext } from '../../../mexerica/chat/ChatContextStatus'
+import { RenewalQuestion } from '../../../mexerica/compact/RenewalQuestion'
+import { wrapCompactSend } from '../../../mexerica/compact/wrapSend'
 import { currentContextUsage } from '../../../mexerica/chat/contextUsage'
 import { NativeToolsProof } from '../../../mexerica/chat/NativeToolsProof'
 import { NextPromptBar } from '../../../mexerica/next-prompt/NextPromptBar'
@@ -217,6 +219,7 @@ export function Composer({
   const clearStoredDraft = useComposerDraft(state, readOnly ? undefined : draftKey)
   const sources = useDraftSources(state, readOnly, draftKey, mentionScope?.teamId, imageScope)
   const mentions = useComposerMentions(state.ref, state.syncEmpty, mentionScope, credentialSelector)
+  const compact = { teamId: mentionScope?.teamId, sessionId: mentionScope?.sessionId, newChat }
   const slash = useComposerSlashCommands(
     state.ref,
     state.composingRef,
@@ -235,6 +238,7 @@ export function Composer({
       teamId: modelSession?.teamId,
       sessionId: modelSession?.sessionId,
       mcpServerIds: credentialSelector?.value.mcpServerIds,
+      compact,
       readOnly,
     },
   )
@@ -259,7 +263,10 @@ export function Composer({
       citations.length > 0 ? (text) => composeMessageWithCitations(citations, text) : undefined,
     onClearExtra: citations.length > 0 ? (key) => clearCitations(key ?? activeDraftKey) : undefined,
     clearStoredDraft,
-    onSend: mentions.wrapSend(slash.wrapSend(modelControl.wrapSend(attachments.wrapSend(send)))),
+    onSend: wrapCompactSend(
+      compact,
+      mentions.wrapSend(slash.wrapSend(modelControl.wrapSend(attachments.wrapSend(send)))),
+    ),
     onSendFirstQueued,
     pendingSeed,
     onSeedConsumed,
@@ -284,6 +291,7 @@ export function Composer({
 
   return (
     <div className={clsx(hero && 'pt-5', !hero && (sidebar ? 'pb-2' : 'pb-3'))}>
+      <RenewalQuestion sessionId={compact.sessionId} />
       <div className="relative w-full">
         {queued}
         {attachments.ui}

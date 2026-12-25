@@ -4,6 +4,7 @@ import { AudioLines, Hand, Settings, TriangleAlert } from 'lucide-react'
 import { Button } from '../../components/ui/button'
 
 import { sky } from './copy.ts'
+import { COMES_BACK } from './live-view.ts'
 
 import type { SkyKey } from './copy.ts'
 import type { LiveAction } from './live-view.ts'
@@ -13,16 +14,11 @@ import type { ReactNode } from 'react'
 const ACTIONS: Record<LiveAction, SkyKey> = {
   continue: 'Continue Live',
   unmute: 'Unmute microphone',
+  raiseCap: 'Allow {more} more',
   openSettings: 'Open Settings',
   openScreenSettings: 'Open Screen Recording',
   end: 'End Live',
 }
-
-const COMES_BACK = {
-  both: 'The microphone and the screen come back together with Skyberga. End Live to keep them off.',
-  mic: 'The microphone comes back together with Skyberga. End Live to keep it off.',
-  screen: 'The screen comes back together with Skyberga. End Live to keep it off.',
-} as const
 
 function Box({
   tone,
@@ -102,6 +98,7 @@ export function LivePaused({ live }: { live: HudLive }) {
       <div data-live-pause={pause.reason} className="space-y-1">
         <Title>{pause.title}</Title>
         <p>{pause.line}</p>
+        {pause.more && <p>{pause.more}</p>}
         <p data-live-paused-media className="font-semibold text-status-warning">
           {sky(media)}
         </p>
@@ -135,9 +132,31 @@ export function LivePaused({ live }: { live: HudLive }) {
             }
             onClick={() => live.onAction(action)}
           >
-            {sky(ACTIONS[action])}
+            {sky(ACTIONS[action], { more: live.view.raise?.more ?? '' })}
           </Button>
         ))}
+      </Row>
+    </Box>
+  )
+}
+
+/** Asked close to the cap, while Live goes on. With no answer the cap stands. */
+export function LiveCapQuestion({ live }: { live: HudLive }) {
+  if (!live.capQuestion) return null
+  const title = sky('Close to the cap')
+
+  return (
+    <Box tone="warning" kind="cap" role="group" label={title} icon={Hand}>
+      <Title>{title}</Title>
+      <p>{live.capQuestion}</p>
+      <p>{sky('Estimate. The provider bills your account.')}</p>
+      <Row>
+        <Button size="sm" variant="secondary" disabled={live.busy} onClick={() => live.onCap(true)}>
+          {sky(ACTIONS.raiseCap, { more: live.view.raise?.more ?? '' })}
+        </Button>
+        <Button size="sm" variant="ghost" onClick={() => live.onCap(false)}>
+          {sky('Keep the cap')}
+        </Button>
       </Row>
     </Box>
   )
@@ -153,7 +172,7 @@ export function LiveUnknown({ live }: { live: HudLive }) {
           'I do not know whether the microphone and the screen are being sent. Stop to be sure.',
         )}
       </p>
-      <p>{sky('Stop, or Esc twice, ends everything.')}</p>
+      <p>{sky('Esc twice pauses. Stop ends it.')}</p>
       <Row>
         <Button size="sm" variant="secondary" disabled={!live.canEnd} onClick={live.onEnd}>
           {sky('Stop Live')}
@@ -256,7 +275,7 @@ export function LiveQuestion({ live }: { live: HudLive }) {
       <Title>{title}</Title>
       <p data-live-question>{live.question}</p>
       <p>{sky('Protected apps and password fields pause everything.')}</p>
-      <p>{sky('Stop, or Esc twice, ends everything.')}</p>
+      <p>{sky('Esc twice pauses. Stop ends it.')}</p>
       <Row>
         <Button size="sm" disabled={live.busy} onClick={() => live.onAnswer(true)}>
           {sky(voiceConnectionQuestion ? 'Start call' : 'Turn Live on')}

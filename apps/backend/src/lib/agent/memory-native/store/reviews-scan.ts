@@ -4,7 +4,7 @@ import { getTeamMembership } from '@/lib/identity'
 import { collectQuotes, verifiedQuotes } from '@/mexerica/memory-control/evidence'
 import { preferences, settings } from '@/mexerica/memory-control/settings'
 
-import { history, manage, revise } from './governance'
+import { revise } from './governance'
 import { inMemoryPool } from './pool'
 import { proposalId, propose } from './proposals-review'
 import { agentMemories, LIVE_RECORD_FILTER } from './shared'
@@ -31,9 +31,7 @@ export type ReviewDeps = {
   agentMemories: typeof agentMemories
   collectQuotes: typeof collectQuotes
   getTeamMembership: typeof getTeamMembership
-  history: typeof history
   inMemoryPool: typeof inMemoryPool
-  manage: typeof manage
   now: () => Date
   preferences: typeof preferences
   queue: typeof queue
@@ -46,9 +44,7 @@ export const defaultReviewDeps: ReviewDeps = {
   agentMemories,
   collectQuotes,
   getTeamMembership,
-  history,
   inMemoryPool,
-  manage,
   now: () => new Date(),
   preferences,
   queue,

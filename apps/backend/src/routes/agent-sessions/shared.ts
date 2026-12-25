@@ -220,6 +220,39 @@ export function agentPrincipals(c: {
   return [c.get('userId'), agent.userId, agent.conversationOwnerUserId ?? agent.userId]
 }
 
+type SelectableId =
+  | 'asanaAccountId'
+  | 'hetznerAccountId'
+  | 'jiraSiteId'
+  | 'linearWorkspaceId'
+  | 'linodeAccountId'
+  | 'resendIntegrationId'
+  | 'sentryAccountId'
+  | 'uptimeKumaInstanceId'
+  | 'zeaburId'
+
+/** Refuses a binding outside the session's selection: `idKey` plus "s" is its list,
+ * and 'Jira site' gives the code `jira_site_agent_access_denied`. */
+export function requireSelectedBinding<K extends SelectableId>(
+  idKey: K,
+  label: string,
+): MiddlewareHandler<{ Variables: AgentVars & TeamAuthVariables & Record<K, string> }> {
+  const code = `${label.toLowerCase().replaceAll(' ', '_')}_agent_access_denied`
+
+  return async (c, next) => {
+    const access = await getAgentCredentialAccess(c.get('agent'), c.get('teamId'))
+    const selected: string[] = access[`${idKey as SelectableId}s`] ?? []
+
+    if (selected.length === 0) {
+      throw new AppError(403, code, `This agent session has no selected ${label}s`)
+    }
+    if (!selected.includes(c.get(idKey))) {
+      throw new AppError(403, code, `This ${label} is not enabled for this agent session`)
+    }
+    await next()
+  }
+}
+
 /** Writes through a connector the team shares are editor-level, for every principal. */
 export function requireAgentWriteRole(): MiddlewareHandler<{
   Variables: AgentVars & TeamAuthVariables

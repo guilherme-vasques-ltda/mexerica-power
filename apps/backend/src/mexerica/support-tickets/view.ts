@@ -5,7 +5,6 @@ import { maskReport } from './mask'
 import type { SupportReport } from './store'
 
 export const PLATFORMS = ['macos', 'windows', 'linux', 'ios', 'android', 'cli'] as const
-export type ReportPlatform = (typeof PLATFORMS)[number]
 
 /** The app's own name and version, as `name/1.2.3`; anything else a client sent is not kept. */
 const CLIENT = /^[a-z][a-z0-9-]{0,39}\/\d{1,4}\.\d{1,4}\.\d{1,6}(?:[-+][a-z0-9.]{1,20})?$/i

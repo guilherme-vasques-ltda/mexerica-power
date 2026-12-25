@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 
 import { client } from './binding-access-scenarios.ts'
-import { inDatabase } from './personal-credential-scenarios.ts'
+import { inDatabase } from './database.ts'
 import { artifacts, until } from './processes.ts'
 
 import type { Scenario } from './ui.ts'
@@ -32,7 +32,7 @@ export const personalAccountScenarios: Scenario[] = [
       const userId = me.user?.id ?? me.id ?? ''
       const logins = () =>
         inDatabase(
-          stack,
+          stack.mongoUri,
           `const docs = await db.collection('personal_credentials')
             .find({ userId: process.argv[2], provider: 'github' }).toArray()
           console.log(JSON.stringify(docs.map((d) => d.login).sort()))`,
@@ -42,7 +42,7 @@ export const personalAccountScenarios: Scenario[] = [
       // The GitHub consent can't run here, so each grant it would store is written directly.
       for (const login of [WORK, HOME]) {
         inDatabase(
-          stack,
+          stack.mongoUri,
           `await db.collection('personal_credentials').insertOne({
             userId: process.argv[2], provider: 'github', providerUserId: process.argv[3],
             login: process.argv[3], encryptedAccessToken: null, encryptedRefreshToken: null,
@@ -84,7 +84,7 @@ export const personalAccountScenarios: Scenario[] = [
         await connectors.waitFor({ state: 'detached' })
       } finally {
         inDatabase(
-          stack,
+          stack.mongoUri,
           `await db.collection('personal_credentials').deleteMany({ userId: process.argv[2], provider: 'github' })`,
           userId,
         )

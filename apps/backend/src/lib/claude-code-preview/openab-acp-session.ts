@@ -3,6 +3,7 @@
 // options it forwards to the runtime's inner claude-agent-acp session.
 import { takeResponsesAttachmentMeta } from '@/mexerica/engine/responses-attachments'
 
+import { runtimeCapability } from './openab-acp-runtime-meta'
 import { runsBehindAcpShim } from './runtime-provider'
 import { ownRequestMeta } from '@/mexerica/own-request/own-request'
 import { turnUndoMeta } from '@/mexerica/turn-undo/meta'
@@ -82,6 +83,8 @@ export type OpenAbSessionRuntime = {
   provider?: OpenAbProvider
   env?: Record<string, string>
   workingDirectory?: string
+  /** Mexerica: nothing is prompted unless the agent is on this model. */
+  requiredModel?: string
 }
 
 export type OpenAbPermissionOption = {
@@ -99,12 +102,6 @@ export type OpenAbPermissionOutcome = {
 export type OpenAbPermissionHandler = (
   request: OpenAbPermissionRequest,
 ) => Promise<OpenAbPermissionOutcome>
-
-type Capabilities = { agentCapabilities?: { _meta?: Record<string, unknown> } } | null
-
-function runtimeCapability(initializeResult: unknown, name: string) {
-  return (initializeResult as Capabilities)?.agentCapabilities?._meta?.[name]
-}
 
 export const supportsPermissionRelay = (initializeResult: unknown) =>
   runtimeCapability(initializeResult, 'dev.openab/permissionRelay') === true
@@ -132,9 +129,12 @@ export function sessionCredentials(env: Record<string, string> = {}) {
 }
 
 // What OpenAB reads itself: credentials to refresh, and the folder it spawns the agent in.
-function openabMeta({ env, workingDirectory: dir }: OpenAbSessionRuntime = {}) {
+function openabMeta({ env, workingDirectory: dir, requiredModel }: OpenAbSessionRuntime = {}) {
   const credentials = sessionCredentials(env)
-  const meta = Object.keys(credentials).length > 0 ? { 'dev.openab/credentials': credentials } : {}
+  const meta = {
+    ...(Object.keys(credentials).length > 0 ? { 'dev.openab/credentials': credentials } : {}),
+    ...(requiredModel ? { 'dev.openab/requiredModel': requiredModel } : {}),
+  }
 
   return dir ? { ...meta, 'dev.openab/workingDir': dir } : meta
 }

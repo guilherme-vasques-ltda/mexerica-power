@@ -1008,6 +1008,21 @@ describe.skipIf(!mongoEnabled)('catalog actions (C3) with MongoDB', () => {
     }
   })
 
+  test('what the owner connected and did not give the Bot is told apart, and never another person’s', async () => {
+    const row = await connection(alice, 'notion')
+    const kept = await connection(alice, 'airtable')
+
+    await connection(bob, 'slack')
+    await grant(row, 'all')
+    const offered = await actions.offered(bot)
+
+    expect(offered.map(({ row: each, given }) => [each._id, given])).toEqual([
+      [row._id, true],
+      [kept._id, false],
+    ])
+    expect((await actions.granted(bot)).map(({ _id }) => _id)).toEqual([row._id])
+  })
+
   test("a connection the Bot's packs turned off is not listed and is refused, also after the record", async () => {
     const row = await connection(alice, 'notion')
 

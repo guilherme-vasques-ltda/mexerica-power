@@ -25,11 +25,13 @@ import java.util.concurrent.TimeUnit
 /** The routes of one Bot's files (MEP-180) on the signed-in server. Redirects are never followed. */
 class BotStorageApi(
     private val token: String,
-    private val teamId: String?,
+    internal val teamId: String?,
     private val bot: String,
     private val client: OkHttpClient = Http.client,
     private val origin: String = BackendOrigin.forToken(token),
     private val bytesClient: OkHttpClient = plainClient,
+    /** Set for the Drive of [teamId] in place of the Bot's files (MEP-1833). */
+    val drive: DriveScope? = null,
 ) {
     /** A refusal, with the server's code and its message already in the person's language, when it sent them. */
     class Failed(val status: Int, val code: String? = null, val serverMessage: String? = null) : IOException("bot storage: HTTP $status")
@@ -71,12 +73,14 @@ class BotStorageApi(
         }
     }
 
-    private fun jsonOf(vararg fields: Pair<String, String?>) =
+    internal fun jsonOf(vararg fields: Pair<String, String?>) =
         buildJsonObject { fields.forEach { (key, value) -> value?.let { put(key, it) } } }.toString()
 
-    private fun at(rest: String, vararg extra: Pair<String, String?>) = BotStoragePaths.at(bot, teamId, rest, *extra)
+    private fun at(rest: String, vararg extra: Pair<String, String?>) =
+        if (drive == null) BotStoragePaths.at(bot, teamId, rest, *extra)
+        else BotStoragePaths.drive(teamId ?: throw IOException("drive: no team"), drive == DriveScope.PERSONAL, rest, *extra)
 
-    private suspend fun send(method: String, path: String, body: String? = null): String {
+    internal suspend fun send(method: String, path: String, body: String? = null): String {
         val request = Request.Builder()
             .url(origin.removeSuffix("/") + path)
             .method(method, body?.toRequestBody(Http.jsonMedia) ?: if (method == "POST" || method == "PATCH") "".toRequestBody(Http.jsonMedia) else null)

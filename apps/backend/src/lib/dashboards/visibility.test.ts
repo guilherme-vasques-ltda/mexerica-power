@@ -2,7 +2,6 @@ import { describe, expect, test } from 'bun:test'
 
 import {
   canCreateDashboard,
-  canDeleteDashboard,
   canEditDashboard,
   canReadDashboard,
   canSetVisibility,
@@ -32,7 +31,6 @@ describe('dashboard visibility', () => {
     const admin = as('admin', 'ADMINISTRATOR')
 
     expect(canReadDashboard(personal, admin)).toBe(false)
-    expect(canDeleteDashboard(personal, admin)).toBe(false)
   })
 
   test('once its creator is no longer in the team, an Administrator takes it over', () => {
@@ -40,7 +38,6 @@ describe('dashboard visibility', () => {
 
     expect(canReadDashboard(personal, admin, false)).toBe(true)
     expect(canEditDashboard(personal, admin, false)).toBe(true)
-    expect(canDeleteDashboard(personal, admin, false)).toBe(true)
     expect(canSetVisibility(personal, admin, 'team', false)).toBe(true)
     expect(canReadDashboard(personal, as('editor', 'EDITOR'), false)).toBe(false)
   })
@@ -50,7 +47,6 @@ describe('dashboard visibility', () => {
       expect(canReadDashboard(dashboard, as('viewer', 'VIEWER'))).toBe(true)
       expect(canEditDashboard(dashboard, as('editor', 'EDITOR'))).toBe(true)
       expect(canEditDashboard(dashboard, as('viewer', 'VIEWER'))).toBe(false)
-      expect(canDeleteDashboard(dashboard, as('viewer', 'VIEWER'))).toBe(false)
     }
   })
 

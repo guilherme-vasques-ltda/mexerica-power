@@ -99,16 +99,9 @@ function handleBackendEvent(j: Record<string, unknown>) {
     case 'backend.server.listening':
       handleServerListening(j)
       break
-    case 'backend.mongodb.indexes_ready': {
+    case 'backend.mongodb.indexes_ready':
       backend.health.indexes = '✓'
-      const took = typeof j.ms === 'number' ? `, ${(j.ms / 1000).toFixed(1)}s` : ''
-
-      pushEvent(backend, `indexes ready (background${took})`)
-      break
-    }
-    case 'backend.mongodb.index_setup_failed':
-      backend.health.indexes = '✕'
-      pushEvent(backend, 'index build failed — see log file')
+      pushEvent(backend, 'indexes ready (background)')
       break
     // Chat-level stalls aren't a backend health problem, but they're exactly
     // what someone staring at an all-green dashboard is trying to debug.
@@ -118,13 +111,6 @@ function handleBackendEvent(j: Record<string, unknown>) {
         'agent model stream silent >60s — upstream stall (Bedrock reachability / proxy buffering); chat pauses on "Continuing…"',
       )
       break
-    case 'agent.chat.stream.error': {
-      const msg =
-        typeof j.error_message === 'string' ? j.error_message.slice(0, 120) : 'see log file'
-
-      pushEvent(backend, `agent stream error: ${msg}`)
-      break
-    }
     default:
       if (event.startsWith('backend.') && event.endsWith('.ready')) {
         pushEvent(backend, `${event.replace(/^backend\./, '').replace(/\.ready$/, '')} ready`)

@@ -17,6 +17,7 @@ describe('contract v1', () => {
 
   test('the owner gets every capability; a viewer does not read the access record', () => {
     expect(capabilitiesFor('owner')).toEqual([...GESTAO_CAPABILITIES])
+    expect(capabilitiesFor('viewer')).not.toContain('connectors.read')
     expect(capabilitiesFor('viewer')).not.toContain('audit.read')
     expect(capabilitiesFor('viewer')).not.toContain('sessions.read')
   })

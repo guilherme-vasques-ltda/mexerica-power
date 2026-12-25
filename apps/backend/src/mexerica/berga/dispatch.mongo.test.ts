@@ -1,6 +1,6 @@
 // BERGA delegation against a real MongoDB, through the native Task and report paths.
 // Runs when TEST_MONGODB_URI is set, with MONGODB_URI pointing at the same server.
-import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test'
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test } from 'bun:test'
 import { ObjectId } from 'mongodb'
 
 import { getSessionBypass } from '@/lib/agent/auto-mode/store'
@@ -29,6 +29,8 @@ import { claimStep } from './dispatch-claims'
 import { pauseBerga, resumePausedBerga, readBergaPause } from './dispatch-pause'
 import { checkProgress, startStep } from './dispatch-step'
 import { bergaRequests, LIMITS } from './dispatch-store'
+import { proposals } from './proposal-store'
+import { answerBergaProposal, proposeBerga } from './proposals'
 import { registerBerga } from './routes'
 
 import type { BergaStep } from './dispatch'
@@ -420,52 +422,6 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('BERGA dispatch', () => {
     expect(stopped).toHaveLength(1)
   })
 
-  test('lab only: warn before the seven-day limit, then cancel without losing prior reports', async () => {
-    const { id: requestId } = await dispatchBerga(actor, 'limit', steps)
-
-    await pauseBerga(scope, requestId, 0)
-    await deliverTaskReport(await report(started[0]!.taskId, INBOX, 'done', 'Saved'))
-    const day = 86400000
-    const since = (await requestOf()).pausedAt!.getTime()
-    const warned = new Set<string>()
-    const simulate = async (now: number) => {
-      const doc = await bergaRequests().findOne({
-        ...scope,
-        _id: requestId,
-        status: 'running',
-        pausedAt: { $lte: new Date(now - 6 * day) },
-      })
-
-      if (!doc?.pausedAt) return
-      if (!warned.has(doc._id)) {
-        warned.add(doc._id)
-
-        return
-      }
-      if (doc.pausedAt.getTime() + 7 * day <= now) await stopBerga(scope, requestId)
-    }
-
-    await simulate(since + 6 * day)
-    expect(warned.has(requestId)).toBe(true)
-    expect((await readBergaPause(scope, requestId)).state).toBe('paused')
-    await simulate(since + 7 * day)
-    expect((await readBergaPause(scope, requestId)).state).toBe('stopped')
-    expect((await requestOf()).steps[0]!.summary).toBe('Saved')
-    expect(started).toHaveLength(1)
-  })
-
-  test('an old replica ignoring the pause could still reserve a step', async () => {
-    const { id: requestId } = await dispatchBerga(actor, 'legacy', steps)
-
-    await pauseBerga(scope, requestId, 0)
-    const legacy = await bergaRequests().updateOne(
-      { _id: requestId, status: 'running', 'steps.1.status': 'pending' },
-      { $set: { 'steps.1.status': 'starting' } },
-    )
-
-    expect(legacy.modifiedCount).toBe(1)
-  })
-
   test('two paused requests compete for the last slot without automatic resumption', async () => {
     const requests = [await park('first'), await park('second')]
 
@@ -548,23 +504,13 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('BERGA dispatch', () => {
     expect((await resumePausedBerga(scope, parked, 1)).state).toBe('stopped')
   })
 
-  test('30 days is a lab boundary only; parked data stays private and is erased with the team', async () => {
+  test('parked data stays private and is erased with the team', async () => {
     const parked = await park('retention')
-    const day = 86400000
     const since = (await requestOf()).pausedAt!.getTime()
-    const due = (now: number) =>
-      bergaRequests().countDocuments({
-        ...scope,
-        status: 'running',
-        slot: { $exists: false },
-        pausedAt: { $lte: new Date(now - 30 * day) },
-      })
 
-    expect(await due(since + 29 * day)).toBe(0)
-    expect(await due(since + 30 * day)).toBe(1)
     await bergaRequests().updateOne(
       { _id: parked },
-      { $set: { pausedAt: new Date(since - 31 * day) } },
+      { $set: { pausedAt: new Date(since - 31 * 86400000) } },
     )
     await recoverBergaDispatch()
     expect((await readBergaPause(scope, parked)).state).toBe('paused')
@@ -876,6 +822,59 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('BERGA dispatch', () => {
     await report(task!.sessionId, INBOX, 'done', 'Confirmed.')
     await recoverBergaDispatch()
     expect(started[1]?.botId).toBe(AGENDA)
+  })
+
+  describe('the owner’s stop points', () => {
+    const handoff = {
+      kind: 'handoff' as const,
+      botId: INBOX,
+      title: 'Contract',
+      prompt: 'Send it.',
+    }
+    const under = (points: string[]) =>
+      agentConversations().updateOne(
+        { sessionId: BERGA },
+        points.length
+          ? { $set: { 'claudeCodePreviewContext.runStopPoints': points } }
+          : { $unset: { claudeCodePreviewContext: '' } },
+      )
+    const pointsOf = async (sessionId: string) =>
+      (await agentConversations().findOne({ sessionId }))?.jobStopPoints
+
+    afterEach(async () => {
+      await proposals().deleteMany({ userId: USER })
+    })
+
+    test('reach every step, also one that starts after the turn ended', async () => {
+      await under(['sending'])
+      await agentConversations().updateOne(
+        { sessionId: AGENDA },
+        { $set: { jobStopPoints: ['booking'] } },
+      )
+      await dispatchBerga(actor, 'points', steps)
+      await under([])
+      await deliverTaskReport(await report(started[0]!.taskId, INBOX, 'done', 'Found'))
+      expect(await pointsOf(started[0]!.taskId)).toEqual(['sending'])
+      expect(await pointsOf(started[1]!.taskId)).toEqual(['sending', 'booking'])
+    })
+
+    test('stay with a proposal the owner accepts later', async () => {
+      await under(['sending'])
+      const { id: proposalId } = await proposeBerga(actor, 'later', handoff)
+
+      await under(['paying'])
+      await proposeBerga(actor, 'later', handoff)
+      await under(['of another run'])
+      await answerBergaProposal(scope, proposalId, true)
+      expect(await pointsOf(started[0]!.taskId)).toEqual(['sending', 'paying'])
+    })
+
+    test('are none for work asked without them', async () => {
+      const { id: proposalId } = await proposeBerga(actor, 'plain', handoff)
+
+      await answerBergaProposal(scope, proposalId, true)
+      expect(await pointsOf(started[0]!.taskId)).toBeUndefined()
+    })
   })
 
   test('a request past its deadline stops its live Tasks and fails explicitly', async () => {

@@ -11,14 +11,12 @@ export function ComputerOffer({
   anchor,
   open,
   onOpenChange,
-  side,
   onOpenComputers,
   onOpenTower,
 }: {
   anchor: RefObject<HTMLButtonElement | null>
   open: boolean
   onOpenChange: (open: boolean) => void
-  side: 'bottom' | 'right'
   onOpenComputers?: () => void
   onOpenTower: () => void
 }) {
@@ -27,9 +25,9 @@ export function ComputerOffer({
       <Popover.Portal>
         <Popover.Positioner
           anchor={anchor}
-          side={side}
+          side="bottom"
           align="start"
-          sideOffset={side === 'right' ? 8 : 6}
+          sideOffset={6}
           className="z-floating"
         >
           <Popover.Popup

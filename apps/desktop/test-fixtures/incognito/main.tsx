@@ -11,7 +11,6 @@ const theme = params.get('theme') === 'dark' ? 'dark' : 'light'
 const fail = params.get('fail')
 
 localStorage.setItem('nuphos.locale', params.get('lang') ?? 'pt-BR')
-localStorage.setItem('nuphos.theme', theme)
 document.documentElement.classList.add(theme)
 
 const sealed: { role: 'user' | 'assistant'; text: string }[] = []

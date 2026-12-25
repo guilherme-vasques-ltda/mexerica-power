@@ -42,5 +42,5 @@ export function useChatImageUrl({ teamId, sessionId }: ChatImageScope, id: strin
 
   const current = id && shown?.key === key ? shown : undefined
 
-  return { url: current?.url, missing: Boolean(current?.missing), loading: Boolean(id) && !current }
+  return { url: current?.url, missing: Boolean(current?.missing) }
 }

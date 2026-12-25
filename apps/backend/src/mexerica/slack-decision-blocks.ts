@@ -158,7 +158,7 @@ function buildMainSectionText(request: DecisionCardRequest): string {
     ? `${title}\n\n${escapeSlackMrkdwn(truncatePlain(brandedBody, BODY_TEXT_MAX))}`
     : title
 
-  return clampEscapedMrkdwn(brandPayload(raw), SLACK_MRKDWN_BLOCK_MAX)
+  return clampEscapedMrkdwn(brandPayload(raw))
 }
 
 export function buildDecisionFallbackText(request: DecisionCardRequest): string {
@@ -166,7 +166,7 @@ export function buildDecisionFallbackText(request: DecisionCardRequest): string 
   const brandedQuestion = brandPayload(request.question)
   const raw = `Decision needed: ${escapeSlackMrkdwn(truncatePlain(brandedQuestion, QUESTION_TEXT_MAX))}`
 
-  return clampEscapedMrkdwn(brandPayload(raw), SLACK_MRKDWN_BLOCK_MAX)
+  return clampEscapedMrkdwn(brandPayload(raw))
 }
 
 export const PUBLISH_CORRELATION_BLOCK_PREFIX = 'mx_dec_pub_'
@@ -191,7 +191,7 @@ function buildLinkOnlyBlocks(
       elements: [
         {
           type: 'mrkdwn',
-          text: clampEscapedMrkdwn(brandPayload(nonInlineHint(request)), SLACK_MRKDWN_BLOCK_MAX),
+          text: clampEscapedMrkdwn(brandPayload(nonInlineHint(request))),
         },
       ],
     },
@@ -254,7 +254,7 @@ export function buildDecisionCardBlocks(args: {
           elements: [
             {
               type: 'mrkdwn',
-              text: clampEscapedMrkdwn(brandPayload(hint), SLACK_MRKDWN_BLOCK_MAX),
+              text: clampEscapedMrkdwn(brandPayload(hint)),
             },
           ],
         },

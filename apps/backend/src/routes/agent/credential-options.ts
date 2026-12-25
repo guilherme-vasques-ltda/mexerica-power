@@ -273,7 +273,3 @@ export async function getAgentCredentialOptions(
     ...connectorCredentialOptions(doc, userId),
   }
 }
-
-// The default access a conversation gets when the caller made no explicit
-// selection: everything the user may use. Resend is the one exception — see
-// below.

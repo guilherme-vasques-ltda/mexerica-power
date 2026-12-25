@@ -1,7 +1,5 @@
-import { AppError } from '@/lib/errors'
 import { logError } from '@/lib/observability'
 import { claimSlackEvent, markSlackEvent, refreshSlackEventClaim } from '@/lib/slack/agent-bot'
-import { canVerifySlackRequests, verifySlackSignature } from '@/lib/slack/api'
 import { resolveSlackBotForWorkspace } from '@/lib/slack/installations'
 import {
   handleAssistantThreadContextChanged,
@@ -13,6 +11,7 @@ import { handleAppHomeOpened } from '@/routes/slack/home'
 import { handleAppMention } from '@/routes/slack/mention'
 import { postThreadMessage } from '@/routes/slack/shared'
 import { handleThreadMessage } from '@/routes/slack/thread-message'
+import { readVerifiedSlackBody } from '@/routes/slack/verified-body'
 
 import type { AuthVariables } from '@/middleware/auth'
 import type { SlackEventEnvelope, SlackRuntime } from '@/routes/slack/types'
@@ -78,18 +77,7 @@ async function handleSlackEventWithLease(envelope: SlackEventEnvelope): Promise<
 
 export function registerSlackEventRoutes(slackRoutes: Hono<{ Variables: AuthVariables }>): void {
   slackRoutes.post('/events', async (c) => {
-    if (!canVerifySlackRequests()) {
-      throw new AppError(503, 'slack_not_configured', 'SLACK_SIGNING_SECRET is not configured')
-    }
-
-    const rawBody = await c.req.text()
-    const valid = verifySlackSignature(
-      rawBody,
-      c.req.header('X-Slack-Request-Timestamp'),
-      c.req.header('X-Slack-Signature'),
-    )
-
-    if (!valid) throw new AppError(401, 'invalid_signature', 'Invalid Slack signature')
+    const rawBody = await readVerifiedSlackBody(c)
 
     const envelope = JSON.parse(rawBody) as SlackEventEnvelope
 

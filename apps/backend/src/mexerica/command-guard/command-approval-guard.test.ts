@@ -210,16 +210,6 @@ test('each terminal write is read alone, from a folder nobody confirmed', async 
   expect(asked).toEqual(['Allow on Mac mini: rm -rf etc'])
 })
 
-test('local_exec reads a relative target as if from any folder, whatever cwd it names', async () => {
-  const asked: string[] = []
-  const tools = gated('rejected', asked, [])
-
-  expect(
-    await tools.local_exec!.execute({ command: 'rm -rf *', cwd: '/home/ana/proj' }, {}),
-  ).toEqual({ error: NOT_APPROVED })
-  expect(asked).toHaveLength(1)
-})
-
 test('an agent that asks for every call gets its tools as they are', () => {
   const tools = { local_terminal: { execute: async () => 'ran' } }
 

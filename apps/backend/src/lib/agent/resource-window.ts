@@ -42,7 +42,6 @@ const prefix = (id: string) => `atlas:resource-wake:{${id}}:`
 export async function collectResourceEvents(
   redis: Pick<Redis, 'eval'>,
   data: ResourceTurn,
-  windowMs = WINDOW_MS,
 ): Promise<number | ResourceTurn[]> {
   const key = prefix(data.sessionId)
   const result = (await redis.eval(
@@ -52,7 +51,7 @@ export async function collectResourceEvents(
     key + 'event:' + data.messageId,
     data.messageId,
     JSON.stringify(data),
-    windowMs,
+    WINDOW_MS,
     RETENTION_SECONDS,
     key + 'batch:',
   )) as (number | string)[]
@@ -71,7 +70,7 @@ export async function runResourceJob(
 
   if (events === null) throw new Error('Could not collect linked resource events')
   if (typeof events === 'number') {
-    // Do not occupy one of the scheduler's three workers while more events arrive.
+    // Do not occupy one of the scheduler's worker slots while more events arrive.
     await job.moveToDelayed(Date.now() + events, token)
     throw new DelayedError()
   }

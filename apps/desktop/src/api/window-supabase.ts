@@ -1,5 +1,5 @@
+import type { SupabaseBindResult, SupabaseIntegration } from '../../shared/types/supabase.ts'
 import type { BindingShare } from '../lib/bindingShare.ts'
-import type { SupabaseBindResult, SupabaseIntegration } from '../types/supabase.ts'
 
 export type WindowSupabaseApi = {
   atlasListSupabaseIntegrations(teamId: string): Promise<SupabaseIntegration[]>

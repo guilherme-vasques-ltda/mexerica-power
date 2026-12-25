@@ -1,6 +1,30 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { clamp } from './format'
 
+/** Follows the pointer until it is released or cancelled, showing the resize cursor. */
+function startColumnDrag(onMove: (clientX: number) => void, onEnd?: () => void) {
+  document.body.style.cursor = 'col-resize'
+  document.body.style.userSelect = 'none'
+
+  function move(ev: PointerEvent) {
+    ev.preventDefault()
+    onMove(ev.clientX)
+  }
+
+  function up() {
+    onEnd?.()
+    window.removeEventListener('pointermove', move)
+    window.removeEventListener('pointerup', up)
+    window.removeEventListener('pointercancel', up)
+    document.body.style.cursor = ''
+    document.body.style.userSelect = ''
+  }
+
+  window.addEventListener('pointermove', move)
+  window.addEventListener('pointerup', up)
+  window.addEventListener('pointercancel', up)
+}
+
 export function ColumnResizeHandle({
   containerRef,
   valuePct,
@@ -26,8 +50,6 @@ export function ColumnResizeHandle({
     const startX = e.clientX
     const startPct = valuePct
 
-    document.body.style.cursor = 'col-resize'
-    document.body.style.userSelect = 'none'
     let raf = 0
     let lastX = startX
 
@@ -38,24 +60,15 @@ export function ColumnResizeHandle({
       onChange(clamp(startPct + dxPct, minPct, maxPct))
     }
 
-    function move(ev: PointerEvent) {
-      ev.preventDefault()
-      lastX = ev.clientX
-      if (raf === 0) raf = requestAnimationFrame(apply)
-    }
-
-    function up() {
-      if (raf !== 0) cancelAnimationFrame(raf)
-      window.removeEventListener('pointermove', move)
-      window.removeEventListener('pointerup', up)
-      window.removeEventListener('pointercancel', up)
-      document.body.style.cursor = ''
-      document.body.style.userSelect = ''
-    }
-
-    window.addEventListener('pointermove', move)
-    window.addEventListener('pointerup', up)
-    window.addEventListener('pointercancel', up)
+    startColumnDrag(
+      (clientX) => {
+        lastX = clientX
+        if (raf === 0) raf = requestAnimationFrame(apply)
+      },
+      () => {
+        if (raf !== 0) cancelAnimationFrame(raf)
+      },
+    )
   }
 
   return (
@@ -95,27 +108,11 @@ export function InlineColumnResizeHandle({
     const containerLeft = containerBox.left
     const containerWidth = containerBox.width
 
-    document.body.style.cursor = 'col-resize'
-    document.body.style.userSelect = 'none'
-
-    function move(ev: PointerEvent) {
-      ev.preventDefault()
-      const pct = ((ev.clientX - containerLeft) / containerWidth) * 100
+    startColumnDrag((clientX) => {
+      const pct = ((clientX - containerLeft) / containerWidth) * 100
 
       onChange(clamp(pct, minPct, maxPct))
-    }
-
-    function up() {
-      window.removeEventListener('pointermove', move)
-      window.removeEventListener('pointerup', up)
-      window.removeEventListener('pointercancel', up)
-      document.body.style.cursor = ''
-      document.body.style.userSelect = ''
-    }
-
-    window.addEventListener('pointermove', move)
-    window.addEventListener('pointerup', up)
-    window.addEventListener('pointercancel', up)
+    })
   }
 
   return (

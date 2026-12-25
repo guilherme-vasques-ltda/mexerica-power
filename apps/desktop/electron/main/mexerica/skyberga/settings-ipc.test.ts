@@ -164,7 +164,6 @@ function setup(
       handle: (ch: string, handler: HandlerProtocol) => protocol.set(ch, handler),
       unhandle: (ch: string) => protocol.delete(ch),
     } as Pick<Protocol, 'handle' | 'unhandle'>,
-    mandatoryApps: [mandatory],
     now: () => clock,
     ...(directTest ? { credentials, directTest } : {}),
     ...(installed && {

@@ -48,15 +48,32 @@ export async function attachRuntimeTunnel(
   const openingStreams = new Map<string, { actorId: string; teamId: string }>()
   const matches = (who: { actorId: string; teamId: string }, actorId: string, teamId?: string) =>
     who.actorId === actorId && (teamId ?? who.teamId) === who.teamId
-  const ackRevoke = (
-    ackId: string,
-    actorId: string,
-    teamId: string | undefined,
-    closed: number,
+  const revokeStreams = (
+    revoked: (who: { actorId: string; teamId: string }) => boolean,
+    ackId?: string,
   ) => {
-    const remaining = [...streams.values(), ...openingStreams.values()].filter((who) =>
-      matches(who, actorId, teamId),
-    ).length
+    const close = {
+      t: 'close',
+      code: 4003,
+      reason: 'Your access to this computer was removed',
+    } as const
+    let closed = 0
+
+    for (const [s, who] of openingStreams)
+      if (revoked(who)) {
+        openingStreams.delete(s)
+        closed++
+        void toStream(s, close)
+      }
+    for (const [s, who] of streams)
+      if (revoked(who)) {
+        streams.delete(s)
+        closed++
+        connection.send({ t: 'close', s })
+        void toStream(s, close)
+      }
+    if (!ackId) return
+    const remaining = [...streams.values(), ...openingStreams.values()].filter(revoked).length
 
     void deps.bus.publish(
       revokeAckChannel(ackId),
@@ -188,69 +205,10 @@ export async function attachRuntimeTunnel(
         return shut(TUNNEL_CLOSE_REVOKED, 'This computer was disconnected from Mexerica')
       case 'recheck':
         return signIn.check()
-      case 'revoke-actor': {
-        let closed = 0
-
-        for (const [s, who] of openingStreams)
-          if (matches(who, message.actorId, message.teamId)) {
-            openingStreams.delete(s)
-            closed++
-            void toStream(s, {
-              t: 'close',
-              code: 4003,
-              reason: 'Your access to this computer was removed',
-            })
-          }
-        for (const [s, who] of streams)
-          if (matches(who, message.actorId, message.teamId)) {
-            streams.delete(s)
-            closed++
-            connection.send({ t: 'close', s })
-            void toStream(s, {
-              t: 'close',
-              code: 4003,
-              reason: 'Your access to this computer was removed',
-            })
-          }
-        if (message.ackId) ackRevoke(message.ackId, message.actorId, message.teamId, closed)
-
-        return
-      }
-      case 'revoke-team': {
-        let closed = 0
-
-        for (const [s, who] of openingStreams)
-          if (who.teamId === message.teamId) {
-            openingStreams.delete(s)
-            closed++
-            void toStream(s, {
-              t: 'close',
-              code: 4003,
-              reason: 'Your access to this computer was removed',
-            })
-          }
-        for (const [s, who] of streams)
-          if (who.teamId === message.teamId) {
-            streams.delete(s)
-            closed++
-            connection.send({ t: 'close', s })
-            void toStream(s, {
-              t: 'close',
-              code: 4003,
-              reason: 'Your access to this computer was removed',
-            })
-          }
-        const remaining = [...streams.values(), ...openingStreams.values()].filter(
-          (who) => who.teamId === message.teamId,
-        ).length
-
-        void deps.bus.publish(
-          revokeAckChannel(message.ackId),
-          JSON.stringify({ ackId: message.ackId, closed, remaining } satisfies RevokeAck),
-        )
-
-        return
-      }
+      case 'revoke-actor':
+        return revokeStreams((who) => matches(who, message.actorId, message.teamId), message.ackId)
+      case 'revoke-team':
+        return revokeStreams((who) => who.teamId === message.teamId, message.ackId)
       case 'ping':
         if (message.conn === conn) lastEchoAt = Date.now()
 

@@ -1,6 +1,4 @@
 // #5543: a turn still running when the tunnel reconnects must hold off the CLI host's own update.
-// Driven through the host's wiring as it is (cliAutoUpdate and its timer, the real tunnel client),
-// so it also runs against code from before the fix.
 
 import assert from 'node:assert/strict'
 import { existsSync, mkdtempSync } from 'node:fs'

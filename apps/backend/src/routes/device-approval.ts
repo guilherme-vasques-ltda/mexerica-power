@@ -3,7 +3,6 @@
 import { Hono } from 'hono'
 import { getCookie } from 'hono/cookie'
 
-import { config } from '@/config'
 import { AppError } from '@/lib/errors'
 import { authenticateSession } from '@/lib/identity/auth'
 import { decideDeviceLogin, findPendingDeviceLogin } from '@/lib/identity/device-login'

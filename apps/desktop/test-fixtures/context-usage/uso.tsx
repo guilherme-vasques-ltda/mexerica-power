@@ -7,14 +7,12 @@ const params = new URLSearchParams(location.search)
 const theme = params.has('dark') ? 'dark' : 'light'
 
 localStorage.setItem('nuphos.locale', 'pt-BR')
-localStorage.setItem('nuphos.theme', theme)
 document.documentElement.classList.add(theme)
 
 const { t } = await import('../../src/i18n')
 const { ChatContextStatus } = await import('../../src/mexerica/chat/ChatContextStatus')
 
 await import('../../src/index.css')
-await import('../../src/mexerica/theme/classic.css')
 
 const usage = params.has('parcial')
   ? { usedTokens: 61250, limitTokens: 128000, freshTokens: 2310, outputTokens: 845 }

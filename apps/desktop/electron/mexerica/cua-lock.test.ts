@@ -160,6 +160,40 @@ test('a button that finishes a purchase is left to the person, on every system',
   )
 })
 
+test('a click that lands on a purchase button is left to the person, whatever it names', () => {
+  const box = (x: number, y: number, w: number, h: number) => ({ frame: { x, y, w, h } })
+  const page = (label: string) =>
+    seen({
+      's1:1': { element_index: 1, role: 'AXGroup', label: 'Resumo', ...box(0, 0, 100, 60) },
+      's1:2': {
+        element_index: 2,
+        parent_index: 1,
+        role: 'AXButton',
+        label,
+        ...box(40, 25, 20, 10),
+      },
+      's1:3': { element_index: 3, parent_index: 2, role: 'AXStaticText', label: 'R$ 50' },
+      's1:4': {
+        element_index: 4,
+        parent_index: 1,
+        role: 'AXButton',
+        label: 'Voltar',
+        ...box(0, 0, 10, 9),
+      },
+    })
+
+  for (const token of ['s1:1', 's1:3'])
+    for (const tool of ['click', 'double_click']) {
+      assert.match(
+        judge(tool, { element_token: token }, page('Comprar agora')) ?? '',
+        /only the person/,
+      )
+      assert.equal(judge(tool, { element_token: token }, page('Ver detalhes')), undefined)
+    }
+  assert.equal(judge('click', { element_token: 's1:4' }, page('Comprar agora')), undefined)
+  assert.equal(judge('scroll', { element_token: 's1:1' }, page('Comprar agora')), undefined)
+})
+
 test('an element nobody read, or typing with none, does not run', () => {
   assert.match(judge('click', { element_token: 's9:1' }, seen()) ?? '', /get_window_state/)
   assert.match(judge('type_text', { text: 'x' }) ?? '', /get_window_state/)
@@ -335,6 +369,24 @@ test('a filtered or cut read never says the app has no focus to tell', () => {
   assert.equal(seenWindow(facts, false, 'win32').noFocus, false)
   assert.equal(seenWindow({ ...facts, truncated: true }, true, 'win32').noFocus, false)
   assert.equal(seenWindow(facts, true, 'darwin').noFocus, false)
+})
+
+test('a named press accepts a whole native reading but not a filtered or cut one', () => {
+  const args = { element_token: 's1:1' }
+  const elements = [{ ...args, role: 'Button', label: 'Next' }]
+
+  for (const platform of ['darwin', 'win32'] as const) {
+    const degraded_reason = platform === 'win32' ? 'msaa_fallback_partial' : undefined
+    const facts = { elements, elements_complete: false, degraded_reason }
+    const press = (view: SeenWindow) => judge('click', args, view, editor, false, platform)
+
+    assert.equal(press(seenWindow(facts, true, platform)), undefined)
+    assert.match(press(seenWindow(facts, false, platform)) ?? '', /get_window_state/)
+    assert.match(
+      press(seenWindow({ ...facts, truncated: true }, true, platform)) ?? '',
+      /get_window_state/,
+    )
+  }
 })
 
 test('on a Mac, whose driver never says complete, a whole read is enough for a point', () => {

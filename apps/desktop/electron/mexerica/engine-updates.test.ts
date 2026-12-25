@@ -280,23 +280,6 @@ test('an engine taken off the computer leaves the list', async () => {
   )
 })
 
-test('OpenCode 2 on the computer is updated like any other engine', async () => {
-  const { scheduler, log } = setup([opencode, claude], {
-    opencode: ['2.5.1', '1.19.6'],
-    'claude-code': ['2.1.0', '2.2.0'],
-  })
-
-  scheduler.start()
-  await scheduler.tick()
-  const [oc, cc] = scheduler.state().engines
-
-  assert.deepEqual(log.updates, ['opencode:self', 'claude-code:self'])
-  assert.equal(oc?.version, '1.19.6')
-  assert.equal(oc?.status, 'current')
-  assert.equal(cc?.status, 'current')
-  assert.equal(cc?.version, '2.2.0')
-})
-
 test('looking finds the engines at once, before any round and without updating them', async () => {
   const { scheduler, log } = setup([claude, grokManual], {
     'claude-code': ['2.1.0', '2.2.0'],

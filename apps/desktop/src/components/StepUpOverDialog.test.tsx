@@ -58,6 +58,9 @@ const { AppAlertDialog } = await import('./ui/alert-dialog')
 const { StepUpPrompt } = await import('./StepUpPrompt')
 const { withStepUp } = await import('../lib/stepUp')
 
+// The prompt reads this part when it opens: have it read already, however busy the computer is.
+await import('./MfaCodeDialog')
+
 const REAUTH_REQUIRED = new Error(
   `__ATLAS_API_ERROR__${JSON.stringify({
     code: 'reauth_required',

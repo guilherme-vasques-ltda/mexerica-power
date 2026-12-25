@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto'
-import { inflateRawSync } from 'node:zlib'
+import { crc32, inflateRawSync } from 'node:zlib'
 
 import { findSecrets } from '@/lib/secrets/scan'
 
@@ -30,17 +30,6 @@ const secretBearing = () => invalid('secret-bearing content; remove credentials 
 
 /** Checks text now for keyed values and queues it for the async key-shape scan. */
 type Check = (text: string, prose?: boolean) => void
-
-function crc32(bytes: Uint8Array): number {
-  let crc = 0xffffffff
-
-  for (const byte of bytes) {
-    crc ^= byte
-    for (let bit = 0; bit < 8; bit++) crc = (crc >>> 1) ^ (0xedb88320 & -(crc & 1))
-  }
-
-  return (crc ^ 0xffffffff) >>> 0
-}
 
 function endOffset(bytes: Buffer): number {
   for (let at = bytes.length - 22; at >= Math.max(0, bytes.length - 65557); at--) {

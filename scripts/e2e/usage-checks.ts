@@ -19,7 +19,6 @@ export async function pickGroup(page: Page, section: Locator, group: string) {
 
 /** Filters take several values per dimension: the member picked by clicking is ticked. */
 export async function captureFilterMenu(page: Page, section: Locator) {
-  // Filters take several values per dimension: the member picked by clicking is ticked.
   await section.getByRole('button', { name: 'Filter', exact: true }).click()
   await page.getByRole('menuitem', { name: 'Member' }).click()
   await page.getByRole('menuitemcheckbox', { checked: true }).waitFor()

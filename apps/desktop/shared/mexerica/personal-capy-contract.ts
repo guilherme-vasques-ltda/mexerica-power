@@ -1,6 +1,18 @@
 export type CapyTarget = { revision: string; captain: string; projectId: string | null }
 
+/** One Capy source shown under a team project in Tasks (MEP-1940). */
+export type CapyLinkSource = 'captain' | 'project'
+
 export type PersonalCapyOp =
+  | { kind: 'capy-tree'; revision?: string }
+  | { kind: 'capy-sources'; revision: string }
+  | {
+      kind: 'capy-link'
+      revision: string
+      source: CapyLinkSource
+      sourceId: string
+      mexericaProject: string | null
+    }
   | { kind: 'capy-captains'; revision?: string; cursor?: string; pinned?: string[] }
   | (CapyTarget & { kind: 'capy-history'; after?: string; before?: string })
   | (CapyTarget & { kind: 'capy-crew' })
@@ -45,6 +57,23 @@ export function personalCapyRequest(op: Record<string, unknown>): PersonalCapyOp
       }
     case 'capy-crew':
       return { kind: op.kind, ...target() }
+    case 'capy-tree':
+      return { kind: op.kind, ...(op.revision === undefined ? {} : { revision: revision() }) }
+    case 'capy-sources':
+      return { kind: op.kind, revision: revision() }
+    case 'capy-link':
+      if (op.source !== 'captain' && op.source !== 'project') throw new Error('Invalid Capy source')
+
+      return {
+        kind: op.kind,
+        revision: revision(),
+        source: op.source,
+        sourceId: remoteId(op.sourceId),
+        mexericaProject:
+          op.mexericaProject === null
+            ? null
+            : match(op.mexericaProject, /^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/iu),
+      }
     case 'capy-subagents':
       return {
         kind: op.kind,

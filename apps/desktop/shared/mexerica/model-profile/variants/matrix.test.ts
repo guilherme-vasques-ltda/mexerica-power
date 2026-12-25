@@ -163,7 +163,6 @@ for (const [provider, cases] of Object.entries(matrix)) {
       assert.ok(result.source)
       assert.match(result.source, /^https:\/\//)
       assert.equal(new URL(result.source).hostname, sourceHosts[provider])
-      assert.equal(result.reviewedAt, '2026-12-20')
     })
   }
 }

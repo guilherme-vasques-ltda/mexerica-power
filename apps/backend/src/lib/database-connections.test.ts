@@ -8,7 +8,6 @@ import {
   classifyDatabaseError,
   databaseAgentPolicyAllows,
   parseDatabaseConnection,
-  redactDatabaseSecrets,
 } from '@/lib/database-connections'
 
 describe('database connection parsing', () => {
@@ -126,20 +125,6 @@ describe('database connection parsing', () => {
     expect(() =>
       parseDatabaseConnection('postgresql', 'postgresql://reader:secret@db/app\n'),
     ).toThrow('without whitespace')
-  })
-})
-
-describe('database secret redaction', () => {
-  test('removes database URIs, key-value secrets, and explicit secret values', () => {
-    const raw =
-      'failed uri=postgresql://reader:secret@db/app password=hunter2 token=abc123 detail=hunter2'
-    const redacted = redactDatabaseSecrets(raw, ['hunter2'])
-
-    expect(redacted).not.toContain('reader')
-    expect(redacted).not.toContain('secret')
-    expect(redacted).not.toContain('hunter2')
-    expect(redacted).not.toContain('abc123')
-    expect(redacted).toContain('[REDACTED]')
   })
 })
 

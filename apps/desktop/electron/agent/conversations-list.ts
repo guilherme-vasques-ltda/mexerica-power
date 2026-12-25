@@ -1,7 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { callJson } from './http.ts'
 
-import type { ConversationsPage } from './types'
+import type { AgentConversationsPage } from '../../src/api/agent-types.ts'
 
 export type ConversationsScope = 'mine' | 'team' | 'shared'
 export type ConversationsArchivedFilter = 'exclude' | 'only'
@@ -21,6 +21,8 @@ export type ListConversationsOptions = {
   /** Per-viewer lifecycle filter (MEP-1385); omitted keeps every unarchived conversation. */
   lifecycle?: ConversationsLifecycleFilter
   taskCompletion?: boolean
+  /** On a list without `lifecycle`: also say where that filter puts each row (`listedLifecycle`). */
+  listedLifecycle?: boolean
   sort?: ConversationsSort
   archivedStorage?: boolean
   /** The Inbox: only conversations waiting on the owner's decision, trigger runs included. */
@@ -37,7 +39,7 @@ export type ListConversationsOptions = {
 export async function listConversations(
   teamId: string,
   options?: ListConversationsOptions,
-): Promise<ConversationsPage> {
+): Promise<AgentConversationsPage> {
   const params = new URLSearchParams({ teamId })
 
   if (options?.cursor) params.set('cursor', options.cursor)
@@ -48,6 +50,7 @@ export async function listConversations(
   if (options?.archived) params.set('archived', options.archived)
   if (options?.lifecycle) params.set('lifecycle', options.lifecycle)
   if (options?.lifecycle && options.taskCompletion === true) params.set('taskCompletion', 'true')
+  if (options?.listedLifecycle) params.set('listedLifecycle', 'true')
   if (options?.sort) params.set('sort', options.sort)
   if (options?.sort === 'archived' && options.archivedStorage) params.set('archivedStorage', 'true')
   if (options?.pendingDecision) params.set('pendingDecision', 'true')
@@ -56,5 +59,5 @@ export async function listConversations(
 
   const route = `/agent/conversations?${String(params)}`
 
-  return callJson<ConversationsPage>('GET', route, undefined, 12_000)
+  return callJson<AgentConversationsPage>('GET', route, undefined, 12_000)
 }

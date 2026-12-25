@@ -3,6 +3,7 @@ import { tool } from 'ai'
 import { z } from 'zod'
 
 import { labelField } from './labeling'
+import { slackPageFields } from './messaging-tools'
 
 import type { createLarkOutboundContext } from '@/lib/lark/agent-outbound'
 import type { createSlackOutboundContext } from '@/lib/slack/agent-outbound'
@@ -187,21 +188,7 @@ function slackReadTool(
         .describe(
           'Messages to return, at most 100. Without it a channel returns 15 and a thread up to 200.',
         ),
-      cursor: z.string().min(1).max(2048).optional(),
-      oldest: z
-        .string()
-        .regex(/^\d+\.\d+$/)
-        .optional()
-        .describe('Exclusive lower Slack timestamp.'),
-      latest: z
-        .string()
-        .regex(/^\d+\.\d+$/)
-        .optional()
-        .describe('Exclusive upper Slack timestamp.'),
-      files: z
-        .boolean()
-        .optional()
-        .describe('Put the files attached to these messages on this runtime (up to 10 per call).'),
+      ...slackPageFields,
     }),
     execute: async ({ label: _label, ...input }) => {
       if (!slackOutbound) return notConnected()

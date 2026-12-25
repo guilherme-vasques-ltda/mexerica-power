@@ -34,7 +34,6 @@ import type { SourceSearch, SourceTarget } from '../../mexerica/search/sources/t
 import type { TeamMember } from '../../types'
 import type { RefObject } from 'react'
 
-/** When it was opened, and whose it is when it isn't yours. */
 export function SearchResults({
   teamId,
   userId,

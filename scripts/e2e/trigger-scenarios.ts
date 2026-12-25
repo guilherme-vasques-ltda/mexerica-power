@@ -2,7 +2,8 @@
 import { join } from 'node:path'
 
 import { agentEvents, agentLog } from './agent-log.ts'
-import { inDatabase } from './agent-sign-in-scenarios.ts'
+import { inDatabase } from './database.ts'
+import { rest } from './leave-helpers.ts'
 import { artifacts, until } from './processes.ts'
 import { newTask, send } from './ui.ts'
 
@@ -11,23 +12,9 @@ import type { Scenario } from './ui.ts'
 
 export type Trigger = { id: string; enabled: boolean; executionAuthorizationError?: string }
 
-export function client(stack: Stack) {
-  return async <T>(method: string, path: string, body?: unknown): Promise<T> => {
-    const response = await fetch(stack.apiUrl + path, {
-      method,
-      headers: { authorization: `Bearer ${stack.token}`, 'content-type': 'application/json' },
-      ...(body === undefined ? {} : { body: JSON.stringify(body) }),
-    })
-
-    if (!response.ok) throw new Error(`${method} ${path} answered ${String(response.status)}`)
-
-    return (await response.json()) as T
-  }
-}
-
 /** The Task whose first message carries `marker`. */
 export async function taskWith(stack: Stack, marker: string): Promise<string> {
-  const api = client(stack)
+  const api = rest(stack, stack.token)
   const search = encodeURIComponent(marker)
   const { conversations } = await api<{ conversations: { sessionId: string }[] }>(
     'GET',
@@ -42,7 +29,7 @@ export async function taskWith(stack: Stack, marker: string): Promise<string> {
 
 /** Presses Run now `times` times, each after the fire before failed at the agent; returns the Trigger. */
 async function fireFailing(stack: Stack, trigger: Trigger, marker: string, times: number) {
-  const api = client(stack)
+  const api = rest(stack, stack.token)
   const started = () => agentEvents(stack).filter((event) => event === `start ${marker}`).length
   const before = started()
 
@@ -62,7 +49,7 @@ export async function createTrigger(
   name: string,
   message: string,
 ) {
-  return client(stack)<Trigger>('POST', '/agent/triggers', {
+  return rest(stack, stack.token)<Trigger>('POST', '/agent/triggers', {
     teamId: stack.teamId,
     targetSessionId: sessionId,
     name,
@@ -75,7 +62,7 @@ export async function createTrigger(
 export type Hook = Trigger & { webhookSecret: string }
 
 export async function createWebhook(stack: Stack, sessionId: string, name: string, extra = {}) {
-  return client(stack)<Hook>('POST', '/agent/triggers', {
+  return rest(stack, stack.token)<Hook>('POST', '/agent/triggers', {
     teamId: stack.teamId,
     targetSessionId: sessionId,
     name,
@@ -252,7 +239,7 @@ export const triggerScenarios: Scenario[] = [
           { $set: { runtimeId: 'local_' + row.userId + '_gone-computer' } })`,
         sessionId,
       )
-      const api = client(stack)
+      const api = rest(stack, stack.token)
       const trigger = await createTrigger(
         stack,
         sessionId,

@@ -3,9 +3,9 @@ import test from 'node:test'
 
 import {
   mostConstrainedWindow,
-  quotaDetailLines,
   quotaSummary,
-  quotaTone,
+  quotaWindowLine,
+  quotaWindowTone,
 } from '../lib/runtimeQuota.ts'
 
 import type { RuntimeQuota } from '../types/runtime.ts'
@@ -29,9 +29,9 @@ const openCode: RuntimeQuota = {
 test("an OpenCode agent's Go allowance reads like any other agent's usage", () => {
   assert.equal(mostConstrainedWindow(openCode)?.id, 'weekly')
   assert.equal(quotaSummary(openCode), '6% left')
-  assert.equal(quotaTone(openCode), 'warning')
+  assert.equal(quotaWindowTone(openCode.windows[1]), 'warning')
   assert.deepEqual(
-    quotaDetailLines(openCode, now).map((line) => line.split(' · ')[0]),
+    openCode.windows.map((window) => quotaWindowLine(window, now).split(' · ')[0]),
     ['5-hour: 58% left', 'Weekly: 6% left', 'Monthly: 80% left'],
   )
 })

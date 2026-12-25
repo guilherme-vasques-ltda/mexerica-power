@@ -3,23 +3,33 @@
 // Matches whole sentences only; questions, conditionals, negations and multi-verb phrases return null.
 // Portions inspired by Freefall (MIT) instant grammar and Nafis OpenSkydive (MIT) commands;
 // rewritten from scratch for Mexerica Skyberga Quick.
-/* eslint max-lines: ['error', { max: 450 }] */
+/* eslint max-lines: ['error', { max: 470 }] */
 import { QUICK_LIMITS } from '../../../../../../packages/skyberga/src/quick.ts'
 
 import {
+  ARTICLES,
   BARE_FIND_PHRASES,
   BLOCKED_OUTSIDE_PHRASES,
   BLOCKED_OUTSIDE_WORDS,
   CLEAR_PHRASES,
+  COUNTED_THINGS,
   HISTORY_PHRASES,
   LEADING_QUESTION_WORDS,
+  OPEN_VERBS,
   PAGE_DOWN_PHRASES,
   PAGE_UP_PHRASES,
   REPEAT_SCROLL_PHRASES,
+  SCROLL_A_LITTLE,
   SCROLL_DIRECTION_MAP,
+  SCROLL_FILLERS,
   TAB_PHRASES,
+  VOLUME_PHRASES,
   ZOOM_PHRASES,
 } from './instant-tables.ts'
+import { parseLocalVoiceControl } from './voice/control.ts'
+
+import type { VolumeAction } from './volume.ts'
+import type { LocalVoiceControlAction } from './voice/control.ts'
 
 export type ScrollDirection = 'up' | 'down' | 'left' | 'right'
 export type LabelRoleHint = 'button' | 'tab' | 'menu' | 'link'
@@ -40,8 +50,9 @@ export type InstantIntent =
   | { kind: 'open_url'; url: string; raw: string }
   | { kind: 'invalid_url'; raw: string }
   | { kind: 'click_label'; query: string; quoted: boolean; roleHint?: LabelRoleHint }
+  | { kind: 'volume'; action: VolumeAction }
   | { kind: 'clear' }
-  | { kind: 'control'; action: 'pause' | 'stop' | 'cancel' }
+  | { kind: 'control'; action: Exclude<LocalVoiceControlAction, 'clear'> }
 
 export type InstantScope = 'always' | 'navigation' | 'act'
 
@@ -207,14 +218,13 @@ function stripPoliteEdges(trimmed: string): string {
 
 function parseExact(folded: string): InstantIntent | null {
   if (CLEAR_PHRASES.has(folded)) return { kind: 'clear' }
-  if (folded === 'pausa' || folded === 'pausar' || folded === 'pause')
-    return { kind: 'control', action: 'pause' }
-  if (folded === 'para' || folded === 'parar' || folded === 'pare' || folded === 'stop')
-    return { kind: 'control', action: 'stop' }
-  if (folded === 'cancela' || folded === 'cancelar' || folded === 'cancel')
-    return { kind: 'control', action: 'cancel' }
+  const control = parseLocalVoiceControl(folded)
+
+  if (control && control !== 'clear') return { kind: 'control', action: control }
   if (Object.hasOwn(TAB_PHRASES, folded)) return { kind: 'tab', action: TAB_PHRASES[folded]! }
   if (Object.hasOwn(ZOOM_PHRASES, folded)) return { kind: 'zoom', action: ZOOM_PHRASES[folded]! }
+  if (Object.hasOwn(VOLUME_PHRASES, folded))
+    return { kind: 'volume', action: VOLUME_PHRASES[folded]! }
   if (Object.hasOwn(HISTORY_PHRASES, folded))
     return { kind: 'history', action: HISTORY_PHRASES[folded]! }
 
@@ -236,7 +246,8 @@ function parseScroll(folded: string): InstantIntent | null {
   if (PAGE_UP_PHRASES.has(folded))
     return { kind: 'scroll', direction: 'up', unit: 'page', amount: 1 }
 
-  const tokens = folded.split(' ')
+  const little = SCROLL_A_LITTLE.find((phrase) => folded.includes(phrase))
+  const tokens = (little ? folded.replace(little, '') : folded).split(' ')
   const first = tokens[0]
 
   if (
@@ -250,11 +261,11 @@ function parseScroll(folded: string): InstantIntent | null {
   )
     return null
   let dir: ScrollDirection | undefined = SCROLL_DIRECTION_MAP[first]
-  let amount: number = QUICK_LIMITS.defaultScrollNotches
+  let amount: number = little ? 1 : QUICK_LIMITS.defaultScrollNotches
   let countSeen = false
 
   for (const tok of tokens.slice(1)) {
-    if (tok === 'para' || tok === 'pra' || tok === 'a') continue
+    if (SCROLL_FILLERS.has(tok)) continue
     if (Object.hasOwn(SCROLL_DIRECTION_MAP, tok) && !dir) {
       dir = SCROLL_DIRECTION_MAP[tok]
       continue
@@ -379,10 +390,10 @@ function parseClickLabel(raw: string): InstantIntent | null {
 }
 
 function parseOpen(raw: string): InstantIntent | null {
-  const afterVerb = stripLeadingPrefix(raw, ['abre', 'abrir', 'open', 'launch'])
+  const afterVerb = stripLeadingPrefix(raw, OPEN_VERBS)
 
   if (!afterVerb) return null
-  const target = stripLeadingPrefix(afterVerb, ['the', 'o', 'a']) ?? afterVerb
+  const target = stripLeadingPrefix(afterVerb, ARTICLES) ?? afterVerb
   const unquoted = unquote(target)
 
   if (!unquoted) return null
@@ -396,6 +407,8 @@ function parseOpen(raw: string): InstantIntent | null {
   if (unquoted.text.length > 80 || (!unquoted.quoted && unquoted.text.split(/\s+/).length > 4))
     return null
   if (/[\\/]/.test(unquoted.text)) return null
+  // "3 abas", "two windows": an amount of something, not a name.
+  if (!unquoted.quoted && COUNTED_THINGS.test(fold(unquoted.text))) return null
 
   return { kind: 'open_app', app: unquoted.text }
 }
@@ -414,10 +427,10 @@ export function parseInstantCommand(input: unknown): InstantIntent | null {
   const cleaned = stripPoliteEdges(trimmed)
 
   if (!cleaned || cleaned.endsWith('?')) return null
-  const openAfter = stripLeadingPrefix(cleaned, ['abre', 'abrir', 'open', 'launch'])
+  const openAfter = stripLeadingPrefix(cleaned, OPEN_VERBS)
 
   if (openAfter) {
-    const target = stripLeadingPrefix(openAfter, ['the', 'o', 'a']) ?? openAfter
+    const target = stripLeadingPrefix(openAfter, ARTICLES) ?? openAfter
 
     if (!/\s/.test(target) && looksLikeUrlCandidate(target)) return parseOpen(cleaned)
   }

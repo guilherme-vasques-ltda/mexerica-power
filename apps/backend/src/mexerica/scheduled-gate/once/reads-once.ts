@@ -5,7 +5,7 @@ import { config } from '@/config'
 
 import { releaseGateSlot, tryAcquireGateSlot } from '../concurrency'
 import { liveDestinationPrivate } from '../reads/destination'
-import { ReadsFailure } from '../reads/failure'
+import { ReadsFailure, withTimeout } from '../reads/failure'
 import { liveReadsPort } from '../reads/reader'
 import { evaluateSteps } from '../reads/steps'
 import { READS_DEFAULT_TIMEOUT_MS } from '../reads/types'
@@ -32,7 +32,6 @@ export async function runReadsOnce(
     return finish('skip', 'reads_gates_disabled', true)
   if (!tryAcquireGateSlot(config.mexericaScheduledGate.maxConcurrent))
     return finish('skip', 'busy', true)
-  let timer: ReturnType<typeof setTimeout> | undefined
 
   try {
     const work = (async () => {
@@ -43,18 +42,12 @@ export async function runReadsOnce(
 
       return evaluateSteps(gate, row.baseline, owner, port, new Date())
     })()
-    const limit = new Promise<never>((_resolve, reject) => {
-      timer = setTimeout(() => {
-        reject(new ReadsFailure('timeout'))
-      }, gate.timeoutMs ?? READS_DEFAULT_TIMEOUT_MS)
-    })
-    const { outcome } = await Promise.race([work, limit])
+    const { outcome } = await withTimeout(work, gate.timeoutMs ?? READS_DEFAULT_TIMEOUT_MS)
 
     return outcome === 'match' ? finish('pass', 'condition_met') : finish('skip', 'no_change')
   } catch (error) {
     return finish('skip', error instanceof ReadsFailure ? error.reason : 'read_failed', true)
   } finally {
-    clearTimeout(timer)
     releaseGateSlot()
   }
 }

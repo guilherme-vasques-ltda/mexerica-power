@@ -163,24 +163,6 @@ test('only a 1:1 Bot chat replaces the Bot row and adopts its delegated Tasks (#
   )
 })
 
-test('project grouping receives ordinary Tasks only', () => {
-  const received: Item[][] = []
-
-  withChatSections(
-    [{ title: 'Agents', items: [row('bot', { bot: true }), row('task')] }],
-    undefined,
-    (tasks) => {
-      received.push(tasks)
-
-      return tasks
-    },
-  )
-  assert.deepEqual(
-    received[0]?.map((item) => item.key),
-    ['task'],
-  )
-})
-
 test('a read-only Bot fallback does not try to create a chat', () => {
   const sections = withChatSections(
     [{ title: 'Agents', items: [row('bot', { bot: true, readOnlyChat: true })] }],
@@ -254,17 +236,6 @@ test('Bot descendants retain their hierarchy and are excluded from project Tasks
       ['child', 1],
       ['grandchild', 2],
     ],
-  )
-})
-
-test('a fallback Bot keeps its children', () => {
-  const fallback = withChatSections([
-    { title: 'Agents', items: [row('bot', { bot: true }), row('child', { parentKey: 'bot' })] },
-  ])
-
-  assert.deepEqual(
-    nestItems(fallback[0]!.items).map(({ depth }) => depth),
-    [0, 1],
   )
 })
 

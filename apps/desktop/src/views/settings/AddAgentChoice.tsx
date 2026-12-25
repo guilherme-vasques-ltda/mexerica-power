@@ -1,5 +1,4 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import clsx from 'clsx'
 import { Box, Laptop } from 'lucide-react'
 
 import { t } from '../../i18n'
@@ -15,14 +14,12 @@ export function Choice({
   icon,
   title,
   description,
-  selected,
   disabled,
   onClick,
 }: {
   icon: ReactNode
   title: string
   description: string
-  selected?: boolean
   disabled?: boolean
   onClick: () => void
 }) {
@@ -31,13 +28,7 @@ export function Choice({
       type="button"
       disabled={disabled}
       onClick={onClick}
-      aria-pressed={selected}
-      className={clsx(
-        'flex w-full items-start gap-3 rounded-lg border px-3.5 py-3 text-left transition-colors disabled:cursor-not-allowed disabled:opacity-60',
-        selected
-          ? 'border-action-primary/70 bg-state-selected'
-          : 'border-line-control hover:border-line-control hover:bg-state-hover',
-      )}
+      className="flex w-full items-start gap-3 rounded-lg border border-line-control px-3.5 py-3 text-left transition-colors hover:border-line-control hover:bg-state-hover disabled:cursor-not-allowed disabled:opacity-60"
     >
       <span className="mt-0.5 text-secondary">{icon}</span>
       <span className="min-w-0">
@@ -89,7 +80,7 @@ export function AddAgentChoices({
         title={t('Your own computer')}
         description={
           ADD_COMPUTER_ENABLED
-            ? t('A laptop or server you run, connected with a one-time command.')
+            ? t('A laptop or server you run, connected over SSH or with a one-time command.')
             : t('Coming soon')
         }
         disabled={!ADD_COMPUTER_ENABLED}

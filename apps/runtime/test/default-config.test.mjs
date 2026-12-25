@@ -4,21 +4,27 @@ import { test } from 'node:test'
 
 const VARIANTS = ['claude-code', 'codex', 'grok', 'antigravity', 'opencode', 'hermes', 'dsh']
 const dockerfile = readFileSync(new URL('../image/Dockerfile', import.meta.url), 'utf8')
+// The Dockerfile names the variants that install the shared default.
+const shared = /^ +([a-z|-]+)\) config=default ;;/mu.exec(dockerfile)?.[1].split('|') ?? []
+const fileOf = (variant) => (shared.includes(variant) ? 'default' : variant)
 const configs = new Map(
   VARIANTS.map((variant) => [
     variant,
-    readFileSync(new URL(`../image/openab-config.${variant}.toml`, import.meta.url), 'utf8'),
+    readFileSync(
+      new URL(`../image/openab-config.${fileOf(variant)}.toml`, import.meta.url),
+      'utf8',
+    ),
   ]),
 )
 
 test('every published variant boots without a mounted config', () => {
   assert.match(
     dockerfile,
-    /install -m 644 "\/tmp\/nuphos-config\/openab-config\.\$\{RUNTIME_PROVIDER\}\.toml" \\\n\s+\/etc\/openab\/config\.toml/,
+    /install -m 644 "\/tmp\/nuphos-config\/openab-config\.\$\{config\}\.toml" \\\n\s+\/etc\/openab\/config\.toml/,
     'the image must install a default at the path openab is told to read',
   )
   for (const variant of VARIANTS) {
-    assert.match(dockerfile, new RegExp(`openab-config\\.${variant}\\.toml`))
+    assert.match(dockerfile, new RegExp(`openab-config\\.${fileOf(variant)}\\.toml`))
   }
 })
 

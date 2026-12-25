@@ -14,7 +14,6 @@ type Acc = Pick<
   | 'credentialSyncVersionsRef'
   | 'lastCredentialSyncedRef'
   | 'onDockToSidebar'
-  | 'onExpandToPage'
   | 'setActiveId'
   | 'setCredentialsSaving'
   | 'setHistory'
@@ -35,7 +34,6 @@ export function usePanelNav(acc: Acc) {
     credentialSyncVersionsRef,
     lastCredentialSyncedRef,
     onDockToSidebar,
-    onExpandToPage,
     setActiveId,
     setCredentialsSaving,
     setHistory,
@@ -52,15 +50,6 @@ export function usePanelNav(acc: Acc) {
 
     onDockToSidebar?.(current)
   }, [activeId, onDockToSidebar])
-
-  const expandCurrentSession = useCallback(
-    (opts?: { newTab?: boolean }) => {
-      const current = tabsRef.current.find((t) => t.id === activeId) ?? null
-
-      onExpandToPage?.(current, opts)
-    },
-    [activeId, onExpandToPage],
-  )
 
   // Sidebar variant: start a fresh chat from the panel header. Just navigates
   // to Home — it does NOT abort the current turn (the stream is driven by
@@ -137,7 +126,6 @@ export function usePanelNav(acc: Acc) {
 
   return {
     dockCurrentSession,
-    expandCurrentSession,
     pendingOpenRef,
     startNewChat,
     queueTranscriptSync,

@@ -9,7 +9,7 @@ import { listSelectedCredentials } from '@/lib/claude-code-preview/credential-li
 import {
   CREDENTIALS_MCP_SURFACE,
   credentialsMcpTools,
-} from '@/lib/claude-code-preview/credentials-mcp'
+} from '@/lib/claude-code-preview/credentials-mcp-surface'
 import { scopedPathAllowed, verifyPreviewMcpToken } from '@/lib/claude-code-preview/mcp-token'
 import {
   isStaleTurnBoundContext,
@@ -31,6 +31,7 @@ import {
   handleMcpHttpPayload,
 } from '@/lib/mcp/protocol'
 import { createTeamMcpProxyHandler } from '@/lib/mcp/proxy'
+import { countPluginExecute } from '@/mexerica/connector-usage/count'
 import { chatTools } from '@/mexerica/engine/chat'
 import { auditNativeTools } from '@/mexerica/mcp-call-audit/native'
 import { runtimeMcpCatalog } from '@/mexerica/mcp-discovery/runtime-catalog'
@@ -161,6 +162,7 @@ const teamScoped = new Hono<{ Variables: AgentVars & TeamAuthVariables & ChatAut
 
 teamScoped.use('*', requireTeamMember())
 teamScoped.use('*', requireCloudCredentialRole())
+teamScoped.use('*', countPluginExecute())
 
 // The Claude Code OpenAB runtime's credentials MCP lists what the
 // conversation has selected (live, so mid-conversation changes reflect), then
@@ -292,9 +294,6 @@ teamScoped.get('/mcp-tools', sseUnsupported)
 const teamMcpProxy = createTeamMcpProxyHandler({ discovery: runtimeMcpCatalog.open })
 
 teamScoped.on(['POST', 'GET', 'DELETE'], '/mcp-servers/:serverId', teamMcpProxy)
-
-// Script-backed native Claude Code skill. The same conversation-scoped bearer
-// as the MCP mounts authenticates these REST calls; Plan itself is not an MCP.
 
 // Mounted under `/agent-sessions/:sessionId/teams/:teamId/...` for cloud/connector credentials and kubeconfigs.
 teamScoped.route('/aws-accounts/:accountId', accountScoped)

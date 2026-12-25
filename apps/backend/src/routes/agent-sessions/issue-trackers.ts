@@ -18,16 +18,15 @@ import {
   requireAsanaAccount,
   requireAsanaMemberAccess,
 } from '@/middleware/auth'
-import { getAgentCredentialAccess } from '@/routes/agent-sessions/shared'
+import { requireSelectedBinding } from '@/routes/agent-sessions/shared'
 
 import type { AgentAsanaVars, AgentJiraVars, AgentLinearVars } from '@/routes/agent-sessions/shared'
-import type { MiddlewareHandler } from 'hono'
 
 export const linearScoped = new Hono<{ Variables: AgentLinearVars }>()
 
 linearScoped.use('*', requireLinearWorkspace())
 linearScoped.use('*', requireLinearMemberAccess())
-linearScoped.use('*', requireSelectedLinearAgentCredential())
+linearScoped.use('*', requireSelectedBinding('linearWorkspaceId', 'Linear workspace'))
 
 linearScoped.get('/credentials', () => {
   throw new AppError(
@@ -43,7 +42,7 @@ export const jiraScoped = new Hono<{ Variables: AgentJiraVars }>()
 
 jiraScoped.use('*', requireJiraSite())
 jiraScoped.use('*', requireJiraMemberAccess())
-jiraScoped.use('*', requireSelectedJiraAgentCredential())
+jiraScoped.use('*', requireSelectedBinding('jiraSiteId', 'Jira site'))
 
 jiraScoped.get('/credentials', async (c) => {
   const agent = c.get('agent')
@@ -73,7 +72,7 @@ export const asanaScoped = new Hono<{ Variables: AgentAsanaVars }>()
 
 asanaScoped.use('*', requireAsanaAccount())
 asanaScoped.use('*', requireAsanaMemberAccess())
-asanaScoped.use('*', requireSelectedAsanaAgentCredential())
+asanaScoped.use('*', requireSelectedBinding('asanaAccountId', 'Asana account'))
 
 asanaScoped.get('/credentials', async (c) => {
   const agent = c.get('agent')
@@ -99,87 +98,3 @@ asanaScoped.get('/credentials', async (c) => {
     authType: 'oauth_bearer',
   })
 })
-
-function requireSelectedLinearAgentCredential(): MiddlewareHandler<{ Variables: AgentLinearVars }> {
-  return async (c, next) => {
-    const agent = c.get('agent')
-    const teamId = c.get('teamId')
-    const credentialAccess = await getAgentCredentialAccess(agent, teamId)
-    const selectedWorkspaceIds = credentialAccess.linearWorkspaceIds
-
-    if (selectedWorkspaceIds.length === 0) {
-      throw new AppError(
-        403,
-        'linear_workspace_agent_access_denied',
-        'This agent session has no selected Linear workspaces',
-      )
-    }
-
-    const bindingId = c.get('linearWorkspaceId')
-
-    if (!selectedWorkspaceIds.includes(bindingId)) {
-      throw new AppError(
-        403,
-        'linear_workspace_agent_access_denied',
-        'This Linear workspace is not enabled for this agent session',
-      )
-    }
-    await next()
-  }
-}
-
-function requireSelectedJiraAgentCredential(): MiddlewareHandler<{ Variables: AgentJiraVars }> {
-  return async (c, next) => {
-    const agent = c.get('agent')
-    const teamId = c.get('teamId')
-    const credentialAccess = await getAgentCredentialAccess(agent, teamId)
-    const selectedSiteIds = credentialAccess.jiraSiteIds
-
-    if (selectedSiteIds.length === 0) {
-      throw new AppError(
-        403,
-        'jira_site_agent_access_denied',
-        'This agent session has no selected Jira sites',
-      )
-    }
-
-    const bindingId = c.get('jiraSiteId')
-
-    if (!selectedSiteIds.includes(bindingId)) {
-      throw new AppError(
-        403,
-        'jira_site_agent_access_denied',
-        'This Jira site is not enabled for this agent session',
-      )
-    }
-    await next()
-  }
-}
-
-function requireSelectedAsanaAgentCredential(): MiddlewareHandler<{ Variables: AgentAsanaVars }> {
-  return async (c, next) => {
-    const agent = c.get('agent')
-    const teamId = c.get('teamId')
-    const credentialAccess = await getAgentCredentialAccess(agent, teamId)
-    const selectedAccountIds = credentialAccess.asanaAccountIds
-
-    if (selectedAccountIds.length === 0) {
-      throw new AppError(
-        403,
-        'asana_account_agent_access_denied',
-        'This agent session has no selected Asana accounts',
-      )
-    }
-
-    const bindingId = c.get('asanaAccountId')
-
-    if (!selectedAccountIds.includes(bindingId)) {
-      throw new AppError(
-        403,
-        'asana_account_agent_access_denied',
-        'This Asana account is not enabled for this agent session',
-      )
-    }
-    await next()
-  }
-}

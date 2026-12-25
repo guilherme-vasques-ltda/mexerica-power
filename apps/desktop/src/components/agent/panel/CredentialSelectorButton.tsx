@@ -20,7 +20,6 @@ import type { CredentialSelectorControl } from './credentialSections'
 
 type SelectorProps = CredentialSelectorControl & {
   hero: boolean
-  positionerClassName?: string
   /** Offer the member's Personal Credentials as an identity per provider (composer only). */
   personalIdentity?: boolean
   /** Two rows of a details panel, each opening its picker under it, instead of composer chips. */
@@ -44,7 +43,6 @@ function SelectionButton({
   onOpen,
   onChange: save,
   hero,
-  positionerClassName,
   personalIdentity,
   asRow,
   devices,
@@ -156,7 +154,6 @@ function SelectionButton({
         side={asRow ? 'bottom' : 'top'}
         align={asRow ? 'end' : 'start'}
         className="w-[340px]"
-        positionerClassName={positionerClassName}
       >
         <div className="px-2 pt-1 pb-2 flex items-center gap-2 border-b border-line-control/60 mb-1.5">
           <Icon className={clsx(iconSize, 'text-tertiary')} strokeWidth={devices ? 1.575 : 1.8} />

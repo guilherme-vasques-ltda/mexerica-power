@@ -1,14 +1,14 @@
 // What this build keeps off until this product has what each one needs. The
-// main process refuses them on its own (electron/atlas/boxes.ts,
+// main process refuses them on its own (electron/mexerica/join-token.ts,
 // electron/auth/passkey.ts and electron/main/mexerica/antigravity-google-cloud.ts),
 // so none depends on what a window shows.
 
 /**
- * Adding your own computer, by SSH or with the one-time command. Both run an
- * installer on that computer and hand it the pairing credential, so they wait
- * for an installer this product publishes.
+ * Adding your own computer, by SSH or with the one-time command. Both run the
+ * signed installer this product publishes, at the address the server names; a
+ * server that names none gets no install command (JoinDialog).
  */
-export const ADD_COMPUTER_ENABLED = false as boolean
+export const ADD_COMPUTER_ENABLED = true as boolean
 
 export const ADD_COMPUTER_UNAVAILABLE = 'Adding your own computer is not available yet.'
 
@@ -18,8 +18,6 @@ export const ADD_COMPUTER_UNAVAILABLE = 'Adding your own computer is not availab
  * (web.mexerica.app/passkey), where the passkeys belong.
  */
 export const PASSKEYS_ENABLED = true as boolean
-
-export const PASSKEYS_UNAVAILABLE = 'Passkeys are not available in this app yet.'
 
 /**
  * Antigravity on a Google Cloud project (the upstream option in a custom provider). It runs on

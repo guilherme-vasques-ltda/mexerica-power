@@ -12,6 +12,9 @@ import { mapPodRow, podMetricsToUsageMap } from './rows-pods'
 import { aggregateWorkloadResources, mapDeploymentRow, podMatchesSelector } from './rows-workloads'
 import { ageOf } from './utils'
 
+import type { WorkloadResources } from './rows-workloads'
+import type * as k8s from '@kubernetes/client-node'
+
 // Upper bound for the namespace picker's fetch. A cluster with one namespace
 // per environment can have thousands (6000+ observed on a real TKE cluster);
 // listing them all is minutes of wall clock and tens of megabytes, and the
@@ -90,16 +93,24 @@ export function listPods(context: string, namespace: string | null) {
   })
 }
 
-export function listDeployments(context: string, namespace: string | null) {
+/** Lists workloads of one kind, each row with the resources of the pods its selector matches. */
+export function listWithPodResources<
+  T extends { metadata?: k8s.V1ObjectMeta; spec?: { selector?: k8s.V1LabelSelector } },
+  Row,
+>(
+  context: string,
+  namespace: string | null,
+  list: (clients: ReturnType<typeof getClients>) => Promise<{ items: T[] }>,
+  mapRow: (workload: T, resources: WorkloadResources) => Row,
+): Promise<Row[]> {
   return withAuthRetry(context, async () => {
-    const { appsApi, coreApi, metricsClient: metrics } = getClients(context)
+    const clients = getClients(context)
+    const { coreApi, metricsClient: metrics } = clients
     const [res, podsRes, metricsRes] = await Promise.all([
-      namespace
-        ? appsApi.listNamespacedDeployment({ namespace })
-        : appsApi.listDeploymentForAllNamespaces(),
-      // Fetching pods in the same scope so we can aggregate per-deployment
+      list(clients),
+      // Fetching pods in the same scope so we can aggregate per-workload
       // resources. Tolerate RBAC / metrics-server gaps by falling back to
-      // empty data — the row still renders with the deployment metadata.
+      // empty data — the row still renders with the workload metadata.
       namespace
         ? coreApi.listNamespacedPod({ namespace }).catch(() => null)
         : coreApi.listPodForAllNamespaces().catch(() => null),
@@ -108,15 +119,27 @@ export function listDeployments(context: string, namespace: string | null) {
     const allPods = podsRes?.items ?? []
     const usageByKey = podMetricsToUsageMap(metricsRes)
 
-    return res.items.map((d) => {
-      const ns = d.metadata?.namespace ?? ''
+    return res.items.map((w) => {
+      const ns = w.metadata?.namespace ?? ''
       const matched = allPods.filter(
-        (p) => p.metadata?.namespace === ns && podMatchesSelector(p, d.spec?.selector),
+        (p) => p.metadata?.namespace === ns && podMatchesSelector(p, w.spec?.selector),
       )
 
-      return mapDeploymentRow(d, aggregateWorkloadResources(matched, usageByKey))
+      return mapRow(w, aggregateWorkloadResources(matched, usageByKey))
     })
   })
+}
+
+export function listDeployments(context: string, namespace: string | null) {
+  return listWithPodResources(
+    context,
+    namespace,
+    ({ appsApi }) =>
+      namespace
+        ? appsApi.listNamespacedDeployment({ namespace })
+        : appsApi.listDeploymentForAllNamespaces(),
+    mapDeploymentRow,
+  )
 }
 
 export function listNodes(context: string) {

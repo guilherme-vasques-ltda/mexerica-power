@@ -4,8 +4,6 @@ import { isHiddenSession } from '@/lib/identity/token-team-scope'
 import { isBot } from './db/access'
 import { readTeamTurns } from './team-turns'
 
-export { OPEN_TURN_LIMIT_MS, turnIntervals } from './team-turns'
-
 /**
  * Ranges the home heatmap offers. Each member's row spans the whole range, so
  * a longer range gets longer slots to keep the row a readable width.

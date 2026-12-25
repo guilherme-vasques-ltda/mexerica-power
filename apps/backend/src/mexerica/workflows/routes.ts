@@ -174,7 +174,6 @@ export function createWorkflowRoutes(live: ProjectDeps, on: () => boolean) {
               projectId,
               workflowId,
               startedBy: who.userId,
-              trigger: { kind: 'manual' },
               ...(input === undefined ? {} : { input }),
               ...(automationId === undefined ? {} : { automationId }),
             },

@@ -22,12 +22,11 @@ let usageDown = false
 let redirectTo: string | undefined
 let answer: () => Response = () => Response.json({})
 
-// The in-memory store has no indexes to create; `usageDown` fails the usage record.
+// `usageDown` fails the usage record.
 useDb({
   db: () => ({
     ...memory,
     collection: (name: string) => ({
-      createIndex: () => Promise.resolve(''),
       ...memory.collection(name),
       ...(usageDown && name === 'mexerica_channel_router_usage'
         ? { insertOne: () => Promise.reject(new Error('down')) }

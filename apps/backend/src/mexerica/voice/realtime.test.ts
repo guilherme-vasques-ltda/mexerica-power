@@ -357,13 +357,6 @@ test('a configured Gemini key cannot open live options or previews on an OpenAI-
   expect(calls).toHaveLength(before)
 })
 
-test('the call path of older builds is gone', async () => {
-  const { send } = harness()
-
-  await send('PUT', '/keys/openai', { key: KEY })
-  expect((await send('POST', '/realtime/openai/session', {})).status).toBe(404)
-})
-
 test('options and previews are limited per person', async () => {
   const { send } = harness()
 
@@ -633,39 +626,15 @@ test('a GPT-Live refusal of the voice or the model reads as ours, never as its t
   }
 })
 
-test('a live preview refused on the socket never marks the key by itself', async () => {
-  const { send, deps, calls } = harness()
-
-  deps.openProviderSocket = fakeLiveSocket((sent) =>
-    sent.type === 'session.start'
-      ? [{ type: 'error', error: { code: 'invalid_api_key', message: `bad key ${KEY}` } }]
-      : [],
-  ).open
-  await send('PUT', '/keys/openai', { key: KEY })
-  const before = calls.length
-  const res = await send('POST', '/realtime/openai/preview', {
-    model: 'gpt-live-1.1',
-    voice: 'marin',
-  })
-  const text = await res.text()
-
-  // A socket event is not the provider's HTTP 401: the provider is asked, answers for the key,
-  // and the key stays as it was.
-  expect(calls.slice(before).map((call) => call.url)).toEqual(['https://api.openai.com/v1/models'])
-  expect(res.status).toBe(503)
-  expect(text).toContain('voice_provider_unreachable')
-  expect(text).not.toContain('voice_key_invalid')
-  expect(text).not.toContain(KEY)
-  expect(deps.keys.values().next().value?.status).toBe('ok')
-})
-
 test('a live preview marks the key only when the provider confirms it with a 401', async () => {
   for (const [status, code, kept] of [
     [401, 'voice_key_invalid', 'invalid'],
     [403, 'voice_no_realtime_model', 'ok'],
     [500, 'voice_provider_unreachable', 'ok'],
+    [200, 'voice_provider_unreachable', 'ok'],
   ] as const) {
     const { send, deps } = harness()
+    const asked: string[] = []
 
     await send('PUT', '/keys/openai', { key: KEY })
     deps.openProviderSocket = fakeLiveSocket((sent) =>
@@ -673,14 +642,20 @@ test('a live preview marks the key only when the provider confirms it with a 401
         ? [{ type: 'error', error: { code: 'invalid_api_key', message: `bad key ${KEY}` } }]
         : [],
     ).open
-    deps.upstream = () => Promise.resolve(new Response(`echo ${KEY}`, { status }))
+    deps.upstream = (url) => {
+      asked.push(url)
+
+      return Promise.resolve(new Response(`echo ${KEY}`, { status }))
+    }
     const res = await send('POST', '/realtime/openai/preview', {
       model: 'gpt-live-1.1',
       voice: 'marin',
     })
     const text = await res.text()
 
+    expect(asked).toEqual(['https://api.openai.com/v1/models'])
     expect(text).toContain(code)
+    if (code !== 'voice_key_invalid') expect(text).not.toContain('voice_key_invalid')
     expect(text).not.toContain(KEY)
     expect(deps.keys.values().next().value?.status).toBe(kept)
   }

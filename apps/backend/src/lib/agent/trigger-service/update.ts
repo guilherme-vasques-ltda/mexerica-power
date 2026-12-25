@@ -12,6 +12,8 @@ import {
   revokeReadsGateState,
 } from '@/mexerica/scheduled-gate/reads/state'
 import { assertReadsHolder, revokeReadsConsent } from '@/mexerica/scheduled-gate/reads/validate'
+import { assertItemJobsTarget } from '@/mexerica/item-jobs/target'
+import { parsePlaceStart } from '@/mexerica/place-automations/place'
 import { assertAgentKeepsStopPoints, assertStopPointsTarget } from '@/mexerica/stop-points/points'
 import { assertAgentMayArm, humanArmUpdate } from '@/mexerica/trigger-guard'
 import { parseTriggerPrecheck } from '@/mexerica/trigger-precheck'
@@ -72,6 +74,7 @@ export async function updateTrigger(
   assertRepairRevision(trigger, repair)
   await assertTriggerTimeoutTarget(patch.timeoutSeconds, trigger.targetSessionId)
   await assertStopPointsTarget(patch.stopPoints, trigger.targetSessionId)
+  await assertItemJobsTarget(patch.itemJobs, trigger.targetSessionId)
   assertAgentKeepsStopPoints(actor, trigger.stopPoints, patch.stopPoints)
 
   const nextName =
@@ -167,6 +170,10 @@ export async function updateTrigger(
   if (patch.composioConfig !== undefined && !trigger.composio) {
     throw new AppError(400, 'invalid_request', 'composioConfig is only valid for composio triggers')
   }
+  if (patch.place !== undefined && trigger.triggerType !== 'place')
+    throw new AppError(400, 'invalid_place', 'place is only valid for a place Trigger')
+  const nextPlace = patch.place === undefined ? trigger.place : parsePlaceStart(patch.place)
+  const placeChanged = nextPlace?.event !== trigger.place?.event
   const composioConfigChanged =
     JSON.stringify(nextComposioConfig ?? {}) !== JSON.stringify(trigger.composio?.config ?? {})
   const nameChanged = nextName !== trigger.name
@@ -188,6 +195,8 @@ export async function updateTrigger(
   const stopPointsChanged =
     patch.stopPoints !== undefined &&
     JSON.stringify(patch.stopPoints) !== JSON.stringify(trigger.stopPoints ?? [])
+  const itemJobsChanged =
+    patch.itemJobs !== undefined && patch.itemJobs !== (trigger.itemJobs ?? false)
   const notifyModeChanged =
     patch.notifyMode !== undefined && patch.notifyMode !== (trigger.notifyMode ?? 'always')
   const substantiveChanged =
@@ -198,12 +207,14 @@ export async function updateTrigger(
     expiresAtChanged ||
     timeoutChanged ||
     stopPointsChanged ||
+    itemJobsChanged ||
     notifyModeChanged ||
     filtersChanged ||
     webhookAuthModeChanged ||
     webhookSigningSecretChanged ||
     gateChanged ||
     composioConfigChanged ||
+    placeChanged ||
     precheckChanged
 
   if (expiresAtChanged && patch.expiresAt) validateExpiresAt(patch.expiresAt)
@@ -250,6 +261,7 @@ export async function updateTrigger(
       ...(expiresAtChanged && patch.expiresAt ? { expiresAt: patch.expiresAt } : {}),
       ...(timeoutChanged && patch.timeoutSeconds ? { timeoutSeconds: patch.timeoutSeconds } : {}),
       ...(stopPointsChanged && patch.stopPoints?.length ? { stopPoints: patch.stopPoints } : {}),
+      ...(itemJobsChanged && patch.itemJobs ? { itemJobs: true } : {}),
       ...(notifyModeChanged ? { notifyMode: patch.notifyMode } : {}),
       ...(filtersChanged && nextFilters?.length ? { payloadFilters: nextFilters } : {}),
       ...(webhookAuthModeChanged && nextWebhookAuthMode
@@ -258,6 +270,7 @@ export async function updateTrigger(
       ...(sealedSigningSecret ? { webhookSigningSecret: sealedSigningSecret } : {}),
       ...(gateChanged && nextGate ? { scheduledGate: nextGate } : {}),
       ...(composioChanged && nextComposio ? { composio: nextComposio } : {}),
+      ...(placeChanged && nextPlace ? { place: nextPlace } : {}),
     }
     const updated: AgentTrigger = {
       ...trigger,
@@ -269,6 +282,7 @@ export async function updateTrigger(
     if (expiresAtChanged && patch.expiresAt === null) delete updated.expiresAt
     if (timeoutChanged && patch.timeoutSeconds === null) delete updated.timeoutSeconds
     if (stopPointsChanged && !patch.stopPoints?.length) delete updated.stopPoints
+    if (itemJobsChanged && !patch.itemJobs) delete updated.itemJobs
     if (webhookSigningSecretCleared) delete updated.webhookSigningSecret
     if (gateChanged && !nextGate) delete updated.scheduledGate
     if (precheckChanged && !nextPrecheck) delete updated.precheck
@@ -290,6 +304,7 @@ export async function updateTrigger(
     if (expiresAtChanged && patch.expiresAt === null) $unset.expiresAt = true
     if (timeoutChanged && patch.timeoutSeconds === null) $unset.timeoutSeconds = true
     if (stopPointsChanged && !patch.stopPoints?.length) $unset.stopPoints = true
+    if (itemJobsChanged && !patch.itemJobs) $unset.itemJobs = true
     if (precheckChanged && !nextPrecheck) $unset.precheck = true
     if (precheckChanged) $unset.precheckState = true
     if (filtersChanged && !nextFilters?.length) $unset.payloadFilters = true

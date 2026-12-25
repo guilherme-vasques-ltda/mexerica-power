@@ -6,12 +6,8 @@ export const V12_PT_BR = {
   'Acts in the chosen window without touching your mouse.':
     'Age na janela escolhida sem mexer no seu mouse.',
   'Moves the mouse and types for you.': 'Mexe o mouse e digita por você.',
-  'In Background mode Skyberga acts in the window you chose, without moving your mouse or taking your keyboard. You can keep working elsewhere, and stop everything with Esc twice.':
-    'No Segundo plano o Skyberga age na janela que você escolheu, sem mexer no seu mouse nem tomar o seu teclado. Você pode seguir trabalhando em outro lugar, e para tudo com Esc duas vezes.',
   'Turn Background on': 'Ligar o Segundo plano',
   'Acting in the background in {app}': 'Agindo em segundo plano no {app}',
-  'Your mouse and keyboard stay with you. Stop, or Esc twice, ends it.':
-    'O mouse e o teclado continuam com você. Parar, ou Esc duas vezes, encerra.',
   '{mode} · {what}': '{mode} · {what}',
   'In Background mode I do not paste into the app. Copy it, or switch to Act.':
     'No Segundo plano eu não colo no app. Copie, ou mude para Agir.',
@@ -50,7 +46,6 @@ export const V12_PT_BR = {
   'Gemini Decision 2': 'Gemini Decision 2',
   'TypeSafe key': 'Chave da TypeSafe',
   'OpenRouter key': 'Chave OpenRouter',
-  'Your TypeSafe key': 'Sua chave da TypeSafe',
   'Your OpenRouter key, kept in the macOS Keychain apart from the TypeSafe one. OpenRouter bills you, and the key never reaches the Bots or the chat.':
     'A sua chave da OpenRouter. Fica só no Chaveiro deste Mac, e a OpenRouter cobra de você.',
   'Add the TypeSafe key': 'Adicionar a chave da TypeSafe',

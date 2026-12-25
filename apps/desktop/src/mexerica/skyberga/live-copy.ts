@@ -52,7 +52,8 @@ export const LIVE_CREDENTIAL_COPY: Record<
 }
 
 /** What a button inside a Live notice asks for. The panel reports it; nothing happens alone. */
-export type LiveAction = 'continue' | 'unmute' | 'openSettings' | 'openScreenSettings' | 'end'
+export type LiveAction =
+  'continue' | 'unmute' | 'raiseCap' | 'openSettings' | 'openScreenSettings' | 'end'
 
 const CONTINUE: LiveAction[] = ['continue', 'end']
 
@@ -281,9 +282,7 @@ export const LIVE_ERROR_COPY: Record<LiveError, ErrorCopy> = {
   },
   live_comm_error: {
     title: 'I lost the connection to the Mac|live',
-    lines: [
-      'I do not know whether the request arrived. If Live was on, end it with Stop or Esc twice.',
-    ],
+    lines: ['I do not know whether the request arrived. If Live was on, end it with Stop.'],
     settings: false,
   },
 }

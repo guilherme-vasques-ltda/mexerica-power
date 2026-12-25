@@ -6,10 +6,8 @@ import type { GithubRequestInit } from '@/lib/byos/github-http'
 
 export {
   buildInstallUrl,
-  generateAppJwt,
   getGithubAppSlug,
   GithubAppNotConfigured,
-  isGithubAppConfigured,
   verifyWebhookSignature,
 } from '@/lib/byos/github-app-auth'
 export { GithubApiError } from '@/lib/byos/github-http'
@@ -47,13 +45,17 @@ export type GithubRepository = {
   updatedAt: string | null
 }
 
-async function appRequest<T>(path: string, init?: GithubRequestInit): Promise<T> {
-  const jwt = generateAppJwt()
+async function apiRequest<T>(
+  token: string,
+  api: 'App' | 'installation',
+  path: string,
+  init?: GithubRequestInit,
+): Promise<T> {
   const res = await githubFetch(`${GITHUB_API}${path}`, {
     ...init,
     headers: {
       ...(init?.headers ?? {}),
-      Authorization: `Bearer ${jwt}`,
+      Authorization: `Bearer ${token}`,
       Accept: 'application/vnd.github+json',
       'X-GitHub-Api-Version': '2022-11-28',
       'User-Agent': USER_AGENT,
@@ -65,12 +67,15 @@ async function appRequest<T>(path: string, init?: GithubRequestInit): Promise<T>
 
     throw new GithubApiError(
       res.status,
-      `GitHub App API ${path} failed: ${String(res.status)} ${text}`,
+      `GitHub ${api} API ${path} failed: ${String(res.status)} ${text}`,
     )
   }
 
   return (await res.json()) as T
 }
+
+const appRequest = <T>(path: string, init?: GithubRequestInit): Promise<T> =>
+  apiRequest(generateAppJwt(), 'App', path, init)
 
 type RawInstallation = {
   id: number
@@ -203,27 +208,8 @@ async function installationRequest<T>(
   init?: GithubRequestInit,
 ): Promise<T> {
   const { token } = await getInstallationToken(installationId)
-  const res = await githubFetch(`${GITHUB_API}${path}`, {
-    ...init,
-    headers: {
-      ...(init?.headers ?? {}),
-      Authorization: `Bearer ${token}`,
-      Accept: 'application/vnd.github+json',
-      'X-GitHub-Api-Version': '2022-11-28',
-      'User-Agent': USER_AGENT,
-    },
-  })
 
-  if (!res.ok) {
-    const text = await res.text().catch(() => '')
-
-    throw new GithubApiError(
-      res.status,
-      `GitHub installation API ${path} failed: ${String(res.status)} ${text}`,
-    )
-  }
-
-  return (await res.json()) as T
+  return apiRequest(token, 'installation', path, init)
 }
 
 type RawRepository = {

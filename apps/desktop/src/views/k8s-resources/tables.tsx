@@ -1,24 +1,23 @@
 import { useCallback, useEffect, useMemo } from 'react'
 
-import { Age } from '../../components/Age'
 import { BulkActionBar } from '../../components/BulkActionBar'
 import { Table } from '../../components/Table'
 import { useReportLoading } from '../../components/useReportLoading'
 import { useRequiredKubeContext } from '../../hooks/useKubeContext'
 import { usePolledList } from '../../hooks/usePolledList'
-import { t } from '../../i18n'
 import { matchesFilter, parseFilterQuery } from '../../lib/filterQuery'
 import { useK8sResourceRowMenu } from '../../lib/k8sResourceActions'
 import { AGE_DESC_SORT } from '../../lib/tableSort'
 import { useRowSelection } from '../../lib/useRowSelection'
+import { ageColumn, nameColumn, namespaceColumn } from '../k8sColumns'
 
 import { includes } from './shared'
 import { ErrorState } from './ui'
 
-import type { BaseProps, DeleteTarget, NamespacedProps, RowActionFactory } from './shared'
 import type { BulkAction } from '../../components/BulkActionBar'
 import type { Column } from '../../components/Table'
 import type { FilterRecord } from '../../lib/filterQuery'
+import type { BaseProps, DeleteTarget, NamespacedProps, RowActionFactory } from './shared'
 
 export function NamespacedTable<T extends { namespace: string; name: string; age: string | null }>({
   namespace,
@@ -110,34 +109,7 @@ export function NamespacedTable<T extends { namespace: string; name: string; age
         storageKey={storageKey}
         defaultSort={AGE_DESC_SORT}
         changedCells={changedCells}
-        columns={[
-          {
-            key: 'namespace',
-            header: t('Namespace'),
-            width: 150,
-            sortAccessor: (r) => r.namespace,
-            render: (r) => <span className="text-secondary">{r.namespace}</span>,
-          },
-          {
-            key: 'name',
-            header: t('Name'),
-            width: 280,
-            sortAccessor: (r) => r.name,
-            render: (r) => <span className="text-primary">{r.name}</span>,
-          },
-          ...columns,
-          {
-            key: 'age',
-            header: t('Age'),
-            width: 100,
-            sortAccessor: (r) => r.age ?? '',
-            render: (r) => (
-              <span className="text-tertiary">
-                <Age value={r.age} />
-              </span>
-            ),
-          },
-        ]}
+        columns={[{ ...namespaceColumn, width: 150 }, nameColumn, ...columns, ageColumn]}
       />
     </>
   )
@@ -201,27 +173,7 @@ export function ClusterTable<T extends { name: string; age: string | null }>({
         storageKey={storageKey}
         defaultSort={AGE_DESC_SORT}
         changedCells={changedCells}
-        columns={[
-          {
-            key: 'name',
-            header: t('Name'),
-            width: 300,
-            sortAccessor: (r) => r.name,
-            render: (r) => <span className="text-primary">{r.name}</span>,
-          },
-          ...columns,
-          {
-            key: 'age',
-            header: t('Age'),
-            width: 100,
-            sortAccessor: (r) => r.age ?? '',
-            render: (r) => (
-              <span className="text-tertiary">
-                <Age value={r.age} />
-              </span>
-            ),
-          },
-        ]}
+        columns={[{ ...nameColumn, width: 300 }, ...columns, ageColumn]}
       />
     </>
   )

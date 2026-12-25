@@ -93,10 +93,6 @@ enum BotWidgetFeed {
         return file()
     }
 
-    static func sameSignIn(_ a: SharedShareSession.Record, _ b: SharedShareSession.Record) -> Bool {
-        a.loginID == b.loginID && a.accountID == b.accountID && a.backend == b.backend && a.context == b.context
-    }
-
     /// Lists the signed-in viewer's Bots the way the app does. Nil when a list fails.
     static func fetch(session: SharedShareSession.Record, get: Get = live) async -> [BotWidgetSnapshot.Bot]? {
         guard let team = session.context?.teamID else { return nil }

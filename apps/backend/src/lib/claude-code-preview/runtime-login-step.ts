@@ -18,21 +18,14 @@ export function isClaudeAuthorizeUrl(value: unknown): value is string {
 
 /** Google's authorize page, as Antigravity's sign-in opens it. */
 export function isGoogleAuthorizeUrl(value: unknown): value is string {
-  if (typeof value !== 'string' || value.length > 4096) return false
-  try {
-    const url = new URL(value)
+  if (!pageUrl(value)) return false
+  const url = new URL(value)
 
-    return (
-      url.protocol === 'https:' &&
-      url.hostname === 'accounts.google.com' &&
-      ['/o/oauth2/auth', '/o/oauth2/v2/auth'].includes(url.pathname) &&
-      !url.username &&
-      !url.password &&
-      !url.port
-    )
-  } catch {
-    return false
-  }
+  return (
+    url.hostname === 'accounts.google.com' &&
+    ['/o/oauth2/auth', '/o/oauth2/v2/auth'].includes(url.pathname) &&
+    !url.port
+  )
 }
 
 /**

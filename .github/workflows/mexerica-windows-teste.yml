@@ -6,13 +6,31 @@ name: Mexerica Windows teste
 # the installed app and proves the main window comes up without a main-process
 # error for ~20 s, like abrir-app.mjs proves on macOS/Linux. Nothing is
 # published and nothing is signed; the installer and logs are kept as artifacts.
-# Manual dispatch (also from a PR branch) or a PR that touches the desktop.
+# Manual dispatch (also from a PR branch) or a PR that touches the desktop, beyond its tests.
+#
+# The installer is packed at the fastest level, not the one of a release: what is proved
+# here is that it installs and opens. node-pty takes one to two minutes to compile, so its
+# binary is kept in a cache too, under the versions of the module and of Electron.
+#
+# openab takes 11 to 18 minutes to compile here and almost no PR changes it, so its
+# binary is kept in a cache under a key that names everything it is built from. A PR
+# can only read main's caches and its own, so a push to main that changes openab fills
+# main's. Only this test reads that cache: a release never ships a binary from it.
 on:
   workflow_dispatch: {}
+  push:
+    branches: [main]
+    paths:
+      - 'apps/runtime/openab/**'
+      - 'apps/desktop/local-runtime/prepare.mjs'
+      - 'apps/desktop/pnpm-lock.yaml'
+      - '.github/workflows/mexerica-windows-teste.yml'
   pull_request:
     branches: [main]
     paths:
       - 'apps/desktop/**'
+      - '!apps/desktop/**/*.test.*'
+      - '!apps/desktop/test-fixtures/**'
       - 'brand/**'
       - 'apps/runtime/openab/**'
       - 'apps/runtime/image/**'
@@ -48,13 +66,29 @@ jobs:
           node-version: 24
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
+      # prepare.mjs pins the Rust toolchain and the cargo flags, and takes a binary that is
+      # already in this folder under the git tree of apps/runtime/openab as final.
+      - name: Restore openab, or save it after the job
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/nuphos/openab-*/target/*/release/openab.exe
+          key: openab-teste-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('apps/desktop/local-runtime/prepare.mjs', 'apps/runtime/openab/**') }}
       - name: Stage local runtime (openab required)
         run: node local-runtime/prepare.mjs --targets win32-x64 --require
       - name: Build application
         run: pnpm exec vite build
+      - name: Name the versions node-pty is built from
+        id: pty
+        run: echo "key=$(node -p "require('node-pty/package.json').version")-electron-$(node -p "require('electron/package.json').version")" >>"$GITHUB_OUTPUT"
+      - name: Restore node-pty, or save it after the job
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: apps/desktop/node_modules/.pnpm/node-pty@*/node_modules/node-pty/build/Release
+          key: node-pty-teste-${{ runner.os }}-${{ runner.arch }}-${{ steps.pty.outputs.key }}
       - name: Build unsigned NSIS installer (x64)
         env:
           CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+          ELECTRON_BUILDER_COMPRESSION_LEVEL: '1'
         run: pnpm exec electron-builder --win nsis:x64 --publish never
       - name: Check installer and record its sha256
         shell: bash

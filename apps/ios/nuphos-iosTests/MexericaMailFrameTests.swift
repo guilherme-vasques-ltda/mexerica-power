@@ -55,7 +55,8 @@ struct MexericaMailFrameTests {
         window.addSubview(plain)
         window.isHidden = false
         plain.loadHTMLString(html, baseURL: nil)
-        #expect(try await wait(15) { probe.hits > 0 }, "an unprotected page reaches the address, so the count below means something")
+        // The first page starts the web processes, slow on a busy CI Mac.
+        #expect(try await wait(60) { probe.hits > 0 }, "an unprotected page reaches the address, so the count below means something")
         plain.stopLoading()
         plain.removeFromSuperview()
         try await Task.sleep(for: .seconds(1))

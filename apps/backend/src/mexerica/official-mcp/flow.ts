@@ -3,17 +3,13 @@ import { ObjectId } from 'mongodb'
 import { config } from '@/config'
 import { AppError } from '@/lib/errors'
 
-import { checkStart, placeSignIn, tooMany } from './accounts'
+import { accountBotsAtConnect } from '../account-bots'
+
+import { checkStart, placeSignIn, settled, tooMany } from './accounts'
 import { availableProvider, privateMediaEnabled, redirectUriFor } from './availability'
 import { clientFor, forgetClient, metadataFailure } from './clients'
-import {
-  closeConnection,
-  connectionView,
-  discardPending,
-  openGrant,
-  sweepAbandoned,
-} from './grants'
-import { currentEntry, stillMember } from './membership'
+import { closeConnection, discardPending, openGrant, sweepAbandoned } from './grants'
+import { currentEntry, notMember, stillMember } from './membership'
 import {
   OfficialMcpOAuthError,
   authorizeUrl,
@@ -22,6 +18,7 @@ import {
   verifyProvider,
 } from './oauth'
 import { officialMcpProvider } from './providers'
+import { renewSameAccount } from './renewal'
 import { openOfficial, sealOfficial } from './seal'
 import {
   connectionContext,
@@ -33,19 +30,16 @@ import {
   sha256,
 } from './store'
 
+import type { BotAccessChoice } from '../connection-bot-access'
 import type { FlowDeps, OfficialMcpConnectionView } from './grants'
 import type { OfficialMcpConnection, OfficialMcpGrant, OfficialMcpPending } from './store'
 
 const PENDING_TTL_MS = 10 * 60_000
 const INITIATOR = /^[A-Za-z0-9_-]{32,128}$/u
 
-const notMember = () =>
-  new AppError(403, 'forbidden', 'Only a member of this team can sign in here')
-
 /**
  * Starts a sign-in for the person in this team: another account, or one of theirs again. A newer
- * start replaces an older one. A provider that offers only a broad permission needs the person's
- * explicit acceptance first.
+ * start replaces an older one. A broad-only provider needs the person's explicit acceptance first.
  */
 export async function startSignIn(
   input: {
@@ -58,6 +52,8 @@ export async function startSignIn(
     /** Where the starting Desktop app listens on 127.0.0.1, for a provider that needs it. */
     loopbackPort?: number
     target?: NonNullable<OfficialMcpPending['target']>
+    /** Who will use a new account, confirmed by the person; a reconnection takes none. */
+    botAccess?: BotAccessChoice
   },
   deps: FlowDeps = {},
 ): Promise<{ authorizeUrl: string; expiresAt: string }> {
@@ -81,7 +77,7 @@ export async function startSignIn(
   const membership = await currentEntry(input.teamId, input.userId)
 
   if (membership === null) throw notMember()
-  await checkStart({ ...input, provider }, input.target)
+  const confirmed = await checkStart({ ...input, provider }, input.target)
   const redirectUri = redirectUriFor(provider, input.loopbackPort)
 
   if (!redirectUri) throw new AppError(404, 'official_mcp_unavailable', 'Not available')
@@ -111,6 +107,7 @@ export async function startSignIn(
     phase: 'authorizing',
     initiatorHash: sha256(input.initiator),
     ...(input.target ? { target: input.target } : {}),
+    ...confirmed,
     membership,
     clientId,
     redirectUri,
@@ -210,9 +207,9 @@ export async function finishCallback(
 }
 
 /**
- * The starting app claims the grant: the one-time code, the app instance proof, and the same
- * person and team are all needed. A new account is named after the provider, numbered when the
- * name is taken; a reconnection keeps the account's name but never its old Bot permissions.
+ * The starting app claims the grant with the one-time code and its instance proof, for the same
+ * person and team. A new account takes the provider's name, numbered when taken. A reconnection
+ * keeps the name, and the Bots only when the provider proves it is the same account.
  */
 export async function completeSignIn(
   input: {
@@ -245,22 +242,25 @@ export async function completeSignIn(
     throw new AppError(404, 'official_mcp_not_ready', 'No approved sign-in is waiting')
   }
   const grant = openGrant(pending.grant, pendingContext(stateHash, 'grant'))
+  const drop = () =>
+    revokeGrant(provider, { clientId: pending.clientId, grant }, deps.fetch).catch(() => false)
 
   if (!(await stillMember(pending))) {
-    await revokeGrant(provider, { clientId: pending.clientId, grant }, deps.fetch).catch(
-      () => false,
-    )
+    await drop()
     throw notMember()
   }
   const place = await placeSignIn({ ...input, provider }, pending.target)
 
   if (!place) {
-    await revokeGrant(provider, { clientId: pending.clientId, grant }, deps.fetch).catch(
-      () => false,
-    )
+    await drop()
     throw tooMany()
   }
-  if (place.replaced) await closeConnection({ _id: place.replaced._id }, deps.fetch)
+  if (place.replaced) {
+    const renewed = await renewSameAccount(place.replaced, pending, grant, now, deps)
+
+    if (renewed) return settled(renewed, deps)
+    await closeConnection({ _id: place.replaced._id }, deps.fetch)
+  }
   const _id = new ObjectId()
   const connection: OfficialMcpConnection = {
     _id,
@@ -273,9 +273,10 @@ export async function completeSignIn(
     generation: 1,
     clientId: pending.clientId,
     scopes: grant.scopes,
+    ...(grant.account ? { account: grant.account } : {}),
     grant: sealOfficial(JSON.stringify(grant), connectionContext({ _id })),
     accessExpiresAt: grant.expiresAt === null ? null : new Date(grant.expiresAt),
-    botIds: [],
+    ...(await accountBotsAtConnect(pending, pending.botAccess)),
     createdAt: now,
     updatedAt: now,
   }
@@ -283,16 +284,9 @@ export async function completeSignIn(
   try {
     await officialMcpConnections().insertOne(connection)
   } catch {
-    await revokeGrant(provider, { clientId: pending.clientId, grant }, deps.fetch).catch(
-      () => false,
-    )
+    await drop()
     throw new AppError(409, 'official_mcp_conflict', 'Another sign-in finished first; try again')
   }
-  // A departure that ran while this was written did not see it: close it here.
-  if (!(await stillMember(connection))) {
-    await closeConnection({ _id }, deps.fetch)
-    throw notMember()
-  }
 
-  return connectionView(connection)
+  return settled(connection, deps)
 }

@@ -26,6 +26,5 @@ enum HistoryTimeTests {
         #expect(HistoryTime.format(now.addingTimeInterval(-3 * 86400), now: now, locale: japanese).contains("日"))
         // One unit, rounded down: 2 h 59 min is still 2 hours.
         #expect(HistoryTime.format(now.addingTimeInterval(-3 * 3600 + 60), now: now, locale: japanese) == HistoryTime.format(hoursAgo, now: now, locale: japanese))
-        print("History time passed")
     }
 }

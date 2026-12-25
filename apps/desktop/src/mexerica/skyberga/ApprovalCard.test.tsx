@@ -17,6 +17,7 @@ for (const [key, value] of Object.entries(browser))
   Object.defineProperty(globalThis, key, { configurable: true, writable: true, value })
 
 const { ApprovalCard, APPROVAL_FOCUS_GUARD_MS } = await import('./ApprovalCard')
+const { CLICK_GUARD_MS } = await import('./useClickGuard.ts')
 const { skybergaFixtures, FIXTURE_NOW } =
   await import('../../../../../packages/skyberga/src/fixtures.ts')
 const { createRoot } = await import('react-dom/client')
@@ -224,12 +225,26 @@ test('Esc declines from the card, at once', async () => {
 test('a click on a button works without focus', async () => {
   const approve = await mount()
 
+  approve.clock.now += CLICK_GUARD_MS
   await act(() => approve.button('Approve once').click())
   assert.deepEqual(approve.decisions, ['approve'])
   const decline = await mount()
 
   await act(() => decline.button('Decline').click())
   assert.deepEqual(decline.decisions, ['deny'])
+})
+
+test('a click approves only after the card has been there for a moment', async () => {
+  const { button, clock, decisions } = await mount('payment')
+  const approve = () => act(() => button('Approve once').click())
+
+  await approve()
+  clock.now += CLICK_GUARD_MS - 1
+  await approve()
+  assert.deepEqual(decisions, [])
+  clock.now += 1
+  await approve()
+  assert.deepEqual(decisions, ['approve'])
 })
 
 test('the countdown runs on the clock and turns urgent in the last 5 seconds', async () => {
@@ -307,6 +322,22 @@ test('an explicit request for focus starts the 250 ms over, even with the card a
   assert.deepEqual(decisions, [], 'a held key and a composing one never approve')
   await press(card, 'Enter')
   assert.deepEqual(decisions, ['approve'])
+})
+
+test('what focus shows has its place from the start, so no button moves', async () => {
+  const { card, container, focus } = await mount()
+  // The classes that only hide or paint take no room.
+  const layout = () =>
+    [...container.querySelectorAll('p, p span, button, kbd')].map(
+      (node) => `${node.tagName} ${node.textContent} ${node.className.replace(/ ?invisible/, '')}`,
+    )
+  const before = layout()
+  const hidden = () => container.querySelectorAll('.invisible').length
+
+  assert.equal(hidden(), 3, 'both caps and the line about the focused card')
+  await focus(card)
+  assert.deepEqual(layout(), before)
+  assert.equal(hidden(), 1)
 })
 
 test('the key cap on the filled button takes the label’s own colour, so it reads on the fill', async () => {

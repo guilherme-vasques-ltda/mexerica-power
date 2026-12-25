@@ -1,5 +1,4 @@
 import { expect, test } from 'bun:test'
-import * as legacy from './index.ts'
 import { createApprovalSlot } from './approval.ts'
 import {
   busySessionReply,
@@ -22,7 +21,6 @@ import {
   allowsActionVia,
   hasExecutionGrant,
   isExecutionMode,
-  isSessionMode,
   isSkybergaGrant,
   isJevSource,
   isJevModel,
@@ -32,9 +30,9 @@ import {
   hasJevKey,
   isKeyPromptArgs,
   keyPromptSource,
-  isActionVia,
   isActionEvidence,
   isObservedSummary,
+  isSessionMode,
   isActionResultFor,
   ACTION_ALLOWLIST,
   APPROVAL_TTL_MS,
@@ -43,7 +41,6 @@ import {
   SKYBERGA_VERSION,
   SKYBERGA_MAX_PINS,
   SKYBERGA_POINT_IPC,
-  SKYBERGA_CONTRACT_VERSION,
   checkPointPaste,
   isBounds,
   isCropRef,
@@ -535,7 +532,6 @@ const safeFacts = {
 } satisfies PointPasteFacts
 
 test('contract 1.1 adds independent Point IPC on v2 and preserves single-target previews', () => {
-  expect(legacy.SKYBERGA_CONTRACT_VERSION).toBe('1.1')
   expect(SKYBERGA_VERSION).toBe(2)
   expect(SKYBERGA_POINT_IPC).toEqual({
     pins: 'skyberga:v2:point:pins',
@@ -747,7 +743,6 @@ test('1.2 keeps show as the only start mode and requires explicit write permissi
   expect(DEFAULT_MODE).toBe('show')
   expect(SKYBERGA_MODES).toEqual(['show', 'background', 'act'])
   for (const mode of SKYBERGA_MODES) {
-    expect(isSessionMode(mode)).toBe(true)
     expect(isExecutionMode(mode)).toBe(mode !== 'show')
     expect(isSessionCommand({ ...scope, type: 'setMode', mode })).toBe(true)
     expect(isSessionCommand({ type: 'start', conversationId: 'chat', mode })).toBe(false)
@@ -826,7 +821,6 @@ test('each Jev origin accepts exactly its own model and consent', () => {
       source
     ]
     expect(JEV_MODELS[source]).toBe(model)
-    expect(isJevSource(source)).toBe(true)
     expect(isSessionCommand({ ...scope, type: 'configureDecision', source, consent: true })).toBe(
       true,
     )
@@ -896,7 +890,6 @@ test('execution evidence carries only closed observations, never raw values', ()
     'paste-protected',
   ])
   for (const via of ACTION_VIAS) {
-    expect(isActionVia(via)).toBe(true)
     expect(allowsActionVia('show', via)).toBe(false)
     expect(allowsActionVia('background', via)).toBe(
       !['hid-events', 'paste-protected'].includes(via),
@@ -945,23 +938,4 @@ test('execution evidence cannot contradict verification, uncertainty, route or r
   expect(isActionResultFor(background, { ...answer, generation: 4 })).toBe(false)
   expect(isActionResultFor(background, { ...answer, via: 'hid-events' })).toBe(false)
   expect(isActionResultFor(intent, { ...answer, via: 'hid-events' })).toBe(true)
-})
-
-test('1.1 consumers cannot accidentally send OpenRouter requests to TypeSafe or run background as act', () => {
-  expect(SKYBERGA_CONTRACT_VERSION).toBe('1.2')
-  expect(legacy.isJevSource('openrouter')).toBe(false)
-  expect(legacy.isDecisionConfig(v12Fixtures.snapshots.openrouter.decision)).toBe(false)
-  expect(legacy.isSessionSnapshot(v12Fixtures.snapshots.background)).toBe(false)
-  expect(legacy.isActionIntent(background)).toBe(false)
-  expect(legacy.isSessionCommand({ ...scope, type: 'setMode', mode: 'background' })).toBe(false)
-  expect(
-    legacy.isSessionCommand({
-      ...scope,
-      type: 'configureDecision',
-      source: 'openrouter',
-      consent: true,
-    }),
-  ).toBe(false)
-  for (const snapshot of Object.values(fixtures))
-    expect(legacy.isSessionSnapshot(snapshot)).toBe(true)
 })

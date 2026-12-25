@@ -101,14 +101,6 @@ enum MexericaPlatformCatalogTests {
         let vendor = Platform.cards(plugins(row(name: "Composio", description: "Connect through Composio")))[0]
         check(vendor.name == "Mexerica Plugins" && vendor.description == "Connect through Mexerica Plugins", "the vendor name is written as ours")
         check(Platform.cards(plugins(row(id: "mexerica.gmail", name: "Gmail")))[0].isGmail, "Gmail has its own line")
-
-        // Refusals: plain sentences, a new code reads as the generic one.
-        let codes = ["plugin_suspended", "team_not_approved", "holder_not_granted", "bot_not_granted", "channel_not_granted", "server_denied",
-                     "legacy_denied", "not_declared"]
-        check(Set(codes.map { Platform.refusalText($0) }).count == codes.count, "each refusal has its own sentence")
-        check(Platform.refusalText("overlay_denied") == Platform.refusalText("legacy_denied"), "overlay reads as legacy")
-        check(Platform.refusalText("something_new") == Platform.refusalText(nil), "an unknown code is the generic sentence")
-        check(codes.allSatisfy { !Platform.refusalText($0).contains("_") }, "no code reaches the person")
         print("Platform catalog contract passed")
     }
 }

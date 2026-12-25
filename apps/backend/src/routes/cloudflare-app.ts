@@ -10,7 +10,7 @@ import {
   discoverCloudflareAccount,
 } from '@/lib/byos/cloudflare-oauth'
 import { encryptCloudflareApiKey } from '@/lib/byos/secrets'
-import { finishConnectorOAuth } from '@/lib/connector-oauth'
+import { claimPendingOAuth, finishConnectorOAuth } from '@/lib/connector-oauth'
 import { desktopCallbackResponse } from '@/lib/desktop-callback-page'
 import { AppError } from '@/lib/errors'
 import { cloudflarePendingOAuth, cloudflareOAuthResult } from '@/models'
@@ -71,22 +71,10 @@ cloudflareAppRoutes.get('/setup', async (c) => {
     throw new AppError(400, 'invalid_code', 'Missing code from Cloudflare redirect')
   }
 
-  const pending = await cloudflarePendingOAuth().findOneAndDelete({ _id: state })
+  const claim = await claimPendingOAuth(cloudflarePendingOAuth(), state)
 
-  if (!pending) {
-    return desktopCallback(c, {
-      state,
-      error: 'unknown_state',
-      error_description: 'OAuth state did not match a pending request (expired or already used)',
-    })
-  }
-  if (pending.expiresAt.getTime() < Date.now()) {
-    return desktopCallback(c, {
-      state,
-      error: 'expired',
-      error_description: 'OAuth request expired before approval',
-    })
-  }
+  if ('refused' in claim) return desktopCallback(c, claim.refused)
+  const { pending } = claim
 
   const client = getCloudflareOAuthClient()
   const redirectUri = getCloudflareOAuthSetupRedirect()

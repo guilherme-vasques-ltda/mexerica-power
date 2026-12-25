@@ -1,5 +1,7 @@
 import { ChartNoAxesCombined } from 'lucide-react'
 
+import { addAccountSetting } from '../settings/account-setting.ts'
+
 import { adminText } from './text.ts'
 
 import type { SettingsNavGroup } from '../../views/settings/settingsNav'
@@ -13,20 +15,10 @@ export function withManagementSettings(
 ): SettingsNavGroup[] {
   if (!isAdmin) return groups
 
-  return groups.map((group) =>
-    group.items.some((item) => item.key === 'account.profile')
-      ? {
-          ...group,
-          items: [
-            ...group.items,
-            {
-              key: MANAGEMENT_SECTION,
-              label: adminText('nav'),
-              icon: ChartNoAxesCombined,
-              keywords: ['admin', 'management', 'gestão', 'dashboard'],
-            },
-          ],
-        }
-      : group,
-  )
+  return addAccountSetting(groups, {
+    key: MANAGEMENT_SECTION,
+    label: adminText('nav'),
+    icon: ChartNoAxesCombined,
+    keywords: ['admin', 'management', 'gestão', 'dashboard'],
+  })
 }

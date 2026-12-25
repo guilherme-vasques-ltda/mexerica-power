@@ -14,14 +14,6 @@ import type { TaskChanges } from '../../shared/mexerica/task-changes.ts'
 
 type TaskWorktree = { state: string; worktreeRoot: string; baseBranch: string; baseCommit: string }
 
-export {
-  MAX_FILES,
-  MAX_PATCH_BYTES,
-  MAX_PATCH_LINES,
-  MAX_TOTAL_PATCH_BYTES,
-  MAX_UNTRACKED_FILE_BYTES,
-} from './task-changes-files.ts'
-
 function diffFlags(ignoreWhitespace: boolean) {
   return [
     '--no-ext-diff',
@@ -66,8 +58,11 @@ export async function taskChanges(
     inspectGitLarge(root, 'diff', '--numstat', '-z', ...flags, base, '--'),
     inspectGitLarge(root, 'ls-files', '--others', '--exclude-standard', '-z'),
   ])
-  const tracked = parseNameStatus(nameStatus)
   const counts = parseNumstat(numstat)
+  // Some Git versions keep whitespace-only files in --name-status; --numstat always leaves them out.
+  const tracked = parseNameStatus(nameStatus).filter(
+    (entry) => !options.ignoreWhitespace || entry.status !== 'modified' || counts.has(entry.path),
+  )
   const untracked = untrackedOutput.split('\0').filter(Boolean)
   const totalFiles = tracked.length + untracked.length
   const selectedTracked = tracked.slice(0, MAX_FILES)

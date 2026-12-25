@@ -73,4 +73,17 @@ import Testing
         let other = Data(repeating: 0x33, count: 32)
         #expect(throws: (any Error).self) { try MexericaPrivateRoomCrypto.unwrapRoom(wrapped, roomId: roomId, privateKey: other) }
     }
+
+    @Test func aVaultDeviceCarriesTheComputerItIsLinkedTo() throws {
+        // `GET /vault/devices`: `computer` is a flag, `computerLink` is the link.
+        let json = #"""
+        [{"id":"host","name":"Mac","publicKey":"a2V5","state":"enrolled","computer":true,
+          "createdAt":"2026-12-09T00:00:00.000Z","computerLink":{"userId":"u1","deviceId":"d1"}},
+         {"id":"phone","name":"iPhone","publicKey":"a2V5","state":"enrolled","computer":false,
+          "createdAt":"2026-12-09T00:00:00.000Z"}]
+        """#
+        let devices = try JSONDecoder().decode([MexericaPrivateRoomAPI.VaultDevice].self, from: Data(json.utf8))
+        #expect(devices.map(\.computerDeviceId) == ["d1", nil])
+        #expect(devices.map(\.computerUserId) == ["u1", nil])
+    }
 }

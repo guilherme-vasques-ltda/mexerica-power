@@ -6,7 +6,9 @@ import { queryClient } from '../lib/query/client.ts'
 import { queryKeys } from '../lib/query/keys.ts'
 import { receiveSubAgents } from '../lib/subAgentIds.ts'
 import { conversationLifecycleAgentApi } from '../mexerica/conversation-lifecycle/agent-api.ts'
+import { triggerItemsAgentApi } from '../mexerica/trigger-editor/agent-api.ts'
 
+import type { LocalSessionSource } from '../../shared/types/app-types.ts'
 import type { CloudCliProvider } from '../lib/cloudCli.ts'
 import type { AgentProvider } from '../types/runtime.ts'
 import type { AgentAuditListArgs, AgentMemoryScope } from './agent-audit-types.ts'
@@ -17,7 +19,6 @@ import type {
   AgentPersistedMessage,
   GeneralAccess,
 } from './agent-types.ts'
-import type { LocalSessionSource } from './app-types.ts'
 import type { WindowAgentApi } from './window-agent.ts'
 
 export const agentApi = {
@@ -279,8 +280,6 @@ export const agentApi = {
   agentGetAutoModeBypass: (sessionId: string) => window.api.agentGetAutoModeBypass(sessionId),
   agentSetAutoModeBypass: (sessionId: string, bypass: boolean) =>
     window.api.agentSetAutoModeBypass(sessionId, bypass),
-  agentListPlans: (args: { teamId?: string; mine?: boolean; cursor?: string; limit?: number }) =>
-    window.api.agentListPlans(args),
   agentGetPlan: (planId: string, teamId?: string) => window.api.agentGetPlan(planId, teamId),
   agentListTriggers: (teamId?: string, targetSessionId?: string) =>
     window.api.agentListTriggers(teamId, targetSessionId),
@@ -292,6 +291,5 @@ export const agentApi = {
     window.api.agentCreateTrigger(input, teamId),
   agentRunTrigger: (triggerId: string, requestId: string, teamId?: string) =>
     window.api.agentRunTrigger(triggerId, requestId, teamId),
-  agentDeleteTrigger: (triggerId: string, teamId?: string) =>
-    window.api.agentDeleteTrigger(triggerId, teamId),
+  ...triggerItemsAgentApi,
 }

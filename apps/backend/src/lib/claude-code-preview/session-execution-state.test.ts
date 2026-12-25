@@ -318,8 +318,13 @@ test('admission waits out a slow socket open that status readers give up on', as
   } as AgentConversation
 
   try {
-    expect((await probeExecutionState(conversation)).actions?.send).toBe(true)
-    expect(await conversationExecutionState(conversation)).toEqual({ state: 'disconnected' })
+    const [admitted, read] = await Promise.all([
+      probeExecutionState(conversation),
+      conversationExecutionState(conversation),
+    ])
+
+    expect(admitted.actions?.send).toBe(true)
+    expect(read).toEqual({ state: 'disconnected' })
   } finally {
     await server.stop(true)
   }
@@ -374,8 +379,13 @@ test('admission waits out a slow state answer that status readers give up on', a
   } as AgentConversation
 
   try {
-    expect((await probeExecutionState(conversation)).actions?.send).toBe(true)
-    expect(await conversationExecutionState(conversation)).toEqual({ state: 'disconnected' })
+    const [admitted, read] = await Promise.all([
+      probeExecutionState(conversation),
+      conversationExecutionState(conversation),
+    ])
+
+    expect(admitted.actions?.send).toBe(true)
+    expect(read).toEqual({ state: 'disconnected' })
   } finally {
     await server.stop(true)
   }

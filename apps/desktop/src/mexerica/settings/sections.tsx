@@ -1,5 +1,5 @@
 import { useInfiniteQuery } from '@tanstack/react-query'
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 
 import { api } from '../../api'
 import { useHelpMenu } from '../../components/sidebar/useHelpMenu'
@@ -20,6 +20,7 @@ import { mergePages } from '../berga/tower-model'
 import { BotsSettings } from '../bot-settings/BotsSettings'
 import { CONNECT_AI_SECTION } from '../connect-ai/settings-nav'
 import { ConnectedAppsSection } from '../connected-apps/ConnectedAppsSection'
+import { ContactDialog } from '../contact/ContactDialog'
 import { FilesSettings } from '../files/FilesSettings'
 import { STORAGE_CONNECT_ANCHOR } from '../files/settings-link'
 import { ProjectManagement } from '../projects/ProjectManagement'
@@ -38,10 +39,16 @@ import {
   PROJECTS_SECTION,
 } from './catalog'
 
+import type { BotEditorRoute } from '../bot-settings/route'
 import type { ComponentType, ReactNode } from 'react'
 
 export type SectionContext = {
   anchor?: string
+  /** The Bot editor asked for, when Settings opened on one. */
+  botEditor?: BotEditorRoute
+  /** Changes each time a page is picked, so picking Bot settings again returns to its list. */
+  visit?: number
+  onClose?: () => void
   teamId: string | undefined
   userId: string
   onSelect: (section: string) => void
@@ -112,6 +119,7 @@ function HelpSection({ onOpenShortcutsHelp }: SectionContext) {
   const help = useHelpMenu(onOpenShortcutsHelp)
   const { changelog, update } = help
   const { markSeen, unread } = changelog
+  const [contactOpen, setContactOpen] = useState(false)
 
   // Opening Help reads the news, as opening the old Help menu did.
   useEffect(() => {
@@ -135,6 +143,12 @@ function HelpSection({ onOpenShortcutsHelp }: SectionContext) {
             </Button>
           </div>
         )}
+        <div className={ROW}>
+          <span className="text-[13px] text-main">{t('Talk to the people who make Mexerica')}</span>
+          <Button size="sm" variant="secondary" onClick={() => setContactOpen(true)}>
+            {t('Open')}
+          </Button>
+        </div>
         {onOpenShortcutsHelp && (
           <div className={ROW}>
             <span className="flex items-center gap-2 text-[13px] text-main">
@@ -173,6 +187,7 @@ function HelpSection({ onOpenShortcutsHelp }: SectionContext) {
         </div>
       </div>
       {help.dialogs}
+      {contactOpen && <ContactDialog onClose={() => setContactOpen(false)} />}
     </div>
   )
 }
@@ -213,7 +228,15 @@ export function MexericaSettingsSection({
     return <FilesSection teamId={teamId} anchor={context.anchor} />
   if (teamId && section === PROJECTS_SECTION) return <ProjectManagement teamId={teamId} embedded />
   if (teamId && section === BOTS_SECTION)
-    return <BotsSettings teamId={teamId} onOpenConversation={context.onOpenConversation} />
+    return (
+      <BotsSettings
+        key={context.visit}
+        teamId={teamId}
+        opened={context.botEditor}
+        onLeave={context.onClose}
+        onOpenConversation={context.onOpenConversation}
+      />
+    )
 
   return <>{fallback}</>
 }

@@ -1,0 +1,1675 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+
+import { fakeMac, fakeSession } from './fake-mac.ts'
+import { jumpClock } from '../../../../test-fixtures/clock/jump-clock.ts'
+import { stepsLeft } from './step-left.ts'
+import { readWorkSteps } from './work-step.ts'
+
+import type { FakeMac } from './fake-mac.ts'
+import type { Hold } from './hold.ts'
+import type { StepReport, WorkReport } from './step-work.ts'
+
+jumpClock()
+
+const site = { action: 'open_url', url: 'https://lab.test/form' }
+const type = (label: string, text: string) => ({ action: 'type', role: 'AXTextField', label, text })
+const click = (label: string, extra = {}) => ({
+  action: 'click',
+  role: 'AXButton',
+  label,
+  ...extra,
+})
+/** The conversation the window says is open. */
+const toBia = { ends: 'send', what: 'message', to: 'Bia' }
+const form = [
+  site,
+  type('Name', 'Ana'),
+  type('Email', 'ana at lab'),
+  click('Send form', { what: 'form' }),
+]
+const chat = [
+  { action: 'open_app', app: 'Messenger' },
+  type('Message', 'Form sent'),
+  click('Deliver', toBia),
+]
+const note = [
+  { action: 'open_app', app: 'Notes' },
+  { action: 'type', role: 'AXTextArea', text: 'Done today' },
+]
+const statuses = (report: WorkReport | null) => report?.steps.map(({ status }) => status)
+const until = async (ready: () => boolean) => {
+  const end = performance.now() + 5000
+
+  while (!ready()) {
+    assert.ok(performance.now() < end, 'waited too long')
+    await new Promise((resolve) => setTimeout(resolve, 5))
+  }
+}
+
+async function rig(change: (mac: FakeMac) => void = () => {}, holdMs = 5, bar = true) {
+  const mac = fakeMac()
+
+  change(mac)
+  const session = await fakeSession(mac, { holdMs, bar })
+  let count = 0
+  const begin = (steps: object[], turn = 'turn') => {
+    const id = 'work-' + String(++count)
+    const parsed = readWorkSteps(steps)
+
+    assert.ok(parsed)
+
+    return { id, report: session.steps.start(session.controller.grant()!, turn, id, parsed) }
+  }
+
+  return {
+    ...session,
+    mac,
+    begin,
+    all: async (steps: object[], turn?: string) =>
+      session.steps.wait(begin(steps, turn).id, 20_000),
+  }
+}
+
+test('one request crosses a site, an app and a note from an empty desk', async () => {
+  const { all, mac, steps, controller } = await rig()
+  const report = await all([...form, ...chat, ...note])
+  const { sessionId } = controller.grant()!
+
+  assert.equal(report?.status, 'done')
+  assert.deepEqual(statuses(report), Array(9).fill('done'))
+  assert.deepEqual(mac.sent, ['form:Ana:ana at lab', 'message:Form sent'])
+  assert.equal(mac.windows.Notes?.controls[0]?.value, 'Done today')
+  assert.equal(report?.screen?.app, 'Notes')
+  assert.equal(steps.onBar(sessionId)?.over, true)
+  assert.ok(steps.onBar(sessionId)?.goals.every(({ outcome }) => outcome !== 'waiting'))
+  assert.equal(steps.onBar('another session'), null)
+  assert.equal(steps.onBar(), null)
+})
+
+test('a list in a note, a message left written and a page that scrolls until told to stop', async () => {
+  let page = 0
+  const { begin, all, steps, work, mac } = await rig((mac) => {
+    mac.windows.Safari!.key = () => {
+      mac.windows.Safari!.title = 'Part ' + 'i'.repeat(++page)
+    }
+  })
+  const list = 'Shopping list\nBrioches\nButter\nOranges\nCandles'
+  const written = await all([
+    { action: 'open_app', app: 'Notes' },
+    { action: 'type', role: 'AXTextArea', text: list },
+    { action: 'open_app', app: 'Messenger' },
+    type('Message', 'I will be there in 10 minutes.'),
+  ])
+
+  assert.equal(written?.status, 'done')
+  assert.equal(mac.windows.Notes?.controls[0]?.value, list)
+  assert.equal(mac.windows.Messenger?.controls[0]?.value, 'I will be there in 10 minutes.')
+  assert.deepEqual(mac.sent, [])
+  const { id } = begin([site, { action: 'window_scroll', direction: 'down', until_stopped: true }])
+
+  await until(() => page === 2)
+  work.pause()
+  await steps.wait(id, 400)
+  assert.equal(page, 2)
+  assert.equal(await work.resume(), true)
+  await until(() => page === 4)
+  work.stop()
+  assert.equal((await steps.wait(id, 5000))?.status, 'stopped')
+})
+
+test('a control that shows up late is waited for', async () => {
+  const { all, mac } = await rig((mac) => {
+    const { controls } = mac.windows.Safari!
+
+    mac.windows.Safari!.controls = []
+    setTimeout(() => mac.windows.Safari!.controls.push(...controls), 700)
+  })
+
+  assert.equal((await all(form))?.status, 'done')
+  assert.deepEqual(mac.sent, ['form:Ana:ana at lab'])
+})
+
+test('opening a site alone waits for the requested page, not just a front window', async () => {
+  const { all, mac } = await rig((mac) => {
+    mac.blind = 4
+  })
+  const opened = await all([site])
+
+  assert.equal(opened?.status, 'done')
+  assert.ok(opened.screen?.controls.some(({ label }) => label === 'Name'))
+  assert.deepEqual(mac.acted, ['open:com.apple.Safari'])
+})
+
+test('a missing name on the same returned form goes back to the Bot without a loading wait', async () => {
+  const { all, mac } = await rig()
+  const opened = await all([site])
+
+  assert.ok(opened)
+  assert.ok(opened.screen?.controls.some(({ label }) => label === 'Name'))
+  let waits = 0
+
+  mac.unready = 2
+  mac.appearing = () => ++waits
+  const result = await all([type('Full name', 'Ana'), ...form.slice(2)])
+
+  assert.equal(result?.steps[0]?.reason, 'not_found')
+  assert.deepEqual(result.screen, opened.screen)
+  assert.deepEqual(mac.acted, ['open:com.apple.Safari'])
+  assert.equal(waits, 0)
+  assert.equal((await all(form.slice(1)))?.status, 'done')
+  assert.ok(waits > 0)
+  assert.deepEqual(mac.sent, ['form:Ana:ana at lab'])
+})
+
+test('a transient missing receipt view is read again without submitting the form twice', async () => {
+  const { all, mac, steps } = await rig()
+
+  steps.subscribe(({ steps: done, status }) => {
+    if (status === 'running' && done.length === 4) mac.blind = 3
+  })
+  const result = await all(form)
+
+  assert.ok(result?.screen?.controls.some(({ label }) => label === 'Received'))
+  assert.deepEqual(mac.sent, ['form:Ana:ana at lab'])
+})
+
+test('a system menu settling after a refused first field does not change the Safari form', async () => {
+  const { all, mac, steps } = await rig()
+  const controls = mac.windows.Safari!.controls
+  const [name, email, submit] = controls
+  let refused = false
+
+  controls.unshift({ role: 'AXWebArea', label: 'Test site' })
+  for (const field of controls.slice(1)) field.inside = 0
+  submit!.press = () => {
+    mac.sent.push(`form:${name!.value}:${email!.value}`)
+    controls.push({ role: 'AXStaticText', label: 'Received', inside: 0 })
+  }
+  steps.subscribe(({ steps: done }) => {
+    if (done.length !== 1 || refused) return
+    refused = true
+    mac.unready = 1
+  })
+  mac.prepared = () => {
+    if (!mac.unready) return
+    controls.push({ role: 'AXMenuBar' }, { role: 'AXMenuBarItem', label: 'View', inside: 4 })
+  }
+  const result = await all(form)
+
+  assert.equal(result?.status, 'done')
+  assert.deepEqual(mac.sent, ['form:Ana:ana at lab'])
+  assert.equal(mac.acted.filter((what) => what === 'Safari:type_text:Name').length, 1)
+})
+
+test('a late Safari menu update while waiting for a refused field is not a different form', async () => {
+  for (const change of ['menu', 'button', 'field', 'heading', 'sheet', 'site', 'window']) {
+    const { all, mac, steps } = await rig()
+    const safari = mac.windows.Safari!
+    const [name, email, submit] = safari.controls
+
+    safari.controls.unshift({ role: 'AXWebArea', label: 'Test site' })
+    for (const control of safari.controls.slice(1)) control.inside = 0
+    submit!.press = () => {
+      mac.sent.push(`form:${name!.value}:${email!.value}`)
+      safari.controls.push({ role: 'AXStaticText', label: 'Received', inside: 0 })
+    }
+    let opened = false
+    let refreshed = false
+
+    steps.subscribe(({ steps: done }) => {
+      if (opened || done.length !== 1) return
+      opened = true
+      mac.unready = 2
+    })
+    mac.appearing = () => {
+      if (mac.unready === 1 && !refreshed) {
+        refreshed = true
+        safari.controls.push(
+          { role: 'AXMenuBar' },
+          { role: 'AXMenuBarItem', label: 'View', inside: 4 },
+        )
+        if (change === 'button') submit!.label = 'Send to someone else'
+        if (change === 'field') email!.label = 'Employee number'
+        if (change === 'heading')
+          safari.controls.push({ role: 'AXHeading', label: 'Other', inside: 0 })
+        if (change === 'sheet') safari.controls.push({ role: 'AXSheet', label: 'New window' })
+        if (change === 'site') safari.site = 'https://other.test'
+        if (change === 'window') safari.id++
+      }
+
+      return 0
+    }
+    const result = await all(form)
+
+    assert.ok(refreshed)
+    assert.equal(result?.status, change === 'menu' ? 'done' : 'failed', change)
+    assert.deepEqual(mac.sent, change === 'menu' ? ['form:Ana:ana at lab'] : [], change)
+    assert.equal(
+      mac.acted.filter((what) => what === 'Safari:type_text:Name').length,
+      change === 'menu' ? 1 : 0,
+      change,
+    )
+  }
+})
+
+test('a different form button at the first refusal stops typing before the next try', async () => {
+  const { all, mac, steps } = await rig()
+  const { controls } = mac.windows.Safari!
+  const submit = controls[2]!
+
+  controls.unshift({ role: 'AXWebArea', label: 'Test site' })
+  for (const control of controls.slice(1)) control.inside = 0
+  let started = false
+
+  steps.subscribe(({ steps: done }) => {
+    if (started || done.length !== 1) return
+    started = true
+    mac.unready = 1
+  })
+  mac.prepared = () => {
+    if (mac.unready) submit.label = 'Send to someone else'
+  }
+  const result = await all(form)
+
+  assert.equal(result?.steps[1]?.reason, 'target_changed')
+  assert.deepEqual(mac.acted, ['open:com.apple.Safari'])
+  assert.deepEqual(mac.sent, [])
+})
+
+test('a window that cannot be read for a moment is read again, and nothing is sent blind', async () => {
+  for (const at of [0, 1]) {
+    const mac = fakeMac()
+    const { steps, controller } = await fakeSession(mac)
+    const begin = (id: string) => steps.start(controller.grant()!, 'turn', id, readWorkSteps(chat)!)
+
+    // Empty right after the app opens, and again right after the text is written.
+    let blinded = false
+
+    steps.subscribe(({ steps: over }) => {
+      if (blinded || over.length !== at + 1) return
+      blinded = true
+      mac.blind = 3
+    })
+    begin('short')
+    assert.equal((await steps.wait('short', 9000))?.status, 'done')
+    assert.deepEqual(mac.sent, ['message:Form sent'])
+  }
+  const mac = fakeMac()
+  const { steps, controller } = await fakeSession(mac)
+
+  mac.blind = Infinity
+  steps.start(controller.grant()!, 'turn', 'never', readWorkSteps(chat)!)
+  assert.equal((await steps.wait('never', 20_000))?.status, 'failed')
+  assert.deepEqual(mac.sent, [])
+})
+
+test('an app with no window yet, or an action refused before it was written, is tried again', async () => {
+  const run = async (what: 'empty' | 'unready' | 'unmarked', times: number, over: number) => {
+    const mac = fakeMac()
+    const { steps, controller } = await fakeSession(mac)
+    let changed = false
+
+    steps.subscribe(({ steps: done }) => {
+      if (changed || done.length !== over) return
+      changed = true
+      mac[what] = times
+    })
+    steps.start(controller.grant()!, 'turn', 'work', readWorkSteps(chat)!)
+
+    return { report: await steps.wait('work', 20_000), mac }
+  }
+
+  for (const [what, times, over] of [
+    ['empty', 2, 1],
+    ['unready', 1, 1],
+    ['unready', 1, 2],
+    ['unready', 4, 1],
+    ['unmarked', 2, 2],
+  ] as const) {
+    const { report, mac } = await run(what, times, over)
+
+    assert.equal(report?.status, 'done')
+    assert.deepEqual(mac.sent, ['message:Form sent'])
+  }
+  const { report, mac } = await run('unready', Infinity, 2)
+
+  assert.equal(report?.status, 'failed')
+  assert.deepEqual(mac.sent, [])
+})
+
+test('a refusal with an empty reading right after it does not mean the place is gone', async () => {
+  const mac = fakeMac()
+  const { steps, controller } = await fakeSession(mac)
+  let refused = false
+
+  mac.unready = 1
+  mac.prepared = () => {
+    if (refused) return
+    refused = true
+    mac.blind = 1
+  }
+  steps.start(controller.grant()!, 'turn', 'work', readWorkSteps(chat)!)
+  assert.equal((await steps.wait('work', 20_000))?.status, 'done')
+  assert.deepEqual(mac.sent, ['message:Form sent'])
+})
+
+test('a document that marks its title while it is written can still be saved', async () => {
+  const mac = fakeMac()
+  const notes = mac.windows.Notes!
+
+  notes.key = (_mac, key) => {
+    mac.sent.push(key + ':' + String(notes.controls[0]!.value))
+    notes.title = 'Notes'
+  }
+  const { steps, controller } = await fakeSession(mac)
+
+  steps.subscribe(({ steps: over }) => {
+    if (over.length === 2) notes.title = 'Notes - Edited'
+  })
+  const save = [...note, { action: 'keys', keys: 'cmd+s' }]
+
+  steps.start(controller.grant()!, 'turn', 'work', readWorkSteps(save)!)
+  const report = await steps.wait('work', 9000)
+
+  assert.equal(report?.status, 'done')
+  assert.deepEqual(
+    report.steps.map(({ saved }) => saved === true),
+    [false, false, true],
+  )
+  assert.deepEqual(mac.sent, ['cmd+s:Done today'])
+})
+
+test('a file written after the save key is saved, also when the title says nothing', async () => {
+  const { all, mac } = await rig((mac) => {
+    const notes = mac.windows.Notes!
+
+    notes.file = 1
+    notes.key = () => {
+      notes.file = 2
+    }
+  })
+  const report = await all([...note, { action: 'keys', keys: 'cmd+s' }])
+
+  assert.equal(report?.steps.at(-1)?.saved, true)
+  mac.windows.Notes!.key = () => {}
+  const again = await all([{ action: 'keys', keys: 'cmd+s' }])
+
+  assert.equal(again?.steps.at(-1)?.saved, undefined)
+})
+
+test('a browser just opened, where each try takes seconds, is not given up after two', async () => {
+  const { all, mac } = await rig((mac) => {
+    mac.unready = 3
+    let slow = 3
+
+    mac.appearing = () => (slow-- > 0 ? 2500 : 0)
+  })
+  const report = await all(form)
+
+  assert.equal(report?.status, 'done')
+  assert.deepEqual(mac.sent, ['form:Ana:ana at lab'])
+})
+
+test('the fields of a page just opened are tried for as long as the browser takes to come up', async () => {
+  /** `over`: the steps done when the refusals start. */
+  const run = async (list: object[], over: number, what: 'unready' | 'unknown', times: number) => {
+    const mac = fakeMac()
+    const { steps, controller } = await fakeSession(mac)
+    let began = false
+
+    steps.subscribe(({ steps: done }) => {
+      if (began || done.length !== over) return
+      began = true
+      mac[what] = times
+    })
+    steps.start(controller.grant()!, 'turn', 'work', readWorkSteps(list)!)
+
+    return { report: await steps.wait('work', 40_000), mac }
+  }
+
+  // Each refusal comes fast: more of them than any other step is given.
+  for (const over of [1, 2]) {
+    const { report, mac } = await run(form, over, 'unready', 9)
+
+    assert.equal(report?.status, 'done', JSON.stringify([over, report]))
+    assert.deepEqual(mac.sent, ['form:Ana:ana at lab'])
+    assert.equal(mac.acted.filter((line) => line.includes(':type_text:')).length, 2)
+  }
+  // The button that sends, and a field anywhere else, keep the few tries they had.
+  for (const [list, over] of [
+    [form, 3],
+    [chat, 1],
+  ] as const) {
+    const { report, mac } = await run(list, over, 'unready', 9)
+
+    assert.equal(report?.status, 'failed', JSON.stringify([over, report]))
+    assert.equal(report.steps.length, over + 1)
+    assert.deepEqual(mac.sent, [])
+  }
+  // What the gate refuses is not tried again, on a page just opened either.
+  for (const [list, over] of [
+    [form, 1],
+    [form, 2],
+    [form, 3],
+    [chat, 1],
+  ] as const) {
+    const { report, mac } = await run(list, over, 'unknown', 1)
+
+    assert.equal(report?.status, 'failed', JSON.stringify([over, report]))
+    assert.equal(report.steps.at(-1)?.reason, 'protected_app')
+    assert.equal(report.steps.length, over + 1)
+    assert.equal(mac.acted.filter((line) => line.includes(':type_text:')).length, over - 1)
+    assert.deepEqual(mac.sent, [])
+  }
+  // A page that never lets the field be written ends with nothing written and the field still to do.
+  const { report, mac } = await run(form, 1, 'unready', Infinity)
+
+  assert.equal(report?.status, 'failed')
+  assert.deepEqual(
+    mac.acted.filter((line) => line.includes(':type_text:')),
+    [],
+  )
+  assert.deepEqual(stepsLeft(readWorkSteps(form)!, report.steps, report.status), form.slice(1))
+})
+
+test('a field refused with the cursor already in it is typed on the next try, in the same place only', async () => {
+  type Controls = FakeMac['windows'][string]['controls']
+  const button = (inside: number) => ({ role: 'AXButton', label: 'AutoFill', inside })
+  /** `over`: the steps done when a step is refused. `shows`: what the window shows from then on. */
+  const run = async (over: number, shows: (controls: Controls) => void) => {
+    const mac = fakeMac()
+    const { controls } = mac.windows.Safari!
+    const value = (label: string) => controls.find((control) => control.label === label)?.value
+
+    controls.splice(
+      0,
+      controls.length,
+      { role: 'AXWebArea', label: 'Test site' },
+      { role: 'AXStaticText', label: 'Test site', inside: 0 },
+      { role: 'AXTextField', label: 'Name', inside: 0 },
+      { role: 'AXTextField', label: 'Email', inside: 0 },
+      {
+        role: 'AXButton',
+        label: 'Send form',
+        inside: 0,
+        press() {
+          mac.sent.push('form:' + String(value('Name')) + ':' + String(value('Email')))
+          controls.push({ role: 'AXStaticText', label: 'Received' })
+        },
+      },
+    )
+    const { steps, controller } = await fakeSession(mac)
+    let refused = false
+
+    steps.subscribe(({ steps: done }) => {
+      if (refused || done.length !== over) return
+      refused = true
+      // As a browser does once the first field is written: its button stays in that field.
+      if (over === 2) controls.splice(3, 0, button(2))
+      mac.unready = 1
+    })
+    mac.prepared = () => {
+      if (mac.unready > 0) shows(controls)
+    }
+    steps.start(controller.grant()!, 'turn', 'work', readWorkSteps(form)!)
+
+    return { report: await steps.wait('work', 20_000), mac }
+  }
+  const writes = (mac: FakeMac, label: string) =>
+    mac.acted.filter((what) => what === 'Safari:type_text:' + label).length
+
+  // The cursor went into the field before the refusal, and the browser drew its own button there.
+  for (const [over, shows] of [
+    [1, (controls) => controls.splice(3, 0, button(2))],
+    [2, (controls) => controls.splice(3, 2, controls[4]!, button(3))],
+  ] as [number, (controls: Controls) => void][]) {
+    const { report, mac } = await run(over, shows)
+
+    assert.equal(report?.status, 'done')
+    assert.deepEqual(mac.sent, ['form:Ana:ana at lab'])
+    assert.deepEqual([writes(mac, 'Name'), writes(mac, 'Email')], [1, 1])
+  }
+  // A text of the window changed, or it is the button that sends: nothing is tried again.
+  for (const [over, shows] of [
+    [
+      1,
+      (controls) => {
+        controls[1]!.label = 'Another site'
+      },
+    ],
+    [1, (controls) => void controls.push({ role: 'AXStaticText', label: 'Loading' })],
+    [3, (controls) => void controls.splice(3, 0, button(2))],
+  ] as [number, (controls: Controls) => void][]) {
+    const { report, mac } = await run(over, shows)
+
+    assert.equal(report?.steps.at(-1)?.reason, 'target_changed')
+    assert.equal(report?.steps.length, over + 1)
+    assert.deepEqual(mac.sent, [])
+    assert.equal(writes(mac, 'Name'), over === 1 ? 0 : 1)
+  }
+})
+
+test('a change after the save key that does not show a save is never told as saved', async () => {
+  const changes: ((mac: FakeMac) => void)[] = [
+    () => {},
+    // A dialog asks for a name.
+    (mac) => mac.windows.Notes!.controls.push({ role: 'AXSheet', label: 'Save as' }),
+    (mac) => {
+      mac.windows.Notes!.title = 'Notes - Edited - Edited'
+    },
+    (mac) => {
+      mac.windows.Notes!.title = 'Other'
+    },
+    (mac) => {
+      mac.front = 'Safari'
+    },
+  ]
+
+  for (const change of changes) {
+    const { all, mac } = await rig((mac) => {
+      mac.windows.Notes!.title = 'Notes - Edited'
+      mac.windows.Notes!.key = change
+    })
+    const report = await all([...note, { action: 'keys', keys: 'cmd+s' }])
+    const last = report?.steps.at(-1)
+
+    assert.equal(last?.status, 'uncertain')
+    assert.equal(report?.status, 'uncertain')
+    assert.equal(last.saved, undefined)
+    assert.equal(mac.acted.filter((what) => what.endsWith('cmd+s')).length, 1)
+  }
+})
+
+test('what is left comes from the record of the work, and is empty after a doubt or a no', () => {
+  const said = [...chat, ...note]
+  const steps = readWorkSteps(said)!
+  const step = (index: number, status: StepReport['status']) => ({ index, status, ms: 1 })
+  const wrote = [step(0, 'done'), step(1, 'done')]
+  const back = { action: 'switch_app', app: 'Messenger' }
+
+  assert.deepEqual(stepsLeft(steps, [...wrote, step(2, 'failed')], 'failed'), [
+    back,
+    ...said.slice(2),
+  ])
+  assert.deepEqual(stepsLeft(steps, wrote, 'stopped'), [back, ...said.slice(2)])
+  assert.deepEqual(stepsLeft(steps, [...wrote, step(2, 'done')], 'stopped'), said.slice(3))
+  for (const status of ['uncertain', 'cancelled'] as const)
+    assert.deepEqual(stepsLeft(steps, [...wrote, step(2, status)], status), [])
+  assert.deepEqual(stepsLeft(steps, [...wrote, step(2, 'uncertain')], 'stopped'), [])
+  assert.deepEqual(stepsLeft(steps, [], 'done'), [])
+})
+
+test('a pause keeps what is left, and Continue goes on from the same step', async () => {
+  const { begin, steps, work, mac } = await rig((mac) => {
+    mac.actMs = 20
+  })
+  const { id } = begin([...form, ...chat, ...note])
+
+  await until(() => mac.sent.length === 1)
+  work.pause()
+  // An app already asked to open still comes up. Nothing after it does.
+  assert.equal((await steps.wait(id, 60))?.status, 'paused')
+  const acted = mac.acted.length
+
+  assert.equal((await steps.wait(id, 60))?.status, 'paused')
+  assert.equal(mac.acted.length, acted)
+  assert.equal(await work.resume(), true)
+  const report = await steps.wait(id, 20_000)
+
+  assert.equal(report?.status, 'done')
+  assert.deepEqual(mac.sent, ['form:Ana:ana at lab', 'message:Form sent'])
+  assert.equal(mac.windows.Notes?.controls[0]?.value, 'Done today')
+})
+
+test('a missing bar cancels the step with its own reason and no chance to replay it', async () => {
+  const { all, hold, mac } = await rig(undefined, 5, false)
+  const first = await all(chat)
+
+  assert.equal(first?.status, 'cancelled')
+  assert.equal(first.steps.at(-1)?.status, 'cancelled')
+  assert.equal(first.steps.at(-1)?.reason, 'notice_unavailable')
+  assert.deepEqual(first.left, [])
+  const before = [...mac.acted]
+  let shown = 0
+
+  hold.subscribe((notice) => {
+    if (!notice) return
+    shown++
+    hold.shown(notice.id, notice.check)
+  })
+  const again = await all(chat)
+
+  assert.equal(again?.status, 'cancelled')
+  assert.equal(again.steps.at(-1)?.reason, 'notice_unavailable')
+  assert.deepEqual(again.left, [])
+  assert.deepEqual(mac.acted, before)
+  assert.deepEqual(mac.sent, [])
+  assert.equal(shown, 0)
+})
+
+test('several sends share one countdown that says how many, and cancelling sends none', async () => {
+  const { begin, steps, hold, mac } = await rig(undefined, 150, false)
+  const seen: (Hold | null)[] = []
+
+  hold.subscribe((value) => {
+    seen.push(value)
+    // The bar takes a moment to draw it.
+    if (value && seen.length === 1) setTimeout(() => hold.shown(value.id, value.check), 100)
+    else if (value && seen[0]?.id === value.id) hold.shown(value.id, value.check)
+  })
+  const twice = [...chat, type('Message', 'And the note'), click('Deliver', toBia)]
+
+  assert.equal((await steps.wait(begin(twice).id, 20_000))?.status, 'done')
+  assert.deepEqual(
+    seen.map((value) => value && [value.kind, value.count, value.what, value.to]),
+    [['send', 2, 'message', 'Bia'], ['send', 2, 'message', 'Bia'], null],
+  )
+  assert.ok(seen[1]!.endsAt - seen[0]!.endsAt >= 90, 'the time ran before it was on the screen')
+  assert.equal(seen[0]!.id, seen[1]!.id)
+  assert.notEqual(seen[0]!.check, seen[1]!.check)
+  assert.equal(mac.sent.length, 2)
+  const { id } = begin(twice, 'next')
+
+  await until(() => hold.current() !== null)
+  await new Promise((resolve) => setTimeout(resolve, 200))
+  assert.equal(mac.sent.length, 2, 'nothing goes while nobody saw the countdown')
+  hold.cancel(hold.current()!.id)
+  assert.equal((await steps.wait(id, 20_000))?.status, 'cancelled')
+  assert.equal(mac.sent.length, 2)
+})
+
+test('pausing during the countdown holds the send, Continue counts again and Esc cancels', async () => {
+  const { begin, steps, hold, work, controller, mac } = await rig(undefined, 120)
+  const { id } = begin(chat)
+
+  await until(() => hold.current() !== null)
+  const first = hold.current()!.endsAt
+
+  work.pause()
+  assert.equal(hold.current(), null)
+  await new Promise((resolve) => setTimeout(resolve, 200))
+  assert.deepEqual(mac.sent, [])
+  assert.equal(await work.resume(), true)
+  await until(() => hold.current() !== null)
+  assert.ok(hold.current()!.endsAt > first)
+  assert.equal((await steps.wait(id, 20_000))?.status, 'done')
+  assert.deepEqual(mac.sent, ['message:Form sent'])
+
+  const again = begin(chat, 'next')
+
+  await until(() => hold.current() !== null)
+  const { sessionId, generation } = controller.grant()!
+
+  controller.handleGuardEvent({
+    type: 'escape',
+    sessionId,
+    generation,
+    timestamp: 1,
+    source: 'eventTap',
+  })
+  assert.equal((await steps.wait(again.id, 20_000))?.status, 'cancelled')
+  assert.equal(mac.sent.length, 1)
+})
+
+test('a send nobody could confirm is never sent again in the same request', async () => {
+  const { all, mac } = await rig((mac) => {
+    mac.windows.Messenger!.controls[1]!.press = (current) => {
+      current.sent.push('message')
+    }
+  })
+  const first = await all(chat)
+
+  assert.equal(first?.status, 'uncertain')
+  assert.equal(first?.steps.at(-1)?.status, 'uncertain')
+  const second = await all(chat)
+
+  assert.equal(second?.status, 'uncertain')
+  assert.equal(second?.steps.at(-1)?.reason, 'already_handled')
+  assert.deepEqual(mac.sent, ['message'])
+  assert.equal((await all(chat, 'the person asked again'))?.status, 'uncertain')
+  assert.equal(mac.sent.length, 2)
+})
+
+test('text nobody could confirm is not sent', async () => {
+  const { all, mac } = await rig((mac) => {
+    mac.silent = 1
+  })
+  const report = await all(chat)
+
+  assert.equal(report?.status, 'uncertain')
+  assert.deepEqual(statuses(report), ['done', 'unconfirmed', 'failed'])
+  assert.deepEqual(mac.sent, [])
+})
+
+test('writing without being asked to send leaves the text there', async () => {
+  const { all, mac } = await rig()
+
+  assert.equal((await all(chat.slice(0, 2)))?.status, 'done')
+  assert.deepEqual(mac.sent, [])
+  assert.equal(mac.windows.Messenger?.controls[0]?.value, 'Form sent')
+})
+
+test('scrolling goes on until the person pauses, continues after it and ends with the page', async () => {
+  let page = 0
+  const { begin, steps, work } = await rig((mac) => {
+    mac.windows.Safari!.key = () => {
+      if (page < 4) mac.windows.Safari!.title = 'Part ' + 'i'.repeat(++page)
+    }
+  })
+  const { id } = begin([site, { action: 'window_scroll', direction: 'down', until_stopped: true }])
+
+  await until(() => page === 2)
+  work.pause()
+  const report = await steps.wait(id, 500)
+
+  assert.equal(report?.status, 'paused')
+  assert.equal(page, 2)
+  assert.equal(await work.resume(), true)
+  assert.equal((await steps.wait(id, 20_000))?.status, 'done')
+  assert.equal(page, 4)
+})
+
+test('stopping the Bot, or writing to it, drops what is left before it is sent', async () => {
+  const { begin, all, steps, hold, mac } = await rig(() => {}, 5000)
+  const { id } = begin(chat)
+
+  await until(() => hold.current() !== null)
+  steps.drop()
+  const report = await steps.wait(id, 5000)
+
+  assert.equal(report?.status, 'stopped')
+  assert.deepEqual(statuses(report), ['done', 'done'])
+  assert.equal(hold.current(), null)
+  assert.deepEqual(mac.sent, [])
+  // The session goes on, so the Bot can do what the person asks now.
+  assert.equal((await all(note))?.status, 'done')
+})
+
+test('a new request takes the place of the one in progress, and a repeated one runs once', async () => {
+  const { begin, steps, controller, mac } = await rig(undefined, 5000)
+  const { id } = begin(chat)
+
+  await until(() => mac.acted.length === 2)
+  assert.equal(begin(note).report, null)
+  const next = begin(note, 'next')
+
+  assert.equal((await steps.wait(next.id, 20_000))?.status, 'done')
+  assert.equal(await steps.wait(id, 10), null)
+  assert.deepEqual(mac.sent, [])
+  const acted = mac.acted.length
+
+  steps.start(controller.grant()!, 'next', next.id, readWorkSteps(note)!)
+  await steps.wait(next.id, 20_000)
+  assert.equal(mac.acted.length, acted)
+})
+
+test('a delayed packet or stop for an old request cannot replace the new one', async () => {
+  const { controller, steps, mac, hold } = await rig(undefined, 400)
+  const grant = controller.grant()!
+  const start = (turn: string, id: string, asked: number) =>
+    steps.start(grant, turn, id, readWorkSteps(chat)!, asked)
+
+  start('old', 'first', 5)
+  assert.equal((await steps.wait('first', 5000))?.status, 'done')
+  start('new', 'second', 15)
+  await until(() => hold.current() !== null)
+  assert.equal(start('old', 'first', 5), null)
+  assert.equal(start('old', 'late', 6), null)
+  assert.equal(start('old', 'second', 15), null)
+  steps.drop({ at: 10 })
+  steps.drop({ at: 20, turnId: 'old' })
+  assert.equal((await steps.wait('second', 5000))?.status, 'done')
+  assert.equal(mac.sent.length, 2)
+  assert.equal(start('old', 'first', 30), null)
+})
+
+test('a finished or active work id cannot be read from another session', async () => {
+  const { controller, steps, begin } = await rig()
+  const { id } = begin(chat)
+  const grant = controller.grant()!
+
+  assert.equal(await steps.wait(id, 0, 'another'), null)
+  assert.equal((await steps.wait(id, 5000, grant.sessionId))?.status, 'done')
+  assert.equal(await steps.wait(id, 0, 'another'), null)
+  assert.equal(steps.start({ ...grant, sessionId: 'another' }, 'turn', id, []), null)
+})
+
+test('a list with one malformed step runs nothing, and a button that sends is known by its name', () => {
+  assert.equal(readWorkSteps([site, { action: 'click', role: 'AXButton' }]), null)
+  assert.equal(readWorkSteps([{ ...site, until_stopped: true }]), null)
+  assert.equal(readWorkSteps(Array(21).fill(site)), null)
+  assert.deepEqual(readWorkSteps([]), [])
+  const kinds = ['Send', 'Enviar', 'Delete', "Don't send", 'Save'].map(
+    (label) => readWorkSteps([click(label)])?.[0]?.ends,
+  )
+
+  assert.deepEqual(kinds, ['send', 'send', 'delete', null, null])
+})
+
+test('keyboard steps name their effect regardless of the order of the modifiers', () => {
+  const key = (keys: string, ends?: string) => ({ action: 'keys', keys, ends })
+  const sends = [
+    'cmd+return',
+    'ctrl+enter',
+    'cmd+enter',
+    'ctrl+return',
+    'cmd+shift+d',
+    'shift+cmd+d',
+  ]
+  const deletes = [
+    'cmd+delete',
+    'opt+cmd+delete',
+    'opt+shift+cmd+delete',
+    'shift+cmd+opt+backspace',
+    'cmd+forwarddelete',
+    'shift+delete',
+  ]
+
+  for (const keys of [...sends, ...deletes]) {
+    const kind = sends.includes(keys) ? 'send' : 'delete'
+
+    for (const mark of [undefined, 'send', 'delete']) {
+      const input = key(keys, mark)
+      const step = readWorkSteps([input])?.[0]
+
+      assert.equal(step?.ends, kind, keys)
+      assert.equal(step?.mark?.ends, kind, keys)
+      assert.deepEqual(step?.said, input)
+    }
+  }
+  for (const keys of [
+    'cmd+s',
+    'cmd+d',
+    'cmd+shift+z',
+    'return',
+    'shift+enter',
+    'delete',
+    'backspace',
+    'opt+delete',
+  ])
+    assert.equal(readWorkSteps([key(keys)])?.[0]?.ends, null, keys)
+  assert.equal(readWorkSteps([key('cmd+cmd+return')]), null)
+  assert.equal(readWorkSteps([key('cmd+return', 'save')]), null)
+})
+
+test('keyboard steps share the countdown by kind and respect cancellation', async () => {
+  for (const [kind, keys] of [
+    ['send', 'shift+cmd+d'],
+    ['delete', 'cmd+opt+delete'],
+  ] as const) {
+    const { all, mac, hold } = await rig(
+      (mac) => {
+        mac.front = 'Messenger'
+      },
+      3000,
+      false,
+    )
+    const seen: Hold[] = []
+
+    hold.subscribe((notice) => {
+      if (!notice) return
+      seen.push(notice)
+      hold.cancel(notice.id)
+    })
+    const action = { action: 'keys', keys, to: 'Bia' }
+    const batch = [action, click('Finish', { ends: kind, to: 'Bia' })]
+    const result = await all(batch)
+
+    assert.equal(result?.status, 'cancelled')
+    assert.deepEqual(result.left, [])
+    assert.equal((await all([action]))?.status, 'cancelled')
+    assert.deepEqual(
+      seen.map((n) => [n.kind, n.count, n.to, n.seconds]),
+      [[kind, 2, 'Bia', 3]],
+    )
+    assert.deepEqual(mac.acted, [])
+  }
+})
+
+test('a send shortcut needs a recipient and a visible countdown even without a new draft', async () => {
+  const { all, mac } = await rig(
+    (mac) => {
+      mac.front = 'Messenger'
+    },
+    5,
+    false,
+  )
+  const key = { action: 'keys', keys: 'cmd+return' }
+
+  assert.equal((await all([key]))?.steps[0]?.reason, 'recipient_unknown')
+  assert.equal((await all([{ ...key, to: 'Bia' }]))?.steps[0]?.reason, 'notice_unavailable')
+  assert.deepEqual(mac.acted, [])
+})
+
+test('Finder navigation and moving to Trash stay distinct from permanent deletion', async () => {
+  const { all, mac, hold } = await rig((mac) => {
+    mac.windows.Finder = {
+      ...mac.windows.Notes!,
+      app: 'Finder',
+      bundle: 'com.apple.finder',
+      title: 'Documents',
+      key: () => mac.windows.Finder!.controls.push({ role: 'AXStaticText', label: 'Changed' }),
+    }
+
+    mac.front = 'Finder'
+  })
+  const key = (keys: string) => ({ action: 'keys', keys })
+  const notices: Hold[] = []
+
+  hold.subscribe((notice) => {
+    if (!notice) return
+    notices.push(notice)
+    hold.cancel(notice.id)
+  })
+  for (const keys of ['shift+cmd+d', 'cmd+shift+d', 'cmd+delete', 'cmd+backspace']) {
+    const result = await all([key(keys)], keys)
+
+    assert.equal(result?.status, 'done')
+    assert.deepEqual(result.marks, [])
+  }
+  assert.deepEqual(notices, [])
+  for (const step of [
+    key('opt+cmd+delete'),
+    key('cmd+shift+delete'),
+    { ...key('cmd+delete'), ends: 'delete' },
+  ])
+    assert.equal((await all([step], 'next-' + step.keys))?.status, 'cancelled')
+  assert.deepEqual(
+    notices.map(({ kind }) => kind),
+    ['delete', 'delete', 'delete'],
+  )
+  assert.equal(mac.acted.length, 4)
+})
+
+test('the window identifies a mail shortcut even if the app has a different display name', async () => {
+  let checked = 0
+  const { all, mac, hold } = await rig((mac) => {
+    const mail = mac.windows.Messenger!
+
+    mail.app = 'Finder'
+    mail.bundle = 'com.apple.mail'
+    mail.key = (now) => mail.controls[1]!.press!(now)
+    mac.front = 'Messenger'
+    mac.checkDraft = () => {
+      checked++
+
+      return true
+    }
+  })
+  const notices = new Set<string>()
+
+  hold.subscribe((notice) => {
+    if (notice) notices.add(notice.kind)
+  })
+  const send = { action: 'keys', keys: 'cmd+shift+d', to: 'Bia' }
+  const result = await all([type('Message', 'Draft'), send])
+
+  assert.equal(result?.status, 'done')
+  assert.deepEqual([...notices], ['send'])
+  assert.equal(checked, 1)
+  assert.deepEqual(mac.sent, ['message:Draft'])
+})
+
+test('an edit in a known text field stays bound to that field and its draft', async () => {
+  for (const keys of ['cmd+delete', 'shift+delete']) {
+    for (const matches of [true, false]) {
+      let checks = 0
+      const { all, mac, hold } = await rig((mac) => {
+        mac.checkDraft = () => {
+          checks++
+
+          return matches
+        }
+        mac.windows.Notes!.key = () => {
+          mac.windows.Notes!.controls[0]!.value = 'Done'
+        }
+      })
+      const notices: Hold[] = []
+
+      hold.subscribe((notice) => {
+        if (notice) notices.push(notice)
+      })
+      const result = await all([...note, { action: 'keys', keys }])
+
+      assert.deepEqual(notices, [])
+      assert.ok(checks > 0)
+      assert.equal(result?.status, matches ? 'done' : 'failed')
+      assert.equal(mac.windows.Notes!.controls[0]!.value, matches ? 'Done' : 'Done today')
+    }
+  }
+})
+
+test('a keyboard edit keeps the following Return tied to the message', () => {
+  const edit = { action: 'keys', keys: 'shift+delete' }
+  const send = { action: 'keys', keys: 'return', to: 'Bia' }
+
+  assert.equal(readWorkSteps([...chat.slice(0, 2), edit, send])?.at(-1)?.ends, 'send')
+})
+
+let shownReceipt: WorkReport | null = null
+
+/** Answers as the model would: it only knows the request and what each answer brings back. */
+function pretendBot(answer: WorkReport | null, done: number): object[] | null {
+  if (done === 0)
+    return [
+      site,
+      type('Name', 'Ana'),
+      type('Email', 'ana at lab'),
+      click('Send form', { ends: 'send', what: 'form', to: 'lab.test' }),
+    ]
+  const receipt = answer?.screen?.controls
+    .map(({ label }) => /Receipt (\S+)/.exec(label)?.[1])
+    .find(Boolean)
+
+  // Another window was in front when it went on, and the message is still written there.
+  if (done === 2 && answer?.steps.at(-1)?.reason === 'target_changed')
+    return [{ action: 'switch_app', app: 'Messenger' }, ...pretendBot(shownReceipt, 1)!.slice(2)]
+  if (receipt) shownReceipt = answer
+
+  return done === 1 && receipt
+    ? [
+        { action: 'open_app', app: 'Messenger' },
+        type('Message', 'Your receipt is ' + receipt),
+        click('Deliver', { ends: 'send', what: 'message', to: 'Bia' }),
+        { action: 'open_app', app: 'Notes' },
+        {
+          action: 'type',
+          role: 'AXTextArea',
+          text: 'Receipt ' + receipt,
+          what: 'note',
+          to: 'Notes',
+        },
+      ]
+    : null
+}
+
+test('the number a site makes reaches a message and a note once, through a pause and another window', async (t) => {
+  // Long enough for the redaction to take it for a phone.
+  const receipt = '4821349' + String(Math.floor(Math.random() * 90_000) + 10_000)
+  const { begin, steps, work, mac } = await rig((mac) => {
+    const { controls } = mac.windows.Safari!
+    const { press } = controls[2]!
+
+    controls[2]!.press = (current) => {
+      press!(current)
+      controls.push({ role: 'AXStaticText', label: 'Receipt ' + receipt })
+    }
+    mac.actMs = 10
+  })
+  const told: WorkReport[] = []
+
+  steps.subscribe((report) => told.push(report))
+  const first = await steps.wait(begin(pretendBot(null, 0)!).id, 20_000)
+
+  assert.equal(first?.status, 'done')
+  const next = pretendBot(first, 1)
+
+  assert.ok(next, 'the receipt did not reach the Bot')
+  const { id } = begin(next)
+
+  await until(() => mac.windows.Messenger?.controls[0]?.value?.includes(receipt) === true)
+  work.pause()
+  await steps.wait(id, 50)
+  assert.equal(steps.current()?.status, 'paused')
+  // The person looks at something else meanwhile.
+  mac.front = 'Safari'
+  await steps.wait(id, 50)
+  const sentWhilePaused = mac.sent.length
+
+  assert.equal(await work.resume(), true)
+  const cut = await steps.wait(id, 20_000)
+
+  assert.equal(cut?.steps.at(-1)?.reason, 'target_changed')
+  assert.equal(mac.sent.length, 1, 'nothing went out from the other window')
+  const last = await steps.wait(begin(pretendBot(cut, 2)!).id, 20_000)
+
+  assert.equal(sentWhilePaused, 1)
+  assert.equal(last?.status, 'done', JSON.stringify(last))
+  assert.deepEqual(mac.sent, ['form:Ana:ana at lab', 'message:Your receipt is ' + receipt])
+  assert.equal(mac.windows.Notes?.controls[0]?.value, 'Receipt ' + receipt)
+  assert.deepEqual(last?.marks, [
+    { index: 1, ends: 'send', what: 'message', to: 'Bia' },
+    { index: 3, ends: null, what: 'note', to: 'Notes' },
+  ])
+  assert.ok(told.some(({ status }) => status === 'paused'))
+  assert.equal(told.at(-1)?.status, 'done')
+  for (const report of [first, cut, last])
+    t.diagnostic('ms: ' + report!.steps.map(({ ms }) => String(ms)).join(', '))
+})
+
+test('text never lands in the window the person moved to, even with no pause', async () => {
+  const { all, mac } = await rig((mac) => {
+    mac.windows.Diary = {
+      ...mac.windows.Notes!,
+      pid: 40,
+      id: 400,
+      app: 'Diary',
+      bundle: 'test.diary',
+      title: 'Diary',
+      controls: [{ role: 'AXTextArea' }],
+    }
+    mac.readMs = 40
+  })
+  const work = all([
+    { action: 'open_app', app: 'Notes' },
+    { action: 'type', role: 'AXTextArea', text: 'First' },
+    { action: 'type', role: 'AXTextArea', text: 'Second' },
+  ])
+
+  await until(() => mac.windows.Notes?.controls[0]?.value === 'First')
+  mac.front = 'Diary'
+  assert.equal((await work)?.steps.at(-1)?.reason, 'target_changed')
+  assert.equal(mac.windows.Diary?.controls[0]?.value, undefined)
+  assert.equal(mac.windows.Notes?.controls[0]?.value, 'First')
+})
+
+/** Another conversation, or another app, with controls of the same names and somebody's draft. */
+function decoy(mac: FakeMac, sameWindow: boolean) {
+  const { controls, ...window } = mac.windows.Messenger!
+  const other = (label: string) => ({
+    role: 'AXButton',
+    label,
+    press: (now: FakeMac) => {
+      now.sent.push('WRONG:' + label)
+    },
+  })
+
+  mac.windows.Other = {
+    ...window,
+    ...(sameWindow ? {} : { pid: 50, id: 500, app: 'Other', bundle: 'test.other', title: 'Other' }),
+    controls: [
+      { ...controls[0]!, value: 'a private draft' },
+      other('Deliver'),
+      other('Delete'),
+      { role: 'AXStaticText', label: 'Order 481' },
+    ],
+    key: (now) => {
+      now.sent.push('WRONG:key')
+    },
+  }
+  controls.push({ role: 'AXStaticText', label: 'Order 482' })
+  controls.push({
+    role: 'AXButton',
+    label: 'Delete',
+    press: (now) => {
+      now.sent.push('deleted')
+      controls.pop()
+    },
+  })
+  mac.windows.Messenger!.key = (now) => {
+    now.sent.push('key')
+    mac.windows.Messenger!.title = 'Sent'
+  }
+}
+
+const endings = {
+  send: click('Deliver', toBia),
+  delete: click('Delete', { ends: 'delete' }),
+  return: { action: 'keys', keys: 'return', ...toBia },
+  'unmarked return': { action: 'keys', keys: 'return', to: 'Bia' },
+}
+
+for (const [name, ending] of Object.entries(endings))
+  for (const sameWindow of [true, false])
+    for (const paused of [true, false])
+      test(`${name} never lands in another ${sameWindow ? 'conversation' : 'app'}${paused ? ' after a pause' : ''}`, async () => {
+        const sweep = Array.from({ length: 40 }, async (_, at) => {
+          const { begin, steps, work, mac } = await rig((mac) => {
+            decoy(mac, sameWindow)
+            mac.actMs = 10
+            mac.readMs = 3
+          }, 80)
+          let ready = false
+          const off = steps.subscribe(() => {
+            ready ||= sameWindow
+              ? mac.windows.Messenger?.controls[0]?.value === 'Form sent'
+              : mac.front === 'Messenger'
+          })
+          const { id } = begin([...chat.slice(0, 2), ending])
+
+          await until(() => ready)
+          off()
+          await new Promise((resolve) => setTimeout(resolve, at * 10))
+          if (paused) work.pause()
+          mac.front = 'Other'
+          if (paused) await work.resume()
+          const report = await steps.wait(id, 20_000)
+
+          assert.deepEqual(
+            mac.sent.filter((what) => what.startsWith('WRONG')),
+            [],
+            String(at),
+          )
+          assert.equal(mac.windows.Other?.controls[0]?.value, 'a private draft')
+          if (mac.sent.length > 0) return false
+          assert.notEqual(report?.status, 'done')
+
+          return report?.steps.at(-1)?.reason === 'target_changed'
+        })
+        const stopped = (await Promise.all(sweep)).filter(Boolean)
+
+        assert.ok(stopped.length > 0)
+      })
+
+test('a return after a text, with nobody named, does not even write the text', async () => {
+  const { all, mac } = await rig((mac) => decoy(mac, true))
+  const report = await all([...chat.slice(0, 2), { action: 'keys', keys: 'return' }])
+
+  assert.equal(report?.steps.at(-1)?.reason, 'recipient_unknown')
+  assert.deepEqual(mac.sent, [])
+  assert.equal(mac.windows.Messenger?.controls[0]?.value ?? '', '')
+})
+
+test('a menu and the delete after it cannot follow a new conversation in the same window', async () => {
+  const { all, mac } = await rig((mac) => {
+    mac.front = 'Messenger'
+    const { controls } = mac.windows.Messenger!
+
+    controls.push({ role: 'AXButton', label: 'More', press: () => mac.sent.push('menu') })
+    controls.push({ role: 'AXButton', label: 'Delete', press: () => mac.sent.push('delete') })
+  })
+
+  await all([])
+  mac.windows.Messenger!.title = 'Caio - Messenger'
+  const result = await all([click('More'), click('Delete', { ends: 'delete' })])
+
+  assert.equal(result?.steps[0]?.reason, 'target_changed')
+  assert.deepEqual(mac.sent, [])
+})
+
+test('a pending message follows the app even when reopened under its bundle name', async () => {
+  const { all, mac } = await rig((mac) => decoy(mac, true))
+
+  assert.equal((await all(chat.slice(0, 2)))?.status, 'done')
+  const result = await all([
+    { action: 'open_app', app: 'Notes' },
+    { action: 'switch_app', app: 'test.messenger' },
+    { action: 'keys', keys: 'return' },
+  ])
+
+  assert.equal(result?.steps.at(-1)?.reason, 'recipient_unknown')
+  assert.deepEqual(mac.sent, [])
+})
+
+test('an uncertain send does not free a later unmarked return', async () => {
+  const { all, mac } = await rig((mac) => {
+    mac.windows.Messenger!.controls[1]!.press = () => mac.sent.push('attempt')
+    mac.windows.Messenger!.key = () => mac.sent.push('again')
+  })
+
+  assert.equal((await all(chat))?.status, 'uncertain')
+  const result = await all([{ action: 'keys', keys: 'return' }])
+
+  assert.equal(result?.steps.at(-1)?.reason, 'recipient_unknown')
+  assert.deepEqual(mac.sent, ['attempt'])
+})
+
+test('typing after a pause never lands in the conversation the person moved to', async () => {
+  const { begin, steps, work, mac } = await rig((mac) => {
+    decoy(mac, true)
+    mac.readMs = 40
+  })
+  const { id } = begin(chat.slice(0, 2))
+
+  await until(() => mac.front === 'Messenger')
+  work.pause()
+  mac.front = 'Other'
+  assert.equal(await work.resume(), true)
+  assert.equal((await steps.wait(id, 20_000))?.steps.at(-1)?.reason, 'target_changed')
+  assert.equal(mac.windows.Other?.controls[0]?.value, 'a private draft')
+})
+
+test('a pause during the first reading does not take the conversation opened meanwhile as the right one', async () => {
+  const sweep = Array.from({ length: 40 }, async (_, at) => {
+    const { begin, steps, work, mac } = await rig((mac) => {
+      decoy(mac, true)
+      mac.readMs = 60
+    }, 20)
+    const { id } = begin(chat)
+
+    await until(() => mac.front === 'Messenger')
+    await new Promise((resolve) => setTimeout(resolve, at * 5))
+    work.pause()
+    await new Promise((resolve) => setTimeout(resolve, 10))
+    mac.front = 'Other'
+    await new Promise((resolve) => setTimeout(resolve, 80))
+    await work.resume()
+    const report = await steps.wait(id, 20_000)
+
+    assert.deepEqual(
+      mac.sent.filter((what) => what.startsWith('WRONG')),
+      [],
+      String(at),
+    )
+    assert.equal(mac.windows.Other?.controls[0]?.value, 'a private draft', String(at))
+
+    return report?.status
+  })
+
+  assert.ok((await Promise.all(sweep)).includes('failed'))
+})
+
+/** Conversations of one window. Clicking a name in the list opens it. */
+function conversations(mac: FakeMac, opensMs: number) {
+  const { controls, ...window } = mac.windows.Messenger!
+
+  delete mac.windows.Messenger
+  for (const name of ['Ana', 'Bia']) {
+    mac.windows[name] = {
+      ...window,
+      title: name + ' - Messenger',
+      controls: [
+        { role: 'AXTextField', label: 'Message' },
+        {
+          role: 'AXButton',
+          label: 'Deliver',
+          press: (now) => {
+            now.sent.push(name + ':' + (now.windows[name]!.controls[0]!.value ?? ''))
+            now.windows[name]!.controls.push({ role: 'AXStaticText', label: 'Delivered' })
+          },
+        },
+        ...['Ana', 'Bia'].map((other) => ({
+          role: 'AXRow',
+          label: other,
+          press: (now: FakeMac) => {
+            // The list answers at once. The conversation may take longer.
+            now.windows[name]!.controls.push({ role: 'AXStaticText', label: other + ' chosen' })
+            setTimeout(() => {
+              now.front = other
+            }, opensMs)
+          },
+        })),
+      ],
+    }
+  }
+  assert.equal(controls.length, 2)
+  mac.front = 'Bia'
+}
+const toAna = [
+  { action: 'click', role: 'AXRow', label: 'Ana' },
+  type('Message', 'For Ana'),
+  click('Deliver', { ends: 'send', what: 'message', to: 'Ana' }),
+]
+
+for (const paused of [false, true])
+  test(`a message for one person never reaches the conversation opened before the first reading${paused ? ', nor after a pause' : ''}`, async () => {
+    const sweep = Array.from({ length: 60 }, async (_, at) => {
+      const { begin, steps, work, mac } = await rig((mac) => {
+        conversations(mac, 0)
+        mac.readMs = 40
+      }, 60)
+      const { id } = begin(toAna)
+
+      await until(() => mac.front === 'Ana')
+      await new Promise((resolve) => setTimeout(resolve, at * 8))
+      if (paused) work.pause()
+      mac.front = 'Bia'
+      if (paused) await work.resume()
+      const report = await steps.wait(id, 20_000)
+
+      assert.deepEqual(
+        mac.sent.filter((what) => what.startsWith('Bia')),
+        [],
+        String(at),
+      )
+      assert.equal(mac.windows.Bia?.controls[0]?.value, undefined, String(at))
+
+      return report?.steps.at(-1)?.reason
+    })
+
+    // After a pause with nothing read before it, no window is taken as the right one.
+    const expected = paused ? 'target_changed' : 'recipient_unknown'
+
+    assert.ok((await Promise.all(sweep)).includes(expected))
+  })
+
+test('the right conversation gets its message, also when it is slow to open or paused on the way', async () => {
+  for (const pauseAt of [null, 'before writing', 'counting']) {
+    const { begin, steps, work, hold, mac } = await rig((mac) => {
+      conversations(mac, 500)
+    }, 400)
+    const { id } = begin(toAna)
+
+    if (pauseAt === 'counting') await until(() => hold.current() !== null)
+    if (pauseAt === 'before writing') await until(() => steps.current()?.steps.length === 1)
+    if (pauseAt) {
+      work.pause()
+      assert.equal(await work.resume(), true)
+    }
+    let report = await steps.wait(id, 20_000)
+
+    // With nothing read before the pause, the Bot looks and asks for the rest.
+    if (report?.status === 'failed') {
+      assert.equal(pauseAt, 'before writing')
+      await until(() => mac.front === 'Ana')
+      await steps.wait(begin([]).id, 20_000)
+      report = await steps.wait(begin(toAna.slice(1)).id, 20_000)
+    }
+    assert.equal(report?.status, 'done', JSON.stringify([pauseAt, report]))
+    assert.deepEqual(mac.sent, ['Ana:For Ana'])
+    assert.equal(mac.windows.Bia?.controls[0]?.value, undefined)
+  }
+})
+
+test('after a pause the countdown only comes back where the send still belongs', async () => {
+  for (const moved of [true, false]) {
+    const { begin, steps, work, hold, mac } = await rig(() => {}, 400)
+    const { id } = begin(chat)
+
+    await until(() => hold.current() !== null)
+    work.pause()
+    await until(() => hold.current() === null)
+    // The person looks at something else meanwhile.
+    if (moved) mac.front = 'Safari'
+    const shown: Hold[] = []
+    const off = hold.subscribe((value) => {
+      if (value) shown.push(value)
+    })
+
+    assert.equal(await work.resume(), true)
+    const report = await steps.wait(id, 20_000)
+
+    off()
+    if (!moved) {
+      assert.equal(report?.status, 'done', JSON.stringify(report))
+      assert.ok(shown.length > 0, 'Continue counts again')
+      assert.deepEqual(mac.sent, ['message:Form sent'])
+      continue
+    }
+    assert.equal(report?.steps.at(-1)?.reason, 'target_changed')
+    assert.deepEqual(shown, [], 'nothing is shown as about to go from another window')
+    assert.deepEqual(mac.sent, [])
+    assert.deepEqual(stepsLeft(readWorkSteps(chat)!, report.steps, report.status), [
+      { action: 'switch_app', app: 'Messenger' },
+      chat[2],
+    ])
+  }
+})
+
+test('without a name to trust nothing is written or sent, and the text alone can be left written', async () => {
+  const { all, mac } = await rig((mac) => {
+    conversations(mac, 0)
+    // The name is only in the list of conversations.
+    for (const name of ['Ana', 'Bia']) mac.windows[name]!.title = 'Messenger'
+  })
+
+  assert.equal((await all(toAna))?.steps.at(-1)?.reason, 'recipient_unknown')
+  const undeclared = click('Deliver', { ends: 'send' })
+  const unmarked = click('Send', {})
+
+  mac.windows.Ana!.title = 'Ana - Messenger'
+  assert.equal(
+    (await all([toAna[1]!, undeclared], 'next'))?.steps.at(-1)?.reason,
+    'recipient_unknown',
+  )
+  assert.equal(mac.windows.Ana?.controls[0]?.value, undefined)
+  assert.deepEqual(mac.sent, [])
+  assert.equal((await all([toAna[1]!], 'last'))?.status, 'done')
+  assert.equal(mac.windows.Ana?.controls[0]?.value, 'For Ana')
+  // The text was left there by the call before this one.
+  assert.equal((await all([unmarked], 'last'))?.steps.at(-1)?.reason, 'recipient_unknown')
+  assert.deepEqual(mac.sent, [])
+})
+
+test('the next call of the Bot belongs to the window it was last shown', async () => {
+  const { all, mac } = await rig((mac) => {
+    decoy(mac, true)
+  })
+
+  assert.equal((await all(chat.slice(0, 2)))?.status, 'done')
+  mac.front = 'Other'
+  const report = await all(chat.slice(2))
+
+  assert.equal(report?.steps[0]?.reason, 'target_changed')
+  assert.deepEqual(mac.sent, [])
+  mac.front = 'Messenger'
+  await all([])
+  mac.front = 'Other'
+  assert.equal((await all(chat.slice(1)))?.steps[0]?.reason, 'target_changed')
+  assert.equal(mac.windows.Other?.controls[0]?.value, 'a private draft')
+  mac.front = 'Messenger'
+  await all([])
+  assert.equal((await all(chat.slice(2)))?.status, 'done')
+  assert.deepEqual(mac.sent, ['message:Form sent'])
+})
+
+test('what was typed never reaches the Bot, not even where the field has no name', async () => {
+  const { all, mac } = await rig((mac) => {
+    mac.windows.Notes!.controls.push({ role: 'AXStaticText', label: 'hunter2', inside: 0 })
+  })
+  const report = await all([
+    { action: 'open_app', app: 'Notes' },
+    { action: 'type', role: 'AXTextArea', text: 'my password is hunter2' },
+  ])
+
+  assert.equal(report?.status, 'done')
+  assert.equal(mac.windows.Notes?.controls[0]?.value, 'my password is hunter2')
+  assert.deepEqual(report?.screen?.controls, [{ role: 'AXTextArea', label: '' }])
+  assert.equal((await all(chat.slice(0, 2)))?.screen?.controls[0]?.label, 'Message')
+})
+
+test('a stop that gets here before the steps it was meant for still stops them', async () => {
+  const { steps, controller, mac } = await rig()
+  const start = (turn: string, id: string, asked: number) =>
+    steps.start(controller.grant()!, turn, id, readWorkSteps(chat)!, asked)
+
+  steps.drop({ at: 100 })
+  start('turn', 'before', 90)
+  assert.equal((await steps.wait('before', 5000))?.status, 'stopped')
+  start('turn', 'after', 110)
+  assert.equal((await steps.wait('after', 5000))?.status, 'done')
+  assert.equal(mac.sent.length, 1)
+  // Stop ends the turn itself, whenever its next steps get here.
+  steps.drop({ at: 120, turnId: 'turn' })
+  start('turn', 'late', 130)
+  assert.equal((await steps.wait('late', 5000))?.status, 'stopped')
+  start('next', 'new', 140)
+  assert.equal((await steps.wait('new', 5000))?.status, 'done')
+  assert.equal(mac.sent.length, 2)
+})
+
+test('stopping while the click is still being prepared sends nothing', async () => {
+  const sweep = Array.from({ length: 20 }, async (_, at) => {
+    const { begin, steps, hold, mac } = await rig((mac) => {
+      mac.readMs = 30
+    }, 20)
+    const ended = new Promise<void>((resolve) => {
+      const off = hold.subscribe((value) => {
+        if (value) return
+        off()
+        resolve()
+      })
+    })
+    const { id } = begin(chat)
+
+    await ended
+    await new Promise((resolve) => setTimeout(resolve, at * 2))
+    const before = mac.sent.length
+    // On a busy computer the work may be over by now: there is nothing left to stop.
+    const over = steps.current()?.status === 'done'
+
+    steps.drop()
+    assert.equal((await steps.wait(id, 5000))?.status, over ? 'done' : 'stopped')
+    await new Promise((resolve) => setTimeout(resolve, 60))
+    assert.equal(mac.sent.length, before, String(at))
+
+    return before
+  })
+
+  assert.ok((await Promise.all(sweep)).includes(0))
+})
+
+test('stopping closes the payment card and the session goes on', async () => {
+  const { begin, all, steps, controller, owner, mac } = await rig((mac) => {
+    mac.windows.Safari!.controls.push({
+      role: 'AXButton',
+      label: 'Buy now',
+      press: (now) => {
+        now.sent.push('paid')
+      },
+    })
+  })
+  const { id } = begin([site, click('Buy now')])
+  const state = () => controller.snapshot(owner)
+
+  await until(() => state()?.state === 'awaiting_approval')
+  const ticket = state()?.approval
+
+  steps.drop()
+  assert.equal((await steps.wait(id, 5000))?.status, 'stopped')
+  assert.equal(state()?.approval, null)
+  assert.ok(ticket)
+  assert.equal((await all(note, 'next'))?.status, 'done')
+  assert.deepEqual(mac.sent, [])
+})
+
+test('a click on a group drawn around a payment button waits for the person', async () => {
+  const { begin, steps, controller, owner, mac } = await rig((mac) => {
+    const { controls } = mac.windows.Safari!
+
+    controls.push({ role: 'AXButton', label: 'Buy now' })
+    controls.push({
+      role: 'AXGroup',
+      label: 'Total',
+      row: controls.length - 1,
+      press: (now) => {
+        now.sent.push('paid')
+      },
+    })
+  })
+  const { id } = begin([site, { action: 'click', role: 'AXGroup', label: 'Total' }])
+  const state = () => controller.snapshot(owner)?.state
+
+  await until(() => state() === 'awaiting_approval' || mac.sent.length > 0)
+  assert.equal(state(), 'awaiting_approval')
+  steps.drop()
+  await steps.wait(id, 5000)
+  assert.deepEqual(mac.sent, [])
+})
+
+test('a conversation opened while the text is being written does not get it sent', async () => {
+  const { begin, steps, mac } = await rig((mac) => {
+    decoy(mac, true)
+    mac.readMs = 20
+  })
+  const { id } = begin(chat)
+
+  await until(() => mac.acted.some((what) => what.includes('type_text')))
+  mac.front = 'Other'
+  assert.equal((await steps.wait(id, 5000))?.steps.at(-1)?.reason, 'target_changed')
+  assert.deepEqual(mac.sent, [])
+})
+
+test('a send stops when the window changes its title at the very last moment', async () => {
+  const { all, mac } = await rig((mac) => {
+    mac.prepared = (action) => {
+      if (action === 'click') mac.windows.Messenger!.title = 'Bruno'
+    }
+  })
+  const report = await all(chat)
+
+  assert.equal(report?.steps.at(-1)?.reason, 'target_changed')
+  assert.deepEqual(mac.sent, [])
+})

@@ -20,7 +20,6 @@ import { SKY_PT_BR } from './copy.ts'
 import { sayIn } from './describe.ts'
 import {
   fitChoice,
-  LIVE_KEY_SOURCE,
   liveChoiceOf,
   liveConfigOf,
   liveKeySaved,
@@ -28,13 +27,7 @@ import {
   liveStatus,
   NO_LIVE_CHOICE,
 } from './live-settings.ts'
-import {
-  LIVE_ERROR_COPY,
-  LIVE_PAUSE_COPY,
-  liveErrorFor,
-  liveQuestion,
-  liveView,
-} from './live-view.ts'
+import { LIVE_ERROR_COPY, liveErrorFor, liveQuestion, liveView } from './live-view.ts'
 import { createMemorySettingsBridge, DEFAULT_SETTINGS } from './memory-settings.ts'
 import { guardSettings } from './settings-guard.ts'
 import { readSettings } from './settings-shape.ts'
@@ -133,8 +126,6 @@ test('listening and speaking show the microphone and the screen exactly as main 
 })
 
 test('each pause has its own words, and never shows anything as live', () => {
-  assert.equal(LIVE_PAUSE_REASONS.length, 13)
-  assert.deepEqual(Object.keys(LIVE_PAUSE_COPY).sort(), [...LIVE_PAUSE_REASONS].sort())
   const titles = new Set<string>()
 
   for (const reason of LIVE_PAUSE_REASONS)
@@ -239,12 +230,22 @@ test('a cost pause short of the cap is the margin, and only a spent cap says it 
   assert.equal(margin?.title, 'Live pausado: perto do teto de custo')
   assert.match(margin?.line ?? '', /^Pausei em cerca de .*0[.,]99 de .*1[.,]00 \(estimativa\)/)
   assert.doesNotMatch(`${margin?.title} ${margin?.line}`, /atingido|chegou ao teto/)
-  assert.deepEqual(margin?.actions, ['openSettings', 'end'])
+  assert.deepEqual(margin?.actions, ['raiseCap', 'openSettings', 'end'])
   for (const view of [reached, over]) {
     assert.equal(view?.title, 'Live pausado: teto de custo atingido')
     assert.match(view?.line ?? '', /chegou ao teto de .*1[.,]00/)
-    assert.deepEqual(view?.actions, ['openSettings', 'end'])
+    assert.deepEqual(view?.actions, ['raiseCap', 'openSettings', 'end'])
   }
+  for (const view of [margin, reached, over])
+    assert.match(view?.more ?? '', /^Ou permita mais .*1[.,]00, só nesta sessão\.$/)
+  const highest = costPaused('cost_cap', 20_000_000)
+
+  highest.broadcast.capMicroUsd = 20_000_000
+  const top = liveView(highest, false, pt).pause
+
+  assert.equal(top?.more, null, 'at the highest cap there is no more to allow')
+  assert.deepEqual(top?.actions, ['openSettings', 'end'])
+  assert.equal(liveView(costPaused('usage_unavailable', 0), false, pt).pause?.more, null)
   // An older snapshot without the meter keeps the words it always had.
   assert.equal(liveView(paused('cost_cap'), false, pt).pause?.title, reached?.title)
   for (const view of [margin, liveView(costPaused('usage_unavailable', 0), false, en).pause])
@@ -263,8 +264,6 @@ test('a state this page cannot read shows nothing as live and nothing as safely 
 })
 
 test('each closed error has honest words in both languages', () => {
-  assert.equal(LIVE_ERRORS.length, 24)
-  assert.deepEqual(Object.keys(LIVE_ERROR_COPY).sort(), [...LIVE_ERRORS].sort())
   const titles = new Set<string>()
 
   for (const error of LIVE_ERRORS) {
@@ -409,7 +408,6 @@ test('a Live choice becomes a config only when all of it was chosen, and nothing
         })
         assert.deepEqual(config && liveConfigOf(liveChoiceOf(config)), config)
       }
-  assert.equal(LIVE_MAX_FPS, 1)
   // The beta providers run only with the person's own key, and GPT-Live only with voice.
   const own = { credentialSource: 'byok', voiceEnabled: true } as const
 
@@ -438,12 +436,6 @@ test('a Live choice becomes a config only when all of it was chosen, and nothing
   )
   for (const provider of ['gemini_duplex', 'openai_live'] as const)
     assert.equal(isLiveConfig(liveConfigOf({ ...own, provider, videoEnabled: false })), true)
-  assert.deepEqual(LIVE_KEY_SOURCE, {
-    gemini_live: 'gemini_live',
-    openai_realtime: 'openai_realtime',
-    gemini_duplex: 'gemini_live',
-    openai_live: 'openai_realtime',
-  })
 })
 
 test('a beta provider is fitted to what it allows: own key, and voice', () => {

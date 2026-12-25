@@ -10,7 +10,7 @@ import { setupAutopilotAudit } from './autopilot-audit'
 import { markNoticesRead } from './autopilot-guards'
 import { answerAutopilotReview } from './autopilot-review'
 import { listScheduleEvents } from './autopilot-schedule-events'
-import { claimDueAutopilotSchedule } from './autopilot-scheduler'
+import { claimDueAutopilotSchedule } from './autopilot-scheduler-store'
 import {
   autopilotSettings,
   finishScheduledClaim,
@@ -55,7 +55,6 @@ async function round(at: Date, scanned = true) {
     now: at,
     nextScanAt: at,
     scansDay: at.toISOString().slice(0, 10),
-    nextScansToday: 1,
     consumedBudget: scanned,
     scanned,
     ...(scanned ? {} : { skipReason: 'quiet_hours' as const }),

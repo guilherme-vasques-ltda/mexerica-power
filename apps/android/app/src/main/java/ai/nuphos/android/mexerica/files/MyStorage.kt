@@ -123,9 +123,10 @@ fun refusalText(failure: Throwable): String? {
 
 private const val MAX_REFUSAL = 300
 
-/** Where a file can be sent: an open folder of the Bot's own, never the trash, only with write access. */
-fun canUpload(place: String?, canWrite: Boolean): Boolean {
+/** Where a file can be sent: an open folder of the Bot's own, or any of the [drive]; never the trash, only with write access. */
+fun canUpload(place: String?, canWrite: Boolean, drive: Boolean = false): Boolean {
     if (place == null || !canWrite) return false
+    if (drive) return true
     val parts = place.split('/')
     if (parts.any { it.isEmpty() } || parts.first() !in BOT_FOLDERS) return false
     return parts.size == 1 || parts[0] == "gerados"

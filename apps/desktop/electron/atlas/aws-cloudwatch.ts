@@ -1,58 +1,15 @@
 import { appendQuery, call } from './client'
 
-export type AwsCloudWatchAlarm = {
-  name: string
-  arn: string
-  region: string
-  kind: 'metric' | 'composite'
-  state: string
-  stateReason: string | null
-  stateUpdatedAt: string | null
-  metricName: string | null
-  namespace: string | null
-  statistic: string | null
-  comparisonOperator: string | null
-  threshold: number | null
-  evaluationPeriods: number | null
-  periodSec: number | null
-  actionsEnabled: boolean
-  description: string | null
-  dimensions: Record<string, string>
-}
+import type {
+  AwsCloudWatchAlarm,
+  AwsCloudWatchAlarmHistoryItem,
+  AwsCloudWatchMetric,
+  AwsCloudWatchMetricData,
+  AwsCloudWatchMetricListing,
+  AwsCloudWatchMetricQuery,
+} from '../../shared/types/aws-observability.ts'
 
-export type AwsCloudWatchMetric = {
-  namespace: string
-  name: string
-  dimensions: Record<string, string>
-}
-
-export type AwsCloudWatchMetricListing = {
-  metrics: AwsCloudWatchMetric[]
-  truncated: boolean
-}
-
-export type AwsCloudWatchMetricData = {
-  stat: string
-  unit: string
-  periodSec: number
-  startTime: string
-  endTime: string
-  datapoints: { timestamp: string; value: number | null }[]
-}
-
-export type AwsCloudWatchMetricQuery = {
-  namespace: string
-  metricName: string
-  dimensions: Record<string, string>
-  stat: 'Average' | 'Sum' | 'Maximum' | 'Minimum'
-  rangeMinutes?: number
-}
-
-export type AwsCloudWatchAlarmHistoryItem = {
-  timestamp: string | null
-  type: string | null
-  summary: string
-}
+export type { AwsCloudWatchMetricQuery } from '../../shared/types/aws-observability.ts'
 
 export async function listAwsCloudWatchMetrics(
   teamId: string,

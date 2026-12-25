@@ -31,8 +31,7 @@ export function GitlabView({
   const setNav = onNavChange
   const { isActive } = useWorkspaceTab()
 
-  // "Connect GitLab" stays available across the GitLab views (you can bind more
-  // instances); published to the shared toolbar instead of an App-level branch.
+  // "Connect GitLab" stays available across the GitLab views (you can bind more instances).
   useToolbarPrimaryAction(isActive ? 'Connect GitLab' : null, onConnectGitlab)
   // Reset to root when the team switches inside the same tab — the nav may
   // reference a binding that belongs to the previous team.
