@@ -25,3 +25,13 @@ test('a locked or sleeping Mac counts as away until both are over', () => {
   power.emit('lock-screen')
   assert.equal(changes, 4)
 })
+
+test('handing the Mac to another user counts as away until the person is back', () => {
+  const power = new EventEmitter()
+  const screen = watchScreenAway(power as never, () => {})
+
+  power.emit('user-did-resign-active')
+  assert.equal(screen.away(), true)
+  power.emit('user-did-become-active')
+  assert.equal(screen.away(), false)
+})
