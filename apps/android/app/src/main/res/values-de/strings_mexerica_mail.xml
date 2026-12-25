@@ -75,9 +75,13 @@
     <string name="mexerica_mail_filter_week">Letzte 7 Tage</string>
     <string name="mexerica_mail_filters">Suchfilter</string>
     <string name="mexerica_mail_folder_archive">Archiv</string>
+    <string name="mexerica_mail_folder_collapse">%1$s zuklappen</string>
+    <string name="mexerica_mail_folder_expand">%1$s aufklappen</string>
     <string name="mexerica_mail_folder_sent">Gesendet</string>
     <string name="mexerica_mail_folder_trash">Papierkorb</string>
     <string name="mexerica_mail_folders">E-Mail-Ordner</string>
+    <string name="mexerica_mail_folders_all">Alle Ordner anzeigen</string>
+    <string name="mexerica_mail_folders_fewer">Weniger Ordner anzeigen</string>
     <string name="mexerica_mail_forward">Weiterleiten</string>
     <string name="mexerica_mail_forwarded">Weitergeleitete Nachricht</string>
     <string name="mexerica_mail_from">Von</string>
@@ -92,6 +96,7 @@
     <string name="mexerica_mail_intro">Lies und beantworte deine E-Mails in Mexerica. Es wird nichts gesendet, bis du es bestätigst.</string>
     <string name="mexerica_mail_invalid_address">Eine der Adressen ist ungültig.</string>
     <string name="mexerica_mail_left_out">Diese Dateien haben nicht hineingepasst und fehlen: %1$s</string>
+    <string name="mexerica_mail_load_failed">E-Mail wurde nicht geladen.</string>
     <string name="mexerica_mail_load_older">Ältere Nachrichten laden</string>
     <string name="mexerica_mail_loading">Laden…</string>
     <string name="mexerica_mail_mark_read">Als gelesen markieren</string>
@@ -106,6 +111,7 @@
     <string name="mexerica_mail_no_recipient">Noch kein Empfänger</string>
     <string name="mexerica_mail_no_sent_copy">Im Ordner „Gesendet“ konnte keine Kopie gespeichert werden</string>
     <string name="mexerica_mail_no_subject">(kein Betreff)</string>
+    <string name="mexerica_mail_not_offered">Dieser Server hat keine E-Mail-Funktion.</string>
     <string name="mexerica_mail_older_failed">Ältere Nachrichten konnten nicht geladen werden</string>
     <string name="mexerica_mail_open_connectors">Konnektoren öffnen</string>
     <string name="mexerica_mail_open_draft_failed">Entwurf konnte nicht geöffnet werden</string>

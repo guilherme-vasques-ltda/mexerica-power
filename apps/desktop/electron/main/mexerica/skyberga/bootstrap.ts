@@ -341,12 +341,8 @@ export function startSkyberga({ stopLive }: { stopLive?: () => void } = {}) {
     locked: () => Boolean(controller.grant()),
     request: live.request,
     connectionChanged: () => {
-      if (state.source && !active()) {
-        stop()
-
-        return
-      }
-      if (connected()) runtime.reconnect()
+      if (state.source && !active()) stop()
+      else if (connected()) runtime.reconnect()
       else runtime.disconnect()
     },
   })

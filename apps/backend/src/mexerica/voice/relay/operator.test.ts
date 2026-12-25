@@ -833,6 +833,24 @@ describe('a call from the car', () => {
     expect(h.answers).toEqual([])
   })
 
+  test.each(CARS)('%s: a yes creates what the person asked for in the call, once', async (car) => {
+    const own: Ask = { ...READ, title: 'create an automation', own: true }
+    const h = harness({ car, cards: [own], proposal: allow('unclear') })
+
+    await h.announce('Berga: create an automation.')
+    expect(h.appCards).toEqual([{ id: 'card-1', canAllowByVoice: true }])
+    expect(h.told[0]?.text).toContain('Then ask yes or no')
+    expect(h.told[0]?.text).toContain('Request card-1: the person asked to: ')
+    expect(h.told[0]?.text).toContain('no approval of a Bot')
+    expect(h.told[0]?.text).not.toContain('Approval card')
+    expect(h.told[0]?.text).not.toContain('tapping Approve')
+    await h.say('acho que sim')
+    expect(h.answers).toEqual([])
+    await h.say('sim')
+    await h.say('sim')
+    expect(h.answers).toEqual([['wait-1', 'yes']])
+  })
+
   test.each(CARS)('%s: a spoken no refuses it, also before the end of the reading', async (car) => {
     const read = harness({ car, proposal: allow('no') })
 

@@ -1,6 +1,6 @@
 import type { Pace } from '../voice-tuning'
 import type { CallAudio } from './call-audio'
-import type { AppSocket, CallSummary, EndReason } from './protocol'
+import type { AppMessage, AppSocket, CallSummary, EndReason } from './protocol'
 import type { CallWatch, Upstream, UpstreamListener } from './upstream/types'
 
 export type RelayCallOptions = {
@@ -19,6 +19,8 @@ export type RelayCallOptions = {
   shuttingDown: () => boolean
   /** A button for the yes or no being read; without it the app may not send one. */
   answer?: (card: string, allow: boolean) => void
+  /** What the iPhone answers about an automation by place; without it the app may not send it. */
+  place?: (message: Extract<AppMessage, { type: 'place' | 'place_created' }>) => boolean
   /** Whether consent, the account and the sign-in still hold; false or a failure ends the call. */
   allowed?: () => Promise<boolean>
   watch?: CallWatch

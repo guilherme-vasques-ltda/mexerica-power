@@ -8,6 +8,8 @@ import type { AgentTrigger } from '../../api/agent-trigger-types.ts'
 mock.module('../../api.ts', { namedExports: { api: {} } })
 const { anomalyReasonLabel, calendarOccurrences, calendarQuery, occurrenceLabel } =
   await import('./calendarData.ts')
+const { groupUpcoming } = await import('./upcoming.ts')
+const { calendarDetail } = await import('./calendarDetail.ts')
 
 const trigger: AgentTrigger = {
   id: 'daily',
@@ -23,6 +25,74 @@ const trigger: AgentTrigger = {
   createdAt: '2026-11-12T10:00:00Z',
   updatedAt: '2026-11-12T10:00:00Z',
 }
+
+test('upcoming groups only remaining executions, keeping the next occurrence and its details', () => {
+  const now = new Date('2026-12-01T14:55:00Z')
+  const active = { ...trigger, cronExpression: '*/5 * * * *', lastFiredAt: now.toISOString() }
+  const paused = { ...active, id: 'paused', enabled: false }
+  const missed = { ...trigger, id: 'missed', missedRunAt: '2026-12-01T05:30:00Z' }
+  const end = new Date('2026-12-01T15:11:00Z')
+  const rows = calendarOccurrences([active, paused, missed], new Date('2026-12-01'), end, now)
+  const groups = groupUpcoming(rows, now)
+
+  assert.equal(groups.length, 1)
+  assert.equal(groups[0].count, 3)
+  assert.equal(groups[0].row.start.toISOString(), '2026-12-01T15:00:00.000Z')
+  assert.ok(rows.includes(groups[0].row), 'keeps the event opened by the existing details view')
+  assert.equal(groupUpcoming(rows, end).length, 0)
+})
+
+test('open automation details outlast a projected run, but not deletion of the automation', () => {
+  const day = new Date('2026-12-01T00:00:00Z')
+  const end = new Date('2026-12-02T00:00:00Z')
+  const [opened] = calendarOccurrences([trigger], day, end, day)
+  const afterRun = calendarOccurrences([trigger], day, end, new Date('2026-12-01T06:00:00Z'))
+  const days = new Map([['2026-12-01', afterRun]])
+
+  assert.equal(afterRun.length, 0)
+  const later = new Date('2026-12-01T06:00:00Z')
+
+  assert.deepEqual(calendarDetail(days, [trigger], opened, later), opened)
+  assert.equal(calendarDetail(days, [], opened, later), undefined)
+  assert.equal(calendarDetail(days, [trigger], undefined, later), undefined)
+})
+
+test('rescheduling closes stale details before or after the original run', () => {
+  const day = new Date('2026-12-01T00:00:00Z')
+  const end = new Date('2026-12-02T00:00:00Z')
+  const daily = { ...trigger, cronExpression: '0 21 * * *', timeZone: 'UTC' }
+  const rescheduled = { ...daily, cronExpression: '0 22 * * *' }
+  const [opened] = calendarOccurrences([daily], day, end, day)
+
+  for (const now of [day, new Date('2026-12-01T21:01:00Z')]) {
+    const rows = calendarOccurrences([rescheduled], day, end, now)
+
+    assert.equal(rows[0].start.toISOString(), '2026-12-01T22:00:00.000Z')
+    assert.equal(
+      calendarDetail(new Map([['2026-12-01', rows]]), [rescheduled], opened, now),
+      undefined,
+    )
+  }
+})
+
+test('pausing updates the grid detail and closes it in the upcoming list', () => {
+  const day = new Date('2026-12-01T00:00:00Z')
+  const end = new Date('2026-12-02T00:00:00Z')
+  const [opened] = calendarOccurrences([trigger], day, end, day)
+  const paused = { ...trigger, enabled: false }
+  const rows = calendarOccurrences([paused], day, end, day)
+  const upcoming = groupUpcoming(rows, day).map(({ row }) => row)
+
+  assert.equal(
+    calendarDetail(new Map([['2026-12-01', rows]]), [paused], opened, day)?.status,
+    'paused',
+  )
+  assert.equal(
+    calendarDetail(new Map([['2026-12-01', upcoming]]), [paused], opened, day),
+    undefined,
+  )
+  assert.equal(calendarDetail(new Map(), [paused], opened, end), undefined)
+})
 
 test('uses the stored cron zone while rendering the instant on the viewer’s day', () => {
   const start = new Date('2026-12-01T00:00:00Z')

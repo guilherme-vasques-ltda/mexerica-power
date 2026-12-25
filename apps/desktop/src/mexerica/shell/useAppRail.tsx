@@ -17,7 +17,7 @@ import { useDriveBrowser } from '../drive/browser'
 import { DRIVE_BROWSER } from '../drive/contract'
 import { usePersonalNotesEnabled } from '../personal-notes/client'
 import { MAIL_PAGE } from '../mail/page'
-import { useMailState } from '../mail/queries'
+import { useMailEntry } from '../mail/use-mail-entry'
 import { PERSONAL_NOTES_PAGE } from '../personal-notes/contract'
 import { usePersonalPeopleEnabled } from '../personal-people/client'
 import { PERSONAL_PEOPLE_PAGE } from '../personal-people/contract'
@@ -99,7 +99,7 @@ export function useAppRail(props: RailSidebarProps, context: RailContext) {
   const userId = useCurrentUser()?.id ?? ''
   const { available: driveAvailable } = useDriveBrowser(teamId ?? '', userId)
   const resourceMonitor = useMonitorOffer(teamId ? userId : '')
-  const mail = useMailState({ teamId: teamId ?? '', userId })
+  const mail = useMailEntry({ teamId: teamId ?? '', userId })
   const personalTasks = usePersonalTasksEnabled(teamId, userId)
   const peopleEnabled = usePersonalPeopleEnabled(teamId ?? '', userId)
   const notesEnabled = usePersonalNotesEnabled(teamId ?? '', userId)
@@ -176,8 +176,8 @@ export function useAppRail(props: RailSidebarProps, context: RailContext) {
           : undefined
       }
       mail={
-        teamId && mail.data
-          ? { active: active === MAIL_PAGE, onOpen: () => onSelect(MAIL_PAGE) }
+        teamId && mail
+          ? { ...mail, active: active === MAIL_PAGE, onOpen: () => onSelect(MAIL_PAGE) }
           : undefined
       }
       resourceMonitor={
