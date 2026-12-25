@@ -15,6 +15,7 @@ import { fields } from './settings-wire.ts'
 import type { SessionOwner } from './session-controller.ts'
 import type { createBotInk } from './bot-ink.ts'
 import type { SkybergaStepWork } from './step-work.ts'
+import type { ShowResult } from './result-delivery.ts'
 import { readWorkSteps } from './work-step.ts'
 
 export type Binding = SessionOwner & { teamId: string }
@@ -40,6 +41,7 @@ type Options = {
   current: (grant: SkybergaGrant) => boolean
   ink?: ReturnType<typeof createBotInk>
   steps?: SkybergaStepWork
+  showResult?: ShowResult
   liveMint?: (grant: unknown, config: unknown, claim: boolean, streamId: unknown) => boolean
   voiceVault?: (
     op: 'live-voice-vault-claim' | 'live-voice-vault-status',
@@ -96,6 +98,7 @@ export function desktopRequest(options: Options) {
           cloudConsent: options.cloudConsent(),
           // `recipients`: a message only goes to who the Bot named. The server asks for both.
           ...(options.steps && { steps: true, recipients: true }),
+          ...(options.steps && options.showResult && { stepResult: 1 }),
           ...(options.ink && { contractVersion: '1.5', inkEnabled: options.ink.supported(grant) }),
         }
       case 'steps': {
@@ -112,7 +115,31 @@ export function desktopRequest(options: Options) {
         )
           return null
 
-        return options.steps.start(grant, body.turnId, body.work, steps, body.asked)
+        const messageId =
+          body.stepResult === 1 && isTurnId(body.messageId) ? body.messageId : undefined
+
+        return options.steps.start(grant, body.turnId, body.work, steps, body.asked, messageId)
+      }
+      case 'steps-result': {
+        const { turnId, messageId, work } = body
+
+        if (
+          !options.steps ||
+          !options.showResult ||
+          !fields(
+            body,
+            ['method', 'op', 'owner', 'teamId', 'turnId', 'grant', 'messageId', 'work'],
+            false,
+          ) ||
+          !isSkybergaGrant(body.grant) ||
+          !sameGrant(grant, body.grant) ||
+          !isTurnId(turnId) ||
+          !isTurnId(messageId) ||
+          !isTurnId(work)
+        )
+          return null
+
+        return options.showResult({ grant, turnId, messageId, work }, options.steps)
       }
       // The grant changes at each pause, so the work itself is what is asked for.
       case 'steps-wait': {
@@ -215,11 +242,14 @@ export async function cloudRequest(
   connected: boolean,
   body?: string,
   signal?: AbortSignal,
+  resultFor?: string,
 ) {
   const auth = authSession.context()
 
   if (!auth.token || auth.userId !== b.userId || !connected) throw new Error('Offline')
   const query = new URLSearchParams({ conversationId: b.conversationId, deviceId: b.deviceId })
+
+  if (resultFor) query.set('resultFor', resultFor)
   const endpoint = body ? 'decide' : 'status?' + query.toString()
   const url = auth.api + '/teams/' + encodeURIComponent(b.teamId) + '/skyberga/' + endpoint
 

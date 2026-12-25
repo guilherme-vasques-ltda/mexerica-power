@@ -176,12 +176,19 @@ Regras:
 - **Parar** fica sempre na barra, ao lado de Pausar ou Continuar, em todos os estados com sessão viva.
   Mesmo lugar, mesmo tamanho (30 pt de altura), quadrado `status.danger` + “Parar”. Um clique para
   tudo, sem confirmação. **[congelada]**
-- **Continuar** aparece no lugar de Pausar e só vale 500 ms depois de poder ser usado, num clique novo: o
-  segundo clique de um clique duplo e a tecla mantida apertada não contam. Pausar e Parar valem na hora.
+- **Continuar** aparece no lugar de Pausar e vale 500 ms depois de poder ser usado. Cliques seguidos
+  que começaram em Pausar nunca continuam: depois de um instante sem clicar, um clique novo vale. A
+  tecla mantida apertada não conta. Pausar vale na hora, menos no segundo clique de um clique duplo
+  em Continuar.
 - **`Esc` `Esc`** (duas vezes em 400 ms) para tudo de qualquer app. É fixo, não configurável.
 - **Retomar** só existe em `paused_human`, como botão primário dentro do aviso. O Skyberga **nunca**
   retoma sozinho: nem por tempo, nem quando o mouse para, nem ao soltar o atalho de apontar.
   **[congelada]**
+- **Pausando…** aparece até o trabalho no Chrome responder que parou; só então a barra diz
+  **Pausado**. Sem confirmação em 3 s, ou com recusa, a barra se abre com “Preciso de você” e “Não
+  consegui confirmar que parei no Chrome. Confira lá.” Se a confirmação chegar depois, volta a
+  **Pausado**. A pausa se renova a cada 20 s: uma renovação que acha trabalho no Chrome, ou três
+  seguidas sem resposta, também tira o **Pausado**. Continuar e Parar seguem disponíveis nos três casos.
 - Ao clicar em Retomar, o subtítulo vira **Retomando…** e a execução só é rearmada quando o
   ponteiro sai do HUD, ou depois de 600 ms parado. Esse intervalo impede que o próprio clique em
   Retomar seja lido como takeover. O teclado continua pausando na hora.
@@ -270,6 +277,8 @@ Enquanto o cartão espera, o overlay mostra o anel de pré-clique **parado** no 
 - **Sem foco:** borda `line.control`, botões sem dica de tecla, e a nota “`⌃⇧Espaço` traz o foco.
   Sem foco, Enter não aprova.” O clique do mouse funciona sem foco: em
   Recusar, na hora; em Aprovar, 500 ms depois de o cartão aparecer.
+- O lugar das dicas de tecla e da nota fica sempre reservado: ganhar ou perder foco não move nem
+  redimensiona nenhum botão.
 - **Em foco** (clique no cartão ou `⌃⇧Espaço`): borda de 2 px em `action.primary`, subtítulo
   “Cartão em foco. Enter aprova, Esc recusa.”, e os botões ganham `↵` e `esc`.
 - O foco pousa no **contêiner do cartão**, não em um botão.

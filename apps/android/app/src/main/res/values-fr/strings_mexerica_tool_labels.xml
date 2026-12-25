@@ -32,4 +32,15 @@
     <string name="mexerica_tool_linear_link_pr">Lier une pull request à Linear</string>
     <string name="mexerica_tool_linear_relate_issues">Relier des issues Linear</string>
     <string name="mexerica_tool_linear_link_conversation">Lier l’issue Linear à la conversation</string>
+    <string name="mexerica_tool_todoist_projects">Voir les projets Todoist</string>
+    <string name="mexerica_tool_todoist_sections">Voir les sections Todoist</string>
+    <string name="mexerica_tool_todoist_tasks">Lire les tâches Todoist</string>
+    <string name="mexerica_tool_todoist_task">Lire une tâche Todoist</string>
+    <string name="mexerica_tool_todoist_completed">Voir les tâches Todoist terminées</string>
+    <string name="mexerica_tool_todoist_create_task">Créer une tâche Todoist</string>
+    <string name="mexerica_tool_todoist_edit_task">Modifier une tâche Todoist</string>
+    <string name="mexerica_tool_todoist_complete_task">Terminer une tâche Todoist</string>
+    <string name="mexerica_tool_todoist_reopen_task">Rouvrir une tâche Todoist</string>
+    <string name="mexerica_tool_todoist_move_task">Déplacer une tâche Todoist</string>
+    <string name="mexerica_tool_todoist_delete_task">Supprimer une tâche Todoist</string>
 </resources>

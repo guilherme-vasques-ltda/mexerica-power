@@ -52,6 +52,7 @@ import { imagesPreloadApi } from './images-preload'
 import { publicBotsPreloadApi } from './public-bots-preload'
 import { researchPreloadApi } from './research-preload'
 import { markUnreadPreloadApi } from './mark-unread-preload'
+import { compactPreloadApi } from './compact-preload'
 import { rewindPreloadApi } from './rewind-preload'
 import { searchPreloadApi } from './search-preload'
 import { sessionRecentsPreloadApi } from './session-recents-preload'
@@ -179,6 +180,8 @@ export function mexericaPreloadApi(subscribeDeepLink: Subscribe) {
       subscribeDeepLink('deep-link:official-mcp', cb),
     onGoogleCalendarDeepLink: (cb: (payload: unknown) => void) =>
       subscribeDeepLink('deep-link:google-calendar', cb),
+    onTodoistDeepLink: (cb: (payload: unknown) => void) =>
+      subscribeDeepLink('deep-link:todoist', cb),
     onGoogleCalendarAgentDeepLink: (cb: (payload: unknown) => void) =>
       subscribeDeepLink('deep-link:google-calendar-agent', cb),
     atlasConnectionNames: (target: ConnectionNameTarget) =>
@@ -382,6 +385,7 @@ export function mexericaPreloadApi(subscribeDeepLink: Subscribe) {
     ...mcpCallAuditPreloadApi,
     ...publicBotsPreloadApi,
     ...connectedAppsPreloadApi,
+    ...compactPreloadApi,
     ...rewindPreloadApi,
     ...markUnreadPreloadApi,
     mexericaTaskPlan: (...args: PlanArgs) => ipcRenderer.invoke('agent:mexericaTaskPlan', ...args),

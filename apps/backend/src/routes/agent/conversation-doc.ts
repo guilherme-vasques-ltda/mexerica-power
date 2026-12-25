@@ -19,6 +19,7 @@ export function serializeConversationDoc(
     runtimeOperation: _runtimeOperation,
     mexericaTaskPlan: _mexericaTaskPlan,
     mexericaChromeAsks: _mexericaChromeAsks,
+    mexericaChromeStops: _mexericaChromeStops,
     // Sent to the owner as `rewinds` (mexerica/rewind/view.ts).
     mexericaRewinds: _mexericaRewinds,
     mexericaRewoundAt: _mexericaRewoundAt,

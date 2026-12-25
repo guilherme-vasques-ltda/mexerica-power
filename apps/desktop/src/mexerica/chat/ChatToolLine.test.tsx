@@ -97,6 +97,31 @@ test('a single call is one line, its approval says what it does, and no raw inpu
   }
 })
 
+test('the card to delete a Todoist task shows its whole name and a short button', async () => {
+  const title = `Delete the task “${'Comprar café e pão '.repeat(12)}” for good, with its subtasks`
+  const part = {
+    ...waiting,
+    toolName: 'todoist_delete_task',
+    input: { title },
+  } as unknown as ToolPart
+  const view = await render(() => (
+    <AuthorizationActionContext.Provider
+      value={{ activeToolCallId: 'call', readOnly: false, decide: () => {} }}
+    >
+      <ToolPartView part={part} now={0} initiallyOpen />
+    </AuthorizationActionContext.Provider>
+  ))
+
+  try {
+    assert.ok([...view.container.querySelectorAll('p')].some((p) => p.textContent === title))
+    const buttons = [...view.container.querySelectorAll('button')].map((b) => b.textContent ?? '')
+
+    assert.ok(buttons.includes('Approve: delete a Todoist task'), buttons.join(' | '))
+  } finally {
+    await view.close()
+  }
+})
+
 test('a created task reads as one line with a way to open it, never as JSON', async () => {
   const part = {
     type: 'tool',

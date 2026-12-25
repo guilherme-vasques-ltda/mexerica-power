@@ -23,6 +23,8 @@ export type BarView = {
   detail: string | null
   /** What Continue also puts back on the air. */
   back: string | null
+  /** What may still be going on during a pause, and where to look. */
+  warning: string | null
   /** The last thing said, while Live is on the air. */
   said: { who: 'user' | 'model'; text: string } | null
   /** What Live is sending right now. */
@@ -41,6 +43,7 @@ export const NO_ACTIVITY: BarUpdate = {
   hold: false,
   missed: false,
   ending: null,
+  halt: 'stopped',
   notch: null,
   home: true,
 }
@@ -95,9 +98,12 @@ type Part = Pick<BarView, 'mascot' | 'tone' | 'title'> & Partial<BarView>
 
 function pausedPart(
   snapshot: Extract<SessionSnapshot, { state: 'paused_human' }>,
-  { live }: BarInput,
+  { live, update = NO_ACTIVITY }: BarInput,
   say: (key: SkyKey) => string,
 ): Part {
+  const { halt } = update
+  const unsure = halt === 'unconfirmed'
+  const stopped = unsure || halt === 'stopped'
   const { pauseReason } = snapshot
   const back = live?.view.pause?.comesBack
   const secure = pauseReason === 'secureInput'
@@ -105,23 +111,26 @@ function pausedPart(
   const unanswered = pauseReason === 'approvalExpired'
 
   return {
-    mascot: secure ? 'precisa-resposta' : 'dormindo',
-    tone: secure ? 'attention' : 'warning',
-    title: say(secure ? 'I need you' : 'Paused'),
+    mascot: secure || unsure ? 'precisa-resposta' : stopped ? 'dormindo' : 'livre',
+    tone: secure || unsure ? 'attention' : 'warning',
+    title: say(secure || unsure ? 'I need you' : stopped ? 'Paused' : 'Pausing…'),
     // What comes back already says that Continue goes on, so it takes the place of that line.
     detail:
-      back && !secure && !lost && !unanswered
+      !secure && !lost && !unanswered && (back || unsure || !stopped)
         ? null
         : say(
             secure
               ? 'Leave the password field, then choose Continue.'
               : lost
-                ? 'I stopped to be safe. Continue comes back when I can go on.'
+                ? halt === 'stopped'
+                  ? 'I stopped to be safe. Continue comes back when I can go on.'
+                  : 'Continue comes back when I can go on.'
                 : unanswered
-                  ? 'The time to answer ran out, so I stopped. That step was not done. Choose Continue, then ask me again.'
+                  ? 'The time to answer ran out. That step was not done. Choose Continue, then ask me again.'
                   : 'I stopped. Choose Continue when you want me back.',
           ),
     back: back ? say(COMES_BACK[back]) : null,
+    warning: unsure ? say('I could not confirm that I stopped in Chrome. Check it there.') : null,
     action: 'resume',
   }
 }
@@ -222,6 +231,7 @@ export function barView(input: BarInput): BarView {
     running: false,
     detail: null,
     back: null,
+    warning: null,
     action: 'pause',
     end: 'stop',
     ...part,
@@ -249,7 +259,9 @@ export function barView(input: BarInput): BarView {
       snapshot?.state === 'confirming_crop' ||
       snapshot?.state === 'error' ||
       (snapshot?.state === 'paused_human' &&
-        (snapshot.pauseReason === 'secureInput' || snapshot.pauseReason === 'approvalExpired')) ||
+        (snapshot.pauseReason === 'secureInput' ||
+          snapshot.pauseReason === 'approvalExpired' ||
+          update.halt === 'unconfirmed')) ||
       liveNeedsPerson(live, snapshot),
   }
 }

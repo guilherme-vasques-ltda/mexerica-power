@@ -4,7 +4,7 @@ import { mock, test } from 'node:test'
 import { setImmediate as next } from 'node:timers/promises'
 
 import { createHold } from './hold.ts'
-import { HOST_IPC } from './host-wire.ts'
+import { BAR_IPC, HOST_IPC } from './host-wire.ts'
 import type { Hold } from './hold.ts'
 import type { SkybergaGrant } from '../../../../../../packages/skyberga/src/v1.3.ts'
 
@@ -31,7 +31,12 @@ function rig() {
     35,
     250,
   )
-  const frame = { url: 'app://./local-runtime/skyberga-hud.html' }
+  const sent: unknown[][] = []
+  const frame = {
+    url: 'app://./local-runtime/skyberga-hud.html',
+    send: (...args: unknown[]) => sent.push(args),
+  }
+  const outside = { halt: 'running', changed: () => {} }
   const chat = { url: 'app://./index.html', send: () => assert.fail('not a chat request') }
   const hud = { mainFrame: frame, isDestroyed: () => false }
   const source = { mainFrame: chat, isDestroyed: () => false }
@@ -62,6 +67,14 @@ function rig() {
     work: {
       activity: () => ({ step: null, needs: null, hold: false, missed: false }),
       onActivity: () => () => {},
+      halt: () => outside.halt,
+      onHaltChange(listener: () => void) {
+        outside.changed = listener
+
+        return () => {
+          outside.changed = () => {}
+        }
+      },
     },
     ink: { subscribe: () => () => {} },
     hold,
@@ -97,9 +110,28 @@ function rig() {
     condition,
     request,
     paint,
+    sent,
+    outside,
     dispose,
   }
 }
+
+test('the bar hears of each change in whether the work outside stopped', async () => {
+  const r = rig()
+
+  for (const halt of ['stopping', 'unconfirmed', 'stopped']) {
+    r.outside.halt = halt
+    r.outside.changed()
+    const [channel, value] = r.sent.at(-1)!
+
+    assert.equal(channel, BAR_IPC)
+    assert.equal((value as { halt: string }).halt, halt)
+    assert.equal(((await r.request({ type: 'barState' })) as { halt: string }).halt, halt)
+  }
+  r.dispose()
+  r.outside.changed()
+  assert.equal(r.sent.length, 3, 'a closed panel hears no more')
+})
 
 test('the bound HUD alone can report the button or cancel, not a subframe or the conversation', async () => {
   const r = rig()

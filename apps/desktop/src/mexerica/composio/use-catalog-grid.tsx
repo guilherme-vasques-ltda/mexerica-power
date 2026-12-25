@@ -10,10 +10,13 @@ import { credentialsFor } from '../../views/settings/personalAccounts'
 import { nameOf } from '../../views/settings/personalCredentials'
 import { hiddenNatives, useNativeNotReady } from '../native-readiness'
 import { useAgendasCard } from '../agendas/use-agendas-card'
+import { useMintlifySearchCard } from '../mintlify-search/use-mintlify-search-card'
 import { useCalendly } from '../calendly/use-calendly'
 import { useOfficialMcpCards } from '../official-mcp/use-official-mcp-cards'
 import { useBoxAccountsCard } from '../box-accounts/use-box-accounts-card'
 import { useOttoCard } from '../otto/use-otto-card'
+import { TodoistMark } from '../todoist/TodoistLogo'
+import { useTodoistCard } from '../todoist/use-todoist-card'
 
 import { catalogCardState } from './catalog-card'
 import { catalogFeed, remoteQuery } from './catalog-feed'
@@ -41,6 +44,7 @@ import { ownAccounts } from './browse-card'
 import { useCardView } from './use-card-view'
 import { useTeamConnections } from './use-team-connections'
 
+import type { BotAccessChoice } from '../../../shared/mexerica/bot-access'
 import type { CardView, WithAccounts } from './browse-card'
 import type { CardOrigin } from './card-source'
 import type { PluginCategoryId } from './catalog-categories'
@@ -106,12 +110,15 @@ export function useCatalogGrid({
   const boxAccounts = useBoxAccountsCard(teamId, matches)
   const official = useOfficialMcpCards(teamId, matches, otto.offered ? ['otto'] : [], query !== '')
   const agendas = useAgendasCard(teamId, matches)
+  const todoist = useTodoistCard(teamId, matches)
+  const mintlify = useMintlifySearchCard(caps, rows, matches)
   const calendly = useCalendly(teamId).data
   const nativeKeys = new Set(catalog.flatMap(({ items }) => items.map(({ key }) => key as string)))
   const offered = new Set([
     ...nativeKeys,
     ...official.providers.filter(({ available }) => available).map(({ id }) => id),
     ...(agendas.state && calendly?.available ? ['calendly'] : []),
+    ...(todoist.offered ? ['todoist'] : []),
   ])
   const unready = hiddenNatives(useNativeNotReady(), new Set(rows.map((row) => row.provider)))
   // An official connector stands for its service even where the older native card cannot connect.
@@ -199,8 +206,12 @@ export function useCatalogGrid({
   const feed = catalogFeed({ source, services, ...tabs, order, picked })
 
   const accountsOf = (slug: string) => connections.filter(({ toolkit }) => toolkit === slug)
-  const connect = (slug: string, authState: CatalogAuthState) =>
-    start.mutate({ toolkit: slug, ...(authState === 'personal_key' ? { key: true as const } : {}) })
+  const connect = (slug: string, authState: CatalogAuthState, bots?: BotAccessChoice) =>
+    start.mutate({
+      toolkit: slug,
+      ...(authState === 'personal_key' ? { key: true as const } : {}),
+      ...(bots ? { bots } : {}),
+    })
   /** A click only opens the service's page; connecting is asked for there. */
   const open = (service: Pick<Service, 'slug' | 'name' | 'authState'>) =>
     setDetail({ slug: service.slug, name: service.name, key: service.authState === 'personal_key' })
@@ -272,6 +283,22 @@ export function useCatalogGrid({
 
     return true
   }
+  const ownSuggestions: ExtraSuggestion[] =
+    terms.length > 0 && todoist.shown
+      ? [
+          {
+            key: 'mexerica-todoist',
+            name: 'Todoist',
+            logo: <TodoistMark size={16} />,
+            subtitle: t('Mexerica Native'),
+            status:
+              todoist.state?.bots || todoist.state?.sync.account || summary('todoist', null)
+                ? t('Connected')
+                : t('Connect'),
+            pick: () => todoist.setOpen(true),
+          },
+        ]
+      : []
   const suggestions = (terms.length > 0 ? services.slice(0, SUGGESTION_LIMIT) : []).map(
     (service): ExtraSuggestion => ({
       key: `plugins-${service.slug}`,
@@ -322,8 +349,17 @@ export function useCatalogGrid({
     agendas,
     /** The Otto card: posts for X, LinkedIn and Threads with the person's key (MEP-1289). */
     otto,
+    /** The Todoist card: the person's own account for their Bots, and the sync with My tasks. */
+    todoist,
+    /** Todoist connected through Mexerica Plugins keeps working; its page opens from ours. */
+    openTodoistPlugin:
+      tabs.linesOf('todoist').length > 0
+        ? () => setDetail({ slug: 'todoist', name: 'Todoist', key: false })
+        : undefined,
     /** The computer accounts card: the team's provider accounts and their limits (MEP-1413). */
     boxAccounts,
+    /** The Mintlify card: search of its public documentation, with no account (MEP-1955). */
+    mintlify,
     searching,
     waitingToSearch,
     detail,
@@ -354,7 +390,9 @@ export function useCatalogGrid({
         return official.inCategory(id).length > 0 ||
           agendas.inCategory(id).length > 0 ||
           otto.inCategory(id).length > 0 ||
-          boxAccounts.inCategory(id).length > 0
+          todoist.inCategory(id).length > 0 ||
+          boxAccounts.inCategory(id).length > 0 ||
+          mintlify.inCategory(id)
           ? [{ id, title, items: [], personalItems: [] }]
           : []
       })
@@ -366,7 +404,10 @@ export function useCatalogGrid({
     popular,
     /** The search box's extra props: catalog suggestions, and Google accounts routed here. */
     searchProps: (fallback: (provider: PersonalCredentialProvider) => void) => ({
-      extra: origin === 'native' ? [] : suggestions,
+      extra: [
+        ...(origin === 'plugins' ? [] : ownSuggestions),
+        ...(origin === 'native' ? [] : suggestions),
+      ],
       searching,
       onPickPersonal: (provider: PersonalCredentialProvider) => {
         if (!pickPersonal(provider)) fallback(provider)

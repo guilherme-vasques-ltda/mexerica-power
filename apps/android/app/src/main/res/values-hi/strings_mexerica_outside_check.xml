@@ -9,7 +9,7 @@
     <string name="mexerica_outside_check_cost">अनुमानित लागत</string>
     <string name="mexerica_outside_check_cost_help">लगभग %3$s टेक्स्ट के लिए हर महीने %1$s से %2$s, जो Google और OpenAI आपके खातों से लेते हैं।</string>
     <string name="mexerica_outside_check_found">आदेश मिलने पर</string>
-    <string name="mexerica_outside_check_found_help">आपको चेतावनी दिखती है और उस जवाब के ख़त्म होने तक Bot अपने आप कुछ नहीं करता। webhook का संदेश आपका इंतज़ार करता है।</string>
+    <string name="mexerica_outside_check_found_help">आपको चेतावनी दिखती है और जब तक आप उसे दोबारा नहीं लिखते, Bot अपने आप कुछ नहीं करता। webhook का संदेश आपका इंतज़ार करता है।</string>
     <string name="mexerica_outside_check_groups">समूहों में Bots और webhooks</string>
     <string name="mexerica_outside_check_groups_help">Bot के मालिक की पसंद और कुंजियाँ मान्य होती हैं, भले ही कोई और उससे बात कर रहा हो।</string>
     <string name="mexerica_outside_check_google_help">हर टेक्स्ट जाँचता है। बिलिंग चालू वाला खाता इस्तेमाल करें: मुफ़्त प्लान में Google अपने उत्पाद बेहतर करने के लिए टेक्स्ट का उपयोग कर सकता है।</string>

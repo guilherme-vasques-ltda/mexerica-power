@@ -52,6 +52,7 @@ export function WorkspaceTabStrip({ ws, userId }: { ws: WorkspaceController; use
 
           return tab ? pageWindowUrl(tab, selectedSessionId) : null
         }}
+        conversationId={selectedSessionId}
         // Only an expanded dock reaches the window's corner; docked, the chat header holds the toggle.
         sidebarCollapsed={workspaceDockExpanded && (pane?.cornerPane ?? false)}
         onToggleSidebarCollapse={toggleSidebarCollapsed}

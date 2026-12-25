@@ -82,6 +82,9 @@ export const queryKeys = {
   boxCapability: (userId: string | undefined) => ['user', userId, 'box-capability'] as const,
   channel: (teamId: string, channelId: string) =>
     [...queryKeys.team(teamId), 'channel', channelId] as const,
+  /** One group of files a Bot posted: read through its chat, or with the team's access without one. */
+  postedFiles: (teamId: string, channelId: string | undefined, groupId: string) =>
+    [...queryKeys.team(teamId), 'posted-files', channelId, groupId] as const,
   /** The Bot's checklist in its owner's private chat. */
   botChatPlan: (teamId: string, channelId: string) =>
     [...queryKeys.team(teamId), 'bot-chat-plan', channelId] as const,

@@ -10,7 +10,7 @@
     <string name="connectors_empty_title">Connectors поки немає</string>
     <string name="connectors_empty_body_admin">Підключіть хмарний обліковий запис або інтеграцію, щоб ШІ могла в ній працювати.</string>
     <string name="connectors_empty_body_member">Адміністратор команди може підключати хмарні облікові записи та інтеграції.</string>
-    <string name="connectors_add">Додайте з’єднувач</string>
+    <string name="connectors_add">Додати конектор</string>
     <string name="connectors_copy_id">Копіювати ID Connector</string>
     <string name="connectors_search">Пошук сполучників</string>
     <string name="connectors_clear_search">Очистити пошук Connectors</string>

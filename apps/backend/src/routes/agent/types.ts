@@ -133,6 +133,13 @@ export type AgentRun = {
   sessionId: string
   userId: string
   trace?: AgentRunTrace
+  /**
+   * Mexerica (MEP-2052): the turn's key on record, in its session and in its Redis lease, so the
+   * replica that carries it on after a restart finds it. Never the client's X-Request-Id (MEP-900).
+   */
+  executionId?: string
+  /** Mexerica (MEP-2052): its actor sent the message, so a teammate's turn acts as them, also when resumed. */
+  humanTurn?: boolean
   // A turn the runtime started on its own: shown live, never a session claim.
   runtimeOwned?: boolean
   /** The channels whose posts started or were steered into this turn. */

@@ -14,6 +14,7 @@ import { warmingRetry } from './catalog-warming'
 import { catalogConnectError, setupRequestError } from './contract'
 import { withoutMovedCopies } from './moved-copies'
 
+import type { BotAccessChoice } from '../../../shared/mexerica/bot-access'
 import type {
   CatalogConnectError,
   CatalogConnectionResult,
@@ -125,6 +126,8 @@ function connectMessage(reason: Exclude<CatalogConnectError, 'other_account'>) {
   switch (reason) {
     case 'cancelled':
       return t('The connection was cancelled.')
+    case 'bots_changed':
+      return t('Your list of Bots changed. Check it and confirm again.')
     case 'limit':
       return t('You reached the limit of catalog connections.')
     case 'pending_limit':
@@ -155,14 +158,17 @@ export function useStartCatalogConnection(teamId: string) {
         toolkit,
         reconnect,
         key,
+        bots,
       }: {
         toolkit: string
         reconnect?: string
         key?: true
+        /** Confirmed by the owner for a new account; saved only once it connects. */
+        bots?: BotAccessChoice
       }) =>
         key
-          ? api.atlasStartCatalogKeyConnection(teamId, toolkit, reconnect)
-          : api.atlasStartCatalogConnection(teamId, toolkit, reconnect),
+          ? api.atlasStartCatalogKeyConnection(teamId, toolkit, reconnect, bots)
+          : api.atlasStartCatalogConnection(teamId, toolkit, reconnect, bots),
       onError: (err) => {
         const reason = isNetworkError(err)
           ? 'server'

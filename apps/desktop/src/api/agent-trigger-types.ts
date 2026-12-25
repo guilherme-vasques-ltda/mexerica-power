@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-export type AgentTriggerType = 'cron' | 'webhook' | 'composio'
+export type AgentTriggerType = 'cron' | 'webhook' | 'composio' | 'place'
 
 /** An email or calendar Trigger: the account event it wakes on, through Composio. */
 export type AgentTriggerComposio = {
@@ -64,6 +64,7 @@ export type AgentTrigger = {
   timeZone?: string
   /** Every fire is delivered into this conversation instead of a new one. */
   targetSessionId?: string
+  targetBerga?: true
   messageTemplate: string
   enabled: boolean
   source?: AgentTriggerSource
@@ -85,6 +86,8 @@ export type AgentTrigger = {
   // Webhook and email/calendar Triggers: an event that fails these rules starts no turn.
   payloadFilters?: { path: string; in?: string[]; notIn?: string[] }[]
   composio?: AgentTriggerComposio
+  /** MEP-1912: a `place` Trigger starts on arriving or leaving; where is known only to the iPhone. */
+  place?: { event: string }
   /** The check before waking, when the person set one. Absent from older servers. */
   scheduledGate?: AgentTriggerScheduledGate
   lastRunAt?: string

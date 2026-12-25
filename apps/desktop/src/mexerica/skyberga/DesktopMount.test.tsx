@@ -28,6 +28,7 @@ const { SKYBERGA_IPC } = await import('../../../../../packages/skyberga/src/v1.3
 const { skybergaFixtures } = await import('../../../../../packages/skyberga/src/fixtures.ts')
 const { DEFAULT_SETTINGS } = await import('./memory-settings.ts')
 const { DesktopHud } = await import('./DesktopHud')
+const { NO_ACTIVITY } = await import('./bar-view.ts')
 const { DesktopSettings } = await import('./DesktopSettings')
 const { unifiedSettingsGroups } = await import('../settings/catalog.ts')
 const { SKYBERGA_SECTION } = await import('./desktop-bridge.ts')
@@ -163,6 +164,34 @@ test('real preload mounts Settings and the isolated panel; dictation fills the c
     invoked.filter(([ch, value]) => ch === HOST_IPC && (value as { type: string }).type === 'send'),
     [[HOST_IPC, { type: 'send', text: 'Question' }]],
   )
+})
+
+test('a pause is not called one until main says that everything stopped', async () => {
+  let answer = (_: unknown) => {}
+  const bar = new Promise((resolve) => {
+    answer = resolve
+  })
+  const ipc = {
+    invoke: async (channel: string, value?: { type: string }) => {
+      if (channel === HOST_IPC) return value?.type === 'barState' ? bar : 'conversation'
+
+      return channel === SKYBERGA_IPC.getSnapshot ? skybergaFixtures.paused_human : null
+    },
+    on: () => {},
+    removeListener: () => {},
+  }
+
+  Object.assign(dom, { mexericaSkyberga: createSkybergaPreloadApi(ipc as never, true) })
+  const hud = await mount(DesktopHud)
+  const said = () => hud.querySelector('[data-skyberga-bar]')?.textContent ?? ''
+
+  assert.match(said(), /Pausing…/)
+  assert.doesNotMatch(said(), /Paused|I stopped/)
+  await act(async () => {
+    answer({ ...NO_ACTIVITY, halt: 'stopped' })
+    await bar
+  })
+  assert.match(said(), /Paused/)
 })
 
 test('a request that was cut or never came is said in the panel until the name is heard again', async () => {

@@ -364,6 +364,69 @@ test('a pause says what Continue also puts back on the air', () => {
   assert.equal(barView({ snapshot: paused('manual') }).back, null)
 })
 
+test('a pause is only called one once what works outside the session stopped', () => {
+  const view = (halt: Update['halt'], reason = 'manual') =>
+    barView({
+      snapshot: paused(reason),
+      update: { ...NO_ACTIVITY, halt },
+      language: 'pt-BR',
+    })
+
+  assert.equal(view('stopped').title, 'Pausado')
+  assert.equal(view('stopped').warning, null)
+  // A pause the page heard of before main told how it went.
+  for (const halt of ['running', 'stopping'] as const) {
+    assert.equal(view(halt).title, 'Pausando…')
+    assert.equal(view(halt).detail, null)
+    assert.equal(view(halt).attention, false)
+  }
+  const unsure = view('unconfirmed')
+
+  assert.equal(unsure.title, 'Preciso de você')
+  assert.equal(unsure.warning, 'Não consegui confirmar que parei no Chrome. Confira lá.')
+  assert.equal(unsure.detail, null, 'it does not say that it stopped')
+  assert.equal(unsure.attention, true)
+  assert.equal(
+    view('unconfirmed', 'secureInput').detail,
+    'Saia do campo de senha e toque em Continuar.',
+    'the way out of a password field stays',
+  )
+  for (const reason of ['tapLost', 'disconnected']) {
+    for (const halt of ['running', 'stopping', 'unconfirmed'] as const)
+      assert.equal(view(halt, reason).detail, 'Continuar volta quando eu puder seguir.')
+    assert.match(view('stopped', reason).detail ?? '', /^Parei por segurança\. /)
+  }
+  for (const halt of ['running', 'stopping', 'unconfirmed'] as const) {
+    assert.equal(view(halt).action, 'resume')
+    assert.equal(view(halt).canResume, true)
+    assert.equal(view(halt).end, 'stop')
+  }
+  assert.equal(
+    barView({ snapshot: fixtures.acting!, update: { ...NO_ACTIVITY, halt: 'unconfirmed' } })
+      .warning,
+    null,
+  )
+})
+
+test('an unconfirmed stop is written on the bar, and Continue and Stop still work', async () => {
+  jest.useFakeTimers()
+  for (const [button, command] of [
+    ['Continue', 'resume'],
+    ['Stop', 'stop'],
+  ] as const) {
+    const r = await mount(paused('manual'), { halt: 'unconfirmed' })
+    const warning = () => r.container.querySelector('[data-bar-warning]')?.textContent
+
+    await r.wait(BAR_SHRINK_MS)
+    assert.notEqual(r.shape(), 'small', 'it does not shrink over something to check')
+    assert.equal(warning(), 'I could not confirm that I stopped in Chrome. Check it there.')
+    await r.click(button)
+    assert.deepEqual(r.commands, [command])
+    await r.render({ halt: 'stopped' })
+    assert.equal(warning(), undefined)
+  }
+})
+
 test('a pause reads the same wherever it came from', () => {
   for (const reason of ['manual', 'escape', 'keyboard', 'mouse'])
     assert.equal(barView({ snapshot: paused(reason), language: 'pt-BR' }).title, 'Pausado')
@@ -385,11 +448,18 @@ test('one click pauses and one click continues, small or in full', async () => {
   assert.ok(r.button('Pause'))
 })
 
-test('only a new press, once Continue has been there for a moment, continues', async () => {
+/** One click of a row: `detail` is its place in the row, as the browser counts it. */
+const pressing = (r: Awaited<ReturnType<typeof mount>>) => async (detail: number) => {
+  const on = () => r.button('Pause') ?? r.button('Continue')
+
+  await r.fire('mousedown', { detail }, on)
+  await r.fire('click', { detail }, on)
+}
+
+test('Continue counts once it has been there for a moment', async () => {
   jest.useFakeTimers()
   const r = await mount(fixtures.acting!)
-  const press = (detail: number) =>
-    r.fire('click', { detail }, () => r.button('Pause') ?? r.button('Continue'))
+  const press = pressing(r)
 
   await press(1)
   await press(1)
@@ -397,8 +467,6 @@ test('only a new press, once Continue has been there for a moment, continues', a
   await press(1)
   assert.deepEqual(r.commands, ['pause'])
   await r.wait(1)
-  await press(2)
-  assert.deepEqual(r.commands, ['pause'], 'the second click of a slow double click')
   const held = new dom.KeyboardEvent('keydown', {
     key: 'Enter',
     repeat: true,
@@ -408,8 +476,63 @@ test('only a new press, once Continue has been there for a moment, continues', a
 
   r.button('Continue')!.dispatchEvent(held as unknown as Event)
   assert.equal(held.defaultPrevented, true, 'a key held down does not press again')
+  await press(2)
+  assert.deepEqual(r.commands, ['pause', 'resume'], 'a row that began on Continue counts')
+})
+
+test('clicks in a row that began on Pause never continue, and a new click does', async () => {
+  jest.useFakeTimers()
+  const r = await mount(fixtures.acting!)
+  const press = pressing(r)
+
+  for (let detail = 1; detail <= 8; detail++) {
+    await press(detail)
+    await r.wait(CLICK_GUARD_MS - 100)
+  }
+  assert.deepEqual(r.commands, ['pause'])
   await press(1)
   assert.deepEqual(r.commands, ['pause', 'resume'])
+})
+
+test('a row pressed on Pause while the session paused by itself does not continue', async () => {
+  jest.useFakeTimers()
+  const r = await mount(fixtures.acting!)
+
+  await r.fire('mousedown', { detail: 1 }, () => r.button('Pause'))
+  await r.push({ ...paused('escape'), revision: 99 } as Snapshot)
+  await r.fire('click', { detail: 1 }, () => r.button('Continue'))
+  await r.wait(CLICK_GUARD_MS)
+  await pressing(r)(2)
+  assert.deepEqual(r.commands, [])
+  await pressing(r)(1)
+  assert.deepEqual(r.commands, ['resume'])
+})
+
+test('a row that continued and then paused does not continue again', async () => {
+  jest.useFakeTimers()
+  const r = await mount(paused('manual'))
+  const press = pressing(r)
+
+  for (const detail of [1, 2, 3, 4]) {
+    await r.wait(CLICK_GUARD_MS)
+    await press(detail)
+  }
+  assert.deepEqual(r.commands, ['resume', 'pause'])
+})
+
+test('a double click on Continue does not pause again, and one click on Pause counts at once', async () => {
+  jest.useFakeTimers()
+  for (const [detail, commands] of [
+    [2, ['resume']],
+    [1, ['resume', 'pause']],
+  ] as const) {
+    const r = await mount(paused('manual'))
+
+    await r.wait(CLICK_GUARD_MS)
+    await pressing(r)(1)
+    await pressing(r)(detail)
+    assert.deepEqual(r.commands, commands)
+  }
 })
 
 test('Continue counts its moment from when it can be used', async () => {

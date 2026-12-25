@@ -56,9 +56,16 @@ async function render(node: ReturnType<typeof createElement>) {
     await settle()
   })
   const all = (selector: string) => [...container.querySelectorAll(selector)]
+  // A key cap that waits for the focus holds its place, and nobody reads it.
+  const words = (b: ReturnType<typeof all>[number]) =>
+    [...b.childNodes]
+      .filter((node) => !(node as unknown as Element).classList?.contains('invisible'))
+      .map((node) => node.textContent)
+      .join('')
+      .trim()
   const button = (name: string) =>
     all('button').find(
-      (b) => b.textContent.trim() === name || b.getAttribute('aria-label') === name,
+      (b) => words(b) === name || b.getAttribute('aria-label') === name,
     ) as unknown as HTMLButtonElement | undefined
   const radio = (name: string) =>
     all('[role="radio"]').find((r) => r.textContent === name) as unknown as HTMLElement
@@ -575,6 +582,63 @@ test('the microphone is push to talk: a hold records, a tap does not', async () 
   await pointer('pointerup')
   assert.deepEqual(voice.slice(2), ['start', ['stop', false]])
   assert.equal(container.querySelector('span > [role="status"]')?.textContent, 'Hold to talk')
+})
+
+test('the hold outlives the button moving away, and sliding off it throws the recording away', async () => {
+  const clock = { now: FIXTURE_NOW }
+  const voice: unknown[] = []
+  const { button } = await mount(fixtures.idle, {
+    now: () => clock.now,
+    voice: {
+      available: true,
+      recording: false,
+      onStart: () => voice.push('start'),
+      onStop: (keep) => voice.push(['stop', keep]),
+    },
+  })
+  const mic = button('Hold to talk') as unknown as HTMLElement
+  let top = 200
+  let captured = 0
+  const pointer = (name: string, screenX: number, screenY: number) =>
+    act(() => {
+      const at = { bubbles: true, pointerId: 1, screenX, screenY, clientX: screenX - 1000 }
+
+      mic.dispatchEvent(
+        new dom.PointerEvent(name, { ...at, clientY: screenY - 500 }) as unknown as Event,
+      )
+    })
+
+  mic.getBoundingClientRect = () => new dom.DOMRect(100, top, 28, 28) as unknown as DOMRect
+  mic.setPointerCapture = () => {
+    captured++
+  }
+
+  // The notice above goes away: the button moves up and the pointer stays where it was.
+  await pointer('pointerdown', 1110, 710)
+  top = 150
+  await pointer('pointerout', 1110, 710)
+  await pointer('pointerleave', 1110, 710)
+  clock.now += 900
+  assert.deepEqual(voice, ['start'], 'still listening')
+  await pointer('pointerup', 1112, 712)
+  assert.deepEqual(voice.splice(0), ['start', ['stop', true]])
+
+  // The hand slides off and lets go there.
+  top = 200
+  await pointer('pointerdown', 1110, 710)
+  clock.now += 900
+  await pointer('pointerout', 1140, 710)
+  assert.deepEqual(voice, ['start'], 'nothing is sent while the button is down')
+  await pointer('pointerup', 1140, 710)
+  assert.deepEqual(voice.splice(0), ['start', ['stop', false]])
+
+  // Off and back on again is still the same hold.
+  await pointer('pointerdown', 1110, 710)
+  clock.now += 900
+  await pointer('pointerout', 1140, 710)
+  await pointer('pointerup', 1110, 710)
+  assert.deepEqual(voice, ['start', ['stop', true]])
+  assert.equal(captured, 3)
 })
 
 test('with no voice set up the microphone is off and says where to turn it on', async () => {

@@ -1,0 +1,195 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { join } from 'node:path'
+
+import { expect, test } from 'bun:test'
+import { Hono } from 'hono'
+
+import { resultMessage, mayShowResult } from './step-result'
+import { registerSkybergaRoutes, skybergaModules } from './wiring'
+
+const owner = { userId: 'person', conversationId: 'chat', deviceId: 'mac' }
+const grant = { ...owner, sessionId: 'live', generation: 3, mode: 'act' }
+const ctx = {
+  userId: owner.userId,
+  sessionId: owner.conversationId,
+  teamId: 'team',
+  locale: 'en',
+  turnHuman: true,
+  turnOrigin: 'user',
+  turnKey: 'turn',
+  callerTurnOrigin: 'user',
+  callerTurnKey: 'turn',
+} as const
+const stamp = {
+  activeTurnOrigin: 'user',
+  activeTurnHuman: true,
+  activeTurnKey: 'turn',
+  ownerRequestId: 'question',
+} as const
+const chat = { ...ctx, claudeCodePreviewContext: stamp }
+
+test('the guarded tool and desktop show a lost answer without repeating any steps', async () => {
+  const run = Bun.spawn([process.execPath, 'test', 'scripts/skyberga/steps-result.test.ts'], {
+    cwd: join(import.meta.dir, '../../..'),
+    stdout: 'inherit',
+    stderr: 'inherit',
+  })
+
+  expect(await run.exited).toBe(0)
+}, 150_000)
+
+test('only the signed-in owner’s message for this exact turn may carry a result', () => {
+  expect(resultMessage(ctx, chat)).toBe('question')
+  for (const change of [
+    { callerTurnKey: undefined },
+    { callerTurnKey: 'past' },
+    { callerTurnOrigin: 'trigger' as const },
+    { turnHuman: false },
+    { conversationOwnerUserId: 'other' },
+    { sessionId: 'other' },
+    { teamId: 'other' },
+    { userId: 'other' },
+  ])
+    expect(resultMessage({ ...ctx, ...change }, chat)).toBeUndefined()
+  for (const change of [
+    { activeTurnKey: 'new' },
+    { activeTurnHuman: undefined },
+    { activeTurnOrigin: 'trigger' as const },
+    { ownerRequestId: undefined },
+    { ownerRequestId: 'not an id' },
+  ])
+    expect(
+      resultMessage(ctx, { ...chat, claudeCodePreviewContext: { ...stamp, ...change } }),
+    ).toBeUndefined()
+})
+
+test('a current request or its stored user message is necessary, not just a conversation', async () => {
+  const stored = { ...chat, claudeCodePreviewContext: undefined }
+  const missing = async () => false
+
+  expect(await mayShowResult(ctx, chat, 'question', missing)).toBe(true)
+  expect(await mayShowResult(ctx, stored, 'question', missing)).toBe(false)
+  expect(await mayShowResult(ctx, stored, 'question', async () => true)).toBe(true)
+  for (const change of [
+    { userId: 'other' },
+    { sessionId: 'other' },
+    { teamId: 'other' },
+    { archivedAt: new Date() },
+  ])
+    expect(await mayShowResult(ctx, { ...chat, ...change }, 'question', async () => true)).toBe(
+      false,
+    )
+})
+
+test('the active request does not count as access to a different message in the same chat', async () => {
+  const checked: string[] = []
+  const allowed = await mayShowResult(ctx, chat, 'another-message', (_, messageId) => {
+    checked.push(messageId)
+
+    return Promise.resolve(messageId === stamp.ownerRequestId)
+  })
+
+  expect(allowed).toBe(false)
+  expect(checked).toEqual(['another-message'])
+})
+
+const steps = [{ action: 'open_app', app: 'Notes' }]
+
+async function rig(lose: string, version: unknown = 1) {
+  const calls: { op: string; fields: Record<string, unknown> }[] = []
+  const module = await skybergaModules(
+    () => true,
+    async () => ({
+      owner,
+      async request(op, fields = {}) {
+        if (op === 'status') return { grant, steps: true, recipients: true, stepResult: version }
+        calls.push({ op, fields })
+        if (op === lose) throw new Error('lost')
+        if (op === 'steps-result') return true
+
+        return { status: op === 'steps' ? 'running' : 'done', steps: [] }
+      },
+    }),
+    async () => {},
+  )[0]!()
+
+  return { run: module.handlers(ctx).skyberga_steps!, calls }
+}
+
+for (const loss of ['steps', 'steps-wait']) {
+  test(`lost ${loss}: one display notice for the original work and no new tool request`, async () => {
+    const { run, calls } = await rig(loss)
+    const reply = await run({ steps })
+
+    expect(calls.map((call) => call.op)).toEqual(
+      loss === 'steps' ? ['steps', 'steps-result'] : ['steps', 'steps-wait', 'steps-result'],
+    )
+    expect(calls[0]!.fields.stepResult).toBe(1)
+    expect(calls.at(-1)!.fields).toEqual({ grant, turnId: 'turn', work: calls[0]!.fields.work })
+    expect(reply.isError).toBe(true)
+    expect(JSON.stringify(reply.content)).toContain('Never restart')
+    expect(JSON.stringify(reply.content)).not.toContain('Ask only')
+    expect(JSON.stringify(reply)).not.toContain('question')
+  })
+}
+
+test('an older computer, lookup by id or empty read never requests a display', async () => {
+  for (const version of [null, '1', true, 2]) {
+    const { run, calls } = await rig('steps-wait', version)
+    const answer = await run({ steps })
+
+    expect(answer.structuredContent).toEqual({ status: 'unreachable', work: calls[0]!.fields.work })
+    expect(calls[0]!.fields).not.toHaveProperty('stepResult')
+    expect(calls.map(({ op }) => op)).toEqual(['steps', 'steps-wait'])
+  }
+  for (const input of [{ work: 'other' }, { steps: [] }]) {
+    const { run, calls } = await rig('steps-wait')
+
+    await run(input)
+    expect(calls.some(({ op }) => op === 'steps-result')).toBe(false)
+  }
+})
+
+test('a normal answer and a request naming a target message issue no display notice', async () => {
+  const { run, calls } = await rig('none')
+
+  expect((await run({ steps, messageId: 'other' })).isError).toBe(true)
+  expect(calls).toHaveLength(0)
+  expect((await run({ steps })).structuredContent).toMatchObject({ status: 'done' })
+  expect(calls.map(({ op }) => op)).toEqual(['steps', 'steps-wait'])
+})
+
+test('the human status route confirms access without fetching a report or caching it', async () => {
+  const app: Parameters<typeof registerSkybergaRoutes>[0] = new Hono()
+  const seen: string[] = []
+
+  app.use('*', async (c, next) => {
+    c.set('userId', owner.userId)
+    c.set('teamId', ctx.teamId)
+    if (c.req.header('signed') === 'yes') c.set('sessionId', 'login')
+    await next()
+  })
+  registerSkybergaRoutes(
+    app,
+    () => true,
+    async () => ({
+      owner,
+      async request(op, fields) {
+        seen.push(op)
+
+        return op === 'result-access' && fields?.messageId === 'question'
+      },
+    }),
+  )
+  const path = '/skyberga/status?conversationId=chat&deviceId=mac&resultFor='
+  const signed = { headers: { signed: 'yes' } }
+
+  expect((await app.request(`${path}question`)).status).toBe(403)
+  expect(seen).toHaveLength(0)
+  expect((await app.request(`${path}other`, signed)).status).toBe(403)
+  const reply = await app.request(`${path}question`, signed)
+
+  expect(await reply.json()).toEqual({ stepResult: 1 })
+  expect(reply.headers.get('cache-control')).toBe('no-store')
+  expect(seen).toEqual(['result-access', 'result-access'])
+})

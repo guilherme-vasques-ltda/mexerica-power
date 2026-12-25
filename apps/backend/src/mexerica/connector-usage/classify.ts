@@ -36,7 +36,7 @@ export function connectorOf(value: unknown): string {
   return Object.hasOwn(ALIASES, slug) ? ALIASES[slug]! : slug
 }
 
-const NATIVE_TOOL = /^(linear|calendly|otto|calendar|slack|lark)_/u
+const NATIVE_TOOL = /^(linear|calendly|todoist|otto|calendar|slack|lark)_/u
 
 /** These only show what is connected: a connection, not a use of it. */
 const LISTS_CONNECTIONS = new Set([

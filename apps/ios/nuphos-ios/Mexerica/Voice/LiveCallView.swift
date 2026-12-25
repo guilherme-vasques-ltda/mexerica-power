@@ -180,6 +180,7 @@ struct LiveCallStrip: View {
     @State private var since: Date?
     @State private var adjusting = false
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
@@ -205,28 +206,13 @@ struct LiveCallStrip: View {
                     Button("Close") { LiveCallCenter.shared.clear(call) }
                         .font(.subheadline.weight(.medium))
                         .frame(minHeight: 44)
-                } else {
-                    Button(action: call.toggleMute) {
-                        Image(systemName: call.muted ? "mic.slash.fill" : "mic.fill")
-                            .font(.system(size: 16, weight: .medium))
-                            .frame(width: 44, height: 44)
-                            .foregroundStyle(call.muted ? Theme.canvas : Theme.heading)
-                            .background(call.muted ? Theme.heading : Theme.sunken, in: Circle())
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel(call.muted ? Text("Unmute") : Text("Mute"))
-                    Button(action: end) {
-                        Text("End")
-                            .font(.subheadline.weight(.semibold))
-                            .foregroundStyle(Theme.canvas)
-                            .padding(.horizontal, 16)
-                            .frame(minHeight: 44)
-                            .background(Theme.danger, in: Capsule())
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel("Hang up")
-                    .accessibilityIdentifier("call.end")
+                } else if !typeSize.isAccessibilitySize {
+                    muteAndHangUp
                 }
+            }
+            // With the largest text, who speaks would break letter by letter beside the buttons.
+            if call.shown != .ended, typeSize.isAccessibilitySize {
+                HStack(spacing: 10) { muteAndHangUp }
             }
             if call.state.phase == .live {
                 Button { adjusting = true } label: {
@@ -280,6 +266,29 @@ struct LiveCallStrip: View {
             if since == nil, shown != .connecting, shown != .ended { since = .now }
             if shown == .ended, call.failure == nil { LiveCallCenter.shared.clear(call) }
         }
+    }
+
+    @ViewBuilder private var muteAndHangUp: some View {
+        Button(action: call.toggleMute) {
+            Image(systemName: call.muted ? "mic.slash.fill" : "mic.fill")
+                .font(.system(size: 16, weight: .medium))
+                .frame(width: 44, height: 44)
+                .foregroundStyle(call.muted ? Theme.canvas : Theme.heading)
+                .background(call.muted ? Theme.heading : Theme.sunken, in: Circle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(call.muted ? Text("Unmute") : Text("Mute"))
+        Button(action: end) {
+            Text("End")
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(Theme.canvas)
+                .padding(.horizontal, 16)
+                .frame(minHeight: 44)
+                .background(Theme.danger, in: Capsule())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Hang up")
+        .accessibilityIdentifier("call.end")
     }
 
     private func end() {

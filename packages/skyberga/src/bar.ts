@@ -33,4 +33,7 @@ export type BarEnding = {
 export type BarProof =
   | { type: 'holdShown'; id: string; check: string; x: number; y: number }
   | { type: 'holdCancel' | 'holdHidden'; id: string }
-export type BarUpdate = Activity & BarFrame & { ending: BarEnding | null }
+/** Whether what works outside the session, such as a batch in Chrome, stopped with the pause. */
+export const HALTS = ['running', 'stopping', 'stopped', 'unconfirmed'] as const
+export type Halt = (typeof HALTS)[number]
+export type BarUpdate = Activity & BarFrame & { ending: BarEnding | null; halt: Halt }

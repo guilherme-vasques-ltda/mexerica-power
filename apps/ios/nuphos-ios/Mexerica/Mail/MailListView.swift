@@ -316,6 +316,7 @@ struct MailPlacesView: View {
     let close: () -> Void
     let accounts: () -> Void
     @State private var open: String?
+    @AppStorage("mexerica.mail.compact-folders") private var compact = false
 
     init(box: MailboxState, close: @escaping () -> Void, accounts: @escaping () -> Void) {
         self.box = box
@@ -335,8 +336,10 @@ struct MailPlacesView: View {
         NavigationStack {
             List {
                 Section {
+                    row(MailText.s(compact ? "folders_all" : "folders_fewer"), current: false) { compact.toggle() }
+                        .accessibilityIdentifier("mail-compact")
                     if (box.accounts?.count ?? 0) > 1 { row(MailText.s("all_accounts"), current: box.place == .all) { go(.all) } }
-                    row(MailText.s("drafts"), current: box.place == .drafts) { go(.drafts) }
+                    if !compact { row(MailText.s("drafts"), current: box.place == .drafts) { go(.drafts) } }
                 }
                 ForEach(box.accounts ?? []) { account in
                     Section {
@@ -357,6 +360,7 @@ struct MailPlacesView: View {
                         if open == account.id { folders(account.id) }
                     }
                 }
+                if let hidden { Section { row(hidden, current: true) { compact = false } } }
                 Section { row(MailText.s("accounts"), current: false, action: accounts).accessibilityIdentifier("mail-accounts") }
             }
             .listRowBackground(Theme.raised)
@@ -375,14 +379,55 @@ struct MailPlacesView: View {
         .task(id: open) { if let open, box.folders[open] == nil { _ = try? await box.loadFolders(open) } }
     }
 
+    /// The short list leaves this out, so it gets a line of its own that leads back to the full one.
+    private var hidden: String? {
+        guard compact else { return nil }
+        if box.place == .drafts { return MailText.s("drafts") }
+        guard let folder = box.folder, !MailRules.inCompactList(folder) else { return nil }
+        return MailText.folder(folder)
+    }
+
     @ViewBuilder private func folders(_ accountId: String) -> some View {
         if let folders = box.folders[accountId] {
-            ForEach(MailRules.ordered(folders), id: \.path) { folder in
+            ForEach(MailRules.ordered(folders.filter { $0.role != "other" }).filter { !compact || MailRules.inCompactList($0) }, id: \.path) { folder in
                 row(MailText.folder(folder), current: here(accountId, folder), count: folder.unread) { go(.folder(accountId: accountId, path: folder.path)) }
+            }
+            if !compact {
+                let tree = MailRules.folderTree(folders, nested: box.account(accountId)?.provider == "gmail")
+                ForEach(shown(tree, accountId, depth: 0), id: \.node.key) { own($0, accountId) }
             }
         } else {
             row(MailText.s("inbox"), current: false) { go(.folder(accountId: accountId, path: nil)) }
         }
+    }
+
+    /// The rows of the person's own folders that are open: a branch opens by hand, or around the folder being read.
+    private func shown(_ nodes: [MailFolderNode], _ accountId: String, depth: Int) -> [(node: MailFolderNode, depth: Int, open: Bool)] {
+        var reading: String?
+        if case .folder(accountId, _) = box.place { reading = box.folder?.path }
+        return nodes.flatMap { node -> [(node: MailFolderNode, depth: Int, open: Bool)] in
+            let open = !node.children.isEmpty && (box.branches["\(accountId)\n\(node.key)"] ?? reading.map(node.holds) ?? false)
+            return [(node, depth, open)] + (open ? shown(node.children, accountId, depth: depth + 1) : [])
+        }
+    }
+
+    private func own(_ item: (node: MailFolderNode, depth: Int, open: Bool), _ accountId: String) -> some View {
+        let node = item.node
+        let toggle = { box.branches["\(accountId)\n\(node.key)"] = !item.open }
+        return HStack(spacing: 4) {
+            row(node.label, current: node.folder.map { here(accountId, $0) } ?? false, count: node.folder?.unread ?? 0) {
+                if let folder = node.folder { go(.folder(accountId: accountId, path: folder.path)) } else { toggle() }
+            }
+            if !node.children.isEmpty {
+                Button(action: toggle) {
+                    LucideIcon(item.open ? "chevron-up" : "chevron-down", size: 14).foregroundStyle(Theme.muted)
+                        .frame(width: 44, height: 28).contentShape(.rect)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(MailText.s(item.open ? "folder_collapse" : "folder_expand", node.key))
+            }
+        }
+        .padding(.leading, CGFloat(item.depth) * 16)
     }
 
     private func here(_ accountId: String, _ folder: MailFolder) -> Bool {
