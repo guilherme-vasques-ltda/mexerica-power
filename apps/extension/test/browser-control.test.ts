@@ -60,6 +60,20 @@ const PAGES: Record<string, string> = {
     <input name="late" placeholder="Late" oninput="setTimeout(()=>{this.value=''},300)">
     <label><input type="checkbox" name="terms" aria-label="Terms"> I agree</label>
     <button type="button">Nothing</button><button>Send</button></form>`,
+  '/person': `<title>Person</title><form action="/sent">
+    <label for="doc">CPF</label><input id="doc" name="customer_cpf" placeholder="000.000.000-00" value="111.444.777-35">
+    <label>Full name <input name="n1"></label>
+    <label for="st">State</label><select id="st" name="st"><option>Acre</option><option>Bahia</option></select>
+    <label for="k">Account key</label><input id="k" type="password" name="p">
+    <label for="c">CVV</label><input id="c" name="x9"></form>`,
+  '/names': `<title>Names</title><form action="/sent">
+    <textarea name="cpf">111.444.777-35</textarea>
+    <label>Validade da CNH <input name="v"></label>
+    <label>Entrega <select name="s"><option>Correio</option><option>Cartão de crédito</option></select></label>
+    <label>Social Security Number <input name="s9" value="078-05-1120"></label>
+    <label>Titular <input name="cpfTitular" maxlength="3"></label></form>
+    <form action="/sent"><label>Quantidade <input name="q" placeholder="Quantos"></label><button>Comprar</button></form>
+    <form action="/sent"><label>${'Texto longo '.repeat(40)}<input name="long"></label><button>Pagar agora</button></form>`,
   '/cards':
     '<title>Cards</title><select name="card" aria-label="Saved"><option>Visa saved-secret</option></select>',
   '/turns': `<title>Turns</title><p id="paid"></p><p>Total R$ 100,00</p><div style="position:relative;width:200px;height:40px">
@@ -520,6 +534,71 @@ describe.skipIf(!chromePath)('the extension working in this Chrome', () => {
     expect(page?.url).toContain('size=m&phone=%2811%29+98765-4321')
     expect(page?.url).toContain('terms=on')
     expect(sent - already).toBe(1)
+  }, 20_000)
+
+  test('a field comes with the name the page shows, and a personal number never with its value', async () => {
+    await visit('/person')
+    const seen = await look(back)
+
+    expect(seen.elements.map(({ text }) => text)).toEqual([
+      'CPF',
+      'Full name',
+      'State',
+      '[SENSITIVE FIELD] Account key',
+      'CVV',
+    ])
+    expect(JSON.stringify(seen)).not.toContain('111.444')
+    const { status, steps } = await batch([
+      ['CPF', { kind: 'fill', text: '12345678909' }],
+      ['Full name', { kind: 'fill', text: 'Ana' }],
+    ])
+
+    expect(status).toBe('done')
+    expect(steps.map((step) => [step.status, step.changes])).toEqual([
+      ['confirmed', { hiddenField: 'holds what was sent' }],
+      ['confirmed', { field: 'Ana' }],
+    ])
+    await inExtension('asked.length = 0; answer = false')
+    expect(await act('CVV', { kind: 'fill', text: '123' })).toMatchObject({ code: 'declined' })
+    await inExtension('answer = true')
+  }, 20_000)
+
+  test('the name of a field neither hides a payment button nor makes one up', async () => {
+    await visit('/names')
+    const seen = await look(back)
+    const names = seen.elements.map(({ text }) => text)
+
+    expect(JSON.stringify(seen)).not.toMatch(/111\.444|078-05/)
+    expect(names).toContain('Entrega')
+    expect(names).toContain('cpf')
+    await inExtension('asked.length = 0; answer = false')
+    const answers = await batch([
+      ['Validade da CNH', { kind: 'fill', text: '01/2030' }],
+      ['Entrega', { kind: 'select', value: 'Correio' }],
+      ['Social Security Number', { kind: 'fill', text: '219099999' }],
+    ])
+
+    expect(answers.steps.map(({ status }) => status)).toEqual([
+      'confirmed',
+      'confirmed',
+      'confirmed',
+    ])
+    expect(JSON.stringify(answers)).not.toContain('219099999')
+    expect(changesOf(await act('Titular', { kind: 'fill', text: '12345678909' }))).toMatchObject({
+      hiddenField: expect.any(String),
+    })
+    expect(await inExtension<number>('return asked.length')).toBe(0)
+    const already = sent
+
+    expect(await act('Quantidade', { kind: 'press', key: 'Enter' })).toHaveProperty('code')
+    expect(
+      await act(
+        names.find((name) => name.startsWith('Texto'))!,
+        { kind: 'press', key: 'Enter' },
+      ),
+    ).toHaveProperty('code')
+    expect(sent).toBe(already)
+    await inExtension('answer = true')
   }, 20_000)
 
   test('payments and passwords wait for the person inside a batch too', async () => {

@@ -9,6 +9,7 @@ import {
 } from './action-guard'
 import {
   PROTECTED_FIELD,
+  SHOWN_NAME,
   actionLock,
   amountsIn,
   framesMoney,
@@ -149,7 +150,7 @@ async function evalInIsolated<T>(tabId: number, expression: string): Promise<T> 
 }
 
 const SNAPSHOT_SCRIPT = `(() => {
-  const SENS = /(pass(word|wd)?|secret|token|otp|totp|2fa|cvv|cvc|card|cpf|cnpj|pin\\b)/i;
+  const SENS = /(pass(word|wd)?|secret|token|otp|totp|2fa|cvv|cvc|card|pin\\b)/i;
   const AUTO = new Set(['current-password','new-password','one-time-code','cc-number','cc-csc','cc-exp']);
   const isSens = (el) => {
     const t = (el.getAttribute('type') || '').toLowerCase();
@@ -175,13 +176,13 @@ const SNAPSHOT_SCRIPT = `(() => {
     map.set(ref, el);
     const sensitive = isSens(el);
     const tag = el.tagName.toLowerCase();
-    const label = (el.getAttribute('aria-label') || el.getAttribute('placeholder') || el.textContent || '').replace(/\\s+/g, ' ').trim().slice(0, 120);
+    const label = (el.getAttribute('aria-label') || ${SHOWN_NAME}(el) || el.getAttribute('placeholder') || (sensitive || el.matches('textarea,[contenteditable="true"]') ? '' : el.textContent) || el.getAttribute('name') || '').replace(/\\s+/g, ' ').trim().slice(0, 120);
     elements.push({
       ref,
       tag,
       ...(el.getAttribute('role') ? { role: el.getAttribute('role') } : {}),
       ...(el.getAttribute('type') ? { type: el.getAttribute('type') } : {}),
-      text: sensitive ? '[SENSITIVE FIELD]' : label,
+      text: sensitive ? ('[SENSITIVE FIELD] ' + label).trim() : label,
       ...(sensitive ? { sensitive: true } : {}),
       rect: { x: Math.round(r.left), y: Math.round(r.top), width: Math.round(r.width), height: Math.round(r.height) },
     });
@@ -369,7 +370,7 @@ export async function lockForAction(
 
     return { kind, label, amounts: [], unverified: pays }
   }
-  if (kind !== 'payment') return { kind, label: facts.label, amounts: [] }
+  if (kind !== 'payment') return { kind, label: facts.label || facts.shown || '', amounts: [] }
   const frames = await framesMoney(tabId).catch(() => null)
   const page = await evalInIsolated<Money>(tabId, readMoneyScript)
   const amounts = amountsIn(`${page.text}\n${frames?.text ?? ''}\n${facts.label}`)
@@ -383,7 +384,7 @@ export async function lockForAction(
 
   return {
     kind,
-    label: facts.label,
+    label: facts.label || facts.shown || '',
     amounts,
     ...(total ? { total } : {}),
     unverified: isPayment(action, facts) && !total,

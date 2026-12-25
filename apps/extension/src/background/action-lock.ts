@@ -28,6 +28,10 @@ export type FoundLock = {
 export type ActionFacts = {
   url: string
   label: string
+  /** The name the page shows next to a field. */
+  shown?: string
+  /** The button that Enter in a field presses. */
+  sentBy?: string
   link: boolean
   activates: boolean
   /** Inside a frame or component the extension cannot read. */
@@ -35,12 +39,16 @@ export type ActionFacts = {
   passwordForm: boolean
   nestedPassword: boolean
   cardForm: boolean
+  /** In a form that also asks for a card. */
+  cardBeside?: boolean
   /** Its numbers come in pieces, such as small cents, so an amount read from it may be wrong. */
   pieces?: boolean
   /** The closest text around the button that shows any money: what it charges has to be there. */
   near?: string
 }
 
+/** Shown next to a passport or a product as well as to a card. */
+const DATE_WORDS = new Set(['expiration date', 'expiry date', 'validade', 'data de validade'])
 const VAULT_WORDS = ['vault', 'cofre', 'boveda', 'coffre', 'totp', '2fa']
 
 const plain = (value: string) => value.toLowerCase().replace(/\s+/g, ' ').trim()
@@ -59,6 +67,20 @@ function paymentSite(url: string): boolean {
     return false
   }
 }
+
+/** Page code for the name a page shows next to a field, without what any field in it holds. */
+export const SHOWN_NAME = `((el) => {
+  const by = (el?.getAttribute?.('aria-labelledby') || '').split(/\\s+/).filter(Boolean).map((id) => document.getElementById(id));
+  const said = (label) => {
+    const fields = 'input,select,textarea,[contenteditable],style,script';
+    if (!label || label.matches(fields)) return '';
+    if (!label.querySelector(fields)) return label.innerText ?? '';
+    const copy = label.cloneNode(true);
+    copy.querySelectorAll(fields).forEach((part) => part.remove());
+    return copy.textContent;
+  };
+  return [...by, ...(el?.labels ?? [])].map(said).join(' ').replace(/\\s+/g, ' ').trim();
+})`
 
 /** Page code that tells whether an element is a password, code or card field. */
 export const PROTECTED_FIELD = `((el) => {
@@ -126,10 +148,13 @@ export function actionFactsScript(action: BrowserAction): string {
       if (new RegExp(${JSON.stringify(AMOUNT.source)}, 'u').test(at.innerText ?? '')) near = at.innerText;
     }
     const loosePassword = () => [...(control?.getRootNode?.() ?? document).querySelectorAll('input[type=password]')].some((el) => !el.form && el.getClientRects().length > 0);
+    const cardBeside = has('[autocomplete^="cc-"],[name*="cardnumber" i],[name*="card-number" i],[name*="card_number" i],[name*="cvv" i],[name*="cvc" i]');
     const beside = form ? has('input[type=password]') : loosePassword();
     return {
       url: location.href,
       label,
+      shown: typed ? ${SHOWN_NAME}(control).slice(0, 300) : '',
+      sentBy: textOf(sentBy).slice(0, 300),
       link,
       unseen,
       pieces: digits > 1,
@@ -137,7 +162,8 @@ export function actionFactsScript(action: BrowserAction): string {
       activates: nested || !typed || submits || control.type === 'password',
       nestedPassword: nested && control?.type === 'password',
       passwordForm: control?.type === 'password' || (beside && !link && (!typed || submits || (!form && ${action.kind === 'press'}))),
-      cardForm: submits && has('[autocomplete^="cc-"],[name*="cardnumber" i],[name*="card-number" i],[name*="card_number" i],[name*="cvv" i],[name*="cvc" i]'),
+      cardForm: submits && cardBeside,
+      cardBeside,
     };
   })()`
 }
@@ -500,13 +526,17 @@ export async function lookUnseen(
   return { pays: found.cardForm || onPaymentSite || says, label }
 }
 
+/** The button is read on its own too: next to the name of a field, its words may not be told. */
+const paysBy = ({ label, link, sentBy }: ActionFacts) =>
+  paysNow(label, link) || paysNow(sentBy ?? '', false)
+
 /** Whether a protected action is itself the payment, or a button of a payment site that may be. */
 export const isPayment = (action: BrowserAction, facts: ActionFacts): boolean => {
   if (TYPING_KINDS.has(action.kind)) return false
   if (paymentSite(facts.url) && !facts.link && (facts.activates || action.kind === 'press'))
     return true
 
-  return facts.activates && (facts.cardForm || paysNow(facts.label, facts.link))
+  return facts.activates && (facts.cardForm || paysBy(facts))
 }
 
 const POINTER_KINDS = new Set<BrowserAction['kind']>(['click', 'double_click', 'right_click'])
@@ -528,10 +558,14 @@ export function actionLock(action: BrowserAction, facts: ActionFacts): ActionLoc
   if (facts.nestedPassword) return 'password'
   const activates = facts.activates && !TYPING_KINDS.has(action.kind)
 
-  if (activates && (facts.cardForm || paysNow(facts.label, facts.link))) return 'payment'
+  if (activates && (facts.cardForm || paysBy(facts))) return 'payment'
   if (activates && facts.passwordForm) return 'password'
 
   if (paymentSite(facts.url) || hasWord(facts.label, PAYMENT_FIELDS)) return 'payment'
+  const shown = facts.shown ?? ''
+  const cardWords = PAYMENT_FIELDS.filter((word) => facts.cardBeside || !DATE_WORDS.has(word))
 
-  return hasWord(facts.label, VAULT_WORDS) ? 'vault' : null
+  if (hasWord(shown, cardWords)) return 'payment'
+
+  return hasWord(`${facts.label} ${shown}`, VAULT_WORDS) ? 'vault' : null
 }
