@@ -81,7 +81,14 @@ export const officialMcpName = (id: OfficialMcpId): string => NAMES[id]
 
 /** The Connectors grid's category for each card (ids of `catalog-categories.ts`). */
 export type OfficialMcpCategory =
-  'sales' | 'social' | 'finance' | 'media' | 'research' | 'document' | 'infrastructure' | 'project-management'
+  | 'sales'
+  | 'social'
+  | 'finance'
+  | 'media'
+  | 'research'
+  | 'document'
+  | 'infrastructure'
+  | 'project-management'
 
 const CATEGORY: Record<OfficialMcpId, OfficialMcpCategory> = {
   titanos: 'sales',
