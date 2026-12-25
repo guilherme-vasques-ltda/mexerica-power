@@ -148,3 +148,48 @@ test('a page that reloads while its meeting waits never gets the microphone', as
   assert.deepEqual(await mic(c, 'claim', 'chat'), { ok: true })
   await mic(c, 'release', 'chat')
 })
+
+const unsaved = (s: Sender, value: boolean) =>
+  bridge.globalDictationChannels['meeting:unsaved']({ sender: s } as never, value)
+
+test('a meeting counts as unsaved in any window, with the microphone already free', async () => {
+  const a = sender()
+  const b = sender()
+
+  assert.equal(bridge.meetingUnsaved(), false)
+  unsaved(a, true)
+  unsaved(b, true)
+  assert.deepEqual(await mic(a, 'claim', 'chat'), { ok: true })
+  await mic(a, 'release', 'chat')
+  unsaved(a, false)
+  assert.equal(bridge.meetingUnsaved(), true)
+  unsaved(b, false)
+  assert.equal(bridge.meetingUnsaved(), false)
+})
+
+test('a window that crashes, reloads or closes holds no meeting any more', () => {
+  for (const event of ['render-process-gone', 'did-navigate', 'destroyed']) {
+    const a = sender()
+
+    unsaved(a, true)
+    a.handlers[event]!()
+    assert.equal(bridge.meetingUnsaved(), false, event)
+  }
+})
+
+test('audio kept for a week stops counting, however often it was retried', () => {
+  const a = sender()
+
+  mock.timers.enable({ apis: ['Date'] })
+  try {
+    unsaved(a, true)
+    mock.timers.tick(bridge.UNSAVED_MEETING_MS - 1)
+    unsaved(a, true)
+    assert.equal(bridge.meetingUnsaved(), true)
+    mock.timers.tick(1)
+    assert.equal(bridge.meetingUnsaved(), false)
+  } finally {
+    mock.timers.reset()
+    unsaved(a, false)
+  }
+})

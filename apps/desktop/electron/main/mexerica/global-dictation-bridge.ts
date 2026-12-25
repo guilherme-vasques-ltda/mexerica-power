@@ -1,7 +1,8 @@
 // Main-process side of dictation in other apps: registers the system shortcut (on by default,
 // saved under userData), holds the one microphone owner across windows, sends each press to one
 // window only, tells every window to drop a dictation when a meeting takes the microphone, and
-// writes the text to the clipboard. It keeps no dictated text.
+// writes the text to the clipboard. It keeps no dictated text. It also knows which windows have a
+// meeting no note holds yet, so an automatic update waits for it.
 import { readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
@@ -26,6 +27,8 @@ let takingOver = false
 const releaseWaiters = new Set<() => void>()
 /** Bumped whenever a renderer's page goes away, so a claim made by the old page is void. */
 const pages = new Map<number, number>()
+/** Renderers with a meeting being recorded, saved or kept, and since when. */
+const unsavedMeetings = new Map<number, number>()
 let lastFocusedWindow: number | null = null
 let settings: GlobalDictationSettings = parseGlobalDictationSettings(null)
 let registeredShortcut: string | null = null
@@ -52,6 +55,14 @@ const holds = (kind: MicKind) => holder?.kind === kind
 
 /** Whether any window is recording a meeting now. */
 export const meetingHoldsMic = () => holds('meeting')
+
+/** Audio kept for longer than this no longer holds an automatic update: past a weekend or a
+ * short trip, nobody is coming back for it. */
+export const UNSAVED_MEETING_MS = 7 * 24 * 60 * 60_000
+
+/** Whether an automatic restart now would lose a meeting in some window. */
+export const meetingUnsaved = () =>
+  [...unsavedMeetings.values()].some((since) => Date.now() - since < UNSAVED_MEETING_MS)
 
 /** A running dictation keeps its window; otherwise the window in use gets the press. */
 function dictationTarget(): WebContents | undefined {
@@ -165,6 +176,7 @@ function watch(sender: WebContents): void {
   const forget = () => {
     pages.set(id, (pages.get(id) ?? 0) + 1)
     if (holder?.id === id) setHolder(null)
+    unsavedMeetings.delete(id)
   }
 
   sender.on('did-navigate', forget)
@@ -227,6 +239,11 @@ export const globalDictationChannels = {
     releaseMic(event.sender.id, kind)
 
     return { ok: true }
+  },
+  'meeting:unsaved': ({ sender }: IpcMainInvokeEvent, unsaved: unknown) => {
+    watch(sender)
+    if (unsaved !== true) unsavedMeetings.delete(sender.id)
+    else if (!unsavedMeetings.has(sender.id)) unsavedMeetings.set(sender.id, Date.now())
   },
   'global-dictation:copy': (_event: unknown, text: string) => {
     const clean = typeof text === 'string' ? text.trim() : ''

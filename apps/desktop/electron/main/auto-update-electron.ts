@@ -14,6 +14,7 @@ import {
   shouldAutoInstall,
 } from './auto-update.ts'
 import { taskActivity } from './local-runtime/sleep-prevention-electron.ts'
+import { meetingUnsaved } from './mexerica/global-dictation-bridge.ts'
 
 import type { AutoInstallPreferences } from './auto-update.ts'
 
@@ -51,10 +52,15 @@ export function startAutoInstall(update: {
 }): void {
   if (timer) return
   const idleSeconds = idleThreshold(process.env)
+  /** A window can refuse the restart; asking again waits for the person to come back. */
+  let tried = false
 
   const check = async () => {
     // Asked of the agents each time: a turn the tunnel lost sight of still counts (#5543).
-    const busy = await taskActivity.refresh()
+    const working = await taskActivity.refresh()
+    // Nobody types in a meeting being recorded, and the restart would end the recording.
+    const busy = working || meetingUnsaved()
+    const idle = powerMonitor.getSystemIdleTime()
     const ready = update.ready()
     const install = shouldAutoInstall(
       {
@@ -62,12 +68,15 @@ export function startAutoInstall(update: {
         ready: ready !== null,
         failedBefore: ready?.failedBefore ?? false,
         busy,
-        idleSeconds: powerMonitor.getSystemIdleTime(),
+        idleSeconds: idle,
       },
       idleSeconds,
     )
 
-    if (install) update.install()
+    if (idle < idleSeconds) tried = false
+    if (!install || tried) return
+    tried = true
+    update.install()
   }
 
   timer = setInterval(() => void check(), AUTO_INSTALL_CHECK_MS)

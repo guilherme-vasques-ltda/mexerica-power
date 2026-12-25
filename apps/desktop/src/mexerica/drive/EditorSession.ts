@@ -60,6 +60,7 @@ export function useEditor({ doc, teamId, wiki, onChange }: EditorProps, key?: st
     if (!dirty && !pending) return
     const warn = (event: BeforeUnloadEvent) => {
       event.preventDefault()
+      toast.info(t('Unsaved changes'), t('Save or discard the pending changes, then try again.'))
     }
 
     window.addEventListener('beforeunload', warn)
