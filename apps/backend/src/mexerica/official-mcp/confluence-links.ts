@@ -4,7 +4,7 @@ import { agentMessages } from '@/lib/agent/db/shared'
 import { liveChannels } from '@/lib/agent/live-channels'
 import { parseMessageMetadata } from '@/lib/agent/message-metadata'
 import { activeRunForSession } from '@/lib/agent/run-admission'
-import { signedInOwnerPost } from '@/mexerica/engine/topic-turn'
+import { signedInOwnerPost } from '@/mexerica/notebooks/post'
 import { oneToOneChat } from '@/mexerica/one-to-one-chat'
 import { botAudience } from '@/mexerica/plugins/audience'
 
