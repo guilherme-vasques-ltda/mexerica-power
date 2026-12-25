@@ -8,6 +8,7 @@ import { VisualProject } from '../../views/VisualProject'
 
 import { firstFrame } from './helpers'
 import { Toolbar } from './Toolbar'
+import { FLOAT } from './tools'
 import { ZoomMenu } from './ZoomMenu'
 
 import type { Design, DesignPage, DesignShapeKind, FramePreset } from '../schema'
@@ -40,6 +41,7 @@ type Props = {
   setInkColor: (color: string) => void
   history: ReturnType<typeof useDesignHistory>
   saveState: SaveState
+  retry: () => void
   flow: ReturnType<typeof useReactFlow>
   fitAll: () => void
   fitSelection: () => void
@@ -65,6 +67,14 @@ export function CanvasChrome(p: Props) {
   return (
     <>
       <div className="absolute bottom-4 right-4 z-10 flex max-w-[90%] flex-wrap justify-end gap-2">
+        {p.saveState === 'error' && (
+          <div role="alert" className={FLOAT}>
+            <span className="px-2 text-[13px] text-main">{t('Failed to save design')}</span>
+            <Button size="sm" onClick={p.retry}>
+              {t('Try again')}
+            </Button>
+          </div>
+        )}
         {target && p.design.reviews && (
           <Button
             size="sm"
