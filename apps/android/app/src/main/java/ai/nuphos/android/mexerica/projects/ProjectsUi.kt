@@ -2,10 +2,12 @@ package ai.nuphos.android.mexerica.projects
 
 import ai.nuphos.android.R
 import ai.nuphos.android.data.NuphosApi
+import ai.nuphos.android.mexerica.files.DiscardChangesDialog
 import ai.nuphos.android.mexerica.home.MexericaHome
 import ai.nuphos.android.model.AgentConversation
 import ai.nuphos.android.model.TeamMember
 import ai.nuphos.android.session.AgentStore
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -49,6 +51,7 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
+import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -59,6 +62,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -125,13 +129,17 @@ fun ProjectsOverlays(home: MexericaHome, store: AgentStore, newTask: (() -> Unit
             } })
     }
     if (state.creating || state.editing != null) ProjectFormSheet(state, home.token, teamId)
-    state.error?.let { message ->
-        AlertDialog(
-            onDismissRequest = { state.error = null },
-            text = { Text(message.ifEmpty { stringResource(R.string.mexerica_projects_failed) }) },
-            confirmButton = { TextButton(onClick = { state.error = null }) { Text(stringResource(R.string.chats_ok)) } },
-        )
-    }
+    RefusedChange(state)
+}
+
+@Composable
+private fun RefusedChange(state: ProjectsState) {
+    val message = state.error ?: return
+    AlertDialog(
+        onDismissRequest = { state.error = null },
+        text = { Text(message.ifEmpty { stringResource(R.string.mexerica_projects_failed) }) },
+        confirmButton = { TextButton(onClick = { state.error = null }) { Text(stringResource(R.string.chats_ok)) } },
+    )
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -242,10 +250,11 @@ private fun Muted(text: String) = Text(text, style = MaterialTheme.typography.bo
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun ProjectFormSheet(state: ProjectsState, token: String, teamId: String) {
+internal fun ProjectFormSheet(state: ProjectsState, token: String, teamId: String) {
     val project = state.editing
     val scope = rememberCoroutineScope()
-    var draft by remember(project) { mutableStateOf(project?.let(ProjectDraft::of) ?: ProjectDraft("")) }
+    val start = remember(project) { project?.let(ProjectDraft::of) ?: ProjectDraft("") }
+    var draft by remember(project) { mutableStateOf(start) }
     var choices by remember { mutableStateOf<List<RepoChoice>?>(null) }
     var members by remember { mutableStateOf<List<TeamMember>>(emptyList()) }
     var removing by remember { mutableStateOf(false) }
@@ -254,8 +263,15 @@ private fun ProjectFormSheet(state: ProjectsState, token: String, teamId: String
         choices = state.repositories()
         members = runCatching { NuphosApi.teamMembers(token, teamId, includeRemoved = false) }.getOrDefault(emptyList())
     }
+    var leaving by remember { mutableStateOf(false) }
+    val changed = !draft.same(start)
+    val held by rememberUpdatedState(state.busy || changed)
     val close = { state.creating = false; state.editing = null }
-    ModalBottomSheet(onDismissRequest = { if (!state.busy) close() }, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+    val leave = { if (!state.busy) { if (changed) leaving = true else close() } }
+    val sheet = rememberModalBottomSheetState(skipPartiallyExpanded = true, confirmValueChange = { it != SheetValue.Hidden || !held })
+    ModalBottomSheet(onDismissRequest = leave, sheetState = sheet) {
+        // The held sheet ignores Back on its own.
+        BackHandler(enabled = changed, onBack = leave)
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).imePadding().navigationBarsPadding()
             .padding(horizontal = 24.dp).testTag("project-form"), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(stringResource(if (project == null) R.string.mexerica_projects_new else R.string.mexerica_projects_edit),
@@ -321,7 +337,7 @@ private fun ProjectFormSheet(state: ProjectsState, token: String, teamId: String
             Row(Modifier.fillMaxWidth().padding(vertical = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (project != null) TextButton(onClick = { removing = true }, enabled = !state.busy) { Text(stringResource(R.string.mexerica_projects_delete)) }
                 Spacer(Modifier.weight(1f))
-                TextButton(onClick = close, enabled = !state.busy) { Text(stringResource(R.string.cancel)) }
+                TextButton(onClick = leave, enabled = !state.busy) { Text(stringResource(R.string.cancel)) }
                 Button(onClick = {
                     scope.launch {
                         val saved = state.save(project, draft) ?: return@launch
@@ -334,6 +350,7 @@ private fun ProjectFormSheet(state: ProjectsState, token: String, teamId: String
             }
         }
     }
+    if (leaving) DiscardChangesDialog(onKeep = { leaving = false }, onDiscard = { leaving = false; close() })
     if (removing && project != null) AlertDialog(
         onDismissRequest = { removing = false },
         title = { Text(stringResource(R.string.mexerica_projects_delete_title, project.name)) },
@@ -346,24 +363,25 @@ private fun ProjectFormSheet(state: ProjectsState, token: String, teamId: String
     )
 }
 
-/** "Project" in a Bot's menu, which opens the choice of project. Nothing when the server keeps none. */
+/** "Project" in the menu of the person's own [bot], which opens the choice of project: the server moves a Bot only for its owner. */
 @Composable
-fun BotProjectMenuItem(home: MexericaHome?, chat: AgentConversation, close: () -> Unit) {
+fun BotProjectMenuItem(home: MexericaHome?, bot: AgentConversation?, close: () -> Unit) {
     val state = home?.projects ?: return
-    if (!state.supported || !chat.isBot || state.projects.isEmpty()) return
+    if (!state.supported || bot?.isBot != true || bot.isOwner != true || state.projects.isEmpty()) return
     DropdownMenuItem(
         text = { Text(stringResource(R.string.mexerica_projects_bot_menu)) },
         leadingIcon = { Icon(painterResource(R.drawable.ic_resource_github), null, Modifier.size(22.dp)) },
-        onClick = { state.movingBot = chat; close() },
-        modifier = Modifier.testTag("bot-menu-project:${chat.sessionId}"),
+        onClick = { state.movingBot = bot; close() },
+        modifier = Modifier.testTag("bot-menu-project:${bot.sessionId}"),
     )
 }
 
-/** The choice of project for a Bot: each project the person sees and No project. */
+/** The choice of project for a Bot: each project the person sees and No project, and why a move was refused. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun BotProjectSheet(home: MexericaHome?, onMoved: () -> Unit) {
     val state = home?.projects ?: return
+    RefusedChange(state)
     val bot = state.movingBot ?: return
     val scope = rememberCoroutineScope()
     val move = { id: String? ->

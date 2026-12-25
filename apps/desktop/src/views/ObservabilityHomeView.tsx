@@ -113,7 +113,7 @@ export function ObservabilityHomeView({ teamId, filter, refreshKey, onCount, onP
   ]
 
   if (!instances && error) {
-    return <CenteredError message={error.message} />
+    return <CenteredError message={error.message} surface="observability_home_error" />
   }
 
   if (!instances) {

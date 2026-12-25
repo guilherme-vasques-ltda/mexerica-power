@@ -10,6 +10,8 @@ import { fakeCalendly } from './calendly.fixture'
 import { connectAccount } from './connect'
 import { setAccountBot } from './connections'
 import { calendlyConnections } from './store'
+import { directChatDefaults } from '../google-calendar/direct-chat'
+
 import { calendlyToolModule } from './tools'
 
 import type { Owner } from './connections'
@@ -109,10 +111,17 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('a Bot acting on Calendly', () =>
     const result = await calendlyToolModule({
       enabled: () => true,
       source: async () => ({ sessionId: BOT, userId, teamId }),
+      direct: { ...directChatDefaults(), humanTurn: async () => true, member: async () => true },
       membership: async () => 0,
       calendly: deps(),
-    }).handlers({ userId, teamId, sessionId: BOT, locale: 'pt-BR' } as PreviewToolContext)
-      .calendly_book!({ accountId: id, eventTypeId: 'ET-ana', start: START, invitee: guest })
+    }).handlers({
+      userId,
+      teamId,
+      sessionId: BOT,
+      turnKey: 'turn-1',
+      turnOrigin: 'user',
+      locale: 'pt-BR',
+    }).calendly_book!({ accountId: id, eventTypeId: 'ET-ana', start: START, invitee: guest })
 
     expect(result.isError).toBe(true)
     expect(JSON.stringify(result)).toContain('calendly_booking_limit')

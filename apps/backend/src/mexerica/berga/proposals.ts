@@ -6,6 +6,7 @@ import { agentConversations } from '@/lib/agent/db/shared'
 import { AppError } from '@/lib/errors'
 import { assertNoSecretInInstructions } from '@/mexerica/instruction-secrets'
 import { sameBoundary } from '@/mexerica/reserved-bots/boundary'
+import { stopPointsNow } from '@/mexerica/stop-points/job'
 
 import { authorizeHandoff, freshHandoff, noteHandoff } from './autonomy-handoff'
 import { berga } from './hooks'
@@ -15,8 +16,8 @@ import {
   partitionTowerProposals,
 } from './proposal-loop-control'
 import {
+  assertBotProposalAllowed,
   card,
-  MAX_BOT_PROPOSALS_PER_TURN,
   proposalIdFor,
   proposals,
   sanitizeAction,
@@ -63,27 +64,6 @@ async function target(scope: Scope & { sessionId: string }, sessionId: string) {
   return row.title
 }
 
-async function assertBotProposalAllowed(
-  filter: { teamId: string; userId: string; originSessionId: string },
-  _id: string,
-  turnKey: string,
-) {
-  if (await proposals().findOne({ _id, ...filter })) return
-  const turnCount = await proposals().countDocuments({
-    ...filter,
-    turnKey,
-    'action.kind': 'bot',
-  })
-
-  if (turnCount >= MAX_BOT_PROPOSALS_PER_TURN) {
-    throw new AppError(
-      409,
-      'berga_proposal_limit',
-      `You can propose at most ${String(MAX_BOT_PROPOSALS_PER_TURN)} Bots per turn.`,
-    )
-  }
-}
-
 export async function proposeBerga(
   actor: ThreadActor & { originChannelId?: string; ownerRequestId?: string },
   turnKey: string,
@@ -106,6 +86,7 @@ export async function proposeBerga(
   const key: string | [string, string] =
     actor.originChannelId && ownerEvent ? ['post', ownerEvent] : turnKey
   const _id = proposalIdFor({ teamId, userId }, sessionId, key, action, name)
+  const stopPoints = action.kind === 'handoff' ? await stopPointsNow(actor) : []
   const upsert = async () => {
     if (action.kind === 'bot') await assertBotProposalAllowed(filter, _id, turnKey)
 
@@ -124,6 +105,8 @@ export async function proposeBerga(
           createdAt: new Date(),
           expiresAt: new Date(Date.now() + 7 * 86400_000),
         },
+        // Proposed again under other points, it keeps them all.
+        ...(stopPoints.length ? { $addToSet: { stopPoints: { $each: stopPoints } } } : {}),
       },
       { upsert: true, returnDocument: 'after' },
     )
@@ -190,6 +173,7 @@ async function fulfill({
   _id,
   newBotId,
   name,
+  stopPoints = [],
 }: Proposal): Promise<Receipt> {
   const actor = { userId, teamId, sessionId: originSessionId, locale, originChannelId }
 
@@ -204,7 +188,7 @@ async function fulfill({
     }
     const { dispatchBerga } = berga()
     const { botId, title, prompt } = action
-    const request = await dispatchBerga(actor, _id, [{ botId, title, prompt }])
+    const request = await dispatchBerga(actor, _id, [{ botId, title, prompt }], stopPoints)
 
     return { requestId: request.id }
   }

@@ -152,14 +152,18 @@ internal fun DriveDocumentPage(api: BotStorageApi, id: String, onBack: () -> Uni
             }
         }
     }
-    if (leaving) AlertDialog(
-        onDismissRequest = { leaving = false },
-        title = { Text(stringResource(R.string.mexerica_drive_discard_title)) },
-        confirmButton = {
-            TextButton(onClick = { leaving = false; discard() }, modifier = Modifier.testTag("mexerica-drive-discard")) {
-                Text(stringResource(R.string.mexerica_drive_discard), color = MaterialTheme.colorScheme.error)
-            }
-        },
-        dismissButton = { TextButton(onClick = { leaving = false }) { Text(stringResource(R.string.mexerica_drive_keep_editing)) } },
-    )
+    if (leaving) DiscardChangesDialog(onKeep = { leaving = false }, onDiscard = { leaving = false; discard() })
 }
+
+/** Asked before leaving any editor with changes. */
+@Composable
+internal fun DiscardChangesDialog(onKeep: () -> Unit, onDiscard: () -> Unit) = AlertDialog(
+    onDismissRequest = onKeep,
+    title = { Text(stringResource(R.string.mexerica_drive_discard_title)) },
+    confirmButton = {
+        TextButton(onClick = onDiscard, modifier = Modifier.testTag("mexerica-drive-discard")) {
+            Text(stringResource(R.string.mexerica_drive_discard), color = MaterialTheme.colorScheme.error)
+        }
+    },
+    dismissButton = { TextButton(onClick = onKeep) { Text(stringResource(R.string.mexerica_drive_keep_editing)) } },
+)

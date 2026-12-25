@@ -6,6 +6,8 @@ import {
   wasApprovalTimedOut,
 } from '@/mexerica/decision-cards/store'
 
+import { announceDecision } from './decision-heard'
+
 import type { PreviewDecision, PreviewWait } from './decision-waiter'
 
 export type PreviewDecisionWait = {
@@ -63,6 +65,8 @@ export async function waitForPreviewDecision(
       return { timedOut: true, reason: 'aborted' }
     }
     if (current.decision) {
+      // Before the request is deleted: the turn's watcher may not have read it yet.
+      if (current.wait) announceDecision(current.wait, current.decision)
       if (current.wait?.approvalCard) await persistApprovalDecision(args, current.decision)
       await release(current.wait?.approvalCard)
       if (current.decision.timedOut) return { timedOut: true, reason: 'timeout' }

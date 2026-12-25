@@ -4,18 +4,12 @@ import { useCurrentUser } from '../../hooks/useCurrentUser'
 import { queryClient } from '../../lib/query/client'
 import { queryKeys } from '../../lib/query/keys'
 
-import { driveBrowserAvailable } from './client'
+import { driveAccessRejected, driveBrowserAvailable } from './client'
 
 export const DRIVE_RECHECK_MS = 15_000
 
 const key = (teamId: string, userId: string) =>
   [...queryKeys.team(teamId), 'drive', userId, 'browser'] as const
-
-export function driveAccessRejected(error: unknown) {
-  const status = (error as { status?: number } | null)?.status
-
-  return status === 401 || status === 403 || status === 404
-}
 
 export function recheckDriveBrowser(teamId: string, userId: string, error: unknown) {
   if (driveAccessRejected(error))

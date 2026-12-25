@@ -3,6 +3,7 @@ import { Eye, EyeOff, Lock } from 'lucide-react'
 import { useContext, useState } from 'react'
 
 import { api } from '../../api'
+import { atlasError } from '../../api/errors'
 import {
   CardConversationContext,
   ConnectCardContext,
@@ -64,7 +65,11 @@ export function VaultSecretCard({
       const [status, items] = await Promise.all([api.vaultStatus(), api.vaultItems()])
       const target = vaultSaveTarget(status, items, name)
 
-      if (!target) throw new Error(t('Turn on the Vault on this computer in Settings first.'))
+      if (!target)
+        throw atlasError({
+          code: 'vault_desktop',
+          message: t('Turn on the Vault on this computer in Settings first.'),
+        })
       await api.vaultSet(name, value, target.deviceIds, target.updatedAt)
     },
     onSuccess: () => {
@@ -74,7 +79,10 @@ export function VaultSecretCard({
     // Every Vault list on screen (queryKeys.vault) reads the new item.
     onSettled: () => queryClient.invalidateQueries({ predicate: (q) => q.queryKey[2] === 'vault' }),
     onError: (err) => {
-      if (!isVaultConfirmDeclined(err)) toast.apiError(t('Could not save it to the Vault'), err)
+      if (!isVaultConfirmDeclined(err))
+        toast.apiError(t('Could not save it to the Vault'), err, {
+          fallback: t('Check your connection and try again.'),
+        })
     },
   })
   const interactive = Boolean(ctx?.send) && state === 'open' && cancelled === 'no'

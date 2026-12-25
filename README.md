@@ -95,7 +95,8 @@ A documentação oficial está em [docs.mexerica.app](https://docs.mexerica.app)
 - **Projetos.** Reúna até 20 repositórios do GitHub, cada um com a sua branch,
   as instruções do projeto e quem pode vê-lo. Trabalhos e Bots do projeto já
   sabem quais repositórios usar; o agente clona ou atualiza o que falta no
-  computador em que roda. Exige a instalação do GitHub App do Mexerica na
+  computador em que roda. Um projeto privado abre na conversa de um Bot só dele,
+  com os Trabalhos e o Contexto ao lado. Exige a instalação do GitHub App do Mexerica na
   organização ou conta dona dos repositórios.
 - **Trabalhos e Caixa de entrada.** Um Trabalho é uma conversa isolada para um
   pedido pontual, criada por você, delegada por um Bot ou disparada por uma
@@ -118,7 +119,8 @@ A documentação oficial está em [docs.mexerica.app](https://docs.mexerica.app)
   catálogo público `skills.sh` através do seu servidor e permite instalá-las no
   espaço escolhido. Skills orientam o comportamento, sem conceder ferramentas
   nem permissões além das que o Bot já tem.
-- **Conectores e Mexerica Plugins.** O catálogo **Mexerica Plugins** reúne
+- **Catálogo.** Reúne **Conectores**, **Plugins**, **Apps dos dispositivos** e
+  **Marketplace**, com os modelos de Bot e as skills. O catálogo **Mexerica Plugins** reúne
   conexões gerenciadas para ferramentas de engenharia, produto e operação —
   como GitHub, Linear, Slack, Notion, Figma, Canva, Trello, Supabase, Vercel,
   provedores de nuvem, bancos de dados e contas Google (Gmail e Agenda). Também
@@ -132,7 +134,7 @@ A documentação oficial está em [docs.mexerica.app](https://docs.mexerica.app)
   **Esc duas vezes** para tudo.
 - **Agenda e automações.** Gatilhos por horário, por webhook ou por evento de
   uma conta conectada acordam um Bot sem ninguém escrever na hora. O
-  **Calendário de automações** reúne em mês, semana ou dia as execuções, as
+  **Calendário de automações** reúne em mês, semana, dia ou próximos 7 dias as execuções, as
   próximas verificações dos **Loops**, os lembretes e as tarefas pessoais.
 - **Voz.** A extensão do Chrome grava áudio que entra como texto na conversa, e
   os canais aceitam anexos de áudio.
@@ -310,8 +312,10 @@ leitura e exclusão de tarefas existentes continuam disponíveis.
 
 ## Working Guidelines
 
-`AGENTS.md` and `CLAUDE.md` point coding agents here, so this section is the
-single source of repository rules for people and agents alike.
+`AGENTS.md` and `CLAUDE.md` point coding agents here. This section holds the
+repository rules for people and agents alike; how we work day to day (decide
+and go, check only what changed, no cross-review unless asked) is at the top of
+[`AGENTS.md`](AGENTS.md).
 
 ### Pull requests
 

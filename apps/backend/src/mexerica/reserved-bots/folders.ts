@@ -2,6 +2,7 @@ import { realpath } from 'node:fs/promises'
 import { resolve, sep } from 'node:path'
 
 import { agentConversations } from '@/lib/agent/db/shared'
+import { parseLocalRuntimeId } from '@/lib/agent/devices/local-runtime/address'
 import { AppError } from '@/lib/errors'
 
 import { isUnprovableRoot, reservedBoundaries, reservedRootOf } from './boundary'
@@ -26,6 +27,13 @@ const key = (path: string) => (path.endsWith(sep) ? path : `${path}${sep}`)
 export const foldersOverlap = (a: string, b: string): boolean =>
   key(a).startsWith(key(b)) || key(b).startsWith(key(a))
 
+/** Every agent of one computer sees the same folders, so they count as one place. */
+const computerOf = (runtimeId: string) => {
+  const local = parseLocalRuntimeId(runtimeId)
+
+  return local ? `${local.userId}/${local.deviceId}` : runtimeId
+}
+
 type Placed = {
   sessionId: string
   workspace?: { path: string; runtimeId?: string }
@@ -43,7 +51,7 @@ async function clashing(
     if (!other.workspace) continue
     const there = other.workspace.runtimeId
 
-    if (runtimeId && there && runtimeId !== there) continue
+    if (runtimeId && there && computerOf(runtimeId) !== computerOf(there)) continue
     if (foldersOverlap(mine, await realFolder(other.workspace.path))) clashes.push(other.sessionId)
   }
 

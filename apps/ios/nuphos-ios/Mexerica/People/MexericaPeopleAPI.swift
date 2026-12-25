@@ -171,20 +171,6 @@ struct MexericaPersonFields: Encodable, Equatable, Sendable {
     }
 }
 
-struct MexericaHistoryDraft {
-    let opId = MexericaPeopleAPI.newOpId()
-    let entry: MexericaPersonLogEntry
-
-    init(text: String) {
-        entry = MexericaPersonLogEntry(
-            id: UUID().uuidString.lowercased(),
-            at: ISO8601DateFormatter().string(from: Date()),
-            text: text.trimmingCharacters(in: .whitespacesAndNewlines),
-            sessionId: nil
-        )
-    }
-}
-
 enum MexericaPeopleError: Error, Equatable {
     case unavailable
     case conflict

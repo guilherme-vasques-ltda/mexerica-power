@@ -148,13 +148,16 @@ export function createQuickApps(options: Options) {
 
       if (!match) return null
       const [bundleId, app] = match
-      const said = app.shown ?? (await infoOf(app.path, 'CFBundleDisplayName'))
+      // A renamed app keeps the name it says of itself, which macOS then no longer shows.
+      const declared = await infoOf(app.path, 'CFBundleDisplayName')
+      const said = app.shown ?? declared
       const shown = said || app.name
       const found = {
         name: app.name,
         ...(shown === app.name ? {} : { shown }),
+        ...(!declared || declared === app.name || declared === shown ? {} : { declared }),
         bundleId,
-        sensitive: [app.name, shown].some(
+        sensitive: [app.name, shown, declared].some(
           (appName) =>
             matchesProtectedApp([...systemApps, ...options.protectedApps()], {
               bundleId,

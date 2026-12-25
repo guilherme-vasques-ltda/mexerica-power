@@ -1,5 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { escapesAsSpace, percentAsSpace } from './escaped-text'
+import { PROVIDER_STARTS } from './provider-shapes'
 
 const AWS_NAMES = ['aws_secret_access_key', 'secretaccesskey', 'aws_session_token', 'sessiontoken']
 // How the key shapes in lib/secrets/nuphos-rule.ts begin.
@@ -31,13 +32,14 @@ const STARTS = [
   'sk-',
   'AIza',
   'Bearer',
+  ...PROVIDER_STARTS,
 ]
 // Invisible characters count: the scanner reads through them.
 const KEY_CHARACTER = /[\w./+=~\-\p{Cf}\p{Default_Ignorable_Code_Point}]/u
-const KEY_START = new RegExp(String.raw`\b(?:${STARTS.join('|')})`)
+const KEY_START = new RegExp(String.raw`\b(?:${STARTS.join('|').replaceAll('.', '[.]')})`)
 const LAST_WORD = /(?<!\w)\w[\w-]*$/
 const AWS_VALUE = new RegExp(
-  String.raw`\b(?:${AWS_NAMES.join('|')})\\?["']?\s*[=:]?\s*\\?["']?[a-z0-9/+=]*$`,
+  String.raw`(?:\b(?:${AWS_NAMES.join('|')})|secret_?access_?key)\\?["']?\s*(?:=>|[=:])?\s*\\?["']?[a-z0-9/+=]*$`,
   'i',
 )
 const BEARER_VALUE = /\bBearer\s+[^\s"']*$/
@@ -123,6 +125,10 @@ function pendingStart(text: string, next = '', ended = false): number {
 
   return Math.min(...starts.filter((start) => text.length - start <= MAX_HELD))
 }
+
+/** Whether `text` is at most how a key begins, such as `npm`, or a number: nothing secret yet. */
+export const onlyOpensKey = (text: string) =>
+  /^\d+$/.test(text) || STARTS.some((start) => start.startsWith(text))
 
 /** The end of `text` to scan ahead of what follows it. A word it cuts in half cannot begin a key. */
 export function wordContext(text: string): string {
