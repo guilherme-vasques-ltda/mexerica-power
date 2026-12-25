@@ -39,7 +39,10 @@ const REFUSED_WAIT_MS = 5 * 60_000
 const OWN_RELEASE_MS = 5_000
 // A reset can come early (a raised limit) with nothing to release the queue; look hourly.
 const USAGE_WAIT_MS = 60 * 60_000
-const backoff = new Map<string, { timer?: ReturnType<typeof setTimeout>; delayMs: number }>()
+
+type Wait = { timer?: ReturnType<typeof setTimeout>; delayMs: number; busy?: boolean }
+
+const backoff = new Map<string, Wait>()
 const backoffKey = (userId: string, sessionId: string) => `${userId}:${sessionId}`
 
 function start(userId: string, sessionId: string, released = false): void {
@@ -76,20 +79,36 @@ function start(userId: string, sessionId: string, released = false): void {
 /**
  * A session's run or claim was let go. Whatever was queued behind it starts
  * the next turn. Both locks call this, and only the last one to go can claim.
- * While a retry is scheduled, that retry starts it instead. `released` is false
- * when nothing was let go (a message joined an idle queue): a head waiting out a
- * refusal keeps waiting.
+ * It replaces a retry scheduled because the runtime was busy; any other
+ * scheduled retry starts the queue instead. `released` is false when nothing
+ * was let go (a message joined an idle queue): no retry is cut short, and a
+ * head waiting out a refusal keeps waiting.
  */
 export function sessionReleased(userId: string, sessionId: string, released = true): void {
-  if (!backoff.get(backoffKey(userId, sessionId))?.timer) start(userId, sessionId, released)
-}
-
-/** The queue could not run now. Look again later, waiting longer each time. */
-export function retryQueuedTurn(userId: string, sessionId: string): void {
   const key = backoffKey(userId, sessionId)
   const entry = backoff.get(key)
 
-  if (entry?.timer) return
+  if (released && entry?.busy) {
+    clearTimeout(entry.timer)
+    backoff.delete(key)
+  } else if (entry?.timer) return
+  start(userId, sessionId, released)
+}
+
+/**
+ * The queue could not run now. Look again later, waiting longer each time. `busy` when the
+ * runtime was running something: a release then ends the wait (sessionReleased). A failed try
+ * takes that away from a retry already scheduled, or its own release would try again at once.
+ */
+export function retryQueuedTurn(userId: string, sessionId: string, busy = false): void {
+  const key = backoffKey(userId, sessionId)
+  const entry = backoff.get(key)
+
+  if (entry?.timer) {
+    if (!busy) entry.busy = false
+
+    return
+  }
   const delayMs = Math.min((entry?.delayMs ?? MIN_RETRY_MS / 2) * 2, MAX_RETRY_MS)
   const timer = setTimeout(() => {
     backoff.set(key, { delayMs })
@@ -97,7 +116,7 @@ export function retryQueuedTurn(userId: string, sessionId: string): void {
   }, delayMs)
 
   timer.unref()
-  backoff.set(key, { timer, delayMs })
+  backoff.set(key, { timer, delayMs, busy })
 }
 
 /** A queued turn started or the queue emptied: the next wait starts short again. */

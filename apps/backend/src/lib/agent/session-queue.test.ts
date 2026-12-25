@@ -76,6 +76,11 @@ const conversation = {
 } as AgentConversation
 let runtimeSend = true
 let runtimeDetached = false
+/** A card the runtime still waits on; it refuses sends until the person answers. */
+let openRequest = false
+/** Called with the count each time the queue asks the runtime for its state. */
+let onProbe: (count: number) => void = () => {}
+let probes = 0
 let released = 0
 const runs: Parameters<TurnRunner['runAgentForTrigger']>[0][] = []
 const launched: PendingUserMessage[] = []
@@ -108,8 +113,9 @@ useIdentity({
 useDb({ db: () => ({ collection: () => ({ findOne: async () => null }) }) })
 useAgentDb({
   agentMessages: () => ({ findOne: async () => null, find: () => ({ toArray: async () => [] }) }),
-  getConversationBySessionId: async () => ({
+  getConversationBySessionId: async (sessionId: string) => ({
     ...conversation,
+    sessionId,
     claudeCodePreview: {} as never,
     // On the agent the ask is about, unless a test moves it.
     ...(usageRuntime ? { runtimeId: usageRuntime } : {}),
@@ -130,14 +136,19 @@ useBoxWake({
   },
 })
 useSessionExecutionState({
-  conversationExecutionState: async () =>
-    runtimeDetached
+  conversationExecutionState: async () => {
+    const send = runtimeSend && !openRequest
+
+    onProbe(++probes)
+
+    return runtimeDetached
       ? { state: 'disconnected' }
       : {
           schemaVersion: 2,
-          state: runtimeSend ? 'idle' : 'active',
-          actions: { send: runtimeSend, cancel: !runtimeSend, steer: !runtimeSend },
-        },
+          state: send ? 'idle' : 'active',
+          actions: { send, cancel: !send, steer: !send },
+        }
+  },
 })
 
 function chatTurn(text: string): QueuedChatTurn {
@@ -174,6 +185,9 @@ beforeEach(() => {
   wakes.length = 0
   runtimeSend = true
   runtimeDetached = false
+  openRequest = false
+  onProbe = () => {}
+  probes = 0
   released = 0
   runs.length = 0
   launched.length = 0
@@ -308,6 +322,121 @@ test('a runtime busy with work outside any backend turn leaves the queue alone',
   expect(launched).toHaveLength(0)
   expect(released).toBe(0)
   expect(await waiting()).toEqual(['wait'])
+})
+
+/** A person's message queued while the runtime runs something of its own, with its retry armed. */
+async function queuedBehindBusyRuntime(sessionId: string) {
+  const starts: { at: number; text?: string }[] = []
+  let onStart = () => {}
+  const started = (count: number) =>
+    new Promise<void>((resolve) => {
+      onStart = () => {
+        if (starts.length >= count) resolve()
+      }
+      onStart()
+    })
+  const probed = (count: number) =>
+    new Promise<void>((resolve) => {
+      onProbe = (seen) => {
+        if (seen >= count) resolve()
+      }
+      onProbe(probes)
+    })
+  let refusals = 0
+
+  installQueuedTurnStarter(startQueuedTurn)
+  installTurnRunner({
+    hasActiveAgentRunForSession: async () => false,
+    claimAgentRunForSession: async () => () => sessionReleased(OWNER, sessionId),
+    launchQueuedChatTurn: async (_conversation, item) => {
+      starts.push({ at: performance.now(), text: item.renderedText })
+      onStart()
+      if (refusals-- > 0) throw refusal('Running tools…')
+      await takeLaunched(OWNER, sessionId, item)
+    },
+  })
+  runtimeSend = false
+  await enqueuePendingUserMessage(OWNER, sessionId, human('next'))
+  await startQueuedTurn(OWNER, sessionId)
+
+  return {
+    starts,
+    started,
+    probed,
+    refuseOnce: () => {
+      refusals = 1
+    },
+  }
+}
+
+test('a message that waited for a busy runtime starts as soon as its turn ends', async () => {
+  const session = 'busy-then-free'
+  const { starts, started } = await queuedBehindBusyRuntime(session)
+
+  expect(starts).toHaveLength(0)
+  runtimeSend = true
+  const freed = performance.now()
+
+  sessionReleased(OWNER, session)
+  await started(1)
+
+  expect(starts[0]!.at - freed).toBeLessThan(100)
+  expect(starts.map((start) => start.text)).toEqual(['next'])
+})
+
+test('a message that joins the queue does not cut the wait for a busy runtime short', async () => {
+  const session = 'busy-nothing-let-go'
+  const { starts, started } = await queuedBehindBusyRuntime(session)
+
+  runtimeSend = true
+  const joined = performance.now()
+
+  sessionReleased(OWNER, session, false)
+  await started(1)
+
+  // Only the scheduled retry, 2 s after the runtime said it was busy, started it.
+  expect(starts[0]!.at - joined).toBeGreaterThan(1_500)
+  expect(starts).toHaveLength(1)
+})
+
+test('a turn refused while a busy retry waits is not tried again by its own release', async () => {
+  const session = 'busy-then-refused'
+  const { starts, started, refuseOnce } = await queuedBehindBusyRuntime(session)
+
+  runtimeSend = true
+  refuseOnce()
+  // Another check of the runtime, already under way, finds it free; its claim is let go after the refusal.
+  await startQueuedTurn(OWNER, session)
+  await started(2)
+
+  // One try, and the next one only on the scheduled retry.
+  expect(starts[1]!.at - starts[0]!.at).toBeGreaterThan(1_500)
+  expect(starts).toHaveLength(2)
+})
+
+test('releases never start a message past an open card, and its answer starts it once', async () => {
+  const session = 'busy-with-card'
+  const { starts, started, probed } = await queuedBehindBusyRuntime(session)
+
+  openRequest = true
+  runtimeSend = true
+  for (let release = 1; release <= 5; release++) {
+    const asked = probed(probes + 1)
+
+    sessionReleased(OWNER, session)
+    await asked
+  }
+  expect(starts).toHaveLength(0)
+  expect((await listPendingUserMessages(OWNER, session)).map((item) => item.renderedText)).toEqual([
+    'next',
+  ])
+
+  openRequest = false
+  sessionReleased(OWNER, session)
+  await started(1)
+
+  expect(starts).toHaveLength(1)
+  expect(await listPendingUserMessages(OWNER, session)).toEqual([])
 })
 
 test('a refused queued turn goes back to the front of the queue', async () => {

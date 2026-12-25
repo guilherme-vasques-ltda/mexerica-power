@@ -50,7 +50,7 @@ async function ready(userId: string, sessionId: string, target: AgentConversatio
   const state = await conversationExecutionState(target)
 
   if (state.schemaVersion === 2 && !state.actions?.send) {
-    retryQueuedTurn(userId, sessionId)
+    retryQueuedTurn(userId, sessionId, true)
 
     return false
   }
