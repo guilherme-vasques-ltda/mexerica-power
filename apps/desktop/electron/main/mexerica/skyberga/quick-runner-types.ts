@@ -10,10 +10,14 @@ import type { QuickErrorCode } from '../../../../../../packages/skyberga/src/qui
 import type { InstantIntent, ScrollDirection } from './instant.ts'
 import type { OcrLabel } from './label-match.ts'
 import type { Surface } from './safety-gate.ts'
+import type { VolumeAction } from './volume.ts'
 
-/** `quick_find_term_not_written`: find opened, but Quick never types or pastes the query. */
+/**
+ * `quick_find_term_not_written`: find opened, but Quick never types or pastes the query.
+ * `quick_not_repeated`: "again" with nothing sure to repeat.
+ */
 export type QuickRunError =
-  QuickErrorCode | 'computer_screen_locked' | 'quick_find_term_not_written'
+  QuickErrorCode | 'computer_screen_locked' | 'quick_find_term_not_written' | 'quick_not_repeated'
 
 export type QuickRunResult =
   | { handled: false }
@@ -59,6 +63,8 @@ export type QuickRunnerDeps = {
   resumeSession: () => Promise<boolean>
   stopSession: () => Promise<void> | void
   cancelPending: () => Promise<void> | void
+  /** Touches no window, so it needs none in front. False when nothing changed. */
+  setVolume?: (action: VolumeAction) => Promise<boolean>
   scroll: (args: {
     direction: ScrollDirection
     unit: 'notches' | 'page'

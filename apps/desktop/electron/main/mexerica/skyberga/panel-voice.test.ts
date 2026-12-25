@@ -229,6 +229,23 @@ test('only a whole command said to Skyberga closes sooner', async () => {
   f.voice.dispose()
 })
 
+test('a command said after "é..." happens, and any other sentence stays as it was said', async () => {
+  const f = rig()
+
+  f.state.quick.voiceContinuous = true
+  f.voice.refresh()
+  await settle()
+  f.say({ type: 'final', text: 'Skyberga é hum rola para baixo' })
+  f.say({ type: 'final', text: 'Skyberga é, para' })
+  f.say({ type: 'final', text: 'Skyberga é possível abrir isto' })
+  f.say({ type: 'final', text: 'Skyberga um texto sobre gatos' })
+  await settle()
+  assert.equal(f.ran[0], 'rola para baixo')
+  assert.deepEqual(f.controls, ['pause'])
+  assert.deepEqual(f.sent.slice(1), ['é possível abrir isto', 'um texto sobre gatos'])
+  f.voice.dispose()
+})
+
 test('letting go too early throws the take away, even while macOS is asking', async () => {
   const f = rig({ granted: false })
 
