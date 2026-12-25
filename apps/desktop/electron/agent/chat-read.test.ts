@@ -480,3 +480,37 @@ test('an explicit stopped turn without a retryable error preserves its interrupt
     true,
   )
 })
+
+// Mexerica (MEP-1539): what the backend says when a send was not stored after its response opened.
+test('a send that was not stored goes back to its author, never to a retry', async () => {
+  const opened = [
+    { type: 'atlas-turn-start', messages: [] },
+    { type: 'phase', phase: 'request-accepted' },
+  ]
+  const read = async (refusal: Record<string, unknown>) => {
+    const emitted: Record<string, unknown>[] = []
+    const result = await consumeChatStream(
+      {
+        streamId: 'stream-1',
+        sessionId: 'session-1',
+        explicitResume: false,
+        signal: new AbortController().signal,
+        state: createChatStreamState(0),
+        emit: (event) => emitted.push(event as Record<string, unknown>),
+        noteFirstFrame: () => {},
+      },
+      sse(...opened, { ...refusal, notStored: true }, { type: 'atlas-stream-done' }),
+      false,
+    )
+
+    assert.deepEqual(result, { kind: 'stop' })
+
+    return emitted.slice(opened.length).map(({ type, reason }) => [type, reason])
+  }
+  const error = (errorCode: string) => ({ type: 'error', errorCode, errorText: 'refused' })
+
+  assert.deepEqual(await read(error('model_unavailable')), [['topic-send-refused', 'model']])
+  assert.deepEqual(await read(error('topic_runtime_outdated')), [['topic-send-refused', 'update']])
+  // Stopped while the model was being checked: a done frame.
+  assert.deepEqual(await read({ type: 'atlas-stream-done' }), [['topic-send-refused', 'stopped']])
+})

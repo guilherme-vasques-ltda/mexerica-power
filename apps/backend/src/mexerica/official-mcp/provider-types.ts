@@ -12,6 +12,7 @@ export type OfficialMcpProviderId =
   | 'confluence'
   | 'rankagents'
   | 'bling'
+  | 'monid'
 
 export type OfficialMcpProvider = {
   id: OfficialMcpProviderId

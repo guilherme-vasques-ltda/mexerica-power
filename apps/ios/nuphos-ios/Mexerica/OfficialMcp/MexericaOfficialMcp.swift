@@ -28,6 +28,7 @@ enum MexericaOfficialMcp {
         Known(id: "confluence", name: "Confluence", category: "document", logo: "logo-official-confluence", authorizeHost: "auth.atlassian.com"),
         Known(id: "rankagents", name: "Rank Agents", category: "research", logo: "logo-official-rankagents", authorizeHost: "rankagents.app"),
         Known(id: "bling", name: "Bling", category: "sales", logo: "logo-official-bling", authorizeHost: "mcp.bling.com.br"),
+        Known(id: "monid", name: "Monid", category: "research", logo: "logo-official-monid", authorizeHost: "clerk.app.monid.ai"),
     ]
 
     static func known(_ id: String) -> Known? { known.first { $0.id == id } }
@@ -147,6 +148,7 @@ enum MexericaOfficialMcp {
         case "confluence": String(localized: "Reads the Confluence page whose link you send in the chat. Read only.")
         case "rankagents": String(localized: "Reviews and rankings of AI tools. Read only.")
         case "bling": String(localized: "Products, stock, orders, invoices and bills in Bling. Read only.")
+        case "monid": String(localized: "Tool catalog, prices and balance in Monid. Read only.")
         default: ""
         }
     }

@@ -61,6 +61,7 @@ test('a server added by address is an official connector only on its exact https
   assert.equal(officialMcpAt('https://rankagents.app/mcp'), 'rankagents')
   assert.equal(officialMcpAt(' https://mcp.appconty.com/mcp?x=1 '), 'conty')
   assert.equal(officialMcpAt('https://mcp.bling.com.br/mcp'), 'bling')
+  assert.equal(officialMcpAt('https://mcp.monid.ai/v1'), 'monid')
   for (const address of [
     // Atlassian's server also has Jira and more: an address there is not taken for Confluence.
     'https://mcp.atlassian.com/v2/mcp',
@@ -91,6 +92,7 @@ test('the cards, ids and categories match the server contract', () => {
       'confluence',
       'rankagents',
       'bling',
+      'monid',
     ],
   )
   assert.deepEqual(OFFICIAL_MCP_IDS.map(officialMcpCategory), [
@@ -107,6 +109,7 @@ test('the cards, ids and categories match the server contract', () => {
     'document',
     'research',
     'sales',
+    'research',
   ])
 })
 
@@ -309,6 +312,8 @@ test("only an https sign-in page on the provider's own host opens", () => {
   assert.equal(isAuthorizeUrl('confluence', 'https://acme.atlassian.net/authorize'), false)
   assert.equal(isAuthorizeUrl('bling', 'https://mcp.bling.com.br/authorize'), true)
   assert.equal(isAuthorizeUrl('bling', 'https://www.bling.com.br/authorize'), false)
+  assert.equal(isAuthorizeUrl('monid', 'https://clerk.app.monid.ai/oauth/authorize'), true)
+  assert.equal(isAuthorizeUrl('monid', 'https://monid.ai/oauth/authorize'), false)
   assert.equal(isAuthorizeUrl('conty', 'https://api.dinzo.com.br/oauth/authorize'), false)
   assert.equal(isAuthorizeUrl('himetrica', 'https://www.himetrica.com/oauth/authorize'), false)
 })

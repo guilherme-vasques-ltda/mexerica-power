@@ -16,6 +16,7 @@ export const OFFICIAL_MCP_IDS = [
   'confluence',
   'rankagents',
   'bling',
+  'monid',
 ] as const
 
 export type OfficialMcpId = (typeof OFFICIAL_MCP_IDS)[number]
@@ -63,6 +64,7 @@ const NAMES: Record<OfficialMcpId, string> = {
   confluence: 'Confluence',
   rankagents: 'Rank Agents',
   bling: 'Bling',
+  monid: 'Monid',
 }
 
 /** The provider's own name, the same in every language. */
@@ -85,6 +87,7 @@ const CATEGORY: Record<OfficialMcpId, OfficialMcpCategory> = {
   confluence: 'document',
   rankagents: 'research',
   bling: 'sales',
+  monid: 'research',
 }
 
 export const officialMcpCategory = (id: OfficialMcpId): OfficialMcpCategory => CATEGORY[id]
@@ -218,6 +221,7 @@ const AUTHORIZE_HOST: Record<Exclude<OfficialMcpId, 'keepa'>, string> = {
   confluence: 'auth.atlassian.com',
   rankagents: 'rankagents.app',
   bling: 'mcp.bling.com.br',
+  monid: 'clerk.app.monid.ai',
 }
 
 /** The page a sign-in opens: https on the provider's own host only. */

@@ -34,6 +34,7 @@
     <string name="mexerica_official_mcp_text_rankagents">AI টুলের পর্যালোচনা ও র‍্যাঙ্কিং। শুধু পড়ার জন্য।</string>
     <string name="mexerica_official_mcp_text_confluence">চ্যাটে আপনি যে Confluence পৃষ্ঠার লিঙ্ক পাঠান, সেটি পড়ে। শুধু পড়ার জন্য।</string>
     <string name="mexerica_official_mcp_text_bling">Bling-এ পণ্য, স্টক, অর্ডার, ইনভয়েস ও বিল। শুধু পড়ার জন্য।</string>
+    <string name="mexerica_official_mcp_text_monid">Monid-এর টুল ক্যাটালগ, দাম ও ব্যালেন্স। শুধু পড়ার জন্য।</string>
     <string name="mexerica_official_mcp_off">এখনো চালু হয়নি</string>
     <string name="mexerica_official_mcp_ask">যিনি এই সার্ভার চালান, তাঁকে এখনও %1$s চালু করতে হবে। অনুরোধটি কপি করে তাঁকে পাঠান। তারপর আপনি এখানে নিজের অ্যাকাউন্ট দিয়ে সাইন ইন করবেন।</string>
     <string name="mexerica_official_mcp_request">অনুগ্রহ করে আমাদের Mexerica সার্ভারে %1$s চালু করুন, যাতে আমি আমার অ্যাকাউন্ট দিয়ে সাইন ইন করতে পারি।</string>

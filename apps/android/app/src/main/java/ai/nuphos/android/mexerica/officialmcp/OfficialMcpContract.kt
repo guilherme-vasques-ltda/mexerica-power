@@ -55,6 +55,7 @@ object OfficialMcpContract {
         Known("confluence", "Confluence", "document", R.string.mexerica_official_mcp_text_confluence, "confluence.svg", "auth.atlassian.com"),
         Known("rankagents", "Rank Agents", "research", R.string.mexerica_official_mcp_text_rankagents, "rankagents.png", "rankagents.app"),
         Known("bling", "Bling", "sales", R.string.mexerica_official_mcp_text_bling, "bling.png", "mcp.bling.com.br"),
+        Known("monid", "Monid", "research", R.string.mexerica_official_mcp_text_monid, "monid.png", "clerk.app.monid.ai"),
     )
 
     fun known(id: String): Known? = KNOWN.firstOrNull { it.id == id }

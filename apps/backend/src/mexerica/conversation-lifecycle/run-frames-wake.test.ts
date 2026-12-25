@@ -82,3 +82,15 @@ test('a failed run wakes a snoozed conversation', async () => {
   finishAgentRun(subject)
   await woke('failed')
 })
+
+test('a send that was refused before it was stored wakes nothing', async () => {
+  const subject = run()
+
+  subject.notStored = true
+  appendAgentRunFrame(subject, 'data: {"type":"error","errorText":"No model"}\n\n')
+  appendAgentRunDone(subject)
+  finishAgentRun(subject)
+  await new Promise((resolve) => setTimeout(resolve, 0))
+  expect(subject.done).toBe(true)
+  expect(conversations.docs[0]!.memberSnoozedUntil).toEqual({ bob: snoozedUntil })
+})

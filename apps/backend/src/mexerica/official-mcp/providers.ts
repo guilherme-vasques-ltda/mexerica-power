@@ -4,6 +4,7 @@ import { blingProviders } from './providers-bling'
 import { confluenceProviders } from './providers-confluence'
 import { contyHimetricaDinzoProviders } from './providers-conty-himetrica-dinzo'
 import { keepaProviders } from './providers-keepa'
+import { monidProviders } from './providers-monid'
 import { rankAgentsProviders } from './providers-rankagents'
 import titanosReadTools from './titanos-read-tools.json'
 
@@ -262,6 +263,7 @@ export const OFFICIAL_MCP_PROVIDERS: Readonly<Record<OfficialMcpProviderId, Offi
     ...confluenceProviders,
     ...rankAgentsProviders,
     ...blingProviders,
+    ...monidProviders,
     ...contyHimetricaDinzoProviders,
   }
 
