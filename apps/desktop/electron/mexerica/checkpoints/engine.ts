@@ -8,7 +8,7 @@ import path from 'node:path'
 import { compare, statSame } from './diff.ts'
 import { isSecretName, LIMITS } from './limits.ts'
 import { rootNode, sameAsScanned, sameNode } from './same-file.ts'
-import { copyIn, hasBlob, privateDir } from './store.ts'
+import { copyIn, listBlobs, privateDir } from './store.ts'
 import { walk } from './walk.ts'
 
 import type { Guard } from './store.ts'
@@ -21,7 +21,8 @@ import type {
   TurnInfo,
 } from './types.ts'
 
-export type Budget = { totalUsed: number }
+/** `folders`: the bytes of each vault's copies, while nothing outside `begin` and `end` changed them. */
+export type Budget = { totalUsed: number; folders?: Map<string, number> }
 export type BeginResult = { index: FolderIndex; partial: boolean; incomplete: boolean; at: number }
 export type EndInput = {
   begun: BeginResult
@@ -29,7 +30,12 @@ export type EndInput = {
   flags: TurnFlag[]
 }
 
-type Deps = { limits?: typeof LIMITS; now?: () => number; free?: (dir: string) => Promise<number> }
+type Deps = {
+  signal?: AbortSignal
+  limits?: typeof LIMITS
+  now?: () => number
+  free?: (dir: string) => Promise<number>
+}
 
 const diskFree = async (dir: string) => {
   const info = await statfs(dir)
@@ -73,24 +79,29 @@ export async function vaultBytes(vault: string): Promise<number> {
   return total
 }
 
-// A rewrite in the same clock tick as the last scan keeps its times (2 s on FAT), so it is read again.
+// A rewrite in the same clock tick as the read before it keeps its times (2 s on FAT). A file read
+// that soon after a change is read again by the next scan, however late that one comes.
 const SETTLED_MS = 3_000
+
+const isSettled = (entry: IndexEntry) =>
+  Date.now() - Math.max(entry.mtimeMs, entry.ctimeMs) >= SETTLED_MS
 
 const loadIndex = async (vault: string) =>
   (await readJson<FolderIndex>(path.join(vault, 'index.json'))) ?? {}
 
-/** The previous copy of a file whose size, times and inode did not move, once they are settled. */
-async function known(vault: string, previous: IndexEntry | undefined, now: IndexEntry) {
-  if (!previous?.hash || previous.kind !== 'file' || !statSame(previous, now)) return
-  if (Date.now() - Math.max(now.mtimeMs, now.ctimeMs) < SETTLED_MS) return
-  if (await hasBlob(vault, previous.hash)) return previous.hash
+/** The previous copy of a file read once settled, whose size, times and node did not move since. */
+function known(blobs: Set<string>, previous: IndexEntry | undefined, now: IndexEntry) {
+  if (!previous?.hash || !previous.settled || previous.kind !== 'file') return
+  if (!statSame(previous, now) || previous.dev !== now.dev || previous.nlink !== now.nlink) return
+  if (isSettled(now) && blobs.has(previous.hash)) return previous.hash
 }
 
 type Copier = {
   vault: string
   limits: typeof LIMITS
   free: (dir: string) => Promise<number>
-  folderUsed: number
+  /** Counted once a file needs a copy. */
+  folderUsed: number | undefined
   totalUsed: number
 }
 
@@ -105,6 +116,7 @@ async function keep(
   if (isSecretName(path.basename(abs))) return { ...entry, skip: 'secret' }
   if (entry.nlink > 1) return { ...entry, skip: 'hardlink' }
   if (entry.size > limits.fileBytes) return { ...entry, skip: 'too_big' }
+  copier.folderUsed ??= await vaultBytes(copier.vault)
   if (
     copier.folderUsed + entry.size > limits.folderBytes ||
     copier.totalUsed + entry.size > limits.totalBytes ||
@@ -112,13 +124,21 @@ async function keep(
   )
     return { ...entry, skip: 'no_room' }
   try {
-    const copied = await copyIn(copier.vault, abs, limits.fileBytes, guard)
+    let settled = isSettled(entry)
+    const copy = () =>
+      copyIn(copier.vault, abs, limits.fileBytes, (opened) => {
+        settled &&= statSame(entry, opened)
 
+        return guard(opened)
+      })
+    let copied = await copy()
+
+    if ('skip' in copied && copied.skip === 'no_copy') copied = await copy()
     if ('skip' in copied) return { ...entry, skip: copied.skip }
     copier.folderUsed += copied.written
     copier.totalUsed += copied.written
 
-    return { ...entry, hash: copied.hash }
+    return { ...entry, hash: copied.hash, ...(settled ? { settled } : {}) }
   } catch {
     return { ...entry, skip: 'no_room' }
   }
@@ -128,20 +148,20 @@ async function scanAndKeep(
   folder: Folder,
   avoid: string[],
   budget: Budget,
+  previous: FolderIndex,
   deps: Deps,
-  signal?: AbortSignal,
 ) {
   const limits = deps.limits ?? LIMITS
   const rootSeen = await rootNode(folder.root)
   const scan = await walk(folder.root, avoid, limits)
 
   if (!sameNode(rootSeen, await rootNode(folder.root))) throw new Error('Folder moved')
-  const previous = await loadIndex(folder.vault)
+  const blobs = await listBlobs(folder.vault)
   const copier: Copier = {
     vault: folder.vault,
     limits,
     free: deps.free ?? diskFree,
-    folderUsed: await vaultBytes(folder.vault),
+    folderUsed: budget.folders?.get(folder.vault),
     totalUsed: budget.totalUsed,
   }
   const index: FolderIndex = {}
@@ -152,10 +172,10 @@ async function scanAndKeep(
       index[rel] = entry
       continue
     }
-    const hash = await known(folder.vault, previous[rel], entry)
+    const hash = known(blobs, previous[rel], entry)
 
-    if (hash) index[rel] = { ...entry, hash }
-    else if (signal?.aborted) {
+    if (hash) index[rel] = { ...entry, hash, settled: true }
+    else if (deps.signal?.aborted) {
       incomplete = true
       index[rel] = entry
     } else
@@ -167,6 +187,7 @@ async function scanAndKeep(
       )
   }
   budget.totalUsed = copier.totalUsed
+  if (copier.folderUsed !== undefined) budget.folders?.set(folder.vault, copier.folderUsed)
 
   return { index, partial: scan.partial, incomplete }
 }
@@ -186,7 +207,13 @@ export async function begin(
     path.join(folder.vault, 'root.json'),
     JSON.stringify({ v: 1, root: folder.root, identity: folder.identity, usedAt: at }),
   )
-  const { index, partial, incomplete } = await scanAndKeep(folder, avoid, budget, deps, signal)
+  const { index, partial, incomplete } = await scanAndKeep(
+    folder,
+    avoid,
+    budget,
+    await loadIndex(folder.vault),
+    { ...deps, signal },
+  )
 
   return { index, partial, incomplete: incomplete || signal.aborted, at }
 }
@@ -199,7 +226,7 @@ export async function end(
   deps: Deps = {},
 ): Promise<CheckpointRecord | null> {
   const limits = deps.limits ?? LIMITS
-  const { index, partial } = await scanAndKeep(folder, avoid, budget, deps)
+  const { index, partial } = await scanAndKeep(folder, avoid, budget, input.begun.index, deps)
 
   await writePrivate(path.join(folder.vault, 'index.json'), JSON.stringify(index))
   const changes = compare(input.begun.index, index)
