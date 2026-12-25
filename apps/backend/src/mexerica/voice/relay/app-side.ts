@@ -4,7 +4,12 @@ import type { Sent, VoiceCall } from './chat'
 import type { Dispatch } from '@/mexerica/chat-settings/outcome'
 
 /** The names of what a Bot may use, and of what its owner could give it and did not. */
-export type Connected = { connections: string[]; missing: string[] }
+export type Connected = {
+  connections: string[]
+  missing: string[]
+  /** The Mexerica Plugins could not be read, so either list may lack some. */
+  pluginsUnread?: true
+}
 
 /**
  * What a call uses of the app's own routes. The server hands it over where it puts its routes

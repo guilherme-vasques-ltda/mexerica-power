@@ -3,6 +3,7 @@
     <string name="mexerica_projects_title">Проекти</string>
     <string name="mexerica_projects_leave">Покинути проєкт</string>
     <string name="mexerica_projects_failed">Не вдалося зберегти. Спробуйте знову.</string>
+    <string name="mexerica_projects_changed">Хтось інший змінив цей проєкт. Відкрий його знову, щоб побачити зміни перед збереженням.</string>
     <string name="mexerica_projects_empty">Проєктів поки немає. Проєкт об’єднує репозиторії GitHub команди та інструкції.</string>
     <plurals name="mexerica_projects_repos_count">
         <item quantity="one">%1$d репозиторій</item>
@@ -29,7 +30,7 @@
     <string name="mexerica_projects_no_more_repos">Більше немає сховищ. Підключіть GitHub у налаштуваннях, щоб побачити більше.</string>
     <string name="mexerica_projects_add_repo">Посилання на репозиторій GitHub</string>
     <string name="mexerica_projects_who">Хто це бачить</string>
-    <string name="mexerica_projects_shared_bots">Bots інші люди, з якими спілкуються, можуть приєднуватися лише до проектів, які бачить вся команда.</string>
+    <string name="mexerica_projects_shared_bots">Боти, з якими спілкуються інші люди, можуть приєднуватися лише до проєктів, які бачить уся команда.</string>
     <string name="mexerica_projects_delete">Видалити проект</string>
     <string name="mexerica_projects_create">Створити проект</string>
     <string name="mexerica_projects_save">зберегти</string>

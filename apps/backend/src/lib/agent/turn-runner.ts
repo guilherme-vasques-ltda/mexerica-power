@@ -39,6 +39,8 @@ export type TriggerRunParams = {
   /** Background shown to the model beside this turn's message, never stored in it. */
   turnContext?: string
   credentialAccess?: AgentCredentialAccess
+  /** An agent opens this conversation: `credentialAccess` is all it starts with, even when unset. */
+  openedByAgent?: true
   source?: string
   compactionTarget?: CompactionTarget
   /** Mexerica (MEP-1981): the person asked for this compaction; nothing of it is stored or shown. */

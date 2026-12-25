@@ -48,6 +48,7 @@ async function personalTasks(_event: unknown, scope: TaskScope, request: Request
         response = await fetch(`${base}/apply`, {
           ...init,
           method: 'POST',
+          headers: request.list ? { ...headers, Prefer: 'return=representation' } : headers,
           body: JSON.stringify(request.operation),
         })
         break

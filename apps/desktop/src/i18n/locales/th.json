@@ -9705,6 +9705,7 @@
   "Some files look like secrets and were not saved: {files}. Add them to .gitignore and try again.": "ไฟล์บางส่วนดูเหมือนข้อมูลลับและไม่ได้บันทึก: {files} เพิ่มไฟล์เหล่านั้นใน .gitignore แล้วลองอีกครั้ง",
   "Some items could not be loaded.": "โหลดบางรายการไม่ได้",
   "Some items did not fit and were left out.": "บางรายการใส่ไม่พอและถูกละไว้",
+  "Some items in your vault have not reached this device yet, so the password was not changed. Try again in a few minutes, or change it on a device that opens them.": "บางรายการในตู้นิรภัยยังมาไม่ถึงอุปกรณ์นี้ จึงยังไม่ได้เปลี่ยนรหัสผ่าน ลองอีกครั้งในอีกไม่กี่นาที หรือเปลี่ยนในอุปกรณ์ที่เปิดรายการเหล่านั้นได้แล้ว",
   "Some local listeners or process details may be missing.": "อาจแสดงโปรเซสที่รอรับการเชื่อมต่อหรือรายละเอียดของโปรเซสไม่ครบ",
   "Some of its models have no list price": "มีบางโมเดลที่ไม่มีราคาตั้ง",
   "Some people were kept": "บางคนยังคงอยู่",

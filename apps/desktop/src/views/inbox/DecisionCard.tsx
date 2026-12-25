@@ -21,9 +21,11 @@ import { BotChatQuestion } from '../../components/channels/BotChatQuestions'
 import { PushedFiles } from '../../components/channels/ChannelFiles'
 import { useBotCredentials } from '../../components/channels/useBotCredentials'
 import { Button } from '../../components/ui/button'
+import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n'
 import { maySuggestAnswer } from '../../mexerica/berga/answer-suggestion'
 import { SuggestedAnswer } from '../../mexerica/berga/SuggestedAnswer'
+import { unconfirmedText } from '../../mexerica/confirmed-send/confirmedSend'
 import { QuestionExplain } from '../../mexerica/question-explain/QuestionExplain'
 
 import { AnswerFailure } from './AnswerFailure'
@@ -194,6 +196,11 @@ export function DecisionCard({
               teamId={teamId}
               credentials={credentials}
               onAnswer={(answer) => onAnswer(answer)}
+              onSendFailed={(reason) =>
+                reason === unconfirmedText()
+                  ? toast.error(reason)
+                  : toast.error(t('Could not send your answer'), reason)
+              }
               fullBody
             />
             {/* The conversation's own picker, as its composer has it: a personal
