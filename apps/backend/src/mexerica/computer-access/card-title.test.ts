@@ -77,9 +77,28 @@ test('the screen control card is too, and still says what the computer asked', a
   expect(waits).toEqual([expect.objectContaining({ toolCall: { title: 'Use Finder?' } })])
 })
 
-test.each([...SUPPORTED_LANGUAGES])('%s names the computer', (language) => {
+/** Desktop puts a title inside a sentence and a button with its first capital lowered (approval-copy.ts). */
+const inSentence = (title: string) =>
+  title.replace(/^\p{Lu}(?=\p{Ll})/u, (first) => first.toLocaleLowerCase())
+
+test.each([...SUPPORTED_LANGUAGES])('%s names the computer as it is called', (language) => {
   for (const title of ['seeScreen', 'operateApps', 'terminal'] as const) {
-    expect(cardTitle(title, language, 'Mac')).toContain('Mac')
-    expect(cardTitle(title, language, 'Mac')).not.toContain('{')
+    const text = inSentence(cardTitle(title, language, 'MacBook da Ana'))
+
+    expect(text).toContain('MacBook da Ana')
+    expect(text).not.toContain('{')
   }
+})
+
+test('a German title keeps its noun in capitals inside a sentence', () => {
+  for (const title of [
+    'screen',
+    'browser',
+    'meeting',
+    'action',
+    'seeScreen',
+    'operateApps',
+    'terminal',
+  ] as const)
+    expect(inSentence(cardTitle(title, 'de', 'Mac'))).toMatch(/^die \p{Lu}/u)
 })
