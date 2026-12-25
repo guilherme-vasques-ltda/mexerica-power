@@ -21,7 +21,7 @@ import { axLocks } from './confirm-policy.ts'
 import { controlIdentityOf } from './control-identity.ts'
 import type { ControlIdentity } from './control-identity.ts'
 import { AX_GEOMETRY_TTL_MS } from './geometry.ts'
-import { namedAlike, norm } from './named-alike.ts'
+import { foldedItems, namedAlike, norm } from './named-alike.ts'
 
 type Bounds = OverlayTarget['bounds']
 type Node = {
@@ -108,10 +108,12 @@ function members(snapshot: AxSnapshot): { node: Node; ax: AxTarget; ancestors: N
 
   if (byIndex.size !== snapshot.nodes.length) return []
   const locks = axLocks(snapshot.nodes, snapshot)
+  const folded = foldedItems(snapshot.nodes)
 
   return snapshot.nodes.flatMap((node) => {
     if (
       !node.element_token ||
+      folded.has(node.index) ||
       !bounds(node.frame) ||
       node.enabled === false ||
       !localRole(node.role) ||

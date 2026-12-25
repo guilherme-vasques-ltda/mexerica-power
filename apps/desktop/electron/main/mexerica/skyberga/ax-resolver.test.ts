@@ -967,3 +967,37 @@ test('a drag reads both ends again, and is dropped when either is gone', async (
   assert.equal(resolver.reobserve(again, drag)?.drop?.token, 's2:2')
   assert.equal(resolver.reobserve({ ...again, nodes: again.nodes.slice(0, 2) }, drag), null)
 })
+
+test('a choice of a list is taken from the open menu, not from the closed list', async () => {
+  const resolver = createAxResolver(async () => ({ ok: false, reason: 'consent_required' }))
+  const node = (
+    index: number,
+    parent: number,
+    depth: number,
+    role: string,
+    label: string,
+    y = 20,
+  ) => ({
+    depth,
+    parent_index: parent,
+    index,
+    role,
+    label,
+    frame: { ...frame, y },
+    element_token: 's1:' + index,
+  })
+  const nodes = [
+    snapshot.nodes[0]!,
+    node(1, 0, 1, 'AXPopUpButton', 'State'),
+    node(2, 1, 2, 'AXMenuItem', 'Bahia'),
+    node(3, 1, 2, 'AXMenuItem', 'Paraná'),
+    node(4, 0, 1, 'AXMenu', ''),
+    node(5, 4, 2, 'AXMenuItem', 'Bahia', 30),
+    node(6, 4, 2, 'AXMenuItem', 'Paraná', 40),
+  ]
+  const state = { ...snapshot, observedAt: performance.now(), nodes }
+  const item = { ...query, role: 'AXMenuItem', label: 'Paraná' }
+  const found = await resolver.resolve(state, item, new AbortController().signal)
+
+  assert.equal('target' in found && found.target.token, 's1:6')
+})
