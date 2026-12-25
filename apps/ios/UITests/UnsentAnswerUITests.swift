@@ -24,7 +24,7 @@ final class UnsentAnswerUITests: XCTestCase {
     func testTheSheetStaysWithTheAnswerUntilItLands() throws {
         try openSheet(category: "preference")
         write("Pomar in spring")
-        XCTAssertTrue(app.descendants(matching: .any)["botQuestion.failure"].firstMatch.waitForExistence(timeout: 10), app.debugDescription)
+        XCTAssertTrue(app.descendants(matching: .any)["botQuestion.failure"].firstMatch.waitForExistence(timeout: 10), screen)
         XCTAssertTrue(app.buttons["entity.openTask"].exists, "The sheet closed on an answer that was not sent")
         XCTAssertEqual(words.value as? String, "Pomar in spring")
         RunLoop.current.run(until: Date().addingTimeInterval(2))
@@ -41,14 +41,14 @@ final class UnsentAnswerUITests: XCTestCase {
         write("Not yet")
         XCTAssertTrue(app.buttons["entity.openTask"].waitForNonExistence(timeout: 5), "An approval keeps the sheet open")
         tap(app.buttons["entity.decision.ask-title"])
-        XCTAssertTrue(app.buttons["Other…"].waitForExistence(timeout: 10), app.debugDescription)
+        XCTAssertTrue(app.buttons["Other…"].waitForExistence(timeout: 10), screen)
         XCTAssertFalse(words.exists, "An approval came back filled in")
     }
 
     func testTheInboxBringsTheAnswerBack() throws {
         try openInbox(category: "preference")
         write("Pomar in spring")
-        XCTAssertTrue(app.descendants(matching: .any)["inbox.failure"].firstMatch.waitForExistence(timeout: 15), app.debugDescription)
+        XCTAssertTrue(app.descendants(matching: .any)["inbox.failure"].firstMatch.waitForExistence(timeout: 15), screen)
         XCTAssertEqual(words.value as? String, "Pomar in spring")
         RunLoop.current.run(until: Date().addingTimeInterval(2))
         XCTAssertEqual(answers(), ["Pomar in spring"], "It was sent again by itself")
@@ -57,7 +57,7 @@ final class UnsentAnswerUITests: XCTestCase {
     func testTheInboxBringsAnApprovalBackEmpty() throws {
         try openInbox(category: "approval")
         write("Not yet")
-        XCTAssertTrue(app.descendants(matching: .any)["inbox.failure"].firstMatch.waitForExistence(timeout: 15), app.debugDescription)
+        XCTAssertTrue(app.descendants(matching: .any)["inbox.failure"].firstMatch.waitForExistence(timeout: 15), screen)
         XCTAssertTrue(app.buttons["Other…"].exists)
         XCTAssertFalse(words.exists, "An approval came back filled in")
     }
@@ -120,7 +120,7 @@ final class UnsentAnswerUITests: XCTestCase {
     /// Answers in words, with "Other…".
     private func write(_ text: String) {
         tap(app.buttons["Other…"])
-        XCTAssertTrue(words.waitForExistence(timeout: 10), app.debugDescription)
+        XCTAssertTrue(words.waitForExistence(timeout: 10), screen)
         words.typeText(text)
         tap(app.buttons["Send answer"])
     }
@@ -131,8 +131,11 @@ final class UnsentAnswerUITests: XCTestCase {
         }.filter { $0["request"] as? String == answer }.map { ($0["body"] as? [String: Any])?["text"] as? String }
     }
 
+    /// What is on screen, on one line: a run's log keeps the first line of a failure.
+    private var screen: String { app.debugDescription.replacingOccurrences(of: "\n", with: " ") }
+
     private func tap(_ element: XCUIElement) {
-        XCTAssertTrue(element.firstMatch.waitForExistence(timeout: 25), app.debugDescription)
+        XCTAssertTrue(element.firstMatch.waitForExistence(timeout: 25), "\(element) is not in \(screen)")
         element.firstMatch.tap()
     }
 }
