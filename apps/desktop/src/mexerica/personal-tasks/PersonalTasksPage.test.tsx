@@ -492,6 +492,91 @@ test('retrying an unconfirmed quick task clears the field, so it is not added ag
   }
 })
 
+async function tickable(answersList: boolean) {
+  const calls: string[] = []
+  const open: { completedAt: string | null } = { ...saved.value.items[0], completedAt: null }
+  const list = { lists: [], items: [open], revision: 1 }
+  let gate: Promise<unknown> = Promise.resolve()
+  const view = await mount(async (_, op) => {
+    calls.push(op.kind)
+    if (op.kind === 'capability') return ready
+    if (op.kind === 'apply') {
+      await gate
+      list.items = list.items.map((item) => ({ ...item, completedAt: '2026-12-16T16:00:00Z' }))
+      list.revision += 1
+      const { revision } = list
+
+      return {
+        ok: true,
+        value: { revision, ...(answersList ? { snapshot: structuredClone(list) } : {}) },
+      }
+    }
+
+    return { ok: true, value: structuredClone(list) }
+  })
+  const row = () =>
+    view.container.querySelector<HTMLButtonElement>('[aria-label="Complete Saved private task"]')
+
+  await act(() => button(view.container, 'No date').click())
+  assert.ok(row())
+  calls.length = 0
+
+  return {
+    view,
+    calls,
+    row,
+    hold: () => {
+      const held = Promise.withResolvers<unknown>()
+
+      gate = held.promise
+
+      return held
+    },
+    tick: () => act(() => row()?.click()),
+  }
+}
+
+test.each([
+  ['shows the list the write answered with, without reading it again', true, ['apply']],
+  [
+    'reads the list again from a server that answers only the revision',
+    false,
+    ['apply', 'snapshot'],
+  ],
+] as const)('ticking a task %s', async (_name, answersList, expected) => {
+  const { view, calls, row, tick } = await tickable(answersList)
+
+  try {
+    await tick()
+    assert.deepEqual(calls, expected)
+    assert.equal(row(), null)
+    assert.equal(button(view.container, 'New task').disabled, false)
+  } finally {
+    await view.close()
+  }
+})
+
+test('a connection that drops and returns during a write still reads the list again', async () => {
+  const { view, calls, row, hold, tick } = await tickable(true)
+  const held = hold()
+
+  try {
+    await tick()
+    Object.defineProperty(dom.navigator, 'onLine', { configurable: true, value: false })
+    await act(() => void dom.dispatchEvent(new dom.Event('offline')))
+    Reflect.deleteProperty(dom.navigator, 'onLine')
+    await act(() => void dom.dispatchEvent(new dom.Event('online')))
+    calls.length = 0
+    await act(() => held.resolve(null))
+    assert.deepEqual(calls, ['snapshot'])
+    assert.equal(row(), null)
+    assert.doesNotMatch(view.container.textContent, /out of date/u)
+  } finally {
+    Reflect.deleteProperty(dom.navigator, 'onLine')
+    await view.close()
+  }
+})
+
 test('the side detail sends type, area and repeat only to a server that offers them', async () => {
   for (const [capability, expectDetails] of [
     [v2, true],

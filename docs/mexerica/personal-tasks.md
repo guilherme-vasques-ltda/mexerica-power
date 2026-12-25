@@ -20,6 +20,8 @@ server signing secret; rotating that secret can invalidate in-flight retries,
 which should be reconciled by reloading. Operation IDs may be retried for 24
 hours; expired requests are rejected, not replayed as new writes.
 The server rechecks expiration after each read and before a transaction writes.
+`POST /apply` answers with the new revision and the whole list as saved (`snapshot`, the
+same as `GET /snapshot`), so the app does not read it again; receipts never hold that list.
 
 The pilot requires MongoDB with transactions. Writes check that the account
 and team are still active and the person still belongs to the team, inside the

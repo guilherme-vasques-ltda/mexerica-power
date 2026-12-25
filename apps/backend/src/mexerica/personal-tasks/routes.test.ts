@@ -7,6 +7,7 @@ import { teamsRoutes } from '@/routes/teams'
 import { createPersonalTasksRoutes } from './routes'
 import { createPersonalTasksService } from './store'
 
+import type { Snapshot } from './model'
 import type { PersonalTasksRepository } from './store'
 import type { TeamAuthVariables } from '@/middleware/auth'
 
@@ -218,6 +219,46 @@ describe('private personal tasks', () => {
       items: [],
     })
     expect((await h.request('/apply', create({ opId: op(now - 90_000_000) }))).status).toBe(409)
+  })
+
+  test('each write answers with the same list the next read gives', async () => {
+    const h = harness()
+    const daily = crypto.randomUUID()
+    const due = { date: '2026-12-16', time: '09:00', zone: 'America/Sao_Paulo' }
+    const start = { ...due, time: '10:00' }
+    const write = async (command: object) => {
+      const answer = await h.request('/apply', { opId: op(), ...command })
+      const { revision, snapshot } = (await answer.json()) as {
+        revision: number
+        snapshot: Snapshot
+      }
+
+      expect(answer.status).toBe(200)
+      expect(snapshot).toEqual((await (await h.request('/snapshot')).json()) as Snapshot)
+      expect(snapshot).not.toHaveProperty('receipts')
+
+      return { revision, snapshot }
+    }
+    const created = { opId: op(), kind: 'list.create', id: listId, name: 'Casa' }
+    const repeating = { ...fields, listId, due, repeat: { every: 'day', interval: 1 } }
+
+    expect((await write(created)).revision).toBe(1)
+    await write({ kind: 'item.create', id: itemId, fields: { ...fields, listId } })
+    await write({ kind: 'item.create', id: daily, fields: repeating })
+    for (const taskId of [itemId, daily])
+      await write({ kind: 'block.create', id: crypto.randomUUID(), taskId, start, minutes: 30 })
+    const ticked = await write({ kind: 'item.complete', id: daily, baseRev: 3 })
+
+    expect(ticked.snapshot.items).toHaveLength(3)
+    expect(ticked.snapshot.blocks?.map(({ status }) => status)).toEqual(['open', 'done'])
+    // A replay keeps its own revision and brings the list as it is now.
+    expect(await write(created)).toEqual({ revision: 1, snapshot: ticked.snapshot })
+    await write({ kind: 'list.delete', id: listId, baseRev: 1, moveToInbox: true })
+    h.blocksOff()
+    const hidden = await write({ kind: 'item.create', id: crypto.randomUUID(), fields })
+
+    expect(hidden.snapshot).not.toHaveProperty('blocks')
+    expect((await write(created)).snapshot).not.toHaveProperty('blocks')
   })
 
   test('moves a nonempty list to Inbox only when requested, keeping every item', async () => {

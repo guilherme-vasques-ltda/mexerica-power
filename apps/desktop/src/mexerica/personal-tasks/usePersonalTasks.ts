@@ -125,7 +125,8 @@ export function usePersonalTasks({ teamId, userId, server }: TaskScope) {
   async function send(operation: Operation) {
     if (writing.current || !canWrite || !connected()) return false
     writing.current = operation
-    ++run.current
+    const current = ++run.current
+
     setBusy(true)
     setError(undefined)
     try {
@@ -148,7 +149,14 @@ export function usePersonalTasks({ teamId, userId, server }: TaskScope) {
         return false
       }
       setPending(undefined)
-      await reload(false)
+      // Absent from a server that answers only the revision.
+      const { snapshot } = response.value as { snapshot?: Snapshot }
+
+      if (snapshot && run.current === current && connected())
+        setLoad((previous) =>
+          previous.kind === 'ready' ? { ...previous, snapshot, stale: false } : previous,
+        )
+      else await reload(false)
 
       return true
     } finally {

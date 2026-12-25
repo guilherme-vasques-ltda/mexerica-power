@@ -123,12 +123,21 @@ describe.skipIf(!hasMongo)('personal tasks with real sessions, membership, and M
     ])
 
     expect(firstWrite.status).toBe(200)
-    expect(await firstWrite.json()).toEqual({ revision: 1 })
-    expect(await secondWrite.json()).toEqual({ revision: 1 })
+    const written = {
+      revision: 1,
+      snapshot: {
+        revision: 1,
+        lists: [],
+        items: [{ ...create.fields, id, rev: 1, completedAt: null }],
+      },
+    }
+
+    expect(await firstWrite.json()).toEqual(written)
+    expect(await secondWrite.json()).toEqual(written)
 
     await closeDb()
     await connectDb()
-    expect(await (await owner('apply', create)).json()).toEqual({ revision: 1 })
+    expect(await (await owner('apply', create)).json()).toEqual(written)
     expect(await (await owner('snapshot')).json()).toMatchObject({
       items: [{ id, title: 'Synthetic task' }],
     })
@@ -191,11 +200,12 @@ describe.skipIf(!hasMongo)('personal tasks with real sessions, membership, and M
 
     expect(planned.blocks).toMatchObject([{ id: block, status: 'open' }])
     const baseRev = planned.items.find((item) => item.id === id)?.rev
+    const done = await owner('apply', { opId: op(), kind: 'item.complete', id, baseRev })
+    const list = await read()
 
-    expect((await owner('apply', { opId: op(), kind: 'item.complete', id, baseRev })).status).toBe(
-      200,
-    )
-    expect((await read()).blocks).toMatchObject([{ id: block, status: 'done' }])
+    expect(done.status).toBe(200)
+    expect(list.blocks).toMatchObject([{ id: block, status: 'done' }])
+    expect(((await done.json()) as { snapshot?: unknown }).snapshot).toEqual(list)
   })
 
   test('rechecks expiration at the transaction write boundary', async () => {

@@ -8,6 +8,7 @@ import { notFound } from './errors'
 import { operation } from './model'
 import { createPersonalTasksService, mongoPersonalTasks } from './store'
 
+import type { Snapshot } from './model'
 import type { Owner } from './store'
 import type { TeamAuthVariables } from '@/lib/identity/request-variables'
 
@@ -34,6 +35,8 @@ export function createPersonalTasksRoutes(
 ) {
   const app = new Hono<Env>()
   const blocksOn = () => deps.blocks?.() ?? true
+  const offered = ({ blocks, ...snapshot }: Snapshot) =>
+    blocks && blocksOn() ? { ...snapshot, blocks } : snapshot
 
   app.use('*', async (c, next) => {
     c.header('Cache-Control', 'private, no-store')
@@ -66,11 +69,9 @@ export function createPersonalTasksRoutes(
       teamName: c.get('team').name,
     }),
   )
-  app.get('/snapshot', async (c) => {
-    const { blocks, ...snapshot } = await deps.service.snapshot(c.get('personalTasksOwner'))
-
-    return c.json(blocks && blocksOn() ? { ...snapshot, blocks } : snapshot)
-  })
+  app.get('/snapshot', async (c) =>
+    c.json(offered(await deps.service.snapshot(c.get('personalTasksOwner')))),
+  )
   app.post('/apply', bodyLimit({ maxSize: 16_384 }), async (c) => {
     const body: unknown = await c.req.json().catch(() => null)
     const parsed = operation.safeParse(body)
@@ -84,7 +85,12 @@ export function createPersonalTasksRoutes(
         'Setting time aside is turned off on this server.',
       )
 
-    return c.json(await deps.service.apply(c.get('personalTasksOwner'), parsed.data))
+    const { revision, snapshot } = await deps.service.apply(
+      c.get('personalTasksOwner'),
+      parsed.data,
+    )
+
+    return c.json({ revision, snapshot: offered(snapshot) })
   })
 
   return app
