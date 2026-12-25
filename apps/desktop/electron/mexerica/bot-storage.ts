@@ -4,6 +4,7 @@ import { BrowserWindow, dialog } from 'electron'
 import { runBotDeletion } from '../../shared/mexerica/bot-deletion.ts'
 import {
   botDownloadLink,
+  botPageLink,
   openUploadSlot,
   readStorageCapabilities,
   readStorageQuota,
@@ -145,6 +146,19 @@ export const botStorageChannels = {
     sessionId: string,
     folder: string,
   ) => upload(e, teamId, sessionId, folder),
+  'mexerica:botPageLink': async (
+    _e: unknown,
+    teamId: string | undefined,
+    sessionId: string,
+    artifactId: string,
+    version: number,
+  ) => {
+    const account = await agentAccount()
+    const asAccount: StorageRequest = (method, path, body) =>
+      callJson(method, path, body, LINK_TIMEOUT_MS, account)
+
+    return botPageLink(asAccount, account.api, teamId, sessionId, artifactId, version)
+  },
   'mexerica:botStorageBytes': (
     _e: unknown,
     teamId: string | undefined,

@@ -73,6 +73,7 @@
     "test-fixtures/research/*.tsx",
     "test-fixtures/outside-check/*.tsx",
     "test-fixtures/images/*.tsx",
+    "test-fixtures/prototype-card/*.tsx",
     "test-fixtures/context-usage/*.tsx",
     "test-fixtures/minimap/*.tsx",
     "test-fixtures/connect-ai/*.tsx",
