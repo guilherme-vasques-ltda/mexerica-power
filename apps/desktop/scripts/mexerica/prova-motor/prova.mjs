@@ -104,6 +104,43 @@ async function app(label, exe) {
   const port = label === 'corte' ? 9301 : 9302, log = openSync(path.join(out, `${label}.log`), 'w')
   const child = spawn(exe, [`--remote-debugging-port=${port}`, '--remote-debugging-address=127.0.0.1', `--user-data-dir=${profile}`, ...(win || mac ? [] : ['--no-sandbox'])], { stdio: ['ignore', log, log], env })
   try {
+    // Part 2 goes first, before any test driver is attached: the system's own clicks on the installed window.
+    let target
+    for (let i = 0; i < 120 && !target; i++) { await wait(1000); target = await fetch(`http://127.0.0.1:${port}/json/list`).then((r) => r.json()).then((l) => l.find((t) => t.type === 'page' && t.url.startsWith('app://')), () => null) }
+    if (!target) throw new Error('no page')
+    await wait(6000)
+    const ws = new WebSocket(target.webSocketDebuggerUrl); await new Promise((r, j) => { ws.onopen = r; ws.onerror = j })
+    let id = 0; const waiting = new Map()
+    ws.onmessage = (m) => { const d = JSON.parse(m.data); if (d.id) { waiting.get(d.id)?.(d); waiting.delete(d.id) } }
+    const send = (method, params = {}) => new Promise((r) => { waiting.set(++id, r); ws.send(JSON.stringify({ id, method, params })) })
+    const ev = async (expression) => (await send('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true })).result?.result?.value
+    await send('Page.enable')
+    const added = await send('Page.addScriptToEvaluateOnNewDocument', { source: readFileSync(path.join(here, 'ponte.js'), 'utf8') })
+    const abre = async (lang) => {
+      await ev(`localStorage.setItem('nuphos.locale', '${lang}'); localStorage.setItem('prova.chain', '0'); localStorage.setItem('prova.estado', 'awaiting_approval')`)
+      await send('Page.navigate', { url: 'about:blank' }); await wait(150); await send('Page.navigate', { url: 'app://./local-runtime/skyberga-hud.html' })
+      for (let i = 0; i < 60; i++) { await wait(200); if (await ev(`!!document.querySelector('[role="group"][data-focused]')`)) break }
+      await wait(800); await ev(`window.seen = []; for (const t of ['mousemove', 'mousedown']) addEventListener(t, (e) => window.seen.push([t, e.screenX - e.clientX, e.screenY - e.clientY]), true); 1`)
+    }
+    if (mac) spawnSync('osascript', ['-e', `tell application "System Events" to set frontmost of (first process whose unix id is ${child.pid}) to true`])
+    await abre('pt-BR')
+    const w = await ev('({ x: screenX, y: screenY, w: innerWidth, h: innerHeight, dpr: devicePixelRatio, sx: screen.width, sy: screen.height })')
+    const px = w.x + 200, py = w.y + Math.min(w.h - 60, 60)
+    clica(px, py); await wait(500); let seen = await ev(`window.seen.filter((s) => s[0] === 'mousedown').at(-1) ?? null`)
+    if (!seen) { clica(px, py); await wait(500); seen = await ev(`window.seen.filter((s) => s[0] === 'mousedown').at(-1) ?? null`) }
+    say(`${label}: window ${JSON.stringify(w)} origin ${JSON.stringify(seen)} events ${await ev('window.seen.length')}`)
+    const r2 = { tentativas: 0, segundoCliqueAprovou: 0, recusou: 0, onde: [] }
+    if (!seen) check(`${label}: the system click reaches the window`, false)
+    else for (const lang of ['pt-BR', 'en', 'de']) for (const part of [0.05, 0.3, 0.5, 0.95]) for (const gap of [120, 800]) {
+      await abre(lang)
+      const b = await ev(`(() => { const r = document.querySelectorAll('[role="group"][data-focused] button')[1].getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height } })()`)
+      clica((seen[1] + b.x + b.w * part) * (win ? w.dpr : 1), (seen[2] + b.y + b.h / 2) * (win ? w.dpr : 1), 2, gap); await wait(300)
+      const got = await ev('window.asked'); r2.tentativas++
+      if (got.includes('approve')) { r2.segundoCliqueAprovou++; r2.onde.push(`${lang}/${part}/${gap}`) } if (got.join() === 'deny') r2.recusou++
+    }
+    say(`${label}: MOUSE DO SISTEMA`, JSON.stringify(r2))
+    if (mac) spawnSync('screencapture', ['-x', `${out}/${label}-tela.png`])
+    await send('Page.removeScriptToEvaluateOnNewDocument', { identifier: added.result?.identifier }); ws.close()
     let browser, page
     for (let i = 0; i < 90 && !browser; i++) { await wait(1000); browser = await chromium.connectOverCDP(`http://127.0.0.1:${port}`).catch(() => null) }
     if (!browser) throw new Error('no devtools')
@@ -117,7 +154,7 @@ async function app(label, exe) {
     const card = page.locator('[role="group"][data-focused]'), btn = (n) => card.locator('button').nth(n)
     const asked = () => page.evaluate(() => window.asked)
     const open = async (lang, chain = '0') => {
-      await page.evaluate(([l, c]) => { localStorage.setItem('nuphos.locale', l); localStorage.setItem('prova.chain', c) }, [lang, chain])
+      await page.evaluate(([l, c]) => { localStorage.setItem('nuphos.locale', l); localStorage.setItem('prova.chain', c); localStorage.setItem('prova.estado', 'awaiting_approval') }, [lang, chain])
       await page.goto('app://./local-runtime/skyberga-hud.html'); await card.waitFor(); await page.evaluate(() => document.fonts.ready); await wait(700)
     }
     await open('pt-BR')
@@ -136,25 +173,16 @@ async function app(label, exe) {
       }
     }
     say(`${label}: MOUSE DO NAVEGADOR`, JSON.stringify(r1))
-    // Part 2: the system's own clicks on the installed app's window.
-    await page.bringToFront(); if (mac) spawnSync('osascript', ['-e', `tell application "System Events" to set frontmost of (first process whose unix id is ${child.pid}) to true`]); await wait(1500)
-    await open('pt-BR')
-    await page.evaluate(() => { window.seen = []; addEventListener('mousedown', (e) => window.seen.push([e.screenX - e.clientX, e.screenY - e.clientY])) })
-    const w = await page.evaluate(() => ({ x: screenX, y: screenY, w: innerWidth, h: innerHeight, dpr: devicePixelRatio, sx: screen.width, sy: screen.height }))
-    const said = clica(w.x + Math.min(w.w - 60, 700), w.y + w.h * 0.8); await wait(400)
-    if (!(await page.evaluate(() => window.seen.length))) { clica(w.x + Math.min(w.w - 60, 700), w.y + w.h * 0.8); await wait(400) }
-    const seen = await page.evaluate(() => window.seen.at(-1) ?? null)
-    say(`${label}: window ${JSON.stringify(w)} ${said} origin ${JSON.stringify(seen)}`)
-    if (mac) spawnSync('screencapture', ['-x', `${out}/${label}-tela.png`])
-    const r2 = { tentativas: 0, segundoCliqueAprovou: 0, recusou: 0, onde: [] }
-    if (!seen) check(`${label}: the system click reaches the window`, false)
-    else {
-    for (const lang of ['pt-BR', 'en', 'de']) for (const part of [0.05, 0.3, 0.5, 0.95]) for (const gap of [120, 800]) {
-      await open(lang); const b = await btn(1).boundingBox()
-      clica((seen[0] + b.x + b.width * part) * (win ? w.dpr : 1), (seen[1] + b.y + b.height / 2) * (win ? w.dpr : 1), 2, gap); await wait(300)
-      const got = await asked(); r2.tentativas++; if (got.includes('approve')) { r2.segundoCliqueAprovou++; r2.onde.push(`${lang}/${part}/${gap}`) } if (got.join() === 'deny') r2.recusou++
-    }
-    say(`${label}: MOUSE DO SISTEMA`, JSON.stringify(r2))
+    if (label === 'corte') {
+      // What the panel says while it acts, in every language.
+      const said = {}
+      for (const lang of langs) {
+        await page.evaluate((l) => { localStorage.setItem('nuphos.locale', l); localStorage.setItem('prova.estado', 'acting') }, lang)
+        await page.goto('app://./local-runtime/skyberga-hud.html'); await page.locator('[data-state="acting"]').waitFor(); await wait(400)
+        said[lang] = (await page.locator('[data-state="acting"]').innerText()).split('\n').map((l) => l.trim()).filter(Boolean)
+        if (['pt-BR', 'en', 'ur'].includes(lang)) await page.screenshot({ path: `${out}/agir-${lang}.png` })
+      }
+      writeFileSync(path.join(out, 'agir.json'), JSON.stringify(said, null, 1)); say('AGIR', String(Object.keys(said).length), 'idiomas; pt-BR:', JSON.stringify(said['pt-BR']))
     }
     // Part 3: another request right after the first is declined.
     const r3 = {}
@@ -181,8 +209,8 @@ async function painel(label, exe) {
   if (label === 'corte') check('real panel window: the second click never asks to approve', /"segundoCliquePediuAprovar":0/.test(text) && /FIM/.test(text))
 }
 const attempt = async (n, f) => { try { await f() } catch (e) { check(n, false, String(e.stack ?? e).slice(0, 500)) } }
-if (!process.env.SO_CONTROLE) { const exe = build('corte'); await attempt('app', () => app('corte', exe)); if (mac) await attempt('panel', () => painel('corte', exe)) }
-run('git', ['checkout', 'FETCH_HEAD', '--', CARD])
-{ const exe = build('controle'); await attempt('control app', () => app('controle', exe)); if (mac) await attempt('control panel', () => painel('controle', exe)) }
-run('git', ['checkout', 'HEAD', '--', CARD])
+const soControle = existsSync(path.join(here, 'so-controle'))
+if (!soControle) { const exe = build('corte'); await attempt('app', () => app('corte', exe)); if (mac) await attempt('panel', () => painel('corte', exe)) }
+else {
+  run('git', ['checkout', 'FETCH_HEAD', '--', CARD]); const exe = build('controle'); await attempt('control app', () => app('controle', exe)); if (mac) await attempt('control panel', () => painel('controle', exe)) }
 say(failed ? 'DONE WITH FAILURES' : 'DONE'); process.exit(failed ? 1 : 0)

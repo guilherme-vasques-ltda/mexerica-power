@@ -1445,7 +1445,7 @@
   // ponte.ts
   if (location.href.includes("skyberga-hud")) {
     const none = () => () => {}, asked = [];
-    const session = createMemoryBridge(createSkybergaFixtures(Date.now()).awaiting_approval);
+    const session = createMemoryBridge(createSkybergaFixtures(Date.now())[localStorage.getItem("prova.estado") || "awaiting_approval"]);
     const chain = localStorage.getItem("prova.chain") === "1";
     let next = false;
     Object.assign(window, { asked, mexericaSkyberga: {

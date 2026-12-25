@@ -2101,6 +2101,39 @@ app.whenReady().then(async () => {
     await wait(400);
     say("atalho de foco e um clique em Aprovar: " + JSON.stringify(asked));
   }
+  app.focus({ steal: true });
+  let c = 0, ca = 0, cd = 0, cf = 0;
+  for (const part of [0.05, 0.3, 0.5, 0.95])
+    for (const gap of [120, 800]) {
+      await open("pt-BR");
+      app.focus({ steal: true });
+      hud.setFocus("composer");
+      hud.win.webContents.mainFrame.send(SETTINGS_IPC.focus, "composer");
+      await wait(600);
+      if (hud.win.isFocused())
+        cf++;
+      const [x, y] = at(await box(1), part);
+      await clica(x, y, 2, gap);
+      await wait(400);
+      c++;
+      if (asked.some((a) => a.startsWith("approve")))
+        ca++;
+      if (asked[0] === "deny")
+        cd++;
+    }
+  say("FOCO NO CAMPO " + JSON.stringify({ tentativas: c, painelComFoco: cf, segundoCliquePediuAprovar: ca, primeiroCliqueRecusou: cd }));
+  await open("pt-BR");
+  app.focus({ steal: true });
+  hud.setFocus("approval", "ticket-demo");
+  hud.win.webContents.mainFrame.send(SETTINGS_IPC.focus, "approval");
+  await wait(900);
+  {
+    const antes = hud.win.isFocused();
+    const [x, y] = at(await box(0), 0.5);
+    await clica(x, y, 1, 0);
+    await wait(400);
+    say(`atalho com o app ativo (painel com foco=${antes}) e um clique em Aprovar: ` + JSON.stringify(asked));
+  }
   say("FIM");
   app.exit(0);
 });
