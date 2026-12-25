@@ -17,6 +17,7 @@
 ## Adding New Members & Roles (`Settings → Members`)
 - **How to invite:** Admin opens **Settings → Members → Invite member**, enters the person's e-mail, picks a role (default **Editor**), and sends the invite or copies the **invite link** (valid only for that e-mail address). Private conversations remain private even after someone joins.
 - **Joining with a new account (Desktop):** right after the AI notice, a new account with a pending invitation, or whose e-mail domain a team accepts, sees **Join a team**. Choose **Join** on one or more and then **Continue** to enter them, or **Create a new team instead**. An account with nothing to join goes straight to its own new team.
+- **Declining an invitation (Desktop):** in your existing workspace, open **Team invitations** and select **Reject** beside the team. **Later** closes the invitation window without declining. **Create a new team instead** during onboarding also leaves the invitation pending.
 - **Roles:**
   - **Viewer:** view team, Boards, dashboards, and accounts; chat with Bots/Jobs; read-only database queries.
   - **Editor:** everything Viewer has + use cloud/K8s/Git credentials, edit Boards/Maps/Screens/dashboards, approve/run DB changes, manage monitors, edit team Skills/Instructions/Memories, create Triggers, rename team/icon.
