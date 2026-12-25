@@ -22,7 +22,7 @@ const SHOWN_ROWS = 25
 const SEGMENT_CLASS =
   'inline-flex h-6 items-center px-2 text-[11px] text-secondary outline-none transition-colors hover:text-main focus-visible:ring-1 focus-visible:ring-line-focus data-[pressed]:bg-action-primary data-[pressed]:font-medium data-[pressed]:text-inverse data-[disabled]:cursor-not-allowed data-[disabled]:opacity-40'
 
-function ServiceLogo({
+export function ServiceLogo({
   teamId,
   group,
   name,

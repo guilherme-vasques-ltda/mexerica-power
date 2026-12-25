@@ -53,6 +53,20 @@ pub fn visibility(project: &Value, language: Option<&str>) -> String {
     lang::tr_in(language, text, &[])
 }
 
+/// The rules the project's conversations get, one a line: none while others see the project, nor
+/// from a server that keeps no rules. A draft reaches no conversation, so it stays out.
+fn rules_in_force(project: &Value) -> Vec<String> {
+    if project["visibility"] != "private" {
+        return Vec::new();
+    }
+    let rules = project["rules"].as_array().into_iter().flatten();
+    rules
+        .filter(|rule| rule["active"] == true)
+        .filter_map(|rule| rule["text"].as_str())
+        .map(|text| format!("- {}", clean(&text.split_whitespace().collect::<Vec<_>>().join(" "))))
+        .collect()
+}
+
 /// The lines `mexerica projects NAME` prints for one project.
 pub fn detail_lines(project: &Value, language: Option<&str>) -> Vec<String> {
     let mut lines = vec![
@@ -75,6 +89,12 @@ pub fn detail_lines(project: &Value, language: Option<&str>) -> Vec<String> {
     if !instructions.is_empty() {
         lines.push(String::new());
         lines.extend(instructions.lines().map(clean));
+    }
+    let rules = rules_in_force(project);
+    if !rules.is_empty() {
+        lines.push(String::new());
+        lines.push(lang::tr_in(language, "Rules in force", &[]));
+        lines.extend(rules);
     }
     lines
 }
@@ -165,6 +185,25 @@ mod tests {
             ]
         );
         assert_eq!(detail_lines(&project(), Some("pt-BR"))[2], "Pessoas que eu escolher");
+    }
+
+    #[test]
+    fn a_private_project_reads_with_its_rules_in_force_and_never_a_draft() {
+        let mut project = project();
+        project["visibility"] = json!("private");
+        project["rules"] = json!([
+            { "id": "1", "text": "Run the tests\nfirst.", "active": true },
+            { "id": "2", "text": "Maybe write docs.", "active": false },
+        ]);
+        let lines = detail_lines(&project, None);
+        assert_eq!(lines[lines.len() - 3..], ["", "Rules in force", "- Run the tests first."]);
+        assert!(detail_lines(&project, Some("pt-BR")).contains(&"Regras em uso".to_string()));
+
+        project["visibility"] = json!("team");
+        assert!(!detail_lines(&project, None).contains(&"Rules in force".to_string()), "paused while others see it");
+        project["visibility"] = json!("private");
+        project["rules"][0]["active"] = json!(false);
+        assert!(!detail_lines(&project, None).contains(&"Rules in force".to_string()), "drafts alone");
     }
 
     #[test]

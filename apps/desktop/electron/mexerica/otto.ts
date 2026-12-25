@@ -1,3 +1,4 @@
+import { newBotsBody } from '../../shared/mexerica/bot-access.ts'
 import {
   ottoMissing,
   parseOttoAccount,
@@ -9,6 +10,7 @@ import { atlasErrorInfo } from '../atlas/error.ts'
 
 import { parsed, WRITE } from './google-calendar.ts'
 
+import type { BotAccessChoice } from '../../shared/mexerica/bot-access.ts'
 import type { OttoAccount, OttoScheduledPost, OttoState } from '../../shared/mexerica/otto.ts'
 
 const enc = encodeURIComponent
@@ -30,8 +32,12 @@ const account = async (method: string, path: string, body?: unknown): Promise<Ot
   parsed(parseOttoAccount(await call(method, path, body, WRITE)))
 
 /** Sends the key to the server once; it is checked with Otto and kept sealed there. */
-export const connectOtto = (teamId: string, key: string, name?: string) =>
-  account('POST', ottoPath(teamId, 'accounts'), { key, ...(name ? { name } : {}) })
+export const connectOtto = (teamId: string, key: string, name?: string, bots?: BotAccessChoice) =>
+  account('POST', ottoPath(teamId, 'accounts'), {
+    key,
+    ...(name ? { name } : {}),
+    ...(bots ? { bots } : {}),
+  })
 
 export const renameOtto = (teamId: string, id: string, name: string) =>
   account('PATCH', ottoPath(teamId, 'accounts', id), { name })
@@ -41,6 +47,10 @@ export const refreshOtto = (teamId: string, id: string) =>
 
 export const setOttoBot = (teamId: string, id: string, botId: string, allowed: boolean) =>
   account(allowed ? 'PUT' : 'DELETE', ottoPath(teamId, 'accounts', id, 'bots', botId))
+
+/** Whether the Bots made later get this account. */
+export const setOttoNewBots = (teamId: string, id: string, allowed: boolean) =>
+  account('PUT', ottoPath(teamId, 'accounts', id, 'new-bots'), newBotsBody(allowed))
 
 export async function disconnectOtto(teamId: string, id: string): Promise<void> {
   await call('DELETE', ottoPath(teamId, 'accounts', id), undefined, WRITE)
@@ -64,8 +74,15 @@ export async function ottoScheduled(teamId: string): Promise<OttoScheduledPost[]
 
 export const ottoChannels = {
   'mexerica:ottoList': (_e: unknown, teamId: string) => listOtto(teamId),
-  'mexerica:ottoConnect': (_e: unknown, teamId: string, key: string, name?: string) =>
-    connectOtto(teamId, key, name),
+  'mexerica:ottoConnect': (
+    _e: unknown,
+    teamId: string,
+    key: string,
+    name?: string,
+    bots?: BotAccessChoice,
+  ) => connectOtto(teamId, key, name, bots),
+  'mexerica:ottoSetNewBots': (_e: unknown, teamId: string, id: string, allowed: boolean) =>
+    setOttoNewBots(teamId, id, allowed),
   'mexerica:ottoRename': (_e: unknown, teamId: string, id: string, name: string) =>
     renameOtto(teamId, id, name),
   'mexerica:ottoRefresh': (_e: unknown, teamId: string, id: string) => refreshOtto(teamId, id),

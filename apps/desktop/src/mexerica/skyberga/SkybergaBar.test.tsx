@@ -427,6 +427,83 @@ test('an unconfirmed stop is written on the bar, and Continue and Stop still wor
   }
 })
 
+test('a pause says what is left, and the end says only what was confirmed', async () => {
+  const goal = (action: string, outcome: string) =>
+    ({ action, outcome }) as NonNullable<Update['job']>['goals'][number]
+  const view = (snapshot: Snapshot, update: Partial<Update>) =>
+    barView({ snapshot, update: { ...NO_ACTIVITY, ...update }, language: 'pt-BR' })
+  const half = {
+    over: false,
+    goals: [
+      goal('submit', 'uncertain'),
+      goal('message', 'waiting'),
+      goal('message', 'waiting'),
+      goal('note', 'waiting'),
+    ],
+    yours: false,
+  }
+
+  assert.equal(view(paused('manual'), { job: half }).left, 'Falta: Mensagem × 2 · Nota')
+  assert.deepEqual(view(fixtures.idle!, { job: half }).results, [])
+  const over = {
+    over: true,
+    goals: [goal('message', 'sent'), goal('note', 'skipped'), goal('submit', 'uncertain')],
+    yours: false,
+  }
+  const ended = view(fixtures.idle!, { job: over })
+
+  assert.deepEqual(
+    ended.results.map(({ outcome }) => outcome),
+    ['uncertain', 'sent', 'skipped'],
+  )
+  assert.match(ended.results[0]!.text, /Sem confirmação/)
+  assert.equal(ended.detail, null)
+  assert.equal(ended.attention, true)
+  const sure = view(fixtures.idle!, { job: { ...over, goals: [goal('message', 'sent')] } })
+
+  assert.equal(sure.attention, false)
+  assert.equal(sure.toClose, false)
+  assert.equal(view(paused('manual'), { job: over }).left, null)
+  assert.deepEqual(view(fixtures.idle!, { job: over, step: 'Digitando' }).results, [])
+  const yours = view(fixtures.idle!, { job: { ...over, yours: true } })
+
+  assert.equal(yours.title, 'Preciso de você')
+  assert.equal(yours.attention, true)
+  assert.match(yours.detail!, /protegida/)
+  jest.useFakeTimers()
+  const h = await mount(fixtures.idle!, { job: over })
+
+  assert.equal(h.container.querySelectorAll('[data-bar-results] li').length, 3)
+  await h.render({ job: half })
+  assert.equal(h.container.querySelector('[data-bar-results]'), null)
+  await h.render({ job: over })
+  await h.wait(BAR_SHRINK_MS * 2)
+  assert.equal(h.shape(), 'full', 'what was not confirmed does not shrink away')
+  const close = () => h.container.querySelector<HTMLButtonElement>('[data-bar-job-close]')
+
+  await h.fire('click', {}, close)
+  assert.equal(close(), null)
+  assert.equal(h.container.querySelector('[data-bar-results]'), null)
+  assert.deepEqual(h.commands, [], 'closing it is not a command')
+  await h.render({ job: { ...over } })
+  assert.equal(close(), null)
+  await h.render({ job: half })
+  await h.render({ job: over })
+  assert.ok(close(), 'another request that ended the same way shows again')
+  await h.render({ job: null })
+  await h.render({ job: { ...over, goals: [goal('note', 'saved')] } })
+  assert.equal(h.container.querySelectorAll('[data-bar-results] li').length, 2)
+  await h.wait(BAR_SHRINK_MS * 2)
+  assert.equal(h.shape(), 'full', 'later work does not take away what was not confirmed')
+  await h.fire('click', {}, close)
+  assert.equal(h.container.querySelector('[data-bar-results]'), null)
+  await h.render({ job: null })
+  assert.equal(h.container.querySelector('[data-bar-results]'), null)
+  const held = await mount(paused('manual'), { job: half })
+
+  assert.ok(held.container.querySelector('[data-bar-left]'))
+})
+
 test('a pause reads the same wherever it came from', () => {
   for (const reason of ['manual', 'escape', 'keyboard', 'mouse'])
     assert.equal(barView({ snapshot: paused(reason), language: 'pt-BR' }).title, 'Pausado')

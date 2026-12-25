@@ -15,6 +15,7 @@ import { TaskGroups } from './TaskGroups'
 import { filters, history } from './filters'
 import { TaskSidebar } from './TaskSidebar'
 import { usePersonalTasks } from './usePersonalTasks'
+import { useQuickTasks } from './useQuickTasks'
 
 import type { Command, Item, TaskScope } from './contract'
 import type { ListModal } from './ListDialog'
@@ -65,7 +66,6 @@ function PersonalTasksContent({
 }) {
   const [filter, setFilter] = useState('today')
   const [modal, setModal] = useState<Modal>()
-  const [quick, setQuick] = useState('')
   const [savedTo, setSavedTo] = useState<string>()
   const zone = Intl.DateTimeFormat().resolvedOptions().timeZone
   const now = new Date()
@@ -80,10 +80,12 @@ function PersonalTasksContent({
   const selected = [...mainFilters, ...historyFilters].find(({ key }) => key === filter)
   const show = selectedList?.id ?? selected?.key ?? INBOX
   const { groups, progress } = useTaskViews(items, show, today, zone)
-  const blocked = !tasks.canWrite || tasks.busy || Boolean(tasks.pending)
+  const held = !tasks.canWrite || Boolean(tasks.pending)
   const targetList = selectedList?.id ?? INBOX
   const listName = (id: string) =>
     lists.find((list) => list.id === id)?.name ?? t('Inbox|personalTasks')
+  const quick = useQuickTasks(tasks, () => setSavedTo(listName(INBOX)))
+  const blocked = held || tasks.busy || quick.waiting
   const editing = modal?.kind === 'editor' ? modal.item : undefined
   const close = () => {
     setModal(undefined)
@@ -96,7 +98,7 @@ function PersonalTasksContent({
   }
   const finish = (command?: Command) => {
     if (command?.kind === 'item.create') {
-      if (!modal) setQuick('')
+      quick.confirm(command.id)
       setSavedTo(listName(command.fields.listId))
       if (!command.fields.due && show !== 'all' && show !== 'undated')
         setFilter(command.fields.listId)
@@ -163,19 +165,16 @@ function PersonalTasksContent({
         )}
         {show !== 'completed' && show !== 'archived' && (
           <QuickTask
-            text={quick}
-            setText={setQuick}
+            text={quick.text}
+            setText={quick.edit}
             now={now}
             today={today}
             zone={zone}
-            blocked={blocked}
+            blocked={held || (tasks.busy && quick.returned)}
             submit={(command) => {
               setSavedTo(undefined)
-              void tasks.submit(command).then((ok) => {
-                if (!ok) return
-                setQuick('')
-                setSavedTo(listName(INBOX))
-              })
+
+              return quick.send(command)
             }}
           />
         )}

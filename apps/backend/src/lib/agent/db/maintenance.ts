@@ -97,7 +97,7 @@ export async function setConversationAvatar(
     avatar === null
       ? {
           $unset: { avatar: '', avatarBackground: '' },
-          ...(Object.keys(grants).length ? { $set: grants } : {}),
+          $set: { ...grants, wasBot: true as const },
           $push,
         }
       : background === 'none'

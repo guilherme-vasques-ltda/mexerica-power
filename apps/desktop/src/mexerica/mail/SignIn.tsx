@@ -8,6 +8,7 @@ import { t } from '../../i18n'
 
 import { mailClient } from './client'
 import { mailError } from './errors'
+import { onSignInReturn } from './use-sign-in-return'
 import { MAIL_ACCESS } from '../../../shared/mexerica/mail-contract'
 
 import type { MailScope } from './client'
@@ -47,7 +48,7 @@ export function SignIn({
   // The browser came back, with an account or without: there is nothing left to finish there.
   useEffect(
     () =>
-      window.api.onMailSignIn((result) => {
+      onSignInReturn((result) => {
         setWaiting(false)
         if ('account' in result && result.account.id === account?.id) onDone?.()
       }),

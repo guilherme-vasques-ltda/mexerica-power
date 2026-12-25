@@ -13,9 +13,9 @@ import { SHOW_SETUP_SERVICES } from './setup-services'
 import {
   useCatalogCapabilities,
   useCatalogServicePages,
-  useRequestCatalogSetup,
   useStartCatalogConnection,
 } from './use-catalog'
+import { useRequestCatalogSetup } from './use-catalog-setup'
 import { useStartTeamConnection } from './use-team-connections'
 
 import type { CatalogService } from './contract'

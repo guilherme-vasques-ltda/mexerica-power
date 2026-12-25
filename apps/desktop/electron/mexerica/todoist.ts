@@ -1,3 +1,4 @@
+import { newBotsBody } from '../../shared/mexerica/bot-access.ts'
 import {
   parseTodoistAccount,
   parseTodoistLink,
@@ -17,6 +18,7 @@ import { atlasErrorInfo } from '../atlas/error.ts'
 
 import { appCallbackUrl } from './app-callback.ts'
 
+import type { BotAccessChoice } from '../../shared/mexerica/bot-access.ts'
 import type {
   TodoistEffect,
   TodoistProjectChoice,
@@ -68,13 +70,17 @@ export async function listTodoist(teamId: string): Promise<TodoistState | null> 
 }
 
 /** Starts one of the two sign-ins and returns Todoist's page for the system browser. */
-export async function startTodoist(teamId: string, purpose: TodoistPurpose): Promise<string> {
+export async function startTodoist(
+  teamId: string,
+  purpose: TodoistPurpose,
+  bots?: BotAccessChoice,
+): Promise<string> {
   const account = await signedIn()
   const initiator = newInitiator()
   const started = await call<{ authorizeUrl?: unknown }>(
     'POST',
     path(teamId, 'start'),
-    { purpose, initiator },
+    { purpose, initiator, ...(bots ? { bots } : {}) },
     { ...WRITE, account },
   )
 
@@ -163,6 +169,10 @@ export const todoistChannels = {
       parseTodoistAccount(
         await call('PUT', path(teamId, 'projects'), { allProjects, projectIds }, WRITE),
       ),
+    ),
+  'mexerica:todoistSetNewBots': async (_e: unknown, teamId: string, allowed: boolean) =>
+    parsed(
+      parseTodoistAccount(await call('PUT', path(teamId, 'new-bots'), newBotsBody(allowed), WRITE)),
     ),
   'mexerica:todoistSetBot': async (
     _e: unknown,

@@ -22,6 +22,7 @@ final class InstructionVersionsUITests: XCTestCase {
         ]])
         responses["GET \(root)/2"] = answer(["item": ["revision": 2, "source": "card", "instructions": earlier]])
         responses["GET \(root)/3"] = answer(["item": ["revision": 3, "source": "person", "instructions": newest]])
+        responses["DELETE \(root)/2"] = answer(["deleted": true])
         responses["POST \(root)/2/restore"] = answer(["instructions": earlier, "revision": 4])
     }
 
@@ -40,6 +41,9 @@ final class InstructionVersionsUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Salve ou desfaça suas edições antes de restaurar uma versão."].exists)
         shot("unsaved", "Light")
     }
+
+    func testDeleteLight() throws { try delete("Light") }
+    func testDeleteDark() throws { try delete("Dark") }
 
     func testAnOlderServerShowsNoVersions() throws {
         announce(nil)
@@ -69,6 +73,26 @@ final class InstructionVersionsUITests: XCTestCase {
         shot("restored", style)
     }
 
+    private func delete(_ style: String) throws {
+        try openEditor(style)
+        openEarlier(style)
+        let delete = app.buttons["instruction-version-delete"]
+        XCTAssertTrue(delete.isHittable)
+        delete.tap()
+        let confirm = app.alerts.buttons["Excluir versão"]
+        XCTAssertTrue(confirm.waitForExistence(timeout: 5), app.debugDescription)
+        shot("delete-confirm", style)
+        responses["GET \(root)"] = answer(["items": [
+            ["revision": 3, "source": "person", "createdAt": "2026-12-20T15:00:00.000Z"],
+            ["revision": 1, "source": "earlier"],
+        ]])
+        try write()
+        confirm.tap()
+        XCTAssertTrue(app.buttons["instruction-version-1"].waitForExistence(timeout: 10), app.debugDescription)
+        XCTAssertFalse(app.buttons["instruction-version-2"].exists)
+        shot("deleted", style)
+    }
+
     private func openEarlier(_ style: String) {
         let open = app.buttons["instruction-versions-open"]
         XCTAssertTrue(open.waitForExistence(timeout: 10), app.debugDescription)
@@ -96,6 +120,7 @@ final class InstructionVersionsUITests: XCTestCase {
         let key = "GET /agent/bots/capabilities"
         var body = (responses[key] as? [String: Any])?["body"] as? [String: Any] ?? [:]
         body["instructionVersions"] = version
+        body["instructionVersionDelete"] = version
         responses[key] = answer(body)
     }
 

@@ -6,6 +6,9 @@ import { ObjectId } from 'mongodb'
 import { AppError } from '@/lib/errors'
 import { logEvent } from '@/lib/observability'
 
+import { accountBotsAtConnect } from '../account-bots'
+import { confirmNewAccountBots } from '../connection-bot-access'
+import { CONNECTION_EFFECTS } from '../connection-policy'
 import { openCalendar, sealCalendar } from '../google-calendar/seal'
 import { randomToken, sha256 } from '../google-calendar/store'
 import { currentEntry, stillMember } from '../official-mcp/membership'
@@ -13,7 +16,7 @@ import { currentEntry, stillMember } from '../official-mcp/membership'
 import { approve } from './approval'
 import { requireTodoist, todoistAvailable, todoistCallbackUri } from './availability'
 import { clientFor } from './clients'
-import { accountView, eraseWhere, revokeGrant } from './connections'
+import { accountView, connectionOf, eraseWhere, revokeGrant } from './connections'
 import { authorizeUrl } from './oauth'
 import {
   connectionContext,
@@ -25,6 +28,7 @@ import {
 } from './store'
 import { grantOf } from './tokens'
 
+import type { BotAccessChoice } from '../connection-bot-access'
 import type { Approved, Secret } from './approval'
 import type { TodoistAccountView } from './connections'
 import type { TodoistConnection, TodoistPending, TodoistPurpose } from './store'
@@ -37,7 +41,14 @@ const notMember = () =>
   new AppError(403, 'forbidden', 'Only a member of this team can connect Todoist here')
 
 export async function startSignIn(
-  input: { teamId: string; userId: string; purpose: TodoistPurpose; initiator: string },
+  input: {
+    teamId: string
+    userId: string
+    purpose: TodoistPurpose
+    initiator: string
+    /** Who will use a new account, confirmed by the person; signing in again takes none. */
+    botAccess?: BotAccessChoice
+  },
   deps: TodoistDeps = {},
 ): Promise<{ authorizeUrl: string; expiresAt: string }> {
   requireTodoist()
@@ -49,6 +60,15 @@ export async function startSignIn(
   const membership = await currentEntry(teamId, userId)
 
   if (membership === null) throw notMember()
+  const held = input.botAccess && (await connectionOf({ teamId, userId, membership }, 'bots'))
+  const confirmed =
+    purpose === 'bots' && !held
+      ? await confirmNewAccountBots({
+          teamId,
+          userId,
+          ...(input.botAccess ? { botAccess: input.botAccess } : {}),
+        })
+      : {}
   const redirectUri = todoistCallbackUri()!
   const client = await clientFor(purpose, redirectUri, deps.fetch)
   const state = randomToken()
@@ -66,6 +86,7 @@ export async function startSignIn(
     purpose,
     phase: 'authorizing',
     initiatorHash: sha256(input.initiator),
+    ...confirmed,
     membership,
     secret: sealCalendar(JSON.stringify(secret), pendingContext(_id, 'secret')),
     createdAt: new Date(now),
@@ -149,6 +170,7 @@ async function keep(
   const now = new Date(deps.now?.() ?? Date.now())
   const previous = await todoistConnections().findOne(where)
   const same = previous?.subject === account.subject && previous.membership === membership
+  const { botIds, newBots } = await accountBotsAtConnect(pending, pending.botAccess)
   const _id = previous?._id ?? new ObjectId()
   const fields = {
     ...account,
@@ -157,7 +179,15 @@ async function keep(
     scopes: grant.scopes,
     grant: sealCalendar(JSON.stringify(grant), connectionContext({ _id })),
     // Another account starts over: a Bot allowed on one is not allowed on the other.
-    ...(same ? {} : { bots: [], allProjects: false, projectIds: [] }),
+    // It starts with the Bots confirmed before the sign-in, and always with no project.
+    ...(same
+      ? {}
+      : {
+          bots: botIds.map((botId) => ({ botId, effects: [...CONNECTION_EFFECTS] })),
+          ...(newBots ? { newBots } : {}),
+          allProjects: false,
+          projectIds: [],
+        }),
     updatedAt: now,
   }
 
@@ -179,7 +209,11 @@ async function keep(
   }
   const updated = await todoistConnections().findOneAndUpdate(
     { _id, generation: previous.generation },
-    { $set: fields, $inc: { generation: 1 }, $unset: { lease: '' } },
+    {
+      $set: fields,
+      $inc: { generation: 1 },
+      $unset: { lease: '', ...(same || newBots ? {} : { newBots: '' }) },
+    },
     { returnDocument: 'after' },
   )
 

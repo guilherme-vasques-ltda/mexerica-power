@@ -13,6 +13,10 @@ struct InstructionVersionsAPI: InstructionVersionsServer {
         InstructionVersionsContract.offered(try? await NuphosAPI.botCapabilities(token: token))
     }
 
+    func deletes() async -> Bool {
+        InstructionVersionsContract.deletes(try? await NuphosAPI.botCapabilities(token: token))
+    }
+
     func list() async throws -> [InstructionVersion] {
         try InstructionVersionsContract.list(try await AgentChatAPI.send("GET", root, query: team, token: token, body: JSONValue?.none, timeout: 20))
     }
@@ -30,5 +34,9 @@ struct InstructionVersionsAPI: InstructionVersionsServer {
         } catch AgentChatAPI.Conflict.other(let code, _, _) where code == "conflict" {
             throw InstructionVersionsContract.Behind()
         }
+    }
+
+    func delete(_ revision: Int) async throws {
+        _ = try await AgentChatAPI.send("DELETE", "\(root)/\(revision)", query: team, token: token, body: JSONValue?.none, timeout: 20)
     }
 }

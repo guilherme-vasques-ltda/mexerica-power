@@ -536,7 +536,8 @@ test('Gmail connects with the connection already made, and asks for no password'
 const allow = async (label: string) =>
   click(await until(() => all<HTMLElement>('label').find((item) => item.textContent === label)))
 const come = async (result: SignInReturn) => {
-  await act(() => browserReturns.forEach((cb) => cb(result)))
+  // Like the preload: each return is handed over once, to whoever listened first.
+  await act(() => [...browserReturns][0]?.(result))
   await tick()
 }
 

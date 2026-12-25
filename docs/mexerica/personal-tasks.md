@@ -39,6 +39,11 @@ limit is 500 per list; finished time older than 90 days makes room for new. A se
 from before this feature keeps tasks working but drops the reserved time of a list it
 writes to, which matters only when rolling a server back. An older app ignores it.
 
+Quick tasks typed in a row on Desktop wait in memory and are saved one at a time, after any
+change already being saved. The first failure, or a list that can no longer be read, gives
+the texts not saved back to the field; leaving the page does not stop them, and a request
+for an account that is no longer signed in is refused before it leaves the computer.
+
 The pilot does not queue edits offline. A missing write response can be retried
 with the same operation from the open page. When a refresh fails temporarily,
 the open page keeps its draft in memory for the same server, account and team,

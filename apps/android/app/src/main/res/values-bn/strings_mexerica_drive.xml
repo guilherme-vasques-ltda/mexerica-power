@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_drive_actions">%1$s-এর জন্য কাজ</string>
+    <string name="mexerica_drive_title">ড্রাইভ</string>
+    <string name="mexerica_drive_personal">ব্যক্তিগত</string>
+    <string name="mexerica_drive_team">দল</string>
+    <string name="mexerica_drive_active">সক্রিয়</string>
+    <string name="mexerica_drive_archived">সংরক্ষণাগারভুক্ত</string>
+    <string name="mexerica_drive_shared">আমার সাথে শেয়ার করা হয়েছে</string>
+    <string name="mexerica_drive_new_document">নতুন নথি</string>
+    <string name="mexerica_drive_document_title">শিরোনাম</string>
+    <string name="mexerica_drive_document_content">বিষয়বস্তু</string>
+    <string name="mexerica_drive_write">মার্কডাউনে লিখুন...</string>
+    <string name="mexerica_drive_edit">সম্পাদনা করুন</string>
+    <string name="mexerica_drive_archive">সংরক্ষণাগার</string>
+    <string name="mexerica_drive_archive_title">নথি সংরক্ষণাগার?</string>
+    <string name="mexerica_drive_archive_body">আপনি নথি পুনরুদ্ধার না করা পর্যন্ত সম্পাদনা অক্ষম করা হবে।</string>
+    <string name="mexerica_drive_trash_title">“%1$s” ট্র্যাশে সরাবেন?</string>
+    <string name="mexerica_drive_trash_body">স্থায়ীভাবে মুছে ফেলার আগে পর্যন্ত আপনি এটি ট্র্যাশ থেকে পুনরুদ্ধার করতে পারবেন।</string>
+    <string name="mexerica_drive_conflict">একই সময়ে কেউ এটি পরিবর্তন করেছেন। আবার চেষ্টা করুন।</string>
+    <string name="mexerica_drive_changed">নথি পরিবর্তিত হয়েছে. সর্বশেষ সংস্করণ পরীক্ষা করুন.</string>
+    <string name="mexerica_drive_current_version">বর্তমান সংস্করণ</string>
+    <string name="mexerica_drive_save_mine">আমার সংস্করণ সংরক্ষণ করুন</string>
+    <string name="mexerica_drive_discard">বাতিল করুন</string>
+    <string name="mexerica_drive_discard_title">পরিবর্তনগুলি বাতিল করবেন?</string>
+    <string name="mexerica_drive_keep_editing">সম্পাদনা করতে থাকুন</string>
+    <string name="mexerica_drive_failed_load">কিছু আইটেম লোড করা যায়নি.</string>
+    <string name="mexerica_drive_failed_open">এই নথিটি খুলতে পারেনি৷</string>
+    <string name="mexerica_drive_failed_create">ডকুমেন্ট তৈরি করা যায়নি। ফোল্ডার এবং আপনার অ্যাক্সেস চেক করুন.</string>
+    <string name="mexerica_drive_failed_change">পরিবর্তনটি সংরক্ষণ করা যায়নি। আবার চেষ্টা করুন।</string>
+    <string name="mexerica_drive_no_place">আপনার নিজস্ব সঞ্চয়স্থান সংযোগ করুন বা নথিপত্র রাখতে একটি কম্পিউটারে Mexerica খুলুন।</string>
+    <string name="mexerica_drive_host_offline">যে কম্পিউটারটি এই নথিটি রাখে সেটি বন্ধ। এটি চালু হলে আবার চেষ্টা করুন।</string>
+    <string name="mexerica_drive_host_outdated">কম্পিউটারে Mexerica আপডেট করুন যা নথিগুলি রাখে।</string>
+    <string name="mexerica_drive_choose_host">আপনার কম্পিউটারগুলির মধ্যে কোনটি আপনার নথিগুলি রাখে তা চয়ন করুন৷</string>
+    <string name="mexerica_drive_host_needs_update">%1$s · একটি আপডেট প্রয়োজন</string>
+    <string name="mexerica_drive_host_off">%1$s · বন্ধ</string>
+</resources>

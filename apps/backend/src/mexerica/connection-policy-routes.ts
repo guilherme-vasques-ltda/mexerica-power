@@ -1,9 +1,10 @@
+/* eslint-disable max-lines -- the file was at the limit; keeping the person's accounts from a project's Bot adds its lines */
 import { Hono } from 'hono'
 import { createMiddleware } from 'hono/factory'
 import { z } from 'zod'
 
 import { config } from '@/config'
-import { getConversation } from '@/lib/agent/db'
+import { agentConversations, getConversation } from '@/lib/agent/db'
 import { isLiveBotOf } from '@/lib/agent/db/read-state'
 import { AppError } from '@/lib/errors'
 import { getTeamMembership } from '@/lib/identity'
@@ -60,6 +61,8 @@ export type ConnectionPolicyDeps = {
   role(userId: string, teamId: string): Promise<string | null>
   /** Whether `botId` is a live bot of this member in this team. */
   ownBot(userId: string, teamId: string, botId: string): Promise<boolean>
+  /** Whether `botId` is a project's own Bot, which gets none of the person's connections. */
+  projectBot?(teamId: string, botId: string): Promise<boolean>
   managedConnections: typeof managedConnections
   /** Brings older per bot choices over before this bot's permissions are read or saved. */
   prepareBot?(userId: string, teamId: string, botId: string): Promise<void>
@@ -139,11 +142,19 @@ export async function managedConnections(
   ]
 }
 
+/** The person's own account, as opposed to what the team shares. */
+const ofThePerson = ({ source, space }: ManagedConnection) => source !== 'mcp' && space !== 'team'
+
 export const defaultConnectionPolicyDeps: ConnectionPolicyDeps = {
   store: botScreenStore,
   role: async (userId, teamId) => (await getTeamMembership(userId, teamId))?.role ?? null,
   ownBot: async (userId, teamId, botId) =>
     isLiveBotOf(await getConversation(botId, userId, teamId), userId, teamId),
+  projectBot: async (teamId, botId) =>
+    (await agentConversations().countDocuments(
+      { sessionId: botId, teamId, projectBotOf: { $exists: true } },
+      { limit: 1 },
+    )) > 0,
   managedConnections,
   prepareBot: migrateGmailBotOf,
   chatAnswer: {
@@ -245,10 +256,15 @@ export function createConnectionPolicyRoutes(
     const connections = await deps.managedConnections(c.get('userId'), teamId, c.get('teamRole'), {
       team: c.req.query('spaces') === 'team',
     })
+    const project = await deps.projectBot?.(teamId, botId)
 
     return c.json({
       version: 1,
-      connections: await Promise.all(connections.map((each) => view(teamId, botId, each))),
+      connections: await Promise.all(
+        connections
+          .filter((each) => !project || !ofThePerson(each))
+          .map((each) => view(teamId, botId, each)),
+      ),
     })
   })
 
@@ -267,6 +283,13 @@ export function createConnectionPolicyRoutes(
 
       if (!connection) throw new AppError(404, 'not_found', 'Connection not found')
       const write = c.req.valid('json')
+
+      if (
+        write.mode !== 'none' &&
+        ofThePerson(connection) &&
+        (await deps.projectBot?.(teamId, botId))
+      )
+        throw new AppError(404, 'not_found', 'Connection not found')
       const policy = policyFromWrite(write, applicableEffects(connection))
 
       if ('unsupported' in policy) {
