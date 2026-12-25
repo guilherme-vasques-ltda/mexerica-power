@@ -6,6 +6,7 @@ import { workspaceReducer } from './workspaceReducer.ts'
 import {
   createWorkspaceState,
   currentSessionKey,
+  selectAllResidentTabs,
   selectCurrentBucket,
   selectMainPageTab,
   selectScope,
@@ -115,12 +116,12 @@ export function createWorkspaceStore(
 
     state = next
     if (action.type !== 'releaseBuckets') {
+      // A tab set aside on a team switch moves to another bucket and keeps its audio choices.
+      const kept = new Set(selectAllResidentTabs(next).map((tab) => tab.id))
+
       for (const [key, bucket] of Object.entries(previous.buckets)) {
         if (bucket === next.buckets[key]) continue
-        for (const tab of bucket.tabs) {
-          if (!next.buckets[key]?.tabs.some((current) => current.id === tab.id))
-            clearBrowserAudio(tab.id)
-        }
+        for (const tab of bucket.tabs) if (!kept.has(tab.id)) clearBrowserAudio(tab.id)
       }
     }
     for (const listener of listeners) listener()

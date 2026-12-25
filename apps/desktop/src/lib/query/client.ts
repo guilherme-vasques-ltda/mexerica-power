@@ -1,9 +1,10 @@
-import { focusManager, QueryClient } from '@tanstack/react-query'
+import { focusManager, MutationCache, QueryClient } from '@tanstack/react-query'
 
 import {
   isAccountGone,
   isSessionRejected,
   isUnanswered,
+  noteFailedChange,
   parseAtlasError,
 } from '../../api/errors.ts'
 
@@ -23,8 +24,12 @@ export function retryRead(failures: number, error: unknown): boolean {
 /** How long a read answers for its query before the next use reads again. */
 export const STALE_MS = 30_000
 
+/** A read that a change waits for: asked now, and failing without a connection as the change does. */
+export const NOW = { staleTime: 0, networkMode: 'always' } as const
+
 export function createQueryClient(): QueryClient {
   return new QueryClient({
+    mutationCache: new MutationCache({ onError: noteFailedChange }),
     defaultOptions: {
       // A hidden window does not poll; focus and visibility refresh what went stale meanwhile.
       queries: {
@@ -33,8 +38,9 @@ export function createQueryClient(): QueryClient {
         refetchOnWindowFocus: true,
         refetchIntervalInBackground: false,
       },
-      // A write is never sent twice on its own.
-      mutations: { retry: false },
+      // A write is never sent twice on its own. Without a connection it fails at once and says so,
+      // instead of waiting in silence to be sent later; reads still wait and resume by themselves.
+      mutations: { retry: false, networkMode: 'always' },
     },
   })
 }

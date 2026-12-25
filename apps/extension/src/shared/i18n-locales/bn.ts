@@ -59,6 +59,7 @@ export const BN: Record<MessageKey, string> = {
   dropFilesHint: 'এখানে সর্বোচ্চ {n}টি ফাইল ছাড়ুন',
   dropFilesSub: 'ছবি, ভিডিও, PDF বা ডকুমেন্ট — @img1, @arq1… দিয়ে উল্লেখ করুন',
   maxFilesReached: 'প্রতি বার্তায় সর্বোচ্চ {n}টি ফাইলের সীমা পূর্ণ হয়েছে।',
+  unsentElsewhere: 'আপনার বার্তা পাঠানো হয়নি। সেটি ফিরে পেতে “{name}” খুলুন।',
   insertTagHint: 'বার্তায় {tag} যোগ করতে ক্লিক করুন',
   downloadsTitle: 'সহকারীর ফাইল',
   downloadFile: 'ডাউনলোড',

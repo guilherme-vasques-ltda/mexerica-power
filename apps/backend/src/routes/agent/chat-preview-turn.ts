@@ -5,6 +5,7 @@ import './chat-preview-autonomous-runs'
 
 import { isAutomationQueueEntry } from '@/lib/agent/automation-input'
 import { recordLocalRuntimeTurn } from '@/lib/agent/devices/local-runtime/activity'
+import { journalTurnTools } from '@/lib/agent/journal-capture'
 import { parseMessageMetadata } from '@/lib/agent/message-metadata'
 import { takeSteerSender } from '@/lib/agent/steer-senders'
 import {
@@ -131,6 +132,17 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
   const acc = { text: '', reasoning: '' }
   const orderedParts = createPreviewAssistantPartAccumulator()
   const toolLog = createPreviewToolLog()
+  const journal = journalTurnTools(
+    {
+      userId: actorUserId,
+      teamId,
+      conversationId: sessionId,
+      requestId: executionId,
+      streamId: run.streamId,
+      modelId: '',
+    },
+    toolLog.list,
+  )
   const proof = observeRunProof(run.channelIds)
   const repeats = createTurnRepeatGuard((frame) => {
     state.emit(frame)
@@ -275,6 +287,7 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
     todoAdoption?.observe(update)
     handlePreviewToolUpdate(state.emit, toolLog, update)
     nativeReads.tool(update)
+    journal.tool(update)
     plan.observe(update)
     if (toolLog.list().some((step) => step.toolCallId === update.toolCallId)) {
       orderedParts.appendTool(update.toolCallId)
@@ -483,6 +496,7 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
 
   void prompt.then(repeats.clear, repeats.clear)
   void prompt.then(pausing.dispose, pausing.dispose)
+  void prompt.then(journal.end, journal.end)
 
   try {
     if ((await Promise.race([prompt, handedOff(state.signal)])) === HANDED_OFF) {
@@ -490,6 +504,7 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
       state.unbind()
       // The turn runs on here until shutdown hands it on with this replica's connection.
       prompt.catch(() => {})
+      void journal.end()
       await receipt.accepted
       if (!wait || receipt.accepted) await persistHandedOff(restartedToolText(args.locale))
       await clearActiveTurn({ preserveHandoff: true })

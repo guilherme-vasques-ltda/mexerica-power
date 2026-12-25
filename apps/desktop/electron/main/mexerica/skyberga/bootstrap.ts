@@ -2,15 +2,7 @@
 /* eslint max-lines: ["error", 390] -- The engine card (MEP-1078) is wired with the other settings. */
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import {
-  BrowserWindow,
-  dialog,
-  globalShortcut,
-  ipcMain,
-  powerMonitor,
-  session,
-  systemPreferences,
-} from 'electron'
+import { BrowserWindow, dialog, globalShortcut, ipcMain, powerMonitor, session } from 'electron'
 import { authSession } from '../../../auth-session.ts'
 import { activeLocaleCode } from '../../i18n.ts'
 import { serveAppAssets } from '../../app-protocol.ts'
@@ -29,6 +21,7 @@ import { HUD_URL, createSkybergaHudWindow } from './hud-window.ts'
 import { createIdleStop } from './idle-stop.ts'
 import { createPanelVoice } from './panel-voice.ts'
 import { createAppleSpeechAsrEngine } from './voice/asr.ts'
+import { microphone } from './voice/microphone.ts'
 import { HOST_IPC } from './host-wire.ts'
 import { registerSkybergaIpc } from './ipc.ts'
 import { watchScreenAway } from './screen-away.ts'
@@ -78,6 +71,7 @@ export function startSkyberga({ stopLive }: { stopLive?: () => void } = {}) {
         return { userId, deviceId, conversationId }
       },
       approvalFocused: (id) => panel && Boolean(state.hud?.approvalFocused(id)),
+      personPressed: async (id) => panel && runtime.guard.press.take(id),
       permit: async (command, previous) => {
         const next = owner()
 
@@ -211,10 +205,7 @@ export function startSkyberga({ stopLive }: { stopLive?: () => void } = {}) {
         : null
     },
     liveOn: () => live.on?.() ?? false,
-    microphone: {
-      granted: () => systemPreferences.getMediaAccessStatus('microphone') === 'granted',
-      ask: () => systemPreferences.askForMediaAccess('microphone'),
-    },
+    microphone,
     control: (...args) => quickHost.control(...args),
     instant: quickHost.onQuickText,
     send(text) {
@@ -237,9 +228,21 @@ export function startSkyberga({ stopLive }: { stopLive?: () => void } = {}) {
     onQuickText: quickHost.onQuickText,
     onCropSent: () => quickHost.forget(),
     onVoice: (...args) => voice.request(...args),
+    // A request waiting for an answer is already in view, and only the shortcut goes to it.
+    onShow: () => focusPanel(false),
+    onLive: live.onPhase,
   })
   const offLive = live.onPhase?.(voice.refresh)
 
+  function focusPanel(approval: boolean) {
+    const b = active()
+    const ticket = b ? controller.snapshot(b)?.approval?.ticketId : undefined
+    const focus = ticket ? 'approval' : 'composer'
+
+    if (!b || !state.hud || !state.measured || (ticket && !approval)) return
+    state.hud.setFocus(focus, ticket)
+    settings.requestFocus(state.hud.win.webContents, focus)
+  }
   function bindShortcut() {
     if (accelerator) globalShortcut.unregister(accelerator)
     accelerator = undefined
@@ -257,19 +260,7 @@ export function startSkyberga({ stopLive }: { stopLive?: () => void } = {}) {
       .replace('ctrl', 'Control')
 
     try {
-      if (
-        globalShortcut.register(shortcut, () => {
-          const b = active()
-
-          if (!b || !state.hud || !state.measured) return
-          const ticket = controller.snapshot(b)?.approval?.ticketId
-          const focus = ticket ? 'approval' : 'composer'
-
-          state.hud.setFocus(focus, ticket)
-          settings.requestFocus(state.hud.win.webContents, focus)
-        })
-      )
-        accelerator = shortcut
+      if (globalShortcut.register(shortcut, () => focusPanel(true))) accelerator = shortcut
     } catch {
       /* An unavailable accelerator never grants focus. */
     }
@@ -358,9 +349,7 @@ export function startSkyberga({ stopLive }: { stopLive?: () => void } = {}) {
       state.closed = true
       stopLive?.()
       bar.dispose()
-      detach()
-      offAuth()
-      offAccess()
+      for (const off of [detach, offAuth, offAccess]) off()
       offLive?.()
       screenAway.dispose()
       voice.dispose()

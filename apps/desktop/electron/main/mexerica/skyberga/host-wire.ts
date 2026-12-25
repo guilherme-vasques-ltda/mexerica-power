@@ -5,6 +5,7 @@ import {
   GOAL_ACTIONS,
   GOAL_OUTCOMES,
   HALTS,
+  LIVE_NOW,
   WORK_KINDS,
   isBarDestination,
 } from '../../../../../../packages/skyberga/src/bar.ts'
@@ -53,6 +54,7 @@ export type PanelRequest =
         | 'context'
         | 'clearInk'
         | 'barState'
+        | 'show'
     }
 const line = (v: unknown) => v === null || (typeof v === 'string' && v.length <= 500)
 const positive = (v: unknown) => typeof v === 'number' && Number.isFinite(v) && v > 0
@@ -91,7 +93,19 @@ const job = (v: unknown) =>
     ))
 
 export const isBarUpdate = (v: unknown): v is BarUpdate =>
-  fields(v, ['step', 'needs', 'hold', 'missed', 'job', 'notch', 'home', 'ending', 'halt']) &&
+  fields(v, [
+    'step',
+    'needs',
+    'hold',
+    'missed',
+    'job',
+    'notch',
+    'home',
+    'ending',
+    'halt',
+    'live',
+  ]) &&
+  (v.live === null || LIVE_NOW.some((live) => live === v.live)) &&
   job(v.job) &&
   notice(v.ending) &&
   HALTS.some((halt) => halt === v.halt) &&
@@ -190,6 +204,7 @@ export function isPanelRequest(v: unknown): v is PanelRequest {
         'context',
         'clearInk',
         'barState',
+        'show',
       ].some((t) => t === v.type))
   )
 }

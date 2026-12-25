@@ -4,6 +4,7 @@
 import { randomUUID } from 'node:crypto'
 
 import { wakeAfterTurn } from '@/lib/agent/channel-chat'
+import { journalTurnTools } from '@/lib/agent/journal-capture'
 import {
   setClaudeCodeAutonomousPermissionHandler,
   setClaudeCodeAutonomousUpdateHandler,
@@ -26,12 +27,13 @@ import type { ClaudeCodeAutonomousContext } from '@/lib/claude-code-preview/agen
 export const autonomous = createClaudeCodeAutonomousUpdateHandler({
   begin: (context: ClaudeCodeAutonomousContext, messageId: string) => {
     const streamId = randomUUID()
+    const requestId = randomUUID()
     const run = createAgentRun(
       context.conversationOwnerUserId,
       context.conversationId,
       streamId,
       {
-        requestId: randomUUID(),
+        requestId,
         userId: context.userId,
         sessionId: context.conversationId,
         teamId: context.teamId,
@@ -50,6 +52,17 @@ export const autonomous = createClaudeCodeAutonomousUpdateHandler({
       sessionId: context.conversationId,
     })
     const tools = createPreviewToolLog()
+    const journal = journalTurnTools(
+      {
+        userId: context.userId,
+        teamId: context.teamId,
+        conversationId: context.conversationId,
+        requestId: context.handedOffTurnKey ?? requestId,
+        streamId,
+        modelId: '',
+      },
+      tools.list,
+    )
     const proof = observeRunProof()
     const repeats = createTurnRepeatGuard(state.emit)
     const plan = createPreviewPlanDisplay(state.emit, tools)
@@ -71,6 +84,7 @@ export const autonomous = createClaudeCodeAutonomousUpdateHandler({
       emit: state.emit,
       finish: () => {
         repeats.clear()
+        void journal.end()
         state.finish()
         // What it posted in channels this turn wakes their other agents now, once.
         void wakeAfterTurn(context.conversationId).catch((err: unknown) => {
@@ -84,6 +98,7 @@ export const autonomous = createClaudeCodeAutonomousUpdateHandler({
         proof.tool(toolUpdate)
         handlePreviewToolUpdate(state.emit, tools, toolUpdate)
         nativeReads.tool(toolUpdate)
+        journal.tool(toolUpdate)
         plan.observe(toolUpdate)
       },
       showPlan: plan.show,

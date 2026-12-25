@@ -1,7 +1,8 @@
-import { parseAtlasError } from '../api/errors.ts'
+import { isUnansweredChange, parseAtlasError } from '../api/errors.ts'
 import { t } from '../i18n/index.ts'
 
 import { drivePlaceError } from './drive/place.ts'
+import { storageRefusal } from './files/storage-refusal.ts'
 import { isNotConfiguredCode } from './native-readiness.ts'
 import { skillProblemText } from './skill-problem.ts'
 import { voiceErrorText } from './voice/live-call-errors.ts'
@@ -109,6 +110,7 @@ export function localizedServerError(code: string | undefined, message: string):
 
   return (
     drivePlaceError(code) ??
+    storageRefusal(code) ??
     transcriptionErrorText(code) ??
     voiceErrorText(code, message) ??
     message
@@ -118,6 +120,8 @@ export function localizedServerError(code: string | undefined, message: string):
 /** The line a failed request shows inside a form or dialog, never the raw text the IPC layer wraps. */
 export function errorLine(e: unknown): string {
   const { code, message } = parseAtlasError(e)
+
+  if (code === undefined && isUnansweredChange(e)) return t('Check your connection and try again.')
   const line = localizedServerError(code, message).replace(
     /^Error invoking remote method '[^']+':\s*(Error:\s*)?/i,
     '',

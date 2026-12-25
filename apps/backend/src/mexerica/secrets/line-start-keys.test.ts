@@ -136,10 +136,6 @@ function toolUpdate(text: string): string {
 async function journal(text: string): Promise<string> {
   const payloads: unknown[] = []
   const ctx: JournalContext = {
-    actor: { userId: 'u1', teamId: 't1' },
-    base: { conversationId: 'conv-1', requestId: 'req-1' },
-    collection: () => Promise.reject(new Error('unused')),
-    append: async (_type, payload) => payloads.push(payload),
     appendOpen: async (_type, payload) => {
       payloads.push(payload)
     },

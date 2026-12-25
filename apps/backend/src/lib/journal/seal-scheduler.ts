@@ -10,8 +10,8 @@
 //
 // The scheduler only starts when Redis AND the journal S3 bucket are
 // configured. Absence of the bucket is a deployment tier decision (L1-only,
-// hot-chain integrity), not a runtime kill-switch: the fail-closed append
-// path in journal-capture is active regardless of this scheduler.
+// hot-chain integrity), not a runtime kill-switch: journal-capture appends
+// regardless of this scheduler.
 
 import { KMSClient, SignCommand } from '@aws-sdk/client-kms'
 import { HeadObjectCommand, PutObjectCommand } from '@aws-sdk/client-s3'

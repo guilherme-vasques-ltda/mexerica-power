@@ -327,6 +327,16 @@ test('the form checks the URL as it is typed, tests it, and keeps a refusal in p
     await act(async () => button(container, 'Test connection')?.click())
     assert.ok(container.textContent?.includes('Reached gw.example in 212 ms'))
     assert.ok(container.querySelector('pre')?.textContent?.includes('404 Not Found'))
+    check = {
+      host: 'gw.example',
+      reached: true,
+      ms: 212,
+      failure: { reason: 'unconfirmed', request: 'POST /responses → 500 Internal Server Error' },
+    }
+    await act(async () => button(container, 'Test connection')?.click())
+    assert.ok(!container.textContent?.includes('Key accepted'))
+    assert.ok(container.textContent?.includes('gw.example could not run the test'))
+    assert.ok(container.querySelector('pre')?.textContent?.includes('500 Internal Server Error'))
     refusal = Object.assign(new Error('No credential store.'), {
       code: 'custom_provider_not_saved',
     })

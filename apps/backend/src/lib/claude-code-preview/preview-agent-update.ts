@@ -198,6 +198,7 @@ function claudeCodeMeta(payload: Record<string, unknown>): Record<string, unknow
 type AcpCall = ReturnType<typeof fileToolEvidence> &
   ReturnType<typeof toolIdentity> & {
     started: boolean
+    callKind?: string
     didNotRun?: true
     bashTerminal?: BashTerminalEvidence
   }
@@ -216,6 +217,7 @@ function acpCallIdentity(
   return {
     started: sessionUpdate === 'tool_call',
     ...identity,
+    ...(typeof payload.kind === 'string' ? { callKind: payload.kind } : {}),
     ...(typeof meta.nonExecutionKind === 'string' ? { didNotRun: true as const } : {}),
     ...(bashTerminal ? { bashTerminal } : {}),
     ...fileToolEvidence(payload, identity.tool, meta.toolResponse),
