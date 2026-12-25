@@ -133,6 +133,8 @@ private final class AudioHost: @unchecked Sendable {
     private let queue = DispatchQueue(label: "mexerica.skyberga.live.audio")
     private let pcm24 = AVAudioFormat(commonFormat: .pcmFormatFloat32, sampleRate: 24_000,
                                       channels: 1, interleaved: false)!
+    /// Providers send an answer faster than it is spoken: two minutes of it may wait here.
+    private static let maxQueuedFrames = 24_000 * 120
     private var muted = true
     private var epoch = 0
     private var playbackSerial = 0
@@ -160,8 +162,9 @@ private final class AudioHost: @unchecked Sendable {
         guard input.outputFormat(forBus: 0).isEqual(output.inputFormat(forBus: 0)) else {
             throw AudioFailure.unavailable
         }
+        // The player waits for this callback when it stops, so the callback never waits for the queue.
         input.installTap(onBus: 0, bufferSize: 1024, format: nil) { [weak self] buffer, _ in
-            self?.record(buffer)
+            self?.queue.async { self?.record(buffer) }
         }
         do { try engine.start() } catch { throw AudioFailure.unavailable }
         queue.sync {
@@ -173,48 +176,46 @@ private final class AudioHost: @unchecked Sendable {
     }
 
     private func record(_ input: AVAudioPCMBuffer) {
-        queue.sync {
-            if IsSecureEventInputEnabled() {
-                pauseForSecureInput()
-                return
-            }
-            guard !securePaused else { return }
-            guard input.frameLength > 0 else { return }
-            if muted && receivedSample {
-                lastInput = ProcessInfo.processInfo.systemUptime
-                return
-            }
-            let converted: AVAudioPCMBuffer?
-            do { converted = try capture.convert(input) }
-            catch { fail(error as? AudioFailure ?? .internalError) }
-            guard let converted, let samples = converted.int16ChannelData?[0] else { return }
-            lastInput = ProcessInfo.processInfo.systemUptime
-            let count = Int(converted.frameLength)
-            defer { samples.initialize(repeating: 0, count: count) }
-            if !receivedSample {
-                capture.reset()
-                receivedSample = true
-                if running { emit(["sampleReady": true]) }
-                return
-            }
-            guard !muted else { return }
-            var energy = 0.0
-            for index in 0..<count {
-                let value = Double(samples[index]) / 32768
-                energy += value * value
-            }
-            let speech = energy / Double(count) > 0.0025
-            if speech && !voiced && queuedFrames > 0 {
-                player.stop()
-                playbackSerial += 1
-                queuedFrames = 0
-                emit(["voice": true])
-            }
-            voiced = speech
-            var data = Data(bytes: samples, count: count * 2)
-            defer { data.resetBytes(in: data.startIndex..<data.endIndex) }
-            emit(["audio": data.base64EncodedString()])
+        if IsSecureEventInputEnabled() {
+            pauseForSecureInput()
+            return
         }
+        guard !securePaused else { return }
+        guard input.frameLength > 0 else { return }
+        if muted && receivedSample {
+            lastInput = ProcessInfo.processInfo.systemUptime
+            return
+        }
+        let converted: AVAudioPCMBuffer?
+        do { converted = try capture.convert(input) }
+        catch { fail(error as? AudioFailure ?? .internalError) }
+        guard let converted, let samples = converted.int16ChannelData?[0] else { return }
+        lastInput = ProcessInfo.processInfo.systemUptime
+        let count = Int(converted.frameLength)
+        defer { samples.initialize(repeating: 0, count: count) }
+        if !receivedSample {
+            capture.reset()
+            receivedSample = true
+            if running { emit(["sampleReady": true]) }
+            return
+        }
+        guard !muted else { return }
+        var energy = 0.0
+        for index in 0..<count {
+            let value = Double(samples[index]) / 32768
+            energy += value * value
+        }
+        let speech = energy / Double(count) > 0.0025
+        if speech && !voiced && queuedFrames > 0 {
+            player.stop()
+            playbackSerial += 1
+            queuedFrames = 0
+            emit(["voice": true])
+        }
+        voiced = speech
+        var data = Data(bytes: samples, count: count * 2)
+        defer { data.resetBytes(in: data.startIndex..<data.endIndex) }
+        emit(["audio": data.base64EncodedString()])
     }
 
     private func flush(_ id: Int) {
@@ -263,7 +264,7 @@ private final class AudioHost: @unchecked Sendable {
                   var data = Data(base64Encoded: encoded) else { return }
             defer { data.resetBytes(in: data.startIndex..<data.endIndex) }
             let frames = data.count / 2
-            guard frames > 0, data.count % 2 == 0, queuedFrames + frames <= 7_200,
+            guard frames > 0, data.count % 2 == 0, queuedFrames + frames <= Self.maxQueuedFrames,
                   let buffer = AVAudioPCMBuffer(pcmFormat: pcm24, frameCapacity: UInt32(frames)),
                   let samples = buffer.floatChannelData?[0] else { return }
             buffer.frameLength = UInt32(frames)
