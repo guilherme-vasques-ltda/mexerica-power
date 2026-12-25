@@ -35,6 +35,7 @@ type Settings = { enabled: boolean; liveConsent?: boolean; liveConfig?: { provid
 type Panel = {
   evaluate: <T>(expression: string) => Promise<T>
   close: () => void
+  imagem: () => Promise<string>
 }
 
 for (const directory of ['home', 'app-data/Mexerica', 'session-data'])
@@ -130,9 +131,9 @@ async function openPanel(cdp: string): Promise<Panel> {
     socket.onerror = fail
   })
   socket.onmessage = ({ data }) => {
-    const reply = JSON.parse(String(data)) as { id?: number; result?: { result?: { value?: unknown } } }
+    const reply = JSON.parse(String(data)) as { id?: number; result?: { data?: string; result?: { value?: unknown } } }
 
-    if (reply.id) waiting.get(reply.id)?.(reply.result?.result?.value)
+    if (reply.id) waiting.get(reply.id)?.(reply.result?.data ?? reply.result?.result?.value)
   }
 
   return {
@@ -148,6 +149,14 @@ async function openPanel(cdp: string): Promise<Panel> {
             params: { expression, awaitPromise: true, returnByValue: true, userGesture: true },
           }),
         )
+      }),
+    imagem: () =>
+      new Promise<string>((done) => {
+        const id = ++last
+
+        waiting.set(id, (value) => done(String(value ?? '')))
+        setTimeout(() => done(''), 5_000)
+        socket.send(JSON.stringify({ id, method: 'Page.captureScreenshot', params: { format: 'png' } }))
       }),
     close: () => socket.close(),
   }
@@ -250,9 +259,15 @@ const nota = (nome: string, ok: boolean, detalhe: unknown) => {
   if (!ok) falhas++
   say(`${ok ? 'OK    ' : 'FALHA '} ${nome} -> ${JSON.stringify(detalhe).slice(0, 1500)}`)
 }
-const foto = (nome: string) => shot(`${String(++n).padStart(2, '0')}-${nome.replace(/\W+/g, '-')}`)
+let aberto: Panel | null = null
+const foto = async (nome: string) => {
+  const arquivo = `${String(++n).padStart(2, '0')}-${nome.replace(/\W+/g, '-')}`
+  shot(arquivo)
+  const png = await aberto?.imagem().catch(() => '')
+  if (png) writeFileSync(join(artifacts, `${arquivo}-painel.png`), Buffer.from(png, 'base64'))
+}
 async function parte(nome: string, faz: () => Promise<void>) {
-  try { await faz() } catch (error) { nota(nome, false, String((error as Error).stack ?? error)); foto(`falha-${nome}`) }
+  try { await faz() } catch (error) { nota(nome, false, String((error as Error).stack ?? error)); await foto(`falha-${nome}`) }
 }
 async function espera(ms: number, ok: () => unknown) {
   const t = Date.now()
@@ -306,8 +321,8 @@ async function gesto(page: Page, panel: Panel, nome: string, jeito: 'clique' | '
     const cheia = await sobreABarra(panel)
     const texto = await clicaNaAjuda(panel, 'last')
     const ligou = await espera(5_000, async () => (await estado(page))?.state === 'pointing')
-    if (cheia < 0 || ligou < 0) { nota(nome, false, { cheia, ligou, texto, estado: await estado(page), ajuda: await ajuda(panel) }); foto(nome); return }
-    foto(`${nome}-ligado`)
+    if (cheia < 0 || ligou < 0) { nota(nome, false, { cheia, ligou, texto, estado: await estado(page), ajuda: await ajuda(panel) }); await foto(nome); return }
+    await foto(`${nome}-ligado`)
     await dorme(300)
   }
   await faz(`mover ${x} ${y}`); await dorme(200)
@@ -316,7 +331,7 @@ async function gesto(page: Page, panel: Panel, nome: string, jeito: 'clique' | '
     await faz('esc')
     const saiu = await espera(5_000, async () => (await estado(page))?.state !== 'pointing')
     const depois = await estado(page)
-    foto(nome)
+    await foto(nome)
     nota(nome, saiu >= 0 && !depois?.selection && depois?.mode === antes?.mode, { saiuMs: saiu, antes: antes?.state, depois: depois?.state, modo: depois?.mode })
     return
   }
@@ -328,7 +343,7 @@ async function gesto(page: Page, panel: Panel, nome: string, jeito: 'clique' | '
   const s = await estado(page)
   const vazou = cliques()
   const pronto = await espera(8_000, () => panel.evaluate("[...document.querySelectorAll('section button')].some((b) => /Enviar com o recorte|Send with the crop/.test(b.innerText) && !b.disabled)"))
-  foto(nome)
+  await foto(nome)
   nota(nome, ms >= 0 && vazou === 0 && s?.selection?.appName === 'TextEdit' && pronto >= 0, { cartaoMs: ms < 0 ? -1 : Date.now() - t, estado: s?.state, app: s?.selection?.appName, area: s?.selection?.bounds, cliquesNoAppDeBaixo: vazou, recorteVisivel: pronto >= 0, ajuda: await ajuda(panel) })
   if (ms < 0) return
   if (fim === 'envia') {
@@ -342,7 +357,7 @@ async function gesto(page: Page, panel: Panel, nome: string, jeito: 'clique' | '
   if (fim === 'envia' && stack) {
     const chegou = await espera(60_000, () => readFileSync(stack.acpLog, 'utf8').includes('E2E_DELIVERY:recorte'))
     await dorme(4_000)
-    foto('enviado')
+    await foto('enviado')
     nota('a pergunta com o recorte chegou a quem responde', chegou >= 0, { chegou, painel: (await textOf(panel)).slice(0, 500), log: readFileSync(stack.acpLog, 'utf8').split('\n').filter((l) => l.includes('recorte')).slice(0, 2).map((l) => l.slice(0, 400)) })
   }
 }
@@ -366,7 +381,7 @@ try {
     ;({ page, cdp, browser } = await openApp(stack))
     await page.locator('[data-skyberga-entry]').waitFor()
     await openSkyberga(page)
-    return openPanel(cdp)
+    return (aberto = await openPanel(cdp))
   }
   await signIn(page, stack)
   await macSeen(stack)
@@ -374,16 +389,17 @@ try {
   await page.evaluate(() => (window as unknown as { mexericaSkyberga: { settings: { update: (p: object) => Promise<unknown> } } }).mexericaSkyberga.settings.update({ enabled: true }))
   await openSkyberga(page)
   let panel = await openPanel(cdp)
+  aberto = panel
   say(`idiomas: app ${await page.evaluate(() => document.documentElement.lang)}, painel ${await panel.evaluate<string>('document.documentElement.lang')}`)
   await parte('exemplo na primeira vez', async () => {
     await sobreABarra(panel); await dorme(600)
     const a = await ajuda(panel)
-    foto('primeira-vez')
+    await foto('primeira-vez')
     nota('exemplo na primeira vez', a?.tipo === 'lesson', a)
     if (a?.tipo !== 'lesson') return
     await clicaNaAjuda(panel, 'first'); await dorme(800)
     const b = await ajuda(panel)
-    foto('depois-do-entendi')
+    await foto('depois-do-entendi')
     nota('depois de Entendi fica so a frase', b?.tipo === 'how', b)
   })
   execFileSync('open', ['-a', 'TextEdit', nota1]); await dorme(4_000)
@@ -393,15 +409,15 @@ try {
   await parte('botao Apontar e clique', () => gesto(page, panel, 'botao Apontar e clique', 'botao'))
   await parte('botao Apontar e Esc', () => gesto(page, panel, 'botao Apontar e Esc', 'esc'))
   await parte('teclas e clique, enviar', () => gesto(page, panel, 'teclas e clique, enviar', 'clique', 'envia', stack))
-  panel.close()
+  aberto = null; panel.close()
   await parte('fechar e reabrir', async () => {
     panel = await reabre()
     await sobreABarra(panel); await dorme(600)
     const a = await ajuda(panel)
-    foto('reaberto')
+    await foto('reaberto')
     nota('o exemplo nao se repete ao reabrir', a?.tipo === 'how', a)
     await gesto(page, panel, 'reaberto, teclas e clique', 'clique')
-    panel.close()
+    aberto = null; panel.close()
   })
   for (const [servico, tipo] of [['kTCCServiceScreenCapture', 'screen'], ['kTCCServiceAccessibility', 'accessibility']])
     await parte(`sem ${tipo}`, async () => {
@@ -410,18 +426,18 @@ try {
       await dorme(2_500)
       await sobreABarra(panel); await dorme(600)
       const a = await ajuda(panel)
-      foto(`sem-${tipo}`)
+      await foto(`sem-${tipo}`)
       nota(`sem ${tipo}, a barra diz o motivo`, a?.tipo === tipo, a)
       if (a?.tipo === tipo) {
         await clicaNaAjuda(panel, 'last')
         const abriu = await espera(15_000, () => janelas().some(({ app }) => /System Settings|Ajustes/.test(app)))
         await dorme(3_000)
-        foto(`sem-${tipo}-ajustes`)
+        await foto(`sem-${tipo}-ajustes`)
         nota(`sem ${tipo}, o botao abre os Ajustes`, abriu >= 0, { abriu })
       }
       spawnSync('pkill', ['-x', 'System Settings'])
       permissao(servico, true)
-      panel.close()
+      aberto = null; panel.close()
     })
 } catch (error) {
   console.error(error)
