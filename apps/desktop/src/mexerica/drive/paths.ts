@@ -134,6 +134,12 @@ export function driveRequest(teamId: string, op: DriveOperation): Request {
           ...(op.name === undefined ? {} : { name: op.name }),
         },
       }
+    case 'copyFile':
+      return {
+        method: 'POST',
+        path: spacePath(team, op.target, `files/${safeId(op.id)}/copy`),
+        body: { folder: op.folder },
+      }
     case 'trashFile':
     case 'restoreFile':
       return {

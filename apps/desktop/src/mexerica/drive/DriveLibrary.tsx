@@ -181,6 +181,7 @@ export function DriveLibrary(props: Props) {
             teamId={teamId}
             userId={userId}
             moves={moves}
+            duplicating={items.duplicating}
             location={location}
             count={loading || failed ? undefined : count}
             hasFiles={hasFiles}
