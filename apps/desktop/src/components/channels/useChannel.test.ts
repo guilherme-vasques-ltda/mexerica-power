@@ -1,5 +1,8 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import assert from 'node:assert/strict'
 import { mock, test } from 'node:test'
+
+import { QueryObserver } from '@tanstack/react-query'
 
 const calls: string[] = []
 let presence: { state: string; reason?: string } | undefined
@@ -27,6 +30,7 @@ const { queryKeys } = await import('../../lib/query/keys.ts')
 const { channelRetryMs, loadChannel, prefetchChannel, presencePollMs, refreshChannel } =
   await import('./useChannel.ts')
 const { applyChange } = await import('./agentChanges.ts')
+const settle = () => new Promise((resolve) => setImmediate(resolve))
 
 test("a Bot's computer coming back shows without a post, from the probe alone (#6843)", async () => {
   const client = createQueryClient()
@@ -75,6 +79,32 @@ test('a refresh from any pane of the channel fetches it all, even with nothing c
   await refreshChannel(client, 't', 'c')
   await load()
   assert.deepEqual(calls.splice(0), ['full'], 'known to be behind: no probe first')
+  client.clear()
+})
+
+test('posting faster than the chat reads does not cancel its reads, so it keeps up', async () => {
+  const client = createQueryClient()
+  const queryKey = queryKeys.channel('t', 'fast')
+  const reads: (() => void)[] = []
+  const shown = new QueryObserver(client, {
+    queryKey,
+    queryFn: () =>
+      new Promise((resolve) => reads.push(() => resolve({ revision: String(reads.length) }))),
+  })
+  const leave = shown.subscribe(() => {})
+
+  reads[0]()
+  await settle()
+  for (let post = 0; post < 5; post++) void refreshChannel(client, 't', 'fast')
+  assert.equal(reads.length, 2, 'five posts during one read ask for it once')
+  reads[1]()
+  await settle()
+  assert.equal(reads.length, 3, 'then once more, for the posts that read missed')
+  reads[2]()
+  await settle()
+  assert.deepEqual(client.getQueryData(queryKey), { revision: '3' })
+  assert.equal(reads.length, 3)
+  leave()
   client.clear()
 })
 
