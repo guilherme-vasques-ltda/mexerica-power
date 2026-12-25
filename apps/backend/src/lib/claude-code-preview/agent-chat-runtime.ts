@@ -102,7 +102,12 @@ async function promptTurn(args: PromptTurnArgs, reopened = false): Promise<Previ
   const { compaction, captureCompletionSnapshot: capture } = args
   const compactionTarget = compaction?.target
 
-  if (compactionTarget && currentAttachment?.openabSessionId !== compactionTarget.sessionId)
+  // Mexerica (MEP-1981): with no session there is nothing to compact, and opening one here would
+  // leave the next message without the history a new session starts on.
+  if (
+    (compaction && !currentAttachment) ||
+    (compactionTarget && currentAttachment?.openabSessionId !== compactionTarget.sessionId)
+  )
     return { stopReason: 'cancelled', unsent: true }
   if (currentAttachment && !sameRuntimeUrl(currentAttachment.runtimeUrl, args.endpoint.url))
     throw new Error('Conversation runtime changed. Retry this message.')
@@ -263,7 +268,9 @@ async function promptTurn(args: PromptTurnArgs, reopened = false): Promise<Previ
         mint: args.renewRuntimeEnv,
         push: (expected, next) => pushSessionCredentials(target, expected, next),
       })
-    let personal = (await args.personalMemory?.(session).catch(() => {})) ?? undefined
+    let personal = compaction
+      ? undefined
+      : ((await args.personalMemory?.(session).catch(() => {})) ?? undefined)
     const projectMemory = (await args.projectMemory?.(session).catch(() => {})) ?? undefined
 
     if (args.projectMemory && session.runtime?.workingDirectory && !projectMemory)
@@ -281,10 +288,15 @@ async function promptTurn(args: PromptTurnArgs, reopened = false): Promise<Previ
       ? await computerWaitDeliveryFor(client.supportsComputerWait, args.authorizeComputerWait)
       : undefined
 
+    if (compaction && fresh) {
+      await markBackgroundWorkLost(session, 'session_lost')
+
+      return { stopReason: 'cancelled', unsent: true }
+    }
     if (compaction && (await compactionBlocksPrompt(args, session.openabSessionId, fresh)))
       return { stopReason: 'cancelled', unsent: true }
     if (activeTurn.cancelled) return { stopReason: 'cancelled', unsent: true }
-    if (!args.publicSearchRevision)
+    if (!args.publicSearchRevision && !compaction)
       fileTouch = prepareFileTouchTurn(session, args, activeTurn, fresh)
     const fileTouchLead = await fileTouch?.lead()
 

@@ -90,6 +90,7 @@ type RawFile = {
 type RawChecks = {
   check_runs: {
     id: number
+    head_sha: string
     name: string
     status: string
     conclusion: string | null
@@ -97,6 +98,34 @@ type RawChecks = {
     app: { name: string } | null
   }[]
 }
+
+type ReadChecks = (commit: string) => Promise<RawChecks>
+
+const NO_CHECKS: RawChecks = { check_runs: [] }
+
+const hasStatus = (error: unknown, ...statuses: number[]) =>
+  error instanceof GithubApiError && statuses.includes(error.status)
+
+/** The checks of the pull request's head commit, asked for by ref while its commit is not known. */
+async function headChecks(pull: Promise<RawPull>, readChecks: ReadChecks, ref: string) {
+  const byRef = readChecks(ref).catch((e: unknown) => (hasStatus(e, 403) ? NO_CHECKS : null))
+  const [{ head }, found] = await Promise.all([pull, byRef])
+
+  // The ref can be behind the pull request, and an empty list does not say its commit.
+  if (found === NO_CHECKS || found?.check_runs[0]?.head_sha === head.sha) return found
+
+  return readChecks(encodeURIComponent(head.sha)).catch((error: unknown) => {
+    // Checks permission is separate from pull-request metadata. A GitHub
+    // App without it should still be able to render the rest of the PR.
+    if (hasStatus(error, 403, 404)) return NO_CHECKS
+    throw error
+  })
+}
+
+// Pull requests that could not be read in the last ten minutes, and until when
+// that counts. A link chip asks for one again every minute: reading it alone
+// first keeps that at one call. Only the order of the calls depends on this.
+const unreadableUntil = new Map<string, number>()
 
 export function registerGithubPullDetailRoute(
   installationScoped: Hono<{ Variables: GithubInstallationVariables }>,
@@ -112,26 +141,32 @@ export function registerGithubPullDetailRoute(
       try {
         const { token } = await getInstallationToken(installationId)
         const githubJson = githubJsonFor(token, base)
-        const pr = await githubJson<RawPull>(`/pulls/${String(pullNumber)}`)
-        const checks = githubJson<RawChecks>(
-          `/commits/${encodeURIComponent(pr.head.sha)}/check-runs?per_page=100`,
-        ).catch((error: unknown) => {
-          // Checks permission is separate from pull-request metadata. A GitHub
-          // App without it should still be able to render the rest of the PR.
-          if (error instanceof GithubApiError && (error.status === 403 || error.status === 404)) {
-            return { check_runs: [] }
-          }
+        const readChecks: ReadChecks = (commit) =>
+          githubJson(`/commits/${commit}/check-runs?per_page=100`)
+        const key = `${String(installationId)}:${owner}/${repo}#${String(pullNumber)}`
+        const pull = githubJson<RawPull>(`/pulls/${String(pullNumber)}`).catch((error: unknown) => {
+          if (unreadableUntil.size >= 1000) unreadableUntil.clear()
+          unreadableUntil.set(key, Date.now() + 10 * 60_000)
           throw error
         })
+
+        if ((unreadableUntil.get(key) ?? 0) > Date.now()) await pull
+        const details = Promise.all([
+          githubJson<RawReview[]>(`/pulls/${String(pullNumber)}/reviews?per_page=100`),
+          githubJson<RawComment[]>(`/issues/${String(pullNumber)}/comments?per_page=100`),
+          githubJson<RawComment[]>(`/pulls/${String(pullNumber)}/comments?per_page=100`),
+          githubJson<RawCommit[]>(`/pulls/${String(pullNumber)}/commits?per_page=100`),
+          githubJson<RawFile[]>(`/pulls/${String(pullNumber)}/files?per_page=100`),
+          headChecks(pull, readChecks, `refs/pull/${String(pullNumber)}/head`),
+        ])
+
+        // The pull request's own error decides the answer, so the others wait for it.
+        void Promise.allSettled([details])
+        const pr = await pull
+
+        unreadableUntil.delete(key)
         const [rawReviews, rawComments, rawReviewComments, rawCommits, rawFiles, rawChecks] =
-          await Promise.all([
-            githubJson<RawReview[]>(`/pulls/${String(pullNumber)}/reviews?per_page=100`),
-            githubJson<RawComment[]>(`/issues/${String(pullNumber)}/comments?per_page=100`),
-            githubJson<RawComment[]>(`/pulls/${String(pullNumber)}/comments?per_page=100`),
-            githubJson<RawCommit[]>(`/pulls/${String(pullNumber)}/commits?per_page=100`),
-            githubJson<RawFile[]>(`/pulls/${String(pullNumber)}/files?per_page=100`),
-            checks,
-          ])
+          await details
         const conversation = [...rawComments, ...rawReviewComments].sort((a, b) =>
           a.created_at.localeCompare(b.created_at),
         )
@@ -220,20 +255,18 @@ export function registerGithubPullDetailRoute(
           })),
         })
       } catch (error) {
-        if (error instanceof GithubApiError) {
-          if (error.status === 404)
-            throw new AppError(
-              404,
-              'pull_not_found',
-              'Pull request not found or not accessible to this installation',
-            )
-          if (error.status === 403)
-            throw new AppError(
-              403,
-              'pull_forbidden',
-              'Installation does not have pull request access to this repository',
-            )
-        }
+        if (hasStatus(error, 404))
+          throw new AppError(
+            404,
+            'pull_not_found',
+            'Pull request not found or not accessible to this installation',
+          )
+        if (hasStatus(error, 403))
+          throw new AppError(
+            403,
+            'pull_forbidden',
+            'Installation does not have pull request access to this repository',
+          )
         handleGithubError(error, 'Failed to load pull request')
       }
     },

@@ -26,6 +26,9 @@ swiftc -parse-as-library -default-isolation MainActor nuphos-ios/Services/Chat/J
 # Rewind to here: who is offered it, what is asked first, the refusals and Undo (MEP-1851).
 swiftc -parse-as-library -default-isolation MainActor tests/support/LinuxLocalized.swift nuphos-ios/Mexerica/Rewind/Rewind.swift tests/RewindTests.swift -o "$test_dir/rewind-tests"
 "$test_dir/rewind-tests"
+# /compact: what counts as the command, one request at a time and what each answer says (MEP-1981).
+swiftc -parse-as-library -default-isolation MainActor tests/support/LinuxLocalized.swift nuphos-ios/Mexerica/Compact/Compact.swift tests/CompactTests.swift -o "$test_dir/compact-tests"
+"$test_dir/compact-tests"
 # A Bot's failed reply in its chat: the capability and the reasons, with and without it (MEP-430).
 swiftc -parse-as-library tests/support/LinuxLocalized.swift nuphos-ios/Mexerica/ReplyFailure/MexericaReplyFailure.swift tests/MexericaReplyFailureTests.swift -o "$test_dir/reply-failure-tests"
 "$test_dir/reply-failure-tests"
@@ -69,9 +72,12 @@ swiftc -parse-as-library nuphos-ios/Mexerica/Voice/BergaDriveModel.swift tests/s
 swiftc -parse-as-library nuphos-ios/Mexerica/CarPlay/CarPlayModel.swift nuphos-ios/Mexerica/CarPlay/CarPlayBoard.swift \
   tests/support/LinuxLocalized.swift tests/CarPlayModelTests.swift -o "$test_dir/carplay-model-tests"
 "$test_dir/carplay-model-tests" Shared/Localizable.xcstrings
-# The saved places: twenty at most, what counts as an arrival, and what a moved pin forgets.
-swiftc -parse-as-library nuphos-ios/Mexerica/Places/PlaceBook.swift tests/PlaceBookTests.swift -o "$test_dir/place-book-tests"
+# The saved places: what counts as an arrival, what it starts, the names said out loud and what the server is told (MEP-1912).
+swiftc -parse-as-library nuphos-ios/Mexerica/Places/PlaceBook.swift nuphos-ios/Mexerica/Places/PlaceNoticeRequest.swift tests/PlaceBookTests.swift -o "$test_dir/place-book-tests"
 "$test_dir/place-book-tests"
+# Automations on the iPhone: what a server's list reads as, what the form sends and the last runs (MEP-1912).
+swiftc -parse-as-library nuphos-ios/Mexerica/Places/PlaceBook.swift nuphos-ios/Mexerica/Automations/Automation.swift tests/AutomationTests.swift -o "$test_dir/automation-tests"
+"$test_dir/automation-tests"
 swiftc -parse-as-library -default-isolation MainActor -D LIVE_CALL_DIAGNOSTICS_TEST \
   nuphos-ios/Mexerica/Voice/LiveCallDiagnostics.swift tests/LiveCallDiagnosticsTests.swift -o "$test_dir/live-call-diagnostics-tests"
 "$test_dir/live-call-diagnostics-tests"
