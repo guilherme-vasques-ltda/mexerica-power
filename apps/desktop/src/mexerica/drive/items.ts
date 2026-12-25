@@ -4,10 +4,11 @@ import { t } from '../../i18n/index.ts'
 
 import { changeDocument, changeDrive, readDocument } from './client.ts'
 import { validFolder } from './EditorDraft.ts'
+import { canListFiles } from './library.ts'
 import { placeErrorOf } from './place.ts'
 
-import type { DriveEntry, DriveTarget } from './contract'
 import type { StoredFile } from '../files/contract'
+import type { DriveEntry, DriveTarget } from './contract'
 
 export type DriveItem =
   | { type: 'folder'; target: DriveTarget; path: string }
@@ -74,6 +75,18 @@ export function renameItem(teamId: string, item: DriveItem, name: string) {
     folder: item.path,
     to: join(itemFolder(item), value),
   })
+}
+
+export function canMoveTo(item: DriveItem, folder: string) {
+  const { target } = item
+
+  if (folder === itemFolder(item)) return false
+  if (item.type === 'folder' && `${folder}/`.startsWith(`${item.path}/`)) return false
+  if (target.scope !== 'bot' || item.type === 'document') return true
+
+  return item.type === 'folder'
+    ? /^(?:artifacts|gerados)(?:\/|$)/u.test(folder)
+    : canListFiles({ target, folder, search: '', category: 'active' })
 }
 
 export function moveItem(teamId: string, item: DriveItem, folder: string) {

@@ -1,29 +1,32 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import clsx from 'clsx'
-import { RefreshCw, Search } from 'lucide-react'
+import { RefreshCw } from 'lucide-react'
 import { useLayoutEffect, useRef, useState } from 'react'
 
+import { readLocalStorage, writeLocalStorage } from '../../app/localStorage'
 import { Button } from '../../components/ui/button'
 import { IconButton } from '../../components/ui/icon-button'
-import { InputGroup, InputGroupInput } from '../../components/ui/input-group'
-import { AppSelect } from '../../components/ui/select'
 import { t } from '../../i18n'
 import { DRIVE_NAV_ITEMS } from '../../lib/teamOverviewNav'
 
 import { CreateDocument } from './CreateDocument'
 import { TeamPlaceNotice } from './DrivePlace'
-import { FolderPath } from './FolderPath'
+import { DriveToolbar } from './DriveToolbar'
 import { scopeOptions, targetKey } from './library'
 import { LibraryActions } from './LibraryActions'
+import { Filters } from './LibraryFilters'
 import { Empty, LibraryRows } from './LibraryRows'
+import { libraryItems, lockedRoots } from './listing'
 import { useDriveLibrary } from './useDriveLibrary'
-import { useDriveUpload, useFileDrop } from './useDriveUpload'
+import { useDriveMoves } from './useDriveMoves'
+import { useDriveUpload } from './useDriveUpload'
 import { useItemActions } from './useItemActions'
 
+import type { DrivePage } from '../../lib/teamOverviewNav'
 import type { DriveChoices, DriveDoc } from './contract'
 import type { Source } from './CreateDocument'
 import type { Location } from './library'
-import type { DrivePage } from '../../lib/teamOverviewNav'
+import type { View, Order } from './listing'
 
 type Props = {
   page: DrivePage
@@ -41,92 +44,16 @@ type Props = {
   teamOnComputer?: boolean
 }
 
-function Filters({
-  choices,
-  location,
-  page,
-  onLocation,
-  rail,
-}: Pick<Props, 'choices' | 'location' | 'page' | 'onLocation' | 'rail'>) {
-  const { target, folder, search, category } = location
-  const options = scopeOptions(choices)
-  const categories: { value: Location['category']; label: string }[] = [
-    { value: 'active', label: t('Active') },
-    { value: 'templates', label: t('Templates') },
-    { value: 'archived', label: t('Archived') },
-    ...(page === 'team.drive' ? [{ value: 'trash' as const, label: t('Trash') }] : []),
-  ]
-
-  return (
-    <>
-      <div className="flex flex-wrap items-center gap-2">
-        {page !== 'team.wiki' && (
-          <AppSelect
-            size="sm"
-            className="w-48 max-w-full"
-            ariaLabel={t('Location')}
-            options={
-              page === 'team.drive'
-                ? options
-                : [{ label: t('All locations'), value: 'all' }, ...options]
-            }
-            value={targetKey(target)}
-            onValueChange={(value) =>
-              onLocation({
-                ...location,
-                target: options.find((item) => item.value === value)?.target ?? null,
-                folder: '',
-                search: '',
-              })
-            }
-          />
-        )}
-        {page !== 'team.wiki' && (
-          <AppSelect
-            size="sm"
-            className="w-36 max-w-full"
-            ariaLabel={t('Status')}
-            options={categories}
-            value={category}
-            onValueChange={(value) =>
-              onLocation({
-                ...location,
-                category: categories.find((item) => item.value === value)?.value ?? 'active',
-                folder: '',
-                search: '',
-              })
-            }
-          />
-        )}
-        <InputGroup className="flex h-8 min-w-40 flex-1 items-center gap-2 rounded-md border border-line-control bg-surface px-2.5">
-          <Search className="size-3.5 shrink-0 text-tertiary" />
-          <InputGroupInput
-            type="search"
-            maxLength={256}
-            aria-label={t('Search')}
-            value={search}
-            placeholder={
-              page === 'team.drive'
-                ? t('Search documents and files in this folder')
-                : t('Search documents')
-            }
-            onChange={(event) => onLocation({ ...location, search: event.target.value })}
-          />
-        </InputGroup>
-      </div>
-      <FolderPath
-        folder={folder}
-        bot={target?.scope === 'bot'}
-        browseOnly={rail}
-        onFolder={(folder) => onLocation({ ...location, folder, search: '' })}
-      />
-    </>
-  )
-}
+const VIEW_KEY = 'mexerica.drive.view'
 
 export function DriveLibrary(props: Props) {
   const { page, teamId, choices, location, onLocation, onNavigate, userId, onCreated, rail } = props
   const [source, setSource] = useState<Source | null>(null)
+  const drive = page === 'team.drive'
+  const [view, setView] = useState<View>(() =>
+    readLocalStorage(VIEW_KEY) === 'list' ? 'list' : 'grid',
+  )
+  const [preferredOrder, setOrder] = useState<Order>('name')
   const title = useRef<HTMLHeadingElement>(null)
 
   useLayoutEffect(() => {
@@ -134,6 +61,9 @@ export function DriveLibrary(props: Props) {
   }, [rail])
   const {
     rows,
+    lockedFolders,
+    fileLinks,
+    entries,
     refresh,
     loading,
     failed,
@@ -146,14 +76,23 @@ export function DriveLibrary(props: Props) {
   } = useDriveLibrary(props)
   const { target, folder } = location
   const bot = page === 'team.drive' && target?.scope === 'bot' ? target.ref : undefined
-  const empty = !rows.folders.length && !rows.files.length && !rows.docs.length
+  const count = rows.folders.length + rows.docs.length + rows.files.length
+  const empty = count === 0
+  const hasFiles = rows.files.length > 0
+  const hasDates = hasFiles || rows.docs.length > 0
+  const order =
+    (preferredOrder === 'size' && !hasFiles) || (preferredOrder === 'modified' && !hasDates)
+      ? 'name'
+      : preferredOrder
   const trash = location.category === 'trash'
   const canCreate = page !== 'team.drive' || (location.category === 'active' && !readOnly)
   const openFolder = (name: string) =>
     onLocation({ ...location, folder: folder ? `${folder}/${name}` : name, search: '' })
   const upload = useDriveUpload({ teamId, userId, target, folder })
-  const drop = useFileDrop(canUpload, upload.send)
+  const locked = lockedRoots(location, lockedFolders)
   const items = useItemActions({
+    locked,
+    fileLinks,
     teamId,
     userId,
     location,
@@ -164,8 +103,19 @@ export function DriveLibrary(props: Props) {
     onShare: props.onShare,
     onDownload,
   })
+  const options = scopeOptions(choices)
+  const listing = drive ? libraryItems(rows, location, options, userId, wiki, order, locked) : []
+  const moves = useDriveMoves({
+    teamId,
+    location,
+    rows: loading || failed ? [] : listing,
+    send: drive && canUpload && !failed && !loading ? upload.send : undefined,
+    folders: Boolean(items.onNewFolder),
+    refresh: items.refresh,
+  })
   const actions = (short?: boolean) => (
     <LibraryActions
+      compact={drive && !short}
       short={short}
       teamId={teamId}
       bot={bot}
@@ -181,19 +131,27 @@ export function DriveLibrary(props: Props) {
 
   return (
     <div
-      {...drop.zone}
-      className={clsx(
-        'min-h-0 flex-1 overflow-y-auto text-[13px]',
-        drop.over && 'ring-2 ring-line-focus ring-inset',
-      )}
+      {...(drive && moves.destination(folder, true))}
+      onKeyDown={(event) => {
+        if (
+          event.key === 'Escape' &&
+          moves.selected.length &&
+          !moves.picking &&
+          !event.defaultPrevented
+        ) {
+          event.stopPropagation()
+          moves.clear()
+        }
+      }}
+      className="@container min-h-0 flex-1 overflow-y-auto text-[13px] data-[drop-target]:ring-2 data-[drop-target]:ring-line-focus data-[drop-target]:ring-inset"
     >
-      <div className="mx-auto max-w-5xl px-5 pb-10">
-        <header className="flex flex-wrap items-center justify-between gap-3 py-5">
+      <div className="mx-auto max-w-6xl px-4 pb-10 @2xl:px-8">
+        <header className="flex flex-wrap items-center justify-between gap-3 pb-5 pt-6">
           {rail ? (
             <h1
               ref={title}
               tabIndex={-1}
-              className="rounded text-xl font-semibold focus-visible:ring-2 focus-visible:ring-line-focus"
+              className="rounded text-[22px] font-semibold outline-none focus-visible:ring-2 focus-visible:ring-line-focus"
             >
               {t('Drive')}
             </h1>
@@ -217,10 +175,31 @@ export function DriveLibrary(props: Props) {
         </header>
         {teamNotice && <TeamPlaceNotice />}
         <Filters {...props} />
-        <div className="mt-5 flex items-center justify-between border-b border-line-control px-3 pb-2 text-xs text-secondary">
-          <span>{wiki ? t('Published pages') : t('Name')}</span>
-          <IconButton label={t('Refresh')} icon={<RefreshCw />} onClick={refresh} />
-        </div>
+        {drive ? (
+          <DriveToolbar
+            teamId={teamId}
+            userId={userId}
+            moves={moves}
+            location={location}
+            count={loading || failed ? undefined : count}
+            hasFiles={hasFiles}
+            hasDates={hasDates}
+            view={view}
+            order={order}
+            onView={(next) => {
+              writeLocalStorage(VIEW_KEY, next)
+              setView(next)
+            }}
+            onOrder={setOrder}
+            onLocation={onLocation}
+            onRefresh={refresh}
+          />
+        ) : (
+          <div className="mt-5 flex items-center justify-between px-3 pb-2 text-xs text-secondary">
+            <span>{wiki ? t('Published pages') : t('Name')}</span>
+            <IconButton label={t('Refresh')} icon={<RefreshCw />} onClick={refresh} />
+          </div>
+        )}
         {failed && (
           <p className="py-3 text-secondary" role="alert">
             {t('Some items could not be loaded.')}{' '}
@@ -229,21 +208,42 @@ export function DriveLibrary(props: Props) {
             </Button>
           </p>
         )}
-        {loading && (
-          <p className="p-3 text-secondary" role="status">
-            {t('Loading…')}
-          </p>
+        {loading && !failed && (
+          <div className="text-secondary" role="status">
+            <span className="sr-only">{t('Loading…')}</span>
+            <div
+              aria-hidden
+              className={clsx(
+                'grid gap-4 motion-safe:animate-pulse',
+                drive && view === 'grid' && '@sm:grid-cols-2 @3xl:grid-cols-3',
+              )}
+            >
+              {[1, 2, 3].map((n) => (
+                <div
+                  key={n}
+                  className={clsx(
+                    'rounded-xl bg-surface-muted',
+                    drive && view === 'grid' ? 'h-32' : 'h-12',
+                  )}
+                />
+              ))}
+            </div>
+          </div>
         )}
         {!loading && !failed && empty && (
           <Empty search={location.search} wiki={wiki} trash={trash}>
             {!wiki && !trash && canCreate && actions(true)}
           </Empty>
         )}
-        {(!rail || (!loading && !failed)) && (
+        {!loading && !failed && !empty && (
           <LibraryRows
+            key={JSON.stringify([targetKey(target), folder, location.category, location.search])}
+            display={
+              drive ? { view, listing, moves, teamId, entries, users: choices.users } : undefined
+            }
             rows={rows}
             location={location}
-            options={scopeOptions(choices)}
+            options={options}
             userId={userId}
             wiki={wiki}
             onFolder={openFolder}

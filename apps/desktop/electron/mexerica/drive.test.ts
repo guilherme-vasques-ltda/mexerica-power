@@ -37,6 +37,10 @@ test('Drive routes preserve scope and reject unknown targets, path injection and
   ]
 
   for (const [space, path] of paths) {
+    assert.deepEqual(driveRequest('team', { kind: 'fileInfo', target: space, id: 'linked' }), {
+      method: 'GET',
+      path: path.split('?')[0] + '/linked' + (space.ref ? '?teamId=team' : ''),
+    })
     assert.deepEqual(driveRequest('team', { kind: 'files', target: space, folder: 'a/b?&' }), {
       method: 'GET',
       path,
