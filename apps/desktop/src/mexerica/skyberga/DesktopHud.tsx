@@ -11,9 +11,8 @@ import { SkybergaHudApp } from './SkybergaHudApp'
 
 import type { PointAct } from './PointHelp'
 import type { BarMove, BarProof, BarUpdate } from '../../../../../packages/skyberga/src/bar.ts'
-import type { PanelReply } from '../../../electron/main/mexerica/skyberga/host-wire.ts'
 import type { SkyKey } from './copy.ts'
-import type { DesktopBridge } from './desktop-bridge.ts'
+import type { DesktopBridge, PanelReply } from './desktop-bridge.ts'
 import type { SkybergaDictation, UseSkybergaDictation } from './dictation.ts'
 
 type Notice = Extract<

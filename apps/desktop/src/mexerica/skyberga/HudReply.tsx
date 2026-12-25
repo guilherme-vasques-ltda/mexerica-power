@@ -4,7 +4,7 @@ import { useEffect, useRef } from 'react'
 
 import { sky } from './copy.ts'
 
-import type { PanelReply } from '../../../electron/main/mexerica/skyberga/host-wire.ts'
+import type { PanelReply } from './desktop-bridge.ts'
 
 /** What Skyberga answers to what was asked in the panel. It is said here and in no chat. */
 export function HudReply({ reply, onClose }: { reply: PanelReply; onClose: () => void }) {
