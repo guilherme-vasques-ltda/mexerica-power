@@ -36,6 +36,8 @@ export type WorkStep = (
   marked: boolean
   /** For the person to read. Null for a step on the way. */
   mark: WorkMark | null
+  /** The step as it was asked, when `ends` was only supposed from a Return after a text. */
+  asked?: WorkStep
   /** A Return that only searches or starts a new line. */
   stays?: true
   /** Scrolls on until the person pauses it or the page ends. */
@@ -194,7 +196,9 @@ export function sendsOnReturn(steps: readonly WorkStep[], drafts: Drafts, app = 
   let front = app
   let searching = false
 
-  return steps.map((said) => {
+  return steps.map((given) => {
+    const said = given.asked ?? given
+
     if (said.step?.action === 'type_text') searching = !isDraft(said)
     else if (!returns(said.direct)) searching = false
     if (said.direct?.action === 'open_url') front = ''
@@ -205,7 +209,7 @@ export function sendsOnReturn(steps: readonly WorkStep[], drafts: Drafts, app = 
     const sends = plainReturn && !stays && hasDraft(now)
     const mark: WorkMark = { what: 'other', to: said.recipient, ...said.mark, ends: 'send' }
     const step: WorkStep = sends
-      ? { ...said, ends: 'send', mark }
+      ? { ...said, ends: 'send', mark, asked: said }
       : stays
         ? { ...said, stays }
         : said

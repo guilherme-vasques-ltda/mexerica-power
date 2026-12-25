@@ -8,6 +8,7 @@ import { config } from '@/config'
 
 import { registerBotDeletionRoutes } from '../bot-deletion/routes'
 import { registerDrive } from '../drive/routes'
+import { registerPrototypeRoutes } from '../prototypes/routes'
 
 import { botAccess, groupAccess, teamAccess } from './access'
 import { registerBackupRoutes } from './backup-routes'
@@ -113,6 +114,7 @@ export function createBotStorageRoutes(deps: Partial<BotStorageRouteDeps> = {}) 
   registerSpaceRoutes(app, '/channels/:sessionId', groupAccess, shared)
   registerSpaceRoutes(app, '/teams/:teamId', teamAccess, shared)
   registerDrive(app, shared, requireShared)
+  registerPrototypeRoutes(app, ready)
   registerBackupRoutes(app, ready)
   registerBotDeletionRoutes(app, () => {
     if (!settings().botDeletion) unavailable()

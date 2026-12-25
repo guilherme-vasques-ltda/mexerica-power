@@ -402,7 +402,7 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
       '対象ウィンドウ上に矢印・枠・カード・手描き注釈を表示します。表示専用でクリック・入力・リンク開封は行わず、保護対象アプリは除外されます。',
     'Instant commands': 'ローカル即時コマンド',
     'Clear drawings, pause, stop or cancel without a model. In Act mode, open a web address or an app. Other commands go to the AI model you chose, so they are not handled only on this computer.':
-      'モデルを使わずに描画の消去、一時停止、停止、キャンセルができます。操作モードではウェブアドレスやアプリを開けます。その他のコマンドは選んだAIモデルに送られるため、このコンピューター内だけでは処理されません。',
+      'モデルを使わずに描画の消去、一時停止、停止、キャンセルができます。実行モードではウェブアドレスやアプリを開けます。その他のコマンドは選んだAIモデルに送られるため、このコンピューター内だけでは処理されません。',
     'Navigation in Show me': 'ガイド中のナビゲーション',
     'Lets light navigation commands (scroll, tabs, zoom, find, back, forward and reload) run while in Show me mode. Clicks, undo and opening apps or addresses still require Act mode.':
       'ガイドモード中でも軽いナビゲーション（スクロール、タブ、拡大縮小、検索、戻る、進む、再読み込み）を使えるようにします。クリック・元に戻す・アプリやURLを開く操作は引き続き実行モードが必要です。',
@@ -686,7 +686,7 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
       '允许 Skyberga 在目标窗口上绘制箭头、方框、卡片和笔迹。仅用于视觉展示，绝不点击、输入或打开链接，受保护应用保持排除。',
     'Instant commands': '本地即时指令',
     'Clear drawings, pause, stop or cancel without a model. In Act mode, open a web address or an app. Other commands go to the AI model you chose, so they are not handled only on this computer.':
-      '无需模型即可清除绘图、暂停、停止或取消。在操作模式下可打开网页地址或应用。其他指令会发送到你选择的 AI 模型，因此不只在这台电脑上处理。',
+      '无需模型即可清除绘图、暂停、停止或取消。在执行模式下可打开网页地址或应用。其他指令会发送到你选择的 AI 模型，因此不只在这台电脑上处理。',
     'Navigation in Show me': '指引模式下允许导航',
     'Lets light navigation commands (scroll, tabs, zoom, find, back, forward and reload) run while in Show me mode. Clicks, undo and opening apps or addresses still require Act mode.':
       '允许在指引模式下执行轻量导航指令（滚动、标签页、缩放、查找、后退、前进和刷新）。点击、撤销以及打开应用或网址仍需执行模式。',
@@ -775,7 +775,7 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
       '允許 Skyberga 在目標視窗上繪製箭頭、方框、卡片與筆跡。僅供視覺顯示，絕不點擊、輸入或開啟連結，受保護應用程式維持排除。',
     'Instant commands': '本機即時指令',
     'Clear drawings, pause, stop or cancel without a model. In Act mode, open a web address or an app. Other commands go to the AI model you chose, so they are not handled only on this computer.':
-      '無需模型即可清除繪圖、暫停、停止或取消。在操作模式下可開啟網頁地址或應用程式。其他指令會傳送到你選擇的 AI 模型，因此不只在這台電腦上處理。',
+      '無需模型即可清除繪圖、暫停、停止或取消。在執行模式下可開啟網頁地址或應用程式。其他指令會傳送到你選擇的 AI 模型，因此不只在這台電腦上處理。',
     'Navigation in Show me': '引導模式下允許導覽',
     'Lets light navigation commands (scroll, tabs, zoom, find, back, forward and reload) run while in Show me mode. Clicks, undo and opening apps or addresses still require Act mode.':
       '允許在引導模式下執行輕量導覽指令（捲動、分頁、縮放、尋找、上一頁、下一頁與重新整理）。點擊、復原及開啟應用程式或網址仍需執行模式。',

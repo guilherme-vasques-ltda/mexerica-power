@@ -26,3 +26,24 @@ export function namedAlike<N extends Named, M extends { node: N; ancestors: read
 
   return outer.length === 1 ? outer[0]! : null
 }
+
+type Item = {
+  index: number
+  parent_index: number | null
+  role: string
+  frame?: { x: number; y: number }
+}
+
+/** The choices of a closed list, all in the same place. The ones to click are in the open menu. */
+export function foldedItems(nodes: readonly Item[]): Set<number> {
+  const places = new Map<string, number[]>()
+
+  for (const { index, parent_index, role, frame } of nodes) {
+    if (role !== 'AXMenuItem' || !frame) continue
+    const place = [parent_index, frame.x, frame.y].join()
+
+    places.set(place, [...(places.get(place) ?? []), index])
+  }
+
+  return new Set([...places.values()].filter((items) => items.length > 1).flat())
+}
