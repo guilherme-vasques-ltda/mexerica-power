@@ -29,6 +29,19 @@ export async function lintedFiles(eslint, tracked) {
   return kept
 }
 
+/**
+ * The files of a folder with its own tsconfig.json go last. Once TypeScript has such a project
+ * open, it checks every open file again for each file it opens, about 0.2 s each time.
+ */
+export function ownProjectLast(files, tracked) {
+  const folders = tracked
+    .filter((path) => path.endsWith('/tsconfig.json'))
+    .map((path) => path.slice(0, -'tsconfig.json'.length))
+  const own = (path) => folders.some((folder) => path.startsWith(folder))
+
+  return [...files.filter((path) => !own(path)), ...files.filter(own)]
+}
+
 async function main([part, parts]) {
   if (!(Number(part) >= 1 && Number(part) <= Number(parts))) {
     console.error('usage: lint-shard.mjs <part> <parts>')
@@ -44,7 +57,7 @@ async function main([part, parts]) {
     .filter(Boolean)
   const files = await lintedFiles(eslint, tracked)
   const bytes = (path) => weigh(path, statSync(join(cwd, path)).size)
-  const mine = partOf(files, bytes, Number(part), Number(parts))
+  const mine = ownProjectLast(partOf(files, bytes, Number(part), Number(parts)), tracked)
 
   if (mine.length === 0) throw new Error(`No files to lint in part ${part} of ${parts}`)
   const results = await eslint.lintFiles(mine)
