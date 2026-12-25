@@ -76,7 +76,7 @@ export async function insertedUnsigned(sessionId: string, chatId?: string) {
     return
   }
   await conversations.updateOne(
-    { sessionId, ...(chatId ? {} : { claudeCodePreviewContext: { $exists: true } }) },
+    { sessionId },
     {
       $unset: {
         'claudeCodePreviewContext.ownerRequestId': '',
