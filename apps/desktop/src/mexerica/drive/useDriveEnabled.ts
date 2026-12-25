@@ -51,5 +51,5 @@ export const useDriveOwnPlace = () => useDriveFlag('own-place', driveOwnPlace)
 export function useDriveEnabled(enabled = true) {
   const check = useDriveAvailability(enabled)
 
-  return enabled && !check.isError && check.data === true
+  return enabled && check.data === true
 }
