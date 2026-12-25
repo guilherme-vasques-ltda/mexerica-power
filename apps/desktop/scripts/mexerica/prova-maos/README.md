@@ -16,9 +16,9 @@ It changes the language, the keyboard and the privacy permissions of the machine
    process.exit(spawnSync('/bin/bash', [roteiro, saida], { stdio: 'inherit' }).status ?? 1)
    ```
 
-2. Push it and run `gh workflow run mexerica-prova-motor.yml --ref <branch> -f sistema=macos -f rodadas=1`. It took about 13 minutes.
+2. Push it and run `gh workflow run mexerica-prova-motor.yml --ref <branch> -f sistema=macos -f rodadas=1`. It takes about 15 minutes.
 3. The `TAXA` lines of the log say how many worked in each mode: `act` (app in front), `modelo`, `segundo` (Background), `atras` (another window in front) and `volta` (the app is brought forward first). Each failure comes with a picture and the controls Skyberga saw.
 
 When `hooks.mjs` complains about a missing export, the app imports something new from Electron or from a module replaced there: add it to the list.
 
-On 2026-12-25: 14 of 40 in front before mexerica-power#2364, 36 of 40 after mexerica-power#2372. The other 4 are System Settings, which stays protected.
+On 2026-12-25: 14 of 40 in front before mexerica-power#2364, 36 of 40 after mexerica-power#2377, and 14 of the 14 requests. The other 4 are System Settings, which stays protected.
