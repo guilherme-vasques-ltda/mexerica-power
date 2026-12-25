@@ -11,6 +11,7 @@ import { toolError, toolResult } from '@/lib/mcp/protocol'
 import { logEvent } from '@/lib/observability'
 
 import { resolveConnectorProvenance } from '../connector-provenance'
+import { authorizedTurn } from '../device-apps/live-turn'
 import { directChat, directChatDefaults } from '../google-calendar/direct-chat'
 
 import { usableLinearAccounts, withLinearAccount } from './access'
@@ -188,8 +189,7 @@ async function runActorCheck(ctx: PreviewToolContext): Promise<boolean> {
   const run = await activeRunForSession(owner, ctx.sessionId)
 
   if (!run || run.actorUserId !== ctx.userId) return false
-  if (ctx.turnOrigin === 'user')
-    return ctx.turnHuman === true && (await directChatDefaults().humanTurn(ctx))
+  if (ctx.turnOrigin === 'user') return ctx.turnHuman === true && Boolean(await authorizedTurn(ctx))
 
   return true
 }

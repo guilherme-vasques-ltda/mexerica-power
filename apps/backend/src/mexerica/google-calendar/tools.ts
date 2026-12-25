@@ -147,9 +147,6 @@ const explain = (error: unknown): ToolResult => {
   return toolError('google_calendar_failed: Google Calendar did not answer. Nothing was changed.')
 }
 
-const PROJECT_BOT =
-  'A project’s Bot uses none of the person’s connections, their calendars included. Nothing was read or changed. Tell the person, in their language, that they can ask one of their other Bots.'
-
 type Run = (
   owner: Owner,
   bot: CalendarActor,
@@ -168,7 +165,6 @@ export function calendarHandler(
     const direct = await directChat(ctx, deps.direct)
 
     if ('problem' in direct) return toolError(direct.problem)
-    if (direct.project === 'own') return toolError(PROJECT_BOT)
     const membership = await deps.membership(ctx.teamId, ctx.userId)
 
     if (membership === null) return toolError('This person is no longer in the team.')

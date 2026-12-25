@@ -67,6 +67,7 @@ export async function putCloudflareR2Object(
     'POST',
     `${cfBase(teamId, accountId)}/r2/buckets/${encodeURIComponent(bucketName)}/objects`,
     input,
+    { retry: true },
   )
 }
 
