@@ -16,10 +16,11 @@ struct InstructionVersionsTests {
         var versions = (1...3).reversed().map { InstructionVersion(revision: $0, source: .person, createdAt: nil) }
         var refusal: Error?
         var restores: [String] = []
+        var texts: [Int: String] = [:]
 
         func offered() async -> Bool { announced }
         func list() async throws -> [InstructionVersion] { versions }
-        func text(_ revision: Int) async throws -> String { "text \(revision)" }
+        func text(_ revision: Int) async throws -> String { texts[revision] ?? "text \(revision)" }
         func restore(_ revision: Int, newest: Int) async throws -> String {
             restores.append("\(revision) over \(newest)")
             if let refusal { throw refusal }
@@ -54,7 +55,7 @@ struct InstructionVersionsTests {
         check(model.offered && model.versions?.count == 3, "the list")
         check(await model.restore() == nil && server.restores.isEmpty, "nothing picked restores nothing")
         await model.open(server.versions[2])
-        check(model.opened?.instructions == "text 1", "the picked text")
+        check(model.opened?.instructions == "text 1" && model.opened?.same == false, "the picked text")
         check(await model.restore() == "text 1" && server.restores == ["1 over 3"], "restores over the newest on screen")
 
         server.refusal = Offline()
@@ -64,6 +65,11 @@ struct InstructionVersionsTests {
         server.versions.insert(InstructionVersion(revision: 4, source: .bot, createdAt: nil), at: 0)
         check(await model.restore() == nil && model.problem == .changed, "a change made elsewhere is said")
         check(model.opened == nil && model.versions?.first?.revision == 4 && !model.busy, "and the list is read again")
+
+        server.texts[4] = "text 1"
+        await model.load()
+        await model.open(server.versions[3])
+        check(model.opened?.same == true, "the newest text has nothing to restore")
     }
 
     @MainActor static func main() async throws {

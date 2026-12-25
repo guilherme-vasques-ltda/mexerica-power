@@ -3,15 +3,13 @@ import SwiftUI
 /// The way into a Bot's earlier instructions, under their field; nothing on a server that does not keep them (MEP-1792).
 struct InstructionVersionsEntry: View {
     @State private var model: InstructionVersionsModel
-    /// What the server has now, and whether the editor holds changes a restore would throw away.
-    let saved: String
+    /// The editor holds changes a restore would throw away.
     let unsaved: Bool
     let onRestored: (String) -> Void
     @State private var open = false
 
-    init(server: InstructionVersionsServer, saved: String, unsaved: Bool, onRestored: @escaping (String) -> Void) {
+    init(server: InstructionVersionsServer, unsaved: Bool, onRestored: @escaping (String) -> Void) {
         _model = State(initialValue: InstructionVersionsModel(server: server))
-        self.saved = saved
         self.unsaved = unsaved
         self.onRestored = onRestored
     }
@@ -29,14 +27,13 @@ struct InstructionVersionsEntry: View {
         }
         .task { await model.askOffer() }
         .sheet(isPresented: $open) {
-            InstructionVersionsSheet(model: model, saved: saved, unsaved: unsaved, onRestored: onRestored)
+            InstructionVersionsSheet(model: model, unsaved: unsaved, onRestored: onRestored)
         }
     }
 }
 
 struct InstructionVersionsSheet: View {
     let model: InstructionVersionsModel
-    let saved: String
     let unsaved: Bool
     let onRestored: (String) -> Void
     @Environment(\.dismiss) private var dismiss
@@ -128,13 +125,13 @@ struct InstructionVersionsSheet: View {
             VStack(spacing: 10) {
                 if unsaved {
                     note(Text("Save or undo your edits before restoring a version."))
-                } else if opened.instructions == saved {
+                } else if opened.same {
                     note(Text("This version has the same text as the current one."))
                 }
                 Button { confirming = true } label: { Text("Restore version").frame(maxWidth: .infinity) }
                     .buttonStyle(DesignPrimaryButtonStyle(minimumHeight: 50))
                     .controlSize(.large)
-                    .disabled(unsaved || opened.instructions == saved || model.busy)
+                    .disabled(unsaved || opened.same || model.busy)
                     .accessibilityIdentifier("instruction-version-restore")
             }
             .padding(20)

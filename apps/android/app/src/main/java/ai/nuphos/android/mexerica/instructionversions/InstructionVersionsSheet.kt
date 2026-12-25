@@ -53,7 +53,7 @@ import java.time.format.FormatStyle
 /** The way into a Bot's earlier instructions, under their field; nothing on a server that does not keep them (MEP-1792). */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun InstructionVersionsEntry(model: InstructionVersionsModel, saved: String, unsaved: Boolean, onRestored: (String) -> Unit) {
+internal fun InstructionVersionsEntry(model: InstructionVersionsModel, unsaved: Boolean, onRestored: (String) -> Unit) {
     var open by remember(model) { mutableStateOf(false) }
     LaunchedEffect(model) { model.askOffer() }
     if (!model.offered) return
@@ -64,7 +64,7 @@ internal fun InstructionVersionsEntry(model: InstructionVersionsModel, saved: St
         ModalBottomSheet(onDismissRequest = { if (!model.busy) open = false }, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
             containerColor = MaterialTheme.colorScheme.background) {
             LaunchedEffect(model) { model.load() }
-            InstructionVersionsContent(model, saved, unsaved) {
+            InstructionVersionsContent(model, unsaved) {
                 open = false
                 onRestored(it)
             }
@@ -73,7 +73,7 @@ internal fun InstructionVersionsEntry(model: InstructionVersionsModel, saved: St
 }
 
 @Composable
-internal fun InstructionVersionsContent(model: InstructionVersionsModel, saved: String, unsaved: Boolean, onRestored: (String) -> Unit) {
+internal fun InstructionVersionsContent(model: InstructionVersionsModel, unsaved: Boolean, onRestored: (String) -> Unit) {
     val scope = rememberCoroutineScope()
     val opened = model.opened
     val versions = model.versions
@@ -88,7 +88,7 @@ internal fun InstructionVersionsContent(model: InstructionVersionsModel, saved: 
                 modifier = Modifier.testTag("instruction-versions-problem").semantics { liveRegion = LiveRegionMode.Polite })
         }
         when {
-            opened != null -> OpenedVersion(model, opened, saved, unsaved, onRestored)
+            opened != null -> OpenedVersion(model, opened, unsaved, onRestored)
             versions == null && model.busy -> CircularProgressIndicator(Modifier.align(Alignment.CenterHorizontally).padding(24.dp))
             versions == null -> OutlinedButton(onClick = { scope.launch { model.load() } }) { Text(stringResource(R.string.try_again)) }
             versions.size < 2 -> {
@@ -113,11 +113,9 @@ internal fun InstructionVersionsContent(model: InstructionVersionsModel, saved: 
 }
 
 @Composable
-private fun OpenedVersion(model: InstructionVersionsModel, opened: InstructionVersionsModel.Opened, saved: String, unsaved: Boolean,
-    onRestored: (String) -> Unit) {
+private fun OpenedVersion(model: InstructionVersionsModel, opened: InstructionVersionsModel.Opened, unsaved: Boolean, onRestored: (String) -> Unit) {
     var confirming by remember(opened) { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
-    val same = opened.instructions == saved
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         SelectionContainer(Modifier.fillMaxWidth().heightIn(max = 420.dp)
             .background(LocalMuted.current.copy(alpha = 0.12f), RoundedCornerShape(12.dp))
@@ -127,7 +125,7 @@ private fun OpenedVersion(model: InstructionVersionsModel, opened: InstructionVe
         }
         val held = when {
             unsaved -> R.string.mexerica_instruction_versions_unsaved
-            same -> R.string.mexerica_instruction_versions_same
+            opened.same -> R.string.mexerica_instruction_versions_same
             else -> null
         }
         if (held != null) Text(stringResource(held), style = IosText.footnote, color = LocalMuted.current)

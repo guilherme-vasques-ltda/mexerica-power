@@ -40,6 +40,7 @@ class InstructionVersionsScreenTest {
     @get:Rule val compose = createComposeRule()
     private val old = "Você cuida do atendimento da loja.\n\n- Responda em até uma hora.\n- Nunca prometa desconto sem me perguntar."
     private val now = "Você cuida do atendimento da loja.\n\n- Responda em até uma hora."
+    private var current = now
     private var announced = 1
     private var items = """{"revision":3,"source":"person","createdAt":"2026-12-22T17:10:00.000Z"},{"revision":2,"source":"card","createdAt":"2026-12-18T12:30:00.000Z"},{"revision":1,"source":"earlier"}"""
 
@@ -48,6 +49,7 @@ class InstructionVersionsScreenTest {
             path.endsWith("capabilities") -> """{"instructionVersions":$announced}"""
             method == "POST" -> """{"instructions":${org.json.JSONObject.quote(old)},"revision":4}"""
             path.endsWith("/versions") -> """{"items":[$items]}"""
+            path.endsWith("/versions/3") -> """{"item":{"revision":3,"source":"person","instructions":${org.json.JSONObject.quote(current)}}}"""
             else -> """{"item":{"revision":1,"source":"earlier","instructions":${org.json.JSONObject.quote(old)}}}"""
         }
     })
@@ -63,13 +65,13 @@ class InstructionVersionsScreenTest {
 
     private var restored: String? = null
 
-    private fun content(dark: Boolean = false, unsaved: Boolean = false, saved: String = now) {
+    private fun content(dark: Boolean = false, unsaved: Boolean = false) {
         val model = model()
         compose.setContent {
             NuphosTheme(darkTheme = dark) {
                 Surface(Modifier.fillMaxSize().testTag("page"), color = MaterialTheme.colorScheme.background) {
                     LaunchedEffect(Unit) { model.load() }
-                    Box(Modifier.padding(top = 24.dp)) { InstructionVersionsContent(model, saved, unsaved) { restored = it } }
+                    Box(Modifier.padding(top = 24.dp)) { InstructionVersionsContent(model, unsaved) { restored = it } }
                 }
             }
         }
@@ -108,18 +110,19 @@ class InstructionVersionsScreenTest {
     }
 
     @Test fun theSameTextHasNothingToRestore() {
-        content(saved = old)
+        current = old
+        content()
         compose.onNodeWithTag("instruction-version:1").performClick()
         compose.onNodeWithTag("instruction-version-restore").assertIsNotEnabled()
         compose.onNodeWithText("Esta versão tem o mesmo texto da atual.").assertExists()
     }
 
-    private fun editor() {
+    private fun editor(text: String = now) {
         val model = model()
         compose.setContent {
             NuphosTheme(darkTheme = false) {
-                EditBotSheet("b1", "Atendimento", "mexerica-01", null, now, { _, _, _ -> }, {}) { saved, unsaved, onRestored ->
-                    InstructionVersionsEntry(model, saved, unsaved, onRestored)
+                EditBotSheet("b1", "Atendimento", "mexerica-01", null, text, { _, _, _ -> }, {}) { unsaved, onRestored ->
+                    InstructionVersionsEntry(model, unsaved, onRestored)
                 }
             }
         }
@@ -135,6 +138,14 @@ class InstructionVersionsScreenTest {
         compose.onNodeWithTag("instruction-version-confirm").performClick()
         compose.waitForIdle()
         compose.onNodeWithTag("edit-bot-instructions").assertTextEquals(old)
+    }
+
+    @Test fun theTextTheEditorOpenedWithComesBackAfterAChangeElsewhere() {
+        editor(old)
+        compose.onNodeWithTag("instruction-versions-open").performScrollTo().performClick()
+        compose.waitForIdle()
+        compose.onNodeWithTag("instruction-version:1").performClick()
+        compose.onNodeWithTag("instruction-version-restore").assertIsEnabled()
     }
 
     @Test fun anOlderServerKeepsTheEditorAsItWas() {

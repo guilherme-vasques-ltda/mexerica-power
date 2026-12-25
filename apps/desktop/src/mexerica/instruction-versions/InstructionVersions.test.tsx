@@ -22,16 +22,18 @@ let offered = true
 let count = 3
 let restored: unknown[] = []
 let refusal: Error | null = null
+let unread: number | null = null
 
 Object.assign(dom, {
   api: {
     mexericaInstructionVersionsOffered: async () => offered,
     mexericaInstructionVersions: async () =>
       Array.from({ length: count }, (_, i) => ({ revision: count - i, source: 'person' })),
-    mexericaInstructionVersion: async ({ revision }: { revision: number }) => ({
-      revision,
-      instructions: texts[revision],
-    }),
+    mexericaInstructionVersion: async ({ revision }: { revision: number }) => {
+      if (revision === unread) throw new Error('offline')
+
+      return { revision, instructions: texts[revision] }
+    },
     mexericaRestoreInstructions: async (request: { revision: number }) => {
       restored.push(request)
       if (refusal) throw refusal
@@ -62,6 +64,7 @@ beforeEach(() => {
   count = 3
   restored = []
   refusal = null
+  unread = null
   queryClient.clear()
   dom.document.body.innerHTML = ''
 })
@@ -126,6 +129,27 @@ test('a version is compared with the current text and comes back after confirmin
     assert.equal(body().querySelector('ol'), null)
   })
 })
+
+test('a version that cannot be read leaves the list to pick another', async () => {
+  unread = 2
+  await open(async () => {
+    await press('Versions')
+    for (
+      let tries = 0;
+      tries < 100 && !/Could not load this version/.test(body().textContent);
+      tries++
+    )
+      await wait(100)
+    assert.match(body().textContent, /Could not load this version/)
+    assert.equal(button('Restore version')?.disabled, true)
+    const first = [...body().querySelectorAll('ol button')].at(-1) as HTMLButtonElement
+
+    await act(() => first.click())
+    await wait()
+    assert.doesNotMatch(body().textContent, /Could not load this version/)
+    assert.equal(button('Restore version')?.disabled, false)
+  })
+}, 15_000)
 
 test('edits not saved yet hold the restore and say why', async () => {
   await open(async () => {

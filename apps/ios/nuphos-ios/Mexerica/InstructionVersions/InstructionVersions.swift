@@ -73,6 +73,8 @@ final class InstructionVersionsModel {
     struct Opened: Equatable {
         let version: InstructionVersion
         let instructions: String
+        /// The text already is the newest one the server keeps, whatever the editor had when it opened.
+        let same: Bool
     }
 
     private(set) var offered = false
@@ -80,6 +82,7 @@ final class InstructionVersionsModel {
     private(set) var opened: Opened?
     private(set) var busy = false
     private(set) var problem: Problem?
+    @ObservationIgnored private var newest: String?
     @ObservationIgnored private let server: InstructionVersionsServer
 
     init(server: InstructionVersionsServer) { self.server = server }
@@ -89,11 +92,17 @@ final class InstructionVersionsModel {
     func load() async {
         versions = nil
         opened = nil
+        newest = nil
         await doing(.load) { versions = try await server.list() }
     }
 
     func open(_ version: InstructionVersion) async {
-        await doing(.load) { opened = Opened(version: version, instructions: try await server.text(version.revision)) }
+        guard let current = versions?.first else { return }
+        await doing(.load) {
+            if newest == nil { newest = try await server.text(current.revision) }
+            let text = try await server.text(version.revision)
+            opened = Opened(version: version, instructions: text, same: text == newest)
+        }
     }
 
     func back() {

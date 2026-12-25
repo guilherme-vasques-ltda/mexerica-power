@@ -85,7 +85,8 @@ class InstructionVersionsApi(
 
 /** A Bot's versions on screen: the list, then the one picked with its text. */
 internal class InstructionVersionsModel(private val api: InstructionVersionsApi) {
-    data class Opened(val version: InstructionVersion, val instructions: String)
+    /** [same]: the text already is the newest one the server keeps, whatever the editor had when it opened. */
+    data class Opened(val version: InstructionVersion, val instructions: String, val same: Boolean)
 
     var offered by mutableStateOf(false)
         private set
@@ -98,6 +99,7 @@ internal class InstructionVersionsModel(private val api: InstructionVersionsApi)
     /** What went wrong with the last thing asked. */
     var problem by mutableStateOf<Int?>(null)
         private set
+    private var newest: String? = null
 
     suspend fun askOffer() {
         offered = try {
@@ -108,11 +110,14 @@ internal class InstructionVersionsModel(private val api: InstructionVersionsApi)
     suspend fun load() {
         versions = null
         opened = null
+        newest = null
         doing(R.string.mexerica_instruction_versions_load_failed) { versions = api.list() }
     }
 
     suspend fun open(version: InstructionVersion) = doing(R.string.mexerica_instruction_versions_load_failed) {
-        opened = Opened(version, api.text(version.revision))
+        val now = newest ?: api.text(versions!!.first().revision).also { newest = it }
+        val text = api.text(version.revision)
+        opened = Opened(version, text, text == now)
     }
 
     fun back() {

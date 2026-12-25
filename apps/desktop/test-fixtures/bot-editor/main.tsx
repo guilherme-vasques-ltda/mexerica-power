@@ -1,7 +1,7 @@
 // The Bot editor with made-up data, from a chat and from Settings, for screenshots:
 // vite --config vite.bot-editor-preview.config.mjs; ?theme=dark, ?lang=en, ?style=classic,
 // ?bot=lia|tuco|rui (the chat; Rui is a teammate's), ?open=<a Settings key, like bots.list>,
-// ?versions=none|old (no earlier text; a server without them).
+// ?versions=none|old|many (no earlier text; a server without them; 50, where v5 does not load).
 import '@fontsource-variable/nunito'
 
 import { QueryClientProvider } from '@tanstack/react-query'
@@ -91,6 +91,15 @@ const versions: Record<
     },
   ],
 }
+if (params.get('versions') === 'many')
+  versions.lia = Array.from({ length: 50 }, (_, index) => ({
+    revision: 50 - index,
+    source: 'person',
+    createdAt: '2026-12-20T12:00:00Z',
+    instructions: Array.from({ length: 30 }, (_line, at) =>
+      at % 7 === index % 7 ? `Regra ${at + 1}, versão ${50 - index}.` : `Regra ${at + 1}.`,
+    ).join('\n'),
+  }))
 const keep = (id: string, instructions: string, source: string) => {
   const held = versions[id] ?? []
   const revision = (held[0]?.revision ?? 0) + 1
@@ -133,8 +142,17 @@ const known: Record<string, (...args: never[]) => unknown> = {
   mexericaInstructionVersionsOffered: () => params.get('versions') !== 'old',
   mexericaInstructionVersions: ({ sessionId }: { sessionId: string }) =>
     params.get('versions') === 'none' ? [] : (versions[sessionId] ?? []),
-  mexericaInstructionVersion: ({ sessionId, revision }: { sessionId: string; revision: number }) =>
-    versions[sessionId]?.find((version) => version.revision === revision),
+  mexericaInstructionVersion: ({
+    sessionId,
+    revision,
+  }: {
+    sessionId: string
+    revision: number
+  }) => {
+    if (params.get('versions') === 'many' && revision === 5) throw new Error('offline')
+
+    return versions[sessionId]?.find((version) => version.revision === revision)
+  },
   mexericaRestoreInstructions: ({ sessionId, revision }: { sessionId: string; revision: number }) =>
     keep(
       sessionId,

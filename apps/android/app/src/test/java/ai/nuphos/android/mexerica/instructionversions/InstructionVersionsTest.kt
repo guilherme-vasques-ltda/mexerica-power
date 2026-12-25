@@ -58,6 +58,7 @@ class InstructionVersionsTest {
             when (call) {
                 "GET $root" -> """{"items":[${if (reads++ > 0) """{"revision":3,"source":"bot"},""" else ""}{"revision":2,"source":"person"},{"revision":1,"source":"earlier"}]}"""
                 "GET $root/1" -> """{"item":{"revision":1,"source":"earlier","instructions":"Be kind."}}"""
+                "GET $root/2" -> """{"item":{"revision":2,"source":"person","instructions":"Be quick."}}"""
                 "POST $root/1/restore" -> restore()
                 else -> error(call)
             }
@@ -70,6 +71,7 @@ class InstructionVersionsTest {
         assertNull(server.model.restore())
         server.model.open(server.model.versions!!.last())
         assertEquals("Be kind.", server.model.opened?.instructions)
+        assertEquals(false, server.model.opened?.same)
         assertEquals("Be kind.", server.model.restore())
         assertEquals("POST $root/1/restore [(teamId, t1)] ${JsonValue.obj("expectedRevision" to JsonValue.Number(2.0))}", server.calls.last())
     }

@@ -21,6 +21,7 @@ final class InstructionVersionsUITests: XCTestCase {
             ["revision": 1, "source": "earlier"],
         ]])
         responses["GET \(root)/2"] = answer(["item": ["revision": 2, "source": "card", "instructions": earlier]])
+        responses["GET \(root)/3"] = answer(["item": ["revision": 3, "source": "person", "instructions": newest]])
         responses["POST \(root)/2/restore"] = answer(["instructions": earlier, "revision": 4])
     }
 

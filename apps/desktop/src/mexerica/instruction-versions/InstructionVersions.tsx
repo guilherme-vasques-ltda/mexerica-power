@@ -133,7 +133,8 @@ function VersionsDialog(props: Props & { onClose: () => void }) {
   const same = Boolean(now.data && then.data && now.data.instructions === then.data.instructions)
   const blocked = unsaved ? t('Save or undo your edits before restoring a version.') : undefined
   const ready = Boolean(now.data && then.data) && !same && !unsaved && !restore.isPending
-  const failed = versions.isError || now.isError || then.isError
+  const failed = versions.isError
+  const unread = now.isError || then.isError
 
   return (
     <Modal
@@ -161,8 +162,6 @@ function VersionsDialog(props: Props & { onClose: () => void }) {
             message={t('Could not load the history')}
             onRetry={() => {
               void versions.refetch()
-              if (current) void now.refetch()
-              if (chosen !== undefined) void then.refetch()
             }}
           />
         )}
@@ -173,14 +172,19 @@ function VersionsDialog(props: Props & { onClose: () => void }) {
           </ModalEmpty>
         )}
         {!failed && current && earlier.length > 0 && (
-          <div className="flex gap-5">
+          // Each side scrolls on its own, so a version far down the list never hides what it changes.
+          <div className="flex max-h-[calc(80vh-190px)] gap-5">
             <VersionList
               rows={[current, ...earlier]}
               current={current.revision}
               chosen={chosen}
               onPick={setPicked}
             />
-            <section aria-live="polite" className="min-w-0 flex-1 space-y-2">
+            <section
+              key={chosen}
+              aria-live="polite"
+              className="min-w-0 flex-1 space-y-2 overflow-y-auto scrollbar-thin"
+            >
               <h3 className="text-[12.5px] font-medium text-secondary">
                 {t('What changed from version {n} to the current version', { n: chosen ?? '' })}
               </h3>
@@ -189,14 +193,22 @@ function VersionsDialog(props: Props & { onClose: () => void }) {
                   {t('This version has the same text as the current one.')}
                 </p>
               )}
-              {then.data && now.data ? (
+              {unread && (
+                <LoadFailed
+                  message={t('Could not load this version')}
+                  onRetry={() => {
+                    if (now.isError) void now.refetch()
+                    if (then.isError) void then.refetch()
+                  }}
+                />
+              )}
+              {!unread && then.data && now.data && (
                 <VersionDiff
                   before={{ title: '', content: then.data.instructions }}
                   after={{ title: '', content: now.data.instructions }}
                 />
-              ) : (
-                <p role="status">{t('Loading…')}</p>
               )}
+              {!unread && !(then.data && now.data) && <p role="status">{t('Loading…')}</p>}
             </section>
           </div>
         )}
@@ -230,7 +242,10 @@ function VersionList({
   onPick: (revision: number) => void
 }) {
   return (
-    <ol aria-label={t('Instruction versions')} className="w-[220px] shrink-0 space-y-1">
+    <ol
+      aria-label={t('Instruction versions')}
+      className="w-[220px] shrink-0 space-y-1 overflow-y-auto p-px scrollbar-thin"
+    >
       {rows.map(({ revision, source, createdAt }) => (
         <li key={revision}>
           <button
@@ -248,7 +263,7 @@ function VersionList({
                 ? t('Current version · v{n}', { n: revision })
                 : `v${String(revision)}`}
             </span>
-            <span className="block text-[11.5px] text-tertiary">
+            <span className="block text-[12px] text-tertiary">
               {[sourceText(source), createdAt && commentDateLabel(createdAt)]
                 .filter(Boolean)
                 .join(' · ')}

@@ -94,7 +94,7 @@ struct EditBotSheet: View {
                                 }
                             }
                         if let versions {
-                            InstructionVersionsEntry(server: versions, saved: instructions, unsaved: text != instructions) {
+                            InstructionVersionsEntry(server: versions, unsaved: text != instructions) {
                                 instructions = $0
                                 text = $0
                                 onRestored($0)

@@ -78,7 +78,7 @@ internal fun EditBotSheet(
     instructions: String?,
     onSave: suspend (title: String?, face: Pair<String, String>?, instructions: String?) -> Unit,
     onDismiss: () -> Unit,
-    versions: @Composable (saved: String, unsaved: Boolean, onRestored: (String) -> Unit) -> Unit = { _, _, _ -> },
+    versions: @Composable (unsaved: Boolean, onRestored: (String) -> Unit) -> Unit = { _, _ -> },
 ) {
     val initialBackground = background ?: "none"
     val initialInstructions = instructions.orEmpty()
@@ -284,7 +284,7 @@ internal fun EditBotSheet(
                             modifier = Modifier.fillMaxWidth().heightIn(min = 112.dp).testTag("edit-bot-instructions"),
                         )
                     }
-                    versions(initialInstructions, text != initialInstructions) { text = it }
+                    versions(text != initialInstructions) { text = it }
                 }
             }
         }

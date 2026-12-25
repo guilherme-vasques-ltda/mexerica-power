@@ -343,12 +343,12 @@ fun ChannelScreen(
                 session.refresh(force = true)
             },
             onDismiss = { editingBot = null },
-            versions = { saved, unsaved, onRestored ->
+            versions = { unsaved, onRestored ->
                 val token = auth.token!!
                 val versions = remember(session.teamId, editing.sessionId, token) {
                     InstructionVersionsModel(InstructionVersionsApi(token, session.teamId, editing.sessionId))
                 }
-                InstructionVersionsEntry(versions, saved, unsaved) {
+                InstructionVersionsEntry(versions, unsaved) {
                     store.instructionsRestored(editing.sessionId, it)
                     onRestored(it)
                 }
