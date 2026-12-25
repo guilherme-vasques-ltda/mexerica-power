@@ -124,6 +124,9 @@ const states: Readonly<Record<string, Remote['status']>> = {
   waiting_for_input: 'waiting',
   blocked: 'waiting',
   needs_input: 'waiting',
+  // Paradev's own words for a workspace's agent: a turn waiting on the person, and one that ended.
+  permission: 'waiting',
+  review: 'completed',
   completed: 'completed',
   idle: 'completed',
   failed: 'failed',
