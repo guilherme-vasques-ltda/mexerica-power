@@ -170,12 +170,32 @@ const events = () =>
     .map((line) => JSON.parse(line) as { event: string })
 const reached = (name: string) => events().some(({ event }) => event === name)
 
+async function savePanel(panel: Panel) {
+  const html = await panel.evaluate<string>('document.body.innerHTML')
+
+  writeFileSync(join(artifacts, 'panel.html'), html)
+  writeFileSync(join(artifacts, 'panel.txt'), await textOf(panel))
+}
+
 async function startLive(cdp: string): Promise<Panel> {
   const panel = await openPanel(cdp)
 
-  await until('the Live button', () =>
-    panel.evaluate(`!!document.querySelector('[data-live-entry="off"]:not([disabled])')`),
-  )
+  try {
+    // The bar starts folded and shrinks by itself: the pointer wakes it and Show more opens it.
+    await until('the Live button', () =>
+      panel.evaluate(`(() => {
+        const bar = document.querySelector('[data-skyberga-hud]')
+
+        bar?.dispatchEvent(new PointerEvent('pointerover', { bubbles: true }))
+        bar?.querySelector('[data-skyberga-bar] button[aria-expanded="false"]')?.click()
+
+        return !!document.querySelector('[data-live-entry="off"]:not([disabled])')
+      })()`),
+    )
+  } catch (error) {
+    await savePanel(panel)
+    throw error
+  }
   await panel.evaluate(`document.querySelector('[data-live-entry]').click()`)
   say('clicked Live once')
 
@@ -290,11 +310,7 @@ try {
 
     if (chat.includes('E2E spoken')) throw new Error('Something said to Live is in the Bot chat')
   } finally {
-    writeFileSync(join(artifacts, 'panel.txt'), await textOf(panel))
-    writeFileSync(
-      join(artifacts, 'panel.html'),
-      await panel.evaluate<string>('document.body.innerHTML'),
-    )
+    await savePanel(panel)
     shot('live-last')
     panel.close()
   }
