@@ -33,6 +33,14 @@ const json = (status: number, body: unknown) =>
     headers: { 'content-type': 'application/json' },
   })
 const textOf = (value: Json | undefined) => (typeof value === 'string' ? value : '')
+
+/** A project nobody else can open, as Todoist answers it: with a link key all the same. */
+export const PRIVATE_PROJECT = {
+  is_shared: false,
+  public_access: false,
+  access: { visibility: 'restricted' },
+  public_key: 'link-key',
+}
 const refuse = (status: number, tag: string) => json(status, { error_tag: tag, error: tag })
 
 export function fakeTodoist() {
@@ -53,9 +61,9 @@ export function fakeTodoist() {
       id: `user-${name}`,
       email: `${name}@example.com`,
       projects: [
-        { id: `${name}-inbox`, name: 'Inbox', inbox_project: true },
-        { id: `${name}-casa`, name: 'Casa' },
-        { id: `${name}-work`, name: 'Trabalho', is_shared: true },
+        { id: `${name}-inbox`, name: 'Inbox', inbox_project: true, ...PRIVATE_PROJECT },
+        { id: `${name}-casa`, name: 'Casa', ...PRIVATE_PROJECT },
+        { id: `${name}-work`, name: 'Trabalho', ...PRIVATE_PROJECT, is_shared: true },
       ],
       sections: [{ id: `${name}-sec`, project_id: `${name}-casa`, name: 'Compras' }],
       tasks: new Map(),
