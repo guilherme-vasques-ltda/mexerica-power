@@ -38,6 +38,10 @@ final class LiveCall: Identifiable {
     private let audio: LiveCallAudio
     private let fromCar: Bool
     private var carPlayAttempt: CarPlayAttempt?
+    /// Opened to read what already waited; each card and what became of it goes to `onCard`.
+    private let readsWaiting: Bool
+    private var takesAnswers = false
+    var onCard: ((LiveCallServerMessage) -> Void)?
     private var pathMonitor: NWPathMonitor?
     private var socket: URLSessionWebSocketTask?
     private var urlSession: URLSession?
@@ -49,7 +53,8 @@ final class LiveCall: Identifiable {
     private let clock = ContinuousClock.now
 
     init(chat: ChatSession, token: String, provider: String, userID: String?, silenceSeconds: Int?, readsBot: Bool = false,
-         carPlayAttempt: CarPlayAttempt? = nil, botSettings: BotLiveCall? = nil) {
+         carPlayAttempt: CarPlayAttempt? = nil, botSettings: BotLiveCall? = nil, readsWaiting: Bool = false) {
+        self.readsWaiting = readsWaiting
         self.carPlayAttempt = carPlayAttempt
         fromCar = carPlayAttempt != nil
         audio = LiveCallAudio(fromCar: carPlayAttempt != nil)
@@ -95,6 +100,12 @@ final class LiveCall: Identifiable {
         muted.toggle()
         audio.setMuted(muted)
         if state.phase == .live { send(LiveCallAppMessage.mute(muted)) }
+    }
+
+    /// A button's yes or no to the card being read; the server takes a yes only once it was read whole.
+    func answer(card: String, allow: Bool) {
+        guard takesAnswers, state.phase == .live else { return }
+        send(LiveCallAppMessage.answer(card: card, allow: allow))
     }
 
     // MARK: Opening and closing
@@ -201,6 +212,13 @@ final class LiveCall: Identifiable {
             Self.places.release(callId) { await self.giveBack($0) }
             return
         }
+        // A server that would only talk, and never read what waits, is hung up on before it starts.
+        guard !readsWaiting || takesAnswers else {
+            Self.places.release(callId) { await self.giveBack($0) }
+            carPlayAttempt?.finish(.failed(.unavailable), at: .post)
+            endCode = "voice_cards_unavailable"
+            return apply(state.fail(LiveCallWords.ended("unreachable")))
+        }
         carPlayAttempt?.advance(.socket)
         do {
             let onOpen: (@Sendable () -> Void)?
@@ -267,11 +285,17 @@ final class LiveCall: Identifiable {
         session.finishTasksAndInvalidate()
     }
 
+    /// What opening this call asks of the server.
+    func callBody(model: String?, voice: String?) -> [String: Any] {
+        LiveCallModel.callBody(sessionId: chat.sessionId, provider: provider, model: model, voice: voice,
+                               language: LiveCallAPI.language, silenceSeconds: silenceSeconds,
+                               useBotSettings: botSettings != nil, cards: readsWaiting, car: fromCar)
+    }
+
     private func openCall(model: String?, voice: String?) async throws -> String {
-        let body = LiveCallModel.callBody(sessionId: chat.sessionId, provider: provider, model: model, voice: voice,
-                                          language: LiveCallAPI.language, silenceSeconds: silenceSeconds,
-                                          useBotSettings: botSettings != nil)
-        return try await LiveCallAPI.openCall(teamId: chat.teamId, body: body, token: token)
+        let opened = try await LiveCallAPI.openCall(teamId: chat.teamId, body: callBody(model: model, voice: voice), token: token)
+        takesAnswers = readsWaiting && opened.cards
+        return opened.id
     }
 
     private func fail(_ error: Error, at stage: LiveCallAttempt.Stage = .preflight) {
@@ -403,6 +427,10 @@ final class LiveCall: Identifiable {
                 carPlayAttempt?.finish(.server(.init(code: reason)), at: .server)
             }
             apply(state.receive(message, nowMs: nowMs()))
+            switch message {
+            case .card, .cardState: onCard?(message)
+            default: break
+            }
         case .audio(let pcm):
             let attempt = carPlayAttempt
             let audible = pcm.contains { $0 != 0 }

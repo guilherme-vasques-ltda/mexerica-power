@@ -103,6 +103,7 @@ final class MexericaHome {
         if mail == nil || token != self.token || teamId != self.teamId { mail = MailStore(api: MailAPI(token: token, teamId: teamId)) }
         self.token = token
         self.teamId = teamId
+        berga.follow(token: token, teamId: teamId)
         Task { [mail] in await mail?.refresh() }
         Task { await projects.refresh(token: token, teamId: teamId) }
         let capabilities = await MexericaHomeAPI.capabilities(token: token, teamId: teamId)

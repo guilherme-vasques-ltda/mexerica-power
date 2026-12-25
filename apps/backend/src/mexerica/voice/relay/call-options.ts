@@ -17,6 +17,8 @@ export type RelayCallOptions = {
   /** Once, when the call is over on both sides. */
   onEnd: (summary: CallSummary, audio: CallAudio['evidence']) => void
   shuttingDown: () => boolean
+  /** A button for the yes or no being read; without it the app may not send one. */
+  answer?: (card: string, allow: boolean) => void
   /** Whether consent, the account and the sign-in still hold; false or a failure ends the call. */
   allowed?: () => Promise<boolean>
   watch?: CallWatch

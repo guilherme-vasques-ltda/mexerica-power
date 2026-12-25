@@ -9,6 +9,9 @@ import type { LinkChanges, LinkUpdate, SkillLink } from './store'
 import type { SkillOrigin } from '@/lib/agent/skill-store/github/origin'
 import type { RepoArchive } from '@/lib/agent/skill-store/github/tarball'
 
+/** Raise it when a change here gives another answer for the same files, so stored answers are redone. */
+export const COMPARE_RULES = 1
+
 export type Archive = RepoArchive & { commitSha: string }
 
 /** Changes since the install, by path inside the skill folder. */

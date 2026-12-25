@@ -120,9 +120,8 @@ final class BotWidgetsUITests: XCTestCase {
     private func signOut(_ app: XCUIApplication) {
         let back = app.navigationBars.buttons.element(boundBy: 0)
         while !app.accountEntry.exists, back.exists { back.tap() }
-        let account = app.accountEntry
-        XCTAssertTrue(account.waitForExistence(timeout: 10), "No Account button to sign out from")
-        account.tap()
+        // The signed-in accounts are at the top of Settings.
+        app.openSettings()
         let options = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Account options for'")).firstMatch
         XCTAssertTrue(options.waitForExistence(timeout: 5))
         options.tap()

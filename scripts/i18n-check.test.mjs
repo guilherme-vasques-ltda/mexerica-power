@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
 
 import {
@@ -32,6 +33,26 @@ test('missingCatalog skips texts marked not to translate and reports plurals', (
   assert.deepEqual(missingCatalog(catalog, ['de', 'ur']), {
     ur: { Save: 'Save', '%lld items': '<plural>%lld items' },
     de: { '%lld items': '<plural>%lld items' },
+  })
+})
+
+test('missingCatalog asks for the English of a key that is only a name', () => {
+  const de = { de: { stringUnit: { value: 'Eingang' } } }
+  const catalog = {
+    strings: {
+      'home.bar.inbox': { extractionState: 'manual', localizations: de },
+      'bots.pinned': {
+        localizations: { ...de, en: { stringUnit: { value: 'bots.pinned' } } },
+      },
+      'mail.mark_read': { localizations: { ...de, en: { stringUnit: { value: 'Mark as read' } } } },
+      'Loading...': { localizations: de },
+      'Read-only': { localizations: de },
+      'Save this. Then go on.': { localizations: de },
+    },
+  }
+
+  assert.deepEqual(missingCatalog(catalog, ['de']), {
+    en: { 'home.bar.inbox': 'home.bar.inbox', 'bots.pinned': 'bots.pinned' },
   })
 })
 
@@ -90,4 +111,21 @@ test('every language the apps ship has every text', () => {
     {},
     'Run node scripts/i18n-check.mjs --export <file>, translate, then --apply <file>.',
   )
+})
+
+test('the phones name every Bot role in English as the shared catalog does', () => {
+  const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8')
+  const { roles } = JSON.parse(read('apps/backend/src/lib/agent/mexeriquinhas.json'))
+  const ios = JSON.parse(read('apps/ios/Shared/Localizable.xcstrings')).strings
+  const android = read('apps/android/app/src/main/res/values/strings_mexerica_roles.xml')
+
+  assert.ok(roles.length > 100)
+
+  for (const { id, en } of roles) {
+    assert.equal(ios[`bot.role.${id}`]?.localizations?.en?.stringUnit?.value, en, `iOS ${id}`)
+    const name = `mexerica_role_${id.replaceAll('-', '_')}`
+    const text = android.match(new RegExp(`name="${name}">([^<]*)<`))?.[1]
+
+    assert.equal(text?.replaceAll('&amp;', '&').replaceAll("\\'", "'"), en, `Android ${id}`)
+  }
 })

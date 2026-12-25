@@ -2,7 +2,6 @@
 <resources>
     <string name="mexerica_home_my_agents">मेरे एजेंट</string>
     <string name="mexerica_nav_agents">एजेंट</string>
-    <string name="mexerica_nav_accounts">खाते</string>
     <string name="mexerica_drawer_accounts">मेरे खाते</string>
     <string name="mexerica_drawer_shortcuts">शॉर्टकट</string>
     <string name="mexerica_drawer_calendar">कैलेंडर</string>

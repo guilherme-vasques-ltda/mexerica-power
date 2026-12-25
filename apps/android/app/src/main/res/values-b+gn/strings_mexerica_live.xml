@@ -28,9 +28,6 @@
     <string name="mexerica_live_loading">Ojekarga hína...</string>
     <string name="mexerica_live_call">Ohenói pe Bot.</string>
     <string name="mexerica_live_connecting">Ombojoajúvo...</string>
-    <string name="mexerica_live_listening">Ohendu hína</string>
-    <string name="mexerica_live_speaking">Oñe’ẽ hína</string>
-    <string name="mexerica_live_muted">Kirirĩ</string>
     <string name="mexerica_live_mute">Mute</string>
     <string name="mexerica_live_unmute">Ñembogue</string>
     <string name="mexerica_live_hang_up">Emboty pe teléfono</string>
@@ -39,8 +36,6 @@
     <string name="mexerica_live_ended_silence">Opa pe ñehenói okirirĩ puku rire.</string>
     <string name="mexerica_live_error_microphone">Eheja micrófono rehenói hag̃ua Bot-pe.</string>
     <string name="mexerica_live_error_connection">Llamada oñehundi.</string>
-    <string name="mexerica_live_show">Ojepe’a</string>
-    <string name="mexerica_live_show_chat">Ehechauka chat</string>
     <string name="mexerica_live_ended_goodbye">Pe ñehenói opa peteĩ despedida reheve.</string>
     <string name="mexerica_live_ended_limit">Pe ñehenói oĝuahẽ pe tiempo límite-pe.</string>
     <string name="mexerica_live_ended_provider">Proveedor voz omohu’ã llamada. Eha’ã jey.</string>

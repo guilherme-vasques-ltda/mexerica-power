@@ -59,7 +59,7 @@ class NoticeSilenceScreenTest {
                     ProfileContent(
                         canWithdraw = false, consentBusy = false, consentError = null,
                         onDevices = {}, onTwoFactor = {}, onPrivacy = {}, onWithdraw = {}, onDeletion = {},
-                        voiceSettings = {},
+                        voiceSettings = {}, page = ai.nuphos.android.mexerica.settings.SettingsPage.Notifications,
                         noticeSilence = if (model.offered) ({ NoticeSilenceRows(model) }) else null,
                     )
                 }

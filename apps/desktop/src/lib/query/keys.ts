@@ -15,6 +15,9 @@ export const queryKeys = {
   modelCatalog: (teamId: string) => [...queryKeys.team(teamId), 'model-catalog'] as const,
   autoCompaction: (teamId: string, userId: string) =>
     [...queryKeys.team(teamId), 'auto-compaction', userId] as const,
+  /** Whether the server can summarize a conversation. */
+  chatSummaryAvailable: (userId: string | undefined) =>
+    ['user', userId, 'chat-summary-available'] as const,
   replySwitch: (teamId: string, userId: string) =>
     [...queryKeys.team(teamId), 'reply-switch', userId] as const,
   replySuggestions: (teamId: string, userId: string, channelId: string, messageId: string) =>

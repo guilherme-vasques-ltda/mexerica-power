@@ -19,6 +19,11 @@ enum BotWidgetSnapshotTests {
 
         // Small picks the question that has waited longest, then the newest unread reply.
         precondition(snapshot.automaticBot?.name == "waiting-old")
+        // The car picks the same question, then a Bot at work, and never one that only posted.
+        precondition(snapshot.carBot?.name == "waiting-old")
+        precondition(BotWidgetSnapshot(bots: [bot("unread", .unread, minutesAgo: 1), bot("old", .running, minutesAgo: 9),
+                                              bot("new", .running, minutesAgo: 2)]).carBot?.name == "new")
+        precondition(BotWidgetSnapshot(bots: [bot("unread", .unread, minutesAgo: 1), bot("read", .read, minutesAgo: 1)]).carBot == nil)
         snapshot.bots.removeAll { $0.state == .waiting }
         precondition(snapshot.automaticBot?.name == "unread-new")
         // A turn alone waits on nobody: All caught up.

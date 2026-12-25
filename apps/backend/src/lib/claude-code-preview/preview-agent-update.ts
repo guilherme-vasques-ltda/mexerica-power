@@ -1,5 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { asNuphosToolCall } from '@/mexerica/dispatched-tool/call-shape'
+import { mcpToolTitle, toolIdentity } from '@/mexerica/dispatched-tool/title-words'
 import { fileToolEvidence } from '@/mexerica/file-touch/activity'
 import { outsideResultSignals } from '@/mexerica/outside-signals/tool-result'
 
@@ -194,12 +195,12 @@ function claudeCodeMeta(payload: Record<string, unknown>): Record<string, unknow
   return claudeCode && typeof claudeCode === 'object' ? (claudeCode as Record<string, unknown>) : {}
 }
 
-type AcpCall = ReturnType<typeof fileToolEvidence> & {
-  started: boolean
-  tool?: string
-  didNotRun?: true
-  bashTerminal?: BashTerminalEvidence
-}
+type AcpCall = ReturnType<typeof fileToolEvidence> &
+  ReturnType<typeof toolIdentity> & {
+    started: boolean
+    didNotRun?: true
+    bashTerminal?: BashTerminalEvidence
+  }
 
 function acpCallIdentity(
   payload: Record<string, unknown>,
@@ -210,16 +211,14 @@ function acpCallIdentity(
   const { sessionUpdate } = payload
 
   if (sessionUpdate !== 'tool_call' && sessionUpdate !== 'tool_call_update') return
-  const nativeName = typeof meta.toolName === 'string' ? meta.toolName : undefined
-  // A Bash card title is its command, which can look like an MCP tool name.
-  const tool = nativeName === 'Bash' ? nativeName : (mcpToolId ?? nativeName)
+  const identity = toolIdentity(mcpToolId, meta.toolName)
 
   return {
     started: sessionUpdate === 'tool_call',
-    ...(tool ? { tool } : {}),
+    ...identity,
     ...(typeof meta.nonExecutionKind === 'string' ? { didNotRun: true as const } : {}),
     ...(bashTerminal ? { bashTerminal } : {}),
-    ...fileToolEvidence(payload, tool, meta.toolResponse),
+    ...fileToolEvidence(payload, identity.tool, meta.toolResponse),
   }
 }
 
@@ -237,7 +236,7 @@ export function parseToolUpdate(
       ? meta.parentToolUseId
       : undefined
 
-  const mcpToolId = rawTitle.startsWith('mcp__') ? rawTitle : undefined
+  const mcpToolId = mcpToolTitle(codexOrClaudeUpdate, rawTitle)
   const acpCall = acpCallIdentity(
     updatePayload,
     mcpToolId,

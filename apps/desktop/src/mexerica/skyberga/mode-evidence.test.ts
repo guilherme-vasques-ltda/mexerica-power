@@ -188,12 +188,15 @@ test('the panel of each 1.2 fixture: background says where the mouse is, and wha
   const acting = hudView(snapshots.background, { language: 'en' })
 
   assert.equal(acting.title, 'Acting in the background in Safari')
-  assert.equal(acting.hint, 'Your mouse and keyboard stay with you. Stop, or Esc twice, ends it.')
+  assert.equal(
+    acting.hint,
+    'Your mouse and keyboard stay with you. Esc twice pauses. Stop ends it.',
+  )
   assert.equal(acting.running, true)
-  // Act still says how to take over; Background never tells the person to move the mouse.
+  // Act says how to pause and end it; Background never tells the person to move the mouse.
   assert.equal(
     hudView(skybergaFixtures.acting, { language: 'en' }).hint,
-    'Move the mouse or type to take over.',
+    'Esc twice pauses. Stop ends it.',
   )
   assert.equal(hudView(skybergaFixtures.acting, { language: 'en' }).title, 'Acting in Safari')
   assert.equal(hudView(snapshots.background_verified, { language: 'en' }).evidence?.kind, 'checked')

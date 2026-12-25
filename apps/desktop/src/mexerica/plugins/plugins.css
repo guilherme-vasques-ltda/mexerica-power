@@ -95,6 +95,9 @@
   height: 70%;
   object-fit: contain;
 }
+.plugin-logo[data-kind='tool'] {
+  background: transparent;
+}
 .plugin-logo[data-size='lg'] {
   flex-basis: 64px;
   width: 64px;
