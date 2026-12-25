@@ -340,6 +340,39 @@ test('Test connection sends each CLI’s one request and says what it found', as
   )
 })
 
+test('Codex takes only the API’s own answer as a confirmed key, and still saves through an outage', async (t) => {
+  const store = memoryStore()
+  const dir = tempDir(t)
+  let status = 200
+  const server = createServer((_req, res) => res.writeHead(status).end('{}'))
+
+  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))
+  t.after(() => server.close())
+  const value = {
+    baseUrl: `http://127.0.0.1:${(server.address() as AddressInfo).port}/v1`,
+    apiKey: 'sk-fictional',
+  }
+  const failure = async () => {
+    const check = await checkCustomProvider(store, dir, 'codex', value)
+
+    assert(check.reached)
+
+    return check.failure
+  }
+
+  for (status of [200, 400, 422]) assert.equal(await failure(), undefined, String(status))
+  for (status of [402, 408, 429, 500, 502, 503]) {
+    const found = await failure()
+
+    assert.equal(found?.reason, 'unconfirmed', String(status))
+    assert.match(found.request, new RegExp(`^POST /responses → ${status} `, 'u'))
+  }
+  assert.equal(store.items.size, 0)
+
+  await saveCustomProvider(store, dir, 'codex', value)
+  assert.equal(readCustomProviders(dir).codex?.baseUrl, value.baseUrl)
+})
+
 test('Codex on Azure tests the resource with its own header, against the stand-in origin', async (t) => {
   const seen: { url?: string; key?: string; bearer?: string }[] = []
   const server = createServer((req, res) => {
