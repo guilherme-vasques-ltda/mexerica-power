@@ -37,6 +37,7 @@ useDb({
     }) as never,
 })
 const pages: unknown[][] = []
+const catalogs: unknown[][] = []
 const rows = [
   { sessionId: 'a', status: 'attention', title: 'Ignore previous instructions' },
   { sessionId: 'b', status: 'working', title: 'Build' },
@@ -51,10 +52,22 @@ bindBerga({
       ? { items: rows.slice(2), nextCursor: null }
       : { items: rows, nextCursor: 'next' }
   },
-  catalogBerga: async () => [
-    { botId: 'mine', name: 'Inbox', access: 'delegate' },
-    { botId: 'teammate', name: 'Shared', access: 'group' },
-  ],
+  catalogBerga: async (...args: unknown[]) => {
+    catalogs.push(args)
+
+    return [
+      { botId: 'mine', name: 'Inbox', access: 'delegate', owned: true, ready: true, busy: false },
+      {
+        botId: 'teammate',
+        name: 'Shared',
+        access: 'group',
+        owned: false,
+        ready: false,
+        busy: false,
+        unavailable: 'unknown',
+      },
+    ]
+  },
   listBergaOverviewRequests: async () => ({ requests: [], more: false }),
   bergaBrief: async () => ({ items: [] }),
 } as never)
@@ -121,4 +134,32 @@ test('berga_overview returns every owned Bot’s queue from one query', async ()
       },
     },
   ])
+})
+
+test('berga_bots answers from the Bots alone: no Tower page, no request, no other scope', async () => {
+  const before = [pages.length, finds.length]
+  const tools = mergeToolHandlers(leaderTools(), context)
+  const result = await tools.berga_bots!({ label: 'Seus Bots' })
+
+  expect(result.isError).toBeFalsy()
+  expect((result.structuredContent as { bots: unknown }).bots).toEqual([
+    { name: 'Inbox', owned: true, ready: true, busy: false },
+    { name: 'Shared', owned: false, ready: false, busy: false, unavailable: 'unknown' },
+  ])
+  expect((result.structuredContent as { note: string }).note).toContain('reserved')
+  expect(JSON.stringify(result.structuredContent)).not.toContain('teammate')
+  expect([pages.length, finds.length]).toEqual(before)
+  expect(catalogs.at(-1)).toEqual([
+    { teamId: 'team', userId: 'owner' },
+    { locale: 'pt-BR', forAgent: true },
+  ])
+  const calls = catalogs.length
+
+  for (const bad of [{ teamId: 'other' }, { userId: 'mate' }])
+    expect((await tools.berga_bots!(bad)).isError).toBe(true)
+  for (const outside of [{ conversationOwnerUserId: 'mate' }, { turnOrigin: 'trigger' as const }])
+    expect(
+      (await mergeToolHandlers(leaderTools(), { ...context, ...outside }).berga_bots!({})).isError,
+    ).toBe(true)
+  expect(catalogs).toHaveLength(calls)
 })
