@@ -8,6 +8,8 @@ const ANSWER = 'E2E spoken answer'
 /** The app takes any sound above silence as sent; speech has to be louder than the room. */
 const LOUD = 0.0005
 const RATE = 24_000
+/** Three seconds, in tenths. */
+const ANSWER_PARTS = 30
 
 type Provider = 'gemini_live' | 'openai_live'
 
@@ -34,7 +36,7 @@ function loudness(data: string): number {
   return energy / Math.max(1, bytes.length / 2)
 }
 
-type Session = { provider: Provider; packets: number; loud: number; answered: boolean }
+type Session = { provider: Provider; packets: number; loud: number; quiet: number; answers: number }
 type Message = {
   type?: string
   audio?: string
@@ -83,7 +85,7 @@ Bun.serve<Session>({
       return Response.json({ name: 'auth_tokens/e2e' })
     }
     if (pathname === '/v1/models') return Response.json({ data: [] })
-    if (server.upgrade(request, { data: { provider, packets: 0, loud: 0, answered: false } }))
+    if (server.upgrade(request, { data: { provider, packets: 0, loud: 0, quiet: 0, answers: 0 } }))
       return
     note(provider, 'unknown', pathname)
 
@@ -109,18 +111,21 @@ Bun.serve<Session>({
       const level = loudness(data)
 
       if (session.packets++ === 0) note(provider, 'sound')
-      if (level > LOUD) session.loud++
+      if (level > LOUD) {
+        session.loud++
+        session.quiet = 0
+      } else session.quiet++
       if (session.packets % 50 === 0)
         note(provider, 'level', { packets: session.packets, loud: session.loud, level })
-      if (session.loud < 5 || session.answered) return
-      session.answered = true
+      // The first answer comes while the person still talks, the next ones after they stop.
+      if (session.loud < 5 || (session.answers > 0 && session.quiet < 10)) return
+      session.loud = 0
+      session.answers++
       note(provider, 'heard', level)
       say(wire.heard)
       say(wire.answer)
-      for (let part = 0; part < 20; part++) {
-        say(wire.speak(tone(part)))
-        await Bun.sleep(100)
-      }
+      // All at once, as the real ones do: the app has to keep it until it is spoken.
+      for (let part = 0; part < ANSWER_PARTS; part++) say(wire.speak(tone(part)))
       if (wire.end) say(wire.end)
       note(provider, 'answered')
     },

@@ -55,9 +55,16 @@ const events = () =>
   (existsSync(stubLog) ? readFileSync(stubLog, 'utf8') : '')
     .split('\n')
     .filter(Boolean)
-    .map((line) => JSON.parse(line) as { provider: Provider | null; event: string })
-const reached = (by: Provider, name: string) =>
-  events().some(({ provider, event }) => provider === by && event === name)
+    .map((line) => JSON.parse(line) as { at: number; provider: Provider | null; event: string })
+const times = (by: Provider, name: string) =>
+  events().flatMap(({ at, provider, event }) => (provider === by && event === name ? [at] : []))
+const reached = (by: Provider, name: string) => times(by, name).length > 0
+
+/** Straight to the virtual microphone: macOS cancels what the usual output plays. */
+function speak() {
+  if (spawnSync('say', ['-a', 'BlackHole 2ch', voice]).status !== 0)
+    throw new Error('The test voice did not play')
+}
 
 async function savePanel(panel: Panel) {
   const html = await panel.evaluate<string>('document.body.innerHTML')
@@ -173,10 +180,7 @@ async function talk(page: Page, cdp: string, provider: Provider) {
     await until('Live on the air', listening)
     say(`${provider}: listening after that one click, with Mexerica in front`)
     shot(`${provider}-listening`)
-    // Straight to the virtual microphone: macOS cancels what the usual output plays.
-    const spoken = spawnSync('say', ['-a', 'BlackHole 2ch', voice])
-
-    if (spoken.status !== 0) throw new Error('The test voice did not play')
+    speak()
     await until('the provider to hear the voice', async () => reached(provider, 'heard'), 20_000)
     await until('the answer in the panel', async () =>
       (await textOf(panel)).includes('E2E spoken answer'),
@@ -186,7 +190,23 @@ async function talk(page: Page, cdp: string, provider: Provider) {
     const chat = await page.evaluate(() => document.body.innerText)
 
     if (chat.includes('E2E spoken')) throw new Error('Something said to Live is in the Bot chat')
+    // The voice went on over that answer, and the end of the phrase may get one more.
+    await new Promise((done) => setTimeout(done, 6_000))
     await until('Live to listen again', listening)
+    say(`${provider}: listening again after the voice talked over the answer`)
+    const before = times(provider, 'answered').length
+
+    speak()
+    await until(
+      'an answer to the second phrase',
+      async () => times(provider, 'answered').length > before,
+      20_000,
+    )
+    await until('the second answer to end', listening)
+    const spoken = Date.now() - (times(provider, 'answered').at(-1) ?? 0)
+
+    if (spoken < 2_000) throw new Error(`Only ${String(spoken)} ms of a 3 s answer were spoken`)
+    say(`${provider}: a 3 s answer sent all at once was spoken for ${String(spoken)} ms`)
     await bring('Passwords', 'com.apple.Passwords')
     await until('the pause in a protected app', () =>
       panel.evaluate(`!!document.querySelector('[data-live-pause="protected_app"]')`),
