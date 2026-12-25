@@ -67,6 +67,9 @@ const runFile: Run = (file, args, timeout = 1500) =>
 const timedOut = (error: unknown) =>
   error instanceof Error && (error.cause as { killed?: boolean } | undefined)?.killed === true
 
+/** Finder is an app like the others for the person, but lives apart from them. */
+const FINDER = { path: '/System/Library/CoreServices/Finder.app', name: 'Finder' }
+
 const appFolders = () => [
   '/Applications',
   '/Applications/Utilities',
@@ -109,7 +112,7 @@ export function createQuickApps(options: Options) {
           .map((entry) => ({ path: join(folder, entry), name: withoutSuffix(entry) })),
       ),
     )
-    const apps = found.flat()
+    const apps = [...found.flat(), ...(options.folders ? [] : [FINDER])]
     const names = apps.length ? await shownNames(apps.map(({ path }) => path)) : []
 
     return apps.map((app, index) => ({ ...app, shown: names[index] }))

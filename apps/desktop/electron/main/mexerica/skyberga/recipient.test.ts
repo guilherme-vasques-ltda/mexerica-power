@@ -206,3 +206,12 @@ test('a name typed in a search box is not an address, and a lone message is not 
   )
   assert.deepEqual(first(type('', 'Hi', 'AXTextArea'), send('form')), { name: null, form: false })
 })
+
+test('Return starts a new line in an app for writing, and sends in any other', () => {
+  const note = { action: 'type', role: 'AXTextArea', text: 'one' }
+  const steps = readWorkSteps([note, { action: 'keys', keys: 'return' }])!
+
+  assert.equal(steps[1]!.ends, 'send')
+  assert.equal(sendsOnReturn(steps, NO_DRAFTS, 'com.apple.Notes')[1]!.ends, null)
+  assert.equal(sendsOnReturn(steps, NO_DRAFTS, 'com.apple.MobileSMS')[1]!.ends, 'send')
+})
