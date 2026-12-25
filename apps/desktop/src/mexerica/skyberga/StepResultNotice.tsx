@@ -52,22 +52,18 @@ function Mark({ outcome }: Pick<ResultLine, 'outcome'>) {
 }
 
 function Lines({ lines }: { lines: ResultLine[] }) {
-  return (
-    <ol className="space-y-1">
-      {lines.map(({ action, outcome }, index) => (
-        <li key={index} className="flex items-start gap-2">
-          <span className="mt-0.5 flex w-4 shrink-0 justify-center">
-            <Mark outcome={outcome} />
-          </span>
-          <span>
-            <span className="font-medium text-main">{sky(actionText[action])}</span>
-            {' · '}
-            {sky(outcomeText[outcome])}
-          </span>
-        </li>
-      ))}
-    </ol>
-  )
+  return lines.map(({ action, outcome }, index) => (
+    <li key={index} className="flex items-start gap-1.5">
+      <span className="mt-0.5 flex w-3.5 shrink-0 justify-center">
+        <Mark outcome={outcome} />
+      </span>
+      <span>
+        <span className="font-medium text-main">{sky(actionText[action])}</span>
+        {' · '}
+        {sky(outcomeText[outcome])}
+      </span>
+    </li>
+  ))
 }
 
 const important = ({ action, outcome }: ResultLine) =>
@@ -81,25 +77,31 @@ export function StepResultNotice({ result }: { result: StepResult }) {
     <div
       data-quote-ignore=""
       data-skyberga-result=""
-      className="w-fit max-w-full rounded-lg border border-line-control bg-surface-raised px-3 py-2 text-[13px] leading-5 text-secondary [overflow-wrap:anywhere]"
+      className="w-fit max-w-full rounded-lg border border-line-control bg-surface-muted px-3 py-2 text-[13px] leading-5 text-secondary [overflow-wrap:anywhere]"
     >
       <div role="status">
-        <div className="flex items-start gap-2">
-          <ListChecks aria-hidden className="mt-0.5 size-4 shrink-0" />
+        <div className="flex items-start gap-1.5">
+          {result.status === 'unknown' ? (
+            <CircleAlert aria-hidden className="mt-0.5 size-3.5 shrink-0 text-status-warning" />
+          ) : (
+            <ListChecks aria-hidden className="mt-0.5 size-3.5 shrink-0" />
+          )}
           <span>
             <bdi className="font-medium text-main">Skyberga</bdi> · {sky(statusText[result.status])}
           </span>
         </div>
         {result.lines.length > 0 && (
-          <div className="mt-2 border-t border-line-control pt-2">
+          <ol className="mt-2 space-y-1 border-t border-line-control pt-2">
             <Lines lines={main.length ? main : result.lines} />
-          </div>
+          </ol>
         )}
       </div>
       {other.length > 0 && (
         <div className="mt-1">
           <QuietDetails label={sky('Other steps|stepResult')}>
-            <Lines lines={other} />
+            <ol className="mt-1 space-y-1">
+              <Lines lines={other} />
+            </ol>
           </QuietDetails>
         </div>
       )}

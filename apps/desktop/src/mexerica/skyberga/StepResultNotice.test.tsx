@@ -141,6 +141,7 @@ test('only the original request gets the local lines, outside any fold and witho
   const result = notice()
 
   assert.ok(result)
+  assert.ok(result.classList.contains('bg-surface-muted'))
   assert.equal(box.querySelector('[data-message-id="question"]')?.nextElementSibling, result)
   assert.equal(result.closest('details, [data-message-id]'), null)
   assert.equal(result.querySelector('button,a,input'), null)
@@ -149,6 +150,8 @@ test('only the original request gets the local lines, outside any fold and witho
   assert.deepEqual(messages, before)
   await update(receipt({ status: 'unknown', lines: [] }))
   assert.match(notice()?.textContent ?? '', /couldn’t confirm.*won’t repeat/)
+  assert.ok(notice()?.querySelector('svg.text-status-warning'))
+  assert.equal(notice()?.querySelector('.lucide-list-checks'), null)
   await update(null)
   assert.equal(notice(), null)
 })
