@@ -2,7 +2,11 @@ package ai.nuphos.android.mexerica.vaultpassword
 
 import ai.nuphos.android.data.NuphosApi
 import ai.nuphos.android.data.VaultDevice
+import ai.nuphos.android.data.VaultItemSummary
+import ai.nuphos.android.data.VaultKey
 import ai.nuphos.android.mexerica.vaultapproval.VaultChallenge
+import ai.nuphos.android.mexerica.vaultentries.EntrySeal
+import ai.nuphos.android.mexerica.vaultentries.ListedEntry
 import ai.nuphos.android.mexerica.vaulttrust.VaultTrust
 import ai.nuphos.android.vault.VaultCrypto
 import kotlinx.coroutines.test.runTest
@@ -53,6 +57,13 @@ class VaultPasswordTest {
         /** PUT /wraps answers 409 (the record changed meanwhile). */
         val wrapsConflict: Boolean = false,
         val available: Boolean = true,
+        /** What `GET /wraps` lists, and whether the server takes wraps with a new Vault key. */
+        val knownWraps: List<ListedWrap> = emptyList(),
+        val takesWraps: Boolean = true,
+        /** What this phone does not read, asked on a server that takes none. */
+        val unread: Set<String> = emptySet(),
+        /** What the server answers a write with, instead of saving it. */
+        var refuse: Exception? = null,
     ) {
         val calls = mutableListOf<Pair<String, List<Any?>>>()
         var listed = ((if (removed) emptyList() else listOf(me)) + others)
@@ -71,10 +82,12 @@ class VaultPasswordTest {
 
         val routes = object : VaultPasswordRoutes {
             override suspend fun available() = available
+            override suspend fun takesWraps() = takesWraps
             override suspend fun record() = record
             override suspend fun put(write: PasswordWrite): PasswordRecord {
                 gate("put-try")
                 calls += "put" to listOf(write)
+                refuse?.let { throw it }
                 val saved = PasswordRecord("record-2", 1, write.kind, write.kdf, write.salt, write.publicKey, write.sealed, write.endorsements)
                 return (stored?.invoke(saved) ?: saved).also { record = it }
             }
@@ -87,7 +100,7 @@ class VaultPasswordTest {
                 calls += "enroll" to listOf(challengeId, answer, endorsement)
                 listed = listed.map { if (it.id == me.id) it.copy(state = "enrolled") else it }
             }
-            override suspend fun wraps() = emptyList<ListedWrap>()
+            override suspend fun wraps() = knownWraps
             override suspend fun putWraps(publicKey: String, wraps: List<Wrap>) {
                 gate("putWraps-try")
                 calls += "putWraps" to listOf(publicKey, wraps.size)
@@ -112,6 +125,7 @@ class VaultPasswordTest {
                 putWraps(List(250) { Wrap("item", "ITEM_$it", "r", "w") })
                 return 0 to 250
             }
+            override suspend fun someUnread(ownId: String, wraps: List<Wrap>) = wraps.any { it.ref in unread }
         }
 
         val kept = object : KeptVaultKey {
@@ -226,6 +240,73 @@ class VaultPasswordTest {
         assertNull(VaultPasswordCrypto.openVaultKey(derived, put.sealed, SealBinding(USER, put.kind, put.kdf, put.salt, put.publicKey)))
         assertEquals(put.publicKey, w.healed.last())
         assertEquals(put.publicKey, w.named("putWraps").last().second[0])
+    }
+
+    /** The old key's wraps: an item, a stale one, an entry, and one no key opens. */
+    private fun wrapped(old: VaultCrypto.DeviceKey, item: ByteArray, entry: ByteArray) = listOf(
+        ListedWrap("item", "ONE", "r-1", VaultCrypto.wrap(item, "ONE", old.publicKey)),
+        ListedWrap("item", "OLDER", "r-0", VaultCrypto.wrap(item, "OLDER", old.publicKey), stale = true),
+        ListedWrap("entry", ENTRY, "3", EntrySeal.wrapKey(entry, EntrySeal.Bound(USER, ENTRY), old.publicKey)),
+        ListedWrap("item", "DAMAGED", "r-1", b64(random(80))),
+    )
+
+    private fun holding(old: VaultCrypto.DeviceKey, record: PasswordRecord, w: World) = w.apply {
+        keptPublic = record.publicKey
+        keptPrivate = old.privateKey.copyOf()
+    }
+
+    @Test fun `a fresh Vault key takes every wrap the old one opens with it, read here or not`() = runTest {
+        val old = VaultCrypto.generateDeviceKey()
+        val item = random(32)
+        val entry = random(32)
+        val record = recordFor(phrase, old)
+        val listed = wrapped(old, item, entry)
+        val w = holding(old, record, World(Dev("phone"), record = record, knownWraps = listed, unread = listed.map { it.ref }.toSet()))
+        w.service().create("password", other, fresh = true)
+        val taken = (w.named("put").single().second[0] as PasswordWrite).taken!!
+        val now = w.keptPrivate!!
+        assertEquals(listed.take(3).map { WrapRef(it.target, it.ref, it.revision) }, taken.wraps.map { WrapRef(it.target, it.ref, it.revision) })
+        assertArrayEquals(item, VaultCrypto.unwrap(taken.wraps[0].wrapped, "ONE", now))
+        assertArrayEquals(item, VaultCrypto.unwrap(taken.wraps[1].wrapped, "OLDER", now))
+        assertArrayEquals(entry, EntrySeal.unwrapKey(taken.wraps[2].wrapped, EntrySeal.Bound(USER, ENTRY), now))
+        assertTrue(runCatching { VaultCrypto.unwrap(taken.wraps[0].wrapped, "ONE", old.privateKey) }.isFailure)
+        assertEquals(listOf(WrapRef("item", "DAMAGED", "r-1")), taken.unopened)
+
+        // The same key under another password sends none: the server keeps them.
+        val same = holding(old, record, World(Dev("phone"), record = record, knownWraps = listed))
+        same.service().create("password", other)
+        assertNull((same.named("put").single().second[0] as PasswordWrite).taken)
+    }
+
+    @Test fun `on an older server no fresh key is made while the old one opens what this phone does not`() = runTest {
+        val old = VaultCrypto.generateDeviceKey()
+        val record = recordFor(phrase, old)
+        val listed = wrapped(old, random(32), random(32))
+        val waiting = holding(old, record, World(Dev("phone"), record = record, knownWraps = listed, takesWraps = false, unread = setOf("ONE")))
+        refused(VaultPassword.Reason.ITEMS_LEFT) { waiting.service().create("password", other, fresh = true) }
+        // A pass went first, under the old key, and nothing changed.
+        assertEquals(listOf(record.publicKey), waiting.healed)
+        assertTrue(waiting.named("put").isEmpty())
+        assertArrayEquals(old.privateKey, waiting.keptPrivate)
+
+        // A stale one and one no key opens never hold it back, and the server gets no field it refuses.
+        val ready = holding(old, record, World(Dev("phone"), record = record, knownWraps = listed, takesWraps = false, unread = setOf("OLDER", "DAMAGED")))
+        ready.service().create("password", other, fresh = true)
+        assertNull((ready.named("put").single().second[0] as PasswordWrite).taken)
+    }
+
+    @Test fun `a refused change leaves the kept key and the old password working`() = runTest {
+        val old = VaultCrypto.generateDeviceKey()
+        val record = recordFor(phrase, old)
+        val w = holding(old, record, World(Dev("phone"), record = record, refuse = NuphosApi.Failure.Http(422, "Not yet", "vault_password_items_left")))
+        try { w.service().create("password", other, fresh = true); fail("expected the refusal") }
+        catch (e: NuphosApi.Failure.Http) { assertEquals("vault_password_items_left", e.errorCode) }
+        assertEquals(1, w.named("put").size)
+        assertEquals(record.publicKey, w.keptPublic)
+        assertArrayEquals(old.privateKey, w.keptPrivate)
+        assertTrue(w.service().status().unlockedHere)
+        w.service().unlock(phrase)
+        assertArrayEquals(old.privateKey, w.keptPrivate)
     }
 
     @Test fun `this phone is endorsed only under the public key it holds, never the one the server lists`() = runTest {
@@ -362,7 +443,21 @@ class VaultPasswordTest {
         assertEquals(emptyList<Any>(), w.calls)
     }
 
+    @Test fun `an item or entry counts as read here only when the lists say so`() = runTest {
+        val wraps = listOf(Wrap("item", "ONE", "r", "w"), Wrap("entry", ENTRY, "1", "w"))
+        suspend fun unread(readers: List<String>, entries: suspend () -> List<ListedEntry>) = VaultPasswordSync(
+            SyncRoutes({ emptyList() }, { listOf(VaultItemSummary("ONE", "r", readers)) }, { error("item") }, { _, _, _, _ -> }, entries, { error("entry") }, { _, _, _, _, _, _ -> 0 }),
+            { emptySet() }, { _, _ -> },
+        ).someUnread("phone", wraps)
+        val entry = ListedEntry(id = ENTRY, revision = 1, summary = "", keys = listOf(VaultKey("phone", "w")), updatedAt = "r")
+        assertFalse(unread(listOf("phone", "tablet")) { listOf(entry) })
+        assertTrue(unread(listOf("tablet")) { listOf(entry) })
+        assertTrue(unread(listOf("phone")) { emptyList() })
+        assertTrue(unread(listOf("phone")) { error("offline") })
+    }
+
     companion object {
+        const val ENTRY = "0a1b2c3d-4e5f-4a6b-8c7d-8e9f00112233"
         const val USER = "64b5f1c2e4b0a1d2c3e4f5a6"
     }
 
