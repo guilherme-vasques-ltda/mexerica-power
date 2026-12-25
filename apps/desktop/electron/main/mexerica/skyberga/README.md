@@ -116,6 +116,9 @@ Say what is happening with `work.step(text, { hold })` and what the person has t
 person typed. `hold` marks an action that goes on until told to stop. `work.pause(by)` says where the
 pause came from: `voice`, `button` or `keyboard`. The session's end clears all of it.
 
+`BarUpdate.job` comes from the record of the work in several steps (`jobOf`), never from the Bot. It
+has only kinds and outcomes: no destination, app or text. The next action clears a job that ended.
+
 ## The bar (`bar-place.ts`, `bar-host.ts`)
 
 The panel is a bar at the top centre of the screen Skyberga works on, or where the person dragged

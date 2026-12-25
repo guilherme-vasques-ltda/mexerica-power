@@ -44,7 +44,7 @@ function Screen({
   return (
     <div>
       <p className="mb-2 text-[13px] font-semibold text-main">{name}</p>
-      <div className="relative flex h-[150px] items-start justify-center overflow-hidden rounded-xl bg-surface-sunken">
+      <div className="relative flex min-h-[150px] items-start justify-center overflow-hidden rounded-xl bg-surface-sunken">
         {camera && (
           <span
             className="absolute top-0 z-10 rounded-b-xl bg-black"
@@ -158,6 +158,40 @@ createRoot(root).render(
     </Screen>
     <Screen name="Password field">
       <Bar of={f.secure_input} />
+    </Screen>
+    <Screen name="Paused, with what is left">
+      <Bar
+        of={paused('manual')}
+        job={{
+          over: false,
+          goals: [
+            { action: 'submit', outcome: 'uncertain' },
+            { action: 'message', outcome: 'waiting' },
+            { action: 'note', outcome: 'waiting' },
+          ],
+          yours: false,
+        }}
+      />
+    </Screen>
+    <Screen name="How the request ended">
+      <Panel
+        of={f.idle}
+        job={{
+          over: true,
+          goals: [
+            { action: 'submit', outcome: 'uncertain' },
+            { action: 'message', outcome: 'sent' },
+            { action: 'note', outcome: 'saved' },
+          ],
+          yours: false,
+        }}
+      />
+    </Screen>
+    <Screen name="Ended at a protected screen">
+      <Panel
+        of={f.idle}
+        job={{ over: true, goals: [{ action: 'submit', outcome: 'skipped' }], yours: true }}
+      />
     </Screen>
     <Screen name="Small">
       <Bar of={acting('scroll')} small onAir />
