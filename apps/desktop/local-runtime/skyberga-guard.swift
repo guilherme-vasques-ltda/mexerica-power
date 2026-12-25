@@ -327,10 +327,11 @@ private final class SkybergaGuard {
     }
 
     /// Tells main of a whole click of the person on the panel. Input another process posted never
-    /// counts, and it undoes a press that was under way.
+    /// counts, and it undoes a press that was under way. The event names the app in front, which is
+    /// not the panel's, so the window under the pointer decides.
     func press(_ type: CGEventType, _ input: CGEvent, physical: Bool) {
         guard type == .leftMouseDown || type == .leftMouseUp else { return }
-        let counts = physical && phase == "awaiting_approval" && targetsHud(input, keyboard: false)
+        let counts = physical && phase == "awaiting_approval" && hudAt(input.location)
         if type == .leftMouseUp && pressing && counts {
             send(scope.fields.merging(["kind": "press"]) { _, supplied in supplied })
         }

@@ -10,6 +10,7 @@ import { createSkybergaHudWindow, HUD_URL } from '../../../electron/main/mexeric
 import { registerSkybergaIpc } from '../../../electron/main/mexerica/skyberga/ipc.ts'
 import { HOST_IPC, AVAILABILITY_IPC } from '../../../electron/main/mexerica/skyberga/host-wire.ts'
 import { SETTINGS_IPC } from '../../../electron/main/mexerica/skyberga/settings-wire.ts'
+import { createBarHost } from '../../../electron/main/mexerica/skyberga/bar-host.ts'
 import { InputGuard, startSkybergaInputGuard } from '../../../electron/main/mexerica/skyberga/input-guard.ts'
 import { createSkybergaRuntime } from '../../../electron/main/mexerica/skyberga/runtime.ts'
 import { CuaInputCleanup } from '../../../electron/main/local-runtime/cua-input-cleanup.ts'
@@ -37,6 +38,7 @@ void app.whenReady().then(async () => {
     const f = path.join(DIST, 'dist', decodeURIComponent(new URL(req.url).pathname))
     try { return new Response(readFileSync(f) as any, { headers: { 'content-type': T[f.split('.').pop()!] ?? 'application/octet-stream' } }) } catch { return new Response('no', { status: 404 }) }
   })
+  const barra = createBarHost(path.join(path.dirname(fileURLToPath(import.meta.url)), 'barra'), { get hud() { return hud } } as any)
   const subs = new Set<any>()
   const controller = {
     snapshot: (o: any) => runtime.controller.snapshot(o), owns: (o: any) => runtime.controller.owns(o),
@@ -76,7 +78,7 @@ void app.whenReady().then(async () => {
       observe: async (intent: any) => ({ intent: { ...intent, target: { ...intent.target, snapshotId: intent.target.snapshotId + '-novo' } }, identity: 'calc', geometryExpiresAt: performance.now() + 1000, elementToken: 't' + ++fichas, redactedSummary: 'Clicar em Enviar' }),
       prepareDispatch: async () => { feitas++; return null }, capturePointing: async () => null, confirmCrop: () => {} } as any)
     runtime.controller.subscribe((s: any) => { for (const f of subs) f(s) })
-    hud = createSkybergaHudWindow(BrowserWindow as any, { document: HUD_URL, partition: 'skyberga-hud', preload: path.join(DIST, 'dist-electron/preload.cjs'), onInputScope: (s) => runtime.guard?.setHud(s) })
+    hud = createSkybergaHudWindow(BrowserWindow as any, { bar: barra.options, document: HUD_URL, partition: 'skyberga-hud', preload: path.join(DIST, 'dist-electron/preload.cjs'), onInputScope: (s) => runtime.guard?.setHud(s) })
     hud.win.webContents.on('console-message', (e: any) => { if (e.level === 'error') say('  pagina: ' + String(e.message).slice(0, 200)) })
     await wait(600)
     const st = await runtime.controller.command(owner, { type: 'start', conversationId: 'demo' })
@@ -126,6 +128,10 @@ void app.whenReady().then(async () => {
         check(`2 depois da recusa (${modo}) o cartao responde`, modo === 'ax' ? respostas.at(-1) === 'deny aceito' : feitas === 1, await resumo())
       }
     }
+    await abrir(); { const p = await botao('Aprovar'), b = hud.win.getBounds()
+      await pede(`clique ${b.x + 20} ${b.y + b.height + 40}`)
+      for (const type of ['mouseMove', 'mouseDown', 'mouseUp'] as const) hud.win.webContents.sendInputEvent({ type, x: Math.round(p!.dx), y: Math.round(p!.dy), button: 'left', clickCount: 1 })
+      await wait(900); check('2 pessoa clica fora do painel e um programa clica em Aprovar', feitas === 0 && !respostas.includes('approve aceito'), await resumo()) }
     await abrir(); await simula('atalho'); check('2 atalho e clique simulados nao aprovam', feitas === 0, await resumo())
 
     await abrir('guarda-antes'); await pede('atalho 20'); await wait(700); say('ANTES  atalho com o guarda da main -> ' + await resumo())
