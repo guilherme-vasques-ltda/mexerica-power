@@ -677,6 +677,12 @@ A revisão espera meio segundo sem digitação e mantém a anterior enquanto a n
 - **Memória** mostra só o caderno que o servidor entrega ao dono e diz que as memórias pessoais e da equipe não são separadas por Bot, com o atalho **Abrir Memórias**. **Comandos** é só leitura e mostra o mesmo que o `/` do chat: os do pacote do Bot e os da IA.
 - Quem não é dono vê o cartão do Bot, "Só quem é dono pode editar este Bot." e o que já podia ler; nunca instruções, caderno ou campos.
 
+### 5.33 Novidades na lateral do Desktop
+
+Em Ativos, Bots e Trabalhos têm um segundo seletor **Tudo / Não lidas** abaixo do seletor de situação. Não lidas é uma lista plana, inclui fixados sem duplicar linhas e mantém a conversa aberta até sair dela. Perguntas abertas entram na Inbox, não no contador de não lidas. Uma linha recolhida mostra primeiro falha, depois trabalho em execução e, por fim, atividade em segundo plano quando houver mais de um estado escondido.
+
+Um Bot fixado abre um cartão de prévia ao pousar o mouse ou receber foco pelo teclado. Use a superfície elevada, com nome, rosto, hora, até três linhas e um estado textual. Ancore o cartão na borda da prateleira de fixados para não cobrir o clique dos Bots vizinhos. Esc ou arrastar fecha o cartão; a conversa não é aberta nem marcada como lida.
+
 ## 6. Padrões de tela e estados
 
 - **Desktop › Equipe › Geral:** o bloco de domínios de e-mail não aparece para administradores de provedores públicos quando a lista de domínios está confirmada como vazia. Se houver domínio configurado, mantenha o domínio e o interruptor de desativação para administradores, independentemente do provedor da conta. Dados indisponíveis não equivalem a lista vazia. A busca continua levando à tela Geral, sem uma entrada separada para o bloco.

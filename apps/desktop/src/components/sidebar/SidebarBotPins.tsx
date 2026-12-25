@@ -1,6 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import clsx from 'clsx'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 
 import { SESSION_DRAG_TYPE } from '../../app/workspace/splitLayout'
@@ -10,6 +10,7 @@ import { BOT_PIN_DRAG_TYPE } from './bot-pin-drag'
 import { bubbled, bubbleSpan, LANE, PIN_FACE, PIN_LABEL, previewPinOrder } from './bot-pin-order'
 import { TypingPreview } from './bot-status-line'
 import { BotPinFace } from './BotPinFace'
+import { BotPinPreview } from './BotPinPreview'
 import { PinBubble } from './PinBubble'
 import { setRowDragImage } from './rowDragImage'
 import { SidebarPinShelf } from './SidebarPinShelf'
@@ -44,6 +45,8 @@ export function SidebarBotPins({
   order = [],
   onPlace,
 }: Props) {
+  const [openPreview, setOpenPreview] = useState<string | null>(null)
+  const pressed = useRef<string | null>(null)
   const pins = bots.filter(pinned).sort((a, b) => order.indexOf(a.key) - order.indexOf(b.key))
   const {
     zone: pinZone,
@@ -76,7 +79,14 @@ export function SidebarBotPins({
       target.dispatchEvent(new DragEvent('dragover', init))
       requestAnimationFrame(() => target.dispatchEvent(new DragEvent('drop', init)))
     },
-    { onMove: movePin, onPinDrop: commitPin, onEnd: resetPin },
+    {
+      onMove: (key, x, y) => {
+        setOpenPreview(null)
+        movePin(key, x, y)
+      },
+      onPinDrop: commitPin,
+      onEnd: resetPin,
+    },
   )
   const [over, setOver] = useState(false)
   const draggedBot = bots.find((bot) => bot.key === dragged)
@@ -151,65 +161,94 @@ export function SidebarBotPins({
               className={clsx('relative shrink-0', bot.key === dragged && 'opacity-60')}
               style={{ width: cellWidth }}
             >
-              <button
-                data-bot-pin-key={bot.key}
-                draggable
-                title={bot.label}
-                aria-label={bot.label}
-                aria-description={
-                  (bot.dot ?? undefined) &&
-                  (bot.dot === 'waiting' ? t('Needs your input') : t('Unread reply'))
-                }
-                onClick={(event) =>
-                  bot.onActivate
-                    ? bot.onActivate(event.metaKey || event.ctrlKey)
-                    : onSelect(bot.key)
-                }
-                onContextMenu={(event) => {
-                  event.preventDefault()
-                  onItemMenu({ item: bot, x: event.clientX, y: event.clientY })
+              <BotPinPreview
+                bot={bot}
+                open={!dragged && openPreview === bot.key}
+                onOpenChange={(open) => {
+                  if (open && pressed.current === bot.key) return
+                  setOpenPreview((current) =>
+                    open && !dragged ? bot.key : current === bot.key ? null : current,
+                  )
                 }}
-                onDragStart={(event) => {
-                  event.dataTransfer.effectAllowed = 'copyMove'
-                  event.dataTransfer.setData(BOT_PIN_DRAG_TYPE, bot.key)
-                  const sessionId = bot.key.replace('agent-session:', '')
+                trigger={
+                  <button
+                    data-bot-pin-key={bot.key}
+                    draggable
+                    aria-label={bot.label}
+                    onPointerDown={() => {
+                      pressed.current = bot.key
+                      setOpenPreview(null)
+                    }}
+                    onPointerLeave={() => {
+                      pressed.current = null
+                    }}
+                    onFocus={(event) => {
+                      if (!dragged && event.currentTarget.matches(':focus-visible'))
+                        setOpenPreview(bot.key)
+                    }}
+                    onKeyDown={(event) => {
+                      if (event.key === 'Escape') setOpenPreview(null)
+                    }}
+                    aria-description={
+                      (bot.dot ?? undefined) &&
+                      (bot.dot === 'waiting' ? t('Needs your input') : t('Unread reply'))
+                    }
+                    onClick={(event) => {
+                      setOpenPreview(null)
+                      if (bot.onActivate) bot.onActivate(event.metaKey || event.ctrlKey)
+                      else onSelect(bot.key)
+                    }}
+                    onContextMenu={(event) => {
+                      setOpenPreview(null)
+                      event.preventDefault()
+                      onItemMenu({ item: bot, x: event.clientX, y: event.clientY })
+                    }}
+                    onDragStart={(event) => {
+                      setOpenPreview(null)
+                      event.dataTransfer.effectAllowed = 'copyMove'
+                      event.dataTransfer.setData(BOT_PIN_DRAG_TYPE, bot.key)
+                      const sessionId = bot.key.replace('agent-session:', '')
 
-                  event.dataTransfer.setData(
-                    SESSION_DRAG_TYPE,
-                    JSON.stringify({ sessionId, teamId }),
-                  )
-                  setRowDragImage(
-                    event,
-                    event.currentTarget.parentElement ?? event.currentTarget,
-                    bot.label,
-                  )
-                }}
-                style={{ height: cellHeight, paddingTop: LANE }}
-                className={clsx(
-                  'flex w-full flex-col items-center justify-start gap-0.5 rounded-xl pb-1 hover:bg-state-hover focus-visible:outline focus-visible:outline-line-focus',
-                  bot.active && 'bg-state-selected',
-                )}
-              >
-                <span className="relative">
-                  <BotPinFace item={bot} size={faceSize} />
-                  {bot.trailing && <span className="absolute -right-1 top-0">{bot.trailing}</span>}
-                  {typingCorner(bot) && (
-                    <span data-pin-typing className="absolute -right-5 -top-2">
-                      <TypingPreview className="rounded-full border border-line-control bg-surface-raised px-1 py-[3px] shadow-sm" />
+                      event.dataTransfer.setData(
+                        SESSION_DRAG_TYPE,
+                        JSON.stringify({ sessionId, teamId }),
+                      )
+                      setRowDragImage(
+                        event,
+                        event.currentTarget.parentElement ?? event.currentTarget,
+                        bot.label,
+                      )
+                    }}
+                    style={{ height: cellHeight, paddingTop: LANE }}
+                    className={clsx(
+                      'flex w-full flex-col items-center justify-start gap-0.5 rounded-xl pb-1 hover:bg-state-hover focus-visible:outline focus-visible:outline-line-focus',
+                      bot.active && 'bg-state-selected',
+                    )}
+                  >
+                    <span className="relative">
+                      <BotPinFace item={bot} size={faceSize} />
+                      {bot.trailing && (
+                        <span className="absolute -right-1 top-0">{bot.trailing}</span>
+                      )}
+                      {typingCorner(bot) && (
+                        <span data-pin-typing className="absolute -right-5 -top-2">
+                          <TypingPreview className="rounded-full border border-line-control bg-surface-raised px-1 py-[3px] shadow-sm" />
+                        </span>
+                      )}
                     </span>
-                  )}
-                </span>
-                {bubbled(bot) && !typingCorner(bot) && (
-                  <PinBubble
-                    bot={bot}
-                    span={bubbleSpan(faces, i, columns, cellWidth)}
-                    cellWidth={cellWidth}
-                  />
-                )}
-                <span className="line-clamp-1 w-full shrink-0 break-words px-1 text-center text-[11px] leading-[14px] text-secondary">
-                  {bot.label}
-                </span>
-              </button>
+                    {bubbled(bot) && !typingCorner(bot) && (
+                      <PinBubble
+                        bot={bot}
+                        span={bubbleSpan(faces, i, columns, cellWidth)}
+                        cellWidth={cellWidth}
+                      />
+                    )}
+                    <span className="line-clamp-1 w-full shrink-0 break-words px-1 text-center text-[11px] leading-[14px] text-secondary">
+                      {bot.label}
+                    </span>
+                  </button>
+                }
+              />
             </div>
           ))}
         </div>
