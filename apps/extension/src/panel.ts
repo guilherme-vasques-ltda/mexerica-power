@@ -75,6 +75,14 @@ type PendingAttachment = {
   previewUrl?: string
 }
 
+/** A message that never left for the server; `key` is the chat it was written in. */
+type UnsentMessage = {
+  key: string
+  text: string
+  page: PageRead | null
+  files: PendingAttachment[]
+}
+
 type ActiveRunContext = {
   token: string
   teamId: string
@@ -121,6 +129,8 @@ let workingLabel = ''
 
 let attachedPage: PageRead | null = null
 let attachedFiles: PendingAttachment[] = []
+/** Kept until their own chat is open again: they belong to one account, team and conversation. */
+let unsentMessages: UnsentMessage[] = []
 let annotating = false
 const frameworkByPin = new Map<number, FrameworkInfo>()
 let recorder: VoiceRecorder | null = null
@@ -582,6 +592,10 @@ async function init(): Promise<void> {
   setLocale(settings.language)
   applyTheme(settings.theme)
   auth = await loadAuth()
+  // The panel starts empty for each sign-in.
+  unsentMessages = []
+  attachedPage = null
+  attachedFiles = []
 
   if (!auth) {
     bridge.stop()
@@ -674,6 +688,7 @@ function startFreshConversationState(): void {
   downloadGroups = []
   loadedServerApprovals = []
   selectedModelValue = ''
+  returnUnsentMessages()
 }
 
 async function openExistingConversation(sessionId: string, teamId: string): Promise<boolean> {
@@ -695,6 +710,7 @@ async function openExistingConversation(sessionId: string, teamId: string): Prom
   }
 
   messages = loaded?.messages ?? []
+  returnUnsentMessages()
   downloadGroups = downloads
   conversationLockedRuntimeId = loaded?.runtimeId ?? ''
   if (loaded?.approvalCards?.length) {
@@ -1446,7 +1462,31 @@ function bindShellEvents(): void {
     ev.preventDefault()
     if (action === 'send') void handleSendOrStop()
   })
-  sendBtn.addEventListener('click', () => void handleSendOrStop())
+  sendBtn.addEventListener('click', (ev) => {
+    // The second click of a double click on Stop must not send what the first one gave back.
+    if (ev.detail > 1 && !activeRun) return
+    void handleSendOrStop()
+  })
+}
+
+/** Every new chat shares one key: one that was never sent cannot be opened again. */
+function unsentKey(): string {
+  return `${activeTeamId}:${isExistingConversation ? activeSessionId : 'new'}`
+}
+
+/** Puts back what the open chat could not send, ahead of anything written since. */
+function returnUnsentMessages(): void {
+  const input = document.getElementById('composer-input') as HTMLTextAreaElement | null
+  const key = unsentKey()
+  const returned = unsentMessages.filter((m) => m.key === key)
+
+  if (!input || returned.length === 0) return
+  unsentMessages = unsentMessages.filter((m) => m.key !== key)
+  input.value = [...returned.map((m) => m.text), input.value].filter(Boolean).join('\n\n')
+  attachedPage ??= returned.find((m) => m.page)?.page ?? null
+  attachedFiles = [...returned.flatMap((m) => m.files), ...attachedFiles]
+  syncAttachmentTags()
+  renderComposerTray()
 }
 
 function syncAttachmentTags(): void {
@@ -1983,6 +2023,16 @@ async function handleSendOrStop(
     activeSessionId === turnSessionId
 
   let committedUserMsg: ChatMessage | null = null
+  const turnClient = client
+  const turnKey = unsentKey()
+  let posted = false
+  const giveBack = () => {
+    if (client !== turnClient) return
+    messages = messages.filter((m) => m.id !== committedUserMsg?.id)
+    if (overrideText !== undefined) return
+    unsentMessages.push({ key: turnKey, text: userText, page: capturedPage, files: capturedFiles })
+    returnUnsentMessages()
+  }
   let acceptedNotified = false
   const notifyAccepted = async () => {
     if (acceptedNotified) return
@@ -1998,8 +2048,8 @@ async function handleSendOrStop(
         turnTeamId,
         capturedFiles,
         capturedPage?.annotations?.length ? 'Anotações de tela' : undefined,
+        runCtx.abort.signal,
       )
-      if (!isCurrentRun()) return
       runCtx.statusNotice = ''
     }
 
@@ -2036,6 +2086,9 @@ async function handleSendOrStop(
       pageTitle: tab?.title,
     })
 
+    if (!isCurrentRun()) runCtx.abort.abort()
+    runCtx.abort.signal.throwIfAborted()
+    posted = true
     const wireTail = [toChatWireMessage(userMsg)]
     let sendResult: { status: 'streamed' } | { status: 'queued'; streamId: string }
 
@@ -2088,26 +2141,14 @@ async function handleSendOrStop(
     if (!isCurrentRun()) return
     await finalizeCompletedRun(runCtx)
   } catch (err) {
+    // Once posted, a stopped message may be on the server: only a failed POST gives it back, below.
+    if (!posted) giveBack()
     if (!isCurrentRun()) return
     if (!runCtx.abort.signal.aborted) {
       const msg = err instanceof Error ? err.message : String(err)
 
-      // Restore draft/attachments on ANY pre-confirmation failure (including attachment upload errors).
-      if (runCtx.state.receivedFrames === 0) {
-        if (committedUserMsg) {
-          messages = messages.filter((m) => m.id !== committedUserMsg!.id)
-        }
-        if (overrideText === undefined) {
-          if (!input.value) input.value = userText
-          if (!attachedPage && capturedPage) attachedPage = capturedPage
-          if (attachedFiles.length === 0 && capturedFiles.length > 0) {
-            attachedFiles = capturedFiles
-          }
-          renderComposerTray()
-        }
-      } else {
-        await reconcileConversation(turnTeamId, turnSessionId)
-      }
+      if (runCtx.state.receivedFrames > 0) await reconcileConversation(turnTeamId, turnSessionId)
+      else if (posted) giveBack()
       errorBanner = msg
       updateErrorBanner()
     }
