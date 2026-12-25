@@ -21,7 +21,7 @@ unzip -q "$work/rustfs.zip" -d "$work/rustfs"
 export RUSTFS="$(find "$work/rustfs" -type f -name rustfs | head -1)"
 chmod +x "$RUSTFS"
 brew install --quiet --cask blackhole-2ch
-brew install --quiet switchaudio-osx
+brew install --quiet switchaudio-osx go
 sudo killall coreaudiod || true
 sleep 3
 SwitchAudioSource -t input -s 'BlackHole 2ch'
