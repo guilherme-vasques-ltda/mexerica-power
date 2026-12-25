@@ -165,7 +165,7 @@ struct MexericaPeopleView: View {
                     .font(.body.weight(.semibold))
                     .foregroundStyle(Theme.heading)
                     .lineLimit(1)
-                let subtitle = [person.relation, person.log.first?.text ?? person.contact ?? ""]
+                let subtitle = [person.relation, person.log.last?.text ?? person.contact ?? ""]
                     .filter { !$0.isEmpty }
                     .joined(separator: " · ")
                 if !subtitle.isEmpty {
@@ -296,7 +296,7 @@ private struct MexericaPersonDetailView: View {
                                     .font(.footnote)
                                     .foregroundStyle(Theme.muted)
                             } else {
-                                ForEach(person.log) { entry in
+                                ForEach(person.log.reversed()) { entry in
                                     VStack(alignment: .leading, spacing: 4) {
                                         Text(verbatim: entry.text)
                                             .font(.subheadline)

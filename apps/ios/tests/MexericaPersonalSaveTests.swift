@@ -69,6 +69,7 @@ struct MexericaPersonalSaveTests {
     static func main() async {
         await notes()
         await people()
+        await history()
         print("MexericaPersonalSaveTests passed")
     }
 
@@ -163,5 +164,19 @@ struct MexericaPersonalSaveTests {
         Server.put(rev: 8, empty.merging(["notes": "ABC", "relation": "Client"]) { $1 })
         guard case .conflict = await save("ABCD", ana) else { return check(false, "a change elsewhere to another field is a conflict") }
         check(Server.writes == sent, "a change elsewhere to another field is a conflict")
+    }
+
+    /// The server, the computer and the Bots keep the newest line last, and drop from the start past 30.
+    static func history() async {
+        func line(_ n: Int) -> [String: Any] { ["id": "l\(n)", "at": "2026-12-01T10:00:00Z", "text": "\(n)"] }
+        func texts() -> [String] { (Server.row!["log"] as! [[String: Any]]).map { $0["text"] as! String } }
+        func add(over log: [[String: Any]]) async -> MexericaPeopleStore.WriteOutcome {
+            Server.reset(["name": "Ana", "relation": "", "notes": "", "contact": "", "dates": [Any](), "routines": [Any](), "log": log])
+            let store = MexericaPeopleStore(token: "t", teamId: "t", userId: "u")
+            await store.load()
+            return await store.addHistoryEntry(to: store.person(id: "x")!, draft: MexericaHistoryDraft(text: "new"))
+        }
+        check(await add(over: [line(1), line(2)]) == .saved && texts() == ["1", "2", "new"], "a history line goes after the ones there")
+        check(await add(over: (1...30).map(line)) == .saved && texts() == (2...30).map(String.init) + ["new"], "past 30 lines the oldest goes")
     }
 }
