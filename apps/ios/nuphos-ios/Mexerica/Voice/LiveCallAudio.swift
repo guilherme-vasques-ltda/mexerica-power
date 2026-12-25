@@ -127,6 +127,17 @@ nonisolated final class LiveCallAudio: @unchecked Sendable {
         }
     }
 
+    /// The car may have moved the sound between `prepare` and `start`: the route is waited for again only then.
+    @MainActor
+    func recheckCarRoute() async throws {
+        try checkCarAudio()
+        guard let expectedCarRoute, expectedCarRoute != Self.hardwareRoute() else { return }
+        let needsCarInput = AVAudioSession.sharedInstance().availableInputs?.contains { $0.portType == .carAudio } == true
+        self.expectedCarRoute = try await waitForCarRoute(until: .now + .seconds(4)) {
+            $0.canStart(car: .carAudio, requiresCarInput: needsCarInput)
+        }
+    }
+
     private func checkCarAudio() throws {
         try Task.checkCancellation()
         if lock.withLock({ invalidated }) { throw invalidationFailure }

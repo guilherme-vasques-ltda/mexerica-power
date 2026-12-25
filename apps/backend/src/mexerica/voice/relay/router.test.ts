@@ -122,7 +122,26 @@ describe('the GPT-Live router', () => {
     const said = await forProvider('talvez, não sei', 'request')
 
     expect(await route({ said: [said], card: null })).toBeNull()
-    expect(api.requests).toHaveLength(1)
+    expect(api.requests.map(({ body }) => body.reasoning)).toEqual([
+      { effort: 'none' },
+      { effort: 'low' },
+    ])
+  })
+
+  test('a request for the Bot is taken from the quick answer; any other action is decided with reasoning', async () => {
+    const said = [await forProvider('roda os testes', 'request')]
+    const efforts = async (name: string, card: string | null = null) => {
+      const api = fakeOpenAI(completed(call(name, {})))
+
+      expect((await openAIRouter(KEY, api.fetcher)({ said, card }))?.name as string).toBe(name)
+
+      return api.requests.map(({ body }) => (body.reasoning as { effort: string }).effort)
+    }
+
+    expect(await efforts('send_to_bot')).toEqual(['none'])
+    expect(await efforts('end_call')).toEqual(['none', 'low'])
+    expect(await efforts('bot_status')).toEqual(['none', 'low'])
+    expect(await efforts('send_to_bot', 'card-1')).toEqual(['low'])
   })
 
   test('an HTTP error is a code, never the response body or the key', async () => {
