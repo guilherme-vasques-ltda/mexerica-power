@@ -16,8 +16,10 @@ final class ProvaFaixaVozUITests: XCTestCase {
         app.launchArguments = ["-AppleLanguages", "(pt-BR)", "-AppleLocale", "pt_BR", "-previewUserName", "Ana Souza", "-preview-home", "-preview-no-push",
                                "-no-animations", "-preview-live-call", "-UIPreferredContentSizeCategoryName", size, "-AppleInterfaceStyle", "Light",
                                "-open-links", "https://web.mexerica.app/teams/64b5f1c2e4b0a1d2c3e4f5a6/agent/chat-financeiro"]
-        app.launchEnvironment = ["NUPHOS_PREVIEW_RESPONSES": URL(filePath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
-            .appending(path: "tests/fixtures/mexerica-home-responses.json").path]
+        let file = URL.temporaryDirectory.appending(path: "faixa-\(UUID()).json")
+        try fixture().write(to: file)
+        defer { try? FileManager.default.removeItem(at: file) }
+        app.launchEnvironment = ["NUPHOS_PREVIEW_RESPONSES": file.path]
         app.launch()
         let call = app.buttons["Ligar para o Bot"].firstMatch
         let found = call.waitForExistence(timeout: 40)
@@ -35,5 +37,23 @@ final class ProvaFaixaVozUITests: XCTestCase {
         XCTAssertTrue(end.isHittable, "Hang up cannot be tapped")
         XCTAssertTrue(screen.contains(end.frame), "Hang up leaves the screen")
         XCTAssertGreaterThanOrEqual(end.frame.height, 44)
+    }
+
+    /// The Financeiro chat as the Bot's own, so it can be called.
+    private func fixture() throws -> Data {
+        let source = URL(filePath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .appending(path: "tests/fixtures/mexerica-home-responses.json")
+        var all = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(contentsOf: source)) as? [String: Any])
+        var chat = try XCTUnwrap(all["GET /agent/conversations/chat-financeiro"] as? [String: Any])
+        var chatBody = try XCTUnwrap(chat["body"] as? [String: Any])
+        chatBody["botId"] = "financeiro"
+        chat["body"] = chatBody
+        all["GET /agent/conversations/chat-financeiro"] = chat
+        var own = try XCTUnwrap(all["GET /agent/conversations/t3"] as? [String: Any])
+        var bot = try XCTUnwrap(own["body"] as? [String: Any])
+        bot["sessionId"] = "financeiro"; bot["title"] = "Financeiro"; bot["avatar"] = "tesourango"; bot["messages"] = [Any]()
+        own["body"] = bot
+        all["GET /agent/conversations/financeiro"] = own
+        return try JSONSerialization.data(withJSONObject: all)
     }
 }
