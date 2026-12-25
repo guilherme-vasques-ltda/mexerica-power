@@ -114,7 +114,7 @@ function desktop(front: Surface | null = null) {
   }
 }
 
-/** Says one sentence with the button held, or after the wake word. */
+/** Says one sentence holding the button and letting go, or after the wake word. */
 async function speak(text: string, wake: boolean) {
   const { hooks, opened } = desktop()
   const listeners = new Set<(event: AsrEvent) => void>()
@@ -133,7 +133,7 @@ async function speak(text: string, wake: boolean) {
 
       return true
     },
-    stop: async () => {},
+    stop: async () => say({ type: 'final', text }),
     cancel: () => {},
   }
   const voice = createPanelVoice({
@@ -157,7 +157,8 @@ async function speak(text: string, wake: boolean) {
   if (wake) voice.refresh()
   else voice.request('startVoice')
   await settle()
-  say({ type: 'final', text: wake ? `Skyberga, ${text}` : text })
+  if (wake) say({ type: 'final', text: `Skyberga, ${text}` })
+  else voice.request('stopVoice')
   await settle()
   voice.dispose()
 
@@ -228,15 +229,11 @@ test('spoken: opens the same things, with the button and with the wake word', as
 
 test('spoken: the rest is kept whole, with no "not found" notice', async () => {
   for (const text of forTheModel) {
-    const held = await speak(text, false)
+    for (const wake of [false, true]) {
+      const { sent, written, opened, notices } = await speak(text, wake)
 
-    assert.deepEqual([held.written, held.sent, held.opened, held.notices], [[text], [], [], []])
-    const called = await speak(text, true)
-
-    assert.deepEqual(
-      [called.sent, called.written, called.opened, called.notices],
-      [[text], [], [], []],
-    )
+      assert.deepEqual([sent, written, opened, notices], [[text], [], [], []])
+    }
   }
 })
 

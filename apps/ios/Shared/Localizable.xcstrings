@@ -69110,6 +69110,130 @@
         }
       }
     },
+    "Compacting the conversation…" : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "কথোপকথন সংক্ষিপ্ত হচ্ছে…"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unterhaltung wird komprimiert…"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Compactando la conversación…"
+          }
+        },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Compactando la conversación…"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Compactage de la conversation…"
+          }
+        },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oñemombyky hína ñemongeta…"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "बातचीत संक्षिप्त हो रही है…"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Meringkas percakapan…"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Compattazione della conversazione…"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "会話を圧縮しています…"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "대화를 압축하는 중…"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kompaktowanie rozmowy…"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Compactando a conversa…"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A compactar a conversa…"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Беседа сжимается…"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "กำลังย่อการสนทนา…"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Розмова стискається…"
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "گفتگو مختصر ہو رہی ہے…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在压缩对话…"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在壓縮對話…"
+          }
+        }
+      }
+    },
     "Company sign-in (SSO)" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -78332,6 +78456,130 @@
         }
       }
     },
+    "Conversation compacted. Your messages are unchanged." : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "কথোপকথন সংক্ষিপ্ত হয়েছে। আপনার বার্তা বদলায়নি।"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unterhaltung komprimiert. Deine Nachrichten sind unverändert."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conversación compactada. Tus mensajes no cambiaron."
+          }
+        },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conversación compactada. Tus mensajes no cambiaron."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conversation compactée. Vos messages sont inchangés."
+          }
+        },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oñemombykýma ñemongeta. Ne marandu noñemoambuéi."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "बातचीत संक्षिप्त हो गई। आपके संदेश नहीं बदले।"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Percakapan diringkas. Pesan Anda tidak berubah."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conversazione compattata. I tuoi messaggi non sono cambiati."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "会話を圧縮しました。メッセージは変わっていません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "대화를 압축했습니다. 메시지는 그대로입니다."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rozmowa skompaktowana. Twoje wiadomości się nie zmieniły."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conversa compactada. Suas mensagens não mudaram."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conversa compactada. As suas mensagens não mudaram."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Беседа сжата. Ваши сообщения не изменились."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ย่อการสนทนาแล้ว ข้อความของคุณไม่เปลี่ยนแปลง"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Розмову стиснуто. Ваші повідомлення не змінилися."
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "گفتگو مختصر ہو گئی۔ آپ کے پیغامات نہیں بدلے۔"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "对话已压缩。你的消息没有变化。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "對話已壓縮。你的訊息沒有變更。"
+          }
+        }
+      }
+    },
     "Conversations" : {
       "localizations" : {
         "bn" : {
@@ -79823,6 +80071,130 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "目前無法檢查此外掛，請稍後再試。"
+          }
+        }
+      }
+    },
+    "Could not compact the conversation. Try again." : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "কথোপকথন সংক্ষিপ্ত করা যায়নি। আবার চেষ্টা করুন।"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Unterhaltung konnte nicht komprimiert werden. Versuche es erneut."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudo compactar la conversación. Inténtalo de nuevo."
+          }
+        },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudo compactar la conversación. Intentalo de nuevo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossible de compacter la conversation. Réessayez."
+          }
+        },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ndaikatúi oñemombyky ñemongeta. Eha'ã jey."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "बातचीत संक्षिप्त नहीं हो सकी। फिर कोशिश करें।"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Percakapan tidak dapat diringkas. Coba lagi."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossibile compattare la conversazione. Riprova."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "会話を圧縮できませんでした。もう一度お試しください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "대화를 압축하지 못했습니다. 다시 시도하세요."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nie udało się skompaktować rozmowy. Spróbuj ponownie."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Não foi possível compactar a conversa. Tente de novo."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Não foi possível compactar a conversa. Tente novamente."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не удалось сжать беседу. Повторите попытку."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ย่อการสนทนาไม่ได้ ลองอีกครั้ง"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не вдалося стиснути розмову. Спробуйте ще раз."
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "گفتگو مختصر نہیں ہو سکی۔ دوبارہ کوشش کریں۔"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法压缩对话。请重试。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無法壓縮對話。請再試一次。"
           }
         }
       }
@@ -85427,6 +85799,130 @@
         }
       }
     },
+    "In incognito every message starts fresh, so there is nothing to compact." : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ইনকগনিটোতে প্রতিটি বার্তা নতুন করে শুরু হয়, তাই সংক্ষিপ্ত করার কিছু নেই।"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Im Inkognito-Modus beginnt jede Nachricht neu, daher gibt es nichts zu komprimieren."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En incógnito cada mensaje empieza de cero, así que no hay nada que compactar."
+          }
+        },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En incógnito cada mensaje empieza de cero, así que no hay nada que compactar."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En navigation privée, chaque message repart de zéro : il n'y a rien à compacter."
+          }
+        },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ñemihápe opa marandu oñepyrũ jey, upévare ndaipóri mba'e oñemombyky haguã."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "गुप्त मोड में हर संदेश नए सिरे से शुरू होता है, इसलिए संक्षिप्त करने के लिए कुछ नहीं है।"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dalam mode penyamaran setiap pesan dimulai dari awal, jadi tidak ada yang perlu diringkas."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In incognito ogni messaggio riparte da zero, quindi non c'è nulla da compattare."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "シークレットではメッセージごとに新しく始まるため、圧縮するものはありません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "시크릿에서는 메시지마다 새로 시작하므로 압축할 내용이 없습니다."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "W trybie incognito każda wiadomość zaczyna od nowa, więc nie ma czego kompaktować."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No incógnito cada mensagem começa do zero, então não há nada para compactar."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No modo incógnito cada mensagem começa do zero, por isso não há nada para compactar."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "В режиме инкогнито каждое сообщение начинается с нуля, поэтому сжимать нечего."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ในโหมดไม่ระบุตัวตน ทุกข้อความเริ่มต้นใหม่ จึงไม่มีอะไรให้ย่อ"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "В режимі інкогніто кожне повідомлення починається з нуля, тому стискати нічого."
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "پوشیدہ موڈ میں ہر پیغام نئے سرے سے شروع ہوتا ہے، اس لیے مختصر کرنے کے لیے کچھ نہیں۔"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在无痕模式中，每条消息都重新开始，因此没有可压缩的内容。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在無痕模式中，每則訊息都重新開始，因此沒有可壓縮的內容。"
+          }
+        }
+      }
+    },
     "Keep daily" : {
       "localizations" : {
         "bn" : {
@@ -86167,6 +86663,130 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "不需要"
+          }
+        }
+      }
+    },
+    "Nothing changed. The conversation was not compacted." : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "কিছুই বদলায়নি। কথোপকথন সংক্ষিপ্ত করা হয়নি।"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nichts wurde geändert. Die Unterhaltung wurde nicht komprimiert."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nada cambió. La conversación no se compactó."
+          }
+        },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nada cambió. La conversación no se compactó."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rien n'a changé. La conversation n'a pas été compactée."
+          }
+        },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mba'eve noñemoambuéi. Noñemombykýi ñemongeta."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "कुछ नहीं बदला। बातचीत संक्षिप्त नहीं की गई।"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tidak ada yang berubah. Percakapan tidak diringkas."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Non è cambiato nulla. La conversazione non è stata compattata."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "何も変わっていません。会話は圧縮されませんでした。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "바뀐 것이 없습니다. 대화를 압축하지 않았습니다."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nic się nie zmieniło. Rozmowa nie została skompaktowana."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nada mudou. A conversa não foi compactada."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nada mudou. A conversa não foi compactada."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ничего не изменилось. Беседа не сжата."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ไม่มีอะไรเปลี่ยนแปลง การสนทนาไม่ได้ถูกย่อ"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Нічого не змінилося. Розмову не стиснуто."
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "کچھ نہیں بدلا۔ گفتگو مختصر نہیں کی گئی۔"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没有任何变化。对话未压缩。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "沒有任何變更。對話未壓縮。"
           }
         }
       }
@@ -111325,6 +111945,130 @@
         }
       }
     },
+    "No AI answers in this chat." : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "এই চ্যাটে কোনো AI উত্তর দেয় না।"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In diesem Chat antwortet keine KI."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ninguna IA responde en este chat."
+          }
+        },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ninguna IA responde en este chat."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucune IA ne répond dans ce chat."
+          }
+        },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mavave IA nombohováii ko ñemongetápe."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "इस चैट में कोई AI जवाब नहीं देता।"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tidak ada AI yang menjawab di chat ini."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nessuna IA risponde in questa chat."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このチャットで応答するAIはありません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 채팅에는 응답하는 AI가 없습니다."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "W tym czacie nie odpowiada żadna AI."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nenhuma IA responde neste chat."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nenhuma IA responde neste chat."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "В этом чате не отвечает ни один ИИ."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ไม่มี AI ตอบในแชทนี้"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "У цьому чаті не відповідає жоден ШІ."
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "اس چیٹ میں کوئی AI جواب نہیں دیتا۔"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此聊天中没有 AI 回复。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此聊天中沒有 AI 回覆。"
+          }
+        }
+      }
+    },
     "No compatible apps." : {
       "localizations" : {
         "bn" : {
@@ -112065,6 +112809,130 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "官方"
+          }
+        }
+      }
+    },
+    "Only the owner can compact this conversation." : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "শুধু মালিক এই কথোপকথন সংক্ষিপ্ত করতে পারেন।"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nur der Besitzer kann diese Unterhaltung komprimieren."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Solo el dueño puede compactar esta conversación."
+          }
+        },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Solo el dueño puede compactar esta conversación."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seul le propriétaire peut compacter cette conversation."
+          }
+        },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ijára añoite ikatu omombyky ko ñemongeta."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "केवल मालिक इस बातचीत को संक्षिप्त कर सकता है।"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hanya pemilik yang dapat meringkas percakapan ini."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Solo il proprietario può compattare questa conversazione."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "この会話を圧縮できるのは所有者だけです。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "소유자만 이 대화를 압축할 수 있습니다."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tylko właściciel może skompaktować tę rozmowę."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Só o dono pode compactar esta conversa."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Só o proprietário pode compactar esta conversa."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сжать эту беседу может только владелец."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เฉพาะเจ้าของเท่านั้นที่ย่อการสนทนานี้ได้"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Стиснути цю розмову може лише власник."
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "صرف مالک اس گفتگو کو مختصر کر سکتا ہے۔"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "只有所有者可以压缩此对话。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "只有擁有者可以壓縮此對話。"
           }
         }
       }
@@ -121908,6 +122776,130 @@
         }
       }
     },
+    "Start a new AI session?" : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AI-এর নতুন সেশন শুরু করবেন?"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neue KI-Sitzung beginnen?"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Iniciar una sesión nueva de la IA?"
+          }
+        },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Iniciar una sesión nueva de la IA?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouvrir une nouvelle session de l'IA ?"
+          }
+        },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Oñepyrũ IA rembiapo pyahu?"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AI का नया सत्र शुरू करें?"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mulai sesi AI baru?"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Iniziare una nuova sessione dell'IA?"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AIの新しいセッションを始めますか？"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "새 AI 세션을 시작할까요?"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rozpocząć nową sesję AI?"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Começar uma sessão nova da IA?"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Iniciar uma sessão nova da IA?"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Начать новую сессию ИИ?"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เริ่มเซสชัน AI ใหม่ไหม"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Почати новий сеанс ШІ?"
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AI کا نیا سیشن شروع کریں؟"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "开始新的 AI 会话？"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "要開始新的 AI 工作階段嗎？"
+          }
+        }
+      }
+    },
     "Speaking pace" : {
       "localizations" : {
         "bn" : {
@@ -122152,6 +123144,130 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "主動開啟對話"
+          }
+        }
+      }
+    },
+    "Start new session" : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "নতুন সেশন শুরু করুন"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neue Sitzung beginnen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Iniciar sesión nueva"
+          }
+        },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Iniciar sesión nueva"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouvrir une nouvelle session"
+          }
+        },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oñepyrũ tembiapo pyahu"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "नया सत्र शुरू करें"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mulai sesi baru"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inizia nuova sessione"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新しいセッションを始める"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "새 세션 시작"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rozpocznij nową sesję"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Começar sessão nova"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Iniciar sessão nova"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Начать новую сессию"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เริ่มเซสชันใหม่"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Почати новий сеанс"
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "نیا سیشن شروع کریں"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "开始新会话"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "開始新的工作階段"
           }
         }
       }
@@ -125396,6 +126512,130 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "第三方"
+          }
+        }
+      }
+    },
+    "Mexerica found no way to compact this AI. A new session restarts its context with only the recent messages. Your messages stay in the chat, but the AI loses the older details, and this cannot be undone." : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mexerica এই AI সংক্ষিপ্ত করার উপায় খুঁজে পায়নি। নতুন সেশন শুধু সাম্প্রতিক বার্তা দিয়ে এর প্রসঙ্গ আবার শুরু করে। আপনার বার্তা চ্যাটে থাকে, কিন্তু AI পুরোনো বিবরণ হারায়, আর এটি ফেরানো যায় না।"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mexerica hat keinen Weg gefunden, diese KI zu komprimieren. Eine neue Sitzung setzt ihren Kontext zurück und behält nur die letzten Nachrichten. Deine Nachrichten bleiben im Chat, aber die KI verliert ältere Details, und das lässt sich nicht rückgängig machen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mexerica no encontró cómo compactar esta IA. Una sesión nueva reinicia su contexto solo con los mensajes recientes. Tus mensajes siguen en el chat, pero la IA pierde los detalles más antiguos, y esto no se puede deshacer."
+          }
+        },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mexerica no encontró cómo compactar esta IA. Una sesión nueva reinicia su contexto solo con los mensajes recientes. Tus mensajes siguen en el chat, pero la IA pierde los detalles más antiguos, y esto no se puede deshacer."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mexerica n'a pas trouvé comment compacter cette IA. Une nouvelle session réinitialise son contexte avec les seuls messages récents. Vos messages restent dans le chat, mais l'IA perd les détails plus anciens, et cette action est irréversible."
+          }
+        },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mexerica ndojuhúi mba'éichapa omombykýta ko IA. Tembiapo pyahu omoñepyrũ jey icontexto umi marandu ipyahuvéva ndive añoite. Ne marandukuéra opyta chat-pe, ha katu IA operde umi mba'e itujavéva, ha péva ndaikatúi ojedesatina."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mexerica को इस AI को संक्षिप्त करने का तरीका नहीं मिला। नया सत्र इसका संदर्भ केवल हाल के संदेशों से फिर शुरू करता है। आपके संदेश चैट में रहते हैं, लेकिन AI पुराने विवरण खो देता है, और इसे वापस नहीं किया जा सकता।"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mexerica tidak menemukan cara meringkas AI ini. Sesi baru memulai ulang konteksnya hanya dengan pesan terbaru. Pesan Anda tetap ada di chat, tetapi AI kehilangan detail lama, dan ini tidak bisa dibatalkan."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mexerica non ha trovato come compattare questa IA. Una nuova sessione riavvia il suo contesto solo con i messaggi recenti. I tuoi messaggi restano nella chat, ma l'IA perde i dettagli più vecchi e l'operazione non può essere annullata."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "MexericaはこのAIを圧縮する方法を見つけられませんでした。新しいセッションでは、最近のメッセージだけでコンテキストが最初からになります。メッセージはチャットに残りますが、AIは古い詳細を失い、元に戻すことはできません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mexerica가 이 AI를 압축할 방법을 찾지 못했습니다. 새 세션은 최근 메시지만으로 맥락을 다시 시작합니다. 메시지는 채팅에 그대로 남지만 AI는 오래된 세부 내용을 잃으며, 이 작업은 되돌릴 수 없습니다."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mexerica nie znalazła sposobu na kompaktowanie tej AI. Nowa sesja rozpoczyna jej kontekst od nowa, tylko z ostatnimi wiadomościami. Twoje wiadomości zostają na czacie, ale AI traci starsze szczegóły i nie można tego cofnąć."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O Mexerica não encontrou como compactar esta IA. Uma sessão nova reinicia o contexto dela só com as mensagens recentes. Suas mensagens continuam no chat, mas a IA perde os detalhes mais antigos, e isso não pode ser desfeito."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O Mexerica não encontrou como compactar esta IA. Uma sessão nova reinicia o contexto dela só com as mensagens recentes. As suas mensagens continuam no chat, mas a IA perde os detalhes mais antigos, e isto não pode ser anulado."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mexerica не нашла способа сжать беседу этого ИИ. Новая сессия начнёт его контекст заново, только с последними сообщениями. Ваши сообщения останутся в чате, но ИИ потеряет более старые детали, и отменить это нельзя."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mexerica ไม่พบวิธีย่อการสนทนาของ AI นี้ เซสชันใหม่จะเริ่มบริบทใหม่ด้วยข้อความล่าสุดเท่านั้น ข้อความของคุณยังอยู่ในแชท แต่ AI จะเสียรายละเอียดเก่าไป และย้อนกลับไม่ได้"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mexerica не знайшла способу стиснути розмову цього ШІ. Новий сеанс почне його контекст заново, лише з останніми повідомленнями. Ваші повідомлення залишаться в чаті, але ШІ втратить старіші подробиці, і скасувати це не можна."
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mexerica کو اس AI کو مختصر کرنے کا طریقہ نہیں ملا۔ نیا سیشن اس کا سیاق صرف حالیہ پیغامات کے ساتھ دوبارہ شروع کرتا ہے۔ آپ کے پیغامات چیٹ میں رہتے ہیں، لیکن AI پرانی تفصیلات کھو دیتا ہے، اور اسے واپس نہیں کیا جا سکتا۔"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mexerica 未找到压缩此 AI 的方法。新会话只用最近的消息重新开始上下文。你的消息会留在聊天中，但 AI 会失去较早的细节，且此操作无法撤销。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mexerica 找不到壓縮此 AI 的方法。新的工作階段只會以最近的訊息重新開始上下文。你的訊息會留在聊天中，但 AI 會失去較早的細節，且此操作無法復原。"
           }
         }
       }
@@ -379134,6 +380374,130 @@
         }
       }
     },
+    "Send /compact alone, without text or files." : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "লেখা বা ফাইল ছাড়া শুধু /compact পাঠান।"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sende /compact allein, ohne Text oder Dateien."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Envía /compact solo, sin texto ni archivos."
+          }
+        },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enviá /compact solo, sin texto ni archivos."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Envoyez /compact seul, sans texte ni fichiers."
+          }
+        },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Emondo /compact ha'eño, jehai ha marandurenda'ỹre."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "/compact अकेला भेजें, बिना टेक्स्ट या फ़ाइलों के।"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kirim /compact saja, tanpa teks atau file."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Invia /compact da solo, senza testo né file."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "/compact は文章やファイルを付けずに単独で送信してください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "텍스트나 파일 없이 /compact만 보내세요."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wyślij samo /compact, bez tekstu i plików."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Envie /compact sozinho, sem texto nem arquivos."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Envie /compact sozinho, sem texto nem ficheiros."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Отправьте /compact отдельно, без текста и файлов."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ส่ง /compact อย่างเดียว โดยไม่มีข้อความหรือไฟล์"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Надішліть /compact окремо, без тексту й файлів."
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "/compact اکیلا بھیجیں، متن یا فائلوں کے بغیر۔"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请单独发送 /compact，不要附带文字或文件。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "請單獨傳送 /compact，不要附上文字或檔案。"
+          }
+        }
+      }
+    },
     "Someone may have seen my old password" : {
       "localizations" : {
         "bn" : {
@@ -379378,6 +380742,254 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "強"
+          }
+        }
+      }
+    },
+    "The AI did not confirm the compaction." : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AI সংক্ষিপ্ত করার বিষয়টি নিশ্চিত করেনি।"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die KI hat die Komprimierung nicht bestätigt."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La IA no confirmó la compactación."
+          }
+        },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La IA no confirmó la compactación."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L'IA n'a pas confirmé le compactage."
+          }
+        },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "IA nomoañetéi oñemombyky hague."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AI ने संक्षिप्त करने की पुष्टि नहीं की।"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AI tidak mengonfirmasi peringkasan."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L'IA non ha confermato la compattazione."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AIは圧縮を確認しませんでした。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AI가 압축을 확인하지 않았습니다."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AI nie potwierdziła kompaktowania."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A IA não confirmou a compactação."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A IA não confirmou a compactação."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ИИ не подтвердил сжатие."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AI ไม่ได้ยืนยันการย่อ"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ШІ не підтвердив стиснення."
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AI نے مختصر کرنے کی تصدیق نہیں کی۔"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AI 未确认压缩。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AI 未確認壓縮。"
+          }
+        }
+      }
+    },
+    "The AI is busy or waiting for you. Try again when it finishes." : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AI ব্যস্ত বা আপনার অপেক্ষায় আছে। শেষ হলে আবার চেষ্টা করুন।"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die KI ist beschäftigt oder wartet auf dich. Versuche es erneut, wenn sie fertig ist."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La IA está ocupada o esperándote. Inténtalo de nuevo cuando termine."
+          }
+        },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La IA está ocupada o esperándote. Intentalo de nuevo cuando termine."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L'IA est occupée ou vous attend. Réessayez quand elle aura terminé."
+          }
+        },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "IA omba'apo hína térã nera'arõ. Eha'ã jey opa vove."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AI व्यस्त है या आपका इंतज़ार कर रहा है। उसके पूरा होने पर फिर कोशिश करें।"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AI sedang sibuk atau menunggu Anda. Coba lagi setelah selesai."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L'IA è occupata o ti sta aspettando. Riprova quando ha finito."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AIは作業中か、あなたの返答を待っています。終わってからもう一度お試しください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AI가 작업 중이거나 답을 기다리고 있습니다. 끝나면 다시 시도하세요."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AI jest zajęta lub czeka na Ciebie. Spróbuj ponownie, gdy skończy."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A IA está ocupada ou esperando você. Tente de novo quando ela terminar."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A IA está ocupada ou à sua espera. Tente novamente quando terminar."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ИИ занят или ждёт вас. Повторите, когда он закончит."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AI กำลังทำงานหรือรอคุณอยู่ ลองอีกครั้งเมื่อเสร็จแล้ว"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ШІ зайнятий або чекає на вас. Спробуйте ще раз, коли він закінчить."
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AI مصروف ہے یا آپ کا انتظار کر رہا ہے۔ اس کے ختم ہونے پر دوبارہ کوشش کریں۔"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AI 正忙或在等你。请在它完成后重试。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AI 正在忙或在等你。請在它完成後再試一次。"
           }
         }
       }
@@ -426015,6 +427627,378 @@
         }
       }
     },
+    "The AI is offline. Try again when it is back." : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AI অফলাইনে আছে। ফিরে এলে আবার চেষ্টা করুন।"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die KI ist offline. Versuche es erneut, wenn sie wieder da ist."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La IA está sin conexión. Inténtalo de nuevo cuando vuelva."
+          }
+        },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La IA está sin conexión. Intentalo de nuevo cuando vuelva."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L'IA est hors ligne. Réessayez à son retour."
+          }
+        },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "IA noñembojoajúi. Eha'ã jey ojevy vove."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AI ऑफ़लाइन है। उसके लौटने पर फिर कोशिश करें।"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AI sedang offline. Coba lagi saat sudah kembali."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L'IA è offline. Riprova quando torna."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AIはオフラインです。復帰したらもう一度お試しください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AI가 오프라인입니다. 돌아오면 다시 시도하세요."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AI jest offline. Spróbuj ponownie, gdy wróci."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A IA está offline. Tente de novo quando ela voltar."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A IA está offline. Tente novamente quando voltar."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ИИ не в сети. Повторите, когда он вернётся."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AI ออฟไลน์อยู่ ลองอีกครั้งเมื่อกลับมา"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ШІ не в мережі. Спробуйте ще раз, коли він повернеться."
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AI آف لائن ہے۔ اس کی واپسی پر دوبارہ کوشش کریں۔"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AI 已离线。请在它恢复后重试。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AI 已離線。請在它恢復後再試一次。"
+          }
+        }
+      }
+    },
+    "There is nothing to compact yet." : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "এখনও সংক্ষিপ্ত করার কিছু নেই।"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Es gibt noch nichts zu komprimieren."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Todavía no hay nada que compactar."
+          }
+        },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Todavía no hay nada que compactar."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il n'y a encore rien à compacter."
+          }
+        },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ndaipóri gueteri mba'e oñemombyky haguã."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "अभी संक्षिप्त करने के लिए कुछ नहीं है।"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Belum ada yang perlu diringkas."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Non c'è ancora nulla da compattare."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "まだ圧縮するものはありません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "아직 압축할 내용이 없습니다."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nie ma jeszcze czego kompaktować."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ainda não há nada para compactar."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ainda não há nada para compactar."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сжимать пока нечего."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ยังไม่มีอะไรให้ย่อ"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Поки що немає чого стискати."
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ابھی مختصر کرنے کے لیے کچھ نہیں ہے۔"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "目前没有可压缩的内容。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "目前沒有可壓縮的內容。"
+          }
+        }
+      }
+    },
+    "Update the server to compact conversations." : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "কথোপকথন সংক্ষিপ্ত করতে সার্ভার আপডেট করুন।"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aktualisiere den Server, um Unterhaltungen zu komprimieren."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Actualiza el servidor para compactar conversaciones."
+          }
+        },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Actualizá el servidor para compactar conversaciones."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mettez le serveur à jour pour compacter les conversations."
+          }
+        },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Embohekopyahu mohendahavusu emombyky haguã ñemongeta."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "बातचीत संक्षिप्त करने के लिए सर्वर अपडेट करें।"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Perbarui server untuk meringkas percakapan."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aggiorna il server per compattare le conversazioni."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "会話を圧縮するにはサーバーを更新してください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "대화를 압축하려면 서버를 업데이트하세요."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zaktualizuj serwer, aby kompaktować rozmowy."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Atualize o servidor para compactar conversas."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Atualize o servidor para compactar conversas."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Обновите сервер, чтобы сжимать беседы."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "อัปเดตเซิร์ฟเวอร์เพื่อย่อการสนทนา"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Оновіть сервер, щоб стискати розмови."
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "گفتگو مختصر کرنے کے لیے سرور اپ ڈیٹ کریں۔"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请更新服务器以压缩对话。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "請更新伺服器以壓縮對話。"
+          }
+        }
+      }
+    },
     "Written by AI to explain the request. It decides nothing: the choice is yours." : {
       "localizations" : {
         "bn" : {
@@ -426631,6 +428615,130 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "可以復原的操作直接執行"
+          }
+        }
+      }
+    },
+    "The AI started a new session with the recent messages. Older details left its memory." : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AI সাম্প্রতিক বার্তা নিয়ে নতুন সেশন শুরু করেছে। পুরোনো বিবরণ এর মেমরি থেকে সরে গেছে।"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die KI hat eine neue Sitzung mit den letzten Nachrichten begonnen. Ältere Details sind nicht mehr in ihrem Gedächtnis."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La IA inició una sesión nueva con los mensajes recientes. Los detalles más antiguos salieron de su memoria."
+          }
+        },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La IA inició una sesión nueva con los mensajes recientes. Los detalles más antiguos salieron de su memoria."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L'IA a ouvert une nouvelle session avec les messages récents. Les détails plus anciens ont quitté sa mémoire."
+          }
+        },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "IA oñepyrũ tembiapo pyahu umi marandu ipyahuvévape. Umi mba'e itujavéva osẽ imandu'agui."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AI ने हाल के संदेशों के साथ नया सत्र शुरू किया। पुराने विवरण इसकी मेमोरी से हट गए।"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AI memulai sesi baru dengan pesan terbaru. Detail lama sudah keluar dari memorinya."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L'IA ha iniziato una nuova sessione con i messaggi recenti. I dettagli più vecchi sono usciti dalla sua memoria."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AIは最近のメッセージで新しいセッションを始めました。古い詳細はAIの記憶から外れています。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AI가 최근 메시지로 새 세션을 시작했습니다. 오래된 세부 내용은 AI의 기억에서 빠졌습니다."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AI rozpoczęła nową sesję z ostatnimi wiadomościami. Starsze szczegóły zniknęły z jej pamięci."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A IA começou uma sessão nova com as mensagens recentes. Os detalhes mais antigos saíram da memória dela."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A IA iniciou uma sessão nova com as mensagens recentes. Os detalhes mais antigos saíram da memória dela."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ИИ начал новую сессию с последними сообщениями. Более старые детали исчезли из его памяти."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AI เริ่มเซสชันใหม่ด้วยข้อความล่าสุดแล้ว รายละเอียดเก่าไม่อยู่ในความจำของ AI แล้ว"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ШІ почав новий сеанс з останніми повідомленнями. Старіші подробиці зникли з його пам'яті."
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AI نے حالیہ پیغامات کے ساتھ نیا سیشن شروع کیا۔ پرانی تفصیلات اس کی یادداشت سے نکل گئیں۔"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AI 已用最近的消息开始了新会话。较早的细节已不在它的记忆中。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AI 已以最近的訊息開始新的工作階段。較早的細節已不在它的記憶中。"
           }
         }
       }

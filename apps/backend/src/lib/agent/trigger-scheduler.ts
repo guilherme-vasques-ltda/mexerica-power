@@ -1,9 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint-disable max-lines -- the origin's file plus the Mexerica changes */
 import { Queue, UnrecoverableError, Worker } from 'bullmq'
 import { ObjectId } from 'mongodb'
 
-import { CRON_TIME_ZONE, spreadWithinMinute } from '@/lib/cron'
 import { AppError } from '@/lib/errors'
 import { serving } from '@/lib/event-loop-stall'
 import { logError, logEvent } from '@/lib/observability'
@@ -18,15 +16,20 @@ import {
   runPrewake,
 } from '@/mexerica/trigger-box-prewake'
 import { dispatchCronWithPrecheck } from '@/mexerica/trigger-precheck'
+import {
+  cronScheduleId,
+  newestFireOf,
+  restoreCronSchedules,
+  upsertCronSchedule,
+} from '@/mexerica/trigger-start-schedules'
 
 import { taskReports } from './task-reports'
 import { closeThreadQueue } from './thread-queue'
-import { agentTriggers, liveTriggerShapeFilter } from './trigger-db'
+import { agentTriggers } from './trigger-db'
 import { executeTrigger, fireTrigger } from './trigger-executor'
 import { TRIGGER_PAUSED } from './trigger-executor-authorization'
 import { whoseJob } from './trigger-job-owner'
 import { startMissedRunDetector, stopMissedRunDetector } from './trigger-missed-runs'
-import { scheduledFireOf } from './trigger-run-anomalies'
 import {
   AGENT_TRIGGER_QUEUE,
   buildBullMQConnection,
@@ -140,12 +143,14 @@ export async function initTriggerScheduler(): Promise<boolean> {
         // fire that races it must not execute an already-expired trigger.
         if (trigger.expiresAt && trigger.expiresAt.getTime() <= Date.now()) return
         if (trigger.triggerType !== 'cron') return
+        const fire = newestFireOf(job, trigger)
+
         void prepareBoxForFire(_queue!, trigger).catch((error: unknown) => {
           logError('agent.trigger.box_prewake_failed', error, { trigger_id: triggerId })
         })
         if (trigger.precheck) {
           await dispatchCronWithPrecheck(trigger, (deliveryKey) =>
-            fireTrigger(trigger, undefined, { ...scheduledFireOf(job), fireId: deliveryKey }),
+            fireTrigger(trigger, undefined, { ...fire, fireId: deliveryKey }),
           )
 
           return
@@ -153,9 +158,7 @@ export async function initTriggerScheduler(): Promise<boolean> {
         // Recorded before the turn so a long or failing turn still counts as fired.
         // A missed run is over only once a turn has run (recordTriggerRan).
         await agentTriggers().updateOne({ _id: trigger._id }, { $set: { lastFiredAt: new Date() } })
-        await countingTriggerFailures(triggerId, () =>
-          executeTrigger(trigger, undefined, scheduledFireOf(job)),
-        )
+        await countingTriggerFailures(triggerId, () => executeTrigger(trigger, undefined, fire))
       }).catch(endJob),
     { connection, concurrency: TRIGGER_WORKER_CONCURRENCY },
   )
@@ -200,23 +203,7 @@ export async function initTriggerScheduler(): Promise<boolean> {
     },
   )
 
-  const cronTriggers = await agentTriggers()
-    .find({ ...liveTriggerShapeFilter, triggerType: 'cron', enabled: true })
-    .toArray()
-
-  for (const trigger of cronTriggers) {
-    if (trigger._id && trigger.cronExpression) {
-      const triggerId = trigger._id.toString()
-
-      await _upsertJobScheduler(triggerId, trigger.cronExpression, trigger.timeZone)
-      await reschedulePrewake(
-        _queue,
-        { triggerId, cronExpression: trigger.cronExpression, timeZone: trigger.timeZone },
-        { drop: false },
-      )
-    }
-  }
-  const removedOrphanCount = await removeOrphanJobSchedulers()
+  const cron = await restoreCronSchedules(_queue)
 
   // Hourly expiry sweep: disables triggers whose expiresAt has passed.
   await _queue.upsertJobScheduler(
@@ -228,8 +215,9 @@ export async function initTriggerScheduler(): Promise<boolean> {
   startMissedRunDetector()
 
   logEvent('info', 'agent.trigger_scheduler.initialized', {
-    cron_trigger_count: cronTriggers.length,
-    removed_orphan_schedule_count: removedOrphanCount,
+    cron_trigger_count: cron.triggers,
+    written_schedule_count: cron.written,
+    removed_orphan_schedule_count: cron.removed,
   })
 
   return true
@@ -252,53 +240,13 @@ export async function shutdownTriggerScheduler(): Promise<void> {
   await closeTriggerQueues()
 }
 
-async function _upsertJobScheduler(
-  triggerId: string,
-  cronExpression: string,
-  timeZone = CRON_TIME_ZONE,
-): Promise<void> {
-  await _queue!.upsertJobScheduler(
-    `trigger:${triggerId}`,
-    // Within the scheduled minute: hourly Triggers otherwise all start at :00:00 together.
-    { pattern: spreadWithinMinute(triggerId, cronExpression), tz: timeZone },
-    {
-      name: 'run-trigger',
-      data: { triggerId },
-      opts: { attempts: 1, removeOnComplete: 100, removeOnFail: 50 },
-    },
-  )
-}
-
-/** Drops cron schedules whose trigger row is gone or no longer an enabled cron. */
-async function removeOrphanJobSchedulers(): Promise<number> {
-  let removed = 0
-
-  for (const { key } of await _queue!.getJobSchedulers()) {
-    const triggerId = key.startsWith('trigger:') ? key.slice('trigger:'.length) : undefined
-
-    if (!triggerId || !ObjectId.isValid(triggerId)) continue
-    const live = await agentTriggers().countDocuments({
-      ...liveTriggerShapeFilter,
-      _id: new ObjectId(triggerId),
-      triggerType: 'cron',
-      enabled: true,
-    })
-
-    if (live > 0) continue
-    await _queue!.removeJobScheduler(key)
-    removed += 1
-  }
-
-  return removed
-}
-
 export async function scheduleCronTrigger(
   triggerId: string,
   cronExpression: string,
   timeZone?: string,
 ): Promise<void> {
   if (!_queue) return
-  await _upsertJobScheduler(triggerId, cronExpression, timeZone)
+  await upsertCronSchedule(_queue, { triggerId, cronExpression, timeZone })
   await reschedulePrewake(_queue, { triggerId, cronExpression, timeZone })
 }
 
@@ -316,7 +264,7 @@ export async function enqueueHeldFlush(triggerId: string, delayMs: number): Prom
 
 export async function unscheduleCronTrigger(triggerId: string): Promise<void> {
   if (!_queue) return
-  await _queue.removeJobScheduler(`trigger:${triggerId}`)
+  await _queue.removeJobScheduler(cronScheduleId(triggerId))
   await cancelPrewakes(_queue, triggerId)
 }
 

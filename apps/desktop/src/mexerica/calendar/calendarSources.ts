@@ -1,6 +1,7 @@
 import { readLocalStorage, writeLocalStorage } from '../../app/localStorage.ts'
 import { nearestBot } from '../../lib/nearestBot.ts'
 import { eventDotClasses } from '../../views/triggers/calendar/model.ts'
+import { BERGA_NAME } from '../berga/name.ts'
 
 import { PERSONAL_SOURCE } from './calendarPersonal.ts'
 
@@ -15,6 +16,7 @@ export type CalendarSource = {
   kind: CalendarSourceKind
   name: string
   sessionId?: string
+  berga?: true
   count: number
   /** The key its colour comes from, picked so the listed sources differ while the palette lasts. */
   color: string
@@ -23,7 +25,7 @@ export type CalendarSource = {
 export const OTHER_SOURCE = 'other'
 
 /** What the filters need of an automation, or of a loop filed under its conversation. */
-type SourceItem = Pick<AgentTrigger, 'id' | 'targetSessionId'>
+type SourceItem = Pick<AgentTrigger, 'id' | 'targetSessionId' | 'targetBerga'>
 
 type Conversation = Pick<
   AgentConversation,
@@ -59,7 +61,8 @@ export function calendarSources(
 
   for (const trigger of triggers) {
     const target = conversations.get(trigger.targetSessionId ?? '')
-    const bot = target && botOf(target)
+    const berga = trigger.targetBerga && trigger.targetSessionId
+    const bot = berga ? { sessionId: berga, title: BERGA_NAME } : target && botOf(target)
     const owner = bot ?? target
     let kind: CalendarSourceKind = 'other'
 
@@ -71,6 +74,7 @@ export function calendarSources(
       kind,
       name: owner?.title ?? '',
       sessionId: owner?.sessionId,
+      ...(berga ? { berga: true as const } : {}),
       count: 0,
       color: key,
     }
