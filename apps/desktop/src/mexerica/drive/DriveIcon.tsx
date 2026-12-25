@@ -9,6 +9,7 @@ import {
   Folder,
   Image,
   Inbox,
+  LockKeyhole,
   MessageCircle,
   Package,
   Play,
@@ -16,6 +17,7 @@ import {
 } from 'lucide-react'
 
 import names from '../../../../../packages/personal-areas/src/drive-folders.json'
+import { t } from '../../i18n'
 import { extension, fileKind } from '../files/fileKind'
 
 import type { Row } from './listing'
@@ -91,7 +93,24 @@ export function DriveIcon({ row, large = false }: { row: Row; large?: boolean })
   if (!row.doc && !row.file) {
     const emblem = row.bot ? bots.get(row.name) : roots.get(row.name.normalize('NFC').toLowerCase())
 
-    return <FolderIcon emblem={row.folder ? undefined : emblem} large={large} />
+    return (
+      <span className="relative inline-flex shrink-0">
+        <FolderIcon emblem={row.folder ? undefined : emblem} large={large} />
+        {row.locked && (
+          <span
+            role="img"
+            aria-label={t('Locked folder')}
+            title={t('Locked folder')}
+            className={clsx(
+              'absolute bottom-0 end-0 flex items-center justify-center rounded-full bg-surface-sheet text-secondary shadow-sm',
+              large ? 'size-6' : 'size-3.5',
+            )}
+          >
+            <LockKeyhole aria-hidden className={large ? 'size-3.5' : 'size-2.5'} />
+          </span>
+        )}
+      </span>
+    )
   }
   const { Icon, color } = fileSymbol(row)
 

@@ -93,6 +93,8 @@ const refusal = (code: string) =>
 
 function respond(op: DriveOperation) {
   switch (op.kind) {
+    case 'fileInfo':
+      return file
     case 'capabilities':
       return {
         botStorageDocuments: enabled,
@@ -261,6 +263,8 @@ const { channelSeed, consumeChannelSeed } = await import('../../components/chann
 const { queryClient } = await import('../../lib/query/client')
 const { queryKeys } = await import('../../lib/query/keys')
 const { DriveView } = await import('./DriveView')
+const { WorkspaceRowLinkContext } = await import('../../lib/workspaceRowLink')
+const { DRIVE_LINK } = await import('./contract')
 const { useDriveBrowser } = await import('./browser')
 const container = dom.document.createElement('div')
 
@@ -546,7 +550,7 @@ test('someone who can only read sees no way to change the place', async () => {
   await click('Back')
   await click('Projects')
   await click('2026')
-  assert.equal(inPage('[aria-label="Actions for Plan.pdf"]').length, 0)
+  assert.deepEqual(await menu('Plan.pdf'), ['Download'])
 })
 
 test('a server from before folders shows files actions, and nothing about folders', async () => {
@@ -558,6 +562,126 @@ test('a server from before folders shows files actions, and nothing about folder
   await click('Projects')
   await click('2026')
   assert.deepEqual(await menu('Plan.pdf'), ['Download', 'Rename', 'Move', 'Move to the trash'])
+})
+
+test('seeded folders are locked as sources, accept uploads and leave personal names editable', async () => {
+  folders = true
+  pendingFiles = Promise.resolve({
+    canWrite: true,
+    folders: ['Images', 'Documents'],
+    lockedFolders: ['Images'],
+    files: [],
+  })
+  await openRail()
+  assert.equal(inPage('[aria-label="Locked folder"]').length, 1)
+  assert.equal(button('Images')!.hasAttribute('draggable'), false)
+  assert.equal(inPage('[aria-label="Select Images"]').length, 0)
+  assert.equal(inPage('[aria-label="Actions for Images"]').length, 0)
+  await transfer([new File(['a'], 'fruit.png')]).fire('drop', button('Images')!)
+  assert.deepEqual(
+    calls.flatMap((op) => (op.kind === 'upload' ? [op.folder] : [])),
+    ['Images'],
+  )
+  assert.deepEqual(await menu('Documents'), ['Open', 'Rename', 'Move', 'Delete'])
+})
+
+test('on an older server initial names are locked at the top only', async () => {
+  folders = true
+  pendingFiles = Promise.resolve({ canWrite: true, folders: ['Imagens'], files: [] })
+  await openRail()
+  assert.equal(inPage('[aria-label="Locked folder"]').length, 1)
+  await click('Imagens')
+  assert.equal(inPage('[aria-label="Locked folder"]').length, 0)
+  assert.deepEqual(await menu('Imagens'), ['Open', 'Rename', 'Move', 'Delete'])
+})
+
+test('linked folders of a Bot cannot be renamed, moved or removed even under artifacts', async () => {
+  folders = true
+  pendingFiles = Promise.resolve({ canWrite: true, folders: ['Reports'], files: [] })
+  root = createRoot(container as unknown as HTMLElement)
+  await act(async () =>
+    root.render(
+      <DriveView
+        teamId="team"
+        userId="owner"
+        page="team.drive"
+        documentId=""
+        rail
+        link={JSON.stringify(['bot', 'owned', 'artifacts', null])}
+        onNavigate={() => {}}
+        onOpenConversation={() => {}}
+      />,
+    ),
+  )
+  assert.equal(inPage('[aria-label="Locked folder"]').length, 1)
+  assert.equal(inPage('[aria-label="Actions for Reports"]').length, 0)
+  assert.equal(button('Reports')!.hasAttribute('draggable'), false)
+  assert.equal(inPage('[aria-label="Select Reports"]').length, 0)
+})
+
+test('copying an internal link grants no access and opening one fetches details without downloading', async () => {
+  folders = true
+  pendingFiles = Promise.resolve({
+    canWrite: true,
+    folders: ['Images'],
+    lockedFolders: ['Images'],
+    fileLinks: true,
+    files: [{ ...file, folder: '' }],
+  })
+  const copied: string[] = []
+  const context = {
+    linkForRow: ({ filter }: { filter?: unknown }) => String(filter),
+    copyLink: async (href: string) => {
+      copied.push(href)
+    },
+    openInChat: () => {},
+  }
+
+  root = createRoot(container as unknown as HTMLElement)
+  await act(async () =>
+    root.render(
+      <WorkspaceRowLinkContext.Provider value={context}>
+        <Browser />
+      </WorkspaceRowLinkContext.Provider>,
+    ),
+  )
+  assert.deepEqual(await menu('Images'), ['Open', 'Share', 'Copy link'])
+  await pick('Copy link')
+  assert.equal(copied[0], DRIVE_LINK + JSON.stringify(['personal', 'owner', 'Images', null]))
+  await menu('Draft')
+  await pick('Copy link')
+  assert.equal(copied[1], 'browse:doc')
+  await menu('Plan.pdf')
+  await pick('Share')
+  assert.match(container.textContent, /Only you can open this link/)
+  await click('Copy link')
+  assert.equal(copied[2], DRIVE_LINK + JSON.stringify(['personal', 'owner', null, 'file']))
+  assert.deepEqual(changes(), [])
+  const open = async (link: string) =>
+    act(async () =>
+      root.render(
+        <DriveView
+          teamId="team"
+          userId="owner"
+          page="team.drive"
+          documentId=""
+          rail
+          link={link}
+          onNavigate={() => {}}
+          onOpenConversation={() => {}}
+        />,
+      ),
+    )
+
+  await open(copied[2]!.slice(DRIVE_LINK.length))
+  assert.match(container.textContent, /Plan.pdf/)
+  assert.ok(!calls.some((op) => op.kind === 'download'))
+  await click('Download')
+  assert.equal(calls.filter((op) => op.kind === 'download').length, 1)
+  await open(JSON.stringify(['personal', 'somebody-else', null, 'file']))
+  assert.match(container.textContent, /Not available/)
+  assert.doesNotMatch(container.textContent, /Plan.pdf/)
+  assert.equal(calls.filter((op) => op.kind === 'fileInfo').length, 1)
 })
 
 test('a new folder is made in the open one, and a taken or invalid name is refused first', async () => {

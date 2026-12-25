@@ -16,7 +16,7 @@ import { scopeOptions, targetKey } from './library'
 import { LibraryActions } from './LibraryActions'
 import { Filters } from './LibraryFilters'
 import { Empty, LibraryRows } from './LibraryRows'
-import { libraryItems } from './listing'
+import { libraryItems, lockedRoots } from './listing'
 import { useDriveLibrary } from './useDriveLibrary'
 import { useDriveMoves } from './useDriveMoves'
 import { useDriveUpload } from './useDriveUpload'
@@ -61,6 +61,8 @@ export function DriveLibrary(props: Props) {
   }, [rail])
   const {
     rows,
+    lockedFolders,
+    fileLinks,
     entries,
     refresh,
     loading,
@@ -87,7 +89,10 @@ export function DriveLibrary(props: Props) {
   const openFolder = (name: string) =>
     onLocation({ ...location, folder: folder ? `${folder}/${name}` : name, search: '' })
   const upload = useDriveUpload({ teamId, userId, target, folder })
+  const locked = lockedRoots(location, lockedFolders)
   const items = useItemActions({
+    locked,
+    fileLinks,
     teamId,
     userId,
     location,
@@ -99,7 +104,7 @@ export function DriveLibrary(props: Props) {
     onDownload,
   })
   const options = scopeOptions(choices)
-  const listing = drive ? libraryItems(rows, location, options, userId, wiki, order) : []
+  const listing = drive ? libraryItems(rows, location, options, userId, wiki, order, locked) : []
   const moves = useDriveMoves({
     teamId,
     location,

@@ -42,7 +42,13 @@ export type StoredFile = {
   whatsapp?: ReturnType<typeof parseWhatsappOrigin>
 }
 
-export type FileListing = { files: StoredFile[]; folders: string[]; canWrite: boolean }
+export type FileListing = {
+  files: StoredFile[]
+  folders: string[]
+  canWrite: boolean
+  lockedFolders?: string[]
+  fileLinks?: true
+}
 export type UsageCount = { bytes: number; files: number }
 export type SpaceUsage = { bytes: number; folders: Record<string, UsageCount>; trash: UsageCount }
 
@@ -124,7 +130,15 @@ export function parseFileListing(raw: unknown): FileListing {
   const files = Array.isArray(raw.files) ? raw.files.map(parseFile).filter((f) => f !== null) : []
   const folders = Array.isArray(raw.folders) ? raw.folders.filter(isText) : []
 
-  return { files, folders, canWrite: raw.canWrite === true }
+  return {
+    files,
+    folders,
+    canWrite: raw.canWrite === true,
+    ...(Array.isArray(raw.lockedFolders)
+      ? { lockedFolders: raw.lockedFolders.filter(isText) }
+      : {}),
+    ...(raw.fileLinks === true ? { fileLinks: true as const } : {}),
+  }
 }
 
 function parseCount(raw: unknown): UsageCount {
@@ -260,36 +274,7 @@ export function downloadPath(sessionId: string, teamId: string | undefined, file
   })
 }
 
-const UNITS = ['B', 'KB', 'MB', 'GB', 'TB'] as const
-
-/** Sizes the way a person reads them, in powers of 1000 like the quota: 380 MB, 1 GB. */
-export function formatSize(bytes: number, language = 'en'): string {
-  let value = Math.max(0, bytes)
-  let unit = 0
-
-  while (value >= 1000 && unit < UNITS.length - 1) {
-    value /= 1000
-    unit++
-  }
-  const digits = unit === 0 || value >= 10 ? 0 : 1
-  const number = new Intl.NumberFormat(language, { maximumFractionDigits: digits }).format(value)
-
-  return `${number} ${UNITS[unit]}`
-}
-
-export type UsageLevel = 'ok' | 'near' | 'full'
-
-/** How full the quota is: near from 90%, full when nothing is left; a zero limit is full. */
-export function usageMeter(
-  quota: StorageQuota | null,
-): { percent: number; level: UsageLevel } | null {
-  if (!quota || quota.limitBytes === null) return null
-  if (quota.limitBytes === 0) return { percent: 100, level: 'full' }
-  const percent = Math.min(100, Math.round((quota.bytes / quota.limitBytes) * 100))
-  const level: UsageLevel = (quota.freeBytes ?? 0) <= 0 ? 'full' : percent >= 90 ? 'near' : 'ok'
-
-  return { percent, level }
-}
+export { formatSize, usageMeter, type UsageLevel } from './usage.ts'
 
 /** The files a deletion request names that are known here; the rest are counted apart. */
 export function filesOfRequest(request: DeletionRequest, known: StoredFile[]) {

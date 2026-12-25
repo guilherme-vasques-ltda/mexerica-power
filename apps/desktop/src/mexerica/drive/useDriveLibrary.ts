@@ -94,19 +94,7 @@ export function useDriveLibrary({ teamId, userId, page, location, browseOnly, ra
     browseOnly,
     rail,
   })
-  const download = useMutation(
-    {
-      mutationFn: ({ from, file }: { from: DriveTarget; file: StoredFile }) =>
-        downloadDriveFile(teamId, from, file),
-      onSuccess: (saved) => {
-        if (saved) toast.success(t('File saved'))
-      },
-      onError: (error) => {
-        toast.apiError(t('Could not download the file'), error)
-      },
-    },
-    queryClient,
-  )
+  const download = useDriveDownload(teamId)
 
   useEffect(() => {
     if (watched) recheckDriveBrowser(teamId, userId, docs.error)
@@ -124,6 +112,8 @@ export function useDriveLibrary({ teamId, userId, page, location, browseOnly, ra
 
   return {
     rows,
+    lockedFolders: listing?.lockedFolders,
+    fileLinks: listing?.fileLinks === true,
     entries,
     refresh,
     wiki,
@@ -141,4 +131,20 @@ export function useDriveLibrary({ teamId, userId, page, location, browseOnly, ra
     loading: docs.isPending || (showFiles && files.isPending),
     failed: docs.isError || (showFiles && files.isError),
   }
+}
+
+export function useDriveDownload(teamId: string) {
+  return useMutation(
+    {
+      mutationFn: ({ from, file }: { from: DriveTarget; file: StoredFile }) =>
+        downloadDriveFile(teamId, from, file),
+      onSuccess: (saved) => {
+        if (saved) toast.success(t('File saved'))
+      },
+      onError: (error) => {
+        toast.apiError(t('Could not download the file'), error)
+      },
+    },
+    queryClient,
+  )
 }

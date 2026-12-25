@@ -1,3 +1,4 @@
+import names from '../../../../../packages/personal-areas/src/drive-folders.json' with { type: 'json' }
 import { locale, t } from '../../i18n'
 import { extension } from '../files/fileKind'
 import { folderLabel, folderPath } from '../files/labels'
@@ -23,6 +24,17 @@ export type Row = {
   file?: StoredFile
   shared?: boolean
   wiki?: boolean
+  locked?: boolean
+}
+
+// Old listings have no per-space record of which roots were seeded.
+const initialNames = new Set(Object.values(names).flat())
+
+export function lockedRoots(location: Location, lockedFolders?: string[]) {
+  const locked = lockedFolders ? new Set(lockedFolders) : initialNames
+
+  return (name: string) =>
+    location.target?.scope === 'bot' || (!location.folder && locked.has(name))
 }
 
 export const itemCount = (count: number) =>
@@ -60,6 +72,7 @@ export function libraryItems(
   userId: string,
   wiki: boolean,
   order?: Order,
+  locked = lockedRoots(location),
 ) {
   const labels = new Map(options.map(({ value, label }) => [value, label]))
   const place = labels.get(targetKey(location.target))
@@ -72,6 +85,7 @@ export function libraryItems(
     bot,
     folder: location.folder,
     kind: t('Folder'),
+    locked: locked(name),
   }))
   const items: Row[] = rows.docs.map((doc) => ({
     key: 'doc:' + doc.id,

@@ -12,6 +12,7 @@ import { exportName } from './EditorDraft'
 import { ItemDialogs } from './ItemDialogs'
 import { ItemMenu } from './ItemMenu'
 import { itemErrorOf } from './items'
+import { driveLinkFilter } from './links'
 import { canHoldFolders } from './library'
 import { useDriveFolders } from './useDriveEnabled'
 
@@ -26,6 +27,8 @@ type Options = {
   userId: string
   location: Location
   folders: string[]
+  locked: (name: string) => boolean
+  fileLinks: boolean
   /** The person may change the files and folders of the open place. */
   canWrite: boolean
   onFolder: (name: string) => void
@@ -40,6 +43,8 @@ export function useItemActions({
   userId,
   location,
   folders,
+  locked,
+  fileLinks,
   canWrite,
   onFolder,
   onOpen,
@@ -52,7 +57,7 @@ export function useItemActions({
   const changesFolders = serverFolders && canWrite && canHoldFolders(location)
 
   function refresh() {
-    for (const list of ['files', 'list', 'browser-files', 'browser-documents'])
+    for (const list of ['files', 'file-link', 'list', 'browser-files', 'browser-documents'])
       void queryClient.invalidateQueries({
         queryKey: [...queryKeys.team(teamId), 'drive', userId, list],
       })
@@ -86,17 +91,19 @@ export function useItemActions({
       changesFolders && target ? () => setDialog({ action: 'create', target, folder }) : undefined,
     rows: {
       folderActions(name: string) {
-        if (!changesFolders || !target) return null
+        if (!target || location.category !== 'active') return null
+        const edit = changesFolders && !locked(name)
         const path = folder ? `${folder}/${name}` : name
         const item: DriveItem = { type: 'folder', target, path }
 
         return (
           <ItemMenu
             item={item}
+            filter={driveLinkFilter(item, userId, fileLinks)}
             onOpen={() => onFolder(name)}
-            onRename={ask('rename', item)}
-            onMove={ask('move', item)}
-            onRemove={ask('remove', item)}
+            onRename={edit ? ask('rename', item) : undefined}
+            onMove={edit ? ask('move', item) : undefined}
+            onRemove={edit ? ask('remove', item) : undefined}
           />
         )
       },
@@ -113,6 +120,7 @@ export function useItemActions({
         return (
           <ItemMenu
             item={item}
+            filter={driveLinkFilter(item, userId, fileLinks)}
             onOpen={() => onOpen(doc.id)}
             onDownload={() => void exportDocument(doc)}
             onRename={doc.canEdit ? ask('rename', item) : undefined}
@@ -127,7 +135,9 @@ export function useItemActions({
         )
       },
       fileActions(file: StoredFile) {
-        if (!canWrite || !target) return null
+        if (!target || (!canWrite && location.category === 'trash')) return null
+        const edit = canWrite
+
         if (location.category === 'trash')
           return (
             <Button size="xs" variant="secondary" onClick={() => restore(file)}>
@@ -139,10 +149,11 @@ export function useItemActions({
         return (
           <ItemMenu
             item={item}
+            filter={file.state === 'ready' ? driveLinkFilter(item, userId, fileLinks) : undefined}
             onDownload={onDownload && file.state === 'ready' ? () => onDownload(file) : undefined}
-            onRename={ask('rename', item)}
-            onMove={ask('move', item)}
-            onRemove={ask('remove', item)}
+            onRename={edit ? ask('rename', item) : undefined}
+            onMove={edit ? ask('move', item) : undefined}
+            onRemove={edit ? ask('remove', item) : undefined}
           />
         )
       },

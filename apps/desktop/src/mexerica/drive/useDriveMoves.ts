@@ -28,12 +28,12 @@ function movable({ rows, location, send, folders }: Options) {
   const { target, folder } = location
 
   if (!send || !target || location.category !== 'active') return result
-  for (const { key, doc, file, shared, name } of rows) {
+  for (const { key, doc, file, shared, name, locked } of rows) {
     if (doc) {
       if (doc.canEdit && !shared) result.set(key, { type: 'document', target, doc })
     } else if (file) {
       if (file.state === 'ready') result.set(key, { type: 'file', target, file })
-    } else if (folders)
+    } else if (folders && !locked)
       result.set(key, { type: 'folder', target, path: folder ? `${folder}/${name}` : name })
   }
 

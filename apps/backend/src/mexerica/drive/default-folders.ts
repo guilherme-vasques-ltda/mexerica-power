@@ -19,6 +19,16 @@ import type { Context } from 'hono'
 
 export const DEFAULT_FOLDERS: Record<SupportedLanguage, string[]> = names
 
+const initialNames = new Set(Object.values(DEFAULT_FOLDERS).flat())
+
+/** Older Drives recorded the seed date but not which of the initial names were missing. */
+export function systemFolders(space: StorageSpace) {
+  if (space.systemFolders) return space.systemFolders
+  if (!space.defaultFoldersAt) return []
+
+  return (space.folders ?? []).filter((name) => initialNames.has(name))
+}
+
 const fold = (name: string) => name.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
 
 async function languageOf(userId: string, c: Pick<Context, 'req'>) {
@@ -52,7 +62,10 @@ export async function seedDefaultFolders(
     // The mark and the folders are one write: of two first visits, only one makes them.
     await storageSpaces().updateOne(
       { _id: space._id, defaultFoldersAt: { $exists: false } },
-      { $set: { defaultFoldersAt: new Date() }, $addToSet: { folders: { $each: missing } } },
+      {
+        $set: { defaultFoldersAt: new Date(), systemFolders: missing },
+        $addToSet: { folders: { $each: missing } },
+      },
     )
 
     return (await storageSpaces().findOne({ _id: space._id })) ?? space
