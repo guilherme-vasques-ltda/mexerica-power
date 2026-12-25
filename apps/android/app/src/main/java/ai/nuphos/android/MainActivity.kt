@@ -2,6 +2,7 @@
 package ai.nuphos.android
 
 import android.content.Intent
+import android.content.res.Configuration
 import android.os.Bundle
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -75,6 +76,16 @@ class MainActivity : ComponentActivity() {
                 ReportDrawnWhen { auth.state !is AuthSession.State.Restoring }
             }
         }
+    }
+
+    /**
+     * The phone turning dark or light keeps this screen (`uiMode` in the manifest). Compose follows by itself; the Activity's
+     * own theme, which dialogs and web pages start from, and the window's color are read only once, so they are set here.
+     */
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        theme.rebase()
+        super.onConfigurationChanged(newConfig)
+        window.setBackgroundDrawableResource(if (newConfig.isNightModeActive) R.color.nuphos_canvas_dark else R.color.nuphos_canvas)
     }
 
     override fun onNewIntent(intent: Intent) {

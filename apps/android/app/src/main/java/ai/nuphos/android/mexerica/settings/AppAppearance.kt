@@ -6,7 +6,7 @@ import android.app.UiModeManager
 import android.content.Context
 import android.os.LocaleList
 
-/** Light, dark or as the phone is. Android keeps the choice for this app and restarts the screen in it. */
+/** Light, dark or as the phone is. Android keeps the choice for this app and turns the open screen to it. */
 enum class AppAppearance(val stored: String, val title: Int, private val mode: Int) {
     System("system", R.string.mexerica_look_automatic, UiModeManager.MODE_NIGHT_AUTO),
     Light("light", R.string.mexerica_look_light, UiModeManager.MODE_NIGHT_NO),
