@@ -85,6 +85,7 @@ let folders = false
 let railListing = false
 let writable = false
 let refused: string | undefined
+let offline = false
 let browserMissing = false
 let pendingFiles: Promise<unknown> | undefined
 
@@ -190,6 +191,7 @@ Object.assign(dom, {
         return { ok: false, status: browserFailure || 404, message: 'unavailable' }
       if (op.kind === 'files' && filesFailure)
         return { ok: false, status: 503, message: 'unavailable' }
+      if (offline && op.kind === 'changeFile') return { ok: false, status: 0, message: 'offline' }
       if (refused && op.kind === 'renameFolder')
         return { ok: false, status: 409, message: refusal(refused) }
       if (op.kind === 'files' && pendingFiles) return { ok: true, value: await pendingFiles }
@@ -326,6 +328,7 @@ afterEach(async () => {
   railListing = false
   writable = false
   refused = undefined
+  offline = false
   browserMissing = false
   pendingFiles = undefined
   calls.length = 0
@@ -585,12 +588,10 @@ test('seeded folders are locked as sources, accept uploads and leave personal na
   assert.deepEqual(await menu('Documents'), ['Open', 'Rename', 'Move', 'Delete'])
 })
 
-test('on an older server initial names are locked at the top only', async () => {
+test('a server that does not say which folders it made locks none of them', async () => {
   folders = true
   pendingFiles = Promise.resolve({ canWrite: true, folders: ['Imagens'], files: [] })
   await openRail()
-  assert.equal(inPage('[aria-label="Locked folder"]').length, 1)
-  await click('Imagens')
   assert.equal(inPage('[aria-label="Locked folder"]').length, 0)
   assert.deepEqual(await menu('Imagens'), ['Open', 'Rename', 'Move', 'Delete'])
 })
@@ -813,6 +814,23 @@ test('each group of computer files goes to the targeted folder or the open backg
   assert.deepEqual(messages, ['2 files uploaded', 'File uploaded', 'File uploaded'])
 })
 
+test('what is dropped on a layer opened over the Drive never goes to the folder behind it', async () => {
+  writable = true
+  await openRail()
+  await click('Projects')
+  await click('2026')
+  await menu('Plan.pdf')
+  const item = inPage('[role="menuitem"]')[0]!
+
+  assert.equal(container.contains(item as never), false)
+  const drag = transfer([new File(['a'], 'a.txt')])
+
+  await drag.fire('dragover', item)
+  assert.equal(drag.data.dropEffect, 'none')
+  await drag.fire('drop', item)
+  assert.deepEqual(changes(), [])
+})
+
 function listedFiles() {
   pendingFiles = Promise.resolve({
     canWrite: true,
@@ -937,6 +955,20 @@ test('the picker moves the selection, keeping only the failed items selected', a
   assert.match(container.textContent, /1 selected/)
   await pressLabel('Clear selection')
   assert.doesNotMatch(container.textContent, /1 selected/)
+})
+
+test('without a connection a move stops at once and keeps every item left selected', async () => {
+  listedFiles()
+  offline = true
+  await openRail()
+  for (const name of ['A.txt', 'B.txt', 'C.txt'])
+    await act(async () => inPage(`[aria-label="Select ${name}"]`)[0].click())
+  const drag = transfer()
+
+  await drag.fire('dragstart', button('A.txt')!)
+  await drag.fire('drop', button('Target')!)
+  assert.equal(changes().length, 1)
+  assert.match(container.textContent, /3 selected/)
 })
 
 test('the trash of a place lists its files with Restore', async () => {

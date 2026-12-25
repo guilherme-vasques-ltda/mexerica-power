@@ -918,3 +918,52 @@ test('without the decision help, a name no control carries is just not there', a
     error: 'target_not_found',
   })
 })
+
+test('a control called by the wrong kind is found by its exact name when only one carries it', async () => {
+  const resolver = createAxResolver(async () => ({ ok: false, reason: 'consent_required' }))
+  const node = (index: number, role: string, label: string, parent = 0, depth = 1) => ({
+    depth,
+    parent_index: parent,
+    index,
+    role,
+    label,
+    frame: { ...frame, x: 10 + index },
+    element_token: 's1:' + index,
+  })
+  const page = (...nodes: ReturnType<typeof node>[]) => ({
+    ...snapshot,
+    observedAt: performance.now(),
+    nodes: [snapshot.nodes[0]!, ...nodes],
+  })
+  const find = (state: AxSnapshot, label: string, action: 'click' | 'type_text' = 'click') =>
+    resolver.resolve(state, { ...query, action, label }, new AbortController().signal)
+  const link = page(node(1, 'AXLink', 'Details'), node(2, 'AXStaticText', 'Details', 1, 2))
+  const found = await find(link, 'details')
+
+  assert.equal('target' in found && found.target.target.semantic.role, 'AXLink')
+  assert.deepEqual(await find(link, 'Details', 'type_text'), { error: 'target_not_found' })
+  assert.deepEqual(await find(link, 'Detail'), { error: 'target_not_found' })
+  assert.deepEqual(
+    await find(page(node(1, 'AXLink', 'Details'), node(2, 'AXCheckBox', 'Details')), 'Details'),
+    { error: 'target_not_found' },
+  )
+})
+
+test('a drag reads both ends again, and is dropped when either is gone', async () => {
+  const resolver = createAxResolver(async () => ({ ok: false, reason: 'consent_required' }))
+  const signal = new AbortController().signal
+  const state = { ...snapshot, observedAt: performance.now() }
+  const from = await resolver.resolve(state, query, signal)
+  const to = await resolver.resolve(state, { ...query, label: 'Cancel' }, signal)
+
+  assert.ok('target' in from && 'target' in to)
+  const again = {
+    ...state,
+    snapshot_id: 's2',
+    nodes: state.nodes.map((node) => ({ ...node, element_token: 's2:' + node.index })),
+  }
+  const drag = { ...from.target, drop: to.target }
+
+  assert.equal(resolver.reobserve(again, drag)?.drop?.token, 's2:2')
+  assert.equal(resolver.reobserve({ ...again, nodes: again.nodes.slice(0, 2) }, drag), null)
+})

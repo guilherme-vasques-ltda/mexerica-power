@@ -325,7 +325,7 @@ test('a payment app, payment site or payment window is left to the person', asyn
   assert.equal(checkout.sent.length, 0)
 })
 
-test('a session that only shows never acts, and keys or scrolling need Act', async () => {
+test('a session that only shows never acts, and keys, menus and scrolling work in the background too', async () => {
   const r = rig()
 
   for (const step of [
@@ -334,12 +334,14 @@ test('a session that only shows never acts, and keys or scrolling need Act', asy
     { action: 'open_url', url: 'https://example.com' },
   ] as const)
     assert.equal(await r.run(step, 'show'), 'act_only')
-  assert.equal(await r.run({ action: 'keys', keys: 'return' }, 'background'), 'act_only')
-  assert.equal(
-    await r.run({ action: 'window_scroll', direction: 'up', amount: 2 }, 'background'),
-    'act_only',
-  )
   assert.deepEqual([r.sent, r.opened, r.urls], [[], [], []])
+  await r.run({ action: 'keys', keys: 'return' }, 'background')
+  await r.run({ action: 'window_scroll', direction: 'up', amount: 2 }, 'background')
+  await r.run({ action: 'menu', menu: 'File > New Note' }, 'background')
+  assert.equal(r.sent.length, 3)
+  assert.equal(await r.run({ action: 'menu', menu: 'File' }), 'invalid_request')
+  assert.equal(await r.run({ action: 'menu', menu: 'Store > Buy now' }), 'locked')
+  assert.equal(r.sent.length, 3)
 })
 
 test('only http and https addresses open, and switch_app needs the app running', async () => {

@@ -19,6 +19,7 @@ import {
   formatBackgroundSummary,
   INLINE_VISIBLE_LIMIT,
 } from './backgroundWorkModel'
+import { BotMotion } from './BotMotion'
 import { CommandRow, FOCUS_RING, SubTaskRow } from './InlineBackgroundWorkRows'
 
 import type { AgentConversation } from '../../api/agent-types'
@@ -30,12 +31,12 @@ const EMPTY_CONVERSATIONS: readonly AgentConversation[] = []
 function StatusText({
   label,
   sendingFeedback,
-  executing,
+  runtime,
   liveRegion,
 }: {
   label: string
   sendingFeedback: boolean
-  executing: boolean
+  runtime: Tab['runtimeState']
   liveRegion: boolean
 }) {
   const role = liveRegion ? 'status' : undefined
@@ -47,8 +48,20 @@ function StatusText({
       </span>
     )
   }
-  if (executing) {
-    return <LoadingText>{label}</LoadingText>
+  if (runtimeIsExecuting(runtime)) {
+    const asking = runtime?.requests?.some((request) => request.kind !== 'client-tool')
+    const thinking = runtime?.phase === 'thinking'
+
+    return (
+      <span className="inline-flex max-w-full items-center gap-1.5 align-middle">
+        <BotMotion state={asking ? 'asking' : thinking ? 'thinking' : 'working'} />
+        {asking ? (
+          <span className="truncate">{label}</span>
+        ) : (
+          <LoadingText className="truncate">{label}</LoadingText>
+        )}
+      </span>
+    )
   }
 
   return <span role={role}>{label}</span>
@@ -109,8 +122,6 @@ function InlineBackgroundWorkInner({
 
   if (tab.agentSetupRequired) return null
 
-  const executing = runtimeIsExecuting(tab.runtimeState)
-
   // No background tasks: keep the exact plain status line (or nothing when idle).
   if (!model.hasItems) {
     if (!statusLabel) return null
@@ -120,7 +131,7 @@ function InlineBackgroundWorkInner({
         <StatusText
           label={statusLabel}
           sendingFeedback={sendingFeedback}
-          executing={executing}
+          runtime={tab.runtimeState}
           liveRegion
         />
       </BergaTyping>
@@ -180,7 +191,7 @@ function InlineBackgroundWorkInner({
             <StatusText
               label={primaryLabel}
               sendingFeedback={sendingFeedback}
-              executing={executing}
+              runtime={tab.runtimeState}
               liveRegion={false}
             />
           </span>

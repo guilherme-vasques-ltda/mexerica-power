@@ -88,6 +88,9 @@ export function actionOutcome(
     case 'cloud_unavailable':
     case 'byok_unavailable':
       return refused('target_changed')
+    case 'target_not_found':
+    case 'target_ambiguous':
+      return refused('not_found')
     case 'verification_failed':
       return refused('unconfirmed')
     case 'tap_lost':

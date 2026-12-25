@@ -55,6 +55,11 @@ const FORGETS: readonly LivePauseReason[] = [
   'provider_disconnected',
   'screen_permission',
 ]
+/** Live comes back from these by itself, as soon as the person is somewhere else. */
+const LEAVES: readonly LivePauseReason[] = ['protected_app', 'secure_input']
+/** The person has to be out for this long, so passing through a window opens no connection. */
+const OUT_CHECKS = 4
+const OUT_CHECK_MS = 250
 const LOOK_AGAIN =
   'Live was paused and is back. A step from before the pause may or may not have happened. Look at the screen before any action. Never send or delete again what may already be done: if the screen does not tell, ask the person.'
 const fail = (error: LiveError): LiveCommandReply => ({ ok: false, error })
@@ -83,6 +88,7 @@ export function createLiveController(options: LiveOptions) {
   /** The calls of this conversation, so one sent again after a pause does not run twice. */
   let calls = new Set<string>()
   const meter = createLiveMeter(now, options.capCents)
+  let leaving: ReturnType<typeof setInterval> | undefined
 
   /** With the microphone muted and no screen there is nothing to put on the air. */
   const silent = () => muted && !config?.videoEnabled
@@ -125,11 +131,39 @@ export function createLiveController(options: LiveOptions) {
     if (pause && reason !== 'consent_revoked' && pause !== 'mic_muted') return false
     pause = reason
     held = false
-    if (FORGETS.includes(reason)) conversation = null
+    const leaves = LEAVES.includes(reason)
+
+    // With no click on the way back, nothing may lead the model to take up a step by itself.
+    if (FORGETS.includes(reason) || (leaves && conversation?.acted)) conversation = null
     close()
     publish()
+    if (leaves) comeBackAfter(reason)
 
     return true
+  }
+
+  function comeBackAfter(reason: LivePauseReason) {
+    let out = 0
+
+    clearInterval(leaving)
+    leaving = setInterval(() => {
+      const grant = options.grant()
+
+      if (pause !== reason || !config) return clearInterval(leaving)
+      out = grant && sameScope(scope, grant) && isOut(grant, config) ? out + 1 : 0
+      if (out < OUT_CHECKS) return
+      clearInterval(leaving)
+      resume(reason)
+    }, OUT_CHECK_MS)
+    leaving.unref()
+  }
+
+  function isOut(grant: SkybergaGrant, selected: LiveConfig) {
+    try {
+      return options.blocked(grant, selected) === null
+    } catch {
+      return false
+    }
   }
 
   function sync(next: Scope | null) {
@@ -140,7 +174,8 @@ export function createLiveController(options: LiveOptions) {
       return
     if (stream) suspend('window_lost')
     // A new generation may differ in what it allows, so it never resumes by itself.
-    if (pause === 'mic_muted' || pause === 'screen_permission') pause = 'window_lost'
+    if (pause === 'mic_muted' || pause === 'screen_permission' || pause === 'protected_app')
+      pause = 'window_lost'
     if (scope?.sessionId !== next?.sessionId) {
       config = null
       pause = null
@@ -531,6 +566,7 @@ export function createLiveController(options: LiveOptions) {
         : fail('live_stale_generation')
     },
     dispose() {
+      clearInterval(leaving)
       close()
       scope = null
       snapshot = null
