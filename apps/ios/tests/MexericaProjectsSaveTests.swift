@@ -1,7 +1,7 @@
 import Foundation
 
 // Saving an open project form when the project changed meanwhile, against a server as strict as the real one:
-// a revision per write, and 409 `project_changed` for a save over an older one.
+// a revision per write, and 409 `project_changed` for a save over an older one. And what stays when a check fails.
 
 private func check(_ ok: Bool, _ what: String) {
     if !ok { print("FAIL: \(what)"); exit(1) }
@@ -11,6 +11,8 @@ private func check(_ ok: Bool, _ what: String) {
 @MainActor private enum Server {
     static var row: [String: Any] = [:]
     static var lost = false
+    /// What `/capabilities` answers instead of its usual body.
+    static var check: Result<[String: Any], Error>?
     /// Runs once, right after the next list is read: a change that lands before the save that follows.
     static var afterList: (() -> Void)?
 
@@ -20,6 +22,7 @@ private func check(_ ok: Bool, _ what: String) {
 
     static func answer(_ method: String, _ path: String, _ body: Data?) throws -> Data {
         func json(_ value: Any) throws -> Data { try JSONSerialization.data(withJSONObject: value) }
+        if path.hasSuffix("/capabilities"), let check { return try json(check.get()) }
         if path.hasSuffix("/capabilities") { return try json(["projects": 1, "botProjects": 1]) }
         guard method == "PATCH" else {
             defer { afterList?(); afterList = nil }
@@ -54,7 +57,7 @@ struct MexericaProjectsSaveTests {
 
     /// The form opened on the project at revision 1.
     static func open() async -> (MexericaProjectsStore, MexericaProject, MexericaProjectDraft) {
-        (Server.lost, Server.afterList) = (false, nil)
+        (Server.lost, Server.afterList, Server.check) = (false, nil, nil)
         Server.row = ["id": "p", "name": "Store", "folder": "Mexerica/store", "repos": [two[0]], "instructions": "old", "visibility": "team",
                       "memberIds": [String](), "canEdit": true, "revision": 1]
         let store = MexericaProjectsStore()
@@ -135,6 +138,41 @@ struct MexericaProjectsSaveTests {
         outcome = await save(store, opened, draft)
         check(outcome == .saved && Server.revision == 3 && Server.project.name == "Shop" && Server.project.instructions == "mine",
               "saved again, it is there once, with the other change")
+        await checks()
         print("MexericaProjectsSaveTests passed")
     }
+
+    /// Only a server that did not answer leaves the last answer in place, for the same account and team.
+    static func checks() async {
+        func status(_ status: Int) -> Error { AgentChatAPI.Conflict.other(code: nil, message: "", status: status) }
+        func stays(_ check: Result<[String: Any], Error>, token: String = "t", team: String = "team") async -> Bool? {
+            let (store, _, _) = await open()
+            Server.check = check
+            await store.refresh(token: token, teamId: team)
+            guard store.available == (store.project("p") != nil), store.movesBots == store.available, store.projects.isEmpty != store.available else { return nil }
+            return store.available
+        }
+        for code in [URLError.notConnectedToInternet, .networkConnectionLost, .timedOut, .cannotConnectToHost, .cancelled] {
+            check(await stays(.failure(URLError(code))) == true, "no answer (\(code.rawValue)): the projects stay")
+        }
+        for code in [500, 502, 503, 504, 408, 429] { check(await stays(.failure(status(code))) == true, "\(code): the projects stay") }
+        for code in [400, 403, 404, 409, 410] { check(await stays(.failure(status(code))) == false, "\(code): the projects go") }
+        check(await stays(.failure(NuphosFailure.unauthorized)) == false, "401: the projects go")
+        check(await stays(.success([:])) == false, "projects not announced: they go")
+        check(await stays(.success(["projects": 2])) == false, "a version this app does not read: they go")
+        for error in [URLError(.timedOut), status(503)] {
+            check(await stays(.failure(error), token: "t2") == false, "another account, no answer: nothing shows")
+            check(await stays(.failure(error), team: "team2") == false, "another team, no answer: nothing shows")
+        }
+        let store = MexericaProjectsStore()
+        Server.check = .failure(URLError(.timedOut))
+        await store.refresh(token: "t", teamId: "team")
+        check(!store.available, "never answered: nothing shows")
+        Server.check = nil
+        await store.refresh(token: "t", teamId: "team")
+        check(store.available, "the next answer shows them")
+    }
+
+    /// What the app's transport throws for a 401 or for anything it cannot read.
+    enum NuphosFailure: Error { case unauthorized }
 }
