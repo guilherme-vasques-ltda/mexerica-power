@@ -106,7 +106,9 @@ export async function postChatAttempt(
         computerWait: shouldResume ? undefined : args.computerWait,
         offlineComputerPolicy:
           shouldResume || args.computerWait ? undefined : args.offlineComputerPolicy,
-        clientCapabilities: CLIENT_CAPABILITIES,
+        // Mexerica (MEP-1539): this reader takes a send refused after the response opened; the
+        // offline outbox, which shares the rest, does not.
+        clientCapabilities: { ...CLIENT_CAPABILITIES, notStored: true },
         continueAfterInterruption:
           !shouldResume && continueAfterInterruption && state.resumeFrom === 0 ? true : undefined,
         resumeReason:
