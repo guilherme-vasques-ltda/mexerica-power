@@ -592,7 +592,6 @@ async function init(): Promise<void> {
 
   client = new MexericaClient(auth.serverUrl, auth.token, currentLocale())
   try {
-    await client.getMe()
     teams = await client.listTeams()
   } catch (err) {
     if (err instanceof MexericaApiError && err.status === 401) {
@@ -611,6 +610,8 @@ async function init(): Promise<void> {
   if (activeTeamId) {
     await loadWorkspaceData(activeTeamId)
   }
+  // Signed out elsewhere while loading: the sign-in screen is already showing.
+  if (!client) return
 
   renderMainShell()
   await connectBridgeAndBg()
@@ -659,7 +660,7 @@ async function loadWorkspaceData(teamId: string): Promise<void> {
     await openExistingConversation(bots[0]!.sessionId, teamId)
   } else {
     startFreshConversationState()
-    await refreshModelOptions()
+    void refreshModelOptions()
   }
 }
 
@@ -707,11 +708,8 @@ async function openExistingConversation(sessionId: string, teamId: string): Prom
         waitId: c.waitId,
       }))
   }
-  await refreshModelOptions()
-
-  if (convGen !== conversationLoadGen || activeTeamId !== teamId || activeSessionId !== sessionId) {
-    return false
-  }
+  // Not awaited: the chat shows now, and the model picker fills when its list arrives.
+  void refreshModelOptions()
 
   if (loaded?.activeRun?.streamId) {
     void attachToActiveServerRun(teamId, sessionId, loaded.activeRun.streamId, 0)
