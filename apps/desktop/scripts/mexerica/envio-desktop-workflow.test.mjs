@@ -87,3 +87,68 @@ test('each DMG is notarized while the key is there, and checked before its feed 
   assert.equal(workflow.jobs.enviar.environment, 'desktop-stable')
   assert.deepEqual(workflow.jobs.conferir.needs, ['fonte', 'mac', 'windows', 'linux'])
 })
+
+test('a build takes an openab from another run only when the signature check passed it on', () => {
+  const { openab } = workflow.jobs
+
+  assert.equal(openab.environment, undefined)
+  assert.deepEqual(openab.permissions, { contents: 'read', actions: 'read', attestations: 'read' })
+  assert.doesNotMatch(JSON.stringify(openab), /secrets\./u)
+  assert.equal(checkouts('openab')[0].with.ref, WORKFLOW_SHA)
+  // `conferir` gathers every artifact named desktop-* into the release folder.
+  assert.match(
+    openab.steps[index('openab', 'Check where each openab came from')].run,
+    /artifact=openab-/u,
+  )
+
+  for (const [job, hash] of [
+    ['mac', "fromJSON(needs.openab.outputs.hashes)[format('darwin-{0}', matrix.arch)]"],
+    ['windows', "fromJSON(needs.openab.outputs.hashes)['win32-x64']"],
+    ['linux', "fromJSON(needs.openab.outputs.hashes)['linux-x64']"],
+  ]) {
+    const { needs, steps } = workflow.jobs[job]
+    const downloads = steps.filter((step) => step.uses?.startsWith('actions/download-artifact@'))
+    const stage = steps[index(job, 'Stage local runtime')]
+
+    assert.deepEqual(needs, ['fonte', 'openab'], job)
+    assert.equal(downloads.length, 1, job)
+    assert.equal(downloads[0].if, hash, job)
+    assert.equal(downloads[0].with.name, '${{ needs.openab.outputs.artifact }}', job)
+    assert.equal(stage.env.OPENAB_SHA256, `\${{ ${hash} }}`, job)
+    assert.ok(stage.run.indexOf('--check') < stage.run.indexOf('--openab'), job)
+  }
+})
+
+test('neither the release nor the workflow that signs openab touches an Actions cache', () => {
+  for (const name of ['mexerica-envio-desktop', 'mexerica-openab']) {
+    const text = readFileSync(
+      new URL(`../../../../.github/workflows/${name}.yml`, import.meta.url),
+      'utf8',
+    )
+
+    assert.doesNotMatch(text, /uses: (?:actions\/cache|Swatinem\/rust-cache|\.\/)/u, name)
+    assert.doesNotMatch(text, /^ +cache(?!: false$)[\w-]*: /mu, name)
+  }
+})
+
+test('the job that compiles openab cannot sign, and the one that signs runs no code of ours', () => {
+  const { compilar, assinar } = yaml.load(
+    readFileSync(
+      new URL('../../../../.github/workflows/mexerica-openab.yml', import.meta.url),
+      'utf8',
+    ),
+  ).jobs
+
+  assert.deepEqual(compilar.permissions, { contents: 'read' })
+  assert.match(compilar.if, /github\.ref == 'refs\/heads\/main'/u)
+  assert.ok(assinar.steps.every((step) => step.uses && !step.uses.startsWith('actions/checkout@')))
+  assert.deepEqual(
+    compilar.strategy.matrix.include.map(({ target, runner }) => [target, runner]),
+    [
+      ['darwin-arm64', workflow.jobs.mac['runs-on']],
+      ['darwin-x64', workflow.jobs.mac['runs-on']],
+      ['win32-x64', workflow.jobs.windows['runs-on']],
+      ['linux-x64', workflow.jobs.linux['runs-on']],
+    ],
+  )
+})

@@ -354,7 +354,7 @@ export function buildRtcHost(out, arch, require) {
   writeFileSync(join(out, 'rtc-host-LICENSES.txt'), notices.join(`\n${'-'.repeat(72)}\n\n`))
 }
 
-function buildOpenab(target, revision) {
+export function buildOpenab(target, revision) {
   const triple = RUST_TARGETS[target]
 
   if (!triple || !revision) return null

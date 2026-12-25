@@ -1,0 +1,89 @@
+name: Mexerica openab assinado
+
+# Compiles the openab the Desktop release ships, once per openab source and prepare.mjs
+# (it pins the Rust toolchain and the cargo flags), and signs where it came from.
+# mexerica-envio-desktop.yml reuses a binary only after it checks that signature, and
+# compiles its own otherwise, so a failure here only makes a release slower.
+# - Kept as artifacts, never in the Actions cache: any job on main can write a cache entry,
+#   and restoring one can write any file on the runner, before anything is checked.
+# - The job that compiles cannot sign, and the job that signs runs no code of ours.
+# - Same runner images as the release, and nothing restored from another run.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - apps/runtime/openab/**
+      - apps/desktop/local-runtime/prepare.mjs
+      - apps/desktop/scripts/mexerica/openab-assinado.mjs
+      - .github/workflows/mexerica-openab.yml
+  # An artifact lasts at most 90 days.
+  schedule:
+    - cron: '23 5 1 * *'
+  workflow_dispatch: {}
+
+concurrency:
+  group: mexerica-openab
+  cancel-in-progress: false
+
+permissions: {}
+
+jobs:
+  compilar:
+    name: Compile (${{ matrix.target }})
+    if: github.repository == 'guilherme-vasques-ltda/mexerica-power' && github.ref == 'refs/heads/main'
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { target: darwin-arm64, runner: macos-26 }
+          - { target: darwin-x64, runner: macos-26 }
+          - { target: win32-x64, runner: windows-2025 }
+          - { target: linux-x64, runner: ubuntu-24.04 }
+    defaults:
+      run:
+        shell: bash
+        working-directory: apps/desktop
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: 24
+      - name: Compile openab
+        id: openab
+        env:
+          TARGET: ${{ matrix.target }}
+        run: |
+          node scripts/mexerica/openab-assinado.mjs compilar "$TARGET" openab
+          echo "name=$(node scripts/mexerica/openab-assinado.mjs nome "$TARGET")" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
+        with:
+          name: ${{ steps.openab.outputs.name }}
+          path: apps/desktop/openab/openab-${{ matrix.target }}
+          if-no-files-found: error
+          retention-days: 90
+
+  assinar:
+    name: Sign where they came from
+    needs: compilar
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8
+        with:
+          pattern: openab-*
+          path: openab
+          merge-multiple: true
+      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: openab/openab-*

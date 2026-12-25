@@ -17,6 +17,10 @@ name: Mexerica envio Desktop
 #   workflow (github.workflow_sha), never from the commit being built: a release
 #   cut keeps the tools it was cut with, and the checks that gate it are the ones
 #   reviewed on main. The Mac jobs hold both trees; the later jobs read no product code.
+# - openab, the slow part, is compiled ahead on main by mexerica-openab.yml. The "openab" job,
+#   which holds no secret, passes on only a binary whose signature proves that workflow built it
+#   on main from the same source as this commit; the builds compile any other themselves.
+#   Nothing here restores an Actions cache.
 # - enviar=false is the rehearsal: build, sign and notarize, nothing is uploaded.
 
 on:
@@ -71,9 +75,48 @@ jobs:
           { echo "sha=$COMMIT"; echo "version=$version"; } >> "$GITHUB_OUTPUT"
           echo "Desktop $version from $COMMIT (${on_branch#refs/remotes/origin/})"
 
+  openab:
+    name: Check the signed openab
+    needs: fonte
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: read
+      attestations: read
+    outputs:
+      artifact: ${{ steps.conferir.outputs.artifact }}
+      hashes: ${{ steps.conferir.outputs.hashes }}
+    steps:
+      # The whole history without file contents: the source of each signed binary is compared here.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.workflow_sha }}
+          fetch-depth: 0
+          filter: blob:none
+          sparse-checkout: apps/desktop/scripts/mexerica
+          persist-credentials: false
+      - name: Check where each openab came from
+        id: conferir
+        env:
+          GH_TOKEN: ${{ github.token }}
+          COMMIT: ${{ needs.fonte.outputs.sha }}
+        run: |
+          set -euo pipefail
+          hashes=$(node apps/desktop/scripts/mexerica/openab-assinado.mjs conferir "$COMMIT" "$RUNNER_TEMP/openab" darwin-arm64 darwin-x64 win32-x64 linux-x64)
+          { echo "hashes=$hashes"; echo "artifact=openab-conferido-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"; } >> "$GITHUB_OUTPUT"
+          { echo '### openab reused, by sha256 (any other target is compiled in this run)'; echo; echo "\`$hashes\`"; } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
+        if: steps.conferir.outputs.hashes != '{}'
+        with:
+          name: ${{ steps.conferir.outputs.artifact }}
+          path: ${{ runner.temp }}/openab/openab-*
+          if-no-files-found: error
+          retention-days: 7
+
   mac:
     name: Build, sign and notarize (macOS ${{ matrix.arch }})
-    needs: fonte
+    needs: [fonte, openab]
     if: github.repository == 'guilherme-vasques-ltda/mexerica-power' && github.ref == 'refs/heads/main'
     runs-on: macos-26
     timeout-minutes: 120
@@ -119,10 +162,24 @@ jobs:
           cache: false
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8
+        if: fromJSON(needs.openab.outputs.hashes)[format('darwin-{0}', matrix.arch)]
+        with:
+          name: ${{ needs.openab.outputs.artifact }}
+          path: ${{ runner.temp }}/openab
       - name: Stage local runtime
         env:
           ARCH: ${{ matrix.arch }}
-        run: node local-runtime/prepare.mjs --targets "darwin-$ARCH" --require
+          OPENAB_SHA256: ${{ fromJSON(needs.openab.outputs.hashes)[format('darwin-{0}', matrix.arch)] }}
+        run: |
+          set -eo pipefail
+          target="darwin-$ARCH"
+          openab=()
+          if [ -n "$OPENAB_SHA256" ]; then
+            (cd "$RUNNER_TEMP/openab" && echo "$OPENAB_SHA256  openab-$target" | shasum -a 256 --check)
+            openab=(--openab "$RUNNER_TEMP/openab/openab-$target")
+          fi
+          node local-runtime/prepare.mjs --targets "$target" --require "${openab[@]}"
       - name: Build application
         run: pnpm exec vite build
       - name: Restore the notarization key
@@ -233,7 +290,7 @@ jobs:
 
   windows:
     name: Build (Windows x64)
-    needs: fonte
+    needs: [fonte, openab]
     runs-on: windows-2025
     timeout-minutes: 90
     permissions:
@@ -255,8 +312,23 @@ jobs:
           node-version: 24
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8
+        if: fromJSON(needs.openab.outputs.hashes)['win32-x64']
+        with:
+          name: ${{ needs.openab.outputs.artifact }}
+          path: ${{ runner.temp }}/openab
       - name: Stage local runtime
-        run: node local-runtime/prepare.mjs --targets win32-x64 --require
+        env:
+          OPENAB_SHA256: ${{ fromJSON(needs.openab.outputs.hashes)['win32-x64'] }}
+        run: |
+          set -eo pipefail
+          target=win32-x64
+          openab=()
+          if [ -n "$OPENAB_SHA256" ]; then
+            (cd "$RUNNER_TEMP/openab" && echo "$OPENAB_SHA256  openab-$target" | sha256sum --check)
+            openab=(--openab "$RUNNER_TEMP/openab/openab-$target")
+          fi
+          node local-runtime/prepare.mjs --targets "$target" --require "${openab[@]}"
       - name: Build application
         run: pnpm exec vite build
       - name: Build the NSIS installer
@@ -275,7 +347,7 @@ jobs:
 
   linux:
     name: Build (Linux x64)
-    needs: fonte
+    needs: [fonte, openab]
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     permissions:
@@ -297,8 +369,23 @@ jobs:
           node-version: 24
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8
+        if: fromJSON(needs.openab.outputs.hashes)['linux-x64']
+        with:
+          name: ${{ needs.openab.outputs.artifact }}
+          path: ${{ runner.temp }}/openab
       - name: Stage local runtime
-        run: node local-runtime/prepare.mjs --targets linux-x64 --require
+        env:
+          OPENAB_SHA256: ${{ fromJSON(needs.openab.outputs.hashes)['linux-x64'] }}
+        run: |
+          set -eo pipefail
+          target=linux-x64
+          openab=()
+          if [ -n "$OPENAB_SHA256" ]; then
+            (cd "$RUNNER_TEMP/openab" && echo "$OPENAB_SHA256  openab-$target" | sha256sum --check)
+            openab=(--openab "$RUNNER_TEMP/openab/openab-$target")
+          fi
+          node local-runtime/prepare.mjs --targets "$target" --require "${openab[@]}"
       - name: Build application
         run: pnpm exec vite build
       - name: Build AppImage and deb
