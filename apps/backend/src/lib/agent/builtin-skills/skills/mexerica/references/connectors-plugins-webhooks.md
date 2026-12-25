@@ -2,7 +2,7 @@
 
 ## Where to find them on Desktop
 
-**Catalog**, at the bottom of the sidebar, holds three tabs: **Connectors** (accounts), **Plugins** (extensions) and **Marketplace** (ready-made Bots and skills to add; adding one never connects an account). Old `/connectors` and `/plugins` links open their own tab.
+**Catalog**, at the bottom of the sidebar, holds four tabs: **Connectors** (accounts), **Plugins** (extensions), **Device apps** (which Bots may use the apps on your computers; the same screen is in Settings) and **Marketplace** (ready-made Bots and skills to add; adding one never connects an account). Old `/connectors` and `/plugins` links open their own tab.
 
 ## Mexerica Native vs Mexerica Plugins vs MCP
 
