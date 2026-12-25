@@ -438,7 +438,13 @@ test('"pare" alone is only promised with the microphone open for the name, in Po
   // macOS closes the microphone for a password, and it opens again a moment later.
   f.say({ type: 'error', code: 'voice_unavailable' })
   assert.equal(f.voice.hearsStop(), false)
+  const tries = f.starts.length
+
+  f.step('Clicando')
+  f.step('Rolando')
+  assert.equal(f.starts.length, tries)
   await new Promise((resolve) => setTimeout(resolve, 30))
+  assert.equal(f.starts.length, tries + 1)
   assert.equal(f.voice.hearsStop(), true)
 
   f.state.live = true
