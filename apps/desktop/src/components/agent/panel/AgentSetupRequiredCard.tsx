@@ -61,10 +61,13 @@ export function AgentSetupRequiredCard({
   // Without a failed turn of the viewer's own, the card is about an open ask.
   if (!failed && (!ask || signedInHere)) return null
 
+  const sendAgain = async () => {
+    if (retryText) await send?.(retryText)
+  }
   const signedIn = (connected: boolean) => {
     if (!connected) return
     setSignedInHere(true)
-    if (retryText && send) send(retryText)
+    void sendAgain()
     // A runtime sign-in settles the ask itself; this computer's CLI sign-in is not seen by it.
     if (ask === 'asked' && route.kind === 'cli' && teamId && runtimeId)
       void api.runtimeSignInSettle(teamId, runtimeId).catch(() => {})
@@ -84,7 +87,7 @@ export function AgentSetupRequiredCard({
         askedAt: new Date().toISOString(),
       })
       // The server holds it until they sign in, then runs it as this viewer's message.
-      if (retryText && send) send(retryText)
+      void sendAgain()
     } catch (error) {
       toast.apiError(t('Could not send the request'), error)
     } finally {

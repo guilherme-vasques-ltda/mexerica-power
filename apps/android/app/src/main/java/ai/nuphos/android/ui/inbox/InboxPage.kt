@@ -11,6 +11,7 @@ import ai.nuphos.android.session.BotQuestion
 import ai.nuphos.android.session.BotQuestions
 import ai.nuphos.android.session.OpenQuestions
 import ai.nuphos.android.session.returnTime
+import ai.nuphos.android.ui.chats.AnswerPlace
 import ai.nuphos.android.ui.LocalAuthSession
 import ai.nuphos.android.ui.chats.cardReplies
 import ai.nuphos.android.ui.chats.rememberQuestionConnect
@@ -147,16 +148,18 @@ fun InboxPage(inbox: OpenQuestions?, nav: NavHostController, allowed: () -> Bool
                         ?.takeUnless { it.id == selected.id }?.id
                 }
 
-                ai.nuphos.android.mexerica.MexericaChatSettingsHost(inbox?.workspaceId, allowed) { InboxQuestionDetail(
+                ai.nuphos.android.mexerica.MexericaChatSettingsHost(inbox?.workspaceId, allowed) { AnswerPlace(selected) { sent -> InboxQuestionDetail(
                     selected,
                     failure = inbox.failures[selected.id],
                     onBack = { selectedId = null },
                     onOpen = { nav.navigate("conversation/${selected.sessionId}") },
                     onAnswer = { answer -> if (allowed()) {
+                        sent()
                         advance()
                         inbox.answer(selected, answer, scope, inInbox = true)
                     } },
                     onForm = { body -> if (allowed()) {
+                        sent()
                         advance()
                         inbox.answer(selected, body, scope, inInbox = true)
                     } },
@@ -170,7 +173,7 @@ fun InboxPage(inbox: OpenQuestions?, nav: NavHostController, allowed: () -> Bool
                         inbox.snooze(selected, until, scope)
                     } },
                     questions = inbox, allowed = allowed,
-                ) }
+                ) } }
             }
             // As iOS: pull to refresh over the list and the empty page alike, 16 under the bar.
             else -> PullToRefreshBox(isRefreshing = refreshing, onRefresh = {

@@ -1,7 +1,7 @@
 // The server side of the Vault password as this app calls it (MEP-1017): the record, the proofs
 // and the wraps. A write the server refuses until this sign-in is tied to this device proves this
 // device's key once and is asked again.
-import { signedIn } from '../../account-request.ts'
+import { accountGone, signedIn } from '../../account-request.ts'
 import { call } from '../../atlas/client.ts'
 import { atlasErrorInfo } from '../../atlas/error.ts'
 import { t } from '../../main/i18n.ts'
@@ -139,3 +139,23 @@ export function passwordApi(deps: Partial<ApiDeps> = {}) {
 }
 
 export type PasswordApi = ReturnType<typeof passwordApi>
+
+/**
+ * Writes the record. When the write fails, the server is asked what it holds: a record with this
+ * very seal is this write, whose answer was lost, so it stands. Anything else is the failure it was.
+ */
+export async function save(
+  api: Pick<PasswordApi, 'put' | 'record'>,
+  write: Parameters<PasswordApi['put']>[0],
+): Promise<PasswordRecord> {
+  try {
+    return (await api.put(write)).password
+  } catch (error) {
+    if (accountGone(error)) throw error
+    const now = await api.record().catch(() => null)
+
+    if (now?.sealed !== write.sealed || now.publicKey !== write.publicKey) throw error
+
+    return now
+  }
+}

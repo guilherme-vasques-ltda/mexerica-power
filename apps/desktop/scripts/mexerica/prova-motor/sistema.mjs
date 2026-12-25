@@ -116,6 +116,14 @@ function windows() {
         '-Command',
         `Add-Type -AssemblyName System.Windows.Forms,System.Drawing; $t=[Windows.Forms.Screen]::PrimaryScreen.Bounds; $b=New-Object Drawing.Bitmap $t.Width,$t.Height; [Drawing.Graphics]::FromImage($b).CopyFromScreen(0,0,0,0,$b.Size); $b.Save('${arquivo}')`,
       ]),
+    classes: (ids) =>
+      silencioso('powershell', [
+        ...PS,
+        '-Command',
+        `$w=Add-Type -PassThru -Namespace P -Name C -MemberDefinition '[DllImport("user32.dll", CharSet=CharSet.Unicode)] public static extern int GetClassName(IntPtr h, System.Text.StringBuilder s, int n);'; foreach($i in @(${ids.join(',')})){ $s=New-Object Text.StringBuilder 200; [void]$w::GetClassName([IntPtr]$i,$s,200); "$i $s" }`,
+      ])
+        .trim()
+        .split(/\r?\n/),
     matarEditor: () => silencioso('taskkill', ['/F', '/IM', 'notepad.exe']),
     fecharPlanilha: () => silencioso('taskkill', ['/F', '/IM', 'soffice.bin']),
   }

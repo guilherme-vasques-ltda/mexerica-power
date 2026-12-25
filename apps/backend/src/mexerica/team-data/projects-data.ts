@@ -1,6 +1,8 @@
 // What projects keep (MEP-500), for the registry.
 import { db } from '@/lib/db'
 
+import { PROJECT_LIMITS_COLLECTION, projectLimits } from '../projects/held-limit'
+
 import { sameTeam } from './sign-in-erasure'
 
 import type { TeamDataEntry } from './registry'
@@ -72,6 +74,15 @@ export const PROJECT_AREA_TEAM_DATA: TeamDataEntry[] = [
     eraseAccount: (userId) => placements().deleteMany({ userId }),
   },
 ]
+
+export const PROJECT_LIMITS_TEAM_DATA: TeamDataEntry = {
+  collection: PROJECT_LIMITS_COLLECTION,
+  holds: 'Which project limits the repositories of a conversation that is not in it (ids only)',
+  exported: false,
+  why: 'It names projects, which do not migrate yet',
+  eraseTeam: (teamId) => projectLimits().deleteMany({ teamId: sameTeam(teamId) }),
+  eraseAccount: (userId) => projectLimits().deleteMany({ userId }),
+}
 
 /** What each person's computers said about a project's folders: never a path (MEP-1314). */
 export const PROJECT_FOLDERS_TEAM_DATA: TeamDataEntry = {

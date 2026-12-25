@@ -4,13 +4,15 @@
 // device already in it types it once, so it trusts the key as the person's and not the server's.
 import { randomBytes } from 'node:crypto'
 
+import { accountGone } from '../../account-request.ts'
+import { atlasErrorInfo } from '../../atlas/error.ts'
 import { t } from '../../main/i18n.ts'
 import { publicKeyFromPrivate } from '../../vault/crypto.ts'
 import { fail, devices } from '../../vault/vault.ts'
 import { proofAnswer } from '../vault-approval.ts'
 import { trustedPairs, printOf } from '../vault-trust.ts'
 
-import { passwordApi } from './api.ts'
+import { passwordApi, save } from './api.ts'
 import {
   DEFAULT_KDF,
   MIN_PASSWORD_LENGTH,
@@ -19,7 +21,7 @@ import {
   newRecoveryKey,
   newVaultKey,
   normalizeSecret,
-  openVaultKey,
+  openRecord,
   sealVaultKey,
 } from './crypto.ts'
 import { forgetVaultKey, loadVaultKey, saveVaultKey } from './local.ts'
@@ -123,6 +125,19 @@ export function vaultPassword(deps: Partial<PasswordDeps> = {}) {
   }
 
   /**
+   * After a create or an unlock, which already stand: a failed pass is taken again by the next
+   * status read. This app's own refusal (a key that does not match) and a changed account still throw.
+   */
+  async function syncAfter(record: PasswordRecord, vaultKey: Buffer) {
+    try {
+      await syncNow(record, vaultKey)
+    } catch (error) {
+      if (atlasErrorInfo(error).code === 'vault_desktop' || accountGone(error)) throw error
+      lastSync = 0
+    }
+  }
+
+  /**
    * What a new Vault key takes over from `oldKey`, so nothing only the old one opens is left
    * behind, read here or not. A server that takes no wraps with the key drops the old ones: there
    * a pass runs first, and no new key is made while the old one opens something not read here.
@@ -146,18 +161,6 @@ export function vaultPassword(deps: Partial<PasswordDeps> = {}) {
       )
 
     return {}
-  }
-
-  /** Opens the record's seal with `secret`; null when it does not open. */
-  async function open(record: PasswordRecord, userId: string, secret: string) {
-    const derived = await deriveKey(
-      record.kind,
-      secret,
-      Buffer.from(record.salt, 'base64'),
-      record.kdf,
-    )
-
-    return openVaultKey(derived, record.sealed, { userId, ...record })
   }
 
   return {
@@ -238,7 +241,7 @@ export function vaultPassword(deps: Partial<PasswordDeps> = {}) {
               publicKey: pair.publicKey,
             })
           : {}
-      const { password } = await d.api.put({
+      const password = await save(d.api, {
         ...taken,
         kind,
         kdf: DEFAULT_KDF,
@@ -251,7 +254,7 @@ export function vaultPassword(deps: Partial<PasswordDeps> = {}) {
 
       if (password.publicKey !== publicKey) throw mismatch()
       await d.saveKey({ publicKey, privateKey: pair.privateKey.toString('base64') })
-      await syncNow(password, pair.privateKey)
+      await syncAfter(password, pair.privateKey)
     },
 
     /**
@@ -262,7 +265,7 @@ export function vaultPassword(deps: Partial<PasswordDeps> = {}) {
       const [userId, mine, record] = await Promise.all([d.api.userId(), own(), d.api.record()])
 
       if (!record) throw fail(t('This vault has no password yet.'))
-      const vaultKey = await open(record, userId, secret)
+      const vaultKey = await openRecord(record, userId, secret)
 
       if (!vaultKey) throw fail(t('This is not the vault password.'))
       if (publicKeyFromPrivate(vaultKey).toString('base64') !== record.publicKey) throw mismatch()
@@ -284,7 +287,7 @@ export function vaultPassword(deps: Partial<PasswordDeps> = {}) {
         await d.api.endorse(record.publicKey, me.id, endorsement)
       }
       await d.saveKey({ publicKey: record.publicKey, privateKey: vaultKey.toString('base64') })
-      await syncNow(record, vaultKey)
+      await syncAfter(record, vaultKey)
     },
 
     async sync(): Promise<void> {

@@ -267,6 +267,15 @@ export const enforcePersonalConnectionPolicy = (
     { effects: null, verified: true },
   )
 
+/** Every choice in force for a bot: its own, and what it has only through the one for all of them. */
+export async function choicesInForce(teamId: string, botId: string, session?: ClientSession) {
+  const own = await collection()
+    .find({ teamId, botId }, { projection: { connection: 1, mode: 1, effects: 1 }, session })
+    .toArray()
+
+  return [...own, ...(await openThroughAll(teamId, botId, session))]
+}
+
 /**
  * A Bot that another Bot creates starts with its maker's choices, as it starts
  * with its maker's credential selection: never more than the maker has now. What the maker has
@@ -279,13 +288,7 @@ export async function inheritConnectionPolicies(
   actor: string,
 ): Promise<void> {
   const copy = async (session?: ClientSession) => {
-    const own = await collection()
-      .find(
-        { teamId, botId: makerId },
-        { projection: { connection: 1, mode: 1, effects: 1 }, session },
-      )
-      .toArray()
-    const choices = [...own, ...(await openThroughAll(teamId, makerId, session))]
+    const choices = await choicesInForce(teamId, makerId, session)
 
     if (!choices.length) return
     if (!session) await ensureIndexes()

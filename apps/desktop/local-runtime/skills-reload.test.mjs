@@ -1,21 +1,13 @@
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
-import { mkdtempSync, readdirSync, writeFileSync } from 'node:fs'
+import { mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
 
 import { patchDesktopAdapter } from './adapter-patches.mjs'
 import { nuphosReloadSkillPlugins } from './skills-reload.mjs'
-import { nuphosOfferTeamSkills, nuphosSkillsTreeIntact } from './skills-plugin.mjs'
 import { nuphosLocalSyncSkills } from './skills-sync.mjs'
-
-// The adapter inlines these beside the sync, which calls them by name.
-Object.assign(globalThis, {
-  nuphosOfferTeamSkills,
-  nuphosReloadSkillPlugins,
-  nuphosSkillsTreeIntact,
-})
 
 const params = {
   _meta: {
@@ -74,7 +66,7 @@ async function openSession(t, files) {
   return {
     agent,
     calls,
-    workspace,
+    wrapper,
     links: () => readdirSync(wrapper).sort(),
     publish: (next) => (current = bundleOf(next)),
     refresh: (afterTurn) => globalThis.nuphosRefreshSkills(agent, { sessionId: 's1' }, afterTurn),
@@ -120,17 +112,20 @@ test('a busy session is retried, and a tree changed on disk is never reloaded', 
   assert.equal(await session.refresh(), true)
   assert.deepEqual(session.calls.listed, ['s1'])
 
-  // Someone edits a synced skill in the workspace: the tree no longer matches its
-  // revision, so its hooks and tools are not loaded into the session.
+  // A file edited since the download is not reloaded.
   session.publish([file('lint/SKILL.md', '# Lint')])
   await session.refresh()
   const listed = session.calls.listed.length
 
   session.publish([file('lint/SKILL.md', '# Lint v2')])
-  t.mock.method(globalThis, 'fetch', () => Promise.resolve(new Response(null, { status: 304 })))
-  writeFileSync(join(session.workspace, '.claude', '.skills-revision'), 'tampered')
+  busy = 1
+  assert.equal(await session.refresh(), false)
+  writeFileSync(join(session.wrapper, 'lint', 'SKILL.md'), 'tampered')
   assert.equal(await session.refresh(), false)
   assert.equal(session.calls.listed.length, listed)
+  // The next sync downloads them again.
+  assert.equal(await session.refresh(), true)
+  assert.equal(readFileSync(join(session.wrapper, 'lint', 'SKILL.md'), 'utf8'), '# Lint v2')
 })
 
 test('retries a busy reload after a turn until it is served', async () => {
@@ -148,32 +143,18 @@ test('retries a busy reload after a turn until it is served', async () => {
       },
     },
   }
-  const dir = mkdtempSync(join(tmpdir(), 'wrapper-'))
-  const source = mkdtempSync(join(tmpdir(), 'tree-'))
-  const revisionFile = join(source, 'revision')
+  const team = { revision: 'r2', loaded: 'r1', intact: () => true }
 
-  writeFileSync(revisionFile, 'r2')
-  const plugin = {
-    dir,
-    source,
-    revisionFile,
-    revision: 'r1',
-    hidden: new Set(),
-    intact: () => true,
-  }
-
-  assert.equal(
-    await nuphosReloadSkillPlugins(agent, 's1', plugin, { attempts: 5, retryMs: 1 }),
-    true,
-  )
+  assert.equal(await nuphosReloadSkillPlugins(agent, 's1', team, { attempts: 5, retryMs: 1 }), true)
   assert.deepEqual(reloads, [2, 1, 0])
-  assert.equal(plugin.revision, 'r2')
+  assert.equal(team.loaded, 'r2')
 })
 
 test('the Claude adapter re-syncs skills before and after ordinary turns, but never for voice', () => {
   const source = [
     "      args: ['/opt/nuphos-runtime/mcp-http-bridge.mjs', server.url],",
     "      env: [{ name: 'OPENAB_CREDENTIALS_DIR', value: dir }],",
+    "import { nuphosRunSession, nuphosSyncRuntimeSkills } from './runtime-defaults.mjs';",
     '    await nuphosSyncRuntimeSkills(params);',
     '    for (const server of nuphosBridgeMcpServers(params.mcpServers)) {',
     '    const isolated = nuphosSessionHomeEnv(sessionEnv, runtimeEnv)',
@@ -185,12 +166,7 @@ test('the Claude adapter re-syncs skills before and after ordinary turns, but ne
   ].join('\n')
   const patched = patchDesktopAdapter(source, 'claude-code')
 
-  for (const helper of [
-    'nuphosSkillsTreeIntact',
-    'nuphosOfferTeamSkills',
-    'nuphosReloadSkillPlugins',
-  ])
-    assert.match(patched, new RegExp(`async function ${helper}\\(`, 'u'))
+  assert.match(patched, /async function nuphosReloadSkillPlugins\(/u)
   assert.match(
     patched,
     /return await this\.nuphos_promptTurn\(params\);\n\s+\} finally \{\n\s+if \(!globalThis\.mexericaVoiceTurnSessions\?\.has\(params\.sessionId\)\) void globalThis\.nuphosRefreshSkills\?\.\(this, params, true\);/u,

@@ -1,0 +1,190 @@
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+
+import { deliver } from './cua-delivery.ts'
+
+import type { Action } from './cua-lock.ts'
+
+type Args = Record<string, unknown>
+type Reply = { content: { text: string }[]; isError?: boolean; uncertainExecution?: boolean }
+
+const at = { pid: 7, window_id: 9, element_token: 's1:1' }
+const action = (tool: string, args: Args = {}): Action => ({
+  ...{ tool, args: { ...at, ...args }, pid: 7, window_id: 9, token: 's1:1' },
+})
+const type = (text: string) => action('type_text', { text, delivery_mode: 'foreground' })
+const key = (name: string, ...modifiers: string[]) => action('press_key', { key: name, modifiers })
+const ok: Reply = { content: [{ text: 'ok' }] }
+const bad = (text: string): Reply => ({ content: [{ text }], isError: true })
+const CUT = 'input interrupted: desktop changed after target validation'
+const MOVED = 'input interrupted: focus moved away from the guarded window'
+const failsAt = (step: number, of: number, why: string) =>
+  bad(`run_steps: step ${String(step)} of ${String(of)} failed; ${why}`)
+
+async function run(
+  actions: Action[],
+  options: {
+    platform?: NodeJS.Platform
+    replies?: Reply[]
+    fields?: { before?: string; now?: string }[]
+    still?: boolean
+    refusals?: (string | undefined)[]
+    alone?: boolean
+  } = {},
+) {
+  const sent: { tool: string; args: Args }[] = []
+  const judged: number[] = []
+  const { replies = [], fields = [], refusals = [], platform = 'win32', still = true } = options
+  const [first] = actions
+  const batch =
+    options.alone && first
+      ? { tool: first.tool, args: first.args, actions }
+      : { tool: 'run_steps', args: {}, actions }
+  const { result, doubt } = await deliver<Reply>(batch, {
+    platform,
+    front: () => true,
+    send: async (tool, args) => {
+      sent.push({ tool, args })
+
+      return replies.shift() ?? ok
+    },
+    refusal: async (part) => {
+      judged.push(part.length)
+
+      return refusals.shift()
+    },
+    still: async () => still,
+    field: async () => {
+      const field = fields.shift()
+
+      return field && { before: { value: field.before }, now: { value: field.now } }
+    },
+    wait: async () => {},
+  })
+  const steps = sent.map(({ args }) => (args.steps as { tool: string; args: Args }[]) ?? [])
+
+  return { result, doubt, sent, steps, judged, said: JSON.stringify(result.content) }
+}
+
+test('a Mac batch in front goes five short steps at a time, judged again before each part', async () => {
+  const actions = Array.from({ length: 20 }, (_, i) => type(`p${String(i).padStart(2, '0')} `))
+  const { steps, judged, result } = await run(actions, { platform: 'darwin' })
+
+  assert.deepEqual(
+    steps.map((part) => part.length),
+    [5, 5, 5, 5],
+  )
+  assert.deepEqual(
+    steps.flat().map(({ args }) => args.text),
+    actions.map(({ args }) => args.text),
+  )
+  assert.deepEqual(judged, [5, 5, 5])
+  assert.equal(result.isError, undefined)
+  assert.equal((await run(actions)).steps.length, 1)
+})
+
+test('a long text on a Mac goes in pieces that end between words and add up to it', async () => {
+  for (const text of [
+    'Relatório de ação: café e pão. '.repeat(16),
+    '👨‍👩‍👧'.repeat(40),
+    'a\n\nb '.repeat(60),
+  ]) {
+    const { sent } = await run([type(text)], { platform: 'darwin', alone: true })
+    const parts = sent.map(({ args }) => String(args.text))
+
+    assert.ok(parts.length > 1)
+    assert.equal(parts.join(''), text)
+    assert.ok(parts.every((part) => part.length <= 80))
+  }
+  const { sent } = await run([type('café com pão '.repeat(20))], {
+    platform: 'darwin',
+    alone: true,
+  })
+
+  assert.ok(sent.every(({ args }) => /\s$/.test(String(args.text))))
+})
+
+test('a part that may not go on stops there, and says what ran', async () => {
+  const actions = Array.from({ length: 10 }, () => type('abcde'))
+  const { sent, said, result, doubt } = await run(actions, {
+    platform: 'darwin',
+    refusals: ['only the person'],
+  })
+
+  assert.equal(sent.length, 1)
+  assert.equal(result.isError, true)
+  assert.match(said, /only the person.*Stopped at action 6 of 10/)
+  assert.equal(doubt?.pid, 7)
+})
+
+test('a file name cut by its list is set whole, checked, and the rest goes on', async () => {
+  const actions = [key('a', 'ctrl'), type('C:\\nota.txt'), key('enter')]
+  const { sent, steps, result, doubt } = await run(actions, {
+    replies: [failsAt(2, 3, CUT)],
+    fields: [{ before: '*.txt', now: 'C:' }, { now: 'C:\\nota.txt' }],
+  })
+
+  assert.deepEqual(
+    sent.map(({ tool }) => tool),
+    ['run_steps', 'set_value', 'run_steps'],
+  )
+  assert.equal(sent[1]?.args.value, 'C:\\nota.txt')
+  assert.deepEqual(
+    steps[2]?.map(({ args }) => args.key),
+    ['enter'],
+  )
+  assert.equal(result.isError, undefined)
+  assert.equal(doubt, undefined)
+})
+
+test('a cut text is never followed by the next key when the field is not certain', async () => {
+  const actions = [type('novo.txt'), key('enter')]
+
+  for (const fields of [
+    [],
+    [{ before: 'velho', now: 'velhono' }],
+    [{ before: 'no', now: 'no' }],
+    [{ before: '', now: 'nov' }, { now: 'nov' }],
+  ]) {
+    const { steps, result, doubt, said } = await run(actions, {
+      replies: [failsAt(1, 2, CUT)],
+      fields,
+    })
+
+    assert.ok(!steps.slice(1).some((part) => part.length))
+    assert.equal(result.isError, true)
+    assert.equal(doubt?.tool, 'type_text')
+    assert.match(said, /set_value/)
+  }
+  const locked = await run(actions, {
+    replies: [failsAt(1, 2, CUT)],
+    fields: [{ before: '', now: 'nov' }],
+    refusals: ['only the person'],
+  })
+
+  assert.equal(locked.sent.length, 1)
+  assert.equal(locked.result.isError, true)
+})
+
+test('a shortcut refused before it was sent goes once more, only with the same windows', async () => {
+  const save = [key('s', 'ctrl')]
+  const again = await run(save, { alone: true, replies: [bad(MOVED)] })
+
+  assert.equal(again.sent.length, 2)
+  assert.equal(again.result.isError, undefined)
+  const twice = await run(save, { alone: true, replies: [bad(MOVED), bad(MOVED)] })
+
+  assert.equal(twice.sent.length, 2)
+  assert.equal(twice.result.isError, true)
+  for (const options of [
+    { still: false },
+    { refusals: ['gone'] },
+    { platform: 'darwin' as const },
+    { replies: [{ ...bad(MOVED), uncertainExecution: true }] },
+  ]) {
+    const { sent, result } = await run(save, { alone: true, replies: [bad(MOVED)], ...options })
+
+    assert.equal(sent.length, 1)
+    assert.equal(result.isError, true)
+  }
+})

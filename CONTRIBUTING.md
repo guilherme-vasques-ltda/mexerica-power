@@ -44,8 +44,8 @@ runners via
   `bash scripts/mexerica/pr-checks.test.sh` and `bun run lint`.
 - **`backend` (Backend):** typecheck, lint and the unit tests that need no
   database, when backend files change. Each task has its own machine, and
-  `scripts/mexerica/lint-shard.mjs` splits the lint into parts that together
-  find the errors `bun run lint` finds. Warnings show only in the local lint.
+  `scripts/mexerica/lint-changed.mjs` lints only the files the pull request
+  changes. Warnings show only in the local lint.
 - **`desktop` (Desktop):** typecheck, lint, unit tests, component tests and
   `rtc-host`, split the same way, when desktop files change.
 - **`ok` (Mexerica PR checks ok):** aggregate verdict job required for merge.
@@ -54,8 +54,13 @@ runners via
   configured for same-repository PRs (never runs on fork PRs and is not part of
   `ok`).
 
-Static security analysis also runs on pushes and pull requests to `main` (and
-weekly) via
+After a merge, `scripts`, `backend` and `desktop` run again on `main`, with every
+file linted. If your merge broke `main`, revert it or send a small fix.
+
+Only `ok` holds a merge. The database tests are informative, and the Windows
+installer test runs daily and on pull requests that change the packaging.
+
+Static security analysis runs daily on `main` via
 [`.github/workflows/mexerica-codeql.yml`](.github/workflows/mexerica-codeql.yml).
 Inherited upstream workflows (`ci.yml`, `ios-ui.yml`, etc.) are repository-gated
 and do not run on `guilherme-vasques-ltda/mexerica-power`.
@@ -97,7 +102,7 @@ Two lint rules surprise people, so they are worth stating up front:
 
 `bun run pr:status <number>` says in one call where a pull request stands: its
 state, its checks, the lines that failed and the review threads still open. With
-`--wait` it answers when the checks finish. It needs the `gh` CLI, and only reads.
+`--wait` it answers when the required check finishes. It needs the `gh` CLI, and only reads.
 
 Say what the change does and why the problem exists, not just what you edited.
 If there was a choice between adding something and removing something, say why

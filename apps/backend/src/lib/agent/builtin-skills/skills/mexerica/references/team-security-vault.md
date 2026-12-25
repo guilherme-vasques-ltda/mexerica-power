@@ -17,6 +17,7 @@
 ## Adding New Members & Roles (`Settings → Members`)
 - **How to invite:** Admin opens **Settings → Members → Invite member**, enters the person's e-mail, picks a role (default **Editor**), and sends the invite or copies the **invite link** (valid only for that e-mail address). Private conversations remain private even after someone joins.
 - **Joining with a new account (Desktop):** right after the AI notice, a new account with a pending invitation, or whose e-mail domain a team accepts, sees **Join a team**. Choose **Join** on one or more and then **Continue** to enter them, or **Create a new team instead**. An account with nothing to join goes straight to its own new team.
+- **Declining an invitation (Desktop):** in your existing workspace, open **Team invitations** and select **Reject** beside the team. **Later** closes the invitation window without declining. **Create a new team instead** during onboarding also leaves the invitation pending.
 - **Roles:**
   - **Viewer:** view team, Boards, dashboards, and accounts; chat with Bots/Jobs; read-only database queries.
   - **Editor:** everything Viewer has + use cloud/K8s/Git credentials, edit Boards/Maps/Screens/dashboards, approve/run DB changes, manage monitors, edit team Skills/Instructions/Memories, create Triggers, rename team/icon.
@@ -42,7 +43,7 @@ Lists every device signed in to your account with name, approximate city/country
 ## Who can share for you
 Only you, signed in to the app or the CLI, invite people to a conversation, open it to the team, make a Bot public, link a Slack, Lark or Discord account to you, or give a teammate use of your computer. Agent keys and a Bot's own turns cannot do any of that; a Bot can still invite teammates to a group chat, bring your Bot into a connected Slack channel or create a public Bot when you ask it to, but not while it answers a chat you are not in. Revoking an agent key does not undo what you shared yourself: review it in the conversation's **Share** and in the computer's access settings.
 
-An agent key also cannot share a connection with the team or make it private again, approve or reject a permission request, open a terminal on a cloud instance, replace an on-prem cluster's connection token, or connect and disconnect a Slack or Lark channel. Do these yourself, in the app.
+An agent key also cannot share a connection with the team or make it private again, approve or reject a permission request, open a terminal on a cloud instance, replace an on-prem cluster's connection token, connect and disconnect a Slack or Lark channel, install or remove Slack, Lark or Discord, choose the Discord channels, or add, test, change or delete a database connection. It can still read these connections and run the database queries its person may run. Do these yourself, in the app.
 
 ## Action approval for new conversations
 Choose how new conversations on this device start: **Approve automatically** (Full Access: the Bot acts without asking) or **Ask first** (Auto Mode: the Bot asks before actions that change something). Each conversation can still switch with the toggle in its composer.

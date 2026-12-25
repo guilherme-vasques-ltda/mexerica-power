@@ -80,6 +80,10 @@ export type OfficialMcpConnection = {
   account?: string
   grant?: OfficialMcpSecret
   accessExpiresAt?: Date | null
+  /** Neon: the one project proven at sign-in. Never changed; another one takes a new sign-in. */
+  project?: string
+  /** Neon: the generation whose access was last proven to stay on `project`. */
+  projectProvenAt?: number
   /** Bots of this person allowed to use the connection, by the person. */
   botIds: string[]
   /** Each Bot the person makes later in the app is added to `botIds` when it is made. */

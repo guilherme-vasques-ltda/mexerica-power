@@ -31,7 +31,7 @@ auxiliary:
 curator:
   enabled: false
 skills:
-  external_dirs: [${JSON.stringify(skills)}]
+  external_dirs: ${JSON.stringify(skills)}
 auth:
   adopt_external_logins: false
 security:
@@ -68,7 +68,14 @@ export function hermesProfile(runtimeHome, sessionHome, workspace = process.cwd(
   const home = join(root, 'profiles', createHash('sha256').update(sessionHome).digest('hex'))
   mkdirSync(home, { recursive: true, mode: 0o700 })
   const model = modelBlock(readIfPresent(join(root, 'config.yaml')) ?? '')
-  const config = `${model ? `${model}\n` : ''}${SETTINGS(join(workspace, '.agents', 'skills'))}`
+  const skills = [join(workspace, '.agents', 'skills')]
+  if (sessionHome !== runtimeHome) {
+    // The team's own (team-skills.mjs). Hermes ignores a directory that is not there when it
+    // starts, which is before the skills are fetched.
+    skills.push(join(sessionHome, '.agents', 'skills'))
+    mkdirSync(skills[1], { recursive: true, mode: 0o700 })
+  }
+  const config = `${model ? `${model}\n` : ''}${SETTINGS(skills)}`
   replace(join(home, 'config.yaml'), config)
   const env = readIfPresent(join(root, '.env'))
   if (env === undefined) rmSync(join(home, '.env'), { force: true })

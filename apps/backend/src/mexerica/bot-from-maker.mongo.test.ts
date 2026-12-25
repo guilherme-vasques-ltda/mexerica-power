@@ -16,6 +16,9 @@ import { teams, users } from '@/lib/identity/shared'
 import { signNuphosToken } from '@/lib/identity/token'
 import { useConversationChatRoute } from '@/lib/test/doubles/conversation-chat-route'
 import { mongoConnectionPolicyStore } from '@/mexerica/connection-policy-store'
+import { moveBot } from '@/mexerica/projects/conversation'
+import { projectIdOf } from '@/mexerica/projects/github-scope'
+import { projectLimits } from '@/mexerica/projects/held-limit'
 import { agent } from '@/routes/agent'
 
 import type { AgentCredentialAccess } from '@/lib/agent/db/credential-access'
@@ -131,6 +134,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('what a new Bot may use', () => {
   })
 
   afterEach(async () => {
+    await projectLimits().deleteMany({ teamId })
     await agentConversations().deleteMany({ teamId: { $in: [teamId, otherTeam] } })
   })
 
@@ -186,6 +190,27 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('what a new Bot may use', () => {
     const task = await maker(all, { parentSessionId, avatar: undefined })
 
     expect((await make(run(task))).access).toEqual(partial)
+  })
+
+  test('what an agent of a project makes is held to that project, and is not in it', async () => {
+    const bot = await maker(partial, { mexericaProjectId: 'p1' })
+    const task = await maker(undefined, {
+      parentSessionId: bot,
+      avatar: undefined,
+      mexericaProjectId: 'p2',
+    })
+    const first = (await make(run(bot))).sessionId
+    const projects = []
+
+    for (const by of [first, task])
+      projects.push((await projectIdOf((await make(run(by))).sessionId))?.projectId)
+    expect(projects).toEqual(['p1', 'p2'])
+    expect(await agentConversations().findOne({ sessionId: first })).not.toHaveProperty(
+      'mexericaProjectId',
+    )
+    expect(await projectIdOf((await make(run(await maker(partial)))).sessionId)).toBeNull()
+    await moveBot({ sessionId: first, teamId, userId: owner, projectId: null })
+    expect(await projectIdOf(first)).toBeNull()
   })
 
   test('an agent with everything passes on everything', async () => {

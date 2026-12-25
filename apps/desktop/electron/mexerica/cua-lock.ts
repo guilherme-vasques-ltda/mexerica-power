@@ -4,8 +4,8 @@
 // What an input call must say about its destination is checked here first, step by step.
 export type AppGrant = { bundle_id: string } | { executable: string }
 
-const POINTED = ['click', 'double_click', 'right_click', 'scroll', 'drag']
-const TYPED = ['type_text', 'press_key', 'hotkey', 'set_value']
+const POINTED = ['click', 'scroll', 'drag']
+const TYPED = ['type_text', 'press_key', 'set_value']
 const ACTIONS = new Set([...POINTED, ...TYPED])
 const RULED = [...POINTED, ...TYPED.filter((tool) => tool !== 'set_value')]
 const FREE = ['launch_app', 'list_windows', 'get_window_state', 'set_value', 'run_steps']
@@ -58,9 +58,41 @@ const id = (value: unknown): value is number =>
   typeof value === 'number' && Number.isSafeInteger(value) && value > 0
 const text = (value: unknown): value is string => typeof value === 'string' && value.trim() !== ''
 
+const MODIFIERS = new Set(
+  'cmd command ctrl control alt option opt shift win windows super meta lwin rwin fn'.split(' '),
+)
+
+/**
+ * The call in the driver's own words. A model, or a server one version behind, may still use the
+ * names the driver dropped in 0.86.0, so they are read here and judged as what they really do.
+ */
+export function currentCall(
+  tool: string,
+  args: Record<string, unknown>,
+): { tool: string; args: Record<string, unknown> } {
+  if (tool === 'double_click') return { tool: 'click', args: { ...args, count: 2 } }
+  if (tool === 'right_click') return { tool: 'click', args: { ...args, button: 'right' } }
+  if (tool !== 'hotkey') return { tool, args }
+  const { keys, key, modifiers, ...rest } = args
+  const names = [keys, modifiers, key]
+    .flat()
+    .filter((value): value is string => typeof value === 'string')
+    .flatMap((value) => (value.length > 1 ? value.split('+') : [value]))
+    .map((value) => value.trim())
+  const held = names.filter((name) => MODIFIERS.has(name.toLowerCase()))
+  const pressed = names.filter((name) => !MODIFIERS.has(name.toLowerCase()))
+
+  // More than one key is no shortcut the driver knows, so the old name stays and is refused.
+  return pressed.length <= 1
+    ? { tool: 'press_key', args: { ...rest, key: pressed[0], modifiers: held } }
+    : { tool, args }
+}
+
 type Judged = { action: Action } | { why: keyof typeof NEXT }
 
-function actionOf(tool: string, args: Record<string, unknown>): Judged {
+function actionOf(name: string, given: Record<string, unknown>): Judged {
+  const { tool, args } = currentCall(name, given)
+
   if (!ACTIONS.has(tool)) return { why: 'tool' }
   if (!id(args.pid) || !id(args.window_id) || args.target !== undefined) return { why: 'window' }
   const token = args.element_token
@@ -140,7 +172,14 @@ export function planInput(call: {
 
     return 'why' in judged
       ? refuse(judged.why)
-      : { plan: { kind: 'act', tool: call.tool, args, actions: [judged.action] } }
+      : {
+          plan: {
+            kind: 'act',
+            tool: judged.action.tool,
+            args: judged.action.args,
+            actions: [judged.action],
+          },
+        }
   }
   const { steps } = args
 

@@ -14,6 +14,7 @@ export type SeenElement = {
   title?: string
   description?: string
   placeholder?: string
+  value?: string
   is_password?: boolean
 }
 /** One window as the driver last described it to this session. */
@@ -30,6 +31,13 @@ export type SeenWindow = {
 export const WHOLE_WINDOW = 5000
 /** A read stops after a second when it does not say, and a spreadsheet takes about that long. */
 const WHOLE_WINDOW_MS = 10_000
+
+export const WHOLE_READ = {
+  include_screenshot: false,
+  tree_format: 'elements',
+  max_elements: WHOLE_WINDOW,
+  timeout_ms: WHOLE_WINDOW_MS,
+}
 
 /** What a read of the window told; `whole` when it asked for every element. */
 export function seenWindow(
@@ -86,10 +94,7 @@ export async function wholeWindow(
   const result = await look('get_window_state', {
     pid,
     window_id,
-    include_screenshot: false,
-    tree_format: 'elements',
-    max_elements: WHOLE_WINDOW,
-    timeout_ms: WHOLE_WINDOW_MS,
+    ...WHOLE_READ,
   })
   const facts = (result as { structuredContent?: Record<string, unknown> }).structuredContent
 

@@ -34,6 +34,11 @@ if [[ -n $personal_dir ]]; then
   claude_dir="$personal_dir/.claude"
   NUPHOS_RUNTIME_SKILLS_URL="$NUPHOS_RUNTIME_SKILLS_URL?scope=personal"
 fi
+# A session's own copy of the team bundle (team-skills.mjs): written under the directory it
+# made for this run, which it also removes, and never into the workspace. That process keeps
+# the installed revision in memory and passes it here; nothing on disk is taken for it.
+into=${NUPHOS_RUNTIME_SKILLS_INTO:-}
+[[ -n $into ]] && claude_dir=$into
 mkdir -p "$claude_dir"
 
 # The EXIT trap below cannot run when a caller's timeout SIGKILLs this process group,
@@ -64,13 +69,17 @@ sweep_abandoned() {
     rm -rf "$dir"
   done
 }
-sweep_abandoned
 
-tmp_dir=$(mktemp -d "$claude_dir/.skills-sync.XXXXXX")
-trap 'rm -rf "$tmp_dir"' EXIT
-if command -v flock >/dev/null 2>&1; then
-  exec 8>"$tmp_dir/.owner"
-  flock 8
+if [[ -n $into ]]; then
+  tmp_dir=$into
+else
+  sweep_abandoned
+  tmp_dir=$(mktemp -d "$claude_dir/.skills-sync.XXXXXX")
+  trap 'rm -rf "$tmp_dir"' EXIT
+  if command -v flock >/dev/null 2>&1; then
+    exec 8>"$tmp_dir/.owner"
+    flock 8
+  fi
 fi
 bundle="$tmp_dir/bundle.json"
 curl_config="$tmp_dir/curl.conf"
@@ -90,11 +99,14 @@ revision_file="$claude_dir/.skills-revision"
   printf 'header = "Authorization: Bearer %s"\n' "$NUPHOS_RUNTIME_SKILLS_TOKEN"
   # The revision comes from a bundle the backend produced, so it is no more trusted
   # than the values above; send it only when it cannot carry syntax of its own.
-  if [[ -d $claude_dir/skills && -r $revision_file ]]; then
+  installed_revision=
+  if [[ -n $into ]]; then
+    installed_revision=${NUPHOS_RUNTIME_SKILLS_REVISION:-}
+  elif [[ -d $claude_dir/skills && -r $revision_file ]]; then
     installed_revision=$(cat "$revision_file")
-    if [[ $installed_revision =~ ^[A-Za-z0-9._-]{1,128}$ ]]; then
-      printf 'header = "If-None-Match: \\"%s\\""\n' "$installed_revision"
-    fi
+  fi
+  if [[ $installed_revision =~ ^[A-Za-z0-9._-]{1,128}$ ]]; then
+    printf 'header = "If-None-Match: \\"%s\\""\n' "$installed_revision"
   fi
   printf 'output = "%s"\n' "$bundle"
   printf 'write-out = "%%{http_code}"\n'
@@ -127,7 +139,7 @@ revision=$(jq -er '.revision' "$bundle")
 # `flock` rather than a lock directory: the timeout around this script kills the
 # process group, and a directory would survive that and wedge every later sync.
 # A kernel lock is released when the descriptor closes, however the process died.
-if command -v flock >/dev/null 2>&1; then
+if [[ -z $into ]] && command -v flock >/dev/null 2>&1; then
   exec 9>"$claude_dir/.skills-sync.lock"
   # Bounded, so one wedged holder cannot stall every later sync behind it. Giving up
   # is safe: this run's own `.owner` lock keeps its tree from being swept while it
@@ -143,7 +155,7 @@ fi
 # The provisioner re-runs this on every reconcile of a live runtime, so the
 # usual outcome is that the bundle already on disk is the one being fetched.
 # Reinstalling it would be pure churn under a running agent, so stop here.
-if [[ -d $claude_dir/skills && -r $revision_file && $(cat "$revision_file") == "$revision" ]]; then
+if [[ -z $into && -d $claude_dir/skills && -r $revision_file && $(cat "$revision_file") == "$revision" ]]; then
   exit 0
 fi
 
@@ -178,6 +190,12 @@ jq -e '.files == []' "$bundle" >/dev/null || node -e '
     fs.chmodSync(destination, file.executable === true ? 0o755 : 0o644)
   }
 ' "$bundle" "$staging"
+
+if [[ -n $into ]]; then
+  # Absent after a 304, which is how the session tells one from a new bundle.
+  jq '{revision, builtin}' "$bundle" >"$into/installed.json"
+  exit 0
+fi
 
 # Swap the tree in through a symlink rather than `rm -rf` + `mv`. This script
 # also runs against a pod that is already serving conversations — the

@@ -13,7 +13,7 @@ const reply = (structuredContent: object, value = 'ok') =>
   ({ content: text(value), structuredContent }) as CuaToolResult
 const said = (result: CuaToolResult) => JSON.stringify(result.content)
 
-function setup(yes = true, window: { facts?: object; whole?: object } = {}) {
+function setup(yes = true, window: { facts?: object; whole?: object; fails?: string } = {}) {
   const asked: string[] = []
   const started: { env: Record<string, string>; manifest: string; calls: CuaCall[] }[] = []
   let closed = 0
@@ -37,6 +37,8 @@ function setup(yes = true, window: { facts?: object; whole?: object } = {}) {
       return {
         run: async (call: CuaCall) => {
           calls.push(call)
+          if (window.fails && call.tool !== 'get_window_state')
+            return { content: text(window.fails), isError: true } as CuaToolResult
           if (call.tool !== 'get_window_state') return reply({}, 'did ' + String(call.tool))
 
           return reply({
@@ -355,4 +357,60 @@ test('a window the driver could not find again is not the whole window', async (
   assert.equal(lost.started[0]?.calls.length, 1)
   await drawn.run('get_window_state', EDITOR)
   assert.match(said(await drawn.run('click', point)), /did click/)
+})
+
+test('typing cut by something that opened says how to go on, and no other failure does', async () => {
+  const cut = 'input interrupted: desktop changed after target validation'
+  const act = async (fails: string, tool: string, args: Record<string, unknown>) => {
+    const { run } = setup(true, { fails })
+
+    await run('get_window_state', EDITOR)
+
+    return await run(tool, { ...EDITOR, element_token: 's1:1', ...args })
+  }
+  const typed = await act(cut, 'type_text', { text: 'C:\\notes.txt', delivery_mode: 'foreground' })
+
+  assert.equal(typed.isError, true)
+  assert.match(said(typed), /desktop changed after target validation.*set_value/)
+  assert.doesNotMatch(said(await act(cut, 'press_key', { key: 'enter' })), /set_value/)
+  assert.doesNotMatch(said(await act('window closed', 'type_text', { text: 'a' })), /set_value/)
+})
+
+test('after typing that stopped midway, no key or click runs in that app before a read', async () => {
+  const { run, started, hands } = setup(true, { fails: 'the driver stopped' })
+  const target = { ...EDITOR, element_token: 's1:1' }
+
+  await run('get_window_state', EDITOR)
+  await run('type_text', { ...target, text: 'relat', delivery_mode: 'foreground' })
+  const calls = () => started[0]?.calls.length
+  const before = calls()
+
+  for (const [tool, args] of [
+    ['press_key', { ...target, key: 'enter' }],
+    ['click', target],
+    ['run_steps', { steps: [{ tool: 'press_key', args: { ...target, key: 'enter' } }] }],
+  ] as const)
+    assert.match(said(await run(tool, args)), /stopped midway/)
+  assert.equal(calls(), before)
+  await run('get_window_state', EDITOR)
+  assert.doesNotMatch(said(await run('press_key', { ...target, key: 'enter' })), /midway/)
+  await hands.close()
+})
+
+test('a key refused while the focus moved is sent once, and the answer asks for a look first', async () => {
+  const moved = 'input interrupted: focus moved away from the guarded window'
+  const { run, started } = setup(true, { fails: moved })
+
+  await run('get_window_state', EDITOR)
+  const before = started[0]!.calls.length
+  const key = await run('hotkey', {
+    ...EDITOR,
+    element_token: 's1:1',
+    keys: ['ctrl', 's'],
+    delivery_mode: 'foreground',
+  })
+
+  assert.equal(key.isError, true)
+  assert.match(said(key), /focus moved away.*read this one again.*only if nothing changed/)
+  assert.equal(started[0]!.calls.length, before + 1)
 })

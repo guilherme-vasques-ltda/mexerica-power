@@ -166,6 +166,22 @@ export function openVaultKey(derived: Buffer, sealed: string, at: SealBinding): 
   }
 }
 
+/** Opens the record's seal with `secret`; null when it does not open. */
+export async function openRecord(
+  record: Omit<SealBinding, 'userId'> & { sealed: string },
+  userId: string,
+  secret: string,
+): Promise<Buffer | null> {
+  const derived = await deriveKey(
+    record.kind,
+    secret,
+    Buffer.from(record.salt, 'base64'),
+    record.kdf,
+  )
+
+  return openVaultKey(derived, record.sealed, { userId, ...record })
+}
+
 /** A device endorsed with the Vault key: only a holder of that key makes or checks one. */
 export function endorsementMac(
   vaultPrivateKey: Buffer,

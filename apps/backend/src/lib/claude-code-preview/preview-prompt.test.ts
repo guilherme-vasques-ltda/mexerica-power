@@ -111,6 +111,8 @@ test('Codex receives native skill paths and its runtime identity', async () => {
 
   expect(prompt).toContain('running as Codex')
   expect(prompt).toContain('installed in `.agents/skills`')
+  // A team's own skills are not in the workspace, whatever path their text gives.
+  expect(prompt).toContain('or in `~/.agents/skills/<name>`')
   expect(prompt).toContain('nuphos-credentials')
   expect(prompt).toContain('## Approval before risky cloud changes')
   expect(prompt.replace('(Claude Code, Codex and others)', '')).not.toContain('Claude Code')

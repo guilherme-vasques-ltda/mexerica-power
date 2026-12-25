@@ -7,6 +7,7 @@ import { runtimeGone } from '@/lib/claude-code-preview/runtime-refusal'
 import { useAgentDb } from '@/lib/test/doubles/agent-db'
 import { useByosAccount } from '@/lib/test/doubles/byos-account'
 import { useConversationTurn } from '@/lib/test/doubles/conversation-turn'
+import { useDb } from '@/lib/test/doubles/db'
 import { useGithubAppAuth } from '@/lib/test/doubles/github-app-auth'
 import { useGithubHttp } from '@/lib/test/doubles/github-http'
 import { useIdentity } from '@/lib/test/doubles/identity'
@@ -49,6 +50,7 @@ let turns: unknown[][] = []
 /** What the conversation turn fails with, when a test makes it fail. */
 let turnError: Error | undefined
 
+useDb({ db: () => ({ collection: () => ({ findOne: async () => null }) }) })
 useIdentity({ getTeamMembership: async () => (membership ? { role: 'MEMBER' } : null) })
 useByosAccount({
   findGithubInstallation: async () => (connected ? { installationId: 12 } : null),

@@ -1,6 +1,6 @@
 // Says in one call where a pull request stands: state, checks, open review threads, and the
 // lines that failed. Usage: bun run pr:status <number> [--wait] [--repo <owner/name>]
-// It only reads. Exit 0: every check passed; 1: one failed; 2: still running; 3: no check ran.
+// It only reads. The required check decides alone. Exit 0: green; 1: failed; 2: running; 3: none.
 import { execFile } from 'node:child_process'
 import path from 'node:path'
 import { setTimeout as sleep } from 'node:timers/promises'
@@ -8,6 +8,9 @@ import { fileURLToPath } from 'node:url'
 import { parseArgs, promisify, stripVTControlCharacters } from 'node:util'
 
 const run = promisify(execFile)
+const REPO = 'guilherme-vasques-ltda/mexerica-power'
+/** The one check main requires; --wait does not wait for the others. */
+const REQUIRED = { [REPO]: 'Mexerica PR checks ok' }
 const LOG_LINES = 25
 const POLL_MS = 30_000
 const WAIT_LIMIT_MS = 60 * 60_000
@@ -63,8 +66,18 @@ function outcomeOf(check) {
   return word === 'SUCCESS' ? 'passed' : 'skipped'
 }
 
+/** The required check starts after the ones it reads, so until it exists the answer is "running". */
+function verdictOf(required, { failed = [], passed = [], running = [] }) {
+  const has = (list) => list.some(({ name }) => name === required)
+
+  if (has(running)) return 'running'
+  if (has(failed)) return 'failed'
+
+  return has(passed) ? 'green' : 'running'
+}
+
 /** What the answer says, in the few words someone needs to decide the next step. */
-export function summaryOf(pull) {
+export function summaryOf(pull, required) {
   const contexts = pull.commits.nodes[0]?.commit.statusCheckRollup?.contexts
   const checks = Object.groupBy(
     (contexts?.nodes ?? []).map((check) => ({
@@ -80,7 +93,8 @@ export function summaryOf(pull) {
   const partial = contexts?.pageInfo.hasNextPage || pull.reviewThreads.pageInfo.hasNextPage
   let verdict = 'green'
 
-  if (failed.length > 0) verdict = 'failed'
+  if (required && contexts?.nodes.length > 0) verdict = verdictOf(required, checks)
+  else if (failed.length > 0) verdict = 'failed'
   else if (running.length > 0) verdict = 'running'
   else if (passed.length === 0) verdict = 'none'
 
@@ -160,7 +174,7 @@ async function main() {
     allowPositionals: true,
     options: {
       wait: { type: 'boolean' },
-      repo: { type: 'string', default: 'guilherme-vasques-ltda/mexerica-power' },
+      repo: { type: 'string', default: REPO },
     },
   })
   const [owner, name] = values.repo.split('/')
@@ -172,13 +186,13 @@ async function main() {
   }
   const until = Date.now() + (values.wait ? WAIT_LIMIT_MS : 0)
   let pull = await read(owner, name, number)
-  let summary = summaryOf(pull)
+  let summary = summaryOf(pull, REQUIRED[values.repo])
 
   // A push restarts the checks, so an answer of "none" may be one that has not started.
   while (['running', 'none'].includes(summary.verdict) && Date.now() < until) {
     await sleep(POLL_MS)
     pull = await read(owner, name, number)
-    summary = summaryOf(pull)
+    summary = summaryOf(pull, REQUIRED[values.repo])
   }
   const logs = new Map(
     await Promise.all(

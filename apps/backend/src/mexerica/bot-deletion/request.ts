@@ -13,9 +13,11 @@ import { AppError } from '@/lib/errors'
 import { member } from '../bot-bridge/store'
 import { storageFiles, storageSpaces } from '../bot-storage/store'
 import { documents } from '../drive/storage'
+import { keepForTasksOf } from '../held-access'
 import { whatsappNumberCollection } from '../whatsapp/numbers'
 
 import { botDocuments, documentFiles, sharedWithBot } from './documents'
+import { keepBelow } from './heirs'
 import { botDeletions, ensureBotDeletionIndexes } from './store'
 
 import type { StorageFile } from '../bot-storage/types'
@@ -207,8 +209,10 @@ export async function confirmBotDeletion(
     )
   )
     throw new AppError(409, 'bot_working', 'This Bot is still working. Try again when it stops.')
+  const mine = { teamId: owner.teamId, userId: owner.userId }
   let deletion: BotDeletion | undefined
 
+  for (const above of [seen, ...parts.topics]) await keepForTasksOf(above)
   try {
     await withTransaction(async (session) => {
       await member(owner, session)
@@ -239,19 +243,7 @@ export async function confirmBotDeletion(
         createdAt: at,
         updatedAt: at,
       }
-      // Its Tasks used the Bot's selection (credentialSource); without it they keep the same one.
-      if (bot.credentialAccess)
-        await agentConversations().updateMany(
-          {
-            ...NOT_A_BOT,
-            teamId: owner.teamId,
-            userId: owner.userId,
-            parentSessionId: botId,
-            sessionId: { $nin: sessionIds },
-          },
-          { $set: { credentialAccess: bot.credentialAccess } },
-          { session },
-        )
+      for (const above of [bot, ...topics]) await keepBelow(above, mine, sessionIds, session)
       await botDeletions().insertOne(deletion, { session })
     })
   } catch (error) {

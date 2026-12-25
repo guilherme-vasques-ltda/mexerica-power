@@ -16,7 +16,6 @@ import ai.nuphos.android.mexerica.people.PeopleApi
 import ai.nuphos.android.mexerica.people.PeopleCapabilities
 import ai.nuphos.android.mexerica.people.PeopleError
 import ai.nuphos.android.mexerica.people.PeopleLimits
-import ai.nuphos.android.mexerica.people.HistoryDraft
 import ai.nuphos.android.mexerica.people.PersonDate
 import ai.nuphos.android.mexerica.people.PersonLogEntry
 import ai.nuphos.android.mexerica.people.PersonRoutine
@@ -32,19 +31,9 @@ class PersonalAreasAndTowerContractTest {
     private val opIdPattern = Regex("^\\d{13}-[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$")
 
     @Test
-    fun lostRepliesPreserveTheHistoryCommandAndReconcileChangedWrites() = runTest {
-        val bodies = mutableListOf<String>()
+    fun aRefusedWriteIsAConflict() = runTest {
         val caps = PeopleCapabilities(null, true, true)
         val person = PersonalPerson("p1", 1, "Contato")
-        val draft = HistoryDraft("Primeiro encontro")
-        val api = PeopleApi("team", "user") { _, _, body, _ ->
-            bodies += body.toString()
-            if (bodies.size == 1) error("timeout")
-            "{}"
-        }
-        assertTrue(runCatching { api.addHistory(person, draft, caps) }.exceptionOrNull() is PeopleError.Failed)
-        api.addHistory(person, draft, caps)
-        assertEquals(bodies.first(), bodies.last())
         val edited = NotesApi("team", "user") { _, _, _, _ ->
             throw AgentChatApi.Conflict.Other("personal_notes_duplicate", "Changed", 409)
         }

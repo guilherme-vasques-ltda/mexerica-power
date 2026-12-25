@@ -7,7 +7,7 @@ import { isAccountGone } from '../../../api/errors'
 import { useCurrentUser } from '../../../hooks/useCurrentUser'
 import { useTeamRole } from '../../../hooks/useTeamRole'
 import { locale, t } from '../../../i18n'
-import { offerRetry } from '../../../mexerica/voice/dictationDelivery'
+import { inField, offerAtLimit, offerRetry } from '../../../mexerica/voice/dictationDelivery'
 import {
   NO_METER,
   meterStream,
@@ -47,6 +47,7 @@ export type VoicePhase =
  * Cancelling, or the composer going away, discards the recording. With
  * `meter`, `levels` holds the take's recent microphone levels for a waveform.
  * `stop({ send: true })` asks the caller to send the text once it is in.
+ * A take that reaches the longest one waits in a notice, and is sent only from there.
  * With `retry`, a failed take's notice can send it again while the caller stays open; that text
  * is never sent.
  */
@@ -78,6 +79,7 @@ export function useVoiceDictation({
   // dropped when the stream arrives, and a finished one is not transcribed.
   const discard = useRef(false)
   const opening = useRef(false)
+  const atLimit = useRef(false)
   const onTextRef = useRef(onText)
   // Only an administrator can subscribe; a role still loading gets Subscribe, as Billing explains.
   const role = useTeamRole(teamId)
@@ -100,8 +102,9 @@ export function useVoiceDictation({
   }, [teamId, userId])
 
   const stop = useCallback(
-    (options?: { send?: boolean }) => {
+    (options?: { send?: boolean; atLimit?: boolean }) => {
       if (recorder.current?.state !== 'recording') return
+      atLimit.current = options?.atLimit === true
       takes.stop(options)
       recorder.current.stop()
     },
@@ -120,6 +123,7 @@ export function useVoiceDictation({
     // One take at a time, including one still waiting on the permission prompt.
     if ((!teamId && !personal.offered) || recorder.current || opening.current) return
     opening.current = true
+    atLimit.current = false
     discard.current = false
     const gone = open.current?.signal
     const personalHeld = teamId ? null : await personal.held()
@@ -198,6 +202,17 @@ export function useVoiceDictation({
       }
       const type = media.mimeType !== '' ? media.mimeType : (mimeType ?? 'audio/webm')
 
+      const recording = { chunks, type, transcribe, canSubscribe: canSubscribe.current }
+      // Drawn at once: a second one landing in the same tick joins this text.
+      const insert = (said: string) => flushSync(() => onTextRef.current(said, { send: false }))
+
+      if (atLimit.current) {
+        takes.discard()
+        setPhase({ kind: 'idle' })
+        if (gone && !gone.aborted) offerAtLimit(inField(recording, teamId, insert, gone))
+
+        return
+      }
       // Once handed over, sending the recording again would put the text in twice.
       let delivered = false
 
@@ -228,24 +243,7 @@ export function useVoiceDictation({
             if (!takes.isCurrent(id)) return
             if (!retry || !gone || gone.aborted || delivered || isAccountGone(err))
               toast.apiError(t('Voice input failed'), err)
-            else
-              offerRetry(
-                {
-                  // No chat behind it: `field` takes the text.
-                  target: { ownerKey: '', draftKey: '', label: '', teamId },
-                  presenters: new Map(),
-                  chunks,
-                  type,
-                  transcribe,
-                  canSubscribe: canSubscribe.current,
-                  field: {
-                    // Drawn at once: a second one landing in the same tick joins this text.
-                    insertText: (said) => flushSync(() => onTextRef.current(said, { send: false })),
-                    gone,
-                  },
-                },
-                err,
-              )
+            else offerRetry(inField(recording, teamId, insert, gone), err)
 
             return
           }
@@ -272,7 +270,7 @@ export function useVoiceDictation({
     if (phase.kind !== 'recording') return
     const id = setInterval(() => {
       setNow(Date.now())
-      if (Date.now() - phase.startedAt >= MAX_RECORDING_MS) stop()
+      if (Date.now() - phase.startedAt >= MAX_RECORDING_MS) stop({ atLimit: true })
     }, 500)
 
     return () => clearInterval(id)

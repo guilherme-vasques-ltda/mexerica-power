@@ -100,6 +100,7 @@ export const SHIM_SOURCES = [
   'reply-images.mjs',
   'reply-image-stream.mjs',
   'session-home.mjs',
+  'team-skills.mjs',
 ]
 const RUST_TARGETS = {
   'darwin-arm64': 'aarch64-apple-darwin',
@@ -211,19 +212,19 @@ async function buildAdapter(provider) {
  * it. The Mac's archive is universal; Windows publishes one per architecture.
  */
 const CUA_DRIVER = {
-  version: '0.76.7',
+  version: '0.86.0',
   archives: {
     'darwin-universal': {
       ext: 'tar.gz',
-      sha256: '8cd60adefe259bae9145709963b19c743b867523fa043c1d24bc59347ab8c2bd',
+      sha256: '0464fca702b31f3d894ad81ef5b4d54b70a1efd0ecb63a9cd75602a8ad7eaec6',
     },
     'windows-x86_64': {
       ext: 'zip',
-      sha256: '72659ae081c8d0bdbd907992b40b4618d459b19f9fe0bd894ce24ba3065e5d31',
+      sha256: '26f2ff7ec32917113cbc72bdd3f85c5a62890df053a17a8e760c2bdd371a87f1',
     },
     'windows-arm64': {
       ext: 'zip',
-      sha256: 'c41ecb2b75ac73f5be5f57e266b4870fa19ab8d70a214cdd16a2c6fe574c06cf',
+      sha256: 'ae6d545bf740b063fbf45de4b4a6dc3cf1e620cfcb41f0c3b3990114e3d81c4a',
     },
   },
 }
