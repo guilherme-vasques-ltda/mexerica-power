@@ -228,6 +228,8 @@ export type AgentConversation = ConversationTaskState & {
   projectBotOf?: string
   /** Mexerica (MEP-1974): the project's Bot that opened this work, at any depth. Set on insert. */
   projectBotId?: string
+  /** Mexerica (MEP-1974): the deleted project this Bot was the own one of. Set when it is let go. */
+  projectBotFrom?: string
   /** Mexerica (MEP-1353): files carried from the previous computer, relative to the workspace. */
   mexericaMovedFiles?: { folder: string; at: Date }
   mexericaTaskPlan?: TaskPlan

@@ -15,6 +15,7 @@ import { projectGroups } from './area'
 import { openProjectBot } from './bot'
 import { projectWorkOf } from './bot-marker'
 import { projectDataDeps } from './cleanup'
+import { moveBot } from './conversation'
 import { mongoProjectDeletions, projectDeletions, sweepProjectDeletions } from './deletion'
 import { deliverables } from './deliverables/store'
 import { projectFolders } from './folders'
@@ -145,7 +146,7 @@ const STOPS: Record<string, Partial<ProjectDeps>> = {
   'with its Bot let go and not archived': {
     releaseBot: async (teamId, projectId) => {
       await agentConversations().updateOne({ teamId, projectBotOf: projectId }, [
-        { $set: { projectBotId: '$sessionId' } },
+        { $set: { projectBotId: '$sessionId', projectBotFrom: '$projectBotOf' } },
         { $unset: 'projectBotOf' },
       ])
       await cut()
@@ -154,7 +155,13 @@ const STOPS: Record<string, Partial<ProjectDeps>> = {
   'with its Bot archived and its work not': {
     releaseBot: async (teamId, projectId) => {
       await agentConversations().updateOne({ teamId, projectBotOf: projectId }, [
-        { $set: { projectBotId: '$sessionId', archivedAt: new Date() } },
+        {
+          $set: {
+            projectBotId: '$sessionId',
+            projectBotFrom: '$projectBotOf',
+            archivedAt: new Date(),
+          },
+        },
         { $unset: 'projectBotOf' },
       ])
       await cut()
@@ -250,6 +257,27 @@ describe.skipIf(!mongoEnabled)('a project deleted halfway (MEP-1974)', () => {
     await sweepProjectDeletions(projectDataDeps, later())
     expect(await left(project.projectId)).toEqual(NOTHING)
     expect((await row(project.bot))?.archivedAt).toBeUndefined()
+  })
+
+  test('a Bot moved to another project is not archived when that one is deleted', async () => {
+    const { projectId, bot } = await full()
+
+    await deleteProject(live, as(ana), projectId)
+    await restoreArchivedConversation(bot, { source: 'user', userId: ana })
+    const other = await createProject(live, as(bia), {
+      name: 'Da equipe',
+      repos: [],
+      instructions: '',
+      visibility: 'team',
+      memberIds: [],
+    })
+
+    await moveBot({ teamId: team, userId: ana, sessionId: bot, projectId: other._id })
+    expect((await row(bot))?.mexericaProjectId).toBe(other._id)
+    await deleteProject(live, as(bia, 'ADMINISTRATOR'), other._id)
+    await sweepProjectDeletions(projectDataDeps, later())
+    expect(await left(other._id)).toEqual(NOTHING)
+    expect((await row(bot))?.archivedAt).toBeUndefined()
   })
 
   test('one deletion that keeps failing does not hold the others', async () => {

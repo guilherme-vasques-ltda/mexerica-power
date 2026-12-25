@@ -172,14 +172,14 @@ export async function releaseProjectBot(
   const bot =
     (await agentConversations().findOneAndUpdate(
       { teamId, projectBotOf: projectId },
-      [{ $set: { projectBotId: '$sessionId' } }, { $unset: 'projectBotOf' }],
+      [
+        { $set: { projectBotId: '$sessionId', projectBotFrom: '$projectBotOf' } },
+        { $unset: 'projectBotOf' },
+      ],
       { projection },
     )) ??
     // Already let go: the first time may have stopped right here, before it was archived.
-    (await agentConversations().findOne(
-      { teamId, mexericaProjectId: projectId, $expr: { $eq: ['$projectBotId', '$sessionId'] } },
-      { projection },
-    ))
+    (await agentConversations().findOne({ teamId, projectBotFrom: projectId }, { projection }))
 
   if (bot) await setConversationArchived(bot.sessionId, true, { source: 'user', userId })
 }
