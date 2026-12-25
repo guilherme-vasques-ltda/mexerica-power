@@ -2,15 +2,7 @@
 /* eslint max-lines: ["error", 390] -- The engine card (MEP-1078) is wired with the other settings. */
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import {
-  BrowserWindow,
-  dialog,
-  globalShortcut,
-  ipcMain,
-  powerMonitor,
-  session,
-  systemPreferences,
-} from 'electron'
+import { BrowserWindow, dialog, globalShortcut, ipcMain, powerMonitor, session } from 'electron'
 import { authSession } from '../../../auth-session.ts'
 import { activeLocaleCode } from '../../i18n.ts'
 import { serveAppAssets } from '../../app-protocol.ts'
@@ -29,6 +21,7 @@ import { HUD_URL, createSkybergaHudWindow } from './hud-window.ts'
 import { createIdleStop } from './idle-stop.ts'
 import { createPanelVoice } from './panel-voice.ts'
 import { createAppleSpeechAsrEngine } from './voice/asr.ts'
+import { microphone } from './voice/microphone.ts'
 import { HOST_IPC } from './host-wire.ts'
 import { registerSkybergaIpc } from './ipc.ts'
 import { watchScreenAway } from './screen-away.ts'
@@ -212,10 +205,7 @@ export function startSkyberga({ stopLive }: { stopLive?: () => void } = {}) {
         : null
     },
     liveOn: () => live.on?.() ?? false,
-    microphone: {
-      granted: () => systemPreferences.getMediaAccessStatus('microphone') === 'granted',
-      ask: () => systemPreferences.askForMediaAccess('microphone'),
-    },
+    microphone,
     control: (...args) => quickHost.control(...args),
     instant: quickHost.onQuickText,
     send(text) {
