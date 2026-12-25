@@ -185,9 +185,28 @@ test('iPhone texts go through the catalog', () => {
 
 // The same for Android: a bare "…" stored where the app keeps what it will show about a failure.
 // Declarations (`val message = `) and named arguments are left alone: some of those are never shown.
-const KOTLIN_BARE_TEXT =
-  /(?:(?<!\bva[lr] |[(,]\s*)\b(?:\w*[eE]rror|message|notice) = (?:if \([^"\n]*\) )?|\bConnectorReturn\.Invalid\(|\bfailures \+ \(question\.id to )"([A-Z](?:[^"\\\n]|\\.)* (?:[^"\\\n]|\\.)*)"/g
-const bareKotlinTexts = (kotlin) => [...kotlin.matchAll(KOTLIN_BARE_TEXT)].map((match) => match[1])
+const KOTLIN_TEXT = /(?:= |\) |\(| to )"([A-Z](?:[^"\\\n]|\\.)*)"/g
+const KOTLIN_FAILURE = [
+  /\b(?:\w*[eE]rror|message|notice) = $/,
+  /\bConnectorReturn\.Invalid\($/,
+  /\bfailures \+ \(question\.id to $/,
+]
+const KOTLIN_NOT_SHOWN = /(?:\bva[lr] |[(,]\s*)\w+ = $/
+
+function bareKotlinTexts(kotlin) {
+  return [...kotlin.matchAll(KOTLIN_TEXT)]
+    .filter(({ 0: match, 1: text, index }) => {
+      const quote = index + match.indexOf('"')
+      const before = kotlin.slice(Math.max(0, quote - 200), quote).replace(/if \([^"\n]*\) $/, '')
+
+      return (
+        text.includes(' ') &&
+        KOTLIN_FAILURE.some((place) => place.test(before)) &&
+        !KOTLIN_NOT_SHOWN.test(before)
+      )
+    })
+    .map((match) => match[1])
+}
 
 test('bareKotlinTexts finds a text that cannot be translated and nothing else', () => {
   assert.deepEqual(bareKotlinTexts('} else error = "Try again."'), ['Try again.'])
