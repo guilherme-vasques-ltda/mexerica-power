@@ -45,6 +45,7 @@ internal fun transcriptRowSpacing(row: ChatRow, next: ChatRow? = null): Dp = whe
     // iOS draws a message's emoji inside the message's own row, 6 under it (`VStack(spacing: 6)`),
     // and the message's spacing goes under the emoji instead.
     next is ChatRow.Reactions && next.messageId == row.messageIdOrNull() -> 6.dp
+    next is ChatRow.Rewound -> 6.dp
     else -> messageRowSpacing(row)
 }
 
@@ -64,6 +65,7 @@ private fun messageRowSpacing(row: ChatRow): Dp = when (row) {
     is ChatRow.Answered -> 6.dp
     // Under the emoji, the space its message would have had: a person's message 22, an answer 28.
     is ChatRow.Reactions -> if (row.mine) 22.dp else 28.dp
+    is ChatRow.Rewound -> 22.dp
     // Android's own 1 dp end marker: it adds nothing under the last row.
     ChatRow.Bottom -> 0.dp
 }

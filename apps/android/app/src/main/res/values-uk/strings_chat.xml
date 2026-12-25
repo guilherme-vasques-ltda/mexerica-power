@@ -128,6 +128,8 @@
     <string name="chat_upload_progress">Завантаження %1$s із %2$s</string>
     <plurals name="chat_byte_count">
         <item quantity="one">%1$s байт</item>
+        <item quantity="few">%1$s байти</item>
+        <item quantity="many">%1$s байтів</item>
         <item quantity="other">%1$s байт</item>
     </plurals>
     <string name="chat_byte_count_unit">%1$s %2$s</string>
@@ -175,6 +177,8 @@
     <string name="chat_tool_no_output">Немає вихідних даних</string>
     <plurals name="chat_plan_approvals_waiting">
         <item quantity="one">очікується ще %1$d</item>
+        <item quantity="few">очікується ще %1$d</item>
+        <item quantity="many">очікується ще %1$d</item>
         <item quantity="other">очікується ще %1$d</item>
     </plurals>
     <plurals name="chat_tool_run_calls">

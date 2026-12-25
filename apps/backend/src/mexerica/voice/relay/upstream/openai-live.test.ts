@@ -1,4 +1,4 @@
-import { expect, test } from 'bun:test'
+import { expect, setSystemTime, test } from 'bun:test'
 
 import { keyInDoubt } from '../../provider-socket'
 
@@ -9,7 +9,7 @@ import type { OpenProviderSocket } from '../../provider-socket'
 import type { UpstreamEvent } from './types'
 
 const KEY = 'fixture-key-openai-0123456789abcdef'
-const PCM = new Uint8Array(1920)
+const PCM = new Uint8Array(1920).fill(7)
 
 /** A GPT-Live socket the test drives by hand: what the server sent, and what the provider says. */
 function fakeGptLive(onStart: 'start' | 'error' | 'silent' = 'start') {
@@ -87,7 +87,7 @@ test('one fixed session.start with store off, the key only in the Authorization 
         model: 'gpt-live-1.1',
         instructions: 'Fixed server text.',
         audio: { format: { type: 'audio/pcm', rate: 24000 }, output: { voice: 'marin' } },
-        delegation: { type: 'client', acknowledgement_delay_ms: 800 },
+        delegation: { type: 'client', acknowledgement_delay_ms: 300 },
         store: false,
       },
     },
@@ -157,6 +157,27 @@ test('provider events become neutral ones; repeats and unknown events are skippe
   ])
 })
 
+test('the silence it streams between its words is no audio, past a short pause', async () => {
+  const { peer, events } = await started()
+  const say = (pcm: Uint8Array) =>
+    peer.say(
+      JSON.stringify({
+        type: 'session.output_audio.delta',
+        delta: Buffer.from(pcm).toString('base64'),
+      }),
+    )
+  const quiet = new Uint8Array(4_800)
+
+  for (let i = 0; i < 20; i++) say(quiet)
+  expect(events).toEqual([])
+  say(PCM)
+  for (let i = 0; i < 20; i++) say(quiet)
+  // The voice, then 200 ms of silence.
+  expect(events).toHaveLength(3)
+  say(PCM)
+  expect(events).toHaveLength(4)
+})
+
 test('an oversized provider message ends the call', async () => {
   const { peer, events } = await started()
 
@@ -188,4 +209,109 @@ test('a provider error mid-call ends it with our code, never its text', async ()
     { type: 'closed', reason: 'provider' },
   ])
   expect(JSON.stringify(events)).not.toContain(KEY)
+})
+
+test('an adjustment is confirmed by its own id; one the provider refuses never ends the call', async () => {
+  const { peer, events, upstream } = await started()
+  const taken = upstream.adjust?.('Speak slowly.' as never)
+  const refused = upstream.adjust?.('Speak fast.' as never)
+
+  expect(peer.sent.at(-2)).toEqual({
+    type: 'session.instructions.append',
+    event_id: taken,
+    content: 'Speak slowly.',
+    delegation_id: null,
+  })
+  peer.say(JSON.stringify({ type: 'session.instructions.appended', client_event_id: taken }))
+  peer.say(
+    JSON.stringify({ type: 'error', error: { code: 'invalid_value', client_event_id: refused } }),
+  )
+  // Another note of the server, such as the warning before the end, is nobody's adjustment.
+  peer.say(JSON.stringify({ type: 'session.instructions.appended', client_event_id: 'evt_other' }))
+  expect(events).toEqual([
+    { type: 'adjusted', clientEventId: taken ?? '', applied: true },
+    { type: 'adjusted', clientEventId: refused ?? '', applied: false },
+  ])
+  expect(peer.closed).toBe(0)
+  peer.say(
+    JSON.stringify({ type: 'error', error: { code: 'server_error', client_event_id: refused } }),
+  )
+  expect(events.at(-1)).toEqual({ type: 'closed', reason: 'provider' })
+})
+
+test('a queue that does not move for 1.5 s is a stalled connection: the session is left at once', async () => {
+  const { peer, events, upstream } = await started()
+
+  try {
+    setSystemTime(new Date(1_000_000))
+    upstream.sendAudio(PCM)
+    peer.bufferedAmount = 5_000
+    upstream.sendAudio(PCM)
+    setSystemTime(new Date(1_001_400))
+    expect(upstream.sendAudio(PCM)).toBe(true)
+    expect(events).toEqual([])
+    setSystemTime(new Date(1_001_500))
+    expect(upstream.sendAudio(PCM)).toBe(false)
+  } finally {
+    setSystemTime()
+  }
+  expect(events).toEqual([{ type: 'closed', reason: 'dropped' }])
+  expect(peer.sent.at(-1)).toEqual({ type: 'session.close' })
+  expect(peer.closed).toBe(1)
+})
+
+test('a slow connection that still moves is not a stalled one', async () => {
+  const { peer, events, upstream } = await started()
+
+  try {
+    for (let i = 0; i < 40; i++) {
+      setSystemTime(new Date(1_000_000 + i * 100))
+      peer.bufferedAmount = 9_000 - i
+      expect(upstream.sendAudio(PCM)).toBe(true)
+    }
+  } finally {
+    setSystemTime()
+  }
+  expect(events).toEqual([])
+})
+
+test('the socket opens while the instructions are put together, and the session starts once they are there', async () => {
+  const { open, peer } = fakeGptLive()
+  let give: (text: string) => void = () => {}
+  const opening = startOpenAILive({
+    key: KEY,
+    model: 'gpt-live-1.1',
+    voice: 'marin',
+    instructions: new Promise<string>((resolve) => {
+      give = resolve
+    }),
+    onEvent: () => {},
+    open,
+    timeoutMs: 200,
+  })
+
+  await Bun.sleep(5)
+  expect(peer.url).not.toBe('')
+  expect(peer.sent).toEqual([])
+  give('Fixed server text.')
+  await opening
+  expect(peer.sent[0]).toMatchObject({ session: { instructions: 'Fixed server text.' } })
+})
+
+test('a socket lost while the instructions are put together ends the opening', async () => {
+  const { open, peer } = fakeGptLive()
+  const opening = startOpenAILive({
+    key: KEY,
+    model: 'gpt-live-1.1',
+    voice: 'marin',
+    instructions: new Promise<string>(() => {}),
+    onEvent: () => {},
+    open,
+    timeoutMs: 200,
+  }).catch((error: unknown) => error)
+
+  await Bun.sleep(5)
+  peer.hangUp()
+  expect(await opening).toMatchObject({ code: 'voice_provider_unreachable' })
+  expect(peer.sent).toEqual([])
 })

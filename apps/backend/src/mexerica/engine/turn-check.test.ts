@@ -9,10 +9,13 @@ import { useIdentity } from '@/lib/test/doubles/identity'
 import { usePreviewToolContextResolve } from '@/lib/test/doubles/preview-tool-context-resolve'
 import { useRedis } from '@/lib/test/doubles/redis'
 import { useTokenRevocation } from '@/lib/test/doubles/token-revocation'
+import { noReservedBots, useReservedBoundary } from '@/lib/test/doubles/reserved-boundary'
 import { agentSessions } from '@/routes/agent-sessions'
 
 import { ENGINE } from './report'
 import { useEnabledEngine } from './test-enabled'
+
+useReservedBoundary(noReservedBots)
 
 useEnabledEngine()
 

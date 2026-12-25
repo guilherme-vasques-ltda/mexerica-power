@@ -140,6 +140,7 @@ pub struct App {
     /// Full Access: the agent's permission requests are allowed without asking.
     full_access: bool,
     approval: approval_tui::Approval,
+    package: crate::mexerica::bot_package::Commands,
 
     session_id: String,
     /// No message sent yet: the conversation does not exist on the server.
@@ -227,6 +228,7 @@ impl App {
             is_new: true,
             full_access,
             approval: Default::default(),
+            package: Default::default(),
             messages: Vec::new(),
             base_index: 0,
             assistant: None,
@@ -911,7 +913,7 @@ impl App {
         if !typed.starts_with('/') || typed.contains(' ') {
             return None;
         }
-        let lines: Vec<Line<'static>> = COMMANDS
+        let mut lines: Vec<Line<'static>> = COMMANDS
             .iter()
             .filter(|(name, _)| name.starts_with(typed))
             .map(|(name, help)| {
@@ -921,6 +923,7 @@ impl App {
                 ])
             })
             .collect();
+        lines.extend(self.package.hints(typed));
         (!lines.is_empty()).then_some(lines)
     }
 
@@ -1000,6 +1003,8 @@ impl App {
                     COMMANDS.iter().find(|(n, _)| self.input.starts_with('/') && n.starts_with(self.input.trim()))
                 {
                     self.set_input(name.to_string());
+                } else if let Some(name) = self.package.complete(self.input.trim()) {
+                    self.set_input(name);
                 }
             }
             KeyCode::Char(ch) if !ctrl => self.insert(&ch.to_string()),
@@ -1046,8 +1051,8 @@ impl App {
             self.notice = Some(crate::mexerica::lang::tr(crate::mexerica::lang::WAIT_FOR_REPLY, &[]));
             return;
         }
-        if text.starts_with('/') {
-            let name = text.split_whitespace().next().unwrap_or_default();
+        let name = text.split_whitespace().next().unwrap_or_default();
+        if text.starts_with('/') && !self.package.takes(name, &COMMANDS) {
             let command = COMMANDS.iter().map(|(n, _)| *n).find(|n| n.starts_with(name));
             self.set_input(String::new());
             self.notice = None;
@@ -1114,6 +1119,7 @@ impl App {
         self.runtime = self.default_runtime();
         self.model_label = None;
         self.new_pick = json!({});
+        self.package = Default::default();
         self.forget_confirming();
         self.full_access = self.default_full_access();
     }
@@ -1220,9 +1226,19 @@ impl App {
                 self.stream = None;
                 self.end_turn(error);
                 self.refresh_model_label();
+                self.take_usage_notice();
             }
             _ => {}
         }
+    }
+
+    /// Writes the day's notice of unusual use below the reply, when there is one to tell.
+    fn take_usage_notice(&mut self) {
+        let (api, team) = (self.api.clone(), self.team_id());
+        self.background(false, async move {
+            let lines = crate::mexerica::usage_notice::take(&api, &team).await;
+            Box::new(move |app: &mut App| app.pending_output.extend(lines)) as Apply
+        });
     }
 
     fn is_current(&self, stream_id: &str) -> bool {
@@ -1814,12 +1830,17 @@ impl App {
         self.background(false, async move {
             let detail = api.conversation(&team, &id).await;
             let config = api.model_config(&team, &id).await.ok();
+            let package = match &detail {
+                Ok(detail) => crate::mexerica::bot_package::Commands::of(&api, detail).await,
+                Err(_) => Default::default(),
+            };
             // Only the owner and managers may read or change their mode in a conversation.
             let manager = detail.as_ref().is_ok_and(|d| d["canManage"] == true);
             let full_access = if manager { Some(api.full_access(&id).await) } else { None };
             Box::new(move |app: &mut App| {
                 if app.session_id == id {
                     app.loading = false;
+                    app.package = package;
                     app.full_access = match full_access {
                         None => false,
                         Some(Ok(v)) => v["bypass"].as_bool().unwrap_or(false),
@@ -2161,5 +2182,24 @@ mod tests {
         let lines = app.pending_output.len();
         app.on_frame(warned);
         assert_eq!(app.pending_output.len(), lines);
+    }
+
+    #[tokio::test]
+    async fn a_command_the_package_may_have_is_sent_as_typed() {
+        let mut app = App::new(Api::new("http://127.0.0.1:9".into(), String::new()), Prefs::default());
+        app.team = json!({ "id": "t1" });
+        app.session_id = "bot".into();
+        app.is_new = false;
+        app.input = "/reply hello".into();
+        app.submit().await;
+        assert_eq!(app.notice.take().as_deref(), Some("Unknown command /reply"));
+        assert!(app.messages.is_empty());
+
+        // The address answers nothing, so whether the Bot has the command is left to the server.
+        app.package = crate::mexerica::bot_package::Commands::of(&app.api, &json!({ "sessionId": "bot" })).await;
+        app.input = "/reply hello".into();
+        app.submit().await;
+        assert_eq!(app.notice, None);
+        assert_eq!(super::message_text(&app.messages[0]), "/reply hello");
     }
 }

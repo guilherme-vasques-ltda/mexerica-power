@@ -111,6 +111,8 @@ nonisolated struct VoiceRelayOffer: Equatable, Sendable {
     static let bergaVersion = 1
     /// The version of what a person may let Berga do by voice in one call; nil on servers before it or off.
     var bergaActs: Int?
+    /// The version of a call that reads what already waited and takes a button's yes or no; nil on servers before it.
+    var cards: Int?
 
     static func parse(_ value: Any?) -> VoiceRelayOffer? {
         guard let relay = value as? [String: Any],
@@ -123,7 +125,8 @@ nonisolated struct VoiceRelayOffer: Equatable, Sendable {
                                silenceChoices: [30, 60, 120, 300].filter(choices.contains),
                                geminiTerms: (relay["geminiTerms"] as? NSNumber)?.intValue,
                                geminiBot: (relay["geminiBot"] as? NSNumber)?.intValue,
-                               berga: whole(relay["berga"]), bergaActs: whole(relay["bergaActs"]))
+                               berga: whole(relay["berga"]), bergaActs: whole(relay["bergaActs"]),
+                               cards: whole(relay["cards"]))
     }
 
     /// A whole number sent as a number: never `true`, a fraction or a text read as one.

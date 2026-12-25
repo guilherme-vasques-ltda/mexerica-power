@@ -62,6 +62,18 @@ export async function handleChatHttpFailure(
 
     return 'stop'
   }
+  // Mexerica (MEP-1539): nothing was stored, so the text goes back to the message box.
+  if (
+    !shouldResume &&
+    res.status === 409 &&
+    (httpError.code === 'model_unavailable' || httpError.code === 'topic_runtime_outdated')
+  ) {
+    const reason = httpError.code === 'model_unavailable' ? 'model' : 'update'
+
+    emit({ type: 'topic-send-refused', reason, message: httpError.message })
+
+    return 'stop'
+  }
   const errorContext: AgentErrorContext = {
     phase: 'http_response',
     streamId,
@@ -77,7 +89,9 @@ export async function handleChatHttpFailure(
   const productEvent = agentHttpProductEvent(httpError)
 
   if (productEvent) {
-    emit(productEvent)
+    const busy = !shouldResume && productEvent.type === 'runtime-not-ready' && !productEvent.memory
+
+    emit(busy && (await ctx.keepBusy?.()) ? { type: 'kept' } : productEvent)
 
     return 'stop'
   }

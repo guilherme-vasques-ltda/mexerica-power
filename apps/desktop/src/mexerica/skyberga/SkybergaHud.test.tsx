@@ -1031,7 +1031,7 @@ test('Background lit is filled like Act, and says where the mouse stays', async 
   assert.match(container.textContent, /Acting in the background in Safari/)
   assert.match(
     container.textContent,
-    /Your mouse and keyboard stay with you\. Stop, or Esc twice, ends it\./,
+    /Your mouse and keyboard stay with you\. Esc twice pauses\. Stop ends it\./,
   )
   assert.doesNotMatch(container.textContent, /Move the mouse or type to take over/)
 })

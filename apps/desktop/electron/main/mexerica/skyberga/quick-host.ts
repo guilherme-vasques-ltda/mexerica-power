@@ -8,7 +8,7 @@ import { effectiveQuickSettings } from './settings-wire.ts'
 
 import type { CuaGateResult } from '../../../../../../packages/skyberga/src/v1.3.ts'
 import type { createDesktopSession } from './desktop-session.ts'
-import type { PanelHostHooks } from './host-ipc.ts'
+import type { LocalVoiceControlAction } from './voice/control.ts'
 import type { QuickInput } from './quick-input.ts'
 import type { QuickRunError } from './quick-runner-types.ts'
 import type { Surface } from './safety-gate.ts'
@@ -34,7 +34,7 @@ export function createQuickHostHooks(
     protectedApps: () => core.values().userApps.map(({ bundleId }) => bundleId),
   }),
   platform: NodeJS.Platform = process.platform,
-): PanelHostHooks {
+) {
   const quick = () => effectiveQuickSettings(core.values())
   let pendingUrl: AbortController | undefined
   const unsupported = { ok: false, error: 'quick_unsupported' } as const
@@ -66,6 +66,16 @@ export function createQuickHostHooks(
     if (outcome === 'refused') return { ok: false, error: 'quick_stale_target' }
 
     return outcome === 'sent' ? { ok: true } : unsupported
+  }
+  function pauseSession() {
+    const grant = core.controller.grant()
+    const ctx = core.active()
+
+    if (!grant || !ctx) return
+    void core.controller.command(
+      { userId: ctx.userId, deviceId: ctx.deviceId, conversationId: ctx.conversationId },
+      { type: 'pause', sessionId: grant.sessionId, generation: grant.generation },
+    )
   }
   const runner = createQuickRunner({
     platform,
@@ -107,16 +117,7 @@ export function createQuickHostHooks(
     },
     safetyCheck: (_intent, grant) => core.runtime.checkCapture(grant),
     clearInk: () => core.ink.clear('user'),
-    pauseSession: () => {
-      const grant = core.controller.grant()
-      const ctx = core.active()
-
-      if (!grant || !ctx) return
-      void core.controller.command(
-        { userId: ctx.userId, deviceId: ctx.deviceId, conversationId: ctx.conversationId },
-        { type: 'pause', sessionId: grant.sessionId, generation: grant.generation },
-      )
-    },
+    pauseSession,
     stopSession: () => core.stop(),
     cancelPending: () => {
       pendingUrl?.abort()
@@ -138,7 +139,7 @@ export function createQuickHostHooks(
     },
     resolveApp: (name) => apps.resolve(name),
     openApp: async (app, grant, signal) => {
-      const admitted = core.runtime.checkCapture(grant)
+      const admitted = core.runtime.checkOpen(grant)
 
       if (admitted.kind !== 'allowed') return { ok: false, error: refusal(admitted.kind) }
       const flags = quick()
@@ -161,9 +162,11 @@ export function createQuickHostHooks(
       }
     },
     openUrl: async (url, grant, signal) => {
-      const before = core.runtime.checkCapture(grant)
+      const before = core.runtime.checkOpen(grant)
 
-      if (before.kind !== 'allowed') return { ok: false, error: 'quick_protected_app' }
+      if (before.kind !== 'allowed') return { ok: false, error: refusal(before.kind) }
+      const front = core.driver.surface()
+
       pendingUrl?.abort()
       const opening = new AbortController()
 
@@ -180,9 +183,10 @@ export function createQuickHostHooks(
           !flags.instant
         )
           return { ok: false, error: 'quick_stale_target' }
-        const after = core.runtime.checkCapture(grant)
+        const now = core.driver.surface()
+        const sameFront = front && now ? sameSurface(front, now) : front === now
 
-        if (after.kind !== 'allowed' || !sameSurface(before.surface, after.surface))
+        if (core.runtime.checkOpen(grant).kind !== 'allowed' || !sameFront)
           return { ok: false, error: 'quick_stale_target' }
         await shell.openExternal(url)
 
@@ -197,5 +201,14 @@ export function createQuickHostHooks(
     clickLabel: async () => ({ ok: false, error: 'quick_unsupported' }),
   })
 
-  return { onQuickText: (text) => runner.run(text) }
+  return {
+    onQuickText: (text: string) => runner.run(text),
+    /** Stopping by voice works even with instant commands off. */
+    async control(action: LocalVoiceControlAction) {
+      if (action === 'clear') await core.ink.clear('user')
+      else if (action === 'pause') pauseSession()
+      else if (action === 'stop') core.stop()
+      else pendingUrl?.abort()
+    },
+  }
 }

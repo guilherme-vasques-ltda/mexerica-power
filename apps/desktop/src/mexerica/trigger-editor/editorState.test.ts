@@ -1,7 +1,12 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
-import { initialTriggerDraft, previewRuns, triggerEditPatch } from './editorState.ts'
+import {
+  initialTriggerDraft,
+  previewRuns,
+  stopPointLines,
+  triggerEditPatch,
+} from './editorState.ts'
 
 import type { AgentTrigger } from '../../api/agent-trigger-types.ts'
 
@@ -94,4 +99,80 @@ test('the preview recalculates three future runs in the edited zone and stops at
     previewRuns(trigger.cronExpression!, 'UTC', now, new Date('2026-12-22T00:00:00Z')).length,
     1,
   )
+})
+
+test('stop points are one per line, tidy, and sent only when they changed', () => {
+  const before = { ...trigger, stopPoints: ['Send the email', 'Pay a bill'] }
+  const draft = initialTriggerDraft(before)
+
+  assert.equal(draft.stopPoints, 'Send the email\nPay a bill')
+  assert.deepEqual(stopPointLines(' a  b \n\nA B\r\nc'), ['a b', 'c'])
+  assert.deepEqual(
+    triggerEditPatch(before, { ...draft, stopPoints: 'Send the email\n\n Pay a  bill \n' }, now),
+    { patch: {} },
+  )
+  assert.deepEqual(triggerEditPatch(before, { ...draft, stopPoints: 'Pay a bill' }, now), {
+    patch: { stopPoints: ['Pay a bill'] },
+  })
+  assert.deepEqual(triggerEditPatch(before, { ...draft, stopPoints: ' ' }, now), {
+    patch: { stopPoints: [] },
+  })
+})
+
+test('stop points stay within 10 lines of 200 characters', () => {
+  const before = { ...trigger, stopPoints: [] }
+  const draft = initialTriggerDraft(before)
+  const problem = (stopPoints: string) =>
+    triggerEditPatch(before, { ...draft, stopPoints }, now).problem
+  const lines = (count: number) =>
+    Array.from({ length: count }, (_, index) => `step ${String(index)}`).join('\n')
+
+  assert.equal(problem(lines(10)), undefined)
+  assert.equal(problem(lines(11)), 'stopPoints')
+  assert.equal(problem('a'.repeat(200)), undefined)
+  assert.equal(problem('a'.repeat(201)), 'stopPoints')
+})
+
+test('stop points are never sent to an old server or a channel post', () => {
+  for (const before of [
+    trigger,
+    { ...trigger, stopPoints: [], timeoutEditable: false as const, timeoutSeconds: null },
+  ])
+    assert.deepEqual(
+      triggerEditPatch(before, { ...initialTriggerDraft(before), stopPoints: 'Send' }, now),
+      { patch: {} },
+    )
+})
+
+test('one job per item is sent only when it changed, and never to an old server or a channel post', () => {
+  const before = { ...trigger, itemJobs: false }
+  const on = { ...initialTriggerDraft(before), itemJobs: true }
+
+  assert.deepEqual(triggerEditPatch(before, initialTriggerDraft(before), now), { patch: {} })
+  assert.deepEqual(triggerEditPatch(before, on, now), { patch: { itemJobs: true } })
+  assert.deepEqual(
+    triggerEditPatch({ ...before, itemJobs: true }, { ...on, itemJobs: false }, now),
+    {
+      patch: { itemJobs: false },
+    },
+  )
+  assert.deepEqual(triggerEditPatch(trigger, on, now), { patch: {} })
+  assert.deepEqual(triggerEditPatch({ ...before, timeoutEditable: false }, on, now), { patch: {} })
+})
+
+test('the news switch is sent only when changed, and never to an older server', () => {
+  const always = { ...trigger, notifyMode: 'always' as const }
+  const draft = initialTriggerDraft(always)
+
+  assert.equal(draft.newsOnly, false)
+  assert.deepEqual(triggerEditPatch(always, draft, now), { patch: {} })
+  assert.deepEqual(triggerEditPatch(always, { ...draft, newsOnly: true }, now), {
+    patch: { notifyMode: 'news' },
+  })
+  const news = { ...trigger, notifyMode: 'news' as const }
+
+  assert.deepEqual(triggerEditPatch(news, { ...initialTriggerDraft(news), newsOnly: false }, now), {
+    patch: { notifyMode: 'always' },
+  })
+  assert.deepEqual(triggerEditPatch(trigger, { ...draft, newsOnly: true }, now), { patch: {} })
 })

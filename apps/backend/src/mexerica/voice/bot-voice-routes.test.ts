@@ -4,13 +4,16 @@ import { ObjectId } from 'mongodb'
 import { errorHandler } from '@/lib/errors'
 import { useAgentDb } from '@/lib/test/doubles/agent-db'
 import { useIdentity } from '@/lib/test/doubles/identity'
+import { noReservedBots, useReservedBoundary } from '@/lib/test/doubles/reserved-boundary'
 
 import { BOT_VOICE_IDS_MAX, ownedBot } from './bot-voice-routes'
 import { createMexericaVoiceRoutes } from './routes'
 import { memoryDeps, READ_ALOUD_KEPT } from './test-doubles'
 
-import type { AgentConversation } from '@/lib/agent/db'
 import type { MexericaVoiceSettings } from '@/config/mexerica-voice'
+import type { AgentConversation } from '@/lib/agent/db'
+
+useReservedBoundary(noReservedBots)
 
 const id = () => new ObjectId().toHexString()
 const MAKER = id()

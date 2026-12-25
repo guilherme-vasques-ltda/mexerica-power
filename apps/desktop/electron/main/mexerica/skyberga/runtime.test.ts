@@ -676,6 +676,50 @@ const quickTarget = {
   surfaceIdentity: surface.identity,
 }
 
+test('a finished browser step frees the watchdog and keeps the browser open', async () => {
+  const ops: Record<string, unknown>[] = []
+  let discarded = 0
+  const f = runtimeFixture({
+    prepareDispatch: async () => ({
+      child: { pid: 5151, exitCode: null, signalCode: null } as unknown as ChildProcess,
+      send: async () => 'verified' as const,
+      discard: () => {
+        discarded++
+      },
+    }),
+  })
+
+  ;(f.watchdogs[0] as unknown as { stdin: PassThrough }).stdin.on('data', (data) => {
+    for (const line of String(data).split('\n').filter(Boolean)) ops.push(JSON.parse(line))
+  })
+  try {
+    await f.start()
+    await f.command('setMode', { mode: 'act' })
+    await tick()
+    const pending = f.runtime.submit(f.intent('click'), 'turn')
+
+    await tick()
+    const waiting = f.runtime.controller.snapshot(owner)
+
+    assert.ok(waiting?.state === 'awaiting_approval')
+    await f.command('respondApproval', {
+      ticketId: waiting.approval.ticketId,
+      decision: 'approve',
+    })
+    assert.equal((await pending).status, 'completed')
+    assert.deepEqual(
+      ops.filter(({ op }) => op === 'arm' || op === 'disarm').map(({ op, pid }) => [op, pid]),
+      [
+        ['arm', 5151],
+        ['disarm', 5151],
+      ],
+    )
+    assert.equal(discarded, 0)
+  } finally {
+    f.runtime.dispose()
+  }
+})
+
 test('Quick keys arm the watchdog for the executor tag, send once and disarm', async () => {
   const f = quickFixture({
     verification: 'unknown',
@@ -704,6 +748,38 @@ test('Quick keys arm the watchdog for the executor tag, send once and disarm', a
     assert.equal(arm?.protectedPaste, true)
     assert.equal(f.calls.ops.find((op) => op.op === 'disarm')?.eventTag, 77)
     assert.equal(f.calls.discarded, 1)
+  } finally {
+    f.runtime.dispose()
+  }
+})
+
+test('a key is refused while the person is in the window, also when they come while it is prepared', async () => {
+  const f = quickFixture({
+    verification: 'unknown',
+    evidence: { verified: false, via: 'pid-events', observedSummary: 'unconfirmed' },
+  })
+
+  try {
+    await f.start()
+    await f.command('setMode', { mode: 'act' })
+    await tick()
+    const { controller } = f.runtime
+    const grant = controller.grant()!
+    const send = () =>
+      f.runtime.quickInput(
+        grant,
+        { action: 'keys', keys: 'ctrl+tab' },
+        quickTarget,
+        new AbortController().signal,
+      )
+    const pending = send()
+
+    controller.sharedInput.touch()
+    assert.equal(await pending, 'refused')
+    assert.equal(f.calls.prepared.length, 1)
+    assert.equal(f.calls.discarded, 1)
+    assert.equal(await send(), 'refused')
+    assert.equal(f.calls.prepared.length, 1)
   } finally {
     f.runtime.dispose()
   }
@@ -878,6 +954,34 @@ test('Live sight admits the window in front without admitting any action on it',
   }
 })
 
+test('Live sight judges the window it is given, without looking again', async () => {
+  let looks = 0
+  const f = runtimeFixture({
+    sightSurface: () => {
+      looks++
+
+      return surface
+    },
+  })
+
+  try {
+    assert.ok((await f.start()).ok)
+    await tick()
+    const grant = f.runtime.controller.grant()!
+
+    looks = 0
+    assert.equal(f.runtime.checkSight(grant, surface).kind, 'allowed')
+    assert.equal(
+      f.runtime.checkSight(grant, { ...surface, category: 'finance' }).kind,
+      'policy_denied',
+    )
+    assert.equal(f.runtime.checkSight(grant, null).kind, 'comm_error')
+    assert.equal(looks, 0)
+  } finally {
+    f.runtime.dispose()
+  }
+})
+
 test('without its own sight surface, Live sees exactly what acting may see', async () => {
   const f = runtimeFixture({ surface: () => null })
 
@@ -887,6 +991,24 @@ test('without its own sight surface, Live sees exactly what acting may see', asy
     const grant = f.runtime.controller.grant()!
 
     assert.equal(f.runtime.checkSight(grant).kind, f.runtime.checkCapture(grant).kind)
+  } finally {
+    f.runtime.dispose()
+  }
+})
+
+test('with no window in front only opening is admitted, and the apps switch still refuses it', async () => {
+  let apps = true
+  const f = runtimeFixture({ surface: () => null, openAllowed: () => apps })
+
+  try {
+    assert.ok((await f.start()).ok)
+    await tick()
+    const grant = f.runtime.controller.grant()!
+
+    assert.equal(f.runtime.checkOpen(grant).kind, 'allowed')
+    assert.notEqual(f.runtime.checkCapture(grant).kind, 'allowed')
+    apps = false
+    assert.equal(f.runtime.checkOpen(grant).kind, 'policy_denied')
   } finally {
     f.runtime.dispose()
   }

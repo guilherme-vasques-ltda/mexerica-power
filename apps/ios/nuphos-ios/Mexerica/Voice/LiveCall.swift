@@ -38,10 +38,16 @@ final class LiveCall: Identifiable {
     private let audio: LiveCallAudio
     private let fromCar: Bool
     private var carPlayAttempt: CarPlayAttempt?
+    /// Opened to read what already waited; each card and what became of it goes to `onCard`.
+    private let readsWaiting: Bool
+    private var takesAnswers = false
+    var onCard: ((LiveCallServerMessage) -> Void)?
     private var pathMonitor: NWPathMonitor?
     private var socket: URLSessionWebSocketTask?
     private var urlSession: URLSession?
     private var tasks: [Task<Void, Never>] = []
+    /// In the car, the sound made ready while the server opens its side.
+    private var audioReady: Task<Void, Error>?
     private var owedScheduled = false
     private var readyReceived = false
     private static let places = LiveCallPlaces()
@@ -49,7 +55,8 @@ final class LiveCall: Identifiable {
     private let clock = ContinuousClock.now
 
     init(chat: ChatSession, token: String, provider: String, userID: String?, silenceSeconds: Int?, readsBot: Bool = false,
-         carPlayAttempt: CarPlayAttempt? = nil, botSettings: BotLiveCall? = nil) {
+         carPlayAttempt: CarPlayAttempt? = nil, botSettings: BotLiveCall? = nil, readsWaiting: Bool = false) {
+        self.readsWaiting = readsWaiting
         self.carPlayAttempt = carPlayAttempt
         fromCar = carPlayAttempt != nil
         audio = LiveCallAudio(fromCar: carPlayAttempt != nil)
@@ -97,10 +104,20 @@ final class LiveCall: Identifiable {
         if state.phase == .live { send(LiveCallAppMessage.mute(muted)) }
     }
 
+    /// A button's yes or no to the card being read; the server takes a yes only once it was read whole.
+    func answer(card: String, allow: Bool) {
+        guard takesAnswers, state.phase == .live else { return }
+        send(LiveCallAppMessage.answer(card: card, allow: allow))
+    }
+
     // MARK: Opening and closing
 
     func start() {
         guard tasks.isEmpty, !state.ended else { return }
+        #if DEBUG
+        // `-preview-live-call`: the strip of a call under way, without the microphone or a server.
+        if CommandLine.arguments.contains("-preview-live-call") { return state.audioStarted(maxCallSeconds: 600) }
+        #endif
         tasks.append(Task { await open() })
     }
 
@@ -185,7 +202,10 @@ final class LiveCall: Identifiable {
         let claimed: String?
         do {
             claimed = try await Self.places.claim(abandoned: { self.state.ended },
-                                                  ask: { try await self.askForPlace(saved) },
+                                                  ask: {
+                                                      self.readyCarAudio()
+                                                      return try await self.askForPlace(saved)
+                                                  },
                                                   giveBack: { await self.giveBack($0) })
         } catch {
             guard !state.ended else { return }
@@ -196,6 +216,13 @@ final class LiveCall: Identifiable {
         guard !state.ended, !Task.isCancelled else {
             Self.places.release(callId) { await self.giveBack($0) }
             return
+        }
+        // A server that would only talk, and never read what waits, is hung up on before it starts.
+        guard !readsWaiting || takesAnswers else {
+            Self.places.release(callId) { await self.giveBack($0) }
+            carPlayAttempt?.finish(.failed(.unavailable), at: .post)
+            endCode = "voice_cards_unavailable"
+            return apply(state.fail(LiveCallWords.ended("unreachable")))
         }
         carPlayAttempt?.advance(.socket)
         do {
@@ -263,11 +290,17 @@ final class LiveCall: Identifiable {
         session.finishTasksAndInvalidate()
     }
 
+    /// What opening this call asks of the server.
+    func callBody(model: String?, voice: String?) -> [String: Any] {
+        LiveCallModel.callBody(sessionId: chat.sessionId, provider: provider, model: model, voice: voice,
+                               language: LiveCallAPI.language, silenceSeconds: silenceSeconds,
+                               useBotSettings: botSettings != nil, cards: readsWaiting, car: fromCar)
+    }
+
     private func openCall(model: String?, voice: String?) async throws -> String {
-        let body = LiveCallModel.callBody(sessionId: chat.sessionId, provider: provider, model: model, voice: voice,
-                                          language: LiveCallAPI.language, silenceSeconds: silenceSeconds,
-                                          useBotSettings: botSettings != nil)
-        return try await LiveCallAPI.openCall(teamId: chat.teamId, body: body, token: token)
+        let opened = try await LiveCallAPI.openCall(teamId: chat.teamId, body: callBody(model: model, voice: voice), token: token)
+        takesAnswers = readsWaiting && opened.cards
+        return opened.id
     }
 
     private func fail(_ error: Error, at stage: LiveCallAttempt.Stage = .preflight) {
@@ -369,8 +402,11 @@ final class LiveCall: Identifiable {
         guard !state.ended, !Task.isCancelled else { return }
         carPlayAttempt?.advance(.audio)
         do {
-            try await audio.prepare { [weak self] in
-                Task { @MainActor in self?.audioFailed(.interruption) }
+            if let audioReady {
+                try await audioReady.value
+                try await audio.recheckCarRoute()
+            } else {
+                try await prepareAudio()
             }
         } catch {
             if !Task.isCancelled { audioFailed(error as? LiveCallAudio.Failure) }
@@ -390,6 +426,20 @@ final class LiveCall: Identifiable {
         }
     }
 
+    private func prepareAudio() async throws {
+        try await audio.prepare { [weak self] in
+            Task { @MainActor in self?.audioFailed(.interruption) }
+        }
+    }
+
+    /// The car takes up to seconds to give its microphone and speaker, so they are asked for with the
+    /// place on the server and not after it. What fails is said when the call is about to need them.
+    /// The microphone still opens only in `startAudio`, once the server is ready.
+    private func readyCarAudio() {
+        guard fromCar, audioReady == nil, !state.ended else { return }
+        audioReady = Task { try await prepareAudio() }
+    }
+
     private func handle(_ packet: LiveCallOpeningBuffer.Packet) async {
         guard !state.ended, !Task.isCancelled else { return }
         switch packet {
@@ -399,6 +449,10 @@ final class LiveCall: Identifiable {
                 carPlayAttempt?.finish(.server(.init(code: reason)), at: .server)
             }
             apply(state.receive(message, nowMs: nowMs()))
+            switch message {
+            case .card, .cardState: onCard?(message)
+            default: break
+            }
         case .audio(let pcm):
             let attempt = carPlayAttempt
             let audible = pcm.contains { $0 != 0 }
@@ -499,6 +553,8 @@ final class LiveCall: Identifiable {
     private func close(hangUp: Bool) {
         for task in tasks { task.cancel() }
         tasks = []
+        audioReady?.cancel()
+        audioReady = nil
         openingAudio = nil
         pathMonitor?.cancel()
         pathMonitor = nil

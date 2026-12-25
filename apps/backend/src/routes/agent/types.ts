@@ -10,7 +10,8 @@ import type { UIMessage } from 'ai'
 export type AgentChatBody = {
   id: string
   teamId?: string
-  clientMessageId?: string
+  /** Mexerica (MEP-725): the app may post this message again; it runs once (chat-receipts/send-once). */
+  sendOnce?: boolean
   messages: UIMessage[]
   /** Absolute transcript index of messages[0]. When > 0 the client holds only
    *  a tail of the transcript (paginated open) and the server prepends the
@@ -57,6 +58,8 @@ export type AgentChatBody = {
    */
   offlineComputerPolicy?: 'ask'
   clientCapabilities?: {
+    /** Mexerica (MEP-1539): the client reads, from the open stream, that a send was not stored. */
+    notStored?: boolean
     localTools?: boolean
     /** The client draws the secure input card for a secret the agent asks for, as the phone apps do. */
     secretCard?: boolean
@@ -149,6 +152,10 @@ export type AgentRun = {
   lastFinishReason?: string
   /** Mexerica (MEP-1627): the provider itself ended the turn, not a limit, a refusal or a Stop. */
   ranToEnd?: true
+  /** Mexerica (MEP-1768): an automation run with no news, so its end tells nobody. */
+  noNews?: string
+  /** Mexerica (MEP-1539): refused or stopped before it was stored, so its end tells nobody. */
+  notStored?: true
   /** The turn ended because a command needs the user's authorization. The pump
    *  emits a clean turn-complete (NOT turn-paused) so the desktop does NOT
    *  auto-resume — it must wait for the user's approve/deny. */

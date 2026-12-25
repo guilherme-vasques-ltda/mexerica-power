@@ -32,6 +32,9 @@
     <string name="mexerica_official_mcp_text_dinzo">Spese e saldi. Richiede il piano Premium o Ultra. Sola lettura.</string>
     <string name="mexerica_official_mcp_disconnect_dinzo">I Bot perdono subito l’accesso. Per revocarlo anche su Dinzo, scollega Mexerica nelle impostazioni di Dinzo.</string>
     <string name="mexerica_official_mcp_text_rankagents">Recensioni e classifiche di strumenti IA. Sola lettura.</string>
+    <string name="mexerica_official_mcp_text_bling">Prodotti, scorte, ordini, fatture e conti in Bling. Sola lettura.</string>
+    <string name="mexerica_official_mcp_text_monid">Catalogo di strumenti, prezzi e saldo in Monid. Sola lettura.</string>
+    <string name="mexerica_official_mcp_text_clerk">Le applicazioni del tuo spazio di lavoro Clerk. Sola lettura.</string>
     <string name="mexerica_official_mcp_off">Non ancora acceso</string>
     <string name="mexerica_official_mcp_ask">Chi gestisce questo server deve ancora attivare %1$s. Copia la richiesta e inviagliela. Poi accedi qui con il tuo account.</string>
     <string name="mexerica_official_mcp_request">Per favore, attiva %1$s sul nostro server Mexerica, così posso accedere con il mio account.</string>

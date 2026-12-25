@@ -94,12 +94,25 @@ for (const tool of LIVE_TOOLS) {
         ),
         { ok: false, reason: 'invalid_request' },
       )
+      // A long connection keeps working, and a recent call sent again still runs once.
+      for (let i = 0; i < 300; i++)
+        assert.deepEqual(
+          await bridge(snapshot, grant, { ...call, id: 'long-' + String(i) }, signal),
+          {
+            ok: true,
+          },
+        )
+      assert.deepEqual(await bridge(snapshot, grant, { ...call, id: 'long-200' }, signal), {
+        ok: false,
+        reason: 'already_handled',
+      })
+      assert.equal(calls, 301)
       generation++
       assert.deepEqual(await bridge(snapshot, grant, { ...call, id: 'stale' }, signal), {
         ok: false,
         reason: 'screen_unavailable',
       })
-      assert.equal(calls, 1)
+      assert.equal(calls, 301)
     },
   )
 }
@@ -269,11 +282,16 @@ test('a finished action becomes done or the closest plain reason', () => {
     tap_lost: 'live_paused',
     stale_generation: 'live_paused',
     driver_error: 'failed',
-    verification_failed: 'failed',
+    verification_failed: 'unconfirmed',
   } as const
 
   for (const [error, reason] of Object.entries(cases))
     assert.deepEqual(actionOutcome({ status: 'failed', error }), { ok: false, reason })
+  // Cut in the middle by the person: part of the text may be there, so it is never written again blindly.
+  assert.deepEqual(
+    actionOutcome({ status: 'failed', error: 'busy_human', uncertainExecution: true }),
+    { ok: false, reason: 'failed' },
+  )
 })
 
 test('a Live act carries exactly one step: click, right click, typing or scrolling', async () => {
@@ -340,6 +358,9 @@ test('a Live act carries exactly one step: click, right click, typing or scrolli
     await act({ role: 'AXTextField', label: 'Subject', action: 'type', text: 'Olá, tudo bem?' }),
     { ok: true },
   )
+  assert.deepEqual(await act({ role: 'AXTextArea', action: 'type', text: 'um\ndois' }), {
+    ok: true,
+  })
   assert.deepEqual(
     await act({ role: 'AXScrollArea', label: 'Inbox', action: 'scroll', direction: 'down' }),
     {
@@ -355,6 +376,7 @@ test('a Live act carries exactly one step: click, right click, typing or scrolli
       role: 'AXTextField',
       label: 'Subject',
     },
+    { action: 'type_text', args: { text: 'um\ndois' }, role: 'AXTextArea', label: '' },
     {
       action: 'scroll',
       args: { direction: 'down', amount: 3 },
@@ -364,6 +386,8 @@ test('a Live act carries exactly one step: click, right click, typing or scrolli
   ])
   const malformed = [
     { role: 'AXTextField', label: 'Subject', action: 'type' },
+    { role: 'AXTextArea', label: 'Body', action: 'type', text: 'tab\there' },
+    { role: 'AXButton', action: 'click' },
     { role: 'AXTextField', label: 'Subject', action: 'type', text: 'line\nbreak' },
     { role: 'AXTextField', label: 'Subject', action: 'type', text: 'x'.repeat(2001) },
     { role: 'AXButton', label: 'Save', action: 'click', text: 'extra' },
@@ -379,7 +403,7 @@ test('a Live act carries exactly one step: click, right click, typing or scrolli
       { ok: false, reason: 'invalid_request' },
       JSON.stringify(input),
     )
-  assert.equal(sent.length, 4)
+  assert.equal(sent.length, 5)
   // A read tool never takes a step.
   assert.deepEqual(
     await bridge(
@@ -392,7 +416,7 @@ test('a Live act carries exactly one step: click, right click, typing or scrolli
   )
 })
 
-test('the write tools tell the model every step, show a selector and a note, the rest a selector', () => {
+test('the write tools tell the model every step, show a selector and a note, draw its shapes, the rest a selector', () => {
   for (const tool of toolSchema) {
     const keys = Object.keys(tool.parameters.properties).sort()
 
@@ -408,6 +432,8 @@ test('the write tools tell the model every step, show a selector and a note, the
         'text',
         'url',
       ])
+    else if (tool.name === 'ask_bot') assert.deepEqual(keys, [])
+    else if (tool.name === 'draw') assert.deepEqual(keys, ['shapes'])
     else if (tool.name === 'show') assert.deepEqual(keys, ['label', 'note', 'role'])
     else assert.deepEqual(keys, ['label', 'role'])
   }
@@ -437,6 +463,7 @@ test('Live keys, window scroll, apps and web addresses go to main, never to a co
     { framesSent: 0, lastBargeInMs: 0 },
   )
   let mode: SkybergaGrant['mode'] = 'act'
+  let empty = false
   let submits = 0
   const steps: unknown[] = []
   const lines: LiveStepLine[] = []
@@ -445,17 +472,24 @@ test('Live keys, window scroll, apps and web addresses go to main, never to a co
     context: () => ({
       grant: { ...grant, mode },
       allowAct: true,
-      target: {
-        appPid: 10,
-        windowId: 20,
-        appName: 'Test',
-        redactedWindowTitle: null,
-        snapshotId: 'main',
-        bounds,
-        scale: 1,
-        displayId: 'screen',
-        semantic: { role: 'AXWindow', redactedLabel: '', hierarchy: [], relativeBounds: bounds },
-      },
+      target: empty
+        ? null
+        : {
+            appPid: 10,
+            windowId: 20,
+            appName: 'Test',
+            redactedWindowTitle: null,
+            snapshotId: 'main',
+            bounds,
+            scale: 1,
+            displayId: 'screen',
+            semantic: {
+              role: 'AXWindow',
+              redactedLabel: '',
+              hierarchy: [],
+              relativeBounds: bounds,
+            },
+          },
     }),
     submit: async () => {
       submits++
@@ -537,12 +571,26 @@ test('Live keys, window scroll, apps and web addresses go to main, never to a co
     ),
     { ok: false, reason: 'invalid_request' },
   )
+  empty = true
+  for (const input of valid)
+    assert.deepEqual(
+      await call(input),
+      input.action === 'keys' || input.action === 'window_scroll'
+        ? { ok: false, reason: 'screen_unavailable' }
+        : { ok: true },
+      JSON.stringify(input),
+    )
+  assert.deepEqual(await call({ role: 'AXButton', label: 'Save' }), {
+    ok: false,
+    reason: 'screen_unavailable',
+  })
+  empty = false
   mode = 'show'
   assert.deepEqual(await call({ action: 'keys', keys: 'return' }), {
     ok: false,
     reason: 'show_mode',
   })
-  assert.equal(steps.length, valid.length)
+  assert.equal(steps.length, valid.length + 3)
   assert.equal(submits, 0)
 })
 
@@ -642,4 +690,16 @@ test('in Act with the apps switch off, Live sees but every tool says why it does
     liveStepText({ kind: 'failed', reason: 'apps_off' }, 'pt-BR'),
     'Para agir, ligue “Abrir e usar apps” em Configurações do computador.',
   )
+})
+
+test('a step whose control was never chosen is not reported as one that may have happened', () => {
+  for (const error of ['consent_required', 'budget_exhausted', 'cloud_unavailable'])
+    assert.deepEqual(actionOutcome({ status: 'failed', error }), {
+      ok: false,
+      reason: 'target_changed',
+    })
+  assert.deepEqual(actionOutcome({ status: 'failed', error: 'driver_error' }), {
+    ok: false,
+    reason: 'failed',
+  })
 })

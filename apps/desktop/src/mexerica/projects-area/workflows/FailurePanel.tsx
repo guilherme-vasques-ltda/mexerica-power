@@ -9,6 +9,7 @@ import { queryClient } from '../../../lib/query/client'
 import { recoverWorkflowRun } from './client'
 import { GUIDANCE_LIMIT } from './contract'
 import { notifyWorkflowError } from './errors'
+import { HandoffModal } from './HandoffModal'
 import { refreshWorkflows } from './queries'
 
 import type { RecoverAnswer, Workflow, WorkflowFailure, WorkflowRun } from './contract'
@@ -19,6 +20,8 @@ function causeText(cause: WorkflowFailure['cause']): string {
       return t('The Bot tried this step several times and did not finish it.')
     case 'no_answer':
       return t('The Bot did not answer in time. It may have done part of this step.')
+    case 'bot_missing':
+      return t('The Bot conversation of this step is no longer available.')
     case 'reported':
       return t('The Bot said it could not finish this step.')
     case 'unknown':
@@ -57,6 +60,7 @@ export function FailurePanel({
 }) {
   const guidanceId = useId()
   const [guidance, setGuidance] = useState('')
+  const [handing, setHanding] = useState(false)
   const refresh = () => refreshWorkflows(teamId, userId, projectId)
   const recover = useMutation(
     {
@@ -81,6 +85,7 @@ export function FailurePanel({
     })
   // With no answer nobody knows what was done, so no way on is put forward.
   const uncertain = failure.cause === 'no_answer' || failure.cause === 'unknown'
+  const missing = failure.cause === 'bot_missing'
 
   return (
     <div className="space-y-2.5 rounded-lg border border-line-control px-3 py-2.5">
@@ -140,11 +145,21 @@ export function FailurePanel({
           {can('retry') && (
             <Button
               size="sm"
-              variant={uncertain ? 'secondary' : 'primary'}
+              variant={uncertain || missing ? 'secondary' : 'primary'}
               disabled={waiting}
               onClick={() => choose('retry')}
             >
               {words ? t('Try again with this guidance') : t('Try again')}
+            </Button>
+          )}
+          {can('handoff') && (
+            <Button
+              size="sm"
+              variant={missing ? 'primary' : 'secondary'}
+              disabled={waiting}
+              onClick={() => setHanding(true)}
+            >
+              {t('Hand to another Bot')}
             </Button>
           )}
           {can('confirm') && (
@@ -173,6 +188,27 @@ export function FailurePanel({
         <p className="text-[12px] text-tertiary">
           {t('If you skip it, the next step is told that this one has no result.')}
         </p>
+      )}
+      {handing && (
+        <HandoffModal
+          teamId={teamId}
+          userId={userId}
+          projectId={projectId}
+          workflow={workflow}
+          run={run}
+          stageKey={failure.stageKey}
+          initialGuidance={words}
+          sending={recover.isPending}
+          onSend={(sessionId, said) =>
+            recover.mutate({
+              choice: 'handoff',
+              version: failure.version,
+              sessionId,
+              ...(said ? { guidance: said } : {}),
+            })
+          }
+          onClose={() => setHanding(false)}
+        />
       )}
     </div>
   )

@@ -52,7 +52,7 @@ export async function workState(row: AgentConversation): Promise<Work> {
       workflowRuns().findOne(
         {
           teamId,
-          'definitionSnapshot.sessionId': sessionId,
+          $or: [{ 'definitionSnapshot.sessionId': sessionId }, { 'stepBots.sessionId': sessionId }],
           status: { $in: [...OPEN_RUN_STATUSES, 'failed'] },
         },
         { projection: { _id: 1 } },

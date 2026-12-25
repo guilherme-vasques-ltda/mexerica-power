@@ -1,3 +1,5 @@
+import { withoutHiddenSessions } from '@/lib/identity/token-team-scope'
+
 import { ACCESS_PROJECTION, readableByFilter } from '../db/access'
 
 import { plans } from './collections'
@@ -35,6 +37,7 @@ export async function listMongoDatabasePlanDocuments(options: {
   return plans()
     .find({
       teamId: options.teamId,
+      ...withoutHiddenSessions('sourceConversationId'),
       actions: { $elemMatch: { type: 'mongodb.change', connectionId: options.connectionId } },
     })
     .sort({ createdAt: -1 })

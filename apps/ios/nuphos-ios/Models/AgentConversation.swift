@@ -117,6 +117,9 @@ struct AgentConversation: Codable, Identifiable, Equatable, Hashable, Sendable {
         /// Mexerica: whether the Bot can be asked to say it in other words, and what it said (MEP-1740).
         /// Absent from a server without it.
         var explain: QuestionExplanation? = nil
+        /// Mexerica: which wording of the question this is, sent back with an answer (MEP-1782).
+        /// Absent from a server without it.
+        var revision: Int? = nil
     }
 
     /// The Box display a `computer` question hands over, and the title its card shows.
@@ -199,6 +202,8 @@ struct AgentConversation: Codable, Identifiable, Equatable, Hashable, Sendable {
     var avatar: String?
     /// The tint a Bot's face sits on, e.g. `sky`; nil for none (#3504).
     var avatarBackground: String?
+    /// The face was picked for its looks: it says nothing of what the Bot does.
+    var visualOnlyAvatar: Bool?
     /// Absent when the chat has no post yet, or from an older backend.
     var lastMessage: LastMessage?
     /// Open questions, oldest first; absent when there are none.
@@ -294,6 +299,7 @@ struct AgentConversation: Codable, Identifiable, Equatable, Hashable, Sendable {
         workspace = try? c.decodeIfPresent(Workspace.self, forKey: .workspace)
         avatar = try? c.decodeIfPresent(String.self, forKey: .avatar)
         avatarBackground = try? c.decodeIfPresent(String.self, forKey: .avatarBackground)
+        visualOnlyAvatar = try? c.decodeIfPresent(Bool.self, forKey: .visualOnlyAvatar)
         lastMessage = try? c.decodeIfPresent(LastMessage.self, forKey: .lastMessage)
         inputRequests = try? c.decodeIfPresent([InputRequest].self, forKey: .inputRequests)
         botOnboarding = try? c.decodeIfPresent(String.self, forKey: .botOnboarding)
@@ -503,6 +509,9 @@ struct AgentConversationDetail: Decodable, Sendable {
     let groupPhoto: String?
     /// Started as a group chat: never a Bot's 1:1 chat, even with one Bot in it.
     let group: Bool?
+    /// Mexerica (MEP-1551): the viewer may rewind it. Nil from an older server, which has no such action.
+    let canRewind: Bool?
+    let rewinds: [ConversationRewind]?
 
     var isChannel: Bool { kind == "channel" }
 
@@ -520,16 +529,20 @@ struct AgentConversationDetail: Decodable, Sendable {
         let groupPhoto: String?
         /// When each Bot last failed to reply: a failure leaves no post, so it changes only this.
         var failedAt: [Date] = []
+        var canRewind: Bool?
+        var rewinds: [ConversationRewind]?
     }
 
     var channelRevision: ChannelRevision {
         ChannelRevision(transcriptUpdatedAt: transcriptUpdatedAt, messageCount: messageCount, title: title, faces: faces, groupPhoto: groupPhoto,
-                        failedAt: timelineEvents.filter { $0.kind == MexericaReplyFailure.kind }.map(\.at))
+                        failedAt: timelineEvents.filter { $0.kind == MexericaReplyFailure.kind }.map(\.at),
+                        canRewind: canRewind, rewinds: rewinds)
     }
 
     private enum CodingKeys: String, CodingKey {
         case avatar, faces, groupPhoto, group, kind, messageCount, transcriptUpdatedAt, isOwner, canManage, canArchive, messages, messagesFirstIndex, activeRun, runtimeState, readOnly, shareable, title, credentialAccess, credentialSource, agentRuntime, runtimeId, runtimeLabel, archivedAt, activitySeq, readSeq, readMarkVersion, watching, timelineEvents, waitingAnswers, promptSuggestion, questionsBotId
         case nextPrompt
+        case canRewind, rewinds
     }
 
     init(from decoder: Decoder) throws {
@@ -571,5 +584,7 @@ struct AgentConversationDetail: Decodable, Sendable {
         groupPhoto = try? c.decodeIfPresent(String.self, forKey: .groupPhoto)
         group = try? c.decodeIfPresent(Bool.self, forKey: .group)
         transcriptUpdatedAt = try? c.decodeIfPresent(String.self, forKey: .transcriptUpdatedAt)
+        canRewind = try? c.decodeIfPresent(Bool.self, forKey: .canRewind)
+        rewinds = try? c.decodeIfPresent([ConversationRewind].self, forKey: .rewinds)
     }
 }

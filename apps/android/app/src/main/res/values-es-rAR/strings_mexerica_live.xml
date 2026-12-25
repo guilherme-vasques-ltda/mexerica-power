@@ -28,9 +28,6 @@
     <string name="mexerica_live_loading">Cargando…</string>
     <string name="mexerica_live_call">Llamar al Bot</string>
     <string name="mexerica_live_connecting">Conectando…</string>
-    <string name="mexerica_live_listening">Escuchando</string>
-    <string name="mexerica_live_speaking">Hablando</string>
-    <string name="mexerica_live_muted">Silenciado</string>
     <string name="mexerica_live_mute">Silenciar</string>
     <string name="mexerica_live_unmute">Activar micrófono</string>
     <string name="mexerica_live_hang_up">Colgar</string>
@@ -39,8 +36,6 @@
     <string name="mexerica_live_ended_silence">La llamada terminó tras un largo silencio.</string>
     <string name="mexerica_live_error_microphone">Permití el micrófono para llamar al bot.</string>
     <string name="mexerica_live_error_connection">La llamada se cortó.</string>
-    <string name="mexerica_live_show">Abrir</string>
-    <string name="mexerica_live_show_chat">Ver el chat</string>
     <string name="mexerica_live_ended_goodbye">La llamada terminó con una despedida.</string>
     <string name="mexerica_live_ended_limit">La llamada llegó a su tiempo máximo.</string>
     <string name="mexerica_live_ended_provider">El proveedor de voz terminó la llamada. Inténtalo de nuevo.</string>
@@ -48,6 +43,7 @@
     <string name="mexerica_live_ended_server">El servidor se reinició. Vuelve a llamar en un momento.</string>
     <string name="mexerica_live_ended_consent">La llamada terminó porque cambió el uso compartido con IA o el acceso a esta cuenta.</string>
     <string name="mexerica_live_ended_connection">La conexión de voz llegó a su tiempo máximo. Podés volver a llamar.</string>
+    <string name="mexerica_live_ended_lost">Se perdió la conexión con el servicio de voz y no se pudo recuperar. Volvé a llamar.</string>
     <string name="mexerica_live_ending">La llamada termina en %1$d s.</string>
     <string name="mexerica_live_ending_silence">La llamada termina en %1$d s por silencio. Habla para seguir.</string>
     <string name="mexerica_live_ending_limit">La llamada llega a su tiempo máximo en %1$d s.</string>

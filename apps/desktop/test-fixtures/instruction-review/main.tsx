@@ -74,7 +74,7 @@ const { queryKeys } = await import('../../src/lib/query/keys')
 const { initI18n } = (await import('../../src/i18n')) as any
 
 if (initI18n) await initI18n()
-const { EditBotDialog } = await import('../../src/components/agent/EditBotDialog')
+const { BotEditor } = await import('../../src/mexerica/bot-settings/BotEditor')
 
 await import('../../src/index.css')
 await import('../../src/mexerica/theme/classic.css')
@@ -87,8 +87,16 @@ createRoot(document.getElementById('root')!).render(
     <ThemeProvider>
       <ToastProvider>
         <CurrentUserContext.Provider value={{ id: 'user', name: 'Ana Souza' } as never}>
-          <main className="min-h-screen bg-appBg">
-            <EditBotDialog sessionId="bot" teamId="team" title="Lia" onClose={() => undefined} />
+          <main className="mx-auto min-h-screen max-w-[640px] bg-appBg p-8">
+            <BotEditor
+              teamId="team"
+              bot="bot"
+              title="Lia"
+              instructions={TEXT}
+              runtimeId={undefined}
+              initialTab="instructions"
+              sections={() => null}
+            />
           </main>
         </CurrentUserContext.Provider>
       </ToastProvider>

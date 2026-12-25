@@ -88,6 +88,8 @@
     <string name="connectors_available_title">Dostępne</string>
     <plurals name="connectors_connected_count">
         <item quantity="one">%1$d połączono</item>
+        <item quantity="few">%1$d połączono</item>
+        <item quantity="many">%1$d połączono</item>
         <item quantity="other">%1$d połączono</item>
     </plurals>
     <plurals name="connectors_accounts_count">

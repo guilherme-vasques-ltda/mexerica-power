@@ -54,6 +54,8 @@ test('apple-speech adapter returns voice_local_unavailable off macOS and parses 
   child.stdout.write(JSON.stringify({ type: 'level', rms: 0.4 }) + '\n')
   child.stdout.write(JSON.stringify({ type: 'partial', text: 'rola' }) + '\n')
   child.stdout.write(JSON.stringify({ type: 'final', text: 'rola para baixo' }) + '\n')
+  child.stdout.write(JSON.stringify({ type: 'final', text: 'fim', cut: false }) + '\n')
+  child.stdout.write(JSON.stringify({ type: 'final', text: 'e aí', cut: true }) + '\n')
   await new Promise((r) => setTimeout(r, 15))
   await macEngine.stop()
 
@@ -61,6 +63,10 @@ test('apple-speech adapter returns voice_local_unavailable off macOS and parses 
   assert.ok(sentStdin.some((line) => line.includes('"onDeviceOnly":true')))
   assert.ok(macEvents.some((e) => e.type === 'partial' && e.text === 'rola'))
   assert.ok(macEvents.some((e) => e.type === 'final' && e.text === 'rola para baixo'))
+  assert.deepEqual(macEvents.slice(-2), [
+    { type: 'final', text: 'fim' },
+    { type: 'final', text: 'e aí', cut: true },
+  ])
 })
 
 test('sherpa stub reports voice_local_unavailable and fake engine replays in-memory WAV', async () => {
@@ -92,4 +98,41 @@ test('sherpa stub reports voice_local_unavailable and fake engine replays in-mem
   assert.equal(commits[0]?.text, 'para')
   assert.ok(events.some((e) => e.type === 'partial' && e.text === 'para'))
   assert.ok(events.some((e) => e.type === 'final' && e.text === 'para'))
+})
+
+test('stopping waits for the last words, and a helper that is lost says so', async () => {
+  const helpers: (EventEmitter & { stdin: PassThrough; stdout: PassThrough })[] = []
+  const events: AsrEvent[] = []
+  const engine = createAppleSpeechAsrEngine({
+    platform: 'darwin',
+    executable: '/opt/skyberga-asr',
+    launch: (() => {
+      const child = Object.assign(new EventEmitter(), {
+        stdin: new PassThrough(),
+        stdout: new PassThrough(),
+        exitCode: null,
+        signalCode: null,
+        kill: () => true,
+      })
+
+      child.stdin.on('data', (chunk: Buffer) => {
+        if (!chunk.toString('utf8').includes('"stop"')) return
+        child.stdout.write('{"type":"final","text":"rola para baixo"}\n{"type":"end"}\n')
+      })
+      helpers.push(child)
+
+      return child
+    }) as never,
+  })
+
+  engine.onEvent((event) => events.push(event))
+  await engine.start({ locale: 'pt-BR' })
+  await engine.stop()
+  assert.deepEqual(events, [{ type: 'final', text: 'rola para baixo' }])
+
+  await engine.start({ locale: 'pt-BR' })
+  helpers[0]?.emit('exit')
+  assert.equal(events.length, 1)
+  helpers[1]?.emit('exit')
+  assert.deepEqual(events.at(-1), { type: 'error', code: 'voice_local_unavailable' })
 })

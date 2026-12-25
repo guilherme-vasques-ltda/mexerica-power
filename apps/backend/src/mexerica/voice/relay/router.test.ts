@@ -81,15 +81,17 @@ describe('the GPT-Live router', () => {
   })
 
   test('only one known function with valid arguments is a proposal', () => {
-    expect(proposalOf(completed(call('send_to_bot', { text: ' run it ' })))).toEqual({
-      name: 'send_to_bot',
-      text: 'run it',
-    })
+    expect(proposalOf(completed(call('send_to_bot', {})))).toEqual({ name: 'send_to_bot' })
     expect(proposalOf(completed(call('recent_messages', { count: 1 })))).toBeNull()
-    expect(proposalOf(completed(call('answer_approval', { card: 'card-1' })))).toEqual({
+    expect(
+      proposalOf(completed(call('answer_approval', { card: 'card-1', answer: 'unclear' }))),
+    ).toEqual({
       name: 'answer_approval',
       card: 'card-1',
+      answer: 'unclear',
     })
+    for (const answer of [undefined, 'maybe', true])
+      expect(proposalOf(completed(call('answer_approval', { card: 'card-1', answer })))).toBeNull()
     expect(proposalOf(completed({ type: 'reasoning' }, call('bot_status', {})))).toEqual({
       name: 'bot_status',
     })
@@ -102,7 +104,7 @@ describe('the GPT-Live router', () => {
     expect(proposalOf(completed({ type: 'message', content: 'end_call' }))).toBeNull()
     expect(proposalOf(completed(call('end_call', { unexpected: true })))).toBeNull()
     expect(proposalOf(completed(call('send_to_bot', { text: 'yes', extra: true })))).toBeNull()
-    expect(proposalOf(completed(call('answer_approval', { card: '' })))).toBeNull()
+    expect(proposalOf(completed(call('answer_approval', { card: '', answer: 'yes' })))).toBeNull()
     expect(proposalOf(null)).toBeNull()
   })
 
@@ -120,7 +122,26 @@ describe('the GPT-Live router', () => {
     const said = await forProvider('talvez, não sei', 'request')
 
     expect(await route({ said: [said], card: null })).toBeNull()
-    expect(api.requests).toHaveLength(1)
+    expect(api.requests.map(({ body }) => body.reasoning)).toEqual([
+      { effort: 'none' },
+      { effort: 'low' },
+    ])
+  })
+
+  test('a request for the Bot is taken from the quick answer; any other action is decided with reasoning', async () => {
+    const said = [await forProvider('roda os testes', 'request')]
+    const efforts = async (name: string, card: string | null = null) => {
+      const api = fakeOpenAI(completed(call(name, {})))
+
+      expect((await openAIRouter(KEY, api.fetcher)({ said, card }))?.name as string).toBe(name)
+
+      return api.requests.map(({ body }) => (body.reasoning as { effort: string }).effort)
+    }
+
+    expect(await efforts('send_to_bot')).toEqual(['none'])
+    expect(await efforts('end_call')).toEqual(['none', 'low'])
+    expect(await efforts('bot_status')).toEqual(['none', 'low'])
+    expect(await efforts('send_to_bot', 'card-1')).toEqual(['low'])
   })
 
   test('an HTTP error is a code, never the response body or the key', async () => {
@@ -158,7 +179,9 @@ describe('the GPT-Live router', () => {
     )({ said: [await forProvider('o que eu escrevi antes?', 'request')], card: null })
     const body = JSON.stringify(api.requests[0]?.body)
 
-    expect(body).toContain('a question about what was written or done before goes to it too')
+    expect(body).toContain(
+      'a question about what was written or done before, who the Bot is or what it can use goes to it too',
+    )
     expect(body).not.toContain('cannot be read')
   })
 
@@ -179,20 +202,28 @@ describe('the router of a Gemini call', () => {
 
     expect(await voiceRouter({ said: [said], card: null, action: 'send' })).toEqual({
       name: 'send_to_bot',
-      text: 'qual é o código do pedido?',
     })
     expect(await voiceRouter({ said: [said], card: null, action: 'status' })).toEqual({
       name: 'bot_status',
     })
   })
 
-  test('it never answers a card or ends the call, and proposes nothing without an action or words', async () => {
+  test('while something is announced the words answer it; it never ends the call, and proposes nothing without an action or words', async () => {
     const yes = await forProvider('sim', 'request')
+    const more = await forProvider('o de vendas', 'request')
 
-    expect(await voiceRouter({ said: [yes], card: 'card-1' })).toBeNull()
+    expect(await voiceRouter({ said: [yes], card: 'card-1' })).toMatchObject({
+      name: 'answer_approval',
+      card: 'card-1',
+    })
+    // A card takes only the plain phrases, so anything else is asked again; a question takes words.
+    expect(await voiceRouter({ said: [more], card: 'card-1', action: 'send' })).toMatchObject({
+      answer: 'unclear',
+    })
+    expect(await voiceRouter({ said: [more], card: 'question-1', action: 'send' })).toMatchObject({
+      answer: 'other',
+    })
     expect(await voiceRouter({ said: [], card: null, action: 'send' })).toBeNull()
-    expect((await voiceRouter({ said: [yes], card: 'card-1', action: 'send' }))?.name).toBe(
-      'send_to_bot',
-    )
+    expect(await voiceRouter({ said: [yes], card: null })).toBeNull()
   })
 })

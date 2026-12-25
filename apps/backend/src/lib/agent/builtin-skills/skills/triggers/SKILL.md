@@ -65,10 +65,30 @@ the template as `payload`; several arrive as
 `payload = { coalesced: N, deliveries: [...] }`, oldest first. Without a queue
 to fire from, the endpoint answers `429` with `Retry-After`.
 
+`stopPoints` is an optional list of up to 10 short texts (200 characters each)
+that say where the run must stop and ask its owner first, such as
+`["sending the email"]`. When your owner asks for one, put it here, in their own
+words, instead of inside `messageTemplate`. You can add points to your own draft,
+never change or remove one. They are a request to the Bot, not a lock.
+
+`itemJobs: true` makes each run open one job per item it finds (a client, an
+order, a pull request) and skip the ones already handled until they change. Set it
+when your owner asks for a job per item or for items not to be repeated. Then
+`messageTemplate` says where to find the items and what each job must do; it needs
+no list of what was done. It is refused where the Trigger only posts to a channel.
+Each run opens up to 20 jobs, which spend your owner's AI, so say so when you
+propose it. `GET /agent/triggers/<id>/items` lists what was handled; only the owner
+can ask, in the app, for an item to be handled again.
+
 PATCH accepts `name`, `messageTemplate`, `enabled`, `cronExpression`,
-`timeZone`, `minIntervalSeconds` and `expiresAt`. A new `expiresAt` must be a
+`timeZone`, `minIntervalSeconds`, `stopPoints`, `itemJobs` and `expiresAt`. A new `expiresAt` must be a
 future ISO timestamp; `null` removes the expiry. A Trigger the hourly sweep
 already turned off stays off until you also send `{ "enabled": true }`.
+
+`notifyMode` (create and PATCH) is `always` by default. With `news`, a run in
+which the Bot records that nothing is new notifies nobody and stays in
+`newsRuns`; errors, questions and approvals still notify. Offer it for a
+Trigger that watches for something, and set it only if the owner wants it.
 
 A webhook trigger can also carry `payloadFilters`, so deliveries you do not care
 about start no turn. Each rule is `{ "path": "action", "in": [...] }` and/or

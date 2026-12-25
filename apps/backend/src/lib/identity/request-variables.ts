@@ -21,6 +21,11 @@ export type AuthVariables = {
   cliToken?: CliTokenPrincipal
   /** The request came with a token the backend minted for an agent run, not a sign-in. */
   agentRun?: true
+  /**
+   * Mexerica (MEP-1574): the conversation an agent's credential speaks for, '' when it names none. Set
+   * only by `asAgent` from what the server signed or stored; absent for a person or an app.
+   */
+  reservedObserver?: string
   /** The sign-in session behind the request; absent for CLI and agent-run tokens. */
   sessionId?: string
 }

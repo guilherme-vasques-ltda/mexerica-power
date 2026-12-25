@@ -16,9 +16,12 @@ import { useConversationTurn } from '@/lib/test/doubles/conversation-turn'
 import { useCredentialOptions } from '@/lib/test/doubles/credential-options'
 import { useDb } from '@/lib/test/doubles/db'
 import { useIdentity } from '@/lib/test/doubles/identity'
+import { noReservedBots, useReservedBoundary } from '@/lib/test/doubles/reserved-boundary'
 import { useEnabledEngine } from '@/mexerica/engine/test-enabled'
 
 import { agent } from './router'
+
+useReservedBoundary(noReservedBots)
 
 useEnabledEngine()
 
@@ -222,6 +225,7 @@ test('advertises support for role avatars', async () => {
   expect(await response.json()).toEqual({
     roleAvatars: true,
     visualOnlyAvatar: true,
+    reservedBots: 1,
     mexericaEngine: 1,
     mexericaEnginePlatforms: ['darwin', 'linux', 'win32'],
     mexericaEngineProfileSwitch: 1,

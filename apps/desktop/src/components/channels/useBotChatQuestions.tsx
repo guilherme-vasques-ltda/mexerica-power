@@ -1,4 +1,5 @@
 import { answerDecision } from '../../views/inbox/useInbox'
+import { atRevision } from '../../mexerica/decision-revision'
 import { inputRequestKey } from '../agent/summary/sessionInputRequests'
 import { useSessionInputRequests } from '../agent/summary/useSessionInputRequests'
 
@@ -44,7 +45,12 @@ export function useBotChatQuestions(
 
   const rows = requests.map((request) => {
     const answer = (decision: DecisionAnswer, requestId: string) =>
-      void answerDecision(teamId, request.sessionId, requestId, decision)
+      void answerDecision(
+        teamId,
+        request.sessionId,
+        requestId,
+        atRevision(decision, request.inputRequest),
+      )
 
     return {
       at: Date.parse(request.inputRequest.askedAt) || 0,

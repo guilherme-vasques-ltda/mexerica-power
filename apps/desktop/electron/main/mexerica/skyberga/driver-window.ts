@@ -4,10 +4,12 @@ import type { ActionIntent, OverlayTarget } from '../../../../../../packages/sky
 import { createAxResolver, hasSurfaceIdentity } from './ax-resolver.ts'
 import type { AxSnapshot } from './ax-resolver.ts'
 
-import { AX_GEOMETRY_TTL_MS, isFreshGeometry } from './geometry.ts'
+import { AX_GEOMETRY_TTL_MS, driverFrame, isFreshGeometry } from './geometry.ts'
+import { readDisplayMessage } from './step-draft.ts'
+import type { MessageProbe } from './step-draft.ts'
 import { withinPointWindow } from './point-capture.ts'
 import type { PointPinCapture } from './point-capture.ts'
-import type { SurfaceIdentity } from './safety-gate.ts'
+import type { SurfaceIdentity, WindowAddress } from './safety-gate.ts'
 
 type Metadata = Pick<
   AxSnapshot,
@@ -16,12 +18,13 @@ type Metadata = Pick<
   | 'scale'
   | 'windowFrame'
   | 'windowTitle'
+  | 'site'
   | 'appName'
   | 'surfaceIdentity'
   | 'bundleId'
 >
 export function windowSelector(
-  metadata: Metadata & Pick<OverlayTarget, 'appPid' | 'windowId'>,
+  metadata: Metadata & WindowAddress,
   snapshotId: string,
 ): OverlayTarget {
   const { appPid, windowId, displayId, scale, windowFrame, appName } = metadata
@@ -44,6 +47,8 @@ export function windowSelector(
   }
 }
 
+type WindowRead = Pick<ActionIntent, 'grant'> & { target: WindowAddress }
+type WindowLook = Metadata | null | Promise<Metadata | null>
 type DriverRead = (
   tool: 'get_window_state',
   args: Record<string, unknown>,
@@ -57,28 +62,14 @@ const object = (value: unknown) =>
 const integer = (value: unknown): value is number =>
   typeof value === 'number' && Number.isSafeInteger(value) && value >= 0
 const str = (v: unknown) => (typeof v === 'string' ? v : undefined)
-const number = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v)
-
-function frame(v: unknown): OverlayTarget['bounds'] | undefined {
-  const box = object(v)
-
-  return box &&
-    number(box.x) &&
-    number(box.y) &&
-    number(box.w) &&
-    number(box.h) &&
-    box.w > 0 &&
-    box.h > 0
-    ? { x: box.x, y: box.y, width: box.w, height: box.h }
-    : undefined
-}
 
 /** Decode the Spike's tree_format=elements. Keep only the allowlisted fields, including no observations. */
 export function decodeDriverAx(
   value: unknown,
-  target: Pick<OverlayTarget, 'appPid' | 'windowId'>,
+  target: WindowAddress,
   metadata: Metadata,
   observedAt: number,
+  probe?: MessageProbe,
 ): AxSnapshot | null {
   const payload = object(value)
   const result = object(payload?.structuredContent) ?? payload
@@ -119,7 +110,7 @@ export function decodeDriverAx(
       parent_index: integer(node.parent_index) ? node.parent_index : null,
       role: secure ? 'AXSecureTextField' : node.role,
       depth: node.depth,
-      frame: frame(node.frame),
+      frame: driverFrame(node.frame),
     }
 
     // Never even copy labels for secure controls. No AXValue, document observations or selection fields.
@@ -144,8 +135,9 @@ export function decodeDriverAx(
   const { frontmost, displayId, scale, windowFrame, windowTitle, appName, surfaceIdentity } =
     metadata
 
-  return {
+  const state = {
     ...(metadata.bundleId ? { bundleId: metadata.bundleId } : {}),
+    ...(metadata.site && { site: metadata.site }),
     frontmost,
     observedAt,
     surfaceIdentity,
@@ -159,25 +151,28 @@ export function decodeDriverAx(
     window_id: target.windowId,
     snapshot_id: snapshot,
   }
+
+  if (probe) readDisplayMessage(state, result, probe)
+
+  return state
 }
 
 async function readDriverWindow(
   read: DriverRead,
-  frontmost: () => Metadata | null,
-  target: Pick<OverlayTarget, 'appPid' | 'windowId'>,
+  frontmost: () => WindowLook,
+  target: WindowAddress,
   session: string,
   signal: AbortSignal,
   monotonicNow: () => number,
-  sampled: 'start' | 'end',
-  expectedIdentity?: string,
+  only: { expectedIdentity: string } | { probe?: MessageProbe },
 ): Promise<AxSnapshot | null> {
-  const surface = frontmost()
+  const surface = await frontmost()
 
   if (
     signal.aborted ||
     !surface?.frontmost ||
     !hasSurfaceIdentity(surface.surfaceIdentity) ||
-    (expectedIdentity !== undefined && expectedIdentity !== surface.surfaceIdentity)
+    ('expectedIdentity' in only && only.expectedIdentity !== surface.surfaceIdentity)
   )
     return null
   const before = { ...surface, windowFrame: { ...surface.windowFrame } }
@@ -195,18 +190,25 @@ async function readDriverWindow(
     },
     signal,
   )
-  const after = frontmost()
+  const after = await frontmost()
 
   return !signal.aborted &&
     after?.frontmost &&
     before.surfaceIdentity === after.surfaceIdentity &&
+    before.site === after.site &&
     before.displayId === after.displayId &&
     before.scale === after.scale &&
     before.windowFrame.x === after.windowFrame.x &&
     before.windowFrame.y === after.windowFrame.y &&
     before.windowFrame.width === after.windowFrame.width &&
     before.windowFrame.height === after.windowFrame.height
-    ? decodeDriverAx(result, target, after, sampled === 'start' ? startedAt : monotonicNow())
+    ? decodeDriverAx(
+        result,
+        target,
+        after,
+        'expectedIdentity' in only ? startedAt : monotonicNow(),
+        'probe' in only ? only.probe : undefined,
+      )
     : null
 }
 
@@ -217,19 +219,15 @@ async function readDriverWindow(
  */
 export function createDriverWindowObserver(
   read: DriverRead,
-  frontmost: (intent: ActionIntent) => Metadata | null,
+  frontmost: (window: WindowRead, signal: AbortSignal) => WindowLook,
   monotonicNow = () => performance.now(),
 ) {
-  return (intent: ActionIntent, signal: AbortSignal) =>
-    readDriverWindow(
-      read,
-      () => frontmost(intent),
-      intent.target,
-      intent.grant.sessionId,
-      signal,
-      monotonicNow,
-      'end',
-    )
+  return (intent: WindowRead, signal: AbortSignal, probe?: MessageProbe) => {
+    const look = () => frontmost(intent, signal)
+    const { target, grant } = intent
+
+    return readDriverWindow(read, look, target, grant.sessionId, signal, monotonicNow, { probe })
+  }
 }
 
 /** The controller admits the surface before this AX-only locator runs and again before pixels. */
@@ -249,8 +247,7 @@ export function createDriverPointPinLocator(
       grant.sessionId,
       signal,
       monotonicNow,
-      'start',
-      expected.identity,
+      { expectedIdentity: expected.identity },
     )
 
     if (!snapshot) return null

@@ -1,12 +1,10 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 /* eslint-disable max-lines -- the origin's file plus the Mexerica changes */
-import { redactSignedTokens } from './mcp-token'
 import { connectOpenAbAcpSocket } from './openab-acp-connect.ts'
 import { OpenAbConnectionLostError, cancelSession, settlePendingCall } from './openab-acp-errors.ts'
 import { OpenAbAcpLifecycle, attachmentPrompt } from './openab-acp-lifecycle.ts'
 import { answerPermissionRequest } from './openab-acp-permission.ts'
 import {
-  ACP_INITIALIZE_PARAMS,
   acceptRuntimePrompt,
   promptMeta,
   resumeSessionAlive,
@@ -16,9 +14,11 @@ import { createCallTimer, refreshSessionTimers } from './openab-acp-timers.ts'
 import { observeOpenAbSessionUpdates, routeOpenAbSessionUpdate } from './openab-acp-updates.ts'
 import { createdSession } from './openab-session-created'
 import { rememberPushedRuntimeState } from './runtime-state-store'
+import { acpInitializeParams } from '@/mexerica/acp-initialize'
 import { DeviceRuntimeSocket } from '@/lib/agent/devices/local-runtime/socket'
 import { publicSearchUnavailable } from '@/mexerica/engine/public-search-policy'
 import { StaleHandoffAbortError } from '@/mexerica/handoff-turn-fence'
+import { parseRuntimeFrame } from '@/mexerica/secrets/runtime-frame'
 import { TriggerTimedOut } from '@/mexerica/trigger-timeout'
 import { holdsTurn, promptWatchdog } from '@/mexerica/turn-guards/acp-hooks'
 
@@ -49,6 +49,8 @@ type JsonRpcResult = Record<string, unknown>
 export class OpenAbAcpClient extends OpenAbAcpLifecycle {
   private nextId = 1
   supportsComputerWait = false
+  /** Mexerica: the runtime holds a prompt to `dev.openab/requiredModel`. */
+  supportsRequiredModel = false
   private readonly pending = new Map<number, PendingCall>()
   private readonly sessionUpdateHandlers = new Map<
     string,
@@ -86,7 +88,7 @@ export class OpenAbAcpClient extends OpenAbAcpLifecycle {
   async initialize(): Promise<JsonRpcResult> {
     const result = await this.call(
       'initialize',
-      ACP_INITIALIZE_PARAMS,
+      acpInitializeParams(),
       {},
       this.callTimeoutMs,
       true,
@@ -94,6 +96,7 @@ export class OpenAbAcpClient extends OpenAbAcpLifecycle {
     const capabilities = result.agentCapabilities as { _meta?: Record<string, unknown> } | undefined
 
     this.supportsComputerWait = capabilities?._meta?.['ai.mexerica/computerWait'] === 1
+    this.supportsRequiredModel = capabilities?._meta?.['dev.openab/requiredModel'] === true
 
     return result
   }
@@ -362,7 +365,7 @@ export class OpenAbAcpClient extends OpenAbAcpLifecycle {
 
     try {
       // The runtime relays agent and terminal output; keep backend tokens out of it.
-      frame = JSON.parse(redactSignedTokens(event.data))
+      frame = parseRuntimeFrame(event.data)
     } catch {
       return
     }

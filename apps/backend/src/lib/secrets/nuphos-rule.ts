@@ -77,12 +77,28 @@ const TOKEN_SHAPES: Shape[] = [
   { kind: 'slack-token', pattern: /\bxox[baprs]-[A-Za-z0-9-]{10,}\b/dg },
   // InstaBox API keys: `ibk_` and 52 characters (InstaBox's malformed_key docs).
   { kind: 'instabox-api-key', pattern: /\bibk_[A-Za-z0-9]{52}\b/dg },
+  // Mexerica: Telegram bot tokens. No word boundary: the API address glues it to `bot`. The colon may
+  // be URL-encoded, and what is glued to the end goes with it.
+  {
+    kind: 'telegram-bot-token',
+    pattern: /(?<!\d)\d{5,16}(?::|%3[Aa])A[A-Za-z0-9_-]{34,}/dg,
+  },
+  // Mexerica: SendGrid API keys, `SG.` and two parts of 22 and 43 characters.
+  { kind: 'sendgrid', pattern: /\bSG\.[A-Za-z0-9_-]{22}\.[A-Za-z0-9_-]{43}(?![A-Za-z0-9_-])/dg },
   // OpenAI-compatible keys without the marker the preset's openai rule requires.
   // Trailing -/_ segments belong to the key; stopping at the first one would
   // leave a suffix too short for the entropy sweep to catch.
   { kind: 'api-key', pattern: /\bsk-[A-Za-z0-9]{20,}(?:[-_][A-Za-z0-9]+)*/dg },
-  // Mexerica: OpenAI project keys, Google API keys and a pasted Bearer value.
-  { kind: 'openai', pattern: /\bsk-(?:proj|svcacct|admin)-[A-Za-z0-9_-]{32,}/dg },
+  // Keys that name their kind after `sk-`, under the names the preset gives them. A capital and a
+  // digit, or a versioned kind, tell a key from a hyphenated name. The lookaheads are bounded.
+  {
+    kind: 'openai',
+    pattern: /\bsk-(?:proj|svcacct|admin|None)-(?=[\w-]{0,128}[A-Z])(?=[\w-]{0,128}\d)[\w-]{20,}/dg,
+  },
+  { kind: 'openai', pattern: /\bsk-(?:proj|svcacct|admin|None)-[A-Za-z0-9]{32,}/dg },
+  { kind: 'anthropic', pattern: /\bsk-ant-[a-z]{2,12}\d{2}-[\w-]{20,}/dg },
+  { kind: 'api-key', pattern: /\bsk-or-v\d-[\w-]{20,}/dg },
+  // Mexerica: Google API keys and a pasted Bearer value.
   { kind: 'google-api-key', pattern: /\bAIza[0-9A-Za-z_-]{35}(?![0-9A-Za-z_-])/dg },
   {
     kind: 'bearer-token',

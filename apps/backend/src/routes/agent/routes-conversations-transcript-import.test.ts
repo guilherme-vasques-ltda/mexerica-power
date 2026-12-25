@@ -8,9 +8,12 @@ import { useDb } from '@/lib/test/doubles/db'
 import { useIdentity } from '@/lib/test/doubles/identity'
 import { useRuntimeCatalog } from '@/lib/test/doubles/runtime-catalog'
 import { useSlackAgentBot } from '@/lib/test/doubles/slack-agent-bot'
+import { noReservedBots, useReservedBoundary } from '@/lib/test/doubles/reserved-boundary'
 
 import type { AgentConversation } from '@/lib/agent/db'
 import type { ConversationTranscriptSync } from '@/lib/agent/db/transcript-types'
+
+useReservedBoundary(noReservedBots)
 
 const OWNER = '64b5f1c2e4b0a1d2c3e4f5a6'
 const TEAM = '64b5f1c2e4b0a1d2c3e4f5b7'

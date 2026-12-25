@@ -1,7 +1,8 @@
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { useEffect } from 'react'
 
-import { officialMcpError, officialMcpName } from '../../../shared/mexerica/official-mcp'
+import { officialMcpName } from '../../../shared/mexerica/official-mcp'
+import { officialMcpError } from '../../../shared/mexerica/official-mcp-errors'
 import { parseAtlasError } from '../../api/errors'
 import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n'
@@ -28,20 +29,21 @@ export const officialMcpKey = (teamId: string) =>
 const refresh = (teamId: string) =>
   queryClient.invalidateQueries({ queryKey: officialMcpKey(teamId) })
 
-/** The person's official connectors; null on a server from before them, which shows no card. */
-export function useOfficialMcp(teamId: string, enabled = true): OfficialMcpProvider[] | null {
-  return (
-    useQuery(
-      {
-        queryKey: officialMcpKey(teamId),
-        queryFn: () => window.api.mexericaOfficialMcpList(teamId),
-        enabled: enabled && teamId !== '',
-        staleTime: 60 * 1000,
-      },
-      queryClient,
-    ).data ?? null
+export function useOfficialMcpList(teamId: string, enabled = true) {
+  return useQuery(
+    {
+      queryKey: officialMcpKey(teamId),
+      queryFn: () => window.api.mexericaOfficialMcpList(teamId),
+      enabled: enabled && teamId !== '',
+      staleTime: 60 * 1000,
+    },
+    queryClient,
   )
 }
+
+/** The person's official connectors; null on a server from before them, which shows no card. */
+export const useOfficialMcp = (teamId: string, enabled = true): OfficialMcpProvider[] | null =>
+  useOfficialMcpList(teamId, enabled).data ?? null
 
 /** Opens the provider's sign-in in the system browser; a broad-only one needs the acceptance. */
 export function useStartOfficialMcp(teamId: string) {

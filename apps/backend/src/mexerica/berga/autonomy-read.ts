@@ -4,11 +4,12 @@ import { isDeepStrictEqual } from 'node:util'
 import { agentConversations } from '@/lib/agent/db/shared'
 import { liveChannels } from '@/lib/agent/live-channels'
 
-import { bergaRenamesAlone, plainRename, RENAME_TOOL } from '../act-alone/rename'
+import { plainRename, RENAME_TOOL } from '../act-alone/rename'
 import { PERSONAL_AREA_TOOLS } from '../personal-areas-tools'
 import { inputs as personalInputs } from '../personal-areas-tools/schema'
 
 import { readWaitId } from './autonomy-read-click'
+import { writeAsks, writeChecks } from './autonomy-write'
 import {
   cardFreeDirectorCall,
   DIRECTOR_LESSONS_TOOL,
@@ -29,9 +30,14 @@ type ReadTurn = {
   execution: string
   messageId: string
   privateRun: () => Promise<boolean>
+  /**
+   * Codex only: the other Mexerica calls of this turn still waiting on a result, or undefined when
+   * the call asked about is not waiting on one.
+   */
+  otherOpenCalls?: (toolCallId: string) => KnownTool[] | undefined
 }
 
-type Permission = {
+export type Permission = {
   conversationId: string
   conversationOwnerUserId?: string
   userId: string
@@ -44,6 +50,7 @@ type Permission = {
 type OwnerTool =
   | BergaRead['tool']
   | 'berga_tower'
+  | 'berga_bots'
   | typeof DIRECTOR_SETTINGS_TOOL
   | typeof DIRECTOR_LESSONS_TOOL
   | keyof typeof PERSONAL_AREA_TOOLS
@@ -56,6 +63,7 @@ const tools = new Map<string, OwnerTool>(
     'berga_overview',
     'berga_directory',
     'berga_tower',
+    'berga_bots',
     DIRECTOR_SETTINGS_TOOL,
     DIRECTOR_LESSONS_TOOL,
     'list_agent_runtimes',
@@ -67,23 +75,67 @@ const tools = new Map<string, OwnerTool>(
 const personal = (tool: OwnerTool): tool is keyof typeof PERSONAL_AREA_TOOLS =>
   tool in PERSONAL_AREA_TOOLS
 
+/** What skips the card on Codex: only reads of what the person already sees (MEP-1982). */
+const CODEX_READS: ReadonlySet<string> = new Set([
+  'berga_overview',
+  'berga_directory',
+  'berga_tower',
+  'berga_bots',
+  'list_agent_runtimes',
+])
+
+function codexCall(call: KnownTool) {
+  const { mcpToolName: name, mcpToolId, input } = call
+  const tool = mcpToolId === `mcp__nuphos-tools__${name}` ? tools.get(mcpToolId) : undefined
+
+  if (!tool || !CODEX_READS.has(tool) || 'parentToolUseId' in call || 'subagent' in call) return
+
+  return readArguments(tool, input)
+}
+
+/**
+ * codex-acp names a call in its own update and then asks by id alone, matching the id to the last
+ * call started on that server. With another call open the id may be the wrong one, so every open
+ * call must skip the card too, or the person is asked.
+ */
+function codexTool(
+  { request, knownTool }: Permission,
+  otherOpenCalls: NonNullable<ReadTurn['otherOpenCalls']>,
+) {
+  if (!request.mcpApproval || !knownTool) return
+
+  return otherOpenCalls(request.toolCall.toolCallId)?.every(codexCall)
+    ? codexCall(knownTool)
+    : undefined
+}
+
 function readTool({ request, knownTool }: Permission) {
-  const { name, title, rawInput } = request.toolCall
+  const { name, rawInput } = request.toolCall
   const tool = name && tools.get(name)
+
+  return tool && identified({ request, knownTool }, tool)
+    ? readArguments(tool, rawInput)
+    : undefined
+}
+
+/** Whether the request is the agent's own call of this Mexerica tool, not a subagent's or a lookalike. */
+export function identified(
+  { request, knownTool }: Pick<Permission, 'request' | 'knownTool'>,
+  tool: string,
+) {
+  const { name, title, rawInput } = request.toolCall
 
   // Only Claude's structured SDK name identifies a tool. A shell description
   // can set the same title. Codex asks by id alone and dispatchers wrap calls.
-  if (!request.rootTool || !tool || title !== name) return
-  if (
+  if (!request.rootTool || name !== `mcp__nuphos-tools__${tool}` || title !== name) return false
+
+  return !(
     knownTool &&
     (knownTool.mcpToolName !== tool ||
       (knownTool.input !== undefined && !isDeepStrictEqual(knownTool.input, rawInput)) ||
       'parentToolUseId' in knownTool ||
       'subagent' in knownTool)
   )
-    return
-
-  return readArguments(tool, rawInput)
 }
 
 function readArguments(tool: OwnerTool, rawInput: unknown) {
@@ -136,12 +188,12 @@ function plainLabel(label: unknown) {
   )
 }
 
-function unambiguousOnce({ options }: OpenAbPermissionRequest) {
+export function unambiguousOnce({ options }: OpenAbPermissionRequest, id = 'allow-once') {
   const once = options.filter((option) => option.kind === 'allow_once')
 
   return (
     once.length === 1 &&
-    once[0]?.optionId === 'allow-once' &&
+    once[0]?.optionId === id &&
     new Set(options.map((option) => option.optionId)).size === options.length
   )
 }
@@ -182,7 +234,7 @@ function sameOwnerTurn(
   )
 }
 
-export function readPermissions(turn: ReadTurn, renamesAlone = bergaRenamesAlone) {
+export function readPermissions(turn: ReadTurn, checks = writeChecks) {
   const seen = new Set<string>()
 
   return async (args: Permission, pending: () => Promise<boolean>) => {
@@ -195,14 +247,14 @@ export function readPermissions(turn: ReadTurn, renamesAlone = bergaRenamesAlone
       !sameOwnerTurn(turn, args) ||
       !request.sessionId ||
       signal?.aborted ||
-      !unambiguousOnce(request)
+      !unambiguousOnce(request, turn.otherOpenCalls ? 'allow_once' : undefined)
     )
       return
-    const tool = readTool(args)
+    const tool = turn.otherOpenCalls ? codexTool(args, turn.otherOpenCalls) : readTool(args)
 
     if (!tool || !(await current(turn, request.sessionId)) || (await pending()) || signal?.aborted)
       return
-    if (tool === RENAME_TOOL && !(await renamesAlone(turn))) return
+    if (await writeAsks(turn, tool, request.toolCall.rawInput, checks)) return
 
     // Reading what the person already sees, or adding to their own lists, never waits for a card.
     return {
@@ -214,7 +266,19 @@ export function readPermissions(turn: ReadTurn, renamesAlone = bergaRenamesAlone
   }
 }
 
-export type ReadPermissions = ReturnType<typeof readPermissions>
+export type ReadPermissions = (
+  args: Permission,
+  pending: () => Promise<boolean>,
+) => Promise<
+  | {
+      allowed: boolean
+      waitId: string
+      /** What the card shows beside the call itself. */
+      shown?: { planStatus: unknown }
+      observe: (payload: Record<string, unknown>, bypass: () => Promise<boolean>) => Promise<void>
+    }
+  | undefined
+>
 
 export async function privateRun(run: {
   userId: string

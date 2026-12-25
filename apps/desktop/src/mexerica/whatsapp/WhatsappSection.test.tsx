@@ -125,7 +125,7 @@ const { setPluginComponents } = await import('../plugins/use-plugin-components')
 const viewer = { id: 'viewer', name: 'Test', username: 'test', email: '' }
 const settle = () => act(() => new Promise((resolve) => setTimeout(resolve, 50)))
 
-async function render(owned = true) {
+async function render(owned = true, onShowChat?: () => void) {
   const container = dom.document.createElement('div')
 
   dom.document.body.append(container)
@@ -134,7 +134,7 @@ async function render(owned = true) {
   await act(async () =>
     root.render(
       <CurrentUserContext value={viewer}>
-        <BotWhatsappSection teamId="team" bot="bot" owned={owned} />
+        <BotWhatsappSection teamId="team" bot="bot" owned={owned} onShowChat={onShowChat} />
         <BotWhatsappPane teamId="team" bot="bot" owned={owned} />
       </CurrentUserContext>,
     ),
@@ -223,6 +223,24 @@ test('a server before turnRefusal and without the transcription offer: no warnin
   }
 })
 
+test('from the Bot editor, the row opens the panel and brings its chat to view, once', async () => {
+  capabilities = OFFER
+  number = LINKED
+  let shown = 0
+  const view = await render(true, () => {
+    shown += 1
+  })
+
+  try {
+    assert.equal(shown, 0)
+    await view.open()
+    assert.equal(shown, 1)
+    assert.match(view.container.textContent ?? '', /When the bot wakes/u)
+  } finally {
+    await view.unmount()
+  }
+})
+
 test('a turn refusal is named by its reason; without a key the switches show but stay off', async () => {
   capabilities = WITH_TRANSCRIPTION
   number = {
@@ -296,6 +314,43 @@ test('before the notice is accepted, only the notice shows', async () => {
     assert.doesNotMatch(text, /When the bot wakes/u)
   } finally {
     await view.unmount()
+  }
+})
+
+test('the person sees how long messages are kept, and what happens while none is picked', async () => {
+  const kept = { ...LINKED.settings, retentionDays: 30 }
+  const choice = { ...OFFER, retentionDays: [7, 30, 90] }
+
+  for (const [offer, settings, shown, hidden] of [
+    [
+      { ...choice, host: true },
+      { ...kept, retentionChosen: false },
+      /Not chosen yet.*they leave the app after 90 days/u,
+      /30 days/u,
+    ],
+    [
+      { ...choice, host: true },
+      { ...kept, retentionChosen: true },
+      /30 days.*also deleted from the bot's computer/u,
+      /Not chosen yet/u,
+    ],
+    // The server keeps the messages: nothing is said about a computer.
+    [choice, { ...kept, retentionChosen: true }, /30 days/u, /bot's computer/u],
+    [OFFER, LINKED.settings, /When the bot wakes/u, /Keep received messages for/u],
+  ] as const) {
+    capabilities = offer
+    number = { ...LINKED, settings }
+    const view = await render()
+
+    try {
+      await view.open()
+      const text = view.container.textContent ?? ''
+
+      assert.match(text, shown)
+      assert.doesNotMatch(text, hidden)
+    } finally {
+      await view.unmount()
+    }
   }
 })
 

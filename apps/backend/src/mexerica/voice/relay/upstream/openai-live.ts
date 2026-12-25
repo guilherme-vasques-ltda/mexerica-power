@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto'
 
 import { AppError } from '@/lib/errors'
 
+import { voiceOnly } from '../loudness'
 import {
   connectProviderSocket,
   openaiLiveTarget,
@@ -11,6 +12,7 @@ import {
 } from '../../provider-socket'
 
 import {
+  commandOf,
   OPENAI_LIVE_RATE,
   objectOf,
   offsets,
@@ -18,16 +20,22 @@ import {
   sessionStart,
   SKIPPED,
 } from './openai-live-messages'
+import { abandon, closeQuietly, started } from './openai-live-start'
 
 import type { LiveEvent as Event, Note } from './openai-live-messages'
+import type { LiveSocket } from './openai-live-start'
+import type { SaidBefore } from '../call-history'
 import type { Redacted } from '../redact'
 import type { Upstream, UpstreamCloseReason, UpstreamEvent, UpstreamListener } from './types'
-import type { OpenProviderSocket, ProviderSocket } from '../../provider-socket'
+import type { OpenProviderSocket } from '../../provider-socket'
 
 const START_TIMEOUT_MS = 15_000
 /** How long a closing session may take to confirm, with its final billed seconds. */
 const CLOSE_WAIT_MS = 5_000
 const QUEUED_AUDIO_SECONDS = 5
+/** Audio queued beyond this that does not move at all for this long is a stalled connection. */
+const STALL_BYTES = 1_000
+const STALL_MS = 1_500
 const DROP_LIMIT = 3
 const DROP_WINDOW_MS = 10_000
 /** Event ids remembered to drop a repeated event. */
@@ -38,20 +46,13 @@ export type OpenAILiveOptions = {
   model: string
   voice: string
   /** Fixed server text only; never the person's, the Bot's or the chat's words. */
-  instructions: string
+  instructions: string | Promise<string>
+  /** What was said in this same call before its last session was lost, already redacted. */
+  before?: SaidBefore[]
   onEvent: UpstreamListener
   open?: OpenProviderSocket
   timeoutMs?: number
   signal?: AbortSignal
-}
-
-type LiveSocket = ProviderSocket & { bufferedAmount?: number }
-const closeQuietly = (socket: ProviderSocket) => {
-  try {
-    socket.close()
-  } catch {
-    // already closed
-  }
 }
 
 class OpenAILiveSession implements Upstream {
@@ -62,7 +63,13 @@ class OpenAILiveSession implements Upstream {
   private closing = false
   private muted = false
   private drops: number[] = []
+  /** What was queued after the last frame, and since when none of it left. */
+  private queued = 0
+  private stuckSince: number | undefined
+  private readonly spoken = voiceOnly(OPENAI_LIVE_RATE)
   private readonly seen = new Set<string>()
+  /** Adjustments the provider has not answered: refusing one never ends the call. */
+  private readonly adjusting = new Set<string>()
   private closeTimer: ReturnType<typeof setTimeout> | undefined
 
   constructor(
@@ -72,6 +79,11 @@ class OpenAILiveSession implements Upstream {
 
   sendAudio(pcm: Uint8Array): boolean {
     if (this.done || this.closing) return false
+    if (this.stalled()) {
+      this.finish('dropped')
+
+      return false
+    }
     if (
       (this.socket.bufferedAmount ?? 0) >
       Math.ceil((OPENAI_LIVE_RATE * 2 * QUEUED_AUDIO_SECONDS * 4) / 3)
@@ -85,8 +97,18 @@ class OpenAILiveSession implements Upstream {
       this.send({ type: 'session.input_audio.unmute' })
     }
     this.send({ type: 'session.input_audio.append', audio: Buffer.from(pcm).toString('base64') })
+    this.queued = this.socket.bufferedAmount ?? 0
 
     return true
+  }
+
+  private stalled() {
+    const queued = this.socket.bufferedAmount ?? 0
+
+    if (queued <= STALL_BYTES || queued < this.queued) this.stuckSince = undefined
+    else this.stuckSince ??= Date.now()
+
+    return this.stuckSince !== undefined && Date.now() - this.stuckSince >= STALL_MS
   }
 
   endAudio(): void {
@@ -96,6 +118,14 @@ class OpenAILiveSession implements Upstream {
   }
 
   readonly instruct = (text: Redacted) => this.tell(text, 'instructions', null)
+
+  adjust(text: Redacted) {
+    const id = this.tell(text, 'instructions', null)
+
+    if (id) this.adjusting.add(id)
+
+    return id
+  }
 
   tell(text: Redacted, how: Note, delegationId: string | null) {
     if (this.done || this.closing) return undefined
@@ -145,8 +175,9 @@ class OpenAILiveSession implements Upstream {
     const type = typeof event.type === 'string' ? event.type : ''
 
     if (type === 'session.output_audio.delta') {
-      if (typeof event.delta === 'string')
-        this.emit({ type: 'audio', pcm: Buffer.from(event.delta, 'base64') })
+      const pcm = Buffer.from(typeof event.delta === 'string' ? event.delta : '', 'base64')
+
+      if (pcm.length > 0 && this.spoken(pcm)) this.emit({ type: 'audio', pcm })
     } else if (
       type === 'session.input_transcript.delta' ||
       type === 'session.output_transcript.delta'
@@ -164,21 +195,30 @@ class OpenAILiveSession implements Upstream {
     } else if (type === 'session.commentary.appended' || type === 'session.thinking.appended') {
       if (typeof event.client_event_id === 'string')
         this.emit({ type: 'appended', clientEventId: event.client_event_id })
-    } else if (type === 'session.usage.updated') {
-      this.usage(event)
-    } else if (type === 'session.closed') {
+    } else if (type === 'session.instructions.appended') this.adjusted(event, true)
+    else if (type === 'session.usage.updated') this.usage(event)
+    else if (type === 'session.closed') {
       this.usage(event)
       this.finish(
         this.closing ? 'client' : event.reason === 'connection_lost' ? 'dropped' : 'provider',
       )
     } else if (type === 'error') {
-      this.finish('provider', providerSocketError(event))
+      if (!this.adjusted(event, false)) this.finish('provider', providerSocketError(event))
     } else if (
       !SKIPPED.has(type) &&
       !/^(?:transport|decision|session\.output_audio\.fixture)\./u.test(type)
     ) {
       this.unknownEvents++
     }
+  }
+
+  private adjusted(event: Event, applied: boolean) {
+    const id = commandOf(event)
+
+    if (typeof id !== 'string' || !this.adjusting.delete(id)) return false
+    this.emit({ type: 'adjusted', clientEventId: id, applied })
+
+    return true
   }
 
   private usage(event: Event) {
@@ -216,55 +256,11 @@ class OpenAILiveSession implements Upstream {
     if (this.done) return
     this.done = true
     clearTimeout(this.closeTimer)
-    closeQuietly(this.socket)
+    if (reason === 'dropped') abandon(this.socket, CLOSE_WAIT_MS)
+    else closeQuietly(this.socket)
     if (error) this.emit({ type: 'error', error })
     this.emit({ type: 'closed', reason })
   }
-}
-
-/** Waits for `session.started`: the microphone goes to the provider only after it. */
-function started(
-  socket: LiveSocket,
-  timeoutMs: number,
-  signal?: AbortSignal,
-): Promise<Date | undefined> {
-  return new Promise((resolve, reject) => {
-    let settled = false
-    const fail = (error: AppError) => {
-      if (settled) return
-      settled = true
-      clearTimeout(timer)
-      signal?.removeEventListener('abort', cancelled)
-      closeQuietly(socket)
-      reject(error)
-    }
-    const cancelled = () => {
-      fail(providerFailed())
-    }
-    const timer = setTimeout(cancelled, timeoutMs)
-
-    if (signal?.aborted) cancelled()
-    signal?.addEventListener('abort', cancelled, { once: true })
-
-    socket.addEventListener('message', ({ data }) => {
-      const event = settled ? undefined : parse(data)
-
-      if (event?.oversized) fail(providerFailed())
-      else if (event?.type === 'error') fail(providerSocketError(event))
-      else if (event?.type === 'session.closed') fail(providerFailed())
-      else if (event?.type === 'session.started') {
-        settled = true
-        clearTimeout(timer)
-        signal?.removeEventListener('abort', cancelled)
-        const expires = objectOf(event.session)?.expires_at
-
-        resolve(typeof expires === 'number' ? new Date(expires * 1000) : undefined)
-      }
-    })
-    socket.addEventListener('close', () => {
-      fail(providerFailed())
-    })
-  })
 }
 
 /**
@@ -283,8 +279,11 @@ export async function startOpenAILive(options: OpenAILiveOptions): Promise<Upstr
   )
   const ready = started(socket, timeoutMs, options.signal)
 
+  // The socket opens while they are put together; one that fails meanwhile ends the wait.
+  const instructions = await Promise.race([options.instructions, ready.then(() => '')])
+
   try {
-    socket.send(JSON.stringify(sessionStart(options)))
+    socket.send(JSON.stringify(sessionStart({ ...options, instructions })))
   } catch {
     closeQuietly(socket)
     throw providerFailed()

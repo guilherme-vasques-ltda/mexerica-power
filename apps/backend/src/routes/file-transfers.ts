@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // File-transfer routes. Mounted twice with the same handlers:
 //   - team-scoped (Desktop):  /teams/:teamId/file-transfers
 //   - agent-scoped (sandbox): /agent-sessions/:sid/teams/:teamId/file-transfers
@@ -20,6 +21,9 @@ import {
 } from '@/lib/file-transfer/service'
 import { getTeamMembership } from '@/lib/identity'
 import { copiedItemIdsOf } from '@/mexerica/bot-storage/copied'
+import { reservedRootOf } from '@/mexerica/reserved-bots/boundary'
+import { reservedObserver } from '@/mexerica/reserved-bots/caller'
+import { missingParts } from '@/mexerica/resumable-upload/parts'
 import { parseObjectId } from '@/lib/objectid'
 import { zv } from '@/lib/validate'
 import { requireTeamMember } from '@/middleware/auth'
@@ -73,7 +77,16 @@ function scopeOf(c: {
 // Create a transfer group + presigned PUT URLs (producer side).
 fileTransfersRoutes.post('/', zv('json', createSchema), async (c) => {
   const { direction, files, label } = c.req.valid('json')
-  const result = await createTransfer(scopeOf(c), direction, files, label)
+  const scope = scopeOf(c)
+  const maker = reservedObserver(c)
+  // Mexerica (MEP-1574): what an agent sends from inside a reserved Bot's boundary stays in it, even here.
+  const kept = !scope.sessionId && maker && (await reservedRootOf(maker)) !== null
+  const result = await createTransfer(
+    kept ? { ...scope, sessionId: maker } : scope,
+    direction,
+    files,
+    label,
+  )
 
   return c.json(result, 201)
 })
@@ -92,6 +105,13 @@ fileTransfersRoutes.post('/:groupId/finalize', async (c) => {
   const result = await finalizeTransfer(scopeOf(c), c.req.param('groupId'))
 
   return c.json(result)
+})
+
+// What is left to send of one file, after a dropped connection (MEP-725).
+fileTransfersRoutes.post('/:groupId/files/:itemId/parts', async (c) => {
+  const { groupId, itemId } = c.req.param()
+
+  return c.json(await missingParts(scopeOf(c), groupId, itemId))
 })
 
 // Group metadata + per-file status (no download URLs).

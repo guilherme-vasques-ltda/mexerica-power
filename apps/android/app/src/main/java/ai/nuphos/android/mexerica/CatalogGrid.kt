@@ -4,6 +4,7 @@ import ai.nuphos.android.R
 import ai.nuphos.android.model.ConnectorBinding
 import ai.nuphos.android.model.ConnectorCatalog
 import ai.nuphos.android.ui.connectors.ConnectorLogo
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -50,6 +51,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
@@ -77,7 +79,11 @@ class CatalogGridState internal constructor(
     internal val open: (CatalogCard) -> Unit,
     internal val notices: @Composable () -> Unit,
     internal val team: @Composable () -> Unit,
+    private val replaced: Set<String> = emptySet(),
 ) {
+    /** False for a native connector an official one replaces; its accounts stay on the connected page. */
+    fun lists(provider: String): Boolean = provider !in replaced
+
     /** A native connector stays listed when every word of the search names it. */
     fun matches(row: ConnectorBinding): Boolean =
         !enabled || CatalogGridContract.matches(query, row.label, row.detail, ConnectorCatalog.named(row.provider)?.title, row.provider)
@@ -183,10 +189,11 @@ private fun CatalogServiceCard(grid: CatalogGridState, card: CatalogCard, index:
     val shape = RoundedCornerShape(
         topStart = if (index == 0) 20.dp else 0.dp, topEnd = if (index == 0) 20.dp else 0.dp,
         bottomStart = if (index == size - 1) 20.dp else 0.dp, bottomEnd = if (index == size - 1) 20.dp else 0.dp)
-    card.official?.let { provider ->
-        return ai.nuphos.android.mexerica.officialmcp.OfficialMcpCardRow(provider, grid.loader, shape, last = index == size - 1) { grid.open(card) }
-    }
     val state = CatalogGridContract.state(card.accounts.map { grid.label(it) to (it.status == "needs_reconnect") })
+    card.official?.let { provider ->
+        val older: (@Composable () -> Unit)? = if (card.accounts.isEmpty()) null else { { CatalogCardLine(card, state) } }
+        return ai.nuphos.android.mexerica.officialmcp.OfficialMcpCardRow(provider, grid.loader, shape, last = index == size - 1, older = older) { grid.open(card) }
+    }
     Surface(onClick = { grid.open(card) }, color = MaterialTheme.colorScheme.surface, shape = shape,
         modifier = Modifier.fillMaxWidth().testTag("mexerica-catalog-card-${card.slug}")) {
         Column {
@@ -238,8 +245,16 @@ internal fun ServiceLogo(name: String, logoUrl: String?, nativeKey: String?, loa
     var failed by remember(logoUrl) { mutableStateOf(false) }
     when {
         nativeKey != null && loader != null -> ConnectorLogo(nativeKey, loader)
-        logoUrl != null && loader != null && !failed ->
-            AsyncImage(model = logoUrl, imageLoader = loader, contentDescription = null, modifier = Modifier.size(size), onError = { failed = true })
+        logoUrl != null && loader != null && !failed -> {
+            val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
+            AsyncImage(model = logoUrl, imageLoader = loader, contentDescription = null, onError = { failed = true },
+                modifier = Modifier.size(size).then(
+                    if (CatalogScreenContract.logoDisappears(logoUrl, dark)) {
+                        Modifier.background(if (dark) Color.White else Color.Black, RoundedCornerShape(3.dp)).padding(1.dp)
+                    } else {
+                        Modifier
+                    }))
+        }
         else -> Surface(shape = CircleShape, color = Color.hsl(CatalogGridContract.initialHue(name).toFloat(), 0.55f, 0.45f), modifier = Modifier.size(size)) {
             Box(contentAlignment = Alignment.Center) {
                 Text(name.take(1).uppercase(), color = Color.White, fontSize = (size.value * 0.55f).sp, lineHeight = (size.value * 0.6f).sp)
@@ -276,6 +291,9 @@ internal class CatalogAccounts(
     val share: (CatalogConnection) -> Unit,
     val remove: (CatalogConnection) -> Unit,
     val add: () -> Unit,
+    /** The official connector that replaced this service's card, and the way into it. */
+    val native: ai.nuphos.android.mexerica.officialmcp.OfficialMcpProvider? = null,
+    val openNative: () -> Unit = {},
 )
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -329,6 +347,19 @@ internal fun CatalogServiceDetail(card: CatalogCard, loader: ImageLoader?, notic
         item {
             Text(stringResource(R.string.mexerica_catalog_each_starts_empty), Modifier.padding(horizontal = 12.dp), style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        accounts.native?.let { provider ->
+            item {
+                OutlinedButton(accounts.openNative, enabled = accounts.idle, modifier = Modifier.testTag("mexerica-catalog-native")) {
+                    Text(stringResource(when (ai.nuphos.android.mexerica.officialmcp.OfficialMcpContract.action(provider)) {
+                        ai.nuphos.android.mexerica.officialmcp.OfficialMcpAction.Connect -> R.string.mexerica_catalog_connect
+                        ai.nuphos.android.mexerica.officialmcp.OfficialMcpAction.Reconnect -> R.string.mexerica_official_mcp_reconnect
+                        else -> R.string.mexerica_catalog_grid_manage
+                    }))
+                    Spacer(Modifier.size(8.dp))
+                    ai.nuphos.android.mexerica.officialmcp.OfficialMcpNativeTag()
+                }
+            }
         }
         if (accounts.canAdd) item {
             OutlinedButton(accounts.add, enabled = accounts.idle, modifier = Modifier.testTag("mexerica-catalog-add-account")) {

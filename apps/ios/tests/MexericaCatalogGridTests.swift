@@ -163,6 +163,26 @@ enum MexericaCatalogGridTests {
         let searched = [entry("zoom"), entry("hubspot", "HubSpot"), entry("googlemeet", "Google Meet")]
         check(Grid.cards(services: searched, rows: [], query: "google meet").map(\.slug) == ["googlemeet"], "every word must match")
         check(Grid.cards(services: searched, rows: [], query: " HUB ").map(\.slug) == ["hubspot"], "the search ignores case and spaces")
+        check(Grid.cards(services: [entry("confluence")], rows: [], query: "", replaced: ["confluence"]).isEmpty,
+              "an offered official Confluence takes the catalog card")
+        let older = [account("a", "confluence"), account("z", "zoom")]
+        check(Grid.cards(services: [entry("confluence")], rows: older, query: "", replaced: ["confluence"]).map(\.slug) == ["zoom"],
+              "a Confluence account leaves no second card")
+        check(Grid.older(rows: older, replaced: ["confluence"])["confluence"]?.accounts.map(\.id) == ["a"],
+              "the official card leads to the older account")
+        check(Grid.cards(services: [], rows: older, query: "").map(\.slug) == ["confluence", "zoom"]
+              && Grid.older(rows: older, replaced: []).isEmpty, "without the official one the Plugins card stays")
+        let boards = ["trello": [ConnectorBinding(connectorKey: "trello", id: "t1", label: "Test board", detail: nil)]]
+        let mine = [account("b", "trello")]
+        check(Grid.cards(services: [entry("trello")], rows: mine, query: "", replaced: ["trello"]).isEmpty,
+              "a Trello account leaves no second card")
+        let trello = Grid.older(rows: mine, replaced: ["trello"], bound: boards)["trello"]
+        check(trello?.accounts.map(\.id) == ["b"] && trello?.bound.map(\.id) == ["t1"],
+              "the official Trello card leads to the account and the team binding")
+        let teamOnly = Grid.older(rows: [], replaced: ["trello"], bound: boards)["trello"]
+        check(teamOnly.flatMap(Grid.olderSummary) == "Test board" && teamOnly.map { Grid.current($0, in: [], rows: []).bound.count } == 1,
+              "a team binding alone is named and stays on the open sheet")
+        check(Grid.older(rows: mine, replaced: [], bound: boards).isEmpty, "without the official one nothing moves")
         check(Grid.matches("lin", "Fixture", nil, "Linear", "linear") && !Grid.matches("zoom", "Fixture", nil, "Linear", "linear")
               && Grid.matches("", "anything"), "a native row matches by its label, detail, title or key")
         let linear = Connector.named("linear")!, jira = Connector.named("jira")!
@@ -178,8 +198,8 @@ enum MexericaCatalogGridTests {
         // The official MCP cards sit in their contract's category, sorted with the rest (MEP-1032).
         let official = MexericaOfficialMcp.known.map { MexericaOfficialMcp.Provider(id: $0.id, available: true, broadOnly: false, connection: nil) }
         let sales = Grid.items(.sales, native: [], cards: Grid.cards(services: [entry("hubspot", "HubSpot")], rows: [], query: ""), query: "", official: official)
-        check(sales.map(\.id) == ["official-mcp:helium10", "catalog:hubspot", "official-mcp:junglescout", "official-mcp:titanos"],
-              "Titanos, Helium 10 and Jungle Scout are with sales")
+        check(sales.map(\.id) == ["official-mcp:bling", "official-mcp:helium10", "catalog:hubspot", "official-mcp:junglescout", "official-mcp:titanos"],
+              "Titanos, Helium 10, Jungle Scout and Bling are with sales")
         check(Grid.items(.social, native: [], cards: [], query: "", official: official).map(\.id) == ["official-mcp:conty", "official-mcp:otto"],
               "Conty and Otto Doti are with social media")
         check(Grid.items(.finance, native: [], cards: [], query: "", official: official).map(\.id) == ["official-mcp:dinzo", "official-mcp:visor"],

@@ -5,6 +5,7 @@ import { AppError } from '@/lib/errors'
 import { requireAuth, requireTeamMember } from '@/middleware/auth/core'
 
 import { supportsPlanOffer } from '../engine/plan-offers'
+import { planStatus } from '../plan-status-approval/live'
 import { forgetConnectionPlacements } from '../projects/area'
 
 import { announced, setAutoRule } from './auto-dispatch'
@@ -88,6 +89,11 @@ export async function respond(
   return perform(deps, scope, input, known)
 }
 
+const planOwner = (auth: AuthVariables, teamId: string) => ({
+  ...auth,
+  teamId: teamId.toLowerCase(),
+})
+
 export function createPluginRoutes(deps: Services = services) {
   const app = new Hono<{ Variables: AuthVariables }>()
 
@@ -98,6 +104,25 @@ export function createPluginRoutes(deps: Services = services) {
       person: requirePerson,
     }),
   )
+  // The owner's standing consents to read a plan's progress (MEP-775).
+  app.get('/:teamId/plan-status/:botId', requireAuth, requireTeamMember(), async (c) => {
+    c.header('Cache-Control', 'no-store')
+    requirePerson(c.var)
+
+    return c.json({
+      rules: await planStatus.list(planOwner(c.var, c.req.param('teamId')), c.req.param('botId')),
+    })
+  })
+  app.delete('/:teamId/plan-status/:botId/:id', requireAuth, requireTeamMember(), async (c) => {
+    requirePerson(c.var)
+    const revoked = await planStatus.revoke(
+      planOwner(c.var, c.req.param('teamId')),
+      c.req.param('botId'),
+      c.req.param('id'),
+    )
+
+    return c.json({ revoked })
+  })
   app.post('/:teamId', requireAuth, requireTeamMember(), async (c) => {
     c.header('Cache-Control', 'no-store')
     requirePerson(c.var)

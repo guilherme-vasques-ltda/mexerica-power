@@ -9,6 +9,7 @@ import { queryClient } from '../../lib/query/client'
 import { BERGA_NAME } from '../berga/name'
 import { useBergaSession } from '../berga/shell'
 
+import { cardDateWarnings, dateWarningText } from './dateWarnings'
 import {
   appLabel,
   cardItemText,
@@ -17,7 +18,6 @@ import {
   cardSummary,
   parseDeviceAppCard,
 } from './model'
-import { cardDateWarnings, dateWarningText } from './dateWarnings'
 import { operationLabel } from './operations'
 import { useDecideDeviceAppCard } from './state'
 

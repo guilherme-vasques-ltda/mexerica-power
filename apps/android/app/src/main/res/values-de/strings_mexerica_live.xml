@@ -28,9 +28,6 @@
     <string name="mexerica_live_loading">Laden…</string>
     <string name="mexerica_live_call">Rufe Bot auf</string>
     <string name="mexerica_live_connecting">Verbinden…</string>
-    <string name="mexerica_live_listening">Hört zu</string>
-    <string name="mexerica_live_speaking">Spricht</string>
-    <string name="mexerica_live_muted">Stumm</string>
     <string name="mexerica_live_mute">Stumm</string>
     <string name="mexerica_live_unmute">Stummschaltung aufheben</string>
     <string name="mexerica_live_hang_up">Lege auf</string>
@@ -39,8 +36,6 @@
     <string name="mexerica_live_ended_silence">Der Anruf endete nach langem Schweigen.</string>
     <string name="mexerica_live_error_microphone">Erlaube das Mikrofon, um den Bot anzurufen.</string>
     <string name="mexerica_live_error_connection">Der Anruf wurde unterbrochen.</string>
-    <string name="mexerica_live_show">Offen</string>
-    <string name="mexerica_live_show_chat">Chat anzeigen</string>
     <string name="mexerica_live_ended_goodbye">Das Gespräch endete mit einer Verabschiedung.</string>
     <string name="mexerica_live_ended_limit">Der Anruf hat sein Zeitlimit erreicht.</string>
     <string name="mexerica_live_ended_provider">Der Sprachanbieter hat den Anruf beendet. Versuche es erneut.</string>
@@ -48,6 +43,7 @@
     <string name="mexerica_live_ended_server">Der Server wurde neu gestartet. Ruf gleich noch einmal an.</string>
     <string name="mexerica_live_ended_consent">Der Anruf wurde beendet, weil sich die KI-Freigabe oder der Zugriff auf dieses Konto geändert hat.</string>
     <string name="mexerica_live_ended_connection">Die Sprachverbindung hat ihr Zeitlimit erreicht. Du kannst erneut anrufen.</string>
+    <string name="mexerica_live_ended_lost">Die Verbindung zum Sprachdienst ist abgebrochen und konnte nicht wiederhergestellt werden. Ruf noch einmal an.</string>
     <string name="mexerica_live_ending">Der Anruf endet in %1$d s.</string>
     <string name="mexerica_live_ending_silence">Der Anruf endet wegen Stille in %1$d s. Sprich, um fortzufahren.</string>
     <string name="mexerica_live_ending_limit">Der Anruf erreicht sein Zeitlimit in %1$d s.</string>

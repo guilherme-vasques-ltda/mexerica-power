@@ -40,9 +40,11 @@ type Stream = Media & {
   provider: LiveConfig['provider']
   abort: AbortController
   tools: number
-  /** Ends with the last step asked for. False when it failed, so the ones behind it do not run. */
-  steps: Promise<boolean>
+  /** Ends with the last step asked for, saying what the ones asked for with it may still do. */
+  steps: Promise<Line>
 }
+/** After `unsure`, the focus may not be where the plan put it. After `failed`, nothing runs. */
+type Line = 'clear' | 'unsure' | 'failed'
 const MAX_QUEUED_TOOLS = 8
 const fail = (error: LiveError): LiveCommandReply => ({ ok: false, error })
 
@@ -61,9 +63,14 @@ export function createLiveController(options: LiveOptions) {
   let lastBargeInMs = 0
   let pause: LivePauseReason | null = null
   let muted = false
+  /** The session's pause took Live off the air, so continuing the session puts it back. */
+  let held = false
   let speaking = false
   let connecting = false
   const meter = createLiveMeter(now, options.capCents)
+
+  /** With the microphone muted and no screen there is nothing to put on the air. */
+  const silent = () => muted && !config?.videoEnabled
 
   function publish() {
     if (!scope) return null
@@ -71,7 +78,7 @@ export function createLiveController(options: LiveOptions) {
       scope,
       ++revision,
       config,
-      { connecting, muted, speaking, pause },
+      { connecting, muted, speaking, pause, comesBack: held },
       { framesSent, lastBargeInMs, ...meter.metrics() },
     )
     for (const listener of listeners) listener(snapshot)
@@ -99,11 +106,14 @@ export function createLiveController(options: LiveOptions) {
   }
 
   function suspend(reason: LivePauseReason) {
-    if (!config || pause === reason) return
-    if (pause && reason !== 'consent_revoked' && pause !== 'mic_muted') return
+    if (!config || pause === reason) return false
+    if (pause && reason !== 'consent_revoked' && pause !== 'mic_muted') return false
     pause = reason
+    held = false
     close()
     publish()
+
+    return true
   }
 
   function sync(next: Scope | null) {
@@ -118,6 +128,7 @@ export function createLiveController(options: LiveOptions) {
     if (scope?.sessionId !== next?.sessionId) {
       config = null
       pause = null
+      held = false
       muted = false
       framesSent = 0
       lastBargeInMs = 0
@@ -183,6 +194,7 @@ export function createLiveController(options: LiveOptions) {
     if (meter.reached(selected)) return fail('live_cost_cap')
     config = selected
     pause = null
+    held = false
     muted = keepMuted && muted
     connecting = true
     framesSent = 0
@@ -192,7 +204,7 @@ export function createLiveController(options: LiveOptions) {
       provider: selected.provider,
       abort: new AbortController(),
       tools: 0,
-      steps: Promise.resolve(true),
+      steps: Promise.resolve('clear'),
     }
     const signal = active.abort.signal
 
@@ -231,7 +243,11 @@ export function createLiveController(options: LiveOptions) {
         pause: (reason) => {
           if (stream === active) suspend(reason)
         },
-        caption: (speaker, text) => stream === active && captions.publish(grant, speaker, text),
+        caption: (speaker, text) => {
+          if (stream !== active) return
+          options.heard?.(speaker, text)
+          captions.publish(grant, speaker, text)
+        },
         connected: () => {
           if (selected.provider === 'gemini_duplex') air()
         },
@@ -251,15 +267,18 @@ export function createLiveController(options: LiveOptions) {
         tool: async (call) => {
           if (!snapshot?.broadcast.active || !check(active, selected)) return refused('live_paused')
           if (active.tools >= MAX_QUEUED_TOOLS) return refused('busy')
-          const before = active.tools ? active.steps : Promise.resolve(true)
+          const before = active.tools ? active.steps : Promise.resolve<Line>('clear')
+          const action = (call.input as { action?: unknown } | null)?.action
 
           active.tools++
-          const step = before.then(async (succeeded): Promise<ToolOutcome> => {
+          const step = before.then(async (line): Promise<ToolOutcome> => {
             try {
               if (!snapshot?.broadcast.active || !check(active, selected))
                 return refused('live_paused')
-              // Steps asked for together were planned on the screen before the failure.
-              if (!succeeded) return refused('busy')
+              // Steps asked for together were planned on the screen before the failure. A key has no
+              // target of its own: it goes wherever the focus is.
+              if (line === 'failed' || (line === 'unsure' && action === 'keys'))
+                return refused('busy')
               const outcome = await options.tool(snapshot, grant, call, signal)
 
               return outcome.ok && !check(active, selected) ? refused('live_paused') : outcome
@@ -268,9 +287,18 @@ export function createLiveController(options: LiveOptions) {
             }
           })
 
-          active.steps = step.then(
-            ({ ok }) => ok,
-            () => false,
+          // A step that was sent but not confirmed only holds the keys behind it: the other steps
+          // find their own target first. Typing holds them all, because half a text must not be
+          // sent by the step behind. Scrolling the window leaves the focus alone, and keys asked for
+          // one after another are one sequence.
+          active.steps = Promise.all([before, step]).then(
+            ([line, outcome]): Line => {
+              if (outcome.ok) return line
+              if (outcome.reason !== 'unconfirmed' || action === 'type') return 'failed'
+
+              return action === 'keys' || action === 'window_scroll' ? line : 'unsure'
+            },
+            () => 'failed',
           )
 
           return step
@@ -308,29 +336,58 @@ export function createLiveController(options: LiveOptions) {
     }
   }
 
+  /** Goes on by itself only after this pause, with the config, session and mute it had. */
+  function resume(reason: LivePauseReason) {
+    const grant = options.grant()
+
+    if (
+      pause !== reason ||
+      !config ||
+      isVoiceConnectionConfig(config) ||
+      stream ||
+      !grant ||
+      !sameScope(scope, grant)
+    )
+      return
+    if (options.consent && !options.consent(config)) pause = 'consent_revoked'
+    else if (meter.reached(config)) pause = 'cost_cap'
+    else if (silent()) pause = 'mic_muted'
+    else return void start(grant, config, true)
+    publish()
+  }
+
   return {
     sync,
     recheck: () => stream && config && check(stream, config),
-    /** Goes on by itself only after this pause, with the config, session and mute it had. */
-    resume(reason: LivePauseReason) {
-      const grant = options.grant()
-
-      if (
-        pause !== reason ||
-        !config ||
-        isVoiceConnectionConfig(config) ||
-        stream ||
-        !grant ||
-        !sameScope(scope, grant)
-      )
-        return
-      if (options.consent && !options.consent(config)) pause = 'consent_revoked'
-      else if (meter.reached(config)) pause = 'cost_cap'
-      else return void start(grant, config, true)
+    resume,
+    /**
+     * The session's pause is what holds Live now, unless Live had stopped for a reason of its own
+     * and only took the session with it. A saved Voice connection asks for a click.
+     */
+    hold(took: boolean) {
+      if (!pause || !config || isVoiceConnectionConfig(config) || held) return
+      if (!took && pause !== 'user_interrupted') return
+      held = true
       publish()
+    },
+    /** The session goes on: so does Live, if that pause is what held it. */
+    release() {
+      if (!held || !pause) return
+      held = false
+      resume(pause)
     },
     suspend,
     interrupt,
+    /** Says something to the model on the air. False when Live is off, or cannot act. */
+    tell(text: string) {
+      return (
+        !!stream &&
+        !connecting &&
+        !!config &&
+        check(stream, config) &&
+        stream.transport?.tell?.(text) === true
+      )
+    },
     snapshot: () => snapshot,
     subscribe(listener: (snapshot: LiveSnapshot) => void) {
       listeners.add(listener)
@@ -388,6 +445,7 @@ export function createLiveController(options: LiveOptions) {
       if (command.type === 'stopLive') {
         config = null
         pause = null
+        held = false
         close()
       } else if (command.type === 'bargeIn') await interrupt()
       else if (

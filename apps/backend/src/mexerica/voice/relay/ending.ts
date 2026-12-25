@@ -1,8 +1,9 @@
+import { peak } from './loudness'
 import { fixedText } from './redact'
 
 import type { EndReason, ServerMessage } from './protocol'
 import type { Redacted } from './redact'
-import type { CallWatch, UpstreamEvent } from './upstream/types'
+import type { CallWatch, UpstreamCloseReason, UpstreamEvent } from './upstream/types'
 
 /**
  * How a call ends on the server's own clock when nobody ends it: silence, said out loud before it
@@ -42,6 +43,19 @@ export function warning(reason: EndReason, inSeconds: number): Redacted | undefi
     : undefined
 }
 
+/** How a provider's error and its session's close end the call. */
+export const FAILURES: Record<string, EndReason | undefined> = {
+  voice_provider_limited: 'busy',
+  voice_key_invalid: 'key',
+}
+export const CLOSED: Record<UpstreamCloseReason, EndReason | undefined> = {
+  client: 'provider',
+  provider: undefined,
+  dropped: 'dropped',
+  expired: 'connection',
+  lost: 'lost',
+}
+
 export type SilenceOptions = {
   /** Silence before the call ends, the warning included. */
   seconds: number
@@ -73,6 +87,8 @@ export class SilenceClock implements CallWatch {
 
   upstream(event: UpstreamEvent, seq: number) {
     if (event.type === 'transcript' && event.speaker === 'person' && event.text.trim()) this.heard()
+    // Whoever spoke while the session was reopening was not heard: the silence starts again.
+    else if (event.type === 'resumed') this.heard()
     else if (event.type === 'audio') {
       this.seq = seq
       this.audioAt = this.options.now()
@@ -117,17 +133,6 @@ export class SilenceClock implements CallWatch {
       this.options.warn(SILENCE_WARN_SECONDS)
     }
   }
-}
-
-/** The highest sample of 16-bit little-endian PCM. */
-function peak(pcm: Uint8Array) {
-  const samples = new DataView(pcm.buffer, pcm.byteOffset, pcm.byteLength)
-  let top = 0
-
-  for (let at = 0; at + 1 < pcm.byteLength; at += 2)
-    top = Math.max(top, Math.abs(samples.getInt16(at, true)))
-
-  return top
 }
 
 /** The silence clock of one call, told to the app and to the voice model through the call. */
@@ -182,6 +187,33 @@ export function afterGoodbye(
   }
 
   clock.after(GOODBYE_POLL_MS, poll)
+}
+
+/** Runs after `first`, then again this long after each run is over, on the call's clock; the returned stop ends it. */
+export function repeating(
+  clock: { after: (ms: number, run: () => void) => () => void },
+  ms: number,
+  run: () => Promise<void>,
+  first = ms,
+) {
+  let over = false
+  let cancel = () => {}
+  const wait = (next: number) => {
+    cancel = clock.after(next, () => {
+      void run()
+        .catch(() => undefined)
+        .finally(() => {
+          if (!over) wait(ms)
+        })
+    })
+  }
+
+  wait(first)
+
+  return () => {
+    over = true
+    cancel()
+  }
 }
 
 /** A turn a call started that takes this long is told as still running, then again at each repeat. */

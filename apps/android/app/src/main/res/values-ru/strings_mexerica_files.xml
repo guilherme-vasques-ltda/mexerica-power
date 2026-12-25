@@ -31,7 +31,7 @@
     <string name="mexerica_files_deletion_lost">Что будет потеряно: %1$s, %2$s. Это невозможно отменить.</string>
     <string name="mexerica_files_and_more">и %1$d ещё</string>
     <string name="mexerica_files_already_confirmed">Вы уже подтвердили. Удаление остановилось, не успев завершиться.</string>
-    <string name="mexerica_files_decline">Снижение</string>
+    <string name="mexerica_files_decline">Отклонить</string>
     <string name="mexerica_files_confirm">Подтвердить</string>
     <string name="mexerica_files_finish_deleting">Завершить удаление</string>
     <string name="mexerica_files_trash_empty">Корзина пуста</string>
@@ -46,7 +46,7 @@
     <string name="mexerica_files_back">Назад</string>
     <string name="mexerica_files_retry">Попробуйте еще раз</string>
     <plurals name="mexerica_files_count">
-        <item quantity="one">1 файл</item>
+        <item quantity="one">%1$d файл</item>
         <item quantity="few">%1$d файла</item>
         <item quantity="many">%1$d файлов</item>
         <item quantity="other">%1$d файла</item>

@@ -141,7 +141,8 @@ test('an approval counts once, for its own ticket, before it expires', async () 
     ok: false,
     error: 'approval_expired',
   })
-  assert.equal(late.current()?.pauseReason, 'approvalExpired')
+  assert.equal(late.current()?.state, 'error')
+  assert.equal(late.current()?.error, 'approval_expired')
 })
 
 test('declining pauses the session and nothing is done', async () => {

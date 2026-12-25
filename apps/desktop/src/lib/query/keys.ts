@@ -15,6 +15,13 @@ export const queryKeys = {
   modelCatalog: (teamId: string) => [...queryKeys.team(teamId), 'model-catalog'] as const,
   autoCompaction: (teamId: string, userId: string) =>
     [...queryKeys.team(teamId), 'auto-compaction', userId] as const,
+  /** Whether the server can summarize a conversation. */
+  chatSummaryAvailable: (userId: string | undefined) =>
+    ['user', userId, 'chat-summary-available'] as const,
+  replySwitch: (teamId: string, userId: string) =>
+    [...queryKeys.team(teamId), 'reply-switch', userId] as const,
+  replySuggestions: (teamId: string, userId: string, channelId: string, messageId: string) =>
+    [...queryKeys.team(teamId), 'reply-suggestions', userId, channelId, messageId] as const,
   usageSpike: (teamId: string, userId: string | undefined) =>
     [...queryKeys.team(teamId), 'usage-spike', userId] as const,
   answerSuggestion: (teamId: string, sessionId: string, requestId: string, updatedAt?: string) =>
@@ -24,6 +31,8 @@ export const queryKeys = {
     [...queryKeys.triggers(teamId), 'list', ...scope] as const,
   trigger: (teamId: string, triggerId: string) =>
     [...queryKeys.triggers(teamId), 'detail', triggerId] as const,
+  triggerItems: (teamId: string, triggerId: string) =>
+    [...queryKeys.triggers(teamId), 'items', triggerId] as const,
   visualDesigns: (teamId: string) => [...queryKeys.team(teamId), 'designs'] as const,
   visualDesign: (teamId: string, id: string) => [...queryKeys.visualDesigns(teamId), id] as const,
   visualMap: (teamId: string, id: string) =>

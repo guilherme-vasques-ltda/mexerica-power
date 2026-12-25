@@ -9,6 +9,7 @@ import { t } from '../../../i18n'
 import { runtimeIsExecuting, runtimeAllows } from '../../../lib/runtimeExecution'
 import { PlanStrip } from '../../../mexerica/bot-plan/PlanStrip'
 import { liveTurnPlan } from '../../../mexerica/bot-plan/read'
+import { useRefusedSend } from '../../../mexerica/bot-topics/refusedSend'
 import { QuoteBanner } from '../../../mexerica/chat-quote/QuoteBanner'
 import { useConversationQuote } from '../../../mexerica/chat-quote/useConversationQuote'
 import { ChatUiTeamContext } from '../../../mexerica/chat-ui/chatUiTeam'
@@ -112,7 +113,7 @@ export function PanelConversationPage({ c }: { c: PanelViewCtx }) {
 
   useSkybergaCropHost(c)
 
-  const { runtimeControl } = useConversationRuntimeControl(c)
+  const { runtimeControl, topicRepick } = useConversationRuntimeControl(c)
   const signInHold = useSignInHold(activeTab)
   const readOnlyNotice = useViewOnlyNotice(c)
   const questions = c.openQuestions
@@ -125,7 +126,7 @@ export function PanelConversationPage({ c }: { c: PanelViewCtx }) {
     activeTab && !activeTab.readOnly && !activeTab.unsaved ? activeTab.sessionId : undefined
   const foreignChat = Boolean(activeTab?.foreign)
   const currentUserId = useCurrentUser()?.id
-  const offline = useOfflineOutbox(c, currentUserId)
+  const offline = useOfflineOutbox(c, currentUserId, 'conversation')
   // Mexerica (MEP-796): a stored conversation can hold a send on the server for its offline computer.
   const queueCapabilities = useQueueCapabilities()
   const activeMessages = activeTab?.messages
@@ -142,9 +143,12 @@ export function PanelConversationPage({ c }: { c: PanelViewCtx }) {
   )
   // A send refused mid-way because its computer went offline, with the server's offer (MEP-796).
   const offered = useOfferedSend(activeTab, setTabs, sendInActive, prompt.actions?.insert)
+
+  useRefusedSend(activeTab?.sessionId, prompt.actions?.insert)
+
   const localDelivery = {
     isOffline: offline.isOffline,
-    queue: offline.canQueue ? (text: string) => offline.queue(text) : undefined,
+    keeps: offline.keeps,
     computerWait: Boolean(
       queueCapabilities.computerWait &&
       activeTab &&
@@ -242,6 +246,7 @@ export function PanelConversationPage({ c }: { c: PanelViewCtx }) {
           settingsAt: activeTab.timelineEvents?.findLast(
             (event) => event.kind === 'settings_changed',
           )?.at,
+          setTopicModel: topicRepick?.setModel,
         }
       : undefined
   // Only the owner decides who has access, so only they are offered an invite
@@ -373,8 +378,8 @@ export function PanelConversationPage({ c }: { c: PanelViewCtx }) {
         items={offline.items}
         offline={offline.isOffline}
         busy={offline.busy}
-        onTry={(item) => void offline.tryHead(item)}
-        onDiscard={(id) => offline.discard(id)}
+        onTry={offline.retry}
+        onDiscard={offline.discard}
       />
       {serverQueue}
       {heldRecovery}
@@ -532,7 +537,7 @@ export function PanelConversationPage({ c }: { c: PanelViewCtx }) {
                         modelSession={modelSession}
                         videoDestination={shown.botTopicOf ? 'topic' : 'turn'}
                         modelLocked={
-                          shown.botTopicOf
+                          shown.botTopicOf && !topicRepick
                             ? t('This topic keeps the model it was started with.')
                             : undefined
                         }
@@ -583,7 +588,7 @@ export function PanelConversationPage({ c }: { c: PanelViewCtx }) {
                       modelSession={modelSession}
                       videoDestination={shown.botTopicOf ? 'topic' : 'turn'}
                       modelLocked={
-                        shown.botTopicOf
+                        shown.botTopicOf && !topicRepick
                           ? t('This topic keeps the model it was started with.')
                           : undefined
                       }

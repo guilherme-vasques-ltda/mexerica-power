@@ -4,7 +4,6 @@ import { Hono } from 'hono'
 import { createMiddleware } from 'hono/factory'
 
 import { config } from '@/config'
-import { bergaActsAllowed } from '@/config/mexerica-voice'
 import { AppError } from '@/lib/errors'
 import { requireAuth } from '@/middleware/auth/core'
 
@@ -29,7 +28,6 @@ import { gatewayVoiceProvider } from './model-adapter-contract'
 import { hasCatalogVoiceProvider } from './model-catalog'
 import { mountMuseTerms, mountMuseTermsRevocation, mongoMuseTermsStore } from './muse-terms'
 import { mountRealtimeRoutes } from './realtime-routes'
-import { mountBergaDrive } from './relay/berga-drive'
 import { mountReservePreferences } from './reserve-preferences'
 import { voiceRouteOffer } from './route-offer'
 import { mountSpeechRoute } from './speech-route'
@@ -48,7 +46,6 @@ import type { VoiceCostDeps } from './cost/cap'
 import type { Upstream, VoiceKeySealer, VoiceKeyStore } from './keys'
 import type { VoiceModelAdapter } from './model-adapter-contract'
 import type { openProviderSocket } from './provider-socket'
-import type { BergaDriveOptions } from './relay/berga-drive'
 import type { ReservePreferences } from './reserve-preferences'
 import type { SpeechChoiceStore } from './speech-voices'
 import type { DictationDeps } from './transcription-route'
@@ -88,7 +85,6 @@ export type VoiceRouteDeps = {
   reserveCheck?: ReserveCheck
   reserveSession?: (userId: string, signInId: string) => Promise<boolean>
 } & Omit<BotVoiceDeps, 'store'> &
-  BergaDriveOptions &
   DictationDeps
 
 /** Dictations one person may send to a provider per hour. */
@@ -143,7 +139,6 @@ export function createMexericaVoiceRoutes(
     '/reserve/*',
     '/bots',
     '/bots/*',
-    '/relay/berga-drive',
     '/audio-tools/*',
   ])
     app.use(path, refuseWhileDeleting)
@@ -164,20 +159,8 @@ export function createMexericaVoiceRoutes(
   const offered = () => ({ ...settings, audioTools: settings.audioTools && deps.botStorage() })
   const offer = () => voiceRouteOffer(offered(), deps)
 
-  // Acting by voice is offered to the people it is on for, in the team they ask about, and nobody else.
-  const actsHere = (c: {
-    req: { query: (name: string) => string | undefined }
-    get: (key: 'userId') => string
-  }) => bergaActsAllowed(settings, c.req.query('teamId'), c.get('userId'))
-
   app.get('/capabilities', (c) => {
     const voice = offer()
-
-    if (voice?.relay?.bergaActs && !actsHere(c)) {
-      const { bergaActs: _off, ...relay } = voice.relay
-
-      return c.json({ voice: { ...voice, relay } })
-    }
 
     return c.json(voice ? { voice } : {})
   })
@@ -192,7 +175,6 @@ export function createMexericaVoiceRoutes(
     )
 
   app.route('/bots', botVoiceRoutes(offer, { ...deps, account }))
-  mountBergaDrive(app, (c) => offer()?.relay?.bergaActs === 1 && actsHere(c), deps)
   app.route(
     '/audio-tools',
     audioToolRoutes(offer, { choices: deps.audioTools, ownedBot: deps.ownedBot }),

@@ -6,7 +6,6 @@
 import { resolveForNewSession } from '@/lib/agent/memory-slots/session-stamp'
 import { AppError } from '@/lib/errors'
 import { wasDeletedWithBot } from '@/mexerica/bot-deletion/store'
-import { bornMark } from '@/mexerica/voice/relay/origin'
 
 import { fallbackTitle } from '../title-fallback'
 
@@ -61,11 +60,10 @@ export async function upsertConversationShell(
     ...(data.botTopicOf ? { botTopicOf: data.botTopicOf } : {}),
     ...(data.botTopicInstructions ? { botTopicInstructions: data.botTopicInstructions } : {}),
     ...(data.botTopicModel ? { botTopicModel: data.botTopicModel } : {}),
-    // Mexerica: opened by a turn started from a live call, kept from its first write.
-    ...(await bornMark(data)),
     ...(data.webhookId ? { webhookId: data.webhookId } : {}),
     ...(data.delegation ? { delegation: data.delegation } : {}),
     ...(data.originChannelIds?.length ? { originChannelIds: data.originChannelIds } : {}),
+    ...(data.jobStopPoints?.length ? { jobStopPoints: data.jobStopPoints } : {}),
     ...(data.kind ? { kind: data.kind } : {}),
     ...(data.bot
       ? {
@@ -73,6 +71,7 @@ export async function upsertConversationShell(
           ...(data.bot.visualOnlyAvatar ? { visualOnlyAvatar: true } : {}),
           ...(data.bot.background ? { avatarBackground: data.bot.background } : {}),
           ...(data.bot.public ? { public: true } : {}),
+          ...(data.bot.reserved ? { reservedFromBots: true as const } : {}),
           titleManuallySet: true,
           timelineEvents: [data.bot.change],
         }

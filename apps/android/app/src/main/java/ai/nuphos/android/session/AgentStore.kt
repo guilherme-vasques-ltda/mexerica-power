@@ -360,8 +360,6 @@ class AgentStore(
     val savingPins get() = botPins.saving
     fun clearPinActionError() = botPins.clearError()
     fun isPinned(row: AgentConversation) = pinnedIds?.contains(row.sessionId) == true
-    /** The Bots list rows. A pinned row sits in the pin shelf instead, as on iOS and Desktop. */
-    val listedBots: List<AgentConversation> get() = botsList.filterNot(::isPinned)
     suspend fun loadFavorites() = botPins.load()
     suspend fun setPinned(row: AgentConversation, pinned: Boolean) {
         val team = selectedTeam?.id ?: return

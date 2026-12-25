@@ -1,0 +1,117 @@
+// The ways to look at the window in front: at once, without holding the process, or watched.
+import { execFile, execFileSync, spawn } from 'node:child_process'
+import { promisify } from 'node:util'
+import { BROWSER_APPS } from '../../../mexerica/own-desktop.ts'
+import { isBounds } from '../../../../../../packages/skyberga/src/v1.2.ts'
+import { isSurfaceIdentity } from './safety-gate.ts'
+import type { Surface, WindowAddress } from './safety-gate.ts'
+import { createSurfaceWatch } from './surface-watch.ts'
+import { createSurfaceProbe } from './surface-probe.ts'
+
+export type Sample = Surface & { windowFrame: Electron.Rectangle; startTime: string }
+/** Asks for the pages of a browser window too. */
+const PAGES = ['--pages', BROWSER_APPS.map(({ source }) => source).join('|')]
+
+/** What the helper said about a window, or null when it is not a whole answer. */
+function sampleOf(value: Sample): Sample | null {
+  if (
+    !isSurfaceIdentity(value) ||
+    !isBounds(value.windowFrame) ||
+    !value.appName ||
+    !value.bundleId ||
+    typeof value.focused !== 'boolean' ||
+    typeof value.windowTitle !== 'string' ||
+    typeof value.startTime !== 'string'
+  )
+    return null
+
+  return { ...value, category: 'ordinary' }
+}
+
+export function readSurface(
+  executable: string,
+  target?: WindowAddress,
+  withPages = false,
+): Sample | null {
+  const window = target ? [String(target.appPid), String(target.windowId)] : []
+  const pages = withPages ? PAGES : []
+
+  try {
+    const value = JSON.parse(
+      execFileSync(executable, ['--surface', ...window, ...pages], {
+        encoding: 'utf8',
+        timeout: withPages ? 500 : 250,
+        maxBuffer: 16384,
+        stdio: ['ignore', 'pipe', 'ignore'],
+      }),
+    ) as Sample
+
+    return sampleOf(value)
+  } catch {
+    return null
+  }
+}
+
+/** The same fresh look at the window in front, without holding the process. */
+export async function lookAtSurface(executable: string): Promise<Sample | null> {
+  try {
+    const { stdout } = await promisify(execFile)(executable, ['--surface', ...PAGES], {
+      encoding: 'utf8',
+      timeout: 500,
+      maxBuffer: 16384,
+    })
+
+    return sampleOf(JSON.parse(stdout) as Sample)
+  } catch {
+    return null
+  }
+}
+
+/** The window in front, watched by a helper of its own, for a look that must not wait. */
+export function watchSurface(executable: string) {
+  return createSurfaceWatch({
+    launch: () =>
+      spawn(executable, ['--watch-surface', ...PAGES], { stdio: ['ignore', 'pipe', 'ignore'] }),
+    parse: (value) => sampleOf(value as Sample),
+    first: () => readSurface(executable, undefined, true),
+    look: () => lookAtSurface(executable),
+  })
+}
+
+export function probeSurface(executable: string) {
+  return createSurfaceProbe({
+    launch: () =>
+      spawn(executable, ['--probe-surface', ...PAGES], { stdio: ['pipe', 'pipe', 'ignore'] }),
+    parse: (value) => sampleOf(value as Sample),
+  })
+}
+
+export function desktopSurfaces(
+  driver: {
+    surface: (target?: WindowAddress) => Sample | null
+    probe: (signal: AbortSignal) => Promise<Sample | null>
+  },
+  access: (kind: 'screen' | 'apps') => boolean,
+  acting: () => boolean,
+  excluded: (id: number) => boolean,
+) {
+  const visible = (sample: Sample | null) =>
+    access('screen') && sample && !excluded(sample.windowId) ? sample : null
+  const sightSurface = (target?: WindowAddress) =>
+    access('screen') ? visible(driver.surface(target)) : null
+  const openAllowed = () => access('screen') && access('apps')
+
+  return {
+    visible,
+    sightSurface,
+    openAllowed,
+    surface: (target?: WindowAddress) =>
+      acting() && !access('apps') ? null : sightSurface(target),
+    async probe(signal: AbortSignal) {
+      if (signal.aborted || !openAllowed()) return null
+      const sample = await driver.probe(signal)
+
+      return !signal.aborted && access('apps') ? visible(sample) : null
+    },
+  }
+}

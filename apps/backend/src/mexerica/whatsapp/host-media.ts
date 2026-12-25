@@ -26,6 +26,9 @@ const GIVE_UP_MS = 60 * 60_000
 /** The message, or its whole chat, is no longer on that computer: another try changes nothing. */
 const GONE = new Set(['unknown_message', 'unknown_chat'])
 
+export const goneThere = (error: unknown) =>
+  GONE.has(String((error as { code?: unknown } | null)?.code))
+
 /** The media a notice declares, checked: frames from that computer are not trusted. */
 export function noticeMedia(value: unknown): (BridgeMedia & { type: BridgeMediaType }) | undefined {
   const media = (value ?? {}) as Partial<Record<keyof BridgeMedia, unknown>>
@@ -128,10 +131,19 @@ export function hostTranscriptWriter(deps: {
 
     if (text !== undefined) {
       await keep(text).catch((error: unknown) => {
-        if (!late && !GONE.has(String((error as { code?: unknown })?.code))) throw error
+        if (!late && !goneThere(error)) throw error
         ended = 'failed'
       })
-    } else if (state === 'off') await keep(null).catch(() => undefined)
+    } else if (state === 'off') {
+      await keep(null).catch(async (error: unknown) => {
+        // With the computer away, it is told when it is back (HostWhatsappService.tidy).
+        if (target.chatKey && !goneThere(error))
+          await inboxes().updateOne(
+            { _id: target.inboxId },
+            { $addToSet: { forgottenTranscripts: { chatKey: target.chatKey, waId: target.waId } } },
+          )
+      })
+    }
 
     return setTranscript(
       target,

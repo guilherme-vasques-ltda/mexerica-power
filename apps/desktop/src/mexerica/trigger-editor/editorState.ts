@@ -10,6 +10,33 @@ export const TIMEOUT_PRESETS = [120, 300, 900, 1800]
 export const canEditTimeout = (trigger: AgentTrigger) =>
   trigger.timeoutSeconds !== undefined && trigger.timeoutEditable !== false
 
+export const MAX_STOP_POINTS = 10
+export const MAX_STOP_POINT_CHARS = 200
+
+/** A channel automation starts no turn, so it has nowhere to stop. */
+export const canEditStopPoints = (trigger: AgentTrigger) =>
+  trigger.stopPoints !== undefined && trigger.timeoutEditable !== false
+
+/** Needs a run of its own, too; a server that does not know it sends nothing. */
+export const canEditItemJobs = (trigger: AgentTrigger) =>
+  trigger.itemJobs !== undefined && trigger.timeoutEditable !== false
+
+/** One point per line, as the server keeps them: no blanks and no repeats. */
+export function stopPointLines(text: string): string[] {
+  const points = new Map<string, string>()
+
+  for (const line of text.split('\n')) {
+    const point = line.replace(/\s+/gu, ' ').trim()
+
+    if (point && !points.has(point.toLowerCase())) points.set(point.toLowerCase(), point)
+  }
+
+  return [...points.values()]
+}
+
+/** An older server does not say how the automation notifies, so the switch stays out. */
+export const canEditNotifyMode = (trigger: AgentTrigger) => trigger.notifyMode !== undefined
+
 export function initialTriggerDraft(trigger: AgentTrigger) {
   const seconds = trigger.timeoutSeconds
 
@@ -22,6 +49,9 @@ export function initialTriggerDraft(trigger: AgentTrigger) {
     timeout:
       seconds == null ? 'default' : TIMEOUT_PRESETS.includes(seconds) ? String(seconds) : 'custom',
     customSeconds: seconds == null ? '' : String(seconds),
+    stopPoints: (trigger.stopPoints ?? []).join('\n'),
+    itemJobs: trigger.itemJobs ?? false,
+    newsOnly: trigger.notifyMode === 'news',
   }
 }
 
@@ -38,7 +68,7 @@ export function previewRuns(expression: string, zone: string, now: Date, expiry?
   return nextOccurrencesAfter(expression, now, 3, zone).filter((run) => !expiry || run < expiry)
 }
 
-type Problem = 'name' | 'instructions' | 'schedule' | 'expiry' | 'timeout'
+type Problem = 'name' | 'instructions' | 'schedule' | 'expiry' | 'timeout' | 'stopPoints'
 
 export function triggerEditPatch(
   trigger: AgentTrigger,
@@ -84,6 +114,20 @@ export function triggerEditPatch(
       return { problem: 'timeout' }
     if (seconds !== (trigger.timeoutSeconds ?? null)) patch.timeoutSeconds = seconds
   }
+  if (canEditStopPoints(trigger)) {
+    const points = stopPointLines(draft.stopPoints)
+
+    if (
+      points.length > MAX_STOP_POINTS ||
+      points.some((point) => Array.from(point).length > MAX_STOP_POINT_CHARS)
+    )
+      return { problem: 'stopPoints' }
+    if (points.join('\n') !== before.stopPoints) patch.stopPoints = points
+  }
+  if (canEditItemJobs(trigger) && draft.itemJobs !== before.itemJobs)
+    patch.itemJobs = draft.itemJobs
+  if (canEditNotifyMode(trigger) && draft.newsOnly !== before.newsOnly)
+    patch.notifyMode = draft.newsOnly ? 'news' : 'always'
 
   return { patch }
 }

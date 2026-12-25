@@ -1,12 +1,43 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 
 import { ThemeProvider } from '../../hooks/ThemeProvider'
 
+import { NO_ACTIVITY } from './bar-view.ts'
 import { desktopBridge } from './desktop-bridge.ts'
 import { sky } from './copy.ts'
+import { HudErrorBoundary } from './HudErrorBoundary'
 import { SkybergaHudApp } from './SkybergaHudApp'
 
+import type { BarMove, BarProof } from '../../../../../packages/skyberga/src/bar.ts'
+import type { SkyKey } from './copy.ts'
+import type { DesktopBridge } from './desktop-bridge.ts'
 import type { SkybergaDictation, UseSkybergaDictation } from './dictation.ts'
+
+type Notice = Extract<
+  Parameters<Parameters<DesktopBridge['host']['onVoice']>[0]>[0],
+  { type: 'notice' }
+>['code']
+
+const NOTICE: Partial<Record<Notice, SkyKey>> = {
+  quick_paused: 'Skyberga is paused. Resume before running commands.',
+  quick_not_allowed: 'Switch to Act mode to run this instant command.',
+  quick_find_term_not_written:
+    'Find opened. Type the search term yourself; Skyberga did not write it.',
+  request_too_long:
+    'Your request went past 15 seconds, so Skyberga did not send it. Check the text in the box and send it yourself.',
+  request_missed: 'Skyberga heard its name but no request. Say “Skyberga” again and what you want.',
+  voice_unavailable: 'Voice input is unavailable right now.',
+  voice_local_unavailable: 'Voice input is unavailable right now.',
+  voice_permission_denied:
+    'Allow Mexerica to use the Microphone and Speech Recognition in System Settings › Privacy & Security, then try again.',
+  voice_language_missing:
+    'This Mac does not understand your language on its own yet. Add it in System Settings › Keyboard › Dictation, or turn off Voice on this Mac to use the voice from Settings › Voice.',
+}
+const noticeText = (code: Notice) =>
+  sky(
+    NOTICE[code] ??
+      'This instant command is not available on this device. Try asking Skyberga normally.',
+  )
 
 // The chat owns the microphone and the account. No general Desktop API in this partition.
 const usePanelDictation: UseSkybergaDictation = ({ onText }) => {
@@ -17,7 +48,8 @@ const usePanelDictation: UseSkybergaDictation = ({ onText }) => {
     () =>
       bridge?.host.onVoice((update) => {
         if (update.type === 'phase') setKind(update.phase)
-        else onText(update.text, { send: false })
+        else if (update.type === 'transcript') onText(update.text, { send: false })
+        else if (update.type === 'question') onText(update.text, { send: false, pointing: true })
       }),
     [bridge, onText],
   )
@@ -36,6 +68,32 @@ export function DesktopHud() {
   const [conversationId, setConversation] = useState<string | null>(null)
   const [inkVisible, setInkVisible] = useState(false)
   const [quickNotice, setQuickNotice] = useState<string>()
+  const [waiting, setWaiting] = useState(false)
+  const [update, setUpdate] = useState(NO_ACTIVITY)
+
+  useEffect(() => {
+    let initial = true
+    const off = bridge?.host.onBar?.((value) => {
+      initial = false
+      setUpdate(value)
+    })
+
+    void bridge?.host.bar?.().then((now) => initial && now && setUpdate(now))
+
+    return () => {
+      initial = false
+      off?.()
+    }
+  }, [bridge])
+  const onProof = useCallback((proof: BarProof) => bridge?.host.request(proof), [bridge])
+  const bar = useMemo(
+    () => ({
+      update,
+      onProof,
+      onMove: (move: BarMove) => bridge?.host.request({ type: 'bar', move }),
+    }),
+    [bridge, update, onProof],
+  )
 
   useEffect(() => {
     let live = true
@@ -50,45 +108,50 @@ export function DesktopHud() {
   }, [bridge])
   useEffect(() => bridge?.host.onInk?.(({ visible }) => setInkVisible(visible)), [bridge])
 
+  useEffect(
+    () =>
+      bridge?.host.onVoice((update) => {
+        if (update.type === 'notice') setQuickNotice(noticeText(update.code))
+        else if (update.type === 'wake') setWaiting(update.on)
+        // A transcript comes before the notice about it, so it may clear the one before.
+        else if (update.type !== 'phase' || update.phase === 'recording') setQuickNotice(undefined)
+      }),
+    [bridge],
+  )
+
   if (!bridge || !conversationId) return null
   const { api, host, resizeContent } = bridge
 
   return (
-    <ThemeProvider isolated>
-      <SkybergaHudApp
-        cornerStatus
-        inkCount={inkVisible ? 1 : 0}
-        onClearInk={() => host.request({ type: 'clearInk' })}
-        api={api}
-        conversationId={conversationId}
-        theme="inherit"
-        useDictation={usePanelDictation}
-        onContentSize={resizeContent}
-        localNotice={quickNotice}
-        onSend={(text) => {
-          setQuickNotice(undefined)
-          if (!host.sendText) return host.request({ type: 'send', text })
+    <HudErrorBoundary onFail={() => host.request({ type: 'close' })}>
+      <ThemeProvider isolated>
+        <SkybergaHudApp
+          cornerStatus
+          bar={bar}
+          inkCount={inkVisible ? 1 : 0}
+          onClearInk={() => host.request({ type: 'clearInk' })}
+          api={api}
+          conversationId={conversationId}
+          theme="inherit"
+          useDictation={usePanelDictation}
+          onContentSize={resizeContent}
+          localNotice={
+            quickNotice ?? (waiting ? sky('Say “Skyberga” and what you want.') : undefined)
+          }
+          onSend={(text) => {
+            setQuickNotice(undefined)
+            if (!host.sendText) return host.request({ type: 'send', text })
 
-          void host.sendText(text).then((result) => {
-            if (result)
-              setQuickNotice(
-                sky(
-                  result === 'quick_paused'
-                    ? 'Skyberga is paused. Resume before running commands.'
-                    : result === 'quick_not_allowed'
-                      ? 'Switch to Act mode to run this instant command.'
-                      : result === 'quick_find_term_not_written'
-                        ? 'Find opened. Type the search term yourself; Skyberga did not write it.'
-                        : 'This instant command is not available on this device. Try asking Skyberga normally.',
-                ),
-              )
-          })
-        }}
-        onClose={() => host.request({ type: 'close' })}
-        onReleaseFocus={() => host.request({ type: 'releaseFocus' })}
-        onOpenLiveSettings={() => host.request({ type: 'settings', part: 'live' })}
-        onOpenSettings={(part) => host.request({ type: 'settings', part })}
-      />
-    </ThemeProvider>
+            void host.sendText(text).then((result) => {
+              if (result) setQuickNotice(noticeText(result))
+            })
+          }}
+          onClose={() => host.request({ type: 'close' })}
+          onReleaseFocus={() => host.request({ type: 'releaseFocus' })}
+          onOpenLiveSettings={() => host.request({ type: 'settings', part: 'live' })}
+          onOpenSettings={(part) => host.request({ type: 'settings', part })}
+        />
+      </ThemeProvider>
+    </HudErrorBoundary>
   )
 }

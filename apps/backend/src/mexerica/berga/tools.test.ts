@@ -1,9 +1,8 @@
-import { afterAll, expect, spyOn, test } from 'bun:test'
+import { expect, test } from 'bun:test'
 
 import { config } from '@/config'
 import { nuphosToolsMcp } from '@/lib/claude-code-preview/nuphos-tools-mcp'
 import { mergeToolHandlers } from '@/lib/claude-code-preview/preview-tool-context'
-import * as voiceOrigin from '@/mexerica/voice/relay/origin'
 
 import { PERSONAL_AREA_TOOLS } from '../personal-areas-tools'
 
@@ -11,11 +10,6 @@ import { withBergaFullAccess } from './full-access-test-support'
 import { bergaInstructions, withoutQuestionIds } from './prompt'
 import { coordinatorRole } from './role'
 import { leaderTools, specialistTools, withoutRequestId } from './tools'
-
-// No conversation here is held as started from a live call (voice/relay/tool-guard.ts).
-const held = spyOn(voiceOrigin, 'heldByVoice').mockResolvedValue(false)
-
-afterAll(() => held.mockRestore())
 
 const ctx = { teamId: 'team', userId: 'owner', sessionId: 'session', locale: 'pt-BR' }
 const row = {
@@ -44,6 +38,7 @@ const coordinator = () =>
 test('with full access off, the coordinator MCP offers and handles the coordination tools, loops and docs included, and the person’s own areas only', async () => {
   const { surface, tools } = await coordinator()
   const coordination = [
+    'berga_bots',
     'berga_delegate',
     'berga_director_lessons',
     'berga_director_settings',

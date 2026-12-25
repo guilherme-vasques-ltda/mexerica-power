@@ -42,6 +42,8 @@ struct QuestionExplainView: View {
                     }
                     .buttonStyle(.plain)
                     .accessibilityIdentifier("question.explain")
+                } else {
+                    ExplainPlace()
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)

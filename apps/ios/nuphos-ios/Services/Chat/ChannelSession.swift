@@ -62,6 +62,18 @@ final class ChannelSession {
     var me: ChatMessage.Sender? { didSet { updateReactionViewer() } }
     /// The posts' reactions as shown, with the viewer's own changes while they save.
     let reactions: MessageReactions
+    /// The Bots here whose turn stopped by itself (Mexerica).
+    let turnPauses: TurnPauses
+
+    /// The chat's Bot is in a turn, here or in another chat: the server rewinds nothing until it ends.
+    var botWorking = false
+    /// "Rewind to here" and Undo, in the owner's 1:1 chat with a Bot (Mexerica, MEP-1851).
+    @ObservationIgnored private(set) lazy var rewinder = Rewinder(
+        chat: true,
+        lastMessageId: { [weak self] in self?.posts.last?.id },
+        working: { [weak self] in self.map { $0.botWorking || !$0.sending.isEmpty } ?? true },
+        send: { [token, teamId, channelId] in try await RewindAPI.send($0, token: token, teamId: teamId, sessionId: channelId) },
+        reread: { [weak self] in await self?.refresh(force: true) })
 
     private let token: String
     private(set) var revision: AgentConversationDetail.ChannelRevision?
@@ -75,6 +87,7 @@ final class ChannelSession {
         self.title = title
         questions = OpenQuestions(token: token, teamId: teamId)
         reactions = MessageReactions(token: token, teamId: teamId, sessionId: channelId)
+        turnPauses = TurnPauses(client: .chat(token: token, teamId: teamId, chatId: channelId), inChat: true)
         // The chat opens on its last read, as a messaging app does; `refresh` reads it again.
         if let detail = NuphosAPI.cachedConversationDetail(token: token, sessionId: channelId) {
             let agents = LaunchCache.chat(Self.agentsName(channelId), token: token)
@@ -98,6 +111,7 @@ final class ChannelSession {
     /// does and polls only while that stream is down. Its questions are polled either way.
     func poll() async {
         reads = 0
+        Task { await turnPauses.read() }
         let (wakes, wake) = AsyncStream.makeStream(of: Wake.self)
         let ticker = Task {
             while !Task.isCancelled {
@@ -116,12 +130,15 @@ final class ChannelSession {
             switch reason {
             case .up:
                 pushed = true
+                Task { await turnPauses.read() }
                 await refresh(force: true)
             case .down: pushed = false
             case .changed:
                 changePending = false
+                Task { await turnPauses.read() }
                 await refresh(force: true)
             case .tick:
+                Task { await turnPauses.read(olderThan: TurnPauses.chatLifetime) }
                 // A pushed chat's posts are read only when it changes; who is here, and its links, still are.
                 await refresh(probe: !pushed)
                 await refreshQuestions()
@@ -239,6 +256,7 @@ final class ChannelSession {
         sending = ChannelPost.stillSending(stored: stored, sending: sending)
         sendingUploads = sendingUploads.filter { id, _ in sending.contains { $0.id == id } }
         events = detail.timelineEvents
+        rewinder.follow(detail)
         agents = listed
         // A teammate's Bot is in none of this viewer's lists: its face comes from the chat.
         for agent in listed { BotFaces.shared.learn(agent.sessionId, avatar: agent.avatar, background: agent.avatarBackground) }
@@ -481,7 +499,7 @@ final class ChannelSession {
 
     private func deliver(id: String, text: String, reply: ChannelReply?, upload: SendingUpload?,
                          check: (() throws -> Void)? = nil) async throws {
-        var body: [String: JSONValue] = ["text": .string(text), "id": .string(id)]
+        var body: [String: JSONValue] = ["text": .string(text), "id": .string(id), "clientCapabilities": .object(["turnPause": .bool(true)])]
         if let replyId = reply?.id { body["replyTo"] = .string(replyId) }
         if let upload {
             let group = try await SubmissionAdmission.prepare(check: check) {

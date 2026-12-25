@@ -24,11 +24,11 @@ export const MODE_COPY: Record<SessionMode, { label: SkyKey; line: SkyKey }> = {
 /** What is said, once per Mac and per mode, before a mode that acts is first turned on. */
 export const MODE_QUESTION: Record<ExecutionMode, { text: SkyKey; accept: SkyKey }> = {
   background: {
-    text: 'In Background mode Skyberga acts in the window you chose, without moving your mouse or taking your keyboard. You can keep working elsewhere, and stop everything with Esc twice.',
+    text: 'In Background mode Skyberga acts in the window you chose, without moving your mouse or taking your keyboard. You can keep working elsewhere. Esc twice pauses. Stop ends it.',
     accept: 'Turn Background on',
   },
   act: {
-    text: 'In Act mode Skyberga moves the mouse and types for you. You take over by moving the mouse, and stop everything with Esc twice.',
+    text: 'In Act mode Skyberga moves the mouse and types for you. Moving your mouse does not stop it. Esc twice pauses. Stop ends it.',
     accept: 'Turn Act on',
   },
 }

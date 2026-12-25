@@ -15,6 +15,8 @@ class ProjectsState(private val source: ProjectsSource) {
     var projects by mutableStateOf<List<ServerProject>>(emptyList())
         private set
     var listOpen by mutableStateOf(false)
+    /** The list with its order and pins being changed. */
+    var arranging by mutableStateOf(false)
     var opened by mutableStateOf<ServerProject?>(null)
     /** The project being edited; a blank draft with no project is a new one. */
     var editing by mutableStateOf<ServerProject?>(null)
@@ -29,6 +31,11 @@ class ProjectsState(private val source: ProjectsSource) {
     suspend fun load() {
         supported = source.supported()
         projects = if (supported) runCatching { source.list() }.getOrElse { if (it is CancellationException) throw it; projects } else emptyList()
+    }
+
+    fun arrange() {
+        arranging = true
+        listOpen = true
     }
 
     fun named(id: String?) = projects.firstOrNull { it.id == id }

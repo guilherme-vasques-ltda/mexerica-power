@@ -27,6 +27,24 @@ export const triggerQuery = (teamId: string, id: string) =>
     refetchOnMount: 'always' as const,
   })
 
+export const triggerItemsQuery = (teamId: string, id: string) =>
+  queryOptions({
+    queryKey: queryKeys.triggerItems(teamId, id),
+    queryFn: () => api.agentTriggerItems(id, teamId),
+    refetchOnMount: 'always' as const,
+  })
+
+export function useItemAgain(teamId: string, triggerId: string) {
+  const client = useQueryClient()
+
+  return useMutation({
+    mutationFn: ({ itemId, again }: { itemId: string; again: boolean }) =>
+      api.agentTriggerItemAgain(triggerId, itemId, again, teamId),
+    onSuccess: (items) => client.setQueryData(queryKeys.triggerItems(teamId, triggerId), items),
+    onError: (error) => toast.apiError(t('Could not update the item'), error),
+  })
+}
+
 export function useCreateTrigger(teamId: string) {
   const client = useQueryClient()
 
@@ -60,6 +78,10 @@ export function useUpdateTrigger(teamId: string) {
             timeZone: updated.timeZone,
             expiresAt: updated.expiresAt,
             timeoutSeconds: updated.timeoutSeconds,
+            stopPoints: updated.stopPoints,
+            itemJobs: updated.itemJobs,
+            notifyMode: updated.notifyMode,
+            newsRuns: updated.newsRuns,
             scheduledGate: updated.scheduledGate,
             updatedAt: updated.updatedAt,
             enabled,

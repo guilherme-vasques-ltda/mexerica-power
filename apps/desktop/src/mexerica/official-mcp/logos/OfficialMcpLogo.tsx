@@ -1,4 +1,6 @@
 // Each card's mark, from the provider's own site; where each one came from is in ORIGEM.md.
+import bling from './bling.png?url'
+import clerk from './clerk.png?url'
 import conty from './conty.png?url'
 import dinzo from './dinzo.png?url'
 import helium10 from './helium10.png?url'
@@ -6,6 +8,7 @@ import higgsfield from './higgsfield.png?url'
 import himetrica from './himetrica.png?url'
 import junglescout from './junglescout.svg?url'
 import keepa from './keepa.png?url'
+import monid from './monid.png?url'
 import otto from './otto.png?url'
 import rankagents from './rankagents.png?url'
 import titanos from './titanos.png?url'
@@ -25,6 +28,9 @@ const LOGOS: Record<OfficialMcpId, string> = {
   dinzo,
   keepa,
   rankagents,
+  bling,
+  monid,
+  clerk,
 }
 
 /** Black marks on white: drawn light on the dark theme. */

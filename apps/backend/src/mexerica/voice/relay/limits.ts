@@ -2,6 +2,8 @@ import { randomUUID } from 'node:crypto'
 
 import { AppError } from '@/lib/errors'
 
+import { RELAY_RATE } from './protocol'
+
 import type { VoiceProvider } from '../capabilities'
 import type { Delivery } from '../voice-tuning'
 import type { AppMessage } from './protocol'
@@ -26,6 +28,12 @@ export type CallTicket = {
   bot?: true
   botSettingsRevision?: string
   delivery?: Delivery
+  /** The app shows what waits: what waited before the call is asked too, and buttons answer it. */
+  cards?: true
+  /** A call from the car: an approval takes a tap (car.ts). */
+  car?: true
+  /** Who the voice speaks as, looked up since the call was asked for. */
+  who?: Promise<string[]>
 }
 
 type Place = CallTicket & { connected: boolean; expiresAt: number }
@@ -73,6 +81,13 @@ export class RelaySlots {
     return ticket
   }
 
+  /** Keeps what the call will need, on its way while the app connects. */
+  prepare(id: string, who: Promise<string[]>) {
+    const place = this.places.get(id)
+
+    if (place) place.who = who
+  }
+
   release(id: string) {
     this.places.delete(id)
   }
@@ -92,12 +107,51 @@ export class RelaySlots {
   }
 }
 
-const PER_SECOND: Partial<Record<AppMessage['type'], number>> = { mute: 5, played: 10 }
+/** An app may send up to 1.5x real time; the excess is dropped, with 1 s of slack. */
+const IN_RATE = RELAY_RATE * 2 * 1.5
+/** Audio frames an app may send a second: 1.5x real time in 20 ms frames, the smallest in use. */
+const IN_FRAMES = 75
+
+/** How much microphone audio an app may send. */
+export class MicRate {
+  private bytes = IN_RATE
+  private frames = IN_FRAMES
+
+  constructor(private refilled: number) {}
+
+  refill(now: number) {
+    const seconds = (now - this.refilled) / 1000
+
+    this.bytes = Math.min(IN_RATE, this.bytes + seconds * IN_RATE)
+    this.frames = Math.min(IN_FRAMES, this.frames + seconds * IN_FRAMES)
+    this.refilled = now
+  }
+
+  /** Whether this frame fits. */
+  take(bytes: number) {
+    if (this.bytes < bytes || this.frames < 1) return false
+    this.bytes -= bytes
+    this.frames -= 1
+
+    return true
+  }
+}
+
+const PER_SECOND: Partial<Record<AppMessage['type'], number>> = {
+  mute: 5,
+  pace: 2,
+  answer: 2,
+  played: 10,
+}
 /**
- * Played reports a network held back may arrive together: past the limit they are dropped, and
- * only past this many in a second do they end the call.
+ * Played reports a network held back may arrive together, and a person may tap a pace again and
+ * again: past the limit they are dropped, and only past this many in a second do they end the call.
  */
-const DROPPED_PER_SECOND: Partial<Record<AppMessage['type'], number>> = { played: 50 }
+const DROPPED_PER_SECOND: Partial<Record<AppMessage['type'], number>> = {
+  pace: 10,
+  answer: 10,
+  played: 50,
+}
 
 /** How many of each control message an app may send in any second, and what happens past it. */
 export class MessageRate {

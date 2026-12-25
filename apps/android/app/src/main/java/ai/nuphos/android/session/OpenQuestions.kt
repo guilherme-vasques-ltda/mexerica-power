@@ -200,7 +200,12 @@ class OpenQuestions(private val source: Source, private val clock: () -> Instant
     fun answer(question: BotQuestion, body: JsonValue, scope: CoroutineScope, inInbox: Boolean = false) {
         answered = answered + question.id
         failures = failures - question.id
-        val sent = if (inInbox && body is JsonValue.Obj) JsonValue.Obj(body.value + ("answeredIn" to JsonValue.Str("inbox"))) else body
+        val extra = buildMap<String, JsonValue> {
+            if (inInbox) put("answeredIn", JsonValue.Str("inbox"))
+            // Mexerica: the wording the card showed, so one changed meanwhile refuses this (MEP-1782).
+            question.request.revision?.let { put("revision", JsonValue.Number(it.toDouble())) }
+        }
+        val sent = if (body is JsonValue.Obj && extra.isNotEmpty()) JsonValue.Obj(body.value + extra) else body
         scope.launch {
             try {
                 source.answer(question.sessionId, question.request.id, sent)

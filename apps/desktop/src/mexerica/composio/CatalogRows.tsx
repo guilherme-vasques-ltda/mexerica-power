@@ -1,5 +1,6 @@
-import { useVirtualizer } from '@tanstack/react-virtual'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+
+import { scrollParent, useVirtualRows } from '../virtual-rows/useVirtualRows'
 
 import type { BrowseCard } from './browse-card'
 import type { CategoryPick } from './catalog-pick'
@@ -23,21 +24,13 @@ type Row =
 /** The narrowest a card gets: four fit the modal's usual width, more on a wider one. */
 const CARD_MIN = 150
 const GAP = 8
-const CARD_HEIGHT = 74
+const CARD_HEIGHT = 58
 const TITLE_HEIGHT = 40
 /** Below this many rows every row is drawn; above it, only the ones in view. */
 const VIRTUAL_FROM = 40
 
 function columnsFor(width: number) {
   return Math.max(1, Math.floor((width + GAP) / (CARD_MIN + GAP)))
-}
-
-function scrollParent(node: HTMLElement | null): HTMLElement | null {
-  for (let at = node?.parentElement ?? null; at; at = at.parentElement) {
-    if (/(auto|scroll)/u.test(getComputedStyle(at).overflowY)) return at
-  }
-
-  return null
 }
 
 function rowsOf(blocks: readonly CatalogBlock[], columns: number): Row[] {
@@ -131,28 +124,10 @@ function Sentinel({ onNear }: { onNear: () => void }) {
 
 function VirtualRows({ rows, columns }: { rows: Row[]; columns: number }) {
   const list = useRef<HTMLDivElement>(null)
-  const [scroller, setScroller] = useState<HTMLElement | null>(null)
-  const [margin, setMargin] = useState(0)
-
-  useLayoutEffect(() => {
-    const parent = scrollParent(list.current)
-
-    setScroller(parent)
-    if (parent && list.current) {
-      setMargin(
-        list.current.getBoundingClientRect().top -
-          parent.getBoundingClientRect().top +
-          parent.scrollTop,
-      )
-    }
-  }, [])
-  const virtualizer = useVirtualizer({
+  const { virtualizer, margin } = useVirtualRows(list, {
     count: rows.length,
     getItemKey: (index) => rows[index].key,
-    getScrollElement: () => scroller,
     estimateSize: (index) => (rows[index].kind === 'title' ? TITLE_HEIGHT : CARD_HEIGHT + GAP),
-    scrollMargin: margin,
-    overscan: 6,
   })
 
   return (

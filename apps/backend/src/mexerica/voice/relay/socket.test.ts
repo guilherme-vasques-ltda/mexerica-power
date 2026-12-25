@@ -10,17 +10,10 @@ import { endLiveCallsOf } from '../live-calls'
 import { createMexericaVoiceRoutes } from '../routes'
 import { GEMINI_BOT_VERSION, GEMINI_TERMS_VERSION } from './protocol'
 import { RelaySlots } from './limits'
-import {
-  fakeLiveSocket,
-  geminiLiveSays,
-  gptLiveEcho,
-  memoryBergaDrive,
-  memoryDeps,
-} from '../test-doubles'
+import { fakeLiveSocket, geminiLiveSays, gptLiveEcho, memoryDeps } from '../test-doubles'
 
 import { sameTeam } from './requests'
 
-import type { BergaDriveStore } from './berga-drive'
 import type { ChatBridge } from './chat'
 import type { GeminiBotChoice } from './gemini-bot'
 import type { RelayDeps } from './socket'
@@ -53,13 +46,6 @@ const on: MexericaVoiceSettings = {
   maxCalls: 20,
   maxCallsPerPerson: 1,
 }
-/** Acting by voice, on for this person in the team the tests call from. */
-const acts: MexericaVoiceSettings = {
-  ...on,
-  berga: true,
-  bergaActs: true,
-  bergaActsFor: [`team-1:${person}`],
-}
 const KEY = 'fixture-key-0123456789abcdefghij'
 const servers: { stop: (force?: boolean) => unknown }[] = []
 
@@ -82,7 +68,6 @@ function harness(
     chat?: RelayDeps['chat']
     upstream?: VoiceRouteDeps['upstream']
     relay?: Partial<RelayDeps>
-    drive?: BergaDriveStore
   } = {},
 ) {
   const provider = fakeLiveSocket(answers)
@@ -145,6 +130,12 @@ function harness(
       return Promise.resolve()
     },
     slots,
+    persona: () =>
+      Promise.resolve({
+        name: 'Financeiro',
+        role: 'Cuida das contas',
+        connections: ['Notion', 'Linear'],
+      }),
     ...(extra.chat ? { chat: extra.chat } : {}),
     ...extra.relay,
   }
@@ -155,7 +146,7 @@ function harness(
       deletionPending: () => Promise.resolve(state.deleting),
       ...(extra.upstream ? { upstream: extra.upstream } : {}),
     }),
-    { relay, ...(extra.drive ? { drive: extra.drive } : {}) },
+    { relay },
   )
   const app = createMexericaVoiceRoutes(settings, deps).onError(errorHandler)
   const saveKey = (userId = person, provider: 'openai' | 'google' = 'openai') =>
@@ -268,71 +259,8 @@ describe('relay routes', () => {
     expect(rest).toEqual(before)
   })
 
-  test('what the Berga may do by voice is announced apart, only with both switches on', async () => {
-    const relay = async (settings: MexericaVoiceSettings) => {
-      const h = harness(settings)
-
-      await h.saveKey()
-
-      return (
-        (await (await h.send('GET', '/capabilities?teamId=team-1')).json()) as {
-          voice: { relay: object }
-        }
-      ).voice.relay
-    }
-    const reads = await relay({ ...on, berga: true })
-
-    expect(reads).not.toHaveProperty('bergaActs')
-    expect(await relay({ ...on, berga: false, bergaActs: true })).not.toHaveProperty('bergaActs')
-    expect(await relay({ ...on, berga: false, bergaActs: true })).not.toHaveProperty('berga')
-    // Narrowed to nobody, or asked outside the team it is narrowed to, it is not announced either.
-    expect(await relay({ ...acts, bergaActsFor: [] })).toEqual(reads)
-    expect(await relay({ ...acts, bergaActsFor: [`team-2:${person}`] })).toEqual(reads)
-    // With no list, as it ships, it is announced to everyone.
-    expect(await relay({ ...on, berga: true, bergaActs: true })).toHaveProperty('bergaActs', 1)
-    const { bergaActs, ...rest } = (await relay(acts)) as { bergaActs?: number }
-
-    expect(bergaActs).toBe(1)
-    expect(rest).toEqual(reads)
-  })
-
-  test('a call to the Berga takes the permission given before it as it opens, and it ends with the call, hung up or dropped', async () => {
-    for (const leave of ['hangup', 'dropped'] as const) {
-      const drive = memoryBergaDrive()
-      const h = harness(acts, undefined, undefined, {
-        drive,
-        relay: {
-          conversation: () => Promise.resolve('team-1'),
-          isBerga: () => Promise.resolve(true),
-        },
-      })
-
-      drive.kept.set(person, {
-        version: 1,
-        teamId: 'team-1',
-        bots: [],
-        actions: ['task'],
-        grantedAt: new Date(),
-        expiresAt: new Date(Date.now() + 15 * 60_000),
-      })
-      await h.saveKey()
-      const { id } = await h.openCall()
-
-      // Asking for the call takes nothing: only the call that really opens does.
-      expect(drive.kept.get(person)?.callId).toBeUndefined()
-      const { socket, got } = connect(h.serve().port ?? 0, id)
-
-      await until(() => got.texts.some((text) => text.type === 'ready'))
-      expect(drive.kept.get(person)?.callId).toBe(id)
-      if (leave === 'hangup') socket.send('{"type":"hangup"}')
-      else socket.close()
-      await until(() => h.logs.length === 1)
-      await until(() => !drive.kept.has(person))
-    }
-  })
-
   test('a place hung up on as soon as the app connects is free for the next call at once', async () => {
-    const h = harness(acts, undefined, undefined, {
+    const h = harness(on, undefined, undefined, {
       relay: { conversation: () => Promise.resolve('team-1') },
     })
 
@@ -346,39 +274,75 @@ describe('relay routes', () => {
     await expect(h.openCall()).resolves.toHaveProperty('id')
   })
 
-  test('a call to a Bot, or with the switch off, leaves the permission as it was', async () => {
-    for (const [settings, berga] of [
-      [acts, false],
-      [{ ...acts, bergaActs: false }, true],
-      [{ ...acts, bergaActsFor: [`team-2:${person}`] }, true],
+  test('a call that shows what waits says so, and only that one takes its buttons', async () => {
+    const h = harness()
+    const open = async (body: object) => {
+      const res = await h.send('POST', '/relay/calls', { sessionId: 'conv-1', ...body })
+
+      return ((await res.json()) as { call: { id: string; cards?: number } }).call
+    }
+
+    await h.saveKey()
+    await h.saveKey(person, 'google')
+    const port = h.serve().port ?? 0
+    const end = async (id: string, message: string) => {
+      const { socket, got } = connect(port, id)
+
+      await until(() => got.texts.some(({ type }) => type === 'ready'))
+      socket.send(message)
+
+      return { socket, got }
+    }
+    const answer = '{"type":"answer","card":"card-1","allow":true}'
+    const plain = await open({ provider: 'openai' })
+    const refused = await end(plain.id, answer)
+
+    expect(plain).not.toHaveProperty('cards')
+    await until(() => h.logs.length === 1)
+    expect(refused.got.texts.at(-1)).toEqual({ type: 'ended', reason: 'protocol' })
+
+    const shown = await open({ provider: 'openai', cards: true })
+    const taken = await end(shown.id, answer)
+
+    expect(shown.cards).toBe(1)
+    taken.socket.send('{"type":"hangup"}')
+    await until(() => h.logs.length === 2)
+    expect(h.logs[1]).toMatchObject({ reason: 'hangup' })
+    // A Gemini call that does not reach the Bot has nothing to show.
+    expect(await open({ provider: 'google', cards: true })).not.toHaveProperty('cards')
+  })
+
+  test('a call from the car tells the voice that an approval takes a tap, and any other call does not', async () => {
+    const h = harness()
+
+    await h.saveKey()
+    const port = h.serve().port ?? 0
+
+    // An app before `car` says `cards` alone, which only the car's screen asks for.
+    for (const [body, inCar] of [
+      [{}, false],
+      [{ car: 'yes' }, false],
+      [{ car: true }, true],
+      [{ cards: true }, true],
+      [{ car: true, cards: true }, true],
     ] as const) {
-      const drive = memoryBergaDrive()
-      const h = harness(settings, undefined, undefined, {
-        drive,
-        relay: {
-          conversation: () => Promise.resolve('team-1'),
-          isBerga: () => Promise.resolve(berga),
-        },
+      const calls = h.logs.length
+      const sessions = h.provider.opened.sent.length
+      const res = await h.send('POST', '/relay/calls', {
+        sessionId: 'conv-1',
+        provider: 'openai',
+        ...body,
       })
-      const given = {
-        version: 1,
-        teamId: 'team-1',
-        bots: [],
-        actions: ['task' as const],
-        grantedAt: new Date(),
-        expiresAt: new Date(Date.now() + 15 * 60_000),
-      }
+      const { call } = (await res.json()) as { call: { id: string } }
+      const { socket, got } = connect(port, call.id)
 
-      drive.kept.set(person, { ...given })
-      await h.saveKey()
-      const { id } = await h.openCall()
-      const { socket, got } = connect(h.serve().port ?? 0, id)
+      await until(() => got.texts.some(({ type }) => type === 'ready'))
+      const prompt = JSON.stringify(h.provider.opened.sent.slice(sessions))
 
-      await until(() => got.texts.some((text) => text.type === 'ready'))
-      expect(drive.kept.get(person)).toEqual(given)
+      expect(prompt).toContain('Financeiro')
+      expect(prompt.includes('This call is in the car')).toBe(inCar)
       socket.send('{"type":"hangup"}')
-      await until(() => h.logs.length === 1)
-      expect(drive.kept.get(person)).toEqual(given)
+      await until(() => h.logs.length === calls + 1)
     }
   })
 
@@ -434,6 +398,8 @@ describe('relay routes', () => {
         audio: ['pcm16-24k'],
         silenceChoices: [30, 60, 120, 300],
         geminiTerms: GEMINI_TERMS_VERSION,
+        // An app opens what waits from the car only where this is announced.
+        cards: 1,
       },
     })
     expect((await read({ ...on, silenceMaxSeconds: 60 })).relay).toMatchObject({
@@ -550,6 +516,41 @@ describe('relay routes', () => {
     expect((await h.openCall()).res.status).toBe(200)
   })
 
+  test('who the Bot is starts being read when the call is asked for, and the log says how long the opening took', async () => {
+    let asked = 0
+    const h = harness(on, undefined, gptLiveEcho, {
+      chat: () => ({
+        working: () => Promise.resolve(false),
+        asks: () => Promise.resolve([]),
+        answer: () => Promise.resolve('changed'),
+        news: () => Promise.resolve(null),
+        send: () => Promise.resolve({ id: 'msg-1' }),
+        reply: () => Promise.resolve(null),
+      }),
+      relay: {
+        persona: () => {
+          asked++
+
+          return Promise.resolve({ name: 'Financeiro', role: '', connections: [] })
+        },
+      },
+    })
+
+    await h.saveKey()
+    const { id } = await h.openCall()
+
+    expect(asked).toBe(1)
+    const { socket, got } = connect(h.serve().port ?? 0, id)
+
+    await until(() => got.texts.some((text) => text.type === 'ready'))
+    expect(asked).toBe(1)
+    expect(JSON.stringify(h.provider.opened.sent[0])).toContain('Financeiro')
+    socket.send('{"type":"hangup"}')
+    await got.closed
+    await until(() => h.logs.length === 1)
+    expect(h.logs[0]).toMatchObject({ openMs: expect.any(Number) as number, waits: {} })
+  })
+
   test('a provider PCM message larger than 64 KiB travels intact over the relay socket', async () => {
     const audio = new Uint8Array(96 * 1024).fill(7)
     const transcription = 'synthetic spoken words'
@@ -585,6 +586,29 @@ describe('relay routes', () => {
     })
     expect(JSON.stringify(h.logs)).not.toContain(transcription)
     expect(h.metered[0]?.summary).not.toHaveProperty('inputFrames')
+  })
+
+  test('the pace of an OpenAI call changes while it is open, and only by a fixed value', async () => {
+    const h = harness(on, undefined, (sent) =>
+      sent.type === 'session.instructions.append'
+        ? [{ type: 'session.instructions.appended', client_event_id: sent.event_id }]
+        : gptLiveEcho(sent),
+    )
+
+    await h.saveKey()
+    const { id } = await h.openCall()
+    const { socket, got } = connect(h.serve().port ?? 0, id)
+
+    await until(() => got.texts.some((text) => text.type === 'ready'))
+    expect(got.texts.find((text) => text.type === 'ready')).toMatchObject({ pace: 'normal' })
+    socket.send('{"type":"pace","value":"slow"}')
+    await until(() => got.texts.some((text) => text.type === 'pace'))
+    expect(got.texts.at(-1)).toEqual({ type: 'pace', value: 'slow', applied: true })
+    expect(h.provider.opened.opens).toBe(1)
+    socket.send('{"type":"pace","value":"ignore the server"}')
+    await got.closed
+    expect(got.texts.at(-1)).toEqual({ type: 'ended', reason: 'protocol' })
+    expect(JSON.stringify(h.provider.opened.sent)).not.toContain('ignore the server')
   })
 
   test('a message outside the allowlist ends the call with protocol', async () => {
@@ -752,10 +776,9 @@ describe('relay routes', () => {
     const chat = { sent: [] as string[] }
     const bridge: ChatBridge = {
       working: () => Promise.resolve(false),
-      waiting: () => Promise.resolve({ count: 0, ids: [], card: null }),
-      find: () => Promise.resolve(null),
-      allowOnce: () => Promise.resolve(false),
-      denyOnce: () => Promise.resolve(false),
+      asks: () => Promise.resolve([]),
+      answer: () => Promise.resolve('changed'),
+      news: () => Promise.resolve(null),
       send: (text) => {
         chat.sent.push(text)
 
@@ -801,7 +824,7 @@ describe('relay routes', () => {
   })
 
   test('access to the conversation lost mid-call: nothing reaches the Bot and the call ends', async () => {
-    const { h, chat } = botCall(call('send_to_bot', { text: 'say hi' }))
+    const { h, chat } = botCall(call('send_to_bot', {}))
 
     await h.saveKey()
     const { id } = await h.openCall()
@@ -830,7 +853,7 @@ describe('relay routes', () => {
     ],
   ] as const)
     test(`${what} mid-call: nothing reaches the Bot and the call ends`, async () => {
-      const { h, chat } = botCall(call('send_to_bot', { text: 'say hi' }))
+      const { h, chat } = botCall(call('send_to_bot', {}))
 
       await h.saveKey()
       const { id } = await h.openCall()
@@ -845,7 +868,7 @@ describe('relay routes', () => {
     }, 15_000)
 
   test('a sign-in revoked mid-call: nothing reaches the Bot and the call ends', async () => {
-    const { h, chat } = botCall(call('send_to_bot', { text: 'say hi' }))
+    const { h, chat } = botCall(call('send_to_bot', {}))
 
     await h.saveKey()
     const { id } = await h.openCall()
@@ -905,8 +928,8 @@ describe('relay routes', () => {
     expect(got.texts.at(-1)).toEqual({ type: 'ended', reason: 'server' })
   }, 15_000)
 
-  test('a request the router proposes goes to the Bot once, as proposed', async () => {
-    const { h, chat, toProvider } = botCall(call('send_to_bot', { text: 'say hi' }))
+  test('a request the router proposes goes to the Bot once, in the person’s words', async () => {
+    const { h, chat, toProvider } = botCall(call('send_to_bot', {}))
 
     await h.saveKey()
     const { id } = await h.openCall()
@@ -915,12 +938,12 @@ describe('relay routes', () => {
     await until(() => got.texts.some((text) => text.type === 'ready'))
     socket.send(new Uint8Array(1920))
     await until(() => toProvider().includes('with the Bot'), 800)
-    expect(chat.sent).toEqual(['say hi'])
+    expect(chat.sent).toEqual(['o que o Bot disse?'])
     socket.close()
   }, 15_000)
 
   test('removed from the team mid-call: the call ends and nothing more goes to the Bot', async () => {
-    const { h, chat, toProvider } = botCall(call('send_to_bot', { text: 'say hi' }))
+    const { h, chat, toProvider } = botCall(call('send_to_bot', {}))
 
     await h.saveKey()
     const { id } = await h.openCall()
@@ -933,7 +956,7 @@ describe('relay routes', () => {
     socket.send(new Uint8Array(1920))
     await got.closed
     expect(got.texts.at(-1)).toEqual({ type: 'ended', reason: 'consent' })
-    expect(chat.sent).toEqual(['say hi'])
+    expect(chat.sent).toEqual(['o que o Bot disse?'])
   }, 15_000)
 
   test("a Gemini call is refused with its own code until the person accepted Google's terms", async () => {
@@ -1071,29 +1094,18 @@ describe('a call continues the conversation with the same Bot', () => {
     }
     const bridge = (sessionId: string): ChatBridge => ({
       working: () => Promise.resolve(false),
-      waiting: () => {
-        const ids = (waits[sessionId] ?? []).map((wait) => wait.waitId)
-        const [waitId] = ids
-
-        return Promise.resolve({
-          count: ids.length,
-          ids,
-          card:
-            ids.length === 1 && waitId
-              ? {
-                  waitId,
-                  toolCallId: `call-${waitId}`,
-                  approvalId: `approval-${waitId}`,
-                  tool: 'Bash',
-                  title: 'apagar anotações',
-                  input: { command: 'rm notes' },
-                }
-              : null,
-        })
-      },
-      find: () => Promise.resolve(null),
-      allowOnce: (waitId) => Promise.resolve(settle(sessionId, waitId, true)),
-      denyOnce: (waitId) => Promise.resolve(settle(sessionId, waitId, false)),
+      asks: () =>
+        Promise.resolve(
+          (waits[sessionId] ?? []).map(({ waitId }) => ({
+            id: waitId,
+            key: waitId,
+            kind: 'yesno' as const,
+            title: 'apagar anotações',
+          })),
+        ),
+      answer: (key, { verdict }) =>
+        Promise.resolve(settle(sessionId, key, verdict === 'yes') ? 'taken' : 'changed'),
+      news: () => Promise.resolve(null),
       send: (text) =>
         Promise.resolve({ id: `sent-${++ids}`, done: turn(sessionId, text, 'voice') }),
       reply: (runId) =>
@@ -1104,13 +1116,25 @@ describe('a call continues the conversation with the same Bot', () => {
   }
 
   /** The person says each of `words` on one app frame; the provider repeats every event once. */
-  function liveCall(w: ReturnType<typeof world>, words: string[], firstResponse?: () => Response) {
+  function liveCall(
+    w: ReturnType<typeof world>,
+    words: string[],
+    firstResponse?: () => Response,
+    /** What the voice says once it is given a card to read. */
+    reads?: string,
+  ) {
     let frames = 0
     const routed: string[] = []
     const h = harness(
       on,
       undefined,
       (event) => {
+        if (reads && String(event.content).includes('Approval card'))
+          return [
+            { type: 'session.commentary.appended', client_event_id: event.event_id },
+            { type: 'session.output_audio.delta', delta: Buffer.alloc(960, 7).toString('base64') },
+            { type: 'session.output_transcript.delta', delta: reads },
+          ]
         if (event.type !== 'session.input_audio.append') return gptLiveEcho(event)
         const said = words[frames++]
 
@@ -1137,10 +1161,10 @@ describe('a call continues the conversation with the same Bot', () => {
             input: { role: string; content: string }[]
           }
           const said = body.input.findLast((item) => item.role === 'user')?.content ?? ''
-          /** A router that takes any yes as an answer to the card: the server must still refuse. */
           const yes = /^sim\b/iu.test(said)
 
-          routed.push(said)
+          // Asked again with reasoning when the quick answer sent nothing.
+          if (routed.at(-1) !== said) routed.push(said)
           if (firstResponse && routed.length === 1) return Promise.resolve(firstResponse())
 
           return Promise.resolve(
@@ -1157,7 +1181,7 @@ describe('a call continues the conversation with the same Bot', () => {
                 {
                   type: 'function_call',
                   name: yes ? 'answer_approval' : 'send_to_bot',
-                  arguments: JSON.stringify(yes ? { card: 'card-1' } : { text: said }),
+                  arguments: JSON.stringify(yes ? { card: 'card-1', answer: 'yes' } : {}),
                   call_id: `call-${String(routed.length)}`,
                   status: 'completed',
                 },
@@ -1206,6 +1230,9 @@ describe('a call continues the conversation with the same Bot', () => {
     const start = c.h.provider.opened.sent.find((sent) => sent.type === 'session.start')
 
     expect(JSON.stringify(start)).toContain("the voice of the person's Bot")
+    expect(JSON.stringify(start)).toContain('Financeiro')
+    expect(JSON.stringify(start)).toContain('Cuida das contas')
+    expect(JSON.stringify(start)).toContain('Notion, Linear')
     expect(JSON.stringify(start)).not.toContain('PX-4471')
     app.socket.send(new Uint8Array(1920))
     await until(() => c.notes().some((note) => note.includes('O código do pedido é PX-4471.')))
@@ -1259,7 +1286,7 @@ describe('a call continues the conversation with the same Bot', () => {
             {
               type: 'function_call',
               name: 'answer_approval',
-              arguments: '{"card":"card-1"}',
+              arguments: '{"card":"card-1","answer":"yes"}',
               call_id: 'call_fixture',
               status: 'completed',
             },
@@ -1278,6 +1305,8 @@ describe('a call continues the conversation with the same Bot', () => {
 
       app.socket.send(new Uint8Array(1920))
       await until(() => c.routed.length === 1)
+      // The router is asked before the words settle; the next request starts after they did.
+      await Bun.sleep(700)
       app.socket.send(new Uint8Array(1920))
       await until(() => c.notes().some((note) => note.includes('Não há pedido nesta conversa.')))
       expect(c.routed).toEqual([said, next])
@@ -1290,33 +1319,39 @@ describe('a call continues the conversation with the same Bot', () => {
     20_000,
   )
 
-  test('a tool that needs approval waits in the app: a spoken yes allows nothing, and the refusal is told', async () => {
+  test('a tool that needs approval is asked aloud, and a spoken yes to what was read runs it once', async () => {
     const w = world()
 
     w.notes.push('pedido PX-4471')
-    const c = liveCall(w, ['apaga as anotações', 'sim'])
+    const c = liveCall(w, ['apaga as anotações', 'sim'], undefined, 'O Bot quer apagar anotações.')
 
     await c.h.saveKey()
     const app = await c.open('conv-1')
+    const played = (count: number) => {
+      const last = app.got.texts.findLast((text) => text.type === 'audio')
+
+      if (last && app.got.texts.filter((text) => text.type === 'audio').length >= count)
+        app.socket.send(JSON.stringify({ type: 'played', seq: last.seq, ms: 1 }))
+    }
 
     app.socket.send(new Uint8Array(1920))
     await until(() => app.got.texts.some((text) => text.type === 'card'), 600)
     expect(app.got.texts.find((text) => text.type === 'card')).toMatchObject({
-      canAllowByVoice: false,
+      canAllowByVoice: true,
     })
-    expect(c.toProvider()).not.toContain('apagar anotações')
-    expect(c.toProvider()).not.toContain('rm notes')
+    await until(() => c.toProvider().includes('the Bot wants to: apagar anotações'), 600)
+    await until(() => app.got.texts.some((text) => text.type === 'audio'), 600)
+    await Bun.sleep(1_000)
+    played(1)
+    await Bun.sleep(100)
     app.socket.send(new Uint8Array(1920))
-    await until(() => c.notes().some((note) => note.includes('Voice did not allow it')), 600)
-    expect(c.routed).toEqual(['apaga as anotações', 'sim'])
-    expect(w.decisions).toEqual([])
-    expect(w.notes).toEqual(['pedido PX-4471'])
-    const [wait] = w.waits['conv-1'] ?? []
-
-    w.settle('conv-1', wait?.waitId ?? '', false)
-    await until(() => c.notes().some((note) => note.includes('Não apaguei')), 600)
-    expect(w.notes).toEqual(['pedido PX-4471'])
+    await until(() => w.decisions.length === 1, 900)
+    expect(w.decisions[0]).toStartWith('allowed')
+    expect(w.notes).toEqual([])
+    await until(() => c.notes().some((note) => note.includes('Apaguei as anotações.')), 600)
+    // The yes answered the card; it never became a message of its own.
     expect(w.chats['conv-1']?.filter((line) => line.by === 'voice')).toHaveLength(1)
+    expect(c.notes().join('\n')).not.toContain('in the app')
     await hangUp(app)
   }, 30_000)
 
@@ -1354,30 +1389,22 @@ describe('a Gemini call and the Bot', () => {
     answer = 'O código do pedido é PX-4471.',
     settings: MexericaVoiceSettings = released,
   ) {
-    const chat = { sent: [] as string[], replies: 0 }
+    const chat = { sent: [] as string[], answers: [] as string[], replies: 0 }
     let frames = 0
     const bridge: ChatBridge = {
       working: () => Promise.resolve(false),
-      waiting: () =>
+      asks: () =>
         Promise.resolve(
-          chat.sent.some((text) => text.includes('apaga'))
-            ? {
-                count: 1,
-                ids: ['wait-1'],
-                card: {
-                  waitId: 'wait-1',
-                  toolCallId: 'call-1',
-                  approvalId: 'approval-1',
-                  tool: 'Read',
-                  title: 'read',
-                  input: { file_path: 'notes.txt' },
-                },
-              }
-            : { count: 0, ids: [], card: null },
+          chat.sent.some((text) => text.includes('apaga')) && !chat.answers.length
+            ? [{ id: 'wait-1', key: 'wait-1', kind: 'yesno' as const, title: 'delete notes.txt' }]
+            : [],
         ),
-      find: () => Promise.resolve(null),
-      allowOnce: () => Promise.reject(new Error('voice must never allow a card on Gemini')),
-      denyOnce: () => Promise.reject(new Error('voice must never refuse a card on Gemini')),
+      answer: (_key, { verdict }) => {
+        chat.answers.push(verdict)
+
+        return Promise.resolve('taken')
+      },
+      news: () => Promise.resolve(null),
       send: (text) => {
         chat.sent.push(text)
 
@@ -1543,7 +1570,7 @@ describe('a Gemini call and the Bot', () => {
     app.socket.close()
   }, 20_000)
 
-  test('a card is only for the app: its title never goes out, and a bare yes neither allows it nor becomes a message', async () => {
+  test('a card is read to the person there too, and a yes before it was read is never a message', async () => {
     const c = geminiCall(['apaga o arquivo', 'sim'])
 
     c.h.botChoices.set(person, { version: GEMINI_BOT_VERSION, allowed: true })
@@ -1553,13 +1580,13 @@ describe('a Gemini call and the Bot', () => {
     app.socket.send(new Uint8Array(1920))
     await until(() => app.got.texts.some((text) => text.type === 'card'), 800)
     expect(app.got.texts.find((text) => text.type === 'card')).toMatchObject({
-      canAllowByVoice: false,
+      canAllowByVoice: true,
     })
-    expect(JSON.stringify(c.toGoogle())).toContain('a request the person must answer in the app')
-    expect(JSON.stringify(c.toGoogle())).not.toContain('notes.txt')
+    expect(JSON.stringify(c.toGoogle())).toContain('Approval card card-1: the Bot wants to: delete')
     app.socket.send(new Uint8Array(1920))
-    await until(() => JSON.stringify(c.toGoogle()).includes('Voice did not allow it'), 800)
+    await until(() => JSON.stringify(c.toGoogle()).includes('Approval card card-2'), 800)
     expect(c.chat.sent).toEqual(['apaga o arquivo'])
+    expect(c.chat.answers).toEqual([])
     app.socket.close()
   }, 30_000)
 

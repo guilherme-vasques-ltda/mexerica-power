@@ -2,7 +2,6 @@
 <resources>
     <string name="mexerica_home_my_agents">내 에이전트</string>
     <string name="mexerica_nav_agents">에이전트</string>
-    <string name="mexerica_nav_accounts">계정</string>
     <string name="mexerica_drawer_accounts">내 계정</string>
     <string name="mexerica_drawer_shortcuts">바로가기</string>
     <string name="mexerica_drawer_calendar">캘린더</string>

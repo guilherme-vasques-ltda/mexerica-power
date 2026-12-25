@@ -1,6 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 
-import { afterEach, beforeEach, expect, test } from 'bun:test'
+import { afterEach, beforeEach, expect, spyOn, test } from 'bun:test'
 import { createHash, generateKeyPairSync, sign } from 'node:crypto'
 
 import { Hono } from 'hono'
@@ -324,6 +324,7 @@ async function linkCallback(
     verified?: boolean
     language?: string
     provider?: 'google' | 'apple'
+    next?: string
   } = {},
 ) {
   const provider = options.provider ?? 'google'
@@ -342,6 +343,7 @@ async function linkCallback(
   }
   if (options.handle) url.searchParams.set('handle', options.handle)
   if (options.optIn) url.searchParams.set('confirm_link', '1')
+  if (options.next) url.searchParams.set('next', options.next)
   const start = await app.request(`${url.pathname}${url.search}`)
   const authorization = new URL(start.headers.get('location')!)
   const state = authorization.searchParams.get('state')!
@@ -502,11 +504,83 @@ test('confirming a link does not skip the account’s second factor', async () =
   const confirmation = await confirmLink(pending.cookie, pending.code)
 
   expect(confirmation.status).toBe(401)
+  expect(await confirmation.text()).toContain('name="linked" value="1"')
   expect(
     confirmation.headers.getSetCookie().some((item) => item.startsWith('__Host-nuphos-social=')),
   ).toBe(false)
   expect(docs.get('user_sessions') ?? []).toHaveLength(0)
   expect((await signInSocial('google', { sub: 'new-provider-subject' })).user.id).toBe(user.id)
+})
+
+test('a browser sign-in on an account with two factors asks for the second one', async () => {
+  await signInSocial('google', {
+    sub: 'new-provider-subject',
+    email: linkEmail,
+    email_verified: true,
+  })
+  const account = docs.get('users')?.[0]
+
+  if (!account) throw new Error('Expected the existing account')
+  account.mfa = { enabledAt: new Date() }
+  const { response } = await linkCallback({ next: '/mexerica/oauth/manage' })
+  const body = await response.text()
+
+  expect(response.status).toBe(401)
+  expect(body).toContain('action="/auth/social/second-factor"')
+  expect(body).toContain('name="next" value="/mexerica/oauth/manage"')
+  expect(response.headers.getSetCookie().join()).not.toContain('__Host-nuphos-social=')
+  expect(docs.get('user_sessions') ?? []).toHaveLength(0)
+})
+
+test('a failure on the way back to one of our pages says what to do and returns there', async () => {
+  const warned = spyOn(console, 'warn').mockImplementation(() => null)
+
+  try {
+    const unverified = await linkCallback({ next: '/mexerica/oauth/manage', verified: false })
+    const start = await app.request('/google/start?next=/mexerica/oauth/manage')
+    const state = new URL(start.headers.get('location')!).searchParams.get('state')!
+    const cancelled = await app.request(`/google/callback?state=${state}&error=access_denied`, {
+      headers: { cookie: `__Host-nuphos-oauth=${state}`, 'accept-language': 'en' },
+    })
+    const pages = [await unverified.response.text(), await cancelled.text()]
+    const logged = warned.mock.calls.map(([line]) => String(line)).join('\n')
+
+    expect([unverified.response.status, cancelled.status]).toEqual([401, 401])
+    expect(pages[0]).toContain('use o código enviado ao seu e-mail')
+    expect(pages[1]).toContain('The sign-in was cancelled')
+    for (const page of pages) expect(page).toContain('href="/mexerica/oauth/manage"')
+    expect(logged).toContain('"reason":"email_required"')
+    expect(logged).toContain('"reason":"sign_in_cancelled"')
+    expect(logged).not.toContain(linkEmail)
+  } finally {
+    warned.mockRestore()
+  }
+})
+
+test('a failure on the way back to the terminal approval never points at the email code it lacks', async () => {
+  const warned = spyOn(console, 'warn').mockImplementation(() => null)
+
+  try {
+    const { response } = await linkCallback({
+      next: '/auth/social/device?code=X',
+      verified: false,
+    })
+    const page = await response.text()
+
+    expect(response.status).toBe(401)
+    expect(page).toContain('nas Configurações')
+    expect(page).toContain('<bdi>Google</bdi>')
+    expect(page).not.toContain('e-mail')
+    expect(page).toContain('href="/auth/social/device?code=X"')
+  } finally {
+    warned.mockRestore()
+  }
+})
+
+test('a malformed return address is dropped', async () => {
+  const start = await app.request(`/google/start?next=${encodeURIComponent('http://[')}`)
+
+  expect(start.status).toBe(302)
 })
 
 test('a provider identity connected to another account before confirmation is refused', async () => {

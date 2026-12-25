@@ -1,7 +1,10 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { t } from '../../../i18n/index.ts'
 import { noteInputRequestFrame } from '../../../lib/inputRequestRefresh.ts'
+import { refreshOutbox } from '../../../mexerica/files/keep-send'
 import { rememberTerminalRuntimeStream } from '../../../lib/runtimeWakeup'
 import { noteResponsesCoverage } from '../../../mexerica/responses-attachments/handoff.ts'
+import { refusedSendTitle } from '../../../mexerica/bot-topics/refusedSend'
 
 import { applyStreamEvent } from './agentEventsApply'
 import { handleSseControlFrame } from './agentEventsSse'
@@ -53,6 +56,17 @@ export function followSideSend(
     if (evType === 'queued' || evType === 'end') return
   }
   if (evType === 'queued' || evType === 'end') return
+  // This device keeps it and sends it later: it shows in that strip instead (MEP-725).
+  if (evType === 'kept') {
+    void refreshOutbox()
+    ctx.setTabs((tabs) =>
+      tabs.map((t) =>
+        t.id === tabId ? { ...t, queued: t.queued?.filter(({ id }) => id !== draft?.id) } : t,
+      ),
+    )
+
+    return
+  }
 
   // Not queued: the message stays in the strip with why, to be sent again (#5951).
   if (SIDE_SEND_FAILED.has(evType)) {
@@ -76,6 +90,7 @@ export function followSideSend(
 // Events that end a side send without the server holding its message.
 const SIDE_SEND_FAILED = new Set([
   'runtime-not-ready',
+  'topic-send-refused',
   'error',
   'aborted',
   'agent-setup-required',
@@ -87,6 +102,7 @@ export function sideSendFailure(ev: Record<string, unknown>): string {
   if (ev.type === 'error' && typeof ev.error === 'string') return normalizeAgentError(ev.error)
   if (ev.type === 'agent-setup-required' && typeof ev.message === 'string') return ev.message
   if (ev.type === 'runtime-not-ready') return t("The runtime isn't ready yet")
+  if (ev.type === 'topic-send-refused') return refusedSendTitle(ev.reason)
 
   return t('Your message was not sent')
 }

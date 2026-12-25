@@ -15,12 +15,6 @@ import type { OpenAbProvider } from './runtime-provider'
 import type { EngineTopicRelay } from '@/mexerica/engine/topic-host'
 import type { TurnWatchdog } from '@/mexerica/turn-guards/turn-watchdog'
 
-export const ACP_INITIALIZE_PARAMS = {
-  protocolVersion: 1,
-  clientCapabilities: { _meta: { 'dev.openab/sessionSnapshots': true } },
-  clientInfo: { name: 'nuphos', version: 'poc' },
-}
-
 export type PendingCall = {
   resolve: (value: Record<string, unknown>) => void
   reject: (error: Error) => void
@@ -88,6 +82,8 @@ export type OpenAbSessionRuntime = {
   provider?: OpenAbProvider
   env?: Record<string, string>
   workingDirectory?: string
+  /** Mexerica: nothing is prompted unless the agent is on this model. */
+  requiredModel?: string
 }
 
 export type OpenAbPermissionOption = {
@@ -138,9 +134,12 @@ export function sessionCredentials(env: Record<string, string> = {}) {
 }
 
 // What OpenAB reads itself: credentials to refresh, and the folder it spawns the agent in.
-function openabMeta({ env, workingDirectory: dir }: OpenAbSessionRuntime = {}) {
+function openabMeta({ env, workingDirectory: dir, requiredModel }: OpenAbSessionRuntime = {}) {
   const credentials = sessionCredentials(env)
-  const meta = Object.keys(credentials).length > 0 ? { 'dev.openab/credentials': credentials } : {}
+  const meta = {
+    ...(Object.keys(credentials).length > 0 ? { 'dev.openab/credentials': credentials } : {}),
+    ...(requiredModel ? { 'dev.openab/requiredModel': requiredModel } : {}),
+  }
 
   return dir ? { ...meta, 'dev.openab/workingDir': dir } : meta
 }

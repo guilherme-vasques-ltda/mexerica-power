@@ -15,11 +15,14 @@ import { requireRuntimeInstance } from '@/lib/claude-code-preview/runtime-catalo
 import { isOpenAbProvider } from '@/lib/claude-code-preview/runtime-provider'
 import { AppError } from '@/lib/errors'
 import { storeAvatar } from '@/lib/identity/avatar-upload'
+import { installPackage } from '@/mexerica/bot-packages/install'
+import { isPackage } from '@/mexerica/bot-packages/model'
 import { assertNoSecretInInstructions } from '@/mexerica/instruction-secrets'
 
 import { ImportScheduleFailure } from './batch'
 import { importedFileReferences, importBotFiles } from './files'
 import { startFirstTurn } from './first-turn'
+import { shipsRoutinesOff } from './manifest'
 import { triggerKind, waitingRoutineFact, waitsForConnection } from './routine-trigger'
 import { saveTemplateOrigin } from './template-origin'
 
@@ -57,9 +60,9 @@ async function saveFacts(batch: ImportBatch, item: ImportItem, memories: string[
   })
 }
 
-async function schedules(
-  batch: ImportBatch,
-  item: ImportItem,
+export async function importedRoutines(
+  batch: Pick<ImportBatch, 'id' | 'userId' | 'teamId' | 'manifest'>,
+  item: Pick<ImportItem, 'kind' | 'key' | 'sessionId'>,
   source: ImportedBot | ImportedChat,
   enabled: boolean,
 ) {
@@ -87,10 +90,7 @@ async function schedules(
           ...kind,
           targetSessionId: item.sessionId,
           messageTemplate,
-          enabled:
-            batch.manifest.source.application !== 'nuphos-template' &&
-            enabled &&
-            routine.requestedEnabled,
+          enabled: !shipsRoutinesOff(batch.manifest) && enabled && routine.requestedEnabled,
           dedupeKey: `bot-import:${batch.id}:${item.kind}:${item.key}:${routine.key}`,
         },
         { userId: batch.userId, teamId: batch.teamId, source: 'user', via: 'bot_import' },
@@ -209,10 +209,18 @@ export function importOperations(
       )
       await saveTemplateOrigin(batch, item)
       await saveAvatar(batch, item, source, archive)
-      await skills(batch, item, source, archive)
-      if (source.memories.length) await saveFacts(batch, item, source.memories)
+      // Mexerica (MEP-1935): a package's skills and notes stay with this Bot, not with the person.
+      if (isPackage(batch.manifest))
+        await installPackage(
+          { botId: item.sessionId, teamId: batch.teamId, ownerId: batch.userId },
+          archive,
+        )
+      else {
+        await skills(batch, item, source, archive)
+        if (source.memories.length) await saveFacts(batch, item, source.memories)
+      }
       await importBotFiles(batch, item, source, archive, save)
-      const { warnings, created, waiting } = await schedules(batch, item, source, enable)
+      const { warnings, created, waiting } = await importedRoutines(batch, item, source, enable)
 
       if (waiting.length)
         await saveFacts(
@@ -284,7 +292,7 @@ export function importOperations(
       const incomplete = members.length < selectedMembers.length || Boolean(source.lead && !lead)
       const warnings = incomplete
         ? ['Group schedules were not created because a selected member or lead is missing']
-        : (await schedules(batch, item, source, enable)).warnings
+        : (await importedRoutines(batch, item, source, enable)).warnings
 
       return warnings
     },

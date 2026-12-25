@@ -48,6 +48,7 @@ import { createSessionRecentsRoutes } from '@/mexerica/session-recents/routes'
 import { createSharedProjectRoutes } from '@/mexerica/shared-projects/routes'
 import { createInstructionVersionRoutes } from '@/mexerica/instruction-versions/routes'
 import { createSupportTicketRoutes } from '@/mexerica/support-tickets/routes'
+import { createBotPackageRoutes } from '@/mexerica/bot-packages/routes'
 import { createBotPackRoutes } from '@/mexerica/bot-packs/routes'
 import { createTranscriptionRoutes } from '@/mexerica/transcription/routes'
 import { fromSignedInApp } from '@/mexerica/owner-typed'
@@ -134,6 +135,7 @@ agent.route(
 agent.route('/', createSessionRecentsRoutes())
 agent.route('/', createTranscriptionRoutes())
 agent.route('/', createBotPackRoutes())
+agent.route('/', createBotPackageRoutes())
 agent.route('/', createGmailReviewRoutes())
 agent.route('/', createSupportTicketRoutes())
 agent.route(

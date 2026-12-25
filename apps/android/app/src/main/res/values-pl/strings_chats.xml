@@ -14,6 +14,8 @@
     <string name="chats_question_choose_any">Wybierz dowolny</string>
     <plurals name="chats_question_answer_more">
         <item quantity="one">Odpowiedz na jeszcze %1$d</item>
+        <item quantity="few">Odpowiedz na jeszcze %1$d</item>
+        <item quantity="many">Odpowiedz na jeszcze %1$d</item>
         <item quantity="other">Odpowiedz na jeszcze %1$d</item>
     </plurals>
     <string name="chats_file_save_failed">Nie udało się zapisać pliku. Spróbuj ponownie.</string>
@@ -33,9 +35,10 @@
     <string name="chats_working_two">%1$s i %2$s pracują…</string>
     <plurals name="chats_working_others">
         <item quantity="one">%1$s, %2$s i %3$d inna osoba pracują…</item>
+        <item quantity="few">%1$s, %2$s i %3$d inne osoby pracują…</item>
+        <item quantity="many">%1$s, %2$s i %3$d innych pracują…</item>
         <item quantity="other">%1$s, %2$s i %3$d innych pracują…</item>
     </plurals>
-    <string name="chats_unread_posts">nieprzeczytane posty</string>
     <string name="chats_opening">otwieranie</string>
     <string name="chats_untitled_chat">Czat bez tytułu</string>
     <string name="chats_new_bot_create">Utwórz</string>

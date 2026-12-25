@@ -56,6 +56,7 @@ function toolApprovalRows(
           toolCallId: approval.toolCallId,
           approvalWaitId: approval.persistent ? approval.waitId : undefined,
           approvalTimedOut: approval.timedOut,
+          approvalExplainable: approval.explainable,
           input: approval.input,
           ...toolRiskField(approval.risk),
           askedAt: new Date(approval.at).toISOString(),

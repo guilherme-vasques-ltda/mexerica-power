@@ -44,7 +44,9 @@ function matches(doc: Doc, query: Doc): boolean {
       if ('$in' in expected)
         return Array.isArray(actual)
           ? actual.some((value) => expected.$in.includes(value))
-          : expected.$in.includes(actual)
+          : expected.$in.some((one: unknown) =>
+              one instanceof ObjectId ? one.equals(actual) : one === actual,
+            )
     }
 
     return Array.isArray(actual) ? actual.includes(expected) : actual === expected

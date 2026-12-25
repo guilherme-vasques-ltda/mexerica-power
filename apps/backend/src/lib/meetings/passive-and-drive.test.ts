@@ -1,3 +1,4 @@
+import { noReservedBots, useReservedBoundary } from '@/lib/test/doubles/reserved-boundary'
 import { afterAll, beforeEach, describe, expect, spyOn, test } from 'bun:test'
 
 import { config } from '@/config'
@@ -26,6 +27,8 @@ import {
 import { speechWakeLimiter } from './wake-detector'
 
 import type * as dbActual from '@/lib/db'
+
+useReservedBoundary(noReservedBots)
 
 let memory = portabilityDb()
 

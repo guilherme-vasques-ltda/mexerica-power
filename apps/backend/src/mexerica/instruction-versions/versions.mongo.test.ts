@@ -103,7 +103,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('instruction versions, on a real 
     await save('By card.', APPROVED_CARD)
     await save('Pretending.', { ...APPROVED_CARD })
     caller = { id: OWNER, auth: { ...PERSON, agentRun: true } }
-    await save('By the Bot.')
+    expect((await save('By the Bot.')).status).toBe(403)
     await updateBotSelf(bot, OWNER, TEAM, { instructions: 'By update_self.' })
     await updateBotSelf(bot, OWNER, TEAM, { instructions: 'Imported.' }, 'bot_import')
 
@@ -111,7 +111,6 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('instruction versions, on a real 
       ['person', 'By the owner.'],
       ['card', 'By card.'],
       ['person', 'Pretending.'],
-      ['bot', 'By the Bot.'],
       ['bot', 'By update_self.'],
       ['import', 'Imported.'],
     ])

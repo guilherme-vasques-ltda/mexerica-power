@@ -15,6 +15,7 @@ import {
 import { t } from '../../i18n/index.ts'
 import { ACTION_APPROVAL_SECTION } from '../approval-default/mode.ts'
 import { BERGA_NAME } from '../berga/name.ts'
+import { BOTS_SECTION, resolveBotEditor } from '../bot-settings/route.ts'
 import { STORAGE_CONNECT_ANCHOR } from '../files/settings-link.ts'
 import { MEMORY_SETTINGS_SECTION, resolveMemorySettings } from '../memory-center/settings-route.ts'
 import { OUTSIDE_CHECK_SECTION } from '../outside-check/settings-nav.ts'
@@ -26,9 +27,9 @@ import { CHAT_SETTINGS_ENTRY, teamChatKeywords } from './chat-settings-entry.ts'
 
 import type { SettingsNavGroup, SettingsNavItem } from '../../views/settings/settingsNav'
 
+export { BOTS_SECTION }
 export const NOTICES_SECTION = 'you.notices'
 export const FILES_SECTION = 'you.files'
-export const BOTS_SECTION = 'bots.list'
 export const APPROVALS_SECTION = 'bots.approvals'
 export const ENGINES_SECTION = 'ai.engines'
 export const CONNECTORS_SECTION = 'connections.connectors'
@@ -50,6 +51,9 @@ export function resolveSection(key: string) {
   const memoryTab = resolveMemorySettings(key)
 
   if (memoryTab) return { section: MEMORY_SETTINGS_SECTION, memoryTab }
+  const botEditor = resolveBotEditor(key)
+
+  if (botEditor) return { section: BOTS_SECTION, botEditor }
   if (key === STORAGE_CONNECT_ANCHOR) return { section: FILES_SECTION, anchor: key }
   const anchor = APPEARANCE_PARTS[key]
 
@@ -149,6 +153,8 @@ const KEYWORDS: Partial<Record<string, string[]>> = {
     t('What the Bot changed'),
     t('Shows what the Bot changed in each task.'),
     t('Technical activity'),
+    t('Tips while you wait'),
+    t('Shows a short tip about the app when a reply takes a while.'),
   ],
   'preferences.localSetup': [t('My preferences')],
   [FILES_SECTION]: [

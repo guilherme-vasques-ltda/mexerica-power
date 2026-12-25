@@ -19,16 +19,17 @@ services:
       - mongo-data:/data/db
       - mongo-config:/data/configdb
     # Transactions need a replica set; the check initiates it on first run and
-    # stays unhealthy until this node is PRIMARY.
+    # stays unhealthy until this node is PRIMARY. Once it passes, the marker
+    # skips mongosh for up to 5 minutes, because starting it every 5 s costs CPU
+    # and floods the mongod log. A marker older than this start (/proc/1) is ignored.
     healthcheck:
       test:
-        - CMD
-        - mongosh
-        - --quiet
-        - --eval
+        - CMD-SHELL
         - >-
-          try { quit(rs.status().members.some((m) => m.stateStr === 'PRIMARY') ? 0 : 1) }
-          catch (e) { rs.initiate({ _id: 'rs0', members: [{ _id: 0, host: 'mongo:27017' }] }); quit(1) }
+          find /tmp/primary -newer /proc/1 -mmin -5 2>/dev/null | grep -q . ||
+          { mongosh --quiet --eval "try { quit(rs.status().members.some((m) => m.stateStr === 'PRIMARY') ? 0 : 1) }
+          catch (e) { rs.initiate({ _id: 'rs0', members: [{ _id: 0, host: 'mongo:27017' }] }); quit(1) }"
+          && touch /tmp/primary; }
       interval: 5s
       timeout: 10s
       retries: 30

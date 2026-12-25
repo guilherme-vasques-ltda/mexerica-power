@@ -2,7 +2,6 @@
 <resources>
     <string name="mexerica_home_my_agents">Agen Saya</string>
     <string name="mexerica_nav_agents">Agen</string>
-    <string name="mexerica_nav_accounts">Akun</string>
     <string name="mexerica_drawer_accounts">Akun saya</string>
     <string name="mexerica_drawer_shortcuts">Pintasan</string>
     <string name="mexerica_drawer_calendar">Kalender</string>

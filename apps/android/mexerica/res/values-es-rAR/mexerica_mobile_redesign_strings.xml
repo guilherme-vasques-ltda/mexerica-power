@@ -2,7 +2,6 @@
 <resources>
     <string name="mexerica_home_my_agents">Mis Agentes</string>
     <string name="mexerica_nav_agents">Agentes</string>
-    <string name="mexerica_nav_accounts">Cuentas</string>
     <string name="mexerica_drawer_accounts">Mis cuentas</string>
     <string name="mexerica_drawer_shortcuts">Atajos</string>
     <string name="mexerica_drawer_calendar">Calendario</string>

@@ -1,6 +1,6 @@
 {
   "name": "@mexerica/extension",
-  "version": "1.0.1",
+  "version": "1.0.3",
   "private": true,
   "type": "module",
   "description": "Mexerica Power Chrome Extension — Side Panel, visual annotation, and background browser control.",
@@ -9,6 +9,6 @@
     "build": "bun scripts/build.ts",
     "build:zip": "bun scripts/build.ts --zip",
     "typecheck": "tsc --noEmit",
-    "test": "bun test test/"
+    "test": "bun scripts/build.ts && bun test test/"
   }
 }

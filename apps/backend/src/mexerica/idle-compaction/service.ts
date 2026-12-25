@@ -52,7 +52,7 @@ export type IdleCompactionDeps = {
   loadPriorMessages?: (intent: IdleCompactionIntent) => Promise<UIMessage[]>
   thresholdSession?: typeof thresholdRuntimeSession
   runCompact?: (params: TriggerRunParams) => Promise<AgentRunOutcome>
-  mintToken?: (userId: string) => string
+  mintToken?: (userId: string, sessionId: string) => string
 }
 
 export type SweepResult = { expired: number; completed: number; skipped: number; failed: number }
@@ -75,7 +75,7 @@ function resolveDeps(deps: IdleCompactionDeps, fallbackClock: () => Date): Resol
     loadPriorMessages: deps.loadPriorMessages ?? (async () => []),
     thresholdSession: deps.thresholdSession ?? thresholdRuntimeSession,
     runCompact: deps.runCompact ?? turnRunner.runAgentForTrigger,
-    mintToken: deps.mintToken ?? ((userId: string) => signNuphosToken(userId, 60 * 60)),
+    mintToken: deps.mintToken ?? ((userId, sessionId) => signNuphosToken(userId, 3600, sessionId)),
   }
 }
 
@@ -233,7 +233,7 @@ async function runClaimedCompact(
       userId: intent.userId,
       teamId: intent.teamId,
       sessionId: intent.sessionId,
-      nuphosToken: deps.mintToken(intent.userId),
+      nuphosToken: deps.mintToken(intent.userId, intent.sessionId),
       messages: [
         ...prior,
         {

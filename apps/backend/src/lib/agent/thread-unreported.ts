@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto'
 
 import { logError } from '@/lib/observability'
+import { askMark } from '@/mexerica/chrome-extension/asker'
 
 import { openInputRequests } from './db/pending-decision'
 import { agentConversations, agentMessages } from './db/shared'
@@ -185,7 +186,10 @@ async function notifyParentUnreported(
     `Delegated Task ${child.sessionId} (${child.title}) finished without a recorded report_task report even after a reminder. ` +
       `Inspect its transcript with read_conversation (session_id: "${child.sessionId}") to see its result or error before taking next steps.`,
     RESOURCE_SOURCE,
-    systemSender('nuphos', 'Nuphos', `/teams/${parent.teamId}/agent/${child.sessionId}`),
+    {
+      ...systemSender('nuphos', 'Nuphos', `/teams/${parent.teamId}/agent/${child.sessionId}`),
+      ...(await askMark(child)),
+    },
   )
 
   run.catch((error: unknown) => {

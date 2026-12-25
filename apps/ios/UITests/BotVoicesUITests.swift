@@ -305,15 +305,10 @@ final class BotVoicesUITests: XCTestCase {
         app.launchEnvironment = ["NUPHOS_PREVIEW_RESPONSES": live.path]
         if let requests { app.launchEnvironment["NUPHOS_PREVIEW_REQUESTS"] = requests.path }
         app.launch()
-        let account = app.buttons[portuguese ? "Conta" : "Account"]
-        XCTAssertTrue(account.waitForExistence(timeout: 15))
-        account.tap()
-        let settings = app.buttons[portuguese ? "Ajustes" : "Settings"]
-        XCTAssertTrue(settings.waitForExistence(timeout: 10), "No Settings in the account sheet")
-        settings.tap()
+        app.openSettings("voice")
         let title = portuguese ? "Voz" : "Voice"
         let link = app.buttons[title]
-        XCTAssertTrue(scrollTo(app, link), "No Voice in the account settings")
+        XCTAssertTrue(scrollTo(app, link), "No Voice in Settings")
         link.tap()
         XCTAssertTrue(app.navigationBars[title].waitForExistence(timeout: 10))
         return app

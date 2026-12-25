@@ -31,9 +31,13 @@ import {
   handleMcpHttpPayload,
 } from '@/lib/mcp/protocol'
 import { createTeamMcpProxyHandler } from '@/lib/mcp/proxy'
+import { countPluginExecute } from '@/mexerica/connector-usage/count'
 import { chatTools } from '@/mexerica/engine/chat'
 import { auditNativeTools } from '@/mexerica/mcp-call-audit/native'
 import { runtimeMcpCatalog } from '@/mexerica/mcp-discovery/runtime-catalog'
+import { callerMayReach, reservedObserver } from '@/mexerica/reserved-bots/caller'
+import { asAgent } from '@/mexerica/reserved-bots/scope'
+import { withPlanStatus } from '@/mexerica/plan-status-approval/execution'
 import { requireAuth, requireTeamMember } from '@/middleware/auth'
 import { accountScoped } from '@/routes/agent-sessions/aws'
 import { betterStackScoped } from '@/routes/agent-sessions/betterstack'
@@ -100,7 +104,7 @@ const previewMcpOrSessionAuth: MiddlewareHandler<{ Variables: ChatAuth }> = asyn
   if (claims.tor) c.set('previewTurnOrigin', claims.tor)
   if (claims.engine) c.set('engineGrant', claims.engine)
   if (claims.lim) c.set('previewCredentialLimit', claims.lim)
-  await next()
+  await asAgent(c, { observer: claims.sid, userId: claims.sub, teamId: claims.tid }, next)
 }
 
 /** A dashboard panel token vends only the credential routes, read-only. */
@@ -120,10 +124,17 @@ const dashboardPanelSessionAuth: MiddlewareHandler<{ Variables: AgentVars }> = a
   if (!agent) throw new AppError(403, 'forbidden', 'This token is not valid for this path')
   c.set('userId', claims.sub)
   c.set('agent', agent)
-  await next()
+  await asAgent(c, { observer: agent.sessionId, userId: claims.sub, teamId: claims.tid }, next)
 }
 
 agentSessions.use('*', previewMcpOrSessionAuth, dashboardPanelSessionAuth)
+// Mexerica (MEP-1574): whatever credential came in, an agent works in no session across the line
+// around a reserved Bot: neither its cards nor its tools, files and credentials.
+agentSessions.use('/:sessionId/*', async (c, next) => {
+  if (!(await callerMayReach(c, c.req.param('sessionId'))))
+    throw new AppError(403, 'forbidden', 'Session not found or not owned by caller')
+  await next()
+})
 agentSessions.get('/:sessionId/teams/:teamId/file-transfers/downloads', readerDownloads)
 
 agentSessions.use('/:sessionId/*', async (c, next) => {
@@ -151,6 +162,7 @@ const teamScoped = new Hono<{ Variables: AgentVars & TeamAuthVariables & ChatAut
 
 teamScoped.use('*', requireTeamMember())
 teamScoped.use('*', requireCloudCredentialRole())
+teamScoped.use('*', countPluginExecute())
 
 // The Claude Code OpenAB runtime's credentials MCP lists what the
 // conversation has selected (live, so mid-conversation changes reflect), then
@@ -213,7 +225,7 @@ teamScoped.post('/mcp-tools', (c) =>
       const current = { ...ctx, blockCodingPlugins: !c.get('previewConversationOwnerUserId') }
       const loadTools = (context: typeof current) =>
         chatTools(context, payload, c.get('engineGrant'))
-      const base = await loadTools(current)
+      const base = withPlanStatus(await loadTools(current), current, payload)
 
       if (current.botTopicAnswerOnly || !config.readBatchTest) return base
       const { addReadBatch } = await import('@/mexerica/read-batch/tool')

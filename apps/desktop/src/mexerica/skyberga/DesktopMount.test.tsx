@@ -117,15 +117,18 @@ test('real preload mounts Settings and the isolated panel; dictation fills the c
   const hud = await mount(DesktopHud)
 
   assert.ok(hud.querySelector('[data-skyberga-hud] [data-state="idle"]'))
-  assert.match(hud.querySelector('header')?.textContent ?? '', /Ready/)
+  const bar = () => hud.querySelector('[data-skyberga-bar]')
+
+  assert.match(bar()?.textContent ?? '', /Ready/)
   await act(() => {
     listeners.get(HOST_IPC)?.({}, { type: 'phase', phase: 'recording' })
   })
-  assert.match(hud.querySelector('header')?.textContent ?? '', /Listening/)
+  assert.match(bar()?.textContent ?? '', /Listening/)
   await act(() => {
     listeners.get(HOST_IPC)?.({}, { type: 'phase', phase: 'idle' })
   })
-  assert.match(hud.querySelector('header')?.textContent ?? '', /Ready/)
+  assert.match(bar()?.textContent ?? '', /Ready/)
+  assert.equal(hud.querySelector('input'), null, 'the box is there only while the bar is open')
   assert.equal(Reflect.get(dom, 'api'), undefined)
   await act(() => {
     listeners.get(HOST_IPC)?.({}, { type: 'transcript', text: 'Question' })
@@ -133,7 +136,8 @@ test('real preload mounts Settings and the isolated panel; dictation fills the c
   assert.equal(hud.querySelector('input')?.value, 'Question')
   assert.ok(
     invoked.every(
-      ([ch, value]) => ch !== HOST_IPC || (value as { type: string }).type === 'context',
+      ([ch, value]) =>
+        ch !== HOST_IPC || ['context', 'barState'].includes((value as { type: string }).type),
     ),
   )
   const clear = () =>
@@ -159,6 +163,50 @@ test('real preload mounts Settings and the isolated panel; dictation fills the c
     invoked.filter(([ch, value]) => ch === HOST_IPC && (value as { type: string }).type === 'send'),
     [[HOST_IPC, { type: 'send', text: 'Question' }]],
   )
+})
+
+test('a request that was cut or never came is said in the panel until the name is heard again', async () => {
+  // The panel listens twice: the notices and the text box each on their own.
+  const listeners = new Set<(event: unknown, value: unknown) => void>()
+  const sent: unknown[] = []
+  const ipc = {
+    invoke: async (channel: string, value?: { type: string }) => {
+      if (channel === HOST_IPC && !['context', 'barState'].includes(value?.type ?? ''))
+        sent.push(value)
+      if (channel === HOST_IPC) return 'conversation'
+
+      return channel === SKYBERGA_IPC.getSnapshot ? skybergaFixtures.idle : null
+    },
+    on: (ch: string, fn: (event: unknown, value: unknown) => void) => {
+      if (ch === HOST_IPC) listeners.add(fn)
+    },
+    removeListener: (_ch: string, fn: (event: unknown, value: unknown) => void) =>
+      listeners.delete(fn),
+  }
+
+  Object.assign(dom, { mexericaSkyberga: createSkybergaPreloadApi(ipc as never, true) })
+  const hud = await mount(DesktopHud)
+  const tell = (value: unknown) =>
+    act(() => {
+      for (const listener of [...listeners]) listener({}, value)
+    })
+  const says = (text: string) => (hud.textContent ?? '').includes(text)
+
+  await tell({ type: 'wake', on: true })
+  assert.ok(says('Say “Skyberga” and what you want.'))
+  await tell({ type: 'heard' })
+  await tell({ type: 'transcript', text: 'escreve um e-mail' })
+  await tell({ type: 'notice', code: 'request_too_long' })
+  assert.ok(says('went past 15 seconds, so Skyberga did not send it'))
+  assert.equal(hud.querySelector('input')?.value, 'escreve um e-mail')
+  assert.deepEqual(sent, [])
+  await tell({ type: 'heard' })
+  assert.ok(!says('went past 15 seconds'))
+  assert.ok(says('Say “Skyberga” and what you want.'))
+  await tell({ type: 'notice', code: 'request_missed' })
+  assert.ok(says('Skyberga heard its name but no request.'))
+  await tell({ type: 'notice', code: 'anything_else' })
+  assert.ok(says('Skyberga heard its name but no request.'))
 })
 
 test('only the selected conversation receives HUD text, settings and voice events', async () => {

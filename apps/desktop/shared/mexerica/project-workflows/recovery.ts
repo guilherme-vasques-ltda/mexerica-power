@@ -1,8 +1,13 @@
 // Project workflows (MEP-1791): an agent step that failed, and how a person goes on after it.
-export const WORKFLOW_FAILURE_CAUSES = ['attempts_exhausted', 'no_answer', 'reported'] as const
+export const WORKFLOW_FAILURE_CAUSES = [
+  'attempts_exhausted',
+  'no_answer',
+  'reported',
+  'bot_missing',
+] as const
 export type WorkflowFailureCause = (typeof WORKFLOW_FAILURE_CAUSES)[number]
 
-export const RECOVER_CHOICES = ['retry', 'skip', 'confirm'] as const
+export const RECOVER_CHOICES = ['retry', 'handoff', 'skip', 'confirm'] as const
 export type RecoverChoice = (typeof RECOVER_CHOICES)[number]
 
 export const GUIDANCE_LIMIT = 500
@@ -23,9 +28,21 @@ export type WorkflowFailure = {
 }
 
 /** A failed step a person skipped, or marked as done after checking it. */
-export type WorkflowSetAside = { stageKey: string; choice: Exclude<RecoverChoice, 'retry'> }
+export type WorkflowSetAside = {
+  stageKey: string
+  choice: Exclude<RecoverChoice, 'retry' | 'handoff'>
+}
 
-export type RecoverAnswer = { choice: RecoverChoice; version: number; guidance?: string }
+/** A step handed to another Bot; its conversation is told only to the person who owns it. */
+export type WorkflowStepBot = { stageKey: string; sessionId: string | null }
+
+export type RecoverAnswer = {
+  choice: RecoverChoice
+  version: number
+  guidance?: string
+  /** The person's own Bot conversation that takes the step over; only with `handoff`. */
+  sessionId?: string
+}
 
 const CAUSE = new Set<unknown>(WORKFLOW_FAILURE_CAUSES)
 const CHOICE = new Set<unknown>(RECOVER_CHOICES)

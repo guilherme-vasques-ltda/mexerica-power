@@ -6,6 +6,7 @@ import { ObjectId } from 'mongodb'
 import { agentConversations } from '@/lib/agent/db/shared'
 import { closeDb, connectDb } from '@/lib/db'
 
+import { removeAccess, seedProject, seedTeam } from './access-test-support'
 import { defaultStageRunners, resetStageRunners, setStageRunners } from './ports'
 import { recover } from './recovery'
 import { cancelRun, createWorkflow, reportAgentResult, resumeRun, startRun } from './service'
@@ -98,6 +99,8 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('recovering a failed step', () =>
   beforeAll(async () => {
     await connectDb()
     await setupWorkflowIndexes()
+    await seedTeam(team, [ana])
+    await seedProject(team, projectId, ana)
     await agentConversations().insertOne({
       sessionId,
       teamId: team,
@@ -120,6 +123,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('recovering a failed step', () =>
   afterAll(async () => {
     await clean()
     await agentConversations().deleteMany({ sessionId })
+    await removeAccess(team)
     resetStageRunners()
     await closeDb()
   })

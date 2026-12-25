@@ -22,15 +22,7 @@ final class MexericaDeslizarCapturasUITests: XCTestCase {
 
     func testSwipeSettingsShowTheDefaults() {
         launch(["-page", "chats", "-preview-saved-account"] + swipeDefaults)
-        let account = app.buttons.matching(NSPredicate(format: "label IN %@", ["Account", "Conta"])).firstMatch
-        XCTAssertTrue(account.waitForExistence(timeout: 25), "Account is not in the home bar")
-        account.tap()
-        // The iPad's Account toolbar item opens the settings list itself; the iPhone's account sheet
-        // reaches it through Settings.
-        let settings = app.buttons.matching(NSPredicate(format: "label IN %@", ["Settings", "Ajustes"])).firstMatch
-        if settings.waitForExistence(timeout: 3) { settings.tap() }
-        let close = app.buttons.matching(NSPredicate(format: "label IN %@", ["Close account", "Fechar conta"])).firstMatch
-        XCTAssertTrue(close.waitForExistence(timeout: 15), "The account sheet did not open")
+        app.openSettings("conversation")
 
         let section = app.staticTexts["Ações ao deslizar"]
         let full = app.staticTexts["Deslizar por completo"]
@@ -38,7 +30,7 @@ final class MexericaDeslizarCapturasUITests: XCTestCase {
             if section.exists, section.isHittable, full.exists, full.isHittable { break }
             app.swipeUp(velocity: .slow)
         }
-        XCTAssertTrue(section.exists && section.isHittable, "Swipe actions is not in the account sheet")
+        XCTAssertTrue(section.exists && section.isHittable, "Swipe actions is not in Settings > Conversations")
         XCTAssertTrue(full.exists && full.isHittable, "Full swipe is not under Swipe actions")
         XCTAssertTrue(app.staticTexts["Deslizar para a direita"].exists, "Missing the right swipe row")
         XCTAssertTrue(app.staticTexts["Deslizar para a esquerda"].exists, "Missing the left swipe row")
@@ -74,7 +66,7 @@ final class MexericaDeslizarCapturasUITests: XCTestCase {
         let row = text("Bling Pedidos")
         XCTAssertTrue(row.waitForExistence(timeout: 25), "Bling Pedidos is not on the Bots list")
         fullSwipeLeft(row)
-        let alert = app.alerts.matching(NSPredicate(format: "label CONTAINS %@", "Arquivar o Bot")).firstMatch
+        let alert = app.alerts.matching(NSPredicate(format: "label CONTAINS %@", "Arquivar Bot")).firstMatch
         XCTAssertTrue(alert.waitForExistence(timeout: 5), "A full swipe did not ask before archiving the Bot")
         XCTAssertTrue(alert.buttons["Cancelar"].exists, "The archive confirmation has no Cancel")
         XCTAssertTrue(alert.buttons["Arquivar Bot"].exists, "The archive confirmation has no Archive Bot")
@@ -92,7 +84,7 @@ final class MexericaDeslizarCapturasUITests: XCTestCase {
         XCTAssertTrue(archiveButton.waitForExistence(timeout: 5), "With leading=archive, swiping right must reveal Archive")
         XCTAssertFalse(pinButton.exists, "With leading=archive, swiping right must not reveal Pin")
         archiveButton.tap()
-        let alert = app.alerts.matching(NSPredicate(format: "label CONTAINS %@", "Arquivar o Bot")).firstMatch
+        let alert = app.alerts.matching(NSPredicate(format: "label CONTAINS %@", "Arquivar Bot")).firstMatch
         XCTAssertTrue(alert.waitForExistence(timeout: 5), "Archiving a Bot from its swipe must ask first")
         alert.buttons["Cancelar"].tap()
     }

@@ -2,9 +2,9 @@
 // is conditional on the run's version so concurrent replicas cannot apply a transition twice.
 import { ObjectId } from 'mongodb'
 
-import { agentConversations } from '@/lib/agent/db'
 import { config } from '@/config'
 import { AppError } from '@/lib/errors'
+import { askMark } from '@/mexerica/chrome-extension/asker'
 
 import { cancelRun, recordLateResult } from './cancel'
 import {
@@ -18,8 +18,9 @@ import { MAX_INPUT, MAX_OUTPUT, MAX_SESSION } from './policy'
 import { decideRepair } from './repair/flow'
 import { repairHolds } from './repair/machine'
 import { repairForRun, repairsAutomation } from './repair/start'
+import { mayRunIn, ownInProject, stepRoom } from './step-bot'
 import { insertOpenRun, workflowRuns, workflows } from './store'
-import { saveTransition, transitionUpdate } from './transition-write'
+import { movedBy, saveTransition, transitionUpdate } from './transition-write'
 import { withdrawStageReminder } from './withdraw'
 
 import type { Decision, StageOutcome, WorkflowDefinition } from './policy'
@@ -50,12 +51,7 @@ export async function createWorkflow(
     throw new AppError(409, 'repair_off', 'Repairs are switched off on this server')
   if (!sessionId || sessionId.length > MAX_SESSION)
     throw new AppError(400, 'invalid_session', 'The session must be a conversation of this project')
-  const conversation = await agentConversations().findOne(
-    { sessionId, teamId, userId: createdBy, mexericaProjectId: projectId },
-    { projection: { _id: 1 } },
-  )
-
-  if (!conversation)
+  if (!(await ownInProject(projectId, { teamId, userId: createdBy, sessionId })))
     throw new AppError(400, 'invalid_session', 'The session must be a conversation of this project')
   const definition: WorkflowDefinition = {
     _id: new ObjectId(),
@@ -90,6 +86,8 @@ export type StartRunInput = {
   input?: string
   /** The stopped automation a repair workflow is started for. */
   automationId?: string
+  /** A Bot starts it in a turn its owner did not ask for. */
+  askedByOthers?: true
 }
 
 export async function startRun(input: StartRunInput, now = new Date()): Promise<WorkflowRun> {
@@ -103,6 +101,14 @@ export async function startRun(input: StartRunInput, now = new Date()): Promise<
 
   if (!definition) throw new AppError(404, 'not_found', 'Workflow not found')
   if (!definition.enabled) throw new AppError(409, 'workflow_disabled', 'The workflow is disabled')
+  const { teamId, projectId, sessionId, createdBy } = definition
+
+  if (!(await mayRunIn(projectId, { teamId, sessionId, userId: createdBy })))
+    throw new AppError(
+      409,
+      'workflow_creator_without_access',
+      'Whoever created this workflow lost access to the project, or its Bot conversation left it',
+    )
   const first = definition.stages[0]
 
   if (!first) throw new AppError(500, 'workflow_invalid', 'The workflow has no stages')
@@ -136,6 +142,7 @@ export async function startRun(input: StartRunInput, now = new Date()): Promise<
     ...repair,
     tokens: 0,
     startedBy: input.startedBy,
+    ...(input.askedByOthers ? { askedByOthers: true } : {}),
     trigger: input.trigger ?? { kind: 'manual' },
     history: [],
     version: 1,
@@ -178,7 +185,7 @@ export async function decide(
 
   if (!result.ok) throw new AppError(409, result.error, `Illegal transition: ${result.error}`)
 
-  return saveTransition(run, result.state, now)
+  return saveTransition(run, result.state, now, movedBy(run, userId))
 }
 
 export async function pauseRun(
@@ -212,7 +219,7 @@ export async function resumeRun(
 
   if (!result.ok) throw new AppError(409, result.error, `Illegal transition: ${result.error}`)
 
-  return saveTransition(run, result.state, now)
+  return saveTransition(run, result.state, now, movedBy(run, by))
 }
 
 /** Callers must have verified the run belongs to the caller's team; teamId scopes reads and writes. */
@@ -260,6 +267,8 @@ export async function reportAgentResult(
           lastOutput: text,
           lastOutputStage: run.definitionSnapshot.stages[run.stageIndex]?.key,
         }
+  // The next steps may read what it said, and someone else may have written in that turn.
+  const mark = text === undefined ? {} : await askMark(stepRoom(run))
   const updated = await workflowRuns().findOneAndUpdate(
     {
       _id: run._id,
@@ -268,7 +277,7 @@ export async function reportAgentResult(
       status: 'running',
       pendingEffectKey: effectKey,
     },
-    transitionUpdate(state, now, { tokens: nextTokens, ...written, lastVerdict }),
+    transitionUpdate(state, now, { tokens: nextTokens, ...written, ...mark, lastVerdict }),
     { returnDocument: 'after' },
   )
 

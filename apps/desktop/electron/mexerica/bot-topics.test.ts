@@ -21,6 +21,7 @@ const {
   botTopicsChannels,
   createBotTopic,
   listBotTopics,
+  setBotTopicModel,
 } = await import('./bot-topics.ts')
 
 beforeEach(() => {
@@ -79,6 +80,29 @@ test('a topic with a model waits long enough for the probe; its rule goes trimme
   assert.ok(BOT_TOPIC_WITH_MODEL_TIMEOUT_MS > 35_000, 'longer than the server model probe')
 })
 
+test('a topic started like another names only it, and a change names only the pick', async () => {
+  await createBotTopic('team-1', 'bot-1', { from: 'topic-a' })
+  await botTopicsChannels['agent:mexericaSetBotTopicModel'](null, 'team-1', 'bot-1', 'topic/2', {
+    runtimeId: 'claude-cloud',
+    modelId: 'fixture-model',
+    prompt: 'never sent',
+  } as Parameters<typeof setBotTopicModel>[3])
+  assert.deepEqual(calls, [
+    {
+      method: 'POST',
+      route: '/agent/conversations/bot-1/topics',
+      body: { teamId: 'team-1', from: 'topic-a' },
+      timeoutMs: BOT_TOPIC_WITH_MODEL_TIMEOUT_MS,
+    },
+    {
+      method: 'PATCH',
+      route: '/agent/conversations/bot-1/topics/topic%2F2',
+      body: { teamId: 'team-1', model: { runtimeId: 'claude-cloud', modelId: 'fixture-model' } },
+      timeoutMs: BOT_TOPIC_WITH_MODEL_TIMEOUT_MS,
+    },
+  ])
+})
+
 test('the IPC channels pass the team and the Bot through, in that order', async () => {
   await botTopicsChannels['agent:mexericaListBotTopics'](null, 'team-1', 'bot-1')
   await botTopicsChannels['agent:mexericaCreateBotTopic'](null, 'team-1', 'bot-1')
@@ -119,6 +143,10 @@ test('the app accepts only the agreed shape: anything else means the server lack
     parseBotTopics({ topics: [], capabilities: ['model'], nativeRuntimeId: 'native-1' }),
     { topics: [], capabilities: ['model'] },
   )
+  assert.deepEqual(
+    parseBotTopics({ topics: [], capabilities: ['model', 'repick_model'] })?.capabilities,
+    ['model', 'repick_model'],
+  )
   for (const older of [null, 'Not found', {}, { topics: null }, { conversations: [] }])
     assert.equal(parseBotTopics(older), null)
   assert.equal(parseBotTopics({ topics: [{ sessionId: 't-1' }] }), null)
@@ -144,7 +172,7 @@ test('answers a topic decision on the topic session, naming the Bot, with only t
     'topic-3',
     'call-1',
     'bot-1',
-    { text: 'Later', questions: [{ choices: ['A'] }] },
+    { text: 'Later', questions: [{ choices: ['A'] }], revision: 0 },
   )
   assert.deepEqual(calls, [
     {
@@ -157,7 +185,7 @@ test('answers a topic decision on the topic session, naming the Bot, with only t
     {
       method: 'POST',
       route: '/agent/conversations/topic-3/decisions/call-1/answer?teamId=team-1&botTopicOf=bot-1',
-      body: { text: 'Later', questions: [{ choices: ['A'] }] },
+      body: { text: 'Later', questions: [{ choices: ['A'] }], revision: 0 },
       timeoutMs: BOT_TOPICS_TIMEOUT_MS,
     },
   ])

@@ -126,10 +126,10 @@ export type VoiceCapabilities = {
     geminiTerms?: number
     /** The version of the choice to let a Gemini call reach the Bot; absent on servers before it. */
     geminiBot?: number
-    /** A call may reach the Berga, to be asked about the work only; absent on servers before it or off. */
+    /** A call may reach the Berga; absent on servers before it or off. */
     berga?: 1
-    /** The version of what a person may let the Berga do by voice in one call, under /voice/relay/berga-drive. */
-    bergaActs?: 1
+    /** A call may read what already waited and take a button's yes or no; absent on servers before it. */
+    cards?: 1
   }
   /** The Voice settings screen in blocks; absent on servers before it or with its switch off. */
   settingsV2?: true
@@ -248,7 +248,7 @@ export function voiceCapabilities(
                 }
               : {}),
             ...(settings.berga ? { berga: 1 as const } : {}),
-            ...(settings.berga && settings.bergaActs ? { bergaActs: 1 as const } : {}),
+            cards: 1 as const,
           },
         }
       : {}),

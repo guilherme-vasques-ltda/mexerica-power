@@ -1,0 +1,158 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+// The one pause of Skyberga. Quick commands, Live, the browser and work in several steps all ask here
+// before each step, and nobody else keeps a "paused" of their own: the session controller owns it.
+import { isDeepStrictEqual } from 'node:util'
+
+import type { Activity } from '../../../../../../packages/skyberga/src/bar.ts'
+import type { SkybergaGrant } from '../../../../../../packages/skyberga/src/v1.3.ts'
+import { createHalt } from './halt.ts'
+import type { SkybergaSessionController } from './session-controller.ts'
+
+/** The executor has 2.5 s to be gone after a pause, so Continue waits a little longer than that. */
+const READY_MS = 3000
+
+export type Go = {
+  /** Pausing and continuing change the generation: the grant from before is refused. */
+  grant: SkybergaGrant
+  /** The screen may have changed since the grant that was passed: read it before acting. */
+  lookAgain: boolean
+}
+
+type Sessions = Pick<SkybergaSessionController, 'grant' | 'snapshot' | 'command' | 'subscribe'>
+
+export function createWork(controller: Sessions, readyMs = READY_MS) {
+  let current: { sessionId: string; abort: AbortController } | null = null
+  /** Moves at each pause asked here, also while already paused: a waiting Continue gives way. */
+  let pauses = 0
+
+  let activity: Activity = { step: null, needs: null, hold: false }
+  const listeners = new Set<() => void>()
+
+  function show(next: Partial<Activity>) {
+    const merged = { ...activity, ...next }
+
+    if (isDeepStrictEqual(merged, activity)) return
+    activity = merged
+    for (const listener of listeners) listener()
+  }
+
+  const session = () => {
+    const grant = controller.grant()
+
+    return grant && { grant, snapshot: controller.snapshot(grant)! }
+  }
+  const command = (type: 'pause' | 'resume' | 'stop') => {
+    const grant = controller.grant()
+
+    return grant
+      ? controller.command(grant, {
+          type,
+          sessionId: grant.sessionId,
+          generation: grant.generation,
+        })
+      : null
+  }
+
+  /** Settles at the next change of the session, or when `signal` ends. */
+  function change(signal: AbortSignal): Promise<void> {
+    return new Promise((resolve) => {
+      const done = () => {
+        off()
+        signal.removeEventListener('abort', done)
+        resolve()
+      }
+      const off = controller.subscribe(done)
+
+      signal.addEventListener('abort', done, { once: true })
+    })
+  }
+
+  function signal(sessionId: string): AbortSignal | null {
+    if (controller.grant()?.sessionId !== sessionId) return null
+    if (current?.sessionId !== sessionId) {
+      current?.abort.abort()
+      current = { sessionId, abort: new AbortController() }
+    }
+
+    return current.abort.signal
+  }
+
+  const unsubscribe = controller.subscribe((snapshot) => {
+    if (snapshot.state !== 'stopped') return
+    show({ step: null, needs: null, hold: false })
+    if (current?.sessionId === snapshot.sessionId) {
+      current.abort.abort()
+      current = null
+    }
+  })
+  const paused = () => session()?.snapshot.state === 'paused_human'
+  const halt = createHalt(controller)
+
+  return {
+    ...halt,
+    paused,
+    /** Cuts the queue and the step in course before it returns. */
+    pause() {
+      pauses++
+      if (!paused()) void command('pause')
+    },
+    /** False while something still keeps it paused, such as a password field in focus. */
+    async resume(): Promise<boolean> {
+      const asked = pauses
+      const from = controller.grant()
+      const deadline = AbortSignal.timeout(readyMs)
+
+      for (;;) {
+        const now = session()
+
+        if (!now || now.grant.sessionId !== from?.sessionId || asked !== pauses) return false
+        if (now.snapshot.state !== 'paused_human') return true
+        // Another pause, from the panel or the keyboard, is newer than this Continue.
+        if (now.grant.generation !== from.generation) return false
+        if (now.snapshot.canResume) return (await command('resume'))?.ok === true
+        if (deadline.aborted) return false
+        await change(deadline)
+      }
+    },
+    stop() {
+      void command('stop')
+    },
+    step: (step: string | null, { hold = false } = {}) => show({ step, hold: hold && !!step }),
+    needs: (needs: string | null) => show({ needs }),
+    activity: () => activity,
+    onActivity(listener: () => void) {
+      listeners.add(listener)
+
+      return () => {
+        listeners.delete(listener)
+      }
+    },
+    /** For work that outlives a pause: it ends only when the session does. */
+    signal,
+    /**
+     * Ask before each step. Goes on at once while running and waits while paused. Null when the
+     * session ended or `signal` did.
+     */
+    async checkpoint(grant: SkybergaGrant, signal: AbortSignal): Promise<Go | null> {
+      for (;;) {
+        const now = session()
+
+        if (signal.aborted || now?.grant.sessionId !== grant.sessionId) return null
+        const { state } = now.snapshot
+
+        if (state !== 'paused_human' && state !== 'pointing' && state !== 'confirming_crop')
+          return { grant: now.grant, lookAgain: now.grant.generation !== grant.generation }
+        await change(signal)
+      }
+    },
+    dispose() {
+      halt.dispose()
+      unsubscribe()
+      listeners.clear()
+      current?.abort.abort()
+      current = null
+    },
+  }
+}
+
+export type SkybergaWork = ReturnType<typeof createWork>

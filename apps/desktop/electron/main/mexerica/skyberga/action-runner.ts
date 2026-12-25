@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 330] -- Reading, choosing and writing share the same freshness rules. */
+/* eslint max-lines: ["error", 380] -- Reading, choosing and writing share the same freshness rules. */
 import { isActionIntent } from '../../../../../../packages/skyberga/src/v1.3.ts'
 import type { ActionIntent, SkybergaGrant } from '../../../../../../packages/skyberga/src/v1.3.ts'
 import type { ChildProcess } from 'node:child_process'
@@ -15,6 +15,8 @@ import type { createBrowserSupervisor } from './browser-supervisor.ts'
 import type { VisualConfirmation } from './overlay-host.ts'
 
 import { AX_GEOMETRY_TTL_MS, isFreshGeometry } from './geometry.ts'
+import { watchFor, windowTrace } from './step-evidence.ts'
+import { placeOf, stillThere } from './window-view.ts'
 
 /** What is left for the executor to start and write. With less, the control is read again. */
 const MIN_WRITE_MS = 150
@@ -97,8 +99,11 @@ type Prepared = {
 type Options = {
   current: (grant: SkybergaGrant) => boolean
   admit: SessionDependencies['actionGate']
+  review?: SessionDependencies['reviewAction']
   /** get_window_state from the direct cua-driver, with no pixels or AXValue requested. */
   snapshot: (intent: ActionIntent, signal: AbortSignal) => Promise<AxSnapshot | null>
+  /** The window in front, never one of ours. Tells a step that opened another window. */
+  front?: () => { windowId: number; windowTitle?: string; pages?: unknown } | null
   resolver: ReturnType<typeof createAxResolver>
   browser: ReturnType<typeof createBrowserSupervisor>
   /** Prepare locally. It cannot write the driver call before the supervisor and ticket permit it. */
@@ -108,6 +113,7 @@ type Options = {
     signal: AbortSignal,
     geometryExpiresAt: number,
     controlIdentity: ControlIdentity | undefined,
+    draft?: Observation['draft'],
   ) => Promise<Prepared | null>
   /** DOM refs stay inside the supervised executor and are resolved at dispatch. */
   prepareBrowserAction?: (
@@ -131,6 +137,8 @@ type Options = {
 /** Ports for Wave B's controller and watchdog. The controller owns the only ticket and writes once. */
 export function createActionRunner(options: Options) {
   const handles = new WeakMap<ActionIntent, AxTarget>()
+  /** The window as it was read to choose the control, to compare with after the step. */
+  const traces = new WeakMap<ActionIntent, string>()
   const now = options.monotonicNow ?? (() => performance.now())
   // The controller clones the accepted intent before issuing the ticket.
   const pending = new WeakMap<AbortSignal, { id: string; target: AxTarget }>()
@@ -141,26 +149,39 @@ export function createActionRunner(options: Options) {
     options.current(intent.grant) &&
     options.admit(intent).kind === 'allowed' &&
     (!intent.browser || options.browser.beforeWrite(intent))
+  const review = async (intent: ActionIntent, signal: AbortSignal) => {
+    if (!options.review || intent.browser || intent.grant.mode !== 'act')
+      return ready(intent, signal)
+    if (signal.aborted || !options.current(intent.grant)) return false
+    const gate = await options.review(intent, signal)
+
+    return !signal.aborted && options.current(intent.grant) && gate.kind === 'allowed'
+  }
 
   async function snapshot(intent: ActionIntent, signal: AbortSignal) {
-    if (!ready(intent, signal)) return null
+    if (!(await review(intent, signal))) return null
     const start = performance.now()
     const value = await options.snapshot(intent, signal)
 
     options.telemetry?.record('axMs', performance.now() - start)
 
-    return ready(intent, signal) &&
+    return (await review(intent, signal)) &&
       value?.pid === intent.target.appPid &&
       value.window_id === intent.target.windowId &&
       isFreshGeometry(value.observedAt + AX_GEOMETRY_TTL_MS, now())
       ? value
       : null
   }
-  const observation = (intent: ActionIntent, ax: AxTarget): Observation | null => {
+  const observation = (
+    intent: ActionIntent,
+    ax: AxTarget,
+    state: AxSnapshot,
+  ): Observation | null => {
     const updated = { ...intent, target: ax.target }
 
     if (!isActionIntent(updated) || !isFreshGeometry(ax.geometryExpiresAt, now())) return null
     handles.set(updated, ax)
+    traces.set(updated, windowTrace(state))
     const description = describeAction(updated, options.describeSensitiveAction)
     const redactedSummary = description ? redactAxLabel(description) || undefined : undefined
 
@@ -169,8 +190,13 @@ export function createActionRunner(options: Options) {
       identity: ax.identity,
       elementToken: ax.token,
       redactedSummary,
+      place: () => placeOf(state),
+      still: () => stillThere(state, options.front?.()),
       geometryExpiresAt: ax.geometryExpiresAt,
-      lock: ax.lock ?? confirmReason({ url: updated.browser?.url }),
+      lock:
+        ax.lock ??
+        (intent.action === 'click' ? ax.clickLock : null) ??
+        confirmReason({ url: updated.browser?.url }),
     }
   }
 
@@ -200,7 +226,7 @@ export function createActionRunner(options: Options) {
 
       if (!('target' in answer)) return answer
       if (
-        !ready(intent, signal) ||
+        !(await review(intent, signal)) ||
         (answer.risk === 'approval' &&
           (intent.action === 'show' || intent.action === 'get_browser_state'))
       )
@@ -210,6 +236,7 @@ export function createActionRunner(options: Options) {
       }
 
       let found = answer.target
+      let latest = state
 
       // Choosing between similar controls can outlast the read it was based on.
       let reads = 0
@@ -218,12 +245,13 @@ export function createActionRunner(options: Options) {
         const again = reads++ < MAX_REREADS ? await snapshot(intent, signal) : null
         const same = again && options.resolver.reobserve(again, found)
 
-        if (!same || !ready(intent, signal)) return null
+        if (!same || !(await review(intent, signal))) return null
         found = same
+        latest = again
       }
       if (pending.has(signal)) pending.set(signal, { id: key(intent), target: found })
 
-      return observation(intent, found)
+      return observation(intent, found, latest)
     },
     async observe(intent: ActionIntent, signal: AbortSignal): Promise<Observation | null> {
       const initial = pending.get(signal)
@@ -233,14 +261,36 @@ export function createActionRunner(options: Options) {
       const state = await snapshot(intent, signal)
       const fresh = state && options.resolver.reobserve(state, initial.target)
 
-      return fresh && ready(intent, signal) ? observation(intent, fresh) : null
+      return fresh && (await review(intent, signal)) ? observation(intent, fresh, state) : null
+    },
+    /**
+     * After a click or a scroll the executor could not confirm: what changed in the window, or
+     * null when nothing was seen to change. Typing is confirmed only by the field itself.
+     */
+    async confirm(
+      { intent }: Observation,
+      signal: AbortSignal,
+    ): Promise<'content_changed' | 'window_changed' | null> {
+      const before = traces.get(intent)
+
+      if (!before || intent.browser || (intent.action !== 'click' && intent.action !== 'scroll'))
+        return null
+
+      return watchFor(async () => {
+        const front = intent.grant.mode === 'act' ? options.front?.() : null
+
+        if (front && front.windowId !== intent.target.windowId) return 'window_changed' as const
+        const state = await snapshot(intent, signal).catch(() => null)
+
+        return state && windowTrace(state) !== before ? ('content_changed' as const) : null
+      }, signal)
     },
     async prepareDispatch(observed: Observation, signal: AbortSignal) {
       const { intent, elementToken, geometryExpiresAt } = observed
       const fresh = () => isFreshGeometry(geometryExpiresAt, now())
 
-      if (intent.action === 'show' || !elementToken || !ready(intent, signal) || !fresh())
-        return null
+      if (intent.action === 'show' || !elementToken || !fresh()) return null
+      if (options.review ? !(await review(intent, signal)) : !ready(intent, signal)) return null
       // The mark runs alongside the click. Only a mark that could not be drawn stops it.
       let marked = true
       let visual: VisualConfirmation | null = null
@@ -258,7 +308,7 @@ export function createActionRunner(options: Options) {
           },
         )
         await new Promise((resolve) => setImmediate(resolve))
-        if (!marked || !ready(intent, signal) || !fresh()) return null
+        if (!marked || !(await review(intent, signal)) || !fresh()) return null
       }
       let prepared: Prepared | null
 
@@ -280,6 +330,7 @@ export function createActionRunner(options: Options) {
           signal,
           geometryExpiresAt,
           ax?.controlIdentity,
+          observed.draft,
         )
       }
       const verifiedIntent =
@@ -311,10 +362,11 @@ export function createActionRunner(options: Options) {
           try {
             const receipt = await prepared.write(() => ready(intent, signal) && canWrite())
 
-            if (!ready(intent, signal) && !ready(verifiedIntent, signal)) return 'unknown'
+            if (!(await review(intent, signal)) && !(await review(verifiedIntent, signal)))
+              return 'unknown'
             const verified = await prepared.verify(receipt, signal)
 
-            return ready(verifiedIntent, signal) ? verified : 'unknown'
+            return (await review(verifiedIntent, signal)) ? verified : 'unknown'
           } catch {
             return 'unknown'
           } finally {
