@@ -97,7 +97,7 @@ export function DirectorInterval({
               min={min}
               max={max}
               step={1}
-              className={`${fieldClass} h-8 w-20`}
+              className={`${fieldClass} h-8 max-w-20 tabular-nums`}
               value={draft}
               disabled={busy}
               aria-invalid={!valid}
@@ -110,12 +110,14 @@ export function DirectorInterval({
               }}
             />
           </label>
-          <Button size="sm" variant="secondary" disabled={busy || !valid} onClick={save}>
-            {t('Save')}
-          </Button>
-          <Button size="sm" variant="ghost" onClick={cancel}>
-            {t('Cancel')}
-          </Button>
+          <div className="flex flex-wrap items-center gap-2">
+            <Button size="sm" variant="secondary" disabled={busy || !valid} onClick={save}>
+              {t('Save')}
+            </Button>
+            <Button size="sm" variant="ghost" onClick={cancel}>
+              {t('Cancel')}
+            </Button>
+          </div>
         </div>
       )}
     </section>
