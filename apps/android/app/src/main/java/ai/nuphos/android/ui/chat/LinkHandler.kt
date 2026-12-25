@@ -3,6 +3,7 @@ package ai.nuphos.android.ui.chat
 
 import ai.nuphos.android.NuphosApplication
 import ai.nuphos.android.R
+import ai.nuphos.android.mexerica.files.DriveLink
 import ai.nuphos.android.model.PlanLink
 import ai.nuphos.android.session.ConversationLink
 import androidx.compose.runtime.Composable
@@ -25,8 +26,10 @@ fun rememberLinkHandler(nav: NavController): (String) -> Unit {
         { url ->
             val plan = PlanLink.target(url)
             val conversation = ConversationLink.parse(url)
+            val drive = DriveLink.parse(url)
             if (plan != null) nav.navigate("plan/${plan.planId}")
             else if (conversation != null) app.conversationLinks.offer(conversation)
+            else if (drive != null) app.driveLinks.offer(drive)
             else try {
                 uriHandler.openUri(url)
             } catch (_: IllegalArgumentException) {

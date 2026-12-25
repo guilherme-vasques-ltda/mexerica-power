@@ -16,6 +16,7 @@ class NuphosApplication : Application() {
     val incomingShareScope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.Main.immediate)
 
     val conversationLinks = ai.nuphos.android.session.PendingConversationLink()
+    val driveLinks = ai.nuphos.android.mexerica.files.PendingDriveLink()
     lateinit var localNotifications: ai.nuphos.android.notifications.LocalNotifications
         private set
     lateinit var tokenStore: TokenStore

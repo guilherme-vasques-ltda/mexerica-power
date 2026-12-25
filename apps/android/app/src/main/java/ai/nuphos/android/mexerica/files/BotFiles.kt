@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.InsertDriveFile
 import androidx.compose.material.icons.outlined.UploadFile
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -343,7 +342,7 @@ internal fun FileRow(
         if (inTrash && file.purgeAfter != null) add(context.getString(R.string.mexerica_files_purge_on, shortDate(file.purgeAfter)))
         if (!file.ready) add(context.getString(R.string.mexerica_files_not_available))
     }
-    ItemRow(Icons.AutoMirrored.Outlined.InsertDriveFile, file.name, details.joinToString(" · "), !busy, if (inTrash) emptyList() else buildList {
+    ItemRow(fileKind(file.name, file.contentType).icon, file.name, details.joinToString(" · "), !busy, if (inTrash) emptyList() else buildList {
         if (file.ready) add(ItemAction(R.string.mexerica_files_download, onClick = onDownload))
         if (canWrite) {
             add(ItemAction(R.string.mexerica_home_rename) { onAsk(FolderAsk.RenameFile(file)) })

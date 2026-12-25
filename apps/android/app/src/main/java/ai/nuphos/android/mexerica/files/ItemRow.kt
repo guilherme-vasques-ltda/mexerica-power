@@ -55,16 +55,20 @@ internal fun ItemRow(
             if (!details.isNullOrEmpty()) Text(details, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
-    if (actions.isNotEmpty()) Box {
-        var open by remember { mutableStateOf(false) }
-        IconButton(onClick = { open = true }, enabled = enabled, modifier = Modifier.testTag("mexerica-item-menu")) {
-            Icon(Icons.Outlined.MoreVert, stringResource(R.string.mexerica_drive_actions, name))
-        }
-        DropdownMenu(open, onDismissRequest = { open = false }) {
-            actions.forEach { action ->
-                DropdownMenuItem(onClick = { open = false; action.onClick() },
-                    text = { Text(stringResource(action.label), color = if (action.danger) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface) })
-            }
+    if (actions.isNotEmpty()) ItemMenu(name, actions, enabled)
+}
+
+/** The reticences of one row or cell. */
+@Composable
+internal fun ItemMenu(name: String, actions: List<ItemAction>, enabled: Boolean, modifier: Modifier = Modifier) = Box(modifier) {
+    var open by remember { mutableStateOf(false) }
+    IconButton(onClick = { open = true }, enabled = enabled, modifier = Modifier.testTag("mexerica-item-menu")) {
+        Icon(Icons.Outlined.MoreVert, stringResource(R.string.mexerica_drive_actions, name))
+    }
+    DropdownMenu(open, onDismissRequest = { open = false }) {
+        actions.forEach { action ->
+            DropdownMenuItem(onClick = { open = false; action.onClick() },
+                text = { Text(stringResource(action.label), color = if (action.danger) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface) })
         }
     }
 }

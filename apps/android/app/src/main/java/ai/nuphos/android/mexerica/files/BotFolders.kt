@@ -82,6 +82,14 @@ internal fun canMoveTo(ask: FolderAsk, to: String?, drive: Boolean = false): Boo
     else -> false
 }
 
+/** Moves what [ask] names into [to]; only the three move asks do anything. */
+internal suspend fun BotStorageApi.move(ask: FolderAsk, to: String) = when (ask) {
+    is FolderAsk.MoveFile -> changeFile(ask.file.id, folder = to)
+    is FolderAsk.MoveFolder -> renameFolder(ask.path, pathIn(to, nameOf(ask.path)))
+    is FolderAsk.MoveDocument -> changeDocument(ask.document.id, folder = to)
+    else -> error("not a move")
+}
+
 /** The sentence for a refused change, or null for the generic one. */
 internal fun folderRefusal(failure: Throwable): Int? = when ((failure as? BotStorageApi.Failed)?.code) {
     "storage_folder_exists" -> R.string.mexerica_folders_taken
@@ -140,14 +148,17 @@ internal fun FolderDialog(
         is FolderAsk.RenameFile -> NameDialog(R.string.mexerica_home_rename, R.string.mexerica_home_save, ask.file.name, emptyList(), busy, problem, onDismiss) {
             run { api.changeFile(ask.file.id, name = it) }
         }
-        is FolderAsk.MoveFile -> MoveDialog(api, ask, ask.file.name, known, busy, problem, onDismiss) { run { api.changeFile(ask.file.id, folder = it) } }
-        is FolderAsk.MoveFolder -> MoveDialog(api, ask, nameOf(ask.path), known, busy, problem, onDismiss) {
-            run { api.renameFolder(ask.path, pathIn(it, nameOf(ask.path))) }
-        }
         is FolderAsk.RenameDocument -> NameDialog(R.string.mexerica_home_rename, R.string.mexerica_home_save, ask.document.title, emptyList(), busy,
             problem, onDismiss, valid = ::validTitle) { run { api.changeDocument(ask.document.id, title = it) } }
-        is FolderAsk.MoveDocument -> MoveDialog(api, ask, ask.document.title, known, busy, problem, onDismiss) {
-            run { api.changeDocument(ask.document.id, folder = it) }
+        is FolderAsk.MoveFile, is FolderAsk.MoveFolder, is FolderAsk.MoveDocument -> {
+            val name = when (ask) {
+                is FolderAsk.MoveFile -> ask.file.name
+                is FolderAsk.MoveFolder -> nameOf(ask.path)
+                else -> (ask as FolderAsk.MoveDocument).document.title
+            }
+            MoveDialog(api, stringResource(R.string.mexerica_folders_move_title, name), listOf(ask), known, busy, problem, onDismiss) {
+                run { api.move(ask, it) }
+            }
         }
         is FolderAsk.TrashFile -> AlertDialog(
             onDismissRequest = onDismiss,
@@ -214,13 +225,16 @@ private fun NameDialog(
     )
 }
 
+/** Picks the folder for everything in [asks]; "Move here" waits for one that takes them all. */
 @Composable
-private fun MoveDialog(
-    api: BotStorageApi, ask: FolderAsk, name: String, known: List<String>, busy: Boolean, refused: Int?, onDismiss: () -> Unit, onMove: (String) -> Unit,
+internal fun MoveDialog(
+    api: BotStorageApi, title: String, asks: List<FolderAsk>, known: List<String>, busy: Boolean, refused: Int?, onDismiss: () -> Unit,
+    onMove: (String) -> Unit,
 ) {
     val context = LocalContext.current
     val drive = api.drive != null
-    val top = if (drive) "" else if (ask is FolderAsk.MoveFolder) FOLDER_ROOT else null
+    val top = if (drive) "" else if (asks.any { it is FolderAsk.MoveFolder }) FOLDER_ROOT else null
+    val moved = asks.mapNotNull { (it as? FolderAsk.MoveFolder)?.path }
     val path = { at: String -> if (drive) drivePath(context, at) else folderPath(context, at) }
     var here by remember { mutableStateOf(top) }
     var folders by remember { mutableStateOf<List<String>?>(null) }
@@ -234,7 +248,7 @@ private fun MoveDialog(
     }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.mexerica_folders_move_title, name)) },
+        title = { Text(title) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
                 here?.let { at ->
@@ -244,7 +258,7 @@ private fun MoveDialog(
                     }
                 }
                 if (folders == null) CircularProgressIndicator(Modifier.size(24.dp))
-                folders.orEmpty().filter { ask !is FolderAsk.MoveFolder || it != ask.path }.forEach { path ->
+                folders.orEmpty().filter { it !in moved }.forEach { path ->
                     ItemRow(Icons.Outlined.Folder, if (drive || '/' in path) nameOf(path) else folderPath(context, path), null, !busy, emptyList()) {
                         here = path
                     }
@@ -253,7 +267,7 @@ private fun MoveDialog(
             }
         },
         confirmButton = {
-            Button(onClick = { here?.let(onMove) }, enabled = !busy && canMoveTo(ask, here, drive), modifier = Modifier.testTag("mexerica-folders-confirm")) {
+            Button(onClick = { here?.let(onMove) }, enabled = !busy && asks.all { canMoveTo(it, here, drive) }, modifier = Modifier.testTag("mexerica-folders-confirm")) {
                 Text(stringResource(R.string.mexerica_folders_move_here))
             }
         },

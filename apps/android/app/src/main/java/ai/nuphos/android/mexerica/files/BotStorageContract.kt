@@ -61,15 +61,17 @@ data class StoredFile(
     val ready: Boolean,
     val createdAt: String,
     val purgeAfter: String? = null,
+    val contentType: String? = null,
+    val updatedAt: String? = null,
 )
 
 /** Keeps the file being saved across the activity's recreation while the system's picker is open. */
 val StoredFileSaver: Saver<StoredFile?, Any> = listSaver(
-    save = { file -> file?.run { listOf(id, folder, name, size, ready, createdAt, purgeAfter) } ?: emptyList() },
+    save = { file -> file?.run { listOf(id, folder, name, size, ready, createdAt, purgeAfter, contentType, updatedAt) } ?: emptyList() },
     restore = { saved ->
-        if (saved.size != 7) null
+        if (saved.size != 9) null
         else StoredFile(saved[0] as String, saved[1] as String, saved[2] as String, saved[3] as Long, saved[4] as Boolean,
-            saved[5] as String, saved[6] as String?)
+            saved[5] as String, saved[6] as String?, saved[7] as String?, saved[8] as String?)
     },
 )
 
@@ -88,6 +90,8 @@ data class FileListing(
     val canWrite: Boolean,
     /** Sent with the top of a space; null from an older server. */
     val lockedFolders: List<String>? = null,
+    /** A link to a file may leave its folder out: the server finds it by id. */
+    val fileLinks: Boolean = false,
 ) {
     /** The files shown in the trash when the person is asked, frozen: only these are deleted. */
     fun trashSnapshot() = TrashSnapshot(files.map { it.id }, files.sumOf { it.size })
@@ -102,6 +106,7 @@ data class FileListing(
                 (root["folders"] as? JsonArray).orEmpty().mapNotNull { it.text() },
                 root.isTrue("canWrite"),
                 (root["lockedFolders"] as? JsonArray)?.mapNotNull { it.text() },
+                root.isTrue("fileLinks"),
             )
         }
     }
@@ -260,8 +265,8 @@ private fun fileOf(raw: JsonElement): StoredFile? {
     val name = o["name"].text() ?: return null
     val size = o["size"].count() ?: return null
     val created = o["createdAt"].text() ?: return null
-    if (o["updatedAt"].text() == null) return null
-    return StoredFile(id, folder, name, size, o["state"].text() == "ready", created, o["purgeAfter"].text())
+    return StoredFile(id, folder, name, size, o["state"].text() == "ready", created, o["purgeAfter"].text(),
+        o["contentType"].text(), o["updatedAt"].text())
 }
 
 /** The trash the person agreed to empty: these ids and nothing that arrived after. */
