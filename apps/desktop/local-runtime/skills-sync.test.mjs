@@ -357,7 +357,13 @@ test('a wrapper goes with its session’s process, or with the next session afte
   const stale = mkdtempSync(join(tmpdir(), `mexerica-skill-plugins-${String(ended)}-`))
   const live = mkdtempSync(join(tmpdir(), `mexerica-skill-plugins-${String(process.ppid)}-`))
 
-  t.mock.method(globalThis, 'fetch', () => Promise.reject(new Error('offline')))
+  t.mock.method(globalThis, 'fetch', (url) =>
+    Promise.resolve(
+      String(url).includes('scope=personal')
+        ? new Response(null, { status: 404 })
+        : bundle('r1', [file('deploy/SKILL.md', '# Deploy')]),
+    ),
+  )
   await nuphosLocalSyncSkills(structuredClone(params), { workspace, sessionHome })
   delete globalThis.nuphosRefreshSkills
   assert.equal(lstatSync(stale, { throwIfNoEntry: false }), undefined)

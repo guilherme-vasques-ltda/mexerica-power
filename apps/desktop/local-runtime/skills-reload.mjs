@@ -11,9 +11,9 @@
 //
 // `plugin` is the session's wrapper: `dir` its skills links, `source` the team tree,
 // `hidden` the skills left out, `revision` the one it offers, `intact` the check
-// that the tree holds exactly that revision's files. A tree that fails the check is
-// not reloaded: a skill can carry hooks and allowed tools. A busy session reloads
-// nothing; the next sync tries again. Resolves true once a reload was served.
+// that the tree holds exactly what this session's team was sent. A tree that fails
+// the check is not reloaded: a skill can carry hooks and allowed tools. A busy session
+// reloads nothing; the next sync tries again. Resolves true once a reload was served.
 export async function nuphosReloadSkillPlugins(agent, sessionId, plugin, options = {}) {
   if (!plugin || !sessionId) return false
   if (plugin.reloading) return plugin.reloading
@@ -43,6 +43,8 @@ export async function nuphosReloadSkillPlugins(agent, sessionId, plugin, options
     const attempts = options.attempts ?? 1
 
     for (let attempt = 1; ; attempt += 1) {
+      // Another team's session can install its own tree at any time, also while this waits.
+      if (!(await plugin.intact())) return false
       try {
         await query.reloadPlugins({ refuseIfBusy: true })
         break

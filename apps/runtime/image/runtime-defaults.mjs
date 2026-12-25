@@ -104,12 +104,13 @@ export async function nuphosSyncRuntimeSkills(params, run) {
 
     return { synced: Promise.resolve(await syncTeam()) }
   }
-  // Whether a tree holds exactly the files of the revision recorded beside it. The
-  // revision is the backend's hash of the bundle's files (`revisionOf`), so a skill
-  // anyone added or changed after the sync, in a directory the agent can write to,
-  // fails it. A skill can carry hooks and allowed tools, so only such a tree is offered.
-  const intact = async (claudeDir) => {
-    const skillsDir = path.join(claudeDir, 'skills')
+  // Whether the tree holds exactly the files the team at `url` was last sent. Teams on one
+  // runtime share this tree, and the agent can write to it, so neither the files nor
+  // `.skills-revision` say whose they are: the installer records a digest of each team's
+  // bundle, under that team's URL (`.skills-digest.*`). A skill can carry hooks and allowed
+  // tools, so only a tree that matches the session's own team is offered.
+  const teamClaude = path.dirname(teamSkills)
+  const intact = async () => {
     const files = []
     const walk = async (dir, prefix) => {
       for (const entry of await fs.readdir(dir, { withFileTypes: true })) {
@@ -122,19 +123,23 @@ export async function nuphosSyncRuntimeSkills(params, run) {
     }
 
     try {
-      await walk(skillsDir, '')
-      if (!files.length) return true
-      const revision = await fs.readFile(path.join(claudeDir, '.skills-revision'), 'utf8')
+      await walk(teamSkills, '')
+      const team = createHash('sha256').update(url).digest('hex')
+      const recorded = await fs.readFile(path.join(teamClaude, `.skills-digest.${team}`), 'utf8')
       const hash = createHash('sha256')
 
       for (const relative of files.sort()) {
-        hash.update(`${relative}\0`)
-        hash.update(`${(await fs.readFile(path.join(skillsDir, relative))).toString('base64')}\0`)
+        const file = path.join(teamSkills, relative)
+        const content = await fs.readFile(file)
+        const executable = ((await fs.stat(file)).mode & 0o100) !== 0
+
+        hash.update(`${relative}\0${executable ? 'x' : ''}\0${content.length}\0`)
+        hash.update(content)
       }
 
-      return hash.digest('hex') === revision.trim()
-    } catch (error) {
-      return error?.code === 'ENOENT' && !files.length
+      return hash.digest('hex') === recorded.trim()
+    } catch {
+      return false
     }
   }
   const personal = path.join(home, 'personal-skills')
@@ -201,12 +206,21 @@ export async function nuphosSyncRuntimeSkills(params, run) {
   const opener = holder(await credentialFor(false))
 
   if (!opener || opener !== (await owner())) await empty()
-  const checked = await intact(path.dirname(teamSkills))
-
   // A tree that fails the check is fetched in full, not confirmed by its revision.
-  if (!checked)
-    await fs.rm(path.join(path.dirname(teamSkills), '.skills-revision'), { force: true })
-  const [synced] = await Promise.all([syncTeam(), syncPersonal().catch(() => false)])
+  const syncChecked = async () => {
+    if (!(await intact())) await fs.rm(path.join(teamClaude, '.skills-revision'), { force: true })
+
+    return syncTeam()
+  }
+  let [synced] = await Promise.all([syncChecked(), syncPersonal().catch(() => false)])
+  let ours = await intact()
+
+  // Another team's session can install its own tree meanwhile. One more try is enough:
+  // a session that loses again starts without the team's skills, never with another's.
+  if (synced && !ours) {
+    synced = await syncChecked()
+    ours = await intact()
+  }
 
   // Present even when empty, so a skill synced for a later turn is picked up.
   await fs.mkdir(skills, { recursive: true })
@@ -220,8 +234,8 @@ export async function nuphosSyncRuntimeSkills(params, run) {
   // `team:<skill>`. A plugin can also carry hooks and MCP servers, so the wrapper holds
   // nothing but a manifest and a link to the skills, and each session gets a new one
   // outside the workspace and the conversation's home. Claude Code reads plugin skills
-  // once, when the session starts, so a tree checked or fetched just now is what the
-  // session gets, and one that is neither is left out.
+  // once, when the session starts, so a tree checked just now is what the session
+  // gets, and one that fails the check is left out.
   //
   // Personal skills are not offered this way. Claude Code keeps a plugin skill's
   // content from the start of the session, so in a shared conversation a teammate's
@@ -249,7 +263,7 @@ export async function nuphosSyncRuntimeSkills(params, run) {
   const { rmSync } = await import('node:fs')
 
   process.once('exit', () => rmSync(plugins, { recursive: true, force: true }))
-  const offered = checked || synced ? [['team', teamSkills]] : []
+  const offered = ours ? [['team', teamSkills]] : []
 
   for (const [name, tree] of offered) {
     await fs.mkdir(path.join(plugins, name, '.claude-plugin'), { recursive: true })

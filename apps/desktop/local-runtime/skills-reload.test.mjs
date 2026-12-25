@@ -120,14 +120,15 @@ test('a busy session is retried, and a tree changed on disk is never reloaded', 
   assert.equal(await session.refresh(), true)
   assert.deepEqual(session.calls.listed, ['s1'])
 
-  // Someone edits a synced skill in the workspace: the tree no longer matches its
-  // revision, so its hooks and tools are not loaded into the session.
+  // Someone edits a synced skill in the workspace: the tree is no longer what the team
+  // was sent, so its hooks and tools are not loaded into the session.
   session.publish([file('lint/SKILL.md', '# Lint')])
   await session.refresh()
   const listed = session.calls.listed.length
 
   session.publish([file('lint/SKILL.md', '# Lint v2')])
   t.mock.method(globalThis, 'fetch', () => Promise.resolve(new Response(null, { status: 304 })))
+  writeFileSync(join(session.workspace, '.claude', 'skills', 'lint', 'SKILL.md'), '# Tampered')
   writeFileSync(join(session.workspace, '.claude', '.skills-revision'), 'tampered')
   assert.equal(await session.refresh(), false)
   assert.equal(session.calls.listed.length, listed)

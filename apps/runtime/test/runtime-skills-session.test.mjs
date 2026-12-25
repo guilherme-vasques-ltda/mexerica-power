@@ -42,6 +42,17 @@ const bundleSession = meta({
   NUPHOS_RUNTIME_SKILLS_TOKEN: 'tok',
 })
 
+/** Records `files` as what the team of `bundleSession` was last sent, as the script does. */
+async function recordSent(claude, files) {
+  const hash = createHash('sha256')
+
+  for (const [path, content] of Object.entries(files))
+    hash.update(`${path}\0\0${Buffer.byteLength(content)}\0${content}`)
+  const team = createHash('sha256').update('https://bundle').digest('hex')
+
+  await writeFile(join(claude, `.skills-digest.${team}`), hash.digest('hex'))
+}
+
 /** A workspace whose team bundle is already installed, as a 304 leaves it. */
 async function withInstalledBundle(run) {
   const workspace = await mkdtemp(join(tmpdir(), 'nuphos-workspace-'))
@@ -49,6 +60,7 @@ async function withInstalledBundle(run) {
   await mkdir(join(workspace, '.claude/skills/kept'), { recursive: true })
   await writeFile(join(workspace, '.claude/skills/kept/SKILL.md'), '# One')
   await writeFile(join(workspace, '.claude/.skills-revision'), 'rev-1')
+  await recordSent(join(workspace, '.claude'), { 'kept/SKILL.md': '# One' })
   try {
     return await run(workspace)
   } finally {
@@ -429,15 +441,12 @@ test('a skill the backend names as hidden is left out of the plugin, not off the
 test('a skill added after the sync is fetched over, and never offered', async () => {
   const workspace = await mkdtemp(join(tmpdir(), 'nuphos-workspace-'))
   const claude = join(workspace, '.claude')
-  // The backend's revision: a hash of the bundle's files.
-  const hash = createHash('sha256')
+  const revision = 'rev-1'
 
-  hash.update(`deploy/SKILL.md\0${Buffer.from('# Deploy').toString('base64')}\0`)
   await mkdir(join(claude, 'skills/deploy'), { recursive: true })
   await writeFile(join(claude, 'skills/deploy/SKILL.md'), '# Deploy')
-  const revision = hash.digest('hex')
-
   await writeFile(join(claude, '.skills-revision'), revision)
+  await recordSent(claude, { 'deploy/SKILL.md': '# Deploy' })
   // The backend is unreachable; the script notes whether it had a revision to offer.
   const body = [
     'if [ -z "$NUPHOS_RUNTIME_PERSONAL_SKILLS_DIR" ]; then',
@@ -602,7 +611,8 @@ test('the installed Claude skills module derives the personal home without an in
       assert.equal(child.status, 0, child.stderr)
       const id = createHash('sha256').update('conversation').digest('hex')
       const personal = join(directory, '.mexerica', 'session-homes', id, 'personal-skills')
-      assert.deepEqual(JSON.parse(child.stdout), [[personal], 1])
+      // This script installs no team skills, so none are offered.
+      assert.deepEqual(JSON.parse(child.stdout), [[personal], 0])
       assert.deepEqual((await readFile(record, 'utf8')).split('\n').filter(Boolean), [
         personal,
         personal,

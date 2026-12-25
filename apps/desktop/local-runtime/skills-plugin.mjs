@@ -3,11 +3,12 @@
 // calls them, so each function must stay self-contained: no top-level imports and no
 // references outside its own body.
 
-// Whether a tree holds exactly the files of the revision recorded beside it. The
-// revision is the backend's hash of the bundle's files (`revisionOf`), so a skill
-// anyone added or changed after the sync, in a directory the agent can write to,
-// fails it. A skill can carry hooks and allowed tools, so only such a tree is offered.
-export async function nuphosSkillsTreeIntact(claudeDir) {
+// Whether the tree holds exactly the files the team at `url` was last sent. Teams on one
+// computer share this tree, and the agent can write to it, so neither the files nor
+// `.skills-revision` say whose they are: the installer records a digest of each team's
+// bundle, under that team's URL (`.skills-digest.*`). A skill can carry hooks and allowed
+// tools, so only a tree that matches the session's own team is offered.
+export async function nuphosSkillsTreeIntact(claudeDir, url) {
   const fs = await import('node:fs/promises')
   const path = await import('node:path')
   const { createHash } = await import('node:crypto')
@@ -25,18 +26,23 @@ export async function nuphosSkillsTreeIntact(claudeDir) {
 
   try {
     await walk(skillsDir, '')
-    if (!files.length) return true
-    const revision = await fs.readFile(path.join(claudeDir, '.skills-revision'), 'utf8')
+    const team = createHash('sha256').update(url).digest('hex')
+    const recorded = await fs.readFile(path.join(claudeDir, `.skills-digest.${team}`), 'utf8')
     const hash = createHash('sha256')
 
     for (const relative of files.sort()) {
-      hash.update(`${relative}\0`)
-      hash.update(`${(await fs.readFile(path.join(skillsDir, relative))).toString('base64')}\0`)
+      const file = path.join(skillsDir, relative)
+      const content = await fs.readFile(file)
+      // Windows keeps no executable bit.
+      const executable = process.platform !== 'win32' && ((await fs.stat(file)).mode & 0o100) !== 0
+
+      hash.update(`${relative}\0${executable ? 'x' : ''}\0${content.length}\0`)
+      hash.update(content)
     }
 
-    return hash.digest('hex') === revision.trim()
-  } catch (error) {
-    return error?.code === 'ENOENT' && !files.length
+    return hash.digest('hex') === recorded.trim()
+  } catch {
+    return false
   }
 }
 
@@ -46,8 +52,8 @@ export async function nuphosSkillsTreeIntact(claudeDir) {
 // `team:<skill>`. A plugin can also carry hooks and MCP servers, so the wrapper holds
 // nothing but a manifest and a link to the skills, and each session gets a new one
 // outside the workspace and the conversation's home. Claude Code reads plugin skills
-// when the session starts, so a tree checked or fetched just now (`offer`) is what
-// the session gets, and one that is neither is left out; a later change reaches it
+// when the session starts, so a tree checked just now (`offer`) is what the session
+// gets, and one that fails the check is left out; a later change reaches it
 // through `nuphosReloadSkillPlugins`, which takes the wrapper returned here.
 //
 // Personal skills are not offered this way. Claude Code keeps a plugin skill's
@@ -58,7 +64,7 @@ export async function nuphosSkillsTreeIntact(claudeDir) {
 // OpenAB runs one agent process per session, so a wrapper goes when its process
 // exits, and one whose process is gone without that (killed, crashed) is swept by
 // the next session to start.
-export async function nuphosOfferTeamSkills(claudeOptions, teamClaude, offer, hiddenSkills) {
+export async function nuphosOfferTeamSkills(claudeOptions, teamClaude, url, offer, hiddenSkills) {
   const fs = await import('node:fs/promises')
   const path = await import('node:path')
   const os = await import('node:os')
@@ -107,6 +113,6 @@ export async function nuphosOfferTeamSkills(claudeOptions, teamClaude, offer, hi
     revisionFile,
     revision: (await fs.readFile(revisionFile, 'utf8').catch(() => '')).trim(),
     hidden,
-    intact: () => nuphosSkillsTreeIntact(teamClaude),
+    intact: () => nuphosSkillsTreeIntact(teamClaude, url),
   }
 }

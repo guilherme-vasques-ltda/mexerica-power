@@ -139,6 +139,27 @@ if command -v flock >/dev/null 2>&1; then
   fi
 fi
 
+# What this team was sent, whoever's tree is on disk: teams on one runtime share it, and a
+# session is offered only a tree that matches its own team's record (runtime-defaults.mjs).
+if [[ -z $personal_dir ]]; then
+  node -e '
+    const fs = require("node:fs")
+    const { createHash } = require("node:crypto")
+    const [bundle, claudeDir] = process.argv.slice(1)
+    const sent = JSON.parse(fs.readFileSync(bundle, "utf8")).files
+    const files = new Map(sent.map((file) => [file.path, file]))
+    const hash = createHash("sha256")
+    for (const relative of [...files.keys()].sort()) {
+      const { contentBase64, executable } = files.get(relative)
+      const content = Buffer.from(contentBase64, "base64")
+      hash.update(`${relative}\0${executable === true ? "x" : ""}\0${content.length}\0`)
+      hash.update(content)
+    }
+    const team = createHash("sha256").update(process.env.NUPHOS_RUNTIME_SKILLS_URL).digest("hex")
+    fs.writeFileSync(`${claudeDir}/.skills-digest.${team}`, hash.digest("hex"))
+  ' "$bundle" "$claude_dir"
+fi
+
 # Re-read under the lock: a sync that finished while this one was waiting may have
 # already installed this very revision.
 # The provisioner re-runs this on every reconcile of a live runtime, so the

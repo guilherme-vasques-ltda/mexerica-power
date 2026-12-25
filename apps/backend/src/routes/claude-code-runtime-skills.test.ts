@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto'
 import { promises as fs } from 'node:fs'
 import path from 'node:path'
 
@@ -51,6 +52,23 @@ describe('Claude runtime skills route', () => {
     expect(paths.has('nuphos-boards/SKILL.md')).toBe(true)
     expect(paths.has('nuphos-boards/scripts/boards-api.sh')).toBe(true)
     expect(paths.has('plan/SKILL.md')).toBe(false)
+  })
+
+  // Runtimes confirm a tree by their own record of what a team was sent. The revision only
+  // answers If-None-Match, so its form is fixed: never the plain hash of the files.
+  test('the revision is not the plain hash of the files', async () => {
+    const response = await app.request('/skills/team-1', {
+      headers: { Authorization: `Bearer ${mintRuntimeSkillsToken('team-1')}` },
+    })
+    const { revision, files } = (await response.json()) as {
+      revision: string
+      files: { path: string; contentBase64: string }[]
+    }
+    const hash = createHash('sha256')
+
+    for (const { path: file, contentBase64 } of files) hash.update(`${file}\0${contentBase64}\0`)
+    expect(files.length).toBeGreaterThan(0)
+    expect(revision).not.toBe(hash.digest('hex'))
   })
 
   test('a runtime already holding the bundle gets 304, not the body', async () => {

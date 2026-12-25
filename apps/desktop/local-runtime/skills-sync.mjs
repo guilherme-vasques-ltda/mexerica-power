@@ -23,7 +23,7 @@ export async function nuphosLocalSyncSkills(params, options = {}) {
   if (!/^https?:\/\//u.test(url) || /[\u0000-\u001f"\\]/u.test(url + token)) return none
   const fs = await import('node:fs/promises')
   const path = await import('node:path')
-  const { randomUUID } = await import('node:crypto')
+  const { createHash, randomUUID } = await import('node:crypto')
   // The owner's personal skills go to this conversation's own home and are offered to
   // Claude Code as an additional directory, so no other conversation loads them.
   const claudeOptions = params?._meta?.claudeCode?.options
@@ -109,6 +109,25 @@ export async function nuphosLocalSyncSkills(params, options = {}) {
           }
         }
         try {
+          // What this team was sent, whoever's tree is on disk (nuphosSkillsTreeIntact).
+          if (shared) {
+            const hash = createHash('sha256')
+            const byPath = new Map(bundle.files.map((file) => [file.path, file]))
+
+            for (const relative of [...byPath.keys()].sort()) {
+              const { contentBase64, executable } = byPath.get(relative)
+              const content = Buffer.from(String(contentBase64 ?? ''), 'base64')
+              const mark = executable === true && process.platform !== 'win32' ? 'x' : ''
+
+              hash.update(`${relative}\0${mark}\0${content.length}\0`)
+              hash.update(content)
+            }
+            const team = createHash('sha256').update(bundleUrl).digest('hex')
+
+            await fs.writeFile(path.join(claudeDir, `.skills-digest.${team}`), hash.digest('hex'), {
+              mode: 0o600,
+            })
+          }
           if ((await exists(skillsDir)) && (await readRevision()) === bundle.revision) return true
           // Personal skills are replaced in place: a running Claude Code session watches
           // the directory it resolved at start and never follows a swapped symlink.
@@ -261,11 +280,22 @@ export async function nuphosLocalSyncSkills(params, options = {}) {
   const opener = holder(await credentialFor(false))
 
   if (!opener || opener !== (await owner())) await empty()
-  const checked = await nuphosSkillsTreeIntact(teamClaude)
-
   // A tree that fails the check is fetched in full, not confirmed by its revision.
-  if (!checked) await fs.rm(path.join(teamClaude, '.skills-revision'), { force: true })
-  const [synced] = await Promise.all([syncTeam(), syncPersonal().catch(() => false)])
+  const syncChecked = async () => {
+    if (!(await nuphosSkillsTreeIntact(teamClaude, url)))
+      await fs.rm(path.join(teamClaude, '.skills-revision'), { force: true })
+
+    return syncTeam()
+  }
+  let [synced] = await Promise.all([syncChecked(), syncPersonal().catch(() => false)])
+  let ours = await nuphosSkillsTreeIntact(teamClaude, url)
+
+  // Another team's session can install its own tree meanwhile. One more try is enough:
+  // a session that loses again starts without the team's skills, never with another's.
+  if (synced && !ours) {
+    synced = await syncChecked()
+    ours = await nuphosSkillsTreeIntact(teamClaude, url)
+  }
 
   // Present even when empty, so a skill synced for a later turn is picked up.
   await fs.mkdir(personalSkills, { recursive: true, mode: 0o700 })
@@ -277,7 +307,8 @@ export async function nuphosLocalSyncSkills(params, options = {}) {
   plugin = await nuphosOfferTeamSkills(
     claudeOptions,
     teamClaude,
-    checked || synced,
+    url,
+    ours,
     env.NUPHOS_HIDDEN_SKILLS,
   )
 
