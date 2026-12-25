@@ -5,11 +5,24 @@ import { afterEach, test } from 'bun:test'
 import { Window } from 'happy-dom'
 import { act } from 'react'
 
-import type { GoogleCalendarState } from '../../../shared/mexerica/google-calendar'
+import { buildAtlasError } from '../../../electron/atlas/error.ts'
+import { AccountChangedError } from '../../../electron/auth-session.ts'
+import { backendFailure } from '../../../electron/fetch-error.ts'
+
+import type {
+  GoogleCalendarAccount,
+  GoogleCalendarState,
+} from '../../../shared/mexerica/google-calendar'
 
 const dom = new Window({ url: 'https://chat.test/' })
 const changes: unknown[] = []
 let failure: Error | undefined
+let asked = 0
+const fail = () => {
+  asked += 1
+
+  return Promise.reject(failure)
+}
 const calls: Record<string, (...args: never[]) => Promise<unknown>> = {
   mexericaGoogleCalendarCalendars: () =>
     Promise.resolve([
@@ -18,8 +31,15 @@ const calls: Record<string, (...args: never[]) => Promise<unknown>> = {
   mexericaGoogleCalendarUpdateAccount: (_teamId, _id, change) => {
     changes.push(change)
 
-    return Promise.reject(failure)
+    return fail()
   },
+  mexericaGoogleCalendarStart: fail,
+  mexericaGoogleCalendarAgentStart: fail,
+  mexericaGoogleCalendarAgentDisconnect: fail,
+  mexericaGoogleCalendarDisconnect: fail,
+  mexericaGoogleCalendarAddFeed: fail,
+  mexericaGoogleCalendarRenameFeed: fail,
+  mexericaGoogleCalendarRemoveFeed: fail,
 }
 const pending = () =>
   new Promise<never>(() => {
@@ -47,6 +67,7 @@ const { toastManager } = await import('../../components/ui/toast')
 const { queryClient } = await import('../../lib/query/client')
 const { createRoot } = await import('react-dom/client')
 const { AgendasPanel } = await import('./AgendasPanel')
+const agendas = await import('./use-agendas')
 const shown: string[] = []
 
 toastManager.add = (options) => {
@@ -56,14 +77,10 @@ toastManager.add = (options) => {
 }
 
 /** As Electron hands a rejection of the main process to the window. */
-const overIpc = (message: string) =>
-  new Error(
-    `Error invoking remote method 'mexerica:googleCalendarUpdateAccount': Error: ${message}`,
-  )
-const answered = overIpc(
-  '__ATLAS_API_ERROR__{"code":"name_taken","message":"This name is already in use."}',
-)
-const unanswered = overIpc('Mexerica backend request failed: fetch failed (trace abcdefgh…)')
+const overIpc = (error: unknown) =>
+  new Error(`Error invoking remote method 'mexerica:googleCalendar': ${String(error)}`)
+const answered = overIpc(buildAtlasError('This name is already in use.', 'name_taken'))
+const unanswered = overIpc(backendFailure(new TypeError('fetch failed'), '/calendar', 'abcdefgh-1'))
 const state = {
   google: { available: true },
   feeds: { available: false },
@@ -88,6 +105,7 @@ afterEach(async () => {
   queryClient.clear()
   changes.length = 0
   shown.length = 0
+  asked = 0
 })
 
 async function open() {
@@ -152,4 +170,124 @@ test('a calendar the Bots keep seeing still says why', async () => {
   await press('[role="switch"]')
   assert.deepEqual(changes, [{ hiddenCalendarIds: ['main'] }])
   assert.deepEqual(shown, ['Could not save / This name is already in use.'])
+})
+
+const account = state.accounts[0] satisfies GoogleCalendarAccount
+/** Every change of the page: what it is called when it fails, and the press that sends it. */
+const actions: [title: string, press: () => () => void][] = [
+  ['Could not start the sign-in', () => agendas.useStartGoogleCalendar('team').mutate],
+  [
+    'Could not start the sign-in',
+    () => {
+      const { mutate } = agendas.useStartCalendarAgent('team')
+
+      return () => mutate('a1')
+    },
+  ],
+  [
+    'Could not disconnect',
+    () => {
+      const { mutate } = agendas.useDisconnectCalendarAgent('team')
+
+      return () => mutate({ id: 'a1', pending: false })
+    },
+  ],
+  [
+    'Could not disconnect',
+    () => {
+      const { mutate } = agendas.useDisconnectGoogleCalendar('team')
+
+      return () => mutate(account)
+    },
+  ],
+  [
+    'Could not save',
+    () => {
+      const { mutate } = agendas.useUpdateGoogleCalendarAccount('team')
+
+      return () => mutate({ id: 'a1', change: { hiddenCalendarIds: ['main'] } })
+    },
+  ],
+  [
+    'Could not add the calendar link',
+    () => {
+      const { mutate } = agendas.useAddFeed('team')
+
+      return () => mutate({ name: 'Holidays', url: 'https://example.com/a.ics' })
+    },
+  ],
+  [
+    'Could not rename',
+    () => {
+      const { mutate } = agendas.useRenameFeed('team')
+
+      return () => mutate({ id: 'f1', name: 'Holidays' })
+    },
+  ],
+  [
+    'Could not remove',
+    () => {
+      const { mutate } = agendas.useRemoveFeed('team')
+
+      return () => mutate('f1')
+    },
+  ],
+]
+
+/** Presses each action alone, on a page of its own, and gives what each one showed. */
+async function pressEach(reason: unknown) {
+  failure = overIpc(reason)
+  const messages: string[][] = []
+
+  for (const [, usePress] of actions) {
+    const root = createRoot(document.createElement('div'))
+    let send: (() => void) | undefined
+    const Page = () => {
+      send = usePress()
+
+      return null
+    }
+
+    await act(async () => root.render(<Page />))
+    shown.length = 0
+    await act(async () => send?.())
+    await settle()
+    messages.push([...shown])
+    await act(async () => root.unmount())
+  }
+
+  return messages
+}
+const each = (why: string) => actions.map(([title]) => [`${title} / ${why}`])
+const lost = (cause: Error) => backendFailure(cause, '/calendar', 'abcdefgh-1')
+const refused = lost(new TypeError('fetch failed'))
+
+test('every change of the calendars nothing answered says so once', async () => {
+  assert.deepEqual(await pressEach(refused), each('Check your connection and try again.'))
+  const timeout = new DOMException('The operation was aborted due to timeout', 'TimeoutError')
+
+  assert.deepEqual(await pressEach(lost(timeout)), each('Check your connection and try again.'))
+  assert.equal(asked, 2 * actions.length)
+})
+
+test('an answer without a reason does not blame the connection', async () => {
+  for (const answer of [
+    buildAtlasError('<html><h1>502 Bad Gateway</h1></html>'),
+    buildAtlasError('<html><h1>403 Forbidden</h1></html>'),
+    buildAtlasError('Route POST /calendar not found', 'route_not_found'),
+  ])
+    assert.deepEqual(await pressEach(answer), each('Try again in a moment.'), answer.message)
+})
+
+test('the reason of the server wins, once', async () => {
+  const reason = 'This calendar is being removed.'
+
+  assert.deepEqual(await pressEach(buildAtlasError(reason, 'calendar_closing')), each(reason))
+})
+
+test('a sign-out or a change of account stays quiet', async () => {
+  const quiet = actions.map(() => [])
+
+  assert.deepEqual(await pressEach(new AccountChangedError()), quiet)
+  assert.deepEqual(await pressEach(new Error('Not signed in')), quiet)
 })

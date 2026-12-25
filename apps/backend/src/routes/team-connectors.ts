@@ -19,10 +19,7 @@ import { awsAccountsView } from '@/routes/aws-accounts'
 import { azureAccountsView } from '@/routes/azure-accounts'
 import { publicView as betterStackIntegrationView } from '@/routes/betterstack-integrations'
 import { publicView as cloudflareAccountView } from '@/routes/cloudflare-accounts'
-import { publicView as figmaIntegrationView } from '@/routes/figma-integrations'
-import { publicView as supabaseIntegrationView } from '@/routes/supabase-integrations'
-import { publicView as vercelIntegrationView } from '@/routes/vercel-integrations'
-import { publicView as canvaIntegrationView } from '@/routes/canva-integrations'
+import { composioIntegrationView } from '@/routes/connector-oauth-shared'
 import { gcpProjectsView } from '@/routes/gcp-projects'
 import { publicView as githubInstallationView } from '@/routes/github-installations'
 import { publicView as gitlabBindingView } from '@/routes/gitlab-bindings'
@@ -122,10 +119,10 @@ teamConnectorsRoutes.get('/', async (c) => {
     notion: connectorViews('notion', doc?.notionIntegrations, notionIntegrationView),
     onprem: connectorViews('onprem', doc?.onpremClusters, onpremClusterView),
     upstash: connectorViews('upstash', doc?.upstashAccounts, upstashAccountView),
-    figma: connectorViews('figma', doc?.figmaIntegrations, figmaIntegrationView),
-    supabase: connectorViews('supabase', doc?.supabaseIntegrations, supabaseIntegrationView),
-    vercel: connectorViews('vercel', doc?.vercelIntegrations, vercelIntegrationView),
-    canva: connectorViews('canva', doc?.canvaIntegrations, canvaIntegrationView),
+    figma: connectorViews('figma', doc?.figmaIntegrations, composioIntegrationView),
+    supabase: connectorViews('supabase', doc?.supabaseIntegrations, composioIntegrationView),
+    vercel: connectorViews('vercel', doc?.vercelIntegrations, composioIntegrationView),
+    canva: connectorViews('canva', doc?.canvaIntegrations, composioIntegrationView),
     resend: connectorViews('resend', doc?.resendIntegrations, resendIntegrationView),
     trello: connectorViews('trello', doc?.trelloIntegrations, trelloIntegrationView),
     posthog: connectorViews('posthog', doc?.posthogIntegrations, posthogPublicView),

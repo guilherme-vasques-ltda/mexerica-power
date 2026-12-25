@@ -1,35 +1,11 @@
 import { withShare } from './binding-access'
 import { call } from './client'
 
+import type {
+  UptimeKumaInstance,
+  UptimeKumaMonitor,
+} from '../../shared/types/infra-integrations.ts'
 import type { BindingShare } from './binding-access'
-
-export type UptimeKumaInstance = {
-  id: string
-  label: string
-  baseUrl: string
-  username: string | null
-  authType: 'password' | 'token'
-  createdAt: string
-}
-
-export type UptimeKumaMonitor = {
-  id: number
-  name?: string | null
-  type?: string | null
-  url?: string | null
-  active?: boolean | null
-  interval?: number | null
-  retryInterval?: number | null
-  resendInterval?: number | null
-  maxretries?: number | null
-  accepted_statuscodes?: string[] | null
-  status?: string | number | null
-  parent?: string | number | null
-  childrenIDs?: (string | number)[] | null
-  weight?: string | number | null
-  pathName?: string | null
-  tags?: unknown[] | null
-}
 
 export async function listUptimeKumaInstances(teamId: string): Promise<UptimeKumaInstance[]> {
   const data = await call<{ instances: UptimeKumaInstance[] }>(

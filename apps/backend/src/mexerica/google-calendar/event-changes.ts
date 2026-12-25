@@ -17,15 +17,10 @@ import {
 import { deleteEvent, getEvent, insertEvent, patchEvent } from './google'
 import { GoogleCalendarError } from './google-http'
 
-import type {
-  CalendarActor,
-  CalendarDeps,
-  CalendarEventView,
-  EventInput,
-  Owner,
-} from './events-model'
+import type { CalendarActor, CalendarDeps, CalendarEventView, Owner } from './events-model'
 import type { ConnectionEffect } from '../connection-policy'
 import type { GoogleEvent } from './google'
+import type { EventInput } from './input'
 
 type Target = { accountId: string; calendarId: string }
 

@@ -20,6 +20,24 @@ export const LOCAL_AGENT_PROVIDERS = [
 export type LocalAgentProvider = (typeof LOCAL_AGENT_PROVIDERS)[number]
 
 /**
+ * Each program by the name its maker gives it. Plain values rather than labels: the product's
+ * brand rule must not rename a program a person installed (OpenCode stays OpenCode).
+ */
+export const PROGRAM_NAMES: Record<Exclude<LocalAgentProvider, 'custom'>, string> = {
+  'claude-code': 'Claude Code',
+  codex: 'Codex',
+  grok: 'Grok Build',
+  antigravity: 'Antigravity',
+  opencode: 'OpenCode',
+  dsh: 'DeepSeek Harness',
+  hermes: 'Hermes Agent',
+  pi: 'Pi',
+  cursor: 'Cursor',
+  codebuddy: 'CodeBuddy',
+  minimax: 'MiniMax Code',
+}
+
+/**
  * The agents that run as a local runtime on macOS and Linux only, so Windows neither offers nor
  * installs them.
  */

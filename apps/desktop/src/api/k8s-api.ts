@@ -1,8 +1,11 @@
-import type { ApplyResourceIdentity, ScalableWorkloadKind } from './app-types.ts'
-import type { WorkloadLogEvent } from './watch-types.ts'
-import type { DeploymentEnvContainerType, DeploymentEnvUpdateInput } from '../types/k8s-core.ts'
-import type { CustomResourceType } from '../types/k8s-resources.ts'
-import type { LogQuery } from '../types/k8s-workloads.ts'
+import type { ApplyResourceIdentity, ScalableWorkloadKind } from '../../shared/types/app-types.ts'
+import type {
+  DeploymentEnvContainerType,
+  DeploymentEnvUpdateInput,
+} from '../../shared/types/k8s-core.ts'
+import type { CustomResourceType } from '../../shared/types/k8s-resources.ts'
+import type { LogQuery } from '../../shared/types/k8s-workloads.ts'
+import type { WorkloadLogEvent } from '../../shared/types/watch-types.ts'
 
 export const k8sApi = {
   probeClusterAccess: (ctx: string) => window.api.probeClusterAccess(ctx),

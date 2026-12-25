@@ -81,7 +81,7 @@ export async function steerRunningTurn(
   const current = await activeRunForSession(agent.userId, agent.sessionId).catch(() => null)
 
   if (current?.streamId !== active.streamId || current.actorUserId !== agent.userId) return false
-  await ownerTyped.insertedUnsigned(agent.sessionId)
+  await ownerTyped.insertedUnsigned(agent.sessionId, channel.sessionId)
   try {
     const steer = {
       text: messages[0].renderedText,

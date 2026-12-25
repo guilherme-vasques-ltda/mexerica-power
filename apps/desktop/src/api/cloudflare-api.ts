@@ -1,5 +1,5 @@
-import type { CloudflareR2BucketInput } from '../types/cloudflare.ts'
-import type { CloudflareDnsRecordInput } from '../types/iam.ts'
+import type { CloudflareR2BucketInput } from '../../shared/types/cloudflare.ts'
+import type { CloudflareDnsRecordInput } from '../../shared/types/iam.ts'
 
 export const cloudflareApi = {
   atlasListCloudflareAccounts: (teamId: string) => window.api.atlasListCloudflareAccounts(teamId),

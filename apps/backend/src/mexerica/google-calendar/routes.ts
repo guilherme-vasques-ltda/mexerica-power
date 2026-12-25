@@ -1,14 +1,12 @@
 import { Hono } from 'hono'
-import { createMiddleware } from 'hono/factory'
 import { z } from 'zod'
 
 import { config } from '@/config'
 import { desktopCallbackResponse } from '@/lib/desktop-callback-page'
-import { AppError } from '@/lib/errors'
 import { zv } from '@/lib/validate'
 
 import { appLink } from '../app-link'
-import { currentEntry } from '../official-mcp/membership'
+import { currentOwner as owner, personSession } from '../official-mcp/person'
 
 import { AGENT_CALLBACK, agentAuthorizationAvailable } from './agent-config'
 import {
@@ -34,7 +32,6 @@ import {
 import { eventInput } from './input'
 
 import type { ConnectionDeps } from './connections'
-import type { Owner } from './events-model'
 import type { FeedFetchDeps } from './feeds/fetch'
 import type { AuthVariables } from '@/lib/identity/request-variables'
 import type { Context } from 'hono'
@@ -73,22 +70,7 @@ type Vars = { Variables: AuthVariables & { teamId: string } }
  * a CLI token, an agent run or a conversation's runtime token is refused, since a Bot may hold
  * any of them. Bots reach the calendar only through their tools, under the direct-chat rule.
  */
-export const personSessionOnly = createMiddleware<Vars>(async (c, next) => {
-  if (
-    !c.get('sessionId') ||
-    c.get('cliToken') ||
-    c.get('agentRun') ||
-    c.get('previewConversationOwnerUserId') ||
-    c.get('previewCredentialLimit')
-  ) {
-    throw new AppError(
-      403,
-      'google_calendar_person_only',
-      'Only the person, in the app, can do this',
-    )
-  }
-  await next()
-})
+export const personSessionOnly = personSession('google_calendar_person_only')
 
 /** A person's own Google Calendar in a team: connect, choose calendars, and act on events. */
 export function createGoogleCalendarRoutes(
@@ -103,15 +85,6 @@ export function createGoogleCalendarRoutes(
   })
   team.use('*', personSessionOnly)
 
-  const owner = async (c: { get: (key: 'teamId' | 'userId') => string }): Promise<Owner> => {
-    const teamId = c.get('teamId')
-    const userId = c.get('userId')
-    const membership = await currentEntry(teamId, userId)
-
-    if (membership === null) throw new AppError(403, 'forbidden', 'Only a member of this team')
-
-    return { teamId, userId, membership }
-  }
   const agentOwner = async (c: Context<Vars>) => ({
     ...(await owner(c)),
     id: connectionId(c.req.param('id') ?? ''),

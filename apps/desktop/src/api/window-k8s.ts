@@ -1,5 +1,4 @@
-import type { ApplyResourceIdentity, ScalableWorkloadKind } from './app-types.ts'
-import type { WorkloadLogEvent } from './watch-types.ts'
+import type { ApplyResourceIdentity, ScalableWorkloadKind } from '../../shared/types/app-types.ts'
 import type {
   DeploymentEnvContainerType,
   DeploymentEnvDetail,
@@ -9,8 +8,7 @@ import type {
   NodeItem,
   PodItem,
   PodLabelSelector,
-} from '../types/k8s-core.ts'
-import type { EventItem, NodeDetail, PodDetail } from '../types/k8s-detail.ts'
+} from '../../shared/types/k8s-core.ts'
 import type {
   ClusterRoleBindingItem,
   ClusterRoleItem,
@@ -27,7 +25,7 @@ import type {
   RoleItem,
   SecretItem,
   ServiceAccountItem,
-} from '../types/k8s-resources.ts'
+} from '../../shared/types/k8s-resources.ts'
 import type {
   ContainerUsageRow,
   CronJobDetail,
@@ -40,7 +38,9 @@ import type {
   ServiceItem,
   StatefulSetItem,
   WorkloadLogLine,
-} from '../types/k8s-workloads.ts'
+} from '../../shared/types/k8s-workloads.ts'
+import type { WorkloadLogEvent } from '../../shared/types/watch-types.ts'
+import type { EventItem, NodeDetail, PodDetail } from '../types/k8s-detail.ts'
 
 export type WindowK8sApi = {
   probeClusterAccess(context: string): Promise<{ ok: boolean; errors: string[] }>

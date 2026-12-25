@@ -343,7 +343,7 @@ fun MexericaPeoplePage(
                                             Text(person.name, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                             val sub = listOfNotNull(
                                                 person.relation.takeIf(String::isNotBlank),
-                                                person.log.firstOrNull()?.text?.takeIf(String::isNotBlank) ?: person.contact?.takeIf(String::isNotBlank),
+                                                person.log.lastOrNull()?.text?.takeIf(String::isNotBlank) ?: person.contact?.takeIf(String::isNotBlank),
                                             ).joinToString(" · ")
                                             if (sub.isNotBlank()) {
                                                 Text(sub, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -481,7 +481,7 @@ private fun PersonDetailPage(
                         if (person.log.isEmpty()) {
                             Text(stringResource(R.string.mexerica_people_no_history), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         } else {
-                            person.log.forEach { entry ->
+                            person.log.asReversed().forEach { entry ->
                                 val formattedDate = remember(entry.at) { formatHistoryTimestamp(entry.at) }
                                 Surface(shape = RoundedCornerShape(10.dp), color = MaterialTheme.colorScheme.surfaceVariant) {
                                     Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {

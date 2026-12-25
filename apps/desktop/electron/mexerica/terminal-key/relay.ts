@@ -2,15 +2,14 @@
 // The agent holds only a relay key, so no conversation, log or config ever has the real one, and
 // the relay adds it only while that session answers the person's own request.
 import { randomBytes } from 'node:crypto'
-import { createServer } from 'node:http'
 import { Readable } from 'node:stream'
 import { pipeline } from 'node:stream/promises'
 
-import { LOOPBACK, sameKey } from '../../main/mexerica/ai-gateway-relay.ts'
+import { LOOPBACK, loopbackServer, sameKey } from '../../main/mexerica/ai-gateway-relay.ts'
 
-import type { TerminalKeyGrants } from './grants.ts'
 import type { TerminalLogin, Upstream } from './find.ts'
-import type { IncomingMessage, Server, ServerResponse } from 'node:http'
+import type { TerminalKeyGrants } from './grants.ts'
+import type { IncomingMessage, ServerResponse } from 'node:http'
 
 /** The name of the session's credentials folder, which OpenAB gives each agent it starts. */
 export const TURN_HEADER = 'x-mexerica-turn'
@@ -93,8 +92,6 @@ export function headersFor(
 
 export function createTerminalKeyRelay(grants: Pick<TerminalKeyGrants, 'may'>) {
   const holders = new Map<string, Holder>()
-  let server: Server | undefined
-  let port: Promise<number> | undefined
 
   async function relay(req: IncomingMessage, res: ServerResponse) {
     const said = Object.values(req.headers).flat().join('\n')
@@ -135,7 +132,7 @@ export function createTerminalKeyRelay(grants: Pick<TerminalKeyGrants, 'may'>) {
         redirect: 'manual',
         signal: abort.signal,
         ...(body ? { body, duplex: 'half' } : {}),
-      } as RequestInit)
+      })
     } catch {
       if (!res.headersSent && !res.destroyed)
         refuse(res, 502, 'api_error', 'Could not reach the AI address set up in the terminal.')
@@ -160,29 +157,7 @@ export function createTerminalKeyRelay(grants: Pick<TerminalKeyGrants, 'may'>) {
     await pipeline(Readable.fromWeb(answer.body as never), res).catch(() => res.destroy())
   }
 
-  const listen = () => {
-    port ??= new Promise<number>((resolve, reject) => {
-      const started = createServer((req, res) => {
-        relay(req, res).catch(() => {
-          if (res.headersSent) res.destroy()
-          else refuse(res, 500, 'api_error', 'The request failed')
-        })
-      })
-
-      started.once('error', (error) => {
-        port = undefined
-        reject(error)
-      })
-      started.listen(0, '127.0.0.1', () => {
-        server = started
-        const address = started.address()
-
-        resolve(typeof address === 'object' && address ? address.port : 0)
-      })
-    })
-
-    return port
-  }
+  const server = loopbackServer(relay, (res) => refuse(res, 500, 'api_error', 'The request failed'))
 
   const revoke = (key: string) => {
     for (const request of holders.get(key)?.requests ?? []) request.abort()
@@ -192,7 +167,7 @@ export function createTerminalKeyRelay(grants: Pick<TerminalKeyGrants, 'may'>) {
   return {
     /** Lets one agent runtime use the terminal's login until it is released. */
     async hold(login: TerminalLogin) {
-      const url = `http://127.0.0.1:${String(await listen())}`
+      const url = `http://127.0.0.1:${String(await server.listen())}`
       const key = `mxt_${randomBytes(32).toString('base64url')}`
 
       holders.set(key, { login, requests: new Set() })
@@ -202,10 +177,7 @@ export function createTerminalKeyRelay(grants: Pick<TerminalKeyGrants, 'may'>) {
     revoke,
     close() {
       for (const key of holders.keys()) revoke(key)
-      server?.close()
-      server?.closeAllConnections()
-      server = undefined
-      port = undefined
+      server.close()
     },
   }
 }

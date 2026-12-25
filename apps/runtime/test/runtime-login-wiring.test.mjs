@@ -73,15 +73,7 @@ test('every agent runs in the workspace the image creates, never one without the
   // defaults to $HOME — where no skill ever lands. The two halves are coupled: a
   // `working_dir` the image does not create fails every spawn with ENOENT, so a
   // runtime that sets one without the other cannot start an agent at all.
-  for (const provider of [
-    'claude-code',
-    'codex',
-    'grok',
-    'antigravity',
-    'opencode',
-    'hermes',
-    'dsh',
-  ]) {
+  for (const provider of ['claude-code', 'codex', 'antigravity', 'default']) {
     const config = readFileSync(
       new URL(`../image/openab-config.${provider}.toml`, import.meta.url),
       'utf8',

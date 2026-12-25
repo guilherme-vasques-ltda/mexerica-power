@@ -4,6 +4,7 @@ import { foldByKey, foldTotals } from '@/lib/agent/finops-fold'
 import { rangeFilter } from '@/lib/agent/finops-range'
 import { agentTokenUsage } from '@/lib/agent/token-usage'
 import {
+  KIND_TOKEN_FIELDS,
   KIND_TOKEN_SUMS,
   MODEL_CALL_COST_FIELDS,
   MODEL_CALL_COST_SUMS,
@@ -72,11 +73,7 @@ function tokenPipeline(keyExpr: unknown, match: Document): Document[] {
         key: '$_id.key',
         provider: '$_id.provider',
         modelId: '$_id.modelId',
-        inputTokens: 1,
-        cachedInputTokens: 1,
-        cacheWriteTokens: 1,
-        outputTokens: 1,
-        totalTokens: 1,
+        ...KIND_TOKEN_FIELDS,
         ...MODEL_CALL_COST_FIELDS,
       },
     },

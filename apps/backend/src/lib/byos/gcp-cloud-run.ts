@@ -1,6 +1,5 @@
 import { gcpFetch } from './gcp-cloud-run-http'
 import { mapRevision, mapService } from './gcp-cloud-run-mapping'
-import { ensureConfigured } from './gcp-compute-shared'
 
 import type { GcpHandle } from './gcp'
 import type {
@@ -13,7 +12,6 @@ import type {
 export type { GcpUpstreamError } from './gcp-cloud-run-http'
 
 export async function listCloudRunServices(handle: GcpHandle): Promise<GcpCloudRunService[]> {
-  ensureConfigured()
   const base = `https://run.googleapis.com/v2/projects/${handle.projectId}/locations/-/services?pageSize=500`
   const all: RawService[] = []
   let pageToken: string | undefined
@@ -39,7 +37,6 @@ export async function getCloudRunService(
   region: string,
   name: string,
 ): Promise<GcpCloudRunService | null> {
-  ensureConfigured()
   const url = `https://run.googleapis.com/v2/projects/${handle.projectId}/locations/${region}/services/${name}`
 
   try {
@@ -57,7 +54,6 @@ export async function listCloudRunRevisions(
   region: string,
   serviceName: string,
 ): Promise<GcpCloudRunRevision[]> {
-  ensureConfigured()
   const base = `https://run.googleapis.com/v2/projects/${handle.projectId}/locations/${region}/services/${serviceName}/revisions?pageSize=100`
   const all: RawRevision[] = []
   let pageToken: string | undefined

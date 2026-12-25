@@ -1,6 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { parseGuardSettings, parseScheduleEvents } from './parse-autopilot-guards.ts'
-import { isRaw, list, present, text } from './parse-raw.ts'
+import { isRaw, list, nonEmpty, nonNegativeInt, present, text } from './parse-raw.ts'
 import {
   AUTOPILOT_AUDIT_OUTCOMES,
   AUTOPILOT_CONFIDENCES,
@@ -28,18 +28,6 @@ import type {
   AutopilotSendResult,
   AutopilotSettings,
 } from './types.ts'
-
-function nonNegativeInt(value: unknown): number {
-  return typeof value === 'number' && Number.isSafeInteger(value) && value >= 0 ? value : 0
-}
-
-function nonEmpty(value: unknown): string | null {
-  const s = text(value)?.trim()
-
-  if (!s) return null
-
-  return s
-}
 
 export function parseAutopilotProposal(raw: Raw): AutopilotProposal | null {
   const id = text(raw.id)

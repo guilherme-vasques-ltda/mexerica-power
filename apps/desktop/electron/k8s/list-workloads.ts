@@ -1,5 +1,5 @@
 import { getClients, withAuthRetry } from './client'
-import { podMetricsToUsageMap } from './rows-pods'
+import { listWithPodResources } from './list-core'
 import {
   mapCronJobJobRow,
   mapCronJobRow,
@@ -8,112 +8,55 @@ import {
   mapReplicaSetRow,
   mapStatefulSetRow,
 } from './rows-sets'
-import { aggregateWorkloadResources, podMatchesSelector } from './rows-workloads'
 import { ageOf } from './utils'
 
-import type { CronJobDetail } from './rows-sets'
+import type { CronJobDetail } from '../../shared/types/k8s-workloads.ts'
 import type * as k8s from '@kubernetes/client-node'
 
 export function listReplicaSets(context: string, namespace: string | null) {
-  return withAuthRetry(context, async () => {
-    const { appsApi, coreApi, metricsClient: metrics } = getClients(context)
-    const [res, podsRes, metricsRes] = await Promise.all([
+  return listWithPodResources(
+    context,
+    namespace,
+    ({ appsApi }) =>
       namespace
         ? appsApi.listNamespacedReplicaSet({ namespace })
         : appsApi.listReplicaSetForAllNamespaces(),
-      namespace
-        ? coreApi.listNamespacedPod({ namespace }).catch(() => null)
-        : coreApi.listPodForAllNamespaces().catch(() => null),
-      metrics.getPodMetrics(namespace ?? undefined).catch(() => null),
-    ])
-    const allPods = podsRes?.items ?? []
-    const usageByKey = podMetricsToUsageMap(metricsRes)
-
-    return res.items.map((r) => {
-      const ns = r.metadata?.namespace ?? ''
-      const matched = allPods.filter(
-        (p) => p.metadata?.namespace === ns && podMatchesSelector(p, r.spec?.selector),
-      )
-
-      return mapReplicaSetRow(r, aggregateWorkloadResources(matched, usageByKey))
-    })
-  })
+    mapReplicaSetRow,
+  )
 }
 
 export function listStatefulSets(context: string, namespace: string | null) {
-  return withAuthRetry(context, async () => {
-    const { appsApi, coreApi, metricsClient: metrics } = getClients(context)
-    const [res, podsRes, metricsRes] = await Promise.all([
+  return listWithPodResources(
+    context,
+    namespace,
+    ({ appsApi }) =>
       namespace
         ? appsApi.listNamespacedStatefulSet({ namespace })
         : appsApi.listStatefulSetForAllNamespaces(),
-      namespace
-        ? coreApi.listNamespacedPod({ namespace }).catch(() => null)
-        : coreApi.listPodForAllNamespaces().catch(() => null),
-      metrics.getPodMetrics(namespace ?? undefined).catch(() => null),
-    ])
-    const allPods = podsRes?.items ?? []
-    const usageByKey = podMetricsToUsageMap(metricsRes)
-
-    return res.items.map((s) => {
-      const ns = s.metadata?.namespace ?? ''
-      const matched = allPods.filter(
-        (p) => p.metadata?.namespace === ns && podMatchesSelector(p, s.spec?.selector),
-      )
-
-      return mapStatefulSetRow(s, aggregateWorkloadResources(matched, usageByKey))
-    })
-  })
+    mapStatefulSetRow,
+  )
 }
 
 export function listDaemonSets(context: string, namespace: string | null) {
-  return withAuthRetry(context, async () => {
-    const { appsApi, coreApi, metricsClient: metrics } = getClients(context)
-    const [res, podsRes, metricsRes] = await Promise.all([
+  return listWithPodResources(
+    context,
+    namespace,
+    ({ appsApi }) =>
       namespace
         ? appsApi.listNamespacedDaemonSet({ namespace })
         : appsApi.listDaemonSetForAllNamespaces(),
-      namespace
-        ? coreApi.listNamespacedPod({ namespace }).catch(() => null)
-        : coreApi.listPodForAllNamespaces().catch(() => null),
-      metrics.getPodMetrics(namespace ?? undefined).catch(() => null),
-    ])
-    const allPods = podsRes?.items ?? []
-    const usageByKey = podMetricsToUsageMap(metricsRes)
-
-    return res.items.map((d) => {
-      const ns = d.metadata?.namespace ?? ''
-      const matched = allPods.filter(
-        (p) => p.metadata?.namespace === ns && podMatchesSelector(p, d.spec?.selector),
-      )
-
-      return mapDaemonSetRow(d, aggregateWorkloadResources(matched, usageByKey))
-    })
-  })
+    mapDaemonSetRow,
+  )
 }
 
 export function listJobs(context: string, namespace: string | null) {
-  return withAuthRetry(context, async () => {
-    const { batchApi, coreApi, metricsClient: metrics } = getClients(context)
-    const [res, podsRes, metricsRes] = await Promise.all([
+  return listWithPodResources(
+    context,
+    namespace,
+    ({ batchApi }) =>
       namespace ? batchApi.listNamespacedJob({ namespace }) : batchApi.listJobForAllNamespaces(),
-      namespace
-        ? coreApi.listNamespacedPod({ namespace }).catch(() => null)
-        : coreApi.listPodForAllNamespaces().catch(() => null),
-      metrics.getPodMetrics(namespace ?? undefined).catch(() => null),
-    ])
-    const allPods = podsRes?.items ?? []
-    const usageByKey = podMetricsToUsageMap(metricsRes)
-
-    return res.items.map((j) => {
-      const ns = j.metadata?.namespace ?? ''
-      const matched = allPods.filter(
-        (p) => p.metadata?.namespace === ns && podMatchesSelector(p, j.spec?.selector),
-      )
-
-      return mapJobRow(j, aggregateWorkloadResources(matched, usageByKey))
-    })
-  })
+    mapJobRow,
+  )
 }
 
 export function listCronJobs(context: string, namespace: string | null) {

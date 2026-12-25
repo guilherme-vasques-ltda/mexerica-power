@@ -1,4 +1,4 @@
-import { createHash } from 'node:crypto'
+import { digestOf } from '../../canonical-json'
 
 import type { InstanceKey, InstanceRow, PluginStore } from './store'
 import type { PluginManifest } from '@mexerica/plugin-sdk'
@@ -41,23 +41,8 @@ const deny = (reason: Reason): Decision => ({ allow: false, reason })
 
 export const permissionKey = ({ operation, resource }: Action) => `${operation}:${resource}`
 
-function canonical(value: unknown): unknown {
-  if (Array.isArray(value)) return value.map(canonical)
-  if (value && typeof value === 'object')
-    return Object.fromEntries(
-      Object.entries(value)
-        .sort(([a], [b]) => (a < b ? -1 : 1))
-        .map(([key, child]) => [key, canonical(child)]),
-    )
-
-  return value
-}
-
 /** Changes whenever anything the team approved changes, so an edited declaration needs a new approval. */
-export const declarationFingerprint = (manifest: PluginManifest) =>
-  createHash('sha256')
-    .update(JSON.stringify(canonical(manifest)))
-    .digest('hex')
+export const declarationFingerprint = (manifest: PluginManifest) => digestOf(manifest)
 
 function declares(manifest: PluginManifest, auth: AuthContext, action: Action) {
   const needed = [...(auth.botId ? ['bot'] : []), ...(auth.channelId ? ['channel'] : [])]

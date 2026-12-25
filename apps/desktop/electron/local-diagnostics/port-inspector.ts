@@ -1,6 +1,6 @@
 import { endpointKey } from './ports.ts'
 
-import type { LocalListener } from '../../src/api/local-diagnostics-types.ts'
+import type { LocalListener } from '../../shared/types/local-diagnostics-types.ts'
 import type { CollectedPorts } from './ports-system.ts'
 import type { Listener } from './ports.ts'
 import type { ProcessActions } from './process-actions.ts'

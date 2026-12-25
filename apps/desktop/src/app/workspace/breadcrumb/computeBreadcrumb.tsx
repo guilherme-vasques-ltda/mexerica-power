@@ -118,6 +118,21 @@ export function computeBreadcrumb(
     }
 
     if (githubNav.view === 'repo' || githubNav.view === 'pull') {
+      const backToPrs =
+        githubNav.view === 'pull'
+          ? () =>
+              updateActiveTab((tab) => ({
+                ...tab,
+                githubNav: {
+                  view: 'repo',
+                  installation: githubNav.installation,
+                  repo: githubNav.repo,
+                  tab: 'prs',
+                  prState: githubNav.prState,
+                },
+              }))
+          : undefined
+
       out.push(
         {
           label: githubNav.installation.accountLogin,
@@ -136,37 +151,11 @@ export function computeBreadcrumb(
           label: githubNav.repo.name,
           isResource: true,
           icon: <FolderGit2 className="w-3.5 h-3.5 text-tertiary" strokeWidth={1.8} />,
-          onClick:
-            githubNav.view === 'pull'
-              ? () =>
-                  updateActiveTab((tab) => ({
-                    ...tab,
-                    githubNav: {
-                      view: 'repo',
-                      installation: githubNav.installation,
-                      repo: githubNav.repo,
-                      tab: 'prs',
-                      prState: githubNav.prState,
-                    },
-                  }))
-              : undefined,
+          onClick: backToPrs,
         },
         {
           label: githubNav.view === 'pull' || githubNav.tab === 'prs' ? t('PRs') : t('Workflows'),
-          onClick:
-            githubNav.view === 'pull'
-              ? () =>
-                  updateActiveTab((tab) => ({
-                    ...tab,
-                    githubNav: {
-                      view: 'repo',
-                      installation: githubNav.installation,
-                      repo: githubNav.repo,
-                      tab: 'prs',
-                      prState: githubNav.prState,
-                    },
-                  }))
-              : undefined,
+          onClick: backToPrs,
           options:
             githubNav.view === 'repo'
               ? [

@@ -1,17 +1,15 @@
 import { Network } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
 
-import { Age } from '../components/Age'
-import { ContextMenu } from '../components/ContextMenu'
 import { Table } from '../components/Table'
 import { useReportLoading } from '../components/useReportLoading'
 import { useRequiredKubeContext } from '../hooks/useKubeContext'
 import { useWatchedList } from '../hooks/useWatchedList'
 import { t } from '../i18n'
-import { useK8sDeleteActions } from '../lib/k8sResourceActions'
+import { useK8sKindRowMenu } from '../lib/k8sResourceActions'
 import { AGE_DESC_SORT } from '../lib/tableSort'
-import { useRowLinkActions, useWorkspaceRowLink } from '../lib/workspaceRowLink'
 
+import { ageColumn, nameColumn, namespaceColumn } from './k8sColumns'
 import { PortForwardDialog } from './PortForwardDialog'
 
 import type { ContextMenuItem } from '../components/ContextMenu'
@@ -50,45 +48,14 @@ export function ServicesView({
 
   useReportLoading(loading, onLoading)
 
-  // Capture the kubeconfig context at the moment the menu/dialog is opened
-  // so a later cluster switch can't reroute the action to a different cluster.
-  const [menu, setMenu] = useState<{
-    service: ServiceItem
-    x: number
-    y: number
-    context: string
-  } | null>(null)
+  // The context is the one the menu was opened in, so a later cluster switch
+  // can't reroute the action to a different cluster.
   const [portForwardTarget, setPortForwardTarget] = useState<{
     service: ServiceItem
     context: string
   } | null>(null)
-
-  const { linkForRow } = useWorkspaceRowLink()
-  const getRowLink = useCallback(
-    (s: ServiceItem) =>
-      linkForRow({
-        target: { kind: 'Service', namespace: s.namespace, name: s.name },
-      }),
-    [linkForRow],
-  )
-  const linkActions = useRowLinkActions(getRowLink)
-  const getDeleteTarget = useCallback(
-    (service: ServiceItem) => ({
-      kind: 'Service',
-      namespace: service.namespace,
-      name: service.name,
-    }),
-    [],
-  )
-  const deleteActions = useK8sDeleteActions<ServiceItem>(getDeleteTarget)
-
-  function buildServiceMenu(service: ServiceItem, actionContext: string): ContextMenuItem[] {
-    const linkItems = linkActions(service)
-    const deleteItems = deleteActions(service, actionContext)
-
-    return [
-      ...linkItems,
-      ...(linkItems.length > 0 ? [{ key: 'sep0', separator: true } as const] : []),
+  const getExtraActions = useCallback(
+    (service: ServiceItem, actionContext: string): ContextMenuItem[] => [
       {
         key: 'port-forward',
         label: t('Port forward'),
@@ -97,10 +64,10 @@ export function ServicesView({
         hint: service.servicePorts.length === 0 ? t('no TCP ports') : undefined,
         onSelect: () => setPortForwardTarget({ service, context: actionContext }),
       },
-      ...(deleteItems.length > 0 ? [{ key: 'sep1', separator: true } as const] : []),
-      ...deleteItems,
-    ]
-  }
+    ],
+    [],
+  )
+  const { onRowContextMenu, menu } = useK8sKindRowMenu<ServiceItem>('Service', getExtraActions)
 
   const filtered = items.filter((p) => {
     if (!filter) return true
@@ -123,14 +90,7 @@ export function ServicesView({
 
   return (
     <>
-      {menu && (
-        <ContextMenu
-          x={menu.x}
-          y={menu.y}
-          items={buildServiceMenu(menu.service, menu.context)}
-          onClose={() => setMenu(null)}
-        />
-      )}
+      {menu}
       {portForwardTarget && (
         <PortForwardDialog
           open
@@ -149,25 +109,13 @@ export function ServicesView({
         rows={filtered}
         rowKey={(r) => `${r.namespace}/${r.name}`}
         onPrimaryAction={onSelect}
-        onRowContextMenu={(service, e) => setMenu({ service, x: e.clientX, y: e.clientY, context })}
+        onRowContextMenu={onRowContextMenu}
         storageKey="services"
         defaultSort={AGE_DESC_SORT}
         changedCells={changedCells}
         columns={[
-          {
-            key: 'namespace',
-            header: t('Namespace'),
-            width: 160,
-            sortAccessor: (r) => r.namespace,
-            render: (r) => <span className="text-secondary">{r.namespace}</span>,
-          },
-          {
-            key: 'name',
-            header: t('Name'),
-            width: 240,
-            sortAccessor: (r) => r.name,
-            render: (r) => <span className="text-primary">{r.name}</span>,
-          },
+          namespaceColumn,
+          { ...nameColumn, width: 240 },
           {
             key: 'kind',
             header: t('Type'),
@@ -206,17 +154,7 @@ export function ServicesView({
               </span>
             ),
           },
-          {
-            key: 'age',
-            header: t('Age'),
-            width: 100,
-            sortAccessor: (r) => r.age ?? '',
-            render: (r) => (
-              <span className="text-tertiary">
-                <Age value={r.age} />
-              </span>
-            ),
-          },
+          ageColumn,
         ]}
       />
     </>

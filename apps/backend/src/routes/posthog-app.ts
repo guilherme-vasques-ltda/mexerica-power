@@ -17,7 +17,11 @@ import { revokeReplacedGrant } from '@/lib/byos/posthog-revoke'
 import { decodeScopeSet, POSTHOG_SCOPE_CEILING } from '@/lib/byos/posthog-scopes'
 import { invalidatePosthogAccessToken } from '@/lib/byos/posthog-tokens'
 import { decryptPosthogSecret, encryptPosthogSecret } from '@/lib/byos/secrets'
-import { assertMayRebind, finishConnectorOAuth } from '@/lib/connector-oauth'
+import {
+  assertMayRebind,
+  claimPkceOAuthCallback,
+  finishConnectorOAuth,
+} from '@/lib/connector-oauth'
 import { desktopCallbackResponse } from '@/lib/desktop-callback-page'
 import { AppError } from '@/lib/errors'
 import { emptyTeamByosBindings, posthogPendingOAuth, teamByosBindings } from '@/models'
@@ -65,29 +69,10 @@ posthogAppRoutes.get('/client-metadata/:version{[a-f0-9]{12}\\.json}', (c) =>
 )
 
 posthogAppRoutes.get('/callback', async (c) => {
-  const state = c.req.query('state') ?? ''
-  const code = c.req.query('code') ?? ''
-  const errorParam = c.req.query('error')
+  const claim = await claimPkceOAuthCallback(c, 'PostHog', posthogPendingOAuth())
 
-  if (!state) throw new AppError(400, 'invalid_state', 'Missing state from PostHog redirect')
-
-  if (errorParam) {
-    return desktopCallback(c, {
-      state,
-      error: errorParam,
-      error_description: c.req.query('error_description') ?? '',
-    })
-  }
-  const pending = await posthogPendingOAuth().findOneAndDelete({ _id: state })
-
-  if (!pending || pending.expiresAt.getTime() < Date.now()) {
-    return desktopCallback(c, {
-      state,
-      error: pending ? 'expired' : 'unknown_state',
-      error_description: 'The PostHog authorization expired or was already used. Try again.',
-    })
-  }
-  if (!code) throw new AppError(400, 'invalid_code', 'Missing code from PostHog redirect')
+  if ('refused' in claim) return desktopCallback(c, claim.refused)
+  const { state, code, pending } = claim
 
   const apiBaseUrl = POSTHOG_REGION_HOSTS[pending.region]
   let tokens: PosthogTokens

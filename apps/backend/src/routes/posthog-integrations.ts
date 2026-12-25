@@ -4,8 +4,8 @@ import { Hono } from 'hono'
 import { ObjectId } from 'mongodb'
 import { z } from 'zod'
 
-import { bindingShareSchema, requestedBindingShare } from '@/lib/byos/initial-access'
 import { findPosthogIntegration } from '@/lib/byos/account'
+import { bindingShareSchema, requestedBindingShare } from '@/lib/byos/initial-access'
 import {
   buildPosthogAuthorizeUrl,
   createPkcePair,
@@ -27,6 +27,7 @@ import { parseObjectId } from '@/lib/objectid'
 import { zv } from '@/lib/validate'
 import { requireTeamRole } from '@/middleware/auth'
 import { posthogPendingOAuth, teamByosBindings } from '@/models'
+import { registerOAuthCancel } from '@/routes/connector-oauth-shared'
 import { posthogIntegrationScoped } from '@/routes/posthog-integrations/scoped'
 import { posthogPublicView } from '@/routes/posthog-integrations/shared'
 
@@ -166,22 +167,6 @@ posthogIntegrationsRoutes.post(
   },
 )
 
-posthogIntegrationsRoutes.delete(
-  '/start-oauth/:state',
-  requireTeamRole('ADMINISTRATOR'),
-  async (c) => {
-    const state = c.req.param('state')
-
-    if (!/^[a-f0-9]{1,128}$/i.test(state)) {
-      throw new AppError(400, 'invalid_state', 'Invalid state token')
-    }
-    await posthogPendingOAuth().deleteOne({
-      _id: state,
-      teamId: parseObjectId(c.get('teamId'), 'teamId'),
-    })
-
-    return c.body(null, 204)
-  },
-)
+registerOAuthCancel(posthogIntegrationsRoutes, posthogPendingOAuth)
 
 posthogIntegrationsRoutes.route('/:integrationId', posthogIntegrationScoped)

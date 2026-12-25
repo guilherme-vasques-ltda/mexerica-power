@@ -15,6 +15,7 @@ import { createServer } from 'node:http'
 import { hostname, tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 
+import { computerName, finishAdding, removeRuntime, turn } from './agent-provider-scenarios.ts'
 import { artifacts, home, until } from './processes.ts'
 import { newTask, openComputers, pickInRow, send } from './ui.ts'
 
@@ -100,20 +101,7 @@ async function addOpenCode(page: Page, label: string, baseUrl: string, model: st
   await page.getByLabel('Base URL').fill(baseUrl)
   await page.getByLabel('Model IDs').fill(model)
   if (model === 'model-a') await shot(page, '2-new-runtime')
-  await page.getByRole('button', { name: 'Continue' }).click()
-  // Saved with its runtime, it has no sign-in to go through.
-  await page.getByText(/ is ready on /).waitFor({ timeout: 60_000 })
-  await page.getByRole('button', { name: 'Done', exact: true }).click()
-  await page.getByText('Back to app', { exact: true }).click()
-}
-
-async function turn(page: Page, computer: string, label: string, reply: string) {
-  await newTask(page)
-  await page.getByRole('button', { name: /^Runtime:/ }).click()
-  await pickInRow(page, computer, new RegExp(label))
-  await send(page, `Say hello, ${label}`)
-  // An earlier Task's same reply stays in the page, hidden.
-  await page.getByText(reply).filter({ visible: true }).first().waitFor({ timeout: 180_000 })
+  await finishAdding(page)
 }
 
 /** The provider in a runtime's details, and Azure's form with a pasted URL, never saved. */
@@ -150,15 +138,7 @@ export const opencodeProviderScenarios: Scenario[] = [
       const [a, b] = [await stub('stub A', asked.a), await stub('stub B', asked.b)]
       const uninstall = installOpenCode()
       const added: string[] = []
-      const remove = (instanceId: string) =>
-        page.evaluate(
-          async ({ teamId, instanceId }) => {
-            const { deviceId } = await window.api.localRuntimeGetState()
-
-            await window.api.boxRemoveAgent(deviceId ?? '', teamId, instanceId)
-          },
-          { teamId: stack.teamId, instanceId },
-        )
+      const remove = async (instanceId: string) => removeRuntime(page, stack.teamId, instanceId)
 
       try {
         await page.evaluate(() => {
@@ -167,11 +147,7 @@ export const opencodeProviderScenarios: Scenario[] = [
         })
         await page.evaluate(() => window.api.localRuntimeRefresh())
         await openComputers(page)
-        const computer = (
-          (await page
-            .getByRole('button', { name: `New runtime on ${hostname()}` })
-            .getAttribute('aria-label')) ?? ''
-        ).replace('New runtime on ', '')
+        const computer = await computerName(page)
 
         await page.keyboard.press('Escape')
         await addOpenCode(page, 'Acme gateway A', a.url, 'model-a')

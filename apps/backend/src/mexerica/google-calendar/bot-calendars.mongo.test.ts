@@ -10,7 +10,6 @@ import { createBot } from '@/lib/agent/bots'
 import { setConversationPreviewContext } from '@/lib/agent/db'
 import { agentConversations, agentMessages } from '@/lib/agent/db/shared'
 import { mintPreviewMcpToken, verifyPreviewMcpToken } from '@/lib/claude-code-preview/mcp-token'
-import { resolvePreviewToolContext } from '@/lib/claude-code-preview/preview-tool-context-resolve'
 import { closeDb, connectDb, db } from '@/lib/db'
 import { teams } from '@/lib/identity/shared'
 import { useAgentsIdentity } from '@/lib/test/doubles/agents-identity'
@@ -31,7 +30,6 @@ import { calendarFeeds } from './feeds/store'
 import { completeSignIn, finishCallback, startSignIn } from './flow'
 import { fakeGoogle } from './google.fixture'
 import { googleCalendarConnections, googleCalendarPending } from './store'
-import { calendarToolModule } from './tools'
 
 import type { ProjectDeps } from '../projects/service'
 
@@ -76,26 +74,6 @@ const route = new Hono()
 route.use('/agent-sessions/*', runtimeCallerScope)
 route.route('/agent-sessions', agentSessions)
 
-/**
- * The calendar tools as the route runs them, but for the role it gives every Bot in its own chat:
- * with a role the direct chat is refused before the calendars' own rule is asked.
- */
-const calendars = new Hono()
-
-calendars.use('*', runtimeCallerScope)
-calendars.post('/agent-sessions/:sessionId/teams/:teamId/mcp-tools', async (c) => {
-  const claims = verifyPreviewMcpToken(c.req.header('Authorization')!.slice('Bearer '.length))!
-  const { bergaRole: _role, ...ctx } = await resolvePreviewToolContext({
-    userId: ana,
-    ...c.req.param(),
-    tokenTurnKey: claims.tky,
-    tokenTurnOrigin: claims.tor,
-  })
-  const { params } = await c.req.json<{ params: { name: string; arguments: object } }>()
-
-  return c.json(await calendarToolModule().handlers(ctx)[params.name]!({ ...params.arguments }))
-})
-
 async function storedBot(over: Record<string, unknown> = {}) {
   const sessionId = crypto.randomUUID()
 
@@ -132,12 +110,7 @@ async function newProjectBot() {
 }
 
 /** The Bot calls one tool in the turn that answers a message the person has just typed to it. */
-async function ask(
-  bot: string,
-  name: string,
-  args: Record<string, unknown> = {},
-  app: Hono = calendars,
-) {
+async function ask(bot: string, name: string, args: Record<string, unknown> = {}) {
   const turnKey = crypto.randomUUID()
   const messageId = crypto.randomUUID()
   const nonce = crypto.randomUUID()
@@ -155,6 +128,7 @@ async function ask(
     activeTurnKey: turnKey,
     activeTurnOrigin: 'user',
     activeTurnHuman: true,
+    ownerRequestId: messageId,
   })
   await agentMessages().insertOne({
     sessionId: bot,
@@ -172,7 +146,7 @@ async function ask(
     turnKey,
     verifyPreviewMcpToken(token)!.jti!,
   )
-  const response = await app.request(`/agent-sessions/${bot}/teams/${team}/mcp-tools`, {
+  const response = await route.request(`/agent-sessions/${bot}/teams/${team}/mcp-tools`, {
     method: 'POST',
     headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
     body: JSON.stringify({
@@ -211,7 +185,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('the calendars each Bot uses (MEP
     )
 
   /** Every tool answers with the rule, and neither Google nor the linked calendar was touched. */
-  async function expectNone(bot: string, app?: Hono) {
+  async function expectNone(bot: string) {
     const before = JSON.stringify(agenda())
 
     google.calls.length = 0
@@ -222,7 +196,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('the calendars each Bot uses (MEP
       ['calendar_update_event', { ...place(), eventId: dentist, title: 'Outro' }],
       ['calendar_delete_event', { ...place(), eventId: dentist }],
     ] as const) {
-      const answer = await ask(bot, name, args, app)
+      const answer = await ask(bot, name, args)
 
       expect([name, answer.includes('Nothing was read or changed')]).toEqual([name, true])
       expect(answer).not.toMatch(/Dentista|Treino|Academia|ana@example/u)
@@ -310,7 +284,6 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('the calendars each Bot uses (MEP
     const { bot } = await newProjectBot()
 
     await expectNone(bot)
-    await expectNone(bot, route)
     expect(await ask(bot, 'calendar_events', week)).toContain(
       'uses none of the person’s connections',
     )
@@ -324,7 +297,6 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('the calendars each Bot uses (MEP
     await choose(bot, `google-calendar:${account}`, null)
     await choose(bot, `calendar-feed:${feed}`, null)
     await expectNone(bot)
-    await expectNone(bot, route)
   })
 
   test('once its project is gone, it uses only what the person chose for it', async () => {

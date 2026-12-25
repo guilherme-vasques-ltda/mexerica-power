@@ -4,7 +4,7 @@ import { randomUUID } from 'node:crypto'
 
 import { config } from '@/config'
 import { TRANSCRIPT_SOURCES } from '@/lib/agent/pending-message-types'
-import { localQueues, pendingKey, tryRedis } from '@/lib/agent/pending-messages'
+import { localQueues, parsePending, pendingKey, tryRedis } from '@/lib/agent/pending-messages'
 import { applySlotOrder } from '@/lib/agent/pending-reorder'
 import { bumpLocalMoveEpochs, reorderEpochKey } from '@/lib/agent/pending-replace'
 import { AppError } from '@/lib/errors'
@@ -36,16 +36,6 @@ const REWRITE_TRIES = 3
 type Entry = { raw: string; message: PendingUserMessage | null }
 
 export type QueueOwner = { userId: string; sessionId: string }
-
-function parse(raw: string): PendingUserMessage | null {
-  try {
-    const parsed = JSON.parse(raw) as PendingUserMessage
-
-    return typeof parsed?.renderedText === 'string' ? parsed : null
-  } catch {
-    return null
-  }
-}
 
 export const inTranscript = (message: PendingUserMessage | null): message is PendingUserMessage =>
   Boolean(message && (TRANSCRIPT_SOURCES as readonly string[]).includes(message.source))
@@ -134,7 +124,9 @@ async function rewriteQueue<R>(
     const raw = await boundedSnapshot(key)
 
     if (raw === null || raw === 'too_large') return raw === null ? 'unavailable' : 'too_large'
-    const outcome = await rewrite(raw.map((value) => ({ raw: value, message: parse(value) })))
+    const outcome = await rewrite(
+      raw.map((value) => ({ raw: value, message: parsePending(value) })),
+    )
 
     if (!('entries' in outcome)) return { result: outcome.result }
     const movedIds = outcome.movedIds

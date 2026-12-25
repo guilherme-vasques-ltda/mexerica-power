@@ -1,6 +1,6 @@
+import type { BindingAccess } from '../../shared/types/k8s-core.ts'
+import type { AliyunSite, TencentSite } from '../../shared/types/provider-accounts.ts'
 import type { BindingShare } from '../lib/bindingShare.ts'
-import type { BindingAccess } from '../types/k8s-core.ts'
-import type { AliyunSite, TencentSite } from '../types/provider-accounts.ts'
 
 export const integrationsApi = {
   atlasListLinodeAccounts: (teamId: string) => window.api.atlasListLinodeAccounts(teamId),
@@ -70,48 +70,6 @@ export const integrationsApi = {
   ) => window.api.atlasBindUpstashAccount(teamId, label, email, apiKey, share),
   atlasUnbindUpstashAccount: (teamId: string, accountId: string) =>
     window.api.atlasUnbindUpstashAccount(teamId, accountId),
-  atlasGetUpstashAccountAccess: (teamId: string, accountId: string) =>
-    window.api.atlasGetUpstashAccountAccess(teamId, accountId),
-  atlasUpdateUpstashAccountAccess: (
-    teamId: string,
-    accountId: string,
-    access: Pick<BindingAccess, 'memberAllowList'>,
-  ) => window.api.atlasUpdateUpstashAccountAccess(teamId, accountId, access),
-  atlasGetTencentAccountAccess: (teamId: string, accountId: string) =>
-    window.api.atlasGetTencentAccountAccess(teamId, accountId),
-  atlasUpdateTencentAccountAccess: (
-    teamId: string,
-    accountId: string,
-    access: Pick<BindingAccess, 'memberAllowList'>,
-  ) => window.api.atlasUpdateTencentAccountAccess(teamId, accountId, access),
-  atlasGetAliyunAccountAccess: (teamId: string, accountId: string) =>
-    window.api.atlasGetAliyunAccountAccess(teamId, accountId),
-  atlasUpdateAliyunAccountAccess: (
-    teamId: string,
-    accountId: string,
-    access: Pick<BindingAccess, 'memberAllowList'>,
-  ) => window.api.atlasUpdateAliyunAccountAccess(teamId, accountId, access),
-  atlasGetVolcengineAccountAccess: (teamId: string, accountId: string) =>
-    window.api.atlasGetVolcengineAccountAccess(teamId, accountId),
-  atlasUpdateVolcengineAccountAccess: (
-    teamId: string,
-    accountId: string,
-    access: Pick<BindingAccess, 'memberAllowList'>,
-  ) => window.api.atlasUpdateVolcengineAccountAccess(teamId, accountId, access),
-  atlasGetHuaweiAccountAccess: (teamId: string, accountId: string) =>
-    window.api.atlasGetHuaweiAccountAccess(teamId, accountId),
-  atlasUpdateHuaweiAccountAccess: (
-    teamId: string,
-    accountId: string,
-    access: Pick<BindingAccess, 'memberAllowList'>,
-  ) => window.api.atlasUpdateHuaweiAccountAccess(teamId, accountId, access),
-  atlasGetBetterStackIntegrationAccess: (teamId: string, integrationId: string) =>
-    window.api.atlasGetBetterStackIntegrationAccess(teamId, integrationId),
-  atlasUpdateBetterStackIntegrationAccess: (
-    teamId: string,
-    integrationId: string,
-    access: Pick<BindingAccess, 'memberAllowList'>,
-  ) => window.api.atlasUpdateBetterStackIntegrationAccess(teamId, integrationId, access),
   atlasGetTrelloAccess: (teamId: string, id: string) => window.api.atlasGetTrelloAccess(teamId, id),
   atlasUpdateTrelloAccess: (
     teamId: string,
@@ -212,13 +170,6 @@ export const integrationsApi = {
     window.api.atlasListAzureClusters(teamId, accountId),
   atlasListAzureRoleAssignments: (teamId: string, accountId: string) =>
     window.api.atlasListAzureRoleAssignments(teamId, accountId),
-  atlasGetAzureAccountAccess: (teamId: string, accountId: string) =>
-    window.api.atlasGetAzureAccountAccess(teamId, accountId),
-  atlasUpdateAzureAccountAccess: (
-    teamId: string,
-    accountId: string,
-    access: Pick<BindingAccess, 'memberAllowList'>,
-  ) => window.api.atlasUpdateAzureAccountAccess(teamId, accountId, access),
   atlasUseAzureCluster: (
     teamId: string,
     accountId: string,

@@ -1,15 +1,16 @@
 import { Braces, FileKey2, Lock, Rows3 } from 'lucide-react'
-import { useCallback, useEffect } from 'react'
+import { useEffect } from 'react'
 
-import { Age } from '../components/Age'
 import { Table } from '../components/Table'
 import { useReportLoading } from '../components/useReportLoading'
 import { useRequiredKubeContext } from '../hooks/useKubeContext'
 import { useWatchedList } from '../hooks/useWatchedList'
 import { t } from '../i18n'
-import { useK8sResourceRowMenu } from '../lib/k8sResourceActions'
+import { useK8sKindRowMenu } from '../lib/k8sResourceActions'
 import { AGE_DESC_SORT } from '../lib/tableSort'
-import { useWorkspaceRowLink } from '../lib/workspaceRowLink'
+
+import { KeyChips, ResourceSummary } from './configResourceParts'
+import { ageColumn, nameColumn, namespaceColumn } from './k8sColumns'
 
 import type { ConfigMapItem } from '../types'
 
@@ -60,19 +61,7 @@ export function ConfigMapsView({
     onCount(filtered.length)
   }, [filtered.length, onCount])
 
-  const { linkForRow } = useWorkspaceRowLink()
-  const getRowLink = useCallback(
-    (r: ConfigMapItem) =>
-      linkForRow({
-        target: { kind: 'ConfigMap', namespace: r.namespace, name: r.name },
-      }),
-    [linkForRow],
-  )
-  const getDeleteTarget = useCallback(
-    (r: ConfigMapItem) => ({ kind: 'ConfigMap', namespace: r.namespace, name: r.name }),
-    [],
-  )
-  const { onRowContextMenu, menu } = useK8sResourceRowMenu(getRowLink, getDeleteTarget)
+  const { onRowContextMenu, menu } = useK8sKindRowMenu<ConfigMapItem>('ConfigMap')
 
   if (error) {
     return (
@@ -104,20 +93,8 @@ export function ConfigMapsView({
         changedCells={changedCells}
         empty={filter ? t('No ConfigMaps match "{filter}"', { filter }) : t('No ConfigMaps found')}
         columns={[
-          {
-            key: 'namespace',
-            header: t('Namespace'),
-            width: 150,
-            sortAccessor: (r) => r.namespace,
-            render: (r) => <span className="text-secondary">{r.namespace}</span>,
-          },
-          {
-            key: 'name',
-            header: t('Name'),
-            width: 280,
-            sortAccessor: (r) => r.name,
-            render: (r) => <span className="text-primary">{r.name}</span>,
-          },
+          { ...namespaceColumn, width: 150 },
+          nameColumn,
           {
             key: 'keyNames',
             header: t('Key names'),
@@ -140,63 +117,9 @@ export function ConfigMapsView({
                 <span className="text-tertiary">{t('Mutable')}</span>
               ),
           },
-          {
-            key: 'age',
-            header: t('Age'),
-            width: 100,
-            sortAccessor: (r) => r.age ?? '',
-            render: (r) => (
-              <span className="text-tertiary">
-                <Age value={r.age} />
-              </span>
-            ),
-          },
+          ageColumn,
         ]}
       />
-    </div>
-  )
-}
-
-type SummaryItem = {
-  label: string
-  value: number
-  icon: typeof Rows3
-}
-
-function ResourceSummary({ items }: { items: SummaryItem[] }) {
-  return (
-    <div className="grid grid-cols-4 border-b border-line-control/70 bg-surface-canvas">
-      {items.map(({ label, value, icon: Icon }) => (
-        <div key={label} className="min-w-0 border-r border-line-control px-4 py-3 last:border-r-0">
-          <div className="flex items-center gap-2 text-[11.5px] uppercase tracking-wider text-tertiary">
-            <Icon className="w-3.5 h-3.5" strokeWidth={1.8} />
-            <span className="truncate">{label}</span>
-          </div>
-          <div className="mt-1 text-[18px] font-semibold text-main tabular-nums">{value}</div>
-        </div>
-      ))}
-    </div>
-  )
-}
-
-function KeyChips({ keys, count }: { keys: string[]; count: number }) {
-  if (count === 0) return <span className="text-tertiary">{t('No keys')}</span>
-  const visible = keys.slice(0, 3)
-
-  return (
-    <div className="flex min-w-0 items-center gap-1.5 overflow-hidden">
-      {visible.map((key) => (
-        <span
-          key={key}
-          className="min-w-0 truncate rounded bg-surface-sunken px-1.5 py-0.5 font-mono text-[11.5px] text-secondary"
-          title={key}
-        >
-          {key}
-        </span>
-      ))}
-      {count > visible.length && (
-        <span className="flex-shrink-0 text-[11.5px] text-tertiary">+{count - visible.length}</span>
-      )}
     </div>
   )
 }

@@ -121,8 +121,11 @@ const client = await OpenAbAcpClient.connect({
   socketFactory: () => new WebSocket(endpoint.url, ['acp.v1']) as unknown as AcpSocket,
 })
 
-spyOn(registry, 'acquire').mockResolvedValue(client)
+// Restored below: the registry is shared by every suite in the process.
+const acquire = spyOn(registry, 'acquire').mockResolvedValue(client)
+
 afterAll(() => {
+  acquire.mockRestore()
   client.close()
   sessionsByConversation.delete(`${TEAM}:conversation`)
 })

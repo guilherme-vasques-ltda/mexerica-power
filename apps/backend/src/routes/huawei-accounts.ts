@@ -1,7 +1,6 @@
 import { Hono } from 'hono'
 import { MongoServerError, ObjectId } from 'mongodb'
 
-import { accessView, canUseAllowList, canUseBinding } from '@/lib/byos/access'
 import { newBindingAccess } from '@/lib/byos/initial-access'
 import { huaweiConnectorSchema } from '@/lib/byos/connector-schemas'
 import { appendEnvironmentBinding } from '@/lib/byos/environment-bindings'
@@ -11,6 +10,7 @@ import { parseObjectId } from '@/lib/objectid'
 import { zv } from '@/lib/validate'
 import { requireTeamRole } from '@/middleware/auth'
 import { teamByosBindings } from '@/models'
+import { cloudAccountsView } from '@/routes/cloud-accounts-shared'
 import { huaweiAccountScoped } from '@/routes/huawei-accounts-scoped'
 
 import type { TeamAuthVariables } from '@/middleware/auth'
@@ -28,30 +28,16 @@ huaweiAccountsRoutes.get('/oidc-info', (c) => {
 })
 
 // Shared by the list GET below and the aggregated /connectors endpoint.
-export function huaweiAccountsView(
+export const huaweiAccountsView = (
   bindings: HuaweiAccountBinding[] | undefined,
   userId: string,
   teamRole: string,
-) {
-  const isAdmin = teamRole === 'ADMINISTRATOR'
-  const all = bindings ?? []
-  const visibleBindings = isAdmin
-    ? all
-    : all.filter((b) => canUseAllowList(b.access?.memberAllowList, userId))
-
-  return visibleBindings.map((b) => ({
-    accountId: b.id.toHexString(),
-    label: b.label,
+) =>
+  cloudAccountsView(bindings, userId, teamRole, (b) => ({
     domainId: b.domainId,
     idpId: b.idpId,
     agencyName: b.agencyName,
-    // The ACL (allow list + updatedAt/updatedBy) is admin-only metadata —
-    // /access is admin-gated, so don't leak it to members in the list.
-    ...(isAdmin ? { access: accessView(b.access) } : {}),
-    canUse: canUseBinding(b.access, userId, teamRole),
-    createdAt: b.createdAt,
   }))
-}
 
 huaweiAccountsRoutes.get('/', async (c) => {
   const teamId = parseObjectId(c.get('teamId'), 'teamId')

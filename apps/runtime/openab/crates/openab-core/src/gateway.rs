@@ -189,6 +189,28 @@ struct GatewayReply {
     quote_message_id: Option<String>,
 }
 
+impl GatewayReply {
+    /// Plain text reply into `channel`, with no command and no response expected.
+    fn text(channel: &ChannelRef, reply_to: &str, text: &str) -> Self {
+        Self {
+            schema: "openab.gateway.reply.v1".into(),
+            reply_to: reply_to.into(),
+            platform: channel.platform.clone(),
+            channel: ReplyChannel {
+                id: channel.channel_id.clone(),
+                thread_id: channel.thread_id.clone(),
+            },
+            content: ReplyContent {
+                content_type: "text".into(),
+                text: text.into(),
+            },
+            command: None,
+            request_id: None,
+            quote_message_id: None,
+        }
+    }
+}
+
 #[derive(Serialize)]
 struct ReplyChannel {
     id: String,
@@ -277,20 +299,14 @@ impl GatewayAdapter {
             None
         };
         let reply = GatewayReply {
-            schema: "openab.gateway.reply.v1".into(),
-            reply_to: channel.origin_event_id.clone().unwrap_or_default(),
-            platform: channel.platform.clone(),
-            channel: ReplyChannel {
-                id: channel.channel_id.clone(),
-                thread_id: channel.thread_id.clone(),
-            },
-            content: ReplyContent {
-                content_type: "text".into(),
-                text: content.into(),
-            },
             command: stop_reason.map(|reason| format!("finish_turn:{reason}")),
             request_id: req_id.clone(),
             quote_message_id: quote_message_id.map(|s| s.to_string()),
+            ..GatewayReply::text(
+                channel,
+                channel.origin_event_id.as_deref().unwrap_or_default(),
+                content,
+            )
         };
         let json = serde_json::to_string(&reply)?;
         if let Err(e) = self.ws_tx.lock().await.send(Message::Text(json.into())).await {
@@ -347,22 +363,11 @@ async fn send_fire_and_forget(
     channel: &ChannelRef,
     content: &str,
 ) -> Result<()> {
-    let reply = GatewayReply {
-        schema: "openab.gateway.reply.v1".into(),
-        reply_to: channel.origin_event_id.clone().unwrap_or_default(),
-        platform: channel.platform.clone(),
-        channel: ReplyChannel {
-            id: channel.channel_id.clone(),
-            thread_id: channel.thread_id.clone(),
-        },
-        content: ReplyContent {
-            content_type: "text".into(),
-            text: content.into(),
-        },
-        command: None,
-        request_id: None,
-        quote_message_id: None,
-    };
+    let reply = GatewayReply::text(
+        channel,
+        channel.origin_event_id.as_deref().unwrap_or_default(),
+        content,
+    );
     let json = serde_json::to_string(&reply)?;
     ws_tx.lock().await.send(Message::Text(json.into())).await?;
     Ok(())
@@ -384,25 +389,19 @@ async fn handle_config_command(
     thread_key: &str,
 ) -> Option<String> {
     // Parse command: /model <action> <arg> or /models (alias)
-    let (category, label, action, arg) = if trimmed == "/models" {
-        ("model", "model", "list", "")
-    } else if trimmed == "/agents" {
-        ("agent", "agent", "list", "")
-    } else if trimmed.starts_with("/model ") {
-        let rest = trimmed.strip_prefix("/model ").unwrap().trim();
-        let (action, arg) = rest.split_once(' ').unwrap_or((rest, ""));
-        ("model", "model", action, arg.trim())
-    } else if trimmed.starts_with("/agent ") {
-        let rest = trimmed.strip_prefix("/agent ").unwrap().trim();
-        let (action, arg) = rest.split_once(' ').unwrap_or((rest, ""));
-        ("agent", "agent", action, arg.trim())
-    } else if trimmed == "/model" {
-        ("model", "model", "list", "")
-    } else if trimmed == "/agent" {
-        ("agent", "agent", "list", "")
+    let (category, rest) = if let Some(rest) = trimmed.strip_prefix("/model ") {
+        ("model", rest.trim())
+    } else if let Some(rest) = trimmed.strip_prefix("/agent ") {
+        ("agent", rest.trim())
     } else {
-        return None;
+        match trimmed {
+            "/model" | "/models" => ("model", "list"),
+            "/agent" | "/agents" => ("agent", "list"),
+            _ => return None,
+        }
     };
+    let (action, arg) = rest.split_once(' ').unwrap_or((rest, ""));
+    let arg = arg.trim();
 
     // Support both "agent" and "mode" categories (kiro-cli vs cursor-agent)
     let categories: &[&str] = if category == "agent" {
@@ -423,7 +422,7 @@ async fn handle_config_command(
 
     if filtered.is_empty() {
         return Some(format!(
-            "⚠️ No {label} options available. Start a conversation first."
+            "⚠️ No {category} options available. Start a conversation first."
         ));
     }
 
@@ -442,54 +441,47 @@ async fn handle_config_command(
 
     match action {
         "list" => {
-            let mut lines = vec![format!("🔧 Available {label}s:")];
+            let mut lines = vec![format!("🔧 Available {category}s:")];
             for (i, (_, _, name, is_current)) in all_values.iter().enumerate() {
                 let marker = if *is_current { " ✅" } else { "" };
                 lines.push(format!("  {}. {}{}", i + 1, name, marker));
             }
-            lines.push(format!("\nUsage: /{label} set <number or name>"));
+            lines.push(format!("\nUsage: /{category} set <number or name>"));
             Some(lines.join("\n"))
         }
         "set" => {
             if arg.is_empty() {
-                return Some(format!("Usage: /{label} set <number or name>"));
+                return Some(format!("Usage: /{category} set <number or name>"));
             }
-            // Try number first
-            if let Ok(num) = arg.parse::<usize>() {
-                if num >= 1 && num <= all_values.len() {
-                    let (ref config_id, ref value, ref name, _) = all_values[num - 1];
-                    return match router
-                        .pool()
-                        .set_config_option(thread_key, config_id, value)
-                        .await
-                    {
-                        Ok(_) => Some(format!("✅ Switched to **{name}**")),
-                        Err(e) => Some(format!("❌ Failed to switch: {e}")),
-                    };
-                } else {
+            // Try number first, then an exact match on value or name
+            let chosen = if let Ok(num) = arg.parse::<usize>() {
+                let Some(entry) = num.checked_sub(1).and_then(|i| all_values.get(i)) else {
                     return Some(format!("⚠️ Invalid number. Use 1–{}.", all_values.len()));
-                }
+                };
+                entry
+            } else {
+                let arg_lower = arg.to_lowercase();
+                let Some(entry) = all_values.iter().find(|(_, value, name, _)| {
+                    value.to_lowercase() == arg_lower || name.to_lowercase() == arg_lower
+                }) else {
+                    return Some(format!(
+                        "⚠️ No {category} matching \"{arg}\". Use /{category} list to see options."
+                    ));
+                };
+                entry
+            };
+            let (config_id, value, name, _) = chosen;
+            match router
+                .pool()
+                .set_config_option(thread_key, config_id, value)
+                .await
+            {
+                Ok(_) => Some(format!("✅ Switched to **{name}**")),
+                Err(e) => Some(format!("❌ Failed to switch: {e}")),
             }
-            // Exact match on value or name
-            let arg_lower = arg.to_lowercase();
-            for (config_id, value, name, _) in &all_values {
-                if value.to_lowercase() == arg_lower || name.to_lowercase() == arg_lower {
-                    return match router
-                        .pool()
-                        .set_config_option(thread_key, config_id, value)
-                        .await
-                    {
-                        Ok(_) => Some(format!("✅ Switched to **{name}**")),
-                        Err(e) => Some(format!("❌ Failed to switch: {e}")),
-                    };
-                }
-            }
-            Some(format!(
-                "⚠️ No {label} matching \"{arg}\". Use /{label} list to see options."
-            ))
         }
         _ => Some(format!(
-            "Unknown action \"{action}\". Usage: /{label} list | /{label} set <name>"
+            "Unknown action \"{action}\". Usage: /{category} list | /{category} set <name>"
         )),
     }
 }
@@ -538,20 +530,13 @@ impl ChatAdapter for GatewayAdapter {
         self.pending.lock().await.insert(req_id.clone(), tx);
 
         let reply = GatewayReply {
-            schema: "openab.gateway.reply.v1".into(),
-            reply_to: String::new(),
-            platform: channel.platform.clone(),
             channel: ReplyChannel {
                 id: channel.channel_id.clone(),
                 thread_id: None,
             },
-            content: ReplyContent {
-                content_type: "text".into(),
-                text: title.into(),
-            },
             command: Some("create_topic".into()),
             request_id: Some(req_id.clone()),
-            quote_message_id: None,
+            ..GatewayReply::text(channel, "", title)
         };
         let json = serde_json::to_string(&reply)?;
         self.ws_tx.lock().await.send(Message::Text(json.into())).await?;
@@ -579,20 +564,8 @@ impl ChatAdapter for GatewayAdapter {
 
     async fn add_reaction(&self, msg: &MessageRef, emoji: &str) -> Result<()> {
         let reply = GatewayReply {
-            schema: "openab.gateway.reply.v1".into(),
-            reply_to: msg.message_id.clone(),
-            platform: msg.channel.platform.clone(),
-            channel: ReplyChannel {
-                id: msg.channel.channel_id.clone(),
-                thread_id: msg.channel.thread_id.clone(),
-            },
-            content: ReplyContent {
-                content_type: "text".into(),
-                text: emoji.into(),
-            },
             command: Some("add_reaction".into()),
-            quote_message_id: None,
-            request_id: None,
+            ..GatewayReply::text(&msg.channel, &msg.message_id, emoji)
         };
         let json = serde_json::to_string(&reply)?;
         self.ws_tx.lock().await.send(Message::Text(json.into())).await?;
@@ -601,20 +574,8 @@ impl ChatAdapter for GatewayAdapter {
 
     async fn remove_reaction(&self, msg: &MessageRef, emoji: &str) -> Result<()> {
         let reply = GatewayReply {
-            schema: "openab.gateway.reply.v1".into(),
-            reply_to: msg.message_id.clone(),
-            platform: msg.channel.platform.clone(),
-            channel: ReplyChannel {
-                id: msg.channel.channel_id.clone(),
-                thread_id: msg.channel.thread_id.clone(),
-            },
-            content: ReplyContent {
-                content_type: "text".into(),
-                text: emoji.into(),
-            },
             command: Some("remove_reaction".into()),
-            quote_message_id: None,
-            request_id: None,
+            ..GatewayReply::text(&msg.channel, &msg.message_id, emoji)
         };
         let json = serde_json::to_string(&reply)?;
         self.ws_tx.lock().await.send(Message::Text(json.into())).await?;
@@ -648,20 +609,9 @@ impl ChatAdapter for GatewayAdapter {
             None
         };
         let reply = GatewayReply {
-            schema: "openab.gateway.reply.v1".into(),
-            reply_to: msg.message_id.clone(),
-            platform: msg.channel.platform.clone(),
-            channel: ReplyChannel {
-                id: msg.channel.channel_id.clone(),
-                thread_id: msg.channel.thread_id.clone(),
-            },
-            content: ReplyContent {
-                content_type: "text".into(),
-                text: content.into(),
-            },
             command: Some("edit_message".into()),
-            quote_message_id: None,
             request_id: req_id.clone(),
+            ..GatewayReply::text(&msg.channel, &msg.message_id, content)
         };
         let json = serde_json::to_string(&reply)?;
         if let Err(e) = self.ws_tx.lock().await.send(Message::Text(json.into())).await {
@@ -717,20 +667,8 @@ impl ChatAdapter for GatewayAdapter {
     /// line at the cost of a per-finalize wait.
     async fn delete_message(&self, msg: &MessageRef) -> Result<()> {
         let reply = GatewayReply {
-            schema: "openab.gateway.reply.v1".into(),
-            reply_to: msg.message_id.clone(),
-            platform: msg.channel.platform.clone(),
-            channel: ReplyChannel {
-                id: msg.channel.channel_id.clone(),
-                thread_id: msg.channel.thread_id.clone(),
-            },
-            content: ReplyContent {
-                content_type: "text".into(),
-                text: String::new(),
-            },
             command: Some("delete_message".into()),
-            quote_message_id: None,
-            request_id: None,
+            ..GatewayReply::text(&msg.channel, &msg.message_id, "")
         };
         let json = serde_json::to_string(&reply)?;
         self.ws_tx.lock().await.send(Message::Text(json.into())).await?;
@@ -921,7 +859,7 @@ pub async fn run_gateway_adapter(
                                     info!(
                                         platform = %event.platform,
                                         sender = %event.sender.name,
-                                        channel = %redact_channel(&event.channel.id),
+                                        channel = %crate::redact::redact_session_ids(&event.channel.id),
                                         "gateway event received"
                                     );
 
@@ -1328,7 +1266,7 @@ fn gate_gateway_event(router: &crate::adapter::AdapterRouter, event: &GatewayEve
             tracing::info!(
                 platform = %event.platform,
                 sender = %event.sender.id,
-                channel = %redact_channel(&event.channel.id),
+                channel = %crate::redact::redact_session_ids(&event.channel.id),
                 "gateway event denied (identity); echoing request-access"
             );
             let throttle_key = format!("{}:{}", event.platform, event.sender.id);
@@ -1356,7 +1294,7 @@ fn gate_gateway_event(router: &crate::adapter::AdapterRouter, event: &GatewayEve
             tracing::info!(
                 platform = %event.platform,
                 sender = %event.sender.id,
-                channel = %redact_channel(&event.channel.id),
+                channel = %crate::redact::redact_session_ids(&event.channel.id),
                 ?decision,
                 "gateway event denied (scope); silent"
             );
@@ -1444,7 +1382,7 @@ pub async fn process_gateway_event(
     tracing::info!(
         platform = %event.platform,
         sender = %event.sender.name,
-        channel = %redact_channel(&event.channel.id),
+        channel = %crate::redact::redact_session_ids(&event.channel.id),
         "gateway event received (unified)"
     );
 
@@ -1827,89 +1765,5 @@ mod tests {
         filter.bot_username = Some("mybot");
         let event = make_event(false, "u1", "ch1", "group", Some("thread1"), vec![]);
         assert!(!should_skip_event(&event, &filter));
-    }
-}
-
-/// Render a channel id for logs, hashing it when it is an ACP channel or session id.
-///
-/// An ACP `channel_id` is `acp_<uuid>` and the session id is `sess_<same uuid>`, so the two are
-/// mutually derivable: either form printed in full IS a resume credential. Anyone reading operator
-/// logs could resume the session, and logs travel further than the sessions they describe.
-///
-/// **The uuid is hashed, not the prefixed string.** One session reaches this function as
-/// `acp_<uuid>` and elsewhere as `sess_<uuid>`; hashing the whole string gives those two forms a
-/// different tag each, and a third different again from [`crate::redact::redact_session_ids`] and
-/// the gateway's `redact_id`, which strip the prefix first. Several tags for one session defeat the
-/// only purpose the tag has — following that session across logs — more completely than not
-/// redacting would, and it has already read as zero overlap between two logs describing the same
-/// session.
-///
-/// Only ACP ids are hashed. A Discord or Slack channel id is a public identifier that operators
-/// legitimately grep for, and redacting it would cost real debuggability to protect nothing.
-///
-/// Copies of this function live in `openab-gateway` and `openab-mcp` because those crates
-/// deliberately do not depend on this one. Each is pinned to the same vector; where a crate has a
-/// redactor of its own, its test compares against that rather than against a copied literal.
-fn redact_channel(id: &str) -> String {
-    let Some(uuid) = id
-        .strip_prefix("acp_")
-        .or_else(|| id.strip_prefix("sess_"))
-        .filter(|uuid| !uuid.is_empty())
-    else {
-        return id.to_string();
-    };
-    use sha2::{Digest as _, Sha256};
-    let digest = Sha256::digest(uuid.as_bytes());
-    let short: String = digest.iter().take(4).map(|b| format!("{b:02x}")).collect();
-    format!("#{short}")
-}
-
-#[cfg(test)]
-mod redact_channel_tests {
-    const CHANNEL: &str = "acp_00000000-0000-0000-0000-000000000000";
-    const SESSION: &str = "sess_00000000-0000-0000-0000-000000000000";
-
-    /// The tag for a given session must be IDENTICAL in every crate that logs a channel id, and
-    /// identical across the two forms one session is addressed by.
-    ///
-    /// `#12b9377c` is the uuid's tag, shared with `redact_session_ids` and the gateway's
-    /// `redact_id`. It used to be `#850414fa` here, the hash of the whole `acp_<uuid>` string, which
-    /// is why one session could appear under two tags depending on which log you were reading.
-    ///
-    /// The literal is pinned in all three crates, but this crate has its own redactor, so the
-    /// assertion that matters is the comparison against it: a divergence then fails without anyone
-    /// having to remember to update three copied literals.
-    #[test]
-    fn an_acp_id_hashes_its_uuid_to_the_shared_vector_and_others_pass_through() {
-        assert_eq!(
-            super::redact_channel(CHANNEL),
-            "#12b9377c",
-            "ACP channel ids must hash to the tag the other crates produce for the same session"
-        );
-        assert_eq!(
-            super::redact_channel(SESSION),
-            "#12b9377c",
-            "both forms of one session must share a tag — hashing the prefix is what split them"
-        );
-        assert_eq!(
-            super::redact_channel(CHANNEL),
-            crate::redact::redact_session_ids(CHANNEL),
-            "this crate's two redactors must agree without relying on a copied literal"
-        );
-        assert_eq!(
-            super::redact_channel(SESSION),
-            crate::redact::redact_session_ids(SESSION),
-            "including on the session form, which used to pass through here unredacted"
-        );
-        assert_eq!(
-            super::redact_channel("1234567890"),
-            "1234567890",
-            "a non-ACP channel id is a public identifier and must stay greppable"
-        );
-        assert_eq!(
-            super::redact_channel("-"),
-            "-",
-            "the no-session sentinel must not be hashed into something that looks like a session"
-        );
     }
 }

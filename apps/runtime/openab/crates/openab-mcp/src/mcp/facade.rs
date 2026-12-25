@@ -696,6 +696,36 @@ mod tests {
         assert_eq!(out["channel"], "");
     }
 
+    fn post(
+        body: String,
+        bearer: Option<String>,
+        session: Option<String>,
+    ) -> axum::http::Request<axum::body::Body> {
+        let mut b = axum::http::Request::builder()
+            .method("POST")
+            .uri("/mcp")
+            .header("content-type", "application/json")
+            .header("accept", "application/json, text/event-stream")
+            // tower::oneshot bypasses hyper, which normally supplies Host.
+            .header("host", "127.0.0.1");
+        if let Some(t) = bearer {
+            b = b.header("authorization", format!("Bearer {t}"));
+        }
+        if let Some(s) = session {
+            b = b.header("mcp-session-id", s);
+        }
+        b.body(axum::body::Body::from(body)).unwrap()
+    }
+
+    fn initialize_body() -> String {
+        serde_json::json!({
+            "jsonrpc": "2.0", "id": 0, "method": "initialize",
+            "params": { "protocolVersion": "2025-06-18", "capabilities": {},
+                        "clientInfo": { "name": "t", "version": "0" } }
+        })
+        .to_string()
+    }
+
     /// Full-HTTP-path proof of the session mechanism: a real request through
     /// the router (rmcp StreamableHttpService) must surface the
     /// `Authorization` header to the handler via request extensions, and the
@@ -718,28 +748,7 @@ mod tests {
             tokens,
         );
 
-        let post = |body: String, bearer: Option<String>, session: Option<String>| {
-            let mut b = axum::http::Request::builder()
-                .method("POST")
-                .uri("/mcp")
-                .header("content-type", "application/json")
-                .header("accept", "application/json, text/event-stream")
-                // tower::oneshot bypasses hyper, which normally supplies Host.
-                .header("host", "127.0.0.1");
-            if let Some(t) = bearer {
-                b = b.header("authorization", format!("Bearer {t}"));
-            }
-            if let Some(s) = session {
-                b = b.header("mcp-session-id", s);
-            }
-            b.body(axum::body::Body::from(body)).unwrap()
-        };
-        let init_body = serde_json::json!({
-            "jsonrpc": "2.0", "id": 0, "method": "initialize",
-            "params": { "protocolVersion": "2025-06-18", "capabilities": {},
-                        "clientInfo": { "name": "t", "version": "0" } }
-        })
-        .to_string();
+        let init_body = initialize_body();
         let search_body = serde_json::json!({
             "jsonrpc": "2.0", "id": 1, "method": "tools/call",
             "params": { "name": "search_capabilities", "arguments": {} }
@@ -961,27 +970,9 @@ mod tests {
             StreamableHttpServerConfig::default(),
         );
         let router = axum::Router::new().nest_service("/mcp", service);
-        let post = |body: String, session: Option<String>| {
-            let mut b = axum::http::Request::builder()
-                .method("POST")
-                .uri("/mcp")
-                .header("content-type", "application/json")
-                .header("accept", "application/json, text/event-stream")
-                .header("host", "127.0.0.1");
-            if let Some(s) = session {
-                b = b.header("mcp-session-id", s);
-            }
-            b.body(axum::body::Body::from(body)).unwrap()
-        };
-        let init_body = json!({
-            "jsonrpc": "2.0", "id": 0, "method": "initialize",
-            "params": { "protocolVersion": "2025-06-18", "capabilities": {},
-                        "clientInfo": { "name": "t", "version": "0" } }
-        })
-        .to_string();
         let resp = router
             .clone()
-            .oneshot(post(init_body, None))
+            .oneshot(post(initialize_body(), None, None))
             .await
             .unwrap();
         assert_eq!(resp.status(), 200);
@@ -998,7 +989,10 @@ mod tests {
             "params": { "name": "execute_capability", "arguments": { "name": "dump_big", "arguments": {} } }
         })
         .to_string();
-        let resp = router.oneshot(post(call_body, Some(sid))).await.unwrap();
+        let resp = router
+            .oneshot(post(call_body, None, Some(sid)))
+            .await
+            .unwrap();
         assert_eq!(resp.status(), 200);
         let bytes = resp.into_body().collect().await.unwrap().to_bytes();
         let text = String::from_utf8_lossy(&bytes);

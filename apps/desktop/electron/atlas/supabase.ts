@@ -1,50 +1,17 @@
-import { withShare } from './binding-access'
 import { call } from './client'
+import { cancelBindingOAuth, listBindings, startBindingOAuth } from './oauth-bindings'
 
+import type { SupabaseIntegration } from '../../shared/types/supabase'
 import type { BindingShare } from './binding-access'
 
-// A Supabase account connected through Composio-managed OAuth. No token ever
-// comes back from the backend; the view carries the Supabase account it reached.
-export type SupabaseIntegration = {
-  id: string
-  label: string
-  handle: string
-  email: string | null
-  authorizedBy: string
-  createdAt?: string
-}
+export const listSupabaseIntegrations = (teamId: string) =>
+  listBindings<SupabaseIntegration>(teamId, 'supabase-integrations', 'integrations')
 
-export type SupabaseOAuthStart = { authorizeUrl: string; state: string; expiresAt: string }
+export const startSupabaseOAuth = (teamId: string, share?: BindingShare) =>
+  startBindingOAuth(teamId, 'supabase-integrations', share)
 
-export async function listSupabaseIntegrations(teamId: string): Promise<SupabaseIntegration[]> {
-  const data = await call<{ integrations: SupabaseIntegration[] }>(
-    'GET',
-    `/teams/${teamId}/supabase-integrations`,
-  )
-
-  return data.integrations ?? []
-}
-
-export async function startSupabaseOAuth(
-  teamId: string,
-  share?: BindingShare,
-): Promise<SupabaseOAuthStart> {
-  return call<SupabaseOAuthStart>(
-    'POST',
-    `/teams/${teamId}/supabase-integrations/start-oauth`,
-    withShare({}, share),
-    { retry: false },
-  )
-}
-
-export async function cancelSupabaseOAuth(teamId: string, state: string): Promise<void> {
-  await call<void>(
-    'DELETE',
-    `/teams/${teamId}/supabase-integrations/start-oauth/${encodeURIComponent(state)}`,
-    undefined,
-    { retry: false },
-  )
-}
+export const cancelSupabaseOAuth = (teamId: string, state: string) =>
+  cancelBindingOAuth(teamId, 'supabase-integrations', state)
 
 export async function unbindSupabaseIntegration(
   teamId: string,

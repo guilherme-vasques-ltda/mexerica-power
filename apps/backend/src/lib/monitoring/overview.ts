@@ -30,34 +30,38 @@ export async function aggregateMonitoringOverview(
   const providerErrors: MonitoringProviderError[] = []
 
   const tasks: Promise<void>[] = []
+  const collect = async (
+    provider: MonitoringProviderError['provider'],
+    integrationId: string,
+    integrationLabel: string,
+    run: () => Promise<MonitoringOverviewRow[]>,
+  ) => {
+    try {
+      rows.push(...(await run()))
+    } catch (err) {
+      providerErrors.push({
+        provider,
+        integrationId,
+        integrationLabel,
+        message: err instanceof Error ? err.message : String(err),
+      })
+    }
+  }
 
   for (const integration of bindings?.betterStackIntegrations ?? []) {
     // Respect per-binding member allow-lists — the aggregation must not
     // become a side channel around the access control the dedicated
     // routes enforce.
     if (!canUse(integration.access)) continue
-    if (!integration.encryptedUptimeApiToken) continue
+    const token = integration.encryptedUptimeApiToken
+
+    if (!token) continue
     const integrationId = integration.id.toHexString()
-    const integrationLabel = integration.label
 
     tasks.push(
-      collectBetterStack(
-        integration.encryptedUptimeApiToken,
-        integrationId,
-        integrationLabel,
-        integration.dashboardTeamId,
-      )
-        .then((r) => {
-          rows.push(...r)
-        })
-        .catch((err: unknown) => {
-          providerErrors.push({
-            provider: 'betterstack',
-            integrationId,
-            integrationLabel,
-            message: err instanceof Error ? err.message : String(err),
-          })
-        }),
+      collect('betterstack', integrationId, integration.label, () =>
+        collectBetterStack(token, integrationId, integration.label, integration.dashboardTeamId),
+      ),
     )
   }
 
@@ -66,26 +70,14 @@ export async function aggregateMonitoringOverview(
     const integrationId = instance.id.toHexString()
 
     tasks.push(
-      Promise.resolve()
-        .then(() =>
-          collectGrafana(
-            instance.grafanaUrl,
-            grafanaBindingToken(instance),
-            integrationId,
-            instance.name,
-          ),
-        )
-        .then((r) => {
-          rows.push(...r)
-        })
-        .catch((err: unknown) => {
-          providerErrors.push({
-            provider: 'grafana',
-            integrationId,
-            integrationLabel: instance.name,
-            message: err instanceof Error ? err.message : String(err),
-          })
-        }),
+      collect('grafana', integrationId, instance.name, () =>
+        collectGrafana(
+          instance.grafanaUrl,
+          grafanaBindingToken(instance),
+          integrationId,
+          instance.name,
+        ),
+      ),
     )
   }
 
@@ -95,26 +87,16 @@ export async function aggregateMonitoringOverview(
     if (binding.purpose) continue
     if (!canUse(binding.access)) continue
     const integrationId = binding.id.toHexString()
-    const integrationLabel = binding.projectId
 
     tasks.push(
-      collectGcp(
-        binding.serviceAccountEmail,
-        binding.projectId,
-        integrationId,
-        teamId.toHexString(),
-      )
-        .then((r) => {
-          rows.push(...r)
-        })
-        .catch((err: unknown) => {
-          providerErrors.push({
-            provider: 'gcp',
-            integrationId,
-            integrationLabel,
-            message: err instanceof Error ? err.message : String(err),
-          })
-        }),
+      collect('gcp', integrationId, binding.projectId, () =>
+        collectGcp(
+          binding.serviceAccountEmail,
+          binding.projectId,
+          integrationId,
+          teamId.toHexString(),
+        ),
+      ),
     )
   }
 

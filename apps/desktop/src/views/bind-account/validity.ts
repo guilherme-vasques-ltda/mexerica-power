@@ -1,3 +1,4 @@
+import { CONNECTOR_INFO_LABELS } from '../../lib/app-routes/types'
 import { ARN_PATTERN, AZURE_GUID_PATTERN, SA_PATTERN } from '../../lib/cloudBindSteps'
 
 import {
@@ -93,43 +94,6 @@ export function bindFormValid(st: BindState): boolean {
 }
 
 export function providerLabelOf(provider: Provider): string {
-  return provider === 'aws'
-    ? 'AWS'
-    : provider === 'gcp'
-      ? 'GCP'
-      : provider === 'cloudflare'
-        ? 'Cloudflare'
-        : provider === 'linode'
-          ? 'Linode'
-          : provider === 'hetzner'
-            ? 'Hetzner'
-            : provider === 'betterstack'
-              ? 'Better Stack'
-              : provider === 'uptime-kuma'
-                ? 'Uptime Kuma'
-                : provider === 'tailscale'
-                  ? 'Tailscale'
-                  : provider === 'vanta'
-                    ? 'Vanta'
-                    : provider === 'secureframe'
-                      ? 'Secureframe'
-                      : provider === 'notion'
-                        ? 'Notion'
-                        : provider === 'upstash'
-                          ? 'Upstash'
-                          : provider === 'resend'
-                            ? 'Resend'
-                            : provider === 'instabox'
-                              ? 'instabox'
-                              : provider === 'tencent'
-                                ? 'Tencent Cloud'
-                                : provider === 'aliyun'
-                                  ? 'Alibaba Cloud'
-                                  : provider === 'volcengine'
-                                    ? 'Volcengine'
-                                    : provider === 'huawei'
-                                      ? 'Huawei Cloud'
-                                      : provider === 'azure'
-                                        ? 'Microsoft Azure'
-                                        : 'Zeabur'
+  // The dialog title has always shortened this one name.
+  return provider === 'hetzner' ? 'Hetzner' : CONNECTOR_INFO_LABELS[provider]
 }

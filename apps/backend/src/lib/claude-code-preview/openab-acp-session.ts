@@ -3,6 +3,7 @@
 // options it forwards to the runtime's inner claude-agent-acp session.
 import { takeResponsesAttachmentMeta } from '@/mexerica/engine/responses-attachments'
 
+import { runtimeCapability } from './openab-acp-runtime-meta'
 import { runsBehindAcpShim } from './runtime-provider'
 import { ownRequestMeta } from '@/mexerica/own-request/own-request'
 import { turnUndoMeta } from '@/mexerica/turn-undo/meta'
@@ -101,12 +102,6 @@ export type OpenAbPermissionOutcome = {
 export type OpenAbPermissionHandler = (
   request: OpenAbPermissionRequest,
 ) => Promise<OpenAbPermissionOutcome>
-
-type Capabilities = { agentCapabilities?: { _meta?: Record<string, unknown> } } | null
-
-function runtimeCapability(initializeResult: unknown, name: string) {
-  return (initializeResult as Capabilities)?.agentCapabilities?._meta?.[name]
-}
 
 export const supportsPermissionRelay = (initializeResult: unknown) =>
   runtimeCapability(initializeResult, 'dev.openab/permissionRelay') === true

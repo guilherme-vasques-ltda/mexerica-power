@@ -31,9 +31,8 @@ import { useTextStreaming } from './panel/useTextStreaming'
 import { useTurnDispatch } from './panel/useTurnDispatch'
 
 import type { WorktreeForkRequest } from '../../mexerica/project-workspaces/contract.ts'
-import type { AgentProvider } from '../../types/runtime'
 import type { JournalChatTarget } from './JournalPanel'
-import type { PanelViewCtx } from './panel/ctx'
+import type { PanelCtx, PanelViewCtx } from './panel/ctx'
 import type { AgentPromptSeed, Tab } from './panel/model'
 import type { ReplyQuestion } from './panel/replyTarget'
 import type { MutableRefObject } from 'react'
@@ -73,16 +72,7 @@ type Props = {
   /** Called once the composer has consumed `pendingPrompt`. */
   onPromptConsumed?: () => void
   /** Called when the active session's tab display metadata changes. */
-  onTitleChange?: (
-    title: string,
-    sessionId: string | null,
-    agentRuntime?: AgentProvider,
-    canRename?: boolean,
-    runtimeId?: string,
-    canArchive?: boolean,
-    saved?: boolean,
-    watching?: boolean,
-  ) => void
+  onTitleChange?: PanelCtx['onTitleChange']
   /** Externally-controlled session id (drives which chat is displayed). */
   sessionId?: string | null
   /** Force conversations opened via the `sessionId` prop into read-only —

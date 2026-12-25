@@ -3,7 +3,7 @@ import { DATABASE_QUERY_DEFAULT_LIMIT, DATABASE_QUERY_MAX_LIMIT } from '@/lib/da
 
 import type { MongoReadQuery } from '@/lib/database-query/types'
 
-const SENSITIVE_AUDIT_FIELD =
+export const SENSITIVE_FIELD =
   /(password|passwd|pwd|secret|token|apikey|authorization|cookie|privatekey|connectionuri|connectionstring|credential|email|phone|mobile|address|ssn|socialsecurity|idcard|creditcard)/i
 // Two patterns rather than one alternation: the first is anchored, the second
 // is not, and spelling that out keeps either half readable on its own.
@@ -12,7 +12,7 @@ const SENSITIVE_AUDIT_VALUE_PREFIX =
 const SENSITIVE_AUDIT_VALUE_URI =
   /(?:mongodb(?:\+srv)?|postgres(?:ql)?|mysql):\/\/[^\s/:@]+:[^\s@]+@/i
 
-function looksSensitiveValue(value: string): boolean {
+export function looksSensitiveValue(value: string): boolean {
   return SENSITIVE_AUDIT_VALUE_PREFIX.test(value) || SENSITIVE_AUDIT_VALUE_URI.test(value)
 }
 const DATABASE_QUERY_MAX_AUDIT_STATEMENT_BYTES = 64_000
@@ -33,7 +33,7 @@ function redactAuditValue(value: unknown, path: string, redacted: Set<string>): 
   for (const [key, child] of Object.entries(value as Record<string, unknown>)) {
     const childPath = path ? `${path}.${key}` : key
 
-    if (SENSITIVE_AUDIT_FIELD.test(key.replace(/[^a-z0-9]/gi, ''))) {
+    if (SENSITIVE_FIELD.test(key.replace(/[^a-z0-9]/gi, ''))) {
       output[key] = REDACTED_VALUE
       redacted.add(childPath)
     } else {

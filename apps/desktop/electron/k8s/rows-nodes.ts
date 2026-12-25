@@ -1,31 +1,11 @@
 import { effectivePodResources } from './rows-pods'
 import { ageOf, parseCpu, parseMemory } from './utils'
 
+import type { NodeItem } from '../../shared/types/k8s-core.ts'
 import type * as k8s from '@kubernetes/client-node'
 
 export type NodeUsage = { cpu: number; memory: number }
 export type NodeRequests = { cpu: number; memory: number }
-
-export type NodeRow = {
-  name: string
-  status: string
-  roles: string[]
-  version: string | null
-  internal_ip: string | null
-  os_image: string | null
-  taints: string[]
-  conditions: string[]
-  age: string | null
-  cpu: number | null
-  memory: number | null
-  cpu_request: number | null
-  memory_request: number | null
-  cpu_capacity: number | null
-  memory_capacity: number | null
-  pods: number | null
-  pods_capacity: number | null
-  schedulable: boolean
-}
 
 function formatNodeTaint(t: k8s.V1Taint): string {
   const key = t.key ?? ''
@@ -55,7 +35,7 @@ export function mapNodeRow(
   usage?: NodeUsage | null,
   requests?: NodeRequests | null,
   podCount?: number | null,
-): NodeRow {
+): NodeItem {
   const labels = n.metadata?.labels ?? {}
   const roles: string[] = []
 

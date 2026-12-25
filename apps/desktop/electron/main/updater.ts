@@ -5,13 +5,13 @@ import { join } from 'node:path'
 
 import { app, autoUpdater as nativeUpdater, BrowserWindow } from 'electron'
 
+import { PRODUCT_SITE_URL } from '../../src/mexerica/product-urls.ts'
 import { captureMain, captureMainException } from '../analytics.ts'
-import { describeUpdateFailure } from '../mexerica/update-failure.ts'
-import { logUpdateFailure } from '../mexerica/update-log.ts'
 import { onDefaultServer } from '../mexerica/default-server.ts'
 import { UPDATES_ENABLED } from '../mexerica/release-channel.ts'
 import { unsignedFeed, readSignedUpdateFeed } from '../mexerica/signed-update-feed.ts'
-import { PRODUCT_SITE_URL } from '../../src/mexerica/product-urls.ts'
+import { describeUpdateFailure } from '../mexerica/update-failure.ts'
+import { logUpdateFailure } from '../mexerica/update-log.ts'
 
 import { startAutoInstall } from './auto-update-electron.ts'
 import { isDev, packagedSmokeHome } from './env.ts'
@@ -23,8 +23,8 @@ import {
 } from './updater-error.ts'
 import { markAppQuitting } from './window-session.ts'
 
+import type { UpdaterState } from '../../src/types/team.ts'
 import type { UpdatePhase } from '../mexerica/update-failure.ts'
-import type { UpdaterState } from './updater-state.ts'
 import type { AppUpdater } from 'electron-updater'
 
 const isPackagedSmoke = packagedSmokeHome() !== undefined

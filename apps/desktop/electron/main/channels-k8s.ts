@@ -261,12 +261,12 @@ export const k8sChannels = {
   'k8s:listPortForwards': () => k8s.listPortForwards(),
   'k8s:watch:subscribe': (
     e: IpcMainInvokeEvent,
-    args: { context: string; kind: k8sWatch.WatchKind; namespace: string | null },
+    args: { context: string; kind: k8sWatch.K8sWatchKind; namespace: string | null },
   ) => k8sWatch.subscribe(e.sender, args.context, args.kind, args.namespace),
   'k8s:watch:unsubscribe': (_e: unknown, subscriptionId: string) =>
     k8sWatch.unsubscribe(subscriptionId),
   'k8s:watch:refresh': (
     _e: unknown,
-    args: { context: string; kind: k8sWatch.WatchKind; namespace: string | null },
+    args: { context: string; kind: k8sWatch.K8sWatchKind; namespace: string | null },
   ) => k8sWatch.refresh(args.context, args.kind, args.namespace),
 } as const

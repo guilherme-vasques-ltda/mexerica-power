@@ -262,6 +262,11 @@ swiftc -parse-as-library -default-isolation MainActor nuphos-ios/Mexerica/Mexeri
   nuphos-ios/Mexerica/BotFiles/BotFolders.swift nuphos-ios/Mexerica/Drive/DriveContract.swift tests/DriveTests.swift -o "$test_dir/drive-tests"
 "$test_dir/drive-tests"
 "$test_dir/my-storage-tests"
+# Saving a note or a contact whose earlier answer was lost.
+swiftc -parse-as-library -default-isolation MainActor tests/support/LinuxLocalized.swift nuphos-ios/Mexerica/Notes/MexericaNotesAPI.swift \
+  nuphos-ios/Mexerica/Notes/MexericaNotesStore.swift nuphos-ios/Mexerica/People/MexericaPeopleAPI.swift nuphos-ios/Mexerica/People/MexericaPeopleStore.swift \
+  tests/MexericaPersonalSaveTests.swift -o "$test_dir/personal-save-tests"
+"$test_dir/personal-save-tests"
 # The iPhone's side of the device apps contract, both ways (MEP-194).
 swiftc -parse-as-library -default-isolation MainActor nuphos-ios/Mexerica/DeviceApps/MexericaDeviceAppsWire.swift \
   nuphos-ios/Mexerica/DeviceApps/MexericaDeviceAppsModel.swift \

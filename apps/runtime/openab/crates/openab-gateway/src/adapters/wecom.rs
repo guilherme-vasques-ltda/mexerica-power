@@ -1,7 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+use crate::media::{check_status, fetch_limited, read_limited};
 use anyhow::Result;
 use axum::extract::State;
-use crate::media::format_bytes;
 use std::sync::Arc;
 use tokio::sync::RwLock;
 use tracing::{info, warn};
@@ -1078,67 +1078,19 @@ async fn download_wecom_image(
         );
     }
     info!(pic_url, "wecom: downloading image");
-    let resp = match client.get(pic_url).send().await {
-        Ok(r) => r,
-        Err(e) => {
-            warn!(error = %e, "wecom image download failed");
+    let bytes = match fetch_limited(client.get(pic_url), IMAGE_MAX_DOWNLOAD).await {
+        Ok(bytes) => bytes,
+        Err((size, reason)) => {
+            warn!(size, reason, "wecom image download refused");
             return crate::schema::Attachment::rejected(
                 "image",
                 "wecom_image.jpg",
                 "image/jpeg",
-                0,
-                "download failed: network error",
+                size,
+                reason,
             );
         }
     };
-    if !resp.status().is_success() {
-        let status = resp.status();
-        warn!(status = %status, "wecom image download failed");
-        return crate::schema::Attachment::rejected(
-            "image",
-            "wecom_image.jpg",
-            "image/jpeg",
-            0,
-            format!("download failed: HTTP {}", status.as_u16()),
-        );
-    }
-    if let Some(cl) = resp.headers().get(reqwest::header::CONTENT_LENGTH) {
-        if let Ok(size) = cl.to_str().unwrap_or("0").parse::<u64>() {
-            if size > IMAGE_MAX_DOWNLOAD {
-                warn!(size, "wecom image exceeds 10MB limit, skipping");
-                return crate::schema::Attachment::rejected(
-                    "image",
-                    "wecom_image.jpg",
-                    "image/jpeg",
-                    size,
-                    format!("size exceeded: {} exceeds {}", format_bytes(size), format_bytes(IMAGE_MAX_DOWNLOAD)),
-                );
-            }
-        }
-    }
-    let bytes = match resp.bytes().await {
-        Ok(b) => b,
-        Err(e) => {
-            warn!(error = %e, "wecom image body read failed");
-            return crate::schema::Attachment::rejected(
-                "image",
-                "wecom_image.jpg",
-                "image/jpeg",
-                0,
-                "download failed: body read error",
-            );
-        }
-    };
-    if bytes.len() as u64 > IMAGE_MAX_DOWNLOAD {
-        warn!(size = bytes.len(), "wecom image exceeds 10MB limit");
-        return crate::schema::Attachment::rejected(
-            "image",
-            "wecom_image.jpg",
-            "image/jpeg",
-            bytes.len() as u64,
-            format!("size exceeded: {} exceeds {}", format_bytes(bytes.len() as u64), format_bytes(IMAGE_MAX_DOWNLOAD)),
-        );
-    }
     let (compressed, mime) = match resize_and_compress(&bytes) {
         Ok(v) => v,
         Err(e) => {
@@ -1266,54 +1218,23 @@ async fn download_wecom_file(
             );
         }
     };
-    if !resp.status().is_success() {
-        let status = resp.status();
-        warn!(status = %status, "wecom file download failed");
-        return crate::schema::Attachment::rejected(
-            "text_file",
-            filename.to_string(),
-            "application/octet-stream",
-            0,
-            format!("download failed: HTTP {}", status.as_u16()),
-        );
-    }
-    if let Some(cl) = resp.headers().get(reqwest::header::CONTENT_LENGTH) {
-        if let Ok(size) = cl.to_str().unwrap_or("0").parse::<u64>() {
-            if size > FILE_MAX_DOWNLOAD {
-                warn!(size, "wecom file exceeds 20MB limit, skipping");
-                return crate::schema::Attachment::rejected(
-                    "text_file",
-                    filename.to_string(),
-                    "application/octet-stream",
-                    size,
-                    format!("size exceeded: {} exceeds {}", format_bytes(size), format_bytes(FILE_MAX_DOWNLOAD)),
-                );
-            }
-        }
-    }
-    let bytes = match resp.bytes().await {
-        Ok(b) => b,
-        Err(e) => {
-            warn!(error = %e, "wecom file body read failed");
+    let downloaded = match check_status(resp) {
+        Ok(resp) => read_limited(resp, FILE_MAX_DOWNLOAD).await,
+        Err(refusal) => Err(refusal),
+    };
+    let bytes = match downloaded {
+        Ok(bytes) => bytes,
+        Err((size, reason)) => {
+            warn!(size, reason, "wecom file download refused");
             return crate::schema::Attachment::rejected(
                 "text_file",
                 filename.to_string(),
                 "application/octet-stream",
-                0,
-                "download failed: body read error",
+                size,
+                reason,
             );
         }
     };
-    if bytes.len() as u64 > FILE_MAX_DOWNLOAD {
-        warn!(size = bytes.len(), "wecom file exceeds 20MB limit");
-        return crate::schema::Attachment::rejected(
-            "text_file",
-            filename.to_string(),
-            "application/octet-stream",
-            bytes.len() as u64,
-            format!("size exceeded: {} exceeds {}", format_bytes(bytes.len() as u64), format_bytes(FILE_MAX_DOWNLOAD)),
-        );
-    }
 
     if !is_text_file(filename) {
         info!(filename, "wecom: skipping non-text file");

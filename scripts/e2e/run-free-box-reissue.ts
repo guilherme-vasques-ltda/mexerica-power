@@ -1,17 +1,16 @@
 // `bun scripts/e2e/run-free-box-reissue.ts`: the sweep deletes an old, unused free Box (#6122); listing
 // teams brings it back once, with no OpenRouter key, and the next sweeps keep it (#6123). A user with a
 // computer of their own, or a team with a plan, gets none.
-import { execFileSync } from 'node:child_process'
 import { randomUUID } from 'node:crypto'
 import { resolve } from 'node:path'
 
 import { backendLog } from './backend-log.ts'
 import { client, must } from './binding-access-scenarios.ts'
+import { inDatabase } from './database.ts'
 import { instaboxExec, instaboxKill, instaboxMachines } from './instabox-stub.ts'
 import { artifacts, stopAll, until } from './processes.ts'
 import { startStack } from './stack.ts'
 
-const BACKEND_DIR = resolve(import.meta.dirname, '../../apps/backend')
 const DAY_MS = 86_400_000
 // This instabox never answers a Box's idle pause or install, which the SDK gives up on after
 // about a minute each; only then does the host start and join.
@@ -21,30 +20,12 @@ let failed = false
 
 type Box = { deviceId: string; userId: string; keyHash: string | null }
 
-/** Runs `script` with the MongoDB driver against the stack's database; returns its output. */
-function mongo(mongoUri: string, script: string, ...args: string[]): string {
-  const body = `
-    import { MongoClient, ObjectId } from 'mongodb'
-    const client = await new MongoClient(process.argv[1]).connect()
-    const db = client.db('nuphos_e2e')
-    const devices = db.collection('agent_devices')
-    const args = process.argv.slice(2)
-    ${script}
-    await client.close()`
-
-  return execFileSync('bun', ['-e', body, mongoUri, ...args], {
-    cwd: BACKEND_DIR,
-    encoding: 'utf8',
-    timeout: 10_000,
-  })
-}
-
 /** The team's Boxes, with the OpenRouter key each was given, if any. */
 function teamBoxes(mongoUri: string, teamId: string): Box[] {
   return JSON.parse(
-    mongo(
+    inDatabase(
       mongoUri,
-      `const rows = await devices.find({ 'box.teamId': args[0] }).toArray()
+      `const rows = await db.collection('agent_devices').find({ 'box.teamId': process.argv[2] }).toArray()
        console.log(JSON.stringify(rows.map((row) => ({
          deviceId: row.deviceId, userId: row.userId, keyHash: row.box.openRouterKeyHash ?? null,
        }))))`,
@@ -129,7 +110,11 @@ try {
     return { as, teamId, box }
   }
   const removeBoxes = (teamId: string) =>
-    mongo(stack.mongoUri, `await devices.deleteMany({ 'box.teamId': args[0] })`, teamId)
+    inDatabase(
+      stack.mongoUri,
+      `await db.collection('agent_devices').deleteMany({ 'box.teamId': process.argv[2] })`,
+      teamId,
+    )
 
   const [reissued, ownComputer, onPlan] = await Promise.all(
     ['reissued', 'own-computer', 'plan'].map(newUser),
@@ -138,17 +123,17 @@ try {
   must(Boolean(reissued.box.keyHash), 'the first free Box to carry the OpenRouter gift')
 
   // A computer of the user's own, and a team with its own plan: neither is given a Box back.
-  mongo(
+  inDatabase(
     stack.mongoUri,
-    `await devices.insertOne({ userId: args[0], deviceId: args[1], label: 'My Mac', platform: 'darwin',
+    `await db.collection('agent_devices').insertOne({ userId: process.argv[2], deviceId: process.argv[3], label: 'My Mac', platform: 'darwin',
        allowLocalExec: true, createdAt: new Date(), updatedAt: new Date(), lastSeenAt: new Date() })`,
     ownComputer.box.userId,
     randomUUID(),
   )
   removeBoxes(ownComputer.teamId)
-  mongo(
+  inDatabase(
     stack.mongoUri,
-    `await db.collection('teams').updateOne({ _id: new ObjectId(args[0]) }, { $set: { boxVcpuLimit: 8 } }, { upsert: true })`,
+    `await db.collection('teams').updateOne({ _id: new ObjectId(process.argv[2]) }, { $set: { boxVcpuLimit: 8 } }, { upsert: true })`,
     onPlan.teamId,
   )
   removeBoxes(onPlan.teamId)
@@ -157,10 +142,10 @@ try {
   for (const machine of instaboxMachines.values()) {
     if (machine.metadata?.teamId === reissued.teamId) machine.state = 'suspended'
   }
-  mongo(
+  inDatabase(
     stack.mongoUri,
-    `await devices.updateMany({ 'box.teamId': args[0] }, { $set: { createdAt: new Date(Date.now() - 8 * ${String(DAY_MS)}) } })
-     await db.collection('box_usage_samples').deleteMany({ teamId: args[0] })`,
+    `await db.collection('agent_devices').updateMany({ 'box.teamId': process.argv[2] }, { $set: { createdAt: new Date(Date.now() - 8 * ${String(DAY_MS)}) } })
+     await db.collection('box_usage_samples').deleteMany({ teamId: process.argv[2] })`,
     reissued.teamId,
   )
   await until(

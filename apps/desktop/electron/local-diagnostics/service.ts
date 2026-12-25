@@ -10,7 +10,7 @@ import type {
   LocalDiagnosticsEvent,
   LocalDiagnosticsState,
   LocalProcessActionRequest,
-} from '../../src/api/local-diagnostics-types.ts'
+} from '../../shared/types/local-diagnostics-types.ts'
 import type { ConflictEndpoint } from './address-in-use.ts'
 import type { TerminationDetails } from './process-actions.ts'
 import type { PageOwner, TrackedProcess } from './process-registry.ts'
