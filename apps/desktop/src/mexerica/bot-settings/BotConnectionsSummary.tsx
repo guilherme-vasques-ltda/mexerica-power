@@ -20,13 +20,22 @@ const open = (entry: ConnectionPolicyEntry) => {
   return level === 'custom' ? entry.policy.effects.length > 0 : level !== null && level !== 'none'
 }
 
-/** A service once, however many accounts it has; each MCP server by its own name. */
-const rowsOf = (entries: ConnectionPolicyEntry[]) =>
-  groupByService(entries).flatMap((group) =>
-    group.source === 'mcp'
-      ? group.entries.map((entry) => ({ ...group, key: entry.connection, entries: [entry] }))
-      : [group],
-  )
+/**
+ * A service once, however many accounts it has and wherever they were connected; each MCP server
+ * by its own name.
+ */
+function rowsOf(entries: ConnectionPolicyEntry[]) {
+  const rows = new Map<string, ServiceGroup>()
+
+  for (const group of groupByService(entries)) {
+    if (group.source === 'mcp')
+      for (const entry of group.entries)
+        rows.set(entry.connection, { ...group, key: entry.connection, entries: [entry] })
+    else if (!rows.has(group.logoSlug)) rows.set(group.logoSlug, group)
+  }
+
+  return [...rows.values()]
+}
 
 function Row({ teamId, group }: { teamId: string; group: ServiceGroup }) {
   const service = useServiceName(teamId, group)
@@ -80,7 +89,9 @@ export function BotConnectionsSummary({ teamId, botId }: { teamId: string; botId
             </ul>
           ) : (
             <p className="py-1 text-[12px] text-tertiary">
-              {t('No connection chosen for this Bot yet.')}
+              {connections.some((entry) => levelOf(entry) === null)
+                ? t('No connection chosen for this Bot yet.')
+                : t('No connection allowed for this Bot.')}
             </p>
           )}
           <SummaryRow

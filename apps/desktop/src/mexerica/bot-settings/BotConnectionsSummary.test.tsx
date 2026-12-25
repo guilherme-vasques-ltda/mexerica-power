@@ -34,6 +34,7 @@ const entry = (
 const server = { source: 'mcp', service: 'mcp', account: null } as const
 
 const { BotConnectionsSummary } = await import('./BotConnectionsSummary')
+const { GOOGLE_SLUGS } = await import('../composio/catalog-dedupe')
 const { queryClient } = await import('../../lib/query/client')
 
 async function render(connections: ConnectionPolicyEntry[]) {
@@ -111,11 +112,39 @@ test('starts folded, and opens to short names with no e-mail, permission or cont
   await view.unmount()
 })
 
+test('a service connected in two ways is one row, and counts once', async () => {
+  const google = (slug: string, personal: string) => [
+    entry(`composio-${slug}`, 'all', { service: slug }),
+    entry(`personal-${slug}`, 'all', { source: 'personal', service: personal }),
+  ]
+  const view = await render(
+    Object.entries(GOOGLE_SLUGS).flatMap(([personal, slug]) => google(slug, personal)),
+  )
+  const services = Object.keys(GOOGLE_SLUGS).length
+
+  assert.match(view.container.textContent, new RegExp(`Connections${String(services)}$`, 'u'))
+  await view.press('Connections')
+  assert.equal(view.rows().length, services)
+  await view.unmount()
+})
+
+test('with nothing allowed, it tells a choice made from one still to make', async () => {
+  const closed = await render([entry('1', 'none')])
+
+  await closed.press('Connections')
+  assert.match(closed.container.textContent, /No connection allowed for this Bot\./u)
+  await closed.unmount()
+  const waiting = await render([entry('1', 'none'), entry('2', 'unset')])
+
+  await waiting.press('Connections')
+  assert.match(waiting.container.textContent, /No connection chosen for this Bot yet\./u)
+  await waiting.unmount()
+})
+
 test('its link opens this Bot’s Connections in Settings', async () => {
   const view = await render([entry('1', 'none')])
 
   await view.press('Connections')
-  assert.match(view.container.textContent, /No connection chosen for this Bot yet\./u)
   await view.press('See the Bot’s connections')
   assert.deepEqual(opened, [['b', 'connections']])
   await view.unmount()

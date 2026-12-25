@@ -6490,6 +6490,7 @@
   "No confirmed personal reader. Recover the value from its source, save it on a personal device and verify that it opens before removing the computer.": "Nenhum aparelho pessoal confirmado para leitura. Recupere o valor na fonte, salve-o em um aparelho pessoal e confirme que consegue abri-lo antes de remover o computador.",
   "No connected AI can explain this right now.": "Nenhuma IA conectada consegue explicar isto agora.",
   "No connected resources yet": "Ainda não há recursos conectados",
+  "No connection allowed for this Bot.": "Nenhuma conexão liberada para este Bot.",
   "No connection chosen for this Bot yet.": "Nenhuma conexão escolhida para este Bot ainda.",
   "No connection is available. Check the connection list above.": "Nenhuma conexão está disponível. Confira a lista de conexões acima.",
   "No connection matches this search.": "Nenhuma conexão com essa busca.",

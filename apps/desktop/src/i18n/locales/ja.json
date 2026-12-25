@@ -6490,6 +6490,7 @@
   "No confirmed personal reader. Recover the value from its source, save it on a personal device and verify that it opens before removing the computer.": "読み取り可能な個人用端末が確認されていません。元の提供元から値を取得し、個人用端末に保存して開けることを確認してから、コンピュータを削除してください。",
   "No connected AI can explain this right now.": "今これを説明できる接続済みのAIがありません。",
   "No connected resources yet": "接続済みのリソースはまだありません",
+  "No connection allowed for this Bot.": "この Bot に許可された接続はありません。",
   "No connection chosen for this Bot yet.": "この Bot に選ばれた接続はまだありません。",
   "No connection is available. Check the connection list above.": "利用できる接続がありません。上の接続一覧を確認してください。",
   "No connection matches this search.": "この検索に一致する接続はありません。",

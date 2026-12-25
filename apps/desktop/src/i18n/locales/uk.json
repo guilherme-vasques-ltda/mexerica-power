@@ -6490,6 +6490,7 @@
   "No confirmed personal reader. Recover the value from its source, save it on a personal device and verify that it opens before removing the computer.": "Немає підтвердженого особистого читача. Відновіть значення з джерела, збережіть його на персональному пристрої та переконайтеся, що воно відкривається, перш ніж від’єднувати комп’ютер.",
   "No connected AI can explain this right now.": "Жоден підключений ШІ зараз не може це пояснити.",
   "No connected resources yet": "Ще немає підключених ресурсів",
+  "No connection allowed for this Bot.": "Для цього Bot не дозволено жодного підключення.",
   "No connection chosen for this Bot yet.": "Для цього Bot ще не вибрано жодного підключення.",
   "No connection is available. Check the connection list above.": "Немає доступних з’єднань. Перевірте список вище.",
   "No connection matches this search.": "Жодне підключення не відповідає цьому пошуку.",

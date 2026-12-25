@@ -6490,6 +6490,7 @@
   "No confirmed personal reader. Recover the value from its source, save it on a personal device and verify that it opens before removing the computer.": "未確認有可讀取的個人裝置。請從原始來源復原該值，儲存在個人裝置上，確認能開啟後再移除電腦。",
   "No connected AI can explain this right now.": "目前沒有已連接的 AI 能說明此內容。",
   "No connected resources yet": "尚未連接任何資源",
+  "No connection allowed for this Bot.": "沒有允許此 Bot 使用的連線。",
   "No connection chosen for this Bot yet.": "尚未為此 Bot 選擇任何連線。",
   "No connection is available. Check the connection list above.": "沒有可用的連線。請檢查上方的連線清單。",
   "No connection matches this search.": "沒有符合此搜尋的連線。",

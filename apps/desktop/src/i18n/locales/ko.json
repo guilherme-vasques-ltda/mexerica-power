@@ -6490,6 +6490,7 @@
   "No confirmed personal reader. Recover the value from its source, save it on a personal device and verify that it opens before removing the computer.": "읽을 수 있는 개인 기기가 확인되지 않았습니다. 원본에서 값을 복구하고 개인 기기에 저장한 뒤 열리는지 확인하고 나서 컴퓨터를 제거하세요.",
   "No connected AI can explain this right now.": "지금 이것을 설명할 수 있는 연결된 AI가 없습니다.",
   "No connected resources yet": "아직 연결된 리소스 없음",
+  "No connection allowed for this Bot.": "이 Bot에 허용된 연결이 없습니다.",
   "No connection chosen for this Bot yet.": "이 Bot에 선택된 연결이 아직 없습니다.",
   "No connection is available. Check the connection list above.": "사용 가능한 연결이 없습니다. 위의 연결 목록을 확인하세요.",
   "No connection matches this search.": "이 검색과 일치하는 연결이 없습니다.",
