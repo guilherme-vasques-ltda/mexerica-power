@@ -36,6 +36,7 @@ import { createBotForCaller } from '@/mexerica/bot-from-maker'
 import { assertGeneralRuntime } from '@/mexerica/engine/placement'
 import { mexericaBotCapabilities, newBotWithTeamDefault } from '@/mexerica/default-model/apply'
 import { changeBotEngine } from '@/mexerica/engine/routes'
+import { refuseMakingOutsideProject } from '@/mexerica/reserved-bots/caller'
 import { instructionSourceOf } from '@/mexerica/instruction-versions/source'
 import {
   readInstructionsToReview,
@@ -227,6 +228,7 @@ agent.post('/bots', async (c) => {
   const teamId = await resolveVerifiedTeamId(c, readTeamIdCandidate(c, body.data.teamId))
 
   if (!teamId) throw new AppError(403, 'forbidden', 'Workspace membership is required')
+  await refuseMakingOutsideProject(c)
 
   // A Bot works on its own, so it starts in full access, as a new chat would set it.
   // That is its person's to give: one a task or agent token makes starts without, and with
