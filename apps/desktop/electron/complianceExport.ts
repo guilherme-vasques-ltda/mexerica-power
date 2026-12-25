@@ -5,9 +5,6 @@ import { buildComplianceExportFiles } from './complianceExport/build.ts'
 
 import type { AgentComplianceExportBundle } from './agent.ts'
 
-export { buildComplianceExportFiles }
-export type { ComplianceExportFile } from './complianceExport/build.ts'
-
 let exportSequence = 0
 
 export async function writeComplianceExportZip(

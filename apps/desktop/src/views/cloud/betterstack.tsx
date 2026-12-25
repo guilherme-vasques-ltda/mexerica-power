@@ -17,8 +17,6 @@ import type { BetterStackPage, BetterStackRow } from './betterstack-rows'
 import type { CommonProps } from './shared'
 import type { BetterStackIntegration } from '../../types'
 
-export type { BetterStackPage } from './betterstack-rows'
-
 const EMPTY_TEXT: Record<BetterStackPage, [string, string, string, string]> = {
   monitors: [
     t('Loading Better Stack monitors...'),

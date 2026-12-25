@@ -11,7 +11,6 @@ const theme = params.has('dark') ? 'dark' : 'light'
 const status = (params.get('state') ?? 'missing') as GoogleAccessView['status']
 
 localStorage.setItem('nuphos.locale', 'pt-BR')
-localStorage.setItem('nuphos.theme', theme)
 document.documentElement.classList.add(theme)
 
 let state: GoogleAccessView = {
@@ -51,7 +50,6 @@ const { queryClient } = await import('../../src/lib/query/client')
 const { GoogleAccess } = await import('../../src/mexerica/connect-ai/GoogleAccess')
 
 await import('../../src/index.css')
-await import('../../src/mexerica/theme/classic.css')
 
 const root = document.getElementById('root')
 

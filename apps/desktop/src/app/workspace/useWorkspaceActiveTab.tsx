@@ -1,13 +1,12 @@
 import { api } from '../../api'
 
-import {} from '../../app/sidebarBackTarget'
 import { pageLocationForTab } from '../../app/workspaceTabFactory'
 import { sourceText } from '../../i18n'
 import { setActiveTeam, trackPageview } from '../../lib/analytics'
 import { externalPageLink } from '../../lib/externalPageLink'
 import { toAbsoluteAtlasUrl } from '../../lib/webBaseUrl'
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef } from 'react'
 
 import { tabFields } from './tabFields'
 import { useWorkspacePane } from './WorkspacePaneContext'
@@ -97,15 +96,6 @@ export function useWorkspaceActiveTab(a: Args) {
     switching,
     clusterLabel,
   } = tabFields(activeTab)
-  // Title of the conversation the Agent page is showing, per tab — the
-  // breadcrumb's leaf. The panel publishes it; the tab's own label comes from
-  // pageMeta, which the page sets from the same value.
-  const [agentTitleByTab, setAgentTitleByTab] = useState<Record<string, string>>({})
-  const setAgentSessionTitle = useCallback((tabId: string, title: string) => {
-    setAgentTitleByTab((prev) => (prev[tabId] === title ? prev : { ...prev, [tabId]: title }))
-  }, [])
-  const agentSessionTitle =
-    activeTabId && activeTab?.agentSessionId ? (agentTitleByTab[activeTabId] ?? null) : null
   // Inside an agent conversation the left "Agent" item is just an entry point
   // to Home, not the current location — so it must not look active once you're
   // reading a chat. A non-matching sentinel keeps every sidebar item
@@ -172,8 +162,6 @@ export function useWorkspaceActiveTab(a: Args) {
     nuphosDashboards,
     linearNav,
     connectorDetail,
-    setAgentSessionTitle,
-    agentSessionTitle,
     awsDetail,
     cloudflareDetail,
     grafanaInstance,

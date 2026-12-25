@@ -20,42 +20,6 @@ const silencioso = (programa, args) => {
     return ''
   }
 }
-const achar = (...candidatos) => candidatos.find((candidato) => existsSync(candidato))
-
-function linux() {
-  const calc = achar(
-    '/usr/lib/libreoffice/program/soffice.bin',
-    '/opt/libreoffice/program/soffice.bin',
-  )
-
-  return {
-    editor: { executable: '/usr/bin/mousepad' },
-    editorNome: 'mousepad',
-    abrirEditor: () => ({ name: '/usr/bin/mousepad' }),
-    calc: [{ executable: calc }],
-    soffice: '/usr/bin/soffice',
-    navegadores: ['/usr/lib/chromium/chromium', '/opt/google/chrome/chrome'].map((executable) => ({
-      executable,
-    })),
-    mod: 'ctrl',
-    salvarComo: true,
-    papelDoNome: /edit|entry|^text$|text ?field/i,
-    campoDoNome: /name|nome/i,
-    alvo(registro) {
-      const roteiro = `${registro}.sh`
-
-      writeFileSync(
-        roteiro,
-        `stty -icanon -echo min 1 time 0\nprintf '\\033[?1000h'\necho pronta >> ${registro}\nexec cat >> ${registro}\n`,
-      )
-      return solto('xterm', ['-T', 'ALVO', '-geometry', '50x15+700+400', '-e', `bash ${roteiro}`])
-    },
-    aFrente: () => silencioso('wmctrl', ['-a', 'ALVO']),
-    foto: (arquivo) => silencioso('scrot', ['-o', arquivo]),
-    matarEditor: () => silencioso('pkill', ['-9', 'mousepad']),
-    fecharPlanilha: () => silencioso('pkill', ['-9', 'soffice']),
-  }
-}
 
 function mac(pasta) {
   const office = '/Applications/LibreOffice.app'
@@ -160,8 +124,9 @@ function windows() {
 /** What changes between systems: the apps, their identities, the save shortcut and the target. */
 export function sistema(pasta) {
   if (process.platform === 'win32') return windows()
+  if (process.platform === 'darwin') return mac(pasta)
 
-  return process.platform === 'darwin' ? mac(pasta) : linux()
+  throw new Error(`sistema não suportado: ${process.platform}`)
 }
 
 const perfil = (pasta) =>

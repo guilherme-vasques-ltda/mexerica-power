@@ -65,7 +65,6 @@ const text = (value: unknown): CuaToolResult => ({
   content: [{ type: 'text', text: JSON.stringify(value) }],
 })
 
-/** One request from the phone's page: fetched here, answered with status, headers and body. */
 /** Redirects followed here, each re-checked against the conversation's dock. */
 const MAX_REDIRECTS = 5
 

@@ -8,7 +8,6 @@ import type {
   BotImportSelection,
   BotImportStart,
   BotImportTarget,
-  StarterBotOptions,
 } from '../../src/api/bot-import-types'
 import type { EntityRef } from '../../src/api/entity-ref-types'
 import type { ChannelReplyPayload } from '../../shared/mexerica/chat-quote'
@@ -18,8 +17,6 @@ import type { IpcMainInvokeEvent } from 'electron'
 export const agentChannelChannels = {
   'agent:getBotImportStatus': (_e: unknown, target: BotImportTarget, id: string) =>
     agent.getBotImportStatus(target, id),
-  'agent:previewStarterBot': (_e: unknown, target: BotImportTarget, options: StarterBotOptions) =>
-    agent.previewStarterBot(target, options),
   'agent:chooseBotImport': (
     _e: unknown,
     target: BotImportStart,

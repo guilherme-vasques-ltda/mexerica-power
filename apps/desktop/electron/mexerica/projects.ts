@@ -14,6 +14,7 @@ import { agentAccount, AtlasHttpError, callJson } from '../agent/http.ts'
 import { atlasErrorInfo } from '../atlas/error.ts'
 import { answerProjectFolders } from '../main/mexerica/conversation-move/folder.ts'
 
+import { failureText } from './failure-text.ts'
 import { defaultProjectFolder } from './project-folders-core.ts'
 import { privateOperation } from './project-notes/private-notes.ts'
 
@@ -54,14 +55,14 @@ export async function runProjects(
       return {
         ok: false,
         status: error.status,
-        message: error.message,
+        message: failureText(error, 'Projects unavailable'),
         ...(error.code ? { code: error.code } : {}),
       }
     // A refusal main or the Vault wrote for the person (no device, key elsewhere, changed key).
     if (error instanceof Error && atlasErrorInfo(error).code)
       return { ok: false, status: 0, message: error.message }
 
-    return { ok: false, status: 0, message: 'Projects unavailable' }
+    return { ok: false, status: 0, message: failureText(error, 'Projects unavailable') }
   }
 }
 

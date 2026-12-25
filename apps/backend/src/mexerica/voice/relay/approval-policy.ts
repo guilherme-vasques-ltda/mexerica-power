@@ -1,7 +1,5 @@
 import policy from './approval-policy.json'
 
-/** The words and the identity of the card a live call answers (approval-policy.json, consent.ts). */
-
 const SPACE = new Set(policy.spaces)
 
 /** NFKC, lower case, then every listed space as one space: the same steps on every app. */

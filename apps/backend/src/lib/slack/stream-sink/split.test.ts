@@ -46,6 +46,25 @@ describe('splitSlackText — code fences survive the chunk boundary', () => {
     for (const chunk of chunks) expect(chunk).not.toContain('```')
   })
 
+  test('a very long fence marker still splits into bounded chunks', () => {
+    const inputs = [
+      '`'.repeat(4_000),
+      '~'.repeat(3_600),
+      `${'`'.repeat(2_000)}${'x'.repeat(1_600)}`,
+      `${'~'.repeat(3_400)}\n${FILLER}\n<@U123ABC>`,
+    ]
+
+    for (const input of inputs) {
+      const chunks = splitSlackText(input)
+
+      expect(chunks.length).toBeLessThan(5)
+      for (const chunk of chunks) {
+        expect(chunk.length).toBeLessThanOrEqual(4_000)
+        expect(toSlackMrkdwn(chunk)).not.toContain('<@U123ABC>')
+      }
+    }
+  })
+
   test('a short fenced message is left as one chunk', () => {
     const short = '```\nconst a = 1\n```'
 

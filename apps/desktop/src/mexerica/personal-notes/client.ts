@@ -2,6 +2,8 @@ import { useQuery } from '@tanstack/react-query'
 
 import { queryClient } from '../../lib/query/client'
 
+import { newOpId } from './saver'
+
 import type {
   Note,
   NotesCommand,
@@ -183,5 +185,5 @@ export const noteQuery = (scope: NotesScope, id: string) => ({
 })
 
 export function newOperation(command: NotesCommand): NotesOperation {
-  return { ...command, opId: `${String(Date.now())}-${crypto.randomUUID()}` }
+  return { ...command, opId: newOpId() }
 }

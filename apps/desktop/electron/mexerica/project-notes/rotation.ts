@@ -4,15 +4,7 @@
 // already under the new key is skipped, and the keyring keeps every key still in use.
 import { call } from '../../atlas/client.ts'
 
-import {
-  deviceView,
-  errorCode,
-  keyCheck,
-  keyState,
-  notesBase,
-  readKeyring,
-  writeKeyring,
-} from './keyring.ts'
+import { errorCode, keyCheck, keyState, notesBase, readKeyring, writeKeyring } from './keyring.ts'
 import { localState } from './local-state.ts'
 import { openRow, rowBinding, sealedRows } from './rows.ts'
 import { newKeyId, newNoteKey, sealNote } from './seal.ts'
@@ -20,8 +12,7 @@ import { newKeyId, newNoteKey, sealNote } from './seal.ts'
 import type { DeviceView, Keyring } from './keyring.ts'
 
 /** Rotates when a reader sealed into the keyring is no longer one of the person's devices. */
-export async function rotateIfReaderLeft(teamId: string, given?: DeviceView | null): Promise<void> {
-  const view = given === undefined ? await deviceView() : given
+export async function rotateIfReaderLeft(teamId: string, view: DeviceView | null): Promise<void> {
   const read = await readKeyring(teamId, view)
 
   if (read.state !== 'ready') return

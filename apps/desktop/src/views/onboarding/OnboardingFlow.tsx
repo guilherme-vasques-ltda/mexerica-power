@@ -10,8 +10,6 @@ import { WakeBergaStep } from './WakeBergaStep'
 
 import type { OnboardingFlowProps } from './flow/shared'
 
-export type { OnboardingFlowProps } from './flow/shared'
-
 /**
  * Onboarding v4: legal AI consent notice, then "Wake up Berga" (connect an AI subscription or key,
  * auto-skip if an AI is already connected, or explore the workspace freely without connecting AI).

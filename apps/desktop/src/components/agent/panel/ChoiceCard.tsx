@@ -149,6 +149,7 @@ export function ChoiceCard({
             questions={form}
             disabled={!interactive}
             typeable={typeable}
+            unsent={ctx?.unsent?.(card)}
             hint={
               canAct && (
                 <span className="text-[12px] text-tertiary">{t('Reply below to answer.')}</span>

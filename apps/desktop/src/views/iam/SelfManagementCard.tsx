@@ -5,21 +5,7 @@ import { t } from '../../i18n'
 
 import type { SelfCapabilities } from '../../types'
 
-export function SelfManagementCard({
-  capabilities,
-  title = t('Self-management'),
-  readTitle,
-  writeTitle,
-  readSubtitle = t('Self-introspection'),
-  writeSubtitle = t('Self-modification'),
-}: {
-  capabilities: SelfCapabilities
-  title?: string
-  readTitle?: string
-  writeTitle?: string
-  readSubtitle?: string
-  writeSubtitle?: string
-}) {
+export function SelfManagementCard({ capabilities }: { capabilities: SelfCapabilities }) {
   // Convention (customer perspective):
   //   canRead = true  → green (good: the page can show what's granted)
   //   canRead = false → amber (caution: page will be incomplete)
@@ -31,7 +17,7 @@ export function SelfManagementCard({
     <section className="px-6 py-4 border-t border-line-control/60">
       <div className="flex items-center gap-2 mb-3">
         <KeyRound className="w-4 h-4 text-primary" strokeWidth={1.8} />
-        <h2 className="text-[13px] font-semibold text-main">{title}</h2>
+        <h2 className="text-[13px] font-semibold text-main">{t('Self-management')}</h2>
         {capabilities.inferred && (
           <span
             className="ml-auto text-[10.5px] uppercase tracking-wider font-medium px-1.5 py-0.5 rounded bg-warning/15 text-warning"
@@ -49,12 +35,11 @@ export function SelfManagementCard({
           icon={capabilities.canRead ? Eye : EyeOff}
           badge={capabilities.canRead ? null : t('Incomplete')}
           title={
-            readTitle ??
-            (capabilities.canRead
+            capabilities.canRead
               ? t('Can read its own permissions')
-              : t('Cannot read its own permissions'))
+              : t('Cannot read its own permissions')
           }
-          subtitle={readSubtitle}
+          subtitle={t('Self-introspection')}
           detail={capabilities.readReason}
         />
         <CapabilityRow
@@ -62,12 +47,11 @@ export function SelfManagementCard({
           icon={capabilities.canWrite ? ShieldCheck : Lock}
           badge={null}
           title={
-            writeTitle ??
-            (capabilities.canWrite
+            capabilities.canWrite
               ? t('Can modify its own permissions')
-              : t('Cannot modify its own permissions'))
+              : t('Cannot modify its own permissions')
           }
-          subtitle={writeSubtitle}
+          subtitle={t('Self-modification')}
           detail={capabilities.writeReason}
         />
       </div>
@@ -95,7 +79,6 @@ function CapabilityRow({
       border: 'border-success/40',
       bg: 'bg-success/5',
       iconWrap: 'bg-success/20 text-success',
-      iconStroke: 1.8,
       label: 'text-success font-semibold',
       badge: 'bg-success/15 text-success',
     },
@@ -103,7 +86,6 @@ function CapabilityRow({
       border: 'border-warning/60',
       bg: 'bg-warning/10',
       iconWrap: 'bg-warning/25 text-warning',
-      iconStroke: 1.8,
       label: 'text-warning font-semibold',
       badge: 'bg-warning/20 text-warning',
     },
@@ -111,7 +93,6 @@ function CapabilityRow({
       border: 'border-line-control',
       bg: 'bg-surface-canvas',
       iconWrap: 'bg-surface-sunken text-tertiary',
-      iconStroke: 1.8,
       label: 'text-main font-medium',
       badge: 'bg-surface-sunken text-tertiary',
     },
@@ -127,7 +108,7 @@ function CapabilityRow({
           palette.iconWrap,
         )}
       >
-        <Icon className="w-4 h-4" strokeWidth={palette.iconStroke} />
+        <Icon className="w-4 h-4" strokeWidth={1.8} />
       </div>
       <div className="flex-1 min-w-0">
         <div className="flex items-center gap-2 flex-wrap">

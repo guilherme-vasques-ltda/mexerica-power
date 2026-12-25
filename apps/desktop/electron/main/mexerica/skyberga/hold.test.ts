@@ -2,11 +2,16 @@
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import { test } from 'node:test'
-import { setImmediate as next, setTimeout as sleep } from 'node:timers/promises'
+import { setImmediate as next } from 'node:timers/promises'
 import { createHold, HOLD_MS } from './hold.ts'
+import { jumpClock } from '../../../../test-fixtures/clock/jump-clock.ts'
+
 import type { Hold } from './hold.ts'
 import { isBarUpdate, isPanelRequest } from './host-wire.ts'
 import type { SkybergaGrant } from '../../../../../../packages/skyberga/src/v1.3.ts'
+
+jumpClock()
+const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 
 const grant: SkybergaGrant = {
   userId: 'u',

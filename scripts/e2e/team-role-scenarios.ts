@@ -2,7 +2,7 @@
 // #6839: the members screens say what each role can and can't do, from one capability table.
 import { client, must } from './binding-access-scenarios.ts'
 import { joinTeam } from './dashboard-scenarios.ts'
-import { artifacts } from './processes.ts'
+import { shootBothThemes } from './ui.ts'
 
 import type { Scenario } from './ui.ts'
 import type { Locator, Page } from 'playwright-core'
@@ -64,7 +64,7 @@ export const teamRoleScenarios: Scenario[] = [
 
         await row.getByText('Editor', { exact: true }).hover()
         await page.getByText(EDITOR).first().waitFor()
-        await shootBothThemes(page, 'tooltip-editor')
+        await shootBothThemes(page, 'team-role-tooltip-editor')
 
         // Making them a Viewer asks first, and says what a Viewer can't do.
         await row.click({ button: 'right' })
@@ -76,7 +76,7 @@ export const teamRoleScenarios: Scenario[] = [
             /to Viewer\? Sees the team’s work, chats with Bots and runs read-only database queries/,
           )
           .waitFor()
-        await shootBothThemes(page, 'change-to-viewer')
+        await shootBothThemes(page, 'team-role-change-to-viewer')
         await confirm.getByRole('button', { name: 'Confirm' }).click()
         await row.getByText('Viewer', { exact: true }).waitFor()
         const members = await owner('GET', `/teams/${stack.teamId}/members`)
@@ -87,7 +87,7 @@ export const teamRoleScenarios: Scenario[] = [
         must(role === 'VIEWER', `the server to have the teammate as Viewer, got ${String(role)}`)
         await row.getByText('Viewer', { exact: true }).hover()
         await page.getByText(VIEWER).first().waitFor()
-        await shootBothThemes(page, 'tooltip-viewer')
+        await shootBothThemes(page, 'team-role-tooltip-viewer')
         await page.getByText('Back to app', { exact: true }).click()
       } finally {
         await owner('DELETE', `/teams/${stack.teamId}/members/${teammate.id}`)
@@ -110,22 +110,10 @@ async function showRole(page: Page, dialog: Locator, role: string, cantShown: bo
   await dialog
     .getByText('Email', { exact: true })
     .evaluate((element) => element.scrollIntoView({ block: 'start' }))
-  await shootBothThemes(page, name)
+  await shootBothThemes(page, `team-role-${name}`)
   await dialog
     .getByRole('listitem')
     .last()
     .evaluate((element) => element.scrollIntoView({ block: 'end' }))
-  await shootBothThemes(page, `${name}-end`)
-}
-
-/** For review: the screen in light and then dark, with animations off. */
-async function shootBothThemes(page: Page, name: string) {
-  for (const colorScheme of ['light', 'dark'] as const) {
-    await page.emulateMedia({ colorScheme })
-    await page.screenshot({
-      path: `${artifacts}/team-role-${name}-${colorScheme}.png`,
-      animations: 'disabled',
-    })
-  }
-  await page.emulateMedia({ colorScheme: null })
+  await shootBothThemes(page, `team-role-${name}-end`)
 }

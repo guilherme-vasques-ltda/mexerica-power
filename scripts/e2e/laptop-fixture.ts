@@ -1,7 +1,6 @@
 import { createHash, randomUUID } from 'node:crypto'
 
-import { boxRow, me } from './box-scenarios.ts'
-import { instaboxMachines } from './instabox-stub.ts'
+import { makeBox, me } from './box-scenarios.ts'
 
 import type { Stack } from './stack.ts'
 
@@ -142,34 +141,46 @@ async function laptopRegistered(
  *  shared with this person, who may use it but not manage it. */
 async function boxRegistered(stack: Stack, box: string | { label: string; ownerId: string }) {
   const { label, ownerId } = typeof box === 'string' ? { label: box, ownerId: undefined } : box
-  const deviceId = randomUUID()
-  const sandboxId = `m_e2e_${deviceId.slice(0, 8)}`
   const credential = `nbx_e2e_${randomUUID()}`
-  const self = await me(stack)
-  const userId = ownerId ?? self
-
-  instaboxMachines.set(sandboxId, { id: sandboxId, state: 'running', operations: [] })
-  boxRow(stack.mongoUri, {
-    userId,
-    deviceId,
+  const { deviceId, remove } = await makeBox(stack, {
     label,
-    platform: 'linux',
-    allowLocalExec: true,
     credentialHash: createHash('sha256').update(credential).digest('base64url'),
-    box: { provider: 'instabox', sandboxId, teamId: stack.teamId, createdBy: userId },
-    access: [
-      { teamId: stack.teamId, everyone: false, userIds: ownerId ? [self] : [], managerIds: [] },
-    ],
+    ...(ownerId
+      ? {
+          userId: ownerId,
+          access: [
+            {
+              teamId: stack.teamId,
+              everyone: false,
+              userIds: [await me(stack)],
+              managerIds: [],
+            },
+          ],
+        }
+      : {}),
   })
 
-  return {
-    deviceId,
-    authorization: `Bearer ${credential}`,
-    remove: () => {
-      boxRow(stack.mongoUri, { remove: deviceId })
-      instaboxMachines.delete(sandboxId)
-    },
-  }
+  return { deviceId, authorization: `Bearer ${credential}`, remove }
+}
+
+/** A stand-in computer that lists no agents yet; returns its tunnel, which the caller closes. */
+export async function idleComputer(stack: Stack, deviceId: string, label: string) {
+  const { authorization } = await laptopRegistered(stack, { token: stack.token, deviceId, label })
+  const host = new WebSocket(
+    `${stack.apiUrl.replace(/^http/, 'ws')}/agent/devices/${deviceId}/runtime-tunnel`,
+    { headers: { authorization } } as unknown as string[],
+  )
+
+  host.addEventListener('message', (event) => {
+    if (String(event.data).includes('"ping"')) host.send(JSON.stringify({ t: 'pong' }))
+  })
+  await new Promise((opened, failed) => {
+    host.addEventListener('open', opened)
+    host.addEventListener('error', failed)
+  })
+  host.send(JSON.stringify({ t: 'status', status: { agentInstances: true, agents: {} } }))
+
+  return host
 }
 
 export const RESTORE_FAILED = 'Could not restore the saved session; it is kept for the next attempt'

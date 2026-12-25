@@ -1,11 +1,13 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { expect, test } from 'bun:test'
+import { afterEach, beforeEach, expect, test } from 'bun:test'
+
+import { simulatedClock } from '../simulated-clock.fixture'
 
 import { startTranscriptionWorker } from './worker-loop'
 
 import type { WorkerDeps } from './worker-deps'
 
-const never = new Promise<never>(() => undefined)
+const never = new Promise<never>(() => {})
 const worker = (
   claim: (options: { skipOwners: readonly string[] }) => Promise<unknown>,
   claimMs?: number,
@@ -24,6 +26,15 @@ const worker = (
     claimMs,
   )
 
+let clock: ReturnType<typeof simulatedClock>
+
+beforeEach(() => {
+  clock = simulatedClock()
+})
+afterEach(() => {
+  clock.stop()
+})
+
 test('while one owner’s file is on its way, only other owners are asked for', async () => {
   const skipped: (readonly string[])[] = []
   const stop = worker(async (options) => {
@@ -33,7 +44,7 @@ test('while one owner’s file is on its way, only other owners are asked for', 
   })
 
   try {
-    for (let tries = 0; skipped.length < 2 && tries < 100; tries++) await Bun.sleep(40)
+    await clock.pass(4_500)
   } finally {
     stop()
   }
@@ -50,12 +61,12 @@ test('a slow database is asked once at a time, so one owner never takes both pla
 
   try {
     // Two rounds come due while the first answer is still awaited.
-    await Bun.sleep(4_500)
+    await clock.pass(4_500)
   } finally {
     stop()
   }
   expect(asked).toBe(1)
-}, 15_000)
+})
 
 test('a database that never answers is asked again, so the queue does not stop for good', async () => {
   const asked: number[] = []
@@ -66,9 +77,9 @@ test('a database that never answers is asked again, so the queue does not stop f
   }, 50)
 
   try {
-    for (let tries = 0; asked.length < 2 && tries < 200; tries++) await Bun.sleep(40)
+    await clock.pass(4_500)
   } finally {
     stop()
   }
   expect(asked.length).toBeGreaterThan(1)
-}, 15_000)
+})

@@ -12,6 +12,7 @@ import { useGrafanaInstances } from '../lib/query/grafana'
 import { useLinkOnlyRowMenu, useWorkspaceRowLink } from '../lib/workspaceRowLink'
 
 import { BindGrafanaDialog } from './BindGrafanaDialog'
+import { CenteredError, CenteredLoading } from './CenteredPanels'
 
 import type { Column } from '../components/Table'
 import type { GrafanaInstance } from '../types'
@@ -57,8 +58,6 @@ export function ObservabilityHomeView({ teamId, filter, refreshKey, onCount, onP
   )
   const { onRowContextMenu, menu } = useLinkOnlyRowMenu(getRowLink)
 
-  // "Bind Grafana" used to live in the PageHeader; it now publishes to the shared
-  // toolbar row so it survives on the empty state too (no header to host it).
   // Gate on isActive so a keep-alive'd background tab never clobbers the active
   // page's CTA.
   useToolbarPrimaryAction(isActive ? t('Bind Grafana') : null, () => setBindOpen(true))
@@ -114,21 +113,11 @@ export function ObservabilityHomeView({ teamId, filter, refreshKey, onCount, onP
   ]
 
   if (!instances && error) {
-    return (
-      <div className="flex-1 flex items-center justify-center px-4">
-        <div className="text-error text-[12.5px] max-w-lg text-center whitespace-pre-wrap">
-          {error.message}
-        </div>
-      </div>
-    )
+    return <CenteredError message={error.message} />
   }
 
   if (!instances) {
-    return (
-      <div className="flex-1 flex items-center justify-center text-tertiary text-[12.5px]">
-        {t('Loading…')}
-      </div>
-    )
+    return <CenteredLoading />
   }
 
   return (

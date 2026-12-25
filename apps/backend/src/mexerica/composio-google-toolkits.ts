@@ -67,9 +67,6 @@ export const teamCatalogOn = (kind: TeamCatalogKind, flags: CatalogMigrationFlag
   flags.mexericaComposioTeam === true &&
   flags[TEAM_CATALOG_SERVICES[kind].flag] === true
 
-export const figmaCatalogOn = (flags: CatalogMigrationFlags = config.byos) =>
-  teamCatalogOn('figma', flags)
-
 /** Every older service whose switch is on: the Google ones, Figma and Trello. */
 export const migratedCatalogToolkits = (flags: CatalogMigrationFlags = config.byos): string[] => [
   ...migratedGoogleToolkits(flags),

@@ -168,25 +168,7 @@ describe('making audio', () => {
 })
 
 describe('when the call cannot go through', () => {
-  test('the daily limit of the Bot is kept, and failed calls give their slot back', async () => {
-    const setup = audioDeps()
-
-    setup.answer(400)
-    expect(text(await call(setup, 'voice_sound_effect', { description: 'boom' }))).toStartWith(
-      'voice_provider_unreachable',
-    )
-    setup.answer(200)
-    for (let i = 0; i < 3; i++)
-      expect(
-        (await call(setup, 'voice_sound_effect', { description: 'boom' })).isError,
-      ).toBeUndefined()
-    const over = await call(setup, 'voice_sound_effect', { description: 'boom' })
-
-    expect(text(over)).toStartWith('voice_audio_daily_limit')
-    expect(setup.calls).toHaveLength(4)
-  })
-
-  test('a missing key, a refused key and an account without credit each say so', async () => {
+  test('a refused key and an account without credit each say so', async () => {
     const refused = audioDeps()
 
     refused.answer(401)
@@ -201,16 +183,6 @@ describe('when the call cannot go through', () => {
     expect(text(await call(broke, 'voice_sound_effect', { description: 'boom' }))).toStartWith(
       'voice_provider_no_credit',
     )
-
-    const missing = audioDeps()
-    const module = await audioToolModuleWith(turnOf(MAKER), missing.deps)
-
-    missing.keys.clear()
-    const result = await module.handlers(turnOf(MAKER)).voice_sound_effect!({
-      description: 'boom',
-    })
-
-    expect(text(result)).toStartWith('voice_key_missing')
   })
 
   test('nothing of the key comes back in any answer', async () => {

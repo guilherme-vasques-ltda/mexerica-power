@@ -37,8 +37,6 @@ import type { RetryCollection, SlackDecisionReconcileJob } from './slack-decisio
 import type { SlackCardLeaseGuard } from './slack-decision-sync'
 import type { SlackDecisionMessageRef } from '@/lib/agent/db/pending-decision'
 
-export { findPostedMessageByCorrelationId } from './slack-decision-publish-lookup'
-
 type ThreadTarget = {
   slackWorkspaceId: string
   slackChannelId: string

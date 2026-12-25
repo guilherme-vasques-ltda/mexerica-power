@@ -13,7 +13,7 @@ export const otelEnabled = config.otel.enabled && config.otel.traces.enabled
 // are enabled. The implementation can write MongoDB, OTel, or both.
 export type SpanLike = {
   export: () => Promise<string>
-  end: () => number
+  end: () => void
   log: (event: {
     input?: unknown
     output?: unknown
@@ -37,6 +37,14 @@ const EXPORTED_OTEL_PARENT_MAX = 5_000
 const EXPORTED_OTEL_PARENT_TTL_MS = 60 * 60 * 1000
 
 export type SpanType = 'llm' | 'score' | 'function' | 'eval' | 'task' | 'tool' | 'review'
+
+export type TraceSpanArgs = {
+  name: string
+  type?: SpanType
+  parent?: string
+  metadata?: Record<string, unknown>
+  input?: unknown
+}
 
 function pruneExportedOtelParents(now = Date.now()) {
   if (exportedOtelParents.size <= EXPORTED_OTEL_PARENT_MAX) return

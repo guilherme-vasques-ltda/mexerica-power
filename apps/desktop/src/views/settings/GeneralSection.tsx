@@ -131,7 +131,9 @@ export function GeneralSection({
       onTeamUpdated(updated)
       toast.success(t('Team updated'))
     } catch (err) {
-      toast.apiError(t('Could not update team'), err)
+      toast.apiError(t('Could not update team'), err, {
+        fallback: t('Check your connection and try again.'),
+      })
     } finally {
       setSubmitting(false)
     }

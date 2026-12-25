@@ -1,4 +1,4 @@
-import type { SkillScope } from '../../api/plan-types.ts'
+import type { SkillScope } from '../../../shared/types/plan-types.ts'
 import type { LinkMode, SkillLink, SkillLinkResult } from './contract'
 
 /** Skills linked to GitHub, in the Desktop window API. */

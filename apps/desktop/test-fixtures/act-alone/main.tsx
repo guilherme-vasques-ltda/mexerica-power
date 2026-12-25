@@ -8,7 +8,6 @@ const lang = params.get('lang') ?? 'pt-BR'
 
 localStorage.setItem('nuphos.locale', lang)
 localStorage.setItem('atlas.theme', theme)
-localStorage.setItem('nuphos.theme', theme)
 if (params.get('style') === 'classic')
   document.documentElement.setAttribute('data-mexerica-style', 'classic')
 document.documentElement.classList.toggle('light', theme === 'light')

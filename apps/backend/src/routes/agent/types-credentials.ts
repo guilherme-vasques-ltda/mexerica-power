@@ -1,51 +1,9 @@
+import type { AgentCredentialAccess } from '@/lib/agent/db'
 import type { PersonalCredentialProvider } from '@/models/personal-credentials'
 
-export type AgentCredentialSelection = {
-  awsRoleIds?: string[]
-  gcpServiceAccountIds?: string[]
-  linodeAccountIds?: string[]
-  hetznerAccountIds?: string[]
-  tencentAccountIds?: string[]
-  aliyunAccountIds?: string[]
-  volcengineAccountIds?: string[]
-  azureAccountIds?: string[]
-  huaweiAccountIds?: string[]
-  onpremClusterIds?: string[]
-  betterStackIntegrationIds?: string[]
-  uptimeKumaInstanceIds?: string[]
-  linearWorkspaceIds?: string[]
-  jiraSiteIds?: string[]
-  asanaAccountIds?: string[]
-  sentryAccountIds?: string[]
-  tailscaleClientIds?: string[]
-  zeaburIds?: string[]
-  vantaIntegrationIds?: string[]
-  secureframeIntegrationIds?: string[]
-  resendIntegrationIds?: string[]
-  trelloIntegrationIds?: string[]
-  posthogIntegrationIds?: string[]
-  figmaIntegrationIds?: string[]
-  supabaseIntegrationIds?: string[]
-  vercelIntegrationIds?: string[]
-  canvaIntegrationIds?: string[]
-  plaudAccountIds?: string[]
-  githubInstallationIds?: string[]
-  gitlabBindingIds?: string[]
-  grafanaInstanceIds?: string[]
-  sonarqubeIntegrationIds?: string[]
-  notionIntegrationIds?: string[]
-  upstashAccountIds?: string[]
-  cloudflareAccountIds?: string[]
-  instaboxAccountIds?: string[]
-  deviceIds?: string[]
-  /** Team remote MCP servers enabled for this conversation. Absent or empty means none. */
-  mcpServerIds?: string[]
-  teamIdentity?: ('github' | 'linear')[]
-  /** The owner's own Personal Credentials this conversation may use, without a team binding. */
-  personalCredentialIds?: PersonalCredentialProvider[]
-  allCredentials?: boolean
-  allDevices?: boolean
-}
+export type AgentCredentialSelection = Partial<
+  Omit<AgentCredentialAccess, 'updatedAt' | 'updatedBy'>
+>
 
 export type AgentCredentialOptions = {
   /** The Bot runtime receiving this listing; used only to pick runtime-appropriate hints. */

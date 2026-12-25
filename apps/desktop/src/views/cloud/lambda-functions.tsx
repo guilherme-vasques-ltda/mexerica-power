@@ -7,7 +7,6 @@ import { ContextMenu } from '../../components/ContextMenu'
 import { Table } from '../../components/Table'
 import { useWorkspaceTab } from '../../hooks/useWorkspaceTab'
 import { t } from '../../i18n'
-import { useRowLinkActions } from '../../lib/workspaceRowLink'
 import { useResourceList } from '../useResourceList'
 
 import { ErrorBlock } from './ErrorBlock'
@@ -47,31 +46,26 @@ export function LambdaFunctionsView({
   refreshKey,
   onCount,
   onLoading,
-  getRowLink,
 }: CommonProps & {
   loader: ResourceListLoader<AwsLambdaFunction>
-  detailLoader?: (fn: AwsLambdaFunction) => Promise<AwsLambdaFunctionDetail>
-  metricsLoader?: (fn: AwsLambdaFunction, rangeMinutes: number) => Promise<AwsLambdaMetricsResponse>
-  eventsLoader?: (group: AwsLogGroup) => Promise<AwsLogGroupEvents>
-  searchLoader?: (group: AwsLogGroup, options: AwsLogSearchOptions) => Promise<AwsLogSearchResult>
-  streamsLoader?: (group: AwsLogGroup, nextToken?: string) => Promise<AwsLogStreamListing>
-  invoker?: (fn: AwsLambdaFunction, payload: string) => Promise<AwsLambdaInvokeResult>
-  configUpdater?: (
+  detailLoader: (fn: AwsLambdaFunction) => Promise<AwsLambdaFunctionDetail>
+  metricsLoader: (fn: AwsLambdaFunction, rangeMinutes: number) => Promise<AwsLambdaMetricsResponse>
+  eventsLoader: (group: AwsLogGroup) => Promise<AwsLogGroupEvents>
+  searchLoader: (group: AwsLogGroup, options: AwsLogSearchOptions) => Promise<AwsLogSearchResult>
+  streamsLoader: (group: AwsLogGroup, nextToken?: string) => Promise<AwsLogStreamListing>
+  invoker: (fn: AwsLambdaFunction, payload: string) => Promise<AwsLambdaInvokeResult>
+  configUpdater: (
     fn: AwsLambdaFunction,
     updates: { memoryMb?: number; timeoutSec?: number; environment?: Record<string, string> },
   ) => Promise<void>
-  triggersLoader?: (fn: AwsLambdaFunction) => Promise<AwsLambdaTriggers>
+  triggersLoader: (fn: AwsLambdaFunction) => Promise<AwsLambdaTriggers>
   /** Drill-down selection, lifted to tab state so breadcrumbs/refresh own the chrome. */
-  detail?: { name: string; region: string } | null
-  setDetail?: (d: { name: string; region: string } | null) => void
-  getRowLink?: (fn: AwsLambdaFunction) => string
+  detail: { name: string; region: string } | null
+  setDetail: (d: { name: string; region: string } | null) => void
 }) {
   const [menu, setMenu] = useState<{ fn: AwsLambdaFunction; x: number; y: number } | null>(null)
-  const [localDetail, setLocalDetail] = useState<{ name: string; region: string } | null>(null)
-  const detailSel = detail !== undefined ? detail : localDetail
-  const setDetailSel = setDetail ?? setLocalDetail
   const { pollTick } = useWorkspaceTab()
-  const inDetail = !!detailSel && !!detailLoader
+  const inDetail = !!detail
   const ownScope = useId()
   // A list without a cache key (its role is unresolved) keeps its functions' reads to itself.
   const scope = loader.cacheKey ?? ownScope
@@ -83,12 +77,12 @@ export function LambdaFunctionsView({
   // Memoized so the fallback object doesn't get a fresh identity every render
   // (the detail view keys its fetches off this).
   const detailFn = useMemo<AwsLambdaFunction | null>(() => {
-    if (!detailSel) return null
+    if (!detail) return null
 
     return (
-      items.find((f) => f.name === detailSel.name && f.region === detailSel.region) ?? {
-        name: detailSel.name,
-        region: detailSel.region,
+      items.find((f) => f.name === detail.name && f.region === detail.region) ?? {
+        name: detail.name,
+        region: detail.region,
         arn: '',
         runtime: null,
         handler: null,
@@ -101,16 +95,10 @@ export function LambdaFunctionsView({
         lastModified: null,
       }
     )
-  }, [items, detailSel])
-
-  const linkActions = useRowLinkActions(getRowLink)
+  }, [items, detail])
 
   function buildFunctionMenu(fn: AwsLambdaFunction): ContextMenuItem[] {
-    const linkItems = linkActions(fn)
-
     return [
-      ...linkItems,
-      ...(linkItems.length > 0 ? [{ key: 'sep0', separator: true } as const] : []),
       {
         key: 'copy-arn',
         label: t('Copy ARN'),
@@ -132,7 +120,7 @@ export function LambdaFunctionsView({
     if (!inDetail) onCount(filtered.length)
   }, [filtered.length, onCount, inDetail])
 
-  if (detailFn && detailLoader) {
+  if (detailFn) {
     return (
       <LambdaFunctionDetailView
         scope={scope}
@@ -169,7 +157,7 @@ export function LambdaFunctionsView({
         loading={loading}
         rows={filtered}
         rowKey={(r) => r.arn}
-        onPrimaryAction={(f) => setDetailSel({ name: f.name, region: f.region })}
+        onPrimaryAction={(f) => setDetail({ name: f.name, region: f.region })}
         onRowContextMenu={(fn, e) => setMenu({ fn, x: e.clientX, y: e.clientY })}
         storageKey="aws.lambda-functions"
         defaultSort={{ key: 'name', dir: 'asc' }}

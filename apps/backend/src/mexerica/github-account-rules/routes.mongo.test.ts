@@ -7,7 +7,6 @@ import { personalCredentials } from '@/models'
 import type { PersonalCredential } from '@/models'
 
 const team = new ObjectId()
-const secondTeam = new ObjectId()
 const alice = new ObjectId().toHexString()
 const bob = new ObjectId().toHexString()
 const path = `/teams/${team.toHexString()}/mexerica/github-account-rules`
@@ -31,10 +30,7 @@ if (mongoEnabled) {
       ),
     getTeamMembership: (userId, teamId) =>
       Promise.resolve(
-        [alice, bob].includes(userId) &&
-          (teamId === team.toHexString() || teamId === secondTeam.toHexString())
-          ? { role: 'EDITOR' }
-          : null,
+        [alice, bob].includes(userId) && teamId === team.toHexString() ? { role: 'EDITOR' } : null,
       ),
   })
   app = (await import('@/index-app')).app
@@ -56,20 +52,12 @@ function credential(userId: string, login: string, provider = 'github'): Persona
   }
 }
 
-const request = (user: string, body?: object, method = body ? 'PUT' : 'GET') =>
+const request = (user: string, body?: object) =>
   app.request(path, {
-    method,
+    method: body ? 'PUT' : 'GET',
     headers: { Authorization: `Bearer ${user}`, 'Content-Type': 'application/json' },
     body: body === undefined ? undefined : JSON.stringify(body),
   })
-
-const githubAccounts = (user: string) => [
-  {
-    id: user === alice ? aliceFirst._id.toHexString() : bobAccount._id.toHexString(),
-    login: user === alice ? 'ana-souza' : 'bob',
-  },
-  ...(user === alice ? [{ id: aliceSecond._id.toHexString(), login: 'acme-labs' }] : []),
-]
 
 describe.skipIf(!mongoEnabled)('GitHub account rules API with MongoDB', () => {
   beforeAll(async () => {
@@ -104,7 +92,10 @@ describe.skipIf(!mongoEnabled)('GitHub account rules API with MongoDB', () => {
     expect(res.status).toBe(200)
     expect(await res.json()).toEqual({
       rules: { enabled: true, defaultConnectionId: null, exceptions: [], revision: 0 },
-      accounts: githubAccounts(alice).map((account) => ({ ...account, status: 'connected' })),
+      accounts: [
+        { id: aliceFirst._id.toHexString(), login: 'ana-souza', status: 'connected' },
+        { id: aliceSecond._id.toHexString(), login: 'acme-labs', status: 'connected' },
+      ],
       status: { default: null, exceptions: [] },
     })
     const bobRes = await request(bob)

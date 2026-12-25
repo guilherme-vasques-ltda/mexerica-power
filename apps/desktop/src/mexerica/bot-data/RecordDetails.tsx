@@ -23,11 +23,11 @@ const stamp = new Intl.DateTimeFormat(locale, {
   minute: '2-digit',
 })
 
-export function RecordDetails({ rows, openId }: { rows: SavedRecord[]; openId?: string }) {
+export function RecordDetails({ rows }: { rows: SavedRecord[] }) {
   const [query, search] = useState('')
   const [bot, selectBot] = useState('')
   const [dataset, selectDataset] = useState('')
-  const [id, select] = useState(openId)
+  const [id, select] = useState<string>()
   const visible = filterRecords(rows, query, bot, dataset)
   const current = visible.find((row) => row.id === id) ?? visible[0]
 

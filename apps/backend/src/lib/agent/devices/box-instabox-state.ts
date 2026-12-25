@@ -43,7 +43,6 @@ function shared<T>(
 /**
  * The machine's state as instabox reports it, for a Box that is not present.
  * `gone` means instabox no longer has the machine, so the row should go too.
- * Clients poll, so one read per machine is shared for a few seconds.
  */
 export async function boxState(device: AgentDevice, online: boolean): Promise<BoxState | 'gone'> {
   const box = device.box

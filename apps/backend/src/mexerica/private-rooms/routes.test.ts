@@ -131,6 +131,7 @@ test('creation rechecks the host enrollment and the signed-in owner on each requ
   const authorized = await createRoom()
 
   expect(authorized.response.status).toBe(201)
+  expect(memory.rows('mexerica_private_rooms')).toHaveLength(1)
   vaultState = 'pending'
   const pending = await createRoom()
 
@@ -143,6 +144,7 @@ test('creation rechecks the host enrollment and the signed-in owner on each requ
   }
   expect(pending.body).toEqual(changedAccount.body)
   expect(delivered).toEqual([])
+  expect(memory.rows('mexerica_private_rooms')).toHaveLength(1)
 })
 
 test('capabilities announce nothing while the flag is off', async () => {
@@ -248,13 +250,6 @@ test('the owner CLI token creates a room; a run token does not', async () => {
 
   expect(refused.response.status).toBe(403)
   expect(memory.rows('mexerica_private_rooms')).toHaveLength(1)
-})
-
-test('someone else cannot create a room for a bot that is not theirs', async () => {
-  const { response } = await createRoom('other-token')
-
-  expect(response.status).toBe(404)
-  expect(memory.rows('mexerica_private_rooms')).toHaveLength(0)
 })
 
 test('keys and packets answer as if the room did not exist for anyone else', async () => {

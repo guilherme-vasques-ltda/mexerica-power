@@ -2,7 +2,7 @@
 // choice on this computer (MEP-1383).
 import { useMutation } from '@tanstack/react-query'
 import { FolderGit2 } from 'lucide-react'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 
 import { AppAlertDialog } from '../../components/ui/alert-dialog'
 import { fieldClass } from '../../components/ui/input-group'
@@ -15,7 +15,7 @@ import { WorkflowsEntry } from '../projects-area/workflows/WorkflowsEntry'
 
 import { CategoryField } from './CategoryField'
 import { parseCategory } from './category-contract'
-import { createProject, removeProject, updateProject } from './client'
+import { createProject, removeProject } from './client'
 import { PROJECT_LIMITS, isBranchName } from './contract'
 import { DriveFolderField } from './DriveFolderField'
 import { useProjectCloneEnabled } from './clone/projectClonePref'
@@ -30,7 +30,8 @@ import {
   useProjectNotesEnabled,
 } from './queries'
 import { RepoList } from './RepoList'
-import { projectSaveFailed } from './save-error'
+import { saveProject, withNewRepos } from './save'
+import { projectGone, projectSaveFailed } from './save-error'
 import { StartFromScratch } from './start/StartFromScratch'
 import { applyStart } from './start/applyStart'
 import { startErrorText } from './start/errorText'
@@ -39,6 +40,7 @@ import { useFolderSection } from './useProjectSections'
 import { WhoSees } from './WhoSees'
 
 import type { ProjectDraft, ServerProject } from './contract'
+import type { NoteInProgress } from './ProjectNotes'
 
 const blank: ProjectDraft = {
   name: '',
@@ -78,13 +80,29 @@ export function ProjectForm({
         }
       : blank,
   )
-  const [revision] = useState(project?.revision ?? 0)
+  const [revision, setRevision] = useState(project?.revision ?? 0)
   const [removing, setRemoving] = useState(false)
+  const [justSaved, setJustSaved] = useState(false)
+  const notes = useRef<NoteInProgress>(null)
   const cloneEnabled = useProjectCloneEnabled()
   const { start, changeStart, changeName, ready: startReady } = useStartChoice(teamId)
   const change = (patch: Partial<ProjectDraft>) => {
     setDraft((old) => ({ ...old, ...patch }))
+    setJustSaved(false)
     if (typeof patch.name === 'string') changeName(patch.name)
+  }
+  /**
+   * A section below saved the project. A write over the revision this form holds left every other
+   * field as the form read it, so only the new repository joins the draft; a write over a newer one
+   * carries someone else's change, and the form keeps its revision for the server to refuse.
+   */
+  const savedBelow = (saved: ServerProject) => {
+    if (saved.revision !== revision + 1) return
+    setRevision(saved.revision)
+    setDraft((old) => ({
+      ...old,
+      repos: withNewRepos(old.repos, project?.repos ?? [], saved.repos),
+    }))
   }
   const badBranch = draft.repos.some((repo) => !isBranchName(repo.branch))
   const category = draft.category === undefined ? project?.category : draft.category
@@ -100,7 +118,7 @@ export function ProjectForm({
           ...(driveFolderEnabled && driveFolder !== undefined ? { driveFolder } : {}),
         }
 
-        if (project) return { saved: await updateProject(teamId, project.id, revision, input) }
+        if (project) return { saved: await saveProject(teamId, project.id, revision, input) }
         const saved = await createProject(teamId, input)
 
         if (!start.enabled) return { saved }
@@ -113,15 +131,22 @@ export function ProjectForm({
         })
       },
       onSuccess: async (outcome) => {
+        // The page may stay open: the form goes on from this save.
+        setRevision(outcome.saved.revision)
         await refreshProjects(teamId, userId)
+        const note = notes.current
+
         if (outcome.start?.error) toast.error(startErrorText(outcome.start.error.kind))
         else if (outcome.startError)
           toast.error(
             t('The project was created, but its folder could not be prepared on this computer.'),
           )
-        else toast.success(project ? t('Project saved') : t('Project created'))
-        if (project) onClose()
-        else onCreated(outcome.saved.id)
+        else toast.success(project ? t('Project saved') : t('Project created'), note?.unsaved)
+        if (!project) onCreated(outcome.saved.id)
+        else if (note?.unsaved) {
+          setJustSaved(true)
+          note.focus()
+        } else onClose()
       },
       onError: projectSaveFailed,
     },
@@ -134,7 +159,8 @@ export function ProjectForm({
         await refreshProjects(teamId, userId)
         onClose()
       },
-      onError: (error: unknown) => toast.apiError(t('Could not delete the project'), error),
+      onError: (error: unknown) =>
+        toast.apiError(t('Could not delete the project'), projectGone(error)),
     },
     queryClient,
   )
@@ -163,7 +189,7 @@ export function ProjectForm({
       </header>
       {project && (
         <div className="mb-4 flex flex-wrap items-center gap-2">
-          <DeliverablesEntry inline teamId={teamId} projectId={project.id} />
+          <DeliverablesEntry teamId={teamId} projectId={project.id} />
           <WorkflowsEntry teamId={teamId} projectId={project.id} />
         </div>
       )}
@@ -238,17 +264,23 @@ export function ProjectForm({
         saved={Boolean(project)}
         editable={editable}
         busy={busy}
+        justSaved={justSaved}
         canSave={Boolean(draft.name.trim()) && startReady && validCategory}
         onDelete={() => setRemoving(true)}
         onCancel={onClose}
-        onSave={() => (badBranch ? toast.error(t('Check the branch names.')) : save.mutate())}
+        onSave={() => {
+          if (badBranch) toast.error(t('Check the branch names.'))
+          else if (draft.repos.length > PROJECT_LIMITS.repos)
+            toast.error(t('This project already has 20 repositories.'))
+          else save.mutate()
+        }}
       />
       {project && notesEnabled && (
         <div className="mt-4 text-[13px] text-main">
-          <ProjectNotes teamId={teamId} projectId={project.id} />
+          <ProjectNotes ref={notes} teamId={teamId} projectId={project.id} />
         </div>
       )}
-      {project && <ProjectSections teamId={teamId} project={project} />}
+      {project && <ProjectSections teamId={teamId} project={project} onSaved={savedBelow} />}
       {removing && project && (
         <AppAlertDialog
           open

@@ -1,6 +1,11 @@
 import { focusManager, QueryClient } from '@tanstack/react-query'
 
-import { isAccountGone, isSessionRejected, parseAtlasError } from '../../api/errors.ts'
+import {
+  isAccountGone,
+  isSessionRejected,
+  isUnanswered,
+  parseAtlasError,
+} from '../../api/errors.ts'
 
 const TIMEOUT = /timeout|timed out/i
 
@@ -12,7 +17,7 @@ export function retryRead(failures: number, error: unknown): boolean {
   if (isSessionRejected(error) || isAccountGone(error)) return false
   const parsed = parseAtlasError(error)
 
-  return parsed.code === undefined && !TIMEOUT.test(parsed.message)
+  return (parsed.code === undefined || isUnanswered(error)) && !TIMEOUT.test(parsed.message)
 }
 
 /** How long a read answers for its query before the next use reads again. */

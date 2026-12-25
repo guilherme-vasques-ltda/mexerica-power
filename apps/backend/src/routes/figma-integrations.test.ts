@@ -3,8 +3,9 @@ import { ObjectId } from 'mongodb'
 
 import { createBinderOnlyAccess } from '@/lib/byos/access'
 
+import { composioIntegrationView } from './connector-oauth-shared'
 import { installFigmaHarness, MEMBER, TEAM, app, s, start } from './figma-app-testing'
-import { persistFigmaBinding, publicView } from './figma-integrations'
+import { persistFigmaBinding } from './figma-integrations'
 
 import type { FigmaIntegrationBinding } from '@/models'
 
@@ -67,7 +68,7 @@ describe('Figma bindings', () => {
     expect(s.calls).toContain('/api/v3.1/connected_accounts/ca_fixture')
   })
   test('public metadata does not expose the Composio connection or credentials', () => {
-    const view = publicView({
+    const view = composioIntegrationView({
       id: new ObjectId(),
       label: 'Fixture',
       figmaUserId: 'user',

@@ -6,6 +6,8 @@ import { Button } from '../components/ui/button'
 import { toast } from '../components/ui/toast'
 import { t } from '../i18n'
 
+import { Field } from './bind-database/form'
+
 type Props = {
   teamId: string
   onClose: () => void
@@ -103,23 +105,5 @@ export function BindSonarqubeDialog({ teamId, onClose, onBound }: Props) {
         </Button>
       </div>
     </Modal>
-  )
-}
-
-function Field({
-  label,
-  hint,
-  children,
-}: {
-  label: string
-  hint?: string
-  children: React.ReactNode
-}) {
-  return (
-    <label className="block">
-      <div className="text-[12px] text-secondary mb-1">{label}</div>
-      {children}
-      {hint && <div className="text-[11px] text-tertiary mt-1">{hint}</div>}
-    </label>
   )
 }

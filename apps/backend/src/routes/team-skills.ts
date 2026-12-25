@@ -13,13 +13,12 @@ import {
   getSkillMutationHistory,
   getSkillObject,
   listSkillObjects,
-  MAX_SKILL_UPLOAD_BYTES,
   personalSkillsScope,
   promoteSkill,
   putSkillObject,
   teamSkillsScope,
 } from '@/lib/agent/skill-store/service'
-import { skillUploadBodyLimit } from '@/lib/agent/skill-store/upload-body-limit'
+import { parseSkillUpload, skillUploadBodyLimit } from '@/lib/agent/skill-store/upload-body-limit'
 import { AppError } from '@/lib/errors'
 import { parseObjectId } from '@/lib/objectid'
 import { zv } from '@/lib/validate'
@@ -144,23 +143,7 @@ teamSkillsRoutes.post(
   requireTeamSkillRole('ADMINISTRATOR', 'EDITOR'),
   skillUploadBodyLimit,
   async (c) => {
-    const body = await c.req.parseBody()
-    const keyField = body.key
-    const fileField = body.file
-
-    if (typeof keyField !== 'string' || !keyField.trim()) {
-      throw new AppError(400, 'invalid_input', 'key is required')
-    }
-    if (!(fileField instanceof File)) {
-      throw new AppError(400, 'invalid_input', 'file is required')
-    }
-    if (fileField.size > MAX_SKILL_UPLOAD_BYTES) {
-      throw new AppError(
-        413,
-        'skill_upload_too_large',
-        `Upload exceeds ${String(MAX_SKILL_UPLOAD_BYTES)} bytes`,
-      )
-    }
+    const { key: keyField, file: fileField } = parseSkillUpload(await c.req.parseBody())
 
     await using _skillPackHold = await holdLocalSkillEdit(resolveScope(c), { key: keyField })
     const bytes = Buffer.from(await fileField.arrayBuffer())

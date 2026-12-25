@@ -353,7 +353,6 @@ for (const outcome of ['sent', 'failed'] as const) {
     const steps: string[] = []
     const unregister = registerNextPendingConversation(
       () => () => void steps.push('next'),
-      true,
       () => 'A',
     )
     const pane = await pendingPaste({

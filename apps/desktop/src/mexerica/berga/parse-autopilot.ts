@@ -1,6 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { parseGuardSettings, parseScheduleEvents } from './parse-autopilot-guards.ts'
-import { isRaw, list, present, text } from './parse-raw.ts'
+import { isRaw, list, nonEmpty, nonNegativeInt, present, text } from './parse-raw.ts'
 import {
   AUTOPILOT_AUDIT_OUTCOMES,
   AUTOPILOT_CONFIDENCES,
@@ -28,18 +28,6 @@ import type {
   AutopilotSendResult,
   AutopilotSettings,
 } from './types.ts'
-
-function nonNegativeInt(value: unknown): number {
-  return typeof value === 'number' && Number.isSafeInteger(value) && value >= 0 ? value : 0
-}
-
-function nonEmpty(value: unknown): string | null {
-  const s = text(value)?.trim()
-
-  if (!s) return null
-
-  return s
-}
 
 export function parseAutopilotProposal(raw: Raw): AutopilotProposal | null {
   const id = text(raw.id)
@@ -194,22 +182,13 @@ function parseAutoBounds(
 
 function parseScheduleOptionalMeta(
   raw: Raw,
-): Pick<
-  AutopilotSettings,
-  'nextScanAt' | 'lastScanAt' | 'lastAutoSendAt' | 'lastSkipReason' | 'lastSkipAt'
-> {
+): Pick<AutopilotSettings, 'nextScanAt' | 'lastSkipReason'> {
   const nextScanAt = nonEmpty(raw.nextScanAt)
-  const lastScanAt = nonEmpty(raw.lastScanAt)
-  const lastAutoSendAt = nonEmpty(raw.lastAutoSendAt)
   const lastSkipReason = AUTOPILOT_SKIP_REASONS.find((entry) => entry === raw.lastSkipReason)
-  const lastSkipAt = nonEmpty(raw.lastSkipAt)
 
   return {
     ...(nextScanAt ? { nextScanAt } : {}),
-    ...(lastScanAt ? { lastScanAt } : {}),
-    ...(lastAutoSendAt ? { lastAutoSendAt } : {}),
     ...(lastSkipReason ? { lastSkipReason } : {}),
-    ...(lastSkipAt ? { lastSkipAt } : {}),
   }
 }
 

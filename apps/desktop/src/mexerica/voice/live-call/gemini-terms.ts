@@ -1,21 +1,14 @@
-import { useSyncExternalStore } from 'react'
-
 import { queryClient } from '../../../lib/query/client'
 import { geminiTermsStep } from '../relay-contract'
 import { voiceKey } from '../use-voice'
+
+import { createCallAsk } from './call-ask'
 
 /** Whether this account accepted Google's terms for Gemini calls, as the server keeps it. */
 export const geminiTermsKey = (userId: string) => [...voiceKey(userId), 'gemini-terms'] as const
 
 /** A Gemini call waiting for the person to accept the terms the server announced. */
-export type TermsAsk = { sessionId: string; version: number; call: () => void }
-
-let asking: TermsAsk | null = null
-const listeners = new Set<() => void>()
-const set = (next: TermsAsk | null) => {
-  asking = next
-  for (const listener of listeners) listener()
-}
+const termsAsk = createCallAsk()
 
 /**
  * Places the call now when the terms are accepted; else asks first, with the server's version.
@@ -31,7 +24,7 @@ export async function callWithGeminiTerms(
 
   if (step === 'upgrade') upgrade()
   else if (step === 'call') call()
-  else set({ sessionId, version: terms.version, call })
+  else termsAsk.set({ sessionId, version: terms.version, call })
 }
 
 export async function acceptGeminiTerms(userId: string, version: number) {
@@ -42,16 +35,5 @@ export async function acceptGeminiTerms(userId: string, version: number) {
   return terms
 }
 
-export const closeGeminiTermsAsk = () => set(null)
-
-export function useGeminiTermsAsk(): TermsAsk | null {
-  return useSyncExternalStore(
-    (listener) => {
-      listeners.add(listener)
-
-      return () => listeners.delete(listener)
-    },
-    () => asking,
-    () => null,
-  )
-}
+export const closeGeminiTermsAsk = termsAsk.close
+export const useGeminiTermsAsk = termsAsk.use

@@ -2,7 +2,7 @@
 /* eslint-disable max-lines -- Selected media uses the same dispatch and queue as other messages. */
 import { canvasAtSend } from '../../../activeCanvas.ts'
 import { t } from '../../../i18n/index.ts'
-import { track, trackError } from '../../../lib/analytics.ts'
+import { track } from '../../../lib/analytics.ts'
 import { computerWaitFields } from '../../../mexerica/computer-wait/sendFields.ts'
 import { keepsTurns } from '../../../mexerica/files/keep-send.ts'
 import { receiptTurn } from '../../../mexerica/responses-attachments/handoff.ts'
@@ -22,6 +22,7 @@ import {
 import { INTERRUPTED_TOOL_MESSAGE, newAgentStreamId } from './stall.ts'
 import { getAgentLocale } from './textUtils.ts'
 import { toPersistedMessages, toUiMessages } from './toUiMessages.ts'
+import { turnStartFailed } from './turnStartFailed.ts'
 
 import type {
   AgentMessageMention,
@@ -239,7 +240,6 @@ export async function runDispatchTurn(
     streamStartedAt,
     error: null,
     agentSetupRequired: null,
-    autoResumeAttempts: 0,
     credentialAccess,
   }
 
@@ -276,35 +276,10 @@ export async function runDispatchTurn(
     })
     .then(() => crop?.accepted())
     .catch((err: unknown) => {
-      const message = err instanceof Error ? err.message : String(err)
-
       ctx.onSendFailed?.()
-      trackError(
-        {
-          source: 'agent_stream',
-          phase: 'agent_start_failed',
-          message,
-          streamId,
-          sessionId: tab.sessionId,
-        },
-        err,
-      )
       // The Inbox shows no transcript: the question it put back needs a reason.
       if (ctx.decisionReplyTo) toast.apiError(t('Could not send your answer'), err)
-      ctx.setTabs((prev) =>
-        prev.map((t) =>
-          t.streamId === streamId
-            ? {
-                ...t,
-                streaming: false,
-                streamId: null,
-                phase: null,
-                streamStartedAt: null,
-                error: message,
-              }
-            : t,
-        ),
-      )
+      turnStartFailed(ctx.setTabs, streamId, tab.sessionId, err)
     })
 
   if (crop) await dispatched
