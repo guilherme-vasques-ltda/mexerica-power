@@ -128,3 +128,17 @@ test('browser URL survives favorites, duplication and navigation restore', () =>
     undefined,
   )
 })
+
+test('a GitLab repository page stays on GitLab in new and retargeted tabs', () => {
+  const snapshot = navigationSnapshot({
+    ...createWorkspaceTab('team'),
+    active: 'team.repository',
+    repoProvider: 'gitlab',
+  })
+
+  assert.equal(createWorkspaceTabFromNavigation(snapshot).repoProvider, 'gitlab')
+  assert.equal(
+    retargetWorkspaceTabToNavigation(createWorkspaceTab('team'), snapshot).repoProvider,
+    'gitlab',
+  )
+})

@@ -2,6 +2,7 @@ import clsx from 'clsx'
 import { Check, ExternalLink, Eye, EyeOff, Info } from 'lucide-react'
 import { useState } from 'react'
 
+import { isNetworkError } from '../../api/errors'
 import { Button } from '../../components/ui/button'
 import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n'
@@ -96,7 +97,10 @@ export function ApiKeyEntry({
     try {
       await onSubmit(value)
     } catch (cause) {
-      toast.apiError(t('Could not use the API key'), cause)
+      // Only a lost connection: this computer's own Codex reports its failure itself.
+      toast.apiError(t('Could not use the API key'), cause, {
+        fallback: isNetworkError(cause) ? t('Check your connection and try again.') : undefined,
+      })
     } finally {
       setSending(false)
     }

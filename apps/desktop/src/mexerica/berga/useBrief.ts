@@ -35,6 +35,8 @@ export function useBrief({ teamId, userId }: BriefScope, syncZone = false) {
         if (change.kind === 'opened') return openedBrief(teamId, change.id, told(change.id))
         if (change.kind === 'answer') return answerBrief(teamId, change.id, change.answer)
         if (change.kind === 'undoRule') return undoBriefRule(teamId, change.id)
+        if (change.kind === 'zone')
+          return saveBriefPreferences(teamId, { timeZone: change.timeZone })
 
         return saveBriefPreferences(teamId, change.prefs)
       },
@@ -70,7 +72,9 @@ export function useBrief({ teamId, userId }: BriefScope, syncZone = false) {
 
           return
         }
-        if (change.kind !== 'opened') toast.apiError(t('Could not save'), error)
+        // Nobody pressed anything for these two.
+        if (change.kind !== 'opened' && change.kind !== 'zone')
+          toast.apiError(t('Could not save'), error)
       },
     },
     queryClient,
@@ -84,7 +88,7 @@ export function useBrief({ teamId, userId }: BriefScope, syncZone = false) {
 
     if (!syncZone || !data || data.preferencesSaved || zoneSent.current || !zone) return
     zoneSent.current = true
-    if (zone !== data.preferences.timeZone) mutate({ kind: 'prefs', prefs: { timeZone: zone } })
+    if (zone !== data.preferences.timeZone) mutate({ kind: 'zone', timeZone: zone })
   }, [brief.data, mutate, syncZone])
 
   return { brief, write }

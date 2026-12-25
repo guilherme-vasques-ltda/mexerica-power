@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
+import { isAccountGone } from '../../src/api/errors.ts'
 import { driveRequest } from '../../src/mexerica/drive/paths.ts'
+import { AccountChangedError } from '../auth-session.ts'
 
 import type { DriveOperation, DriveTarget } from '../../src/mexerica/drive/contract'
 import type { IpcMainInvokeEvent } from 'electron'
@@ -11,6 +13,7 @@ const target = { scope: 'personal' } as const
 const download = { kind: 'download', target, id: 'file', name: 'doc.md' } as const
 const upload = {
   kind: 'upload',
+  userId: 'ana',
   target,
   folder: 'work',
   name: 'doc.md',
@@ -126,10 +129,12 @@ class HttpError extends Error {
 
 test('main pins the account, preserves edit conflicts and only transfers signed objects at its own origin', async (t) => {
   const controller = new AbortController()
-  const account = { api, signal: controller.signal }
+  const account = { api, userId: 'ana', signal: controller.signal }
   const ticket = `${api}/mexerica-storage/objects/ticket`
   let url = 'https://other.invalid/mexerica-storage/objects/ticket'
   let canceled = true
+  let signedOut = false
+  let left: Error | undefined
   let calls = 0
   const files: unknown[][] = []
   const puts: unknown[][] = []
@@ -142,13 +147,18 @@ test('main pins the account, preserves edit conflicts and only transfers signed 
   })
   t.mock.module('../account-request.ts', {
     namedExports: {
+      accountFailure: (_account: unknown, error: unknown) => left ?? error,
       accountSignal: () => controller.signal,
       stillCurrent: () => controller.signal.throwIfAborted(),
     },
   })
   t.mock.module('../agent/http.ts', {
     namedExports: {
-      agentAccount: async () => account,
+      agentAccount: async () => {
+        if (signedOut) throw new Error('Not signed in')
+
+        return account
+      },
       AtlasHttpError: HttpError,
       callJson: async (
         method: string,
@@ -183,6 +193,7 @@ test('main pins the account, preserves edit conflicts and only transfers signed 
   })
   t.mock.method(globalThis, 'fetch', async (...args: unknown[]) => {
     puts.push(args)
+    if (left) throw new DOMException('This operation was aborted', 'AbortError')
 
     return new Response(null, { status: 204 })
   })
@@ -204,6 +215,13 @@ test('main pins the account, preserves edit conflicts and only transfers signed 
   assert.deepEqual(puts, [
     [ticket, { method: 'PUT', body: upload.bytes, redirect: 'error', signal: controller.signal }],
   ])
+  // Chosen by one account, a file never goes out as the next; the page knows to keep quiet.
+  const asked = calls
+  const other = await invoke({ ...upload, userId: 'bia' })
+
+  assert.ok(!other.ok && isAccountGone(new Error(other.message)))
+  assert.equal(calls, asked)
+  assert.equal(puts.length, 1)
   assert.deepEqual(
     await invoke({
       kind: 'change',
@@ -217,6 +235,16 @@ test('main pins the account, preserves edit conflicts and only transfers signed 
     ok: true,
     value: { ok: true },
   })
+  signedOut = true
+  const out = await invoke(upload)
+
+  assert.ok(!out.ok && isAccountGone(new Error(out.message)))
+  signedOut = false
+  left = new AccountChangedError()
+  const cut = await invoke(upload)
+
+  assert.ok(!cut.ok && isAccountGone(new Error(cut.message)))
+  left = undefined
   controller.abort()
   const before = calls
 

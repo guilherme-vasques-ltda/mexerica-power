@@ -1,5 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-use crate::media::{fetch_limited, open_download, read_limited, Refusal};
+use crate::media::{
+    fetch_limited, is_text_file, open_download, read_limited, resize_and_compress, Refusal,
+};
 use crate::schema::*;
 use axum::extract::State;
 use prost::Message as ProstMessage;
@@ -975,7 +977,9 @@ async fn ws_connect_loop(
     }
 
     let ws_url = get_ws_endpoint(client, &api_base, &config.app_id, &config.app_secret).await?;
-    info!(url = %ws_url, "feishu websocket connecting");
+    // The query holds the connection's access key and ticket.
+    let endpoint = ws_url.split('?').next().unwrap_or_default();
+    info!(url = %endpoint, "feishu websocket connecting");
 
     let (ws_stream, _) = tokio_tungstenite::connect_async(&ws_url).await?;
     let (mut ws_tx, mut ws_rx) = ws_stream.split();
@@ -1036,6 +1040,30 @@ async fn ws_connect_loop(
             }
         }
     }
+}
+
+/// Bot turn tracking: prevents runaway bot-to-bot loops. Counts a bot's message in its chat
+/// and tells whether it may go on; a person's message resets the count.
+fn within_bot_turn_limit(
+    event: &GatewayEvent,
+    bot_turns: &parking_lot::Mutex<HashMap<String, u32>>,
+    max: u32,
+) -> bool {
+    let channel_id = &event.channel.id;
+    let mut turns = bot_turns.lock();
+    if !event.sender.is_bot {
+        turns.remove(channel_id);
+        return true;
+    }
+    // (Feishu doesn't push bot messages to other bots' WebSocket,
+    // so multibot detection is done via mentions instead.)
+    let count = turns.entry(channel_id.clone()).or_insert(0);
+    *count += 1;
+    if *count > max {
+        warn!(channel = %channel_id, count = *count, max, "feishu: bot turn limit reached, dropping message");
+        return false;
+    }
+    true
 }
 
 /// Process a single WebSocket text message.
@@ -1102,28 +1130,8 @@ async fn handle_ws_message(
             return;
         }
 
-        // Bot turn tracking: prevent runaway bot-to-bot loops
-        let channel_id = &gateway_event.channel.id;
-        {
-            let mut turns = bot_turns.lock();
-            if gateway_event.sender.is_bot {
-                let count = turns.entry(channel_id.to_string()).or_insert(0);
-                *count += 1;
-                if *count > config.max_bot_turns {
-                    warn!(
-                        channel = %channel_id,
-                        count = *count,
-                        max = config.max_bot_turns,
-                        "feishu: bot turn limit reached, dropping message"
-                    );
-                    return;
-                }
-                // (Feishu doesn't push bot messages to other bots' WebSocket,
-                // so multibot detection is done via mentions instead — see below.)
-            } else {
-                // Human message resets bot turn counter
-                turns.remove(channel_id.as_str());
-            }
+        if !within_bot_turn_limit(&gateway_event, bot_turns, config.max_bot_turns) {
+            return;
         }
 
         // Resolve sender display name (lazy, cached)
@@ -1742,38 +1750,8 @@ pub enum MediaRef {
     Audio { message_id: String, file_key: String },
 }
 
-const IMAGE_MAX_DIMENSION_PX: u32 = 1200;
-const IMAGE_JPEG_QUALITY: u8 = 75;
 const IMAGE_MAX_DOWNLOAD: u64 = 10 * 1024 * 1024; // 10 MB
 const FILE_MAX_DOWNLOAD: u64 = 512 * 1024; // 512 KB
-
-/// Resize image so longest side <= 1200px, then encode as JPEG.
-/// GIFs are passed through unchanged to preserve animation.
-fn resize_and_compress(raw: &[u8]) -> Result<(Vec<u8>, String), image::ImageError> {
-    use image::ImageReader;
-    use std::io::Cursor;
-
-    let reader = ImageReader::new(Cursor::new(raw)).with_guessed_format()?;
-    let format = reader.format();
-    if format == Some(image::ImageFormat::Gif) {
-        return Ok((raw.to_vec(), "image/gif".to_string()));
-    }
-    let img = reader.decode()?;
-    let (w, h) = (img.width(), img.height());
-    let img = if w > IMAGE_MAX_DIMENSION_PX || h > IMAGE_MAX_DIMENSION_PX {
-        let max_side = std::cmp::max(w, h);
-        let ratio = f64::from(IMAGE_MAX_DIMENSION_PX) / f64::from(max_side);
-        let new_w = (f64::from(w) * ratio) as u32;
-        let new_h = (f64::from(h) * ratio) as u32;
-        img.resize(new_w, new_h, image::imageops::FilterType::Lanczos3)
-    } else {
-        img
-    };
-    let mut buf = Cursor::new(Vec::new());
-    let encoder = image::codecs::jpeg::JpegEncoder::new_with_quality(&mut buf, IMAGE_JPEG_QUALITY);
-    img.write_with_encoder(encoder)?;
-    Ok((buf.into_inner(), "image/jpeg".to_string()))
-}
 
 /// Download a Feishu image by message_id + image_key → resize/compress → stored Attachment.
 pub async fn download_feishu_image(
@@ -1848,13 +1826,8 @@ pub async fn download_feishu_file(
     file_name: &str,
 ) -> crate::schema::Attachment {
     // Only download text-like files
-    let ext = file_name.rsplit('.').next().unwrap_or("").to_lowercase();
-    const TEXT_EXTS: &[&str] = &[
-        "txt", "csv", "log", "md", "json", "jsonl", "yaml", "yml", "toml", "xml",
-        "rs", "py", "js", "ts", "jsx", "tsx", "go", "java", "c", "cpp", "h", "hpp",
-        "rb", "sh", "bash", "sql", "html", "css", "ini", "cfg", "conf", "env",
-    ];
-    if !TEXT_EXTS.contains(&ext.as_str()) {
+    if !is_text_file(file_name) {
+        let ext = file_name.rsplit('.').next().unwrap_or("").to_lowercase();
         tracing::debug!(file_name, "skipping non-text file attachment");
         return crate::schema::Attachment::rejected(
             "text_file",
@@ -3078,7 +3051,9 @@ pub async fn webhook(
     );
 
     if let Some((mut gateway_event, media_refs)) = parse_message_event(&envelope, bot_id_ref, &feishu.config, bypass_mention) {
-        if !feishu.dedupe.is_duplicate(&gateway_event.message_id) {
+        if !feishu.dedupe.is_duplicate(&gateway_event.message_id)
+            && within_bot_turn_limit(&gateway_event, &feishu.bot_turns, feishu.config.max_bot_turns)
+        {
             let name = resolve_user_name(
                 &gateway_event.sender.id, &feishu.name_cache, &feishu.token_cache,
                 &feishu.client, &feishu.config.api_base(),
@@ -3195,6 +3170,96 @@ mod tests {
             card_idle_finalize_ms: 3000,
             api_base_override: None,
         }
+    }
+
+    #[tokio::test]
+    async fn websocket_connection_is_logged_without_its_ticket() {
+        let server = MockServer::start().await;
+        let ws_url = format!("{}/ws?access_key=fixture-key&ticket=fixture-ticket", server.uri().replace("http", "ws"));
+        Mock::given(path("/callback/ws/endpoint"))
+            .respond_with(ResponseTemplate::new(200).set_body_json(serde_json::json!({
+                "code": 0, "data": { "URL": ws_url }
+            })))
+            .mount(&server)
+            .await;
+        let adapter = FeishuAdapter::new(FeishuConfig {
+            api_base_override: Some(server.uri()),
+            ..test_config()
+        });
+        let (event_tx, _events) = broadcast::channel(4);
+        let (_shutdown, mut shutdown_rx) = tokio::sync::watch::channel(false);
+        let (logs, _guard) = crate::media::capture_logs();
+
+        ws_connect_loop(
+            &adapter.token_cache, &adapter.bot_open_id, &adapter.dedupe, &adapter.config,
+            &adapter.client, &event_tx, &mut shutdown_rx, &adapter.name_cache,
+            &adapter.bot_turns, &adapter.participated_threads, &adapter.multibot_threads,
+        )
+        .await
+        .unwrap_err();
+
+        let logs = String::from_utf8(logs.lock().unwrap().clone()).unwrap();
+        assert!(logs.contains("feishu websocket connecting"), "{logs}");
+        assert!(!logs.contains("fixture-"), "{logs}");
+    }
+
+    #[tokio::test]
+    async fn webhook_stops_at_the_bot_turn_limit_until_a_person_writes() {
+        let server = MockServer::start().await;
+        let (event_tx, mut events) = broadcast::channel(8);
+        let state = Arc::new(crate::AppState {
+            feishu: Some(FeishuAdapter::new(FeishuConfig {
+                api_base_override: Some(server.uri()),
+                allow_bots: AllowBots::All,
+                trusted_bot_ids: vec!["ou_other_bot".into()],
+                max_bot_turns: 2,
+                ..test_config()
+            })),
+            ..crate::AppState::test_default(event_tx)
+        });
+        for (n, sender) in ["ou_other_bot", "ou_other_bot", "ou_other_bot", "ou_person", "ou_other_bot"]
+            .into_iter()
+            .enumerate()
+        {
+            let body = serde_json::json!({
+                "header": { "event_id": format!("evt_{n}") },
+                "event": {
+                    "sender": { "sender_id": { "open_id": sender }, "sender_type": "user" },
+                    "message": {
+                        "message_id": format!("om_{n}"), "chat_id": "oc_chat", "chat_type": "p2p",
+                        "message_type": "text", "content": r#"{"text":"hi"}"#,
+                    },
+                },
+            });
+            let response = webhook(
+                State(state.clone()),
+                axum::http::HeaderMap::new(),
+                body.to_string().into(),
+            )
+            .await;
+            assert_eq!(response.status(), axum::http::StatusCode::OK);
+        }
+
+        let mut delivered = Vec::new();
+        while let Ok(event) = events.try_recv() {
+            let event: serde_json::Value = serde_json::from_str(&event).unwrap();
+            delivered.push(event["message_id"].as_str().unwrap().to_string());
+        }
+        assert_eq!(delivered, ["om_0", "om_1", "om_3", "om_4"]);
+    }
+
+    #[tokio::test]
+    async fn oversized_gif_is_rejected() {
+        let server = MockServer::start().await;
+        let mut gif = b"GIF89a".to_vec();
+        gif.resize(crate::media::GIF_MAX_SIZE + 1, 0);
+        Mock::given(method("GET"))
+            .respond_with(ResponseTemplate::new(200).set_body_bytes(gif))
+            .mount(&server)
+            .await;
+        let client = crate::http_client::client();
+        let image = download_feishu_image(&client, &server.uri(), "token", "om_1", "img_1").await;
+        assert!(image.status.unwrap().contains("processing failed"));
     }
 
     // --- Streaming mode config tests (S1) ---

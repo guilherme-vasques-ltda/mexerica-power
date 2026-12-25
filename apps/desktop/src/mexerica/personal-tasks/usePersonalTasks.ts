@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
 
 import { capability, newOperation, request } from './client'
+import { LIST_GONE } from './errorCopy'
 
 import type { Command, Feature, Operation, Reply, Snapshot, TaskScope } from './contract'
 
@@ -39,6 +40,11 @@ const subscribe = (notify: () => void, stale: () => void) => {
   }
 }
 const connected = () => navigator.onLine
+/** The server does not say what is missing. For a list, or a task not created yet, it is the list. */
+const explain = (response: Rejected, { kind }: Operation): Rejected =>
+  response.status === 404 && (kind.startsWith('list.') || kind === 'item.create')
+    ? { ...response, code: LIST_GONE }
+    : response
 
 export function usePersonalTasks({ teamId, userId, server }: TaskScope) {
   const [load, setLoad] = useState<Load>({ kind: 'loading' })
@@ -137,7 +143,7 @@ export function usePersonalTasks({ teamId, userId, server }: TaskScope) {
       const response = await ask({ kind: 'apply', operation })
 
       if (!response.ok) {
-        if (response.status >= 401 && response.status <= 404) {
+        if (response.status >= 401 && response.status <= 403) {
           deny()
 
           return false
@@ -147,8 +153,10 @@ export function usePersonalTasks({ teamId, userId, server }: TaskScope) {
 
         if (transient) setLoad(markStale)
         setPending(retryable ? operation : undefined)
-        setError(response)
-        if (!retryable && response.status === 409) await reload()
+        setError(explain(response, operation))
+        // A task or list deleted on another device is refused with 404, like an area no longer
+        // available: this read tells them apart, and clears the page if access ended.
+        if (!retryable && (response.status === 404 || response.status === 409)) await reload()
 
         return false
       }

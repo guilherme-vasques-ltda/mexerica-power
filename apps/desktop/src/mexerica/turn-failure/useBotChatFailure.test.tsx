@@ -60,12 +60,14 @@ function mount() {
     state?: RuntimeExecution
     messages: AgentPersistedMessage[]
     readOnly?: boolean
+    stored?: AgentPersistedMessage[]
   }) {
     const rows = useBotChatFailure(
       props.state,
       props.messages,
       'me',
       props.readOnly ? undefined : (text) => sent.push(text),
+      props.stored,
     )
 
     return createElement(
@@ -142,6 +144,16 @@ test('the line stands only under the message that failed', async () => {
   await chat.render({ state: working, messages: [asked, again] })
   await chat.render({ state: failed('boom'), messages: [asked, again] })
   assert.notEqual(chat.container.textContent, '')
+})
+
+test('a chat opened again with a message on its way does not say that one failed', async () => {
+  const chat = mount()
+  const again = post('m3', 'user', 'me', 'segue o contrato')
+
+  await chat.render({ state: failed('boom'), messages: [asked, again], stored: [asked] })
+  assert.equal(chat.container.textContent, '')
+  await chat.render({ state: failed('boom'), messages: [asked, again], stored: [asked, again] })
+  assert.equal(chat.container.textContent, '')
 })
 
 test("Try again is offered only for the viewer's own text, where they may post", async () => {

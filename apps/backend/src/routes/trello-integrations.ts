@@ -14,6 +14,7 @@ import { composioUserId, deleteComposioAccount } from '@/lib/personal-credential
 import { disconnectTeamBinding } from '@/mexerica/composio-figma-migrated'
 import { requireCanDisconnect, requireTeamRole, requireTrelloIntegration } from '@/middleware/auth'
 import { teamByosBindings, trelloPendingOAuth } from '@/models'
+import { registerComposioOAuthCancel } from '@/routes/connector-oauth-shared'
 
 import type { TrelloIntegrationVariables, TeamAuthVariables } from '@/middleware/auth'
 import type { BindingAccess, TrelloIntegrationBinding } from '@/models'
@@ -70,21 +71,7 @@ trelloIntegrationsRoutes.post('/start-oauth', requireTeamRole('ADMINISTRATOR'), 
   return c.json({ state, authorizeUrl: link.authorizeUrl, expiresAt: expiresAt.toISOString() })
 })
 
-trelloIntegrationsRoutes.delete(
-  '/start-oauth/:state',
-  requireTeamRole('ADMINISTRATOR'),
-  async (c) => {
-    const pending = await trelloPendingOAuth().findOneAndDelete({
-      _id: c.req.param('state'),
-      teamId: parseObjectId(c.get('teamId'), 'teamId'),
-      requesterUserId: c.get('userId'),
-    })
-
-    if (pending) await deleteComposioAccount(pending.composioAccountId)
-
-    return c.body(null, 204)
-  },
-)
+registerComposioOAuthCancel(trelloIntegrationsRoutes, 'trello', () => trelloPendingOAuth())
 
 const integrationScoped = new Hono<{ Variables: TrelloIntegrationVariables }>()
 

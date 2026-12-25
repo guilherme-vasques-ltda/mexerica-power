@@ -1,7 +1,8 @@
 import { shell } from 'electron'
 
-import * as atlas from './atlas'
-import { connectorCallbackError, connectorCallbackParams } from './connector-oauth-callback'
+import * as atlas from './atlas.ts'
+import { connectorCallbackError, connectorCallbackParams } from './connector-oauth-callback.ts'
+import { appCallbackUrl } from './mexerica/app-callback.ts'
 
 // Shared scheme with asana-install / jira-install — sentry uses a distinct
 // hostname (nuphos://sentry-callback) so the dispatcher in main.ts can route by
@@ -76,26 +77,13 @@ export function cancelPending(teamId: string) {
 }
 
 export function isCallbackUrl(rawUrl: string): boolean {
-  try {
-    const u = new URL(rawUrl)
-
-    return u.hostname === SENTRY_CALLBACK_HOST || u.host === SENTRY_CALLBACK_HOST
-  } catch {
-    return false
-  }
+  return appCallbackUrl(rawUrl, SENTRY_CALLBACK_HOST) !== null
 }
 
 export async function handleCallback(rawUrl: string): Promise<void> {
-  let parsed: URL
+  const parsed = appCallbackUrl(rawUrl, SENTRY_CALLBACK_HOST)
 
-  try {
-    parsed = new URL(rawUrl)
-  } catch {
-    console.warn('[sentry-install] received malformed deep link:', rawUrl)
-
-    return
-  }
-  if (parsed.hostname !== SENTRY_CALLBACK_HOST && parsed.host !== SENTRY_CALLBACK_HOST) return
+  if (!parsed) return
 
   const state = parsed.searchParams.get('state')
 

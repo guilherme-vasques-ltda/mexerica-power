@@ -113,6 +113,14 @@ export function isSessionRejected(e: unknown): boolean {
   return parseAtlasError(e).code === 'unauthorized'
 }
 
+/** No server put this failure in words: main gave it one of its own codes
+ *  (electron/mexerica/failure-text.ts). The request may have gone through all the same. */
+export function isUnanswered(e: unknown): boolean {
+  const { code } = parseAtlasError(e)
+
+  return code === 'server_unreachable' || code === 'request_failed'
+}
+
 /** The account has yet to accept the current Terms and Privacy Policy. The screen that asks for it
  *  covers the workspace (LegalConsentGate), so no toast or report repeats it. */
 export function isLegalConsentRequired(e: unknown): boolean {

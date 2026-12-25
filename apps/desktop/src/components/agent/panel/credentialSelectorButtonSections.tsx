@@ -90,16 +90,8 @@ export function CredentialSelectorSectionList({
       {group('jiraSections', 'jiraSiteIds')}
       {group('asanaSections', 'asanaAccountIds')}
       {group('sentrySections', 'sentryAccountIds')}
-      <CredentialSectionGroup
-        sections={sections.posthogSections}
-        selectedIds={value.posthogIntegrationIds}
-        onChangeIds={(ids) => onChange({ ...value, posthogIntegrationIds: ids })}
-      />
-      <CredentialSectionGroup
-        sections={sections.plaudSections}
-        selectedIds={value.plaudAccountIds}
-        onChangeIds={(ids) => onChange({ ...value, plaudAccountIds: ids })}
-      />
+      {group('posthogSections', 'posthogIntegrationIds')}
+      {group('plaudSections', 'plaudAccountIds')}
       {group('tailscaleSections', 'tailscaleClientIds')}
       {group('zeaburSections', 'zeaburIds')}
       {group('githubSections', 'githubInstallationIds')}

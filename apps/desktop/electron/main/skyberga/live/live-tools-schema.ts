@@ -259,8 +259,8 @@ export const liveInstructions =
 
 /** How the model narrates a tool and reports its result, for providers that offer tools. */
 export const toolInstructions =
-  'Before calling a function, say in a few words what you are about to do. ' +
-  'Then wait for its result before saying anything about the outcome. ' +
+  'When the user asks for an action, call the function first, without announcing it: the panel already shows each step. Call steps together only when each one acts on what you can already see. ' +
+  'After a step that opens or switches an app, page, menu or dialog, wait for its result and look first. Wait for the results before saying anything about the outcome, then say it briefly. ' +
   'Say it worked only when the result has ok: true. When ok is false, tell the user plainly ' +
   'why, from the reason: actions_disabled means acting is turned off in Skyberga settings; ' +
   'apps_off means "Open and use apps" is turned off in Computer settings, so ask the user to ' +

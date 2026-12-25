@@ -111,7 +111,9 @@ export function useWorkspaceActions({
     try {
       onCreated(await onCreateWorkspace(name))
     } catch (e) {
-      toast.apiError(t('Could not create team'), e)
+      toast.apiError(t('Could not create team'), e, {
+        fallback: t('Check your connection and try again.'),
+      })
       setChatStep('workspace')
     } finally {
       setCreating(false)
