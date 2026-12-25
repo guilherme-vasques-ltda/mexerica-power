@@ -132,8 +132,7 @@ export function registerPanelHost(
     if (!context || !grant || !matches(grant, context)) return null
     if (sender === state.source.webContents) {
       if (isPanelRequest(request) && request.type === 'cropAck') {
-        crops.ack(request.id, request.accepted)
-        if (request.accepted) hooks?.onCropSent?.()
+        if (crops.ack(request.id, request.accepted)) hooks?.onCropSent?.()
 
         return null
       }

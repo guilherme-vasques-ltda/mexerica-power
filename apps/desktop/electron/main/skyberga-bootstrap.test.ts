@@ -283,6 +283,12 @@ test('main bootstrap binds one authenticated pane, opens a private passive HUD o
     for (const listener of listeners) listener(event)
   }
 
+  stub('./mexerica/skyberga/crop-delivery.ts', {
+    createCropDelivery: () => ({
+      send: async () => {},
+      ack: (_id: string, accepted: boolean) => accepted,
+    }),
+  })
   stub('./mexerica/skyberga/voice/asr.ts', {
     createAppleSpeechAsrEngine: (): AsrEngine => ({
       id: 'fake',
