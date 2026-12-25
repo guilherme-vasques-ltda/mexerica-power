@@ -26,6 +26,9 @@
     <string name="fixed_open_agent">Apri attività</string>
     <string name="fixed_schedule">Programma: %1$s (UTC)</string>
     <string name="fixed_webhook_when">Quando arriva un webhook</string>
+    <string name="fixed_place_arrive">Quando arrivi in un luogo</string>
+    <string name="fixed_place_leave">Quando lasci un luogo</string>
+    <string name="fixed_place_run_body">Viene eseguita davvero, con le autorizzazioni di questa automazione.</string>
     <string name="fixed_starting_computer">Avvio computer…</string>
     <string name="fixed_you">Tu</string>
     <string name="fixed_for_ios">Mexerica per iOS</string>

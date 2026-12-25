@@ -12,7 +12,7 @@ import { useClickGuard } from './useClickGuard.ts'
 import type { BarFrame, BarMove } from '../../../../../packages/skyberga/src/bar.ts'
 import type { BarView } from './bar-view.ts'
 import type { HudTone } from './hud-view.ts'
-import type { PointerEvent, ReactNode } from 'react'
+import type { PointerEvent, ReactNode, RefObject } from 'react'
 
 const DOT: Record<HudTone, string> = {
   neutral: 'bg-line-focus',
@@ -73,9 +73,13 @@ export type SkybergaBarProps = {
   children?: ReactNode
 }
 
-type ActionProps = SkybergaBarProps & { clickCounts: () => boolean }
+type ActionProps = SkybergaBarProps & {
+  clickCounts: () => boolean
+  /** What the button was when the clicks in a row going on now began. */
+  beganRef: RefObject<BarView['action']>
+}
 
-function Action({ view, small, resuming, onPause, onResume, clickCounts }: ActionProps) {
+function Action({ view, small, resuming, onPause, onResume, clickCounts, beganRef }: ActionProps) {
   if (!view.action) return null
   const resume = view.action === 'resume'
   const Icon = resume ? Play : Pause
@@ -89,13 +93,24 @@ function Action({ view, small, resuming, onPause, onResume, clickCounts }: Actio
       aria-label={label}
       title={label}
       disabled={resume && (!view.canResume || resuming)}
-      // Pause and Continue share the place: only a new press, once Continue is there, goes on.
+      // Pause and Continue share the place: Pause counts at once, Continue after a moment.
       onKeyDown={(event) => {
         if (event.repeat) event.preventDefault()
       }}
+      onMouseDown={(event) => {
+        if (event.detail === 1) beganRef.current = view.action
+      }}
       onClick={(event) => {
-        if (!resume) onPause()
-        else if (event.detail < 2 && clickCounts()) onResume()
+        if (resume) {
+          // Clicks in a row that paused never continue. A key press has no detail.
+          if (clickCounts() && (event.detail === 0 || beganRef.current === 'resume')) onResume()
+
+          return
+        }
+        // The second click of a double click on Continue.
+        if (event.detail > 1 && !clickCounts()) return
+        beganRef.current = 'pause'
+        onPause()
       }}
     >
       <Icon aria-hidden size={14} />
@@ -152,8 +167,9 @@ export function SkybergaBar(props: SkybergaBarProps) {
   const { view, small, open, frame, onEnd, onOpen, children } = props
   const drag = useDrag(props.onMove)
   // Kept here, not in the button, which is drawn again when the bar changes size.
-  const clickCounts = useClickGuard(view.action ?? '')
-  const action = <Action {...props} clickCounts={clickCounts} />
+  const clickCounts = useClickGuard(`${view.action ?? ''}/${String(view.canResume)}`)
+  const beganRef = useRef<BarView['action']>(null)
+  const action = <Action {...props} clickCounts={clickCounts} beganRef={beganRef} />
   const { notch, home } = frame
   const end = sky(view.end === 'stop' ? 'Stop' : 'Close')
   const End = view.end === 'stop' ? Square : X
