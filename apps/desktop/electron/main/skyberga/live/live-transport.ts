@@ -12,7 +12,7 @@ export const playbackRate = 24_000
 export const maxAudioBytes = 32_000
 export const maxFrameBytes = 384 * 1024
 
-/** Hands the request to the Bot. It acts on nothing by itself, so no route of the contract has it. */
+/** Hands the request to Skyberga's own conversation. It acts on nothing by itself, so no route of the contract has it. */
 export const ASK_BOT = 'ask_bot' as const
 export type ToolCall = { id: string; tool: LiveToolV15 | typeof ASK_BOT; input: unknown }
 export type Speaker = 'user' | 'model'
