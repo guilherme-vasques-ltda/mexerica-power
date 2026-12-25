@@ -3,7 +3,7 @@ import { describe, expect, spyOn, test } from 'bun:test'
 import { useRedis } from '@/lib/test/doubles/redis'
 
 import * as runStore from '@/lib/agent/run-store'
-import { stoppedLately } from '@/lib/agent/session-stopped'
+import { stoppedSince } from '@/lib/agent/session-stopped'
 import * as decisions from '@/lib/claude-code-preview/decision-waiter'
 import { OpenAbConnectError } from '@/lib/claude-code-preview/openab-acp-connect'
 import * as runtime from '@/lib/claude-code-preview/session-execution-state'
@@ -91,10 +91,12 @@ describe('stopConversationTurn', () => {
     ]
     const task = { userId: 'user-1', sessionId: `redis-${what}` } as AgentConversation
 
+    const before = Date.now()
+
     redis = answer
     try {
       expect(await Promise.race([stopConversationTurn(task), Bun.sleep(200)])).toBe('requested')
-      expect(await stoppedLately(task.userId, task.sessionId)).toBe(true)
+      expect(await stoppedSince(task.userId, task.sessionId, before)).toBe(true)
     } finally {
       redis = () => null
       for (const spy of spies) spy.mockRestore()

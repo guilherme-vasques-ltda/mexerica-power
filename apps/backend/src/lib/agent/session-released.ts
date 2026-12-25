@@ -20,9 +20,10 @@ import {
   requeuePendingAtHead,
   scanQueuedSessions,
 } from './pending-queue'
-import { stoppedLately } from './session-stopped'
+import { stopMeantFor } from './session-stopped'
 
 import type { PendingUserMessage } from './pending-message-types'
+import type { EndedTurn } from './session-stopped'
 
 type QueuedTurnStarter = (userId: string, sessionId: string, released: boolean) => Promise<void>
 
@@ -41,7 +42,9 @@ const OWN_RELEASE_MS = 5_000
 // A reset can come early (a raised limit) with nothing to release the queue; look hourly.
 const USAGE_WAIT_MS = 60 * 60_000
 
-type Wait = { timer?: ReturnType<typeof setTimeout>; delayMs: number; busy?: boolean }
+/** What a retry waits for, when its end is announced: the runtime's own turn, or a held send. */
+type Announced = 'runtime' | 'computer'
+type Wait = { timer?: ReturnType<typeof setTimeout>; delayMs: number; on?: Announced }
 
 const backoff = new Map<string, Wait>()
 const backoffKey = (userId: string, sessionId: string) => `${userId}:${sessionId}`
@@ -88,36 +91,52 @@ export function sessionReleased(userId: string, sessionId: string, released = tr
   if (!backoff.get(backoffKey(userId, sessionId))?.timer) start(userId, sessionId, released)
 }
 
-/**
- * A turn the runtime started by itself ended and its reply is stored, so a retry scheduled because
- * the runtime was busy is not waited for. Only this says the runtime may be free now: a claim let
- * go, or a message that only joined the queue, uses sessionReleased, or each one would ask the
- * runtime again. After a Stop the retry keeps its time.
- */
-export async function runtimeTurnEnded(userId: string, sessionId: string): Promise<void> {
+/** What a scheduled retry waits for is over: the queue starts now instead. Any other retry stays. */
+function startInsteadOfRetry(userId: string, sessionId: string, over: Announced): void {
   const key = backoffKey(userId, sessionId)
-
-  if (!backoff.get(key)?.busy || (await stoppedLately(userId, sessionId))) return
-  // Read again: a try that failed meanwhile keeps its own wait.
   const entry = backoff.get(key)
 
-  if (!entry?.busy) return
-  clearTimeout(entry.timer)
-  backoff.delete(key)
+  if (entry?.on === over) {
+    clearTimeout(entry.timer)
+    backoff.delete(key)
+  }
   sessionReleased(userId, sessionId)
 }
 
 /**
- * The queue could not run now. Look again later, waiting longer each time. `busy` when the
- * runtime was running something: the end of its turn then ends the wait (runtimeTurnEnded). A
- * failed try takes that away from a retry already scheduled, so its own wait is not cut short.
+ * A turn the runtime started by itself ended and its reply is stored, so a retry scheduled because
+ * the runtime was busy is not waited for. Only this says the runtime may be free now: a claim let
+ * go, or a message that only joined the queue, uses sessionReleased, or each one would ask the
+ * runtime again. A Stop meant for that turn leaves the message to its retry, also one that arrives
+ * just after the turn ended.
  */
-export function retryQueuedTurn(userId: string, sessionId: string, busy = false): void {
+export async function runtimeTurnEnded(
+  userId: string,
+  sessionId: string,
+  turn: EndedTurn,
+): Promise<void> {
+  if (await stopMeantFor(userId, sessionId, turn)) return
+  // Read only now: a try that failed meanwhile keeps its own wait.
+  if (backoff.get(backoffKey(userId, sessionId))?.on === 'runtime')
+    startInsteadOfRetry(userId, sessionId, 'runtime')
+}
+
+/** A send held for its computer was settled, or may go on: so may what waited behind it. */
+export function computerWaitEnded(userId: string, sessionId: string): void {
+  startInsteadOfRetry(userId, sessionId, 'computer')
+}
+
+/**
+ * The queue could not run now. Look again later, waiting longer each time. `on` when the end of
+ * what it waits for is announced, which then ends the wait. A failed try takes that away from a
+ * retry already scheduled, so its own wait is not cut short.
+ */
+export function retryQueuedTurn(userId: string, sessionId: string, on?: Announced): void {
   const key = backoffKey(userId, sessionId)
   const entry = backoff.get(key)
 
   if (entry?.timer) {
-    if (!busy) entry.busy = false
+    if (!on || entry.on) entry.on = on
 
     return
   }
@@ -128,7 +147,7 @@ export function retryQueuedTurn(userId: string, sessionId: string, busy = false)
   }, delayMs)
 
   timer.unref()
-  backoff.set(key, { timer, delayMs, busy })
+  backoff.set(key, { timer, delayMs, on })
 }
 
 /** A queued turn started or the queue emptied: the next wait starts short again. */

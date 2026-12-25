@@ -529,8 +529,16 @@ test('a sender moves their own waiting messages within the places they hold', as
   await sent('a2', OWNER, 'mcp')
   await sent('a3', OWNER)
 
-  // The teammate's message keeps its place between them.
+  // The teammate's message keeps its place between them, and the new first one may run.
+  const started = new Promise<unknown[]>((resolve) => {
+    installQueuedTurnStarter(async (...args) => {
+      resolve(args)
+    })
+  })
+
   expect((await order(['a3', 'a1'])).status).toBe(200)
+  expect(await started).toEqual([OWNER, SESSION, false])
+  installQueuedTurnStarter(null)
   expect(await ids()).toEqual(['a3', 'b', 'a2', 'a1'])
   expect((await order(['a1', 'a2', 'a3'])).status).toBe(200)
   expect(await ids()).toEqual(['a1', 'b', 'a2', 'a3'])

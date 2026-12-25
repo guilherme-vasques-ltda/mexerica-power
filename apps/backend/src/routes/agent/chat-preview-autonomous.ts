@@ -35,6 +35,7 @@ import type { RunProofParts } from '@/mexerica/run-proof/autonomous'
 
 type AutonomousTurn = {
   messageId: string
+  startedAt: number
   context: ClaudeCodeAutonomousContext
   emit: (frame: Record<string, unknown>) => void
   finish: () => void
@@ -50,7 +51,7 @@ type AutonomousTurnDeps = {
   begin: (
     context: ClaudeCodeAutonomousContext,
     messageId: string,
-  ) => Omit<AutonomousTurn, 'messageId' | 'context' | 'orderedParts'>
+  ) => Omit<AutonomousTurn, 'messageId' | 'startedAt' | 'context' | 'orderedParts'>
   authorize?: typeof handleOpenAbPermissionRequest
 }
 
@@ -64,6 +65,7 @@ function beginTurn(context: ClaudeCodeAutonomousContext, deps: AutonomousTurnDep
   return {
     ...deps.begin(context, messageId),
     messageId,
+    startedAt: Date.now(),
     context: {
       teamId: context.teamId,
       conversationId: context.conversationId,
@@ -123,6 +125,8 @@ async function finishTurn(
   // Runtime termination ends the stream and its lease immediately. Database
   // persistence must not keep an idle runtime displayed as Thinking. A queued message waits for it.
   turn.finish()
+  const endedAt = Date.now()
+
   try {
     if (parts.length > 0) {
       // Shutdown waits for this write: a closed tunnel ends the turn while storage is still open.
@@ -143,7 +147,7 @@ async function finishTurn(
       team_id: teamId,
     })
   } finally {
-    void runtimeTurnEnded(userId, conversationId)
+    void runtimeTurnEnded(userId, conversationId, { startedAt: turn.startedAt, endedAt })
   }
 }
 

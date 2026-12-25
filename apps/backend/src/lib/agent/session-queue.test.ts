@@ -57,6 +57,7 @@ import {
   takePendingUserMessages,
 } from './pending-queue'
 import {
+  computerWaitEnded,
   installQueuedTurnStarter,
   requeueTurnQueue,
   retryQueuedTurn,
@@ -407,6 +408,10 @@ async function queuedBehindBusyRuntime(sessionId: string) {
 const runOf = (sessionId: string, runtimeOwned: boolean) =>
   createAgentRun(OWNER, sessionId, `run-of-${sessionId}`, undefined, { runtimeOwned })
 
+/** A turn the runtime started by itself ends, `ago` ms after its last word reached the clients. */
+const ownTurnEnded = (sessionId: string, { ago = 1_000, startedAt = Date.now() - 60_000 } = {}) =>
+  runtimeTurnEnded(OWNER, sessionId, { startedAt, endedAt: Date.now() - ago })
+
 test('a message that waited for a busy runtime starts as soon as its turn ends', async () => {
   const session = 'busy-then-free'
   const { starts, started } = await queuedBehindBusyRuntime(session)
@@ -415,7 +420,7 @@ test('a message that waited for a busy runtime starts as soon as its turn ends',
   runtimeSend = true
   const freed = performance.now()
 
-  void runtimeTurnEnded(OWNER, session)
+  void ownTurnEnded(session)
   await started(1)
 
   expect(starts[0]!.at - freed).toBeLessThan(100)
@@ -453,13 +458,64 @@ test('a Stop leaves the scheduled retry where it was, and so does the end of the
 
   onCancel = async () => {
     runtimeSend = true
-    await runtimeTurnEnded(OWNER, session)
+    await ownTurnEnded(session)
   }
   await stopConversationTurn({ ...conversation, sessionId: session })
   await started(1)
 
   expect(starts[0]!.at - since).toBeGreaterThan(1_500)
   expect(starts).toHaveLength(1)
+})
+
+test('a Stop that arrives just after the turn ended leaves the message waiting, to run later', async () => {
+  const session = 'ended-then-stopped'
+  const { starts, started } = await queuedBehindBusyRuntime(session)
+  const since = performance.now()
+
+  runtimeSend = true
+  const ended = ownTurnEnded(session, { ago: 0 })
+
+  await Bun.sleep(800)
+  expect(starts).toHaveLength(0)
+  await stopConversationTurn({ ...conversation, sessionId: session })
+  await ended
+  await watched()
+  expect(starts).toHaveLength(0)
+  expect(await listPendingUserMessages(OWNER, session)).toHaveLength(1)
+  await started(1)
+
+  // Its own scheduled try started it, 2 s after the runtime said it was busy.
+  expect(starts[0]!.at - since).toBeGreaterThan(1_500)
+  expect(starts).toHaveLength(1)
+})
+
+test('a message starts a second after the turn ended, once no Stop for that turn can arrive', async () => {
+  const session = 'ended-not-stopped'
+  const { starts, started } = await queuedBehindBusyRuntime(session)
+  const freed = performance.now()
+
+  runtimeSend = true
+  void ownTurnEnded(session, { ago: 0 })
+  await started(1)
+
+  expect(starts[0]!.at - freed).toBeGreaterThan(950)
+  expect(starts[0]!.at - freed).toBeLessThan(1_400)
+})
+
+test('a turn the runtime starts after a Stop is not the one it was meant for', async () => {
+  const session = 'stopped-then-new-turn'
+
+  await stopConversationTurn({ ...conversation, sessionId: session })
+  await Bun.sleep(5)
+  const startedAt = Date.now()
+  const { starts, started } = await queuedBehindBusyRuntime(session)
+  const freed = performance.now()
+
+  runtimeSend = true
+  void ownTurnEnded(session, { startedAt })
+  await started(1)
+
+  expect(starts[0]!.at - freed).toBeLessThan(100)
 })
 
 test('a try that finds the runtime still busy after a Stop keeps its wait too', async () => {
@@ -470,7 +526,7 @@ test('a try that finds the runtime still busy after a Stop keeps its wait too', 
   const since = performance.now()
 
   runtimeSend = true
-  await runtimeTurnEnded(OWNER, session)
+  await ownTurnEnded(session)
   await started(1)
 
   expect(starts[0]!.at - since).toBeGreaterThan(1_500)
@@ -485,7 +541,7 @@ test('a turn refused while a busy retry waits is not tried again by its own rele
   refuseOnce()
   // Another check of the runtime, already under way, finds it free; its claim is let go after the refusal.
   await startQueuedTurn(OWNER, session)
-  await runtimeTurnEnded(OWNER, session)
+  await ownTurnEnded(session)
   await started(2)
 
   // One try, and the next one only on the scheduled retry.
@@ -503,14 +559,14 @@ test('a try that fails while the end of a turn is looked at keeps its own wait',
   config.redis.enabled = true
   fakeRedis = {
     // Asked whether the session was stopped; the refusal lands before the answer.
-    exists: async () => {
+    get: async () => {
       retryQueuedTurn(OWNER, session)
 
-      return 0
+      return null
     },
   }
   try {
-    await runtimeTurnEnded(OWNER, session)
+    await ownTurnEnded(session)
   } finally {
     fakeRedis = null
     config.redis.enabled = enabled
@@ -529,7 +585,7 @@ test('turns that end never start a message past an open card, and its answer sta
   for (let release = 1; release <= 5; release++) {
     const asked = probed(probes + 1)
 
-    void runtimeTurnEnded(OWNER, session)
+    void ownTurnEnded(session)
     await asked
     // Busy again, its next try is scheduled a moment after the answer.
     await Bun.sleep(5)
@@ -540,7 +596,7 @@ test('turns that end never start a message past an open card, and its answer sta
   ])
 
   openRequest = false
-  void runtimeTurnEnded(OWNER, session)
+  void ownTurnEnded(session)
   await started(1)
 
   expect(starts).toHaveLength(1)
@@ -2294,7 +2350,7 @@ test('a paused queue that cannot be read is retried, not taken for one with noth
 
 test('a queue held by a computer wait behind a parked channel post is retried, not claimed again and again', async () => {
   const session = 'parked-before-wait'
-  const { seen, send } = claimedSession(session)
+  const { seen, send, started } = claimedSession(session)
   const post = buildPendingUserMessage({ renderedText: 's', source: 'slack', actorUserId: OWNER })
 
   records.mexerica_computer_waits = waitUnderWay()
@@ -2304,7 +2360,13 @@ test('a queue held by a computer wait behind a parked channel post is retried, n
   expect(seen).toEqual({ claims: 1, started: [] })
 
   // The retry waits for the computer, not for the runtime: a turn that ends does not cut it short.
-  await runtimeTurnEnded(OWNER, session)
+  await ownTurnEnded(session)
   await watched()
   expect(seen).toEqual({ claims: 1, started: [] })
+
+  // The end of that wait does.
+  records.mexerica_computer_waits = null
+  computerWaitEnded(OWNER, session)
+  await started()
+  expect(seen.started[0]).toContain('CI passed')
 })

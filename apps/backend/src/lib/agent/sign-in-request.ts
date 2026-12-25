@@ -66,7 +66,7 @@ export function releaseWhenAskLapses(
     setTimeout(work, ms).unref(),
 ): void {
   if (lapses.has(key)) return
-  const delayMs = Math.max(new Date(ask.askedAt).getTime() + ASK_OPEN_MS - now, 0) + 1_000
+  const delayMs = Math.max(new Date(ask.askedAt).getTime() + ASK_OPEN_MS - now, 0) + 100
 
   lapses.set(
     key,

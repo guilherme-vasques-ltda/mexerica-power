@@ -51,7 +51,7 @@ async function ready(userId: string, sessionId: string, target: AgentConversatio
   const state = await conversationExecutionState(target)
 
   if (state.schemaVersion === 2 && !state.actions?.send) {
-    retryQueuedTurn(userId, sessionId, true)
+    retryQueuedTurn(userId, sessionId, 'runtime')
 
     return false
   }
@@ -234,7 +234,8 @@ export async function startQueuedTurn(
         const head = await takePendingUserMessages(userId, sessionId, next, 'forTurn')
         const first = head[0]
 
-        if (!first) (blocked ? retryQueuedTurn : queuedTurnSettled)(userId, sessionId)
+        if (!first && blocked) retryQueuedTurn(userId, sessionId, 'computer')
+        else if (!first) queuedTurnSettled(userId, sessionId)
         else if (!target?.teamId) {
           logEvent('warn', 'agent.pending_messages.queued_turn_dropped', {
             user_id: userId,

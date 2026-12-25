@@ -26,10 +26,12 @@ useAgentDb({
 
 /** The queue told that a turn of this conversation ended. */
 const queueTold: string[] = []
+let told = { startedAt: 0, endedAt: 0 }
 
 useSessionReleased({
-  runtimeTurnEnded: async (userId, sessionId) => {
+  runtimeTurnEnded: async (userId, sessionId, turn) => {
     queueTold.push(`${userId}/${sessionId}`)
+    told = turn
   },
 })
 
@@ -286,7 +288,12 @@ test('the queue is told that the turn ended once its reply is stored, or could n
     persist = () => storage.promise
     queueTold.length = 0
     try {
+      const began = Date.now()
+
       await h.handler.update({ ...context, update: { kind: 'text', text: 'Done' } })
+      await Bun.sleep(5)
+      const ended = Date.now()
+
       await h.handler.update({ ...context, update: { kind: 'complete' } })
       await Bun.sleep(10)
       // The run is over already; a message queued behind it would not find the reply yet.
@@ -297,6 +304,9 @@ test('the queue is told that the turn ended once its reply is stored, or could n
       else storage.reject(new Error('storage is gone'))
       await Bun.sleep(10)
       expect(queueTold).toEqual(['owner-1/conversation-1'])
+      // When the clients saw it start and end, not when its reply was stored.
+      expect(told.startedAt - began).toBeWithin(0, 4)
+      expect(told.endedAt - ended).toBeWithin(0, 9)
     } finally {
       persist = async () => false
     }

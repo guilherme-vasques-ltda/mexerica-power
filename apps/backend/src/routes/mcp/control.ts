@@ -9,7 +9,7 @@ import { canReplyIn } from '@/lib/agent/devices/conversation-computer'
 import { frameEvent } from '@/lib/agent/live-turn'
 import { agentRuns, getLocalActiveAgentRun } from '@/lib/agent/run-admission'
 import { getActiveAgentRunForSession, readAgentRunFramesAfter } from '@/lib/agent/run-store'
-import { sessionReleased } from '@/lib/agent/session-released'
+import { computerWaitEnded, sessionReleased } from '@/lib/agent/session-released'
 import { listRuntimeInstances } from '@/lib/claude-code-preview/runtime-catalog'
 import { AppError } from '@/lib/errors'
 import { getTeamMembership } from '@/lib/identity'
@@ -147,7 +147,8 @@ export async function nuphosRemoveQueued(
     const message = await takeOwnQueued(conversation, ctx.userId, queuedId)
 
     // What waited behind it may run now.
-    sessionReleased(conversation.userId, conversation.sessionId, false)
+    if (message.computerWait) computerWaitEnded(conversation.userId, conversation.sessionId)
+    else sessionReleased(conversation.userId, conversation.sessionId, false)
 
     return toolResult({
       session_id: conversation.sessionId,

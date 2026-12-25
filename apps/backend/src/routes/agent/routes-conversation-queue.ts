@@ -14,7 +14,7 @@ import { removePendingUserMessage } from '@/lib/agent/pending-messages'
 import { listPendingUserMessages } from '@/lib/agent/pending-queue'
 import { reorderPendingUserMessages } from '@/lib/agent/pending-reorder'
 import { activeRunForSession } from '@/lib/agent/run-admission'
-import { sessionReleased } from '@/lib/agent/session-released'
+import { computerWaitEnded, sessionReleased } from '@/lib/agent/session-released'
 import { AppError } from '@/lib/errors'
 import { cancelHeldWait, findCancelableWait } from '@/mexerica/computer-wait/promotion-guards'
 import { recoverableComputerWaits } from '@/mexerica/computer-wait/queries'
@@ -241,7 +241,7 @@ export async function cancelQueuedComputerWait(
     // Promotion commits Mongo before stamping Redis; drop an un-stamped copy if cancel landed first.
     await removePendingUserMessage(conversation.userId, conversation.sessionId, messageId)
   }
-  sessionReleased(conversation.userId, conversation.sessionId)
+  computerWaitEnded(conversation.userId, conversation.sessionId)
 
   return true
 }
@@ -271,8 +271,7 @@ const queueOrder = z.object({
     .refine((ids) => new Set(ids).size === ids.length, 'ids must not repeat'),
 })
 
-// The sender runs their own waiting messages in another order. They swap the
-// places they hold, so no one else's message moves.
+// The sender's own waiting messages swap the places they hold, so no one else's message moves.
 agent.put('/conversations/:sessionId/queue/order', async (c) => {
   const { userId, conversation } = await readableConversation(c)
   const { ids } = parseWithSchema(queueOrder, await c.req.json().catch(() => null), 'invalid_body')
@@ -295,6 +294,7 @@ agent.put('/conversations/:sessionId/queue/order', async (c) => {
     throw new AppError(409, 'started', 'This message has already started')
   if (!(await reorderPendingUserMessages(conversation.userId, conversation.sessionId, ids)))
     throw new AppError(404, 'not_found', 'This message is no longer waiting')
+  sessionReleased(conversation.userId, conversation.sessionId, false)
 
   return c.json({ ok: true })
 })
