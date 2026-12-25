@@ -38,8 +38,8 @@ export type SkybergaHudAppProps = {
   conversationId: string
   /** Ask main for a session when the panel opens and there is none. Off by default. */
   autoStart?: boolean
-  /** What was written in the panel goes to the conversation. Skyberga has no channel for it. */
-  onSend: (text: string) => void
+  /** What was written goes to the conversation; `back` returns it to the box when nothing was done. */
+  onSend: (text: string, back: () => void) => void
   /** Hide the panel. */
   onClose: () => void
   /** Open Settings › Skyberga at the Jev source or at the protected apps. */
@@ -78,7 +78,9 @@ function HudShell({ api, conversationId, autoStart, now = Date.now, ...props }: 
   const root = useContentSize(props.onContentSize)
   const settings = useHudSettings(api, focusAsked)
   const theme = useHudTheme(props.theme)
-  const crop = useHudCrop({ api, hud, now, onSend, setDraft })
+  // Nothing typed since is ever written over.
+  const send = (text: string) => onSend(text, () => setDraft((kept) => (kept.trim() ? kept : text)))
+  const crop = useHudCrop({ api, hud, now, onSend: send, setDraft })
   const { selection, preview } = crop
   const scene = snapshot
     ? `${snapshot.sessionId}/${String(snapshot.generation)}/${snapshot.state}`
@@ -200,7 +202,7 @@ function HudShell({ api, conversationId, autoStart, now = Date.now, ...props }: 
       onApproval={hud.answerApproval}
       onSend={(text) => {
         crop.forgetUnsent()
-        onSend(text)
+        send(text)
       }}
       onAction={onAction}
       onReleaseFocus={() => {
