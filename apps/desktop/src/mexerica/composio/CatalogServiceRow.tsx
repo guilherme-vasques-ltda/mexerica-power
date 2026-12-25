@@ -11,7 +11,7 @@ import { NewAccountBots } from './NewAccountBots'
 import { useCatalogConnections } from './use-catalog'
 
 import type { AddIntegrationKey } from '../../views/addIntegrationCatalog'
-import type { BotAccessChoice } from './bot-access'
+import type { BotAccessChoice } from '../../../shared/mexerica/bot-access'
 import type { CardSource } from './card-source'
 import type { CatalogCapabilities } from './contract'
 import type { ReactNode } from 'react'

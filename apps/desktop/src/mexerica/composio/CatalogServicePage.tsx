@@ -17,7 +17,7 @@ import { useCatalogActions, useCatalogNames } from './use-catalog-actions'
 import { useCatalogConnections } from './use-catalog'
 
 import type { AccountView, OwnBot } from '../connector-accounts/types'
-import type { BotAccessChoice } from './bot-access'
+import type { BotAccessChoice } from '../../../shared/mexerica/bot-access'
 import type { CatalogCapabilities, CatalogConnection } from './contract'
 import type { ReactNode } from 'react'
 

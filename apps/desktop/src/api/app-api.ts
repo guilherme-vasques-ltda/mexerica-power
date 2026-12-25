@@ -13,7 +13,7 @@ import type { DesignOp, DesignPage, ReviewRequest } from '../design/schema.ts'
 import type { ChatConnectAnswer } from '../mexerica/chat-connect/contract'
 import type { CatalogConnectionResult, CatalogProject } from '../mexerica/composio/contract'
 import type { ConnectionNameTarget, ConnectionRenameChange } from '../mexerica/connection-names'
-import type { BotAccessChoice } from '../mexerica/composio/bot-access'
+import type { BotAccessChoice } from '../../shared/mexerica/bot-access'
 import type { ConnectionPolicyChange } from '../mexerica/connection-policy-contract'
 import type { GmailChange } from '../mexerica/gmail-contract'
 import type {

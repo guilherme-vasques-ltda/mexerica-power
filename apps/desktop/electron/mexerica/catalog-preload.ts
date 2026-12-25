@@ -13,7 +13,7 @@ import type {
   LinearTaskPreviewInput,
 } from '../../shared/mexerica/linear-task'
 import type { PrivateMedia } from '../../shared/mexerica/official-mcp'
-import type { BotAccessChoice } from '../../src/mexerica/composio/bot-access'
+import type { BotAccessChoice } from '../../shared/mexerica/bot-access'
 import type { CatalogPageQuery, ConnectorProbe } from '../../src/mexerica/composio/window-bridge'
 
 export const catalogPreloadApi = {

@@ -14,7 +14,7 @@ import { warmingRetry } from './catalog-warming'
 import { catalogConnectError, setupRequestError } from './contract'
 import { withoutMovedCopies } from './moved-copies'
 
-import type { BotAccessChoice } from './bot-access'
+import type { BotAccessChoice } from '../../../shared/mexerica/bot-access'
 import type {
   CatalogConnectError,
   CatalogConnectionResult,

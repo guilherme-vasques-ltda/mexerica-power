@@ -4,7 +4,11 @@ import type { CalendlyWindowApi } from '../calendly/window-api'
 import type { LinearWindowApi } from '../linear/window-api'
 import type { OfficialMcpWindowApi } from '../official-mcp/window-api'
 import type { OttoWindowApi } from '../otto/window-api'
-import type { BotAccessChoice, BotAccessView, BotsToConfirm } from './bot-access'
+import type {
+  BotAccessChoice,
+  BotAccessView,
+  BotsToConfirm,
+} from '../../../shared/mexerica/bot-access'
 import type {
   CatalogCapabilities,
   CatalogConnection,

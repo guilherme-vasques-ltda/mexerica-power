@@ -1,8 +1,11 @@
-import { catalogConnectionKey } from '../../src/mexerica/chat-connect/contract.ts'
-import { parseBotAccess, parseBotsToConfirm } from '../../src/mexerica/composio/bot-access.ts'
+import {
+  catalogConnectionKey,
+  parseBotAccess,
+  parseBotsToConfirm,
+} from '../../shared/mexerica/bot-access.ts'
 import { call } from '../atlas/client.ts'
 
-import type { BotAccessChoice } from '../../src/mexerica/composio/bot-access.ts'
+import type { BotAccessChoice } from '../../shared/mexerica/bot-access.ts'
 
 const accessPath = (teamId: string, id: string) =>
   `/connection-policies/${encodeURIComponent(teamId)}/connections/${encodeURIComponent(catalogConnectionKey(id))}/bots`

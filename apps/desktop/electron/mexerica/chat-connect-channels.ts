@@ -23,7 +23,7 @@ import { ottoChannels } from './otto'
 
 import type { PrivateMedia } from '../../shared/mexerica/official-mcp'
 import type { ChatConnectAnswer } from '../../src/mexerica/chat-connect/contract'
-import type { BotAccessChoice } from '../../src/mexerica/composio/bot-access'
+import type { BotAccessChoice } from '../../shared/mexerica/bot-access'
 import type { ConnectorProbe } from '../../src/mexerica/composio/window-bridge'
 import type { OfficialMcpSignInTarget } from './official-mcp'
 import type { IpcMainInvokeEvent } from 'electron'

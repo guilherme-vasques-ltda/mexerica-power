@@ -42,7 +42,7 @@ import { ownAccounts } from './browse-card'
 import { useCardView } from './use-card-view'
 import { useTeamConnections } from './use-team-connections'
 
-import type { BotAccessChoice } from './bot-access'
+import type { BotAccessChoice } from '../../../shared/mexerica/bot-access'
 import type { CardView, WithAccounts } from './browse-card'
 import type { CardOrigin } from './card-source'
 import type { PluginCategoryId } from './catalog-categories'

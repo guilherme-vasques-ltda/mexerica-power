@@ -9,7 +9,7 @@ import { queryKeys } from '../../lib/query/keys'
 
 import { catalogKey } from './use-catalog'
 
-import type { BotAccessChoice } from './bot-access'
+import type { BotAccessChoice } from '../../../shared/mexerica/bot-access'
 
 /**
  * The Bots the person confirms before choosing all, for a new account or the one with `id`. Read

@@ -1,4 +1,5 @@
-import type { OwnBot } from '../connector-accounts/types'
+/** The key of a Mexerica Plugins account in the Bots' permissions. */
+export const catalogConnectionKey = (id: string) => `composio:${id}`
 
 /**
  * Which of the person's Bots use one Mexerica Plugins account: all of them, the ones made later
@@ -15,7 +16,13 @@ export type BotAccessView = { mode: BotAccessMode; revision: number }
 /** The person's Bots as they are shown before choosing all, and which list that was. */
 export type BotsToConfirm = {
   version: string
-  bots: (OwnBot & { madeByOwner: boolean })[]
+  bots: {
+    sessionId: string
+    title: string
+    avatar?: string
+    avatarBackground?: string
+    madeByOwner: boolean
+  }[]
 }
 
 export const pickedBots = (botIds: string[]): BotAccessChoice => ({

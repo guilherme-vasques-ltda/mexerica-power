@@ -12,7 +12,7 @@ import { appCallbackUrl } from './app-callback.ts'
 import { readCatalogCapabilities, teamPath } from './composio-catalog-reads.ts'
 
 import type { SignedIn } from '../account-request.ts'
-import type { BotAccessChoice } from '../../src/mexerica/composio/bot-access.ts'
+import type { BotAccessChoice } from '../../shared/mexerica/bot-access.ts'
 import type {
   CatalogConnection,
   CatalogConnectionResult,

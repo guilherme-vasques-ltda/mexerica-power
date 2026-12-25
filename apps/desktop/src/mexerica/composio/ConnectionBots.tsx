@@ -7,13 +7,13 @@ import { t } from '../../i18n'
 import { AccountBots } from '../connector-accounts/ConnectorAccountsPage'
 import { AccessChoice } from '../device-apps/AccessChoice'
 
-import { allBots, pickedBots } from './bot-access'
+import { allBots, pickedBots } from '../../../shared/mexerica/bot-access'
 import { botAccessModes } from './bot-access-labels'
 import { AllBotsList } from './BotSwitches'
 import { useBotAccess, useBotsToConfirm } from './use-bot-access'
 
 import type { AccountView, OwnBot } from '../connector-accounts/types'
-import type { BotAccessChoice } from './bot-access'
+import type { BotAccessChoice } from '../../../shared/mexerica/bot-access'
 
 /**
  * Which Bots use a connected account, folded under it: all of them or the ones turned on. The Bots

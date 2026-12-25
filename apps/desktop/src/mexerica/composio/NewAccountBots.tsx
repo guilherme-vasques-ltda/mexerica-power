@@ -4,13 +4,13 @@ import { Button } from '../../components/ui/button'
 import { t } from '../../i18n'
 import { AccessChoice } from '../device-apps/AccessChoice'
 
-import { allBots, pickedBots } from './bot-access'
+import { allBots, pickedBots } from '../../../shared/mexerica/bot-access'
 import { botAccessModes } from './bot-access-labels'
 import { AllBotsList, BotSwitches } from './BotSwitches'
 import { useBotsToConfirm } from './use-bot-access'
 
 import type { OwnBot } from '../connector-accounts/types'
-import type { BotAccessChoice, BotAccessMode } from './bot-access'
+import type { BotAccessChoice, BotAccessMode } from '../../../shared/mexerica/bot-access'
 
 /**
  * Asked before a new account signs in: who will use it, all the person's Bots unless they pick.

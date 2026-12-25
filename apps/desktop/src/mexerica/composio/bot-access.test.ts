@@ -2,7 +2,12 @@ import assert from 'node:assert/strict'
 
 import { test } from 'node:test'
 
-import { allBots, parseBotAccess, parseBotsToConfirm, pickedBots } from './bot-access.ts'
+import {
+  allBots,
+  parseBotAccess,
+  parseBotsToConfirm,
+  pickedBots,
+} from '../../../shared/mexerica/bot-access.ts'
 import { parseCatalogCapabilities } from './contract.ts'
 
 test('only a server that announces the choice of Bots gets it', () => {
