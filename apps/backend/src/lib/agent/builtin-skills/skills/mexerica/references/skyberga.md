@@ -28,6 +28,7 @@ With **Allow the modes that act** on (the default), a session opens in the mode 
 What you write or say in the panel stays with Skyberga: it answers in the panel, under the bar, and nothing goes to Berga's conversation or to a Bot's. It has a conversation of its own, one for each Mac in each team, private to you, outside the list of conversations and outside search. It runs on the AI you already use. This needs a Mexerica app and a server that both have it; an older app still sends what you write to the conversation on the screen.
 
 - **It does not depend on the conversation on the screen.** Click its face on the side bar from any page of a team. Changing conversation does not end the session.
+- **It looks and goes on in the same request.** After reading the screen, it keeps clicking, typing and changing apps until the request is done. Its other tools, such as the terminal, do not run after a reading: ask for those in a new message.
 - **One request at a time.** What you ask while it works waits, and the panel says so. **Stop** ends the request in course and drops the ones that wait.
 - **Nothing in it asks for approval.** With Skyberga open in Act or Background, apps, Chrome, the terminal and its other tools run right away. The Vault, destructive commands and actions that always need your yes do not run there: Skyberga says what is left for you.
 - **It reaches the Mac it is open on, and none of your connected accounts.** For those, ask it to pass the request to Berga or to one of your Bots.
