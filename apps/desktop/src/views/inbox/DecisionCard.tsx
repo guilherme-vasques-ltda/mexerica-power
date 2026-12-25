@@ -1,6 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { X } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 
 import { MessageResponse } from '../../components/agent/MessageResponse'
 import {
@@ -34,6 +34,7 @@ import { KeyHint } from './KeyHint'
 import { QuestionSource } from './QuestionRail'
 import { SnoozeMenu } from './SnoozeMenu'
 import { unsentPlace } from './unsentAnswers'
+import { useDigitKeys } from './useDigitKeys'
 import { useAnswerFailure } from './useInbox'
 
 import type { DecisionAnswer } from '../../api/agent-chat-types'
@@ -272,31 +273,4 @@ function pageChoice(request: AgentInputRequest, input: unknown, typed: boolean) 
     files: choice.files,
     keyOptions: clicked?.length ? clicked : undefined,
   }
-}
-
-/** 1–9 choose an option of a question answered by a click, unless a field has the caret. */
-function useDigitKeys(
-  enabled: boolean,
-  options: string[] | undefined,
-  onAnswer: (answer: DecisionAnswer) => void,
-) {
-  useEffect(() => {
-    if (!enabled || !options) return
-    const onKeyDown = (event: KeyboardEvent) => {
-      const target = event.target as HTMLElement | null
-
-      if (event.metaKey || event.ctrlKey || event.altKey || event.defaultPrevented) return
-      if (target?.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target?.tagName ?? ''))
-        return
-      const option = /^[1-9]$/.test(event.key) ? options[Number(event.key) - 1] : undefined
-
-      if (option === undefined) return
-      event.preventDefault()
-      onAnswer({ choices: [option] })
-    }
-
-    window.addEventListener('keydown', onKeyDown)
-
-    return () => window.removeEventListener('keydown', onKeyDown)
-  }, [enabled, options, onAnswer])
 }
