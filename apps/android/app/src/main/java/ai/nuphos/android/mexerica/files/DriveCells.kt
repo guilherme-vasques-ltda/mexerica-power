@@ -109,7 +109,7 @@ private fun GridCell(cell: DriveCell, enabled: Boolean, modifier: Modifier) = Co
             DriveRowIcon(cell.row, 48.dp, cell.locked)
             Text(cell.row.name, Modifier.padding(top = 6.dp), maxLines = 2, minLines = 2, overflow = TextOverflow.Ellipsis,
                 textAlign = TextAlign.Center, style = MaterialTheme.typography.bodyMedium)
-            Text(cell.details.orEmpty(), maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodySmall,
+            Text(cell.details.orEmpty(), maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center, style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         if (cell.picked == null) {
