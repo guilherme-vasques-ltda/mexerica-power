@@ -13,12 +13,14 @@ import { createPersonalTasksService, mongoPersonalTasks } from '../../personal-t
 import { connectionOf, disconnect } from '../connections'
 import { BOT, connect, open, owner, reset, restore, teamId, userId } from '../harness.fixture'
 import { todoistSyncs } from '../store'
+import { PRIVATE_PROJECT } from '../todoist.fixture'
 import { todoistToolModule } from '../tools'
 
 import { resolveConflict, setPaused, startSync, stopSync, syncNow, syncOf } from './links'
 import { previewSync } from './preview'
 import { runDue } from './round'
 
+import type { TodoistProject } from '../api'
 import type { FakeAccount, FakeTodoist } from '../todoist.fixture'
 import type { Item, Operation } from '../../personal-tasks/model'
 
@@ -463,17 +465,41 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Todoist and My tasks in sync', (
       expect(await round()).toMatchObject({ problem: 'project_shared', state: 'paused' })
     })
 
-    test('a project with a public link is refused as a shared one, and an empty key is none', async () => {
+    test('a public project is refused as a shared one, and a private one syncs whatever its link key', async () => {
       const project = ana.projects.find(({ id }) => id === PROJECT)!
-      const preview = () => previewSync(owner(), { projectId: PROJECT, listId: LIST }, deps())
 
-      for (const open of [{ public_key: 'k' }, { public_access: true }]) {
-        Object.assign(project, { public_key: '', public_access: false }, open)
-        await expect(preview()).rejects.toMatchObject({ code: 'todoist_project_shared' })
-      }
-      Object.assign(project, { public_key: '', public_access: false })
-      await pair()
+      project.public_access = true
+      await expect(
+        previewSync(owner(), { projectId: PROJECT, listId: LIST }, deps()),
+      ).rejects.toMatchObject({ code: 'todoist_project_shared' })
+      project.public_access = false
       project.public_key = 'k'
+      await pair()
+      project.public_key = ''
+      expect(await round()).toMatchObject({ problem: null, state: 'active' })
+      project.public_access = true
+      expect(await round()).toMatchObject({ problem: 'project_shared', state: 'paused' })
+    })
+
+    test('a project that does not say it is private is refused, and one that stops saying it stops', async () => {
+      const project = ana.projects.find(({ id }) => id === PROJECT)!
+      const silent: Partial<TodoistProject>[] = [
+        { is_shared: undefined },
+        { public_access: undefined },
+        { access: undefined },
+        { access: null },
+        { access: {} },
+      ]
+
+      for (const missing of silent) {
+        Object.assign(project, PRIVATE_PROJECT, missing)
+        await expect(
+          previewSync(owner(), { projectId: PROJECT, listId: LIST }, deps()),
+        ).rejects.toMatchObject({ code: 'todoist_project_shared' })
+      }
+      Object.assign(project, PRIVATE_PROJECT)
+      await pair()
+      project.access = undefined
       expect(await round()).toMatchObject({ problem: 'project_shared', state: 'paused' })
     })
 

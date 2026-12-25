@@ -52,7 +52,7 @@ A pessoa escolhe um projeto e uma lista e vê a prévia. Nada é escrito antes d
 - Roda a cada 2 minutos, mais ou menos, ou em **Sincronizar agora**.
 - Leva criação, edição, conclusão e reabertura nos dois sentidos.
 - Compara título, notas, prioridade e prazo.
-- **Só aceita projeto que é só da pessoa.** Recusa o compartilhado e o que a equipe do Todoist ou qualquer pessoa pode abrir. Nesses, outra pessoa escreveria nas tarefas em que os Bots confiam ou leria o que é copiado.
+- **Só aceita projeto que é só da pessoa.** Recusa o compartilhado e o que a equipe do Todoist ou qualquer pessoa pode abrir. Nesses, outra pessoa escreveria nas tarefas em que os Bots confiam ou leria o que é copiado. Só vale como privado o projeto em que o Todoist informa as três coisas: não compartilhado, sem acesso público e visibilidade restrita. Se faltar uma, ele é recusado. A chave de link (`public_key`) não conta: o Todoist a preenche também em projeto privado.
 - **Se o projeto for aberto a outras pessoas depois,** a sincronização para, avisa e mantém todas as tarefas. Ela não volta sozinha: a pessoa desliga, liga de novo e vê outra prévia antes de algo ser copiado.
 - Na primeira vez, tarefas com o mesmo título nos dois lados viram um par.
 
