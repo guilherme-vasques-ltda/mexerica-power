@@ -170,9 +170,9 @@ private fun statusLine(provider: OfficialMcpProvider): String = when (OfficialMc
     OfficialMcpAction.Connect -> stringResource(provider.known.text)
 }
 
-/** One provider as a row of its category in the Connectors list. */
+/** One provider as a row of its category in the Connectors list; [older] is the line of the accounts it took over. */
 @Composable
-fun OfficialMcpCardRow(provider: OfficialMcpProvider, loader: ImageLoader?, shape: CornerBasedShape, last: Boolean, onOpen: () -> Unit) {
+fun OfficialMcpCardRow(provider: OfficialMcpProvider, loader: ImageLoader?, shape: CornerBasedShape, last: Boolean, older: (@Composable () -> Unit)? = null, onOpen: () -> Unit) {
     val action = OfficialMcpContract.action(provider)
     Surface(onClick = onOpen, color = MaterialTheme.colorScheme.surface, shape = shape,
         modifier = Modifier.fillMaxWidth().testTag("mexerica-official-mcp-card-${provider.id}")) {
@@ -185,11 +185,12 @@ fun OfficialMcpCardRow(provider: OfficialMcpProvider, loader: ImageLoader?, shap
                         Text(provider.known.name, fontSize = 15.sp, lineHeight = 20.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         OfficialMcpNativeTag()
                     }
-                    Text(statusLine(provider), fontSize = 12.sp, lineHeight = 16.sp, maxLines = 2, overflow = TextOverflow.Ellipsis,
+                    if (older != null && action == OfficialMcpAction.Connect) older()
+                    else Text(statusLine(provider), fontSize = 12.sp, lineHeight = 16.sp, maxLines = 2, overflow = TextOverflow.Ellipsis,
                         color = if (action == OfficialMcpAction.Reconnect) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 val label = when (action) {
-                    OfficialMcpAction.Connect -> R.string.mexerica_catalog_connect
+                    OfficialMcpAction.Connect -> if (older == null) R.string.mexerica_catalog_connect else R.string.mexerica_catalog_grid_manage
                     OfficialMcpAction.Reconnect -> R.string.mexerica_official_mcp_reconnect
                     OfficialMcpAction.Manage -> R.string.mexerica_catalog_grid_manage
                     OfficialMcpAction.Unavailable, OfficialMcpAction.Computer, OfficialMcpAction.Closing -> null

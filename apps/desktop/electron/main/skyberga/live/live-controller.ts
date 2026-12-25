@@ -46,6 +46,17 @@ type Stream = Media & {
 /** After `unsure`, the focus may not be where the plan put it. After `failed`, nothing runs. */
 type Line = 'clear' | 'unsure' | 'failed'
 const MAX_QUEUED_TOOLS = 8
+/**
+ * Pauses after which the conversation of before is not taken up. Live comes back from
+ * `screen_permission` with no click, so nothing there may lead the model to go on by itself.
+ */
+const FORGETS: readonly LivePauseReason[] = [
+  'consent_revoked',
+  'provider_disconnected',
+  'screen_permission',
+]
+const LOOK_AGAIN =
+  'Live was paused and is back. A step from before the pause may or may not have happened. Look at the screen before any action. Never send or delete again what may already be done: if the screen does not tell, ask the person.'
 const fail = (error: LiveError): LiveCommandReply => ({ ok: false, error })
 
 export function createLiveController(options: LiveOptions) {
@@ -63,9 +74,18 @@ export function createLiveController(options: LiveOptions) {
   let lastBargeInMs = 0
   let pause: LivePauseReason | null = null
   let muted = false
+  /** The session's pause took Live off the air, so continuing the session puts it back. */
+  let held = false
   let speaking = false
   let connecting = false
+  /** How to take up the conversation after a pause. Kept in memory only, and never past the session. */
+  let conversation: { handle: string; acted: boolean } | null = null
+  /** The calls of this conversation, so one sent again after a pause does not run twice. */
+  let calls = new Set<string>()
   const meter = createLiveMeter(now, options.capCents)
+
+  /** With the microphone muted and no screen there is nothing to put on the air. */
+  const silent = () => muted && !config?.videoEnabled
 
   function publish() {
     if (!scope) return null
@@ -73,7 +93,7 @@ export function createLiveController(options: LiveOptions) {
       scope,
       ++revision,
       config,
-      { connecting, muted, speaking, pause },
+      { connecting, muted, speaking, pause, comesBack: held },
       { framesSent, lastBargeInMs, ...meter.metrics() },
     )
     for (const listener of listeners) listener(snapshot)
@@ -101,11 +121,15 @@ export function createLiveController(options: LiveOptions) {
   }
 
   function suspend(reason: LivePauseReason) {
-    if (!config || pause === reason) return
-    if (pause && reason !== 'consent_revoked' && pause !== 'mic_muted') return
+    if (!config || pause === reason) return false
+    if (pause && reason !== 'consent_revoked' && pause !== 'mic_muted') return false
     pause = reason
+    held = false
+    if (FORGETS.includes(reason)) conversation = null
     close()
     publish()
+
+    return true
   }
 
   function sync(next: Scope | null) {
@@ -120,6 +144,8 @@ export function createLiveController(options: LiveOptions) {
     if (scope?.sessionId !== next?.sessionId) {
       config = null
       pause = null
+      conversation = null
+      held = false
       muted = false
       framesSent = 0
       lastBargeInMs = 0
@@ -183,8 +209,10 @@ export function createLiveController(options: LiveOptions) {
       return fail('live_consent_revoked')
     if (!direct && voiceConsent) return fail('live_policy_denied')
     if (meter.reached(selected)) return fail('live_cost_cap')
+    if (!pause || !isDeepStrictEqual(config, selected)) conversation = null
     config = selected
     pause = null
+    held = false
     muted = keepMuted && muted
     connecting = true
     framesSent = 0
@@ -197,6 +225,10 @@ export function createLiveController(options: LiveOptions) {
       steps: Promise.resolve('clear'),
     }
     const signal = active.abort.signal
+    const resumed = conversation
+    const earlier = new Set(resumed ? calls : [])
+
+    calls = new Set(earlier)
 
     stream = active
     const failure = () => fail(startError(sameScope(scope, grant), pause, selected))
@@ -233,7 +265,11 @@ export function createLiveController(options: LiveOptions) {
         pause: (reason) => {
           if (stream === active) suspend(reason)
         },
-        caption: (speaker, text) => stream === active && captions.publish(grant, speaker, text),
+        caption: (speaker, text) => {
+          if (stream !== active) return
+          options.heard?.(speaker, text)
+          captions.publish(grant, speaker, text)
+        },
         connected: () => {
           if (selected.provider === 'gemini_duplex') air()
         },
@@ -250,13 +286,25 @@ export function createLiveController(options: LiveOptions) {
           publish()
         },
         muted: () => muted,
+        previous: conversation?.handle,
+        remember: (handle) => {
+          if (stream !== active) return
+          if (handle === null) earlier.clear()
+          // The first handle may come together with the connection, before the model was told.
+          const acted = active.tools > 0 || (connecting && !!conversation?.acted)
+
+          conversation = handle === null ? null : { handle, acted }
+        },
         tool: async (call) => {
           if (!snapshot?.broadcast.active || !check(active, selected)) return refused('live_paused')
+          if (earlier.has(call.id)) return refused('unconfirmed')
           if (active.tools >= MAX_QUEUED_TOOLS) return refused('busy')
           const before = active.tools ? active.steps : Promise.resolve<Line>('clear')
           const action = (call.input as { action?: unknown } | null)?.action
 
+          calls.add(call.id)
           active.tools++
+          if (conversation) conversation.acted = true
           const step = before.then(async (line): Promise<ToolOutcome> => {
             try {
               if (!snapshot?.broadcast.active || !check(active, selected))
@@ -301,6 +349,7 @@ export function createLiveController(options: LiveOptions) {
       if (stream !== active) return failure()
       // Closing the stream lands the meter, so a tick always belongs to this stream.
       if (selected.provider !== 'gemini_duplex') air()
+      if (stream === active && resumed && conversation?.acted) active.transport?.tell?.(LOOK_AGAIN)
 
       return stream === active ? { ok: true, snapshot: value } : failure()
     } catch (error) {
@@ -314,6 +363,7 @@ export function createLiveController(options: LiveOptions) {
       else if (code.endsWith('_disconnected')) suspend('provider_disconnected')
       else {
         config = null
+        conversation = null
         close()
         publish()
       }
@@ -322,29 +372,63 @@ export function createLiveController(options: LiveOptions) {
     }
   }
 
+  /** Goes on by itself only after this pause, with the config, session and mute it had. */
+  function resume(reason: LivePauseReason) {
+    const grant = options.grant()
+
+    if (
+      pause !== reason ||
+      !config ||
+      isVoiceConnectionConfig(config) ||
+      stream ||
+      !grant ||
+      !sameScope(scope, grant)
+    )
+      return
+    if (options.consent && !options.consent(config)) {
+      pause = 'consent_revoked'
+      conversation = null
+    } else if (meter.reached(config)) pause = 'cost_cap'
+    else if (silent()) pause = 'mic_muted'
+    else return void start(grant, config, true)
+    publish()
+  }
+
   return {
     sync,
-    recheck: () => stream && config && check(stream, config),
-    /** Goes on by itself only after this pause, with the config, session and mute it had. */
-    resume(reason: LivePauseReason) {
-      const grant = options.grant()
-
-      if (
-        pause !== reason ||
-        !config ||
-        isVoiceConnectionConfig(config) ||
-        stream ||
-        !grant ||
-        !sameScope(scope, grant)
-      )
-        return
-      if (options.consent && !options.consent(config)) pause = 'consent_revoked'
-      else if (meter.reached(config)) pause = 'cost_cap'
-      else return void start(grant, config, true)
+    recheck: () => {
+      if (stream && config) check(stream, config)
+      else if (config && options.consent?.(config) === false) conversation = null
+    },
+    resume,
+    /**
+     * The session's pause is what holds Live now, unless Live had stopped for a reason of its own
+     * and only took the session with it. A saved Voice connection asks for a click.
+     */
+    hold(took: boolean) {
+      if (!pause || !config || isVoiceConnectionConfig(config) || held) return
+      if (!took && pause !== 'user_interrupted') return
+      held = true
       publish()
+    },
+    /** The session goes on: so does Live, if that pause is what held it. */
+    release() {
+      if (!held || !pause) return
+      held = false
+      resume(pause)
     },
     suspend,
     interrupt,
+    /** Says something to the model on the air. False when Live is off, or cannot act. */
+    tell(text: string) {
+      return (
+        !!stream &&
+        !connecting &&
+        !!config &&
+        check(stream, config) &&
+        stream.transport?.tell?.(text) === true
+      )
+    },
     snapshot: () => snapshot,
     subscribe(listener: (snapshot: LiveSnapshot) => void) {
       listeners.add(listener)
@@ -402,6 +486,8 @@ export function createLiveController(options: LiveOptions) {
       if (command.type === 'stopLive') {
         config = null
         pause = null
+        conversation = null
+        held = false
         close()
       } else if (command.type === 'bargeIn') await interrupt()
       else if (
@@ -441,6 +527,7 @@ export function createLiveController(options: LiveOptions) {
       scope = null
       snapshot = null
       config = null
+      conversation = null
       listeners.clear()
       captions.clear()
     },

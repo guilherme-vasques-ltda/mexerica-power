@@ -17,7 +17,13 @@ export function makeLiveSnapshot(
   scope: Scope,
   revision: number,
   config: LiveConfig | null,
-  flags: { connecting: boolean; muted: boolean; speaking: boolean; pause: LivePauseReason | null },
+  flags: {
+    connecting: boolean
+    muted: boolean
+    speaking: boolean
+    pause: LivePauseReason | null
+    comesBack?: boolean
+  },
   metrics: {
     framesSent: number
     lastBargeInMs: number
@@ -26,18 +32,21 @@ export function makeLiveSnapshot(
     capMicroUsd?: number
   },
 ): LiveSnapshot {
-  const { connecting, muted, speaking, pause } = flags
+  const { connecting, muted, speaking, pause, comesBack = false } = flags
   const off = { active: false, speaking: false, micLive: false, screenLive: false }
   const provider = config?.provider ?? null
+  const mic = config?.voiceEnabled === true && !muted
+  const video = config?.videoEnabled === true
+  const back = comesBack && (mic && video ? 'both' : mic ? 'mic' : video && 'screen')
   const listening = {
     active: true,
-    micLive: config?.voiceEnabled === true && !muted,
-    screenLive: config?.videoEnabled === true,
+    micLive: mic,
+    screenLive: video,
   }
   const broadcast = !config
     ? { ...off, state: 'live_off', pausedReason: null }
     : pause
-      ? { ...off, state: 'live_paused', pausedReason: pause }
+      ? { ...off, state: 'live_paused', pausedReason: pause, ...(back && { comesBack: back }) }
       : connecting
         ? { ...off, state: 'live_connecting', pausedReason: null }
         : {

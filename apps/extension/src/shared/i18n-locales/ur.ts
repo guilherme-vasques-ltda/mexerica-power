@@ -200,4 +200,23 @@ export const UR: Record<MessageKey, string> = {
   aboutLinkArtLicense: 'آرٹ لائسنس',
   aboutLinkDesktopDownload: 'Mac، Windows اور Linux کے لیے ایپ',
   aboutLinkIosBeta: 'iPhone اور iPad بیٹا',
+  compactRunning: 'گفتگو مختصر ہو رہی ہے…',
+  compactDone: 'گفتگو مختصر ہو گئی۔ آپ کے پیغامات نہیں بدلے۔',
+  compactRenewed:
+    'AI نے حالیہ پیغامات کے ساتھ نیا سیشن شروع کیا۔ پرانی تفصیلات اس کی یادداشت سے نکل گئیں۔',
+  compactNothing: 'ابھی مختصر کرنے کے لیے کچھ نہیں ہے۔',
+  compactBusy: 'AI مصروف ہے یا آپ کا انتظار کر رہا ہے۔ اس کے ختم ہونے پر دوبارہ کوشش کریں۔',
+  compactOffline: 'AI آف لائن ہے۔ اس کی واپسی پر دوبارہ کوشش کریں۔',
+  compactUnconfirmed: 'AI نے مختصر کرنے کی تصدیق نہیں کی۔',
+  compactFailed: 'گفتگو مختصر نہیں ہو سکی۔ دوبارہ کوشش کریں۔',
+  compactNoAi: 'اس چیٹ میں کوئی AI جواب نہیں دیتا۔',
+  compactNotOwner: 'صرف مالک اس گفتگو کو مختصر کر سکتا ہے۔',
+  compactOldServer: 'گفتگو مختصر کرنے کے لیے سرور اپ ڈیٹ کریں۔',
+  compactAlone: '/compact اکیلا بھیجیں، متن یا فائلوں کے بغیر۔',
+  compactConnection: 'اپنا کنکشن چیک کریں اور دوبارہ کوشش کریں۔',
+  compactConfirmTitle: 'AI کا نیا سیشن شروع کریں؟',
+  compactConfirmBody:
+    'Mexerica کو اس AI کو مختصر کرنے کا طریقہ نہیں ملا۔ نیا سیشن اس کا سیاق صرف حالیہ پیغامات کے ساتھ دوبارہ شروع کرتا ہے۔ آپ کے پیغامات چیٹ میں رہتے ہیں، لیکن AI پرانی تفصیلات کھو دیتا ہے، اور اسے واپس نہیں کیا جا سکتا۔',
+  compactConfirm: 'نیا سیشن شروع کریں',
+  compactUnchanged: 'کچھ نہیں بدلا۔ گفتگو مختصر نہیں کی گئی۔',
 }

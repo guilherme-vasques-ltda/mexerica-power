@@ -224,14 +224,12 @@ async function removeOtherTrees(teamId: string | null | undefined, keep: string)
 
 export async function syncSharedSkills(teamId?: string | null): Promise<void> {
   if (isSkillsStoreConfigured()) {
-    try {
-      await syncScope('global')
-      if (teamId) {
-        await syncScope(`teams/${teamId}`)
-      }
-    } catch {
-      // Fall through to last-cached revision or builtin skills when sync is transiently unavailable.
-    }
+    // A scope whose sync fails serves its last-cached revision, or builtin skills. Settled, not
+    // Promise.all: a failure must not let the caller read the other scope while it is being written.
+    await Promise.allSettled([
+      syncScope('global'),
+      ...(teamId ? [syncScope(`teams/${teamId}`)] : []),
+    ])
   }
 }
 

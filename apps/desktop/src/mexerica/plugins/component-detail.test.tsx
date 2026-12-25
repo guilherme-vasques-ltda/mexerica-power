@@ -80,6 +80,47 @@ test('uninstalling asks first, and only the confirmation removes it', async () =
   assert.deepEqual(actions, ['uninstall'])
 })
 
+test('wacli shows the command the person runs, and its removal says what stays', async () => {
+  const program = '/home/ana/.mexerica/wacli/bin/wacli'
+  const status: ComponentStatus = { id: 'wacli', installed: '0.30.2', program }
+  const view = await render(createElement(ComponentDetail, { status, onAction: () => {} }))
+
+  assert.equal(view.querySelector('code')?.textContent, `"${program}" auth`)
+  assert.match(view.textContent ?? '', /a Bot that runs on this computer can read your messages/u)
+  assert.ok(buttons(view).includes('Copy'))
+  const uninstall = [...view.querySelectorAll('button')].find((b) => b.textContent === 'Uninstall')
+
+  await act(() => (uninstall as unknown as HTMLButtonElement).click())
+  assert.match(view.textContent ?? '', /session and messages stay/u)
+})
+
+test('on Windows the wacli command runs in PowerShell, and before installing there is none', async () => {
+  const program = 'C:\\Users\\Ana Lima\\.mexerica\\wacli\\bin\\wacli.exe'
+  const installed = await render(
+    createElement(ComponentDetail, {
+      status: { id: 'wacli', installed: '0.30.2', program },
+      onAction: () => {},
+    }),
+  )
+  const available = await render(
+    createElement(ComponentDetail, { status: { id: 'wacli' }, onAction: () => {} }),
+  )
+
+  assert.equal(installed.querySelector('code')?.textContent, `& "${program}" auth`)
+  assert.equal(available.querySelector('code'), null)
+  assert.match(available.textContent ?? '', /a Bot that runs on this computer/u)
+  assert.deepEqual(buttons(available), ['Install'])
+})
+
+test('another file in the way is named by its path, with no command to run it', async () => {
+  const program = '/home/ana/.mexerica/wacli/bin/wacli'
+  const status: ComponentStatus = { id: 'wacli', program, problem: 'foreign' }
+  const view = await render(createElement(ComponentDetail, { status, onAction: () => {} }))
+
+  assert.match(view.textContent ?? '', new RegExp(`already at ${program}\\. .*Move it`, 'u'))
+  assert.equal(view.querySelector('code'), null)
+})
+
 test('a component busy shows what it is doing and no actions', async () => {
   const status: ComponentStatus = { id: 'whatsapp-bridge', installed: '0.1.0', busy: 'update' }
   const view = await render(createElement(ComponentDetail, { status, onAction: () => {} }))

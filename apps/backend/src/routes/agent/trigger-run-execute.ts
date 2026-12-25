@@ -15,6 +15,7 @@ import { AppError } from '@/lib/errors'
 import { logError } from '@/lib/observability'
 import { classifyTurn } from '@/lib/push/turn-outcome'
 import { getSlackAgentThreadBySessionId } from '@/lib/slack/agent-bot'
+import { compactionTurnKey } from '@/mexerica/auto-compaction/active-turn'
 import { runRestrictedTopicAnswer } from '@/mexerica/bot-topics/restricted-answer'
 import { publicSearchUnavailable } from '@/mexerica/engine/public-search-policy'
 import { IDLE_COMPACTION_SOURCE } from '@/mexerica/idle-compaction/policy'
@@ -76,10 +77,10 @@ export async function executeAgentForTrigger(params: TriggerRunParams): Promise<
     HUMAN_SENDER_SOURCES.has(source) ||
     (source === 'agent.resource' && userId !== conversationOwnerUserId)
   const locale = params.locale ?? 'en-US'
-  const requestId = randomUUID()
-  const streamId = randomUUID()
   // Callers hold the session's run claim before an existing conversation runs.
   const compact = source === IDLE_COMPACTION_SOURCE
+  const requestId = compact ? compactionTurnKey() : randomUUID()
+  const streamId = randomUUID()
   const topicQuestion = Boolean(params.botTopicQuestionIds?.length)
   const stored = await getConversationBySessionId(sessionId)
   const publicSearch = !topicQuestion && isHeadlessPublicSearch(messages, stored, compact)
@@ -276,6 +277,7 @@ export async function executeAgentForTrigger(params: TriggerRunParams): Promise<
       ...triggerTurnLimits(params.triggerTimeoutSeconds, HEADLESS_TURN_DEADLINE_MS),
       turnSource: source,
       compactionTarget: params.compactionTarget,
+      onManualCompaction: params.onManualCompaction,
       ...(params.trigger?.kind ? { triggerKind: params.trigger.kind } : {}),
       observeRepeatedFailures: observeRepeatedFailures(source, params),
       // Only bridges whose actor is the verified human sender act as that sender;
@@ -364,7 +366,7 @@ export async function executeAgentForTrigger(params: TriggerRunParams): Promise<
     chatSpan.end()
     if (!activeRun.done) {
       if (!activeRun.abortController.signal.aborted) {
-        if (failed) appendAgentRunError(activeRun, err)
+        if (failed && !params.onManualCompaction) appendAgentRunError(activeRun, err)
         appendAgentRunDone(activeRun)
       }
       finishAgentRun(activeRun)

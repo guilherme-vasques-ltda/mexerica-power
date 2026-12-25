@@ -55,10 +55,24 @@ export type LiveView = {
   /** What the microphone button would do now, or null when there is nothing to mute. */
   micButton: 'mute' | 'unmute' | null
   canInterrupt: boolean
-  pause: { reason: LivePauseReason; title: string; line: string; actions: LiveAction[] } | null
+  pause: {
+    reason: LivePauseReason
+    title: string
+    line: string
+    actions: LiveAction[]
+    /** What the session going on puts back on the air. */
+    comesBack: 'mic' | 'screen' | 'both' | null
+  } | null
   /** Time on the air and the estimated spend of the session, while something is on the air. */
   meter: { line: string; near: boolean } | null
 }
+
+/** What the session going on puts back on the air, and how to keep it off. */
+export const COMES_BACK = {
+  both: 'The microphone and the screen come back together with Skyberga. End Live to keep them off.',
+  mic: 'The microphone comes back together with Skyberga. End Live to keep it off.',
+  screen: 'The screen comes back together with Skyberga. End Live to keep it off.',
+} as const
 
 const PAUSE_ECHOES = new Set<string>(Object.values(LIVE_PAUSE_ERRORS))
 
@@ -206,6 +220,7 @@ export function liveView(snapshot: LiveSnapshot | null, unknown: boolean, say: S
               { provider, cap, spent },
             ),
             actions: copy.actions,
+            comesBack: broadcast.comesBack ?? null,
           }
         : null,
   }

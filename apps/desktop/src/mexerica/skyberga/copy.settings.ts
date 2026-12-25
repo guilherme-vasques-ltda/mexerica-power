@@ -27,7 +27,6 @@ export const SETTINGS_PT_BR = {
   'Bring focus to Skyberga': 'Trazer o foco para o Skyberga',
   'Puts the keyboard in the panel: on the approval card, if there is one.':
     'Põe o teclado no painel: no cartão de aprovação, se houver um.',
-  'Stop everything': 'Parar tudo',
   'Esc twice, from any app. This one is fixed.': 'Esc duas vezes, de qualquer app. Este é fixo.',
   'Combinations with Control + Option are not accepted: they belong to VoiceOver.':
     'Combinações com Control + Option não são aceitas: elas pertencem ao VoiceOver.',

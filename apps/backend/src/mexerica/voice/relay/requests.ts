@@ -75,13 +75,18 @@ export const operatorInstructions = (language: string, who: string[] = []) =>
  * Gemini's prompt for a call the person let reach their Bot: the Bot's voice, with two functions
  * that hand a request to the server. It never ends the call.
  */
-export const geminiOperatorInstructions = (language: string, who: string[] = []) =>
+export const geminiOperatorInstructions = (language: string, who: string[] = [], places = false) =>
   [
     ...operatorLines(
       language,
       who,
       'For every question or request that needs the conversation, earlier messages, what the Bot knows, files, tools or any action, and every answer the person gives to something the Bot asked, call ask_bot once, when the person has finished saying it. Call bot_status only when asked whether the Bot is working.',
     ),
+    ...(places
+      ? [
+          'When they ask for something to be done every time they arrive at or leave a place, call place_automation instead of ask_bot.',
+        ]
+      : []),
     'The person ends the call in the app; you cannot end it.',
   ].join('\n')
 
@@ -145,6 +150,8 @@ export function callRequest(
     language: callLanguage(fields.language),
     silenceSeconds: silenceOf(fields.silenceSeconds, silence),
     ...(fields.cards === true ? { cards: true as const } : {}),
+    // Only the car's screen opens a call with `cards`: an app before `car` is known by it.
+    ...(fields.car === true || fields.cards === true ? { car: true as const } : {}),
   }
 }
 
@@ -159,6 +166,7 @@ export const openedCall = (ticket: CallTicket, maxCallSeconds: number) => ({
   audio: RELAY_AUDIO,
   limits: { maxCallSeconds, silenceSeconds: ticket.silenceSeconds },
   ...(ticket.cards && reachesChat(ticket) ? { cards: 1 } : {}),
+  ...(ticket.places && reachesChat(ticket) ? { places: 1 } : {}),
 })
 
 /** How a provider that would not open ends the call, after settling a key left in doubt. */

@@ -1,7 +1,8 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 320] -- The Skyberga wiring stays in one place. */
+/* eslint max-lines: ["error", 330] -- The Skyberga wiring stays in one place. */
 import { join } from 'node:path'
 import { app, clipboard } from 'electron'
+import { call } from '../../../atlas/client.ts'
 import { keychainFor } from '../../../auth/token-store.ts'
 import { browsersAllowedHere } from '../../../mexerica/cua-policy.ts'
 import { captureHeld } from '../../../mexerica/vault-totp/capture-guard.ts'
@@ -21,6 +22,7 @@ import { ordinaryPage } from './browser-page.ts'
 import { createAxResolver } from './ax-resolver.ts'
 import { createDecisionClient } from './decision-client.ts'
 import { desktopDriver } from './driver.ts'
+import { desktopSurfaces } from './surface-look.ts'
 import { skybergaEnabled } from './entry.ts'
 import { createLiveInput } from '../../skyberga/live/live-input.ts'
 import { setLiveOffer } from '../../skyberga/live/live-offer.ts'
@@ -29,12 +31,15 @@ import { createOverlayHost } from './overlay-host.ts'
 import { preferences } from './preferences.ts'
 import { createSkybergaRuntime } from './runtime.ts'
 import { hasExecutionGrant, isExecutionMode } from '../../../../../../packages/skyberga/src/v1.3.ts'
-import { createCaptureAdapter } from './capture-adapter.ts'
+import { createChromeHold } from './chrome-hold.ts'
+import { createCaptureAdapter, createLiveCapture } from './capture-adapter.ts'
 import { createCropDelivery } from './crop-delivery.ts'
 import { createSingleCapture } from './point-capture.ts'
 import { sameGrant, sameSurface } from './safety-gate.ts'
 import { createBotInk } from './bot-ink.ts'
 import { cloudRequest, matches } from './session-link.ts'
+import { createHold } from './hold.ts'
+import { createWork } from './work.ts'
 import { skybergaProviderKeychain } from './settings-ipc.ts'
 import { desktopFeatures } from '../../../../../../packages/skyberga/src/release.ts'
 import { ownDecision, scopedDecisionKeychain } from './byok-settings.ts'
@@ -47,6 +52,8 @@ export type PanelState = {
   source: BrowserWindow | null
   binding: Binding | null
   hud?: ReturnType<typeof createSkybergaHudWindow>
+  /** Tells the page that the bar moved: it draws around the camera only at the top. */
+  barMoved?: () => void
   measured: boolean
 }
 export const appUrl = () =>
@@ -137,15 +144,18 @@ export function createDesktopSession(state: PanelState) {
 
   const available = (b: Binding) =>
     cloudAvailability({ connected, request: () => cloudRequest(b, true), offer: setLiveOffer })
-  const capture: ReturnType<typeof createCaptureAdapter> = createCaptureAdapter({
+  const captureOptions = {
     executable: join(root, 'skyberga-capture'),
-    surface: () => driver.surface(),
     protectedApps: () => values().userApps.map(({ bundleId }) => bundleId),
     excludedWindows: () => {
       const hud = state.hud?.captureExclusion()
 
       return hud ? [...exclusions, hud] : exclusions
     },
+  }
+  const capture: ReturnType<typeof createCaptureAdapter> = createCaptureAdapter({
+    ...captureOptions,
+    surface: () => driver.surface(),
   })
   const executor = join(root, 'skyberga-executor')
   const driver = desktopDriver(guardPath, driverConfig, current, () => live, executor)
@@ -178,11 +188,18 @@ export function createDesktopSession(state: PanelState) {
       return { teamId: b.teamId, frame }
     },
   })
+  const surfaces = desktopSurfaces(
+    driver,
+    access,
+    () => isExecutionMode(live?.mode),
+    (id) => exclusions.includes(id) || state.hud?.captureExclusion() === id,
+  )
   const runner = createActionRunner({
     current,
     admit: (intent) => runtime.checkAction(intent),
+    review: (intent, signal) => runtime.reviewAction(intent, signal),
     snapshot: driver.snapshot,
-    front: () => sightSurface(),
+    front: surfaces.sightSurface,
     resolver: createAxResolver(decide),
     browser: driver.browser,
     prepareBrowserAction: driver.prepareBrowserAction,
@@ -191,13 +208,6 @@ export function createDesktopSession(state: PanelState) {
     describeSensitiveAction,
   })
   const { sink: liveInput, attach } = createLiveInput()
-  // Seeing needs only the screen switch; acting in Act or Background also needs the apps one.
-  const sightSurface = (target?: Parameters<typeof driver.surface>[0]) => {
-    const sample = access('screen') ? driver.surface(target) : null
-    const excluded = [...exclusions, state.hud?.captureExclusion()]
-
-    return sample && !excluded.includes(sample.windowId) ? sample : null
-  }
   const runtime: ReturnType<typeof createSkybergaRuntime> = createSkybergaRuntime({
     enabled: () =>
       !captureHeld() && skybergaEnabled() && !state.closed && (!state.binding || values().enabled),
@@ -215,9 +225,7 @@ export function createDesktopSession(state: PanelState) {
     prepareQuickInput: (input, target, signal) => driver.prepareQuickInput(input, target, signal),
     ...runner,
     show: overlay.show,
-    surface: (target) =>
-      isExecutionMode(live?.mode) && !access('apps') ? null : sightSurface(target),
-    sightSurface,
+    ...surfaces,
     browserAllowed: (browser, grant, windowId) => driver.browser.allows(browser, grant, windowId),
     browserPage: (surface) =>
       driver.browser.runs(surface.appPid)
@@ -259,6 +267,10 @@ export function createDesktopSession(state: PanelState) {
     startMode: () => (values().allowAct ? 'act' : 'show'),
   })
   const { controller } = runtime
+  const work = createWork(controller)
+  const chrome = createChromeHold(call, controller)
+
+  work.onHalt(chrome)
   const inkEnabled = (grant: SkybergaGrant) =>
     grant.mode !== 'background' && current(grant) && effectiveQuickSettings(values()).ink
   const ink = createBotInk({
@@ -285,6 +297,9 @@ export function createDesktopSession(state: PanelState) {
     runtime,
     crops,
     controller,
+    work,
+    hold: createHold(controller, work),
+    chrome,
     driver,
     overlay,
     current,
@@ -293,7 +308,8 @@ export function createDesktopSession(state: PanelState) {
     stop: () => void controller.shutdown(),
     dir,
     root,
-    capture,
+    liveCapture: createLiveCapture({ ...captureOptions, look: driver.look }),
+    visible: surfaces.visible,
     liveInput,
     screenAllowed: () => access('screen'),
     appsAllowed: () => access('apps'),

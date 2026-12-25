@@ -12,12 +12,19 @@ export type Ask = {
   /** All it will run with, from the server's own record of it. */
   fields?: Field[]
   choices?: string[]
+  /** A question or a form whose answer is an approval, though it takes more than a yes or no. */
+  approval?: true
+  /** What the person asked for in this call, read back to them: no Bot's approval, so their yes counts in the car too. */
+  own?: true
   /** For the screen because the call cannot read it whole. */
   unread?: true
 }
 
-/** `yes` or `no` when the words are one, and the words themselves. */
-export type Said = { verdict: 'yes' | 'no' | 'other'; words: string }
+/**
+ * `yes` or `no` when the words are one, and the words themselves. `refused` is a no to the whole ask,
+ * never to one field of it.
+ */
+export type Said = { verdict: 'yes' | 'no' | 'other'; words: string; refused?: true }
 export type Outcome = 'taken' | 'unclear' | 'changed'
 
 export type Reply = (said: Said) => Promise<boolean | 'unclear'>

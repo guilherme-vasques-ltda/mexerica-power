@@ -1,5 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { createLiveKeychainBridge, createSkybergaLiveBridge } from './skyberga-live.ts'
+import { STEP_RESULT_IPC, isStepResult } from '../../shared/mexerica/skyberga-result.ts'
+import type { StepResult } from '../../shared/mexerica/skyberga-result.ts'
 import { isEngineStatus } from '../../../../packages/skyberga/src/engine-status.ts'
 import {
   SKYBERGA_IPC,
@@ -17,9 +19,11 @@ import {
 import type { JevKeySource } from '../../../../packages/skyberga/src/v1.3.ts'
 import {
   AVAILABILITY_IPC,
+  BAR_IPC,
   HOST_IPC,
   INK_STATE_IPC,
   isAvailability,
+  isBarUpdate,
   isHostEvent,
   isInkUpdate,
   isPanelRequest,
@@ -40,6 +44,7 @@ import {
 } from '../main/mexerica/skyberga/settings-wire.ts'
 import type { SkybergaSettingsBridge } from '../main/mexerica/skyberga/settings-wire.ts'
 
+import type { BarUpdate } from '../../../../packages/skyberga/src/bar.ts'
 import type { SkybergaBridge, SkybergaPointBridge } from '../../../../packages/skyberga/src/v1.3.ts'
 import type {
   Availability,
@@ -243,12 +248,20 @@ export function createSkybergaPreloadApi(ipc: RendererIpc, isMainFrame: boolean)
         return isQuickRunError(result) ? result : null
       },
       onRequest: (listener: (event: HostEvent) => void) => listen(isHostEvent, listener),
+      onStepResult: (listener: (result: StepResult | null) => void) =>
+        listen(isStepResult, listener, STEP_RESULT_IPC),
       voice(sessionId: string, value: VoiceUpdate) {
         if (typeof sessionId === 'string' && isVoiceUpdate(value))
           void ipc.invoke(HOST_IPC, value, sessionId).catch(() => {})
       },
       onVoice: (listener: (value: PanelVoiceUpdate) => void) =>
         listen(isPanelVoiceUpdate, listener),
+      async bar(): Promise<BarUpdate | null> {
+        const value = await ipc.invoke(HOST_IPC, { type: 'barState' }).catch(() => null)
+
+        return isBarUpdate(value) ? value : null
+      },
+      onBar: (listener: (value: BarUpdate) => void) => listen(isBarUpdate, listener, BAR_IPC),
       onInk: (listener: (value: InkUpdate) => void) => listen(isInkUpdate, listener, INK_STATE_IPC),
     },
     session,

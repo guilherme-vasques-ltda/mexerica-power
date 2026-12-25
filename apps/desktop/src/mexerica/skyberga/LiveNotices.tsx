@@ -4,6 +4,7 @@ import { AudioLines, Hand, Settings, TriangleAlert } from 'lucide-react'
 import { Button } from '../../components/ui/button'
 
 import { sky } from './copy.ts'
+import { COMES_BACK } from './live-view.ts'
 
 import type { SkyKey } from './copy.ts'
 import type { LiveAction } from './live-view.ts'
@@ -73,7 +74,7 @@ const Row = ({ children }: { children: ReactNode }) => (
 
 /**
  * A pause of Live, with main's own reason. Microphone and screen are paused, and that is said
- * every time. Live comes back only by a click here: nothing resumes on its own.
+ * every time. It also says what brings Live back: a click here, or the session going on.
  */
 export function LivePaused({ live }: { live: HudLive }) {
   const { pause, origin } = live.view
@@ -103,7 +104,9 @@ export function LivePaused({ live }: { live: HudLive }) {
           {sky(
             pause.reason === 'screen_permission'
               ? 'Live comes back on its own once you allow it.'
-              : 'Live does not come back on its own.',
+              : pause.comesBack
+                ? COMES_BACK[pause.comesBack]
+                : 'Live does not come back on its own.',
           )}
         </p>
         {changed && (
@@ -145,7 +148,7 @@ export function LiveUnknown({ live }: { live: HudLive }) {
           'I do not know whether the microphone and the screen are being sent. Stop to be sure.',
         )}
       </p>
-      <p>{sky('Stop, or Esc twice, ends everything.')}</p>
+      <p>{sky('Esc twice pauses. Stop ends it.')}</p>
       <Row>
         <Button size="sm" variant="secondary" disabled={!live.canEnd} onClick={live.onEnd}>
           {sky('Stop Live')}
@@ -248,7 +251,7 @@ export function LiveQuestion({ live }: { live: HudLive }) {
       <Title>{title}</Title>
       <p data-live-question>{live.question}</p>
       <p>{sky('Protected apps and password fields pause everything.')}</p>
-      <p>{sky('Stop, or Esc twice, ends everything.')}</p>
+      <p>{sky('Esc twice pauses. Stop ends it.')}</p>
       <Row>
         <Button size="sm" disabled={live.busy} onClick={() => live.onAnswer(true)}>
           {sky(voiceConnectionQuestion ? 'Start call' : 'Turn Live on')}

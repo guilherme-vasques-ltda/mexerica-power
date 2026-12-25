@@ -56,7 +56,7 @@ export type QuickVoiceDeps = {
   onWake?: () => void
   /** The wake word was said alone, and no request came. */
   onMissed?: () => void
-  /** Only the beginning of a request that went on for too long: nothing acts on it. */
+  /** Only part of a request, cut or never heard to the end: nothing acts on it. */
   onCut?: (text: string) => void
   onTelemetry?: (event: QuickVoiceTelemetry) => void
   locale?: () => string
@@ -69,7 +69,6 @@ export function createQuickVoiceController(deps: QuickVoiceDeps) {
   let micOwner: MicOwner = 'none'
   let active = false
   const wake = createWakeWordGate({
-    wakeWord: deps.flags().wakeWord,
     now: deps.now,
     onMissed: () => deps.onMissed?.(),
   })

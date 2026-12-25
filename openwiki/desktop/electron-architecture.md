@@ -195,7 +195,7 @@ flowchart LR
   the network directly for backend data. Its conventions (Base UI, toasts,
   TanStack Query, i18n) are covered in [agent chat UI](agent-chat-ui.md).
   The attachment and offline-draft bridge is also restricted to the app main frame.
-  File progress events carry no presigned destination. Local draft commands are bound
+  Local draft commands are bound
   to the signed-in hub and account, and refuse persistence when operating-system
   encryption is unavailable.
 
@@ -329,8 +329,8 @@ file unless replaced. Saving a local copy requires the person's confirmation.
 
 ## Voice call consent
 
-Desktop groups voice settings into five blocks, and the deployment passes the
-new voice settings version through the recipe.
+The deployment passes the voice settings version (`MEXERICA_VOICE_SETTINGS_V2`)
+through the recipe.
 
 Desktop treats the provider's terms separately from allowing a Gemini call
 to reach the Bot. It waits for a choice only when the server advertises a
@@ -355,14 +355,13 @@ The main process checks the originating window and team before dispatch.
 
 The storage preview in `test-fixtures/projects/dados.tsx` is separate from
 the shipped settings UI. It uses local SQLite records and filters a snapshot
-by source, record, Bot or dataset. Storage totals count shared files once,
-include sidecars and do not add reusable database pages a second time.
+by source, record, Bot or dataset.
 
 Cleanup requires a current preview and one-use human confirmation. The
 store rechecks permissions and data under an exclusive transaction. An edit
 can invalidate the preview even if the row count is unchanged. A revoked
 permission rolls the transaction back. Removing a file requires separate
-confirmation. Signing out invalidates access without deleting the records.
+confirmation.
 
 ## Local port and resource diagnostics
 
@@ -394,7 +393,7 @@ opting in again. An older client may mark an upload for discard. See
   this computer and nobody has touched it for a while, unless the owner turned it
   off.
 - `teardownOnQuit` runs at `will-quit` (a window can still cancel a quit after
-  `before-quit`): it cancels pending OAuth installs, stops port-forwards, closes
+  `before-quit`): it cancels pending integration installs, stops port-forwards, closes
   SSH, local and runtime terminals and runtime desktops, closes pod exec sessions
   (waiting briefly so privileged node-shell pods are deleted), flushes analytics
   and stops the local runtime.

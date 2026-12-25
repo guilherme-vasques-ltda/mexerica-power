@@ -45,3 +45,20 @@ export function titledByItsText(call: object): boolean {
 export function mcpToolTitle(call: object, title: string): string | undefined {
   return title.startsWith('mcp__') && !titledByItsText(call) ? title : undefined
 }
+
+/**
+ * The call's tool. `stated`: the runtime itself gave this MCP tool's name, so it was not read from
+ * a title the agent can write.
+ */
+export function toolIdentity(
+  mcpToolId: string | undefined,
+  toolName: unknown,
+): { tool?: string; stated?: true } {
+  const native = typeof toolName === 'string' ? toolName : undefined
+  // A Bash card title is its command, which can look like an MCP tool name.
+  const tool = native === 'Bash' ? native : (mcpToolId ?? native)
+
+  if (!tool) return {}
+
+  return mcpToolId && mcpToolId === native ? { tool, stated: true } : { tool }
+}

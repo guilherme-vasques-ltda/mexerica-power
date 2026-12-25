@@ -32,6 +32,26 @@ export function windowTrace(
   return hash.digest('hex')
 }
 
+export const savesWith = (keys: string) => /^cmd\+s$/i.test(keys.trim())
+
+/**
+ * Whether the title lost the mark an app puts on a document with changes not saved, such as
+ * "Note — Edited" or "*Note". It is the only sign of a save that a window shows: any other change
+ * after the key, like a dialog asking for a name, is not one.
+ */
+export function showsSaved(before: string, after: string): boolean {
+  const name = after.trim()
+  const was = before.trim()
+
+  if (!name || was === name) return false
+  if (was.endsWith(name)) return /^[*•●]\s*$/u.test(was.slice(0, -name.length))
+
+  return (
+    was.startsWith(name) &&
+    /^(?:\s*[*•●]|\s+[-–—]\s+(?:edited|editado|modificado))$/iu.test(was.slice(name.length))
+  )
+}
+
 export const pauseFor = (ms: number, signal: AbortSignal) =>
   new Promise<void>((resolve) => {
     const done = () => {

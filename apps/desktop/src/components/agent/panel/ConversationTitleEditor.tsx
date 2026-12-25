@@ -1,22 +1,19 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { Loader2, Pencil } from 'lucide-react'
-import { Suspense, lazy, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
 import { api } from '../../../api'
 import { t } from '../../../i18n'
 import { useAgentAvatarPick } from '../../../lib/agentAvatarChoices'
 import { announceChatTitle } from '../../../lib/chatTitleEvents'
 import { sessionShortcutCombo } from '../../../lib/sessionShortcuts'
+import { openBotEditor } from '../../../mexerica/bot-settings/openBotEditor'
 import { listedConversation } from '../../channels/channelShared'
 import { Modal } from '../../Modal'
 import { Button } from '../../ui/button'
 import { ShortcutLabel } from '../../ui/shortcut-hint'
 import { toast } from '../../ui/toast'
 import { Tooltip } from '../../ui/tooltip'
-
-const EditBotDialog = lazy(() =>
-  import('../EditBotDialog').then((m) => ({ default: m.EditBotDialog })),
-)
 
 const LABELS = {
   task: {
@@ -114,15 +111,23 @@ export function RenameConversationDialog(props: {
 }) {
   const renamed = useRenamed(props.teamId, props.sessionId)
 
-  if (renamed === 'bot') {
-    return (
-      <Suspense fallback={null}>
-        <EditBotDialog {...props} />
-      </Suspense>
-    )
-  }
+  if (renamed === 'bot') return <OpenBotEditor {...props} />
 
   return <RenameDialog {...props} renamed={renamed} />
+}
+
+/** A Bot is renamed in its editor, so asking to rename one goes there and nothing stays open here. */
+function OpenBotEditor({ sessionId, onClose }: { sessionId: string; onClose: () => void }) {
+  const asked = useRef(false)
+
+  useEffect(() => {
+    if (asked.current) return
+    asked.current = true
+    openBotEditor(sessionId)
+    onClose()
+  }, [sessionId, onClose])
+
+  return null
 }
 
 function RenameDialog({

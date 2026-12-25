@@ -28,6 +28,8 @@ export type TeamMcpServer = {
   /** Sent on later requests to this server; values are never returned by the API. */
   headers: { name: string; value: EncryptedSecret }[]
   mexericaQueryRevision?: string
+  /** Marks an edit made at Mintlify's address, so an earlier Bot permission does not carry over. */
+  mexericaMintlifyRevision?: string
   createdBy: string
   createdAt: Date
   updatedAt: Date

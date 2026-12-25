@@ -79,6 +79,8 @@ test('main bootstrap binds one authenticated pane, opens a private passive HUD o
   const stub = (id: string, namedExports: Record<string, unknown>) =>
     mock.module(id, { namedExports })
 
+  const screens = new EventEmitter()
+
   stub('electron', {
     protocol,
     net: {},
@@ -86,7 +88,7 @@ test('main bootstrap binds one authenticated pane, opens a private passive HUD o
     ipcMain,
     dialog: {},
     clipboard: {},
-    screen: {},
+    screen: screens,
     powerMonitor: { on: () => {}, off: () => {} },
     systemPreferences: { getMediaAccessStatus: () => 'granted' },
     globalShortcut: {
@@ -121,6 +123,16 @@ test('main bootstrap binds one authenticated pane, opens a private passive HUD o
         signal: new AbortController().signal,
       }),
       subscribe: () => () => {},
+    },
+  })
+  const chrome: { conversationId: string; state: string }[] = []
+
+  stub('../atlas/client.ts', {
+    call: async (_method: string, _route: string, body: (typeof chrome)[number]) => {
+      await new Promise((resolve) => setTimeout(resolve, 20))
+      chrome.push(body)
+
+      return { stopped: true }
     },
   })
   stub('../auth/token-store.ts', {
@@ -173,6 +185,8 @@ test('main bootstrap binds one authenticated pane, opens a private passive HUD o
   stub('./mexerica/skyberga/driver.ts', {
     desktopDriver: () => ({
       surface: () => surface,
+      glance: () => surface,
+      look: async () => surface,
       metadata: () => ({
         ...surface,
         windowFrame: { x: 0, y: 0, width: 400, height: 200 },
@@ -229,9 +243,13 @@ test('main bootstrap binds one authenticated pane, opens a private passive HUD o
 
   stub('./mexerica/skyberga/hud-window.ts', {
     HUD_URL,
-    createSkybergaHudWindow: (_: unknown, options: { document: string }) => {
+    createSkybergaHudWindow: (
+      _: unknown,
+      options: { document: string; onUnavailable: (win: typeof panel) => void },
+    ) => {
       assert.equal(options.document, HUD_URL)
       panels++
+      options.onUnavailable(panel)
 
       return {
         win: panel,
@@ -581,7 +599,13 @@ test('main bootstrap binds one authenticated pane, opens a private passive HUD o
     await app.dispose()
     await app.dispose()
   }
+  assert.deepEqual(
+    chrome.map(({ conversationId, state }) => [conversationId, state]),
+    Array.from({ length: 3 }, () => ['chat', 'ended']),
+    'closing the app waits for the server to hear that the last session ended',
+  )
   assert.equal(handlers.size + protocols.size, 0)
+  assert.deepEqual(screens.eventNames(), [])
   assert.equal(entry.skybergaLocked(), false)
   assert.equal(ended, 12)
   assert.equal(shortcut, false)
