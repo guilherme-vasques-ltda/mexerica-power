@@ -243,7 +243,7 @@ export function actionRefusal(
   const refused = appRefusal(place, place.title)
 
   if (refused) return refused
-  const keyed = action.tool === 'press_key' || action.tool === 'hotkey'
+  const keyed = action.tool === 'press_key'
   const keys = keyed ? keysOf(action, options.platform) : []
 
   if (keyed && (keys.length === 0 || keys.includes('win') || SYSTEM_KEYS.has(combo(...keys))))
