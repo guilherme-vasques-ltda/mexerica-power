@@ -12,6 +12,7 @@ import { WaitingApproval } from './WaitingApproval'
 import type { AgentApprovalCard } from '../../../api/agent-input-request'
 import type { Tab } from './model'
 import type { ToolPart } from './parts'
+import type { WaitingCardDrawn } from './WaitingApproval'
 
 const canAnswer = (card: AgentApprovalCard) => card.status === 'waiting' && card.canAnswer
 
@@ -37,7 +38,15 @@ function waitingCard(tab: Tab, tools: ReadonlyMap<string, ToolPart>) {
  * what keeps the question answerable in its own conversation instead of leaving
  * it open in the Inbox alone.
  */
-export function OpenQuestionCards({ tab, now }: { tab: Tab; now: number }) {
+export function OpenQuestionCards({
+  tab,
+  now,
+  onWaitingCardDrawn,
+}: {
+  tab: Tab
+  now: number
+  onWaitingCardDrawn: WaitingCardDrawn
+}) {
   const open = useContext(ConnectCardContext)?.openQuestions
   const cards = useMemo(() => openQuestionParts(tab.messages, open), [tab.messages, open])
 
@@ -75,6 +84,7 @@ export function OpenQuestionCards({ tab, now }: { tab: Tab; now: number }) {
           now={now}
           streaming={tab.streaming}
           others={(open?.length ?? 0) + (late?.length ?? 0)}
+          onDrawn={onWaitingCardDrawn}
         />
       )}
       {cards.map((part) => (

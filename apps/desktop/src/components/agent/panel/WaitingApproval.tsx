@@ -15,6 +15,9 @@ import { ToolPartView } from './ToolPartView'
 import type { ToolApprovalDetails } from '../../../api/agent-chat-types'
 import type { AgentApprovalCard } from '../../../api/agent-input-request'
 
+/** The conversation follows the card, or marks it unseen; gives back what stops the follow. */
+export type WaitingCardDrawn = () => (() => void) | undefined
+
 /** How long an open stream has to draw the card itself. */
 const LIVE_CARD_MS = 1_000
 
@@ -28,12 +31,14 @@ export function WaitingApproval({
   now,
   streaming,
   others,
+  onDrawn,
 }: {
   card: AgentApprovalCard
   now: number
   streaming: boolean
   /** How many other cards the chat shows: this one moves when that changes. */
   others: number
+  onDrawn: WaitingCardDrawn
 }) {
   const { sessionId = '', teamId = '' } = useContext(CardConversationContext) ?? {}
   const { waitId, toolCallId, toolName, explainable } = card
@@ -65,6 +70,10 @@ export function WaitingApproval({
 
     return holdDecisions
   }, [answered, drawn, others])
+
+  // It is only as tall as its details once they are read, after the chat went to its end. The
+  // scroll this starts is over well within the pause above.
+  useEffect(() => (drawn ? onDrawn() : undefined), [drawn, onDrawn])
 
   const loadNativeCuaSummary = useCallback(() => Promise.resolve(details?.summary), [details])
 

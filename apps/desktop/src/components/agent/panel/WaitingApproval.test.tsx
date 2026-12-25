@@ -123,6 +123,7 @@ async function draw({ cards, tab = {}, live }: Shown) {
         <OpenQuestionCards
           tab={{ messages: [], approvalCards: cards, readOnly: false, ...tab } as unknown as Tab}
           now={0}
+          onWaitingCardDrawn={() => undefined}
         />
       </CardConversationContext.Provider>,
     ),
