@@ -20,11 +20,12 @@ const READS = words(`
 const HIDDEN_SECRETS = ['list_auth_oauth_providers']
 /** Reads that hand over a password, which are nothing without it. */
 const SECRETS = ['get_connection_string', 'get_realtime_secret']
+/** These create something and answer with its password. */
+const CREATES_SECRET = ['create_auth_oauth_client', 'create_credential', 'create_postgres_role']
 const SQL = ['run_sql', 'explain_sql_statement']
 const CREATES = words(`
-  add_auth_oauth_provider add_auth_trusted_domain create_auth_oauth_client create_auth_user
-  create_branch create_credential create_postgres_database create_postgres_endpoint
-  create_postgres_role create_snapshot create_storage_bucket create_trigger prepare_database_migration
+  add_auth_oauth_provider add_auth_trusted_domain create_auth_user
+  create_branch create_postgres_database create_postgres_endpoint create_snapshot create_storage_bucket create_trigger prepare_database_migration
   prepare_query_tuning provision_neon_auth provision_neon_data_api recover_project
   register_functions_custom_domain send_auth_test_email send_feedback start_postgres_endpoint`)
 /** What Neon marks as destructive: these replace, stop or reset something. */
@@ -63,6 +64,7 @@ const PLANS = new Map<string, NeonPlan>([
   ...group(HIDDEN_SECRETS, { effects: ['read'], narrowed: { secrets: 'none' } }),
   ...group(SECRETS, { effects: ['read'], card: 'secret', narrowed: {} }),
   ...group(SQL, { effects: ['create', 'edit', 'delete'], card: 'change', narrowed: {} }),
+  ...group(CREATES_SECRET, { effects: ['create'], card: 'secret', narrowed: {} }),
   ...group(CREATES, { effects: ['create'], narrowed: {} }),
   ...group(CHANGES, { effects: ['edit'], card: 'change', narrowed: {} }),
   ...group(DELETES, { effects: ['delete'], card: 'change', narrowed: {} }),
@@ -74,13 +76,15 @@ export const NEON_TOOLS: ReadonlySet<string> = new Set(PLANS.keys())
 const COMMENTS = /^(?:\s+|--[^\n]*(?:\n|$)|\/\*[\s\S]*?\*\/)+/u
 const QUERY = /^(?:select|with|show|table|values|explain)\b/iu
 const CHANGING = /\b(?:insert|update|delete|merge|into)\b/iu
+/** A second statement could end the read-only transaction the first one runs in. */
+const SEVERAL = /;\s*\S/u
 
 /**
  * Whether a statement looks like it only reads. Neon then runs it in a READ ONLY transaction, so
  * one that would change something after all is refused there instead of running unasked.
  */
 const isQuery = (sql: unknown) => {
-  if (typeof sql !== 'string') return false
+  if (typeof sql !== 'string' || SEVERAL.test(sql)) return false
   const statement = sql.replace(COMMENTS, '')
 
   return QUERY.test(statement) && !CHANGING.test(statement)
@@ -89,7 +93,10 @@ const isQuery = (sql: unknown) => {
 /** How a call runs, or null for a function not classified here. */
 export function neonPlan(name: string, args: Record<string, unknown>): NeonPlan | null {
   if (SQL.includes(name)) {
-    const planOnly = name === 'explain_sql_statement' && (args.analyze ?? false) === false
+    const planOnly =
+      name === 'explain_sql_statement' &&
+      (args.analyze ?? false) === false &&
+      !SEVERAL.test(String(args.sql))
 
     if (planOnly || isQuery(args.sql)) return READING
   }

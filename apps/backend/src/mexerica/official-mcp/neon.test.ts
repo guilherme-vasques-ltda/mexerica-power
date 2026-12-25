@@ -116,6 +116,7 @@ describe('Neon provider', () => {
       expect(neonPlan('run_sql', { sql })).toEqual(reads as never)
     for (const sql of [
       'drop table t',
+      'select 1; commit; drop table t',
       'with a as (delete from t returning *) select * from a',
       'select * into copy from t',
       '/* select */ update t set a = 1',
@@ -128,7 +129,22 @@ describe('Neon provider', () => {
 
     expect(neonPlan('explain_sql_statement', { sql, analyze: false })).toEqual(reads as never)
     expect(neonPlan('explain_sql_statement', { sql, analyze: true })?.card).toBe('change')
+    expect(neonPlan('explain_sql_statement', { sql: `${sql}; commit; drop table t` })?.card).toBe(
+      'change',
+    )
     expect(neonPlan('explain_sql_statement', { sql, analyze: 'true' })?.card).toBe('change')
+  })
+
+  test('whatever answers with a password asks first, also when it creates it', () => {
+    for (const name of [
+      'get_connection_string',
+      'get_realtime_secret',
+      'create_postgres_role',
+      'create_credential',
+      'create_auth_oauth_client',
+    ])
+      expect(neonPlan(name, {})?.card).toBe('secret')
+    expect(neonPlan('create_branch', {})?.card).toBeUndefined()
   })
 
   test('the card shows the whole call, less secrets, with nothing hidden in it', () => {
