@@ -2,7 +2,7 @@ import { useMutation, useQuery } from '@tanstack/react-query'
 import { useEffect } from 'react'
 
 import { feedError, googleCalendarError } from '../../../shared/mexerica/google-calendar'
-import { parseAtlasError } from '../../api/errors'
+import { isNetworkError, parseAtlasError } from '../../api/errors'
 import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n'
 import { queryClient } from '../../lib/query/client'
@@ -20,6 +20,17 @@ export const agendasKey = (teamId: string) =>
   [...queryKeys.team(teamId), 'google-calendar'] as const
 
 const refresh = (teamId: string) => queryClient.invalidateQueries({ queryKey: agendasKey(teamId) })
+
+/**
+ * A change that did not go through always says so; the server's own reason wins. The changes run
+ * with the Wi-Fi off too, so the person hears it then instead of the change waiting in silence.
+ */
+const calendarFailed = (title: string, err: unknown) =>
+  toast.apiError(title, err, {
+    fallback: isNetworkError(err)
+      ? t('Check your connection and try again.')
+      : t('Try again in a moment.'),
+  })
 
 /** The person's calendars; null on a server from before them, which hides the screen. */
 export function useAgendas(teamId: string) {
@@ -51,8 +62,9 @@ export function useAccountCalendars(teamId: string, accountId: string, enabled: 
 export function useStartGoogleCalendar(teamId: string) {
   return useMutation(
     {
+      networkMode: 'always',
       mutationFn: () => window.api.mexericaGoogleCalendarStart(teamId),
-      onError: (err) => toast.apiError(t('Could not start the sign-in'), err),
+      onError: (err) => calendarFailed(t('Could not start the sign-in'), err),
     },
     queryClient,
   )
@@ -61,8 +73,9 @@ export function useStartGoogleCalendar(teamId: string) {
 export function useStartCalendarAgent(teamId: string) {
   return useMutation(
     {
+      networkMode: 'always',
       mutationFn: (id: string) => window.api.mexericaGoogleCalendarAgentStart(teamId, id),
-      onError: (err) => toast.apiError(t('Could not start the sign-in'), err),
+      onError: (err) => calendarFailed(t('Could not start the sign-in'), err),
       onSettled: () => refresh(teamId),
     },
     queryClient,
@@ -72,6 +85,7 @@ export function useStartCalendarAgent(teamId: string) {
 export function useDisconnectCalendarAgent(teamId: string) {
   return useMutation(
     {
+      networkMode: 'always',
       mutationFn: ({ id }: { id: string; pending: boolean }) =>
         window.api.mexericaGoogleCalendarAgentDisconnect(teamId, id),
       onSuccess: ({ revoked }, { pending }) => {
@@ -86,7 +100,7 @@ export function useDisconnectCalendarAgent(teamId: string) {
           )
         }
       },
-      onError: (err) => toast.apiError(t('Could not disconnect'), err),
+      onError: (err) => calendarFailed(t('Could not disconnect'), err),
       onSettled: () => refresh(teamId),
     },
     queryClient,
@@ -97,6 +111,7 @@ export function useDisconnectCalendarAgent(teamId: string) {
 export function useDisconnectGoogleCalendar(teamId: string) {
   return useMutation(
     {
+      networkMode: 'always',
       mutationFn: (account: GoogleCalendarAccount) =>
         window.api.mexericaGoogleCalendarDisconnect(teamId, account.id),
       onSuccess: ({ revoked }, account) => {
@@ -110,7 +125,7 @@ export function useDisconnectGoogleCalendar(teamId: string) {
           )
         }
       },
-      onError: (err) => toast.apiError(t('Could not disconnect'), err),
+      onError: (err) => calendarFailed(t('Could not disconnect'), err),
       onSettled: () => refresh(teamId),
     },
     queryClient,
@@ -120,11 +135,12 @@ export function useDisconnectGoogleCalendar(teamId: string) {
 export function useUpdateGoogleCalendarAccount(teamId: string) {
   return useMutation(
     {
+      networkMode: 'always',
       mutationFn: ({ id, change }: { id: string; change: GoogleCalendarAccountChange }) =>
         window.api.mexericaGoogleCalendarUpdateAccount(teamId, id, change),
       // The name field itself says that a rename failed.
       onError: (err, { change }) => {
-        if (change.label === undefined) toast.apiError(t('Could not save'), err)
+        if (change.label === undefined) calendarFailed(t('Could not save'), err)
       },
       onSettled: () => refresh(teamId),
     },
@@ -136,13 +152,14 @@ function feedFailed(err: unknown) {
   const { code } = parseAtlasError(err)
   const reason = feedError(code)
 
-  if (reason === 'failed') toast.apiError(t('Could not add the calendar link'), err)
+  if (reason === 'failed') calendarFailed(t('Could not add the calendar link'), err)
   else toast.error(t('Could not add the calendar link'), feedErrorText(reason))
 }
 
 export function useAddFeed(teamId: string) {
   return useMutation(
     {
+      networkMode: 'always',
       mutationFn: (feed: { name: string; url: string }) =>
         window.api.mexericaGoogleCalendarAddFeed(teamId, feed),
       onError: feedFailed,
@@ -155,9 +172,10 @@ export function useAddFeed(teamId: string) {
 export function useRenameFeed(teamId: string) {
   return useMutation(
     {
+      networkMode: 'always',
       mutationFn: ({ id, name }: { id: string; name: string }) =>
         window.api.mexericaGoogleCalendarRenameFeed(teamId, id, name),
-      onError: (err) => toast.apiError(t('Could not rename'), err),
+      onError: (err) => calendarFailed(t('Could not rename'), err),
       onSettled: () => refresh(teamId),
     },
     queryClient,
@@ -167,8 +185,9 @@ export function useRenameFeed(teamId: string) {
 export function useRemoveFeed(teamId: string) {
   return useMutation(
     {
+      networkMode: 'always',
       mutationFn: (id: string) => window.api.mexericaGoogleCalendarRemoveFeed(teamId, id),
-      onError: (err) => toast.apiError(t('Could not remove'), err),
+      onError: (err) => calendarFailed(t('Could not remove'), err),
       onSettled: () => refresh(teamId),
     },
     queryClient,
