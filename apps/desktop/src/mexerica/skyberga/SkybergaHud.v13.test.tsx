@@ -56,7 +56,6 @@ async function mount(snapshot: Snapshot, strict = false) {
     onApproval: log('approval'),
     onSend: log('send'),
     onAction: log('action'),
-    onAcknowledged: log('acknowledged'),
   }
   const container = dom.document.createElement('div')
 

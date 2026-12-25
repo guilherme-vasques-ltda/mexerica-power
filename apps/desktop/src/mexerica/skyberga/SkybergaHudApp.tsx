@@ -24,7 +24,6 @@ import { useHudTheme } from './useHudTheme.ts'
 import { usePointExtras } from './usePointExtras.ts'
 
 import type { BarMove, BarProof, BarUpdate } from '../../../../../packages/skyberga/src/bar.ts'
-import type { ExecutionMode } from './bridge.ts'
 import type { UseSkybergaDictation } from './dictation.ts'
 import type { HudAction } from './hud-copy.ts'
 import type { SkybergaPreloadApi } from './preload-adapter.ts'
@@ -69,8 +68,6 @@ function HudShell({ api, conversationId, autoStart, now = Date.now, ...props }: 
   const hud = useHudSession(api.session, conversationId, autoStart)
   const { snapshot } = hud
   const [draft, setDraft] = useState('')
-  // The modes that act whose first-time explanation was accepted in this window, each its own.
-  const [acknowledged, setAcknowledged] = useState<readonly ExecutionMode[]>([])
   const [dictated, setDictated] = useState(0)
   const [focusAsked, setFocusAsked] = useState(0)
   const handle = useRef<SkybergaHudHandle>(null)
@@ -183,10 +180,6 @@ function HudShell({ api, conversationId, autoStart, now = Date.now, ...props }: 
       resuming={hud.resuming}
       shortcuts={settings.shortcuts}
       actAllowed={settings.actAllowed}
-      acknowledged={acknowledged}
-      onAcknowledged={(mode) =>
-        setAcknowledged((kept) => (kept.includes(mode) ? kept : [...kept, mode]))
-      }
       voice={voice}
       draft={draft}
       onDraftChange={setDraft}
