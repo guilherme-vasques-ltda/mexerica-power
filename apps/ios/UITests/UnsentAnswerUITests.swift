@@ -91,7 +91,7 @@ final class UnsentAnswerUITests: XCTestCase {
         tap(app.descendants(matching: .any).matching(identifier: "inbox.row").firstMatch)
     }
 
-    /// One open question, whose answer the server refuses after a moment.
+    /// The fixture, with one open question.
     private func load(_ name: String, category: String) throws {
         let fixture = URL(filePath: #filePath).deletingLastPathComponent().deletingLastPathComponent().appending(path: "tests/fixtures/\(name)")
         responses = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(contentsOf: fixture)) as? [String: Any])
@@ -102,7 +102,6 @@ final class UnsentAnswerUITests: XCTestCase {
             "inputRequests": [["id": "ask-title", "question": "Which title?", "options": ["Fair", "Market"], "category": category,
                                "askedAt": "2026-11-03T09:30:00Z", "status": "open"]],
         ] as [String: Any]], "parents": [Any](), "nextCursor": NSNull(), "hasMore": false] as [String: Any]]
-        try respond(status: 500)
     }
 
     private func respond(status: Int) throws {
@@ -110,7 +109,9 @@ final class UnsentAnswerUITests: XCTestCase {
         try JSONSerialization.data(withJSONObject: responses).write(to: live, options: .atomic)
     }
 
+    /// The server refuses the answer from the start.
     private func launch(_ arguments: [String]) throws {
+        try respond(status: 500)
         app = XCUIApplication()
         app.launchArguments = ["-AppleLanguages", "(en)", "-AppleLocale", "en_US", "-preview-home", "-preview-no-push"] + arguments
         app.launchEnvironment = ["NUPHOS_PREVIEW_RESPONSES": live.path, "NUPHOS_PREVIEW_REQUESTS": sent.path]
