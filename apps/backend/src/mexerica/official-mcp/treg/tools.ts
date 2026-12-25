@@ -124,12 +124,14 @@ async function pickAccount(ctx: PreviewToolContext, name: string | undefined, de
   const chosen = name === undefined ? accounts : accounts.filter(({ server }) => server === name)
 
   if (chosen.length === 1) return chosen[0]!.id
+  const names = accounts.map(({ server, label }) => `${server} (${label})`).join(', ')
+
   throw new AppError(
     400,
     'treg_account_needed',
     accounts.length === 0
       ? 'No Treg account is open to this conversation. Nothing ran.'
-      : `Give account, one of: ${accounts.map(({ server, label }) => `${server} (${label})`).join(', ')}. Nothing ran.`,
+      : `Give account, one of: ${names}. Nothing ran.`,
   )
 }
 

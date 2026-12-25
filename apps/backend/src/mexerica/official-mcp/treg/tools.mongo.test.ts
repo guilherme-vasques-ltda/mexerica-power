@@ -218,7 +218,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('paid Treg tools on MongoDB', () 
     await connect()
     await use('treg_call', { toolId: 'acme.search' })
 
-    expect(paidCalls()[0]!.arguments.max_cost_usd).toBe(0.00245)
+    expect(paidCalls()[0]!.arguments).toMatchObject({ max_cost_usd: 0.00245 })
   })
 
   for (const outcome of ['rejected', 'unanswered'] as const) {
