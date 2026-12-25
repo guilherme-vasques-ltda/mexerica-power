@@ -11,13 +11,17 @@ struct MexericaProjectEditor: View {
     @Environment(AgentStore.self) private var store
     @Environment(\.dismiss) private var dismiss
     @State private var draft = MexericaProjectDraft()
+    /// What the form opened with. `project` can be read again meanwhile, as after a save refused for a change elsewhere.
+    @State private var start = MexericaProjectDraft()
     @State private var members: [TeamMember] = []
     @State private var saving = false
     @State private var failure: String?
     @State private var confirmDelete = false
     @State private var showProblem = false
+    @State private var leaving = false
 
     private var problem: MexericaProjectDraft.Problem? { draft.problem }
+    private var changed: Bool { draft.differs(from: start) }
 
     var body: some View {
         NavigationStack {
@@ -117,7 +121,7 @@ struct MexericaProjectEditor: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancel") { dismiss() }
+                    Button("Cancel") { if changed { leaving = true } else { dismiss() } }.disabled(saving)
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     if saving {
@@ -131,9 +135,13 @@ struct MexericaProjectEditor: View {
             .alert(Text(failure ?? ""), isPresented: Binding(get: { failure != nil }, set: { if !$0 { failure = nil } })) {
                 Button("OK", role: .cancel) {}
             }
-            .interactiveDismissDisabled(saving)
         }
-        .onAppear { if let project { draft = project.draft } }
+        .asksBeforeDiscarding(changed, busy: saving, leaving: $leaving) { dismiss() }
+        .onAppear {
+            guard let project else { return }
+            start = project.draft
+            draft = start
+        }
         .task {
             members = (try? await NuphosAPI.teamMembers(token: store.token, teamId: home.projects.teamId, includeRemoved: false)) ?? []
         }

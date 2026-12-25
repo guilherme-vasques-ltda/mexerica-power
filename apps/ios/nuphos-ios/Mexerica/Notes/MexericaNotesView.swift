@@ -242,6 +242,7 @@ private struct MexericaNoteEditorSheet: View {
     @State private var conflictLatest: MexericaNote?
     @State private var noteGone = false
     @State private var confirmDelete = false
+    @State private var leaving = false
 
     init(store: MexericaNotesStore, existing: MexericaNote?, onDismiss: @escaping () -> Void) {
         self.store = store
@@ -253,6 +254,12 @@ private struct MexericaNoteEditorSheet: View {
         _category = State(initialValue: existing?.category ?? "")
         _bodyText = State(initialValue: existing?.body ?? "")
         _pinned = State(initialValue: existing?.pinned ?? false)
+    }
+
+    /// A note removed elsewhere now exists only here.
+    private var changed: Bool {
+        noteGone || title.differsTrimmed(from: currentNote?.title) || category.differsTrimmed(from: currentNote?.category)
+            || bodyText != (currentNote?.body ?? "") || pinned != (currentNote?.pinned ?? false)
     }
 
     private var validationProblem: MexericaNotesLimits.Problem? {
@@ -349,12 +356,11 @@ private struct MexericaNoteEditorSheet: View {
                 }
             }
             .disabled(store.busy)
-            .interactiveDismissDisabled(store.busy)
             .navigationTitle(currentNote == nil ? "New note" : "Edit note")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancel", action: onDismiss).disabled(store.busy)
+                    Button("Cancel") { if changed { leaving = true } else { onDismiss() } }.disabled(store.busy)
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Save") {
@@ -373,6 +379,7 @@ private struct MexericaNoteEditorSheet: View {
                 }
             }
         }
+        .asksBeforeDiscarding(changed, busy: store.busy, leaving: $leaving, discard: onDismiss)
     }
 
     private func performSave() async {
