@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useCallback, useContext, useEffect } from 'react'
 
@@ -148,13 +149,20 @@ export function useChannel(teamId: string, channelId: string) {
     [client, teamId, channelId],
   )
 
-  // Renamed from its header or its sidebar row: read again for the new name.
+  const agents = data?.agents
+
+  // This chat or a Bot in it was renamed, wherever that was done: read again for the new name.
   useEffect(
     () =>
       onChatTitleChanged((change) => {
-        if (change.teamId === teamId && change.sessionId === channelId) refresh()
+        if (change.teamId !== teamId) return
+        if (
+          change.sessionId === channelId ||
+          agents?.some((agent) => agent.sessionId === change.sessionId)
+        )
+          refresh()
       }),
-    [teamId, channelId, refresh],
+    [teamId, channelId, agents, refresh],
   )
 
   const detail = data?.detail ?? null
@@ -166,7 +174,7 @@ export function useChannel(teamId: string, channelId: string) {
   return {
     detail,
     chat: detail ?? listedConversation(teamId, channelId),
-    agents: data?.agents ?? [],
+    agents: agents ?? [],
     refresh,
   }
 }
