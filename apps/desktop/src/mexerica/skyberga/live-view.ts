@@ -242,30 +242,3 @@ export function liveView(snapshot: LiveSnapshot | null, unknown: boolean, say: S
         : null,
   }
 }
-
-/** What turning Live on will send, and to whom, said before the click that does it. */
-export function liveQuestion(config: LiveConfig, say: Say): string {
-  if (config.credentialSource === 'voice_connection')
-    return [
-      say('Only audio goes directly between this Mac and OpenAI. Your screen is not shared.'),
-      say('Billed to: the OpenAI account linked to this Voice connection.'),
-      say('If permission is lost, this Mac ends the call.'),
-    ].join(' ')
-  const names = {
-    provider: say(LIVE_PROVIDER_COPY[config.provider].name),
-    source: say(LIVE_CREDENTIAL_COPY[config.credentialSource].via),
-  }
-
-  if (config.voiceEnabled && config.videoEnabled)
-    return say(
-      'Your microphone and your screen go live to {provider}, {source}, until you stop.',
-      names,
-    )
-
-  return say(
-    config.voiceEnabled
-      ? 'Your microphone goes live to {provider}, {source}, until you stop.'
-      : 'Your screen goes live to {provider}, {source}, until you stop.',
-    names,
-  )
-}

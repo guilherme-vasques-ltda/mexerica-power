@@ -1,32 +1,26 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
 import { sky } from './copy.ts'
 import {
-  answerOffer,
   askFor,
-  configOf,
   keptOf,
   prepareOffer,
   setupOf,
+  usesVoiceConnection,
   voiceConnectionReady,
   voiceConnectionRefusal,
   voiceConnectionSetup,
 } from './hud-live-ask.ts'
+import { opensMacSettings } from './live-audio-copy.ts'
 import { sameLiveConfig } from './live-preferences.ts'
-import {
-  echoesLivePause,
-  LIVE_ERROR_COPY,
-  liveErrorFor,
-  liveQuestion,
-  liveView,
-} from './live-view.ts'
+import { echoesLivePause, LIVE_ERROR_COPY, liveErrorFor, liveView } from './live-view.ts'
 import { useLiveCap } from './useLiveCap.ts'
 import { useLiveCaptions } from './useLiveCaptions.ts'
 import { useSkybergaLive } from './useSkybergaLive.ts'
 
 import type { SessionSnapshot } from './bridge.ts'
 import type { SkyKey } from './copy.ts'
-import type { Asked, LiveSetup } from './hud-live-ask.ts'
+import type { Asked, ConfigAsked, LiveSetup } from './hud-live-ask.ts'
 import type { HudLiveSettings } from './hud-shell-hooks.ts'
 import type { LiveBargeInCause, LiveCommand, LiveConfig, SkybergaLiveFeed } from './live-bridge.ts'
 import type { LiveAction, LiveView } from './live-view.ts'
@@ -49,11 +43,9 @@ export type HudLive = {
   captions: LiveCaptions
   /** The Live button: lit while a stream exists, off with a reason when it cannot start. */
   entry: { on: boolean; disabled: boolean; title: string }
-  /** The question open before Live turns on: what goes live, and to whom. */
-  question: string | null
   /** Close to the cap: whether this session may spend a step more. Null once answered. */
   capQuestion: string | null
-  voiceConnectionQuestion: boolean
+  /** Main is preparing the saved Voice connection; the call starts by itself once it is ready. */
   preparingVoiceConnection: boolean
   setup: LiveSetup | null
   /** The last command main refused, in its own words. */
@@ -69,7 +61,8 @@ export type HudLive = {
    */
   resume: 'yes' | 'wait' | 'settings'
   onEntry: () => void
-  onAnswer: (accepted: boolean) => void
+  /** Closes what is missing, or gives up a start still being prepared. */
+  onCancel: () => void
   /** No keeps the cap as it is, and Live pauses when it gets there. */
   onCap: (accepted: boolean) => void
   onMic: () => void
@@ -141,10 +134,9 @@ function entryTitle(on: boolean, scope: Scope | null, settings: HudLiveSettings 
 }
 
 /**
- * Live mode in the panel. Turning it on is never one click: the panel first says what goes
- * live and to whom, and only that answer sends `startLive`, with the config and the permission
- * Settings has right then. Everything else is one command each. Nothing here starts, resumes
- * or unmutes by itself.
+ * Live mode in the panel. The click that turns it on is the yes: it starts what the person chose
+ * and allowed in Settings, with the config Settings has right then. Everything else is one command
+ * each. Nothing here starts, resumes or unmutes by itself.
  */
 export function useHudLive(options: {
   feed: SkybergaLiveFeed | undefined
@@ -171,6 +163,12 @@ export function useHudLive(options: {
   const scope = scopeOf(off, session, snapshot)
   const place = placeOf(scope)
   const kept = keptOf(asked, off, view.phase === 'paused', place, settings)
+  // What is still open now, for an offer that arrives later.
+  const open = useRef<Asked | null>(null)
+
+  useEffect(() => {
+    open.current = kept
+  }, [kept])
   const captions = useLiveCaptions(
     feed,
     snapshot,
@@ -192,42 +190,38 @@ export function useHudLive(options: {
   }
   const running = snapshot?.config ?? null
   const resume = resumeOf(running, settings)
-  const config = configOf(kept)
-  const offer = kept && 'config' in kept ? kept.offer : undefined
-  const voiceConnectionQuestion = config?.credentialSource === 'voice_connection'
-  const preparingVoiceConnection = voiceConnectionQuestion && offer === undefined
+  const preparingVoiceConnection = kept !== null && 'config' in kept && kept.offer === undefined
   const setup = voiceConnectionSetup(kept) ?? setupOf(kept)
-  const actFirst =
-    config !== null &&
-    actsIn(config) &&
-    options.actAllowed === true &&
-    session?.mode === 'show' &&
-    options.enterAct !== undefined
 
-  const ask = (next: Asked) => prepareOffer(next, scope, feed, options.now, setAsked)
+  const settle = (next: Asked | null) => {
+    open.current = next
+    setAsked(next)
+  }
+  const call = (next: ConfigAsked) => {
+    if (!scope) return
+    settle(next)
+    prepareOffer(next, scope, feed, {
+      now: options.now,
+      open: () => open.current === next,
+      settle,
+      start: send,
+    })
+  }
+  const start = (config: LiveConfig) => {
+    const actFirst =
+      actsIn(config) && options.actAllowed === true && session?.mode === 'show' && options.enterAct
+
+    if (!actFirst) return send({ type: 'startLive', config })
+    void actFirst().then((next) => {
+      if (next) void live.send({ ...next, type: 'startLive', config })
+    })
+  }
 
   return {
     view,
     captions,
     entry: entryOf(off, scope, settings),
-    question:
-      config && (!voiceConnectionQuestion || offer)
-        ? [
-            liveQuestion(config, sky),
-            (actFirst || (actsIn(config) && session?.mode === 'act')) &&
-              sky(
-                'Live acts here on its own: it clicks, types and switches apps for you. It stops and asks you only at password fields, the Vault and payments.',
-              ),
-            config.videoEnabled &&
-              sky(
-                'If you switch to another window or app, Live sees the new one and sends it to the provider, without asking again.',
-              ),
-          ]
-            .filter(Boolean)
-            .join(' ')
-        : null,
     capQuestion: cap.question,
-    voiceConnectionQuestion,
     preparingVoiceConnection,
     setup,
     error: errorOf(live.refused, view),
@@ -238,29 +232,13 @@ export function useHudLive(options: {
       if (!off) return end()
       if (!scope || !settings) return
       live.dismiss()
-      ask(askFor(place, settings))
+      const next = askFor(place, settings)
+
+      if (!('config' in next)) settle(next)
+      else if (usesVoiceConnection(next.config)) call(next)
+      else start(next.config)
     },
-    onAnswer: (accepted) => {
-      // Checked again at the click: the yes counts only where the question still stands.
-      if (!accepted || !config) {
-        setAsked(null)
-
-        return
-      }
-      if (voiceConnectionQuestion) {
-        const command = answerOffer(kept, options.now, setAsked)
-
-        if (command) send(command)
-
-        return
-      }
-      setAsked(null)
-      if (actFirst)
-        void options.enterAct!().then((next) => {
-          if (next) void live.send({ ...next, type: 'startLive', config })
-        })
-      else send({ type: 'startLive', config })
-    },
+    onCancel: () => settle(null),
     onCap: (accepted) => (accepted ? cap.raise() : cap.keep()),
     onMic: () => {
       if (view.micButton) send({ type: view.micButton === 'mute' ? 'muteMic' : 'unmuteMic' })
@@ -273,11 +251,11 @@ export function useHudLive(options: {
       if (action === 'end') end()
       else if (action === 'raiseCap') cap.raise()
       else if (action === 'openSettings') options.onOpenSettings()
-      else if (action === 'openScreenSettings') feed?.openScreenSettings()
+      else if (opensMacSettings(action)) feed?.openScreenSettings()
       else if (action === 'unmute' || action === 'continue') {
         if (view.phase === 'paused' && running?.credentialSource === 'voice_connection') {
           if (resume === 'yes')
-            ask({
+            call({
               place,
               config: running,
               restart: action === 'unmute' ? 'unmuteMic' : 'startLive',

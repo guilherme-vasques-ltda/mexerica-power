@@ -72,8 +72,7 @@ export type BarInput = {
 /** Live has a question or a problem of its own, not the pause it shares with the session. */
 export const liveNeedsPerson = (live: HudLive | undefined, snapshot: SessionSnapshot | null) =>
   live !== undefined &&
-  (live.question !== null ||
-    live.preparingVoiceConnection ||
+  (live.preparingVoiceConnection ||
     Boolean(live.capQuestion) ||
     live.setup !== null ||
     live.error !== null ||

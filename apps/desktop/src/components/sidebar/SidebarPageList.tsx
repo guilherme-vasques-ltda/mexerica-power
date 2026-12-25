@@ -108,9 +108,8 @@ export function SidebarPageList({
       }}
     />
   )
-  // With Sessions, Capy Captains is one more section among them, wherever the person put it.
-  const capyArranged = showSessions && sessions.sections.length > 0
-  const capyShown = activePage && capyScope.supported && !capyScope.changing
+  // Where the Bots list has sections, Capy Captains is one of them, wherever the person put it.
+  const capyArranged = showSessions && activePage && capyScope.supported && !capyScope.changing
   const list = filtered ? (
     <SidebarSectionList
       {...props}
@@ -127,7 +126,7 @@ export function SidebarPageList({
         items: source.flatMap((section) => section.items).filter(pinned),
         unpin: listProps.toggleFavorite,
       }}
-      capy={capyArranged && capyShown ? capy : undefined}
+      capy={capyArranged ? capy : undefined}
     />
   ) : (
     <SidebarSectionList {...props} sections={visible} />

@@ -52,7 +52,7 @@ export type SkybergaLiveFeed = {
    * listener, and the panel shows no line.
    */
   onCaption: (listener: (caption: LiveCaption) => void) => () => void
-  /** Opens the macOS Screen Recording list. A preload without it does nothing. */
+  /** Opens the System Settings list the pause asks for. A preload without it does nothing. */
   openScreenSettings: () => void
 }
 

@@ -42,18 +42,16 @@ const TONES = {
 /**
  * Live mode in Settings: one provider, one credential, and what goes live, each chosen by the
  * person and by nobody else. Until all of it is chosen there is no config, and nothing is
- * saved. Every change of a saved config takes the Live permission back in the same request:
- * the permission covers exactly what was on screen when it was given. No key is typed here.
+ * saved. Choosing is the permission: it covers exactly what is on screen, and stays until the
+ * person turns it off. No key is typed here.
  */
 export function LiveSettings({
   settings,
-  voiceRevision,
   disabled,
   onSave,
   onAskKey,
 }: {
   settings: SkybergaSettingsState
-  voiceRevision: number
   disabled: boolean
   onSave: (patch: SkybergaSettingsPatch) => void
   /** Opens main's key window for that source. Resolves when it closes: true if a key was saved. */
@@ -87,13 +85,8 @@ export function LiveSettings({
 
     setDraft(next)
     setEditingFrom(config ? null : savedKey)
-    // A whole config is saved at once, always without permission: that is asked for after.
-    if (config)
-      onSave(
-        config.credentialSource === 'voice_connection'
-          ? { liveConfig: config }
-          : { liveConfig: config, liveConsent: false },
-      )
+    // A whole config is saved at once, and main allows Live for exactly that choice.
+    if (config) onSave({ liveConfig: config })
   }
 
   return (
@@ -242,7 +235,6 @@ export function LiveSettings({
           consent={committed !== null && settings.liveConsent === true}
           disabled={disabled}
           connection={connection}
-          voiceRevision={voiceRevision}
           onChange={(liveConsent) =>
             onSave(
               liveConsent && saved

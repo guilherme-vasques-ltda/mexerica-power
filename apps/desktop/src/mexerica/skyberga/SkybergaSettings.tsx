@@ -168,7 +168,7 @@ export function SkybergaSettings({ bridge, initial }: SettingsProps) {
     }
   }, [bridge, given])
 
-  const voiceRevision = useVoiceRefresh(bridge, revision, setSettings)
+  useVoiceRefresh(bridge, revision, setSettings)
 
   function save(patch: SkybergaSettingsPatch) {
     const request = ++revision.current
@@ -274,7 +274,6 @@ export function SkybergaSettings({ bridge, initial }: SettingsProps) {
           <div id="skyberga-live" />
           <LiveSettings
             settings={settings}
-            voiceRevision={voiceRevision}
             disabled={off}
             onSave={save}
             onAskKey={async (provider) => {

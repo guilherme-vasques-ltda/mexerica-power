@@ -584,9 +584,7 @@ test('main bootstrap binds one authenticated pane, opens a private passive HUD o
     const saved = await settings.update({ liveConfig: begin.config })
 
     assert.deepEqual(saved.liveConfig, begin.config)
-    assert.equal(saved.liveConsent, false)
-    assert.equal((await feed.command(begin)).ok, false)
-    await settings.update({ liveConsent: true, liveConsentFor: begin.config })
+    assert.equal(saved.liveConsent, true)
     assert.equal(
       (await feed.command({ ...begin, config: { ...begin.config, credentialSource: 'cloud' } })).ok,
       false,
