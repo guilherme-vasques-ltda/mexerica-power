@@ -155,9 +155,11 @@ export async function wrapsToKeep(
     return now?.revision === doc.revision && !holders.every((id) => now.readers.includes(id))
   })
 
+  // 422, not 409: an older Android app has its own general words for a 409 it does not know, and
+  // shows these only for another status.
   if (left)
     throw new AppError(
-      409,
+      422,
       'vault_password_items_left',
       'Some items in your Vault have not reached this device yet; the password was not changed',
     )

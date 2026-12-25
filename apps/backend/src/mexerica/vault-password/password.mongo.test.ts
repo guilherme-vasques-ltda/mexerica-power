@@ -486,7 +486,7 @@ test.skipIf(!on)(
     const write = newKey(v, v.phone.id)
 
     await expect(putVaultPassword(v.userId, v.phoneSession, write)).rejects.toMatchObject({
-      status: 409,
+      status: 422,
       code: 'vault_password_items_left',
     })
     // Nothing moved: the password and every wrap are as they were.
