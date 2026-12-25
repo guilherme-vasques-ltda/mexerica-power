@@ -5,7 +5,6 @@
 import { createLocalMeetingController } from '../../../../../packages/personal-areas/src/local-meeting'
 import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n'
-import { activeTeam } from '../../lib/analytics'
 
 import {
   buildMeetingRecovery,
@@ -19,6 +18,7 @@ import {
 } from './localMeetingSave'
 import { openClaimedMicrophone } from '../voice/micClaim'
 
+import { belongsHere } from './keptMeetings'
 import { bindUnloadGuard } from './localMeetingUnload'
 import { announceMeetingStarting } from './meetingStartSignal'
 import { summarizeMeetingNote } from './meetingSummaryStore'
@@ -93,14 +93,19 @@ export function subscribeLocalMeeting(listener: () => void): () => void {
 export const getLocalMeetingSnapshot = (): LocalMeetingUIState => uiState
 export const isLocalMeetingRecording = (): boolean =>
   controller.isRecording() || uiState.phase === 'recording' || startingInFlight
-/** A kept meeting belongs to the team it was recorded in; another team never sees it. */
+/** The kept meeting, in the team it was recorded in and for who recorded it. */
 export function recoveryForActiveTeam(): PendingMeetingRecovery | null {
   const { recovery } = uiState
 
-  return recovery && recovery.scope.teamId === activeTeam() ? recovery : null
+  return recovery && belongsHere(recovery) ? recovery : null
 }
 export const downloadRecoveryAudio = (): void => triggerRecoveryDownload(recoveryForActiveTeam())
 export const copyRecoveryText = (): Promise<void> => copyMeetingBody(recoveryForActiveTeam()?.body)
+
+export function showKeptMeeting(recovery: PendingMeetingRecovery, error: string): void {
+  bindUnloadGuard(getLocalMeetingSnapshot, subscribeLocalMeeting)
+  emit({ phase: 'error', error, recovery })
+}
 
 export function dismissMeetingRecovery(): void {
   controller.cancel()
