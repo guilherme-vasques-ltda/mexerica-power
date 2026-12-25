@@ -48,7 +48,7 @@
     <string name="mexerica_berga_result">Возобновите получение результата.</string>
     <string name="mexerica_berga_sent">Все шаги уже отправлены.</string>
     <string name="mexerica_berga_pause">Приостановить следующие шаги</string>
-    <string name="mexerica_berga_resume">Запрос на резюме</string>
+    <string name="mexerica_berga_resume">Возобновить запрос</string>
     <string name="mexerica_berga_stop">Отменить запрос</string>
     <string name="mexerica_berga_back">Назад</string>
     <string name="mexerica_berga_update_failed">Не удалось обновить запрос</string>

@@ -64,7 +64,7 @@
     <string name="mexerica_tower_needs_you">Braucht dich</string>
     <string name="mexerica_tower_delegated">Delegierte Aufträge</string>
     <string name="mexerica_tower_pause">Nächste Schritte pausieren</string>
-    <string name="mexerica_tower_resume">Auftrag fortsetzen</string>
+    <string name="mexerica_tower_resume">Anfrage fortsetzen</string>
     <string name="mexerica_tower_stop">Stoppen</string>
     <string name="mexerica_tower_all_clear_title">Alles im Griff</string>
     <string name="mexerica_tower_all_clear_body">Derzeit warten keine delegierten Aufträge oder Genehmigungen auf dich.</string>

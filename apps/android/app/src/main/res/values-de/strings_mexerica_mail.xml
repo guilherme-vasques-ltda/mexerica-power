@@ -86,7 +86,7 @@
     <string name="mexerica_mail_forwarded">Weitergeleitete Nachricht</string>
     <string name="mexerica_mail_from">Von</string>
     <string name="mexerica_mail_from_people">Von: %1$s</string>
-    <string name="mexerica_mail_gmail_first">Verbinde zunächst ein Gmail-Konto in Connectors.</string>
+    <string name="mexerica_mail_gmail_first">Verbinde zunächst ein Gmail-Konto in Konnektoren.</string>
     <string name="mexerica_mail_gmail_note">Mexerica nutzt die Gmail-Verbindung, die du in den Konnektoren eingerichtet hast. Es ist kein Passwort nötig.</string>
     <string name="mexerica_mail_has_attachments">Hat Anhänge</string>
     <string name="mexerica_mail_hidden_copy">Du hast diese E-Mail vielleicht als Blindkopie (Bcc) erhalten. Wenn du sendest, erfahren das alle in An und Cc.</string>
