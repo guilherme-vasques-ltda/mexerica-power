@@ -1,7 +1,9 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 package ai.nuphos.android.session
 
+import androidx.annotation.StringRes
 import androidx.compose.runtime.mutableStateMapOf
+import ai.nuphos.android.R
 import ai.nuphos.android.data.AgentChatApi
 import ai.nuphos.android.data.NuphosApi
 import ai.nuphos.android.model.AgentConversation
@@ -28,9 +30,9 @@ class BotArchive(
     sealed class Result {
         data object Archived : Result()
         /** Nothing was changed. A null reason means the action was dropped with nothing to say. */
-        data class NotChanged(val reason: String?) : Result()
+        data class NotChanged(@StringRes val reason: Int?) : Result()
         /** Some of it is archived, or may be. [chats] holds only the chats this attempt touched. */
-        data class Partial(val chats: Map<String, State>, val bot: State, val reason: String) : Result()
+        data class Partial(val chats: Map<String, State>, val bot: State, @StringRes val reason: Int) : Result()
     }
 
     private sealed class Write {
@@ -59,7 +61,7 @@ class BotArchive(
 
     sealed class Search {
         data class Found(val chats: List<AgentConversation>) : Search()
-        data class Failed(val reason: String?) : Search()
+        data class Failed(@StringRes val reason: Int?) : Search()
     }
 
     /** Every chat of the viewer's with [botId], archived ones too. Fails rather than guess. */
@@ -115,7 +117,7 @@ class BotArchive(
      * Stops without sending more. With nothing written there is nothing to report unless the
      * server refused ([refusal]); otherwise what was written is reported, not undone.
      */
-    private fun stopped(touched: Map<String, State>, bot: State, refusal: String?): Result =
+    private fun stopped(touched: Map<String, State>, bot: State, @StringRes refusal: Int?): Result =
         if (touched.isEmpty() && bot == State.NotArchived) Result.NotChanged(refusal) else Result.Partial(touched, bot, refusal ?: STOPPED)
 
     /** Undoes this attempt, the Bot first if it was touched, then the chats in reverse. */
@@ -161,13 +163,14 @@ class BotArchive(
 
     companion object {
         const val MAX_PAGES = 50
-        const val SEARCH_FAILED = "Couldn't check this Bot's chats, so nothing was archived. Try again."
-        const val SEARCH_INCOMPLETE = "Couldn't read all of your chats, so nothing was archived. Try again later."
-        const val FAILED = "Couldn't archive this Bot. Nothing was changed. Try again."
-        const val STOPPED = "Archiving stopped because your access or team changed. Nothing more was sent."
-        const val NO_ACCESS = "Mexerica refused the change for this account, so nothing more was sent."
-        const val NOT_RESTORED = "Archiving failed, and what was already archived couldn't all be restored."
-        const val RESTORED = "Your chats with this Bot are back."
+        // Why it ended, before any language: the report is kept, so its text is read when it is shown.
+        @StringRes val SEARCH_FAILED = R.string.fixed_bot_archive_search_failed
+        @StringRes val SEARCH_INCOMPLETE = R.string.fixed_bot_archive_search_incomplete
+        @StringRes val FAILED = R.string.fixed_bot_archive_failed
+        @StringRes val STOPPED = R.string.fixed_bot_archive_stopped
+        @StringRes val NO_ACCESS = R.string.fixed_bot_archive_no_access
+        @StringRes val NOT_RESTORED = R.string.fixed_bot_archive_not_restored
+        @StringRes val RESTORED = R.string.fixed_bot_archive_restored
     }
 }
 

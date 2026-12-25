@@ -182,3 +182,33 @@ test('iPhone texts go through the catalog', () => {
     [],
   )
 })
+
+// The same for Android: a bare "…" stored where the app keeps what it will show about a failure.
+// Declarations (`val message = `) and named arguments are left alone: some of those are never shown.
+const KOTLIN_BARE_TEXT =
+  /(?:(?<!\bva[lr] |[(,]\s*)\b(?:\w*[eE]rror|message|notice) = (?:if \([^"\n]*\) )?|\bConnectorReturn\.Invalid\(|\bfailures \+ \(question\.id to )"([A-Z](?:[^"\\\n]|\\.)* (?:[^"\\\n]|\\.)*)"/g
+const bareKotlinTexts = (kotlin) => [...kotlin.matchAll(KOTLIN_BARE_TEXT)].map((match) => match[1])
+
+test('bareKotlinTexts finds a text that cannot be translated and nothing else', () => {
+  assert.deepEqual(bareKotlinTexts('} else error = "Try again."'), ['Try again.'])
+  assert.deepEqual(bareKotlinTexts('message = if (busy) "Try again." else other'), ['Try again.'])
+  assert.deepEqual(bareKotlinTexts('ConnectorReturn.Invalid("Try again.")'), ['Try again.'])
+  assert.deepEqual(bareKotlinTexts('error = Words(R.string.try_again)'), [])
+  assert.deepEqual(bareKotlinTexts('override val message = "For the log."'), [])
+  assert.deepEqual(bareKotlinTexts('Failure(code = 1, message = "For the log.")'), [])
+  assert.deepEqual(bareKotlinTexts('error = "offline"'), [])
+})
+
+test('Android failure texts go through strings.xml', () => {
+  const app = new URL('../apps/android/app/src/main/java/', import.meta.url)
+  const files = readdirSync(app, { recursive: true }).filter((name) => name.endsWith('.kt'))
+
+  assert.ok(files.length > 100)
+  assert.deepEqual(
+    files.flatMap((file) =>
+      bareKotlinTexts(readFileSync(new URL(file, app), 'utf8')).map((text) => `${file}: ${text}`),
+    ),
+    [],
+    'Add the text to strings.xml in every language and read it with Words(R.string.…).',
+  )
+})
