@@ -27,7 +27,11 @@ Running several conversation reads as one batch is not available to people or Bo
 
 ## Sending with no internet
 
-When there is no internet, or it drops before the server has your message, press **Send** as usual. The message and its attachments leave the message box and wait just above it under **Queued on this device**. This works for the first message of a new conversation and for the ones after it.
+When there is no internet, or it drops before the server has your message, press **Send** as usual in a job, in your conversation with Berga or in a Bot's topic (Desktop). The message and its attachments leave the message box and wait just above it under **Queued on this device**. This works for the first message of a new job and for the ones after it.
+
+**A Bot's main chat and group chats do not keep messages this way.** There the app says it could not send the message and puts the text and files back in the message box. It does not try again by itself: send the message again when the internet is back. What came back is not saved like a queued message: if you close the app before sending it, it can be lost. On Desktop, a job that a teammate shared with you or that is linked to Slack also needs internet: you cannot send until it is back, and what you wrote stays in the message box.
+
+For the messages that wait under **Queued on this device**:
 
 - **Nothing is lost:** you can leave the conversation or close the app. When the app is open and has internet again, it sends what was waiting by itself, in order, one message at a time in each conversation. On Android the system can also send it with the app closed. A message is delivered once, even if the app had to try several times.
 - **Large files go on from where they stopped:** only the parts the server does not have yet are sent again. The percentage shown is how much is really there. A server may ask for a file again from the start if more than 24 hours passed.
