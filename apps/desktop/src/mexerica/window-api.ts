@@ -78,6 +78,7 @@ import type {
   DeviceAppsCapabilities,
   DeviceDestinationApp,
   DeviceDestinations,
+  DeviceStatus,
   LocalDeviceApps,
   PersonalComputer,
 } from './device-apps/contract'
@@ -459,7 +460,8 @@ type MexericaBridge = AiBridge & {
   mexericaDeviceAppsCapabilities(): Promise<DeviceAppsCapabilities>
   mexericaDeviceAppsPersonalComputers(teamId: string, userId: string): Promise<PersonalComputer[]>
   mexericaDeviceAppsAccountDevices(teamId: string, userId: string): Promise<AccountDevice[]>
-  mexericaDeviceAppsGrants(botId: string): Promise<DeviceAppGrant[]>
+  mexericaDeviceAppsStatus(teamId: string, userId: string, deviceId: string): Promise<DeviceStatus>
+  mexericaDeviceAppsGrants(botId?: string): Promise<DeviceAppGrant[]>
   mexericaDeviceAppsSetGrant(input: {
     botId: string
     deviceId: string
