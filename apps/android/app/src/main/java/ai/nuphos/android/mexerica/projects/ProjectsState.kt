@@ -25,7 +25,7 @@ class ProjectsState(private val source: ProjectsSource) {
     var movingBot by mutableStateOf<ai.nuphos.android.model.AgentConversation?>(null)
     var busy by mutableStateOf(false)
         private set
-    /** The server's words for the last refused change, shown once. */
+    /** The server's code for the last refused change, empty when it gave none; shown once, in the app's language. */
     var error by mutableStateOf<String?>(null)
 
     suspend fun load() {
@@ -48,7 +48,7 @@ class ProjectsState(private val source: ProjectsSource) {
         } catch (e: CancellationException) {
             throw e
         } catch (e: AgentChatApi.Conflict.Other) {
-            error = e.serverMessage
+            error = e.code
             null
         } catch (e: Exception) {
             error = ""

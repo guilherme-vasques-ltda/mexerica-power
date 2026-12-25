@@ -134,10 +134,11 @@ fun ProjectsOverlays(home: MexericaHome, store: AgentStore, newTask: (() -> Unit
 
 @Composable
 private fun RefusedChange(state: ProjectsState) {
-    val message = state.error ?: return
+    val code = state.error ?: return
+    val reason = if (code == ProjectsContract.BOT_SHARED) R.string.mexerica_projects_shared_bots else R.string.mexerica_projects_failed
     AlertDialog(
         onDismissRequest = { state.error = null },
-        text = { Text(message.ifEmpty { stringResource(R.string.mexerica_projects_failed) }) },
+        text = { Text(stringResource(reason)) },
         confirmButton = { TextButton(onClick = { state.error = null }) { Text(stringResource(R.string.chats_ok)) } },
     )
 }
