@@ -31,6 +31,7 @@ import {
   revertRollbackStamp,
 } from './pending-replace'
 import { startQueuedTurn } from './queued-turn'
+import * as pendingQueue from './pending-queue'
 import * as queueDelivery from '@/mexerica/queue-delivery/deliver'
 import { turnPauseStorage } from '@/mexerica/turn-pause/active'
 import { TURN_PAUSE_COLLECTION } from '@/mexerica/turn-pause/store'
@@ -57,6 +58,7 @@ import {
 import {
   installQueuedTurnStarter,
   requeueTurnQueue,
+  retryQueuedTurn,
   runtimeTurnEnded,
   sessionReleased,
   sweepQueuedSessions,
@@ -402,7 +404,7 @@ async function queuedBehindBusyRuntime(sessionId: string) {
   }
 }
 
-/** The live run of a turn the runtime started by itself, or of one the server started. */
+/** The live run the server keeps of a turn the runtime started by itself, or of one of its own. */
 const runOf = (sessionId: string, runtimeOwned: boolean) =>
   createAgentRun(OWNER, sessionId, `run-of-${sessionId}`, undefined, { runtimeOwned })
 
@@ -414,7 +416,7 @@ test('a message that waited for a busy runtime starts as soon as its turn ends',
   runtimeSend = true
   const freed = performance.now()
 
-  runOf(session, true).releaseOwnership()
+  void runtimeTurnEnded(OWNER, session)
   await started(1)
 
   expect(starts[0]!.at - freed).toBeLessThan(100)
@@ -425,6 +427,8 @@ test.each([
   ['a message that joins the queue', (id: string) => sessionReleased(OWNER, id, false)],
   ['a claim let go', (id: string) => sessionReleased(OWNER, id)],
   ["the end of the server's own run", (id: string) => runOf(id, false).releaseOwnership()],
+  // Its reply is not stored yet: runtimeTurnEnded follows.
+  ["the release of a runtime turn's run", (id: string) => runOf(id, true).releaseOwnership()],
 ])('%s does not cut the wait for a busy runtime short', async (what, happen) => {
   const session = `busy-nothing-ended-${what}`
   const { starts, started } = await queuedBehindBusyRuntime(session)
@@ -447,11 +451,10 @@ test('a Stop leaves the scheduled retry where it was, and so does the end of the
   const session = 'busy-then-stopped'
   const { starts, started } = await queuedBehindBusyRuntime(session)
   const since = performance.now()
-  const run = runOf(session, true)
 
   onCancel = async () => {
     runtimeSend = true
-    run.releaseOwnership()
+    await runtimeTurnEnded(OWNER, session)
   }
   await stopConversationTurn({ ...conversation, sessionId: session })
   await started(1)
@@ -462,14 +465,13 @@ test('a Stop leaves the scheduled retry where it was, and so does the end of the
 
 test('a try that finds the runtime still busy after a Stop keeps its wait too', async () => {
   const session = 'stopped-then-busy'
-  const run = runOf(session, true)
 
   await stopConversationTurn({ ...conversation, sessionId: session })
   const { starts, started } = await queuedBehindBusyRuntime(session)
   const since = performance.now()
 
   runtimeSend = true
-  run.releaseOwnership()
+  await runtimeTurnEnded(OWNER, session)
   await started(1)
 
   expect(starts[0]!.at - since).toBeGreaterThan(1_500)
@@ -492,6 +494,33 @@ test('a turn refused while a busy retry waits is not tried again by its own rele
   expect(starts).toHaveLength(2)
 })
 
+test('a try that fails while the end of a turn is looked at keeps its own wait', async () => {
+  const session = 'refused-meanwhile'
+  const { starts, started } = await queuedBehindBusyRuntime(session)
+  const since = performance.now()
+  const enabled = config.redis.enabled
+
+  runtimeSend = true
+  config.redis.enabled = true
+  fakeRedis = {
+    // Asked whether the session was stopped; the refusal lands before the answer.
+    exists: async () => {
+      retryQueuedTurn(OWNER, session)
+
+      return 0
+    },
+  }
+  try {
+    await runtimeTurnEnded(OWNER, session)
+  } finally {
+    fakeRedis = null
+    config.redis.enabled = enabled
+  }
+  await started(1)
+
+  expect(starts[0]!.at - since).toBeGreaterThan(1_500)
+})
+
 test('turns that end never start a message past an open card, and its answer starts it once', async () => {
   const session = 'busy-with-card'
   const { starts, started, probed } = await queuedBehindBusyRuntime(session)
@@ -503,6 +532,8 @@ test('turns that end never start a message past an open card, and its answer sta
 
     void runtimeTurnEnded(OWNER, session)
     await asked
+    // Busy again, its next try is scheduled a moment after the answer.
+    await Bun.sleep(5)
   }
   expect(starts).toHaveLength(0)
   expect((await listPendingUserMessages(OWNER, session)).map((item) => item.renderedText)).toEqual([
@@ -2240,6 +2271,36 @@ test('a paused queue whose only runnable message waits for a computer is not cla
 
     expect(seen).toEqual({ claims: 0, started: [] })
   } finally {
+    durable.mockRestore()
+  }
+})
+
+test('a paused queue that cannot be read is retried, not taken for one with nothing to run', async () => {
+  const session = 'paused-unreadable'
+  const { seen, send, started } = claimedSession(session)
+  const durable = spyOn(turnPauseStorage, 'durable').mockReturnValue(true)
+  const unreadable = spyOn(pendingQueue, 'runnableQueueWithEpochs').mockResolvedValue({
+    queue: [],
+    epochs: null,
+  })
+
+  try {
+    records[TURN_PAUSE_COLLECTION] = { _id: 'pause', sessionId: session, status: 'paused' }
+    await send({
+      ...agent('posted'),
+      source: 'agent.resource',
+      metadata: systemSender(`${SLACK_CHANNEL_SENDER_PREFIX}C1`, 'Slack'),
+    })
+    sessionReleased(OWNER, session)
+    await watched()
+    // The claim found it unreadable too and scheduled a retry.
+    expect(seen).toEqual({ claims: 1, started: [] })
+
+    unreadable.mockRestore()
+    await started()
+    expect(seen.started).toHaveLength(1)
+  } finally {
+    unreadable.mockRestore()
     durable.mockRestore()
   }
 })

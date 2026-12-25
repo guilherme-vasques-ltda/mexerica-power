@@ -1,6 +1,9 @@
 import { describe, expect, spyOn, test } from 'bun:test'
 
+import { useRedis } from '@/lib/test/doubles/redis'
+
 import * as runStore from '@/lib/agent/run-store'
+import { stoppedLately } from '@/lib/agent/session-stopped'
 import * as decisions from '@/lib/claude-code-preview/decision-waiter'
 import { OpenAbConnectError } from '@/lib/claude-code-preview/openab-acp-connect'
 import * as runtime from '@/lib/claude-code-preview/session-execution-state'
@@ -11,6 +14,11 @@ import { signalAgentRunCancellation, stopConversationTurn } from './run-cancel'
 
 import type { AgentRun } from './types'
 import type { AgentConversation } from '@/lib/agent/db'
+
+// Off in this suite, unless a test puts a Redis in its place.
+let redis: () => Promise<never> | null = () => null
+
+useRedis({ withRedis: (async () => redis()) as never })
 
 function createRun(): AgentRun {
   const now = Date.now()
@@ -70,6 +78,26 @@ describe('stopConversationTurn', () => {
       expect(left).toHaveBeenCalledWith('recall-bot')
     } finally {
       for (const spy of [...spies, left]) spy.mockRestore()
+    }
+  })
+
+  test.each([
+    ['never answers', () => new Promise<never>(() => {})],
+    ['fails', () => Promise.reject(new Error('Redis is gone'))],
+  ])('a Redis that %s does not hold a Stop, which is remembered here', async (what, answer) => {
+    const spies = [
+      spyOn(runStore, 'getActiveAgentRunForSession').mockResolvedValue(null as never),
+      spyOn(runtime, 'cancelConversationRuntime').mockResolvedValue(undefined as never),
+    ]
+    const task = { userId: 'user-1', sessionId: `redis-${what}` } as AgentConversation
+
+    redis = answer
+    try {
+      expect(await Promise.race([stopConversationTurn(task), Bun.sleep(200)])).toBe('requested')
+      expect(await stoppedLately(task.userId, task.sessionId)).toBe(true)
+    } finally {
+      redis = () => null
+      for (const spy of spies) spy.mockRestore()
     }
   })
 

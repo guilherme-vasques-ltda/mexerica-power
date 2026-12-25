@@ -20,7 +20,7 @@ import {
   requeuePendingAtHead,
   scanQueuedSessions,
 } from './pending-queue'
-import { rememberStop, stoppedLately } from './session-stopped'
+import { stoppedLately } from './session-stopped'
 
 import type { PendingUserMessage } from './pending-message-types'
 
@@ -89,36 +89,22 @@ export function sessionReleased(userId: string, sessionId: string, released = tr
 }
 
 /**
- * A turn the runtime started by itself ended, so a retry scheduled because the runtime was busy
- * is not waited for. Only this says the runtime may be free now: a claim let go, or a message
- * that only joined the queue, uses sessionReleased, or each one would ask the runtime again.
- * After a Stop the retry keeps its time.
+ * A turn the runtime started by itself ended and its reply is stored, so a retry scheduled because
+ * the runtime was busy is not waited for. Only this says the runtime may be free now: a claim let
+ * go, or a message that only joined the queue, uses sessionReleased, or each one would ask the
+ * runtime again. After a Stop the retry keeps its time.
  */
 export async function runtimeTurnEnded(userId: string, sessionId: string): Promise<void> {
   const key = backoffKey(userId, sessionId)
 
-  if (backoff.get(key)?.busy && !(await stoppedLately(key))) {
-    // Read again: a try that failed meanwhile keeps its own wait.
-    const entry = backoff.get(key)
-
-    if (entry?.busy) {
-      clearTimeout(entry.timer)
-      backoff.delete(key)
-    }
-  }
-  sessionReleased(userId, sessionId)
-}
-
-/**
- * A person or an agent stopped the session: its queue waits out the retry already scheduled, and
- * the end of the stopped turn does not cut that short. Called before the turn is asked to stop.
- */
-export async function sessionStopped(userId: string, sessionId: string): Promise<void> {
-  const key = backoffKey(userId, sessionId)
+  if (!backoff.get(key)?.busy || (await stoppedLately(userId, sessionId))) return
+  // Read again: a try that failed meanwhile keeps its own wait.
   const entry = backoff.get(key)
 
-  if (entry) entry.busy = false
-  await rememberStop(key)
+  if (!entry?.busy) return
+  clearTimeout(entry.timer)
+  backoff.delete(key)
+  sessionReleased(userId, sessionId)
 }
 
 /**

@@ -7,6 +7,7 @@ import { randomUUID } from 'node:crypto'
 
 import * as agentDb from '@/lib/agent/db'
 import { trackAgentProducer } from '@/lib/agent/producer-drain'
+import { runtimeTurnEnded } from '@/lib/agent/session-released'
 import {
   createPreviewAssistantPartAccumulator,
   interruptToolSteps,
@@ -125,7 +126,7 @@ async function finishTurn(
   }
 
   // Runtime termination ends the stream and its lease immediately. Database
-  // persistence must not keep an idle runtime displayed as Thinking.
+  // persistence must not keep an idle runtime displayed as Thinking. A queued message waits for it.
   turn.finish()
   try {
     if (parts.length > 0) {
@@ -135,10 +136,7 @@ async function finishTurn(
           sessionId: conversationId,
           userId,
           teamId,
-          message: {
-            id: turn.messageId,
-            parts,
-          },
+          message: { id: turn.messageId, parts },
           locale,
         }),
       )
@@ -149,6 +147,8 @@ async function finishTurn(
       session_id: conversationId,
       team_id: teamId,
     })
+  } finally {
+    void runtimeTurnEnded(userId, conversationId)
   }
 }
 

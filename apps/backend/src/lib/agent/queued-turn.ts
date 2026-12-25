@@ -234,8 +234,7 @@ export async function startQueuedTurn(
         const head = await takePendingUserMessages(userId, sessionId, next, 'forTurn')
         const first = head[0]
 
-        if (!first)
-          (blocked && !next.length ? retryQueuedTurn : queuedTurnSettled)(userId, sessionId)
+        if (!first) (blocked ? retryQueuedTurn : queuedTurnSettled)(userId, sessionId)
         else if (!target?.teamId) {
           logEvent('warn', 'agent.pending_messages.queued_turn_dropped', {
             user_id: userId,

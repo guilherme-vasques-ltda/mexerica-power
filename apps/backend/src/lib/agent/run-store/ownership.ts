@@ -1,6 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 /* eslint-disable max-lines -- the origin's file plus the Mexerica hooks */
-import { retryQueuedTurn, runtimeTurnEnded, sessionReleased } from '@/lib/agent/session-released'
+import { retryQueuedTurn, sessionReleased } from '@/lib/agent/session-released'
 import { RUNTIME_HANDOFFS_KEY } from '@/lib/claude-code-preview/runtime-handoff-store'
 import { logError, logEvent } from '@/lib/observability'
 import { redisEnabled, replicaId, withRedis } from '@/lib/redis'
@@ -38,12 +38,11 @@ export function startAgentRunOwnership(
     runtimeOwned?: boolean
   } = {},
 ): () => void {
-  const startQueue = () => {
-    if (options.runtimeOwned) void runtimeTurnEnded(userId, sessionId)
-    else sessionReleased(userId, sessionId)
+  if (!redisEnabled()) {
+    return () => {
+      sessionReleased(userId, sessionId)
+    }
   }
-
-  if (!redisEnabled()) return startQueue
   const key = streamKey(userId, streamId)
   const oKey = ownerKey(userId, streamId)
   const aKey = activeRunKey(userId, sessionId)
@@ -152,19 +151,24 @@ export function startAgentRunOwnership(
     // Only once the active-run hash is gone can the next turn claim the session.
     // If the release failed, the hash is still there, so do not signal the queue
     // (that turn would see the busy guard and give up); retry it instead.
-    void release.then(startQueue, (err: unknown) => {
-      traceRunStoreError(
-        'agent.run.redis_owner_release_failed',
-        err,
-        { userId, sessionId, streamId },
-        {
-          redis_stream_key: key,
-          redis_owner_key: oKey,
-          redis_active_key: aKey,
-        },
-      )
-      retryQueuedTurn(userId, sessionId)
-    })
+    void release.then(
+      () => {
+        sessionReleased(userId, sessionId)
+      },
+      (err: unknown) => {
+        traceRunStoreError(
+          'agent.run.redis_owner_release_failed',
+          err,
+          { userId, sessionId, streamId },
+          {
+            redis_stream_key: key,
+            redis_owner_key: oKey,
+            redis_active_key: aKey,
+          },
+        )
+        retryQueuedTurn(userId, sessionId)
+      },
+    )
   }
 }
 
