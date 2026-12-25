@@ -258,6 +258,13 @@
   white-space: nowrap;
   font-weight: 500;
 }
+/* As wide as a target must be, its dots under the group's number. */
+.project-work-group li > .projects-act {
+  width: 24px;
+  height: 24px;
+  flex: none;
+  margin-inline-end: 4px;
+}
 .project-work-group li > button > span {
   font-size: 12px;
   color: rgb(var(--color-text-secondary));

@@ -179,6 +179,7 @@ async function open(filter: string, userId = 'ana') {
       await act(() => target.click())
       await settle()
     },
+    focused: () => dom.document.activeElement?.getAttribute('aria-label'),
     go: async (next: string) => {
       at = next
       await settle()
@@ -394,7 +395,41 @@ test('a search that finds nothing offers to clear it, and the list comes back', 
     await view.click('Clear filters')
     assert.match(view.text(), /Fix the menu/)
     assert.doesNotMatch(view.text(), /No results/)
+    assert.equal(view.focused(), 'Search jobs', 'the keyboard is not left on a button that is gone')
+    await view.write('input[type="search"]', 'nothing')
+    await view.click('Clear search')
+    assert.match(view.text(), /Fix the menu/)
+    assert.equal(view.focused(), 'Search jobs')
   } finally {
+    await view.close()
+  }
+})
+
+test('the open Trabalho shows in the list when it is done, until its group is folded over it', async () => {
+  const done = {
+    ...tasks[0]!,
+    ref: 'task:w2',
+    title: 'Old icons',
+    state: 'done' as const,
+    waitingFor: undefined,
+    sessionId: 'w2',
+    lifecycle: { settledAt: '2026-01-01T00:00:00.000Z' } as never,
+  }
+
+  nativeTasks = new Map([[P, [...tasks, done]]])
+  const view = await open(P)
+  const marked = () => view.container.querySelector('li[data-open="true"]')?.textContent ?? ''
+
+  try {
+    assert.doesNotMatch(view.text(), /Old icons/)
+    await view.go(`${P}/work/w2`)
+    assert.match(marked(), /Old icons/)
+    await view.click('Done', 'h3')
+    assert.equal(marked(), '')
+    await view.click('Done', 'h3')
+    assert.match(marked(), /Old icons/)
+  } finally {
+    nativeTasks = new Map([[P, tasks]])
     await view.close()
   }
 })
