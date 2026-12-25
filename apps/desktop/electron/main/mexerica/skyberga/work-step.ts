@@ -11,6 +11,7 @@ import { afterStep, hasDraft, NO_DRAFTS } from './recipient.ts'
 import type { EndingKind } from './hold.ts'
 import type { Drafts } from './recipient.ts'
 import type { LiveDirectStep } from './live-actions.ts'
+import type { Place } from './step-place.ts'
 import type { LiveStep } from '../../skyberga/live/live-tools-schema.ts'
 
 export const MAX_WORK_STEPS = 20
@@ -30,7 +31,7 @@ export type WorkStep = (
   said: Record<string, unknown>
   /** Who it goes to, as the Bot said it. Null when it did not say. */
   recipient: string | null
-  /** The Bot itself said it sends, so it has to say to whom. */
+  /** The step is a send even without a draft, so the Bot has to say to whom. */
   marked: boolean
   /** For the person to read. Null for a step on the way. */
   mark: WorkMark | null
@@ -55,11 +56,34 @@ export const saves = ({ direct }: Pick<WorkStep, 'direct'>) =>
 const returns = (direct: LiveDirectStep | null) =>
   direct?.action === 'keys' && /(?:^|\+)(?:return|enter)$/i.test(direct.keys)
 
-/** The button's own name counts too, so a step the Bot forgot to mark still waits. */
+const MAIL_SEND = ['cmd+shift+d', 'shift+cmd+d']
+const MOVE_TO_TRASH = ['cmd+delete', 'cmd+backspace']
+const EDIT_TEXT = [
+  ...MOVE_TO_TRASH,
+  'shift+delete',
+  'shift+backspace',
+  'cmd+forwarddelete',
+  'shift+forwarddelete',
+]
+
+export const DRAFT_SHORTCUTS = [...MAIL_SEND, ...EDIT_TEXT]
+
+/** A shortcut or a button's own name can also identify a step that must wait. */
 function endingOf(
-  { step, selector }: NonNullable<ReturnType<typeof readCall>>,
+  { direct, step, selector }: NonNullable<ReturnType<typeof readCall>>,
   said: unknown,
 ): EndingKind | null {
+  if (direct?.action === 'keys') {
+    const parts = direct.keys.split('+')
+    const key = parts.at(-1)
+    const cmd = parts.includes('cmd')
+    const shift = parts.includes('shift')
+
+    if (returns(direct) && (cmd || parts.includes('ctrl'))) return 'send'
+    if (MAIL_SEND.includes(direct.keys)) return 'send'
+    if ((cmd || shift) && (key === 'delete' || key === 'backspace' || key === 'forwarddelete'))
+      return 'delete'
+  }
   if (said === 'send' || said === 'delete') return said
   if (step?.action !== 'click') return null
   const care = careOf(selector.redactedLabel.normalize('NFKC').toLowerCase())
@@ -68,6 +92,34 @@ function endingOf(
   if (care.deletes) return 'delete'
 
   return care.sends ? 'send' : null
+}
+
+export function shortcutAt(step: WorkStep, bind: () => Place | null): WorkStep {
+  const { direct, said, mark } = step
+
+  if (
+    direct?.action !== 'keys' ||
+    said.ends !== undefined ||
+    !DRAFT_SHORTCUTS.includes(direct.keys)
+  )
+    return step
+  const place = bind()
+  const finder = place?.window.bundleId === 'com.apple.finder'
+  const ordinary =
+    finder && (MAIL_SEND.includes(direct.keys) || MOVE_TO_TRASH.includes(direct.keys))
+  const draft = EDIT_TEXT.includes(direct.keys) && place?.content && place.draft
+
+  if (!ordinary && !draft) return step
+
+  return {
+    ...step,
+    direct: draft ? { ...direct, draft } : direct,
+    selector: null,
+    step: null,
+    ends: null,
+    marked: false,
+    mark: mark && said.what ? { ...mark, ends: null } : null,
+  }
 }
 
 function readStep(value: unknown, place: string | null): WorkStep | null {
@@ -89,7 +141,7 @@ function readStep(value: unknown, place: string | null): WorkStep | null {
   if (keepsGoing && direct?.action !== 'window_scroll') return null
   const ends = endingOf(call, said)
   const recipient = to?.trim() ?? null
-  const marked = said === 'send'
+  const marked = ends === 'send' && (said === 'send' || direct?.action === 'keys')
   const mark =
     ends || what
       ? { ends, what: (what as WorkKind | undefined) ?? 'other', to: recipient ?? place }
