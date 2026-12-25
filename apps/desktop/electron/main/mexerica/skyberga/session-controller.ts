@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 1870] -- Keep generation changes, approval, and dispatch in one state machine. */
+/* eslint max-lines: ["error", 1940] -- Keep generation changes, approval, and dispatch in one state machine. */
 import { randomUUID } from 'node:crypto'
 import { isDeepStrictEqual } from 'node:util'
 
@@ -78,6 +78,9 @@ type Summary = Extract<SessionSnapshot, { state: 'stopped' }>['summary']
 /** Requests in a row nobody answered, from which the session waits for Continue. */
 const MAX_UNANSWERED = 2
 
+/** A window in the middle of a change cannot be read for an instant. */
+const MAY_RECOVER: ReadonlySet<SkybergaErrorCode> = new Set(['comm_error', 'driver_error'])
+
 type Mode = SkybergaGrant['mode']
 type Timer = ReturnType<typeof setTimeout> | number
 type Recipient = { id: string; name: string }
@@ -98,6 +101,12 @@ type Job = StepBinding & {
   done: boolean
   /** The person typed or clicked in the same window, so this step was cut. */
   shared?: boolean
+  counted?: boolean
+  goesOn?: boolean
+  retried?: boolean
+  onLocked?: () => void
+  /** Ends with the job, so a countdown never outlives it. */
+  over: AbortController
 }
 type Approval = {
   challenge: ApprovalChallenge
@@ -183,8 +192,20 @@ export type SessionDependencies = {
   pointPinCapture?: PointPinCapture
   pointReplyActions?: PointReplyActions
   decisionSettings?: () => DecisionConfig
-  /** The mode a new session opens in. Only Act or Show me; anything else opens in Show me. */
+  /** The mode a new session opens in: the last one the person chose. Show me without it. */
   startMode?: () => Mode
+  /**
+   * What happens at the fixed lock, with no card: the step is left to the person, or it is a
+   * purchase they asked for and did not cancel.
+   */
+  atLock?: (
+    lock: ApprovalChallenge['lock'] | null,
+    intent: ActionIntent,
+    signal: AbortSignal,
+    counted: boolean,
+  ) => Promise<'go' | 'left' | 'cancelled'>
+  /** The person chose this mode. */
+  modeChosen?: (mode: Mode) => void
   now?: () => number
   monotonicNow?: () => number
   setTimer?: (work: () => void, delay: number) => Timer
@@ -808,7 +829,7 @@ export class SkybergaSessionController {
       if (this.grant()) return denied('busy_session')
       if (this.cleanup || this.cleanupFailed) return denied('comm_error')
       const sessionId = randomUUID()
-      const mode: Mode = this.deps.startMode?.() === 'act' ? 'act' : DEFAULT_MODE
+      const mode: Mode = this.deps.startMode?.() ?? DEFAULT_MODE
       const grant = { ...owner, sessionId, generation: this.generation + 1, mode }
 
       if (!isSkybergaGrant(grant)) return denied('invalid_command')
@@ -880,6 +901,7 @@ export class SkybergaSessionController {
 
         this.invalidate()
         this.mode = input.mode
+        this.deps.modeChosen?.(input.mode)
         if (previous?.state === 'paused_human') {
           this.publish('paused_human', 'none', { pauseReason: previous.pauseReason })
         } else {
@@ -929,7 +951,15 @@ export class SkybergaSessionController {
    */
   run(
     intent: ActionIntent,
-    { signal, place, draft }: StepBinding & { signal?: AbortSignal } = {},
+    {
+      signal,
+      place,
+      draft,
+      counted,
+      goesOn,
+      retried,
+      onLocked,
+    }: StepBinding & { signal?: AbortSignal } = {},
   ): Promise<ActionResult> {
     if (!isActionIntent(intent)) throw new TypeError('Invalid Skyberga intent')
     const grant = this.grant()
@@ -967,6 +997,11 @@ export class SkybergaSessionController {
         done: false,
         ...(place !== undefined && { place }),
         ...(draft && { draft }),
+        ...(counted && { counted }),
+        ...(goesOn && { goesOn }),
+        ...(retried && { retried }),
+        ...(onLocked && { onLocked }),
+        over: new AbortController(),
       }
 
       this.queue.push(job)
@@ -1569,6 +1604,24 @@ export class SkybergaSessionController {
     if (read) return this.dispatch(job, initial, signal)
     if (!initial.redactedSummary || !initial.identity) return this.failJob(job, 'policy_denied')
     if (initial.lock === null) return this.dispatch(job, observed, signal)
+    if (this.deps.atLock) {
+      const either = AbortSignal.any([signal, job.over.signal])
+      const how = await this.deps.atLock(
+        initial.lock ?? null,
+        initial.intent,
+        either,
+        job.counted === true,
+      )
+
+      if (job.done || signal.aborted) return
+      if (how === 'go') return this.reobserved(job, initial, signal)
+      if (how === 'left') job.onLocked?.()
+      if (how === 'cancelled') this.finishInterrupted(job)
+      else this.complete(job, this.actionFailure(job.intent, 'policy_denied', false))
+      this.publish('idle', 'none')
+
+      return
+    }
     const challenge = this.slot.issue(initial.intent, initial.redactedSummary, initial.lock)
     const answer = new Promise<ReturnType<typeof this.slot.respond>>((wake) => {
       this.approval = { challenge, initial, wake }
@@ -1604,6 +1657,16 @@ export class SkybergaSessionController {
       return
     }
     if (decision !== 'reobserve') return
+    await this.reobserved(job, initial, signal, challenge.ticketId)
+  }
+
+  /** Time passed since the control was found, so it is found again right before the write. */
+  private async reobserved(
+    job: Job,
+    initial: Observation,
+    signal: AbortSignal,
+    ticketId?: string,
+  ): Promise<void> {
     const reobserveGate = this.admit(initial.intent)
 
     if (reobserveGate.kind !== 'allowed') return this.failJob(job, gateError(reobserveGate))
@@ -1624,7 +1687,7 @@ export class SkybergaSessionController {
     const freshGate = this.admit(fresh.intent)
 
     if (freshGate.kind !== 'allowed') return this.failJob(job, gateError(freshGate))
-    await this.dispatch(job, fresh, signal, challenge.ticketId)
+    await this.dispatch(job, fresh, signal, ticketId)
   }
 
   private async dispatch(
@@ -1775,8 +1838,21 @@ export class SkybergaSessionController {
     // Steps already waiting were planned on the screen before this failure.
     for (const queued of this.queue.splice(0)) this.finishInterrupted(queued)
     // The person's own key or click is no fault: the session is ready for the next step.
-    if (job.shared) this.publish('idle', 'none')
+    // Nor is a screen that moved on before anything was written: who asked looks again and goes on.
+    if (
+      job.shared ||
+      (!result.uncertainExecution &&
+        (error === 'target_changed' || (job.retried && MAY_RECOVER.has(error)))) ||
+      (error === 'verification_failed' && job.goesOn)
+    )
+      this.publish('idle', 'none')
     else this.publish('error', 'none', { error, ...evidence })
+  }
+
+  /** Work gave up after trying again: the panel says once what was missing. */
+  gaveUp(grant: SkybergaGrant, error: SkybergaErrorCode): void {
+    if (this.current(grant) && !this.active && this.state?.state === 'idle')
+      this.publish('error', 'none', { error })
   }
 
   /** The write left this process, so its executor must be gone before another step runs. */
@@ -1855,6 +1931,7 @@ export class SkybergaSessionController {
   private complete(job: Job, result: ActionResult): void {
     if (job.done) return
     job.done = true
+    job.over.abort()
     if (result.uncertainExecution) this.summary.uncertain++
     else if (result.status === 'cancelled') this.summary.cancelled++
     else if (result.status === 'completed' && job.intent.action !== 'show') this.summary.completed++
