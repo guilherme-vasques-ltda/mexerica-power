@@ -3,10 +3,12 @@ import { verifyPreviewMcpToken } from '@/lib/claude-code-preview/mcp-token'
 import { privateRun, readPermissions } from '@/mexerica/berga/autonomy-read'
 import { planStatusPermissions } from '@/mexerica/plan-status-approval/permission'
 import { permissionAfterPluginRead } from '@/mexerica/plugins/turn-guard'
+import { skybergaAnswer } from '@/mexerica/skyberga/session-permission'
 
 import { openToolCalls } from './chat-preview-tool-update'
 
 import type { ReadPermissions } from '@/mexerica/berga/autonomy-read'
+import type { AskedCall } from '@/mexerica/skyberga/session-permission'
 import type { PreviewChatTurnArgs, PreviewRunState, createPreviewToolLog } from './chat-preview-run'
 import type {
   AcpHttpMcpServer,
@@ -160,6 +162,12 @@ export function turnPermissions(
       signal: state.signal,
       run: args.run,
       reads,
+      ...(teamId && args.humanTurn && (args.actorUserId ?? userId) === userId
+        ? {
+            skyberga: (call: AskedCall) =>
+              skybergaAnswer({ userId, teamId, sessionId, turnHuman: true }, call),
+          }
+        : {}),
       ...callbacks,
     })
 }

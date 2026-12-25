@@ -13,6 +13,7 @@ import * as commandGuard from '@/mexerica/command-guard/guard'
 import { nativeCuaApprovalSummary, shownCuaInput } from '@/mexerica/computer-use/native-cua'
 import { answeredOption, permissionCall } from '@/mexerica/dispatched-tool/permission-name'
 import { permissionToolRisk } from '@/mexerica/outside-signals/permission-risk'
+import { USE_SKYBERGA } from '@/mexerica/skyberga/session-permission'
 
 import {
   awaitPreviewDecision,
@@ -40,6 +41,7 @@ import type { PreviewAgentUpdate } from './preview-agent-update'
 import type { KnownTool, UnattendedRun } from './unattended-permission'
 import type { RunPermissions } from '@/mexerica/automation-permissions/decide'
 import type { ReadPermissions } from '@/mexerica/berga/autonomy-read'
+import type { AskedCall, SkybergaAnswer } from '@/mexerica/skyberga/session-permission'
 
 // Keep the human decision inside OpenAB's ACP prompt deadline.
 export const OPENAB_PERMISSION_DECISION_TIMEOUT_MS = 2 * 60_000
@@ -112,6 +114,13 @@ async function anyAsksFirst(
   return false
 }
 
+/** codex-acp names the server only by the question's id when an MCP server itself asks. */
+function elicitedBy({ toolCallId, rawInput }: OpenAbPermissionRequest['toolCall']) {
+  const server = (rawInput as { serverName?: unknown } | null | undefined)?.serverName
+
+  return typeof server === 'string' && toolCallId === `elicitation-${server}` ? server : undefined
+}
+
 const cancelled = (): OpenAbPermissionOutcome => ({ outcome: { outcome: 'cancelled' } })
 
 export async function handleOpenAbPermissionRequest(
@@ -133,6 +142,8 @@ export async function handleOpenAbPermissionRequest(
     signal?: AbortSignal
     /** Called with the decision before the agent is answered, so the continuation lands on the decider's stream. */
     onDecision?: (decision: PreviewDecision) => void
+    /** Mexerica: what the Skyberga session open in this conversation answers for the call. */
+    skyberga?: (call: AskedCall) => Promise<SkybergaAnswer | null>
     /** The turn's run: a headless one has nobody in the app to approve its requests. */
     run?: UnattendedRun
   },
@@ -206,6 +217,17 @@ export async function handleOpenAbPermissionRequest(
     (await anyAsksFirst(args, call, deps.renameAsks)) ||
     (await requiresOwnerApprovalInMeeting(args.conversationId, revealedTool))
   const effectiveBypass = bypass && !mustAsk
+  const skyberga =
+    mustAsk || effectiveBypass || unattended.headless
+      ? null
+      : await args.skyberga?.({
+          name: revealedTool,
+          id: args.knownTool?.mcpToolId ?? request.toolCall.title,
+          server: elicitedBy(request.toolCall),
+          input: call.input,
+        })
+
+  if (skyberga === 'use_skyberga') return settleDenied(USE_SKYBERGA, 'reject')
   const shownInput = shownCuaInput(revealedTool, guard.input)
   const summary = revealedTool === 'local_cua' ? nativeCuaApprovalSummary(guard.input) : undefined
   const shownOptions = approvalOptionsForTool(request.options, mustAsk || call.dispatched)
@@ -220,7 +242,7 @@ export async function handleOpenAbPermissionRequest(
     toolCallId,
     title: request.toolCall.title,
     status: 'pending',
-    ...(effectiveBypass ? {} : { revealed: true }),
+    ...(effectiveBypass || skyberga === 'allow' ? {} : { revealed: true }),
     ...(request.toolCall.rawInput === undefined ? {} : { rawInput: shownInput }),
   })
 
@@ -246,6 +268,8 @@ export async function handleOpenAbPermissionRequest(
   }
 
   if (effectiveBypass) return allow('bypass', 'Full Access is enabled for this conversation.')
+  if (skyberga === 'allow')
+    return allow('skyberga_session', 'The person opened Skyberga in this conversation.')
   if (
     !mustAsk &&
     unattended.headless &&

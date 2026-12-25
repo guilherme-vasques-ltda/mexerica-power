@@ -6,6 +6,7 @@
 import { randomUUID } from 'node:crypto'
 
 import { skybergaEnabled } from '@/mexerica/skyberga/legacy'
+import { USE_SKYBERGA, skybergaAnswer } from '@/mexerica/skyberga/session-permission'
 import { getSessionBypass } from '@/lib/agent/auto-mode/store'
 import { getLocalActiveAgentRun, runChannels } from '@/lib/agent/run-admission'
 import { getActiveAgentRunForSession } from '@/lib/agent/run-store'
@@ -39,6 +40,7 @@ export type AppApprovalDeps = {
   await: typeof awaitDecisionOnce
   timeoutMs: number
   ownerBotChat: (ctx: PreviewToolContext) => Promise<boolean>
+  skyberga?: typeof skybergaAnswer
 }
 
 /** The channels the conversation's running turn answers. */
@@ -57,6 +59,7 @@ const defaultDeps: AppApprovalDeps = {
   register: registerPreviewWait,
   await: awaitDecisionOnce,
   timeoutMs: OPENAB_PERMISSION_DECISION_TIMEOUT_MS,
+  skyberga: skybergaAnswer,
   ownerBotChat: async (ctx) =>
     askableInOwnerBotChat({
       ...ctx,
@@ -183,6 +186,9 @@ async function refusal(
   const alwaysAsk = isAlwaysAskTool(name)
 
   if (!alwaysAsk && (await fullAccess(ctx, deps))) return undefined
+  const skyberga = alwaysAsk ? null : await deps.skyberga?.(ctx, { name, input: args })
+
+  if (skyberga) return skyberga === 'allow' ? undefined : USE_SKYBERGA
   const title = APPROVAL_TITLES[name] ?? 'This action'
   const shown = name === 'local_cua' ? safeCuaInput(args) : args
 
