@@ -31,12 +31,13 @@ enum MexericaDeviceAppsWire {
         "reminders": ["status", "list_lists", "list_reminders", "create_reminder", "update_reminder", "delete_reminder"],
         "contacts": ["status", "search_contacts"],
         "location": ["status", "current_location"],
+        "health": ["status", "daily_summary"],
     ]
 
     /// What the iPhone announces: its operations, `writes: ["keyed"]` because it keeps each write's
-    /// idempotency key, and `sealed: ["location"]` because it seals the location's answer to the
-    /// call's key. A server from before either reads no app under those names.
-    static let announced: [String: [String]] = operations.merging(["writes": ["keyed"], "sealed": ["location"]]) { kept, _ in kept }
+    /// idempotency key, and `sealed` with the apps whose answer it seals to the call's
+    /// key. A server from before either reads no app under those names.
+    static let announced: [String: [String]] = operations.merging(["writes": ["keyed"], "sealed": sealedApps.sorted()]) { kept, _ in kept }
 
     /// True only when the server announces an install protocol this app speaks.
     static func supportsInstallations(_ data: Data) -> Bool {
@@ -169,8 +170,8 @@ enum MexericaDeviceAppsWire {
     typealias Sealer = ([String: Any], String, String) -> [String: Any]?
 
     /// The apps whose answer goes back only sealed: a call for them without a key reads nothing.
-    static let sealedApps: Set<String> = ["location"]
-    static let unsealed = "this server does not seal the location; nothing was read"
+    static let sealedApps: Set<String> = ["location", "health"]
+    static let unsealed = "this server does not seal this answer; nothing was read"
 
     /// Runs one call and sends its answer, unless the wait was cancelled (the app went to the
     /// background or the account changed): then nothing runs, or its outcome is never sent.

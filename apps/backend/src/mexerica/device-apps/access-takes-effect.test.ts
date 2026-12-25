@@ -82,6 +82,8 @@ function world() {
       asked: () => Promise.resolve(''),
       member: () => Promise.resolve(true),
       approve: () => Promise.resolve(false),
+      alone: () => Promise.resolve(true),
+      keepPrivate: () => Promise.resolve(),
       transport: {
         call: (target) => {
           reached.push(`${botId}@${target.deviceId}`)

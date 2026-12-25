@@ -213,4 +213,6 @@ test('an iPhone connects only what it runs: status alone is not enough, nor an u
   expect(apps(['contacts.search_contacts', 'notes.read_note'])).toEqual(['contacts'])
   expect(apps(['location.current_location'])).toEqual([])
   expect(apps(['location.current_location'], true)).toEqual(['location'])
+  expect(apps(['health.status'])).toEqual([])
+  expect(apps(['health.daily_summary'])).toEqual(['health'])
 })

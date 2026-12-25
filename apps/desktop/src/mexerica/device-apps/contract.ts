@@ -1,5 +1,12 @@
 /** The device apps the app knows (MEP-194, version 1). */
-export const DEVICE_APP_IDS = ['calendar', 'reminders', 'notes', 'contacts', 'location'] as const
+export const DEVICE_APP_IDS = [
+  'calendar',
+  'reminders',
+  'notes',
+  'contacts',
+  'location',
+  'health',
+] as const
 
 export type DeviceAppId = (typeof DEVICE_APP_IDS)[number]
 

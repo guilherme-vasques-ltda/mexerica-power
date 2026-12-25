@@ -35,6 +35,8 @@ describe('what a bot may do on a device app (decision of 05/12)', () => {
     expect(operationKind('calendar', 'update_event')).toBe('change')
     expect(operationKind('reminders', 'create_reminder')).toBe('create')
     expect(operationKind('contacts', 'delete_contact')).toBeNull()
+    expect(operationKind('health', 'daily_summary')).toBe('read')
+    expect(operationKind('health', 'raw_samples')).toBeNull()
     expect(operationKind('notes', 'toString')).toBeNull()
     expect(operationKind('notes', 'run_script')).toBeNull()
   })

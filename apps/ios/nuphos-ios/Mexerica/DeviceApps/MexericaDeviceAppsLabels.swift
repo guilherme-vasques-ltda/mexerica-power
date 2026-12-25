@@ -9,6 +9,7 @@ enum MexericaDeviceAppsLabels {
         case "notes": String(localized: "Notes")
         case "contacts": String(localized: "Contacts")
         case "location": String(localized: "Location")
+        case "health": String(localized: "Health")
         default: String(localized: "This app")
         }
     }
@@ -28,6 +29,15 @@ enum MexericaDeviceAppsLabels {
         }
     }
 
+    static func system(_ row: MexericaDeviceAppsModel.Row) -> String {
+        row.app == "health" && row.system == "authorized"
+            ? String(localized: "You chose in iOS what to share. To change it, open the Health app.") : system(row.system)
+    }
+
+    static let healthLine = String(localized: "Steps, sleep and workouts by day. Read only.")
+    static let healthConsent = String(
+        localized: "When you ask, the daily totals of your steps, sleep and workouts go to the AI you connected to this Bot. Its answers, with the numbers, stay in the conversation. You can turn this off at any time. After reading Health, this Bot stays only with you, even if you turn this off: it can’t join groups or Slack. The Bot does not replace a health professional.")
+
     static func system(_ status: String) -> String {
         switch status {
         case "authorized": String(localized: "Allowed by iOS")
@@ -36,6 +46,7 @@ enum MexericaDeviceAppsLabels {
         case "denied": String(localized: "Blocked in iOS Settings")
         case "restricted": String(localized: "Restricted on this iPhone")
         case "not_determined": String(localized: "iOS has not been asked yet")
+        case "checking": String(localized: "Checking…")
         default: String(localized: "Not available on this iPhone")
         }
     }

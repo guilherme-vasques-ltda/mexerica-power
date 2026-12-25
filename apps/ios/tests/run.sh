@@ -243,6 +243,7 @@ swiftc -parse-as-library -default-isolation MainActor nuphos-ios/Mexerica/Mexeri
 swiftc -parse-as-library -default-isolation MainActor nuphos-ios/Mexerica/DeviceApps/MexericaDeviceAppsWire.swift \
   nuphos-ios/Mexerica/DeviceApps/MexericaDeviceAppsModel.swift \
   nuphos-ios/Mexerica/DeviceApps/MexericaDeviceAppsRules.swift \
+  nuphos-ios/Mexerica/DeviceApps/MexericaDeviceAppsHealthRules.swift \
   tests/MexericaDeviceAppsTests.swift -o "$test_dir/mexerica-device-apps-tests"
 "$test_dir/mexerica-device-apps-tests"
 # A bot's WhatsApp screen, against servers with and without WhatsApp, turnRefusal, transcription and contacts (MEP-174).

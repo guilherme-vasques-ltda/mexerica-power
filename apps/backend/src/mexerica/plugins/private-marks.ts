@@ -10,7 +10,7 @@ type Scope = { teamId: string; userId: string }
 
 type MarkRow = Scope & { _id: string; at: Date }
 
-/** Bots that read plugin data or were given plugin access: what they read stays in their session. */
+/** Bots that read plugin or Health data, or were given plugin access: what they read stays in their session. */
 export const pluginMarkedBots = () => db().collection<MarkRow>('mexerica_coding_marked_bots')
 
 /**

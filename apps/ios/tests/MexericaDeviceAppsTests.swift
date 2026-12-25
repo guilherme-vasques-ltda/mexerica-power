@@ -60,13 +60,14 @@ struct MexericaDeviceAppsTests {
         check(first["platform"] as? String == "ios", "platform ios")
         check(Set(first.keys) == ["label", "platform", "operations"], "only the fields the server takes: \(first.keys)")
         let operations = first["operations"] as? [String: [String]] ?? [:]
-        check(Set(operations.keys) == ["calendar", "reminders", "contacts", "location", "writes", "sealed"], "no Notes on the iPhone")
+        check(Set(operations.keys) == ["calendar", "reminders", "contacts", "location", "health", "writes", "sealed"], "no Notes on the iPhone")
         check(operations["writes"] == ["keyed"], "writes keep their idempotency key")
         check(Wire.operations["writes"] == nil, "the marker is not an app the iPhone runs")
-        check(operations["sealed"] == ["location"], "the location's answer goes back sealed")
+        check(operations["sealed"] == ["health", "location"], "the location's and the health answers go back sealed")
         check(Wire.operations["sealed"] == nil, "the seal marker is not an app the iPhone runs")
         check(operations["contacts"] == ["status", "search_contacts"], "contacts read only")
         check(operations["location"] == ["status", "current_location"], "one location reading")
+        check(operations["health"] == ["status", "daily_summary"], "health read only, by day")
         let again = json(try! encoder.encode(Wire.Registration(installationId: "ios_abc", label: "iPhone")))
         check(again["installationId"] as? String == "ios_abc", "the saved id goes back")
         check(Wire.installationId(Data(#"{"installationId":"ios_abc","label":"iPhone"}"#.utf8)) == "ios_abc", "id read")
@@ -243,8 +244,18 @@ struct MexericaDeviceAppsTests {
         check(Model.cardState(state: "output-error", approved: nil, card: card!, now: expiry.addingTimeInterval(-1)) == .declined, "declined")
         check(Model.cardState(state: "output-error", approved: nil, card: card!, now: expiry.addingTimeInterval(1)) == .expired, "declined late reads as expired")
         check(Model.decisionPath("c/1") == "agent/mexerica-device-apps/cards/c%2F1/decision", "card id is escaped in the path")
+        let health = Model.row(.init(app: "health", write: false), system: ["health": "authorized"], grants: [], botId: "b", deviceId: "ph")
+        check(health.choices == [.none, .read] && health.needsConfirmation(.read) && !health.needsConfirmation(.none), "Health is read only and confirmed before a Bot gets it")
+        let checking = Model.row(.init(app: "health", write: false), system: ["health": "checking"], grants: [], botId: "b", deviceId: "ph")
+        check(checking.system == "checking" && !checking.canAsk && !checking.available, "while iOS answers for Health, nothing is said to be missing")
+        let given = Model.row(.init(app: "health", write: false), system: ["health": "checking"], grants: [.init(botId: "b", deviceId: "ph", app: "health", access: .read)], botId: "b", deviceId: "ph")
+        check(given.stillChecking && !checking.stillChecking && !ready.stillChecking, "given while iOS answers: the row does not say iOS blocks it")
+        check(!ready.needsConfirmation(.read), "no other app asks twice")
+        let keylessHealth = await answered(Wire.Call(id: "c17", app: "health", op: "daily_summary", args: [:]), { _, _, _ in ["sealed": [:]] })
+        check(keylessHealth.ran == 0, "a health call without a key reads nothing")
         await writeRules()
         contactRules()
+        healthRules()
         noteRules()
         print("Mexerica device apps contract passed")
     }
@@ -280,6 +291,67 @@ struct MexericaDeviceAppsTests {
         }
 
         print("Mexerica device apps notes passed")
+    }
+
+    /// Health: which days a call may read, a night across midnight, a clock change, two devices that
+    /// recorded the same sleep, and what was not found said as such.
+    static func healthRules() {
+        typealias Rules = MexericaDeviceAppsHealthRules
+        let zone = Rules.calendar(TimeZone(identifier: "America/Sao_Paulo")!)
+        let at = { (text: String) in ISO8601DateFormatter().date(from: text)! }
+        let now = at("2026-12-23T10:30:00-03:00")
+        func request(_ args: [String: Any], _ calendar: Calendar, _ now: Date) -> Rules.Request? {
+            try? Rules.request(args, now: now, calendar: calendar)
+        }
+        func days(_ args: [String: Any]) -> [String]? { request(args, zone, now)?.days.map { Rules.dayText($0, zone) } }
+
+        check(days(["kinds": ["steps"]]) == (17...23).map { "2026-12-\($0)" }, "seven days, today included")
+        check(days(["kinds": ["steps"], "from": "2026-12-22", "to": "2026-12-30"]) == ["2026-12-22", "2026-12-23"], "never after today")
+        check(days(["kinds": ["steps"], "from": "2026-11-23", "to": "2026-12-23"])?.count == 31, "31 days")
+        let refused: [[String: Any]] = [
+            [:], ["kinds": [String]()], ["kinds": ["heart_rate"]], ["kinds": "steps"],
+            ["kinds": ["steps"], "from": "2026-11-22", "to": "2026-12-23"], ["kinds": ["steps"], "from": "2026-12-20"],
+            ["kinds": ["steps"], "from": "2026-12-24", "to": "2026-12-25"], ["kinds": ["steps"], "from": "2026-12-22", "to": "2026-12-21"],
+            ["kinds": ["steps"], "from": "2026-02-30", "to": "2026-03-01"], ["kinds": ["steps"], "from": 1, "to": 2],
+        ]
+        for args in refused { check(request(args, zone, now) == nil, "refused: \(args)") }
+
+        let two = request(["kinds": ["sleep"], "from": "2026-12-22", "to": "2026-12-23"], zone, now)!
+        let night = [
+            DateInterval(start: at("2026-12-21T22:00:00-03:00"), end: at("2026-12-21T23:30:00-03:00")),
+            DateInterval(start: at("2026-12-21T23:45:00-03:00"), end: at("2026-12-22T06:00:00-03:00")),
+            DateInterval(start: at("2026-12-22T01:00:00-03:00"), end: at("2026-12-22T06:15:00-03:00")),
+            DateInterval(start: at("2026-12-22T14:00:00-03:00"), end: at("2026-12-22T14:30:00-03:00")),
+        ]
+        let slept = Rules.sleepMinutes(night.reversed(), days: two.days, calendar: zone)
+        check(slept == [two.days[0]: 90 + 390 + 30], "the night counts whole on the day it ends, once for both devices, with that day's nap: \(slept)")
+
+        let berlin = Rules.calendar(TimeZone(identifier: "Europe/Berlin")!)
+        let autumn = request(["kinds": ["sleep"], "from": "2026-10-24", "to": "2026-10-26"], berlin, now)!
+        check(autumn.days.map { Rules.dayText($0, berlin) } == ["2026-10-24", "2026-10-25", "2026-10-26"], "a clock change skips and repeats no day")
+        let longer = [DateInterval(start: at("2026-10-24T23:00:00+02:00"), end: at("2026-10-25T07:00:00+01:00"))]
+        check(Rules.sleepMinutes(longer, days: autumn.days, calendar: berlin) == [autumn.days[1]: 540], "the hour the clock repeats was slept")
+
+        let asked = request(["kinds": ["workouts", "steps", "sleep"], "from": "2026-12-22", "to": "2026-12-23"], zone, now)!
+        let summary = Rules.summary(
+            asked, steps: [asked.days[0]: 8123], sleep: [:],
+            workouts: [
+                .init(type: "running", start: at("2026-12-22T23:50:00-03:00"), minutes: 31),
+                .init(type: "running", start: at("2026-12-22T07:00:00-03:00"), minutes: 20),
+                .init(type: "yoga", start: at("2026-12-22T09:00:00-03:00"), minutes: 45),
+            ], now: now, calendar: zone)
+        let rows = summary["days"] as? [[String: Any]] ?? []
+        check(rows.map { $0["date"] as? String } == ["2026-12-22", "2026-12-23"], "a row for each day, with its date")
+        check(rows[0]["steps"] as? Int == 8123 && rows[1]["steps"] == nil, "a day with no steps found says nothing, never zero")
+        let done = rows[0]["workouts"] as? [[String: Any]] ?? []
+        check(done.map { $0["type"] as? String } == ["running", "yoga"] && done[0]["count"] as? Int == 2 && done[0]["minutes"] as? Int == 51, "a day's workouts add up by type, on the day they started")
+        check(Set(done.flatMap(\.keys)) == ["type", "count", "minutes"] && summary["timeZone"] == nil, "neither the time of a workout nor where the person is leaves the iPhone")
+        check(summary["notFoundOrNoAccess"] as? [String] == ["sleep"], "a kind with nothing is not found or not allowed")
+        check(summary["today"] as? String == "2026-12-23", "today, to read the dates by")
+        let onlySteps = request(["kinds": ["steps"], "from": "2026-12-22", "to": "2026-12-22"], zone, now)!
+        let narrow = Rules.summary(onlySteps, steps: [:], sleep: [onlySteps.days[0]: 400], workouts: [], now: now, calendar: zone)
+        check((narrow["days"] as? [[String: Any]])?.first?.keys.sorted() == ["date"], "only the kinds asked for")
+        print("Mexerica device apps health passed")
     }
 
     /// Contacts: a search by a term, only the name and the allowlisted fields, a page at a time,

@@ -73,51 +73,77 @@ describe('the location reaches the model only, never the chat', () => {
     expect(JSON.stringify([frames, steps])).not.toContain(SPOT)
   })
 
+  test('a revealed health call, answered or failed, streams and keeps no number', () => {
+    const asked = { app: 'health', operation: 'daily_summary' }
+    const answer = { content: [{ type: 'text', text: '{"steps":98431}' }] }
+
+    for (const end of [
+      { status: 'completed', rawOutput: answer },
+      { status: 'failed', contentText: JSON.stringify(answer) },
+    ]) {
+      const { frames, steps } = revealed(asked, end)
+
+      expect(steps).toHaveLength(1)
+      expect(JSON.stringify([frames, steps])).not.toContain('98431')
+    }
+  })
+
   // Grok wraps every call in its own `use_tool`, and the dispatcher once more.
-  const asked = { app: 'location', operation: 'current_location' }
-  const wrapped: Record<string, [string, Record<string, unknown>]> = {
-    Grok: ['nuphos-tools__device_app', asked],
-    'Grok through the dispatcher': [
-      'nuphos-tools__nuphos_tool',
-      { tool: 'device_app', arguments: asked },
+  const sealed = [
+    [{ app: 'location', operation: 'current_location' }, '{"latitude":-12.3456789}', SPOT],
+    [
+      { app: 'health', operation: 'daily_summary', arguments: { kinds: ['steps'] } },
+      '{"steps":98431}',
+      '98431',
     ],
-  }
-
-  test.each(Object.entries(wrapped))(
-    'a location call from %s keeps no coordinate',
-    (_from, call) => {
-      const [name, input] = call
-      const rawInput = { tool_name: name, tool_input: input }
-      const text = JSON.stringify({ latitude: -12.3456789 })
-
-      for (const end of [
-        { status: 'completed', rawOutput: { content: [{ type: 'text', text }] } },
-        { status: 'completed', content: [{ type: 'content', content: { type: 'text', text } }] },
-        { status: 'failed', rawOutput: text },
-      ]) {
-        const frames: Record<string, unknown>[] = []
-        const log = createPreviewToolLog()
-        const updates = [
-          { sessionUpdate: 'tool_call', title: 'use_tool', rawInput },
-          { title: name, kind: 'other', rawInput: { variant: 'UseTool', ...rawInput } },
-          end,
-        ]
-
-        for (const update of updates) {
-          const parsed = parseToolUpdate('call-1', { sessionUpdate: 'tool_call_update', ...update })
-
-          handlePreviewToolUpdate(
-            (frame) => frames.push(frame),
-            log,
-            parsed as Parameters<typeof handlePreviewToolUpdate>[2],
-          )
-        }
-
-        expect(log.list()).toHaveLength(1)
-        expect(JSON.stringify([frames, log.list()])).not.toContain(SPOT)
-      }
+  ] as const
+  const wrapped = sealed.flatMap(([asked, text, secret]) => [
+    {
+      from: `${asked.app} from Grok`,
+      name: 'nuphos-tools__device_app',
+      input: asked,
+      text,
+      secret,
     },
-  )
+    {
+      from: `${asked.app} from Grok through the dispatcher`,
+      name: 'nuphos-tools__nuphos_tool',
+      input: { tool: 'device_app', arguments: asked },
+      text,
+      secret,
+    },
+  ])
+
+  test.each(wrapped)('a wrapped call keeps no reading: $from', ({ name, input, text, secret }) => {
+    const rawInput = { tool_name: name, tool_input: input }
+
+    for (const end of [
+      { status: 'completed', rawOutput: { content: [{ type: 'text', text }] } },
+      { status: 'completed', content: [{ type: 'content', content: { type: 'text', text } }] },
+      { status: 'failed', rawOutput: text },
+    ]) {
+      const frames: Record<string, unknown>[] = []
+      const log = createPreviewToolLog()
+      const updates = [
+        { sessionUpdate: 'tool_call', title: 'use_tool', rawInput },
+        { title: name, kind: 'other', rawInput: { variant: 'UseTool', ...rawInput } },
+        end,
+      ]
+
+      for (const update of updates) {
+        const parsed = parseToolUpdate('call-1', { sessionUpdate: 'tool_call_update', ...update })
+
+        handlePreviewToolUpdate(
+          (frame) => frames.push(frame),
+          log,
+          parsed as Parameters<typeof handlePreviewToolUpdate>[2],
+        )
+      }
+
+      expect(log.list()).toHaveLength(1)
+      expect(JSON.stringify([frames, log.list()])).not.toContain(secret)
+    }
+  })
 
   test('a wrapped call to another app or tool keeps its output, and an unnamed one does not', () => {
     const output = { events: [] }
@@ -126,6 +152,7 @@ describe('the location reaches the model only, never the chat', () => {
 
     expect(grok('device_app', { app: 'calendar' })).toBe(output)
     expect(grok('memory_get', { app: 'location' })).toBe(output)
+    expect(grok('memory_get', { app: 'health' })).toBe(output)
     expect(grok('nuphos_tool', { tool: 'memory_get', arguments: {} })).toBe(output)
     expect(grok('device_app', {})).toBeNull()
     expect(grok('device_app', { app: 'location', tool_input: { app: 'calendar' } })).toBeNull()

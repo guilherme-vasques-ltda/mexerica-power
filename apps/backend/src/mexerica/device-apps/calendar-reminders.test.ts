@@ -157,6 +157,8 @@ async function setup(answer: Reply = ok({})) {
     liveTurn: () => Promise.resolve(TURN),
     asked: () => Promise.resolve(''),
     member: () => Promise.resolve(true),
+    alone: () => Promise.resolve(true),
+    keepPrivate: () => Promise.resolve(),
     approve: (_ctx, _target, card) => {
       cards.push(card)
 
@@ -221,6 +223,7 @@ describe('Calendar and Reminders through the Mac', () => {
       'contacts',
       'notes',
       'location',
+      'health',
     ])
     expect(
       deviceAppsToolModule({ enabled: () => false, ready: READY_DEVICE_APPS } as DeviceAppToolDeps)

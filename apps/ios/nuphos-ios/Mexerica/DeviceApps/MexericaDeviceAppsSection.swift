@@ -65,7 +65,13 @@ final class MexericaDeviceAppsScreen {
 
     /// What iOS allows and this Bot's grants, read again whenever the app comes back to the front.
     func revalidate() async {
-        system = MexericaDeviceAppsClient.shared.runner.systemStatus()
+        let runner = MexericaDeviceAppsClient.shared.runner
+        let health = system["health"]
+        system = runner.systemStatus()
+        if offers.contains(where: { $0.app == "health" }) {
+            system["health"] = health ?? "checking"
+            Task { system["health"] = await runner.healthStatus() }
+        }
         readDestinations()
         deviceId = MexericaDeviceAppsClient.shared.installationId
         guard let token, !offers.isEmpty, !botId.isEmpty else { grants = []; return }
@@ -133,9 +139,12 @@ final class MexericaDeviceAppsScreen {
             failure = String(localized: "Open Mexerica and try again")
             return
         }
-        busy = app
-        defer { busy = nil }
-        _ = await MexericaDeviceAppsClient.shared.runner.requestAccess(app)
+        // Health may take long to answer, and taking it back from the Bot cannot wait for that.
+        if app != "health" { busy = app }
+        defer { if busy == app { busy = nil } }
+        let now = await MexericaDeviceAppsClient.shared.runner.requestAccess(app)
+        // Either answer on iOS's sheet settles it: still not asked means the sheet never came up.
+        if app == "health", now == "not_determined" { failure = String(localized: "Open Mexerica and try again") }
         await revalidate()
     }
 }
@@ -145,6 +154,7 @@ struct MexericaDeviceAppsSection: View {
 
     @Environment(\.scenePhase) private var phase
     @Environment(\.openURL) private var openURL
+    @State private var confirmingHealth = false
 
     var body: some View {
         if !screen.offers.isEmpty {
@@ -251,7 +261,7 @@ struct MexericaDeviceAppsSection: View {
                 Text(name).font(.system(size: 15)).foregroundStyle(Theme.heading)
                 Spacer(minLength: 8)
                 if screen.busy == row.app { ProgressView().controlSize(.small) }
-                Picker(selection: Binding(get: { row.access }, set: { access in Task { await screen.set(row.app, access) } })) {
+                Picker(selection: Binding(get: { row.access }, set: { access in choose(row, access) })) {
                     ForEach(row.choices, id: \.self) { Text(MexericaDeviceAppsLabels.access($0)).tag($0) }
                 } label: {
                     Text(name)
@@ -261,8 +271,9 @@ struct MexericaDeviceAppsSection: View {
                 .accessibilityLabel(String(localized: "What this Bot can do in \(name)"))
             }
             VStack(alignment: .leading, spacing: 2) {
-                Text(MexericaDeviceAppsLabels.system(row.system))
-                Text(MexericaDeviceAppsLabels.available(row))
+                if row.app == "health" { Text(MexericaDeviceAppsLabels.healthLine) }
+                Text(MexericaDeviceAppsLabels.system(row))
+                if !row.stillChecking { Text(MexericaDeviceAppsLabels.available(row)) }
                 if row.asksEveryTime { Text("Asks you every time") }
             }
             .font(Theme.Text.caption).foregroundStyle(Theme.muted)
@@ -287,6 +298,23 @@ struct MexericaDeviceAppsSection: View {
             .font(.system(size: 14, weight: .medium))
         }
         .padding(.vertical, 4)
+        .alert("Let this Bot read Health?", isPresented: row.app == "health" ? $confirmingHealth : .constant(false)) {
+            Button("Cancel", role: .cancel) {}
+            Button("Allow") { Task { await allowHealth(row) } }
+        } message: {
+            Text(MexericaDeviceAppsLabels.healthConsent)
+        }
+    }
+
+    private func choose(_ row: MexericaDeviceAppsModel.Row, _ access: MexericaDeviceAppsModel.Access) {
+        if row.needsConfirmation(access) { confirmingHealth = true } else { Task { await screen.set(row.app, access) } }
+    }
+
+    /// The person said yes to this Bot; iOS then asks which of the three to share. It shows nothing when it
+    /// has asked before, so this never waits for the row to know that.
+    private func allowHealth(_ row: MexericaDeviceAppsModel.Row) async {
+        await screen.set(row.app, .read)
+        if screen.failure == nil { await screen.ask(row.app, active: phase == .active) }
     }
 }
 

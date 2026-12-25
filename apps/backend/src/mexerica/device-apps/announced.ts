@@ -5,14 +5,26 @@ import { DEVICE_APP_OPERATIONS } from './policy'
 import type { DeviceAppId } from './types'
 
 /** The apps an iPhone answers in version 1: Notes stays on the Mac. */
-export const IPHONE_APPS: readonly DeviceAppId[] = ['calendar', 'reminders', 'contacts', 'location']
+export const IPHONE_APPS: readonly DeviceAppId[] = [
+  'calendar',
+  'reminders',
+  'contacts',
+  'location',
+  'health',
+]
 
-/** The `app.op` pairs an iPhone may announce, in a stable order. */
+const seals = (announced: Record<string, unknown>, app: DeviceAppId): boolean =>
+  Array.isArray(announced.sealed) && announced.sealed.includes(app)
+
+/**
+ * The `app.op` pairs an iPhone may announce, in a stable order. Health counts only from an app that
+ * seals its answer, so an install that lists it always does.
+ */
 export function iphoneOperations(announced: Record<string, unknown>): string[] {
   return IPHONE_APPS.flatMap((app) => {
     const ops = announced[app]
 
-    if (!Array.isArray(ops)) return []
+    if (!Array.isArray(ops) || (app === 'health' && !seals(announced, app))) return []
 
     return Object.keys(DEVICE_APP_OPERATIONS[app])
       .filter((op) => ops.includes(op))
@@ -36,7 +48,5 @@ export function keepsWriteKeys(announced: Record<string, unknown>): boolean {
  * the clear, so it is never asked for the location.
  */
 export function sealsLocation(announced: Record<string, unknown>): boolean {
-  const sealed = announced.sealed
-
-  return Array.isArray(sealed) && sealed.includes('location')
+  return seals(announced, 'location')
 }

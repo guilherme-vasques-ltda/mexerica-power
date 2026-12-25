@@ -15,6 +15,7 @@ export const READY_DEVICE_APPS: readonly DeviceAppOffer[] = [
   { app: 'contacts', platforms: ['macos', 'ios'], write: false },
   { app: 'notes', platforms: ['macos'], write: true },
   { app: 'location', platforms: ['ios'], write: false },
+  { app: 'health', platforms: ['ios'], write: false },
 ]
 
 /** Every operation of protocol version 1, by app. Anything else is refused before any device. */
@@ -43,6 +44,7 @@ export const DEVICE_APP_OPERATIONS: Record<DeviceAppId, Readonly<Record<string, 
     create_note: 'create',
   },
   location: { status: 'read', current_location: 'location' },
+  health: { status: 'read', daily_summary: 'read' },
 }
 
 /** What the person allowed one bot on one device for one app. No grant means no access. */

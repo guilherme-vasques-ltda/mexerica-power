@@ -17,6 +17,7 @@ final class MexericaDeviceAppsRunner {
     private let store = EKEventStore()
     private let maxText = 4000
     private let noAccess = "iOS has not given Mexerica access"
+    private let health = MexericaDeviceAppsHealth()
     private let destinationStore = MexericaDeviceAppsDestinations(file: MexericaDeviceAppsDestinations.standardFile)
     private let writes = MexericaDeviceAppsWrites(
         file: FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first?
@@ -36,12 +37,13 @@ final class MexericaDeviceAppsRunner {
             guard MexericaDeviceAppsWire.operations[app]?.contains(op) == true else {
                 throw fail("unsupported", "unknown operation")
             }
-            if op == "status" { return .success(status()) }
+            if op == "status" { return .success(app == "health" ? ["apps": ["health": await health.status()]] : status()) }
             switch app {
             case "calendar": return .success(try calendarOp(op, args))
             case "reminders": return .success(try await remindersOp(op, args))
             case "contacts": return .success(try await contactsOp(op, args))
             case "location": return .success(try await locationOp())
+            case "health": return .success(try await health.dailySummary(args))
             default: throw fail("unsupported", "unknown app")
             }
         } catch let failure as Failure {
@@ -127,6 +129,9 @@ final class MexericaDeviceAppsRunner {
         (status()["apps"] as? [String: String]) ?? [:]
     }
 
+    /// Health answers on its own time, so nothing else waits for it.
+    func healthStatus() async -> String { await health.status() }
+
     /// The system prompt, only from the screen's own button with the app in front; a Bot's call
     /// never reaches here. iOS shows it once: after that the answer comes back without a prompt.
     func requestAccess(_ app: String) async -> String {
@@ -143,6 +148,9 @@ final class MexericaDeviceAppsRunner {
         case "location":
             await MexericaLocationAsk().ask()
             return locationStatus()
+        case "health":
+            await health.ask()
+            return await health.status()
         default:
             return "unsupported"
         }

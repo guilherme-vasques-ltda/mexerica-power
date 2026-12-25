@@ -48,3 +48,21 @@ export async function deviceAppHosts(
 
   return [...computers, ...phones]
 }
+
+/** The device this call is for, or what to tell the Bot when that is not clear. */
+export function pickHost(
+  hosts: DeviceAppHost[],
+  wanted: unknown,
+): { host: DeviceAppHost } | { problem: string } {
+  const labels = hosts.map((h) => h.label).join(', ')
+
+  if (hosts.length === 0) return { problem: 'No device of this person can answer this app.' }
+  if (typeof wanted === 'string' && wanted !== '') {
+    const host = hosts.find((h) => h.deviceId === wanted || h.label === wanted)
+
+    return host ? { host } : { problem: `Unknown device. Known: ${labels}.` }
+  }
+  if (hosts.length === 1 && hosts[0]) return { host: hosts[0] }
+
+  return { problem: `Several devices can answer; ask the person which and pass device: ${labels}.` }
+}

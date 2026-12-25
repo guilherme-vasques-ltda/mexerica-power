@@ -272,6 +272,7 @@ Os modelos do Vercel AI Gateway que estão no Vercel Token Pass aparecem no grup
 - **Quem pode acessar** (`Modal`, 520 px): nível (Sem acesso, Só ver, Ver e criar), **Todos os meus Bots** ou vários, e o acesso atual de cada um. Nada vem marcado. Vale só para os Bots que existem agora; os criados depois começam sem acesso. **Revisar alterações** abre um `AppAlertDialog` com o nome de quem ganha, quem perde e quem fica igual; só então salva. Se algum Bot não mudar, a janela diz qual e o mantém marcado.
 - **Sem resposta do computador** (sem conexão, não verificado, servidor anterior): só aparecem apps com acesso já salvo, e só dá para tirar. Sem conexão, sem app compatível, apps não verificados e falha de consulta são mensagens diferentes.
 - **Celulares:** lista só de leitura (“Pode conectar: …”); o acesso é escolhido no próprio celular. No iPhone, o grupo **Dispositivos** fica em **Apps do dispositivo**, com a ação **Carregar**; no Android, que não conecta apps, é a página **Conta → Apps do dispositivo**, que consulta ao abrir e traz este aparelho primeiro.
+- **Saúde** (só no iPhone) é o único app que pede confirmação ao ser ligado para um Bot, antes do pedido do iOS: o aviso diz o que é lido, que vai para a IA conectada, que a resposta fica na conversa e que o Bot não substitui um profissional. O iOS não conta o que a pessoa permitiu, então a linha diz que ela escolheu no iOS e onde mudar, nunca “Permitido”.
 
 Só a conversa privada com o Bot pode usar o acesso. A janela de adicionar conector traz um atalho para essa tela.
 

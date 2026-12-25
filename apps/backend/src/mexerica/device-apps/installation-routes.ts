@@ -26,6 +26,7 @@ import { credentialInTime, credentialMatches } from './installations'
 import { LEASE_MS } from './iphone-transport'
 import { sealedAnswer } from './seal'
 import { parseDeviceAppResult } from './transport'
+import { isSealedApp } from './types'
 
 import type { InstallationRouteDeps } from './installation-calls'
 import type { PendingDeviceAppCall } from './pending'
@@ -215,8 +216,8 @@ export function mountInstallationRoutes(
       // Only the one request that reserves the answer may hand it back or close the call.
       if (!(await deps.pending().reserve(userId, id, callId, deps.now()))) throw closed()
       const reserved = { ...doc, status: 'answering' as const }
-      // The location travels on only as its sealed box: anything else closes the call unpublished.
-      const sent = doc.app === 'location' ? sealedAnswer(result) : result
+      // A sealed app's answer travels on only as its sealed box: anything else closes the call unpublished.
+      const sent = isSealedApp(doc.app) ? sealedAnswer(doc.app, result) : result
 
       if (!sent) {
         await closeCall(reserved)

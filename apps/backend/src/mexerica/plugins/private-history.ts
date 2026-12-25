@@ -11,7 +11,7 @@ export const privateHistory = () =>
   new AppError(
     409,
     'plugin_private_history',
-    'This conversation has data a Bot read through Mexerica Plugins, so only its owner can see it. To work with other people, start a new conversation.',
+    'This conversation has data a Bot read through Mexerica Plugins or in Health, so only its owner can see it. To work with other people, start a new conversation.',
   )
 
 /**

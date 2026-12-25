@@ -1,4 +1,4 @@
-import { CalendarDays, Contact, ListChecks, MapPin, StickyNote } from 'lucide-react'
+import { CalendarDays, Contact, HeartPulse, ListChecks, MapPin, StickyNote } from 'lucide-react'
 import { useId } from 'react'
 
 import { Button } from '../../components/ui/button'
@@ -18,6 +18,7 @@ const ICONS: Record<DeviceAppId, LucideIcon> = {
   contacts: Contact,
   notes: StickyNote,
   location: MapPin,
+  health: HeartPulse,
 }
 
 /** One app of a computer: who has access to it, the way to change that, and what blocks it. */
