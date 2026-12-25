@@ -5,7 +5,7 @@ import { spawnSync } from 'node:child_process'
 if (process.platform === 'darwin') {
   const out = process.argv[process.argv.indexOf('--saida') + 1]
   spawnSync('git', ['sparse-checkout', 'disable'], { stdio: 'inherit' })
-  process.exit(spawnSync('bash', ['scripts/e2e/skyberga-live-mac.sh', out], { stdio: 'inherit' }).status ?? 1)
+  process.exit(spawnSync('bash', ['scripts/e2e/point-mac.sh', out], { stdio: 'inherit' }).status ?? 1)
 }
 import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
