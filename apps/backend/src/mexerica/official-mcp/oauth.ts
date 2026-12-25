@@ -2,6 +2,7 @@ import { createHash, randomBytes } from 'node:crypto'
 
 import { grantOf, withAccount } from './grant-response'
 import { OfficialMcpOAuthError, defaultFetch, send } from './http'
+import { accepted, revokeGrant } from './revoke'
 
 import type { OAuthFetch } from './http'
 import type { OfficialMcpProvider } from './providers'
@@ -179,10 +180,12 @@ export async function exchangeCode(
     fetchImpl,
   )
 
-  return withAccount(
-    provider,
-    body,
-    grantOf(body, provider.scopes, undefined, undefined, provider.exactGrant),
+  return accepted(provider, input.clientId, body, fetchImpl, () =>
+    withAccount(
+      provider,
+      body,
+      grantOf(body, provider.scopes, undefined, undefined, provider.exactGrant),
+    ),
   )
 }
 
@@ -204,46 +207,14 @@ export async function refreshGrant(
     fetchImpl,
   )
 
-  return withAccount(
-    provider,
-    body,
-    grantOf(body, input.grant.scopes, input.grant, now, provider.exactGrant),
+  return accepted(provider, input.clientId, body, fetchImpl, () =>
+    withAccount(
+      provider,
+      body,
+      grantOf(body, input.grant.scopes, input.grant, now, provider.exactGrant),
+    ),
   )
 }
 
-/** RFC 7009, best effort: a failure leaves the local deletion standing. */
-export async function revokeGrant(
-  provider: OfficialMcpProvider,
-  input: { clientId: string; grant: OfficialMcpGrant },
-  fetchImpl: OAuthFetch = defaultFetch,
-): Promise<boolean> {
-  const endpoint = provider.revoke
-
-  if (!endpoint) return false
-  const tokens: [string, string][] = input.grant.refreshToken
-    ? [
-        [input.grant.refreshToken, 'refresh_token'],
-        [input.grant.accessToken, 'access_token'],
-      ]
-    : [[input.grant.accessToken, 'access_token']]
-  let revoked = true
-
-  for (const [token, hint] of tokens) {
-    try {
-      const { status } = await send(fetchImpl, endpoint, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-        body: form({ token, token_type_hint: hint, client_id: input.clientId }),
-      })
-
-      if (status !== 200) revoked = false
-    } catch {
-      revoked = false
-    }
-  }
-
-  return revoked
-}
-
-export { OfficialMcpOAuthError, grantOf }
+export { OfficialMcpOAuthError, grantOf, revokeGrant }
 export type { OAuthFetch }

@@ -10,6 +10,7 @@ import { availableProvider, privateMediaEnabled, redirectUriFor } from './availa
 import { clientFor, forgetClient, metadataFailure } from './clients'
 import { closeConnection, discardPending, openGrant, revokeRefused, sweepAbandoned } from './grants'
 import { currentEntry, notMember, stillMember } from './membership'
+import { assertOneProject } from './neon-project'
 import {
   OfficialMcpOAuthError,
   authorizeUrl,
@@ -250,6 +251,10 @@ export async function completeSignIn(
     await drop()
     throw notMember()
   }
+  const project =
+    provider.id === 'neon'
+      ? await assertOneProject(provider, grant.accessToken, drop, deps.fetch)
+      : undefined
   const place = await placeSignIn({ ...input, provider }, pending.target)
 
   if (!place) {
@@ -277,6 +282,7 @@ export async function completeSignIn(
     ...(grant.account ? { account: grant.account } : {}),
     grant: sealOfficial(JSON.stringify(grant), connectionContext({ _id })),
     accessExpiresAt: grant.expiresAt === null ? null : new Date(grant.expiresAt),
+    ...(project !== undefined && { project, projectProvenAt: 1 }),
     ...(await accountBotsAtConnect(pending, pending.botAccess)),
     createdAt: now,
     updatedAt: now,

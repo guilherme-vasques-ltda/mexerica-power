@@ -118,6 +118,10 @@ struct MexericaOfficialMcpSheet: View {
                             .font(Theme.Text.caption)
                             .foregroundStyle(Theme.muted)
                             .accessibilityIdentifier("mexericaOfficialMcp.status")
+                        if signIn, let step = MexericaOfficialMcp.step(provider.id) {
+                            Text(verbatim: step)
+                                .accessibilityIdentifier("mexericaOfficialMcp.step")
+                        }
                         MexericaOfficialMcpNoticeRow(model: model)
                     }
                     .listRowBackground(Theme.surface)

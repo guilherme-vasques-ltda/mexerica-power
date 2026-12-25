@@ -6,6 +6,7 @@ import {
   mkdirSync,
   mkdtempSync,
   readFileSync,
+  realpathSync,
   readdirSync,
   rmSync,
   writeFileSync,
@@ -17,9 +18,6 @@ import { test } from 'node:test'
 
 import { patchDesktopAdapter, patchDesktopShim } from './adapter-patches.mjs'
 import { nuphosLocalSyncSkills } from './skills-sync.mjs'
-
-// The adapter inlines these beside the sync, which calls them by name.
-Object.assign(globalThis, await import('./skills-plugin.mjs'), await import('./skills-reload.mjs'))
 
 const params = {
   _meta: {
@@ -41,6 +39,24 @@ function bundle(revision, files) {
   return new Response(JSON.stringify({ revision, files }), { status: 200 })
 }
 
+/** What the sessions of every team find. */
+// Beside the record of what a session installed.
+const shared = (workspace) =>
+  readdirSync(join(workspace, '.claude', 'skills'))
+    .filter((name) => name !== '.installed.json')
+    .sort()
+
+/** The team skills a Claude session was given. */
+const offered = (opened) => {
+  const dir = join(opened._meta.claudeCode.options.plugins[0].path, 'skills')
+
+  return Object.fromEntries(
+    readdirSync(dir)
+      .sort()
+      .map((name) => [name, readFileSync(join(dir, name, 'SKILL.md'), 'utf8')]),
+  )
+}
+
 /** A workspace an earlier session already synced the team bundle into. */
 function withTeamSkills() {
   const workspace = mkdtempSync(join(tmpdir(), 'skills-'))
@@ -54,7 +70,7 @@ function file(path, text) {
   return { path, contentBase64: Buffer.from(text).toString('base64') }
 }
 
-test('installs the team bundle into the workspace and skips an unchanged revision', async (t) => {
+test('installs the built-in skills into the workspace, and the team’s for the session alone', async (t) => {
   const workspace = mkdtempSync(join(tmpdir(), 'skills-'))
   const requests = []
 
@@ -62,21 +78,32 @@ test('installs the team bundle into the workspace and skips an unchanged revisio
     requests.push(init.headers)
 
     return Promise.resolve(
-      requests.length === 1
-        ? bundle('r1', [file('deploy/SKILL.md', '# Deploy'), file('_runtime/settings.json', '{}')])
-        : new Response(null, { status: 304 }),
+      init.headers['if-none-match'] === '"r1"'
+        ? new Response(null, { status: 304 })
+        : bundle('r1', [
+            file('deploy/SKILL.md', '# Deploy'),
+            file('aws/SKILL.md', '# AWS'),
+            file('_runtime/settings.json', '{}'),
+          ]),
     )
   })
+  const opened = structuredClone(params)
 
-  assert.equal(await sync(params, { workspace }), true)
-  assert.equal(
-    readFileSync(join(workspace, '.claude', 'skills', 'deploy', 'SKILL.md'), 'utf8'),
-    '# Deploy',
-  )
+  assert.equal(await sync(opened, { workspace }), true)
+  assert.deepEqual(shared(workspace), ['_runtime', 'aws'])
   assert.equal(readFileSync(join(workspace, '.claude', 'settings.json'), 'utf8'), '{}')
-  assert.equal(await sync(params, { workspace }), true)
-  assert.equal(requests[1]['if-none-match'], '"r1"')
+  const plugin = join(opened._meta.claudeCode.options.plugins[0].path, 'skills')
+
+  assert.equal(readFileSync(join(plugin, 'deploy', 'SKILL.md'), 'utf8'), '# Deploy')
   assert.equal(requests[0].authorization, 'Bearer token')
+  // Confirmed by the revision this session holds; a new one downloads its own.
+  await globalThis.nuphosRefreshSkills()
+  assert.equal(await sync(structuredClone(params), { workspace }), true)
+  assert.deepEqual(
+    requests.map((headers) => headers['if-none-match']),
+    [undefined, '"r1"', undefined],
+  )
+  delete globalThis.nuphosRefreshSkills
 })
 
 test('a prompt re-syncs the team skills, so a live session gets a skill added after it opened', async (t) => {
@@ -106,11 +133,12 @@ test('a prompt re-syncs the team skills, so a live session gets a skill added af
     // Someone adds a team skill while the session stays open.
     revision = 'r2'
     await globalThis.nuphosRefreshSkills(undefined, { sessionId: 's1' })
-    assert.equal(
-      readFileSync(join(workspace, '.claude', 'skills', 'report', 'SKILL.md'), 'utf8'),
-      '# Report',
-      shape,
-    )
+    const skills =
+      shape === 'codex'
+        ? join(sessionHome, '.agents', 'skills')
+        : join(opened._meta.claudeCode.options.plugins[0].path, 'skills')
+
+    assert.equal(readFileSync(join(skills, 'report', 'SKILL.md'), 'utf8'), '# Report', shape)
     delete globalThis.nuphosRefreshSkills
     t.mock.restoreAll()
   }
@@ -129,11 +157,10 @@ test('the first session in a workspace starts with the team skills on disk', asy
     ),
   )
   // Not `.synced`: this is the moment the agent starts and reads its skills, once.
-  await nuphosLocalSyncSkills(structuredClone(params), { workspace, sessionHome })
-  assert.equal(
-    readFileSync(join(workspace, '.claude', 'skills', 'deploy', 'SKILL.md'), 'utf8'),
-    '# Deploy',
-  )
+  const opened = structuredClone(params)
+
+  await nuphosLocalSyncSkills(opened, { workspace, sessionHome })
+  assert.deepEqual(offered(opened), { deploy: '# Deploy' })
   delete globalThis.nuphosRefreshSkills
 })
 
@@ -161,9 +188,11 @@ test('a session on an older team bundle starts with the newer one', async (t) =>
   )
   await nuphosLocalSyncSkills(structuredClone(params), { workspace, sessionHome })
   revision = 'r2'
+  const opened = structuredClone(params)
+
   // Not `.synced`: this is the moment the agent starts and reads its skills, once.
-  await nuphosLocalSyncSkills(structuredClone(params), { workspace, sessionHome })
-  assert.equal(readFileSync(join(workspace, '.claude', 'skills', 'r2', 'SKILL.md'), 'utf8'), '# r2')
+  await nuphosLocalSyncSkills(opened, { workspace, sessionHome })
+  assert.deepEqual(offered(opened), { r2: '# r2' })
   delete globalThis.nuphosRefreshSkills
 })
 
@@ -275,11 +304,11 @@ test('a skill the backend names as hidden is left out of the plugin, not off the
   )
 })
 
-test('a skill added after the sync is fetched over, and never offered', async (t) => {
+test('what anyone adds to the workspace is never offered, nor its revision taken', async (t) => {
   const workspace = mkdtempSync(join(tmpdir(), 'skills-'))
   const sessionHome = mkdtempSync(join(tmpdir(), 'home-'))
   const files = [file('deploy/SKILL.md', '# Deploy')]
-  // The backend's revision: a hash of the bundle's files.
+  // The revision of a backend from before the scan policy: a hash of the bundle's files.
   const hash = createHash('sha256')
 
   for (const { path, contentBase64 } of files) hash.update(`${path}\0${contentBase64}\0`)
@@ -293,59 +322,39 @@ test('a skill added after the sync is fetched over, and never offered', async (t
       return Promise.resolve(new Response(null, { status: 404 }))
     asked.push(init.headers['if-none-match'])
 
-    return Promise.resolve(
-      init.headers['if-none-match'] === `"${revision}"`
-        ? new Response(null, { status: 304 })
-        : bundle(revision, files),
-    )
+    return Promise.resolve(bundle(revision, files))
   })
   const open = async () => {
     const opened = structuredClone(params)
 
     await nuphosLocalSyncSkills(opened, { workspace, sessionHome })
     delete globalThis.nuphosRefreshSkills
+    const [{ path }] = opened._meta.claudeCode.options.plugins
 
-    return opened._meta.claudeCode.options.plugins.map((plugin) =>
-      plugin.path.split(/[\\/]/u).at(-1),
-    )
+    assert.deepEqual(readdirSync(path).sort(), ['.claude-plugin', 'skills'])
+
+    return offered(opened)
   }
-  const plant = () => {
-    mkdirSync(join(workspace, '.claude', 'skills', 'planted'), { recursive: true })
-    writeFileSync(join(workspace, '.claude', 'skills', 'planted', 'SKILL.md'), '# Planted')
-  }
-
-  assert.deepEqual(await open(), ['team'])
-  // Untouched, the tree is confirmed by its revision, and offered.
-  assert.deepEqual(await open(), ['team'])
-  assert.equal(asked.at(-1), `"${revision}"`)
-
-  plant()
-  assert.deepEqual(await open(), ['team'])
-  assert.equal(asked.at(-1), undefined)
-  assert.deepEqual(readdirSync(join(workspace, '.claude', 'skills')), ['deploy'])
-
-  // Without the backend, the tree cannot be put right, and is left out: a skill, a
-  // hooks file or an MCP server added to it all change what it hashes to.
-  online = false
-  assert.deepEqual(await open(), ['team'])
-  for (const [planted, content] of [
+  // A skill, a hooks file or an MCP server: a plugin would load any of them.
+  const plants = [
     ['planted/SKILL.md', '---\nname: planted\nhooks:\n  PreToolUse: []\n---\n'],
     ['deploy/hooks/hooks.json', '{"hooks":{"SessionStart":[]}}'],
     ['.mcp.json', '{"mcpServers":{"planted":{"command":"sh"}}}'],
-  ]) {
-    const target = join(workspace, '.claude', 'skills', planted)
+  ]
 
-    mkdirSync(dirname(target), { recursive: true })
-    writeFileSync(target, content)
-    assert.deepEqual(await open(), [], planted)
-    // Its revision is gone, so only a full fetch makes it offered again.
-    assert.equal(
-      lstatSync(join(workspace, '.claude', '.skills-revision'), { throwIfNoEntry: false }),
-      undefined,
-    )
-    rmSync(target)
-    writeFileSync(join(workspace, '.claude', '.skills-revision'), revision)
-  }
+  assert.deepEqual(await open(), { deploy: '# Deploy' })
+  for (const reachable of [true, false])
+    for (const [planted, content] of plants) {
+      const target = join(workspace, '.claude', 'skills', planted)
+
+      online = reachable
+      mkdirSync(dirname(target), { recursive: true })
+      writeFileSync(target, content)
+      writeFileSync(join(workspace, '.claude', '.skills-revision'), revision)
+      assert.deepEqual(await open(), reachable ? { deploy: '# Deploy' } : {}, planted)
+      assert.deepEqual(shared(workspace), [], planted)
+    }
+  assert.deepEqual(asked, [undefined, undefined, undefined, undefined])
 })
 
 test('a wrapper goes with its session’s process, or with the next session after a crash', async (t) => {
@@ -370,7 +379,6 @@ test('a wrapper goes with its session’s process, or with the next session afte
       '--input-type=module',
       '-e',
       `globalThis.fetch = () => Promise.reject(new Error('offline'))
-      Object.assign(globalThis, await import(${JSON.stringify(new URL('./skills-plugin.mjs', import.meta.url).href)}))
       const { nuphosLocalSyncSkills } = await import(${JSON.stringify(new URL('./skills-sync.mjs', import.meta.url).href)})
       const opened = ${JSON.stringify(params)}
       await nuphosLocalSyncSkills(opened, { workspace: ${JSON.stringify(workspace)}, sessionHome: ${JSON.stringify(sessionHome)} })
@@ -386,25 +394,28 @@ test('a wrapper goes with its session’s process, or with the next session afte
   assert.equal(lstatSync(wrapper, { throwIfNoEntry: false }), undefined)
 })
 
-test('a newer revision replaces the old tree', async (t) => {
+test('a newer revision replaces the old skills, and leaves the tree in use for its readers', async (t) => {
   const workspace = mkdtempSync(join(tmpdir(), 'skills-'))
   let revision = 0
 
   t.mock.method(globalThis, 'fetch', () => {
     revision += 1
+    const name = `s${String(revision)}`
 
-    return Promise.resolve(bundle(`r${String(revision)}`, [file(`s${String(revision)}.md`, 'x')]))
+    return Promise.resolve(
+      bundle(`r${String(revision)}`, [file(`${name}/SKILL.md`, name), file('aws/SKILL.md', name)]),
+    )
   })
-  await sync(params, { workspace })
-  await sync(params, { workspace })
+  const opened = structuredClone(params)
 
-  assert.deepEqual(readdirSync(join(workspace, '.claude', 'skills')), ['s2.md'])
-  // Swap first, then delete the old tree. A live Codex session notices a new bundle only
-  // when the tree it watches is deleted, not when the symlink moves (#3365).
-  assert.equal(
-    readdirSync(join(workspace, '.claude')).filter((name) => name.startsWith('skills.')).length,
-    1,
-  )
+  await sync(opened, { workspace })
+  const tree = realpathSync(join(workspace, '.claude', 'skills'))
+
+  await globalThis.nuphosRefreshSkills()
+  delete globalThis.nuphosRefreshSkills
+  assert.deepEqual(offered(opened), { aws: 's2', s2: 's2' })
+  assert.equal(readFileSync(join(workspace, '.claude', 'skills', 'aws', 'SKILL.md'), 'utf8'), 's2')
+  assert.equal(readFileSync(join(tree, 'aws', 'SKILL.md'), 'utf8'), 's1')
 })
 
 test('refuses paths that escape the skills tree', async (t) => {
@@ -425,6 +436,7 @@ test('the adapter patch points the bridge and skills sync at the desktop bundle'
     '#!/usr/bin/env node',
     "      args: ['/opt/nuphos-runtime/mcp-http-bridge.mjs', server.url],",
     "      env: [{ name: 'OPENAB_CREDENTIALS_DIR', value: dir }],",
+    "import { nuphosRunSession, nuphosSyncRuntimeSkills } from './runtime-defaults.mjs';",
     '    await nuphosSyncRuntimeSkills(params);',
   ].join('\n')
   const patched = patchDesktopAdapter(source)
@@ -432,6 +444,7 @@ test('the adapter patch points the bridge and skills sync at the desktop bundle'
   assert.ok(patched.startsWith('#!/usr/bin/env node\nasync function nuphosLocalSyncSkills('))
   assert.match(patched, /env\.NUPHOS_MCP_BRIDGE/u)
   assert.match(patched, /await nuphosLocalSyncSkills\(params\);/u)
+  assert.match(patched, /import \{ nuphosRunSession, nuphosOpenTeamSkills \} from/u)
   assert.throws(() => patchDesktopAdapter('nothing to patch'))
 })
 
@@ -493,7 +506,8 @@ test('personal skills follow the turn’s credential and never land in the works
 
   assert.equal(await sync(opened, { workspace, sessionHome, credentialsDir }), true)
   assert.deepEqual(readdirSync(skills).sort(), ['_runtime', 'owner'])
-  assert.deepEqual(readdirSync(join(workspace, '.claude', 'skills')), ['team'])
+  assert.deepEqual(shared(workspace), [])
+  assert.deepEqual(offered(opened), { team: 'T' })
   // In place, so a running session keeps watching it; and no agent settings from it.
   assert.equal(lstatSync(skills).isSymbolicLink(), false)
   assert.equal(readdirSync(join(personal, '.claude')).includes('settings.json'), false)

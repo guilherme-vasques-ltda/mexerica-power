@@ -14,6 +14,7 @@ export type OfficialMcpProviderId =
   | 'bling'
   | 'monid'
   | 'clerk'
+  | 'neon'
   | 'treg'
 
 export type OfficialMcpProvider = {
@@ -34,7 +35,7 @@ export type OfficialMcpProvider = {
   revoke: string | null
   /** The provider sends `iss` on the authorization response (RFC 9207), so it is required. */
   issInResponse: boolean
-  /** What is asked for at sign-in: read access only, unless the provider has `writeTools` or one of our own tools asks before spending. */
+  /** What is asked for at sign-in: read access only, but for Neon, Treg and providers with `writeTools`. */
   scopes: readonly string[]
   /**
    * The provider offers only one broad permission, so its read limit is ours alone: the person
@@ -68,6 +69,8 @@ export type OfficialMcpProvider = {
    * so a renewal whose answer was lost is asked once more and the grant is kept.
    */
   refreshRepeatable?: true
+  /** A token answer refused here, such as one that grants more than was asked, is revoked at the provider. */
+  revokeRefused?: true
   /**
    * The token response names the person's account at the provider in `sub`: opaque, the same at
    * every sign-in and never given to someone else. Signing the same account in again keeps its Bots.

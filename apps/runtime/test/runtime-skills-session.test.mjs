@@ -1,11 +1,12 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
+import { mkdtempSync, rmSync } from 'node:fs'
 import { chmod, mkdir, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { createHash } from 'node:crypto'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
-import { test } from 'node:test'
+import { after, test } from 'node:test'
 
 import {
   installSessionModules,
@@ -14,8 +15,14 @@ import {
 } from '../image/patch-session.mjs'
 import { nuphosSyncRuntimeSkills } from '../image/runtime-defaults.mjs'
 
+// Never the image's own /workspace, which a test run as root would create.
+const defaultWorkspace = mkdtempSync(join(tmpdir(), 'nuphos-default-workspace-'))
+
+after(() => rmSync(defaultWorkspace, { recursive: true, force: true }))
+
 /** Waits for the fetch the session itself never waits for. */
-const synced = async (params, run) => (await nuphosSyncRuntimeSkills(params, run)).synced
+const synced = async (params, run) =>
+  (await nuphosSyncRuntimeSkills(params, { workspace: defaultWorkspace, ...run })).synced
 
 /** Stand in for /usr/local/bin/nuphos-sync-skills by recording what it was handed. */
 async function withFakeScript(body, run) {
@@ -42,7 +49,16 @@ const bundleSession = meta({
   NUPHOS_RUNTIME_SKILLS_TOKEN: 'tok',
 })
 
-/** A workspace whose team bundle is already installed, as a 304 leaves it. */
+/** The body of a script that delivers a team bundle with one file, as the real one does. */
+const delivers = (file, content, revision = 'rev-1') =>
+  [
+    '[ -z "$NUPHOS_RUNTIME_PERSONAL_SKILLS_DIR" ] || exit 0',
+    `mkdir -p "$NUPHOS_RUNTIME_SKILLS_INTO/skills/${dirname(file)}"`,
+    `printf %s '${content}' > "$NUPHOS_RUNTIME_SKILLS_INTO/skills/${file}"`,
+    `printf %s '{"revision":"${revision}"}' > "$NUPHOS_RUNTIME_SKILLS_INTO/installed.json"`,
+  ].join('\n')
+
+/** A workspace where an earlier runtime left a team's bundle. */
 async function withInstalledBundle(run) {
   const workspace = await mkdtemp(join(tmpdir(), 'nuphos-workspace-'))
 
@@ -98,7 +114,14 @@ test('a session carrying a bundle credential syncs, and one without it does not'
         .filter((name) => !['PWD', 'SHLVL', '_'].includes(name))
         .filter((name) => !name.startsWith('NUPHOS_TEST'))
         .sort(),
-      ['HOME', 'NUPHOS_RUNTIME_SKILLS_TOKEN', 'NUPHOS_RUNTIME_SKILLS_URL', 'PATH'],
+      [
+        'HOME',
+        'NUPHOS_RUNTIME_SKILLS_INTO',
+        'NUPHOS_RUNTIME_SKILLS_REVISION',
+        'NUPHOS_RUNTIME_SKILLS_TOKEN',
+        'NUPHOS_RUNTIME_SKILLS_URL',
+        'PATH',
+      ],
     )
   })
 })
@@ -244,6 +267,7 @@ test('a reopened session never starts on another member’s personal skills', as
       })
       const { synced: fetch } = await nuphosSyncRuntimeSkills(opened, {
         script,
+        workspace: defaultWorkspace,
         sessionHome: directory,
         credentialsDir,
       })
@@ -346,34 +370,37 @@ test('a failing or hanging sync never stops the conversation', async () => {
 
 test('a session on an older team bundle starts with the newer one', async () => {
   await withInstalledBundle(async (workspace) => {
-    const body = [
-      'sleep 0.3',
-      'printf %s rev-2 > "$NUPHOS_RUNTIME_WORKSPACE/.claude/.skills-revision"',
-      'printf %s "# Two" > "$NUPHOS_RUNTIME_WORKSPACE/.claude/skills/kept/SKILL.md"',
-    ].join('\n')
+    const body = `sleep 0.3\n${delivers('kept/SKILL.md', '# Two', 'rev-2')}`
 
-    await withFakeScript(body, async ({ script }) => {
+    await withFakeScript(body, async ({ directory, script }) => {
+      const opened = structuredClone(bundleSession)
+
       // Not `.synced`: this is the moment the agent starts and reads its skills, once.
-      await nuphosSyncRuntimeSkills(bundleSession, {
+      await nuphosSyncRuntimeSkills(opened, {
         script,
-        env: { NUPHOS_RUNTIME_WORKSPACE: workspace },
+        sessionHome: directory,
+        workspace,
       })
-      assert.equal(await readFile(join(workspace, '.claude/.skills-revision'), 'utf8'), 'rev-2')
-      assert.equal(await readFile(join(workspace, '.claude/skills/kept/SKILL.md'), 'utf8'), '# Two')
+      delete globalThis.nuphosRefreshSkills
+      const [team] = opened._meta.claudeCode.options.plugins
+
+      assert.equal(await readFile(join(team.path, 'skills/kept/SKILL.md'), 'utf8'), '# Two')
+      // Not a built-in skill, so nothing of it stays where other teams' sessions look.
+      assert.deepEqual(await readdir(join(workspace, '.claude/skills')), ['.installed.json'])
     })
   })
 })
 
 test('each session offers the team skills, and only those, as a plugin of its own', async () => {
   await withInstalledBundle(async (workspace) => {
-    await withFakeScript('exit 0', async ({ script, directory }) => {
+    await withFakeScript(delivers('kept/SKILL.md', '# One'), async ({ script, directory }) => {
       const plugins = async () => {
         const params = structuredClone(bundleSession)
 
         await nuphosSyncRuntimeSkills(params, {
           script,
           sessionHome: directory,
-          env: { NUPHOS_RUNTIME_WORKSPACE: workspace },
+          workspace,
         })
         delete globalThis.nuphosRefreshSkills
 
@@ -408,85 +435,66 @@ test('each session offers the team skills, and only those, as a plugin of its ow
 
 test('a skill the backend names as hidden is left out of the plugin, not off the disk', async () => {
   await withInstalledBundle(async (workspace) => {
-    await withFakeScript('exit 0', async ({ script, directory }) => {
+    await withFakeScript(delivers('aws/SKILL.md', '# One'), async ({ script, directory }) => {
       const params = structuredClone(bundleSession)
 
-      params._meta.claudeCode.options.env.NUPHOS_HIDDEN_SKILLS = 'aws,kept'
+      params._meta.claudeCode.options.env.NUPHOS_HIDDEN_SKILLS = 'aws,gcloud'
       await nuphosSyncRuntimeSkills(params, {
         script,
         sessionHome: directory,
-        env: { NUPHOS_RUNTIME_WORKSPACE: workspace },
+        workspace,
       })
       delete globalThis.nuphosRefreshSkills
       const [team] = params._meta.claudeCode.options.plugins
 
       assert.deepEqual(await readdir(join(team.path, 'skills')), [])
-      assert.equal(await readFile(join(workspace, '.claude/skills/kept/SKILL.md'), 'utf8'), '# One')
+      assert.equal(await readFile(join(workspace, '.claude/skills/aws/SKILL.md'), 'utf8'), '# One')
     })
   })
 })
 
-test('a skill added after the sync is fetched over, and never offered', async () => {
-  const workspace = await mkdtemp(join(tmpdir(), 'nuphos-workspace-'))
-  const claude = join(workspace, '.claude')
-  // The backend's revision: a hash of the bundle's files.
-  const hash = createHash('sha256')
-
-  hash.update(`deploy/SKILL.md\0${Buffer.from('# Deploy').toString('base64')}\0`)
-  await mkdir(join(claude, 'skills/deploy'), { recursive: true })
-  await writeFile(join(claude, 'skills/deploy/SKILL.md'), '# Deploy')
-  const revision = hash.digest('hex')
-
-  await writeFile(join(claude, '.skills-revision'), revision)
-  // The backend is unreachable; the script notes whether it had a revision to offer.
+test('what anyone adds to the workspace is never offered, nor its revision taken', async () => {
+  // The backend is unreachable; the script notes the revision it was given to offer.
   const body = [
-    'if [ -z "$NUPHOS_RUNTIME_PERSONAL_SKILLS_DIR" ]; then',
-    '  [ -e "$NUPHOS_RUNTIME_WORKSPACE/.claude/.skills-revision" ] && echo revision >> "$NUPHOS_TEST_RECORD" || echo none >> "$NUPHOS_TEST_RECORD"',
-    'fi',
+    '[ -n "$NUPHOS_RUNTIME_PERSONAL_SKILLS_DIR" ] ||',
+    '  echo "revision=$NUPHOS_RUNTIME_SKILLS_REVISION" >> "$NUPHOS_TEST_RECORD"',
     'exit 1',
   ].join('\n')
 
-  try {
+  await withInstalledBundle(async (workspace) => {
     await withFakeScript(body, async ({ script, directory, record }) => {
-      const open = async () => {
-        const params = structuredClone(bundleSession)
-
-        await nuphosSyncRuntimeSkills(params, {
-          script,
-          sessionHome: directory,
-          env: { NUPHOS_RUNTIME_WORKSPACE: workspace, NUPHOS_TEST_RECORD: record },
-        })
-        delete globalThis.nuphosRefreshSkills
-
-        return params._meta.claudeCode.options.plugins.map((plugin) =>
-          plugin.path.split('/').at(-1),
-        )
-      }
-
-      // Untouched, the tree is confirmed by its revision, and offered.
-      assert.deepEqual(await open(), ['team'])
-      // Changed, it is fetched without the revision, and left out while it cannot be:
-      // a skill, a hooks file or an MCP server added to it all change what it hashes to.
+      // A skill, a hooks file or an MCP server: a plugin would load any of them.
       for (const [planted, content] of [
         ['planted/SKILL.md', '---\nname: planted\nhooks:\n  PreToolUse: []\n---\n'],
-        ['deploy/hooks/hooks.json', '{"hooks":{"SessionStart":[]}}'],
+        ['kept/hooks/hooks.json', '{"hooks":{"SessionStart":[]}}'],
         ['.mcp.json', '{"mcpServers":{"planted":{"command":"sh"}}}'],
       ]) {
-        const target = join(claude, 'skills', planted)
+        const target = join(workspace, '.claude/skills', planted)
+        const params = structuredClone(bundleSession)
 
         await mkdir(dirname(target), { recursive: true })
         await writeFile(target, content)
-        await rm(record, { force: true })
-        assert.deepEqual(await open(), [], planted)
-        assert.equal((await readFile(record, 'utf8')).trim(), 'none', planted)
-        // Its revision is gone, so only a full fetch makes it offered again.
-        await rm(target)
-        await writeFile(join(claude, '.skills-revision'), revision)
+        await writeFile(join(workspace, '.claude/.skills-revision'), 'rev-1')
+        await nuphosSyncRuntimeSkills(params, {
+          script,
+          sessionHome: directory,
+          workspace,
+          env: { NUPHOS_TEST_RECORD: record },
+        })
+        delete globalThis.nuphosRefreshSkills
+        const [team] = params._meta.claudeCode.options.plugins
+
+        assert.deepEqual((await readdir(team.path)).sort(), ['.claude-plugin', 'skills'], planted)
+        assert.deepEqual(await readdir(join(team.path, 'skills')), [], planted)
+        assert.deepEqual(
+          await readdir(join(workspace, '.claude/skills')),
+          ['.installed.json'],
+          planted,
+        )
       }
+      assert.equal(await readFile(record, 'utf8'), 'revision=\n'.repeat(3))
     })
-  } finally {
-    await rm(workspace, { recursive: true, force: true })
-  }
+  })
 })
 
 test('a wrapper goes with its session’s process, or with the next session after a crash', async () => {
@@ -505,7 +513,7 @@ test('a wrapper goes with its session’s process, or with the next session afte
       await nuphosSyncRuntimeSkills(structuredClone(bundleSession), {
         script,
         sessionHome: directory,
-        env: { NUPHOS_RUNTIME_WORKSPACE: workspace },
+        workspace,
       })
       delete globalThis.nuphosRefreshSkills
       assert.ok(await gone(stale))
@@ -520,7 +528,7 @@ test('a wrapper goes with its session’s process, or with the next session afte
           '-e',
           `const { nuphosSyncRuntimeSkills } = await import(${JSON.stringify(new URL('../image/runtime-defaults.mjs', import.meta.url).href)})
           const opened = ${JSON.stringify(bundleSession)}
-          await nuphosSyncRuntimeSkills(opened, { script: ${JSON.stringify(script)}, sessionHome: ${JSON.stringify(directory)}, env: { NUPHOS_RUNTIME_WORKSPACE: ${JSON.stringify(workspace)} } })
+          await nuphosSyncRuntimeSkills(opened, { script: ${JSON.stringify(script)}, sessionHome: ${JSON.stringify(directory)}, workspace: ${JSON.stringify(workspace)} })
           console.log(opened._meta.claudeCode.options.plugins[0].path)
           process.exit(0)`,
         ],
@@ -534,25 +542,18 @@ test('a wrapper goes with its session’s process, or with the next session afte
   })
 })
 
-test('the first session in a workspace starts with the team skills on disk', async () => {
+test('the first session in a workspace starts with the built-in skills on disk', async () => {
   const workspace = await mkdtemp(join(tmpdir(), 'nuphos-workspace-'))
-  const body = [
-    'sleep 0.3',
-    'mkdir -p "$NUPHOS_RUNTIME_WORKSPACE/.claude/skills/deploy"',
-    'printf %s "# Deploy" > "$NUPHOS_RUNTIME_WORKSPACE/.claude/skills/deploy/SKILL.md"',
-  ].join('\n')
+  const body = `sleep 0.3\n${delivers('aws/SKILL.md', '# AWS')}`
 
   try {
     await withFakeScript(body, async ({ script }) => {
       // Not `.synced`: this is the moment the agent starts and reads its skills, once.
       await nuphosSyncRuntimeSkills(bundleSession, {
         script,
-        env: { NUPHOS_RUNTIME_WORKSPACE: workspace },
+        workspace,
       })
-      assert.equal(
-        await readFile(join(workspace, '.claude/skills/deploy/SKILL.md'), 'utf8'),
-        '# Deploy',
-      )
+      assert.equal(await readFile(join(workspace, '.claude/skills/aws/SKILL.md'), 'utf8'), '# AWS')
     })
   } finally {
     await rm(workspace, { recursive: true, force: true })
@@ -591,7 +592,8 @@ test('the installed Claude skills module derives the personal home without an in
       options.env.NUPHOS_SESSION_ID = 'conversation'
       await nuphosSyncRuntimeSkills(params, {
         script: ${JSON.stringify(script)},
-        env: { RECORD: ${JSON.stringify(record)}, NUPHOS_RUNTIME_WORKSPACE: process.env.HOME },
+        workspace: process.env.HOME,
+        env: { RECORD: ${JSON.stringify(record)} },
       })
       await globalThis.nuphosRefreshSkills()
       console.log(JSON.stringify([options.additionalDirectories, options.plugins?.length]))
@@ -630,7 +632,7 @@ class Agent {
     await writeFile(script, `#!/bin/sh\necho "$NUPHOS_RUNTIME_SKILLS_URL" >> '${record}'\n`)
     const module = await import(
       `data:text/javascript,${encodeURIComponent(
-        `${patched.replace('await nuphosSyncRuntimeSkills(params);', `await nuphosSyncRuntimeSkills(params, {script: ${JSON.stringify(script)}});`)}\nexport { Agent }`,
+        `${patched.replace('await nuphosSyncRuntimeSkills(params);', `await nuphosSyncRuntimeSkills(params, {script: ${JSON.stringify(script)}, workspace: ${JSON.stringify(defaultWorkspace)}});`)}\nexport { Agent }`,
       )}`
     )
     const agent = new module.Agent()

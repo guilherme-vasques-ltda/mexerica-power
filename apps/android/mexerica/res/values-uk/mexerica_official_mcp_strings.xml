@@ -36,6 +36,9 @@
     <string name="mexerica_official_mcp_text_bling">Товари, залишки, замовлення, рахунки та платежі в Bling. Лише читання.</string>
     <string name="mexerica_official_mcp_text_monid">Каталог інструментів, ціни та баланс у Monid. Лише читання.</string>
     <string name="mexerica_official_mcp_text_clerk">Застосунки у вашому робочому просторі Clerk. Лише читання.</string>
+    <string name="mexerica_official_mcp_text_neon">Гілки, бази даних і SQL одного проєкту Neon. Боти також можуть вносити зміни.</string>
+    <string name="mexerica_official_mcp_step_neon">На сторінці Neon виберіть «One project» і залиште Branches позначеним.</string>
+    <string name="mexerica_official_mcp_error_neon">Neon не підтвердив доступ лише до одного проєкту, тому нічого не підключено. Спробуйте ще раз і виберіть «One project».</string>
     <string name="mexerica_official_mcp_text_treg">Інструменти Treg з оплатою за використання. Bots дізнаються ціни й питають вас перед кожним списанням.</string>
     <string name="mexerica_official_mcp_off">Ще не ввімкнено</string>
     <string name="mexerica_official_mcp_ask">Той, хто керує цим сервером, ще має ввімкнути %1$s. Скопіюйте запит і надішліть цій людині. Потім ви ввійдете тут зі своїм обліковим записом.</string>

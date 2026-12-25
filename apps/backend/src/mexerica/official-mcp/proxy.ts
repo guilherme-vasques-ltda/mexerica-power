@@ -10,6 +10,8 @@ import { catalogFetch } from '../mcp-discovery/forward-scope'
 
 import { providerAvailable } from './availability'
 import { confluenceGate, confluenceTools } from './confluence'
+import { neonReply } from './neon'
+import { neonEffects } from './neon-tools'
 import { checkBody } from './policy'
 import { officialMcpProvider } from './providers'
 import { rankAgentsReply } from './rankagents'
@@ -20,17 +22,14 @@ import { accessTokenFor } from './tokens'
 import { usableConnection } from './usable-connection'
 
 import type { GuardDeps } from '../bot-packs/call-guard'
+import type { ConnectionEffect } from '../connection-policy'
+import type { NeonCardDeps } from './neon-card'
 import type { UsableDeps } from './usable-connection'
 import type { AgentRef } from '@/lib/agents/identity'
 import type { McpProxyFetch } from '@/lib/mcp/proxy'
 import type { Context } from 'hono'
 
-const REQUEST_HEADERS = [
-  'content-type',
-  'accept',
-  'mcp-session-id',
-  'mcp-protocol-version',
-] as const
+const REQUEST_HEADERS = ['content-type', 'accept', 'mcp-session-id', 'mcp-protocol-version']
 const RESPONSE_HEADERS = ['content-type', 'mcp-session-id', 'cache-control'] as const
 const UPSTREAM_TIMEOUT_MS = 120_000
 
@@ -47,6 +46,7 @@ const refused = (id: unknown, hint = '') =>
 export type OfficialProxyDeps = UsableDeps & {
   upstream?: McpProxyFetch
   packs?: GuardDeps
+  neonCard?: NeonCardDeps
   confluenceGate?: typeof confluenceGate
 }
 
@@ -81,6 +81,12 @@ export function createOfficialMcpProxyHandler(deps: OfficialProxyDeps = {}) {
     }
     const usable = await authorize()
     const body = method === 'POST' ? await readBody(c.req.raw) : undefined
+    const neon = provider.id === 'neon'
+    const enforce = async (botId: string, effects: ConnectionEffect[] = ['read']) =>
+      enforceConfiguredConnectionPolicy(
+        { teamId, botId, connection: `official-mcp:${provider.id}` },
+        { effects: neon ? neonEffects(body) : effects, verified: true },
+      )
 
     const studioScopes =
       config.mexericaOfficialMcp.titanosStudioRead && usable.liveBot && c.req.param('connection')
@@ -90,12 +96,8 @@ export function createOfficialMcpProxyHandler(deps: OfficialProxyDeps = {}) {
 
     if (check) {
       if (!check.allowed) return refused(check.id, provider.refusalHint)
-      if (check.calls > 0 && !check.studio) {
-        await enforceConfiguredConnectionPolicy(
-          { teamId, botId: usable.chooser, connection: `official-mcp:${provider.id}` },
-          { effects: check.writes ? ['create', 'edit'] : ['read'], verified: true },
-        )
-      }
+      if (check.calls > 0 && !check.studio)
+        await enforce(usable.chooser, check.writes ? ['create', 'edit'] : ['read'])
     }
     if (provider.id === 'confluence' && body) {
       const { userId, scopes } = usable.connection
@@ -111,8 +113,13 @@ export function createOfficialMcpProxyHandler(deps: OfficialProxyDeps = {}) {
     const send = catalogFetch(upstream, undefined, async () => {
       const account = usable.connection._id.toHexString()
 
-      // One call here may send several requests: each one needs the account still allowed.
+      // Several requests or a renewal may come first: the account, and Neon's policy, are read again.
       if (provider.id === 'rankagents' || provider.id === 'confluence') await authorize(account)
+      if (neon) {
+        const { chooser } = await authorize(account)
+
+        if (check?.allowed && check.calls > 0) await enforce(chooser)
+      }
       await assertConnectorAllowed(c.get('agent'), teamId, account, deps.packs)
     })
 
@@ -130,17 +137,11 @@ export function createOfficialMcpProxyHandler(deps: OfficialProxyDeps = {}) {
         (answer) => answer.ok,
       )
 
+    const own = { provider, connection: usable.connection, body, send, deps }
+
+    if (neon) return counted(() => neonReply({ ...own, agent: c.get('agent'), until }))
     if (provider.id === 'rankagents') {
-      return counted(() =>
-        rankAgentsReply({
-          provider,
-          connection: usable.connection,
-          body,
-          send,
-          signal: until(),
-          deps,
-        }),
-      )
+      return counted(() => rankAgentsReply({ ...own, signal: until() }))
     }
     const headers = new Headers()
 
@@ -165,10 +166,7 @@ export function createOfficialMcpProxyHandler(deps: OfficialProxyDeps = {}) {
         !current.connection.scopes.includes(check.studio.scope)
       )
         return refused(null)
-      await enforceConfiguredConnectionPolicy(
-        { teamId, botId: current.chooser, connection: 'official-mcp:titanos' },
-        { effects: ['read'], verified: true },
-      )
+      await enforce(current.chooser)
       logEvent('info', 'titanos.studio.read', {
         teamId,
         botId: usable.chooser,

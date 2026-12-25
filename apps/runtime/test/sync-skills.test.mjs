@@ -771,3 +771,47 @@ test('a backend that answers a personal run with the team bundle installs nothin
     await server.close()
   }
 })
+
+test("a session's own copy goes where it says, and nothing of it to the workspace", async () => {
+  const offered = []
+  const server = await serveBundles((request) => {
+    offered.push(request.headers['if-none-match'])
+
+    return {
+      revision: 'rev-1',
+      builtin: ['aws'],
+      files: [
+        { path: 'deploy/scripts/run.sh', contentBase64: encode('#!/bin/sh'), executable: true },
+      ],
+    }
+  })
+
+  try {
+    const env = workspaceEnv(server.url)
+    const workspace = env.NUPHOS_RUNTIME_WORKSPACE
+
+    // Another team's bundle, installed the provisioner's way: not this session's to confirm.
+    mkdirSync(join(workspace, '.claude/skills'), { recursive: true })
+    writeFileSync(join(workspace, '.claude/.skills-revision'), 'other')
+    for (const revision of ['', 'mine', 'no"good']) {
+      const into = mkdtempSync(join(tmpdir(), 'nuphos-skills-into-'))
+      const { code, stderr } = await sync({
+        ...env,
+        NUPHOS_RUNTIME_SKILLS_INTO: into,
+        NUPHOS_RUNTIME_SKILLS_REVISION: revision,
+      })
+
+      assert.equal(code, 0, stderr)
+      assert.notEqual(statSync(join(into, 'skills/deploy/scripts/run.sh')).mode & 0o100, 0)
+      assert.deepEqual(JSON.parse(readFileSync(join(into, 'installed.json'), 'utf8')), {
+        revision: 'rev-1',
+        builtin: ['aws'],
+      })
+    }
+    assert.deepEqual(offered, [undefined, '"mine"', undefined])
+    assert.deepEqual(readdirSync(join(workspace, '.claude')).sort(), ['.skills-revision', 'skills'])
+    assert.deepEqual(readdirSync(join(workspace, '.claude/skills')), [])
+  } finally {
+    await server.close()
+  }
+})

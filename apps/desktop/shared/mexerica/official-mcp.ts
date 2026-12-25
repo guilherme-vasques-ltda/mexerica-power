@@ -19,6 +19,7 @@ export const OFFICIAL_MCP_IDS = [
   'bling',
   'monid',
   'clerk',
+  'neon',
   'treg',
 ] as const
 
@@ -73,6 +74,7 @@ const NAMES: Record<OfficialMcpId, string> = {
   bling: 'Bling',
   monid: 'Monid',
   clerk: 'Clerk',
+  neon: 'Neon',
   treg: 'Treg',
 }
 
@@ -99,6 +101,7 @@ const CATEGORY: Record<OfficialMcpId, OfficialMcpCategory> = {
   bling: 'sales',
   monid: 'research',
   clerk: 'infrastructure',
+  neon: 'infrastructure',
   treg: 'research',
 }
 
@@ -237,6 +240,7 @@ const AUTHORIZE_HOST: Record<Exclude<OfficialMcpId, 'keepa'>, string> = {
   bling: 'mcp.bling.com.br',
   monid: 'clerk.app.monid.ai',
   clerk: 'clerk.clerk.com',
+  neon: 'mcp.neon.tech',
   treg: 'treg.to',
 }
 

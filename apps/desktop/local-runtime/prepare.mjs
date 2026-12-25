@@ -100,6 +100,7 @@ export const SHIM_SOURCES = [
   'reply-images.mjs',
   'reply-image-stream.mjs',
   'session-home.mjs',
+  'team-skills.mjs',
 ]
 const RUST_TARGETS = {
   'darwin-arm64': 'aarch64-apple-darwin',
