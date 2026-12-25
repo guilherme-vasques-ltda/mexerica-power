@@ -5,6 +5,7 @@ import { readFileSync, readlinkSync } from 'node:fs'
 import { join } from 'node:path'
 
 import { agentEvents } from './agent-log.ts'
+import { signIn } from './desktop-sign-in.ts'
 import { startDesktop } from './desktop.ts'
 import { artifacts, freePorts, stopAll, until } from './processes.ts'
 import { startStack } from './stack.ts'
@@ -14,26 +15,6 @@ import type { Stack } from './stack.ts'
 import type { Page } from 'playwright-core'
 
 type Pane = { sessionId: string | null; taskSessionId?: string }
-
-async function signIn(page: Page, stack: Stack) {
-  await page.evaluate(() => localStorage.setItem('nuphos.locale', 'pt-BR'))
-  await page.reload()
-  // The stack signed in with a code of its own; this window asks for another.
-  const used = stack.signInCode(stack.email)
-
-  await page.locator('input[type=email]').fill(stack.email)
-  await page.keyboard.press('Enter')
-  const code = page.locator('input[placeholder="000000"]')
-
-  await code.waitFor()
-  await until('a new sign-in code', async () => stack.signInCode(stack.email) !== used)
-  await code.fill(stack.signInCode(stack.email) ?? '')
-  const documents = page.getByRole('checkbox')
-
-  await documents.first().waitFor()
-  for (const document of await documents.all()) await document.check()
-  await page.getByRole('button', { name: 'Aceitar e continuar' }).click()
-}
 
 async function openTask(page: Page, stack: Stack) {
   const finished = (marker: string) =>
