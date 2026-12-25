@@ -2,15 +2,12 @@
 import { useQueries } from '@tanstack/react-query'
 
 import { api } from '../../api'
-import { parseAtlasError } from '../../api/errors'
 import { queryKeys } from '../../lib/query/keys'
 import { DownloadGroups } from '../agent/panel/DownloadGroups'
+import { transferIsGone } from '../agent/panel/transferDownloads'
 import { UploadedFilesCard } from '../agent/panel/uploadedFilesCard'
 
 import type { channelFiles } from './postFiles'
-
-/** The backend's own no: expired, deleted, or not for this reader. Asking again changes nothing. */
-const GONE = new Set(['transfer_expired', 'transfer_not_found', 'not_found', 'forbidden'])
 
 /** An agent's pushed files, drawn as the files its own chat shows. */
 export function PushedFiles({
@@ -30,7 +27,7 @@ export function PushedFiles({
       queryKey: queryKeys.postedFiles(teamId, channelId, groupId),
       queryFn: () =>
         api.fileTransferResolve({ teamId, groupId, channelId }).catch((error: unknown) => {
-          if (GONE.has(parseAtlasError(error).code ?? '')) return null
+          if (transferIsGone(error)) return null
           throw error
         }),
       staleTime: Infinity,
