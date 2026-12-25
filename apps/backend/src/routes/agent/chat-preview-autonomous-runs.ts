@@ -40,7 +40,7 @@ export const autonomous = createClaudeCodeAutonomousUpdateHandler({
         method: 'RUNTIME',
       },
       // Shown live, but never a claim: a turn that missed its end must not hold the session.
-      { runtimeOwned: true },
+      { runtimeOwned: true, executionId: context.handedOffTurnKey },
     )
 
     registerAgentRun(run)

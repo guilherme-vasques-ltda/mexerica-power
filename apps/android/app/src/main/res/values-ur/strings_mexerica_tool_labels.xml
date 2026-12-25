@@ -31,4 +31,15 @@
     <string name="mexerica_tool_linear_link_pr">پل کی درخواست کو Linear سے منسلک کریں</string>
     <string name="mexerica_tool_linear_relate_issues">Linear مسائل کو آپس میں جوڑیں</string>
     <string name="mexerica_tool_linear_link_conversation">Linear مسئلے کو گفتگو سے منسلک کریں</string>
+    <string name="mexerica_tool_todoist_projects">Todoist کے پروجیکٹس دیکھیں</string>
+    <string name="mexerica_tool_todoist_sections">Todoist کے سیکشن دیکھیں</string>
+    <string name="mexerica_tool_todoist_tasks">Todoist کے کام پڑھیں</string>
+    <string name="mexerica_tool_todoist_task">Todoist کا ایک کام پڑھیں</string>
+    <string name="mexerica_tool_todoist_completed">Todoist کے مکمل شدہ کام دیکھیں</string>
+    <string name="mexerica_tool_todoist_create_task">Todoist میں کام بنائیں</string>
+    <string name="mexerica_tool_todoist_edit_task">Todoist کا کام تبدیل کریں</string>
+    <string name="mexerica_tool_todoist_complete_task">Todoist کا کام مکمل کریں</string>
+    <string name="mexerica_tool_todoist_reopen_task">Todoist کا کام دوبارہ کھولیں</string>
+    <string name="mexerica_tool_todoist_move_task">Todoist کا کام منتقل کریں</string>
+    <string name="mexerica_tool_todoist_delete_task">Todoist کا کام حذف کریں</string>
 </resources>

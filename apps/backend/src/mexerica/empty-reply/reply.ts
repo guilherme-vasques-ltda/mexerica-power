@@ -1,6 +1,7 @@
 // MEP-1739: what a turn left for the person, read from its stored parts.
 import { toolNameOf } from '@/lib/agent/db/transcript-tool-output'
 import { isEmptyTurnText } from '@/lib/claude-code-preview/empty-turn'
+import { isRestartedToolText } from '@/mexerica/turn-restart/tool-text'
 
 type ToolCall = { state?: string; input?: unknown; errorText?: string }
 
@@ -57,7 +58,9 @@ export function handedOver(parts: readonly unknown[]): boolean {
 
     return (
       HANDS_OVER.test(name) &&
-      (call.state !== 'output-error' || call.errorText?.includes(UNCONFIRMED) === true)
+      (call.state !== 'output-error' ||
+        call.errorText?.includes(UNCONFIRMED) === true ||
+        isRestartedToolText(call.errorText))
     )
   })
 }

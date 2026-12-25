@@ -8,9 +8,11 @@ import { InputGroup, InputGroupInput } from '../../components/ui/input-group'
 import { sky } from './copy.ts'
 import { LiveEntry } from './LiveStrip'
 import { ModeToggle } from './ModeToggle'
+import { slidOffFrom } from './slid-off.ts'
 
 import type { HudJev } from './jev-view.ts'
 import type { SkybergaMode } from './mode.ts'
+import type { SlidOff } from './slid-off.ts'
 import type { HudLive } from './useHudLive.ts'
 import type { KeyboardEvent, Ref } from 'react'
 
@@ -46,8 +48,9 @@ export type HudVoice = {
 
 /**
  * Push to talk. Every start gets exactly one stop, whatever ends the hold. Letting go keeps the
- * recording if the hold was long enough; anything else that ends it (focus leaving, the panel
- * hidden, the pointer taken away, voice turned off, the panel closing) throws it away.
+ * recording if the hold was long enough; anything else that ends it (letting go off the button, focus
+ * leaving, the panel hidden, the pointer taken away, voice turned off, the panel closing) throws
+ * it away.
  */
 function MicButton({
   voice,
@@ -61,6 +64,7 @@ function MicButton({
 }) {
   // The hold in progress, with the stop of the voice that started it.
   const held = useRef<{ at: number; stop: HudVoice['onStop'] } | null>(null)
+  const slidOff = useRef<SlidOff | null>(null)
   const [hint, setHint] = useState(false)
   const available = !taken && (voice?.available ?? false)
   const idle = taken ? 'The microphone is with Live mode' : 'Turn voice on in Settings › Voice'
@@ -134,9 +138,15 @@ function MicButton({
         aria-pressed={voice?.recording ?? false}
         aria-disabled={!available}
         title={sky(available ? 'Hold to talk' : idle)}
-        onPointerDown={start}
-        onPointerUp={() => end(true)}
-        onPointerLeave={() => end(true)}
+        onPointerDown={(event) => {
+          event.currentTarget.setPointerCapture(event.pointerId)
+          slidOff.current = slidOffFrom(event)
+          start()
+        }}
+        onPointerUp={(event) => {
+          if (slidOff.current?.(event)) cancel()
+          else end(true)
+        }}
         onPointerCancel={cancel}
         onLostPointerCapture={cancel}
         onBlur={cancel}

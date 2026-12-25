@@ -72,7 +72,7 @@ export function createOutsideCheckRoutes(
     const saved = [google, openai].flatMap((key) => (key ? [key] : []))
 
     // Removed in Voice: a key saved later must not start the check again on its own.
-    if (choice.enabled && !google) await deps.choices.setEnabled(userId, false)
+    if (choice.enabled && !google) await deps.choices.turnOff(userId)
 
     return {
       enabled: choice.enabled && Boolean(google),
@@ -167,7 +167,7 @@ export function createOutsideCheckRoutes(
 
     await deps.keys.remove(userId, provider)
     // Without this key nothing is checked, and one saved later must not start it again on its own.
-    if (provider === 'google') await deps.choices.setEnabled(userId, false)
+    if (provider === 'google') await deps.choices.turnOff(userId)
 
     return c.json(await view(userId))
   })

@@ -14,6 +14,7 @@ import { isShuttingDown } from '@/lib/lifecycle'
 import { logError, logEvent } from '@/lib/observability'
 import { withRedis } from '@/lib/redis'
 import { coordinationOnlyFor } from '@/mexerica/berga/full-access'
+import { markResumedTurn } from '@/mexerica/act-alone/outside'
 import * as admission from '@/mexerica/handoff-admission'
 import * as fence from '@/mexerica/handoff-turn-fence'
 
@@ -197,6 +198,7 @@ export async function adoptRuntimeHandoff(
     sessionsByConversation.delete(field(handoff))
   }
   try {
+    await markResumedTurn(handoff, conversation)
     await fence.withHandoffAdoptionRenewal(
       input,
       (renewal) =>
