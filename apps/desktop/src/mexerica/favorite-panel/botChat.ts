@@ -8,6 +8,8 @@ import { requestedArtifactTicket, subscribeSessionArtifacts } from '../../lib/se
 
 import { useRevealRequestedArtifact } from './useRevealRequestedArtifact'
 
+import type { OpenLink } from '../../components/agent/panel/LocalUrlChip'
+
 /** The last request made for this chat: the chat reads its cards again for each one. */
 export function useLatestArtifactRequest(sessionId: string): number {
   const ticket = useSyncExternalStore(subscribeSessionArtifacts, () =>
@@ -34,7 +36,7 @@ export function useBotChatRequestedArtifact({
   /** The cards, or the permission to read them, are still on the way. */
   reading: boolean
   streaming: boolean
-  open: ((href: string, beside?: boolean) => boolean) | undefined
+  open: OpenLink | undefined
 }) {
   useOpenRequestedArtifact(channelId, teamId, open)
   useRevealRequestedArtifact({
