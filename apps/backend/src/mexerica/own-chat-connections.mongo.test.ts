@@ -3,7 +3,17 @@
 // wake, the turn and its token are the server's own; the services are simulated, the data fictitious.
 import { randomUUID } from 'node:crypto'
 
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, spyOn, test } from 'bun:test'
+import {
+  afterAll,
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  setDefaultTimeout,
+  spyOn,
+  test,
+} from 'bun:test'
 import { Hono } from 'hono'
 import { ObjectId } from 'mongodb'
 
@@ -62,6 +72,8 @@ import type { AgentRun } from '@/routes/agent/types'
 useFakeRuntimeRequests()
 useRedis({ redisEnabled: () => false, withRedis: () => Promise.resolve(null) })
 useTokenRevocation({ isTokenRevoked: () => Promise.resolve(false) })
+
+setDefaultTimeout(60_000)
 
 const ana = new ObjectId().toHexString()
 const bia = new ObjectId().toHexString()
