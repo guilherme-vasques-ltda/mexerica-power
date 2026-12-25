@@ -10,8 +10,10 @@ import {
   deliverablesRequest,
   isDeliverablesOperation,
 } from '../../src/mexerica/projects-area/deliverables/contract.ts'
+import { accountGone } from '../account-request.ts'
 import { agentAccount, AtlasHttpError, callJson } from '../agent/http.ts'
-import { atlasErrorInfo } from '../atlas/error.ts'
+import { atlasErrorInfo, buildAtlasError } from '../atlas/error.ts'
+import { AccountChangedError } from '../auth-session.ts'
 import { answerProjectFolders } from '../main/mexerica/conversation-move/folder.ts'
 
 import { defaultProjectFolder } from './project-folders-core.ts'
@@ -22,6 +24,22 @@ import type { ProjectResponse } from '../../src/mexerica/projects/contract.ts'
 
 /** Where a project's default folder is on this computer: under its home, never anywhere else. */
 export const localProjectFolder = defaultProjectFolder
+
+/**
+ * The message of a failure no server put in words. Its code gives it a text in the app's language.
+ * Only the end of the account aborts a request here (a timeout has its own name), and for that the
+ * window stays quiet.
+ */
+function unworded(error: unknown): string {
+  const own = String(error)
+
+  if (accountGone(error) || own.startsWith('AbortError')) return String(new AccountChangedError())
+  // As `backendFailure` words it, or the time running out halfway through an answer.
+  const lost = error instanceof AtlasHttpError || /backend request failed|^TimeoutError/u.test(own)
+
+  return buildAtlasError('Projects unavailable', lost ? 'projects_unreachable' : 'projects_failed')
+    .message
+}
 
 /**
  * One project operation as the signed-in account. The status comes back as data: Electron drops it
@@ -54,14 +72,15 @@ export async function runProjects(
       return {
         ok: false,
         status: error.status,
-        message: error.message,
+        // A proxy in front of a stopped server answers a page, with no code.
+        message: !error.code && error.status >= 500 ? unworded(error) : error.message,
         ...(error.code ? { code: error.code } : {}),
       }
     // A refusal main or the Vault wrote for the person (no device, key elsewhere, changed key).
     if (error instanceof Error && atlasErrorInfo(error).code)
       return { ok: false, status: 0, message: error.message }
 
-    return { ok: false, status: 0, message: 'Projects unavailable' }
+    return { ok: false, status: 0, message: unworded(error) }
   }
 }
 
