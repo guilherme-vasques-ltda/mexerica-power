@@ -134,8 +134,10 @@ function rig(
     apps: {
       resolve: async (name) =>
         name === 'Unclear' ? 'ambiguous' : (installed[name.toLowerCase()] ?? null),
-      resolveBundle: (bundleId) =>
-        Object.values(installed).find((app) => app.bundleId === bundleId) ?? null,
+      resolveBundle: async (bundleId) =>
+        bundleId === 'com.example.unclear'
+          ? 'ambiguous'
+          : (Object.values(installed).find((app) => app.bundleId === bundleId) ?? null),
       running: async (app) => (options.running ?? ['com.apple.Safari']).includes(app.bundleId),
       open: async (app) => {
         opened.push(app.bundleId)
@@ -282,6 +284,7 @@ test('an app that cannot be told for sure is not opened, nor taken for a missing
 
   assert.equal(await r.run({ action: 'open_app', app: 'Unclear' }), 'app_unsure')
   assert.equal(await r.run({ action: 'switch_app', app: 'Unclear' }), 'app_unsure')
+  assert.equal(await r.run({ action: 'open_app', app: 'com.example.unclear' }), 'app_unsure')
   assert.deepEqual(r.opened, [])
 })
 
