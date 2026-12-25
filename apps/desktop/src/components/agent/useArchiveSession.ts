@@ -27,6 +27,7 @@ export function useArchiveSession({ sessionId, teamId, title }: ArchiveTarget) {
       toast.apiError(
         agentAvatarPick(id) ? t('Could not archive Bot') : t('Could not archive task'),
         err,
+        { fallback: t('Check your connection and try again.') },
       )
     } finally {
       setArchiving(false)

@@ -27,7 +27,9 @@ export async function dismissQuestion(
 
     return true
   } catch (error) {
-    toast.apiError(t('Could not dismiss question'), error)
+    toast.apiError(t('Could not dismiss question'), error, {
+      fallback: t('Check your connection and try again.'),
+    })
 
     return false
   } finally {
@@ -51,7 +53,11 @@ export async function snoozeQuestion(
 
     return true
   } catch (error) {
-    toast.apiError(until ? t('Could not snooze question') : t('Could not unsnooze question'), error)
+    toast.apiError(
+      until ? t('Could not snooze question') : t('Could not unsnooze question'),
+      error,
+      { fallback: t('Check your connection and try again.') },
+    )
 
     return false
   } finally {
@@ -70,7 +76,9 @@ export async function explainQuestion(
 
     return true
   } catch (error) {
-    toast.apiError(t('Could not ask for an explanation'), error)
+    toast.apiError(t('Could not ask for an explanation'), error, {
+      fallback: t('Check your connection and try again.'),
+    })
 
     return false
   } finally {
