@@ -22,7 +22,7 @@
     <string name="mexerica_home_name_taken">এই নামে একটি সেশন আগেই আছে</string>
     <string name="mexerica_home_name_long">40টি অক্ষর পর্যন্ত ব্যবহার করুন</string>
     <string name="mexerica_home_name_many">আপনি ৫০টি পর্যন্ত সেশন রাখতে পারেন</string>
-    <string name="mexerica_home_move_to">সরান</string>
+    <string name="mexerica_home_move_to">এখানে সরান</string>
     <string name="mexerica_home_move_title">%1$s সরান এখানে</string>
     <string name="mexerica_home_move_new">এই Bot দিয়ে নতুন সেশন</string>
     <string name="mexerica_home_current">কারেন্ট</string>

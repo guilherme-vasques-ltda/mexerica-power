@@ -3,11 +3,11 @@ import clsx from 'clsx'
 import { AlertTriangle, ChevronDown, Laptop, Search, X } from 'lucide-react'
 import { useState } from 'react'
 
-import { parseAtlasError } from '../../api/errors'
 import { Checkbox } from '../../components/ui/checkbox'
 import { InputGroup, InputGroupInput } from '../../components/ui/input-group'
 import { Tooltip } from '../../components/ui/tooltip'
 import { t } from '../../i18n'
+import { errorLine } from '../../mexerica/serverErrors'
 import { personalReaders } from '../../mexerica/vault-readers'
 
 import type { VaultDevice } from '../../types/vault'
@@ -149,7 +149,7 @@ export function VaultSharePicker({
     try {
       await onChange(checked ? [...chosen, id] : chosen.filter((c) => c !== id))
     } catch (err) {
-      setError(t('Could not update sharing: {message}', { message: parseAtlasError(err).message }))
+      setError(t('Could not update sharing: {message}', { message: errorLine(err) }))
     } finally {
       setBusy(false)
     }

@@ -2,65 +2,48 @@
 
 # Repository Instructions
 
-Read the "Working Guidelines" section of `README.md` before changing code. It is the single source of repository rules.
+Only what every task needs. Read the rest when you touch it:
 
-## Working with the person
+- Backend: `apps/backend/CLAUDE.md`. Desktop: `apps/desktop/CLAUDE.md`.
+- Any screen or visible text: `DESIGN.md`, then only the `design/` file of the area you change.
+- Translation tool, CI runners: "Working Guidelines" in `README.md`.
 
-- **Write in the language they wrote in, every time you write**, also in the one-line notes between tool calls. To someone writing in Portuguese, "Agora a rota e a tabela de acesso." is right and "Now add the route." is wrong, even with English code and guides all around you. Commit and PR titles follow the repository's convention.
-- **Finish the whole order.** "Commit and open the PR" ends with a pushed branch and an open PR. A review, skill or subagent report in the middle is a step, not your answer: continue in the same turn. Do not go past the order either: commit, push, merge and deploy only when asked.
-- **Uncommitted changes you did not make are someone else's.** Never stage, revert, stash or format them. Stage your files by name, never `git add -A` or `commit -a`, and mention what you left out.
-- **Before committing work that was already in the tree**, run `bun run check:changed` on it like on your own.
-- **Commits:** `git commit -s`, always.
-- **Pull requests:** read `.github/pull_request_template.md` and fill in every heading and checklist item (`n/a` is an answer). A screen change also pastes the checklist from `DESIGN.md` §13. Open it ready for review, not as a draft.
-- **Final answer:** under 100 words. The result first, then one line naming each check that did not run or did not finish: lint, typecheck, the rest of the suite, a screen nobody opened. Claim only what a command showed you after your last edit. Skip the file-by-file list; the diff has it.
+## How we work
 
-## Before you call it done
+- **Decide and go.** Choose, do it, open the PR and merge it yourself when CI is green. Ask first only about new spending, publishing or production, deleting data for good, sending something in someone's name, new access or keys, and real product choices.
+- **Check once, only what changed:** `bun run check:changed --fix`; CI does the rest.
+- **No cross-review**, no reviewer agent and no security review unless asked.
+- **Medium reasoning effort**; lower for mechanical work.
+- **Look closer only at what a revert does not undo:** data, keys, money, permissions.
+- **Do what was asked, in full.** A connector reads and writes; do not cut it to read-only out of caution.
 
-Run `bun run check:changed --fix` from the repository root. It lints, formats, and runs only the guards your change can break and the tests that import the changed files, in about a minute, and it is what CI will run on those files. CI fails most often on these, and nothing else warns you:
+## How we write code
 
-- **300 lines per file, blank lines and comments included** (`max-lines`, tests exempt). Many files sit at 295 to 300 already: check `wc -l` before you add to one, and move a cohesive part to a new file beside it instead of squeezing lines.
-- **Blank line** after a block of `const`/`let` and before every `return`.
-- **New route:** add it to `apps/backend/src/routes/route-access.json` with the role its gate enforces.
-- **New `bool('FLAG', …)`:** also in `apps/backend/.env.example`, `deploy/mexerica/docker-compose.override.yml` and `deploy/mexerica/env.exemplo`.
-- **Locale files:** all 21 languages, keys sorted (`node apps/desktop/scripts/sort-locales.mjs`).
-- **Layer ceilings** in `scripts/layer-imports.baseline.json` only go down; never raise one.
-  - Backend: a router under `src/mexerica/` does not import `@/middleware/*` or `@/routes/*`. Take `TeamAuthVariables` from `@/lib/identity/request-variables`, receive the role gate as an argument, and mount it in `src/routes/teams.ts`: `teamScoped.route('/x', createXRoutes(requireTeamRole('ADMINISTRATOR')))`.
-  - Desktop: `electron/` does not import from `src/`. A type both use lives in `apps/desktop/shared/`.
-- **User-facing change** (a button, label, limit or flag a person notices): update the matching guide in `apps/backend/src/lib/agent/builtin-skills/skills/mexerica/references/` too, however small the change.
+- **Reuse before you write:** search for what already does it and extend that, inside the existing flow.
+- **Simple code:** the least code that works, one job per file and function, nothing for a future need. Delete what you leave unused.
+- **Read the source** instead of guessing an API, a name or a result.
+- **Documentation goes along:** a change people notice updates its guide in `apps/backend/src/lib/agent/builtin-skills/skills/mexerica/references/` in the same PR, and `docs.mexerica.app`. Never edit `openwiki/` by hand.
 
-Desktop has two test runners. `*.test.tsx` uses `bun:test`, one file per process (`bun test src/x/Y.test.tsx`); a whole folder at once fails for reasons that are not yours. `*.test.ts` uses `node:test` and cannot import `bun:test`. A new import in a component breaks every test that mocks that module without the new name: `check:changed` runs those.
+## What always holds
 
-**"It already failed before" needs a run without your change.** `bun run on:main <folder> <command…>` runs any command on untouched `main` in a throwaway checkout, for example `bun run on:main apps/backend bun test src/x.test.ts`. `git stash` leaves your new files in place, so it proves nothing. Without that run, say the test fails and that you do not know since when.
+- **Public repository:** no secret, personal data, private address, price or internal decision anywhere. Vulnerabilities go through `SECURITY.md`.
+- **Never print a secret** or a process's environment. If one leaks, tell the maintainer.
+- **Back up production before changing it.**
+- **App and server work with the other side one version behind.**
+- **Every platform that has the feature** (Desktop, iOS, Android, CLI, extension, server), or the PR says which stayed out. New features ship on, with a switch.
+- **Visible text ships in all 21 languages** in the same PR: `node scripts/i18n-check.mjs`.
+- **Small difference from upstream:** new code in `mexerica/` folders, no renamed internals, the notice on a changed upstream file.
+- **A new `mexerica_*` collection** goes in `apps/backend/src/mexerica/team-data/registry.ts`.
+- **No code under AGPL, GPL or PolyForm**, or without a clear licence.
+- **Workflows, `.claude/`, licence and trademark files** change only when the maintainer asks.
 
-If a check could not run (memory, time, missing service), say so. Do not read a result through `| tail` or `| grep` alone: the pipe hides the exit code.
+## Delivery
 
-## Desktop screens that load data
-
-- Loading, failed and empty are three different states. A failed read says it could not load and offers a retry; it never falls through to the empty text or to nothing.
-- Urdu reads right to left: use `ms-`/`me-`, `ps-`/`pe-`, `start-`/`end-`, `text-start`/`text-end`, never the left/right forms.
-- Font sizes come from the scale in `DESIGN.md` §3; do not invent one.
-
-## Design system
-
-Every agent that touches UI on any surface (Desktop, iOS, Android, CLI, Chrome extension, server pages, emails) reads [`DESIGN.md`](DESIGN.md) first and follows it: tokens, components, states, copy and i18n, accessibility, light and dark, icons and the anti-slop list.
-
-- Any change to visuals, a token, a component, a screen pattern or UI copy rules updates `DESIGN.md` in the same PR. If a token changes, run `node design/gerar-tokens.mjs` and commit `design/tokens.json`.
-- Fill in the UI review checklist from `DESIGN.md` (section 13) in the PR description.
-- `design/inventario.md` lists the known inconsistencies; a PR that fixes one removes it from the list.
-
-## Localization (21 languages)
-
-Every text a person sees ships in all 21 languages in the same PR. Run `node scripts/i18n-check.mjs` before opening the PR; the rules are in the "Localization (i18n)" part of `README.md` and in `DESIGN.md` §7.3 and §7.4.
-
-## Product documentation (OpenWiki + User docs & Berga skills)
-
-Mexerica keeps two documentation layers always up to date:
-
-- **OpenWiki (`openwiki/`):** generated technical reference for engineering and coding agents. Do not hand-edit `openwiki/`; keep source code/docs accurate so OpenWiki regenerates cleanly (`scripts/mexerica/openwiki.mjs`).
-- **User & Bot product manual (`apps/backend/src/lib/agent/builtin-skills/skills/mexerica/references/*.md` and `docs.mexerica.app`):** plain-language documentation for end users, Berga (`mexerica_docs`), and all Bots.
-  - Any PR that adds, changes, renames, adjusts limits, or changes feature flags of a user-facing capability **must update the matching file in `apps/backend/src/lib/agent/builtin-skills/skills/mexerica/references/*.md` in the same PR** (and update `SKILL.md`, `core-berga.md`, and `docs-tool.ts` if adding a new doc).
-  - Never leak internal IDs (`nuphos-*`, `mcp__*`) into user-facing guides, and clearly note when a feature is gated behind a flag or coming soon.
-  - Note in the PR description whether `docs.mexerica.app` (`guilherme-vasques-ltda/docs`) needs a matching user-guide update across all 21 supported languages (noting `ur`/`gn` Mintlify platform schema status where applicable).
+- Write to people in their language, also between tool calls.
+- Changes you did not make are someone else's: stage your files by name, never stash or revert theirs.
+- `git commit -s`. PR title like `fix(desktop): …`, template filled in, ready for review.
+- "It already failed before" needs proof: `bun run on:main <folder> <command>`.
+- Final answer under 100 words: the result, then what was not checked. Claim only what you saw.
 
 <!-- OPENWIKI:START -->
 

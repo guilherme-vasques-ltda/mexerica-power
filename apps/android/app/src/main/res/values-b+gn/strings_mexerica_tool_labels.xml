@@ -42,4 +42,5 @@
     <string name="mexerica_tool_todoist_reopen_task">Eipe’a jey peteĩ tembiaporã Todoist-pe</string>
     <string name="mexerica_tool_todoist_move_task">Emova peteĩ tembiaporã Todoist-pe</string>
     <string name="mexerica_tool_todoist_delete_task">Embogue peteĩ tembiaporã Todoist-pe</string>
+    <string name="mexerica_tool_confluence_confirm">Emoneĩ peteĩ tembiapo Confluence-pe</string>
 </resources>

@@ -2,11 +2,13 @@
 import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from 'react'
 
 import { api } from '../../api'
+import { accountLeft } from '../../app/accountStorage'
 import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n'
 
 import { changeDocument, createDocument, moveDocument, readDocument } from './client'
 import {
+  backedUp,
   backUp,
   exportName,
   fields,
@@ -59,6 +61,8 @@ export function useEditor({ doc, teamId, wiki, onChange }: EditorProps, key?: st
   useEffect(() => {
     if (!dirty && !pending) return
     const warn = (event: BeforeUnloadEvent) => {
+      // Another account takes this window: the text is backed up for who typed it.
+      if (accountLeft() && key && backedUp(key)) return
       event.preventDefault()
       toast.info(t('Unsaved changes'), t('Save or discard the pending changes, then try again.'))
     }
@@ -66,7 +70,7 @@ export function useEditor({ doc, teamId, wiki, onChange }: EditorProps, key?: st
     window.addEventListener('beforeunload', warn)
 
     return () => window.removeEventListener('beforeunload', warn)
-  }, [dirty, pending])
+  }, [dirty, pending, key])
 
   function finish() {
     running.current = false

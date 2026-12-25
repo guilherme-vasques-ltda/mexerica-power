@@ -11,6 +11,7 @@ import { INTERRUPTED_TOOL_ERROR } from '@/lib/claude-code-preview/preview-transc
 import { withoutBotInstructions } from '@/mexerica/chat-settings/self-change-privacy'
 import { shownCuaInput } from '@/mexerica/computer-use/native-cua'
 import { shownToolError, shownToolOutput } from '@/mexerica/device-apps/model-only'
+import { onlyRetitles } from '@/mexerica/dispatched-tool/title-words'
 import { outsideSignalsField } from '@/mexerica/outside-signals/detect'
 import { ownSearchSignals } from '@/mexerica/outside-signals/tool-result'
 
@@ -99,23 +100,28 @@ export function handlePreviewToolUpdate(
   update: Extract<PreviewAgentUpdate, { kind: 'tool' }>,
 ): void {
   const known = log.states.get(update.toolCallId)
-  const title = oneLineTitle(update.title)
+  // Mexerica: a call keeps the tool it started as, whatever a later title says.
+  const retitled = onlyRetitles(update, known)
+  const title = retitled ? '' : oneLineTitle(update.title)
   const name = title === '' ? (known?.name ?? 'tool') : title
-  const classic = nuphosToolName(update.mcpToolId) ?? known?.mcpToolName
+  const mcpToolId = retitled ? undefined : (update.mcpToolId ?? known?.mcpToolId)
+  const classic = nuphosToolName(mcpToolId) ?? known?.mcpToolName
   const result = classic ? runtimeToolResult(update.rawOutput) : null
 
   const runtimeOwned =
     result !== null || (classic !== undefined && runtimeOwners.get(log)?.has(classic) === true)
   const displayName = classic ?? name
-  const mcpToolId = update.mcpToolId ?? known?.mcpToolId
   // Mexerica: why what this call read may carry an order for the Bot, live and in the transcript.
   const signals = outsideSignalsField(
     update.outsideSignals ?? ownSearchSignals(classic, update.rawOutput ?? update.contentText),
   )
+  // A lookup is told by the name the runtime gives the tool, not by its title alone.
+  const lookup =
+    classic === undefined &&
+    isToolSearchTitle(name) &&
+    (update.acpCall?.tool === 'ToolSearch' || known?.hidden === true)
   const hidden =
-    update.revealed || runtimeOwned
-      ? false
-      : (known?.hidden ?? (isToolSearchTitle(name) || classic !== undefined))
+    update.revealed || runtimeOwned ? false : (known?.hidden ?? (lookup || classic !== undefined))
   // Undefined until the call's input arrives; a steer can cut a call off before.
   const input = update.rawInput ?? known?.input
   const shownInput = shownCuaInput(classic, input)
@@ -136,7 +142,7 @@ export function handlePreviewToolUpdate(
       ...(mcpToolId ? { mcpToolId } : {}),
       ...attribution,
     })
-    if (!isToolSearchTitle(name)) log.record(update.toolCallId, classic ?? name, shownInput ?? {})
+    if (!lookup) log.record(update.toolCallId, classic ?? name, shownInput ?? {})
     if (!hidden) {
       emit({
         type: 'tool-input-available',

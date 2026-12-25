@@ -1,6 +1,7 @@
 import { Inbox } from 'lucide-react'
 import { useCallback, useEffect } from 'react'
 
+import { onlyThisPress } from '../components/agent/panel/onePress'
 import { EmptyState } from '../components/EmptyState'
 import { toast } from '../components/ui/toast'
 import { useWorkspaceTab } from '../hooks/useWorkspaceTab'
@@ -102,7 +103,9 @@ export function InboxView({ teamId, refreshKey, onCount, onLoading, onOpenConver
   }, [keys, rows, at, move])
 
   const answer = (row: InboxQuestion, reply: InboxReply) => {
-    // The answered question leaves the list, and the one that takes its place opens.
+    // The answered question leaves the list, and the one that takes its place opens: the rest of a
+    // double click, still over its options, is no answer to it.
+    onlyThisPress()
     const dismissed = 'dismissed' in reply
 
     move(rows?.at(at + 1) ?? rows?.at(at - 1))

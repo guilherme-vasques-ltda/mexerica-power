@@ -4,7 +4,7 @@
 //! reach. The same item or entry key is wrapped again; nothing is decrypted beyond its key, except
 //! an entry taken into this device, which is sealed again at its next revision.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 use anyhow::Result;
 use base64::engine::general_purpose::STANDARD as B64;
@@ -16,7 +16,7 @@ use serde_json::{json, Value};
 use super::vault_password::{
     endorsement_matches, open_part, random_nonce, seal_part, unwrap_entry_key, wrap_entry_key, VaultKey,
 };
-use super::vault_password_flow::{Host, ListedWrap, Record, Wrap};
+use super::vault_password_flow::{Host, ListedWrap, OldWraps, Record, Wrap, WrapRef};
 use crate::api::ApiError;
 use crate::vault::{fingerprint, unwrap, wrap, Device, PublicKey};
 
@@ -229,6 +229,50 @@ impl<H: Host> Pass<'_, H> {
         }
         Ok(out)
     }
+}
+
+/// What a new Vault key takes over from the old one: each wrap the old key opens, wrapped again for the
+/// new one at the revision it had, so a stale one stays stale; and the ones it does not open, which reach
+/// nothing under any key.
+pub(crate) fn rewrap(known: &[ListedWrap], user: &str, old: &VaultKey, new: &VaultKey) -> Result<OldWraps> {
+    let old_private = old.hpke()?;
+    let new_public = PublicKey::from_bytes(&new.public())?;
+    let mut out = OldWraps::default();
+    for ListedWrap { wrap: one, .. } in known {
+        let name = &one.reference;
+        let wrapped = if one.target == "item" {
+            unwrap(&one.wrapped, name, &old_private).ok().map(|key| wrap(&key, name, &new_public))
+        } else {
+            unwrap_entry_key(&one.wrapped, user, name, &old_private)
+                .ok()
+                .map(|key| wrap_entry_key(&key, user, name, &new.public()))
+        };
+        match wrapped {
+            Some(wrapped) => out.wraps.push(Wrap { wrapped: wrapped?, ..one.clone() }),
+            None => out.unopened.push(WrapRef {
+                target: one.target.clone(),
+                reference: name.clone(),
+                revision: one.revision.clone(),
+            }),
+        }
+    }
+    Ok(out)
+}
+
+/// Whether this device does not read some item or entry of `wraps`, or cannot tell.
+pub(crate) async fn some_unread<H: Host>(h: &H, own_id: &str, wraps: &[Wrap]) -> Result<bool> {
+    let mut read = HashSet::new();
+    for one in h.items().await? {
+        if one["deviceIds"].as_array().is_some_and(|ids| ids.iter().any(|id| id.as_str() == Some(own_id))) {
+            read.insert(format!("item:{}", one["name"].as_str().unwrap_or_default()));
+        }
+    }
+    for one in h.entries().await.unwrap_or_default() {
+        if own_wrapped(&keys_of(&one), own_id).is_some() {
+            read.insert(format!("entry:{}", one["id"].as_str().unwrap_or_default()));
+        }
+    }
+    Ok(wraps.iter().any(|one| !read.contains(&format!("{}:{}", one.target, one.reference))))
 }
 
 /// One pass: takes into this device what only the Vault key reaches, then wraps for the Vault key

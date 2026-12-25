@@ -138,7 +138,7 @@ export function toolOwnText(toolName: string, text: string): string {
 }
 
 /** A tool's own name without its server, in either `mcp__server__tool` or `server: tool` form. */
-function shortToolName(toolName: string): string {
+export function shortToolName(toolName: string): string {
   const cut = Math.max(toolName.lastIndexOf('__'), toolName.lastIndexOf(': '))
 
   return cut === -1 ? toolName : toolName.slice(cut + 2).trim()

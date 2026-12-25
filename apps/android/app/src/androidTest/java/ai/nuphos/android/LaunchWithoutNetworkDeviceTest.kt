@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 package ai.nuphos.android
 
 import android.content.Context
@@ -208,7 +209,7 @@ class LaunchWithoutNetworkDeviceTest {
         // The next resume checks again, and an answer from the server then confirms the account.
         me = "ok"
         compose.runOnIdle { auth.onHostResumed() }
-        compose.waitUntil(10_000) { requests.contains("GET /auth/ai-consent") && !auth.consentBusy }
+        compose.waitUntil(10_000) { !auth.unverified && !auth.consentBusy }
         assertTrue(auth.aiAllowed)
     }
 
@@ -231,7 +232,7 @@ class LaunchWithoutNetworkDeviceTest {
         consent.remember(token, ada.id, AccountApi.AI_CONSENT_VERSION)
         aiConsent = "offline"
         val auth = launch()
-        compose.waitUntil(10_000) { requests.contains("GET /auth/ai-consent") && !auth.consentBusy }
+        compose.waitUntil(10_000) { auth.unverified }
         compose.waitForIdle()
         assertTrue(auth.aiAllowed)
         assertNull(auth.consentError)
@@ -281,7 +282,7 @@ class LaunchWithoutNetworkDeviceTest {
         consent.remember(token, ada.id, AccountApi.AI_CONSENT_VERSION)
         aiConsent = "withdrawn"
         val auth = launch()
-        compose.waitUntil(10_000) { requests.contains("GET /auth/ai-consent") && !auth.consentBusy }
+        compose.waitUntil(10_000) { requests.contains("GET /auth/ai-consent") && !auth.aiAllowed }
         assertFalse(auth.aiAllowed)
         awaitText("Before you use AI agents")
         assertFalse(consent.accepted(token, ada.id))
@@ -291,7 +292,7 @@ class LaunchWithoutNetworkDeviceTest {
         consent.remember(token, ada.id, AccountApi.AI_CONSENT_VERSION)
         aiConsent = "changed"
         val auth = launch()
-        compose.waitUntil(10_000) { requests.contains("GET /auth/ai-consent") && !auth.consentBusy }
+        compose.waitUntil(10_000) { requests.contains("GET /auth/ai-consent") && !auth.aiAllowed }
         assertFalse(auth.aiAllowed)
         awaitText("Couldn’t verify your AI sharing choice")
         assertFalse(consent.accepted(token, ada.id))

@@ -9,6 +9,7 @@ export type OfficialMcpProviderId =
   | 'conty'
   | 'himetrica'
   | 'dinzo'
+  | 'confluence'
   | 'rankagents'
   | 'bling'
   | 'monid'
@@ -19,6 +20,8 @@ export type OfficialMcpProvider = {
   name: string
   /** The MCP endpoint (RFC 8707 resource); the only address the proxy dials for this provider. */
   resource: string
+  /** The address dialed for the conversation, when it is the resource with a fixed query. */
+  endpoint?: string
   /** Where the provider publishes its RFC 9728 protected resource metadata. */
   protectedResourceMetadata: string
   /** Where the provider publishes its RFC 8414 authorization server metadata. */
@@ -30,7 +33,7 @@ export type OfficialMcpProvider = {
   revoke: string | null
   /** The provider sends `iss` on the authorization response (RFC 9207), so it is required. */
   issInResponse: boolean
-  /** What is asked for at sign-in: read access only. */
+  /** What is asked for at sign-in: read access only, unless the provider has `writeTools`. */
   scopes: readonly string[]
   /**
    * The provider offers only one broad permission, so its read limit is ours alone: the person
@@ -42,6 +45,11 @@ export type OfficialMcpProvider = {
    * else is refused until it is classified here; remote annotations are never trusted for this.
    */
   readTools: ReadonlySet<string>
+  /**
+   * Tools that create or change data, for a provider whose Bots may write. They run under the same
+   * approval cards as any other connector tool.
+   */
+  writeTools?: ReadonlySet<string>
   /**
    * The sign-in lapses on the provider's schedule even while in use, and so does our registered
    * client. The client is checked before each sign-in, and a conversation is told to sign in again
@@ -64,6 +72,11 @@ export type OfficialMcpProvider = {
    * own port, and so its own registered client.
    */
   loopback?: true
+  /**
+   * The apps already connect this service another way: where the server does not offer it, it stays
+   * out of the list instead of showing as not turned on, so nobody sees the service twice.
+   */
+  namedOnly?: true
   /**
    * The provider keeps a client to the scopes named when it registers, and gives one that names
    * none a default set it does not publish. So the scopes above are sent at registration too.

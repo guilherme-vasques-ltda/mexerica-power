@@ -73,6 +73,18 @@ class VaultPasswordApiTest {
         assertEquals(setOf("deviceId", "mac"), sent.body.getValue("endorsements").jsonArray.single().jsonObject.keys)
     }
 
+    @Test fun `the old wraps go with a write only when there are some`() = runTest {
+        val seen = mutableListOf<Seen>()
+        val record = api(200, example("password")).record()!!
+        val taken = OldWraps(listOf(Wrap("item", "A", "r", "w")), listOf(WrapRef("item", "B", "r")))
+        api(200, example("password"), seen).put(PasswordWrite(record.kind, record.kdf, record.salt, record.publicKey, record.sealed, "p", record.endorsements, taken))
+        assertEquals("""[{"target":"item","ref":"A","revision":"r","wrapped":"w"}]""", seen.single().body!!.getValue("wraps").toString())
+        assertEquals("""[{"target":"item","ref":"B","revision":"r"}]""", seen.single().body!!.getValue("unopened").toString())
+        assertTrue(api(200, """{"vaultPassword":1,"vaultPasswordWraps":1}""").takesWraps())
+        assertFalse(api(200, """{"vaultPassword":1}""").takesWraps())
+        assertFalse(api(500, "").takesWraps())
+    }
+
     @Test fun `each route goes where the server mounts it`() = runTest {
         val seen = mutableListOf<Seen>()
         api(201, example("challenge"), seen).challenge("d")
@@ -94,6 +106,22 @@ class VaultPasswordApiTest {
         assertEquals(setOf("publicKey", "wraps"), seen[6].body!!.keys)
         assertEquals(setOf("target", "ref", "revision", "wrapped"), seen[6].body!!.getValue("wraps").jsonArray.single().jsonObject.keys)
         assertEquals(emptyList<ListedWrap>(), api(200, example("wrapsNone")).wraps())
+    }
+
+    @Test fun `a new Vault key that waits says so in the app's own words`() = runTest {
+        suspend fun said(status: Int, code: String): String {
+            try { api(status, """{"error":{"code":"$code","message":"The server's sentence."}}""").record() }
+            catch (e: NuphosApi.Failure.Http) { return e.message }
+            error("no refusal")
+        }
+        assertEquals(
+            "Some items in your Vault have not reached this device yet, so the password was not changed. " +
+                "Try again in a few minutes, or change it on a device that opens them.",
+            said(422, "vault_password_items_left"),
+        )
+        // What an app without words for the code shows: the server's sentence for a 422, general words for a 409.
+        assertEquals("The server's sentence.", said(422, "vault_password_new_code"))
+        assertEquals("Something changed while you were editing. Refresh and try again.", said(409, "vault_password_new_code"))
     }
 
     @Test fun `a refusal carries the server's code`() = runTest {

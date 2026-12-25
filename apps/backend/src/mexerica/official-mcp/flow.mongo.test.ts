@@ -206,6 +206,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('official MCP sign-in on MongoDB'
         'titanos',
         'helium10',
         'junglescout',
+        'confluence',
         'rankagents',
         'clerk',
         'conty',

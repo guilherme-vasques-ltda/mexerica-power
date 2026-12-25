@@ -134,7 +134,10 @@ function Card({ teamId }: { teamId: string }) {
 
 /** Another caller of the hook, as Skyberga's: it did not ask for the retry. */
 function Other() {
-  const voice = useVoiceDictation({ teamId: 't1', onText: () => {} })
+  const voice = useVoiceDictation({
+    teamId: 't1',
+    onText: (text, { send }) => sent.push(`${text}${send ? ' (send)' : ''}`),
+  })
 
   useEffect(() => {
     probe.voice = voice
@@ -181,6 +184,22 @@ async function dictate(words: string) {
   await press(named('Voice input')[0]!)
   said = words
   await press(named('Stop and send')[0]!)
+}
+
+/** The clock passes the longest dictation while nobody stops it. */
+async function leaveOn(words: string, start: () => Promise<void>) {
+  await start()
+  said = words
+  const now = Date.now
+
+  Date.now = () => now() + 10 * 60 * 1000
+  try {
+    await act(async () => {
+      await new Promise((done) => setTimeout(done, 600))
+    })
+  } finally {
+    Date.now = now
+  }
 }
 
 const retries = () => named('Try again')
@@ -230,6 +249,40 @@ test('what was typed meanwhile stays, and a second recording goes on', async () 
   await press(named('Stop and insert text')[0]!)
   assert.equal(answer(), 'typed first second')
   assert.deepEqual(sent, [])
+})
+
+test('at the longest one the recording waits, and only a press sends it', async () => {
+  failure = null
+  const speak = () => press(named('Voice input')[0]!)
+
+  await leaveOn('ten minutes', speak)
+  assert.deepEqual(heard, [], 'nothing is uploaded unasked')
+  assert.equal(live, 0, 'the microphone is off')
+  assert.equal(named('Voice input').length, 1)
+  assert.match(page(), /Dictation stopped.*Time limit reached/)
+  await press(...named('Transcribe audio'))
+  assert.deepEqual(heard, ['ten minutes'])
+  assert.equal(answer(), 'ten minutes')
+  assert.deepEqual(sent, [])
+
+  // It goes with the field it was dictated in.
+  await leaveOn('gone', speak)
+  await show({ what: null })
+  await settle()
+  assert.equal(named('Transcribe audio').length, 0)
+  assert.deepEqual(heard, ['ten minutes'])
+
+  // The next one, stopped by hand, is sent at once as always.
+  await show()
+  await dictate('by hand')
+  assert.deepEqual(sent, ['by hand'])
+
+  // A caller that did not ask for the retry is asked first too.
+  await show({ what: 'other' })
+  await leaveOn('from another', () => act(async () => probe.voice?.start()))
+  assert.equal(heard.includes('from another'), false)
+  await press(...named('Transcribe audio'))
+  assert.deepEqual(sent, ['by hand', 'from another'])
 })
 
 test('two recordings tried again together both land', async () => {

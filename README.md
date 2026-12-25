@@ -95,7 +95,8 @@ A documentação oficial está em [docs.mexerica.app](https://docs.mexerica.app)
 - **Projetos.** Reúna até 20 repositórios do GitHub, cada um com a sua branch,
   as instruções do projeto e quem pode vê-lo. Trabalhos e Bots do projeto já
   sabem quais repositórios usar; o agente clona ou atualiza o que falta no
-  computador em que roda. Exige a instalação do GitHub App do Mexerica na
+  computador em que roda. Um projeto privado abre na conversa de um Bot só dele,
+  com os Trabalhos e o Contexto ao lado. Exige a instalação do GitHub App do Mexerica na
   organização ou conta dona dos repositórios.
 - **Trabalhos e Caixa de entrada.** Um Trabalho é uma conversa isolada para um
   pedido pontual, criada por você, delegada por um Bot ou disparada por uma
@@ -118,7 +119,8 @@ A documentação oficial está em [docs.mexerica.app](https://docs.mexerica.app)
   catálogo público `skills.sh` através do seu servidor e permite instalá-las no
   espaço escolhido. Skills orientam o comportamento, sem conceder ferramentas
   nem permissões além das que o Bot já tem.
-- **Conectores e Mexerica Plugins.** O catálogo **Mexerica Plugins** reúne
+- **Catálogo.** Reúne **Conectores**, **Plugins**, **Apps dos dispositivos** e
+  **Marketplace**, com os modelos de Bot e as skills. O catálogo **Mexerica Plugins** reúne
   conexões gerenciadas para ferramentas de engenharia, produto e operação —
   como GitHub, Linear, Slack, Notion, Figma, Canva, Trello, Supabase, Vercel,
   provedores de nuvem, bancos de dados e contas Google (Gmail e Agenda). Também
@@ -132,7 +134,7 @@ A documentação oficial está em [docs.mexerica.app](https://docs.mexerica.app)
   **Esc duas vezes** para tudo.
 - **Agenda e automações.** Gatilhos por horário, por webhook ou por evento de
   uma conta conectada acordam um Bot sem ninguém escrever na hora. O
-  **Calendário de automações** reúne em mês, semana ou dia as execuções, as
+  **Calendário de automações** reúne em mês, semana, dia ou próximos 7 dias as execuções, as
   próximas verificações dos **Loops**, os lembretes e as tarefas pessoais.
 - **Voz.** A extensão do Chrome grava áudio que entra como texto na conversa, e
   os canais aceitam anexos de áudio.
@@ -310,36 +312,14 @@ leitura e exclusão de tarefas existentes continuam disponíveis.
 
 ## Working Guidelines
 
-`AGENTS.md` and `CLAUDE.md` point coding agents here, so this section is the
-single source of repository rules for people and agents alike.
-
-### Pull requests
-
-- Open PRs ready for review. Use a draft only when the change is genuinely
-  unfinished or a draft was asked for.
-- Titles follow Semantic Commit Messages, e.g.
-  `fix(agent): improve agent chat traces`, with no tool prefix such as
-  `[codex]`.
-- Develop and check backend-only changes from `apps/backend` and desktop-only
-  changes from `apps/desktop`. A contract change that affects both lands in one
-  PR so the API and the desktop client stay compatible.
-- **Keep OpenWiki and User Docs always up to date:** OpenWiki (`openwiki/`) is
-  our regenerated technical reference for agents (do not hand-edit); the user
-  manual in `apps/backend/src/lib/agent/builtin-skills/skills/mexerica/references/*.md`
-  (consulted by Berga via `mexerica_docs` and all Bots) and `docs.mexerica.app`
-  (`guilherme-vasques-ltda/docs`, all 21 supported languages — noting `ur`/`gn`
-  Mintlify platform schema status where applicable) serve end users in plain
-  language. Every PR that adds or changes user-facing behavior, limits, UI
-  labels, or flags must update the matching bundled reference doc in the same PR
-  and track the matching `docs.mexerica.app` update.
+How we work, write code and deliver is in [`AGENTS.md`](AGENTS.md); each app
+adds its own rules in its `CLAUDE.md`. Below is what only some tasks need.
 
 ### Localization (i18n)
 
-- The apps ship 21 languages: `en`, `pt-BR`, `es`, `fr`, `id`, `ja`, `ko`,
-  `th`, `zh-CN`/`zh-Hans`, `zh-TW`/`zh-Hant`, `hi`, `pt-PT`, `it`, `bn`, `ru`,
-  `ur` (right to left), `gn`, `es-AR`, `de`, `pl` and `uk`. Every new or changed
-  text a person sees (UI, errors, notifications, emails) ships in all of them,
-  on every surface it touches, in the same PR.
+- The 21 languages: `en`, `pt-BR`, `es`, `fr`, `id`, `ja`, `ko`, `th`,
+  `zh-CN`/`zh-Hans`, `zh-TW`/`zh-Hant`, `hi`, `pt-PT`, `it`, `bn`, `ru`, `ur`
+  (right to left), `gn`, `es-AR`, `de`, `pl` and `uk`.
 - Check and fill with `node scripts/i18n-check.mjs` (Desktop, iOS and Android):
   it lists what is missing, `--export <file>` writes the missing texts with the
   English, and `--apply <file>` writes the filled file back, refusing empty,
@@ -347,9 +327,8 @@ single source of repository rules for people and agents alike.
   fails while any language lacks a text, and while an iOS key that is only a name
   (`home.bar.inbox`) lacks its English. The Chrome extension, the CLI and the
   server maps are typed per language, so the typecheck catches a missing one.
-- Words, glossary, the forbidden internal terms and right-to-left rules live in
-  `DESIGN.md` §7.3 and §7.4. `pt-BR` follows its own reviewed wording (for
-  example "chave", never "token").
+- Words, glossary and right-to-left rules: `DESIGN.md` §7 and
+  [`design/textos.md`](design/textos.md).
 
 ### CI and runners
 
@@ -375,20 +354,6 @@ lives on its own branch, so `workflow_dispatch` cannot start it:
   push to the branch, including merges from main, runs it again.
 - Delete the workflow file once the evidence is captured, and the branch with
   it. A leftover workflow keeps firing on later pushes.
-
-### Backend environment variables
-
-`apps/backend/src/config.ts` and the section files under
-`apps/backend/src/config/` are the only place backend env vars are read and
-documented. `src/config.env-sync.test.ts` enforces the rules below in CI.
-
-- Read env only through the helpers in `src/config/env.ts` (`required()`,
-  `optional()`, `bool()`, …), in the section that owns the feature. No other
-  file under `src/` or `scripts/` may touch `process.env` or `Bun.env`; tests
-  and the test's `BYPASS_ALLOWLIST` are the exceptions.
-- Adding, removing or renaming a var updates `apps/backend/.env.example` in the
-  same PR, with a comment and a sensible placeholder. Platform-injected vars
-  (`HOSTNAME`, `GIT_SHA`, …) go in the test's `INFRA_ALLOWLIST` instead.
 
 ## Contribuir e comunidade
 

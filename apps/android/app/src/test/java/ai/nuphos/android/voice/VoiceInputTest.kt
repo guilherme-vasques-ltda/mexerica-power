@@ -4,6 +4,7 @@ package ai.nuphos.android.voice
 import java.io.File
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.runCurrent
 import org.junit.Assert.*
@@ -20,6 +21,8 @@ class VoiceInputTest {
         var stops = 0
         var canceled = false
         override fun start() { starts++ }
+        var limit = false
+        override val full get() = limit
         override fun level() = .5f
         override fun stop(): File { stops++; return file }
         override fun cancel() { canceled = true; file.delete() }
@@ -85,6 +88,49 @@ class VoiceInputTest {
             VoiceAccess("fixture-token", "A", { current })) { true }
         input.awaitingPermission(); current = false; input.permissionResult(true)
         assertEquals(0, starts); assertEquals(VoiceInput.Phase.Idle, input.phase)
+    }
+    /** Ten minutes of speech wait on the phone: nothing is sent until the person asks, and never to a scope that was left. */
+    @Test fun theLongestTakeWaitsForThePersonToChoose() = runTest {
+        for (choice in listOf("transcribe", "discard", "left before", "left after")) {
+            val take = Take(); val transport = Transport(); var draft = "Existing"; var current = true
+            val input = VoiceInput(VoiceServices(Settings(), transport, { take }), backgroundScope,
+                VoiceAccess("fixture-token", "A", { current })) { draft = appendDictation(draft, it); true }
+            input.awaitingPermission(); input.permissionResult(true); runCurrent()
+            assertEquals(VoiceInput.Phase.Recording, input.phase)
+            take.limit = true; current = choice != "left before"
+            advanceTimeBy(600_000); runCurrent()
+            assertEquals(VoiceInput.Phase.Idle, input.phase)
+            assertEquals("nothing is sent unasked", 0, transport.uploads)
+            assertEquals(current, take.file.exists()); assertEquals(current, input.reachedLimit); assertEquals(current, input.error != null)
+            when (choice) {
+                "discard" -> input.dismissError()
+                "left after" -> { current = false; input.retryAudio() }
+                "transcribe" -> {
+                    input.retryAudio(); input.retryAudio(); runCurrent()
+                    assertEquals(1, transport.uploads); assertEquals(1, take.stops)
+                    transport.result.complete(Transcript("spoken words", "english"))
+                }
+            }
+            runCurrent()
+            assertEquals(choice, if (choice == "transcribe") 1 else 0, transport.uploads)
+            assertEquals(if (choice == "transcribe") "Existing spoken words" else "Existing", draft)
+            if (current) assertNull(input.error)
+            assertFalse(input.canRetryAudio)
+            assertEquals(VoiceInput.Phase.Idle, input.phase); assertFalse(take.file.exists())
+        }
+    }
+    @Test fun theLongestTakeCanBeSentAgainWhenTheConnectionFails() = runTest {
+        val take = Take(); val transport = Transport()
+        val input = VoiceInput(VoiceServices(Settings(), transport, { take }), backgroundScope,
+            VoiceAccess("fixture-token", "A", { true })) { true }
+        input.awaitingPermission(); input.permissionResult(true); runCurrent()
+        take.limit = true; advanceTimeBy(61); runCurrent()
+        input.retryAudio(); runCurrent()
+        transport.result.completeExceptionally(VoiceFailure(0)); runCurrent()
+        assertEquals(1, transport.uploads); assertTrue(input.canRetryAudio); assertFalse(input.reachedLimit)
+        assertTrue(take.file.exists())
+        input.cancel()
+        assertFalse(take.file.exists())
     }
     @Test fun appendPreservesDraftWhitespaceAndIgnoresEmptyTranscription() {
         assertEquals("hello world", appendDictation("hello", " world "))

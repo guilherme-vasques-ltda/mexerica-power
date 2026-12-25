@@ -2,11 +2,12 @@
 // refused connection, worded as the app's main process words it.
 import assert from 'node:assert/strict'
 
-import { QueryClientProvider } from '@tanstack/react-query'
+import { MutationObserver, onlineManager, QueryClientProvider } from '@tanstack/react-query'
 import { afterEach, mock, test } from 'bun:test'
 import { Window } from 'happy-dom'
 import { act, useState } from 'react'
 
+import { buildAtlasError } from '../../../electron/atlas/error.ts'
 import { AccountChangedError } from '../../../electron/auth-session.ts'
 import { backendFailure } from '../../../electron/fetch-error.ts'
 
@@ -36,6 +37,8 @@ async function refusedConnection() {
   throw new Error('the connection was not refused')
 }
 const down = await refusedConnection()
+/** A proxy in front of a stopped server: a page, with no code. */
+const badGateway = overIpc(buildAtlasError('<html><h1>502 Bad Gateway</h1></html>'))
 const accountChanged = overIpc(new AccountChangedError())
 const notSignedIn = overIpc(new Error('Not signed in'))
 const answered = overIpc(
@@ -47,11 +50,17 @@ let saves = 0
 const save = () => {
   saves += 1
 
-  return Promise.reject(failure)
+  // Each request fails with an error of its own, as each IPC call does.
+  return Promise.reject(new Error(failure.message))
 }
 const calls: Record<string, unknown> = {
   agentPostChannelMessage: save,
+  agentCancelRuntime: save,
   agentCreateChannel: save,
+  agentSetMessageReaction: save,
+  atlasAcceptInvitation: save,
+  atlasStartPersonalCredential: save,
+  atlasUpdateTeamMemberRole: save,
   boxRename: save,
   instructionsSave: save,
   mexericaGoogleCalendarCalendars: () =>
@@ -61,7 +70,10 @@ const calls: Record<string, unknown> = {
   mexericaGoogleCalendarCreateEvent: save,
   mexericaGoogleCalendarDeleteEvent: save,
   mexericaPostChannelVideo: save,
+  mexericaSaveVoiceKey: save,
   mexericaSupportDecide: save,
+  vaultPasswordNewKey: save,
+  vaultShare: save,
   webhooksSave: save,
   // The main process answers a lost connection with a value here, not a rejection.
   mexericaProjects: () => {
@@ -97,7 +109,7 @@ mock.module('../agent/panel/useVoiceDictation', () => ({
   useVoiceDictation: () => ({ available: false, phase: { kind: 'idle' }, start: () => undefined }),
 }))
 
-const { toastManager } = await import('./toast')
+const { toast, toastManager } = await import('./toast')
 const { queryClient } = await import('../../lib/query/client')
 const { queryKeys } = await import('../../lib/query/keys')
 const { createRoot } = await import('react-dom/client')
@@ -410,6 +422,118 @@ async function decideReport(button: string) {
   await click(button)
 }
 
+async function signInToLinear() {
+  const { LinearConnect } = await import('../../mexerica/linear/LinearConnect')
+
+  await mount(
+    <LinearConnect
+      teamId="team"
+      capabilities={{ oauth: true, keys: true } as never}
+      isAdmin={false}
+      onStarted={() => assert.fail('the browser never opened')}
+      onConnected={() => assert.fail('nothing was connected')}
+    />,
+  )
+  await click('Sign in')
+}
+
+async function stopTurn() {
+  const { usePanelQueueWatchdogs } = await import('../agent/panel/usePanelQueueWatchdogs')
+  const tab = { id: 'a', sessionId: 'a', streaming: true, messages: [] }
+  const tabs = { current: [tab] }
+
+  function Panel() {
+    const { stopActive } = usePanelQueueWatchdogs({
+      activeId: 'a',
+      activeTab: tab,
+      panelRootRef: { current: null },
+      setTabs: (change: (now: unknown[]) => unknown[]) => {
+        tabs.current = change(tabs.current) as (typeof tab)[]
+      },
+      tabsRef: tabs,
+      teamIdRef: { current: 'team' },
+    } as unknown as Parameters<typeof usePanelQueueWatchdogs>[0])
+
+    return <button onClick={stopActive}>Stop</button>
+  }
+
+  await mount(<Panel />)
+  await click('Stop')
+  assert.equal((tabs.current[0] as { phase?: unknown }).phase, null)
+}
+
+async function changeRole() {
+  const { useMemberActions } = await import('../../views/members/useMemberActions')
+  const member = { id: 'm', name: 'Ana', email: 'ana@example.com', role: 'VIEWER' }
+
+  function Row() {
+    const { buildRowMenu } = useMemberActions({
+      teamId: 'team',
+      currentUserId: 'me',
+      actingRowKey: null,
+      setActingRowKey: () => undefined,
+      setMembers: () => assert.fail('the role stays as it was'),
+    } as unknown as Parameters<typeof useMemberActions>[0])
+    const menu = buildRowMenu({ kind: 'member', member } as unknown as Parameters<
+      typeof buildRowMenu
+    >[0])
+    const item = menu.find(({ key }) => key === 'role-EDITOR') as { onSelect: () => void }
+
+    return <button onClick={item.onSelect}>Make editor</button>
+  }
+
+  await mount(<Row />)
+  await click('Make editor')
+}
+
+async function react() {
+  const { setReaction, shownReactions } = await import('../reactions/reactionStore')
+  const viewer = { id: 'me', name: 'Me', type: 'user' } as unknown as Parameters<
+    typeof setReaction
+  >[0]['viewer']
+
+  close = () => Promise.resolve()
+  await setReaction({ teamId: 'team', sessionId: 'a', viewer }, 'message', [], '👍', true)
+  assert.deepEqual(shownReactions('a', 'message', []), [])
+}
+
+async function acceptInvitation() {
+  const { TeamInvitationsTakeover } = await import('../TeamInvitationsPanel')
+
+  await mount(
+    <TeamInvitationsTakeover
+      invitations={
+        [
+          { id: 'i', teamId: 'other', team: { name: 'Pomar' }, role: 'EDITOR' },
+        ] as unknown as Parameters<typeof TeamInvitationsTakeover>[0]['invitations']
+      }
+      onAcceptInvitation={() => api.atlasAcceptInvitation()}
+      onRejectInvitation={() => assert.fail('nothing was rejected')}
+      onClose={() => assert.fail('the invitations stay open')}
+      onContinue={() => assert.fail('no team was joined')}
+    />,
+  )
+  await click('Accept')
+}
+
+for (const [press, run, title] of [
+  ['stopping a turn', stopTurn, 'Could not send the stop request'],
+  ['changing a role', changeRole, 'Role change failed'],
+  ['a reaction', react, 'Could not save reaction'],
+  ['accepting an invitation', acceptInvitation, 'Could not accept invitation'],
+] as const)
+  for (const [reason, error, said] of [
+    ['without a connection says so, once', down, [`${title} / ${TRY_AGAIN}`]],
+    ['behind a stopped server says so, once', badGateway, [`${title} / ${TRY_AGAIN}`]],
+    ['stays quiet when the account changed meanwhile', accountChanged, []],
+  ] as const)
+    test(`${press} ${reason}`, async () => {
+      failure = error
+      await run()
+      assert.equal(saves, 1)
+      assert.deepEqual(shown, said)
+    })
+
 for (const [place, run, title] of [
   ['an instruction', saveInstruction, 'Couldn’t save the instruction'],
   ['a webhook', saveWebhook, 'Couldn’t save the webhook'],
@@ -421,6 +545,7 @@ for (const [place, run, title] of [
   ['an event of a calendar', saveCalendarEvent, 'Could not save the event'],
   ['deleting an event of a calendar', deleteCalendarEvent, 'Could not delete the event'],
   ['a report to support', () => decideReport('Send report'), 'Could not send this report'],
+  ['signing in to Linear', signInToLinear, 'Could not connect Linear'],
 ] as const)
   test(`${place} the server never answered says so, once`, async () => {
     await run()
@@ -452,4 +577,180 @@ test('an answer of the server is still what the person reads', async () => {
   failure = answered
   await saveInstruction()
   assert.deepEqual(shown, ['Couldn’t save the instruction / This name is already in use.'])
+})
+
+test('any change says so once without a connection, and a failed read stays quiet', async () => {
+  const connection = Object.getOwnPropertyDescriptor(navigator, 'onLine')
+  const wifi = (on: boolean) => {
+    Object.defineProperty(navigator, 'onLine', { configurable: true, get: () => on })
+    onlineManager.setOnline(on)
+  }
+  const change = (fallback?: string) =>
+    new MutationObserver(queryClient, {
+      mutationFn: async () => {
+        saves += 1
+
+        throw await refusedConnection()
+      },
+      onError: (error) => toast.apiError('Could not save', error, { fallback }),
+    })
+      .mutate()
+      .catch(() => undefined)
+
+  try {
+    wifi(false)
+    await change()
+    await change('Finish your tasks first.')
+    assert.deepEqual(shown, Array(2).fill(`Could not save / ${TRY_AGAIN}`))
+    wifi(true)
+    await settle()
+    assert.equal(saves, 2)
+    shown.length = 0
+    await change('Finish your tasks first.')
+    // A read that failed is not a change: it says nothing by itself, as before.
+    toast.apiError('Could not load', await refusedConnection())
+    assert.deepEqual(shown, ['Could not save / Finish your tasks first.'])
+  } finally {
+    wifi(true)
+    if (connection) Object.defineProperty(navigator, 'onLine', connection)
+    else Reflect.deleteProperty(navigator, 'onLine')
+  }
+})
+
+test('sharing a Vault item says to check the connection, and the item stays as it was', async () => {
+  const { VaultItems } = await import('../../views/settings/VaultItems')
+  const device = (id: string, name: string) => ({
+    id,
+    name,
+    state: 'enrolled' as const,
+    computer: false,
+    fingerprint: id,
+  })
+
+  calls.vaultItems = () =>
+    Promise.resolve([
+      { name: 'github-token', updatedAt: '2026-12-01T00:00:00.000Z', deviceIds: ['mac'] },
+    ])
+  await mount(
+    <VaultItems
+      userId="me"
+      thisDeviceId="mac"
+      devices={[device('mac', 'This Mac'), device('studio', 'Studio Mac')]}
+    />,
+  )
+  const pickers = document.body.querySelectorAll<HTMLElement>('[aria-haspopup="dialog"]')
+
+  await act(async () => pickers[pickers.length - 1].click())
+  await settle()
+  const studio = () =>
+    document.body.querySelector<HTMLElement>('[role="checkbox"][aria-label="Studio Mac"]')!
+
+  await act(async () => studio().click())
+  await settle()
+  assert.equal(saves, 1)
+  assert.match(
+    document.body.textContent,
+    /Could not update sharing: Check your connection and try again\./,
+  )
+  assert.doesNotMatch(document.body.textContent, /remote method|request failed/i)
+  assert.equal(studio().getAttribute('aria-checked'), 'false')
+})
+
+test('a confirmation keeps its window open with the reason in plain words', async () => {
+  const { AppAlertDialog } = await import('./alert-dialog')
+  const remove = () => new MutationObserver(queryClient, { mutationFn: save }).mutate()
+
+  for (const [reason, words] of [
+    [down, TRY_AGAIN],
+    [answered, 'This name is already in use.'],
+  ] as const) {
+    failure = reason
+    await mount(
+      <AppAlertDialog
+        open
+        title="Delete file"
+        description="This cannot be undone."
+        confirmLabel="Delete"
+        onConfirm={remove}
+        onClose={() => assert.fail('the window stays open')}
+      />,
+    )
+    await click('Delete')
+    assert.ok(document.body.textContent.includes(words), document.body.textContent)
+    assert.doesNotMatch(document.body.textContent, /remote method|request failed/i)
+    await close()
+  }
+})
+
+test('a Vault key this computer could not make says so, and what was typed stays', async () => {
+  const { VaultPasswordForm } = await import('../../mexerica/vault-password/VaultPasswordForm')
+
+  await mount(
+    <VaultPasswordForm
+      changing={false}
+      onDone={() => assert.fail('nothing was saved')}
+      onCancel={() => undefined}
+    />,
+  )
+  await type(fields()[0], 'typed before')
+  await click('Use a generated key instead (more secure)')
+  assert.deepEqual(shown, ['Something went wrong. Try again. / undefined'])
+  assert.equal(fields()[0].value, 'typed before')
+})
+
+test('a typed key stays in its field until it is saved, and nowhere else', async () => {
+  const { VoiceKeyRow } = await import('../../mexerica/voice/VoiceKeys')
+  const { VOICE_KEY_VAULT } = await import('../../mexerica/voice/use-voice')
+  const cached = () =>
+    JSON.stringify([
+      queryClient
+        .getMutationCache()
+        .getAll()
+        .map(({ state }) => state),
+      queryClient
+        .getQueryCache()
+        .getAll()
+        .map(({ state }) => state.data),
+      { ...localStorage },
+    ])
+
+  await mount(
+    <VoiceKeyRow
+      userId="me"
+      provider="openai"
+      vault={VOICE_KEY_VAULT}
+      name="OpenAI"
+      saved={undefined}
+    />,
+  )
+  await type(fields()[0], ' typed-key ')
+  await click('Save')
+  assert.equal(saves, 1)
+  assert.equal(shown.length, 1)
+  assert.equal(fields()[0].value, ' typed-key ')
+  assert.doesNotMatch(cached() + shown.join(), /typed-key/)
+
+  const sent: unknown[] = []
+  const answer = Promise.withResolvers<unknown>()
+
+  calls.mexericaSaveVoiceKey = (...args: unknown[]) => {
+    sent.push(args)
+
+    return answer.promise
+  }
+  try {
+    await click('Save')
+    assert.deepEqual(sent, [['openai', 'typed-key']])
+    // What is typed while the first key is on its way is another key: it stays.
+    await type(fields()[0], 'second-key')
+    answer.resolve({ provider: 'openai', last4: '-key', status: 'ok', checkedAt: null })
+    await settle()
+    assert.equal(fields()[0].value, 'second-key')
+    await type(fields()[0], 'typed-key')
+    await click('Save')
+    assert.equal(fields()[0].value, '')
+    assert.doesNotMatch(cached(), /typed-key|second-key/)
+  } finally {
+    calls.mexericaSaveVoiceKey = save
+  }
 })

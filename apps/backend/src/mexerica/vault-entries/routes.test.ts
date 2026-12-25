@@ -158,12 +158,16 @@ test('capabilities announce the Vault password unless it is switched off', async
   enabled = false
   switches('false', 'false')
   delete process.env.MEXERICA_VAULT_PASSWORD
-  expect(await (await call('/capabilities')).json()).toEqual({ vaultPassword: 1 })
+  expect(await (await call('/capabilities')).json()).toEqual({
+    vaultPassword: 1,
+    vaultPasswordWraps: 1,
+  })
   switches('true', 'true', 'true')
   expect(await (await call('/capabilities')).json()).toEqual({
     vaultApproval: 2,
     vaultRestart: 1,
     vaultPassword: 1,
+    vaultPasswordWraps: 1,
   })
   switches('false', 'false', 'false')
   expect(await (await call('/capabilities')).json()).toEqual({})

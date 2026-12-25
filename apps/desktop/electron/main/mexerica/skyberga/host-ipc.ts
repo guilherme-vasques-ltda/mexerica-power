@@ -5,6 +5,7 @@ import { raiseWindow } from '../../../window-raise.ts'
 
 import { BAR_IPC, HOST_IPC, INK_STATE_IPC, isPanelRequest, isVoiceUpdate } from './host-wire.ts'
 import { frameOf } from './ipc.ts'
+import { liveNow } from '../../skyberga/live/live-snapshot.ts'
 import { sameGrant } from './safety-gate.ts'
 import { matches } from './session-link.ts'
 import { SETTINGS_IPC, fields } from './settings-wire.ts'
@@ -12,7 +13,7 @@ import { SETTINGS_IPC, fields } from './settings-wire.ts'
 import type { PanelState, createDesktopSession } from './desktop-session.ts'
 import type { TrustedFrame } from './ipc.ts'
 import type { BarUpdate } from '../../../../../../packages/skyberga/src/bar.ts'
-import type { SkybergaGrant } from '../../../../../../packages/skyberga/src/v1.3.ts'
+import type { LiveSnapshot, SkybergaGrant } from '../../../../../../packages/skyberga/src/v1.4.ts'
 import type { QuickRunResult } from './quick-runner.ts'
 import type { IpcMainInvokeEvent, WebContents } from 'electron'
 
@@ -22,6 +23,12 @@ export type PanelHostHooks = {
   onQuickText?: (text: string) => Promise<QuickRunResult> | QuickRunResult
   /** What the person pointed at went to the conversation, with or without a question. */
   onCropSent?: () => void
+  /** The person clicked Skyberga in the app while the bar is already up. */
+  onShow?: () => void
+  /** Hears each change of Live, to say on the icon that it listens or needs the person. */
+  onLive?: (listener: (snapshot: LiveSnapshot) => void) => () => void
+  /** Whether "stop" said alone would pause right now. */
+  hearsStop?: () => boolean
   /** The panel's microphone on this Mac. False leaves it to the voice of the conversation. */
   onVoice?: (type: 'startVoice' | 'stopVoice' | 'cancelVoice') => boolean
 }
@@ -103,19 +110,36 @@ export function registerPanelHost(
     return null
   }
 
+  let heard: { sessionId: string; now: BarUpdate['live'] } | null = null
   const bar = (): BarUpdate => ({
     ...work.activity(),
     ending: hold.current(),
     halt: work.halt(),
+    hearsStop: hooks?.hearsStop?.() ?? false,
+    live: heard && heard.sessionId === controller.grant()?.sessionId ? heard.now : null,
     ...(state.hud?.frame() ?? { notch: null, home: true }),
   })
+  /** For the icon in the app: how it goes, with no countdown to answer and no result to close. */
+  const iconState = (): BarUpdate => ({ ...bar(), ending: null, job: null })
   const showBar = () => {
     const hud = state.hud?.win
+    const app = state.source?.webContents
 
     if (hud && !hud.isDestroyed()) hud.webContents.mainFrame.send(BAR_IPC, bar())
+    if (app && !app.isDestroyed() && frameOf(app, app.mainFrame, trusted(app)))
+      app.mainFrame.send(BAR_IPC, iconState())
   }
   const offWork = work.onActivity(showBar)
   const offHalt = work.onHaltChange(showBar)
+  const offLive = hooks?.onLive?.((snapshot) => {
+    const { sessionId } = snapshot
+    const now = liveNow(snapshot)
+
+    // It speaks up for each sound and each cent. Only a change of state is news here.
+    if (heard?.sessionId === sessionId && heard.now === now) return
+    heard = { sessionId, now }
+    showBar()
+  })
   let checking: string | undefined
 
   state.barMoved = showBar
@@ -133,6 +157,12 @@ export function registerPanelHost(
     if (sender === state.source.webContents) {
       if (isPanelRequest(request) && request.type === 'cropAck') {
         if (crops.ack(request.id, request.accepted)) hooks?.onCropSent?.()
+
+        return null
+      }
+      if (isPanelRequest(request) && request.type === 'barState') return iconState()
+      if (isPanelRequest(request) && request.type === 'show') {
+        hooks?.onShow?.()
 
         return null
       }
@@ -155,7 +185,8 @@ export function registerPanelHost(
     if (
       sender !== state.hud.win.webContents ||
       !isPanelRequest(request) ||
-      request.type === 'cropAck'
+      request.type === 'cropAck' ||
+      request.type === 'show'
     )
       return null
     if (request.type === 'context') return context.conversationId
@@ -257,6 +288,7 @@ export function registerPanelHost(
     offInk()
     offWork()
     offHalt()
+    offLive?.()
     state.barMoved = undefined
     ipcMain.removeHandler(HOST_IPC)
     ipcMain.removeHandler(SETTINGS_IPC.resize)

@@ -59,6 +59,7 @@ export const PT_PT: Record<MessageKey, string> = {
   dropFilesHint: 'Largue até {n} ficheiros aqui',
   dropFilesSub: 'Imagens, vídeos, PDFs ou documentos — cite com @img1, @arq1…',
   maxFilesReached: 'Limite de {n} ficheiros por mensagem atingido.',
+  unsentElsewhere: 'A sua mensagem não foi enviada. Abra “{name}” para a recuperar.',
   insertTagHint: 'Clique para inserir {tag} na mensagem',
   downloadsTitle: 'Ficheiros do assistente',
   downloadFile: 'Descarregar',

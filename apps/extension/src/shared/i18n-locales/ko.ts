@@ -59,6 +59,7 @@ export const KO: Record<MessageKey, string> = {
   dropFilesHint: '여기에 최대 {n}개 파일을 놓으세요',
   dropFilesSub: '이미지, 동영상, PDF, 문서 — @img1, @arq1… 로 언급할 수 있습니다',
   maxFilesReached: '메시지당 최대 {n}개 파일까지 첨부할 수 있습니다.',
+  unsentElsewhere: '메시지가 전송되지 않았습니다. ‘{name}’ 대화를 열면 입력란으로 돌아옵니다.',
   insertTagHint: '클릭해 메시지에 {tag} 삽입',
   downloadsTitle: '도우미 파일',
   downloadFile: '다운로드',

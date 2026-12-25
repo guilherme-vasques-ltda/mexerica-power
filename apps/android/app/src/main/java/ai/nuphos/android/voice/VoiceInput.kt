@@ -24,10 +24,12 @@ class VoiceInput(private val services: VoiceServices, private val scope: Corouti
     var seconds by mutableStateOf(0); private set
     var error by mutableStateOf<String?>(null)
     var pendingText by mutableStateOf<String?>(null); private set
-    /** A take whose words did not arrive, kept on this phone only while its notice is open. */
-    class Kept(internal val take: VoiceTake, internal val file: File, internal val notice: String?)
+    /** A take whose words did not arrive, or that reached the limit ([unsent]), kept on this phone only while its notice is open. */
+    class Kept(internal val take: VoiceTake, internal val file: File, internal val notice: String?, internal val unsent: Boolean = false)
     private var kept by mutableStateOf<Kept?>(null)
     val canRetryAudio get() = kept != null
+    /** The kept recording was never sent: it reached the limit, and only a tap sends it. */
+    val reachedLimit get() = kept?.unsent == true
     private var take: VoiceTake? = null
     private var job: Job? = null
     private var generation = 0
@@ -55,7 +57,7 @@ class VoiceInput(private val services: VoiceServices, private val scope: Corouti
         kept = waiting; error = waiting.notice
         return true
     }
-    /** Sends the kept recording again. The words only join the draft: nothing is sent by itself. */
+    /** Sends the kept recording. The words only join the draft: nothing is sent by itself. */
     fun retryAudio() {
         val waiting = kept ?: return
         if (active) return
@@ -79,14 +81,24 @@ class VoiceInput(private val services: VoiceServices, private val scope: Corouti
                 val startedAt = System.nanoTime()
                 try {
                     while (true) {
+                        if (recording.full) { holdAtLimit(recording); return@launch }
                         levels = (levels + recording.level()).takeLast(100)
                         delay(60)
                         seconds = ((System.nanoTime() - startedAt) / 1_000_000_000).toInt()
                     }
                 } catch (e: CancellationException) { throw e }
-                catch (_: Exception) { cancel(); error = Words(R.string.fixed_recording_interrupted_limit) }
+                catch (_: Exception) { cancel(); error = Words(R.string.fixed_recording_short) }
             }
         } catch (_: Exception) { cancel(); error = Words(R.string.fixed_recording_start_failed) }
+    }
+    /** A microphone left on must not be charged for: the longest take waits here for the person to choose. */
+    private fun holdAtLimit(recording: VoiceTake) {
+        if (!access.current()) { cancel(); return }
+        val file = recording.stop()
+        take = null
+        phase = Phase.Idle
+        error = Words(R.string.fixed_recording_interrupted)
+        kept = Kept(recording, file, error, unsent = true)
     }
     fun finish(thenSend: (() -> Unit)? = null) {
         if (phase != Phase.Recording) return

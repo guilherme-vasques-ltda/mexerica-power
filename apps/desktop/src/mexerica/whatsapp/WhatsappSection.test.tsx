@@ -43,6 +43,7 @@ let number: WhatsappNumber = LINKED
 let transcription: BotTranscription | null = null
 let contactsPage: ContactsPage | null = null
 let messagesPage: MessagesPage | null = null
+let connected = true
 const calls: WhatsappOp['kind'][] = []
 let mediaFiles: StoredFile[] = []
 const storageOps: BotStorageOp[] = []
@@ -60,6 +61,7 @@ Object.defineProperty(dom, 'api', {
     mexericaWhatsapp: async (_team: string, _bot: string, op: WhatsappOp) => {
       calls.push(op.kind)
 
+      if (op.kind === 'readContact' && !connected) throw new Error('fetch failed')
       if (op.kind === 'contacts') return contactsPage
       if (op.kind === 'messages') return messagesPage
       if (op.kind === 'readContact') return contactsPage?.contacts[0]
@@ -114,6 +116,7 @@ for (const [key, value] of Object.entries({
   Object.defineProperty(globalThis, key, { configurable: true, writable: true, value })
 }
 
+const { onlineManager } = await import('@tanstack/react-query')
 const { createRoot } = await import('react-dom/client')
 const { queryClient } = await import('../../lib/query/client')
 const { CurrentUserContext } = await import('../../hooks/useCurrentUser')
@@ -556,6 +559,63 @@ test('Conversations: the owner reads a chat, plain, marked read on opening; sear
     assert.ok(!calls.some((kind) => kind === 'markContact'))
   } finally {
     await view.unmount()
+    contactsPage = null
+    messagesPage = null
+  }
+})
+
+test('Conversations: one opened without a connection is marked read once it returns, if still open', async () => {
+  capabilities = { ...OFFER, contacts: true }
+  number = LINKED
+  const ana = {
+    id: 'a'.repeat(24),
+    name: 'Ana',
+    maskedNumber: null,
+    group: false,
+    marked: true,
+    unread: 2,
+    lastAt: new Date().toISOString(),
+    last: null,
+  }
+
+  contactsPage = { contacts: [ana], next: null }
+  messagesPage = { messages: [], next: null }
+  const reads = () => calls.filter((kind) => kind === 'readContact').length
+  const connect = (on: boolean) =>
+    act(async () => {
+      connected = on
+      onlineManager.setOnline(on)
+    })
+
+  try {
+    for (const stays of [true, false]) {
+      const view = await render()
+      const press = async (text: string) => {
+        const button = [...view.container.querySelectorAll('button')].find((b) =>
+          b.textContent?.includes(text),
+        )
+
+        await act(async () => button?.click())
+        await settle()
+      }
+
+      await press('Conversations')
+      await connect(false)
+      await press('Ana')
+      assert.equal(reads(), 1)
+      if (!stays) {
+        await act(async () => closeWhatsappPane('bot'))
+        // The panel leaves the page once its closing motion ends.
+        await act(() => new Promise((resolve) => setTimeout(resolve, 400)))
+      }
+      await connect(true)
+      await settle()
+      // Closed before the connection returned, nothing is sent later on its behalf.
+      assert.equal(reads(), stays ? 2 : 1)
+      await view.unmount()
+    }
+  } finally {
+    await connect(true)
     contactsPage = null
     messagesPage = null
   }

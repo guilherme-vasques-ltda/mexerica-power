@@ -45,8 +45,8 @@
     <string name="mexerica_look_search_settings">Cerca nelle impostazioni</string>
     <string name="mexerica_look_search_items">Cerca elementi</string>
     <string name="mexerica_look_count_waiting">%1$d in attesa</string>
-    <string name="mexerica_look_move_up">Vai su</string>
-    <string name="mexerica_look_move_down">Spostati giù</string>
+    <string name="mexerica_look_move_up">Sposta su</string>
+    <string name="mexerica_look_move_down">Sposta giù</string>
     <string name="mexerica_look_security">Sicurezza</string>
     <string name="mexerica_look_remove">Rimuovi %1$s</string>
 </resources>

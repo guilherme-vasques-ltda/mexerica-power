@@ -885,6 +885,33 @@ test('on a bridge, a 409 on start shows as a 409, and Try again asks main again'
   assert.ok(button('Stop'))
 })
 
+test('on a bridge, a refused approval is not blamed on the app, and Decline still answers', async () => {
+  const slow = slowBridge()
+  const waiting = skybergaFixtures.awaiting_approval
+  const { container, button, click } = await render(
+    createElement(SkybergaHud, {
+      bridge: slow.bridge,
+      conversationId: 'conversation-demo',
+      now: () => waiting.approval.issuedAt + 1000,
+      onClose: noop,
+      onSend: noop,
+    }),
+  )
+
+  await slow.read(waiting)
+  await click(button('Decline'))
+  await slow.reply({ ok: false, error: 'policy_denied' })
+  assert.match(container.textContent, /Your answer did not go through/)
+  assert.doesNotMatch(container.textContent, /This app is protected/)
+  await click(button('Decline'))
+  assert.equal(slow.commands.length, 2)
+  await slow.reply({ ok: false, error: 'comm_error' })
+  assert.match(container.textContent, /I lost the connection to the Mac/)
+  assert.doesNotMatch(container.textContent, /Your answer did not go through/)
+  await click(button('Decline'))
+  assert.equal(slow.commands.length, 3)
+})
+
 test('on a bridge, the panel does not start a session unless asked to', async () => {
   const bridge = createMemoryBridge(null)
   const { container, button } = await render(
