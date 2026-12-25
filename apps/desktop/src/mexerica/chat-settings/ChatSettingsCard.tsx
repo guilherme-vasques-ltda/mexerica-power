@@ -108,7 +108,9 @@ export function ChatSettingsCard({
 
       queryClient.setQueryData(proposalKey(next.id), next)
     } catch (err) {
-      toast.apiError(t('Could not save your decision|chat settings'), err)
+      toast.apiError(t('Could not save your decision|chat settings'), err, {
+        fallback: t('Check your connection and try again.'),
+      })
       // Decided elsewhere meanwhile: show what the server now says.
       void queryClient.invalidateQueries({ queryKey: proposalKey(proposal.id) })
     } finally {

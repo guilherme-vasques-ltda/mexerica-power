@@ -247,7 +247,9 @@ export function useSidebarChats({
         await api.agentUnlinkConversationParent(sessionId, teamId)
         refresh()
       } catch (err) {
-        toast.apiError(t('Could not unlink the sub-task'), err)
+        toast.apiError(t('Could not unlink the sub-task'), err, {
+          fallback: t('Check your connection and try again.'),
+        })
       }
     },
     [teamId, refresh],

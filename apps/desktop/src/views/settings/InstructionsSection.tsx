@@ -64,7 +64,9 @@ export function InstructionsSection({
       await api.atlasUpdateInstruction(team.id, instruction.id, { enabled })
       refresh()
     } catch (err) {
-      toast.apiError(t('Couldn’t update the instruction'), err)
+      toast.apiError(t('Couldn’t update the instruction'), err, {
+        fallback: t('Check your connection and try again.'),
+      })
     } finally {
       setBusyId(null)
     }
@@ -88,7 +90,9 @@ export function InstructionsSection({
       toast.success(t('Instruction deleted'))
       refresh()
     } catch (err) {
-      toast.apiError(t('Couldn’t delete the instruction'), err)
+      toast.apiError(t('Couldn’t delete the instruction'), err, {
+        fallback: t('Check your connection and try again.'),
+      })
     }
   }
 

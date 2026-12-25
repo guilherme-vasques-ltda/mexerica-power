@@ -118,7 +118,9 @@ export function SessionInputReply({
       setDismissed(true)
       refreshInputRequests()
     } catch (error) {
-      toast.apiError(t('Could not dismiss question'), error)
+      toast.apiError(t('Could not dismiss question'), error, {
+        fallback: t('Check your connection and try again.'),
+      })
     } finally {
       setDismissing(false)
     }

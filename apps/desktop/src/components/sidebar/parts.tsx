@@ -94,7 +94,9 @@ export function SidebarInvitations({
     try {
       await handler(invitationId)
     } catch (err) {
-      toast.apiError(t('Invitation action failed'), err)
+      toast.apiError(t('Invitation action failed'), err, {
+        fallback: t('Check your connection and try again.'),
+      })
     } finally {
       setActingId(null)
     }
