@@ -16,18 +16,27 @@ import { liveCalls } from './store'
 
 import type { CallState } from './state'
 
+/** Whose voice the next call changes. It shows while the voices load too, so the pace above stays put. */
+const VoiceNote = ({ own }: { own: boolean }) => (
+  <p className="m-0 text-[12px] leading-[18px] text-secondary">
+    {own
+      ? t('From the next call with this Bot.')
+      : t(
+          'From the next call. This is your usual voice, so it also changes for Bots with no voice of their own.',
+        )}
+  </p>
+)
+
 /** The voices of the provider in use; the one marked is the one the next call has. */
 export function VoiceChoices({
   voices,
   voice,
   own,
-  saving,
   pick,
 }: {
   voices: string[]
   voice: string
   own: boolean
-  saving: boolean
   pick: (voice: string) => void
 }) {
   // A saved voice the provider no longer lists still shows as what it is.
@@ -47,15 +56,8 @@ export function VoiceChoices({
           disabled: !voices.includes(value),
         }))}
         onValueChange={pick}
-        disabled={saving}
       />
-      <p className="m-0 text-[12px] leading-[18px] text-secondary">
-        {own
-          ? t('From the next call with this Bot.')
-          : t(
-              'From the next call. This is your usual voice, so it also changes for Bots with no voice of their own.',
-            )}
-      </p>
+      <VoiceNote own={own} />
     </>
   )
 }
@@ -96,8 +98,15 @@ export function CallVoiceChoices({ state }: { state: CallState }) {
   const voice = data && nextVoice(userId, data, live)
 
   if (!data || !voice)
-    return <p className="m-0 min-h-8 text-[12px] text-secondary">{t('Loading…')}</p>
+    return (
+      <>
+        <p className="m-0 min-h-8 text-[12px] text-secondary">{t('Loading…')}</p>
+        {(!fromBot || live) && <VoiceNote own={own} />}
+      </>
+    )
+  // The list stays on while it saves, so the keyboard keeps its place; another pick waits for the end.
   const keep = async (next: string) => {
+    if (saving !== undefined) return
     setSaving(next)
     try {
       if (own) await keepBotVoice(userId, teamId, sessionId, source, next)
@@ -117,7 +126,6 @@ export function CallVoiceChoices({ state }: { state: CallState }) {
       voices={data.voices}
       voice={saving ?? (own ? voice : (usual ?? voice))}
       own={own}
-      saving={saving !== undefined}
       pick={(next) => void keep(next)}
     />
   )

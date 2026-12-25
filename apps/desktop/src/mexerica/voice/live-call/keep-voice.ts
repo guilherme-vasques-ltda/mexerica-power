@@ -1,6 +1,8 @@
 import { pickedChoice, saveLiveCallPicks, savedLiveCallPicks } from '../realtime-contract'
 import { changeBotArea, readBotArea } from '../use-bot-voice-areas'
 
+import { inTurn } from './in-turn'
+
 import type { Live } from '../../../../shared/mexerica/voice/bot-voice-areas'
 import type { RelayCallRequest } from '../relay-contract'
 import type { RealtimeOptions } from '../realtime-contract'
@@ -27,19 +29,21 @@ export function keepUsualVoice(userId: string, options: RealtimeOptions, voice: 
  * Keeps another voice as the Bot's own, over the choice as it is saved now: only the voice changes.
  * A choice that moved to another provider meanwhile, or a save made in between, is never overwritten.
  */
-export async function keepBotVoice(
+export function keepBotVoice(
   userId: string,
   teamId: string,
   botId: string,
   provider: Provider,
   voice: string,
 ) {
-  const { value, revision } = await readBotArea(userId, teamId, 'live', botId)
+  return inTurn(teamId, botId, async () => {
+    const { value, revision } = await readBotArea(userId, teamId, 'live', botId)
 
-  if (value.choice?.provider !== provider) throw new Error('The live voice changed elsewhere')
-  if (value.choice.voice === voice) return
-  await changeBotArea(userId, teamId, 'live', botId, {
-    value: { ...value, choice: { ...value.choice, voice } },
-    ifRevision: revision,
+    if (value.choice?.provider !== provider) throw new Error('The live voice changed elsewhere')
+    if (value.choice.voice === voice) return
+    await changeBotArea(userId, teamId, 'live', botId, {
+      value: { ...value, choice: { ...value.choice, voice } },
+      ifRevision: revision,
+    })
   })
 }

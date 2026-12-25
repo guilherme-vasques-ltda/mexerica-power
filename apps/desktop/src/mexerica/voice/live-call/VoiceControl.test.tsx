@@ -7,6 +7,7 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { queryClient } from '../../../lib/query/client'
 import { savedLiveCallPicks, saveLiveCallPicks } from '../realtime-contract'
 
+import { keepPace } from './keep-pace'
 import { keepBotVoice, keepUsualVoice, nextVoice } from './keep-voice'
 import { VoiceChoices } from './VoiceControl'
 
@@ -45,7 +46,6 @@ const choices = (voice: string, own: boolean) =>
       voices: OPTIONS.voices,
       voice,
       own,
-      saving: false,
       pick: () => undefined,
     }),
   )
@@ -129,4 +129,72 @@ test('a choice that went elsewhere meanwhile is never overwritten', async () => 
     await assert.rejects(keepBotVoice('u', 't', 'b', 'openai', 'sage'), /elsewhere/u)
     assert.deepEqual(writes, [])
   }
+})
+
+/** A server that takes a save only over the version it has now, and answers late. */
+function versioned() {
+  let live: object = { enabled: true, choice: { ...CHOICE, pace: 'normal' } }
+  let version = 1
+  const late = () => new Promise((resolve) => setTimeout(resolve, 5))
+  const view = () => ({ value: live, revision: `r${version}`, inherited: false })
+
+  Object.assign(globalThis, {
+    window: {
+      ...(globalThis as { window?: object }).window,
+      api: {
+        mexericaBotVoiceArea: async () => {
+          const now = view()
+
+          await late()
+
+          return now
+        },
+        mexericaSaveBotVoiceArea: async (
+          _team: string,
+          _bot: string,
+          _area: string,
+          change: { value: object; ifRevision: string },
+        ) => {
+          await late()
+          if (change.ifRevision !== `r${version}`) throw new Error('conflict')
+          const old = live
+
+          live = change.value
+          version++
+
+          return { view: view(), before: old }
+        },
+      },
+    },
+  })
+
+  return () => live
+}
+
+test('a pace and a voice picked in a row are both kept, in either order', async () => {
+  const pace = () => keepPace('u', 't', 'b', 'fast')
+  const voice = () => keepBotVoice('u', 't', 'b', 'openai', 'sage')
+
+  for (const picks of [
+    [pace, voice],
+    [voice, pace],
+  ]) {
+    queryClient.clear()
+    const live = versioned()
+
+    await Promise.all(picks.map((pick) => pick()))
+    assert.deepEqual(live(), { enabled: true, choice: { ...CHOICE, voice: 'sage', pace: 'fast' } })
+  }
+})
+
+test('a save that failed does not hold the next one', async () => {
+  saved({ enabled: true, choice: CHOICE })
+  const refused = keepPace('u', 't', 'b', 'fast')
+
+  await assert.rejects(refused, /conflict/u)
+  queryClient.clear()
+  const live = versioned()
+
+  await keepBotVoice('u', 't', 'b', 'openai', 'sage')
+  assert.deepEqual(live(), { enabled: true, choice: { ...CHOICE, voice: 'sage', pace: 'normal' } })
 })
