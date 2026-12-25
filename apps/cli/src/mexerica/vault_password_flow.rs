@@ -5,6 +5,7 @@
 //! trusts the key as the person's and not the server's. Without the capability, approval by another
 //! device stays the only way, exactly as before. The Vault key is kept beside this device's key.
 
+use std::cell::Cell;
 use std::collections::HashSet;
 use std::io::IsTerminal;
 
@@ -230,7 +231,15 @@ async fn old_wraps<H: Host>(h: &H, record: &Record, old: &VaultKey, new: &VaultK
 /// Vault key: someone who saw the old password and its seal no longer opens anything new, and
 /// the new password opens all the old one did.
 /// Returns whether a password was there before.
-pub(crate) async fn create<H: Host>(h: &H, kind: Kind, secret: &str, fresh: bool) -> Result<bool> {
+///
+/// When it fails, `maybe_saved` says whether the server may hold the new password all the same.
+pub(crate) async fn create<H: Host>(
+    h: &H,
+    kind: Kind,
+    secret: &str,
+    fresh: bool,
+    maybe_saved: &Cell<bool>,
+) -> Result<bool> {
     if let Err(text) = check_secret(kind, secret) {
         bail!(tr(text, &[("count", &MIN_PASSWORD_LENGTH.to_string())]));
     }
@@ -291,13 +300,37 @@ pub(crate) async fn create<H: Host>(h: &H, kind: Kind, secret: &str, fresh: bool
             write["unopened"] = json!(taken.unopened);
         }
     }
-    let stored = h.put(&write).await?;
+    let stored = save(h, &write, &public_key, &sealed, maybe_saved).await?;
+    maybe_saved.set(true);
     if stored.public_key != public_key {
         return Err(mismatch());
     }
     h.save_key(&public_key, &key)?;
     sync_now(h, &stored, &key).await?;
     Ok(record.is_some())
+}
+
+/// Writes the record. When the write fails, the server is asked what it holds: a record with this
+/// very seal is this write, whose answer was lost, so it stands. Anything else is the failure it
+/// was, and `maybe_saved` tells when the server could not be asked.
+async fn save<H: Host>(
+    h: &H,
+    write: &Value,
+    public_key: &str,
+    sealed: &str,
+    maybe_saved: &Cell<bool>,
+) -> Result<Record> {
+    let error = match h.put(write).await {
+        Ok(stored) => return Ok(stored),
+        Err(error) => error,
+    };
+    match h.record().await {
+        Ok(Some(now)) if now.sealed == sealed && now.public_key == public_key => Ok(now),
+        read => {
+            maybe_saved.set(read.is_err());
+            Err(error)
+        }
+    }
 }
 
 /// The answer to a challenge from the server, made with `private` for `device_id`.
@@ -601,6 +634,12 @@ async fn status_command(live: &Live<'_>) -> Result<()> {
     Ok(())
 }
 
+fn show_key(secret: &str) {
+    eprintln!("{}", tr("Your vault key. Save it in a password manager or write it down:", &[]));
+    println!("{secret}");
+    eprintln!("{}", tr("It is shown only this once.", &[]));
+}
+
 async fn create_command(live: &Live<'_>, generated: bool, fresh: bool) -> Result<()> {
     offered(live).await?;
     let (kind, secret) = if generated {
@@ -629,7 +668,22 @@ async fn create_command(live: &Live<'_>, generated: bool, fresh: bool) -> Result
         }
         (Kind::Password, first)
     };
-    let changed = create(live, kind, &secret, fresh).await?;
+    let maybe_saved = Cell::new(false);
+    let made = create(live, kind, &secret, fresh, &maybe_saved).await;
+    let changed = match made {
+        Ok(changed) => changed,
+        Err(error) => {
+            // The server may hold it, and nobody but this command has seen the key.
+            if generated && maybe_saved.get() {
+                if live.ctx.json {
+                    live.ctx.print_json(&json!({ "changed": null, "kind": kind, "key": secret }));
+                } else {
+                    show_key(&secret);
+                }
+            }
+            return Err(error);
+        }
+    };
     if live.ctx.json {
         let mut out = json!({ "changed": changed, "kind": kind });
         if generated {
@@ -639,9 +693,7 @@ async fn create_command(live: &Live<'_>, generated: bool, fresh: bool) -> Result
         return Ok(());
     }
     if generated {
-        eprintln!("{}", tr("Your vault key. Save it in a password manager or write it down:", &[]));
-        println!("{secret}");
-        eprintln!("{}", tr("It is shown only this once.", &[]));
+        show_key(&secret);
     }
     say(if changed { "Vault password changed." } else { "Vault password created." }, &[]);
     Ok(())

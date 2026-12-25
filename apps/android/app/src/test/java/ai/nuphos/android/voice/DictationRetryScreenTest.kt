@@ -87,6 +87,7 @@ class DictationRetryScreenTest {
     private val app get() = RuntimeEnvironment.getApplication() as NuphosApplication
     private val transport = Transport()
     private var sends = 0
+    private var limit = false
     private var chatOpen by mutableStateOf(true)
     private lateinit var client: OkHttpClient
     private lateinit var host: ActivityController<MainActivity>
@@ -103,6 +104,7 @@ class DictationRetryScreenTest {
             private var file: File? = null
             override fun start() { file = File.createTempFile("dictation-", ".m4a", app.cacheDir).apply { writeText("synthetic audio") } }
             override fun level() = .5f
+            override val full get() = limit
             override fun stop() = requireNotNull(file)
             override fun cancel() { file?.delete() }
         }
@@ -190,6 +192,44 @@ class DictationRetryScreenTest {
         compose.waitForIdle()
         assertEquals(emptyList<File>(), recordings())
         assertEquals(0, offered(R.string.composer_voice_failed))
+    }
+
+    /** Speaks until the phone ends the recording by itself. */
+    private fun reachTheLimit() {
+        limit = false
+        tap(R.string.shell_voice_input)
+        compose.waitForIdle()
+        limit = true
+        compose.waitUntil(5_000) { offered(R.string.fixed_recording_interrupted) == 1 }
+        compose.mainClock.advanceTimeBy(600_000)
+        assertEquals("nothing is sent unasked", 0, transport.uploads)
+        assertEquals(1, recordings().size)
+        assertEquals(0, offered(R.string.composer_voice_failed))
+    }
+
+    @Test fun atTheLimitThePersonChoosesToTranscribe() {
+        compose.onNode(hasSetTextAction()).performTextInput("Existing")
+        reachTheLimit()
+        host.pause().stop()
+        host.restart().start().resume()
+        compose.waitForIdle()
+        assertEquals("still waiting after leaving the app", 1, recordings().size)
+        compose.onNodeWithText(text(R.string.shell_voice_transcribe_edit)).performClick()
+        compose.waitForIdle()
+        fail()
+        assertEquals(1, offered(R.string.composer_voice_failed))
+        againWorksOnce()
+        compose.onNode(hasSetTextAction()).assertTextContains("Existing spoken words")
+    }
+
+    @Test fun atTheLimitThePersonChoosesToDiscard() {
+        reachTheLimit()
+        compose.onNodeWithText(text(R.string.mexerica_drive_discard)).performClick()
+        compose.waitForIdle()
+        assertEquals(emptyList<File>(), recordings())
+        assertEquals(0, offered(R.string.fixed_recording_interrupted))
+        assertEquals(0, transport.uploads)
+        compose.onNodeWithContentDescription(text(R.string.shell_voice_input)).assertExists()
     }
 
     @Test fun aFailureThatWouldRepeatOnlySaysWhy() {

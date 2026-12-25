@@ -47,6 +47,13 @@ const BEARER_VALUE = /\bBearer\s+[^\s"']*$/
 const TELEGRAM_VALUE = /(?<!\d)\d{1,16}(?:(?::|%3a)(?:A[\w-]*)?|%3?)?$/i
 // The same token once something else follows it: only a whole one still counts.
 const TELEGRAM_WHOLE = /(?<!\d)\d{5,16}(?::|%3a)A[\w-]{34,}$/i
+// A private key block, from its first line to its last. The line may still be arriving.
+const BLOCK_OPENING = /^-----B(?:E|EG|EGI|EGIN(?: [A-Z0-9 ]{0,64}-{0,5})?)?$/
+const BLOCK_FIRST = /^-----BEGIN [A-Z0-9 ]{0,64}PRIVATE KEY-----/
+const BLOCK_LAST = /-----END [A-Z0-9 ]{0,64}PRIVATE KEY-----/
+// So many short words in a row are a sentence about the block, not the key inside it.
+const SENTENCE_WORDS = 8
+const SHORT_WORD = 16
 const NAME_REACH = 64
 // Longer than any key. Without it, each chunk would scan again a run that never ends.
 const MAX_HELD = 8_192
@@ -90,13 +97,35 @@ function telegramNumber(text: string, next: string, ended = false) {
   return { start, end: start + (/^\d+/.exec(found[0])?.[0].length ?? 0) }
 }
 
+/** Where a private key block that has not closed yet begins; text.length when none. */
+function openBlockStart(text: string): number {
+  const at = text.lastIndexOf('-----B')
+
+  if (at < 0) return text.length
+  const block = text.slice(at)
+
+  if (BLOCK_OPENING.test(block)) return at
+  const first = BLOCK_FIRST.exec(block)?.[0]
+
+  if (!first || BLOCK_LAST.test(block)) return text.length
+  let short = 0
+
+  // The last word may still be growing.
+  for (const word of block.slice(first.length).trimStart().split(/\s+/).slice(0, -1)) {
+    short = word.length < SHORT_WORD ? short + 1 : 0
+    if (short === SENTENCE_WORDS) return text.length
+  }
+
+  return at
+}
+
 /** `ended` when `text` stops at a number known to be over, so only a key that ends there counts. */
 function pendingStart(text: string, next = '', ended = false): number {
   let run = text.length
 
   while (run > 0 && KEY_CHARACTER.test(text[run - 1] ?? ' ')) run--
   const tail = text.slice(run)
-  const starts = [text.length]
+  const starts = [text.length, openBlockStart(text)]
   const key = KEY_START.exec(tail)
 
   if (key) starts.push(run + key.index)

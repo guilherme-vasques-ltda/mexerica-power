@@ -6,6 +6,7 @@ import { AppError } from '@/lib/errors'
 import { logError } from '@/lib/observability'
 import { deleteAllComposioConnections } from '@/mexerica/composio-connection-flow'
 import { forgetMigratedConnection } from '@/mexerica/composio-google-migrated'
+import { revokeOrQueueGoogleAccount } from '@/mexerica/google-direct-revocations'
 import { endAccountImages } from '@/mexerica/images/bot-gone'
 import { eraseAccountResearch } from '@/mexerica/research/store'
 import { deleteAllVoiceKeys } from '@/mexerica/voice/key-store'
@@ -14,7 +15,7 @@ import { personalCredentials } from '@/models'
 
 import { deleteComposioAccount } from './composio'
 import { revokeGithubToken } from './github'
-import { GOOGLE_PROVIDERS, isGoogleProvider, revokeGoogleToken } from './google'
+import { GOOGLE_PROVIDERS, isGoogleProvider } from './google'
 import { isTeamScoped } from './team-scoped'
 import { open } from './seal'
 
@@ -40,7 +41,6 @@ async function revokeAtProvider(doc: PersonalCredential): Promise<void> {
   const token = open(doc.provider, doc.encryptedAccessToken)
 
   if (doc.provider === 'github') return revokeGithubToken(token)
-  if (isGoogleProvider(doc.provider)) return revokeGoogleToken(token)
   await fetch(LINEAR_REVOKE_URL, {
     method: 'POST',
     headers: { Authorization: `Bearer ${token}` },
@@ -58,13 +58,14 @@ export function revokeQuietly(doc: PersonalCredential): Promise<void> {
 /**
  * Removes one of a member's connections. A member may hold several accounts of a provider, so
  * removing one names the connection when there is more than one. Google accounts are per team.
+ * False when Google did not confirm that the access ended; it is then asked again later.
  */
 export async function deletePersonalCredential(
   userId: string,
   provider: PersonalCredentialProvider,
   teamId?: string,
   connectionId?: string,
-): Promise<void> {
+): Promise<boolean> {
   if (connectionId && !ObjectId.isValid(connectionId)) {
     throw new AppError(404, 'personal_credential_account_not_found', 'No such connected account')
   }
@@ -83,7 +84,7 @@ export async function deletePersonalCredential(
         .find(filter, { projection: { _id: 1 } })
         .toArray()
 
-      if (!matches.length) return
+      if (!matches.length) return true
       if (matches.length === 1 && matches[0]!._id.toHexString() === legacy.accountId) {
         return deletePersonalCredential(userId, provider, teamId, matches[0]!._id.toHexString())
       }
@@ -103,7 +104,7 @@ export async function deletePersonalCredential(
   }
   const doc = await personalCredentials().findOneAndDelete(filter)
 
-  if (!doc) return
+  if (!doc) return true
   // One Google revoke ends both grants of that Google account from the team's client, so keep
   // it while another provider of the same account remains. Each Composio connection is its own
   // and always goes.
@@ -117,9 +118,18 @@ export async function deletePersonalCredential(
       provider: { $in: [...GOOGLE_PROVIDERS] },
     }))
   ) {
-    return
+    return true
+  }
+  if (!doc.composioAccountId && isGoogleProvider(provider)) {
+    return revokeOrQueueGoogleAccount([doc], doc.providerUserId).catch((error: unknown) => {
+      logError('personal_credential.revoke_failed', error, { provider })
+
+      return false
+    })
   }
   await revokeQuietly(doc)
+
+  return true
 }
 
 export async function deleteAllPersonalCredentials(userId: string): Promise<void> {

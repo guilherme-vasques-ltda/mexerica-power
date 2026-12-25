@@ -165,6 +165,7 @@ test('the bar wire accepts just the proof, not another action or body text', () 
     ending,
     halt: 'stopped',
     live: null,
+    hearsStop: false,
   }
   const proof = { type: 'holdShown', id, check, x: 140, y: 80 }
 
@@ -173,6 +174,7 @@ test('the bar wire accepts just the proof, not another action or body text', () 
   assert.equal(isBarUpdate({ ...frame, halt: 'paused' }), false)
   assert.equal(isBarUpdate({ ...frame, live: 'needs' }), true)
   assert.equal(isBarUpdate({ ...frame, live: 'what was said' }), false)
+  assert.equal(isBarUpdate({ ...frame, hearsStop: 'pare' }), false)
   const goal = { action: 'message', outcome: 'sent' }
   const job = { over: true, goals: [goal], yours: false }
 
