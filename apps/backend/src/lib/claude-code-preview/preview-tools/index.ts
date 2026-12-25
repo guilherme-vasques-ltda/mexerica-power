@@ -50,6 +50,7 @@ import { projectDeliverablesToolModule } from '@/mexerica/projects/deliverables/
 import { pluginTools } from '@/mexerica/plugins/tools'
 import { withReactionTools } from '@/mexerica/reactions/tools'
 import { sessionCheckpointToolModule } from '@/mexerica/session-checkpoint'
+import { botPackageToolModule } from '@/mexerica/bot-packages/tools'
 import { botPacksToolModule } from '@/mexerica/bot-packs/tools'
 import { transcriptionToolModule } from '@/mexerica/transcription/bot-tool-module'
 import { voiceAudioToolModule } from '@/mexerica/voice/audio-tools/wiring'
@@ -242,6 +243,7 @@ export const EXTRA_MODULES: ModuleFactory[] = [
   (ctx) => pluginTools(ctx),
   (ctx) => transcriptionToolModule(ctx),
   (ctx) => botPacksToolModule(ctx),
+  (ctx) => botPackageToolModule(ctx),
   () => Promise.resolve(sessionCheckpointToolModule()),
   (ctx) => voiceAudioToolModule(ctx),
   (ctx) => personalAreasToolModule(ctx),

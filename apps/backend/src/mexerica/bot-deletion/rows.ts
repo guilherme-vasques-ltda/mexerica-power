@@ -82,6 +82,7 @@ export const BY_SESSION: Record<string, string> = {
 export const BY_BOT: Record<string, string> = {
   mexerica_bot_voice: '_id',
   mexerica_bot_initiative: 'botId',
+  mexerica_bot_packages: '_id',
   mexerica_bot_packs: '_id',
   mexerica_bot_pack_sessions: 'botId',
   mexerica_image_orders: 'botId',
