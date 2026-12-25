@@ -384,6 +384,25 @@ team's skills arrive the same way: for a runtime it did not provision, the backe
 hands each session a short-lived bundle address, and the runtime fetches the bundle
 itself.
 
+Teams that share a runtime share its workspace, so only the built-in skills, the same
+for every team, are put there (`.claude/skills`, and `.agents/skills` and `skills`,
+which link to it). The runtime owns those paths. Skills that you or an agent put at one
+of them are offered to no session: when one starts, or later, they are moved to a `kept-*`
+directory beside it (`.claude/kept-skills-…`), never deleted, and the runtime's log
+names it. A `.claude` or `.agents` that is itself a link is moved the same way, and what
+it points to is not touched. To use a skill of your own, add it to the team or to your
+personal skills.
+
+A session keeps its team's whole bundle in a temporary directory of its own
+(`team-skills.mjs`), which goes with its process. Claude Code gets that directory as a
+plugin; every other agent finds the team's own skills in the conversation's
+`~/.agents/skills` (`~/.codebuddy/skills` for CodeBuddy). Each session starts from a
+full download and keeps the revision in memory, so nothing left on disk is taken for a
+team's skills, and one whose download fails starts without them. Like the session home,
+this is not a filesystem boundary. The init container of a provisioned pod puts its team's whole
+bundle in the workspace; the first session there reduces that to the built-in skills,
+and gets the team's like any other session.
+
 The same address also serves the conversation owner's personal skills, on the owner's
 own turns only; a guest's turn gets none. The Claude adapter installs them in
 `personal-skills/` under the conversation's session home and adds that directory to
