@@ -61,6 +61,11 @@ export type OfficialMcpProvider = {
    */
   refreshRepeatable?: true
   /**
+   * The token response names the person's account at the provider in `sub`: opaque, the same at
+   * every sign-in and never given to someone else. Signing the same account in again keeps its Bots.
+   */
+  namesAccount?: true
+  /**
    * The provider returns the browser only to the person's own computer (RFC 8252), so the Desktop
    * app receives that return on 127.0.0.1 and hands it on to our callback. Each sign-in has its
    * own port, and so its own registered client.

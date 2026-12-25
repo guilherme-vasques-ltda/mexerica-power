@@ -7,6 +7,7 @@ import { takeBotAccessAsk, useBotAccessAsks } from '../../lib/botDetailsPanel'
 import { BotConnectionPolicies } from '../../mexerica/BotConnectionPolicies'
 import { BotGmailAccess } from '../../mexerica/BotGmailAccess'
 import { keepGmailProvider } from '../../mexerica/gmail-contract'
+import { MintlifyBotNotice } from '../../mexerica/mintlify-search/MintlifyBotNotice'
 import { useGmailAccounts } from '../../mexerica/use-gmail-accounts'
 import { BypassControlMenu } from '../agent/panel/composerMenus'
 import { CredentialSelectorButton } from '../agent/panel/CredentialSelectorButton'
@@ -96,6 +97,7 @@ export function BotAccessSection({
               grant={gmail.grant}
             />
           )}
+          {teamId && botId && <MintlifyBotNotice teamId={teamId} botId={botId} />}
           {teamId && botId && <BotConnectionPolicies teamId={teamId} botId={botId} />}
           {bypassControl && <BypassControlMenu bypassControl={bypassControl} hero={false} asRow />}
         </>

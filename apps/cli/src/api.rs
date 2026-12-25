@@ -432,6 +432,35 @@ impl Api {
             .await
     }
 
+    /// Mexerica (MEP-1981): a summary can take minutes, so only silence ends the wait; the server
+    /// writes a blank every few seconds until the answer.
+    /// `renew` holds the `renewal` of each session the person agreed to restart, which nothing undoes.
+    pub async fn compact(&self, team: &str, session: &str, renew: &[String]) -> Result<Value, ApiError> {
+        let path = format!("/agent/conversations/{session}/compact");
+        if !is_safe_request_path(&path) {
+            return Err(ApiError::invalid_path());
+        }
+        let quiet = |_| ApiError { status: 0, code: None, message: "The connection went quiet for too long.".into() };
+        let request = self
+            .request(Method::POST, &path)
+            .query(&[("teamId", team)])
+            .json(&if renew.is_empty() { serde_json::json!({}) } else { serde_json::json!({ "renew": renew }) })
+            .timeout(Duration::from_secs(3600));
+        let response =
+            tokio::time::timeout(IDLE_TIMEOUT, request.send()).await.map_err(quiet)?.map_err(ApiError::network)?;
+        let status = response.status();
+        let mut bytes = response.bytes_stream();
+        let mut body: Vec<u8> = Vec::new();
+        while let Some(chunk) = tokio::time::timeout(IDLE_TIMEOUT, bytes.next()).await.map_err(quiet)? {
+            body.extend_from_slice(&chunk.map_err(ApiError::network)?);
+        }
+        let text = String::from_utf8_lossy(&body);
+        if !status.is_success() {
+            return Err(ApiError::from_body(status, &text));
+        }
+        Ok(serde_json::from_str(&text).unwrap_or(Value::Null))
+    }
+
     /// Opens `POST /agent/chat` and forwards every event to `tx` until the
     /// server closes the stream. A runtime that is still starting answers 409
     /// `runtime_not_accepting_message`; that is retried before giving up.

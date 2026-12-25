@@ -319,6 +319,12 @@ struct MexericaPrivateRoomView: View {
         guard let roomId, let roomKey, let myDeviceId else { return }
         let text = draft.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !text.isEmpty else { return }
+        // Each message here is an AI session of its own, so /compact is explained and never sent.
+        guard CompactCommand.read(text) == nil else {
+            failure = String(localized: "In incognito every message starts fresh, so there is nothing to compact.")
+            return
+        }
+        failure = nil
         busy = true
         defer { busy = false }
         do {

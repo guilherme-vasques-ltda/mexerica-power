@@ -14,7 +14,7 @@ import {
   revokeRefused,
   sweepAbandoned,
 } from './grants'
-import { currentEntry, stillMember } from './membership'
+import { currentEntry, notMember, stillMember } from './membership'
 import {
   OfficialMcpOAuthError,
   authorizeUrl,
@@ -23,6 +23,7 @@ import {
   verifyProvider,
 } from './oauth'
 import { officialMcpProvider } from './providers'
+import { renewSameAccount } from './renewal'
 import { openOfficial, sealOfficial } from './seal'
 import {
   connectionContext,
@@ -34,19 +35,15 @@ import {
   sha256,
 } from './store'
 
-import type { FlowDeps, OfficialMcpConnectionView } from './grants'
+import type { CallbackResult, FlowDeps, OfficialMcpConnectionView } from './grants'
 import type { OfficialMcpConnection, OfficialMcpGrant, OfficialMcpPending } from './store'
 
 const PENDING_TTL_MS = 10 * 60_000
 const INITIATOR = /^[A-Za-z0-9_-]{32,128}$/u
 
-const notMember = () =>
-  new AppError(403, 'forbidden', 'Only a member of this team can sign in here')
-
 /**
  * Starts a sign-in for the person in this team: another account, or one of theirs again. A newer
- * start replaces an older one. A provider that offers only a broad permission needs the person's
- * explicit acceptance first.
+ * start replaces an older one. A broad-only provider needs the person's explicit acceptance first.
  */
 export async function startSignIn(
   input: {
@@ -126,8 +123,6 @@ export async function startSignIn(
     expiresAt: expiresAt.toISOString(),
   }
 }
-
-export type CallbackResult = { state: string; code: string; provider: string } | { error: string }
 
 /**
  * The provider's redirect. The state is taken once before the code is exchanged; the grant is
@@ -212,9 +207,9 @@ export async function finishCallback(
 }
 
 /**
- * The starting app claims the grant: the one-time code, the app instance proof, and the same
- * person and team are all needed. A new account is named after the provider, numbered when the
- * name is taken; a reconnection keeps the account's name but never its old Bot permissions.
+ * The starting app claims the grant with the one-time code and its instance proof, for the same
+ * person and team. A new account takes the provider's name, numbered when taken. A reconnection
+ * keeps the name, and the Bots only when the provider proves it is the same account.
  */
 export async function completeSignIn(
   input: {
@@ -247,22 +242,25 @@ export async function completeSignIn(
     throw new AppError(404, 'official_mcp_not_ready', 'No approved sign-in is waiting')
   }
   const grant = openGrant(pending.grant, pendingContext(stateHash, 'grant'))
+  const drop = () =>
+    revokeGrant(provider, { clientId: pending.clientId, grant }, deps.fetch).catch(() => false)
 
   if (!(await stillMember(pending))) {
-    await revokeGrant(provider, { clientId: pending.clientId, grant }, deps.fetch).catch(
-      () => false,
-    )
+    await drop()
     throw notMember()
   }
   const place = await placeSignIn({ ...input, provider }, pending.target)
 
   if (!place) {
-    await revokeGrant(provider, { clientId: pending.clientId, grant }, deps.fetch).catch(
-      () => false,
-    )
+    await drop()
     throw tooMany()
   }
-  if (place.replaced) await closeConnection({ _id: place.replaced._id }, deps.fetch)
+  if (place.replaced) {
+    const renewed = await renewSameAccount(place.replaced, pending, grant, now, deps)
+
+    if (renewed) return settled(renewed, deps)
+    await closeConnection({ _id: place.replaced._id }, deps.fetch)
+  }
   const _id = new ObjectId()
   const connection: OfficialMcpConnection = {
     _id,
@@ -275,6 +273,7 @@ export async function completeSignIn(
     generation: 1,
     clientId: pending.clientId,
     scopes: grant.scopes,
+    ...(grant.account ? { account: grant.account } : {}),
     grant: sealOfficial(JSON.stringify(grant), connectionContext({ _id })),
     accessExpiresAt: grant.expiresAt === null ? null : new Date(grant.expiresAt),
     botIds: [],
@@ -285,16 +284,16 @@ export async function completeSignIn(
   try {
     await officialMcpConnections().insertOne(connection)
   } catch {
-    await revokeGrant(provider, { clientId: pending.clientId, grant }, deps.fetch).catch(
-      () => false,
-    )
+    await drop()
     throw new AppError(409, 'official_mcp_conflict', 'Another sign-in finished first; try again')
   }
-  // A departure that ran while this was written did not see it: close it here.
-  if (!(await stillMember(connection))) {
-    await closeConnection({ _id }, deps.fetch)
-    throw notMember()
-  }
 
-  return connectionView(connection)
+  return settled(connection, deps)
+}
+
+/** A departure that ran while this was written did not see it: close it here. */
+async function settled(connection: OfficialMcpConnection, deps: FlowDeps) {
+  if (await stillMember(connection)) return connectionView(connection)
+  await closeConnection({ _id: connection._id }, deps.fetch)
+  throw notMember()
 }

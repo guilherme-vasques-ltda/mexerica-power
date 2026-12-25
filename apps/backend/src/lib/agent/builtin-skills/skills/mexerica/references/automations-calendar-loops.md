@@ -15,6 +15,10 @@ Open **Automation calendar** from the sidebar to see scheduled work across **Day
   - **My tasks** (personal tasks with dates).
 - Filter by Bots, Channels & groups, Personal, or Other.
 
+### See the next seven days (Desktop)
+
+Switch from **Week** to **Next 7 days** to see what your Bots and Berga will run from now through the end of the sixth day after today. Choose which Bots to show in the sidebar, including Berga when she has a routine. A routine that runs more than once on a day shows the remaining count and next time in one row. Select a row for the same details as in Week or Day. Paused and past runs are omitted. A Loop shows only its next scheduled check.
+
 ## Triggers (Automations)
 
 Triggers wake an existing Bot or Job conversation automatically without anyone typing at that moment. Every trigger belongs to **one conversation** — readers of the conversation can see its triggers, and only the owner can edit them.
@@ -32,7 +36,7 @@ Triggers wake an existing Bot or Job conversation automatically without anyone t
 
 ### Edit an automation on Desktop
 
-Open the automation in the conversation's side panel, in **Edit Bot → Advanced**, or in its **Automation Calendar** details, then choose **Edit**. The owner can change the name, instructions, expiry, and (for scheduled automations) the schedule and time zone. The preview uses your local time. Saving updates the same automation: its conversation, past runs, failures, and usage stay in place. It does not turn the automation on or off.
+Open the automation in the conversation's side panel, in **Edit Bot → Automations**, or in its **Automation Calendar** details, then choose **Edit**. The owner can change the name, instructions, expiry, and (for scheduled automations) the schedule and time zone. The preview uses your local time. Saving updates the same automation: its conversation, past runs, failures, and usage stay in place. It does not turn the automation on or off.
 
 **Time limit per run** is optional, from **30 seconds to 30 minutes**. **Server default** restores the server's usual behavior. The clock starts when the Bot accepts the run, not while it waits in the queue. The limit applies to new runs that start a Bot turn, not to automations that post to a channel without starting their own turn. When time runs out, the turn stops and the run counts toward the five consecutive failures that pause an automation. Earlier actions are not undone; check what already happened before trying again. The control is hidden when the server is too old to support it.
 
@@ -69,6 +73,8 @@ On **Desktop**, open the **Automation calendar** in **Week** or **Day** view and
 ### Run an automation now
 
 **Run now** runs an automation once, right away, to test it or to make up for a missed run. On **Desktop** it is in the automation's row in the conversation's side panel, in its **Automation Calendar** details and in **Edit**. On **iPhone** and **Android**, open the conversation's automations and tap one. Only the owner sees it, and a Bot can never use it.
+
+**If the server was off** when a scheduled automation was due, that automation runs once, as soon as the server is back, and then follows its schedule again. If it missed several times, or the next time comes before the late run starts, only the newest one runs. If the next time comes while the late run is already working, that one runs after it, as usual.
 
 - **It is a real run:** it uses the automation's permissions, can send messages and spends the same as any other run. The app asks before it starts.
 - **One press, one run:** a double click or a retry after losing the connection does not run it twice.

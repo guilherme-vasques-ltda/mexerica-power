@@ -8,6 +8,7 @@ import { getTeamMembership } from '@/lib/identity'
 import { zv } from '@/lib/validate'
 import * as authMiddleware from '@/middleware/auth'
 
+import { endChrome, hasEnded, holdChrome, releaseChrome } from './hold'
 import {
   attachExtensionStream,
   listExtensionLinks,
@@ -17,6 +18,7 @@ import {
   unregisterExtensionLink,
 } from './hub'
 import { callResultSchema, registerLinkSchema } from './protocol'
+import { saveContinue, saveEnd, savePause } from './stop-store'
 
 import type { AuthVariables } from '@/middleware/auth'
 
@@ -25,17 +27,21 @@ const MAX_RESULT_BYTES = 5 * 1024 * 1024
 
 const linkIdParam = z.object({ linkId: z.string().uuid() })
 const resultParams = z.object({ linkId: z.string().uuid(), callId: z.string().uuid() })
-const listQuery = z.object({
-  teamId: z
-    .string()
-    .regex(/^[0-9a-f]{24}$/i)
-    .optional(),
-})
+const teamIdSchema = z.string().regex(/^[0-9a-f]{24}$/i)
+const listQuery = z.object({ teamId: teamIdSchema.optional() })
+const holdSchema = z
+  .object({
+    conversationId: z.string().trim().min(1).max(128),
+    state: z.enum(['paused', 'running', 'ended']),
+    /** One per session of the app: its pauses, its Continue and its end all name it. */
+    pauseId: z.string().uuid(),
+  })
+  .strict()
 
 const requireAuth: typeof authMiddleware.requireAuth = (c, next) =>
   authMiddleware.requireAuth(c, next)
 
-export function createChromeExtensionRoutes() {
+export function createChromeExtensionRoutes(stops = { saveContinue, saveEnd, savePause }) {
   const routes = new Hono<{ Variables: AuthVariables }>()
 
   routes.use('*', requireAuth)
@@ -61,6 +67,33 @@ export function createChromeExtensionRoutes() {
     } catch {
       throw new AppError(403, 'forbidden', 'Link id is already registered to another user')
     }
+  })
+
+  // The pause of Skyberga on the person's computer reaches the work in their Chrome through here.
+  routes.put('/hold', zv('json', holdSchema), async (c) => {
+    // Only the person pauses and continues: never a Bot's turn or a command-line token.
+    if (!c.get('sessionId') || c.get('agentRun') || c.get('cliToken'))
+      throw new AppError(403, 'forbidden', 'Only the person can pause this')
+    const { state, pauseId, conversationId } = c.req.valid('json')
+    const scope = { userId: c.get('userId'), conversationId }
+
+    if (state === 'running') {
+      await stops.saveContinue(scope, pauseId)
+      releaseChrome(scope, pauseId)
+
+      return c.json({ state })
+    }
+    // A renewal of the pause that lands after the end of its session changes nothing.
+    if (state === 'paused' && hasEnded(scope, pauseId))
+      return c.json({ state: 'ended', stopped: false })
+    // Cut first: what is going on must not wait for the database.
+    const [stopped] = await Promise.all(
+      state === 'paused'
+        ? [holdChrome(scope, pauseId), stops.savePause(scope, pauseId)]
+        : [endChrome(scope, pauseId), stops.saveEnd(scope)],
+    )
+
+    return c.json({ state, stopped })
   })
 
   routes.get('/links/:linkId/events', zv('param', linkIdParam), (c) => {

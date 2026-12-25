@@ -89,6 +89,8 @@ export async function attachOpenAbSession(
 ): Promise<{
   openabSessionId: string
   fresh: boolean
+  /** This call made the session, so nothing was ever sent to it. A lost one is only `fresh`. */
+  created?: true
   defaults: RuntimeDefaults
   workingDirectory?: string
   resumeFence?: SessionResumeFence
@@ -213,6 +215,7 @@ export async function attachOpenAbSession(
     return {
       openabSessionId,
       fresh: true,
+      created: true,
       defaults,
       workingDirectory,
       ...(createFence ? { resumeFence: createFence } : {}),

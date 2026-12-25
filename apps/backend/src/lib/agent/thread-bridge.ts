@@ -23,7 +23,7 @@ import { prepareThread } from './thread-delegation'
 import type { AgentConversation } from './db'
 import type { ThreadModelPick } from './thread-runtime'
 
-export { delegationThreadId } from './thread-delegation'
+export { delegationThreadId } from './delegation-thread-id'
 
 export type ThreadActor = { userId: string; teamId: string; sessionId: string; locale: string }
 export type ThreadTurn = ThreadActor & {
@@ -34,6 +34,8 @@ export type ThreadTurn = ThreadActor & {
   shareApproved?: true
   /** Mexerica: known by the caller, when the work it hands over is not the sender's own. */
   askedByOthers?: true
+  /** Mexerica: known by the caller, when another conversation asked for it than the sender. */
+  askedFrom?: { sessionId: string; at: string }
 }
 
 export async function authorizeThreadActor(actor: ThreadActor): Promise<AgentConversation> {
@@ -270,6 +272,7 @@ export async function startThreadTurn(data: ThreadTurn) {
     sourceSessionId: data.sessionId,
     sentAt: new Date().toISOString(),
     ...(data.askedByOthers ? { askedByOthers: true } : await askMark(data)),
+    ...(data.askedFrom ? { askedFrom: data.askedFrom } : {}),
   })
 
   run.catch((error: unknown) => {
