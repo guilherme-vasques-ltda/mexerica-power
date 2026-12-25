@@ -9700,6 +9700,7 @@
   "Some files look like secrets and were not saved: {files}. Add them to .gitignore and try again.": "有些文件看起来像密钥，未被保存：{files}。请将它们添加到 .gitignore 后重试。",
   "Some items could not be loaded.": "无法加载部分项目。",
   "Some items did not fit and were left out.": "部分项目放不下，已被省略。",
+  "Some items in your vault have not reached this device yet, so the password was not changed. Try again in a few minutes, or change it on a device that opens them.": "你的保险库中有些项目还没有同步到这台设备，因此密码没有更改。请过几分钟再试，或在能打开这些项目的设备上更改。",
   "Some local listeners or process details may be missing.": "可能缺少部分本地侦听进程或进程详情。",
   "Some of its models have no list price": "其中有模型没有定价",
   "Some people were kept": "有些人被保留",

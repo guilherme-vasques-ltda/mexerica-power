@@ -9700,6 +9700,7 @@
   "Some files look like secrets and were not saved: {files}. Add them to .gitignore and try again.": "Certains fichiers ressemblent à des secrets et n'ont pas été enregistrés : {files}. Ajoutez-les à .gitignore et réessayez.",
   "Some items could not be loaded.": "Impossible de charger certains éléments.",
   "Some items did not fit and were left out.": "Certains éléments ne tenaient pas et ont été laissés de côté.",
+  "Some items in your vault have not reached this device yet, so the password was not changed. Try again in a few minutes, or change it on a device that opens them.": "Certains éléments de votre coffre ne sont pas encore arrivés sur cet appareil : le mot de passe n’a donc pas été changé. Réessayez dans quelques minutes, ou changez-le sur un appareil qui les ouvre déjà.",
   "Some local listeners or process details may be missing.": "Certains processus locaux à l’écoute ou leurs détails peuvent manquer.",
   "Some of its models have no list price": "Certains de ses modèles n’ont pas de prix catalogue",
   "Some people were kept": "Certaines personnes ont été conservées",

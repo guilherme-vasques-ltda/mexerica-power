@@ -9700,6 +9700,7 @@
   "Some files look like secrets and were not saved: {files}. Add them to .gitignore and try again.": "Деякі файли схожі на секрети й не були збережені: {files}. Додайте їх до .gitignore і спробуйте ще раз.",
   "Some items could not be loaded.": "Деякі елементи не вдалося завантажити.",
   "Some items did not fit and were left out.": "Деякі предмети не підійшли і були пропущені.",
+  "Some items in your vault have not reached this device yet, so the password was not changed. Try again in a few minutes, or change it on a device that opens them.": "Деякі записи зі сховища ще не дійшли до цього пристрою, тому пароль не змінено. Спробуйте знову за кілька хвилин або змініть його на пристрої, який їх уже відкриває.",
   "Some local listeners or process details may be missing.": "Деякі локальні слухачі або деталі процесу можуть бути відсутні.",
   "Some of its models have no list price": "Деякі з його моделей не мають прейскурантної ціни",
   "Some people were kept": "Деякі люди залишилися",

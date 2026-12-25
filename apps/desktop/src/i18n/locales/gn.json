@@ -9700,6 +9700,7 @@
   "Some files look like secrets and were not saved: {files}. Add them to .gitignore and try again.": "Oĩ archivo ojogua ñemiti rehe ha ndoñongatúi: {files}. Embojoapy .gitignore-pe ha eñeha’ã jey.",
   "Some items could not be loaded.": "Oĩ umi mbaʼe ndaikatúiva ojekarga.",
   "Some items did not fit and were left out.": "Oĩ umi mbaʼe ndoikéiva ha ojeheja rei.",
+  "Some items in your vault have not reached this device yet, so the password was not changed. Try again in a few minutes, or change it on a device that opens them.": "Oĩ mba’e nde bóveda-pegua ndoguahẽiva gueteri ko dispositivo-pe, upévare ñe’ẽñemi noñemoambuéi. Eha’ã jey mbovy aravo’i rire, térã emoambue peteĩ dispositivo oipe’amavape umi mba’e.",
   "Some local listeners or process details may be missing.": "Oĩ ohendúva local térã umi detalle proceso rehegua ikatu ofalta.",
   "Some of its models have no list price": "Oĩ umi modelo orekóva ndorekóiva precio de lista",
   "Some people were kept": "Oĩ tapicha opytáva",

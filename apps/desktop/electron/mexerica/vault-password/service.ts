@@ -23,9 +23,9 @@ import {
   sealVaultKey,
 } from './crypto.ts'
 import { forgetVaultKey, loadVaultKey, saveVaultKey } from './local.ts'
-import { trustEndorsed, vaultSync } from './sync.ts'
+import { rewrap, someUnread, trustEndorsed, vaultSync } from './sync.ts'
 
-import type { PasswordApi, PasswordRecord } from './api.ts'
+import type { OldWraps, PasswordApi, PasswordRecord } from './api.ts'
 import type { SecretKind } from './crypto.ts'
 
 export type PasswordDeps = {
@@ -35,6 +35,7 @@ export type PasswordDeps = {
   saveKey: typeof saveVaultKey
   forgetKey: typeof forgetVaultKey
   sync: ReturnType<typeof vaultSync>
+  someUnread: typeof someUnread
   trustEndorsed: typeof trustEndorsed
   trusted: typeof trustedPairs
 }
@@ -49,6 +50,7 @@ export function vaultPassword(deps: Partial<PasswordDeps> = {}) {
     saveKey: saveVaultKey,
     forgetKey: forgetVaultKey,
     sync: vaultSync(),
+    someUnread,
     trustEndorsed,
     trusted: trustedPairs,
     ...deps,
@@ -120,6 +122,32 @@ export function vaultPassword(deps: Partial<PasswordDeps> = {}) {
     )
   }
 
+  /**
+   * What a new Vault key takes over from `oldKey`, so nothing only the old one opens is left
+   * behind, read here or not. A server that takes no wraps with the key drops the old ones: there
+   * a pass runs first, and no new key is made while the old one opens something not read here.
+   */
+  async function oldWraps(
+    record: PasswordRecord,
+    oldKey: Buffer,
+    at: { userId: string; ownId: string; publicKey: Buffer },
+  ): Promise<Partial<OldWraps>> {
+    if (await d.api.takesWraps())
+      return rewrap(await d.api.wraps(), at.userId, oldKey, at.publicKey)
+    await syncNow(record, oldKey)
+    const live = (await d.api.wraps()).filter((one) => !one.stale)
+    const { wraps } = rewrap(live, at.userId, oldKey, at.publicKey)
+
+    if (wraps.length && (await d.someUnread(at.ownId, wraps)))
+      throw fail(
+        t(
+          'Some items in your vault have not reached this device yet, so the password was not changed. Try again in a few minutes, or change it on a device that opens them.',
+        ),
+      )
+
+    return {}
+  }
+
   /** Opens the record's seal with `secret`; null when it does not open. */
   async function open(record: PasswordRecord, userId: string, secret: string) {
     const derived = await deriveKey(
@@ -153,7 +181,8 @@ export function vaultPassword(deps: Partial<PasswordDeps> = {}) {
 
     /**
      * Creates the password, or changes it from a device that holds the Vault key. `fresh` makes a
-     * new Vault key: someone who saw the old password and its seal no longer opens anything new.
+     * new Vault key: someone who saw the old password and its seal no longer opens anything new,
+     * and the new password opens all the old one did.
      */
     async create(kind: SecretKind, secret: string, fresh = false): Promise<void> {
       if (kind === 'password' && normalizeSecret(kind, secret).length < MIN_PASSWORD_LENGTH)
@@ -201,7 +230,16 @@ export function vaultPassword(deps: Partial<PasswordDeps> = {}) {
           devicePublicKey: one.publicKey,
         }),
       }))
+      const taken =
+        record && kept && fresh
+          ? await oldWraps(record, kept, {
+              userId,
+              ownId: mine.deviceId,
+              publicKey: pair.publicKey,
+            })
+          : {}
       const { password } = await d.api.put({
+        ...taken,
         kind,
         kdf: DEFAULT_KDF,
         salt,
