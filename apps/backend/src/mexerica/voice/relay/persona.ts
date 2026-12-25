@@ -3,6 +3,7 @@ import { getNuphosUserById } from '@/lib/identity/auth'
 import { coordinationOnlyFor } from '@/mexerica/berga/full-access'
 import { isBerga } from '@/mexerica/berga/marker'
 import { botNames } from '@/mexerica/berga/routing-catalog'
+import { PLUGINS_BRAND_NAME } from '@/mexerica/brand'
 
 import { voiceApp } from './app-side'
 import { CAR_LINE } from './car'
@@ -29,6 +30,8 @@ export type Persona = {
   missing?: string[]
   /** What is connected could not be read: not the same as nothing connected. */
   unread?: true
+  /** Only the Mexerica Plugins could not be read: the two lists are true, and may lack some. */
+  pluginsUnread?: true
   bots?: string[]
 }
 
@@ -122,6 +125,10 @@ export async function personaLines(persona: Persona | null): Promise<string[]> {
     )
   if (persona.unread)
     lines.push('What is connected to this Bot could not be read just now. Never say nothing is.')
+  if (persona.pluginsUnread)
+    lines.push(
+      `The ${PLUGINS_BRAND_NAME} of this Bot could not be read just now, so the names given here may lack some. Asked for a service not named here, never say it is not connected: say you could not read it, and delegate the question.`,
+    )
   lines.push(...LOOK_UP)
 
   return lines
