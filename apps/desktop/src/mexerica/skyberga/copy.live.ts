@@ -51,16 +51,8 @@ export const LIVE_PT_BR = {
   'Screen live': 'Tela ao vivo',
   'Screen off air': 'Tela fora do ar',
   'Screen paused': 'Tela pausada',
-  'Turn Live mode on?': 'Ligar o Modo Live?',
-  'Your microphone and your screen go live to {provider}, {source}, until you stop.':
-    'O seu microfone e a sua tela vão ao vivo para o {provider}, {source}, até você parar.',
-  'Your microphone goes live to {provider}, {source}, until you stop.':
-    'O seu microfone vai ao vivo para o {provider}, {source}, até você parar.',
-  'Your screen goes live to {provider}, {source}, until you stop.':
-    'A sua tela vai ao vivo para o {provider}, {source}, até você parar.',
   'Protected apps and password fields pause everything.':
     'Apps protegidos e campos de senha pausam tudo.',
-  'Turn Live on': 'Ligar o Live',
   'Live mode is not set up yet': 'O Modo Live ainda não está configurado',
   'Choose the provider and what goes live in Settings › Skyberga.':
     'Escolha o provedor e o que vai ao vivo em Configurações › Skyberga.',
@@ -154,13 +146,10 @@ export const LIVE_PT_BR = {
     'A sua tela vai a até 1 quadro por segundo, só quando muda.',
   'At least one of the two stays on.': 'Pelo menos um dos dois fica ligado.',
   'Allow Live mode': 'Permitir o Modo Live',
-  'It covers only what is chosen above. If you change the provider, the credential or what goes live, I ask again. The permission for Jev does not count here.':
-    'Vale só para o que está escolhido acima. Se algo mudar, eu peço de novo.',
+  'Choosing above already allows it. Turn it off to keep Live from starting. The permission for Jev does not count here.':
+    'Escolher acima já permite. Desligue para o Live não iniciar.',
   'Choose the provider, the credential and what goes live first.':
     'Escolha antes o provedor, a chave e o que vai ao vivo.',
-  'Allow sending live to {provider}?': 'Permitir enviar ao vivo para o {provider}?',
-  'Goes live: {media}. To: {provider}, {source}.':
-    'Vai ao vivo: {media}. Para: {provider}, {source}.',
   'If the chosen provider fails, Live stops and says so. Skyberga never switches providers or credentials on its own, and never uses a subscription sign-in.':
     'Se o provedor falhar, o Live para e avisa. O Skyberga nunca troca de provedor nem de chave sozinho.',
   'Voice and screen in real time, with one provider you choose. Protected apps and password fields pause everything.':

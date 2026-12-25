@@ -9,7 +9,7 @@ import {
   LiveCapQuestion,
   LiveError,
   LivePaused,
-  LiveQuestion,
+  LivePreparing,
   LiveSetupNotice,
   LiveUnknown,
 } from './LiveNotices'
@@ -256,7 +256,7 @@ export function LiveStrip({ live }: { live: HudLive }) {
       {phase === 'paused' && <LivePaused live={live} />}
       <LiveCapQuestion live={live} />
       <LiveSetupNotice live={live} />
-      <LiveQuestion live={live} />
+      <LivePreparing live={live} />
     </>
   )
 }

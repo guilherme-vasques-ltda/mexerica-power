@@ -166,7 +166,6 @@ async function mount(side: ReturnType<typeof main>, strict = false) {
         .map((r) => r.getAttribute(`data-live-${kind}`)),
     status: () => one('[data-live-ready]'),
     key: () => one('[data-live-key]'),
-    question: () => one('[data-live-consent-question]'),
   }
 }
 
@@ -204,7 +203,7 @@ test('nothing about Live is chosen for the person: no provider, no credential, n
   assert.deepEqual(side.updates(), [])
 })
 
-test('a config is saved only when it is whole, and always without the permission', async () => {
+test('a config is saved only when it is whole, and choosing it allows Live', async () => {
   const side = main()
   const page = await mount(side)
 
@@ -225,22 +224,20 @@ test('a config is saved only when it is whole, and always without the permission
         videoEnabled: false,
         maxFps: 0,
       },
-      liveConsent: false,
     },
   ])
   assert.equal(
     page.status().textContent,
-    'Chosen, without permission: Gemini Live through Mexerica Cloud, with microphone only.',
+    'Ready: Gemini Live through Mexerica Cloud, with microphone only.',
   )
   await page.click(page.toggle('Screen'))
   // The screen goes at the contract's ceiling of one frame per second, never more.
   assert.deepEqual(side.updates().at(-1), {
     liveConfig: GEMINI,
-    liveConsent: false,
   })
   for (const patch of side.updates())
     assert.equal(isLiveConfig((patch as { liveConfig: unknown }).liveConfig), true)
-  assert.equal(page.toggle('Allow Live mode').getAttribute('aria-checked'), 'false')
+  assert.equal(page.toggle('Allow Live mode').getAttribute('aria-checked'), 'true')
   assert.equal(page.toggle('Allow Live mode').disabled, false)
 })
 
@@ -261,12 +258,11 @@ test('the choices can be made in any order, and nothing is sent before they are 
         videoEnabled: true,
         maxFps: 1,
       },
-      liveConsent: false,
     },
   ])
 })
 
-test('GPT-Live only uses saved Voice after choosing it and separately allowing Live', async () => {
+test('GPT-Live only uses saved Voice after the person chooses it', async () => {
   const side = main({ openaiLiveVoiceConnection: 'available' })
   const page = await mount(side)
 
@@ -282,20 +278,7 @@ test('GPT-Live only uses saved Voice after choosing it and separately allowing L
   assert.deepEqual(side.updates(), [{ liveConfig: VOICE_CONNECTION }])
   assert.equal(page.key(), null)
   assert.equal(side.called('liveKeyPrompt').length, 0)
-  assert.equal(page.toggle('Allow Live mode').getAttribute('aria-checked'), 'false')
-  await page.click(page.toggle('Allow Live mode'))
-  assert.match(page.question().textContent, /Billed to: the OpenAI account/)
-  assert.match(page.question().textContent, /audio goes directly between this Mac and OpenAI/)
-  await page.click(page.button('Cancel'))
-  assert.equal(page.question(), null)
-  assert.equal(side.updates().length, 1)
-  assert.equal(dom.document.activeElement, page.toggle('Allow Live mode'))
-  await page.click(page.toggle('Allow Live mode'))
-  await page.click(page.button('Allow'))
-  assert.deepEqual(side.updates().at(-1), {
-    liveConsent: true,
-    liveConsentFor: VOICE_CONNECTION,
-  })
+  assert.equal(page.toggle('Allow Live mode').getAttribute('aria-checked'), 'true')
   assert.equal(page.status().getAttribute('data-live-ready'), 'true')
 
   await page.click(page.toggle('Allow Live mode'))
@@ -303,7 +286,6 @@ test('GPT-Live only uses saved Voice after choosing it and separately allowing L
   await page.choose('credential', 'byok')
   assert.deepEqual(side.updates().at(-1), {
     liveConfig: { ...VOICE_CONNECTION, credentialSource: 'byok' },
-    liveConsent: false,
   })
   assert.equal(page.key()?.getAttribute('data-live-key'), 'openai_realtime')
 })
@@ -340,22 +322,13 @@ test('each unready Voice state says why, opens Voice settings and never silently
   }
 })
 
-test('a Voice refresh invalidates the open permission even when the next account has Voice too', async () => {
+test('a saved Voice connection that is gone cannot be allowed', async () => {
   const side = main({ openaiLiveVoiceConnection: 'available', liveConfig: VOICE_CONNECTION })
   const page = await mount(side)
 
-  await page.click(page.toggle('Allow Live mode'))
-  const allow = page.button('Allow')
-
-  assert.ok(allow)
-  await later(side.refresh)
-  assert.equal(page.question(), null)
-  await page.click(allow)
-  assert.deepEqual(side.updates(), [])
-  await page.click(page.toggle('Allow Live mode'))
+  assert.equal(page.toggle('Allow Live mode').disabled, false)
   side.store.current().openaiLiveVoiceConnection = 'not_authorized'
   await later(side.refresh)
-  assert.equal(page.question(), null)
   assert.equal(page.toggle('Allow Live mode').disabled, true)
   assert.deepEqual(side.updates(), [])
 })
@@ -369,7 +342,7 @@ test('an older host without Voice availability keeps the local GPT-Live key flow
   assert.equal(page.one('[data-live-voice-connection]'), null)
   assert.equal(page.key()?.getAttribute('data-live-key'), 'openai_realtime')
   assert.deepEqual(side.updates(), [
-    { liveConfig: { ...VOICE_CONNECTION, credentialSource: 'byok' }, liveConsent: false },
+    { liveConfig: { ...VOICE_CONNECTION, credentialSource: 'byok' } },
   ])
 })
 
@@ -416,33 +389,19 @@ test('at least one of voice and screen stays on', async () => {
   assert.equal(page.toggle('Voice').disabled, true)
 })
 
-test('the Live permission is two steps, names what it covers, and is taken back in one', async () => {
+test('the Live permission is one click each way, and goes alone', async () => {
   const side = main({ liveConfig: configs.openai })
   const page = await mount(side)
 
   await page.click(page.toggle('Allow Live mode'))
-  assert.deepEqual(side.updates(), [])
-  assert.equal(page.toggle('Allow Live mode').getAttribute('aria-checked'), 'false')
-  assert.match(page.question().textContent, /Allow sending live to OpenAI Realtime\?/)
-  assert.match(
-    page.question().textContent,
-    /Goes live: microphone and screen\. To: OpenAI Realtime, with your own key\./,
-  )
-  await page.click(page.button('Not now'))
-  assert.equal(page.question(), null)
-  assert.deepEqual(side.updates(), [])
-  await page.click(page.toggle('Allow Live mode'))
-  await page.click(page.button('Allow'))
-  // The yes goes alone: it never rides with a change of what it covers.
   assert.deepEqual(side.updates(), [{ liveConsent: true, liveConsentFor: configs.openai }])
   assert.equal(page.toggle('Allow Live mode').getAttribute('aria-checked'), 'true')
   await page.click(page.toggle('Allow Live mode'))
   assert.deepEqual(side.updates().at(-1), { liveConsent: false })
   assert.equal(page.toggle('Allow Live mode').getAttribute('aria-checked'), 'false')
-  assert.equal(page.question(), null)
 })
 
-test('any change of what the permission covers takes the permission back', async () => {
+test('another choice of what goes live is allowed too, with nothing more to click', async () => {
   const changes: [string, (page: Awaited<ReturnType<typeof mount>>) => Promise<void>][] = [
     ['provider', (page) => page.choose('provider', 'openai_realtime')],
     ['credential', (page) => page.choose('credential', 'byok')],
@@ -456,34 +415,13 @@ test('any change of what the permission covers takes the permission back', async
 
     assert.equal(page.status().getAttribute('data-live-ready'), 'true', name)
     await change(page)
-    const patch = side.updates().at(-1) as { liveConfig: unknown; liveConsent: unknown }
+    const patch = side.updates().at(-1) as { liveConfig: unknown }
 
     assert.equal(side.updates().length, 1, name)
     assert.equal(isLiveConfig(patch.liveConfig), true, name)
-    assert.equal(patch.liveConsent, false, name)
-    assert.equal(page.toggle('Allow Live mode').getAttribute('aria-checked'), 'false', name)
-    assert.equal(page.status().getAttribute('data-live-ready'), 'false', name)
-    assert.match(page.status().textContent, /^Chosen, without permission: /, name)
+    assert.equal(page.toggle('Allow Live mode').getAttribute('aria-checked'), 'true', name)
     dom.document.body.innerHTML = ''
   }
-})
-
-test('a question about one config closes when the config changes under it', async () => {
-  const side = main({ liveConfig: configs.gemini })
-  const page = await mount(side)
-
-  await page.click(page.toggle('Allow Live mode'))
-  const yes = page.button('Allow')
-
-  assert.match(page.question().textContent, /Gemini Live, through Mexerica Cloud/)
-  await page.choose('provider', 'openai_realtime')
-  assert.equal(page.question(), null)
-  // The old button, were it still pressed, allows nothing.
-  await page.click(yes)
-  assert.equal(
-    side.updates().some((patch) => (patch as { liveConsent?: boolean }).liveConsent === true),
-    false,
-  )
 })
 
 test('the permission for Jev and the permission for Live are two', async () => {
@@ -497,7 +435,6 @@ test('the permission for Jev and the permission for Live are two', async () => {
   assert.equal(page.status().getAttribute('data-live-ready'), 'false')
   assert.match(page.text(), /The permission for Jev does not count here\./)
   await page.click(page.toggle('Allow Live mode'))
-  await page.click(page.button('Allow'))
   assert.equal(page.status().getAttribute('data-live-ready'), 'true')
   // Taking the Live one back leaves the other as it was.
   await page.click(page.toggle('Allow Live mode'))
@@ -604,18 +541,15 @@ test('a key Mexerica holds, or the key of the other provider, does not make Live
   assert.equal(page.key().querySelectorAll('button').length, 1)
 })
 
-test('disabling Skyberga dismisses a pending Live permission and reactivation needs consent', async () => {
-  const side = main({ liveConfig: configs.gemini })
+test('turning Skyberga off and on again keeps the Live permission', async () => {
+  const side = main({ liveConfig: configs.gemini, liveConsent: true })
   const page = await mount(side)
 
-  await page.click(page.toggle('Allow Live mode'))
-  assert.equal(page.all('[data-live-consent-question]').length, 1)
   await page.click(page.toggle('Use Skyberga on this Mac'))
-  assert.equal(page.all('[data-live-consent-question]').length, 0)
   assert.equal(page.toggle('Allow Live mode').disabled, true)
   await page.click(page.toggle('Use Skyberga on this Mac'))
-  assert.equal(page.toggle('Allow Live mode').getAttribute('aria-checked'), 'false')
-  assert.equal(side.store.current().liveConsent, false)
+  assert.equal(page.toggle('Allow Live mode').getAttribute('aria-checked'), 'true')
+  assert.equal(side.store.current().liveConsent, true)
 })
 
 test('with Skyberga off, every Live control is off too', async () => {
@@ -685,16 +619,7 @@ test('under StrictMode each choice is one request, and the key window opens once
   await page.click(page.key().querySelector('button') as unknown as HTMLElement)
   assert.equal(side.called('liveKeyPrompt').length, 1)
   assert.equal(side.called('openKeyPrompt').length, 0)
-  await page.click(page.toggle('Allow Live mode'))
-  await page.click(
-    page.one('[data-live-free-key] input[type="checkbox"]') as unknown as HTMLElement,
-  )
-  await page.click(page.button('Allow'))
-  assert.deepEqual(side.updates().at(-1), {
-    liveConsent: true,
-    liveConsentFor: side.store.current().liveConfig,
-  })
-  assert.equal(side.updates().length, 2)
+  assert.equal(side.updates().length, 1)
   assert.equal(page.status().getAttribute('data-live-ready'), 'true')
   assert.equal(
     page.status().textContent,
@@ -702,38 +627,24 @@ test('under StrictMode each choice is one request, and the key window opens once
   )
 })
 
-test('Live through the own Google key warns about a free key and waits for a confirmation', async () => {
+test('Live through the own Google key says what a free key means, and asks nothing', async () => {
   const side = main({}, { keyPrompt: () => Promise.resolve('saved') })
   const page = await mount(side)
 
   await page.choose('provider', 'gemini_duplex')
-  await page.click(page.key().querySelector('button') as unknown as HTMLElement)
-  await page.click(page.toggle('Allow Live mode'))
   const warning = page.one('[data-live-free-key]')
 
   assert.match(warning?.textContent ?? '', /free tier, Google may use what goes live/)
   assert.match(warning?.textContent ?? '', /billing turned on/)
-  assert.equal(page.button('Allow').hasAttribute('disabled'), true)
-  await page.click(page.button('Allow'))
-  assert.equal(
-    side.updates().filter((update) => 'liveConsent' in update && update.liveConsent).length,
-    0,
-  )
-  await page.click(
-    page.one('[data-live-free-key] input[type="checkbox"]') as unknown as HTMLElement,
-  )
-  assert.equal(page.button('Allow').hasAttribute('disabled'), false)
-  await page.click(page.button('Allow'))
-  assert.equal(side.updates().at(-1)?.liveConsent, true)
+  assert.equal(warning?.querySelector('input, button'), null)
+  assert.equal(page.toggle('Allow Live mode').getAttribute('aria-checked'), 'true')
 })
 
-test('Live through Mexerica Cloud or another provider asks with no free key warning', async () => {
+test('Live through Mexerica Cloud or another provider has no free key warning', async () => {
   for (const liveConfig of [configs.gemini, configs.openai]) {
     const side = main({ liveConfig }, { keyPrompt: () => Promise.resolve('saved') })
     const page = await mount(side)
 
-    await page.click(page.toggle('Allow Live mode'))
-    assert.ok(page.question(), liveConfig.provider)
     assert.equal(page.one('[data-live-free-key]'), null, liveConfig.provider)
   }
 })
