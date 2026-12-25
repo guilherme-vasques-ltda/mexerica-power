@@ -243,7 +243,9 @@ export function skybergaModules(
 
   return [
     async () => ({
-      definitions: allDefinitions,
+      // The isolated browser can open a page but gives no reading of it back, so no Bot is offered it:
+      // the person's own Chrome and the browser pane do the same work and return the page.
+      definitions: allDefinitions.filter(({ name }) => name !== 'skyberga_browser'),
       handlers: (ctx) => ({
         ...Object.fromEntries(
           definitions.map(({ name }) => [

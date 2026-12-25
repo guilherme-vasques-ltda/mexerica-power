@@ -12,7 +12,7 @@ Skyberga is Mexerica's floating screen assistant for **macOS only** (its screen-
 With **Allow the modes that act** on (the default), every session starts in **Act**. With it off, sessions start in **Show me** and Skyberga only shows. You can switch modes in the HUD at any time:
 1. **Show me (`show`):** reads and draws visual callouts on your screen to guide you where to click — performs **zero** clicks or typing.
 2. **Background (`background`):** works inside a target window via Accessibility/process events without hijacking your physical mouse cursor.
-3. **Act (`act`):** clicks, types (up to 8,192 chars), scrolls, or navigates an isolated browser.
+3. **Act (`act`):** clicks, types (up to 8,192 chars) and scrolls.
 
 **No per-action approval:** in Background and Act, Skyberga acts right away. It stops and asks you (approval card with a "Why" line) only at the **fixed lock**, which cannot be turned off: a **password field**, the **Vault** (or a verification / one-time code field), and **payments** (buttons and links that finish a purchase or move money, such as "Buy now", "Place your order" or "Transfer", on any site or app; a closed list of payment and bank sites and apps; and card fields such as card number, CVV or expiry). Live keys, scrolling, opening apps and opening sites never ask: on a locked target they simply stop and tell you that part is yours.
 - **Pause and stop:** press **`Esc` twice (`Esc Esc`)** anytime, in any app, to pause right away; **Continue** goes on. **Stop** ends the session. Moving your mouse does not stop it. A macOS password field in focus (Secure Input) pauses Skyberga automatically.
