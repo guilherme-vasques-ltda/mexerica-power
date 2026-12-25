@@ -178,31 +178,28 @@ export function splitDiscordText(text: string): string[] {
 
   while (rest) {
     const prefix = activeFence ? `${activeFence}\n` : ''
-    let cut = Math.min(rest.length, 2000 - prefix.length)
-    let nextFence = discordFenceState(rest.slice(0, cut), activeFence)
+    const total = prefix.length + rest.length
+    let cut = rest.length
 
-    if (nextFence && prefix.length + cut + 4 > 2000) {
-      cut -= 4
-    }
-    if (cut < rest.length) {
+    if (total > 2000 || (total + 4 > 2000 && discordFenceState(rest, activeFence))) {
+      // 4 characters stay free for the closing fence.
+      cut = 2000 - 4 - prefix.length
       const window = rest.slice(0, cut)
       const newline = window.lastIndexOf('\n')
-      const space = window.lastIndexOf(' ')
-      const boundary = newline > 0 ? newline : space
+      const boundary = newline > 0 ? newline : window.lastIndexOf(' ')
 
-      if (boundary > 0) cut = boundary + 1
+      if (boundary > 0) {
+        cut = boundary + 1
+      } else if (rest[cut] === '`') {
+        let runStart = cut
+
+        while (runStart > 0 && rest[runStart - 1] === '`') runStart -= 1
+        if (runStart > 0) cut = runStart
+      }
     }
-    let raw = rest.slice(0, cut)
-
-    nextFence = discordFenceState(raw, activeFence)
-    let suffix = nextFence ? '\n```' : ''
-
-    while (prefix.length + raw.length + suffix.length > 2000) {
-      cut -= prefix.length + raw.length + suffix.length - 2000
-      raw = rest.slice(0, cut)
-      nextFence = discordFenceState(raw, activeFence)
-      suffix = nextFence ? '\n```' : ''
-    }
+    const raw = rest.slice(0, cut)
+    const nextFence = discordFenceState(raw, activeFence)
+    const suffix = nextFence ? '\n```' : ''
 
     chunks.push(`${prefix}${raw}${suffix}`)
     rest = rest.slice(cut)
@@ -212,14 +209,13 @@ export function splitDiscordText(text: string): string[] {
   return chunks
 }
 
+// Discord opens or closes a block at any ``` in the text. The fence to reopen keeps only a
+// language name, since anything else after the marker is part of the code.
 function discordFenceState(text: string, initial: string | null): string | null {
   let active = initial
 
-  for (const line of text.split('\n')) {
-    const marker = line.trim()
-
-    if (!marker.startsWith('```')) continue
-    active = active ? null : marker
+  for (const match of text.matchAll(/`{3,}([\w+.#-]{1,20}(?=\n))?/g)) {
+    active = active ? null : `\`\`\`${match[1] ?? ''}`
   }
 
   return active
