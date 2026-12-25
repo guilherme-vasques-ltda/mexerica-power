@@ -341,8 +341,10 @@ export function startSkyberga({ stopLive }: { stopLive?: () => void } = {}) {
     request: live.request,
     connectionChanged: () => {
       if (state.source && !active()) stop()
-      else if (connected()) runtime.reconnect()
-      else runtime.disconnect()
+      else if (connected()) {
+        runtime.reconnect()
+        void core.work.comeBack()
+      } else runtime.disconnect()
     },
   })
   const offAuth = authSession.subscribe(stop)

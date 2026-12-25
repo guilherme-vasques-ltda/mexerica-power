@@ -213,6 +213,70 @@ test('a password field in focus keeps it paused', async () => {
   assert.equal(r.work.paused(), true)
 })
 
+test('what only a lost connection paused goes on by itself, as with Continue', async () => {
+  let reason: PauseReason | null = null
+  const r = await rig({ blockingReason: () => reason })
+  const grant = r.controller.grant()!
+
+  for (let drops = 0; drops < 2; drops++) {
+    reason = 'disconnected'
+    r.controller.revokeOnDisconnect()
+    // The transport may tell the same loss more than once.
+    r.controller.revokeOnDisconnect()
+    await tick()
+    assert.equal(await r.work.returned(1), false)
+    const next = r.work.checkpoint(grant, live)
+    const back = r.work.comeBack()
+
+    await tick()
+    assert.equal(r.work.paused(), true)
+    const answer = r.work.returned(1000)
+
+    reason = null
+    r.controller.refreshResumeAvailability()
+    await back
+    assert.equal(await answer, true)
+    assert.equal(r.work.paused(), false)
+    assert.equal((await next)?.lookAgain, true)
+  }
+  assert.equal(r.controller.grant()?.mode, grant.mode)
+})
+
+test('a pause the person made before or during a lost connection waits for Continue', async () => {
+  for (const when of ['before', 'during', 'panel'] as const) {
+    let reason: PauseReason | null = null
+    const r = await rig({ blockingReason: () => reason })
+
+    if (when === 'before') r.work.pause()
+    reason = 'disconnected'
+    r.controller.revokeOnDisconnect()
+    if (when === 'during') r.work.pause()
+    if (when === 'panel') {
+      const { sessionId, generation } = r.controller.grant()!
+
+      await r.controller.command(owner, { type: 'pause', sessionId, generation })
+    }
+    reason = null
+    await tick()
+    r.controller.refreshResumeAvailability()
+    await r.work.comeBack()
+    assert.equal(r.work.paused(), true, when)
+    assert.equal(await r.work.returned(1), true, when)
+    assert.equal(await r.work.resume(), true, when)
+  }
+})
+
+test('a session stopped while the connection is lost stays stopped', async () => {
+  const r = await rig({ blockingReason: () => 'disconnected' })
+
+  r.controller.revokeOnDisconnect()
+  const back = r.work.comeBack()
+
+  r.work.stop()
+  await back
+  assert.equal(r.controller.grant(), null)
+})
+
 test('Stop ends the work that a pause only holds', async () => {
   const r = await rig()
   const grant = r.controller.grant()!

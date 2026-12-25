@@ -261,14 +261,13 @@ test('panel and Live find the same app and open it from an empty desk', async ()
   }
 })
 
-test('a protected window in front still refuses opening, from the panel and from Live', async () => {
+test('a protected window in front does not keep another app from opening, from the panel or from Live', async () => {
   const vault = { ...ordinary, bundleId: 'com.1password.1password', appName: '1Password' }
   const panel = desktop(vault)
   const live = desktop(vault)
-  const refused = await panel.hooks.onQuickText('abre o Chrome')
+  const asked = await panel.hooks.onQuickText('abre o Chrome')
 
-  assert.ok(refused.handled && !refused.ok)
-  assert.equal(refused.error, 'quick_protected_app')
-  assert.equal(await live.live('Chrome'), 'protected_app')
-  assert.deepEqual([panel.opened, live.opened], [[], []])
+  assert.ok(asked.handled && asked.ok)
+  assert.equal(await live.live('Chrome'), 'done')
+  assert.deepEqual([panel.opened.length, live.opened.length], [1, 1])
 })
