@@ -23,68 +23,33 @@ const MAX_REREADS = 2
 
 type Mutation = Exclude<ActionIntent, { action: 'show' | 'get_browser_state' }>
 type DriverCall = {
-  tool:
-    | 'click'
-    | 'type_text'
-    | 'scroll'
-    | 'get_browser_state'
-    | 'browser_click'
-    | 'browser_type'
-    | 'browser_navigate'
+  tool: 'click' | 'type_text' | 'scroll'
   args: Record<string, unknown>
 }
 
 export function atomicDriverCall(
-  intent: Exclude<ActionIntent, { action: 'show' }>,
+  intent: Exclude<ActionIntent, { action: 'show' } | { browser: object }>,
   token: string,
-  browserRef?: string,
 ): DriverCall | null {
-  const session = intent.grant.sessionId
-
-  if (intent.browser) {
-    const { tab_id, target_id } = intent.browser
-    const base = { session, tab_id, target_id }
-
-    switch (intent.action) {
-      case 'get_browser_state':
-        return {
-          tool: intent.action,
-          args: { ...base, include_screenshot: false, snapshot_format: 'semantic_v2' },
-        }
-      case 'browser_navigate':
-        return { tool: intent.action, args: { ...base, url: intent.args.url } }
-      case 'browser_click':
-        return browserRef
-          ? { tool: intent.action, args: { ...base, ref: browserRef, input_route: 'dom_event' } }
-          : null
-      case 'browser_type':
-        return browserRef
-          ? { tool: intent.action, args: { ...base, ref: browserRef, text: intent.args.text } }
-          : null
-    }
-  } else {
-    if (!token.startsWith(intent.target.snapshotId + ':')) return null
-    const base = {
-      session,
-      pid: intent.target.appPid,
-      window_id: intent.target.windowId,
-      element_token: token,
-    }
-
-    switch (intent.action) {
-      case 'click':
-        return { tool: intent.action, args: { ...base, button: intent.args.button } }
-      case 'type_text':
-        return { tool: intent.action, args: { ...base, text: intent.args.text, literal: true } }
-      case 'scroll':
-        return {
-          tool: intent.action,
-          args: { ...base, direction: intent.args.direction, amount: intent.args.amount },
-        }
-    }
+  if (!token.startsWith(intent.target.snapshotId + ':')) return null
+  const base = {
+    session: intent.grant.sessionId,
+    pid: intent.target.appPid,
+    window_id: intent.target.windowId,
+    element_token: token,
   }
 
-  return null
+  switch (intent.action) {
+    case 'click':
+      return { tool: intent.action, args: { ...base, button: intent.args.button } }
+    case 'type_text':
+      return { tool: intent.action, args: { ...base, text: intent.args.text, literal: true } }
+    case 'scroll':
+      return {
+        tool: intent.action,
+        args: { ...base, direction: intent.args.direction, amount: intent.args.amount },
+      }
+  }
 }
 
 type Prepared = {

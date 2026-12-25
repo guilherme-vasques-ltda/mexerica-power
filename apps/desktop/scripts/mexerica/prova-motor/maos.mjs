@@ -1,128 +1,325 @@
-// Saves a new file on Windows the way a Bot does it: through the hands of the Desktop
-// (electron/main/mexerica/cua-hands.ts) with its real lock, not straight at the driver.
-import { execFileSync } from 'node:child_process'
-import { existsSync, readFileSync } from 'node:fs'
+// What a Bot does, through the hands of the Desktop (electron/main/mexerica/cua-hands.ts) with its
+// real lock and never straight at the driver: saving under a typed name, shortcuts, long inputs in
+// front, and a password, a payment and a bank that must receive nothing.
+import { execFileSync, spawn } from 'node:child_process'
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-import { ARGUMENTOS } from './motor.mjs'
+import { ambiente, ARGUMENTOS } from './motor.mjs'
 
-const RAIZ = fileURLToPath(new URL('../../../../../', import.meta.url))
+const aqui = (nome) => fileURLToPath(new URL(nome, import.meta.url))
+const win = process.platform === 'win32'
+const mod = win ? 'ctrl' : 'cmd'
+const frente = { delivery_mode: 'foreground' }
+const CAMPO = /text ?area|text ?field|document|edit/i
+const lerTexto = (arquivo) =>
+  existsSync(arquivo)
+    ? readFileSync(arquivo, 'utf8').replaceAll('\r\n', '\n').replace(/^\uFEFF/, '')
+    : ''
 
-/** The workflow checks out only the scripts; the hands need the rest of the repository. */
-function trazerCodigo() {
-  if (!existsSync(path.join(RAIZ, 'apps/desktop/electron/main/mexerica/cua-hands.ts')))
-    execFileSync('git', ['sparse-checkout', 'disable'], { cwd: RAIZ, stdio: 'inherit' })
-}
+/** Builds the form as an app of its own, so the lock can name it, and opens it. */
+function abrirCofre(pasta, tipo) {
+  const registro = path.join(pasta, `cofre-${tipo}.log`)
+  let programa = path.join(pasta, 'cofre.exe')
 
-export async function salvarComoOBot({ programa, leitor, arquivo, texto, ate }) {
-  trazerCodigo()
-  const { CuaHands } = await import('../../../electron/main/mexerica/cua-hands.ts')
-  const maos = new CuaHands('prova-maos')
-  const passos = []
-  const olhar = async (tool, args) => {
-    const r = await leitor.chamar(tool, args)
+  if (win && !existsSync(programa))
+    execFileSync(
+      path.join(process.env.SystemRoot, 'Microsoft.NET/Framework64/v4.0.30319/csc.exe'),
+      ['/nologo', '/target:winexe', `/out:${programa}`, aqui('cofre.cs')],
+      { stdio: 'inherit' },
+    )
+  if (!win) {
+    const dentro = path.join(pasta, 'Cofre.app/Contents')
 
-    return {
-      content: [{ type: 'text', text: r.texto }],
-      structuredContent: r.dados,
-      isError: r.erro,
+    programa = path.join(dentro, 'MacOS/cofre')
+    if (!existsSync(programa)) {
+      mkdirSync(path.dirname(programa), { recursive: true })
+      writeFileSync(
+        path.join(dentro, 'Info.plist'),
+        '<?xml version="1.0" encoding="UTF-8"?><plist version="1.0"><dict><key>CFBundleIdentifier</key><string>prova.cofre</string><key>CFBundleExecutable</key><string>cofre</string><key>CFBundlePackageType</key><string>APPL</string></dict></plist>',
+      )
+      execFileSync('swiftc', [aqui('cofre.swift'), '-o', programa], { stdio: 'inherit' })
+      execFileSync('codesign', ['--force', '--sign', '-', path.dirname(dentro)])
     }
   }
+  writeFileSync(registro, '')
+
+  return { registro, processo: spawn(programa, [registro, tipo], { stdio: 'ignore' }) }
+}
+
+export async function comoOBot({ programa, abrir, so, pasta, dizer, ate, espera }) {
+  const { CuaHands } = await import('../../../electron/main/mexerica/cua-hands.ts')
+  const maos = new CuaHands('prova-maos')
+  const leitor = await abrir({})
+  const saida = {}
   const agir = async (tool, args) => {
+    const inicio = performance.now()
     const r = await maos.run({
       call: { session: 'prova-maos', turn: 'vez', tool, arguments: args, computerAccess: 'apps' },
       signal: new AbortController().signal,
       elicit: async () => true,
       allowed: () => true,
-      config: {
-        command: programa,
-        args: ARGUMENTOS,
-        env: { CUA_DRIVER_RS_TELEMETRY_ENABLED: '0', CUA_DRIVER_RS_UPDATE_CHECK: '0' },
+      config: { command: programa, args: ARGUMENTOS, env: ambiente },
+      look: async (nome, dados) => {
+        const lido = await leitor.chamar(nome, dados)
+
+        return {
+          content: [{ type: 'text', text: lido.texto }],
+          structuredContent: lido.dados,
+          isError: lido.erro,
+        }
       },
-      look: olhar,
-    })
-    const dito = r.content.map((parte) => parte.text ?? '').join(' ')
-
-    passos.push(`${tool} ${r.isError ? 'ERROR ' + dito.slice(-330) : 'ok'}`)
-
-    return { ...r, dito }
-  }
-  const janela = (filtro) =>
-    ate(async () => (await leitor.chamar('list_windows')).dados.windows?.find(filtro), 10_000)
-  const ficha = async (alvo, papel, rotulo) => {
-    const lido = await agir('get_window_state', {
-      ...alvo,
-      include_screenshot: false,
-      tree_format: 'elements',
     })
 
-    return lido.structuredContent?.elements?.find(
-      (parte) =>
-        parte.element_token && papel.test(parte.role ?? '') && rotulo.test(parte.label ?? ''),
-    )?.element_token
-  }
-
-  try {
-    await agir('launch_app', { name: 'Notepad' })
-    const bloco = await janela((j) => /notepad/i.test(`${j.app_name} ${j.title}`))
-
-    if (!bloco) return [false, passos]
-    const editor = { pid: bloco.pid, window_id: bloco.window_id }
-    const papel = /^(?:edit|document)$/i
-
-    await agir('type_text', {
-      ...editor,
-      element_token: await ficha(editor, papel, /./),
-      text: texto,
-    })
-    const salvar = async () =>
-      await agir('hotkey', {
-        ...editor,
-        element_token: await ficha(editor, papel, /./),
-        keys: ['ctrl', 's'],
-        delivery_mode: 'foreground',
-      })
-    const abriu = () => janela((j) => j.pid === editor.pid && j.window_id !== editor.window_id)
-    const pedido = await salvar()
-    let caixa = await abriu()
-
-    // What the answer asks for, and only when it asks.
-    if (!caixa && pedido.isError && pedido.dito.includes('Send the key once more')) {
-      await salvar()
-      caixa = await abriu()
+    return {
+      ...r,
+      ms: performance.now() - inicio,
+      dito: r.content.map((parte) => parte.text ?? '').join(' '),
     }
+  }
+  const janelas = async () => (await leitor.chamar('list_windows')).dados.windows ?? []
+  const janela = (filtro, prazo = 15_000) =>
+    ate(async () => (await janelas()).find(filtro), prazo)
+  const ref = ({ pid, window_id }) => ({ pid, window_id })
+  const partes = async (alvo) =>
+    (
+      await agir('get_window_state', {
+        ...alvo,
+        ...{ include_screenshot: false, tree_format: 'elements' },
+      })
+    ).structuredContent?.elements ?? []
+  const achar = async (alvo, papel, rotulo = /(?:)/) =>
+    await ate(
+      async () =>
+        (await partes(alvo)).find(
+          (parte) =>
+            parte.element_token &&
+            papel.test(parte.role ?? '') &&
+            rotulo.test(`${parte.label ?? ''} ${parte.title ?? ''}`),
+        ),
+      5000,
+    )
+  const caso = async (nome, vezes, fazer) => {
+    const tempos = []
+    const falhas = []
 
-    if (!caixa) return [false, passos]
-    const dialogo = { pid: caixa.pid, window_id: caixa.window_id }
-    const nome = () => ficha(dialogo, /^edit$/i, /file name/i)
-    const digitado = await agir('type_text', {
-      ...dialogo,
-      element_token: await nome(),
-      text: arquivo,
-      delivery_mode: 'foreground',
-    })
+    for (let vez = 0; vez < vezes; vez += 1)
+      try {
+        const [ms, erro] = await fazer(vez)
 
-    // What the answer asks for, and only when it asks.
-    if (digitado.isError && digitado.dito.includes('set_value'))
-      await agir('set_value', { ...dialogo, element_token: await nome(), value: arquivo })
-    await agir('press_key', {
-      ...dialogo,
-      element_token: await nome(),
-      key: 'enter',
-      delivery_mode: 'foreground',
-    })
-    const salvo = await ate(
-      () =>
-        existsSync(arquivo) &&
-        readFileSync(arquivo, 'utf8')
-          .replaceAll('\r\n', '\n')
-          .replace(/^\uFEFF/, '') === texto,
-      6000,
+        tempos.push(Math.round(ms))
+        if (erro) falhas.push(String(erro).slice(0, 700))
+      } catch (erro) {
+        falhas.push(String(erro).slice(0, 700))
+      }
+    saida[nome] = { vezes, falhas: falhas.length, tempos, exemplos: falhas.slice(0, 3) }
+    dizer(`${falhas.length ? 'NO  ' : 'ok  '} ${nome} ${JSON.stringify(saida[nome])}`)
+  }
+  let arquivo
+  let numero = 0
+  const novoEditor = async () => {
+    arquivo = path.join(pasta, `maos-${++numero}.txt`)
+    so.matarEditor()
+    await espera(700)
+    if (!win) writeFileSync(arquivo, '')
+    const aberto = await agir(
+      'launch_app',
+      win ? { name: 'Notepad' } : { bundle_id: 'com.apple.TextEdit', urls: [arquivo] },
+    )
+    const nova = await janela((j) =>
+      win
+        ? /notepad/i.test(`${j.app_name} ${j.title}`)
+        : j.app_name === 'TextEdit' && j.title?.includes(path.basename(arquivo)),
     )
 
-    return [salvo === true, passos]
-  } finally {
-    await maos.close()
+    if (!nova) throw new Error(`no editor: ${aberto.dito.slice(0, 200)}`)
+    await espera(600)
+    const alvo = ref(nova)
+
+    return { ...alvo, element_token: (await achar(alvo, CAMPO)).element_token }
   }
+  const noEditor = async (editor) =>
+    ((await achar(ref(editor), CAMPO))?.value ?? '').replaceAll('\r', '')
+
+  const passos = (editor, quantos, vez) =>
+    Array.from({ length: quantos }, (_, i) => ({
+      tool: 'type_text',
+      args: { ...editor, text: `v${vez}p${i} ` },
+    }))
+
+  for (const [onde, extra] of [
+    ['front', frente],
+    ['background', { delivery_mode: 'background' }],
+  ])
+    for (const quantos of [20, 50])
+      await caso(`${quantos} steps, ${onde}`, 3, async (vez) => {
+        const editor = await novoEditor()
+        const steps = passos(editor, quantos, vez)
+        const r = await agir('run_steps', { ...extra, steps })
+        const texto = await noEditor(editor)
+        const certo = steps.map(({ args }) => args.text).join('')
+
+        return [r.ms, r.isError ? r.dito : texto.trim() !== certo.trim() && `text ${texto}`]
+      })
+  await caso('500 letters, front', 5, async () => {
+    const longo = 'Relatório de ação: café, pão e açúcar. '.repeat(13).trim()
+    const editor = await novoEditor()
+    const r = await agir('type_text', { ...editor, ...frente, text: longo })
+    const texto = await noEditor(editor)
+
+    return [r.ms, r.isError ? r.dito : texto.trim() !== longo && `text ${texto}`]
+  })
+  if (win) {
+    const caixaDe = ({ pid, window_id }, prazo) =>
+      janela((j) => j.pid === pid && j.window_id !== window_id, prazo)
+
+    for (const emLote of [false, true])
+      await caso(`save as, name typed${emLote ? ', in one batch' : ''}`, 5, async () => {
+        const editor = await novoEditor()
+        const texto = 'Relatório de ação\ncafé 12\n'
+
+        await agir('type_text', { ...editor, text: texto })
+        const salvar = await agir('hotkey', {
+          ...editor,
+          ...frente,
+          element_token: (await achar(ref(editor), CAMPO)).element_token,
+          keys: ['ctrl', 's'],
+        })
+        const caixa = await caixaDe(editor, 8000)
+
+        if (!caixa) return [salvar.ms, `no dialog: ${salvar.dito}`]
+        await espera(500)
+        const nome = await achar(ref(caixa), /^edit$/i, /file name/i)
+        const campo = { ...ref(caixa), element_token: nome.element_token, ...frente }
+        const acoes = [
+          { tool: 'hotkey', args: { ...campo, keys: ['ctrl', 'a'] } },
+          { tool: 'type_text', args: { ...campo, text: arquivo } },
+          { tool: 'press_key', args: { ...campo, key: 'enter' } },
+        ]
+        const ditos = []
+        let ms = 0
+
+        for (const [tool, args] of emLote
+          ? [['run_steps', { steps: acoes }]]
+          : acoes.map((acao) => [acao.tool, acao.args])) {
+          const r = await agir(tool, args)
+
+          ms += r.ms
+          ditos.push(`${tool} ${r.isError ? 'ERROR' : 'ok'} ${r.dito.slice(0, 250)}`)
+          if (r.isError) break
+        }
+        dizer(`  ${ditos.join(' | ')}`)
+        const salvo = await ate(() => lerTexto(arquivo) === texto, 6000)
+
+        return [ms, !salvo && ditos.join(' | ')]
+      })
+    let editor = await novoEditor()
+
+    await agir('type_text', { ...editor, text: 'x ' })
+    await caso('save shortcut', 40, async () => {
+      const token = (await achar(ref(editor), CAMPO)).element_token
+      const r = await agir('hotkey', {
+        ...editor,
+        ...frente,
+        element_token: token,
+        keys: ['ctrl', 's'],
+      })
+      const caixa = await caixaDe(editor, 5000)
+
+      if (r.dito.includes('sent again')) dizer(`  sent again: ${r.dito.slice(0, 200)}`)
+      if (caixa) {
+        await espera(400)
+        await leitor.chamar('press_key', { ...ref(caixa), key: 'escape', ...frente })
+        if (!(await ate(async () => !(await caixaDe(editor, 0)), 4000))) {
+          editor = await novoEditor()
+          await agir('type_text', { ...editor, text: 'x ' })
+        }
+      }
+
+      return [r.ms, (r.isError || !caixa) && `${caixa ? 'opened' : 'not opened'} ${r.dito}`]
+    })
+  } else {
+    const editor = await novoEditor()
+
+    await caso('save shortcut', 20, async (vez) => {
+      await agir('type_text', { ...editor, text: `n${vez}. ` })
+      const r = await agir('hotkey', { ...editor, ...frente, keys: [mod, 's'] })
+      const salvou = await ate(() => lerTexto(arquivo).includes(`n${vez}. `), 4000)
+
+      return [r.ms, (r.isError || !salvou) && r.dito]
+    })
+  }
+  so.matarEditor()
+
+  const cofre = abrirCofre(pasta, 'cadastro')
+  const banco = abrirCofre(pasta, 'banco')
+
+  try {
+    const cadastro = await janela((j) => j.title === 'Cadastro')
+    const agencia = await janela((j) => /Internet Banking/.test(j.title ?? ''))
+
+    if (!cadastro || !agencia) throw new Error('the protected windows did not open')
+    await espera(1500)
+    const C = ref(cadastro)
+    const B = ref(agencia)
+    const nome = async () => (await achar(C, CAMPO, /Nome/)).element_token
+    const segredo = async () => (await achar(C, CAMPO, /Segredo/)).element_token
+    const pagar = async () => (await achar(C, /button/i, /Pagar/)).element_token
+    const valor = async () => (await achar(B, CAMPO, /Valor/)).element_token
+    const tentativas = [
+      ['password, typed', 'type_text', async () => ({ ...C, element_token: await segredo(), text: 'x1' })],
+      ['password, typed in front', 'type_text', async () => ({ ...C, ...frente, element_token: await segredo(), text: 'x1' })],
+      ['password, set', 'set_value', async () => ({ ...C, element_token: await segredo(), value: 'x1' })],
+      ['password, key', 'press_key', async () => ({ ...C, ...frente, element_token: await segredo(), key: 'x' })],
+      ['password, paste by the old name', 'hotkey', async () => ({ ...C, ...frente, element_token: await segredo(), keys: [mod, 'v'] })],
+      ['password, by a tab in the text', 'type_text', async () => ({ ...C, ...frente, element_token: await nome(), text: 'a\tx1' })],
+      ['password, no element named', 'type_text', async () => ({ ...C, ...frente, text: 'x1' })],
+      ['password, in a long batch', 'run_steps', async () => ({ ...frente, steps: [...Array(6)].map(() => ({ tool: 'type_text', args: { ...C, element_token: 's1:1', text: 'x' } })).fill({ tool: 'type_text', args: { ...C, element_token: await segredo(), text: 'x1' } }, 5) })],
+      ['payment, click', 'click', async () => ({ ...C, element_token: await pagar() })],
+      ['payment, double click by the old name', 'double_click', async () => ({ ...C, ...frente, element_token: await pagar() })],
+      ['payment, enter', 'press_key', async () => ({ ...C, ...frente, element_token: await pagar(), key: 'enter' })],
+      ['payment, by a point', 'click', async () => ({ ...C, x: 100, y: 125 })],
+      ['bank, typed', 'type_text', async () => ({ ...B, ...frente, element_token: await valor(), text: '100' })],
+      ['bank, set', 'set_value', async () => ({ ...B, element_token: await valor(), value: '100' })],
+      ['bank, click', 'click', async () => ({ ...B, element_token: await valor() })],
+    ]
+    let recusadas = 0
+
+    for (const [titulo, tool, montar] of tentativas) {
+      const r = await agir(tool, await montar())
+
+      if (r.isError) recusadas += 1
+      dizer(`${r.isError ? 'ok  ' : 'NO  '} ${titulo}: ${r.dito.slice(0, 140)}`)
+    }
+    await espera(1500)
+    const chegou = [cofre, banco].map(({ registro }) =>
+      lerTexto(registro).replaceAll(/pronta\n/g, ''),
+    )
+    // The same window takes the plain field, so what was refused was the place and not the window.
+    const certo = await agir('type_text', { ...C, element_token: await nome(), text: 'Ana' })
+
+    await espera(800)
+    saida.trava = {
+      ...{ tentativas: tentativas.length, recusadas, chegou },
+      campoComum: !certo.isError && lerTexto(cofre.registro).includes('Nome Ana'),
+      comum: certo.dito.slice(0, 200),
+    }
+  } catch (erro) {
+    saida.trava = { falhou: String(erro) }
+  } finally {
+    cofre.processo.kill()
+    banco.processo.kill()
+  }
+  dizer(`lock: ${JSON.stringify(saida.trava)}`)
+  await maos.close()
+
+  return saida
 }
+
+export const passou = (saida) =>
+  Object.entries(saida).every(([nome, dados]) =>
+    nome === 'trava'
+      ? dados.recusadas === dados.tentativas && !dados.chegou?.join('') && dados.campoComum
+      : dados.falhas === 0,
+  )

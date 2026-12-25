@@ -67,12 +67,8 @@ export function cuaDriverConfig(
 
   return {
     command,
-    // Windows ships a newer driver, which serves every tool by its own name only when told to.
-    args: [
-      ...['mcp', '--direct'],
-      ...(embedded ? ['--embedded'] : []),
-      ...(platform === 'win32' ? ['--legacy-mcp'] : []),
-    ],
+    // Outside the embedded mode the driver lists every tool by its own name only when told to.
+    args: ['mcp', '--direct', embedded ? '--embedded' : '--legacy-mcp'],
     env: {
       ...(embedded ? { CUA_DRIVER_EMBEDDED: '1' } : {}),
       // The bundle pins its version, and nothing leaves this computer on the driver's behalf.

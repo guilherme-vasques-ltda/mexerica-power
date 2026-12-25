@@ -4,8 +4,8 @@ import { spawn } from 'node:child_process'
 import { createInterface } from 'node:readline'
 
 const PROTOCOL = '2025-06-18'
-/** As the Desktop starts it: the Windows driver lists every tool by name only when told to. */
-const ARGS = ['mcp', '--direct', ...(process.platform === 'win32' ? ['--legacy-mcp'] : [])]
+/** Outside the embedded mode the driver lists every tool by its own name only when told to. */
+const ARGS = ['mcp', '--direct', '--legacy-mcp']
 
 /** The driver is gone: it exited, crashed or closed its output. */
 export class DriverCrash extends Error {}

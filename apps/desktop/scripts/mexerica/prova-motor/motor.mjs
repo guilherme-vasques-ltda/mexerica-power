@@ -6,13 +6,39 @@ import { createInterface } from 'node:readline'
 import { fileURLToPath } from 'node:url'
 
 export const SESSAO = 'prova'
-/** As the Desktop starts it on each system. */
-export const ARGUMENTOS = [
-  ...['mcp', '--direct'],
-  ...(process.platform === 'darwin' ? ['--embedded'] : []),
-  ...(process.platform === 'win32' ? ['--legacy-mcp'] : []),
-]
 const PREPARE = fileURLToPath(new URL('../../../local-runtime/prepare.mjs', import.meta.url))
+/** As the Desktop starts it: on a Mac, embedded, so macOS answers for the process that spawned it. */
+const embutido = process.platform === 'darwin'
+export const ARGUMENTOS = ['mcp', '--direct', embutido ? '--embedded' : '--legacy-mcp']
+export const ambiente = {
+  ...(embutido ? { CUA_DRIVER_EMBEDDED: '1' } : {}),
+  CUA_DRIVER_RS_TELEMETRY_ENABLED: '0',
+  CUA_DRIVER_RS_UPDATE_CHECK: '0',
+}
+
+/** The shortcut in the driver's words: a key with its modifiers. */
+function traduzir(name, args) {
+  if (name === 'hotkey') {
+    const { keys, ...resto } = args
+
+    return ['press_key', { ...resto, key: keys.at(-1), modifiers: keys.slice(0, -1) }]
+  }
+  if (name === 'run_steps' && Array.isArray(args.steps))
+    return [
+      name,
+      {
+        ...args,
+        steps: args.steps.map((passo) => {
+          if (!passo.tool) return passo
+          const [tool, traduzidos] = traduzir(passo.tool, passo.args)
+
+          return { tool, args: traduzidos }
+        }),
+      },
+    ]
+
+  return [name, args]
+}
 
 /** Downloads the driver prepare.mjs pins for this system, with the same digest check. */
 export function baixarMotor(destino) {
@@ -21,9 +47,8 @@ export function baixarMotor(destino) {
     ? `windows-${process.arch === 'arm64' ? 'arm64' : 'x86_64'}`
     : 'darwin-universal'
   const fonte = readFileSync(PREPARE, 'utf8')
-  const [, versao, digest] =
-    new RegExp(`'${sabor}': \\{\\s*version: '([^']+)'[^}]*sha256: '([0-9a-f]{64})'`).exec(fonte) ??
-    []
+  const versao = /const CUA_DRIVER = \{\s*version: '([^']+)'/.exec(fonte)?.[1]
+  const digest = new RegExp(`'${sabor}': \\{[^}]*sha256: '([0-9a-f]{64})'`).exec(fonte)?.[1]
 
   if (!versao || !digest) throw new Error(`no pinned driver for ${sabor}`)
   const nome = `cua-driver-rs-${versao}-${sabor}`
@@ -51,24 +76,15 @@ export function baixarMotor(destino) {
   return programa
 }
 
-const ENTRADA = [
-  ...['click', 'double_click', 'right_click', 'type_text', 'press_key'],
-  ...['hotkey', 'scroll', 'drag'],
-]
+const ENTRADA = ['click', 'type_text', 'press_key', 'scroll', 'drag']
 const LIVRES = [
   ...['start_session', 'end_session', 'launch_app', 'list_windows', 'get_window_state'],
-  ...['set_value', 'run_steps', 'run_script', 'verify_state', 'zoom', 'invoke_menu'],
+  ...['set_value', 'run_steps', 'run_script', 'verify_state', 'invoke_menu'],
   ...['clipboard_read', 'clipboard_write'],
 ]
 export const NAVEGADOR = [
   ...['start_session', 'end_session', 'list_windows', 'browser_prepare', 'get_browser_state'],
-  // The Windows driver has no page tools, and the Desktop reaches no page through it there.
-  ...(process.platform === 'win32'
-    ? []
-    : [
-        ...['browser_navigate', 'browser_click', 'browser_type', 'browser_select'],
-        ...['browser_pointer', 'browser_dialog', 'browser_download'],
-      ]),
+  'browser_cdp',
 ]
 const lista = (itens, recuo) => itens.map((item) => `${recuo}- ${item}\n`).join('')
 
@@ -147,15 +163,10 @@ export class Motor {
     this.chamadas = 0
     this.ms = 0
     this.erros = ''
-    // As the Desktop starts it: on a Mac, embedded, so macOS answers for the process that spawned it.
-    const embutido = process.platform === 'darwin'
-
     this.processo = spawn(programa, ARGUMENTOS, {
       env: {
         ...process.env,
-        ...(embutido ? { CUA_DRIVER_EMBEDDED: '1' } : {}),
-        CUA_DRIVER_RS_TELEMETRY_ENABLED: '0',
-        CUA_DRIVER_RS_UPDATE_CHECK: '0',
+        ...ambiente,
         ...env,
       },
       stdio: ['pipe', 'pipe', 'pipe'],
@@ -204,7 +215,8 @@ export class Motor {
     })
   }
 
-  async chamar(name, args = {}) {
+  async chamar(nome, argumentos = {}) {
+    const [name, args] = traduzir(nome, argumentos)
     const inicio = performance.now()
     const resposta = await this.pedir('tools/call', {
       name,

@@ -696,7 +696,7 @@ test('Desktop runs the Cua Driver embedded in its own grants; the CLI does not',
 
   assert.deepEqual(desktop?.args, ['mcp', '--direct', '--embedded'])
   assert.equal(desktop?.env.CUA_DRIVER_EMBEDDED, '1')
-  assert.deepEqual(cli?.args, ['mcp', '--direct'])
+  assert.deepEqual(cli?.args, ['mcp', '--direct', '--legacy-mcp'])
   assert.equal(cli?.env.CUA_DRIVER_EMBEDDED, undefined)
   assert.equal(cli?.env.CUA_DRIVER_RS_TELEMETRY_ENABLED, '0')
 })

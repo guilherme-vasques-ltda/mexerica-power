@@ -376,6 +376,27 @@ test('typing cut by something that opened says how to go on, and no other failur
   assert.doesNotMatch(said(await act('window closed', 'type_text', { text: 'a' })), /set_value/)
 })
 
+test('after typing that stopped midway, no key or click runs in that app before a read', async () => {
+  const { run, started, hands } = setup(true, { fails: 'the driver stopped' })
+  const target = { ...EDITOR, element_token: 's1:1' }
+
+  await run('get_window_state', EDITOR)
+  await run('type_text', { ...target, text: 'relat', delivery_mode: 'foreground' })
+  const calls = () => started[0]?.calls.length
+  const before = calls()
+
+  for (const [tool, args] of [
+    ['press_key', { ...target, key: 'enter' }],
+    ['click', target],
+    ['run_steps', { steps: [{ tool: 'press_key', args: { ...target, key: 'enter' } }] }],
+  ] as const)
+    assert.match(said(await run(tool, args)), /stopped midway/)
+  assert.equal(calls(), before)
+  await run('get_window_state', EDITOR)
+  assert.doesNotMatch(said(await run('press_key', { ...target, key: 'enter' })), /midway/)
+  await hands.close()
+})
+
 test('a key refused while the focus moved is sent once, and the answer asks for a look first', async () => {
   const moved = 'input interrupted: focus moved away from the guarded window'
   const { run, started } = setup(true, { fails: moved })

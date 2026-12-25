@@ -64,11 +64,16 @@ for pointer actions; anything else is refused before the driver runs. Password, 
 and payment fields, terminals and system settings take no input, and a browser window
 takes only tab shortcuts and scrolling (`mexerica/cua-destination.ts`).
 
-A keyboard shortcut on Windows is a `press_key` with `modifiers`, not a
-`hotkey`: `hotkey` wants the shortcut's UIA `AcceleratorKey` and otherwise posts
-`WM_KEYDOWN`/`WM_KEYUP`, which a modern XAML app — Notepad and the other inbox
-apps — publishes none of and ignores, while `press_key` goes through
-`SendInput`, which they read.
+The driver (0.86.0) has no `hotkey`, `double_click` or `right_click`: a shortcut is a
+`press_key` with `modifiers`, and the other two are a `click` with `count` or `button`.
+The old names are still accepted from a model and translated before they are judged
+(`mexerica/cua-lock.ts`).
+
+The driver lends the front window for two seconds at most, so on a Mac a long batch or
+text goes in parts, with the destination judged again before each. On Windows it stops
+typing when a list of suggestions opens; the field is then set whole and checked, and when
+that is not certain nothing is pressed in that app until its window is read again
+(`mexerica/cua-delivery.ts`).
 
 The workspace's own browser tabs need no Computer Use: the `local_browser`
 tool lists them, opens and navigates pages, runs JavaScript in a page and takes
