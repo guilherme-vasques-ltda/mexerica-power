@@ -70,7 +70,7 @@ void app.whenReady().then(async () => {
   }
   const pedir = () => { void runtime.submit({ requestId: 'r' + ++n, grant: runtime.controller.grant(), browser: null, action: 'click', args: { button: 'left' },
     target: { appName: 'Calculator', redactedWindowTitle: null, displayId: 'display', windowId: 1, appPid: 123, scale: 2, bounds, snapshotId: 'ax' + n, semantic: { role: 'AXButton', redactedLabel: 'Enviar', hierarchy: [], relativeBounds: bounds } } }, 'turn').then((r: any) => eventos.push('acao:' + r.status + (r.error ? '/' + r.error : ''))) }
-  async function abrir(guarda = 'guarda') {
+  async function abrir(guarda = 'guarda-ver') {
     if (hud) hud.win.destroy(); runtime?.dispose(); await wait(200)
     feitas = 0; respostas = []; eventos = []
     runtime = createSkybergaRuntime({ enabled: () => true, connected: () => true, grantAllowed: () => true, surface: () => surface, browserAllowed: () => false, hadSurfaceRead: () => false, consumeExecApproval: () => false,
@@ -109,7 +109,7 @@ void app.whenReady().then(async () => {
     const simula = async (modo: string) => { const b = await botao('Aprovar'); if (!b) return; await new Promise<void>((r) => execFile(path.join(BIN, 'mao'), [modo, String(b.x), String(b.y), String(process.pid)], { timeout: 15000 }, (e, o, s) => { if (e || o || s) say('  ' + modo + ': ' + String(o || s || e).trim().slice(0, 200)); r() })); await wait(900) }
     const M = 'mouse como o da pessoa'
 
-    for (const g of ['guarda-ver', 'guarda-ver', 'guarda-ver', 'guarda-ver', 'guarda-ver']) { await abrir(g); say('VER hud=' + JSON.stringify(hud.win.getBounds()) + ' botao=' + JSON.stringify(await botao('Aprovar'))); await clica('Aprovar'); say('VER ' + await resumo()) }
+    for (const g of Array(60).fill('guarda-ver')) { await abrir(g); say('VER hud=' + JSON.stringify(hud.win.getBounds()) + ' botao=' + JSON.stringify(await botao('Aprovar'))); await clica('Aprovar'); say('VER ' + await resumo()) }
     for (let i = 1; i <= 5; i++) { await abrir(); await clica('Aprovar'); check(`1.${i} ${M}, sem atalho, aprova`, feitas === 1 && respostas.join() === 'approve aceito', await resumo()) }
     await abrir(); await clica('Recusar'); check(`1.6 ${M}, Recusar`, feitas === 0 && respostas.join() === 'deny aceito', await resumo())
 
