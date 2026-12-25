@@ -6,12 +6,15 @@ import { useEffect, useRef, useState } from 'react'
 
 import { TOPIC_MODEL_UNAVAILABLE } from '../../../shared/mexerica/bot-topics'
 import { parseAtlasError } from '../../api/errors'
+import { sideSendFailure } from '../../components/agent/panel/agentEvents'
 import { composerDraftKey, saveComposerDraft } from '../../components/agent/panel/composerDrafts'
 import { getAgentLocale } from '../../components/agent/panel/textUtils'
 import { useAgentSessions } from '../../components/sidebar/agentSessions'
 import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n'
 import { announce } from '../a11y/announce'
+import { interruptionText } from '../turn-failure/interruption'
+import { failureText } from '../turn-failure/reason'
 
 import { resolveSidechatModel, sidechatTask } from './sidechat'
 import { StartTopicDialog } from './StartTopicDialog'
@@ -24,13 +27,47 @@ import type { ModelAsk } from './StartTopicDialog'
 
 const ignore = () => {}
 
-/** How long the first frame of the task may take before the topic is opened without it. */
-export const SIDECHAT_FIRST_FRAME_MS = 30_000
+type TaskEvent = Record<string, unknown> & {
+  type?: string
+  data?: { type?: string; phase?: string }
+}
+
+/** A run opens with these before the server has checked the model or stored anything. */
+const opensRun = ({ type, data }: TaskEvent) =>
+  type === 'sse' &&
+  (data?.type === 'atlas-turn-start' ||
+    (data?.type === 'phase' && data.phase === 'request-accepted'))
+
+// Events that end the send without the server holding the task.
+const NOT_SENT = new Set([
+  'aborted',
+  'agent-setup-required',
+  'chat-unconfirmed',
+  'computer-wait-offer',
+  'end',
+  'error',
+  'runtime-not-ready',
+  'topic-send-refused',
+])
+
+/** The task did not go, for a reason already in the person's words. */
+class TaskNotSent extends Error {}
+
+/** Why the task did not go. These two events carry the server's own English, never shown as is. */
+function notSentReason(event: TaskEvent): string {
+  if (event.type === 'agent-setup-required') return failureText('auth')
+  if (event.type === 'error')
+    return (
+      interruptionText(String(event.error).split('\ncontext=')[0]) ?? t('Your message was not sent')
+    )
+
+  return sideSendFailure(event)
+}
 
 /**
  * Sends the task as the topic's first message, with no model of its own: the topic's stays.
- * `started` once a frame says the turn began; `unconfirmed` when none came in time, so the listener
- * never stays open and the person can see in the topic whether it went.
+ * `started` once the turn is past the server's model check, `unconfirmed` when it waits on
+ * the server without having started. Rejects otherwise, so the text stays with the person.
  */
 export function sendTopicTask(
   teamId: string,
@@ -40,21 +77,16 @@ export function sendTopicTask(
   const streamId = crypto.randomUUID()
 
   return new Promise((resolve, reject) => {
-    const finish = (settle: () => void) => {
-      clearTimeout(timer)
-      stop()
-      settle()
-    }
-    // The first frame says whether the turn started; the rest is the topic's to stream.
+    // Every stream ends with an `end` event, so the listener never stays open.
     const stop = window.api.onAgentEvent(({ streamId: id, event }) => {
-      if (id !== streamId) return
+      const received = event as TaskEvent
 
-      const { type, error } = event as { type?: string; error?: unknown }
-
-      finish(() => (type === 'error' ? reject(new Error(String(error))) : resolve('started')))
+      // `reset-partial`: the app is trying the same send again.
+      if (id !== streamId || opensRun(received) || received.type === 'reset-partial') return
+      stop()
+      if (NOT_SENT.has(received.type ?? '')) reject(new TaskNotSent(notSentReason(received)))
+      else resolve(received.type === 'queued' ? 'unconfirmed' : 'started')
     })
-
-    const timer = setTimeout(() => finish(() => resolve('unconfirmed')), SIDECHAT_FIRST_FRAME_MS)
 
     window.api
       .agentStart({
@@ -66,9 +98,10 @@ export function sendTopicTask(
           { id: crypto.randomUUID(), role: 'user', parts: [{ type: 'text', text: task }] },
         ],
       })
-      .catch((error: unknown) =>
-        finish(() => reject(error instanceof Error ? error : new Error(String(error)))),
-      )
+      .catch((error: unknown) => {
+        stop()
+        reject(error instanceof Error ? error : new Error(String(error)))
+      })
   })
 }
 
@@ -152,7 +185,9 @@ export function useSidechat({
       sent = await sendTopicTask(teamId, made.sessionId, task)
     } catch (error) {
       // The topic is there, empty, in the strip: the task stays with the person, not the Bot.
-      toast.apiError(t('Could not send the task to the topic'), error)
+      toast.apiError(t('Could not send the task to the topic'), error, {
+        fallback: error instanceof TaskNotSent ? error.message : t('Your message was not sent'),
+      })
 
       return 'failed'
     } finally {

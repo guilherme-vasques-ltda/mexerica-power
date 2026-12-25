@@ -6,6 +6,7 @@ import { createAxResolver } from './ax-resolver.ts'
 import type { AxSnapshot } from './ax-resolver.ts'
 import { createDecisionClient, createStageTelemetry, standsIn } from './decision-client.ts'
 import { createDriverWindowObserver, decodeDriverAx } from './driver-window.ts'
+import { placeOf, stillThere } from './window-view.ts'
 
 const grant = {
   deviceId: 'desk',
@@ -788,6 +789,28 @@ test('C.1 decoder requires a trusted surface and rejects an identity change insi
   metadata.surfaceIdentity = 'trusted-window'
   assert.equal((await observer(intent, signal()))?.surfaceIdentity, 'trusted-window')
   assert.equal(await observer(intent, signal()), null)
+})
+
+test('an identical title at a different origin is not the same reading or dispatch', async () => {
+  const target = { appPid: 31, windowId: 12 }
+  const site = 'https://lab.test'
+  const metadata = { ...snapshot, site }
+  const current = { windowId: snapshot.window_id, windowTitle: snapshot.windowTitle, pages: [site] }
+  const elsewhere = { ...snapshot, site: 'https://other.test' }
+  const observer = createDriverWindowObserver(
+    async () => {
+      metadata.site = elsewhere.site
+
+      return { pid: 31, window_id: 12, snapshot_id: 'fresh', elements: [], total_element_count: 0 }
+    },
+    () => metadata,
+  )
+
+  assert.equal(stillThere(metadata, current), true)
+  assert.equal(stillThere(metadata, { ...current, pages: [] }), false)
+  assert.equal(stillThere(elsewhere, current), false)
+  assert.notEqual(placeOf(metadata), placeOf(elsewhere))
+  assert.equal(await observer({ target, grant }, signal()), null)
 })
 
 test('C.1 deeper overlapping elements in independent AX branches cause pointing to abstain', () => {
