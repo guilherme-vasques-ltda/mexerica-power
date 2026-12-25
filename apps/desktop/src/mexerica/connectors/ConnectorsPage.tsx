@@ -1,5 +1,14 @@
 import { Plug } from 'lucide-react'
-import { Suspense, lazy, useCallback, useContext, useLayoutEffect, useRef, useState } from 'react'
+import {
+  Suspense,
+  lazy,
+  useCallback,
+  useContext,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react'
 
 import { useWorkspaceTab } from '../../hooks/useWorkspaceTab'
 import { t } from '../../i18n'
@@ -7,6 +16,7 @@ import { ConnectorHeaderContext } from '../../views/cloud/connector-header'
 import { PageCrumbs } from '../shell/PageCrumbs'
 import '../plugins/plugins.css'
 
+import { offerBackStep } from './back-step'
 import { ConnectorsPageFrame, ConnectorsPageHost } from './host'
 import { connectorsPageChange } from './page-state'
 
@@ -47,10 +57,20 @@ export function ConnectorsPage() {
     [current, tabId, updateTab],
   )
 
+  const pane = host?.ws.workspaceStore
+  // A saved connection's own page is a step of the tab's history; Back leaves that one first.
+  const pageBack =
+    tab?.active === 'team.integrations' && !tab.connectorDetail
+      ? (header?.parent?.back ?? header?.back)
+      : undefined
+
+  useEffect(() => (pane && pageBack ? offerBackStep(pane, pageBack) : undefined), [pane, pageBack])
+
   if (!host || !tab) return null
   const shown: ConnectorsDialogState = {
     detail: tab.connectorDetail ?? null,
-    addIntegrationOpen: tab.addIntegrationOpen ?? false,
+    // The page is the list to add from; an old link to the add window lands on it.
+    addIntegrationOpen: false,
   }
   const { detail } = shown
   const subpage = detail ? detail.name : header?.back ? header.title : null

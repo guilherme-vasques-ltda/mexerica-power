@@ -32,6 +32,7 @@ import { personsOwnTurn } from '@/mexerica/turn-human'
 import { inTurnLanguage } from '@/mexerica/transfer-conversation'
 import { withStopPoints } from '@/mexerica/stop-points/prompt'
 import { withUnattendedRun } from '@/mexerica/agent-prompt/unattended'
+import { withPackageCommand } from '@/mexerica/bot-packages/context'
 import { beginCompactionTurn } from '@/mexerica/auto-compaction/active-turn'
 import { coordinationOnlyFor } from '@/mexerica/berga/full-access'
 import { loadBergaContinuity } from '@/mexerica/berga/history'
@@ -514,7 +515,7 @@ export async function preparePreviewTurn(
       agentRuntime: args.endpoint.provider ?? 'claude-code', // holds Antigravity to the tool budget
     },
     message: forModel(lead()),
-    text: forModel(text),
+    text: forModel(args.resume ? text : await withPackageCommand(text, { sessionId, teamId })),
     freshSessionMessage: (uncertain?: boolean) =>
       forModel(
         lead(

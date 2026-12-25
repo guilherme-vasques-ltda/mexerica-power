@@ -8,6 +8,7 @@
 import { waitPastSessionCutoffs } from '@/lib/internal-token/revocation'
 import { selectedConversationMcpServers } from '@/lib/mcp/session-servers'
 import { logEvent } from '@/lib/observability'
+import { packageBlock } from '@/mexerica/bot-packages/context'
 import { botPacksForTurn } from '@/mexerica/bot-packs/context'
 import { nextPromptRuntimeEnv } from '@/mexerica/next-prompt/store'
 
@@ -218,6 +219,9 @@ export async function previewSessionAccess(
     begin: options?.includeCustomMcp !== false,
     guest: userId !== conversationOwnerUserId,
   })
+  // Mexerica (MEP-1935): the skills and commands of the package the Bot came from.
+  const ownPackage = await packageBlock({ sessionId: conversationId, teamId })
+  const packCatalog = [packs?.catalogBlock, ownPackage].filter(Boolean).join('\n\n')
   const selected = await listSelectedCredentials(
     {
       userId,
@@ -297,7 +301,7 @@ export async function previewSessionAccess(
       ...official,
     ],
     notices: custom.notices,
-    ...(packs?.catalogBlock ? { packCatalog: packs.catalogBlock } : {}),
+    ...(packCatalog ? { packCatalog } : {}),
     runtimeEnv: {
       CLAUDE_CODE_DISABLE_AUTO_MEMORY: '1', // Nuphos memory replaces Claude Code's own
       ...connectorEnv(selected.map((entry) => entry.provider)),
