@@ -14,6 +14,8 @@ import UIKit
 @objc(MexericaCarPlayScene)
 final class MexericaCarPlayScene: NSObject, CPTemplateApplicationSceneDelegate, CPInterfaceControllerDelegate, CPTabBarTemplateDelegate {
     private var interface: CPInterfaceController?
+    private weak var scene: CPTemplateApplicationScene?
+    private let card = CarPlayCallCard()
     private lazy var bots = Self.tab(CarPlayWords.botsSection, "bubble.left.and.bubble.right.fill")
     private lazy var waiting = Self.tab(CarPlayWords.forYou, "bell.fill")
     private lazy var jobs = Self.tab(CarPlayWords.jobs, "hammer.fill")
@@ -28,6 +30,7 @@ final class MexericaCarPlayScene: NSObject, CPTemplateApplicationSceneDelegate, 
     /// false while the person is on the tabs with the voice screen away.
     private var wantsVoice = true
     private var settling: Task<Void, Never>?
+    private var leaving: Task<Void, Never>?
     /// The state on the voice screen, so one already there is not shown again.
     private var screen: CarPlayScreen?
     /// Whether what waits opens inside the call under way.
@@ -43,6 +46,7 @@ final class MexericaCarPlayScene: NSObject, CPTemplateApplicationSceneDelegate, 
     func templateApplicationScene(_ templateApplicationScene: CPTemplateApplicationScene,
                                   didConnect interfaceController: CPInterfaceController) {
         interface = interfaceController
+        scene = templateApplicationScene
         interfaceController.delegate = self
         tabs.delegate = self
         interfaceController.setRootTemplate(tabs, animated: false, completion: nil)
@@ -56,9 +60,15 @@ final class MexericaCarPlayScene: NSObject, CPTemplateApplicationSceneDelegate, 
         interface = nil
     }
 
+    /// Back from another app in the car, by the call's card too: at the call.
+    func sceneWillEnterForeground(_ scene: UIScene) {
+        Task { await comeBack() }
+    }
+
     /// The lists are read again each time the person comes back to them, never on a timer while driving.
     func templateDidAppear(_ aTemplate: CPTemplate, animated: Bool) {
         if [tabs, bots, waiting, jobs].contains(where: { $0 === aTemplate }), talking == nil || stale { Task { await reload() } }
+        if let voice, aTemplate === voice { leaving?.cancel() }
         // A voice screen the system had put away is back.
         if talking != nil, voice == nil, let back = aTemplate as? CPVoiceControlTemplate {
             voice = back
@@ -74,10 +84,17 @@ final class MexericaCarPlayScene: NSObject, CPTemplateApplicationSceneDelegate, 
     private var stale: Bool { Date.now.timeIntervalSince(readAt) > 10 }
 
     /// The voice screen went away on its own: the call goes on without the microphone, and the tabs say so.
+    /// Another app opened in the car is not that: the screen is still up in this one, and the call goes on whole.
     func templateDidDisappear(_ aTemplate: CPTemplate, animated: Bool) {
         guard let voice, aTemplate === voice else { return }
-        self.voice = nil
-        away()
+        leaving?.cancel()
+        leaving = Task {
+            // The scene says that it left only after its screen did.
+            try? await Task.sleep(for: .milliseconds(500))
+            guard !Task.isCancelled, self.voice === voice, scene?.activationState == .foregroundActive else { return }
+            self.voice = nil
+            away()
+        }
     }
 
     // MARK: The tabs
@@ -127,7 +144,18 @@ final class MexericaCarPlayScene: NSObject, CPTemplateApplicationSceneDelegate, 
         draw()
     }
 
+    /// The card on the car's Dashboard: who, for how long and how many things wait.
+    private func tell() {
+        guard let talking else { return }
+        let live = switch screen {
+        case nil, .voice(.connecting), .ask(.connecting): false
+        default: true
+        }
+        card.show(talking.title, live: live, waiting: board.waitingCount)
+    }
+
     private func draw() {
+        tell()
         bots.emptyViewTitleVariants = [noBots ?? String(localized: "No Bots yet")]
         waiting.emptyViewTitleVariants = [missing ?? CarPlayWords.nothingWaits]
         jobs.emptyViewTitleVariants = [missing ?? CarPlayWords.nothingRuns]
@@ -392,6 +420,7 @@ final class MexericaCarPlayScene: NSObject, CPTemplateApplicationSceneDelegate, 
     private func changed(_ screen: CarPlayScreen, _ failure: CarPlayFailure?) {
         guard talking != nil, screen != self.screen else { return }
         self.screen = screen
+        tell()
         // A screen that reads requests has no state for the end: it only closes.
         guard screen != .over else {
             Task {
@@ -445,6 +474,8 @@ final class MexericaCarPlayScene: NSObject, CPTemplateApplicationSceneDelegate, 
         call?.end(exit)
         call = nil
         talking = nil
+        leaving?.cancel()
+        card.end()
         asked = nil
         screen = nil
         wantsVoice = true
