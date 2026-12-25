@@ -66,8 +66,8 @@ export type OfficialMcpProvider = {
    */
   loopback?: true
   /**
-   * The apps already connect this service another way: it is offered only where the server names it,
-   * and stays out of the list until then, so nobody sees the service twice.
+   * The apps already connect this service another way: where the server does not offer it, it stays
+   * out of the list instead of showing as not turned on, so nobody sees the service twice.
    */
   namedOnly?: true
   /**

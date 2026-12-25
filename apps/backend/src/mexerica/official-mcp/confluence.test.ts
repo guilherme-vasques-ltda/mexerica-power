@@ -102,7 +102,7 @@ describe('Confluence provider', () => {
       expect(allowed(name)).toBe(false)
   })
 
-  test('is offered only where the server names it', () => {
+  test('is offered by default, and left out by a list without it or by the common switch', () => {
     const publicUrl = config.agent.publicBackendUrl
     const settings = {
       ...config.mexericaOfficialMcp,
@@ -113,7 +113,10 @@ describe('Confluence provider', () => {
 
     config.agent.publicBackendUrl = 'https://api.example.test'
     try {
-      expect(providerAvailable(provider, { ...settings, providers: [] })).toBe(false)
+      expect(providerAvailable(provider, { ...settings, providers: [] })).toBe(true)
+      expect(providerAvailable(provider, { ...settings, providers: [], enabled: false })).toBe(
+        false,
+      )
       expect(providerAvailable(provider, { ...settings, providers: ['conty'] })).toBe(false)
       expect(providerAvailable(provider, { ...settings, providers: ['confluence'] })).toBe(true)
     } finally {

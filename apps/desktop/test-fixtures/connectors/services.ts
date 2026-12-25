@@ -19,6 +19,7 @@ const KNOWN = [
   ['clickup', 'ClickUp', 'project-management'],
   ['shopify', 'Shopify', 'sales'],
   ['agentphone', 'AgentPhone', 'messaging'],
+  ['confluence', 'Confluence', 'document'],
 ] as const
 
 const TOTAL = 1677

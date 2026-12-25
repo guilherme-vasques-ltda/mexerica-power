@@ -319,13 +319,13 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Confluence on MongoDB', () => {
     fake = atlassian()
   })
 
-  test('stays out of the list until the server names it, and then only to disconnect', async () => {
+  test('is listed by default, and where the server leaves it out only to disconnect', async () => {
     const listed = async () =>
       (await listForPerson({ teamId, userId })).find(({ id }) => id === 'confluence')
 
-    config.mexericaOfficialMcp = { ...config.mexericaOfficialMcp, providers: [] }
+    config.mexericaOfficialMcp = { ...config.mexericaOfficialMcp, providers: ['conty'] }
     expect(await listed()).toBeUndefined()
-    config.mexericaOfficialMcp = { ...config.mexericaOfficialMcp, providers: ['confluence'] }
+    config.mexericaOfficialMcp = { ...config.mexericaOfficialMcp, providers: [] }
     expect(await listed()).toMatchObject({ available: true, connections: [] })
     const account = await connect()
 

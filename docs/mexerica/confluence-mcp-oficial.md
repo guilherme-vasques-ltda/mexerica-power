@@ -27,7 +27,7 @@ A mesma permissão cobre outras leituras do Confluence, como comentários e list
 
 ## Convivência
 
-A conexão do Confluence pelos Mexerica Plugins, o Jira e o Trello não mudam, e nenhuma conta migra. Cada login tem registro, permissão e revogação próprios. O servidor só oferece este serviço quando `confluence` está em `MEXERICA_OFFICIAL_MCP_PROVIDERS`. App antigo ignora o serviço; app novo com servidor antigo não o recebe.
+A conexão do Confluence pelos Mexerica Plugins, o Jira e o Trello não mudam, e nenhuma conta migra. Cada login tem registro, permissão e revogação próprios. O serviço vem ligado por padrão onde os conectores oficiais têm chave e endereço público. Para desligar só ele, escreva em `MEXERICA_OFFICIAL_MCP_PROVIDERS` os serviços que ficam, sem `confluence`; `MEXERICA_OFFICIAL_MCP=false` desliga todos. Enquanto ele é oferecido, o app mostra um cartão só e só mostra a conexão do Confluence pelos Mexerica Plugins a quem já tem conta lá; essas contas continuam. App antigo ignora o serviço; app novo com servidor antigo não o recebe.
 
 ## O que um login real mostrou
 
