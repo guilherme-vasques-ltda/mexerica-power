@@ -465,19 +465,23 @@ fun ChatComposer(
         AlertDialog(onDismissRequest = voice::dismissError,
             // A stray tap outside must not cost the recording.
             properties = androidx.compose.ui.window.DialogProperties(dismissOnClickOutside = !voice.canRetryAudio),
-            title = { Text(stringResource(R.string.composer_voice_failed)) },
+            title = { Text(stringResource(if (voice.reachedLimit) R.string.mexerica_voice_use_dictation else R.string.composer_voice_failed)) },
             text = { Column {
                 Text(message)
                 voice.pendingText?.let { words -> androidx.compose.foundation.text.selection.SelectionContainer { Text(words) } }
             } },
             confirmButton = {
                 if (voice.pendingText != null) TextButton(onClick = voice::retryText) { Text(stringResource(R.string.composer_add_to_draft)) }
-                else if (voice.canRetryAudio) TextButton(onClick = voice::retryAudio) { Text(stringResource(R.string.try_again)) }
+                else if (voice.canRetryAudio) TextButton(onClick = voice::retryAudio) {
+                    Text(stringResource(if (voice.reachedLimit) R.string.shell_voice_transcribe_edit else R.string.try_again))
+                }
                 else TextButton(onClick = voice::dismissError) { Text(stringResource(R.string.composer_ok)) }
             },
             dismissButton = {
                 if (voice.pendingText != null) TextButton(onClick = voice::discardText) { Text(stringResource(R.string.composer_discard_transcript)) }
-                else if (voice.canRetryAudio) TextButton(onClick = voice::dismissError) { Text(stringResource(R.string.cancel)) }
+                else if (voice.canRetryAudio) TextButton(onClick = voice::dismissError) {
+                    Text(stringResource(if (voice.reachedLimit) R.string.mexerica_drive_discard else R.string.cancel))
+                }
             })
     }
     val hasText = text.isNotBlank()

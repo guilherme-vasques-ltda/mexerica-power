@@ -1,6 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { api } from '../../api'
-import { parseAtlasError } from '../../api/errors'
+import { isNetworkError, parseAtlasError } from '../../api/errors'
 import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n'
 import { personalCredentialsChanged } from '../../lib/query/account'
@@ -66,7 +66,9 @@ export async function connectPersonalCredential(
         t('Not configured on this server yet'),
       )
     } else {
-      toast.apiError(t('Could not connect {name}', { name: nameOf(provider) }), err)
+      toast.apiError(t('Could not connect {name}', { name: nameOf(provider) }), err, {
+        fallback: isNetworkError(err) ? t('Check your connection and try again.') : undefined,
+      })
     }
 
     return false

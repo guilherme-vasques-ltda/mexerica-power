@@ -63,4 +63,10 @@ export type Halt = (typeof HALTS)[number]
 export const LIVE_NOW = ['listening', 'speaking', 'needs'] as const
 export type LiveNow = (typeof LIVE_NOW)[number]
 export type BarUpdate = Activity &
-  BarFrame & { ending: BarEnding | null; halt: Halt; live: LiveNow | null }
+  BarFrame & {
+    ending: BarEnding | null
+    halt: Halt
+    live: LiveNow | null
+    /** "Stop" said alone pauses right now, with the microphone of this Mac already open. */
+    hearsStop: boolean
+  }

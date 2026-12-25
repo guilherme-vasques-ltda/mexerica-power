@@ -17,15 +17,15 @@ function currentModel(result) {
 }
 
 /**
- * Whether a session just opened still runs on OpenCode's own default: no model was saved for it
- * (the conversation's own settings are sent as runtime defaults) and the one it reports is
- * OpenCode's. A provider of the person's or of ours puts its own model there instead.
+ * Whether a session just opened still runs on OpenCode's own default: the one it reports is
+ * OpenCode's and is not the model saved for it (the conversation's own settings are sent as
+ * runtime defaults). A saved model OpenCode no longer offers, or refused, leaves that default
+ * in place. A provider of the person's or of ours puts its own model there instead.
  */
 export function needsModelChoice(params, result) {
   const saved = params?._meta?.['ai.nuphos/runtimeDefaults']?.model
-  if (typeof saved === 'string' && saved) return false
   const model = currentModel(result)
-  return typeof model === 'string' && model.startsWith(OWN_PROVIDER)
+  return typeof model === 'string' && model !== saved && model.startsWith(OWN_PROVIDER)
 }
 
 /** A request that sets the session's model: the person's choice, so the session may run. */

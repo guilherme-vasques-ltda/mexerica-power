@@ -192,7 +192,7 @@ export const MEXERICA_TEAM_DATA: TeamDataEntry[] = [
   {
     collection: 'mexerica_google_revocations',
     holds:
-      'Sealed Google tokens still to revoke after a team replaced or removed its own Google OAuth client',
+      'Sealed Google tokens still to revoke after a member disconnected, or a team replaced or removed its own Google OAuth client',
     exported: false,
     why: 'Work in progress against another service',
     eraseTeam: (teamId) => eraseGoogleRevocations({ teamId }),

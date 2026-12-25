@@ -56,7 +56,7 @@ class UnsavedEditorsTest {
     }
 
     private fun note(outcome: NoteWriteOutcome = NoteWriteOutcome.Saved, note: PersonalNote? = saved) = show {
-        NoteEditorPage(note, extras = true, busy = false, onBack = { closed++ }, onSave = { _, _, _, _, _, _, _ -> outcome }, onDelete = { _, _ -> outcome })
+        NoteEditorPage(note, extras = true, busy = false, onBack = { closed++ }, onSave = { _, _, _, _, _, _ -> outcome }, onDelete = { _, _ -> outcome })
     }
 
     private val saved = PersonalNote("n", 1, "Plan", "Body", "Work")
@@ -113,7 +113,7 @@ class UnsavedEditorsTest {
     @Test fun aContactLeftWithTypedTextAsksFirst() {
         show {
             PersonEditorPage(PersonalPerson("p", 1, "Ana", contact = null), extras = false, busy = false, onBack = { closed++ },
-                onSave = { _, _, _, _, _, _, _ -> PersonWriteOutcome.Saved })
+                onSave = { _, _, _, _, _, _ -> PersonWriteOutcome.Saved })
         }
         compose.onNodeWithText("Ana").performTextInput("Mari")
         systemBack()
