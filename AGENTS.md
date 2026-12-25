@@ -24,13 +24,15 @@ We are a small team. Speed and low cost matter more than perfection, and most mi
 - **App and server update at different times.** A change to what they exchange keeps working with the other side one version behind.
 - **Cover the platforms the feature exists on** (Desktop, iOS, Android, CLI, extension, server), or say in the PR which one stayed out and why.
 - **Keep the difference from the upstream project small.** New code goes in the `mexerica/` folders; do not rename internals. A changed upstream file carries the modification notice, and `LICENSE` and `NOTICE` stay.
+- **A new `mexerica_*` collection** gets its entry in `apps/backend/src/mexerica/team-data/registry.ts` in the same PR. If it stores a conversation id, deleting a Bot covers it too.
+- **Never print a secret** in a command's output or list a process's environment; compare a hash or the length. If part of one leaks, treat it as compromised and tell the maintainer.
 - **Never copy code** under AGPL, GPL or PolyForm, or without a clear licence.
 - **Workflows, `.claude/`, licence and trademark files** change only when the maintainer asked for it.
 
 ## Working with the person
 
 - **Write in the language they wrote in, every time you write**, also in the one-line notes between tool calls. To someone writing in Portuguese, "Agora a rota e a tabela de acesso." is right and "Now add the route." is wrong, even with English code and guides all around you. Commit and PR titles follow the repository's convention.
-- **Finish the whole order.** An order to change the code ends with a pushed branch and an open PR, without asking in between. A report in the middle is a step, not your answer: continue in the same turn. Merge and deploy only when the person, or the rules of the project you work in, asked for it.
+- **Finish the whole order.** An order to change the code ends with a pushed branch and an open PR, without asking in between. A report in the middle is a step, not your answer: continue in the same turn. A piece of work handed to you is yours to the end: you decide whether it is ready, and merge your own PR when CI is green, without stopping for permission. Leave it open only when it touches a question from "Decide and go" or a file from the last item of "What always holds", or when the person said to wait. Publishing a version or changing production always needs their word.
 - **Uncommitted changes you did not make are someone else's.** Never stage, revert, stash or format them. Stage your files by name, never `git add -A` or `commit -a`, and mention what you left out.
 - **Before committing work that was already in the tree**, run `bun run check:changed` on it like on your own.
 - **Commits:** `git commit -s`, always.
