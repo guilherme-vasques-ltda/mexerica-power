@@ -11,7 +11,7 @@ import { logEvent } from '@/lib/observability'
 import { recoverAbandonedComputerWait } from '@/mexerica/computer-wait/queries'
 import { recoverQueuedCardReplies } from '@/mexerica/decision-cards/chat-reply'
 import { isLateApprovalNotice } from '@/mexerica/decision-cards/store'
-import { recoverAbandoned } from '@/mexerica/queue-delivery/deliver'
+import { mayRecoverAbandoned, recoverAbandoned } from '@/mexerica/queue-delivery/deliver'
 import { pauseGate } from '@/mexerica/turn-pause/admission'
 
 import { reportUndelivered, runTurn } from './conversation-turn'
@@ -38,6 +38,7 @@ import { turnRunner } from './turn-runner'
 
 import type { AgentConversation } from './db'
 import type { PendingUserMessage } from './pending-message-types'
+import type { PauseGate } from '@/mexerica/turn-pause/admission'
 
 /**
  * Whether this conversation may run its queue now; schedules a retry when it should wait.
@@ -136,6 +137,43 @@ async function waitForBox(
   return true
 }
 
+/** Whether an open ask to sign the agent in holds this head: only a person's send waits for one. */
+function heldForSignIn(
+  { userId, sessionId }: { userId: string; sessionId: string },
+  target: AgentConversation | null,
+  head: PendingUserMessage | undefined,
+): boolean {
+  const ask = head?.chat ? openSignInRequest(target) : null
+
+  if (ask)
+    releaseWhenAskLapses(`${userId}:${sessionId}`, ask, () => sessionReleased(userId, sessionId))
+
+  return ask !== null
+}
+
+/**
+ * Whether a pause or an open ask holds the whole queue, read before the session is claimed: a claim
+ * that starts nothing is let go, and that release would start the queue again at once, for as long
+ * as the hold lasts. It looks at the queue the turn would take from, not at all that is pending, so
+ * a message that may run past the hold still does. False, for the claim to settle, when the queue
+ * cannot be read or a stopped server left a message that only a claim puts back.
+ */
+async function heldBeforeClaim(
+  userId: string,
+  sessionId: string,
+  target: AgentConversation | null,
+  gate: PauseGate | null,
+): Promise<boolean> {
+  if (!gate && !openSignInRequest(target)) return false
+  if (await mayRecoverAbandoned(userId, sessionId)) return false
+  const { queue, epochs } = await runnableQueueWithEpochs(userId, sessionId)
+
+  if (epochs === null) return false
+  const [head] = queueHead(gate ? queue.filter(gate.admits) : queue, userId)
+
+  return head ? heldForSignIn({ userId, sessionId }, target, head) : gate !== null
+}
+
 /**
  * Starts the next turn from the session queue. Called whenever the session is released, so
  * whatever arrived first, a person's message or an agent's, runs next, and a message accepted
@@ -155,6 +193,7 @@ export async function startQueuedTurn(
   const waiting = queueHead(gate ? pending.filter(gate.admits) : pending, userId)
 
   if (waitingOutRefusal(waiting[0], released) || (gate && !waiting.length)) return
+  if (await heldBeforeClaim(userId, sessionId, target, gate)) return
   const runtime = await ready(userId, sessionId, target)
 
   if (!runtime) return
@@ -181,11 +220,10 @@ export async function startQueuedTurn(
     const next = queueHead(paused ? queue.filter(paused.admits) : queue, userId)
 
     if (paused && !next.length) return
-    const ask = next[0]?.chat ? openSignInRequest(target) : null
 
-    if (ask) {
-      releaseWhenAskLapses(`${userId}:${sessionId}`, ask, () => sessionReleased(userId, sessionId))
-    } else if (!(await waitForBox(userId, sessionId, target, queue))) {
+    // The queue may have changed since heldBeforeClaim read it.
+    if (heldForSignIn({ userId, sessionId }, target, next[0])) return
+    if (!(await waitForBox(userId, sessionId, target, queue))) {
       const send = next[0]?.chat ? { ...next[0], chat: next[0].chat } : undefined
       const epoch = send && epochs ? (epochs.get(send.id) ?? 0) : undefined
 
@@ -196,7 +234,8 @@ export async function startQueuedTurn(
         const head = await takePendingUserMessages(userId, sessionId, next, 'forTurn')
         const first = head[0]
 
-        if (!first) (blocked ? retryQueuedTurn : queuedTurnSettled)(userId, sessionId)
+        if (!first)
+          (blocked && !next.length ? retryQueuedTurn : queuedTurnSettled)(userId, sessionId)
         else if (!target?.teamId) {
           logEvent('warn', 'agent.pending_messages.queued_turn_dropped', {
             user_id: userId,

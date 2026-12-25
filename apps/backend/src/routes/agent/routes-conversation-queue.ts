@@ -250,10 +250,11 @@ agent.delete('/conversations/:sessionId/queue/:messageId', async (c) => {
   const { userId, conversation } = await readableConversation(c)
   const messageId = c.req.param('messageId')
 
-  if (await cancelQueuedComputerWait(conversation, userId, messageId)) {
+  if (await cancelQueuedComputerWait(conversation, userId, messageId))
     return c.json({ ok: true, text: '' })
-  }
   const message = await takeOwnQueued(conversation, userId, messageId)
+
+  sessionReleased(conversation.userId, conversation.sessionId, false)
 
   return c.json({
     ok: true,

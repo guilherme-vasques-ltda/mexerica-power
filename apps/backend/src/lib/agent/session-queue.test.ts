@@ -19,6 +19,7 @@ import { createAgentRun } from '@/routes/agent/run-registry'
 import { acceptAgentRun } from '@/routes/agent/turn-start-frame'
 
 import { startConversationTurn } from './conversation-turn'
+import { SLACK_CHANNEL_SENDER_PREFIX } from './db/channel-notes'
 import { systemSender } from './message-metadata'
 import { reorderPendingUserMessages } from './pending-reorder'
 import {
@@ -29,6 +30,9 @@ import {
   revertRollbackStamp,
 } from './pending-replace'
 import { startQueuedTurn } from './queued-turn'
+import * as queueDelivery from '@/mexerica/queue-delivery/deliver'
+import { turnPauseStorage } from '@/mexerica/turn-pause/active'
+import { TURN_PAUSE_COLLECTION } from '@/mexerica/turn-pause/store'
 import * as promotionGuards from '@/mexerica/computer-wait/promotion-guards'
 import { reorderOwnQueued } from '@/mexerica/message-queue-store'
 import {
@@ -56,6 +60,7 @@ import {
   sweepQueuedSessions,
   waitingOutRefusal,
 } from './session-released'
+import { ASK_OPEN_MS } from './sign-in-request'
 import * as failedRuns from './trigger-failed-runs'
 import { TRIGGER_SENDER_PREFIX } from './trigger-missed-runs'
 import { installTurnRunner, resetTurnRunner } from './turn-runner'
@@ -109,8 +114,22 @@ useIdentity({
   signNuphosToken: () => 'test-token',
   getTeamMembership: async () => (member ? ({ role: 'MEMBER' } as never) : null),
 })
-// These scenarios exercise ordinary queues and have no durable computer waits.
-useDb({ db: () => ({ collection: () => ({ findOne: async () => null }) }) })
+/** The open record of a collection; ordinary queues have no computer wait and no pause. */
+const records: Record<string, unknown> = {}
+/** Called as the turn, or the check before it, reads the part of the queue that may run. */
+let onQueueRead: () => void = () => {}
+
+useDb({
+  db: () => ({
+    collection: (name: string) => ({
+      findOne: async () => {
+        if (name === 'mexerica_computer_waits') onQueueRead()
+
+        return records[name] ?? null
+      },
+    }),
+  }),
+})
 useAgentDb({
   agentMessages: () => ({ findOne: async () => null, find: () => ({ toArray: async () => [] }) }),
   getConversationBySessionId: async (sessionId: string) => ({
@@ -187,6 +206,8 @@ beforeEach(() => {
   runtimeDetached = false
   openRequest = false
   onProbe = () => {}
+  onQueueRead = () => {}
+  for (const name of Object.keys(records)) delete records[name]
   probes = 0
   released = 0
   runs.length = 0
@@ -209,9 +230,13 @@ beforeEach(() => {
     },
   })
 })
+/** Sessions of their own that a test queued in. */
+const opened: string[] = []
+
 afterEach(async () => {
   resetTurnRunner()
-  await clearPendingUserMessages(OWNER, SESSION)
+  for (const session of [SESSION, ...opened.splice(0)])
+    await clearPendingUserMessages(OWNER, session)
 })
 
 test('the head of the queue is the oldest transcript message; an app send runs alone', () => {
@@ -355,6 +380,7 @@ async function queuedBehindBusyRuntime(sessionId: string) {
       await takeLaunched(OWNER, sessionId, item)
     },
   })
+  opened.push(sessionId)
   runtimeSend = false
   await enqueuePendingUserMessage(OWNER, sessionId, human('next'))
   await startQueuedTurn(OWNER, sessionId)
@@ -1912,4 +1938,269 @@ test('a conversation moved to another agent is not held by an ask about the old 
   await startQueuedTurn(OWNER, SESSION)
 
   expect(launched.map((item) => item.actorUserId)).toEqual(['teammate'])
+})
+
+const signInAsk = (askedAt = new Date()): SignInRequest => ({
+  runtimeId: 'managed-1',
+  requesterId: OWNER,
+  requesterName: 'Shant',
+  askedUserIds: ['admin'],
+  askedName: 'Bryan',
+  askedAt,
+})
+
+/** The session's claim as the server keeps it: one at a time, and letting it go starts the queue. */
+function claimedSession(sessionId: string) {
+  const seen = { claims: 0, started: [] as string[] }
+  let claimed = false
+  let onStart = () => {}
+  /** Runs once the session is claimed, before the turn reads its queue. */
+  const hooks = { onClaim: async () => {} }
+  const start = (text: string) => {
+    seen.started.push(text)
+    onStart()
+  }
+
+  opened.push(sessionId)
+  installQueuedTurnStarter(startQueuedTurn)
+  installTurnRunner({
+    hasActiveAgentRunForSession: async () => false,
+    claimAgentRunForSession: async (_userId, id) => {
+      if (claimed || id !== sessionId) return null
+      claimed = true
+      seen.claims++
+      await hooks.onClaim()
+
+      return () => {
+        // As a release that Redis answers: a moment later, never in the same tick.
+        setTimeout(() => {
+          claimed = false
+          sessionReleased(OWNER, sessionId)
+        }, 1)
+      }
+    },
+    runAgentForTrigger: async (args) => {
+      start(JSON.stringify(args.messages.at(-1)?.parts))
+
+      return { status: 'completed' }
+    },
+    launchQueuedChatTurn: async (_conversation, item, release) => {
+      await takeLaunched(OWNER, sessionId, item)
+      start(item.renderedText)
+      release()
+    },
+  })
+
+  return {
+    seen,
+    hooks,
+    started: () =>
+      new Promise<void>((resolve) => {
+        onStart = () => {
+          if (seen.started.length > 0) resolve()
+        }
+        onStart()
+      }),
+    send: (...messages: PendingUserMessage[]) =>
+      Promise.all(messages.map((item) => enqueuePendingUserMessage(OWNER, sessionId, item))),
+  }
+}
+
+/** Long enough for a queue that starts itself again to claim the session dozens of times. */
+const watched = () => new Promise((resolve) => setTimeout(resolve, 300))
+
+for (const wait of ['no earlier wait', 'a busy runtime before it'])
+  test(`a send held for a sign-in does not claim the session again and again, with ${wait}`, async () => {
+    const session = `sign-in-hold-${wait}`
+    const { seen, send, started } = claimedSession(session)
+
+    signInRequest = signInAsk()
+    await send(human('deploy it'))
+    if (wait !== 'no earlier wait') {
+      signInRequest = null
+      runtimeSend = false
+      await startQueuedTurn(OWNER, session)
+      signInRequest = signInAsk()
+      runtimeSend = true
+    }
+    sessionReleased(OWNER, session)
+    await watched()
+
+    expect(seen).toEqual({ claims: 0, started: [] })
+
+    signInRequest = null
+    sessionReleased(OWNER, session)
+    await started()
+    await watched()
+
+    expect(seen).toEqual({ claims: 1, started: ['deploy it'] })
+  })
+
+test('a held send runs at once when its conversation moves to another agent', async () => {
+  const session = 'sign-in-moved'
+  const { seen, send, started } = claimedSession(session)
+
+  signInRequest = signInAsk()
+  await send(human('deploy it'))
+  sessionReleased(OWNER, session)
+  await watched()
+  conversationRuntime = 'managed-2'
+  // The move lets its own claim go.
+  sessionReleased(OWNER, session)
+  await started()
+
+  expect(seen).toEqual({ claims: 1, started: ['deploy it'] })
+})
+
+test('a held send runs when its ask lapses', async () => {
+  const session = 'sign-in-lapsed'
+  const { seen, send, started } = claimedSession(session)
+
+  signInRequest = signInAsk(new Date(Date.now() - ASK_OPEN_MS + 200))
+  await send(human('deploy it'))
+  sessionReleased(OWNER, session)
+  await started()
+
+  expect(seen).toEqual({ claims: 1, started: ['deploy it'] })
+})
+
+test('a sign-in that lands while the hold is being checked still starts the send, once', async () => {
+  const session = 'sign-in-during-check'
+  const { seen, send, started } = claimedSession(session)
+
+  signInRequest = signInAsk()
+  await send(human('deploy it'))
+  onQueueRead = () => {
+    onQueueRead = () => {}
+    signInRequest = null
+    sessionReleased(OWNER, session)
+  }
+  sessionReleased(OWNER, session)
+  await started()
+  await watched()
+
+  expect(seen).toEqual({ claims: 1, started: ['deploy it'] })
+})
+
+test('a send that reaches the head after the check is held too, and only claimed once', async () => {
+  const session = 'sign-in-after-check'
+  const { seen, hooks, send } = claimedSession(session)
+  const first = agent('first')
+
+  signInRequest = signInAsk()
+  await send(first, human('deploy it'))
+  hooks.onClaim = async () => {
+    await removePendingUserMessage(OWNER, session, first.id)
+  }
+  sessionReleased(OWNER, session)
+  await watched()
+
+  expect(seen).toEqual({ claims: 1, started: [] })
+})
+
+const at = (message: PendingUserMessage, seconds: number): PendingUserMessage => ({
+  ...message,
+  receivedAt: new Date(Date.now() + seconds * 1000).toISOString(),
+})
+/** A computer wait under way elsewhere: only what arrived before it may run. */
+const waitUnderWay = () => ({
+  _id: 'wait',
+  status: 'dispatching',
+  item: { receivedAt: new Date().toISOString() },
+})
+
+test("an agent's message that may run does so past a send held for a sign-in", async () => {
+  const session = 'sign-in-agent-runs'
+  const { seen, send, started } = claimedSession(session)
+
+  signInRequest = signInAsk()
+  records.mexerica_computer_waits = waitUnderWay()
+  // The send is listed first, but it arrived after the computer wait, so it cannot run yet.
+  await send(at(human('deploy it'), 60), at(agent('CI passed'), -60))
+  sessionReleased(OWNER, session)
+  await started()
+
+  expect(seen.started).toHaveLength(1)
+  expect(seen.started[0]).toContain('CI passed')
+})
+
+test('a send that would run first is held for a sign-in though an agent message is listed before it', async () => {
+  const session = 'sign-in-agent-waits'
+  const { seen, send } = claimedSession(session)
+
+  signInRequest = signInAsk()
+  records.mexerica_computer_waits = waitUnderWay()
+  await send(at(agent('CI passed'), 60), at(human('deploy it'), -60))
+  sessionReleased(OWNER, session)
+  await watched()
+
+  expect(seen).toEqual({ claims: 0, started: [] })
+})
+
+test('what a stopped server left reserved still runs ahead of a send held for a sign-in', async () => {
+  const session = 'sign-in-recovered'
+  const { seen, send, started } = claimedSession(session)
+  let reserved = true
+  const mayRecover = spyOn(queueDelivery, 'mayRecoverAbandoned').mockImplementation(
+    async () => reserved,
+  )
+  const recover = spyOn(queueDelivery, 'recoverAbandoned').mockImplementation(async () => {
+    if (!reserved) return
+    reserved = false
+    await requeuePendingAtHead(OWNER, session, [agent('CI passed')])
+  })
+
+  try {
+    signInRequest = signInAsk()
+    await send(human('deploy it'))
+    sessionReleased(OWNER, session)
+    await started()
+    await watched()
+
+    expect(seen.claims).toBe(1)
+    expect(seen.started).toHaveLength(1)
+    expect(seen.started[0]).toContain('CI passed')
+  } finally {
+    mayRecover.mockRestore()
+    recover.mockRestore()
+  }
+})
+
+test('a paused queue whose only runnable message waits for a computer is not claimed again and again', async () => {
+  const session = 'paused-behind-wait'
+  const { seen, send } = claimedSession(session)
+  const durable = spyOn(turnPauseStorage, 'durable').mockReturnValue(true)
+  const notice = at(
+    {
+      ...agent('posted'),
+      source: 'agent.resource',
+      metadata: systemSender(`${SLACK_CHANNEL_SENDER_PREFIX}C1`, 'Slack'),
+    },
+    60,
+  )
+
+  try {
+    records[TURN_PAUSE_COLLECTION] = { _id: 'pause', sessionId: session, status: 'paused' }
+    records.mexerica_computer_waits = waitUnderWay()
+    await send(notice)
+    sessionReleased(OWNER, session)
+    await watched()
+
+    expect(seen).toEqual({ claims: 0, started: [] })
+  } finally {
+    durable.mockRestore()
+  }
+})
+
+test('a queue held by a computer wait behind a parked channel post is retried, not claimed again and again', async () => {
+  const session = 'parked-before-wait'
+  const { seen, send } = claimedSession(session)
+  const post = buildPendingUserMessage({ renderedText: 's', source: 'slack', actorUserId: OWNER })
+
+  records.mexerica_computer_waits = waitUnderWay()
+  await send(at(post, -60), at(agent('CI passed'), 60))
+  sessionReleased(OWNER, session)
+  await watched()
+
+  expect(seen).toEqual({ claims: 1, started: [] })
 })
