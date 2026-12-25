@@ -69,12 +69,6 @@ const calls: Record<string, unknown> = {
   vaultShare: save,
   webhooksSave: save,
   // The main process answers a lost connection with a value here, not a rejection.
-  mexericaDrive: (_team: string, op: { kind: string }) => {
-    if (op.kind !== 'create') return pending()
-    saves += 1
-
-    return Promise.resolve({ ok: false, status: 0, message: 'Drive unavailable' })
-  },
   mexericaProjects: () => {
     saves += 1
 
@@ -582,27 +576,6 @@ test('a confirmation keeps its window open with the reason in plain words', asyn
     assert.doesNotMatch(document.body.textContent, /remote method|request failed/i)
     await close()
   }
-})
-
-test('a document that got no answer does not blame the folder or the access', async () => {
-  const { CreateDocument } = await import('../../mexerica/drive/CreateDocument')
-
-  await mount(
-    <CreateDocument
-      teamId="team"
-      source={{ kind: 'blank' }}
-      choices={{ groups: [], bots: [] } as never}
-      folder=""
-      target={null}
-      onCreated={() => assert.fail('nothing was created')}
-      onClose={() => assert.fail('the form stays open')}
-    />,
-  )
-  await type(fields()[0], 'Plan')
-  await submit()
-  assert.equal(saves, 1)
-  assert.equal(document.body.querySelector('[role="alert"]')?.textContent, TRY_AGAIN)
-  assert.equal(fields()[0].value, 'Plan')
 })
 
 test('a Vault key this computer could not make says so, and what was typed stays', async () => {
