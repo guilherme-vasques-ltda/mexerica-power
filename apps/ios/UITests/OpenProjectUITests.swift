@@ -1,6 +1,6 @@
 import XCTest
 
-/// An open project form when the project changed meanwhile. Offline, with made-up data.
+/// An open project form when the project changed, or the server stopped answering, meanwhile. Offline, with made-up data.
 final class OpenProjectUITests: XCTestCase {
     private let root = "/teams/64b5f1c2e4b0a1d2c3e4f5a6/mexerica-projects"
     private let question = "Someone changed this at the same time. Try again."
@@ -59,6 +59,17 @@ final class OpenProjectUITests: XCTestCase {
         XCTAssertTrue(field.waitForNonExistence(timeout: 10), app.debugDescription)
         XCTAssertEqual(saves().last?.revision, 3)
         XCTAssertEqual(saves().last?.name, "Shop 2")
+    }
+
+    func testTheFormStaysWhenTheServerDoesNotAnswer() throws {
+        write(" 2")
+        let capabilities = "GET \(root)/capabilities"
+        try answer(capabilities, ["error": ["message": "Not now"]], status: 503)
+        comeBack()
+        XCTAssertEqual(field.value as? String, "Store 2", "A check without an answer lost the text")
+        try answer(capabilities, ["error": ["message": "Not found"]], status: 404)
+        comeBack()
+        XCTAssertTrue(field.waitForNonExistence(timeout: 10), "The server refused and the project still shows")
     }
 
     private func project(_ name: String, revision: Int) -> [String: Any] {
