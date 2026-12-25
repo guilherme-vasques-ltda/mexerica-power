@@ -1,4 +1,5 @@
 import { useMutation, useQuery } from '@tanstack/react-query'
+import { useEffectEvent, useLayoutEffect, useRef } from 'react'
 
 import { Button } from '../../components/ui/button'
 import { toast } from '../../components/ui/toast'
@@ -35,6 +36,16 @@ export function TaskTime({
     { ...personalTasksQuery(teamId, userId), enabled: false },
     queryClient,
   )
+  const action = useRef<HTMLButtonElement>(null)
+  /** The notice went away with the keyboard on its button. */
+  const leftFocus = useRef(false)
+
+  // After the commit that enables the action again: a disabled button takes no focus.
+  useLayoutEffect(() => {
+    if (!stale && leftFocus.current) action.current?.focus()
+    leftFocus.current = false
+  }, [stale])
+
   const save = useMutation(
     {
       mutationFn: (command: BlockCommand) =>
@@ -51,6 +62,7 @@ export function TaskTime({
         blocks={blocks}
         zone={zone}
         disabled={save.isPending || stale}
+        actionRef={action}
         submit={async (command) => {
           const reply = await save.mutateAsync(command)
 
@@ -60,20 +72,52 @@ export function TaskTime({
         }}
       />
       {stale && !save.isPending && (
-        <div role="status" className="space-y-2 text-[13px] text-primary">
-          <p>{t('This list may be out of date. Refresh it before saving.')}</p>
-          <Button
-            type="button"
-            size="sm"
-            variant="secondary"
-            disabled={isFetching}
-            onClick={() => void reload()}
-          >
-            {t('Try again')}
-          </Button>
-        </div>
+        <StaleNotice
+          reading={isFetching}
+          onRetry={() => void reload()}
+          onGone={(focused) => {
+            leftFocus.current = focused
+          }}
+        />
       )}
     </>
+  )
+}
+
+function StaleNotice({
+  reading,
+  onRetry,
+  onGone,
+}: {
+  reading: boolean
+  onRetry: () => void
+  /** Called as it leaves the screen, with whether its button had the focus. */
+  onGone: (focused: boolean) => void
+}) {
+  const button = useRef<HTMLButtonElement>(null)
+  const gone = useEffectEvent(onGone)
+
+  useLayoutEffect(() => {
+    const element = button.current
+
+    return () => gone(element !== null && element === document.activeElement)
+  }, [])
+
+  return (
+    <div role="status" className="space-y-2 text-[13px] text-primary">
+      <p>{t('This list may be out of date. Refresh it before saving.')}</p>
+      <Button
+        ref={button}
+        type="button"
+        size="sm"
+        variant="secondary"
+        disabled={reading}
+        focusableWhenDisabled
+        onClick={onRetry}
+      >
+        {t('Try again')}
+      </Button>
+    </div>
   )
 }
 

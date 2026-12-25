@@ -62,6 +62,9 @@ const asked: string[] = []
 /** The time set aside that the server keeps, and each change it took. */
 let reserved: object[] = []
 const changes: string[] = []
+/** What the reads of the tasks wait for. */
+let hold = Promise.resolve()
+let release = () => {}
 const reservation = {
   id: 'block-1',
   rev: 1,
@@ -88,6 +91,7 @@ const api: Record<string, unknown> = {
 
       return { ok: true, value: {} }
     }
+    await hold
     const status = op.kind === 'capability' ? failing.capability : failing.snapshot
 
     if (status !== undefined) return { ok: false, status }
@@ -193,6 +197,7 @@ afterEach(async () => {
   asked.length = 0
   reserved = []
   changes.length = 0
+  hold = Promise.resolve()
   errors.length = 0
   ahead = 0
 })
@@ -238,6 +243,15 @@ const press = async (label: string) => {
   await act(async () => labelled(label)[0]!.click())
   await pause()
 }
+const openTask = async () => {
+  await act(async () =>
+    [...dom.document.querySelectorAll('button')]
+      .find((entry) => entry.textContent?.includes('Buy flowers team-a'))!
+      .click(),
+  )
+  await pause()
+}
+const focused = () => dom.document.activeElement as unknown as HTMLElement
 const outOfDate = () => page().includes('This list may be out of date. Refresh it before saving.')
 
 for (const [name, before, change, after] of [
@@ -247,12 +261,7 @@ for (const [name, before, change, after] of [
   test(`time ${name} while the next read fails says so, and nothing else is saved until it is read`, async () => {
     reserved = [...before]
     await mount()
-    await act(async () =>
-      [...dom.document.querySelectorAll('button')]
-        .find((entry) => entry.textContent?.includes('Buy flowers team-a'))!
-        .click(),
-    )
-    await pause()
+    await openTask()
     assert.equal(labelled('Remove reserved time').length, before.length)
     assert.equal(outOfDate(), false)
     if (change === 'block.create') await press('Reserve time')
@@ -275,6 +284,58 @@ for (const [name, before, change, after] of [
     assert.equal(labelled('Remove reserved time').length, after)
     assert.deepEqual(changes, [change])
   })
+
+/** Opens the task with the notice up and the keyboard on its button. */
+async function onTryAgain() {
+  await mount()
+  await openTask()
+  failing = { snapshot: 503 }
+  await readAgain()
+  assert.ok(outOfDate())
+  labelled('Try again')[0]!.focus()
+  assert.equal(focused(), labelled('Try again')[0])
+}
+
+test('Try again keeps the focus while it reads and after it fails, and works again', async () => {
+  await onTryAgain()
+  const button = labelled('Try again')[0]!
+
+  hold = new Promise((resolve) => {
+    release = resolve
+  })
+  await press('Try again')
+  assert.equal(button.getAttribute('aria-disabled'), 'true')
+  assert.equal(focused(), button)
+  release()
+  await pause()
+  assert.ok(outOfDate())
+  assert.equal(focused(), button)
+  asked.length = 0
+  await press('Try again')
+  assert.ok(asked.includes('snapshot'))
+  assert.equal(focused(), button)
+})
+
+test('once Try again works, the focus goes to Reserve time', async () => {
+  await onTryAgain()
+  failing = {}
+  await press('Try again')
+  assert.equal(outOfDate(), false)
+  assert.ok(labelled('Reserve time')[0])
+  assert.equal(focused(), labelled('Reserve time')[0])
+})
+
+test('the focus stays where the person put it when the notice goes away by itself', async () => {
+  await onTryAgain()
+  const other = dom.document.querySelector('[role="dialog"] button') as unknown as HTMLElement
+
+  other.focus()
+  assert.notEqual(focused(), labelled('Try again')[0])
+  failing = {}
+  await readAgain()
+  assert.equal(outOfDate(), false)
+  assert.ok(focused() === other)
+})
 
 for (const status of [401, 403, 404])
   test(`a refusal with ${String(status)} hides them, and a later failure does not bring them back`, async () => {
