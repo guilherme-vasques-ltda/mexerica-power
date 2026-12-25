@@ -125,6 +125,7 @@ useConversationChatRoute({
 useDb({
   db: () => ({
     collection: () => ({
+      deleteOne: () => Promise.resolve(),
       find: () => ({ toArray: () => Promise.resolve([]) }),
       findOne: (filter: { conversationId: string; userId: string }) =>
         Promise.resolve(

@@ -290,13 +290,14 @@ export function createSessionTools(
           getSessionBypass(conversationId, userId),
           credentialSourceOf(conversationId),
         ])
-        const bot = await createBotFromMaker(maker, userId, teamId, bypass, {
-          source: { via: 'create_bot', sessionId: conversationId },
+        const made = {
+          source: { via: 'create_bot' as const, sessionId: conversationId },
           credentialAccess: maker?.credentialAccess ?? null,
           title: name,
           avatar,
           public: visible,
-        })
+        }
+        const bot = await createBotFromMaker(maker, userId, teamId, bypass, made, conversationId)
         const saved =
           !instructions || (await updateBotSelf(bot.sessionId, userId, teamId, { instructions }))
 

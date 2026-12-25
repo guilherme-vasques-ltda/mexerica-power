@@ -1,7 +1,7 @@
 import { ObjectId } from 'mongodb'
 
 import { config } from '@/config'
-import { isBot, isLiveBotOf } from '@/lib/agent/db/read-state'
+import { isLiveBotOf } from '@/lib/agent/db/read-state'
 import { AppError } from '@/lib/errors'
 import { getTeamMembership } from '@/lib/identity'
 import { OutboundBlockedError, pinnedFetch } from '@/lib/net/safe-outbound'
@@ -17,6 +17,7 @@ import { providerAvailable } from './availability'
 import { confluenceGate, confluenceTools } from './confluence'
 import { eraseWhere } from './connections'
 import { closeConnection } from './grants'
+import { accountGate } from './kept-accounts'
 import { stillMember } from './membership'
 import { checkBody } from './policy'
 import { officialMcpProvider } from './providers'
@@ -106,13 +107,12 @@ async function usableConnection(
   }
   const source = await (deps.source ?? botSourceOf)(agent.sessionId)
 
-  if (!source || source.userId !== owner) return null
-  const bot = isBot(source) ? source.sessionId : null
-
-  if (bot && !connection.botIds.includes(bot)) return null
-
+  if (!source || source.userId !== owner || !(await accountGate(source))(connection)) return null
   // A topic reads what its Bot reads, less the Studio, which stays in the Bot's own conversation.
-  return { connection, bot, liveBot: !source.topic && isLiveBotOf(source, owner, teamId) }
+  const liveBot = !source.topic && isLiveBotOf(source, owner, teamId)
+
+  // The choice for the provider is the Bot's, or the one a Task brought from its Bot.
+  return { connection, chooser: source.sessionId, liveBot }
 }
 
 /**
@@ -155,9 +155,9 @@ export function createOfficialMcpProxyHandler(deps: OfficialProxyDeps = {}) {
 
     if (check) {
       if (!check.allowed) return refused(check.id)
-      if (check.calls > 0 && usable.bot && !check.studio) {
+      if (check.calls > 0 && !check.studio) {
         await enforceConfiguredConnectionPolicy(
-          { teamId, botId: usable.bot, connection: `official-mcp:${provider.id}` },
+          { teamId, botId: usable.chooser, connection: `official-mcp:${provider.id}` },
           { effects: check.writes ? ['create', 'edit'] : ['read'], verified: true },
         )
       }
@@ -226,18 +226,17 @@ export function createOfficialMcpProxyHandler(deps: OfficialProxyDeps = {}) {
 
       if (
         !current?.liveBot ||
-        !current.bot ||
-        current.bot !== usable.bot ||
+        current.chooser !== usable.chooser ||
         !current.connection.scopes.includes(check.studio.scope)
       )
         return refused(null)
       await enforceConfiguredConnectionPolicy(
-        { teamId, botId: current.bot, connection: 'official-mcp:titanos' },
+        { teamId, botId: current.chooser, connection: 'official-mcp:titanos' },
         { effects: ['read'], verified: true },
       )
       logEvent('info', 'titanos.studio.read', {
         teamId,
-        botId: usable.bot,
+        botId: usable.chooser,
         connection: usable.connection._id.toHexString(),
         operation: check.studio.name,
       })

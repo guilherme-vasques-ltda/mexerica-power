@@ -63,6 +63,8 @@ export const BY_SESSION: Record<string, string> = {
   mexerica_alone_actions: 'sessionId',
   mexerica_mcp_elicitations: 'sessionId',
   mexerica_mcp_external_reads: 'sessionId',
+  mexerica_official_mcp_kept_accounts: '_id',
+  mexerica_project_limits: '_id',
   mexerica_meeting_transcripts: 'sessionId',
   mexerica_outside_suspect_turns: '_id',
   mexerica_rewound_messages: 'sessionId',

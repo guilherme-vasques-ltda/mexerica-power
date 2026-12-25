@@ -1,7 +1,8 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { PERSONAL_CREDENTIAL_PROVIDERS } from '@/models'
 
+import type { AgentCredentialAccess } from './db/credential-access'
 import type { PersonalCredentialProvider } from '@/models'
-import type { allCredentialAccessFromOptions } from '@/routes/agent/credential-access'
 
 /** A stored list that is not an array of ids (null, a scalar) reaches nothing. */
 function credentialIds(value: unknown): string[] {
@@ -15,8 +16,7 @@ function optionalCredentialIds(value: unknown): string[] | undefined {
 
 /** The one boundary stored selections pass through: a malformed list fails closed, never wider. */
 export function normalizeCredentialAccess(
-  access:
-    Partial<Record<keyof ReturnType<typeof allCredentialAccessFromOptions>, unknown>> | undefined,
+  access: Partial<Record<keyof AgentCredentialAccess, unknown>> | undefined,
 ) {
   return {
     awsRoleIds: credentialIds(access?.awsRoleIds),
