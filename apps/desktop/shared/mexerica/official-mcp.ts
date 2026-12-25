@@ -1,3 +1,5 @@
+export { newInitiator } from './official-mcp-initiator.ts'
+
 /**
  * The official MCP servers a person signs in to with their own account (MEP-1032), as the server
  * lists them. The app never sees a provider's token, only the connection and its allowed Bots.
@@ -199,16 +201,6 @@ export function officialMcpMissing(error: { code?: string; message: string }): b
   if (error.code === 'route_not_found') return true
 
   return error.code === 'not_found' && ROUTE_NOT_FOUND.test(error.message)
-}
-
-/** The proof of this app instance for one sign-in: 32 random bytes, base64url. */
-export function newInitiator(): string {
-  const bytes = crypto.getRandomValues(new Uint8Array(32))
-
-  return btoa(String.fromCharCode(...bytes))
-    .replaceAll('+', '-')
-    .replaceAll('/', '_')
-    .replaceAll('=', '')
 }
 
 /** The host each provider's sign-in page is on, as the server pins it. */
