@@ -88,6 +88,7 @@ export type ScopeContentProps = {
   setRepoProvider: (provider: RepoProvider) => void
   onConnectGithub: () => void
   onConnectGitlab: () => void
+  onOpenSettingsSection: (section: string) => void
   onSelectActive: (key: string, filter?: string) => void
   onCount: (n: number) => void
   onLoading: (loading: boolean) => void

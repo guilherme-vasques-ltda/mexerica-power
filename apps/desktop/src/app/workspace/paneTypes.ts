@@ -63,4 +63,5 @@ export type WorkspaceTabPaneProps = {
   }) => void
   onRequestBindGithub: (target: { teamId: string; tabId: string }) => void
   onRequestBindGitlab: (target: { teamId: string; tabId: string }) => void
+  onOpenSettingsSection: (section: string) => void
 }

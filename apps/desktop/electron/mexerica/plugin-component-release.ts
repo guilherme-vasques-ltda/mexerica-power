@@ -51,6 +51,7 @@ export type Fetch = (
 
 export type ComponentDeps = {
   fetch?: Fetch
+  timeoutMs?: number
   publicKey?: string
   base?: string
   /** Followed only where the bytes are pinned by checksum, as a release host redirects. */
@@ -121,7 +122,7 @@ export async function download(
 ): Promise<Buffer | null> {
   const fetchImpl: Fetch = deps.fetch ?? fetch
   const response = await fetchImpl(url, {
-    signal: AbortSignal.timeout(60_000),
+    signal: AbortSignal.timeout(deps.timeoutMs ?? 60_000),
     redirect: deps.redirect ?? 'error',
   }).catch(() => {
     throw new ComponentError('download', `could not download ${url}`)

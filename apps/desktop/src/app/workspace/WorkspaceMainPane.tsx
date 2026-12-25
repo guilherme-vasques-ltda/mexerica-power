@@ -54,6 +54,7 @@ export function WorkspaceMainPane({
     error,
     setBindGithubTarget,
     setBindGitlabTarget,
+    openSettingsSection,
     scope,
     updateTab,
     accounts,
@@ -193,6 +194,7 @@ export function WorkspaceMainPane({
                               openGceSshTab={openGceSshTab}
                               onRequestBindGithub={setBindGithubTarget}
                               onRequestBindGitlab={setBindGitlabTarget}
+                              onOpenSettingsSection={openSettingsSection}
                               dockVisible={ws.dockOpen}
                             />
                           </PanelErrorBoundary>

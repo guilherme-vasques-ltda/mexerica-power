@@ -61,6 +61,7 @@ export const WorkspaceTabPane = memo(
     openGceSshTab,
     onRequestBindGithub,
     onRequestBindGitlab,
+    onOpenSettingsSection,
     isTeamAdmin,
     dockVisible = true,
   }: WorkspaceTabPaneProps) => {
@@ -217,6 +218,7 @@ export const WorkspaceTabPane = memo(
                             repoProvider={tab.repoProvider}
                             onConnectGithub={onConnectGithub}
                             onConnectGitlab={onConnectGitlab}
+                            onOpenSettingsSection={onOpenSettingsSection}
                             enterCluster={enterCluster}
                             refreshClusterKubeconfig={refreshClusterKubeconfig}
                             onOpenLightsailSsh={openLightsailSshTab}
