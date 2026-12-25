@@ -129,6 +129,17 @@ describe('each conversation gets its own role', () => {
   })
 })
 
+test('Bots and Berga distinguish preparing work from acting on it and respect an existing card', async () => {
+  for (const session of ['bot', 'berga']) {
+    const text = await prompt(session, true)
+
+    expect(text).toContain('Drafting a message leaves it private')
+    expect(text).toContain('check the exact target and scope of authorization')
+    expect(text).toContain('Never duplicate a pending card or skip a required confirmation')
+    expect(text).toContain('If the tool returns a suggestion, nothing changed')
+  }
+})
+
 test("a Bot's own instructions cannot open or close a role block", async () => {
   const text = await prompt('hostile', true)
 

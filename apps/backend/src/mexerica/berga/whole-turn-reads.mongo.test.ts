@@ -18,6 +18,7 @@ import * as runStore from '@/lib/agent/run-store'
 import { answerPermissionRequest } from '@/lib/claude-code-preview/openab-acp-permission'
 import { parseToolUpdate } from '@/lib/claude-code-preview/preview-agent-update'
 import { closeDb, connectDb, db } from '@/lib/db'
+import { useRuntimeRequestStore } from '@/lib/test/doubles/runtime-request-store'
 import { teams, users } from '@/lib/identity/shared'
 import { useChatPreviewFinish } from '@/lib/test/doubles/chat-preview-finish'
 import { useClaudeCodePreviewRuntime } from '@/lib/test/doubles/claude-code-preview-runtime'
@@ -53,6 +54,26 @@ useClaudeCodePreviewRuntime({
 useChatPreviewFinish({
   finishPreviewTurn: () => Promise.resolve(),
   persistInterruptedPreviewTurn: () => Promise.resolve(),
+})
+
+// The test runtime declines every card. A missing runtime or a cancelled call is not a card.
+const cards = new Map<unknown, unknown>()
+
+useRuntimeRequestStore({
+  runtimeRequestStore: (_session, { operation, wait, waitId }) => {
+    if (operation === 'register') {
+      cards.set(waitId, wait)
+
+      return { wait }
+    }
+    if (operation === 'read')
+      return {
+        wait: cards.get(waitId),
+        decision: { payload: { decision: 'rejected' }, resolvedAt: Date.now() },
+      }
+
+    return { waits: [] }
+  },
 })
 
 const { runClaudeCodePreviewChatTurn } = await import('@/routes/agent/chat-preview-turn')
@@ -108,6 +129,8 @@ async function answered(
   const id = randomUUID()
   const sent: OpenAbPermissionOutcome[] = []
 
+  cards.clear()
+
   const run = createAgentRun(scope.userId, sessionId, `stream-${id}`, {
     requestId: `request-${id}`,
     userId: scope.userId,
@@ -124,13 +147,11 @@ async function answered(
     await before(prompt)
     await Bun.sleep(50)
     prompt.onAgentUpdate?.(parseToolUpdate('call', update))
-    const answer = answerPermissionRequest({
+    await answerPermissionRequest({
       params: { sessionId: RUNTIME, ...params },
       targets: [{ sessionId: RUNTIME, onPermissionRequest: prompt.onPermissionRequest }],
       send: (result) => sent.push(result),
     })
-
-    await Promise.race([answer, Bun.sleep(700)])
   }
   await runClaudeCodePreviewChatTurn({
     run,
@@ -156,8 +177,11 @@ async function answered(
   } as PreviewChatTurnArgs)
   agentRuns.delete(run.key)
   const outcome = sent[0]?.outcome
+  const selected = outcome?.outcome === 'selected' ? outcome.optionId : undefined
 
-  return outcome?.outcome === 'selected' ? outcome.optionId : undefined
+  expect(cards.size).toBe(selected ? 0 : 1)
+
+  return selected
 }
 
 describe.skipIf(!process.env.TEST_MONGODB_URI)('a whole turn over own data', () => {
@@ -212,6 +236,37 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('a whole turn over own data', () 
       expect(await answered(provider, 'berga_tower', { status: 'working' })).toBe(once)
       expect(await answered(provider, 'berga_delegate', { steps: [] })).toBeUndefined()
       expect(await answered(provider, 'berga_stop', { requestId: 'r' })).toBeUndefined()
+    })
+
+    test(`${provider}: private reads need no card, directly and through the dispatcher`, async () => {
+      for (const [tool, input] of [
+        ['berga_tower', { status: 'working' }],
+        ['personal_notes_find', { query: 'projeto' }],
+        ['personal_people_find', { query: 'Ana' }],
+        ['mexerica_docs', { doc: 'personal-areas' }],
+      ] as const) {
+        expect(await answered(provider, tool, input)).toBe(once)
+        expect(await answered(provider, 'nuphos_tool', { tool, arguments: input })).toBe(once)
+      }
+    })
+
+    test(`${provider}: a live page, a different owner or a write through the dispatcher still asks`, async () => {
+      for (const [tool, input] of [
+        ['mexerica_docs', { siteIndex: true }],
+        ['mexerica_docs', { doc: 'list', sitePath: 'en/bots/berga' }],
+        ['mexerica_docs', { doc: 'unlisted' }],
+        ['personal_notes_find', { userId: 'other' }],
+        ['personal_people_find', { teamId: 'other' }],
+      ] as const) {
+        expect(await answered(provider, tool, input)).toBeUndefined()
+        expect(await answered(provider, 'nuphos_tool', { tool, arguments: input })).toBeUndefined()
+      }
+      expect(
+        await answered(provider, 'nuphos_tool', {
+          tool: 'personal_note_create',
+          arguments: { body: 'x' },
+        }),
+      ).toBeUndefined()
     })
 
     test(`${provider}: My tasks are listed, added to and edited with no card, but not deleted or edited beside a running command`, async () => {

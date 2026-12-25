@@ -8,6 +8,7 @@ import {
   DIRECTOR_LESSONS_TOOL,
   DIRECTOR_SETTINGS_TOOL,
 } from './director-tools-input'
+import { BUNDLED_DOCS, MEXERICA_DOCS_TOOL } from './docs-tool'
 import { BERGA_MEMORY_TOOLS, personalLookup } from './memory'
 import { towerQuery } from './tower'
 
@@ -17,6 +18,7 @@ type OwnerTool =
   | BergaRead['tool']
   | 'berga_tower'
   | 'berga_bots'
+  | 'mexerica_docs'
   | typeof DIRECTOR_SETTINGS_TOOL
   | typeof DIRECTOR_LESSONS_TOOL
   | keyof typeof PERSONAL_AREA_TOOLS
@@ -30,6 +32,7 @@ const tools = new Map<string, OwnerTool>(
     'berga_directory',
     'berga_tower',
     'berga_bots',
+    'mexerica_docs',
     DIRECTOR_SETTINGS_TOOL,
     DIRECTOR_LESSONS_TOOL,
     'list_agent_runtimes',
@@ -44,6 +47,8 @@ const personal = (tool: OwnerTool): tool is keyof typeof PERSONAL_AREA_TOOLS =>
 /** The tool behind a full `mcp__nuphos-tools__<tool>` id, when it may skip the card. */
 export const ownerTool = (id: string) => tools.get(id)
 
+const bundledInput = MEXERICA_DOCS_TOOL.input.pick({ doc: true })
+
 export function readArguments(tool: OwnerTool, rawInput: unknown) {
   if (
     !rawInput ||
@@ -55,6 +60,16 @@ export function readArguments(tool: OwnerTool, rawInput: unknown) {
 
   // The personal area tools skip the card only with arguments their own schema accepts.
   if (personal(tool)) return personalInputs[tool].safeParse(rawInput).success ? tool : undefined
+  // The built-in manual and its index stay on this server. A live page or site index still asks.
+  if (tool === 'mexerica_docs') {
+    const { label, ...query } = rawInput as Record<string, unknown>
+    const parsed = bundledInput.safeParse(query)
+
+    if (!parsed.success || (label !== undefined && !plainLabel(label))) return
+    const topic = (parsed.data.doc ?? 'list').replace(/\.md$/u, '')
+
+    return topic === 'list' || BUNDLED_DOCS.some((name) => name === topic) ? tool : undefined
+  }
   // Only a search of the person's own memories skips the card; an id or a team read still asks.
   if (tool === 'memory_get') {
     const { label, ...lookup } = rawInput as Record<string, unknown>

@@ -29,11 +29,16 @@ export function responseLanguageLine(language: string): string {
 
 export function buildTurnRulesMessage(): string {
   return [
+    '## When to ask',
+    '',
+    'Do authorized lookups, drafts and local checks without asking. Judge the effect. Drafting a message leaves it private. Sending it reaches someone.',
+    'Before sending, publishing, spending, granting access or irreversible changes, check the exact target and scope of authorization. Finish safe independent steps first. Never duplicate a pending card or skip a required confirmation.',
+    '',
     '## Approval before risky cloud changes',
     '',
     'Before a destructive or high-risk change to cloud resources (deleting or replacing a cluster, database, bucket, DNS zone or other non-ephemeral resource, or a change with a wide blast radius), call `request_user_decision` with category `approval`. Put the steps, the cost, the risks and the rollback in its body, then stop and wait for the answer. Do not run the change before it is approved.',
     'Judge by blast radius and irreversibility, not by how recently the resource was made: deleting something this conversation created minutes ago still needs approval. "Delete X and rebuild as Y" is two approvals, one before each change.',
-    'Routine, reversible changes and work already approved in this conversation need no new approval; do them and report the result. Once approved, carry the work through and report progress in the conversation.',
+    'Do reversible work within scope. Once approved, finish the exact change and report the result.',
     'Missing cloud permissions (AWS/GCP/Azure) never need this approval — the "Missing cloud permissions" section is the whole procedure.',
     '',
     '## Response language',
