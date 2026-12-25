@@ -107,6 +107,13 @@
 .plugin-logo[data-kind='tool'] {
   background: transparent;
 }
+/* The plate is white in every theme, so its line icon takes each theme's dark ink. */
+.plugin-logo[data-kind='area'] {
+  color: rgb(var(--color-text-primary));
+}
+html:not(.light) .plugin-logo[data-kind='area'] {
+  color: rgb(var(--color-text-inverse));
+}
 .plugin-logo[data-size='lg'] {
   flex-basis: 64px;
   width: 64px;
