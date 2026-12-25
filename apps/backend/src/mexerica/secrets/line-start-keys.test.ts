@@ -221,6 +221,41 @@ describe('a key in streamed text', () => {
       }
     })
 
+  for (const [kind, key] of Object.entries({
+    aws: ['AKIA', 'QWERTYUIOPASD123'].join(''),
+    github: ['ghp_', 'AbCdEfGhIjKlMnOpQrStUvWxYz0123456789'].join(''),
+    google: ['AIza', 'SyA1b2C3d4E5f6G7h8I9j0K1l2M3n4O5p6123'].join('').slice(0, 39),
+    sk: ['sk-', 'abcdefghijklmnopqrst123456'].join(''),
+    posthog: ['phx_', 'abcdefghijklmnopqrstuvwxyzABCDEF123'].join(''),
+    sendgrid: ['SG', 'Ab1_cD2-eF3gH4iJ5kL6mN', 'aB1cD2eF3gH4iJ5kL6mN7oP8qR9sT0uV1wX2yZ3a123'].join(
+      '.',
+    ),
+  }))
+    test(`${kind} between escapes and ending in a number is not cut at the number`, () => {
+      for (const before of ['?a%3D', '%2F', '?a%20'])
+        for (const after of [
+          '%3A',
+          '%3a',
+          '%3A443',
+          '%3AA b',
+          ':',
+          ':443',
+          '%',
+          '%3Db',
+          '%3A%3A',
+        ]) {
+          const whole = `${before}${key}${after} fim`
+          const masked = redactTokenShapesSync(whole)
+
+          expect(masked).not.toContain(key)
+          expect(stream(Array.from(whole)).text).toBe(masked)
+          for (let cut = 0; cut <= whole.length; cut++)
+            expect(stream([whole.slice(0, cut), whole.slice(cut)]).text).toBe(masked)
+          for (const size of [2, 3, 5, 7])
+            expect(stream(whole.match(new RegExp(`.{1,${size}}`, 'g')) ?? []).text).toBe(masked)
+        }
+    })
+
   test('an escaped address arrives unchanged wherever it is cut', () => {
     const text =
       'https://example.com/?next=%2Fdocs%2Fstart%3Fpage%3D2%26task%3Dnu%20fim 100% pronto'
