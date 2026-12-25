@@ -9,6 +9,7 @@ import { mintRuntimeSkillsToken } from '@/lib/claude-code-preview/runtime-skills
 import { toolResult } from '@/lib/mcp/protocol'
 import { redactTokenShapesSync } from '@/lib/secrets/scan'
 import { decodedText } from '@/mexerica/secrets/decoded-text'
+import { PROVIDER_STARTS } from '@/mexerica/secrets/provider-shapes'
 
 import type { JournalContext } from '@/lib/agent/journal-capture/events'
 import type { OpenAbSessionUpdate } from '@/lib/claude-code-preview/openab-acp-updates'
@@ -45,19 +46,33 @@ const KEYS: Record<string, string> = {
   huggingface: ['hf_', 'aBcD'.repeat(8), 'eF'].join(''),
   groq: ['gsk_', 'a1B2'.repeat(13)].join(''),
   figma: ['figd_', 'a1B2_c-3D4'.repeat(4)].join(''),
+  githubApp: [
+    'ghs_',
+    '12345678_',
+    'aB1cD2'.repeat(5),
+    '.',
+    'eF3g'.repeat(12),
+    '.',
+    'hI4_j-K5',
+  ].join(''),
+  slackApp: ['xapp-', '1-', 'A0B1C2D3E4F-', '1234567890123-', 'a1b2'.repeat(8)].join(''),
+  notion: ['ntn_', '12345678901', 'aB1cD'.repeat(7)].join(''),
+  grafanaCloud: ['glc_', 'eyJ', 'aB1+cD2/'.repeat(6), '=='].join(''),
+  grafanaAccount: ['glsa_', 'aB1c'.repeat(8), '_', '0123abcd'].join(''),
+  onePassword: ['ops_', 'ey', 'aB1c'.repeat(30), 'fQ=='].join(''),
+  vaultService: ['hvs.', 'aB1_c-'.repeat(15), 'aB'].join(''),
+  vaultBatch: ['hvb.', 'aB1_c-'.repeat(24)].join(''),
+  vaultRecovery: ['hvr.', 'aB1_c-'.repeat(15)].join(''),
+  vercel: ['vcp_', 'aB1c'.repeat(10)].join(''),
+  vercelGateway: ['vck_', 'aB1c'.repeat(14)].join(''),
+  databricks: ['dapi', '0123abcd'.repeat(4)].join(''),
+  docker: ['dckr_', 'pat_', 'aB1_c-D2e'.repeat(3)].join(''),
+  cloudflareUser: ['cfut_', 'aB1c'.repeat(10), '0123abcd'].join(''),
+  cloudflareKey: ['cfk_', 'aB1c'.repeat(10), '0123abcd'].join(''),
+  cloudflareAccount: ['cfat_', 'aB1c'.repeat(10), '0123abcd'].join(''),
+  tailscale: ['tskey-', 'auth-', 'kaB1cD2eF3', '-', 'gH4i'.repeat(8)].join(''),
   jwt: ['eyJhbGciOiJub25l', 'eyJzdWIiOiJ0ZXN0', 'c2lnbmF0dXJl'].join('.'),
 }
-const PRESET_STARTS = [
-  'npm_',
-  'github_pat_',
-  'glpat-',
-  'lin_api_',
-  'sk_live_',
-  'shpat_',
-  'hf_',
-  'gsk_',
-  'figd_',
-]
 const BEFORE = ['', 'saída:\n', 'saída:\r\n', 'nome\t', 'saída: ', '\u001B[32m', '\u001B[1;31m']
 const ORDINARY =
   'Olá 👩‍💻 task-list, risk-free as "skills"\n\tghost gh.\r\nmenus = nu; sk- e AKIA, eyJ? session token = ok\n日本語sk-テキスト fim'
@@ -209,7 +224,7 @@ describe('text that only begins like a key', () => {
 
   test('names that share a beginning with a key are left alone', async () => {
     const names =
-      'npm_config_registry npm_lifecycle_event hf_transfer hf_hub_download lin_api_key_name sk_live_example glpat-exemplo github_pat_curto gsk_nome figd_nome shpat_nome pk_live_publica'
+      'npm_config_registry npm_lifecycle_event hf_transfer hf_hub_download lin_api_key_name sk_live_example glpat-exemplo github_pat_curto gsk_nome figd_nome shpat_nome pk_live_publica dapi dapier hvs.exemplo ops_eyes vcp_nome vcr_play cfk_nome dckr_pat_nome tskey-auth-nome xapp-nome ntn_nome glc_nome'
 
     expect(toolUpdate(names)).toContain(names)
     expect(await stored(names)).toContain(names)
@@ -219,7 +234,7 @@ describe('text that only begins like a key', () => {
   test('is scanned in linear time', () => {
     const started = performance.now()
 
-    for (const start of ['sk-proj-', 'sk-ant-api03-', 'sk-or-v1-', ...PRESET_STARTS])
+    for (const start of ['sk-proj-', 'sk-ant-api03-', 'sk-or-v1-', ...PROVIDER_STARTS, '-ghs_1_a'])
       redactTokenShapesSync(start.repeat(Math.ceil(1_000_000 / start.length)))
     redactTokenShapesSync(`sk-proj-${'a'.repeat(1_000_000)}`)
     expect(performance.now() - started).toBeLessThan(10_000)
@@ -300,7 +315,7 @@ describe('a key in streamed text', () => {
     })
 
   test('the starts of keys repeated many times are not slow', () => {
-    const chunks = Array.from(PRESET_STARTS.join('').repeat(100))
+    const chunks = Array.from(PROVIDER_STARTS.join('').repeat(50))
     const started = performance.now()
 
     stream(chunks)
@@ -439,6 +454,40 @@ describe('a key in streamed text', () => {
       expect(seen.join('')).not.toContain(key.slice(3))
       expect(seen.join('')).toEndWith('[REDACTED:npm] fim')
     }
+  })
+
+  test('a key split by tools shows nothing but how it begins', () => {
+    const tool = {
+      kind: 'agent',
+      update: { kind: 'tool', toolCallId: 'call-1', title: 'Bash', status: 'completed' },
+    } as OpenAbSessionUpdate
+
+    for (const [begins, rest] of [
+      ['sbp_', '0123456789abcdef'.repeat(2) + '01234567'],
+      ['ntn_', `12345678901${'aB1cD'.repeat(7)}`],
+      ['npm_', `12345${'aB1cD2'.repeat(5)}a`],
+    ] as const)
+      for (const size of [1, 2, 3, 5, 8]) {
+        const seen: string[] = []
+        const live = redactStreamedUpdates((update) => {
+          if (update.kind === 'text') seen.push(update.text)
+        })
+
+        for (const text of [
+          'usa ',
+          begins,
+          ...(rest.match(new RegExp(`.{1,${size}}`, 'g')) ?? []),
+        ]) {
+          live.deliver({ kind: 'text', text })
+          live.deliver(tool)
+        }
+        live.deliver({ kind: 'text', text: ' fim' })
+        live.flush()
+
+        expect(seen.join('')).toStartWith('usa ')
+        expect(seen.join('')).toEndWith('] fim')
+        expect(seen.join('')).not.toContain(begins + rest.slice(0, 1))
+      }
   })
 
   test('a key that ends in digits is not cut by what follows it', () => {
