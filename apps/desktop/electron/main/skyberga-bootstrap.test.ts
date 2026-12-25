@@ -84,6 +84,7 @@ test('main bootstrap binds one authenticated pane, opens a private passive HUD o
   const screens = new EventEmitter()
 
   stub('electron', {
+    shell: {},
     protocol,
     net: {},
     app: { getPath: () => root },
