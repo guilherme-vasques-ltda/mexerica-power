@@ -21,6 +21,7 @@ import { zv } from '@/lib/validate'
 import { createFallbackSettingsRoutes } from '@/mexerica/ai-fallback/routes'
 import { createAutoCompactionRoutes } from '@/mexerica/auto-compaction/routes'
 import { createResponseStyleRoutes } from '@/mexerica/response-style/routes'
+import { createTeamNoticeRoutes } from '@/mexerica/team-notice/routes'
 import { UPSTREAM_TELEGRAM_ENABLED } from '@/mexerica/upstream-telegram'
 import { createBergaRoutes } from '@/mexerica/berga/routes'
 import { composioActionRoutes } from '@/mexerica/composio-action-routes'
@@ -286,6 +287,7 @@ teamScoped.route(
   '/response-style',
   createResponseStyleRoutes(requireTeamRole('ADMINISTRATOR', 'EDITOR')),
 )
+teamScoped.route('/notice', createTeamNoticeRoutes(requireTeamRole('ADMINISTRATOR')))
 teamScoped.route('/voice-transcriptions', voiceTranscriptionsRoutes)
 
 teamScoped.route('/clusters', teamClusters)

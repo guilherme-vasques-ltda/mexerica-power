@@ -894,6 +894,7 @@
   "GET /teams/:teamId/hetzner-accounts/:accountId/credentials": "editor",
   "GET /teams/:teamId/hetzner-accounts/:accountId/servers": "member",
   "GET /teams/:teamId/home-layout": "member",
+  "GET /teams/:teamId/notice": "member",
   "GET /teams/:teamId/huawei-accounts": "member",
   "GET /teams/:teamId/huawei-accounts/:accountId": "member",
   "GET /teams/:teamId/huawei-accounts/:accountId/access": "member",
@@ -1558,6 +1559,7 @@
   "PUT /teams/:teamId/hetzner-accounts/:accountId/access": "member",
   "PUT /teams/:teamId/home-layout/personal": "member",
   "PUT /teams/:teamId/home-layout/team": "admin",
+  "PUT /teams/:teamId/notice": "admin",
   "PUT /teams/:teamId/huawei-accounts/:accountId/access": "member",
   "PUT /teams/:teamId/instabox-accounts/:accountId/key": "admin",
   "PUT /teams/:teamId/jira-sites/:bindingId/access": "member",
@@ -1879,5 +1881,6 @@
   "GET /teams/:teamId/box-accounts": "member",
   "POST /teams/:teamId/box-accounts": "admin",
   "PATCH /teams/:teamId/box-accounts/:accountId": "admin",
-  "DELETE /teams/:teamId/box-accounts/:accountId": "admin"
+  "DELETE /teams/:teamId/box-accounts/:accountId": "admin",
+  "DELETE /teams/:teamId/notice": "admin"
 }

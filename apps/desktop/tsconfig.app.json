@@ -38,6 +38,7 @@
     "test-fixtures/approval-default/*.tsx",
     "test-fixtures/act-alone/*.tsx",
     "test-fixtures/instruction-review/*.tsx",
+    "test-fixtures/team-notice/*.tsx",
     "test-fixtures/about-preview/*.tsx",
     "test-fixtures/meetings/*.tsx",
     "test-fixtures/grok-bridge/*.tsx",

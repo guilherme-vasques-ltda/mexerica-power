@@ -1,10 +1,18 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { expect, test } from 'bun:test'
+import { expect, mock, test } from 'bun:test'
 import { skybergaModules } from './wiring'
 
 const owner = { userId: 'owner', deviceId: 'computer', conversationId: 'chat' }
 const grant = { ...owner, sessionId: 'session', generation: 1, mode: 'act' }
-const ctx = { userId: 'owner', teamId: 'team', sessionId: 'chat', turnKey: 'turn', locale: 'en' }
+const ctx = {
+  userId: 'owner',
+  teamId: 'team',
+  sessionId: 'chat',
+  turnKey: 'turn',
+  turnOrigin: 'user' as const,
+  turnHuman: true,
+  locale: 'en',
+}
 const steps = [{ action: 'open_app', app: 'Notes' }]
 
 async function setup(
@@ -48,6 +56,35 @@ test('starts the steps once with the session grant and waits until they end', as
   expect(calls[1]!.fields).toMatchObject({ grant, turnId: 'turn', steps })
   expect(calls[1]!.fields!.asked).toBeNumber()
   expect(calls[2]!.fields).toEqual({ work: calls[1]!.fields!.work })
+})
+
+test('only a person’s own turn connects to the computer for steps, reads and follow-ups', async () => {
+  const open = mock(async () => ({
+    owner,
+    request: async () => ({ grant, steps: true, recipients: true }),
+  }))
+  const mark = mock(async () => {})
+  const module = await skybergaModules(() => true, open, mark)[0]!()
+
+  for (const change of [
+    { turnKey: undefined },
+    { turnOrigin: undefined },
+    { turnOrigin: 'trigger' as const },
+    { turnHuman: undefined },
+    { turnHuman: false },
+  ]) {
+    const run = module.handlers({ ...ctx, ...change }).skyberga_steps!
+
+    for (const input of [{ steps }, { steps: [] }, {}, { work: 'w1' }]) {
+      const reply = await run(input)
+
+      expect(reply.isError).toBe(true)
+      expect(JSON.stringify(reply.content)).toContain('policy_denied')
+      expect(reply.structuredContent).toBeUndefined()
+    }
+  }
+  expect(open).not.toHaveBeenCalled()
+  expect(mark).not.toHaveBeenCalled()
 })
 
 test('a pause answers at once, and the work is picked up again by its id', async () => {
