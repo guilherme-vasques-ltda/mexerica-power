@@ -14315,7 +14315,7 @@
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Una chiamata con l'Bot: parli e lui risponde subito ad alta voce."
+            "value" : "Una chiamata con il Bot: parli e lui risponde subito ad alta voce."
           }
         },
         "ja" : {
@@ -15869,7 +15869,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ein Team-Admin fügt das unter Connectors hinzu"
+            "value" : "Ein Team-Admin fügt das unter Konnektoren hinzu"
           }
         },
         "pl" : {
@@ -20409,7 +20409,7 @@
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Un amministratore esamina %@. Una volta approvato, diventa una connessione di squadra e l'Bots a cui hai consentito lo manterrà."
+            "value" : "Un amministratore esamina %@. Una volta approvato, diventa una connessione di squadra e i Bot a cui lo hai consentito la manterranno."
           }
         },
         "ja" : {
@@ -20427,7 +20427,7 @@
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Administrator przegląda %@. Po zatwierdzeniu staje się połączeniem zespołu, a Bots, któremu pozwoliłeś, zachowa je."
+            "value" : "Administrator przegląda %@. Po zatwierdzeniu staje się połączeniem zespołu, a Boty, którym na to pozwolono, zachowają je."
           }
         },
         "pt-BR" : {
@@ -21903,7 +21903,7 @@
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Strumenti audio per Bots"
+            "value" : "Strumenti audio per Bot"
           }
         },
         "ja" : {
@@ -21921,7 +21921,7 @@
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Narzędzia audio dla Bots"
+            "value" : "Narzędzia audio dla Botów"
           }
         },
         "pt-BR" : {
@@ -23107,13 +23107,13 @@
         "bn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "অ্যাকাউন্ট এখনো যুক্ত হয়নি? Connectors-এ যোগ করুন, তারপর এখানে ফিরে বেছে নিন।"
+            "value" : "অ্যাকাউন্ট এখনো যুক্ত হয়নি? সংযোগকারীতে যোগ করুন, তারপর এখানে ফিরে বেছে নিন।"
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Konto noch nicht verbunden? Füge es in Connectors hinzu, komm hierher zurück und wähle es aus."
+            "value" : "Konto noch nicht verbunden? Füge es in Konnektoren hinzu, komm hierher zurück und wähle es aus."
           }
         },
         "es" : {
@@ -23137,13 +23137,13 @@
         "gn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Cuenta noñembojoajúi gueteri? Emoĩ Connectors-pe, upéi ejevy ápe ha eiporavo."
+            "value" : "Cuenta noñembojoajúi gueteri? Emoĩ Conectores-pe, upéi ejevy ápe ha eiporavo."
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "खाता अभी जुड़ा नहीं है? इसे Connectors में जोड़ें, फिर यहाँ आकर चुनें।"
+            "value" : "खाता अभी जुड़ा नहीं है? इसे कनेक्टर्स में जोड़ें, फिर यहाँ आकर चुनें।"
           }
         },
         "id" : {
@@ -23155,7 +23155,7 @@
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Account non ancora collegato? Aggiungilo in Connectors, poi torna qui e sceglilo."
+            "value" : "Account non ancora collegato? Aggiungilo in Connettori, poi torna qui e sceglilo."
           }
         },
         "ja" : {
@@ -23173,7 +23173,7 @@
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Konto jeszcze nie połączone? Dodaj je w Connectors, wróć tutaj i wybierz."
+            "value" : "Konto jeszcze nie połączone? Dodaj je w Konektorach, wróć tutaj i wybierz."
           }
         },
         "pt-BR" : {
@@ -23191,7 +23191,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Аккаунт ещё не подключён? Добавьте его в Connectors, затем вернитесь сюда и выберите."
+            "value" : "Аккаунт ещё не подключён? Добавьте его в Коннекторах, затем вернитесь сюда и выберите."
           }
         },
         "th" : {
@@ -23203,13 +23203,13 @@
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Обліковий запис ще не підключено? Додайте його в Connectors, а потім поверніться сюди й виберіть."
+            "value" : "Обліковий запис ще не підключено? Додайте його у Конекторах, а потім поверніться сюди й виберіть."
           }
         },
         "ur" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "اکاؤنٹ ابھی منسلک نہیں؟ اسے Connectors میں شامل کریں، پھر یہاں آ کر منتخب کریں۔"
+            "value" : "اکاؤنٹ ابھی منسلک نہیں؟ اسے کنیکٹرز میں شامل کریں، پھر یہاں آ کر منتخب کریں۔"
           }
         },
         "zh-Hans" : {
@@ -23231,13 +23231,13 @@
         "bn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "অ্যাকাউন্ট এখনো যুক্ত হয়নি? টিম অ্যাডমিনকে Connectors-এ যোগ করতে বলুন, তারপর এখানে ফিরে বেছে নিন।"
+            "value" : "অ্যাকাউন্ট এখনো যুক্ত হয়নি? টিম অ্যাডমিনকে সংযোগকারীতে যোগ করতে বলুন, তারপর এখানে ফিরে বেছে নিন।"
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Konto noch nicht verbunden? Bitte einen Team-Admin, es in Connectors hinzuzufügen, komm hierher zurück und wähle es aus."
+            "value" : "Konto noch nicht verbunden? Bitte einen Team-Admin, es in Konnektoren hinzuzufügen, komm hierher zurück und wähle es aus."
           }
         },
         "es" : {
@@ -23261,13 +23261,13 @@
         "gn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Cuenta noñembojoajúi gueteri? Ejerure aty administrador-pe tomoĩ Connectors-pe, upéi ejevy ápe ha eiporavo."
+            "value" : "Cuenta noñembojoajúi gueteri? Ejerure aty administrador-pe tomoĩ Conectores-pe, upéi ejevy ápe ha eiporavo."
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "खाता अभी जुड़ा नहीं है? टीम एडमिन से इसे Connectors में जोड़ने को कहें, फिर यहाँ आकर चुनें।"
+            "value" : "खाता अभी जुड़ा नहीं है? टीम एडमिन से इसे कनेक्टर्स में जोड़ने को कहें, फिर यहाँ आकर चुनें।"
           }
         },
         "id" : {
@@ -23279,7 +23279,7 @@
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Account non ancora collegato? Chiedi a un amministratore del team di aggiungerlo in Connectors, poi torna qui e sceglilo."
+            "value" : "Account non ancora collegato? Chiedi a un amministratore del team di aggiungerlo in Connettori, poi torna qui e sceglilo."
           }
         },
         "ja" : {
@@ -23297,7 +23297,7 @@
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Konto jeszcze nie połączone? Poproś administratora zespołu o dodanie w Connectors, wróć tutaj i wybierz."
+            "value" : "Konto jeszcze nie połączone? Poproś administratora zespołu o dodanie w Konektorach, wróć tutaj i wybierz."
           }
         },
         "pt-BR" : {
@@ -23315,7 +23315,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Аккаунт ещё не подключён? Попросите администратора команды добавить его в Connectors, затем вернитесь сюда и выберите."
+            "value" : "Аккаунт ещё не подключён? Попросите администратора команды добавить его в Коннекторах, затем вернитесь сюда и выберите."
           }
         },
         "th" : {
@@ -23327,13 +23327,13 @@
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Обліковий запис ще не підключено? Попросіть адміністратора команди додати його в Connectors, а потім поверніться сюди й виберіть."
+            "value" : "Обліковий запис ще не підключено? Попросіть адміністратора команди додати його у Конекторах, а потім поверніться сюди й виберіть."
           }
         },
         "ur" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "اکاؤنٹ ابھی منسلک نہیں؟ ٹیم ایڈمن سے اسے Connectors میں شامل کرنے کو کہیں، پھر یہاں آ کر منتخب کریں۔"
+            "value" : "اکاؤنٹ ابھی منسلک نہیں؟ ٹیم ایڈمن سے اسے کنیکٹرز میں شامل کرنے کو کہیں، پھر یہاں آ کر منتخب کریں۔"
           }
         },
         "zh-Hans" : {
@@ -25227,7 +25227,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Connector hinzufügen"
+            "value" : "Konnektor hinzufügen"
           }
         },
         "es" : {
@@ -52044,7 +52044,7 @@
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bots"
+            "value" : "Bot"
           }
         },
         "ja" : {
@@ -52062,7 +52062,7 @@
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bots"
+            "value" : "Boty"
           }
         },
         "pt-BR" : {
@@ -52174,7 +52174,7 @@
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bots sono compagni di squadra che ricordano il tuo lavoro, da solo o con il tuo team in un canale. I lavori affidano incarichi una tantum a Claude Code, Codex o Grok Build. Tutto ciò che ha bisogno di te arriva nella tua casella di posta."
+            "value" : "I Bot sono compagni di squadra che ricordano il tuo lavoro, da solo o con il tuo team in un canale. I lavori affidano incarichi una tantum a Claude Code, Codex o Grok Build. Tutto ciò che ha bisogno di te arriva nella tua casella di posta."
           }
         },
         "ja" : {
@@ -52192,7 +52192,7 @@
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bots to członkowie zespołu, którzy pamiętają Twoją pracę, wykonaną samodzielnie lub z zespołem na kanale. Zlecenia przekazują jednorazowe prace do Claude Code, Codex lub Grok Build. Wszystko, co Cię potrzebuje, ląduje w Twojej skrzynce odbiorczej."
+            "value" : "Boty to członkowie zespołu, którzy pamiętają Twoją pracę, wykonaną samodzielnie lub z zespołem na kanale. Zlecenia przekazują jednorazowe prace do Claude Code, Codex lub Grok Build. Wszystko, co Cię potrzebuje, ląduje w Twojej skrzynce odbiorczej."
           }
         },
         "pt-BR" : {
@@ -52298,7 +52298,7 @@
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bots perde immediatamente l'accesso a %@ e l'account viene disconnesso dal servizio."
+            "value" : "I Bot perdono immediatamente l'accesso a %@ e l'account viene disconnesso dal servizio."
           }
         },
         "ja" : {
@@ -52316,7 +52316,7 @@
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bots natychmiast traci dostęp do %@, a konto zostaje odłączone w serwisie."
+            "value" : "Boty natychmiast tracą dostęp do %@, a konto zostaje odłączone w serwisie."
           }
         },
         "pt-BR" : {
@@ -52422,7 +52422,7 @@
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bots le altre persone con cui parlano possono partecipare solo a progetti visualizzati dall'intero team."
+            "value" : "I Bot con cui parlano altre persone possono partecipare solo a progetti visualizzati dall'intero team."
           }
         },
         "ja" : {
@@ -52440,7 +52440,7 @@
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bots inne osoby, z którymi rozmawiają, mogą dołączać tylko do projektów, które widzi cały zespół."
+            "value" : "Boty, z którymi rozmawiają inne osoby, mogą dołączać tylko do projektów, które widzi cały zespół."
           }
         },
         "pt-BR" : {
@@ -52564,7 +52564,7 @@
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bots in pausa su questo computer"
+            "value" : "Bot in pausa su questo computer"
           }
         },
         "bn" : {
@@ -52606,7 +52606,7 @@
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bots wstrzymał działanie na tym komputerze"
+            "value" : "Boty wstrzymane na tym komputerze"
           }
         },
         "uk" : {
@@ -53172,7 +53172,7 @@
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bots, Lavori e Posta in arrivo"
+            "value" : "Bot, Lavori e Posta in arrivo"
           }
         },
         "ja" : {
@@ -53190,7 +53190,7 @@
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bots, Zlecenia i Twoja skrzynka odbiorcza"
+            "value" : "Boty, Zlecenia i Twoja skrzynka odbiorcza"
           }
         },
         "pt-BR" : {
@@ -73832,7 +73832,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Verbinde es zuerst unter Connectors in Mexerica Desktop."
+            "value" : "Verbinde es zuerst unter Konnektoren in Mexerica Desktop."
           }
         },
         "pl" : {
@@ -75018,7 +75018,7 @@
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Connesso. Abilitato per %lld Bots, questo incluso."
+            "value" : "Connesso. Abilitato per %lld Bot, questo incluso."
           }
         },
         "ja" : {
@@ -75036,7 +75036,7 @@
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Połączono. Włączone dla %lld Bots, w tym ten."
+            "value" : "Połączono. Włączone dla %lld Botów, w tym ten."
           }
         },
         "pt-BR" : {
@@ -97709,7 +97709,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Verbinde zunächst ein Gmail-Konto in Connectors."
+            "value" : "Verbinde zunächst ein Gmail-Konto in Konnektoren."
           }
         },
         "en" : {
@@ -97757,7 +97757,7 @@
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Connetti prima un account Gmail in Connectors."
+            "value" : "Connetti prima un account Gmail in Connettori."
           }
         },
         "ja" : {
@@ -97775,7 +97775,7 @@
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Najpierw połącz konto Gmail w programie Connectors."
+            "value" : "Najpierw połącz konto Gmail w Konektorach."
           }
         },
         "pt-BR" : {
@@ -97793,7 +97793,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Сначала подключите учетную запись Gmail в Connectors."
+            "value" : "Сначала подключите учетную запись Gmail в Коннекторах."
           }
         },
         "th" : {
@@ -97805,7 +97805,7 @@
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Спочатку підключіть обліковий запис Gmail у Connectors."
+            "value" : "Спочатку підключіть обліковий запис Gmail у Конекторах."
           }
         },
         "ur" : {
@@ -127845,7 +127845,7 @@
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Presto il tuo Bots sarà in grado di creare audio, come narrazioni e voci, con un servizio a cui ti connetti."
+            "value" : "Presto i tuoi Bot saranno in grado di creare audio, come narrazioni e voci, con un servizio a cui ti connetti."
           }
         },
         "ja" : {
@@ -127863,7 +127863,7 @@
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Wkrótce Twój Bots będzie mógł tworzyć dźwięk, np. narrację i głosy, za pomocą usługi, którą połączysz."
+            "value" : "Wkrótce Twoje Boty będą mogły tworzyć dźwięk, np. narrację i głosy, za pomocą usługi, którą połączysz."
           }
         },
         "pt-BR" : {
@@ -138446,7 +138446,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Connectors konnten nicht geladen werden"
+            "value" : "Konnektoren konnten nicht geladen werden"
           }
         },
         "pl" : {
@@ -150687,7 +150687,7 @@
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Trasferimento tra Bots"
+            "value" : "Trasferimento tra Bot"
           }
         },
         "ja" : {
@@ -150705,7 +150705,7 @@
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Przekazanie pomiędzy Bots"
+            "value" : "Przekazanie pomiędzy Botami"
           }
         },
         "pt-BR" : {
@@ -150936,7 +150936,7 @@
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Se lo consenti, ciò che chiedi in una chiamata Gemini va al tuo Bot e le sue risposte vengono inviate a Google per essere pronunciate. Possono citare la conversazione, i file, i risultati degli strumenti e i dati di altre persone in essi contenuti. Tutto ciò che viene captato dal microfono, comprese le altre voci nelle vicinanze, può essere considerato come una tua richiesta all'Bot. Nel livello gratuito, Google può utilizzare questi contenuti per migliorare i propri prodotti, anche attraverso la revisione umana. Nel livello a pagamento, no. Se non lo permetti, una chiamata Gemini parla solo, come fa oggi."
+            "value" : "Se lo consenti, ciò che chiedi in una chiamata Gemini va al tuo Bot e le sue risposte vengono inviate a Google per essere pronunciate. Possono citare la conversazione, i file, i risultati degli strumenti e i dati di altre persone in essi contenuti. Tutto ciò che viene captato dal microfono, comprese le altre voci nelle vicinanze, può essere considerato come una tua richiesta al Bot. Nel livello gratuito, Google può utilizzare questi contenuti per migliorare i propri prodotti, anche attraverso la revisione umana. Nel livello a pagamento, no. Se non lo permetti, una chiamata Gemini parla solo, come fa oggi."
           }
         },
         "ja" : {
@@ -185326,7 +185326,7 @@
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Era abilitato per %lld di Bots prima che fallisse. Controllali nei dettagli Bot."
+            "value" : "Era abilitato per %lld dei Bot prima dell’errore. Controllali nei dettagli Bot."
           }
         },
         "ja" : {
@@ -185344,7 +185344,7 @@
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Zostało włączone dla %lld z Bots, zanim zawiodło. Sprawdź je w szczegółach Bot."
+            "value" : "Zostało włączone dla %lld z Botów, zanim zawiodło. Sprawdź je w szczegółach Bot."
           }
         },
         "pt-BR" : {
@@ -190168,7 +190168,7 @@
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Le chiamate in tempo reale e le voci del fornitore utilizzano la tua chiave, fatturata dal fornitore. La chiave viene controllata, quindi archiviata crittografata sul server; non verrà mai più mostrato e non raggiungerà mai il tuo Bots o la chat."
+            "value" : "Le chiamate in tempo reale e le voci del fornitore utilizzano la tua chiave, fatturata dal fornitore. La chiave viene controllata, quindi archiviata crittografata sul server; non verrà mai più mostrato e non raggiungerà mai i tuoi Bot o la chat."
           }
         },
         "ja" : {
@@ -190186,7 +190186,7 @@
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Połączenia na żywo i głosy operatora korzystają z Twojego własnego klucza, naliczanego przez dostawcę. Klucz jest sprawdzany, a następnie przechowywany w postaci zaszyfrowanej na serwerze; nigdy więcej nie zostanie wyświetlony i nigdy nie dotrze do Twojego Bots ani czatu."
+            "value" : "Połączenia na żywo i głosy operatora korzystają z Twojego własnego klucza, naliczanego przez dostawcę. Klucz jest sprawdzany, a następnie przechowywany w postaci zaszyfrowanej na serwerze; nigdy więcej nie zostanie wyświetlony i nigdy nie dotrze do Twoich Botów ani czatu."
           }
         },
         "pt-BR" : {
@@ -199126,7 +199126,7 @@
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Il mio Bots"
+            "value" : "I miei Bot"
           }
         },
         "ja" : {
@@ -199144,7 +199144,7 @@
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mój Bots"
+            "value" : "Moje Boty"
           }
         },
         "pt-BR" : {
@@ -205234,7 +205234,7 @@
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nessun Bots corrisponde alla tua ricerca."
+            "value" : "Nessun Bot corrisponde alla tua ricerca."
           }
         },
         "ja" : {
@@ -205252,7 +205252,7 @@
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Żaden Bots nie pasuje do Twojego wyszukiwania."
+            "value" : "Żaden Bot nie pasuje do Twojego wyszukiwania."
           }
         },
         "pt-BR" : {
@@ -205358,7 +205358,7 @@
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nessun Bots ancora"
+            "value" : "Nessun Bot ancora"
           }
         },
         "ja" : {
@@ -205376,7 +205376,7 @@
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Jeszcze nie Bots"
+            "value" : "Nie ma jeszcze Botów"
           }
         },
         "pt-BR" : {
@@ -205806,13 +205806,13 @@
         "bn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "এখনো কোনো Connectors নেই"
+            "value" : "এখনো কোনো সংযোগকারী নেই"
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Noch keine Connectors"
+            "value" : "Noch keine Konnektoren"
           }
         },
         "es" : {
@@ -205836,13 +205836,13 @@
         "gn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ndaipóri Connectors gueteri"
+            "value" : "Ndaipóri conectores gueteri"
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "अभी कोई Connectors नहीं"
+            "value" : "अभी कोई कनेक्टर्स नहीं"
           }
         },
         "id" : {
@@ -205854,7 +205854,7 @@
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nessun Connector"
+            "value" : "Nessun connettore"
           }
         },
         "ja" : {
@@ -205872,7 +205872,7 @@
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Brak Connectors"
+            "value" : "Brak konektorów"
           }
         },
         "pt-BR" : {
@@ -205890,7 +205890,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Connectors пока нет"
+            "value" : "Коннекторов пока нет"
           }
         },
         "th" : {
@@ -205902,13 +205902,13 @@
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Connectors поки немає"
+            "value" : "Конекторів поки немає"
           }
         },
         "ur" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ابھی کوئی Connectors نہیں"
+            "value" : "ابھی کوئی کنیکٹرز نہیں"
           }
         },
         "zh-Hans" : {
@@ -208086,7 +208086,7 @@
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Spazio insufficiente per i file su questo account. L'Bot non può conservare nuovi file."
+            "value" : "Spazio insufficiente per i file su questo account. Il Bot non può conservare nuovi file."
           }
         },
         "ja" : {
@@ -214818,7 +214818,7 @@
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Solo i membri scelti qui utilizzano questa connessione, attraverso l'Bots da loro consentito."
+            "value" : "Solo i membri scelti qui utilizzano questa connessione, attraverso i Bot che consentono."
           }
         },
         "ja" : {
@@ -214836,7 +214836,7 @@
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tylko wybrani tutaj członkowie korzystają z tego połączenia poprzez Bots, na które pozwalają."
+            "value" : "Tylko wybrani tutaj członkowie korzystają z tego połączenia poprzez Boty, na które pozwalają."
           }
         },
         "pt-BR" : {
@@ -237814,7 +237814,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Lebenslauf"
+            "value" : "Fortsetzen"
           }
         },
         "es" : {
@@ -237838,13 +237838,13 @@
         "gn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Currículum rehegua"
+            "value" : "Eñepyrũ jey"
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "बायोडाटा"
+            "value" : "फिर से शुरू करें"
           }
         },
         "id" : {
@@ -237892,7 +237892,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Резюме"
+            "value" : "Возобновить"
           }
         },
         "th" : {
@@ -237904,7 +237904,7 @@
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Резюме"
+            "value" : "Відновити"
           }
         },
         "ur" : {
@@ -237938,7 +237938,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Lebenslaufanfrage"
+            "value" : "Anfrage fortsetzen"
           }
         },
         "es" : {
@@ -237962,7 +237962,7 @@
         "gn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ojejerure jey jey"
+            "value" : "Eñepyrũ jey mba’ejerure"
           }
         },
         "hi" : {
@@ -238016,7 +238016,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Запрос на резюме"
+            "value" : "Возобновить запрос"
           }
         },
         "th" : {
@@ -238028,7 +238028,7 @@
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Запит на відновлення"
+            "value" : "Відновити запит"
           }
         },
         "ur" : {
@@ -242946,7 +242946,7 @@
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Cerca Bots"
+            "value" : "Cerca Bot"
           }
         },
         "ja" : {
@@ -242964,7 +242964,7 @@
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Szukaj Bots"
+            "value" : "Szukaj Botów"
           }
         },
         "pt-BR" : {
@@ -243248,7 +243248,7 @@
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Пошук сполучників"
+            "value" : "Пошук конекторів"
           }
         },
         "ur" : {
@@ -263475,7 +263475,7 @@
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "In una chiamata, le risposte vocali dell'Bot vanno al fornitore vocale della tua chiave. Possono citare la conversazione, i file e i risultati dello strumento."
+            "value" : "In una chiamata, le risposte vocali del Bot vanno al fornitore vocale della tua chiave. Possono citare la conversazione, i file e i risultati dello strumento."
           }
         },
         "ja" : {
@@ -266624,7 +266624,7 @@
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "L'%lld Bots torna a Il mio Bots. Nessun Bot viene eliminato"
+            "value" : "I %lld Bot tornano in I miei Bot. Nessun Bot viene eliminato"
           }
         },
         "ja" : {
@@ -266642,7 +266642,7 @@
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%lld Bots wróć do Mojego Bots. Nie Bot został usunięty"
+            "value" : "Boty (%lld) wrócą do sekcji Moje Boty. Żaden Bot nie zostanie usunięty"
           }
         },
         "pt-BR" : {
@@ -267132,7 +267132,7 @@
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "L'Bot torna al mio Bots. Nessun Bot viene eliminato"
+            "value" : "Il Bot torna in I miei Bot. Nessun Bot viene eliminato"
           }
         },
         "ja" : {
@@ -267150,7 +267150,7 @@
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bot wraca do Mojego Bots. Żaden Bot nie został usunięty"
+            "value" : "Bot wraca do sekcji Moje Boty. Żaden Bot nie zostanie usunięty"
           }
         },
         "pt-BR" : {
@@ -275837,7 +275837,7 @@
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Questo calendario non è rilasciato a Bots"
+            "value" : "Questo calendario non è condiviso con i Bot"
           }
         },
         "ja" : {
@@ -275855,7 +275855,7 @@
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ten kalendarz nie jest udostępniany Bots"
+            "value" : "Ten kalendarz nie jest udostępniany Botom"
           }
         },
         "pt-BR" : {
@@ -279707,7 +279707,7 @@
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Questo elenco non è rilasciato a Bots"
+            "value" : "Questo elenco non è condiviso con i Bot"
           }
         },
         "ja" : {
@@ -279725,7 +279725,7 @@
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ta lista nie jest udostępniana Bots"
+            "value" : "Ta lista nie jest udostępniana Botom"
           }
         },
         "pt-BR" : {
@@ -282075,7 +282075,7 @@
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Questo server non può essere abilitato per Bots dalla chat."
+            "value" : "Questo server non può essere abilitato per Bot dalla chat."
           }
         },
         "ja" : {
@@ -282093,7 +282093,7 @@
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nie można włączyć tego serwera dla Bots na czacie."
+            "value" : "Nie można włączyć tego serwera dla Botów na czacie."
           }
         },
         "pt-BR" : {
@@ -307420,7 +307420,7 @@
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Quale Bots lo usa?"
+            "value" : "Quali Bot lo usano?"
           }
         },
         "ja" : {
@@ -307438,7 +307438,7 @@
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Który Bots go używa?"
+            "value" : "Które Boty go używają?"
           }
         },
         "pt-BR" : {
@@ -311532,7 +311532,7 @@
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Puoi scegliere fino a %lld Bots."
+            "value" : "Puoi scegliere fino a %lld Bot."
           }
         },
         "ja" : {
@@ -311550,7 +311550,7 @@
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Możesz wybrać maksymalnie %lld Bots."
+            "value" : "Możesz wybrać maksymalnie %lld Botów."
           }
         },
         "pt-BR" : {
@@ -312772,7 +312772,7 @@
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Non hai Bots da abilitare."
+            "value" : "Non hai Bot da abilitare."
           }
         },
         "ja" : {
@@ -312790,7 +312790,7 @@
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nie masz Bots do włączenia."
+            "value" : "Nie masz Botów do włączenia."
           }
         },
         "pt-BR" : {
@@ -315507,7 +315507,7 @@
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Il tuo Bots può trasformare in testo i messaggi audio e video che riceve."
+            "value" : "I tuoi Bot possono trasformare in testo i messaggi audio e video che ricevono."
           }
         },
         "ja" : {
@@ -315525,7 +315525,7 @@
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Twój Bots może zamieniać odbierane wiadomości audio i wideo na tekst."
+            "value" : "Twoje Boty mogą zamieniać odbierane wiadomości audio i wideo na tekst."
           }
         },
         "pt-BR" : {
@@ -356327,7 +356327,7 @@
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nome per Bots"
+            "value" : "Nome per Bot"
           }
         },
         "ja" : {
@@ -356345,7 +356345,7 @@
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Imię dla Bots"
+            "value" : "Imię dla Botów"
           }
         },
         "pt-BR" : {
@@ -361783,7 +361783,7 @@
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Chiedi al proprietario dell'Bot di risolvere questo problema."
+            "value" : "Chiedi al proprietario del Bot di risolvere questo problema."
           }
         },
         "ja" : {
@@ -372148,7 +372148,7 @@
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Chatta con Bots e opera nei lavori"
+            "value" : "Chatta con Bot e opera nei lavori"
           }
         },
         "ja" : {
@@ -372166,7 +372166,7 @@
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Rozmawiaj z Bots i pracuj nad zleceniami"
+            "value" : "Rozmawiaj z Botami i pracuj nad zleceniami"
           }
         },
         "pt-BR" : {
@@ -374882,7 +374882,7 @@
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Vede il lavoro del team, chatta con Bots ed esegue query sul database di sola lettura, ma non può modificare il lavoro condiviso o utilizzare credenziali cloud, Kubernetes o Git."
+            "value" : "Vede il lavoro del team, chatta con Bot ed esegue query sul database di sola lettura, ma non può modificare il lavoro condiviso o utilizzare credenziali cloud, Kubernetes o Git."
           }
         },
         "ja" : {
@@ -374900,7 +374900,7 @@
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Widzi pracę zespołu, rozmawia z Bots i uruchamia zapytania do bazy danych w trybie tylko do odczytu, ale nie może edytować udostępnionej pracy ani korzystać z danych uwierzytelniających w chmurze, Kubernetes ani Git."
+            "value" : "Widzi pracę zespołu, rozmawia z Botami i uruchamia zapytania do bazy danych w trybie tylko do odczytu, ale nie może edytować udostępnionej pracy ani korzystać z danych uwierzytelniających w chmurze, Kubernetes ani Git."
           }
         },
         "pt-BR" : {
@@ -387188,7 +387188,7 @@
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Na liście Bots przesuń do końca, aby wykonać działanie bez dotykania przycisku. Archiwizowanie Bota nadal najpierw prosi o potwierdzenie."
+            "value" : "Na liście Botów przesuń do końca, aby wykonać działanie bez dotykania przycisku. Archiwizowanie Bota nadal najpierw prosi o potwierdzenie."
           }
         },
         "pt-BR" : {
@@ -424757,7 +424757,7 @@
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Gdy poprosisz o to w swoim prywatnym czacie, Berga i Bots, które zatwierdzają automatycznie, zrobią to od razu. Widzisz, co się zmieniło, i możesz to cofnąć przez 30 dni."
+            "value" : "Gdy poprosisz o to w swoim prywatnym czacie, Berga i Boty, które zatwierdzają automatycznie, zrobią to od razu. Widzisz, co się zmieniło, i możesz to cofnąć przez 30 dni."
           }
         },
         "pt-BR" : {
@@ -424881,7 +424881,7 @@
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Wyłączone: Berga i Twoje Bots pytają przed każdą z tych zmian."
+            "value" : "Wyłączone: Berga i Twoje Boty pytają przed każdą z tych zmian."
           }
         },
         "pt-BR" : {
@@ -425501,7 +425501,7 @@
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Twarze Bots"
+            "value" : "Twarze Botów"
           }
         },
         "pt-BR" : {

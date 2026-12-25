@@ -1,20 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="connectors_browser_failed">Не вдалося відкрити браузер. Оновіть Connectors перед новою спробою.</string>
-    <string name="connectors_select_team">Виберіть команду, щоб побачити Connectors.</string>
+    <string name="connectors_browser_failed">Не вдалося відкрити браузер. Оновіть конектори перед новою спробою.</string>
+    <string name="connectors_select_team">Виберіть команду, щоб побачити конектори.</string>
     <string name="connectors_waiting_authorization">Очікування авторизації %1$s.</string>
     <string name="connectors_browser_return_note">Повернення з браузера не підтверджує підключення.</string>
     <string name="connectors_cancel_authorization">Скасувати авторизацію</string>
-    <string name="connectors_load_failed">Не вдалося завантажити Connectors.</string>
+    <string name="connectors_load_failed">Не вдалося завантажити конектори.</string>
     <string name="connectors_retry">Повторіть спробу</string>
-    <string name="connectors_empty_title">Connectors поки немає</string>
+    <string name="connectors_empty_title">Конекторів поки немає</string>
     <string name="connectors_empty_body_admin">Підключіть хмарний обліковий запис або інтеграцію, щоб ШІ могла в ній працювати.</string>
     <string name="connectors_empty_body_member">Адміністратор команди може підключати хмарні облікові записи та інтеграції.</string>
     <string name="connectors_add">Додати конектор</string>
-    <string name="connectors_copy_id">Копіювати ID Connector</string>
-    <string name="connectors_search">Пошук сполучників</string>
-    <string name="connectors_clear_search">Очистити пошук Connectors</string>
-    <string name="connectors_none_found">Connectors не знайдено</string>
+    <string name="connectors_copy_id">Копіювати ID конектора</string>
+    <string name="connectors_search">Пошук конекторів</string>
+    <string name="connectors_clear_search">Очистити пошук конекторів</string>
+    <string name="connectors_none_found">Конектори не знайдено</string>
     <string name="connectors_field_optional">%1$s (необов’язково)</string>
     <string name="connectors_connecting">Підключення…</string>
     <string name="connectors_connect">Підключитися</string>
