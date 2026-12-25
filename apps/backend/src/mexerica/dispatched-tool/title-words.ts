@@ -35,8 +35,7 @@ export function titledByItsText(call: object): boolean {
   const name = statedName(rest)
 
   if (typeof title !== 'string') return false
-  if (name !== undefined)
-    return name !== title && (name.startsWith('mcp__') || !/mcp/iu.test(name))
+  if (name !== undefined) return name !== title && (name.startsWith('mcp__') || !/mcp/iu.test(name))
   const input = writtenInput(rawInput)
 
   return (
