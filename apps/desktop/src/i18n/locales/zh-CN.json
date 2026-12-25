@@ -12512,7 +12512,7 @@
   "You reached the monthly voice cap you set. Raise or remove it in Settings > Voice.": "你已达到自己设定的每月语音上限。请在 设置 > 语音 中提高或取消上限。",
   "You reached today’s limit of summaries. Try again tomorrow.": "你已达到今天的总结次数上限。请明天再试。",
   "You revoked the declaration on {date}. This connection keeps working as before.": "你已于 {date} 撤销声明。此连接仍像以前一样工作。",
-  "You see a warning, and the Bot does not act on its own until that reply ends. A message from a webhook waits for you.": "您会看到警告，在该回复结束前 Bot 不会自行操作。来自 Webhook 的消息会等待您处理。",
+  "You see a warning, and the Bot does not act on its own until you write to it again. A message from a webhook waits for you.": "您会看到警告，在您再次给 Bot 发消息之前，它不会自行操作。来自 Webhook 的消息会等待您处理。",
   "You selected {count} deliverables and the ZIP takes up to 200. Select fewer.": "你选择了 {count} 个交付物，ZIP 最多容纳 200 个。请少选一些。",
   "You sign in on the service page with the team’s account. New team connections start with no member allowed.": "你会在服务页面用团队账号登录。新的团队连接开始时不允许任何成员。",
   "You sign in on the service page; Mexerica never sees your password. New connections start with no Bot allowed.": "你在服务页面登录；Mexerica 永远看不到你的密码。新连接开始时不允许任何 Bot。",

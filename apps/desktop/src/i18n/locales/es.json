@@ -12512,7 +12512,7 @@
   "You reached the monthly voice cap you set. Raise or remove it in Settings > Voice.": "Alcanzaste el tope mensual de voz que fijaste. Súbelo o quítalo en Ajustes > Voz.",
   "You reached today’s limit of summaries. Try again tomorrow.": "Has llegado al límite de resúmenes de hoy. Inténtalo de nuevo mañana.",
   "You revoked the declaration on {date}. This connection keeps working as before.": "Revocaste la declaración el {date}. Esta conexión sigue funcionando como antes.",
-  "You see a warning, and the Bot does not act on its own until that reply ends. A message from a webhook waits for you.": "Ves un aviso y el Bot no actúa por su cuenta hasta que termina esa respuesta. El mensaje de un webhook espera tu decisión.",
+  "You see a warning, and the Bot does not act on its own until you write to it again. A message from a webhook waits for you.": "Ves un aviso y el Bot no actúa por su cuenta hasta que le escribes de nuevo. El mensaje de un webhook espera tu decisión.",
   "You selected {count} deliverables and the ZIP takes up to 200. Select fewer.": "Seleccionaste {count} entregables y el ZIP admite hasta 200. Selecciona menos.",
   "You sign in on the service page with the team’s account. New team connections start with no member allowed.": "Inicias sesión en la página del servicio con la cuenta del equipo. Las nuevas conexiones del equipo empiezan sin ningún miembro permitido.",
   "You sign in on the service page; Mexerica never sees your password. New connections start with no Bot allowed.": "Inicias sesión en la página del servicio; Mexerica nunca ve tu contraseña. Las conexiones nuevas empiezan sin ningún Bot permitido.",

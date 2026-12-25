@@ -16,10 +16,10 @@ export const OUTSIDE_CHECK_DATA: TeamDataEntry[] = [
   },
   {
     collection: 'mexerica_outside_suspect_turns',
-    holds: 'Which conversations have a turn that must ask before acting, never what was read',
+    holds: 'Which conversations must ask before acting, never what was read',
     exported: false,
-    why: 'A mark that is over with the turn',
+    why: 'A mark that is over once the owner writes again',
     eraseTeam: (teamId) => suspectTurns().deleteMany({ teamId: sameTeam(teamId) }),
-    expiresWithin: '7 days',
+    expiresWithin: '36 hours',
   },
 ]

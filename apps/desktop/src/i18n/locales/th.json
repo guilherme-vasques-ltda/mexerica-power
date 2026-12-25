@@ -12512,7 +12512,7 @@
   "You reached the monthly voice cap you set. Raise or remove it in Settings > Voice.": "คุณถึงเพดานเสียงรายเดือนที่ตั้งไว้แล้ว เพิ่มหรือเอาเพดานออกได้ใน การตั้งค่า > เสียง",
   "You reached today’s limit of summaries. Try again tomorrow.": "คุณใช้สรุปครบจำนวนของวันนี้แล้ว ลองอีกครั้งพรุ่งนี้",
   "You revoked the declaration on {date}. This connection keeps working as before.": "คุณเพิกถอนคำประกาศเมื่อ {date} การเชื่อมต่อนี้ยังทำงานเหมือนเดิม",
-  "You see a warning, and the Bot does not act on its own until that reply ends. A message from a webhook waits for you.": "คุณจะเห็นคำเตือน และ Bot จะไม่ทำอะไรเองจนกว่าคำตอบนั้นจะจบ ข้อความจาก Webhook จะรอคุณ",
+  "You see a warning, and the Bot does not act on its own until you write to it again. A message from a webhook waits for you.": "คุณจะเห็นคำเตือน และ Bot จะไม่ทำอะไรเองจนกว่าคุณจะเขียนถึง Bot อีกครั้ง ข้อความจาก Webhook จะรอคุณ",
   "You selected {count} deliverables and the ZIP takes up to 200. Select fewer.": "คุณเลือกผลงาน {count} รายการ และ ZIP ใส่ได้สูงสุด 200 รายการ เลือกให้น้อยลง",
   "You sign in on the service page with the team’s account. New team connections start with no member allowed.": "คุณลงชื่อเข้าใช้ในหน้าบริการด้วยบัญชีของทีม การเชื่อมต่อใหม่ของทีมเริ่มต้นโดยยังไม่อนุญาตสมาชิกใด",
   "You sign in on the service page; Mexerica never sees your password. New connections start with no Bot allowed.": "คุณลงชื่อเข้าใช้ในหน้าของบริการ Mexerica ไม่เห็นรหัสผ่านของคุณ การเชื่อมต่อใหม่เริ่มต้นโดยยังไม่อนุญาต Bot ใด",
