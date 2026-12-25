@@ -9,6 +9,7 @@ import { describeMailError } from './errors'
 import { mailKeys } from './queries'
 import { askAgain } from './refusals'
 
+import type { MailAccount } from '../../../shared/mexerica/mail-contract'
 import type { MailScope } from './client'
 
 /** The browser came back: the main process already finished the sign-in. */
@@ -17,6 +18,11 @@ export function useSignInReturn(scope: MailScope, onConnected: () => void) {
     () =>
       window.api.onMailSignIn((result) => {
         const { userId = scope.userId, teamId = scope.teamId } = result
+        const known =
+          'account' in result &&
+          queryClient
+            .getQueryData<MailAccount[]>(mailKeys.accounts({ userId, teamId }))
+            ?.some(({ id }) => id === result.account.id)
 
         if ('account' in result) askAgain({ userId, teamId }, result.account.id)
         void queryClient.invalidateQueries({ queryKey: mailKeys.all({ userId, teamId }) })
@@ -26,7 +32,9 @@ export function useSignInReturn(scope: MailScope, onConnected: () => void) {
 
           return
         }
-        toast.success(t('{email} connected', { email: result.account.address }))
+        toast.success(
+          known ? t('Account updated') : t('{email} connected', { email: result.account.address }),
+        )
         onConnected()
       }),
     [scope, onConnected],

@@ -17,7 +17,7 @@ import { describeMailError, mailError } from './errors'
 import { OpenConnectors } from './GmailFields'
 import { AccountDot } from './parts'
 import { keepMailState, mailKeys, useMailState } from './queries'
-import { askAgain, refusalOf } from './refusals'
+import { askAgain, refusalOf, useRefusals } from './refusals'
 import { SignIn } from './SignIn'
 
 import type { MailScope } from './client'
@@ -44,11 +44,12 @@ function AccountCard({ scope, account }: { scope: MailScope; account: MailAccoun
   const [removing, setRemoving] = useState(false)
   const [busy, setBusy] = useState(false)
   const gmail = account.provider === 'gmail'
-  const refusal = refusalOf(account, {})
+  const refusal = refusalOf(account, useRefusals(scope))
   const mail = useMailState(scope).data?.mail
   const canSignIn = gmail && !account.off && (mail?.signIn?.includes('gmail') ?? false)
-  const lost = account.status === 'reconnect'
+  const lost = account.status === 'reconnect' || refusal === 'mail_sign_in_again'
   const [signingIn, setSigningIn] = useState(false)
+  const [leaving, setLeaving] = useState(false)
   const refresh = () => queryClient.invalidateQueries({ queryKey: mailKeys.all(scope) })
   const update = async (body: UpdateAccountBody) => {
     setBusy(true)
@@ -156,7 +157,12 @@ function AccountCard({ scope, account }: { scope: MailScope; account: MailAccoun
         </form>
       )}
       {canSignIn && (signingIn || (lost && account.direct)) && (
-        <SignIn key={account.direct?.join()} scope={scope} account={account} />
+        <SignIn
+          key={account.direct?.join()}
+          scope={scope}
+          account={account}
+          onDone={() => setSigningIn(false)}
+        />
       )}
       <div className="flex flex-wrap gap-2">
         {refusal && refusal !== 'mail_sign_in_again' && <OpenConnectors teamId={scope.teamId} />}
@@ -166,8 +172,8 @@ function AccountCard({ scope, account }: { scope: MailScope; account: MailAccoun
           </Button>
         )}
         {account.direct && mail?.providers.includes('gmail') && (
-          <Button size="sm" variant="ghost" disabled={busy} onClick={() => void leaveSignIn()}>
-            {t('Use the Connectors connection')}
+          <Button size="sm" variant="ghost" disabled={busy} onClick={() => setLeaving(true)}>
+            {t('Use Connectors')}
           </Button>
         )}
         {!changing && !gmail && (
@@ -179,6 +185,19 @@ function AccountCard({ scope, account }: { scope: MailScope; account: MailAccoun
           {t('Remove account')}
         </Button>
       </div>
+      <ConfirmDialog
+        open={leaving}
+        title={t('Use Connectors for {account}?', { account: account.address })}
+        description={t(
+          'Mexerica gives up the access you allowed at Google, unless another account of yours here still uses it. To keep reading, this address has to be connected in Connectors. Your drafts stay.',
+        )}
+        confirmLabel={t('Use Connectors')}
+        onClose={() => setLeaving(false)}
+        onConfirm={async () => {
+          setLeaving(false)
+          await leaveSignIn()
+        }}
+      />
       <ConfirmDialog
         open={removing}
         destructive

@@ -178,7 +178,7 @@ const gmail = scene?.startsWith('gmail')
 const state = () => ({
   mail: {
     version: 1,
-    providers: gmail ? ['imap', 'gmail'] : ['imap'],
+    providers: gmail || scene === 'google-account' ? ['imap', 'gmail'] : ['imap'],
     features: ['forward', 'search'],
     signIn: scene?.startsWith('google') ? ['gmail'] : [],
   },

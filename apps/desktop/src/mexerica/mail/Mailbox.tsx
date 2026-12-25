@@ -45,9 +45,10 @@ export function Mailbox({ scope, onAccounts }: { scope: MailScope; onAccounts?: 
   const [screen, setScreen] = useState<'mail' | 'accounts' | 'connect'>(
     onAccounts ? 'accounts' : 'mail',
   )
-  const onConnected = useCallback(() => setScreen('mail'), [])
+  // Allowing more from Email accounts keeps the person there.
+  const onSignedIn = useCallback(() => setScreen((now) => (now === 'connect' ? 'mail' : now)), [])
 
-  useSignInReturn(scope, onConnected)
+  useSignInReturn(scope, onSignedIn)
 
   const [openedAt] = useState(Date.now)
   // Nothing kept from Gmail shows until the server, asked since this opening, says it is linked.
@@ -81,7 +82,7 @@ export function Mailbox({ scope, onAccounts }: { scope: MailScope; onAccounts?: 
           </header>
           <ConnectAccountForm
             scope={scope}
-            onConnected={onConnected}
+            onConnected={() => setScreen('mail')}
             onCancel={first ? undefined : () => setScreen('accounts')}
           />
           {first && <TurnOffEmail scope={scope} />}

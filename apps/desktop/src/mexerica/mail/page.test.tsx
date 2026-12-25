@@ -92,7 +92,7 @@ type Server = {
 let server: Server
 let ops: MailOp[]
 let signIns: SignInInput[]
-let browserReturn: (result: SignInReturn) => void
+const browserReturns = new Set<(result: SignInReturn) => void>()
 
 const state = () => ({
   mail: {
@@ -199,10 +199,10 @@ Object.assign(dom, {
     mexericaMailSignIn: async (_userId: string, _teamId: string, input: SignInInput) => {
       signIns.push(input)
     },
-    onMailSignIn: (cb: typeof browserReturn) => {
-      browserReturn = cb
+    onMailSignIn: (cb: (result: SignInReturn) => void) => {
+      browserReturns.add(cb)
 
-      return () => undefined
+      return () => browserReturns.delete(cb)
     },
     mexericaMail: async (_userId: string, _teamId: string, op: MailOp) => {
       ops.push(op)
@@ -536,7 +536,7 @@ test('Gmail connects with the connection already made, and asks for no password'
 const allow = async (label: string) =>
   click(await until(() => all<HTMLElement>('label').find((item) => item.textContent === label)))
 const come = async (result: SignInReturn) => {
-  await act(() => browserReturn(result))
+  await act(() => browserReturns.forEach((cb) => cb(result)))
   await tick()
 }
 
@@ -560,6 +560,7 @@ test('signing in to Gmail asks to read only, and more just when the person allow
 
   await come({ userId: 'ana', teamId: 'team', error: 'access_denied' })
   await button('Continue with Google')
+  assert.equal(text().includes('Finish signing in in your browser'), false)
   server.accounts = [added]
   server.messages.g = []
   await come({ userId: 'ana', teamId: 'team', account: added })
@@ -580,11 +581,32 @@ test('an account signed in to can allow more, sign in again or go back to Connec
     { provider: 'gmail', access: ['read', 'organize'], displayName: '', accountId: 'g' },
   ])
 
+  server.accounts = [{ ...server.accounts[0], direct: ['read', 'organize'] }]
+  await come({ userId: 'ana', teamId: 'team', account: server.accounts[0] })
+  await button('Allow more')
+  assert.ok(text().includes('Email accounts'))
+  assert.equal(
+    all('button').some((item) => item.textContent === 'Continue with Google'),
+    false,
+  )
+
   server.accounts = [{ ...server.accounts[0], status: 'reconnect' }]
   await come({ userId: 'ana', teamId: 'team', error: 'mail_sign_in_expired' })
   await until(() => text().includes('Google no longer accepts this sign-in.'))
   assert.equal(text().includes('Connect it again in Connectors.'), false)
-  await click(await button('Use the Connectors connection'))
+  await click(await button('Use Connectors'))
+  await until(() => text().includes('Use Connectors for ana@gmail.com?'))
+  assert.equal(
+    ops.some((op) => op.kind === 'leaveSignIn'),
+    false,
+  )
+  await click(
+    await until(() =>
+      all<HTMLElement>('[role="alertdialog"] button').find(
+        (item) => item.textContent === 'Use Connectors',
+      ),
+    ),
+  )
   await until(() => text().includes('Connect it again in Connectors.'))
   assert.ok(ops.some((op) => op.kind === 'leaveSignIn' && op.accountId === 'g'))
 })
@@ -604,6 +626,11 @@ test('a sign-in Google refuses while reading says so, and signing in again shows
   await render()
   await until(() => text().includes('Google no longer accepts this sign-in.'))
   assert.equal(text().includes('Connectors'), false)
+  // Its card says so at once, before the account list is read again.
+  await click(await button('Accounts'))
+  await until(() => text().includes('Google no longer accepts this sign-in.'))
+  await button('Continue with Google')
+  await click(await button('Email'))
   server.refuse = undefined
   await come({ userId: 'ana', teamId: 'team', account: direct })
   await until(() => text().includes('No messages here.'))
