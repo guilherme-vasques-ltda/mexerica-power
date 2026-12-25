@@ -1,11 +1,3 @@
-export type ContextInfo = {
-  name: string
-  cluster: string
-  user: string
-  namespace: string | null
-  current: boolean
-}
-
 export type BindingAccess = {
   memberAllowList: string[]
   /** The member who connected the binding; absent on bindings connected before it was kept. */

@@ -10,8 +10,6 @@ import type {
   SkybergaGrant,
 } from '../../../../../../packages/skyberga/src/v1.5.ts'
 import { sameGrant } from '../../mexerica/skyberga/safety-gate.ts'
-import { checkStepExpectation, evaluateGoalLocal } from '../../mexerica/skyberga/verify.ts'
-import type { VerificationEvidence } from '../../mexerica/skyberga/verify.ts'
 import type { LiveDirectStep } from '../../mexerica/skyberga/live-actions.ts'
 import { directLine } from './live-step-copy.ts'
 import type { DrawShape } from './live-draw.ts'
@@ -34,12 +32,6 @@ type Options = {
   /** Steps with no located control (keys, window scroll, apps, web address) run in main. */
   direct?: (step: LiveDirectStep, grant: SkybergaGrant, signal: AbortSignal) => Promise<ToolOutcome>
   submit: (intent: ActionIntent, turnId: string) => Promise<ToolOutcome>
-  /** Optional read-only evidence reader so Live `check` reuses Phase 4 verification rules. */
-  verifyCheck?: (
-    selector: { role: string; redactedLabel: string },
-    grant: SkybergaGrant,
-    signal: AbortSignal,
-  ) => Promise<VerificationEvidence | null>
   /** The panel's step line: what the tool is doing, then how it ended. */
   step?: (grant: SkybergaGrant, line: LiveStepLine) => void
   /** Draws an arrow and the short note at the control a `show` just highlighted. */
@@ -195,22 +187,6 @@ export function createLiveToolBridge(options: Options) {
               routed.policy !== 'approval_required')
         )
           return
-        if (routed.request.tool === 'check' && options.verifyCheck) {
-          const evidence = await options
-            .verifyCheck(selector, local.grant, signal)
-            .catch(() => null)
-
-          if (!evidence || signal.aborted) return
-          const step = checkStepExpectation(evidence, {
-            kind: 'tree_text',
-            text: selector.redactedLabel,
-          })
-          const goal = evaluateGoalLocal(selector.redactedLabel, evidence, step.result)
-
-          outcome = goal.verdict === 'complete' ? toolDone : refused('not_found')
-
-          return
-        }
         const intent = {
           grant: local.grant,
           requestId: randomUUID(),

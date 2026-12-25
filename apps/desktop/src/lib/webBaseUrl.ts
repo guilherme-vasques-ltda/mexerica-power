@@ -23,11 +23,6 @@ export const WEB_BASE_URL = resolve()
  * than app pages; scheme and port too, because a same-host `http://` URL is not
  * ours. A bare path resolves against the configured origin. Returns the parsed
  * URL so callers don't re-parse, or null.
- *
- * This is the single answer to a question that used to be asked four different
- * ways, with four different results — most consequentially in the chat link
- * handler, which matched any `*.nuphos.ai` host and so routed a docs link into
- * in-app navigation, landing on whatever app page shared the docs pathname.
  */
 export function isAppWebUrl(value: string): URL | null {
   try {

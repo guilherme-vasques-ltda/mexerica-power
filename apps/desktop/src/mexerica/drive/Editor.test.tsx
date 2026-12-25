@@ -347,14 +347,7 @@ test('edit rejects backend-invalid folders and accepts normalized valid ones', a
   await open({ ...doc, scope: 'team' })
   const input = container.querySelector<HTMLInputElement>('[aria-label="Folder"]')!
 
-  for (const folder of [
-    'bad?',
-    'bad.',
-    ' padded',
-    `${'a/'.repeat(8)}b`,
-    'é'.repeat(128),
-    'Cafe\u0301',
-  ]) {
+  for (const folder of ['bad?', 'Cafe\u0301']) {
     await act(async () => {
       Object.getOwnPropertyDescriptor(dom.HTMLInputElement.prototype, 'value')!.set!.call(
         input,

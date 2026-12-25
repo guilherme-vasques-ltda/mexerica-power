@@ -66,10 +66,10 @@ function Devices({
   capabilities: DeviceAppsCapabilities
 }) {
   const [picked, setPicked] = useState('')
-  const thisMac = useThisMac(true)
+  const thisMac = useThisMac()
   const devices = useOwnDevices(teamId, capabilities)
-  const { query: botList, bots } = useEligibleBots(teamId, userId, true)
-  const grants = useDeviceAppGrants(teamId, true)
+  const { query: botList, bots } = useEligibleBots(teamId, userId)
+  const grants = useDeviceAppGrants(teamId)
   const listed = devices.isSuccess ? devices.data : []
   const mac = thisMac.data && 'apps' in thisMac.data ? thisMac.data : null
   const here: Computer = {

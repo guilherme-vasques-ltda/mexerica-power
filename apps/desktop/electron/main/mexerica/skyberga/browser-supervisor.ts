@@ -11,7 +11,6 @@ import type {
 } from '../../../../../../packages/skyberga/src/v1.2.ts'
 import { listProcesses, proveChromeEndpoint } from './browser-endpoint.ts'
 import type { BrowserProof, Endpoint, ProcessRow } from './browser-endpoint.ts'
-export { proveChromeEndpoint } from './browser-endpoint.ts'
 import { sameGrant } from './safety-gate.ts'
 
 type Binding = { pid: number; windowId: number; method: 'exact'; browser: BrowserBinding }

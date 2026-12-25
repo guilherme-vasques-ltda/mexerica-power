@@ -78,12 +78,6 @@ export function quotaWindowTone(window: RuntimeQuotaWindow): QuotaTone {
   return window.usedPercent >= 80 ? 'warning' : 'ok'
 }
 
-export function quotaTone(quota: RuntimeQuota | undefined): QuotaTone {
-  const worst = mostConstrainedWindow(quota)
-
-  return worst ? quotaWindowTone(worst) : 'ok'
-}
-
 /** Where Claude itself shows plan usage, for a sign-in the computer does not read it with. */
 export const CLAUDE_USAGE_URL = 'https://claude.ai/settings/usage'
 
@@ -191,15 +185,6 @@ export function quotaWindowLine(window: RuntimeQuotaWindow, now: Date): string {
   })
 
   return reset ? `${left} · ${reset}` : left
-}
-
-export function quotaDetailLines(
-  quota: RuntimeQuota | undefined,
-  now: Date = new Date(),
-): string[] {
-  if (!quota?.available) return []
-
-  return quota.windows.map((window) => quotaWindowLine(window, now))
 }
 
 /**

@@ -117,22 +117,6 @@ export async function updateGcpProjectAccess(
   )
 }
 
-export async function bindCloudflareAccount(
-  teamId: string,
-  accountId: string,
-  apiKey: string,
-): Promise<CloudflareAccount> {
-  return call<CloudflareAccount>(
-    'POST',
-    `/teams/${teamId}/cloudflare-accounts`,
-    {
-      accountId,
-      apiKey,
-    },
-    { retry: false },
-  )
-}
-
 export async function unbindCloudflareAccount(teamId: string, accountId: string): Promise<void> {
   await call<void>('DELETE', `/teams/${teamId}/cloudflare-accounts/${accountId}`, undefined, {
     retry: false,

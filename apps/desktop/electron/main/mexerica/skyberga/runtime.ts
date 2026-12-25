@@ -541,13 +541,6 @@ export function createSkybergaRuntime(options: Options) {
 
       return gate.action(intent)
     },
-    /** Invoke when the main-owned protected-app policy changes outside settings IPC. */
-    pointProtectionChanged() {
-      controller.pointProtectionChanged([
-        ...(options.mandatoryApps?.() ?? []),
-        ...(options.userForbiddenApps?.() ?? []),
-      ])
-    },
     ensureGuard() {
       if (!disposed && !guard?.isAvailable()) launchGuard()
     },

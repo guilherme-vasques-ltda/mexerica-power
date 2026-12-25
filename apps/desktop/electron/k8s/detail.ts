@@ -67,9 +67,7 @@ export function getPodDetail(context: string, namespace: string, name: string) {
   })
 }
 
-// Returns a structurally-typed object; the renderer's `NodeDetail`
-// (src/types.ts) is the single source of truth for this IPC contract, the same
-// convention getPodDetail follows. Entries are sorted by key for stable display
+// Entries are sorted by key for stable display
 // (the node object's map order is not guaranteed across reads).
 export function getNodeDetail(context: string, name: string) {
   return withAuthRetry(context, async () => {

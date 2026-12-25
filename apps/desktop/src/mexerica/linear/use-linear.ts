@@ -47,12 +47,12 @@ export function renameLinearAccountInCache(teamId: string, accountId: string, na
 }
 
 /** The person's Linear accounts; null on a server from before the Linear page. */
-export function useLinear(teamId: string, enabled = true) {
+export function useLinear(teamId: string) {
   return useQuery(
     {
       queryKey: linearKey(teamId),
       queryFn: () => window.api.mexericaLinearList(teamId),
-      enabled: enabled && teamId !== '',
+      enabled: teamId !== '',
       staleTime: 60 * 1000,
     },
     queryClient,

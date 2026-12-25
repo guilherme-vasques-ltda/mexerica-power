@@ -185,7 +185,6 @@ export function runStartChatWith(
     streamId: deferredUpload ? null : streamId,
     streamStartedAt: deferredUpload ? null : streamStartedAt,
     error: null,
-    autoResumeAttempts: 0,
     credentialAccess,
     stored: false,
     ...(initialConfig ? { heldInitialSessionConfig: initialConfig } : {}),

@@ -3,7 +3,6 @@ import { callJson, teamQuery } from './http'
 import type {
   AgentTrigger,
   CreateAgentTriggerInput as NewTrigger,
-  DeleteAgentTriggerResult,
   RunAgentTriggerResult,
   UpdateAgentTriggerInput as TriggerPatch,
 } from '../../src/api/agent-trigger-types'
@@ -58,15 +57,5 @@ export async function runAgentTrigger(
     'POST',
     `/agent/triggers/${encodeURIComponent(triggerId)}/test-fire${teamQuery(teamId)}`,
     { requestId },
-  )
-}
-
-export async function deleteAgentTrigger(
-  triggerId: string,
-  teamId?: string,
-): Promise<DeleteAgentTriggerResult> {
-  return callJson<DeleteAgentTriggerResult>(
-    'DELETE',
-    `/agent/triggers/${encodeURIComponent(triggerId)}${teamQuery(teamId)}`,
   )
 }

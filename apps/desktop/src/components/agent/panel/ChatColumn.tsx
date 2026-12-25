@@ -7,23 +7,9 @@ import type { ReactNode } from 'react'
  * (transcript, queued messages, reply bar, composer) sits in it at full width and sets no width
  * of its own, so the rows cannot drift apart; a row narrower than the column insets inside it.
  */
-export function ChatColumn({
-  sidebar = false,
-  className,
-  children,
-}: {
-  sidebar?: boolean
-  className?: string
-  children: ReactNode
-}) {
+export function ChatColumn({ className, children }: { className?: string; children: ReactNode }) {
   return (
-    <div
-      className={clsx(
-        'mx-auto w-full max-w-[calc(760px+1.5rem)]',
-        sidebar ? 'px-2.5' : 'px-3',
-        className,
-      )}
-    >
+    <div className={clsx('mx-auto w-full max-w-[calc(760px+1.5rem)]', 'px-3', className)}>
       {children}
     </div>
   )

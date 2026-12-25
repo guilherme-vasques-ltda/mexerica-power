@@ -1,20 +1,17 @@
 import clsx from 'clsx'
 
 import { t } from '../../i18n'
-import { gcpSteps } from '../../lib/cloudBindSteps'
+import { GCP_STEPS_CONSOLE } from '../../lib/cloudBindSteps'
 
 import { GcpWizardStepContent } from './gcp-steps'
 
 import type { GcpWifInfo } from '../../types'
 
-// ---------------------------------------------------------------------------
 // GCP bind wizard — one step per page, mirroring the AWS wizard. Each step
 // shows the console clicks to perform.
-// ---------------------------------------------------------------------------
 
 export function GcpBindWizard({
   step,
-  purpose,
   wif,
   saEmail,
   onSaEmailChange,
@@ -22,7 +19,6 @@ export function GcpBindWizard({
   onProjectIdChange,
 }: {
   step: number
-  purpose: 'operational'
   /** Nuphos's principal for the Token Creator grant; null until it loads. */
   wif: GcpWifInfo | null
   saEmail: string
@@ -30,7 +26,7 @@ export function GcpBindWizard({
   projectId: string
   onProjectIdChange: (v: string) => void
 }) {
-  const steps = gcpSteps(purpose)
+  const steps = GCP_STEPS_CONSOLE
 
   return (
     <div>
@@ -58,7 +54,6 @@ export function GcpBindWizard({
       </div>
       <GcpWizardStepContent
         step={step}
-        purpose={purpose}
         wif={wif}
         saEmail={saEmail}
         onSaEmailChange={onSaEmailChange}

@@ -24,11 +24,6 @@ export type AtlasCluster = {
   azureResourceGroup?: string
 }
 
-export type AtlasClustersResponse = {
-  clusters: AtlasCluster[]
-  errors: { provider: string; bindingId: string; region?: string; message: string }[]
-}
-
 /** Legacy marker for retired bindings (never handed to the agent).
  *  null/undefined = a normal operational binding. */
 export type BindingPurpose = 'permission-admin' | null

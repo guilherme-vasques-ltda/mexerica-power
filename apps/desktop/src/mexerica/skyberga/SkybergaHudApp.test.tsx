@@ -44,7 +44,6 @@ const CROP = `skyberga-crop://preview/${'0123456789abcdef'.repeat(4)}`
 const SCRIPT = `${'java'}${'script'}:alert(1)`
 const mounted: { unmount: () => void }[] = []
 const revoked: string[] = []
-const realRevoke = URL.revokeObjectURL
 
 URL.revokeObjectURL = (src: string) => void revoked.push(src)
 
@@ -55,7 +54,6 @@ afterEach(async () => {
   dom.document.documentElement.className = ''
   Reflect.deleteProperty(dom, 'mexericaSkyberga')
   revoked.length = 0
-  assert.notEqual(URL.revokeObjectURL, realRevoke)
 })
 
 /** Lets the promises already in flight (a read, a command's reply, a preview) settle. */
@@ -978,20 +976,6 @@ test('Resume turns on when main says canResume, and is never pressed for the per
   await later(() => side.session.push({ ...fixtures.secure_input, revision: 4, canResume: true }))
   await click(button('Resume'))
   assert.deepEqual(commandsOf(side), ['resume'])
-})
-
-test('a pause from an older main, with no canResume, shows with Resume off', async () => {
-  const { canResume: _said, ...silent } = fixtures.paused_mouse as Extract<
-    Snapshot,
-    { state: 'paused_human' }
-  >
-  const side = main(null)
-
-  side.raw.session.getSnapshot = () => Promise.resolve(silent as never)
-  const { button, state } = await mount(side)
-
-  assert.equal(state(), 'paused_human')
-  assert.equal(button('Resume')?.disabled, true)
 })
 
 /** The app's dictation, as far as the panel knows it, with every call recorded. */

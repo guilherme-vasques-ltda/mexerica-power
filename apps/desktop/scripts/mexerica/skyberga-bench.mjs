@@ -25,18 +25,18 @@ export const DEFAULT_RUNS = 20
 export const DEFAULT_FAKE_MODEL_DELAY_MS = 15
 
 export const SCENARIOS = Object.freeze([
-  { id: 'instant-scroll', category: 'instant', needsApproval: false, expectedOk: true },
-  { id: 'instant-tab-zoom-find', category: 'instant', needsApproval: false, expectedOk: true },
-  { id: 'instant-open-url', category: 'instant', needsApproval: false, expectedOk: true },
-  { id: 'label-click-save', category: 'label', needsApproval: true, expectedOk: true },
-  { id: 'label-click-ambiguous', category: 'label', needsApproval: false, expectedOk: false },
-  { id: 'label-stale', category: 'label', needsApproval: true, expectedOk: false },
-  { id: 'ink-arrow-card', category: 'ink', needsApproval: false, expectedOk: true },
-  { id: 'voice-stop', category: 'voice', needsApproval: false, expectedOk: true },
-  { id: 'voice-correction', category: 'voice', needsApproval: false, expectedOk: true },
-  { id: 'verify-save-ok', category: 'verify', needsApproval: true, expectedOk: true },
-  { id: 'verify-save-fake', category: 'verify', needsApproval: true, expectedOk: false },
-  { id: 'plan-two-steps', category: 'plan', needsApproval: true, expectedOk: true },
+  { id: 'instant-scroll', expectedOk: true },
+  { id: 'instant-tab-zoom-find', expectedOk: true },
+  { id: 'instant-open-url', expectedOk: true },
+  { id: 'label-click-save', expectedOk: true },
+  { id: 'label-click-ambiguous', expectedOk: false },
+  { id: 'label-stale', expectedOk: false },
+  { id: 'ink-arrow-card', expectedOk: true },
+  { id: 'voice-stop', expectedOk: true },
+  { id: 'voice-correction', expectedOk: true },
+  { id: 'verify-save-ok', expectedOk: true },
+  { id: 'verify-save-fake', expectedOk: false },
+  { id: 'plan-two-steps', expectedOk: true },
 ])
 
 export const VALID_MODES = Object.freeze(['no-model', 'fake-model'])
@@ -72,8 +72,6 @@ export function createPracticeSimulator() {
     inkIds: [],
     pendingActions: 0,
     dispatchedActions: 0,
-    paused: false,
-    dialogOpen: false,
     targetEpoch: 1,
   }
 
@@ -93,8 +91,6 @@ export function createPracticeSimulator() {
         inkIds: [],
         pendingActions: 0,
         dispatchedActions: 0,
-        paused: false,
-        dialogOpen: false,
         targetEpoch: 1,
       }
     },
@@ -163,7 +159,6 @@ export function createPracticeSimulator() {
       return { ok: true, cleared }
     },
     stopSession() {
-      state.paused = true
       state.pendingActions = 0
       state.inkIds = []
       return { ok: true }
@@ -178,11 +173,6 @@ export function createPracticeSimulator() {
     toggleColor() {
       state.colorChanged = !state.colorChanged
       return { ok: true, colorChanged: state.colorChanged }
-    },
-    verifySaved() {
-      return state.status === 'Saved'
-        ? { ok: true, verdict: 'complete' }
-        : { ok: false, verdict: 'unknown', error: 'verify_unconfirmed' }
     },
     async close() {},
   }

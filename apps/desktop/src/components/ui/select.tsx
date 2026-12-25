@@ -28,8 +28,6 @@ type AppSelectProps = {
   className?: string
   triggerClassName?: string
   positionerClassName?: string
-  contentClassName?: string
-  itemClassName?: string
   onOpenChange?: (open: boolean) => void
   /** `md` (36px) in forms, like a text input; `sm` (32px) beside small Buttons. */
   size?: 'md' | 'sm'
@@ -57,8 +55,6 @@ export function AppSelect({
   className,
   triggerClassName,
   positionerClassName,
-  contentClassName,
-  itemClassName,
   onOpenChange,
   size = 'md',
 }: AppSelectProps) {
@@ -119,7 +115,6 @@ export function AppSelect({
                   't-dropdown outline-none max-h-72 min-w-[var(--anchor-width)] overflow-auto scrollbar-thin rounded-lg border border-line-control/60 bg-surface-raised p-0 shadow-[shadow:var(--surface-shadow)]',
                   state.open && 'is-open',
                   state.transitionStatus === 'ending' && 'is-closing',
-                  contentClassName,
                 )
               }
               style={(state) => ({ transformOrigin: popupOrigin(state.side) })}
@@ -135,7 +130,6 @@ export function AppSelect({
                         'flex min-h-7 cursor-default select-none items-center gap-2 px-2 py-1.5 text-[13px] text-main outline-none transition-colors',
                         state.highlighted && 'bg-state-selected',
                         state.disabled && 'pointer-events-none opacity-50',
-                        itemClassName,
                       )
                     }
                   >

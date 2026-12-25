@@ -5,7 +5,6 @@ import type {
   BotImportSelection,
   BotImportStart,
   BotImportTarget,
-  StarterBotOptions,
 } from '../../src/api/bot-import-types'
 import type { EntityRef } from '../../src/api/entity-ref-types'
 import type { ChannelReplyPayload } from '../../shared/mexerica/chat-quote'
@@ -13,8 +12,6 @@ import type { ChannelReplyPayload } from '../../shared/mexerica/chat-quote'
 export const channelsApi = {
   agentGetBotImportStatus: (target: BotImportTarget, id: string) =>
     ipcRenderer.invoke('agent:getBotImportStatus', target, id),
-  agentPreviewStarterBot: (target: BotImportTarget, options: StarterBotOptions) =>
-    ipcRenderer.invoke('agent:previewStarterBot', target, options),
   agentChooseBotImport: (
     target: BotImportStart,
     newCopy?: boolean | string,

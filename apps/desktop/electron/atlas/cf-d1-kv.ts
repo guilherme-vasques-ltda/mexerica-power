@@ -1,8 +1,6 @@
 import { cfBase } from './cf-dns'
 import { call } from './client'
 
-import type { DatabaseConnection } from './database-types'
-
 export type CloudflareD1Database = {
   uuid: string
   name: string
@@ -56,30 +54,6 @@ export async function createCloudflareD1Database(
   })
 }
 
-export async function getCloudflareD1Database(
-  teamId: string,
-  accountId: string,
-  databaseId: string,
-): Promise<CloudflareD1Database> {
-  return call<CloudflareD1Database>(
-    'GET',
-    `${cfBase(teamId, accountId)}/d1/databases/${encodeURIComponent(databaseId)}`,
-  )
-}
-
-export async function openCloudflareD1InDatabases(
-  teamId: string,
-  accountId: string,
-  databaseId: string,
-): Promise<DatabaseConnection> {
-  return call<DatabaseConnection>(
-    'POST',
-    `${cfBase(teamId, accountId)}/d1/databases/${encodeURIComponent(databaseId)}/open-in-databases`,
-    undefined,
-    { retry: false },
-  )
-}
-
 export async function deleteCloudflareD1Database(
   teamId: string,
   accountId: string,
@@ -109,12 +83,11 @@ export async function queryCloudflareD1(
   accountId: string,
   databaseId: string,
   sql: string,
-  params?: string[],
 ): Promise<CloudflareD1QueryResult> {
   return call<CloudflareD1QueryResult>(
     'POST',
     `${cfBase(teamId, accountId)}/d1/databases/${encodeURIComponent(databaseId)}/query`,
-    params && params.length > 0 ? { sql, params } : { sql },
+    { sql },
     { retry: false },
   )
 }

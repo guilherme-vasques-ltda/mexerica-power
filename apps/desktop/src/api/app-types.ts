@@ -139,7 +139,6 @@ export type LocalSkillImportOutcome = {
     | 'scan_incomplete'
     | 'incomplete'
     | 'too_large'
-  message?: string
   keys: string[]
   /** Files the store would have rejected for size. */
   tooLarge: string[]
@@ -187,7 +186,6 @@ export type LocalSetupStatus = {
 }
 
 export type PastedAttachmentPayload = {
-  paths: string[]
   files: { name: string; type: string; bytes: ArrayBuffer }[]
 }
 

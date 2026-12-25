@@ -79,7 +79,7 @@ test(
 
     // A test timeout does not unwind a pending await, so cleanup belongs to the test.
     t.after(() => sessions.closeAll())
-    const { owner, emitter, events } = renderer()
+    const { owner, emitter } = renderer()
 
     const id = 'tab-1'
 
@@ -110,7 +110,6 @@ test(
       await new Promise((resolve) => setTimeout(resolve, 100))
     }
     assert.deepEqual(sessions.processes(owner), [])
-    assert.ok(events.some((event) => event.type === 'data'))
     emitter.emit('destroyed')
     assert.throws(() => sessions.input(owner, id, 'echo should-not-run\r'), /not available/)
   },

@@ -5,7 +5,6 @@ import type { CustomResourceType } from '../types/k8s-resources.ts'
 import type { LogQuery } from '../types/k8s-workloads.ts'
 
 export const k8sApi = {
-  listContexts: () => window.api.listContexts(),
   probeClusterAccess: (ctx: string) => window.api.probeClusterAccess(ctx),
   listNamespaceNames: (ctx: string) => window.api.listNamespaceNames(ctx),
   listNamespaces: (ctx: string) => window.api.listNamespaces(ctx),
@@ -21,13 +20,11 @@ export const k8sApi = {
   listCronJobs: (ctx: string, ns?: string) => window.api.listCronJobs(ctx, ns ?? null),
   getCronJobDetail: (ctx: string, ns: string, name: string) =>
     window.api.getCronJobDetail(ctx, ns, name),
-  listIngresses: (ctx: string, ns?: string) => window.api.listIngresses(ctx, ns ?? null),
   listNetworkPolicies: (ctx: string, ns?: string) =>
     window.api.listNetworkPolicies(ctx, ns ?? null),
   listEndpointSlices: (ctx: string, ns?: string) => window.api.listEndpointSlices(ctx, ns ?? null),
   listConfigMaps: (ctx: string, ns?: string) => window.api.listConfigMaps(ctx, ns ?? null),
   listSecrets: (ctx: string, ns?: string) => window.api.listSecrets(ctx, ns ?? null),
-  listStorageClasses: (ctx: string) => window.api.listStorageClasses(ctx),
   listServiceAccounts: (ctx: string, ns?: string) =>
     window.api.listServiceAccounts(ctx, ns ?? null),
   listRoles: (ctx: string, ns?: string) => window.api.listRoles(ctx, ns ?? null),

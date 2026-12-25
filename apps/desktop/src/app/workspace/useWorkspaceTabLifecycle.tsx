@@ -218,5 +218,3 @@ export function useWorkspaceTabLifecycle(a: Args) {
     toolbarHasControls,
   }
 }
-
-export type WorkspaceTabLifecycleResult = ReturnType<typeof useWorkspaceTabLifecycle>

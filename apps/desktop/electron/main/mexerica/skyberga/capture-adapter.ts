@@ -47,7 +47,6 @@ export function createCaptureAdapter(options: Options) {
     bounds: Bounds,
     signal: AbortSignal,
     authorize: () => boolean,
-    grid = false,
   ): Promise<Uint8Array | null> => {
     const target = { ...expected }
     const allowed = () => {
@@ -64,7 +63,7 @@ export function createCaptureAdapter(options: Options) {
     const before = allowed()
 
     if (!before || !isBounds(bounds)) return null
-    const limit = grid ? gridBytes : 24 * 1024 * 1024
+    const limit = 24 * 1024 * 1024
     const child = (options.launch ?? spawn)(options.executable, [], {
       stdio: ['pipe', 'pipe', 'ignore'],
     })
@@ -101,10 +100,8 @@ export function createCaptureAdapter(options: Options) {
         for (const part of parts) part.fill(0)
         if (!bytes) return resolve(null)
         if (
-          grid
-            ? bytes.length === gridBytes
-            : bytes.length > signature.length &&
-              bytes.subarray(0, signature.length).equals(signature)
+          bytes.length > signature.length &&
+          bytes.subarray(0, signature.length).equals(signature)
         )
           return resolve(bytes)
         bytes.fill(0)
@@ -119,7 +116,7 @@ export function createCaptureAdapter(options: Options) {
             excludedWindows: options.excludedWindows(),
             excludedProcess: process.pid,
             protectedApps: options.protectedApps?.() ?? [],
-            grid,
+            grid: false,
           }) + '\n',
         )
     })

@@ -126,7 +126,6 @@ export function attachNodeMetricsSubscriber(
   onUpdates: (updates: MetricsUpdate[]) => void,
 ) {
   nodeSubscribers.set(scopeKey, {
-    scopeKey,
     context,
     namespace: null,
     onUpdates,

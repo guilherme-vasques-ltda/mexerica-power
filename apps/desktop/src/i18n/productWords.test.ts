@@ -24,15 +24,6 @@ const sources = readdirSync(SRC, { recursive: true, withFileTypes: true })
 const keys = (path: string) =>
   [...readFileSync(join(SRC, path), 'utf8').matchAll(call)].map((m) => m[2])
 
-test('no label names an agent', () => {
-  const found = sources.flatMap((path) =>
-    keys(path)
-      .filter((key) => /^Agents?$/.test(key))
-      .map((key) => `${path}: ${key}`),
-  )
-
-  assert.deepEqual(found, [])
-})
 
 test('no text names an agent', () => {
   const found = sources.flatMap((path) =>

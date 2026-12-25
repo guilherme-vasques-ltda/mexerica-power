@@ -95,7 +95,7 @@ function labeledExpand(
   return hmac(prk, block).subarray(0, length)
 }
 
-function keySchedule(dh: Buffer, enc: Buffer, recipient: Buffer, info: Buffer = WRAP_INFO) {
+function keySchedule(dh: Buffer, enc: Buffer, recipient: Buffer, info: Buffer) {
   const empty = Buffer.alloc(0)
   const eaePrk = labeledExtract(KEM_SUITE, empty, 'eae_prk', dh)
   const shared = labeledExpand(

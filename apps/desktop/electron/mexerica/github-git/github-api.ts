@@ -9,7 +9,6 @@ type Input = {
   token: string
   signal?: AbortSignal
   fetchImpl?: typeof fetch
-  apiBase?: string
 }
 
 function pullFrom(value: unknown): GithubPull {
@@ -30,12 +29,11 @@ function pullFrom(value: unknown): GithubPull {
 }
 
 async function request(input: Input, path: string, init: RequestInit = {}) {
-  const base = input.apiBase ?? 'https://api.github.com'
   const fetchImpl = input.fetchImpl ?? fetch
   let res: Response
 
   try {
-    res = await fetchImpl(`${base}${path}`, {
+    res = await fetchImpl(`https://api.github.com${path}`, {
       ...init,
       signal: input.signal,
       headers: {

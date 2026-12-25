@@ -53,8 +53,6 @@ export type WatchRow =
 
 export type WatchChangeKind = 'added' | 'modified' | 'deleted'
 
-export type { WatchStreamState }
-
 export type WatchEventPayload =
   | { subscriptionId: string; type: 'snapshot'; rows: WatchRow[] }
   | {
@@ -71,13 +69,8 @@ export type Scope = { context: string; kind: WatchKind; namespace: string | null
 
 export type Subscription = {
   id: string
-  scope: Scope
   scopeKey: string
   webContents: WebContents
-  // True once we've delivered the initial snapshot via the invoke response.
-  // We don't emit change events for the cache contents at that moment; subsequent
-  // events stream normally.
-  primed: boolean
   /** Unregisters the page-gone hook; left attached it would pin this
    * subscription's informer entry (and every object it cached). */
   release: () => void
@@ -176,7 +169,6 @@ export function sendStatus(entry: InformerEntry, state: WatchStreamState, error?
   entry.state = state
   entry.lastError = error
   for (const sub of entry.subscribers) {
-    if (!sub.primed) continue
     safeSend(sub.webContents, 'k8s:watch:event', {
       subscriptionId: sub.id,
       type: 'status',
@@ -204,7 +196,6 @@ export function flushChanges(entry: InformerEntry) {
 
   entry.flush.changes.clear()
   for (const sub of entry.subscribers) {
-    if (!sub.primed) continue
     for (const [rowKey, { kind, row }] of items) {
       safeSend(sub.webContents, 'k8s:watch:event', {
         subscriptionId: sub.id,

@@ -334,7 +334,6 @@ test('an offline computer mid-send becomes the offer to hold it, never a stream 
       type: 'computer-wait-offer',
       message: 'Offline',
       offer: {
-        reason: 'computer_offline',
         runtimeId: 'local_mac',
         computerName: 'Mac',
         maxWaitSeconds: 86_400,

@@ -29,8 +29,6 @@ mock.module('../../Modal', () => ({
   Modal: ({ children }: { children: ReactNode }) => children,
 }))
 mock.module('../../ui/toast', () => ({ toast: { apiError: () => undefined } }))
-mock.module('../AgentAvatarGrid', () => ({ AgentAvatarGrid: () => null }))
-mock.module('../BotAvatarImage', () => ({ BotAvatarImage: () => null }))
 mock.module('../useTeamDirectory', () => ({ useTeamDirectory: () => [] }))
 // React reads the DOM it runs in once, on import: its change events need the window first.
 const dom = new Window()

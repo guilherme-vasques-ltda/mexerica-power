@@ -49,7 +49,7 @@ export type DictationStartOptions = {
     file: Recording,
     prompt: string | undefined,
     discarded: () => boolean,
-    signal?: AbortSignal,
+    signal: AbortSignal,
   ) => Promise<{ text: string; language: string | null }>
 }
 

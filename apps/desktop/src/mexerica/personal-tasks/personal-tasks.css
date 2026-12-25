@@ -199,9 +199,6 @@
   background: var(--pt-action);
   border-radius: 999px;
 }
-.personal-task-progress progress::-moz-progress-bar {
-  background: var(--pt-action);
-}
 .personal-task-quick {
   display: flex;
   align-items: center;
@@ -691,7 +688,6 @@ details.personal-task-group > summary {
   background: var(--pt-paper);
   border-block-start: 1px solid var(--pt-line);
 }
-.personal-task-detail form > fieldset + footer,
 .personal-task-detail form > :not(.personal-task-aside) + footer {
   margin-block-start: auto;
 }

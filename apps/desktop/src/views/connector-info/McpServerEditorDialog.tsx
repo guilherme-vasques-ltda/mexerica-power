@@ -25,8 +25,6 @@ import type { TeamMcpServer } from '../../types/mcp-servers'
 import type { Draft, HeaderRow, McpServerEditorTarget } from './mcpServerEditorDraft'
 import type { ProbeFeedback } from './mcpServerProbe'
 
-export type { McpServerEditorTarget }
-
 function invalidFieldMessage(field: 'name' | 'reserved' | 'url' | 'headers'): string {
   const messages = {
     name: t(

@@ -163,7 +163,7 @@ export function ProjectForm({
       </header>
       {project && (
         <div className="mb-4 flex flex-wrap items-center gap-2">
-          <DeliverablesEntry inline teamId={teamId} projectId={project.id} />
+          <DeliverablesEntry teamId={teamId} projectId={project.id} />
           <WorkflowsEntry teamId={teamId} projectId={project.id} />
         </div>
       )}

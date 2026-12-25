@@ -14,7 +14,6 @@ export type CalendarSource = {
   key: string
   kind: CalendarSourceKind
   name: string
-  sessionId?: string
   count: number
   /** The key its colour comes from, picked so the listed sources differ while the palette lasts. */
   color: string
@@ -70,7 +69,6 @@ export function calendarSources(
       key,
       kind,
       name: owner?.title ?? '',
-      sessionId: owner?.sessionId,
       count: 0,
       color: key,
     }

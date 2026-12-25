@@ -78,7 +78,6 @@ export function handleComposerKeyDown(
         isEmpty: state.isEmpty,
         hasFiles: state.filePaths.length > 0,
         readOnly: opts.readOnly,
-        composing: false,
       },
       opts.onSendFirstQueued,
     )

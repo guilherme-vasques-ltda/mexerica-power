@@ -192,7 +192,7 @@ test('a slow executor that is released lets the next step out', async () => {
 })
 
 /** Reads take as long as a slow app needs. The first one may end already too old to act on. */
-async function slowClick(options: { agesMs: number[]; mark?: boolean; similar?: boolean }) {
+async function slowClick(options: { agesMs: number[]; mark?: boolean }) {
   let reads = 0
   let writes = 0
   const runner = createActionRunner({

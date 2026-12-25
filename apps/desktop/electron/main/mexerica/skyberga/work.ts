@@ -123,5 +123,3 @@ export function createWork(controller: Sessions, readyMs = READY_MS) {
     },
   }
 }
-
-export type SkybergaWork = ReturnType<typeof createWork>

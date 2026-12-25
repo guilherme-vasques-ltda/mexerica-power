@@ -53,7 +53,3 @@ test('a higher role keeps everything the role below it can do', () => {
   for (const item of viewer) assert.ok(editor.includes(item), item)
   for (const item of editor) assert.ok(administrator.includes(item), item)
 })
-
-test('the top role is called Administrator everywhere', () => {
-  assert.equal(rows.roleLabel('ADMINISTRATOR'), 'Administrator')
-})

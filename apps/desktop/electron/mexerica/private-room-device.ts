@@ -54,11 +54,11 @@ export class PrivateRoomDeviceStream implements SocketLike {
   readyState = 0
   private readonly listeners = new Map<string, Set<(event: SocketEvent) => void>>()
   private work: Promise<void> = Promise.resolve()
-  private readonly agent?: PrivateAgent
+  private readonly agent: PrivateAgent
   private readonly roomKey: PrivateKeySource
   private answered = false
 
-  constructor(roomKey: PrivateKeySource, agent?: PrivateAgent) {
+  constructor(roomKey: PrivateKeySource, agent: PrivateAgent) {
     this.roomKey = roomKey
     this.agent = agent
     queueMicrotask(() => {
@@ -135,14 +135,12 @@ export class PrivateRoomDeviceStream implements SocketLike {
       return
     }
 
-    let reply = HOST_NOT_WIRED
+    let reply: string
 
-    if (this.agent) {
-      try {
-        reply = await askAgent(this.agent, text, room)
-      } catch {
-        reply = HOST_NOT_WIRED
-      }
+    try {
+      reply = await askAgent(this.agent, text, room)
+    } catch {
+      reply = HOST_NOT_WIRED
     }
 
     this.replySealed(key, room, reply.slice(0, 60 * 1024))

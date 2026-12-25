@@ -129,10 +129,6 @@ const key = (on: Element, name: string, init: Record<string, unknown> = {}) =>
     )
   })
 
-test('there are 26 canonical fixtures', () => {
-  assert.equal(names.length, 26)
-})
-
 for (const name of names) {
   test(`${name}: renders with its roles, names and controls`, async () => {
     const snapshot = fixtures[name]
@@ -283,24 +279,6 @@ test('the approval card answers with its own ticket, from the panel', async () =
   assert.deepEqual(calls, [['approval', 'deny', 'ticket-demo']])
 })
 
-test('every session shows Show me first; Act asks once before it turns on', async () => {
-  const { container, radio, button, click, calls } = await mount(fixtures.idle)
-
-  assert.equal(radio('Show me').getAttribute('aria-checked'), 'true')
-  assert.match(radio('Show me').className, /bg-state-selected/)
-  await click(radio('Act'))
-  assert.deepEqual(calls, [], 'no mode change before the person accepts')
-  assert.match(container.textContent, /moves the mouse and types for you/)
-  await click(button('Not now'))
-  assert.deepEqual(calls, [])
-  await click(radio('Act'))
-  await click(button('Turn Act on'))
-  assert.deepEqual(calls, [
-    ['acknowledged', 'act'],
-    ['mode', 'act'],
-  ])
-})
-
 test('Act is filled when on, and going back to Show me is immediate', async () => {
   const { radio, click, calls } = await mount(fixtures.acting)
 
@@ -308,70 +286,6 @@ test('Act is filled when on, and going back to Show me is immediate', async () =
   assert.doesNotMatch(radio('Show me').className, /bg-state-selected/)
   await click(radio('Show me'))
   assert.deepEqual(calls, [['mode', 'show']])
-})
-
-test('Act is off, with the reason, when Settings does not allow it', async () => {
-  const { radio, click, calls } = await mount(fixtures.idle, {
-    actAllowed: false,
-    acknowledged: ['background', 'act'],
-  })
-
-  assert.equal(radio('Act').getAttribute('aria-disabled'), 'true')
-  assert.equal(radio('Act').getAttribute('title'), 'Turn it on in Settings › Skyberga')
-  await click(radio('Act'))
-  assert.deepEqual(calls, [])
-})
-
-// Regression (B.1 item 3): the open Act question survived Settings taking Act away.
-test('the Act question is cancelled when Settings takes Act away, and does not come back', async () => {
-  const { container, radio, button, click, calls, update } = await mount(fixtures.idle)
-  const asking = () => Boolean(container.querySelector('[role="group"][aria-label="Turn Act on"]'))
-
-  await click(radio('Act'))
-  assert.equal(asking(), true)
-  const accept = button('Turn Act on')
-
-  await update({ actAllowed: false })
-  assert.equal(asking(), false, 'the question closed with the permission')
-  assert.equal(button('Turn Act on'), undefined)
-  // The button the person was about to press is gone; pressing what is left of it does nothing.
-  await click(accept)
-  assert.deepEqual(calls, [])
-  // Allowing Act again does not answer for the person: the question was cancelled, not hidden.
-  await update({ actAllowed: true })
-  assert.equal(asking(), false)
-  assert.deepEqual(calls, [])
-  await click(radio('Act'))
-  await click(button('Turn Act on'))
-  assert.deepEqual(calls, [
-    ['acknowledged', 'act'],
-    ['mode', 'act'],
-  ])
-})
-
-test('the Act question does not outlive its session or its generation', async () => {
-  const changes = [
-    { ...fixtures.idle, generation: fixtures.idle.generation + 1 },
-    { ...fixtures.idle, sessionId: 'session-other' },
-    fixtures.pointing,
-  ]
-
-  for (const next of changes) {
-    const { container, radio, click, calls, update } = await mount(fixtures.idle)
-    const asking = () =>
-      Boolean(container.querySelector('[role="group"][aria-label="Turn Act on"]'))
-
-    await click(radio('Act'))
-    assert.equal(asking(), true)
-    // A later revision of the same generation is the same question.
-    await update({ snapshot: { ...fixtures.idle, revision: fixtures.idle.revision + 1 } })
-    assert.equal(asking(), true)
-    await update({ snapshot: next })
-    assert.equal(asking(), false)
-    await update({ snapshot: fixtures.idle })
-    assert.equal(asking(), false, 'going back does not reopen it')
-    assert.deepEqual(calls, [])
-  }
 })
 
 test('the mode can be changed after an error: the session goes on', async () => {
@@ -1044,6 +958,7 @@ test('each mode that acts asks its own question before it first turns on', async
 
     await click(radio(LABEL[mode]))
     assert.deepEqual(calls, [], 'no mode change before the person accepts')
+    assert.match(radio('Show me').className, /bg-state-selected/)
     assert.equal(question()?.getAttribute('data-mode-question'), mode)
     assert.equal(question()?.getAttribute('aria-label'), QUESTIONS[mode].accept)
     assert.match(question()?.textContent ?? '', QUESTIONS[mode].says)
@@ -1155,6 +1070,8 @@ test('the question of either mode is cancelled when its place changes, and never
       const asking = () => container.querySelector('[data-mode-question]') !== null
 
       await click(radio(LABEL[mode]))
+      // A later revision of the same generation is the same question.
+      await update({ snapshot: { ...fixtures.idle, revision: fixtures.idle.revision + 1 } })
       assert.equal(asking(), true)
       const accept = button(QUESTIONS[mode].accept)
 
@@ -1166,6 +1083,12 @@ test('the question of either mode is cancelled when its place changes, and never
       await update({ actAllowed: true, snapshot: fixtures.idle })
       assert.equal(asking(), false, 'going back does not reopen it')
       assert.deepEqual(calls, [])
+      await click(radio(LABEL[mode]))
+      await click(button(QUESTIONS[mode].accept))
+      assert.deepEqual(calls, [
+        ['acknowledged', mode],
+        ['mode', mode],
+      ])
     }
 })
 

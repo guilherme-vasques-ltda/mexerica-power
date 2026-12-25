@@ -20,7 +20,7 @@ import { CloudflareR2BucketDetailView } from './cloudflare-r2-detail'
 import { ErrorBlock } from './ErrorBlock'
 import { applyFilter } from './shared'
 
-import type { CfDetailRef, CfDrillProps, CfViewProps } from './cf-shared'
+import type { CfDrillProps, CfViewProps } from './cf-shared'
 import type { ResourceListLoader } from '../../lib/resourceListCache'
 import type { CloudflareR2Bucket } from '../../types'
 
@@ -31,13 +31,10 @@ export function CloudflareR2View({
   refreshKey,
   onCount,
   onLoading,
-  detail: propDetail,
-  setDetail: propSetDetail,
+  detail,
+  setDetail,
 }: CfViewProps & CfDrillProps) {
   const { pollTick, isActive } = useWorkspaceTab()
-  const [localDetail, setLocalDetail] = useState<CfDetailRef | null>(null)
-  const detail = propDetail !== undefined ? propDetail : localDetail
-  const setDetail = propSetDetail ?? setLocalDetail
   const [creating, setCreating] = useState(false)
   const [pendingDelete, setPendingDelete] = useState<CloudflareR2Bucket | null>(null)
   const loader = useMemo<ResourceListLoader<CloudflareR2Bucket>>(

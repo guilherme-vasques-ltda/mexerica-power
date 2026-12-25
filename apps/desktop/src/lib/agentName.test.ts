@@ -5,7 +5,6 @@ import {
   agentName,
   agentTier,
   defaultAgent,
-  groupAgentsByTier,
   isThisComputer,
   listedAgents,
   newChatAgent,
@@ -26,7 +25,6 @@ const studio = {
   local: { ownerUserId: 'u1', deviceId: 'studio', deviceLabel: 'Studio', signedIn: true },
 }
 const managed = { id: 'rt-1', label: 'Team Claude' }
-const external = { id: 'rt-2', label: 'Self-hosted' }
 
 test('this computer is Local, my other computers are Remote, team agents are Cloud', () => {
   assert.equal(agentTier(here, me), 'local')
@@ -46,16 +44,6 @@ test('every agent goes by its own label', () => {
     agentName({ id: 'local_u1_studio_codex', label: 'Studio · Codex' }, me),
     'Studio · Codex',
   )
-})
-
-test('the picker lists every agent in one untitled group', () => {
-  const groups = groupAgentsByTier([managed, studio, here, external, hereCodex], me)
-
-  assert.deepEqual(
-    groups.map((group) => [group.title, group.agents.map((agent) => agent.id)]),
-    [['', ['rt-1', 'local_u1_studio', 'local_u1_mac', 'rt-2', 'local_u1_mac_codex']]],
-  )
-  assert.deepEqual(groupAgentsByTier([], me), [])
 })
 
 test('a new conversation starts on the nearest usable agent, quota breaking ties', () => {

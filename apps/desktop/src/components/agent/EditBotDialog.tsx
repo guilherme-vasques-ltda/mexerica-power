@@ -99,7 +99,6 @@ export function EditBotDialog({
   teamId: string
   title: string
   onClose: () => void
-  /** Starts this message in the Bot's chat; without one, Trigger rows offer no Edit. */
   /** The owner's control of the Bot's runtime; without one, the General page has no Runtime. */
   runtime?: RuntimeControl
 }) {

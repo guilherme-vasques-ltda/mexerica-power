@@ -55,8 +55,6 @@ mock.module('../main/local-runtime/index.ts', {
     engineIssue: 'unsupported-linux',
     getLocalRuntimeState: assert.fail,
     setLocalCustomProvider: assert.fail,
-    commitLocalAgent: assert.fail,
-    discardLocalAgent: assert.fail,
   },
 })
 const { engineChannels } = await import('./engine-choice.ts')

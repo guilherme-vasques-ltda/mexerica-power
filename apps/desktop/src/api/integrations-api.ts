@@ -265,12 +265,7 @@ export const integrationsApi = {
     window.api.atlasListLinodeInstances(teamId, accountId),
   atlasListLkeClusters: (teamId: string, accountId: string) =>
     window.api.atlasListLkeClusters(teamId, accountId),
-  atlasUseLinodeCluster: (
-    teamId: string,
-    accountId: string,
-    clusterId: number,
-    clusterLabel: string,
-  ) => window.api.atlasUseLinodeCluster(teamId, accountId, clusterId, clusterLabel),
-  useClusterViaEndpoint: (host: string, clusterLabel: string) =>
-    window.api.useClusterViaEndpoint(host, clusterLabel),
+  atlasUseLinodeCluster: (teamId: string, accountId: string, clusterId: number) =>
+    window.api.atlasUseLinodeCluster(teamId, accountId, clusterId),
+  useClusterViaEndpoint: (host: string) => window.api.useClusterViaEndpoint(host),
 }

@@ -125,15 +125,6 @@ export async function listLarkAvailableChats(teamId: string): Promise<LarkAvaila
   return data.chats ?? []
 }
 
-export async function deleteLarkChatMapping(teamId: string, chatId: string): Promise<void> {
-  await call<void>(
-    'DELETE',
-    `/lark/mappings/${encodeURIComponent(chatId)}?teamId=${encodeURIComponent(teamId)}`,
-    undefined,
-    { retry: false },
-  )
-}
-
 export async function listLarkUserMappings(teamId: string): Promise<LarkUserMapping[]> {
   const data = await call<{ mappings: LarkUserMapping[] }>(
     'GET',

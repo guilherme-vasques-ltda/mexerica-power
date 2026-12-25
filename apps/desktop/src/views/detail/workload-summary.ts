@@ -1,7 +1,5 @@
 import yaml from 'js-yaml'
 
-import { t } from '../../i18n/index.ts'
-
 import type { OverviewChip } from './shared'
 import type { DetailTarget } from './target'
 import type { HealthTone } from '../../lib/k8sHealth'
@@ -69,24 +67,6 @@ function selectorChips(selector: UnknownRecord): OverviewChip[] {
   return chips
 }
 
-function containerImagesFromTemplate(template: UnknownRecord): OverviewChip[] {
-  const spec = recordAt(template, 'spec')
-  const containers = Array.isArray(spec.containers) ? spec.containers.filter(isRecord) : []
-  const initContainers = Array.isArray(spec.initContainers)
-    ? spec.initContainers.filter(isRecord)
-    : []
-
-  return [...containers, ...initContainers].flatMap((container) => {
-    if (!isRecord(container)) return []
-    const name = stringAt(container, 'name')
-    const image = stringAt(container, 'image')
-
-    if (!image) return []
-
-    return [{ label: name ? `${name}: ${image}` : image, title: image }]
-  })
-}
-
 function conditionTone(type: string, state: string, reason: string | null): HealthTone {
   const normalizedType = type.toLowerCase()
   const normalizedReason = reason?.toLowerCase() ?? ''
@@ -122,44 +102,6 @@ function conditionChips(status: UnknownRecord): OverviewChip[] {
         tone: conditionTone(type, state, reason),
       },
     ]
-  })
-}
-
-function workloadReplicaText(kind: string, spec: UnknownRecord, status: UnknownRecord) {
-  if (kind === 'DaemonSet') {
-    const desired = numberAt(status, 'desiredNumberScheduled')
-    const ready = numberAt(status, 'numberReady')
-    const available = numberAt(status, 'numberAvailable')
-
-    if (desired !== null || ready !== null || available !== null) {
-      return t('{ready} ready / {available} available / {desired} desired', {
-        ready: String(ready ?? 0),
-        available: String(available ?? 0),
-        desired: String(desired ?? 0),
-      })
-    }
-
-    return '-'
-  }
-  if (kind === 'Job') {
-    const completions = numberAt(spec, 'completions')
-    const succeeded = numberAt(status, 'succeeded')
-    const parallelism = numberAt(spec, 'parallelism')
-
-    return t('{succeeded} succeeded / {completions} completions / {parallelism} parallelism', {
-      succeeded: String(succeeded ?? 0),
-      completions: String(completions ?? 1),
-      parallelism: String(parallelism ?? 1),
-    })
-  }
-  const desired = numberAt(spec, 'replicas') ?? 1
-  const ready = numberAt(status, 'readyReplicas') ?? 0
-  const available = numberAt(status, 'availableReplicas') ?? 0
-
-  return t('{ready} ready / {available} available / {desired} desired', {
-    ready: String(ready),
-    available: String(available),
-    desired: String(desired),
   })
 }
 
@@ -256,7 +198,6 @@ export function parseWorkloadSummary(yamlText: string, target: DetailTarget) {
     createdAt: stringAt(metadata, 'creationTimestamp') ?? target.age ?? null,
     generation: numberAt(metadata, 'generation'),
     observedGeneration: numberAt(status, 'observedGeneration'),
-    replicas: workloadReplicaText(target.kind, spec, status),
     ...replicaCounts,
     jobState: target.kind === 'Job' ? jobState(spec, status) : null,
     update: workloadUpdateText(target.kind, spec),
@@ -269,9 +210,7 @@ export function parseWorkloadSummary(yamlText: string, target: DetailTarget) {
       stringAt(spec, 'serviceAccountName') ??
       'default',
     selector: selectorChips(recordAt(spec, 'selector')),
-    labels: pairChips(recordStringEntries(metadata.labels)),
     templateLabels: pairChips(recordStringEntries(templateMetadata.labels)),
-    images: containerImagesFromTemplate(template),
     conditions: conditionChips(status),
   }
 }

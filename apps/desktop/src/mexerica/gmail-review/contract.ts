@@ -206,7 +206,6 @@ export type Refusal = {
   code: string
   field?: 'subject' | 'body' | 'edit' | 'recipient_email'
   problem?: 'empty' | 'too_long' | 'forbidden_character' | 'invalid_address' | 'unchanged'
-  status?: string
 }
 
 const PROBLEMS = new Set([
@@ -231,7 +230,6 @@ export function reviewRefusal(error: unknown): Refusal {
     ...(text(info.problem) && PROBLEMS.has(info.problem)
       ? { problem: info.problem as NonNullable<Refusal['problem']> }
       : {}),
-    ...(text(info.status) ? { status: info.status } : {}),
   }
 }
 

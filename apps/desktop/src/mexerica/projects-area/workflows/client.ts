@@ -111,8 +111,8 @@ function runAnswer(value: unknown): WorkflowRun {
   return run
 }
 
-const checkedId = (value: string, pattern: (id: unknown) => id is string): string => {
-  if (!pattern(value)) throw new WorkflowsError('Invalid workflow request', 0)
+const checkedId = (value: string): string => {
+  if (!isWorkflowId(value)) throw new WorkflowsError('Invalid workflow request', 0)
 
   return value
 }
@@ -135,7 +135,7 @@ export async function setWorkflowEnabled(
     await request(teamId, {
       kind: 'setWorkflowEnabled',
       projectId,
-      workflowId: checkedId(workflowId, isWorkflowId),
+      workflowId: checkedId(workflowId),
       enabled,
     }),
   )
@@ -149,7 +149,7 @@ export async function removeWorkflow(
   await request(teamId, {
     kind: 'removeWorkflow',
     projectId,
-    workflowId: checkedId(workflowId, isWorkflowId),
+    workflowId: checkedId(workflowId),
   })
 }
 
@@ -157,13 +157,13 @@ export async function startWorkflowRun(
   teamId: string,
   projectId: string,
   workflowId: string,
-  options: { input?: string; automationId?: string } = {},
+  options: { automationId?: string } = {},
 ): Promise<WorkflowRun> {
   return runAnswer(
     await request(teamId, {
       kind: 'startWorkflowRun',
       projectId,
-      workflowId: checkedId(workflowId, isWorkflowId),
+      workflowId: checkedId(workflowId),
       ...options,
     }),
   )
@@ -180,7 +180,7 @@ export async function decideWorkflowRun(
     await request(teamId, {
       kind: 'decideWorkflowRun',
       projectId,
-      runId: checkedId(runId, isWorkflowId),
+      runId: checkedId(runId),
       decision,
       ...(version === undefined ? {} : { version }),
     }),
@@ -197,7 +197,7 @@ export async function recoverWorkflowRun(
     await request(teamId, {
       kind: 'recoverWorkflowRun',
       projectId,
-      runId: checkedId(runId, isWorkflowId),
+      runId: checkedId(runId),
       ...answer,
     }),
   )
@@ -212,7 +212,7 @@ export async function pauseWorkflowRun(
     await request(teamId, {
       kind: 'pauseWorkflowRun',
       projectId,
-      runId: checkedId(runId, isWorkflowId),
+      runId: checkedId(runId),
     }),
   )
 }
@@ -226,7 +226,7 @@ export async function resumeWorkflowRun(
     await request(teamId, {
       kind: 'resumeWorkflowRun',
       projectId,
-      runId: checkedId(runId, isWorkflowId),
+      runId: checkedId(runId),
     }),
   )
 }
@@ -240,7 +240,7 @@ export async function cancelWorkflowRun(
     await request(teamId, {
       kind: 'cancelWorkflowRun',
       projectId,
-      runId: checkedId(runId, isWorkflowId),
+      runId: checkedId(runId),
     }),
   )
 }

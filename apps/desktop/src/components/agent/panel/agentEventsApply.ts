@@ -101,7 +101,6 @@ export function applyStreamEvent(
           streamId: null,
           streamStartedAt: null,
           phase: null,
-          autoResumeAttempts: 0,
           error: null,
           agentSetupRequired: null,
         }
@@ -161,7 +160,6 @@ export function applyStreamEvent(
           streamId: null,
           streamStartedAt: null,
           phase: null,
-          autoResumeAttempts: 0,
           error: null,
           agentSetupRequired: {
             message,
@@ -181,7 +179,6 @@ export function applyStreamEvent(
           streamId: null,
           streamStartedAt: null,
           phase: null,
-          autoResumeAttempts: 0,
           error: unconfirmedChatNotice(),
         }
       }
@@ -195,10 +192,8 @@ export function applyStreamEvent(
           streamId,
           sessionId: t.sessionId,
         })
-        // Reset transport state alongside surfacing the error. Previously
-        // `streaming: true` lingered, which left the composer disabled
-        // and the "thinking…" indicator running even though the turn had
-        // already failed.
+        // A failed turn must clear `streaming`, or the composer stays disabled
+        // and the "thinking…" indicator keeps running.
         const nextTab = {
           ...t,
           messages: stampAssistantTurnEnd(finalizeIncompleteTools(t.messages, err)),
@@ -206,7 +201,6 @@ export function applyStreamEvent(
           streamId: null,
           streamStartedAt: null,
           phase: null,
-          autoResumeAttempts: 0,
           agentSetupRequired: null,
           ...(openReplyExplainsFailure(t.messages) ? {} : latchTabError(t, err)),
         }
@@ -240,7 +234,6 @@ export function applyStreamEvent(
           streamId: null,
           streamStartedAt: null,
           phase: null,
-          autoResumeAttempts: 0,
           ...latchTabError(t, err),
         }
 
@@ -269,7 +262,6 @@ export function applyStreamEvent(
         ...(partsChanged
           ? {
               messages: msgs,
-              autoResumeAttempts: 0,
               lastErrorKey: null,
               errorStreak: 0,
               agentSetupRequired: null,

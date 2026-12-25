@@ -14,43 +14,13 @@ export type WindowMonitoringApi = {
     },
     share?: BindingShare,
   ): Promise<UptimeKumaInstance>
-  atlasUpdateUptimeKumaInstance(
-    teamId: string,
-    instanceId: string,
-    patch: {
-      label?: string
-      baseUrl?: string
-      username?: string | null
-      password?: string | null
-      authToken?: string | null
-    },
-  ): Promise<UptimeKumaInstance>
   atlasUnbindUptimeKumaInstance(teamId: string, instanceId: string): Promise<void>
   atlasListUptimeKumaMonitors(teamId: string, instanceId: string): Promise<UptimeKumaMonitor[]>
-  atlasGetUptimeKumaMonitor(
-    teamId: string,
-    instanceId: string,
-    monitorId: number,
-  ): Promise<UptimeKumaMonitor>
-  atlasCreateUptimeKumaMonitor(
-    teamId: string,
-    instanceId: string,
-    input: Record<string, unknown>,
-  ): Promise<{ monitorID?: number; monitor?: UptimeKumaMonitor }>
-  atlasUpdateUptimeKumaMonitor(
-    teamId: string,
-    instanceId: string,
-    monitorId: number,
-    patch: Record<string, unknown>,
-  ): Promise<UptimeKumaMonitor>
-  atlasPauseUptimeKumaMonitor(teamId: string, instanceId: string, monitorId: number): Promise<void>
-  atlasResumeUptimeKumaMonitor(teamId: string, instanceId: string, monitorId: number): Promise<void>
   atlasGetMonitoringOverview(teamId: string): Promise<MonitoringOverview>
   fileTransferUpload(args: {
     teamId: string
     sessionId?: string
     filePaths: string[]
-    label?: string
   }): Promise<FileTransferGroup>
   fileTransferResolve(args: {
     teamId: string
@@ -109,11 +79,5 @@ export type WindowMonitoringApi = {
     teamId: string,
     integrationId: string,
     heartbeatId: string,
-  ): Promise<void>
-  atlasDeleteUptimeKumaMonitor(
-    teamId: string,
-    instanceId: string,
-    monitorId: number,
-    deleteChildren?: boolean,
   ): Promise<void>
 }

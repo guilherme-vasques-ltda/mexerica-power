@@ -62,7 +62,6 @@ export type LoginItemState = { supported: boolean; openAtLogin: boolean }
 export type WindowAppApi = MexericaWindowApi &
   EngineUpdatesWindowApi &
   WindowMacPermissionsApi & {
-    claimFirstLaunchIntro?(): Promise<boolean>
     authUpdateProfile(input: {
       name: string
       username: string

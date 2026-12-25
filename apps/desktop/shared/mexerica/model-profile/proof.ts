@@ -75,8 +75,7 @@ function sameDelivery(expected: DeliveryVersion, actual: unknown): boolean {
   )
 }
 
-export type ProofContext = Pick<CapabilityInput, 'identity' | 'scope' | 'delivery' | 'now'> &
-  Readonly<{ retired?: boolean; revoked?: boolean }>
+export type ProofContext = Pick<CapabilityInput, 'identity' | 'scope' | 'delivery' | 'now'>
 
 export type ProofValidation =
   | Readonly<{
@@ -93,8 +92,6 @@ export type ProofValidation =
         | 'scope-mismatch'
         | 'delivery-mismatch'
         | 'not-current'
-        | 'retired'
-        | 'revoked'
         | 'operation-mismatch'
         | 'consent-required'
         | 'inconclusive'
@@ -106,8 +103,6 @@ function scopeError(
   proof: Record<string, unknown>,
   context: ProofContext,
 ): InvalidReason | undefined {
-  if (context.retired) return 'retired'
-  if (context.revoked) return 'revoked'
   if (!sameIdentity(context.identity, proof.identity)) return 'identity-mismatch'
   if (!sameScope(context.scope, proof.scope)) return 'scope-mismatch'
   if (!sameDelivery(context.delivery, proof.delivery)) return 'delivery-mismatch'

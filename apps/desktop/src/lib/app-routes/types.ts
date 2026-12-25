@@ -4,10 +4,6 @@ import type { DetailTarget } from '../../views/DetailView'
 import type { GithubNavState } from '../../views/GithubView'
 import type { GitlabNavState } from '../../views/gitlabNav'
 
-// ---------------------------------------------------------------------------
-// Navigation types (moved from App.tsx — App re-imports them from here).
-// ---------------------------------------------------------------------------
-
 export type RepoProvider = 'github' | 'gitlab'
 
 export type GrafanaSelection = { id: string; name: string; url: string } | null

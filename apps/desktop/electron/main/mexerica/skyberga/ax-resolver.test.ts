@@ -4,7 +4,7 @@ import { test } from 'node:test'
 import type { OverlayTarget } from '../../../../../../packages/skyberga/src/v1.2.ts'
 import { createAxResolver } from './ax-resolver.ts'
 import type { AxSnapshot } from './ax-resolver.ts'
-import { createDecisionClient, createStageTelemetry, standsIn } from './decision-client.ts'
+import { createDecisionClient, standsIn } from './decision-client.ts'
 import { createDriverWindowObserver, decodeDriverAx } from './driver-window.ts'
 
 const grant = {
@@ -183,9 +183,6 @@ test('AX chooses the clear deterministic winner locally and caps Jev at 15 tied 
   assert.equal(picked.target.token, 's1:2')
   assert.equal(picked.risk, 'approval')
   assert.equal(count, 1)
-  await Promise.all(Array.from({ length: 6 }, () => resolver.resolve(snapshot, query, signal())))
-  assert.equal(resolver.history().length, 5)
-  assert.doesNotMatch(JSON.stringify(resolver.history()), /s1:1/)
 })
 
 test('two recipients that read the same once covered are never picked for the person', async () => {
@@ -220,7 +217,6 @@ test('two recipients that read the same once covered are never picked for the pe
     assert.deepEqual(await resolver.resolve(recipients, ask, signal()), {
       error: 'target_ambiguous',
     })
-    assert.equal(resolver.history().length, 0)
   }
   assert.deepEqual(await choosing('c3').resolve(recipients, ask, signal()), {
     error: 'target_not_found',
@@ -588,7 +584,6 @@ test('C.1 Cloud and BYOK export functional labels and suppress Unicode names, em
   let byok = 0
   let source: 'cloud' | 'byok' = 'cloud'
   let active = true
-  const metrics = createStageTelemetry()
   const check = (body: string) => {
     assert.doesNotMatch(
       body,
@@ -649,7 +644,6 @@ test('C.1 Cloud and BYOK export functional labels and suppress Unicode names, em
         },
       })
     },
-    telemetry: metrics,
   })
   const candidate = {
     id: 'c1',
@@ -688,7 +682,6 @@ test('C.1 Cloud and BYOK export functional labels and suppress Unicode names, em
   assert.deepEqual([cloud, byok], [1, 1])
   active = false
   assert.deepEqual(await decide(request, signal()), { ok: false, reason: 'offline' })
-  assert.equal(metrics.snapshot().jevMs?.count, 2)
 })
 
 test('BYOK invalid key never falls back, after-generation replies never apply', async () => {

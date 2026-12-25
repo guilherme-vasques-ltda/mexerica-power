@@ -15,6 +15,4 @@ export const agentTriggerChannels = {
     agent.createAgentTrigger(input, teamId),
   'agent:runTrigger': (_e: unknown, triggerId: string, requestId: string, teamId?: string) =>
     agent.runAgentTrigger(triggerId, requestId, teamId),
-  'agent:deleteTrigger': (_e: unknown, triggerId: string, teamId?: string) =>
-    agent.deleteAgentTrigger(triggerId, teamId),
 } as const

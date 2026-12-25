@@ -27,7 +27,6 @@ export function StorageClassesView({ filter, refreshKey, onSelect, onCount, onLo
     kind: 'StorageClass',
     namespace: null,
     rowKey: (r) => `/${r.name}`,
-    scopeKey: 'storageclasses',
     refreshKey,
   })
 

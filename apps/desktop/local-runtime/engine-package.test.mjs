@@ -87,8 +87,7 @@ test('each desktop bundle stamp tracks pins and build inputs', (t) => {
     writeFileSync(path.join(dir, file), 'initial')
   }
   assert.ok(digestOf(ENGINE_SOURCES))
-  for (const platform of ['darwin', 'linux', 'win32'])
-    assert.ok(stagedStamp(platform).includes(digestOf(ENGINE_SOURCES)))
+  assert.ok(stagedStamp().includes(digestOf(ENGINE_SOURCES)))
   for (const file of ENGINE_SOURCES) {
     const before = digestOf(ENGINE_SOURCES, dir)
 

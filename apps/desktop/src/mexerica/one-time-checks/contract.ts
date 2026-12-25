@@ -16,8 +16,6 @@ export type CheckOutcome = 'match' | 'no_match' | 'error'
 
 export type CheckHttp = {
   url: string
-  method: string
-  expectStatus: number
   expectBodyContains: string | null
 }
 
@@ -40,13 +38,10 @@ const text = (value: unknown): value is string => typeof value === 'string'
 function parseHttp(value: unknown): CheckHttp | null {
   const http = value as Partial<CheckHttp> | null
 
-  if (!http || !text(http.url) || !text(http.method) || typeof http.expectStatus !== 'number')
-    return null
+  if (!http || !text(http.url)) return null
 
   return {
     url: http.url,
-    method: http.method,
-    expectStatus: http.expectStatus,
     expectBodyContains: text(http.expectBodyContains) ? http.expectBodyContains : null,
   }
 }

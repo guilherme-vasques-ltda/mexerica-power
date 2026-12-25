@@ -161,9 +161,3 @@ export type CloudflareDnsRecordInput = {
   priority?: number
   comment?: string
 }
-
-/**
- * An IAM principal an administrator registered as a legitimate target of
- * permission-grant proposals. It carries no credential and never becomes an
- * identity the agent can assume.
- */

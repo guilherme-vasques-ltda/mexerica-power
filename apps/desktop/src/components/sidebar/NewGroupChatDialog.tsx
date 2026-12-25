@@ -170,7 +170,7 @@ export function NewGroupChatDialog({
           <Button type="button" variant="secondary" size="sm" data-cancel onClick={onClose}>
             {t('Cancel')}
           </Button>
-          <Button type="submit" variant="neutral" size="sm" disabled={busy}>
+          <Button type="submit" variant="primary" size="sm" disabled={busy}>
             {busy && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
             {directBot ? t('Open chat') : t('Create')}
           </Button>

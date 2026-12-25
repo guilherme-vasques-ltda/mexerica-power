@@ -49,7 +49,6 @@ export type LiveView = {
   phase: LivePhase
   /** "Gemini Live · Mexerica Cloud": the provider and the credential the person chose. */
   origin: string | null
-  provider: string | null
   /** The media the config allows, each as it is now. Empty when Live is off or unknown. */
   media: LiveMedium[]
   /** What the microphone button would do now, or null when there is nothing to mute. */
@@ -107,7 +106,6 @@ const SCREEN: Record<LiveMedium['state'], SkyKey> = {
 const NOTHING: LiveView = {
   phase: 'off',
   origin: null,
-  provider: null,
   media: [],
   micButton: null,
   canInterrupt: false,
@@ -184,7 +182,6 @@ export function liveView(snapshot: LiveSnapshot | null, unknown: boolean, say: S
 
   return {
     phase,
-    provider,
     origin: say('{provider} · {source}', {
       provider,
       source: say(LIVE_CREDENTIAL_COPY[config.credentialSource].name),

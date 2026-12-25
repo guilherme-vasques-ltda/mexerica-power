@@ -20,7 +20,6 @@ type Register = Parameters<LocalProcessRegistry['register']>[0]
 type Dependencies = {
   system: ReturnType<typeof createProcessSystem>
   collect: ReturnType<typeof createPortCollector>
-  now: () => number
   monotonic: () => number
   signal: typeof process.kill
 }
@@ -50,7 +49,6 @@ export class LocalDiagnosticsService {
     this.deps = {
       system,
       collect: createPortCollector(system.platform),
-      now: Date.now,
       monotonic: () => performance.now(),
       signal: (pid, signal) => process.kill(pid, signal),
       ...deps,
@@ -70,7 +68,7 @@ export class LocalDiagnosticsService {
       platform: system.platform,
       readPosix: system.readPosix,
       signal: this.deps.signal,
-      now: this.deps.now,
+      now: Date.now,
       inspect: (signal) => this.inspect(signal),
       owns: (row, root, read) => this.registry.resolveOwnership(row.pid, read) === root,
       verifyEndpoint: (row, endpoint, signal) => this.ports.verify(row, endpoint, signal),
@@ -84,7 +82,7 @@ export class LocalDiagnosticsService {
       ownerOf: (row, table) => this.registry.resolveOwnership(row.pid, (pid) => table.get(pid)),
       describe: (owner, target) => this.actions.describe(owner, target),
       collect: this.deps.collect,
-      now: this.deps.now,
+      now: Date.now,
     })
   }
 
@@ -94,7 +92,7 @@ export class LocalDiagnosticsService {
 
     if (!registration) return
     const { root, dispose } = registration
-    const output = watchConflictOutput((conflict) => this.conflict(owner, conflict), this.deps.now)
+    const output = watchConflictOutput((conflict) => this.conflict(owner, conflict), Date.now)
 
     this.outputs.set(root, output)
 
@@ -123,7 +121,7 @@ export class LocalDiagnosticsService {
 
   private conflict(owner: PageOwner | undefined, endpoint: ConflictEndpoint) {
     if (this.abort.signal.aborted || (owner && this.closedPages.has(owner))) return
-    this.conflicts.show(owner, { ...endpoint, detectedAt: this.deps.now() }, () =>
+    this.conflicts.show(owner, { ...endpoint, detectedAt: Date.now() }, () =>
       this.emit('port-conflict', owner),
     )
     this.ports.invalidate()
@@ -198,7 +196,7 @@ export class LocalDiagnosticsService {
   }
 
   thermalChanged(value: unknown) {
-    const next = stepThermal(this.thermal, normalizeThermal(value), this.deps.now())
+    const next = stepThermal(this.thermal, normalizeThermal(value), Date.now())
 
     if (
       this.thermal.thermal !== next.thermal ||

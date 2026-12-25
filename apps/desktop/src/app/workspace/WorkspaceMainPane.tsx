@@ -54,18 +54,11 @@ export function WorkspaceMainPane({
     error,
     setBindGithubTarget,
     setBindGitlabTarget,
-    openSettingsSection,
-    firstRunDevForced,
-    sidebarAgentPagePendingImport,
-    clearSidebarAgentPagePendingImport,
-    pendingChatPrompt,
     scope,
-    setAgentSessionTitle,
     updateTab,
     accounts,
     enterScopeInTab,
     copyLink,
-    consumeChatPrompt,
     openAuditConversation,
     openLightsailSshTab,
     openEc2SshTab,
@@ -73,8 +66,6 @@ export function WorkspaceMainPane({
     setActiveFilter,
     setToolbarPrimaryAction,
     toolbarSlots,
-    stableDockAgentToSidebar,
-    stableOpenNuphosLinkFromChat,
     stableOpenNodeLink,
     stableOpenPlanInChat,
     stableOpenConversationHere,
@@ -172,7 +163,6 @@ export function WorkspaceMainPane({
                               active={tab.id === activeTabId}
                               mounted={mountedIds.has(tab.id)}
                               accounts={accounts}
-                              firstRunDevForced={firstRunDevForced}
                               databaseConnections={databaseConnectionsByTeam[tab.scope.teamId]}
                               githubInstallations={
                                 githubInstallationsByTeam[tab.scope.teamId] ?? EMPTY_LIST
@@ -187,20 +177,9 @@ export function WorkspaceMainPane({
                               scopeChipForPath={scopeChipForPath}
                               onOpenPath={onSidebarOpenPath}
                               onOpenKey={onSidebarOpenKey}
-                              onDockAgentToSidebar={stableDockAgentToSidebar}
-                              pendingPageImport={sidebarAgentPagePendingImport}
-                              onPagePendingImportConsumed={clearSidebarAgentPagePendingImport}
-                              pendingChatPrompt={
-                                tab.active === 'team.agent' && tab.id === activeTabId
-                                  ? pendingChatPrompt
-                                  : null
-                              }
-                              onChatPromptConsumed={consumeChatPrompt}
-                              onOpenNuphosLink={stableOpenNuphosLinkFromChat}
                               onOpenNodeLink={stableOpenNodeLink}
                               onOpenPlanInChat={stableOpenPlanInChat}
                               onOpenConversation={stableOpenConversationHere}
-                              onAgentSessionTitle={setAgentSessionTitle}
                               onOpenAuditConversation={openAuditConversation}
                               copyLink={copyLink}
                               openInChat={stableOpenInChat}
@@ -214,8 +193,6 @@ export function WorkspaceMainPane({
                               openGceSshTab={openGceSshTab}
                               onRequestBindGithub={setBindGithubTarget}
                               onRequestBindGitlab={setBindGitlabTarget}
-                              onOpenSettingsSection={openSettingsSection}
-                              renderAgentPage={false}
                               dockVisible={ws.dockOpen}
                             />
                           </PanelErrorBoundary>

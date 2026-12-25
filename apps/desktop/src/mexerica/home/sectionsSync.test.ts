@@ -80,7 +80,6 @@ test('a read that was in flight while a save landed does not bring an older list
 test('with nothing read yet a change is not made', async () => {
   const { sync, shown } = setup(() => Promise.reject(new Error('never')))
 
-  assert.equal(sync.ready(), false)
   await sync.edit({ kind: 'delete', id: 'a' })
   assert.deepEqual(shown, [])
 })

@@ -12,7 +12,6 @@ import {
   rememberTakenBack,
   runtimeMayAcceptLater,
   runtimeSendRefusal,
-  sendsAsNewSession,
   showQueued,
   showTurnQueued,
   syncQueued,
@@ -112,12 +111,6 @@ test('only an agent that can never accept a message is not waited on', () => {
     true,
   )
   assert.equal(runtimeMayAcceptLater({ state: 'idle', observedAt: performance.now() }), false)
-})
-
-test("a fork's first send goes straight out; a second one while it runs queues", () => {
-  assert.equal(sendsAsNewSession({ unsaved: true, streaming: false }), true)
-  assert.equal(sendsAsNewSession({ unsaved: true, streaming: true }), false)
-  assert.equal(sendsAsNewSession({ unsaved: false, streaming: false }), false)
 })
 
 test('the strip follows the server queue but keeps what is still being sent', () => {

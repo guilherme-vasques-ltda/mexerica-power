@@ -9,12 +9,8 @@ export const cloudflarePagesApi = {
     window.api.atlasDeleteCloudflarePagesProject(teamId, accountId, projectName),
   atlasListCloudflarePagesDeployments: (teamId: string, accountId: string, projectName: string) =>
     window.api.atlasListCloudflarePagesDeployments(teamId, accountId, projectName),
-  atlasCreateCloudflarePagesDeployment: (
-    teamId: string,
-    accountId: string,
-    projectName: string,
-    branch?: string,
-  ) => window.api.atlasCreateCloudflarePagesDeployment(teamId, accountId, projectName, branch),
+  atlasCreateCloudflarePagesDeployment: (teamId: string, accountId: string, projectName: string) =>
+    window.api.atlasCreateCloudflarePagesDeployment(teamId, accountId, projectName),
   atlasRetryCloudflarePagesDeployment: (
     teamId: string,
     accountId: string,
@@ -57,21 +53,12 @@ export const cloudflarePagesApi = {
     accountId: string,
     input: CloudflareD1DatabaseInput,
   ) => window.api.atlasCreateCloudflareD1Database(teamId, accountId, input),
-  atlasGetCloudflareD1Database: (teamId: string, accountId: string, databaseId: string) =>
-    window.api.atlasGetCloudflareD1Database(teamId, accountId, databaseId),
-  atlasOpenCloudflareD1InDatabases: (teamId: string, accountId: string, databaseId: string) =>
-    window.api.atlasOpenCloudflareD1InDatabases(teamId, accountId, databaseId),
   atlasDeleteCloudflareD1Database: (teamId: string, accountId: string, databaseId: string) =>
     window.api.atlasDeleteCloudflareD1Database(teamId, accountId, databaseId),
   atlasListCloudflareD1Tables: (teamId: string, accountId: string, databaseId: string) =>
     window.api.atlasListCloudflareD1Tables(teamId, accountId, databaseId),
-  atlasQueryCloudflareD1: (
-    teamId: string,
-    accountId: string,
-    databaseId: string,
-    sql: string,
-    params?: string[],
-  ) => window.api.atlasQueryCloudflareD1(teamId, accountId, databaseId, sql, params),
+  atlasQueryCloudflareD1: (teamId: string, accountId: string, databaseId: string, sql: string) =>
+    window.api.atlasQueryCloudflareD1(teamId, accountId, databaseId, sql),
   // --- Cloudflare KV ---
   atlasListCloudflareKvNamespaces: (teamId: string, accountId: string) =>
     window.api.atlasListCloudflareKvNamespaces(teamId, accountId),
