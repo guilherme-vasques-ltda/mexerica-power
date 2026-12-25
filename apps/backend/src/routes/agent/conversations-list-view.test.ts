@@ -220,3 +220,27 @@ test("a group chat says so, so a client never takes it for a Bot's 1:1 chat", as
   expect(group?.group).toBe(true)
   expect(chat?.group).toBeUndefined()
 })
+
+test('a list that asks also says where the lifecycle filter puts each row, its own state unchanged', async () => {
+  const rows = [
+    { ...conversation('never'), taskCompletionNever: ['user-a'] },
+    { ...conversation('done'), memberSettledAt: { 'user-a': new Date(0) } },
+  ]
+  const read = async (...asks: boolean[]) =>
+    (await serializeConversationList(rows, { id: 'user-a' } as never, 'team-a', ...asks)) as Record<
+      string,
+      unknown
+    >[]
+  const own = { settledAt: null, snoozedUntil: null, wokeReason: null }
+  const done = { ...own, settledAt: new Date(0).toISOString() }
+
+  expect((await read()).every((row) => !('listedLifecycle' in row))).toBe(true)
+  expect(await read(false, true)).toMatchObject([
+    {
+      lifecycle: own,
+      listedLifecycle: { ...own, automaticCompletion: { completedAt: null, never: true } },
+    },
+    { lifecycle: done, listedLifecycle: done },
+  ])
+  expect((await read(false, true))[0]?.lifecycle).toEqual(own)
+})

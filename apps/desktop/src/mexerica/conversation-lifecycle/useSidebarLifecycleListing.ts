@@ -1,6 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { useQuery } from '@tanstack/react-query'
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 
 import { api } from '../../api'
 import { useAgentSessions } from '../../components/sidebar/agentSessions'
@@ -9,6 +9,7 @@ import { queryKeys } from '../../lib/query/keys'
 
 import { hasLifecycleField } from './api'
 import { useConversationLifecycleEnabled } from './preference'
+import { sharedListing } from './sharedListing'
 import { useTaskCompletionSupported } from './taskCompletion'
 
 import type { AgentConversation } from '../../api'
@@ -18,11 +19,21 @@ export function useSidebarLifecycleListing(teamId: string, taskCompletion?: bool
   const lifecyclePref = useConversationLifecycleEnabled()
   const supported = useTaskCompletionSupported()
   const [lifecycleFilter, setLifecycleFilter] = useState<ConversationLifecycleFilter>('active')
-  const listing = useAgentSessions(
+  const completion = taskCompletion ?? supported
+  // The Inbox badge polls the whole list anyway: this list is taken from it wherever it holds it all.
+  const whole = useAgentSessions(teamId).data
+  const shared = useMemo(
+    () => (lifecyclePref && completion ? sharedListing(whole, lifecycleFilter) : undefined),
+    [lifecyclePref, completion, whole, lifecycleFilter],
+  )
+  const own = useAgentSessions(
     teamId,
     lifecyclePref ? lifecycleFilter : undefined,
-    taskCompletion ?? supported,
+    completion,
+    shared,
   )
+  // Not from the cache: an answer of its own still on the way may be older than these.
+  const listing = shared?.complete ? { data: shared.rows } : own
   const needsProbe = lifecyclePref && listing.data?.length === 0
   const probe = useQuery(
     {

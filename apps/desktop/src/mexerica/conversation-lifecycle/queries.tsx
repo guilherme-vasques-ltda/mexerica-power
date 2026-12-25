@@ -12,6 +12,7 @@ import { queryKeys } from '../../lib/query/keys'
 
 import { ArchiveLifecycleDialog } from './ArchiveLifecycleDialog'
 import { useConversationLifecycleEnabled } from './preference'
+import { withLifecycle } from './sharedListing'
 
 import type { AgentConversation } from '../../api/agent-types'
 import type {
@@ -73,7 +74,7 @@ export function useSetConversationLifecycle(teamId: string) {
           { queryKey: queryKeys.agentSessions(teamId) },
           (rows) =>
             rows?.map((row) =>
-              row.sessionId === sessionId ? { ...row, lifecycle: result.lifecycle } : row,
+              row.sessionId === sessionId ? withLifecycle(row, result.lifecycle) : row,
             ),
         )
         void queryClient.invalidateQueries({ queryKey: queryKeys.agentSessions(teamId) })
