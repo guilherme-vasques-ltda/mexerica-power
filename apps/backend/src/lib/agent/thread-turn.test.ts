@@ -22,14 +22,7 @@ import type { AgentConversation, AgentCredentialAccess } from './db'
 import type { ThreadTurn } from './thread-bridge'
 import type { TurnRunner } from './turn-runner'
 
-useDb({
-  db: () => ({
-    collection: () => ({
-      find: () => ({ toArray: () => Promise.resolve([]) }),
-      findOne: async () => null,
-    }),
-  }),
-})
+useDb({ db: () => ({ collection: () => ({ findOne: async () => null }) }) })
 
 const data: ThreadTurn = {
   userId: 'owner',

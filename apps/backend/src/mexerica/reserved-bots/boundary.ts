@@ -18,8 +18,6 @@ import {
   projectLine,
 } from '@/mexerica/projects/bot-wall'
 
-import { mayReachPage, pagesHiddenFrom } from '../official-mcp/page-rooms'
-
 import type { AgentConversation } from '@/lib/agent/db/shared'
 
 /** The line around a project's own Bot (MEP-1974), asked here with the rest of the boundary. */
@@ -169,7 +167,6 @@ export async function assertRoomBelow(sessionId: string): Promise<void> {
  */
 export async function observerMayReach(observer: string | null, target: string): Promise<boolean> {
   if (observer === null || observer === target) return true
-  if (!(await mayReachPage(observer, target))) return false
   if (!(await insideProjectWall(observer, target))) return false
   const root = await reservedRootOf(target)
 
@@ -259,30 +256,25 @@ export async function boundaryLeft(
 }
 
 export type ReservedView = {
-  /**
-   * Sub-agents and chats inside a boundary the observer is not in, and conversations that hold a
-   * page only their owner reads: left out of every listing.
-   */
+  /** Sub-agents and chats inside a boundary the observer is not in: left out of every listing. */
   hide: string[]
   /** The reserved Bots the observer is not: shown only as a stub, and never matched by a text search. */
   roots: string[]
 }
 
-/** What an agent working in `teams` may not reach there. */
+/** What an agent working in `teams` may not reach there. One read where no Bot is reserved. */
 export async function reservedViewFor(
   teams: string | string[],
   observer: string,
 ): Promise<ReservedView> {
   const teamIds = [teams].flat()
 
-  const pages = await pagesHiddenFrom(teamIds, observer)
-
-  if (!(await hasBoundaries(teamIds))) return { hide: pages, roots: [] }
+  if (!(await hasBoundaries(teamIds))) return { hide: [], roots: [] }
   const boundaries = new Map(
     (await Promise.all(teamIds.map(reservedBoundaries))).flatMap((team) => [...team]),
   )
   const own = await reservedRootOf(observer)
-  const hide = pages
+  const hide: string[] = []
   const roots: string[] = []
 
   for (const [root, inside] of boundaries) {

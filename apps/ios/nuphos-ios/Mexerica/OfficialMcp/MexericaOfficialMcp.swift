@@ -146,7 +146,7 @@ enum MexericaOfficialMcp {
         case "conty": String(localized: "Creator campaigns. Needs a brand account with a subscription. Read only.")
         case "himetrica": String(localized: "Website traffic. Needs the Starter plan or higher. Read only.")
         case "dinzo": String(localized: "Spending and balances. Needs the Premium or Ultra plan. Read only.")
-        case "confluence": String(localized: "Reads the Confluence page whose link you send in the chat. The Bot that reads it then talks only with you. Read only.")
+        case "confluence": String(localized: "Searches, reads, creates and edits pages and comments in Confluence. What a Bot reads can show up in the groups it is in.")
         case "rankagents": String(localized: "Reviews and rankings of AI tools. Read only.")
         case "bling": String(localized: "Products, stock, orders, invoices and bills in Bling. Read only.")
         case "monid": String(localized: "Tool catalog, prices and balance in Monid. Read only.")

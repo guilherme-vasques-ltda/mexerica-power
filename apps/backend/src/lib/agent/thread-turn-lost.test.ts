@@ -57,7 +57,6 @@ const reopened: unknown[] = []
 useDb({
   db: (() => ({
     collection: () => ({
-      find: () => ({ toArray: () => Promise.resolve([]) }),
       // Every Trigger here is live.
       findOne: async () => ({ _id: 'trigger' }),
       updateOne: async (

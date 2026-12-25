@@ -190,6 +190,7 @@ enum MexericaToolLabels {
         case "todoist_reopen_task": String(localized: "Reopen a Todoist task")
         case "todoist_move_task": String(localized: "Move a Todoist task")
         case "todoist_delete_task": String(localized: "Delete a Todoist task")
+        case "confluence_confirm": String(localized: "Confirm an action in Confluence")
         default: nil
         }
     }

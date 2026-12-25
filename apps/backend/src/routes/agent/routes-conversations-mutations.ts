@@ -23,7 +23,6 @@ import {
 } from '@/lib/claude-code-preview/runtime-routing'
 import { AppError } from '@/lib/errors'
 import { assertTranscriptRuntime } from '@/mexerica/engine/placement'
-import { keepCopyPrivate } from '@/mexerica/official-mcp/page-rooms'
 import { nestInProject } from '@/mexerica/projects/nesting'
 
 import { isTranscriptSyncBlockedBySlackBinding } from './chat-slack-bound'
@@ -261,8 +260,6 @@ agent.put('/conversations/:sessionId/transcript', async (c) => {
     importing && !existing && instance && requestedWorkspace
       ? { kind: 'folder' as const, path: requestedWorkspace.path, runtimeId: instance.id }
       : undefined
-
-  await keepCopyPrivate({ sessionId, userId, teamId }, messages)
   const { isNew } = await syncConversationTranscript({
     sessionId,
     userId,

@@ -3,7 +3,7 @@ import { describe, expect, test } from 'bun:test'
 import { config } from '@/config'
 
 import { providerAvailable } from './availability'
-import { confluencePage, samePage } from './confluence-links'
+import { confluenceGate, confluenceTools } from './confluence'
 import { grantOf, verifyProvider } from './oauth'
 import { checkBody } from './policy'
 import { OFFICIAL_MCP_PROVIDERS } from './providers'
@@ -43,13 +43,18 @@ const serving = (server: object = published.server) =>
       : Response.json({}, { status: 404 })
   }) as OAuthFetch
 
-const allowed = (name: string) =>
-  checkBody(
-    provider,
-    new TextEncoder().encode(
-      JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name } }),
-    ),
-  ).allowed
+const READ = 'read:confluence:agent-interface'
+const SEARCH = 'search:confluence:agent-interface'
+const WRITE = 'write:confluence:agent-interface'
+
+const bytes = (value: unknown) => new TextEncoder().encode(JSON.stringify(value))
+const call = (name: string, args: object = {}) => ({
+  jsonrpc: '2.0',
+  id: 1,
+  method: 'tools/call',
+  params: { name, arguments: args },
+})
+const checked = (name: string) => checkBody(provider, bytes(call(name)))
 
 describe('Confluence provider', () => {
   test('matches the published discovery and refuses a moved endpoint', async () => {
@@ -62,44 +67,38 @@ describe('Confluence provider', () => {
     ).rejects.toMatchObject({ kind: 'metadata' })
   })
 
-  test('asks only to read Confluence, and refuses a grant with anything more', () => {
+  test('asks to read, search and write Confluence, and refuses a grant with anything more', () => {
     const granted = (scope: string) =>
       grantOf({ access_token: 'a', token_type: 'Bearer', scope }, provider.scopes)
 
-    expect(provider.scopes).toEqual(['read:confluence:agent-interface', 'offline_access'])
-    expect(granted('read:confluence:agent-interface').scopes).toEqual([
-      'read:confluence:agent-interface',
-    ])
+    expect(provider.scopes).toEqual([READ, SEARCH, WRITE, 'offline_access'])
+    expect(granted(`${READ} ${WRITE}`).scopes).toEqual([READ, WRITE])
     for (const extra of [
-      'write:confluence:agent-interface',
-      'search:confluence:agent-interface',
       'read:jira:agent-interface',
       'search:rovo:agent-interface',
       'read:trello:agent-interface',
     ])
-      expect(() => granted(`read:confluence:agent-interface ${extra}`)).toThrow()
+      expect(() => granted(`${READ} ${extra}`)).toThrow()
   })
 
-  test('only the page reader may be called; search, Jira, writing and runners are refused', () => {
-    expect(allowed('getConfluenceContent')).toBe(true)
+  test('Confluence tools may be called; Jira, generic runners and unknown tools are refused', () => {
+    for (const name of ['getConfluenceContent', 'searchConfluence', 'listConfluenceSpaces'])
+      expect(checked(name)).toEqual({ allowed: true, calls: 1 })
+    for (const name of ['createConfluenceContent', 'createConfluenceComment'])
+      expect(checked(name)).toEqual({ allowed: true, calls: 1, writes: true })
     for (const name of [
-      'searchConfluence',
       'search',
       'searchAtlassian',
       'discover',
       'executeRead',
       'executeWrite',
       'executeDestructive',
-      'getAccessibleAtlassianResources',
-      'listConfluenceSpaces',
-      'listConfluenceContent',
-      'createConfluenceContent',
-      'updateConfluenceContent',
       'getJiraIssue',
       'getGraphContext',
+      'deleteConfluenceContent',
       'getConfluenceSomethingNew',
     ])
-      expect(allowed(name)).toBe(false)
+      expect(checked(name).allowed).toBe(false)
   })
 
   test('is offered by default, and left out by a list without it or by the common switch', () => {
@@ -125,43 +124,92 @@ describe('Confluence provider', () => {
   })
 })
 
-describe('Confluence page links', () => {
-  const page = { site: 'acme.atlassian.net', space: 'DOCS', id: '123456' }
+describe('Confluence confirmations', () => {
+  const who = { userId: 'not-an-id', sessionId: 'bot' }
+  const ask = async (
+    body: unknown,
+    answer: 'approved' | 'rejected' | 'unanswered' = 'approved',
+    scopes = [READ, SEARCH, WRITE],
+  ) => {
+    const lines: string[] = []
+    const stopped = await confluenceGate(who, bytes(body), scopes, async (_, line) => {
+      lines.push(line)
 
-  test('a full link names the site, the space and the page', () => {
-    for (const link of [
-      'https://acme.atlassian.net/wiki/spaces/DOCS/pages/123456/Plano+de+2027',
-      'https://acme.atlassian.net/wiki/spaces/DOCS/pages/123456',
-      'https://ACME.atlassian.net/wiki/spaces/DOCS/pages/edit-v2/123456?draft=1#Top',
-    ])
-      expect(confluencePage(link)).toEqual(page)
-    expect(confluencePage('https://acme.atlassian.net/wiki/spaces/%7E71a2/pages/9/Eu')?.space).toBe(
-      '~71a2',
-    )
+      return answer
+    })
+
+    return { lines, said: stopped ? await stopped.text() : null }
+  }
+
+  test('reading, searching and common writing open no card', async () => {
+    for (const name of ['getConfluenceContent', 'searchConfluence', 'updateConfluenceContent'])
+      expect(await ask(call(name))).toEqual({ lines: [], said: null })
   })
 
-  test('anything else names no page', () => {
-    for (const link of [
-      'http://acme.atlassian.net/wiki/spaces/DOCS/pages/123456',
-      'https://acme.atlassian.net.evil.example/wiki/spaces/DOCS/pages/123456',
-      'https://user@acme.atlassian.net/wiki/spaces/DOCS/pages/123456',
-      'https://acme.atlassian.net:8443/wiki/spaces/DOCS/pages/123456',
-      'https://atlassian.net/wiki/spaces/DOCS/pages/123456',
-      'https://docs.acme.example/wiki/spaces/DOCS/pages/123456',
-      'https://acme.atlassian.net/wiki/x/4_sXAQ',
-      'https://acme.atlassian.net/wiki/spaces/DOCS/overview',
-      'https://acme.atlassian.net/wiki/spaces/DOCS/blog/2026/12/24/123456/Post',
-      'https://acme.atlassian.net/wiki/spaces/DOCS/whiteboard/123456',
-      'https://acme.atlassian.net/wiki/search?text=pages/123456',
-      'https://acme.atlassian.net/browse/PROJ-1',
-      '123456',
-    ])
-      expect(confluencePage(link)).toBeNull()
+  test('public links, permissions and credits always ask, showing all that is sent', async () => {
+    for (const name of [
+      'enableConfluencePublicLink',
+      'disableConfluencePublicLink',
+      'addConfluenceContentPermissions',
+      'removeConfluenceContentPermissions',
+      'replaceConfluenceContentPermissions',
+      'setConfluenceContentRestrictionState',
+      'createConfluenceInfographicForPage',
+      'editConfluenceInfographicForPage',
+      'createConfluenceMauiApp',
+      'editConfluenceMauiApp',
+    ]) {
+      const { lines, said } = await ask(call(name, { contentId: '123' }))
+
+      expect(said).toBeNull()
+      expect(lines).toHaveLength(1)
+      expect(lines[0]).toEndWith('{"contentId":"123"}')
+    }
   })
 
-  test('another site, space or page is another page', () => {
-    expect(samePage(page, { ...page, space: 'docs' })).toBe(true)
-    for (const other of [{ site: 'b.atlassian.net' }, { space: 'RH' }, { id: '1' }])
-      expect(samePage(page, { ...page, ...other })).toBe(false)
+  test('a no, no answer, a batch and a request too long to show send nothing', async () => {
+    const link = call('enableConfluencePublicLink')
+
+    expect((await ask(link, 'rejected')).said).toContain('did not approve')
+    expect((await ask(link, 'unanswered')).said).toContain('nobody answered')
+    for (const body of [[link], call('createConfluenceMauiApp', { prompt: 'a'.repeat(2001) })]) {
+      const { lines, said } = await ask(body)
+
+      expect(lines).toEqual([])
+      expect(said).toContain('Not done')
+    }
+  })
+
+  test('an account connected only to read keeps reading, and is told to connect again', async () => {
+    const reader = [READ, 'offline_access']
+
+    expect((await ask(call('getConfluenceContent'), 'approved', reader)).said).toBeNull()
+    for (const name of ['searchConfluence', 'createConfluenceContent'])
+      expect((await ask(call(name), 'approved', reader)).said).toContain('connect it again')
+  })
+
+  test('the Bot is shown only the Confluence tools its account may use', async () => {
+    const names = [
+      'getConfluenceContent',
+      'createConfluenceContent',
+      'getJiraIssue',
+      'executeWrite',
+    ]
+    const listed = async (scopes: string[]) => {
+      const message = { jsonrpc: '2.0', id: 1, result: { tools: names.map((name) => ({ name })) } }
+      const answer = new Response(`event: message\ndata: ${JSON.stringify(message)}\n\n`, {
+        headers: { 'content-type': 'text/event-stream', 'mcp-session-id': 's1' },
+      })
+      const body = bytes({ jsonrpc: '2.0', id: 1, method: 'tools/list' })
+      const shown = await confluenceTools(answer, body, scopes)
+
+      expect(shown.headers.get('mcp-session-id')).toBe('s1')
+      const { result } = (await shown.json()) as { result: { tools: { name: string }[] } }
+
+      return result.tools.map(({ name }) => name)
+    }
+
+    expect(await listed([READ, WRITE])).toEqual(['getConfluenceContent', 'createConfluenceContent'])
+    expect(await listed([READ])).toEqual(['getConfluenceContent'])
   })
 })

@@ -71728,6 +71728,130 @@
         }
       }
     },
+    "Confirm an action in Confluence" : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Confluence-এ একটি কাজ নিশ্চিত করুন"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eine Aktion in Confluence bestätigen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Confirmar una acción en Confluence"
+          }
+        },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Confirmar una acción en Confluence"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Confirmer une action dans Confluence"
+          }
+        },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Emoneĩ peteĩ tembiapo Confluence-pe"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Confluence में एक कार्रवाई की पुष्टि करें"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Konfirmasi tindakan di Confluence"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conferma un’azione in Confluence"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Confluence での操作を確認"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Confluence 작업 확인"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Potwierdź działanie w Confluence"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Confirmar uma ação no Confluence"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Confirmar uma ação no Confluence"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Подтвердить действие в Confluence"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ยืนยันการดำเนินการใน Confluence"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Підтвердити дію в Confluence"
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Confluence میں ایک کارروائی کی تصدیق کریں"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "确认 Confluence 中的操作"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "確認 Confluence 中的操作"
+          }
+        }
+      }
+    },
     "Confirm it is you" : {
       "localizations" : {
         "es" : {
@@ -116339,130 +116463,6 @@
         }
       }
     },
-    "Reads the Confluence page whose link you send in the chat. The Bot that reads it then talks only with you. Read only." : {
-      "localizations" : {
-        "bn" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "চ্যাটে আপনি যে Confluence পৃষ্ঠার লিঙ্ক পাঠান, সেটি পড়ে। যে Bot এটি পড়ে, সেটি এরপর শুধু আপনার সঙ্গেই কথা বলে। শুধু পড়ার জন্য।"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Liest die Confluence-Seite, deren Link du im Chat sendest. Der Bot, der sie liest, spricht danach nur noch mit dir. Nur Lesen."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Lee la página de Confluence cuyo enlace envías en el chat. El Bot que la lee pasa a hablar solo contigo. Solo lectura."
-          }
-        },
-        "es-AR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Lee la página de Confluence cuyo enlace mandás en el chat. El Bot que la lee pasa a hablar solo con vos. Solo lectura."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Lit la page Confluence dont vous envoyez le lien dans la discussion. Le Bot qui la lit ne parle ensuite qu’avec vous. Lecture seule."
-          }
-        },
-        "gn" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Omoñe’ẽ pe Confluence kuatiarogue reguerahaukáva ijoaju ñemongetápe. Pe Bot omoñe’ẽva’ekue oñe’ẽta upe rire nendive añoite. Moñe’ẽrãnte."
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "चैट में आप जिस Confluence पेज का लिंक भेजते हैं, उसे पढ़ता है। जो Bot इसे पढ़ता है, वह उसके बाद सिर्फ़ आपसे बात करता है। सिर्फ़ पढ़ने के लिए।"
-          }
-        },
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Membaca halaman Confluence yang tautannya Anda kirim di chat. Bot yang membacanya lalu hanya berbicara dengan Anda. Hanya baca."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Legge la pagina di Confluence di cui invii il link nella chat. Il Bot che la legge poi parla solo con te. Sola lettura."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "チャットで送ったリンクのConfluenceページを読み取ります。読み取ったBotは、その後あなたとだけ会話します。読み取り専用。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "채팅에 보낸 링크의 Confluence 페이지를 읽습니다. 페이지를 읽은 Bot은 이후 나와만 대화합니다. 읽기 전용."
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Czyta stronę Confluence, do której link wyślesz na czacie. Bot, który ją przeczyta, rozmawia potem tylko z tobą. Tylko odczyt."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Lê a página do Confluence cujo link você envia na conversa. O Bot que lê a página passa a conversar só com você. Só leitura."
-          }
-        },
-        "pt-PT" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Lê a página do Confluence cuja ligação envia na conversa. O Bot que lê a página passa a conversar só consigo. Só leitura."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Читает страницу Confluence, ссылку на которую вы отправите в чат. Bot, который её прочитает, после этого общается только с вами. Только чтение."
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "อ่านหน้า Confluence จากลิงก์ที่คุณส่งในแชต Bot ที่อ่านหน้านั้นจะคุยกับคุณเท่านั้นหลังจากนั้น อ่านอย่างเดียว"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Читає сторінку Confluence, посилання на яку ви надішлете в чат. Bot, який її прочитає, після цього спілкується лише з вами. Лише читання."
-          }
-        },
-        "ur" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "چیٹ میں آپ جس Confluence صفحے کا لنک بھیجیں، اسے پڑھتا ہے۔ جو Bot اسے پڑھے، وہ اس کے بعد صرف آپ سے بات کرتا ہے۔ صرف پڑھنے کے لیے۔"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "读取您在聊天中发送链接的 Confluence 页面。读取该页面的 Bot 此后只与您对话。只读。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "讀取您在聊天中傳送連結的 Confluence 頁面。讀取該頁面的 Bot 之後只與您對話。唯讀。"
-          }
-        }
-      }
-    },
     "Ready to see" : {
       "localizations" : {
         "bn" : {
@@ -124898,6 +124898,130 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "已儲存的模型無法使用"
+          }
+        }
+      }
+    },
+    "Searches, reads, creates and edits pages and comments in Confluence. What a Bot reads can show up in the groups it is in." : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Confluence-এ পৃষ্ঠা ও মন্তব্য খোঁজে, পড়ে, তৈরি করে ও সম্পাদনা করে। Bot যা পড়ে, তা তার গ্রুপগুলোতে দেখা যেতে পারে।"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sucht, liest, erstellt und bearbeitet Seiten und Kommentare in Confluence. Was ein Bot liest, kann in seinen Gruppen auftauchen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Busca, lee, crea y edita páginas y comentarios en Confluence. Lo que lee un Bot puede aparecer en los grupos en los que está."
+          }
+        },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Busca, lee, crea y edita páginas y comentarios en Confluence. Lo que lee un Bot puede aparecer en los grupos en los que está."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recherche, lit, crée et modifie des pages et des commentaires dans Confluence. Ce qu’un Bot lit peut apparaître dans les groupes où il se trouve."
+          }
+        },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oheka, omoñe’ẽ, omoheñói ha ombosako’i kuatiarogue ha ñe’ẽmbohovái Confluence-pe. Pe Bot omoñe’ẽva ikatu ojehechauka umi aty oĩháme."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Confluence में पेज और टिप्पणियाँ खोजता, पढ़ता, बनाता और संपादित करता है। Bot जो पढ़ता है, वह उन समूहों में दिख सकता है जिनमें वह है।"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mencari, membaca, membuat, dan mengedit halaman serta komentar di Confluence. Yang dibaca Bot dapat muncul di grup tempatnya berada."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cerca, legge, crea e modifica pagine e commenti in Confluence. Ciò che un Bot legge può comparire nei gruppi in cui si trova."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Confluence のページとコメントを検索、閲覧、作成、編集します。Bot が読んだ内容は、参加しているグループに表示されることがあります。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Confluence의 페이지와 댓글을 검색하고 읽고 만들고 편집합니다. Bot이 읽은 내용은 Bot이 속한 그룹에 나타날 수 있습니다."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wyszukuje, czyta, tworzy i edytuje strony i komentarze w Confluence. To, co przeczyta Bot, może pojawić się w grupach, w których jest."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Busca, lê, cria e edita páginas e comentários no Confluence. O que o Bot lê pode aparecer nos grupos em que ele está."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pesquisa, lê, cria e edita páginas e comentários no Confluence. O que o Bot lê pode aparecer nos grupos em que está."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ищет, читает, создаёт и редактирует страницы и комментарии в Confluence. То, что прочитает Bot, может появиться в группах, где он состоит."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ค้นหา อ่าน สร้าง และแก้ไขหน้าและความคิดเห็นใน Confluence สิ่งที่ Bot อ่านอาจปรากฏในกลุ่มที่ Bot อยู่"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Шукає, читає, створює й редагує сторінки та коментарі в Confluence. Те, що прочитає Bot, може з’явитися в групах, де він є."
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Confluence میں صفحات اور تبصرے تلاش کرتا، پڑھتا، بناتا اور ترمیم کرتا ہے۔ Bot جو پڑھے، وہ ان گروپوں میں ظاہر ہو سکتا ہے جن میں وہ شامل ہے۔"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在 Confluence 中搜索、读取、创建和编辑页面与评论。Bot 读取的内容可能会出现在它所在的群组中。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在 Confluence 中搜尋、讀取、建立和編輯頁面與留言。Bot 讀取的內容可能會出現在它所在的群組中。"
           }
         }
       }

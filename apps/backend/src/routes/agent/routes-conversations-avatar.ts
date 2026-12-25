@@ -41,8 +41,6 @@ import {
   readInstructionsToReview,
   reviewBotInstructions,
 } from '@/mexerica/instruction-audit/review'
-import { keepMadePrivate } from '@/mexerica/official-mcp/page-rooms'
-import { reservedObserver } from '@/mexerica/reserved-bots/caller'
 import { avatarBodyLimit } from '@/routes/auth'
 
 import { agent } from './router'
@@ -234,34 +232,23 @@ agent.post('/bots', async (c) => {
   // That is its person's to give: one a task or agent token makes starts without.
   const fullAccess = !isAgentCaller(c)
   const requested = { agentRuntime, runtimeId, runtimeLabel }
-  const sessionId = randomUUID()
-  const maker = reservedObserver(c)
-
-  // Mexerica (MEP-1961): one made on a turn's token is under the rule of a page read there.
-  if (maker) await keepMadePrivate({ teamId, userId: c.get('userId'), sessionId: maker }, sessionId)
 
   return c.json(
     await newBotWithTeamDefault(c, teamId, requested, (placement) =>
-      createBot(
-        c.get('userId'),
-        teamId,
-        fullAccess,
-        {
-          source: { via: 'new_bot' },
-          madeByOwner: fromSignedInApp(c),
-          onboarding: body.data.onboarding,
-          starter: body.data.starter,
-          visualOnlyAvatar: body.data.visualOnlyAvatar,
-          locale: body.data.locale,
-          title: body.data.title,
-          avatar: body.data.avatar,
-          background: body.data.background,
-          // Private unless its maker chose public: older clients never send it (#5683).
-          public: body.data.public,
-          ...placement,
-        },
-        sessionId,
-      ),
+      createBot(c.get('userId'), teamId, fullAccess, {
+        source: { via: 'new_bot' },
+        madeByOwner: fromSignedInApp(c),
+        onboarding: body.data.onboarding,
+        starter: body.data.starter,
+        visualOnlyAvatar: body.data.visualOnlyAvatar,
+        locale: body.data.locale,
+        title: body.data.title,
+        avatar: body.data.avatar,
+        background: body.data.background,
+        // Private unless its maker chose public: older clients never send it (#5683).
+        public: body.data.public,
+        ...placement,
+      }),
     ),
     201,
   )

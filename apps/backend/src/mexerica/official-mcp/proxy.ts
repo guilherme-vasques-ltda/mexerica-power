@@ -14,7 +14,7 @@ import { countConnectorCall } from '../connector-usage/count'
 import { catalogFetch } from '../mcp-discovery/forward-scope'
 
 import { providerAvailable } from './availability'
-import { confluenceReply } from './confluence'
+import { confluenceGate, confluenceTools } from './confluence'
 import { eraseWhere } from './connections'
 import { closeConnection } from './grants'
 import { stillMember } from './membership'
@@ -57,6 +57,7 @@ export type OfficialProxyDeps = TokenDeps & {
   membership?: typeof getTeamMembership
   source?: typeof botSourceOf
   packs?: GuardDeps
+  confluenceGate?: typeof confluenceGate
 }
 
 /**
@@ -157,9 +158,19 @@ export function createOfficialMcpProxyHandler(deps: OfficialProxyDeps = {}) {
       if (check.calls > 0 && usable.bot && !check.studio) {
         await enforceConfiguredConnectionPolicy(
           { teamId, botId: usable.bot, connection: `official-mcp:${provider.id}` },
-          { effects: ['read'], verified: true },
+          { effects: check.writes ? ['create', 'edit'] : ['read'], verified: true },
         )
       }
+    }
+    if (provider.id === 'confluence' && body) {
+      const { userId, scopes } = usable.connection
+      const stopped = await (deps.confluenceGate ?? confluenceGate)(
+        { userId, sessionId: c.get('agent').sessionId },
+        body,
+        scopes,
+      )
+
+      if (stopped) return stopped
     }
     // The Bot's packs are read last, after the address is resolved, so a drop or `off` made meanwhile wins.
     const send = catalogFetch(upstream, undefined, async () => {
@@ -189,20 +200,6 @@ export function createOfficialMcpProxyHandler(deps: OfficialProxyDeps = {}) {
         rankAgentsReply({
           provider,
           connection: usable.connection,
-          body,
-          send,
-          signal: until(),
-          deps,
-        }),
-      )
-    }
-    if (provider.id === 'confluence') {
-      return counted(() =>
-        confluenceReply({
-          provider,
-          connection: usable.connection,
-          owner: usable.connection.userId,
-          sessionId: c.get('agent').sessionId,
           body,
           send,
           signal: until(),
@@ -249,7 +246,7 @@ export function createOfficialMcpProxyHandler(deps: OfficialProxyDeps = {}) {
 
     try {
       response = await counted(() =>
-        send(provider.resource, { method, headers, body, signal: until() }),
+        send(provider.endpoint ?? provider.resource, { method, headers, body, signal: until() }),
       )
     } catch (error) {
       if (error instanceof OutboundBlockedError) {
@@ -275,6 +272,8 @@ export function createOfficialMcpProxyHandler(deps: OfficialProxyDeps = {}) {
         (await studioResponse(response, check.studio, check.studio.id)) ?? refused(check.studio.id)
       )
     }
+    if (provider.id === 'confluence' && body)
+      response = await confluenceTools(response, body, usable.connection.scopes)
     const out = new Headers()
 
     for (const name of RESPONSE_HEADERS) {
