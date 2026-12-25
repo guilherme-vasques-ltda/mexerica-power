@@ -98,7 +98,7 @@ const baseMessages = (): AgentMessage[] => [
 function makeHarness(overrides: Partial<DeliverDeps> = {}) {
   const audits: RecordAutopilotAuditInput[] = []
   const releasedStatuses: ('open' | 'stale')[] = []
-  const completedReceipts: { messageId: string; mode: string }[] = []
+  const completedReceipts: { messageId: string; mode: string; acceptedSuggestion?: boolean }[] = []
   const capturedTurns: TriggerRunParams[] = []
   let runClaimReleased = 0
   let finishTurn!: () => void
@@ -376,7 +376,7 @@ describe('BERGA autopilot assisted delivery', () => {
     ).toBeNull()
     expect(JSON.stringify(h.audits)).not.toContain(edit)
     expect(h.completedReceipts).toEqual([
-      { messageId: autopilotMessageId(proposalId), mode: 'assisted' },
+      { messageId: autopilotMessageId(proposalId), mode: 'assisted', acceptedSuggestion: false },
     ])
     expect(h.audits).toMatchObject([
       { outcome: 'sent_assisted', mode: 'assisted', messageId: autopilotMessageId(proposalId) },

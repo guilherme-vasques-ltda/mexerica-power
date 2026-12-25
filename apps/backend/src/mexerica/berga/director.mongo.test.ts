@@ -20,6 +20,7 @@ import {
   readDirector,
   setupDirector,
 } from './director-store'
+import { liveDiagnose } from './director-diagnose'
 import { createBergaRoutes } from './routes'
 
 import type { WakeDeps } from './director-wake'
@@ -53,11 +54,8 @@ const wakeDeps = (now: Date, calls: string[]): WakeDeps => ({
   now: () => now,
   // No quiet hours, so a wake never depends on the time the suite runs.
   briefPrefs: () => Promise.resolve({ ...DEFAULT_PREFERENCES, quietStart: 0, quietEnd: 0 }),
-  diagnose: (_s, item) => {
-    calls.push(item.sessionId)
-
-    return Promise.resolve({ checked: 1, created: 0, failed: 0, proposals: [] })
-  },
+  // A failed task now reaches diagnosis. With no transcript it must never reach a model.
+  diagnose: (s, item, doc) => liveDiagnose(s, item, doc, () => calls.push(item.sessionId)),
   usageShare: () => Promise.resolve(null),
   plan: () => Promise.resolve('free'),
 })
