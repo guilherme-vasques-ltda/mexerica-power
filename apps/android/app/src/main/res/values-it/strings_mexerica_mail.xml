@@ -75,9 +75,13 @@
     <string name="mexerica_mail_filter_week">Ultimi 7 giorni</string>
     <string name="mexerica_mail_filters">Filtri di ricerca</string>
     <string name="mexerica_mail_folder_archive">Archivio</string>
+    <string name="mexerica_mail_folder_collapse">Comprimi %1$s</string>
+    <string name="mexerica_mail_folder_expand">Espandi %1$s</string>
     <string name="mexerica_mail_folder_sent">Inviati</string>
     <string name="mexerica_mail_folder_trash">Cestino</string>
     <string name="mexerica_mail_folders">Cartelle e-mail</string>
+    <string name="mexerica_mail_folders_all">Mostra tutte le cartelle</string>
+    <string name="mexerica_mail_folders_fewer">Mostra meno cartelle</string>
     <string name="mexerica_mail_forward">Inoltra</string>
     <string name="mexerica_mail_forwarded">Messaggio inoltrato</string>
     <string name="mexerica_mail_from">Da</string>
@@ -92,6 +96,7 @@
     <string name="mexerica_mail_intro">Leggi e rispondi alle e-mail dentro Mexerica. Non viene inviato nulla finché non confermi.</string>
     <string name="mexerica_mail_invalid_address">Uno degli indirizzi non è valido.</string>
     <string name="mexerica_mail_left_out">Questi file non ci stavano e sono stati esclusi: %1$s</string>
+    <string name="mexerica_mail_load_failed">L’e-mail non si è caricata.</string>
     <string name="mexerica_mail_load_older">Carica i messaggi più vecchi</string>
     <string name="mexerica_mail_loading">Caricamento…</string>
     <string name="mexerica_mail_mark_read">Segna come letto</string>
@@ -106,6 +111,7 @@
     <string name="mexerica_mail_no_recipient">Ancora nessun destinatario</string>
     <string name="mexerica_mail_no_sent_copy">Non è stato possibile salvare una copia nella cartella Inviati</string>
     <string name="mexerica_mail_no_subject">(senza oggetto)</string>
+    <string name="mexerica_mail_not_offered">Questo server non ha l’e-mail.</string>
     <string name="mexerica_mail_older_failed">Impossibile caricare i messaggi precedenti</string>
     <string name="mexerica_mail_open_connectors">Apri i connettori</string>
     <string name="mexerica_mail_open_draft_failed">Impossibile aprire la bozza</string>

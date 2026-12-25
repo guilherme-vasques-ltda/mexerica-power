@@ -143,6 +143,7 @@ export function Demo() {
               active={active}
               connectors={<ConnectorsPage />}
               onSelect={setActive}
+              onSelectPage={() => {}}
               onOpenConversation={() => {}}
               onManageSkills={() => {}}
             />

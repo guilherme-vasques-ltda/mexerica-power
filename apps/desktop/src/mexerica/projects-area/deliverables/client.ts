@@ -56,34 +56,6 @@ async function request(teamId: string, op: DeliverablesOperation): Promise<unkno
   return response.value
 }
 
-/** Whether this server offers project deliverables; an older one says no. */
-export async function deliverablesEnabled(teamId: string): Promise<boolean> {
-  try {
-    const response = await projectsApi().mexericaProjects(teamId, { kind: 'capabilities' })
-
-    if (!response.ok) return false
-    const value = response.value as { deliverables?: unknown } | null
-
-    return value?.deliverables === 1
-  } catch {
-    return false
-  }
-}
-
-/** Whether this server reads a cited deliverable with the citer's access (MEP-1308). */
-export async function deliverableMentionsEnabled(teamId: string): Promise<boolean> {
-  try {
-    const response = await projectsApi().mexericaProjects(teamId, { kind: 'capabilities' })
-
-    if (!response.ok) return false
-    const value = response.value as { deliverables?: unknown; deliverableMentions?: unknown } | null
-
-    return value?.deliverables === 1 && value.deliverableMentions === 1
-  } catch {
-    return false
-  }
-}
-
 export async function listDeliverables(
   teamId: string,
   projectId: string,

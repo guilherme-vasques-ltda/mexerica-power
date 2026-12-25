@@ -3,12 +3,10 @@ import { Plus, Puzzle } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 
 import { componentName, hasUpdate } from '../../../shared/mexerica/plugin-components'
-import { openInApp } from '../../app/workspace/openInApp'
 import { Modal } from '../../components/Modal'
 import { useAgentSessions } from '../../components/sidebar/agentSessions'
 import { t } from '../../i18n'
 import { isBotRow } from '../../lib/agentAvatarChoices'
-import { emptyNavigation, pageLocationForNavigation } from '../../lib/appRoutes'
 import { AREAS } from '../areas/catalog'
 import { useServerProjects } from '../projects/queries'
 
@@ -23,7 +21,7 @@ import { PluginGroup, PluginTile } from './PluginTile'
 import { ProviderMark } from './ProviderMark'
 import { usePlugins } from './queries'
 import { PluginsAlert, ServiceCard } from './ServiceCard'
-import { PluginTask } from './Task'
+import { RecentTasks } from './Task'
 import { runComponentAction, usePluginComponents } from './use-plugin-components'
 import './plugins.css'
 
@@ -39,7 +37,15 @@ const TABS: { id: Tab; label: () => string }[] = [
   { id: 'updates', label: () => t('Updates') },
 ]
 
-export function PluginsPage({ teamId, userId }: { teamId: string; userId: string }) {
+export function PluginsPage({
+  teamId,
+  userId,
+  onSelectPage,
+}: {
+  teamId: string
+  userId: string
+  onSelectPage: (page: string) => void
+}) {
   const plugins = usePlugins(teamId)
   const projects = useServerProjects(teamId)
   const rows = useAgentSessions(teamId).data ?? []
@@ -232,27 +238,14 @@ export function PluginsPage({ teamId, userId }: { teamId: string; userId: string
             ))}
           </PluginGroup>
         )}
-        <PlatformGroup teamId={teamId} tab={tab} platform={platform} />
-        {tab === 'installed' && snapshot && snapshot.plans.length > 0 && (
-          <section className="space-y-4" aria-label={t('Recent tasks')}>
-            <h2 className="plugin-group-title">{t('Recent tasks')}</h2>
-            {snapshot.plans.slice(0, 20).map((plan) => (
-              <PluginTask
-                key={plan.id}
-                plan={plan}
-                onOpen={() =>
-                  openInApp(
-                    pageLocationForNavigation(
-                      emptyNavigation({ kind: 'team', teamId }, 'team.agent', {
-                        agentSessionId: plan.sessionId,
-                      }),
-                    ).href,
-                  )
-                }
-              />
-            ))}
-          </section>
-        )}
+        <PlatformGroup
+          teamId={teamId}
+          userId={userId}
+          tab={tab}
+          platform={platform}
+          onSelectPage={onSelectPage}
+        />
+        {tab === 'installed' && <RecentTasks teamId={teamId} plans={snapshot?.plans ?? []} />}
         <p className="plugin-notice">
           {t('You confirm each external action in the chat. New Bots start with no access.')}
         </p>
