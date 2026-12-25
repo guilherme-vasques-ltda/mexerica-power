@@ -1,9 +1,13 @@
+import { CallTimings } from './call-timings'
 import { SAID_WORDS, repeats, wordsOf } from './heard-words'
 import { MicMarks } from './mic-marks'
 import { readOut } from './reading'
 
 import type { Clock } from './clock'
 import type { Announcing } from './reading'
+import type { Utterance } from './utterance'
+
+export type { Utterance } from './utterance'
 
 /**
  * The call's ledger of who said what and when, on the server's own clock: each utterance of the
@@ -29,22 +33,6 @@ const UNSAID_MS = 12_000
  * transcribed late: they count as said over it.
  */
 export const ECHO_MARGIN_MS = 2_500
-export type Utterance = {
-  text: string
-  /** When its first audio reached the server; NaN when the provider gave no offsets. */
-  startedAt: number
-  endedAt: number
-  /** Every piece had a start and an end the server could place, and nothing followed it. */
-  endProven: boolean
-  /** Some of it came while the operator was talking: maybe the speaker's own echo. */
-  overlapped: boolean
-  /** Said over the operator, in words the operator itself said: its voice heard again. */
-  echo: boolean
-  /** Its last piece came while the operator was talking. */
-  over: boolean
-  /** Counts every utterance; a task answers only the latest. */
-  revision: number
-}
 
 export class TurnLedger {
   private pieces: string[] = []
@@ -54,6 +42,7 @@ export class TurnLedger {
   private over = false
   private said: string[] = []
   readonly mic: MicMarks
+  readonly timings: CallTimings
   /** When the operator's audio was playing at the app: from its first frame to its `played`. */
   private talks: { from: number; to: number }[] = []
   private cancelSettle: (() => void) | undefined
@@ -71,6 +60,7 @@ export class TurnLedger {
     private readonly settled: (utterance: Utterance) => void,
   ) {
     this.mic = new MicMarks(clock)
+    this.timings = new CallTimings(clock)
   }
 
   /** A piece of the person's input transcript, with the provider's offsets when it gives them. */
@@ -88,6 +78,7 @@ export class TurnLedger {
       this.revision++
     }
     this.timed &&= timed
+    this.timings.heard(timed ? to : now)
     this.pieces.push(text)
     if (this.operatorTalking(now) || (timed ? this.overTalk(from, to) : this.justTalked(now)))
       this.overlapped = true
@@ -123,6 +114,7 @@ export class TurnLedger {
       this.talks = [...this.talks.slice(-20), { from: this.clock.now(), to: Infinity }]
     this.seq = seq
     this.operatorAudioAt = this.clock.now()
+    this.timings.spoke()
     if (this.announcing?.appended) {
       this.announcing.spoke = true
       this.announcing.lastSeq = seq
@@ -254,6 +246,16 @@ export class TurnLedger {
   /** Whether words of the person came that are not a whole utterance yet. */
   listening() {
     return this.pieces.length > 0
+  }
+
+  /** Those words. */
+  get unsettled() {
+    return this.pieces.join('').trim()
+  }
+
+  /** Whether the voice said anything after `at`. */
+  spokeAfter(at: number) {
+    return this.operatorAudioAt > at
   }
 
   private check(answered = false) {

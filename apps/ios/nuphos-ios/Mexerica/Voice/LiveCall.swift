@@ -46,6 +46,8 @@ final class LiveCall: Identifiable {
     private var socket: URLSessionWebSocketTask?
     private var urlSession: URLSession?
     private var tasks: [Task<Void, Never>] = []
+    /// In the car, the sound made ready while the server opens its side.
+    private var audioReady: Task<Void, Error>?
     private var owedScheduled = false
     private var readyReceived = false
     private static let places = LiveCallPlaces()
@@ -200,7 +202,10 @@ final class LiveCall: Identifiable {
         let claimed: String?
         do {
             claimed = try await Self.places.claim(abandoned: { self.state.ended },
-                                                  ask: { try await self.askForPlace(saved) },
+                                                  ask: {
+                                                      self.readyCarAudio()
+                                                      return try await self.askForPlace(saved)
+                                                  },
                                                   giveBack: { await self.giveBack($0) })
         } catch {
             guard !state.ended else { return }
@@ -397,8 +402,11 @@ final class LiveCall: Identifiable {
         guard !state.ended, !Task.isCancelled else { return }
         carPlayAttempt?.advance(.audio)
         do {
-            try await audio.prepare { [weak self] in
-                Task { @MainActor in self?.audioFailed(.interruption) }
+            if let audioReady {
+                try await audioReady.value
+                try await audio.recheckCarRoute()
+            } else {
+                try await prepareAudio()
             }
         } catch {
             if !Task.isCancelled { audioFailed(error as? LiveCallAudio.Failure) }
@@ -416,6 +424,20 @@ final class LiveCall: Identifiable {
             }
             await handle(packet)
         }
+    }
+
+    private func prepareAudio() async throws {
+        try await audio.prepare { [weak self] in
+            Task { @MainActor in self?.audioFailed(.interruption) }
+        }
+    }
+
+    /// The car takes up to seconds to give its microphone and speaker, so they are asked for with the
+    /// place on the server and not after it. What fails is said when the call is about to need them.
+    /// The microphone still opens only in `startAudio`, once the server is ready.
+    private func readyCarAudio() {
+        guard fromCar, audioReady == nil, !state.ended else { return }
+        audioReady = Task { try await prepareAudio() }
     }
 
     private func handle(_ packet: LiveCallOpeningBuffer.Packet) async {
@@ -531,6 +553,8 @@ final class LiveCall: Identifiable {
     private func close(hangUp: Bool) {
         for task in tasks { task.cancel() }
         tasks = []
+        audioReady?.cancel()
+        audioReady = nil
         openingAudio = nil
         pathMonitor?.cancel()
         pathMonitor = nil
