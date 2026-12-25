@@ -209,7 +209,10 @@ async function talk(page: Page, cdp: string, provider: Provider) {
     say(`${provider}: a 3 s answer sent all at once was spoken for ${String(spoken)} ms`)
     await bring('Passwords', 'com.apple.Passwords')
     await until('the pause in a protected app', () =>
-      panel.evaluate(`!!document.querySelector('[data-live-pause="protected_app"]')`),
+      // Passwords opens locked, with the cursor in its password field.
+      panel.evaluate(
+        `!!document.querySelector('[data-live-pause="protected_app"], [data-live-pause="secure_input"]')`,
+      ),
     )
     await bring(app, 'computer.mexerica.desktop')
     await until('Live to come back by itself', listening)
