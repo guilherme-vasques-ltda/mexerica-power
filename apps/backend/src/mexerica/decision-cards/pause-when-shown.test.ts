@@ -53,7 +53,8 @@ useClaudeCodePreviewRuntime({
   },
 })
 
-const { registerPreviewWait } = await import('@/lib/claude-code-preview/decision-waiter')
+const { registerPreviewWait, resolvePreviewDecision } =
+  await import('@/lib/claude-code-preview/decision-waiter')
 const { publishPreviewFrame } = await import('@/lib/claude-code-preview/run-frame-bridge')
 const { awaitDecisionOnce } = await import('@/lib/claude-code-preview/preview-tools/decision-wait')
 const { approveAppForComputerUse } =
@@ -75,6 +76,19 @@ async function until(condition: () => boolean, ms: number) {
 
 const USER = 'user-buttons'
 const timeoutMs = 20_000
+
+const runTurn = (run: AgentRun, sessionId: string) =>
+  runClaudeCodePreviewChatTurn({
+    run,
+    sessionId,
+    teamId: 'team-1',
+    userId: USER,
+    messages: [{ id: 'm1', role: 'user', parts: [{ type: 'text', text: 'go' }] }] as UIMessage[],
+    origin: 'user',
+    firstMessage: 'go',
+    locale: 'en-US',
+    endpoint: { url: 'ws://openab-team-t1.openab-runtimes.svc:8080/acp', authKey: 'k' },
+  })
 
 test.each([
   [
@@ -152,17 +166,7 @@ test.each([
       })
       approved = await answer
     }
-    await runClaudeCodePreviewChatTurn({
-      run,
-      sessionId,
-      teamId: 'team-1',
-      userId: USER,
-      messages: [{ id: 'm1', role: 'user', parts: [{ type: 'text', text: 'go' }] }] as UIMessage[],
-      origin: 'user',
-      firstMessage: 'go',
-      locale: 'en-US',
-      endpoint: { url: 'ws://openab-team-t1.openab-runtimes.svc:8080/acp', authKey: 'k' },
-    })
+    await runTurn(run, sessionId)
 
     expect(framesOf(run).map(({ type }) => type)).toContain('tool-approval-request')
     expect(run.awaitingDecision).toBe('authorization-rule')
@@ -170,6 +174,44 @@ test.each([
   },
   15_000,
 )
+
+test('an answer that comes before the buttons leaves the rest of the reply on the open stream', async () => {
+  const sessionId = 'conv-buttons-answered'
+  const run = createAgentRun(USER, sessionId, 'stream-answered')
+  let approved: boolean | undefined
+  let open: boolean | undefined
+
+  registerAgentRun(run)
+  onPrompt = async () => {
+    approved = await approveAppForComputerUse(
+      { userId: USER, sessionId, conversationOwnerUserId: USER, teamId: 'team-1' } as never,
+      { message: 'Control Finder', meta: {} },
+      {
+        bypass: async () => false,
+        publish: publishPreviewFrame,
+        register: async (args) => {
+          const wait = await registerPreviewWait(args)
+
+          // The turn looks every 500 ms: it sees the request, then its answer, then the buttons.
+          await Bun.sleep(700)
+          await resolvePreviewDecision({ ...wait, payload: { decision: 'approved' } })
+          await Bun.sleep(700)
+
+          return wait
+        },
+        await: awaitDecisionOnce,
+        timeoutMs,
+        ownerBotChat: async () => false,
+      },
+    )
+    open = !run.done
+  }
+  await runTurn(run, sessionId)
+
+  expect(approved).toBe(true)
+  expect(open).toBe(true)
+  expect(framesOf(run).map(({ type }) => type)).toContain('tool-output-available')
+}, 15_000)
 
 function pausing() {
   const paused: string[] = []
