@@ -1,0 +1,900 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import AppKit
+import ApplicationServices
+import Carbon
+import Darwin
+import Foundation
+
+private let milliseconds: UInt64 = 1_000_000
+private func monotonicNow() -> UInt64 { DispatchTime.now().uptimeNanoseconds }
+
+private func executorInput(pid: Int64, tag: Int64, expectedPid: pid_t, expectedTag: Int64?) -> Bool {
+    pid == Int64(expectedPid) && (expectedTag == nil || tag == expectedTag)
+}
+
+private struct Scope: Equatable {
+    var sessionId = "skyberga-inactive"
+    var generation = 0
+
+    var fields: [String: Any] { ["sessionId": sessionId, "generation": generation] }
+
+    init() {}
+
+    init?(_ message: [String: Any]) {
+        guard let session = message["sessionId"] as? String,
+              session.range(of: "^[a-zA-Z0-9._:-]{1,128}$", options: .regularExpression) != nil,
+              let generation = message["generation"] as? Int, generation >= 0
+        else { return nil }
+        self.sessionId = session
+        self.generation = generation
+    }
+}
+
+private struct ProcessIdentity: Equatable {
+    let pid: pid_t
+    let startSeconds: UInt64
+    let startMicroseconds: UInt64
+
+    static func find(_ pid: pid_t) -> (identity: Self, parent: pid_t)? {
+        var info = proc_bsdinfo()
+        let size = Int32(MemoryLayout<proc_bsdinfo>.size)
+        guard proc_pidinfo(pid, PROC_PIDTBSDINFO, 0, &info, size) == size,
+              info.pbi_status != SZOMB else { return nil }
+        return (
+            Self(pid: pid, startSeconds: info.pbi_start_tvsec, startMicroseconds: info.pbi_start_tvusec),
+            pid_t(info.pbi_ppid)
+        )
+    }
+
+    var alive: Bool { Self.find(pid)?.identity == self }
+}
+
+private struct Hud {
+    let windowId: CGWindowID
+    let bounds: CGRect
+    let keyboard: Bool
+
+    init?(_ fields: [String: Any]) {
+        guard let windowId = fields["windowId"] as? CGWindowID, windowId > 0,
+              let bounds = fields["bounds"] as? [String: Any],
+              let x = bounds["x"] as? Double, x.isFinite,
+              let y = bounds["y"] as? Double, y.isFinite,
+              let width = bounds["width"] as? Double, width.isFinite,
+              let height = bounds["height"] as? Double, height.isFinite,
+              width > 0, height > 0,
+              let keyboard = fields["keyboard"] as? Bool else { return nil }
+        self.windowId = windowId
+        self.bounds = CGRect(x: x, y: y, width: width, height: height)
+        self.keyboard = keyboard
+    }
+}
+
+private struct PointingChord {
+    private static let relevant: CGEventFlags = [
+        .maskControl, .maskShift, .maskCommand, .maskAlternate, .maskSecondaryFn,
+    ]
+    var started: UInt64?
+    var held = false
+
+    func matches(_ flags: CGEventFlags, _ chord: CGEventFlags) -> Bool {
+        flags.intersection(Self.relevant) == chord
+    }
+
+    mutating func begin(_ now: UInt64) -> Bool {
+        guard started == nil else { return false }
+        started = now
+        return true
+    }
+
+    mutating func activate(_ now: UInt64) -> Bool {
+        guard let started, !held, now - started >= 150 * milliseconds else { return false }
+        held = true
+        return true
+    }
+
+    mutating func reset() -> Bool {
+        let ended = held
+        started = nil
+        held = false
+        return ended
+    }
+}
+
+private struct EscapeSequence {
+    var last: UInt64?
+
+    mutating func press(_ now: UInt64, repeated: Bool) -> Bool {
+        guard !repeated else { return false }
+        if let last, now - last <= 400 * milliseconds {
+            self.last = nil
+            return true
+        }
+        last = now
+        return false
+    }
+}
+
+/// The window an executor writes in.
+private struct Destination: Equatable {
+    let windowId: CGWindowID
+    let pid: pid_t
+
+    /// Ordinary windows from front to back. Skyberga's own drawings float above that layer.
+    private func windows() -> [[String: Any]] {
+        let list = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID)
+        return (list as? [[String: Any]] ?? []).filter { $0[kCGWindowLayer as String] as? Int == 0 }
+    }
+
+    /// Whether a key or a click of the person lands in this same window.
+    func receives(_ input: CGEvent, keyboard: Bool) -> Bool {
+        let front: [String: Any]?
+        if keyboard {
+            let named = pid_t(truncatingIfNeeded: input.getIntegerValueField(.eventTargetUnixProcessID))
+            let app = named == 0 ? NSWorkspace.shared.frontmostApplication?.processIdentifier : named
+            guard app == pid else { return false }
+            front = windows().first { $0[kCGWindowOwnerPID as String] as? pid_t == pid }
+        } else {
+            front = windows().first {
+                guard let bounds = $0[kCGWindowBounds as String] as? NSDictionary,
+                      let rect = CGRect(dictionaryRepresentation: bounds) else { return false }
+                return rect.contains(input.location)
+            }
+        }
+        return front?[kCGWindowNumber as String] as? CGWindowID == windowId &&
+            front?[kCGWindowOwnerPID as String] as? pid_t == pid
+    }
+}
+
+private final class SkybergaGuard {
+    let owner = getppid()
+    let helper: String
+    var scope = Scope()
+    var phase = "idle"
+    var tap: CFMachPort?
+    var tapHealthy = false
+    var secure = IsSecureEventInputEnabled()
+    var humanUntil: UInt64 = 0
+    var hud: Hud?
+    var chord: CGEventFlags = [.maskControl, .maskShift]
+    var pointing = PointingChord()
+    var escape = EscapeSequence()
+    var lastHeartbeat = monotonicNow()
+    var lastHealth: (Bool, Bool, Bool)?
+    var hadHumanEvent = false
+    var personStarted = false
+    var armed: (scope: Scope, process: ProcessIdentity, eventTag: Int64?, target: Destination?)?
+    var shared: (target: Destination, until: UInt64)?
+    /// The executor a shared key or click cut and the helper that lets its keys go. What they had
+    /// already posted can arrive late, and it is not another process taking over.
+    var retired: Set<Int64> = []
+    var stopping: ProcessIdentity?
+    var releasing: Process?
+    var releaseDeadline: UInt64 = 0
+    var cleanupFailed = false
+    var acknowledgements: [Int] = []
+    var shutdown = false
+    var input = Data()
+
+    init(helper: String) { self.helper = helper }
+
+    func send(_ message: [String: Any]) {
+        guard !shutdown, var bytes = try? JSONSerialization.data(withJSONObject: message) else { return }
+        bytes.append(0x0a)
+        guard bytes.count <= 4096 else {
+            disconnect()
+            return
+        }
+        let count = bytes.withUnsafeBytes { Darwin.write(STDOUT_FILENO, $0.baseAddress, bytes.count) }
+        if count != bytes.count { disconnect() }
+    }
+
+    func acknowledge(_ id: Int?, _ ok: Bool) {
+        if let id { send(["kind": "ack", "id": id, "ok": ok]) }
+    }
+
+    func health() {
+        let next = (tapHealthy, secure, monotonicNow() < humanUntil && !pointing.held && pointing.started == nil)
+        if let before = lastHealth, next == before { return }
+        lastHealth = next
+        send(["kind": "health", "tapActive": next.0, "secureInput": next.1, "human": next.2])
+    }
+
+    func event(_ type: String, _ source: String, reason: String? = nil) {
+        stopExecutor()
+        var payload: [String: Any] = [
+            "kind": "event",
+            "event": scope.fields.merging([
+                "type": type, "source": source, "timestamp": Int(Date().timeIntervalSince1970 * 1000),
+            ]) { _, supplied in supplied },
+        ]
+        if let reason { payload["reason"] = reason }
+        send(payload)
+    }
+
+    func gesture(_ kind: String) {
+        send(scope.fields.merging(["kind": "gesture", "gesture": kind]) { _, supplied in supplied })
+    }
+
+    func stopExecutor() {
+        guard let driver = armed else { return }
+        armed = nil
+        stopping = driver.process
+        if driver.process.alive { _ = kill(driver.process.pid, SIGKILL) }
+    }
+
+    func finishCleanup(_ ok: Bool) {
+        cleanupFailed = !ok
+        let waiters = acknowledgements
+        acknowledgements.removeAll()
+        for id in waiters { acknowledge(id, ok) }
+    }
+
+    func release() {
+        guard releasing == nil else { return }
+        let child = Process()
+        child.executableURL = URL(fileURLWithPath: helper)
+        child.arguments = ["--release-input"]
+        child.standardOutput = FileHandle.nullDevice
+        child.standardError = FileHandle.nullDevice
+        child.standardInput = FileHandle.nullDevice
+        child.terminationHandler = { [weak self] process in
+            DispatchQueue.main.async {
+                guard let self, self.releasing === process else { return }
+                self.releasing = nil
+                self.finishCleanup(process.terminationReason == .exit && process.terminationStatus == 0)
+            }
+        }
+        do {
+            try child.run()
+            releasing = child
+            if shared != nil { retired.insert(Int64(child.processIdentifier)) }
+            releaseDeadline = monotonicNow() + 1_500 * milliseconds
+        } catch {
+            finishCleanup(false)
+        }
+    }
+
+    func disconnect() {
+        if shutdown { return }
+        shutdown = true
+        stopExecutor()
+    }
+
+    func tick() {
+        let time = monotonicNow()
+        let secureNow = IsSecureEventInputEnabled()
+        if secureNow != secure {
+            secure = secureNow
+            health()
+            if secure { event("secureInput", "secureInput") }
+        }
+        if tapHealthy, let tap, !CGEvent.tapIsEnabled(tap: tap) {
+            tapLost()
+        }
+        if let driver = armed, time - lastHeartbeat > 750 * milliseconds || !driver.process.alive {
+            tapHealthy = false
+            event("tapLost", "watchdog")
+            health()
+        }
+        if let stopping, !stopping.alive {
+            self.stopping = nil
+            release()
+        }
+        if let releasing, time >= releaseDeadline {
+            // Foundation keeps this PID bound to the Process until it has reaped the child.
+            releasing.terminate()
+            releaseDeadline = UInt64.max
+        }
+        if tapHealthy && !secure && pointing.activate(time) { gesture("begin") }
+        health()
+        if shutdown && stopping == nil && releasing == nil { exit(cleanupFailed ? 1 : 0) }
+    }
+
+    func tapLost() {
+        tapHealthy = false
+        _ = pointing.reset()
+        health()
+        event("tapLost", "eventTap")
+    }
+
+    func targetsHud(_ input: CGEvent, keyboard: Bool) -> Bool {
+        guard let hud else { return false }
+        let target = input.getIntegerValueField(.eventTargetUnixProcessID)
+        if keyboard { return hud.keyboard && target == Int64(owner) }
+        return (target == 0 || target == Int64(owner)) && hudAt(input.location)
+    }
+
+    func hudAt(_ point: CGPoint) -> Bool {
+        guard let hud, hud.bounds.contains(point),
+              let windows = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements],
+                                                       kCGNullWindowID) as? [[String: Any]]
+        else { return false }
+        // Verify the live topmost window. A stale HUD rectangle never exempts a click on another app.
+        for window in windows {
+            guard let bounds = window[kCGWindowBounds as String] as? NSDictionary,
+                  let rect = CGRect(dictionaryRepresentation: bounds),
+                  rect.contains(point)
+            else { continue }
+            return window[kCGWindowNumber as String] as? CGWindowID == hud.windowId &&
+                window[kCGWindowOwnerPID as String] as? pid_t == owner
+        }
+        return false
+    }
+
+    func onInput(_ type: CGEventType, _ input: CGEvent) {
+        if type == .tapDisabledByTimeout || type == .tapDisabledByUserInput {
+            tapLost()
+            return
+        }
+        if secure || !tapHealthy || shutdown { return }
+        let pid = input.getIntegerValueField(.eventSourceUnixProcessID)
+        if let driver = armed, driver.scope == scope, driver.process.alive,
+           executorInput(pid: pid, tag: input.getIntegerValueField(.eventSourceUserData),
+                         expectedPid: driver.process.pid, expectedTag: driver.eventTag) {
+            return
+        }
+        let keyboard = type == .keyDown || type == .keyUp || type == .flagsChanged
+        let physical = pid == 0 && input.getIntegerValueField(.eventSourceStateID) ==
+            Int64(CGEventSourceStateID.hidSystemState.rawValue)
+        let time = monotonicNow()
+
+        if let cut = shared {
+            if time >= cut.until {
+                shared = nil
+                retired = []
+            } else if retired.contains(pid) { return }
+        }
+        if type == .keyDown && physical &&
+            input.getIntegerValueField(.keyboardEventKeycode) == Int64(kVK_Escape) &&
+            escape.press(time, repeated: input.getIntegerValueField(.keyboardEventAutorepeat) != 0) {
+            event("escape", "eventTap")
+            return
+        }
+        if type == .flagsChanged && physical {
+            if pointing.matches(input.flags, chord) {
+                if pointing.begin(time) && (phase == "acting" || phase == "awaiting_approval") {
+                    event("takeover", "eventTap", reason: "pointing")
+                }
+                return
+            }
+            if pointing.reset() {
+                gesture("end")
+                return
+            }
+        }
+        if type == .keyDown && !pointing.held { _ = pointing.reset() }
+        if physical && targetsHud(input, keyboard: keyboard) { return }
+        if physical && type == .mouseMoved &&
+            ["pointing", "confirming_crop", "awaiting_approval"].contains(phase) { return }
+        // In a session the person opened, their own hardware input is shared, never a takeover. Only a
+        // key or a click in the window being written in cuts that step, and the session goes on.
+        // Input another process synthesises still is a takeover.
+        if physical && personStarted {
+            let presses = [.keyDown, .leftMouseDown, .rightMouseDown, .otherMouseDown].contains(type)
+            // Command-Tab leaves the window, it does not type in it.
+            let leaving = keyboard && input.flags.contains(.maskCommand) &&
+                input.getIntegerValueField(.keyboardEventKeycode) == Int64(kVK_Tab)
+            if presses, !leaving, let target = armed?.target ?? shared?.target,
+               target.receives(input, keyboard: keyboard) {
+                if let driver = armed { retired.insert(Int64(driver.process.pid)) }
+                shared = (target, time + 1_000 * milliseconds)
+                event("takeover", "eventTap", reason: keyboard ? "keyboard" : "mouse")
+            }
+            return
+        }
+        if physical || pid != 0 { humanUntil = time + 160 * milliseconds }
+        if armed == nil && (phase == "idle" || phase == "paused_human" || phase == "stopped" || phase == "error") {
+            health()
+            return
+        }
+        if !hadHumanEvent {
+            hadHumanEvent = true
+            health()
+            event("takeover", "eventTap", reason: physical ? (keyboard ? "keyboard" : "mouse") : nil)
+        }
+    }
+
+    func command(_ value: [String: Any]) {
+        guard !shutdown, let op = value["op"] as? String else {
+            disconnect()
+            return
+        }
+        let id = value["id"] as? Int
+        switch op {
+        case "heartbeat":
+            lastHeartbeat = monotonicNow()
+        case "scope":
+            guard let next = Scope(value), let phase = value["phase"] as? String,
+                  next.generation >= scope.generation else { return }
+            if next != scope {
+                stopExecutor()
+                hadHumanEvent = false
+                if scope.sessionId != next.sessionId { _ = pointing.reset() }
+                scope = next
+            }
+            self.phase = phase
+            personStarted = value["personStarted"] as? Bool == true
+        case "arm":
+            let tag = value["eventTag"] as? Int64
+            let paste = value["protectedPaste"] as? Bool == true
+            guard Scope(value) == scope,
+                  phase == "acting" || phase == "observing" ||
+                    (["idle", "error"].contains(phase) && paste && tag != nil), // A failed step ends alone.
+                  tag == nil || tag! > 0,
+                  tapHealthy, !IsSecureEventInputEnabled(), !cleanupFailed, monotonicNow() >= humanUntil,
+                  stopping == nil, releasing == nil, !hadHumanEvent,
+                  let pid = value["pid"] as? Int32, pid > 1, pid != getpid(),
+                  let candidate = ProcessIdentity.find(pid), candidate.parent == owner,
+                  armed == nil || armed?.process == candidate.identity else {
+                acknowledge(id, false)
+                return
+            }
+            let window = value["targetWindow"] as? UInt32
+            let target = window.flatMap { id in
+                (value["targetPid"] as? Int32).map { Destination(windowId: id, pid: $0) }
+            }
+            armed = (scope, candidate.identity, tag, target)
+            lastHeartbeat = monotonicNow()
+            acknowledge(id, true)
+        case "disarm":
+            guard Scope(value) == scope, let driver = armed, driver.scope == scope,
+                  value["eventTag"] as? Int64 == driver.eventTag,
+                  value["pid"] as? Int32 == driver.process.pid, driver.process.alive else {
+                acknowledge(id, false)
+                return
+            }
+            armed = nil
+            acknowledge(id, true)
+        case "revoke":
+            stopExecutor()
+            if stopping == nil && releasing == nil { acknowledge(id, !cleanupFailed) }
+            else if let id, acknowledgements.count < 16 { acknowledgements.append(id) }
+        case "recover":
+            if !secure {
+                if tap == nil { installTap() }
+                if let tap {
+                    CGEvent.tapEnable(tap: tap, enable: true)
+                    tapHealthy = CGEvent.tapIsEnabled(tap: tap)
+                }
+                lastHealth = nil
+                health()
+            }
+            if !tapHealthy || secure { acknowledge(id, false) }
+            else if stopping != nil || releasing != nil {
+                if let id, acknowledgements.count < 16 { acknowledgements.append(id) }
+            } else if cleanupFailed {
+                if let id { acknowledgements.append(id) }
+                release()
+            } else { acknowledge(id, true) }
+        case "hud":
+            hud = (value["hud"] as? [String: Any]).flatMap(Hud.init)
+        case "hudAt":
+            guard Scope(value) == scope, tapHealthy, !secure,
+                  let x = value["x"] as? Double, x.isFinite,
+                  let y = value["y"] as? Double, y.isFinite else {
+                acknowledge(id, false)
+                return
+            }
+            acknowledge(id, hudAt(CGPoint(x: x, y: y)))
+        case "chord":
+            let known: [String: CGEventFlags] = [
+                "control": .maskControl, "shift": .maskShift, "command": .maskCommand, "option": .maskAlternate,
+            ]
+            if let names = value["modifiers"] as? [String], (1...4).contains(names.count),
+               Set(names).count == names.count, names.allSatisfy({ known[$0] != nil }) {
+                chord = names.reduce(into: CGEventFlags()) { flags, name in flags.formUnion(known[name]!) }
+                if pointing.reset() { gesture("end") }
+            }
+        default:
+            disconnect()
+        }
+    }
+
+    func receive(_ data: Data) {
+        if data.isEmpty {
+            disconnect()
+            return
+        }
+        input.append(data)
+        while let end = input.firstIndex(of: 0x0a) {
+            let line = Data(input[..<end])
+            input.removeSubrange(...end)
+            guard line.count <= 8192,
+                  let message = (try? JSONSerialization.jsonObject(with: line)) as? [String: Any]
+            else {
+                disconnect()
+                return
+            }
+            command(message)
+        }
+        if input.count > 8192 { disconnect() }
+    }
+
+    func installTap() {
+        let events: [CGEventType] = [
+            .keyDown, .keyUp, .flagsChanged, .mouseMoved, .leftMouseDown, .leftMouseUp,
+            .rightMouseDown, .rightMouseUp, .otherMouseDown, .otherMouseUp,
+            .leftMouseDragged, .rightMouseDragged, .otherMouseDragged, .scrollWheel,
+        ]
+        let mask = events.reduce(CGEventMask(0)) { $0 | (CGEventMask(1) << $1.rawValue) }
+        tap = CGEvent.tapCreate(
+            tap: .cgSessionEventTap, place: .headInsertEventTap, options: .defaultTap,
+            eventsOfInterest: mask, callback: { _, kind, event, context in
+                if let context {
+                    Unmanaged<SkybergaGuard>.fromOpaque(context).takeUnretainedValue().onInput(kind, event)
+                }
+                return Unmanaged.passUnretained(event)
+            }, userInfo: Unmanaged.passUnretained(self).toOpaque()
+        )
+        if let tap, let source = CFMachPortCreateRunLoopSource(nil, tap, 0) {
+            CFRunLoopAddSource(CFRunLoopGetMain(), source, .commonModes)
+            CGEvent.tapEnable(tap: tap, enable: true)
+            tapHealthy = CGEvent.tapIsEnabled(tap: tap)
+        }
+    }
+
+    func run() {
+        installTap()
+        health()
+        FileHandle.standardInput.readabilityHandler = { [weak self] handle in
+            let data = handle.availableData
+            if data.isEmpty { handle.readabilityHandler = nil }
+            DispatchQueue.main.async { self?.receive(data) }
+        }
+        let timer = Timer(timeInterval: 0.01, repeats: true) { [weak self] _ in self?.tick() }
+        RunLoop.main.add(timer, forMode: .common)
+        RunLoop.main.run()
+    }
+}
+
+func axFrame(_ item: AXUIElement) -> CGRect? {
+    var position: AnyObject?
+    var size: AnyObject?
+    guard AXUIElementCopyAttributeValue(item, kAXPositionAttribute as CFString, &position) == .success,
+          AXUIElementCopyAttributeValue(item, kAXSizeAttribute as CFString, &size) == .success,
+          let position, CFGetTypeID(position) == AXValueGetTypeID(),
+          let size, CFGetTypeID(size) == AXValueGetTypeID() else { return nil }
+    var origin = CGPoint.zero
+    var dimensions = CGSize.zero
+    guard AXValueGetValue(unsafeBitCast(position, to: AXValue.self), .cgPoint, &origin),
+          AXValueGetValue(unsafeBitCast(size, to: AXValue.self), .cgSize, &dimensions) else { return nil }
+    return CGRect(origin: origin, size: dimensions)
+}
+
+func sameFrame(_ a: CGRect, _ b: CGRect) -> Bool {
+    abs(a.minX - b.minX) <= 1 && abs(a.minY - b.minY) <= 1 &&
+        abs(a.width - b.width) <= 1 && abs(a.height - b.height) <= 1
+}
+
+// The pages a browser window shows, as origins only: never a path, a query, a title or any page text.
+// The address comes from the browser itself (the window's document and each web area's URL). Nil when
+// it cannot be read, and the caller refuses the window.
+func browserPages(_ pid: pid_t, _ bounds: CGRect) -> [String]? {
+    func read(_ item: AXUIElement, _ name: String) -> AnyObject? {
+        var value: AnyObject?
+        return AXUIElementCopyAttributeValue(item, name as CFString, &value) == .success ? value : nil
+    }
+    func origin(_ value: AnyObject?) -> String? {
+        guard let url = (value as? URL) ?? (value as? String).flatMap({ URL(string: $0) }),
+              let scheme = url.scheme?.lowercased() else { return nil }
+        if url.absoluteString == "about:blank" { return "about:blank" }
+        guard let host = url.host, !host.isEmpty else { return scheme + ":" }
+        let name = host.contains(":") && !host.hasPrefix("[") ? "[\(host)]" : host
+        return "\(scheme)://\(name)" + (url.port.map { ":\($0)" } ?? "") + "/"
+    }
+    // nil when part of the window could not be read in time.
+    func pages(_ window: AXUIElement, until deadline: Date) -> [String]? {
+        var found: [String] = []
+        if let document = read(window, kAXDocumentAttribute) {
+            guard let page = origin(document) else { return nil }
+            found.append(page)
+        }
+        var emptyAddress = false
+        var queue = [window]
+        var next = 0
+        let attributes = [kAXRoleAttribute, kAXIdentifierAttribute, kAXChildrenAttribute] as CFArray
+        while next < queue.count {
+            guard next < 600, Date() < deadline else { return nil }
+            let item = queue[next]
+            next += 1
+            var results: CFArray?
+            guard AXUIElementCopyMultipleAttributeValues(item, attributes, [], &results) == .success,
+                  let values = results as? [AnyObject], values.count == 3,
+                  let role = values[0] as? String else { return nil }
+            if role == "AXWebArea" {
+                guard let page = origin(read(item, kAXURLAttribute)) else { return nil }
+                found.append(page)
+                continue
+            }
+            if values[1] as? String == "WEB_BROWSER_ADDRESS_AND_SEARCH_FIELD",
+               read(item, kAXValueAttribute) as? String == "" { emptyAddress = true }
+            if let children = values[2] as? [AXUIElement] {
+                queue.append(contentsOf: children)
+            } else if CFGetTypeID(values[2]) == AXValueGetTypeID() {
+                let value = unsafeBitCast(values[2], to: AXValue.self)
+                var error = AXError.success
+                guard AXValueGetValue(value, .axError, &error),
+                      error == .attributeUnsupported || error == .noValue else { return nil }
+            } else if !(values[2] is NSNull) { return nil }
+        }
+        // Safari's start page has no web area, and its address field is empty.
+        return found.isEmpty && emptyAddress ? ["about:blank"] : found
+    }
+    guard AXIsProcessTrusted() else { return nil }
+    let app = AXUIElementCreateApplication(pid)
+    AXUIElementSetMessagingTimeout(app, 0.1)
+    let deadline = Date().addingTimeInterval(0.25)
+    // The first question to a browser may only wake its accessibility tree, so ask a second time.
+    for attempt in 0..<2 {
+        if attempt > 0 { usleep(60_000) }
+        // Two windows in the same place cannot be told apart, so both have to answer.
+        let windows = (read(app, kAXWindowsAttribute) as? [AXUIElement] ?? []).filter {
+            axFrame($0).map { sameFrame($0, bounds) } == true
+        }
+        let answers = windows.map { pages($0, until: deadline) ?? [] }
+        if !answers.isEmpty, answers.allSatisfy({ !$0.isEmpty }) {
+            return Array(Set(answers.flatMap { $0 })).sorted()
+        }
+    }
+    return nil
+}
+
+// The window of the front app that takes the keys. A bubble it opened, such as Chrome's offer to
+// translate, is drawn above that window without taking its place.
+func keyWindow(_ windows: [[String: Any]]) -> [String: Any]? {
+    guard let pid = NSWorkspace.shared.frontmostApplication?.processIdentifier,
+          windows.first(where: { $0[kCGWindowLayer as String] as? Int == 0 })?[kCGWindowOwnerPID as String]
+            as? Int32 == pid, AXIsProcessTrusted() else { return nil }
+    let app = AXUIElementCreateApplication(pid)
+    AXUIElementSetMessagingTimeout(app, 0.05)
+    var value: AnyObject?
+    guard AXUIElementCopyAttributeValue(app, kAXFocusedWindowAttribute as CFString, &value) == .success,
+          let value, CFGetTypeID(value) == AXUIElementGetTypeID(),
+          let focused = axFrame(unsafeBitCast(value, to: AXUIElement.self)) else { return nil }
+    return windows.first { row in
+        guard row[kCGWindowLayer as String] as? Int == 0, row[kCGWindowOwnerPID as String] as? Int32 == pid,
+              let info = row[kCGWindowBounds as String] as? [String: Any],
+              let frame = CGRect(dictionaryRepresentation: info as CFDictionary) else { return false }
+        return sameFrame(frame, focused)
+    }
+}
+
+// Native metadata only. An explicit background window is sampled by both PID and CGWindowID.
+// `pageApps` also reports the pages of an app whose bundle or name matches it.
+func surface(_ target: (Int32, Int)?, _ pageApps: String?) -> [String: Any]? {
+    guard let windows = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements],
+              kCGNullWindowID) as? [[String: Any]],
+          let window = (target == nil && pageApps != nil ? keyWindow(windows) : nil) ?? windows.first(where: { row in
+              guard row[kCGWindowLayer as String] as? Int == 0 else { return false }
+              guard let target else { return true }
+              return row[kCGWindowOwnerPID as String] as? Int32 == target.0 &&
+                     row[kCGWindowNumber as String] as? Int == target.1
+          }),
+          let pid = window[kCGWindowOwnerPID as String] as? Int32,
+          let app = NSRunningApplication(processIdentifier: pid), target != nil || app.isActive,
+          let bundle = app.bundleIdentifier, let name = app.localizedName,
+          let process = ProcessIdentity.find(pid)?.identity,
+          let id = window[kCGWindowNumber as String] as? Int,
+          let title = window[kCGWindowName as String] as? String,
+          let bounds = window[kCGWindowBounds as String] as? [String: Double],
+          let x = bounds["X"], let y = bounds["Y"], let w = bounds["Width"], let h = bounds["Height"],
+          w > 0, h > 0 else { return nil }
+    var result: [String: Any] = [
+        "appPid": pid, "windowId": id, "appName": name, "bundleId": bundle,
+        "windowTitle": title, "identity": "\(pid):\(process.startSeconds):\(process.startMicroseconds):\(id):\(title)",
+        "startTime": "\(process.startSeconds):\(process.startMicroseconds)",
+        "focused": app.isActive,
+        "windowFrame": ["x": x, "y": y, "width": w, "height": h]
+    ]
+    if let pageApps, [bundle, name].contains(where: {
+        $0.range(of: pageApps, options: [.regularExpression, .caseInsensitive]) != nil
+    }) {
+        let started = ProcessInfo.processInfo.systemUptime
+        if let pages = browserPages(pid, CGRect(x: x, y: y, width: w, height: h)) {
+            result["pages"] = pages
+        } else if ProcessInfo.processInfo.systemUptime - started >= 0.25 {
+            result["pageTimedOut"] = true
+        }
+    }
+    return result
+}
+
+// Reports the front window over and over, one line each, for Live to read without waiting. It is a
+// process of its own: reading a page can take a while, and the guard also receives the keys.
+// "at" is when the look began, so an answer never seems newer than it is. Another app coming to the
+// front is told at once, with "at" zero, before the new window is read.
+private final class SurfaceWatch {
+    let owner = getppid()
+    let pageApps: String
+
+    init(pageApps: String) { self.pageApps = pageApps }
+
+    func send(_ at: Int, _ surface: [String: Any]?) {
+        guard var line = try? JSONSerialization.data(withJSONObject: ["at": at, "surface": surface.map { $0 as Any } ?? NSNull()])
+        else { return }
+        line.append(0x0a)
+        FileHandle.standardOutput.write(line)
+    }
+
+    func look() {
+        guard getppid() == owner else { exit(0) }
+        let at = Int(Date().timeIntervalSince1970 * 1000)
+        send(at, surface(nil, pageApps))
+    }
+
+    func next() {
+        look()
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.08) { [self] in next() }
+    }
+
+    func probe() {
+        DispatchQueue.global(qos: .userInitiated).async { [self] in
+            while let line = readLine(), let id = Int(line), id > 0 {
+                DispatchQueue.main.sync {
+                    guard getppid() == self.owner else { exit(0) }
+                    self.send(id, surface(nil, self.pageApps))
+                }
+            }
+            exit(0)
+        }
+        RunLoop.main.add(Port(), forMode: .default)
+        RunLoop.main.run()
+    }
+
+    func run() {
+        NSWorkspace.shared.notificationCenter.addObserver(
+            forName: NSWorkspace.didActivateApplicationNotification, object: nil, queue: .main
+        ) { [self] _ in
+            send(0, nil)
+            look()
+        }
+        next()
+        RunLoop.main.run()
+    }
+}
+
+// "--pages <pattern>" at the end of either names the apps whose pages are reported too.
+var arguments = Array(CommandLine.arguments.dropFirst())
+var pageApps: String?
+if let mode = arguments.first, ["--surface", "--watch-surface", "--probe-surface"].contains(mode),
+   let flag = arguments.firstIndex(of: "--pages") {
+    guard flag + 2 == arguments.count else { exit(1) }
+    pageApps = arguments[flag + 1]
+    arguments.removeSubrange(flag...)
+}
+if arguments.first == "--probe-surface" {
+    guard arguments.count == 1, let pageApps else { exit(1) }
+    SurfaceWatch(pageApps: pageApps).probe()
+    exit(1)
+}
+if arguments.first == "--watch-surface" {
+    guard arguments.count == 1, let pageApps else { exit(1) }
+    SurfaceWatch(pageApps: pageApps).run()
+}
+if arguments.first == "--surface" {
+    let target: (Int32, Int)?
+    if arguments.count == 3, let pid = Int32(arguments[1]), let id = Int(arguments[2]), pid > 1, id > 0 {
+        target = (pid, id)
+    } else if arguments.count == 1 { target = nil }
+    else { exit(1) }
+    guard let result = surface(target, pageApps) else { exit(1) }
+    FileHandle.standardOutput.write(try JSONSerialization.data(withJSONObject: result))
+    exit(0)
+}
+
+// The control that takes the next key in the admitted front window, for the fixed lock. Role and
+// names only, never AXValue; a secure field is reported by role alone. "control" is a focused
+// control; "none" only when AX answers that nothing is focused (kAXErrorNoValue) or that the
+// focused element is the window itself, and then the window is reported; any other AX answer, a
+// timeout included, is "error" with its code.
+if arguments.first == "--focus" {
+    func copy(_ item: AXUIElement, _ name: String) -> (AXError, AnyObject?) {
+        var value: AnyObject?
+        let status = AXUIElementCopyAttributeValue(item, name as CFString, &value)
+        return (status, status == .success ? value : nil)
+    }
+    func read(_ item: AXUIElement, _ name: String) -> AnyObject? { copy(item, name).1 }
+    func element(_ value: AnyObject?) -> AXUIElement? {
+        guard let value, CFGetTypeID(value) == AXUIElementGetTypeID() else { return nil }
+        return unsafeBitCast(value, to: AXUIElement.self)
+    }
+    func frame(_ item: AXUIElement?) -> CGRect? {
+        guard let item, let position = read(item, kAXPositionAttribute), let size = read(item, kAXSizeAttribute),
+              CFGetTypeID(position) == AXValueGetTypeID(), CFGetTypeID(size) == AXValueGetTypeID() else { return nil }
+        var origin = CGPoint.zero
+        var dimensions = CGSize.zero
+        guard AXValueGetValue(unsafeBitCast(position, to: AXValue.self), .cgPoint, &origin),
+              AXValueGetValue(unsafeBitCast(size, to: AXValue.self), .cgSize, &dimensions) else { return nil }
+        return CGRect(origin: origin, size: dimensions)
+    }
+    func near(_ a: CGRect?, _ b: CGRect) -> Bool {
+        guard let a else { return false }
+        return abs(a.minX - b.minX) <= 1 && abs(a.minY - b.minY) <= 1 &&
+            abs(a.width - b.width) <= 1 && abs(a.height - b.height) <= 1
+    }
+    func text(_ value: AnyObject?) -> String? {
+        guard let value = value as? String, !value.isEmpty else { return nil }
+        return String(value.prefix(512))
+    }
+    func answer(_ result: [String: Any]) throws -> Never {
+        FileHandle.standardOutput.write(try JSONSerialization.data(withJSONObject: result))
+        exit(0)
+    }
+    func failed(_ status: AXError) throws -> Never {
+        try answer(["focus": "error", "code": Int(status.rawValue)])
+    }
+    guard arguments.count == 3, let pid = Int32(arguments[1]), let id = Int(arguments[2]), pid > 1, id > 0,
+          NSWorkspace.shared.frontmostApplication?.processIdentifier == pid,
+          let rows = CGWindowListCopyWindowInfo([.optionIncludingWindow], CGWindowID(id)) as? [[String: Any]],
+          let row = rows.first(where: { $0[kCGWindowNumber as String] as? Int == id }),
+          row[kCGWindowOwnerPID as String] as? Int32 == pid,
+          let info = row[kCGWindowBounds as String] as? [String: Any],
+          let window = CGRect(dictionaryRepresentation: info as CFDictionary) else { exit(1) }
+    guard AXIsProcessTrusted() else { try failed(.apiDisabled) }
+    let app = AXUIElementCreateApplication(pid)
+    AXUIElementSetMessagingTimeout(app, 0.15)
+    let (windowStatus, windowValue) = copy(app, kAXFocusedWindowAttribute)
+    guard windowStatus == .success else { try failed(windowStatus) }
+    guard let focusedWindow = element(windowValue), near(frame(focusedWindow), window) else { exit(1) }
+    let (controlStatus, controlValue) = copy(app, kAXFocusedUIElementAttribute)
+    let control: AXUIElement?
+    switch controlStatus {
+    case .success:
+        guard let value = element(controlValue) else { try failed(.failure) }
+        control = CFEqual(value, focusedWindow) ? nil : value
+    case .noValue:
+        control = nil
+    default:
+        try failed(controlStatus)
+    }
+    let item = control ?? focusedWindow
+    let kind = control == nil ? "none" : "control"
+    var owner: pid_t = 0
+    guard AXUIElementGetPid(item, &owner) == .success, owner == pid,
+          control == nil || near(frame(element(read(item, kAXWindowAttribute))), window) else { exit(1) }
+    let (roleStatus, roleValue) = copy(item, kAXRoleAttribute)
+    guard roleStatus == .success else { try failed(roleStatus) }
+    guard let role = roleValue as? String, !role.isEmpty else { try failed(.failure) }
+    var result: [String: Any] = ["focus": kind, "role": "AXSecureTextField"]
+    if role != "AXSecureTextField", read(item, kAXSubroleAttribute) as? String != "AXSecureTextField",
+       !IsSecureEventInputEnabled() {
+        let caption = element(read(item, kAXTitleUIElementAttribute))
+        let label = [text(read(item, kAXPlaceholderValueAttribute)),
+                     caption.flatMap { text(read($0, kAXValueAttribute)) ?? text(read($0, kAXTitleAttribute)) }]
+            .compactMap { $0 }.joined(separator: " ")
+        result = ["focus": kind, "role": role]
+        if !label.isEmpty { result["label"] = label }
+        if let title = text(read(item, kAXTitleAttribute)) { result["title"] = title }
+        if let description = text(read(item, kAXDescriptionAttribute)) { result["description"] = description }
+    }
+    try answer(result)
+}
+
+if CommandLine.arguments.dropFirst().first == "--self-test" {
+    let chord: CGEventFlags = [.maskControl, .maskShift]
+    var pointing = PointingChord()
+    var escape = EscapeSequence()
+
+    precondition(pointing.matches(chord, chord))
+    precondition(!pointing.matches([chord, .maskCommand], chord))
+    precondition(pointing.begin(0) && !pointing.begin(100 * milliseconds))
+    precondition(!pointing.activate(149 * milliseconds))
+    precondition(pointing.activate(150 * milliseconds))
+    precondition(!pointing.activate(160 * milliseconds) && pointing.reset())
+    precondition(!pointing.reset())
+    precondition(!escape.press(0, repeated: false))
+    precondition(!escape.press(100 * milliseconds, repeated: true))
+    precondition(!escape.press(401 * milliseconds, repeated: false))
+    precondition(escape.press(801 * milliseconds, repeated: false))
+    precondition(executorInput(pid: 40, tag: 123, expectedPid: 40, expectedTag: 123))
+    precondition(!executorInput(pid: 0, tag: 123, expectedPid: 40, expectedTag: 123))
+    precondition(!executorInput(pid: 40, tag: 124, expectedPid: 40, expectedTag: 123))
+    print("Skyberga guard self-test passed: exact chord, 150 ms hold, single release, double Escape and event tag.")
+
+    exit(0)
+}
+
+guard CommandLine.arguments.count == 2, CommandLine.arguments[1].hasPrefix("/") else { exit(64) }
+_ = signal(SIGPIPE, SIG_IGN)
+_ = fcntl(STDOUT_FILENO, F_SETFL, O_NONBLOCK)
+SkybergaGuard(helper: CommandLine.arguments[1]).run()

@@ -43,17 +43,11 @@ jobs:
       - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
         with:
           node-version: 24
-      - name: Install LibreOffice (Windows)
-        if: inputs.sistema == 'windows'
-        run: choco install libreoffice-fresh --yes --no-progress
-      - name: Install LibreOffice (macOS)
-        if: inputs.sistema == 'macos'
-        run: brew install --cask libreoffice
       - name: Run the tasks and the destination checks
         shell: bash
         env:
           RODADAS: ${{ inputs.rodadas }}
-        run: node apps/desktop/scripts/mexerica/prova-motor/prova.mjs --saida "$RUNNER_TEMP/prova-motor" --rodadas "$RODADAS"
+        run: node apps/desktop/scripts/mexerica/prova-motor/aprovar.mjs --saida "$RUNNER_TEMP/prova-motor"
       - name: Upload the logs
         if: always()
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
