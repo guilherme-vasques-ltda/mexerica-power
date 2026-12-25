@@ -44,7 +44,7 @@ function Screen({
   return (
     <div>
       <p className="mb-2 text-[13px] font-semibold text-main">{name}</p>
-      <div className="relative flex h-[150px] items-start justify-center overflow-hidden rounded-xl bg-surface-sunken">
+      <div className="relative flex min-h-[150px] items-start justify-center overflow-hidden rounded-xl bg-surface-sunken">
         {camera && (
           <span
             className="absolute top-0 z-10 rounded-b-xl bg-black"
@@ -174,7 +174,7 @@ createRoot(root).render(
       />
     </Screen>
     <Screen name="How the request ended">
-      <Bar
+      <Panel
         of={f.idle}
         job={{
           over: true,
@@ -188,7 +188,7 @@ createRoot(root).render(
       />
     </Screen>
     <Screen name="Ended at a protected screen">
-      <Bar
+      <Panel
         of={f.idle}
         job={{ over: true, goals: [{ action: 'submit', outcome: 'skipped' }], yours: true }}
       />

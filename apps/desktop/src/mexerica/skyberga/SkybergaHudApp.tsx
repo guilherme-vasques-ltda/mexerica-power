@@ -11,6 +11,8 @@ import { useContentSize, useHudSettings } from './hud-shell-hooks.ts'
 import { HudPoint } from './HudPoint'
 import { PointAndAskCard } from './PointAndAskCard'
 import { resolveSkybergaPreloadApi } from './preload-adapter.ts'
+import { CloseJob } from './JobResults'
+import { useEndedJobs } from './useEndedJobs.ts'
 import { SkybergaBar } from './SkybergaBar'
 import { SkybergaHudView } from './SkybergaHud'
 import { SkybergaUnavailable } from './SkybergaUnavailable'
@@ -121,12 +123,13 @@ function HudShell({ api, conversationId, autoStart, now = Date.now, ...props }: 
   })
 
   const { bar } = props
+  const job = useEndedJobs(bar?.update, snapshot?.sessionId ?? null)
   const barState = barView({
     snapshot,
     refused: hud.refused,
     live,
     recording: voice?.recording,
-    update: bar?.update,
+    update: job.update,
   })
   const { open, small, setOpen, hover } = useBarShape(
     barState.attention || Boolean(props.localNotice) || crop.unsent,
@@ -232,6 +235,7 @@ function HudShell({ api, conversationId, autoStart, now = Date.now, ...props }: 
           onOpen={setOpen}
           onMove={bar.onMove}
         >
+          {barState.toClose && <CloseJob onClose={job.close} />}
           {barState.ending && bar.onProof && (
             <HoldNotice ending={barState.ending} answer={bar.onProof} />
           )}

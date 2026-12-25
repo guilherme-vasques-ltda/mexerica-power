@@ -1,6 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // What the bar at the top of the screen says, in a few words. Pure, like `hud-view.ts`.
-import { jobLeft, jobResults } from './bar-job.ts'
+import { jobEnd, jobLeft } from './bar-job.ts'
 import { canResumeSession } from './bridge.ts'
 import { COMES_BACK } from './live-view.ts'
 import { captionTail } from './useLiveCaptions.ts'
@@ -31,6 +31,8 @@ export type BarView = {
   left: string | null
   /** How the last request in several steps ended, until the next action. */
   results: BarResult[]
+  /** It ended with something to check or to do, and stays in view until the person closes it. */
+  toClose: boolean
   /** The last thing said, while Live is on the air. */
   said: { who: 'user' | 'model'; text: string } | null
   /** What Live is sending right now. */
@@ -219,13 +221,9 @@ export function barView(input: BarInput): BarView {
   const expired = snapshot?.state === 'error' && snapshot.error === 'approval_expired'
   const ending = snapshot?.state === 'idle' || snapshot?.state === 'error' ? update.ending : null
   const resting = snapshot?.state === 'idle' && !ending && !update.step
-  const yours =
-    resting && update.job?.yours
-      ? say('This screen is protected. Do this part yourself, then ask me for the rest.')
-      : null
+  const { yours, results, toClose } = jobEnd(resting ? update.job : null, language)
   const needs =
     !ending && snapshot && snapshot.state !== 'stopped' ? (update.needs ?? missed ?? yours) : null
-  const results = resting ? jobResults(update.job, language) : []
   const phase = live?.view.phase
   const who = phase === 'speaking' ? 'model' : 'user'
   const said = phase === 'speaking' || phase === 'listening' ? live?.captions[who] : null
@@ -253,7 +251,7 @@ export function barView(input: BarInput): BarView {
     ...(ending
       ? ({ mascot: 'precisa-resposta', tone: 'attention', running: false, detail: null } as const)
       : {}),
-    ...(results.length ? { detail: null } : {}),
+    ...(results.length ? { detail: null, ...(toClose && { tone: 'warning' }) } : {}),
     ...(goesOn && !spoken ? { detail: say('Esc twice pauses. Stop ends it.') } : {}),
     ...(needs
       ? {
@@ -273,11 +271,13 @@ export function barView(input: BarInput): BarView {
     onAir,
     left: snapshot?.state === 'paused_human' ? jobLeft(update.job, language) : null,
     results,
+    toClose,
     said: said ? { who, text: captionTail(said) } : null,
     canResume: canResumeSession(snapshot),
     attention:
       Boolean(ending) ||
       needs !== null ||
+      toClose ||
       Boolean(refused) ||
       snapshot?.state === 'awaiting_approval' ||
       snapshot?.state === 'confirming_crop' ||

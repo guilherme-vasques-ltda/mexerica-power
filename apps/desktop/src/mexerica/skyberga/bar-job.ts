@@ -37,16 +37,34 @@ export function jobLeft(job: BarJob | null, language: SkyLanguage): string | nul
     : null
 }
 
-/** How each send, save or deletion ended. A confirmation is only what the record has as proof. */
-export function jobResults(job: BarJob | null, language: SkyLanguage): BarResult[] {
-  if (!job?.over) return []
-  const ended = job.goals.flatMap(({ action, outcome }) =>
-    outcome === 'waiting' ? [] : [{ action, outcome }],
-  )
+/** Something may have gone out, or was not done, without the person knowing. */
+export const unsure = ({ outcome }: Pick<BarGoal, 'outcome'>) =>
+  outcome === 'uncertain' || outcome === 'noNotice'
 
-  return counted(
+/**
+ * How each send, save or deletion ended, with what the person has to check first. A confirmation is
+ * only what the record has as proof.
+ */
+export function jobEnd(job: BarJob | null, language: SkyLanguage) {
+  if (!job?.over) return { yours: null, results: [], toClose: false }
+  const ended = job.goals
+    .flatMap(({ action, outcome }) => (outcome === 'waiting' ? [] : [{ action, outcome }]))
+    .sort((a, b) => Number(unsure(b)) - Number(unsure(a)))
+  const results: BarResult[] = counted(
     ended,
     ({ action, outcome }) =>
       `${sky(actionText[action], undefined, language)} · ${sky(outcomeText[outcome], undefined, language)}`,
   ).map(({ text, item }) => ({ text, outcome: item.outcome }))
+
+  return {
+    yours: job.yours
+      ? sky(
+          'This screen is protected. Do this part yourself, then ask me for the rest.',
+          undefined,
+          language,
+        )
+      : null,
+    results,
+    toClose: job.yours || ended.some(unsure),
+  }
 }
