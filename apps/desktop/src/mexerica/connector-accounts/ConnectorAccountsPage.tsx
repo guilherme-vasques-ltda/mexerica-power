@@ -208,7 +208,8 @@ type SectionProps = {
   smallLogo: ReactNode
   accounts: AccountView[]
   bots: OwnBot[]
-  add?: { label?: string; disabled?: boolean; onClick: () => void }
+  /** `secondary`: the page's main action is another one. */
+  add?: { label?: string; disabled?: boolean; secondary?: boolean; onClick: () => void }
   empty?: string
   footnote?: ReactNode
 }
@@ -228,7 +229,7 @@ export function AccountsSection({ smallLogo, accounts, bots, add, empty, footnot
           <Button
             type="button"
             size="sm"
-            variant={accounts.length === 0 ? 'primary' : 'secondary'}
+            variant={accounts.length === 0 && !add.secondary ? 'primary' : 'secondary'}
             disabled={add.disabled}
             onClick={add.onClick}
           >

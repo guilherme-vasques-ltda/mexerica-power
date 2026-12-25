@@ -21,6 +21,7 @@ import * as catalogConnection from '../mexerica/composio-connections'
 import * as googleCalendar from '../mexerica/google-calendar'
 import * as calendarAgent from '../mexerica/google-calendar-agent'
 import * as officialMcp from '../mexerica/official-mcp'
+import * as todoist from '../mexerica/todoist'
 import * as plaudInstall from '../plaud-install'
 import * as posthogInstall from '../posthog-install'
 import * as sentryInstall from '../sentry-install'
@@ -92,6 +93,7 @@ export function findDeepLinkInArgv(argv: readonly string[]): string | null {
     if (officialMcp.isOfficialMcpUrl(arg)) return arg
     if (googleCalendar.isGoogleCalendarUrl(arg)) return arg
     if (calendarAgent.isGoogleCalendarAgentUrl(arg)) return arg
+    if (todoist.isTodoistUrl(arg)) return arg
   }
 
   return null
@@ -256,6 +258,15 @@ export function handleDeepLink(url: string) {
     captureMain('deep_link_opened', { kind: 'google_calendar' })
     void googleCalendar.completeGoogleCalendarUrl(url).then((result) => {
       if (result) queueDeepLink('deep-link:google-calendar', result)
+    })
+
+    return
+  }
+  if (todoist.isTodoistUrl(url)) {
+    // Only the kind: state and code are one-time secrets.
+    captureMain('deep_link_opened', { kind: 'todoist' })
+    void todoist.completeTodoistUrl(url).then((result) => {
+      if (result) queueDeepLink('deep-link:todoist', result)
     })
 
     return

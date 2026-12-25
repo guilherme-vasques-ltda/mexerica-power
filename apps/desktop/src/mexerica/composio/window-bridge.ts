@@ -4,6 +4,7 @@ import type { CalendlyWindowApi } from '../calendly/window-api'
 import type { LinearWindowApi } from '../linear/window-api'
 import type { OfficialMcpWindowApi } from '../official-mcp/window-api'
 import type { OttoWindowApi } from '../otto/window-api'
+import type { TodoistWindowApi } from '../todoist/window-api'
 import type {
   CatalogCapabilities,
   CatalogConnection,
@@ -55,4 +56,5 @@ export type CatalogWindowApi = {
   OttoWindowApi &
   BoxAccountsWindowApi &
   CalendlyWindowApi &
+  TodoistWindowApi &
   LinearWindowApi

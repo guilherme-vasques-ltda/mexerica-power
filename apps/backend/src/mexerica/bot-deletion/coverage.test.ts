@@ -30,6 +30,7 @@ const OWN_STEP = [
   'mexerica_private_rooms',
   'mexerica_session_recents',
   'mexerica_storage_files',
+  'mexerica_todoist_connections',
   'mexerica_whatsapp_contacts',
   'mexerica_whatsapp_inboxes',
   'mexerica_whatsapp_messages',
