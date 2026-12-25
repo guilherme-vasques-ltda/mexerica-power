@@ -29,12 +29,16 @@ export type OfficialMcpConnection = {
   status: 'active' | 'reconnect' | 'closing'
   scopes: string[]
   botIds: string[]
+  /** Whether Bots made later get in; absent on a server that does not keep it. */
+  newBots?: boolean
   createdAt: string
   updatedAt: string
 }
 
 export type OfficialMcpProvider = {
   privateMedia?: true
+  /** The server takes which Bots use a new account with the sign-in. */
+  botAccess?: true
   id: OfficialMcpId
   name: string
   available: boolean
@@ -130,6 +134,7 @@ export function parseOfficialMcpConnection(value: unknown): OfficialMcpConnectio
     status: row.status,
     scopes,
     botIds,
+    ...(typeof row.newBots === 'boolean' ? { newBots: row.newBots } : {}),
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
   }
@@ -176,6 +181,7 @@ export function parseOfficialMcpList(value: unknown): OfficialMcpProvider[] | nu
         ...(row.id === 'titanos' && row.privateMedia === true && row.available
           ? { privateMedia: true as const }
           : {}),
+        ...(row.botAccess === true ? { botAccess: true as const } : {}),
         broadOnly: row.broadOnly,
         ...(connections
           ? { connections, ...(connections[0] ? { connection: connections[0] } : {}) }

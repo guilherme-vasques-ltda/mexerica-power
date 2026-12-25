@@ -61,7 +61,7 @@ const changed = () =>
     'These permissions changed; reload them and try again',
   )
 
-const ownBots = (teamId: string, ownerId: string, session?: ClientSession) =>
+export const ownBots = (teamId: string, ownerId: string, session?: ClientSession) =>
   agentConversations()
     .find(
       { userId: ownerId, teamId, avatar: { $type: 'string' } },

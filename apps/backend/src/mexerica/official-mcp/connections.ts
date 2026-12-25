@@ -4,6 +4,7 @@ import { agentConversations } from '@/lib/agent/db'
 import { isLiveBotOf } from '@/lib/agent/db/read-state'
 import { AppError } from '@/lib/errors'
 
+import { roomForBot } from '../account-bots'
 import { normalizeName } from '../connection-name-text'
 
 import { accountsOf, otherNames } from './accounts'
@@ -78,6 +79,8 @@ export async function listForPerson(input: Person) {
         name: provider.name,
         available: providerAvailable(provider),
         broadOnly: provider.broadOnly,
+        /** A new account asks which Bots use it. */
+        botAccess: true as const,
         ...(provider.loopback ? { desktopOnly: true } : {}),
         ...(id === 'titanos' && privateMediaEnabled() && providerAvailable(provider)
           ? { privateMedia: true }
@@ -196,7 +199,7 @@ export async function setAccountBot(
   if (input.allowed && !(await ownBots(input, [input.botId]))) throw badBot()
   const updated = await officialMcpConnections().findOneAndUpdate(
     input.allowed
-      ? { ...filter, status: 'active', 'botIds.99': { $exists: false } }
+      ? { ...filter, status: 'active', ...roomForBot('botIds') }
       : { ...filter, status: { $ne: 'closing' } },
     {
       ...(input.allowed
@@ -204,6 +207,26 @@ export async function setAccountBot(
         : { $pull: { botIds: input.botId } }),
       $set: { updatedAt: new Date() },
     },
+    { returnDocument: 'after' },
+  )
+
+  if (!updated) throw notFound()
+
+  return connectionView(updated)
+}
+
+/** Whether each Bot the person makes later gets this account; the Bots they have do not change. */
+export async function setAccountNewBots(
+  input: Account & { allowed: boolean },
+): Promise<OfficialMcpConnectionView> {
+  const provider = input.allowed ? availableProvider(input.provider) : knownProvider(input.provider)
+
+  await ready()
+  const updated = await officialMcpConnections().findOneAndUpdate(
+    { ...accountFilter(input, provider), status: input.allowed ? 'active' : { $ne: 'closing' } },
+    input.allowed
+      ? { $set: { newBots: true, updatedAt: new Date() } }
+      : { $set: { updatedAt: new Date() }, $unset: { newBots: '' } },
     { returnDocument: 'after' },
   )
 

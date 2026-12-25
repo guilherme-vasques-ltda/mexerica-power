@@ -1,3 +1,4 @@
+import type { BotAccessChoice } from '../../../shared/mexerica/bot-access'
 import type {
   MediaResult,
   PrivateMedia,
@@ -7,7 +8,9 @@ import type {
 } from '../../../shared/mexerica/official-mcp'
 
 /** Which account a sign-in is for: another one, or one of the person's again (by id). */
-export type OfficialMcpSignInTarget = { add: true } | { connection: string; privateMedia?: true }
+export type OfficialMcpSignInTarget =
+  | { add: true; bots?: BotAccessChoice }
+  | { connection: string; privateMedia?: true }
 
 /** The official connectors' calls on the window API; the sign-in itself runs in main. */
 export type OfficialMcpWindowApi = {
@@ -36,6 +39,12 @@ export type OfficialMcpWindowApi = {
     provider: string,
     connection: string,
     botId: string,
+    allowed: boolean,
+  ): Promise<OfficialMcpConnection>
+  mexericaSetOfficialMcpNewBots(
+    teamId: string,
+    provider: string,
+    connection: string,
     allowed: boolean,
   ): Promise<OfficialMcpConnection>
   onOfficialMcpDeepLink(cb: (payload: OfficialMcpReturn) => void): () => void

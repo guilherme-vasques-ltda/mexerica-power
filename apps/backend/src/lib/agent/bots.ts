@@ -2,6 +2,7 @@
 import { randomUUID } from 'node:crypto'
 
 import { resolveNewConversationRuntime } from '@/lib/claude-code-preview/conversation-chat-route'
+import { openAccountsToNewBot } from '@/mexerica/account-bots'
 import { assertBotPlacement } from '@/mexerica/engine/choice'
 import { gmailAccountsEnabled, legacyGmailAccount } from '@/mexerica/gmail-accounts'
 import { publicBotsEnabled } from '@/mexerica/public-bots'
@@ -119,6 +120,7 @@ export async function createBot(
     ...(runtimeId ? { runtimeId, ...(runtimeLabel ? { runtimeLabel } : {}) } : {}),
   })
   await initializeSessionBypass(sessionId, userId, bypass)
+  if (bot.madeByOwner) await openAccountsToNewBot(userId, teamId, sessionId)
 
   return {
     sessionId,

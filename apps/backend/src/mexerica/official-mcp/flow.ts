@@ -3,12 +3,13 @@ import { ObjectId } from 'mongodb'
 import { config } from '@/config'
 import { AppError } from '@/lib/errors'
 
-import { checkStart, placeSignIn, tooMany } from './accounts'
+import { accountBotsAtConnect } from '../account-bots'
+
+import { checkStart, placeSignIn, settled, tooMany } from './accounts'
 import { availableProvider, privateMediaEnabled, redirectUriFor } from './availability'
 import { clientFor, forgetClient, metadataFailure } from './clients'
 import {
   closeConnection,
-  connectionView,
   discardPending,
   openGrant,
   sweepAbandoned,
@@ -34,6 +35,7 @@ import {
   sha256,
 } from './store'
 
+import type { BotAccessChoice } from '../connection-bot-access'
 import type { FlowDeps, OfficialMcpConnectionView } from './grants'
 import type { OfficialMcpConnection, OfficialMcpGrant, OfficialMcpPending } from './store'
 
@@ -55,6 +57,8 @@ export async function startSignIn(
     /** Where the starting Desktop app listens on 127.0.0.1, for a provider that needs it. */
     loopbackPort?: number
     target?: NonNullable<OfficialMcpPending['target']>
+    /** Who will use a new account, confirmed by the person; a reconnection takes none. */
+    botAccess?: BotAccessChoice
   },
   deps: FlowDeps = {},
 ): Promise<{ authorizeUrl: string; expiresAt: string }> {
@@ -78,7 +82,7 @@ export async function startSignIn(
   const membership = await currentEntry(input.teamId, input.userId)
 
   if (membership === null) throw notMember()
-  await checkStart({ ...input, provider }, input.target)
+  const confirmed = await checkStart({ ...input, provider }, input.target)
   const redirectUri = redirectUriFor(provider, input.loopbackPort)
 
   if (!redirectUri) throw new AppError(404, 'official_mcp_unavailable', 'Not available')
@@ -108,6 +112,7 @@ export async function startSignIn(
     phase: 'authorizing',
     initiatorHash: sha256(input.initiator),
     ...(input.target ? { target: input.target } : {}),
+    ...confirmed,
     membership,
     clientId,
     redirectUri,
@@ -276,7 +281,7 @@ export async function completeSignIn(
     ...(grant.account ? { account: grant.account } : {}),
     grant: sealOfficial(JSON.stringify(grant), connectionContext({ _id })),
     accessExpiresAt: grant.expiresAt === null ? null : new Date(grant.expiresAt),
-    botIds: [],
+    ...(await accountBotsAtConnect(pending, pending.botAccess)),
     createdAt: now,
     updatedAt: now,
   }
@@ -289,11 +294,4 @@ export async function completeSignIn(
   }
 
   return settled(connection, deps)
-}
-
-/** A departure that ran while this was written did not see it: close it here. */
-async function settled(connection: OfficialMcpConnection, deps: FlowDeps) {
-  if (await stillMember(connection)) return connectionView(connection)
-  await closeConnection({ _id: connection._id }, deps.fetch)
-  throw notMember()
 }
