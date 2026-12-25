@@ -24,6 +24,7 @@ import { useClaudeCodePreviewRuntime } from '@/lib/test/doubles/claude-code-prev
 
 import { saveAloneSettings } from '../act-alone/store'
 import { markSuspectTurn } from '../outside-check/suspect-turn'
+import { todoistSyncs } from '../todoist/store'
 
 import type { AgentConversation } from '@/lib/agent/db'
 import type { runClaudeCodePreviewPrompt } from '@/lib/claude-code-preview/agent-chat-runtime'
@@ -246,6 +247,39 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('a whole turn over own data', () 
     }
     expect(await answered('claude-code', 'personal_task_update', edit)).toBe('allow-once')
   }, 30_000)
+
+  test('My tasks in sync with Todoist, paused or not: creating and editing ask on both, even with Full Access', async () => {
+    const writes = [
+      ['personal_task_create', { title: 'Pão' }],
+      ['personal_task_update', { id: randomUUID(), title: 'Ligar para a Ana' }],
+    ] as const
+    const both = [
+      ['codex', 'allow_once'],
+      ['claude-code', 'allow-once'],
+    ] as const
+
+    for (const bypass of [false, true]) {
+      await setSessionBypass(sessionId, scope.userId, bypass)
+      for (const state of ['active', 'paused'] as const) {
+        await todoistSyncs().insertOne({ ...scope, state } as never)
+        for (const [provider, once] of both) {
+          for (const [tool, input] of writes) {
+            expect(await answered(provider, tool, input)).toBeUndefined()
+            const viaDispatcher = { tool, arguments: input }
+
+            expect(await answered(provider, 'nuphos_tool', viaDispatcher)).toBeUndefined()
+          }
+          expect(await answered(provider, 'personal_tasks_list')).toBe(once)
+        }
+        await todoistSyncs().deleteMany(scope)
+      }
+      await todoistSyncs().insertOne({ ...scope, userId: 'mate', state: 'active' } as never)
+      for (const [provider, once] of both)
+        for (const [tool, input] of writes) expect(await answered(provider, tool, input)).toBe(once)
+      await todoistSyncs().deleteMany({})
+    }
+    await setSessionBypass(sessionId, scope.userId, false)
+  }, 60_000)
 
   test('codex: with Full Access and "Always ask first", a list asked about beside an open edit asks too', async () => {
     const list = (tool?: string) =>

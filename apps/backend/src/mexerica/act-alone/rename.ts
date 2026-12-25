@@ -7,6 +7,7 @@ import { isBergaSession } from '../berga/marker'
 
 import { actorOf, mayActAlone, ranAlone } from './policy'
 import { asksFirst, recorded } from './store'
+import { tasksAsk } from './task-edit'
 
 import type { AloneKind } from './kinds'
 import type { PreviewToolContext } from '@/lib/claude-code-preview/preview-tool-context'
@@ -18,7 +19,7 @@ type Tool = { execute?: (input: never, options: never) => unknown }
 
 const inputOf = (value: unknown) => (value && typeof value === 'object' ? (value as Input) : {})
 
-/** Tools a person's "Always ask first" gives a card. A note or a contact becomes a suggestion instead. */
+/** Tools a person's "Always ask first", or a sync with Todoist, gives a card. A note or a contact becomes a suggestion instead. */
 const CARD: Record<string, AloneKind> = {
   [RENAME_TOOL]: 'rename',
   personal_task_create: 'task',
@@ -37,7 +38,10 @@ export async function renameAsks(
   if (!kind || (kind === 'rename' && inputOf(input).only_if_unnamed === true)) return false
   const row = await agentConversations().findOne({ sessionId }, { projection: { teamId: 1 } })
 
-  return row?.teamId ? asksFirst({ teamId: row.teamId, userId }, kind) : false
+  if (!row?.teamId) return false
+  const scope = { teamId: row.teamId, userId }
+
+  return kind === 'task' ? tasksAsk(scope) : asksFirst(scope, kind)
 }
 
 const plain = z
