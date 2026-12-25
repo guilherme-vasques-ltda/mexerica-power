@@ -41,7 +41,8 @@ export function serializeProject(doc: ProjectDoc, actor: ProjectActor) {
     ...(doc.driveFolder !== undefined ? { driveFolder: doc.driveFolder } : {}),
     repos: doc.repos.map((repo) => ({ ...repo, useWithBots: repo.useWithBots !== false })),
     instructions: doc.instructions,
-    rules: doc.rules ?? [],
+    // Its maker's alone, drafts too, whoever else sees the project (MEP-1974).
+    ...(doc.createdBy === actor.userId ? { rules: doc.rules ?? [] } : {}),
     visibility: doc.visibility,
     memberIds: doc.visibility === 'members' ? doc.memberIds : [],
     createdBy: doc.createdBy,
@@ -123,6 +124,8 @@ export async function updateProject(
 
   if (!canEditProject(current, actor.userId, actor.role))
     throw new AppError(403, 'forbidden', 'Only its maker or an administrator changes a project')
+  if (input.rules && current.createdBy !== actor.userId)
+    throw new AppError(403, 'forbidden', 'Only its maker changes a project’s rules')
   const { expectedRevision, memberIds, repos, ...rest } = input
   const visibility = rest.visibility ?? current.visibility
   const members =

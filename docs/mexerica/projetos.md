@@ -66,7 +66,7 @@ Ao lado do chat, **Trabalhos** lista o que está em andamento no projeto, com pe
 
 - **Visão geral:** repositórios, instruções, regras e as últimas notas.
 - **Wiki:** as notas e os entregáveis do projeto. O Bot do projeto não lê as notas sozinho.
-- **Regras:** até 30, com até 400 caracteres cada. Cada regra abre sozinha. As **em uso** vão para todas as conversas do projeto enquanto ele é privado. Os **rascunhos** ficam separados e não chegam a Bot nenhum. Uma regra nunca dá um acesso que a conversa não tinha.
+- **Regras:** até 30, com até 400 caracteres cada. Cada regra abre sozinha. As **em uso** vão para todas as conversas do projeto enquanto ele é privado. Os **rascunhos** ficam separados e não chegam a Bot nenhum. Uma regra nunca dá um acesso que a conversa não tinha. Só quem criou o projeto vê e muda as regras: se ele passa a ser visto por outros, elas ficam guardadas, sem valer, e o servidor não envia o texto a mais ninguém.
 
 Em janela estreita, aparece uma tela por vez, e **Voltar** sobe um passo.
 

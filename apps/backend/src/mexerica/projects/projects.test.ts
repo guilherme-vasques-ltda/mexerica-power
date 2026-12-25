@@ -1,3 +1,5 @@
+import { randomUUID } from 'node:crypto'
+
 import { describe, expect, test } from 'bun:test'
 import { Hono } from 'hono'
 
@@ -117,6 +119,7 @@ function harness(
       drive: () => drive,
       removeNotes: async () => {},
       renameBot: async () => {},
+      keepAreaOfViewers: async () => {},
       releaseBot: async () => {},
       deletions: memoryDeletions(),
       move: async (move) => {
@@ -250,6 +253,50 @@ describe('project categories', () => {
     expect(projects.map((project) => project.category)).toEqual(['education'])
     expect(store.docs.map((doc) => doc.revision)).toEqual([1, 1, 1])
   })
+})
+
+describe('project rules', () => {
+  const rules = [
+    { id: randomUUID(), text: 'Regra em uso.', active: true },
+    { id: randomUUID(), text: 'Regra em rascunho.', active: false },
+  ]
+
+  for (const sharing of [{ visibility: 'team' }, { visibility: 'members', memberIds: [BIA] }])
+    test(`only its maker is sent them once others see the project (${sharing.visibility})`, async () => {
+      const { call, as, store } = harness()
+      const { id } = await categoryProject(call('POST', '/', { ...power, visibility: 'private' }))
+      const path = `/${id}`
+
+      expect(
+        (await categoryProject(call('PATCH', path, { expectedRevision: 1, rules }))).rules,
+      ).toEqual(rules)
+      const shared = await categoryProject(call('PATCH', path, { expectedRevision: 2, ...sharing }))
+
+      expect(shared.rules).toEqual(rules)
+      for (const role of ['VIEWER', 'EDITOR', 'ADMINISTRATOR'] as const) {
+        as(BIA, role)
+        for (const reply of [await call('GET', '/'), await call('GET', path)]) {
+          const text = await reply.text()
+
+          expect(reply.status).toBe(200)
+          expect(text).toContain(id)
+          expect(text).not.toContain('rules')
+          expect(text).not.toContain('Regra em')
+        }
+      }
+
+      // An administrator still changes the project, and neither sees nor replaces its maker's rules.
+      const renamed = await call('PATCH', path, { expectedRevision: 3, name: 'Outro nome' })
+
+      expect(renamed.status).toBe(200)
+      expect(await renamed.text()).not.toContain('Regra em')
+      expect((await call('PATCH', path, { expectedRevision: 4, rules: [] })).status).toBe(403)
+      expect(store.docs[0]?.rules).toEqual(rules)
+
+      as(ANA)
+      expect((await categoryProject(call('GET', path))).rules).toEqual(rules)
+      expect((await categoryProjects(call('GET', '/')))[0]?.rules).toEqual(rules)
+    })
 })
 
 describe('project Drive folder', () => {
