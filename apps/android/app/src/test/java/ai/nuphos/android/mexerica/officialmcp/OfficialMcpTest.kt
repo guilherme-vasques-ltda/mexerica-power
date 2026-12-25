@@ -53,6 +53,17 @@ class OfficialMcpTest {
         assertTrue(File(root, "ORIGEM.md").isFile)
     }
 
+    @Test fun everyLanguageHasEveryLine() {
+        val res = listOf(File("../mexerica/res"), File("apps/android/mexerica/res")).first { it.isDirectory }
+        val name = Regex("<string name=\"([^\"]+)\">")
+        val lines = res.listFiles { dir -> dir.name.startsWith("values") }!!
+            .map { File(it, "mexerica_official_mcp_strings.xml") }
+            .filter { it.isFile }
+            .associate { file -> file.parentFile!!.name to name.findAll(file.readText()).map { it.groupValues[1] }.toSet() }
+        assertTrue(lines.keys.containsAll(listOf("values", "values-pt", "values-pt-rBR")))
+        lines.forEach { (language, names) -> assertEquals(language, lines.getValue("values"), names) }
+    }
+
     @Test fun aProviderTheServerHasNotTurnedOnComesAfterTheOnesThatWork() {
         val providers = listOf(OfficialMcpProvider("conty", false, false, null), OfficialMcpProvider("otto", true, false, null))
         val merged = CatalogGridContract.merge(listOf("Reddit"), { it }, OfficialMcpContract.cards(providers, ""))

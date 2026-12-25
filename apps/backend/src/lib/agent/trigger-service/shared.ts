@@ -59,6 +59,8 @@ export type CreateTriggerInput = {
   webhookSigningSecret?: string
   /** Composio only: `{ event, credentialId?, config? }`; an omitted `credentialId` picks the only connected account. */
   composio?: unknown
+  /** Mexerica (MEP-1912): place only: `{ event: 'arrive' | 'leave' }`. */
+  place?: unknown
   /** Mexerica (MEP-1207): cron only zero-token gate checked before scheduled fires. */
   scheduledGate?: unknown
 }
@@ -87,6 +89,8 @@ export type UpdateTriggerPatch = {
   webhookSigningSecret?: string | null
   /** Composio only: the event's provider-side settings, replacing the current ones. */
   composioConfig?: unknown
+  /** Mexerica (MEP-1912): place only: whether it waits for an arrival or a departure. */
+  place?: unknown
   /** Mexerica (MEP-1207): cron only zero-token gate; null removes it. */
   scheduledGate?: unknown
 }
@@ -139,7 +143,7 @@ export function validateExpiresAt(expiresAt: Date): void {
 }
 
 export function validateMinInterval(triggerType: TriggerType, seconds: number): void {
-  if (triggerType === 'cron') {
+  if (triggerType === 'cron' || triggerType === 'place') {
     throw new AppError(
       400,
       'invalid_min_interval',

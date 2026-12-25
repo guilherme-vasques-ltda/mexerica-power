@@ -26,6 +26,9 @@
     <string name="fixed_open_agent">Eipe’a tembiapo</string>
     <string name="fixed_schedule">Horario: %1$s (UTC)</string>
     <string name="fixed_webhook_when">Og̃uahẽ vove peteĩ webhook</string>
+    <string name="fixed_place_arrive">Reg̃uahẽ jave peteĩ tendápe</string>
+    <string name="fixed_place_leave">Resẽ jave peteĩ tendágui</string>
+    <string name="fixed_place_run_body">Omba’apóta añetehápe, ko automatización permiso reheve.</string>
     <string name="fixed_starting_computer">Oñepyrũ hína computadora…</string>
     <string name="fixed_you">Nde</string>
     <string name="fixed_for_ios">Mexerica iOS-pe g̃uarã</string>

@@ -396,6 +396,20 @@ enum LiveCallModelTests {
               && car["car"] == nil, "a call says it is in the car only when it is")
         check(LiveCallModel.callBody(sessionId: "b1", provider: "openai", model: nil, voice: nil, language: "en", silenceSeconds: nil)["cards"] == nil,
               "any other call says nothing of it")
+        check(LiveCallModel.callBody(sessionId: "b1", provider: "openai", model: nil, voice: nil, language: "en", silenceSeconds: nil, places: true)["places"] as? Bool == true
+              && car["places"] == nil, "a call says it can prepare an automation by place only when it can")
+        let places = VoiceCapabilities.parse(Data(relayJSON.replacingOccurrences(of: #","geminiTerms":1"#, with: #","places":1"#).utf8))
+        check(places?.relay?.places == 1 && offer?.relay?.places == nil, "offered only by a server that says so")
+        check(LiveCallServerMessage.parse(#"{"type":"place","id":"place-1","place":"o escritório"}"#) == .place(id: "place-1", name: "o escritório"), "a place asked about")
+        let task = String(repeating: "a", count: 1000)
+        check(LiveCallServerMessage.parse(#"{"type":"place_create","id":"place-1","event":"leave","place":"x","task":"\#(task)"}"#)
+              == .placeCreate(id: "place-1", leaving: true, task: task), "a long task arrives whole")
+        for odd in [#"{"type":"place","id":"place-1"}"#, #"{"type":"place_create","id":"place-1","event":"near","task":"x"}"#,
+                    #"{"type":"place_create","id":"place-1","event":"leave","task":"\#(task)a"}"#] {
+            check(LiveCallServerMessage.parse(odd) == nil, "anything else is dropped")
+        }
+        check(LiveCallAppMessage.place(id: "place-1", state: "ready") == #"{"type":"place","id":"place-1","state":"ready"}"#
+              && LiveCallAppMessage.placeCreated(id: "place-1", ok: true) == #"{"type":"place_created","id":"place-1","ok":true}"#, "exactly what the server reads")
         check(LiveCallModel.showsCards(Data(#"{"call":{"id":"c1","cards":1}}"#.utf8)), "a server that takes the buttons")
         for older in [#"{"call":{"id":"c1"}}"#, #"{"call":{"id":"c1","cards":2}}"#, "no"] {
             check(!LiveCallModel.showsCards(Data(older.utf8)), "an older server, or another version, does not")
