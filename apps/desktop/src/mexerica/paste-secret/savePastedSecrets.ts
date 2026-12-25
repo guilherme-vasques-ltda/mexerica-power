@@ -1,4 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { atlasError } from '../../api/errors.ts'
 import { t } from '../../i18n/index.ts'
 import { vaultSaveTarget } from '../vault-card/vaultSecretModel.ts'
 
@@ -47,7 +48,10 @@ export async function savePastedSecretBatch(
       failed.push({
         id: item.id,
         name: item.name,
-        error: new Error(t('Another pasted key uses this name.')),
+        error: atlasError({
+          code: 'vault_desktop',
+          message: t('Another pasted key uses this name.'),
+        }),
       })
       continue
     }
@@ -58,7 +62,10 @@ export async function savePastedSecretBatch(
       failed.push({
         id: item.id,
         name: item.name,
-        error: new Error(t('Turn on the Vault on this computer in Settings first.')),
+        error: atlasError({
+          code: 'vault_desktop',
+          message: t('Turn on the Vault on this computer in Settings first.'),
+        }),
       })
       continue
     }
@@ -66,7 +73,10 @@ export async function savePastedSecretBatch(
       failed.push({
         id: item.id,
         name: item.name,
-        error: new Error(t('A secret with this name already exists. Pick another name.')),
+        error: atlasError({
+          code: 'vault_desktop',
+          message: t('A secret with this name already exists. Pick another name.'),
+        }),
       })
       continue
     }

@@ -260,6 +260,7 @@ final class PushAppDelegate: NSObject, UIApplicationDelegate {
         TurnLiveActivity.observe()
         #if !NUPHOS_SHARE_EXTENSION
         PlaceMonitor.shared.launch()
+        VoiceDictation.deleteLeftovers()
         #endif
         #endif
         return true
