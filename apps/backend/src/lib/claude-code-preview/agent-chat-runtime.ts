@@ -83,7 +83,8 @@ export {
 export const runClaudeCodePreviewPrompt = (args: Parameters<typeof promptTurn>[0]) =>
   noteTurnSignIn(args.teamId, args.endpoint.runtimeId, promptTurn(args))
 
-async function promptTurn(args: PromptTurnArgs): Promise<PreviewPromptResult> {
+/** `reopened`: an earlier pass of this turn made the session and lost its connection. */
+async function promptTurn(args: PromptTurnArgs, reopened = false): Promise<PreviewPromptResult> {
   if (args.conversationId.length > MAX_PREVIEW_CONVERSATION_ID_LENGTH) {
     throw new Error('Conversation id is invalid.')
   }
@@ -105,7 +106,8 @@ async function promptTurn(args: PromptTurnArgs): Promise<PreviewPromptResult> {
     return { stopReason: 'cancelled', unsent: true }
   if (currentAttachment && !sameRuntimeUrl(currentAttachment.runtimeUrl, args.endpoint.url))
     throw new Error('Conversation runtime changed. Retry this message.')
-  let fresh = false
+  let fresh = reopened
+  let created: boolean | undefined
   const open = () =>
     openConversationSession(
       args.teamId,
@@ -116,26 +118,31 @@ async function promptTurn(args: PromptTurnArgs): Promise<PreviewPromptResult> {
       args.mcpServers ?? [],
       args.systemPrompt,
       args.runtime,
-      () => {
+      (made) => {
         fresh = true
+        created = made
       },
       args.conversationOwnerUserId ?? args.userId,
     )
   // Ask admission before resuming the session here: its output goes to the last replica
   // to resume it, so a refused message must not take a running turn away (#4540).
-  const observe = () =>
-    probeExecutionState({
-      teamId: args.teamId,
-      sessionId: args.conversationId,
-      userId: args.conversationOwnerUserId ?? args.userId,
-      agentRuntime: args.endpoint.provider ?? 'claude-code',
-      runtimeId: args.endpoint.runtimeId,
-      claudeCodePreview: { runtimeUrl: args.endpoint.url, openabSessionId },
-    }).catch(async (cause: unknown) => {
+  const observe = (justCreated?: boolean) =>
+    probeExecutionState(
+      {
+        teamId: args.teamId,
+        sessionId: args.conversationId,
+        userId: args.conversationOwnerUserId ?? args.userId,
+        agentRuntime: args.endpoint.provider ?? 'claude-code',
+        runtimeId: args.endpoint.runtimeId,
+        claudeCodePreview: { runtimeUrl: args.endpoint.url, openabSessionId },
+      },
+      undefined,
+      { created: justCreated },
+    ).catch(async (cause: unknown) => {
       throw await probeFailure(cause, args.conversationId, args.endpoint)
     })
   const openabSessionId = currentAttachment?.openabSessionId ?? (await open()).openabSessionId
-  const observed = await observe()
+  const observed = await observe(created)
 
   if (compactionTarget && !matchesCompactionTarget(compactionTarget, observed))
     return { stopReason: 'cancelled', unsent: true }
@@ -263,6 +270,13 @@ async function promptTurn(args: PromptTurnArgs): Promise<PreviewPromptResult> {
       personal = undefined
 
     if (activeTurn.cancelled) return { stopReason: 'cancelled', unsent: true }
+    // Nothing asked the runtime about a session this turn made, so a connection lost since shows
+    // only here. The prompt was not sent yet: start over, now asking as for any other session.
+    if (created && (await registry.acquire(session.teamId, session.endpoint)) !== client) {
+      renewal?.stop()
+
+      return await promptTurn(args, true)
+    }
     const computerWaitDelivery = args.authorizeComputerWait
       ? await computerWaitDeliveryFor(client.supportsComputerWait, args.authorizeComputerWait)
       : undefined
