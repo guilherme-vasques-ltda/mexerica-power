@@ -32,4 +32,15 @@
     <string name="mexerica_tool_linear_link_pr">将拉取请求关联到 Linear</string>
     <string name="mexerica_tool_linear_relate_issues">关联 Linear 议题</string>
     <string name="mexerica_tool_linear_link_conversation">将 Linear 议题关联到对话</string>
+    <string name="mexerica_tool_todoist_projects">查看 Todoist 项目</string>
+    <string name="mexerica_tool_todoist_sections">查看 Todoist 分区</string>
+    <string name="mexerica_tool_todoist_tasks">读取 Todoist 任务列表</string>
+    <string name="mexerica_tool_todoist_task">读取一个 Todoist 任务</string>
+    <string name="mexerica_tool_todoist_completed">查看已完成的 Todoist 任务</string>
+    <string name="mexerica_tool_todoist_create_task">创建 Todoist 任务</string>
+    <string name="mexerica_tool_todoist_edit_task">修改 Todoist 任务</string>
+    <string name="mexerica_tool_todoist_complete_task">完成 Todoist 任务</string>
+    <string name="mexerica_tool_todoist_reopen_task">重新打开 Todoist 任务</string>
+    <string name="mexerica_tool_todoist_move_task">移动 Todoist 任务</string>
+    <string name="mexerica_tool_todoist_delete_task">删除 Todoist 任务</string>
 </resources>

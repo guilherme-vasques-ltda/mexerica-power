@@ -32,4 +32,15 @@
     <string name="mexerica_tool_linear_link_pr">プルリクエストを Linear にリンク</string>
     <string name="mexerica_tool_linear_relate_issues">Linear issue を関連付ける</string>
     <string name="mexerica_tool_linear_link_conversation">Linear issue を会話にリンク</string>
+    <string name="mexerica_tool_todoist_projects">Todoist のプロジェクトを見る</string>
+    <string name="mexerica_tool_todoist_sections">Todoist のセクションを見る</string>
+    <string name="mexerica_tool_todoist_tasks">Todoist のタスクを読む</string>
+    <string name="mexerica_tool_todoist_task">Todoist のタスクを 1 件読む</string>
+    <string name="mexerica_tool_todoist_completed">Todoist の完了済みタスクを見る</string>
+    <string name="mexerica_tool_todoist_create_task">Todoist にタスクを作成</string>
+    <string name="mexerica_tool_todoist_edit_task">Todoist のタスクを変更</string>
+    <string name="mexerica_tool_todoist_complete_task">Todoist のタスクを完了</string>
+    <string name="mexerica_tool_todoist_reopen_task">Todoist のタスクを再開</string>
+    <string name="mexerica_tool_todoist_move_task">Todoist のタスクを移動</string>
+    <string name="mexerica_tool_todoist_delete_task">Todoist のタスクを削除</string>
 </resources>

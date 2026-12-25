@@ -37,6 +37,7 @@ let catalog: CatalogQuery = {
 }
 const snapshot: Snapshot = { destinations: [], plans: [], providers: ['capy'] }
 const opened: string[] = []
+const selected: string[] = []
 
 mock.module('./../queries', () => ({
   usePluginCatalog: () => catalog,
@@ -56,7 +57,26 @@ mock.module('../../../app/workspace/openInApp', () => ({
   openInApp: (href: string) => void opened.push(href),
 }))
 
+let mailAccounts: {
+  id: string
+  address: string
+  provider?: 'gmail'
+  status?: 'connected' | 'reconnect'
+  off?: boolean
+}[] = []
+
+Object.assign(dom, {
+  api: { mexericaMail: async () => ({ accounts: mailAccounts }) },
+})
+
 const { PluginsPage } = await import('../PluginsPage')
+const { forgetMailAsk, mailAccountsAsked } = await import('../../mail/page')
+const { queryClient } = await import('../../../lib/query/client')
+const { createWorkspaceTab } = await import('../../../app/workspaceTabFactory')
+const { createWorkspaceState, selectMainPageTab } =
+  await import('../../../app/workspace/store/workspaceState')
+const { createWorkspaceStore } = await import('../../../app/workspace/store/workspaceStore')
+const { useTabViewSetters } = await import('../../../app/workspace/useTabViewSetters')
 
 const plugin = (over: Partial<CatalogPlugin>): CatalogPlugin => ({
   id: 'mexerica.gmail',
@@ -81,7 +101,15 @@ async function render() {
   dom.document.body.append(container)
   const root = createRoot(container as unknown as HTMLElement)
 
-  await act(() => root.render(createElement(PluginsPage, { teamId: 'team', userId: 'ana' })))
+  await act(() =>
+    root.render(
+      createElement(PluginsPage, {
+        teamId: 'team',
+        userId: 'ana',
+        onSelectPage: (page) => void selected.push(page),
+      }),
+    ),
+  )
 
   return {
     container,
@@ -175,6 +203,90 @@ test('detail is read only, names the state, and opens the old setup instead of a
   }
 })
 
+const email = (state: CatalogPlugin['state']) =>
+  plugin({ id: 'mexerica.mail', name: 'E-mail', description: '', kind: ['page'], state })
+
+async function openDetails(container: Parameters<typeof buttons>[0]) {
+  const details = buttons(container).find((item) => item.textContent === 'Details')!
+
+  await act(async () => details.click())
+}
+
+const dialogText = () => dom.document.body.querySelector('[role="dialog"]')?.textContent ?? ''
+
+const action = (label: string) =>
+  buttons(dom.document.body).find((item) => item.textContent === label)
+
+test('E-mail turned on lists its accounts and leads to the page that already exists', async () => {
+  catalog = ready(email('available'))
+  mailAccounts = [{ id: 'a', address: 'ana@example.com' }]
+  const view = await render()
+
+  try {
+    await openDetails(view.container)
+    await act(() => new Promise((resolve) => setTimeout(resolve, 0)))
+    assert.match(dom.document.body.textContent ?? '', /ana@example\.com/)
+    assert.doesNotMatch(dialogText(), /Connect an account/)
+    // The main action closes the dialog's row of buttons.
+    assert.deepEqual(
+      buttons(dom.document.body)
+        .map((item) => item.textContent)
+        .slice(-2),
+      ['Set up', 'Open Email'],
+    )
+    selected.length = 0
+    await act(() => action('Open Email')!.click())
+    assert.equal(mailAccountsAsked(), false)
+    await act(() => action('Set up')!.click())
+    assert.equal(mailAccountsAsked(), true)
+    assert.deepEqual(selected, ['team.mail', 'team.mail'])
+  } finally {
+    forgetMailAsk()
+    await view.close()
+  }
+})
+
+test('E-mail turned on with no account says so', async () => {
+  catalog = ready(email('available'))
+  mailAccounts = []
+  queryClient.clear()
+  const view = await render()
+
+  try {
+    await openDetails(view.container)
+    await act(() => new Promise((resolve) => setTimeout(resolve, 50)))
+    const dialog = dialogText()
+
+    assert.match(dialog, /No account connected yet\./)
+    assert.doesNotMatch(dialog, /Ready to use|Bot/)
+    assert.equal(action('Open Email'), undefined)
+    assert.ok(action('Set up'))
+  } finally {
+    await view.close()
+  }
+})
+
+test('E-mail turned off offers only to set it up, and unavailable offers nothing', async () => {
+  for (const [state, setUp] of [
+    ['unavailable', true],
+    ['error', false],
+  ] as const) {
+    catalog = ready(email(state))
+    const view = await render()
+
+    try {
+      await act(() => tab(view.container, 'Available').click())
+      await openDetails(view.container)
+      assert.equal(action('Open Email'), undefined)
+      assert.equal(Boolean(action('Set up')), setUp)
+      assert.equal(action('Open connectors'), undefined)
+      if (state === 'unavailable') assert.doesNotMatch(dialogText(), /Bot/)
+    } finally {
+      await view.close()
+    }
+  }
+})
+
 test('an unavailable plugin reads as unavailable, an empty catalog says so, an error is a plain sentence', async () => {
   catalog = ready(plugin({ state: 'error' }))
   let view = await render()
@@ -214,5 +326,94 @@ test('an unavailable plugin reads as unavailable, an empty catalog says so, an e
     assert.equal(retried, 1)
   } finally {
     await view.close()
+  }
+})
+
+test('an account that has to be connected again does not read as ready', async () => {
+  catalog = ready(email('available'))
+  mailAccounts = [{ id: 'a', address: 'ana@example.com', status: 'reconnect' }]
+  queryClient.clear()
+  const view = await render()
+
+  try {
+    await openDetails(view.container)
+    await act(() => new Promise((resolve) => setTimeout(resolve, 50)))
+    const dialog = dialogText()
+
+    assert.match(dialog, /ana@example\.com · Reconnect needed/)
+    assert.doesNotMatch(dialog, /Ready to use/)
+    assert.ok(action('Set up'))
+  } finally {
+    await view.close()
+  }
+})
+
+test('a Gmail switched off does not read as ready, and one that works beside it does', async () => {
+  const off = { id: 'a', address: 'ana@example.com', provider: 'gmail' as const, off: true }
+
+  catalog = ready(email('available'))
+  for (const [accounts, usable] of [
+    [[off], false],
+    [[off, { id: 'b', address: 'bo@example.com' }], true],
+  ] as const) {
+    mailAccounts = [...accounts]
+    queryClient.clear()
+    const view = await render()
+
+    try {
+      await openDetails(view.container)
+      await act(() => new Promise((resolve) => setTimeout(resolve, 50)))
+      assert.match(dialogText(), /ana@example\.com · Turned off/)
+      assert.equal(/Ready to use/.test(dialogText()), usable)
+      assert.equal(/Gmail is turned off for you in this team\./.test(dialogText()), !usable)
+    } finally {
+      await view.close()
+    }
+  }
+})
+
+test('Back from the E-mail page the card opened returns to Plugins', async () => {
+  const TEAM = 'aaaaaaaaaaaaaaaaaaaaaaaa'
+  const store = createWorkspaceStore(createWorkspaceState(), { createTab: createWorkspaceTab })
+  const current = () => selectMainPageTab(store.getState())!
+  const show = (active: string) => store.actions.openMainPage(TEAM, (tab) => ({ ...tab, active }))
+
+  store.actions.retainTeams([TEAM], TEAM)
+  show('team.inbox')
+  show('team.plugins')
+
+  // The page changes through the same setter the workspace hands its pages.
+  function Page() {
+    const { onSelectActive } = useTabViewSetters(current().id, store.actions.updateTab)
+
+    return createElement(PluginsPage, {
+      teamId: TEAM,
+      userId: 'ana',
+      onSelectPage: onSelectActive,
+    })
+  }
+
+  catalog = ready(email('available'))
+  mailAccounts = [{ id: 'a', address: 'ana@example.com' }]
+  queryClient.clear()
+  const container = dom.document.createElement('div')
+
+  dom.document.body.append(container)
+  const root = createRoot(container as unknown as HTMLElement)
+
+  try {
+    await act(() => root.render(createElement(Page)))
+    await openDetails(container as never)
+    await act(() => new Promise((resolve) => setTimeout(resolve, 0)))
+    await act(() => action('Open Email')!.click())
+    assert.equal(current().active, 'team.mail')
+
+    store.actions.stepSurface(-1)
+
+    assert.equal(current().active, 'team.plugins')
+  } finally {
+    forgetMailAsk()
+    await act(() => root.unmount())
+    container.remove()
   }
 })

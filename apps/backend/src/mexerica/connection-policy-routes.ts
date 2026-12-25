@@ -16,6 +16,7 @@ import { chatConnectAvailable } from './chat-connect'
 import { answerChatConnect, chatAnswerBody, defaultChatAnswerDeps } from './chat-connect-answer'
 import { chatConnectPublisher } from './chat-connect-publisher'
 import { catalogConnectionKey } from './composio-action-parts'
+import { createBotAccessRoutes } from './connection-bot-access-routes'
 import { catalogRowsOf, namedViews } from './composio-connection-views'
 import { visibleCatalogRows } from './composio-google-migration'
 import { reachableCatalogConnection } from './composio-restricted-tools'
@@ -169,6 +170,7 @@ export function createConnectionPolicyRoutes(
   deps: ConnectionPolicyDeps = defaultConnectionPolicyDeps,
 ) {
   const app = new Hono<{ Variables: AuthVariables & { teamRole: string } }>()
+  const roleOf = (userId: string, teamId: string) => deps.role(userId, teamId)
 
   const requireSession = createMiddleware<{ Variables: AuthVariables }>(async (c, next) => {
     if (!c.get('sessionId') || c.get('cliToken') || c.get('agentRun')) {
@@ -224,6 +226,8 @@ export function createConnectionPolicyRoutes(
     c.set('teamRole', role)
     await next()
   })
+
+  app.route('/', createBotAccessRoutes(roleOf))
 
   const view = async (teamId: string, botId: string, connection: ManagedConnection) => {
     const policy = await deps.store.read({ teamId, botId, connection: connection.connection })
