@@ -1,5 +1,4 @@
 import { Loader2 } from 'lucide-react'
-import { useState } from 'react'
 
 import { INTERVIEW_TEXT_MAX } from '../../../shared/mexerica/bot-interview'
 import { Button } from '../../components/ui/button'
@@ -16,16 +15,19 @@ const spinner = <Loader2 aria-hidden className="size-3.5 animate-spin motion-red
 /** What to improve, then the new instructions beside the current ones. Nothing changes until saved. */
 export function AdjustCase({
   item,
+  note,
+  onNote,
   actions,
   onRunAgain,
   onBack,
 }: {
   item: Interview
+  note: string
+  onNote: (note: string | undefined) => void
   actions: BotInterviewActions
   onRunAgain: (item: Interview) => void
   onBack: () => void
 }) {
-  const [note, setNote] = useState(item.note ?? '')
   const { adjust, accept } = actions
   const proposal = adjust.data
   const changed = proposal !== undefined && proposal.proposed !== proposal.instructions
@@ -42,28 +44,21 @@ export function AdjustCase({
           value={note}
           disabled={busy}
           placeholder={t('Example: ask for the order number before answering.')}
-          onChange={(event) => setNote(event.target.value)}
+          onChange={(event) => onNote(event.target.value)}
           className={`${inputClasses} block h-auto resize-y py-2 leading-5`}
         />
       </Field>
-      {proposal && (
-        <section aria-label={t('New instructions')} className="space-y-2">
-          <h4 className="text-[12.5px] font-medium text-secondary">{t('New instructions')}</h4>
-          <VersionDiff
-            before={{ title: '', content: proposal.instructions }}
-            after={{ title: '', content: proposal.proposed }}
-          />
-        </section>
-      )}
       <div className="flex flex-wrap gap-2">
         {changed && (
           <Button
             type="button"
             size="sm"
             disabled={busy}
+            focusableWhenDisabled
             onClick={() =>
               accept.mutate(proposal.proposed, {
                 onSuccess: () => {
+                  onNote(undefined)
                   onBack()
                   onRunAgain(item)
                 },
@@ -79,6 +74,7 @@ export function AdjustCase({
           size="sm"
           variant={changed ? 'secondary' : 'primary'}
           disabled={busy || !note.trim()}
+          focusableWhenDisabled={busy}
           onClick={() => adjust.mutate({ id: item.id, note: note.trim() })}
         >
           {adjust.isPending && spinner}
@@ -88,6 +84,15 @@ export function AdjustCase({
           {t('Back')}
         </Button>
       </div>
+      {proposal && (
+        <section aria-label={t('New instructions')} className="space-y-2">
+          <h4 className="text-[12.5px] font-medium text-secondary">{t('New instructions')}</h4>
+          <VersionDiff
+            before={{ title: '', content: proposal.instructions }}
+            after={{ title: '', content: proposal.proposed }}
+          />
+        </section>
+      )}
       <p className="text-[12px] text-tertiary">
         {t('The Bot’s own AI writes the new text. Nothing changes until you save.')}
       </p>

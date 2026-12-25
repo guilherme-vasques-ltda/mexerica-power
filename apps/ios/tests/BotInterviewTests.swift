@@ -86,6 +86,32 @@ struct BotInterviewTests {
         check(server.calls.suffix(2) == ["save b", "start Where is it?"] && model.shown?.id != id, "saved, then the same case runs again")
     }
 
+    @MainActor static func writing() async {
+        let server = Server()
+        server.items = [tried("a", .answered)]
+        let model = BotInterviewModel(server: server)
+        await model.load()
+        model.go(.write(nil))
+        model.write(nil, prompt: "Half a ques")
+        model.write(nil, watch: "Its tone")
+        model.back()
+        model.go(.adjust("a"))
+        model.writeNote("a", "Ask fir")
+        model.back()
+        model.back()
+        await model.suggest(locale: "en")
+        check(model.text(nil).prompt == "Half a ques" && model.text(nil).watch == "Its tone", "a case half written outlives the other pages")
+        check(model.shown == nil && model.note(server.items[0]) == "Ask fir", "so does what should be different")
+        model.go(.write(sample))
+        model.write(sample, prompt: "Where is it now?")
+        model.back()
+        await model.suggest(locale: "en")
+        check(model.drafts == [sample] && model.text(sample).prompt == "Where is it now?", "new suggestions keep a changed one")
+        model.go(.write(sample))
+        await model.start(model.text(sample), draft: sample)
+        check(model.text(sample) == sample && model.text(nil).prompt == "Half a ques", "a case that ran leaves its own text only")
+    }
+
     @MainActor static func refusals() async {
         let server = Server()
         server.items = [tried("a", .answered)]
@@ -104,6 +130,7 @@ struct BotInterviewTests {
     @MainActor static func main() async throws {
         try contract()
         await flow()
+        await writing()
         await refusals()
         if failures > 0 { exit(1) }
         print("bot interview tests passed")

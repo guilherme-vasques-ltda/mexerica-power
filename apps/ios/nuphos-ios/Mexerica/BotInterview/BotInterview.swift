@@ -1,7 +1,7 @@
 import Foundation
 import Observation
 
-struct InterviewCase: Equatable {
+struct InterviewCase: Hashable {
     let title: String
     let prompt: String
     let watch: String
@@ -145,6 +145,9 @@ final class BotInterviewModel {
     private(set) var list: InterviewList?
     private(set) var drafts: [InterviewCase] = []
     private(set) var page = Page.cases
+    /// What the person is writing, by suggested case (nil for their own) and by tried case: leaving a page keeps it.
+    private var texts: [InterviewCase?: InterviewCase] = [:]
+    private var notes: [String: String] = [:]
     private(set) var proposal: InterviewAdjustment?
     private(set) var work: Work?
     private(set) var problem: Problem?
@@ -160,6 +163,16 @@ final class BotInterviewModel {
         default: nil
         }
     }
+
+    func text(_ draft: InterviewCase?) -> InterviewCase {
+        texts[draft] ?? draft ?? InterviewCase(title: "", prompt: "", watch: "")
+    }
+    func write(_ draft: InterviewCase?, prompt: String? = nil, watch: String? = nil) {
+        let now = text(draft)
+        texts[draft] = InterviewCase(title: now.title, prompt: prompt ?? now.prompt, watch: watch ?? now.watch)
+    }
+    func note(_ item: Interview) -> String { notes[item.id] ?? item.note ?? "" }
+    func writeNote(_ id: String, _ note: String) { notes[id] = note }
 
     func askOffer() async { offered = await server.offered() }
     func load() async { await doing(.load) { list = try await server.list() } }
@@ -178,13 +191,20 @@ final class BotInterviewModel {
         if case .adjust(let id) = page { go(.tried(id)) } else { go(.cases) }
     }
 
-    func suggest(locale: String) async { await doing(.suggest) { drafts = try await server.suggest(locale: locale) } }
+    func suggest(locale: String) async {
+        await doing(.suggest) {
+            let fresh = try await server.suggest(locale: locale)
+            drafts = fresh + drafts.filter { texts[$0] != nil && !fresh.contains($0) }
+        }
+    }
 
     func start(_ sample: InterviewCase, draft: InterviewCase? = nil) async {
+        let written = texts[draft]
         await doing(.start) {
             let item = try await server.start(id: UUID().uuidString.lowercased(), sample)
             put(item)
             drafts.removeAll { $0 == draft }
+            if case .write = page, texts[draft] == written { texts[draft] = nil }
             proposal = nil
             page = .tried(item.id)
         }
@@ -205,6 +225,7 @@ final class BotInterviewModel {
         await doing(.save) {
             try await server.save(text)
             saved = true
+            notes[item.id] = nil
         }
         if saved { await start(item.sample) }
     }

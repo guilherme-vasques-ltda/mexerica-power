@@ -90,6 +90,39 @@ class BotInterviewTest {
         assertEquals("id-2", server.bodies.last()?.get("id")?.stringValue)
     }
 
+    @Test fun whatThePersonIsWritingOutlivesTheOtherPages() = runTest {
+        val server = Server { call ->
+            when (call) {
+                "GET $root" -> """{"supported":true,"items":[${item("a", "answered")}]}"""
+                "POST $root/suggest" -> """{"items":[{"title":"Late","prompt":"Where is it?","watch":""}]}"""
+                "POST $root" -> """{"item":${item("id-1", "running")}}"""
+                else -> error(call)
+            }
+        }
+        val model = server.model
+        model.load()
+        val tried = model.list!!.items.first()
+        model.go(BotInterviewModel.Page.Write(null))
+        model.write(null, InterviewCase("", "Half a ques", "Its tone"))
+        model.back()
+        model.go(BotInterviewModel.Page.Adjust("a"))
+        model.writeNote("a", "Ask fir")
+        model.back()
+        model.back()
+        model.suggest("en")
+        assertEquals("Half a ques", model.text(null).prompt)
+        assertEquals("Ask fir", model.note(tried))
+        val draft = model.drafts.first()
+        model.write(draft, draft.copy(prompt = "Where is it now?"))
+        model.suggest("en")
+        assertEquals(listOf(case), model.drafts)
+        assertEquals("Where is it now?", model.text(case).prompt)
+        model.go(BotInterviewModel.Page.Write(draft))
+        model.start(model.text(draft), draft)
+        assertEquals(case, model.text(case))
+        assertEquals("Half a ques", model.text(null).prompt)
+    }
+
     @Test fun aRefusalIsSaidInWordsAndFreesTheScreen() = runTest {
         for ((code, text) in listOf(
             "interview_running" to R.string.mexerica_bot_interview_busy,

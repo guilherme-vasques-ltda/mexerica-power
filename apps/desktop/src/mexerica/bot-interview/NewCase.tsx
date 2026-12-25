@@ -1,4 +1,4 @@
-import { useId, useState } from 'react'
+import { useId } from 'react'
 
 import { INTERVIEW_TEXT_MAX } from '../../../shared/mexerica/bot-interview'
 import { Button } from '../../components/ui/button'
@@ -16,19 +16,27 @@ const titleOf = (prompt: string) => {
   return line.length > TITLE_CHARS ? `${line.slice(0, TITLE_CHARS - 1).trimEnd()}…` : line
 }
 
+export type CaseText = Pick<InterviewCase, 'prompt' | 'watch'>
+
 /** A case to write, or a suggested one to change before it runs. */
 export function NewCase({
-  draft,
+  title,
+  text,
+  onText,
   busy,
+  starting,
   onStart,
 }: {
-  draft?: InterviewCase
+  /** The name of a suggested case; one the person writes takes it from its first line. */
+  title?: string
+  text: CaseText
+  onText: (text: CaseText) => void
   busy: boolean
+  starting: boolean
   onStart: (tried: InterviewCase) => void
 }) {
   const hint = useId()
-  const [prompt, setPrompt] = useState(draft?.prompt ?? '')
-  const [watch, setWatch] = useState(draft?.watch ?? '')
+  const { prompt, watch } = text
 
   return (
     <form
@@ -37,7 +45,7 @@ export function NewCase({
         event.preventDefault()
         if (busy || !prompt.trim()) return
         onStart({
-          title: draft?.title ?? titleOf(prompt),
+          title: title ?? titleOf(prompt),
           prompt: prompt.trim(),
           watch: watch.trim(),
         })
@@ -50,7 +58,7 @@ export function NewCase({
           value={prompt}
           aria-describedby={hint}
           placeholder={t('Write it as a customer or a colleague would.')}
-          onChange={(event) => setPrompt(event.target.value)}
+          onChange={(event) => onText({ prompt: event.target.value, watch })}
           className={`${inputClasses} block h-auto resize-y py-2 leading-5`}
         />
       </Field>
@@ -60,14 +68,19 @@ export function NewCase({
           maxLength={INTERVIEW_TEXT_MAX}
           value={watch}
           placeholder={t('Example: it asks for the order number.')}
-          onChange={(event) => setWatch(event.target.value)}
+          onChange={(event) => onText({ prompt, watch: event.target.value })}
           className={`${inputClasses} block h-auto resize-y py-2 leading-5`}
         />
       </Field>
       <p id={hint} className="text-[12px] text-tertiary">
         {t('Use made-up data, without passwords or keys.')}
       </p>
-      <Button type="submit" size="sm" disabled={busy || !prompt.trim()}>
+      <Button
+        type="submit"
+        size="sm"
+        disabled={busy || !prompt.trim()}
+        focusableWhenDisabled={starting}
+      >
         {t('Test case')}
       </Button>
     </form>

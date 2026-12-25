@@ -109,25 +109,18 @@ private struct InterviewCases: View {
 private struct WriteInterview: View {
     let model: BotInterviewModel
     let draft: InterviewCase?
-    @State private var prompt: String
-    @State private var watch: String
 
-    init(model: BotInterviewModel, draft: InterviewCase?) {
-        self.model = model
-        self.draft = draft
-        _prompt = State(initialValue: draft?.prompt ?? "")
-        _watch = State(initialValue: draft?.watch ?? "")
-    }
-
-    private var asked: String { prompt.trimmingCharacters(in: .whitespacesAndNewlines) }
+    private var prompt: Binding<String> { Binding { model.text(draft).prompt } set: { model.write(draft, prompt: $0) } }
+    private var watch: Binding<String> { Binding { model.text(draft).watch } set: { model.write(draft, watch: $0) } }
+    private var asked: String { model.text(draft).prompt.trimmingCharacters(in: .whitespacesAndNewlines) }
 
     var body: some View {
-        InterviewField(label: "What you ask", hint: "Write it as a customer or a colleague would.", text: $prompt, id: "bot-interview-prompt")
-        InterviewField(label: "What to look for (optional)", hint: "Example: it asks for the order number.", text: $watch, id: "bot-interview-watch")
+        InterviewField(label: "What you ask", hint: "Write it as a customer or a colleague would.", text: prompt, id: "bot-interview-prompt")
+        InterviewField(label: "What to look for (optional)", hint: "Example: it asks for the order number.", text: watch, id: "bot-interview-watch")
         InterviewNote(Text("Use made-up data, without passwords or keys."))
         Button {
             let sample = InterviewCase(title: draft?.title ?? BotInterviewContract.title(of: asked), prompt: asked,
-                                       watch: watch.trimmingCharacters(in: .whitespacesAndNewlines))
+                                       watch: model.text(draft).watch.trimmingCharacters(in: .whitespacesAndNewlines))
             Task { await model.start(sample, draft: draft) }
         } label: { Text("Test case").frame(maxWidth: .infinity) }
             .buttonStyle(DesignPrimaryButtonStyle(minimumHeight: 50))
@@ -187,18 +180,12 @@ private struct TriedInterview: View {
 private struct AdjustInterview: View {
     let model: BotInterviewModel
     let item: Interview
-    @State private var note: String
 
-    init(model: BotInterviewModel, item: Interview) {
-        self.model = model
-        self.item = item
-        _note = State(initialValue: item.note ?? "")
-    }
-
-    private var wanted: String { note.trimmingCharacters(in: .whitespacesAndNewlines) }
+    private var note: Binding<String> { Binding { model.note(item) } set: { model.writeNote(item.id, $0) } }
+    private var wanted: String { model.note(item).trimmingCharacters(in: .whitespacesAndNewlines) }
 
     var body: some View {
-        InterviewField(label: "What should be different?", hint: "Example: ask for the order number before answering.", text: $note, id: "bot-interview-note")
+        InterviewField(label: "What should be different?", hint: "Example: ask for the order number before answering.", text: note, id: "bot-interview-note")
         if let proposal = model.proposal {
             InterviewPassage(label: "New instructions", text: proposal.proposed)
                 .padding(14)

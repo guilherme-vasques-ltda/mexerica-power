@@ -696,7 +696,8 @@ Um Bot fixado abre um cartão de prévia ao pousar o mouse ou receber foco pelo 
 - **Entradas:** **Entrevistar** nos detalhes do Bot, em todas as plataformas. No Desktop, também no menu da conversa do Bot e no cartão do Berga depois que ele cria um Bot. É sempre opcional: não bloqueia o Bot nem libera permissão.
 - **Desktop:** `Modal` de 760 px com os casos à esquerda e o caso escolhido à direita. **Celular:** uma folha com a lista; tocar em um caso abre a resposta.
 - O topo diz que o Bot não tem ferramentas aqui e por isso não envia, não lê e não muda nada. Essa frase só existe porque o servidor garante isso; não a repita em tela que use um turno comum.
-- **Passou** é a ação primária; **Ajustar e testar de novo** é a secundária. Ajustar mostra as novas instruções com o antes e depois, e nada muda até **Salvar e testar de novo**.
+- **Passou** é a ação primária; **Ajustar e testar de novo** é a secundária. Ajustar mostra as novas instruções com o antes e depois, e nada muda até **Salvar e testar de novo**. Os botões ficam logo abaixo do campo, antes da comparação, para não sumirem com instruções longas. Enquanto o texto é escrito, a lista fica desabilitada.
+- O que a pessoa digita (caso, sugestão alterada ou o que ajustar) fica guardado ao trocar de caso ou de página, em todas as plataformas. Sugestões que chegam só abrem sozinhas se ela não começou outra coisa; senão, entram na lista.
 - A situação do caso fica em texto na linha da lista. Só **Passou** leva ícone. Se as instruções mudarem, vira "Passou antes de as instruções mudarem", sem ícone, com **Testar de novo**. Caso que falhou ou foi parado nunca oferece **Passou**.
 - IA que ainda não pode ser entrevistada mostra uma frase no lugar do formulário, nunca um botão que falha.
 

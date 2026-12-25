@@ -162,17 +162,16 @@ private fun CaseRow(title: String, status: String, tag: String, enabled: Boolean
 @Composable
 private fun WriteCase(model: BotInterviewModel, draft: InterviewCase?) {
     val scope = rememberCoroutineScope()
-    var prompt by remember(draft) { mutableStateOf(draft?.prompt.orEmpty()) }
-    var watch by remember(draft) { mutableStateOf(draft?.watch.orEmpty()) }
+    val text = model.text(draft)
     val enabled = model.work == null
-    Field(R.string.mexerica_bot_interview_prompt, R.string.mexerica_bot_interview_prompt_hint, prompt, enabled, "bot-interview-prompt") { prompt = it }
-    Field(R.string.mexerica_bot_interview_watch_optional, R.string.mexerica_bot_interview_watch_hint, watch, enabled, "bot-interview-watch") { watch = it }
+    Field(R.string.mexerica_bot_interview_prompt, R.string.mexerica_bot_interview_prompt_hint, text.prompt, enabled, "bot-interview-prompt") { model.write(draft, text.copy(prompt = it)) }
+    Field(R.string.mexerica_bot_interview_watch_optional, R.string.mexerica_bot_interview_watch_hint, text.watch, enabled, "bot-interview-watch") { model.write(draft, text.copy(watch = it)) }
     Note(stringResource(R.string.mexerica_bot_interview_made_up))
     Actions {
         Button({
-            val asked = prompt.trim()
-            scope.launch { model.start(InterviewCase(draft?.title ?: titleOf(asked), asked, watch.trim()), draft) }
-        }, Modifier.testTag("bot-interview-start"), enabled = enabled && !model.running && prompt.isNotBlank()) {
+            val asked = text.prompt.trim()
+            scope.launch { model.start(InterviewCase(draft?.title ?: titleOf(asked), asked, text.watch.trim()), draft) }
+        }, Modifier.testTag("bot-interview-start"), enabled = enabled && !model.running && text.prompt.isNotBlank()) {
             Text(stringResource(R.string.mexerica_bot_interview_start))
         }
         TextButton(model::back, enabled = enabled) { Text(stringResource(R.string.chat_back)) }
@@ -219,11 +218,11 @@ private fun TriedCase(model: BotInterviewModel, item: Interview) {
 @Composable
 private fun AdjustCase(model: BotInterviewModel, item: Interview) {
     val scope = rememberCoroutineScope()
-    var note by remember(item.id) { mutableStateOf(item.note.orEmpty()) }
+    val note = model.note(item)
     val idle = model.work == null
     val proposal = model.proposal
     val changed = proposal != null && proposal.proposed != proposal.instructions
-    Field(R.string.mexerica_bot_interview_note, R.string.mexerica_bot_interview_note_hint, note, idle, "bot-interview-note") { note = it }
+    Field(R.string.mexerica_bot_interview_note, R.string.mexerica_bot_interview_note_hint, note, idle, "bot-interview-note") { model.writeNote(item.id, it) }
     if (proposal != null) Passage(R.string.mexerica_bot_interview_proposal, proposal.proposed)
     Note(stringResource(R.string.mexerica_bot_interview_writes))
     Actions {

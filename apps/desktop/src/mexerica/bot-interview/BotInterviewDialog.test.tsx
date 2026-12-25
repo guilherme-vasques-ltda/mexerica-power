@@ -27,6 +27,8 @@ let supported = true
 let items: Interview[] = []
 let instructions = 'Be kind.'
 const calls: [string, unknown][] = []
+let suggesting: Promise<void> | undefined
+let adjusting: Promise<void> | undefined
 const answered = (id: string, patch: Partial<Interview> = {}): Interview => ({
   ...tried,
   id,
@@ -44,10 +46,11 @@ const change = (id: string, patch: Partial<Interview>) => {
 Object.assign(dom, {
   api: {
     mexericaBotInterviews: async () => ({ supported, items }),
-    mexericaSuggestInterviews: async () => [
-      tried,
-      { ...tried, title: 'Refund', prompt: 'Refund?' },
-    ],
+    mexericaSuggestInterviews: async () => {
+      await suggesting
+
+      return [tried, { ...tried, title: 'Refund', prompt: 'Refund?' }]
+    },
     mexericaStartInterview: async (request: InterviewCase & { id: string }) => {
       calls.push(['start', request.prompt])
       items = [answered(request.id, { prompt: request.prompt, title: request.title }), ...items]
@@ -66,6 +69,7 @@ Object.assign(dom, {
     },
     mexericaAdjustInterview: async ({ note }: { note: string }) => {
       calls.push(['adjust', note])
+      await adjusting
 
       return { instructions, proposed: 'Be kind. Ask for the number.' }
     },
@@ -106,6 +110,8 @@ async function open(run: () => Promise<void>) {
     queryClient.clear()
     supported = true
     items = []
+    suggesting = undefined
+    adjusting = undefined
     instructions = 'Be kind.'
   }
 }
@@ -117,8 +123,23 @@ const press = async (name: string) => {
   const found = button(name)
 
   assert.ok(found, name)
+  await act(async () => {
+    found.focus()
+    found.click()
+  })
+  await idle()
+}
+const focused = () => dom.document.activeElement?.textContent
+const field = (index: number) => dom.document.querySelectorAll('textarea')[index]?.value
+const row = async (name: string) => {
+  const found = [...dom.document.querySelectorAll('ul button')].find((one) =>
+    one.textContent?.startsWith(name),
+  ) as unknown as HTMLButtonElement
+
   await act(async () => found.click())
   await idle()
+
+  return found
 }
 const write = async (index: number, value: string) => {
   const field = dom.document.querySelectorAll('textarea')[index] as unknown as HTMLTextAreaElement
@@ -141,7 +162,66 @@ test('a suggested case runs only when the person says so, and passes', async () 
     assert.match(text(), /Waiting for your verdict/)
     await press('Passed')
     assert.deepEqual(calls.at(-1), ['review', 'passed'])
-    assert.equal(button('Passed')?.disabled, true)
+    assert.equal(button('Passed')?.getAttribute('aria-disabled'), 'true')
+    assert.equal(focused(), 'Passed')
+  })
+})
+
+test('suggestions that arrive leave alone what the person started meanwhile', async () => {
+  const wait = Promise.withResolvers<void>()
+
+  suggesting = wait.promise
+  await open(async () => {
+    await press('Suggest 3 cases')
+    await press('Write a case')
+    await write(0, 'Half a ques')
+    wait.resolve()
+    await idle()
+    assert.match(text(), /Suggested, not tested yet/)
+    assert.equal(field(0), 'Half a ques')
+    await row('Refund')
+    assert.equal(field(0), 'Refund?')
+    await write(0, 'Refund in cash?')
+    await press('Write a case')
+    assert.equal(field(0), 'Half a ques')
+    await press('Suggest 3 cases')
+    await row('Refund')
+    await press('Write a case')
+    assert.match(text(), /Refund.*Refund/)
+    assert.equal(field(0), 'Half a ques')
+  })
+})
+
+test('a note half written survives a look at another case, and the list waits for new text', async () => {
+  const wait = Promise.withResolvers<void>()
+
+  adjusting = wait.promise
+  items = [answered('one'), answered('two', { title: 'Refund' })]
+  await open(async () => {
+    await press('Adjust and test again')
+    await write(0, 'Ask fir')
+    await row('Refund')
+    assert.equal(field(0), undefined)
+    await row('Late order')
+    assert.equal(field(0), 'Ask fir')
+    await press('Write new instructions')
+    assert.equal((await row('Refund')).disabled, true)
+    assert.equal(button('Write a case')?.disabled, true)
+    wait.resolve()
+    await idle()
+    assert.ok(button('Save and test again'))
+    assert.equal(focused(), 'Write another version')
+  })
+})
+
+test('the keyboard goes on to the next step when its button goes away', async () => {
+  await open(async () => {
+    await write(0, 'Where?')
+    await press('Test case')
+    assert.equal(focused(), 'Passed')
+    assert.equal(field(0), undefined)
+    await press('Write a case')
+    assert.equal(field(0), '')
   })
 })
 

@@ -149,6 +149,9 @@ internal class BotInterviewModel(
         private set
     var page by mutableStateOf<Page>(Page.Cases)
         private set
+    /** What the person is writing, by suggested case (null for their own) and by tried case: leaving a page keeps it. */
+    private var texts by mutableStateOf<Map<InterviewCase?, InterviewCase>>(emptyMap())
+    private var notes by mutableStateOf<Map<String, String>>(emptyMap())
     var proposal by mutableStateOf<InterviewAdjustment?>(null)
         private set
     var work by mutableStateOf<Work?>(null)
@@ -165,6 +168,18 @@ internal class BotInterviewModel(
             is Page.Adjust -> find(at.id)
             else -> null
         }
+
+    fun text(draft: InterviewCase?): InterviewCase = texts[draft] ?: draft ?: InterviewCase("", "", "")
+
+    fun write(draft: InterviewCase?, text: InterviewCase) {
+        texts = texts + (draft to text)
+    }
+
+    fun note(item: Interview): String = notes[item.id] ?: item.note.orEmpty()
+
+    fun writeNote(id: String, note: String) {
+        notes = notes + (id to note)
+    }
 
     private fun find(id: String) = list?.items?.firstOrNull { it.id == id }
 
@@ -192,12 +207,15 @@ internal class BotInterviewModel(
 
     fun back() = go((page as? Page.Adjust)?.let { Page.Tried(it.id) } ?: Page.Cases)
 
-    suspend fun suggest(locale: String) = doing(Work.Suggest, R.string.mexerica_bot_interview_suggest_failed) { drafts = api.suggest(locale) }
+    suspend fun suggest(locale: String) = doing(Work.Suggest, R.string.mexerica_bot_interview_suggest_failed) {
+        drafts = (api.suggest(locale) + drafts.filter { it in texts }).distinct()
+    }
 
     suspend fun start(case: InterviewCase, draft: InterviewCase? = null) = doing(Work.Start, R.string.mexerica_bot_interview_start_failed) {
         val item = api.start(newId(), case)
         put(item)
         drafts = drafts.filterNot { it === draft }
+        (page as? Page.Write)?.let { texts = texts - it.draft }
         proposal = null
         page = Page.Tried(item.id)
     }
@@ -219,6 +237,7 @@ internal class BotInterviewModel(
         doing(Work.Save, R.string.mexerica_bot_interview_save_failed) {
             save(text)
             saved = true
+            notes = notes - item.id
         }
         if (saved) start(item.case)
     }

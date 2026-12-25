@@ -1,4 +1,4 @@
-// ?locale=pt-BR, ?theme=light|dark, ?style=classic, ?ai=other and ?cases=none
+// ?locale=pt-BR, ?theme=light|dark, ?style=classic, ?ai=other, ?cases=none and ?slow
 import { createRoot } from 'react-dom/client'
 
 import type { Interview, InterviewCase } from '../../shared/mexerica/bot-interview'
@@ -56,7 +56,11 @@ const change = (id: string, patch: Partial<Interview>) => {
 }
 const known: Record<string, unknown> = {
   mexericaBotInterviews: async () => ({ supported: params.get('ai') !== 'other', items }),
-  mexericaSuggestInterviews: async () => SUGGESTED,
+  mexericaSuggestInterviews: async () => {
+    if (params.has('slow')) await new Promise((done) => setTimeout(done, 2500))
+
+    return SUGGESTED
+  },
   mexericaStartInterview: async ({ id, title, prompt, watch }: InterviewCase & { id: string }) => {
     items = [{ id, title, prompt, watch, status: 'running', current: true }, ...items]
     setTimeout(() => change(id, { status: 'answered', answer: 'Qual é o número do pedido?' }), 2000)

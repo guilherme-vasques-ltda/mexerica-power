@@ -1,5 +1,5 @@
 import { Loader2 } from 'lucide-react'
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
 import { Button } from '../../components/ui/button'
 import { t } from '../../i18n'
@@ -48,19 +48,35 @@ function Outcome({ item }: { item: Interview }) {
 export function InterviewDetail({
   item,
   busy,
+  started,
+  note,
+  onNote,
   actions,
   onRunAgain,
 }: {
   item: Interview
   /** A case is running, so no other may start. */
   busy: boolean
+  /** The person just started it here, so the keyboard goes on to its actions. */
+  started: boolean
+  /** What the person wrote to improve it; undefined while they wrote nothing. */
+  note: string | undefined
+  onNote: (note: string | undefined) => void
   actions: BotInterviewActions
   onRunAgain: (item: Interview) => void
 }) {
-  const [adjusting, setAdjusting] = useState(false)
+  const [adjusting, setAdjusting] = useState(note !== undefined)
+  const steps = useRef<HTMLDivElement>(null)
+  const held = useRef(started)
   const { cancel, review, adjust } = actions
   const answered = item.status === 'answered'
   const judged = answered && item.current
+
+  // The control in use goes away as the case moves on: the keyboard follows to the next step.
+  useEffect(() => {
+    if (held.current && document.activeElement === document.body)
+      steps.current?.querySelector<HTMLElement>('button')?.focus()
+  }, [item.status, judged, adjusting])
 
   return (
     <div className="space-y-4">
@@ -72,57 +88,77 @@ export function InterviewDetail({
           {t('The instructions changed after this answer. Test again to see how it answers now.')}
         </p>
       )}
-      {adjusting && answered ? (
-        <AdjustCase
-          item={item}
-          actions={actions}
-          onRunAgain={onRunAgain}
-          onBack={() => {
-            adjust.reset()
-            setAdjusting(false)
-          }}
-        />
-      ) : (
-        <div className="flex flex-wrap gap-2">
-          {item.status === 'running' && (
-            <Button
-              type="button"
-              size="sm"
-              variant="secondary"
-              disabled={cancel.isPending}
-              onClick={() => cancel.mutate(item.id)}
-            >
-              {t('Stop')}
-            </Button>
-          )}
-          {judged && (
-            <>
-              <Button
-                type="button"
-                size="sm"
-                disabled={review.isPending || item.verdict === 'passed'}
-                onClick={() => review.mutate({ id: item.id, verdict: 'passed' })}
-              >
-                {t('Passed')}
-              </Button>
+      <div
+        ref={steps}
+        onFocus={() => {
+          held.current = true
+        }}
+        onBlur={({ relatedTarget }) => {
+          if (relatedTarget) held.current = false
+        }}
+      >
+        {adjusting && answered ? (
+          <AdjustCase
+            item={item}
+            note={note ?? item.note ?? ''}
+            onNote={onNote}
+            actions={actions}
+            onRunAgain={onRunAgain}
+            onBack={() => {
+              adjust.reset()
+              setAdjusting(false)
+            }}
+          />
+        ) : (
+          <div className="flex flex-wrap gap-2">
+            {item.status === 'running' && (
               <Button
                 type="button"
                 size="sm"
                 variant="secondary"
-                disabled={busy}
-                onClick={() => setAdjusting(true)}
+                disabled={cancel.isPending}
+                focusableWhenDisabled
+                onClick={() => cancel.mutate(item.id)}
               >
-                {t('Adjust and test again')}
+                {t('Stop')}
               </Button>
-            </>
-          )}
-          {item.status !== 'running' && !judged && (
-            <Button type="button" size="sm" disabled={busy} onClick={() => onRunAgain(item)}>
-              {t('Test again')}
-            </Button>
-          )}
-        </div>
-      )}
+            )}
+            {judged && (
+              <>
+                <Button
+                  type="button"
+                  size="sm"
+                  disabled={review.isPending || item.verdict === 'passed'}
+                  focusableWhenDisabled
+                  onClick={() => review.mutate({ id: item.id, verdict: 'passed' })}
+                >
+                  {t('Passed')}
+                </Button>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="secondary"
+                  disabled={busy}
+                  onClick={() => setAdjusting(true)}
+                >
+                  {t('Adjust and test again')}
+                </Button>
+              </>
+            )}
+            {item.status !== 'running' && !judged && (
+              <Button
+                type="button"
+                size="sm"
+                disabled={busy}
+                focusableWhenDisabled
+                onClick={() => onRunAgain(item)}
+              >
+                {t('Test again')}
+              </Button>
+            )}
+          </div>
+        )}
+      </div>
     </div>
   )
 }
