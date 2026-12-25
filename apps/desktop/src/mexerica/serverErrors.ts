@@ -2,6 +2,7 @@ import { parseAtlasError } from '../api/errors.ts'
 import { t } from '../i18n/index.ts'
 
 import { drivePlaceError } from './drive/place.ts'
+import { storageRefusal } from './files/storage-refusal.ts'
 import { isNotConfiguredCode } from './native-readiness.ts'
 import { skillProblemText } from './skill-problem.ts'
 import { voiceErrorText } from './voice/live-call-errors.ts'
@@ -54,29 +55,10 @@ export function localizedServerError(code: string | undefined, message: string):
     case 'server_unreachable':
       return t('Check your connection and try again.')
     case 'request_failed':
-    // An upload that stopped on its way to the server's storage: every new try starts a new one.
-    case 'storage_ticket_invalid':
-    case 'storage_upload_used':
-    case 'storage_size_mismatch':
-    case 'storage_provider_unavailable':
       return t('Something went wrong. Try again.')
-    case 'storage_busy':
-      return t('The server is busy. Try again in a moment.')
-    case 'storage_quota_exceeded':
-      return t('No space left. Free up space and try again.')
-    case 'storage_file_too_large':
-      return t('File is too large')
-    case 'storage_invalid_name':
-      return t('This name has a character that cannot be used.')
-    case 'storage_read_only':
-      return t('You do not have permission to change everything in here.')
-    case 'mexerica_storage_disabled':
-      return t('Not available on this server')
     case 'project_changed':
       return t('Someone else changed this project. Open it again to see the changes before saving.')
     case 'runtime_offline':
-    // The files are kept on a computer that is off, or did not answer.
-    case 'storage_unavailable':
       return t('The computer is offline. Open it and try again.')
     case 'validation_error':
       return t('Invalid input')
@@ -128,6 +110,7 @@ export function localizedServerError(code: string | undefined, message: string):
 
   return (
     drivePlaceError(code) ??
+    storageRefusal(code) ??
     transcriptionErrorText(code) ??
     voiceErrorText(code, message) ??
     message
