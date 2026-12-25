@@ -166,7 +166,7 @@ struct MexericaDriveView: View {
                     Button("Try again") { version += 1 }.buttonStyle(.borderless)
                 }
             }
-            if let failure { Text(failure).foregroundStyle(.red).accessibilityIdentifier("mexerica-drive-failure") }
+            if picked == nil { failureText }
         }
     }
 
@@ -251,16 +251,19 @@ struct MexericaDriveView: View {
 
     @ViewBuilder private var bottomBar: some View {
         if let picked {
-            HStack {
-                (picked.count == 1 ? Text("1 selected") : Text("\(picked.count) selected"))
-                Spacer()
-                Button("Move") {
-                    let asks = items.filter { picked.contains($0.id) }.compactMap { move($0) }
-                    if !asks.isEmpty { movingPicked = .moveMany(asks) }
+            VStack(alignment: .leading, spacing: Theme.Space.small) {
+                failureText
+                HStack {
+                    (picked.count == 1 ? Text("1 selected") : Text("\(picked.count) selected"))
+                    Spacer()
+                    Button("Move") {
+                        let asks = items.filter { picked.contains($0.id) }.compactMap { move($0) }
+                        if !asks.isEmpty { movingPicked = .moveMany(asks) }
+                    }
+                    .prominentButton()
+                    .disabled(picked.isEmpty || busy)
+                    .accessibilityIdentifier("mexerica-drive-move-selected")
                 }
-                .prominentButton()
-                .disabled(picked.isEmpty || busy)
-                .accessibilityIdentifier("mexerica-drive-move-selected")
             }
             .padding()
             .background(.bar)
@@ -275,6 +278,10 @@ struct MexericaDriveView: View {
                     if !Task.isCancelled { self.notice = nil }
                 }
         }
+    }
+
+    @ViewBuilder private var failureText: some View {
+        if let failure { Text(failure).foregroundStyle(.red).accessibilityIdentifier("mexerica-drive-failure") }
     }
 
     private func chip(_ title: Text, _ id: String, _ selected: Bool, _ action: @escaping () -> Void) -> some View {
