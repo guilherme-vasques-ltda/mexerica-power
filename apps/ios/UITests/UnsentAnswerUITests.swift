@@ -80,7 +80,7 @@ final class UnsentAnswerUITests: XCTestCase {
             ["kind": "decision", "id": "ask-title", "accessible": true, "title": "Which title?", "status": "pending",
              "target": ["sessionId": "task-guide"]] as [String: Any],
         ]]]
-        try launch(["-page", "agent", "-open-links", "https://nuphos.ai/teams/\(team)/agent/chat-release"])
+        try launch(["-page", "agent", "-open-links", "https://web.mexerica.app/teams/\(team)/agent/chat-release"])
         tap(app.buttons["entity.decision.ask-title"])
     }
 
