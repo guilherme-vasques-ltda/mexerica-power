@@ -8117,7 +8117,7 @@
   "Reads aloud, no calls": "読み上げのみ（通話なし）",
   "Reads from my data": "自分のデータを読み取る",
   "Reads replies with": "返信を読み上げる声",
-  "Reads the Confluence page whose link you send in the chat. Read only.": "チャットで送ったリンクのConfluenceページを読み取ります。読み取り専用。",
+  "Reads the Confluence page whose link you send in the chat. The Bot that reads it then talks only with you. Read only.": "チャットで送ったリンクのConfluenceページを読み取ります。読み取ったBotは、その後あなたとだけ会話します。読み取り専用。",
   "Ready": "準備完了",
   "Ready for review": "レビュー待ち",
   "Ready for review|berga": "レビュー待ち",

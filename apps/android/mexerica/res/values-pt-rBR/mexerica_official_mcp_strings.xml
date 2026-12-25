@@ -32,7 +32,7 @@
     <string name="mexerica_official_mcp_text_dinzo">Gastos e saldos. Precisa do plano Premium ou Ultra. Só leitura.</string>
     <string name="mexerica_official_mcp_disconnect_dinzo">Os Bots perdem acesso na hora. Para remover o acesso lá também, desconecte o Mexerica nas configurações do Dinzo.</string>
     <string name="mexerica_official_mcp_text_rankagents">Análises e rankings de ferramentas de IA. Só leitura.</string>
-    <string name="mexerica_official_mcp_text_confluence">Lê a página do Confluence cujo link você envia na conversa. Só leitura.</string>
+    <string name="mexerica_official_mcp_text_confluence">Lê a página do Confluence cujo link você envia na conversa. O Bot que lê a página passa a conversar só com você. Só leitura.</string>
     <string name="mexerica_official_mcp_text_bling">Produtos, estoque, pedidos, notas fiscais e contas no Bling. Só leitura.</string>
     <string name="mexerica_official_mcp_text_monid">Catálogo de ferramentas, preços e saldo no Monid. Só leitura.</string>
     <string name="mexerica_official_mcp_text_clerk">Os aplicativos da sua área de trabalho no Clerk. Só leitura.</string>

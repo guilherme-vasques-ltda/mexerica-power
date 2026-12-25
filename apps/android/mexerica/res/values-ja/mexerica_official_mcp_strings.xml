@@ -32,7 +32,7 @@
     <string name="mexerica_official_mcp_text_dinzo">支出と残高。Premium または Ultra プランが必要です。読み取り専用。</string>
     <string name="mexerica_official_mcp_disconnect_dinzo">Botはすぐにアクセスできなくなります。Dinzo側でもアクセスを取り消すには、Dinzoの設定でMexericaの連携を解除してください。</string>
     <string name="mexerica_official_mcp_text_rankagents">AIツールのレビューとランキング。読み取り専用。</string>
-    <string name="mexerica_official_mcp_text_confluence">チャットで送ったリンクのConfluenceページを読み取ります。読み取り専用。</string>
+    <string name="mexerica_official_mcp_text_confluence">チャットで送ったリンクのConfluenceページを読み取ります。読み取ったBotは、その後あなたとだけ会話します。読み取り専用。</string>
     <string name="mexerica_official_mcp_text_bling">Blingの商品、在庫、注文、請求書、支払い。読み取り専用。</string>
     <string name="mexerica_official_mcp_text_monid">Monidのツールカタログ、価格、残高。読み取り専用。</string>
     <string name="mexerica_official_mcp_text_clerk">Clerkのワークスペースにあるアプリケーション。読み取り専用。</string>

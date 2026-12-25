@@ -8117,7 +8117,7 @@
   "Reads aloud, no calls": "Читает вслух, звонков нет.",
   "Reads from my data": "Чтение моих данных",
   "Reads replies with": "Читает ответы с",
-  "Reads the Confluence page whose link you send in the chat. Read only.": "Читает страницу Confluence, ссылку на которую вы отправите в чат. Только чтение.",
+  "Reads the Confluence page whose link you send in the chat. The Bot that reads it then talks only with you. Read only.": "Читает страницу Confluence, ссылку на которую вы отправите в чат. Bot, который её прочитает, после этого общается только с вами. Только чтение.",
   "Ready": "Готово",
   "Ready for review": "Готово к рассмотрению",
   "Ready for review|berga": "Ожидает проверки",

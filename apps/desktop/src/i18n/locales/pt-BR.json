@@ -8117,7 +8117,7 @@
   "Reads aloud, no calls": "Lê em voz alta, sem ligação",
   "Reads from my data": "Leituras dos meus dados",
   "Reads replies with": "Lê as respostas com",
-  "Reads the Confluence page whose link you send in the chat. Read only.": "Lê a página do Confluence cujo link você envia na conversa. Só leitura.",
+  "Reads the Confluence page whose link you send in the chat. The Bot that reads it then talks only with you. Read only.": "Lê a página do Confluence cujo link você envia na conversa. O Bot que lê a página passa a conversar só com você. Só leitura.",
   "Ready": "Pronto",
   "Ready for review": "Prontos para revisão",
   "Ready for review|berga": "Aguarda revisão",

@@ -116339,126 +116339,126 @@
         }
       }
     },
-    "Reads the Confluence page whose link you send in the chat. Read only." : {
+    "Reads the Confluence page whose link you send in the chat. The Bot that reads it then talks only with you. Read only." : {
       "localizations" : {
         "bn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "চ্যাটে আপনি যে Confluence পৃষ্ঠার লিঙ্ক পাঠান, সেটি পড়ে। শুধু পড়ার জন্য।"
+            "value" : "চ্যাটে আপনি যে Confluence পৃষ্ঠার লিঙ্ক পাঠান, সেটি পড়ে। যে Bot এটি পড়ে, সেটি এরপর শুধু আপনার সঙ্গেই কথা বলে। শুধু পড়ার জন্য।"
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Liest die Confluence-Seite, deren Link du im Chat sendest. Nur Lesen."
+            "value" : "Liest die Confluence-Seite, deren Link du im Chat sendest. Der Bot, der sie liest, spricht danach nur noch mit dir. Nur Lesen."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Lee la página de Confluence cuyo enlace envías en el chat. Solo lectura."
+            "value" : "Lee la página de Confluence cuyo enlace envías en el chat. El Bot que la lee pasa a hablar solo contigo. Solo lectura."
           }
         },
         "es-AR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Lee la página de Confluence cuyo enlace mandás en el chat. Solo lectura."
+            "value" : "Lee la página de Confluence cuyo enlace mandás en el chat. El Bot que la lee pasa a hablar solo con vos. Solo lectura."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Lit la page Confluence dont vous envoyez le lien dans la discussion. Lecture seule."
+            "value" : "Lit la page Confluence dont vous envoyez le lien dans la discussion. Le Bot qui la lit ne parle ensuite qu’avec vous. Lecture seule."
           }
         },
         "gn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Omoñe’ẽ pe Confluence kuatiarogue reguerahaukáva ijoaju ñemongetápe. Moñe’ẽrãnte."
+            "value" : "Omoñe’ẽ pe Confluence kuatiarogue reguerahaukáva ijoaju ñemongetápe. Pe Bot omoñe’ẽva’ekue oñe’ẽta upe rire nendive añoite. Moñe’ẽrãnte."
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "चैट में आप जिस Confluence पेज का लिंक भेजते हैं, उसे पढ़ता है। सिर्फ़ पढ़ने के लिए।"
+            "value" : "चैट में आप जिस Confluence पेज का लिंक भेजते हैं, उसे पढ़ता है। जो Bot इसे पढ़ता है, वह उसके बाद सिर्फ़ आपसे बात करता है। सिर्फ़ पढ़ने के लिए।"
           }
         },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Membaca halaman Confluence yang tautannya Anda kirim di chat. Hanya baca."
+            "value" : "Membaca halaman Confluence yang tautannya Anda kirim di chat. Bot yang membacanya lalu hanya berbicara dengan Anda. Hanya baca."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Legge la pagina di Confluence di cui invii il link nella chat. Sola lettura."
+            "value" : "Legge la pagina di Confluence di cui invii il link nella chat. Il Bot che la legge poi parla solo con te. Sola lettura."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "チャットで送ったリンクのConfluenceページを読み取ります。読み取り専用。"
+            "value" : "チャットで送ったリンクのConfluenceページを読み取ります。読み取ったBotは、その後あなたとだけ会話します。読み取り専用。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "채팅에 보낸 링크의 Confluence 페이지를 읽습니다. 읽기 전용."
+            "value" : "채팅에 보낸 링크의 Confluence 페이지를 읽습니다. 페이지를 읽은 Bot은 이후 나와만 대화합니다. 읽기 전용."
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Czyta stronę Confluence, do której link wyślesz na czacie. Tylko odczyt."
+            "value" : "Czyta stronę Confluence, do której link wyślesz na czacie. Bot, który ją przeczyta, rozmawia potem tylko z tobą. Tylko odczyt."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Lê a página do Confluence cujo link você envia na conversa. Só leitura."
+            "value" : "Lê a página do Confluence cujo link você envia na conversa. O Bot que lê a página passa a conversar só com você. Só leitura."
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Lê a página do Confluence cuja ligação envia na conversa. Só leitura."
+            "value" : "Lê a página do Confluence cuja ligação envia na conversa. O Bot que lê a página passa a conversar só consigo. Só leitura."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Читает страницу Confluence, ссылку на которую вы отправите в чат. Только чтение."
+            "value" : "Читает страницу Confluence, ссылку на которую вы отправите в чат. Bot, который её прочитает, после этого общается только с вами. Только чтение."
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "อ่านหน้า Confluence จากลิงก์ที่คุณส่งในแชต อ่านอย่างเดียว"
+            "value" : "อ่านหน้า Confluence จากลิงก์ที่คุณส่งในแชต Bot ที่อ่านหน้านั้นจะคุยกับคุณเท่านั้นหลังจากนั้น อ่านอย่างเดียว"
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Читає сторінку Confluence, посилання на яку ви надішлете в чат. Лише читання."
+            "value" : "Читає сторінку Confluence, посилання на яку ви надішлете в чат. Bot, який її прочитає, після цього спілкується лише з вами. Лише читання."
           }
         },
         "ur" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "چیٹ میں آپ جس Confluence صفحے کا لنک بھیجیں، اسے پڑھتا ہے۔ صرف پڑھنے کے لیے۔"
+            "value" : "چیٹ میں آپ جس Confluence صفحے کا لنک بھیجیں، اسے پڑھتا ہے۔ جو Bot اسے پڑھے، وہ اس کے بعد صرف آپ سے بات کرتا ہے۔ صرف پڑھنے کے لیے۔"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "读取您在聊天中发送链接的 Confluence 页面。只读。"
+            "value" : "读取您在聊天中发送链接的 Confluence 页面。读取该页面的 Bot 此后只与您对话。只读。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "讀取您在聊天中傳送連結的 Confluence 頁面。唯讀。"
+            "value" : "讀取您在聊天中傳送連結的 Confluence 頁面。讀取該頁面的 Bot 之後只與您對話。唯讀。"
           }
         }
       }

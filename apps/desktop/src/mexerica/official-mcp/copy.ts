@@ -29,7 +29,9 @@ export function officialMcpDescription(id: OfficialMcpId): string {
     case 'keepa':
       return t('Look up Amazon products and price history in Keepa. Read only.')
     case 'confluence':
-      return t('Reads the Confluence page whose link you send in the chat. Read only.')
+      return t(
+        'Reads the Confluence page whose link you send in the chat. The Bot that reads it then talks only with you. Read only.',
+      )
     case 'rankagents':
       return t('Reviews and rankings of AI tools. Read only.')
     case 'bling':

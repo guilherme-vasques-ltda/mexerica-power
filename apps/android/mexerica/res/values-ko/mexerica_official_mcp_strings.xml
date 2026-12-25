@@ -32,7 +32,7 @@
     <string name="mexerica_official_mcp_text_dinzo">지출과 잔액. Premium 또는 Ultra 요금제가 필요합니다. 읽기 전용.</string>
     <string name="mexerica_official_mcp_disconnect_dinzo">Bot의 접근 권한이 즉시 해제됩니다. Dinzo에서도 권한을 없애려면 Dinzo 설정에서 Mexerica 연결을 해제하세요.</string>
     <string name="mexerica_official_mcp_text_rankagents">AI 도구 리뷰 및 순위. 읽기 전용.</string>
-    <string name="mexerica_official_mcp_text_confluence">채팅에 보낸 링크의 Confluence 페이지를 읽습니다. 읽기 전용.</string>
+    <string name="mexerica_official_mcp_text_confluence">채팅에 보낸 링크의 Confluence 페이지를 읽습니다. 페이지를 읽은 Bot은 이후 나와만 대화합니다. 읽기 전용.</string>
     <string name="mexerica_official_mcp_text_bling">Bling의 상품, 재고, 주문, 송장 및 청구 내역. 읽기 전용.</string>
     <string name="mexerica_official_mcp_text_monid">Monid의 도구 카탈로그, 가격 및 잔액. 읽기 전용.</string>
     <string name="mexerica_official_mcp_text_clerk">Clerk 워크스페이스의 애플리케이션. 읽기 전용.</string>
