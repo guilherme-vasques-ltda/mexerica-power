@@ -9705,6 +9705,7 @@
   "Some files look like secrets and were not saved: {files}. Add them to .gitignore and try again.": "Beberapa file tampak seperti rahasia dan tidak disimpan: {files}. Tambahkan ke .gitignore lalu coba lagi.",
   "Some items could not be loaded.": "Beberapa item tidak dapat dimuat.",
   "Some items did not fit and were left out.": "Beberapa item tidak muat dan tidak disertakan.",
+  "Some items in your vault have not reached this device yet, so the password was not changed. Try again in a few minutes, or change it on a device that opens them.": "Beberapa item di brankas Anda belum sampai ke perangkat ini, jadi kata sandinya tidak diubah. Coba lagi beberapa menit lagi, atau ubah di perangkat yang sudah bisa membukanya.",
   "Some local listeners or process details may be missing.": "Beberapa proses lokal yang mendengarkan atau detailnya mungkin tidak ditampilkan.",
   "Some of its models have no list price": "Beberapa modelnya tidak punya harga daftar",
   "Some people were kept": "Beberapa orang tetap ada",
