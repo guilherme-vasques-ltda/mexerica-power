@@ -28,6 +28,21 @@ SwitchAudioSource -t input -s 'BlackHole 2ch'
 SwitchAudioSource -t output -s 'BlackHole 2ch'
 say -o "$LIVE_VOICE" 'Hello Skyberga, please tell me what is on my screen right now.'
 
+step provider
+name=generativelanguage.googleapis.com
+openssl req -x509 -newkey rsa:2048 -nodes -days 2 -subj '/CN=Mexerica E2E' -keyout "$work/ca.key" -out "$LIVE_STUB_CA"
+openssl req -newkey rsa:2048 -nodes -subj "/CN=$name" -keyout "$work/key.pem" -out "$work/cert.csr"
+printf 'subjectAltName=DNS:%s\nextendedKeyUsage=serverAuth\n' "$name" > "$work/cert.ext"
+openssl x509 -req -days 2 -in "$work/cert.csr" -CA "$LIVE_STUB_CA" -CAkey "$work/ca.key" -CAcreateserial \
+  -extfile "$work/cert.ext" -out "$work/cert.pem"
+# The app asks with Chromium, which trusts what this Mac trusts, and listens with Node.
+sudo security add-trusted-cert -d -r trustRoot -k /Library/Keychains/System.keychain "$LIVE_STUB_CA"
+echo "127.0.0.1 $name" | sudo tee -a /etc/hosts > /dev/null
+touch "$LIVE_STUB_LOG"
+sudo "$(command -v bun)" "$repo/scripts/e2e/gemini-live-stub.ts" "$work/cert.pem" "$work/key.pem" "$LIVE_STUB_LOG" > "$out/provider.log" 2>&1 &
+sleep 2
+curl -fsS --cacert "$LIVE_STUB_CA" -X POST "https://$name/v1beta/auth_tokens" > /dev/null
+
 step dependencies
 cd "$repo"
 bun install --frozen-lockfile
@@ -56,22 +71,6 @@ for service in kTCCServiceAccessibility kTCCServiceScreenCapture kTCCServiceList
   allow '/Library/Application Support/com.apple.TCC/TCC.db' "$service" sudo
 done
 sudo killall tccd || true
-
-step provider
-name=generativelanguage.googleapis.com
-openssl req -x509 -newkey rsa:2048 -nodes -days 2 -subj '/CN=Mexerica E2E' -keyout "$work/ca.key" -out "$LIVE_STUB_CA"
-openssl req -newkey rsa:2048 -nodes -subj "/CN=$name" -keyout "$work/key.pem" -out "$work/cert.csr"
-printf 'subjectAltName=DNS:%s\nextendedKeyUsage=serverAuth\n' "$name" > "$work/cert.ext"
-openssl x509 -req -days 2 -in "$work/cert.csr" -CA "$LIVE_STUB_CA" -CAkey "$work/ca.key" -CAcreateserial \
-  -extfile "$work/cert.ext" -out "$work/cert.pem"
-# The app asks with Chromium, which trusts what this Mac trusts, and listens with Node.
-sudo security authorizationdb write com.apple.trust-settings.admin allow
-sudo security add-trusted-cert -d -r trustRoot -k /Library/Keychains/System.keychain "$LIVE_STUB_CA"
-echo "127.0.0.1 $name" | sudo tee -a /etc/hosts > /dev/null
-touch "$LIVE_STUB_LOG"
-sudo "$(command -v bun)" "$repo/scripts/e2e/gemini-live-stub.ts" "$work/cert.pem" "$work/key.pem" "$LIVE_STUB_LOG" > "$out/provider.log" 2>&1 &
-sleep 2
-curl -fsS --cacert "$LIVE_STUB_CA" -X POST "https://$name/v1beta/auth_tokens" > /dev/null
 
 step scenario
 cd "$repo"
