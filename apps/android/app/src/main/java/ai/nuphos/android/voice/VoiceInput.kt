@@ -55,12 +55,14 @@ class VoiceInput(private val services: VoiceServices, private val scope: Corouti
                 val startedAt = System.nanoTime()
                 try {
                     while (true) {
+                        // As on Desktop: the longest take ends by itself and its words only join the draft.
+                        if (recording.full) { finish(); return@launch }
                         levels = (levels + recording.level()).takeLast(100)
                         delay(60)
                         seconds = ((System.nanoTime() - startedAt) / 1_000_000_000).toInt()
                     }
                 } catch (e: CancellationException) { throw e }
-                catch (_: Exception) { cancel(); error = Words(R.string.fixed_recording_interrupted_limit) }
+                catch (_: Exception) { cancel(); error = Words(R.string.fixed_recording_short) }
             }
         } catch (_: Exception) { cancel(); error = Words(R.string.fixed_recording_start_failed) }
     }

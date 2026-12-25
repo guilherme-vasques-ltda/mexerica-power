@@ -12,6 +12,7 @@ import java.io.IOException
 class MicrophoneTake(private val context: Context) : VoiceTake {
     private var recorder: MediaRecorder? = null
     private var file: File? = null
+    override var full = false; private set
     private var interrupted = false
     override fun start() {
         check(recorder == null)
@@ -35,7 +36,7 @@ class MicrophoneTake(private val context: Context) : VoiceTake {
             media.setOnErrorListener { _, _, _ -> interrupted = true }
             media.setOnInfoListener { _, what, _ ->
                 if (what == MediaRecorder.MEDIA_RECORDER_INFO_MAX_DURATION_REACHED ||
-                    what == MediaRecorder.MEDIA_RECORDER_INFO_MAX_FILESIZE_REACHED) interrupted = true
+                    what == MediaRecorder.MEDIA_RECORDER_INFO_MAX_FILESIZE_REACHED) full = true
             }
             media.prepare()
             media.start()
