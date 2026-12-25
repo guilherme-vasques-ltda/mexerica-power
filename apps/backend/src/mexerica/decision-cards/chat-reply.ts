@@ -16,6 +16,7 @@ import type { PendingUserMessage } from '@/lib/agent/pending-message-types'
 import type { CardScope } from './store'
 import type { InputRequest } from '@/lib/agent/db/pending-decision'
 import type { UIMessage } from 'ai'
+import type { Document } from 'mongodb'
 
 export type ComposerSend = { actorUserId: string; messageId: string; acceptedAt: Date }
 
@@ -141,9 +142,15 @@ export async function closeCardsForAcceptedSend(
   }
 }
 
+/** As `chatsWithCard`: the list has an entry, so MongoDB can use the receipts' index. */
+const chatsWithReceipt = (receipt: Document) => ({
+  'composerCardReceipts.0': { $exists: true },
+  composerCardReceipts: { $elemMatch: receipt },
+})
+
 export async function sweepComposerReceipts(now = new Date()) {
   const pending = { done: { $exists: false } }
-  const cursor = agentConversations().find({ composerCardReceipts: { $elemMatch: pending } })
+  const cursor = agentConversations().find(chatsWithReceipt(pending))
 
   for await (const conversation of cursor)
     for (const send of conversation.composerCardReceipts ?? [])
@@ -155,10 +162,9 @@ export async function sweepComposerReceipts(now = new Date()) {
         )
   const done = { done: true, acceptedAt: { $lte: new Date(now.getTime() - 7 * 24 * 60 * 60_000) } }
 
-  await agentConversations().updateMany(
-    { composerCardReceipts: { $elemMatch: done } },
-    { $pull: { composerCardReceipts: done } },
-  )
+  await agentConversations().updateMany(chatsWithReceipt(done), {
+    $pull: { composerCardReceipts: done },
+  })
 }
 
 /** Recover an admission whose producer stopped before it could record the card receipt. */

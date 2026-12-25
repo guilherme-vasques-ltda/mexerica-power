@@ -1,4 +1,5 @@
 import { Archive, CalendarDays, CircleCheck, Clock3, Sun, TriangleAlert } from 'lucide-react'
+import { memo } from 'react'
 
 import { t } from '../../i18n'
 
@@ -35,7 +36,8 @@ const groupIcon = (key: GroupKey) => {
   }
 }
 
-export function TaskGroups({
+/** Memoised: up to 500 rows sit under a field that renders the page on every key. */
+export const TaskGroups = memo(function TaskGroups({
   groups,
   lists,
   zone,
@@ -98,4 +100,4 @@ export function TaskGroups({
       })}
     </>
   )
-}
+})

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 
-import { test } from 'bun:test'
+import { setSystemTime, test } from 'bun:test'
 import { Window } from 'happy-dom'
 import { act, createElement } from 'react'
 
@@ -858,6 +858,178 @@ test('reserves time for a task without leaving the editor, and only where the se
     await focus()
     assert.doesNotMatch(view.container.textContent, /Reserve time/u)
   } finally {
+    await view.close()
+  }
+})
+
+/** Tasks that count every read of what a row shows and of what sorts it into a group. */
+function countedTasks(count: number) {
+  const reads = { title: 0, due: 0 }
+  const items = Array.from({ length: count }, (_, index) => ({
+    id: `counted-${String(index)}`,
+    rev: 1,
+    listId: 'inbox',
+    priority: 'none',
+    completedAt: index % 4 ? null : new Date().toISOString(),
+    get title() {
+      reads.title += 1
+
+      return `Sample task ${String(index)}`
+    },
+    get due() {
+      reads.due += 1
+
+      return { date: today() }
+    },
+  }))
+
+  return { reads, items }
+}
+
+test('typing a quick task does not render, sort or count the tasks again', async () => {
+  const { reads, items } = countedTasks(20)
+  const { view } = await mountWith(v2, items)
+
+  try {
+    const input = quickInput(view.container)
+
+    assert.equal(view.container.querySelectorAll('.personal-task-row').length, 15)
+    assert.match(view.container.textContent, /5 of 20 done today/u)
+    reads.title = 0
+    reads.due = 0
+    for (const text of ['C', 'Ca', 'Call tomorrow']) await typeInto(input, text)
+    assert.match(tag(view.container), /^Date: /u)
+    assert.deepEqual(reads, { title: 0, due: 0 })
+  } finally {
+    await view.close()
+  }
+})
+
+test('a sync builds no more date formatters for many tasks than for one', async () => {
+  const Real = Intl.DateTimeFormat
+  const built = async (count: number) => {
+    const items = Array.from({ length: count }, (_, index) => ({
+      ...series,
+      id: `timed-${String(index)}`,
+      completedAt: index % 2 ? new Date().toISOString() : null,
+    }))
+    // A fresh copy on every read, as an answer from the server is.
+    const view = await mount(async (_, op) =>
+      op.kind === 'capability'
+        ? ready
+        : { ok: true, value: structuredClone({ lists: [], items, revision: 1 }) },
+    )
+    let formatters = 0
+
+    try {
+      await act(() => button(view.container, 'All').click())
+      Object.defineProperty(Intl, 'DateTimeFormat', {
+        configurable: true,
+        writable: true,
+        value: new Proxy(Real, {
+          construct: (target, args) => {
+            formatters += 1
+
+            return Reflect.construct(target, args) as Intl.DateTimeFormat
+          },
+          apply: (target, self, args) => {
+            formatters += 1
+
+            return Reflect.apply(target, self, args) as Intl.DateTimeFormat
+          },
+        }),
+      })
+      await focus()
+
+      return formatters
+    } finally {
+      Object.defineProperty(Intl, 'DateTimeFormat', {
+        configurable: true,
+        writable: true,
+        value: Real,
+      })
+      await view.close()
+    }
+  }
+
+  assert.equal(await built(40), await built(1))
+})
+
+const rowButton = (container: ReturnType<typeof dom.document.createElement>, label: string) => {
+  const match = container.querySelector<HTMLButtonElement>(`button[aria-label="${label}"]`)
+
+  assert.ok(match, label)
+
+  return match
+}
+
+test('a change from another device arrives while typing, and the rows act on it', async () => {
+  const task = { ...saved.value.items[0], rev: 1, due: { date: today() }, completedAt: null }
+  const applied: Applied[] = []
+  let items: object[] = [task]
+  let lists: object[] = []
+  const view = await mount(async (_, op) => {
+    if (op.kind === 'capability') return ready
+    if (op.kind === 'snapshot') return { ok: true, value: { lists, items, revision: 1 } }
+    applied.push((op as unknown as { operation: Applied }).operation)
+
+    return { ok: true, value: { revision: 9 } }
+  })
+
+  try {
+    const input = quickInput(view.container)
+
+    await typeInto(input, 'Half a sen')
+    items = [{ ...task, rev: 7, title: 'Renamed elsewhere', listId: 'list-1' }]
+    lists = [{ id: 'list-1', rev: 1, name: 'Sample errands' }]
+    await focus()
+    assert.equal(quickInput(view.container), input)
+    assert.equal(input.value, 'Half a sen')
+    await typeInto(input, 'Half a sentence')
+    assert.match(rowButton(view.container, 'Edit Renamed elsewhere').textContent, /Sample errands/u)
+    await act(() => rowButton(view.container, 'Complete Renamed elsewhere').click())
+    assert.deepEqual(
+      [applied[0]?.kind, applied[0]?.id, applied[0]?.baseRev],
+      ['item.complete', 'synthetic-id', 7],
+    )
+    assert.equal(input.value, 'Half a sentence')
+    await act(() => rowButton(view.container, 'Edit Renamed elsewhere').click())
+    assert.equal(
+      view.container.querySelector<HTMLInputElement>('dialog[open] input[name="title"]')?.value,
+      'Renamed elsewhere',
+    )
+  } finally {
+    await view.close()
+  }
+})
+
+test('the first key after midnight moves the tasks to their new day', async () => {
+  setSystemTime(new Date(2027, 2, 9, 23, 59, 50))
+  const { view } = await mountWith(v2, [
+    { ...series, id: 'late', title: 'Due on the ninth', due: { date: '2027-03-09' } },
+    { ...series, id: 'next', title: 'Due on the tenth', due: { date: '2027-03-10' } },
+  ])
+  const groups = () =>
+    [...view.container.querySelectorAll('.personal-task-group')].map((group) => [
+      group.querySelector('h2')?.textContent.trim(),
+      ...[...group.querySelectorAll('.personal-task-row-title > span')].map(
+        (title) => title.textContent,
+      ),
+    ])
+
+  try {
+    const input = quickInput(view.container)
+
+    await typeInto(input, 'a')
+    assert.deepEqual(groups(), [['When there is time 1', 'Due on the ninth']])
+    setSystemTime(new Date(2027, 2, 10, 0, 0, 10))
+    await typeInto(input, 'ab')
+    assert.deepEqual(groups(), [
+      ['Overdue 1', 'Due on the ninth'],
+      ['When there is time 1', 'Due on the tenth'],
+    ])
+  } finally {
+    setSystemTime()
     await view.close()
   }
 })
