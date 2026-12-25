@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_instruction_versions_open">সংস্করণ</string>
+    <string name="mexerica_instruction_versions_title">নির্দেশাবলির সংস্করণ</string>
+    <string name="mexerica_instruction_versions_intro">প্রতিটি পরিবর্তন আগের লেখাটি রেখে দেয়। এই সংস্করণগুলো শুধু আপনিই দেখেন।</string>
+    <string name="mexerica_instruction_versions_current">বর্তমান সংস্করণ · v%1$d</string>
+    <string name="mexerica_instruction_versions_person">আপনি সম্পাদনা করেছেন</string>
+    <string name="mexerica_instruction_versions_card">Bot চেয়েছে, আপনি অনুমোদন করেছেন</string>
+    <string name="mexerica_instruction_versions_bot">Bot লিখেছে</string>
+    <string name="mexerica_instruction_versions_restored">আপনি পুনরুদ্ধার করেছেন</string>
+    <string name="mexerica_instruction_versions_earlier">ইতিহাস শুরুর আগের</string>
+    <string name="mexerica_instruction_versions_empty_title">কোন পূর্ববর্তী সংস্করণ</string>
+    <string name="mexerica_instruction_versions_empty">নির্দেশাবলির পরের পরিবর্তনে বর্তমান লেখাটি এখানে থেকে যাবে।</string>
+    <string name="mexerica_instruction_versions_same">এই সংস্করণের লেখা বর্তমানটির মতোই।</string>
+    <string name="mexerica_instruction_versions_unsaved">কোনো সংস্করণ পুনরুদ্ধারের আগে আপনার সম্পাদনা সংরক্ষণ করুন বা বাতিল করুন।</string>
+    <string name="mexerica_instruction_versions_restore">সংস্করণ পুনরুদ্ধার করুন</string>
+    <string name="mexerica_instruction_versions_confirm_title">%1$d সংস্করণ পুনরুদ্ধার করবেন?</string>
+    <string name="mexerica_instruction_versions_confirm">Bot তার পরের বার্তা থেকে এই লেখা মেনে চলবে। বর্তমান লেখাটি সংস্করণে থাকবে, Bot-এর আর কিছু বদলাবে না।</string>
+    <string name="mexerica_instruction_versions_confirm_action">পুনরুদ্ধার করুন</string>
+    <string name="mexerica_instruction_versions_changed">নির্দেশাবলি অন্য কোথাও বদলানো হয়েছে। সংস্করণগুলো আবার দেখুন।</string>
+    <string name="mexerica_instruction_versions_load_failed">ইতিহাস লোড করা যায়নি</string>
+    <string name="mexerica_instruction_versions_restore_failed">এই সংস্করণ পুনরুদ্ধার করা যায়নি</string>
+    <string name="mexerica_instruction_versions_import">আমদানি করা</string>
+</resources>

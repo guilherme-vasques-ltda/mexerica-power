@@ -34,6 +34,7 @@ import { deviceAppsToolModule } from '@/mexerica/device-apps/tools'
 import { calendarToolModule } from '@/mexerica/google-calendar/tools'
 import { ottoToolModuleFor } from '@/mexerica/otto/tools'
 import { calendlyToolModule } from '@/mexerica/calendly/tools'
+import { todoistToolModule } from '@/mexerica/todoist/tools'
 import { driveToolModule } from '@/mexerica/drive/tools'
 import { checkOwnReads } from '@/mexerica/outside-check/own-tools'
 import { guardProjectReads } from '@/mexerica/plugins/turn-guard'
@@ -228,6 +229,7 @@ export const EXTRA_MODULES: ModuleFactory[] = [
   () => Promise.resolve(calendarToolModule()),
   (ctx) => ottoToolModuleFor(ctx),
   () => Promise.resolve(calendlyToolModule()),
+  () => Promise.resolve(todoistToolModule()),
   (ctx) => linearToolModuleFor(ctx),
   (ctx) => whatsappBotTools(ctx),
   () => Promise.resolve(kubeconfigToolModule()),

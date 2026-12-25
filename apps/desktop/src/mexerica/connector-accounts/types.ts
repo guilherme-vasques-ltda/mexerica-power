@@ -53,6 +53,8 @@ export type AccountView = {
   /** Per Bot access; absent with `note`, when the server cannot tell Bots apart for it. */
   access?: (bot: OwnBot) => BotAccess | null
   note?: string
+  /** Its own section on which Bots use it, in the place of the plain per Bot list. */
+  bots?: ReactNode
   /** What else belongs to the account (its calendars). */
   extra?: ReactNode
 }

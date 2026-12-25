@@ -364,6 +364,69 @@ test('a pause says what Continue also puts back on the air', () => {
   assert.equal(barView({ snapshot: paused('manual') }).back, null)
 })
 
+test('a pause is only called one once what works outside the session stopped', () => {
+  const view = (halt: Update['halt'], reason = 'manual') =>
+    barView({
+      snapshot: paused(reason),
+      update: { ...NO_ACTIVITY, halt },
+      language: 'pt-BR',
+    })
+
+  assert.equal(view('stopped').title, 'Pausado')
+  assert.equal(view('stopped').warning, null)
+  // A pause the page heard of before main told how it went.
+  for (const halt of ['running', 'stopping'] as const) {
+    assert.equal(view(halt).title, 'Pausando…')
+    assert.equal(view(halt).detail, null)
+    assert.equal(view(halt).attention, false)
+  }
+  const unsure = view('unconfirmed')
+
+  assert.equal(unsure.title, 'Preciso de você')
+  assert.equal(unsure.warning, 'Não consegui confirmar que parei no Chrome. Confira lá.')
+  assert.equal(unsure.detail, null, 'it does not say that it stopped')
+  assert.equal(unsure.attention, true)
+  assert.equal(
+    view('unconfirmed', 'secureInput').detail,
+    'Saia do campo de senha e toque em Continuar.',
+    'the way out of a password field stays',
+  )
+  for (const reason of ['tapLost', 'disconnected']) {
+    for (const halt of ['running', 'stopping', 'unconfirmed'] as const)
+      assert.equal(view(halt, reason).detail, 'Continuar volta quando eu puder seguir.')
+    assert.match(view('stopped', reason).detail ?? '', /^Parei por segurança\. /)
+  }
+  for (const halt of ['running', 'stopping', 'unconfirmed'] as const) {
+    assert.equal(view(halt).action, 'resume')
+    assert.equal(view(halt).canResume, true)
+    assert.equal(view(halt).end, 'stop')
+  }
+  assert.equal(
+    barView({ snapshot: fixtures.acting!, update: { ...NO_ACTIVITY, halt: 'unconfirmed' } })
+      .warning,
+    null,
+  )
+})
+
+test('an unconfirmed stop is written on the bar, and Continue and Stop still work', async () => {
+  jest.useFakeTimers()
+  for (const [button, command] of [
+    ['Continue', 'resume'],
+    ['Stop', 'stop'],
+  ] as const) {
+    const r = await mount(paused('manual'), { halt: 'unconfirmed' })
+    const warning = () => r.container.querySelector('[data-bar-warning]')?.textContent
+
+    await r.wait(BAR_SHRINK_MS)
+    assert.notEqual(r.shape(), 'small', 'it does not shrink over something to check')
+    assert.equal(warning(), 'I could not confirm that I stopped in Chrome. Check it there.')
+    await r.click(button)
+    assert.deepEqual(r.commands, [command])
+    await r.render({ halt: 'stopped' })
+    assert.equal(warning(), undefined)
+  }
+})
+
 test('a pause reads the same wherever it came from', () => {
   for (const reason of ['manual', 'escape', 'keyboard', 'mouse'])
     assert.equal(barView({ snapshot: paused(reason), language: 'pt-BR' }).title, 'Pausado')
@@ -666,4 +729,47 @@ test('around a camera nothing is drawn in the middle of the first line', async (
   assert.ok(line?.querySelector('img'))
   await r.render({ notch: null, home: false })
   assert.equal(r.container.querySelector('[data-bar-notch]'), null)
+})
+
+test('right after a request ran out one notice says it, and its button closes it without a retry', async () => {
+  const r = await mount({ ...fixtures.error_409!, error: 'approval_expired' } as Snapshot, {
+    missed: true,
+  })
+
+  assert.match(r.bar().textContent, /I need you/)
+  assert.doesNotMatch(r.container.textContent, /nobody answered/, 'said once')
+  assert.match(r.container.textContent, /Nothing was done\. Ask again\./)
+  assert.doesNotMatch(r.container.textContent, /Try again/)
+  const close = [...r.container.querySelectorAll('button')].find((b) => b.textContent === 'Got it')
+
+  await act(async () => {
+    close?.click()
+    await settle()
+  })
+  assert.deepEqual(r.commands, ['resume'], 'back to ready, and no step is asked for again')
+})
+
+test('a request nobody answered asks for the person, and says the step was not done', async () => {
+  const missed = (snapshot: Snapshot) =>
+    barView({ snapshot, update: { ...NO_ACTIVITY, missed: true }, language: 'pt-BR' })
+
+  for (const name of ['error_409', 'acting', 'idle']) {
+    const view = missed(fixtures[name]!)
+
+    assert.equal(view.title, 'Preciso de você')
+    assert.match(view.detail ?? '', /esse passo não foi feito/)
+    assert.equal(view.attention, true)
+  }
+  assert.doesNotMatch(missed(fixtures.stopped!).detail ?? '', /passo/)
+  const stopped = barView({ snapshot: paused('approvalExpired'), language: 'pt-BR' })
+
+  assert.equal(stopped.title, 'Pausado')
+  assert.match(stopped.detail ?? '', /O tempo para responder acabou/)
+  assert.equal(stopped.attention, true)
+  assert.equal(stopped.action, 'resume')
+  const r = await mount(fixtures.acting!, { missed: true })
+
+  assert.match(r.bar().textContent, /nobody answered/)
+  assert.deepEqual(r.commands, [], 'nothing goes on by itself')
+  assert.equal(r.bar().querySelector('.line-clamp-2'), null, 'what to do is never cut short')
 })

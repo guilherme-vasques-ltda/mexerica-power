@@ -146,8 +146,19 @@ function Words({ view, small }: Pick<SkybergaBarProps, 'view' | 'small'>) {
         {view.onAir.screen && <OnAir icon={MonitorUp} label={sky('Sending your screen')} />}
       </p>
       {!small && view.detail && (
-        <p className="line-clamp-2 break-words text-[12px] leading-4 text-secondary">
+        // What the person has to do is never cut short.
+        <p
+          className={clsx(
+            'break-words text-[12px] leading-4 text-secondary',
+            !view.attention && 'line-clamp-2',
+          )}
+        >
           {view.detail}
+        </p>
+      )}
+      {!small && view.warning && (
+        <p data-bar-warning className="break-words text-[12px] leading-4 text-main">
+          {view.warning}
         </p>
       )}
       {!small && view.back && (

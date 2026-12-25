@@ -371,6 +371,24 @@ test('a filtered or cut read never says the app has no focus to tell', () => {
   assert.equal(seenWindow(facts, true, 'darwin').noFocus, false)
 })
 
+test('a named press accepts a whole native reading but not a filtered or cut one', () => {
+  const args = { element_token: 's1:1' }
+  const elements = [{ ...args, role: 'Button', label: 'Next' }]
+
+  for (const platform of ['darwin', 'win32'] as const) {
+    const degraded_reason = platform === 'win32' ? 'msaa_fallback_partial' : undefined
+    const facts = { elements, elements_complete: false, degraded_reason }
+    const press = (view: SeenWindow) => judge('click', args, view, editor, false, platform)
+
+    assert.equal(press(seenWindow(facts, true, platform)), undefined)
+    assert.match(press(seenWindow(facts, false, platform)) ?? '', /get_window_state/)
+    assert.match(
+      press(seenWindow({ ...facts, truncated: true }, true, platform)) ?? '',
+      /get_window_state/,
+    )
+  }
+})
+
 test('on a Mac, whose driver never says complete, a whole read is enough for a point', () => {
   const facts = {
     elements_complete: false,

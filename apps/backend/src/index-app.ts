@@ -22,6 +22,7 @@ import { startIdleBoxSweep } from '@/mexerica/box-idle/sweep'
 import { calendlyHookRoutes, createCalendlyNoticeRoutes } from '@/mexerica/calendly/hook-routes'
 import { createChatSettingsRoutes } from '@/mexerica/chat-settings/routes'
 import { createChatSummaryRoutes } from '@/mexerica/chat-summary/routes'
+import { APPROVED_CARD } from '@/mexerica/instruction-versions/source'
 import { createChromeExtensionRoutes } from '@/mexerica/chrome-extension/routes'
 import { createXBotRoutes } from '@/mexerica/x-bot/routes'
 import { isInstanceAdmin, webAdminCheck } from '@/mexerica/x-bot/web-admin'
@@ -32,6 +33,7 @@ import { createComposioCatalogRoutes } from '@/mexerica/composio-catalog-routes'
 import { composioConnectionRoutes } from '@/mexerica/composio-connection-routes'
 import { officialMcpRoutes } from '@/mexerica/official-mcp/routes'
 import { googleCalendarRoutes } from '@/mexerica/google-calendar/routes'
+import { todoistRoutes } from '@/mexerica/todoist/routes'
 import { startComputerWaitSweep } from '@/mexerica/computer-wait/delivery'
 import { setupComputerWaitReceipts } from '@/routes/agent/chat-computer-wait-receipt'
 import { resolveVerifiedTeamId } from '@/routes/agent/team-scope'
@@ -49,6 +51,11 @@ import { createInitiativeRoutes } from '@/mexerica/bot-initiative/routes'
 import { startInitiativeSweeper, stopInitiativeSweeper } from '@/mexerica/bot-initiative/sweeper'
 import { startLoopSweeper, stopLoopSweeper } from '@/mexerica/loops/sweeper'
 import { startWorkflowSweeper, stopWorkflowSweeper } from '@/mexerica/workflows/sweeper'
+import { projectDataDeps } from '@/mexerica/projects/cleanup'
+import {
+  startProjectDeletionSweeper,
+  stopProjectDeletionSweeper,
+} from '@/mexerica/projects/deletion'
 import { ISSUER_PATH, RESOURCE_PATH } from '@/mexerica/external-mcp/contract'
 import { createExternalMcp } from '@/mexerica/external-mcp/routes'
 import { createMcpCallAuditRoutes } from '@/mexerica/mcp-call-audit/routes'
@@ -216,6 +223,7 @@ app.route('/composio-catalog', createComposioCatalogRoutes())
 app.route('/composio-connections', composioConnectionRoutes.callback)
 app.route('/official-mcp', officialMcpRoutes.callback)
 app.route('/mexerica/google-calendar', googleCalendarRoutes.callback)
+app.route('/mexerica/todoist', todoistRoutes.callback)
 app.route('/connection-policies', createConnectionPolicyRoutes())
 app.route('/mexerica-ai', createMexericaAiRoutes())
 app.route('/mexerica-chrome', createChromeExtensionRoutes())
@@ -257,7 +265,7 @@ app.route('/mexerica-vault', createVaultEntryRoutes())
 app.route(OPENAI_ASYNC_PATH, createOpenAIAsyncRoutes(requireAuth))
 app.route(
   '/mexerica-settings',
-  createChatSettingsRoutes(async (path, init) => await app.request(path, init)),
+  createChatSettingsRoutes(async (path, init) => await app.request(path, init, APPROVED_CARD)),
 )
 setVoiceApp({
   dispatch: async (path, init) => await app.request(path, init),
@@ -364,6 +372,7 @@ export async function startMexericaJobs(): Promise<void> {
   startLoopSweeper()
   startInitiativeSweeper()
   startWorkflowSweeper()
+  startProjectDeletionSweeper(projectDataDeps)
   startIdleCompactionSweeper(undefined, {
     loadPriorMessages: (intent) =>
       loadIdleCompactionPriorMessages(intent, persistedMessageToUiMessage),
@@ -385,6 +394,7 @@ export async function stopMexericaJobs(): Promise<void> {
   stopLoopSweeper()
   stopInitiativeSweeper()
   stopWorkflowSweeper()
+  stopProjectDeletionSweeper()
   stopIdleCompactionSweeper()
   stopIdleReplaySweep?.()
   stopIdleReplaySweep = undefined

@@ -14,11 +14,11 @@
     <string name="mexerica_voice_block_live_help">Połączenie z Bot: mówisz, a on natychmiast odbiera na głos.</string>
     <string name="mexerica_voice_block_live_unavailable">Rozmowa na żywo nie jest obecnie dostępna na tym serwerze.</string>
     <string name="mexerica_voice_block_transcription_title">Transkrypcja audio i wideo</string>
-    <string name="mexerica_voice_block_transcription_help">Twój Bots może zamieniać odbierane wiadomości audio i wideo na tekst.</string>
+    <string name="mexerica_voice_block_transcription_help">Twoje Boty mogą zamieniać odbierane wiadomości audio i wideo na tekst.</string>
     <string name="mexerica_voice_block_transcription_unavailable">Transkrypcja plików audio i wideo nie jest dostępna na tym serwerze.</string>
-    <string name="mexerica_voice_block_tools_title">Narzędzia audio dla Bots</string>
+    <string name="mexerica_voice_block_tools_title">Narzędzia audio dla Botów</string>
     <string name="mexerica_voice_tag_soon">Już wkrótce</string>
-    <string name="mexerica_voice_block_tools_help">Wkrótce Twój Bots będzie mógł tworzyć dźwięk, np. narrację i głosy, za pomocą usługi, którą połączysz.</string>
+    <string name="mexerica_voice_block_tools_help">Wkrótce Twoje Boty będą mogły tworzyć dźwięk, np. narrację i głosy, za pomocą usługi, którą połączysz.</string>
     <string name="mexerica_voice_block_tools_empty">Nie ma jeszcze nic do skonfigurowania. Nic tutaj nie jest używane ani rozliczane.</string>
     <string name="mexerica_voice_accounts_title">Połączone konta</string>
     <string name="mexerica_voice_accounts_help">Jeden klucz na dostawcę obsługuje wszystko, co robi ten dostawca. Jest przechowywany w postaci zaszyfrowanej i nigdy więcej nie jest pokazywany.</string>

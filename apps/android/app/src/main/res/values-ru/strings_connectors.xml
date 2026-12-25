@@ -1,20 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="connectors_browser_failed">Не удалось открыть браузер. Обновите Connectors перед новой попыткой.</string>
-    <string name="connectors_select_team">Выберите команду, чтобы увидеть Connectors.</string>
+    <string name="connectors_browser_failed">Не удалось открыть браузер. Обновите коннекторы перед новой попыткой.</string>
+    <string name="connectors_select_team">Выберите команду, чтобы увидеть коннекторы.</string>
     <string name="connectors_waiting_authorization">Ожидание авторизации %1$s.</string>
     <string name="connectors_browser_return_note">Возврат из браузера не подтверждает подключение.</string>
     <string name="connectors_cancel_authorization">Отменить авторизацию</string>
-    <string name="connectors_load_failed">Не удалось загрузить Connectors.</string>
+    <string name="connectors_load_failed">Не удалось загрузить коннекторы.</string>
     <string name="connectors_retry">Повторить попытку</string>
-    <string name="connectors_empty_title">Connectors пока нет</string>
+    <string name="connectors_empty_title">Коннекторов пока нет</string>
     <string name="connectors_empty_body_admin">Подключите облачный аккаунт или интеграцию, чтобы ИИ могла в ней работать.</string>
     <string name="connectors_empty_body_member">Администратор команды может подключать облачные аккаунты и интеграции.</string>
-    <string name="connectors_add">Добавить соединитель</string>
-    <string name="connectors_copy_id">Копировать ID Connector</string>
-    <string name="connectors_search">Поиск разъемов</string>
-    <string name="connectors_clear_search">Очистить поиск Connectors</string>
-    <string name="connectors_none_found">Connectors не найдены</string>
+    <string name="connectors_add">Добавить коннектор</string>
+    <string name="connectors_copy_id">Копировать ID коннектора</string>
+    <string name="connectors_search">Поиск коннекторов</string>
+    <string name="connectors_clear_search">Очистить поиск коннекторов</string>
+    <string name="connectors_none_found">Коннекторы не найдены</string>
     <string name="connectors_field_optional">%1$s (необязательно)</string>
     <string name="connectors_connecting">Подключение…</string>
     <string name="connectors_connect">Подключиться</string>

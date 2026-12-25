@@ -54,6 +54,8 @@ export const QUICK_PT_BR = {
   'Skyberga cannot draw over a protected app or its own panel.':
     'O Skyberga não pode desenhar sobre um app protegido nem sobre o próprio painel.',
   'Instant command not recognized locally.': 'Comando rápido não reconhecido localmente.',
+  'Skyberga did not repeat that. Say or type the whole command.':
+    'O Skyberga não repetiu isso. Diga ou escreva o comando inteiro.',
   'This instant command is not available on this device. Try asking Skyberga normally.':
     'Este comando rápido não está disponível neste dispositivo. Tente pedir normalmente ao Skyberga.',
   'Switch to Act mode to run this instant command.':
@@ -153,6 +155,8 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Skyberga cannot draw over a protected app or its own panel.':
       'Skyberga no puede dibujar sobre una app protegida ni sobre su propio panel.',
     'Instant command not recognized locally.': 'Comando rápido no reconocido localmente.',
+    'Skyberga did not repeat that. Say or type the whole command.':
+      'Skyberga no lo repitió. Di o escribe el comando completo.',
     'This instant command is not available on this device. Try asking Skyberga normally.':
       'Este comando rápido no está disponible en este dispositivo. Prueba a pedírselo normalmente a Skyberga.',
     'Switch to Act mode to run this instant command.':
@@ -247,6 +251,8 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Skyberga cannot draw over a protected app or its own panel.':
       'Skyberga ne peut pas dessiner sur une app protégée ni sur son propre panneau.',
     'Instant command not recognized locally.': 'Commande instantanée non reconnue localement.',
+    'Skyberga did not repeat that. Say or type the whole command.':
+      'Skyberga n’a pas répété cela. Dites ou écrivez la commande entière.',
     'This instant command is not available on this device. Try asking Skyberga normally.':
       'Cette commande instantanée n’est pas disponible sur cet appareil. Demandez normalement à Skyberga.',
     'Switch to Act mode to run this instant command.':
@@ -340,6 +346,8 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Skyberga cannot draw over a protected app or its own panel.':
       'Skyberga tidak dapat menggambar di atas aplikasi terlindungi atau panelnya sendiri.',
     'Instant command not recognized locally.': 'Perintah instan tidak dikenali secara lokal.',
+    'Skyberga did not repeat that. Say or type the whole command.':
+      'Skyberga tidak mengulanginya. Ucapkan atau ketik perintah lengkapnya.',
     'This instant command is not available on this device. Try asking Skyberga normally.':
       'Perintah instan ini tidak tersedia di perangkat ini. Coba minta Skyberga seperti biasa.',
     'Switch to Act mode to run this instant command.':
@@ -434,6 +442,8 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Skyberga cannot draw over a protected app or its own panel.':
       'Skyberga は保護対象アプリや自身のパネル上には描画できません。',
     'Instant command not recognized locally.': 'ローカル即時コマンドとして認識されませんでした。',
+    'Skyberga did not repeat that. Say or type the whole command.':
+      'Skyberga は繰り返しませんでした。コマンド全体を話すか入力してください。',
     'This instant command is not available on this device. Try asking Skyberga normally.':
       'この即時コマンドはこのデバイスでは利用できません。通常どおり Skyberga に依頼してください。',
     'Switch to Act mode to run this instant command.':
@@ -528,6 +538,8 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Skyberga cannot draw over a protected app or its own panel.':
       'Skyberga는 보호된 앱이나 자체 패널 위에는 그릴 수 없습니다.',
     'Instant command not recognized locally.': '로컬 즉시 명령으로 인식되지 않았습니다.',
+    'Skyberga did not repeat that. Say or type the whole command.':
+      'Skyberga가 반복하지 않았습니다. 명령 전체를 말하거나 입력하세요.',
     'This instant command is not available on this device. Try asking Skyberga normally.':
       '이 즉시 명령은 이 기기에서 사용할 수 없습니다. 평소처럼 Skyberga에게 요청하세요.',
     'Switch to Act mode to run this instant command.':
@@ -620,6 +632,8 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Skyberga cannot draw over a protected app or its own panel.':
       'Skyberga ไม่สามารถวาดทับแอปที่ปกป้องหรือแผงของตัวเองได้',
     'Instant command not recognized locally.': 'ไม่รู้จักคำสั่งทันทีนี้ในเครื่อง',
+    'Skyberga did not repeat that. Say or type the whole command.':
+      'Skyberga ไม่ได้ทำซ้ำ พูดหรือพิมพ์คำสั่งทั้งหมด',
     'This instant command is not available on this device. Try asking Skyberga normally.':
       'คำสั่งทันทีนี้ไม่พร้อมใช้งานบนอุปกรณ์นี้ ลองสั่ง Skyberga ตามปกติ',
     'Switch to Act mode to run this instant command.': 'สลับไปที่โหมดลงมือทำเพื่อใช้คำสั่งทันทีนี้',
@@ -711,6 +725,8 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Skyberga cannot draw over a protected app or its own panel.':
       'Skyberga 不能在受保护的应用或其自身面板上绘制。',
     'Instant command not recognized locally.': '本地未识别该即时指令。',
+    'Skyberga did not repeat that. Say or type the whole command.':
+      'Skyberga 没有重复该操作。请说出或输入完整的指令。',
     'This instant command is not available on this device. Try asking Skyberga normally.':
       '此设备暂不支持该即时指令。请像平时一样向 Skyberga 提问。',
     'Switch to Act mode to run this instant command.': '请切换到执行模式后再运行该即时指令。',
@@ -798,6 +814,8 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Skyberga cannot draw over a protected app or its own panel.':
       'Skyberga 不能在受保護的應用程式或其自身面板上繪製。',
     'Instant command not recognized locally.': '本機無法辨識該即時指令。',
+    'Skyberga did not repeat that. Say or type the whole command.':
+      'Skyberga 沒有重複該操作。請說出或輸入完整的指令。',
     'This instant command is not available on this device. Try asking Skyberga normally.':
       '此裝置尚未支援該即時指令，請像平常一樣向 Skyberga 提問。',
     'Switch to Act mode to run this instant command.': '請切換至執行模式後再執行該即時指令。',
@@ -886,6 +904,8 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Skyberga cannot draw over a protected app or its own panel.':
       'Skyberga no puede dibujar sobre una app protegida ni sobre su propio panel.',
     'Instant command not recognized locally.': 'Comando rápido no reconocido localmente.',
+    'Skyberga did not repeat that. Say or type the whole command.':
+      'Skyberga no lo repitió. Decí o escribí el comando completo.',
     'This instant command is not available on this device. Try asking Skyberga normally.':
       'Este comando rápido no está disponible en este dispositivo. Probá pedírselo normalmente a Skyberga.',
     'Switch to Act mode to run this instant command.':
@@ -980,6 +1000,8 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Skyberga cannot draw over a protected app or its own panel.':
       'O Skyberga não pode desenhar sobre uma app protegida nem sobre o seu próprio painel.',
     'Instant command not recognized locally.': 'Comando instantâneo não reconhecido localmente.',
+    'Skyberga did not repeat that. Say or type the whole command.':
+      'O Skyberga não repetiu isso. Diga ou escreva o comando completo.',
     'This instant command is not available on this device. Try asking Skyberga normally.':
       'Este comando instantâneo não está disponível neste dispositivo. Tente pedir normalmente ao Skyberga.',
     'Switch to Act mode to run this instant command.':
@@ -1073,6 +1095,8 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Skyberga cannot draw over a protected app or its own panel.':
       'Skyberga सुरक्षित ऐप या अपने खुद के पैनल पर नहीं बना सकता।',
     'Instant command not recognized locally.': 'तुरंत कमांड स्थानीय रूप से नहीं पहचाना गया।',
+    'Skyberga did not repeat that. Say or type the whole command.':
+      'Skyberga ने इसे दोहराया नहीं। पूरा कमांड बोलें या लिखें।',
     'This instant command is not available on this device. Try asking Skyberga normally.':
       'यह तुरंत कमांड इस डिवाइस पर उपलब्ध नहीं है। सामान्य रूप से Skyberga से पूछें।',
     'Switch to Act mode to run this instant command.':
@@ -1167,6 +1191,8 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Skyberga cannot draw over a protected app or its own panel.':
       'Skyberga non può disegnare sopra un’app protetta o sul proprio pannello.',
     'Instant command not recognized locally.': 'Comando istantaneo non riconosciuto localmente.',
+    'Skyberga did not repeat that. Say or type the whole command.':
+      'Skyberga non lo ha ripetuto. Di’ o scrivi il comando completo.',
     'This instant command is not available on this device. Try asking Skyberga normally.':
       'Questo comando istantaneo non è disponibile su questo dispositivo. Prova a chiederlo normalmente a Skyberga.',
     'Switch to Act mode to run this instant command.':
@@ -1260,6 +1286,8 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Skyberga cannot draw over a protected app or its own panel.':
       'Skyberga সুরক্ষিত অ্যাপ বা নিজের প্যানেলের উপর আঁকতে পারে না।',
     'Instant command not recognized locally.': 'তাৎক্ষণিক কমান্ড লোকালি চেনা যায়নি।',
+    'Skyberga did not repeat that. Say or type the whole command.':
+      'Skyberga এটি আবার করেনি। পুরো কমান্ডটি বলুন বা লিখুন।',
     'This instant command is not available on this device. Try asking Skyberga normally.':
       'এই তাৎক্ষণিক কমান্ডটি এই ডিভাইসে নেই। স্বাভাবিকভাবে Skyberga-কে বলুন।',
     'Switch to Act mode to run this instant command.':
@@ -1354,6 +1382,8 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Skyberga cannot draw over a protected app or its own panel.':
       'Skyberga не может рисовать поверх защищённого приложения или своей панели.',
     'Instant command not recognized locally.': 'Быстрая команда не распознана локально.',
+    'Skyberga did not repeat that. Say or type the whole command.':
+      'Skyberga не повторил это. Скажите или введите команду целиком.',
     'This instant command is not available on this device. Try asking Skyberga normally.':
       'Эта быстрая команда недоступна на этом устройстве. Попробуйте попросить Skyberga как обычно.',
     'Switch to Act mode to run this instant command.':
@@ -1447,6 +1477,8 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Skyberga cannot draw over a protected app or its own panel.':
       'Skyberga محفوظ ایپ یا اپنے پینل پر نہیں بنا سکتا۔',
     'Instant command not recognized locally.': 'فوری کمانڈ مقامی طور پر نہیں پہچانی گئی۔',
+    'Skyberga did not repeat that. Say or type the whole command.':
+      'Skyberga نے اسے نہیں دہرایا۔ پوری کمانڈ بولیں یا لکھیں۔',
     'This instant command is not available on this device. Try asking Skyberga normally.':
       'یہ فوری کمانڈ اس ڈیوائس پر دستیاب نہیں ہے۔ عام طریقے سے Skyberga سے کہیں۔',
     'Switch to Act mode to run this instant command.':
@@ -1539,6 +1571,8 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Skyberga cannot draw over a protected app or its own panel.':
       'Skyberga ndaikatúi ohai app oñangarekóva térã ipanel ári.',
     'Instant command not recognized locally.': 'Jerure pya’e ndojejuhúi ko’ápe.',
+    'Skyberga did not repeat that. Say or type the whole command.':
+      'Skyberga ndojapói jey upéva. Ere térã ehai pe jerure tuichakue.',
     'This instant command is not available on this device. Try asking Skyberga normally.':
       'Ko jerure pya’e ndaipóri ko tembiporúpe. Ejerure jepiguáicha Skyberga-pe.',
     'Switch to Act mode to run this instant command.':
@@ -1633,6 +1667,8 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Skyberga cannot draw over a protected app or its own panel.':
       'Skyberga kann nicht über geschützte Apps oder das eigene Panel zeichnen.',
     'Instant command not recognized locally.': 'Sofortbefehl lokal nicht erkannt.',
+    'Skyberga did not repeat that. Say or type the whole command.':
+      'Skyberga hat das nicht wiederholt. Sag oder schreib den ganzen Befehl.',
     'This instant command is not available on this device. Try asking Skyberga normally.':
       'Dieser Sofortbefehl ist auf diesem Gerät nicht verfügbar. Frag Skyberga einfach normal.',
     'Switch to Act mode to run this instant command.':
@@ -1727,6 +1763,8 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Skyberga cannot draw over a protected app or its own panel.':
       'Skyberga nie może rysować nad chronioną aplikacją ani własnym panelem.',
     'Instant command not recognized locally.': 'Szybkie polecenie nie zostało rozpoznane lokalnie.',
+    'Skyberga did not repeat that. Say or type the whole command.':
+      'Skyberga tego nie powtórzył. Powiedz lub wpisz całe polecenie.',
     'This instant command is not available on this device. Try asking Skyberga normally.':
       'To szybkie polecenie jest niedostępne na tym urządzeniu. Poproś Skyberga normalnie.',
     'Switch to Act mode to run this instant command.':
@@ -1820,6 +1858,8 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Skyberga cannot draw over a protected app or its own panel.':
       'Skyberga не може малювати поверх захищеного застосунку або власної панелі.',
     'Instant command not recognized locally.': 'Швидку команду не розпізнано локально.',
+    'Skyberga did not repeat that. Say or type the whole command.':
+      'Skyberga не повторив це. Скажіть або введіть команду повністю.',
     'This instant command is not available on this device. Try asking Skyberga normally.':
       'Ця швидка команда недоступна на цьому пристрої. Попросіть Skyberga звичайним способом.',
     'Switch to Act mode to run this instant command.':

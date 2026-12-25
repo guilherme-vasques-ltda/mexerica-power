@@ -131,6 +131,12 @@ export function useBotDraft(teamId: string, bot: string, title: string, savedIns
     }
   }
 
+  // A restore is already saved: a text typed and undone before it must not come back as an edit.
+  async function restored(text: string) {
+    await setChatInstructions(queryClient, teamId, bot, text)
+    saved('instructions')
+  }
+
   return {
     name,
     avatar,
@@ -142,6 +148,7 @@ export function useBotDraft(teamId: string, bot: string, title: string, savedIns
     dirty,
     saving,
     edit,
+    restored,
     discard: () => setEdits({}),
     save,
   }

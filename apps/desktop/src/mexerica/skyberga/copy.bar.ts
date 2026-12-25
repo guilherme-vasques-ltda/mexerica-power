@@ -20,11 +20,15 @@ export const BAR_PT_BR = {
   'I need you': 'Preciso de você',
   'Answer below.': 'Responda abaixo.',
   Paused: 'Pausado',
+  'Pausing…': 'Pausando…',
+  'I could not confirm that I stopped in Chrome. Check it there.':
+    'Não consegui confirmar que parei no Chrome. Confira lá.',
   'I stopped. Choose Continue when you want me back.':
     'Parei. Toque em Continuar quando quiser que eu volte.',
   'Leave the password field, then choose Continue.': 'Saia do campo de senha e toque em Continuar.',
   'I stopped to be safe. Continue comes back when I can go on.':
     'Parei por segurança. Continuar volta quando eu puder seguir.',
+  'Continue comes back when I can go on.': 'Continuar volta quando eu puder seguir.',
   'It did not work': 'Não deu certo',
   Finished: 'Concluído',
   Pause: 'Pausar',
@@ -38,6 +42,17 @@ export const BAR_PT_BR = {
   'Tell me what to do.': 'Diga o que fazer.',
   'Sending your microphone': 'Enviando o seu microfone',
   'Sending your screen': 'Enviando a sua tela',
+  'I asked and nobody answered, so that step was not done. Ask me again when you are here.':
+    'Pedi e ninguém respondeu, então esse passo não foi feito. Peça de novo quando estiver aqui.',
+  'The time to answer ran out. That step was not done. Choose Continue, then ask me again.':
+    'O tempo para responder acabou. Esse passo não foi feito. Toque em Continuar e peça de novo.',
+  'Live pauses at the cap. Allow {more} more for this session?':
+    'O Live pausa ao chegar no teto. Permitir mais {more} nesta sessão?',
+  'Allow {more} more': 'Permitir mais {more}',
+  'Or allow {more} more, for this session only.': 'Ou permita mais {more}, só nesta sessão.',
+  'Got it': 'Entendi',
+  'Nothing was done. Ask again.': 'Nada foi feito. Peça de novo.',
+  'Keep the cap': 'Manter o teto',
   Form: 'Formulário',
   Message: 'Mensagem',
   Note: 'Nota',
@@ -69,12 +84,16 @@ export const BAR_LOCALES: Record<Exclude<Locale, 'en'>, Record<BarKey, string>> 
     'I need you': 'Preciso de si',
     'Answer below.': 'Responda abaixo.',
     Paused: 'Em pausa',
+    'Pausing…': 'A pausar…',
+    'I could not confirm that I stopped in Chrome. Check it there.':
+      'Não consegui confirmar que parei no Chrome. Verifique lá.',
     'I stopped. Choose Continue when you want me back.':
       'Parei. Escolha Continuar quando quiser que eu volte.',
     'Leave the password field, then choose Continue.':
       'Saia do campo da palavra-passe e escolha Continuar.',
     'I stopped to be safe. Continue comes back when I can go on.':
       'Parei por segurança. Continuar volta quando eu puder prosseguir.',
+    'Continue comes back when I can go on.': 'Continuar volta quando eu puder prosseguir.',
     'It did not work': 'Não resultou',
     Finished: 'Concluído',
     Pause: 'Pausar',
@@ -88,6 +107,17 @@ export const BAR_LOCALES: Record<Exclude<Locale, 'en'>, Record<BarKey, string>> 
     'Tell me what to do.': 'Diga o que fazer.',
     'Sending your microphone': 'A enviar o seu microfone',
     'Sending your screen': 'A enviar o seu ecrã',
+    'I asked and nobody answered, so that step was not done. Ask me again when you are here.':
+      'Pedi e ninguém respondeu, por isso esse passo não foi feito. Peça de novo quando estiver aqui.',
+    'The time to answer ran out. That step was not done. Choose Continue, then ask me again.':
+      'O tempo para responder acabou. Esse passo não foi feito. Escolha Continuar e peça de novo.',
+    'Live pauses at the cap. Allow {more} more for this session?':
+      'O Live faz uma pausa ao chegar ao limite. Permitir mais {more} nesta sessão?',
+    'Allow {more} more': 'Permitir mais {more}',
+    'Or allow {more} more, for this session only.': 'Ou permita mais {more}, só nesta sessão.',
+    'Got it': 'Percebi',
+    'Nothing was done. Ask again.': 'Nada foi feito. Peça de novo.',
+    'Keep the cap': 'Manter o limite',
     Form: 'Formulário',
     Message: 'Mensagem',
     Note: 'Nota',
@@ -114,12 +144,16 @@ export const BAR_LOCALES: Record<Exclude<Locale, 'en'>, Record<BarKey, string>> 
     'I need you': 'Te necesito',
     'Answer below.': 'Responde abajo.',
     Paused: 'En pausa',
+    'Pausing…': 'Pausando…',
+    'I could not confirm that I stopped in Chrome. Check it there.':
+      'No he podido confirmar que me haya detenido en Chrome. Compruébalo allí.',
     'I stopped. Choose Continue when you want me back.':
       'Me he detenido. Elige Continuar cuando quieras que vuelva.',
     'Leave the password field, then choose Continue.':
       'Sal del campo de contraseña y elige Continuar.',
     'I stopped to be safe. Continue comes back when I can go on.':
       'Me he detenido por seguridad. Continuar volverá cuando pueda seguir.',
+    'Continue comes back when I can go on.': 'Continuar volverá cuando pueda seguir.',
     'It did not work': 'No ha funcionado',
     Finished: 'Terminado',
     Pause: 'Pausar',
@@ -133,6 +167,17 @@ export const BAR_LOCALES: Record<Exclude<Locale, 'en'>, Record<BarKey, string>> 
     'Tell me what to do.': 'Dime qué hacer.',
     'Sending your microphone': 'Enviando tu micrófono',
     'Sending your screen': 'Enviando tu pantalla',
+    'I asked and nobody answered, so that step was not done. Ask me again when you are here.':
+      'Pregunté y nadie respondió, así que ese paso no se hizo. Pídemelo otra vez cuando estés aquí.',
+    'The time to answer ran out. That step was not done. Choose Continue, then ask me again.':
+      'Se acabó el tiempo para responder. Ese paso no se hizo. Elige Continuar y pídemelo otra vez.',
+    'Live pauses at the cap. Allow {more} more for this session?':
+      'Live se pausa al llegar al límite. ¿Permitir {more} más en esta sesión?',
+    'Allow {more} more': 'Permitir {more} más',
+    'Or allow {more} more, for this session only.': 'O permite {more} más, solo en esta sesión.',
+    'Got it': 'Entendido',
+    'Nothing was done. Ask again.': 'No se hizo nada. Pídelo de nuevo.',
+    'Keep the cap': 'Mantener el límite',
     Form: 'Formulario',
     Message: 'Mensaje',
     Note: 'Nota',
@@ -159,12 +204,16 @@ export const BAR_LOCALES: Record<Exclude<Locale, 'en'>, Record<BarKey, string>> 
     'I need you': 'Te necesito',
     'Answer below.': 'Respondé abajo.',
     Paused: 'En pausa',
+    'Pausing…': 'Pausando…',
+    'I could not confirm that I stopped in Chrome. Check it there.':
+      'No pude confirmar que me haya detenido en Chrome. Revisalo ahí.',
     'I stopped. Choose Continue when you want me back.':
       'Me detuve. Elegí Continuar cuando quieras que vuelva.',
     'Leave the password field, then choose Continue.':
       'Salí del campo de contraseña y elegí Continuar.',
     'I stopped to be safe. Continue comes back when I can go on.':
       'Me detuve por seguridad. Continuar vuelve cuando pueda seguir.',
+    'Continue comes back when I can go on.': 'Continuar vuelve cuando pueda seguir.',
     'It did not work': 'No funcionó',
     Finished: 'Terminado',
     Pause: 'Pausar',
@@ -178,6 +227,17 @@ export const BAR_LOCALES: Record<Exclude<Locale, 'en'>, Record<BarKey, string>> 
     'Tell me what to do.': 'Decime qué hacer.',
     'Sending your microphone': 'Enviando tu micrófono',
     'Sending your screen': 'Enviando tu pantalla',
+    'I asked and nobody answered, so that step was not done. Ask me again when you are here.':
+      'Pregunté y nadie respondió, así que ese paso no se hizo. Pedímelo de nuevo cuando estés acá.',
+    'The time to answer ran out. That step was not done. Choose Continue, then ask me again.':
+      'Se acabó el tiempo para responder. Ese paso no se hizo. Elegí Continuar y pedímelo de nuevo.',
+    'Live pauses at the cap. Allow {more} more for this session?':
+      'Live se pausa al llegar al límite. ¿Permitir {more} más en esta sesión?',
+    'Allow {more} more': 'Permitir {more} más',
+    'Or allow {more} more, for this session only.': 'O permití {more} más, solo en esta sesión.',
+    'Got it': 'Entendido',
+    'Nothing was done. Ask again.': 'No se hizo nada. Pedilo de nuevo.',
+    'Keep the cap': 'Mantener el límite',
     Form: 'Formulario',
     Message: 'Mensaje',
     Note: 'Nota',
@@ -204,12 +264,16 @@ export const BAR_LOCALES: Record<Exclude<Locale, 'en'>, Record<BarKey, string>> 
     'I need you': 'J’ai besoin de vous',
     'Answer below.': 'Répondez ci-dessous.',
     Paused: 'En pause',
+    'Pausing…': 'Mise en pause…',
+    'I could not confirm that I stopped in Chrome. Check it there.':
+      'Je n’ai pas pu confirmer que je me suis arrêté dans Chrome. Vérifiez là-bas.',
     'I stopped. Choose Continue when you want me back.':
       'Je me suis arrêté. Choisissez Continuer pour que je reprenne.',
     'Leave the password field, then choose Continue.':
       'Quittez le champ du mot de passe, puis choisissez Continuer.',
     'I stopped to be safe. Continue comes back when I can go on.':
       'Je me suis arrêté par sécurité. Continuer reviendra dès que je pourrai reprendre.',
+    'Continue comes back when I can go on.': 'Continuer reviendra dès que je pourrai reprendre.',
     'It did not work': 'Cela n’a pas marché',
     Finished: 'Terminé',
     Pause: 'Pause',
@@ -223,6 +287,18 @@ export const BAR_LOCALES: Record<Exclude<Locale, 'en'>, Record<BarKey, string>> 
     'Tell me what to do.': 'Dites-moi quoi faire.',
     'Sending your microphone': 'Envoi de votre micro',
     'Sending your screen': 'Envoi de votre écran',
+    'I asked and nobody answered, so that step was not done. Ask me again when you are here.':
+      'J’ai demandé et personne n’a répondu : cette étape n’a pas été faite. Redemandez-moi quand vous serez là.',
+    'The time to answer ran out. That step was not done. Choose Continue, then ask me again.':
+      'Le temps de réponse est écoulé. Cette étape n’a pas été faite. Choisissez Continuer, puis redemandez-moi.',
+    'Live pauses at the cap. Allow {more} more for this session?':
+      'Live se met en pause au plafond. Autoriser {more} de plus pour cette session ?',
+    'Allow {more} more': 'Autoriser {more} de plus',
+    'Or allow {more} more, for this session only.':
+      'Ou autorisez {more} de plus, pour cette session seulement.',
+    'Got it': 'Compris',
+    'Nothing was done. Ask again.': 'Rien n’a été fait. Redemandez.',
+    'Keep the cap': 'Garder le plafond',
     Form: 'Formulaire',
     Message: 'Message',
     Note: 'Note',
@@ -249,12 +325,16 @@ export const BAR_LOCALES: Record<Exclude<Locale, 'en'>, Record<BarKey, string>> 
     'I need you': 'Ho bisogno di te',
     'Answer below.': 'Rispondi qui sotto.',
     Paused: 'In pausa',
+    'Pausing…': 'Metto in pausa…',
+    'I could not confirm that I stopped in Chrome. Check it there.':
+      'Non ho potuto confermare di essermi fermato in Chrome. Controlla lì.',
     'I stopped. Choose Continue when you want me back.':
       'Mi sono fermato. Scegli Continua quando vuoi che riprenda.',
     'Leave the password field, then choose Continue.':
       'Esci dal campo della password e scegli Continua.',
     'I stopped to be safe. Continue comes back when I can go on.':
       'Mi sono fermato per sicurezza. Continua tornerà quando potrò riprendere.',
+    'Continue comes back when I can go on.': 'Continua tornerà quando potrò riprendere.',
     'It did not work': 'Non ha funzionato',
     Finished: 'Finito',
     Pause: 'Pausa',
@@ -268,6 +348,18 @@ export const BAR_LOCALES: Record<Exclude<Locale, 'en'>, Record<BarKey, string>> 
     'Tell me what to do.': 'Dimmi cosa fare.',
     'Sending your microphone': 'Invio del microfono',
     'Sending your screen': 'Invio dello schermo',
+    'I asked and nobody answered, so that step was not done. Ask me again when you are here.':
+      'Ho chiesto e nessuno ha risposto, quindi quel passaggio non è stato fatto. Chiedimelo di nuovo quando ci sei.',
+    'The time to answer ran out. That step was not done. Choose Continue, then ask me again.':
+      'Il tempo per rispondere è scaduto. Quel passaggio non è stato fatto. Scegli Continua e chiedimelo di nuovo.',
+    'Live pauses at the cap. Allow {more} more for this session?':
+      'Live va in pausa al limite. Consentire altri {more} per questa sessione?',
+    'Allow {more} more': 'Consenti altri {more}',
+    'Or allow {more} more, for this session only.':
+      'Oppure consenti altri {more}, solo per questa sessione.',
+    'Got it': 'Ho capito',
+    'Nothing was done. Ask again.': 'Non è stato fatto nulla. Chiedi di nuovo.',
+    'Keep the cap': 'Mantieni il limite',
     Form: 'Modulo',
     Message: 'Messaggio',
     Note: 'Nota',
@@ -294,12 +386,17 @@ export const BAR_LOCALES: Record<Exclude<Locale, 'en'>, Record<BarKey, string>> 
     'I need you': 'Ich brauche dich',
     'Answer below.': 'Antworte unten.',
     Paused: 'Pausiert',
+    'Pausing…': 'Wird pausiert…',
+    'I could not confirm that I stopped in Chrome. Check it there.':
+      'Ich konnte nicht bestätigen, dass ich in Chrome angehalten habe. Bitte dort nachsehen.',
     'I stopped. Choose Continue when you want me back.':
       'Ich habe angehalten. Wähle Fortsetzen, wenn ich weitermachen soll.',
     'Leave the password field, then choose Continue.':
       'Verlasse das Passwortfeld und wähle dann Fortsetzen.',
     'I stopped to be safe. Continue comes back when I can go on.':
       'Ich habe zur Sicherheit angehalten. Fortsetzen geht wieder, sobald ich weitermachen kann.',
+    'Continue comes back when I can go on.':
+      'Fortsetzen geht wieder, sobald ich weitermachen kann.',
     'It did not work': 'Das hat nicht geklappt',
     Finished: 'Fertig',
     Pause: 'Pause',
@@ -313,6 +410,18 @@ export const BAR_LOCALES: Record<Exclude<Locale, 'en'>, Record<BarKey, string>> 
     'Tell me what to do.': 'Sag mir, was ich tun soll.',
     'Sending your microphone': 'Mikrofon wird gesendet',
     'Sending your screen': 'Bildschirm wird gesendet',
+    'I asked and nobody answered, so that step was not done. Ask me again when you are here.':
+      'Ich habe gefragt und niemand hat geantwortet. Dieser Schritt wurde nicht ausgeführt. Bitte mich erneut, wenn du da bist.',
+    'The time to answer ran out. That step was not done. Choose Continue, then ask me again.':
+      'Die Zeit zum Antworten ist abgelaufen. Dieser Schritt wurde nicht ausgeführt. Wähle Fortsetzen und bitte mich erneut.',
+    'Live pauses at the cap. Allow {more} more for this session?':
+      'Live pausiert am Limit. Für diese Sitzung {more} mehr erlauben?',
+    'Allow {more} more': '{more} mehr erlauben',
+    'Or allow {more} more, for this session only.':
+      'Oder erlaube {more} mehr, nur für diese Sitzung.',
+    'Got it': 'Verstanden',
+    'Nothing was done. Ask again.': 'Es wurde nichts ausgeführt. Bitte erneut darum.',
+    'Keep the cap': 'Limit beibehalten',
     Form: 'Formular',
     Message: 'Nachricht',
     Note: 'Notiz',
@@ -339,11 +448,15 @@ export const BAR_LOCALES: Record<Exclude<Locale, 'en'>, Record<BarKey, string>> 
     'I need you': 'Potrzebuję Cię',
     'Answer below.': 'Odpowiedz poniżej.',
     Paused: 'Wstrzymano',
+    'Pausing…': 'Wstrzymuję…',
+    'I could not confirm that I stopped in Chrome. Check it there.':
+      'Nie udało mi się potwierdzić zatrzymania w Chrome. Sprawdź tam.',
     'I stopped. Choose Continue when you want me back.':
       'Zatrzymałem się. Wybierz Kontynuuj, gdy mam wrócić.',
     'Leave the password field, then choose Continue.': 'Opuść pole hasła i wybierz Kontynuuj.',
     'I stopped to be safe. Continue comes back when I can go on.':
       'Zatrzymałem się dla bezpieczeństwa. Kontynuuj wróci, gdy będę mógł działać dalej.',
+    'Continue comes back when I can go on.': 'Kontynuuj wróci, gdy będę mógł działać dalej.',
     'It did not work': 'Nie udało się',
     Finished: 'Zakończono',
     Pause: 'Wstrzymaj',
@@ -357,6 +470,18 @@ export const BAR_LOCALES: Record<Exclude<Locale, 'en'>, Record<BarKey, string>> 
     'Tell me what to do.': 'Powiedz mi, co zrobić.',
     'Sending your microphone': 'Wysyłanie mikrofonu',
     'Sending your screen': 'Wysyłanie ekranu',
+    'I asked and nobody answered, so that step was not done. Ask me again when you are here.':
+      'Zapytałem i nikt nie odpowiedział, więc ten krok nie został wykonany. Poproś mnie ponownie, gdy tu będziesz.',
+    'The time to answer ran out. That step was not done. Choose Continue, then ask me again.':
+      'Czas na odpowiedź minął. Ten krok nie został wykonany. Wybierz Kontynuuj i poproś mnie ponownie.',
+    'Live pauses at the cap. Allow {more} more for this session?':
+      'Live wstrzyma się po osiągnięciu limitu. Zezwolić na dodatkowe {more} w tej sesji?',
+    'Allow {more} more': 'Zezwól na dodatkowe {more}',
+    'Or allow {more} more, for this session only.':
+      'Albo zezwól na dodatkowe {more}, tylko w tej sesji.',
+    'Got it': 'Rozumiem',
+    'Nothing was done. Ask again.': 'Nic nie zostało zrobione. Poproś ponownie.',
+    'Keep the cap': 'Zachowaj limit',
     Form: 'Formularz',
     Message: 'Wiadomość',
     Note: 'Notatka',
@@ -383,12 +508,17 @@ export const BAR_LOCALES: Record<Exclude<Locale, 'en'>, Record<BarKey, string>> 
     'I need you': 'Нужна ваша помощь',
     'Answer below.': 'Ответьте ниже.',
     Paused: 'На паузе',
+    'Pausing…': 'Ставлю на паузу…',
+    'I could not confirm that I stopped in Chrome. Check it there.':
+      'Не удалось подтвердить остановку в Chrome. Проверьте там.',
     'I stopped. Choose Continue when you want me back.':
       'Я остановился. Нажмите «Продолжить», когда мне вернуться.',
     'Leave the password field, then choose Continue.':
       'Выйдите из поля пароля и нажмите «Продолжить».',
     'I stopped to be safe. Continue comes back when I can go on.':
       'Я остановился ради безопасности. «Продолжить» снова появится, когда можно будет работать.',
+    'Continue comes back when I can go on.':
+      '«Продолжить» снова появится, когда можно будет работать.',
     'It did not work': 'Не получилось',
     Finished: 'Готово',
     Pause: 'Пауза',
@@ -402,6 +532,18 @@ export const BAR_LOCALES: Record<Exclude<Locale, 'en'>, Record<BarKey, string>> 
     'Tell me what to do.': 'Скажите, что сделать.',
     'Sending your microphone': 'Отправка микрофона',
     'Sending your screen': 'Отправка экрана',
+    'I asked and nobody answered, so that step was not done. Ask me again when you are here.':
+      'Я спросил, но никто не ответил, поэтому этот шаг не выполнен. Попросите меня снова, когда будете здесь.',
+    'The time to answer ran out. That step was not done. Choose Continue, then ask me again.':
+      'Время на ответ истекло. Этот шаг не выполнен. Нажмите «Продолжить» и попросите меня снова.',
+    'Live pauses at the cap. Allow {more} more for this session?':
+      'Live приостановится на лимите. Разрешить ещё {more} для этого сеанса?',
+    'Allow {more} more': 'Разрешить ещё {more}',
+    'Or allow {more} more, for this session only.':
+      'Или разрешите ещё {more}, только для этой сессии.',
+    'Got it': 'Понятно',
+    'Nothing was done. Ask again.': 'Ничего не сделано. Попросите ещё раз.',
+    'Keep the cap': 'Оставить лимит',
     Form: 'Форма',
     Message: 'Сообщение',
     Note: 'Заметка',
@@ -428,12 +570,17 @@ export const BAR_LOCALES: Record<Exclude<Locale, 'en'>, Record<BarKey, string>> 
     'I need you': 'Потрібна ваша допомога',
     'Answer below.': 'Дайте відповідь нижче.',
     Paused: 'На паузі',
+    'Pausing…': 'Призупиняю…',
+    'I could not confirm that I stopped in Chrome. Check it there.':
+      'Не вдалося підтвердити зупинку в Chrome. Перевірте там.',
     'I stopped. Choose Continue when you want me back.':
       'Я зупинився. Натисніть «Продовжити», коли мені повернутися.',
     'Leave the password field, then choose Continue.':
       'Вийдіть із поля пароля й натисніть «Продовжити».',
     'I stopped to be safe. Continue comes back when I can go on.':
       'Я зупинився заради безпеки. «Продовжити» повернеться, коли я зможу працювати далі.',
+    'Continue comes back when I can go on.':
+      '«Продовжити» повернеться, коли я зможу працювати далі.',
     'It did not work': 'Не вдалося',
     Finished: 'Готово',
     Pause: 'Пауза',
@@ -447,6 +594,17 @@ export const BAR_LOCALES: Record<Exclude<Locale, 'en'>, Record<BarKey, string>> 
     'Tell me what to do.': 'Скажіть, що зробити.',
     'Sending your microphone': 'Надсилання мікрофона',
     'Sending your screen': 'Надсилання екрана',
+    'I asked and nobody answered, so that step was not done. Ask me again when you are here.':
+      'Я запитав, але ніхто не відповів, тому цей крок не виконано. Попросіть мене знову, коли будете тут.',
+    'The time to answer ran out. That step was not done. Choose Continue, then ask me again.':
+      'Час на відповідь минув. Цей крок не виконано. Натисніть «Продовжити» і попросіть мене знову.',
+    'Live pauses at the cap. Allow {more} more for this session?':
+      'Live призупиниться на ліміті. Дозволити ще {more} для цього сеансу?',
+    'Allow {more} more': 'Дозволити ще {more}',
+    'Or allow {more} more, for this session only.': 'Або дозвольте ще {more}, лише для цієї сесії.',
+    'Got it': 'Зрозуміло',
+    'Nothing was done. Ask again.': 'Нічого не зроблено. Попросіть ще раз.',
+    'Keep the cap': 'Залишити ліміт',
     Form: 'Форма',
     Message: 'Повідомлення',
     Note: 'Нотатка',
@@ -473,10 +631,14 @@ export const BAR_LOCALES: Record<Exclude<Locale, 'en'>, Record<BarKey, string>> 
     'I need you': '需要你',
     'Answer below.': '请在下方回答。',
     Paused: '已暂停',
+    'Pausing…': '正在暂停…',
+    'I could not confirm that I stopped in Chrome. Check it there.':
+      '我无法确认已在 Chrome 中停止。请到那里查看。',
     'I stopped. Choose Continue when you want me back.': '我停下了。想让我继续时，请选择“继续”。',
     'Leave the password field, then choose Continue.': '请离开密码框，然后选择“继续”。',
     'I stopped to be safe. Continue comes back when I can go on.':
       '为安全起见我停下了。可以继续时，“继续”会恢复可用。',
+    'Continue comes back when I can go on.': '可以继续时，“继续”会恢复可用。',
     'It did not work': '没有成功',
     Finished: '已完成',
     Pause: '暂停',
@@ -489,6 +651,17 @@ export const BAR_LOCALES: Record<Exclude<Locale, 'en'>, Record<BarKey, string>> 
     'Tell me what to do.': '告诉我要做什么。',
     'Sending your microphone': '正在发送你的麦克风',
     'Sending your screen': '正在发送你的屏幕',
+    'I asked and nobody answered, so that step was not done. Ask me again when you are here.':
+      '我询问了，但没有人回应，所以那一步没有执行。你在的时候请再让我做一次。',
+    'The time to answer ran out. That step was not done. Choose Continue, then ask me again.':
+      '回应时间已过。那一步没有执行。请选择“继续”，然后再让我做一次。',
+    'Live pauses at the cap. Allow {more} more for this session?':
+      'Live 达到上限时会暂停。本次会话再允许 {more} 吗？',
+    'Allow {more} more': '再允许 {more}',
+    'Or allow {more} more, for this session only.': '也可以仅在本次会话中再允许 {more}。',
+    'Got it': '知道了',
+    'Nothing was done. Ask again.': '没有执行任何操作。请重新提出请求。',
+    'Keep the cap': '保持上限',
     Form: '表单',
     Message: '消息',
     Note: '笔记',
@@ -515,11 +688,15 @@ export const BAR_LOCALES: Record<Exclude<Locale, 'en'>, Record<BarKey, string>> 
     'I need you': '需要你',
     'Answer below.': '請在下方回答。',
     Paused: '已暫停',
+    'Pausing…': '正在暫停…',
+    'I could not confirm that I stopped in Chrome. Check it there.':
+      '我無法確認已在 Chrome 中停止。請到那裡查看。',
     'I stopped. Choose Continue when you want me back.':
       '我停下來了。想讓我繼續時，請選擇「繼續」。',
     'Leave the password field, then choose Continue.': '請離開密碼欄位，然後選擇「繼續」。',
     'I stopped to be safe. Continue comes back when I can go on.':
       '為了安全我停下來了。可以繼續時，「繼續」會恢復可用。',
+    'Continue comes back when I can go on.': '可以繼續時，「繼續」會恢復可用。',
     'It did not work': '沒有成功',
     Finished: '已完成',
     Pause: '暫停',
@@ -532,6 +709,17 @@ export const BAR_LOCALES: Record<Exclude<Locale, 'en'>, Record<BarKey, string>> 
     'Tell me what to do.': '告訴我要做什麼。',
     'Sending your microphone': '正在傳送你的麥克風',
     'Sending your screen': '正在傳送你的螢幕',
+    'I asked and nobody answered, so that step was not done. Ask me again when you are here.':
+      '我詢問了，但沒有人回應，所以那一步沒有執行。你在的時候請再讓我做一次。',
+    'The time to answer ran out. That step was not done. Choose Continue, then ask me again.':
+      '回應時間已過。那一步沒有執行。請選擇「繼續」，然後再讓我做一次。',
+    'Live pauses at the cap. Allow {more} more for this session?':
+      'Live 達到上限時會暫停。這次工作階段再允許 {more} 嗎？',
+    'Allow {more} more': '再允許 {more}',
+    'Or allow {more} more, for this session only.': '也可以只在這次工作階段再允許 {more}。',
+    'Got it': '知道了',
+    'Nothing was done. Ask again.': '沒有執行任何操作。請重新提出要求。',
+    'Keep the cap': '保持上限',
     Form: '表單',
     Message: '訊息',
     Note: '筆記',
@@ -558,12 +746,16 @@ export const BAR_LOCALES: Record<Exclude<Locale, 'en'>, Record<BarKey, string>> 
     'I need you': 'あなたの操作が必要です',
     'Answer below.': '下で答えてください。',
     Paused: '一時停止中',
+    'Pausing…': '一時停止しています…',
+    'I could not confirm that I stopped in Chrome. Check it there.':
+      'Chrome で停止できたか確認できませんでした。Chrome を確認してください。',
     'I stopped. Choose Continue when you want me back.':
       '止まりました。再開するときは「続ける」を選んでください。',
     'Leave the password field, then choose Continue.':
       'パスワード欄から出て、「続ける」を選んでください。',
     'I stopped to be safe. Continue comes back when I can go on.':
       '安全のため止まりました。再開できるようになると「続ける」が使えます。',
+    'Continue comes back when I can go on.': '再開できるようになると「続ける」が使えます。',
     'It did not work': 'うまくいきませんでした',
     Finished: '完了',
     Pause: '一時停止',
@@ -577,6 +769,18 @@ export const BAR_LOCALES: Record<Exclude<Locale, 'en'>, Record<BarKey, string>> 
     'Tell me what to do.': 'してほしいことを教えてください。',
     'Sending your microphone': 'マイクを送信中',
     'Sending your screen': '画面を送信中',
+    'I asked and nobody answered, so that step was not done. Ask me again when you are here.':
+      '確認をお願いしましたが返事がなかったため、その操作は行っていません。戻ったらもう一度頼んでください。',
+    'The time to answer ran out. That step was not done. Choose Continue, then ask me again.':
+      '返事の時間が切れました。その操作は行っていません。「続ける」を選んでから、もう一度頼んでください。',
+    'Live pauses at the cap. Allow {more} more for this session?':
+      'Live は上限に達すると一時停止します。このセッションであと {more} 許可しますか？',
+    'Allow {more} more': 'あと {more} 許可',
+    'Or allow {more} more, for this session only.':
+      'または、このセッションに限り、あと {more} 許可できます。',
+    'Got it': 'わかりました',
+    'Nothing was done. Ask again.': '何も実行していません。もう一度頼んでください。',
+    'Keep the cap': '上限を変えない',
     Form: 'フォーム',
     Message: 'メッセージ',
     Note: 'メモ',
@@ -603,12 +807,16 @@ export const BAR_LOCALES: Record<Exclude<Locale, 'en'>, Record<BarKey, string>> 
     'I need you': '도움이 필요해요',
     'Answer below.': '아래에서 답해 주세요.',
     Paused: '일시 정지됨',
+    'Pausing…': '일시 정지하는 중…',
+    'I could not confirm that I stopped in Chrome. Check it there.':
+      'Chrome에서 멈췄는지 확인하지 못했습니다. Chrome에서 확인해 주세요.',
     'I stopped. Choose Continue when you want me back.':
       '멈췄어요. 다시 시작하려면 계속을 선택하세요.',
     'Leave the password field, then choose Continue.':
       '비밀번호 입력란에서 나온 뒤 계속을 선택하세요.',
     'I stopped to be safe. Continue comes back when I can go on.':
       '안전을 위해 멈췄어요. 이어서 할 수 있게 되면 계속을 다시 쓸 수 있어요.',
+    'Continue comes back when I can go on.': '이어서 할 수 있게 되면 계속을 다시 쓸 수 있어요.',
     'It did not work': '잘되지 않았어요',
     Finished: '완료',
     Pause: '일시 정지',
@@ -622,6 +830,17 @@ export const BAR_LOCALES: Record<Exclude<Locale, 'en'>, Record<BarKey, string>> 
     'Tell me what to do.': '무엇을 할지 알려 주세요.',
     'Sending your microphone': '마이크를 보내는 중',
     'Sending your screen': '화면을 보내는 중',
+    'I asked and nobody answered, so that step was not done. Ask me again when you are here.':
+      '요청했지만 응답이 없어서 그 단계는 실행하지 않았어요. 자리에 돌아오면 다시 요청해 주세요.',
+    'The time to answer ran out. That step was not done. Choose Continue, then ask me again.':
+      '응답 시간이 지났어요. 그 단계는 실행하지 않았어요. 계속을 선택한 다음 다시 요청해 주세요.',
+    'Live pauses at the cap. Allow {more} more for this session?':
+      '한도에 도달하면 Live가 일시 중지돼요. 이 세션에서 {more} 더 허용할까요?',
+    'Allow {more} more': '{more} 더 허용',
+    'Or allow {more} more, for this session only.': '또는 이 세션에서만 {more} 더 허용하세요.',
+    'Got it': '확인',
+    'Nothing was done. Ask again.': '아무것도 실행하지 않았어요. 다시 요청해 주세요.',
+    'Keep the cap': '한도 유지',
     Form: '양식',
     Message: '메시지',
     Note: '메모',
@@ -648,11 +867,15 @@ export const BAR_LOCALES: Record<Exclude<Locale, 'en'>, Record<BarKey, string>> 
     'I need you': 'ต้องการคุณ',
     'Answer below.': 'ตอบด้านล่าง',
     Paused: 'หยุดชั่วคราว',
+    'Pausing…': 'กำลังหยุดชั่วคราว…',
+    'I could not confirm that I stopped in Chrome. Check it there.':
+      'ยืนยันไม่ได้ว่าหยุดใน Chrome แล้ว โปรดตรวจสอบที่นั่น',
     'I stopped. Choose Continue when you want me back.':
       'ฉันหยุดแล้ว เลือกทำต่อเมื่ออยากให้ฉันกลับมา',
     'Leave the password field, then choose Continue.': 'ออกจากช่องรหัสผ่าน แล้วเลือกทำต่อ',
     'I stopped to be safe. Continue comes back when I can go on.':
       'ฉันหยุดเพื่อความปลอดภัย ปุ่มทำต่อจะกลับมาเมื่อไปต่อได้',
+    'Continue comes back when I can go on.': 'ปุ่มทำต่อจะกลับมาเมื่อไปต่อได้',
     'It did not work': 'ไม่สำเร็จ',
     Finished: 'เสร็จแล้ว',
     Pause: 'หยุดชั่วคราว',
@@ -666,6 +889,17 @@ export const BAR_LOCALES: Record<Exclude<Locale, 'en'>, Record<BarKey, string>> 
     'Tell me what to do.': 'บอกฉันว่าให้ทำอะไร',
     'Sending your microphone': 'กำลังส่งไมโครโฟนของคุณ',
     'Sending your screen': 'กำลังส่งหน้าจอของคุณ',
+    'I asked and nobody answered, so that step was not done. Ask me again when you are here.':
+      'ฉันขอแล้วแต่ไม่มีใครตอบ ขั้นตอนนั้นจึงยังไม่ได้ทำ ขอฉันอีกครั้งเมื่อคุณอยู่ตรงนี้',
+    'The time to answer ran out. That step was not done. Choose Continue, then ask me again.':
+      'หมดเวลาตอบแล้ว ขั้นตอนนั้นยังไม่ได้ทำ เลือกทำต่อ แล้วขอฉันอีกครั้ง',
+    'Live pauses at the cap. Allow {more} more for this session?':
+      'Live จะหยุดชั่วคราวเมื่อถึงเพดาน อนุญาตเพิ่มอีก {more} สำหรับเซสชันนี้ไหม',
+    'Allow {more} more': 'อนุญาตเพิ่มอีก {more}',
+    'Or allow {more} more, for this session only.': 'หรืออนุญาตเพิ่มอีก {more} เฉพาะเซสชันนี้',
+    'Got it': 'เข้าใจแล้ว',
+    'Nothing was done. Ask again.': 'ยังไม่ได้ทำอะไร โปรดขออีกครั้ง',
+    'Keep the cap': 'คงเพดานไว้',
     Form: 'แบบฟอร์ม',
     Message: 'ข้อความ',
     Note: 'โน้ต',
@@ -692,12 +926,16 @@ export const BAR_LOCALES: Record<Exclude<Locale, 'en'>, Record<BarKey, string>> 
     'I need you': 'Saya butuh Anda',
     'Answer below.': 'Jawab di bawah.',
     Paused: 'Dijeda',
+    'Pausing…': 'Menjeda…',
+    'I could not confirm that I stopped in Chrome. Check it there.':
+      'Saya tidak dapat memastikan sudah berhenti di Chrome. Periksa di sana.',
     'I stopped. Choose Continue when you want me back.':
       'Saya berhenti. Pilih Lanjutkan jika ingin saya kembali.',
     'Leave the password field, then choose Continue.':
       'Keluar dari kolom kata sandi, lalu pilih Lanjutkan.',
     'I stopped to be safe. Continue comes back when I can go on.':
       'Saya berhenti demi keamanan. Lanjutkan akan aktif lagi saat saya bisa meneruskan.',
+    'Continue comes back when I can go on.': 'Lanjutkan akan aktif lagi saat saya bisa meneruskan.',
     'It did not work': 'Tidak berhasil',
     Finished: 'Selesai',
     Pause: 'Jeda',
@@ -711,6 +949,18 @@ export const BAR_LOCALES: Record<Exclude<Locale, 'en'>, Record<BarKey, string>> 
     'Tell me what to do.': 'Beri tahu saya apa yang harus dilakukan.',
     'Sending your microphone': 'Mengirim mikrofon Anda',
     'Sending your screen': 'Mengirim layar Anda',
+    'I asked and nobody answered, so that step was not done. Ask me again when you are here.':
+      'Saya sudah meminta tetapi tidak ada yang menjawab, jadi langkah itu tidak dilakukan. Minta saya lagi saat Anda sudah di sini.',
+    'The time to answer ran out. That step was not done. Choose Continue, then ask me again.':
+      'Waktu untuk menjawab habis. Langkah itu tidak dilakukan. Pilih Lanjutkan, lalu minta saya lagi.',
+    'Live pauses at the cap. Allow {more} more for this session?':
+      'Live dijeda saat mencapai batas. Izinkan {more} lagi untuk sesi ini?',
+    'Allow {more} more': 'Izinkan {more} lagi',
+    'Or allow {more} more, for this session only.':
+      'Atau izinkan {more} lagi, hanya untuk sesi ini.',
+    'Got it': 'Mengerti',
+    'Nothing was done. Ask again.': 'Tidak ada yang dilakukan. Minta lagi.',
+    'Keep the cap': 'Pertahankan batas',
     Form: 'Formulir',
     Message: 'Pesan',
     Note: 'Catatan',
@@ -737,12 +987,16 @@ export const BAR_LOCALES: Record<Exclude<Locale, 'en'>, Record<BarKey, string>> 
     'I need you': 'आपकी ज़रूरत है',
     'Answer below.': 'नीचे जवाब दें।',
     Paused: 'रुका हुआ',
+    'Pausing…': 'रोका जा रहा है…',
+    'I could not confirm that I stopped in Chrome. Check it there.':
+      'मैं पक्का नहीं कर सका कि Chrome में काम रुक गया है। वहाँ जाँच लें।',
     'I stopped. Choose Continue when you want me back.':
       'मैं रुक गया हूँ। मुझे वापस लाने के लिए जारी रखें चुनें।',
     'Leave the password field, then choose Continue.':
       'पासवर्ड वाली जगह से बाहर आएँ, फिर जारी रखें चुनें।',
     'I stopped to be safe. Continue comes back when I can go on.':
       'मैं सुरक्षा के लिए रुक गया। आगे बढ़ना संभव होने पर जारी रखें फिर चालू होगा।',
+    'Continue comes back when I can go on.': 'आगे बढ़ना संभव होने पर जारी रखें फिर चालू होगा।',
     'It did not work': 'काम नहीं हुआ',
     Finished: 'पूरा हुआ',
     Pause: 'रोकें',
@@ -756,6 +1010,18 @@ export const BAR_LOCALES: Record<Exclude<Locale, 'en'>, Record<BarKey, string>> 
     'Tell me what to do.': 'बताएँ कि क्या करना है।',
     'Sending your microphone': 'आपका माइक्रोफ़ोन भेजा जा रहा है',
     'Sending your screen': 'आपकी स्क्रीन भेजी जा रही है',
+    'I asked and nobody answered, so that step was not done. Ask me again when you are here.':
+      'मैंने पूछा और किसी ने जवाब नहीं दिया, इसलिए वह चरण नहीं किया गया। जब आप यहाँ हों, तो मुझसे फिर कहें।',
+    'The time to answer ran out. That step was not done. Choose Continue, then ask me again.':
+      'जवाब देने का समय खत्म हो गया। वह चरण नहीं किया गया। जारी रखें चुनें, फिर मुझसे दोबारा कहें।',
+    'Live pauses at the cap. Allow {more} more for this session?':
+      'सीमा पर पहुँचने पर Live रुक जाता है। इस सत्र के लिए {more} और की अनुमति दें?',
+    'Allow {more} more': '{more} और की अनुमति दें',
+    'Or allow {more} more, for this session only.':
+      'या सिर्फ़ इस सत्र के लिए {more} और की अनुमति दें।',
+    'Got it': 'समझ गया',
+    'Nothing was done. Ask again.': 'कुछ नहीं किया गया। फिर से कहें।',
+    'Keep the cap': 'सीमा बनाए रखें',
     Form: 'फ़ॉर्म',
     Message: 'संदेश',
     Note: 'नोट',
@@ -782,12 +1048,16 @@ export const BAR_LOCALES: Record<Exclude<Locale, 'en'>, Record<BarKey, string>> 
     'I need you': 'আপনাকে দরকার',
     'Answer below.': 'নিচে উত্তর দিন।',
     Paused: 'বিরতিতে',
+    'Pausing…': 'বিরতি দেওয়া হচ্ছে…',
+    'I could not confirm that I stopped in Chrome. Check it there.':
+      'Chrome-এ থেমেছি কি না নিশ্চিত করতে পারিনি। সেখানে দেখে নিন।',
     'I stopped. Choose Continue when you want me back.':
       'আমি থেমেছি। আমাকে ফেরাতে চাইলে চালিয়ে যান বেছে নিন।',
     'Leave the password field, then choose Continue.':
       'পাসওয়ার্ডের ঘর থেকে বেরিয়ে চালিয়ে যান বেছে নিন।',
     'I stopped to be safe. Continue comes back when I can go on.':
       'নিরাপত্তার জন্য থেমেছি। এগোনো সম্ভব হলে চালিয়ে যান আবার চালু হবে।',
+    'Continue comes back when I can go on.': 'এগোনো সম্ভব হলে চালিয়ে যান আবার চালু হবে।',
     'It did not work': 'কাজ হয়নি',
     Finished: 'শেষ হয়েছে',
     Pause: 'বিরতি',
@@ -801,6 +1071,18 @@ export const BAR_LOCALES: Record<Exclude<Locale, 'en'>, Record<BarKey, string>> 
     'Tell me what to do.': 'কী করতে হবে বলুন।',
     'Sending your microphone': 'আপনার মাইক্রোফোন পাঠানো হচ্ছে',
     'Sending your screen': 'আপনার স্ক্রিন পাঠানো হচ্ছে',
+    'I asked and nobody answered, so that step was not done. Ask me again when you are here.':
+      'আমি জিজ্ঞেস করেছি কিন্তু কেউ উত্তর দেয়নি, তাই ওই ধাপটি করা হয়নি। আপনি এখানে থাকলে আমাকে আবার বলুন।',
+    'The time to answer ran out. That step was not done. Choose Continue, then ask me again.':
+      'উত্তর দেওয়ার সময় শেষ। ওই ধাপটি করা হয়নি। চালিয়ে যান বেছে নিন, তারপর আমাকে আবার বলুন।',
+    'Live pauses at the cap. Allow {more} more for this session?':
+      'সীমায় পৌঁছালে Live থেমে যায়। এই সেশনের জন্য আরও {more} অনুমতি দেবেন?',
+    'Allow {more} more': 'আরও {more} অনুমতি দিন',
+    'Or allow {more} more, for this session only.':
+      'অথবা শুধু এই সেশনের জন্য আরও {more} অনুমতি দিন।',
+    'Got it': 'বুঝেছি',
+    'Nothing was done. Ask again.': 'কিছুই করা হয়নি। আবার বলুন।',
+    'Keep the cap': 'সীমা একই রাখুন',
     Form: 'ফর্ম',
     Message: 'বার্তা',
     Note: 'নোট',
@@ -827,12 +1109,16 @@ export const BAR_LOCALES: Record<Exclude<Locale, 'en'>, Record<BarKey, string>> 
     'I need you': 'آپ کی ضرورت ہے',
     'Answer below.': 'نیچے جواب دیں۔',
     Paused: 'وقفے پر',
+    'Pausing…': 'وقفہ ہو رہا ہے…',
+    'I could not confirm that I stopped in Chrome. Check it there.':
+      'میں تصدیق نہیں کر سکا کہ Chrome میں کام رک گیا ہے۔ وہاں دیکھ لیں۔',
     'I stopped. Choose Continue when you want me back.':
       'میں رک گیا ہوں۔ مجھے واپس لانے کے لیے جاری رکھیں چنیں۔',
     'Leave the password field, then choose Continue.':
       'پاس ورڈ کے خانے سے باہر آئیں، پھر جاری رکھیں چنیں۔',
     'I stopped to be safe. Continue comes back when I can go on.':
       'میں حفاظت کے لیے رک گیا۔ آگے بڑھنا ممکن ہوا تو جاری رکھیں دوبارہ فعال ہوگا۔',
+    'Continue comes back when I can go on.': 'آگے بڑھنا ممکن ہوا تو جاری رکھیں دوبارہ فعال ہوگا۔',
     'It did not work': 'کام نہیں ہوا',
     Finished: 'مکمل',
     Pause: 'وقفہ',
@@ -846,6 +1132,18 @@ export const BAR_LOCALES: Record<Exclude<Locale, 'en'>, Record<BarKey, string>> 
     'Tell me what to do.': 'بتائیں کیا کرنا ہے۔',
     'Sending your microphone': 'آپ کا مائیکروفون بھیجا جا رہا ہے',
     'Sending your screen': 'آپ کی اسکرین بھیجی جا رہی ہے',
+    'I asked and nobody answered, so that step was not done. Ask me again when you are here.':
+      'میں نے پوچھا اور کسی نے جواب نہیں دیا، اس لیے وہ مرحلہ نہیں ہوا۔ جب آپ یہاں ہوں تو مجھ سے دوبارہ کہیں۔',
+    'The time to answer ran out. That step was not done. Choose Continue, then ask me again.':
+      'جواب دینے کا وقت ختم ہو گیا۔ وہ مرحلہ نہیں ہوا۔ جاری رکھیں چنیں، پھر مجھ سے دوبارہ کہیں۔',
+    'Live pauses at the cap. Allow {more} more for this session?':
+      'حد پر پہنچنے پر Live رک جاتا ہے۔ اس سیشن کے لیے مزید {more} کی اجازت دیں؟',
+    'Allow {more} more': 'مزید {more} کی اجازت دیں',
+    'Or allow {more} more, for this session only.':
+      'یا صرف اس سیشن کے لیے مزید {more} کی اجازت دیں۔',
+    'Got it': 'ٹھیک ہے',
+    'Nothing was done. Ask again.': 'کچھ نہیں کیا گیا۔ دوبارہ کہیں۔',
+    'Keep the cap': 'حد برقرار رکھیں',
     Form: 'فارم',
     Message: 'پیغام',
     Note: 'نوٹ',
@@ -872,12 +1170,16 @@ export const BAR_LOCALES: Record<Exclude<Locale, 'en'>, Record<BarKey, string>> 
     'I need you': 'Aikotevẽ nderehe',
     'Answer below.': 'Embohovái iguýpe.',
     Paused: 'Opytu’u',
+    'Pausing…': 'Opytu’u hína…',
+    'I could not confirm that I stopped in Chrome. Check it there.':
+      'Ndaikatúi amoañete apytaha Chrome-pe. Ehecha upépe.',
     'I stopped. Choose Continue when you want me back.':
       'Apyta. Eiporavo Eku’ejey reipotárõ ajevy.',
     'Leave the password field, then choose Continue.':
       'Esẽ pe ñe’ẽñemi rendágui ha eiporavo Eku’ejey.',
     'I stopped to be safe. Continue comes back when I can go on.':
       'Apyta tekorosãrã. Eku’ejey ojevýta ikatu vove aku’e.',
+    'Continue comes back when I can go on.': 'Eku’ejey ojevýta ikatu vove aku’e.',
     'It did not work': 'Ndoikói',
     Finished: 'Opáma',
     Pause: 'Mombyta sapy’a',
@@ -891,6 +1193,18 @@ export const BAR_LOCALES: Record<Exclude<Locale, 'en'>, Record<BarKey, string>> 
     'Tell me what to do.': 'Ere chéve mba’épa ajapóta.',
     'Sending your microphone': 'Oñemondo ne mikrofóno',
     'Sending your screen': 'Oñemondo ne pantálla',
+    'I asked and nobody answered, so that step was not done. Ask me again when you are here.':
+      'Aporandu ha avave nombohovái, upévare upe mba’e ndojejapói. Ejerure jey chéve reime vove ko’ápe.',
+    'The time to answer ran out. That step was not done. Choose Continue, then ask me again.':
+      'Opa ára embohovái hag̃ua. Upe mba’e ndojejapói. Eiporavo Eku’ejey ha ejerure jey chéve.',
+    'Live pauses at the cap. Allow {more} more for this session?':
+      'Live opyta og̃uahẽvo límitepe. ¿Remoneĩpa {more} hetave ko sesión-pe g̃uarã?',
+    'Allow {more} more': 'Emoneĩ {more} hetave',
+    'Or allow {more} more, for this session only.':
+      'Térã emoneĩ {more} hetave, ko ñemongetápe añoite.',
+    'Got it': 'Aikũmby',
+    'Nothing was done. Ask again.': 'Ndojejapói mba’eve. Ejerure jey.',
+    'Keep the cap': 'Eheja límite péicha',
     Form: 'Kuatiarogue',
     Message: 'Ñe’ẽmondo',
     Note: 'Ñehaipy',

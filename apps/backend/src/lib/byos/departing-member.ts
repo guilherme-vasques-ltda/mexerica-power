@@ -8,6 +8,7 @@ import { revokeComposioOnDeparture } from '@/mexerica/composio-departures'
 import { revokeOfficialMcpOnDeparture } from '@/mexerica/official-mcp/departures'
 import { revokeGoogleCalendarOnDeparture } from '@/mexerica/google-calendar/departures'
 import { removeCalendlyOnDeparture } from '@/mexerica/calendly/departures'
+import { removeTodoistOnDeparture } from '@/mexerica/todoist/departures'
 import { removeLinearOnDeparture } from '@/mexerica/linear/departures'
 import { removeMailOnDeparture } from '@/mexerica/mail/departures'
 import { teamByosBindings } from '@/models'
@@ -25,6 +26,7 @@ export async function revokeDepartedMember(teamId: string, userId: string, by: D
   await revokeOfficialMcpOnDeparture(teamId, userId)
   await revokeGoogleCalendarOnDeparture(teamId, userId)
   await removeCalendlyOnDeparture(teamId, userId)
+  await removeTodoistOnDeparture(teamId, userId)
   await removeLinearOnDeparture(teamId, userId)
   await removeMailOnDeparture(teamId, userId)
 }
