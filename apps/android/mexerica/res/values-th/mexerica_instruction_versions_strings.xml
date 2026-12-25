@@ -21,4 +21,8 @@
     <string name="mexerica_instruction_versions_load_failed">โหลดประวัติไม่ได้</string>
     <string name="mexerica_instruction_versions_restore_failed">กู้คืนเวอร์ชันนี้ไม่ได้</string>
     <string name="mexerica_instruction_versions_import">นำเข้า</string>
+    <string name="mexerica_instruction_versions_delete">ลบเวอร์ชัน</string>
+    <string name="mexerica_instruction_versions_delete_title">ลบเวอร์ชัน %1$d หรือไม่</string>
+    <string name="mexerica_instruction_versions_delete_failed">ลบเวอร์ชันนี้ไม่ได้</string>
+    <string name="mexerica_instruction_versions_delete_confirm">ข้อความของเวอร์ชันนี้จะถูกลบอย่างถาวร คำสั่งปัจจุบันยังคงเหมือนเดิม หากเวอร์ชันอื่นมีข้อความเดียวกัน ให้ลบเวอร์ชันนั้นด้วย</string>
 </resources>

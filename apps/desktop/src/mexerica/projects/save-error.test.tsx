@@ -1,0 +1,46 @@
+// What a failed project save says, through the real toast and the messages the main process sends.
+import assert from 'node:assert/strict'
+
+import { beforeEach, test } from 'bun:test'
+
+import { buildAtlasError } from '../../../electron/atlas/error.ts'
+
+import { ProjectError } from './client'
+import { projectSaveFailed } from './save-error'
+
+const { toastManager } = await import('../../components/ui/toast')
+const shown: string[] = []
+
+toastManager.add = (options) => {
+  shown.push([options.title, options.description].filter(Boolean).join(' / '))
+
+  return ''
+}
+beforeEach(() => {
+  shown.length = 0
+})
+
+/** A refusal as the main process hands it over: the server's code and words inside the message. */
+const refusal = (status: number, code: string, words: string) =>
+  new ProjectError(buildAtlasError(words, code).message, status, code)
+
+test('a save nobody answered says so, once', () => {
+  projectSaveFailed(new ProjectError('Projects unavailable', 0))
+  assert.deepEqual(shown, ['Could not save the project / Try again in a moment.'])
+})
+
+test('a refusal keeps the reason the server gave, alone', () => {
+  projectSaveFailed(refusal(400, 'project_member_unknown', 'Everyone listed must be in the team'))
+  projectSaveFailed(refusal(404, 'project_not_found', 'Project not found'))
+  assert.deepEqual(shown, [
+    'Could not save the project / Everyone listed must be in the team',
+    'Could not save the project / Project not found',
+  ])
+})
+
+test('a project changed elsewhere still says to open it again, once', () => {
+  projectSaveFailed(refusal(409, 'project_changed', 'The project changed elsewhere'))
+  assert.deepEqual(shown, [
+    'Someone else changed this project. Open it again to see the changes before saving.',
+  ])
+})

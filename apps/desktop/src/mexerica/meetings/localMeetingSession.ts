@@ -8,7 +8,6 @@ import { t } from '../../i18n'
 import { activeTeam } from '../../lib/analytics'
 
 import {
-  bindUnloadGuard,
   buildMeetingRecovery,
   copyMeetingBody,
   IDLE_LOCAL_MEETING_UI,
@@ -20,6 +19,7 @@ import {
 } from './localMeetingSave'
 import { openClaimedMicrophone } from '../voice/micClaim'
 
+import { bindUnloadGuard } from './localMeetingUnload'
 import { announceMeetingStarting } from './meetingStartSignal'
 import { summarizeMeetingNote } from './meetingSummaryStore'
 
@@ -131,7 +131,7 @@ export async function startLocalMeeting(input: MeetingInput): Promise<boolean> {
 
     return false
   }
-  bindUnloadGuard(() => uiState.phase !== 'idle')
+  bindUnloadGuard(getLocalMeetingSnapshot, subscribeLocalMeeting)
   const mine = ++attempt
   const title = input.title.trim() || t('Local meeting')
 
@@ -240,21 +240,24 @@ async function saveRecovery(recovery: PendingMeetingRecovery): Promise<void> {
 async function transcribeInto(
   source: MeetingRecoverySource,
   audio: Blob,
-  noteId?: string,
+  kept?: PendingMeetingRecovery,
 ): Promise<PendingMeetingRecovery> {
   const result = await transcribeMeetingBlob(source, audio)
 
-  return buildMeetingRecovery(source, { ...result, audio }, noteId)
+  return buildMeetingRecovery(source, { ...result, audio }, kept)
 }
 
-/** Saves again; audio that never got a transcript is transcribed again first. */
+/** Saves again, kept audio transcribed first; with no text again, a saved note is left as it is. */
 export async function retrySaveMeetingRecovery(): Promise<void> {
   const recovery = recoveryForActiveTeam()
 
-  if (!recovery) return
+  if (!recovery || uiState.phase !== 'error') return
   if (recovery.transcribed || !recovery.audioBlob) return saveRecovery(recovery)
   emit({ phase: 'transcribing', error: null })
-  await saveRecovery(await transcribeInto(recovery.source, recovery.audioBlob, recovery.noteId))
+  const next = await transcribeInto(recovery.source, recovery.audioBlob, recovery)
+
+  if (next.saved && !next.transcribed) emit({ phase: 'error', error: t('Audio kept for download') })
+  else await saveRecovery(next)
 }
 
 export async function stopAndSaveLocalMeeting(): Promise<void> {

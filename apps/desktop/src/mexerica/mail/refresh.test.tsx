@@ -124,6 +124,7 @@ function answer(team: string, op: MailOp): unknown {
 
 Object.assign(dom, {
   api: {
+    onMailSignIn: () => () => undefined,
     mexericaMail: async (_user: string, team: string, op: MailOp) => {
       if (op.kind === 'accounts') await slowAccounts
       if (op.kind === 'createDraft' || op.kind === 'updateDraft') await slowDrafts

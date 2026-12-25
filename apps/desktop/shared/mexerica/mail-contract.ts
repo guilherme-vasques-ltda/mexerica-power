@@ -16,6 +16,8 @@ export const MAIL_LIMITS = {
   /** All the files in the drafts of one person in one team. */
   draftFilesBytes: 200 * 1024 * 1024,
   downloadBytes: 25 * 1024 * 1024,
+  /** Where the next page of a folder or search starts, as the server gave it. */
+  cursorChars: 2048,
 } as const
 
 export const ACCOUNT_COLORS = [
@@ -38,6 +40,12 @@ export const FOLDER_ROLES = [
 ] as const
 export const MESSAGE_ACTIONS = ['read', 'unread', 'star', 'unstar', 'archive', 'trash'] as const
 
+/** Providers a person signs in to straight from E-mail, and what they may allow there. */
+export const SIGN_IN_PROVIDERS = ['gmail', 'outlook'] as const
+export const MAIL_ACCESS = ['read', 'organize', 'send'] as const
+
+export type SignInProvider = (typeof SIGN_IN_PROVIDERS)[number]
+export type MailAccess = (typeof MAIL_ACCESS)[number]
 export type AccountColor = (typeof ACCOUNT_COLORS)[number]
 export type FolderRole = (typeof FOLDER_ROLES)[number]
 export type MessageAction = (typeof MESSAGE_ACTIONS)[number]
@@ -62,7 +70,7 @@ export type UpdateAccountBody = { displayName?: string; color?: AccountColor; pa
 export const MAIL_FEATURES = ['forward', 'search'] as const
 export type MailFeature = (typeof MAIL_FEATURES)[number]
 export type MailState = {
-  mail: { version: number; providers: string[]; features?: string[] }
+  mail: { version: number; providers: string[]; features?: string[]; signIn?: string[] }
   active: boolean
 }
 export type MailAccount = {
@@ -74,7 +82,20 @@ export type MailAccount = {
   status: 'connected' | 'reconnect'
   /** Gmail is switched off for the person: nothing may be read from it until it is on again. */
   off?: true
+  /** Signed in to here, not through Connectors: what the person allowed. */
+  direct?: MailAccess[]
 }
+/** `accountId` signs in again for that account. The app adds the secret only it keeps. */
+export type SignInInput = {
+  provider: SignInProvider
+  access: MailAccess[]
+  displayName: string
+  accountId?: string
+}
+/** What the browser's return finished, for the person and team that started it. */
+export type SignInReturn = { userId?: string; teamId?: string } & (
+  { account: MailAccount } | { error: string }
+)
 /** Connected to Mexerica Plugins by this person and not in E-mail yet. */
 export type GmailChoices = { addresses: string[] }
 export type MailFolder = { path: string; name: string; role: FolderRole; unread: number }
@@ -135,7 +156,7 @@ export type MailOp =
   | { kind: 'connect'; body: ConnectBody }
   | { kind: 'connectGmail'; body: ConnectGmailBody }
   | { kind: 'updateAccount'; accountId: string; body: UpdateAccountBody }
-  | { kind: 'removeAccount'; accountId: string }
+  | { kind: 'removeAccount' | 'leaveSignIn'; accountId: string }
   | { kind: 'folders'; accountId: string }
   | { kind: 'messages'; accountId: string; folder: string; q?: string; cursor?: string }
   | { kind: 'message'; accountId: string; messageId: string; images?: boolean }
@@ -163,6 +184,9 @@ export type MailDownload = {
 }
 
 export type MailWindowApi = {
+  /** Opens the provider's page in the browser; `onMailSignIn` tells how it ended. */
+  mexericaMailSignIn(userId: string, teamId: string, input: SignInInput): Promise<void>
+  onMailSignIn(cb: (result: SignInReturn) => void): () => void
   /** `null` for `state` when the server has no E-mail. */
   mexericaMail(userId: string, teamId: string, op: MailOp): Promise<unknown>
   mexericaMailAttach(userId: string, teamId: string, file: MailUpload): Promise<{ draft: Draft }>

@@ -395,6 +395,36 @@ describe.skipIf(!mongoEnabled)('which Bots use a Mexerica Plugins account, with 
     expect(await runs('bot-child', id, 'read')).toBe(false)
   })
 
+  test('a project’s Bot is not listed, and neither all nor its name opens the account to it', async () => {
+    await bot('bot-mine')
+    await bot('bot-project', ana, { projectBotOf: 'project-1' })
+    const list = await shownList()
+
+    expect(list.bots.map(({ sessionId }) => sessionId)).not.toContain('bot-project')
+    const all = await connected(ALL)
+
+    expect(await runs('bot-mine', all)).toBe(true)
+    expect(await runs('bot-project', all, 'read')).toBe(false)
+    const named = confirming(list)
+
+    expect(
+      (
+        await call(ana, '/c/start', {
+          toolkit: 'notion',
+          bots: { ...named, botIds: [...named.botIds, 'bot-project'] },
+        })
+      ).status,
+    ).toBe(409)
+    const picked = await connected({
+      mode: 'selected',
+      botIds: ['bot-mine', 'bot-project'],
+      confirmAllActions: true,
+    })
+
+    expect(await runs('bot-mine', picked)).toBe(true)
+    expect(await runs('bot-project', picked, 'read')).toBe(false)
+  })
+
   const none = { mode: 'none' as const, effects: [] }
   const picking = (...botIds: string[]) => ({ mode: 'selected', botIds, confirmAllActions: true })
   const made = {

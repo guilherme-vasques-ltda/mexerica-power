@@ -156,6 +156,7 @@ export const officialMocks = (params: URLSearchParams) => {
                     name: officialMcpName(id),
                     available: true,
                     broadOnly: id === 'himetrica',
+                    botAccess: true,
                     ...(connections[0] ? { connection: connections[0] } : {}),
                     connections,
                   }

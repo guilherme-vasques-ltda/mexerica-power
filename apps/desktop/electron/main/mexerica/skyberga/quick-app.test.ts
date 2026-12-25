@@ -22,7 +22,7 @@ function apps(
   platform: NodeJS.Platform = 'darwin',
   protectedApps: string[] = [],
   disk: Installed = installed,
-  shown?: Record<string, string>,
+  shown: Record<string, string> = {},
 ) {
   const runs: [string, readonly string[]][] = []
   const quick = createQuickApps({
@@ -32,7 +32,7 @@ function apps(
     list: async (folder) => Object.keys(disk[folder] ?? {}),
     run: async (file, args) => {
       runs.push([file, args])
-      if (file === '/usr/bin/osascript' && shown)
+      if (file === '/usr/bin/osascript')
         return JSON.stringify(
           args.slice(4).map((path) => {
             const entry = path.split('/').at(-1) ?? ''
@@ -157,6 +157,45 @@ test('a bank known only by its name on the screen is protected even when macOS d
   })
 
   assert.equal((await only(quick, 'Money'))?.sensitive, true)
+})
+
+test('without any name on the screen, only a protected app or one from Apple is told for sure', async () => {
+  const ids: Record<string, string> = {
+    Money: 'com.example.money',
+    Nubank: 'com.example.bank',
+    Safari: 'com.apple.Safari',
+    Mexerica: 'computer.mexerica.desktop',
+  }
+  const quick = createQuickApps({
+    platform: 'darwin',
+    protectedApps: () => [],
+    folders: ['/Applications'],
+    list: async () => Object.keys(ids).map((name) => name + '.app'),
+    run: async (file, args) => {
+      if (file !== '/usr/bin/plutil' || args[1] !== 'CFBundleIdentifier')
+        throw new Error('timed out')
+
+      return ids[String(args.at(-1)).split('/')[2]?.replace('.app', '') ?? ''] ?? ''
+    },
+  })
+
+  assert.equal(await quick.resolve('Money'), 'ambiguous')
+  assert.equal((await only(quick, 'Nubank'))?.sensitive, true)
+  assert.equal((await only(quick, 'Mexerica'))?.ownApp, true)
+  assert.equal((await only(quick, 'Safari'))?.bundleId, 'com.apple.Safari')
+})
+
+test('the name on the screen comes along when it differs, and a bank is known by its file name too', async () => {
+  const { quick } = apps('darwin', [], installed, {
+    'Notes Pro.app': 'Anotações',
+    'Nubank.app': 'Money',
+  })
+
+  assert.equal((await only(quick, 'Notes Pro'))?.shown, 'Anotações')
+  assert.equal((await only(quick, 'Safari'))?.shown, undefined)
+  const bank = await only(quick, 'Money')
+
+  assert.deepEqual([bank?.shown, bank?.sensitive], ['Money', true])
 })
 
 test('a protected app is recognized by its name on the screen too', async () => {

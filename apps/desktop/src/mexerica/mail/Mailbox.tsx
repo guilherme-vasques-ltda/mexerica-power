@@ -6,7 +6,7 @@ import { Button } from '../../components/ui/button'
 import { t } from '../../i18n'
 import { queryClient } from '../../lib/query/client'
 
-import { AccountsPage, TurnOffEmail } from './AccountsPage'
+import { AccountsPage } from './AccountsPage'
 import { answersFor } from './answers'
 import { mailClient } from './client'
 import { Composer } from './Composer'
@@ -29,8 +29,10 @@ import {
 import { Reader } from './Reader'
 import { forgetRefusals, refusalOf, useRefusals } from './refusals'
 import { RefusedAccount } from './RefusedAccount'
+import { TurnOffEmail } from './TurnOffEmail'
 import { useCompactFolders } from './use-compact-folders'
 import { useMailActions } from './use-mail-actions'
+import { useSignInReturn } from './use-sign-in-return'
 
 import type { MailAccount, MessageAction } from '../../../shared/mexerica/mail-contract'
 import type { MailScope } from './client'
@@ -44,6 +46,10 @@ export function Mailbox({ scope, onAccounts }: { scope: MailScope; onAccounts?: 
   const [screen, setScreen] = useState<'mail' | 'accounts' | 'connect'>(
     onAccounts ? 'accounts' : 'mail',
   )
+  // Allowing more from Email accounts keeps the person there.
+  const onSignedIn = useCallback(() => setScreen((now) => (now === 'connect' ? 'mail' : now)), [])
+
+  useSignInReturn(scope, onSignedIn)
 
   const [openedAt] = useState(Date.now)
   // Nothing kept from Gmail shows until the server, asked since this opening, says it is linked.

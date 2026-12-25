@@ -5,11 +5,15 @@ import test from 'node:test'
 import { createLiveDirect } from './live-actions.ts'
 
 import { readFocus } from './confirm-policy.ts'
+import { jumpClock } from '../../../../test-fixtures/clock/jump-clock.ts'
+
 import type { AxFacts } from './confirm-policy.ts'
 import type { LiveDirectStep } from './live-actions.ts'
 import type { CaptureAdmission, Surface } from './safety-gate.ts'
 import type { ResolvedQuickApp } from './quick-runner-types.ts'
 import type { CuaGateResult, SkybergaGrant } from '../../../../../../packages/skyberga/src/v1.3.ts'
+
+jumpClock()
 
 const grant = (mode: SkybergaGrant['mode'] = 'act'): SkybergaGrant => ({
   userId: 'owner',
@@ -47,6 +51,13 @@ const installed: Record<string, ResolvedQuickApp> = {
     name: 'Wallet Helper',
     shown: 'PayPal',
     bundleId: 'com.example.wallet',
+    sensitive: false,
+    ownApp: false,
+  },
+  money: {
+    name: 'PayPal',
+    shown: 'Money',
+    bundleId: 'com.example.pay',
     sensitive: false,
     ownApp: false,
   },
@@ -114,7 +125,8 @@ function rig(
       return options.executor ?? 'sent'
     },
     apps: {
-      resolve: async (name) => installed[name.toLowerCase()] ?? null,
+      resolve: async (name) =>
+        name === 'Unclear' ? 'ambiguous' : (installed[name.toLowerCase()] ?? null),
       resolveBundle: (bundleId) =>
         Object.values(installed).find((app) => app.bundleId === bundleId) ?? null,
       running: async (app) => (options.running ?? ['com.apple.Safari']).includes(app.bundleId),
@@ -256,6 +268,21 @@ test('with no window in front, apps and sites open and everything else still wai
   assert.equal(await r.run({ action: 'open_app', app: 'Safari' }, 'show'), 'act_only')
   assert.equal(await r.run({ action: 'keys', keys: 'return' }), 'live_paused')
   assert.deepEqual([r.sent, r.opened, r.urls], [[], [], []])
+})
+
+test('an app that cannot be told for sure is not opened, nor taken for a missing one', async () => {
+  const r = rig()
+
+  assert.equal(await r.run({ action: 'open_app', app: 'Unclear' }), 'app_unsure')
+  assert.equal(await r.run({ action: 'switch_app', app: 'Unclear' }), 'app_unsure')
+  assert.deepEqual(r.opened, [])
+})
+
+test('a payment app is known by its file name when the screen shows another', async () => {
+  const r = rig()
+
+  assert.equal(await r.run({ action: 'open_app', app: 'money' }), 'locked')
+  assert.deepEqual(r.opened, [])
 })
 
 test('a payment app, payment site or payment window is left to the person', async () => {

@@ -61,7 +61,7 @@ describe('turn watchdog in the ACP client', () => {
   })
 
   test('a turn waiting on a permission decision is never stopped for lack of progress', async () => {
-    const { client, socket } = await connect()
+    const { client, socket } = await connect(slow)
     let decide: (() => void) | undefined
     let settled = false
     const prompting = client
@@ -92,7 +92,7 @@ describe('turn watchdog in the ACP client', () => {
     })
     const stop = heartbeats(socket, 's-ask')
 
-    await Bun.sleep(200)
+    await Bun.sleep(slow.promptProgressTimeoutMs * 2)
     expect(settled).toBe(false)
     decide?.()
     await Bun.sleep(0)

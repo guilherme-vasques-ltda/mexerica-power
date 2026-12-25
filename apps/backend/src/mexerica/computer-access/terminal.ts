@@ -8,7 +8,7 @@ import {
   hasComputerAccessGrant,
 } from '@/lib/agent/devices/computer-access-grants'
 import { getAgentDevice } from '@/lib/agent/devices/store'
-import { askChatCard } from './access-card'
+import { askAccessCard } from './access-card'
 import { COMPUTER_PAUSED, defaultStopMark } from './standing'
 import type { StopMarkRead } from './standing'
 
@@ -102,19 +102,12 @@ export function withTerminalDecision(command: string, decision: TerminalDecision
 
 /** The chat card: answered in the conversation, never on the Mac. */
 function askTerminalCard(turn: LocalExecTurn, deviceId: string, label: string): Promise<boolean> {
-  return askChatCard(
-    {
-      userId: turn.userId,
-      sessionId: turn.sessionId,
-      ...(turn.conversationOwnerUserId
-        ? { conversationOwnerUserId: turn.conversationOwnerUserId }
-        : {}),
-    },
-    {
-      toolName: 'local_terminal',
-      line: `Can I use the terminal on ${label}?`,
-      deviceId,
-      access: 'terminal',
-    },
-  )
+  const { userId, sessionId, conversationOwnerUserId } = turn
+
+  return askAccessCard({
+    ctx: { userId, sessionId, ...(conversationOwnerUserId ? { conversationOwnerUserId } : {}) },
+    deviceId,
+    kind: 'terminal',
+    label,
+  })
 }

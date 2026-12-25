@@ -98,8 +98,14 @@ function v5DayRule(fields: V4Fields): DayRule | null {
   return { dayOfMonth: dayOfMonthRule, dayOfWeek: dayOfWeekField }
 }
 
+/** What 4.9.0's day test reads of a date. */
+export type V4Day = Pick<
+  CronDate,
+  'getDate' | 'getDay' | 'getMonth' | 'isLastDayOfMonth' | 'isLastWeekdayOfMonth'
+>
+
 /** 4.9.0's day test, for the rare day fields cron-parser 5 cannot express. */
-function matchesV4Day(fields: V4Fields, date: CronDate): boolean {
+export function matchesV4Day(fields: V4Fields, date: V4Day): boolean {
   const { dayOfMonth, dayOfWeek, nthDayOfWeek: nth } = fields
   const day = date.getDate()
   const weekday = date.getDay()
@@ -133,7 +139,7 @@ function matchesV4Day(fields: V4Fields, date: CronDate): boolean {
  * it started from, so it threw within a week. Throwing on the first run instead
  * drops the few runs it might have returned before that.
  */
-function unreadableLastWeekday(dayOfWeek: V4Fields['dayOfWeek']): string | undefined {
+export function unreadableLastWeekday(dayOfWeek: V4Fields['dayOfWeek']): string | undefined {
   if (new Set(uniqueNumbers(dayOfWeek).map((day) => day % 7)).size === 7) return undefined
 
   return dayOfWeek.find(

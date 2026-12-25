@@ -44,7 +44,6 @@ export function workGroupOf(task: AreaTask): WorkGroup {
 export function workReason(task: AreaTask): string {
   const group = workGroupOf(task)
 
-  if (group === 'review') return t('Finished its part. You check it.')
   if (group === 'stopped' && task.lifecycle?.snoozedUntil) return t('Snoozed')
   if (task.state === 'failed' && group !== 'failed') return t('Something went wrong|task')
   if (group === 'waiting' && task.waitingFor)

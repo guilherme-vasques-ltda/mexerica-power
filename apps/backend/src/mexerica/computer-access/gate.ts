@@ -63,7 +63,7 @@ export async function sendGatedCall(args: {
   /** The computer's transport owner, whose presence carries its cut marks. */
   ownerUserId?: string
 }): Promise<{ approved: boolean; refusal?: ToolResult }> {
-  const { ctx, deps, socket, call, deviceId, kind, toolLabel, deviceLabel, isSettled } = args
+  const { ctx, deps, socket, call, deviceId, kind, deviceLabel, isSettled } = args
   const send = (extra: Record<string, unknown>) => {
     socket.send(
       JSON.stringify({
@@ -97,9 +97,7 @@ export async function sendGatedCall(args: {
   if (isSettled() || granted === null) return { approved: false }
   if (granted !== true && granted !== 'chat') {
     const card = deps.card ?? ((a: Parameters<AccessCardFn>[0]) => askAccessCard(a))
-    const approved = await card({ ctx, deviceId, kind, toolLabel, label: deviceLabel }).catch(
-      () => false,
-    )
+    const approved = await card({ ctx, deviceId, kind, label: deviceLabel }).catch(() => false)
 
     if (isSettled() || !approved) return { approved: false }
 

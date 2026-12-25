@@ -23,6 +23,8 @@ export type TodoistAccount = {
   /** The person chose read-only access in Todoist: nothing can be written. */
   readOnly: boolean
   bots: { botId: string; effects: TodoistEffect[] }[]
+  /** Whether Bots made later get in; absent on a server that does not keep it. */
+  newBots?: boolean
   allProjects: boolean
   projectIds: string[]
 }
@@ -88,6 +90,8 @@ export type TodoistLink = {
 
 export type TodoistState = {
   available: boolean
+  /** The server takes which Bots use a new account with the sign-in. */
+  botAccess?: true
   bots: TodoistAccount | null
   sync: {
     /** My tasks is on for this person here. */
@@ -156,6 +160,7 @@ const ERRORS = {
   todoist_list_missing: 'choose_other',
   todoist_too_many: 'full',
   todoist_unavailable: 'unavailable',
+  connection_policy_changed: 'bots_changed',
 } as const
 
 export type TodoistError = (typeof ERRORS)[keyof typeof ERRORS] | 'failed'

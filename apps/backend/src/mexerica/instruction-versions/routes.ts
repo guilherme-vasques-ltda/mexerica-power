@@ -7,7 +7,12 @@ import { AppError } from '@/lib/errors'
 import { zv } from '@/lib/validate'
 import { isBerga } from '@/mexerica/berga/marker'
 
-import { getInstructionVersion, latestInstructionVersion, listInstructionVersions } from './store'
+import {
+  deleteInstructionVersion,
+  getInstructionVersion,
+  latestInstructionVersion,
+  listInstructionVersions,
+} from './store'
 
 import type { InstructionVersionDoc } from './store'
 import type { AuthVariables } from '@/lib/identity/request-variables'
@@ -76,6 +81,17 @@ export function createInstructionVersionRoutes(
     if (!row) throw notFound()
 
     return c.json({ item: { ...view(row), instructions: row.instructions } })
+  })
+
+  app.delete(`${PATH}/:revision`, appSession, one, async (c) => {
+    const { sessionId, userId } = await ownBot(c)
+    const done = await deleteInstructionVersion(sessionId, userId, c.req.valid('param').revision)
+
+    if (done === 'not_found') throw notFound()
+    if (done === 'in_use')
+      throw new AppError(409, 'conflict', 'The version in use cannot be deleted.')
+
+    return c.json({ deleted: true })
   })
 
   // Saves the older text as a new version, through the same write and checks as any other edit.

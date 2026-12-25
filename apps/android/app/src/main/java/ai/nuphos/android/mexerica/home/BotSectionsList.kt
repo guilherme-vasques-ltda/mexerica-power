@@ -80,7 +80,7 @@ class BotRowDrag internal constructor(
     private val haptics: androidx.compose.ui.hapticfeedback.HapticFeedback,
     private val shadowColors: Pair<Int, Int>,
 ) {
-    fun modifier(openMenu: () -> Unit): Modifier = Modifier.pointerInput(row.sessionId) {
+    fun modifier(openMenu: () -> Unit): Modifier = Modifier.pointerInput(row.sessionId, shadowColors) {
         awaitEachGesture {
             val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
             val slop = viewConfiguration.touchSlop
@@ -225,7 +225,8 @@ private fun SectionRow(home: MexericaHome, section: BotSection?, index: Int, ite
     val view = LocalView.current
     val haptics = LocalHapticFeedback.current
     val colors = MaterialTheme.colorScheme
-    val drag = remember(item, home, view) { BotRowDrag(item, home, view, haptics, colors.surface.toArgb() to colors.onSurface.toArgb()) }
+    val shadowColors = colors.surface.toArgb() to colors.onSurface.toArgb()
+    val drag = remember(item, home, view, shadowColors) { BotRowDrag(item, home, view, haptics, shadowColors) }
     val moveLabel = stringResource(R.string.mexerica_home_move_to)
     Box(
         Modifier.fillMaxWidth()

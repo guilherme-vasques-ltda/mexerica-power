@@ -122,7 +122,10 @@ export function useUpdateGoogleCalendarAccount(teamId: string) {
     {
       mutationFn: ({ id, change }: { id: string; change: GoogleCalendarAccountChange }) =>
         window.api.mexericaGoogleCalendarUpdateAccount(teamId, id, change),
-      onError: (err) => toast.apiError(t('Could not save'), err),
+      // The name field itself says that a rename failed.
+      onError: (err, { change }) => {
+        if (change.label === undefined) toast.apiError(t('Could not save'), err)
+      },
       onSettled: () => refresh(teamId),
     },
     queryClient,

@@ -103,7 +103,13 @@ const STAYS: Record<string, string[]> = {
     'mexerica_voice_audio_usage',
   ],
   'it leaves by its own path soon after: an expiry, or the sweep of notebooks without a conversation':
-    ['file_transfer_groups', 'mexerica_notebook_entries', 'team_webhook_deliveries'],
+    [
+      'file_transfer_groups',
+      'mexerica_notebook_entries',
+      'mexerica_official_mcp_pending',
+      'mexerica_todoist_pending',
+      'team_webhook_deliveries',
+    ],
   'it is what remembers that the Bot was deleted': ['mexerica_bot_deletions'],
   'it is the receipt of a team brought from another server': ['team_migration_receipts'],
 }

@@ -1,7 +1,7 @@
 // The Bot editor with made-up data, from a chat and from Settings, for screenshots:
 // vite --config vite.bot-editor-preview.config.mjs; ?theme=dark, ?lang=en, ?style=classic,
 // ?bot=lia|tuco|rui (the chat; Rui is a teammate's), ?open=<a Settings key, like bots.list>,
-// ?versions=none|old|many (no earlier text; a server without them; 50, where v5 does not load).
+// ?versions=none|old|keep|many (no earlier text; a server without them; one that deletes none; 50, where v5 does not load).
 import '@fontsource-variable/nunito'
 
 import { QueryClientProvider } from '@tanstack/react-query'
@@ -118,6 +118,8 @@ const credentials = {
   mcpServers: [],
 }
 
+type VersionRef = { sessionId: string; revision: number }
+
 const known: Record<string, (...args: never[]) => unknown> = {
   agentListConversations: () => ({ conversations: bots, nextCursor: null }),
   agentGetConversation: (id: string) => bots.find((row) => row.sessionId === id),
@@ -143,18 +145,16 @@ const known: Record<string, (...args: never[]) => unknown> = {
   mexericaInstructionVersionsOffered: () => params.get('versions') !== 'old',
   mexericaInstructionVersions: ({ sessionId }: { sessionId: string }) =>
     params.get('versions') === 'none' ? [] : (versions[sessionId] ?? []),
-  mexericaInstructionVersion: ({
-    sessionId,
-    revision,
-  }: {
-    sessionId: string
-    revision: number
-  }) => {
+  mexericaInstructionVersion: ({ sessionId, revision }: VersionRef) => {
     if (params.get('versions') === 'many' && revision === 5) throw new Error('offline')
 
     return versions[sessionId]?.find((version) => version.revision === revision)
   },
-  mexericaRestoreInstructions: ({ sessionId, revision }: { sessionId: string; revision: number }) =>
+  mexericaInstructionVersionDeleteOffered: () => params.get('versions') !== 'keep',
+  mexericaDeleteInstructionVersion: ({ sessionId, revision }: VersionRef) => {
+    versions[sessionId] = (versions[sessionId] ?? []).filter((row) => row.revision !== revision)
+  },
+  mexericaRestoreInstructions: ({ sessionId, revision }: VersionRef) =>
     keep(
       sessionId,
       versions[sessionId]?.find((version) => version.revision === revision)?.instructions ?? '',

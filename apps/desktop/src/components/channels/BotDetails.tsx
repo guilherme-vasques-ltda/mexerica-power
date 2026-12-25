@@ -243,6 +243,7 @@ export function BotDetailsPanel({
             owned={owned}
             teamId={teamId}
             botId={bot}
+            compact
           />
         }
         lead={

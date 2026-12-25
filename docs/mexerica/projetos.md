@@ -89,7 +89,7 @@ Em janela estreita, aparece uma tela por vez, e **Voltar** sobe um passo.
 
 ```bash
 mexerica projects                                 # lista os projetos que você vê
-mexerica projects "Loja Bling"                    # mostra pasta, repositórios, branches e instruções
+mexerica projects "Loja Bling"                    # mostra pasta, repositórios, branches, instruções e, em projeto privado, as regras em uso
 mexerica exec --project "Loja Bling" "Rode os testes da API"
 ```
 
