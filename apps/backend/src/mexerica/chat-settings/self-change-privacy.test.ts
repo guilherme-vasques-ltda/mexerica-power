@@ -1,4 +1,4 @@
-import { expect, test } from 'bun:test'
+import { describe, expect, test } from 'bun:test'
 
 import {
   withoutStoredInstructions,
@@ -166,4 +166,74 @@ test('the live frames of a proposal and of a read carry no instructions', () => 
 
   expect(listed).not.toContain('private brief')
   expect(listed).toContain('Ada')
+})
+
+const grok = (tool: string, input: object) => ({
+  toolName: `_${tool}`,
+  input: { tool_name: `nuphos-tools__${tool}`, tool_input: input },
+})
+const codex = (tool: string, input: object) => ({
+  toolName: `mcp.nuphos-tools.${tool}`,
+  input: { server: 'nuphos-tools', tool, arguments: input },
+})
+const opencode = (tool: string, input: object) => ({ toolName: `nuphos-tools_${tool}`, input })
+const antigravity = (tool: string, input: object) => ({
+  toolName: `Run mcp_nuphos-tools_${tool}`,
+  input: JSON.stringify(input),
+})
+const body = (value: unknown) => ({ content: [{ type: 'text', text: JSON.stringify(value) }] })
+const results: ((value: unknown) => unknown)[] = [
+  (value) => ({ result: body(value) }),
+  (value) => ({ output: JSON.stringify(value), metadata: {} }),
+  (value) => ({ Ok: { wrapped: [body(value)] } }),
+  (value) => `Result: ${JSON.stringify(value)}`,
+]
+
+describe.each([
+  ['Grok', grok],
+  ['Codex', codex],
+  ['OpenCode', opencode],
+  ['Antigravity', antigravity],
+] as const)('a call as %s names it', (_runtime, call) => {
+  const cases = [
+    ['mexerica_settings_propose', proposal, proposed],
+    ['mexerica_settings_read', {}, read],
+    ['update_self', { name: 'B', instructions: after }, result],
+  ] as const
+  const dispatched = cases.map(
+    ([tool, input, output]) =>
+      [call('nuphos_tool', { tool, arguments: input as object }), output] as const,
+  )
+  const direct = cases.map(([tool, input, output]) => [call(tool, input), output] as const)
+
+  test.each([
+    ['directly', direct],
+    ['through the dispatcher', dispatched],
+  ] as const)('%s shows no instructions, stored, read or live', (_way, made) => {
+    for (const [{ toolName, input }, output] of made)
+      for (const shape of results) {
+        const part = { type: 'tool', toolName, toolCallId: 'a', input, output: shape(output) }
+        const run = {}
+        const live = [
+          { type: 'tool-input-available', toolName, toolCallId: 'a', input },
+          { type: 'tool-output-available', toolCallId: 'a', output: shape(output) },
+        ].map((payload) => withoutBotInstructionsFrame(run, `data: ${JSON.stringify(payload)}\n\n`))
+
+        expect(JSON.stringify(withoutToolOutputs([part]))).not.toContain('private brief')
+        expect(JSON.stringify(withoutStoredInstructions({ parts: [part] }))).not.toContain(
+          'private brief',
+        )
+        expect(live.join('')).not.toContain('private brief')
+      }
+  })
+
+  test('another tool through the dispatcher is shown as it is', () => {
+    const part = {
+      type: 'tool',
+      ...call('nuphos_tool', { tool: 'channel_post', arguments: { instructions: after } }),
+      output: body(result),
+    }
+
+    expect(withoutStoredInstructions({ parts: [part] }).parts).toEqual([part])
+  })
 })

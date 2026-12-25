@@ -2,8 +2,13 @@ type BotSelfChanges = Partial<
   Record<'name' | 'avatar' | 'instructions', { from: string; to: string }>
 >
 
-/** The tools that carry a Bot's instructions: its own edit, and reading or proposing the setting. */
-const CARRIES_INSTRUCTIONS = /(^|__|: )(update_self|mexerica_settings_(read|propose))$/
+/**
+ * The tools that carry a Bot's instructions: its own edit, and reading or proposing the setting.
+ * Each runtime puts its own prefix before the name.
+ */
+const CARRIES_INSTRUCTIONS = /(^|[_.:\s])(update_self|mexerica_settings_(read|propose))$/
+const DISPATCHER = /(^|[_.:\s])nuphos_tool$/
+const NAMES_INSTRUCTIONS = /bot\.instructions|"instructions\\*"/
 const SETTING = 'bot.instructions'
 
 type Json = Record<string, unknown>
@@ -22,22 +27,25 @@ export function withoutInstructionText(changes: BotSelfChanges): BotSelfChanges 
   return shown
 }
 
-function hideInResult(value: unknown): unknown {
-  if (typeof value === 'string') {
-    try {
-      const parsed: unknown = JSON.parse(value)
-
-      return isObject(parsed) || Array.isArray(parsed)
-        ? JSON.stringify(hideInResult(parsed))
-        : value
-    } catch {
-      return value
-    }
+const parsed = (text: string): unknown => {
+  try {
+    return JSON.parse(text)
+  } catch {
+    return undefined
   }
-  if (Array.isArray(value))
-    return value.map((item: unknown) =>
-      isObject(item) && item.type === 'text' ? { ...item, text: hideInResult(item.text) } : item,
-    )
+}
+
+/** Whatever wraps the result, at any depth. A text that names them but cannot be read is left out. */
+function hideInResult(value: unknown): unknown {
+  if (value === SETTING) return value
+  if (typeof value === 'string') {
+    const inside = parsed(value)
+
+    if (typeof inside === 'object' && inside !== null) return JSON.stringify(hideInResult(inside))
+
+    return NAMES_INSTRUCTIONS.test(value) ? '' : value
+  }
+  if (Array.isArray(value)) return value.map(hideInResult)
   if (!isObject(value)) return value
   const shown: Json = { ...value }
 
@@ -46,35 +54,52 @@ function hideInResult(value: unknown): unknown {
     delete shown.before
     delete shown.after
   }
-  if (Array.isArray(shown.settings))
-    shown.settings = shown.settings.map((row: unknown) => {
-      if (!isObject(row) || row.id !== SETTING) return row
-      const { current: _hidden, ...rest } = row
+  if (shown.id === SETTING) delete shown.current
 
-      return rest
-    })
-  for (const key of ['content', 'structuredContent', 'value'] as const)
-    if (key in shown) shown[key] = hideInResult(shown[key])
-
-  return shown
+  return Object.fromEntries(Object.entries(shown).map(([key, inner]) => [key, hideInResult(inner)]))
 }
+
+/** What a call wraps: Grok's `tool_input`, and the `arguments` of the dispatcher or Codex. */
+const WRAPPED = ['tool_input', 'arguments'] as const
 
 function withoutInstructionsArg(input: unknown): unknown {
   if (typeof input === 'string') {
-    try {
-      const parsed: unknown = JSON.parse(input)
+    const inside = parsed(input)
 
-      return isObject(parsed) ? JSON.stringify(withoutInstructionsArg(parsed)) : input
-    } catch {
-      return input
-    }
+    if (isObject(inside)) return JSON.stringify(withoutInstructionsArg(inside))
+
+    return NAMES_INSTRUCTIONS.test(input) ? '' : input
   }
   if (!isObject(input)) return input
   const { instructions: _hidden, ...shown } = input
 
   if (shown.setting === SETTING) delete shown.value
+  for (const key of WRAPPED) if (key in shown) shown[key] = withoutInstructionsArg(shown[key])
 
   return shown
+}
+
+/** The names a call gives the tool it runs, in every layer. */
+function namesInside(input: unknown): string[] {
+  const call = typeof input === 'string' ? parsed(input) : input
+
+  if (!isObject(call)) return []
+
+  return [
+    ...[call.tool_name, call.tool].filter((name) => typeof name === 'string'),
+    ...WRAPPED.flatMap((key) => namesInside(call[key])),
+  ]
+}
+
+/** A dispatcher call that does not say what it runs counts too: it cannot be told apart. */
+function carriesInstructions(toolName: string | null, input: unknown): boolean {
+  const names = [toolName ?? '', ...namesInside(input)]
+
+  return (
+    names.some((name) => CARRIES_INSTRUCTIONS.test(name)) ||
+    (names.some((name) => DISPATCHER.test(name)) &&
+      names.every((name) => name === '' || DISPATCHER.test(name)))
+  )
 }
 
 /**
@@ -82,7 +107,10 @@ function withoutInstructionsArg(input: unknown): unknown {
  * replaced, whatever shape the runtime handed the result back in.
  */
 export function withoutBotInstructions(part: Json, toolName: string | null): Json {
-  if (!toolName || !CARRIES_INSTRUCTIONS.test(toolName)) return part
+  return carriesInstructions(toolName, part.input) ? hidden(part) : part
+}
+
+function hidden(part: Json): Json {
   const shown: Json = { ...part }
 
   if ('input' in shown) shown.input = withoutInstructionsArg(shown.input)
@@ -110,8 +138,7 @@ export function withoutBotInstructionsFrame(run: object, frame: string): string 
   const id = typeof payload.toolCallId === 'string' ? payload.toolCallId : undefined
   const name = typeof payload.toolName === 'string' ? payload.toolName : null
   const ids = calls.get(run) ?? new Set<string>()
-  const carries =
-    (name !== null && CARRIES_INSTRUCTIONS.test(name)) || (id !== undefined && ids.has(id))
+  const carries = carriesInstructions(name, payload.input) || (id !== undefined && ids.has(id))
 
   if (!carries) return frame
   if (id !== undefined) {
@@ -122,5 +149,5 @@ export function withoutBotInstructionsFrame(run: object, frame: string): string 
   // An id is a single call: once it answered, a later call may carry it again.
   if (id !== undefined && String(payload.type).startsWith('tool-output-')) ids.delete(id)
 
-  return `data: ${JSON.stringify(withoutBotInstructions(payload, 'update_self'))}\n\n`
+  return `data: ${JSON.stringify(hidden(payload))}\n\n`
 }
