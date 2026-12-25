@@ -12,7 +12,7 @@ const MAX_REPLY_BYTES = 512 * 1024
 const envelope = z.object({
   jsonrpc: z.literal('2.0'),
   id: z.union([z.string(), z.number()]),
-  result: z.record(z.unknown()).optional(),
+  result: z.record(z.string(), z.unknown()).optional(),
   error: z.unknown().optional(),
 })
 const textResult = z.object({

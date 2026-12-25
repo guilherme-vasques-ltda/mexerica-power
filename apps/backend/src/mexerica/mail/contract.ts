@@ -90,7 +90,7 @@ export const startSignInBody = z
       .max(MAIL_ACCESS.length)
       .refine((access) => access.includes('read')),
     displayName: line(80).default(''),
-    accountId: z.string().uuid().optional(),
+    accountId: z.guid().optional(),
     initiator,
   })
   .strict()
@@ -122,7 +122,7 @@ export const actionBody = z
 
 const recipients = z.array(z.object({ name: line(200).default(''), address }).strict())
 const draftFields = {
-  accountId: z.string().uuid(),
+  accountId: z.guid(),
   to: recipients.default([]),
   cc: recipients.default([]),
   bcc: recipients.default([]),

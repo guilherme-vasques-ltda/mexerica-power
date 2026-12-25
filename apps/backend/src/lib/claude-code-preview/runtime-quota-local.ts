@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { z } from 'zod'
 
 import { clampPercent, unavailable } from './runtime-quota-shape'
@@ -48,7 +49,9 @@ export function normalizeCursorUsage(
 // no reset time: that sits in package listings that need CodeBuddy's own
 // package codes, so the window has none.
 // A missing, null or unreadable amount fails the parse: it must never pass for 0.
-const credits = z.union([z.string().trim().min(1), z.number()]).pipe(z.coerce.number().finite())
+const credits = z
+  .union([z.string().trim().min(1), z.number()])
+  .pipe(z.coerce.number<string | number>().finite())
 const codebuddyUsageSchema = z
   .object({
     data: z.object({

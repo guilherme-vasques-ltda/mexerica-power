@@ -18,14 +18,8 @@ export function withStopPoint<T extends Record<string, unknown>>(tools: T): T {
   const request = tools.request_user_decision as { inputSchema?: unknown } | undefined
   const schema = request?.inputSchema
 
-  if (!(schema instanceof z.ZodEffects)) return tools
-  const inner: unknown = schema.innerType()
-
-  if (!(inner instanceof z.ZodObject)) return tools
-  const extended = new z.ZodEffects({
-    ...schema._def,
-    schema: inner.extend({ stopPoint: stopPointField.optional() }),
-  })
+  if (!(schema instanceof z.ZodObject)) return tools
+  const extended = schema.safeExtend({ stopPoint: stopPointField.optional() })
 
   return { ...tools, request_user_decision: { ...request, inputSchema: extended } }
 }

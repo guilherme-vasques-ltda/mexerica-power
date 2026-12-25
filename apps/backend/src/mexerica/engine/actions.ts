@@ -14,7 +14,7 @@ export type ChatGrant = {
   botTopicQuestionIds?: string[]
   publicSearch?: true | 'blocked'
 }
-const id = z.string().uuid()
+const id = z.guid()
 const read = z.object({ channelId: id }).strict()
 const post = read.extend({ text: z.string().trim().min(1).max(20000) })
 const question = z.object({ title: questionField, body: bodyField, options: optionsField }).strict()

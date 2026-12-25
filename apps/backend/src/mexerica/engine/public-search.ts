@@ -31,7 +31,7 @@ const binding = z
     runtime: z.string().min(1).max(256),
     model: z.string().min(1).max(200),
     connection: z.string().regex(/^engine-[a-f0-9-]{36}$/u),
-    revision: z.string().uuid(),
+    revision: z.guid(),
   })
   .strict()
 const validDomains = z

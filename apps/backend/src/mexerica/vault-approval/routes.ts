@@ -10,7 +10,7 @@ import { challengeDevice, proveDevice } from './proof'
 
 import type { AuthVariables } from '@/middleware/auth'
 
-const id = z.string().uuid()
+const id = z.guid()
 const answer = z.string().regex(/^[A-Za-z0-9+/]{43}=$/)
 
 export function vaultApprovalRoutes() {

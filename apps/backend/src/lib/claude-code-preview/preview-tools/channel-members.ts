@@ -26,7 +26,7 @@ export const label = z
   .min(1)
   .max(200)
   .describe('Short step label in the conversation language.')
-export const channelId = z.string().uuid().describe('The channelId from the channel wake-up.')
+export const channelId = z.guid().describe('The channelId from the channel wake-up.')
 /** A channel this conversation is in, in its team. Anything else reads as absent. */
 export async function memberChannel(ctx: PreviewToolContext, id: string) {
   const channel = await getConversationBySessionId(id)

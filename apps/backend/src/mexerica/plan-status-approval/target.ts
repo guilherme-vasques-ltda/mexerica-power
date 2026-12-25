@@ -7,7 +7,7 @@ import { digest } from './ledger'
 import type { Scope } from './ledger'
 import type { Connection, RecordPlan } from '../plugins/contract'
 
-const uuid = z.string().uuid()
+const uuid = z.guid()
 
 export const statusInput = z.object({ planId: uuid }).strict()
 /** The call as the agent sends it: the display label is the Bot's text and never leaves here. */

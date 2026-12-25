@@ -30,7 +30,7 @@ import type {
 } from '@/lib/claude-code-preview/preview-tool-context'
 import type { ToolHandler } from '@/lib/mcp/protocol'
 
-const planId = z.string().uuid()
+const planId = z.guid()
 const index = z.number().int().min(0).max(5)
 const label = z.string().max(200).optional()
 const schemas = {
@@ -39,10 +39,8 @@ const schemas = {
   plugin_status: z.object({ label, planId: planId.optional() }).strict(),
   plugin_result: z.object({ label, planId, index }).strict(),
   plugin_local_finish: z.object({ label, planId, index, success: z.boolean() }).strict(),
-  plugin_project_overview: z.object({ label, destination: z.string().uuid() }).strict(),
-  plugin_project_thread: z
-    .object({ label, destination: z.string().uuid(), thread: threadId })
-    .strict(),
+  plugin_project_overview: z.object({ label, destination: z.guid() }).strict(),
+  plugin_project_thread: z.object({ label, destination: z.guid(), thread: threadId }).strict(),
 }
 
 type Tool = keyof typeof schemas

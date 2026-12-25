@@ -59,7 +59,7 @@ const githubUpdateSchema = z.object({
   names: z.array(z.string().trim().min(1)).min(1).max(50),
   overwriteEdited: z.array(z.string().trim().min(1)).max(50).default([]),
   /** The latest commit the member reviewed for each named skill. */
-  commits: z.record(z.string().regex(/^[0-9a-f]{40}$/)),
+  commits: z.record(z.string(), z.string().regex(/^[0-9a-f]{40}$/)),
 })
 
 type SkillsContext = Context<{ Variables: TeamSkillsVariables }>

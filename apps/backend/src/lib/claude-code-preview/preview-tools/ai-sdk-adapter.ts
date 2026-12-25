@@ -1,9 +1,10 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // Turns AI SDK tools (the classic agent's `tool({ inputSchema, execute })`
 // objects) into an MCP tool module. The runtime owns their visible card: its
 // ACP id survives approval, execution and history, without a second handler card.
 import { randomUUID } from 'node:crypto'
 
-import { zodToJsonSchema } from 'zod-to-json-schema'
+import { z } from 'zod'
 
 import { toolError, toolResult } from '@/lib/mcp/protocol'
 
@@ -24,32 +25,19 @@ export type AiSdkToolLike = {
 }
 
 type JsonSchemaObject = {
-  type?: string
+  type?: string | string[]
   properties?: Record<string, unknown>
   [key: string]: unknown
 }
 
-type ZodLikeSchema = {
-  _def: unknown
-  parseAsync: (value: unknown) => Promise<unknown>
-}
-
-function isZodSchema(value: unknown): value is ZodLikeSchema {
-  return (
-    typeof value === 'object' &&
-    value !== null &&
-    '_def' in value &&
-    'parseAsync' in value &&
-    typeof value.parseAsync === 'function'
-  )
-}
-
 /** JSON Schema for an AI SDK tool input: zod → draft-07 (no $schema/$ref noise). */
 export function toolInputJsonSchema(inputSchema: unknown): JsonSchemaObject {
-  if (isZodSchema(inputSchema)) {
-    const { $schema: _drop, ...schema } = zodToJsonSchema(inputSchema as never, {
-      $refStrategy: 'none',
-    }) as JsonSchemaObject & { $schema?: string }
+  if (inputSchema instanceof z.ZodType) {
+    const { $schema: _drop, ...schema } = z.toJSONSchema(inputSchema, {
+      target: 'draft-07',
+      io: 'input',
+      unrepresentable: 'any',
+    })
 
     return schema
   }
@@ -108,7 +96,8 @@ function adaptExecute(
       // arguments against the advertised schema. Do that here so required
       // fields, refinements, and defaults have identical semantics in the
       // Claude Code runtime instead of falling through to an execute branch.
-      const input = isZodSchema(tool.inputSchema) ? await tool.inputSchema.parseAsync(args) : args
+      const input =
+        tool.inputSchema instanceof z.ZodType ? await tool.inputSchema.parseAsync(args) : args
 
       return tool.execute!(input, {
         toolCallId,

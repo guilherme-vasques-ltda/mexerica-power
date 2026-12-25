@@ -43,7 +43,7 @@ const bindSchema = z
 const changeSchema = z
   .object({ label: label.optional(), limits: limitsSchema.optional(), apiKey: apiKey.optional() })
   .strict()
-const idParam = z.object({ accountId: z.string().uuid() })
+const idParam = z.object({ accountId: z.guid() })
 
 type Drivers = Pick<BoxDriverRegistry, 'boxDriver' | 'boxProviders'>
 

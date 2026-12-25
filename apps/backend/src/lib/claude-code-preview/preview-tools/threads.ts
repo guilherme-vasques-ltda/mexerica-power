@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 /* eslint-disable max-lines -- the origin's file plus the Mexerica changes */
 import { z } from 'zod'
 
@@ -66,14 +67,13 @@ const create = z
       .describe('Why this model and effort fit the work, in one sentence; shown to the person.'),
   })
   .strict()
-const send = z.object({ ...common, threadId: z.string().uuid() }).strict()
+const send = z.object({ ...common, threadId: z.guid() }).strict()
 const setParent = z
   .object({
     label: common.label,
-    threadId: z.string().uuid(),
+    threadId: z.guid(),
     parentThreadId: z
-      .string()
-      .uuid()
+      .guid()
       .nullable()
       .describe('Conversation to nest the thread under; null stops nesting it.'),
   })
@@ -89,20 +89,20 @@ const change = {
 }
 const update = z
   .object({
-    taskId: z.string().uuid().describe('A Task or Bot you own here, or your own session id.'),
+    taskId: z.guid().describe('A Task or Bot you own here, or your own session id.'),
     ...change,
   })
   .strict()
 // The name update_task had until it was renamed; kept for one release.
-const updateThreadAlias = z.object({ threadId: z.string().uuid(), ...change }).strict()
+const updateThreadAlias = z.object({ threadId: z.guid(), ...change }).strict()
 const archive = z
   .object({
     label: common.label,
-    threadId: z.string().uuid(),
+    threadId: z.guid(),
     archived: z.boolean().default(true).describe('false restores an archived conversation.'),
   })
   .strict()
-const stop = z.object({ label: common.label, threadId: z.string().uuid() }).strict()
+const stop = z.object({ label: common.label, threadId: z.guid() }).strict()
 const list = z.object({ label: common.label }).strict()
 
 // A refusal is the answer the agent needs, so it gets the reason, as tools served

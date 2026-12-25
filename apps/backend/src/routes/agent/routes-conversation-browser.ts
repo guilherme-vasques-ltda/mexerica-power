@@ -13,7 +13,7 @@ import { AppError } from '@/lib/errors'
 
 const handBackBody = z.union([
   z.object({ tab: z.number().int().positive() }).strict(),
-  z.object({ surface: z.literal('chrome'), tab: z.string().uuid() }).strict(),
+  z.object({ surface: z.literal('chrome'), tab: z.guid() }).strict(),
 ])
 
 /** A person left or closed a browser tab the agent showed them: the agent is woken to carry on. */

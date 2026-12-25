@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { z } from 'zod'
 
 import { databaseErrorCategorySchema } from '@/lib/api/database-connections/shared'
@@ -109,7 +110,7 @@ const mongoDatabasePlanActionSchema = z.object({
   executionId: z.string().nullable(),
   executionStartedAt: z.string().datetime().nullable(),
   executionCompletedAt: z.string().datetime().nullable(),
-  executionResult: z.record(z.unknown()).nullable(),
+  executionResult: z.record(z.string(), z.unknown()).nullable(),
   executionErrorCategory: databaseErrorCategorySchema.nullable(),
   executionErrorMessage: z.string().nullable(),
   events: z.array(

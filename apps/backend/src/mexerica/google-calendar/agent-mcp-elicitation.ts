@@ -37,7 +37,7 @@ const challenge = z.object({
         params: z.object({
           mode: z.literal('form'),
           message: z.string(),
-          requestedSchema: z.unknown(),
+          requestedSchema: z.unknown().optional(),
         }),
       }),
     })

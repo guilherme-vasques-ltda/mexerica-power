@@ -117,7 +117,7 @@ const rules = z
   .array(
     z
       .object({
-        id: z.string().uuid(),
+        id: z.guid(),
         text: z.string().trim().min(1).max(PROJECT_LIMITS.rule),
         active: z.boolean(),
       })

@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { z } from 'zod'
 
 import { OPENAB_PROVIDERS } from '@/lib/claude-code-preview/runtime-provider'
@@ -26,7 +27,7 @@ export const manifestSchema = z
     sourceTeamId: objectId,
     exportedAt: date,
     parts: z
-      .record(part)
+      .record(z.string(), part)
       .refine(
         (value) =>
           Object.keys(value).length === MIGRATION_PARTS.length &&
@@ -226,8 +227,7 @@ export const importSchemas: Record<string, z.ZodTypeAny> = {
   'work/panels.ndjson': portableSchemas.panel.extend({ _id: objectId, dashboardId: objectId }),
   'work/diagrams.ndjson': portableSchemas.diagram.extend({ _id: objectId }),
   'work/designs.ndjson': portableSchemas.design.extend({ _id: objectId }),
-  'work/triggers.ndjson': portableSchemas.trigger
-    .innerType()
+  'work/triggers.ndjson': portableSchemas.trigger.in
     .extend({ _id: objectId, enabled: z.literal(false) })
     .strict(),
   'work/schedules.ndjson': z.never(),

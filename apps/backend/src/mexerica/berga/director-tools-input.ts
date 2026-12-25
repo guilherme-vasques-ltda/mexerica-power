@@ -18,7 +18,7 @@ export const directorLessonsInput = z
   .object({
     label,
     action: z.enum(['list', 'teach', 'edit']),
-    id: z.string().uuid().optional(),
+    id: z.guid().optional(),
     lesson: lessonFields.optional(),
   })
   .strict()

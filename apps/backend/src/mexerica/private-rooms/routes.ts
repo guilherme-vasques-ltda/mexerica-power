@@ -80,7 +80,7 @@ const wrappedKey = z
 const createRoomBody = z
   .object({
     // The room id binds the wrapped key and every packet (the vault's AAD).
-    roomId: z.string().uuid().optional(),
+    roomId: z.guid().optional(),
     botSessionId: z.string().min(1).max(128),
     // The vault device on the bot's computer that opens packets; the runtime
     // device id is never sent by the client, it comes from the bot.

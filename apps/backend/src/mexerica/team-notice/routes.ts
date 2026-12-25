@@ -27,10 +27,10 @@ const published = z
       .transform((text) => text.replace(/\s+/gu, ' ').trim())
       .pipe(z.string().regex(VISIBLE).max(NOTICE_MAX_CHARS)),
     until: z.string().datetime({ offset: true }),
-    seen: z.string().uuid().nullable(),
+    seen: z.guid().nullable(),
   })
   .strict()
-const removed = z.object({ seen: z.string().uuid() }).strict()
+const removed = z.object({ seen: z.guid() }).strict()
 
 const changed = () =>
   new AppError(409, 'team_notice_changed', 'Another administrator changed the notice.')

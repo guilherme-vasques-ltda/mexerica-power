@@ -39,7 +39,7 @@ export const RESEARCH_KEY_CHECKS_PER_HOUR = 30
 const HOUR_MS = 60 * 60 * 1000
 
 const activeBody = z.object({ service: z.enum(RESEARCH_SERVICES).nullable() }).strict()
-const keyBody = z.object({ key: z.unknown() })
+const keyBody = z.object({ key: z.unknown().optional() })
 const botBody = z
   .object({
     services: z.object({ exa: z.boolean(), firecrawl: z.boolean() }).partial().strict(),
