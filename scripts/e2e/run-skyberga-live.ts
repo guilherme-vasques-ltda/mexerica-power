@@ -1,7 +1,8 @@
 // `node --experimental-strip-types scripts/e2e/run-skyberga-live.ts <Mexerica.app>` on a Mac made
-// ready by skyberga-live-mac.sh: the packaged app, one click on Live, a voice in the microphone and
-// an answer in the panel, with no question on the way. Then the app opens again and Live is still
-// allowed. The provider is gemini-live-stub.ts; nothing is billed.
+// ready by skyberga-live-mac.sh: the packaged app in front, one click on Live, a voice in the
+// microphone and an answer in the panel, with no question on the way, for each provider. A protected
+// app pauses Live and leaving it brings Live back. Then the app opens again and Live is still
+// allowed. The providers are live-provider-stub.ts; nothing is billed.
 import { execFileSync, spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
@@ -11,29 +12,39 @@ import { join, resolve } from 'node:path'
 import { chromium } from 'playwright-core'
 
 import { credentialServices } from '../../brand/credential-services.ts'
+
 import { signIn } from './desktop-sign-in.ts'
 import { artifacts, freePorts, stopAll, until } from './processes.ts'
 import { startStack } from './stack.ts'
 
-import type { Page } from 'playwright-core'
 import type { Stack } from './stack.ts'
+import type { Page } from 'playwright-core'
 
 const app = resolve(process.argv[2] ?? '')
 const { LIVE_STUB_LOG: stubLog = '', LIVE_STUB_CA: ca = '', LIVE_VOICE: voice = '' } = process.env
 const executable = join(app, 'Contents/MacOS/Mexerica')
 const CONFIG = {
-  provider: 'gemini_live',
   credentialSource: 'byok',
   voiceEnabled: true,
   videoEnabled: false,
   maxFps: 0,
 }
+const KEYS = {
+  gemini_live: 'SKYBERGA_GEMINI_LIVE_API_KEY',
+  openai_live: 'SKYBERGA_OPENAI_REALTIME_API_KEY',
+}
+
+type Provider = keyof typeof KEYS
 const root = mkdtempSync(join(tmpdir(), 'mexerica-smoke-'))
 const say = (line: string) => console.log(`[live] ${line}`)
 const shot = (name: string) =>
   spawnSync('screencapture', ['-x', join(artifacts, `${name}.png`)], { stdio: 'ignore' })
 
-type Settings = { enabled: boolean; liveConsent?: boolean; liveConfig?: { provider: string } | null }
+type Settings = {
+  enabled: boolean
+  liveConsent?: boolean
+  liveConfig?: { provider: string } | null
+}
 type Panel = {
   evaluate: <T>(expression: string) => Promise<T>
   close: () => void
@@ -55,10 +66,17 @@ async function openApp(stack: Stack) {
   }
 
   execFileSync('open', [
-    ...['-n', '-a', app, '--stdout', join(artifacts, 'app.log')],
-    ...['--stderr', join(artifacts, 'app-errors.log')],
+    '-n',
+    '-a',
+    app,
+    '--stdout',
+    join(artifacts, 'app.log'),
+    '--stderr',
+    join(artifacts, 'app-errors.log'),
     ...Object.entries(env).flatMap(([name, value]) => ['--env', `${name}=${value}`]),
-    ...['--args', '--remote-debugging-address=127.0.0.1', `--remote-debugging-port=${port}`],
+    '--args',
+    '--remote-debugging-address=127.0.0.1',
+    `--remote-debugging-port=${port}`,
     `--user-data-dir=${join(root, 'app-data/Mexerica')}`,
   ])
   const cdp = `http://127.0.0.1:${String(port)}`
@@ -86,7 +104,7 @@ async function quitApp() {
 }
 
 /** The key as the key window leaves it: written by the app's own program, so macOS trusts it. */
-async function saveKey(stack: Stack) {
+async function saveKey(stack: Stack, key: string) {
   const headers = { authorization: `Bearer ${stack.token}` }
   const me = (await (await fetch(`${stack.apiUrl}/auth/me`, { headers })).json()) as {
     user?: { id: string }
@@ -103,7 +121,7 @@ async function saveKey(stack: Stack) {
       'const [, module, service, account] = process.argv; new (require(module).Entry)(service, account).setPassword("e2e-live-key")',
       join(app, 'Contents/Resources/app.asar/node_modules/@napi-rs/keyring'),
       credentialServices.provider,
-      `SKYBERGA_GEMINI_LIVE_API_KEY:${account}`,
+      `${key}:${account}`,
     ],
     { env: { ...process.env, ELECTRON_RUN_AS_NODE: '1' }, timeout: 30_000 },
   )
@@ -133,7 +151,10 @@ async function openPanel(cdp: string): Promise<Panel> {
     socket.onerror = fail
   })
   socket.onmessage = ({ data }) => {
-    const reply = JSON.parse(String(data)) as { id?: number; result?: { result?: { value?: unknown } } }
+    const reply = JSON.parse(String(data)) as {
+      id?: number
+      result?: { result?: { value?: unknown } }
+    }
 
     if (reply.id) waiting.get(reply.id)?.(reply.result?.result?.value)
   }
@@ -167,8 +188,9 @@ const events = () =>
   (existsSync(stubLog) ? readFileSync(stubLog, 'utf8') : '')
     .split('\n')
     .filter(Boolean)
-    .map((line) => JSON.parse(line) as { event: string })
-const reached = (name: string) => events().some(({ event }) => event === name)
+    .map((line) => JSON.parse(line) as { provider: Provider | null; event: string })
+const reached = (by: Provider, name: string) =>
+  events().some(({ provider, event }) => provider === by && event === name)
 
 async function savePanel(panel: Panel) {
   const html = await panel.evaluate<string>('document.body.innerHTML')
@@ -262,19 +284,20 @@ async function createBot(page: Page) {
   await page.locator('[contenteditable=true]:visible').first().waitFor()
 }
 
-let failed = false
+/** Skyberga is no window of its own: the one in front stays in front while the panel is used. */
+async function bring(name: string, bundleId: string) {
+  await until(`${bundleId} in front`, async () => {
+    execFileSync('open', ['-a', name])
+    await new Promise((done) => setTimeout(done, 500))
+    const front = execFileSync('lsappinfo', ['front'], { encoding: 'utf8' }).trim()
 
-try {
-  if (!existsSync(executable)) throw new Error('Give the path of the packaged app')
-  const stack = await startStack()
+    return execFileSync('lsappinfo', ['info', '-only', 'bundleid', front], {
+      encoding: 'utf8',
+    }).includes(bundleId)
+  })
+}
 
-  await saveKey(stack)
-  let { page, cdp, browser } = await openApp(stack)
-
-  await signIn(page, stack)
-  await macSeen(stack)
-  await createBot(page)
-  say('signed in, with a Bot conversation on the screen')
+async function talk(page: Page, cdp: string, provider: Provider) {
   // What choosing the provider in Settings saves; allowing Live is not asked for.
   const saved = (await page.evaluate(
     (liveConfig) =>
@@ -283,37 +306,62 @@ try {
           mexericaSkyberga: { settings: { update: (patch: object) => Promise<unknown> } }
         }
       ).mexericaSkyberga.settings.update({ enabled: true, liveConfig }),
-    CONFIG,
+    { ...CONFIG, provider },
   )) as Settings
 
   if (saved.liveConsent !== true) throw new Error('Choosing the provider did not allow Live')
-  await openSkyberga(page)
+  await bring(app, 'computer.mexerica.desktop')
   const panel = await startLive(cdp)
+  const listening = () =>
+    panel.evaluate(`!!document.querySelector('[data-live-state="listening"]')`)
 
   try {
-    await until('Live on the air', () =>
-      panel.evaluate(`!!document.querySelector('[data-live-state="live_listening"]')`),
-    )
-    say('Live is listening after that one click')
-    shot('live-listening')
+    await until('Live on the air', listening)
+    say(`${provider}: listening after that one click, with Mexerica in front`)
+    shot(`${provider}-listening`)
     const spoken = spawnSync('afplay', [voice])
 
     if (spoken.status !== 0) throw new Error('The test voice did not play')
-    await until('the provider to hear the voice', async () => reached('heard'), 20_000)
+    await until('the provider to hear the voice', async () => reached(provider, 'heard'), 20_000)
     await until('the answer in the panel', async () =>
       (await textOf(panel)).includes('E2E spoken answer'),
     )
-    shot('live-answer')
-    await until('the end of the answer', async () => reached('answered'), 20_000)
-    say('the provider heard the voice and its answer is in the panel')
+    await until('the end of the answer', async () => reached(provider, 'answered'), 20_000)
+    say(`${provider}: the voice was heard and its answer is in the panel`)
     const chat = await page.evaluate(() => document.body.innerText)
 
     if (chat.includes('E2E spoken')) throw new Error('Something said to Live is in the Bot chat')
+    await until('Live to listen again', listening)
+    await bring('Passwords', 'com.apple.Passwords')
+    await until('the pause in a protected app', () =>
+      panel.evaluate(`!!document.querySelector('[data-live-pause="protected_app"]')`),
+    )
+    await bring(app, 'computer.mexerica.desktop')
+    await until('Live to come back by itself', listening)
+    say(`${provider}: paused in Passwords and came back with no click`)
+    await panel.evaluate(`document.querySelector('[data-live-entry="on"]').click()`)
   } finally {
     await savePanel(panel)
-    shot('live-last')
+    shot(`${provider}-last`)
     panel.close()
   }
+}
+
+let failed = false
+
+try {
+  if (!existsSync(executable)) throw new Error('Give the path of the packaged app')
+  const stack = await startStack()
+
+  for (const key of Object.values(KEYS)) await saveKey(stack, key)
+  let { page, cdp, browser } = await openApp(stack)
+
+  await signIn(page, stack)
+  await macSeen(stack)
+  await createBot(page)
+  say('signed in, with a Bot conversation on the screen')
+  await openSkyberga(page)
+  for (const provider of Object.keys(KEYS) as Provider[]) await talk(page, cdp, provider)
 
   await browser.close().catch(() => {})
   await quitApp()
@@ -321,7 +369,7 @@ try {
   await page.locator('[data-skyberga-entry]').waitFor()
   const again = await settingsOf(page)
 
-  if (!again.enabled || !again.liveConsent || again.liveConfig?.provider !== CONFIG.provider)
+  if (!again.enabled || !again.liveConsent || again.liveConfig?.provider !== 'openai_live')
     throw new Error('The Live choice was forgotten when the app closed')
   say('the choice is still there after the app opened again')
 } catch (error) {
