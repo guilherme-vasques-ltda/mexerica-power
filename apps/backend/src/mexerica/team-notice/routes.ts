@@ -18,12 +18,14 @@ import type { TeamAuthVariables } from '@/lib/identity/request-variables'
 import type { MiddlewareHandler } from 'hono'
 
 const DAY_MS = 86_400_000
+/** At least one character a person can see. */
+const VISIBLE = /[^\p{C}\p{Z}\p{Default_Ignorable_Code_Point}\u2800]/u
 const published = z
   .object({
     text: z
       .string()
       .transform((text) => text.replace(/\s+/gu, ' ').trim())
-      .pipe(z.string().min(1).max(NOTICE_MAX_CHARS)),
+      .pipe(z.string().regex(VISIBLE).max(NOTICE_MAX_CHARS)),
     until: z.string().datetime({ offset: true }),
     seen: z.string().uuid().nullable(),
   })

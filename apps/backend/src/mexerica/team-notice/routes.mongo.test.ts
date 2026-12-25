@@ -90,6 +90,7 @@ describe.skipIf(!hasMongo)('team notice with MongoDB', () => {
 
     for (const body of [
       { text: '   ', until: inDays(7), seen: null },
+      { text: '\u200B\u2060 \u3164\u2800', until: inDays(7), seen: null },
       { text: 'a'.repeat(201), until: inDays(7), seen: null },
       { text: 'Oi', until: inDays(-1), seen: null },
       { text: 'Oi', until: inDays(200), seen: null },
