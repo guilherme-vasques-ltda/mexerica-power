@@ -68,5 +68,6 @@ sleep 2
 curl -fsS --cacert "$LIVE_STUB_CA" -X POST "https://$name/v1beta/auth_tokens" > /dev/null
 
 step scenario
+sudo xattr -dr com.apple.quarantine '/Applications/Google Chrome.app' || true
 cd "$repo"
 node --experimental-strip-types scripts/e2e/run-skyberga-panel.ts "$app"

@@ -334,7 +334,7 @@ try {
   await parte('abre o Chrome pra mim', async () => {
     const t = await pede(panel, 'abre o Chrome pra mim')
     const ms = await espera(30_000, () => naFrente().includes('Google Chrome'))
-    nota('abre o Chrome pra mim', ms >= 0, { chromeNaFrenteMs: ms < 0 ? -1 : Date.now() - t, frente: naFrente(), painel: (await textOf(panel)).slice(0, 400), semIA: !agente(stack).some((l) => l.event === 'start' && l.marker !== OCUPADA) })
+    nota('abre o Chrome pra mim', ms >= 0, { chromeNaFrenteMs: ms < 0 ? -1 : Date.now() - t, frente: naFrente(), painel: (await textOf(panel)).slice(0, 400), semIA: agente(stack).filter((l) => l.event === 'start').length })
     shot('chrome')
   })
   spawnSync('open', ['-a', 'TextEdit']); await dorme(2500)
