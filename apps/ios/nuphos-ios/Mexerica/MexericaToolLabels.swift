@@ -190,6 +190,8 @@ enum MexericaToolLabels {
         case "todoist_reopen_task": String(localized: "Reopen a Todoist task")
         case "todoist_move_task": String(localized: "Move a Todoist task")
         case "todoist_delete_task": String(localized: "Delete a Todoist task")
+        case "treg_call": String(localized: "Use a paid Treg tool")
+        case "treg_answer": String(localized: "Get a Treg result")
         default: nil
         }
     }

@@ -60,8 +60,9 @@ describe('provider catalog', () => {
       ])
         expect(new URL(url).protocol).toBe('https:')
       expect(
-        provider.scopes.some((scope) => /:(write|invoke|execute|run|call)$/u.test(scope)),
-      ).toBe(false)
+        provider.scopes.filter((scope) => /:(write|invoke|execute|run|call)$/u.test(scope)),
+        // Treg's runs only behind the card of treg/tools.ts.
+      ).toEqual(provider.id === 'treg' ? ['treg:call'] : [])
     }
   })
 
@@ -349,19 +350,19 @@ describe('Treg grants', () => {
     scopes: ['treg:catalog', 'treg:read'],
   }
 
-  test('sign-in and renewal keep the two lookup scopes', async () => {
-    const lookups = answer('treg:catalog treg:read')
+  for (const scope of ['treg:catalog treg:call treg:read', 'treg:catalog treg:read']) {
+    test(`sign-in and renewal keep what was granted: ${scope}`, async () => {
+      expect((await exchangeCode(treg, code, answer(scope))).scopes).toEqual(scope.split(' '))
+      const held = { clientId: 'c', grant: { ...grant, scopes: scope.split(' ') } }
 
-    expect((await exchangeCode(treg, code, lookups)).scopes).toEqual([...treg.scopes])
-    expect((await refreshGrant(treg, { clientId: 'c', grant }, lookups)).scopes).toEqual([
-      ...treg.scopes,
-    ])
-  })
+      expect((await refreshGrant(treg, held, answer(scope))).scopes).toEqual(scope.split(' '))
+    })
+  }
 
   // Treg reads a token that names no scope as holding all three, the paid one included.
   for (const [name, scope] of [
-    ['the paid scope added', 'treg:catalog treg:call treg:read'],
-    ['only the paid scope', 'treg:call'],
+    ['a scope that was not asked', 'treg:catalog treg:call treg:read treg:table'],
+    ['only a scope that was not asked', 'treg:identity'],
     ['an empty scope', ''],
     ['a blank scope', ' '],
     ['no scope named', undefined],
@@ -403,7 +404,7 @@ describe('Treg grants', () => {
   }
 
   test('a refused grant is kept for revocation only, out of what a log would print', async () => {
-    const error = (await exchangeCode(treg, code, answer('treg:call')).catch(
+    const error = (await exchangeCode(treg, code, answer('treg:identity')).catch(
       (caught: unknown) => caught,
     )) as OfficialMcpOAuthError
 
@@ -585,18 +586,10 @@ describe('checkBody', () => {
   })
 
   test('Treg looks up the catalog and balance, and nothing that spends reaches it', () => {
-    expect(treg.scopes).toEqual(['treg:catalog', 'treg:read'])
-    for (const name of treg.readTools)
+    expect(treg.scopes).toEqual(['treg:catalog', 'treg:call', 'treg:read'])
+    for (const name of [...treg.readTools].filter((each) => each !== 'call_result'))
       expect(checkBody(treg, body(call(name)))).toEqual({ allowed: true, calls: 1 })
-    for (const name of [
-      'call',
-      'call_media',
-      'hub_create',
-      'hub_update',
-      'task_status',
-      'review',
-      'call_result',
-    ])
+    for (const name of ['call', 'call_media', 'hub_create', 'hub_update', 'review', 'call_result'])
       expect(checkBody(treg, body(call(name, { readOnlyHint: true })))).toEqual({
         allowed: false,
         id: 1,
@@ -619,10 +612,15 @@ describe('checkBody', () => {
     }
     const passing = Object.values(published)
       .flat()
-      .filter((name) => checkBody(treg, body(call(name))).allowed)
+      .filter((name) => checkBody(treg, body(call(name, { call_id: 'c1' }))).allowed)
 
     expect(new Set(passing)).toEqual(new Set(treg.readTools))
-    expect(published['treg:call'].some((name) => treg.readTools.has(name))).toBe(false)
+    // Checking a use already paid for is the only one there that spends nothing.
+    expect(published['treg:call'].filter((name) => treg.readTools.has(name))).toEqual([
+      'task_status',
+    ])
+    for (const args of [{}, { call_id: '' }, { call_id: 7 }, { limit: 50 }])
+      expect(checkBody(treg, body(call('call_result', args))).allowed).toBe(false)
   })
 
   test('Treg: a paid call cannot ride on a lookup, another spelling or another method', () => {

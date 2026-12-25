@@ -201,13 +201,15 @@ export function OfficialMcpDetail({
           ? asks
             ? t('You choose which Bots use each account.')
             : t('Each account starts with no Bot allowed.')
-          : asks
-            ? t(
-                'You choose which Bots use each account. Bots only read: nothing is changed in your account.',
-              )
-            : t(
-                'Each account starts with no Bot allowed. Bots only read: nothing is changed in your account.',
-              ),
+          : provider.id === 'treg'
+            ? `${asks ? t('You choose which Bots use each account.') : t('Each account starts with no Bot allowed.')} ${t('A Bot uses a paid tool only after you approve it in the conversation.')}`
+            : asks
+              ? t(
+                  'You choose which Bots use each account. Bots only read: nothing is changed in your account.',
+                )
+              : t(
+                  'Each account starts with no Bot allowed. Bots only read: nothing is changed in your account.',
+                ),
       })}
     >
       <ConfirmDialog

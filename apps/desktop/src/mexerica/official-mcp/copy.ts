@@ -37,7 +37,7 @@ export function officialMcpDescription(id: OfficialMcpId): string {
     case 'clerk':
       return t('The applications in your Clerk workspace. Read only.')
     case 'treg':
-      return t('Tool catalog, prices and balance in Treg. Read only.')
+      return t('Paid tools by the use, in Treg. Bots check prices and ask you before each charge.')
   }
 }
 

@@ -36779,6 +36779,378 @@
         }
       }
     },
+    "Get a Treg result" : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Treg-এর ফলাফল আনুন"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein Treg-Ergebnis abrufen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Obtener un resultado de Treg"
+          }
+        },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Obtener un resultado de Treg"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Récupérer un résultat Treg"
+          }
+        },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Egueru Treg osẽva"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Treg का नतीजा पाएँ"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ambil hasil dari Treg"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recupera un risultato di Treg"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Treg の結果を取得"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Treg 결과 가져오기"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pobierz wynik z Treg"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Buscar um resultado do Treg"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Obter um resultado do Treg"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Получить результат Treg"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "รับผลลัพธ์จาก Treg"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Отримати результат Treg"
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Treg کا نتیجہ حاصل کریں"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "获取 Treg 结果"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "取得 Treg 結果"
+          }
+        }
+      }
+    },
+    "Paid tools by the use, in Treg. Bots check prices and ask you before each charge." : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Treg-এ ব্যবহার অনুযায়ী মূল্যের টুল। Bots দাম দেখে এবং প্রতিবার টাকা কাটার আগে আপনাকে জিজ্ঞেস করে।"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tools mit Bezahlung pro Nutzung, in Treg. Bots prüfen Preise und fragen dich vor jeder Abbuchung."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Herramientas de pago por uso, en Treg. Los Bots consultan precios y te piden permiso antes de cada cobro."
+          }
+        },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Herramientas pagas por uso, en Treg. Los Bots consultan precios y te piden permiso antes de cada cobro."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Outils payants à l’usage, dans Treg. Les Bots consultent les prix et vous demandent avant chaque débit."
+          }
+        },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tembipuru ojehepyme’ẽva ojepuru javeve, Treg-pe. Bots ohecha hepykue ha oporandu ndéve oñecobra mboyve."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Treg में हर इस्तेमाल पर भुगतान वाले टूल। Bots कीमतें देखते हैं और हर शुल्क से पहले आपसे पूछते हैं।"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alat berbayar per pemakaian di Treg. Bot memeriksa harga dan meminta izin Anda sebelum setiap tagihan."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Strumenti a pagamento per uso, in Treg. I Bot consultano i prezzi e ti chiedono prima di ogni addebito."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Treg の従量課金ツール。Bot が価格を調べ、課金のたびに事前に確認します。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Treg의 사용량별 유료 도구입니다. Bot이 가격을 확인하고 결제 전마다 물어봅니다."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Narzędzia płatne za użycie w Treg. Boty sprawdzają ceny i pytają Cię przed każdym obciążeniem."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ferramentas pagas por uso, no Treg. Os Bots consultam preços e pedem o seu ok antes de cada cobrança."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ferramentas pagas por utilização, no Treg. Os Bots consultam preços e pedem a sua aprovação antes de cada cobrança."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Инструменты Treg с оплатой за использование. Bots узнают цены и спрашивают вас перед каждым списанием."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เครื่องมือแบบจ่ายตามการใช้งานใน Treg Bot จะดูราคาและถามคุณก่อนเรียกเก็บเงินทุกครั้ง"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Інструменти Treg з оплатою за використання. Bots дізнаються ціни й питають вас перед кожним списанням."
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Treg میں فی استعمال ادائیگی والے ٹولز۔ Bots قیمتیں دیکھتے ہیں اور ہر کٹوتی سے پہلے آپ سے پوچھتے ہیں۔"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Treg 中按次付费的工具。Bot 会查询价格，并在每次扣费前询问你。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Treg 中按次付費的工具。Bot 會查詢價格，並在每次扣款前詢問你。"
+          }
+        }
+      }
+    },
+    "Use a paid Treg tool" : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Treg-এর পেইড টুল ব্যবহার করুন"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein kostenpflichtiges Treg-Tool nutzen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usar una herramienta de pago de Treg"
+          }
+        },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usar una herramienta paga de Treg"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Utiliser un outil Treg payant"
+          }
+        },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eipuru peteĩ Treg rembipuru ojehepyme’ẽva"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Treg का सशुल्क टूल इस्तेमाल करें"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gunakan alat Treg berbayar"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usa uno strumento Treg a pagamento"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Treg の有料ツールを使用"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Treg 유료 도구 사용"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Użyj płatnego narzędzia Treg"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usar uma ferramenta paga do Treg"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Utilizar uma ferramenta paga do Treg"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Использовать платный инструмент Treg"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ใช้เครื่องมือแบบเสียเงินของ Treg"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Використати платний інструмент Treg"
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Treg کا بامعاوضہ ٹول استعمال کریں"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "使用 Treg 付费工具"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "使用 Treg 付費工具"
+          }
+        }
+      }
+    },
     "bot.role.abracai" : {
       "comment" : "A Bot's function, shown as a tag beside its name.",
       "extractionState" : "manual",
@@ -296067,130 +296439,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Monid 中的工具目錄、價格和餘額。唯讀。"
-          }
-        }
-      }
-    },
-    "Tool catalog, prices and balance in Treg. Read only." : {
-      "localizations" : {
-        "bn" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Treg-এর টুল ক্যাটালগ, দাম ও ব্যালেন্স। শুধু পড়ার জন্য।"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tool-Katalog, Preise und Guthaben in Treg. Nur Lesen."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Catálogo de herramientas, precios y saldo en Treg. Solo lectura."
-          }
-        },
-        "es-AR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Catálogo de herramientas, precios y saldo en Treg. Solo lectura."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Catalogue d’outils, prix et solde dans Treg. Lecture seule."
-          }
-        },
-        "gn" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Treg rembiporu ryru, hepykue ha viru rembyre. Moñe’ẽrãnte."
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Treg में टूल कैटलॉग, कीमतें और बैलेंस। सिर्फ़ पढ़ने की अनुमति।"
-          }
-        },
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Katalog alat, harga, dan saldo di Treg. Hanya baca."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Catalogo di strumenti, prezzi e saldo in Treg. Sola lettura."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tregのツールカタログ、価格、残高。読み取り専用。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Treg의 도구 카탈로그, 가격 및 잔액. 읽기 전용."
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Katalog narzędzi, ceny i saldo w Treg. Tylko odczyt."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Catálogo de ferramentas, preços e saldo no Treg. Só leitura."
-          }
-        },
-        "pt-PT" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Catálogo de ferramentas, preços e saldo no Treg. Só leitura."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Каталог инструментов, цены и баланс в Treg. Только чтение."
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "แคตตาล็อกเครื่องมือ ราคา และยอดคงเหลือใน Treg อ่านอย่างเดียว"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Каталог інструментів, ціни та баланс у Treg. Лише читання."
-          }
-        },
-        "ur" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Treg میں ٹولز کا کیٹلاگ، قیمتیں اور بیلنس۔ صرف پڑھنے کے لیے۔"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Treg 中的工具目录、价格和余额。只读。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Treg 中的工具目錄、價格和餘額。唯讀。"
           }
         }
       }

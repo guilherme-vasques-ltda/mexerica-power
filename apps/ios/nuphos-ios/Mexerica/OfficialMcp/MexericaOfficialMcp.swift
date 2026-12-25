@@ -150,7 +150,7 @@ enum MexericaOfficialMcp {
         case "bling": String(localized: "Products, stock, orders, invoices and bills in Bling. Read only.")
         case "monid": String(localized: "Tool catalog, prices and balance in Monid. Read only.")
         case "clerk": String(localized: "The applications in your Clerk workspace. Read only.")
-        case "treg": String(localized: "Tool catalog, prices and balance in Treg. Read only.")
+        case "treg": String(localized: "Paid tools by the use, in Treg. Bots check prices and ask you before each charge.")
         default: ""
         }
     }

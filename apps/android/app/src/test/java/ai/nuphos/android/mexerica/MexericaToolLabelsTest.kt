@@ -152,6 +152,8 @@ class MexericaToolLabelsTest {
             "todoist_reopen_task" to R.string.mexerica_tool_todoist_reopen_task,
             "todoist_move_task" to R.string.mexerica_tool_todoist_move_task,
             "todoist_delete_task" to R.string.mexerica_tool_todoist_delete_task,
+            "treg_call" to R.string.mexerica_tool_treg_call,
+            "treg_answer" to R.string.mexerica_tool_treg_answer,
         )
         for ((tool, res) in cases) {
             assertEquals(res, MexericaToolLabels.labelRes("mcp__nuphos-tools__$tool"))

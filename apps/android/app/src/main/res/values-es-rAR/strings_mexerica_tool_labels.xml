@@ -42,4 +42,6 @@
     <string name="mexerica_tool_todoist_reopen_task">Reabrir una tarea de Todoist</string>
     <string name="mexerica_tool_todoist_move_task">Mover una tarea de Todoist</string>
     <string name="mexerica_tool_todoist_delete_task">Eliminar una tarea de Todoist</string>
+    <string name="mexerica_tool_treg_call">Usar una herramienta paga de Treg</string>
+    <string name="mexerica_tool_treg_answer">Obtener un resultado de Treg</string>
 </resources>

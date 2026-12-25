@@ -35,7 +35,7 @@
     <string name="mexerica_official_mcp_text_bling">Produtos, stock, encomendas, faturas e contas no Bling. Só leitura.</string>
     <string name="mexerica_official_mcp_text_monid">Catálogo de ferramentas, preços e saldo no Monid. Só leitura.</string>
     <string name="mexerica_official_mcp_text_clerk">As aplicações da sua área de trabalho no Clerk. Só leitura.</string>
-    <string name="mexerica_official_mcp_text_treg">Catálogo de ferramentas, preços e saldo no Treg. Só leitura.</string>
+    <string name="mexerica_official_mcp_text_treg">Ferramentas pagas por utilização, no Treg. Os Bots consultam preços e pedem a sua aprovação antes de cada cobrança.</string>
     <string name="mexerica_official_mcp_off">Ainda não está ligado</string>
     <string name="mexerica_official_mcp_ask">Quem gere este servidor ainda precisa de ligar o %1$s. Copie o pedido e envie-o a essa pessoa. Depois, entra aqui com a sua própria conta.</string>
     <string name="mexerica_official_mcp_request">Por favor, ligue o %1$s no nosso servidor do Mexerica, para eu entrar com a minha conta.</string>

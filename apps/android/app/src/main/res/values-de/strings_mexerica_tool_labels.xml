@@ -42,4 +42,6 @@
     <string name="mexerica_tool_todoist_reopen_task">Eine Todoist-Aufgabe wieder öffnen</string>
     <string name="mexerica_tool_todoist_move_task">Eine Todoist-Aufgabe verschieben</string>
     <string name="mexerica_tool_todoist_delete_task">Eine Todoist-Aufgabe löschen</string>
+    <string name="mexerica_tool_treg_call">Ein kostenpflichtiges Treg-Tool nutzen</string>
+    <string name="mexerica_tool_treg_answer">Ein Treg-Ergebnis abrufen</string>
 </resources>

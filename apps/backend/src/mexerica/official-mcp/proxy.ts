@@ -1,31 +1,24 @@
-import { ObjectId } from 'mongodb'
-
 import { config } from '@/config'
-import { isBot, isLiveBotOf } from '@/lib/agent/db/read-state'
 import { AppError } from '@/lib/errors'
-import { getTeamMembership } from '@/lib/identity'
 import { OutboundBlockedError, pinnedFetch } from '@/lib/net/safe-outbound'
 import { logEvent } from '@/lib/observability'
 
 import { assertConnectorAllowed } from '../bot-packs/call-guard'
-import { botSourceOf } from '../bot-topics/bot-source'
 import { enforceConfiguredConnectionPolicy } from '../connection-policy-store'
 import { countConnectorCall } from '../connector-usage/count'
 import { catalogFetch } from '../mcp-discovery/forward-scope'
 
 import { providerAvailable } from './availability'
-import { eraseWhere } from './connections'
-import { closeConnection } from './grants'
-import { stillMember } from './membership'
 import { checkBody } from './policy'
 import { officialMcpProvider } from './providers'
 import { rankAgentsReply } from './rankagents'
-import { officialMcpConnections, ready } from './store'
+import { ready } from './store'
 import { studioResponse } from './titanos-studio'
 import { accessTokenFor } from './tokens'
+import { usableConnection } from './usable-connection'
 
 import type { GuardDeps } from '../bot-packs/call-guard'
-import type { TokenDeps } from './tokens'
+import type { UsableDeps } from './usable-connection'
 import type { AgentRef } from '@/lib/agents/identity'
 import type { McpProxyFetch } from '@/lib/mcp/proxy'
 import type { Context } from 'hono'
@@ -67,77 +60,19 @@ async function readBody(req: Request): Promise<Uint8Array> {
   return Buffer.concat(chunks, total)
 }
 
-const refused = (id: unknown) =>
+const refused = (id: unknown, hint = '') =>
   Response.json({
     jsonrpc: '2.0',
     id: id ?? null,
     error: {
       code: -32001,
-      message:
-        'Mexerica blocked this request: only functions classified as read-only run on this connection.',
+      message: `Mexerica blocked this request: only functions classified as read-only run on this connection.${hint}`,
     },
   })
 
-export type OfficialProxyDeps = TokenDeps & {
+export type OfficialProxyDeps = UsableDeps & {
   upstream?: McpProxyFetch
-  membership?: typeof getTeamMembership
-  source?: typeof botSourceOf
   packs?: GuardDeps
-}
-
-/**
- * Who may use the account in this conversation: only its owner acting in their own
- * conversation, still in the team; under a Bot or in its private topics, only a Bot the owner
- * allowed on that account.
- * Without an account id (a session set up before several accounts), the oldest account.
- */
-async function usableConnection(
-  agent: AgentRef,
-  teamId: string,
-  providerId: string,
-  accountId: string | undefined,
-  deps: OfficialProxyDeps,
-) {
-  const owner = agent.conversationOwnerUserId ?? agent.userId
-
-  if (agent.userId !== owner) return null
-  if (!(await (deps.membership ?? getTeamMembership)(owner, teamId))) {
-    // Someone who left the team keeps nothing here: revoke at the provider and remove.
-    await eraseWhere({ teamId, userId: owner }, deps).catch(() => {})
-
-    return null
-  }
-  if (accountId !== undefined && !/^[a-f0-9]{24}$/u.test(accountId)) return null
-  const connection = await officialMcpConnections().findOne(
-    {
-      teamId,
-      userId: owner,
-      provider: providerId as never,
-      ...(accountId === undefined ? {} : { _id: new ObjectId(accountId) }),
-      status: officialMcpProvider(providerId)?.signInLapses
-        ? { $in: ['active', 'reconnect'] }
-        : 'active',
-    },
-    { sort: { createdAt: 1, _id: 1 } },
-  )
-
-  if (!connection) return null
-
-  // A connection made in an earlier entry in the team ended with it.
-  if (!(await stillMember(connection))) {
-    await closeConnection({ _id: connection._id }, deps.fetch).catch(() => {})
-
-    return null
-  }
-  const source = await (deps.source ?? botSourceOf)(agent.sessionId)
-
-  if (!source || source.userId !== owner) return null
-  const bot = isBot(source) ? source.sessionId : null
-
-  if (bot && !connection.botIds.includes(bot)) return null
-
-  // A topic reads what its Bot reads, less the Studio, which stays in the Bot's own conversation.
-  return { connection, bot, liveBot: !source.topic && isLiveBotOf(source, owner, teamId) }
 }
 
 /**
@@ -179,7 +114,7 @@ export function createOfficialMcpProxyHandler(deps: OfficialProxyDeps = {}) {
     const check = body ? checkBody(provider, body, studioScopes) : null
 
     if (check) {
-      if (!check.allowed) return refused(check.id)
+      if (!check.allowed) return refused(check.id, provider.refusalHint)
       if (check.calls > 0 && usable.bot && !check.studio) {
         await enforceConfiguredConnectionPolicy(
           { teamId, botId: usable.bot, connection: `official-mcp:${provider.id}` },

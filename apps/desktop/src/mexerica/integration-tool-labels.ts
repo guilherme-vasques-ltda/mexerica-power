@@ -4,6 +4,7 @@ import { calendarToolLabel } from './agendas/tool-labels.ts'
 import { calendlyToolLabel } from './calendly/tool-labels.ts'
 import { imageToolLabel } from './images/tool-labels.ts'
 import { linearToolLabel } from './linear/tool-labels.ts'
+import { tregToolLabel } from './official-mcp/treg-tool-labels.ts'
 import { ottoToolLabel } from './otto/tool-labels.ts'
 import { researchToolLabel } from './research/tool-labels.ts'
 import { todoistToolLabel } from './todoist/tool-labels.ts'
@@ -17,6 +18,7 @@ export function integrationToolLabel(tool: string): string | null {
     ottoToolLabel(tool) ??
     linearToolLabel(tool) ??
     todoistToolLabel(tool) ??
+    tregToolLabel(tool) ??
     audioToolLabel(tool) ??
     researchToolLabel(tool) ??
     imageToolLabel(tool)

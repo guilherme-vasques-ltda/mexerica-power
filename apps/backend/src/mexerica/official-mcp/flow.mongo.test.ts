@@ -336,7 +336,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('official MCP sign-in on MongoDB'
       config.mexericaOfficialMcp.providers = ['treg']
       const upstream = newProviders.get(treg.issuer)!
 
-      upstream.state.grantScope = 'treg:catalog treg:call treg:read'
+      upstream.state.grantScope = 'treg:catalog treg:call treg:read treg:table'
       const started = await startSignIn({ teamId, userId, provider: 'treg', initiator }, deps())
 
       expect(await finishCallback('treg', upstream.approve(started.authorizeUrl), deps())).toEqual({
@@ -645,7 +645,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('official MCP sign-in on MongoDB'
     })
 
     for (const [name, scope] of [
-      ['adds the paid permission', 'treg:catalog treg:call treg:read'],
+      ['adds a permission', 'treg:catalog treg:call treg:read treg:table'],
       ['names no permission', undefined],
     ] as const) {
       test(`Treg: a renewal that ${name} is revoked, and only that account signs in again`, async () => {
@@ -674,7 +674,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('official MCP sign-in on MongoDB'
         expect(upstream.state.revoked).toEqual(['rt-wide', 'at-wide'])
         const after = await officialMcpConnections().findOne({ _id: row!._id })
 
-        expect(after).toMatchObject({ status: 'reconnect', scopes: ['treg:catalog', 'treg:read'] })
+        expect(after).toMatchObject({ status: 'reconnect', scopes: [...treg.scopes] })
         expect(after?.grant).toBeUndefined()
         expect(await officialMcpConnections().findOne({ _id: other!._id })).toEqual(other!)
 
@@ -687,7 +687,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('official MCP sign-in on MongoDB'
           connectionId: first.id,
         })
 
-        expect(again).toMatchObject({ status: 'active', scopes: ['treg:catalog', 'treg:read'] })
+        expect(again).toMatchObject({ status: 'active', scopes: [...treg.scopes] })
         expect(again.botIds).toEqual([])
       })
     }
@@ -880,7 +880,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('official MCP sign-in on MongoDB'
       [himetrica, 'mcp', 'get_analytics', 'create_funnel'],
       [dinzo, 'dinzo:read', 'saldo_previsto', 'criar_meta'],
       [monid, 'openid offline_access user:org:read', 'monid_discover', 'monid_run'],
-      [treg, 'treg:catalog treg:read', 'catalog_search', 'call'],
+      [treg, 'treg:catalog treg:call treg:read', 'catalog_search', 'call'],
     ] as const) {
       test(`${provider.name}: browser consent, isolated Bot reads, and disconnect`, async () => {
         await seed()

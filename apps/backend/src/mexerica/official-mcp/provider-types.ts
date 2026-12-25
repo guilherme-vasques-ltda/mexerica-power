@@ -31,7 +31,7 @@ export type OfficialMcpProvider = {
   revoke: string | null
   /** The provider sends `iss` on the authorization response (RFC 9207), so it is required. */
   issInResponse: boolean
-  /** What is asked for at sign-in: read access only. */
+  /** What is asked for at sign-in: read access only, unless one of our own tools asks before spending. */
   scopes: readonly string[]
   /**
    * The provider offers only one broad permission, so its read limit is ours alone: the person
@@ -76,6 +76,10 @@ export type OfficialMcpProvider = {
    * none a default set it does not publish. So the scopes above are sent at registration too.
    */
   registersScopes?: true
+  /** What a Bot is told after a refused call, when one of our own tools does it instead. */
+  refusalHint?: string
+  /** Tools that pass only when this argument is given. */
+  neededArgument?: Readonly<Record<string, string>>
   /** A meta-tool that runs another tool by name: allowed only for a read tool named in `name`. */
   dispatchTool?: { name: string; argument: string; local: ReadonlySet<string> }
 }
