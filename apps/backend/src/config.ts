@@ -92,6 +92,7 @@ import { mexericaTranscriptionConfig } from './config/mexerica-transcription'
 import { mexericaVaultEntriesConfig } from './config/mexerica-vault-entries'
 import { mexericaOutsideCheckConfig } from './config/mexerica-outside-check'
 import { mexericaImagesConfig } from './config/mexerica-images'
+import { mexericaPagesConfig } from './config/mexerica-pages'
 import { mexericaResearchConfig } from './config/mexerica-research'
 import { mexericaVoiceConfig } from './config/mexerica-voice'
 import { mexericaDirectSearchConfig, mexericaWebsearchConfig } from './config/mexerica-websearch'
@@ -131,6 +132,7 @@ export const config = {
   mexericaBergaOutcomes: bool('MEXERICA_BERGA_OUTCOMES', true),
   mexericaBergaUntil: bool('MEXERICA_BERGA_UNTIL', true),
   mexericaBotStorage: mexericaBotStorageConfig(),
+  mexericaPages: mexericaPagesConfig(),
   mexericaChannelRouter: mexericaChannelRouterConfig(),
   mexericaSkyberga: mexericaSkybergaConfig(),
   mexericaComputerUse: mexericaComputerUseConfig(),
