@@ -55,6 +55,7 @@ Object.assign(dom, {
 
 const { createRoot } = await import('react-dom/client')
 const { queryClient } = await import('../../lib/query/client')
+const { toast } = await import('../../components/ui/toast')
 const { InstructionVersions } = await import('./InstructionVersions')
 
 const wait = (ms = 40) => act(() => Bun.sleep(ms))
@@ -199,6 +200,8 @@ test('a version is deleted after confirming, even with edits not saved, and leav
     await press('Delete version')
     assert.match(body().textContent, /No earlier versions/)
     assert.equal(button('Delete version'), undefined)
+    assert.doesNotMatch(body().textContent, /Save or undo your edits/)
+    assert.equal(dom.document.activeElement as unknown, button('Close'))
   }, true)
 })
 
@@ -217,4 +220,29 @@ test('a version that could not be deleted stays, and a server that erases none h
     assert.ok(button('Restore version'))
     assert.equal(button('Delete version'), undefined)
   })
+})
+
+test('without a connection, a delete or a restore that fails says so', async () => {
+  const shown: unknown[][] = []
+  const { apiError } = toast
+
+  refusal = new Error('fetch failed')
+  toast.apiError = (title, _error, opts) => void shown.push([title, opts?.fallback])
+  try {
+    await open(async () => {
+      await press('Versions')
+      await press('Delete version')
+      await press('Delete version')
+      await press('Restore version')
+      await press('Restore')
+    })
+  } finally {
+    toast.apiError = apiError
+  }
+  const hint = 'Check your connection and try again.'
+
+  assert.deepEqual(shown, [
+    ['Could not delete this version', hint],
+    ['Could not restore this version', hint],
+  ])
 })

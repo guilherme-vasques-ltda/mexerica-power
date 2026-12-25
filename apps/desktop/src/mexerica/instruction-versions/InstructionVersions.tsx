@@ -1,6 +1,6 @@
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { History } from 'lucide-react'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 
 import { parseAtlasError } from '../../api/errors'
 import { ConfirmDialog } from '../../components/ConfirmDialog'
@@ -71,6 +71,7 @@ function VersionsDialog(props: Props & { onClose: () => void }) {
   const { teamId, sessionId, unsaved, onRestored, onClose } = props
   const [picked, setPicked] = useState<number>()
   const [confirming, setConfirming] = useState<'restore' | 'delete'>()
+  const closeButton = useRef<HTMLButtonElement>(null)
   const key = [...queryKeys.team(teamId), 'instruction-versions', sessionId]
   const versions = useQuery(
     {
@@ -95,7 +96,9 @@ function VersionsDialog(props: Props & { onClose: () => void }) {
       },
       onError: (error) => {
         if (parseAtlasError(error).code !== 'conflict') {
-          toast.apiError(t('Could not restore this version'), error)
+          toast.apiError(t('Could not restore this version'), error, {
+            fallback: t('Check your connection and try again.'),
+          })
 
           return
         }
@@ -121,15 +124,24 @@ function VersionsDialog(props: Props & { onClose: () => void }) {
       onSuccess: async (_, revision) => {
         toast.success(t('Version {n} deleted', { n: revision }))
         setPicked(undefined)
-        await versions.refetch()
+        const { data } = await versions.refetch()
+
+        // The delete button leaves with the last earlier version; the focus stays in the window.
+        if (data && data.length < 2) closeButton.current?.focus()
       },
-      onError: (error) => toast.apiError(t('Could not delete this version'), error),
+      onError: (error) =>
+        toast.apiError(t('Could not delete this version'), error, {
+          fallback: t('Check your connection and try again.'),
+        }),
     },
     queryClient,
   )
   const busy = restore.isPending || erase.isPending
   const same = Boolean(now.data && then.data && now.data.instructions === then.data.instructions)
-  const blocked = unsaved ? t('Save or undo your edits before restoring a version.') : undefined
+  const blocked =
+    unsaved && earlier.length > 0
+      ? t('Save or undo your edits before restoring a version.')
+      : undefined
   const ready = Boolean(now.data && then.data) && !same && !unsaved && !busy
   const failed = versions.isError
   const unread = now.isError || then.isError
@@ -143,7 +155,7 @@ function VersionsDialog(props: Props & { onClose: () => void }) {
       onClose={busy ? undefined : onClose}
       footer={
         <ModalFooter status={blocked}>
-          <Button type="button" size="sm" variant="ghost" onClick={onClose}>
+          <Button ref={closeButton} type="button" size="sm" variant="ghost" onClick={onClose}>
             {t('Close')}
           </Button>
           {earlier.length > 0 && deletes.data === true && (
