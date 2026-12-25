@@ -227,16 +227,34 @@ class SheetAnswerTest {
         assertEquals(1, sent.size)
     }
 
-    @Test fun noApprovalNorSecretIsKept() {
-        fun kept(json: String) = BotQuestion("agent-guide", "Guide", Http.json.decodeFromString(InputRequest.serializer(), json)).keptUnder
+    private fun kept(json: String) = BotQuestion("agent-guide", "Guide", Http.json.decodeFromString(InputRequest.serializer(), json)).keptUnder
+
+    /** Desktop's `ordinary` (replyTarget.ts), one kind of card at a time. */
+    private fun neverKept(fields: String) = assertNull(kept("""{"id":"q","question":"Which one?","options":["A","B"],$fields}"""))
+
+    @Test fun aPreferenceIsKeptInItsWording() {
         val title = kept("""{"id":"q","category":"preference","question":"Which title?","options":["Fair","Market"],"revision":1}""")
         assertNotNull(title)
         assertNotEquals("Another wording is another answer", title,
             kept("""{"id":"q","category":"preference","question":"Which name?","options":["Fair","Market"],"revision":2}"""))
-        assertNull(kept("""{"id":"q","category":"approval","question":"Send?","options":["Approve","Reject"]}"""))
-        assertNull(kept("""{"id":"q","category":"approval","question":"Send these?","options":["A","B"],"multiSelect":true}"""))
-        assertNull(kept("""{"id":"q","planId":"p","question":"Plan?","options":["Approve","Reject"]}"""))
-        assertNull(kept("""{"id":"q","category":"credential","question":"Key?","secretName":"API_KEY"}"""))
+        assertNotNull(kept("""{"id":"q","category":"preference","question":"Which?","options":["A","B"],"multiSelect":true}"""))
+    }
+
+    @Test fun anApprovalIsNeverKept() {
+        neverKept(""""category":"approval"""")
+        neverKept(""""category":"approval","multiSelect":true""")
+    }
+    @Test fun aPlanIsNeverKept() = neverKept(""""category":"preference","planId":"p"""")
+    @Test fun aSecretIsNeverKept() = neverKept(""""category":"credential","secretName":"API_KEY"""")
+    @Test fun aCredentialWithOptionsIsNeverKept() = neverKept(""""category":"credential"""")
+    @Test fun aRiskIsNeverKept() = neverKept(""""category":"risk_tradeoff"""")
+    @Test fun anIntegrationIsNeverKept() = neverKept(""""category":"integration"""")
+    @Test fun aComputerIsNeverKept() = neverKept(""""category":"computer"""")
+    @Test fun aConnectionCardIsNeverKept() = neverKept(""""category":"preference","mexericaConnect":{}""")
+    @Test fun aSettingsCardIsNeverKept() = neverKept(""""category":"preference","mexericaSettings":{"proposalId":"p"}""")
+    @Test fun aKindThisAppDoesNotKnowIsNeverKept() {
+        neverKept(""""category":"something_new"""")
+        neverKept(""""revision":1""")
     }
 
     private companion object {
