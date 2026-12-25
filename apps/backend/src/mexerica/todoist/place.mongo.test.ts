@@ -222,9 +222,9 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('where a Bot may use Todoist', ()
 
   test('never a schedule in a Work others read', async () => {
     for (const shared of [
-      { participantIds: [otherId], generalAccess: 'none' },
-      { participantIds: [], generalAccess: 'team' },
-      { participantIds: [], generalAccess: 'view' },
+      { participantIds: [otherId], generalAccess: 'none' as const },
+      { participantIds: [], generalAccess: 'reply' as const },
+      { participantIds: [], generalAccess: 'view' as const },
     ]) {
       await agentConversations().updateOne({ sessionId: WORK }, { $set: shared })
       expect(await scheduled(WORK)).toBeNull()
