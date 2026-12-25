@@ -28,6 +28,7 @@ import { isDirectTaskTurn } from '@/lib/claude-code-preview/private-task'
 import { runtimeAttachments } from '@/lib/claude-code-preview/runtime-attachments'
 import { BotTopicPromptUnavailable } from '@/lib/instructions/prompt'
 import { renderStoredMessage, storedMessageBody } from '@/mexerica/stored-message-text'
+import { ownerWroteAgain } from '@/mexerica/outside-check/suspect-turn'
 import { personsOwnTurn } from '@/mexerica/turn-human'
 import { inTurnLanguage } from '@/mexerica/transfer-conversation'
 import { withItemJobs } from '@/mexerica/item-jobs/run'
@@ -225,6 +226,8 @@ export async function persistPreviewTurnContext(
           ? fromResource
           : undefined
 
+    // Mexerica (MEP-1823): what an earlier reply read holds the Bot back until its owner writes.
+    await ownerWroteAgain(args, incoming)
     await setConversationPreviewContext(args.sessionId, args.teamId, {
       ...(notebookSource && args.run.streamId
         ? { notebookSource: { ...notebookSource, streamId: args.run.streamId } }
