@@ -227,7 +227,7 @@ export type PanelCtx = {
     titleHint?: string,
     opts?: { forceReadOnly?: boolean },
   ) => Promise<void>
-  loadEarlierMessages: (tabId: string) => Promise<void>
+  loadEarlierMessages: (tabId: string, limit?: number) => Promise<void>
   forkConversation: (
     sourceSessionId: string,
     edit?: { messageId: string; text: string },
