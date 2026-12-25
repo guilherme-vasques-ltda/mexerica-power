@@ -286,6 +286,9 @@ try {
     shot('live-answer')
     await until('the end of the answer', async () => reached('answered'), 20_000)
     say('the provider heard the voice and its answer is in the panel')
+    const chat = await page.evaluate(() => document.body.innerText)
+
+    if (chat.includes('E2E spoken')) throw new Error('Something said to Live is in the Bot chat')
   } finally {
     writeFileSync(join(artifacts, 'panel.txt'), await textOf(panel))
     writeFileSync(
