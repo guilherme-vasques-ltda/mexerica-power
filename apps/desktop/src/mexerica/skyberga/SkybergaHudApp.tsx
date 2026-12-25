@@ -3,13 +3,14 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 
 import { barView } from './bar-view.ts'
+import { CropUnsent } from './CropUnsent'
 import { HoldNotice } from './HoldNotice'
 import { scopeOf } from './bridge.ts'
-import { sky } from './copy.ts'
 import { useHudVoice, useNoDictation } from './dictation.ts'
 import { useContentSize, useHudSettings } from './hud-shell-hooks.ts'
 import { HudPoint } from './HudPoint'
 import { PointAndAskCard } from './PointAndAskCard'
+import { BarPoint } from './PointHelp'
 import { resolveSkybergaPreloadApi } from './preload-adapter.ts'
 import { CloseJob } from './JobResults'
 import { useEndedJobs } from './useEndedJobs.ts'
@@ -24,7 +25,7 @@ import { useHudTheme } from './useHudTheme.ts'
 import { usePointExtras } from './usePointExtras.ts'
 
 import type { ReactNode } from 'react'
-import type { BarMove, BarProof, BarUpdate } from '../../../../../packages/skyberga/src/bar.ts'
+import type { BarWiring } from './PointHelp'
 import type { UseSkybergaDictation } from './dictation.ts'
 import type { HudAction } from './hud-copy.ts'
 import type { SkybergaPreloadApi } from './preload-adapter.ts'
@@ -61,7 +62,7 @@ export type SkybergaHudAppProps = {
   /** The answer to the last request, under the bar. */
   reply?: ReactNode
   /** Draws the panel as the bar at the top of the screen. Left out, it is the panel alone. */
-  bar?: { update: BarUpdate; onMove: (move: BarMove) => void; onProof?: (proof: BarProof) => void }
+  bar?: BarWiring
 }
 
 type ShellProps = Omit<SkybergaHudAppProps, 'api'> & { api: SkybergaPreloadApi }
@@ -233,6 +234,9 @@ function HudShell({ api, conversationId, autoStart, now = Date.now, ...props }: 
           onOpen={setOpen}
           onMove={bar.onMove}
         >
+          {!small && (
+            <BarPoint {...bar} state={snapshot?.state} shortcut={settings.shortcuts?.pointAndAsk} />
+          )}
           {barState.toClose && <CloseJob onClose={job.close} />}
           {barState.ending && bar.onProof && (
             <HoldNotice ending={barState.ending} answer={bar.onProof} />
@@ -262,19 +266,7 @@ function HudShell({ api, conversationId, autoStart, now = Date.now, ...props }: 
           {props.localNotice}
         </p>
       )}
-      {crop.unsent && (
-        <p
-          role="alert"
-          className="rounded-xl border border-status-warning/40 bg-status-warning/10 px-3 py-2 font-sans text-[12px] font-semibold text-status-warning"
-        >
-          {sky(
-            // Said only while it is true: the box holds that very question.
-            crop.unsentWords !== null && draft === crop.unsentWords
-              ? 'The crop was not sent. Your question is in the box below.'
-              : 'The crop was not sent.',
-          )}
-        </p>
-      )}
+      {crop.unsent && <CropUnsent kept={crop.unsentWords !== null && draft === crop.unsentWords} />}
       {!bar && view}
     </div>
   )

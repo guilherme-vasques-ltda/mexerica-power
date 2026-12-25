@@ -1,7 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 /* eslint max-lines: ["error", 335] -- The Skyberga wiring stays in one place. */
 import { join } from 'node:path'
-import { app, clipboard } from 'electron'
+import { app, clipboard, screen } from 'electron'
 import { abortChat } from '../../../agent/chat-abort.ts'
 import { startChat } from '../../../agent/chat.ts'
 import { call } from '../../../atlas/client.ts'
@@ -21,7 +21,7 @@ import { activeWindowPane } from '../../window-session.ts'
 import { describeSensitiveAction } from './action-description.ts'
 import { createActionRunner } from './action-runner.ts'
 import { cloudAvailability } from './availability.ts'
-import { openOwnChat } from './own-chat.ts'
+import { ownChats } from './window-chats.ts'
 import { REPLY_IPC, HOST_IPC } from './host-wire.ts'
 import { createPanelChat } from './panel-chat.ts'
 import { ordinaryPage } from './browser-page.ts'
@@ -41,6 +41,7 @@ import { createChromeHold } from './chrome-hold.ts'
 import { createCaptureAdapter, createLiveCapture } from './capture-adapter.ts'
 import { createCropDelivery } from './crop-delivery.ts'
 import { createSingleCapture } from './point-capture.ts'
+import { desktopPointing } from './pointing-host.ts'
 import { sameGrant } from './safety-gate.ts'
 import { createSessionInk } from './session-ink.ts'
 import { createOcrAdapter } from './ocr-adapter.ts'
@@ -117,28 +118,8 @@ export function createDesktopSession(state: PanelState) {
     )
   }
 
-  /** Skyberga's own conversation, as each window of the app opened it. */
-  const chats = new WeakMap<BrowserWindow, Binding>()
+  const { pane, openChat } = ownChats({ state, connected, live: () => live !== null, appUrl })
 
-  /** Where the window's Skyberga is. It stays there, whatever the window shows meanwhile. */
-  function pane(win: BrowserWindow): Binding | null {
-    const { userId, token } = authSession.context()
-    const chat = chats.get(win)
-
-    if (
-      state.closed ||
-      !token ||
-      !chat ||
-      chat.userId !== userId ||
-      chat.deviceId !== getLocalRuntimeState().deviceId ||
-      win.isDestroyed() ||
-      win.webContents.getURL() !== appUrl()
-    )
-      return null
-
-    // One session on this Mac: another window has none of its own to show.
-    return live && state.source !== win ? null : chat
-  }
   const active = () => {
     const { binding } = state
     const next = state.source && pane(state.source)
@@ -158,21 +139,7 @@ export function createDesktopSession(state: PanelState) {
 
   const available = (b: Binding) =>
     cloudAvailability({ connected, request: () => cloudRequest(b, true), offer: setLiveOffer })
-  /** Opens this Mac's Skyberga conversation in the team, or says what is in the way. */
-  async function openChat(win: BrowserWindow, teamId: string) {
-    const { userId } = authSession.context()
-    const { deviceId } = getLocalRuntimeState()
 
-    if (!userId || !deviceId || !connected()) return 'offline' as const
-    const opened = await openOwnChat(call, { teamId, deviceId, locale: activeLocaleCode() })
-
-    if ('refused' in opened) return connected() ? opened.refused : ('offline' as const)
-    const chat = { userId, deviceId, teamId, conversationId: opened.conversationId }
-
-    if (!live) chats.set(win, chat)
-
-    return chat
-  }
   const toPanel = (channel: string, value: unknown) => {
     const hud = state.hud?.win
 
@@ -254,6 +221,7 @@ export function createDesktopSession(state: PanelState) {
       live = grant
     },
     deferGuard: true,
+    onPointing: (...gesture) => pointing.onPointing(...gesture),
     launchGuard: (options) =>
       startSkybergaInputGuard(guardPath, join(root, 'cua-permission'), attach(options)),
     releaseInputOnInterrupt: driverConfig.releaseInputOnInterrupt,
@@ -283,6 +251,7 @@ export function createDesktopSession(state: PanelState) {
       currentGrant: () => live,
       locate: driver.locate,
       metadata: driver.metadata,
+      cursor: () => screen.getCursorScreenPoint(),
       checkCapture: (grant) => runtime.checkCapture(grant),
       capture,
     }),
@@ -306,6 +275,8 @@ export function createDesktopSession(state: PanelState) {
     modeChosen: (mode) => prefs.rememberMode(account(), mode),
   })
   const { controller } = runtime
+  const changed = () => state.barMoved?.()
+  const pointing = desktopPointing({ runtime, driver, live: () => live, dir, root, changed })
   const work = createWork(controller)
   const hold = createHold(controller, work)
   const chrome = createChromeHold(call, controller)
@@ -315,6 +286,7 @@ export function createDesktopSession(state: PanelState) {
 
   return {
     ink,
+    pointing,
     runtime,
     chat,
     openChat,

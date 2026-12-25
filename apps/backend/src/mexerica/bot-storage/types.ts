@@ -58,6 +58,8 @@ export type StorageSpace = {
   folders?: string[]
   /** When the space got its starting folders: once, so one the person removed never comes back. */
   defaultFoldersAt?: Date
+  /** Exact names added by the initial seed. Existing folders with the same name stay editable. */
+  systemFolders?: string[]
   createdAt: Date
   updatedAt: Date
 }

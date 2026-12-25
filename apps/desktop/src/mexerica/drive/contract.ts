@@ -1,12 +1,20 @@
 export const DRIVE_BROWSER = 'browse:'
 
+export const DRIVE_LINK = `${DRIVE_BROWSER}link:`
 const TEAM_FOLDER = `${DRIVE_BROWSER}folder:`
 
 /** The rail's Drive opened at a folder of the team's Drive. */
 export const driveFolderFilter = (folder: string) => `${TEAM_FOLDER}${folder}`
 
 /** What an address of the rail's Drive opens: a team folder, a document, or neither. */
-export function driveBrowserIntent(filter: string): { documentId: string; folder?: string } {
+export function driveBrowserIntent(filter: string): {
+  documentId: string
+  folder?: string
+  link?: string
+} {
+  if (filter.startsWith(DRIVE_LINK))
+    return { documentId: '', link: filter.slice(DRIVE_LINK.length) }
+
   return filter.startsWith(TEAM_FOLDER)
     ? { documentId: '', folder: filter.slice(TEAM_FOLDER.length) }
     : { documentId: filter.slice(DRIVE_BROWSER.length) }
@@ -122,6 +130,7 @@ export type DriveOperation =
   | { kind: 'move' | 'confirmMove'; id: string; expectedSequence: number }
   | { kind: 'change'; id: string; version: number; change: DriveAction }
   | { kind: 'files'; target: DriveTarget; folder: string }
+  | { kind: 'fileInfo'; target: DriveTarget; id: string }
   | { kind: 'download'; target: DriveTarget; id: string; name: string }
   | { kind: 'trash'; target: DriveTarget }
   | { kind: 'changeFile'; target: DriveTarget; id: string; folder?: string; name?: string }

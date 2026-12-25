@@ -48,6 +48,7 @@ function Control({ teamId, bridge }: { bridge: DesktopBridge; teamId: string }) 
       case 'bar':
       case 'barState':
       case 'show':
+      case 'point':
       case 'holdShown':
       case 'holdCancel':
       case 'holdHidden':

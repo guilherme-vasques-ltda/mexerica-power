@@ -1,4 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { createChatBridge } from './skyberga-chat.ts'
 import { createLiveKeychainBridge, createSkybergaLiveBridge } from './skyberga-live.ts'
 import { STEP_RESULT_IPC, isStepResult } from '../../shared/mexerica/skyberga-result.ts'
 import type { StepResult } from '../../shared/mexerica/skyberga-result.ts'
@@ -20,16 +21,12 @@ import type { JevKeySource } from '../../../../packages/skyberga/src/v1.3.ts'
 import {
   AVAILABILITY_IPC,
   BAR_IPC,
-  CHAT_IPC,
   HOST_IPC,
   INK_STATE_IPC,
-  REPLY_IPC,
   isAvailability,
   isBarUpdate,
   isHostEvent,
   isInkUpdate,
-  isOpenedChat,
-  isPanelReply,
   isPanelRequest,
   isPanelVoiceUpdate,
   isQuickRunError,
@@ -54,8 +51,6 @@ import type {
   Availability,
   HostEvent,
   InkUpdate,
-  OpenedChat,
-  PanelReply,
   PanelRequest,
   PanelVoiceUpdate,
   VoiceUpdate,
@@ -242,18 +237,7 @@ export function createSkybergaPreloadApi(ipc: RendererIpc, isMainFrame: boolean)
           return 'bridge'
         }
       },
-      /** Skyberga's own conversation in this team, or why it cannot open. */
-      async chat(teamId: string): Promise<OpenedChat> {
-        try {
-          const value: unknown = await ipc.invoke(CHAT_IPC, teamId)
-
-          return isOpenedChat(value) ? value : { refused: 'failed' }
-        } catch {
-          return { refused: 'bridge' }
-        }
-      },
-      onReply: (listener: (reply: PanelReply | null) => void) =>
-        listen((v): v is PanelReply | null => v === null || isPanelReply(v), listener, REPLY_IPC),
+      ...createChatBridge(ipc, listen),
       request(value: PanelRequest) {
         if (isPanelRequest(value)) void ipc.invoke(HOST_IPC, value).catch(() => {})
       },

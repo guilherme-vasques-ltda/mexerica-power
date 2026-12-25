@@ -127,6 +127,7 @@ test('registerPanelHost intercepts HUD text when onQuickText handles it and pass
 
     // The voice of the conversation: heard to the end it acts or is sent, and the rest is shown.
     const sourceEvent = { sender: sourceContents, senderFrame: sourceFrame }
+
     assert.ok(isPanelVoiceUpdate({ type: 'notice', code: 'quick_not_repeated' }))
     const spoken = (text: string, send?: true) =>
       handler(sourceEvent, { type: 'transcript', text, ...(send ? { send } : {}) }, 's1')

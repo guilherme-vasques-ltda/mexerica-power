@@ -40,7 +40,6 @@ import type {
   CommandReply,
   CuaGateResult,
   DecisionConfig,
-  PointingSelection,
   PointPin,
   PointPinResult,
   PointReply,
@@ -52,15 +51,17 @@ import type {
 } from '../../../../../../packages/skyberga/src/v1.3.ts'
 
 import { isSurfaceIdentity, matchesProtectedApp, sameGrant, sameSurface } from './safety-gate.ts'
-import type { CaptureAdmission, CaptureSurface, SurfaceIdentity } from './safety-gate.ts'
+import type { CaptureAdmission, CaptureSurface } from './safety-gate.ts'
 
 import { AX_GEOMETRY_TTL_MS, isFreshGeometry } from './geometry.ts'
 import { redactAxLabel } from './decision-client.ts'
 import type { DecisionFailure } from './decision-client.ts'
 import { withinPointWindow } from './point-capture.ts'
+import type { CapturePointing, Crop, Recipient } from './point-capture.ts'
 import type { PointBounds, PointOverlayGeometry, PointPinCapture } from './point-capture.ts'
 import { pointReplyFailure } from './point-reply.ts'
 import type { PointReplyActions, PointWindow } from './point-reply.ts'
+import type { PointAim } from './pointing-wire.ts'
 import { createSharedInput } from './shared-input.ts'
 import {
   blockerError,
@@ -70,7 +71,10 @@ import {
   sameIntent,
 } from './session-admission.ts'
 import type { Admission } from './session-admission.ts'
-import type { DraftCheck, StepBinding } from './step-draft.ts'
+import type { StepBinding } from './step-draft.ts'
+import type { DriverResult, Observation } from './observation.ts'
+
+export type { DriverResult, Observation } from './observation.ts'
 
 export type SessionOwner = Pick<SkybergaGrant, 'deviceId' | 'userId' | 'conversationId'>
 export type PauseReason = Extract<SessionSnapshot, { state: 'paused_human' }>['pauseReason']
@@ -83,8 +87,6 @@ const MAY_RECOVER: ReadonlySet<SkybergaErrorCode> = new Set(['comm_error', 'driv
 
 type Mode = SkybergaGrant['mode']
 type Timer = ReturnType<typeof setTimeout> | number
-type Recipient = { id: string; name: string }
-type Crop = { selection: PointingSelection; bytes: Uint8Array }
 type PendingCapture = { job: AbortController; surface: CaptureSurface }
 type PointScope = Pick<SkybergaGrant, 'sessionId' | 'generation'>
 type StoredPin = {
@@ -114,30 +116,6 @@ type Approval = {
   wake: (decision: ReturnType<ReturnType<typeof createApprovalSlot>['respond']>) => void
 }
 
-export type Observation = {
-  intent: ActionIntent
-  draft?: DraftCheck
-  /** Unredacted, local-only identity from the trusted locator. */
-  identity: string
-  geometryExpiresAt: number
-  /** Native capability, private to main and obtained again after approval. */
-  elementToken?: string
-  redactedSummary?: string
-  /** What the whole window showed in the reading this control came from. */
-  place?: () => string
-  /** Whether the window kept its title since that reading. Asked right before the write. */
-  still?: () => boolean
-  lock?: ApprovalChallenge['lock'] | null
-}
-export type DriverResult =
-  | 'verified'
-  | 'not_dispatched'
-  | 'unknown'
-  | 'mismatch'
-  | {
-      verification: 'verified' | 'unknown' | 'mismatch'
-      evidence: ActionEvidence & Pick<ActionResult, 'via'>
-    }
 export type SessionDependencies = {
   show?: (
     intent: ActionIntent,
@@ -174,11 +152,7 @@ export type SessionDependencies = {
   cleanupBlocked?: () => boolean
   recover?: (signal: AbortSignal) => Promise<boolean>
   generationChanged?: (grant: SkybergaGrant | null) => void
-  capturePointing: (
-    recipient: Recipient,
-    signal: AbortSignal,
-    surface: SurfaceIdentity,
-  ) => Promise<Crop | null>
+  capturePointing: CapturePointing
   confirmCrop: (
     recipient: Recipient,
     bytes: Uint8Array,
@@ -244,6 +218,7 @@ export class SkybergaSessionController {
   private owner: SessionOwner | null = null
   private sessionId: string | null = null
   private mode: Mode = DEFAULT_MODE
+  private before: { mode: Mode; paused: boolean } = { mode: DEFAULT_MODE, paused: false }
   private decision = noDecision
   private sessionOptOut = false
   private openedByPerson = false
@@ -387,10 +362,25 @@ export class SkybergaSessionController {
   /** Trusted gesture bridge. Chrome/IPC callers cannot supply a native coordinate. */
   beginPointing(): void {
     if (!this.grant() || !this.deps.enabled() || this.cleanupFailed || this.reason()) return
+    if (this.state?.state !== 'pointing' && this.state?.state !== 'confirming_crop')
+      this.before = { mode: this.mode, paused: this.state?.state === 'paused_human' }
     this.invalidate()
     this.mode = DEFAULT_MODE
     this.pointAnswer = undefined
     this.publish('pointing', 'selecting')
+  }
+
+  /** Given up, or nothing could be taken: back to how it was before, in the mode it was. */
+  leavePointing(): void {
+    if (this.state?.state !== 'pointing' && this.state?.state !== 'confirming_crop') return
+    if (this.before.paused) return this.pause('pointingEnded')
+    this.goBack()
+  }
+
+  private goBack(): void {
+    this.invalidate()
+    this.mode = this.before.mode
+    this.publish('idle', 'none')
   }
 
   endPointing(): void {
@@ -692,7 +682,12 @@ export class SkybergaSessionController {
     }
   }
 
-  async capturePointing({ endOnFailure = false } = {}): Promise<boolean> {
+  async capturePointing({
+    endOnFailure = false,
+    aim,
+  }: { endOnFailure?: boolean; aim?: PointAim } = {}): Promise<boolean> {
+    // Letting go quickly: what was under way is still being stopped.
+    if (this.cleanup) await this.cleanup
     const grant = this.grant()
     const recipient = this.recipient
     const failed = () => {
@@ -722,7 +717,7 @@ export class SkybergaSessionController {
 
     try {
       try {
-        crop = await this.deps.capturePointing(recipient, signal, { ...before })
+        crop = await this.deps.capturePointing(recipient, signal, { ...before }, aim)
       } catch {
         // A failed capture follows the same gesture handling as an empty result.
       }
@@ -746,9 +741,9 @@ export class SkybergaSessionController {
       ) {
         crop.bytes.fill(0)
         crop = null
-        if (!signal.aborted) this.endPointing()
+        if (signal.aborted) return false
 
-        return false
+        return failed()
       }
       const stored = {
         selection: structuredClone(crop.selection),
@@ -1386,6 +1381,7 @@ export class SkybergaSessionController {
     const bytes = confirmed ? Uint8Array.from(crop.bytes) : null
 
     this.pause('pointingEnded')
+
     if (bytes) {
       try {
         const paused = this.grant()
@@ -1417,7 +1413,11 @@ export class SkybergaSessionController {
       }
     }
 
-    return input.confirmed && !confirmed ? denied('cancelled') : this.reply()
+    if (input.confirmed && !confirmed) return denied('cancelled')
+    // Answered: it goes on as it was, with nothing to press.
+    if (!this.before.paused && !this.reason()) this.goBack()
+
+    return this.reply()
   }
 
   private respond(input: ApprovalResponse): CommandReply {

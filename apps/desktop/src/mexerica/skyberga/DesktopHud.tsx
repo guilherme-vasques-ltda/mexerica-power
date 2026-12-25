@@ -9,6 +9,7 @@ import { HudErrorBoundary } from './HudErrorBoundary'
 import { HudReply } from './HudReply'
 import { SkybergaHudApp } from './SkybergaHudApp'
 
+import type { PointAct } from './PointHelp'
 import type { BarMove, BarProof, BarUpdate } from '../../../../../packages/skyberga/src/bar.ts'
 import type { PanelReply } from '../../../electron/main/mexerica/skyberga/host-wire.ts'
 import type { SkyKey } from './copy.ts'
@@ -103,6 +104,7 @@ export function DesktopHud() {
       update,
       onProof,
       onMove: (move: BarMove) => bridge?.host.request({ type: 'bar', move }),
+      onPoint: (act: PointAct) => bridge?.host.request({ type: 'point', act }),
     }),
     [bridge, update, onProof],
   )
