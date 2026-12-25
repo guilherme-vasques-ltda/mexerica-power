@@ -57,7 +57,7 @@ class MicrophoneTakeTest {
     private val app = RuntimeEnvironment.getApplication()
     private fun recordings() = app.cacheDir.listFiles { file -> file.name.startsWith("dictation-") }.orEmpty().size
 
-    private fun dictate(event: () -> Unit): Triple<Transport, String?, String> {
+    private fun dictate(atLimit: Boolean = false, event: () -> Unit): Triple<Transport, String?, String> {
         shadowOf(app).grantPermissions(Manifest.permission.RECORD_AUDIO)
         Recorder.stops = 0
         val transport = Transport(); var draft = "Existing"; var error: String? = null
@@ -69,6 +69,12 @@ class MicrophoneTakeTest {
             assertEquals(VoiceInput.Phase.Recording, input.phase)
             event()
             advanceTimeBy(61); runCurrent()
+            if (atLimit) {
+                assertEquals("nothing is sent unasked", emptyList<String>(), transport.sent)
+                assertEquals("the recording waits", 1, recordings())
+                assertEquals(Words(R.string.fixed_recording_interrupted), input.error)
+                input.retryAudio(); runCurrent()
+            }
             transport.result.complete(Transcript("spoken words", "english")); runCurrent()
             error = input.error
             assertEquals(VoiceInput.Phase.Idle, input.phase)
@@ -76,8 +82,8 @@ class MicrophoneTakeTest {
         return Triple(transport, error, draft)
     }
 
-    @Test fun theLongestTakeIsTranscribed() {
-        val (transport, error, draft) = dictate {
+    @Test fun theLongestTakeIsTranscribedOnlyWhenAsked() {
+        val (transport, error, draft) = dictate(atLimit = true) {
             Recorder.info!!.onInfo(null, MediaRecorder.MEDIA_RECORDER_INFO_MAX_DURATION_REACHED, 0)
         }
         assertNull(error)
@@ -88,7 +94,7 @@ class MicrophoneTakeTest {
 
     @Test fun aRecorderThatBrokeStillSendsNothing() {
         val (transport, error, draft) = dictate { Recorder.broken!!.onError(null, MediaRecorder.MEDIA_RECORDER_ERROR_UNKNOWN, 0) }
-        // Not the text about a limit: a take that reached it is transcribed.
+        // Not the text about a limit: a take that reached it is kept.
         assertEquals(Words(R.string.fixed_recording_short), error)
         assertEquals(emptyList<String>(), transport.sent)
         assertEquals("Existing", draft); assertEquals(0, recordings())
