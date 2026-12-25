@@ -2,6 +2,8 @@
 /* eslint max-lines: ["error", 335] -- The Skyberga wiring stays in one place. */
 import { join } from 'node:path'
 import { app, clipboard, screen } from 'electron'
+import { abortChat } from '../../../agent/chat-abort.ts'
+import { startChat } from '../../../agent/chat.ts'
 import { call } from '../../../atlas/client.ts'
 import { keychainFor } from '../../../auth/token-store.ts'
 import { browsersAllowedHere } from '../../../mexerica/cua-policy.ts'
@@ -9,6 +11,7 @@ import { captureHeld } from '../../../mexerica/vault-totp/capture-guard.ts'
 import { authSession } from '../../../auth-session.ts'
 import { raiseWindow } from '../../../window-raise.ts'
 import { isDev } from '../../env.ts'
+import { activeLocaleCode } from '../../i18n.ts'
 import { cuaDriverConfig } from '../../local-runtime/cua-stream.ts'
 import { bundleRoot, getLocalRuntimeState } from '../../local-runtime/index.ts'
 import { withSessionConsent } from './settings-wire.ts'
@@ -18,6 +21,9 @@ import { activeWindowPane } from '../../window-session.ts'
 import { describeSensitiveAction } from './action-description.ts'
 import { createActionRunner } from './action-runner.ts'
 import { cloudAvailability } from './availability.ts'
+import { ownChats } from './window-chats.ts'
+import { REPLY_IPC, HOST_IPC } from './host-wire.ts'
+import { createPanelChat } from './panel-chat.ts'
 import { ordinaryPage } from './browser-page.ts'
 import { createAxResolver } from './ax-resolver.ts'
 import { createDecisionClient } from './decision-client.ts'
@@ -57,6 +63,8 @@ export type PanelState = {
   hud?: ReturnType<typeof createSkybergaHudWindow>
   /** Tells the page that the bar moved: it draws around the camera only at the top. */
   barMoved?: () => void
+  /** What the person pointed at went to the conversation, with or without a question. */
+  cropTaken?: () => void
   measured: boolean
 }
 export const appUrl = () =>
@@ -110,28 +118,8 @@ export function createDesktopSession(state: PanelState) {
     )
   }
 
-  function pane(win: BrowserWindow): Binding | null {
-    const { userId, token } = authSession.context()
+  const { pane, openChat } = ownChats({ state, connected, live: () => live !== null, appUrl })
 
-    if (
-      state.closed ||
-      !token ||
-      !userId ||
-      win.isDestroyed() ||
-      win.webContents.getURL() !== appUrl()
-    )
-      return null
-    const p = activeWindowPane(win, account())
-
-    if (!p?.sessionId || !p.teamId || p.readOnly) return null
-
-    return {
-      userId,
-      deviceId: getLocalRuntimeState().deviceId,
-      teamId: p.teamId,
-      conversationId: p.sessionId,
-    }
-  }
   const active = () => {
     const { binding } = state
     const next = state.source && pane(state.source)
@@ -151,6 +139,19 @@ export function createDesktopSession(state: PanelState) {
 
   const available = (b: Binding) =>
     cloudAvailability({ connected, request: () => cloudRequest(b, true), offer: setLiveOffer })
+
+  const toPanel = (channel: string, value: unknown) => {
+    const hud = state.hud?.win
+
+    if (hud && !hud.isDestroyed()) hud.webContents.mainFrame.send(channel, value)
+  }
+  const chat = createPanelChat({
+    start: startChat,
+    abort: abortChat,
+    locale: activeLocaleCode,
+    publish: (reply) => toPanel(REPLY_IPC, reply),
+    giveBack: (text) => toPanel(HOST_IPC, { type: 'transcript', text }),
+  })
   const captureOptions = {
     executable: join(root, 'skyberga-capture'),
     protectedApps: () => values().userApps.map(({ bundleId }) => bundleId),
@@ -185,20 +186,10 @@ export function createDesktopSession(state: PanelState) {
   })
   const crops = createCropDelivery({
     transport: async () => (await import('../../../atlas/misc')).postFileTransfer,
-    host: (grant) => {
-      const b = active()
-      const frame = state.source?.webContents.mainFrame
-
-      if (
-        !frame ||
-        frame.url !== appUrl() ||
-        !b ||
-        !current(grant) ||
-        !runtime.controller.signalFor(grant)
-      )
-        return null
-
-      return { teamId: b.teamId, frame }
+    host: (grant) => (current(grant) && runtime.controller.signalFor(grant) ? active() : null),
+    accept: (place, part) => {
+      chat.attach(place, part)
+      state.cropTaken?.()
     },
   })
   const surfaces = desktopSurfaces(
@@ -297,7 +288,8 @@ export function createDesktopSession(state: PanelState) {
     ink,
     pointing,
     runtime,
-    crops,
+    chat,
+    openChat,
     controller,
     work,
     hold,

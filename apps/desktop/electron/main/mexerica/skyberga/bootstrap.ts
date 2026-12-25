@@ -110,7 +110,7 @@ export function startSkyberga({ stopLive }: { stopLive?: () => void } = {}) {
       },
     }
   }
-  const availability = registerAvailability(core, trusted)
+  const availability = registerAvailability(core, appUrl)
   const offIpc = registerSkybergaIpc(ipcMain, controller, trusted)
   const settingsFrame = (sender: WebContents) => {
     const frame = trusted(sender)
@@ -131,7 +131,7 @@ export function startSkyberga({ stopLive }: { stopLive?: () => void } = {}) {
     }
   }
 
-  const sendRequest = panelSender(state, core, trusted)
+  const sendRequest = panelSender(core)
   const results = resultDelivery(core, trusted, () => state.source?.webContents)
   const openCredentialDialog = credentialDialogs(() => controller.shutdown())
   const live = registerDesktopLive(
@@ -185,6 +185,8 @@ export function startSkyberga({ stopLive }: { stopLive?: () => void } = {}) {
   })
 
   const quickHost = createQuickHostHooks(core)
+
+  state.cropTaken = () => quickHost.forget()
   const screenAway = watchScreenAway(powerMonitor, () => voice.refresh())
   const voice = createPanelVoice({
     asr: createAppleSpeechAsrEngine({ executable: join(core.root, 'skyberga-asr') }),
@@ -223,7 +225,6 @@ export function startSkyberga({ stopLive }: { stopLive?: () => void } = {}) {
   const removeHost = registerPanelHost(state, core, trusted, {
     away: screenAway.away,
     onQuickText: quickHost.onQuickText,
-    onCropSent: () => quickHost.forget(),
     onVoice: (...args) => voice.request(...args),
     // A request waiting for an answer is already in view, and only the shortcut goes to it.
     onShow: () => focusPanel(false),
@@ -285,6 +286,7 @@ export function startSkyberga({ stopLive }: { stopLive?: () => void } = {}) {
   const offHud = controller.subscribe((snapshot) => {
     if (snapshot.state === 'stopped') {
       voice.refresh()
+      core.chat.end()
       void core.ink.clear('stop')
       release()
       void runtime.releaseGuard()
@@ -293,7 +295,7 @@ export function startSkyberga({ stopLive }: { stopLive?: () => void } = {}) {
       return
     }
     if (!state.hud && state.source && state.binding && !state.closed) {
-      controller.setPointingRecipient({ id: state.binding.conversationId, name: 'Conversa atual' })
+      controller.setPointingRecipient({ id: state.binding.conversationId, name: 'Skyberga' })
       state.source.once('closed', stop)
       idle.start()
       pointing.open()

@@ -19,6 +19,28 @@ export const HOST_IPC = 'skyberga:v2:host'
 export const INK_STATE_IPC = 'skyberga:v2:ink-state'
 export const BAR_IPC = 'skyberga:v2:bar'
 export const AVAILABILITY_IPC = 'skyberga:v2:availability'
+export const CHAT_IPC = 'skyberga:v2:chat'
+export const REPLY_IPC = 'skyberga:v2:reply'
+
+export const REPLY_MAX = 32_768
+/** The answer to the last thing asked in the panel. */
+export type PanelReply = {
+  id: string
+  status: 'working' | 'done' | 'failed'
+  /** The latest thing said; empty while there is nothing yet. */
+  text: string
+  /** How many requests wait for this one to end. */
+  waiting: number
+}
+export const isPanelReply = (v: unknown): v is PanelReply =>
+  fields(v, ['id', 'status', 'text', 'waiting']) &&
+  uuid(v.id) &&
+  (v.status === 'working' || v.status === 'done' || v.status === 'failed') &&
+  typeof v.text === 'string' &&
+  v.text.length <= REPLY_MAX &&
+  typeof v.waiting === 'number' &&
+  Number.isSafeInteger(v.waiting) &&
+  v.waiting >= 0
 
 const AVAILABILITY = [
   'ready',
@@ -36,12 +58,15 @@ const AVAILABILITY = [
 /** Whether Skyberga can open in this conversation, or the one thing in the way. */
 export type Availability = (typeof AVAILABILITY)[number]
 export const isAvailability = (v: unknown): v is Availability => AVAILABILITY.some((s) => s === v)
-export type CropOffer = { id: string; generation: number; selectionId: string } & (
-  { type: 'cropCheck' } | { type: 'cropReady'; groupId: string; size: number }
-)
+/** Skyberga's own conversation, or the one thing in the way. */
+export type OpenedChat = { conversationId: string } | { refused: Exclude<Availability, 'ready'> }
+export const isOpenedChat = (v: unknown): v is OpenedChat =>
+  (fields(v, ['conversationId']) &&
+    typeof v.conversationId === 'string' &&
+    v.conversationId.length > 0) ||
+  (fields(v, ['refused']) && isAvailability(v.refused) && v.refused !== 'ready')
 export type PanelRequest =
   | BarProof
-  | { type: 'cropAck'; id: string; accepted: boolean }
   | { type: 'send'; text: string }
   | { type: 'bar'; move: BarMove }
   | { type: 'point'; act: 'start' | 'fix' | 'seen' }
@@ -159,31 +184,10 @@ export type HostEvent = {
   conversationId: string
   teamId: string
   sessionId: string
-  request: PanelRequest | CropOffer
+  request: PanelRequest
 }
 
 const text = (v: unknown) => typeof v === 'string' && v.length <= 32768 && Boolean(v.trim())
-
-function isCropOffer(v: unknown): v is CropOffer {
-  const keys = ['type', 'id', 'generation', 'selectionId']
-
-  return (
-    ((fields(v, keys) && v.type === 'cropCheck') ||
-      (fields(v, [...keys, 'groupId', 'size']) &&
-        v.type === 'cropReady' &&
-        typeof v.groupId === 'string' &&
-        /^[a-f0-9]{24}$/.test(v.groupId) &&
-        typeof v.size === 'number' &&
-        Number.isSafeInteger(v.size) &&
-        v.size > 0 &&
-        v.size <= 24 * 1024 * 1024)) &&
-    uuid(v.id) &&
-    text(v.selectionId) &&
-    typeof v.generation === 'number' &&
-    Number.isSafeInteger(v.generation) &&
-    v.generation > 0
-  )
-}
 
 export function isPanelRequest(v: unknown): v is PanelRequest {
   return (
@@ -196,10 +200,6 @@ export function isPanelRequest(v: unknown): v is PanelRequest {
       uuid(v.check) &&
       positive(v.x) &&
       positive(v.y)) ||
-    (fields(v, ['type', 'id', 'accepted']) &&
-      v.type === 'cropAck' &&
-      uuid(v.id) &&
-      typeof v.accepted === 'boolean') ||
     (fields(v, ['type', 'text']) && v.type === 'send' && text(v.text)) ||
     (fields(v, ['type', 'move']) &&
       v.type === 'bar' &&
@@ -262,6 +262,6 @@ export function isHostEvent(v: unknown): v is HostEvent {
     text(v.conversationId) &&
     text(v.teamId) &&
     text(v.sessionId) &&
-    (isPanelRequest(v.request) || isCropOffer(v.request))
+    isPanelRequest(v.request)
   )
 }

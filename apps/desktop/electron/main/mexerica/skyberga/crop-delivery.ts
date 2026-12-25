@@ -1,14 +1,14 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { randomUUID } from 'node:crypto'
-import { HOST_IPC } from './host-wire.ts'
-import type { CropOffer, HostEvent } from './host-wire.ts'
+import type { ChatPlace, CropPart } from './panel-chat.ts'
 import type { SessionDependencies } from './session-controller.ts'
 import type { CreatedTransfer, TransferGroup, PostTransfer } from '../../../fileTransfer/types.ts'
 import type { SkybergaGrant } from '../../../../../../packages/skyberga/src/v1.3.ts'
 
-type Host = { teamId: string; frame: { send: (channel: string, event: HostEvent) => void } }
 type Options = {
-  host: (grant: SkybergaGrant) => Host | null
+  /** The conversation of this session, while the session may still send to it. */
+  host: (grant: SkybergaGrant) => ChatPlace | null
+  /** Takes the uploaded crop into that conversation. */
+  accept: (place: ChatPlace, part: CropPart) => void
   transport: () => Promise<PostTransfer>
   put?: typeof fetch
 }
@@ -16,40 +16,11 @@ const name = 'Skyberga.png'
 const contentType = 'image/png'
 const unavailable = () => new Error('Crop delivery unavailable')
 
-// Only the conversation attachment ID crosses IPC. A preview is never an upload.
-export function createCropDelivery({ host, transport, put = fetch }: Options) {
-  const pending = new Map<string, { type: CropOffer['type']; finish: (ok: boolean) => void }>()
-
-  function ask(
-    frame: Host['frame'],
-    event: HostEvent & { request: CropOffer },
-    signal: AbortSignal,
-  ) {
-    signal.throwIfAborted()
-
-    return new Promise<void>((resolve, reject) => {
-      const { id, type } = event.request
-      const finish = (ok: boolean) => {
-        pending.delete(id)
-        signal.removeEventListener('abort', cancel)
-        if (ok) resolve()
-        else reject(unavailable())
-      }
-      const cancel = () => finish(false)
-
-      pending.set(id, { type, finish })
-      signal.addEventListener('abort', cancel, { once: true })
-      try {
-        frame.send(HOST_IPC, event)
-      } catch {
-        cancel()
-      }
-    })
-  }
-
+// A preview is never an upload.
+export function createCropDelivery({ host, accept, transport, put = fetch }: Options) {
   const send: SessionDependencies['confirmCrop'] = async (recipient, bytes, delivery) => {
-    const { grant, selectionId, expiresAt } = delivery
-    const { sessionId, conversationId, generation } = grant
+    const { grant, expiresAt } = delivery
+    const { conversationId } = grant
     const wipe = () => bytes.fill(0)
     const signal = AbortSignal.any([
       delivery.signal,
@@ -62,13 +33,13 @@ export function createCropDelivery({ host, transport, put = fetch }: Options) {
 
       if (
         !destination ||
+        destination.conversationId !== conversationId ||
         recipient.id !== conversationId ||
         !bytes.length ||
         bytes.length > 24 * 1024 * 1024
       )
         throw unavailable()
-      const { teamId, frame } = destination
-      const scope = { teamId, sessionId, conversationId }
+      const { teamId } = destination
       const check = () => {
         const current = host(grant)
 
@@ -76,18 +47,13 @@ export function createCropDelivery({ host, transport, put = fetch }: Options) {
           signal.aborted ||
           Date.now() >= expiresAt ||
           current?.teamId !== teamId ||
-          current.frame !== frame
+          current.conversationId !== conversationId
         )
           throw unavailable()
       }
       const size = bytes.byteLength
 
       check()
-      await ask(
-        frame,
-        { ...scope, request: { type: 'cropCheck', id: randomUUID(), generation, selectionId } },
-        AbortSignal.any([signal, AbortSignal.timeout(2000)]),
-      )
       const post = await transport()
 
       check()
@@ -133,29 +99,17 @@ export function createCropDelivery({ host, transport, put = fetch }: Options) {
         file.status !== 'ready'
       )
         throw unavailable()
-      await ask(
-        frame,
-        {
-          ...scope,
-          request: { type: 'cropReady', id: randomUUID(), generation, selectionId, groupId, size },
-        },
-        signal,
-      )
-      check()
+      accept(destination, {
+        type: 'transfer-upload',
+        status: 'ready',
+        groupId,
+        files: [{ fileName: name, size, status: 'ready' }],
+      })
     } finally {
       signal.removeEventListener('abort', wipe)
       wipe()
     }
   }
 
-  /** True when the conversation has just taken the crop itself, and not only agreed to receive it. */
-  function ack(id: string, accepted: boolean) {
-    const offer = pending.get(id)
-
-    offer?.finish(accepted)
-
-    return accepted && offer?.type === 'cropReady'
-  }
-
-  return { send, ack }
+  return { send }
 }
