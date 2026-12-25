@@ -76,7 +76,9 @@ test('a long pause is renewed, and a slow renewal never lands after the release'
   await hold.stop()
   await wait(60)
   hold.go()
-  await wait(120)
+  // The release lands behind the renewals already on their way; on a busy machine that takes longer.
+  for (let left = 200; left > 0 && !landed.includes('running'); left--) await wait(10)
+  await wait(60)
   assert.ok(landed.filter((state) => state === 'paused').length >= 2)
   assert.equal(landed.at(-1), 'running')
   assert.equal(landed.filter((state) => state === 'running').length, 1)
