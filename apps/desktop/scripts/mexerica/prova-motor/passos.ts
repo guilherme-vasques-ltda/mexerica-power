@@ -76,7 +76,7 @@ void app.whenReady().then(async () => {
     direct: liveDirectFor(core), submit: (i: any, t: any, o: any) => runtime.submit(i, t, o), finishTurn: (g: any, t: any) => runtime.finishTurn(g, t), signalFor: controller.signalFor.bind(controller),
   } as any) } as any)
   let erros: string[] = [], estados = new Set<string>()
-  controller.subscribe((s: any) => { estados.add(s.state + (s.pauseReason ? '/' + s.pauseReason : '')); if (s.state === 'error') erros.push(s.error); try { overlay.publish?.(s) } catch {} })
+  controller.subscribe((s: any, ...mais: any[]) => { estados.add(s.state + (s.pauseReason ? '/' + s.pauseReason : '')); if (s.state === 'error') erros.push(s.error); (overlay.render as any)(s, ...mais) })
   const st = await controller.command(owner, { type: 'start', conversationId: 'demo' })
   say('sessao ' + st.ok + ' modo ' + live?.mode)
   await wait(1500)
