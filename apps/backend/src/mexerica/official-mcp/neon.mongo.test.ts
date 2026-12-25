@@ -256,9 +256,10 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Neon on MongoDB', () => {
   })
 
   describe('offer and sign-in', () => {
-    test('it is offered only when the server names it', async () => {
-      expect(officialMcpProviders()).toContain('neon')
+    test('it is offered by default, and not when the server names only others', async () => {
       config.mexericaOfficialMcp = { ...config.mexericaOfficialMcp, providers: [] }
+      expect(officialMcpProviders()).toContain('neon')
+      config.mexericaOfficialMcp = { ...config.mexericaOfficialMcp, providers: ['titanos'] }
       expect(officialMcpProviders()).not.toContain('neon')
       const listed = await listForPerson({ teamId, userId })
 
