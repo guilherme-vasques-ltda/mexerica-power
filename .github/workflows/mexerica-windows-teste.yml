@@ -8,9 +8,9 @@ name: Mexerica Windows teste
 # published and nothing is signed; the installer and logs are kept as artifacts.
 # Manual dispatch (also from a PR branch) or a PR that touches the desktop, beyond its tests.
 #
-# The installer is stored, not compressed as a release is: what is proved here is that it
-# installs and opens. node-pty takes one to two minutes to compile, so its binary is kept
-# in a cache too, and @electron/rebuild takes it only for the same Electron and module.
+# The installer is packed at the fastest level, not the one of a release: what is proved
+# here is that it installs and opens. node-pty takes one to two minutes to compile, so its
+# binary is kept in a cache too, under the versions of the module and of Electron.
 #
 # openab takes 11 to 18 minutes to compile here and almost no PR changes it, so its
 # binary is kept in a cache under a key that names everything it is built from. A PR
@@ -88,7 +88,8 @@ jobs:
       - name: Build unsigned NSIS installer (x64)
         env:
           CSC_IDENTITY_AUTO_DISCOVERY: 'false'
-        run: pnpm exec electron-builder --win nsis:x64 --publish never -c.compression=store
+          ELECTRON_BUILDER_COMPRESSION_LEVEL: '1'
+        run: pnpm exec electron-builder --win nsis:x64 --publish never
       - name: Check installer and record its sha256
         shell: bash
         run: |
