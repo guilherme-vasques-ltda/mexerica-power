@@ -1,6 +1,5 @@
 import { BrowserWindow, dialog } from 'electron'
 
-import { isAccountGone } from '../../src/api/errors.ts'
 import { driveRequest } from '../../src/mexerica/drive/paths.ts'
 import { downloadUrl } from '../../shared/mexerica/download-url.ts'
 import { accountFailure, accountSignal, stillCurrent } from '../account-request.ts'
@@ -76,13 +75,11 @@ export const driveHandler =
       if (error instanceof AtlasHttpError)
         return { ok: false, status: error.status, message: error.message }
 
-      // Named, so the page keeps quiet about an account that is gone (isAccountGone).
-      const named = String(error)
+      // Named, so the page keeps quiet about an account that is gone (its isAccountGone).
+      const gone =
+        error instanceof AccountChangedError ||
+        (error instanceof Error && error.message === 'Not signed in')
 
-      return {
-        ok: false,
-        status: 0,
-        message: isAccountGone(named) ? named : 'Drive unavailable',
-      }
+      return { ok: false, status: 0, message: gone ? String(error) : 'Drive unavailable' }
     }
   }
