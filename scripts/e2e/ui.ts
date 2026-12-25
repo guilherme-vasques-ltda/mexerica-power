@@ -1,6 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // What a person does in the app that most scenarios repeat.
-import { until } from './processes.ts'
+import { artifacts, until } from './processes.ts'
 
 import type { Desktop } from './desktop.ts'
 import type { Stack } from './stack.ts'
@@ -47,7 +47,7 @@ export async function send(page: Page, text: string) {
 
 /** Moves the open conversation to `label`'s Claude Code runtime. */
 export async function pickAgent(page: Page, label: string, provider = 'Claude Code') {
-  await page.getByRole('button', { name: /^Runtime:/ }).click()
+  await page.getByRole('button', { name: /^AI:/ }).click()
   await pickInRow(page, label, new RegExp(`^${provider}`))
 }
 
@@ -188,8 +188,8 @@ export async function openBotTask(page: Page) {
 }
 
 export async function newTask(page: Page) {
-  await page.getByRole('tab', { name: 'Tasks' }).click()
-  await page.getByRole('button', { name: 'New task', exact: true }).click()
+  await page.getByRole('tab', { name: 'Jobs' }).click()
+  await page.getByRole('button', { name: 'New job', exact: true }).click()
   // Until the Bot chat left behind is gone, its details' controls show beside the new Task's.
   await page.getByRole('complementary', { name: 'Bot details' }).waitFor({ state: 'hidden' })
 }
@@ -209,4 +209,17 @@ export async function openComputers(page: Page) {
   // that are lost (#4394).
   await page.getByRole('combobox', { name: 'Search Bots and tasks' }).fill('Computers')
   await page.getByRole('option', { name: 'Computers' }).first().click()
+}
+
+/** For review: the window in light and then dark, back to the system theme after. Animations
+ * off, so a shot does not catch the colors halfway through the theme's transition. */
+export async function shootBothThemes(page: Page, name: string) {
+  for (const colorScheme of ['light', 'dark'] as const) {
+    await page.emulateMedia({ colorScheme })
+    await page.screenshot({
+      path: `${artifacts}/${name}-${colorScheme}.png`,
+      animations: 'disabled',
+    })
+  }
+  await page.emulateMedia({ colorScheme: null })
 }

@@ -6,6 +6,7 @@ import { join } from 'node:path'
 
 import { agentLog } from './agent-log.ts'
 import { appDeviceId } from './backend-log.ts'
+import { openBotChat, shoot } from './channel-quotes.ts'
 import { artifacts, until } from './processes.ts'
 import { send } from './ui.ts'
 
@@ -17,23 +18,6 @@ const BOT = 'E2E Bot'
 
 /** The Bot chat's composer: only a chat has one named for the Bot, its Task page does not. */
 const chatComposer = (page: Page) => page.locator(`[aria-placeholder="Message ${BOT}"]`)
-
-async function shoot(page: Page, name: string) {
-  const wasDark = await page.evaluate(() => document.documentElement.classList.contains('dark'))
-
-  for (const theme of ['light', 'dark']) {
-    await page.evaluate((dark) => {
-      document.documentElement.classList.toggle('dark', dark)
-      document.documentElement.classList.toggle('light', !dark)
-    }, theme === 'dark')
-    await page.waitForTimeout(300)
-    await page.screenshot({ path: join(artifacts, `${name}-${theme}.png`) })
-  }
-  await page.evaluate((dark) => {
-    document.documentElement.classList.toggle('dark', dark)
-    document.documentElement.classList.toggle('light', !dark)
-  }, wasDark)
-}
 
 export const botBrowserScenario: Scenario = {
   name: "a Bot's browser tab comes on screen in its chat's dock, and closing it wakes the Bot",
@@ -68,9 +52,7 @@ export const botBrowserScenario: Scenario = {
       return { session: sessionId ?? '', answer }
     }
 
-    await page.getByRole('tab', { name: /^Bots/ }).click()
-    await page.locator('[data-sidebar-row]').filter({ hasText: BOT }).first().click()
-    await chatComposer(page).waitFor()
+    await openBotChat(page)
     await new Promise<void>((listening) => server.listen(0, '127.0.0.1', listening))
     try {
       const url = `http://127.0.0.1:${String((server.address() as AddressInfo).port)}/sign-in`

@@ -13,8 +13,10 @@ import { steeringMessageId, steeringReceipt } from '@/lib/claude-code-preview/st
 import { AppError } from '@/lib/errors'
 import { logEvent } from '@/lib/observability'
 import { resolveByReply, steeredReply } from '@/mexerica/chat-connect-reply'
+import { followSteer } from '@/mexerica/chrome-extension/request-trace'
 import { closeCardsForAcceptedSend } from '@/mexerica/decision-cards/chat-reply'
 import { fromSignedInApp, insertedUnsigned, keepsOwnerRequest } from '@/mexerica/owner-typed'
+import { stopSkybergaSteps } from '@/mexerica/skyberga/steps-stop'
 import { reserveForSteer } from '@/mexerica/steer-claim'
 
 import { agent } from './router'
@@ -118,6 +120,9 @@ agent.post('/conversations/:sessionId/steer', async (c) => {
   if (!keepDirect) await insertedUnsigned(sessionId)
   const messageId = reserved?.messageId ?? steeringMessageId(groupId)
   const acceptedAt = new Date()
+
+  // The message may change what is being done on the computer (MEP-1923); never waited on.
+  void stopSkybergaSteps(conversation)
   const sent = await steerConversationRuntime(
     conversation,
     {
@@ -149,6 +154,10 @@ agent.post('/conversations/:sessionId/steer', async (c) => {
 
   const removed = claimed && (await reserved?.retire())
   const answers = claimed?.chat?.decisionReplyTo
+
+  // Mexerica: a stop in the person's Chrome reaches what they ask for in this turn from here on.
+  if (keepDirect && !answers)
+    await followSteer(sessionId, conversation.claudeCodePreviewContext?.activeTurnKey)
 
   // Someone else took it first, as a turn of its own: that turn resolves its request.
   if (claimed && !removed)

@@ -1,5 +1,7 @@
 import { verifyConversationChain } from '@/lib/journal'
 
+import { eventFromDoc } from './append'
+
 import type { AuditEvent, JournalDoc } from '@/lib/journal'
 
 export const COMPLIANCE_EXPORT_SCHEMA_VERSION = 1 as const
@@ -59,17 +61,6 @@ export function normalizeComplianceTimestamp(value: string | null): string | nul
   if (Number.isNaN(timestamp)) throw new Error('invalid ISO-8601 timestamp')
 
   return new Date(timestamp).toISOString()
-}
-
-function eventFromDoc(doc: JournalDoc): AuditEvent {
-  const {
-    sessionId: _sessionId,
-    _id,
-    contentHot: _contentHot,
-    ...event
-  } = doc as JournalDoc & { _id?: unknown }
-
-  return event as AuditEvent
 }
 
 export function buildComplianceSession(input: {

@@ -8,8 +8,9 @@ import { noReservedBots, useReservedBoundary } from '@/lib/test/doubles/reserved
 import { BridgeError } from './bridge-client'
 import { memoryNumberStore } from './numbers'
 import { DEFAULT_REPLY_LIMITS } from './reply-limits'
-import { createMexericaWhatsappRoutes, stillAllowedOf } from './routes'
+import { createMexericaWhatsappRoutes } from './routes'
 import { DEFAULT_SETTINGS, RISK_NOTICE_VERSION } from './settings'
+import { stillAllowedOf } from './stream-access'
 
 import type { WhatsappLink } from './routes'
 import type { PairingEvent } from './service-types'

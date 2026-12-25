@@ -30,6 +30,7 @@ const oldArea = config.projectsArea
 const PERSONAL_AREA_TOOLS = [
   'personal_tasks_list',
   'personal_task_create',
+  'personal_task_update',
   'personal_people_find',
   'personal_person_create',
   'personal_person_update',
@@ -57,6 +58,7 @@ const REVIEWED_BLOCKED = new Set([
   ...['notebook_save', 'notebook_search', 'bot_documents_create', 'bot_documents_patch'],
   ...['local_exec', 'render_artifact', 'render_chart', 'update_session_checkpoint'],
   ...['chrome_extension', 'skyberga_show', 'skyberga_act', 'skyberga_browser', 'skyberga_ink'],
+  'skyberga_steps',
   ...['loop_schedule', 'loop_list', 'loop_report', 'loop_resolve'],
   ...['one_time_check_propose', 'workflow_start', 'workflow_stage_report'],
   ...PERSONAL_AREA_TOOLS,
@@ -364,7 +366,7 @@ describe.skipIf(!database)('Plugins • project overview', () => {
       ...['meeting_join', 'meeting_chat', 'meeting_leave', 'bot_files_save', 'bot_files_list'],
       ...['notebook_save', 'notebook_search', 'wiki_search', 'wiki_read', 'bot_documents_list'],
       ...['bot_documents_read', 'bot_documents_create', 'bot_documents_patch', 'local_exec'],
-      ...['skyberga_show', 'skyberga_act', 'skyberga_browser', 'skyberga_ink'],
+      ...['skyberga_show', 'skyberga_act', 'skyberga_browser', 'skyberga_ink', 'skyberga_steps'],
       ...['web_search', 'web_fetch', 'social_search'],
       ...Object.keys(AFTER_READ),
     ])

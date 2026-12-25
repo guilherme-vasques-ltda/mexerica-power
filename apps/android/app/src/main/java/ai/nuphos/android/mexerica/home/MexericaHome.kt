@@ -69,6 +69,10 @@ class MexericaHome(
     var pluginsOpen by mutableStateOf(false)
     var mcpOpen by mutableStateOf(false)
     var notesOpen by mutableStateOf(false)
+    var driveOpen by mutableStateOf(false)
+    /** What the server's storage announces; the Drive shows only when it does (MEP-1833). */
+    var storage by mutableStateOf(ai.nuphos.android.mexerica.files.StorageCapabilities.NONE)
+        internal set
     var mailOpen by mutableStateOf(false)
     var peopleOpen by mutableStateOf(false)
     var towerOpen by mutableStateOf(false)
@@ -199,6 +203,7 @@ fun rememberMexericaHome(token: String, teamId: String?, allowed: Boolean): Mexe
         val api = MexericaHomeApi(token, teamId)
         lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
             home.capabilities = api.capabilities()
+            ai.nuphos.android.mexerica.files.BotStorageApi.capabilities(token).let { if (it.botStorage || !home.driveOpen) home.storage = it }
             if (home.capabilities.botSections) home.sections?.load()
             home.projects?.load()
             home.mail?.refresh()

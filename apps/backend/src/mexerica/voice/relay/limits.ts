@@ -30,8 +30,12 @@ export type CallTicket = {
   delivery?: Delivery
   /** The app shows what waits: what waited before the call is asked too, and buttons answer it. */
   cards?: true
+  /** The app is an iPhone that can start automations by place, and creates the ones asked for. */
+  places?: true
   /** A call from the car: an approval takes a tap (car.ts). */
   car?: true
+  /** Who the voice speaks as, looked up since the call was asked for. */
+  who?: Promise<string[]>
 }
 
 type Place = CallTicket & { connected: boolean; expiresAt: number }
@@ -77,6 +81,13 @@ export class RelaySlots {
     const { connected: _connected, expiresAt: _expiresAt, ...ticket } = place
 
     return ticket
+  }
+
+  /** Keeps what the call will need, on its way while the app connects. */
+  prepare(id: string, who: Promise<string[]>) {
+    const place = this.places.get(id)
+
+    if (place) place.who = who
   }
 
   release(id: string) {
@@ -132,6 +143,8 @@ const PER_SECOND: Partial<Record<AppMessage['type'], number>> = {
   mute: 5,
   pace: 2,
   answer: 2,
+  place: 2,
+  place_created: 2,
   played: 10,
 }
 /**
@@ -141,6 +154,8 @@ const PER_SECOND: Partial<Record<AppMessage['type'], number>> = {
 const DROPPED_PER_SECOND: Partial<Record<AppMessage['type'], number>> = {
   pace: 10,
   answer: 10,
+  place: 10,
+  place_created: 10,
   played: 50,
 }
 

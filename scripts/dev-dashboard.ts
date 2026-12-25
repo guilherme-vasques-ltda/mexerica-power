@@ -25,9 +25,7 @@ export const RESET = '\x1b[0m'
 export const BOLD = '\x1b[1m'
 export const GREEN = '\x1b[32m'
 
-// Terminal size, defended against the two footguns that crashed the old build:
-// `columns`/`rows` can be `undefined` (non-TTY) *or* `0` (some PTYs/multiplexers).
-// `??` only guards undefined, so a reported 0 slipped through into repeat(<0>).
+// `columns`/`rows` can be `undefined` (non-TTY) or `0` (some PTYs), hence `||` and not `??`.
 function termCols(): number {
   return Math.max(24, process.stdout.columns || 100)
 }

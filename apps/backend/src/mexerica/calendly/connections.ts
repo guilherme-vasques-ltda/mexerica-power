@@ -2,11 +2,10 @@
 // disconnect. The key is sealed on the way in and never sent back to the app or to a Bot.
 import { ObjectId } from 'mongodb'
 
-import { agentConversations } from '@/lib/agent/db'
-import { isLiveBotOf } from '@/lib/agent/db/read-state'
 import { AppError } from '@/lib/errors'
 import { logEvent } from '@/lib/observability'
 
+import { ownAccountBot } from '../account-bot'
 import { normalizeName } from '../connection-name-text'
 import { CONNECTION_EFFECTS } from '../connection-policy'
 import { openCalendar } from '../google-calendar/seal'
@@ -140,15 +139,6 @@ export async function renameAccount(
   return accountView(updated)
 }
 
-async function ownBot(owner: Owner, botId: string): Promise<boolean> {
-  const bot = await agentConversations().findOne(
-    { sessionId: botId, userId: owner.userId, teamId: owner.teamId },
-    { projection: { sessionId: 1, userId: 1, teamId: 1, kind: 1, avatar: 1, archivedAt: 1 } },
-  )
-
-  return isLiveBotOf(bot, owner.userId, owner.teamId)
-}
-
 /**
  * Sets what one Bot may do on one account, and only that Bot: one atomic write replaces its entry,
  * so changes to other Bots made at the same time are kept. No effect removes the Bot.
@@ -163,7 +153,7 @@ export async function setAccountBot(
   const chosen = CONNECTION_EFFECTS.filter((effect) => effects.includes(effect))
 
   await ready()
-  if (chosen.length > 0 && !(await ownBot(owner, botId))) {
+  if (chosen.length > 0 && !(await ownAccountBot(owner, botId))) {
     throw new AppError(400, 'calendly_bot_invalid', 'Choose your own Bots in this team')
   }
   const others = { $filter: { input: '$bots', cond: { $ne: ['$$this.botId', botId] } } }

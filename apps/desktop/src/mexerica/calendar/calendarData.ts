@@ -119,7 +119,10 @@ function recordedEntries(trigger: AgentTrigger): Recorded[] {
   if (trigger.triggerType === 'webhook')
     return trigger.lastRunAt ? [...entries, signal(trigger, 'webhook', trigger.lastRunAt)] : entries
 
-  if (trigger.lastFiredAt) entries.push(signal(trigger, 'started', trigger.lastFiredAt))
+  // Only a scheduled fire sets `lastFiredAt`; one by place keeps its latest run in `lastRunAt`.
+  const started = trigger.triggerType === 'place' ? trigger.lastRunAt : trigger.lastFiredAt
+
+  if (started) entries.push(signal(trigger, 'started', started))
   const { missedRunAt } = trigger
   const placed = (value?: string) =>
     value !== undefined &&

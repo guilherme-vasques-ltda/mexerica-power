@@ -1,19 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="storetext_connectors_load_failed">Connectors konnten nicht geladen werden.</string>
+    <string name="storetext_connectors_load_failed">Konnektoren konnten nicht geladen werden.</string>
     <string name="storetext_connectors_check_fields">Prüfe die markierten Felder.</string>
-    <string name="storetext_connectors_saved">Connector gespeichert und geprüft.</string>
-    <string name="storetext_connectors_save_unverified">Antwort konnte nicht geprüft werden. Aktualisiere die Connectors.</string>
-    <string name="storetext_connectors_save_interrupted">Speichern unterbrochen. Aktualisiere die Connectors.</string>
+    <string name="storetext_connectors_saved">Konnektor gespeichert und geprüft.</string>
+    <string name="storetext_connectors_save_unverified">Antwort konnte nicht geprüft werden. Aktualisiere die Konnektoren.</string>
+    <string name="storetext_connectors_save_interrupted">Speichern unterbrochen. Aktualisiere die Konnektoren.</string>
     <string name="storetext_connectors_save_unconfirmed">Speichern nicht bestätigt. Formular bleibt zur Prüfung erhalten.</string>
     <string name="storetext_connectors_save_rejected">Server lehnte Einstellungen ab (%1$d). Prüfe die Felder.</string>
     <string name="storetext_connectors_start_failed">Autorisierung konnte nicht gestartet werden.</string>
-    <string name="storetext_connectors_auth_canceled">Autorisierung abgebrochen. Aktualisierte Connectors zeigen den Stand.</string>
+    <string name="storetext_connectors_auth_canceled">Autorisierung abgebrochen. Aktualisierte Konnektoren zeigen den Stand.</string>
     <string name="storetext_connectors_auth_expired">Autorisierung abgelaufen. Aktualisiere und starte neu.</string>
     <string name="storetext_connectors_no_pending">Keine offene Autorisierung passt dazu.</string>
     <string name="storetext_connectors_auth_other_team">Autorisierung gehört zu einem anderen Team.</string>
-    <string name="storetext_connectors_auth_missing">Erwarteter Connector fehlt. Aktualisiere die Liste.</string>
-    <string name="storetext_connectors_auth_unconfirmed">Autorisierung konnte nicht bestätigt werden. Prüfe die Connectors.</string>
+    <string name="storetext_connectors_auth_missing">Erwarteter Konnektor fehlt. Aktualisiere die Liste.</string>
+    <string name="storetext_connectors_auth_unconfirmed">Autorisierung konnte nicht bestätigt werden. Prüfe die Konnektoren.</string>
     <string name="storetext_personal_credential_no_code">Anbieter hat keinen Bestätigungscode zurückgegeben.</string>
     <string name="storetext_connectors_linked_slack">Verknüpfte Slack-Kanäle</string>
     <plurals name="storetext_connectors_linked_channels">

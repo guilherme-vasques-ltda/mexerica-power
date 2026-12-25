@@ -27,6 +27,7 @@
     "shared/**/*.ts",
     "electron/mexerica/skyberga/voice-media/**/*.ts",
     "test-fixtures/bot-packs/*.tsx",
+    "test-fixtures/bot-editor/*.tsx",
     "test-fixtures/appearance/*.tsx",
     "test-fixtures/box-wake/*.tsx",
     "test-fixtures/conversation-lifecycle/*.tsx",
@@ -37,6 +38,8 @@
     "test-fixtures/approval-default/*.tsx",
     "test-fixtures/act-alone/*.tsx",
     "test-fixtures/instruction-review/*.tsx",
+    "test-fixtures/bot-interview/*.tsx",
+    "test-fixtures/team-notice/*.tsx",
     "test-fixtures/about-preview/*.tsx",
     "test-fixtures/meetings/*.tsx",
     "test-fixtures/grok-bridge/*.tsx",
@@ -45,6 +48,7 @@
     "test-fixtures/bot-pins/*.tsx",
     "test-fixtures/bot-plan/*.tsx",
     "test-fixtures/linear-task/*.tsx",
+    "test-fixtures/catalog-hub/*.tsx",
     "test-fixtures/connectors/*.tsx",
     "test-fixtures/connectors/*.ts",
     "test-fixtures/plugins/*.tsx",
@@ -86,7 +90,10 @@
     "test-fixtures/usage-spike/*.tsx",
     "test-fixtures/personal-capy/*.tsx",
     "test-fixtures/reserved-time/*.tsx",
-    "test-fixtures/question-explain/*.tsx"
+    "test-fixtures/question-explain/*.tsx",
+    "test-fixtures/chat-summary/*.tsx",
+    "test-fixtures/device-apps/*.tsx",
+    "test-fixtures/device-apps/*.ts"
   ],
   // Unit tests run under `node --test` (pnpm test), not the renderer build, and
   // import node:test which isn't in the app's lib/types. Keep them out of tsc -b.

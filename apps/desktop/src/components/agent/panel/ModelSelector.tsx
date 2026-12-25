@@ -53,7 +53,6 @@ function chipLabel(name: string, fast: string | undefined) {
 export function ModelSelector({
   control,
   disabled,
-  hero = false,
   disabledHint,
   asRow,
   inComposer,
@@ -61,8 +60,6 @@ export function ModelSelector({
 }: {
   control: ModelControl
   disabled: boolean
-  /** Sized like the hero composer's other controls; compact otherwise. */
-  hero?: boolean
   /** Why the picker is disabled, when it is not just waiting for the task. */
   disabledHint?: string
   /** A row of a details panel, opening the menu under it, instead of a composer chip. */
@@ -203,7 +200,7 @@ export function ModelSelector({
   const effortColumn = Boolean(searchable && control.engine)
   const chip = (
     <ModelPickerChip
-      {...{ chipRef, open, hero, saving, name, level, unavailable: status === 'offline' }}
+      {...{ chipRef, open, saving, name, level, unavailable: status === 'offline' }}
       label={chipLabel([name, level].filter(Boolean).join(' '), fast?.currentValue)}
       provider={provider}
       runtimeId={control.runtimeId}

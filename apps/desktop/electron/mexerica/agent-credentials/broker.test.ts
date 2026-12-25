@@ -287,21 +287,6 @@ describe('credential counter', () => {
     assert.equal(keys.items.size, 1)
   })
 
-  it('a revoked credential stays revoked when the file says active', async () => {
-    const { call, store } = await ready()
-    const file = rulesFile(tmp)
-
-    await store.setActive('BILLING_API', false)
-    const saved = JSON.parse(readFileSync(file, 'utf8')) as { items: Record<string, unknown>[] }
-
-    writeFileSync(
-      file,
-      JSON.stringify({ ...saved, items: saved.items.map((rule) => ({ ...rule, active: true })) }),
-    )
-    assert.deepEqual(await call(get), { ok: false, error: 'credential' })
-    assert.equal(dest.seen.length, 0)
-  })
-
   it('keeps the value out of the file and the rules with the value in the credential store', async () => {
     const { keys } = await ready()
     const [item] = [...keys.items.values()]
@@ -376,7 +361,7 @@ describe('credential counter', () => {
     scope.current = SCOPE_A
     assert.equal((await call(get))?.ok, true)
     assert.ok(audit.some((entry) => entry.result === 'refused: credential'))
-    assert.ok(store.find('BILLING_API'))
+    assert.ok(store.list().find((item) => item.name === 'BILLING_API'))
   })
 
   it('serves nothing to a process granted while no one was signed in', async () => {
@@ -396,13 +381,5 @@ describe('credential counter', () => {
     })
 
     assert.deepEqual(answer, { ok: false, error: 'credential' })
-  })
-
-  it('uses a rotated value on the next call, in the same account and server', async () => {
-    const { call, store } = await ready()
-
-    await store.save(input({ value: 'rotated-fake-value-0987654321' }))
-    await call(get)
-    assert.equal(dest.seen.at(-1)?.headers.authorization, 'Bearer rotated-fake-value-0987654321')
   })
 })

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 
-import { test } from 'bun:test'
+import { setSystemTime, test } from 'bun:test'
 import { Window } from 'happy-dom'
 import { act, createElement } from 'react'
 
@@ -331,7 +331,7 @@ test('a quick task without a date in its text is only its title, saved in the In
 
     assert.ok(input)
     await typeInto(input, 'Comprar pão fictício')
-    await act(() => {
+    await act(async () => {
       input.form?.dispatchEvent(
         new dom.Event('submit', { bubbles: true, cancelable: true }) as never,
       )
@@ -361,7 +361,7 @@ const quickInput = (container: ReturnType<typeof dom.document.createElement>) =>
   return input
 }
 const pressEnter = (input: HTMLInputElement) =>
-  act(() => {
+  act(async () => {
     input.form?.dispatchEvent(new dom.Event('submit', { bubbles: true, cancelable: true }) as never)
   })
 const tag = (container: ReturnType<typeof dom.document.createElement>) =>
@@ -859,5 +859,899 @@ test('reserves time for a task without leaving the editor, and only where the se
     assert.doesNotMatch(view.container.textContent, /Reserve time/u)
   } finally {
     await view.close()
+  }
+})
+
+/** Tasks that count every read of what a row shows and of what sorts it into a group. */
+function countedTasks(count: number) {
+  const reads = { title: 0, due: 0 }
+  const items = Array.from({ length: count }, (_, index) => ({
+    id: `counted-${String(index)}`,
+    rev: 1,
+    listId: 'inbox',
+    priority: 'none',
+    completedAt: index % 4 ? null : new Date().toISOString(),
+    get title() {
+      reads.title += 1
+
+      return `Sample task ${String(index)}`
+    },
+    get due() {
+      reads.due += 1
+
+      return { date: today() }
+    },
+  }))
+
+  return { reads, items }
+}
+
+test('typing a quick task does not render, sort or count the tasks again', async () => {
+  const { reads, items } = countedTasks(20)
+  const { view } = await mountWith(v2, items)
+
+  try {
+    const input = quickInput(view.container)
+
+    assert.equal(view.container.querySelectorAll('.personal-task-row').length, 15)
+    assert.match(view.container.textContent, /5 of 20 done today/u)
+    reads.title = 0
+    reads.due = 0
+    for (const text of ['C', 'Ca', 'Call tomorrow']) await typeInto(input, text)
+    assert.match(tag(view.container), /^Date: /u)
+    assert.deepEqual(reads, { title: 0, due: 0 })
+  } finally {
+    await view.close()
+  }
+})
+
+test('a sync builds no more date formatters for many tasks than for one', async () => {
+  const Real = Intl.DateTimeFormat
+  const built = async (count: number) => {
+    const items = Array.from({ length: count }, (_, index) => ({
+      ...series,
+      id: `timed-${String(index)}`,
+      completedAt: index % 2 ? new Date().toISOString() : null,
+    }))
+    // A fresh copy on every read, as an answer from the server is.
+    const view = await mount(async (_, op) =>
+      op.kind === 'capability'
+        ? ready
+        : { ok: true, value: structuredClone({ lists: [], items, revision: 1 }) },
+    )
+    let formatters = 0
+
+    try {
+      await act(() => button(view.container, 'All').click())
+      Object.defineProperty(Intl, 'DateTimeFormat', {
+        configurable: true,
+        writable: true,
+        value: new Proxy(Real, {
+          construct: (target, args) => {
+            formatters += 1
+
+            return Reflect.construct(target, args) as Intl.DateTimeFormat
+          },
+          apply: (target, self, args) => {
+            formatters += 1
+
+            return Reflect.apply(target, self, args) as Intl.DateTimeFormat
+          },
+        }),
+      })
+      await focus()
+
+      return formatters
+    } finally {
+      Object.defineProperty(Intl, 'DateTimeFormat', {
+        configurable: true,
+        writable: true,
+        value: Real,
+      })
+      await view.close()
+    }
+  }
+
+  assert.equal(await built(40), await built(1))
+})
+
+const rowButton = (container: ReturnType<typeof dom.document.createElement>, label: string) => {
+  const match = container.querySelector<HTMLButtonElement>(`button[aria-label="${label}"]`)
+
+  assert.ok(match, label)
+
+  return match
+}
+
+test('a change from another device arrives while typing, and the rows act on it', async () => {
+  const task = { ...saved.value.items[0], rev: 1, due: { date: today() }, completedAt: null }
+  const applied: Applied[] = []
+  let items: object[] = [task]
+  let lists: object[] = []
+  const view = await mount(async (_, op) => {
+    if (op.kind === 'capability') return ready
+    if (op.kind === 'snapshot') return { ok: true, value: { lists, items, revision: 1 } }
+    applied.push((op as unknown as { operation: Applied }).operation)
+
+    return { ok: true, value: { revision: 9 } }
+  })
+
+  try {
+    const input = quickInput(view.container)
+
+    await typeInto(input, 'Half a sen')
+    items = [{ ...task, rev: 7, title: 'Renamed elsewhere', listId: 'list-1' }]
+    lists = [{ id: 'list-1', rev: 1, name: 'Sample errands' }]
+    await focus()
+    assert.equal(quickInput(view.container), input)
+    assert.equal(input.value, 'Half a sen')
+    await typeInto(input, 'Half a sentence')
+    assert.match(rowButton(view.container, 'Edit Renamed elsewhere').textContent, /Sample errands/u)
+    await act(() => rowButton(view.container, 'Complete Renamed elsewhere').click())
+    assert.deepEqual(
+      [applied[0]?.kind, applied[0]?.id, applied[0]?.baseRev],
+      ['item.complete', 'synthetic-id', 7],
+    )
+    assert.equal(input.value, 'Half a sentence')
+    await act(() => rowButton(view.container, 'Edit Renamed elsewhere').click())
+    assert.equal(
+      view.container.querySelector<HTMLInputElement>('dialog[open] input[name="title"]')?.value,
+      'Renamed elsewhere',
+    )
+  } finally {
+    await view.close()
+  }
+})
+
+test('the first key after midnight moves the tasks to their new day', async () => {
+  setSystemTime(new Date(2027, 2, 9, 23, 59, 50))
+  const { view } = await mountWith(v2, [
+    { ...series, id: 'late', title: 'Due on the ninth', due: { date: '2027-03-09' } },
+    { ...series, id: 'next', title: 'Due on the tenth', due: { date: '2027-03-10' } },
+  ])
+  const groups = () =>
+    [...view.container.querySelectorAll('.personal-task-group')].map((group) => [
+      group.querySelector('h2')?.textContent.trim(),
+      ...[...group.querySelectorAll('.personal-task-row-title > span')].map(
+        (title) => title.textContent,
+      ),
+    ])
+
+  try {
+    const input = quickInput(view.container)
+
+    await typeInto(input, 'a')
+    assert.deepEqual(groups(), [['When there is time 1', 'Due on the ninth']])
+    setSystemTime(new Date(2027, 2, 10, 0, 0, 10))
+    await typeInto(input, 'ab')
+    assert.deepEqual(groups(), [
+      ['Overdue 1', 'Due on the ninth'],
+      ['When there is time 1', 'Due on the tenth'],
+    ])
+  } finally {
+    setSystemTime()
+    await view.close()
+  }
+})
+
+/** A server that answers each write by hand: the writes it got, and what it holds. */
+async function mountHeld(items: object[] = [], capability: object = ready.value) {
+  const answers: ((reply: unknown) => void)[] = []
+  const sent: { owner: TaskScope; operation: Applied }[] = []
+  const state = { denied: 0, down: 0, reading: Promise.resolve() }
+  const view = await mount(async (owner, op) => {
+    if (op.kind === 'apply') {
+      const { operation } = op as unknown as { operation: Applied }
+
+      sent.push({ owner: owner as TaskScope, operation })
+
+      return new Promise((resolve) => answers.push(resolve))
+    }
+    const status = state.denied || (op.kind === 'snapshot' && state.down)
+
+    if (status) return { ok: false, status }
+    if (op.kind === 'snapshot') await state.reading
+
+    return op.kind === 'capability'
+      ? { ok: true, value: capability }
+      : { ok: true, value: { lists: [], items: [...items], revision: 1 } }
+  })
+  const input = quickInput(view.container)
+
+  return {
+    view,
+    input,
+    sent,
+    state,
+    titles: () => sent.map(({ operation }) => operation.fields?.title ?? operation.kind),
+    enter: async (text: string) => {
+      await typeInto(input, text)
+      await pressEnter(input)
+    },
+    answer: (status = 200, code?: string) =>
+      act(async () =>
+        answers.shift()?.({ ok: status === 200, status, code, value: { revision: 2 } }),
+      ),
+  }
+}
+
+test('quick tasks typed in a row are saved one at a time, in order, with the field kept open', async () => {
+  const page = await mountHeld()
+
+  try {
+    page.input.focus()
+    for (const text of ['Buy milk', 'Call Ana', 'Pay rent']) {
+      await page.enter(text)
+      await pressEnter(page.input)
+      assert.equal(page.input.value, '')
+      assert.equal(page.input.disabled, false)
+      assert.equal(dom.document.activeElement, page.input as never)
+    }
+    assert.deepEqual(page.titles(), ['Buy milk'])
+    await page.answer()
+    assert.deepEqual(page.titles(), ['Buy milk', 'Call Ana'])
+    await typeInto(page.input, 'Half a')
+    await page.answer()
+    await page.answer()
+    assert.deepEqual(page.titles(), ['Buy milk', 'Call Ana', 'Pay rent'])
+    assert.equal(page.input.value, 'Half a')
+    assert.match(page.view.container.textContent, /Saved in Inbox/u)
+  } finally {
+    await page.view.close()
+  }
+})
+
+test('a failure gives every unsaved text back in order, and its retry takes out only its own', async () => {
+  const page = await mountHeld()
+
+  try {
+    for (const text of ['Buy milk', ' Call Ana', 'Pay rent']) await page.enter(text)
+    await page.answer()
+    await typeInto(page.input, 'Half a')
+    await page.answer(503)
+    assert.equal(page.input.value, ' Call Ana Pay rent Half a')
+    assert.equal(page.input.disabled, true)
+    await focus()
+    const list = Promise.withResolvers<void>()
+
+    page.state.reading = list.promise
+    await act(() => button(page.view.container, 'Retry same change').click())
+    await page.answer()
+    // Saved, but the list is still being read: Enter now would add the same task again.
+    assert.equal(page.input.disabled, true)
+    await act(async () => list.resolve())
+    assert.deepEqual(page.titles(), ['Buy milk', 'Call Ana', 'Call Ana'])
+    assert.equal(page.sent[1]?.operation.opId, page.sent[2]?.operation.opId)
+    assert.equal(page.input.value, 'Pay rent Half a')
+    assert.equal(page.input.disabled, false)
+    await pressEnter(page.input)
+    assert.equal(page.titles().at(-1), 'Pay rent Half a')
+  } finally {
+    await page.view.close()
+  }
+})
+
+const existing = { ...saved.value.items[0], rev: 1, due: { date: today() }, completedAt: null }
+
+test('a quick task waits for another change, and nothing else is let in between its saves', async () => {
+  const page = await mountHeld([existing])
+  const tick = () => rowButton(page.view.container, 'Complete Saved private task')
+
+  try {
+    await act(() => tick().click())
+    await page.enter('Buy milk')
+    await page.enter('Call Ana')
+    assert.equal(page.input.value, '')
+    assert.deepEqual(page.titles(), ['item.complete'])
+    const opened: boolean[] = []
+    const observer = new dom.MutationObserver(() => opened.push(!tick().disabled))
+
+    observer.observe(tick() as never, { attributes: true })
+    for (let saves = 0; saves < 3; saves += 1) {
+      assert.equal(tick().disabled, true)
+      await act(() => tick().click())
+      await page.answer()
+    }
+    observer.disconnect()
+    assert.deepEqual(page.titles(), ['item.complete', 'Buy milk', 'Call Ana'])
+    assert.deepEqual(opened, [true])
+    assert.equal(tick().disabled, false)
+  } finally {
+    await page.view.close()
+  }
+})
+
+test.each([
+  [503, /Retry same change/u],
+  [400, /./u],
+] as const)(
+  'when the change ahead fails (%i), its notice stays and the waiting text comes back',
+  async (status, notice) => {
+    const page = await mountHeld([existing])
+
+    try {
+      await act(() => rowButton(page.view.container, 'Complete Saved private task').click())
+      await page.enter('Buy milk')
+      await page.answer(status)
+      assert.deepEqual(page.titles(), ['item.complete'])
+      assert.equal(page.input.value, 'Buy milk')
+      const shown = page.view.container.querySelector('.personal-task-notice')?.textContent
+
+      assert.match(shown ?? '', notice)
+      if (status === 400) return
+      await focus()
+      await act(() => button(page.view.container, 'Retry same change').click())
+      await page.answer()
+      assert.equal(page.input.value, 'Buy milk')
+      assert.equal(page.sent[0]?.operation.opId, page.sent[1]?.operation.opId)
+    } finally {
+      await page.view.close()
+    }
+  },
+)
+
+test('a list that can no longer be read after a save holds the next quick task', async () => {
+  const page = await mountHeld()
+
+  try {
+    await page.enter('Buy milk')
+    await page.enter('Call Ana')
+    page.state.down = 503
+    await page.answer()
+    assert.deepEqual(page.titles(), ['Buy milk'])
+    assert.match(page.view.container.textContent, /out of date/u)
+    assert.equal(page.input.value, 'Call Ana')
+  } finally {
+    await page.view.close()
+  }
+})
+
+test.each(['the save', 'the list read after it'])(
+  'a denial on %s drops the waiting quick tasks and never shows them again',
+  async (where) => {
+    const page = await mountHeld()
+
+    try {
+      await page.enter('Buy milk')
+      await page.enter('Call Ana')
+      await typeInto(page.input, 'Half a')
+      page.state.denied = 403
+      await page.answer(where === 'the save' ? 403 : 200)
+      assert.match(page.view.container.textContent, /not available/u)
+      page.state.denied = 0
+      await focus()
+      assert.equal(quickInput(page.view.container).value, '')
+      assert.deepEqual(page.titles(), ['Buy milk'])
+    } finally {
+      await page.view.close()
+    }
+  },
+)
+
+test('after another account signs in, waiting quick tasks keep their own and stop when refused', async () => {
+  const page = await mountHeld()
+  const next = { ...scope, userId: 'other-user' }
+
+  try {
+    for (const text of ['Buy milk', 'Call Ana', 'Pay rent']) await page.enter(text)
+    await page.view.render(next)
+    assert.equal(quickInput(page.view.container).value, '')
+    await page.answer()
+    // The main process refuses a request whose account is not the one signed in.
+    await page.answer(404)
+    assert.deepEqual(page.titles(), ['Buy milk', 'Call Ana'])
+    assert.ok(page.sent.every(({ owner }) => owner.userId === scope.userId))
+    assert.equal(quickInput(page.view.container).value, '')
+    assert.equal(quickInput(page.view.container).disabled, false)
+    assert.doesNotMatch(page.view.container.textContent, /Call Ana|Pay rent|Saved in/u)
+  } finally {
+    await page.view.close()
+  }
+})
+
+test('leaving the page still saves the quick tasks already entered', async () => {
+  const page = await mountHeld()
+
+  for (const text of ['Buy milk', 'Call Ana', 'Pay rent']) await page.enter(text)
+  await page.view.close()
+  for (let saves = 0; saves < 3; saves += 1) await page.answer()
+  assert.deepEqual(page.titles(), ['Buy milk', 'Call Ana', 'Pay rent'])
+})
+
+test('a refused quick task keeps the date taken off its text', async () => {
+  const page = await mountHeld()
+
+  try {
+    await page.enter('Buy milk')
+    await typeInto(page.input, 'Sample party tomorrow')
+    await act(() => removeDate(page.view.container)?.click())
+    await pressEnter(page.input)
+    await page.answer()
+    await page.answer(400)
+    assert.equal(page.input.value, 'Sample party tomorrow')
+    assert.equal(page.input.disabled, false)
+    assert.equal(tag(page.view.container), '')
+  } finally {
+    await page.view.close()
+  }
+})
+
+/** Task one open, beside task two, on a server that answers each write by hand. */
+async function twoTasks(first?: object, capability?: object) {
+  const items = ['one', 'two'].map((id) => ({ ...existing, id, title: `Task ${id}`, notes: '' }))
+
+  Object.assign(items[0] ?? {}, first)
+  const page = await mountHeld(items, capability)
+  const { container } = page.view
+  const find = (label: string) => {
+    const inPanel = container.querySelectorAll('dialog[open] button')
+    const match = [...inPanel, ...container.querySelectorAll('button')].find(
+      (each) => each.getAttribute('aria-label') === label || each.textContent?.trim() === label,
+    )
+
+    assert.ok(match, label)
+
+    return match
+  }
+  const go = (label: string) =>
+    act(() => {
+      find(label).focus()
+      find(label).click()
+    })
+  const notes = () =>
+    container.querySelector<HTMLInputElement>('dialog[open] textarea[name="notes"]')
+  const type = async (value: string) => {
+    const area = notes()
+
+    assert.ok(area)
+    area.focus()
+    await typeInto(area, value)
+  }
+
+  if (first) await go('All')
+  await go('Edit Task one')
+
+  return {
+    ...page,
+    items,
+    find,
+    go,
+    notes,
+    type,
+    asks: () => container.textContent.includes('Discard the unsaved changes'),
+    sent: () => page.sent.map(({ operation }) => `${operation.kind} ${String(operation.id)}`),
+    revisions: () => page.sent.map(({ operation }) => operation.baseRev),
+    save: () => submitDetail(container.querySelector('dialog[open]') as never),
+    date: () => field(container.querySelector('dialog[open]') as never, 'Date (optional)'),
+    /** Another device or a sync changes task one, and the list shows it. */
+    changed: async (change: object) => {
+      const [task] = items
+
+      assert.ok(task)
+      items.splice(0, 1, { ...task, ...change, rev: task.rev + 1 })
+      await focus()
+    },
+    fields: () => page.sent.at(-1)?.operation.fields,
+  }
+}
+
+test.each(['Close', 'Edit Task two', 'New task', 'New list', 'Delete task', 'Complete Task one'])(
+  'changes not saved wait for the answer: %s',
+  async (label) => {
+    const page = await twoTasks()
+
+    try {
+      await page.type('Long notes')
+      await page.go('Edit Task one')
+      assert.equal(page.asks(), false)
+      await page.go(label)
+      assert.equal(page.asks(), true)
+      assert.ok(page.find('Keep editing').matches(':focus'))
+      await page.go('Keep editing')
+      assert.equal(page.asks(), false)
+      assert.equal(page.notes()?.value, 'Long notes')
+      assert.ok(page.notes()?.matches(':focus'))
+      assert.deepEqual(page.sent(), [])
+      await page.go(label)
+      await page.go('Discard changes')
+      assert.equal(page.asks(), false)
+      if (label === 'Complete Task one') {
+        assert.deepEqual(page.sent(), ['item.complete one'])
+        await page.answer()
+      } else assert.deepEqual(page.sent(), [])
+      assert.notEqual(page.notes()?.value, 'Long notes')
+    } finally {
+      await page.view.close()
+    }
+  },
+)
+
+test('nothing is asked when nothing changed, or when a change was put back', async () => {
+  const page = await twoTasks()
+  const { container } = page.view
+  const date = () => field(container.querySelector('dialog[open]') as never, 'Date (optional)')
+  const full = date().value
+  const markAsDone = () => page.find('Mark as done').disabled
+
+  try {
+    await page.type('Long notes')
+    assert.equal(markAsDone(), true)
+    await page.type('')
+    await page.go('Remove date')
+    assert.equal(markAsDone(), true)
+    await page.go('Today')
+    assert.equal(markAsDone(), false)
+    // The same day without its year is read, and written in full, on leaving the field.
+    await typeInto(date(), full.replace(/\/\d{4}$/u, ''))
+    assert.equal(markAsDone(), true)
+    await blur(date())
+    assert.equal(date().value, full)
+    assert.equal(markAsDone(), false)
+    await page.go('Edit Task two')
+    page.items.splice(1, 1, { ...page.items[1], notes: 'From the phone', rev: 2 })
+    await focus()
+    await page.go('Edit Task two')
+    assert.equal(page.notes()?.value, 'From the phone')
+    await page.go('New task')
+    assert.equal(container.querySelector('dialog h2')?.textContent, 'New task')
+    await page.go('Complete Task two')
+    await page.answer()
+    assert.equal(page.notes(), null)
+    assert.equal(page.asks(), false)
+  } finally {
+    await page.view.close()
+  }
+})
+
+test('another task ticked, even by a retry, leaves what is being typed', async () => {
+  const page = await twoTasks()
+
+  try {
+    await page.type('Long notes')
+    await page.go('Complete Task two')
+    await page.answer()
+    assert.equal(page.notes()?.value, 'Long notes')
+    await page.go('Complete Task two')
+    await page.answer(503)
+    await focus()
+    await page.go('Retry same change')
+    await page.answer()
+    assert.equal(page.notes()?.value, 'Long notes')
+    assert.equal(page.asks(), false)
+  } finally {
+    await page.view.close()
+  }
+})
+
+test('a new task being written survives the retry of a quick task, and closes after its own', async () => {
+  const page = await twoTasks()
+  const retry = async () => {
+    await page.answer(503)
+    await focus()
+    await page.go('Retry same change')
+    await page.answer()
+  }
+
+  try {
+    await page.go('New task')
+    await typeInto(
+      page.view.container.querySelector<HTMLInputElement>('dialog input[name="title"]') as never,
+      'Trip',
+    )
+    await page.type('Long notes')
+    await page.enter('Buy milk')
+    await retry()
+    assert.equal(page.input.value, '')
+    assert.equal(page.notes()?.value, 'Long notes')
+    await page.save()
+    await retry()
+    assert.equal(page.notes(), null)
+    assert.deepEqual(page.titles(), ['Buy milk', 'Buy milk', 'Trip', 'Trip'])
+  } finally {
+    await page.view.close()
+  }
+})
+
+test('a refused save still asks, and the newest version of the task can take it', async () => {
+  const page = await twoTasks()
+
+  try {
+    await page.type('Long notes')
+    await page.save()
+    await page.answer(400)
+    await page.go('Edit Task two')
+    assert.equal(page.asks(), true)
+    page.items.splice(0, 2, { ...page.items[0], rev: 5 }, page.items[1])
+    await focus()
+    await page.go('Edit Task one')
+    assert.equal(page.asks(), false)
+    await page.save()
+    assert.deepEqual(page.revisions(), [1, 5])
+    await page.answer(400)
+    await page.go('Edit Task two')
+    page.items.splice(1, 1, { ...page.items[1], title: 'Task two, renamed' })
+    await focus()
+    await page.go('Discard changes')
+    const title = page.view.container.querySelector<HTMLInputElement>('dialog input[name="title"]')
+
+    assert.equal(title?.value, 'Task two, renamed')
+  } finally {
+    await page.view.close()
+  }
+})
+
+test('a denial drops the text and the question about it', async () => {
+  const page = await twoTasks()
+
+  try {
+    await page.type('Long notes')
+    await page.go('Edit Task two')
+    page.state.denied = 403
+    await focus()
+    assert.doesNotMatch(page.view.container.textContent, /Task one|Discard/u)
+    page.state.denied = 0
+    await focus()
+    assert.equal(page.notes(), null)
+    assert.equal(page.asks(), false)
+  } finally {
+    await page.view.close()
+  }
+})
+
+test.each(['Edit Task two', 'Delete task', 'Complete Task one'])(
+  'when another device deletes the tasks before the answer, it only closes: %s',
+  async (label) => {
+    const page = await twoTasks()
+
+    try {
+      await page.type('Long notes')
+      await page.go(label)
+      page.items.length = 0
+      await focus()
+      assert.equal(page.asks(), true)
+      assert.equal(page.notes()?.value, 'Long notes')
+      await page.go('Discard changes')
+      assert.equal(page.view.container.querySelector('dialog'), null)
+      assert.deepEqual(page.sent(), [])
+    } finally {
+      await page.view.close()
+    }
+  },
+)
+
+/** Due on another day, so it is only in All. */
+const weekly = {
+  title: 'Task one',
+  notes: 'From Todoist',
+  priority: 'low',
+  type: 'task',
+  area: null,
+  due: { date: '2030-05-06', time: '10:00', zone: 'America/Sao_Paulo', offset: '-03:00' },
+  repeat: { every: 'week', interval: 1 },
+}
+const moved = {
+  title: 'Task one',
+  notes: 'From the phone',
+  priority: 'high',
+  type: 'appointment',
+  area: 'work',
+  due: { date: '2030-05-13', time: '11:00', zone: 'Europe/Lisbon', offset: '+01:00' },
+  repeat: { every: 'week', interval: 2, until: '2030-12-31' },
+}
+
+test('an open task changed elsewhere shows its newest version when opened again', async () => {
+  const page = await twoTasks(weekly, v2)
+
+  try {
+    await page.changed(moved)
+    assert.match(page.date().value, /6\/2030$/u)
+    await page.go('Edit Task one')
+    assert.match(page.date().value, /13\/2030$/u)
+    assert.equal(page.notes()?.value, 'From the phone')
+    assert.equal(page.find('Mark as done').disabled, false)
+    await page.save()
+    assert.deepEqual(page.fields(), { ...moved, listId: 'inbox' })
+  } finally {
+    await page.view.close()
+  }
+})
+
+test('after a refused save, what was typed stays and the rest follows the newest version', async () => {
+  const page = await twoTasks(weekly, v2)
+
+  try {
+    await page.type('Typed here')
+    await page.save()
+    await page.answer(409, 'personal_tasks_conflict')
+    await page.changed(moved)
+    await page.go('Edit Task one')
+    assert.equal(page.asks(), false)
+    await page.save()
+    assert.deepEqual(page.fields(), { ...moved, notes: 'Typed here', listId: 'inbox' })
+    assert.deepEqual(page.revisions(), [1, 2])
+  } finally {
+    await page.view.close()
+  }
+})
+
+test('a deadline changed here stays whole, and putting the older one back is still a change', async () => {
+  const page = await twoTasks(weekly, v2)
+  const older = page.date().value
+
+  try {
+    await typeInto(page.date(), '05/20/2030')
+    await blur(page.date())
+    await page.changed({ due: moved.due })
+    await page.go('Edit Task one')
+    assert.match(page.date().value, /20\/2030$/u)
+    await typeInto(page.date(), older)
+    await blur(page.date())
+    await page.go('Close')
+    assert.equal(page.asks(), true)
+    await page.go('Keep editing')
+    await page.save()
+    assert.deepEqual(page.fields(), {
+      ...weekly,
+      listId: 'inbox',
+      due: { date: '2030-05-06', time: '10:00', zone: 'America/Sao_Paulo' },
+    })
+  } finally {
+    await page.view.close()
+  }
+})
+
+test('nothing in the open task changes by itself, and with nothing typed nothing is asked', async () => {
+  const page = await twoTasks(weekly, v2)
+
+  try {
+    const older = page.date().value
+
+    page.notes()?.focus()
+    await page.changed(moved)
+    assert.equal(page.notes()?.value, 'From Todoist')
+    assert.equal(page.date().value, older)
+    assert.ok(page.notes()?.matches(':focus'))
+    await page.go('Edit Task one')
+    assert.equal(page.notes()?.value, 'From the phone')
+    await page.go('Close')
+    assert.equal(page.asks(), false)
+    assert.equal(page.notes(), null)
+  } finally {
+    await page.view.close()
+  }
+})
+
+test('a change put back before opening again follows the newest version', async () => {
+  const page = await twoTasks(weekly, v2)
+  const older = page.date().value
+
+  try {
+    await page.type('Typed here')
+    await page.type('From Todoist')
+    // Changing the day clears the offset of its time: putting the day back is still no change.
+    await page.go('Today')
+    await typeInto(page.date(), older)
+    await blur(page.date())
+    await page.changed(moved)
+    await page.go('Edit Task one')
+    assert.equal(page.find('Mark as done').disabled, false)
+    await page.save()
+    assert.deepEqual(page.fields(), { ...moved, listId: 'inbox' })
+  } finally {
+    await page.view.close()
+  }
+})
+
+test('over a newer version, what is typed is asked about even as it was before', async () => {
+  const page = await twoTasks(weekly, v2)
+
+  try {
+    await page.type('Typed here')
+    await page.changed(moved)
+    await page.go('Edit Task one')
+    await page.type('From Todoist')
+    await page.go('Edit Task two')
+    assert.equal(page.asks(), true)
+    await page.go('Keep editing')
+    assert.equal(page.notes()?.value, 'From Todoist')
+    await page.changed({ notes: 'From a Bot', priority: 'normal' })
+    await page.go('Edit Task one')
+    await page.save()
+    assert.deepEqual(page.fields(), {
+      ...moved,
+      notes: 'From Todoist',
+      priority: 'normal',
+      listId: 'inbox',
+    })
+  } finally {
+    await page.view.close()
+  }
+})
+
+test('line breaks saved the Windows way are not a change', async () => {
+  const page = await twoTasks({ ...weekly, notes: 'Milk\r\nBread' }, v2)
+  const notes = page.notes()
+
+  try {
+    assert.ok(notes)
+    // As a browser holds it.
+    notes.value = 'Milk\nBread'
+    await page.changed(moved)
+    await page.go('Edit Task one')
+    assert.equal(notes.value, 'From the phone')
+  } finally {
+    await page.view.close()
+  }
+})
+
+test('the end of a repeat typed here keeps the repeat it was typed for', async () => {
+  const page = await twoTasks(weekly, v2)
+  const until = () =>
+    field(page.view.container.querySelector('dialog[open]') as never, 'Ends on (optional)')
+
+  try {
+    await typeInto(until(), '06/30/2030')
+    await blur(until())
+    await page.changed({ ...moved, repeat: { every: 'month', interval: 1, day: 13 } })
+    await page.go('Edit Task one')
+    await page.save()
+    assert.deepEqual(page.fields(), {
+      ...moved,
+      repeat: { every: 'week', interval: 1, until: '2030-06-30' },
+      listId: 'inbox',
+    })
+  } finally {
+    await page.view.close()
+  }
+})
+
+test('a date still being typed is not replaced by the newest one', async () => {
+  const page = await twoTasks(weekly, v2)
+
+  try {
+    await typeInto(page.date(), '05/')
+    await blur(page.date())
+    await page.changed(moved)
+    await page.go('Edit Task one')
+    assert.equal(page.date().value, '05/')
+    assert.equal(page.notes()?.value, 'From the phone')
+    await typeInto(page.date(), '05/20/2030')
+    await blur(page.date())
+    await page.save()
+    assert.deepEqual(page.fields(), {
+      ...moved,
+      due: { date: '2030-05-20', time: '10:00', zone: 'America/Sao_Paulo' },
+      listId: 'inbox',
+    })
+  } finally {
+    await page.view.close()
+  }
+})
+
+test('a priority and a repeat chosen here stay, with the day the repeat needs', async () => {
+  const page = await twoTasks({ ...weekly, repeat: null }, v2)
+  const choose = async (label: string, value: string) => {
+    const menu = page.find(label).closest('.personal-task-property')?.querySelector('input')
+
+    assert.ok(menu, label)
+    await act(() => typeInto(menu as never, value))
+  }
+
+  try {
+    await choose('Priority', 'normal')
+    await choose('Repeat', 'day')
+    await page.changed({ ...moved, due: null, repeat: null })
+    await page.go('Edit Task one')
+    assert.match(page.date().value, /6\/2030$/u)
+    await page.save()
+    assert.deepEqual(page.fields(), {
+      ...moved,
+      priority: 'normal',
+      due: weekly.due,
+      repeat: { every: 'day', interval: 1 },
+      listId: 'inbox',
+    })
+  } finally {
+    await page.view.close()
   }
 })

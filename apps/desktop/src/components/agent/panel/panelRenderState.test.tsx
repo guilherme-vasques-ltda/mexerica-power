@@ -36,7 +36,6 @@ function render(credentialSource?: { sessionId: string }, pendingPrompt: unknown
     setDraggingFiles: noop,
     teamId: 'team',
     updateCredentialSelection: noop,
-    variant: 'page',
   } as unknown as Parameters<typeof computePanelRenderState>[0])
 }
 

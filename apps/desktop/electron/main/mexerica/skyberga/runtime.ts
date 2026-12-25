@@ -19,7 +19,7 @@ import type { InputGuard, InputGuardOptions } from './input-guard.ts'
 import type { PointWindow } from './point-reply.ts'
 import type { LiveKeysInput } from './live-keys.ts'
 import type { QuickInput, QuickInputOutcome } from './quick-input.ts'
-import type { SafetyDependencies, LegacyRequest } from './safety-gate.ts'
+import type { SafetyDependencies, LegacyRequest, Surface } from './safety-gate.ts'
 import type { DriverResult, Observation, SessionDependencies } from './session-controller.ts'
 import type { ChildProcess } from 'node:child_process'
 
@@ -37,6 +37,7 @@ type Options = Omit<
   | 'blockingReason'
   | 'cleanupBlocked'
   | 'actionGate'
+  | 'reviewAction'
   | 'captureGate'
   | 'dispatch'
   | 'interrupt'
@@ -97,6 +98,7 @@ export function createSkybergaRuntime(options: Options) {
     currentGrant: () => controller.grant(),
     health: () => guard?.health() ?? { tapActive: false, secureInput: false, human: false },
     surface: options.surface,
+    probe: options.probe,
     mandatoryApps: options.mandatoryApps,
     userForbiddenApps: options.userForbiddenApps,
     browserAllowed: options.browserAllowed,
@@ -201,16 +203,25 @@ export function createSkybergaRuntime(options: Options) {
       : denied
   }
 
-  /** Whether Live may look at the window in front. Never admits an action. */
-  function checkSight(grant: SkybergaGrant) {
+  /**
+   * Whether Live may look at the window in front. Never admits an action. `seen` is that window
+   * when the caller already has it, so that asking does not hold the process.
+   */
+  function checkSight(grant: SkybergaGrant, seen?: Surface | null) {
     if (!connected() || inputCleanup.blocked) return offline
 
-    return options.grantAllowed(grant) ? sightGate.capture(grant) : denied
+    return options.grantAllowed(grant) ? sightGate.capture(grant, seen) : denied
   }
 
   /** Something other than the window in front keeps Live from seeing, so it never just waits. */
   const sightBlocked = (grant: SkybergaGrant) =>
     !connected() || inputCleanup.blocked || !options.enabled() || !options.grantAllowed(grant)
+  const reviewAction: NonNullable<SessionDependencies['reviewAction']> = async (intent, signal) => {
+    if (!isActionIntent(intent) || sightBlocked(intent.grant)) return denied
+    const admission = await gate.review(intent, signal)
+
+    return signal.aborted || sightBlocked(intent.grant) ? denied : admission
+  }
 
   const controller: SkybergaSessionController = new SkybergaSessionController({
     enabled: options.enabled,
@@ -220,6 +231,7 @@ export function createSkybergaRuntime(options: Options) {
 
       return guard ? guard.blockingReason() : 'tapLost'
     },
+    reviewAction: options.probe ? reviewAction : undefined,
     actionGate: (intent) => {
       if (!connected() || inputCleanup.blocked) return offline
 
@@ -267,9 +279,12 @@ export function createSkybergaRuntime(options: Options) {
             return pending.send()
           },
           pending.eventTag,
+          // The isolated browser outlives its steps, so a click in it never ends its process.
+          pending.eventTag === undefined ? undefined : observed.intent.target,
         )
 
-        finished = result === 'verified' || typeof result === 'object'
+        finished =
+          result === 'verified' || result === 'not_dispatched' || typeof result === 'object'
         // The browser stays open between steps: left armed, no other executor could be armed.
         if (!sent || finished) {
           if (
@@ -470,7 +485,8 @@ export function createSkybergaRuntime(options: Options) {
 
     if (!options.prepareQuickInput || !watchdog || activeExecutor || !isWindowInput(input))
       return 'refused'
-    if (!allowed()) return 'refused'
+    // The caller waits before it reads the locks: a wait in here would outlast them.
+    if (controller.sharedInput.active() || !allowed()) return 'refused'
     const pending = await options.prepareQuickInput(input, target, signal)
 
     if (!pending) return 'refused'
@@ -490,8 +506,8 @@ export function createSkybergaRuntime(options: Options) {
       } else await stopExecutor(pending.child)
     }
 
-    armed = await watchdog.arm(grant, pending.child, eventTag, true)
-    if (!armed || !allowed() || pending.canWrite?.() === false) {
+    armed = await watchdog.arm(grant, pending.child, eventTag, true, target)
+    if (!armed || !allowed() || controller.sharedInput.active() || pending.canWrite?.() === false) {
       await release()
 
       return 'refused'
@@ -530,23 +546,11 @@ export function createSkybergaRuntime(options: Options) {
     sightBlocked,
     checkKey,
     quickInput,
+    reviewAction,
     checkAction(intent: unknown) {
-      if (
-        !isActionIntent(intent) ||
-        !connected() ||
-        inputCleanup.blocked ||
-        !options.grantAllowed(intent.grant)
-      )
-        return denied
+      if (!isActionIntent(intent) || sightBlocked(intent.grant)) return denied
 
       return gate.action(intent)
-    },
-    /** Invoke when the main-owned protected-app policy changes outside settings IPC. */
-    pointProtectionChanged() {
-      controller.pointProtectionChanged([
-        ...(options.mandatoryApps?.() ?? []),
-        ...(options.userForbiddenApps?.() ?? []),
-      ])
     },
     ensureGuard() {
       if (!disposed && !guard?.isAvailable()) launchGuard()
@@ -576,13 +580,13 @@ export function createSkybergaRuntime(options: Options) {
 
       return { gate: result, value: send(exact, signal) }
     },
-    submit(intent: unknown, turnId: string) {
+    submit(intent: unknown, turnId: string, only?: Parameters<typeof controller.run>[1]) {
       if (!isActionIntent(intent) || !validTurn(turnId))
         throw new TypeError('Invalid Skyberga intent or turn')
       // All logical actions can read the target before dispatch, including actions later refused.
       if (controller.signalFor(intent.grant)) surfaceReads.add(turnKey(intent.grant, turnId))
 
-      return controller.run(intent)
+      return controller.run(intent, only)
     },
     finishTurn(grant: SkybergaGrant, turnId: string) {
       surfaceReads.delete(turnKey(grant, turnId))

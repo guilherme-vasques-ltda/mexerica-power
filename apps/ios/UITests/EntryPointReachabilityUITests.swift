@@ -161,9 +161,7 @@ final class EntryPointReachabilityUITests: XCTestCase {
     /// the composer's controls row, which opens when the composer is tapped, so
     /// this is the path a person takes to either of them.
     ///
-    /// Where they sit in that row is #4194's subject, not this test's: on a
-    /// phone they start past its right edge today, and #4193 leads the row with
-    /// them. This only says both are there and that the runtime chip opens the
+    /// This only says both are there and that the runtime chip opens the
     /// picker.
     func testATasksChatReachesSwitchRuntimeAndModelSettings() throws {
         launch(page: "agent")
@@ -192,8 +190,7 @@ final class EntryPointReachabilityUITests: XCTestCase {
 
     /// A home toolbar control, opening the system overflow menu when the
     /// toolbar has put it there (#3433). Reachable behind one more tap is still
-    /// reachable; whether it should be visible is that issue's subject, not this
-    /// suite's.
+    /// reachable.
     private func reachHomeControl(_ name: String) -> XCUIElement {
         let control = app.buttons[name].firstMatch
         if control.waitForExistence(timeout: 15) { return control }

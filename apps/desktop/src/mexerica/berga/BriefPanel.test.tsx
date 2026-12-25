@@ -66,7 +66,6 @@ const brief = () => ({
   quiet: false,
   interrupt: true,
   cadence: { everyDays: 2, ignored: 1 },
-  generatedAt: '2026-12-11T10:00:00Z',
   ...extra,
 })
 

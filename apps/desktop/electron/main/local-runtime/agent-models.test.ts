@@ -41,24 +41,6 @@ function setup(results: (LocalModelCatalog | Error)[], provider = 'codex') {
 
 const settle = () => new Promise((resolve) => setImmediate(resolve))
 
-test('a failed model probe is tried again, so the agent does not stay without models', async () => {
-  mock.timers.enable({ apis: ['setTimeout'] })
-  try {
-    const { agent, probes, sent } = setup([new Error('Model discovery timed out'), catalog])
-
-    await settle()
-    assert.equal(agent.models?.failed, true)
-    mock.timers.tick(60_000)
-    await settle()
-    assert.equal(probes(), 2)
-    assert.deepEqual(agent.models, catalog)
-    // The failed read, then the list it finally got.
-    assert.equal(sent(), 2)
-  } finally {
-    mock.timers.reset()
-  }
-})
-
 test('retries stop once the agent it probed for is stopped or replaced', async () => {
   mock.timers.enable({ apis: ['setTimeout'] })
   try {

@@ -1,4 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+/* eslint-disable max-lines -- the origin's file plus the Mexerica hooks */
 import { retryQueuedTurn, sessionReleased } from '@/lib/agent/session-released'
 import { RUNTIME_HANDOFFS_KEY } from '@/lib/claude-code-preview/runtime-handoff-store'
 import { logError, logEvent } from '@/lib/observability'
@@ -33,6 +34,7 @@ export function startAgentRunOwnership(
     actorUserId?: string
     teamId?: string
     turnKey?: string
+    humanTurn?: boolean
     runtimeOwned?: boolean
   } = {},
 ): () => void {
@@ -63,6 +65,7 @@ export function startAgentRunOwnership(
         [setField](aKey, 'actorUserId', options.actorUserId ?? userId)
         [setField](aKey, 'teamId', options.teamId ?? '')
         [setField](aKey, 'turnKey', options.turnKey ?? '')
+        [setField](aKey, 'humanTurn', String(options.humanTurn ?? ''))
         [setField](aKey, 'runtimeOwned', options.runtimeOwned ? '1' : '0')
         .hsetnx(aKey, 'startedAt', String(Date.now()))
         // The hash rides the heartbeat, so a live run keeps refreshing it; only
@@ -85,20 +88,7 @@ export function startAgentRunOwnership(
     onCancellationRequested()
   }
 
-  void heartbeat().catch((err: unknown) => {
-    traceRunStoreError(
-      'agent.run.redis_owner_heartbeat_failed',
-      err,
-      { userId, sessionId, streamId },
-      {
-        redis_stream_key: key,
-        redis_owner_key: oKey,
-        redis_active_key: aKey,
-        owner_ttl_sec: OWNER_TTL_SEC,
-      },
-    )
-  })
-  const timer = setInterval(() => {
+  const beat = () => {
     void heartbeat().catch((err: unknown) => {
       traceRunStoreError(
         'agent.run.redis_owner_heartbeat_failed',
@@ -112,7 +102,10 @@ export function startAgentRunOwnership(
         },
       )
     })
-  }, heartbeatMs)
+  }
+
+  beat()
+  const timer = setInterval(beat, heartbeatMs)
 
   return () => {
     if (state.released) return
@@ -235,10 +228,12 @@ async function sweepAbandonedGuard(
           if team and team ~= '' then
             local actor = redis.call('HGET', KEYS[1], 'actorUserId')
             local turnKey = redis.call('HGET', KEYS[1], 'turnKey')
+            local human = redis.call('HGET', KEYS[1], 'humanTurn')
             redis.call('HSETNX', KEYS[3], team .. ':' .. ARGV[4], cjson.encode({
               teamId = team, conversationId = ARGV[4], ownerUserId = ARGV[3],
               actorUserId = actor or ARGV[3], locale = 'en-US',
               turnKey = (turnKey and turnKey ~= '') and turnKey or nil,
+              humanTurn = ({ ['true'] = true, ['false'] = false })[human],
               at = tonumber(ARGV[5]), abandonedStreamId = ARGV[1]
             }))
           end

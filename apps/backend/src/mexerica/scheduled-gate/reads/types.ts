@@ -40,12 +40,6 @@ export type TaskStatusStep = {
 }
 
 export type ReadsStep = ConversationNewMessagesStep | NotesChangedStep | TaskStatusStep
-export type ReadsOp = ReadsStep['op']
-export const READS_OPS: readonly ReadsOp[] = [
-  'conversation_new_messages',
-  'notes_changed',
-  'task_status',
-]
 
 export type ReadsGate = {
   kind: 'reads'

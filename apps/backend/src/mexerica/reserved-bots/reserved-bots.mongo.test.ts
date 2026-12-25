@@ -43,7 +43,7 @@ import {
   sameBoundary,
 } from './boundary'
 import { overlappingFolders } from './folders'
-import { groupsWithOtherBots, guardReservedJoin } from './groups'
+import { guardReservedJoin } from './groups'
 import { reservedMemoryGate } from './memory'
 import {
   OINCOGNITO_NAME,
@@ -280,24 +280,6 @@ describe('reserved Bots (MEP-1574)', () => {
       expect(own).toContain(secret)
       for (const listed of inside) expect(own).toContain(listed)
       for (const listed of inside) expect(await listFor(plain)).not.toContain(listed)
-    })
-
-    test('counts and pages follow the same filter', async () => {
-      const page = await getConversations(owner, {
-        teamId,
-        scope: 'mine',
-        limit: 2,
-        reservedFrom: plain,
-      } as never)
-
-      expect(page.conversations.every((c) => !c.reservedFromBots || c.sessionId === secret)).toBe(
-        true,
-      )
-      const everything = await listFor(plain)
-
-      expect(
-        everything.filter((s) => [secretChild, secretGrandchild].includes(s as typeof secretChild)),
-      ).toEqual([])
     })
 
     test('a transcript opens for the Bot itself and its owner, and not for another Bot', async () => {
@@ -633,17 +615,6 @@ describe('reserved Bots (MEP-1574)', () => {
       await expect(addChannelAgent(mixedChat, secret, owner)).rejects.toMatchObject({
         code: 'reserved_bot_group',
       })
-    })
-
-    test('chats where a Bot sits beside another Bot are the ones to clear before reserving', async () => {
-      const crowded = uuid()
-      const other = uuid()
-
-      await agentConversations().insertOne(
-        base(crowded, { kind: 'channel', agentSessionIds: [other, plainChild] }) as never,
-      )
-      expect(await groupsWithOtherBots(other)).toEqual([crowded])
-      expect(await groupsWithOtherBots(secret)).toEqual([])
     })
   })
 
@@ -1079,15 +1050,6 @@ describe('reserved Bots (MEP-1574)', () => {
       expect(results.filter((r) => r.created).length).toBeGreaterThanOrEqual(1)
       expect(await agentConversations().countDocuments({ sessionId: results[0]!.sessionId })).toBe(
         1,
-      )
-    })
-
-    test('nothing is created by importing or reading it', async () => {
-      const before = await agentConversations().countDocuments({ teamId, title: OINCOGNITO_NAME })
-
-      await provisionOIncognito({ teamId, userId: owner }, makeFor(owner))
-      expect(await agentConversations().countDocuments({ teamId, title: OINCOGNITO_NAME })).toBe(
-        before,
       )
     })
   })

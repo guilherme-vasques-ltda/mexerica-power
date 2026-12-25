@@ -1,6 +1,6 @@
 import { boardFolders } from '@/models/board-folders'
 
-import { teamChangeWatcher } from './team-change-watcher'
+import { CHANGE_WAIT_MS, teamChangeWatcher } from './team-change-watcher'
 
 import type { BoardFolder } from '@/models/board-folders'
 
@@ -19,7 +19,7 @@ export const onBoardFolderChange = teamChangeWatcher<BoardFolder, string>(
         },
         { $project: { 'fullDocument.teamId': 1, 'fullDocument._id': 1 } },
       ],
-      { fullDocument: 'updateLookup' },
+      { fullDocument: 'updateLookup', maxAwaitTimeMS: CHANGE_WAIT_MS },
     ),
   'agent.board_folder_changes',
   (event, publishToTeam) => {

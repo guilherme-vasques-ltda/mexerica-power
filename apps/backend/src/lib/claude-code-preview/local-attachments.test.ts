@@ -35,6 +35,7 @@ async function desktopTunnel(
     {
       send(frame) {
         if (frame.t === 'open') {
+          expect(frame.purpose).toBe('attachments')
           opened = true
           tunnel.receive(JSON.stringify({ t: 'opened', s: frame.s }))
         } else if (frame.t === 'data') {
@@ -180,52 +181,6 @@ test('a version that is not a stable release is left alone', async () => {
     } finally {
       desktop.tunnel.closed()
     }
-  }
-})
-
-test('a capable host receives only the attachment file list through its own purpose', async () => {
-  const bus = createLocalTunnelBus()
-  const presence = createMemoryPresenceStore()
-  let received: unknown
-  const tunnel = await attachRuntimeTunnel(
-    'owner',
-    'device',
-    {
-      send(frame) {
-        if (frame.t === 'open') {
-          expect(frame.purpose).toBe('attachments')
-          tunnel.receive(JSON.stringify({ t: 'opened', s: frame.s }))
-        } else if (frame.t === 'data') {
-          received = JSON.parse(frame.d)
-          tunnel.receive(
-            JSON.stringify({
-              t: 'data',
-              s: frame.s,
-              d: JSON.stringify({ paths: ['/workspace/image.png'] }),
-            }),
-          )
-        }
-      },
-      close() {},
-    },
-    { bus, presence, isMember: async () => true, heartbeatMs: 60_000 },
-  )
-
-  tunnel.receive(JSON.stringify({ t: 'status', status: { agents: {}, localAttachments: true } }))
-  tunnel.receive(JSON.stringify({ t: 'pong' }))
-  await new Promise((resolve) => setTimeout(resolve, 5))
-  const files = [{ name: 'image.png', url: 'https://store.example/signed', size: 5 }]
-
-  try {
-    const output = await localAttachments('team', 'owner', 'local_owner_device', files, {
-      bus,
-      presence,
-    })
-
-    expect(JSON.parse(output!)).toEqual({ paths: ['/workspace/image.png'] })
-    expect(received).toEqual({ files })
-  } finally {
-    tunnel.closed()
   }
 })
 

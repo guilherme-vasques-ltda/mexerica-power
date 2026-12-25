@@ -27,6 +27,8 @@ type ChoiceDoc = {
 export type CheckChoiceStore = {
   read(userId: string): Promise<CheckChoice>
   setEnabled(userId: string, enabled: boolean): Promise<void>
+  /** Turns it off for someone who had it on; writes nothing for anyone else. */
+  turnOff(userId: string): Promise<void>
   /** Keeps what went wrong with a key, or clears it; only for a person who has made a choice. */
   setProblem(userId: string, provider: CheckProvider, problem: KeyProblem | null): Promise<void>
 }
@@ -35,6 +37,13 @@ export const outsideCheckChoices = () => db().collection<ChoiceDoc>('mexerica_ou
 
 export const eraseAccountOutsideCheck = (userId: string) =>
   outsideCheckChoices().deleteOne({ _id: userId })
+
+export async function turnOffOutsideCheck(userId: string): Promise<void> {
+  await outsideCheckChoices().updateOne(
+    { _id: userId, enabled: true },
+    { $set: { enabled: false, updatedAt: new Date() } },
+  )
+}
 
 export function mongoCheckChoiceStore(
   deletionRequested = accountDeletionRequested,
@@ -56,6 +65,7 @@ export function mongoCheckChoiceStore(
       await eraseAccountOutsideCheck(userId)
       throw new AppError(409, 'account_deletion_pending', 'This account is being deleted')
     },
+    turnOff: turnOffOutsideCheck,
     async setProblem(userId, provider, problem) {
       const field = `problems.${provider}`
 

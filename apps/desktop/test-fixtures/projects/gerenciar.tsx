@@ -8,7 +8,6 @@ const params = new URLSearchParams(location.search)
 const theme = params.has('dark') ? 'dark' : 'light'
 
 localStorage.setItem('nuphos.locale', 'pt-BR')
-localStorage.setItem('nuphos.theme', theme)
 document.documentElement.classList.add(theme)
 
 const day = (ago: number) => new Date(Date.now() - ago * 86_400_000).toISOString()

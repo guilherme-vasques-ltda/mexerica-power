@@ -49,6 +49,8 @@ export type InputPlan =
   | { kind: 'act'; tool: string; args: Record<string, unknown>; actions: Action[] }
 export type PlanResult = { plan: InputPlan } | { refusal: string }
 
+export const isPress = (tool: string) => tool !== 'scroll' && POINTED.includes(tool)
+
 const refuse = (why: keyof typeof NEXT): PlanResult => ({ refusal: `${UNVERIFIED} ${NEXT[why]}` })
 const record = (value: unknown): value is Record<string, unknown> =>
   value !== null && typeof value === 'object' && !Array.isArray(value)

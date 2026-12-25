@@ -1,33 +1,15 @@
 // Scenarios about what a chat on someone's computer gives the people invited to it: use of the
 // whole computer, which removing them from the chat, or undoing the invite, never takes back.
-import { execFileSync } from 'node:child_process'
 import { randomUUID } from 'node:crypto'
-import { resolve } from 'node:path'
 
-import { client, must } from './binding-access-scenarios.ts'
-import { until } from './processes.ts'
+import { appComputer } from './agent-sign-in-scenarios.ts'
+import { client, join, must, userId } from './binding-access-scenarios.ts'
+import { inDatabase } from './database.ts'
 
-import type { Client, Flow } from './binding-access-scenarios.ts'
+import type { Client } from './binding-access-scenarios.ts'
 import type { Stack } from './stack.ts'
 import type { Scenario } from './ui.ts'
 import type { Page } from 'playwright-core'
-
-const BACKEND_DIR = resolve(import.meta.dirname, '../../apps/backend')
-
-/** What the app reports of the computer it runs on. */
-type AppComputer = { deviceId?: string; connection?: string }
-
-/** Runs `script` against the database; it reads its arguments from process.argv. */
-function inDatabase(mongoUri: string, script: string, ...args: string[]): void {
-  const run = `
-    import { MongoClient } from 'mongodb'
-    const client = await new MongoClient(process.argv[1]).connect()
-    const db = client.db('nuphos_e2e')
-    ${script}
-    await client.close()`
-
-  execFileSync('bun', ['-e', run, mongoUri, ...args], { cwd: BACKEND_DIR, timeout: 10_000 })
-}
 
 /** A chat owned by `ownerId` that runs on `runtimeId`, as starting one on that computer makes. */
 function chatOn(stack: Stack, sessionId: string, ownerId: string, runtimeId: string) {
@@ -45,61 +27,14 @@ function chatOn(stack: Stack, sessionId: string, ownerId: string, runtimeId: str
   )
 }
 
-/** Signs another person in; accepting an invitation, they join as an Editor. */
-async function join(stack: Flow, owner: Client, name: string) {
-  const email = `e2e-${name}-${String(Date.now())}@example.com`
-  const anonymous = client(stack.apiUrl, '')
-
-  await anonymous('POST', '/auth/email/request-code', { email })
-  await until(`the ${name} sign-in code to be logged`, async () => stack.signInCode(email))
-  const verified = await anonymous('POST', '/auth/email/verify-code', {
-    email,
-    code: stack.signInCode(email),
-  })
-  const member = client(stack.apiUrl, (verified.body as { token: string }).token)
-  const invited = await owner('POST', `/teams/${stack.teamId}/invitations`, { inviteeEmail: email })
-  const invitationId = (invited.body as { invitation: { id: string } }).invitation.id
-
-  must(
-    (await member('POST', `/invitations/${invitationId}/accept`)).status === 200,
-    `the ${name} to accept the invitation`,
-  )
-
-  return { member, id: await userId(member) }
-}
-
-async function userId(as: Client): Promise<string> {
-  const me = (await as('GET', '/auth/me')).body as { user?: { id: string }; id?: string }
-
-  return me.user?.id ?? me.id ?? ''
-}
-
 const code = (reply: { body: unknown }) =>
   (reply.body as { error?: { code?: string } } | null)?.error?.code
 
 // The app's own computer stands in for the owner's: the stack's user owns it and shares it with
 // one teammate by name, then invites another to a chat on it, which gives them use of it too.
-export async function removalKeepsComputerFlow(
-  page: Page,
-  stack: Stack,
-  log: (line: string) => void = () => {},
-) {
+export async function removalKeepsComputerFlow(page: Page, stack: Stack) {
   const owner = client(stack.apiUrl, stack.token)
-  let deviceId = ''
-
-  // Asked of the app itself: other scenarios connect stand-in computers as the same person.
-  await until('the app to be online as its computer', async () => {
-    const state = await page.evaluate(() =>
-      (window as unknown as { api: { localRuntimeGetState: () => Promise<AppComputer> } }).api
-        .localRuntimeGetState()
-        .catch(() => null),
-    )
-
-    deviceId = state?.connection === 'online' ? (state.deviceId ?? '') : ''
-
-    return deviceId
-  })
-  log(`the app's computer: ${deviceId}`)
+  const deviceId = await appComputer(page)
   const ownerId = await userId(owner)
   const invitee = await join(stack, owner, 'invitee')
   const user = await join(stack, owner, 'user')
@@ -139,7 +74,6 @@ export async function removalKeepsComputerFlow(
     const kept = (removed.body as { computerStillShared?: { deviceId: string; label: string } })
       .computerStillShared
 
-    log(`${what}: ${String(removed.status)} ${JSON.stringify(kept)}`)
     must(removed.status === 200, `the ${what} to land, got ${String(removed.status)}`)
     must(
       kept?.deviceId === deviceId && kept.label === label,
@@ -159,7 +93,6 @@ export async function removalKeepsComputerFlow(
     const named = (asked.body as { error?: { details?: { computer?: { label?: string } } } }).error
       ?.details?.computer?.label
 
-    log(`invite unconfirmed: ${String(asked.status)} ${asked.text.slice(0, 200)}`)
     must(
       asked.status === 409 && code(asked) === 'computer_use_required' && named === label,
       'the invite to ask before giving use of the computer, naming it',

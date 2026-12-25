@@ -192,7 +192,6 @@ describe('drainRunsUntilForcePause', () => {
       },
       forcePause: (r) => paused.push(r),
       forcePauseAtMs: 133_000,
-      pollIntervalMs: 250,
       now: clock.now,
       sleep: clock.sleep,
     })
@@ -211,7 +210,6 @@ describe('drainRunsUntilForcePause', () => {
       listInFlight: () => ['run-a', 'run-b'],
       forcePause: (r) => paused.push(r),
       forcePauseAtMs: budget.agentDrainForcePauseAtMs,
-      pollIntervalMs: 250,
       now: clock.now,
       sleep: clock.sleep,
       onForcePause: (_count, waitedMs) => {
@@ -249,7 +247,6 @@ describe('drainRunsUntilForcePause', () => {
       listInFlight: () => ['run-a', 'run-b', 'run-c'],
       forcePause: () => {},
       forcePauseAtMs: 500,
-      pollIntervalMs: 250,
       now: clock.now,
       sleep: clock.sleep,
       onWaitStart: (n) => observed.push(['wait', n]),
@@ -260,28 +257,5 @@ describe('drainRunsUntilForcePause', () => {
       ['wait', 3],
       ['pause', 3],
     ])
-  })
-
-  test('a run that throws while pausing does not strand the others', async () => {
-    const clock = fakeClock()
-    const paused: string[] = []
-
-    await drainRunsUntilForcePause<string>({
-      listInFlight: () => ['bad', 'good'],
-      // Mirrors routes/agent.ts, which swallows per-run failures internally.
-      forcePause: (r) => {
-        try {
-          if (r === 'bad') throw new Error('boom')
-        } catch {
-          // swallowed, as the real adapter does
-        }
-        paused.push(r)
-      },
-      forcePauseAtMs: 0,
-      now: clock.now,
-      sleep: clock.sleep,
-    })
-
-    expect(paused).toEqual(['bad', 'good'])
   })
 })

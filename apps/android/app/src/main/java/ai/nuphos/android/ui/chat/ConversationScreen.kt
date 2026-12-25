@@ -509,7 +509,7 @@ fun ConversationScreen(
                         }
                         onDispose { session.deactivateQueue() }
                     }
-                    LaunchedEffect(session, resumed, queueGeneration, queueWorkspace, queueConsent, session.loaded, session.isStreaming, session.queuedSends, session.sendQueues, session.runtimeObservation?.phase, session.messages) {
+                    LaunchedEffect(session, resumed, queueGeneration, queueWorkspace, queueConsent, session.loaded, session.isStreaming, session.queuedSends, session.sendQueues, session.runtimeObservation?.phase, session.queueMarks) {
                         if (resumed) while (true) {
                             session.serverQueue.refresh()
                             if (session.serverQueue.items.isEmpty() && !session.isStreaming && !session.sendQueues) break
@@ -579,6 +579,7 @@ fun ConversationScreen(
                     ai.nuphos.android.mexerica.offline.OfflineStrip(session.offline, onDelivered = session::reloadFromServer)
                     ai.nuphos.android.mexerica.voice.VoiceSuspensionNotice(session)
                     ai.nuphos.android.mexerica.turnpause.ConversationTurnPause(session, Modifier.weight(1f, fill = false))
+                    ai.nuphos.android.mexerica.compact.CompactQuestion(sessionId)
                     ChatComposer(
                         nextPromptOffer = { session.nextPromptOffer },
                         dismissNextPrompt = session::dismissNextPrompt,
@@ -596,7 +597,7 @@ fun ConversationScreen(
                         onRecalledFilesRestored = { recalledFiles = emptyList() },
                         slashCommands = session.runtimeObservation?.snapshot.let { snapshot ->
                             remember(snapshot, session.runtimeId) { SlashCommands.offered(snapshot, session.runtimeId) }
-                        },
+                        }.let { ai.nuphos.android.mexerica.compact.Compact.offered(it, stringResource(R.string.mexerica_compact_hint)) },
                         mentions = if (store.selectedTeam?.id != draftTeam) null else remember(store, draftTeam, sessionId) {
                             SessionMentionSource(draftTeam, sessionId) {
                                 store.mentionableSessions(draftTeam)
@@ -620,7 +621,10 @@ fun ConversationScreen(
                         draftingEnabled = draft != null && draftAuth.aiAllowed && store.selectedTeam != null &&
                             session.loaded && session.loadError == null && !session.readOnly && !session.isArchived,
                         isStreaming = session.isStreaming && !session.isNative,
-                        onSend = session::send,
+                        onSend = { submission ->
+                            ai.nuphos.android.mexerica.compact.Compact.send(submission, store.workScope, draftAuth.token.orEmpty(), session.teamId,
+                                sessionId.takeUnless { session.isNew }, ai.nuphos.android.mexerica.compact.Compact.toast(app), send = session::send)
+                        },
                         canSubmit = session.canSubmit && session.uploadDraft == null,
                         sendQueues = session.sendQueues,
                         // iOS: `isStreaming` is the runtime's turn for a native runtime, and it takes a message

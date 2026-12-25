@@ -3,7 +3,7 @@ import { z } from 'zod'
 
 import { block, line } from './redact'
 import { Rejected } from './adapter'
-import { CAPY_END } from './rest-capy-captains'
+import { CAPY_END, date, owned } from './rest-capy-captains'
 import { id, parse, validate } from './rest-shared'
 
 import type { Adapter, ProjectThread, Target } from './adapter'
@@ -12,7 +12,6 @@ import type { ApiRequest } from './rest-shared'
 const LIST_LIMIT = 30
 const PAGE = 200
 const PAGES = 5
-const owned = z.string().max(2000)
 const thread = z.object({
   id,
   projectId: id.nullable(),
@@ -48,7 +47,6 @@ type Thread = z.infer<typeof thread>
 const ISSUE = /^[A-Z][A-Z0-9]{0,9}-\d{1,7}$/
 const PR =
   /https:\/\/github\.com\/[A-Za-z0-9_-]+\/[A-Za-z0-9_.-]+\/pull\/[1-9]\d{0,8}(?![\w/?#@:.-])/g
-const date = (value: string | null) => (value && !Number.isNaN(Date.parse(value)) ? value : null)
 
 function item(raw: Thread, token: string, names: Map<string, string>): ProjectThread {
   const captain = raw.captain ? line(raw.captain.name, token, 60) : ''
@@ -72,6 +70,28 @@ export function pullRequests(text: string): string[] {
   return [...new Set(text.match(PR) ?? [])].slice(0, 5)
 }
 
+function detailOf(
+  base: ProjectThread,
+  token: string,
+  last: { text: string; at: string } | null,
+  activity: string[],
+) {
+  return {
+    ...base,
+    lastReply: last ? { text: block(last.text, token, 3000), at: date(last.at) ?? '' } : null,
+    activity: activity.slice(-5).map((text) => line(text, token, 160)),
+    pullRequests: last ? pullRequests(last.text) : [],
+  }
+}
+
+const longThread = (base: ProjectThread) => ({
+  ...base,
+  lastReply: null,
+  activity: [],
+  pullRequests: [],
+  incomplete: 'long_thread' as const,
+})
+
 export function capyOverview(
   request: ApiRequest,
 ): Required<Pick<Adapter, 'overview' | 'thread' | 'owns'>> {
@@ -93,6 +113,18 @@ export function capyOverview(
     return raw
   }
 
+  /** One page of messages, from a cursor on or back from it. */
+  async function messagePage(token: string, threadId: string, from: string) {
+    return parse(
+      messages,
+      await request(
+        'capy',
+        token,
+        `/threads/${encodeURIComponent(threadId)}/messages?limit=${String(PAGE)}${from}`,
+      ),
+    )
+  }
+
   /**
    * The newest reply, read back from the end of the conversation: its last page first, then older
    * ones while that page held no reply, within a bound. Null when the service refuses to start
@@ -106,14 +138,7 @@ export function capyOverview(
       let page
 
       try {
-        page = parse(
-          messages,
-          await request(
-            'capy',
-            token,
-            `/threads/${encodeURIComponent(threadId)}/messages?limit=${String(PAGE)}&before=${before}`,
-          ),
-        )
+        page = await messagePage(token, threadId, `&before=${before}`)
       } catch (error) {
         if (pageIndex === 0 && error instanceof Rejected && error.status === 400) return null
         throw error
@@ -184,22 +209,7 @@ export function capyOverview(
         const base = item(raw, token, people)
 
         return {
-          detail: end.found
-            ? {
-                ...base,
-                lastReply: end.last
-                  ? { text: block(end.last.text, token, 3000), at: date(end.last.at) ?? '' }
-                  : null,
-                activity: end.activity.slice(-5).map((text) => line(text, token, 160)),
-                pullRequests: end.last ? pullRequests(end.last.text) : [],
-              }
-            : {
-                ...base,
-                lastReply: null,
-                activity: [],
-                pullRequests: [],
-                incomplete: 'long_thread',
-              },
+          detail: end.found ? detailOf(base, token, end.last, end.activity) : longThread(base),
         }
       }
       // Pages run oldest to newest. `from` is `r:<cursor>` for the page that held the last reply,
@@ -213,14 +223,7 @@ export function capyOverview(
 
       for (let pageIndex = 0; pageIndex < PAGES; pageIndex++) {
         const after = cursor ? `&after=${encodeURIComponent(cursor)}` : ''
-        const page = parse(
-          messages,
-          await request(
-            'capy',
-            token,
-            `/threads/${encodeURIComponent(threadId)}/messages?limit=${String(PAGE)}${after}`,
-          ),
-        )
+        const page = await messagePage(token, threadId, after)
 
         for (const message of page.items) {
           const text = message.text ?? ''
@@ -243,23 +246,12 @@ export function capyOverview(
       // Never present an older reply as the newest one.
       if (!done || (scan && !last))
         return {
-          detail: {
-            ...base,
-            lastReply: null,
-            activity: [],
-            pullRequests: [],
-            incomplete: 'long_thread',
-          },
+          detail: longThread(base),
           ...(!done && cursor ? { from: `s:${cursor}` } : {}),
         }
 
       return {
-        detail: {
-          ...base,
-          lastReply: last ? { text: block(last.text, token, 3000), at: date(last.at) ?? '' } : null,
-          activity: activity.slice(-5).map((text) => line(text, token, 160)),
-          pullRequests: last ? pullRequests(last.text) : [],
-        },
+        detail: detailOf(base, token, last, activity),
         ...anchor,
       }
     },

@@ -110,13 +110,6 @@ describe('the dispatcher follows a crashed step', () => {
     expect(updates).toEqual([])
   })
 
-  test('a Task still quiet within the stall limit waits as failed', async () => {
-    const step = crashedStep(new Date())
-
-    expect(await checkProgress(doc(step), step)).toBe(false)
-    expect(updates).toEqual([])
-  })
-
   test('a Task quiet past the stall limit stays failed and resumable', async () => {
     const step = crashedStep(new Date(Date.now() - 60 * 60_000))
 

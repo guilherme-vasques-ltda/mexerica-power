@@ -13,8 +13,10 @@ import { NAMES } from '@/lib/personal-credentials/exchange'
 import { zv } from '@/lib/validate'
 
 import { enforcePersonalConnectionPolicy } from './connection-policy-store'
+import { bearerOwner, countConnectorCall } from './connector-usage/count'
 import { fetchBoundedReadJson } from './direct-connector-read-http'
 import { resolveTeamGithubReadProxyToken } from './direct-connector-team-bindings'
+import { notConnected, refineGithubIdentity } from './direct-connector-write-helpers'
 import { githubReadTarget, ruleConnectionId } from './github-account-rules/rules'
 import { requireDirectGoogleOAuth } from './google-direct-oauth'
 import { ownerClaims } from './personal-owner-access'
@@ -87,22 +89,7 @@ const githubReadSchema = z
     identity: z.enum(['personal', 'team']).optional(),
   })
   .strict()
-  .superRefine((val, ctx) => {
-    if (val.identity === 'team' && val.installationId === undefined) {
-      ctx.addIssue({
-        code: z.ZodIssueCode.custom,
-        path: ['installationId'],
-        message: 'identity "team" requires installationId',
-      })
-    }
-    if (val.installationId !== undefined && val.connectionId) {
-      ctx.addIssue({
-        code: z.ZodIssueCode.custom,
-        path: ['connectionId'],
-        message: 'installationId and connectionId cannot both be specified',
-      })
-    }
-  })
+  .superRefine(refineGithubIdentity)
 
 const googleReadSchema = z
   .object({
@@ -182,13 +169,6 @@ export function resolveSafeGoogleReadUrl(provider: GoogleReadProvider, rawPath: 
   return parsed.toString()
 }
 
-const notConnected = (name: string) =>
-  new AppError(
-    404,
-    'personal_credential_not_connected',
-    `This member has not connected ${name}, or must reconnect it.`,
-  )
-
 function assertExpectedTeam(claimTid: string, expectedTeamId: string | undefined): void {
   if (expectedTeamId && claimTid !== expectedTeamId) {
     throw new AppError(403, 'forbidden', 'This conversation token is not valid for this team')
@@ -226,15 +206,19 @@ export function registerDirectConnectorReadRoutes(
 
             return personal.token
           })()
-    const data = await fetchBoundedReadJson(
-      url,
-      {
-        Authorization: `Bearer ${token}`,
-        Accept: 'application/vnd.github+json',
-        'X-GitHub-Api-Version': '2022-11-28',
-        'User-Agent': 'mexerica-backend',
-      },
-      'github_read_failed',
+    const data = await countConnectorCall(
+      { userId: bearerOwner(authorization), origin: 'native', connector: 'github' },
+      () =>
+        fetchBoundedReadJson(
+          url,
+          {
+            Authorization: `Bearer ${token}`,
+            Accept: 'application/vnd.github+json',
+            'X-GitHub-Api-Version': '2022-11-28',
+            'User-Agent': 'mexerica-backend',
+          },
+          'github_read_failed',
+        ),
     )
 
     return c.json({ ok: true, data })
@@ -270,10 +254,14 @@ export function registerDirectConnectorReadRoutes(
     const personal = await personalGoogleTokenOf(credential)
 
     if (!personal) throw notConnected(NAMES[input.provider])
-    const data = await fetchBoundedReadJson(
-      url,
-      { Authorization: `Bearer ${personal.token}`, Accept: 'application/json' },
-      'google_read_failed',
+    const data = await countConnectorCall(
+      { userId: claims.own, origin: 'native', connector: input.provider },
+      () =>
+        fetchBoundedReadJson(
+          url,
+          { Authorization: `Bearer ${personal.token}`, Accept: 'application/json' },
+          'google_read_failed',
+        ),
     )
 
     return c.json({ ok: true, data })

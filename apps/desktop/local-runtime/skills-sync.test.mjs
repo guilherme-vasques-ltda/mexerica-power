@@ -35,7 +35,6 @@ const params = {
   },
 }
 
-// Waits for the fetch the session itself never waits for.
 const sync = async (...args) => (await nuphosLocalSyncSkills(...args)).synced
 
 function bundle(revision, files) {

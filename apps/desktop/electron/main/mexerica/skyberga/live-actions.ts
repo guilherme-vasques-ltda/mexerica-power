@@ -1,4 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+/* eslint max-lines: ["error", 330] -- Every lock of a key or a scroll is read here, in order. */
 // Live steps with no located control: keys and scrolling on the front window, opening or
 // switching apps and opening a web address. They run right away; protected apps, secure input
 // and Mexerica itself are refused, and a payment, password or Vault place is left to the person.
@@ -11,7 +12,7 @@ import { createQuickApps } from './quick-app.ts'
 import { validateInstantUrl } from './instant.ts'
 import { isLiveShortcut } from './live-keys.ts'
 import { sameSurface } from './safety-gate.ts'
-import { pauseFor, watchFor, windowTrace } from './step-evidence.ts'
+import { pauseFor, savesWith, showsSaved, watchFor, windowTrace } from './step-evidence.ts'
 import { refused, toolDone } from '../../skyberga/live/live-transport.ts'
 
 import type { AxFacts } from './confirm-policy.ts'
@@ -24,7 +25,7 @@ import type { ResolvedQuickApp } from './quick-runner-types.ts'
 import type { CuaGateResult, SkybergaGrant } from '../../../../../../packages/skyberga/src/v1.3.ts'
 
 export type LiveDirectStep =
-  | { action: 'keys'; keys: string }
+  | { action: 'keys'; keys: string; draft?: LiveKeysInput['draft'] }
   | { action: 'window_scroll'; direction: 'up' | 'down'; amount: number }
   | { action: 'open_app'; app: string }
   | { action: 'switch_app'; app: string }
@@ -38,6 +39,7 @@ export type LiveDirectResult =
   | 'person_busy'
   | 'target_changed'
   | 'not_found'
+  | 'app_unsure'
   | 'invalid_request'
   | 'live_paused'
   | 'unconfirmed'
@@ -58,6 +60,10 @@ type Deps = {
   page: (surface: Surface) => { url: string | null } | null
   /** A fingerprint of what the window shows now, or null when it cannot be read. */
   trace: (grant: SkybergaGrant, target: PointWindow, signal: AbortSignal) => Promise<string | null>
+  /** Changes when the file open in this window is written. Null when there is none to look at. */
+  written: (surface: Surface, signal: AbortSignal) => Promise<string | null>
+  /** True after waiting for a person who was typing or clicking in the window. */
+  waited: (signal: AbortSignal) => Promise<boolean>
   sendWindow: (
     grant: SkybergaGrant,
     input: QuickInput | LiveKeysInput,
@@ -73,8 +79,11 @@ type Deps = {
   openExternal: (url: string) => Promise<void>
 }
 
-/** An app or a site can take longer to come to the front than a button to answer. */
-const OPEN_WATCH = { watchMs: 4000, pollMs: 250 }
+/** Whether this is still the window a key or a scroll was meant for. */
+export type StillThere = (surface: Surface) => Promise<boolean>
+
+/** An app or a browser that was closed takes seconds to show its first window. */
+const OPEN_WATCH = { watchMs: 10_000, pollMs: 250 }
 /** The reading before a key or a scroll never holds it for longer than this. */
 const TRACE_MS = 400
 const BUNDLE_LIKE = /^[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+$/
@@ -106,8 +115,11 @@ export function createLiveDirect(deps: Deps) {
     grant: SkybergaGrant,
     input: QuickInput | LiveKeysInput,
     signal: AbortSignal,
+    there?: StillThere,
   ): Promise<LiveDirectResult> {
     if (grant.mode !== 'act') return 'act_only'
+    // This key was chosen before the person was done, so the model looks again first.
+    if (await deps.waited(signal)) return signal.aborted ? 'live_paused' : 'person_busy'
     const admitted = deps.checkCapture(grant)
 
     if (admitted.kind !== 'allowed') return refusal(admitted.kind)
@@ -128,6 +140,10 @@ export function createLiveDirect(deps: Deps) {
       pauseFor(TRACE_MS, signal).then(() => null),
     ])
 
+    const saving = input.action === 'live_keys' && savesWith(input.keys)
+    const onDisk = saving ? await deps.written(surface, signal) : null
+
+    if (there && !(await there(surface))) return 'target_changed'
     // The page and the focus may change during that reading, so every lock is read after it.
     if (!ready(grant, signal)) return 'live_paused'
     const again = deps.checkCapture(grant)
@@ -143,6 +159,8 @@ export function createLiveDirect(deps: Deps) {
 
       if (key.kind !== 'allowed') return refusal(key.kind)
     }
+    const sameWindow = (front: Surface) =>
+      front.appPid === now.appPid && front.windowId === now.windowId
     const outcome = await deps.sendWindow(grant, input, target, signal)
 
     if (outcome === 'refused') return 'target_changed'
@@ -151,6 +169,13 @@ export function createLiveDirect(deps: Deps) {
       const front = deps.surface()
 
       if (!front) return null
+      if (saving) {
+        if (!sameWindow(front)) return null
+        if (!onDisk) return showsSaved(now.windowTitle, front.windowTitle) ? true : null
+        const file = await deps.written(front, signal)
+
+        return file && file.split(':')[0] === onDisk.split(':')[0] && file !== onDisk ? true : null
+      }
       if (!sameSurface(surface, front) || front.windowTitle !== surface.windowTitle) return true
       const after = before && (await deps.trace(grant, target, signal).catch(() => null))
 
@@ -175,9 +200,12 @@ export function createLiveDirect(deps: Deps) {
       ? deps.apps.resolveBundle(wanted)
       : await deps.apps.resolve(wanted)
 
-    if (!resolved || resolved === 'ambiguous') return 'not_found'
+    if (resolved === 'ambiguous') return 'app_unsure'
+    if (!resolved) return 'not_found'
     if (resolved.sensitive || resolved.ownApp) return 'protected_app'
-    if (confirmReason({ appName: resolved.name, bundleId: resolved.bundleId })) return 'locked'
+    const { bundleId, name: file, shown = file } = resolved
+
+    if ([file, shown].some((appName) => confirmReason({ appName, bundleId }))) return 'locked'
     if (mustRun && !(await deps.apps.running(resolved))) return 'not_found'
     if (!ready(grant, signal) || deps.checkOpen(grant).kind !== 'allowed') return 'live_paused'
     try {
@@ -230,15 +258,20 @@ export function createLiveDirect(deps: Deps) {
     step: LiveDirectStep,
     grant: SkybergaGrant,
     signal: AbortSignal,
+    there?: StillThere,
   ): Promise<LiveDirectResult> => {
     if (!ready(grant, signal)) return grant.mode === 'show' ? 'act_only' : 'live_paused'
     switch (step.action) {
-      case 'keys':
-        return isLiveShortcut(step.keys)
-          ? frontWindow(grant, { action: 'live_keys', keys: step.keys }, signal)
-          : 'invalid_request'
+      case 'keys': {
+        if (!isLiveShortcut(step.keys)) return 'invalid_request'
+        const input: LiveKeysInput = { action: 'live_keys', keys: step.keys }
+
+        if (step.draft) input.draft = step.draft
+
+        return frontWindow(grant, input, signal, there)
+      }
       case 'window_scroll':
-        return frontWindow(grant, step, signal)
+        return frontWindow(grant, step, signal, there)
       case 'open_app':
         return app(grant, step.app, false, signal)
       case 'switch_app':
@@ -253,8 +286,13 @@ export function createLiveDirect(deps: Deps) {
 export function liveDirectTool(deps: Deps) {
   const direct = createLiveDirect(deps)
 
-  return async (step: LiveDirectStep, grant: SkybergaGrant, signal: AbortSignal) => {
-    const result = await direct(step, grant, signal)
+  return async (
+    step: LiveDirectStep,
+    grant: SkybergaGrant,
+    signal: AbortSignal,
+    there?: StillThere,
+  ) => {
+    const result = await direct(step, grant, signal, there)
 
     return result === 'done' ? toolDone : refused(result)
   }
@@ -281,6 +319,8 @@ export function liveDirectFor(core: NonNullable<ReturnType<typeof createDesktopS
 
       return state && windowTrace(state)
     },
+    written: (surface, signal) => driver.written(surface, signal),
+    waited: (signal) => core.controller.sharedInput.waited(signal),
     sendWindow: core.runtime.quickInput,
     apps: createQuickApps({
       protectedApps: () => core.values().userApps.map(({ bundleId }) => bundleId),

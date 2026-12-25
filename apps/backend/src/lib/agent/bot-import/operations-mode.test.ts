@@ -17,6 +17,7 @@ const { importOperations } = await import('./operations')
 const TEAM = '0123456789abcdef01234567'
 const owner = { userId: 'alice', teamId: TEAM, runtimeId: 'runtime', agentRuntime: 'codex' }
 let created = new Set<string>()
+let shells: { bot?: { madeByOwner?: true } }[] = []
 let modes: { sessionId: string; userId: string; bypass: boolean }[] = []
 
 useAgentDb({
@@ -30,6 +31,7 @@ useAgentDb({
   updateBotSelf: () => Promise.resolve(true),
   upsertConversationShell: (shell) => {
     created.add(shell.sessionId)
+    shells.push(shell)
 
     return Promise.resolve()
   },
@@ -48,9 +50,10 @@ useChannelChat({ postChannelMessage: () => Promise.resolve(true) })
 beforeEach(() => {
   created = new Set()
   modes = []
+  shells = []
 })
 
-function importOf(application: 'nuphos-template' | 'grok-bot', fullAccess = true) {
+function importOf(application: 'nuphos-template' | 'grok-bot', fullAccess = true, own = false) {
   const manifest = botBundleSchema.parse({
     format: 'nuphos-bot-bundle',
     version: 1,
@@ -72,7 +75,7 @@ function importOf(application: 'nuphos-template' | 'grok-bot', fullAccess = true
   return {
     item,
     apply: () =>
-      importOperations(batch, archive, async () => {}, fullAccess).bot(
+      importOperations(batch, archive, async () => {}, fullAccess, own).bot(
         manifest.bots[0]!,
         item,
         true,
@@ -108,3 +111,12 @@ test('a retried import keeps the mode the Bot already has', async () => {
   // The Bot exists by the retry, so it is not created, and its mode is not set, again.
   expect(modes).toHaveLength(1)
 })
+
+test.each([true, false])(
+  'an import from the app (%s) says whether its owner made the Bot',
+  async (own) => {
+    await importOf('grok-bot', true, own).apply()
+
+    expect(shells[0]?.bot?.madeByOwner === true).toBe(own)
+  },
+)

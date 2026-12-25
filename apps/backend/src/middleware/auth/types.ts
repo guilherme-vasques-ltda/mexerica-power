@@ -3,6 +3,7 @@ import type { TailscaleBindingAuth } from '@/lib/byos/tailscale-binding'
 import type {
   AwsRoleBinding,
   BindingAccess,
+  EncryptedEnvelope,
   GithubInstallationBinding,
   BetterStackIntegrationBinding,
   UptimeKumaInstanceBinding,
@@ -59,44 +60,30 @@ export type GithubInstallationVariables = TeamAuthVariables & {
 }
 
 export type GitlabBindingVariables = TeamAuthVariables & {
-  gitlabBindingId: string
   gitlabBinding: GitlabBinding
-}
-
-type CloudflareEncryptedSecret = {
-  v: 1
-  alg: 'A256GCM'
-  keyId: string
-  iv: string
-  authTag: string
-  ciphertext: string
 }
 
 export type LinearWorkspaceVariables = TeamAuthVariables & {
   linearWorkspaceId: string
   linearBinding: LinearWorkspaceBinding
-  linearLabel: string
   linearAccess?: BindingAccess
 }
 
 export type JiraSiteVariables = TeamAuthVariables & {
   jiraSiteId: string
   jiraBinding: JiraSiteBinding
-  jiraLabel: string
   jiraAccess?: BindingAccess
 }
 
 export type AsanaAccountVariables = TeamAuthVariables & {
   asanaAccountId: string
   asanaBinding: AsanaAccountBinding
-  asanaLabel: string
   asanaAccess?: BindingAccess
 }
 
 export type SentryAccountVariables = TeamAuthVariables & {
   sentryAccountId: string
   sentryBinding: SentryAccountBinding
-  sentryLabel: string
   sentryAccess?: BindingAccess
 }
 
@@ -107,11 +94,11 @@ export type CloudflareAccountVariables = TeamAuthVariables & {
    *  (decrypt static api token, or refresh the OAuth access token). */
   cloudflareBinding: CloudflareAccountBinding
   /** Present only for legacy api_token bindings. Null for OAuth bindings. */
-  cloudflareEncryptedApiKey: CloudflareEncryptedSecret | null
+  cloudflareEncryptedApiKey: EncryptedEnvelope | null
   /** R2 S3 credentials, present only when bound for the object browser. */
   cloudflareR2S3: {
     accessKeyId: string
-    encryptedSecretAccessKey: CloudflareEncryptedSecret
+    encryptedSecretAccessKey: EncryptedEnvelope
     createdAt: Date
   } | null
 }
@@ -120,28 +107,14 @@ export type LinodeAccountVariables = TeamAuthVariables & {
   linodeAccountId: string
   linodeAccountLabel: string
   linodeAccess?: BindingAccess
-  linodeEncryptedToken: {
-    v: 1
-    alg: 'A256GCM'
-    keyId: string
-    iv: string
-    authTag: string
-    ciphertext: string
-  }
+  linodeEncryptedToken: EncryptedEnvelope
 }
 
 export type HetznerAccountVariables = TeamAuthVariables & {
   hetznerAccountId: string
   hetznerAccountLabel: string
   hetznerAccess?: BindingAccess
-  hetznerEncryptedToken: {
-    v: 1
-    alg: 'A256GCM'
-    keyId: string
-    iv: string
-    authTag: string
-    ciphertext: string
-  }
+  hetznerEncryptedToken: EncryptedEnvelope
 }
 
 export type VantaIntegrationVariables = TeamAuthVariables & {
@@ -164,7 +137,6 @@ export type SecureframeIntegrationVariables = TeamAuthVariables & {
 
 export type SonarqubeIntegrationVariables = TeamAuthVariables & {
   sonarqubeIntegrationId: string
-  sonarqubeIntegrationLabel: string
   sonarqubeAccess?: BindingAccess
   sonarqubeBinding: SonarqubeIntegrationBinding
 }
@@ -189,7 +161,6 @@ export type UpstashAccountVariables = TeamAuthVariables & {
 
 export type ResendIntegrationVariables = TeamAuthVariables & {
   resendIntegrationId: string
-  resendIntegrationLabel: string
   resendAccess?: BindingAccess
   /** The full binding — the credentials route decrypts the API key to hand it to
    *  the agent sandbox. */
@@ -218,7 +189,6 @@ export type BetterStackIntegrationVariables = TeamAuthVariables & {
 export type UptimeKumaInstanceVariables = TeamAuthVariables & {
   uptimeKumaInstanceId: string
   uptimeKumaBinding: UptimeKumaInstanceBinding
-  uptimeKumaLabel: string
   uptimeKumaAccess?: BindingAccess
 }
 
@@ -240,7 +210,6 @@ export type ZeaburProviderVariables = TeamAuthVariables & {
 
 export type TrelloIntegrationVariables = TeamAuthVariables & {
   trelloIntegrationId: string
-  trelloIntegrationLabel: string
   trelloAccess?: BindingAccess
   trelloBinding: TrelloIntegrationBinding
 }

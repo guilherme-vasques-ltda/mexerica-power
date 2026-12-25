@@ -12,6 +12,7 @@ import { appCallbackUrl } from './app-callback.ts'
 import { readCatalogCapabilities, teamPath } from './composio-catalog-reads.ts'
 
 import type { SignedIn } from '../account-request.ts'
+import type { BotAccessChoice } from '../../shared/mexerica/bot-access.ts'
 import type {
   CatalogConnection,
   CatalogConnectionResult,
@@ -67,6 +68,7 @@ export async function beginCatalogConnection(
   by?: 'key',
   space?: 'team',
   requireReplacement?: true,
+  bots?: BotAccessChoice,
 ) {
   const account = await signedIn()
   const team = space ? await readCatalogCapabilities(account) : undefined
@@ -91,7 +93,7 @@ export async function beginCatalogConnection(
   const started = await call<{ state?: unknown; authorizeUrl?: unknown }>(
     'POST',
     `${teamPath(teamId)}/${route}`,
-    again ? { toolkit, reconnect: again } : { toolkit },
+    again ? { toolkit, reconnect: again } : bots && !space ? { toolkit, bots } : { toolkit },
     { retry: false, account, noRedirect: true },
   )
 

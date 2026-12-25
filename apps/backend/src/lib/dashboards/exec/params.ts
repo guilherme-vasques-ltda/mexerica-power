@@ -13,10 +13,6 @@ import type {
   DashboardTimeRange,
 } from '@/models'
 
-// ---------------------------------------------------------------------------
-// Rolling (relative) time ranges
-// ---------------------------------------------------------------------------
-
 const DAY_MS = 24 * 60 * 60 * 1000
 
 /** Concrete window for a rolling preset, quantized to whole UTC days so it is

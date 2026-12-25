@@ -67,7 +67,6 @@ test('an older server sends no limit: the default applies and the app works it o
 
   assert.equal(full?.percent, 94)
   assert.deepEqual(full?.limit, DEFAULT_MEMORY_LIMIT)
-  assert.equal(full?.adjustable, false)
   assert.equal(full?.blocked, true)
   assert.equal(machineMemory(device())?.blocked, false)
 })
@@ -88,7 +87,6 @@ test("a newer server's verdict wins, and a stale reading never blocks", () => {
   )
 
   assert.equal(reported?.blocked, false)
-  assert.equal(reported?.adjustable, true)
   assert.equal(stale?.percent, 94)
   assert.equal(stale?.blocked, false)
   assert.equal(machineMemory(device({ metricsStatus: 'offline' }))?.percent, null)

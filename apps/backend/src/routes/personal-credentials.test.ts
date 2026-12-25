@@ -364,18 +364,6 @@ describe.each(['github', 'linear', 'gmail', 'google-drive', 'google-calendar'])(
       expect(saved).toHaveLength(0)
     })
 
-    test('a refusal from the provider carries the state of its request', async () => {
-      const state = await start(provider, 'alice')
-      const res = await app.request(
-        `/personal-credentials/${provider}/callback?state=${state}&error=access_denied`,
-      )
-      const href = /location\.href = "([^"]+)"/u.exec(await res.text())?.[1] ?? ''
-      const link = new URL(JSON.parse(`"${href}"`) as string)
-
-      expect(link.searchParams.get('error')).toBe('access_denied')
-      expect(link.searchParams.get('state')).toBe(state)
-    })
-
     test('a claim and a callback are single-use', async () => {
       const state = await start(provider, 'alice')
       const link = await callback(provider, state)

@@ -19,35 +19,36 @@ import type { AuthVariables } from '@/middleware/auth'
 import type { Context, Hono } from 'hono'
 
 // ─── Management API (chat + user mappings) ───────────────────────────────────
-function serializeChatMapping(mapping: LarkChatMapping) {
-  const { _id, ...rest } = mapping
-
-  return { id: _id?.toString(), ...rest }
-}
-function serializeUserMapping(mapping: LarkUserMapping) {
+function serializeMapping<T extends LarkChatMapping | LarkUserMapping>(mapping: T) {
   const { _id, ...rest } = mapping
 
   return { id: _id?.toString(), ...rest }
 }
 
+/** Resolves the team a request names, refusing anyone who does not administer it. */
 async function requireTeamAdmin(
   c: Context<{ Variables: AuthVariables }>,
-  teamId: string,
-): Promise<void> {
+  rawTeamId: string | undefined,
+): Promise<string> {
+  const teamId = await resolveVerifiedTeamId(c, rawTeamId)
+
+  if (!teamId) throw new AppError(400, 'invalid_request', 'Valid teamId is required')
   const membership = await getTeamMembership(c.get('userId'), teamId)
 
   if (!membership) throw new AppError(403, 'forbidden', 'You are not a member of this team')
   if (membership.role !== 'ADMINISTRATOR') {
     throw new AppError(403, 'forbidden', 'Only team administrators can manage Lark mappings')
   }
+
+  return teamId
 }
 
-async function resolveAppIdForTeam(teamId: string): Promise<string> {
+async function requireLarkBinding(teamId: string) {
   const binding = await getLarkBindingForTeam(parseObjectId(teamId, 'teamId'))
 
   if (!binding) throw new AppError(409, 'lark_not_installed', 'Lark is not connected for this team')
 
-  return binding.appId
+  return binding
 }
 
 export function registerLarkManagementRoutes(larkRoutes: Hono<{ Variables: AuthVariables }>): void {
@@ -59,24 +60,18 @@ export function registerLarkManagementRoutes(larkRoutes: Hono<{ Variables: AuthV
   larkRoutes.use('/available-chats', requireAuth)
 
   larkRoutes.get('/mappings', async (c) => {
-    const teamId = await resolveVerifiedTeamId(c, c.req.query('teamId'))
-
-    if (!teamId) throw new AppError(400, 'invalid_request', 'Valid teamId is required')
-    await requireTeamAdmin(c, teamId)
+    const teamId = await requireTeamAdmin(c, c.req.query('teamId'))
     const mappings = await listLarkChatMappings(teamId)
 
-    return c.json({ mappings: mappings.map(serializeChatMapping) })
+    return c.json({ mappings: mappings.map(serializeMapping) })
   })
 
   larkRoutes.put('/mappings', async (c) => {
     const body = (await c.req.json().catch(() => ({}))) as Record<string, unknown>
-    const teamId = await resolveVerifiedTeamId(
+    const teamId = await requireTeamAdmin(
       c,
       typeof body.teamId === 'string' ? body.teamId : undefined,
     )
-
-    if (!teamId) throw new AppError(400, 'invalid_request', 'Valid teamId is required')
-    await requireTeamAdmin(c, teamId)
     const chatId = typeof body.chatId === 'string' ? body.chatId.trim() : ''
 
     if (!chatId) throw new AppError(400, 'invalid_request', 'chatId is required')
@@ -84,7 +79,7 @@ export function registerLarkManagementRoutes(larkRoutes: Hono<{ Variables: AuthV
     // re-auto-link the group on the next @mention.
     const enabled = body.enabled === undefined ? true : body.enabled === true
     const name = typeof body.name === 'string' && body.name.trim() ? body.name.trim() : undefined
-    const appId = await resolveAppIdForTeam(teamId)
+    const { appId } = await requireLarkBinding(teamId)
     const mapping = await upsertLarkChatMapping({
       appId,
       chatId,
@@ -94,22 +89,15 @@ export function registerLarkManagementRoutes(larkRoutes: Hono<{ Variables: AuthV
       ...(name ? { name } : {}),
     })
 
-    return c.json({ mapping: serializeChatMapping(mapping) })
+    return c.json({ mapping: serializeMapping(mapping) })
   })
 
   // Picker feed for the desktop: every group the bot is in, tagged with whether
   // it's linked + enabled. Adding the bot to a group already auto-links it, so
   // this is mostly for review / muting.
   larkRoutes.get('/available-chats', async (c) => {
-    const teamId = await resolveVerifiedTeamId(c, c.req.query('teamId'))
-
-    if (!teamId) throw new AppError(400, 'invalid_request', 'Valid teamId is required')
-    await requireTeamAdmin(c, teamId)
-    const binding = await getLarkBindingForTeam(parseObjectId(teamId, 'teamId'))
-
-    if (!binding)
-      throw new AppError(409, 'lark_not_installed', 'Lark is not connected for this team')
-
+    const teamId = await requireTeamAdmin(c, c.req.query('teamId'))
+    const binding = await requireLarkBinding(teamId)
     const [groups, mappings] = await Promise.all([
       listJoinedLarkGroups(larkAppContext(binding)),
       listLarkChatMappings(teamId),
@@ -131,32 +119,23 @@ export function registerLarkManagementRoutes(larkRoutes: Hono<{ Variables: AuthV
   })
 
   larkRoutes.delete('/mappings/:chatId', async (c) => {
-    const teamId = await resolveVerifiedTeamId(c, c.req.query('teamId'))
-
-    if (!teamId) throw new AppError(400, 'invalid_request', 'Valid teamId is required')
-    await requireTeamAdmin(c, teamId)
-    const appId = await resolveAppIdForTeam(teamId)
+    const teamId = await requireTeamAdmin(c, c.req.query('teamId'))
+    const { appId } = await requireLarkBinding(teamId)
     const deleted = await deleteLarkChatMapping(appId, c.req.param('chatId'), teamId)
 
     return c.json({ ok: true, deleted })
   })
 
   larkRoutes.get('/user-mappings', async (c) => {
-    const teamId = await resolveVerifiedTeamId(c, c.req.query('teamId'))
-
-    if (!teamId) throw new AppError(400, 'invalid_request', 'Valid teamId is required')
-    await requireTeamAdmin(c, teamId)
+    const teamId = await requireTeamAdmin(c, c.req.query('teamId'))
     const mappings = await listLarkUserMappings(teamId)
 
-    return c.json({ mappings: mappings.map(serializeUserMapping) })
+    return c.json({ mappings: mappings.map(serializeMapping) })
   })
 
   larkRoutes.delete('/user-mappings/:openId', async (c) => {
-    const teamId = await resolveVerifiedTeamId(c, c.req.query('teamId'))
-
-    if (!teamId) throw new AppError(400, 'invalid_request', 'Valid teamId is required')
-    await requireTeamAdmin(c, teamId)
-    const appId = await resolveAppIdForTeam(teamId)
+    const teamId = await requireTeamAdmin(c, c.req.query('teamId'))
+    const { appId } = await requireLarkBinding(teamId)
     const deleted = await deleteLarkUserMapping(appId, teamId, c.req.param('openId'))
 
     return c.json({ ok: true, deleted })
@@ -176,7 +155,7 @@ export function registerLarkManagementRoutes(larkRoutes: Hono<{ Variables: AuthV
 
     if (!membership) throw new AppError(403, 'forbidden', 'You are not a member of this team')
     // Fail if Lark isn't connected — there'd be no bot to DM the code to.
-    await resolveAppIdForTeam(teamId)
+    await requireLarkBinding(teamId)
     const { code, expiresAt } = await createLarkPairCode({ teamId, nuphosUserId: c.get('userId') })
 
     return c.json({ code, expiresAt: expiresAt.toISOString() })

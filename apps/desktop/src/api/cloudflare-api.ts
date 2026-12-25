@@ -1,5 +1,5 @@
-import type { CloudflareR2BucketInput } from '../types/cloudflare.ts'
-import type { CloudflareDnsRecordInput } from '../types/iam.ts'
+import type { CloudflareR2BucketInput } from '../../shared/types/cloudflare.ts'
+import type { CloudflareDnsRecordInput } from '../../shared/types/iam.ts'
 
 export const cloudflareApi = {
   atlasListCloudflareAccounts: (teamId: string) => window.api.atlasListCloudflareAccounts(teamId),
@@ -29,8 +29,6 @@ export const cloudflareApi = {
   // --- Cloudflare Workers ---
   atlasListCloudflareWorkers: (teamId: string, accountId: string) =>
     window.api.atlasListCloudflareWorkers(teamId, accountId),
-  atlasListCloudflareWorkerDomains: (teamId: string, accountId: string) =>
-    window.api.atlasListCloudflareWorkerDomains(teamId, accountId),
   atlasGetCloudflareWorkerSettings: (teamId: string, accountId: string, scriptName: string) =>
     window.api.atlasGetCloudflareWorkerSettings(teamId, accountId, scriptName),
   atlasListCloudflareWorkerCronTriggers: (teamId: string, accountId: string, scriptName: string) =>
@@ -55,8 +53,6 @@ export const cloudflareApi = {
     accountId: string,
     input: { accessKeyId: string; secretAccessKey: string },
   ) => window.api.atlasBindCloudflareR2Credentials(teamId, accountId, input),
-  atlasUnbindCloudflareR2Credentials: (teamId: string, accountId: string) =>
-    window.api.atlasUnbindCloudflareR2Credentials(teamId, accountId),
   atlasListCloudflareR2Buckets: (teamId: string, accountId: string) =>
     window.api.atlasListCloudflareR2Buckets(teamId, accountId),
   atlasCreateCloudflareR2Bucket: (
@@ -66,30 +62,6 @@ export const cloudflareApi = {
   ) => window.api.atlasCreateCloudflareR2Bucket(teamId, accountId, input),
   atlasDeleteCloudflareR2Bucket: (teamId: string, accountId: string, bucketName: string) =>
     window.api.atlasDeleteCloudflareR2Bucket(teamId, accountId, bucketName),
-  atlasGetCloudflareR2BucketUsage: (teamId: string, accountId: string, bucketName: string) =>
-    window.api.atlasGetCloudflareR2BucketUsage(teamId, accountId, bucketName),
-  atlasGetCloudflareR2ManagedDomain: (teamId: string, accountId: string, bucketName: string) =>
-    window.api.atlasGetCloudflareR2ManagedDomain(teamId, accountId, bucketName),
-  atlasSetCloudflareR2ManagedDomain: (
-    teamId: string,
-    accountId: string,
-    bucketName: string,
-    enabled: boolean,
-  ) => window.api.atlasSetCloudflareR2ManagedDomain(teamId, accountId, bucketName, enabled),
-  atlasListCloudflareR2CustomDomains: (teamId: string, accountId: string, bucketName: string) =>
-    window.api.atlasListCloudflareR2CustomDomains(teamId, accountId, bucketName),
-  atlasAddCloudflareR2CustomDomain: (
-    teamId: string,
-    accountId: string,
-    bucketName: string,
-    input: { domain: string; zoneId: string; enabled?: boolean },
-  ) => window.api.atlasAddCloudflareR2CustomDomain(teamId, accountId, bucketName, input),
-  atlasDeleteCloudflareR2CustomDomain: (
-    teamId: string,
-    accountId: string,
-    bucketName: string,
-    domain: string,
-  ) => window.api.atlasDeleteCloudflareR2CustomDomain(teamId, accountId, bucketName, domain),
   atlasListCloudflareR2Objects: (
     teamId: string,
     accountId: string,
@@ -121,5 +93,4 @@ export const cloudflareApi = {
     bucketName: string,
     key: string,
   ) => window.api.atlasDeleteCloudflareR2Object(teamId, accountId, bucketName, key),
-  // --- Cloudflare Pages ---
 }

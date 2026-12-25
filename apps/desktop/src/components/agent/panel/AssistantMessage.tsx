@@ -15,7 +15,7 @@ import { isPlanProposalToolName } from '../planReference'
 import { liveActivityIndices } from './activity'
 import { renderCardToolPart } from './cardToolParts'
 import { toolAnchorIds } from './chatTarget'
-import { ConnectCardContext } from './connectCardContext'
+import { OpenQuestionsContext } from './connectCardContext'
 import { DownloadGroups } from './DownloadGroups'
 import { MemoryIngestPartView } from './MemoryIngestPartView'
 import { MemoryProvenancePartView } from './MemoryProvenancePartView'
@@ -110,7 +110,7 @@ export const AssistantMessage = memo(
     const stoppedCalls = streaming ? null : stoppedTurnCalls(orderedParts, message.stoppedByUser)
     const recallLead = recallLeadCount(orderedParts)
     const streamingTailIndex = streaming ? lastVisiblePartIndex(orderedParts) : -1
-    const open = useContext(ConnectCardContext)?.openQuestions
+    const open = useContext(OpenQuestionsContext)
     const displayParts = withoutQuestionRows(turnDisplayParts(orderedParts, streaming), open)
     const detailLevel = useActivityDetailLevel()
     const findActive = useActivityFindActive()

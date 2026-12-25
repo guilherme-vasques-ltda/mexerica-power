@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_drive_actions">%1$s کے لیے کارروائیاں</string>
+    <string name="mexerica_drive_title">ڈرائیو</string>
+    <string name="mexerica_drive_personal">ذاتی</string>
+    <string name="mexerica_drive_team">ٹیم</string>
+    <string name="mexerica_drive_active">فعال</string>
+    <string name="mexerica_drive_archived">محفوظ شدہ</string>
+    <string name="mexerica_drive_shared">میرے ساتھ اشتراک کیا</string>
+    <string name="mexerica_drive_new_document">نئی دستاویز</string>
+    <string name="mexerica_drive_document_title">عنوان</string>
+    <string name="mexerica_drive_document_content">مواد</string>
+    <string name="mexerica_drive_write">مارک ڈاؤن میں لکھیں…</string>
+    <string name="mexerica_drive_edit">ترمیم کریں</string>
+    <string name="mexerica_drive_archive">محفوظ شدہ دستاویزات</string>
+    <string name="mexerica_drive_archive_title">دستاویز کو محفوظ کریں؟</string>
+    <string name="mexerica_drive_archive_body">ترمیم اس وقت تک غیر فعال رہے گی جب تک آپ دستاویز کو بحال نہیں کرتے ہیں۔</string>
+    <string name="mexerica_drive_trash_title">“%1$s” کو کوڑے دان میں منتقل کریں؟</string>
+    <string name="mexerica_drive_trash_body">ہمیشہ کے لیے حذف ہونے تک آپ اسے کوڑے دان سے بحال کر سکتے ہیں۔</string>
+    <string name="mexerica_drive_conflict">کسی نے اسی وقت اسے تبدیل کر دیا۔ دوبارہ کوشش کریں۔</string>
+    <string name="mexerica_drive_changed">دستاویز بدل گئی ہے۔ تازہ ترین ورژن چیک کریں۔</string>
+    <string name="mexerica_drive_current_version">موجودہ ورژن</string>
+    <string name="mexerica_drive_save_mine">میرا ورژن محفوظ کریں</string>
+    <string name="mexerica_drive_discard">رد کر دیں</string>
+    <string name="mexerica_drive_discard_title">تبدیلیوں کو مسترد کریں؟</string>
+    <string name="mexerica_drive_keep_editing">ترمیم کرتے رہیں</string>
+    <string name="mexerica_drive_failed_load">کچھ آئٹمز کو لوڈ نہیں کیا جا سکا۔</string>
+    <string name="mexerica_drive_failed_open">اس دستاویز کو نہیں کھول سکا۔</string>
+    <string name="mexerica_drive_failed_create">دستاویز نہیں بن سکی۔ فولڈر اور اپنی رسائی کو چیک کریں۔</string>
+    <string name="mexerica_drive_failed_change">تبدیلی محفوظ نہیں ہو سکی۔ دوبارہ کوشش کریں۔</string>
+    <string name="mexerica_drive_no_place">دستاویزات رکھنے کے لیے اپنے اسٹوریج کو جوڑیں یا کمپیوٹر پر Mexerica کھولیں۔</string>
+    <string name="mexerica_drive_host_offline">اس دستاویز کو رکھنے والا کمپیوٹر آف ہے۔ آن ہونے پر دوبارہ کوشش کریں۔</string>
+    <string name="mexerica_drive_host_outdated">Mexerica کو کمپیوٹر پر اپ ڈیٹ کریں جو دستاویزات رکھتا ہے۔</string>
+    <string name="mexerica_drive_choose_host">منتخب کریں کہ آپ کا کون سا کمپیوٹر آپ کے دستاویزات کو رکھتا ہے۔</string>
+    <string name="mexerica_drive_host_needs_update">%1$s · کو اپ ڈیٹ کی ضرورت ہے</string>
+    <string name="mexerica_drive_host_off">%1$s · بند</string>
+</resources>

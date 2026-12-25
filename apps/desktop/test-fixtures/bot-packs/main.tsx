@@ -67,7 +67,6 @@ const request = (_method: string, path: string) =>
     : { ok: true, body: { packs, otherPacks } }
 
 localStorage.setItem('nuphos.locale', params.get('lang') ?? 'pt-BR')
-localStorage.setItem('nuphos.theme', theme)
 document.documentElement.classList.add(theme)
 Object.assign(window, {
   api: {

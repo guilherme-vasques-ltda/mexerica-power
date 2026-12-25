@@ -1,4 +1,6 @@
 // Research with everything in memory and a stand-in for the services: nothing leaves the test.
+import { fakeSealer, memoryUsage } from '../images/test-doubles'
+
 import { RESEARCH_SERVICES } from './services'
 import { NO_RESEARCH } from './store'
 
@@ -27,7 +29,6 @@ export const makerTurn = (overrides: Partial<PreviewToolContext> = {}): PreviewT
 export const answered = (body: unknown, status = 200): SafeFetchResult => ({
   ok: true,
   status,
-  url: '',
   finalUrl: '',
   contentType: 'application/json',
   body: typeof body === 'string' ? body : JSON.stringify(body),
@@ -55,7 +56,7 @@ export function researchDeps() {
   const metered: { provider: string; keySource: string; ok: boolean }[] = []
   const keys = new Map<string, StoredVoiceKey>()
   const turns = new Map<string, { revision: string; count: number }>()
-  const days = new Map<string, number>()
+  const usage = memoryUsage()
   const checks = { left: 30 }
   const state = {
     choice: structuredClone(NO_RESEARCH) as ResearchChoice,
@@ -111,18 +112,6 @@ export function researchDeps() {
       return Promise.resolve()
     },
   }
-  const sealer = {
-    seal: (plaintext: string) => ({
-      v: 1 as const,
-      alg: 'A256GCM' as const,
-      keyId: 'test',
-      iv: '',
-      authTag: '',
-      ciphertext: Buffer.from(plaintext).toString('base64'),
-    }),
-    open: (envelope: { ciphertext: string }) =>
-      Buffer.from(envelope.ciphertext, 'base64').toString(),
-  }
   const deps: ResearchModuleDeps = {
     settings: () => state.settings,
     bot: (sessionId, teamId) =>
@@ -131,7 +120,7 @@ export function researchDeps() {
     choices,
     keys: keyStore,
     deletionPending: () => Promise.resolve(state.leaving),
-    sealer,
+    sealer: fakeSealer,
     usage: {
       admit: (_bot, turn, revision, limit) => {
         const id = `${turn.sessionId}:${turn.turnKey}`
@@ -143,22 +132,8 @@ export function researchDeps() {
 
         return Promise.resolve('ok')
       },
-      reserve: (bot, day, limit) => {
-        const id = `${bot.sessionId}:${day}`
-        const count = days.get(id) ?? 0
-
-        if (count >= limit) return Promise.resolve(false)
-        days.set(id, count + 1)
-
-        return Promise.resolve(true)
-      },
-      release: (bot, day) => {
-        const id = `${bot.sessionId}:${day}`
-
-        days.set(id, (days.get(id) ?? 1) - 1)
-
-        return Promise.resolve()
-      },
+      reserve: (...call) => usage.reserve(...call),
+      release: (...call) => usage.release(...call),
     },
     http: (request) => {
       calls.push(request)
@@ -178,7 +153,7 @@ export function researchDeps() {
     keys.set(service, {
       userId: MAKER,
       provider: service,
-      secret: sealer.seal(secretOf(service)),
+      secret: fakeSealer.seal(secretOf(service)),
       revision: `key-${service}`,
       last4: '6789',
       status: 'ok',
@@ -186,5 +161,16 @@ export function researchDeps() {
       updatedAt: new Date(),
     })
 
-  return { deps, state, calls, metered, keys, keyStore, choices, sealer, checks, days }
+  return {
+    deps,
+    state,
+    calls,
+    metered,
+    keys,
+    keyStore,
+    choices,
+    sealer: fakeSealer,
+    checks,
+    days: usage.days,
+  }
 }

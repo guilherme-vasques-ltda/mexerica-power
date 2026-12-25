@@ -101,7 +101,7 @@ export function harness(teamId: string) {
       },
       undefined,
       facts,
-      { held: async () => false, onlyReads, records },
+      { onlyReads, records },
     )
   const plan = async (id: string) => (await user({ kind: 'list' })).plans.find((p) => p.id === id)
 

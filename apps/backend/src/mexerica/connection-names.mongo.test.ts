@@ -1,11 +1,9 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
-import { Hono } from 'hono'
 import { ObjectId } from 'mongodb'
 import { createHash } from 'node:crypto'
 
 import { config } from '@/config'
 import { closeDb, connectDb, db } from '@/lib/db'
-import { errorHandler, notFoundHandler } from '@/lib/errors'
 import { teamMcpServers } from '@/lib/mcp/team-servers'
 import {
   databaseConnections,
@@ -134,7 +132,7 @@ describe.skipIf(!mongoEnabled)('connection names API with MongoDB', () => {
     await closeDb()
   })
 
-  test('new clients fall back on old or disabled servers; old clients keep their original fields', async () => {
+  test('old clients keep their original fields', async () => {
     const doc = credential(alice, 'original-label')
     const names = `${personal}/connection-names/github`
 
@@ -156,14 +154,6 @@ describe.skipIf(!mongoEnabled)('connection names API with MongoDB', () => {
         },
       ],
     })
-    const oldServer = new Hono()
-
-    oldServer.notFound(notFoundHandler)
-    oldServer.onError(errorHandler)
-    oldServer.get(personal, (c) => c.json(oldPayload))
-    expect((await oldServer.request(names)).status).toBe(404)
-    expect(await (await oldServer.request(personal)).json()).toEqual(oldPayload)
-
     const [entry] = await list(names, alice)
 
     expect(entry?.displayName).toBe('original-label')

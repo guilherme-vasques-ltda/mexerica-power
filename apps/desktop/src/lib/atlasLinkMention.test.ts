@@ -9,6 +9,7 @@ import { createServer } from 'vite'
 const server = await createServer({
   appType: 'custom',
   server: { middlewareMode: true },
+  optimizeDeps: { noDiscovery: true },
 })
 
 test.after(async () => {

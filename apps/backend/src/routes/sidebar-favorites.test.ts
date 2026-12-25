@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { beforeEach, describe, expect, test } from 'bun:test'
 import { Hono } from 'hono'
 import { ObjectId } from 'mongodb'
@@ -61,6 +62,7 @@ useIdentity({
       : null,
 })
 
+const { runWithHiddenSessions } = await import('@/lib/identity/token-team-scope')
 const { sidebarFavoritesRoutes } = await import('@/routes/sidebar-favorites')
 const { requireTeamMember } = await import('@/middleware/auth')
 const app = new Hono<{ Variables: TeamAuthVariables }>()
@@ -138,6 +140,30 @@ describe('sidebar favorites API', () => {
     const body = (await stillA.json()) as { entries: unknown[] }
 
     expect(body.entries).toEqual([{ label: 'User A', key: 'a' }])
+  })
+
+  test('keeps a starred panel of a reserved conversation from an agent, and from others', async () => {
+    const reserved = {
+      label: 'Private panel',
+      href: `/teams/${TEAM_ID.toHexString()}/artifacts/report?chat=reserved-chat`,
+    }
+    const open = {
+      label: 'Open panel',
+      href: `/teams/${TEAM_ID.toHexString()}/artifacts/report?chat=open-chat`,
+    }
+    const hidden = new Set(['reserved-chat'])
+
+    await replace(0, [reserved, open])
+    const seen = await runWithHiddenSessions(hidden, async () => app.request('/'))
+
+    expect(((await seen.json()) as { entries: unknown[] }).entries).toEqual([open])
+    // A list the agent saves back cannot drop what it was never shown.
+    await runWithHiddenSessions(hidden, async () => replace(1, [open]))
+    const owner = (await (await app.request('/')).json()) as { entries: unknown[] }
+
+    expect(owner.entries).toEqual([open, reserved])
+    currentUserId = 'user-b'
+    expect(((await (await app.request('/')).json()) as { entries: unknown[] }).entries).toEqual([])
   })
 
   test('rejects stale replacement revisions without overwriting the winner', async () => {

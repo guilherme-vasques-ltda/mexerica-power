@@ -24,7 +24,6 @@ enum MessageLinkTests {
             let text = rendered("Run `\(code)` now")
             #expect(!hasLink(text), "`\(code)` must stay plain code")
         }
-        print("Message links passed")
     }
 
     /// The attributed text a hosted message draws for `markdown`.

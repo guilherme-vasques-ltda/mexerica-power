@@ -192,8 +192,6 @@ function wakeRequest(base: string, op: Op<'directorWake'>): BergaHttpRequest {
   }
 }
 
-export type DirectorOperationKind = DirectorOperation['kind']
-
 export function directorRequest(base: string, op: DirectorOperation): BergaHttpRequest {
   const root = `${base}/director`
 

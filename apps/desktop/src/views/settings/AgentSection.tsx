@@ -31,23 +31,17 @@ export function AgentSection({
   teamId,
   isAdmin,
   filter,
-  refreshKey,
-  onCount,
-  onLoading,
 }: {
   teamId: string
   isAdmin: boolean
   filter: string
-  refreshKey: number
-  onCount: (count: number) => void
-  onLoading: (loading: boolean) => void
 }) {
   const [adding, setAdding] = useState(false)
   const [selectedId, setSelectedId] = useState<string | null>(null)
   // Apart from the selection, so the panel keeps its agent while it slides shut.
   const [open, setOpen] = useState(false)
   const aside = usePageAside()
-  const catalog = useRuntimeInstances(teamId, refreshKey)
+  const catalog = useRuntimeInstances(teamId)
   // A computer holding several accounts for one provider tells its agents apart by account.
   const listed = useAccountLabelledInstances(catalog.instances)
   const quotas = useRuntimeQuotas(teamId)
@@ -82,12 +76,6 @@ export function AgentSection({
 
   // Any member may add their own computer; the dialog offers a Box only to administrators.
   useToolbarPrimaryAction(isActive ? t('Add computer') : null, () => setAdding(true))
-  useEffect(() => {
-    onCount(instances.length)
-  }, [instances.length, onCount])
-  useEffect(() => {
-    onLoading(catalog.loading)
-  }, [catalog.loading, onLoading])
   // Unmount the agent once the panel has finished sliding shut.
   useEffect(() => {
     if (open || selectedId === null) return

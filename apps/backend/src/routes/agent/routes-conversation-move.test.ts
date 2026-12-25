@@ -58,7 +58,6 @@ let manifestImpl: ManifestFn = async (_teamId, _userId, _runtimeId, _sessionId) 
   bytes: 0,
   skipped: 0,
 })
-let endpointRuntimeId = 'new'
 let restore: (() => void)[] = []
 
 useDb({
@@ -102,7 +101,7 @@ useRuntimeCatalog({
     createdAt: '',
   }),
   developmentRuntimeEndpoint: () => ({
-    runtimeId: endpointRuntimeId,
+    runtimeId: 'new',
     url: 'wss://agent.test/acp',
     authKey: 'fixture',
     provider: 'claude-code',
@@ -222,7 +221,6 @@ beforeEach(() => {
   viewer = OWNER
   runtimeJobs = ['panel']
   localPresence = new Map()
-  endpointRuntimeId = 'new'
   manifestImpl = async (_teamId, _userId, _runtimeId, _sessionId) => ({
     files: [],
     count: 0,

@@ -37,9 +37,9 @@ struct MexericaChatSettingsOr<Fallback: View>: View {
             switch MexericaChatSettings.display(card, sameTeam: inTeam, announced: MexericaChatSettings.announced(announcement, key: accountKey), gone: gone) {
             case .plain: fallback()
             case .hidden: EmptyView()
-            case .loading: onPage(ProgressView().frame(maxWidth: .infinity).accessibilityIdentifier("mexericaSettings.loading"))
+            case .loading: onInboxPage(ProgressView().frame(maxWidth: .infinity).accessibilityIdentifier("mexericaSettings.loading"), page: page, sizeClass: sizeClass)
             case .card(let card):
-                onPage(MexericaChatSettingsCard(question: question, card: card, teamId: teamId, identity: identity, gone: $gone).id(identity))
+                onInboxPage(MexericaChatSettingsCard(question: question, card: card, teamId: teamId, identity: identity, gone: $gone).id(identity), page: page, sizeClass: sizeClass)
             }
         }
         .task(id: "\(identity):\(inTeam)") {
@@ -52,22 +52,7 @@ struct MexericaChatSettingsOr<Fallback: View>: View {
         }
     }
 
-    /// In the Inbox the card stands where the question's page was, on the same canvas and margins.
     private var inTeam: Bool { sameTeam && store.selectedTeam?.id == teamId }
-
-    @ViewBuilder private func onPage(_ content: some View) -> some View {
-        if page {
-            ScrollView {
-                content
-                    .padding(.horizontal, sizeClass == .regular ? 56 : 20)
-                    .padding(.vertical, sizeClass == .regular ? 25 : 12)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-            }
-            .background(Theme.canvas.ignoresSafeArea())
-        } else {
-            content
-        }
-    }
 }
 
 /// The authorization card: exactly what changes, before and after, as the server recorded it. Only
@@ -101,7 +86,7 @@ struct MexericaChatSettingsCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            QuestionTitle(text: question.request.question, size: 17, identifier: "mexericaSettings.title")
+            QuestionTitle(text: question.request.question, identifier: "mexericaSettings.title")
             switch content {
             case .loading:
                 ProgressView().frame(maxWidth: .infinity, alignment: .leading)

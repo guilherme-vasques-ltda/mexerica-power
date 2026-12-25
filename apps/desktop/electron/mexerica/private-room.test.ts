@@ -51,7 +51,8 @@ function device(id: string, seed: number): PrivateDevice {
 async function run(
   keySource: (room: string) => Promise<Buffer | null>,
   frames: unknown[],
-  agent?: (text: string, room: string) => Promise<string>,
+  agent: (text: string, room: string) => Promise<string> = () =>
+    Promise.reject(new Error('no agent running')),
 ) {
   const stream = new PrivateRoomDeviceStream(keySource, agent)
   const answers: Record<string, unknown>[] = []

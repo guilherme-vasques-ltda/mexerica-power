@@ -3,12 +3,10 @@ import { connect } from 'node:net'
 import path from 'node:path'
 
 import { sessionFile } from './desktop-pool.ts'
+import { LocalStream } from './local-stream.ts'
 import { rfbInput } from './rtc-input.ts'
 
-import type { SocketEvent, SocketLike } from './tunnel-client.ts'
 import type { Duplex } from 'node:stream'
-
-type Listener = (event: SocketEvent) => void
 
 /** One viewer's WebRTC peer for the screen: Chromium's on a Box (rtc-peer.ts), Pion's on a Mac (rtc-host.ts). */
 export type Peer = {
@@ -45,9 +43,7 @@ const HELD_CHECK_MS = 100
  * signals ride this stream as `{"t":"rtc",…}` and `{"rtc":…}` JSON, and the peer reads the
  * screen on a connection of its own. A viewer that never asks gets RFB bytes as before.
  */
-export class VncStream implements SocketLike {
-  readyState = 0
-  private readonly listeners = new Map<string, Set<Listener>>()
+export class VncStream extends LocalStream {
   private socket: Duplex | undefined
   /** The display's control file, once the display is known. */
   private control = ''
@@ -85,23 +81,12 @@ export class VncStream implements SocketLike {
     owner?: () => string | null,
     rtc?: () => Peer,
   ) {
+    super()
     this.pool = pool
     this.connectScreen = connectScreen
     this.handedOver = handedOver
     this.owner = owner
     this.rtc = rtc
-    queueMicrotask(() => {
-      if (this.readyState !== 0) return
-      this.readyState = 1
-      this.emit('open', {})
-    })
-  }
-
-  addEventListener(type: string, listener: Listener): void {
-    const listeners = this.listeners.get(type) ?? new Set<Listener>()
-
-    listeners.add(listener)
-    this.listeners.set(type, listeners)
   }
 
   send(data: string): void {
@@ -252,20 +237,12 @@ export class VncStream implements SocketLike {
     return true
   }
 
-  close(): void {
-    if (this.readyState === 3) return
-    this.readyState = 3
+  protected override release(): void {
     // Hands back only through a session still using the desktop.
     if (this.renew && !this.lost) this.handOver(false)
     clearInterval(this.renew)
     clearInterval(this.watching)
     this.stopPeer()
     this.socket?.destroy()
-    this.emit('close', { code: 1000 })
-    this.listeners.clear()
-  }
-
-  private emit(type: string, event: SocketEvent): void {
-    for (const listener of this.listeners.get(type) ?? []) listener(event)
   }
 }

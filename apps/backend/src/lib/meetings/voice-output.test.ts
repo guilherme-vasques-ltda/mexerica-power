@@ -207,7 +207,6 @@ describe('MEP-832: meeting voice output V1 (output_audio + Google TTS)', () => {
       languageCode: 'pt-BR',
     })
     expect(calls[0]?.url).toBe('https://texttospeech.googleapis.com/v1/text:synthesize')
-    expect(calls[0]?.url).not.toContain('openai.com')
     expect(calls[1]?.url).toBe('https://us-west-2.recall.ai/api/v1/bot/bot-voice-1/output_audio/')
     expect(suppressedWhenAudioSent).toBe(true)
 

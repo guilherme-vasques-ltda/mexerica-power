@@ -9,7 +9,7 @@ import { OutsideCheckSection } from '../../mexerica/outside-check/OutsideCheckSe
 import { ImageSettingsSection } from '../../mexerica/images/ImageSettingsSection'
 import { ResearchSettingsSection } from '../../mexerica/research/ResearchSettingsSection'
 import { SecuritySection } from '../../mexerica/security/SecuritySection'
-import { DeviceAppsSection } from '../../mexerica/device-apps/DeviceAppsSection'
+import { DeviceAppsPage } from '../../mexerica/device-apps/DeviceAppsPage'
 import { VoiceSettingsSection } from '../../mexerica/voice/VoiceSettingsSection'
 
 import { GeneralSection } from './GeneralSection'
@@ -81,8 +81,7 @@ const SECTIONS: Partial<Record<string, (props: SectionProps) => ReactNode>> = {
     </AppearanceSection>
   ),
   'device.connectAi': ({ team }) => <ConnectAiSection teamId={team?.id} />,
-  'device.deviceApps': ({ team }) =>
-    team ? <DeviceAppsSection teamId={team.id} settings /> : null,
+  'device.deviceApps': ({ team }) => (team ? <DeviceAppsPage teamId={team.id} /> : null),
   'device.updates': () => <UpdatesSection />,
   'device.privacy': () => <PrivacySection />,
   'device.localExec': ({ team, onOpenConversation }) => (

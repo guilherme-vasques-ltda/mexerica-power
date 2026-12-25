@@ -14,9 +14,11 @@ import { toolError, toolResult } from '@/lib/mcp/protocol'
 import { isSkybergaGrant } from '../../../../../packages/skyberga/src/v1.3.ts'
 import type { SkybergaGrant } from '../../../../../packages/skyberga/src/v1.3.ts'
 import { handleSkybergaInk, inkToolDefinition } from './ink-tool'
+import { handleSkybergaSteps, stepsToolDefinition } from './steps-tool'
 import { sameGrant, sameOwner } from './session-grant'
 import type { SessionOwner } from './session-grant'
 import { createSkybergaPolicy } from './session-policy'
+import { mayShowResult, resultMessage } from './step-result'
 import { createSkybergaTools, markSkybergaRead, prepareBrowser, skybergaTools } from './tools'
 import {
   registerVoiceVaultRoutes,
@@ -34,6 +36,12 @@ type Link = (
   request: (op: string, fields?: Record<string, unknown>) => Promise<unknown>
 } | null>
 const enabled = () => config.mexericaSkyberga.enabled
+const TIMEOUTS_MS: Record<string, number> = {
+  run: 35_000,
+  prepareBrowser: 15_000,
+  steps: 10_000,
+  'steps-wait': 25_000,
+}
 
 async function sendableConversation(conversationId: string, userId: string, teamId: string) {
   const { assertConversationSendable } = await import('@/routes/agent/team-scope')
@@ -42,7 +50,7 @@ async function sendableConversation(conversationId: string, userId: string, team
 }
 
 // Never accept grants from tool arguments. Resolve the owner's selected computer on each turn.
-const connect: Link = async (ctx, device) => {
+export const connect: Link = async (ctx, device) => {
   if (!enabled() || (ctx.conversationOwnerUserId && ctx.conversationOwnerUserId !== ctx.userId))
     return null
   const { resolveAvailableLocalExecDevices } =
@@ -61,17 +69,23 @@ const connect: Link = async (ctx, device) => {
   return {
     owner,
     async request(op, fields = {}) {
-      if (
-        !enabled() ||
-        !(await isActiveTeamMember(userId, teamId)) ||
-        !(await sendableConversation(conversationId, userId, teamId)) ||
-        !(await devices()).some((d) => d.deviceId === deviceId)
-      )
+      if (!enabled() || !(await isActiveTeamMember(userId, teamId)))
         throw new Error('Skyberga unavailable')
+      const chat = await sendableConversation(conversationId, userId, teamId)
+
+      if (!chat || !(await devices()).some((d) => d.deviceId === deviceId))
+        throw new Error('Skyberga unavailable')
+      if (op === 'result-access') return mayShowResult(ctx, chat, fields.messageId)
+      const messageId =
+        op === 'steps-result' || (op === 'steps' && fields.stepResult === 1)
+          ? resultMessage(ctx, chat)
+          : undefined
+
+      if (op === 'steps-result' && !messageId) return null
       const reply = await requestInstances(
         { userId, actorId: userId, deviceId, teamId },
-        { method: 'skyberga', op, owner, teamId, ...fields },
-        { timeoutMs: op === 'run' ? 35000 : op === 'prepareBrowser' ? 15000 : 3000 },
+        { method: 'skyberga', op, owner, teamId, ...fields, ...(messageId && { messageId }) },
+        { timeoutMs: TIMEOUTS_MS[op] ?? 3000 },
       )
 
       return reply.skyberga
@@ -86,6 +100,9 @@ async function status(link: Device, expected?: SkybergaGrant) {
     cloudConsent?: unknown
     contractVersion?: unknown
     inkEnabled?: unknown
+    steps?: unknown
+    recipients?: unknown
+    stepResult?: unknown
   } | null
   const grant = reply?.grant
 
@@ -97,6 +114,8 @@ async function status(link: Device, expected?: SkybergaGrant) {
         consent: reply?.cloudConsent === true,
         contractVersion: typeof reply?.contractVersion === 'string' ? reply.contractVersion : '1.4',
         inkEnabled: reply?.inkEnabled === true,
+        steps: reply?.steps === true && reply.recipients === true,
+        stepResult: reply?.stepResult === 1,
       }
     : null
 }
@@ -127,7 +146,7 @@ export function registerSkybergaRoutes(app: App, on = enabled, open: Link = conn
     if (!on()) return c.notFound()
     if (!c.get('sessionId') || c.get('cliToken') || c.get('agentRun') || c.get('conversationAgent'))
       return c.body(null, 403)
-    const { deviceId, conversationId } = c.req.query()
+    const { deviceId, conversationId, resultFor } = c.req.query()
 
     if (!deviceId || !conversationId) return c.body(null, 400)
     const link = await open(
@@ -135,8 +154,13 @@ export function registerSkybergaRoutes(app: App, on = enabled, open: Link = conn
       deviceId,
     )
 
-    if (!link || typeof (await link.request('locked')) !== 'boolean') return c.body(null, 403)
     c.header('Cache-Control', 'no-store')
+    if (resultFor !== undefined)
+      return (await link?.request('result-access', { messageId: resultFor }).catch(() => false)) ===
+        true
+        ? c.json({ stepResult: 1 })
+        : c.body(null, 403)
+    if (!link || typeof (await link.request('locked')) !== 'boolean') return c.body(null, 403)
 
     return c.json({
       enabled: true,
@@ -205,11 +229,23 @@ export function skybergaModules(
     },
   }))
 
-  const allDefinitions = inkOn() ? [...definitions, inkToolDefinition] : definitions
+  const allDefinitions = [
+    ...definitions,
+    stepsToolDefinition,
+    ...(inkOn() ? [inkToolDefinition] : []),
+  ]
+  const resolveLink = async (toolCtx: Context, device: string | undefined) => {
+    const link = await open(toolCtx, device)
+    const live = link && (await status(link))
+
+    return link && live ? { ...live, request: link.request } : null
+  }
 
   return [
     async () => ({
-      definitions: allDefinitions,
+      // The isolated browser can open a page but gives no reading of it back, so no Bot is offered it:
+      // the person's own Chrome and the browser pane do the same work and return the page.
+      definitions: allDefinitions.filter(({ name }) => name !== 'skyberga_browser'),
       handlers: (ctx) => ({
         ...Object.fromEntries(
           definitions.map(({ name }) => [
@@ -293,6 +329,8 @@ export function skybergaModules(
             },
           ]),
         ),
+        skyberga_steps: (raw: Record<string, unknown>) =>
+          handleSkybergaSteps({ raw, ctx, enabled: on, resolveLink, mark }),
         ...(inkOn()
           ? {
               skyberga_ink: (raw: Record<string, unknown>) =>
@@ -301,12 +339,7 @@ export function skybergaModules(
                   ctx,
                   enabled: on,
                   inkEnabled: inkOn,
-                  resolveLink: async (toolCtx, device) => {
-                    const link = await open(toolCtx, device)
-                    const live = link && (await status(link))
-
-                    return link && live ? { ...live, request: link.request } : null
-                  },
+                  resolveLink,
                 }),
             }
           : {}),

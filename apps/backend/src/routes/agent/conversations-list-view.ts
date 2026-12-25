@@ -14,7 +14,7 @@ import type { SlackAgentThreadSummary } from '@/lib/slack/agent-bot'
 import { botPresence, botRuntimes } from '@/lib/agent/bot-presence'
 import { channelFacesField } from '@/lib/agent/channel-faces'
 import { liveAttachment } from '@/lib/agent/db/shared'
-import { lastMessage } from '@/lib/agent/last-message'
+import { lastMessagesOf } from '@/lib/agent/last-message'
 import { usageHeld } from '@/lib/agent/pending-message-types'
 import { listPendingUserMessages } from '@/lib/agent/pending-queue'
 import { runChannels } from '@/lib/agent/run-admission'
@@ -105,6 +105,9 @@ export async function serializeConversationList<T extends ListedConversation>(
   viewer: Parameters<typeof serializeConversationForViewer>[1],
   teamId: string | undefined,
   taskCompletion = false,
+  /** Also say where the lifecycle filter puts each row, `lifecycle` itself unchanged: a client that
+   *  lists every row takes a filter's rows from it, without a second listing. */
+  listedLifecycle = false,
 ): Promise<Record<string, unknown>[]> {
   const sessionIds = conversations.map((conversation) => conversation.sessionId)
   const slackThreadsPromise: Promise<SlackAgentThreadSummary[]> = getSlackAgentThreadsBySessionIds(
@@ -166,13 +169,14 @@ export async function serializeConversationList<T extends ListedConversation>(
   const bots = conversations.filter(
     (conversation) => conversation.avatar && conversation.kind !== 'channel',
   )
-  const lifecycleByIndex = taskCompletion
-    ? Promise.all(
-        conversations.map((row) =>
-          viewerLifecycle(row as unknown as AgentConversation, viewer.id, true),
-        ),
-      )
-    : undefined
+  const lifecycleByIndex =
+    taskCompletion || listedLifecycle
+      ? Promise.all(
+          conversations.map((row) =>
+            viewerLifecycle(row as unknown as AgentConversation, viewer.id, true),
+          ),
+        )
+      : undefined
   const [desktops, faces, answering, lastMessages, runtimes, holds] = await Promise.all([
     Promise.all(conversations.map((conversation) => sessionDesktops(conversation))),
     Promise.all(
@@ -186,9 +190,7 @@ export async function serializeConversationList<T extends ListedConversation>(
         answeringIds(conversation as unknown as AgentConversation),
       ),
     ),
-    Promise.all(
-      conversations.map((conversation) => lastMessage(conversation, viewer.id).catch(() => null)),
-    ),
+    lastMessagesOf(conversations, viewer.id),
     teamId && bots.length
       ? botRuntimes(teamId, bots as unknown as Parameters<typeof botRuntimes>[1]).catch(
           (err: unknown) => {
@@ -233,7 +235,8 @@ export async function serializeConversationList<T extends ListedConversation>(
           answering[index],
         ),
       ),
-      ...(lifecycles ? { lifecycle: lifecycles[index] } : {}),
+      ...(lifecycles && taskCompletion ? { lifecycle: lifecycles[index] } : {}),
+      ...(lifecycles && listedLifecycle ? { listedLifecycle: lifecycles[index] } : {}),
       ...(markable.has(conversation.sessionId) && { canMarkUnread: true }),
       linkedResources: [
         ...(threadResources.get(conversation.sessionId) ?? []),

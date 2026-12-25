@@ -2,6 +2,10 @@
 import { useEffect, useState } from 'react'
 
 import { api } from '../../api'
+import {
+  useBotChatRequestedArtifact,
+  useLatestArtifactRequest,
+} from '../../mexerica/favorite-panel/botChat'
 import { isImageCardPart } from '../../mexerica/images/contract'
 import { usePublishSessionArtifacts } from '../agent/artifacts/useSessionArtifacts'
 import { renderCardToolPart } from '../agent/panel/cardToolParts'
@@ -27,15 +31,21 @@ export function useBotChatCards(
   teamId: string,
   channelId: string,
   bot: string | undefined,
-  /** The viewer may read the Bot's turns. */
-  canRead: boolean,
+  /** The viewer may read the Bot's turns; undefined while that is being found out. */
+  canRead: boolean | undefined,
   onOpen: OpenLink | undefined,
+  /** The Bot is replying, so a card asked for may still come. */
+  replying: boolean,
 ): TimelineRow[] {
   const [loaded, setLoaded] = useState<{ bot: string; messages: Message[] }>()
   // Read again whenever the Bot's turns change, however short the turn was.
   const revision = useAgentSessions(teamId).data?.find(
     (session) => session.sessionId === bot,
   )?.transcriptUpdatedAt
+  // Also read again when a link asks for a panel, so an older read does not decide it.
+  const asked = useLatestArtifactRequest(channelId)
+  const wanted = JSON.stringify([bot, revision, asked])
+  const [read, setRead] = useState<string>()
 
   useEffect(() => {
     if (!bot || !canRead) return
@@ -47,14 +57,25 @@ export function useBotChatCards(
         if (live) setLoaded({ bot, messages: fromPersistedMessages(detail.messages) })
       })
       .catch((error: unknown) => console.warn('[bot chat] could not read the Bot’s cards', error))
+      .finally(() => {
+        if (live) setRead(wanted)
+      })
 
     return () => {
       live = false
     }
-  }, [teamId, bot, canRead, revision])
+  }, [teamId, bot, canRead, wanted])
   const messages = bot && canRead && loaded?.bot === bot ? loaded.messages : NONE
 
   usePublishSessionArtifacts(channelId, messages)
+  useBotChatRequestedArtifact({
+    teamId,
+    channelId,
+    messages,
+    reading: canRead === undefined || (canRead && Boolean(bot) && read !== wanted),
+    streaming: replying,
+    open: onOpen,
+  })
   const context = {
     teamId,
     sessionId: channelId,

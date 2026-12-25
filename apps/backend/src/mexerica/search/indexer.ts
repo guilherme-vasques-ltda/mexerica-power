@@ -22,7 +22,6 @@ export type IndexerDeps = {
   conversationsCollection?: () => ReturnType<typeof agentConversations>
   messageSearchIndexCollection?: () => ReturnType<typeof messageSearchIndex>
   attachmentTextsCollection?: () => ReturnType<typeof attachmentTexts>
-  now?: () => Date
 }
 
 export function messageSearchDocId(sessionId: string, messageId: string): string {
@@ -34,18 +33,15 @@ export function buildMessageSearchDoc(args: {
   sessionId: string
   ownerUserId: string
   message: IndexableMessage
-  storedAttachmentTexts?: readonly AttachmentTextDoc[]
-  now?: Date
+  storedAttachmentTexts: readonly AttachmentTextDoc[]
+  now: Date
 }): MessageSearchDoc | null {
-  const { teamId, sessionId, ownerUserId, message } = args
-  const now = args.now ?? new Date()
+  const { teamId, sessionId, ownerUserId, message, now } = args
   const extracted = extractPartsForSearch(message.parts)
   const groupIds = new Set(
     extracted.attachments.map((entry) => entry.groupId).filter((id): id is string => Boolean(id)),
   )
-  const relevantTexts = (args.storedAttachmentTexts ?? []).filter((doc) =>
-    groupIds.has(doc.groupId),
-  )
+  const relevantTexts = args.storedAttachmentTexts.filter((doc) => groupIds.has(doc.groupId))
   const merged = mergeAttachmentTexts(extracted.attachments, relevantTexts)
 
   if (!extracted.messageText && !merged.attachmentNames && !merged.attachmentText) {
@@ -127,7 +123,7 @@ export async function indexMessageBatch(
       attachmentTextsCollection: deps?.attachmentTextsCollection,
     })
   ).filter((stored) => !stored.sessionId || stored.sessionId === args.sessionId)
-  const now = (deps?.now ?? (() => new Date()))()
+  const now = new Date()
   const operations = args.messages.map((message) => {
     const doc = buildMessageSearchDoc({
       teamId,

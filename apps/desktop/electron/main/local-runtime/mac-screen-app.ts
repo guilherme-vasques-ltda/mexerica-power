@@ -19,7 +19,6 @@ import {
   computerUsePaused,
   humanTookScreen,
   onComputerAccessRevoked,
-  OWN_COMPUTER_ACCESS,
   readComputerAccess,
   readComputerPreferences,
   seedComputerAccess,
@@ -63,7 +62,7 @@ export function computerGate(dataDir: string) {
 /** No deps where there is no screen to hand over. `changed` runs when the screen changes hands. */
 export function macScreenApp(dataDir: string, bundleRoot: () => string, changed: () => void) {
   // Mexerica (MEP-1241): the person's own computer starts free; a saved choice is kept.
-  seedComputerAccess(dataDir, OWN_COMPUTER_ACCESS)
+  seedComputerAccess(dataDir)
   registerBrowserAccess(() => browsersAllowed(dataDir))
   const pool = enableMacScreen(dataDir, changed)
   const handOver = (human: boolean) => {

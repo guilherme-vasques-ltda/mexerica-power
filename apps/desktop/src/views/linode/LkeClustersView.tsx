@@ -19,14 +19,14 @@ import {
 } from '../../lib/endpointOverrides'
 import { reportFrontendError } from '../../lib/frontendErrorReporter'
 import { withResourceListCache, resourceListCacheKey } from '../../lib/resourceListCache'
+import { applyFilter } from '../cloud/shared'
 import { useResourceList } from '../useResourceList'
 
-import { applyFilter } from './filter'
 import { ErrorBlock } from './shared'
 
-import type { CommonProps } from './shared'
 import type { ContextMenuItem } from '../../components/ContextMenu'
 import type { LkeCluster } from '../../types'
+import type { CommonProps } from './shared'
 
 export function LkeClustersView({
   teamId,

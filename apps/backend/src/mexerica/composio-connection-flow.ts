@@ -46,9 +46,11 @@ import {
 import { isRestrictedCatalogToolkit } from './composio-project-tools'
 import { leavingAmong } from './composio-team-connections'
 import { closeRemovedCatalogPolicies } from './composio-removed-policies'
+import { confirmNewAccountBots } from './connection-bot-access'
 
 import type { Catalog, PendingConnection, Request } from './composio-connections'
 import type { PersonalKeyConfigs } from './composio-personal-key'
+import type { BotAccessChoice } from './connection-bot-access'
 
 export function createComposioConnectionStore(
   deps: {
@@ -87,6 +89,7 @@ export function createComposioConnectionStore(
     personalKey?: true
     projectCandidate?: true
     space?: 'team'
+    botAccess?: BotAccessChoice
   }) {
     const callbackUrl = composioConnectionCallbackUrl()
 
@@ -104,6 +107,8 @@ export function createComposioConnectionStore(
     if (!prepared && !projectCandidate && isRestrictedCatalogToolkit(toolkit)) {
       throw personalKeyNeedsSetup()
     }
+    const bots = await confirmNewAccountBots(args)
+
     await ready()
 
     const reconnectTarget = await reconnectComposioTarget(args)
@@ -147,6 +152,7 @@ export function createComposioConnectionStore(
       ...reconnectTarget,
       // An earlier build never mints a code for it, so only a team completion adopts it.
       ...(args.space ? { space: args.space, codeHash: '' } : {}),
+      ...bots,
       openedAt,
       expiresAt,
     }

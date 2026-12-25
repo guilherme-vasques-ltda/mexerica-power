@@ -35,7 +35,6 @@ const UNDERSCORE_CASES = [
   '_a_',
   '___a_b___',
   'a__b',
-  '_',
   '__leading',
   'trailing__',
 ]

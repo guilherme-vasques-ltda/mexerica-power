@@ -57,6 +57,9 @@ struct ActAloneTests {
             check(ActAloneContract.acted(toolName: "mcp__nuphos__personal_person_update", output: shape) == ana, "a saved contact, shape \(index)")
         }
         check(acted("personal_note_create", "{\"created\":{\"title\":\"Compras\",\(record)}}")?.created == true, "a new note says so")
+        let task = acted("mcp__nuphos__personal_task_update", "{\"edited\":{\"title\":\"Aluguel\",\"changes\":[{\"field\":\"priority\",\"from\":\"none\",\"to\":\"high\"}],\(record)}}")
+        check(task == ActedItem(id: id, teamId: "t1", kind: .task, title: "Aluguel", changes: [AloneChange(field: "priority", from: "none", to: "high")]), "an edited task")
+        check(acted("personal_task_update", "{\"edited\":{\"title\":\"Aluguel\"}}") == nil, "an edit with no undo on record")
         check(acted("rename_conversation", renamed)?.kind == .rename, "a new name")
         check(acted("mexerica_settings_propose", renamed.replacingOccurrences(of: "\"rename\"", with: "\"bot_face\""))?.kind == .botFace, "a new face")
         check(acted("other_rename_conversation_x", renamed) == nil, "another tool")
@@ -70,6 +73,9 @@ struct ActAloneTests {
         check(!ActAloneContract.offered(nil), "no answer")
         let settings = try ActAloneContract.settings(Data("{\"off\":false,\"ask\":[\"note\",\"later_kind\"]}".utf8))
         check(settings == AloneSettings(off: false, ask: [.note]), "a later kind is ignored")
+        check(!settings.kinds.contains(.task), "an older server gets no switch for My tasks")
+        let newer = try ActAloneContract.settings(Data("{\"off\":false,\"ask\":[\"task\"],\"kinds\":[\"note\",\"task\",\"later_kind\"]}".utf8))
+        check(newer == AloneSettings(off: false, ask: [.task], kinds: [.note, .task]), "a server that knows My tasks")
         check((try? ActAloneContract.settings(Data("{}".utf8))) == nil, "choices that cannot be read")
 
         let page = try ActAloneContract.page(Data("{\"entries\":[{\"id\":\"change:1\",\"at\":\"2026-12-22T15:01:00.000Z\",\"kind\":\"change\",\"title\":\"Compras\",\"subject\":\"note\",\"botId\":\"berga\",\"undoId\":\"\(id)\"},{\"id\":\"x\",\"kind\":\"reply\",\"at\":\"2026-12-22T15:00:00Z\"}],\"nextCursor\":\"next\",\"unavailable\":[]}".utf8))

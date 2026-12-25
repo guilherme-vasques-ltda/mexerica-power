@@ -247,7 +247,6 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
         const started: Record<string, unknown>[] = []
 
         await continuePause(conv, pause._id, guest, {
-          now: () => new Date(),
           stop: async () => {},
           startTurn: async (data) => {
             started.push({ ...data })
@@ -314,7 +313,6 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
             let started = 0
             const [continued, stopped] = await Promise.all([
               continuePause(conv, pause._id, guest, {
-                now: () => new Date(),
                 stop: async () => {},
                 startTurn: async () => {
                   started++
@@ -426,7 +424,6 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
         const [, cancel] = quiet()
         const pause = await open()
         const { livePauseActions } = await import('./live')
-        const { cancelPause } = await import('./actions')
 
         try {
           const outcome = await cancelPause(
@@ -456,7 +453,6 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
         const gate = Promise.withResolvers<void>()
         const began = Promise.withResolvers<void>()
         const reassign = reassignPause(conv, pause._id, targetId, guest, {
-          now: () => new Date(),
           stop: async () => {},
           startTurn: async () => {
             began.resolve()

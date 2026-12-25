@@ -21,19 +21,14 @@ export class VantaApiError extends Error {
 
 type RawTokenResponse = {
   access_token?: string
-  refresh_token?: string
-  token_type?: string
   expires_in?: number
-  scope?: string
   error?: string
   error_description?: string
 }
 
 export type MintedToken = {
   accessToken: string
-  refreshToken: string | null
   expiresAt: Date | null
-  scope: string
 }
 
 async function tokenRequest(body: Record<string, string>): Promise<MintedToken> {
@@ -58,9 +53,7 @@ async function tokenRequest(body: Record<string, string>): Promise<MintedToken> 
 
   return {
     accessToken: raw.access_token,
-    refreshToken: raw.refresh_token ?? null,
     expiresAt: new Date(Date.now() + expiresInSeconds * 1000),
-    scope: raw.scope ?? '',
   }
 }
 

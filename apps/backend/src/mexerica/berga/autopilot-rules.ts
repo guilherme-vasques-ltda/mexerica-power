@@ -80,7 +80,6 @@ export type AutopilotRulesDeps = {
     userPrompt: string,
     signal: AbortSignal,
   ) => Promise<string | null>
-  timeoutMs?: number
   suggestCooldownMs?: number
   store: Partial<AutopilotRulesStoreDeps>
 }

@@ -1,8 +1,8 @@
-import type { BindingShare } from '../../src/lib/bindingShare'
-import { withShare } from './binding-access'
 import { call } from './client'
+import { cancelBindingOAuth, startBindingOAuth, unbindBinding } from './oauth-bindings'
 
-import type { BindingAccess } from './teams'
+import type { BindingAccess } from '../../shared/types/k8s-core.ts'
+import type { BindingShare } from '../../src/lib/bindingShare'
 
 export type PlaudAccount = {
   id: string
@@ -12,49 +12,20 @@ export type PlaudAccount = {
   createdAt?: string
 }
 
-export type PlaudOAuthStart = {
-  authorizeUrl: string
-  state: string
-  expiresAt: string
-}
-
 export async function listPlaudAccounts(teamId: string): Promise<PlaudAccount[]> {
   const data = await call<{ accounts?: PlaudAccount[] }>('GET', `/teams/${teamId}/plaud-accounts`)
 
   return data.accounts ?? []
 }
 
-export async function startPlaudOAuth(
-  teamId: string,
-  share?: BindingShare,
-): Promise<PlaudOAuthStart> {
-  return call<PlaudOAuthStart>(
-    'POST',
-    `/teams/${teamId}/plaud-accounts/start-oauth`,
-    withShare({}, share),
-    {
-      retry: false,
-    },
-  )
-}
+export const startPlaudOAuth = (teamId: string, share?: BindingShare) =>
+  startBindingOAuth(teamId, 'plaud-accounts', share)
 
-export async function cancelPlaudOAuth(teamId: string, state: string): Promise<void> {
-  await call<void>(
-    'DELETE',
-    `/teams/${teamId}/plaud-accounts/start-oauth/${encodeURIComponent(state)}`,
-    undefined,
-    { retry: false },
-  )
-}
+export const cancelPlaudOAuth = (teamId: string, state: string) =>
+  cancelBindingOAuth(teamId, 'plaud-accounts', state)
 
-export async function unbindPlaud(teamId: string, bindingId: string): Promise<void> {
-  await call<void>(
-    'DELETE',
-    `/teams/${teamId}/plaud-accounts/${encodeURIComponent(bindingId)}`,
-    undefined,
-    { retry: false },
-  )
-}
+export const unbindPlaud = (teamId: string, bindingId: string) =>
+  unbindBinding(teamId, 'plaud-accounts', bindingId)
 
 export async function getPlaudAccountAccess(
   teamId: string,

@@ -31,7 +31,6 @@ appendFileSync(process.argv[2], 'started\\n');
 `
 
 const run = (patched, root) => `
-import { appendFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { ClaudeAcpAgent, nuphosWithProjectInstructions } from ${JSON.stringify(patched.href)};
 const root = ${JSON.stringify(root)};

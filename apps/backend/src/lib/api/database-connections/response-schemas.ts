@@ -7,21 +7,11 @@ import {
   databaseResourceEngineSchema,
 } from './connection-schemas'
 import { databaseMongoReadQuerySchema } from './request-schemas'
-import { objectIdSchema } from './shared'
+import { databaseErrorCategorySchema, objectIdSchema } from './shared'
 
 const healthSchema = z.object({
   status: z.enum(['healthy', 'unreachable', 'auth-failed', 'permission-denied', 'unknown']),
-  errorCategory: z
-    .enum([
-      'dns',
-      'route',
-      'tls',
-      'authentication',
-      'authorization',
-      'database-unavailable',
-      'unknown',
-    ])
-    .nullable(),
+  errorCategory: databaseErrorCategorySchema.nullable(),
   message: z.string().nullable(),
   checkedAt: z.string().datetime(),
   latencyMs: z.number().nonnegative(),
@@ -206,17 +196,7 @@ export const databaseQueryAuditSchema = z.object({
   durationMs: z.number().int().nonnegative().nullable(),
   rowCount: z.number().int().nonnegative().nullable(),
   truncated: z.boolean().nullable(),
-  errorCategory: z
-    .enum([
-      'dns',
-      'route',
-      'tls',
-      'authentication',
-      'authorization',
-      'database-unavailable',
-      'unknown',
-    ])
-    .nullable(),
+  errorCategory: databaseErrorCategorySchema.nullable(),
   createdAt: z.string().datetime(),
   completedAt: z.string().datetime().nullable(),
 })

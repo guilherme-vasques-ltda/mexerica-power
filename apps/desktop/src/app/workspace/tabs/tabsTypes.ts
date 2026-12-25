@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import type { DatabaseConnection } from '../../../types'
 import type { ReactNode } from 'react'
 import type { AccountSet, WorkspaceTabState } from '../../workspaceTabState'
@@ -19,6 +20,8 @@ export type WorkspaceTabsProps = {
   onCopyPageUrl: (href: string) => void | Promise<void>
   /** The link a new window opens to show a tab; null when only this window holds its page. */
   pageWindowUrl: (tabId: string) => string | null
+  /** The conversation this strip's dock belongs to; a starred artifact keeps it. */
+  conversationId: string | null
   sidebarCollapsed?: boolean
   onToggleSidebarCollapse?: () => void
   /** Shown before the tabs, e.g. the way back from an expanded dock. */

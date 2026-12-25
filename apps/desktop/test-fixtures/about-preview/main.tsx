@@ -38,7 +38,6 @@ const { ThemeProvider } = await import('../../src/hooks/ThemeProvider')
 const { applyStyle, readStyle } = await import('../../src/mexerica/theme/style')
 const { MexericaSettingsSection } = await import('../../src/mexerica/settings/sections')
 const { HELP_SECTION } = await import('../../src/mexerica/settings/catalog')
-const { SidebarHelpMenu } = await import('../../src/components/sidebar/help-menu')
 const { ToastProvider: Provider } = await import('../../src/components/ui/ToastProvider')
 
 await import('../../src/index.css')
@@ -51,9 +50,6 @@ if (root)
     <ThemeProvider>
       <Provider>
         <main className="flex min-h-screen gap-6 bg-appBg p-8 text-primary">
-          <div className="flex w-[240px] flex-col justify-end rounded-xl bg-surface-sheet p-3">
-            <SidebarHelpMenu onOpenShortcutsHelp={() => undefined} />
-          </div>
           <div className="w-[640px] rounded-xl bg-surface-sheet p-8">
             <MexericaSettingsSection
               section={HELP_SECTION}
