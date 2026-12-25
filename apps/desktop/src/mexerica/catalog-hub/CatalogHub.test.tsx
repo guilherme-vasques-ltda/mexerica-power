@@ -22,6 +22,7 @@ const page = (name: string) => () => createElement('input', { 'aria-label': name
 const Connectors = page('connectors')
 
 mock.module('../plugins/PluginsPage', () => ({ PluginsPage: page('plugins') }))
+mock.module('../device-apps/DeviceAppsPage', () => ({ DeviceAppsPage: page('device apps') }))
 mock.module('../marketplace/MarketplacePage', () => ({ MarketplacePage: page('marketplace') }))
 
 const { CatalogHub } = await import('./CatalogHub')
@@ -78,7 +79,7 @@ async function render(first: CatalogTab, dir = 'ltr') {
   }
 }
 
-test('three tabs in order, and only the page asked for is loaded', async () => {
+test('four tabs in order, and only the page asked for is loaded', async () => {
   const view = await render('team.plugins')
 
   assert.deepEqual(
@@ -86,6 +87,7 @@ test('three tabs in order, and only the page asked for is loaded', async () => {
     [
       ['Connectors', 'false'],
       ['Plugins', 'true'],
+      ['Device apps', 'false'],
       ['Marketplace', 'false'],
     ],
   )
@@ -100,7 +102,7 @@ test('what was typed in a tab is still there after visiting another', async () =
 
   assert.ok(search)
   search.value = 'gmail'
-  await act(() => (view.tabs()[2] as unknown as HTMLElement).click())
+  await act(() => (view.tabs()[3] as unknown as HTMLElement).click())
   assert.deepEqual(view.shown(), ['marketplace'])
   await act(() => (view.tabs()[0] as unknown as HTMLElement).click())
   assert.deepEqual(view.shown(), ['connectors'])
