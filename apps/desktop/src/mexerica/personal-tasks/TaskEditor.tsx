@@ -12,9 +12,9 @@ import { RepeatFields } from './RepeatFields'
 import { ReservedTime } from './ReservedTime'
 import { TaskAside, TaskFooter } from './TaskActions'
 import { DeadlineProperty, OrganizeProperties, Property } from './TaskProperties'
+import { useTaskFields } from './useTaskFields'
 
 import type { Leaving } from './ChoiceGroup'
-import type { Every } from './RepeatFields'
 import type {
   Area,
   Block,
@@ -25,7 +25,6 @@ import type {
   Fields,
   Item,
   List,
-  Priority,
   TaskType,
 } from './contract'
 import type { ReactNode } from 'react'
@@ -79,26 +78,39 @@ export function TaskEditor({
   setDirty: (dirty: boolean) => void
   leaving?: Leaving
 }) {
-  const due = item?.due
-  const fixed = due && 'time' in due ? due : null
-  const [date, setDate] = useState(due?.date ?? (item ? '' : initialDate))
-  const [time, setTime] = useState(fixed?.time ?? '')
-  const [offset, setOffset] = useState(fixed?.offset ?? '')
-  const [chooseOffset, setChooseOffset] = useState(true)
-  const [every, setEvery] = useState<Every>(item?.repeat?.every ?? 'none')
-  const [until, setUntil] = useState(item?.repeat?.until ?? '')
-  const [priority, setPriority] = useState<Priority>(item?.priority ?? 'none')
-  const [listId, setListId] = useState(item?.listId ?? initialList)
   const fieldset = useRef<HTMLFieldSetElement>(null)
   const before = useRef('')
   const lastField = useRef<HTMLElement>(null)
-  const timeZone = fixed?.zone ?? zone
+  const {
+    date,
+    setDate,
+    time,
+    setTime,
+    offset,
+    setOffset,
+    every,
+    setEvery,
+    until,
+    setUntil,
+    priority,
+    setPriority,
+    listId,
+    setListId,
+    timeZone,
+    noteUnread,
+  } = useTaskFields(item, { date: initialDate, list: initialList, zone }, fieldset, () => {
+    if (dirty) before.current = ''
+  })
+  const [chooseOffset, setChooseOffset] = useState(true)
   const today = dayIn(new Date(), zone)
   const choices = chooseOffset ? (offsets ?? []) : []
   const details = features.has('details')
   const repeats = features.has('repeat') && !item?.seriesId
   const archives = features.has('archive') && Boolean(item)
-  const compare = () => setDirty(contents(fieldset.current) !== before.current)
+  const compare = () => {
+    setDirty(contents(fieldset.current) !== before.current)
+    noteUnread()
+  }
 
   // A value changed and put back is not a change.
   useEffect(() => {

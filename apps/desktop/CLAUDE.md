@@ -33,6 +33,9 @@ The root [`DESIGN.md`](../../DESIGN.md) holds the visual and copy rules for ever
   atlas sentinel) are shown; network/transport/unexpected errors are suppressed
   and reported to PostHog instead. Never build the description yourself with
   `parseAtlasError(e).message` / `e.message` — that bypasses the whitelist.
+- **Where a person typed or attached something, pass `fallback`** (usually
+  `t('Check your connection and try again.')`), so a save that got no answer
+  from the server says so instead of failing silently.
 - `toast.error(title, description?)` is only for **hand-authored** messages
   (validation feedback, local failures with a message you wrote yourself).
   `src/lib/toastErrorGuard.test.ts` fails CI if a `toast.error` description is
