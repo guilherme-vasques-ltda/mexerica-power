@@ -49,6 +49,8 @@ export type ResolvedQuickApp = {
   name: string
   /** The name on the screen, when it is not the file name. */
   shown?: string
+  /** The name the app says of itself, when it is neither of those. */
+  declared?: string
   bundleId: string
   sensitive: boolean
   ownApp: boolean

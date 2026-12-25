@@ -49,6 +49,7 @@ test('IPC authenticates the exact frame, current document and approval focus and
   let publish!: (value: SessionSnapshot) => void
   let commands = 0
   let ticket: string | null = null
+  let pressed: string | null = null
   const handlers = new Map<string, (...args: unknown[]) => unknown>()
   const controller = {
     subscribe(callback: typeof publish) {
@@ -74,6 +75,7 @@ test('IPC authenticates the exact frame, current document and approval focus and
           url: 'file:///skyberga-hud.html',
           owner: () => owner,
           approvalFocused: (id) => ticket === id,
+          personPressed: async (id) => pressed === id,
         }
       : undefined,
   )
@@ -96,6 +98,14 @@ test('IPC authenticates the exact frame, current document and approval focus and
     error: 'invalid_command',
   })
   assert.deepEqual(await command(good, approval), { ok: false, error: 'policy_denied' })
+  pressed = 'another'
+  assert.deepEqual(await command(good, approval), { ok: false, error: 'policy_denied' })
+  assert.equal(commands, 0)
+  pressed = 'ticket'
+  assert.deepEqual(await command(good, approval), { ok: true, snapshot }, 'a real click, unfocused')
+  assert.deepEqual(await command(spoof, approval), { ok: false, error: 'policy_denied' })
+  pressed = null
+  commands = 0
   ticket = 'ticket'
   assert.deepEqual(await command(spoof, approval), { ok: false, error: 'policy_denied' })
   assert.deepEqual(await command(good, approval), { ok: true, snapshot })

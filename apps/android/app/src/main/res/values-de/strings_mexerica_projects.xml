@@ -3,6 +3,7 @@
     <string name="mexerica_projects_title">Projekte</string>
     <string name="mexerica_projects_leave">Projekt verlassen</string>
     <string name="mexerica_projects_failed">Konnte nicht gespeichert werden. Versuche es erneut.</string>
+    <string name="mexerica_projects_changed">Jemand anderes hat dieses Projekt geändert. Öffne es erneut, um die Änderungen vor dem Speichern zu sehen.</string>
     <string name="mexerica_projects_empty">Noch keine Projekte. Ein Projekt bündelt die GitHub-Repositories des Teams samt Anweisungen.</string>
     <plurals name="mexerica_projects_repos_count">
         <item quantity="one">%1$d Repository</item>
@@ -27,7 +28,7 @@
     <string name="mexerica_projects_no_more_repos">Keine Repositorys mehr. Verbinde GitHub in den Einstellungen, um mehr zu sehen.</string>
     <string name="mexerica_projects_add_repo">Verknüpfe ein GitHub-Repository</string>
     <string name="mexerica_projects_who">Wer sieht es</string>
-    <string name="mexerica_projects_shared_bots">Bots Andere Personen, mit dene sprechen, können nur an Projekten teilnehmen, die das gesamte Team sieht.</string>
+    <string name="mexerica_projects_shared_bots">Bots, mit denen andere Personen sprechen, können nur Projekten beitreten, die das ganze Team sieht.</string>
     <string name="mexerica_projects_delete">Projekt löschen</string>
     <string name="mexerica_projects_create">Projekt erstellen</string>
     <string name="mexerica_projects_save">Speichern</string>

@@ -82,7 +82,7 @@
     "cron-parser": "^5.0.0",
     "fflate": "0.8.3",
     "google-auth-library": "^10.6.2",
-    "hono": "^4.13.24",
+    "hono": "^4.13.28",
     "imapflow": "^2.15.0",
     "ioredis": "^6.0.0",
     "jose": "^6.2.15",

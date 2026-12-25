@@ -92,7 +92,7 @@ describe('who reaches the Vault password', () => {
 describe('client contract', () => {
   test('the limits the server keeps are the ones the apps read', () => {
     expect(contract.kdf.limits).toEqual(KDF_LIMITS)
-    expect(contract.capability).toEqual({ vaultPassword: 1 })
+    expect(contract.capability).toEqual({ vaultPassword: 1, vaultPasswordWraps: 1 })
   })
 
   test('the stored password answers in the example shape', () => {

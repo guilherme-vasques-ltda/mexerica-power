@@ -1,10 +1,11 @@
 // The mode a new conversation starts in, as `POST /agent/chat` sets it on the
 // first turn. Full Access is its person's to give: an agent run or an agent token
 // that starts a conversation starts it without. So is its credential selection:
-// one such a caller sends is not applied.
+// one such a caller sends is not applied, and with no conversation behind it, it starts with none.
 import { beforeEach, expect, test } from 'bun:test'
 import { Hono } from 'hono'
 
+import { noConversationCredentials } from '@/lib/agent/db/credential-access'
 import { errorHandler } from '@/lib/errors'
 import { options } from '@/lib/test/credential-options-fixture'
 import { useDb } from '@/lib/test/doubles/db'
@@ -161,7 +162,9 @@ test.each([
     credentialAccess: everything,
   })
 
-  expect(selections).toEqual([undefined])
+  const { updatedAt: _, ...nothing } = noConversationCredentials(USER)
+
+  expect(selections).toEqual([expect.objectContaining(nothing)])
 })
 
 test.each([

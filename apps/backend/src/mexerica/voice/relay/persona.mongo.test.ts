@@ -215,4 +215,31 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('who the voice is in a call', () 
       setVoiceApp({ ...app, connected: voiceConnections })
     }
   })
+
+  test('only the plugins unread: the rest is told, and the plugins are said to be unread', async () => {
+    const app = { dispatch: () => Promise.reject(new Error('unused')), send: sendSpoken }
+    const down = () => Promise.reject(new Error('down'))
+    const none = () => Promise.resolve([])
+
+    expect(await lines(BOT)).not.toContain('Mexerica Plugins of this Bot could not be read')
+    try {
+      for (const plugins of [
+        { given: down, notGiven: none },
+        { given: none, notGiven: down },
+      ]) {
+        setVoiceApp({
+          ...app,
+          connected: (call, teamId) => voiceConnections(call, teamId, plugins),
+        })
+        const said = await lines(BOT)
+
+        expect(said).toMatch(/Connected to this Bot now: "[^"]*papers[^"]*"/u)
+        expect(said).toMatch(/not connected to this Bot: "[^"]*billing[^"]*"/u)
+        expect(said).toContain('Mexerica Plugins of this Bot could not be read just now')
+        expect(said).not.toContain('What is connected to this Bot could not be read')
+      }
+    } finally {
+      setVoiceApp({ ...app, connected: voiceConnections })
+    }
+  })
 })

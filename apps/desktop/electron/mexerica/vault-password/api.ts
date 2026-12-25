@@ -23,6 +23,8 @@ export type PasswordRecord = {
 }
 export type Wrap = { target: 'item' | 'entry'; ref: string; revision: string; wrapped: string }
 export type ListedWrap = Wrap & { stale: boolean }
+/** The old Vault key's wraps, as they go with a new one. */
+export type OldWraps = { wraps: Wrap[]; unopened: Omit<Wrap, 'wrapped'>[] }
 
 export type ApiDeps = {
   call: typeof call
@@ -83,24 +85,36 @@ export function passwordApi(deps: Partial<ApiDeps> = {}) {
     }
   }
 
+  const capabilities = () =>
+    d
+      .call<{ vaultPassword?: number; vaultPasswordWraps?: number }>(
+        'GET',
+        '/mexerica-vault/capabilities',
+      )
+      .catch(() => null)
+
   return {
     userId: d.userId,
     device: d.device,
 
     async available(): Promise<boolean> {
-      const caps = await d
-        .call<{ vaultPassword?: number }>('GET', '/mexerica-vault/capabilities')
-        .catch(() => null)
+      return (await capabilities())?.vaultPassword === 1
+    },
 
-      return caps?.vaultPassword === 1
+    /** Whether the server takes the old wraps in the same write as a new Vault key. */
+    async takesWraps(): Promise<boolean> {
+      return (await capabilities())?.vaultPasswordWraps === 1
     },
 
     async record(): Promise<PasswordRecord | null> {
       return (await d.call<{ password: PasswordRecord | null }>('GET', base)).password
     },
 
-    put: (write: Omit<PasswordRecord, 'id' | 'version'> & { previous: string | null }) =>
-      asHolder(() => d.call<{ password: PasswordRecord }>('PUT', base, write, once)),
+    put: (
+      write: Omit<PasswordRecord, 'id' | 'version'> & {
+        previous: string | null
+      } & Partial<OldWraps>,
+    ) => asHolder(() => d.call<{ password: PasswordRecord }>('PUT', base, write, once)),
 
     endorse: (publicKey: string, deviceId: string, mac: string) =>
       asHolder(() => d.call('POST', `${base}/endorsements`, { publicKey, deviceId, mac }, once)),

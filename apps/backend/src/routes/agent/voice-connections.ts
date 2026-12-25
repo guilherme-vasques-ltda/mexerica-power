@@ -65,13 +65,14 @@ const SERVICE: Record<keyof SelectedAgentCredentials, string> = {
 export async function voiceConnections(
   { userId, sessionId }: VoiceCall,
   teamId: string,
+  plugins = { given: catalogConnectionsForAgent, notGiven: catalogServicesNotGiven },
 ): Promise<Connected> {
   const agent = { userId, sessionId }
   const [access, options, catalog, notGiven, source] = await Promise.all([
     getAgentCredentialAccess(agent, teamId),
     getAgentCredentialOptions(teamId, userId),
-    catalogConnectionsForAgent(agent, teamId).catch(() => []),
-    catalogServicesNotGiven(agent, teamId).catch(() => []),
+    plugins.given(agent, teamId).catch(() => null),
+    plugins.notGiven(agent, teamId).catch(() => null),
     credentialSourceOf(sessionId),
   ])
   const selected = selectAgentCredentials(access, options)
@@ -91,17 +92,18 @@ export async function voiceConnections(
     ...servers
       .filter((server) => queryServerBoundary(server).kind !== 'blocked')
       .map(({ name }) => name),
-    ...catalog.map(({ service }) => service),
+    ...(catalog ?? []).map(({ service }) => service),
   ])
   const missing = new Set([
     ...services.filter(({ given, offered }) => offered && !given).map(({ name }) => name),
     ...(options.mcpServers ?? []).filter(({ id }) => !chosen.has(id)).map(({ name }) => name),
-    ...notGiven,
+    ...(notGiven ?? []),
   ])
   const known = new Set([...connections].map((name) => name.toLowerCase()))
 
   return {
     connections: [...connections],
     missing: [...missing].filter((name) => !known.has(name.toLowerCase())),
+    ...(catalog && notGiven ? {} : { pluginsUnread: true as const }),
   }
 }
