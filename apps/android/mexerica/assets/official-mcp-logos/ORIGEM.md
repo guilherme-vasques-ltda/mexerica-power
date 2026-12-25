@@ -19,6 +19,7 @@ Os PNG foram reduzidos para 128×128, sem outra alteração. O app não busca a 
 | Himetrica | Ícone do site, reduzido | https://www.himetrica.com (`/apple-touch-icon.png`) | Marca da Himetrica. Usada só para identificar o serviço conectado |
 | Dinzo | Ícone do site, reduzido | https://dinzo.com.br (`/favicon.ico`, imagem de 256 × 256) | Marca do Dinzo. Usada só para identificar o serviço conectado |
 | Monid | Ícone oficial, reduzido | https://github.com/monid-ai/plugins (`plugins/monid/assets/icon.png`) | Marca do Monid. Usada só para identificar o serviço conectado |
+| Clerk | Símbolo oficial, reduzido | https://clerk.com/brand-assets (`/v2/downloads/symbol-primary.png`, 23/12/2026) | Marca da Clerk. Usada só para identificar o serviço conectado |
 | Treg | Ícone oficial, reduzido | https://treg.to (`/favicon.svg`) | Marca do Treg. Usada só para identificar o serviço conectado |
 
 Os logos de terceiros são marcas de cada empresa. Ficam no app só para identificar o serviço que a pessoa conecta, sem sugerir parceria.

@@ -34,6 +34,7 @@
     <string name="mexerica_official_mcp_text_rankagents">Ulasan dan peringkat alat AI. Hanya baca.</string>
     <string name="mexerica_official_mcp_text_bling">Produk, stok, pesanan, faktur, dan tagihan di Bling. Hanya baca.</string>
     <string name="mexerica_official_mcp_text_monid">Katalog alat, harga, dan saldo di Monid. Hanya baca.</string>
+    <string name="mexerica_official_mcp_text_clerk">Aplikasi di ruang kerja Clerk Anda. Hanya baca.</string>
     <string name="mexerica_official_mcp_text_treg">Katalog alat, harga, dan saldo di Treg. Hanya baca.</string>
     <string name="mexerica_official_mcp_off">Belum diaktifkan</string>
     <string name="mexerica_official_mcp_ask">Pengelola server ini masih perlu mengaktifkan %1$s. Salin permintaannya dan kirimkan kepadanya. Setelah itu, Anda masuk di sini dengan akun Anda sendiri.</string>

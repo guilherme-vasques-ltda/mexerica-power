@@ -1,5 +1,6 @@
 // Each card's mark, from the provider's own site; where each one came from is in ORIGEM.md.
 import bling from './bling.png?url'
+import clerk from './clerk.png?url'
 import conty from './conty.png?url'
 import dinzo from './dinzo.png?url'
 import helium10 from './helium10.png?url'
@@ -30,6 +31,7 @@ const LOGOS: Record<OfficialMcpId, string> = {
   rankagents,
   bling,
   monid,
+  clerk,
   treg,
 }
 
