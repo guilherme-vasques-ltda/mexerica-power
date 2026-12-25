@@ -254,7 +254,6 @@
   "A newer reply arrived after the outcome. Open the conversation to review it.": "มีคำตอบใหม่กว่ามาถึงหลังผลลัพธ์ เปิดการสนทนาเพื่อตรวจทาน",
   "A newer request from this Bot took its place. Nothing was sent.": "คำขอใหม่กว่าจาก Bot นี้มาแทนที่แล้ว ไม่มีการส่งอะไรออกไป",
   "A newer version is available, so this panel could not load. Reload to update.": "มีเวอร์ชันใหม่พร้อมใช้งาน จึงไม่สามารถโหลดแผงนี้ได้ โหลดซ้ำเพื่ออัปเดต",
-  "A notice can’t contain keys or passwords.": "ประกาศต้องไม่มีคีย์หรือรหัสผ่าน",
   "A one-time credit for OpenCode on {box}, using {model}. It doesn’t reset.": "เครดิตครั้งเดียวสำหรับ OpenCode บน {box} โดยใช้ {model} เครดิตนี้ไม่รีเซ็ต",
   "A page, an e-mail or a connected service can hide an order for your Bot. Mexerica already looks for them, free and without sending the text to anyone; an AI finds more.": "หน้าเว็บ อีเมล หรือบริการที่เชื่อมต่ออาจซ่อนคำสั่งถึง Bot ของคุณ Mexerica ค้นหาอยู่แล้วโดยไม่เสียค่าใช้จ่ายและไม่ส่งข้อความให้ใคร ส่วน AI จะพบได้มากกว่า",
   "A personal Skill looks up the current method. It cannot authorize actions or publish data.": "ทักษะส่วนตัวจะค้นหาวิธีการที่ใช้อยู่ในปัจจุบัน ทักษะนี้ไม่สามารถอนุญาตให้ดำเนินการหรือเผยแพร่ข้อมูลได้",

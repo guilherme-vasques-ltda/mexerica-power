@@ -27,6 +27,8 @@ for (const [key, value] of Object.entries({
   ResizeObserver: dom.ResizeObserver,
   getComputedStyle: dom.getComputedStyle.bind(dom),
   localStorage: storage,
+  requestAnimationFrame: dom.requestAnimationFrame.bind(dom),
+  cancelAnimationFrame: dom.cancelAnimationFrame.bind(dom),
   IS_REACT_ACT_ENVIRONMENT: true,
 }))
   Object.defineProperty(globalThis, key, { configurable: true, value })
@@ -149,11 +151,46 @@ test('an administrator publishes over what they saw, and removes it', async () =
 
     assert.equal(draft.seen, 'one')
     assert.equal(draft.text, 'No <b>work</b> on Friday')
-    assert.ok(Date.parse(draft.until) > Date.now() + 6 * 86_400_000)
+    assert.equal(draft.until, LATER)
     await press(node, 'Remove notice')
+    assert.equal(dom.document.activeElement?.tagName, 'TEXTAREA')
     assert.equal(sent[1], 'new')
     assert.equal(button(node, 'Remove notice'), undefined)
     assert.equal((button(node, 'Publish') as HTMLButtonElement).disabled, true)
+  })
+})
+
+test('a first notice stays seven days', async () => {
+  teams.a = { maxChars: 200, notice: null }
+  await show(<TeamNoticeCard team={team('ADMINISTRATOR')} />, async (node) => {
+    const field = node.querySelector('textarea')!
+
+    await act(() => {
+      Object.getOwnPropertyDescriptor(dom.HTMLTextAreaElement.prototype, 'value')!.set!.call(
+        field,
+        'Oi',
+      )
+      field.dispatchEvent(new dom.Event('input', { bubbles: true }) as never)
+    })
+    await press(node, 'Publish')
+    const until = Date.parse((sent[0] as TeamNoticeDraft).until)
+
+    assert.ok(until > Date.now() + 6 * 86_400_000 && until < Date.now() + 9 * 86_400_000)
+  })
+})
+
+test('dismissing with the keyboard moves on to the next control', async () => {
+  const ui = (
+    <>
+      <TeamNoticeBar teamId="a" />
+      <button type="button">Next</button>
+    </>
+  )
+
+  await show(ui, async (node) => {
+    button(node, 'Dismiss')!.focus()
+    await press(node, 'Dismiss')
+    assert.equal(dom.document.activeElement?.textContent, 'Next')
   })
 })
 

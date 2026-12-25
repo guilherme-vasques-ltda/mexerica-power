@@ -254,7 +254,6 @@
   "A newer reply arrived after the outcome. Open the conversation to review it.": "После результата пришёл более новый ответ. Откройте разговор, чтобы просмотреть его.",
   "A newer request from this Bot took its place. Nothing was sent.": "Его заменил более новый запрос этого Bot. Ничего не отправлено.",
   "A newer version is available, so this panel could not load. Reload to update.": "Доступна новая версия, поэтому эта панель не загрузилась. Перезагрузите, чтобы обновить.",
-  "A notice can’t contain keys or passwords.": "В объявлении не может быть ключей или паролей.",
   "A one-time credit for OpenCode on {box}, using {model}. It doesn’t reset.": "Единовременный кредит для OpenCode на {box} с использованием {model}. Он не сбрасывается.",
   "A page, an e-mail or a connected service can hide an order for your Bot. Mexerica already looks for them, free and without sending the text to anyone; an AI finds more.": "Страница, письмо или подключённый сервис может скрывать приказ для вашего Bot. Mexerica уже ищет их бесплатно и никому не отправляя текст; ИИ находит больше.",
   "A personal Skill looks up the current method. It cannot authorize actions or publish data.": "Личный Skill проверяет текущий метод. Он не может разрешать действия или публиковать данные.",

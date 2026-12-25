@@ -254,7 +254,6 @@
   "A newer reply arrived after the outcome. Open the conversation to review it.": "結果之後收到了較新的回覆。開啟對話以審閱。",
   "A newer request from this Bot took its place. Nothing was sent.": "此 Bot 的新請求已取代它。未傳送任何內容。",
   "A newer version is available, so this panel could not load. Reload to update.": "已有新版本可用，因此無法載入此面板。請重新載入以更新。",
-  "A notice can’t contain keys or passwords.": "公告不能包含金鑰或密碼。",
   "A one-time credit for OpenCode on {box}, using {model}. It doesn’t reset.": "{box} 上 OpenCode 的一次性額度，使用 {model}。額度不會重設。",
   "A page, an e-mail or a connected service can hide an order for your Bot. Mexerica already looks for them, free and without sending the text to anyone; an AI finds more.": "網頁、郵件或已連接的服務可能藏有給您的 Bot 的命令。Mexerica 已經在免費尋找，且不會把文字傳給任何人；AI 能找到更多。",
   "A personal Skill looks up the current method. It cannot authorize actions or publish data.": "個人技能會查詢目前的方法。這項技能無法授權執行操作，也無法發布資料。",

@@ -254,7 +254,6 @@
   "A newer reply arrived after the outcome. Open the conversation to review it.": "결과 이후 새 응답이 도착했습니다. 대화를 열어 검토하세요.",
   "A newer request from this Bot took its place. Nothing was sent.": "이 Bot의 새 요청으로 대체되었습니다. 아무것도 전송되지 않았습니다.",
   "A newer version is available, so this panel could not load. Reload to update.": "새 버전을 사용할 수 있어 이 패널을 불러올 수 없습니다. 업데이트하려면 새로 고침하세요.",
-  "A notice can’t contain keys or passwords.": "공지에는 키나 비밀번호를 넣을 수 없습니다.",
   "A one-time credit for OpenCode on {box}, using {model}. It doesn’t reset.": "{box}의 OpenCode용 일회성 크레딧으로, {model}을(를) 사용합니다. 초기화되지 않습니다.",
   "A page, an e-mail or a connected service can hide an order for your Bot. Mexerica already looks for them, free and without sending the text to anyone; an AI finds more.": "페이지, 이메일, 연결된 서비스에 Bot을 향한 명령이 숨어 있을 수 있습니다. Mexerica는 이미 무료로, 텍스트를 누구에게도 보내지 않고 찾고 있습니다. AI는 더 많이 찾아냅니다.",
   "A personal Skill looks up the current method. It cannot authorize actions or publish data.": "개인 스킬은 현재 작업 절차를 조회합니다. 작업을 승인하거나 데이터를 공개할 수는 없습니다.",

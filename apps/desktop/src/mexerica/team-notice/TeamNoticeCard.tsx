@@ -1,5 +1,5 @@
 import { useMutation } from '@tanstack/react-query'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 
 import { noticeEnd } from '../../../shared/mexerica/team-notice'
 import { parseAtlasError } from '../../api/errors'
@@ -21,6 +21,8 @@ const DAYS = [
   { value: '7', label: t('7 days') },
   { value: '30', label: t('30 days') },
 ]
+/** Correcting the text of a notice does not change the day it ends. */
+const KEEP = 'keep'
 const day = new Intl.DateTimeFormat(locale, { dateStyle: 'long' })
 
 /** Settings → General: an administrator writes the notice; the others read the one in force. */
@@ -32,7 +34,7 @@ export function TeamNoticeCard({ team }: { team: AtlasTeam }) {
 
   return (
     <section className="mt-10" aria-label={t('Team notice')}>
-      <h2 className="text-base font-semibold text-main">{t('Team notice')}</h2>
+      <h2 className="text-[15px] font-semibold text-main">{t('Team notice')}</h2>
       <p className="mt-1 text-[13px] text-tertiary">
         {t('A short message at the top of the app for everyone in the team. Bots do not read it.')}
       </p>
@@ -55,7 +57,9 @@ export function TeamNoticeCard({ team }: { team: AtlasTeam }) {
 function Editor({ teamId, state }: { teamId: string; state: TeamNoticeState }) {
   const { notice, maxChars } = state
   const [draft, setDraft] = useState<string | null>(null)
-  const [days, setDays] = useState('7')
+  const [days, setDays] = useState<string | null>(null)
+  const field = useRef<HTMLTextAreaElement>(null)
+  const period = days ?? (notice ? KEEP : '7')
   const text = draft ?? notice?.text ?? ''
 
   function refused(title: string, error: unknown) {
@@ -70,13 +74,14 @@ function Editor({ teamId, state }: { teamId: string; state: TeamNoticeState }) {
         ),
       )
     } else if (code === 'secret_not_allowed')
-      toast.error(title, t('A notice can’t contain keys or passwords.'))
+      toast.error(title, t('This looks like a key or password'))
     else toast.apiError(title, error)
   }
 
   const saved = (next: TeamNoticeState, message: string) => {
     queryClient.setQueryData(teamNoticeKey(teamId), next)
     setDraft(null)
+    setDays(null)
     toast.success(message)
   }
   const publish = useMutation(
@@ -84,7 +89,7 @@ function Editor({ teamId, state }: { teamId: string; state: TeamNoticeState }) {
       mutationFn: () =>
         window.api.mexericaPublishTeamNotice(teamId, {
           text,
-          until: noticeEnd(Number(days)),
+          until: notice && period === KEEP ? notice.until : noticeEnd(Number(period)),
           seen: notice?.revision ?? null,
         }),
       onSuccess: (next) => saved(next, t('Notice published')),
@@ -95,16 +100,29 @@ function Editor({ teamId, state }: { teamId: string; state: TeamNoticeState }) {
   const remove = useMutation(
     {
       mutationFn: (seen: string) => window.api.mexericaRemoveTeamNotice(teamId, seen),
-      onSuccess: (next) => saved(next, t('Notice removed')),
+      onSuccess: (next) => {
+        saved(next, t('Notice removed'))
+        field.current?.focus()
+      },
       onError: (error) => refused(t('Could not remove the notice'), error),
     },
     queryClient,
   )
   const busy = publish.isPending || remove.isPending
+  const options = notice
+    ? [
+        {
+          value: KEEP,
+          label: t('On screen until {date}', { date: day.format(new Date(notice.until)) }),
+        },
+        ...DAYS,
+      ]
+    : DAYS
 
   return (
     <div className="mt-3">
       <textarea
+        ref={field}
         aria-label={t('Team notice')}
         dir="auto"
         value={text}
@@ -117,17 +135,13 @@ function Editor({ teamId, state }: { teamId: string; state: TeamNoticeState }) {
         <span className="text-[12px] text-tertiary">
           {text.length.toLocaleString(locale)} / {maxChars.toLocaleString(locale)}
         </span>
-        {notice && (
-          <span className="text-[12px] text-tertiary">
-            {t('On screen until {date}', { date: day.format(new Date(notice.until)) })}
-          </span>
-        )}
         <div className="ms-auto flex flex-wrap items-center gap-2">
           {notice && (
             <Button
               size="sm"
               variant="ghost"
               disabled={busy}
+              focusableWhenDisabled
               onClick={() => remove.mutate(notice.revision)}
             >
               {t('Remove notice')}
@@ -136,12 +150,17 @@ function Editor({ teamId, state }: { teamId: string; state: TeamNoticeState }) {
           <AppSelect
             size="sm"
             ariaLabel={t('Show for')}
-            value={days}
-            onValueChange={setDays}
-            options={DAYS}
+            value={period}
+            onValueChange={(next) => setDays(next === KEEP ? null : next)}
+            options={options}
             disabled={busy}
           />
-          <Button size="sm" disabled={busy || !text.trim()} onClick={() => publish.mutate()}>
+          <Button
+            size="sm"
+            disabled={busy || !text.trim()}
+            focusableWhenDisabled={busy}
+            onClick={() => publish.mutate()}
+          >
             {publish.isPending ? t('Publishing…') : t('Publish')}
           </Button>
         </div>

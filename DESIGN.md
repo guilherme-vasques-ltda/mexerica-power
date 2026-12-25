@@ -696,11 +696,11 @@ Um Bot fixado abre um cartão de prévia ao pousar o mouse ou receber foco pelo 
 
 `mexerica/team-notice/*` no Desktop, `mexerica/teamnotice/` no Android e `Mexerica/TeamNotice/` no iPhone: um recado curto que quem administra a equipe mostra para todos. Só aparece quando o servidor tem a rota; com servidor antigo, nada aparece.
 
-- **Faixa (Desktop):** dentro do cabeçalho, logo abaixo da barra superior, uma só por janela mesmo com a tela dividida. Fundo `surface.muted`, ícone `Megaphone` quieto e `IconButton` **Dispensar**. **Celular:** cartão no topo da lista de conversas, abaixo dos convites.
+- **Faixa (Desktop):** dentro do cabeçalho, logo abaixo da barra superior, uma só por janela mesmo com a tela dividida. Fundo `surface.muted` sem borda, ícone `Megaphone` quieto e `IconButton` **Dispensar**, que passa o foco ao próximo controle. **Celular:** cartão no topo da lista de conversas, abaixo dos convites.
 - O texto é puro (sem link, HTML ou Markdown), aparece inteiro e quebra linha; nunca corta nem rola. A direção segue o texto. A faixa usa `role="status"` e não rouba o foco.
 - Sem cor de alerta: aviso de segurança ou de conexão vem antes dele em destaque.
 - Fechar vale para aquele recado, naquele aparelho. Um recado novo volta a aparecer; vencido, some sozinho.
-- **Escrever (Desktop, Configurações › Geral):** texto de até 200 caracteres com contador, prazo em `AppSelect` (1, 3, 7 ou 30 dias; 7 é o padrão), **Publicar** (primário) e **Tirar o recado** (discreto). Quem não administra só lê.
+- **Escrever (Desktop, Configurações › Geral):** texto de até 200 caracteres com contador, prazo em `AppSelect` (1, 3, 7 ou 30 dias; 7 é o padrão). Com um recado no ar, a primeira opção mantém o fim atual e já vem escolhida. **Publicar** (primário) e **Tirar o recado** (discreto). Quem não administra só lê.
 
 ## 6. Padrões de tela e estados
 

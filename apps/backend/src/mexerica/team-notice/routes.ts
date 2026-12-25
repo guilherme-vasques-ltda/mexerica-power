@@ -2,7 +2,7 @@ import { Hono } from 'hono'
 import { z } from 'zod'
 
 import { AppError } from '@/lib/errors'
-import { findEmbeddedSecret } from '@/lib/secrets/scan'
+import { findSecrets } from '@/lib/secrets/scan'
 import { zv } from '@/lib/validate'
 
 import {
@@ -60,8 +60,8 @@ export function createTeamNoticeRoutes(
 
     if (ahead <= 0 || ahead > (NOTICE_MAX_DAYS + 1) * DAY_MS)
       throw new AppError(422, 'team_notice_date', 'Choose an end date in the next 90 days.')
-    if (await findEmbeddedSecret(text))
-      throw new AppError(422, 'secret_not_allowed', "A notice can't contain keys or passwords.")
+    if ((await findSecrets(text)).length)
+      throw new AppError(422, 'secret_not_allowed', 'This looks like a key or password.')
     const notice = await publishTeamNotice(c.get('teamId'), c.get('userId'), { text, until, seen })
 
     if (!notice) throw changed()

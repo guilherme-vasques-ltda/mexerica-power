@@ -254,7 +254,6 @@
   "A newer reply arrived after the outcome. Open the conversation to review it.": "Une réponse plus récente est arrivée après le résultat. Ouvre la conversation pour la revoir.",
   "A newer request from this Bot took its place. Nothing was sent.": "Une demande plus récente de ce Bot l’a remplacée. Rien n’a été envoyé.",
   "A newer version is available, so this panel could not load. Reload to update.": "Une version plus récente est disponible ; ce panneau n’a donc pas pu être chargé. Rechargez pour mettre à jour.",
-  "A notice can’t contain keys or passwords.": "Un message ne peut pas contenir de clés ni de mots de passe.",
   "A one-time credit for OpenCode on {box}, using {model}. It doesn’t reset.": "Un crédit unique pour OpenCode sur {box}, avec {model}. Il n’est pas renouvelé.",
   "A page, an e-mail or a connected service can hide an order for your Bot. Mexerica already looks for them, free and without sending the text to anyone; an AI finds more.": "Une page, un e-mail ou un service connecté peut cacher un ordre pour votre Bot. Mexerica les cherche déjà, gratuitement et sans envoyer le texte à personne ; une IA en trouve davantage.",
   "A personal Skill looks up the current method. It cannot authorize actions or publish data.": "Une Skill personnelle consulte la méthode actuelle. Elle ne peut ni autoriser d’actions ni publier de données.",

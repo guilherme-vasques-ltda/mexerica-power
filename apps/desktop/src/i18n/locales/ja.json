@@ -254,7 +254,6 @@
   "A newer reply arrived after the outcome. Open the conversation to review it.": "結果の後に新しい応答が届きました。会話を開いて確認してください。",
   "A newer request from this Bot took its place. Nothing was sent.": "この Bot の新しい依頼に置き換えられました。何も送信されていません。",
   "A newer version is available, so this panel could not load. Reload to update.": "新しいバージョンが利用可能なため、このパネルを読み込めませんでした。再読み込みして更新してください。",
-  "A notice can’t contain keys or passwords.": "お知らせにキーやパスワードを含めることはできません。",
   "A one-time credit for OpenCode on {box}, using {model}. It doesn’t reset.": "{box} の OpenCode 用の 1 回限りのクレジットで、{model} を使います。リセットされません。",
   "A page, an e-mail or a connected service can hide an order for your Bot. Mexerica already looks for them, free and without sending the text to anyone; an AI finds more.": "ページ、メール、接続したサービスには、Bot への命令が隠されていることがあります。Mexerica はすでに無料で、テキストを誰にも送らずに探しています。AI を使うとさらに見つかります。",
   "A personal Skill looks up the current method. It cannot authorize actions or publish data.": "個人スキルは現在の手順を参照します。操作の承認やデータの公開はできません。",

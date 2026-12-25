@@ -96,6 +96,7 @@ describe.skipIf(!hasMongo)('team notice with MongoDB', () => {
       { text: 'Oi', until: inDays(200), seen: null },
       { text: 'Oi', seen: null },
       { text: `A chave é ${key}`, until: inDays(7), seen: null },
+      { text: 'Wi-Fi password: Tr0ub4dor&3xK9', until: inDays(7), seen: null },
     ])
       expect([400, 422]).toContain((await call('PUT', body)).status)
     expect((await read()).notice).toBeNull()

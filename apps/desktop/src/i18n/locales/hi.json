@@ -254,7 +254,6 @@
   "A newer reply arrived after the outcome. Open the conversation to review it.": "परिणाम के बाद एक नया उत्तर आया। समीक्षा के लिए बातचीत खोलें।",
   "A newer request from this Bot took its place. Nothing was sent.": "इस Bot के नए अनुरोध ने इसकी जगह ले ली। कुछ नहीं भेजा गया।",
   "A newer version is available, so this panel could not load. Reload to update.": "नया संस्करण उपलब्ध है, इसलिए यह पैनल लोड नहीं हो सका। अपडेट करने के लिए फिर से लोड करें।",
-  "A notice can’t contain keys or passwords.": "सूचना में कुंजी या पासवर्ड नहीं हो सकते।",
   "A one-time credit for OpenCode on {box}, using {model}. It doesn’t reset.": "{model} का उपयोग करते हुए, {box} पर OpenCode के लिए एकमुश्त क्रेडिट। यह रीसेट नहीं होता है.",
   "A page, an e-mail or a connected service can hide an order for your Bot. Mexerica already looks for them, free and without sending the text to anyone; an AI finds more.": "कोई पेज, ईमेल या जुड़ी हुई सेवा आपके Bot के लिए आदेश छिपा सकती है। Mexerica उन्हें पहले से मुफ़्त में और टेक्स्ट किसी को भेजे बिना खोजता है; AI और ज़्यादा ढूँढता है।",
   "A personal Skill looks up the current method. It cannot authorize actions or publish data.": "एक व्यक्तिगत Skill वर्तमान पद्धति को देखता है। यह कार्यों को अधिकृत नहीं कर सकता या डेटा प्रकाशित नहीं कर सकता।",
