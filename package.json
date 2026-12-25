@@ -23,6 +23,7 @@
     "e2e:chat-switch": "bun scripts/e2e/run-chat-switch.ts",
     "e2e:chat-latency": "bun scripts/e2e/run-chat-latency.ts",
     "e2e:desktop-return": "node --experimental-strip-types scripts/e2e/run-desktop-return.ts",
+    "e2e:skyberga-live-mac": "bash scripts/e2e/skyberga-live-mac.sh",
     "e2e:computer-wait": "bun scripts/e2e/run-computer-wait.ts",
     "e2e:trigger-filters": "bun scripts/e2e/run-trigger-filters.ts",
     "e2e:trigger-secret": "bun scripts/e2e/run-trigger-secret.ts",
