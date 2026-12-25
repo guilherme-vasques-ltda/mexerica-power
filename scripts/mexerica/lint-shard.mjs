@@ -29,10 +29,8 @@ export async function lintedFiles(eslint, tracked) {
   return kept
 }
 
-/**
- * The files of a folder with its own tsconfig.json go last. Once TypeScript has such a project
- * open, it checks every open file again for each file it opens, about 0.2 s each time.
- */
+// The files of a folder with its own tsconfig.json go last. Once TypeScript has such a project
+// open, it checks every open file again for each file it opens, about 0.2 s each time.
 export function ownProjectLast(files, tracked) {
   const folders = tracked
     .filter((path) => path.endsWith('/tsconfig.json'))
