@@ -95,6 +95,10 @@ Two lint rules surprise people, so they are worth stating up front:
 
 ## What we look for in a pull request
 
+`bun run pr:status <number>` says in one call where a pull request stands: its
+state, its checks, the lines that failed and the review threads still open. With
+`--wait` it answers when the checks finish. It needs the `gh` CLI, and only reads.
+
 Say what the change does and why the problem exists, not just what you edited.
 If there was a choice between adding something and removing something, say why
 the subtraction did not work — that question comes up in review every time.
