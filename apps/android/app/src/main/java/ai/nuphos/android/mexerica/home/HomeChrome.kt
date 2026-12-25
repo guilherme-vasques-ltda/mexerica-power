@@ -128,6 +128,8 @@ class AccountActions(
     val onMcp: (() -> Unit)? = null,
     /** Null on a server without E-mail: nothing about it is shown. */
     val onMail: (() -> Unit)? = null,
+    /** Null on a server without the Drive. */
+    val onDrive: (() -> Unit)? = null,
 )
 
 @Composable

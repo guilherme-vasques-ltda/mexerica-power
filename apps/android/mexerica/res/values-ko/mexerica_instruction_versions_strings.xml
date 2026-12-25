@@ -21,4 +21,8 @@
     <string name="mexerica_instruction_versions_load_failed">기록을 불러오지 못했습니다</string>
     <string name="mexerica_instruction_versions_restore_failed">이 버전을 복원하지 못했습니다</string>
     <string name="mexerica_instruction_versions_import">가져옴</string>
+    <string name="mexerica_instruction_versions_delete">이 버전 삭제</string>
+    <string name="mexerica_instruction_versions_delete_title">버전 %1$d을(를) 삭제할까요?</string>
+    <string name="mexerica_instruction_versions_delete_failed">이 버전을 삭제하지 못했습니다</string>
+    <string name="mexerica_instruction_versions_delete_confirm">텍스트가 영구적으로 지워집니다. 현재 지침은 그대로 유지됩니다. 다른 버전에 같은 텍스트가 있으면 그 버전도 삭제하세요.</string>
 </resources>

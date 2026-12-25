@@ -28,7 +28,7 @@ Na tela do Todoist a pessoa pode escolher só leitura. A conexão dos Bots aceit
 
 ## O que os Bots fazem
 
-Uma conexão nova começa sem Bot liberado e sem projeto escolhido.
+Uma conexão nova pergunta, antes do login, quais Bots usam a conta ("Todos os Bots" já vem marcado) e só libera depois da confirmação. Ela sempre começa sem projeto escolhido. Um app antigo, que não pergunta, começa sem Bot liberado.
 
 | Permissão | Ações                                                              |
 | --------- | ------------------------------------------------------------------ |

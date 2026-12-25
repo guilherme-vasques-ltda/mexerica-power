@@ -21,4 +21,8 @@
     <string name="mexerica_instruction_versions_load_failed">Ndaikatúi ojekarga tembiasakue</string>
     <string name="mexerica_instruction_versions_restore_failed">Ndaikatúi oñemoĩjey ko versión</string>
     <string name="mexerica_instruction_versions_import">Oñemoinge okaguive</string>
+    <string name="mexerica_instruction_versions_delete">Embogue versión</string>
+    <string name="mexerica_instruction_versions_delete_title">¿Embogue versión %1$d?</string>
+    <string name="mexerica_instruction_versions_delete_failed">Ndaikatúi oñembogue ko versión</string>
+    <string name="mexerica_instruction_versions_delete_confirm">Ijehaipyre oñembogue tapiaite g̃uarã. Umi ñe’ẽmondo ko’ágãgua opyta oĩháicha. Ambue versión oguerekóramo peteĩchagua jehaipyre, embogue avei.</string>
 </resources>

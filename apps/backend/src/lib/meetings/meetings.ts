@@ -5,6 +5,7 @@ import { readFile } from 'node:fs/promises'
 import { config } from '@/config'
 import { meetingJoinsPausedError } from '@/mexerica/meeting-maintenance'
 import { withOutsideSpans } from '@/mexerica/outside-content'
+import { observerMayReach } from '@/mexerica/reserved-bots/boundary'
 import { assertMeetingTranscription } from '@/mexerica/transcription/meeting-gate'
 import {
   buildRecallTranscriptProvider,
@@ -392,7 +393,8 @@ async function meetingOf(actor: ThreadActor, threadId = actor.sessionId) {
     !task?.meeting ||
     task.meeting.endedAt ||
     task.userId !== caller.userId ||
-    task.teamId !== caller.teamId
+    task.teamId !== caller.teamId ||
+    !(await observerMayReach(actor.sessionId, threadId))
   )
     throw new Error('That conversation is not in a meeting.')
 
@@ -490,7 +492,12 @@ export async function readMeetingTranscript(actor: ThreadActor, threadId = actor
   const caller = await authorizeThreadActor(actor)
   const task = await getConversationBySessionId(threadId)
 
-  if (!task?.meeting || task.userId !== caller.userId || task.teamId !== caller.teamId)
+  if (
+    !task?.meeting ||
+    task.userId !== caller.userId ||
+    task.teamId !== caller.teamId ||
+    !(await observerMayReach(actor.sessionId, threadId))
+  )
     throw new Error('That conversation is not a meeting.')
   const segments = await listMeetingSegments(task.meeting.botId)
 

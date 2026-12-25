@@ -9,11 +9,14 @@ export function Switch({
   checked,
   onChange,
   disabled,
+  saving,
   label,
 }: {
   checked: boolean
   onChange: (next: boolean) => void
   disabled?: boolean
+  /** Its own change is on the way: it ignores presses and, unlike `disabled`, keeps focus. */
+  saving?: boolean
   /** aria-label — required when there's no visible text label next to the switch. */
   label?: string
 }) {
@@ -24,11 +27,14 @@ export function Switch({
       aria-checked={checked}
       aria-label={label}
       disabled={disabled}
-      onClick={() => onChange(!checked)}
+      aria-disabled={saving || undefined}
+      onClick={() => {
+        if (!saving) onChange(!checked)
+      }}
       className={clsx(
         'relative inline-flex h-5 w-9 flex-shrink-0 cursor-pointer items-center rounded-full outline-none transition-colors motion-reduce:transition-none',
         'focus-visible:ring-1 focus-visible:ring-line-focus focus-visible:ring-offset-1 focus-visible:ring-offset-surface-sheet',
-        'disabled:cursor-not-allowed disabled:opacity-50',
+        'disabled:cursor-not-allowed disabled:opacity-50 aria-disabled:cursor-not-allowed aria-disabled:opacity-50',
         checked
           ? 'bg-action-primary'
           : 'bg-surface-sunken ring-1 ring-inset ring-[rgb(var(--color-text-tertiary))]',

@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_drive_actions">%1$s の操作</string>
+    <string name="mexerica_drive_title">Drive</string>
+    <string name="mexerica_drive_personal">個人</string>
+    <string name="mexerica_drive_team">チーム</string>
+    <string name="mexerica_drive_active">進行中</string>
+    <string name="mexerica_drive_archived">アーカイブ済み</string>
+    <string name="mexerica_drive_shared">共有されたアイテム</string>
+    <string name="mexerica_drive_new_document">新規ドキュメント</string>
+    <string name="mexerica_drive_document_title">タイトル</string>
+    <string name="mexerica_drive_document_content">内容</string>
+    <string name="mexerica_drive_write">Markdown で入力…</string>
+    <string name="mexerica_drive_edit">編集</string>
+    <string name="mexerica_drive_archive">アーカイブ</string>
+    <string name="mexerica_drive_archive_title">ドキュメントをアーカイブしますか？</string>
+    <string name="mexerica_drive_archive_body">ドキュメントを復元するまで編集できません。</string>
+    <string name="mexerica_drive_trash_title">「%1$s」をゴミ箱に移動しますか？</string>
+    <string name="mexerica_drive_trash_body">完全に削除されるまでは、ゴミ箱から復元できます。</string>
+    <string name="mexerica_drive_conflict">同時にほかの人が変更しました。もう一度お試しください。</string>
+    <string name="mexerica_drive_changed">ドキュメントが変更されました。最新版を確認してください。</string>
+    <string name="mexerica_drive_current_version">現在の版</string>
+    <string name="mexerica_drive_save_mine">自分のバージョンを保存</string>
+    <string name="mexerica_drive_discard">破棄</string>
+    <string name="mexerica_drive_discard_title">変更を破棄しますか?</string>
+    <string name="mexerica_drive_keep_editing">編集を続ける</string>
+    <string name="mexerica_drive_failed_load">一部の項目を読み込めませんでした。</string>
+    <string name="mexerica_drive_failed_open">このドキュメントを開けませんでした。</string>
+    <string name="mexerica_drive_failed_create">ドキュメントを作成できませんでした。フォルダとアクセス権を確認してください。</string>
+    <string name="mexerica_drive_failed_change">変更を保存できませんでした。もう一度お試しください。</string>
+    <string name="mexerica_drive_no_place">ドキュメントを保存するには、自分のストレージを接続するか、コンピューターで Mexerica を開いてください。</string>
+    <string name="mexerica_drive_host_offline">このドキュメントを保存しているコンピューターがオフです。オンになってからもう一度お試しください。</string>
+    <string name="mexerica_drive_host_outdated">ドキュメントを保存しているコンピューターの Mexerica をアップデートしてください。</string>
+    <string name="mexerica_drive_choose_host">ドキュメントを保存するコンピューターを選んでください。</string>
+    <string name="mexerica_drive_host_needs_update">%1$s · アップデートが必要</string>
+    <string name="mexerica_drive_host_off">%1$s · オフ</string>
+</resources>

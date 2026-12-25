@@ -21,4 +21,8 @@
     <string name="mexerica_instruction_versions_load_failed">Impossibile caricare la cronologia</string>
     <string name="mexerica_instruction_versions_restore_failed">Impossibile ripristinare questa versione</string>
     <string name="mexerica_instruction_versions_import">Importato</string>
+    <string name="mexerica_instruction_versions_delete">Elimina versione</string>
+    <string name="mexerica_instruction_versions_delete_title">Eliminare la versione %1$d?</string>
+    <string name="mexerica_instruction_versions_delete_failed">Impossibile eliminare questa versione</string>
+    <string name="mexerica_instruction_versions_delete_confirm">Il suo testo viene cancellato per sempre. Le istruzioni attuali restano come sono. Se un’altra versione ha lo stesso testo, elimina anche quella.</string>
 </resources>

@@ -7,6 +7,7 @@ import { Button } from '../../components/ui/button'
 import { MexeriquinhaImage } from '../MexeriquinhaImage'
 
 import { sky } from './copy.ts'
+import { JobResults } from './JobResults'
 import { useClickGuard } from './useClickGuard.ts'
 
 import type { BarFrame, BarMove } from '../../../../../packages/skyberga/src/bar.ts'
@@ -154,6 +155,12 @@ function Words({ view, small }: Pick<SkybergaBarProps, 'view' | 'small'>) {
           )}
         >
           {view.detail}
+        </p>
+      )}
+      {!small && view.results.length > 0 && <JobResults results={view.results} />}
+      {!small && view.left && (
+        <p data-bar-left className="break-words text-[12px] leading-4 text-main">
+          {view.left}
         </p>
       )}
       {!small && view.warning && (

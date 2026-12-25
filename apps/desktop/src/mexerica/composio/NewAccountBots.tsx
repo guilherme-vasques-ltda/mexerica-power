@@ -14,7 +14,8 @@ import type { BotAccessChoice, BotAccessMode } from '../../../shared/mexerica/bo
 
 /**
  * Asked before a new account signs in: who will use it, all the person's Bots unless they pick.
- * Nothing starts without the confirming button, and the choice is only saved once connected.
+ * Nothing starts without the confirming button, and the choice is only saved once connected. The
+ * page closes it when the sign-in starts: one refused leaves it here, with the Bots turned off.
  */
 export function NewAccountBots({
   teamId,
@@ -85,7 +86,14 @@ export function NewAccountBots({
         )}
       </p>
       <div className="flex flex-wrap justify-end gap-2">
-        <Button type="button" size="sm" variant="secondary" onClick={onCancel}>
+        <Button
+          type="button"
+          size="sm"
+          variant="secondary"
+          disabled={busy}
+          focusableWhenDisabled
+          onClick={onCancel}
+        >
           {t('Cancel')}
         </Button>
         <Button
@@ -93,6 +101,7 @@ export function NewAccountBots({
           size="sm"
           variant="primary"
           disabled={busy || (mode === 'all' && !list.data)}
+          focusableWhenDisabled
           onClick={() => {
             if (mode === 'selected') onConfirm(pickedBots(picked))
             else if (list.data) onConfirm(allBots(list.data, off))

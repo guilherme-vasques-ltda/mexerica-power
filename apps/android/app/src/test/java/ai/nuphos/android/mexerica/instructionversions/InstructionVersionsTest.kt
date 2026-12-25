@@ -95,4 +95,48 @@ class InstructionVersionsTest {
         assertEquals(R.string.mexerica_instruction_versions_restore_failed, server.model.problem)
         assertFalse(server.model.busy)
     }
+
+    @Test fun onlyAServerThatErasesVersionsOffersIt() = runTest {
+        for ((body, deletes) in listOf("{}" to false, """{"instructionVersions":1}""" to false, """{"instructionVersions":1,"instructionVersionDelete":1}""" to true)) {
+            val server = Server { _, _ -> body }
+            server.model.askOffer()
+            assertEquals(body, deletes, server.model.deletes)
+        }
+    }
+
+    @Test fun anErasedVersionLeavesTheList() = runTest {
+        var gone = false
+        val server = Server { call, _ ->
+            when (call) {
+                "GET $root" -> """{"items":[{"revision":2,"source":"person"}${if (gone) "" else """,{"revision":1,"source":"earlier"}"""}]}"""
+                "DELETE $root/1" -> """{"deleted":true}""".also { gone = true }
+                else -> """{"item":{"revision":1,"source":"earlier","instructions":"Be kind."}}"""
+            }
+        }
+        server.model.load()
+        server.model.delete()
+        assertFalse("nothing picked erases nothing", gone)
+        server.model.open(server.model.versions!!.last())
+        server.model.delete()
+        assertEquals(listOf("DELETE $root/1 [(teamId, t1)]", "GET $root [(teamId, t1)]"), server.calls.takeLast(2))
+        assertNull(server.model.opened)
+        assertEquals(listOf(2), server.model.versions!!.map { it.revision })
+        assertNull(server.model.problem)
+    }
+
+    @Test fun aFailedDeletionKeepsTheVersionOpen() = runTest {
+        val server = Server { call, _ ->
+            when (call) {
+                "GET $root" -> """{"items":[{"revision":2,"source":"person"},{"revision":1,"source":"earlier"}]}"""
+                "DELETE $root/1" -> throw AgentChatApi.Conflict.Other("server_error", "", 500)
+                else -> """{"item":{"revision":1,"source":"earlier","instructions":"Be kind."}}"""
+            }
+        }
+        server.model.load()
+        server.model.open(server.model.versions!!.last())
+        server.model.delete()
+        assertEquals(1, server.model.opened?.version?.revision)
+        assertEquals(R.string.mexerica_instruction_versions_delete_failed, server.model.problem)
+        assertFalse(server.model.busy)
+    }
 }

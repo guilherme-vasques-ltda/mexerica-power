@@ -1,6 +1,8 @@
 // Reads the person's own dated things for the calendar: their reminders still to come and their
 // personal tasks. A server without them, or one that refuses them, answers "not available" and the
 // layer hides. A read that got no answer throws, so what is on screen stays until the next one.
+import { queryOptions } from '@tanstack/react-query'
+
 import { queryKeys } from '../../lib/query/keys.ts'
 import { askHome, HomeError } from '../home/client.ts'
 import { capability, request, taskScope } from '../personal-tasks/client.ts'
@@ -50,10 +52,7 @@ const isBlock = (value: unknown): value is Block => {
 /** `reserves`: the server lets the person set time aside for a task. */
 export type PersonalTasks = { items: Item[]; blocks: Block[]; reserves: boolean }
 
-export async function readPersonalTasks(
-  teamId: string,
-  userId: string,
-): Promise<PersonalTasks | null> {
+async function readPersonalTasks(teamId: string, userId: string): Promise<PersonalTasks | null> {
   const scope = taskScope(teamId, userId)
   const [offer, reply] = await Promise.all([
     request(scope, { kind: 'capability' }),
@@ -74,3 +73,10 @@ export async function readPersonalTasks(
     reserves: offer.ok && capability(offer.value)?.features.has('blocks') === true,
   }
 }
+
+export const personalTasksQuery = (teamId: string, userId: string) =>
+  queryOptions({
+    queryKey: [...personalItemsKey(teamId, userId), 'tasks'],
+    queryFn: () => readPersonalTasks(teamId, userId),
+    retry: false,
+  })

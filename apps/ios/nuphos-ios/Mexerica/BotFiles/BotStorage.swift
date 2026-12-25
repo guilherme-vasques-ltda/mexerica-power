@@ -14,6 +14,8 @@ nonisolated struct StorageCapabilities: Equatable, Sendable {
     var s3 = false
     /// Folders made, renamed and deleted on their own (MEP-1805).
     var folders = false
+    /// The personal and team Drive, with its documents (MEP-1833).
+    var drive = false
 
     static let none = StorageCapabilities(botStorage: false, shared: false, quota: false)
 
@@ -25,9 +27,13 @@ nonisolated struct StorageCapabilities: Equatable, Sendable {
                                    backup: BotStorageJSON.isTrue(root["botStorageBackup"]),
                                    device: BotStorageJSON.isTrue(root["botStorageDevice"]),
                                    s3: BotStorageJSON.isTrue(root["botStorageS3"]),
-                                   folders: BotStorageJSON.isTrue(root["driveFolders"]))
+                                   folders: BotStorageJSON.isTrue(root["driveFolders"]),
+                                   drive: BotStorageJSON.isTrue(root["botStorageShared"]) && BotStorageJSON.isTrue(root["botStorageDocuments"]))
     }
 }
+
+/// The two Drives of a team on the phone (MEP-1833).
+nonisolated enum DriveScope: String, CaseIterable, Sendable { case personal, team }
 
 /// The six folders every Bot has, in the order the Desktop shows them.
 nonisolated let botFolders = ["recebidos", "gerados", "whatsapp", "conversas", "backups", "exportacoes"]
@@ -152,6 +158,12 @@ nonisolated enum BotStoragePaths {
     static func at(bot: String, teamId: String?, _ rest: String, _ extra: [(String, String?)] = []) throws -> (path: String, query: [URLQueryItem]) {
         let items = (extra + [("teamId", teamId)]).compactMap { name, value in value.map { URLQueryItem(name: name, value: $0) } }
         return ("agent/bots/\(try safeId(bot))/mexerica-storage/\(rest)", items)
+    }
+
+    /// The same routes for the person's own Drive in a team, or the team's (MEP-1833).
+    static func drive(teamId: String?, _ scope: DriveScope, _ rest: String, _ extra: [(String, String?)] = []) throws -> (path: String, query: [URLQueryItem]) {
+        let items = extra.compactMap { name, value in value.map { URLQueryItem(name: name, value: $0) } }
+        return ("agent/teams/\(try safeId(teamId ?? ""))/\(scope == .personal ? "personal/" : "")mexerica-storage/\(rest)", items)
     }
 
     static func file(_ id: String) throws -> String { "files/\(try safeId(id))" }

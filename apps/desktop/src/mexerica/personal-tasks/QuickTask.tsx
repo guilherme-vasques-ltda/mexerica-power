@@ -8,8 +8,8 @@ import { clockLabel, useClockPresentation } from '../clock-format/preference'
 import { INBOX } from './contract'
 import { readQuickDate } from './quickDate'
 
-import type { Command } from './contract'
 import type { QuickDate } from './quickDate'
+import type { ItemCreate } from './useQuickTasks'
 
 function dueLabel(due: QuickDate['due'], today: string) {
   const timed = 'time' in due
@@ -42,8 +42,10 @@ export function QuickTask({
   now: Date
   today: string
   zone: string
+  /** Nothing can be saved now: no connection, an old list or a change waiting for a retry. */
   blocked: boolean
-  submit: (command: Command) => void
+  /** False when it was not saved and its text came back to the field. */
+  submit: (command: ItemCreate) => Promise<boolean>
 }) {
   const input = useRef<HTMLInputElement>(null)
   const [refused, setRefused] = useState<string>()
@@ -60,12 +62,16 @@ export function QuickTask({
         onSubmit={(event) => {
           event.preventDefault()
           const title = date?.title ?? text.trim()
+          const removed = date ? undefined : read?.match
 
           if (!title || blocked) return
-          submit({
+          void submit({
             kind: 'item.create',
             id: crypto.randomUUID(),
             fields: { title, listId: INBOX, priority: 'none', due: date?.due ?? null },
+          }).then((saved) => {
+            // The date taken off the text stays off when the text comes back.
+            if (!saved && removed) setRefused(removed)
           })
         }}
       >

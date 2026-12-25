@@ -254,8 +254,13 @@ swiftc -parse-as-library -default-isolation MainActor nuphos-ios/Mexerica/Mexeri
 # Folders of a Bot's files, and renaming and moving what is in them, both ways (MEP-1805).
 swiftc -parse-as-library -default-isolation MainActor nuphos-ios/Mexerica/MexericaNoRedirect.swift nuphos-ios/Mexerica/BotFiles/BotStorage.swift \
   nuphos-ios/Mexerica/BotFiles/BotStorageAPI.swift nuphos-ios/Mexerica/BotFiles/StoragePlaces.swift nuphos-ios/Mexerica/BotFiles/MyStorage.swift \
-  nuphos-ios/Mexerica/BotFiles/BotFolders.swift tests/BotFoldersTests.swift -o "$test_dir/bot-folders-tests"
+  nuphos-ios/Mexerica/BotFiles/BotFolders.swift nuphos-ios/Mexerica/Drive/DriveContract.swift tests/BotFoldersTests.swift -o "$test_dir/bot-folders-tests"
 "$test_dir/bot-folders-tests"
+# The personal and team Drive: its folders, documents and routes, both ways (MEP-1833).
+swiftc -parse-as-library -default-isolation MainActor nuphos-ios/Mexerica/MexericaNoRedirect.swift nuphos-ios/Mexerica/BotFiles/BotStorage.swift \
+  nuphos-ios/Mexerica/BotFiles/BotStorageAPI.swift nuphos-ios/Mexerica/BotFiles/StoragePlaces.swift nuphos-ios/Mexerica/BotFiles/MyStorage.swift \
+  nuphos-ios/Mexerica/BotFiles/BotFolders.swift nuphos-ios/Mexerica/Drive/DriveContract.swift tests/DriveTests.swift -o "$test_dir/drive-tests"
+"$test_dir/drive-tests"
 "$test_dir/my-storage-tests"
 # The iPhone's side of the device apps contract, both ways (MEP-194).
 swiftc -parse-as-library -default-isolation MainActor nuphos-ios/Mexerica/DeviceApps/MexericaDeviceAppsWire.swift \

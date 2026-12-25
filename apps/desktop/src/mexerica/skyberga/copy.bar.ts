@@ -51,6 +51,9 @@ export const BAR_PT_BR = {
   'Allow {more} more': 'Permitir mais {more}',
   'Or allow {more} more, for this session only.': 'Ou permita mais {more}, só nesta sessão.',
   'Got it': 'Entendi',
+  'Still to do: {list}': 'Falta: {list}',
+  'This screen is protected. Do this part yourself, then ask me for the rest.':
+    'Esta tela é protegida. Faça essa parte e depois me peça o resto.',
   'Nothing was done. Ask again.': 'Nada foi feito. Peça de novo.',
   'Keep the cap': 'Manter o teto',
   Form: 'Formulário',
@@ -116,6 +119,9 @@ export const BAR_LOCALES: Record<Exclude<Locale, 'en'>, Record<BarKey, string>> 
     'Allow {more} more': 'Permitir mais {more}',
     'Or allow {more} more, for this session only.': 'Ou permita mais {more}, só nesta sessão.',
     'Got it': 'Percebi',
+    'Still to do: {list}': 'Falta: {list}',
+    'This screen is protected. Do this part yourself, then ask me for the rest.':
+      'Este ecrã está protegido. Faça essa parte e depois peça-me o resto.',
     'Nothing was done. Ask again.': 'Nada foi feito. Peça de novo.',
     'Keep the cap': 'Manter o limite',
     Form: 'Formulário',
@@ -176,6 +182,9 @@ export const BAR_LOCALES: Record<Exclude<Locale, 'en'>, Record<BarKey, string>> 
     'Allow {more} more': 'Permitir {more} más',
     'Or allow {more} more, for this session only.': 'O permite {more} más, solo en esta sesión.',
     'Got it': 'Entendido',
+    'Still to do: {list}': 'Falta: {list}',
+    'This screen is protected. Do this part yourself, then ask me for the rest.':
+      'Esta pantalla está protegida. Haz tú esta parte y luego pídeme el resto.',
     'Nothing was done. Ask again.': 'No se hizo nada. Pídelo de nuevo.',
     'Keep the cap': 'Mantener el límite',
     Form: 'Formulario',
@@ -236,6 +245,9 @@ export const BAR_LOCALES: Record<Exclude<Locale, 'en'>, Record<BarKey, string>> 
     'Allow {more} more': 'Permitir {more} más',
     'Or allow {more} more, for this session only.': 'O permití {more} más, solo en esta sesión.',
     'Got it': 'Entendido',
+    'Still to do: {list}': 'Falta: {list}',
+    'This screen is protected. Do this part yourself, then ask me for the rest.':
+      'Esta pantalla está protegida. Hacé vos esta parte y después pedime el resto.',
     'Nothing was done. Ask again.': 'No se hizo nada. Pedilo de nuevo.',
     'Keep the cap': 'Mantener el límite',
     Form: 'Formulario',
@@ -297,6 +309,9 @@ export const BAR_LOCALES: Record<Exclude<Locale, 'en'>, Record<BarKey, string>> 
     'Or allow {more} more, for this session only.':
       'Ou autorisez {more} de plus, pour cette session seulement.',
     'Got it': 'Compris',
+    'Still to do: {list}': 'Reste à faire : {list}',
+    'This screen is protected. Do this part yourself, then ask me for the rest.':
+      'Cet écran est protégé. Faites cette partie vous-même, puis demandez-moi la suite.',
     'Nothing was done. Ask again.': 'Rien n’a été fait. Redemandez.',
     'Keep the cap': 'Garder le plafond',
     Form: 'Formulaire',
@@ -358,6 +373,9 @@ export const BAR_LOCALES: Record<Exclude<Locale, 'en'>, Record<BarKey, string>> 
     'Or allow {more} more, for this session only.':
       'Oppure consenti altri {more}, solo per questa sessione.',
     'Got it': 'Ho capito',
+    'Still to do: {list}': 'Da fare: {list}',
+    'This screen is protected. Do this part yourself, then ask me for the rest.':
+      'Questa schermata è protetta. Fai tu questa parte, poi chiedimi il resto.',
     'Nothing was done. Ask again.': 'Non è stato fatto nulla. Chiedi di nuovo.',
     'Keep the cap': 'Mantieni il limite',
     Form: 'Modulo',
@@ -420,6 +438,9 @@ export const BAR_LOCALES: Record<Exclude<Locale, 'en'>, Record<BarKey, string>> 
     'Or allow {more} more, for this session only.':
       'Oder erlaube {more} mehr, nur für diese Sitzung.',
     'Got it': 'Verstanden',
+    'Still to do: {list}': 'Noch offen: {list}',
+    'This screen is protected. Do this part yourself, then ask me for the rest.':
+      'Dieser Bildschirm ist geschützt. Erledige diesen Teil selbst und bitte mich dann um den Rest.',
     'Nothing was done. Ask again.': 'Es wurde nichts ausgeführt. Bitte erneut darum.',
     'Keep the cap': 'Limit beibehalten',
     Form: 'Formular',
@@ -480,6 +501,9 @@ export const BAR_LOCALES: Record<Exclude<Locale, 'en'>, Record<BarKey, string>> 
     'Or allow {more} more, for this session only.':
       'Albo zezwól na dodatkowe {more}, tylko w tej sesji.',
     'Got it': 'Rozumiem',
+    'Still to do: {list}': 'Do zrobienia: {list}',
+    'This screen is protected. Do this part yourself, then ask me for the rest.':
+      'Ten ekran jest chroniony. Zrób tę część samodzielnie, a potem poproś mnie o resztę.',
     'Nothing was done. Ask again.': 'Nic nie zostało zrobione. Poproś ponownie.',
     'Keep the cap': 'Zachowaj limit',
     Form: 'Formularz',
@@ -542,6 +566,9 @@ export const BAR_LOCALES: Record<Exclude<Locale, 'en'>, Record<BarKey, string>> 
     'Or allow {more} more, for this session only.':
       'Или разрешите ещё {more}, только для этой сессии.',
     'Got it': 'Понятно',
+    'Still to do: {list}': 'Осталось: {list}',
+    'This screen is protected. Do this part yourself, then ask me for the rest.':
+      'Этот экран защищён. Сделайте эту часть сами, а потом попросите меня продолжить.',
     'Nothing was done. Ask again.': 'Ничего не сделано. Попросите ещё раз.',
     'Keep the cap': 'Оставить лимит',
     Form: 'Форма',
@@ -603,6 +630,9 @@ export const BAR_LOCALES: Record<Exclude<Locale, 'en'>, Record<BarKey, string>> 
     'Allow {more} more': 'Дозволити ще {more}',
     'Or allow {more} more, for this session only.': 'Або дозвольте ще {more}, лише для цієї сесії.',
     'Got it': 'Зрозуміло',
+    'Still to do: {list}': 'Залишилося: {list}',
+    'This screen is protected. Do this part yourself, then ask me for the rest.':
+      'Цей екран захищено. Зробіть цю частину самостійно, а потім попросіть мене продовжити.',
     'Nothing was done. Ask again.': 'Нічого не зроблено. Попросіть ще раз.',
     'Keep the cap': 'Залишити ліміт',
     Form: 'Форма',
@@ -660,6 +690,9 @@ export const BAR_LOCALES: Record<Exclude<Locale, 'en'>, Record<BarKey, string>> 
     'Allow {more} more': '再允许 {more}',
     'Or allow {more} more, for this session only.': '也可以仅在本次会话中再允许 {more}。',
     'Got it': '知道了',
+    'Still to do: {list}': '还剩：{list}',
+    'This screen is protected. Do this part yourself, then ask me for the rest.':
+      '此屏幕受保护。请自己完成这一步，然后让我继续做剩下的。',
     'Nothing was done. Ask again.': '没有执行任何操作。请重新提出请求。',
     'Keep the cap': '保持上限',
     Form: '表单',
@@ -718,6 +751,9 @@ export const BAR_LOCALES: Record<Exclude<Locale, 'en'>, Record<BarKey, string>> 
     'Allow {more} more': '再允許 {more}',
     'Or allow {more} more, for this session only.': '也可以只在這次工作階段再允許 {more}。',
     'Got it': '知道了',
+    'Still to do: {list}': '還剩：{list}',
+    'This screen is protected. Do this part yourself, then ask me for the rest.':
+      '此畫面受到保護。請自行完成這一步，再請我處理剩下的部分。',
     'Nothing was done. Ask again.': '沒有執行任何操作。請重新提出要求。',
     'Keep the cap': '保持上限',
     Form: '表單',
@@ -779,6 +815,9 @@ export const BAR_LOCALES: Record<Exclude<Locale, 'en'>, Record<BarKey, string>> 
     'Or allow {more} more, for this session only.':
       'または、このセッションに限り、あと {more} 許可できます。',
     'Got it': 'わかりました',
+    'Still to do: {list}': '残り: {list}',
+    'This screen is protected. Do this part yourself, then ask me for the rest.':
+      'この画面は保護されています。この部分はご自身で行い、その後で残りを頼んでください。',
     'Nothing was done. Ask again.': '何も実行していません。もう一度頼んでください。',
     'Keep the cap': '上限を変えない',
     Form: 'フォーム',
@@ -839,6 +878,9 @@ export const BAR_LOCALES: Record<Exclude<Locale, 'en'>, Record<BarKey, string>> 
     'Allow {more} more': '{more} 더 허용',
     'Or allow {more} more, for this session only.': '또는 이 세션에서만 {more} 더 허용하세요.',
     'Got it': '확인',
+    'Still to do: {list}': '남은 일: {list}',
+    'This screen is protected. Do this part yourself, then ask me for the rest.':
+      '보호된 화면입니다. 이 부분은 직접 하신 다음 나머지를 요청해 주세요.',
     'Nothing was done. Ask again.': '아무것도 실행하지 않았어요. 다시 요청해 주세요.',
     'Keep the cap': '한도 유지',
     Form: '양식',
@@ -898,6 +940,9 @@ export const BAR_LOCALES: Record<Exclude<Locale, 'en'>, Record<BarKey, string>> 
     'Allow {more} more': 'อนุญาตเพิ่มอีก {more}',
     'Or allow {more} more, for this session only.': 'หรืออนุญาตเพิ่มอีก {more} เฉพาะเซสชันนี้',
     'Got it': 'เข้าใจแล้ว',
+    'Still to do: {list}': 'ยังเหลือ: {list}',
+    'This screen is protected. Do this part yourself, then ask me for the rest.':
+      'หน้าจอนี้ได้รับการปกป้อง โปรดทำส่วนนี้เอง แล้วค่อยขอให้ฉันทำส่วนที่เหลือ',
     'Nothing was done. Ask again.': 'ยังไม่ได้ทำอะไร โปรดขออีกครั้ง',
     'Keep the cap': 'คงเพดานไว้',
     Form: 'แบบฟอร์ม',
@@ -959,6 +1004,9 @@ export const BAR_LOCALES: Record<Exclude<Locale, 'en'>, Record<BarKey, string>> 
     'Or allow {more} more, for this session only.':
       'Atau izinkan {more} lagi, hanya untuk sesi ini.',
     'Got it': 'Mengerti',
+    'Still to do: {list}': 'Belum selesai: {list}',
+    'This screen is protected. Do this part yourself, then ask me for the rest.':
+      'Layar ini dilindungi. Kerjakan bagian ini sendiri, lalu minta saya melanjutkan sisanya.',
     'Nothing was done. Ask again.': 'Tidak ada yang dilakukan. Minta lagi.',
     'Keep the cap': 'Pertahankan batas',
     Form: 'Formulir',
@@ -1020,6 +1068,9 @@ export const BAR_LOCALES: Record<Exclude<Locale, 'en'>, Record<BarKey, string>> 
     'Or allow {more} more, for this session only.':
       'या सिर्फ़ इस सत्र के लिए {more} और की अनुमति दें।',
     'Got it': 'समझ गया',
+    'Still to do: {list}': 'बाकी है: {list}',
+    'This screen is protected. Do this part yourself, then ask me for the rest.':
+      'यह स्क्रीन सुरक्षित है। यह हिस्सा खुद करें, फिर बाकी काम मुझसे कहें।',
     'Nothing was done. Ask again.': 'कुछ नहीं किया गया। फिर से कहें।',
     'Keep the cap': 'सीमा बनाए रखें',
     Form: 'फ़ॉर्म',
@@ -1081,6 +1132,9 @@ export const BAR_LOCALES: Record<Exclude<Locale, 'en'>, Record<BarKey, string>> 
     'Or allow {more} more, for this session only.':
       'অথবা শুধু এই সেশনের জন্য আরও {more} অনুমতি দিন।',
     'Got it': 'বুঝেছি',
+    'Still to do: {list}': 'বাকি আছে: {list}',
+    'This screen is protected. Do this part yourself, then ask me for the rest.':
+      'এই স্ক্রিনটি সুরক্ষিত। এই অংশটি নিজে করুন, তারপর বাকিটা আমাকে বলুন।',
     'Nothing was done. Ask again.': 'কিছুই করা হয়নি। আবার বলুন।',
     'Keep the cap': 'সীমা একই রাখুন',
     Form: 'ফর্ম',
@@ -1142,6 +1196,9 @@ export const BAR_LOCALES: Record<Exclude<Locale, 'en'>, Record<BarKey, string>> 
     'Or allow {more} more, for this session only.':
       'یا صرف اس سیشن کے لیے مزید {more} کی اجازت دیں۔',
     'Got it': 'ٹھیک ہے',
+    'Still to do: {list}': 'باقی ہے: {list}',
+    'This screen is protected. Do this part yourself, then ask me for the rest.':
+      'یہ اسکرین محفوظ ہے۔ یہ حصہ خود کریں، پھر باقی کام مجھ سے کہیں۔',
     'Nothing was done. Ask again.': 'کچھ نہیں کیا گیا۔ دوبارہ کہیں۔',
     'Keep the cap': 'حد برقرار رکھیں',
     Form: 'فارم',
@@ -1203,6 +1260,9 @@ export const BAR_LOCALES: Record<Exclude<Locale, 'en'>, Record<BarKey, string>> 
     'Or allow {more} more, for this session only.':
       'Térã emoneĩ {more} hetave, ko ñemongetápe añoite.',
     'Got it': 'Aikũmby',
+    'Still to do: {list}': 'Opyta gueteri: {list}',
+    'This screen is protected. Do this part yourself, then ask me for the rest.':
+      'Ko pantalla oñeñangareko. Ejapo nde voi ko parte, upéi ejerure chéve hembýva.',
     'Nothing was done. Ask again.': 'Ndojejapói mba’eve. Ejerure jey.',
     'Keep the cap': 'Eheja límite péicha',
     Form: 'Kuatiarogue',

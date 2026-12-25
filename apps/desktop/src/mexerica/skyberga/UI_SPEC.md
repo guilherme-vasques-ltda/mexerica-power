@@ -189,6 +189,14 @@ Regras:
   consegui confirmar que parei no Chrome. Confira lá.” Se a confirmação chegar depois, volta a
   **Pausado**. A pausa se renova a cada 20 s: uma renovação que acha trabalho no Chrome, ou três
   seguidas sem resposta, também tira o **Pausado**. Continuar e Parar seguem disponíveis nos três casos.
+- **Trabalho em etapas:** a barra lê o registro das etapas, não o que o Bot disse. Na pausa, diz o que
+  falta enviar, salvar ou excluir (“Falta: Mensagem · Nota”). No fim, mostra cada um com a marca e o
+  texto do resultado da conversa: só diz enviado ou salvo quando o registro tem a prova; sem ela,
+  “Não confirmado”. Se parou em tela protegida, abre com “Preciso de você”. Com algo sem confirmação ou
+  tela protegida, a barra não encolhe até a pessoa tocar em “Entendi”, que só fecha o aviso; o que
+  falta confirmar vem primeiro. A próxima ação tira a lista, menos o
+  que ficou sem confirmação: isso volta até “Entendi”. Tudo some
+  em Parar. Nunca mostra o destino nem o texto.
 - Ao clicar em Retomar, o subtítulo vira **Retomando…** e a execução só é rearmada quando o
   ponteiro sai do HUD, ou depois de 600 ms parado. Esse intervalo impede que o próprio clique em
   Retomar seja lido como takeover. O teclado continua pausando na hora.

@@ -21,4 +21,8 @@
     <string name="mexerica_instruction_versions_load_failed">سرگزشت لوڈ نہیں ہو سکی</string>
     <string name="mexerica_instruction_versions_restore_failed">اس ورژن کو بحال نہیں کیا جا سکا</string>
     <string name="mexerica_instruction_versions_import">درآمد شدہ</string>
+    <string name="mexerica_instruction_versions_delete">ورژن حذف کریں</string>
+    <string name="mexerica_instruction_versions_delete_title">ورژن %1$d حذف کریں؟</string>
+    <string name="mexerica_instruction_versions_delete_failed">اس ورژن کو حذف نہیں کیا جا سکا</string>
+    <string name="mexerica_instruction_versions_delete_confirm">اس کا متن ہمیشہ کے لیے مٹا دیا جاتا ہے۔ موجودہ ہدایات ویسی ہی رہتی ہیں۔ اگر کسی اور ورژن میں یہی متن ہو تو اسے بھی حذف کریں۔</string>
 </resources>
