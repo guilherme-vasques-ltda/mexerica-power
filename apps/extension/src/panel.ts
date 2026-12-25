@@ -3,6 +3,7 @@ import { MexericaApiError, MexericaClient } from './api/mexerica-client'
 import { installMexericaAnnotator } from './content/annotator'
 import { probeFrameworkAtPoint } from './content/framework-probe'
 import { readCurrentPageInTab } from './content/read-page'
+import { compactCommand, compactConversation, renewalCard } from './mexerica/compact'
 import { composerKeyAction, readComposerSendKeyMode } from './mexerica/composer-send'
 import { compositeAnnotatedScreenshot } from './panel/annotate-canvas'
 import {
@@ -134,6 +135,11 @@ let conversationLoadGen = 0
 let modelLoadGen = 0
 let claimingXMention = false
 let errorBanner = ''
+/** What `/compact` said last in each conversation (MEP-1981). */
+const compactNotices = new Map<
+  string,
+  { text: string; running?: boolean; question?: HTMLElement }
+>()
 let storageListenerInstalled = false
 let tabSyncListenerInstalled = false
 let tabSyncTimer: ReturnType<typeof setTimeout> | null = null
@@ -1886,6 +1892,33 @@ async function consumePendingXMention(expectedId?: string): Promise<void> {
   }
 }
 
+/** `/compact` runs here and never reaches the chat (MEP-1981). */
+async function runCompact(command: 'alone' | 'mixed', input: HTMLTextAreaElement): Promise<void> {
+  const sessionId = activeSessionId
+  const show = (text: string, running = false) => {
+    compactNotices.set(sessionId, { text, running })
+    refreshChatArea()
+  }
+
+  if (!client || compactNotices.get(sessionId)?.running) return
+  if (command === 'mixed') return show(t('compactAlone'))
+  input.value = ''
+  if (!isExistingConversation && messages.length === 0) return show(t('compactNothing'))
+  show(t('compactRunning'), true)
+  const ask = (names: string[]) =>
+    new Promise<boolean>((resolve) => {
+      const question = renewalCard(names, (yes) => {
+        show(yes ? t('compactRunning') : '', true)
+        resolve(yes)
+      })
+
+      compactNotices.set(sessionId, { text: '', running: true, question })
+      refreshChatArea()
+    })
+
+  show(await compactConversation(client, sessionId, activeTeamId, ask))
+}
+
 async function handleSendOrStop(
   overrideText?: string,
   onAccepted?: () => Promise<void>,
@@ -1905,6 +1938,12 @@ async function handleSendOrStop(
   const userText = overrideText !== undefined ? overrideText.trim() : input.value.trim()
 
   if (!userText && !attachedPage && attachedFiles.length === 0) return
+  if (overrideText === undefined) {
+    const command = compactCommand(userText, attachedFiles.length + (attachedPage ? 1 : 0))
+
+    if (command) return runCompact(command, input)
+  }
+  if (!compactNotices.get(activeSessionId)?.running) compactNotices.delete(activeSessionId)
 
   const capturedPage = overrideText !== undefined ? null : attachedPage
   const capturedFiles = overrideText !== undefined ? [] : [...attachedFiles]
@@ -2415,7 +2454,8 @@ function refreshChatArea(): void {
     container: list,
     messages,
     streamingText: activeRun?.state.text ?? '',
-    statusNotice: activeRun?.statusNotice ?? '',
+    statusNotice: activeRun?.statusNotice || compactNotices.get(activeSessionId)?.text,
+    question: compactNotices.get(activeSessionId)?.question,
     tools: activeRun?.state.tools ?? [],
     approvals: allPendingApprovals(),
     handoffs: pendingHandoffs,

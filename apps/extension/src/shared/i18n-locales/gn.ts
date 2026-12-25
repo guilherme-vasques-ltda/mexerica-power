@@ -197,4 +197,23 @@ export const GN: Record<MessageKey, string> = {
   aboutLinkArtLicense: 'Arte licencia',
   aboutLinkDesktopDownload: 'App Mac, Windows ha Linux-pe guarã',
   aboutLinkIosBeta: 'iPhone ha iPad beta',
+  compactRunning: 'Oñemombyky hína ñemongeta…',
+  compactDone: 'Oñemombykýma ñemongeta. Ne marandu noñemoambuéi.',
+  compactRenewed:
+    "IA oñepyrũ tembiapo pyahu umi marandu ipyahuvévape. Umi mba'e itujavéva osẽ imandu'agui.",
+  compactNothing: "Ndaipóri gueteri mba'e oñemombyky haguã.",
+  compactBusy: "IA omba'apo hína térã nera'arõ. Eha'ã jey opa vove.",
+  compactOffline: "IA noñembojoajúi. Eha'ã jey ojevy vove.",
+  compactUnconfirmed: 'IA nomoañetéi oñemombyky hague.',
+  compactFailed: "Ndaikatúi oñemombyky ñemongeta. Eha'ã jey.",
+  compactNoAi: 'Mavave IA nombohováii ko ñemongetápe.',
+  compactNotOwner: 'Ijára añoite ikatu omombyky ko ñemongeta.',
+  compactOldServer: 'Embohekopyahu mohendahavusu emombyky haguã ñemongeta.',
+  compactAlone: "Emondo /compact ha'eño, jehai ha marandurenda'ỹre.",
+  compactConnection: 'Ehecháke ne joaju ha eñeha’ã jey.',
+  compactConfirmTitle: '¿Oñepyrũ IA rembiapo pyahu?',
+  compactConfirmBody:
+    "Mexerica ndojuhúi mba'éichapa omombykýta ko IA. Tembiapo pyahu omoñepyrũ jey icontexto umi marandu ipyahuvéva ndive añoite. Ne marandukuéra opyta chat-pe, ha katu IA operde umi mba'e itujavéva, ha péva ndaikatúi ojedesatina.",
+  compactConfirm: 'Oñepyrũ tembiapo pyahu',
+  compactUnchanged: "Mba'eve noñemoambuéi. Noñemombykýi ñemongeta.",
 }

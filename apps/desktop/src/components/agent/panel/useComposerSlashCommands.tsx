@@ -2,6 +2,7 @@ import { useContext, useEffect, useRef, useState } from 'react'
 
 import { useMcpSlashPrompts } from '../../../mexerica/mcp-extras/useMcpSlashPrompts'
 import { useAutoCompactionSlash } from '../../../mexerica/auto-compaction/useAutoCompactionSlash'
+import { compactConversation } from '../../../mexerica/compact/compact'
 import { withPackageCommands } from '../../../mexerica/bot-packages/contract'
 import { usePackageCommands } from '../../../mexerica/bot-packages/use-bot-packages'
 import { t } from '../../../i18n'
@@ -24,6 +25,7 @@ import {
   slashCommandsIn,
 } from './slashUsage'
 
+import type { CompactScope } from '../../../mexerica/compact/compact'
 import type { ComposerSend } from './composerMentionChips'
 import type { SlashCommand, SlashOption, SlashToken } from './composerSlashCommands'
 import type { AgentCommand } from '../../../lib/runtimeExecution'
@@ -54,6 +56,7 @@ export function useComposerSlashCommands(
     sessionId?: string
     mcpServerIds?: readonly string[]
     readOnly?: boolean
+    compact?: CompactScope
   } = {},
 ) {
   const { commands: listedCommands, runtimeId } = agent
@@ -70,9 +73,12 @@ export function useComposerSlashCommands(
   const autoCompaction = useAutoCompactionSlash(agent, editorRef)
   const packageCommands = usePackageCommands(agent.teamId, agent.sessionId)
   const available = withPackageCommands(listedCommands ?? remembered, packageCommands)
-  const agentCommands = autoCompaction.command
-    ? available.filter(({ name }) => name.toLowerCase() !== autoCompaction.command?.id)
-    : available
+  // Mexerica (MEP-1981): the app runs /compact itself, so the agent's own is not listed as text.
+  const agentCommands = available.filter(({ name }) => {
+    const id = name.toLowerCase()
+
+    return id !== autoCompaction.command?.id && !(agent.compact && id === 'compact')
+  })
   const [token, setToken] = useState<SlashToken | null>(null)
   // The text node and caret offset the token was read from, for the replacement.
   const where = useRef<{ node: Text; end: number } | null>(null)
@@ -87,6 +93,16 @@ export function useComposerSlashCommands(
   } | null>(null)
   const commands: SlashCommand[] = [
     ...panelCommands,
+    ...(agent.compact && !agent.readOnly
+      ? [
+          {
+            id: 'compact',
+            title: t('Compact conversation'),
+            description: t("Frees the AI's memory without changing your messages"),
+            run: () => void compactConversation(agent.compact ?? {}),
+          },
+        ]
+      : []),
     ...(autoCompaction.command ? [autoCompaction.command] : []),
     ...(openModel
       ? [{ id: 'model', title: t('Model'), description: t('Change the model'), run: openModel }]
