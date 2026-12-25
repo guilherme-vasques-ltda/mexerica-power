@@ -18,7 +18,7 @@ Excluir um Bot arquivado (`mexerica/archived-chats/DeleteBotDialog.tsx`) abre um
 
 ## 5.34 Seções da lista de Bots no Desktop
 
-Capitães do Capy, cada grupo e Meus Bots usam o mesmo título (`mexerica/home/SidebarGroupTitle.tsx`): seta, nome e contagem, recolhível e lembrado. Sem grupo, Capitães do Capy e Meus Bots já são duas seções. Cada seção é arrastada pela linha do título (`ArrangedSections.tsx`), com a linha em `action.primary` no destino, e o menu "…" tem Mover para cima e Mover para baixo. A ordem dos grupos fica no servidor; a posição de Capitães do Capy e Meus Bots fica no aparelho, por pessoa e time. Em Capitães do Capy, "Gerenciar" só aparece com o mouse na linha do título ou com o foco do teclado, sem mover o título (`opacity`, nunca `display`).
+Capitães do Capy, cada grupo e Meus Bots usam o mesmo título (`mexerica/home/SidebarGroupTitle.tsx`): seta, nome e contagem, recolhível. O app lembra o estado dos grupos e de Capitães do Capy; Meus Bots volta aberto. Sem grupo, Capitães do Capy e Meus Bots já são duas seções. Cada seção é arrastada pela linha do título (`ArrangedSections.tsx`), com a linha em `action.primary` no destino, e o menu "…" tem Mover para cima e Mover para baixo. A ordem dos grupos fica no servidor; a posição de Capitães do Capy e Meus Bots fica no aparelho, por pessoa e time. Em Capitães do Capy, "Gerenciar" só aparece com o mouse na linha do título ou com o foco do teclado, sem mover o título (`opacity`, nunca `display`).
 
 ## 5.33 Novidades na lateral do Desktop
 
