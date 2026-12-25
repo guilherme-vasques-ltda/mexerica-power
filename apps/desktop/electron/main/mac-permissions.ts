@@ -55,6 +55,16 @@ export async function askMacPermission(permission: MacPermission, binary?: strin
   await shell.openExternal(PANES[permission])
 }
 
+const SOUND_PANES = {
+  microphone: 'x-apple.systempreferences:com.apple.preference.security?Privacy_Microphone',
+  input: 'x-apple.systempreferences:com.apple.preference.sound?input',
+}
+
+/** Opens the microphone permission list, or the choice of input device. It asks macOS nothing. */
+export async function openMacSoundPane(pane: keyof typeof SOUND_PANES): Promise<void> {
+  if (process.platform === 'darwin') await shell.openExternal(SOUND_PANES[pane])
+}
+
 /**
  * Selects this Nuphos.app in Finder, so it can be dragged into a System Settings list that
  * does not show it, after an update or when an old entry points somewhere else.

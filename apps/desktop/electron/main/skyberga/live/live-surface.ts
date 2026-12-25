@@ -1,6 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import type { LivePauseReason } from '../../../../../../packages/skyberga/src/v1.4.ts'
-import type { CaptureAdmission } from '../../mexerica/skyberga/safety-gate.ts'
+import { isOwnApp } from '../../../mexerica/own-desktop.ts'
+import type { CaptureAdmission, Surface } from '../../mexerica/skyberga/safety-gate.ts'
 
 /**
  * Why Live has to pause for the window in front, or null when it may go on. Live follows the
@@ -16,6 +17,18 @@ export function surfacePause(
   if (access.kind === 'busy_human') return 'user_interrupted'
 
   return access.kind === 'policy_denied' && focused() ? 'protected_app' : null
+}
+
+/**
+ * The window in front, or null when it is Mexerica's own. The person turns Live on from there, so
+ * it counts as no window to see: Live keeps listening, and the gate still refuses its picture.
+ */
+export function besideOwnApp<T extends Pick<Surface, 'appPid' | 'bundleId' | 'appName'>>(
+  front: T | null,
+): T | null {
+  return front && isOwnApp({ pid: front.appPid, bundleId: front.bundleId, name: front.appName })
+    ? null
+    : front
 }
 
 /**

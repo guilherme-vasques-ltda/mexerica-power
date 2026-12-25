@@ -2,6 +2,8 @@
 // error has its own words, and none of them moves to another provider or another credential.
 import { isLiveErrorFor } from '../../../../../packages/skyberga/src/v1.4.ts'
 
+import { AUDIO_FAILED, MIC_PERMISSION, MIC_UNAVAILABLE } from './live-audio-copy.ts'
+
 import type {
   LiveConfig,
   LiveCredentialSource,
@@ -10,6 +12,9 @@ import type {
   LiveProvider,
 } from '../../../../../packages/skyberga/src/v1.4.ts'
 import type { SkyKey } from './copy.ts'
+import type { LiveAction, PauseCopy } from './live-audio-copy.ts'
+
+export type { LiveAction } from './live-audio-copy.ts'
 
 export const LIVE_PROVIDER_COPY: Record<LiveProvider, { name: SkyKey; text: SkyKey }> = {
   gemini_live: {
@@ -51,29 +56,7 @@ export const LIVE_CREDENTIAL_COPY: Record<
   },
 }
 
-/** What a button inside a Live notice asks for. The panel reports it; nothing happens alone. */
-export type LiveAction =
-  'continue' | 'unmute' | 'raiseCap' | 'openSettings' | 'openScreenSettings' | 'end'
-
 const CONTINUE: LiveAction[] = ['continue', 'end']
-
-type PauseCopy = { title: SkyKey; line: SkyKey; actions: LiveAction[] }
-
-const MIC_PERMISSION = {
-  title: 'Live paused: microphone permission',
-  line: 'Check microphone access for Mexerica in System Settings › Privacy & Security.',
-  actions: CONTINUE,
-} satisfies PauseCopy
-const MIC_UNAVAILABLE = {
-  title: 'Live paused: microphone not available',
-  line: 'Check the input device in System Settings › Sound, then try again.',
-  actions: CONTINUE,
-} satisfies PauseCopy
-const AUDIO_FAILED = {
-  title: 'Live paused: audio failed on this Mac',
-  line: 'Try again. If audio still fails, quit and reopen Mexerica.',
-  actions: CONTINUE,
-} satisfies PauseCopy
 
 export const LIVE_PAUSE_COPY: Record<LivePauseReason, PauseCopy> = {
   protected_app: {
