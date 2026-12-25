@@ -9,6 +9,7 @@ import ai.nuphos.android.session.ConversationLink
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.navigation.NavController
 
@@ -21,8 +22,9 @@ import androidx.navigation.NavController
 fun rememberLinkHandler(nav: NavController): (String) -> Unit {
     val uriHandler = LocalUriHandler.current
     val context = LocalContext.current
+    val resources = LocalResources.current
     val app = context.applicationContext as NuphosApplication
-    return remember(nav, uriHandler, context) {
+    return remember(nav, uriHandler, context, resources) {
         { url ->
             val plan = PlanLink.target(url)
             val conversation = ConversationLink.parse(url)
@@ -34,7 +36,7 @@ fun rememberLinkHandler(nav: NavController): (String) -> Unit {
                 uriHandler.openUri(url)
             } catch (_: IllegalArgumentException) {
                 // AndroidUriHandler wraps the ActivityNotFoundException of a link no installed app handles.
-                android.widget.Toast.makeText(context, context.getString(R.string.mexerica_about_open_failed), android.widget.Toast.LENGTH_SHORT).show()
+                android.widget.Toast.makeText(context, resources.getString(R.string.mexerica_about_open_failed), android.widget.Toast.LENGTH_SHORT).show()
             }
         }
     }

@@ -247,8 +247,8 @@ private fun DriveFolder(
         is DriveRow.File -> listOfNotNull(
             Formatter.formatShortFileSize(context, row.file.size),
             drivePath(context, row.file.folder).takeIf { inTrash },
-            row.file.purgeAfter?.takeIf { inTrash }?.let { context.getString(R.string.mexerica_files_purge_on, shortDate(it)) },
-            context.getString(R.string.mexerica_files_not_available).takeIf { !row.file.ready },
+            row.file.purgeAfter?.takeIf { inTrash }?.let { resources.getString(R.string.mexerica_files_purge_on, shortDate(it)) },
+            resources.getString(R.string.mexerica_files_not_available).takeIf { !row.file.ready },
             row.file.updatedAt?.takeIf { !inTrash }?.let(::shortDate),
         ).joinToString(" · ")
     }
