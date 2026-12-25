@@ -113,3 +113,23 @@ test('a malformed answer or bot id is refused', async () => {
   assert.throws(() => parseBotPacks({}))
   await assert.rejects(readBotPacks(server(() => PACKS).request, '../x'))
 })
+
+test('each tab replaces only the kinds it edits and gets the full list back', async () => {
+  const full = {
+    ...PACKS,
+    otherPacks: [
+      { id: 'skill:notes', kind: 'skill', name: 'notes', description: 'Writes', state: 'off' },
+      { id: 'skill:brief', kind: 'skill', name: 'brief', description: 'Reads', state: 'always' },
+    ],
+  }
+  const s = server(() => full)
+  const list = parseBotPacks(full)
+
+  assert.deepEqual(await saveBotPacks(s.request, 'bot', list, 'skills'), list)
+  assert.deepEqual(s.calls[0]?.body, { states: { 'skill:notes': 'off' }, kinds: ['skill'] })
+  await saveBotPacks(s.request, 'bot', list, 'connections')
+  assert.deepEqual(s.calls[1]?.body, {
+    states: { 'mcp:deploy': 'catalog' },
+    kinds: ['mcp', 'plugin', 'connector'],
+  })
+})

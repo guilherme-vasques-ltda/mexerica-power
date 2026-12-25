@@ -8,6 +8,7 @@ export type PackState = 'always' | 'catalog' | 'off'
 
 const OTHER_KINDS = ['plugin', 'connector', 'skill'] as const
 
+export type PacksView = 'all' | 'connections' | 'skills'
 export type PackKind = 'mcp' | (typeof OTHER_KINDS)[number]
 
 export type BotPack = {
@@ -73,7 +74,7 @@ const packsPath = (botId: string) => {
 }
 
 export async function readBotPacksOffer(request: WhatsappRequest) {
-  return parsePacksOffer(await request('GET', `${PATH}/capabilities`).catch(() => null))
+  return parsePacksOffer(await nullOn404(request('GET', `${PATH}/capabilities`)))
 }
 
 /** Null when the server answers 404: an older server, the area off, or a bot no longer the caller's. */
@@ -82,22 +83,32 @@ export async function readBotPacks(request: WhatsappRequest, botId: string) {
 }
 
 /**
- * The server takes the whole choice at once; `always` is sent as nothing. Only a server that listed
- * the other kinds is told they are in this choice.
+ * Only replace the kinds this view edits. The server keeps choices from other tabs.
+ * The cache and the response still hold the whole list.
  */
 export async function saveBotPacks(
   request: WhatsappRequest,
   botId: string,
   { packs, allKinds }: BotPackList,
+  view: PacksView = 'all',
 ) {
+  const kinds: PackKind[] = !allKinds
+    ? ['mcp']
+    : view === 'skills'
+      ? ['skill']
+      : view === 'connections'
+        ? ['mcp', 'plugin', 'connector']
+        : ['mcp', ...OTHER_KINDS]
   const states = Object.fromEntries(
-    packs.filter((pack) => pack.state !== 'always').map((pack) => [pack.id, pack.state]),
+    packs
+      .filter((pack) => kinds.includes(pack.kind) && pack.state !== 'always')
+      .map((pack) => [pack.id, pack.state]),
   )
 
   return parseBotPacks(
     await request('PUT', packsPath(botId), {
       states,
-      ...(allKinds ? { kinds: ['mcp', ...OTHER_KINDS] } : {}),
+      ...(allKinds ? { kinds } : {}),
     }),
   )
 }
