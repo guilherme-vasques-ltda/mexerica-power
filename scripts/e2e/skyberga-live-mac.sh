@@ -69,4 +69,4 @@ curl -fsS --cacert "$LIVE_STUB_CA" -X POST "https://$name/v1beta/auth_tokens" > 
 
 step scenario
 cd "$repo"
-node --experimental-strip-types scripts/e2e/run-skyberga-live.ts "$app"
+node --experimental-strip-types scripts/e2e/run-skyberga-panel.ts "$app"
