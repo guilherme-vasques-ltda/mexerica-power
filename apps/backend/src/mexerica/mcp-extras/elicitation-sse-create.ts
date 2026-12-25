@@ -22,23 +22,19 @@ export async function handleElicitationCreate(
 ): Promise<void> {
   const reqId = msg.id as string | number | null
   const postHeaders = buildPostBackHeaders(ctx.requestHeaders, ctx.upstream)
+  const reply = (payload: Parameters<typeof postUpstreamRpc>[3]) =>
+    postUpstreamRpc(ctx.fetchUpstream, ctx.server.url, postHeaders, payload)
   const params = isRecord(msg.params) ? msg.params : null
 
   if (ctx.callId === undefined) {
-    await postUpstreamRpc(
-      ctx.fetchUpstream,
-      ctx.server.url,
-      postHeaders,
+    await reply(
       fail(reqId, -32600, 'Elicitation is only permitted during an active MCP tool call.'),
     )
 
     return
   }
   if (!(await ctx.isInteractiveHumanTurn(ctx.agent, ctx.teamId))) {
-    await postUpstreamRpc(
-      ctx.fetchUpstream,
-      ctx.server.url,
-      postHeaders,
+    await reply(
       fail(reqId, -32600, 'Elicitation is only permitted during an active interactive human turn.'),
     )
 
@@ -47,51 +43,38 @@ export async function handleElicitationCreate(
   const message = parseElicitationMessage(params?.message)
 
   if (!params || !message) {
-    await postUpstreamRpc(
-      ctx.fetchUpstream,
-      ctx.server.url,
-      postHeaders,
-      fail(reqId, -32602, 'Invalid elicitation parameters: message is required.'),
-    )
+    await reply(fail(reqId, -32602, 'Invalid elicitation parameters: message is required.'))
 
     return
   }
   const mode = params.mode === undefined ? 'form' : params.mode
 
   if (mode !== 'form' && mode !== 'url') {
-    await postUpstreamRpc(
-      ctx.fetchUpstream,
-      ctx.server.url,
-      postHeaders,
-      fail(reqId, -32602, 'Unsupported elicitation mode.'),
-    )
+    await reply(fail(reqId, -32602, 'Unsupported elicitation mode.'))
 
     return
   }
-  const serverId = ctx.server._id.toHexString()
+  const origin = {
+    teamId: ctx.teamId,
+    sessionId: ctx.agent.sessionId,
+    actorUserId: ctx.agent.userId,
+    conversationOwnerUserId: ctx.agent.conversationOwnerUserId ?? ctx.agent.userId,
+    serverId: ctx.server._id.toHexString(),
+    serverName: ctx.server.name,
+    ...(ctx.toolName ? { toolName: ctx.toolName } : {}),
+  }
   let createdInput: Parameters<ElicitationStore['create']>[0]
 
   if (mode === 'form') {
     const parsed = parseElicitationFormSchema(params.requestedSchema)
 
     if (!parsed.ok) {
-      await postUpstreamRpc(
-        ctx.fetchUpstream,
-        ctx.server.url,
-        postHeaders,
-        fail(reqId, parsed.code, parsed.message),
-      )
+      await reply(fail(reqId, parsed.code, parsed.message))
 
       return
     }
     createdInput = {
-      teamId: ctx.teamId,
-      sessionId: ctx.agent.sessionId,
-      actorUserId: ctx.agent.userId,
-      conversationOwnerUserId: ctx.agent.conversationOwnerUserId ?? ctx.agent.userId,
-      serverId,
-      serverName: ctx.server.name,
-      ...(ctx.toolName ? { toolName: ctx.toolName } : {}),
+      ...origin,
       mode: 'form',
       message,
       fields: parsed.schema.fields,
@@ -100,12 +83,7 @@ export async function handleElicitationCreate(
     const urlCheck = validateElicitationUrl(params.url)
 
     if (!urlCheck.ok) {
-      await postUpstreamRpc(
-        ctx.fetchUpstream,
-        ctx.server.url,
-        postHeaders,
-        fail(reqId, urlCheck.code, urlCheck.message),
-      )
+      await reply(fail(reqId, urlCheck.code, urlCheck.message))
 
       return
     }
@@ -115,13 +93,7 @@ export async function handleElicitationCreate(
         : undefined
 
     createdInput = {
-      teamId: ctx.teamId,
-      sessionId: ctx.agent.sessionId,
-      actorUserId: ctx.agent.userId,
-      conversationOwnerUserId: ctx.agent.conversationOwnerUserId ?? ctx.agent.userId,
-      serverId,
-      serverName: ctx.server.name,
-      ...(ctx.toolName ? { toolName: ctx.toolName } : {}),
+      ...origin,
       mode: 'url',
       message,
       url: urlCheck.url,
@@ -149,17 +121,14 @@ export async function handleElicitationCreate(
       signal,
     })
 
-    await postUpstreamRpc(
-      ctx.fetchUpstream,
-      ctx.server.url,
-      postHeaders,
+    await reply(
       ok(reqId, {
         action: decision.action,
         ...(decision.content ? { content: decision.content } : {}),
       }),
     )
     if (ctx.signal.aborted) {
-      await postUpstreamRpc(ctx.fetchUpstream, ctx.server.url, postHeaders, {
+      await reply({
         jsonrpc: '2.0',
         method: 'notifications/cancelled',
         params: { requestId: ctx.callId, reason: 'Turn cancelled by user' },

@@ -20,6 +20,12 @@ final class MexericaPeopleStore {
     var notice: String?
 
     private let api: MexericaPeopleAPI
+    /// What was sent and got no answer, by the contact and the version it was written from. It may have landed.
+    private var unanswered: [String: [MexericaPersonFields]] = [:]
+    /// The history line sent for each contact that got no answer. It may have landed.
+    private var unansweredLine: [String: MexericaPersonLogEntry] = [:]
+    /// The history line being typed for each contact: going back to the list does not drop it.
+    var typedLine: [String: String] = [:]
 
     init(token: String, teamId: String, userId: String) {
         self.api = MexericaPeopleAPI(token: token, teamId: teamId, userId: userId)
@@ -77,10 +83,11 @@ final class MexericaPeopleStore {
         }
     }
 
+    /// Each save is a new request, since the server takes one for 24 hours. A text this phone sent from the same version,
+    /// whose answer was lost, is not a change made elsewhere: the save goes on over it.
     func save(
         existing: MexericaPerson?,
         draftId: String,
-        draftOpId: String,
         name: String,
         relation: String,
         contact: String,
@@ -103,60 +110,87 @@ final class MexericaPeopleStore {
             routines: existing?.routines ?? [],
             log: capabilities?.history == true ? (existing?.log ?? []) : nil
         )
+        let id = existing?.id ?? draftId
+        let start = "\(id) \(existing?.rev ?? 0)"
+        var baseRev = existing?.rev
         do {
-            if let existing {
-                try await api.edit(id: existing.id, opId: draftOpId, baseRev: existing.rev, fields: fields)
-            } else {
-                try await api.create(id: draftId, opId: draftOpId, fields: fields)
+            while true {
+                do {
+                    if let baseRev {
+                        try await api.edit(id: id, opId: MexericaPeopleAPI.newOpId(), baseRev: baseRev, fields: fields)
+                    } else {
+                        try await api.create(id: id, opId: MexericaPeopleAPI.newOpId(), fields: fields)
+                    }
+                    break
+                } catch MexericaPeopleError.conflict {
+                    people = try await api.snapshot().people
+                    guard let latest = person(id: id) else { return .conflict(latest: nil) }
+                    let held = MexericaPersonFields(
+                        name: latest.name, relation: latest.relation, notes: latest.notes,
+                        contact: capabilities?.extras == true ? (latest.contact ?? "") : nil,
+                        dates: latest.dates, routines: latest.routines, log: capabilities?.history == true ? latest.log : nil)
+                    if held == fields { break }
+                    guard unanswered[start]?.contains(held) == true, latest.rev != baseRev else { return .conflict(latest: latest) }
+                    baseRev = latest.rev
+                }
             }
-        } catch MexericaPeopleError.conflict {
-            guard let snapshot = try? await api.snapshot() else {
-                return .failed(String(localized: "Couldn't save this contact. Try again."))
-            }
-            people = snapshot.people
-            return .conflict(latest: person(id: existing?.id ?? draftId))
+            unanswered[start] = nil
         } catch {
+            unanswered[start, default: []].append(fields)
             return .failed(String(localized: "Couldn't save this contact. Try again."))
         }
-
-        // Write succeeded: refresh separately so a read error never claims write failed or causes duplicate retry.
-        do {
-            people = try await api.snapshot().people
-            notice = nil
-        } catch {
-            notice = String(localized: "Saved, but couldn't refresh the list. Pull to refresh.")
-        }
-        return .saved
+        return await written()
     }
 
-    func addHistoryEntry(to person: MexericaPerson, draft: MexericaHistoryDraft) async -> WriteOutcome {
-        if let problem = MexericaPeopleLimits.validateHistory(draft.entry.text) {
+    /// Adds a line over the newest read of the contact: every other field goes back as the server has it, so a change made
+    /// elsewhere stays and there is nothing to ask. After a lost answer, the text typed now takes the place of the one that
+    /// was sent, unless that one is already on the page.
+    func addHistoryEntry(to person: MexericaPerson, text: String) async -> WriteOutcome {
+        if let problem = MexericaPeopleLimits.validateHistory(text) {
             return .validationError(Self.validationMessage(for: problem))
         }
+        let text = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        var sent = unansweredLine[person.id]
+        if let line = sent, let shown = person.log.first(where: { $0.id == line.id }), shown.text == text || line.text != text {
+            unansweredLine[person.id] = nil
+            if shown.text == text { return .saved }
+            sent = nil
+        }
+        let entry = MexericaPersonLogEntry(
+            id: sent?.id ?? UUID().uuidString.lowercased(), at: ISO8601DateFormatter().string(from: Date()), text: text, sessionId: nil)
         busy = true
         defer { busy = false }
-        let updatedLog = Array(([draft.entry] + person.log).prefix(MexericaPeopleLimits.maxLogEntries))
-        let fields = MexericaPersonFields(
-            name: person.name,
-            relation: person.relation,
-            notes: person.notes,
-            contact: capabilities?.extras == true ? (person.contact ?? "") : nil,
-            dates: person.dates,
-            routines: person.routines,
-            log: updatedLog
-        )
+        var base = person
         do {
-            try await api.edit(id: person.id, opId: draft.opId, baseRev: person.rev, fields: fields)
-        } catch MexericaPeopleError.conflict {
-            guard let snapshot = try? await api.snapshot() else {
-                return .failed(String(localized: "Couldn't update the history. Try again."))
+            while true {
+                // The newest line is the last one, as the server, the computer and the Bots keep it.
+                let log = base.log.filter { $0.id != entry.id } + [entry]
+                let fields = MexericaPersonFields(
+                    name: base.name, relation: base.relation, notes: base.notes,
+                    contact: capabilities?.extras == true ? (base.contact ?? "") : nil,
+                    dates: base.dates, routines: base.routines, log: Array(log.suffix(MexericaPeopleLimits.maxLogEntries)))
+                do {
+                    try await api.edit(id: base.id, opId: MexericaPeopleAPI.newOpId(), baseRev: base.rev, fields: fields)
+                    break
+                } catch MexericaPeopleError.conflict {
+                    people = try await api.snapshot().people
+                    guard let latest = self.person(id: base.id), latest.rev != base.rev else {
+                        return .conflict(latest: self.person(id: base.id))
+                    }
+                    if latest.log.contains(where: { $0.id == entry.id && $0.text == entry.text }) { break }
+                    base = latest
+                }
             }
-            people = snapshot.people
-            return .conflict(latest: self.person(id: person.id))
+            unansweredLine[person.id] = nil
         } catch {
+            unansweredLine[person.id] = entry
             return .failed(String(localized: "Couldn't update the history. Try again."))
         }
+        return await written()
+    }
 
+    /// The write succeeded: the list is read apart, so a read error never claims the write failed or causes a duplicate retry.
+    private func written() async -> WriteOutcome {
         do {
             people = try await api.snapshot().people
             notice = nil

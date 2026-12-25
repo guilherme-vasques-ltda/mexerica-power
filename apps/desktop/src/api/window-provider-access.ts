@@ -1,4 +1,3 @@
-import type { BindingShare } from '../lib/bindingShare.ts'
 import type {
   BetterStackCollector,
   BetterStackDashboard,
@@ -8,9 +7,10 @@ import type {
   BetterStackMonitor,
   BetterStackSource,
   UptimeKumaInstance,
-} from '../types/infra-integrations.ts'
-import type { BindingAccess } from '../types/k8s-core.ts'
-import type { AwsAccount, GcpProject } from '../types/provider-accounts.ts'
+} from '../../shared/types/infra-integrations.ts'
+import type { BindingAccess } from '../../shared/types/k8s-core.ts'
+import type { AwsAccount, GcpProject } from '../../shared/types/provider-accounts.ts'
+import type { BindingShare } from '../lib/bindingShare.ts'
 
 export type WindowProviderAccessApi = {
   atlasBindAwsAccount(teamId: string, roleArn: string): Promise<AwsAccount>

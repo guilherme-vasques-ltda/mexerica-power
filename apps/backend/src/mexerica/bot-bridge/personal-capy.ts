@@ -12,6 +12,7 @@ import { personalCapyAccount } from './agents'
 import {
   thread,
   captain,
+  captainFace,
   crewThread,
   child,
   message,
@@ -118,6 +119,7 @@ async function capyRead(
     description: display(raw.description ?? '', 140),
     status: raw.status,
     projectId: raw.projectId === null ? null : opaque(raw.projectId),
+    ...captainFace(raw.avatar),
   })
   const live = (raw: z.infer<typeof thread>) => !raw.archived && raw.status !== 'archived'
 

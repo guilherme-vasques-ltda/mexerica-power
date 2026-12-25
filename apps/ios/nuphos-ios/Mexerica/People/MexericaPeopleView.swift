@@ -165,7 +165,7 @@ struct MexericaPeopleView: View {
                     .font(.body.weight(.semibold))
                     .foregroundStyle(Theme.heading)
                     .lineLimit(1)
-                let subtitle = [person.relation, person.log.first?.text ?? person.contact ?? ""]
+                let subtitle = [person.relation, person.log.last?.text ?? person.contact ?? ""]
                     .filter { !$0.isEmpty }
                     .joined(separator: " · ")
                 if !subtitle.isEmpty {
@@ -193,12 +193,12 @@ private struct MexericaPersonDetailView: View {
 
     @Environment(\.dismiss) private var dismiss
     @State private var editing: MexericaPerson?
-    @State private var historyDraft = ""
-    @State private var pendingHistory: MexericaHistoryDraft?
     @State private var detailError: String?
     @State private var confirmDelete = false
 
     private var person: MexericaPerson? { store.person(id: personId) }
+
+    private var historyDraft: String { store.typedLine[personId, default: ""] }
 
     private var historyProblem: MexericaPeopleLimits.Problem? {
         MexericaPeopleLimits.validateHistory(historyDraft)
@@ -251,7 +251,7 @@ private struct MexericaPersonDetailView: View {
 
                             if store.capabilities?.history == true {
                                 HStack(spacing: 8) {
-                                    TextField("Add to history…", text: $historyDraft)
+                                    TextField("Add to history…", text: Binding(get: { historyDraft }, set: { store.typedLine[personId] = $0 }))
                                         .disabled(store.busy)
                                         .textFieldStyle(.plain)
                                         .padding(.horizontal, 12)
@@ -259,23 +259,18 @@ private struct MexericaPersonDetailView: View {
                                         .background(Theme.sunken, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
                                     Button("Add") {
                                         let text = historyDraft.trimmingCharacters(in: .whitespacesAndNewlines)
-                                        let draft = pendingHistory.flatMap { $0.entry.text == text ? $0 : nil }
-                                            ?? MexericaHistoryDraft(text: text)
-                                        pendingHistory = draft
                                         detailError = nil
                                         Task {
-                                            let outcome = await store.addHistoryEntry(to: person, draft: draft)
+                                            let outcome = await store.addHistoryEntry(to: person, text: text)
                                             switch outcome {
                                             case .saved:
                                                 if historyDraft.trimmingCharacters(in: .whitespacesAndNewlines) == text {
-                                                    historyDraft = ""
+                                                    store.typedLine[personId] = nil
                                                 }
-                                                pendingHistory = nil
                                                 detailError = nil
                                             case .validationError(let msg), .failed(let msg):
                                                 detailError = msg
                                             case .conflict:
-                                                pendingHistory = nil
                                                 detailError = String(localized: "This contact changed elsewhere. Your draft is preserved — tap Add again.")
                                             }
                                         }
@@ -296,7 +291,7 @@ private struct MexericaPersonDetailView: View {
                                     .font(.footnote)
                                     .foregroundStyle(Theme.muted)
                             } else {
-                                ForEach(person.log) { entry in
+                                ForEach(person.log.reversed()) { entry in
                                     VStack(alignment: .leading, spacing: 4) {
                                         Text(verbatim: entry.text)
                                             .font(.subheadline)
@@ -414,7 +409,6 @@ private struct MexericaPersonEditorSheet: View {
 
     @State private var currentPerson: MexericaPerson?
     @State private var draftId: String
-    @State private var draftOpId: String
     @State private var name: String
     @State private var relation: String
     @State private var contact: String
@@ -422,17 +416,23 @@ private struct MexericaPersonEditorSheet: View {
     @State private var editorError: String?
     @State private var conflictLatest: MexericaPerson?
     @State private var removedElsewhere = false
+    @State private var leaving = false
 
     init(store: MexericaPeopleStore, existing: MexericaPerson?, onDismiss: @escaping () -> Void) {
         self.store = store
         self.onDismiss = onDismiss
         _currentPerson = State(initialValue: existing)
         _draftId = State(initialValue: existing?.id ?? UUID().uuidString.lowercased())
-        _draftOpId = State(initialValue: MexericaPeopleAPI.newOpId())
         _name = State(initialValue: existing?.name ?? "")
         _relation = State(initialValue: existing?.relation ?? "")
         _contact = State(initialValue: existing?.contact ?? "")
         _notes = State(initialValue: existing?.notes ?? "")
+    }
+
+    /// A contact removed elsewhere now exists only here.
+    private var changed: Bool {
+        removedElsewhere || name.differsTrimmed(from: currentPerson?.name) || relation.differsTrimmed(from: currentPerson?.relation)
+            || contact.differsTrimmed(from: currentPerson?.contact) || notes != (currentPerson?.notes ?? "")
     }
 
     private var validationProblem: MexericaPeopleLimits.Problem? {
@@ -456,7 +456,6 @@ private struct MexericaPersonEditorSheet: View {
                                         relation = latest.relation
                                         contact = latest.contact ?? ""
                                         notes = latest.notes
-                                        draftOpId = MexericaPeopleAPI.newOpId()
                                         conflictLatest = nil
                                         self.editorError = nil
                                     }
@@ -465,7 +464,6 @@ private struct MexericaPersonEditorSheet: View {
 
                                     Button("Save my version") {
                                         currentPerson = latest
-                                        draftOpId = MexericaPeopleAPI.newOpId()
                                         conflictLatest = nil
                                         self.editorError = nil
                                         Task { await performSave() }
@@ -478,7 +476,6 @@ private struct MexericaPersonEditorSheet: View {
                                 Button("Save as new contact") {
                                     currentPerson = nil
                                     draftId = UUID().uuidString.lowercased()
-                                    draftOpId = MexericaPeopleAPI.newOpId()
                                     removedElsewhere = false
                                     self.editorError = nil
                                     Task { await performSave() }
@@ -524,12 +521,11 @@ private struct MexericaPersonEditorSheet: View {
                 }
             }
             .disabled(store.busy)
-            .interactiveDismissDisabled(store.busy)
             .navigationTitle(currentPerson == nil ? "New contact" : "Edit contact")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancel", action: onDismiss).disabled(store.busy)
+                    Button("Cancel") { if changed { leaving = true } else { onDismiss() } }.disabled(store.busy)
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Save") {
@@ -539,6 +535,7 @@ private struct MexericaPersonEditorSheet: View {
                 }
             }
         }
+        .asksBeforeDiscarding(changed, busy: store.busy, leaving: $leaving, discard: onDismiss)
     }
 
     private func performSave() async {
@@ -547,7 +544,6 @@ private struct MexericaPersonEditorSheet: View {
         let outcome = await store.save(
             existing: currentPerson,
             draftId: draftId,
-            draftOpId: draftOpId,
             name: name,
             relation: relation,
             contact: contact,

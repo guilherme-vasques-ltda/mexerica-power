@@ -82,15 +82,10 @@ export async function getTenantAccessToken(ctx: LarkAppContext): Promise<string>
   if (existing) return existing
 
   const promise = (async () => {
-    const json = (await larkFetch(
-      ctx.domain,
-      'POST',
-      '/open-apis/auth/v3/tenant_access_token/internal/',
-      {
-        app_id: ctx.appId,
-        app_secret: ctx.appSecret,
-      },
-    )) as { tenant_access_token?: string; expire?: number }
+    const json = (await larkFetch(ctx.domain, '/open-apis/auth/v3/tenant_access_token/internal/', {
+      app_id: ctx.appId,
+      app_secret: ctx.appSecret,
+    })) as { tenant_access_token?: string; expire?: number }
 
     if (!json.tenant_access_token) {
       throw new AppError(502, 'lark_api_error', 'Lark did not return a tenant_access_token')
@@ -109,22 +104,12 @@ export async function getTenantAccessToken(ctx: LarkAppContext): Promise<string>
 }
 
 // ─── HTTP ────────────────────────────────────────────────────────────────────
-// Unauthenticated call to the token endpoint; asserts Lark's {code:0} envelope.
-async function larkFetch(
-  domain: LarkDomain,
-  method: 'GET' | 'POST',
-  path: string,
-  body?: Record<string, unknown>,
-): Promise<Record<string, unknown>> {
+// One bounded request; `path` only names it in the errors.
+async function larkRequest(url: string, path: string, init: RequestInit): Promise<unknown> {
   let response: Response
 
   try {
-    response = await fetch(`${larkApiHost(domain)}${path}`, {
-      method,
-      signal: AbortSignal.timeout(10_000),
-      headers: { 'content-type': 'application/json; charset=utf-8' },
-      ...(body ? { body: JSON.stringify(body) } : {}),
-    })
+    response = await fetch(url, { ...init, signal: AbortSignal.timeout(10_000) })
   } catch (err) {
     throw new AppError(
       502,
@@ -134,13 +119,25 @@ async function larkFetch(
         : `Lark ${path} request failed`,
     )
   }
-  let json: Record<string, unknown>
-
   try {
-    json = (await response.json()) as Record<string, unknown>
+    return await response.json()
   } catch {
     throw new AppError(502, 'lark_api_error', `Lark ${path} returned an unparseable response`)
   }
+}
+
+// Unauthenticated POST to the token endpoint; asserts Lark's {code:0} envelope.
+async function larkFetch(
+  domain: LarkDomain,
+  path: string,
+  body: Record<string, unknown>,
+): Promise<Record<string, unknown>> {
+  const json = (await larkRequest(`${larkApiHost(domain)}${path}`, path, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json; charset=utf-8' },
+    body: JSON.stringify(body),
+  })) as Record<string, unknown>
+
   if (typeof json.code === 'number' && json.code !== 0) {
     const msg = typeof json.msg === 'string' && json.msg ? json.msg : 'Lark error'
 
@@ -170,34 +167,15 @@ export async function larkApi(args: {
   for (const [k, v] of Object.entries(args.query ?? {})) {
     if (v !== undefined) url.searchParams.set(k, String(v))
   }
-  let response: Response
+  const json = (await larkRequest(url.toString(), args.path, {
+    method: args.method,
+    headers: {
+      authorization: `Bearer ${token}`,
+      'content-type': 'application/json; charset=utf-8',
+    },
+    ...(args.body ? { body: JSON.stringify(brandPayload(args.body)) } : {}),
+  })) as LarkApiResponse
 
-  try {
-    response = await fetch(url.toString(), {
-      method: args.method,
-      signal: AbortSignal.timeout(10_000),
-      headers: {
-        authorization: `Bearer ${token}`,
-        'content-type': 'application/json; charset=utf-8',
-      },
-      ...(args.body ? { body: JSON.stringify(brandPayload(args.body)) } : {}),
-    })
-  } catch (err) {
-    throw new AppError(
-      502,
-      'lark_api_error',
-      err instanceof Error
-        ? `Lark ${args.path} request failed: ${err.message}`
-        : `Lark ${args.path} request failed`,
-    )
-  }
-  let json: LarkApiResponse
-
-  try {
-    json = (await response.json()) as LarkApiResponse
-  } catch {
-    throw new AppError(502, 'lark_api_error', `Lark ${args.path} returned an unparseable response`)
-  }
   if (json.code !== 0) {
     throw new AppError(
       502,

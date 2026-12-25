@@ -5,7 +5,9 @@ import { readFile, stat } from 'node:fs/promises'
 import path from 'node:path'
 
 import { minimaxSignedIn } from '../../../../runtime/image/minimax-auth.mjs'
+import { PROGRAM_NAMES } from '../../../src/api/local-agent-providers.ts'
 import { brandText } from '../../../src/mexerica/brand.ts'
+
 import type { LocalAgentProvider } from '../../../src/api/local-agent-providers.ts'
 
 export {
@@ -15,17 +17,7 @@ export {
 export type { LocalAgentProvider } from '../../../src/api/local-agent-providers.ts'
 
 export const LOCAL_AGENT_NAMES: Record<LocalAgentProvider, string> = {
-  'claude-code': 'Claude Code',
-  codex: 'Codex',
-  grok: 'Grok Build',
-  antigravity: 'Antigravity',
-  opencode: 'OpenCode',
-  dsh: 'DeepSeek Harness',
-  hermes: 'Hermes Agent',
-  pi: 'Pi',
-  cursor: 'Cursor',
-  codebuddy: 'CodeBuddy',
-  minimax: 'MiniMax Code',
+  ...PROGRAM_NAMES,
   custom: 'Custom ACP',
 }
 

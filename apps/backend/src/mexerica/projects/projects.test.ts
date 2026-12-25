@@ -583,6 +583,40 @@ describe('contract', () => {
 })
 
 describe('projects', () => {
+  test('names with no Latin letter share one folder name, and never run out of folders', async () => {
+    const { call } = harness()
+    const made = []
+
+    for (let n = 1; n <= 25; n++)
+      made.push(await call('POST', '/', { ...power, name: `${'春'.repeat(n)}の市場` }))
+    const folders = await Promise.all(
+      made.map(async (answer) => ((await answer.json()) as { folder: string }).folder),
+    )
+
+    expect(made.map((answer) => answer.status)).toEqual(Array(25).fill(201))
+    expect(folders.slice(0, 2)).toEqual(['Mexerica/projeto', 'Mexerica/projeto-2'])
+    expect(folders[19]).toBe('Mexerica/projeto-20')
+    expect(new Set(folders).size).toBe(25)
+    // What the Desktop and Android take for a project's folder; any other drops the project there.
+    for (const folder of folders) expect(folder).toMatch(/^Mexerica\/[a-z0-9]+(?:-[a-z0-9]+)*$/u)
+  })
+
+  test('a folder that is taken is never shared: the project is refused instead', async () => {
+    const { call, store } = harness()
+    const tried: string[] = []
+
+    store.insert = async (doc) => {
+      tried.push(doc.folder)
+
+      return false
+    }
+    const refused = await call('POST', '/', { ...power, name: '春の市場' })
+
+    expect(refused.status).toBe(409)
+    expect(await refused.json()).toMatchObject({ error: { code: 'project_folder_taken' } })
+    expect(new Set(tried).size).toBe(21)
+  })
+
   test('two projects with one name get their own folders', async () => {
     const { call } = harness()
     const first = (await (await call('POST', '/', power)).json()) as { folder: string }

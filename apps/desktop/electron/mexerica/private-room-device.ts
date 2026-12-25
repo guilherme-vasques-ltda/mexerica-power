@@ -9,11 +9,11 @@
 // The agent and the room key are handed in by private-room-host.ts.
 // When no agent is handed in (or it fails), the reply is a sealed error
 // packet the person reads as text: "host privado ainda não ligado ao agente".
+import { LocalStream } from '../main/local-runtime/local-stream.ts'
 import { seal } from '../vault/crypto.ts'
 
 import { HOST_NOT_WIRED, MAX_FRAME, openMessage, validRoom } from './private-room.ts'
 
-import type { SocketEvent, SocketLike } from '../main/local-runtime/tunnel-streams.ts'
 import type { LocalRuntimeTunnelStatus } from '../main/local-runtime/tunnel-protocol.ts'
 
 export type PrivateAgent = (text: string, room: string) => Promise<string>
@@ -50,29 +50,16 @@ async function askAgent(agent: PrivateAgent, text: string, room: string): Promis
 }
 
 /** One private packet per stream. */
-export class PrivateRoomDeviceStream implements SocketLike {
-  readyState = 0
-  private readonly listeners = new Map<string, Set<(event: SocketEvent) => void>>()
+export class PrivateRoomDeviceStream extends LocalStream {
   private work: Promise<void> = Promise.resolve()
   private readonly agent: PrivateAgent
   private readonly roomKey: PrivateKeySource
   private answered = false
 
   constructor(roomKey: PrivateKeySource, agent: PrivateAgent) {
+    super()
     this.roomKey = roomKey
     this.agent = agent
-    queueMicrotask(() => {
-      if (this.readyState !== 0) return
-      this.readyState = 1
-      this.emit('open', {})
-    })
-  }
-
-  addEventListener(type: string, listener: (event: SocketEvent) => void): void {
-    const set = this.listeners.get(type) ?? new Set()
-
-    set.add(listener)
-    this.listeners.set(type, set)
   }
 
   send(input: string): void {
@@ -85,7 +72,7 @@ export class PrivateRoomDeviceStream implements SocketLike {
       const parsed: unknown = JSON.parse(input)
 
       if (typeof parsed !== 'object' || parsed === null) return this.close()
-      frame = parsed as Frame
+      frame = parsed
     } catch {
       return this.close()
     }
@@ -104,13 +91,6 @@ export class PrivateRoomDeviceStream implements SocketLike {
       .then(() => this.close())
   }
 
-  close(): void {
-    if (this.readyState === 3) return
-    this.readyState = 3
-    this.emit('close', { code: 1000 })
-    this.listeners.clear()
-  }
-
   private answer(message: Record<string, unknown>) {
     if (this.readyState === 1) this.emit('message', { data: JSON.stringify(message) })
   }
@@ -125,7 +105,7 @@ export class PrivateRoomDeviceStream implements SocketLike {
     const key = await this.roomKey(room).catch(() => null)
 
     // No key for this room on this device: silence, the packet is not for us.
-    if (!key || key.length !== 32) return
+    if (key?.length !== 32) return
 
     let text: string
 
@@ -144,9 +124,5 @@ export class PrivateRoomDeviceStream implements SocketLike {
     }
 
     this.replySealed(key, room, reply.slice(0, 60 * 1024))
-  }
-
-  private emit(type: string, event: SocketEvent): void {
-    for (const listener of this.listeners.get(type) ?? []) listener(event)
   }
 }

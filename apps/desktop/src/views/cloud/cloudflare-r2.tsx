@@ -6,7 +6,6 @@ import { Age } from '../../components/Age'
 import { ConfirmDialog } from '../../components/ConfirmDialog'
 import { Modal } from '../../components/Modal'
 import { Table } from '../../components/Table'
-import { Button } from '../../components/ui/button'
 import { AppSelect } from '../../components/ui/select'
 import { toast } from '../../components/ui/toast'
 import { UiIcon } from '../../components/ui/ui-icon'
@@ -16,13 +15,14 @@ import { t } from '../../i18n'
 import { resourceListCacheKey, withResourceListCache } from '../../lib/resourceListCache'
 import { useResourceList } from '../useResourceList'
 
+import { DialogFooter } from './cf-shared'
 import { CloudflareR2BucketDetailView } from './cloudflare-r2-detail'
 import { ErrorBlock } from './ErrorBlock'
 import { applyFilter } from './shared'
 
-import type { CfDrillProps, CfViewProps } from './cf-shared'
 import type { ResourceListLoader } from '../../lib/resourceListCache'
 import type { CloudflareR2Bucket } from '../../types'
+import type { CfDrillProps, CfViewProps } from './cf-shared'
 
 export function CloudflareR2View({
   teamId,
@@ -242,18 +242,13 @@ function CreateR2BucketDialog({
           />
         </label>
       </div>
-      <div className="flex items-center justify-end gap-2 px-5 py-3 border-t border-line-control">
-        <button
-          onClick={onClose}
-          disabled={saving}
-          className="px-3 py-1.5 rounded-md text-secondary hover:text-main text-[12.5px] disabled:opacity-50"
-        >
-          {t('Cancel')}
-        </button>
-        <Button size="sm" onClick={() => void create()} disabled={saving}>
-          {saving ? t('Creating…') : t('Create')}
-        </Button>
-      </div>
+      <DialogFooter
+        saving={saving}
+        onCancel={onClose}
+        onSave={() => void create()}
+        label={t('Create')}
+        savingLabel={t('Creating…')}
+      />
     </Modal>
   )
 }

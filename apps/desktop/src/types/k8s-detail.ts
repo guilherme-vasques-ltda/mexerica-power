@@ -1,4 +1,9 @@
-import type { DeploymentEnvEntry, DeploymentEnvFromEntry, PodItem, PodPort } from './k8s-core.ts'
+import type {
+  DeploymentEnvEntry,
+  DeploymentEnvFromEntry,
+  PodItem,
+  PodPort,
+} from '../../shared/types/k8s-core.ts'
 
 export type ContainerDetail = {
   name: string

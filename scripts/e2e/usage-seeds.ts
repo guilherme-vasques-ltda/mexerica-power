@@ -1,18 +1,13 @@
 // Usage written straight to the database, for what a real turn cannot produce in a test.
-import { execFileSync } from 'node:child_process'
-import { resolve } from 'node:path'
+import { inDatabase } from './database.ts'
 
 import type { Stack } from './stack.ts'
-
-const BACKEND_DIR = resolve(import.meta.dirname, '../../apps/backend')
 
 /** Adds (or removes) one usage row for each of 5,001 models, more groups than a usage query reads. */
 export function tooManyModels(stack: Stack, add: boolean) {
   const script = `
-    import { MongoClient } from 'mongodb'
-    const [uri, teamId, add] = process.argv.slice(1)
-    const client = await new MongoClient(uri).connect()
-    const usage = client.db('nuphos_e2e').collection('agent_token_usage')
+    const [, teamId, add] = process.argv.slice(1)
+    const usage = db.collection('agent_token_usage')
     if (add === 'true')
       await usage.insertMany(Array.from({ length: 5001 }, (_, n) => ({
         recordId: 'e2e-many-' + n, sessionId: 'e2e-many', userId: 'e2e-many', teamId,
@@ -20,13 +15,9 @@ export function tooManyModels(stack: Stack, add: boolean) {
         accounting: 'upstream_reported', provider: 'e2e', modelId: 'e2e-model-' + n,
         tokens: { totalTokens: 1 }, createdAt: new Date(),
       })))
-    else await usage.deleteMany({ teamId, sessionId: 'e2e-many' })
-    await client.close()`
+    else await usage.deleteMany({ teamId, sessionId: 'e2e-many' })`
 
-  execFileSync('bun', ['-e', script, stack.mongoUri, stack.teamId, String(add)], {
-    cwd: BACKEND_DIR,
-    timeout: 20_000,
-  })
+  inDatabase(stack.mongoUri, script, stack.teamId, String(add))
 }
 
 type Seed = { actor: string; total: number; daysAgo: number; triggerId?: string; modelId?: string }
@@ -34,10 +25,8 @@ type Seed = { actor: string; total: number; daysAgo: number; triggerId?: string;
 /** Writes (or, with no seeds, removes) usage a turn would record, in `sessionId`, owned by its owner. */
 export function seedUsage(stack: Stack, sessionId: string, owner: string, seeds: Seed[]) {
   const script = `
-    import { MongoClient, ObjectId } from 'mongodb'
-    const [uri, teamId, sessionId, owner, seeds] = process.argv.slice(1)
-    const client = await new MongoClient(uri).connect()
-    const usage = client.db('nuphos_e2e').collection('agent_token_usage')
+    const [, teamId, sessionId, owner, seeds] = process.argv.slice(1)
+    const usage = db.collection('agent_token_usage')
     const parsed = JSON.parse(seeds)
     if (parsed.length === 0) await usage.deleteMany({ teamId, operation: 'e2e.seed' })
     else
@@ -56,35 +45,24 @@ export function seedUsage(stack: Stack, sessionId: string, owner: string, seeds:
           row('input', { inputTokens: seed.total - 1000 }),
           row('output', { outputTokens: 1000 }),
         ]
-      }))
-    await client.close()`
+      }))`
 
-  execFileSync(
-    'bun',
-    ['-e', script, stack.mongoUri, stack.teamId, sessionId, owner, JSON.stringify(seeds)],
-    { cwd: BACKEND_DIR, timeout: 20_000 },
-  )
+  inDatabase(stack.mongoUri, script, stack.teamId, sessionId, owner, JSON.stringify(seeds))
 }
 
 /** Writes (or, with `add` false, removes) a conversation only its owner may see. */
 export function privateConversation(stack: Stack, sessionId: string, owner: string, add: boolean) {
   const script = `
-    import { MongoClient } from 'mongodb'
-    const [uri, teamId, sessionId, owner, add] = process.argv.slice(1)
-    const client = await new MongoClient(uri).connect()
-    const conversations = client.db('nuphos_e2e').collection('agent_conversations')
+    const [, teamId, sessionId, owner, add] = process.argv.slice(1)
+    const conversations = db.collection('agent_conversations')
     if (add === 'true')
       await conversations.insertOne({
         sessionId, teamId, userId: owner, title: 'Private plan', generalAccess: 'none',
         createdAt: new Date(), updatedAt: new Date(),
       })
-    else await conversations.deleteOne({ teamId, sessionId })
-    await client.close()`
+    else await conversations.deleteOne({ teamId, sessionId })`
 
-  execFileSync('bun', ['-e', script, stack.mongoUri, stack.teamId, sessionId, owner, String(add)], {
-    cwd: BACKEND_DIR,
-    timeout: 20_000,
-  })
+  inDatabase(stack.mongoUri, script, stack.teamId, sessionId, owner, String(add))
 }
 
 /** The 30 days before, the teammate used little; in these 30 days their Trigger used far more. The
@@ -113,10 +91,7 @@ export function seedCaptureExtras(
   ownerSession: string,
 ) {
   const script = `
-    import { MongoClient, ObjectId } from 'mongodb'
-    const [uri, teamId, member, owner, ownerSession] = process.argv.slice(1)
-    const client = await new MongoClient(uri).connect()
-    const db = client.db('nuphos_e2e')
+    const [, teamId, member, owner, ownerSession] = process.argv.slice(1)
     const device = await db.collection('agent_devices').findOne({ userId: owner })
     const sessionId = 'e2e-member-private'
     await db.collection('agent_conversations').updateOne(
@@ -139,11 +114,7 @@ export function seedCaptureExtras(
     await db.collection('agent_token_usage').insertMany([
       ...turn(sessionId, member, 30000),
       ...(device ? turn(ownerSession, owner, 20000, { deviceId: device.deviceId }) : []),
-    ])
-    await client.close()`
+    ])`
 
-  execFileSync('bun', ['-e', script, stack.mongoUri, stack.teamId, member, owner, ownerSession], {
-    cwd: BACKEND_DIR,
-    timeout: 20_000,
-  })
+  inDatabase(stack.mongoUri, script, stack.teamId, member, owner, ownerSession)
 }

@@ -1,7 +1,10 @@
 import { cfBase } from './cf-dns'
 import { call } from './client'
 
-import type { CloudflareR2ObjectListing, CloudflareR2ObjectPreview } from './cf-r2'
+import type {
+  CloudflareR2ObjectListing,
+  CloudflareR2ObjectPreview,
+} from '../../shared/types/cloudflare.ts'
 
 export async function listCloudflareR2Objects(
   teamId: string,
@@ -64,6 +67,7 @@ export async function putCloudflareR2Object(
     'POST',
     `${cfBase(teamId, accountId)}/r2/buckets/${encodeURIComponent(bucketName)}/objects`,
     input,
+    { retry: true },
   )
 }
 

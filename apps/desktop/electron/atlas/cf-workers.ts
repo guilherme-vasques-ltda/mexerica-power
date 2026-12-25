@@ -1,39 +1,12 @@
 import { cfBase } from './cf-dns'
 import { call } from './client'
 
-export type CloudflareWorkerScript = {
-  name: string
-  usageModel: string | null
-  createdOn: string | null
-  modifiedOn: string | null
-}
-
-export type CloudflareWorkerBinding = {
-  type: string
-  name: string
-  target: string | null
-}
-
-export type CloudflareWorkerSettings = {
-  compatibilityDate: string | null
-  compatibilityFlags: string[]
-  usageModel: string | null
-  observabilityEnabled: boolean | null
-  bindings: CloudflareWorkerBinding[]
-}
-
-export type CloudflareWorkerCronTrigger = {
-  cron: string
-  createdOn: string | null
-  modifiedOn: string | null
-}
-
-export type CloudflareWorkerDeployment = {
-  id: string
-  source: string | null
-  authorEmail: string | null
-  createdOn: string | null
-}
+import type {
+  CloudflareWorkerCronTrigger,
+  CloudflareWorkerDeployment,
+  CloudflareWorkerScript,
+  CloudflareWorkerSettings,
+} from '../../shared/types/cloudflare.ts'
 
 export async function listCloudflareWorkers(
   teamId: string,

@@ -1,36 +1,21 @@
 import { useMutation, useQuery } from '@tanstack/react-query'
 
 import { toast } from '../../components/ui/toast'
-import { useCurrentUser } from '../../hooks/useCurrentUser'
 import { queryClient } from '../../lib/query/client'
 import { queryKeys } from '../../lib/query/keys'
+import { useServerOffer } from '../server-offer'
 
 import { reservedText } from './texts'
 
-const OFFER_MS = 5 * 60 * 1000
 const RESERVED = 'mexerica-reserved'
 
 const reservedKey = (teamId: string, bot: string) =>
   [...queryKeys.team(teamId), RESERVED, bot] as const
 
 /** False until the server announces reserved Bots: an older server shows nothing of it. */
-export function useReservedOffer(enabled = true) {
-  const user = useCurrentUser()
-
-  return (
-    useQuery(
-      {
-        queryKey: ['user', user?.id, 'mexerica-reserved-offer'] as const,
-        queryFn: () => window.api.mexericaReservedOffer(),
-        staleTime: OFFER_MS,
-        refetchInterval: OFFER_MS,
-        retry: false,
-        enabled: enabled && Boolean(user?.id),
-      },
-      queryClient,
-    ).data === true
-  )
-}
+export const useReservedOffer = (enabled = true) =>
+  useServerOffer('mexerica-reserved-offer', () => window.api.mexericaReservedOffer(), enabled) ===
+  true
 
 export function useReserved(teamId: string, bot: string, enabled: boolean) {
   return useQuery(

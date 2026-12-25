@@ -101,7 +101,7 @@ export const teamChannels = {
   'atlas:putSidebarFavorites': (
     _e: unknown,
     teamId: string,
-    entries: atlas.SidebarFavoriteEntry[],
+    entries: atlas.SidebarFavoriteCloudEntry[],
     expectedRevision: number,
   ) => atlas.putSidebarFavorites(teamId, entries, expectedRevision),
   'atlas:getHomeLayout': (_e: unknown, teamId: string) => atlas.getHomeLayout(teamId),

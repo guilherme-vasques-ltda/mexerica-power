@@ -459,13 +459,7 @@ impl ChatAdapter for SlackAdapter {
             .as_str()
             .ok_or_else(|| anyhow!("no ts in chat.postMessage response"))?;
         Ok(MessageRef {
-            channel: ChannelRef {
-                platform: "slack".into(),
-                channel_id: channel.channel_id.clone(),
-                thread_id: channel.thread_id.clone(),
-                parent_id: None,
-                origin_event_id: None,
-            },
+            channel: slack_channel(&channel.channel_id, channel.thread_id.clone()),
             message_id: ts.to_string(),
         })
     }
@@ -477,13 +471,10 @@ impl ChatAdapter for SlackAdapter {
         _title: &str,
     ) -> Result<ChannelRef> {
         // Slack threads are implicit — posting with thread_ts creates/continues a thread.
-        Ok(ChannelRef {
-            platform: "slack".into(),
-            channel_id: channel.channel_id.clone(),
-            thread_id: Some(trigger_msg.message_id.clone()),
-            parent_id: None,
-            origin_event_id: None,
-        })
+        Ok(slack_channel(
+            &channel.channel_id,
+            Some(trigger_msg.message_id.clone()),
+        ))
     }
 
     async fn add_reaction(&self, msg: &MessageRef, emoji: &str) -> Result<()> {
@@ -573,13 +564,7 @@ impl ChatAdapter for SlackAdapter {
         // recipient is bound to this turn (captured at message arrival, carried on
         // BufferedMessage) — no shared thread cache, so no cross-turn race.
         let make_ref = |ts: String| MessageRef {
-            channel: ChannelRef {
-                platform: "slack".into(),
-                channel_id: channel.channel_id.clone(),
-                thread_id: channel.thread_id.clone(),
-                parent_id: None,
-                origin_event_id: None,
-            },
+            channel: slack_channel(&channel.channel_id, channel.thread_id.clone()),
             message_id: ts,
         };
 
@@ -825,6 +810,41 @@ pub async fn run_slack_adapter(
     let _ = adapter.get_bot_user_id().await;
     let mut backoff_secs = 1u64;
 
+    let spawn_handle_message = |envelope: &serde_json::Value, event: &serde_json::Value| {
+        let team_id = envelope["payload"]["team_id"]
+            .as_str()
+            .unwrap_or("")
+            .to_string();
+        let event = event.clone();
+        let adapter = adapter.clone();
+        let router = router.clone();
+        let bot_token = bot_token.clone();
+        let allowed_channels = allowed_channels.clone();
+        let allowed_users = allowed_users.clone();
+        let stt_config = stt_config.clone();
+        let dispatcher = dispatcher.clone();
+        #[cfg(feature = "filestore")]
+        let filestore = filestore.clone();
+        tokio::spawn(async move {
+            handle_message(
+                &event,
+                &team_id,
+                &adapter,
+                &router,
+                &bot_token,
+                allow_all_channels,
+                allow_all_users,
+                &allowed_channels,
+                &allowed_users,
+                &stt_config,
+                &dispatcher,
+                #[cfg(feature = "filestore")]
+                filestore.as_deref(),
+            )
+            .await;
+        });
+    };
+
     loop {
         // Check for shutdown before (re)connecting
         if *shutdown_rx.borrow() {
@@ -952,38 +972,7 @@ pub async fn run_slack_adapter(
                                                         }
                                                     }
                                                 }
-                                                let event = event.clone();
-                                                let adapter = adapter.clone();
-                                                let router = router.clone();
-                                                let bot_token = bot_token.clone();
-                                                let allowed_channels = allowed_channels.clone();
-                                                let allowed_users = allowed_users.clone();
-                                                let stt_config = stt_config.clone();
-                                                let dispatcher = dispatcher.clone();
-                                                #[cfg(feature = "filestore")]
-                                                let filestore = filestore.clone();
-                                                let team_id = envelope["payload"]["team_id"]
-                                                    .as_str()
-                                                    .unwrap_or("")
-                                                    .to_string();
-                                                tokio::spawn(async move {
-                                                    handle_message(
-                                                        &event,
-                                                        &team_id,
-                                                        &adapter,
-                                                        &router,
-                                                        &bot_token,
-                                                        allow_all_channels,
-                                                        allow_all_users,
-                                                        &allowed_channels,
-                                                        &allowed_users,
-                                                        &stt_config,
-                                                        &dispatcher,
-                                                        #[cfg(feature = "filestore")]
-                                                        filestore.as_deref(),
-                                                    )
-                                                    .await;
-                                                });
+                                                spawn_handle_message(&envelope, event);
                                             }
                                             "message" => {
                                                 let channel_id = event["channel"].as_str().unwrap_or("");
@@ -1069,13 +1058,7 @@ pub async fn run_slack_adapter(
                                                         let channel_allowed = allow_all_channels
                                                             || allowed_channels.contains(channel_id);
                                                         if !is_own_bot_msg && channel_allowed {
-                                                            let warn_channel = ChannelRef {
-                                                                platform: "slack".into(),
-                                                                channel_id: channel_id.to_string(),
-                                                                thread_id: event["thread_ts"].as_str().map(|s| s.to_string()),
-                                                                parent_id: None,
-                                                                origin_event_id: None,
-                                                            };
+                                                            let warn_channel = slack_channel(channel_id, event["thread_ts"].as_str().map(|s| s.to_string()));
                                                             let adapter = adapter.clone();
                                                             tokio::spawn(async move {
                                                                 if let Err(e) = adapter.send_message(&warn_channel, &user_message).await {
@@ -1204,38 +1187,7 @@ pub async fn run_slack_adapter(
                                                 // Dispatch to handle_message (per-thread serialization comes
                                                 // from Dispatcher consumer task in batched mode and from
                                                 // pool.with_connection in per-message mode).
-                                                let team_id = envelope["payload"]["team_id"]
-                                                    .as_str()
-                                                    .unwrap_or("")
-                                                    .to_string();
-                                                let event = event.clone();
-                                                let adapter = adapter.clone();
-                                                let router = router.clone();
-                                                let bot_token = bot_token.clone();
-                                                let allowed_channels = allowed_channels.clone();
-                                                let allowed_users = allowed_users.clone();
-                                                let stt_config = stt_config.clone();
-                                                let dispatcher = dispatcher.clone();
-                                                #[cfg(feature = "filestore")]
-                                                let filestore = filestore.clone();
-                                                tokio::spawn(async move {
-                                                    handle_message(
-                                                        &event,
-                                                        &team_id,
-                                                        &adapter,
-                                                        &router,
-                                                        &bot_token,
-                                                        allow_all_channels,
-                                                        allow_all_users,
-                                                        &allowed_channels,
-                                                        &allowed_users,
-                                                        &stt_config,
-                                                        &dispatcher,
-                                                        #[cfg(feature = "filestore")]
-                                                        filestore.as_deref(),
-                                                    )
-                                                    .await;
-                                                });
+                                                spawn_handle_message(&envelope, event);
                                             }
                                             _ => {}
                                         }
@@ -1378,6 +1330,16 @@ fn is_dm_channel(channel_id: &str) -> bool {
     channel_id.starts_with('D')
 }
 
+fn slack_channel(channel_id: &str, thread_id: Option<String>) -> ChannelRef {
+    ChannelRef {
+        platform: "slack".into(),
+        channel_id: channel_id.to_string(),
+        thread_id,
+        parent_id: None,
+        origin_event_id: None,
+    }
+}
+
 #[allow(clippy::too_many_arguments)]
 async fn handle_message(
     event: &serde_json::Value,
@@ -1413,6 +1375,10 @@ async fn handle_message(
         None => return,
     };
     let thread_ts = event["thread_ts"].as_str().map(|s| s.to_string());
+    let trigger_msg = MessageRef {
+        channel: slack_channel(&channel_id, thread_ts.clone()),
+        message_id: ts.clone(),
+    };
 
     // Check allowed channels
     if !allow_all_channels && !allowed_channels.contains(&channel_id) {
@@ -1422,17 +1388,7 @@ async fn handle_message(
     // Check allowed users — skip for bot messages (they go through trusted_bot_ids instead)
     if !is_bot_msg && !allow_all_users && !allowed_users.contains(&user_id) {
         tracing::info!(user_id, "denied Slack user, ignoring");
-        let msg_ref = MessageRef {
-            channel: ChannelRef {
-                platform: "slack".into(),
-                channel_id: channel_id.clone(),
-                thread_id: thread_ts.clone(),
-                parent_id: None,
-                origin_event_id: None,
-            },
-            message_id: ts.clone(),
-        };
-        let _ = adapter.add_reaction(&msg_ref, "🚫").await;
+        let _ = adapter.add_reaction(&trigger_msg, "🚫").await;
         return;
     }
 
@@ -1547,17 +1503,7 @@ async fn handle_message(
                     }
                 } else {
                     debug!(filename, "skipping audio attachment (STT disabled)");
-                    let msg_ref = MessageRef {
-                        channel: ChannelRef {
-                            platform: "slack".into(),
-                            channel_id: channel_id.clone(),
-                            thread_id: thread_ts.clone(),
-                            parent_id: None,
-                            origin_event_id: None,
-                        },
-                        message_id: ts.clone(),
-                    };
-                    let _ = adapter.add_reaction(&msg_ref, "🎤").await;
+                    let _ = adapter.add_reaction(&trigger_msg, "🎤").await;
                 }
             } else if media::is_text_file(filename, Some(mimetype)) {
                 if text_file_count >= TEXT_FILE_COUNT_CAP {
@@ -1691,13 +1637,8 @@ async fn handle_message(
 
     // Notify user if any images couldn't be processed.
     if !failed_image_files.is_empty() {
-        let warn_channel = ChannelRef {
-            platform: "slack".into(),
-            channel_id: channel_id.clone(),
-            thread_id: thread_ts.clone().or_else(|| Some(ts.clone())),
-            parent_id: None,
-            origin_event_id: None,
-        };
+        let warn_channel =
+            slack_channel(&channel_id, thread_ts.clone().or_else(|| Some(ts.clone())));
         let file_list = failed_image_files
             .iter()
             .map(|n| sanitize_slack_filename(n))
@@ -1734,25 +1675,8 @@ async fn handle_message(
         receiver_id: bot_id.map(|id| id.to_string()),
     };
 
-    let trigger_msg = MessageRef {
-        channel: ChannelRef {
-            platform: "slack".into(),
-            channel_id: channel_id.clone(),
-            thread_id: thread_ts.clone(),
-            parent_id: None,
-            origin_event_id: None,
-        },
-        message_id: ts.clone(),
-    };
-
     // Determine thread: if already in a thread, continue it; otherwise start a new thread
-    let thread_channel = ChannelRef {
-        platform: "slack".into(),
-        channel_id: channel_id.clone(),
-        thread_id: Some(thread_ts.unwrap_or(ts)),
-        parent_id: None,
-        origin_event_id: None,
-    };
+    let thread_channel = slack_channel(&channel_id, Some(thread_ts.unwrap_or(ts)));
 
     // Serialize sender context with Slack-native key names so agents calling
     // the Slack API directly see "thread_ts" rather than the generic "thread_id".

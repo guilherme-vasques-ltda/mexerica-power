@@ -22,6 +22,7 @@ import { stripVTControlCharacters } from 'node:util'
 import { cmdLaunchOptions, cmdShell } from './cmd-shell.mjs'
 import { MODEL_SETTINGS, readJson, redactKeys, writeJson } from './pi-session.mjs'
 import { networkEnv } from './network-env.mjs'
+import { loginPrompts } from './opencode-login.mjs'
 
 const PI = process.env.NUPHOS_AGENT_EXECUTABLE || 'pi'
 const HOME = process.env.NUPHOS_AGENT_HOME || process.env.HOME || '/home/node'
@@ -243,23 +244,7 @@ export async function runPiLogin({
   home = HOME,
   run = runPi,
 }) {
-  const answer = async () => {
-    const { value, done } = await lines.next()
-    if (done) throw new LoginError('No answer')
-    return value.trim()
-  }
-  const choose = async (message, options) => {
-    emit({ type: 'choose', message, options })
-    const value = await answer()
-    if (!options.some((option) => option.value === value)) throw new LoginError('Unknown choice')
-    return value
-  }
-  const input = async (frame) => {
-    emit({ type: 'input', ...frame })
-    const value = await answer()
-    if (!value) throw new LoginError('Empty answer')
-    return value
-  }
+  const { answer, choose, input } = loginPrompts({ lines, emit })
 
   const choice = await choose('Choose a model provider', [
     ...ACCOUNTS.map(({ value, label }) => ({ value, label, hint: 'Account' })),

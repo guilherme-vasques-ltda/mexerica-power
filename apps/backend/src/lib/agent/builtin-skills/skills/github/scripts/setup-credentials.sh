@@ -117,21 +117,18 @@ if ! token_response="$(team_get "$token_path" --fail-with-body --retry-connrefus
   exit 1
 fi
 
-token="$(printf '%s' "$token_response" | python3 -c '
+# One field of the answer; without a default, a missing field is an error.
+json_field() {
+  printf '%s' "$token_response" | python3 -c '
 import json, sys
-data = json.load(sys.stdin)
-print(data["token"])
-')"
-expires_at="$(printf '%s' "$token_response" | python3 -c '
-import json, sys
-data = json.load(sys.stdin)
-print(data.get("expiresAt", ""))
-')"
-account_login="$(printf '%s' "$token_response" | python3 -c '
-import json, sys
-data = json.load(sys.stdin)
-print(data.get("accountLogin", ""))
-')"
+data, key, *default = json.load(sys.stdin), *sys.argv[1:]
+print(data.get(key, default[0]) if default else data[key])
+' "$@"
+}
+
+token="$(json_field token)"
+expires_at="$(json_field expiresAt '')"
+account_login="$(json_field accountLogin '')"
 
 if [ -z "$token" ]; then
   echo "Nuphos backend returned no token" >&2

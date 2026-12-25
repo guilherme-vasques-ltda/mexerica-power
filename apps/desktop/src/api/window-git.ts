@@ -1,5 +1,3 @@
-import type { BindingShare } from '../lib/bindingShare.ts'
-import type { TeamConnectorsBundle } from '../types/app-misc.ts'
 import type {
   GithubCliResult,
   GithubCliViewer,
@@ -9,12 +7,12 @@ import type {
   GithubRefKey,
   GithubRefSummary,
   GithubReviewEvent,
-} from '../types/github-pr-detail.ts'
+} from '../../shared/types/github-pr-detail.ts'
 import type {
   LinearIssueDetail,
   LinearTeamIssuesPage,
   LinearTeamSummary,
-} from '../types/linear-issue-detail.ts'
+} from '../../shared/types/linear-issue-detail.ts'
 import type {
   AsanaAccount,
   AsanaBindResult,
@@ -35,7 +33,9 @@ import type {
   LinearWorkspace,
   SentryAccount,
   SentryBindResult,
-} from '../types/onprem-git.ts'
+} from '../../shared/types/onprem-git.ts'
+import type { BindingShare } from '../lib/bindingShare.ts'
+import type { TeamConnectorsBundle } from '../types/app-misc.ts'
 
 export type WindowGitApi = {
   atlasListGithubInstallations(teamId: string): Promise<GithubInstallation[]>

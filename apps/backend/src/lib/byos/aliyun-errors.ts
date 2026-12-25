@@ -1,4 +1,4 @@
-import { randomInt } from 'node:crypto'
+import { withRateLimitRetry } from './rate-limit-retry'
 
 /** Alibaba SDK errors carry a dotted `code` (e.g. InvalidAccessKeyId.NotFound). */
 export function aliyunErrorCode(e: unknown): string {
@@ -34,22 +34,10 @@ export function isAliyunRateLimit(e: unknown): boolean {
   )
 }
 
-const MAX_ATTEMPTS = 6
-
 /**
  * Retry a call on Aliyun throttling. Exponential backoff with jitter so a burst
  * of throttled calls drains instead of re-bursting in lockstep. Shared by the
  * ACK and ECS paths.
  */
-export async function withAliyunRateLimitRetry<T>(fn: () => Promise<T>): Promise<T> {
-  for (let i = 0; ; i++) {
-    try {
-      return await fn()
-    } catch (e) {
-      if (!isAliyunRateLimit(e) || i === MAX_ATTEMPTS - 1) throw e
-      const backoff = 300 * 2 ** i + randomInt(400)
-
-      await new Promise((r) => setTimeout(r, Math.min(backoff, 4000)))
-    }
-  }
-}
+export const withAliyunRateLimitRetry = <T>(fn: () => Promise<T>): Promise<T> =>
+  withRateLimitRetry(isAliyunRateLimit, fn)

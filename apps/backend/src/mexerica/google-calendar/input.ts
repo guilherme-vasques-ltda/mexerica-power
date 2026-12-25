@@ -37,3 +37,5 @@ export const eventInput = z.object({
   description: z.string().max(8000).nullable().optional(),
   attendees: z.array(z.string().trim().toLowerCase().email().max(254)).max(50).optional(),
 })
+
+export type EventInput = z.infer<typeof eventInput>

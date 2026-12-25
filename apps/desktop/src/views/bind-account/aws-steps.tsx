@@ -1,6 +1,6 @@
 import { t } from '../../i18n'
 
-import { StepList, ConsoleLink, CopyableValue, Field, Fill } from './shared'
+import { ConsoleLink, CopyableValue, Field, Fill, OidcValue, StepList, TextInput } from './shared'
 
 import type { AwsOidcInfo } from '../../types'
 
@@ -25,8 +25,6 @@ export function AwsWizardStepContent({
   // value would guide the user to author a trust policy that never matches.
   const issuer = oidc?.issuer
   const issuerHost = issuer ? issuer.replace(/^https?:\/\//, '').replace(/\/$/, '') : undefined
-  const oidcValue = (v: string | undefined) =>
-    v ? <CopyableValue value={v} /> : <span className="text-tertiary italic">{t('loading…')}</span>
   const oidcText = (v: string | undefined) =>
     v ?? <span className="text-tertiary italic">{t('loading…')}</span>
 
@@ -52,10 +50,10 @@ export function AwsWizardStepContent({
               />
             </li>
             <li>
-              <Fill text={t('Provider URL: {value}')} value={oidcValue(issuer)} />
+              <Fill text={t('Provider URL: {value}')} value={<OidcValue value={issuer} />} />
             </li>
             <li>
-              <Fill text={t('Audience: {value}')} value={oidcValue(oidc?.audience)} />
+              <Fill text={t('Audience: {value}')} value={<OidcValue value={oidc?.audience} />} />
             </li>
             <li>
               <Fill
@@ -99,9 +97,9 @@ export function AwsWizardStepContent({
               <Fill
                 text={t('Click {button} — Key: {field} · Condition: {condition} · Value: {value}')}
                 button={<span className="text-main">Add condition</span>}
-                field={oidcValue(issuerHost ? `${issuerHost}:sub` : undefined)}
+                field={<OidcValue value={issuerHost ? `${issuerHost}:sub` : undefined} />}
                 condition={<span className="text-main">StringEquals</span>}
-                value={oidcValue(oidc?.subject)}
+                value={<OidcValue value={oidc?.subject} />}
               />
             </li>
             <li>
@@ -199,12 +197,10 @@ export function AwsWizardStepContent({
               'The role Nuphos will assume in your account. Account ID is parsed from the ARN.',
             )}
           >
-            <input
-              type="text"
+            <TextInput
               value={roleArn}
-              onChange={(e) => onRoleArnChange(e.target.value)}
+              onChange={onRoleArnChange}
               placeholder="arn:aws:iam::123456789012:role/NuphosRole"
-              className="w-full h-9 px-2.5 rounded-md bg-surface border border-line-control focus:border-line-focus outline-none text-[12.5px] font-mono placeholder:text-tertiary text-main"
             />
           </Field>
         </div>

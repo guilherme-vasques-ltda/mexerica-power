@@ -1,7 +1,6 @@
 import { Hono } from 'hono'
 import { ObjectId } from 'mongodb'
 
-import { accessView, canUseAllowList, canUseBinding } from '@/lib/byos/access'
 import { newBindingAccess } from '@/lib/byos/initial-access'
 import { tencentConnectorSchema } from '@/lib/byos/connector-schemas'
 import { appendCheckedBinding } from '@/lib/byos/environment-bindings'
@@ -11,6 +10,7 @@ import { parseObjectId } from '@/lib/objectid'
 import { zv } from '@/lib/validate'
 import { assertMayBindRole, canRequestUseBinding, requireTeamRole } from '@/middleware/auth'
 import { teamByosBindings } from '@/models'
+import { cloudAccountsView } from '@/routes/cloud-accounts-shared'
 import { tencentAccountScoped } from '@/routes/tencent-accounts-scoped'
 
 import type { TeamAuthVariables } from '@/middleware/auth'
@@ -26,31 +26,15 @@ tencentAccountsRoutes.get('/oidc-info', (c) => {
 })
 
 // Shared by the list GET below and the aggregated /connectors endpoint.
-export function tencentAccountsView(
+export const tencentAccountsView = (
   bindings: TencentAccountBinding[] | undefined,
   userId: string,
   teamRole: string,
-) {
-  const isAdmin = teamRole === 'ADMINISTRATOR'
-  const all = bindings ?? []
-  const visibleBindings = isAdmin
-    ? all
-    : all.filter((b) => canUseAllowList(b.access?.memberAllowList, userId))
-
-  return visibleBindings.map((b) => ({
-    accountId: b.id.toHexString(),
-    label: b.label,
+) =>
+  cloudAccountsView(bindings, userId, teamRole, (b) => ({
     site: b.site ?? 'china',
     roleArn: b.roleArn,
-    // The ACL (allow list + updatedAt/updatedBy) is admin-only metadata —
-    // /access is admin-gated, so don't leak it to members in the list.
-    ...(isAdmin ? { access: accessView(b.access) } : {}),
-    // Admins pass the member-access gate regardless of the allow-list, so
-    // report canUse accordingly (matches the scoped route's gate).
-    canUse: canUseBinding(b.access, userId, teamRole),
-    createdAt: b.createdAt,
   }))
-}
 
 tencentAccountsRoutes.get('/', async (c) => {
   const teamId = parseObjectId(c.get('teamId'), 'teamId')

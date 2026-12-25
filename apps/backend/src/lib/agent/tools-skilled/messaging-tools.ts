@@ -6,6 +6,25 @@ import { labelField } from './labeling'
 
 import type { SlackReplyToolContext } from './types'
 
+/** How a call that reads Slack messages names its page, its time bounds and their files. */
+export const slackPageFields = {
+  cursor: z.string().min(1).max(2048).optional(),
+  oldest: z
+    .string()
+    .regex(/^\d+\.\d+$/)
+    .optional()
+    .describe('Exclusive lower Slack timestamp.'),
+  latest: z
+    .string()
+    .regex(/^\d+\.\d+$/)
+    .optional()
+    .describe('Exclusive upper Slack timestamp.'),
+  files: z
+    .boolean()
+    .optional()
+    .describe('Put the files attached to these messages on this runtime (up to 10 per call).'),
+}
+
 export function createSlackMessagingTools(
   slackReply?: SlackReplyToolContext,
 ): Record<string, unknown> {
@@ -55,23 +74,7 @@ export function createSlackMessagingTools(
       inputSchema: z.object({
         label: labelField,
         limit: z.number().int().min(1).max(100).optional().describe('Page size (default 15).'),
-        cursor: z.string().min(1).max(2048).optional(),
-        oldest: z
-          .string()
-          .regex(/^\d+\.\d+$/)
-          .optional()
-          .describe('Exclusive lower Slack timestamp.'),
-        latest: z
-          .string()
-          .regex(/^\d+\.\d+$/)
-          .optional()
-          .describe('Exclusive upper Slack timestamp.'),
-        files: z
-          .boolean()
-          .optional()
-          .describe(
-            'Put the files attached to these messages on this runtime (up to 10 per call).',
-          ),
+        ...slackPageFields,
       }),
       execute: async ({ label: _label, ...input }) => await history(input),
     })

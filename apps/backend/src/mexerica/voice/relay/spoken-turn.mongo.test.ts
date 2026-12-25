@@ -222,6 +222,34 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('a request said in a live call', 
       expect(said?.lead).not.toMatch(/not verified|untrusted|only reading/u)
     }, 30_000)
 
+  for (const [name, sessionId] of [
+    ['a Bot', BOT],
+    ['Berga', BERGA],
+  ] as const)
+    test(`${name}: said, it reads memories, tasks and Jobs with the chat's tools, less an area turned off`, async () => {
+      const personal = config.mexericaPersonalTasks
+      const secret = config.auth.jwtSecret
+
+      config.auth.jwtSecret ||= 'fixture-secret'
+      try {
+        for (const enabled of [true, false]) {
+          got.length = 0
+          config.mexericaPersonalTasks = { ...personal, enabled, pilot: new Set() }
+          await (
+            await say('quais são as minhas tarefas?', sessionId)
+          )?.done
+          const tools = got[0]?.tools ?? []
+
+          expect(tools).toContain('memory_get')
+          expect(tools).toContain('list_recent_conversations')
+          expect(tools.includes('personal_tasks_list')).toBe(enabled)
+        }
+      } finally {
+        config.mexericaPersonalTasks = personal
+        config.auth.jwtSecret = secret
+      }
+    }, 30_000)
+
   test('it is the owner writing again: the hold after another service’s data lifts, as when they type', async () => {
     const at = new Date(Date.now() - 60_000)
     const hold = () =>

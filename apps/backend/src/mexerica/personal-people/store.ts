@@ -6,9 +6,10 @@ import { db, mongo, withTransaction } from '@/lib/db'
 import { AppError } from '@/lib/errors'
 import { teams, users } from '@/lib/identity/shared'
 
+import { RECEIPT_WINDOW_MS } from '../personal-tasks/model'
 import { fenceRow } from '../team-data/fence'
 
-import { apply, capacity, emptySnapshot, MAX_RECEIPTS, notFound, RECEIPT_WINDOW_MS } from './model'
+import { apply, capacity, emptySnapshot, MAX_RECEIPTS, notFound } from './model'
 
 import type { Operation, RecordState, Result, Snapshot } from './model'
 

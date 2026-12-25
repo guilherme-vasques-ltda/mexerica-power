@@ -1,91 +1,16 @@
 import { withShare } from './binding-access'
 import { call } from './client'
 
+import type {
+  BetterStackCollector,
+  BetterStackDashboard,
+  BetterStackHeartbeat,
+  BetterStackIncident,
+  BetterStackIntegration,
+  BetterStackMonitor,
+  BetterStackSource,
+} from '../../shared/types/infra-integrations.ts'
 import type { BindingShare } from './binding-access'
-
-export type BetterStackIntegration = {
-  id: string
-  label: string
-  hasUptimeApiToken: boolean
-  hasTelemetryApiToken: boolean
-  createdAt: string
-}
-
-export type BetterStackMonitor = {
-  id: string
-  type: string
-  url: string | null
-  pronounceableName: string | null
-  monitorType: string | null
-  status: string | null
-  checkFrequency: number | null
-  teamName: string | null
-  pausedAt: string | null
-  createdAt: string | null
-  updatedAt: string | null
-}
-
-export type BetterStackHeartbeat = {
-  id: string
-  type: string
-  name: string | null
-  status: string | null
-  period: number | null
-  grace: number | null
-  pausedAt: string | null
-  createdAt: string | null
-  updatedAt: string | null
-}
-
-export type BetterStackSource = {
-  id: string
-  type: string
-  name: string | null
-  teamName: string | null
-  platform: string | null
-  tableName: string | null
-  ingestingHost: string | null
-  ingestingPaused: boolean
-  logsRetention: number | null
-  metricsRetention: number | null
-  createdAt: string | null
-  updatedAt: string | null
-}
-
-export type BetterStackCollector = {
-  id: string
-  type: string
-  name: string | null
-  platform: string | null
-  status: string | null
-  teamName: string | null
-  dataRegion: string | null
-  ingestingPaused: boolean
-  pingedAt: string | null
-  createdAt: string | null
-  updatedAt: string | null
-}
-
-export type BetterStackIncident = {
-  id: string
-  type: string
-  name: string | null
-  cause: string | null
-  status: string | null
-  url: string | null
-  httpMethod: string | null
-  startedAt: string | null
-  acknowledgedAt: string | null
-  resolvedAt: string | null
-}
-
-export type BetterStackDashboard = {
-  id: string
-  type: string
-  name: string | null
-  createdAt: string | null
-  updatedAt: string | null
-}
 
 export async function listBetterStackIntegrations(
   teamId: string,

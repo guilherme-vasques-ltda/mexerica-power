@@ -95,6 +95,8 @@ const conversationProjection = {
   watcherIds: 1,
   botToBot: 1,
   meeting: 1,
+  projectBotOf: 1,
+  projectBotId: 1,
 }
 
 export async function loadLinearConversation(
@@ -253,20 +255,11 @@ async function runWithToken<T>(
   try {
     return await work(token)
   } catch (error) {
-    if (error instanceof AppError) throw error
-    const failure = failureOf(error)
+    const answer = translate(error)
 
-    if (error instanceof LinearApiError && error.alreadyExists) throw conflict()
-    if (isPlanLimit(error)) throw planLimit()
-    if (error instanceof LinearApiError && error.notFound) throw notFound()
-    if (failure?.status === 401) {
-      await onUnauthorized()
-      throw reconnect()
-    }
-    if (failure?.status === 429) throw rateLimited(failure.retryAfter)
-    if (failure?.status === 404) throw notFound()
-    if (failure && failure.status >= 500) throw uncertainFailed()
-    throw failed()
+    // Only an answer read as a refused key: a plan limit sent with status 401 keeps the account.
+    if (failureOf(error)?.status === 401 && answer.code === reconnect().code) await onUnauthorized()
+    throw answer
   }
 }
 
@@ -380,10 +373,13 @@ export async function usableLinearAccounts(
   const directDeps: DirectChatDeps = {
     conversation: async (c) => await chatOf(c),
     humanTurn: deps.directChat?.humanTurn ?? directChatDefaults().humanTurn,
+    chatTurn: deps.directChat?.chatTurn ?? directChatDefaults().chatTurn,
     member: deps.directChat?.member ?? directChatDefaults().member,
   }
   const direct = await directChat(ctx, directDeps)
   const personalBotId = 'botId' in direct ? direct.botId : null
+  // A Bot that was a project's own uses only what the person chose for it by name.
+  const needsChoice = 'botId' in direct && direct.project === 'former'
   const chat = await chatOf(ctx)
 
   if (!chat) return []
@@ -410,9 +406,11 @@ export async function usableLinearAccounts(
   const workspaceBot = await actingBotId(chat, ctx)
   const readers = workspaceBot ? await readersOf(chat, ctx.teamId, roles) : null
   const grants = await linearGrants().find({ teamId: ctx.teamId, userId: ctx.userId }).toArray()
-  const allows = (account: string, botId: string): boolean => {
+  const allows = (account: string, botId: string, byName = false): boolean => {
     const mine = grants.filter((row) => row.account === account)
     const own = mine.find((row) => row.botId === botId)
+
+    if (byName && !own) return false
     const verbs =
       own?.verbs ?? mine.find((row) => row.botId === DEFAULT_BOT)?.verbs ?? newBotsDefault()
 
@@ -432,7 +430,7 @@ export async function usableLinearAccounts(
     for (const row of keys) {
       const account = `key:${row._id.toHexString()}`
 
-      if (!allows(account, personalBotId)) continue
+      if (!allows(account, personalBotId, needsChoice)) continue
       if (row.status !== 'active') {
         ownAway = true
         continue
@@ -461,7 +459,7 @@ export async function usableLinearAccounts(
       if (credential.teamId && credential.teamId !== ctx.teamId) continue
       const account = `oauth:${credential._id.toHexString()}`
 
-      if (!allows(account, personalBotId)) continue
+      if (!allows(account, personalBotId, needsChoice)) continue
       if (credential.reconnectRequiredAt || !credential.encryptedAccessToken) {
         ownAway = true
         continue

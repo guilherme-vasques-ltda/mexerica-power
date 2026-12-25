@@ -2140,16 +2140,7 @@ mod tests {
 
     #[tokio::test]
     async fn connect_http_with_oauth_marks_needs_auth() {
-        let json = r#"{
-            "mcpServers": {
-                "linear": {
-                    "type": "http",
-                    "url": "https://mcp.linear.app/mcp",
-                    "oauth": { "provider": "linear" }
-                }
-            }
-        }"#;
-        let cfg: McpConfig = serde_json::from_str(json).unwrap();
+        let cfg: McpConfig = serde_json::from_str(linear_builtin_cfg()).unwrap();
         let mgr = McpRuntimeManager::from_config(cfg);
         let err = mgr.connect("linear").await.unwrap_err().to_string();
         assert!(err.contains("needs oauth login"), "expected hint in {err}");
@@ -2165,16 +2156,7 @@ mod tests {
         // Second connect() must NOT silently re-enter `Connecting` and
         // shadow the user-actionable state — the only path out of
         // `NeedsAuth` is a successful `mcp login`.
-        let json = r#"{
-            "mcpServers": {
-                "linear": {
-                    "type": "http",
-                    "url": "https://mcp.linear.app/mcp",
-                    "oauth": { "provider": "linear" }
-                }
-            }
-        }"#;
-        let cfg: McpConfig = serde_json::from_str(json).unwrap();
+        let cfg: McpConfig = serde_json::from_str(linear_builtin_cfg()).unwrap();
         let mgr = McpRuntimeManager::from_config(cfg);
         assert!(mgr.connect("linear").await.is_err());
         assert!(mgr.connect("linear").await.is_err());
@@ -2229,16 +2211,7 @@ mod tests {
     async fn breaker_does_not_count_oauth_needs_auth_bounces() {
         // NeedsAuth is an auth-level state, not a transport-level failure;
         // the breaker must NOT trip after repeated NeedsAuth returns.
-        let json = r#"{
-            "mcpServers": {
-                "linear": {
-                    "type": "http",
-                    "url": "https://mcp.linear.app/mcp",
-                    "oauth": { "provider": "linear" }
-                }
-            }
-        }"#;
-        let cfg: McpConfig = serde_json::from_str(json).unwrap();
+        let cfg: McpConfig = serde_json::from_str(linear_builtin_cfg()).unwrap();
         let mgr = McpRuntimeManager::from_config(cfg);
         for _ in 0..(crate::mcp::breaker::FAIL_THRESHOLD + 2) {
             let err = mgr.connect("linear").await.unwrap_err().to_string();
@@ -2252,6 +2225,18 @@ mod tests {
     // start_paste_login + builtin_client_id race on the same OS env var —
     // `set_var` is unsound under concurrent reads, so serialize them.
     static ENV_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
+    fn linear_builtin_cfg() -> &'static str {
+        r#"{
+            "mcpServers": {
+                "linear": {
+                    "type": "http",
+                    "url": "https://mcp.linear.app/mcp",
+                    "oauth": { "provider": "linear" }
+                }
+            }
+        }"#
+    }
 
     fn linear_custom_cfg() -> &'static str {
         r#"{

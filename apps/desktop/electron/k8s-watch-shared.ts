@@ -1,71 +1,47 @@
+import type { DeploymentItem, NodeItem, PodItem } from '../shared/types/k8s-core.ts'
 import type {
-  ConfigMapRow,
-  DaemonSetRow,
-  DeploymentRow,
-  EndpointSliceRow,
-  EventRow,
-  IngressRow,
-  JobRow,
-  NodeRow,
-  PodRow,
-  ReplicaSetRow,
-  SecretRow,
-  ServiceRow,
-  StatefulSetRow,
-  StorageClassRow,
-} from './k8s'
-import type { MetricsUpdate } from './k8s-metrics'
-import type { WatchStreamState } from './k8s-watch-liveness'
+  ConfigMapItem,
+  EndpointSliceItem,
+  IngressItem,
+  SecretItem,
+  StorageClassItem,
+} from '../shared/types/k8s-resources.ts'
+import type {
+  DaemonSetItem,
+  JobItem,
+  ReplicaSetItem,
+  ServiceItem,
+  StatefulSetItem,
+} from '../shared/types/k8s-workloads.ts'
+import type {
+  K8sWatchChangeKind,
+  K8sWatchEvent,
+  K8sWatchStreamState,
+  K8sWatchKind,
+} from '../shared/types/watch-types.ts'
+import type { EventRow } from './k8s'
 import type * as k8s from '@kubernetes/client-node'
 import type { WebContents } from 'electron'
 
-export type WatchKind =
-  | 'Pod'
-  | 'Event'
-  | 'Deployment'
-  | 'Node'
-  | 'Service'
-  | 'ReplicaSet'
-  | 'StatefulSet'
-  | 'DaemonSet'
-  | 'Job'
-  | 'Ingress'
-  | 'EndpointSlice'
-  | 'ConfigMap'
-  | 'Secret'
-  | 'StorageClass'
+export type { K8sWatchKind } from '../shared/types/watch-types.ts'
 
 export type WatchRow =
-  | PodRow
+  | PodItem
   | EventRow
-  | DeploymentRow
-  | NodeRow
-  | ServiceRow
-  | ReplicaSetRow
-  | StatefulSetRow
-  | DaemonSetRow
-  | JobRow
-  | IngressRow
-  | EndpointSliceRow
-  | ConfigMapRow
-  | SecretRow
-  | StorageClassRow
+  | DeploymentItem
+  | NodeItem
+  | ServiceItem
+  | ReplicaSetItem
+  | StatefulSetItem
+  | DaemonSetItem
+  | JobItem
+  | IngressItem
+  | EndpointSliceItem
+  | ConfigMapItem
+  | SecretItem
+  | StorageClassItem
 
-export type WatchChangeKind = 'added' | 'modified' | 'deleted'
-
-export type WatchEventPayload =
-  | { subscriptionId: string; type: 'snapshot'; rows: WatchRow[] }
-  | {
-      subscriptionId: string
-      type: 'change'
-      change: WatchChangeKind
-      rowKey: string
-      row: WatchRow | null
-    }
-  | { subscriptionId: string; type: 'metrics'; updates: MetricsUpdate[] }
-  | { subscriptionId: string; type: 'status'; state: WatchStreamState; error?: string }
-
-export type Scope = { context: string; kind: WatchKind; namespace: string | null }
+export type Scope = { context: string; kind: K8sWatchKind; namespace: string | null }
 
 export type Subscription = {
   id: string
@@ -78,7 +54,7 @@ export type Subscription = {
 
 export type FlushPending = {
   // rowKey → latest change for that key (last writer wins inside a flush window)
-  changes: Map<string, { kind: WatchChangeKind; row: WatchRow | null }>
+  changes: Map<string, { kind: K8sWatchChangeKind; row: WatchRow | null }>
   timer: NodeJS.Timeout | null
 }
 
@@ -88,7 +64,7 @@ export type InformerEntry = {
   informer: k8s.Informer<k8s.KubernetesObject> & k8s.ObjectCache<k8s.KubernetesObject>
   /** Per-rowKey cached row (already mapped). New subscribers receive these as their snapshot. */
   cache: Map<string, WatchRow>
-  state: WatchStreamState
+  state: K8sWatchStreamState
   lastError?: string
   subscribers: Set<Subscription>
   startPromise: Promise<void> | null
@@ -148,7 +124,7 @@ export function defaultKeyFromObject(obj: k8s.KubernetesObject): string {
   return `${ns}/${name}`
 }
 
-export function safeSend(wc: WebContents, channel: string, payload: WatchEventPayload) {
+export function safeSend(wc: WebContents, channel: string, payload: K8sWatchEvent<WatchRow>) {
   if (wc.isDestroyed()) return
   wc.send(channel, payload)
 }
@@ -165,7 +141,7 @@ export function watchErrorMessage(err: unknown): string {
   return 'watch error'
 }
 
-export function sendStatus(entry: InformerEntry, state: WatchStreamState, error?: string) {
+export function sendStatus(entry: InformerEntry, state: K8sWatchStreamState, error?: string) {
   entry.state = state
   entry.lastError = error
   for (const sub of entry.subscribers) {
@@ -181,7 +157,7 @@ export function sendStatus(entry: InformerEntry, state: WatchStreamState, error?
 export function enqueueChange(
   entry: InformerEntry,
   rowKey: string,
-  kind: WatchChangeKind,
+  kind: K8sWatchChangeKind,
   row: WatchRow | null,
 ) {
   entry.flush.changes.set(rowKey, { kind, row })

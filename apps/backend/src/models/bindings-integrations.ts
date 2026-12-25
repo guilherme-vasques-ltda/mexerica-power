@@ -43,22 +43,8 @@ export type BetterStackIntegrationBinding = {
   // every cluster posts alerts here. Stored so the agent can discover it
   // instead of asking the user to paste it per conversation.
   prometheusWebhookUrl?: string
-  encryptedUptimeApiToken?: {
-    v: 1
-    alg: 'A256GCM'
-    keyId: string
-    iv: string
-    authTag: string
-    ciphertext: string
-  }
-  encryptedTelemetryApiToken?: {
-    v: 1
-    alg: 'A256GCM'
-    keyId: string
-    iv: string
-    authTag: string
-    ciphertext: string
-  }
+  encryptedUptimeApiToken?: EncryptedEnvelope
+  encryptedTelemetryApiToken?: EncryptedEnvelope
   createdAt: Date
   access?: BindingAccess
 }
@@ -92,14 +78,7 @@ export type TailscaleOAuthClientBinding = {
   clientId: string
   // Absent on federated bindings, which hold no secret at all. Present on
   // OAuth-client bindings, including every binding created before federation.
-  encryptedClientSecret?: {
-    v: 1
-    alg: 'A256GCM'
-    keyId: string
-    iv: string
-    authTag: string
-    ciphertext: string
-  }
+  encryptedClientSecret?: EncryptedEnvelope
   // Presence marks the binding as federated: Nuphos signs a short-lived OIDC
   // JWT and exchanges it for an API token, so there is nothing to store, leak
   // or rotate. `audience` is what the customer's trust credential expects.
@@ -117,14 +96,7 @@ export type ZeaburIdentityBinding = {
 
 export type ZeaburProviderBinding = {
   id: ObjectId
-  encryptedToken: {
-    v: 1
-    alg: 'A256GCM'
-    keyId: string
-    iv: string
-    authTag: string
-    ciphertext: string
-  }
+  encryptedToken: EncryptedEnvelope
   identities: ZeaburIdentityBinding[]
   createdAt: Date
   lastSyncedAt?: Date
@@ -203,7 +175,7 @@ export type ResendIntegrationBinding = {
 
 // A connector reached through Composio (Figma, Supabase, Vercel, Canva). Composio holds the grant; the
 // binding keeps the connected account and the provider identity read on the callback.
-type ComposioIntegrationBinding = {
+export type ComposioIntegrationBinding = {
   id: ObjectId
   label: string
   handle: string

@@ -3,7 +3,7 @@ import { AppError } from '@/lib/errors'
 import type { Sent, VoiceCall } from './chat'
 import type { Dispatch } from '@/mexerica/chat-settings/outcome'
 
-/** The names of what a Bot has connected, and of the team's MCP servers it was not given. */
+/** The names of what a Bot may use, and of what its owner could give it and did not. */
 export type Connected = { connections: string[]; missing: string[] }
 
 /**

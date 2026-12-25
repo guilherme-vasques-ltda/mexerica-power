@@ -36,6 +36,7 @@ import { useVoiceSuspension } from '../../../mexerica/voice/useVoiceSuspension'
 import { VoiceSuspendedNotice } from '../../../mexerica/voice/VoiceSuspendedNotice'
 import { useTaskWhereYouLeftOff } from '../../../mexerica/where-you-left-off/TaskWhereYouLeftOff'
 import { cardAsides } from '../../../views/inbox/dismissQuestion'
+import { unsentPlace } from '../../../views/inbox/unsentAnswers'
 import { cardAnswers } from '../../../views/inbox/useInbox'
 import { VisualizePromptContext, useLocalPromptSeed } from '../visualize/visualizePromptContext'
 
@@ -54,7 +55,7 @@ import { OfflineQueuedStrip } from './OfflineQueuedStrip'
 import { AuthorizationActionContext } from './parts'
 import { ownsPermissionMode } from './permissionModeMenu'
 import { canStopTurn, usageHoldNotice, waitingMessages } from './queuedAutoSend'
-import { cardReplyId } from './replyTarget'
+import { cardReplyId, matchInputRequest } from './replyTarget'
 import { canQueuePastApproval } from './sendRouting'
 import { serverHasConversation } from './sessionActions'
 import { TurnSwitchAgentContext } from './turnFailureActions'
@@ -194,6 +195,8 @@ export function PanelConversationPage({ c }: { c: PanelViewCtx }) {
       send: (text, card) =>
         stableSendInActive(text, [], undefined, card && cardReplyId(card, questions)) === true,
       answer: canReply ? cardAnswers(teamId, activeSessionId, questions) : undefined,
+      unsent: (card) =>
+        unsentPlace(teamId, activeSessionId, questions && matchInputRequest(card, questions)),
       // Offered only on a card that can be answered, so `answer` already gates it.
       ...(hasActiveTab
         ? cardAsides(
@@ -367,28 +370,59 @@ export function PanelConversationPage({ c }: { c: PanelViewCtx }) {
   const heldMessages = shown && !shown.readOnly && teamId && (
     <ConversationHeldMessages teamId={teamId} sessionId={shown.sessionId} />
   )
-  const queued = offline.items.length ? (
+  const queued = (
     <>
-      <OfflineQueuedStrip
-        items={offline.items}
-        offline={offline.isOffline}
-        busy={offline.busy}
-        onTry={offline.retry}
-        onDiscard={offline.discard}
-      />
-      {serverQueue}
-      {heldRecovery}
-      {heldMessages}
-      {voiceHeld}
-    </>
-  ) : (
-    <>
+      {offline.items.length > 0 && (
+        <OfflineQueuedStrip
+          items={offline.items}
+          offline={offline.isOffline}
+          busy={offline.busy}
+          onTry={offline.retry}
+          onDiscard={offline.discard}
+        />
+      )}
       {serverQueue}
       {heldRecovery}
       {heldMessages}
       {voiceHeld}
     </>
   )
+
+  // What the empty chat's composer and a started one share.
+  const composerProps = shown && {
+    outbox: localDelivery,
+    aboveStatus,
+    onSend: quote.sendWithQuote,
+    onStop: stopActive,
+    onSendFirstQueued: sendFirstQueued,
+    autoFocus: focusComposerOnOpen,
+    runtimeState: shown.runtimeState,
+    queueWhileAwaitingApproval: canQueuePastApproval(shown.approvalCards),
+    readOnly: shown.readOnly,
+    readOnlyNotice,
+    queued,
+    activitySource: shown.activitySource,
+    slackThread: shown.slackThread,
+    credentialSelector: visibleConversationCredentialSelector,
+    runtimeControl,
+    agentMenu,
+    modelSession,
+    videoDestination: shown.botTopicOf ? ('topic' as const) : ('turn' as const),
+    modelLocked:
+      shown.botTopicOf && !topicRepick
+        ? t('This topic keeps the model it was started with.')
+        : undefined,
+    bypassControl,
+    pendingSeed: prompt.seed,
+    onSeedConsumed: prompt.consumed,
+    dropRegisterRef: conversationDropRef,
+    draftKey: composerDraftKey(teamId, c.composerDraftId ?? shown.sessionId),
+    conversationLabel: shown.title || t('New conversation'),
+    voiceVisible: c.visible && !c.homeShown,
+    onOpenConversation: () => void c.openConversation(shown.sessionId, shown.title),
+    mentionScope: teamId ? { teamId, sessionId: inviteSessionId } : undefined,
+    imageScope,
+  }
 
   return (
     <div className="flex min-h-0 flex-1">
@@ -452,7 +486,7 @@ export function PanelConversationPage({ c }: { c: PanelViewCtx }) {
             className="col-start-1 row-start-2 z-10"
             onKeyDown={quote.handleComposerKeyDown}
           >
-            {shown && (
+            {shown && composerProps && (
               <ChatColumn key={shown.sessionId}>
                 {c.visible &&
                   c.showingConversationPage &&
@@ -500,52 +534,14 @@ export function PanelConversationPage({ c }: { c: PanelViewCtx }) {
                 {shown.messages.length === 0 ? (
                   <DelayedPanelReveal>
                     <Composer
-                      outbox={localDelivery}
-                      aboveStatus={aboveStatus}
-                      onSend={quote.sendWithQuote}
-                      onStop={stopActive}
-                      onSendFirstQueued={sendFirstQueued}
-                      autoFocus={focusComposerOnOpen}
-                      runtimeState={shown.runtimeState}
-                      queueWhileAwaitingApproval={canQueuePastApproval(shown.approvalCards)}
+                      {...composerProps}
                       executing={runtimeIsExecuting(shown.runtimeState)}
-                      readOnly={shown.readOnly}
-                      readOnlyNotice={readOnlyNotice}
-                      queued={queued}
-                      activitySource={shown.activitySource}
-                      slackThread={shown.slackThread}
-                      credentialSelector={visibleConversationCredentialSelector}
-                      runtimeControl={runtimeControl}
-                      agentMenu={agentMenu}
-                      modelSession={modelSession}
-                      videoDestination={shown.botTopicOf ? 'topic' : 'turn'}
-                      modelLocked={
-                        shown.botTopicOf && !topicRepick
-                          ? t('This topic keeps the model it was started with.')
-                          : undefined
-                      }
-                      bypassControl={bypassControl}
-                      pendingSeed={prompt.seed}
-                      onSeedConsumed={prompt.consumed}
-                      dropRegisterRef={conversationDropRef}
-                      draftKey={composerDraftKey(teamId, c.composerDraftId ?? shown.sessionId)}
-                      conversationLabel={shown.title || t('New conversation')}
-                      voiceVisible={c.visible && !c.homeShown}
-                      onOpenConversation={() =>
-                        void c.openConversation(shown.sessionId, shown.title)
-                      }
                       recall={{ retract: retractLatest, history: [] }}
-                      mentionScope={teamId ? { teamId, sessionId: inviteSessionId } : undefined}
-                      imageScope={imageScope}
                     />
                   </DelayedPanelReveal>
                 ) : (
                   <Composer
-                    outbox={localDelivery}
-                    aboveStatus={aboveStatus}
-                    onSend={quote.sendWithQuote}
-                    onStop={stopActive}
-                    onSendFirstQueued={sendFirstQueued}
+                    {...composerProps}
                     promptSuggestion={
                       shown.isBot || shown.streaming || runtimeIsExecuting(shown.runtimeState)
                         ? null
@@ -553,36 +549,8 @@ export function PanelConversationPage({ c }: { c: PanelViewCtx }) {
                     }
                     promptSuggestionId={shown.nextPrompt?.suggestionId ?? shown.messages.at(-1)?.id}
                     nextPrompt={shown.isBot ? undefined : shown.nextPrompt}
-                    autoFocus={focusComposerOnOpen}
-                    runtimeState={shown.runtimeState}
-                    queueWhileAwaitingApproval={canQueuePastApproval(shown.approvalCards)}
                     canStop={canStopTurn(shown)}
-                    readOnly={shown.readOnly}
-                    readOnlyNotice={readOnlyNotice}
-                    queued={queued}
-                    activitySource={shown.activitySource}
-                    slackThread={shown.slackThread}
-                    credentialSelector={visibleConversationCredentialSelector}
-                    runtimeControl={runtimeControl}
-                    agentMenu={agentMenu}
-                    modelSession={modelSession}
-                    videoDestination={shown.botTopicOf ? 'topic' : 'turn'}
-                    modelLocked={
-                      shown.botTopicOf && !topicRepick
-                        ? t('This topic keeps the model it was started with.')
-                        : undefined
-                    }
-                    bypassControl={bypassControl}
-                    pendingSeed={prompt.seed}
-                    onSeedConsumed={prompt.consumed}
-                    dropRegisterRef={conversationDropRef}
-                    draftKey={composerDraftKey(teamId, c.composerDraftId ?? shown.sessionId)}
-                    conversationLabel={shown.title || t('New conversation')}
-                    voiceVisible={c.visible && !c.homeShown}
-                    onOpenConversation={() => void c.openConversation(shown.sessionId, shown.title)}
                     recall={{ retract: retractLatest, history }}
-                    mentionScope={teamId ? { teamId, sessionId: inviteSessionId } : undefined}
-                    imageScope={imageScope}
                   />
                 )}
               </ChatColumn>

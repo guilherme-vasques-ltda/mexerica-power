@@ -9,7 +9,7 @@ import {
   reviewedCommits,
 } from './githubSkillUpdates.ts'
 
-import type { GithubSkillUpdate } from '../../api/plan-types.ts'
+import type { GithubSkillUpdate } from '../../../shared/types/plan-types.ts'
 
 const update = (name: string, over: Partial<GithubSkillUpdate> = {}): GithubSkillUpdate => ({
   name,

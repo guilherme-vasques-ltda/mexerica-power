@@ -11,28 +11,12 @@ import { isTeamId } from '../../lib/teamId'
 
 import { selectActiveTab, selectScope } from './store/workspaceState'
 
-import type { WorkspaceAccountsResult } from './useWorkspaceAccounts'
-import type { WorkspaceActiveTabResult } from './useWorkspaceActiveTab'
-import type { WorkspaceInvitationsResult } from './useWorkspaceInvitations'
-import type { WorkspaceNamespacesResult } from './useWorkspaceNamespaces'
-import type { WorkspaceShellStateResult } from './useWorkspaceShellState'
-import type { WorkspaceTabSyncResult } from './useWorkspaceTabSync'
-import type { WorkspaceTeamResourcesResult } from './useWorkspaceTeamResources'
-import type { WorkspaceTeamsResult } from './useWorkspaceTeams'
-import type { WorkspaceProps } from './workspaceProps'
+import type { WorkspaceAccountsArgs, WorkspaceAccountsResult } from './useWorkspaceAccounts'
 import type { AgentPromptSeed, WorkspaceTabState } from '../../app/workspaceTabState'
 import type { Scope } from '../../types'
 import type { CloudSetupHandoffPart } from '../../mexerica/cloud-setup-handoff'
 
-type Args = WorkspaceProps &
-  WorkspaceShellStateResult &
-  WorkspaceActiveTabResult &
-  WorkspaceTabSyncResult &
-  WorkspaceTeamsResult &
-  WorkspaceInvitationsResult &
-  WorkspaceTeamResourcesResult &
-  WorkspaceNamespacesResult &
-  WorkspaceAccountsResult
+export type WorkspaceScopeActionsArgs = WorkspaceAccountsArgs & WorkspaceAccountsResult
 
 /**
  * A tab entering `next` on `defaultActive`, or on the scope's default page. A
@@ -72,7 +56,7 @@ export function enterScopeTabUpdate(
   }
 }
 
-export function useWorkspaceScopeActions(a: Args) {
+export function useWorkspaceScopeActions(a: WorkspaceScopeActionsArgs) {
   const {
     workspaceStore,
     workspaceActions,

@@ -1,4 +1,7 @@
-import type { GcpMetricTimeSeriesQuery, GcpMonitoringDashboardWidgetQuery } from '../types/gcp.ts'
+import type {
+  GcpMetricTimeSeriesQuery,
+  GcpMonitoringDashboardWidgetQuery,
+} from '../../shared/types/gcp.ts'
 
 export const gcpClustersApi = {
   atlasGetFirebaseProject: (teamId: string, projectId: string, serviceAccountId: string) =>

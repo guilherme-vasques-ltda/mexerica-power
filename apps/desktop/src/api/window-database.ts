@@ -5,7 +5,7 @@ import type {
   DatabaseConnectionInput,
   DatabaseConnectionTestResult,
   MongoDatabaseCatalog,
-} from '../types/database.ts'
+} from '../../shared/types/database.ts'
 import type {
   DatabaseQueryAudit,
   DatabaseQueryResult,
@@ -14,7 +14,7 @@ import type {
   MongoMonitoringHistory,
   MongoMonitoringSample,
   MongoReadQueryInput,
-} from '../types/mongo-monitoring.ts'
+} from '../../shared/types/mongo-monitoring.ts'
 
 export type WindowDatabaseApi = {
   atlasListDatabaseConnections(teamId: string): Promise<DatabaseConnection[]>

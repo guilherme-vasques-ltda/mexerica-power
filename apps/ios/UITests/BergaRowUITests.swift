@@ -147,7 +147,14 @@ final class BergaRowUITests: XCTestCase {
         shot("note-saved")
         let edits = requests().filter { $0["request"] as? String == "POST \(notes)apply" }.compactMap { $0["body"] as? NSDictionary }
         XCTAssertGreaterThanOrEqual(edits.count, 2)
-        XCTAssertEqual(edits.first, edits.last)
+        // Each save is a request of its own, with the same text.
+        func text(_ edit: NSDictionary?) -> NSDictionary? {
+            guard let copy = edit?.mutableCopy() as? NSMutableDictionary else { return nil }
+            copy.removeObject(forKey: "opId")
+            return copy
+        }
+        XCTAssertEqual(text(edits.first), text(edits.last))
+        XCTAssertNotEqual(edits.first?["opId"] as? String, edits.last?["opId"] as? String)
         tap(app.buttons[close].firstMatch)
         open("people")
         let peopleError = "Couldn't load your contacts. Try again."

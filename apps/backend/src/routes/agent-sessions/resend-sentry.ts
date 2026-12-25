@@ -6,7 +6,6 @@ import {
   getAccessTokenWithExpiry as getSentryAccessTokenWithExpiry,
   SENTRY_API_BASE_URL,
 } from '@/lib/byos/sentry'
-import { AppError } from '@/lib/errors'
 import { parseObjectId } from '@/lib/objectid'
 import {
   requireResendIntegration,
@@ -14,10 +13,9 @@ import {
   requireSentryAccount,
   requireSentryMemberAccess,
 } from '@/middleware/auth'
-import { getAgentCredentialAccess } from '@/routes/agent-sessions/shared'
+import { requireSelectedBinding } from '@/routes/agent-sessions/shared'
 
 import type { AgentResendVars, AgentSentryVars } from '@/routes/agent-sessions/shared'
-import type { MiddlewareHandler } from 'hono'
 
 // Resend is the only provider whose raw credential is handed out ONLY here and
 // never from the team-scoped route. Sending mail is irreversible, so a binding
@@ -28,7 +26,7 @@ export const resendScoped = new Hono<{ Variables: AgentResendVars }>()
 
 resendScoped.use('*', requireResendIntegration())
 resendScoped.use('*', requireResendMemberAccess())
-resendScoped.use('*', requireSelectedResendAgentCredential())
+resendScoped.use('*', requireSelectedBinding('resendIntegrationId', 'Resend integration'))
 
 resendScoped.get('/credentials', (c) => {
   const agent = c.get('agent')
@@ -54,7 +52,7 @@ export const sentryScoped = new Hono<{ Variables: AgentSentryVars }>()
 
 sentryScoped.use('*', requireSentryAccount())
 sentryScoped.use('*', requireSentryMemberAccess())
-sentryScoped.use('*', requireSelectedSentryAgentCredential())
+sentryScoped.use('*', requireSelectedBinding('sentryAccountId', 'Sentry account'))
 
 sentryScoped.get('/credentials', async (c) => {
   const agent = c.get('agent')
@@ -80,59 +78,3 @@ sentryScoped.get('/credentials', async (c) => {
     authType: 'oauth_bearer',
   })
 })
-
-function requireSelectedSentryAgentCredential(): MiddlewareHandler<{ Variables: AgentSentryVars }> {
-  return async (c, next) => {
-    const agent = c.get('agent')
-    const teamId = c.get('teamId')
-    const credentialAccess = await getAgentCredentialAccess(agent, teamId)
-    const selectedAccountIds = credentialAccess.sentryAccountIds ?? []
-
-    if (selectedAccountIds.length === 0) {
-      throw new AppError(
-        403,
-        'sentry_account_agent_access_denied',
-        'This agent session has no selected Sentry accounts',
-      )
-    }
-
-    const bindingId = c.get('sentryAccountId')
-
-    if (!selectedAccountIds.includes(bindingId)) {
-      throw new AppError(
-        403,
-        'sentry_account_agent_access_denied',
-        'This Sentry account is not enabled for this agent session',
-      )
-    }
-    await next()
-  }
-}
-
-function requireSelectedResendAgentCredential(): MiddlewareHandler<{ Variables: AgentResendVars }> {
-  return async (c, next) => {
-    const agent = c.get('agent')
-    const teamId = c.get('teamId')
-    const credentialAccess = await getAgentCredentialAccess(agent, teamId)
-    const selectedIntegrationIds = credentialAccess.resendIntegrationIds
-
-    if (selectedIntegrationIds.length === 0) {
-      throw new AppError(
-        403,
-        'resend_integration_agent_access_denied',
-        'This agent session has no selected Resend integrations',
-      )
-    }
-
-    const bindingId = c.get('resendIntegrationId')
-
-    if (!selectedIntegrationIds.includes(bindingId)) {
-      throw new AppError(
-        403,
-        'resend_integration_agent_access_denied',
-        'This Resend integration is not enabled for this agent session',
-      )
-    }
-    await next()
-  }
-}

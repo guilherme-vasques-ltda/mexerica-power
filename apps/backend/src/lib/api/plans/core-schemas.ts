@@ -1,5 +1,7 @@
 import { z } from 'zod'
 
+import { databaseErrorCategorySchema } from '@/lib/api/database-connections/shared'
+
 export const commandStatusSchema = z.enum(['pending', 'running', 'done', 'failed'])
 
 export const planLifecycleStatusSchema = z.enum([
@@ -108,17 +110,7 @@ const mongoDatabasePlanActionSchema = z.object({
   executionStartedAt: z.string().datetime().nullable(),
   executionCompletedAt: z.string().datetime().nullable(),
   executionResult: z.record(z.unknown()).nullable(),
-  executionErrorCategory: z
-    .enum([
-      'dns',
-      'route',
-      'tls',
-      'authentication',
-      'authorization',
-      'database-unavailable',
-      'unknown',
-    ])
-    .nullable(),
+  executionErrorCategory: databaseErrorCategorySchema.nullable(),
   executionErrorMessage: z.string().nullable(),
   events: z.array(
     z.object({

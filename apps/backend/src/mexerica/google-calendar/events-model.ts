@@ -58,17 +58,6 @@ export type CalendarEventView = {
   htmlLink: string | null
 }
 
-export type EventInput = {
-  title?: string
-  start?: string
-  end?: string
-  allDay?: boolean
-  timeZone?: string
-  location?: string | null
-  description?: string | null
-  attendees?: string[]
-}
-
 export const MAX_WINDOW_DAYS = 62
 export const MAX_CALENDARS = 20
 export const MAX_EVENTS = 1000

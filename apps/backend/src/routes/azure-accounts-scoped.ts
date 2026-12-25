@@ -11,46 +11,18 @@ import {
   requireCanDisconnect,
   requireTeamRole,
 } from '@/middleware/auth'
-import { teamByosBindings } from '@/models'
+import { requireCloudAccount } from '@/routes/cloud-accounts-shared'
 
 import type { TeamAuthVariables } from '@/middleware/auth'
 import type { AzureAccountBinding } from '@/models'
-import type { MiddlewareHandler } from 'hono'
 
 type AzureAccountVariables = TeamAuthVariables & {
   azureBinding: AzureAccountBinding
 }
 
-/**
- * Resolve the `:accountId` binding and pin it on ctx. Deliberately does NOT
- * exchange for a token: admin repair routes (DELETE, access) must keep working
- * even when the OIDC connector is unconfigured. Routes that actually call ARM
- * mint a handle lazily via `azureHandleFor`.
- */
-function requireAzureAccount(): MiddlewareHandler<{ Variables: AzureAccountVariables }> {
-  return async (c, next) => {
-    const teamId = parseObjectId(c.get('teamId'), 'teamId')
-    const accountIdParam = c.req.param('accountId')
-
-    if (!accountIdParam) throw new AppError(400, 'invalid_request', 'Missing accountId param')
-    const accountId = parseObjectId(accountIdParam, 'accountId')
-    const doc = await teamByosBindings().findOne(
-      { _id: teamId },
-      { projection: { azureAccounts: 1 } },
-    )
-    const binding = (doc?.azureAccounts ?? []).find((b) => b.id.equals(accountId))
-
-    if (!binding) {
-      throw new AppError(404, 'azure_account_not_found', 'Azure account binding not found')
-    }
-    c.set('azureBinding', binding)
-    await next()
-  }
-}
-
 export const azureAccountScoped = new Hono<{ Variables: AzureAccountVariables }>()
 
-azureAccountScoped.use('*', requireAzureAccount())
+azureAccountScoped.use('*', requireCloudAccount('azure', 'Azure'))
 
 registerBindingAccessRoutes(azureAccountScoped, 'azureAccounts', (c) => c.get('azureBinding'))
 

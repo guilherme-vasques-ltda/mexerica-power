@@ -39,7 +39,7 @@ export const chatPreviewChannels = {
         ...(zoom === undefined ? {} : { zoom }),
       }
 
-      return parseStaticMapAnswer(await call('POST', `${base(teamId)}/map`, body))
+      return parseStaticMapAnswer(await call('POST', `${base(teamId)}/map`, body, { retry: true }))
     } catch {
       return null
     }

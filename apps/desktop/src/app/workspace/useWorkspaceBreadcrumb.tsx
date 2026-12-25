@@ -2,40 +2,12 @@ import { useMemo } from 'react'
 
 import { computeBreadcrumb } from './breadcrumb/computeBreadcrumb'
 
-import type { WorkspaceAccountsResult } from './useWorkspaceAccounts'
-import type { WorkspaceActiveTabResult } from './useWorkspaceActiveTab'
-import type { WorkspaceAgentLinksResult } from './useWorkspaceAgentLinks'
-import type { WorkspaceClusterEntryResult } from './useWorkspaceClusterEntry'
-import type { WorkspaceInvitationsResult } from './useWorkspaceInvitations'
-import type { WorkspaceNamespacesResult } from './useWorkspaceNamespaces'
-import type { WorkspaceScopeActionsResult } from './useWorkspaceScopeActions'
-import type { WorkspaceShellStateResult } from './useWorkspaceShellState'
-import type { WorkspaceSidebarNavResult } from './useWorkspaceSidebarNav'
-import type { WorkspaceTabSyncResult } from './useWorkspaceTabSync'
-import type { WorkspaceTakeoverResult } from './useWorkspaceTakeover'
-import type { WorkspaceTeamResourcesResult } from './useWorkspaceTeamResources'
-import type { WorkspaceTeamsResult } from './useWorkspaceTeams'
-import type { WorkspaceTeamsSyncResult } from './useWorkspaceTeamsSync'
-import type { WorkspaceProps } from './workspaceProps'
+import type { WorkspaceSidebarNavArgs, WorkspaceSidebarNavResult } from './useWorkspaceSidebarNav'
 import type { BreadcrumbSegment } from '../../components/Toolbar'
 
-type Args = WorkspaceProps &
-  WorkspaceShellStateResult &
-  WorkspaceActiveTabResult &
-  WorkspaceTabSyncResult &
-  WorkspaceTeamsResult &
-  WorkspaceTeamsSyncResult &
-  WorkspaceInvitationsResult &
-  WorkspaceTeamResourcesResult &
-  WorkspaceNamespacesResult &
-  WorkspaceAccountsResult &
-  WorkspaceScopeActionsResult &
-  WorkspaceAgentLinksResult &
-  WorkspaceTakeoverResult &
-  WorkspaceClusterEntryResult &
-  WorkspaceSidebarNavResult
+export type WorkspaceBreadcrumbArgs = WorkspaceSidebarNavArgs & WorkspaceSidebarNavResult
 
-export function useWorkspaceBreadcrumb(a: Args) {
+export function useWorkspaceBreadcrumb(a: WorkspaceBreadcrumbArgs) {
   const {
     teams,
     databaseConnectionsByTeam,

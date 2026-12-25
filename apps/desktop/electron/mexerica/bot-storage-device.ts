@@ -7,7 +7,8 @@ import { lstat, mkdir, open, rename, rmdir, unlink } from 'node:fs/promises'
 import { homedir } from 'node:os'
 import path from 'node:path'
 
-import type { SocketEvent, SocketLike } from '../main/local-runtime/tunnel-client.ts'
+import { LocalStream } from '../main/local-runtime/local-stream.ts'
+
 import type { LocalRuntimeTunnelStatus } from '../main/local-runtime/tunnel-protocol.ts'
 import type { FileHandle } from 'node:fs/promises'
 
@@ -66,28 +67,15 @@ async function placeOf(root: string, key: unknown) {
 }
 
 /** One request from the server: write, read or remove one file. */
-export class BotStorageDeviceStream implements SocketLike {
-  readyState = 0
-  private readonly listeners = new Map<string, Set<(event: SocketEvent) => void>>()
+export class BotStorageDeviceStream extends LocalStream {
   private work: Promise<void> = Promise.resolve()
   private writing?: Writing
   private started = false
   private readonly root: string
 
   constructor(root = botStorageRoot()) {
+    super()
     this.root = root
-    queueMicrotask(() => {
-      if (this.readyState !== 0) return
-      this.readyState = 1
-      this.emit('open', {})
-    })
-  }
-
-  addEventListener(type: string, listener: (event: SocketEvent) => void): void {
-    const set = this.listeners.get(type) ?? new Set()
-
-    set.add(listener)
-    this.listeners.set(type, set)
   }
 
   send(input: string): void {
@@ -109,12 +97,8 @@ export class BotStorageDeviceStream implements SocketLike {
       })
   }
 
-  close(): void {
-    if (this.readyState === 3) return
-    this.readyState = 3
+  protected override release(): void {
     void this.discard()
-    this.emit('close', { code: 1000 })
-    this.listeners.clear()
   }
 
   /** A write that did not reach its end leaves nothing behind. */
@@ -225,9 +209,5 @@ export class BotStorageDeviceStream implements SocketLike {
     await rmdir(space).catch(ignore)
     this.answer(found ? { ok: true } : { error: 'missing' })
     this.close()
-  }
-
-  private emit(type: string, event: SocketEvent): void {
-    for (const listener of this.listeners.get(type) ?? []) listener(event)
   }
 }

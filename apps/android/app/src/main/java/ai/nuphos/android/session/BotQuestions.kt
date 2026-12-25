@@ -31,6 +31,16 @@ data class BotQuestion(
     val typed: Boolean get() = request.planId == null && !connectable &&
         (request.category != "credential" || (request.secretName == null && !request.options.isNullOrEmpty()))
 
+    /** An approval, of a plan or of anything else: given once, on its own card, and never filled in again for the person. */
+    val approval: Boolean get() = request.planId != null || request.category == "approval"
+
+    /**
+     * What a refused answer is kept under, so its card comes back as it was filled in: this question in this
+     * wording, as the entries of one belong to no other. Null for an approval and for a secret, which are never kept.
+     */
+    val keptUnder: String? get() = if (approval || request.secretName != null) null
+        else "$id:${listOf(request.question, request.options, form).hashCode()}"
+
     /**
      * The member's own credentials an integration question names, answered only by adding them to
      * `personalCredentialIds`; null unless every named credential is personal and no providers are mixed in.

@@ -1,4 +1,5 @@
-use crate::media::format_bytes;
+use super::{cached_token, split_text};
+use crate::media::fetch_limited;
 use crate::schema::*;
 use axum::extract::State;
 use axum::http::HeaderMap;
@@ -368,19 +369,13 @@ impl GoogleChatAdapter {
                 text = %reply.content.text,
                 "googlechat reply (dry-run, no credentials configured)"
             );
-            if let Some(ref req_id) = reply.request_id {
-                let resp = crate::schema::GatewayResponse {
-                    schema: "openab.gateway.response.v1".into(),
-                    request_id: req_id.clone(),
-                    success: false,
-                    thread_id: None,
-                    message_id: None,
-                    error: Some("no credentials configured".into()),
-                };
-                if let Ok(json) = serde_json::to_string(&resp) {
-                    let _ = event_tx.send(json);
-                }
-            }
+            emit_response(
+                event_tx,
+                &reply.request_id,
+                false,
+                None,
+                Some("no credentials configured".into()),
+            );
             return;
         };
 
@@ -389,90 +384,48 @@ impl GoogleChatAdapter {
 
         // Empty message: short-circuit, send failure ack and skip API call
         if chunks.is_empty() {
-            if let Some(ref req_id) = reply.request_id {
-                let resp = crate::schema::GatewayResponse {
-                    schema: "openab.gateway.response.v1".into(),
-                    request_id: req_id.clone(),
-                    success: false,
-                    thread_id: None,
-                    message_id: None,
-                    error: Some("empty message".into()),
-                };
-                if let Ok(json) = serde_json::to_string(&resp) {
-                    let _ = event_tx.send(json);
-                }
-            }
+            emit_response(
+                event_tx,
+                &reply.request_id,
+                false,
+                None,
+                Some("empty message".into()),
+            );
             return;
         }
 
-        if chunks.len() == 1 {
-            let result = send_message(
+        let mut first_msg_name: Option<String> = None;
+        let mut first_error: Option<String> = None;
+        for chunk in chunks {
+            match send_message(
                 &self.client,
                 &token,
                 &reply.channel.id,
                 reply.channel.thread_id.as_deref(),
-                text,
+                chunk,
                 &self.api_base,
             )
-            .await;
-
-            if let Some(ref req_id) = reply.request_id {
-                let (success, message_id, error) = match result {
-                    Ok(name) => (true, Some(name), None),
-                    Err(e) => (false, None, Some(e)),
-                };
-                let resp = crate::schema::GatewayResponse {
-                    schema: "openab.gateway.response.v1".into(),
-                    request_id: req_id.clone(),
-                    success,
-                    thread_id: None,
-                    message_id,
-                    error,
-                };
-                if let Ok(json) = serde_json::to_string(&resp) {
-                    let _ = event_tx.send(json);
-                }
-            }
-        } else {
-            let mut first_msg_name: Option<String> = None;
-            let mut first_error: Option<String> = None;
-            for chunk in chunks {
-                match send_message(
-                    &self.client,
-                    &token,
-                    &reply.channel.id,
-                    reply.channel.thread_id.as_deref(),
-                    chunk,
-                    &self.api_base,
-                )
-                .await
-                {
-                    Ok(name) => {
-                        if first_msg_name.is_none() {
-                            first_msg_name = Some(name);
-                        }
-                    }
-                    Err(e) => {
-                        if first_error.is_none() {
-                            first_error = Some(e);
-                        }
+            .await
+            {
+                Ok(name) => {
+                    if first_msg_name.is_none() {
+                        first_msg_name = Some(name);
                     }
                 }
-            }
-            if let Some(ref req_id) = reply.request_id {
-                let resp = crate::schema::GatewayResponse {
-                    schema: "openab.gateway.response.v1".into(),
-                    request_id: req_id.clone(),
-                    success: first_msg_name.is_some() && first_error.is_none(),
-                    thread_id: None,
-                    message_id: first_msg_name,
-                    error: first_error,
-                };
-                if let Ok(json) = serde_json::to_string(&resp) {
-                    let _ = event_tx.send(json);
+                Err(e) => {
+                    if first_error.is_none() {
+                        first_error = Some(e);
+                    }
                 }
             }
         }
+        emit_response(
+            event_tx,
+            &reply.request_id,
+            first_msg_name.is_some() && first_error.is_none(),
+            first_msg_name,
+            first_error,
+        );
     }
 }
 
@@ -765,8 +718,6 @@ pub struct GoogleChatTokenCache {
     private_key: String,
 }
 
-const TOKEN_REFRESH_MARGIN_SECS: u64 = 300;
-
 impl GoogleChatTokenCache {
     pub fn new(sa_key_json: &str) -> Result<Self, String> {
         let key: serde_json::Value =
@@ -789,24 +740,12 @@ impl GoogleChatTokenCache {
     }
 
     pub async fn get_token(&self, client: &reqwest::Client) -> Result<String, String> {
-        {
-            let guard = self.token.read().await;
-            if let Some((ref tok, ref ts, ttl)) = *guard {
-                if ts.elapsed().as_secs() < ttl.saturating_sub(TOKEN_REFRESH_MARGIN_SECS) {
-                    return Ok(tok.clone());
-                }
-            }
-        }
-        let mut guard = self.token.write().await;
-        if let Some((ref tok, ref ts, ttl)) = *guard {
-            if ts.elapsed().as_secs() < ttl.saturating_sub(TOKEN_REFRESH_MARGIN_SECS) {
-                return Ok(tok.clone());
-            }
-        }
-        let (new_token, expire) = self.refresh(client).await?;
-        *guard = Some((new_token.clone(), Instant::now(), expire));
-        info!("googlechat access token refreshed (expires in {expire}s)");
-        Ok(new_token)
+        cached_token(&self.token, async {
+            let (token, expire) = self.refresh(client).await?;
+            info!("googlechat access token refreshed (expires in {expire}s)");
+            Ok((token, expire))
+        })
+        .await
     }
 
     async fn refresh(&self, client: &reqwest::Client) -> Result<(String, u64), String> {
@@ -1127,33 +1066,6 @@ async fn send_message(
     }
 }
 
-fn split_text(text: &str, limit: usize) -> Vec<&str> {
-    let mut chunks = Vec::new();
-    let mut start = 0;
-    while start < text.len() {
-        if start + limit >= text.len() {
-            chunks.push(&text[start..]);
-            break;
-        }
-        let mut end = start + limit;
-        while !text.is_char_boundary(end) {
-            end -= 1;
-        }
-        let mut search_start = if end > start + 200 { end - 200 } else { start };
-        while search_start < end && !text.is_char_boundary(search_start) {
-            search_start += 1;
-        }
-        let break_at = text[search_start..end]
-            .rfind('\n')
-            .or_else(|| text[search_start..end].rfind(' '))
-            .map(|pos| search_start + pos + 1)
-            .unwrap_or(end);
-        chunks.push(&text[start..break_at]);
-        start = break_at;
-    }
-    chunks
-}
-
 // --- Attachment parsing & download ---
 
 /// Whitelist of text-like file extensions for `download_googlechat_file`.
@@ -1262,67 +1174,30 @@ pub async fn download_googlechat_image(
     content_name: &str,
 ) -> crate::schema::Attachment {
     let url = media_url(api_base, resource_name);
-    let resp = match client.get(&url).bearer_auth(token).timeout(MEDIA_REQUEST_TIMEOUT).send().await {
-        Ok(r) => r,
-        Err(e) => {
-            warn!(content_name, error = %e, "googlechat image download failed");
+    let bytes = match fetch_limited(
+        client
+            .get(&url)
+            .bearer_auth(token)
+            .timeout(MEDIA_REQUEST_TIMEOUT),
+        IMAGE_MAX_DOWNLOAD,
+    )
+    .await
+    {
+        Ok(bytes) => bytes,
+        Err((size, reason)) => {
+            warn!(
+                content_name,
+                size, reason, "googlechat image download refused"
+            );
             return crate::schema::Attachment::rejected(
                 "image",
                 content_name.to_string(),
                 "image/jpeg",
-                0,
-                "download failed: network error",
+                size,
+                reason,
             );
         }
     };
-    if !resp.status().is_success() {
-        let status = resp.status();
-        warn!(content_name, status = %status, "googlechat image download failed");
-        return crate::schema::Attachment::rejected(
-            "image",
-            content_name.to_string(),
-            "image/jpeg",
-            0,
-            format!("download failed: HTTP {}", status.as_u16()),
-        );
-    }
-    if let Some(cl) = resp.headers().get(reqwest::header::CONTENT_LENGTH) {
-        if let Ok(size) = cl.to_str().unwrap_or("0").parse::<u64>() {
-            if size > IMAGE_MAX_DOWNLOAD {
-                warn!(content_name, size, "googlechat image Content-Length exceeds 10MB limit");
-                return crate::schema::Attachment::rejected(
-                    "image",
-                    content_name.to_string(),
-                    "image/jpeg",
-                    size,
-                    format!("size exceeded: {} exceeds {}", format_bytes(size), format_bytes(IMAGE_MAX_DOWNLOAD)),
-                );
-            }
-        }
-    }
-    let bytes = match resp.bytes().await {
-        Ok(b) => b,
-        Err(e) => {
-            warn!(content_name, error = %e, "googlechat image body read failed");
-            return crate::schema::Attachment::rejected(
-                "image",
-                content_name.to_string(),
-                "image/jpeg",
-                0,
-                "download failed: body read error",
-            );
-        }
-    };
-    if bytes.len() as u64 > IMAGE_MAX_DOWNLOAD {
-        warn!(content_name, size = bytes.len(), "googlechat image exceeds 10MB limit");
-        return crate::schema::Attachment::rejected(
-            "image",
-            content_name.to_string(),
-            "image/jpeg",
-            bytes.len() as u64,
-            format!("size exceeded: {} exceeds {}", format_bytes(bytes.len() as u64), format_bytes(IMAGE_MAX_DOWNLOAD)),
-        );
-    }
     let (compressed, mime) = match resize_and_compress(&bytes) {
         Ok(v) => v,
         Err(e) => {
@@ -1383,67 +1258,30 @@ pub async fn download_googlechat_file(
     }
     let max_size = FILE_MAX_DOWNLOAD.min(remaining_budget);
     let url = media_url(api_base, resource_name);
-    let resp = match client.get(&url).bearer_auth(token).timeout(MEDIA_REQUEST_TIMEOUT).send().await {
-        Ok(r) => r,
-        Err(e) => {
-            warn!(content_name, error = %e, "googlechat file download failed");
+    let bytes = match fetch_limited(
+        client
+            .get(&url)
+            .bearer_auth(token)
+            .timeout(MEDIA_REQUEST_TIMEOUT),
+        max_size,
+    )
+    .await
+    {
+        Ok(bytes) => bytes,
+        Err((size, reason)) => {
+            warn!(
+                content_name,
+                size, reason, "googlechat file download refused"
+            );
             return crate::schema::Attachment::rejected(
                 "text_file",
                 content_name.to_string(),
                 "text/plain",
-                0,
-                "download failed: network error",
+                size,
+                reason,
             );
         }
     };
-    if !resp.status().is_success() {
-        let status = resp.status();
-        warn!(content_name, status = %status, "googlechat file download failed");
-        return crate::schema::Attachment::rejected(
-            "text_file",
-            content_name.to_string(),
-            "text/plain",
-            0,
-            format!("download failed: HTTP {}", status.as_u16()),
-        );
-    }
-    if let Some(cl) = resp.headers().get(reqwest::header::CONTENT_LENGTH) {
-        if let Ok(size) = cl.to_str().unwrap_or("0").parse::<u64>() {
-            if size > max_size {
-                warn!(content_name, size, limit = max_size, "googlechat file Content-Length exceeds limit");
-                return crate::schema::Attachment::rejected(
-                    "text_file",
-                    content_name.to_string(),
-                    "text/plain",
-                    size,
-                    format!("size exceeded: {} exceeds {}", format_bytes(size), format_bytes(max_size)),
-                );
-            }
-        }
-    }
-    let bytes = match resp.bytes().await {
-        Ok(b) => b,
-        Err(e) => {
-            warn!(content_name, error = %e, "googlechat file body read failed");
-            return crate::schema::Attachment::rejected(
-                "text_file",
-                content_name.to_string(),
-                "text/plain",
-                0,
-                "download failed: body read error",
-            );
-        }
-    };
-    if bytes.len() as u64 > max_size {
-        warn!(content_name, size = bytes.len(), limit = max_size, "googlechat file exceeds size limit");
-        return crate::schema::Attachment::rejected(
-            "text_file",
-            content_name.to_string(),
-            "text/plain",
-            bytes.len() as u64,
-            format!("size exceeded: {} exceeds {}", format_bytes(bytes.len() as u64), format_bytes(max_size)),
-        );
-    }
     let path = match crate::store::store_media(&bytes).await {
         Some(p) => p,
         None => {
@@ -1479,67 +1317,30 @@ pub async fn download_googlechat_audio(
     content_type: &str,
 ) -> crate::schema::Attachment {
     let url = media_url(api_base, resource_name);
-    let resp = match client.get(&url).bearer_auth(token).timeout(MEDIA_REQUEST_TIMEOUT).send().await {
-        Ok(r) => r,
-        Err(e) => {
-            warn!(content_name, error = %e, "googlechat audio download failed");
+    let bytes = match fetch_limited(
+        client
+            .get(&url)
+            .bearer_auth(token)
+            .timeout(MEDIA_REQUEST_TIMEOUT),
+        AUDIO_MAX_DOWNLOAD,
+    )
+    .await
+    {
+        Ok(bytes) => bytes,
+        Err((size, reason)) => {
+            warn!(
+                content_name,
+                size, reason, "googlechat audio download refused"
+            );
             return crate::schema::Attachment::rejected(
                 "audio",
                 content_name.to_string(),
                 "audio/ogg",
-                0,
-                "download failed: network error",
+                size,
+                reason,
             );
         }
     };
-    if !resp.status().is_success() {
-        let status = resp.status();
-        warn!(content_name, status = %status, "googlechat audio download failed");
-        return crate::schema::Attachment::rejected(
-            "audio",
-            content_name.to_string(),
-            "audio/ogg",
-            0,
-            format!("download failed: HTTP {}", status.as_u16()),
-        );
-    }
-    if let Some(cl) = resp.headers().get(reqwest::header::CONTENT_LENGTH) {
-        if let Ok(size) = cl.to_str().unwrap_or("0").parse::<u64>() {
-            if size > AUDIO_MAX_DOWNLOAD {
-                warn!(content_name, size, "googlechat audio Content-Length exceeds 25MB limit");
-                return crate::schema::Attachment::rejected(
-                    "audio",
-                    content_name.to_string(),
-                    "audio/ogg",
-                    size,
-                    format!("size exceeded: {} exceeds {}", format_bytes(size), format_bytes(AUDIO_MAX_DOWNLOAD)),
-                );
-            }
-        }
-    }
-    let bytes = match resp.bytes().await {
-        Ok(b) => b,
-        Err(e) => {
-            warn!(content_name, error = %e, "googlechat audio body read failed");
-            return crate::schema::Attachment::rejected(
-                "audio",
-                content_name.to_string(),
-                "audio/ogg",
-                0,
-                "download failed: body read error",
-            );
-        }
-    };
-    if bytes.len() as u64 > AUDIO_MAX_DOWNLOAD {
-        warn!(content_name, size = bytes.len(), "googlechat audio exceeds 25MB limit");
-        return crate::schema::Attachment::rejected(
-            "audio",
-            content_name.to_string(),
-            "audio/ogg",
-            bytes.len() as u64,
-            format!("size exceeded: {} exceeds {}", format_bytes(bytes.len() as u64), format_bytes(AUDIO_MAX_DOWNLOAD)),
-        );
-    }
     let path = match crate::store::store_media(&bytes).await {
         Some(p) => p,
         None => {
@@ -1924,6 +1725,26 @@ mod tests {
         );
     }
 
+    fn text_reply(text: &str, request_id: &str) -> GatewayReply {
+        GatewayReply {
+            schema: "openab.gateway.reply.v1".into(),
+            reply_to: "orig_msg".into(),
+            platform: "googlechat".into(),
+            channel: ReplyChannel {
+                id: "spaces/TEST".into(),
+                thread_id: None,
+            },
+            content: Content {
+                content_type: "text".into(),
+                attachments: Vec::new(),
+                text: text.into(),
+            },
+            command: None,
+            request_id: Some(request_id.into()),
+            quote_message_id: None,
+        }
+    }
+
     #[tokio::test]
     async fn handle_reply_sends_gateway_response_success() {
         use wiremock::{Mock, MockServer, ResponseTemplate};
@@ -1942,23 +1763,7 @@ mod tests {
         let mut adapter = GoogleChatAdapter::new(None, Some("fake-token".into()), None);
         adapter.api_base = mock_server.uri();
 
-        let reply = GatewayReply {
-            schema: "openab.gateway.reply.v1".into(),
-            reply_to: "orig_msg".into(),
-            platform: "googlechat".into(),
-            channel: ReplyChannel {
-                id: "spaces/TEST".into(),
-                thread_id: None,
-            },
-            content: Content {
-                content_type: "text".into(),
-                attachments: Vec::new(),
-                text: "hello".into(),
-            },
-            command: None,
-            request_id: Some("req_123".into()),
-            quote_message_id: None,
-        };
+        let reply = text_reply("hello", "req_123");
 
         adapter.handle_reply(&reply, &event_tx).await;
 
@@ -1986,23 +1791,7 @@ mod tests {
         let mut adapter = GoogleChatAdapter::new(None, Some("fake-token".into()), None);
         adapter.api_base = mock_server.uri();
 
-        let reply = GatewayReply {
-            schema: "openab.gateway.reply.v1".into(),
-            reply_to: "orig_msg".into(),
-            platform: "googlechat".into(),
-            channel: ReplyChannel {
-                id: "spaces/TEST".into(),
-                thread_id: None,
-            },
-            content: Content {
-                content_type: "text".into(),
-                attachments: Vec::new(),
-                text: "hello".into(),
-            },
-            command: None,
-            request_id: Some("req_fail".into()),
-            quote_message_id: None,
-        };
+        let reply = text_reply("hello", "req_fail");
 
         adapter.handle_reply(&reply, &event_tx).await;
 
@@ -2034,23 +1823,7 @@ mod tests {
         let mut adapter = GoogleChatAdapter::new(None, Some("fake-token".into()), None);
         adapter.api_base = mock_server.uri();
 
-        let reply = GatewayReply {
-            schema: "openab.gateway.reply.v1".into(),
-            reply_to: "orig_msg".into(),
-            platform: "googlechat".into(),
-            channel: ReplyChannel {
-                id: "spaces/TEST".into(),
-                thread_id: None,
-            },
-            content: Content {
-                content_type: "text".into(),
-                attachments: Vec::new(),
-                text: "".into(),
-            },
-            command: None,
-            request_id: Some("req_empty".into()),
-            quote_message_id: None,
-        };
+        let reply = text_reply("", "req_empty");
 
         adapter.handle_reply(&reply, &event_tx).await;
 
@@ -2079,23 +1852,7 @@ mod tests {
         adapter.api_base = mock_server.uri();
 
         let long_text = "x".repeat(5000);
-        let reply = GatewayReply {
-            schema: "openab.gateway.reply.v1".into(),
-            reply_to: "orig_msg".into(),
-            platform: "googlechat".into(),
-            channel: ReplyChannel {
-                id: "spaces/TEST".into(),
-                thread_id: None,
-            },
-            content: Content {
-                content_type: "text".into(),
-                attachments: Vec::new(),
-                text: long_text,
-            },
-            command: None,
-            request_id: Some("req_multi_fail".into()),
-            quote_message_id: None,
-        };
+        let reply = text_reply(&long_text, "req_multi_fail");
 
         adapter.handle_reply(&reply, &event_tx).await;
 
@@ -2114,23 +1871,7 @@ mod tests {
         let (event_tx, mut event_rx) = tokio::sync::broadcast::channel::<String>(16);
         let adapter = GoogleChatAdapter::new(None, None, None);
 
-        let reply = GatewayReply {
-            schema: "openab.gateway.reply.v1".into(),
-            reply_to: "orig_msg".into(),
-            platform: "googlechat".into(),
-            channel: ReplyChannel {
-                id: "spaces/TEST".into(),
-                thread_id: None,
-            },
-            content: Content {
-                content_type: "text".into(),
-                attachments: Vec::new(),
-                text: "hello".into(),
-            },
-            command: None,
-            request_id: Some("req_notoken".into()),
-            quote_message_id: None,
-        };
+        let reply = text_reply("hello", "req_notoken");
 
         adapter.handle_reply(&reply, &event_tx).await;
 
@@ -2161,21 +1902,14 @@ mod tests {
         adapter.api_base = mock_server.uri();
 
         let reply = GatewayReply {
-            schema: "openab.gateway.reply.v1".into(),
             reply_to: "spaces/SP/messages/msg1".into(),
-            platform: "googlechat".into(),
             channel: ReplyChannel {
                 id: "spaces/SP".into(),
                 thread_id: None,
             },
-            content: Content {
-                content_type: "text".into(),
-                attachments: Vec::new(),
-                text: "updated text".into(),
-            },
             command: Some("edit_message".into()),
             request_id: None,
-            quote_message_id: None,
+            ..text_reply("updated text", "")
         };
 
         adapter.handle_reply(&reply, &event_tx).await;
@@ -2203,23 +1937,7 @@ mod tests {
         adapter.api_base = mock_server.uri();
 
         let long_text = "x".repeat(5000);
-        let reply = GatewayReply {
-            schema: "openab.gateway.reply.v1".into(),
-            reply_to: "orig_msg".into(),
-            platform: "googlechat".into(),
-            channel: ReplyChannel {
-                id: "spaces/TEST".into(),
-                thread_id: None,
-            },
-            content: Content {
-                content_type: "text".into(),
-                attachments: Vec::new(),
-                text: long_text,
-            },
-            command: None,
-            request_id: Some("req_multi".into()),
-            quote_message_id: None,
-        };
+        let reply = text_reply(&long_text, "req_multi");
 
         adapter.handle_reply(&reply, &event_tx).await;
 
@@ -2261,23 +1979,7 @@ mod tests {
         adapter.api_base = mock_server.uri();
 
         let long_text = "x".repeat(5000);
-        let reply = GatewayReply {
-            schema: "openab.gateway.reply.v1".into(),
-            reply_to: "orig_msg".into(),
-            platform: "googlechat".into(),
-            channel: ReplyChannel {
-                id: "spaces/TEST".into(),
-                thread_id: None,
-            },
-            content: Content {
-                content_type: "text".into(),
-                attachments: Vec::new(),
-                text: long_text,
-            },
-            command: None,
-            request_id: Some("req_partial".into()),
-            quote_message_id: None,
-        };
+        let reply = text_reply(&long_text, "req_partial");
 
         adapter.handle_reply(&reply, &event_tx).await;
 

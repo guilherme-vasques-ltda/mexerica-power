@@ -3,7 +3,10 @@ import { ipcRenderer } from 'electron'
 
 import { withTranscriptTail } from '../agent/transcript-window.ts'
 
+import type { AgentAuditListArgs } from '../../src/api/agent-audit-types'
+import type { AgentCredentialSelection } from '../../src/api/agent-credential-types'
 import type { AgentProvider } from '../../src/types/runtime'
+import type { AgentChange } from '../agent/changes.ts'
 import type { decideToolApproval, explainToolApproval, snoozeDecision } from '../agent/decisions.ts'
 import type { catalogApproval } from '../mexerica/mcp-catalog.ts'
 
@@ -94,50 +97,17 @@ export const agentApi = {
   ) => ipcRenderer.invoke('agent:getConversationMessages', sessionId, args, teamId),
   agentGetJournal: (sessionId: string, teamId?: string) =>
     ipcRenderer.invoke('agent:getJournal', sessionId, teamId),
-  agentListJournalConversations: (args: {
-    scope?: 'mine' | 'team'
-    teamId?: string
-    userId?: string
-    sessionId?: string
-    sessionIds?: string[]
-    mutationsOnly?: boolean
-    from?: string
-    to?: string
-    cursor?: string
-  }) => ipcRenderer.invoke('agent:listJournalConversations', args),
-  agentListJournalEvents: (args: {
-    scope?: 'mine' | 'team'
-    teamId?: string
-    userId?: string
-    sessionId?: string
-    mutationsOnly?: boolean
-    from?: string
-    to?: string
-    cursor?: string
-  }) => ipcRenderer.invoke('agent:listJournalEvents', args),
-  agentExportJournal: (args: {
-    scope?: 'mine' | 'team'
-    teamId?: string
-    userId?: string
-    sessionId?: string
-    mutationsOnly?: boolean
-    from?: string
-    to?: string
-  }) => ipcRenderer.invoke('agent:exportJournal', args),
+  agentListJournalConversations: (args: AgentAuditListArgs) =>
+    ipcRenderer.invoke('agent:listJournalConversations', args),
+  agentListJournalEvents: (args: AgentAuditListArgs) =>
+    ipcRenderer.invoke('agent:listJournalEvents', args),
+  agentExportJournal: (args: AgentAuditListArgs) => ipcRenderer.invoke('agent:exportJournal', args),
   agentGetCredentialOptions: (teamId?: string) =>
     ipcRenderer.invoke('agent:getCredentialOptions', teamId),
   agentUpdateConversationCredentials: (args: {
     sessionId: string
     teamId?: string
-    credentialAccess: {
-      awsRoleIds: string[]
-      gcpServiceAccountIds: string[]
-      linodeAccountIds: string[]
-      hetznerAccountIds: string[]
-      betterStackIntegrationIds: string[]
-      tailscaleClientIds: string[]
-      zeaburIds: string[]
-    }
+    credentialAccess: AgentCredentialSelection
   }) => ipcRenderer.invoke('agent:updateConversationCredentials', args),
   agentSyncConversationTranscript: (args: {
     agentRuntime?: AgentProvider
@@ -260,23 +230,8 @@ export const agentApi = {
   },
   /** Pushes `agent:changes` for the team's conversations until the app quits. */
   agentFollowChanges: (teamId: string) => ipcRenderer.invoke('agent:followChanges', teamId),
-  onAgentChanges: (
-    cb: (change: {
-      teamId: string
-      sessionId: string | null
-      connected?: boolean
-      groupPhotoChanged?: boolean
-    }) => void,
-  ) => {
-    const handler = (
-      _e: unknown,
-      change: {
-        teamId: string
-        sessionId: string | null
-        connected?: boolean
-        groupPhotoChanged?: boolean
-      },
-    ) => cb(change)
+  onAgentChanges: (cb: (change: AgentChange) => void) => {
+    const handler = (_e: unknown, change: AgentChange) => cb(change)
 
     ipcRenderer.on('agent:changes', handler)
 

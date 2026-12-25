@@ -1,4 +1,7 @@
-use crate::media::{format_bytes, resize_and_compress, MediaKind, AUDIO_MAX_DOWNLOAD, FILE_MAX_DOWNLOAD, IMAGE_MAX_DOWNLOAD};
+use crate::media::{
+    open_download, read_limited, resize_and_compress, MediaKind, Refusal, AUDIO_MAX_DOWNLOAD,
+    FILE_MAX_DOWNLOAD, IMAGE_MAX_DOWNLOAD,
+};
 use crate::schema::*;
 use crate::store;
 use axum::extract::State;
@@ -410,7 +413,7 @@ pub async fn handle_reply(
             .json(&serde_json::json!({"chat_id": reply.channel.id, "name": reply.content.text}))
             .send()
             .await;
-        let gw_resp = match resp {
+        let (thread_id, error) = match resp {
             Ok(r) => {
                 let body: serde_json::Value = r.json().await.unwrap_or_default();
                 if body["ok"].as_bool() == Some(true) {
@@ -418,38 +421,25 @@ pub async fn handle_reply(
                         .as_i64()
                         .map(|id| id.to_string());
                     info!(thread_id = ?tid, "forum topic created");
-                    GatewayResponse {
-                        schema: "openab.gateway.response.v1".into(),
-                        request_id: req_id,
-                        success: true,
-                        thread_id: tid,
-                        message_id: None,
-                        error: None,
-                    }
+                    (tid, None)
                 } else {
                     let err = body["description"]
                         .as_str()
                         .unwrap_or("unknown error")
                         .to_string();
                     warn!(err = %err, "createForumTopic failed");
-                    GatewayResponse {
-                        schema: "openab.gateway.response.v1".into(),
-                        request_id: req_id,
-                        success: false,
-                        thread_id: None,
-                        message_id: None,
-                        error: Some(err),
-                    }
+                    (None, Some(err))
                 }
             }
-            Err(e) => GatewayResponse {
-                schema: "openab.gateway.response.v1".into(),
-                request_id: req_id,
-                success: false,
-                thread_id: None,
-                message_id: None,
-                error: Some(e.to_string()),
-            },
+            Err(e) => (None, Some(e.to_string())),
+        };
+        let gw_resp = GatewayResponse {
+            schema: "openab.gateway.response.v1".into(),
+            request_id: req_id,
+            success: error.is_none(),
+            thread_id,
+            message_id: None,
+            error,
         };
         let json = serde_json::to_string(&gw_resp).unwrap();
         let _ = event_tx.send(json);
@@ -644,6 +634,37 @@ pub async fn handle_reply(
     }
 }
 
+/// Resolve `file_id` through getFile and open the download it points at.
+async fn open_telegram_file(
+    client: &reqwest::Client,
+    bot_token: &str,
+    file_id: &str,
+) -> Result<reqwest::Response, Refusal> {
+    let invalid = || (0, "download failed: invalid API response".to_string());
+    let get_file_url = format!("{TELEGRAM_API_BASE}/bot{bot_token}/getFile");
+    let resp = client
+        .get(&get_file_url)
+        .query(&[("file_id", file_id)])
+        .send()
+        .await
+        .map_err(|e| {
+            warn!(file_id, error = %e, "Telegram getFile request failed");
+            (0, "download failed: network error".to_string())
+        })?;
+    let body: serde_json::Value = resp.json().await.map_err(|e| {
+        warn!(file_id, error = %e, "Telegram getFile JSON parse failed");
+        invalid()
+    })?;
+    let file_path = body["result"]["file_path"].as_str().ok_or_else(|| {
+        warn!(file_id, "Telegram getFile response missing file_path");
+        invalid()
+    })?;
+    open_download(client.get(format!(
+        "{TELEGRAM_API_BASE}/file/bot{bot_token}/{file_path}"
+    )))
+    .await
+}
+
 /// Download media from Telegram via getFile → store to filesystem (colocate mode).
 async fn download_telegram_media(
     client: &reqwest::Client,
@@ -669,89 +690,30 @@ async fn download_telegram_media(
     };
     let fallback_filename = format!("{}.{}", file_id, ext);
 
-    let get_file_url = format!("{TELEGRAM_API_BASE}/bot{}/getFile", bot_token);
-    let resp = match client.get(&get_file_url).query(&[("file_id", file_id)]).send().await {
-        Ok(r) => r,
-        Err(e) => {
-            warn!(file_id, error = %e, kind = ?kind, "Telegram getFile request failed");
-            return Attachment::rejected(att_type, fallback_filename, default_mime, 0, "download failed: network error");
-        }
-    };
-    let body: serde_json::Value = match resp.json().await {
-        Ok(v) => v,
-        Err(e) => {
-            warn!(file_id, error = %e, kind = ?kind, "Telegram getFile JSON parse failed");
-            return Attachment::rejected(att_type, fallback_filename, default_mime, 0, "download failed: invalid API response");
-        }
-    };
-    let file_path = match body["result"]["file_path"].as_str() {
-        Some(p) => p,
-        None => {
-            warn!(file_id, kind = ?kind, "Telegram getFile response missing file_path");
-            return Attachment::rejected(att_type, fallback_filename, default_mime, 0, "download failed: invalid API response");
-        }
-    };
-
-    let download_url = format!("{TELEGRAM_API_BASE}/file/bot{}/{}", bot_token, file_path);
-    let resp = match client.get(&download_url).send().await {
-        Ok(r) => r,
-        Err(e) => {
-            warn!(file_id, error = %e, kind = ?kind, "Telegram media download request failed");
-            return Attachment::rejected(att_type, fallback_filename, default_mime, 0, "download failed: network error");
-        }
-    };
-
-    if !resp.status().is_success() {
-        let status = resp.status();
-        warn!(file_id, status = status.as_u16(), kind = ?kind, "Telegram media HTTP error");
-        return Attachment::rejected(
+    let refused = |(size, reason): Refusal| {
+        warn!(file_id, size, reason, kind = ?kind, "Telegram media download refused");
+        Attachment::rejected(
             att_type,
-            fallback_filename,
+            fallback_filename.clone(),
             default_mime,
-            0,
-            format!("download failed: HTTP {}", status.as_u16()),
-        );
-    }
-
-    if let Some(cl) = resp.headers().get(reqwest::header::CONTENT_LENGTH) {
-        if let Ok(size) = cl.to_str().unwrap_or("0").parse::<u64>() {
-            if size > max_size {
-                warn!(file_id, size, kind = ?kind, "Telegram media Content-Length exceeds limit");
-                return Attachment::rejected(
-                    att_type,
-                    fallback_filename,
-                    default_mime,
-                    size,
-                    format!("size exceeded: {} exceeds {}", format_bytes(size), format_bytes(max_size)),
-                );
-            }
-        }
-    }
-
+            size,
+            reason,
+        )
+    };
+    let resp = match open_telegram_file(client, bot_token, file_id).await {
+        Ok(resp) => resp,
+        Err(refusal) => return refused(refusal),
+    };
     let content_type = resp
         .headers()
         .get(reqwest::header::CONTENT_TYPE)
         .and_then(|h| h.to_str().ok())
         .unwrap_or(default_mime)
         .to_string();
-
-    let bytes = match resp.bytes().await {
-        Ok(b) => b,
-        Err(e) => {
-            warn!(file_id, error = %e, kind = ?kind, "Telegram media body read failed");
-            return Attachment::rejected(att_type, fallback_filename, default_mime, 0, "download failed: body read error");
-        }
+    let bytes = match read_limited(resp, max_size).await {
+        Ok(bytes) => bytes,
+        Err(refusal) => return refused(refusal),
     };
-    if bytes.len() as u64 > max_size {
-        warn!(file_id, size = bytes.len(), kind = ?kind, "Telegram media exceeds limit");
-        return Attachment::rejected(
-            att_type,
-            fallback_filename,
-            default_mime,
-            bytes.len() as u64,
-            format!("size exceeded: {} exceeds {}", format_bytes(bytes.len() as u64), format_bytes(max_size)),
-        );
-    }
 
     let (data_bytes, mime) = match kind {
         MediaKind::Image => match resize_and_compress(&bytes) {
@@ -808,81 +770,23 @@ async fn download_telegram_document(
         );
     }
 
-    let get_file_url = format!("{TELEGRAM_API_BASE}/bot{}/getFile", bot_token);
-    let resp = match client.get(&get_file_url).query(&[("file_id", file_id)]).send().await {
-        Ok(r) => r,
-        Err(e) => {
-            warn!(file_id, error = %e, "Telegram document getFile request failed");
-            return Attachment::rejected("text_file", file_name.to_string(), mime_type, 0, "download failed: network error");
+    let downloaded = match open_telegram_file(client, bot_token, file_id).await {
+        Ok(resp) => read_limited(resp, FILE_MAX_DOWNLOAD).await,
+        Err(refusal) => Err(refusal),
+    };
+    let bytes = match downloaded {
+        Ok(bytes) => bytes,
+        Err((size, reason)) => {
+            warn!(file_id, size, reason, "Telegram document download refused");
+            return Attachment::rejected(
+                "text_file",
+                file_name.to_string(),
+                mime_type,
+                size,
+                reason,
+            );
         }
     };
-    let body: serde_json::Value = match resp.json().await {
-        Ok(v) => v,
-        Err(e) => {
-            warn!(file_id, error = %e, "Telegram document getFile JSON parse failed");
-            return Attachment::rejected("text_file", file_name.to_string(), mime_type, 0, "download failed: invalid API response");
-        }
-    };
-    let file_path = match body["result"]["file_path"].as_str() {
-        Some(p) => p,
-        None => {
-            warn!(file_id, "Telegram document getFile response missing file_path");
-            return Attachment::rejected("text_file", file_name.to_string(), mime_type, 0, "download failed: invalid API response");
-        }
-    };
-
-    let download_url = format!("{TELEGRAM_API_BASE}/file/bot{}/{}", bot_token, file_path);
-    let resp = match client.get(&download_url).send().await {
-        Ok(r) => r,
-        Err(e) => {
-            warn!(file_id, err = %e, "Telegram document network error");
-            return Attachment::rejected("text_file", file_name.to_string(), mime_type, 0, "download failed: network error");
-        }
-    };
-    if !resp.status().is_success() {
-        let status = resp.status();
-        warn!(file_id, status = status.as_u16(), "Telegram document HTTP error");
-        return Attachment::rejected(
-            "text_file",
-            file_name.to_string(),
-            mime_type,
-            0,
-            format!("download failed: HTTP {}", status.as_u16()),
-        );
-    }
-
-    if let Some(cl) = resp.headers().get(reqwest::header::CONTENT_LENGTH) {
-        if let Ok(size) = cl.to_str().unwrap_or("0").parse::<u64>() {
-            if size > FILE_MAX_DOWNLOAD {
-                warn!(file_id, size, "Telegram document Content-Length exceeds limit");
-                return Attachment::rejected(
-                    "text_file",
-                    file_name.to_string(),
-                    mime_type,
-                    size,
-                    format!("size exceeded: {} exceeds {}", format_bytes(size), format_bytes(FILE_MAX_DOWNLOAD)),
-                );
-            }
-        }
-    }
-
-    let bytes = match resp.bytes().await {
-        Ok(b) => b,
-        Err(e) => {
-            warn!(file_id, error = %e, "Telegram document body read failed");
-            return Attachment::rejected("text_file", file_name.to_string(), mime_type, 0, "download failed: body read error");
-        }
-    };
-    if bytes.len() as u64 > FILE_MAX_DOWNLOAD {
-        warn!(file_id, size = bytes.len(), "Telegram document exceeds limit");
-        return Attachment::rejected(
-            "text_file",
-            file_name.to_string(),
-            mime_type,
-            bytes.len() as u64,
-            format!("size exceeded: {} exceeds {}", format_bytes(bytes.len() as u64), format_bytes(FILE_MAX_DOWNLOAD)),
-        );
-    }
 
     // Validate UTF-8 — reject binary files
     if String::from_utf8(bytes.to_vec()).is_err() {

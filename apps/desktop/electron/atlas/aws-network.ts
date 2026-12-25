@@ -1,34 +1,8 @@
 import { appendQuery, call, withAwsRole } from './client'
 import { buildAtlasError } from './error.ts'
 
-import type { Cluster } from './clusters'
-
-export type Vpc = {
-  id: string
-  name?: string
-  cidr?: string
-  region?: string
-  state?: string
-}
-
-export type NaclEntry = {
-  ruleNumber: number
-  ruleAction: 'allow' | 'deny'
-  egress: boolean
-  protocol: string
-  cidrBlock?: string
-  ipv6CidrBlock?: string
-  portRange?: { from: number; to: number }
-}
-
-export type Nacl = {
-  id: string
-  vpcId: string
-  region: string
-  isDefault?: boolean
-  entries?: NaclEntry[]
-  associations?: { subnetId: string }[]
-}
+import type { Nacl, Vpc } from '../../shared/types/compute.ts'
+import type { AtlasCluster } from '../../shared/types/provider-accounts.ts'
 
 export type AwsListError = {
   region?: string
@@ -122,8 +96,8 @@ export async function listAwsClusters(
   teamId: string,
   accountId: string,
   roleId?: string,
-): Promise<Cluster[]> {
-  const data = await call<{ clusters: Cluster[] }>(
+): Promise<AtlasCluster[]> {
+  const data = await call<{ clusters: AtlasCluster[] }>(
     'GET',
     withAwsRole(`/teams/${teamId}/aws-accounts/${accountId}/clusters`, roleId),
   )

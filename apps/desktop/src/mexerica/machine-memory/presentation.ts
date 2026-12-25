@@ -1,16 +1,15 @@
 // MEP-997: how the chat footer shows a machine's RAM: its share, its colour and what uses it.
-import { t } from '../../i18n/index.ts'
-import { PROGRAM_NAMES } from '../ai-for-bots/model.ts'
-
 import {
   DEFAULT_MEMORY_LIMIT,
   MEMORY_WARN_PERCENT,
   memoryPercent,
   parseMemoryLimit,
 } from '../../../shared/mexerica/machine-memory.ts'
+import { PROGRAM_NAMES } from '../../api/local-agent-providers.ts'
+import { t } from '../../i18n/index.ts'
 
-import type { AgentDevice } from '../../api/device-types.ts'
 import type { MemoryLimit } from '../../../shared/mexerica/machine-memory.ts'
+import type { AgentDevice } from '../../api/device-types.ts'
 
 export type RamTone = 'neutral' | 'warn' | 'danger'
 

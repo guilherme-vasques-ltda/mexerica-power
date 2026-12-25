@@ -27,6 +27,8 @@ export type Captain = {
   description: string
   status: Status
   projectId: string | null
+  /** Absent for a preset face and on an older server: draw the Capy mark. */
+  face?: { emoji: string; background?: string }
 }
 export type Catalog =
   | { connected: false }

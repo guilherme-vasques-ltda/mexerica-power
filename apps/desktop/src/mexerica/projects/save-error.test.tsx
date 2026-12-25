@@ -8,7 +8,7 @@ import { buildAtlasError } from '../../../electron/atlas/error.ts'
 import { ProjectError } from './client'
 import { projectSaveFailed } from './save-error'
 
-const { toastManager } = await import('../../components/ui/toast')
+const { toast, toastManager } = await import('../../components/ui/toast')
 const shown: string[] = []
 
 toastManager.add = (options) => {
@@ -34,8 +34,16 @@ test('a refusal keeps the reason the server gave, alone', () => {
   projectSaveFailed(refusal(404, 'project_not_found', 'Project not found'))
   assert.deepEqual(shown, [
     'Could not save the project / Everyone listed must be in the team',
-    'Could not save the project / Project not found',
+    'Could not save the project / This project is no longer available.',
   ])
+})
+
+test('a note that is gone comes with the code of a missing project, and is not told as one', () => {
+  toast.apiError(
+    'Could not remove the note',
+    refusal(404, 'project_not_found', 'Project not found'),
+  )
+  assert.deepEqual(shown, ['Could not remove the note / Project not found'])
 })
 
 test('a project changed elsewhere still says to open it again, once', () => {

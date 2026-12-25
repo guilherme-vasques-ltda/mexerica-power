@@ -2,6 +2,7 @@
 
 import { config } from '@/config'
 import { isEmailConfigured, sendEmail } from '@/lib/email'
+import { escapeHtml } from '@/lib/html'
 import { logError } from '@/lib/observability'
 import { BRAND_NAME } from '@/mexerica/brand'
 
@@ -76,17 +77,6 @@ export type TeamInvitationEmailInput = {
   // page, which deep-links into the installed app and falls back to the
   // download page.
   appUrl: string
-}
-
-// HTML-escape user-controlled strings (team name, inviter name) before
-// interpolating them into the email markup so a crafted name can't inject tags.
-function escapeHtml(value: string): string {
-  return value
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;')
 }
 
 // Pure builder — no config, no network — so the copy/escaping is unit-testable.

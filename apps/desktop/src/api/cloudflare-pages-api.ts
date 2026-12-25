@@ -1,4 +1,4 @@
-import type { CloudflareD1DatabaseInput } from '../types/cloudflare.ts'
+import type { CloudflareD1DatabaseInput } from '../../shared/types/cloudflare.ts'
 
 export const cloudflarePagesApi = {
   atlasListCloudflarePagesProjects: (teamId: string, accountId: string) =>

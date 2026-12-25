@@ -1,32 +1,14 @@
-import clsx from 'clsx'
-
 import { t } from '../../i18n'
 import { GCP_STEPS_CONSOLE } from '../../lib/cloudBindSteps'
 
 import { GcpWizardStepContent } from './gcp-steps'
-
-import type { GcpWifInfo } from '../../types'
+import { BindWizardHeader } from './wizard-shell'
 
 // GCP bind wizard — one step per page, mirroring the AWS wizard. Each step
 // shows the console clicks to perform.
 
-export function GcpBindWizard({
-  step,
-  wif,
-  saEmail,
-  onSaEmailChange,
-  projectId,
-  onProjectIdChange,
-}: {
-  step: number
-  /** Nuphos's principal for the Token Creator grant; null until it loads. */
-  wif: GcpWifInfo | null
-  saEmail: string
-  onSaEmailChange: (v: string) => void
-  projectId: string
-  onProjectIdChange: (v: string) => void
-}) {
-  const steps = GCP_STEPS_CONSOLE
+export function GcpBindWizard(props: React.ComponentProps<typeof GcpWizardStepContent>) {
+  const { step } = props
 
   return (
     <div>
@@ -35,31 +17,15 @@ export function GcpBindWizard({
           'Firebase uses this Google Cloud project and service account. Firebase must already be enabled; connecting does not enable APIs or grant Firebase permissions.',
         )}
       </p>
-      <div className="mb-4">
-        <div className="flex items-center gap-1 mb-2">
-          {steps.map((title, i) => (
-            <div
-              key={title}
-              className={clsx(
-                'h-1 flex-1 rounded-full transition-colors',
-                i <= step ? 'bg-action-primary' : 'bg-surface-sunken',
-              )}
-            />
-          ))}
-        </div>
-        <div className="text-[11px] text-tertiary uppercase tracking-wider">
-          {t('Step {n} of {total} · Cloud Console', { n: step + 1, total: steps.length })}
-        </div>
-        <div className="text-[13.5px] text-main font-medium">{steps[step]}</div>
-      </div>
-      <GcpWizardStepContent
+      <BindWizardHeader
         step={step}
-        wif={wif}
-        saEmail={saEmail}
-        onSaEmailChange={onSaEmailChange}
-        projectId={projectId}
-        onProjectIdChange={onProjectIdChange}
+        titles={GCP_STEPS_CONSOLE}
+        counter={t('Step {n} of {total} · Cloud Console', {
+          n: step + 1,
+          total: GCP_STEPS_CONSOLE.length,
+        })}
       />
+      <GcpWizardStepContent {...props} />
     </div>
   )
 }
