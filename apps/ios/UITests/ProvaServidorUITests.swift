@@ -3,14 +3,14 @@ import XCTest
 /// Proof only: this app signed in to a real server of ours on this Mac, with made-up data.
 final class ProvaServidorUITests: XCTestCase {
     private var app: XCUIApplication!
-    private var name = ""
+    private var server = ""
 
-    func testOldServer() { run("antigo", port: 4101) }
-    func testNewServer() { run("novo", port: 4102) }
+    func testOldServer() { walk("antigo", port: 4101) }
+    func testNewServer() { walk("novo", port: 4102) }
 
-    private func run(_ name: String, port: Int) {
+    private func walk(_ name: String, port: Int) {
         continueAfterFailure = true
-        self.name = name
+        server = name
         app = XCUIApplication()
         app.launchArguments = ["-apiBaseURL", "http://127.0.0.1:\(port)", "-AppleLanguages", "(pt-BR)", "-AppleLocale", "pt_BR", "-no-animations"]
         app.launch()
@@ -104,6 +104,6 @@ final class ProvaServidorUITests: XCTestCase {
     private func shot(_ part: String) {
         RunLoop.current.run(until: Date().addingTimeInterval(2.5))
         guard let folder = ProcessInfo.processInfo.environment["NUPHOS_SHOTS"] else { return }
-        try? XCUIScreen.main.screenshot().pngRepresentation.write(to: URL(filePath: folder).appending(path: "\(name)-\(part).png"))
+        try? XCUIScreen.main.screenshot().pngRepresentation.write(to: URL(filePath: folder).appending(path: "\(server)-\(part).png"))
     }
 }
