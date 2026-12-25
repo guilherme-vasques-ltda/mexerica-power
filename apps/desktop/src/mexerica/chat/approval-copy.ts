@@ -79,11 +79,20 @@ export function approvalToolTitle(toolName: string): string {
   return title === toolName ? mexericaToolLabel(toolName) : title
 }
 
-/** A computer action whose details the server withheld: only its tool's name is left. */
+const COMPUTER_ACTION =
+  /^(?:chrome_(?:open|list_tabs|read|click|type|press_key|scroll|navigate|show|close|stop)|mac_(?:type_text|press_key))$/u
+
+/**
+ * A computer action whose details the server withheld: only its tool's name is left. A Bot can write
+ * the same input for another tool, so the caller also checks that the call is `local_cua`.
+ */
 export function isWithheldInput(input: unknown): boolean {
   return (
     typeof input === 'object' &&
     input !== null &&
+    'tool' in input &&
+    typeof input.tool === 'string' &&
+    COMPUTER_ACTION.test(input.tool) &&
     'arguments' in input &&
     input.arguments === '[REDACTED]' &&
     Object.keys(input).every((key) => key === 'tool' || key === 'arguments')
@@ -92,7 +101,6 @@ export function isWithheldInput(input: unknown): boolean {
 
 /** The call's input without the `label` it already shows as its line; undefined when nothing else is left. */
 export function detailsInput(input: unknown): unknown {
-  if (isWithheldInput(input)) return undefined
   if (!input || typeof input !== 'object' || Array.isArray(input) || !('label' in input))
     return input
   const { label: _label, ...rest } = input as Record<string, unknown>

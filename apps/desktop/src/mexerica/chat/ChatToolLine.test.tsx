@@ -125,6 +125,39 @@ test('the card to delete a Todoist task shows its whole name and a short button'
   }
 })
 
+test('only a computer action with its summary hides the input the server withheld', async () => {
+  const input = { tool: 'mac_press_key', arguments: '[REDACTED]' }
+  const textOf = async (toolName: string, hasNativeCuaSummary: boolean) => {
+    const part = {
+      ...waiting,
+      toolName,
+      input,
+      approval: { id: 'w', hasNativeCuaSummary },
+    } as unknown as ToolPart
+    const view = await render(() => (
+      <AuthorizationActionContext.Provider
+        value={{ activeToolCallId: 'other', readOnly: false, decide: () => {} }}
+      >
+        <ToolPartView part={part} now={0} initiallyOpen />
+      </AuthorizationActionContext.Provider>
+    ))
+
+    try {
+      const line = view.container.querySelector('button')
+
+      if (!view.container.textContent?.includes('REDACTED')) await act(async () => line?.click())
+
+      return view.container.textContent ?? ''
+    } finally {
+      await view.close()
+    }
+  }
+
+  assert.doesNotMatch(await textOf('local_cua', true), /mac_press_key|REDACTED/u)
+  assert.match(await textOf('local_cua', false), /REDACTED/u)
+  assert.match(await textOf('mcp__github__call', true), /REDACTED/u)
+})
+
 test('a created task reads as one line with a way to open it, never as JSON', async () => {
   const part = {
     type: 'tool',

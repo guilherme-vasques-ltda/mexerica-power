@@ -1,6 +1,10 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { isToolApproval } from '../../lib/runtimeExecution.ts'
-import { approvalTitle, approvalToolTitle } from '../../mexerica/chat/approval-copy.ts'
+import {
+  approvalTitle,
+  approvalToolTitle,
+  isWithheldInput,
+} from '../../mexerica/chat/approval-copy.ts'
 import { approvalMarks } from '../../mexerica/outside-signals/approval-marks.ts'
 
 import type { AgentApprovalCard } from '../../api/agent-input-request'
@@ -52,14 +56,16 @@ export function pendingToolApprovals(
     .map((request) => {
       const tool = tools.find((candidate) => candidate.id === request.ref)
       const input = request.toolCall?.input
+      const title = (request.toolCall?.title ?? tool?.title)?.trim() ?? ''
       const said = (input as { description?: unknown } | null | undefined)?.description
 
       return {
         waitId: request.waitId,
         toolCallId: request.ref!,
-        title: approvalTitle((request.toolCall?.title ?? tool?.title)?.trim() ?? '', input),
+        title: approvalTitle(title, input),
         description: (tool?.description ?? (typeof said === 'string' ? said : ''))?.trim() ?? '',
-        input,
+        // The title already says the action, and the tool's name is all the input has left.
+        input: title === 'local_cua' && isWithheldInput(input) ? undefined : input,
         ...approvalMarks(request.toolCall),
         at: request.createdAt,
         ...(request.toolCall?.planStatus !== undefined && {

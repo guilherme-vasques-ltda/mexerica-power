@@ -64,7 +64,8 @@ test('a computer action never shows the name of its tool', () => {
   assert.equal(computerActionText('mac_press_key'), 'Press a key')
   assert.equal(computerActionText('chrome_navigate'), 'Open a web page')
   assert.equal(computerActionText('not_known_yet'), 'Control the screen')
-  assert.equal(detailsInput({ tool: 'mac_press_key', arguments: '[REDACTED]' }), undefined)
+  assert.equal(isWithheldInput({ tool: 'mac_press_key', arguments: '[REDACTED]' }), true)
+  assert.equal(isWithheldInput({ tool: 'delete_repo', arguments: '[REDACTED]' }), false)
 })
 
 test('a title that ends in a full stop does not double it', () => {
@@ -74,7 +75,10 @@ test('a title that ends in a full stop does not double it', () => {
 })
 
 test('details never repeat the label and hide an input that only had one', () => {
-  assert.equal(isWithheldInput({ tool: 'x', arguments: '[REDACTED]', path: '/a' }), false)
+  assert.equal(
+    isWithheldInput({ tool: 'mac_press_key', arguments: '[REDACTED]', path: '/a' }),
+    false,
+  )
   assert.equal(detailsInput({ label: 'Conferir Bots' }), undefined)
   assert.deepEqual(detailsInput({ label: 'x', query: 'pão' }), { query: 'pão' })
   assert.deepEqual(detailsInput({ command: 'ls' }), { command: 'ls' })

@@ -92,6 +92,28 @@ test('a raw tool name never titles a call', () => {
   assert.equal(titled('rm -rf build, dist'), 'rm -rf build, dist')
 })
 
+test('only a computer action drops the input the server withheld', () => {
+  const inputOf = (title: string, input: unknown) =>
+    pendingToolApprovals({
+      state: 'active',
+      requests: [
+        {
+          waitId: 'w',
+          kind: 'agent-permission',
+          ref: 'a',
+          toolCall: { title, input },
+          createdAt: 1,
+        },
+      ],
+    })[0]?.input
+  const withheld = { tool: 'mac_press_key', arguments: '[REDACTED]' }
+  const other = { tool: 'delete_repo', arguments: '[REDACTED]' }
+
+  assert.equal(inputOf('local_cua', withheld), undefined)
+  assert.deepEqual(inputOf('mcp__github__call', withheld), withheld)
+  assert.deepEqual(inputOf('local_cua', other), other)
+})
+
 test('a call carries why its tool deserves attention, and nothing when there is no known reason', () => {
   const request = (waitId: string, risk?: unknown) => ({
     waitId,
