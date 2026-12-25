@@ -905,6 +905,11 @@ test('on a bridge, a refused approval is not blamed on the app, and Decline stil
   assert.doesNotMatch(container.textContent, /This app is protected/)
   await click(button('Decline'))
   assert.equal(slow.commands.length, 2)
+  await slow.reply({ ok: false, error: 'comm_error' })
+  assert.match(container.textContent, /I lost the connection to the Mac/)
+  assert.doesNotMatch(container.textContent, /Your answer did not go through/)
+  await click(button('Decline'))
+  assert.equal(slow.commands.length, 3)
 })
 
 test('on a bridge, the panel does not start a session unless asked to', async () => {
