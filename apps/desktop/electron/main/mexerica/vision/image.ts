@@ -1,5 +1,7 @@
 import { crc32 } from 'node:zlib'
 
+import { exifOrientation, orientationSegment } from './orientation.ts'
+
 import type { VisionRequest } from '../../../../src/mexerica/vision/types.ts'
 
 function output(source: Buffer) {
@@ -108,6 +110,7 @@ function cleanJpeg(source: Buffer) {
   const image = output(source)
   let hasFrame = false
   let hasScan = false
+  let orientation = 0
 
   image.append(0, 2)
   for (let offset = 2; offset + 2 <= source.length;) {
@@ -119,8 +122,15 @@ function cleanJpeg(source: Buffer) {
     if (marker === 0xd9) {
       if (!hasScan) return null
       image.append(start, offset)
+      const clean = image.bytes()
 
-      return image.bytes()
+      if (orientation < 2) return clean
+
+      return Buffer.concat([
+        clean.subarray(0, 2),
+        orientationSegment(orientation),
+        clean.subarray(2),
+      ])
     }
     if (!marker || offset + 2 > source.length) return null
     const size = source.readUInt16BE(offset)
@@ -129,6 +139,7 @@ function cleanJpeg(source: Buffer) {
 
     if (size < 2 || end > source.length) return null
     offset = end
+    if (marker === 0xe1) orientation ||= exifOrientation(source.subarray(payload, end))
     if (jpegMetadata(marker)) continue
     if (jpegFrames.has(marker)) {
       if (hasFrame || size < 11 || size !== 8 + 3 * source[payload + 5]) return null

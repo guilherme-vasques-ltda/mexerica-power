@@ -2,9 +2,10 @@ import { createHash } from 'node:crypto'
 
 import { config } from '@/config'
 import { db } from '@/lib/db'
+import { consumeLocalPairQuota } from '@/lib/local-quota'
 import { pinnedFetch } from '@/lib/net/safe-outbound'
 import { logEvent } from '@/lib/observability'
-import { withRedis } from '@/lib/redis'
+import { redisEnabled, withRedis } from '@/lib/redis'
 
 import type { feedbackRequestSchema } from '@/lib/api/feedback'
 import type { z } from 'zod'
@@ -40,12 +41,21 @@ return 1
 
 export async function consumeFeedbackRateLimit(clientIp: string): Promise<FeedbackRateLimitResult> {
   const clientHash = createHash('sha256').update(clientIp).digest('hex')
+  const clientKey = `feedback:client:${clientHash}`
+  const globalKey = 'feedback:global'
+
+  // Without Redis configured there is one process, so its own count is the whole quota.
+  if (!redisEnabled())
+    return consumeLocalPairQuota(
+      { key: clientKey, limit: CLIENT_LIMIT, windowSeconds: WINDOW_SECONDS },
+      { key: globalKey, limit: GLOBAL_LIMIT, windowSeconds: WINDOW_SECONDS },
+    )
   const result = await withRedis((client) =>
     client.eval(
       CONSUME_QUOTA_SCRIPT,
       2,
-      `feedback:client:${clientHash}`,
-      'feedback:global',
+      clientKey,
+      globalKey,
       CLIENT_LIMIT,
       GLOBAL_LIMIT,
       WINDOW_SECONDS,
@@ -55,8 +65,7 @@ export async function consumeFeedbackRateLimit(clientIp: string): Promise<Feedba
   if (result === 1) return 'allowed'
   if (result === 0) return 'limited'
 
-  // Without a shared quota the endpoint is an unbounded public write, so
-  // Redis failure is fail-closed.
+  // Replicas share this quota, so a Redis failure is fail-closed.
   return 'unavailable'
 }
 

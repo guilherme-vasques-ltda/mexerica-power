@@ -229,3 +229,43 @@ test('a transcript with no synced ids catches up from its last write, not its la
   // Written before transcriptWrittenAt existed, and not touched since.
   expect(await since({ transcriptUpdatedAt: written })).toEqual(written)
 })
+
+test('a stored turn is rebuilt whole: its tools, where it came from and an empty reply', async () => {
+  const tool = { toolName: 'bash', toolCallId: 'call-1', state: 'output-available', output: 'ok' }
+  const deps = {
+    ...dependencies([]).deps,
+    getConversationWithMessages: async () => ({
+      conversation: {},
+      messages: [
+        {
+          messageId: 'plan',
+          role: 'user',
+          parts: [{ type: 'text', text: 'go' }],
+          turnKind: 'plan-approval',
+        },
+        { messageId: 'tools', role: 'assistant', parts: [{ type: 'tool', ...tool }] },
+        { messageId: 'asked', role: 'user', parts: [{ type: 'text', text: 'and now?' }] },
+        { messageId: 'silent', role: 'assistant', parts: [] },
+      ],
+    }),
+  } as unknown as Parameters<typeof buildMessagesForDiscordTurn>[1]
+  const { messages, turnContext } = await buildMessagesForDiscordTurn(
+    {
+      scope,
+      ownerUserId: 'owner',
+      messageId: '300',
+      renderedText: 'what now?',
+      metadata: metadata('actor'),
+      carried: [],
+    },
+    deps,
+  )
+
+  expect(messages.map((m) => m.id)).toEqual(['plan', 'tools', 'asked', 'silent', 'discord-300'])
+  expect(messages[0]?.metadata).toEqual({ turnKind: 'plan-approval' })
+  const { toolName, ...call } = tool
+
+  expect(messages[1]?.parts).toEqual([{ type: `tool-${toolName}`, ...call }] as never)
+  // The silent reply ended its turn, so nothing is left to catch up on.
+  expect(turnContext).toBeUndefined()
+})
