@@ -21,6 +21,8 @@ import { HUD_URL } from './mexerica/skyberga/hud-window.ts'
 import { isSettingsState, SETTINGS_IPC } from './mexerica/skyberga/settings-wire.ts'
 import * as liveAudio from './skyberga/live/live-audio.ts'
 
+import type { AsrEngine, AsrEvent } from './mexerica/skyberga/voice/asr.ts'
+
 test('main bootstrap binds one authenticated pane, opens a private passive HUD on start and tears down IPC', async (t) => {
   const root = mkdtempSync(join(tmpdir(), 'skyberga-main-'))
 
@@ -276,6 +278,28 @@ test('main bootstrap binds one authenticated pane, opens a private passive HUD o
 
     return Response.json({ enabled: true, cloud: false })
   })
+  const listeners = new Set<(event: AsrEvent) => void>()
+  const hear = (event: AsrEvent) => {
+    for (const listener of listeners) listener(event)
+  }
+
+  stub('./mexerica/skyberga/voice/asr.ts', {
+    createAppleSpeechAsrEngine: (): AsrEngine => ({
+      id: 'fake',
+      onEvent: (listener) => {
+        listeners.add(listener)
+
+        return () => void listeners.delete(listener)
+      },
+      start: async () => {
+        hear({ type: 'ready' })
+
+        return true
+      },
+      stop: async () => hear({ type: 'final', text: 'não envia isso para a Ana?' }),
+      cancel: () => {},
+    }),
+  })
   const { startSkyberga } = await import('./mexerica/skyberga/bootstrap.ts')
 
   assert.equal(startSkyberga(), undefined)
@@ -482,6 +506,26 @@ test('main bootstrap binds one authenticated pane, opens a private passive HUD o
       { teamId: 'team', conversationId: 'chat', sessionId, request: message },
       { type: 'transcript', text: 'voice' },
     ])
+    // "Again" is about the last quick command only until something goes to the conversation.
+    const again = async () => {
+      sent.length = 0
+      await host(hudEvent, { type: 'send', text: 'de novo' })
+
+      return sent.length > 0
+    }
+    const id = '0f8fad5b-d9cb-469f-a165-70867728950e'
+
+    await host(hudEvent, { type: 'send', text: 'desce' })
+    assert.equal(await again(), false)
+    await host(event, { type: 'cropAck', id, accepted: true }, sessionId)
+    assert.equal(await again(), true, 'after pointing at something')
+    await host(hudEvent, { type: 'send', text: 'desce' })
+    sent.length = 0
+    await host(hudEvent, { type: 'startVoice' })
+    await host(hudEvent, { type: 'stopVoice' })
+    await new Promise((resolve) => setTimeout(resolve, 10))
+    assert.ok(JSON.stringify(sent).includes('não envia isso para a Ana?'))
+    assert.equal(await again(), true, 'after a request by voice')
     const resize = handlers.get(SETTINGS_IPC.resize)!
 
     await resize(event, { width: 410, height: 210 })
