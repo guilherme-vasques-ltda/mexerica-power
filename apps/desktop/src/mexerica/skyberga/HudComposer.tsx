@@ -12,7 +12,7 @@ import { ModeToggle } from './ModeToggle'
 import type { HudJev } from './jev-view.ts'
 import type { SkybergaMode } from './mode.ts'
 import type { HudLive } from './useHudLive.ts'
-import type { KeyboardEvent, Ref } from 'react'
+import type { KeyboardEvent, PointerEvent, Ref } from 'react'
 
 /** A press shorter than this is a tap, not a hold: nothing is recorded. */
 export const HOLD_TO_TALK_MS = 250
@@ -31,6 +31,25 @@ const JEV_ICONS = {
   shield: ShieldCheck,
 }
 
+/** Whether the pointer is off where the button was on the screen when it was pressed. */
+type SlidOff = (event: PointerEvent) => boolean
+
+/**
+ * The panel shrinks under a still pointer when a notice above goes away, and takes the button
+ * with it. Only the hand moving off counts, so this is measured on the screen, from the press.
+ */
+function slidOffFrom(press: PointerEvent): SlidOff {
+  const box = press.currentTarget.getBoundingClientRect()
+  const x = press.screenX - press.clientX
+  const y = press.screenY - press.clientY
+
+  return ({ screenX, screenY }) =>
+    screenX < box.left + x ||
+    screenX > box.right + x ||
+    screenY < box.top + y ||
+    screenY > box.bottom + y
+}
+
 /** Push to talk, wired by the host to the transcription Mexerica already has. */
 export type HudVoice = {
   /** False when no voice is set up in Settings › Voice. */
@@ -46,8 +65,9 @@ export type HudVoice = {
 
 /**
  * Push to talk. Every start gets exactly one stop, whatever ends the hold. Letting go keeps the
- * recording if the hold was long enough; anything else that ends it (focus leaving, the panel
- * hidden, the pointer taken away, voice turned off, the panel closing) throws it away.
+ * recording if the hold was long enough; anything else that ends it (letting go off the button, focus
+ * leaving, the panel hidden, the pointer taken away, voice turned off, the panel closing) throws
+ * it away.
  */
 function MicButton({
   voice,
@@ -61,6 +81,7 @@ function MicButton({
 }) {
   // The hold in progress, with the stop of the voice that started it.
   const held = useRef<{ at: number; stop: HudVoice['onStop'] } | null>(null)
+  const slidOff = useRef<SlidOff | null>(null)
   const [hint, setHint] = useState(false)
   const available = !taken && (voice?.available ?? false)
   const idle = taken ? 'The microphone is with Live mode' : 'Turn voice on in Settings › Voice'
@@ -134,9 +155,15 @@ function MicButton({
         aria-pressed={voice?.recording ?? false}
         aria-disabled={!available}
         title={sky(available ? 'Hold to talk' : idle)}
-        onPointerDown={start}
-        onPointerUp={() => end(true)}
-        onPointerLeave={() => end(true)}
+        onPointerDown={(event) => {
+          event.currentTarget.setPointerCapture(event.pointerId)
+          slidOff.current = slidOffFrom(event)
+          start()
+        }}
+        onPointerUp={(event) => {
+          if (slidOff.current?.(event)) cancel()
+          else end(true)
+        }}
         onPointerCancel={cancel}
         onLostPointerCapture={cancel}
         onBlur={cancel}
