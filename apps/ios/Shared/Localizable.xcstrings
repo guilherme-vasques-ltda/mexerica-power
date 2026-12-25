@@ -123166,6 +123166,130 @@
         }
       }
     },
+    "Boards, lists and cards in the Trello workspaces you choose. Your Bots can create and change them." : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "আপনার বেছে নেওয়া Trello ওয়ার্কস্পেসের বোর্ড, তালিকা ও কার্ড। আপনার Bot এগুলো তৈরি ও পরিবর্তন করতে পারে।"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Boards, Listen und Karten der Trello-Arbeitsbereiche, die du auswählst. Deine Bots können sie erstellen und ändern."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tableros, listas y tarjetas de los espacios de trabajo de Trello que elijas. Tus Bots pueden crearlos y modificarlos."
+          }
+        },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tableros, listas y tarjetas de los espacios de trabajo de Trello que elijas. Tus Bots pueden crearlos y modificarlos."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tableaux, listes et cartes des espaces de travail Trello que vous choisissez. Vos Bots peuvent les créer et les modifier."
+          }
+        },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Umi tablero, lista ha tarjeta oĩva Trello rembiapo rendápe eiporavóva. Ne Bot-kuéra ikatu omoheñói ha omoambue."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "आपके चुने हुए Trello वर्कस्पेस के बोर्ड, सूचियाँ और कार्ड। आपके Bot इन्हें बना और बदल सकते हैं।"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Papan, daftar, dan kartu di ruang kerja Trello yang Anda pilih. Bot Anda dapat membuat dan mengubahnya."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bacheche, liste e schede degli spazi di lavoro Trello che scegli. I tuoi Bot possono crearle e modificarle."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "選択したTrelloワークスペースのボード、リスト、カード。Botが作成や変更を行えます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "선택한 Trello 워크스페이스의 보드, 목록, 카드. Bot이 만들고 변경할 수 있습니다."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tablice, listy i karty z wybranych przez Ciebie obszarów roboczych Trello. Twoje Boty mogą je tworzyć i zmieniać."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quadros, listas e cartões das áreas de trabalho do Trello que você escolher. Seus Bots podem criar e alterar."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quadros, listas e cartões das áreas de trabalho do Trello que escolher. Os seus Bots podem criar e alterar."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Доски, списки и карточки в выбранных вами рабочих пространствах Trello. Ваши Боты могут создавать и изменять их."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "บอร์ด รายการ และการ์ดในพื้นที่ทำงาน Trello ที่คุณเลือก Bot ของคุณสร้างและแก้ไขได้"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Дошки, списки й картки у вибраних вами робочих просторах Trello. Ваші Боти можуть створювати та змінювати їх."
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "آپ کے منتخب کردہ Trello ورک اسپیسز کے بورڈز، فہرستیں اور کارڈز۔ آپ کے Bots انہیں بنا اور بدل سکتے ہیں۔"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你所选 Trello 工作区中的看板、列表和卡片。你的 Bot 可以创建和更改它们。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你所選 Trello 工作區中的看板、清單和卡片。你的 Bot 可以建立和變更它們。"
+          }
+        }
+      }
+    },
     "Live conversation" : {
       "localizations" : {
         "bn" : {

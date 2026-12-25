@@ -15,6 +15,7 @@ import neon from './neon-light.svg?url'
 import otto from './otto.png?url'
 import rankagents from './rankagents.png?url'
 import titanos from './titanos.png?url'
+import trello from './trello.svg?url'
 import treg from './treg.png?url'
 import visor from './visor.png?url'
 
@@ -37,6 +38,7 @@ const LOGOS: Record<OfficialMcpId, string> = {
   monid,
   clerk,
   neon,
+  trello,
   treg,
 }
 

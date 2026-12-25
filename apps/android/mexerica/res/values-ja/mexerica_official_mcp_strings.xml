@@ -39,6 +39,7 @@
     <string name="mexerica_official_mcp_text_neon">1つのNeonプロジェクトのブランチ、データベース、SQL。Botは変更もできます。</string>
     <string name="mexerica_official_mcp_step_neon">Neonのページで「One project」を選び、Branchesは選択したままにしてください。</string>
     <string name="mexerica_official_mcp_error_neon">1つのプロジェクトだけへのアクセスをNeonが確認できなかったため、接続されていません。もう一度試して「One project」を選んでください。</string>
+    <string name="mexerica_official_mcp_text_trello">選択したTrelloワークスペースのボード、リスト、カード。Botが作成や変更を行えます。</string>
     <string name="mexerica_official_mcp_text_treg">Treg の従量課金ツール。Bot が価格を調べ、課金のたびに事前に確認します。</string>
     <string name="mexerica_official_mcp_off">まだ有効になっていません</string>
     <string name="mexerica_official_mcp_ask">このサーバーの管理担当者が %1$s を有効にする必要があります。依頼文をコピーして送ってください。その後、ここでご自身のアカウントでサインインします。</string>

@@ -42,6 +42,10 @@ export function officialMcpDescription(id: OfficialMcpId): string {
       return t('The applications in your Clerk workspace. Read only.')
     case 'neon':
       return t('Branches, databases and SQL in one Neon project. Bots can also make changes.')
+    case 'trello':
+      return t(
+        'Boards, lists and cards in the Trello workspaces you choose. Your Bots can create and change them.',
+      )
     case 'treg':
       return t('Paid tools by the use, in Treg. Bots check prices and ask you before each charge.')
   }

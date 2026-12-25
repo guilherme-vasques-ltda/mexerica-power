@@ -15,6 +15,7 @@ export type OfficialMcpProviderId =
   | 'monid'
   | 'clerk'
   | 'neon'
+  | 'trello'
   | 'treg'
 
 export type OfficialMcpProvider = {

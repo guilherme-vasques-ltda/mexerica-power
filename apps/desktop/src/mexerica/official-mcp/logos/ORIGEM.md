@@ -23,6 +23,11 @@ Os arquivos são locais: o cartão não busca imagem na rede. Os PNG foram reduz
 | Clerk         | Símbolo oficial, reduzido      | https://clerk.com/brand-assets (`/v2/downloads/symbol-primary.png`, 23/12/2026)                                           | Marca da Clerk. Usada só para identificar o serviço conectado                                                       |
 | Keepa         | Ícone do site, reduzido        | https://keepa.com (`/cdn/android-chrome-192x192.png`)                                                                     | Marca da Keepa. Usada só para identificar o serviço conectado                                                       |
 | Neon          | Símbolo oficial, sem alteração | https://neon.com/brand (`/brand/neon-logomark-light-color.svg` e `-dark-color.svg`, lidos em 24/12/2026)                  | Marca da Neon. O guia deles prevê o uso em integrações: arquivo sem edição, um para fundo claro e outro para escuro |
+| Trello        | Ícone oficial, na cor padrão   | Pacote `@atlaskit/logo` 23.4.1 da Atlassian (`dist/esm/artifacts/logo-components/trello/icon.js`, Apache-2.0)             | Marca da Atlassian. Usada só para identificar o serviço conectado                                                   |
 | Treg          | Ícone oficial, reduzido        | https://treg.to (`/favicon.svg`)                                                                                          | Marca do Treg. Usada só para identificar o serviço conectado                                                        |
 
 Os logos de terceiros são marcas de cada empresa. Ficam no app só para identificar o serviço que a pessoa conecta, sem sugerir parceria.
+
+O SVG do Trello mantém os traços e as cores do pacote. Só mudou o formato: as variáveis de CSS viraram os valores padrão do próprio pacote (`#1558bc` e branco), entrou o `xmlns` e saiu o `height`.
+As [regras de marca da Atlassian](https://www.atlassian.com/legal/trademark), lidas em 24/12/2026, permitem o logo para indicar que um produto funciona com o dela, sem alteração além do tamanho e sem juntar com outro logo.
+O desenho antigo (`logo-trello`, `apps/desktop/public/trello.svg`) segue na conexão pelos Mexerica Plugins. Ele não é igual a nenhum dos arquivos da Atlassian conferidos.

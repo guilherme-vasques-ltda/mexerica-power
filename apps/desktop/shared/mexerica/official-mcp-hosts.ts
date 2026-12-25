@@ -23,6 +23,7 @@ const OFFICIAL_MCP_HOST: Record<OfficialMcpId, string | null> = {
   monid: 'mcp.monid.ai',
   clerk: 'mcp.clerk.com',
   neon: 'mcp.neon.tech',
+  trello: 'mcp.trello.com',
   treg: 'treg.to',
 }
 

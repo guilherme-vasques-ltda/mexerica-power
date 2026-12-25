@@ -39,7 +39,7 @@ const refused = (id: unknown, hint = '') =>
     id: id ?? null,
     error: {
       code: -32001,
-      message: `Mexerica blocked this request: only functions classified as read-only run on this connection.${hint}`,
+      message: `Mexerica blocked this request: only functions it has classified for this service run on this connection.${hint}`,
     },
   })
 

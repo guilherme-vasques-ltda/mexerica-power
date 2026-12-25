@@ -13,6 +13,7 @@ import { teams } from '@/lib/identity/shared'
 import { botPacksForTurn } from '../bot-packs/context'
 import { eraseBotPacks, mongoPackStore } from '../bot-packs/store'
 import { botPacksToolModule } from '../bot-packs/tools'
+import { mongoConnectionPolicyStore } from '../connection-policy-store'
 
 import { officialMcpProviders } from './availability'
 import {
@@ -39,6 +40,7 @@ import { mediaAccess } from './titanos-upload-route'
 import { accessTokenFor } from './tokens'
 
 import type { PackStates } from '../bot-packs/model'
+import type { ConnectionEffect } from '../connection-policy'
 import type { OfficialMcpPending } from './store'
 import type { AgentRef } from '@/lib/agents/identity'
 import type { PreviewToolContext } from '@/lib/claude-code-preview/preview-tool-context'
@@ -46,7 +48,7 @@ import type { McpProxyFetch } from '@/lib/mcp/proxy'
 
 const helium = OFFICIAL_MCP_PROVIDERS.helium10
 const titanos = OFFICIAL_MCP_PROVIDERS.titanos
-const { conty, himetrica, dinzo, monid, treg } = OFFICIAL_MCP_PROVIDERS
+const { conty, himetrica, dinzo, monid, trello, treg } = OFFICIAL_MCP_PROVIDERS
 const teamId = new ObjectId().toHexString()
 const userId = new ObjectId().toHexString()
 const otherId = new ObjectId().toHexString()
@@ -164,12 +166,14 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('official MCP sign-in on MongoDB'
     fake = fakeProvider(helium)
     titanosFake = fakeProvider(titanos)
     newProviders = new Map(
-      [conty, himetrica, dinzo, monid, treg].map((provider) => [
+      [conty, himetrica, dinzo, monid, trello, treg].map((provider) => [
         provider.issuer,
         fakeProvider(provider),
       ]),
     )
     newProviders.set(new URL(monid.resource).origin, newProviders.get(monid.issuer)!)
+    for (const url of [trello.resource, trello.issuer])
+      newProviders.set(new URL(url).origin, newProviders.get(trello.issuer)!)
   })
 
   afterEach(async () => {
@@ -186,8 +190,8 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('official MCP sign-in on MongoDB'
     test('the new cards are listed without a grant even when sign-in is unavailable', async () => {
       const catalog = await listForPerson({ teamId, userId })
 
-      expect(catalog.slice(-3)).toEqual(
-        [conty, himetrica, dinzo].map(({ id, name, broadOnly }) => ({
+      expect(catalog.slice(-4)).toEqual(
+        [conty, himetrica, dinzo, trello].map(({ id, name, broadOnly }) => ({
           id,
           name,
           broadOnly,
@@ -219,6 +223,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('official MCP sign-in on MongoDB'
         'conty',
         'himetrica',
         'dinzo',
+        'trello',
       ])
       config.mexericaOfficialMcp = { ...named, providers: [], encryptionKey: undefined }
       expect(officialMcpProviders()).toEqual([])
@@ -877,6 +882,36 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('official MCP sign-in on MongoDB'
       } finally {
         remote.stop()
       }
+    })
+
+    test('Trello: an allowed Bot reads and writes, within the choice saved for it', async () => {
+      await seed()
+      config.mexericaOfficialMcp.providers = ['trello']
+      const upstream = newProviders.get(trello.issuer)!
+      const person = { teamId, userId, provider: trello.id }
+      const account = await connect(trello)
+      const asBot = app({ userId, sessionId: bot })
+      const run = (name: string) => asBot(call(name), `trello/${account.id}`)
+      const pair = { teamId, botId: bot, connection: 'official-mcp:trello' }
+      const choose = (effects: ConnectionEffect[], revision: number) =>
+        mongoConnectionPolicyStore.save(pair, { mode: 'selected', effects }, revision, userId)
+
+      expect((await run('trelloWriteCard')).status).toBe(403)
+      await setAccountBot({ ...person, connection: account.id, botId: bot, allowed: true })
+      expect((await run('trelloReadCard')).status).toBe(200)
+      expect((await run('trelloWriteCard')).status).toBe(200)
+      expect(await (await run('trelloDeleteCard')).json()).toMatchObject({
+        error: { code: -32001 },
+      })
+      expect(upstream.state.mcpBodies).toHaveLength(2)
+
+      await choose(['read'], 0)
+      expect((await run('trelloReadCard')).status).toBe(200)
+      expect((await run('trelloWriteCard')).status).toBe(403)
+      await choose(['read', 'create', 'edit'], 1)
+      expect((await run('trelloWriteCard')).status).toBe(200)
+      expect(upstream.state.mcpBodies).toHaveLength(4)
+      await db().collection('mexerica_connection_policies').deleteMany({ teamId })
     })
 
     for (const [provider, scope, read, write] of [
