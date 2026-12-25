@@ -43,6 +43,8 @@ const AWS_VALUE = new RegExp(
 const BEARER_VALUE = /\bBearer\s+[^\s"']*$/
 // A Telegram bot token opens with a number, and nothing marks where that number begins.
 const TELEGRAM_VALUE = /(?<!\d)\d{1,16}(?:(?::|%3a)(?:A[\w-]*)?|%3?)?$/i
+// The same token once something else follows it: only a whole one still counts.
+const TELEGRAM_WHOLE = /(?<!\d)\d{5,16}(?::|%3a)A[\w-]{34,}$/i
 const NAME_REACH = 64
 // Longer than any key. Without it, each chunk would scan again a run that never ends.
 const MAX_HELD = 8_192
@@ -64,17 +66,21 @@ export function pendingKeyStart(raw: string, next = ''): number {
     start,
     pendingStart(spaced, next),
     // The number before that `%3A` may be the end of a key that only this reading sees.
-    number && number.end < text.length ? pendingStart(spaced.slice(0, number.end)) : text.length,
+    number && number.end < text.length
+      ? pendingStart(spaced.slice(0, number.end), '', true)
+      : text.length,
   )
 }
 
 /** The number at the end of `text` that may open a Telegram token, `next` telling whether it can. */
-function telegramNumber(text: string, next: string) {
+function telegramNumber(text: string, next: string, ended = false) {
   let run = text.length
 
   while (run > 0 && KEY_CHARACTER.test(text[run - 1] ?? ' ')) run--
   const from = Math.max(0, run - NAME_REACH)
-  const found = TELEGRAM_VALUE.exec(text.slice(from) + next.slice(0, 1))
+  const found = ended
+    ? TELEGRAM_WHOLE.exec(text.slice(from))
+    : TELEGRAM_VALUE.exec(text.slice(from) + next.slice(0, 1))
 
   if (!found) return undefined
   const start = from + found.index
@@ -82,7 +88,8 @@ function telegramNumber(text: string, next: string) {
   return { start, end: start + (/^\d+/.exec(found[0])?.[0].length ?? 0) }
 }
 
-function pendingStart(text: string, next = ''): number {
+/** `ended` when `text` stops at a number known to be over, so only a key that ends there counts. */
+function pendingStart(text: string, next = '', ended = false): number {
   let run = text.length
 
   while (run > 0 && KEY_CHARACTER.test(text[run - 1] ?? ' ')) run--
@@ -106,12 +113,12 @@ function pendingStart(text: string, next = ''): number {
 
     if (value) starts.push(from + value.index)
   }
-  const number = telegramNumber(text, next)
+  const number = telegramNumber(text, next, ended)
 
   if (number) {
     starts.push(number.start)
     // The number may be the end of a key, which must not be cut in two.
-    if (number.end < text.length) starts.push(pendingStart(text.slice(0, number.end)))
+    if (number.end < text.length) starts.push(pendingStart(text.slice(0, number.end), '', true))
   }
 
   return Math.min(...starts.filter((start) => text.length - start <= MAX_HELD))
