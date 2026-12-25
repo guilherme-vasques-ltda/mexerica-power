@@ -43,6 +43,16 @@ test('is green only when a check passed and none failed or still runs', () => {
   assert.equal(verdict({ __typename: 'StatusContext', context: 'c', state: 'PENDING' }), 'running')
 })
 
+test('a required check decides alone, and is awaited until it exists', () => {
+  const verdict = (...checks) => summaryOf(pull(checks), 'ok').verdict
+
+  assert.equal(verdict(run('ok', 'SUCCESS'), run('slow', null, 'IN_PROGRESS')), 'green')
+  assert.equal(verdict(run('ok', 'SUCCESS'), run('informative', 'FAILURE')), 'green')
+  assert.equal(verdict(run('ok', 'FAILURE'), run('slow', null, 'QUEUED')), 'failed')
+  assert.equal(verdict(run('lint', 'SUCCESS')), 'running')
+  assert.equal(verdict(), 'none')
+})
+
 test('a failure is not hidden by another check of the same name', () => {
   assert.equal(summaryOf(pull([run('a', 'FAILURE'), run('a', 'SUCCESS')])).verdict, 'failed')
 })
