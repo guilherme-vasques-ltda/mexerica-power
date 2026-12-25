@@ -120,6 +120,26 @@ test('old events cannot revoke a new generation and gesture frames must match th
   }
 })
 
+test('only a press of this session, seen while a request waits, answers it', async () => {
+  const f = fixture()
+  const waiting = { ...snapshot, approval: { ticketId: 'ticket' } } as unknown as SessionSnapshot
+
+  try {
+    f.send({ kind: 'press', ...scope })
+    f.guard.update(waiting)
+    f.send({ kind: 'press', ...scope, generation: 0 })
+    assert.equal(await f.guard.press.take('ticket'), false)
+    f.send({ kind: 'press', ...scope })
+    assert.equal(await f.guard.press.take('ticket'), true)
+    f.guard.update(snapshot)
+    f.send({ kind: 'press', ...scope })
+    assert.equal(await f.guard.press.take('ticket'), false, 'the request has gone')
+    assert.equal(f.guard.isAvailable(), true)
+  } finally {
+    f.guard.close()
+  }
+})
+
 test('transport drop fails closed and abort before native arm acknowledgement prevents OS dispatch', async () => {
   const f = fixture()
 

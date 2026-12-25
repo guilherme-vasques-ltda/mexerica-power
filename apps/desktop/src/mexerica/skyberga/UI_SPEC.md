@@ -284,7 +284,9 @@ Enquanto o cartão espera, o overlay mostra o anel de pré-clique **parado** no 
   Enter dela chega aqui.
 - **Sem foco:** borda `line.control`, botões sem dica de tecla, e a nota “`⌃⇧Espaço` traz o foco.
   Sem foco, Enter não aprova.” O clique do mouse funciona sem foco: em
-  Recusar, na hora; em Aprovar, 500 ms depois de o cartão aparecer.
+  Recusar, na hora; em Aprovar, 500 ms depois de o cartão aparecer. Sem foco, o app só aceita
+  Aprovar se o guarda do Mac viu a pessoa clicar no painel com o botão do mouse; clique simulado por
+  outro programa não vale. Se o app não aceitar a resposta, o cartão diz isso e segue respondendo.
 - O lugar das dicas de tecla e da nota fica sempre reservado: ganhar ou perder foco não move nem
   redimensiona nenhum botão.
 - **Em foco** (clique no cartão ou `⌃⇧Espaço`): borda de 2 px em `action.primary`, subtítulo
