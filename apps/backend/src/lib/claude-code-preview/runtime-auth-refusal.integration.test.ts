@@ -121,8 +121,10 @@ const client = await OpenAbAcpClient.connect({
   socketFactory: () => new WebSocket(endpoint.url, ['acp.v1']) as unknown as AcpSocket,
 })
 
-spyOn(registry, 'acquire').mockResolvedValue(client)
+const acquire = spyOn(registry, 'acquire').mockResolvedValue(client)
 afterAll(() => {
+  // Suites share the process: the next one must not be handed this closed connection.
+  acquire.mockRestore()
   client.close()
   sessionsByConversation.delete(`${TEAM}:conversation`)
 })
