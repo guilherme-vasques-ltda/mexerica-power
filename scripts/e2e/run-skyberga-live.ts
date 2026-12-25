@@ -216,6 +216,25 @@ async function openSkyberga(page: Page) {
   )
 }
 
+/** A Bot is made with the computers the server has seen by then, so this Mac has to be one. */
+async function macSeen(stack: Stack) {
+  await until('the server to see this Mac', async () => {
+    const response = await fetch(`${stack.apiUrl}/agent/devices`, {
+      headers: { authorization: `Bearer ${stack.token}` },
+    })
+    const answer = await response.text()
+
+    writeFileSync(join(artifacts, 'devices.json'), answer)
+    const { devices } = JSON.parse(answer) as {
+      devices: { deviceId: string; online?: boolean }[]
+    }
+
+    return devices.some(
+      ({ deviceId, online }) => online && !stack.agentDeviceIds().includes(deviceId),
+    )
+  })
+}
+
 async function createBot(page: Page) {
   await page.getByRole('button', { name: /^Criar do zero/ }).click()
   await page.getByRole('textbox', { name: 'Nome do Bot' }).fill('Bot fictício')
@@ -233,6 +252,7 @@ try {
   let { page, cdp, browser } = await openApp(stack)
 
   await signIn(page, stack)
+  await macSeen(stack)
   await createBot(page)
   say('signed in, with a Bot conversation on the screen')
   // What choosing the provider in Settings saves; allowing Live is not asked for.
