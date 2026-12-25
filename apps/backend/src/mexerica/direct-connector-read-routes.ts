@@ -13,6 +13,7 @@ import { NAMES } from '@/lib/personal-credentials/exchange'
 import { zv } from '@/lib/validate'
 
 import { enforcePersonalConnectionPolicy } from './connection-policy-store'
+import { bearerOwner, countConnectorCall } from './connector-usage/count'
 import { fetchBoundedReadJson } from './direct-connector-read-http'
 import { resolveTeamGithubReadProxyToken } from './direct-connector-team-bindings'
 import { githubReadTarget, ruleConnectionId } from './github-account-rules/rules'
@@ -226,15 +227,19 @@ export function registerDirectConnectorReadRoutes(
 
             return personal.token
           })()
-    const data = await fetchBoundedReadJson(
-      url,
-      {
-        Authorization: `Bearer ${token}`,
-        Accept: 'application/vnd.github+json',
-        'X-GitHub-Api-Version': '2022-11-28',
-        'User-Agent': 'mexerica-backend',
-      },
-      'github_read_failed',
+    const data = await countConnectorCall(
+      { userId: bearerOwner(authorization), origin: 'native', connector: 'github' },
+      () =>
+        fetchBoundedReadJson(
+          url,
+          {
+            Authorization: `Bearer ${token}`,
+            Accept: 'application/vnd.github+json',
+            'X-GitHub-Api-Version': '2022-11-28',
+            'User-Agent': 'mexerica-backend',
+          },
+          'github_read_failed',
+        ),
     )
 
     return c.json({ ok: true, data })
@@ -270,10 +275,14 @@ export function registerDirectConnectorReadRoutes(
     const personal = await personalGoogleTokenOf(credential)
 
     if (!personal) throw notConnected(NAMES[input.provider])
-    const data = await fetchBoundedReadJson(
-      url,
-      { Authorization: `Bearer ${personal.token}`, Accept: 'application/json' },
-      'google_read_failed',
+    const data = await countConnectorCall(
+      { userId: claims.own, origin: 'native', connector: input.provider },
+      () =>
+        fetchBoundedReadJson(
+          url,
+          { Authorization: `Bearer ${personal.token}`, Accept: 'application/json' },
+          'google_read_failed',
+        ),
     )
 
     return c.json({ ok: true, data })

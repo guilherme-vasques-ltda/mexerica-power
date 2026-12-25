@@ -9,19 +9,22 @@ const pathSchema = z.object({ sessionId: z.string().describe('The Bot’s main s
 
 export const topicTeamSchema = z.object({ teamId: z.string().trim().min(1) }).strict()
 
-export const topicCapabilities = ['model', 'instructions'] as const
+export const topicCapabilities = ['model', 'instructions', 'repick_model'] as const
 const allTopicCapabilities = [...topicCapabilities, 'native_model'] as const
 
+const topicModelSchema = z
+  .object({
+    runtimeId: z.string().regex(/^[A-Za-z0-9_-]{1,200}$/u),
+    modelId: z.string().trim().min(1).max(500),
+  })
+  .strict()
+
 export const createTopicSchema = topicTeamSchema.extend({
-  model: z
-    .object({
-      runtimeId: z.string().regex(/^[A-Za-z0-9_-]{1,200}$/u),
-      modelId: z.string().trim().min(1).max(500),
-    })
-    .strict()
-    .optional(),
+  model: topicModelSchema.optional(),
+  from: z.string().trim().min(1).max(200).optional(),
   instructions: z.string().trim().max(2_000).optional(),
 })
+export const setTopicModelSchema = topicTeamSchema.extend({ model: topicModelSchema })
 const topicSchema = z.object({
   sessionId: z.string(),
   title: z.string().describe('Empty until the new conversation has a title.'),
@@ -68,5 +71,22 @@ export const botTopicOperations = [
     auth: 'bearer',
     successStatus: 201,
     responseSchema: topicSchema,
+  },
+  {
+    operationId: 'agent.botTopics.setModel',
+    method: 'patch',
+    path: `${path}/{topicId}`,
+    pathSchema: pathSchema.extend({ topicId: z.string().describe('The topic’s session id.') }),
+    requestSchema: setTopicModelSchema,
+    tags: ['Agent conversations'],
+    summary: 'Change the model of a topic that has not started',
+    description:
+      'Owner only. Accepted while the topic holds no message and nothing has run in it; refused with 409 afterwards.',
+    auth: 'bearer',
+    responseSchema: z.object({
+      runtimeId: z.string(),
+      runtimeLabel: z.string(),
+      agentRuntime: z.string(),
+    }),
   },
 ] as const satisfies readonly ApiOperation[]

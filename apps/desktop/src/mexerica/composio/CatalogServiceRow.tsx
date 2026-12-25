@@ -7,6 +7,7 @@ import { CatalogConnectionList } from './CatalogConnections'
 import { useCatalogConnections } from './use-catalog'
 
 import type { AddIntegrationKey } from '../../views/addIntegrationCatalog'
+import type { CardSource } from './card-source'
 import type { CatalogCapabilities } from './contract'
 import type { ReactNode } from 'react'
 
@@ -16,9 +17,12 @@ export function ServiceRow({
   name,
   text,
   logo,
+  source = 'plugins',
   onActivate,
   accounts,
 }: {
+  /** Native only where a service in its native spot holds a direct account. */
+  source?: CardSource
   slug: string
   name: string
   text: string
@@ -34,7 +38,7 @@ export function ServiceRow({
       installed={[]}
       connectedSummary={state.summary}
       logo={logo}
-      actionLabel={state.action}
+      source={source}
       onActivate={onActivate}
       onAdd={onActivate}
       onOpen={onActivate}

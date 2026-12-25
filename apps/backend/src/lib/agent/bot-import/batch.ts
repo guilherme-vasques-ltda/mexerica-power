@@ -1,6 +1,8 @@
 import { createHash, randomUUID } from 'node:crypto'
 import { AppError } from '@/lib/errors'
 
+import { shipsRoutinesOff } from './manifest'
+
 import type { BotBundle } from './manifest'
 
 export type ImportOwner = {
@@ -157,7 +159,7 @@ export async function applyImportBatch(
         item.warnings = await operations.bot(
           source,
           item,
-          batch.manifest.source.application !== 'nuphos-template' && selection.enableSchedules,
+          !shipsRoutinesOff(batch.manifest) && selection.enableSchedules,
         )
       } else {
         const source = batch.manifest.chats.find((chat) => chat.key === item.key)!

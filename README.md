@@ -86,19 +86,19 @@ A documentação oficial está em [docs.mexerica.app](https://docs.mexerica.app)
 
 - **Bots e Berga.** Converse com um Bot em particular ou com vários Bots e
   pessoas nos canais da equipe. Peça que um Bot delegue trabalho em segundo
-  plano: as tarefas filhas herdam os acessos e o modo de permissão dele e
+  plano: os trabalhos auxiliares herdam os acessos e o modo de permissão dele e
   relatam o resultado de volta ao chat. O **Berga** coordena os especialistas
   da equipe em uma conversa privada por pessoa e por equipe: ele não executa
   arquivos nem ferramentas, entrega etapas aos Bots e acompanha o resultado na
-  **Torre de controle**, com aprovações automáticas, verificação de tarefas
-  paradas e Modo Diretor.
+  **Torre de controle**, com aprovações automáticas, verificação de trabalhos
+  parados e Modo Diretor.
 - **Projetos.** Reúna até 20 repositórios do GitHub, cada um com a sua branch,
-  as instruções do projeto e quem pode vê-lo. Tarefas e Bots do projeto já
+  as instruções do projeto e quem pode vê-lo. Trabalhos e Bots do projeto já
   sabem quais repositórios usar; o agente clona ou atualiza o que falta no
   computador em que roda. Exige a instalação do GitHub App do Mexerica na
   organização ou conta dona dos repositórios.
-- **Tarefas e Caixa de entrada.** Uma Tarefa é uma conversa isolada para um
-  trabalho pontual, criada por você, delegada por um Bot ou disparada por uma
+- **Trabalhos e Caixa de entrada.** Um Trabalho é uma conversa isolada para um
+  pedido pontual, criada por você, delegada por um Bot ou disparada por uma
   automação, um webhook ou a CLI. A **Caixa de entrada** reúne só o que precisa
   da sua resposta: perguntas abertas, pedidos de aprovação, menções em canais
   compartilhados e pedidos de colegas para usar o seu computador.
@@ -146,7 +146,7 @@ A documentação oficial está em [docs.mexerica.app](https://docs.mexerica.app)
   conversa. Painéis mostram repositórios e pull requests de GitHub e
   GitLab, issues do Linear, Kubernetes, Grafana, provedores de nuvem, bancos de
   dados e logs. O tema, o idioma e as atualizações ficam nas Configurações.
-- **Celular (iOS e Android).** Acompanhe conversas, canais, tarefas e
+- **Celular (iOS e Android).** Acompanhe conversas, canais, trabalhos e
   aprovações, responda perguntas, fale com o Berga, use Skills e Cofre e veja
   computadores e runtimes da equipe. O app é a mesma conta e o mesmo servidor
   do Desktop. iOS pelo TestFlight (beta limitada) e Android em teste interno.
@@ -352,10 +352,11 @@ single source of repository rules for people and agents alike.
 
 ### CI and runners
 
-Every GitHub-hosted job in this repository shares one organization-wide limit
-(20 concurrent jobs, of which at most 5 run on macOS), and GitHub has no job
-priority. A pull-request job that holds a runner delays the merge queue and
-releases, so:
+Every GitHub-hosted job in this repository shares one organization-wide pool of
+runners, and GitHub has no job priority. Linux and Windows jobs barely wait: on
+2026-12-25, 135 jobs ran at once and none waited more than 21 seconds. Macs do
+wait: that week at most 17 ran at once, and one job waited 12 minutes. A
+pull-request job that holds a Mac delays releases, so:
 
 - Use macOS runners only for steps that need Xcode or the iOS simulator. The
   macOS slots are the scarcest, and releases and TestFlight wait for them too.

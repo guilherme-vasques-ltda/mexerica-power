@@ -78,6 +78,30 @@ test('guard blocks until the native tap is healthy and denies dispatch after Sec
   }
 })
 
+test('arming names the window being written in, so the person can cut that step alone', async () => {
+  const f = fixture()
+
+  try {
+    f.health(true, false)
+    const pending = f.guard.arm(scope, child, 7, false, { windowId: 11, appPid: 22 })
+    const { op, targetWindow, targetPid } = f.commands.at(-1)!
+
+    assert.deepEqual(
+      { op, targetWindow, targetPid },
+      { op: 'arm', targetWindow: 11, targetPid: 22 },
+    )
+    f.ack(true)
+    assert.equal(await pending, true)
+    const other = f.guard.arm(scope, child)
+
+    assert.equal('targetWindow' in f.commands.at(-1)!, false)
+    f.ack(true)
+    await other
+  } finally {
+    f.guard.close()
+  }
+})
+
 test('old events cannot revoke a new generation and gesture frames must match the current scope', () => {
   const f = fixture()
 
