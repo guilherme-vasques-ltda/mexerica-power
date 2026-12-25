@@ -23,6 +23,7 @@ import { useSidechat } from '../../mexerica/bot-topics/useSidechat'
 import { QuoteJumpContext, jumpToMessage } from '../../mexerica/chat-quote/jumpToMessage'
 import { QuoteBanner } from '../../mexerica/chat-quote/QuoteBanner'
 import { QuotePopover } from '../../mexerica/chat-quote/QuotePopover'
+import { ChatSummaryButton } from '../../mexerica/chat-summary/ChatSummaryButton'
 import { ChatRewindScope } from '../../mexerica/chat/rewind/ChatRewind'
 import { PanelErrorBoundary } from '../../mexerica/error-recovery/PanelErrorBoundary'
 import { useBotChatPlan } from '../../mexerica/bot-plan/useBotChatPlan'
@@ -486,7 +487,17 @@ export function ChannelPane({
             )}
           </>
         }
-        actions={bot && botOwned && <IncognitoToggle bot={bot} />}
+        actions={
+          <>
+            <ChatSummaryButton
+              teamId={teamId}
+              sessionId={channelId}
+              kind="channel"
+              visible={visible}
+            />
+            {bot && botOwned && <IncognitoToggle bot={bot} />}
+          </>
+        }
         className={titlebarClassName}
         scrollRef={scrollRef}
         onOpenTask={canOpenTask ? (onOpenTask ?? onOpenSession) : undefined}
@@ -497,7 +508,6 @@ export function ChannelPane({
         <BotTopicStrip
           teamId={teamId}
           bot={bot}
-          botName={title}
           current={channelId}
           mainChatId={channelId}
           onOpen={onOpenSession}

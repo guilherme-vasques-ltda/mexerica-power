@@ -23,6 +23,9 @@ export function connectorPage(grid: CatalogGridState): ConnectorPage | null {
   if (official) {
     return { key: `official-${official.id}`, title: official.name, back: grid.official.closeDetail }
   }
+  if (grid.native) {
+    return { key: `native-${grid.native.key}`, title: grid.native.name, back: grid.closeNative }
+  }
   if (grid.detail) {
     return { key: `plugins-${grid.detail.slug}`, title: grid.detail.name, back: grid.closeDetail }
   }

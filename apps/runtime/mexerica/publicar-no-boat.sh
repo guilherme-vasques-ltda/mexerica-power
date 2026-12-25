@@ -107,7 +107,7 @@ case "$mode" in
       done
     fi
     git -C "$REPO" archive --format=tar.gz -o "$work/src.tar.gz" "$sha" \
-      apps/runtime apps/desktop apps/backend/src apps/cli/Cargo.toml brand LICENSE NOTICE
+      apps/runtime apps/desktop apps/backend/src apps/cli/Cargo.toml packages brand LICENSE NOTICE
     args=(montar "$IMAGE" "$sha" "$openab_tree" "$version" "$with_version" "$platforms")
     echo "montando $IMAGE $version (commit $sha) para $platforms: $variants"
     ;;

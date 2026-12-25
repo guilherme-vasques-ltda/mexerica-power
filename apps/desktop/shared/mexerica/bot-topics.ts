@@ -8,6 +8,9 @@
 // `capabilities` says what else the POST takes: `model` ({ runtimeId, modelId }, the real
 // connection and one of its models) and `instructions` (a rule for that topic alone). A model
 // the connection does not offer is refused with 409 `model_unavailable`, and nothing is opened.
+// `repick_model` says a topic that has not started takes another connection and model, on PATCH
+// .../topics/:topicId with { teamId, model }, and that the POST takes `from`, another topic of the
+// Bot whose model the new one starts on. Without it the app asks for the model before opening.
 // `native_model` says the server proved the built-in AI can run this Bot's topics, on the one
 // connection named by the root `nativeRuntimeId`; without both, none of its models is offered.
 import { oneOf, record, strings, text } from './json-shape.ts'
@@ -25,7 +28,7 @@ export type BotTopicDecision = {
   revision?: number
 }
 export type BotTopic = { sessionId: string; title: string; decisions?: BotTopicDecision[] }
-export type BotTopicCapability = 'model' | 'instructions' | 'native_model'
+export type BotTopicCapability = 'model' | 'instructions' | 'native_model' | 'repick_model'
 export type BotTopics = {
   topics: BotTopic[]
   capabilities: BotTopicCapability[]
@@ -33,7 +36,7 @@ export type BotTopics = {
   nativeRuntimeId?: string
 }
 export type TopicModel = { runtimeId: string; modelId: string }
-export type NewBotTopic = { model?: TopicModel; instructions?: string }
+export type NewBotTopic = { model?: TopicModel; from?: string; instructions?: string }
 
 export const TOPIC_MODEL_UNAVAILABLE = 'model_unavailable'
 
@@ -127,7 +130,8 @@ export function parseBotTopics(value: unknown): BotTopics | null {
   const named =
     text(body.nativeRuntimeId) && body.nativeRuntimeId.trim() ? body.nativeRuntimeId : null
   // The built-in AI counts only with both the capability and the exact connection it was proven on.
-  const capabilities = (['model', 'instructions', 'native_model'] as const).filter(
+  const known = ['model', 'instructions', 'native_model', 'repick_model'] as const
+  const capabilities = known.filter(
     (name) => offered.includes(name) && (name !== 'native_model' || named !== null),
   )
 
@@ -156,6 +160,12 @@ export type BotTopicsWindowApi = {
     teamId: string,
     botSessionId: string,
     options?: NewBotTopic,
+  ): Promise<unknown>
+  mexericaSetBotTopicModel(
+    teamId: string,
+    botSessionId: string,
+    topicSessionId: string,
+    model: TopicModel,
   ): Promise<unknown>
   mexericaAnswerTopicDecision(
     teamId: string,

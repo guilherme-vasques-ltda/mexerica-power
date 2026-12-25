@@ -38,8 +38,6 @@ export const LIVE_PT_BR = {
   'with your own key': 'com a sua chave',
   '{provider} · {source}': '{provider} · {source}',
   'Turn Live mode on': 'Ligar o Modo Live',
-  'End Live mode': 'Encerrar o Modo Live',
-  'End Live': 'Encerrar o Live',
   'Start a session to use Live mode': 'Comece uma sessão para usar o Modo Live',
   'Reading the Live settings…': 'Lendo as configurações do Live…',
   'The microphone is with Live mode': 'O microfone está com o Modo Live',
@@ -53,12 +51,6 @@ export const LIVE_PT_BR = {
   'Screen live': 'Tela ao vivo',
   'Screen off air': 'Tela fora do ar',
   'Screen paused': 'Tela pausada',
-  'Mute microphone': 'Silenciar microfone',
-  'Unmute microphone': 'Reativar microfone',
-  'Interrupt speech': 'Interromper fala',
-  'Esc interrupts the speech. Stop, or Esc twice, ends everything.':
-    'Esc interrompe a fala. Parar, ou Esc duas vezes, encerra tudo.',
-  'Stop, or Esc twice, ends everything.': 'Parar, ou Esc duas vezes, encerra tudo.',
   'Turn Live mode on?': 'Ligar o Modo Live?',
   'Your microphone and your screen go live to {provider}, {source}, until you stop.':
     'O seu microfone e a sua tela vão ao vivo para o {provider}, {source}, até você parar.',
@@ -78,7 +70,6 @@ export const LIVE_PT_BR = {
   'Microphone and screen are paused. Nothing is being sent.':
     'Microfone e tela estão pausados. Nada está sendo enviado.',
   'Live does not come back on its own.': 'O Live não volta sozinho.',
-  'Continue Live': 'Continuar o Live',
   'The Live choice or its permission changed in Settings. Check it there first.':
     'A escolha do Live ou a permissão mudou nas Configurações. Confira lá primeiro.',
   'Live paused: protected app': 'Live pausado: app protegido',
@@ -103,7 +94,6 @@ export const LIVE_PT_BR = {
   'I cannot read the state of Live mode': 'Não consigo ler o estado do Modo Live',
   'I do not know whether the microphone and the screen are being sent. Stop to be sure.':
     'Não sei se o microfone e a tela estão sendo enviados. Pare para garantir.',
-  'Stop Live': 'Parar o Live',
   'Got it': 'Entendi',
   'I did not switch providers or keys: that choice is yours alone.':
     'Não troquei de provedor nem de chave: essa escolha é só sua.',
@@ -133,8 +123,6 @@ export const LIVE_PT_BR = {
   'A Skyberga safety rule refused the request. Nothing was sent.':
     'Uma regra de segurança do Skyberga recusou o pedido. Nada foi enviado.',
   'I lost the connection to the Mac|live': 'Perdi a conexão com o Mac',
-  'I do not know whether the request arrived. If Live was on, end it with Stop or Esc twice.':
-    'Não sei se o pedido chegou. Se o Live estava ligado, encerre com Parar ou Esc duas vezes.',
   // Settings
   'Ready: {provider} {source}, with {media}.': 'Pronto: {provider} {source}, com {media}.',
   'Chosen, without permission: {provider} {source}, with {media}.':
