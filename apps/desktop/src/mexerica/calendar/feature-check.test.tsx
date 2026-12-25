@@ -156,6 +156,7 @@ mock.module('../../components/ui/checkbox', () => ({
     }),
 }))
 mock.module('../../components/ui/toast', () => ({
+  toastManager: { close: () => {} },
   toast: { success: () => undefined, error: () => undefined, apiError: () => undefined },
 }))
 

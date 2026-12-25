@@ -113,6 +113,9 @@ swiftc -parse-as-library -default-isolation MainActor nuphos-ios/Mexerica/Transc
 # Whether a Bot may write first, against servers with and without it (MEP-1769).
 swiftc -parse-as-library -default-isolation MainActor nuphos-ios/Mexerica/BotInitiative/BotInitiative.swift tests/BotInitiativeTests.swift -o "$test_dir/bot-initiative-tests"
 "$test_dir/bot-initiative-tests"
+# The team's one notice: what it reads, and what closing it keeps (MEP-1794).
+swiftc -parse-as-library -default-isolation MainActor nuphos-ios/Mexerica/TeamNotice/TeamNotice.swift tests/TeamNoticeTests.swift -o "$test_dir/team-notice-tests"
+"$test_dir/team-notice-tests"
 # Checking one plan's progress once or for seven days (MEP-775).
 swiftc -parse-as-library -default-isolation MainActor nuphos-ios/Services/Chat/JSONValue.swift nuphos-ios/Mexerica/PlanStatus/PlanStatus.swift tests/PlanStatusTests.swift -o "$test_dir/plan-status-tests"
 "$test_dir/plan-status-tests"
@@ -138,6 +141,10 @@ swiftc -parse-as-library -default-isolation MainActor nuphos-ios/Services/Chat/J
 swiftc -parse-as-library -default-isolation MainActor nuphos-ios/Services/Chat/JSONValue.swift nuphos-ios/Mexerica/ActAlone/ActAlone.swift \
   nuphos-ios/Mexerica/ActAlone/ActAloneModel.swift tests/ActAloneTests.swift -o "$test_dir/act-alone-tests"
 "$test_dir/act-alone-tests"
+# A Bot's earlier instructions: the server's answers, with and without them, and restoring one (MEP-1792).
+swiftc -parse-as-library -default-isolation MainActor nuphos-ios/Services/Chat/JSONValue.swift \
+  nuphos-ios/Mexerica/InstructionVersions/InstructionVersions.swift tests/InstructionVersionsTests.swift -o "$test_dir/instruction-versions-tests"
+"$test_dir/instruction-versions-tests"
 # Berga on the Bots list: the count, the routes and the answers, with and without the server's Berga (MEP-657).
 swiftc -parse-as-library nuphos-ios/Mexerica/Berga/MexericaBerga.swift tests/MexericaBergaTests.swift -o "$test_dir/mexerica-berga-tests"
 "$test_dir/mexerica-berga-tests"

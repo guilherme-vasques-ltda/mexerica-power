@@ -92,6 +92,8 @@ async function rig(
     teamId: 'team',
     sessionId: owner.conversationId,
     turnKey: 'turn',
+    turnOrigin: 'user',
+    turnHuman: true,
     locale: 'en',
   }).skyberga_steps!
   const call = async (raw: Step) => {

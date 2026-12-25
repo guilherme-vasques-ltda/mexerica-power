@@ -204,6 +204,29 @@ test('a group that comes late does not change the picture open full size', async
   assert.match(viewed() ?? '', /test\/b/)
 })
 
+test('the picture open full size stays visible when a group that failed comes late', async () => {
+  answer = (groupId) => (groupId === 'a' ? down() : picture(groupId))
+  const row = await open(['a', 'b'])
+
+  await pastRetry()
+  await act(async () => (row.first()?.parentElement as unknown as HTMLElement).click())
+  const full = dom.document.querySelector('[role="dialog"] img') as unknown as HTMLImageElement
+
+  Object.defineProperty(full, 'naturalWidth', { configurable: true, value: 800 })
+  Object.defineProperty(full, 'naturalHeight', { configurable: true, value: 600 })
+  await act(async () => {
+    full.dispatchEvent(new dom.Event('load') as unknown as Event)
+  })
+  assert.equal(full.style.visibility, 'visible')
+  answer = picture
+  await focus()
+  assert.equal(row.shown().length, 2)
+  // The same element, so the browser does not load it again.
+  assert.equal(dom.document.querySelector('[role="dialog"] img') as unknown, full)
+  assert.match(viewed() ?? '', /test\/b/)
+  assert.equal(full.style.visibility, 'visible')
+})
+
 test('a link that breaks after its minutes is replaced, and a failed try goes again on focus', async () => {
   answer = picture
   const row = await open(['a'])

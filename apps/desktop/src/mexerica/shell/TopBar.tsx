@@ -14,6 +14,7 @@ import { BRAND_SYMBOL, brandLogo } from '../brandAssets'
 import { LocalDiagnosticsIndicator } from '../computers/LocalPressureNotice'
 import { ComputerUseControl } from '../computer-use/ComputerUseControl'
 import { PanelErrorBoundary } from '../error-recovery/PanelErrorBoundary'
+import { TeamNoticeBar } from '../team-notice/TeamNoticeBar'
 
 import { appIsRtl } from './inline-direction'
 import { TopBarSlotContext } from './topBarSlot'
@@ -26,6 +27,8 @@ import type { ReactNode, RefObject } from 'react'
 
 export type TopBarProps = TeamSwitcherActions & {
   teamSegment?: BreadcrumbSegment
+  /** Whose notice shows under the bar. */
+  teamId?: string
   /** The team segment is still on its way: a skeleton stands in for the switcher. */
   teamLoading?: boolean
   /** With no team and nothing loading, offer "Create or join team" (the no-team shell). */
@@ -94,6 +97,7 @@ function useCompactLogo(
  */
 export function TopBar({
   teamSegment,
+  teamId,
   teamLoading = false,
   showCreateTeam = false,
   collapsed = false,
@@ -185,6 +189,7 @@ export function TopBar({
         </div>
       </div>
       <div aria-hidden className="h-0.5 bg-line-brand" />
+      {teamId && <TeamNoticeBar key={teamId} teamId={teamId} />}
     </header>
   )
 }

@@ -92,12 +92,18 @@ const mcp = (tool: string, input: unknown = {}, server = 'nuphos-tools'): Payloa
   rawInput: { server, tool, arguments: input },
 })
 
-function codex(key = 'turn') {
+function codex({ edits = true, suspect = false, asksTasks = false, key = 'turn' } = {}) {
   const log = createPreviewToolLog()
   const turn = ownerReadTurn(args, [mount], state, key, log)
 
   if (!turn) throw new Error('Missing turn')
-  const reads = readPermissions(turn)
+  const reads = readPermissions(turn, {
+    clean: () => Promise.resolve(edits),
+    edits: () => Promise.resolve(edits),
+    tasksAsk: () => Promise.resolve(asksTasks),
+    suspect: () => Promise.resolve(suspect),
+    renames: () => Promise.resolve(false),
+  })
 
   function started(id: string, payload: Payload) {
     const update = parseToolUpdate(id, payload)
@@ -250,6 +256,85 @@ test('with a write still open the id may be the wrong one, so the person is aske
   expect(await settled.asks('read')).toEqual(allowed as never)
 })
 
+const ID = '0b7c3f8e-2d4a-4f6b-9c1e-5a7d9e3b2c10'
+const dispatched = (tool: string, input: unknown) => mcp('nuphos_tool', { tool, arguments: input })
+
+test('My tasks: listing, creating and editing skip the card, straight or through the dispatcher', async () => {
+  for (const [tool, input] of [
+    ['personal_tasks_list', { query: 'contador' }],
+    ['personal_task_create', { title: 'Ligar para o contador', date: '2026-12-28' }],
+    ['personal_task_update', { id: ID, date: '2026-12-29' }],
+  ] as const)
+    for (const payload of [mcp(tool, input), dispatched(tool, input)]) {
+      const { started, asks } = codex()
+
+      started(`task-${tool}`, payload)
+      expect(await asks(`task-${tool}`)).toEqual(allowed as never)
+    }
+})
+
+test('My tasks: deleting, an unclear target, another owner and other tools still ask', async () => {
+  for (const [tool, input] of [
+    ['personal_task_delete', { id: ID }],
+    ['personal_task_update', { title: 'Ligar para o contador' }],
+    ['personal_task_update', { id: 'Ligar para o contador', date: '2026-12-29' }],
+    ['personal_task_update', { id: ID, date: '2026-12-29', ownerId: 'mate' }],
+    ['personal_task_update', { id: ID, kind: 'item.delete' }],
+    ['personal_tasks_list', { userId: 'mate' }],
+    ['update_task', { id: ID, title: 'x' }],
+    ['personal_note_update', { id: ID, append: 'x' }],
+  ] as const)
+    for (const payload of [mcp(tool, input), dispatched(tool, input)]) {
+      const { started, asks } = codex()
+
+      started('ask', payload)
+      expect((await asks('ask')).card).toBe(true)
+    }
+  const lookup = codex()
+
+  lookup.started('look', mcp('nuphos_tool', { tool: 'personal_task_update' }))
+  expect((await lookup.asks('look')).card).toBe(true)
+})
+
+test('My tasks: an edit asks in a turn that read something from outside, and so does a call beside it', async () => {
+  const edit = mcp('personal_task_update', { id: ID, title: 'x' })
+  const outside = codex({ edits: false })
+
+  outside.started('edit', edit)
+  expect((await outside.asks('edit')).card).toBe(true)
+  outside.started('list', mcp('personal_tasks_list'))
+  expect((await outside.asks('list')).card).toBe(true)
+
+  const suspicious = codex({ suspect: true })
+
+  suspicious.started('create', mcp('personal_task_create', { title: 'x' }))
+  expect((await suspicious.asks('create')).card).toBe(true)
+  suspicious.started('read', mcp('berga_bots'))
+  expect((await suspicious.asks('read')).card).toBe(true)
+
+  const reads = codex({ suspect: true })
+
+  reads.started('read', mcp('personal_tasks_list'))
+  expect((await reads.asks('read')).card).toBe(false)
+})
+
+test('My tasks: who asked to decide gets the card back, and still reads the list without one', async () => {
+  for (const [name, input] of [
+    ['personal_task_create', { title: 'x' }],
+    ['personal_task_update', { id: ID, title: 'x' }],
+  ] as const)
+    for (const payload of [mcp(name, input), dispatched(name, input)]) {
+      const { started, asks } = codex({ asksTasks: true })
+
+      started('ask', payload)
+      expect((await asks('ask')).card).toBe(true)
+    }
+  const reads = codex({ asksTasks: true })
+
+  reads.started('read', mcp('personal_tasks_list'))
+  expect((await reads.asks('read')).card).toBe(false)
+})
+
 test('a shared chat, a newer turn, a group run or another person’s turn still asks', async () => {
   for (const change of [
     { generalAccess: 'team' },
@@ -283,7 +368,7 @@ test('a shared chat, a newer turn, a group run or another person’s turn still 
 })
 
 test('the turn is known by the execution id it saved, never by the id of the HTTP request', async () => {
-  const { started, asks } = codex('http-request')
+  const { started, asks } = codex({ key: 'http-request' })
 
   started('one', mcp('berga_bots'))
   expect((await asks('one')).card).toBe(true)
