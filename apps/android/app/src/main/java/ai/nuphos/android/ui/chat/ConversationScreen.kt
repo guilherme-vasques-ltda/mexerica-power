@@ -364,6 +364,7 @@ fun ConversationScreen(
                 .wrapContentWidth(Alignment.CenterHorizontally)
                 .widthIn(max = 720.dp),
         ) {
+            ai.nuphos.android.mexerica.voice.LiveCallHost(session)
             // The transcript runs on behind what's laid over its bottom edge, down to the composer's rounded card.
             var bottomInset by remember { mutableStateOf(0.dp) }
             val density = LocalDensity.current
@@ -650,7 +651,6 @@ fun ConversationScreen(
     toolDetail?.let { part ->
         ToolDetailDialog(part, onDismiss = { toolDetail = null })
     }
-    ai.nuphos.android.mexerica.voice.LiveCallHost(session)
     ai.nuphos.android.mexerica.rewind.RewindHost(session.rewinder)
 }
 

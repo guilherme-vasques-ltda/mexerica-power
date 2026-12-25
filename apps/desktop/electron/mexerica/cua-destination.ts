@@ -3,6 +3,7 @@
 // person's, shells take no typing (local_exec has its own switch), and a browser window takes
 // only tab shortcuts, because the page it shows cannot be proven from here.
 import { confirmReason } from '../main/mexerica/skyberga/confirm-policy.ts'
+import { pressLocks } from '../main/mexerica/skyberga/press-lock.ts'
 import {
   isShellSurface,
   matchesProtectedApp,
@@ -182,19 +183,46 @@ const tabKeys = (mod: string) =>
   ])
 const TAB_KEYS = { cmd: tabKeys('cmd'), ctrl: tabKeys('ctrl') }
 
-const locked = (element: SeenElement, place?: Place) =>
+const PRESSES = new Set(['click', 'double_click', 'right_click', 'drag'])
+const locked = (element: Omit<SeenElement, 'frame'>, place?: Place) =>
   element.is_password === true ||
   element.role === 'AXSecureTextField' ||
   element.subrole === 'AXSecureTextField' ||
   confirmReason({
     role: element.role,
-    label: [element.label, element.title, element.description, element.placeholder]
-      .filter(Boolean)
-      .join(' '),
+    label: [element.label, element.title, element.description, element.placeholder],
     appName: place?.name,
     bundleId: place?.bundleId,
     windowTitle: place?.title,
   }) !== null
+
+/** Whether pressing this element reaches a locked button: one around it, or one where it lands. */
+function pressesLocked(token: string, seen: SeenWindow, place: Place): boolean {
+  const parts = [...seen.elements].map(([key, part]) => ({
+    ...part,
+    key,
+    frame: part.frame && {
+      x: part.frame.x,
+      y: part.frame.y,
+      width: part.frame.w,
+      height: part.frame.h,
+    },
+  }))
+  const locks = pressLocks(parts, (part) => locked(part, place) || null)
+  const own = parts.find(({ key }) => key === token)
+  const around: typeof parts = []
+  let ring = own ? [own] : []
+
+  // Two reads of one window may both be here, so a parent's number can name more than one part.
+  for (let depth = 0; ring.length > 0 && depth < 64; depth++) {
+    const above = new Set(ring.map(({ parent_index }) => parent_index).filter(Number.isInteger))
+
+    ring = parts.filter((part) => above.has(part.element_index) && !around.includes(part))
+    around.push(...ring)
+  }
+
+  return own !== undefined && (locks.around(around) ?? locks.under(own)) === true
+}
 
 /** Whether the action goes to the window in front, by itself or by its batch. */
 export function inFront(action: Action, batch: Record<string, unknown>): boolean {
@@ -232,6 +260,7 @@ export function actionRefusal(
 
     if (!element) return UNREAD
     if (locked(element, place)) return PERSON
+    if (PRESSES.has(action.tool) && seen && pressesLocked(action.token, seen, place)) return PERSON
   } else if (!keyed && action.tool !== 'type_text' && action.tool !== 'scroll') {
     // A point does not say what is under it, so the window must have nothing only the person fills in.
     if (!seen?.complete && !seen?.noFocus && !seen?.uncut) return UNREAD

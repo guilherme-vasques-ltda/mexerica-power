@@ -248,7 +248,7 @@ internal object TourColors {
     val sunken: Color @Composable get() = MaterialTheme.colorScheme.primaryContainer
     /** iOS `Theme.attention`, which the app's scheme does not hold. */
     val attention: Color @Composable get() =
-        if (MaterialTheme.colorScheme.background.luminance() < 0.5f) Color(0xFFF47A3F) else Color(0xFFB83A0A)
+        if (MaterialTheme.colorScheme.background.luminance() < 0.5f) Color(0xFFF0A35E) else Color(0xFFB83A0A)
 }
 
 @Composable

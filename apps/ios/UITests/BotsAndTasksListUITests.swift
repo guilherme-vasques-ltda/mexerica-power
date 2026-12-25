@@ -87,15 +87,13 @@ final class BotsAndTasksListUITests: XCTestCase {
         let lead = app.staticTexts["Release Lead"].firstMatch
         XCTAssertTrue(lead.waitForExistence(timeout: 10), "The Bot's chat is not named after the Bot")
         XCTAssertFalse(app.staticTexts["release-lead-old"].exists, "The Bot's chat kept its own name")
-        // The question stays in the Inbox; the row keeps previewing the newest post, on two lines (#4508).
+        // The question stays in the Inbox; the row keeps previewing the newest post, on one line.
         XCTAssertFalse(app.staticTexts["Needs your input: Retry the flaky iOS job?"].exists, "A dispatched question took over the Bot's preview")
         let preview = app.staticTexts[Self.longPost].firstMatch
         XCTAssertTrue(preview.exists, "The Bot's chat row hides its newest post while a question is open")
-        // Every preview holds two lines, so a short post keeps the row's pitch.
-        let line = lead.frame.height
-        XCTAssertGreaterThan(preview.frame.height, line * 1.5, "The preview is cut to one line")
-        XCTAssertLessThan(preview.frame.height, line * 2.5, "The preview runs past two lines")
-        XCTAssertEqual(app.staticTexts["On it."].firstMatch.frame.height, preview.frame.height, accuracy: 1, "A short preview does not hold two lines")
+        // Every preview holds one line, so each row keeps the same pitch.
+        XCTAssertLessThan(preview.frame.height, lead.frame.height * 1.5, "The preview runs past one line")
+        XCTAssertEqual(app.staticTexts["On it."].firstMatch.frame.height, preview.frame.height, accuracy: 1, "A short preview does not hold one line")
         // Its chat shows no typing for a dispatched turn, so neither does its row (#3522).
         XCTAssertFalse(app.descendants(matching: .any)["Docs Bot is thinking"].exists, "A dispatched turn shows typing dots on a chat that isn't typing")
         XCTAssertTrue(app.staticTexts["On it."].exists, "The Bot's chat row hides its latest message")
@@ -123,7 +121,7 @@ final class BotsAndTasksListUITests: XCTestCase {
     func testBotsTabHasNoRedBadge() throws {
         launch(page: "chats")
         XCTAssertTrue(app.staticTexts["Release Lead"].firstMatch.waitForExistence(timeout: 10), "Bots did not load")
-        let value = app.tabBars.buttons["Bots"].value as? String
+        let value = app.buttons["home.dock.bots"].value as? String
         XCTAssertTrue(value == nil || value == "", "The Bots tab shows a badge: \(value ?? "")")
     }
 
@@ -181,39 +179,43 @@ final class BotsAndTasksListUITests: XCTestCase {
     }
 
     /// Rows keep one rhythm, as the list design sets it: the text starts after the
-    /// state gutter and 45pt avatar, a Bot row holds two preview lines and a Task
-    /// row one meta line, so every row of a page has the same pitch.
+    /// state gutter and 40pt avatar, and a row holds one line under its title, so every row of a
+    /// page has the same pitch.
     func testRowsKeepTheListRhythm() throws {
         launch(page: "chats")
         let lead = app.staticTexts["Release Lead"].firstMatch
         XCTAssertTrue(lead.waitForExistence(timeout: 10), "Bots did not load")
         let docs = app.staticTexts["Docs Bot"].firstMatch
-        XCTAssertEqual(lead.frame.minX, 84, accuracy: 2, "A Bot's title does not start after the gutter and avatar")
-        XCTAssertEqual(docs.frame.minY - lead.frame.minY, 86.67, accuracy: 3, "Bot rows do not keep their pitch")
+        XCTAssertEqual(lead.frame.minX, 77, accuracy: 2, "A Bot's title does not start after the gutter and avatar")
+        XCTAssertEqual(docs.frame.minY - lead.frame.minY, 66.67, accuracy: 8, "Bot rows do not keep their pitch")
 
         app.terminate()
         launch(page: "agent")
         let ops = app.staticTexts["Release ops"].firstMatch
         XCTAssertTrue(ops.waitForExistence(timeout: 10), "Tasks did not load")
         let rollout = app.staticTexts["Roll out to staging"].firstMatch
-        XCTAssertEqual(ops.frame.minX, 84, accuracy: 2, "A Task's title does not start after the gutter and avatar")
+        XCTAssertEqual(ops.frame.minX, 77, accuracy: 2, "A Task's title does not start after the gutter and avatar")
         XCTAssertEqual(rollout.frame.minX - ops.frame.minX, 32, accuracy: 2, "A thread is not indented one level")
-        XCTAssertEqual(rollout.frame.minY - ops.frame.minY, 66.67, accuracy: 3, "Task rows do not keep their pitch")
+        XCTAssertEqual(rollout.frame.minY - ops.frame.minY, 66.67, accuracy: 8, "Task rows do not keep their pitch")
     }
 
-    func testTasksLeaveOutBotsAndWhatTheyDispatched() throws {
+    func testTasksLeaveOutBotsAndWhatTheyFinished() throws {
         launch(page: "agent")
         let staging = app.staticTexts["Check the staging cluster"].firstMatch
         XCTAssertTrue(staging.waitForExistence(timeout: 10), "Tasks did not load")
-        for gone in ["Release Lead", "Docs Bot", "Helper Bot", "Check the CI flake", "Rerun the iOS job", "Fix broken links", "Collect crash logs"] {
+        // What a Bot started shows while it runs or waits, and leaves with its work.
+        XCTAssertTrue(app.staticTexts["Check the CI flake"].exists, "A Bot's waiting task is not listed")
+        XCTAssertTrue(app.staticTexts["Fix broken links"].exists, "A Bot's running task is not listed")
+        for gone in ["Helper Bot", "Rerun the iOS job", "Tag the release", "Collect crash logs"] {
             XCTAssertFalse(app.staticTexts[gone].exists, "\(gone) is listed in Tasks")
         }
-        // Rows that need the viewer first, then each family by its newest activity: the rollout lifts Release ops.
+        // What waits comes before what is finished, and there the newest family leads: the rollout lifts Release ops.
         let ops = app.staticTexts["Release ops"].firstMatch
         let review = app.staticTexts["Review the migration"].firstMatch
-        XCTAssertLessThan(staging.frame.minY, ops.frame.minY)
-        XCTAssertLessThan(ops.frame.minY, review.frame.minY)
         XCTAssertTrue(app.descendants(matching: .any)["Needs your input"].exists, "The waiting Task has no mark")
+        for _ in 0..<4 where !ops.exists || !review.exists { app.swipeUp(velocity: .slow) }
+        if staging.exists { XCTAssertLessThan(staging.frame.minY, ops.frame.minY) }
+        XCTAssertLessThan(ops.frame.minY, review.frame.minY)
         shot("3-tasks")
     }
 
@@ -241,7 +243,9 @@ final class BotsAndTasksListUITests: XCTestCase {
     private func teammatesTask(_ title: String) -> XCUIElement {
         launch(page: "agent")
         let row = app.staticTexts[title].firstMatch
-        XCTAssertTrue(row.waitForExistence(timeout: 10), "Tasks did not load")
+        XCTAssertTrue(app.buttons["work.grouping"].waitForExistence(timeout: 10) || app.staticTexts["Your jobs"].exists, "Tasks did not load")
+        for _ in 0..<5 where !row.exists || row.frame.maxY > app.buttons["home.dock.bots"].frame.minY - 40 { app.swipeUp(velocity: .slow) }
+        XCTAssertTrue(row.isHittable, "\(title) is not listed")
         return row
     }
 

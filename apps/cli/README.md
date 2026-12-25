@@ -107,7 +107,7 @@ echo -n "..." | "$MEXERICA_CLI" vault set NAME        # save an item; the value 
 Claude Code and Codex you already have installed show up in every team you
 belong to while it runs. Only you can start an agent on them, but once
 you move an agent onto this computer, anyone in that team can continue
-it, and their messages run commands here, as you. It needs Node.js 22 or newer (it fetches Node.js 26 when none is found). Before running the agent, stage a local runtime (OpenAB and the ACP adapters)
+it, and their messages run commands here, as you. It needs Node.js 22 or newer (it fetches Node.js 24 when none is found). Before running the agent, stage a local runtime (OpenAB and the ACP adapters)
 and set `NUPHOS_LOCAL_RUNTIME_DIR` as shown below. On macOS it reuses your terminal Claude
 login; if none exists, it asks you to sign in to that shared login. Linux and
 Windows use a separate Claude sign-in for Mexerica. Codex uses your `codex login`. It
@@ -139,8 +139,9 @@ with a one-time token instead of a session. Create one while signed in
 (`POST /agent/devices/join-tokens`, valid 15 minutes by default), or on a
 self-hosted backend with `nuphos-admin join-token --team <id> --cli-provisioned`
 in its container when the machine already has the private Mexerica CLI. On a
-clean machine, use the command from Mexerica Desktop or your server only after
-the Mexerica installer and matching runtime are published. From a script or
+clean machine, use **Settings → Computers & AI → Add computer → Your own
+computer** in Mexerica Desktop: it installs the CLI over your own SSH, or shows
+one command that installs it and joins. From a script or
 cloud-init, pass the token on stdin from a file only the runtime's account
 can read: `"$MEXERICA_CLI" agent --join - < /run/mexerica-join`.
 
@@ -185,6 +186,17 @@ stops it. To remove the service, remove only its `computer.mexerica.agent.plist`
 To remove the CLI after stopping its service, remove only
 `~/.local/share/mexerica/bin/mexerica` and `~/.local/share/mexerica/bin/nuphos`
 (or the private path where you installed it).
+
+### wacli, run by hand
+
+`mexerica wacli install` puts the official
+[wacli](https://github.com/openclaw/wacli) 0.30.2 in `~/.mexerica/wacli` on
+Linux or macOS, after checking its pinned checksums; `status` shows the
+installed version and the command that links your phone, and `uninstall` removes
+the program and leaves wacli's session and messages. No sign-in is needed, and
+Mexerica connects no Bot to it. Once your phone is linked, though, a Bot that
+runs on the same computer can read your messages and send in your name. The
+app's Plugins page does the same on a desktop.
 
 ### Your own model provider
 

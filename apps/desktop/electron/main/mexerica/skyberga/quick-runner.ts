@@ -9,6 +9,7 @@ import { frameChanged } from './capture-adapter.ts'
 import { confirmReason } from './confirm-policy.ts'
 import { instantScope, parseInstantCommand } from './instant.ts'
 import { createLabelCache, matchExactLabel, validateOcrLabels } from './label-match.ts'
+import { knownSite } from './open-names.ts'
 import { shortcutFor } from './quick-runner-types.ts'
 import { sameSurface } from './safety-gate.ts'
 
@@ -202,6 +203,23 @@ export function createQuickRunner(deps: QuickRunnerDeps) {
     return { handled: true, ok: true, intent: intent.kind }
   }
 
+  async function runOpenUrl(
+    url: string,
+    grant: SkybergaGrant,
+    signal: AbortSignal,
+    start: number,
+  ): Promise<QuickRunResult> {
+    if (signal.aborted) return fail('open_url', grant.mode, start, 'quick_paused')
+    cache.invalidate()
+    const opened = await deps.openUrl(url, grant, signal)
+
+    if (!opened.ok)
+      return fail('open_url', grant.mode, start, opened.error ?? 'quick_protected_app', url)
+    emit('open_url', grant.mode, start, true)
+
+    return { handled: true, ok: true, intent: 'open_url', preview: url }
+  }
+
   return {
     invalidateCache() {
       cache.invalidate()
@@ -259,7 +277,13 @@ export function createQuickRunner(deps: QuickRunnerDeps) {
       if (intent.kind === 'open_app') {
         const app = await deps.resolveApp(intent.app)
 
-        if (!app) return fail(intent.kind, grant.mode, start, 'quick_target_missing')
+        if (!app) {
+          const site = knownSite(intent.app)
+
+          return site ? runOpenUrl(site, grant, signal, start) : { handled: false }
+        }
+        // Not sure which app the person means: the whole request goes to the model.
+        if (app === 'ambiguous') return { handled: false }
         if (app.sensitive || app.ownApp)
           return fail(intent.kind, grant.mode, start, 'quick_protected_app')
         if (signal.aborted) return fail(intent.kind, grant.mode, start, 'quick_paused')
@@ -272,24 +296,7 @@ export function createQuickRunner(deps: QuickRunnerDeps) {
 
         return { handled: true, ok: true, intent: intent.kind }
       }
-      if (intent.kind === 'open_url') {
-        if (signal.aborted) return fail(intent.kind, grant.mode, start, 'quick_paused')
-        cache.invalidate()
-        const opened = await deps.openUrl(intent.url, grant, signal)
-
-        if (!opened.ok) {
-          return fail(
-            intent.kind,
-            grant.mode,
-            start,
-            opened.error ?? 'quick_protected_app',
-            intent.url,
-          )
-        }
-        emit(intent.kind, grant.mode, start, true)
-
-        return { handled: true, ok: true, intent: intent.kind, preview: intent.url }
-      }
+      if (intent.kind === 'open_url') return runOpenUrl(intent.url, grant, signal, start)
 
       const inspected = deps.inspectSurface()
 

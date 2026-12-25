@@ -1,6 +1,8 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { ObjectId } from 'mongodb'
 
+import { withoutHiddenSessions } from '@/lib/identity/token-team-scope'
+
 import { availableTo, playbookScope } from './availability'
 import {
   agentMemories,
@@ -17,10 +19,20 @@ import type { Filter } from 'mongodb'
 // Keep derived vectors inside the search index even when callers fetch raw rows.
 const view = { projection: { hybridVector: 0 } }
 
-export const recordRows = (filter: Filter<AgentMemoryRecord>) => agentMemories().find(filter, view)
+/** Mexerica (MEP-1574): a private record of a conversation reserved from the calling agent is not there for it. */
+export const notHidden = (filter: Filter<AgentMemoryRecord>): Filter<AgentMemoryRecord> => {
+  const hidden = withoutHiddenSessions('conversationId').$nor
+
+  return hidden
+    ? { $and: [filter, { $nor: hidden.map((one) => ({ scope: 'personal', ...one })) }] }
+    : filter
+}
+
+export const recordRows = (filter: Filter<AgentMemoryRecord>) =>
+  agentMemories().find(notHidden(filter), view)
 export const playbookRows = (filter: Filter<AgentTeamMemory>) => teamMemories().find(filter, view)
 export const recordRow = (filter: Filter<AgentMemoryRecord>) =>
-  agentMemories().findOne(filter, view)
+  agentMemories().findOne(notHidden(filter), view)
 export const playbookRow = (filter: Filter<AgentTeamMemory>) => teamMemories().findOne(filter, view)
 
 export async function getTeamMemory(

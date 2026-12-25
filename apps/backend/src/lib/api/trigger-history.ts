@@ -21,6 +21,7 @@ const configSchema = z
     expiresAt: z.string().optional(),
     timeoutSeconds: z.number().int().optional(),
     stopPoints: z.array(z.string()).optional(),
+    itemJobs: z.boolean().optional(),
     notifyMode: z.enum(['always', 'news']).optional(),
     minIntervalSeconds: z.number().optional(),
     payloadFilters: z.unknown().optional(),

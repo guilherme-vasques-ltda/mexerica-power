@@ -3,6 +3,7 @@ import { ObjectId } from 'mongodb'
 
 import { errorHandler } from '@/lib/errors'
 import { useIdentity } from '@/lib/test/doubles/identity'
+import { noReservedBots, useReservedBoundary } from '@/lib/test/doubles/reserved-boundary'
 
 import { memoryNumberStore } from './numbers'
 import { createMexericaWhatsappRoutes } from './routes'
@@ -11,6 +12,8 @@ import type { ContactView } from './inbox'
 import type { InboxRoutesStore } from './inbox-routes'
 import type { WhatsappLink } from './routes'
 import type { MexericaWhatsappSettings } from '@/config/mexerica-whatsapp'
+
+useReservedBoundary(noReservedBots)
 
 const owner = new ObjectId().toHexString()
 const stranger = new ObjectId().toHexString()

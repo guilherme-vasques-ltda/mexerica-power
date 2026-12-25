@@ -114,7 +114,7 @@ class VoiceSettingsScreenTest {
                         val context = LocalContext.current
                         ProfileContent(
                             canWithdraw = true, consentBusy = false, consentError = null,
-                            onDevices = {}, onTwoFactor = {}, onPrivacy = {}, onWithdraw = {}, onDeletion = {},
+                            onDevices = {}, onTwoFactor = {}, onPrivacy = {}, onWithdraw = {}, onDeletion = {}, page = ai.nuphos.android.mexerica.settings.SettingsPage.Voice,
                             voiceSettings = {
                                 VoiceSettingsField(deviceVoiceServices(context))
                                 MexericaVoiceSettings()

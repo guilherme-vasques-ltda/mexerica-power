@@ -18,6 +18,10 @@ FROM ${BASE_IMAGE:?BASE_IMAGE-build-arg-is-required-see-the-README} AS openab
 
 FROM node:26.15.0-trixie-slim@sha256:d1bc497dd8ceb2b022365a924f667bca16d1cfe64079911ede70f426a8346818 AS common
 
+# Mexerica: arm64 is built under QEMU, whose default CPU crashes Node 26 (illegal instruction).
+# mexerica/montar-imagem.sh names a plainer one. A native build ignores it; it is not kept in the image.
+ARG QEMU_CPU
+
 ENV DEBIAN_FRONTEND=noninteractive
 
 # Only what the agent loop, the helpers and the skills need on every turn.

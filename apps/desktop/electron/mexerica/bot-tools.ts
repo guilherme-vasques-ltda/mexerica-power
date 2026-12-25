@@ -3,12 +3,9 @@ import {
   readBotToolsOffer,
   saveBotTools,
 } from '../../src/mexerica/bot-tools/client.ts'
-import { callJson } from '../agent/http.ts'
+import { request } from './json-request.ts'
 
 import type { BotTools } from '../../src/mexerica/bot-tools/client.ts'
-import type { WhatsappRequest } from '../../src/mexerica/whatsapp/client.ts'
-
-const request: WhatsappRequest = (method, path, body) => callJson(method, path, body)
 
 /** The bot tools card's IPC channels, spread into the app's (main-channels.ts). */
 export const botToolsChannels = {

@@ -9,6 +9,7 @@ import { agentConversations } from '@/lib/agent/db/shared'
 import { triggerIdOf } from '@/lib/agent/trigger-missed-runs'
 
 import { answeredStopPoints } from './answered'
+import { jobStopPointsOf } from './job'
 
 /** One line of data that cannot close the block around it. */
 const quoted = (point: string) => JSON.stringify(point).replaceAll('<', String.raw`\u003c`)
@@ -51,7 +52,7 @@ async function automationPoints(inputs: readonly { metadata?: unknown }[]): Prom
 
 /**
  * A turn's lead with the points of every automation whose fire it delivers, and of every run whose
- * question it answers. The turn keeps them, so what it asks in turn carries them on.
+ * question it answers, and of the run that opened this job. The turn keeps them, so what it asks in turn carries them on.
  */
 export async function withStopPoints(
   lead: string | undefined,
@@ -59,7 +60,11 @@ export async function withStopPoints(
   turn: { sessionId: string; teamId: string; turnKey: string; decisionReplyTo?: string },
 ): Promise<string | undefined> {
   const points = [
-    ...new Set([...(await automationPoints(inputs)), ...(await answeredStopPoints(turn, inputs))]),
+    ...new Set([
+      ...(await jobStopPointsOf(turn)),
+      ...(await automationPoints(inputs)),
+      ...(await answeredStopPoints(turn, inputs)),
+    ]),
   ]
 
   if (!points.length) return lead

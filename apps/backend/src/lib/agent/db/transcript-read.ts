@@ -1,5 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { instructionsShownTo } from '@/mexerica/chat-settings/instructions-privacy'
+import { observerMayReach } from '@/mexerica/reserved-bots/boundary'
 import { carriesOutsideSpans, renderStoredMessage } from '@/mexerica/stored-message-text'
 
 import { isReportedPlanId, isReportedPlanPart, reportedPlanText } from '../reported-plan'
@@ -147,7 +148,9 @@ export async function getConversationTranscriptForAgent(
 
   if (
     !conversation ||
-    (conversation.botTopicOf && options.requestingSessionId !== options.sessionId)
+    (conversation.botTopicOf && options.requestingSessionId !== options.sessionId) ||
+    // Mexerica (MEP-1574): no Bot reads inside another Bot's reserved boundary.
+    !(await observerMayReach(options.requestingSessionId ?? null, options.sessionId))
   )
     return null
   const fromIndex = Math.max(options.fromIndex ?? 0, 0)

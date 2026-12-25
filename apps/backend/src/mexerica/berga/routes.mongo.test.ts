@@ -564,6 +564,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('BERGA team routes on the native 
     const full = await names(true)
     const coordinator = await names(false)
     const leader = [
+      'berga_bots',
       'berga_delegate',
       'berga_director_lessons',
       'berga_director_settings',

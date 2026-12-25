@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict'
+import { existsSync, readFileSync } from 'node:fs'
 import { test } from 'node:test'
 
-import { outcomeOf, partOf, selectSuites, verdictOf } from './db-tests.mjs'
+import { outcomeOf, partOf, planParts, secondsOf, selectSuites, verdictOf } from './db-tests.mjs'
 
 const src = 'apps/backend/src'
 const sources = new Map([
@@ -50,6 +51,27 @@ test('the parts share every suite once, by weight', () => {
   ])
 })
 
+test('a round takes as many machines as its suites are worth, up to six', () => {
+  const suites = (count) => Array.from({ length: count }, (_, i) => `${src}/s${i}.mongo.test.ts`)
+
+  assert.deepEqual(planParts([]), [])
+  assert.deepEqual(planParts(suites(1)), [1])
+  assert.deepEqual(planParts(suites(150)), [1, 2])
+  assert.deepEqual(planParts(suites(5000)), [1, 2, 3, 4, 5, 6])
+})
+
+test('a suite known to be slow weighs more, and every one named still exists', () => {
+  const slow = `${src}/lib/crash-reports.mongo.test.ts`
+
+  assert.ok(secondsOf(slow) > secondsOf(`${src}/b/rule.mongo.test.ts`))
+  const script = readFileSync(new URL('db-tests.mjs', import.meta.url), 'utf8')
+  const named = [...script.matchAll(/^ {2}'(src\/[^']+\.test\.ts)': \d+,$/gm)].map((m) => m[1])
+
+  assert.ok(named.length > 0)
+  for (const path of named)
+    assert.ok(existsSync(new URL(`../../apps/backend/${path}`, import.meta.url)), path)
+})
+
 test('a failure or a skipped test is not a pass', () => {
   assert.equal(verdictOf(0, '(pass) one [1.00ms]\n').ok, true)
   assert.deepEqual(verdictOf(1, '(fail) a > b [5.20ms]\n(fail) a > b [5.20ms]\n'), {
@@ -75,4 +97,16 @@ test('only a failure that repeats and is not listed is new', () => {
   const crash = { ok: false, failed: [], skipped: [] }
 
   assert.equal(outcomeOf('s', [crash, crash], { s: { '*': 'MEP-1' } }), 'new')
+})
+
+test('a new round cancels only an older one of the same event and pull request or branch', () => {
+  const workflow = readFileSync(
+    new URL('../../.github/workflows/mexerica-db-tests.yml', import.meta.url),
+    'utf8',
+  )
+
+  assert.match(
+    workflow,
+    /^concurrency:\n {2}group: mexerica-db-tests-\$\{\{ github\.event_name \}\}-\$\{\{ github\.event\.pull_request\.number \|\| github\.ref \}\}\n {2}cancel-in-progress: true$/m,
+  )
 })

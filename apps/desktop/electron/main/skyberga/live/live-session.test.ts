@@ -1,0 +1,255 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+import type { TestContext } from 'node:test'
+import type { LiveConfig } from '../../../../../../packages/skyberga/src/v1.4.ts'
+import { SkybergaSessionController } from '../../mexerica/skyberga/session-controller.ts'
+import { createWork } from '../../mexerica/skyberga/work.ts'
+import { createLiveController } from './live-controller.ts'
+import type { LiveOptions } from './live-media.ts'
+import { followSession } from './live-session.ts'
+
+const owner = { deviceId: 'desk', userId: 'user', conversationId: 'chat' }
+const config: LiveConfig = {
+  provider: 'gemini_live',
+  credentialSource: 'byok',
+  voiceEnabled: false,
+  videoEnabled: true,
+  maxFps: 1,
+}
+const settle = () => new Promise<void>((resolve) => setTimeout(resolve, 10))
+
+async function rig(t: TestContext, selected = config) {
+  const calls = { opened: 0, closed: 0 }
+  let consent = true
+  let provider: Parameters<LiveOptions['connect']>[2] | undefined
+  const session = new SkybergaSessionController({
+    enabled: () => true,
+    blockingReason: () => null,
+    captureGate: () => ({ kind: 'allowed', surface: { windowId: 1, appPid: 2, identity: 'w' } }),
+    actionGate: () => ({ kind: 'allowed' }),
+    observe: () => assert.fail('no action runs here'),
+    dispatch: () => assert.fail('no action runs here'),
+    interrupt: async () => true,
+    capturePointing: async () => null,
+    confirmCrop() {},
+    startMode: () => 'act',
+  })
+  const live = createLiveController({
+    grant: () => session.grant(),
+    consent: () => consent,
+    blocked: () => null,
+    connect: async (_config, _signal, events) => {
+      calls.opened++
+      provider = events
+
+      return {
+        audio: () => true,
+        frame: () => true,
+        mute() {},
+        interrupt() {},
+        close() {
+          calls.closed++
+        },
+      }
+    },
+    openAudio: async () => ({ mute() {}, interrupt: async () => {}, close() {} }) as never,
+    capture: async () => null,
+    // A step stays in course, and ending it pauses the session, as in the app.
+    tool: () => new Promise(() => {}),
+    cancelTools(grant) {
+      if (session.signalFor(grant)) session.revokeOnDisconnect()
+    },
+  })
+  const work = createWork(session)
+
+  session.subscribe(followSession(live))
+  t.after(() => {
+    work.dispose()
+    live.dispose()
+  })
+  await session.command(owner, { type: 'start', conversationId: owner.conversationId })
+  const { sessionId, generation } = session.grant()!
+  const started = await live.command({ type: 'startLive', sessionId, generation, config: selected })
+
+  assert.equal(started.ok, true)
+
+  return {
+    live,
+    work,
+    calls,
+    state: () => live.snapshot()?.broadcast.state,
+    comesBack: () => {
+      const broadcast = live.snapshot()?.broadcast
+
+      return broadcast?.state === 'live_paused' ? (broadcast.comesBack ?? null) : null
+    },
+    scope: () => ({
+      sessionId: session.grant()!.sessionId,
+      generation: session.grant()!.generation,
+    }),
+    async step() {
+      void provider?.tool({ id: 'step', tool: 'act', input: { action: 'click' } })
+      await settle()
+    },
+    revoke() {
+      consent = false
+    },
+  }
+}
+
+test('Pause takes Live off the air at once and Continue brings it back by itself', async (t) => {
+  const r = await rig(t)
+  const from = performance.now()
+
+  r.work.pause()
+  assert.ok(performance.now() - from < 300)
+  assert.equal(r.state(), 'live_paused')
+  assert.equal(r.calls.closed, 1)
+  await settle()
+  assert.equal(r.calls.opened, 1, 'nothing opens while paused')
+  assert.equal(await r.work.resume(), true)
+  await settle()
+  assert.equal(r.calls.opened, 2)
+  assert.equal(r.live.snapshot()?.broadcast.active, true)
+})
+
+test('an interruption that reaches Live before the session still comes back', async (t) => {
+  const r = await rig(t)
+
+  r.live.suspend('user_interrupted')
+  r.work.pause()
+  assert.equal(await r.work.resume(), true)
+  await settle()
+  assert.equal(r.live.snapshot()?.broadcast.active, true)
+})
+
+test('Continue does not turn on a Live that was off or had stopped for its own reason', async (t) => {
+  const off = await rig(t)
+
+  await off.live.command({ ...off.scope(), type: 'stopLive' })
+  off.work.pause()
+  assert.equal(await off.work.resume(), true)
+  await settle()
+  assert.equal(off.calls.opened, 1)
+
+  const capped = await rig(t)
+
+  capped.live.suspend('cost_cap')
+  capped.work.pause()
+  assert.equal(await capped.work.resume(), true)
+  await settle()
+  assert.equal(capped.calls.opened, 1)
+})
+
+test('a Live turned off during the pause stays off', async (t) => {
+  const r = await rig(t)
+
+  r.work.pause()
+  await r.live.command({ ...r.scope(), type: 'stopLive' })
+  assert.equal(await r.work.resume(), true)
+  await settle()
+  assert.equal(r.calls.opened, 1)
+})
+
+test('consent taken back during the pause keeps Live closed', async (t) => {
+  const r = await rig(t)
+
+  r.work.pause()
+  r.revoke()
+  assert.equal(await r.work.resume(), true)
+  await settle()
+  assert.equal(r.calls.opened, 1)
+  assert.equal(r.live.snapshot()?.broadcast.pausedReason, 'consent_revoked')
+})
+
+test('the pause says whether Continue brings Live back, and that is what happens', async (t) => {
+  for (const [before, back] of [
+    [null, true],
+    ['user_interrupted', true],
+    ['cost_cap', false],
+    ['provider_disconnected', false],
+    ['secure_input', false],
+    ['protected_app', false],
+  ] as const) {
+    const r = await rig(t)
+
+    if (before) r.live.suspend(before)
+    r.work.pause()
+    await settle()
+    assert.equal(r.comesBack(), back ? 'screen' : null, String(before))
+    assert.equal(await r.work.resume(), true)
+    await settle()
+    assert.equal(r.live.snapshot()?.broadcast.active, back, String(before))
+    assert.equal(r.comesBack(), null)
+  }
+})
+
+test('only what comes back is named: a muted microphone stays muted', async (t) => {
+  const both = { ...config, voiceEnabled: true }
+  const open = await rig(t, both)
+
+  open.work.pause()
+  await settle()
+  assert.equal(open.comesBack(), 'both')
+
+  const muted = await rig(t, both)
+
+  assert.equal((await muted.live.command({ ...muted.scope(), type: 'muteMic' })).ok, true)
+  muted.work.pause()
+  await settle()
+  assert.equal(muted.comesBack(), 'screen')
+  assert.equal(await muted.work.resume(), true)
+  await settle()
+  const broadcast = muted.live.snapshot()?.broadcast
+
+  assert.equal(broadcast?.micLive, false)
+  assert.equal(broadcast?.screenLive, true)
+})
+
+test('a muted Live with no screen stays muted after Continue, and opens nothing', async (t) => {
+  const r = await rig(t, { ...config, voiceEnabled: true, videoEnabled: false, maxFps: 0 })
+
+  assert.equal((await r.live.command({ ...r.scope(), type: 'muteMic' })).ok, true)
+  r.live.suspend('user_interrupted')
+  r.work.pause()
+  await settle()
+  assert.equal(r.comesBack(), null)
+  assert.equal(await r.work.resume(), true)
+  await settle()
+  assert.equal(r.calls.opened, 1)
+  assert.equal(r.live.snapshot()?.broadcast.pausedReason, 'mic_muted')
+})
+
+test('a Live that stops by itself in the middle of a step stays off after Continue', async (t) => {
+  for (const reason of [
+    'consent_revoked',
+    'cost_cap',
+    'audio_failed',
+    'provider_disconnected',
+  ] as const) {
+    const r = await rig(t)
+
+    await r.step()
+    r.live.suspend(reason)
+    await settle()
+    assert.equal(r.work.paused(), true, 'the step in course took the session with it')
+    assert.equal(r.live.snapshot()?.broadcast.pausedReason, reason)
+    assert.equal(r.comesBack(), null, reason)
+    assert.equal(await r.work.resume(), true)
+    await settle()
+    assert.equal(r.calls.opened, 1, reason)
+  }
+})
+
+test('a pause in the middle of a step still brings Live back', async (t) => {
+  const r = await rig(t)
+
+  await r.step()
+  r.work.pause()
+  await settle()
+  assert.equal(r.comesBack(), 'screen')
+  assert.equal(await r.work.resume(), true)
+  await settle()
+  assert.equal(r.live.snapshot()?.broadcast.active, true)
+})

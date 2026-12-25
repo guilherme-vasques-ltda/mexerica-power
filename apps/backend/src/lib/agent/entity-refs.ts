@@ -2,6 +2,7 @@ import { ObjectId } from 'mongodb'
 import { z } from 'zod'
 
 import { nextCronRuns } from '@/lib/cron'
+import { withoutHiddenSessions } from '@/lib/identity/token-team-scope'
 import { todoStatus } from '@/mexerica/todo-policy/policy'
 
 import { agentConversations, getReadableConversation } from './db'
@@ -72,7 +73,11 @@ async function resolveTodos(ids: string[], viewer: Viewer): Promise<Resolved[]> 
 
   if (valid.length === 0) return []
   const rows = await todos()
-    .find({ _id: { $in: valid.map((id) => new ObjectId(id)) }, ...viewer })
+    .find({
+      _id: { $in: valid.map((id) => new ObjectId(id)) },
+      ...viewer,
+      ...withoutHiddenSessions('taskId'),
+    })
     .toArray()
   const alarms = await reminders()
     .find(
@@ -107,6 +112,7 @@ async function resolveDecisions(ids: string[], viewer: Viewer): Promise<Resolved
     .find(
       {
         ...viewer,
+        ...withoutHiddenSessions(),
         $or: [{ 'inputRequests.id': { $in: ids } }, { 'closedInputRequests.id': { $in: ids } }],
       },
       { projection: { sessionId: 1, inputRequests: 1, closedInputRequests: 1 } },

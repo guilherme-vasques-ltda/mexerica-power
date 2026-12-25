@@ -28,8 +28,7 @@ private final class Offline: URLProtocol, @unchecked Sendable {
     override func stopLoading() {}
 }
 
-/// A cold start shows the pinned Bots on the shelf, and leaves them out of the
-/// list, before the favorites are read, as Android does (#5763).
+/// A cold start shows the pinned Bots on the shelf, and in the list too, before the favorites are read, as Android does (#5763).
 @main
 enum LaunchPinsTests {
     private static let token = "synthetic-launch-pins"
@@ -60,7 +59,7 @@ enum LaunchPinsTests {
         check(store.pins.map(\.sessionId) == ["bot-billing", "bot-docs"],
               "the pin shelf on a cold start shows \(store.pins.map(\.sessionId)), not the cached pins")
         let listed = store.nestedBots.map(\.conversation.sessionId)
-        check(listed == ["bot-echo", "bot-atlas"], "the Bots list on a cold start shows \(listed), pinned Bots included")
+        check(listed == ["bot-echo", "bot-docs", "bot-atlas", "bot-billing"], "the Bots list on a cold start shows \(listed), not every Bot, pinned ones included")
 
         // Another workspace does not keep this one's pins.
         store.select(team: Team(id: "team-2", name: "Other Team", role: "EDITOR"))

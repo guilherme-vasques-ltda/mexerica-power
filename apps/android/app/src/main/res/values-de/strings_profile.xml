@@ -124,7 +124,6 @@
         <item quantity="one">%1$d Wiederherstellungscode übrig</item>
         <item quantity="other">%1$d Wiederherstellungscodes übrig</item>
     </plurals>
-    <string name="account_danger_zone">Gefahrenzone</string>
     <string name="account_delete_account">Konto löschen</string>
     <string name="profile_usage_data">Nutzungsdaten senden</string>
     <string name="profile_usage_data_help">Diese Einstellung wird auf diesem Gerät gespeichert. Mexerica für Android sendet noch keine Nutzungsdaten.</string>

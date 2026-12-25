@@ -29,6 +29,7 @@ import { isTranscriptSyncBlockedBySlackBinding } from './chat-slack-bound'
 import { hydrateStoredPrefix } from './chat-validate'
 import { credentialAccessResponse } from './credential-access'
 import { resolveAgentCredentialAccess } from './credential-resolve'
+import { refuseAgentAcrossReserved } from './reserved-guard'
 import { agent } from './router'
 import {
   assertConversationWritable,
@@ -171,6 +172,8 @@ agent.on(['PUT', 'DELETE'], '/conversations/:sessionId/parent', async (c) => {
     c.req.method === 'PUT' ? parentBody.parse(await c.req.json()) : {}
   const teamId = await resolveVerifiedTeamId(c, readTeamIdCandidate(c, candidate))
   const sessionId = c.req.param('sessionId')
+
+  await refuseAgentAcrossReserved(c, sessionId, ...(parentSessionId ? [parentSessionId] : []))
   const userId = c.get('userId')
   const result =
     c.get('agentRun') || c.get('cliToken')?.kind === 'agent'

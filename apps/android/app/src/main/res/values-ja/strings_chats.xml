@@ -33,7 +33,6 @@
     <plurals name="chats_working_others">
         <item quantity="other">%1$s、%2$s ほか %3$d 名が作業中…</item>
     </plurals>
-    <string name="chats_unread_posts">未読メッセージあり</string>
     <string name="chats_opening">開いています</string>
     <string name="chats_untitled_chat">無題のチャット</string>
     <string name="chats_new_bot_create">作成</string>

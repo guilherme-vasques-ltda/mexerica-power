@@ -6,6 +6,7 @@ import { createAxResolver } from './ax-resolver.ts'
 import type { AxSnapshot } from './ax-resolver.ts'
 import { createDecisionClient, createStageTelemetry, standsIn } from './decision-client.ts'
 import { createDriverWindowObserver, decodeDriverAx } from './driver-window.ts'
+import { placeOf, stillThere } from './window-view.ts'
 
 const grant = {
   deviceId: 'desk',
@@ -73,6 +74,84 @@ const words =
   'add back close copy cut delete edit export find help import menu new next open paste print quit redo undo'.split(
     ' ',
   )
+
+test('the text or the picture inside a payment button is locked as the button', async () => {
+  const resolver = createAxResolver(async () => ({ ok: false, reason: 'consent_required' }))
+  const inside = (label: string) => ({
+    ...snapshot,
+    nodes: [
+      snapshot.nodes[0]!,
+      { ...snapshot.nodes[1]!, label },
+      {
+        depth: 2,
+        parent_index: 1,
+        index: 2,
+        role: 'AXStaticText',
+        label: 'R$ 50',
+        frame,
+        element_token: 's1:2',
+      },
+    ],
+  })
+  const lockOf = async (label: string) => {
+    const found = await resolver.resolve(
+      inside(label),
+      { ...query, role: 'AXStaticText', label: 'R$ 50' },
+      signal(),
+    )
+
+    assert.ok('target' in found)
+
+    return found.target.lock
+  }
+
+  assert.equal(await lockOf('Comprar agora'), 'payment')
+  assert.equal(await lockOf('Ver detalhes'), null)
+})
+
+test('a click on a group lands on the payment button at its center, and only a click', async () => {
+  const resolver = createAxResolver(async () => ({ ok: false, reason: 'consent_required' }))
+  const around = async (button: object, group: object = {}) => {
+    const found = await resolver.resolve(
+      {
+        ...snapshot,
+        nodes: [
+          snapshot.nodes[0]!,
+          {
+            depth: 1,
+            parent_index: 0,
+            index: 1,
+            role: 'AXGroup',
+            label: 'Resumo',
+            frame: { x: 0, y: 0, width: 100, height: 60 },
+            element_token: 's1:1',
+            ...group,
+          },
+          {
+            depth: 2,
+            parent_index: 1,
+            index: 2,
+            role: 'AXButton',
+            label: 'Concluir compra',
+            frame: { x: 40, y: 25, width: 20, height: 10 },
+            element_token: 's1:2',
+            ...button,
+          },
+        ],
+      },
+      { ...query, role: 'AXGroup', label: 'Resumo' },
+      signal(),
+    )
+
+    assert.ok('target' in found)
+
+    return [found.target.lock, found.target.clickLock]
+  }
+
+  assert.deepEqual(await around({}), [null, 'payment'])
+  assert.deepEqual(await around({ label: 'Ver detalhes' }), [null, null])
+  assert.deepEqual(await around({ frame: { x: 80, y: 50, width: 15, height: 8 } }), [null, null])
+})
 
 test('AX chooses the clear deterministic winner locally and caps Jev at 15 tied candidates', async () => {
   let count = 0
@@ -710,6 +789,28 @@ test('C.1 decoder requires a trusted surface and rejects an identity change insi
   metadata.surfaceIdentity = 'trusted-window'
   assert.equal((await observer(intent, signal()))?.surfaceIdentity, 'trusted-window')
   assert.equal(await observer(intent, signal()), null)
+})
+
+test('an identical title at a different origin is not the same reading or dispatch', async () => {
+  const target = { appPid: 31, windowId: 12 }
+  const site = 'https://lab.test'
+  const metadata = { ...snapshot, site }
+  const current = { windowId: snapshot.window_id, windowTitle: snapshot.windowTitle, pages: [site] }
+  const elsewhere = { ...snapshot, site: 'https://other.test' }
+  const observer = createDriverWindowObserver(
+    async () => {
+      metadata.site = elsewhere.site
+
+      return { pid: 31, window_id: 12, snapshot_id: 'fresh', elements: [], total_element_count: 0 }
+    },
+    () => metadata,
+  )
+
+  assert.equal(stillThere(metadata, current), true)
+  assert.equal(stillThere(metadata, { ...current, pages: [] }), false)
+  assert.equal(stillThere(elsewhere, current), false)
+  assert.notEqual(placeOf(metadata), placeOf(elsewhere))
+  assert.equal(await observer({ target, grant }, signal()), null)
 })
 
 test('C.1 deeper overlapping elements in independent AX branches cause pointing to abstain', () => {

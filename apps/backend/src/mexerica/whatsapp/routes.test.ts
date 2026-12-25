@@ -3,6 +3,7 @@ import { ObjectId } from 'mongodb'
 
 import { errorHandler } from '@/lib/errors'
 import { useIdentity } from '@/lib/test/doubles/identity'
+import { noReservedBots, useReservedBoundary } from '@/lib/test/doubles/reserved-boundary'
 
 import { BridgeError } from './bridge-client'
 import { memoryNumberStore } from './numbers'
@@ -13,6 +14,8 @@ import { DEFAULT_SETTINGS, RISK_NOTICE_VERSION } from './settings'
 import type { WhatsappLink } from './routes'
 import type { PairingEvent } from './service-types'
 import type { MexericaWhatsappSettings } from '@/config/mexerica-whatsapp'
+
+useReservedBoundary(noReservedBots)
 
 const owner = new ObjectId().toHexString()
 const team = new ObjectId().toHexString()

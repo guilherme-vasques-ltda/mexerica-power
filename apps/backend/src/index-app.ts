@@ -21,6 +21,7 @@ import { createBotStorageObjectRoutes } from '@/mexerica/bot-storage/routes'
 import { startIdleBoxSweep } from '@/mexerica/box-idle/sweep'
 import { calendlyHookRoutes, createCalendlyNoticeRoutes } from '@/mexerica/calendly/hook-routes'
 import { createChatSettingsRoutes } from '@/mexerica/chat-settings/routes'
+import { createChatSummaryRoutes } from '@/mexerica/chat-summary/routes'
 import { createChromeExtensionRoutes } from '@/mexerica/chrome-extension/routes'
 import { createXBotRoutes } from '@/mexerica/x-bot/routes'
 import { isInstanceAdmin, webAdminCheck } from '@/mexerica/x-bot/web-admin'
@@ -57,6 +58,7 @@ import { createMailRoutes } from '@/mexerica/mail/routes'
 import { createPluginRoutes, requirePerson, startPluginWorker } from '@/mexerica/plugins/routes'
 import { setVoiceApp } from '@/mexerica/voice/relay/app-side'
 import { createPrivateRoomRoutes } from '@/mexerica/private-rooms/routes'
+import { createReservedBotRoutes } from '@/routes/mexerica-reserved'
 import { voiceConnections } from '@/routes/agent/voice-connections'
 import { sendSpoken } from '@/routes/agent/voice-send'
 import { persistedMessageToUiMessage } from '@/routes/mcp/transcript'
@@ -245,8 +247,10 @@ app.route('/mexerica-outside-check', createOutsideCheckRoutes(outsideCheckRouteD
 app.route('/mexerica-images', createImageRoutes(imageRouteDeps(), requireAuth))
 app.route('/mexerica-storage', createBotStorageObjectRoutes())
 app.route('/mexerica-private', createPrivateRoomRoutes())
+app.route('/mexerica-reserved', createReservedBotRoutes())
 app.route('/mexerica-areas', createAreaPreferenceRoutes())
 app.route('/mexerica-reply-suggestions', createReplySuggestionRoutes(requireAuth))
+app.route('/mexerica-chat-summary', createChatSummaryRoutes(requireAuth))
 app.route('/mexerica-silence', createSilenceRoutes())
 app.route('/mexerica-initiative', createInitiativeRoutes(requireAuth))
 app.route('/mexerica-vault', createVaultEntryRoutes())

@@ -7,8 +7,11 @@ import { useAgentDb } from '@/lib/test/doubles/agent-db'
 import { useAutoModeStore } from '@/lib/test/doubles/auto-mode-store'
 import { useIdentity } from '@/lib/test/doubles/identity'
 import { useThreadRuntime } from '@/lib/test/doubles/thread-runtime'
+import { noReservedBots, useReservedBoundary } from '@/lib/test/doubles/reserved-boundary'
 
 import type { AgentConversation } from '@/lib/agent/db'
+
+useReservedBoundary(noReservedBots)
 
 const ME = '111111111111111111111111'
 let fullAccessOn: boolean

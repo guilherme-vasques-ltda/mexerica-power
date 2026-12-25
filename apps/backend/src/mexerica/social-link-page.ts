@@ -23,7 +23,6 @@ const copies = {
     return: 'Você já entrou na sua conta.',
     closeWindow: 'Pronto, pode fechar esta janela.',
     openApp: 'Abrir o Mexerica',
-    mfa: 'A forma de entrar foi conectada. Volte ao app e confirme o segundo fator para entrar.',
     subject: `Código para conectar uma forma de entrar no ${BRAND_NAME}`,
     email: (code: string) =>
       `Use o código ${code} para confirmar a ligação. Você tem até 5 minutos. Se não pediu para conectar uma forma de entrar, ignore este e-mail.`,
@@ -44,7 +43,6 @@ const copies = {
     return: 'You are signed in to your account.',
     closeWindow: 'Done — you can close this window.',
     openApp: 'Open Mexerica',
-    mfa: 'The sign-in method is connected. Go back to the app and confirm your second factor to sign in.',
     subject: `Code to connect a sign-in method to ${BRAND_NAME}`,
     email: (code: string) =>
       `Use code ${code} to confirm this connection. You have up to 5 minutes. If you did not request this connection, ignore this email.`,
@@ -65,7 +63,6 @@ const copies = {
     return: 'Ya has iniciado sesión en tu cuenta.',
     closeWindow: 'Listo, puedes cerrar esta ventana.',
     openApp: 'Abrir Mexerica',
-    mfa: 'El método está conectado. Vuelve a la aplicación y confirma el segundo factor para iniciar sesión.',
     subject: `Código para conectar un método de inicio de sesión con ${BRAND_NAME}`,
     email: (code: string) =>
       `Usa el código ${code} para confirmar la vinculación. Tienes hasta 5 minutos. Si no solicitaste esta vinculación, ignora este correo.`,
@@ -94,14 +91,12 @@ export function socialLinkEmail(acceptLanguage?: string) {
   return (code: string) => ({ subject: copy.subject, text: copy.email(code) })
 }
 
-export function socialLinkResultPage(acceptLanguage: string | undefined, needsMfa = false) {
+export function socialLinkResultPage(acceptLanguage: string | undefined) {
   const lang = language(acceptLanguage)
   const copy = copies[lang]
   // Browser-started flow: say what to do next. App-started flows never land
   // here (they redirect back to the app), so this only appears in a browser.
-  const body = needsMfa
-    ? `<p>${copy.mfa}</p>`
-    : `<p>${copy.return}</p><p>${copy.closeWindow}</p><a class="btn" href="${appLink('open')}">${copy.openApp}</a>`
+  const body = `<p>${copy.return}</p><p>${copy.closeWindow}</p><a class="btn" href="${appLink('open')}">${copy.openApp}</a>`
 
   return browserPage({
     lang,

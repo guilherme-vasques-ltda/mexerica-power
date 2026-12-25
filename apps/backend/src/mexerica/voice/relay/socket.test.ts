@@ -274,6 +274,78 @@ describe('relay routes', () => {
     await expect(h.openCall()).resolves.toHaveProperty('id')
   })
 
+  test('a call that shows what waits says so, and only that one takes its buttons', async () => {
+    const h = harness()
+    const open = async (body: object) => {
+      const res = await h.send('POST', '/relay/calls', { sessionId: 'conv-1', ...body })
+
+      return ((await res.json()) as { call: { id: string; cards?: number } }).call
+    }
+
+    await h.saveKey()
+    await h.saveKey(person, 'google')
+    const port = h.serve().port ?? 0
+    const end = async (id: string, message: string) => {
+      const { socket, got } = connect(port, id)
+
+      await until(() => got.texts.some(({ type }) => type === 'ready'))
+      socket.send(message)
+
+      return { socket, got }
+    }
+    const answer = '{"type":"answer","card":"card-1","allow":true}'
+    const plain = await open({ provider: 'openai' })
+    const refused = await end(plain.id, answer)
+
+    expect(plain).not.toHaveProperty('cards')
+    await until(() => h.logs.length === 1)
+    expect(refused.got.texts.at(-1)).toEqual({ type: 'ended', reason: 'protocol' })
+
+    const shown = await open({ provider: 'openai', cards: true })
+    const taken = await end(shown.id, answer)
+
+    expect(shown.cards).toBe(1)
+    taken.socket.send('{"type":"hangup"}')
+    await until(() => h.logs.length === 2)
+    expect(h.logs[1]).toMatchObject({ reason: 'hangup' })
+    // A Gemini call that does not reach the Bot has nothing to show.
+    expect(await open({ provider: 'google', cards: true })).not.toHaveProperty('cards')
+  })
+
+  test('a call from the car tells the voice that an approval takes a tap, and any other call does not', async () => {
+    const h = harness()
+
+    await h.saveKey()
+    const port = h.serve().port ?? 0
+
+    // An app before `car` says `cards` alone, which only the car's screen asks for.
+    for (const [body, inCar] of [
+      [{}, false],
+      [{ car: 'yes' }, false],
+      [{ car: true }, true],
+      [{ cards: true }, true],
+      [{ car: true, cards: true }, true],
+    ] as const) {
+      const calls = h.logs.length
+      const sessions = h.provider.opened.sent.length
+      const res = await h.send('POST', '/relay/calls', {
+        sessionId: 'conv-1',
+        provider: 'openai',
+        ...body,
+      })
+      const { call } = (await res.json()) as { call: { id: string } }
+      const { socket, got } = connect(port, call.id)
+
+      await until(() => got.texts.some(({ type }) => type === 'ready'))
+      const prompt = JSON.stringify(h.provider.opened.sent.slice(sessions))
+
+      expect(prompt).toContain('Financeiro')
+      expect(prompt.includes('This call is in the car')).toBe(inCar)
+      socket.send('{"type":"hangup"}')
+      await until(() => h.logs.length === calls + 1)
+    }
+  })
+
   test('OpenAI alone is offered by default, even with Gemini Bot on and a saved Gemini key', async () => {
     const settings = { ...on, realtimeProviders: undefined, geminiBot: true }
     const h = harness(settings)
@@ -326,6 +398,8 @@ describe('relay routes', () => {
         audio: ['pcm16-24k'],
         silenceChoices: [30, 60, 120, 300],
         geminiTerms: GEMINI_TERMS_VERSION,
+        // An app opens what waits from the car only where this is announced.
+        cards: 1,
       },
     })
     expect((await read({ ...on, silenceMaxSeconds: 60 })).relay).toMatchObject({
@@ -440,6 +514,41 @@ describe('relay routes', () => {
     expect(seen).not.toContain(KEY)
     expect(seen).not.toContain(KEY.slice(6, 20))
     expect((await h.openCall()).res.status).toBe(200)
+  })
+
+  test('who the Bot is starts being read when the call is asked for, and the log says how long the opening took', async () => {
+    let asked = 0
+    const h = harness(on, undefined, gptLiveEcho, {
+      chat: () => ({
+        working: () => Promise.resolve(false),
+        asks: () => Promise.resolve([]),
+        answer: () => Promise.resolve('changed'),
+        news: () => Promise.resolve(null),
+        send: () => Promise.resolve({ id: 'msg-1' }),
+        reply: () => Promise.resolve(null),
+      }),
+      relay: {
+        persona: () => {
+          asked++
+
+          return Promise.resolve({ name: 'Financeiro', role: '', connections: [] })
+        },
+      },
+    })
+
+    await h.saveKey()
+    const { id } = await h.openCall()
+
+    expect(asked).toBe(1)
+    const { socket, got } = connect(h.serve().port ?? 0, id)
+
+    await until(() => got.texts.some((text) => text.type === 'ready'))
+    expect(asked).toBe(1)
+    expect(JSON.stringify(h.provider.opened.sent[0])).toContain('Financeiro')
+    socket.send('{"type":"hangup"}')
+    await got.closed
+    await until(() => h.logs.length === 1)
+    expect(h.logs[0]).toMatchObject({ openMs: expect.any(Number) as number, waits: {} })
   })
 
   test('a provider PCM message larger than 64 KiB travels intact over the relay socket', async () => {
@@ -1054,7 +1163,8 @@ describe('a call continues the conversation with the same Bot', () => {
           const said = body.input.findLast((item) => item.role === 'user')?.content ?? ''
           const yes = /^sim\b/iu.test(said)
 
-          routed.push(said)
+          // Asked again with reasoning when the quick answer sent nothing.
+          if (routed.at(-1) !== said) routed.push(said)
           if (firstResponse && routed.length === 1) return Promise.resolve(firstResponse())
 
           return Promise.resolve(
@@ -1195,6 +1305,8 @@ describe('a call continues the conversation with the same Bot', () => {
 
       app.socket.send(new Uint8Array(1920))
       await until(() => c.routed.length === 1)
+      // The router is asked before the words settle; the next request starts after they did.
+      await Bun.sleep(700)
       app.socket.send(new Uint8Array(1920))
       await until(() => c.notes().some((note) => note.includes('Não há pedido nesta conversa.')))
       expect(c.routed).toEqual([said, next])

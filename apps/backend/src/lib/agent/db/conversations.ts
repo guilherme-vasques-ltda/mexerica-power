@@ -63,6 +63,7 @@ export async function upsertConversationShell(
     ...(data.webhookId ? { webhookId: data.webhookId } : {}),
     ...(data.delegation ? { delegation: data.delegation } : {}),
     ...(data.originChannelIds?.length ? { originChannelIds: data.originChannelIds } : {}),
+    ...(data.jobStopPoints?.length ? { jobStopPoints: data.jobStopPoints } : {}),
     ...(data.kind ? { kind: data.kind } : {}),
     ...(data.bot
       ? {
@@ -70,6 +71,7 @@ export async function upsertConversationShell(
           ...(data.bot.visualOnlyAvatar ? { visualOnlyAvatar: true } : {}),
           ...(data.bot.background ? { avatarBackground: data.bot.background } : {}),
           ...(data.bot.public ? { public: true } : {}),
+          ...(data.bot.reserved ? { reservedFromBots: true as const } : {}),
           titleManuallySet: true,
           timelineEvents: [data.bot.change],
         }

@@ -10,7 +10,7 @@
 // NUPHOS_OPENAB_BINARY) supplies one. Its build lives in ~/.cache/nuphos, so
 // every checkout on this computer shares it. Without --require a target that cannot
 // get an openab binary is staged without one, and the app reports the Local
-// runtime as unavailable in that build.
+// runtime as unavailable in that build. With it, a Mac target also needs Go, which builds rtc-host.
 import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import {
@@ -297,13 +297,15 @@ function stageCuaDriverNotices(dir, out) {
 }
 
 /**
- * The Mac screen's WebRTC peer (rtc-host.ts), a static Go program with no C in it. Without Go the
- * build has none, and viewers get the screen over the tunnel as before.
+ * The Mac screen's WebRTC peer (rtc-host.ts), a static Go program with no C in it. Without Go a
+ * build with --require stops; any other has none, and viewers get the screen over the tunnel as before.
  */
-function buildRtcHost(out, arch) {
+export function buildRtcHost(out, arch, require) {
   try {
     execFileSync('go', ['version'], { stdio: 'ignore' })
   } catch {
+    if (require)
+      throw new Error('No rtc-host for the Mac: install a Go toolchain (https://go.dev/dl)')
     console.warn('[local-runtime] no Go toolchain: this build offers the Mac screen without WebRTC')
 
     return
@@ -519,7 +521,7 @@ export async function prepare({
         )
       }
       run('xcrun', deviceAppsHelperArgs(desktopDir, arch, out), desktopDir)
-      buildRtcHost(out, target.endsWith('arm64') ? 'arm64' : 'amd64')
+      buildRtcHost(out, target.endsWith('arm64') ? 'arm64' : 'amd64', require)
       stageCuaDriver(out, target, unsignedMac)
     }
     // The CLI archives this target directory. Desktop ships its own top-level resource.

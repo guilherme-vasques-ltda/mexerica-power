@@ -2,7 +2,6 @@
 import { shell } from 'electron'
 
 import { showOnScreenChannels } from '../main/mexerica/show-on-screen/bridge.ts'
-import { windowCaptureChannels } from '../main/mexerica/window-capture/bridge.ts'
 import { openExternal } from '../main/open-external'
 import { projectMemoryChannels } from '../project-memory/service'
 
@@ -32,6 +31,7 @@ import { engineUpdatesChannels } from './engine-updates-electron'
 import { equivalentModelChannels } from './equivalent-models'
 import { modelCatalogChannels } from './model-catalog'
 import { autoCompactionChannels } from './auto-compaction'
+import { chatSummaryChannels } from './chat-summary'
 import { replySuggestionChannels } from './reply-suggestions'
 import { usageSpikeChannels } from './usage-spike'
 import { responseStyleChannels } from './response-style'
@@ -101,6 +101,7 @@ export const mexericaAppChannels = {
   ...equivalentModelChannels,
   ...modelCatalogChannels,
   ...autoCompactionChannels,
+  ...chatSummaryChannels,
   ...replySuggestionChannels,
   ...usageSpikeChannels,
   ...responseStyleChannels,
@@ -109,7 +110,6 @@ export const mexericaAppChannels = {
   ...memoryMethodChannels,
   ...projectMemoryChannels,
   ...voiceChannels,
-  ...windowCaptureChannels,
   ...showOnScreenChannels,
   ...botStorageChannels,
   ...botDataChannels,

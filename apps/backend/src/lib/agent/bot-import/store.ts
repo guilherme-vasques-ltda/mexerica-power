@@ -7,6 +7,7 @@ import { GridFSBucket } from 'mongodb'
 import { db } from '@/lib/db'
 import { AppError } from '@/lib/errors'
 import { renderAvatar } from '@/lib/identity/avatar-upload'
+import { checkedPackage } from '@/mexerica/bot-packages/install'
 
 import { readBotBundle } from './archive'
 import { assertImportOwner, newImportBatch } from './batch'
@@ -27,6 +28,8 @@ const scope = (id: string, owner: ImportOwner) => ({ _id: id, ...owner })
 
 export async function stageBotBundle(owner: ImportOwner, bytes: Uint8Array, copyId = '') {
   const archive = await readBotBundle(bytes)
+
+  await checkedPackage(archive)
   const batch = newImportBatch(owner, archive.digest, archive.manifest, copyId)
   const existing = await batches().findOne(scope(batch.id, owner))
 

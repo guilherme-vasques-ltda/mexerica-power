@@ -104,6 +104,7 @@ const CASES: { name: string; nav: NavigationSnapshot }[] = [
   { name: 'browser', nav: emptyNavigation({ kind: 'team', teamId: T }, 'team.browser') },
   { name: 'monitoring', nav: emptyNavigation({ kind: 'team', teamId: T }, 'team.monitoring') },
   { name: 'plugins', nav: emptyNavigation({ kind: 'team', teamId: T }, 'team.plugins') },
+  { name: 'marketplace', nav: emptyNavigation({ kind: 'team', teamId: T }, 'team.marketplace') },
   { name: 'projects', nav: emptyNavigation({ kind: 'team', teamId: T }, 'team.projects') },
   {
     name: 'one project',

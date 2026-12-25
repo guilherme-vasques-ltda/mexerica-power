@@ -1,0 +1,36 @@
+// Writes each package's files.json from its skills folder: the app bundle carries only imported
+// modules. Run `node electron/mexerica/bot-packages/pack.ts` in apps/desktop after changing a skill.
+import { readdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
+
+const packages = new URL('./packages/', import.meta.url)
+
+/** Every file under the package's skills folder, by its path in the ZIP. */
+export function packageFiles(id: string): Record<string, string> {
+  const root = new URL(`${id}/`, packages)
+
+  return Object.fromEntries(
+    readdirSync(new URL('skills/', root), { recursive: true, withFileTypes: true })
+      .filter((entry) => entry.isFile())
+      .map((entry) => {
+        const file = `${entry.parentPath}/${entry.name}`.replaceAll('\\', '/')
+
+        return [file.slice(file.lastIndexOf(`/${id}/skills/`) + id.length + 2), file]
+      })
+      .sort(([a], [b]) => (a < b ? -1 : 1))
+      .map(([path, file]) => [path, readFileSync(file, 'utf8').replaceAll('\r\n', '\n')]),
+  )
+}
+
+export const packageIds = () =>
+  readdirSync(packages, { withFileTypes: true })
+    .filter((entry) => entry.isDirectory())
+    .map((entry) => entry.name)
+    .sort((a, b) => a.localeCompare(b, 'en'))
+
+if (process.argv[1] === fileURLToPath(import.meta.url))
+  for (const id of packageIds())
+    writeFileSync(
+      new URL(`${id}/files.json`, packages),
+      `${JSON.stringify(packageFiles(id), null, 2)}\n`,
+    )

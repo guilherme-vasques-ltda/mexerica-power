@@ -5,6 +5,7 @@ import { logSpanError, startTraceSpan } from '@/lib/agent/tracing'
 import { logError, logEvent } from '@/lib/observability'
 import { isAgentCaller } from '@/mexerica/berga/guard'
 import { isBotTopicSession } from '@/mexerica/bot-topics/root'
+import { callerMayWrite } from '@/mexerica/reserved-bots/caller'
 
 import { agent } from './router'
 import { signalAgentRunCancellation } from './run-cancel'
@@ -45,7 +46,12 @@ agent.post('/chat/:streamId/abort', async (c) => {
       run ||
       (sessionId && (await getActiveAgentRunForSession(userId, sessionId))?.streamId === streamId)
 
-    if (!matches || !sessionId || (await isBotTopicSession(sessionId))) {
+    if (
+      !matches ||
+      !sessionId ||
+      (await isBotTopicSession(sessionId)) ||
+      !(await callerMayWrite(c, sessionId))
+    ) {
       abortSpan.end()
 
       return c.json({ ok: false, status: 'not_found' }, 404)

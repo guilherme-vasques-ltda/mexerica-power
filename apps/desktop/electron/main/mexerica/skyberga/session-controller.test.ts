@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { createHash } from 'node:crypto'
+import { EventEmitter, once } from 'node:events'
 import { isActionResult, isSessionSnapshot } from '../../../../../../packages/skyberga/src/v1.3.ts'
 import type {
   ActionIntent,
@@ -301,7 +302,6 @@ for (const variant of ['snapshot', 'semantic', 'identity', 'expiry'] as const) {
     await flush()
     if (variant === 'expiry') {
       r.advance(20_000)
-      assert.equal(r.controller.snapshot(owner)?.pauseReason, 'approvalExpired')
     } else {
       await r.command('respondApproval', { ticketId: r.ticket(), decision: 'approve' })
     }
@@ -309,6 +309,7 @@ for (const variant of ['snapshot', 'semantic', 'identity', 'expiry'] as const) {
 
     assert.equal(reply.verification, 'not_dispatched')
     assert.equal(reply.uncertainExecution, false)
+    assert.equal(r.controller.snapshot(owner)?.state, 'error', 'the session is not paused')
     const stop = await r.command('stop')
 
     assert.ok(stop.ok && stop.snapshot.state === 'stopped')
@@ -358,6 +359,45 @@ test('pointer takeover revokes approval and in-flight work before publishing poi
     cancelled: 1,
     uncertain: 1,
   })
+})
+
+test('a request nobody answers ends alone: the next step runs without Continue, and a late yes does nothing', async () => {
+  const sent: string[] = []
+  const r = rig({
+    dispatch: async (observation, _signal, beforeWrite) => {
+      if (!beforeWrite()) return 'not_dispatched'
+      sent.push(observation.intent.requestId)
+
+      return 'verified'
+    },
+  })
+
+  await r.start()
+  await r.command('setMode', { mode: 'act' })
+  await flush()
+  const { generation } = r.scope()
+  const password = r.controller.run(r.intent('password'))
+
+  await flush()
+  const ticketId = r.ticket()
+
+  r.advance(20_000)
+  const result = await password
+
+  assert.ok(result.status === 'failed')
+  assert.equal(result.error, 'approval_expired')
+  assert.equal(r.scope().generation, generation)
+  const late = await r.command('respondApproval', { ticketId, decision: 'approve' })
+
+  assert.deepEqual(late, { ok: false, error: 'approval_invalid' })
+  assert.equal((await r.controller.run(r.intent('look', 'show'))).status, 'completed')
+  const other = r.controller.run(r.intent('other'))
+
+  await flush()
+  assert.notEqual(r.ticket(), ticketId)
+  await r.command('respondApproval', { ticketId: r.ticket(), decision: 'approve' })
+  assert.equal((await other).status, 'completed')
+  assert.deepEqual(sent, ['other'])
 })
 
 test('a ticket that expires during watchdog arming never crosses the driver write boundary', async () => {
@@ -1113,6 +1153,36 @@ test('B4 the HUD error retains validated negative AX evidence after approval', a
   assert.equal(error.generation, r.controller.grant()?.generation)
 })
 
+test('an executor that refused after the write was allowed sent nothing, and the next step runs', async () => {
+  let refuse = true
+  let settled = 0
+  const r = rig({
+    settle: async () => ++settled > 0,
+    dispatch: async (_observation, _signal, write) =>
+      write() && !refuse ? 'verified' : 'not_dispatched',
+  })
+  const run = async (id: string) => {
+    const pending = r.controller.run(r.intent(id))
+
+    await flush()
+    await r.command('respondApproval', { ticketId: r.ticket(), decision: 'approve' })
+
+    return pending
+  }
+
+  await r.start()
+  await r.command('setMode', { mode: 'act' })
+  await flush()
+  const result = await run('refused')
+
+  assert.equal(result.status, 'failed')
+  assert.equal(result.verification, 'not_dispatched')
+  assert.equal(result.uncertainExecution, false)
+  assert.equal(settled, 1)
+  refuse = false
+  assert.equal((await run('again')).status, 'completed')
+})
+
 for (const source of ['gemini', 'openai'] as const) {
   test(
     source + ' publishes offline with a malformed decision failure and preserves it on refresh',
@@ -1180,6 +1250,82 @@ test('in a session the person opened, their own mouse and keys never pause the B
     assert.equal(r.controller.snapshot(owner)?.state, 'idle', reason)
   }
   assert.equal((await r.controller.run(r.intent('while-typing', 'show'))).status, 'completed')
+})
+
+test('a key of the person in the same window cuts that step alone, and one planned before they were done is not sent', async () => {
+  let mono = 1000
+  let writes = 0
+  const events = new EventEmitter()
+  const writing = once(events, 'writing')
+  const seen: string[] = []
+  const r = rig({
+    monotonicNow: () => mono,
+    observe: async (intent) => ({
+      intent: { ...intent, target: { ...intent.target, snapshotId: 'snap-' + seen.push('look') } },
+      elementToken: 'token-' + seen.length,
+      identity: 'same window',
+      geometryExpiresAt: mono + 1000,
+      redactedSummary: 'Click Add in Calculator',
+    }),
+    dispatch: async (_observation, _signal, beforeWrite) => {
+      if (!beforeWrite()) return 'not_dispatched'
+      if (++writes > 1) return 'verified'
+      const cut = once(events, 'cut')
+
+      events.emit('writing')
+      await cut
+
+      return 'unknown'
+    },
+    settle: async () => true,
+  })
+
+  await r.start()
+  await r.command('setMode', { mode: 'act' })
+  await flush()
+  const { generation } = r.scope()
+  const first = r.controller.run(r.intent('first'))
+
+  await flush()
+  await r.command('respondApproval', { ticketId: r.ticket(), decision: 'approve' })
+  await writing
+  r.controller.handleGuardEvent(
+    { ...r.scope(), timestamp: 1, type: 'takeover', source: 'eventTap' },
+    'keyboard',
+  )
+  events.emit('cut')
+  const result = await first
+
+  assert.ok(result.status === 'failed')
+  assert.equal(result.error, 'busy_human')
+  assert.equal(result.uncertainExecution, true)
+  assert.equal(r.controller.snapshot(owner)?.state, 'idle')
+  assert.equal(r.scope().generation, generation)
+
+  const looks = seen.length
+  const second = r.controller.run(r.intent('second'))
+
+  await flush()
+  assert.equal(seen.length, looks)
+  assert.equal(writes, 1)
+  mono += 2000
+  const waited = await second
+
+  // The person may have moved to another conversation in this window: it has to look again.
+  assert.ok(waited.status === 'failed')
+  assert.equal(waited.error, 'busy_human')
+  assert.equal(waited.uncertainExecution, false)
+  assert.equal(seen.length, looks)
+  assert.equal(writes, 1)
+  assert.equal(r.controller.snapshot(owner)?.state, 'idle')
+
+  const third = r.controller.run(r.intent('third'))
+
+  await flush()
+  await r.command('respondApproval', { ticketId: r.ticket(), decision: 'approve' })
+  assert.equal((await third).status, 'completed')
+  assert.ok(seen.length > looks)
+  assert.equal(writes, 2)
 })
 
 test('input another process synthesises, the pointing chord and Stop still pause or end it', async () => {
@@ -1298,6 +1444,8 @@ type LockCase = {
   /** What the model asked for. */
   query: string
   url?: string
+  /** What the person's own browser says it shows. */
+  page?: string
   forbidden?: boolean
 }
 
@@ -1318,6 +1466,7 @@ async function lockedRun(c: LockCase, decision: 'approve' | 'deny' = 'deny') {
       category: 'ordinary',
     }),
     browserAllowed: () => false,
+    browserPage: () => c.page ?? null,
     hadSurfaceRead: () => false,
     consumeExecApproval: () => false,
     userForbiddenApps: () => (c.forbidden ? [c.bundleId] : []),
@@ -1522,6 +1671,31 @@ test('the fixed lock is judged on the real observation, before redaction, with t
     ],
   ]
 
+  for (const label of [
+    'Comprar agora',
+    'Finalizar compra',
+    'Place your order',
+    'Confirmar pagamento',
+    'Concluir compra',
+    'Confirm purchase',
+    'Confirmar transferência',
+    'Pagar',
+    'Transferir',
+  ])
+    locked.push([
+      {
+        ...plain,
+        name: 'pay-' + String(locked.length),
+        appName: 'Google Chrome',
+        bundleId: 'com.google.Chrome',
+        windowTitle: 'Loja de ana@example.com',
+        page: 'https://loja.example/checkout',
+        label,
+        query: label,
+      },
+      'payment',
+      'ana@example.com',
+    ])
   for (const [c, lock, raw] of locked) {
     const { result, snapshot, written } = await lockedRun(c)
 
