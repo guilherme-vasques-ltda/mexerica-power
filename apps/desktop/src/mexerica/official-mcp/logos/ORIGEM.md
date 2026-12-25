@@ -18,6 +18,7 @@ Os arquivos são locais: o cartão não busca imagem na rede. Os PNG foram reduz
 | Conty         | Ícone do site, reduzido      | https://www.appconty.com (`/images/icon-192.png`)                                                                         | Marca da Conty. Usada só para identificar o serviço conectado        |
 | Himetrica     | Ícone do site, reduzido      | https://www.himetrica.com (`/apple-touch-icon.png`)                                                                       | Marca da Himetrica. Usada só para identificar o serviço conectado    |
 | Dinzo         | Ícone do site, reduzido      | https://dinzo.com.br (`/favicon.ico`, imagem de 256 × 256)                                                                | Marca do Dinzo. Usada só para identificar o serviço conectado        |
+| Monid         | Ícone oficial, reduzido      | https://github.com/monid-ai/plugins (`plugins/monid/assets/icon.png`)                                                     | Marca do Monid. Usada só para identificar o serviço conectado        |
 | Treg          | Ícone oficial, reduzido      | https://treg.to (`/favicon.svg`)                                                                                          | Marca do Treg. Usada só para identificar o serviço conectado         |
 | Keepa         | Ícone do site, reduzido      | https://keepa.com (`/cdn/android-chrome-192x192.png`)                                                                     | Marca da Keepa. Usada só para identificar o serviço conectado        |
 

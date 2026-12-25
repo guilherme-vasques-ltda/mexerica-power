@@ -61,6 +61,7 @@ test('a server added by address is an official connector only on its exact https
   assert.equal(officialMcpAt('https://rankagents.app/mcp'), 'rankagents')
   assert.equal(officialMcpAt(' https://mcp.appconty.com/mcp?x=1 '), 'conty')
   assert.equal(officialMcpAt('https://mcp.bling.com.br/mcp'), 'bling')
+  assert.equal(officialMcpAt('https://mcp.monid.ai/v1'), 'monid')
   assert.equal(officialMcpAt('https://treg.to/mcp/'), 'treg')
   for (const address of [
     'http://rankagents.app/mcp',
@@ -89,6 +90,7 @@ test('the cards, ids and categories match the server contract', () => {
       'keepa',
       'rankagents',
       'bling',
+      'monid',
       'treg',
     ],
   )
@@ -105,6 +107,7 @@ test('the cards, ids and categories match the server contract', () => {
     'research',
     'research',
     'sales',
+    'research',
     'research',
   ])
 })
@@ -295,6 +298,8 @@ test("only an https sign-in page on the provider's own host opens", () => {
   assert.equal(isAuthorizeUrl('rankagents', 'https://www.rankagents.app/oauth/authorize'), false)
   assert.equal(isAuthorizeUrl('bling', 'https://mcp.bling.com.br/authorize'), true)
   assert.equal(isAuthorizeUrl('bling', 'https://www.bling.com.br/authorize'), false)
+  assert.equal(isAuthorizeUrl('monid', 'https://clerk.app.monid.ai/oauth/authorize'), true)
+  assert.equal(isAuthorizeUrl('monid', 'https://monid.ai/oauth/authorize'), false)
   assert.equal(isAuthorizeUrl('treg', 'https://treg.to/oauth/authorize'), true)
   assert.equal(isAuthorizeUrl('treg', 'https://www.treg.to/oauth/authorize'), false)
   assert.equal(isAuthorizeUrl('conty', 'https://api.dinzo.com.br/oauth/authorize'), false)

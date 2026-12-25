@@ -15,6 +15,7 @@ export const OFFICIAL_MCP_IDS = [
   'keepa',
   'rankagents',
   'bling',
+  'monid',
   'treg',
 ] as const
 
@@ -62,6 +63,7 @@ const NAMES: Record<OfficialMcpId, string> = {
   keepa: 'Keepa',
   rankagents: 'Rank Agents',
   bling: 'Bling',
+  monid: 'Monid',
   treg: 'Treg',
 }
 
@@ -84,6 +86,7 @@ const CATEGORY: Record<OfficialMcpId, OfficialMcpCategory> = {
   keepa: 'research',
   rankagents: 'research',
   bling: 'sales',
+  monid: 'research',
   treg: 'research',
 }
 
@@ -217,6 +220,7 @@ const AUTHORIZE_HOST: Record<Exclude<OfficialMcpId, 'keepa'>, string> = {
   dinzo: 'api.dinzo.com.br',
   rankagents: 'rankagents.app',
   bling: 'mcp.bling.com.br',
+  monid: 'clerk.app.monid.ai',
   treg: 'treg.to',
 }
 

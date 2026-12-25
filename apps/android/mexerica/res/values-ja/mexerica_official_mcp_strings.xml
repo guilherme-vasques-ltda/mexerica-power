@@ -33,6 +33,7 @@
     <string name="mexerica_official_mcp_disconnect_dinzo">Botはすぐにアクセスできなくなります。Dinzo側でもアクセスを取り消すには、Dinzoの設定でMexericaの連携を解除してください。</string>
     <string name="mexerica_official_mcp_text_rankagents">AIツールのレビューとランキング。読み取り専用。</string>
     <string name="mexerica_official_mcp_text_bling">Blingの商品、在庫、注文、請求書、支払い。読み取り専用。</string>
+    <string name="mexerica_official_mcp_text_monid">Monidのツールカタログ、価格、残高。読み取り専用。</string>
     <string name="mexerica_official_mcp_text_treg">Tregのツールカタログ、価格、残高。読み取り専用。</string>
     <string name="mexerica_official_mcp_off">まだ有効になっていません</string>
     <string name="mexerica_official_mcp_ask">このサーバーの管理担当者が %1$s を有効にする必要があります。依頼文をコピーして送ってください。その後、ここでご自身のアカウントでサインインします。</string>

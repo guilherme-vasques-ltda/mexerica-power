@@ -16,6 +16,7 @@ const OFFICIAL_MCP_HOST: Record<OfficialMcpId, string> = {
   keepa: 'keepa.com',
   rankagents: 'rankagents.app',
   bling: 'mcp.bling.com.br',
+  monid: 'mcp.monid.ai',
   treg: 'treg.to',
 }
 

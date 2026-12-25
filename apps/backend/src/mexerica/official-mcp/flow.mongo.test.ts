@@ -43,7 +43,7 @@ import type { McpProxyFetch } from '@/lib/mcp/proxy'
 
 const helium = OFFICIAL_MCP_PROVIDERS.helium10
 const titanos = OFFICIAL_MCP_PROVIDERS.titanos
-const { conty, himetrica, dinzo, treg } = OFFICIAL_MCP_PROVIDERS
+const { conty, himetrica, dinzo, monid, treg } = OFFICIAL_MCP_PROVIDERS
 const teamId = new ObjectId().toHexString()
 const userId = new ObjectId().toHexString()
 const otherId = new ObjectId().toHexString()
@@ -161,8 +161,12 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('official MCP sign-in on MongoDB'
     fake = fakeProvider(helium)
     titanosFake = fakeProvider(titanos)
     newProviders = new Map(
-      [conty, himetrica, dinzo, treg].map((provider) => [provider.issuer, fakeProvider(provider)]),
+      [conty, himetrica, dinzo, monid, treg].map((provider) => [
+        provider.issuer,
+        fakeProvider(provider),
+      ]),
     )
+    newProviders.set(new URL(monid.resource).origin, newProviders.get(monid.issuer)!)
   })
 
   afterEach(async () => {
@@ -211,6 +215,13 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('official MCP sign-in on MongoDB'
       ])
       config.mexericaOfficialMcp = { ...named, providers: [], encryptionKey: undefined }
       expect(officialMcpProviders()).toEqual([])
+    })
+
+    test('Monid is offered only when the server names it', () => {
+      config.mexericaOfficialMcp.providers = []
+      expect(officialMcpProviders()).not.toContain('monid')
+      config.mexericaOfficialMcp.providers = ['monid']
+      expect(officialMcpProviders()).toEqual(['monid'])
     })
 
     test('Treg is offered only when the server names it', () => {
@@ -845,6 +856,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('official MCP sign-in on MongoDB'
       [conty, 'campaigns:read', 'listar_campanhas', 'criar_campanha'],
       [himetrica, 'mcp', 'get_analytics', 'create_funnel'],
       [dinzo, 'dinzo:read', 'saldo_previsto', 'criar_meta'],
+      [monid, 'openid offline_access user:org:read', 'monid_discover', 'monid_run'],
       [treg, 'treg:catalog treg:read', 'catalog_search', 'call'],
     ] as const) {
       test(`${provider.name}: browser consent, isolated Bot reads, and disconnect`, async () => {

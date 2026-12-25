@@ -1,0 +1,141 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { pauseFor } from './step-evidence.ts'
+import { sameSurface } from './surface-policy.ts'
+import type { Place } from './step-place.ts'
+import type { Sight } from './window-view.ts'
+import type { WorkStep } from './work-step.ts'
+import type { ToolRefusal } from '../../skyberga/live/live-transport.ts'
+
+const MAY_BE_LATE: ReadonlySet<ToolRefusal> = new Set([
+  'target_changed',
+  'not_found',
+  'screen_unavailable',
+  'person_busy',
+  'live_paused',
+  'failed',
+])
+
+export function openedOrigin(steps: readonly WorkStep[], index: number) {
+  let before = index - 1
+
+  while (steps[before]?.step?.action === 'type_text') before--
+
+  const open = steps[before]?.direct
+
+  return open?.action === 'open_url' ? new URL(open.url).origin : null
+}
+
+export async function settledPage(
+  first: Sight,
+  read: (ready: (sight: Sight) => boolean) => Promise<Sight | null>,
+): Promise<Sight | 'unreadable' | 'changed'> {
+  let previous = first.content
+  let stable = false
+  const settled = await read((seen) => {
+    stable = seen.content === previous
+    previous = seen.content
+
+    return stable
+  })
+
+  if (!settled || !stable) return 'unreadable'
+  if (!sameSurface(first.window, settled.window) || !settled.pageContent) return 'changed'
+
+  return settled
+}
+
+export function safariForm({ window, pageContent, around, screen }: Sight) {
+  return window.bundleId === 'com.apple.Safari' && window.site && pageContent && !screen.more
+    ? `${pageContent}:${around}`
+    : null
+}
+
+export async function refreshedForm(
+  expected: string | null,
+  sight: Sight,
+  look: () => Promise<Sight | null>,
+) {
+  if (!expected || safariForm(sight) !== expected) return null
+  const next = await look()
+
+  return next?.content === sight.content &&
+    sameSurface(next.window, sight.window) &&
+    next.window.site === sight.window.site &&
+    safariForm(next) === expected
+    ? next
+    : null
+}
+
+async function fieldRefusal(
+  reason: ToolRefusal,
+  step: WorkStep,
+  place: Place | null,
+  look: () => Promise<Sight | null>,
+): Promise<ToolRefusal> {
+  if (
+    reason !== 'target_changed' ||
+    step.step?.action !== 'type_text' ||
+    !step.selector?.redactedLabel ||
+    !place?.window.site ||
+    !place.content
+  )
+    return reason
+  const sight = await look()
+
+  if (!sight?.page || sight.content !== place.content || sight.screen.more) return reason
+  const { role, redactedLabel } = step.selector
+  const names = sight.screen.controls.filter((control) => control.role === role)
+  const plain = (text: string) => text.normalize('NFKC').toLowerCase().trim()
+
+  return names.some(({ label }) => plain(label)) &&
+    names.every(({ label }) => !plain(label).includes(plain(redactedLabel)))
+    ? 'not_found'
+    : reason
+}
+
+type Check = {
+  place: Place | null
+  look: () => Promise<Sight | null>
+  appears: (step: WorkStep) => Promise<boolean>
+}
+
+export function refusalCheck(
+  steps: readonly WorkStep[],
+  index: number,
+  signal: AbortSignal,
+  shown: Place | null,
+) {
+  const step = steps[index]!
+  const cold = step.step?.action === 'type_text' && openedOrigin(steps, index) !== null
+  let until = 0
+  let tries = 1
+
+  return async (reason: ToolRefusal, { place, look, appears }: Check) => {
+    if (!MAY_BE_LATE.has(reason) || (step.ends && reason === 'person_busy')) return reason
+    const failure = () => fieldRefusal(reason, step, place, look)
+
+    if (
+      index === 0 &&
+      shown?.content &&
+      shown.content === place?.content &&
+      reason === 'target_changed' &&
+      (await failure()) === 'not_found'
+    )
+      return 'not_found'
+    // On a page still coming up each try is refused fast, so there only the time counts.
+    if (!cold && tries >= 5) return failure()
+    until ||= performance.now() + (cold ? 25_000 : 6000)
+    tries++
+    await pauseFor(250, signal)
+
+    if (
+      !signal.aborted &&
+      performance.now() < until &&
+      (await appears(step)) &&
+      performance.now() < until
+    )
+      return null
+
+    return failure()
+  }
+}
