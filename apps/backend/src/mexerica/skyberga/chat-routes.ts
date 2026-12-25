@@ -34,10 +34,14 @@ export function registerSkybergaChatRoutes(
   open = openSkybergaChat,
   own = ownComputer,
 ) {
-  app.post('/skyberga/chat', bodyLimit({ maxSize: 4096 }), zv('json', body), async (c) => {
+  app.post('/skyberga/chat', async (c, next) => {
     if (!on()) return c.notFound()
     if (!c.get('sessionId') || c.get('cliToken') || c.get('agentRun') || c.get('conversationAgent'))
       return c.body(null, 403)
+
+    return next()
+  })
+  app.post('/skyberga/chat', bodyLimit({ maxSize: 4096 }), zv('json', body), async (c) => {
     const { deviceId, locale } = c.req.valid('json')
     const userId = c.get('userId')
 
