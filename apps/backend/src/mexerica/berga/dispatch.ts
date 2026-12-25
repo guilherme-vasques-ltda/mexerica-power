@@ -36,9 +36,6 @@ export { bergaDispatchDeps } from './dispatch-deps'
 export { listBergaRequests, listBergaOpenWork, listBergaOverviewRequests } from './dispatch-reads'
 export type { BergaRequestView, BergaScope, BergaStep } from './dispatch-store'
 
-/** Native delegation ids of BERGA steps start with this; the report hook reads nothing else. */
-export { BERGA_STEP_KEY_PREFIX }
-
 const option = z.string().trim().min(1).max(200).optional()
 const stepsShape = z
   .array(

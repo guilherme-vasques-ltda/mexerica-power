@@ -89,7 +89,6 @@ export function requireLinearWorkspace(): MiddlewareHandler<{
     }
     c.set('linearWorkspaceId', param)
     c.set('linearBinding', binding)
-    c.set('linearLabel', binding.label)
     c.set('linearAccess', binding.access)
     await next()
   }
@@ -127,7 +126,6 @@ export function requireJiraSite(): MiddlewareHandler<{
     }
     c.set('jiraSiteId', param)
     c.set('jiraBinding', binding)
-    c.set('jiraLabel', binding.label)
     c.set('jiraAccess', binding.access)
     await next()
   }
@@ -169,7 +167,6 @@ export function requireAsanaAccount(): MiddlewareHandler<{
     }
     c.set('asanaAccountId', param)
     c.set('asanaBinding', binding)
-    c.set('asanaLabel', binding.label)
     c.set('asanaAccess', binding.access)
     await next()
   }
@@ -211,7 +208,6 @@ export function requireSentryAccount(): MiddlewareHandler<{
     }
     c.set('sentryAccountId', param)
     c.set('sentryBinding', binding)
-    c.set('sentryLabel', binding.label)
     c.set('sentryAccess', binding.access)
     await next()
   }

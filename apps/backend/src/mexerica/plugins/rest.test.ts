@@ -187,19 +187,10 @@ describe('Capy REST', () => {
       { ...thread, id: 'captain_1', projectId: 'other', visibility: 'org' },
     )
 
-    await expect(h.capy.verify({ ...capyTarget, captain: 'captain_1' }, token)).rejects.toThrow(
-      'Captain não pertence ao projeto.',
-    )
-  })
-  test('the Captain from another project is a mismatch', async () => {
-    const h = harness(
-      { id: 'project_1', visibility: 'org' },
-      { ...thread, id: 'captain_1', projectId: 'other', visibility: 'org' },
-    )
+    const refused = h.capy.verify({ ...capyTarget, captain: 'captain_1' }, token)
 
-    await expect(
-      h.capy.verify({ ...capyTarget, captain: 'captain_1' }, token),
-    ).rejects.toBeInstanceOf(Mismatch)
+    await expect(refused).rejects.toBeInstanceOf(Mismatch)
+    await expect(refused).rejects.toThrow('Captain não pertence ao projeto.')
   })
   test('resolve keeps a project id the key reaches', async () => {
     const h = harness({ id: 'project_1', visibility: 'org' })

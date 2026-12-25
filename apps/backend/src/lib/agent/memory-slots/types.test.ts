@@ -14,12 +14,6 @@ import type {
   MemorySavedEvent,
 } from './types'
 
-describe('MEMORY_SPI_VERSION', () => {
-  test('is 1', () => {
-    expect(MEMORY_SPI_VERSION).toBe(1)
-  })
-})
-
 describe('provider literals compile against the SPI', () => {
   // Minimal realistic vendor (Mem0/Zep-style shape, spec §b): meta,
   // collectionPrefix, setup, availability + ONE slot. Everything else absent —

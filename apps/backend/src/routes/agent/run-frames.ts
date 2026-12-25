@@ -100,11 +100,8 @@ function recordConversationActivity(run: AgentRun) {
 }
 
 /**
- * Prep phases used to be a client-only SSE frame: a turn that wedged between
- * `request-accepted` and `connecting-model` left the user watching a spinner
- * and left us with nothing server-side to point at. Each transition is now a
- * timed lifecycle event, so "which phase was it in, and for how long" is a
- * query rather than an inference from silence.
+ * Each phase change is also logged with the duration of the previous phase, so a
+ * turn stuck in preparation can be located on the server.
  */
 export function appendAgentRunPhase(run: AgentRun, phase: string) {
   const now = Date.now()

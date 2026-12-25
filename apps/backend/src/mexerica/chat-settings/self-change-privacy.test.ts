@@ -37,8 +37,6 @@ test("a stored update_self keeps neither the Bot's earlier nor its new instructi
   ])
 
   expect(JSON.stringify(parts)).not.toContain('private brief')
-  // The output is not stored at all anymore (the origin stopped persisting it), which is
-  // stricter than the redacted `shown` result this used to expect; inputs stay redacted.
   expect(parts[0]).toEqual({
     type: 'tool-update_self',
     toolCallId: 'a',

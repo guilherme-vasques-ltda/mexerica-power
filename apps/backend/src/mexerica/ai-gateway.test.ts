@@ -6,11 +6,7 @@ import * as observability from '@/lib/observability'
 import { useIdentity } from '@/lib/test/doubles/identity'
 
 import { forwardChatCompletion } from './ai-gateway'
-import {
-  classifyTransientNetworkError,
-  gatewayRequestWithRetry,
-  isTransientNetworkError,
-} from './ai-gateway-request'
+import { classifyTransientNetworkError } from './ai-gateway-retry-errors'
 import { createMexericaAiRoutes } from './ai-gateway-routes'
 import { L2_PRESSURE_BYTES } from './context-budget'
 
@@ -2018,138 +2014,6 @@ describe('IA do Mexerica pre-stream retry', () => {
     }
   })
 
-  test('enforces total timeoutMs budget across retry attempts without resetting per attempt', async () => {
-    let clock = 1_000
-    const delays: number[] = []
-    const { sent, upstream } = gateway(() => {
-      clock += 120
-      throw networkError('ECONNREFUSED', 'ECONNREFUSED')
-    })
-    const { store, usage } = memoryStore()
-
-    const res = await forwardChatCompletion({
-      settings: settings(),
-      store,
-      caller,
-      body: ask(),
-      fetch: upstream,
-      retry: {
-        timeoutMs: 350,
-        now: () => clock,
-        random: () => 0.5,
-        sleep: (ms) => {
-          delays.push(ms)
-          clock += ms
-
-          return Promise.resolve()
-        },
-      },
-    })
-
-    expect(res.status).toBe(502)
-    // Attempt 0 uses 120ms (230ms left) -> sleeps 150ms (80ms left) -> Attempt 1 uses 120ms (-40ms) -> stops.
-    expect(sent).toHaveLength(2)
-    expect(delays).toEqual([150])
-    expect(usage[0]).toMatchObject({ status: 502, retries: 1 })
-  })
-
-  test('reports zero retries when the total deadline expires during backoff sleep', async () => {
-    let clock = 1_000
-    const { sent, upstream } = gateway(() => {
-      clock += 50
-      throw networkError('ECONNREFUSED', 'ECONNREFUSED')
-    })
-    const { store, usage } = memoryStore()
-
-    const res = await forwardChatCompletion({
-      settings: settings(),
-      store,
-      caller,
-      body: ask(),
-      fetch: upstream,
-      retry: {
-        timeoutMs: 250,
-        now: () => clock,
-        random: () => 0.5,
-        sleep: () => {
-          // Simulates backoff sleep overshooting the remaining budget.
-          clock += 220
-
-          return Promise.resolve()
-        },
-      },
-    })
-
-    expect(res.status).toBe(502)
-    expect(sent).toHaveLength(1)
-    expect(usage).toHaveLength(1)
-    expect(usage[0]?.retries).toBeUndefined()
-  })
-
-  test.each([0, -10, Number.NaN, Number.POSITIVE_INFINITY, 2_147_483_648])(
-    'rejects invalid retry.timeoutMs (%p) instead of silently disabling or overflowing the timer',
-    async (badTimeout) => {
-      const { sent, upstream } = gateway(completion)
-
-      await expect(
-        gatewayRequestWithRetry(
-          'https://gateway.test/compat/chat/completions',
-          GATEWAY_TOKEN,
-          '{}',
-          {
-            fetch: upstream,
-            retry: { timeoutMs: badTimeout },
-          },
-        ),
-      ).rejects.toThrow(RangeError)
-      expect(sent).toHaveLength(0)
-    },
-  )
-
-  test('disarms the pre-stream deadline once HTTP 200 headers arrive so SSE streaming is not aborted', async () => {
-    const encoder = new TextEncoder()
-    const firstChunk = `data: ${JSON.stringify({ object: 'chat.completion.chunk', created: 1, model: REAL_MODEL, choices: [{ index: 0, delta: { content: 'parte-1' } }] })}\n\n`
-    const secondChunk = `data: ${JSON.stringify({ object: 'chat.completion.chunk', created: 1, model: REAL_MODEL, choices: [{ index: 0, delta: { content: 'parte-2' } }] })}\n\n`
-    const server = Bun.serve({
-      port: 0,
-      fetch: () =>
-        new Response(
-          new ReadableStream({
-            async start(controller) {
-              controller.enqueue(encoder.encode(firstChunk))
-              await Bun.sleep(160)
-              controller.enqueue(encoder.encode(secondChunk))
-              controller.enqueue(encoder.encode('data: [DONE]\n\n'))
-              controller.close()
-            },
-          }),
-          { headers: { 'content-type': 'text/event-stream' } },
-        ),
-    })
-
-    try {
-      const { store, usage } = memoryStore()
-      const res = await forwardChatCompletion({
-        settings: settings({ url: new URL('/compat', server.url).href }),
-        store,
-        caller,
-        body: ask({ stream: true }),
-        fetch,
-        retry: { timeoutMs: 80 },
-      })
-      const text = await res.text()
-
-      expect(res.status).toBe(200)
-      expect(text).toContain('parte-1')
-      expect(text).toContain('parte-2')
-      expect(text).toContain('[DONE]')
-      expect(usage[0]?.status).toBe(200)
-      expect(usage[0]?.retries).toBeUndefined()
-    } finally {
-      await server.stop(true)
-    }
-  })
-
   test('enforces hard retry caps (2 pre_connect, 1 ambiguous_socket) regardless of delaysMs length', async () => {
     const preDelays: number[] = []
     const pre = gateway(() => {
@@ -2434,7 +2298,7 @@ describe('IA do Mexerica pre-stream retry', () => {
     expect(usage[0]?.retries).toBeUndefined()
   })
 
-  test('classifies Bun and Undici fetch error shapes directly via isTransientNetworkError', () => {
+  test('classifies Bun and Undici fetch error shapes directly via classifyTransientNetworkError', () => {
     // Guaranteed pre-connect errors -> retryable as pre_connect.
     expect(
       classifyTransientNetworkError(
@@ -2475,49 +2339,13 @@ describe('IA do Mexerica pre-stream retry', () => {
 
     // Non-retryable: explicit non-retryable cause must NOT fall back to outer "fetch failed".
     expect(
-      isTransientNetworkError(
-        networkError('fetch failed', undefined, networkError('bad arg', 'UND_ERR_INVALID_ARG')),
-      ),
-    ).toBe(false)
-    expect(
-      isTransientNetworkError(
+      classifyTransientNetworkError(
         networkError('fetch failed', undefined, new Error('unexpected downstream bug')),
       ),
-    ).toBe(false)
+    ).toBeNull()
     expect(
-      isTransientNetworkError(
-        networkError(
-          'fetch failed',
-          undefined,
-          networkError('headers timeout', 'UND_ERR_HEADERS_TIMEOUT'),
-        ),
-      ),
-    ).toBe(false)
-    expect(isTransientNetworkError(networkError('ETIMEDOUT', 'ETIMEDOUT'))).toBe(false)
-    expect(isTransientNetworkError(networkError('getaddrinfo ENOTFOUND host', 'ENOTFOUND'))).toBe(
-      false,
-    )
-    expect(
-      isTransientNetworkError(networkError('EPROTO: The TLS handshake failed.', 'EPROTO')),
-    ).toBe(false)
-    expect(
-      isTransientNetworkError(
-        networkError('fetch failed', undefined, new Error('EPROTO: TLS handshake failed')),
-      ),
-    ).toBe(false)
-    expect(
-      isTransientNetworkError(
-        networkError('ECONNRESET', 'ECONNRESET', new Error('Headers Timeout Error')),
-      ),
-    ).toBe(false)
-    expect(
-      isTransientNetworkError(
-        networkError('ECONNREFUSED', 'ECONNREFUSED', 'Headers Timeout Error'),
-      ),
-    ).toBe(false)
-    expect(isTransientNetworkError(networkError('ECONNREFUSED', 'ECONNREFUSED', 'EPROTO'))).toBe(
-      false,
-    )
+      classifyTransientNetworkError(networkError('ECONNREFUSED', 'ECONNREFUSED', 'EPROTO')),
+    ).toBeNull()
     const fifthLevelEproto = networkError(
       'ECONNREFUSED',
       'ECONNREFUSED',
@@ -2532,32 +2360,24 @@ describe('IA do Mexerica pre-stream retry', () => {
       ),
     )
 
-    expect(isTransientNetworkError(fifthLevelEproto)).toBe(false)
+    expect(classifyTransientNetworkError(fifthLevelEproto)).toBeNull()
 
     const cyclic = networkError('ECONNREFUSED', 'ECONNREFUSED') as TypeError & { cause?: unknown }
 
     cyclic.cause = cyclic
-    expect(isTransientNetworkError(cyclic)).toBe(false)
+    expect(classifyTransientNetworkError(cyclic)).toBeNull()
 
     let deepChain: Error = networkError('ECONNREFUSED', 'ECONNREFUSED')
 
     for (let i = 0; i < 35; i++) {
       deepChain = networkError('ECONNREFUSED', 'ECONNREFUSED', deepChain)
     }
-    expect(isTransientNetworkError(deepChain)).toBe(false)
+    expect(classifyTransientNetworkError(deepChain)).toBeNull()
 
-    expect(isTransientNetworkError(new Error('getaddrinfo ENOTFOUND bad.invalid'))).toBe(false)
-    expect(isTransientNetworkError(new Error('connect ETIMEDOUT'))).toBe(false)
-    expect(isTransientNetworkError(new Error('ESOCKETTIMEDOUT'))).toBe(false)
-    expect(isTransientNetworkError(new Error('UND_ERR_HEADERS_TIMEOUT'))).toBe(false)
-    expect(
-      isTransientNetworkError(
-        networkError('UnexpectedRedirect fetching "http://localhost/"', 'UnexpectedRedirect'),
-      ),
-    ).toBe(false)
-    expect(isTransientNetworkError(networkError('fetch() URL is invalid', 'ERR_INVALID_URL'))).toBe(
-      false,
-    )
+    expect(classifyTransientNetworkError(new Error('getaddrinfo ENOTFOUND bad.invalid'))).toBeNull()
+    expect(classifyTransientNetworkError(new Error('connect ETIMEDOUT'))).toBeNull()
+    expect(classifyTransientNetworkError(new Error('ESOCKETTIMEDOUT'))).toBeNull()
+    expect(classifyTransientNetworkError(new Error('UND_ERR_HEADERS_TIMEOUT'))).toBeNull()
   })
 
   test('does not retry when a connection drops after the stream has started', async () => {

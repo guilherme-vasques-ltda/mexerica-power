@@ -5,12 +5,8 @@ import { useCredentialListing } from '@/lib/test/doubles/claude-code-credential-
 import { useTokenRevocation } from '@/lib/test/doubles/token-revocation'
 import { useNoBotPacks } from '@/lib/test/no-bot-packs'
 
-import {
-  CREDENTIALS_MCP_SURFACE,
-  credentialsMcpTools,
-  previewSessionAccess,
-  previewSessionEnv,
-} from './credentials-mcp'
+import { previewSessionAccess, previewSessionEnv } from './credentials-mcp'
+import { CREDENTIALS_MCP_SURFACE, credentialsMcpTools } from './credentials-mcp-surface'
 import { scopedPathAllowed, verifyPreviewMcpToken } from './mcp-token'
 
 import type { ClaudeCodeCredentialEntry, UnselectedCredentialEntry } from './credential-listing'

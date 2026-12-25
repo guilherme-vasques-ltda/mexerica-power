@@ -6,8 +6,6 @@
 // chat, the WhatsApp id, kind and time. The server stores the notice and the wake intent;
 // the sealed content stays on that computer, sealed there, and is fetched only through the
 // host bridge when the app or the bot asks. Nothing here needs the session key.
-import { createHmac, randomBytes } from 'node:crypto'
-
 import { ObjectId } from 'mongodb'
 
 import {
@@ -35,7 +33,6 @@ import type {
   MessageDoc,
   WakeRequest,
 } from './inbox-docs'
-import type { LiveInbox } from './inbox-life'
 import type { BotView } from './inbox-history'
 import type { ContactView, MessageView } from './inbox-views'
 import type { MessageMedia } from './transcript-field'
@@ -575,13 +572,4 @@ async function noteForgotten(inboxId: ObjectId, contact: ContactDoc): Promise<vo
   }
 
   await inboxes().updateOne({ _id: inboxId }, { $push: { forgotten: chat } })
-}
-
-/** The chat hash the host bridge puts on a notice: HMAC of the chat under the host key. */
-export function noticeChatKey(hostKey: Buffer, chat: string): string {
-  return createHmac('sha256', hostKey).update(`mexerica-whatsapp-notice\n${chat}`).digest('hex')
-}
-
-export function randomNoticeKey(): Buffer {
-  return randomBytes(32)
 }

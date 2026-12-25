@@ -262,7 +262,7 @@ async function withOperation<T>(
   priorPrefix?: string,
 ): Promise<T> {
   const leaseMs = deps.operationLeaseMs ?? OPERATION_LEASE_MS
-  const renewMs = deps.operationRenewMs ?? Math.max(10, Math.floor(leaseMs / 3))
+  const renewMs = Math.max(10, Math.floor(leaseMs / 3))
   const opened = await openLinearOperation({
     ctx,
     account,
@@ -919,7 +919,6 @@ export async function linkPrTool(
         url: args.url,
         provider: kind,
         attachmentId: attachment.id,
-        title: args.title,
         now: deps.now?.(),
       })
 

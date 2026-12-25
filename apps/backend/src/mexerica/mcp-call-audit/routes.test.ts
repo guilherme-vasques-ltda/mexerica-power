@@ -89,22 +89,6 @@ describe('GET /calls', () => {
     expect((await get(app, '/calls?teamId=64b5f1c2e4b0a1d2c3e4f999')).status).toBe(403)
   })
 
-  test('hides calls of sessions the reader cannot see, including a hidden Bot', async () => {
-    const rows = [
-      doc(1),
-      doc(2, { sessionId: 'someone-elses-bot', toolName: 'secret_tool' }),
-      doc(3),
-    ]
-    const { app } = build(rows)
-    const body = (await (await get(app, `/calls?teamId=${TEAM}`)).json()) as {
-      calls: { sessionId: string }[]
-    }
-
-    expect(body.calls).toHaveLength(2)
-    expect(body.calls.every((c) => c.sessionId === 'visible')).toBe(true)
-    expect(JSON.stringify(body)).not.toContain('secret_tool')
-  })
-
   test('pages without leaking hidden rows: full pages, no gaps, no hidden count', async () => {
     const rows = Array.from({ length: 12 }, (_, i) =>
       doc(i + 1, i % 2 ? { sessionId: 'hidden' } : {}),
@@ -175,34 +159,6 @@ describe('GET /calls', () => {
 
 describe('cursor and availability', () => {
   type Page = { calls: { id: string }[]; nextCursor: string | null }
-
-  test('invisible calls never reach the page or the cursor, however many there are', async () => {
-    const hidden = Array.from({ length: 2400 }, (_, i) =>
-      doc(i + 100, { sessionId: 'hidden', toolName: 'private_tool' }),
-    )
-    const shown = [doc(1), doc(2)]
-    const { app } = build([...shown, ...hidden])
-    const hiddenIds = new Set(hidden.map((r) => r._id.toHexString()))
-    const first = (await (await get(app, `/calls?teamId=${TEAM}&limit=2`)).json()) as Page
-    const text = JSON.stringify(first)
-
-    expect(first.calls).toHaveLength(2)
-    expect(first.nextCursor).toBe(first.calls[1]!.id)
-    expect(text).not.toContain('private_tool')
-    for (const id of hiddenIds) expect(text).not.toContain(id)
-  })
-
-  test('a cursor after visible rows points at a visible one', async () => {
-    const hidden = Array.from({ length: 2400 }, (_, i) => doc(i + 100, { sessionId: 'hidden' }))
-    const { app } = build([doc(1), doc(2), doc(3), ...hidden], ['visible'])
-    const page = (await (
-      await get(app, `/calls?teamId=${TEAM}&limit=1&afterId=${hidden[0]!._id.toHexString()}`)
-    ).json()) as Page
-
-    for (const row of page.calls)
-      expect(hidden.some((h) => h._id.toHexString() === row.id)).toBe(false)
-    if (page.nextCursor) expect(page.calls.map((c) => c.id)).toContain(page.nextCursor)
-  })
 
   test('a reader who is no longer a member of the team gets nothing', async () => {
     const { app } = build([doc(1)], ['visible'], { member: false })

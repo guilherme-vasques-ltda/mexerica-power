@@ -93,7 +93,7 @@ function groupMessagesBySession(messages: readonly AgentMessage[]) {
 export async function runMessageSearchBackfillBatch(
   deps: BackfillDeps & { lastMessageObjectId?: ObjectId; leaseOwner: string },
 ): Promise<{ processed: number; lastMessageObjectId?: ObjectId; completed: boolean }> {
-  const now = (deps.now ?? (() => new Date()))()
+  const now = new Date()
   const msgCol = (deps.messagesCollection ?? agentMessages)()
   const convCol = (deps.conversationsCollection ?? agentConversations)()
   const stateCol = (deps.backfillStateCollection ?? searchBackfillState)()
@@ -138,7 +138,6 @@ export async function runMessageSearchBackfillBatch(
         conversationsCollection: deps.conversationsCollection ?? agentConversations,
         messageSearchIndexCollection: deps.messageSearchIndexCollection ?? messageSearchIndex,
         attachmentTextsCollection: deps.attachmentTextsCollection ?? attachmentTexts,
-        now: deps.now,
       },
     )
   }
@@ -176,11 +175,10 @@ export async function runMessageSearchBackfill(
   shouldStop: () => boolean = () => activeStop,
 ): Promise<void> {
   const leaseOwner = deps?.leaseOwner ?? randomUUID()
-  const nowFn = deps?.now ?? (() => new Date())
   const stateCol = (deps?.backfillStateCollection ?? searchBackfillState)()
   const sleepFn =
     deps?.sleep ?? ((ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms)))
-  const initialState = await acquireLease(stateCol, leaseOwner, nowFn())
+  const initialState = await acquireLease(stateCol, leaseOwner, new Date())
 
   if (!initialState) return
 

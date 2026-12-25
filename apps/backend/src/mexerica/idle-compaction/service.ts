@@ -24,21 +24,11 @@ import type { AgentConversation } from '@/lib/agent/db'
 import type { AgentRunOutcome, TriggerRunParams } from '@/lib/agent/turn-runner'
 import type { UIMessage } from 'ai'
 
-export {
-  cancelIdleCompactionForSession,
-  IDLE_COMPACTION_SOURCE,
-  maybeScheduleIdleWarmCompaction,
-  resolveLatestTurnContext,
-  resolveRecurringNextRun,
-} from './schedule'
-export type { LatestTurnContext, RecurringNextRun, ScheduleIdleCompactionParams } from './schedule'
-
 export const IDLE_COMPACTION_LEASE_MS = 2 * 60_000
 const MAX_COMPACTIONS_PER_SWEEP = 25
 
 export type IdleCompactionDeps = {
   workerId?: string
-  leaseMs?: number
   maxPerSweep?: number
   /** Clock read on every claim and before every `/compact` dispatch so long runs never go cold. */
   clock?: () => Date
@@ -62,7 +52,6 @@ type ResolvedDeps = Required<IdleCompactionDeps>
 function resolveDeps(deps: IdleCompactionDeps, fallbackClock: () => Date): ResolvedDeps {
   return {
     workerId: deps.workerId ?? `worker-${randomUUID()}`,
-    leaseMs: deps.leaseMs ?? IDLE_COMPACTION_LEASE_MS,
     maxPerSweep: deps.maxPerSweep ?? MAX_COMPACTIONS_PER_SWEEP,
     clock: deps.clock ?? fallbackClock,
     getConversation: deps.getConversation ?? getConversationBySessionId,
@@ -286,7 +275,7 @@ export async function processDueIdleCompactions(
 
   for (let i = 0; i < resolved.maxPerSweep; i += 1) {
     const claimNow = resolved.clock()
-    const intent = await resolved.claimNext(claimNow, resolved.workerId, resolved.leaseMs)
+    const intent = await resolved.claimNext(claimNow, resolved.workerId, IDLE_COMPACTION_LEASE_MS)
 
     if (!intent) break
     const result = await executeOneIntent(intent, resolved)

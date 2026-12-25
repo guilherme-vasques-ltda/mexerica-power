@@ -1,5 +1,3 @@
-import { createHash } from 'node:crypto'
-
 import { db } from '@/lib/db'
 
 import type { EncryptedSecret } from '@/lib/byos/secrets/shared'
@@ -23,8 +21,6 @@ export type OttoConnection = {
   membership: number
   name: string
   key: EncryptedSecret
-  /** sha256 of the key, to refuse the same key twice; never any part of the key itself. */
-  keyHash: string
   /** Otto's own account id, from whoami. */
   accountId: string
   accountName: string | null
@@ -55,5 +51,3 @@ export function ready(): Promise<unknown> {
 
   return indexes
 }
-
-export const sha256 = (value: string) => createHash('sha256').update(value).digest('hex')

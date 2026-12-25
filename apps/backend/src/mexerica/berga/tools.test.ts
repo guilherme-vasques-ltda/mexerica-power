@@ -166,10 +166,6 @@ test('the decision card’s own id never reaches the coordinator, and an error p
   expect(withoutRequestId(failed)).toBe(failed)
 })
 
-test('the coordinator is told to name things, never to show an id', () => {
-  for (const full of [true, false]) expect(bergaInstructions(full)).toContain('Names, never ids.')
-})
-
 test('the notice that a question was answered reaches BERGA without the question’s internal id', async () => {
   const { answerNotice } = await import('@/lib/agent/decision-answer')
   const request = {

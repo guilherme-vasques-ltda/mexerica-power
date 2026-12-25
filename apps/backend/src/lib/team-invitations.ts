@@ -74,8 +74,8 @@ export type TeamInvitationEmailInput = {
   inviterName: string
   // Link behind the "Accept invitation" button — the public /invite landing
   // page, which deep-links into the installed app and falls back to the
-  // download page. Omitted ⇒ the email renders without a button.
-  appUrl?: string
+  // download page.
+  appUrl: string
 }
 
 // HTML-escape user-controlled strings (team name, inviter name) before
@@ -98,12 +98,9 @@ export function buildInvitationEmail(input: TeamInvitationEmailInput): {
   const teamName = input.teamName.trim() || 'a team'
   const inviter = input.inviterName.trim()
   const lead = inviter ? `${inviter} has invited you to join` : `You've been invited to join`
-  const appUrl = input.appUrl?.trim() || undefined
 
   const subject = `You're invited to ${teamName} on ${BRAND_NAME}`
-  const button = appUrl
-    ? `<a href="${escapeHtml(appUrl)}" style="display:inline-block;margin-top:8px;padding:11px 20px;background:#1a1a1e;color:#ffffff;text-decoration:none;border-radius:8px;font-size:14px;font-weight:600">Accept invitation</a>`
-    : ''
+  const button = `<a href="${escapeHtml(input.appUrl)}" style="display:inline-block;margin-top:8px;padding:11px 20px;background:#1a1a1e;color:#ffffff;text-decoration:none;border-radius:8px;font-size:14px;font-weight:600">Accept invitation</a>`
   const html = `<!DOCTYPE html>
 <html>
 <body style="margin:0;padding:32px 16px;background:#f6f6f8;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;color:#1a1a1e">
@@ -122,9 +119,8 @@ export function buildInvitationEmail(input: TeamInvitationEmailInput): {
 </html>`
   const text =
     `${lead} ${teamName} on ${BRAND_NAME}.\n\n` +
-    `Open ${BRAND_NAME} and sign in with ${input.to} to accept the invitation.${
-      appUrl ? `\n\n${appUrl}` : ''
-    }\n\nIf you weren't expecting this invitation, you can safely ignore this email.`
+    `Open ${BRAND_NAME} and sign in with ${input.to} to accept the invitation.\n\n${input.appUrl}\n\n` +
+    `If you weren't expecting this invitation, you can safely ignore this email.`
 
   return { subject, html, text }
 }
@@ -139,7 +135,6 @@ export async function sendTeamInvitationEmail(
   input: Omit<TeamInvitationEmailInput, 'appUrl'>,
 ): Promise<boolean> {
   if (!isEmailConfigured()) return false
-  // publicBaseUrl always resolves, so the accept button is always present.
   const { subject, html, text } = buildInvitationEmail({
     ...input,
     appUrl: inviteLandingUrl(input.teamName),

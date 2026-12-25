@@ -12,27 +12,9 @@ import { claimDueDirector, directorKey, directors, setupDirector } from './direc
 import { defaultWakeDeps } from './director-wake'
 
 import type { DirectorDoc } from './director-store'
-import type { WakeDeps } from './director-wake'
 import type { Scope } from './proposal-store'
 
 export const MAX_DIRECTORS_PER_TICK = 4
-
-export type DirectorSchedulerDeps = {
-  now: () => Date
-  isShuttingDown: () => boolean
-  claimDue: (now: Date) => Promise<{ doc: DirectorDoc; leaseId: string } | null>
-  checkMembership: (scope: Scope) => Promise<'active' | 'ended' | 'unknown'>
-  wake: WakeDeps
-}
-
-const defaultDeps: DirectorSchedulerDeps = {
-  now: () => new Date(),
-  isShuttingDown,
-  claimDue: claimDueDirector,
-  checkMembership: async (scope) =>
-    membershipIn(await teamMembers(scope.teamId), scope.userId).state,
-  wake: defaultWakeDeps,
-}
 
 async function release(scope: Scope, leaseId: string, patch: Record<string, unknown>) {
   await directors().updateOne(
@@ -41,10 +23,10 @@ async function release(scope: Scope, leaseId: string, patch: Record<string, unkn
   )
 }
 
-async function wakeOne(claim: { doc: DirectorDoc; leaseId: string }, deps: DirectorSchedulerDeps) {
+async function wakeOne(claim: { doc: DirectorDoc; leaseId: string }) {
   const scope = { teamId: claim.doc.teamId, userId: claim.doc.userId }
-  const now = deps.now()
-  const membership = await deps.checkMembership(scope)
+  const now = new Date()
+  const membership = membershipIn(await teamMembers(scope.teamId), scope.userId).state
 
   if (membership === 'ended') {
     await release(scope, claim.leaseId, { 'settings.mode': 'off', updatedAt: now })
@@ -58,26 +40,23 @@ async function wakeOne(claim: { doc: DirectorDoc; leaseId: string }, deps: Direc
 
     return
   }
-  await completeWake(scope, claim, false, 'schedule', deps.wake)
+  await completeWake(scope, claim, false, 'schedule', defaultWakeDeps)
 }
 
-export async function wakeDueDirectors(
-  overrides: Partial<DirectorSchedulerDeps> = {},
-): Promise<number> {
-  const deps: DirectorSchedulerDeps = { ...defaultDeps, ...overrides }
+export async function wakeDueDirectors(): Promise<number> {
   let woken = 0
 
-  while (woken < MAX_DIRECTORS_PER_TICK && !deps.isShuttingDown()) {
-    const claim = await deps.claimDue(deps.now())
+  while (woken < MAX_DIRECTORS_PER_TICK && !isShuttingDown()) {
+    const claim = await claimDueDirector(new Date())
 
     if (!claim) break
     woken += 1
     try {
-      await wakeOne(claim, deps)
+      await wakeOne(claim)
     } catch (error) {
       logError('mexerica.berga.director_wake_failed', error, { team_id: claim.doc.teamId })
       await release({ teamId: claim.doc.teamId, userId: claim.doc.userId }, claim.leaseId, {
-        nextWakeAt: new Date(deps.now().getTime() + claim.doc.settings.intervalMinutes * MINUTE),
+        nextWakeAt: new Date(Date.now() + claim.doc.settings.intervalMinutes * MINUTE),
         lastSkipReason: 'error',
       }).catch(() => null)
     }

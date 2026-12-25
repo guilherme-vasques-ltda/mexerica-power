@@ -66,17 +66,6 @@ export function isVolcAuthError(e: unknown): boolean {
 }
 
 /**
- * The AccessKey itself is wrong (bad id or secret) — distinct from a valid key
- * that merely lacks a permission. Only this should fail credential
- * verification; any other business response proves the request authenticated.
- */
-export function isVolcInvalidCredential(e: unknown): boolean {
-  return /InvalidAccessKey|SignatureDoesNotMatch|InvalidSecurityToken|InvalidCredential|AuthFailure/i.test(
-    volcErrorCode(e),
-  )
-}
-
-/**
  * The gateway rejects service/region pairs where the service isn't offered
  * ("The requested endpoint is invalid or does not match the requested service
  * or region."). During a sweep across the account's ECS regions this is

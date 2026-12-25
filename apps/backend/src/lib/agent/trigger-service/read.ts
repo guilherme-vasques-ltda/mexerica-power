@@ -59,7 +59,6 @@ export async function listTriggers(
   })
 }
 
-/** The single-trigger view exposes the webhook secret only to an authorized manager. */
 export async function getTrigger(
   triggerId: string,
   actor: TriggerActor,

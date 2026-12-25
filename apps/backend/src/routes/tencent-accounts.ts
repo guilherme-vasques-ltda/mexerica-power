@@ -99,9 +99,6 @@ tencentAccountsRoutes.post(
 
     check(bound?.tencentAccounts ?? [])
 
-    // Refuse before the credential round trips below: a workspace at its
-    // plan's environment limit shouldn't finish a bind it can't keep.
-
     // Fail fast on a missing/incorrect trust policy before storing a dead binding.
     await verifyTencentRole(roleArn, providerId, c.get('teamId'), site)
 

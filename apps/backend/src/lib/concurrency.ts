@@ -1,5 +1,3 @@
-// Bounded-concurrency helpers shared across the backend.
-
 /** Run async work over items with a bounded concurrency (rate-limit friendly). */
 export async function mapLimit<T>(
   items: T[],

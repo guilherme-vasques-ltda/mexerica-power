@@ -210,8 +210,7 @@ export async function requeueTurnQueue(
  */
 export function waitingOutRefusal(head: PendingUserMessage | undefined, released: boolean) {
   const until = Date.parse(head?.retryAfter ?? '')
-  // A head stored before \`refusedAt\` waited a fixed time.
-  const refusedAt = Date.parse(head?.refusedAt ?? '') || until - REFUSED_WAIT_MS
+  const refusedAt = Date.parse(head?.refusedAt ?? '')
 
   return until > Date.now() && (!released || Date.now() - refusedAt < OWN_RELEASE_MS)
 }

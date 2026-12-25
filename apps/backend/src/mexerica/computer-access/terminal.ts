@@ -86,11 +86,6 @@ export async function terminalAccess(
   return decided('chat')
 }
 
-/** The dock-terminal request marked as approved on the chat card. */
-export function withApprovedInChat(command: string): string {
-  return withTerminalDecision(command, { access: 'chat' })
-}
-
 /** The dock-terminal request carrying the decision: the chat approval and the cut mark. */
 export function withTerminalDecision(command: string, decision: TerminalDecision): string {
   if (decision.access !== 'chat' && decision.stopMark === undefined) return command

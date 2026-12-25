@@ -170,8 +170,6 @@ export function attachAgentRunFrameSink(
 const QUEUED_TURN_POLL_MS = 500
 const QUEUED_TURN_TIMEOUT_MS = 50 * 60_000
 
-export type { ChannelTurnResult, QueuedTurnResult } from '@/lib/agent/turn-runner'
-
 /**
  * The one admission path for a channel message (Slack, Lark, Discord): run it
  * now, or queue it and wait for the busy turn to end. `onQueued` runs before

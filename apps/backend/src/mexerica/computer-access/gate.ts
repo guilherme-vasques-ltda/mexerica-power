@@ -156,19 +156,6 @@ export type GateArgs = {
   deviceLabel: string
 }
 
-export type StandingCheck = (
-  ctx: PreviewToolContext,
-  deviceId: string,
-  kind?: 'screen' | 'apps',
-  stopMark?: string,
-) => Promise<boolean | 'chat' | null>
-export type GrantRemember = (
-  ctx: PreviewToolContext,
-  deviceId: string,
-  kind: 'screen' | 'apps',
-  stopMark?: string,
-) => Promise<void>
-
 /** The device tool's defaults for the standing check and the remembered yes. */
 export const gateDefaults = {
   standing: defaultStandingAccess,

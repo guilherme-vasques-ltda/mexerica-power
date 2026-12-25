@@ -34,9 +34,6 @@ export type MemorySavedEvent = {
   id: string
   /** Optional-with-default on degraded hydration paths (A5⑨). */
   scope?: MemoryScope
-  /** Provider's stable revision-chain key (native: lineageId). Optional —
-   * rollups group by lineage ?? id. Vendors omit it. */
-  lineage?: string
   /** Provider vocabulary, open ('record', 'playbook', vendor kinds). Opaque to
    * the runtime: rendered as a chip, never branched on. Primary field (A5②). */
   kind?: string
@@ -75,7 +72,6 @@ export type MemoryMatch = 'text' | 'meaning' | 'both'
 export type MemoryFetchedEvent = {
   id: string
   scope: MemoryScope
-  lineage?: string
   kind?: string
   /** Fetch-time one-line content snapshot (A4①): the attribution judge's
    * candidate content for fetched-only memories — captured HERE, never

@@ -228,7 +228,6 @@ export function fakeGoogle() {
     approve,
     revoked,
     calls,
-    accounts,
     setRevokeFails: (fails: boolean) => {
       revokeFails = fails
     },

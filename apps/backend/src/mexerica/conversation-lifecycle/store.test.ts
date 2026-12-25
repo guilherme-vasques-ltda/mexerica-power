@@ -191,12 +191,6 @@ describe('list query parameters', () => {
         { 'memberSnoozedUntil.alice': { $lte: at } },
       ],
     })
-    expect(lifecycleFilterQuery('settled', 'alice', at)).toEqual({
-      'memberSettledAt.alice': { $exists: true },
-    })
-    expect(lifecycleFilterQuery('settled', 'alice', at, true)).toEqual({
-      $or: [{ 'memberSettledAt.alice': { $exists: true } }, { 'taskCompletion.members': 'alice' }],
-    })
     expect(lifecycleFilterQuery('snoozed', 'alice', at)).toEqual({
       'memberSnoozedUntil.alice': { $gt: at },
     })

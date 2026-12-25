@@ -83,10 +83,6 @@ export function restrictedTurnRuntime(init: Record<string, unknown>, mark: strin
   )
 }
 
-/** The runtime runs Claude Code with the WhatsApp turn profile. */
-export const whatsappTurnRuntime = (init: Record<string, unknown>) =>
-  restrictedTurnRuntime(init, WHATSAPP_TURN_MARK)
-
 export type TurnDeps = {
   /** The bot's own runtime, or why the turn may not run on it. */
   runtime: (batch: WakeBatch) => Promise<TurnRuntime | { refused: TurnRefusal }>

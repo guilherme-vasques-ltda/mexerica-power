@@ -40,22 +40,6 @@ const TERMINAL_STATUSES = new Set([
   'canceled',
 ])
 
-/**
- * Local histories a person may bring in. Claude Code and Codex go through the
- * Desktop's local-session import into a conversation of their own (never into
- * BERGA's chat); Antigravity has no documented history format, so it is listed
- * as unsupported instead of imported partly.
- */
-export const BERGA_HISTORY_IMPORT_SOURCES = [
-  { source: 'claude-code', supported: true },
-  { source: 'codex', supported: true },
-  {
-    source: 'antigravity',
-    supported: false,
-    reason: 'no_documented_history_format',
-  },
-] as const
-
 /** One delegated request as the dispatch module lists it, structurally. */
 export type BergaOpenWork = {
   id: string

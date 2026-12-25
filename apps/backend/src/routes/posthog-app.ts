@@ -114,7 +114,6 @@ posthogAppRoutes.get('/callback', async (c) => {
 
   const draft: PosthogBindingDraft = {
     pending: {
-      requesterUserId: pending.requesterUserId,
       label: pending.label,
       region: pending.region,
       clientId: pending.clientId,
@@ -149,7 +148,7 @@ posthogAppRoutes.get('/callback', async (c) => {
 type PosthogBindingDraft = {
   pending: Pick<
     PosthogPendingOAuth,
-    'requesterUserId' | 'label' | 'region' | 'clientId' | 'requestedScopes' | 'integrationId'
+    'label' | 'region' | 'clientId' | 'requestedScopes' | 'integrationId'
   >
   apiBaseUrl: string
   discovery: PosthogDiscovery

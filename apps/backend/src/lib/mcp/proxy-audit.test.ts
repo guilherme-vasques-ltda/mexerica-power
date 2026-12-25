@@ -6,11 +6,8 @@ import { ObjectId } from 'mongodb'
 import { config } from '@/config'
 import { encryptCustomMcpSecret } from '@/lib/byos/secrets'
 import { errorHandler } from '@/lib/errors'
-import { OutboundBlockedError } from '@/lib/net/safe-outbound'
 import { useDb } from '@/lib/test/doubles/db'
-import { withOrdinaryCatalogForward } from '@/mexerica/mcp-discovery/forward-scope'
 import { auditNativeTools } from '@/mexerica/mcp-call-audit/native'
-import { readOrdinaryReply } from '@/mexerica/mcp-discovery/ordinary-reply'
 
 const recorded: Record<string, unknown>[] = []
 
@@ -22,19 +19,10 @@ useDownloadHandoffRateLimit({ consumeQuota: () => Promise.resolve('allowed') })
 const { createTeamMcpProxyHandler } = await import('./proxy')
 
 import type { TeamMcpServer } from './team-servers'
-import type { EncryptedSecret } from '@/lib/byos/secrets'
 
 process.env.CUSTOM_MCP_BYOK_ENCRYPTION_KEY = 'b'.repeat(64)
 
 const SECRET = 'Bearer upstream-s3cret-value'
-const BROKEN: EncryptedSecret = {
-  v: 1,
-  alg: 'A256GCM',
-  keyId: 'nope',
-  iv: 'aaaa',
-  authTag: 'aaaa',
-  ciphertext: 'aaaa',
-}
 
 type Doc = Record<string, unknown>
 const rows: Doc[] = []
@@ -72,10 +60,6 @@ function serverDoc(overrides: Partial<TeamMcpServer> = {}): TeamMcpServer {
 function makeApp(options: {
   selectedIds: string[]
   fetch: NonNullable<Parameters<typeof createTeamMcpProxyHandler>[0]>['fetch']
-  discovery?: NonNullable<NonNullable<Parameters<typeof createTeamMcpProxyHandler>[0]>['discovery']>
-  ordinaryTransport?: NonNullable<
-    NonNullable<Parameters<typeof createTeamMcpProxyHandler>[0]>['ordinaryTransport']
-  >
 }) {
   const app = new Hono()
 
@@ -88,8 +72,6 @@ function makeApp(options: {
   })
   const handler = createTeamMcpProxyHandler({
     fetch: options.fetch,
-    discovery: options.discovery,
-    ordinaryTransport: options.ordinaryTransport,
     getAccess: async () =>
       ({
         mcpServerIds: options.selectedIds,
@@ -97,8 +79,6 @@ function makeApp(options: {
   })
 
   app.post('/mcp-servers/:serverId', handler)
-  app.get('/mcp-servers/:serverId', handler)
-  app.delete('/mcp-servers/:serverId', handler)
 
   return app
 }
@@ -128,25 +108,6 @@ const callBody = JSON.stringify({
   method: 'tools/call',
   params: { name: 'list_invoices', arguments: { api_key: KEY } },
 })
-
-async function run(upstream: () => Promise<Response> | Response, requestBody = callBody) {
-  const server = serverDoc({ name: 'billing' })
-  const app = makeApp({
-    selectedIds: [server._id.toHexString()],
-    fetch: async () => upstream(),
-  })
-
-  rows.push(server)
-  const res = await app.request(`/mcp-servers/${server._id.toHexString()}`, {
-    method: 'POST',
-    body: requestBody,
-  })
-
-  await res.text()
-  await new Promise((resolve) => setTimeout(resolve, 15))
-
-  return server
-}
 
 useNoBotPacks()
 

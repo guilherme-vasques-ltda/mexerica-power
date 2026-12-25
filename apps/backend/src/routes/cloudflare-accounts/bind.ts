@@ -100,8 +100,6 @@ export function registerCloudflareBindRoutes(routes: Hono<{ Variables: TeamAuthV
         `Cloudflare account ${accountId} is already bound`,
       )
     }
-    // After the duplicate check (re-binding a known account adds no
-    // environment) but before the credential round trips.
 
     let verified
 
@@ -175,12 +173,6 @@ export function registerCloudflareBindRoutes(routes: Hono<{ Variables: TeamAuthV
       const teamId = parseObjectId(c.get('teamId'), 'teamId')
       const requesterUserId = c.get('userId')
       const { scopes } = c.req.valid('json')
-
-      // The OAuth bind lands in the cloudflare-app callback, where a 402
-      // would render as a browser error page. Refuse here instead, before the
-      // user leaves the app. Re-binding an existing account goes through the
-      // callback's in-place path and adds no environment, so this only ever
-      // stops a genuinely new connection.
 
       const state = crypto.randomBytes(24).toString('hex')
       const expiresAt = new Date(Date.now() + OAUTH_PENDING_TTL_MS)

@@ -143,9 +143,7 @@ export async function finishMongoDatabasePlanExecutionWithRetry(
   input: Parameters<typeof finishMongoDatabasePlanExecution>[0],
 ): Promise<Plan> {
   const succeeded = input.result !== undefined
-  let lastError: unknown = new Error(
-    'Database Plan execution finalization did not match the claimed execution.',
-  )
+  let lastError: unknown
 
   for (let attempt = 1; attempt <= 4; attempt += 1) {
     try {
