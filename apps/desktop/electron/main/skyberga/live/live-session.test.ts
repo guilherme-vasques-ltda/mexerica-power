@@ -20,7 +20,12 @@ const config: LiveConfig = {
 const settle = () => new Promise<void>((resolve) => setTimeout(resolve, 10))
 
 async function rig(t: TestContext, selected = config) {
-  const calls = { opened: 0, closed: 0 }
+  const calls = {
+    opened: 0,
+    closed: 0,
+    previous: [] as (string | undefined)[],
+    told: [] as string[],
+  }
   let consent = true
   let provider: Parameters<LiveOptions['connect']>[2] | undefined
   const session = new SkybergaSessionController({
@@ -41,11 +46,13 @@ async function rig(t: TestContext, selected = config) {
     blocked: () => null,
     connect: async (_config, _signal, events) => {
       calls.opened++
+      calls.previous.push(events.previous)
       provider = events
 
       return {
         audio: () => true,
         frame: () => true,
+        tell: (text) => calls.told.push(text) > 0,
         mute() {},
         interrupt() {},
         close() {
@@ -88,6 +95,7 @@ async function rig(t: TestContext, selected = config) {
       sessionId: session.grant()!.sessionId,
       generation: session.grant()!.generation,
     }),
+    remember: (handle: string | null) => provider?.remember?.(handle),
     async step() {
       void provider?.tool({ id: 'step', tool: 'act', input: { action: 'click' } })
       await settle()
@@ -252,4 +260,68 @@ test('a pause in the middle of a step still brings Live back', async (t) => {
   assert.equal(await r.work.resume(), true)
   await settle()
   assert.equal(r.live.snapshot()?.broadcast.active, true)
+})
+
+test('Continue takes up the same conversation, and says nothing when no step was cut', async (t) => {
+  const r = await rig(t)
+
+  r.remember('h-1')
+  r.remember('h-2')
+  for (let i = 0; i < 2; i++) {
+    r.work.pause()
+    assert.equal(await r.work.resume(), true)
+    await settle()
+  }
+  assert.deepEqual(r.calls.previous, [undefined, 'h-2', 'h-2'])
+  assert.deepEqual(r.calls.told, [])
+})
+
+test('after a pause in the middle of a step the model is told to look before it repeats', async (t) => {
+  const r = await rig(t)
+
+  r.remember('h-1')
+  await r.step()
+  r.work.pause()
+  await settle()
+  assert.deepEqual(r.calls.told, [], 'nothing is said while paused')
+  assert.equal(await r.work.resume(), true)
+  await settle()
+  assert.deepEqual(r.calls.previous, [undefined, 'h-1'])
+  assert.equal(r.calls.told.length, 1)
+  assert.match(r.calls.told[0]!, /may or may not have happened.*Never send or delete again/)
+})
+
+test('a conversation is never taken up after End Live, another setup, lost consent or a drop', async (t) => {
+  const start = async (r: Awaited<ReturnType<typeof rig>>, selected = config) => {
+    assert.equal(await r.work.resume(), true)
+    await settle()
+    const reply = await r.live.command({ ...r.scope(), type: 'startLive', config: selected })
+
+    assert.equal(reply.ok, true)
+    assert.equal(r.calls.previous.at(-1), undefined)
+    assert.deepEqual(r.calls.told, [])
+  }
+
+  const ended = await rig(t)
+
+  ended.remember('h-1')
+  ended.work.pause()
+  await ended.live.command({ ...ended.scope(), type: 'stopLive' })
+  await start(ended)
+
+  for (const reason of ['consent_revoked', 'provider_disconnected'] as const) {
+    const r = await rig(t)
+
+    r.remember('h-1')
+    r.live.suspend(reason)
+    r.work.pause()
+    await start(r)
+  }
+
+  const other = await rig(t)
+
+  other.remember('h-1')
+  other.live.suspend('cost_cap')
+  other.work.pause()
+  await start(other, { ...config, voiceEnabled: true })
 })
