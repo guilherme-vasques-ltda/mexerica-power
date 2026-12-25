@@ -8,6 +8,7 @@ import type {
   LiveSnapshot,
   SkybergaGrant,
 } from '../../../../../../packages/skyberga/src/v1.4.ts'
+import type { LiveNow } from '../../../../../../packages/skyberga/src/bar.ts'
 
 export type Scope = Pick<SkybergaGrant, 'sessionId' | 'generation'>
 export const sameScope = (a: Scope | null, b: Scope | null) =>
@@ -78,6 +79,16 @@ export function liveMediaFacts(scope: Scope, config: LiveConfig): LiveAudioFacts
     consent: true,
     capture: { systemForbidden: false, userForbidden: false, secureInput: false, tapActive: true },
   }
+}
+
+/** What the icon in the app says of Live, and nothing of what was said. */
+export function liveNow({ broadcast }: LiveSnapshot): LiveNow | null {
+  if (broadcast.state === 'live_speaking') return 'speaking'
+  if (broadcast.state === 'live_listening') return broadcast.micLive ? 'listening' : null
+
+  return broadcast.state === 'live_paused' && broadcast.pausedReason !== 'user_interrupted'
+    ? 'needs'
+    : null
 }
 
 export const pauseError = (reason: LivePauseReason | null): LiveError =>

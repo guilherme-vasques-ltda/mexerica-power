@@ -1,6 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { X } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 
 import { MessageResponse } from '../../components/agent/MessageResponse'
 import {
@@ -34,6 +34,7 @@ import { KeyHint } from './KeyHint'
 import { QuestionSource } from './QuestionRail'
 import { SnoozeMenu } from './SnoozeMenu'
 import { unsentPlace } from './unsentAnswers'
+import { useDigitKeys } from './useDigitKeys'
 import { useAnswerFailure } from './useInbox'
 
 import type { DecisionAnswer } from '../../api/agent-chat-types'
@@ -85,6 +86,8 @@ export function DecisionCard({
   const failure = useAnswerFailure(request.id)
   const [other, setOther] = useState(false)
   const [dismissing, setDismissing] = useState(false)
+  // ↵ and esc act only in the field that has the caret.
+  const [typing, setTyping] = useState(false)
 
   const digitKeysLive = keys && !other && !dismissing
   const taskSubject =
@@ -120,6 +123,8 @@ export function DecisionCard({
       <article
         data-inbox-card={request.id}
         tabIndex={-1}
+        onFocus={(event) => setTyping(event.target instanceof HTMLInputElement)}
+        onBlur={() => setTyping(false)}
         className="mx-auto flex w-full max-w-[640px] flex-col px-6 pb-10 pt-12 outline-none"
       >
         <QuestionSource
@@ -173,6 +178,7 @@ export function DecisionCard({
                 questions={page.questions}
                 disabled={false}
                 typeable={typed}
+                revision={request.revision}
                 unsent={unsentPlace(teamId, sessionId, questions[0])}
                 keyTitle={digitKeysLive ? digitKey : undefined}
                 keyAria={digitKeysLive ? digitKey : undefined}
@@ -225,7 +231,7 @@ export function DecisionCard({
           </div>
         )}
         <footer className="mt-4 flex items-center gap-3 text-[11.5px] text-tertiary">
-          {other || dismissing ? (
+          {(other || dismissing) && typing ? (
             <>
               <KeyHint keys={['↵']} label={dismissing ? t('Dismiss') : t('Send')} />
               <KeyHint keys={['esc']} label={t('Close')} />
@@ -233,7 +239,7 @@ export function DecisionCard({
           ) : (
             <>
               <KeyHint keys={['↑', '↓']} label={t('Navigate')} />
-              {page?.keyOptions && (
+              {page?.keyOptions && !other && !dismissing && (
                 <KeyHint
                   keys={page.keyOptions.slice(0, 2).map((_, index) => String(index + 1))}
                   label={t('Choose')}
@@ -267,31 +273,4 @@ function pageChoice(request: AgentInputRequest, input: unknown, typed: boolean) 
     files: choice.files,
     keyOptions: clicked?.length ? clicked : undefined,
   }
-}
-
-/** 1–9 choose an option of a question answered by a click, unless a field has the caret. */
-function useDigitKeys(
-  enabled: boolean,
-  options: string[] | undefined,
-  onAnswer: (answer: DecisionAnswer) => void,
-) {
-  useEffect(() => {
-    if (!enabled || !options) return
-    const onKeyDown = (event: KeyboardEvent) => {
-      const target = event.target as HTMLElement | null
-
-      if (event.metaKey || event.ctrlKey || event.altKey || event.defaultPrevented) return
-      if (target?.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target?.tagName ?? ''))
-        return
-      const option = /^[1-9]$/.test(event.key) ? options[Number(event.key) - 1] : undefined
-
-      if (option === undefined) return
-      event.preventDefault()
-      onAnswer({ choices: [option] })
-    }
-
-    window.addEventListener('keydown', onKeyDown)
-
-    return () => window.removeEventListener('keydown', onKeyDown)
-  }, [enabled, options, onAnswer])
 }
