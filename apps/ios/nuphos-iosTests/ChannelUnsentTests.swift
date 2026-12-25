@@ -7,16 +7,23 @@ import Testing
 @Suite(.serialized) enum ChannelUnsentTests {
     /// Holds every post until the test drops its connection.
     nonisolated private final class Backend: URLProtocol, @unchecked Sendable {
-        nonisolated(unsafe) private static var held: [Backend] = []
+        nonisolated(unsafe) private static var held: [(post: Backend, loop: CFRunLoop)] = []
         private static let lock = NSLock()
         static var count: Int { lock.withLock { held.count } }
+        /// The failure lands on the thread that asked, which sleeps until it is woken.
         static func dropFirst() {
-            let first = lock.withLock { held.removeFirst() }
-            first.client?.urlProtocol(first, didFailWithError: URLError(.networkConnectionLost))
+            let (post, loop) = lock.withLock { held.removeFirst() }
+            CFRunLoopPerformBlock(loop, CFRunLoopMode.commonModes.rawValue) {
+                post.client?.urlProtocol(post, didFailWithError: URLError(.networkConnectionLost))
+            }
+            CFRunLoopWakeUp(loop)
         }
         override class func canInit(with request: URLRequest) -> Bool { request.url?.path.contains("unsent-test") == true }
         override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
-        override func startLoading() { Self.lock.withLock { Self.held.append(self) } }
+        override func startLoading() {
+            let loop: CFRunLoop = CFRunLoopGetCurrent()
+            Self.lock.withLock { Self.held.append((self, loop)) }
+        }
         override func stopLoading() {}
     }
 
