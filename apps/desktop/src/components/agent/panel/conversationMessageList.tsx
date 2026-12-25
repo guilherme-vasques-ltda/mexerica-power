@@ -13,6 +13,8 @@ import { UnreadFromHere } from '../../../mexerica/mark-unread/UnreadFromHere'
 import { ConversationDeliveryNotice } from '../../../mexerica/chat-connect/UnconfirmedMessageNotice'
 import { InlineBackgroundWork } from '../../../mexerica/chat/InlineBackgroundWork'
 import { assistantQuoteAttrs, quotableMessageAttrs } from '../../../mexerica/chat-quote/contract'
+import { StepResultNotice } from '../../../mexerica/skyberga/StepResultNotice'
+import { useStepResult } from '../../../mexerica/skyberga/useStepResult'
 import { LocalVideo } from '../../../mexerica/video-attachments/history'
 import { useLocalVideos } from '../../../mexerica/video-attachments/useLocalVideos'
 import { useReactionTarget } from '../../reactions/useReactionTarget'
@@ -97,6 +99,7 @@ function MessageList({
   usePublishSessionArtifacts(tab.sessionId, tab.messages)
   useOpenRequestedArtifact(tab.sessionId, teamId, onOpenNuphosLink)
   const downloadsByMessage = useTransferDownloads(tab, teamId, hasEarlier)
+  const stepResult = useStepResult(tab, teamId)
   const localVideos = useLocalVideos(
     tab.foreign || tab.readOnly ? undefined : teamId,
     tab.sessionId,
@@ -274,6 +277,7 @@ function MessageList({
                 </CollapsedWorkView>
               )}
               {message}
+              {stepResult?.messageId === m.id && <StepResultNotice result={stepResult} />}
             </Fragment>
           )
         })

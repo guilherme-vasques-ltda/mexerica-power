@@ -26,8 +26,9 @@ export const stepsToolDefinition = {
     'Say something was saved only when its step has saved: true, and put what and to on the step ' +
     'that saves. unconfirmed: the action went out but no effect was seen. Do not repeat it. ' +
     'If a later sentItem or saved confirms the goal, continue with the next independent task. ' +
-    'running, paused or unreachable: call again with only work, the id you got. Never start a ' +
+    'running or paused: call again with only work, the id you got. Never start a ' +
     'second list or an empty read while waiting. If you cannot recover the report, say what is unknown and stop. ' +
+    'unreachable: never repeat an action. Stop unless the error explicitly allows a lookup. ' +
     'left lists steps not performed. On failure check screen and correct only the failed step ' +
     'before continuing with what remains. Do not repeat a completed step. ' +
     'not_found for a field: nothing was typed there. Use the matching name and role from screen. ' +
@@ -128,6 +129,7 @@ export const stepsToolDefinition = {
 type Device = {
   grant: SkybergaGrant
   steps: boolean
+  stepResult?: boolean
   request: (op: string, fields?: Record<string, unknown>) => Promise<unknown>
 }
 type Params = {
@@ -163,6 +165,7 @@ export async function handleSkybergaSteps(params: Params) {
   const asked = now()
   const deadline = asked + ANSWER_MS
   let id = work as string | undefined
+  let notify: (() => Promise<unknown>) | undefined
 
   try {
     const link = await resolveLink(ctx, device)
@@ -172,13 +175,18 @@ export async function handleSkybergaSteps(params: Params) {
       return toolError('This computer needs a newer Mexerica to do several steps at once.')
     await mark(ctx, turnId)
     if (id === undefined) {
-      id = randomUUID()
+      const workId = randomUUID()
+
+      id = workId
+      if (link.stepResult && steps.length && ctx.turnHuman && ctx.callerTurnKey === turnId)
+        notify = () => link.request('steps-result', { grant: link.grant, turnId, work: workId })
       const started = await link.request('steps', {
         grant: link.grant,
         turnId,
         work: id,
         steps,
         asked,
+        ...(notify && { stepResult: 1 }),
       })
 
       if (!reportOf(started)) return toolError('invalid_command')
@@ -192,6 +200,15 @@ export async function handleSkybergaSteps(params: Params) {
   } catch {
     // The steps may be running: starting them again could send something twice.
     if (!id) return toolError('comm_error: this call did not start any steps.')
+    if (notify) {
+      await notify().catch(() => undefined)
+
+      return toolError(
+        'unreachable: the steps may have run. Never restart them or call another tool. ' +
+          'Tell the person in their language that the answer was lost and you will not repeat the steps. ' +
+          'If available, Skyberga shows the result under their request.',
+      )
+    }
 
     return {
       ...toolError(

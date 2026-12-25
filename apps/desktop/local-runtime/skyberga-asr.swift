@@ -3,8 +3,8 @@
 // Audio stays strictly in memory (`requiresOnDeviceRecognition = true`); never writes to disk.
 //
 // One line of JSON per message. In: start, stop (keep what was said) and cancel. Out: ready (the
-// microphone is open), partial, final (`cut` when it went past the longest request), level, end
-// (nothing more will come) and error.
+// microphone is open), partial, final (`cut` when it went past the longest request or its last words
+// may be missing), level, end (nothing more will come) and error.
 import AVFoundation
 import Carbon
 import Foundation
@@ -101,6 +101,8 @@ private final class Intake: @unchecked Sendable {
 private struct Heard {
     private var closed = ""
     private(set) var text = ""
+    /// Whether the recognizer finished with everything it heard so far.
+    var whole: Bool { text == closed }
 
     mutating func take(_ next: String, closes: Bool) {
         guard !next.isEmpty else { return }
@@ -295,6 +297,7 @@ private final class LocalAsrHost: @unchecked Sendable {
                 if continuous && open { closeAfterGap(answered) }
             }
         }
+        if failed && !last && !continuous && !heard.whole { cut = true }
         if last || failed { settle(failed: failed) }
     }
 
@@ -321,6 +324,8 @@ private final class LocalAsrHost: @unchecked Sendable {
     private func giveUp(_ of: Int) {
         DispatchQueue.main.asyncAfter(deadline: .now() + finishWait) { [weak self] in
             guard let self, self.turn == of else { return }
+            // Let go, and the last words never came: what there is may be only the beginning.
+            if !self.open && !self.heard.whole { self.cut = true }
             self.settle(failed: false)
         }
     }
@@ -406,8 +411,9 @@ private func selfTest() {
     heard.take("Skyberga", closes: false)
     heard.take("Skyberga abre", closes: true)
     heard.take("", closes: false)
-    precondition(heard.text == "Skyberga abre")
+    precondition(heard.text == "Skyberga abre" && heard.whole)
     heard.take("a agenda", closes: false)
+    precondition(!heard.whole)
     heard.take("a agenda de amanhã", closes: true)
     precondition(heard.text == "Skyberga abre a agenda de amanhã")
     heard.take("Skyberga abre a agenda de amanhã", closes: true)

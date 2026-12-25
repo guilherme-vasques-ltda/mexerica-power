@@ -2,6 +2,7 @@
 import { LINEAR_PAGE_KEY } from '../../lib/linearNav'
 import { DRIVE_NAV_ITEMS } from '../../lib/teamOverviewNav'
 import { BERGA_TOWER_PAGE } from '../../mexerica/berga/page'
+import { DEVICE_APPS_PAGE } from '../../mexerica/device-apps/page'
 import { MAIL_PAGE } from '../../mexerica/mail/page'
 import { MARKETPLACE_PAGE } from '../../mexerica/marketplace/page'
 import { PERSONAL_NOTES_PAGE } from '../../mexerica/personal-notes/contract'
@@ -33,6 +34,7 @@ const TEAM_TOOL_ACTIVE_KEYS = new Set([
   'team.schedule',
   PERSONAL_TASKS_PAGE,
   'team.plugins',
+  DEVICE_APPS_PAGE,
   MARKETPLACE_PAGE,
   'team.integrations',
   'team.accounts',

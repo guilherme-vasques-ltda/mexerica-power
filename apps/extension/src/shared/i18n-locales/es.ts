@@ -200,4 +200,23 @@ export const ES: Record<MessageKey, string> = {
   aboutLinkArtLicense: 'Licencia del arte',
   aboutLinkDesktopDownload: 'App para Mac, Windows y Linux',
   aboutLinkIosBeta: 'Beta para iPhone y iPad',
+  compactRunning: 'Compactando la conversación…',
+  compactDone: 'Conversación compactada. Tus mensajes no cambiaron.',
+  compactRenewed:
+    'La IA inició una sesión nueva con los mensajes recientes. Los detalles más antiguos salieron de su memoria.',
+  compactNothing: 'Todavía no hay nada que compactar.',
+  compactBusy: 'La IA está ocupada o esperándote. Inténtalo de nuevo cuando termine.',
+  compactOffline: 'La IA está sin conexión. Inténtalo de nuevo cuando vuelva.',
+  compactUnconfirmed: 'La IA no confirmó la compactación.',
+  compactFailed: 'No se pudo compactar la conversación. Inténtalo de nuevo.',
+  compactNoAi: 'Ninguna IA responde en este chat.',
+  compactNotOwner: 'Solo el dueño puede compactar esta conversación.',
+  compactOldServer: 'Actualiza el servidor para compactar conversaciones.',
+  compactAlone: 'Envía /compact solo, sin texto ni archivos.',
+  compactConnection: 'Comprueba tu conexión y vuelve a intentarlo.',
+  compactConfirmTitle: '¿Iniciar una sesión nueva de la IA?',
+  compactConfirmBody:
+    'Mexerica no encontró cómo compactar esta IA. Una sesión nueva reinicia su contexto solo con los mensajes recientes. Tus mensajes siguen en el chat, pero la IA pierde los detalles más antiguos, y esto no se puede deshacer.',
+  compactConfirm: 'Iniciar sesión nueva',
+  compactUnchanged: 'Nada cambió. La conversación no se compactó.',
 }
