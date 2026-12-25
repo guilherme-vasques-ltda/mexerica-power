@@ -1,10 +1,13 @@
 import { focusManager, QueryClient } from '@tanstack/react-query'
 
-import { isAccountGone, isSessionRejected, parseAtlasError } from '../../api/errors.ts'
+import {
+  isAccountGone,
+  isSessionRejected,
+  isUnanswered,
+  parseAtlasError,
+} from '../../api/errors.ts'
 
 const TIMEOUT = /timeout|timed out/i
-/** No code, or one main gives a project request the server did not refuse in words. */
-const NO_ANSWER = new Set([undefined, 'projects_unreachable', 'projects_failed'])
 
 /** Only a read that never got an answer is worth one more try. The main process already retries
  *  quick connection failures, a timeout would wait on the same dead connection, and a refusal the
@@ -14,7 +17,7 @@ export function retryRead(failures: number, error: unknown): boolean {
   if (isSessionRejected(error) || isAccountGone(error)) return false
   const parsed = parseAtlasError(error)
 
-  return NO_ANSWER.has(parsed.code) && !TIMEOUT.test(parsed.message)
+  return (parsed.code === undefined || isUnanswered(error)) && !TIMEOUT.test(parsed.message)
 }
 
 /** How long a read answers for its query before the next use reads again. */
