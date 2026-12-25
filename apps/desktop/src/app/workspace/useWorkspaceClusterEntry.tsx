@@ -200,6 +200,8 @@ export function useWorkspaceClusterEntry(a: WorkspaceClusterEntryArgs) {
               t.scope.teamId === scope.teamId &&
               t.scope.parentKind === scope.parentKind &&
               t.scope.parentId === scope.parentId &&
+              t.scope.roleId === scope.roleId &&
+              t.scope.serviceAccountId === scope.serviceAccountId &&
               t.scope.region === scope.region &&
               clusterScopeClusterId(t.scope) === clusterScopeClusterId(scope)
 

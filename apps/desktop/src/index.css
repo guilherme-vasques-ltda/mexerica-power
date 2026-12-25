@@ -1386,12 +1386,16 @@
   z-index: 1;
   opacity: 1;
   pointer-events: none;
-  transition: opacity var(--reveal-dur) var(--reveal-ease);
+  transition:
+    opacity var(--reveal-dur) var(--reveal-ease),
+    filter var(--reveal-dur) var(--reveal-ease);
 }
 .t-skel-content {
   z-index: 2;
   opacity: 0;
-  transition: opacity var(--reveal-dur) var(--reveal-ease);
+  transition:
+    opacity var(--reveal-dur) var(--reveal-ease),
+    filter var(--reveal-dur) var(--reveal-ease);
 }
 .t-skel.is-revealed .t-skel-skeleton {
   opacity: 0;

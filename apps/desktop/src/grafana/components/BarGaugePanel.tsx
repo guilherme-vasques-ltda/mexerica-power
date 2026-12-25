@@ -1,4 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { t } from '../../i18n'
 import { barGaugeVertical, buildBarGauge } from '../barGauge'
 
 import type { BarGaugeBar } from '../barGauge'
@@ -16,7 +17,7 @@ export function BarGaugePanel({ frames, panel, unit }: Props) {
   if (bars.length === 0) {
     return (
       <div className="absolute inset-0 flex items-center justify-center text-tertiary text-[12px]">
-        No data
+        {t('No data')}
       </div>
     )
   }
