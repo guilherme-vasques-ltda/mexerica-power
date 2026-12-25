@@ -106,6 +106,6 @@ export async function queryGcpMonitoringDashboardWidget(
       serviceAccountId,
     ),
     query,
-    { timeoutMs: 210_000 },
+    { retry: true, timeoutMs: 210_000 },
   )
 }
