@@ -4,10 +4,12 @@
 // reading checks the hash again, so no `fsync` per copy is needed.
 import { createHash, randomUUID } from 'node:crypto'
 import { constants } from 'node:fs'
-import { mkdir, open, rename, rm, stat } from 'node:fs/promises'
+import { mkdir, open, readdir, rename, rm, stat } from 'node:fs/promises'
 import path from 'node:path'
 
 import { hashPattern } from '../../project-workspaces/paths.ts'
+
+import { statSame } from './diff.ts'
 
 import type { Stats } from 'node:fs'
 
@@ -26,7 +28,7 @@ export async function privateDir(dir: string) {
 
 export type Copied =
   | { hash: string; size: number; written: number }
-  | { skip: 'too_big' | 'hardlink' | 'link_or_special' | 'no_permission' }
+  | { skip: 'too_big' | 'hardlink' | 'link_or_special' | 'no_permission' | 'no_copy' }
 
 const exists = (file: string) =>
   stat(file).then(
@@ -84,7 +86,11 @@ export async function copyIn(
     } finally {
       await target.close()
     }
-    if (!(await guard(await source.stat()))) return { skip: 'link_or_special' }
+    const after = await source.stat()
+
+    if (!(await guard(after))) return { skip: 'link_or_special' }
+    // Written while it was read: these bytes may be half of one version and half of another.
+    if (!statSame(info, after)) return { skip: 'no_copy' }
     const digest = hash.digest('hex')
     const blob = blobPath(vault, digest)
 
@@ -100,6 +106,17 @@ export async function copyIn(
 }
 
 export const hasBlob = (vault: string, hash: string) => exists(blobPath(vault, hash))
+
+/** The names of every copy in the vault now. */
+export async function listBlobs(vault: string) {
+  const list = (dir: string) => readdir(dir).catch(() => [] as string[])
+  const blobs = path.join(vault, 'blobs')
+  const prefixes = await list(blobs)
+
+  return new Set(
+    (await Promise.all(prefixes.map((prefix) => list(path.join(blobs, prefix))))).flat(),
+  )
+}
 
 /** A copy's bytes, refused when they no longer hash to its name. */
 export async function readBlob(vault: string, hash: string, maxBytes: number): Promise<Buffer> {

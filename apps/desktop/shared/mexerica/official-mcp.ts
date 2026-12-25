@@ -1,5 +1,4 @@
-export { newInitiator } from './official-mcp-initiator.ts'
-
+/* eslint-disable max-lines -- the file was at the limit; the Bots chosen at connection add their lines */
 /**
  * The official MCP servers a person signs in to with their own account (MEP-1032), as the server
  * lists them. The app never sees a provider's token, only the connection and its allowed Bots.
@@ -32,12 +31,16 @@ export type OfficialMcpConnection = {
   status: 'active' | 'reconnect' | 'closing'
   scopes: string[]
   botIds: string[]
+  /** Whether Bots made later get in; absent on a server that does not keep it. */
+  newBots?: boolean
   createdAt: string
   updatedAt: string
 }
 
 export type OfficialMcpProvider = {
   privateMedia?: true
+  /** The server takes which Bots use a new account with the sign-in. */
+  botAccess?: true
   id: OfficialMcpId
   name: string
   available: boolean
@@ -135,6 +138,7 @@ export function parseOfficialMcpConnection(value: unknown): OfficialMcpConnectio
     status: row.status,
     scopes,
     botIds,
+    ...(typeof row.newBots === 'boolean' ? { newBots: row.newBots } : {}),
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
   }
@@ -181,6 +185,7 @@ export function parseOfficialMcpList(value: unknown): OfficialMcpProvider[] | nu
         ...(row.id === 'titanos' && row.privateMedia === true && row.available
           ? { privateMedia: true as const }
           : {}),
+        ...(row.botAccess === true ? { botAccess: true as const } : {}),
         broadOnly: row.broadOnly,
         ...(connections
           ? { connections, ...(connections[0] ? { connection: connections[0] } : {}) }
@@ -201,6 +206,16 @@ export function officialMcpMissing(error: { code?: string; message: string }): b
   if (error.code === 'route_not_found') return true
 
   return error.code === 'not_found' && ROUTE_NOT_FOUND.test(error.message)
+}
+
+/** The proof of this app instance for one sign-in: 32 random bytes, base64url. */
+export function newInitiator(): string {
+  const bytes = crypto.getRandomValues(new Uint8Array(32))
+
+  return btoa(String.fromCharCode(...bytes))
+    .replaceAll('+', '-')
+    .replaceAll('/', '_')
+    .replaceAll('=', '')
 }
 
 /** The host each provider's sign-in page is on, as the server pins it. */

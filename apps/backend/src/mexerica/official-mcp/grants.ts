@@ -15,8 +15,6 @@ import type { OfficialMcpConnection, OfficialMcpGrant, OfficialMcpPending } from
 
 const SWEEP_BATCH = 20
 
-export type CallbackResult = { state: string; code: string; provider: string } | { error: string }
-
 export type FlowDeps = { fetch?: OAuthFetch; now?: () => number }
 
 export const openGrant = (envelope: Parameters<typeof openOfficial>[0], context: string) =>
@@ -84,6 +82,7 @@ export type OfficialMcpConnectionView = {
   status: OfficialMcpConnection['status']
   scopes: string[]
   botIds: string[]
+  newBots: boolean
   createdAt: string
   updatedAt: string
 }
@@ -95,6 +94,7 @@ export const connectionView = (connection: OfficialMcpConnection): OfficialMcpCo
   status: connection.status,
   scopes: connection.scopes,
   botIds: connection.botIds,
+  newBots: connection.newBots === true,
   createdAt: connection.createdAt.toISOString(),
   updatedAt: connection.updatedAt.toISOString(),
 })

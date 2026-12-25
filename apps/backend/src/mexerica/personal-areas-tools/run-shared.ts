@@ -64,6 +64,8 @@ export type From = {
   actor?: Actor
   /** Something already saved may be replaced without asking: its undo is on record first. */
   replace?: boolean
+  /** The person answered a card for it. */
+  approved?: boolean
 }
 
 /** Saves with its undo on record; `acted` is how the app finds it. */
@@ -73,7 +75,11 @@ export async function saved<R extends number | null>(
   write: () => Promise<R>,
 ): Promise<{ rev: R; acted: { acted?: { id: string; teamId: string } } }> {
   if (!from.actor) return { rev: await write(), acted: {} }
-  const { rev, actionId } = await recorded(from.actor, { ...action, alone: true }, write)
+  const { rev, actionId } = await recorded(
+    from.actor,
+    { ...action, ...(from.approved ? {} : { alone: true }) },
+    write,
+  )
 
   return { rev, acted: actionId ? { acted: { id: actionId, teamId: from.actor.teamId } } : {} }
 }

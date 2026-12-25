@@ -13,6 +13,7 @@ const LABELS: Record<HudAction, SkyKey> = {
   resume: 'Resume',
   endSession: 'End session',
   retry: 'Try again',
+  dismiss: 'Got it',
   openSettings: 'Open Settings',
   testKey: 'Test the key',
   protectedApps: 'See protected apps',

@@ -71,6 +71,8 @@ export type AgentChatBody = {
     uiCatalog?: string[]
     /** The client shows what was done without asking, with its undo (MEP-1707). */
     actionUndo?: boolean
+    /** That undo covers an edit in My tasks too (MEP-1983). */
+    taskUndo?: boolean
     /** The client draws the card of a paused turn and sends Continue, Reassign and Cancel (MEP-1574). */
     turnPause?: boolean
   }
@@ -92,6 +94,7 @@ export type InternalChatCtx = {
   localToolsEnabled: boolean
   secretCardEnabled?: boolean
   actionUndo?: boolean
+  taskUndo?: boolean
   chartTypes?: string[]
   uiCatalog?: string[]
   turnPauseClient?: boolean
@@ -133,6 +136,13 @@ export type AgentRun = {
   sessionId: string
   userId: string
   trace?: AgentRunTrace
+  /**
+   * Mexerica (MEP-2052): the turn's key on record, in its session and in its Redis lease, so the
+   * replica that carries it on after a restart finds it. Never the client's X-Request-Id (MEP-900).
+   */
+  executionId?: string
+  /** Mexerica (MEP-2052): its actor sent the message, so a teammate's turn acts as them, also when resumed. */
+  humanTurn?: boolean
   // A turn the runtime started on its own: shown live, never a session claim.
   runtimeOwned?: boolean
   /** The channels whose posts started or were steered into this turn. */

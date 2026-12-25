@@ -12,12 +12,18 @@ import { PageCrumbs } from '../shell/PageCrumbs'
 
 import { mailClient } from './client'
 import { Field, inputClass } from './ConnectAccountForm'
-import { ACCOUNT_COLORS, MAIL_LIMITS } from '../../../shared/mexerica/mail-contract'
+import {
+  ACCOUNT_COLORS,
+  MAIL_LIMITS,
+  SIGN_IN_PROVIDERS,
+} from '../../../shared/mexerica/mail-contract'
 import { describeMailError, mailError } from './errors'
 import { OpenConnectors } from './GmailFields'
 import { AccountDot } from './parts'
-import { keepMailState, mailKeys } from './queries'
-import { refusalOf } from './refusals'
+import { mailKeys, useMailState } from './queries'
+import { askAgain, refusalOf, useRefusals } from './refusals'
+import { SignIn } from './SignIn'
+import { TurnOffEmail } from './TurnOffEmail'
 
 import type { MailScope } from './client'
 import type {
@@ -43,7 +49,13 @@ function AccountCard({ scope, account }: { scope: MailScope; account: MailAccoun
   const [removing, setRemoving] = useState(false)
   const [busy, setBusy] = useState(false)
   const gmail = account.provider === 'gmail'
-  const refusal = refusalOf(account, {})
+  const signIn = SIGN_IN_PROVIDERS.find((provider) => provider === account.provider)
+  const refusal = refusalOf(account, useRefusals(scope))
+  const mail = useMailState(scope).data?.mail
+  const canSignIn = !!signIn && !account.off && (mail?.signIn?.includes(signIn) ?? false)
+  const lost = account.status === 'reconnect' || refusal === 'mail_sign_in_again'
+  const [signingIn, setSigningIn] = useState(false)
+  const [leaving, setLeaving] = useState(false)
   const refresh = () => queryClient.invalidateQueries({ queryKey: mailKeys.all(scope) })
   const update = async (body: UpdateAccountBody) => {
     setBusy(true)
@@ -56,6 +68,18 @@ function AccountCard({ scope, account }: { scope: MailScope; account: MailAccoun
       mailError(t("Couldn't update the account"), error)
     } finally {
       if (body.password) setPassword('')
+      setBusy(false)
+    }
+  }
+  const leaveSignIn = async () => {
+    setBusy(true)
+    try {
+      await mailClient(scope).leaveSignIn(account.id)
+      askAgain(scope, account.id)
+      await refresh()
+    } catch (error) {
+      mailError(t("Couldn't update the account"), error)
+    } finally {
       setBusy(false)
     }
   }
@@ -113,7 +137,7 @@ function AccountCard({ scope, account }: { scope: MailScope; account: MailAccoun
           {t('Save name')}
         </Button>
       </div>
-      {changing && !gmail && (
+      {changing && !signIn && (
         <form
           className="flex flex-wrap items-end gap-2"
           onSubmit={(event) => {
@@ -138,9 +162,30 @@ function AccountCard({ scope, account }: { scope: MailScope; account: MailAccoun
           </Button>
         </form>
       )}
-      <div className="flex gap-2">
-        {refusal && <OpenConnectors teamId={scope.teamId} />}
-        {!changing && !gmail && (
+      {signIn && canSignIn && (signingIn || (lost && account.direct)) && (
+        <SignIn
+          key={account.direct?.join()}
+          scope={scope}
+          provider={signIn}
+          account={account}
+          onDone={() => setSigningIn(false)}
+        />
+      )}
+      <div className="flex flex-wrap gap-2">
+        {gmail && refusal && refusal !== 'mail_sign_in_again' && (
+          <OpenConnectors teamId={scope.teamId} />
+        )}
+        {canSignIn && !signingIn && !(lost && account.direct) && account.direct?.length !== 3 && (
+          <Button size="sm" variant="ghost" onClick={() => setSigningIn(true)}>
+            {account.direct ? t('Allow more') : t('Sign in with Google')}
+          </Button>
+        )}
+        {gmail && account.direct && mail?.providers.includes('gmail') && (
+          <Button size="sm" variant="ghost" disabled={busy} onClick={() => setLeaving(true)}>
+            {t('Use Connectors')}
+          </Button>
+        )}
+        {!changing && !signIn && (
           <Button size="sm" variant="ghost" onClick={() => setChanging(true)}>
             {t('Change password')}
           </Button>
@@ -150,12 +195,34 @@ function AccountCard({ scope, account }: { scope: MailScope; account: MailAccoun
         </Button>
       </div>
       <ConfirmDialog
+        open={leaving}
+        title={t('Use Connectors for {account}?', { account: account.address })}
+        description={t(
+          'Mexerica gives up the access you allowed at Google, unless another account of yours here still uses it. To keep reading, this address has to be connected in Connectors. Your drafts stay.',
+        )}
+        confirmLabel={t('Use Connectors')}
+        onClose={() => setLeaving(false)}
+        onConfirm={async () => {
+          setLeaving(false)
+          await leaveSignIn()
+        }}
+      />
+      <ConfirmDialog
         open={removing}
         destructive
         title={t('Remove {account}?', { account: account.address })}
-        description={t(
-          'Mexerica stops reading and sending with this account. Your messages stay with your email provider.',
-        )}
+        description={[
+          t(
+            'Mexerica stops reading and sending with this account. Your messages stay with your email provider.',
+          ),
+          ...(account.provider === 'outlook'
+            ? [
+                t(
+                  'To also end the permission at Microsoft, remove Mexerica from the apps in your Microsoft account.',
+                ),
+              ]
+            : []),
+        ].join(' ')}
         confirmLabel={t('Remove account')}
         onClose={() => setRemoving(false)}
         onConfirm={async () => {
@@ -164,38 +231,6 @@ function AccountCard({ scope, account }: { scope: MailScope; account: MailAccoun
         }}
       />
     </li>
-  )
-}
-
-/** Turning the plugin off, with what is kept said before and in the confirmation. */
-export function TurnOffEmail({ scope }: { scope: MailScope }) {
-  const [asking, setAsking] = useState(false)
-  const kept = t('Turning Email off keeps your accounts and drafts for when you turn it on again.')
-  const turnOff = async () => {
-    setAsking(false)
-    try {
-      keepMailState(scope, await mailClient(scope).deactivate())
-      queryClient.removeQueries({ queryKey: mailKeys.lists(scope) })
-    } catch (error) {
-      mailError(t("Couldn't turn Email off"), error)
-    }
-  }
-
-  return (
-    <div className="flex flex-col items-start gap-2">
-      <p className="max-w-prose text-secondary">{kept}</p>
-      <Button variant="secondary" onClick={() => setAsking(true)}>
-        {t('Turn off Email')}
-      </Button>
-      <ConfirmDialog
-        open={asking}
-        title={t('Turn off Email?')}
-        description={kept}
-        confirmLabel={t('Turn off Email')}
-        onClose={() => setAsking(false)}
-        onConfirm={turnOff}
-      />
-    </div>
   )
 }
 

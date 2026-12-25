@@ -91,7 +91,9 @@ test('parses clear, local control, open app, open URL and click label', () => {
   assert.deepEqual(parseInstantCommand('limpa a tela'), { kind: 'clear' })
   assert.deepEqual(parseInstantCommand('clear'), { kind: 'clear' })
   assert.deepEqual(parseInstantCommand('pausa, por favor'), { kind: 'control', action: 'pause' })
-  assert.deepEqual(parseInstantCommand('para!'), { kind: 'control', action: 'stop' })
+  assert.deepEqual(parseInstantCommand('para!'), { kind: 'control', action: 'pause' })
+  assert.deepEqual(parseInstantCommand('continua'), { kind: 'control', action: 'resume' })
+  assert.deepEqual(parseInstantCommand('encerrar'), { kind: 'control', action: 'stop' })
   assert.deepEqual(parseInstantCommand('cancel'), { kind: 'control', action: 'cancel' })
 
   assert.deepEqual(parseInstantCommand('abre o Safari'), { kind: 'open_app', app: 'Safari' })

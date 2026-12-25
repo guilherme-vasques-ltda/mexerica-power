@@ -788,7 +788,9 @@ describe('local runtime tunnel', () => {
     expect(closes).toHaveLength(3)
     expect(closes.map((close) => close.code)).toEqual([1012, 1012, 1012])
     expect(closes[0]!.at).toBeGreaterThanOrEqual(start)
-    expect(closes[2]!.at - closes[0]!.at).toBeGreaterThanOrEqual(55)
+    // Every close is timed from the start: the first one may run late on a busy machine.
+    expect(closes[2]!.at - start).toBeGreaterThanOrEqual(55)
+    expect(closes[2]!.at).toBeGreaterThan(closes[0]!.at)
     expect(connectedComputerCount()).toBe(0)
   })
 

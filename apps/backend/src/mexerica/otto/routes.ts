@@ -4,6 +4,8 @@ import { z } from 'zod'
 import { AppError } from '@/lib/errors'
 import { zv } from '@/lib/validate'
 
+import { newBotsChoice } from '../account-bots'
+import { botAccessChoice } from '../connection-bot-access'
 import { personSessionOnly } from '../google-calendar/routes'
 import { currentEntry } from '../official-mcp/membership'
 
@@ -17,6 +19,7 @@ import {
   refreshAccount,
   renameAccount,
   setAccountBot,
+  setNewBots,
 } from './connections'
 import { scheduled } from './posts'
 
@@ -30,6 +33,7 @@ const connectBody = z
   .object({
     key: z.string().min(1).max(600),
     name: z.string().trim().max(64).nullable().optional(),
+    bots: botAccessChoice.optional(),
   })
   .strict()
 const renameBody = z.object({ name: z.string().trim().min(1).max(64) }).strict()
@@ -61,6 +65,8 @@ export function createOttoRoutes(deps: OttoDeps = {}) {
 
     return c.json({
       version: 1 as const,
+      /** A new account asks which Bots use it. */
+      botAccess: true as const,
       available,
       maxAccounts: MAX_ACCOUNTS,
       accounts: available ? await listAccounts(me) : [],
@@ -108,6 +114,9 @@ export function createOttoRoutes(deps: OttoDeps = {}) {
         false,
       ),
     ),
+  )
+  team.put('/accounts/:id/new-bots', zv('json', newBotsChoice), async (c) =>
+    c.json(await setNewBots(await owner(c), c.req.param('id'), c.req.valid('json').allowed)),
   )
   team.delete('/accounts/:id', async (c) =>
     c.json(await disconnectAccount(await owner(c), c.req.param('id'))),

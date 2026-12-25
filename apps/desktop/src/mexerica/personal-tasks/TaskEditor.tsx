@@ -1,5 +1,5 @@
 import { Repeat } from 'lucide-react'
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
 import { t } from '../../i18n'
 
@@ -13,6 +13,7 @@ import { ReservedTime } from './ReservedTime'
 import { TaskAside, TaskFooter } from './TaskActions'
 import { DeadlineProperty, OrganizeProperties, Property } from './TaskProperties'
 
+import type { Leaving } from './ChoiceGroup'
 import type { Every } from './RepeatFields'
 import type {
   Area,
@@ -28,6 +29,14 @@ import type {
   TaskType,
 } from './contract'
 import type { ReactNode } from 'react'
+
+/** Everything typed or chosen, unreadable dates included, to compare with what was there before. */
+const contents = (fields: HTMLFieldSetElement | null) =>
+  JSON.stringify(
+    Array.from(fields?.querySelectorAll<HTMLInputElement>('input, textarea') ?? [], (input) =>
+      input.type === 'radio' ? input.checked : input.value,
+    ),
+  )
 
 export function TaskEditor({
   item,
@@ -45,6 +54,9 @@ export function TaskEditor({
   reserve,
   close,
   remove,
+  dirty,
+  setDirty,
+  leaving,
 }: {
   item?: Item
   initialList: string
@@ -62,6 +74,10 @@ export function TaskEditor({
   reserve: (command: BlockCommand) => Promise<boolean>
   close: () => void
   remove: (item: Item) => void
+  /** Kept by the page: every way out of the editor asks first while it is true. */
+  dirty: boolean
+  setDirty: (dirty: boolean) => void
+  leaving?: Leaving
 }) {
   const due = item?.due
   const fixed = due && 'time' in due ? due : null
@@ -73,18 +89,22 @@ export function TaskEditor({
   const [until, setUntil] = useState(item?.repeat?.until ?? '')
   const [priority, setPriority] = useState<Priority>(item?.priority ?? 'none')
   const [listId, setListId] = useState(item?.listId ?? initialList)
-  const [dirty, setDirty] = useState(false)
-  const [discarding, setDiscarding] = useState(false)
+  const fieldset = useRef<HTMLFieldSetElement>(null)
+  const before = useRef('')
+  const lastField = useRef<HTMLElement>(null)
   const timeZone = fixed?.zone ?? zone
   const today = dayIn(new Date(), zone)
   const choices = chooseOffset ? (offsets ?? []) : []
   const details = features.has('details')
   const repeats = features.has('repeat') && !item?.seriesId
   const archives = features.has('archive') && Boolean(item)
-  const guardedClose = () => {
-    if (dirty && !busy) setDiscarding(true)
-    else close()
-  }
+  const compare = () => setDirty(contents(fieldset.current) !== before.current)
+
+  // A value changed and put back is not a change.
+  useEffect(() => {
+    if (dirty) compare()
+    else before.current = contents(fieldset.current)
+  })
   const toggle = (kind: 'item.complete' | 'item.reopen' | 'item.archive' | 'item.unarchive') =>
     item && submit({ kind, id: item.id, baseRev: item.rev })
   const changeDate = (value: string) => {
@@ -103,7 +123,7 @@ export function TaskEditor({
       side
       title={item ? t('Task details') : t('New task|personalTasks')}
       busy={busy}
-      close={guardedClose}
+      close={close}
       submit={(event) => {
         event.preventDefault()
         if (blocked) return
@@ -142,7 +162,6 @@ export function TaskEditor({
         }
         if (!fields.title || (choices.length > 0 && !offset)) return
         setChooseOffset(true)
-        setDirty(false)
         submit(
           item
             ? { kind: 'item.edit', id: item.id, baseRev: item.rev, fields }
@@ -151,8 +170,25 @@ export function TaskEditor({
       }}
       actions={<TaskFooter item={item} blocked={blocked} dirty={dirty} toggle={toggle} />}
     >
-      {discarding && <DiscardNotice discard={close} keep={() => setDiscarding(false)} />}
-      <fieldset disabled={blocked} onChange={() => setDirty(true)}>
+      {leaving && (
+        <DiscardNotice
+          {...leaving}
+          keep={() => {
+            leaving.keep()
+            lastField.current?.focus()
+          }}
+        />
+      )}
+      <fieldset
+        ref={fieldset}
+        disabled={blocked}
+        onChange={compare}
+        onBlur={(event) => {
+          // A menu blurs through here too, from outside the panel.
+          if (event.currentTarget.contains(event.target)) lastField.current = event.target
+          compare()
+        }}
+      >
         <input
           name="title"
           required

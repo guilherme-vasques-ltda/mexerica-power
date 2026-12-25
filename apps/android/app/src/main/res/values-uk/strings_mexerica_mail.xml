@@ -86,7 +86,7 @@
     <string name="mexerica_mail_forwarded">Переслане повідомлення</string>
     <string name="mexerica_mail_from">Від</string>
     <string name="mexerica_mail_from_people">Від: %1$s</string>
-    <string name="mexerica_mail_gmail_first">Спочатку підключіть обліковий запис Gmail у Connectors.</string>
+    <string name="mexerica_mail_gmail_first">Спочатку підключіть обліковий запис Gmail у Конекторах.</string>
     <string name="mexerica_mail_gmail_note">Mexerica використовує підключення Gmail, яке ви створили в конекторах. Пароль не потрібен.</string>
     <string name="mexerica_mail_has_attachments">Є вкладення</string>
     <string name="mexerica_mail_hidden_copy">Можливо, ви отримали цей лист як приховану копію. Якщо ви надішлете відповідь, про це дізнаються всі в полях «Кому» та «Копія».</string>

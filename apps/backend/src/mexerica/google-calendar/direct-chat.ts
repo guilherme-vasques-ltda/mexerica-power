@@ -7,6 +7,7 @@ import { isLiveBotOf } from '@/lib/agent/db/read-state'
 import { getTeamMembership } from '@/lib/identity'
 
 import { authorizedTurn } from '../device-apps/live-turn'
+import { isProjectBot, projectBotAbove } from '../projects/bot-marker'
 
 import type { PreviewToolContext } from '@/lib/claude-code-preview/preview-tool-context'
 
@@ -30,7 +31,12 @@ export type DirectChatConversation = {
   externalBotDirectLink?: string
   participantIds?: string[]
   agentSessionIds?: string[]
+  projectBotOf?: string
+  projectBotId?: string
 }
+
+/** The Bot of this chat, and whether it is a project's own now or was one before. */
+export type DirectChatBot = { botId: string; project?: 'own' | 'former' }
 
 export const directChatDefaults = (): DirectChatDeps => ({
   conversation: (ctx) =>
@@ -50,6 +56,8 @@ export const directChatDefaults = (): DirectChatDeps => ({
           externalBotDirectLink: 1,
           participantIds: 1,
           agentSessionIds: 1,
+          projectBotOf: 1,
+          projectBotId: 1,
         },
       },
     ) as Promise<DirectChatConversation | null>,
@@ -64,7 +72,7 @@ const NOT_DIRECT =
 export async function directChat(
   ctx: PreviewToolContext,
   deps: DirectChatDeps,
-): Promise<{ botId: string } | { problem: string }> {
+): Promise<DirectChatBot | { problem: string }> {
   if (ctx.turnOrigin !== 'user' || !ctx.turnKey || ctx.bergaRole) return { problem: NOT_DIRECT }
   if ((ctx.conversationOwnerUserId ?? ctx.userId) !== ctx.userId) return { problem: NOT_DIRECT }
   const chat = await deps.conversation(ctx)
@@ -83,5 +91,7 @@ export async function directChat(
   }
   if (!(await deps.member(ctx)) || !(await deps.humanTurn(ctx))) return { problem: NOT_DIRECT }
 
-  return { botId: chat.sessionId }
+  if (isProjectBot(chat)) return { botId: chat.sessionId, project: 'own' }
+
+  return { botId: chat.sessionId, ...(projectBotAbove(chat) ? { project: 'former' as const } : {}) }
 }

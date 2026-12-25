@@ -39,6 +39,7 @@ export type LiveDirectResult =
   | 'person_busy'
   | 'target_changed'
   | 'not_found'
+  | 'app_unsure'
   | 'invalid_request'
   | 'live_paused'
   | 'unconfirmed'
@@ -199,9 +200,12 @@ export function createLiveDirect(deps: Deps) {
       ? deps.apps.resolveBundle(wanted)
       : await deps.apps.resolve(wanted)
 
-    if (!resolved || resolved === 'ambiguous') return 'not_found'
+    if (resolved === 'ambiguous') return 'app_unsure'
+    if (!resolved) return 'not_found'
     if (resolved.sensitive || resolved.ownApp) return 'protected_app'
-    if (confirmReason({ appName: resolved.name, bundleId: resolved.bundleId })) return 'locked'
+    const { bundleId, name: file, shown = file } = resolved
+
+    if ([file, shown].some((appName) => confirmReason({ appName, bundleId }))) return 'locked'
     if (mustRun && !(await deps.apps.running(resolved))) return 'not_found'
     if (!ready(grant, signal) || deps.checkOpen(grant).kind !== 'allowed') return 'live_paused'
     try {

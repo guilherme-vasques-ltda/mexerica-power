@@ -29,7 +29,7 @@ export async function request(teamId: string, op: AnyProjectOperation): Promise<
   return response.value
 }
 
-function project(value: unknown): ServerProject {
+export function project(value: unknown): ServerProject {
   const parsed = parseProject(value)
 
   if (!parsed) throw new ProjectError('Unexpected project answer', 0)
@@ -56,6 +56,10 @@ export type ProjectCapabilities = {
   categories: boolean
   /** A project may point to a folder of the team's Drive (MEP-1608). */
   driveFolder: boolean
+  /** Each project opens on its own Bot (MEP-1974). */
+  bot: boolean
+  /** A project keeps rules, in force or as drafts (MEP-1974). */
+  rules: boolean
   /** Project deliverables (MEP-1296); the three below need this one too. */
   deliverables: boolean
   /** A cited deliverable is read with the citer's access (MEP-1308). */
@@ -69,22 +73,10 @@ export type ProjectCapabilities = {
 
 export async function projectCapabilities(teamId: string): Promise<ProjectCapabilities> {
   try {
-    const value = (await request(teamId, { kind: 'capabilities' })) as {
-      projects?: unknown
-      projectNotes?: unknown
-      sealedProjectNotes?: unknown
-      projectsArea?: unknown
-      projectManagement?: unknown
-      projectFolders?: unknown
-      reposForBots?: unknown
-      projectCategories?: unknown
-      projectDriveFolder?: unknown
-      deliverables?: unknown
-      deliverableMentions?: unknown
-      deliverableComments?: unknown
-      deliverableHistory?: unknown
-      projectWorkflows?: unknown
-    } | null
+    const value = (await request(teamId, { kind: 'capabilities' })) as Record<
+      string,
+      unknown
+    > | null
 
     const deliverables = value?.deliverables === 1
 
@@ -98,6 +90,8 @@ export async function projectCapabilities(teamId: string): Promise<ProjectCapabi
       reposForBots: value?.reposForBots === 1,
       categories: value?.projectCategories === 1,
       driveFolder: value?.projectDriveFolder === 1,
+      bot: value?.projectBot === 1,
+      rules: value?.projectRules === 1,
       deliverables,
       deliverableMentions: deliverables && value.deliverableMentions === 1,
       deliverableComments: deliverables && value.deliverableComments === 1,
@@ -116,6 +110,8 @@ export async function projectCapabilities(teamId: string): Promise<ProjectCapabi
         reposForBots: false,
         categories: false,
         driveFolder: false,
+        bot: false,
+        rules: false,
         deliverables: false,
         deliverableMentions: false,
         deliverableComments: false,

@@ -86,7 +86,7 @@
     <string name="mexerica_mail_forwarded">Messaggio inoltrato</string>
     <string name="mexerica_mail_from">Da</string>
     <string name="mexerica_mail_from_people">Da: %1$s</string>
-    <string name="mexerica_mail_gmail_first">Connetti prima un account Gmail in Connectors.</string>
+    <string name="mexerica_mail_gmail_first">Connetti prima un account Gmail in Connettori.</string>
     <string name="mexerica_mail_gmail_note">Mexerica usa la connessione Gmail che hai creato nei connettori. Non serve una password.</string>
     <string name="mexerica_mail_has_attachments">Ha allegati</string>
     <string name="mexerica_mail_hidden_copy">Potresti aver ricevuto questa email in copia nascosta (Ccn). Se la invii, tutti in A e Cc lo sapranno.</string>

@@ -21,6 +21,7 @@ import { zv } from '@/lib/validate'
 import { createFallbackSettingsRoutes } from '@/mexerica/ai-fallback/routes'
 import { createAutoCompactionRoutes } from '@/mexerica/auto-compaction/routes'
 import { createResponseStyleRoutes } from '@/mexerica/response-style/routes'
+import { createTeamNoticeRoutes } from '@/mexerica/team-notice/routes'
 import { UPSTREAM_TELEGRAM_ENABLED } from '@/mexerica/upstream-telegram'
 import { createBergaRoutes } from '@/mexerica/berga/routes'
 import { composioActionRoutes } from '@/mexerica/composio-action-routes'
@@ -30,6 +31,7 @@ import { googleCalendarRoutes } from '@/mexerica/google-calendar/routes'
 import { ottoRoutes } from '@/mexerica/otto/routes'
 import { boxAccountRoutes } from '@/mexerica/box-accounts/routes'
 import { calendlyRoutes } from '@/mexerica/calendly/routes'
+import { todoistRoutes } from '@/mexerica/todoist/routes'
 import { linearRoutes } from '@/mexerica/linear/routes'
 import {
   mcpConnectionNameRoutes,
@@ -285,6 +287,7 @@ teamScoped.route(
   '/response-style',
   createResponseStyleRoutes(requireTeamRole('ADMINISTRATOR', 'EDITOR')),
 )
+teamScoped.route('/notice', createTeamNoticeRoutes(requireTeamRole('ADMINISTRATOR')))
 teamScoped.route('/voice-transcriptions', voiceTranscriptionsRoutes)
 
 teamScoped.route('/clusters', teamClusters)
@@ -355,6 +358,7 @@ teamScoped.route('/official-mcp', officialMcpRoutes.team)
 teamScoped.route('/google-calendar', googleCalendarRoutes.team)
 teamScoped.route('/otto', ottoRoutes)
 teamScoped.route('/calendly', calendlyRoutes.team)
+teamScoped.route('/todoist', todoistRoutes.team)
 teamScoped.route('/linear', linearRoutes.team)
 teamScoped.route('/composio-catalog-actions', composioActionRoutes)
 teamScoped.route('/connector-oauth', connectorOAuthRoutes)
