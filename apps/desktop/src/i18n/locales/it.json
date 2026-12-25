@@ -10169,6 +10169,7 @@
   "Task summary": "Riepilogo del lavoro",
   "Task unarchived": "Archiviazione del lavoro annullata",
   "Task unavailable": "Lavoro non disponibile",
+  "Task updated: {title}": "Compito aggiornato: {title}",
   "Task usage is unavailable on this computer.": "Su questo computer non è possibile vedere le risorse usate dai lavori.",
   "Tasks": "Lavori",
   "Tasks & projects.": "Compiti e progetti.",

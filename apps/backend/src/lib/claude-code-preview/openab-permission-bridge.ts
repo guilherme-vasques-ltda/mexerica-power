@@ -83,6 +83,35 @@ const defaultDeps: PermissionBridgeDeps = {
   delegated: inDelegatedTask,
 }
 
+/** Whether the person asked to decide this call, or one open beside it that the id may stand for. */
+async function anyAsksFirst(
+  args: Pick<
+    Parameters<typeof handleOpenAbPermissionRequest>[0],
+    'conversationId' | 'conversationOwnerUserId' | 'userId' | 'otherCalls'
+  >,
+  call: { name: string | null; input: unknown },
+  asks: PermissionBridgeDeps['renameAsks'],
+) {
+  if (!asks) return false
+  const others = (args.otherCalls ?? []).map((each) => ({
+    name: each.mcpToolName ?? null,
+    input: each.input,
+  }))
+
+  for (const { name, input } of [call, ...others])
+    if (
+      await asks(
+        args.conversationId,
+        args.conversationOwnerUserId ?? args.userId,
+        name,
+        input,
+      ).catch(() => true)
+    )
+      return true
+
+  return false
+}
+
 const cancelled = (): OpenAbPermissionOutcome => ({ outcome: { outcome: 'cancelled' } })
 
 export async function handleOpenAbPermissionRequest(
@@ -93,6 +122,8 @@ export async function handleOpenAbPermissionRequest(
     request: OpenAbPermissionRequest
     /** What the call itself already said: codex-acp asks about an MCP call by its id alone. */
     knownTool?: KnownTool
+    /** Mexerica: calls the request may really be about, when codex-acp asks with another one open. */
+    otherCalls?: KnownTool[]
     reads?: ReadPermissions
     /** Mexerica (MEP-1790): the automation this turn runs, and what its owner lets it do alone. */
     automation?: RunPermissions
@@ -172,14 +203,7 @@ export async function handleOpenAbPermissionRequest(
   const mustAsk =
     guarded ||
     isAlwaysAskTool(revealedTool) ||
-    (await deps
-      .renameAsks?.(
-        args.conversationId,
-        args.conversationOwnerUserId ?? args.userId,
-        revealedTool,
-        call.input,
-      )
-      .catch(() => true)) ||
+    (await anyAsksFirst(args, call, deps.renameAsks)) ||
     (await requiresOwnerApprovalInMeeting(args.conversationId, revealedTool))
   const effectiveBypass = bypass && !mustAsk
   const shownInput = shownCuaInput(revealedTool, guard.input)
