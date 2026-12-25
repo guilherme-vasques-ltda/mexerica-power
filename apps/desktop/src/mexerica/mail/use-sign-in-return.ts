@@ -9,14 +9,26 @@ import { describeMailError } from './errors'
 import { mailKeys } from './queries'
 import { askAgain } from './refusals'
 
-import type { MailAccount } from '../../../shared/mexerica/mail-contract'
+import type { MailAccount, SignInReturn } from '../../../shared/mexerica/mail-contract'
 import type { MailScope } from './client'
+
+const forms = new Set<(result: SignInReturn) => void>()
+
+/** For a form waiting on the browser. The app hands each return to a single listener, the page's. */
+export function onSignInReturn(hear: (result: SignInReturn) => void) {
+  forms.add(hear)
+
+  return () => {
+    forms.delete(hear)
+  }
+}
 
 /** The browser came back: the main process already finished the sign-in. */
 export function useSignInReturn(scope: MailScope, onConnected: () => void) {
   useEffect(
     () =>
       window.api.onMailSignIn((result) => {
+        for (const hear of forms) hear(result)
         const { userId = scope.userId, teamId = scope.teamId } = result
         const known =
           'account' in result &&
