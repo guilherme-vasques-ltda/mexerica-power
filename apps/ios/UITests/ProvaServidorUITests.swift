@@ -32,6 +32,8 @@ final class ProvaServidorUITests: XCTestCase {
         type("senha-de-ensaio-123", into: field)
         app.buttons["login.submit"].firstMatch.tap()
         let bots = app.buttons["home.dock.bots"]
+        skipPassword()
+        acceptTerms()
         if !bots.waitForExistence(timeout: 40) {
             shot("02-depois-de-entrar")
             for label in ["Concordar e continuar", "Continuar", "Pular", "Agora não"] where !bots.exists {
@@ -90,6 +92,28 @@ final class ProvaServidorUITests: XCTestCase {
         for label in ["Fechar", "Fechar conta", "OK", "Cancelar", "Concluído"] where app.buttons[label].firstMatch.exists && app.buttons[label].firstMatch.isHittable { app.buttons[label].firstMatch.tap(); break }
         if !app.buttons["home.dock.areas"].isHittable, app.navigationBars.buttons.firstMatch.exists { app.navigationBars.buttons.element(boundBy: 0).tap() }
         if !app.buttons["home.dock.areas"].waitForExistence(timeout: 5) { app.swipeDown(velocity: .fast) }
+    }
+
+    private func skipPassword() {
+        let system = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+        for _ in 0..<4 {
+            for root in [system, app!] {
+                for label in ["Not Now", "Agora Não", "Agora não"] where root.buttons[label].firstMatch.waitForExistence(timeout: 2) { root.buttons[label].firstMatch.tap(); return }
+            }
+        }
+    }
+
+    /// The person reads and accepts the two documents, as on a first sign-in.
+    private func acceptTerms() {
+        let go = app.buttons["Aceitar e continuar"].firstMatch
+        guard go.waitForExistence(timeout: 15) else { return }
+        for title in ["Termos de Uso", "Política de Privacidade"] where !go.isEnabled {
+            let text = app.staticTexts[title].firstMatch, y = text.exists ? text.frame.midY + 8 : 0
+            if y > 0 { app.windows.firstMatch.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: 50, dy: y)).tap() }
+        }
+        shot("02-termos")
+        XCTAssertTrue(go.isEnabled, "The terms cannot be accepted")
+        go.tap()
     }
 
     private func allowNothing() {

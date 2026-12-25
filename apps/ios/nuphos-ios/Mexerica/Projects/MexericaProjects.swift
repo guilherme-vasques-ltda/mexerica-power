@@ -126,6 +126,24 @@ struct MexericaProjectDraft: Encodable, Equatable, Sendable {
         return mine != theirs
     }
 
+    /// This draft, typed over `start`, on top of `latest`, the project as another change left it: what the person did not
+    /// change is `latest`'s. Nil when both changed the same thing, unless `mine` says whose stays.
+    func over(_ latest: MexericaProjectDraft, from start: MexericaProjectDraft, mine: Bool = false) -> MexericaProjectDraft? {
+        let (start, latest) = (start.cleaned, latest.cleaned)
+        var result = cleaned
+        var clash = false
+        func settle(_ same: (MexericaProjectDraft, MexericaProjectDraft) -> Bool, _ takeLatest: (inout MexericaProjectDraft) -> Void) {
+            if same(result, start) { takeLatest(&result) } else if !same(latest, start), !same(latest, result) { clash = true }
+        }
+        settle({ $0.name == $1.name }) { $0.name = latest.name }
+        settle({ $0.repos == $1.repos }) { $0.repos = latest.repos }
+        settle({ $0.instructions == $1.instructions }) { $0.instructions = latest.instructions }
+        settle({ $0.visibility == $1.visibility && Set($0.memberIds) == Set($1.memberIds) }) {
+            ($0.visibility, $0.memberIds) = (latest.visibility, latest.memberIds)
+        }
+        return clash && !mine ? nil : result
+    }
+
     /// The first thing the server would refuse, or nil.
     var problem: Problem? {
         let draft = cleaned

@@ -2,7 +2,7 @@
 # Proof branch only: the app of this commit against two real servers of ours, started here with an empty database and made-up data.
 set -uo pipefail
 cd "$(dirname "$0")/.."; ios=$PWD; repo=$(cd ../.. && pwd)
-ANTIGO=fa6cfc46440214041a85cad02e9adb5e8d2a5857; NOVO=905529e302233dc9790d4c5eb6c521c208438e92
+ANTIGO=fa6cfc46440214041a85cad02e9adb5e8d2a5857; NOVO=0485de1cb6cfb6db4ae3b27dd6945b390c93520d
 out=$(mktemp -d); w=$(mktemp -d); derived=$(mktemp -d)
 say() { echo "$(date +%T) $*"; }
 limit() { local s=$1; shift; perl -e 'alarm shift; exec @ARGV or die' "$s" "$@"; }
@@ -58,9 +58,13 @@ runtime=$(xcrun simctl list runtimes | grep -F "iOS $sdk" | grep -oE 'com.apple.
 id=$(xcrun simctl create prova com.apple.CoreSimulator.SimDeviceType.iPhone-17-Pro "$runtime")
 defaults write com.apple.iphonesimulator ConnectHardwareKeyboard -bool false
 limit 60 xcrun simctl boot "$id"; limit 600 xcrun simctl bootstatus "$id" -b > /dev/null; say "boot $?"
-TEST_RUNNER_NUPHOS_SHOTS="$out" limit 1500 xcodebuild test-without-building -project nuphos-ios.xcodeproj -scheme nuphos-ios \
-  -destination "id=$id" -derivedDataPath "$derived" -parallel-testing-enabled NO -only-testing:nuphos-iosUITests/ProvaServidorUITests > "$out/testes.log" 2>&1
-status=$?; say "testes $status"
+status=0
+for t in testOldServer testNewServer; do
+  xcrun simctl uninstall "$id" computer.mexerica.appios 2>/dev/null; xcrun simctl keychain "$id" reset
+  TEST_RUNNER_NUPHOS_SHOTS="$out" limit 1200 xcodebuild test-without-building -project nuphos-ios.xcodeproj -scheme nuphos-ios \
+    -destination "id=$id" -derivedDataPath "$derived" -parallel-testing-enabled NO -only-testing:nuphos-iosUITests/ProvaServidorUITests/$t >> "$out/testes.log" 2>&1
+  s=$?; say "$t $s"; [ $s = 0 ] || status=$s
+done
 grep -E "Test Case .*(passed|failed)|PROVA |error:" "$out/testes.log" | cut -c1-260
 for n in antigo novo; do echo "== $n: pedidos do app por resposta"; awk '{print $3}' "$out/pedidos-$n.txt" | sort | uniq -c; grep -vE '^[A-Z]+ [^ ]+ [23]' "$out/pedidos-$n.txt" | cut -c1-260 | sort | uniq -c | sort -rn | head -60; done
 exit "$status"
