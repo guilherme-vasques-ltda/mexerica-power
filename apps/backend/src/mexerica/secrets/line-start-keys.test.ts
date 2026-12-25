@@ -585,6 +585,98 @@ describe('a key in streamed text', () => {
     }
   })
 
+  describe('a private key block', () => {
+    const line = 'aB1+cD2/eF3g'.repeat(5) + 'hI4j'
+    const block = (type: string, head = '') =>
+      [
+        `-----BEGIN ${type}PRIVATE KEY-----`,
+        ...(head ? [head, ''] : []),
+        line,
+        line,
+        'kL5mN6==',
+        `-----END ${type}PRIVATE KEY-----`,
+      ].join('\n')
+    const encrypted = `Proc-Type: 4,ENCRYPTED\nDEK-Info: AES-128-CBC,${'0A1B'.repeat(8)}`
+    const tool = {
+      kind: 'agent',
+      update: { kind: 'tool', toolCallId: 'call-1', title: 'Bash', status: 'completed' },
+    } as OpenAbSessionUpdate
+
+    for (const [kind, key] of Object.entries({
+      plain: block(''),
+      rsa: block('RSA '),
+      openssh: block('OPENSSH '),
+      encrypted: block('RSA ', encrypted),
+      'on one line': block('').replaceAll('\n', ' '),
+      'with escaped breaks': block('').replaceAll('\n', '\\n'),
+      quoted: block('EC ').replaceAll('\n', '\n> '),
+    }))
+      test(`${kind} is masked in streamed text wherever it is cut`, () => {
+        for (const before of ['', 'saída:\n', '```\n', '--']) {
+          const whole = `${before}${key}\nfim`
+          const pieces = [1, 3, 7, 40].map(
+            (size) => whole.match(new RegExp(`[^]{1,${size}}`, 'g')) ?? [],
+          )
+
+          for (let cut = 0; cut <= whole.length; cut++)
+            pieces.push([whole.slice(0, cut), whole.slice(cut)])
+          for (const chunks of pieces) {
+            const { text } = stream(chunks)
+
+            expect(text).toMatch(/\[REDACTED:pem-private-key\]\nfim$/)
+            expect(text).not.toContain('PRIVATE')
+            expect(text).not.toContain('aB1+')
+          }
+        }
+      })
+
+    test('split by tools shows none of the key', () => {
+      const seen: string[] = []
+      const live = redactStreamedUpdates((update) => {
+        if (update.kind === 'text') seen.push(update.text)
+      })
+
+      for (const text of `usa ${block('RSA ')} fim`.match(/[^]{1,9}/g) ?? []) {
+        live.deliver({ kind: 'text', text })
+        live.deliver(tool)
+      }
+      live.flush()
+
+      expect(seen.join('')).toMatch(/^usa -{0,5}\[REDACTED:pem-private-key\] fim$/)
+    })
+
+    test('a sentence about one, a certificate and a rule line are not held', () => {
+      for (const text of [
+        'O arquivo começa com -----BEGIN PRIVATE KEY----- e você deve guardar esse texto em lugar seguro.',
+        `-----BEGIN CERTIFICATE-----\n${line}\n`,
+        'a\n-----\nBom dia',
+      ]) {
+        const seen: string[] = []
+        const live = redactStreamedUpdates((update) => {
+          if (update.kind === 'text') seen.push(update.text)
+        })
+
+        for (const letter of text) live.deliver({ kind: 'text', text: letter })
+        expect(seen.join('').length).toBeGreaterThan(text.length - 10)
+        live.flush()
+        expect(seen.join('')).toBe(text)
+      }
+    })
+
+    test('one that never closes is not held forever nor slow', () => {
+      const text = `-----BEGIN PRIVATE KEY-----\n${`${line}\n`.repeat(200)}`
+      const seen: string[] = []
+      const live = redactStreamedUpdates((update) => {
+        if (update.kind === 'text') seen.push(update.text)
+      })
+      const started = performance.now()
+
+      for (const letter of text) live.deliver({ kind: 'text', text: letter })
+      expect(seen.join('')).toStartWith('-----BEGIN')
+      expect(performance.now() - started).toBeLessThan(10_000)
+    }, 20_000)
+  })
+
   test('a run longer than any key is not held forever', () => {
     const live: string[] = []
     const { deliver } = redactStreamedUpdates((update) => {
