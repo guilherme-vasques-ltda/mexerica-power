@@ -184,7 +184,7 @@ export const errorHandler: ErrorHandler = (err, c) => {
 // The signed-in account's saved language wins (requireAuth sets `user`), then
 // the locale the client sent on this request. Unauthenticated errors (login)
 // only have the request side, which is why clients send Accept-Language.
-function requestLanguage(c: Context): ReturnType<typeof resolveLanguage> {
+export function requestLanguage(c: Context): ReturnType<typeof resolveLanguage> {
   const user: unknown = c.get('user')
   const rawLanguage =
     typeof user === 'object' && user !== null && 'language' in user
