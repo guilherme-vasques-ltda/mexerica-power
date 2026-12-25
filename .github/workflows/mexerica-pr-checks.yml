@@ -38,16 +38,21 @@ jobs:
       # come from it. The pull request is checked out beside it, in pr/, as data
       # to judge. Neither tree is inside the other, so no config, ignore file or
       # plugin lookup in one can reach the other.
+      # This job reads commits and paths, never a file's contents, so the whole
+      # history comes without them (blob:none), which takes seconds, not a minute.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.event.pull_request.base.sha }}
           path: base
+          sparse-checkout: scripts
           persist-credentials: false
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.event.pull_request.head.sha }}
           path: pr
           fetch-depth: 0
+          filter: blob:none
+          sparse-checkout: .github
           persist-credentials: false
       # The check scripts come from the base only. A base without them fails
       # the job; the pull request's copy never runs.
@@ -80,16 +85,21 @@ jobs:
       # come from it. The pull request is checked out beside it, in pr/, as data
       # to judge. Neither tree is inside the other, so no config, ignore file or
       # plugin lookup in one can reach the other.
+      # This job reads commits and paths, never a file's contents, so the whole
+      # history comes without them (blob:none), which takes seconds, not a minute.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.event.pull_request.base.sha }}
           path: base
+          sparse-checkout: scripts
           persist-credentials: false
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.event.pull_request.head.sha }}
           path: pr
           fetch-depth: 0
+          filter: blob:none
+          sparse-checkout: .github
           persist-credentials: false
       # scripts/check-dco.sh is already on the base, so there is no fallback.
       - name: Check DCO sign-offs
@@ -110,6 +120,8 @@ jobs:
       # come from it. The pull request is checked out beside it, in pr/, as data
       # to judge. Neither tree is inside the other, so no config, ignore file or
       # plugin lookup in one can reach the other.
+      # The history comes without old file contents (blob:none). Git fetches, one by
+      # one, only the base copy of a changed file that is not formatted.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.event.pull_request.base.sha }}
@@ -120,6 +132,7 @@ jobs:
           ref: ${{ github.event.pull_request.head.sha }}
           path: pr
           fetch-depth: 0
+          filter: blob:none
           persist-credentials: false
       - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
         with:
@@ -324,6 +337,7 @@ jobs:
         with:
           ref: ${{ github.event.pull_request.base.sha }}
           path: base
+          sparse-checkout: scripts
           persist-credentials: false
       # The check scripts come from the base only. A base without them fails
       # the job; the pull request's copy never runs.
