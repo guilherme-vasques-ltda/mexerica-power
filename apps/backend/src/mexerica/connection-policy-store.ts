@@ -289,13 +289,13 @@ export async function inheritConnectionPolicies(
 
     if (!choices.length) return
     if (!session) await ensureIndexes()
-    const updatedAt = new Date()
-
-    await collection().insertMany(
+    // A conversation's id is its client's, so a first message sent again copies over itself.
+    await collection().bulkWrite(
       choices.map(({ connection, mode, effects }) => {
         const pair = { teamId, botId, connection }
+        const row = { ...pair, mode, effects, revision: 1, updatedBy: actor, updatedAt: new Date() }
 
-        return { ...pair, mode, effects, revision: 1, updatedBy: actor, updatedAt }
+        return { replaceOne: { filter: pair, replacement: row, upsert: true } }
       }),
       { session },
     )
