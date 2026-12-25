@@ -189,25 +189,26 @@ export function afterGoodbye(
   clock.after(GOODBYE_POLL_MS, poll)
 }
 
-/** Runs again this long after each run is over, on the call's clock; the returned stop ends it. */
+/** Runs after `first`, then again this long after each run is over, on the call's clock; the returned stop ends it. */
 export function repeating(
   clock: { after: (ms: number, run: () => void) => () => void },
   ms: number,
   run: () => Promise<void>,
+  first = ms,
 ) {
   let over = false
   let cancel = () => {}
-  const wait = () => {
-    cancel = clock.after(ms, () => {
+  const wait = (next: number) => {
+    cancel = clock.after(next, () => {
       void run()
         .catch(() => undefined)
         .finally(() => {
-          if (!over) wait()
+          if (!over) wait(ms)
         })
     })
   }
 
-  wait()
+  wait(first)
 
   return () => {
     over = true

@@ -25,7 +25,7 @@ import {
   userProtectedApps,
 } from '../screen-guard/access.ts'
 import { isProtectedSurface } from '../screen-guard/protected.ts'
-import { readSurface } from '../skyberga/driver.ts'
+import { readSurface } from '../skyberga/surface-look.ts'
 
 import { freezeScreen } from './capture.ts'
 import { createPanel, openSelection } from './windows.ts'
