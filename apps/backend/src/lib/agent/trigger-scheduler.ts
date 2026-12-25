@@ -27,7 +27,11 @@ import { TRIGGER_PAUSED } from './trigger-executor-authorization'
 import { whoseJob } from './trigger-job-owner'
 import { startMissedRunDetector, stopMissedRunDetector } from './trigger-missed-runs'
 import { scheduledFireOf } from './trigger-run-anomalies'
-import { AGENT_TRIGGER_QUEUE, buildBullMQConnection } from './trigger-scheduler-setup'
+import {
+  AGENT_TRIGGER_QUEUE,
+  buildBullMQConnection,
+  TRIGGER_WORKER_CONCURRENCY,
+} from './trigger-scheduler-setup'
 // Straight to the section module, not the trigger-service barrel: the barrel
 // would also pull create/update/transfer into our graph and widen the cycle
 // below to files we never touch. Runtime-only cycle with trigger-service/read
@@ -153,7 +157,7 @@ export async function initTriggerScheduler(): Promise<boolean> {
           executeTrigger(trigger, undefined, scheduledFireOf(job)),
         )
       }).catch(endJob),
-    { connection, concurrency: 3 },
+    { connection, concurrency: TRIGGER_WORKER_CONCURRENCY },
   )
 
   _worker.on('failed', (job, err) => {

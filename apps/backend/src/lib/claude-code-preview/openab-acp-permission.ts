@@ -24,6 +24,8 @@ export type OpenAbPermissionRequest = {
     realPath?: string
   }
   rootTool?: boolean
+  /** Mexerica: codex-acp asks about an MCP call it named earlier, by the call's id alone. */
+  mcpApproval?: true
   options: OpenAbPermissionOption[]
 }
 
@@ -39,6 +41,18 @@ const realPathOf = (meta: unknown) => {
   const path = (meta as Record<string, unknown> | null | undefined)?.['mexerica/realPath']
 
   return typeof path === 'string' && path ? { realPath: path } : {}
+}
+
+/** codex-acp marks the approval of an MCP call itself; it carries no text the agent wrote. */
+function asksMcpCallById(value: Record<string, unknown>, call: Record<string, unknown>) {
+  const meta = value._meta as Record<string, unknown> | null | undefined
+
+  return (
+    meta?.is_mcp_tool_approval === true &&
+    call.kind === 'execute' &&
+    call.status === 'pending' &&
+    ['title', 'name', 'rawInput', 'content', '_meta'].every((field) => call[field] === undefined)
+  )
 }
 
 function parsePermissionRequest(params: unknown): OpenAbPermissionRequest | null {
@@ -77,6 +91,9 @@ function parsePermissionRequest(params: unknown): OpenAbPermissionRequest | null
   return {
     sessionId: value.sessionId,
     ...(rootTool ? { rootTool } : {}),
+    ...(asksMcpCallById(value, call) && options.length === value.options.length
+      ? { mcpApproval: true as const }
+      : {}),
     toolCall: {
       toolCallId: call.toolCallId as string,
       title: typeof call.title === 'string' ? call.title : 'OpenAB tool request',

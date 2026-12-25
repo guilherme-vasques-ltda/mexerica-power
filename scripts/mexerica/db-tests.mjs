@@ -1,8 +1,8 @@
-// Runs the backend suites that need a real MongoDB or Redis (.github/workflows/mexerica-db-tests.yml):
-// node scripts/mexerica/db-tests.mjs <part> <parts> [base-rev], every suite without a base. One that
-// fails runs once more; only a repeated failure db-tests-known.json does not list makes it exit 1.
+// Runs the backend suites that need a real MongoDB or Redis: db-tests.mjs <part> <parts> [base-rev],
+// every suite without a base; `plan [base-rev]` prints how many machines they are worth instead.
+// One that fails runs once more; only a repeated failure db-tests-known.json does not list exits 1.
 import { execFileSync, spawnSync } from 'node:child_process'
-import { appendFileSync, readdirSync, readFileSync, statSync } from 'node:fs'
+import { appendFileSync, readdirSync, readFileSync } from 'node:fs'
 import { dirname, join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -72,7 +72,33 @@ export function selectSuites(sources, changed) {
   return suites.filter((path) => reached.has(path)).sort()
 }
 
-/** This part's suites: the largest first, each to the part with the least so far. */
+// Seconds on a hosted runner. Every suite costs about a second to start, whatever its size;
+// these few wait on real timers or load a lot, and one part with two of them holds the round.
+const USUAL_SECONDS = 1.3
+const SLOW_SECONDS = {
+  'src/lib/crash-reports.mongo.test.ts': 40,
+  'src/mexerica/turn-pause/chat.mongo.test.ts': 33,
+  'src/lib/agent/trigger-lost-turn.mongo.test.ts': 30,
+  'src/mexerica/team-data/team-data.mongo.test.ts': 26,
+  'src/mexerica/queue-delivery/moved.mongo.test.ts': 19,
+  'src/lib/agent/session-queue.test.ts': 18,
+  'src/mexerica/search/pdf-search.mongo.test.ts': 12,
+}
+
+export const secondsOf = (suite) => SLOW_SECONDS[relative(BACKEND, suite)] ?? USUAL_SECONDS
+
+const PART_SECONDS = 120
+const MOST_PARTS = 6
+
+/** The parts worth a machine each: none without a suite, more as there is more to run. */
+export function planParts(suites) {
+  const seconds = suites.reduce((total, suite) => total + secondsOf(suite), 0)
+  const count = Math.min(MOST_PARTS, Math.ceil(seconds / PART_SECONDS))
+
+  return Array.from({ length: count }, (_, i) => i + 1)
+}
+
+/** This part's suites: the slowest first, each to the part with the least so far. */
 export function partOf(suites, weigh, part, parts) {
   const loads = Array.from({ length: parts }, () => ({ total: 0, suites: [] }))
   const bySize = suites
@@ -170,14 +196,22 @@ function summarize(results, total) {
     appendFileSync(process.env.GITHUB_STEP_SUMMARY, `${lines.join('\n')}\n`)
 }
 
-function main([part, parts, base]) {
+function main(args) {
+  const planning = args[0] === 'plan'
+  const [part, parts, base] = planning ? [null, null, args[1]] : args
   const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..')
   const git = (...args) => execFileSync('git', ['-C', root, ...args], { encoding: 'utf8' })
   const changedSince = (rev) =>
     git('diff', '-z', '--name-only', '--no-renames', `${rev}...HEAD`).split('\0').filter(Boolean)
   const known = JSON.parse(readFileSync(new URL('db-tests-known.json', import.meta.url), 'utf8'))
   const selected = selectSuites(readSources(root), base ? changedSince(base) : null)
-  const mine = partOf(selected, (s) => statSync(join(root, s)).size, Number(part), Number(parts))
+
+  if (planning) {
+    console.log(`parts=${JSON.stringify(planParts(selected))}`)
+
+    return
+  }
+  const mine = partOf(selected, secondsOf, Number(part), Number(parts))
   // One at a time: some suites count what the whole server reads.
   const results = mine.map((suite) => {
     const runs = [runSuite(root, suite, 1)]

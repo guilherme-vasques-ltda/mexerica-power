@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_live_voice_and_pace">Voice and pace</string>
+    <string name="mexerica_live_pace">Speaking pace</string>
+    <string name="mexerica_live_pace_gemini">Gemini does not let the speaking pace change.</string>
+    <string name="mexerica_live_pace_changing">Changing the pace…</string>
+    <string name="mexerica_live_pace_refused">The pace did not change. The call goes on.</string>
+    <string name="mexerica_live_pace_not_kept">The pace changed on this call, but it was not saved for the next ones.</string>
+    <string name="mexerica_live_pace_kept">Also kept for this Bot\'s next calls.</string>
+    <string name="mexerica_live_pace_once">Only for this call.</string>
+    <string name="mexerica_live_voice_next_bot">From the next call with this Bot.</string>
+    <string name="mexerica_live_voice_next_usual">From the next call. This is your usual voice, so it also changes for Bots with no voice of their own.</string>
+    <string name="mexerica_live_voice_not_saved">Could not save the voice</string>
+    <string name="mexerica_live_voices_failed">Could not load the voices</string>
+</resources>
