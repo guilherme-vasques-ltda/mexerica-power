@@ -9,13 +9,11 @@ enum Snooze {
         let preset: Preset
         let until: Date
 
-        @MainActor var label: String { label(in: ClockPreference.shared.deviceTimeZone) }
-
-        @MainActor func label(in timeZone: TimeZone) -> String {
+        @MainActor var label: String {
             switch preset {
             case .hour: return String(localized: "1 hour")
-            case .tomorrow: return String(localized: "Tomorrow, \(ClockPreference.shared.label(until, timeZone: timeZone))")
-            case .nextMonday: return String(localized: "Next Monday, \(ClockPreference.shared.label(until, timeZone: timeZone))")
+            case .tomorrow: return String(localized: "Tomorrow, \(ClockPreference.shared.label(until))")
+            case .nextMonday: return String(localized: "Next Monday, \(ClockPreference.shared.label(until))")
             }
         }
     }
@@ -41,11 +39,11 @@ enum Snooze {
         return trimmed.isEmpty ? nil : trimmed
     }
 
-    @MainActor static func returnTime(_ date: Date, now: Date = .now, calendar: Calendar? = nil) -> String {
+    @MainActor static func returnTime(_ date: Date) -> String {
         let clock = ClockPreference.shared
-        let calendar = calendar ?? clock.deviceCalendar
+        let calendar = clock.deviceCalendar
         return clock.label(
-            date, date: calendar.isDate(date, inSameDayAs: now) ? .none : .weekday,
+            date, date: calendar.isDate(date, inSameDayAs: .now) ? .none : .weekday,
             timeZone: calendar.timeZone
         )
     }

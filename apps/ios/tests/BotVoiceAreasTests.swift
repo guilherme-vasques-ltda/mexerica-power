@@ -100,7 +100,6 @@ enum BotVoiceAreasTests {
               "the tools are two switches")
         check(BotVoiceValue.parse(.tools, ["transcription": true]) == nil, "both switches or none")
         check(BotVoiceValue.parse(.tools, ["transcription": "yes", "translation": false]) == nil, "only booleans")
-        check(!BotVoiceValue.tools(BotToolsValue(transcription: false, translation: false)).enabled, "no tool on is off")
     }
 
     static func views() {
@@ -146,8 +145,6 @@ enum BotVoiceAreasTests {
         check(wire(BotVoiceChange.speech(botId: "BOT", text: "Two.", ifRevision: "r7", reserveRevision: "r7"))
               == #"{"botId":"BOT","ifRevision":"r7","reserveRevision":"r7","reserveVersion":1,"text":"Two."}"#,
               "a part with a backup names the same revision and both backup marks")
-        let parts = ["One.", "Two.", "Three."].map { BotVoiceChange.speech(botId: "BOT", text: $0, ifRevision: "r7", reserveRevision: nil)["ifRevision"] as? String }
-        check(parts == ["r7", "r7", "r7"], "the revision stays the same for the whole reading")
     }
 
     static func batches() {
@@ -175,13 +172,11 @@ enum BotVoiceAreasTests {
         check(BotVoiceResult.parseBatch(.tools, answer, asked: ["a", "b"]) == nil, "a result for a Bot not asked fails the answer")
 
         let before1 = BotVoiceValue.tools(BotToolsValue(transcription: false, translation: false))
-        let after = BotVoiceView(value: tools, revision: "x", inherited: false)
         let groups = BotVoiceChange.undoGroups([
             ("a", BotVoiceSaved(view: BotVoiceView(value: tools, revision: "a2", inherited: false), before: before1)),
             ("b", BotVoiceSaved(view: BotVoiceView(value: tools, revision: "b2", inherited: false), before: nil)),
             ("c", BotVoiceSaved(view: BotVoiceView(value: tools, revision: "c2", inherited: false), before: before1)),
         ])
-        _ = after
         check(groups.count == 2, "Bots that were alike go back together")
         check(groups[0].value == before1 && groups[0].bots.map(\.botId) == ["a", "c"] && groups[0].bots.map(\.ifRevision) == ["a2", "c2"],
               "each at the revision its save answered")

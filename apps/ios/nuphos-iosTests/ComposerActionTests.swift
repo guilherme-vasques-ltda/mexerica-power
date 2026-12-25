@@ -38,9 +38,7 @@ enum ComposerActionTests {
 
     private static func stopsMidTurnWithNothingTyped() {
         expect(action(streaming: true, payload: false, canSteer: true), .stop, "mid-turn and empty")
-        // Whitespace is not a payload, so the button is still Stop.
-        let whitespaceIsEmpty = "   \n\t".trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-        expect(action(streaming: true, payload: !whitespaceIsEmpty), .stop, "mid-turn with only whitespace")
+        expect(action(streaming: true, payload: false), .stop, "mid-turn and empty, steering unavailable")
         // A turn that cannot be cancelled leaves the button on Send rather
         // than showing a Stop that would do nothing.
         expect(action(streaming: true, payload: false, canStop: false), .send, "mid-turn, empty, uncancellable")

@@ -60,9 +60,4 @@ final class MexericaReactions {
         }
         if announced[key] != value { announced[key] = value }
     }
-
-    func forget() {
-        announced = [:]
-        readAt = [:]
-    }
 }

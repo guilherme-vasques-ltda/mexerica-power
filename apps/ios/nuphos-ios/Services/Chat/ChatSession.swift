@@ -573,9 +573,8 @@ final class ChatSession {
         return reply.parts.compactMap { if case .text(let t) = $0 { t.text } else { nil } }.joined()
     }
 
-    /// Sends text plus attachments. Runtime agents get every attachment from
-    /// the transfer store, so the chat request stays small. The built-in agent
-    /// still reads photos inline for vision; its files upload first.
+    /// Sends text plus attachments. Every attachment goes through the transfer
+    /// store, so the chat request stays small.
     func send(_ submission: ComposerSubmission) {
         let trimmed = submission.text.trimmingCharacters(in: .whitespacesAndNewlines)
         let attachments = submission.attachments
@@ -1035,19 +1034,8 @@ final class ChatSession {
         send("Requested changes to the plan. \(reason)")
     }
 
-    // MARK: - Feedback
-
-    func rate(messageId: String, rating: String?) async {
-        guard ownsChat else { return }
-        try? await AgentChatAPI.feedback(token: token, teamId: teamId, sessionId: sessionId, messageId: messageId, rating: rating)
-        if let i = messages.firstIndex(where: { $0.id == messageId }) { messages[i].feedback = rating }
-    }
-
     // MARK: - Stop
 
-    /// Asks the runtime to stop. The stream stays open: the runtime closes
-    /// the turn with its own terminal frames (and persists what it did). If
-    /// those never come, the turn is closed locally after the last probe.
     /// Mexerica (MEP-1429): the first turn's mode, asked again; false when Stop came meanwhile, and the turn does not go out.
     private func confirmedFirstMode(_ id: String, _ submission: ComposerSubmission?) async -> Bool {
         guard permissionMode == .bypass, let confirm = confirmFirstMode else { return true }
@@ -1059,6 +1047,9 @@ final class ChatSession {
         return true
     }
 
+    /// Asks the runtime to stop. The stream stays open: the runtime closes
+    /// the turn with its own terminal frames (and persists what it did). If
+    /// those never come, the turn is closed locally after the last probe.
     func stop() {
         if let id = messages.last?.id, firstTurn.stop(messages: &messages, failed: &failedSubmission) { MexericaOfflineSend.shared.sender.discard(id); stoppedByUser = true; return }
         if isNativeRuntime {
@@ -1703,8 +1694,8 @@ final class ChatSession {
             return
         case "atlas-turn-complete", "atlas-turn-paused":
             awaitingAdmission = false
-            if let turn = frame["turnKey"]?.stringValue ?? currentStreamId {
-                ConversationUnread.forAccount(token).observe(team: teamId, session: sessionId, turn: turn)
+            if (frame["turnKey"]?.stringValue ?? currentStreamId) != nil {
+                ConversationUnread.forAccount(token).observe(team: teamId, session: sessionId)
             }
             phaseLabel = nil
             return
