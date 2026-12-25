@@ -45,6 +45,8 @@ const now = fingerprint()
 if (process.env.MEXERICA_SKIP_AGENT_CHECK || now === state.seen || returns >= MAX_RETURNS) {
   process.exit(0)
 }
+// Sent back already and nothing changed since: the agent has said why it leaves it like this.
+if (input.stop_hook_active && state.asked === now) process.exit(0)
 const failed = failures(now)
 // A note is a judgement call, so it is raised once and the answer is accepted.
 const notes = state.noted ? [] : reminders(changedFiles(), readFile)
@@ -53,7 +55,7 @@ if (!failed && notes.length === 0) {
   session.write({ ...state, seen: now, returns: 0 })
   process.exit(0)
 }
-session.write({ ...state, returns: returns + 1, noted: true })
+session.write({ ...state, returns: returns + 1, noted: true, asked: now })
 const items = [failed, ...(failed ? [] : notes)].filter(Boolean).join('\n')
 
 console.log(
