@@ -112,10 +112,13 @@ export function handlePreviewToolUpdate(
   const signals = outsideSignalsField(
     update.outsideSignals ?? ownSearchSignals(classic, update.rawOutput ?? update.contentText),
   )
+  // A lookup is told by the name the runtime gives the tool, not by its title alone.
+  const lookup =
+    classic === undefined &&
+    isToolSearchTitle(name) &&
+    (update.acpCall?.tool === 'ToolSearch' || known?.hidden === true)
   const hidden =
-    update.revealed || runtimeOwned
-      ? false
-      : (known?.hidden ?? (isToolSearchTitle(name) || classic !== undefined))
+    update.revealed || runtimeOwned ? false : (known?.hidden ?? (lookup || classic !== undefined))
   // Undefined until the call's input arrives; a steer can cut a call off before.
   const input = update.rawInput ?? known?.input
   const shownInput = shownCuaInput(classic, input)
@@ -136,7 +139,7 @@ export function handlePreviewToolUpdate(
       ...(mcpToolId ? { mcpToolId } : {}),
       ...attribution,
     })
-    if (!isToolSearchTitle(name)) log.record(update.toolCallId, classic ?? name, shownInput ?? {})
+    if (!lookup) log.record(update.toolCallId, classic ?? name, shownInput ?? {})
     if (!hidden) {
       emit({
         type: 'tool-input-available',
