@@ -211374,127 +211374,127 @@
         "bn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "শুধু সেই তথ্য শেয়ার করুন যা শেয়ার করার অনুমতি আপনার আছে। আপনি অস্বীকার করেও আপনার অ্যাকাউন্ট পরিচালনা করতে বা সেটি মুছে ফেলার অনুরোধ করতে পারেন। আপনি যেকোনো সময় হিসাব → গোপনীয়তা থেকে অনুমতি প্রত্যাহার করতে পারেন। অনুমতি প্রত্যাহার করলে এই অ্যাপ থেকে AI-এর নতুন ব্যবহার বন্ধ হয়; এতে আগে সম্পন্ন হওয়া স্থানান্তর ফিরিয়ে আনা হয় না এবং ইতিমধ্যে চলমান কাজ থামে না, অন্য ডিভাইসে বা নির্ধারিত এজেন্টের মাধ্যমে শুরু হওয়া কাজসহ।"
+            "value" : "শুধু সেই তথ্য শেয়ার করুন যা শেয়ার করার অনুমতি আপনার আছে। আপনি অস্বীকার করেও আপনার অ্যাকাউন্ট পরিচালনা করতে বা সেটি মুছে ফেলার অনুরোধ করতে পারেন। আপনি যেকোনো সময় সেটিংস → গোপনীয়তা থেকে অনুমতি প্রত্যাহার করতে পারেন। অনুমতি প্রত্যাহার করলে এই অ্যাপ থেকে AI-এর নতুন ব্যবহার বন্ধ হয়; এতে আগে সম্পন্ন হওয়া স্থানান্তর ফিরিয়ে আনা হয় না এবং ইতিমধ্যে চলমান কাজ থামে না, অন্য ডিভাইসে বা নির্ধারিত এজেন্টের মাধ্যমে শুরু হওয়া কাজসহ।"
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Gib nur Informationen weiter, zu deren Weitergabe du berechtigt bist. Du kannst ablehnen und dein Konto trotzdem verwalten oder seine Löschung beantragen. Du kannst die Erlaubnis jederzeit unter Konto → Privatsphäre widerrufen. Der Widerruf stoppt neue KI-Nutzung aus dieser App; er macht abgeschlossene Übertragungen nicht rückgängig und hält bereits laufende Arbeit nicht an, auch nicht solche, die auf anderen Geräten oder von geplanten Agenten gestartet wurde."
+            "value" : "Gib nur Informationen weiter, zu deren Weitergabe du berechtigt bist. Du kannst ablehnen und dein Konto trotzdem verwalten oder seine Löschung beantragen. Du kannst die Erlaubnis jederzeit unter Einstellungen → Privatsphäre widerrufen. Der Widerruf stoppt neue KI-Nutzung aus dieser App; er macht abgeschlossene Übertragungen nicht rückgängig und hält bereits laufende Arbeit nicht an, auch nicht solche, die auf anderen Geräten oder von geplanten Agenten gestartet wurde."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Only share information you are authorized to share. You can decline and still manage your account or request its deletion. You can withdraw permission at any time in Account → Privacy. Withdrawal stops new AI use from this app; it does not undo completed transfers or stop work already running, including work started on other devices or by scheduled agents."
+            "value" : "Only share information you are authorized to share. You can decline and still manage your account or request its deletion. You can withdraw permission at any time in Settings → Privacy. Withdrawal stops new AI use from this app; it does not undo completed transfers or stop work already running, including work started on other devices or by scheduled agents."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Comparte solo información que tengas autorización para compartir. Puedes rechazar y seguir gestionando tu cuenta o solicitar su eliminación. Puedes retirar el permiso cuando quieras en Cuenta → Privacidad. Retirarlo detiene los nuevos usos de IA desde esta app; no deshace las transferencias ya hechas ni detiene el trabajo en curso, incluido el iniciado en otros dispositivos o por agentes programados."
+            "value" : "Comparte solo información que tengas autorización para compartir. Puedes rechazar y seguir gestionando tu cuenta o solicitar su eliminación. Puedes retirar el permiso cuando quieras en Ajustes → Privacidad. Retirarlo detiene los nuevos usos de IA desde esta app; no deshace las transferencias ya hechas ni detiene el trabajo en curso, incluido el iniciado en otros dispositivos o por agentes programados."
           }
         },
         "es-AR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Compartí solo información que tengas autorización para compartir. Podés rechazarlo y seguir gestionando tu cuenta o solicitar su eliminación. Podés retirar el permiso cuando quieras en Cuenta → Privacidad. Retirarlo detiene el nuevo uso de IA desde esta app; no deshace las transferencias completadas ni detiene el trabajo en curso, incluido el iniciado en otros dispositivos o por agentes programados."
+            "value" : "Compartí solo información que tengas autorización para compartir. Podés rechazarlo y seguir gestionando tu cuenta o solicitar su eliminación. Podés retirar el permiso cuando quieras en Configuración → Privacidad. Retirarlo detiene el nuevo uso de IA desde esta app; no deshace las transferencias completadas ni detiene el trabajo en curso, incluido el iniciado en otros dispositivos o por agentes programados."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ne partagez que les informations que vous êtes autorisé à partager. Vous pouvez refuser et continuer à gérer votre compte ou demander sa suppression. Vous pouvez retirer votre autorisation à tout moment dans Compte → Confidentialité. Le retrait met fin à toute nouvelle utilisation de l’IA depuis cette app ; il n’annule pas les transferts déjà effectués et n’arrête pas le travail en cours, y compris celui lancé sur d’autres appareils ou par des agents planifiés."
+            "value" : "Ne partagez que les informations que vous êtes autorisé à partager. Vous pouvez refuser et continuer à gérer votre compte ou demander sa suppression. Vous pouvez retirer votre autorisation à tout moment dans Réglages → Confidentialité. Le retrait met fin à toute nouvelle utilisation de l’IA depuis cette app ; il n’annule pas les transferts déjà effectués et n’arrête pas le travail en cours, y compris celui lancé sur d’autres appareils ou par des agents planifiés."
           }
         },
         "gn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Emoherakuã umi marandu ikatúva añoite emoherakuã. Ikatu nde ndereipotái ha upéicharamo jepe esambyhy nde cuenta térã ejerure oñembogue hag̃ua. Ikatu reguenohẽ permiso oimeraẽ árape Cuenta rehegua → Privacidad rehegua-pe. Permiso jeguenohẽ ojoko AI jepuru pyahu ko app-gui; ndoipe’ái umi marandu oñemondo vaekue ha ndojokói tembiapo oikóma, avei umi oñepyrũva ambue dispositivo-pe térã agente oñembohorário vaekue rupive."
+            "value" : "Emoherakuã umi marandu ikatúva añoite emoherakuã. Ikatu nde ndereipotái ha upéicharamo jepe esambyhy nde cuenta térã ejerure oñembogue hag̃ua. Ikatu reguenohẽ permiso oimeraẽ árape Ñemboheko → Privacidad rehegua-pe. Permiso jeguenohẽ ojoko AI jepuru pyahu ko app-gui; ndoipe’ái umi marandu oñemondo vaekue ha ndojokói tembiapo oikóma, avei umi oñepyrũva ambue dispositivo-pe térã agente oñembohorário vaekue rupive."
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "केवल वही जानकारी साझा करें जिसे साझा करने की आपको अनुमति है। आप मना कर सकते हैं और फिर भी अपना खाता संभाल सकते हैं या उसे हटाने का अनुरोध कर सकते हैं। आप कभी भी खाता → गोपनीयता में अनुमति वापस ले सकते हैं। अनुमति वापस लेने से इस ऐप से AI का नया उपयोग बंद हो जाता है; इससे पूरे हो चुके ट्रांसफ़र वापस नहीं होते और पहले से चल रहा काम नहीं रुकता, जिसमें दूसरे डिवाइस पर या शेड्यूल किए गए एजेंटों द्वारा शुरू किया गया काम भी शामिल है।"
+            "value" : "केवल वही जानकारी साझा करें जिसे साझा करने की आपको अनुमति है। आप मना कर सकते हैं और फिर भी अपना खाता संभाल सकते हैं या उसे हटाने का अनुरोध कर सकते हैं। आप कभी भी सेटिंग्स → गोपनीयता में अनुमति वापस ले सकते हैं। अनुमति वापस लेने से इस ऐप से AI का नया उपयोग बंद हो जाता है; इससे पूरे हो चुके ट्रांसफ़र वापस नहीं होते और पहले से चल रहा काम नहीं रुकता, जिसमें दूसरे डिवाइस पर या शेड्यूल किए गए एजेंटों द्वारा शुरू किया गया काम भी शामिल है।"
           }
         },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bagikan hanya informasi yang boleh Anda bagikan. Anda dapat menolak dan tetap mengelola akun atau meminta penghapusannya. Anda dapat menarik izin kapan saja di Akun → Privasi. Penarikan menghentikan penggunaan AI baru dari aplikasi ini; tidak membatalkan pengiriman yang sudah selesai atau menghentikan pekerjaan yang sedang berjalan, termasuk yang dimulai di perangkat lain atau oleh agen terjadwal."
+            "value" : "Bagikan hanya informasi yang boleh Anda bagikan. Anda dapat menolak dan tetap mengelola akun atau meminta penghapusannya. Anda dapat menarik izin kapan saja di Pengaturan → Privasi. Penarikan menghentikan penggunaan AI baru dari aplikasi ini; tidak membatalkan pengiriman yang sudah selesai atau menghentikan pekerjaan yang sedang berjalan, termasuk yang dimulai di perangkat lain atau oleh agen terjadwal."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Condividi solo le informazioni che sei autorizzato a condividere. Puoi rifiutare e continuare a gestire il tuo account o chiederne l’eliminazione. Puoi revocare l'autorizzazione in qualsiasi momento in Account → Privacy. La revoca blocca i nuovi usi dell’IA da questa app; non annulla i trasferimenti già completati né ferma il lavoro già in corso, compreso quello avviato su altri dispositivi o da agenti programmati."
+            "value" : "Condividi solo le informazioni che sei autorizzato a condividere. Puoi rifiutare e continuare a gestire il tuo account o chiederne l’eliminazione. Puoi revocare l'autorizzazione in qualsiasi momento in Impostazioni → Privacy. La revoca blocca i nuovi usi dell’IA da questa app; non annulla i trasferimenti già completati né ferma il lavoro già in corso, compreso quello avviato su altri dispositivi o da agenti programmati."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "共有する権限のある情報だけを共有してください。同意しなくても、アカウントの管理や削除の申請はできます。同意はいつでも「アカウント → プライバシー」で取り消せます。取り消すとこのアプリからの新しい AI の利用は止まりますが、完了した送信は元に戻らず、他のデバイスやスケジュールされたエージェントが始めたものを含め、すでに実行中の作業も止まりません。"
+            "value" : "共有する権限のある情報だけを共有してください。同意しなくても、アカウントの管理や削除の申請はできます。同意はいつでも「設定 → プライバシー」で取り消せます。取り消すとこのアプリからの新しい AI の利用は止まりますが、完了した送信は元に戻らず、他のデバイスやスケジュールされたエージェントが始めたものを含め、すでに実行中の作業も止まりません。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "공유할 권한이 있는 정보만 공유하세요. 동의하지 않아도 계정을 관리하거나 삭제를 요청할 수 있습니다. 동의는 언제든지 계정 → 개인정보 보호에서 철회할 수 있습니다. 철회하면 이 앱에서 새로운 AI 사용이 중단되지만, 완료된 전송은 되돌려지지 않으며 다른 기기나 예약된 에이전트가 시작한 작업을 포함해 이미 실행 중인 작업도 멈추지 않습니다."
+            "value" : "공유할 권한이 있는 정보만 공유하세요. 동의하지 않아도 계정을 관리하거나 삭제를 요청할 수 있습니다. 동의는 언제든지 설정 → 개인정보 보호에서 철회할 수 있습니다. 철회하면 이 앱에서 새로운 AI 사용이 중단되지만, 완료된 전송은 되돌려지지 않으며 다른 기기나 예약된 에이전트가 시작한 작업을 포함해 이미 실행 중인 작업도 멈추지 않습니다."
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Udostępniaj tylko te informacje, do których udostępniania jesteś upoważniony. Możesz odmówić i nadal zarządzać swoim kontem lub poprosić o jego usunięcie. Możesz w każdej chwili wycofać zgodę w Konto → Prywatność. Wycofanie zatrzymuje nowe korzystanie z AI w tej aplikacji; nie cofa wykonanych transferów ani nie przerywa prac już uruchomionych, w tym prac rozpoczętych na innych urządzeniach lub przez zaplanowanych agentów."
+            "value" : "Udostępniaj tylko te informacje, do których udostępniania jesteś upoważniony. Możesz odmówić i nadal zarządzać swoim kontem lub poprosić o jego usunięcie. Możesz w każdej chwili wycofać zgodę w Ustawienia → Prywatność. Wycofanie zatrzymuje nowe korzystanie z AI w tej aplikacji; nie cofa wykonanych transferów ani nie przerywa prac już uruchomionych, w tym prac rozpoczętych na innych urządzeniach lub przez zaplanowanych agentów."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Compartilhe só informações que você tem autorização para compartilhar. Você pode recusar e ainda assim gerenciar sua conta ou pedir a exclusão dela. Você pode retirar a permissão quando quiser em Conta → Privacidade. A retirada impede novos usos de IA por este app; ela não desfaz transferências já concluídas nem interrompe trabalhos em andamento, inclusive os iniciados em outros dispositivos ou por agentes agendados."
+            "value" : "Compartilhe só informações que você tem autorização para compartilhar. Você pode recusar e ainda assim gerenciar sua conta ou pedir a exclusão dela. Você pode retirar a permissão quando quiser em Ajustes → Privacidade. A retirada impede novos usos de IA por este app; ela não desfaz transferências já concluídas nem interrompe trabalhos em andamento, inclusive os iniciados em outros dispositivos ou por agentes agendados."
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Partilhe apenas informação que esteja autorizado a partilhar. Pode recusar e continuar a gerir a sua conta ou pedir a eliminação da mesma. Pode retirar a permissão a qualquer momento em Conta → Privacidade. Retirar a permissão impede novas utilizações de IA a partir desta app; não anula transferências já concluídas nem interrompe trabalho em curso, incluindo o iniciado noutros dispositivos ou por agentes agendados."
+            "value" : "Partilhe apenas informação que esteja autorizado a partilhar. Pode recusar e continuar a gerir a sua conta ou pedir a eliminação da mesma. Pode retirar a permissão a qualquer momento em Definições → Privacidade. Retirar a permissão impede novas utilizações de IA a partir desta app; não anula transferências já concluídas nem interrompe trabalho em curso, incluindo o iniciado noutros dispositivos ou por agentes agendados."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Делитесь только той информацией, которой вы вправе делиться. Вы можете отказаться и при этом управлять своим аккаунтом или запросить его удаление. Вы можете в любой момент отозвать разрешение в разделе «Аккаунт» → «Конфиденциальность». Отзыв разрешения прекращает новое использование ИИ из этого приложения; он не отменяет завершённые передачи и не останавливает уже запущенную работу, включая работу, начатую на других устройствах или запланированными агентами."
+            "value" : "Делитесь только той информацией, которой вы вправе делиться. Вы можете отказаться и при этом управлять своим аккаунтом или запросить его удаление. Вы можете в любой момент отозвать разрешение в разделе «Настройки» → «Конфиденциальность». Отзыв разрешения прекращает новое использование ИИ из этого приложения; он не отменяет завершённые передачи и не останавливает уже запущенную работу, включая работу, начатую на других устройствах или запланированными агентами."
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "แชร์เฉพาะข้อมูลที่คุณได้รับอนุญาตให้แชร์ คุณปฏิเสธได้และยังจัดการบัญชีหรือขอลบบัญชีได้ คุณถอนความยินยอมได้ทุกเมื่อที่ บัญชี → ความเป็นส่วนตัว การถอนจะหยุดการใช้ AI ใหม่จากแอปนี้ แต่ไม่ย้อนการส่งข้อมูลที่เสร็จแล้ว และไม่หยุดงานที่กำลังทำอยู่ รวมถึงงานที่เริ่มจากอุปกรณ์อื่นหรือเอเจนต์ที่ตั้งเวลาไว้"
+            "value" : "แชร์เฉพาะข้อมูลที่คุณได้รับอนุญาตให้แชร์ คุณปฏิเสธได้และยังจัดการบัญชีหรือขอลบบัญชีได้ คุณถอนความยินยอมได้ทุกเมื่อที่ การตั้งค่า → ความเป็นส่วนตัว การถอนจะหยุดการใช้ AI ใหม่จากแอปนี้ แต่ไม่ย้อนการส่งข้อมูลที่เสร็จแล้ว และไม่หยุดงานที่กำลังทำอยู่ รวมถึงงานที่เริ่มจากอุปกรณ์อื่นหรือเอเจนต์ที่ตั้งเวลาไว้"
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Діліться лише тією інформацією, якою ви маєте право ділитися. Ви можете відмовитися й надалі керувати своїм обліковим записом або попросити його видалити. Ви можете будь-коли скасувати дозвіл у розділі «Обліковий запис» → «Конфіденційність». Скасування дозволу зупиняє нове використання ШІ з цього застосунку; воно не скасовує завершені передачі й не зупиняє роботу, що вже виконується, зокрема розпочату на інших пристроях або запланованими агентами."
+            "value" : "Діліться лише тією інформацією, якою ви маєте право ділитися. Ви можете відмовитися й надалі керувати своїм обліковим записом або попросити його видалити. Ви можете будь-коли скасувати дозвіл у розділі «Налаштування» → «Конфіденційність». Скасування дозволу зупиняє нове використання ШІ з цього застосунку; воно не скасовує завершені передачі й не зупиняє роботу, що вже виконується, зокрема розпочату на інших пристроях або запланованими агентами."
           }
         },
         "ur" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "صرف وہی معلومات شیئر کریں جنہیں شیئر کرنے کی آپ کو اجازت ہے۔ آپ انکار کر کے بھی اپنا اکاؤنٹ سنبھال سکتے ہیں یا اسے حذف کرنے کی درخواست کر سکتے ہیں۔ آپ کسی بھی وقت اکاؤنٹ → رازداری میں اجازت واپس لے سکتے ہیں۔ اجازت واپس لینے سے اس ایپ سے AI کا نیا استعمال رک جاتا ہے؛ اس سے مکمل ہو چکی منتقلیاں واپس نہیں ہوتیں اور پہلے سے جاری کام نہیں رکتا، بشمول دوسرے آلات پر یا شیڈول کیے گئے ایجنٹس کے ذریعے شروع کیا گیا کام۔"
+            "value" : "صرف وہی معلومات شیئر کریں جنہیں شیئر کرنے کی آپ کو اجازت ہے۔ آپ انکار کر کے بھی اپنا اکاؤنٹ سنبھال سکتے ہیں یا اسے حذف کرنے کی درخواست کر سکتے ہیں۔ آپ کسی بھی وقت ترتیبات → رازداری میں اجازت واپس لے سکتے ہیں۔ اجازت واپس لینے سے اس ایپ سے AI کا نیا استعمال رک جاتا ہے؛ اس سے مکمل ہو چکی منتقلیاں واپس نہیں ہوتیں اور پہلے سے جاری کام نہیں رکتا، بشمول دوسرے آلات پر یا شیڈول کیے گئے ایجنٹس کے ذریعے شروع کیا گیا کام۔"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "请只分享你有权分享的信息。即使拒绝，你仍然可以管理账号或申请删除账号。你可以随时在“账号 → 隐私”中撤回同意。撤回后，此 App 将停止新的 AI 使用；已完成的传输不会被撤销，正在运行的工作也不会停止，包括在其他设备上或由定时 Bot 启动的工作。"
+            "value" : "请只分享你有权分享的信息。即使拒绝，你仍然可以管理账号或申请删除账号。你可以随时在“设置 → 隐私”中撤回同意。撤回后，此 App 将停止新的 AI 使用；已完成的传输不会被撤销，正在运行的工作也不会停止，包括在其他设备上或由定时 Bot 启动的工作。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "請只分享你有權分享的資訊。即使拒絕，你仍然可以管理帳號或申請刪除帳號。你可以隨時在「帳號 → 隱私權」撤回同意。撤回後，這個 App 將停止新的 AI 使用；已完成的傳輸不會被撤銷，已在執行的工作也不會停止，包括在其他裝置上或由排程 Bot 啟動的工作。"
+            "value" : "請只分享你有權分享的資訊。即使拒絕，你仍然可以管理帳號或申請刪除帳號。你可以隨時在「設定 → 隱私權」撤回同意。撤回後，這個 App 將停止新的 AI 使用；已完成的傳輸不會被撤銷，已在執行的工作也不會停止，包括在其他裝置上或由排程 Bot 啟動的工作。"
           }
         }
       }
@@ -283742,6 +283742,130 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "工具"
+          }
+        }
+      }
+    },
+    "Tool catalog, prices and balance in Monid. Read only." : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Monid-এর টুল ক্যাটালগ, দাম ও ব্যালেন্স। শুধু পড়ার জন্য।"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tool-Katalog, Preise und Guthaben in Monid. Nur Lesen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Catálogo de herramientas, precios y saldo en Monid. Solo lectura."
+          }
+        },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Catálogo de herramientas, precios y saldo en Monid. Solo lectura."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Catalogue d’outils, prix et solde dans Monid. Lecture seule."
+          }
+        },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Monid rembiporu ryru, hepykue ha viru rembyre. Moñe’ẽrãnte."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Monid में टूल कैटलॉग, कीमतें और बैलेंस। सिर्फ़ पढ़ने की अनुमति।"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Katalog alat, harga, dan saldo di Monid. Hanya baca."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Catalogo di strumenti, prezzi e saldo in Monid. Sola lettura."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Monidのツールカタログ、価格、残高。読み取り専用。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Monid의 도구 카탈로그, 가격 및 잔액. 읽기 전용."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Katalog narzędzi, ceny i saldo w Monid. Tylko odczyt."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Catálogo de ferramentas, preços e saldo no Monid. Só leitura."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Catálogo de ferramentas, preços e saldo no Monid. Só leitura."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Каталог инструментов, цены и баланс в Monid. Только чтение."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "แคตตาล็อกเครื่องมือ ราคา และยอดคงเหลือใน Monid อ่านอย่างเดียว"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Каталог інструментів, ціни та баланс у Monid. Лише читання."
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Monid میں ٹولز کا کیٹلاگ، قیمتیں اور بیلنس۔ صرف پڑھنے کے لیے۔"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Monid 中的工具目录、价格和余额。只读。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Monid 中的工具目錄、價格和餘額。唯讀。"
           }
         }
       }
@@ -427498,6 +427622,130 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Bot 在這則訊息之後仍繼續工作。請倒回到那次回答的最後一則訊息。"
+          }
+        }
+      }
+    },
+    "The applications in your Clerk workspace. Read only." : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "আপনার Clerk ওয়ার্কস্পেসের অ্যাপ্লিকেশন। শুধু পড়ার জন্য।"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Anwendungen in deinem Clerk-Arbeitsbereich. Nur Lesen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Las aplicaciones de tu espacio de trabajo de Clerk. Solo lectura."
+          }
+        },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Las aplicaciones de tu espacio de trabajo de Clerk. Solo lectura."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les applications de votre espace de travail Clerk. Lecture seule."
+          }
+        },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Umi aplicación oĩva nde Clerk rembiapo rendápe. Moñe’ẽrãnte."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "आपके Clerk वर्कस्पेस के ऐप्लिकेशन। सिर्फ़ पढ़ने की अनुमति।"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aplikasi di ruang kerja Clerk Anda. Hanya baca."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le applicazioni del tuo spazio di lavoro Clerk. Sola lettura."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clerkのワークスペースにあるアプリケーション。読み取り専用。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clerk 워크스페이스의 애플리케이션. 읽기 전용."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aplikacje w Twoim obszarze roboczym Clerk. Tylko odczyt."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Os aplicativos da sua área de trabalho no Clerk. Só leitura."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "As aplicações da sua área de trabalho no Clerk. Só leitura."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Приложения в вашем рабочем пространстве Clerk. Только чтение."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "แอปพลิเคชันในเวิร์กสเปซ Clerk ของคุณ อ่านอย่างเดียว"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Застосунки у вашому робочому просторі Clerk. Лише читання."
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "آپ کے Clerk ورک اسپیس کی ایپلیکیشنز۔ صرف پڑھنے کے لیے۔"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "您的 Clerk 工作区中的应用。只读。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "您 Clerk 工作區中的應用程式。唯讀。"
           }
         }
       }
