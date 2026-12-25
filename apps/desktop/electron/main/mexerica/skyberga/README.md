@@ -121,7 +121,7 @@ An old item gaining a status, an incoming echo, a cleared field or a status else
 Without that evidence do not claim success or retry the send.
 
 An executor outside the session, such as a batch in Chrome, registers with
-`core.work.onHalt({ stop, go, end })`. Only Continue calls `go`; pointing during a pause keeps it
+`core.work.onHalt({ stop, go, end })`. Only Continue, or `work.comeBack()`, calls `go`; pointing during a pause keeps it
 stopped. Stop, 30 minutes unused and closing the app call `end`, paused or not: end the work of this
 session and never take it up again. What already went out is not undone, so never say it was.
 `BarUpdate.halt` carries `work.halt()` to the page, which says "Paused" only for `stopped`.
@@ -158,6 +158,10 @@ rechecks the window and starts a new wait. The fixed approval lock still applies
 
 Call `disconnect()` on transport loss and `reconnect()` after the authenticated transport
 returns. Keep `connected()` current. A reconnect cannot authorize a terminated grant.
+Then call `work.comeBack()`: a session that only the lost connection paused goes on as with Continue,
+in a new generation. Any other pause, before or during the loss, still waits for the person. Server
+requests that arrive meanwhile wait in `desktopRequest` and fail if it takes too long, so the
+server asks again; they are never refused for it.
 Only main publishes `paused_human.canResume`. Health changes and local cleanup completion
 refresh it immediately. While paused, main also checks shared cleanup and retries guard
 recovery once a second. Recovery never sends a command or starts another generation.

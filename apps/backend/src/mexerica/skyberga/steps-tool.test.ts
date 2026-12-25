@@ -16,27 +16,42 @@ const ctx = {
 const steps = [{ action: 'open_app', app: 'Notes' }]
 
 async function setup(
-  options: { recipients?: boolean; steps?: boolean; answers?: unknown[]; lost?: boolean } = {},
+  options: {
+    recipients?: boolean
+    steps?: boolean
+    answers?: unknown[]
+    lost?: boolean
+    /** How many requests in a row find the connection lost, from the first of this kind. */
+    drops?: { op: string; times: number }
+    away?: number
+  } = {},
 ) {
   const calls: { op: string; fields?: Record<string, unknown> }[] = []
+  const drops = { op: '', times: 0, ...options.drops }
+  let away = options.away ?? 0
   const answers = [...(options.answers ?? [{ status: 'done', steps: [], screen: null }])]
+  const request = async (op: string, fields?: Record<string, unknown>) => {
+    if (op !== 'status') calls.push({ op, fields })
+    if (op === drops.op && drops.times-- > 0) throw new Error('dropped')
+    if (op === 'status')
+      return { grant, steps: options.steps ?? true, recipients: options.recipients ?? true }
+    if (op === 'steps') return { status: 'running', steps: [] }
+    if (options.lost) throw new Error('lost')
+
+    return answers.shift() ?? null
+  }
   const module = await skybergaModules(
     () => true,
-    async () => ({
-      owner,
-      request: async (op, fields) => {
-        if (op === 'status')
-          return { grant, steps: options.steps ?? true, recipients: options.recipients ?? true }
-        calls.push({ op, fields })
-        if (op === 'steps') return { status: 'running', steps: [] }
-        if (options.lost) throw new Error('lost')
+    async () => {
+      if (away-- > 0) return null
 
-        return answers.shift() ?? null
-      },
-    }),
+      return { owner, request }
+    },
     async () => {
       calls.push({ op: 'mark' })
     },
+    undefined,
+    async () => {},
   )[0]!()
 
   return { calls, run: module.handlers(ctx).skyberga_steps!, module }
@@ -136,7 +151,37 @@ test('a lost answer never starts the steps again', async () => {
   const lostAgain = await run({ work: calls[1]!.fields!.work })
 
   expect(lostAgain.structuredContent).toEqual(reply.structuredContent)
-  expect(calls.map(({ op }) => op)).toEqual(['mark', 'steps', 'steps-wait', 'mark', 'steps-wait'])
+  const asked = calls.map(({ op }) => op).filter((op) => op !== 'steps-wait')
+
+  expect(asked).toEqual(['mark', 'steps', 'mark'])
+  // It asks again for the same work, and not forever.
+  expect(calls).toHaveLength(asked.length + 18)
+})
+
+test('a connection that drops and comes back does not end the request or repeat a step', async () => {
+  for (const options of [
+    { away: 2 },
+    { drops: { op: 'status', times: 2 } },
+    { drops: { op: 'steps', times: 1 } },
+    { drops: { op: 'steps-wait', times: 3 } },
+  ]) {
+    const { run, calls } = await setup(options)
+    const reply = await run({ steps })
+
+    expect(reply.structuredContent).toMatchObject({ status: 'done' })
+    expect(calls.filter(({ op }) => op === 'steps')).toHaveLength(1)
+    const works = calls.filter(({ op }) => op === 'steps-wait').map(({ fields }) => fields!.work)
+
+    expect(new Set(works)).toEqual(new Set([calls[1]!.fields!.work]))
+  }
+})
+
+test('steps lost on the way are never started a second time', async () => {
+  const { run, calls } = await setup({ drops: { op: 'steps', times: 1 }, answers: [null] })
+  const reply = await run({ steps })
+
+  expect(JSON.stringify(reply.content)).toContain('may have run')
+  expect(calls.filter(({ op }) => op === 'steps')).toHaveLength(1)
 })
 
 test('an older desktop, a scheduled turn and a malformed call run nothing', async () => {
