@@ -298,7 +298,7 @@ try {
   await createBot(page)
   await page.evaluate(() => (window as unknown as { mexericaSkyberga: { settings: { update: (p: object) => Promise<unknown> } } }).mexericaSkyberga.settings.update({ enabled: true }))
   const caixa = page.locator('[contenteditable=true]:visible').first()
-  await caixa.click()
+  await caixa.focus()
   await page.keyboard.type('Continue trabalhando E2E_HOLD ' + OCUPADA)
   await page.keyboard.press('Enter')
   await until('the Bot to be busy', async () => agente(stack).some((l) => l.event === 'start' && l.marker === OCUPADA), 90_000)
@@ -350,5 +350,5 @@ try {
   spawnSync('pkill', ['-KILL', '-f', executable])
   await stopAll()
 }
-say(falhas ? falhas + ' FALHAS' : 'SEM FALHA')
+say(failed ? 'INTERROMPIDO' : falhas ? falhas + ' FALHAS' : 'SEM FALHA')
 process.exit(failed || falhas ? 1 : 0)
