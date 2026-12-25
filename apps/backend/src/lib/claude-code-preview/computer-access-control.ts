@@ -100,40 +100,53 @@ export async function setComputerAccess(
   return now
 }
 
+/** One step of the emergency stop: its failure must not skip the ones after it. */
+async function attempt<T>(step: () => Promise<T>, otherwise: T): Promise<T> {
+  try {
+    return await step()
+  } catch {
+    return otherwise
+  }
+}
+
 /**
- * The emergency stop's cut (MEP-393): closes what this actor has open on the conversation
- * owner's computers and drops every one-off chat approval on them. Best effort: the turn
- * stop is what the person asked for, so a failure here is swallowed.
+ * The emergency stop's cut (MEP-393): drops this conversation's one-off chat approvals on every
+ * computer it used (a manager acting on a teammate's computer keeps nothing there) and every one on
+ * the conversation owner's computers, then closes what this actor has open on them. A computer can
+ * take seconds to answer, and the message queued behind the stopped turn does not wait for it: so
+ * the approvals go first, and `approvalsEnded` is told once they are gone. Each step stands alone.
+ * Best effort: the turn stop is what the person asked for, so a failure here is swallowed.
  */
 export async function revokeStandingAccessForActor(
   ownerUserId: string,
   actorId: string,
   teamId: string | undefined,
   sessionId: string,
+  approvalsEnded: () => void = () => {},
 ): Promise<void> {
-  // This conversation's approvals go first, on every computer it used — a manager acting
-  // on a teammate's computer keeps nothing here. Each step stands alone: a stream
-  // failure must not skip the grant revocation.
-  try {
-    const used = await computerAccessGrantDevices(sessionId)
-    const devices =
-      used.length > 0
-        ? await agentDevices()
-            .find({ deviceId: { $in: used } })
-            .toArray()
-        : []
+  const [used, own] = await Promise.all([
+    attempt(() => computerAccessGrantDevices(sessionId), []),
+    attempt(() => agentDevices().find({ userId: ownerUserId }).toArray(), []),
+  ])
 
-    if (devices.length > 0) await revokeBoxStreams(devices, [actorId], teamId).catch(() => {})
-    await revokeComputerAccessGrantsForSession(sessionId)
-  } catch {
-    // Best effort, see above.
-  }
-  try {
-    const devices = await agentDevices().find({ userId: ownerUserId }).toArray()
+  await Promise.all([
+    attempt(() => revokeComputerAccessGrantsForSession(sessionId), undefined),
+    ...own.map(({ deviceId }) => attempt(() => revokeComputerAccessGrants(deviceId), undefined)),
+  ])
+  approvalsEnded()
+  const cut = (devices: AgentDevice[]) =>
+    attempt(() => revokeBoxStreams(devices, [actorId], teamId), undefined)
+  const others = used.filter((id) => !own.some(({ deviceId }) => deviceId === id))
 
-    if (devices.length > 0) await revokeBoxStreams(devices, [actorId], teamId).catch(() => {})
-    for (const device of devices) await revokeComputerAccessGrants(device.deviceId)
-  } catch {
-    // See above.
-  }
+  await Promise.all([
+    cut(own),
+    others.length > 0 &&
+      attempt(async () => {
+        await cut(
+          await agentDevices()
+            .find({ deviceId: { $in: others } })
+            .toArray(),
+        )
+      }, undefined),
+  ])
 }
