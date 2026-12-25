@@ -664,7 +664,9 @@ describe('a key in streamed text', () => {
     })
 
     test('one that never closes is not held forever nor slow', () => {
-      const text = `-----BEGIN PRIVATE KEY-----\n${`${line}\n`.repeat(200)}`
+      const text = ['-----BEGIN PRIVATE KEY-----', ...Array.from({ length: 200 }, () => line)].join(
+        '\n',
+      )
       const seen: string[] = []
       const live = redactStreamedUpdates((update) => {
         if (update.kind === 'text') seen.push(update.text)
