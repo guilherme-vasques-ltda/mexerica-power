@@ -237,9 +237,18 @@ export const SidebarSectionRow = memo(function SidebarSectionRow({
   ) : (
     <div
       data-task-reflow-key={item.project ? item.key : undefined}
-      className={item.taskDivider ? 'mt-2 border-t border-line-control/60 pt-2' : undefined}
+      className={clsx(
+        item.indented && 't-stagger is-shown relative',
+        item.taskDivider && 'mt-2 border-t border-line-control/60 pt-2',
+      )}
     >
-      {row}
+      {item.indented ? (
+        <NestedRowBody trail={trail} expanded={hasChildren && !folded}>
+          {row}
+        </NestedRowBody>
+      ) : (
+        row
+      )}
     </div>
   )
 })

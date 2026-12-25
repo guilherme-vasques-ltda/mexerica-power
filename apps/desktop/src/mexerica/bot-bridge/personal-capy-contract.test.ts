@@ -27,6 +27,37 @@ test('the personal Capy panel requires an explicit server contract', () => {
   assert.equal(readCapabilities({ personalCapy: 3 }).personalCapy, 3)
 })
 
+test('project links are offered only when the server says so', () => {
+  assert.equal(readCapabilities({ personalCapy: 3 }).capyProjects, undefined)
+  assert.equal(readCapabilities({ capyProjects: true }).capyProjects, undefined)
+  assert.equal(readCapabilities({ personalCapy: 3, capyProjects: 1 }).capyProjects, 1)
+})
+
+test('a link names one source and a team project, and forwards nothing else', () => {
+  const link = {
+    kind: 'capy-link',
+    revision,
+    source: 'captain',
+    sourceId: 'jam_fiction',
+    mexericaProject: '11111111-1111-4111-8111-111111111111',
+  }
+  const body = (op: object) => bridgeRequest(team, { ...op, name: 'not-forwarded' }).body
+
+  assert.deepEqual(body(link), link)
+  assert.deepEqual(body({ ...link, mexericaProject: null }), { ...link, mexericaProject: null })
+  assert.deepEqual(body({ kind: 'capy-tree' }), { kind: 'capy-tree' })
+  assert.deepEqual(body({ kind: 'capy-sources', revision }), { kind: 'capy-sources', revision })
+  for (const bad of [
+    { ...link, source: 'thread' },
+    { ...link, sourceId: '../other' },
+    { ...link, mexericaProject: 'Orchard' },
+    { ...link, mexericaProject: undefined },
+    { ...link, revision: undefined },
+    { kind: 'capy-sources' },
+  ])
+    assert.throws(() => body(bad))
+})
+
 test('personal reads bind project, revision and original Captain without forwarding credentials', () => {
   const history = { kind: 'capy-history', captain: 'jam_fiction', projectId: null, revision }
 
