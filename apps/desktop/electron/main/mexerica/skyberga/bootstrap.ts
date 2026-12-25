@@ -46,7 +46,7 @@ export function startSkyberga({ stopLive }: { stopLive?: () => void } = {}) {
   const core = createDesktopSession(state)
 
   if (!core) return
-  const { runtime, controller, driver, overlay } = core
+  const { runtime, controller, driver, overlay, pointing } = core
   const { connected, stop, values, pane, active, decision } = core
   let activation = 0
   let accelerator: string | undefined
@@ -229,6 +229,7 @@ export function startSkyberga({ stopLive }: { stopLive?: () => void } = {}) {
     onShow: () => focusPanel(false),
     onLive: live.onPhase,
     hearsStop: () => voice.hearsStop(),
+    pointing,
   })
   const offLive = live.onPhase?.(voice.refresh)
 
@@ -265,6 +266,7 @@ export function startSkyberga({ stopLive }: { stopLive?: () => void } = {}) {
   }
   function release() {
     idle.clear()
+    pointing.close()
     state.source?.off('closed', stop)
     state.source = null
     state.binding = null
@@ -294,6 +296,7 @@ export function startSkyberga({ stopLive }: { stopLive?: () => void } = {}) {
       controller.setPointingRecipient({ id: state.binding.conversationId, name: 'Conversa atual' })
       state.source.once('closed', stop)
       idle.start()
+      pointing.open()
       bindShortcut()
       const panel = createSkybergaHudWindow(BrowserWindow, {
         bar: bar.options,
@@ -325,7 +328,8 @@ export function startSkyberga({ stopLive }: { stopLive?: () => void } = {}) {
     }
     idle.used()
     if (snapshot.overlay) state.hud?.follow(snapshot.overlay.bounds)
-    state.hud?.setClickThrough(!state.measured || snapshot.state === 'pointing')
+    // While pointing the helper keeps every click but those on the panel, so its buttons still work.
+    state.hud?.setClickThrough(!state.measured)
     voice.refresh()
   })
 

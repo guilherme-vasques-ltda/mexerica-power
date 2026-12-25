@@ -1,0 +1,53 @@
+// Pointing on a real Mac: what macOS allows, what is in front, and where the example is remembered.
+import { join } from 'node:path'
+
+import { isOwnApp } from '../../../mexerica/own-desktop.ts'
+import { screenHost } from '../../local-runtime/mac-screen.ts'
+import { askMacPermission, readDesktopMacPermissions } from '../../mac-permissions.ts'
+
+import { createPointing } from './pointing.ts'
+
+import type { SkybergaGrant } from '../../../../../../packages/skyberga/src/v1.3.ts'
+import type { createSkybergaRuntime } from './runtime.ts'
+import type { Sample } from './surface-look.ts'
+
+type Options = {
+  runtime: Pick<ReturnType<typeof createSkybergaRuntime>, 'controller' | 'guard' | 'checkCapture'>
+  surface: () => Sample | null
+  live: () => SkybergaGrant | null
+  dir: string
+  root: string
+  changed: () => void
+}
+
+export function desktopPointing({ runtime, surface, live, dir, root, changed }: Options) {
+  const { controller } = runtime
+  const helper = screenHost(root)
+
+  return createPointing({
+    controller,
+    state() {
+      const grant = live()
+
+      return grant ? controller.snapshot(grant)?.state : undefined
+    },
+    guard: () => runtime.guard,
+    permissions: () => readDesktopMacPermissions(helper),
+    ask: (permission) => void askMacPermission(permission, helper),
+    surface,
+    own() {
+      const front = surface()
+
+      return front
+        ? isOwnApp({ pid: front.appPid, bundleId: front.bundleId, name: front.appName })
+        : false
+    },
+    allowed() {
+      const grant = live()
+
+      return grant !== null && runtime.checkCapture(grant).kind === 'allowed'
+    },
+    seen: join(dir, 'skyberga-point-example'),
+    changed,
+  })
+}

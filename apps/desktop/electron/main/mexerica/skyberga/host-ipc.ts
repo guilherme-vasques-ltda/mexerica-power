@@ -14,6 +14,7 @@ import type { PanelState, createDesktopSession } from './desktop-session.ts'
 import type { TrustedFrame } from './ipc.ts'
 import type { BarUpdate } from '../../../../../../packages/skyberga/src/bar.ts'
 import type { LiveSnapshot, SkybergaGrant } from '../../../../../../packages/skyberga/src/v1.4.ts'
+import type { Pointer } from './pointing.ts'
 import type { QuickRunResult } from './quick-runner.ts'
 import type { IpcMainInvokeEvent, WebContents } from 'electron'
 
@@ -29,6 +30,8 @@ export type PanelHostHooks = {
   onLive?: (listener: (snapshot: LiveSnapshot) => void) => () => void
   /** Whether "stop" said alone would pause right now. */
   hearsStop?: () => boolean
+  /** The Point button, and what the bar says about pointing. */
+  pointing?: Pointer
   /** The panel's microphone on this Mac. False leaves it to the voice of the conversation. */
   onVoice?: (type: 'startVoice' | 'stopVoice' | 'cancelVoice') => boolean
 }
@@ -116,6 +119,7 @@ export function registerPanelHost(
     ending: hold.current(),
     halt: work.halt(),
     hearsStop: hooks?.hearsStop?.() ?? false,
+    ...(hooks?.pointing && { point: hooks.pointing.help() }),
     live: heard && heard.sessionId === controller.grant()?.sessionId ? heard.now : null,
     ...(state.hud?.frame() ?? { notch: null, home: true }),
   })
@@ -241,6 +245,7 @@ export function registerPanelHost(
 
       return null
     }
+    if (request.type === 'point') return hooks?.pointing?.ask(request.act) ?? null
     if (request.type === 'close') return stop()
     if (request.type === 'clearInk') {
       void ink.clear('user')
@@ -280,8 +285,7 @@ export function registerPanelHost(
     if (![size.width, size.height].every((n) => Number.isFinite(n) && n > 0)) return
     state.hud.resizeContent({ width: size.width, height: size.height })
     state.measured = true
-    if (state.binding)
-      state.hud.setClickThrough(controller.snapshot(state.binding)?.state === 'pointing')
+    if (state.binding) state.hud.setClickThrough(false)
   })
 
   return () => {

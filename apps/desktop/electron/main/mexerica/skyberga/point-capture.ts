@@ -3,10 +3,11 @@ import type { PointPin, SkybergaGrant } from '../../../../../../packages/skyberg
 import type { SurfaceIdentity } from './safety-gate.ts'
 
 import { randomUUID } from 'node:crypto'
-import { isPointingSelection } from '../../../../../../packages/skyberga/src/v1.2.ts'
-import { isFreshGeometry } from './geometry.ts'
+import { isDeepStrictEqual } from 'node:util'
+import { isPointRegion, isPointingSelection } from '../../../../../../packages/skyberga/src/v1.2.ts'
 import { sameSurface } from './safety-gate.ts'
 import type { CaptureAdmission } from './safety-gate.ts'
+import type { PointAim, PointAt } from './pointing-wire.ts'
 import type { SessionDependencies } from './session-controller.ts'
 import type { createCaptureAdapter } from './capture-adapter.ts'
 
@@ -32,6 +33,8 @@ export type PointPinCapture = {
     window: SurfaceIdentity,
     region: PointBounds | undefined,
     signal: AbortSignal,
+    /** What the person clicked or dragged over. An item with no name of its own takes its surroundings. */
+    aim?: PointAim,
   ) => Promise<PointPinTarget | null>
   /** Only capture the admitted window. Recheck authorize at the pixel-read boundary. */
   crop: (
@@ -52,34 +55,54 @@ export function withinPointWindow(bounds: PointBounds, window: PointBounds): boo
   )
 }
 
+const AROUND = { width: 360, height: 220 }
+
+/** The part of `window` in an area, or around a point with nothing under it. */
+export function aimedArea(aim: PointAim, window: PointBounds): PointBounds | null {
+  const box =
+    'width' in aim ? aim : { x: aim.x - AROUND.width / 2, y: aim.y - AROUND.height / 2, ...AROUND }
+  const x = Math.max(box.x, window.x)
+  const y = Math.max(box.y, window.y)
+  const width = Math.min(box.x + box.width, window.x + window.width) - x
+  const height = Math.min(box.y + box.height, window.y + window.height) - y
+
+  return isPointRegion({ x, y, width, height }) ? { x, y, width, height } : null
+}
+
 export function createSingleCapture(options: {
   currentGrant: () => SkybergaGrant | null
   locate: PointPinCapture['locate']
-  metadata: (surface: SurfaceIdentity) => { displayId: string; scale: number } | null
+  metadata: (
+    surface: SurfaceIdentity,
+  ) => { displayId: string; scale: number; windowFrame: PointBounds } | null
+  /** Where the pointer is, for keys let go with no click. */
+  cursor: () => PointAt
   checkCapture: (grant: SkybergaGrant) => CaptureAdmission
   capture: ReturnType<typeof createCaptureAdapter>
 }): SessionDependencies['capturePointing'] {
-  return async (recipient, signal, expected) => {
+  return async (recipient, signal, expected, aim = options.cursor()) => {
     const grant = options.currentGrant()
 
     if (!grant || grant.conversationId !== recipient.id) return null
-    const target = await options.locate(grant, expected, undefined, signal)
+    const target = await options.locate(grant, expected, undefined, signal, aim)
     const metadata = options.metadata(expected)
 
     if (!target || !metadata) return null
     const authorize = () => {
       const admission = options.checkCapture(grant)
 
-      return (
-        admission.kind === 'allowed' &&
-        sameSurface(admission.surface, expected) &&
-        isFreshGeometry(target.geometryExpiresAt, performance.now())
-      )
+      return admission.kind === 'allowed' && sameSurface(admission.surface, expected)
     }
     const createdAt = Date.now()
     const bytes = await options.capture(expected, target.bounds, signal, authorize)
 
     if (!bytes) return null
+    // The first look at an app takes longer than a second, so the place is checked, not the clock.
+    if (!isDeepStrictEqual(options.metadata(expected)?.windowFrame, target.windowBounds)) {
+      bytes.fill(0)
+
+      return null
+    }
     const selection = {
       windowId: expected.windowId,
       appPid: expected.appPid,

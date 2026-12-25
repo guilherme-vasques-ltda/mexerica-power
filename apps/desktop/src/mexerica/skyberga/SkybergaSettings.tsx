@@ -90,7 +90,7 @@ function Shortcuts({
     >
       <SettingsRow
         label={point.name}
-        description={sky('Hold the keys, point, and release.')}
+        description={sky('Hold the keys and click what you want, or drag over an area.')}
         muted={off}
         control={
           <ShortcutRecorder

@@ -27,6 +27,8 @@ const { resolveSkybergaPreloadApi } = await import('../../src/mexerica/skyberga/
 const { skybergaFixtures: f, v14Fixtures } =
   await import('../../../../packages/skyberga/src/fixtures')
 
+const { POINT_PROBLEMS } = await import('../../../../packages/skyberga/src/bar')
+
 type Snapshot = NonNullable<Parameters<typeof barView>[0]['snapshot']>
 type Update = Partial<Omit<typeof NO_ACTIVITY, 'live'>>
 const none = () => {}
@@ -103,7 +105,7 @@ function Panel({ of, live, ...update }: { of: unknown; live?: object } & Update)
       onClose={none}
       onOpenSettings={none}
       theme="inherit"
-      bar={{ update: { ...NO_ACTIVITY, ...update }, onMove: none }}
+      bar={{ update: { ...NO_ACTIVITY, ...update }, onMove: none, onPoint: none }}
     />
   )
 }
@@ -138,6 +140,20 @@ createRoot(root).render(
     <Screen name="Ready">
       <Bar of={f.idle} />
     </Screen>
+    <Screen name="How to point, the first time">
+      <Panel of={f.idle} point={{ problem: null, lesson: true }} />
+    </Screen>
+    <Screen name="How to point, later">
+      <Panel of={f.idle} />
+    </Screen>
+    <Screen name="Pointing">
+      <Panel of={f.pointing} />
+    </Screen>
+    {POINT_PROBLEMS.map((problem) => (
+      <Screen key={problem} name={`Pointing: ${problem}`}>
+        <Panel of={f.idle} point={{ problem, lesson: false }} />
+      </Screen>
+    ))}
     <Screen name="Typing">
       <Bar of={acting('type_text')} step="Preenchendo o campo Cidade" />
     </Screen>

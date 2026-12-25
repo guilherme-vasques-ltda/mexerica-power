@@ -6,6 +6,7 @@ import {
   GOAL_OUTCOMES,
   HALTS,
   LIVE_NOW,
+  POINT_PROBLEMS,
   WORK_KINDS,
   isBarDestination,
 } from '../../../../../../packages/skyberga/src/bar.ts'
@@ -43,6 +44,7 @@ export type PanelRequest =
   | { type: 'cropAck'; id: string; accepted: boolean }
   | { type: 'send'; text: string }
   | { type: 'bar'; move: BarMove }
+  | { type: 'point'; act: 'start' | 'fix' | 'seen' }
   | { type: 'settings'; part: 'jev' | 'protectedApps' | 'live' | 'quick' }
   | {
       type:
@@ -92,7 +94,19 @@ const job = (v: unknown) =>
         GOAL_OUTCOMES.some((outcome) => outcome === goal.outcome),
     ))
 
-export const isBarUpdate = (v: unknown): v is BarUpdate =>
+const isPointHelp = (v: unknown) =>
+  fields(v, ['problem', 'lesson']) &&
+  typeof v.lesson === 'boolean' &&
+  (v.problem === null || POINT_PROBLEMS.some((problem) => problem === v.problem))
+
+export function isBarUpdate(v: unknown): v is BarUpdate {
+  if (typeof v !== 'object' || v === null || !('point' in v)) return isBarState(v)
+  const { point, ...state } = v
+
+  return isPointHelp(point) && isBarState(state)
+}
+
+const isBarState = (v: unknown): v is BarUpdate =>
   fields(v, [
     'step',
     'needs',
@@ -190,6 +204,9 @@ export function isPanelRequest(v: unknown): v is PanelRequest {
     (fields(v, ['type', 'move']) &&
       v.type === 'bar' &&
       ['start', 'move', 'end', 'home'].some((move) => move === v.move)) ||
+    (fields(v, ['type', 'act']) &&
+      v.type === 'point' &&
+      ['start', 'fix', 'seen'].some((act) => act === v.act)) ||
     (fields(v, ['type', 'part']) &&
       v.type === 'settings' &&
       (v.part === 'jev' ||
