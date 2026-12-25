@@ -6,7 +6,10 @@ name: Mexerica Windows teste
 # the installed app and proves the main window comes up without a main-process
 # error for ~20 s, like abrir-app.mjs proves on macOS/Linux. Nothing is
 # published and nothing is signed; the installer and logs are kept as artifacts.
-# Manual dispatch (also from a PR branch) or a PR that touches the desktop.
+# Manual dispatch (also from a PR branch) or a PR that touches the desktop, beyond its tests.
+#
+# The installer is stored, not compressed as a release is: compressing took half of the
+# job, and what is proved here is that it installs and opens.
 #
 # openab takes 11 to 18 minutes to compile here and almost no PR changes it, so its
 # binary is kept in a cache under a key that names everything it is built from. A PR
@@ -24,6 +27,8 @@ on:
     branches: [main]
     paths:
       - 'apps/desktop/**'
+      - '!apps/desktop/**/*.test.*'
+      - '!apps/desktop/test-fixtures/**'
       - 'brand/**'
       - 'apps/runtime/openab/**'
       - 'apps/runtime/image/**'
@@ -73,7 +78,7 @@ jobs:
       - name: Build unsigned NSIS installer (x64)
         env:
           CSC_IDENTITY_AUTO_DISCOVERY: 'false'
-        run: pnpm exec electron-builder --win nsis:x64 --publish never
+        run: pnpm exec electron-builder --win nsis:x64 --publish never -c.compression=store
       - name: Check installer and record its sha256
         shell: bash
         run: |
