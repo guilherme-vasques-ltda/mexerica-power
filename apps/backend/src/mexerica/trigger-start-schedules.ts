@@ -7,10 +7,16 @@ import { isDeepStrictEqual } from 'node:util'
 import { ObjectId } from 'mongodb'
 
 import { agentTriggers, liveTriggerShapeFilter } from '@/lib/agent/trigger-db'
+import {
+  latestOccurrenceAtOrBefore,
+  scheduledFireOf,
+  scheduledSlot,
+} from '@/lib/agent/trigger-run-anomalies'
 import { CRON_TIME_ZONE, spreadWithinMinute } from '@/lib/cron'
 
 import { nextFireAt, reschedulePrewake } from './trigger-box-prewake'
 
+import type { AgentTrigger } from '@/lib/agent/trigger-db'
 import type { Queue } from 'bullmq'
 
 type CronTrigger = { triggerId: string; cronExpression: string; timeZone?: string }
@@ -36,6 +42,27 @@ export async function upsertCronSchedule(queue: Queue, trigger: CronTrigger): Pr
   const { repeat, job } = cronSchedule(trigger)
 
   await queue.upsertJobScheduler(cronScheduleId(trigger.triggerId), repeat, job)
+}
+
+/**
+ * The fire a job is when the worker takes it. BullMQ keeps one job per schedule and sets the next
+ * only now, so a late job stands for every fire that came due while it waited: it runs once, as
+ * the newest of them. The older ones are skipped.
+ */
+export function newestFireOf(
+  job: Parameters<typeof scheduledFireOf>[0],
+  { _id, cronExpression, timeZone = CRON_TIME_ZONE }: AgentTrigger,
+) {
+  const fire = scheduledFireOf(job)
+
+  if (!_id || !cronExpression) return fire
+  const pattern = spreadWithinMinute(_id.toHexString(), cronExpression)
+  const latest = latestOccurrenceAtOrBefore(pattern, timeZone, new Date())
+  const newest = latest && scheduledSlot(latest.getTime())
+
+  return fire.scheduledFor && newest && newest > fire.scheduledFor
+    ? { ...fire, scheduledFor: newest }
+    : fire
 }
 
 /** One fire of a schedule: the schedule's id and the time it was set for. */

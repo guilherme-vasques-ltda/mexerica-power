@@ -18,6 +18,7 @@ import {
 import { dispatchCronWithPrecheck } from '@/mexerica/trigger-precheck'
 import {
   cronScheduleId,
+  newestFireOf,
   restoreCronSchedules,
   upsertCronSchedule,
 } from '@/mexerica/trigger-start-schedules'
@@ -29,7 +30,6 @@ import { executeTrigger, fireTrigger } from './trigger-executor'
 import { TRIGGER_PAUSED } from './trigger-executor-authorization'
 import { whoseJob } from './trigger-job-owner'
 import { startMissedRunDetector, stopMissedRunDetector } from './trigger-missed-runs'
-import { scheduledFireOf } from './trigger-run-anomalies'
 import {
   AGENT_TRIGGER_QUEUE,
   buildBullMQConnection,
@@ -143,12 +143,14 @@ export async function initTriggerScheduler(): Promise<boolean> {
         // fire that races it must not execute an already-expired trigger.
         if (trigger.expiresAt && trigger.expiresAt.getTime() <= Date.now()) return
         if (trigger.triggerType !== 'cron') return
+        const fire = newestFireOf(job, trigger)
+
         void prepareBoxForFire(_queue!, trigger).catch((error: unknown) => {
           logError('agent.trigger.box_prewake_failed', error, { trigger_id: triggerId })
         })
         if (trigger.precheck) {
           await dispatchCronWithPrecheck(trigger, (deliveryKey) =>
-            fireTrigger(trigger, undefined, { ...scheduledFireOf(job), fireId: deliveryKey }),
+            fireTrigger(trigger, undefined, { ...fire, fireId: deliveryKey }),
           )
 
           return
@@ -156,9 +158,7 @@ export async function initTriggerScheduler(): Promise<boolean> {
         // Recorded before the turn so a long or failing turn still counts as fired.
         // A missed run is over only once a turn has run (recordTriggerRan).
         await agentTriggers().updateOne({ _id: trigger._id }, { $set: { lastFiredAt: new Date() } })
-        await countingTriggerFailures(triggerId, () =>
-          executeTrigger(trigger, undefined, scheduledFireOf(job)),
-        )
+        await countingTriggerFailures(triggerId, () => executeTrigger(trigger, undefined, fire))
       }).catch(endJob),
     { connection, concurrency: TRIGGER_WORKER_CONCURRENCY },
   )

@@ -18,13 +18,19 @@ import { agentTriggers } from '@/lib/agent/trigger-db'
 import { closeDb, connectDb } from '@/lib/db'
 
 import { nextFireAt } from './trigger-box-prewake'
-import { cronScheduleId, restoreCronSchedules, upsertCronSchedule } from './trigger-start-schedules'
+import {
+  cronScheduleId,
+  newestFireOf,
+  restoreCronSchedules,
+  upsertCronSchedule,
+} from './trigger-start-schedules'
 
 import type { AgentTrigger } from '@/lib/agent/trigger-db'
 
 const { TEST_MONGODB_URI, TEST_REDIS_URL } = process.env
 const teamId = new ObjectId().toHexString()
-const DAY = 24 * 60 * 60_000
+const HOUR = 60 * 60_000
+const DAY = 24 * HOUR
 
 type Row = { triggerId: string; cronExpression: string; timeZone?: string }
 
@@ -110,6 +116,31 @@ describe.skipIf(!TEST_MONGODB_URI || !TEST_REDIS_URL)('the cron schedules at a s
     expect(found).toEqual(await held(trigger))
     expect(found.fires).toHaveLength(1)
     expect(found.fires[0]?.at).toBe(nextFireAt(trigger, new Date())?.getTime())
+  }
+  /** Runs what is due, as the server's worker does, and the slot of each run. */
+  async function runDue(trigger: Row, during?: (runs: number) => void) {
+    const slots: (string | undefined)[] = []
+    const row = (await agentTriggers().findOne({ _id: new ObjectId(trigger.triggerId) }))!
+    const worker = new Worker(
+      queue.name,
+      (job) => {
+        slots.push(newestFireOf(job, row).scheduledFor?.toISOString())
+        during?.(slots.length)
+
+        return Promise.resolve()
+      },
+      { connection },
+    )
+
+    try {
+      for (let i = 0; i < 200 && !slots.length; i++) await Bun.sleep(25)
+      // Long enough for a second fire, were one due.
+      await Bun.sleep(500)
+    } finally {
+      await worker.close()
+    }
+
+    return slots
   }
   async function loseFire({ triggerId }: Row, whole: boolean) {
     const { next } = (await queue.getJobScheduler(cronScheduleId(triggerId)))!
@@ -245,6 +276,57 @@ describe.skipIf(!TEST_MONGODB_URI || !TEST_REDIS_URL)('the cron schedules at a s
     expect(ran).toHaveLength(triggers.length)
     expect(new Set(ran)).toEqual(new Set(triggers.map((one) => one.triggerId)))
     for (const trigger of triggers) await expectCurrent(trigger)
+  })
+
+  describe('after the server was down', () => {
+    const daily = { cronExpression: '0 8 * * *', timeZone: 'UTC' }
+    const hourly = { cronExpression: '0 * * * *', timeZone: 'UTC' }
+    const at = (time: string) => new Date(`2030-05-10T${time}:00.000Z`)
+
+    test('one missed fire runs once, however late', async () => {
+      setSystemTime(at('07:30'))
+      const [trigger] = (await saved(1, daily)) as [Row]
+
+      setSystemTime(at('15:00'))
+      await start()
+      expect(await runDue(trigger)).toEqual([at('08:00').toISOString()])
+      await expectCurrent(trigger)
+    })
+
+    test('several missed fires run once, as the newest', async () => {
+      setSystemTime(at('07:30'))
+      const [trigger] = (await saved(1, hourly)) as [Row]
+
+      setSystemTime(at('12:30'))
+      await start()
+      expect(await runDue(trigger)).toEqual([at('12:00').toISOString()])
+      await expectCurrent(trigger)
+    })
+
+    test('a fire that comes due while the late one waits for the worker replaces it', async () => {
+      setSystemTime(at('07:30'))
+      const [trigger] = (await saved(1, hourly)) as [Row]
+
+      setSystemTime(at('12:30'))
+      await start()
+      // Every slot of the worker was busy until after the next fire was due.
+      setSystemTime(at('13:05'))
+      expect(await runDue(trigger)).toEqual([at('13:00').toISOString()])
+      await expectCurrent(trigger)
+    })
+
+    test('a fire that comes due once the late one has started is a fire of its own', async () => {
+      setSystemTime(at('07:30'))
+      const [trigger] = (await saved(1, hourly)) as [Row]
+
+      setSystemTime(at('12:30'))
+      await start()
+      await runDue(trigger, () => setSystemTime(at('12:59')))
+      const next = (await held(trigger)).fires
+
+      expect(next).toHaveLength(1)
+      expect(new Date(next[0]!.at!).toISOString().slice(0, 16)).toBe('2030-05-10T13:00')
+    })
   })
 
   test('keeps the schedule another replica writes during the start', async () => {
