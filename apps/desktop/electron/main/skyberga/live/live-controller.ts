@@ -128,7 +128,10 @@ export function createLiveController(options: LiveOptions) {
 
   function suspend(reason: LivePauseReason) {
     if (!config || pause === reason) return false
-    if (pause && reason !== 'consent_revoked' && pause !== 'mic_muted') return false
+    // A locked protected app is also a password field, and that is what pauses the session.
+    const field = pause === 'protected_app' && reason === 'secure_input'
+
+    if (pause && reason !== 'consent_revoked' && pause !== 'mic_muted' && !field) return false
     pause = reason
     held = false
     const leaves = LEAVES.includes(reason)

@@ -49,6 +49,7 @@ import { createSessionRecentsRoutes } from '@/mexerica/session-recents/routes'
 import { createSharedProjectRoutes } from '@/mexerica/shared-projects/routes'
 import { createBotInterviewRoutes } from '@/mexerica/bot-interview/routes'
 import { createInstructionVersionRoutes } from '@/mexerica/instruction-versions/routes'
+import { createPagesRoutes } from '@/mexerica/pages/routes'
 import { createSupportTicketRoutes } from '@/mexerica/support-tickets/routes'
 import { createBotPackageRoutes } from '@/mexerica/bot-packages/routes'
 import { createBotPackRoutes } from '@/mexerica/bot-packs/routes'
@@ -99,6 +100,7 @@ agent.route(
   }),
 )
 agent.route('/', createBotStorageRoutes())
+agent.route('/', createPagesRoutes())
 agent.route('/', createDeviceAppsRoutes())
 agent.route('/', createNotebookRoutes())
 agent.route('/', createMethodRoutes())

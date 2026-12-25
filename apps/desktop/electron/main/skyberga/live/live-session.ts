@@ -36,6 +36,12 @@ export function followSession(live: Live, work?: Pick<SkybergaWork, 'activity' |
     const before = live.snapshot()?.broadcast
     const paused = snapshot.state === 'paused_human'
 
+    began = paused ? (began ?? snapshot.pauseReason) : null
+    // Live sees the password field, or the protected app it is in, before the session does.
+    const field =
+      began === 'secureInput' &&
+      snapshot.pauseReason === began &&
+      (before?.pausedReason === 'secure_input' || before?.pausedReason === 'protected_app')
     const took = paused && live.suspend(reasonOf(snapshot))
 
     if (snapshot.state === 'stopped') live.suspend('consent_revoked')
@@ -45,11 +51,10 @@ export function followSession(live: Live, work?: Pick<SkybergaWork, 'activity' |
       paused &&
       before &&
       before.state !== 'live_off' &&
-      (before.state !== 'live_paused' || before.pausedReason === 'user_interrupted')
+      (before.state !== 'live_paused' || before.pausedReason === 'user_interrupted' || field)
     )
-      live.hold(took)
+      live.hold(took || field)
     clearTimeout(out)
-    began = paused ? (began ?? snapshot.pauseReason) : null
     const now = live.snapshot()?.broadcast
 
     if (
