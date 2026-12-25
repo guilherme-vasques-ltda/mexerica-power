@@ -201,10 +201,8 @@ export async function setConversationParent(
 ): Promise<'ok' | 'not_found' | 'invalid_parent'> {
   const filter = withTeamScope({ sessionId, userId, botTopicOf: { $exists: false } }, teamId)
 
-  if (parentSessionId !== null) {
-    await refuseBerga('reparent', sessionId, parentSessionId)
-    await refuseProjectBot('reparent', sessionId, parentSessionId)
-  }
+  if (parentSessionId !== null) await refuseBerga('reparent', sessionId, parentSessionId)
+  if (parentSessionId !== null) await refuseProjectBot('reparent', sessionId, parentSessionId)
   // Written only over the parent it was checked against; one moved meanwhile is checked again.
   for (let attempt = 0; attempt < 3; attempt++) {
     const conversation = await agentConversations().findOne(filter, {

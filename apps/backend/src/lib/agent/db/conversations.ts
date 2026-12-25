@@ -75,13 +75,10 @@ export async function upsertConversationShell(
           ...(data.bot.background ? { avatarBackground: data.bot.background } : {}),
           ...(data.bot.public ? { public: true } : {}),
           ...(data.bot.reserved ? { reservedFromBots: true as const } : {}),
-<<<<<<< HEAD
           ...(data.bot.projectBotOf
             ? { projectBotOf: data.bot.projectBotOf, mexericaProjectId: data.bot.projectBotOf }
             : {}),
-=======
           ...(data.bot.madeByOwner ? { madeByOwner: true as const } : {}),
->>>>>>> origin/main
           titleManuallySet: true,
           timelineEvents: [data.bot.change],
         }
