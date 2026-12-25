@@ -18,7 +18,7 @@ export const PROVIDER_SHAPES: { kind: string; pattern: RegExp; group?: number }[
   // An incoming webhook is a secret address: its three parts go, the public beginning stays.
   {
     kind: 'slack-token',
-    pattern: /\bhooks\.slack\.com\/services\/(T[A-Za-z0-9]+\/B[A-Za-z0-9]+\/[A-Za-z0-9]+)/dgi,
+    pattern: /\bhooks\.slack\.com\/services\/(T[a-z0-9]+\/B[a-z0-9]+\/[a-z0-9]+)/dgi,
     group: 1,
   },
   // SendGrid keys split at another point than the usual one: 69 characters in all.
@@ -26,7 +26,7 @@ export const PROVIDER_SHAPES: { kind: string; pattern: RegExp; group?: number }[
   // An AWS secret key under a name that does not begin with `aws`, such as `R2_SECRET_ACCESS_KEY`.
   {
     kind: 'aws-secret',
-    pattern: /secret_?access_?key\\?["']?\s*(?:=>|[=:])\s*\\?["']?([A-Za-z0-9/+=]{40,})/dgi,
+    pattern: /secret_?access_?key\\?["']?\s*(?:=>|[=:])\s*\\?["']?([a-z0-9/+=]{40,})/dgi,
     group: 1,
   },
   { kind: 'notion', pattern: /\bntn_\d{11}[A-Za-z0-9]{35}(?![A-Za-z0-9])/dg },
