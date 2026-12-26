@@ -41,6 +41,15 @@
     <string name="mexerica_official_mcp_error_neon">Neon hat den Zugriff auf nur ein Projekt nicht bestätigt, daher wurde nichts verbunden. Versuche es noch einmal und wähle „One project“.</string>
     <string name="mexerica_official_mcp_text_trello">Boards, Listen und Karten der Trello-Arbeitsbereiche, die du auswählst. Deine Bots können sie erstellen und ändern.</string>
     <string name="mexerica_official_mcp_text_treg">Tools mit Bezahlung pro Nutzung, in Treg. Bots prüfen Preise und fragen dich vor jeder Abbuchung.</string>
+    <string name="mexerica_official_mcp_text_basecamp">Projekte ansehen und Aufgaben aktualisieren.</string>
+    <string name="mexerica_official_mcp_text_bitbucket">Pull Requests ansehen und Prüfaufgaben hinzufügen.</string>
+    <string name="mexerica_official_mcp_text_mailchimp">Berichte ansehen und Kampagnen entwerfen, ohne sie zu versenden.</string>
+    <string name="mexerica_official_mcp_text_monday">Boards ansehen und Elemente erstellen.</string>
+    <string name="mexerica_official_mcp_text_granola">Besprechungsnotizen suchen. Zum Bearbeiten ist ein kostenpflichtiger Tarif nötig.</string>
+    <string name="mexerica_official_mcp_text_cal">Verfügbarkeit prüfen und Termine buchen.</string>
+    <string name="mexerica_official_mcp_text_tally">Formulare ansehen und bearbeiten.</string>
+    <string name="mexerica_official_mcp_text_beehiiv">Publikationen ansehen und Beiträge entwerfen, ohne sie zu versenden.</string>
+    <string name="mexerica_official_mcp_disconnect_local">Bots verlieren hier den Zugriff. Entziehe ihn auch bei %1$s.</string>
     <string name="mexerica_official_mcp_off">Noch nicht eingeschaltet</string>
     <string name="mexerica_official_mcp_ask">Wer diesen Server betreibt, muss %1$s noch einschalten. Kopiere die Anfrage und schick sie dieser Person. Danach meldest du dich hier mit deinem eigenen Konto an.</string>
     <string name="mexerica_official_mcp_request">Bitte schalte %1$s auf unserem Mexerica-Server ein, damit ich mich mit meinem Konto anmelden kann.</string>

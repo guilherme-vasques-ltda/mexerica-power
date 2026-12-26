@@ -6,6 +6,7 @@ import { Check, ChevronsUpDown, Loader2, Mail, X } from 'lucide-react'
 import { useState } from 'react'
 
 import { t } from '../../i18n'
+import { roleLabel } from '../../views/members/memberRows'
 import { Menu, MenuContent, MenuTrigger } from '../ui/menu'
 import { toast } from '../ui/toast'
 import { renderWorkspaceMenuOptions } from '../WorkspaceMenuOptions'
@@ -138,6 +139,9 @@ export function SidebarInvitations({
                   </div>
                   <div className="truncate text-[11.5px] text-tertiary">
                     {invitation.inviteeEmail}
+                  </div>
+                  <div className="text-[12px] text-secondary">
+                    {t('Role: {role}', { role: roleLabel(invitation.role ?? 'EDITOR') })}
                   </div>
                   <div className="mt-2 flex items-center gap-1.5">
                     <BaseButton

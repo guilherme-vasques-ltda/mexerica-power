@@ -45,7 +45,7 @@ type Props = {
   /** The team was deleted (owner) or left (member); the caller drops scope off it. */
   onTeamRemoved: (teamId: string) => void
   onSignOut: () => void
-  onOpenConversation?: (sessionId: string) => void
+  onOpenConversation?: (sessionId: string, teamId?: string) => void
   /** Open a fresh agent chat with a prompt (closes Settings first). */
   onOpenAgentChat?: (prompt: string, options?: { send?: boolean }) => void
   /** Open an audit conversation in the read-only viewer (closes Settings first). */

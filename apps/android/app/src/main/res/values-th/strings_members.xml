@@ -41,4 +41,16 @@
     <string name="members_err_already_invited">อีเมลนั้นถูกเชิญแล้ว</string>
     <string name="members_err_resend_too_soon">คำเชิญนี้เพิ่งส่งไป ลองอีกครั้งในอีกไม่กี่นาที</string>
     <string name="members_err_forbidden">เฉพาะผู้ดูแลทีมเท่านั้นที่ทำได้</string>
+    <string name="mex_team_joined">เข้าร่วมแล้ว</string>
+    <string name="mex_team_missing">สมาชิกที่ยังไม่ได้เข้าร่วม</string>
+    <string name="mex_team_reserved">บอตที่สงวนไว้ไม่สามารถอยู่ในกลุ่มเดียวกับบอตอื่นได้</string>
+    <string name="mex_team_transfer">โอนความเป็นเจ้าของ</string>
+    <string name="mex_team_transfer_confirm">%1$s จะเป็นเจ้าของและผู้ดูแลทีม คุณจะยังเป็นผู้ดูแลและออกได้ภายหลัง</string>
+    <string name="mex_team_member">เป็นสมาชิกอยู่แล้ว</string>
+    <string name="mex_team_photo">การเปลี่ยนรูปจะบันทึกทันที</string>
+    <string name="mex_team_inactive">ไม่ใช้งาน · ส่วนตัว</string>
+    <string name="mex_team_cite">อ้างถึง</string>
+    <string name="mex_team_call">เรียก</string>
+    <string name="mex_team_local_language">บันทึกภาษาไว้ในอุปกรณ์นี้เท่านั้น</string>
+    <string name="mex_team_admin_rule">เฉพาะผู้ดูแลระบบปัจจุบันเท่านั้นที่ให้สิทธิ์ผู้ดูแลระบบได้</string>
 </resources>

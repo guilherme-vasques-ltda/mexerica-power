@@ -12,9 +12,8 @@ extension NuphosAPI {
 
     /// `GET /teams/:id/invitations`: the invitations still waiting for an answer, newest first.
     static func sentInvitations(token: String, teamId: String) async throws -> [SentInvitation] {
-        struct Envelope: Decodable { let invitations: [SentInvitation]? }
-        let envelope: Envelope = try await WorkspaceAPI.request("teams/\(teamId)/invitations", token: token)
-        return (envelope.invitations ?? []).filter(\.isPending)
+        let rows: [SentInvitation] = try await invitationPages("teams/\(teamId)/invitations", token: token)
+        return rows.filter(\.isPending)
     }
 
     /// `POST /teams/:id/invitations`. 409 `invitation_already_exists` when that email is already invited.
@@ -50,6 +49,10 @@ extension NuphosAPI {
             "teams/\(teamId)/members/\(memberId)", token: token, method: "PATCH",
             body: .object(["role": .string(role.rawValue)])
         )
+    }
+
+    static func transferOwnership(token: String, teamId: String, memberId: String) async throws {
+        _ = try await AgentChatAPI.send("POST", "teams/\(teamId)/transfer-ownership", token: token, body: ["userId": memberId])
     }
 
     /// `DELETE /teams/:id/members/:id` answers 204 with no body.

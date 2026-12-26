@@ -114,7 +114,7 @@ export function memberPresenceNote(
   return ({ id }: { id: string }): string | undefined => {
     const agent = agents.find((entry) => entry.sessionId === id)
 
-    if (agent?.presence?.state !== 'offline') return undefined
+    if (agent?.inactiveGuest || agent?.presence?.state !== 'offline') return undefined
 
     return presenceNote(agent.presence, presenceViewer(agent, viewerId, nameOf))
   }

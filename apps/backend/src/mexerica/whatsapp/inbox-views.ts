@@ -35,6 +35,7 @@ export type LastMessage = {
 export const LAST_TEXT_CHARS = 120
 
 export type MessageView = {
+  maskedNumber?: string
   id: string
   fromMe: boolean
   by: MessageAuthor

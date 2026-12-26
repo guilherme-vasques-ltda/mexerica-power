@@ -59,7 +59,7 @@ function invokeMessageSearch(
 ): Promise<MessageSearchIpcResponse> | null {
   const bridge = (window as { api?: typeof window.api }).api
 
-  return bridge ? bridge.mexericaSearchMessages(teamId, params) : null
+  return bridge?.mexericaSearchMessages?.(teamId, params) ?? null
 }
 
 export function useMessageSearch(args: {
@@ -74,7 +74,8 @@ export function useMessageSearch(args: {
   const inFiles = useSearchInFiles().on || undefined
   const queryKey = active ? `${teamId}:${ownerId ?? ''}:${inFiles ? 'files' : ''}:${trimmed}` : ''
   const [state, setState] = useState<SearchState>(EMPTY_STATE)
-  const [loadingMore, setLoadingMore] = useState(false)
+  const [loadingMore, setLoadingMore] = useState<string | null>(null)
+  const [attempt, setAttempt] = useState(0)
   const generationRef = useRef(0)
   const moreInFlightRef = useRef(false)
 
@@ -125,7 +126,7 @@ export function useMessageSearch(args: {
         if (generationRef.current !== generation) return
         setState({ ...EMPTY_STATE, key: queryKey, error: true })
       })
-  }, [active, inFiles, ownerId, queryKey, teamId, trimmed])
+  }, [active, attempt, inFiles, ownerId, queryKey, teamId, trimmed])
 
   const loadMore = useCallback(async () => {
     const currentCursor = state.key === queryKey ? state.cursor : null
@@ -143,7 +144,7 @@ export function useMessageSearch(args: {
     const generation = generationRef.current
 
     moreInFlightRef.current = true
-    setLoadingMore(true)
+    setLoadingMore(queryKey)
     try {
       const res = await pending
 
@@ -156,6 +157,7 @@ export function useMessageSearch(args: {
       setState((prev) => ({
         ...prev,
         key: queryKey,
+        error: false,
         hits: mergeUniqueHits(prev.hits, res.value.hits),
         cursor: res.value.nextCursor,
         hasMore: res.value.hasMore,
@@ -168,7 +170,7 @@ export function useMessageSearch(args: {
     } finally {
       if (generationRef.current === generation) {
         moreInFlightRef.current = false
-        setLoadingMore(false)
+        setLoadingMore(null)
       }
     }
   }, [active, inFiles, ownerId, queryKey, state.cursor, state.key, teamId, trimmed])
@@ -180,9 +182,19 @@ export function useMessageSearch(args: {
   return {
     hits: settled ? state.hits : [],
     loading: active && hasBridge && state.key !== queryKey,
-    loadingMore: settled ? loadingMore : false,
+    loadingMore: settled && loadingMore === queryKey,
+    retry: () => {
+      if (!settled || !state.error) return
+      if (state.cursor) {
+        void loadMore()
+
+        return
+      }
+      setState(EMPTY_STATE)
+      setAttempt((previous) => previous + 1)
+    },
     error: settled ? state.error : false,
-    hasMore: settled ? state.hasMore : false,
+    hasMore: settled && !state.error && state.hasMore,
     indexingPending: settled ? state.indexingPending : false,
     unread: settled ? state.unread : NO_NAMES,
     loadMore,

@@ -41,4 +41,16 @@
     <string name="members_err_already_invited">یہ ای میل پہلے ہی مدعو ہے۔</string>
     <string name="members_err_resend_too_soon">یہ دعوت ابھی بھیجی گئی تھی۔ چند منٹ بعد کوشش کریں۔</string>
     <string name="members_err_forbidden">یہ صرف ٹیم ایڈمن کر سکتے ہیں۔</string>
+    <string name="mex_team_joined">شمولیت کی تصدیق ہو گئی</string>
+    <string name="mex_team_missing">شامل نہ ہونے والے اراکین</string>
+    <string name="mex_team_reserved">مخصوص بوٹ دوسرے بوٹس کے ساتھ ایک ہی گروپ میں نہیں رہ سکتا۔</string>
+    <string name="mex_team_transfer">ملکیت منتقل کریں</string>
+    <string name="mex_team_transfer_confirm">%1$s ٹیم کے مالک اور منتظم ہوں گے۔ آپ منتظم رہیں گے اور بعد میں ٹیم چھوڑ سکتے ہیں۔</string>
+    <string name="mex_team_member">پہلے سے رکن ہیں</string>
+    <string name="mex_team_photo">تصویر میں تبدیلی فوراً محفوظ ہو جاتی ہے۔</string>
+    <string name="mex_team_inactive">غیر فعال · نجی</string>
+    <string name="mex_team_cite">حوالہ دیں</string>
+    <string name="mex_team_call">بلائیں</string>
+    <string name="mex_team_local_language">زبان صرف اس آلے پر محفوظ کی گئی ہے۔</string>
+    <string name="mex_team_admin_rule">صرف موجودہ منتظم ہی منتظم کے اختیارات دے سکتا ہے۔</string>
 </resources>

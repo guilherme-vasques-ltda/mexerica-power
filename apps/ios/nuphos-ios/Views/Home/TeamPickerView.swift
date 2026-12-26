@@ -75,7 +75,7 @@ struct TeamSwitcherPopover: View {
                 Button { showCreate = true } label: {
                     HStack(spacing: 12) {
                         LucideIcon("plus").frame(width: 28, height: 28)
-                        Text("Create team").font(.body.weight(.medium))
+                        Text("Set up a team").font(.body.weight(.medium))
                             .frame(maxWidth: .infinity, alignment: .leading)
                     }
                         .frame(minHeight: 52)
@@ -105,55 +105,13 @@ struct TeamSwitcherPopover: View {
         .padding(.vertical, 20)
         .accessibilityIdentifier("team-switcher")
         .sheet(isPresented: $showCreate) {
-            CreateTeamSheet(store: store) { dismiss() }
+            NavigationStack {
+                WorkspaceSetupSheet(onComplete: { _ in showCreate = false; dismiss() }, onCancel: { showCreate = false })
+                    .environment(store)
+            }
         }
         .sheet(isPresented: $showMembers, onDismiss: { Task { await store.loadTeams() } }) {
             if let team = store.selectedTeam { TeamMembersSheet(store: store, team: team) }
         }
-    }
-}
-
-private struct CreateTeamSheet: View {
-    let store: AgentStore
-    let created: () -> Void
-    @Environment(\.dismiss) private var dismiss
-    @State private var name = ""
-    @State private var saving = false
-    @State private var failure: String?
-    @FocusState private var focused: Bool
-
-    var body: some View {
-        NavigationStack {
-            Form {
-                TextField("Team name", text: $name).focused($focused)
-                if let failure { Text(failure).foregroundStyle(.red) }
-            }
-            .navigationTitle("Create team")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Create") {
-                        Task { await create() }
-                    }.disabled(saving || name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || name.count > 80)
-                }
-            }
-            .interactiveDismissDisabled(saving)
-            .task { focused = true }
-        }
-    }
-
-    private func create() async {
-        saving = true
-        defer { saving = false }
-        do {
-            struct Response: Decodable { let team: Team }
-            let result: Response = try await WorkspaceAPI.request("teams", token: store.token, method: "POST",
-                body: .object(["name": .string(name.trimmingCharacters(in: .whitespacesAndNewlines))]))
-            await store.loadTeams()
-            store.select(team: result.team)
-            dismiss()
-            created()
-        } catch { failure = error.localizedDescription }
     }
 }

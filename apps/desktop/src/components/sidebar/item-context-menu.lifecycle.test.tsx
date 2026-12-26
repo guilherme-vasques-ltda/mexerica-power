@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import assert from 'node:assert/strict'
 
 import { mock, test } from 'bun:test'
@@ -77,6 +78,7 @@ function menuFor(
     archiveChat: async () => {},
     confirmArchiveBot: ignore,
     confirmLeaveTask: ignore,
+    confirmLeaveChat: ignore,
     unlinkChat: () => Promise.resolve(),
     changeGroupPhoto: ignore,
     lifecycleEnabled: options.lifecycleEnabled ?? true,
