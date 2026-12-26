@@ -102,6 +102,11 @@ function rig(result: object = { status: 'completed' }) {
     instant: true,
     late: 0,
     fronts: [] as (string | null)[],
+    cursor: { x: 320, y: 110 },
+    metadata: 'fixture-window',
+    current: true,
+    pending: true,
+    denied: 0,
   }
   const sent: { action: string; args: object }[] = []
   const over: string[] = []
@@ -110,15 +115,16 @@ function rig(result: object = { status: 'completed' }) {
   const core = {
     values: () => ({ enabled: true, quick: { enabled: true, instant: state.instant } }),
     controller: { grant: now, snapshot: () => ({ state: state.session }) },
-    current: () => true,
+    current: () => state.current,
     driver: {
       surface: () => {
         const identity = state.fronts.length ? state.fronts.shift()! : window.identity
 
-        return identity && { ...window, identity }
+        return identity && { ...window, identity, appName: 'Safari', bundleId: 'com.apple.Safari' }
       },
       metadata: () => ({
         ...window,
+        identity: state.metadata,
         displayId: '1',
         scale: 1,
         windowFrame: snapshot.windowFrame,
@@ -127,7 +133,10 @@ function rig(result: object = { status: 'completed' }) {
     },
     pointed: createPointed(() => assert.fail('no model is asked')),
     runtime: {
-      checkCapture: () => ({ kind: state.late-- > 0 ? 'comm_error' : state.gate, surface: window }),
+      checkCapture: () => ({
+        kind: state.late-- > 0 ? 'comm_error' : state.denied-- > 0 ? 'policy_denied' : state.gate,
+        surface: window,
+      }),
       submit: async (intent: { action: string; args: object }) => {
         sent.push(intent)
 
@@ -144,10 +153,12 @@ function rig(result: object = { status: 'completed' }) {
     sent,
     over,
     ask: (text: string) =>
-      clickHere(core as unknown as Parameters<typeof clickHere>[0], text, async () => ({
-        x: 320,
-        y: 110,
-      })),
+      clickHere(
+        core as unknown as Parameters<typeof clickHere>[0],
+        text,
+        async () => ({ ...state.cursor }),
+        () => state.pending,
+      ),
   }
 }
 
@@ -221,4 +232,35 @@ test('the click is not sent to a window that took the place of the first one', a
     assert.equal(result?.handled && result.ok, false)
     assert.equal(moved.sent.length, 0)
   }
+})
+
+test('only the pending click at the original cursor and tab may survive the wait', async () => {
+  for (const changed of [
+    { cursor: { x: 120, y: 110 } },
+    { metadata: 'other-tab' },
+    { instant: false },
+    { pending: false },
+    { current: false },
+    { session: 'paused_human' },
+  ]) {
+    const r = rig()
+
+    r.state.late = 1
+    const asked = r.ask('clica nisso')
+
+    await new Promise((resolve) => setImmediate(resolve))
+    Object.assign(r.state, changed)
+    await asked
+    assert.equal(r.sent.length, 0, JSON.stringify(changed))
+  }
+})
+
+test('the gate may recover but a click already submitted is never repeated', async () => {
+  const r = rig({ status: 'failed', error: 'policy_denied' })
+
+  r.state.denied = 1
+  const result = await r.ask('clica nisso')
+
+  assert.ok(result?.handled && !result.ok && result.error === 'quick_protected_app')
+  assert.equal(r.sent.length, 1)
 })

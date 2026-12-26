@@ -1,30 +1,40 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-// A browser may not name its page the first time it is asked, and a page nobody can name is refused
-// as a protected one. Nothing was sent then, so the command is tried once more.
 import { isBrowserApp } from '../../../mexerica/own-desktop.ts'
+import { ordinaryOrigin } from './browser-page.ts'
 import { sameSurface } from './surface-policy.ts'
 
-import type { createDesktopSession } from './desktop-session.ts'
-import type { QuickRunResult } from './quick-runner-types.ts'
-
-type Core = Pick<NonNullable<ReturnType<typeof createDesktopSession>>, 'driver'>
+import type { CaptureAdmission, Surface } from './safety-gate.ts'
 
 const WAKES_MS = 400
 
 export async function secondLook(
-  core: Core,
-  run: () => Promise<QuickRunResult>,
+  surface: () => Surface | null,
+  check: () => CaptureAdmission,
   wakesMs = WAKES_MS,
-): Promise<QuickRunResult> {
-  const first = await run()
+): Promise<CaptureAdmission> {
+  const front = surface()
+  const unavailable = { kind: 'comm_error' } as const
 
-  if (!first.handled || first.ok || first.error !== 'quick_protected_app') return first
-  const front = core.driver.surface()
+  if (!front) return unavailable
+  const origin = ordinaryOrigin(front.pages)
+  const browser = isBrowserApp({ bundleId: front.bundleId, name: front.appName })
+  let admitted = check()
 
-  if (!front || !isBrowserApp({ bundleId: front.bundleId, name: front.appName })) return first
-  await new Promise((resolve) => setTimeout(resolve, wakesMs))
-  const now = core.driver.surface()
+  for (let attempt = 1; attempt < 3; attempt++) {
+    if (
+      admitted.kind !== 'comm_error' &&
+      !(attempt === 1 && browser && admitted.kind === 'policy_denied')
+    )
+      break
+    await new Promise((resolve) => setTimeout(resolve, wakesMs))
+    const now = surface()
 
-  // The command was about the window of that moment, never about one that took its place.
-  return now && sameSurface(front, now) ? run() : first
+    if (!now || !sameSurface(front, now) || (origin && ordinaryOrigin(now.pages) !== origin))
+      return admitted
+    admitted = check()
+  }
+
+  return admitted.kind === 'allowed' && !sameSurface(front, admitted.surface)
+    ? unavailable
+    : admitted
 }

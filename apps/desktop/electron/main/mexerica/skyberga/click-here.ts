@@ -8,9 +8,11 @@ import { actionOutcome } from '../../skyberga/live/live-tool-bridge.ts'
 import { createAxResolver } from './ax-resolver.ts'
 import { windowSelector } from './driver-window.ts'
 import { effectiveQuickSettings } from './settings-wire.ts'
+import { secondLook } from './second-look.ts'
 import { sameSurface } from './surface-policy.ts'
 
 import type { createDesktopSession } from './desktop-session.ts'
+import type { AxSnapshot } from './ax-resolver.ts'
 import type { PointAt } from './pointing-wire.ts'
 import type { QuickRunError, QuickRunResult } from './quick-runner-types.ts'
 import type { SkybergaGrant } from '../../../../../../packages/skyberga/src/v1.3.ts'
@@ -71,14 +73,15 @@ const HOLDERS = new Set(
 /** The resolver of every step, where one step may be about a place instead of a name. */
 export function createPointed(decide: Parameters<typeof createAxResolver>[0]) {
   const byName = createAxResolver(decide)
-  const places = new Map<string, PointAt>()
+  const places = new Map<string, { at: PointAt; valid?: (snapshot: AxSnapshot) => boolean }>()
   const resolver: Resolver = {
     ...byName,
     async resolve(snapshot, query, signal) {
-      const at = places.get(query.requestId)
+      const place = places.get(query.requestId)
 
-      if (!at) return byName.resolve(snapshot, query, signal)
-      const target = signal.aborted ? null : byName.point(snapshot, at)
+      if (!place) return byName.resolve(snapshot, query, signal)
+      if (place.valid && !place.valid(snapshot)) return { error: 'target_changed' }
+      const target = signal.aborted ? null : byName.point(snapshot, place.at)
 
       return target && !HOLDERS.has(target.target.semantic.role)
         ? { target, risk: query.floor }
@@ -88,8 +91,13 @@ export function createPointed(decide: Parameters<typeof createAxResolver>[0]) {
 
   return {
     resolver,
-    async at<T>(requestId: string, place: PointAt, step: () => Promise<T>): Promise<T> {
-      places.set(requestId, place)
+    async at<T>(
+      requestId: string,
+      at: PointAt,
+      step: () => Promise<T>,
+      valid?: (snapshot: AxSnapshot) => boolean,
+    ): Promise<T> {
+      places.set(requestId, { at, valid })
       try {
         return await step()
       } finally {
@@ -97,33 +105,6 @@ export function createPointed(decide: Parameters<typeof createAxResolver>[0]) {
       }
     },
   }
-}
-
-const LOOKS = 3
-const WAKES_MS = 400
-
-/**
- * A browser still opening its page may not answer in time. Nothing was sent, so it is asked again,
- * while the same window is in front: the mouse was over that one.
- */
-async function admit(core: Core, grant: SkybergaGrant) {
-  let admitted = core.runtime.checkCapture(grant)
-
-  if (admitted.kind !== 'comm_error') return admitted
-  const front = core.driver.surface()
-
-  if (!front) return admitted
-  for (let look = 1; look < LOOKS && admitted.kind === 'comm_error'; look++) {
-    await new Promise((resolve) => setTimeout(resolve, WAKES_MS))
-    const now = core.driver.surface()
-
-    if (!now || !sameSurface(front, now)) return admitted
-    admitted = core.runtime.checkCapture(grant)
-  }
-  if (admitted.kind === 'allowed' && !sameSurface(front, admitted.surface))
-    return { kind: 'comm_error' } as const
-
-  return admitted
 }
 
 const cursorNow = async (): Promise<PointAt> =>
@@ -134,16 +115,26 @@ async function click(
   grant: SkybergaGrant,
   button: Button,
   cursor: typeof cursorNow,
+  pending: () => boolean,
 ): Promise<QuickRunError | null> {
   if (core.controller.snapshot(grant)?.state === 'paused_human') return 'quick_paused'
   if (grant.mode !== 'act') return 'quick_not_allowed'
   const place = await cursor()
-  const admitted = await admit(core, grant)
+  const admitted = await secondLook(core.driver.surface, () => core.runtime.checkCapture(grant))
 
   if (admitted.kind === 'policy_denied') return 'quick_protected_app'
-  const window = admitted.kind === 'allowed' && core.driver.metadata(admitted.surface)
+  if (admitted.kind !== 'allowed') return 'quick_point_first'
+  const window = core.driver.metadata(admitted.surface)
+
+  if (!window || !sameSurface(admitted.surface, window)) return 'quick_point_first'
+  const now = await cursor()
+  const flags = effectiveQuickSettings(core.values())
+
+  if (!pending() || !flags.enabled || !flags.instant || now.x !== place.x || now.y !== place.y)
+    return 'quick_point_first'
+  if (core.controller.snapshot(grant)?.state === 'paused_human') return 'quick_paused'
   const requestId = randomUUID()
-  const intent = window && {
+  const intent = {
     grant,
     requestId,
     browser: null,
@@ -156,8 +147,14 @@ async function click(
   const turnId = randomUUID()
 
   try {
-    const result = await core.pointed.at(requestId, place, () =>
-      core.runtime.submit(intent, turnId),
+    const result = await core.pointed.at(
+      requestId,
+      place,
+      () => core.runtime.submit(intent, turnId),
+      (snapshot) =>
+        pending() &&
+        snapshot.surfaceIdentity === window.identity &&
+        (snapshot.site ?? null) === (window.site ?? null),
     )
     const outcome = actionOutcome(result)
 
@@ -181,6 +178,7 @@ export async function clickHere(
   core: Core,
   text: string,
   cursor = cursorNow,
+  pending = () => true,
 ): Promise<QuickRunResult | null> {
   const button = clicksHere(text)
 
@@ -189,7 +187,7 @@ export async function clickHere(
   const grant = core.controller.grant()
 
   if (!quick.enabled || !quick.instant || !grant) return null
-  const error = await click(core, grant, button, cursor)
+  const error = await click(core, grant, button, cursor, pending)
 
   return error
     ? { handled: true, ok: false, intent: 'click_label', error }

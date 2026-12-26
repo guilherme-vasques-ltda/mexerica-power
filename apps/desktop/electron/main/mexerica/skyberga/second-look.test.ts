@@ -4,38 +4,37 @@ import { test } from 'node:test'
 
 import { secondLook } from './second-look.ts'
 
-import type { QuickRunResult } from './quick-runner-types.ts'
+import type { CaptureAdmission, Surface } from './safety-gate.ts'
 
-const refusal: QuickRunResult = {
-  handled: true,
-  ok: false,
-  intent: 'scroll',
-  error: 'quick_protected_app',
+const page: Surface = {
+  windowId: 1,
+  appPid: 7,
+  identity: 'page-a',
+  bundleId: 'com.apple.Safari',
+  appName: 'Safari',
+  category: 'ordinary',
+  focused: true,
+  windowTitle: 'Page',
+  pages: ['https://a.example/'],
 }
-const done: QuickRunResult = { handled: true, ok: true, intent: 'scroll' }
-
-const page = { windowId: 1, appPid: 7, identity: 'page-a' }
+const refusal: CaptureAdmission = { kind: 'policy_denied', status: 403 }
+const done: CaptureAdmission = { kind: 'allowed', surface: page }
 
 async function ask(
-  answers: QuickRunResult[],
+  answers: CaptureAdmission[],
   bundleId = 'com.apple.Safari',
   appName = 'Safari',
   after: typeof page | null = page,
 ) {
   let runs = 0
   let looks = 0
-  const core = {
-    driver: {
-      surface: () => {
-        const front = looks++ ? after : page
-
-        return front && { ...front, bundleId, appName }
-      },
-    },
-  }
   const result = await secondLook(
-    core as unknown as Parameters<typeof secondLook>[0],
-    async () => answers[Math.min(runs++, answers.length - 1)]!,
+    () => {
+      const front = looks++ ? after : page
+
+      return front && { ...front, bundleId, appName }
+    },
+    () => answers[Math.min(runs++, answers.length - 1)]!,
     1,
   )
 
@@ -48,16 +47,21 @@ test('a browser that did not name its page at first is asked once more, and only
 })
 
 test('a protected app, a command that worked and any other failure are not tried again', async () => {
-  const stale: QuickRunResult = { ...refusal, error: 'quick_stale_target' }
+  const busy: CaptureAdmission = { kind: 'busy_human', status: 409 }
 
   assert.equal((await ask([refusal, done], 'com.apple.TextEdit', 'TextEdit')).runs, 1)
   assert.equal((await ask([done])).runs, 1)
-  assert.equal((await ask([stale, done])).runs, 1)
-  assert.equal((await ask([{ handled: false }, done])).runs, 1)
+  assert.equal((await ask([busy, done])).runs, 1)
+  assert.equal((await ask([{ kind: 'allowed', surface: { ...page, windowId: 2 } }, done])).runs, 1)
 })
 
 test('another window, another tab or none in front by then ends it with nothing sent', async () => {
-  for (const after of [{ ...page, windowId: 2 }, { ...page, identity: 'page-b' }, null])
+  for (const after of [
+    { ...page, windowId: 2 },
+    { ...page, identity: 'page-b' },
+    { ...page, pages: ['https://b.example/'] },
+    null,
+  ])
     assert.deepEqual(await ask([refusal, done], undefined, undefined, after), {
       result: refusal,
       runs: 1,
