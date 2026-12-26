@@ -259,6 +259,8 @@ A person can let one of their Bots write to them first. It is **off** for every 
 
 ## Helper jobs, Fork, Job Plan, Background & Shared Jobs
 
+- **Collapsed jobs on Android:** the row keeps its own description. Its indicator also covers hidden jobs: a request for your input takes priority over a running job, then a pause, background work and an unread reply. Changing the app language does not change that order.
+
 - **Helper jobs & background jobs:** Bots can delegate background work to child sessions that inherit their permissions and report back when done.
 - **Fork (`/fork`):** from `/` slash commands or **More actions**, **Fork job** / **Fork Bot** (or **Continue in an isolated copy** when applicable) branches a conversation without altering the original.
 - **Job plan:** structured multi-step plan card with **Approve**, **Approve step**, **Request changes**, **Pause**, **Resume**, **Cancel plan**, **Evidence**, and **Expected outcome**. Everyone who can read the job sees its plan; approving a plan does not auto-trigger a Bot.
