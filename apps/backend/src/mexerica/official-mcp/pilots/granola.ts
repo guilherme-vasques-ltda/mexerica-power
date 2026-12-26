@@ -24,6 +24,7 @@ export const granola: OfficialMcpProvider = {
 
   scopes: ['mcp', 'offline_access'],
   readTools,
+  writeTools: new Set(['update_meeting_title', 'add_note_to_folder', 'remove_note_from_folder']),
 
   pilot: { granted: (_name, scopes) => scopes.includes('mcp') },
 }
