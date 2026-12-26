@@ -16,6 +16,8 @@ On desktop, open **Settings → Help → About Mexerica**, or the **?** button a
 
 ## Desktop (macOS, Windows, Linux)
 
+On Linux, after you restart to install an AppImage update, give Mexerica up to 10 seconds to finish closing the old copy before you open it again. Opening the app normally still brings the running window forward.
+
 The full workspace app. Runs both the UI and your local computer host for Bots.
 
 ### Main workspace areas
