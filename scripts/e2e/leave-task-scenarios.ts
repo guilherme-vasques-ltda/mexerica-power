@@ -9,6 +9,8 @@ import { artifacts, until } from './processes.ts'
 import { invite, myId as me, onLaptop, say, sharedTask } from './shared-task-helpers.ts'
 
 import type { Stack } from './stack.ts'
+import { openJobs } from './ui.ts'
+
 import type { Scenario } from './ui.ts'
 import type { Page } from 'playwright-core'
 
@@ -28,13 +30,13 @@ async function leaveFromRow(
   await row.waitFor({ timeout: 30_000 })
   const offered = shot ? await bothMenus(page, row, title, shot) : []
 
-  // Archive is offered beside it, and archives it for me alone (archive-shared-task-scenarios.ts).
-  if (shot && offered.slice(-2).join('|') !== 'Leave task|Archive Task')
+  // Both menus offer Leave and Archive, with job lifecycle actions between them.
+  if (shot && (!offered.includes('Leave job') || !offered.includes('Archive Job')))
     throw new Error(`A teammate's Task offers ${offered.join(', ')}`)
-  const ask = page.getByRole('alertdialog', { name: 'Leave this task?' })
+  const ask = page.getByRole('alertdialog', { name: 'Leave this job?' })
   const choose = async () => {
     if (!(await page.getByRole('menuitem').count())) await row.click({ button: 'right' })
-    await page.getByRole('menuitem', { name: 'Leave task' }).click()
+    await page.getByRole('menuitem', { name: 'Leave job' }).click()
     await ask.waitFor()
   }
 
@@ -44,7 +46,7 @@ async function leaveFromRow(
   await ask.waitFor({ state: 'detached' })
   await row.waitFor()
   await choose()
-  await ask.getByRole('button', { name: 'Leave task' }).click()
+  await ask.getByRole('button', { name: 'Leave job' }).click()
   await row.waitFor({ state: 'detached', timeout: 15_000 })
   if (shot) await page.screenshot({ path: `${artifacts}/${shot}-gone.png` })
   await until('the server to drop the Task from my shared list', async () =>
@@ -87,7 +89,7 @@ export const leaveTaskScenarios: Scenario[] = [
         goOffline()
         // Each reload loads the app's modules again, so the scenario reloads only twice.
         await page.reload()
-        await page.getByRole('tab', { name: 'Tasks' }).click()
+        await openJobs(page)
         await leaveFromRow(page, stack, teammate.token, {
           sessionId: usable,
           title: TASK,

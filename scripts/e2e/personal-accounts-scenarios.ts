@@ -5,6 +5,8 @@ import { client } from './binding-access-scenarios.ts'
 import { inDatabase } from './database.ts'
 import { artifacts, until } from './processes.ts'
 
+import { connectorsPage, pickCatalogConnector } from './ui.ts'
+
 import type { Scenario } from './ui.ts'
 import type { Page } from 'playwright-core'
 
@@ -54,14 +56,9 @@ export const personalAccountScenarios: Scenario[] = [
       }
 
       try {
-        await page.getByRole('button', { name: 'Connectors', exact: true }).click()
-        await page
-          .getByRole('dialog', { name: 'Connectors', exact: true })
-          .getByRole('button', { name: 'Open GitHub', exact: true })
-          .first()
-          .click()
+        await pickCatalogConnector(page, 'GitHub', 'Your personal account')
         // The member's accounts are listed on the service's own page.
-        const connectors = page.getByRole('dialog', { name: 'GitHub', exact: true })
+        const connectors = connectorsPage(page)
 
         await connectors.getByText(`Connected as ${WORK}`).waitFor()
         await connectors.getByText(`Connected as ${HOME}`).waitFor()
@@ -80,8 +77,8 @@ export const personalAccountScenarios: Scenario[] = [
         await connectors.getByText(`Connected as ${WORK}`).waitFor()
         await shoot(page, 'personal-accounts-one')
         assert.equal(logins(), `["${WORK}"]`)
-        await connectors.getByLabel('Close modal').click()
-        await connectors.waitFor({ state: 'detached' })
+        await connectors.getByRole('button', { name: 'Back to list' }).click()
+        await connectors.getByText(`Connected as ${WORK}`).waitFor({ state: 'hidden' })
       } finally {
         inDatabase(
           stack.mongoUri,
@@ -117,20 +114,15 @@ export const personalAccountScenarios: Scenario[] = [
       )
 
       // A Google account still waiting for the client opens Gmail's own page, which says why.
-      const connectors = page.getByRole('dialog', { name: 'Gmail', exact: true })
+      const connectors = connectorsPage(page)
       const hint = connectors.getByText(/Needs a Google OAuth client/).first()
       const open = async () => {
-        await page.getByRole('button', { name: 'Connectors', exact: true }).click()
-        await page
-          .getByRole('dialog', { name: 'Connectors', exact: true })
-          .getByRole('button', { name: 'Add Gmail', exact: true })
-          .first()
-          .click()
+        await pickCatalogConnector(page, 'Gmail', 'Your personal account')
         await hint.waitFor()
       }
       const close = async () => {
-        await connectors.getByLabel('Close modal').click()
-        await connectors.waitFor({ state: 'detached' })
+        await connectors.getByRole('button', { name: 'Back to list' }).click()
+        await hint.waitFor({ state: 'hidden' })
       }
       const switchTo = async (from: RegExp, name: string) => {
         await page.getByText(from).first().click()

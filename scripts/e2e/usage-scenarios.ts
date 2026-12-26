@@ -60,9 +60,9 @@ export const usageScenarios: Scenario[] = [
     name: 'before any usage, the Computers page says so, dims while loading, and retries a failed read',
     run: async (page, stack) => {
       await openComputers(page)
-      const section = page.getByRole('region', { name: 'Token usage' })
+      const section = page.getByRole('region', { name: 'AI usage' })
 
-      await section.getByText('No token usage recorded in this range yet.').waitFor()
+      await section.getByText('No AI usage recorded in this period yet.').waitFor()
       // Rows from before cached tokens were recorded in input are left as they are, and say so.
       await section.getByText(/Input left out cached tokens; Total included them/).waitFor()
       await shot(section, 'token-usage-empty')
@@ -83,13 +83,13 @@ export const usageScenarios: Scenario[] = [
       tooManyModels(stack, true)
       try {
         await pickGroup(page, section, 'Runtime')
-        await section.getByRole('alert').getByText('Couldn’t load token usage.').waitFor()
+        await section.getByRole('alert').getByText('Couldn’t load AI usage.').waitFor()
         await shot(section, 'token-usage-error')
       } finally {
         tooManyModels(stack, false)
       }
       await section.getByRole('button', { name: 'Try again' }).click()
-      await section.getByText('No token usage recorded in this range yet.').waitFor()
+      await section.getByText('No AI usage recorded in this period yet.').waitFor()
       await pickGroup(page, section, 'Model')
       await page.getByText('Back to app', { exact: true }).click()
     },
@@ -139,8 +139,8 @@ export const usageScenarios: Scenario[] = [
     name: 'the Computers page shows that turn’s tokens by model, then by runtime',
     run: async (page) => {
       await openComputers(page)
-      const section = page.getByRole('region', { name: 'Token usage' })
-      const table = section.getByRole('table', { name: 'Token usage by group' })
+      const section = page.getByRole('region', { name: 'AI usage' })
+      const table = section.getByRole('table', { name: 'AI usage by group' })
 
       await table.getByText('claude-opus-5-5').waitFor()
       await table.getByText('claude-haiku-5-5').waitFor()
@@ -149,7 +149,7 @@ export const usageScenarios: Scenario[] = [
       await shot(section, 'token-usage-by-model')
 
       await section.getByRole('combobox', { name: 'Group by' }).click()
-      await page.getByRole('option', { name: 'Runtime' }).click()
+      await page.getByRole('option', { name: 'AI' }).click()
       // Both models ran on the stack's one runtime, shown by its name rather than its id.
       await table.getByText('290.3K').waitFor()
       if ((await table.getByText('Not recorded').count()) > 0)
@@ -158,8 +158,8 @@ export const usageScenarios: Scenario[] = [
 
       // The backend names conversations by their titles, not their session ids.
       await section.getByRole('combobox', { name: 'Group by' }).click()
-      await page.getByRole('option', { name: 'Task', exact: true }).click()
-      await table.getByRole('columnheader', { name: 'Task', exact: true }).waitFor()
+      await page.getByRole('option', { name: 'Job', exact: true }).click()
+      await table.getByRole('columnheader', { name: 'Job', exact: true }).waitFor()
       await table.getByText('290.3K').waitFor()
       const label = await table.getByRole('row').nth(1).getByRole('cell').first().innerText()
 
@@ -195,8 +195,8 @@ export const usageScenarios: Scenario[] = [
       try {
         await checkNamesByRole(stack, { sessionId, privateId, owner }, teammate.token)
         await openComputers(page)
-        const section = page.getByRole('region', { name: 'Token usage' })
-        const table = section.getByRole('table', { name: 'Token usage by group' })
+        const section = page.getByRole('region', { name: 'AI usage' })
+        const table = section.getByRole('table', { name: 'AI usage by group' })
 
         // Click one: by member, the teammate who grew is on top.
         await section.getByRole('combobox', { name: 'Group by' }).click()
@@ -258,7 +258,7 @@ export const usageScenarios: Scenario[] = [
       seedUsage(stack, sessionId, owner, [{ actor: owner, total: 3_000_000, daysAgo: 24 }, ...week])
       try {
         await openComputers(page)
-        const section = page.getByRole('region', { name: 'Token usage' })
+        const section = page.getByRole('region', { name: 'AI usage' })
         const legend = section.getByRole('list', { name: 'Chart legend' })
 
         await legend.getByText('Unknown model').waitFor()

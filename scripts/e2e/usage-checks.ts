@@ -72,7 +72,7 @@ export async function checkNamesByRole(
 
 /** A member's own computer is named, and a teammate's private conversation is one merged row. */
 export async function computersAndPrivate(page: Page, section: Locator) {
-  const table = section.getByRole('table', { name: 'Token usage by group' })
+  const table = section.getByRole('table', { name: 'AI usage by group' })
 
   await section.getByRole('combobox', { name: 'Group by' }).click()
   await page.getByRole('option', { name: 'Computer' }).click()
@@ -83,8 +83,8 @@ export async function computersAndPrivate(page: Page, section: Locator) {
   if (/^[0-9a-f-]{20,}$/.test(label)) throw new Error(`The computer shows as id ${label}`)
   await shot(section, 'token-usage-computers')
   await section.getByRole('combobox', { name: 'Group by' }).click()
-  await page.getByRole('option', { name: 'Task', exact: true }).click()
-  await table.getByText('Other members’ private Tasks').waitFor()
+  await page.getByRole('option', { name: 'Job', exact: true }).click()
+  await table.getByText('Other members’ private Jobs').waitFor()
   await shot(section, 'token-usage-private-merged')
 
   // By Bot, the same private usage is the same one row, never folded into a Bot or "not in a Bot".
@@ -101,8 +101,8 @@ export async function computersAndPrivate(page: Page, section: Locator) {
   const taskFooter = await footer()
 
   await section.getByRole('combobox', { name: 'Group by' }).click()
-  await page.getByRole('option', { name: 'Bot and its Tasks' }).click()
-  await table.getByRole('columnheader', { name: 'Bot and its Tasks' }).waitFor()
+  await page.getByRole('option', { name: 'Bot and its Jobs' }).click()
+  await table.getByRole('columnheader', { name: 'Bot and its Jobs' }).waitFor()
   await table.getByText('Not in a Bot').waitFor()
   const byBot = await privateTotal()
 

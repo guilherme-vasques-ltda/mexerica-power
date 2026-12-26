@@ -115,10 +115,10 @@ export async function computerWithUsage(
 
 /** Puts the composer on a runtime: `row` opens its submenu and `item` names the runtime in it. */
 export async function pickRuntime(page: Page, row: string, item: RegExp) {
-  await (await settingButton(page, /^Runtime:/)).click()
+  await (await settingButton(page, /^AI:/)).click()
   await pickInRow(page, row, item)
   // A Bot's move takes a moment; until it lands the control still names the old runtime.
-  await (await settingButton(page, new RegExp(`^Runtime: .*${row}`))).waitFor()
+  await (await settingButton(page, new RegExp(`^AI: .*${row}`))).waitFor()
 }
 
 /** Shoots the composer in light; whether its runtime line shows the usage bar. */
@@ -165,7 +165,7 @@ export async function shootChipResets(page: Page) {
 export async function shootUsageResets(page: Page, computer: string) {
   await openComputers(page)
   const row = page
-    .getByRole('region', { name: 'Runtimes' })
+    .getByRole('region', { name: 'AIs' })
     .getByRole('button', { name: /Claude Code/ })
     .filter({ hasText: computer })
     .first()

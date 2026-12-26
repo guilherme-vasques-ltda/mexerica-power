@@ -1,7 +1,7 @@
 // A Bot's owner rewrites its instructions in Edit Bot's Advanced page, saved with the rest.
 import { inDatabase } from '../database.ts'
 import { artifacts, until } from '../processes.ts'
-import { setBotDetails } from '../ui.ts'
+import { closeEditBot, openEditBot, setBotDetails } from '../ui.ts'
 
 import type { Stack } from '../stack.ts'
 import type { Scenario } from '../ui.ts'
@@ -14,8 +14,10 @@ const LONG = Array.from(
 ).join('\n')
 
 const details = (page: Page) => page.getByRole('complementary', { name: 'Bot details' })
-const dialog = (page: Page) => page.getByRole('dialog', { name: 'Edit Bot' })
-const field = (page: Page) => dialog(page).getByRole('textbox', { name: /^Instructions/ })
+const field = (page: Page) =>
+  page
+    .getByRole('tabpanel', { name: 'Instructions' })
+    .getByPlaceholder('Tell this Bot how to work…', { exact: true })
 
 const stored = (stack: Stack, sessionId: string) =>
   inDatabase(
@@ -41,8 +43,7 @@ async function openChat(page: Page, name: string) {
 }
 
 async function openAdvanced(page: Page) {
-  await details(page).getByRole('button', { name: 'Edit Bot' }).click()
-  await dialog(page).getByRole('tab', { name: 'Advanced' }).click()
+  await openEditBot(page, 'Instructions')
   await field(page).waitFor()
 }
 
@@ -62,7 +63,7 @@ const scenario: Scenario = {
   name: "a Bot's owner rewrites its instructions in Edit Bot, saved with the rest",
   // The over-long save is refused on purpose, to show where the reason goes.
   expected:
-    /"method":"PATCH","path":"\/agent\/conversations\/[0-9a-f-]+\/instructions","status":400/,
+    /"method":"PATCH","path":"\/agent\/conversations\/[0-9a-f-]+\/instructions","status":400,"error_code":"invalid_request"/,
   run: async (page, stack) => {
     const bot = await api(stack, '/agent/bots', { title: NAME, avatar: '07-ada' })
 
@@ -72,18 +73,22 @@ const scenario: Scenario = {
     if ((await details(page).getByText('Bot instructions').count()) > 0)
       throw new Error('Bot details still shows the instructions')
     await openAdvanced(page)
-    await dialog(page).getByText('No triggers yet').waitFor()
+    await (await openEditBot(page, 'Automations')).getByText('No triggers yet').waitFor()
+    await openAdvanced(page)
     await shoot(page, 'empty')
 
     // Saving: the dialog closes and the instructions are stored as typed.
     await field(page).fill(LONG)
     await shoot(page, 'editing')
-    await dialog(page).getByRole('button', { name: 'Save' }).click()
-    await dialog(page).waitFor({ state: 'detached' })
+    const save = page.getByRole('button', { name: 'Save', exact: true })
+
+    await save.click()
+    await save.waitFor({ state: 'hidden' })
     await until(
       'the instructions to be stored',
       async () => stored(stack, bot.sessionId) === JSON.stringify(LONG),
     )
+    await closeEditBot(page)
     await page.reload()
     await openChat(page, NAME)
     await openAdvanced(page)
@@ -91,7 +96,7 @@ const scenario: Scenario = {
 
     // Refused: the dialog stays open with the text, and the reason shows in a toast.
     await field(page).fill('x'.repeat(8001))
-    await dialog(page).getByRole('button', { name: 'Save' }).click()
+    await save.click()
     const toasts = page.getByRole('region', { name: 'Notifications' })
     const reason = toasts.getByText('Instructions must be at most 8000 characters')
 
@@ -99,8 +104,9 @@ const scenario: Scenario = {
     if ((await field(page).inputValue()).length !== 8001)
       throw new Error('A refused save lost the text')
     await shoot(page, 'save-failed')
-    await dialog(page).getByRole('button', { name: 'Cancel' }).click()
-    await dialog(page).waitFor({ state: 'detached' })
+    await page.getByRole('button', { name: 'Cancel', exact: true }).click()
+    await save.waitFor({ state: 'hidden' })
+    await closeEditBot(page)
     // An error toast stays until dismissed, and would cover what the next scenario clicks.
     for (const dismiss of await toasts.getByLabel('Dismiss', { exact: true }).all())
       await dismiss.click()

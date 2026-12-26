@@ -195,7 +195,7 @@ export const personalCredentialScenarios: Scenario[] = [
         must(unset === 'true', 'the Task to have no Personal Credential key')
 
         await page.reload()
-        await page.getByRole('tab', { name: 'Tasks' }).click()
+        await page.getByRole('tab', { name: 'Jobs' }).click()
         await page
           .getByText(prompt(marker), { exact: true })
           .filter({ visible: true })

@@ -15,10 +15,10 @@ export default {
     try {
       await page.getByRole('tab', { name: 'Bots' }).click()
       await page.locator('[data-sidebar-row]').filter({ hasText: 'E2E Bot' }).first().click()
-      await (await botRuntimeField(page, /^Runtime:/)).click()
+      await (await botRuntimeField(page, /^AI:/)).click()
       await pickInRow(page, computer, /^Claude Code/)
       await (
-        await botRuntimeField(page, new RegExp(`^Runtime: .*${computer}`))
+        await botRuntimeField(page, new RegExp(`^AI: .*${computer}`))
       ).waitFor({
         timeout: 60_000,
       })
@@ -26,11 +26,11 @@ export default {
       await setBotDetails(page, true)
       await page
         .getByRole('complementary', { name: 'Bot details' })
-        .getByRole('button', { name: new RegExp(`^Runtime: .*${computer}`) })
+        .getByRole('button', { name: new RegExp(`^AI: .*${computer}`) })
         .waitFor({ timeout: 60_000 })
       // Back from the details, where the Edit Bot field then names it again.
       await pickRuntime(page, 'E2E fixture agent', /^Claude Code/)
-      await (await botRuntimeField(page, /^Runtime: .*E2E fixture agent/)).waitFor()
+      await (await botRuntimeField(page, /^AI: .*E2E fixture agent/)).waitFor()
       await closeEditBot(page)
     } finally {
       disconnect()

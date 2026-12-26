@@ -33,10 +33,12 @@ export const botSubtaskModelScenarios: Scenario[] = [
         await send(page, 'Hand this off E2E_SUBTASK E2E_DELIVERY:unlisted-handoff')
         // A running sub-Task is listed under the Bot once its tree is open. Opened from there,
         // it stays listed when it finishes, since it is the open chat.
-        const tree = bots.locator('[aria-label="Show sub-tasks"], [aria-label="Hide sub-tasks"]')
+        const tree = bots.locator(
+          '[aria-label="Show helper jobs"], [aria-label="Hide helper jobs"]',
+        )
 
         await tree.first().waitFor()
-        if ((await tree.first().getAttribute('aria-label')) === 'Show sub-tasks')
+        if ((await tree.first().getAttribute('aria-label')) === 'Show helper jobs')
           await tree.first().dispatchEvent('click')
         await kid.click()
         const chip = page.getByRole('button', { name: /^Model settings/ }).last()
@@ -73,7 +75,7 @@ export const botSubtaskModelScenarios: Scenario[] = [
         // #4131: a short Task title sits as close to "(a Task)" as the line's other parts.
         // Measured from the title's own text, since a padded part around it is the bug.
         const gap = await page
-          .getByText('(a Task)', { exact: true })
+          .getByText('(a Job)', { exact: true })
           .first()
           .evaluate((el) => {
             const title = [...el.parentElement!.querySelectorAll('span.truncate')].find(
@@ -99,11 +101,11 @@ export const botSubtaskModelScenarios: Scenario[] = [
       await light()
       await bots.screenshot({ path: `${artifacts}/bot-row-light.png` })
       // The tree's fold hides the finished sub-Task and brings it back.
-      await bot.locator('[aria-label="Hide sub-tasks"]').dispatchEvent('click')
+      await bot.locator('[aria-label="Hide helper jobs"]').dispatchEvent('click')
       await kid.waitFor({ state: 'detached' })
       await light()
       await bots.screenshot({ path: `${artifacts}/bot-row-folded-light.png` })
-      await bot.locator('[aria-label="Show sub-tasks"]').dispatchEvent('click')
+      await bot.locator('[aria-label="Show helper jobs"]').dispatchEvent('click')
       await kid.waitFor()
       if (await bots.locator('[title$=" done"]').count())
         throw new Error("The Bot's row still shows a done count")
