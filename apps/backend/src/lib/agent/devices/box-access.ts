@@ -1,7 +1,10 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { randomUUID } from 'node:crypto'
 /* eslint-disable max-lines -- confirmed revocation adds its lines */
 import { AppError } from '@/lib/errors'
 import { getTeamMembership } from '@/lib/identity'
+
+import { stockDenial } from '@/mexerica/cloud-binding/gate'
 
 import { teamGrant } from './access-audit'
 import { tunnelBus } from './local-runtime/bus'
@@ -157,6 +160,9 @@ export async function canOpenDevice(
   const device = await load(ownerUserId, deviceId)
 
   if (!device) return false
+  // A stock computer opens only in its own team, even for its owner, and only while in use.
+  if (device.box?.provider === 'stock' && device.box.teamId !== teamId) return false
+  if (await stockDenial(device)) return false
   if (deviceOwner(device) === actorId) return true
   if (device.box) return deviceAccess(device, actorId, teamId) !== null
   const grant = teamGrant(device, teamId)

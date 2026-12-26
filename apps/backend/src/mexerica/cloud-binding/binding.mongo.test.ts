@@ -1,0 +1,530 @@
+import { generateKeyPairSync, randomBytes, sign } from 'node:crypto'
+
+import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
+import { Hono } from 'hono'
+import { ObjectId } from 'mongodb'
+
+import { canOpenDevice, requireDeviceAccess } from '@/lib/agent/devices/box-access'
+import { deleteBox } from '@/lib/agent/devices/box-delete'
+import { redeemDeviceJoinToken } from '@/lib/agent/devices/join-tokens'
+import { tunnelBus } from '@/lib/agent/devices/local-runtime/bus'
+import { attachRuntimeTunnel } from '@/lib/agent/devices/local-runtime/holder'
+import { runtimePresenceStore } from '@/lib/agent/devices/local-runtime/presence'
+import { DeviceRuntimeSocket } from '@/lib/agent/devices/local-runtime/socket'
+import { isActiveTeamMember } from '@/lib/agent/devices/store'
+import { closeDb, connectDb, db } from '@/lib/db'
+import { errorHandler } from '@/lib/errors'
+import { devices as vaultDevices, items as vaultItems } from '@/lib/vault'
+import { createAgentDeviceRoutes } from '@/routes/agent/routes-devices'
+import { liveDevice, stillSignedIn } from '@/routes/agent/router'
+import { listComputerItems } from '@/routes/vault'
+
+import { cloudCheckouts } from '../cloud-checkout/store'
+import { SIGNAL_DOMAIN } from '../cloud-agent/contract'
+import { issueEnrollment, renewMachine } from '../cloud-agent/enrollment'
+import { createCloudAgentRoutes } from '../cloud-agent/routes'
+import { agentMachines } from '../cloud-agent/store'
+import { deliverRenewalAction } from '../cloud-commerce/renewal-delivery'
+import { advanceCloudRenewal } from '../cloud-commerce/renewal-events'
+import { registerMachine, renewGeneration } from '../cloud-stock/machines'
+import { linkPaidOrder, reserveMachine } from '../cloud-stock/orders'
+import { STOCK_OFFER, stockMachines, stockOrders } from '../cloud-stock/store'
+
+import { BINDING_DOMAIN } from './claim'
+import { applyRenewalAccess } from './renewal-access'
+
+import type { RuntimeTunnel } from '@/lib/agent/devices/local-runtime/holder'
+import type { StockQuote } from '../cloud-stock/commerce'
+import type { RenewalCommand } from '../cloud-commerce/renewal-delivery'
+import type { RenewalPorts } from '../cloud-commerce/renewal-events'
+import type { AuthVariables } from '@/middleware/auth'
+import type { Context } from 'hono'
+
+// Everything here is synthetic: two teams of one person, two machines enrolled with keys made by
+// the test, and a test agent in place of the computer's host. No AI or payment service is called.
+
+const enabled = Boolean(process.env.TEST_MONGODB_URI)
+const tag = randomBytes(5).toString('hex')
+let clock = Date.parse('2099-03-20T12:00:00Z')
+const now = () => new Date(clock)
+const later = (seconds: number) => {
+  clock += seconds * 1000
+}
+
+const machineApp = new Hono()
+
+machineApp.onError(errorHandler)
+machineApp.route(
+  '/',
+  createCloudAgentRoutes({ observedAddress: (c) => c.req.header('x-test-address'), now }),
+)
+
+const responsible = new ObjectId()
+const teamIds = [new ObjectId(), new ObjectId()] as const
+const machineIds: string[] = []
+const orderIds: string[] = []
+const vaultKey = `vault-${tag}`
+
+const quote: StockQuote = {
+  offerId: STOCK_OFFER.id,
+  version: 1,
+  billingCountry: 'ZZ',
+  currency: 'xxx',
+  amountMinor: 1,
+  interval: 'month',
+  planId: 'plan-test',
+  priceId: 'price-test',
+}
+
+function identity() {
+  const { publicKey, privateKey } = generateKeyPairSync('ed25519')
+
+  return {
+    address: `address-${randomBytes(4).toString('hex')}`,
+    privateKey,
+    publicKey: publicKey.export({ format: 'jwk' }).x!,
+  }
+}
+
+type Identity = ReturnType<typeof identity>
+
+function signed(machine: Identity, domain: string, body: string) {
+  return {
+    method: 'POST',
+    body,
+    headers: {
+      'x-mexerica-machine-key': machine.publicKey,
+      'x-mexerica-signature': sign(null, Buffer.from(domain + body), machine.privateKey).toString(
+        'base64url',
+      ),
+      'x-test-address': machine.address,
+    },
+  }
+}
+
+async function report(machine: Identity) {
+  later(1)
+  const body = JSON.stringify({
+    protocol: 1,
+    agentVersion: '0.40.0',
+    sentAt: clock,
+    os: { id: 'ubuntu', version: '24.04' },
+    arch: 'x86_64',
+    vcpus: 4,
+    memoryBytes: 8.2e9,
+    diskFreeBytes: 90e9,
+    rebootRequired: false,
+  })
+
+  expect((await machineApp.request('/signal', signed(machine, SIGNAL_DOMAIN, body))).status).toBe(
+    200,
+  )
+}
+
+async function ask(machine: Identity) {
+  later(1)
+  const body = JSON.stringify({ sentAt: clock })
+  const request = signed(machine, BINDING_DOMAIN, body)
+  const response = await machineApp.request('/binding', request)
+
+  return {
+    status: response.status,
+    body: (await response.json()) as { token?: string; error?: { code: string } },
+    replay: () => machineApp.request('/binding', request),
+  }
+}
+
+const join = (token: string) =>
+  redeemDeviceJoinToken(token, { label: 'ignored', platform: 'linux' })
+
+/** The test agent: it answers each task and keeps what it was told, as one computer's disk. */
+async function connect(userId: string, deviceId: string) {
+  const disk: string[] = []
+  const closed: number[] = []
+  const tunnel: RuntimeTunnel = await attachRuntimeTunnel(
+    userId,
+    deviceId,
+    {
+      send: (frame) => {
+        if (frame.t === 'open') tunnel.receive(JSON.stringify({ t: 'opened', s: frame.s }))
+        if (frame.t === 'data') {
+          disk.push(frame.d as string)
+          tunnel.receive(
+            JSON.stringify({ t: 'data', s: frame.s, d: `done by ${deviceId}: ${disk.length}` }),
+          )
+        }
+      },
+      close: (code) => closed.push(code),
+    },
+    {
+      bus: tunnelBus(),
+      presence: runtimePresenceStore(),
+      isMember: isActiveTeamMember,
+      canOpen: canOpenDevice,
+      heartbeatMs: 60_000,
+    },
+  )
+
+  tunnel.receive(
+    JSON.stringify({
+      t: 'status',
+      status: { agents: { 'claude-code': { cli: { installed: true, loggedIn: true } } } },
+    }),
+  )
+  await Bun.sleep(5)
+
+  return { disk, closed, tunnel }
+}
+
+/** One task sent to the computer's agent in a team; the answer, or why there was none. */
+function task(userId: string, deviceId: string, teamId: string, text: string): Promise<string> {
+  const socket = new DeviceRuntimeSocket(
+    {
+      userId,
+      actorId: userId,
+      deviceId,
+      teamId,
+      purpose: 'transport',
+      provider: 'claude-code',
+    },
+    { bus: tunnelBus(), presence: runtimePresenceStore() },
+  )
+
+  return new Promise((resolve) => {
+    socket.addEventListener('open', () => socket.send(text))
+    socket.addEventListener('message', (event) => {
+      resolve(String(event.data))
+      socket.close()
+    })
+    socket.addEventListener('close', (event) => resolve(`closed: ${event.reason ?? ''}`))
+    void socket.connect()
+  })
+}
+
+const bearer = (credential: string) => `Bearer ${credential}`
+
+const vaultList = async (credential: string) => {
+  const c = {
+    req: { header: () => bearer(credential) },
+    json: (value: unknown) => value,
+  } as unknown as Context
+
+  return (await listComputerItems(c)) as unknown as { items: { item: string }[] }
+}
+
+/** A linked order, its enrolled machine and the computer joined with what the claim gave. */
+async function delivered(team: ObjectId) {
+  const teamId = team.toHexString()
+  const userId = responsible.toHexString()
+  const machine = identity()
+  const machineId = await registerMachine(
+    { provider: tag, providerRef: teamId, region: 'eu' },
+    now(),
+  )
+  const { code } = await issueEnrollment(machineId, now())
+
+  machineIds.push(machineId)
+  const enrolled = await machineApp.request('/enroll', {
+    method: 'POST',
+    body: JSON.stringify({ code, publicKey: machine.publicKey }),
+  })
+
+  expect(enrolled.status).toBe(200)
+  await report(machine)
+  await stockMachines().updateOne({ _id: machineId }, { $set: { verified: true } })
+  const reserved = await reserveMachine({ teamId, userId, attemptKey: 'a', quote }, now())
+
+  orderIds.push(reserved._id)
+  expect((await ask(machine)).body.error?.code).toBe('binding_unavailable')
+  const period = { periodStart: now(), periodEnd: new Date(clock + 1_000_000) }
+  const order = await linkPaidOrder(
+    reserved._id,
+    async () => ({ paid: true, granted: true, quote, ...period }),
+    now(),
+  )
+  const cycle = { subscriptionId: `sub-${teamId}`, invoiceId: `inv-${teamId}`, ...period }
+
+  await cloudCheckouts().insertOne({
+    _id: order._id,
+    teamId,
+    attemptKey: 'a',
+    machineId: order.machineId,
+    generation: order.generation,
+    quote,
+    phase: 'linked',
+    session: {
+      checkoutId: 'checkout-test',
+      url: 'https://example.test/checkout',
+      stripeCustomerId: `customer-${teamId}`,
+      openedAt: now(),
+      expiresAt: period.periodEnd,
+    },
+    cycle,
+    confirmedAt: now(),
+    checkedAt: now(),
+    createdAt: now(),
+  })
+  const claim = await ask(machine)
+  const joined = (await join(claim.body.token!))!
+
+  return { teamId, userId, machine, machineId, order, claim, joined, cycle }
+}
+
+type Delivered = Awaited<ReturnType<typeof delivered>>
+
+describe.skipIf(!enabled)('a sold stock computer bound to its team', () => {
+  let a: Delivered
+  let b: Delivered
+  let agentA: Awaited<ReturnType<typeof connect>>
+  let agentB: Awaited<ReturnType<typeof connect>>
+
+  beforeAll(async () => {
+    await connectDb()
+    await Promise.all([stockMachines().deleteMany({}), stockOrders().deleteMany({})])
+    await db()
+      .collection('teams')
+      .insertMany(
+        teamIds.map((_id) => ({
+          _id,
+          name: 'Fictitious',
+          ownerID: responsible,
+          members: [{ userId: responsible, role: 'ADMINISTRATOR', joinedAt: now() }],
+          createdAt: now(),
+          updatedAt: now(),
+        })),
+      )
+    a = await delivered(teamIds[0])
+    b = await delivered(teamIds[1])
+    agentA = await connect(a.userId, a.joined.deviceId)
+    agentB = await connect(b.userId, b.joined.deviceId)
+  })
+
+  afterAll(async () => {
+    agentA?.tunnel.closed()
+    agentB?.tunnel.closed()
+    await Promise.all([
+      stockMachines().deleteMany({ _id: { $in: machineIds } }),
+      stockOrders().deleteMany({ _id: { $in: orderIds } }),
+      cloudCheckouts().deleteMany({ _id: { $in: orderIds } }),
+      agentMachines().deleteMany({ _id: { $in: machineIds } }),
+      db().collection('agent_devices').deleteMany({ userId: responsible.toHexString() }),
+      db()
+        .collection('teams')
+        .deleteMany({ _id: { $in: [...teamIds] } }),
+      vaultDevices().deleteMany({ _id: vaultKey }),
+      vaultItems().deleteMany({ userId: responsible.toHexString() }),
+    ])
+    await closeDb()
+  })
+
+  test('each team has its own computer, key, credential and first task', async () => {
+    expect(a.joined.box).toBe(true)
+    expect(a.joined.deviceId).not.toBe(b.joined.deviceId)
+    expect(a.joined.credential).not.toBe(b.joined.credential)
+    expect(await join(a.claim.body.token!)).toBeNull()
+    expect((await a.claim.replay()).status).toBe(409)
+    expect(await task(a.userId, a.joined.deviceId, a.teamId, 'task of A')).toBe(
+      `done by ${a.joined.deviceId}: 1`,
+    )
+    expect(await task(b.userId, b.joined.deviceId, b.teamId, 'task of B')).toBe(
+      `done by ${b.joined.deviceId}: 1`,
+    )
+    expect(agentA.disk).toEqual(['task of A'])
+    expect(agentB.disk).toEqual(['task of B'])
+  })
+
+  test('the same person cannot reach one team’s computer from the other', async () => {
+    expect(await canOpenDevice(a.userId, a.joined.deviceId, a.userId, b.teamId)).toBe(false)
+    expect(await task(a.userId, a.joined.deviceId, b.teamId, 'crossed')).toStartWith('closed')
+    await expect(
+      requireDeviceAccess(a.userId, b.teamId, a.joined.deviceId, 'use'),
+    ).rejects.toMatchObject({ code: 'device_not_found' })
+    expect(agentA.disk).toEqual(['task of A'])
+  })
+
+  test('a vault item shared with one computer is not listed to the other', async () => {
+    await vaultDevices().insertOne({
+      _id: vaultKey,
+      userId: a.userId,
+      state: 'enrolled',
+      computer: { userId: a.userId, deviceId: a.joined.deviceId },
+    } as never)
+    await vaultItems().insertOne({
+      userId: a.userId,
+      name: 'fictitious-item',
+      keys: [{ deviceId: vaultKey }],
+    } as never)
+
+    expect((await vaultList(a.joined.credential)).items.map((item) => item.item)).toEqual([
+      'fictitious-item',
+    ])
+    expect((await vaultList(b.joined.credential)).items).toEqual([])
+  })
+
+  test('the generic delete and revoke never take a sold computer away', async () => {
+    const app = new Hono<{ Variables: AuthVariables }>()
+
+    app.onError(errorHandler)
+    app.use('*', async (c, next) => {
+      c.set('userId', a.userId)
+      await next()
+    })
+    app.route('/', createAgentDeviceRoutes())
+    const path = `/devices/${a.joined.deviceId}`
+    const remove = (suffix: string) =>
+      app.request(`${path}${suffix}?teamId=${a.teamId}`, { method: 'DELETE' })
+
+    expect((await remove('/credential')).status).toBe(409)
+    expect((await remove('/box')).status).toBeGreaterThanOrEqual(400)
+    expect((await remove('')).status).toBe(400)
+    await expect(deleteBox(a.userId, a.joined.deviceId)).rejects.toMatchObject({
+      code: 'box_state',
+    })
+    expect(await liveDevice(bearer(a.joined.credential))).not.toBeNull()
+    expect((await stockMachines().findOne({ _id: a.machineId }))?.orderId).toBe(a.order._id)
+  })
+
+  test('a lost join answer is asked again without a second device or two live credentials', async () => {
+    const devices = () => db().collection('agent_devices').countDocuments({ userId: a.userId })
+    const before = await devices()
+
+    expect((await ask(a.machine)).body.error?.code).toBe('already_bound')
+    agentA.tunnel.closed()
+    await Bun.sleep(5)
+    await report(a.machine)
+    const first = await ask(a.machine)
+    const second = await ask(a.machine)
+
+    expect(await join(first.body.token!)).toBeNull()
+    const again = (await join(second.body.token!))!
+
+    expect(again.deviceId).toBe(a.joined.deviceId)
+    await expect(liveDevice(bearer(a.joined.credential))).rejects.toMatchObject({ status: 401 })
+    expect(await devices()).toBe(before)
+    a.joined = again
+    agentA = await connect(a.userId, again.deviceId)
+  })
+
+  test('a join token made before a change of install or use is refused when used', async () => {
+    agentB.tunnel.closed()
+    await Bun.sleep(5)
+    await report(b.machine)
+    const { token } = (await ask(b.machine)).body
+
+    await stockOrders().updateOne(
+      { _id: b.order._id },
+      { $set: { access: { revision: 0, suspendedAt: now() } } },
+    )
+    expect(await join(token!)).toBeNull()
+    await stockOrders().updateOne({ _id: b.order._id }, { $unset: { access: '' } })
+    agentB = await connect(b.userId, b.joined.deviceId)
+  })
+
+  test('suspension and resume keep the same binding, through a lost acknowledgement', async () => {
+    const at = (seconds: number) => new Date(a.cycle.periodEnd.getTime() + seconds * 1000)
+    const next = {
+      ...a.cycle,
+      invoiceId: 'inv-next',
+      periodStart: a.cycle.periodEnd,
+      periodEnd: at(1_000),
+    }
+    const unconfirmed: RenewalPorts = { graceMs: 10_000, read: async () => null }
+    const paid: RenewalPorts = {
+      graceMs: 10_000,
+      read: async () => ({
+        cycle: next,
+        stripe: {
+          ...next,
+          customerId: `customer-${a.teamId}`,
+          orderId: a.order._id,
+          quote,
+          paidAt: at(12),
+          amountPaidMinor: 1,
+          settlement: 'paid',
+          subscriptionActive: true,
+        },
+        autumn: {
+          ...next,
+          customerId: a.teamId,
+          granted: true,
+          version: quote.version,
+          planId: quote.planId,
+        },
+      }),
+    }
+    const commands: RenewalCommand[] = []
+    const apply = async (command: RenewalCommand) => {
+      commands.push(command)
+      await applyRenewalAccess(command, now())
+    }
+    const before = await stockOrders().findOne({ _id: a.order._id })
+
+    clock = at(11).getTime()
+    await advanceCloudRenewal(a.order._id, unconfirmed, now())
+    await expect(
+      deliverRenewalAction(
+        a.order._id,
+        async (command) => {
+          await apply(command)
+          throw new Error('acknowledgement lost')
+        },
+        now(),
+        1_000,
+      ),
+    ).rejects.toThrow('acknowledgement lost')
+    expect(agentA.closed).toEqual([4001])
+    later(2)
+    expect(await deliverRenewalAction(a.order._id, apply, now(), 1_000)).toBe(true)
+    expect(commands.map((command) => command.kind)).toEqual(['suspend', 'suspend'])
+    expect(commands[1]!.id).toBe(commands[0]!.id)
+
+    await expect(liveDevice(bearer(a.joined.credential))).rejects.toMatchObject({ status: 423 })
+    expect(await stillSignedIn(bearer(a.joined.credential))).toBe(true)
+    expect(await canOpenDevice(a.userId, a.joined.deviceId, a.userId, a.teamId)).toBe(false)
+    await report(a.machine)
+    expect((await ask(a.machine)).status).toBe(409)
+    expect(await task(b.userId, b.joined.deviceId, b.teamId, 'B goes on')).toStartWith('done by')
+
+    clock = at(20).getTime()
+    await report(a.machine)
+    await advanceCloudRenewal(a.order._id, paid, now())
+    expect(await deliverRenewalAction(a.order._id, apply, now(), 1_000)).toBe(true)
+    expect(commands.at(-1)!.kind).toBe('resume')
+    await expect(applyRenewalAccess(commands[0]!, now())).rejects.toMatchObject({
+      code: 'action_superseded',
+    })
+
+    const after = await stockOrders().findOne({ _id: a.order._id })
+
+    expect(after).toMatchObject({
+      machineId: before!.machineId,
+      deviceId: before!.deviceId,
+      generation: before!.generation,
+    })
+    expect(after?.access?.suspendedAt).toBeUndefined()
+    expect(await liveDevice(bearer(a.joined.credential))).not.toBeNull()
+    agentA = await connect(a.userId, a.joined.deviceId)
+    expect(await task(a.userId, a.joined.deviceId, a.teamId, 'after resume')).toStartWith('done by')
+  })
+
+  test('a reinstall ends the old credential, sessions and tokens, and frees nothing', async () => {
+    await renewMachine(a.machineId, now())
+
+    expect(agentA.closed).toEqual([4003])
+    await expect(liveDevice(bearer(a.joined.credential))).rejects.toMatchObject({ status: 401 })
+    expect(await stillSignedIn(bearer(a.joined.credential))).toBe(false)
+    expect(await canOpenDevice(a.userId, a.joined.deviceId, a.userId, a.teamId)).toBe(false)
+    expect((await ask(a.machine)).status).toBe(401)
+    expect((await stockMachines().findOne({ _id: a.machineId }))?.orderId).toBe(a.order._id)
+    expect(await task(b.userId, b.joined.deviceId, b.teamId, 'B still')).toStartWith('done by')
+  })
+
+  test('a new generation is refused even before anything revoked the credential', async () => {
+    const machine = await stockMachines().findOne({ _id: b.machineId })
+
+    await renewGeneration(b.machineId, machine!.generation, now())
+
+    await expect(liveDevice(bearer(b.joined.credential))).rejects.toMatchObject({ status: 401 })
+    expect(await task(b.userId, b.joined.deviceId, b.teamId, 'stale')).toStartWith('closed')
+  })
+})
