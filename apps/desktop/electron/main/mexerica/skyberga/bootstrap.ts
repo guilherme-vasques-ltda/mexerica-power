@@ -22,6 +22,7 @@ import { createIdleStop } from './idle-stop.ts'
 import { createPanelVoice } from './panel-voice.ts'
 import { createAppleSpeechAsrEngine } from './voice/asr.ts'
 import { microphone } from './voice/microphone.ts'
+import { createQuiet } from './voice/quiet.ts'
 import { HOST_IPC } from './host-wire.ts'
 import { registerSkybergaIpc } from './ipc.ts'
 import { watchScreenAway } from './screen-away.ts'
@@ -185,7 +186,8 @@ export function startSkyberga({ stopLive }: { stopLive?: () => void } = {}) {
     engine: desktopEngineStatus,
   })
 
-  const quickHost = createQuickHostHooks(core)
+  const quiet = createQuiet()
+  const quickHost = createQuickHostHooks(core, undefined, undefined, undefined, quiet.setVolume)
 
   state.cropTaken = () => quickHost.forget()
   const screenAway = watchScreenAway(powerMonitor, () => voice.refresh())
@@ -219,6 +221,7 @@ export function startSkyberga({ stopLive }: { stopLive?: () => void } = {}) {
       if (panel && !panel.isDestroyed()) panel.webContents.mainFrame.send(HOST_IPC, update)
     },
     used: idle.used,
+    quiet: quiet.set,
     work: core.work,
     onHearsStop: () => state.barMoved?.(),
     locale: activeLocaleCode,
@@ -341,8 +344,10 @@ export function startSkyberga({ stopLive }: { stopLive?: () => void } = {}) {
     request: live.request,
     connectionChanged: () => {
       if (state.source && !active()) stop()
-      else if (connected()) runtime.reconnect()
-      else runtime.disconnect()
+      else if (connected()) {
+        runtime.reconnect()
+        void core.work.comeBack()
+      } else runtime.disconnect()
     },
   })
   const offAuth = authSession.subscribe(stop)

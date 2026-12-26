@@ -9,6 +9,9 @@ import type { SkybergaGrant } from '../../../../../packages/skyberga/src/v1.3.ts
 const MAX_STEPS = 20
 /** One call answers well before the caller gives up on it. The work goes on without it. */
 const ANSWER_MS = 40_000
+/** The connection to the computer may drop and come back in the middle of a request. */
+const AGAIN_MS = 1500
+const TRIES = 8
 /** What an older Mexerica on the computer does not know, and would refuse the whole list for. */
 const NEWER_ACTIONS = new Set<unknown>(['double_click', 'drag', 'menu'])
 
@@ -158,18 +161,24 @@ type Params = {
   raw: Record<string, unknown>
   ctx: PreviewToolContext
   enabled: () => boolean
-  resolveLink: (ctx: PreviewToolContext, device: string | undefined) => Promise<Device | null>
+  /** Undefined when the computer is not connected, null when it has no session to work in. */
+  resolveLink: (
+    ctx: PreviewToolContext,
+    device: string | undefined,
+  ) => Promise<Device | null | undefined>
   mark: (ctx: PreviewToolContext, turnId: string) => Promise<void>
   now?: () => number
+  wait?: (ms: number) => Promise<unknown>
 }
 
+const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 const reportOf = (value: unknown) =>
   value !== null && typeof value === 'object' && 'status' in value && 'steps' in value
     ? (value as Record<string, unknown>)
     : null
 
 export async function handleSkybergaSteps(params: Params) {
-  const { raw, ctx, enabled, resolveLink, mark, now = Date.now } = params
+  const { raw, ctx, enabled, resolveLink, mark, now = Date.now, wait = pause } = params
   const { device, work, steps = [], ...rest } = raw
   const turnId = ctx.turnKey
 
@@ -189,8 +198,27 @@ export async function handleSkybergaSteps(params: Params) {
   let id = work as string | undefined
   let notify: (() => Promise<unknown>) | undefined
 
+  /** Only for what repeats no step. */
+  async function again<T>(ask: () => Promise<T>): Promise<T> {
+    for (let left = TRIES; ; left--) {
+      try {
+        return await ask()
+      } catch (error) {
+        if (left === 0 || now() >= deadline) throw error
+        await wait(AGAIN_MS)
+      }
+    }
+  }
+
   try {
-    const link = await resolveLink(ctx, device)
+    const link = await again(async () => {
+      const found = await resolveLink(ctx, device)
+
+      if (found === undefined) throw new Error('The computer is not connected')
+
+      return found
+    })
+    let lost = false
 
     if (!link) return toolError('policy_denied')
     if (!link.steps)
@@ -206,20 +234,25 @@ export async function handleSkybergaSteps(params: Params) {
       id = workId
       if (link.stepResult && steps.length && ctx.turnHuman && ctx.callerTurnKey === turnId)
         notify = () => link.request('steps-result', { grant: link.grant, turnId, work: workId })
-      const started = await link.request('steps', {
-        grant: link.grant,
-        turnId,
-        work: id,
-        steps,
-        asked,
-        ...(notify && { stepResult: 1 }),
-      })
+      const started = await link
+        .request('steps', {
+          grant: link.grant,
+          turnId,
+          work: id,
+          steps,
+          asked,
+          ...(notify && { stepResult: 1 }),
+        })
+        .catch(() => {
+          lost = true
+        })
 
-      if (!reportOf(started)) return toolError('invalid_command')
+      if (!lost && !reportOf(started)) return toolError('invalid_command')
     }
     for (;;) {
-      const report = reportOf(await link.request('steps-wait', { work: id }))
+      const report = reportOf(await again(() => link.request('steps-wait', { work: id })))
 
+      if (!report && lost) throw new Error('Nobody knows whether the steps started')
       if (!report) return toolError('policy_denied')
       if (report.status !== 'running' || now() >= deadline) return toolResult(report)
     }

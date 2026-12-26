@@ -43,7 +43,14 @@ async function execute(
     throw brokenOff(account, error)
   }
   const request = () =>
-    callJson<{ upload?: unknown }>(method, path, body, 60_000, account).catch(failed)
+    callJson<{ upload?: unknown }>(
+      method,
+      path,
+      body,
+      // The server answers once the bytes are copied, as long as an upload of them may take.
+      op.kind === 'copyFile' ? 600_000 : 60_000,
+      account,
+    ).catch(failed)
 
   if (op.kind === 'download') {
     const parent = BrowserWindow.fromWebContents(event.sender)

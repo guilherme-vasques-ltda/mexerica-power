@@ -81,7 +81,12 @@ export function createWork(controller: Sessions, readyMs = READY_MS) {
 
   /** The last thing published was a request that ran out. */
   let ranOut = false
+  /** The person or a safety check paused it, before or after the connection was lost. */
+  let held = false
   const unsubscribe = controller.subscribe((snapshot) => {
+    if (snapshot.state === 'paused_human') held ||= snapshot.pauseReason !== 'disconnected'
+    // Pointing leaves a pause and comes back to it.
+    else if (snapshot.state !== 'pointing' && snapshot.state !== 'confirming_crop') held = false
     const expired = snapshot.state === 'error' && snapshot.error === 'approval_expired'
 
     if (expired) show({ missed: true })
@@ -104,6 +109,13 @@ export function createWork(controller: Sessions, readyMs = READY_MS) {
     }
   })
   const paused = () => session()?.snapshot.state === 'paused_human'
+  const ready = () => {
+    const now = session()?.snapshot
+
+    return now?.state === 'paused_human' && now.canResume
+  }
+  /** Paused by a lost connection and by nothing else. */
+  const dropped = () => paused() && !held
   const halt = createHalt(controller)
 
   return {
@@ -112,7 +124,8 @@ export function createWork(controller: Sessions, readyMs = READY_MS) {
     /** Cuts the queue and the step in course before it returns. */
     pause() {
       pauses++
-      if (!paused()) void command('pause')
+      if (paused()) held = true
+      else void command('pause')
     },
     /** False while something still keeps it paused, such as a password field in focus. */
     async resume(): Promise<boolean> {
@@ -131,6 +144,31 @@ export function createWork(controller: Sessions, readyMs = READY_MS) {
         if (deadline.aborted) return false
         await change(deadline)
       }
+    },
+    /**
+     * The connection is back. What it alone paused goes on as with Continue: the screen is read
+     * again, and a step that may have gone out is not repeated.
+     */
+    async comeBack(): Promise<void> {
+      const id = controller.grant()?.sessionId
+      const ended = id && signal(id)
+
+      if (!ended) return
+      while (!ended.aborted && dropped()) {
+        if (!ready()) await change(ended)
+        else if ((await command('resume'))?.ok || ready()) return
+      }
+    },
+    /** Waits for `comeBack`. False when a lost connection still holds the session after `ms`. */
+    async returned(ms: number): Promise<boolean> {
+      const limit = AbortSignal.timeout(ms)
+
+      while (dropped()) {
+        if (limit.aborted) return false
+        await change(limit)
+      }
+
+      return true
     },
     stop() {
       void command('stop')

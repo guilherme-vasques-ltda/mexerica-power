@@ -1,0 +1,109 @@
+// The pages a person publishes at mexerica.page, asked of the server that holds the key (MEP-2209).
+import { safeId } from '../../src/mexerica/files/contract.ts'
+
+/** One page of a Bot, named the way its Drive names it. */
+export type PageOrigin = { teamId: string; botId: string; artifactId: string }
+
+export type PageVisibility = 'private' | 'link'
+
+export type OnlinePage = {
+  id: string
+  slug: string
+  url: string
+  title: string
+  visibility: PageVisibility
+  version: number
+  /** The version of the Bot's Drive that is online; null when the server does not know. */
+  shows: number | null
+}
+
+export type Publication = { used: number; limit: number; page: OnlinePage | null }
+
+export type PublishInput = {
+  version: number
+  html: string
+  /** The same for every try of one publication, so none is published twice. */
+  requestId: string
+  replaces?: { id: string; version: number }
+}
+
+export type PagesOp =
+  | ({ kind: 'publication' } & PageOrigin)
+  | ({ kind: 'publish' } & PageOrigin & PublishInput)
+  | { kind: 'visibility'; id: string; version: number; visibility: PageVisibility }
+  | { kind: 'open'; id: string; slug: string }
+
+/** `null` for a publication says this server does not publish pages. */
+export type PagesResult<K extends PagesOp['kind']> = K extends 'publication'
+  ? Publication | null
+  : K extends 'open'
+    ? string
+    : null
+
+export type PagesRequest = (method: string, path: string, body?: unknown) => Promise<unknown>
+
+const PAGE_URL = /^https:\/\/[a-z0-9][a-z0-9-]{0,62}\.mexerica\.page\/$/u
+const OPENER = /^\/mexerica-pages\/open#[a-z0-9-]{1,63}\.[\w-]{1,200}$/u
+
+const originPath = ({ teamId, botId, artifactId }: PageOrigin) =>
+  `/agent/mexerica-pages/bots/${encodeURIComponent(safeId(botId))}/prototypes/` +
+  `${encodeURIComponent(safeId(artifactId))}?teamId=${encodeURIComponent(teamId)}`
+
+export function parsePublication(raw: unknown): Publication {
+  const { used, limit, page } = raw as Publication
+
+  if (typeof used !== 'number' || typeof limit !== 'number') throw new Error('Invalid answer')
+  if (page && !PAGE_URL.test(page.url)) throw new Error('Invalid page address')
+
+  return { used, limit, page }
+}
+
+/** The link that opens a private page once: only this server's own opener is taken. */
+function openerLink(raw: unknown, server: string): string {
+  const url = String((raw as { url?: unknown } | null)?.url)
+  const base = server.replace(/\/$/u, '')
+
+  if (!url.startsWith(base) || !OPENER.test(url.slice(base.length)))
+    throw new Error('The server answered without a page link')
+
+  return url
+}
+
+export async function runPages<Op extends PagesOp>(
+  request: PagesRequest,
+  server: string,
+  op: Op,
+): Promise<PagesResult<Op['kind']>> {
+  const run = async () => {
+    switch (op.kind) {
+      case 'publication':
+        try {
+          return parsePublication(await request('GET', originPath(op)))
+        } catch (error) {
+          if ((error as { status?: unknown }).status === 404) return null
+          throw error
+        }
+      case 'publish': {
+        const { version, html, requestId, replaces } = op
+
+        await request('POST', originPath(op), { version, html, requestId, replaces })
+
+        return null
+      }
+      case 'visibility': {
+        const { version, visibility } = op
+
+        await request('PATCH', `/agent/mexerica-pages/${safeId(op.id)}`, { version, visibility })
+
+        return null
+      }
+      case 'open': {
+        const path = `/agent/mexerica-pages/${safeId(op.id)}/open`
+
+        return openerLink(await request('POST', path, { slug: op.slug }), server)
+      }
+    }
+  }
+
+  return (await run()) as PagesResult<Op['kind']>
+}
