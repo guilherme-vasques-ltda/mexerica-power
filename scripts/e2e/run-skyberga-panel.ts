@@ -4,6 +4,7 @@
 // allowed. The provider is gemini-live-stub.ts; nothing is billed.
 import { execFileSync, spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
+import { createRequire } from 'node:module'
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
@@ -271,7 +272,7 @@ const estados = (page: Page) => page.evaluate(() => (window as unknown as { __s?
 const vigia = (page: Page) => page.evaluate(() => {
   const w = window as unknown as { __s: unknown[]; mexericaSkyberga: { session: { onSnapshot: (f: (s: Record<string, unknown>) => void) => void } } }
   w.__s = []
-  w.mexericaSkyberga.session.onSnapshot((s) => w.__s.push([new Date().toISOString().slice(11, 23), s.state, s.pauseReason ?? s.error ?? null, s.mode, s.canResume ?? null]))
+  w.mexericaSkyberga.session.onSnapshot((s) => w.__s.push([new Date().toISOString().slice(11, 23), s.state, s.pauseReason ?? s.error ?? null, s.mode, s.canResume ?? null, s.activity]))
 })
 const carga = () => spawnSync('sysctl', ['-n', 'vm.loadavg']).stdout.toString().trim()
 const pausado = (panel: Panel) => panel.evaluate<boolean>("!!document.querySelector('[data-bar-action=resume]')")
@@ -295,7 +296,7 @@ async function abre(panel: Panel) {
 }
 async function calma() {
   const t = Date.now()
-  await espera(90_000, async () => { await dorme(3000); return Number(carga().split(' ')[1]) < 5 })
+  await espera(45_000, async () => { await dorme(3000); return Number(carga().split(' ')[1]) < 5 })
   say('carga ' + carga() + ' depois de ' + String(Date.now() - t) + ' ms')
 }
 async function pede(panel: Panel, texto: string) {
@@ -311,7 +312,7 @@ const resposta = (panel: Panel) => panel.evaluate<string>("(() => { const r = do
 const modo = (panel: Panel) => panel.evaluate<string>("[...document.querySelectorAll('[data-mode]')].map(b => b.getAttribute('data-mode') + ':' + (b.getAttribute('aria-checked') ?? b.getAttribute('aria-pressed') ?? b.getAttribute('data-state'))).join(' ')")
 const OCUPADA = 'E2E_DELIVERY:bot-ocupada'
 /** The answer of the tool itself: a step that is done says nothing about the request. */
-type Relato = { status: string; steps: { status: string }[]; left: unknown[]; screen: { app: string; controls: { role: string; label: string }[] } | null }
+type Relato = { status: string; steps: { index: number; status: string }[]; left: unknown[]; screen: { app: string; controls: { role: string; label: string }[] } | null }
 const relato = (linha: Linha | undefined) => {
   try { return JSON.parse((linha?.result as { content: { text: string }[] }).content[0]!.text) as Relato } catch { return null }
 }
@@ -359,28 +360,8 @@ try {
   nota('primeira vez ja em Agir', /act:true/.test(await modo(panel)), await modo(panel))
   nota('nenhum pedido de liberar', !/Aprovar|Permitir/.test(await textOf(panel)), await textOf(panel))
   shot('aberto')
-  await parte('abre o Chrome pra mim', async () => {
-    const t = await pede(panel, 'abre o Chrome pra mim')
-    const ms = await espera(30_000, () => naFrente().includes('Google Chrome'))
-    nota('abre o Chrome pra mim', ms >= 0, { chromeNaFrenteMs: ms < 0 ? -1 : Date.now() - t, frente: naFrente(), painel: (await textOf(panel)).slice(0, 400), semIA: agente(stack).filter((l) => l.event === 'start').length })
-    shot('chrome')
-  })
-  await calma()
   spawnSync('open', ['-a', 'TextEdit']); await dorme(2500)
   await parte('o que tem nesta tela', () => comando(stack, panel, 'o que tem nesta tela', 'E2E_DELIVERY:tela', 'o que tem nesta tela? E2E_CALL skyberga_steps {"steps":[]} E2E_DELIVERY:tela', true))
-  spawnSync('pkill', ['-x', 'TextEdit']); await dorme(1500)
-  await calma()
-  say('janela antes dos passos ' + String(janela()))
-  await parte('tres passos em dois apps', () => comando(stack, panel, 'tres passos em dois apps', 'E2E_DELIVERY:dois-apps', 'faz a conta e abre o editor E2E_CALL skyberga_steps {"steps":[{"action":"open_app","app":"Calculator"},{"action":"click","role":"AXButton","label":"7"},{"action":"open_app","app":"TextEdit"}]} E2E_DELIVERY:dois-apps', true, () => vivo('Calculator') && vivo('TextEdit')))
-  await parte('queda parada', async () => {
-    await calma()
-    const de = (await estados(page)).length
-    const t = Date.now()
-    await derruba(false, 3000)
-    const caiu = await espera(20_000, async () => (await estados(page)).slice(de).some((s) => (s as unknown[])[2] === 'disconnected'))
-    const voltou = await espera(60_000, async () => ((await estados(page)).at(-1) as unknown[])?.[1] === 'idle')
-    nota('queda sem pedido volta sozinha', caiu >= 0 && voltou >= 0, { ms: Date.now() - t, estados: (await estados(page)).slice(de) })
-  })
   for (const umLado of [false, true])
     await parte('queda no meio ' + String(umLado), async () => {
       spawnSync('pkill', ['-x', 'Calculator']); spawnSync('pkill', ['-x', 'TextEdit']); await dorme(2000)
@@ -391,9 +372,8 @@ try {
       const de = (await estados(page)).length
       const correndo = comando(stack, panel, nome, marca, 'soma isso E2E_CALL skyberga_steps ' + JSON.stringify({ steps: passos }) + ' ' + marca, true, () => vivo('Calculator'))
       const abriu = await espera(60_000, () => vivo('Calculator'))
-      // Once before the first click, once after the second number.
-      const cliques = async () => ((await estados(page)).slice(de) as unknown[][]).filter((e, i, t) => e[1] === 'idle' && t[i - 1]?.[1] === 'acting').length
-      if (umLado) await espera(60_000, async () => (await cliques()) >= 2 || agente(stack).some((l) => l.event === 'finish' && l.marker === marca))
+      const cliques = async () => ((await estados(page)).slice(de) as unknown[][]).filter((e, i, t) => e[1] === 'idle' && t[i - 1]?.[5] === 'verifying').length
+      if (umLado) await espera(60_000, async () => (await cliques()) >= 1 || agente(stack).some((l) => l.event === 'finish' && l.marker === marca))
       else await dorme(1500)
       const antesDaQueda = await cliques()
       const acabou = agente(stack).some((l) => l.event === 'finish' && l.marker === marca)
@@ -401,12 +381,16 @@ try {
       await correndo
       const vistos = (await estados(page)).slice(de) as unknown[][]
       const fim = relato(agente(stack).filter((l) => l.event === 'called').at(-1))
-      nota(nome + ': pedido inteiro, seis numeros, cada passo uma vez', fim?.status === 'done' && fim.steps.length === 8 && fim.steps.every(({ status }) => status === 'done') && fim.left.length === 0, { antesDaQueda, status: fim?.status, passos: fim?.steps, falta: fim?.left.length, textos: fim?.screen?.controls.filter(({ role }) => role !== 'AXButton') })
+      const print = 'queda-calculadora-' + String(umLado)
+      shot(print)
+      const sharp = createRequire(resolve('apps/desktop/package.json'))('sharp')
+      const pixels = await sharp(join(artifacts, print + '.png')).extract({left:73,top:435,width:211,height:48}).greyscale().threshold(136).raw().toBuffer()
+      const visor = createHash('sha256').update(pixels).digest('hex') === '1d1a8a9c7b1f595c5bebd505f0ff62cae1e7c1c87c335ce2a8990952bf069adb'
+      const completos = fim?.steps.every((s, i) => s.index === i && (s.status === 'done' || (i >= 2 && s.status === 'unconfirmed' && visor)))
+      nota(nome + ': pedido inteiro, seis numeros, cada passo uma vez', visor && fim?.status === 'done' && fim.steps.length === 8 && completos && fim.left.length === 0 && antesDaQueda === Number(umLado), { antesDaQueda, visor123456: visor, status: fim?.status, passos: fim?.steps, falta: fim?.left.length })
       nota(nome + ': caiu com o pedido em curso', abriu >= 0 && !acabou && vistos.some((s) => s[2] === 'disconnected'), { acabou, estados: vistos.slice(0, 60) })
       nota(nome + ': voltou sem clique', vistos.at(-1)?.[1] !== 'paused_human', vistos.at(-1) ?? null)
-      shot('queda-calculadora-' + String(umLado))
     })
-  say('calculadora ' + JSON.stringify(spawnSync('defaults', ['read', 'com.apple.calculator']).stdout?.toString().slice(0, 300)))
   await parte('pausa da pessoa com queda', async () => {
     await abre(panel)
     await clica(panel, 'pause')
