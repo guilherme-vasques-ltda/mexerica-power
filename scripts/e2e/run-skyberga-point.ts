@@ -423,6 +423,15 @@ try {
   const ritmo = async (ms: number) => { const antes = rolagens(); await dorme(ms); return rolagens() - antes }
   await permiteOMac(); execFileSync('open', ['-a', 'TextEdit']); await dorme(1_500)
   { const { x, y } = alvo('TextEdit'); await faz(`mover ${x} ${y}`) }
+  const calmo = await espera(240_000, async () => {
+    const carga = Number(execFileSync('sysctl', ['-n', 'vm.loadavg'], { encoding: 'utf8' }).split(' ')[1])
+    const s = await estado(page)
+    if (s?.state === 'paused_human') await panel.evaluate("[...document.querySelectorAll('button')].find((b) => /Continuar|Resume/.test(b.innerText))?.click()")
+    await dorme(3_000)
+    return carga < 6 && s?.state === 'idle' && (await estado(page))?.state === 'idle'
+  })
+  say(`maquina calma em ${calmo} ms`)
+  execFileSync('open', ['-a', 'TextEdit']); await dorme(1_000)
   say(`estado inicial ${JSON.stringify(await estado(page)).slice(0, 400)}`)
   await foto('antes-de-rolar')
   await parte('rolagem comum', async () => {
