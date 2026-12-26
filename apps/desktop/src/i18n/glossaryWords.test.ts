@@ -110,12 +110,15 @@ for (const [app, texts] of Object.entries(catalogs)) {
 
 function translated(app: keyof typeof catalogs, key: string, locale: string) {
   const value = catalogs[app].find(({ id }) => id === key)?.translations[locale]?.[0]
+
   assert.ok(value, `${app} ${locale}: ${key}`)
+
   return value
 }
 
 test('Polish Bot follows the case required by the sentence', () => {
   const connector = 'This account is only used when you talk directly to the Bot.'
+
   assert.match(translated('desktop', connector, 'pl'), /\bz Botem\b/u)
   assert.match(translated('desktop', 'Voice for this Bot', 'pl'), /\btego Bota\b/u)
   for (const [app, instructions, call] of [
@@ -130,18 +133,22 @@ test('Polish Bot follows the case required by the sentence', () => {
 
 test('Italian distinguishes a call with the Bot from permission to chat with Bots', () => {
   const call = 'Talk with the Bot like a phone call, with the button beside the microphone.'
+
   assert.match(translated('desktop', call, 'it'), /\bcon il Bot\b/u)
   for (const app of ['desktop', 'ios', 'android'] as const) {
     const permission =
       app === 'android' ? 'team_capability_chat' : 'Chat with Bots and work in tasks'
+
     assert.match(translated(app, permission, 'it'), /\bcon i Bot\b/u)
   }
 })
 
 test('German file transfer progress says 3 of 10', () => {
   const progress = translated('desktop', 'Moving your files: {copied} of {total}', 'de')
+
   assert.match(fillText(progress, { copied: 3, total: 10 }), /\b3 von 10\b/u)
   const iosProgress = translated('ios', 'Moving your files: %lld of %lld', 'de')
+
   assert.match(iosProgress.replace('%1$lld', '3').replace('%2$lld', '10'), /\b3 von 10\b/u)
 })
 
@@ -164,6 +171,7 @@ test('the stopped message refers to transferring files', () => {
   ] as const) {
     const desktopKey = '{files} moved. Their old copies are still kept.'
     const iosKey = '%@ moved. Their old copies are still kept.'
+
     assert.doesNotMatch(translated('desktop', desktopKey, locale), term)
     assert.doesNotMatch(translated('ios', iosKey, locale), term)
   }
