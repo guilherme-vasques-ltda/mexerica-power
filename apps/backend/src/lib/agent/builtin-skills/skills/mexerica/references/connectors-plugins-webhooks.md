@@ -119,6 +119,10 @@ This is the opposite direction of a custom MCP server: an app outside Mexerica t
 - **It also ends** when the time is up, when you leave the team, change your password, or ask to delete the account. After that request, the account cannot connect new apps. Signing out your other devices does not end it: use **Revoke access**. An archived Bot, or one that is no longer yours, stops appearing.
 - Connecting the same app again in the same team replaces the earlier connection. Which apps work depends on the app: it must support remote MCP servers with sign-in.
 
+### Tool failures in connected apps
+
+When a tool fails, a compatible app can tell whether the service is temporarily unavailable, a limit was reached, the request needs fixing or an item was not found. Mexerica does not automatically repeat the call. Before trying again, check whether the first attempt already made the change.
+
 ### The legacy MCP connection from another app
 
 The legacy MCP connection introduces Bots and Jobs to compatible AI apps. An admitted app can find a Bot in a team it can access, start a Job under that Bot, and check progress, results, or a request that needs input. Infrastructure work is still available when the existing permissions allow it. This introduction does not grant access to any team or Bot.
