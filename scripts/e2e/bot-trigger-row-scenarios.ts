@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // A Trigger row in Edit Bot opens what the Trigger sends; its switch stays on its own.
 import { join } from 'node:path'
 
@@ -6,6 +7,7 @@ import { closeEditBot, newTask, openEditBot, send, setBotDetails } from './ui.ts
 
 import type { Stack } from './stack.ts'
 import type { Scenario } from './ui.ts'
+import type { Locator } from 'playwright-core'
 
 async function call<T>(stack: Stack, method: string, path: string, body?: object): Promise<T> {
   const response = await fetch(stack.apiUrl + path, {
@@ -17,6 +19,21 @@ async function call<T>(stack: Stack, method: string, path: string, body?: object
   if (!response.ok) throw new Error(`${method} ${path} answered ${String(response.status)}`)
 
   return (await response.json()) as T
+}
+
+async function openTriggerEditor(panel: Locator, name: string, instructions: string) {
+  await panel.getByRole('button', { name: 'Edit', exact: true }).click()
+  const editor = panel.page().getByRole('dialog', { name: 'Edit automation', exact: true })
+
+  await until(
+    'the editor to show the selected automation',
+    async () =>
+      (await editor.getByRole('textbox', { name: 'Name', exact: true }).inputValue()) === name &&
+      (await editor.getByRole('textbox', { name: 'Instructions', exact: true }).inputValue()) ===
+        instructions,
+  )
+
+  return editor
 }
 
 export const botTriggerRowScenarios: Scenario[] = [
@@ -67,16 +84,16 @@ export const botTriggerRowScenarios: Scenario[] = [
       await panel.getByText('Summarise yesterday E2E_DELIVERY:bot-trigger-row').waitFor()
       await panel.getByText('Next runs, your time').waitFor()
       await page.screenshot({ path: join(artifacts, 'bot-trigger-row-open.png') })
-      // Edit closes Edit Bot and starts a message to the Bot about this Trigger.
-      await panel.getByRole('button', { name: 'Edit', exact: true }).click()
-      await panel.waitFor({ state: 'hidden' })
-      const composer = page.locator('[aria-placeholder="Message Digest Bot"]')
-
-      await until('Edit to fill the composer', async () =>
-        (await composer.innerText()).includes('Edit your trigger “Daily digest”'),
+      const editor = await openTriggerEditor(
+        panel,
+        'Daily digest',
+        'Summarise yesterday E2E_DELIVERY:bot-trigger-row',
       )
+
       await page.screenshot({ path: join(artifacts, 'bot-trigger-row-edit.png') })
-      await openEditBot(page, 'Automations')
+      await editor.getByRole('button', { name: 'Cancel', exact: true }).click()
+      await editor.waitFor({ state: 'hidden' })
+      await panel.waitFor()
       // A webhook Trigger has no next runs to list: its row opens to what it sends.
       await panel.getByRole('button', { name: /Deploy alerts/ }).click()
       await panel.getByText('Check the deploy {{payload.id}}').waitFor()
@@ -100,8 +117,7 @@ export const botTriggerRowScenarios: Scenario[] = [
     },
   },
   {
-    // A Task's summary lists its Triggers too; with no Bot chat to write in, it says to ask.
-    name: 'a Trigger row in a Task summary opens its details, without Edit',
+    name: 'a Trigger row in a Task summary opens its details and its editor',
     run: async (page, stack) => {
       await newTask(page)
       await send(page, 'Home of a Trigger E2E_DELIVERY:task-trigger-row')
@@ -126,12 +142,14 @@ export const botTriggerRowScenarios: Scenario[] = [
       if (await summary.isVisible()) await toggle.click()
       await toggle.click()
       await summary.getByRole('button', { name: /Weekly report/ }).click()
-      await summary.getByText('Ask here to change this trigger.').waitFor()
-      if ((await summary.getByRole('button', { name: 'Edit', exact: true }).count()) > 0)
-        throw new Error('A Task summary row offers Edit')
+      await summary.getByText('Write the weekly report', { exact: true }).waitFor()
       await page.waitForTimeout(600)
       await page.evaluate(() => document.documentElement.classList.replace('dark', 'light'))
       await page.screenshot({ path: join(artifacts, 'task-trigger-row-open.png') })
+      const editor = await openTriggerEditor(summary, 'Weekly report', 'Write the weekly report')
+
+      await editor.getByRole('button', { name: 'Cancel', exact: true }).click()
+      await editor.waitFor({ state: 'hidden' })
       await toggle.click()
     },
   },
