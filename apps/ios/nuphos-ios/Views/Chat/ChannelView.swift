@@ -45,6 +45,7 @@ struct ChannelView: View {
     /// The Bot whose agent is being switched, from the offline strip.
     @State private var switchingBot: ChatSession?
     @State private var openCard: ToolCard?
+    @State private var openPage: PageCardModel?
     /// A to-do, Inbox card or Trigger a post named, open over the chat (#6602).
     @State private var shownEntity: ResolvedEntity?
     @State private var switchError: String?
@@ -337,6 +338,7 @@ struct ChannelView: View {
                 }
             }
             .fullScreenCover(item: $openCard) { ToolCardPanel(card: $0) }
+            .pageCardSheet($openPage)
             .sheet(isPresented: Binding(get: { shownEntity != nil }, set: { if !$0 { shownEntity = nil } })) {
                 if let entity = shownEntity {
                     if entity.kind == .trigger, let bot = entity.target?.sessionId {
@@ -707,7 +709,7 @@ struct ChannelView: View {
             case .typing(let agents, let fallback):
                 TypingRow(agents: agents, teamId: channel.teamId, fallback: fallback)
             case .card(let card):
-                ToolCardView(card: card) { openCard = card }
+                ToolCardView(card: card, page: BotPage(card.id, in: botSession?.messages ?? [], teamId: channel.teamId), onPage: { openPage = $0 }) { openCard = card }
             case .question(let question):
                 BotQuestionCard(
                     question: question,

@@ -5,7 +5,7 @@ import SwiftUI
 private struct SettingsOffersLoader: ViewModifier {
     @Environment(AuthSession.self) private var session
     @Binding var outsideCheckReads: Int?
-    @Binding var pages: Bool
+    @Binding var pages: StorageCapabilities
     let teamId: String?
 
     func body(content: Content) -> some View {
@@ -17,9 +17,9 @@ private struct SettingsOffersLoader: ViewModifier {
                 if !Task.isCancelled { outsideCheckReads = offered }
             }
             .task(id: session.token) {
-                pages = false
+                pages = .none
                 guard let token = session.token else { return }
-                let offered = await BotStorageAPI.capabilities(token: token, base: NuphosAPI.baseURL(for: token), consentVersion: session.aiConsentAccepted ? AccountAPI.aiConsentVersion : nil).pages
+                let offered = await BotStorageAPI.capabilities(token: token, base: NuphosAPI.baseURL(for: token), consentVersion: session.aiConsentAccepted ? AccountAPI.aiConsentVersion : nil)
                 if !Task.isCancelled { pages = offered }
             }
             .task(id: session.token) { await MexericaReactions.shared.refresh(token: session.token, teamId: teamId ?? "") }
@@ -27,7 +27,7 @@ private struct SettingsOffersLoader: ViewModifier {
 }
 
 extension View {
-    func mexericaSettingsOffers(outsideCheckReads: Binding<Int?>, pages: Binding<Bool>, teamId: String?) -> some View {
+    func mexericaSettingsOffers(outsideCheckReads: Binding<Int?>, pages: Binding<StorageCapabilities>, teamId: String?) -> some View {
         modifier(SettingsOffersLoader(outsideCheckReads: outsideCheckReads, pages: pages, teamId: teamId))
     }
 }

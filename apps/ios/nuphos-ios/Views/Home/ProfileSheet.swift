@@ -25,7 +25,7 @@ struct ProfileSheet: View {
     @State private var privacyError: String?
     @State private var noticeSilence = NoticeSilenceModel()
     @State private var outsideCheckReads: Int?
-    @State private var pagesOffered = false
+    @State private var pagesOffered = StorageCapabilities.none
     @AppStorage(Whisper.promptKey) private var whisperPrompt = Whisper.defaultPrompt
 
     @State private var query = ""
@@ -100,7 +100,7 @@ struct ProfileSheet: View {
         switch page {
         case .connectors: store != nil
         case .vault: session.token != nil && session.user != nil
-        case .pages: pagesOffered
+        case .pages: pagesOffered.pages
         case .computers: store?.selectedTeam != nil
         case .places:
             #if os(iOS) && !NUPHOS_SHARE_EXTENSION
@@ -168,7 +168,7 @@ struct ProfileSheet: View {
         case .vault:
             if let token = session.token, let user = session.user { VaultView(token: token, userId: user.id) }
         case .pages:
-            if let token = session.token { MyPagesView(api: PagesAPI(token: token, base: NuphosAPI.baseURL(for: token), consentVersion: session.aiConsentAccepted ? AccountAPI.aiConsentVersion : nil)) }
+            if let token = session.token { MyPagesView(api: PagesAPI(token: token, base: NuphosAPI.baseURL(for: token), consentVersion: session.aiConsentAccepted ? AccountAPI.aiConsentVersion : nil), publishes: pagesOffered.pagesPublish) }
         case .computers:
             settings(page) {
                 Section {

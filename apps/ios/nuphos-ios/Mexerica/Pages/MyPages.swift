@@ -1,3 +1,4 @@
+import CryptoKit
 import Foundation
 #if canImport(FoundationNetworking)
 import FoundationNetworking
@@ -18,6 +19,8 @@ nonisolated struct OnlinePage: Equatable, Identifiable, Sendable {
     let inDrive: Bool
     /// The Drive has a newer version than the one online.
     let outdated: Bool
+    /// The version of the Bot's Drive that is online; nil when the server does not know.
+    let shows: Int?
 
     fileprivate init?(_ raw: Any) {
         guard let page = raw as? [String: Any], let id = page["id"] as? String, let slug = page["slug"] as? String,
@@ -34,7 +37,8 @@ nonisolated struct OnlinePage: Equatable, Identifiable, Sendable {
         updatedAt = pagesDate(page["updatedAt"])
         let origin = page["origin"] as? [String: Any]
         inDrive = origin != nil
-        if let latest = BotStorageJSON.count(origin?["latest"]), let shows = BotStorageJSON.count(page["shows"]) {
+        shows = BotStorageJSON.count(page["shows"]).map { Int($0) }
+        if let latest = BotStorageJSON.count(origin?["latest"]), let shows {
             outdated = latest > shows
         } else {
             outdated = false
@@ -54,6 +58,66 @@ nonisolated struct Publications: Equatable, Sendable {
               let limit = BotStorageJSON.count(root["limit"]), let pages = root["pages"] as? [Any] else { return nil }
         return Publications(used: Int(used), limit: Int(limit), renewsAt: pagesDate(root["renewsAt"]), pages: pages.compactMap(OnlinePage.init))
     }
+}
+
+/// A page a Bot made and the server kept in the Bot's Drive, as the chat's call carries it.
+nonisolated struct BotPage: Equatable, Sendable {
+    let teamId: String
+    let botId: String
+    let artifactId: String
+    let content: String
+}
+
+/// The live page made from one page of a Bot, nil while there is none, and the month's usage.
+nonisolated struct Publication: Equatable, Sendable {
+    let used: Int
+    let limit: Int
+    let page: OnlinePage?
+
+    static func parse(_ data: Data) -> Publication? {
+        guard let root = BotStorageJSON.object(data), let used = BotStorageJSON.count(root["used"]),
+              let limit = BotStorageJSON.count(root["limit"]) else { return nil }
+        guard let raw = root["page"], !(raw is NSNull) else { return Publication(used: Int(used), limit: Int(limit), page: nil) }
+        return OnlinePage(raw).map { Publication(used: Int(used), limit: Int(limit), page: $0) }
+    }
+}
+
+/// What the server found before the person confirms: what may not work online, and whether it fits.
+nonisolated struct PageCheck: Equatable, Sendable {
+    let missing: [String]
+    let tooLarge: Bool
+
+    static func parse(_ data: Data) -> PageCheck? {
+        guard let root = BotStorageJSON.object(data), let missing = root["missing"] as? [Any], let tooLarge = root["tooLarge"] as? Bool else { return nil }
+        return PageCheck(missing: missing.compactMap { $0 as? String }, tooLarge: tooLarge)
+    }
+}
+
+/// What the person is asked to confirm. `requestId` is the same for every try, so none is published twice.
+nonisolated struct ReadyPage: Equatable, Sendable {
+    let version: Int
+    let missing: [String]
+    let replaces: OnlinePage?
+    var requestId = UUID().uuidString.lowercased()
+}
+
+/// The Drive's version with exactly this content: the chat numbers its calls another way.
+nonisolated func pageDriveVersion(_ data: Data, of content: String) -> Int? {
+    let sha256 = SHA256.hash(data: Data(content.utf8)).map { String(format: "%02x", $0) }.joined()
+    let versions = (BotStorageJSON.object(data)?["versions"] as? [Any] ?? []).compactMap { $0 as? [String: Any] }
+    return BotStorageJSON.count(versions.last { $0["sha256"] as? String == sha256 }?["version"]).map { Int($0) }
+}
+
+/// What may not work online, in words. The server names two cases by code; anything else is an address.
+nonisolated func missingWords(_ missing: [String]) -> String {
+    let imports = "module_imports:"
+    let words = missing.prefix(3).map { item in
+        if item == "live_data" { return String(localized: "live data the page loads from the web") }
+        if item == "module_imports" { return String(localized: "a module script that imports from the web") }
+        if item.hasPrefix(imports) { return String(localized: "\(String(item.dropFirst(imports.count))) (imports more modules from the web)") }
+        return item
+    }
+    return words.joined(separator: ", ") + (missing.count > 3 ? "…" : "")
 }
 
 private nonisolated func pagesDate(_ raw: Any?) -> Date? {
@@ -125,11 +189,44 @@ nonisolated struct PagesAPI: Sendable {
         return link
     }
 
+    /// The version of the Bot's Drive that holds this page; nil when it is not there.
+    func driveVersion(_ page: BotPage) async throws -> Int? {
+        let (path, query) = try BotStoragePaths.at(bot: page.botId, teamId: page.teamId, "prototypes/\(try BotStoragePaths.safeId(page.artifactId))")
+        return pageDriveVersion(try await call("GET", path, query: query), of: page.content)
+    }
+
+    func publication(_ page: BotPage) async throws -> Publication {
+        guard let publication = Publication.parse(try await call("GET", at(page), query: team(page))) else { throw URLError(.cannotParseResponse) }
+        return publication
+    }
+
+    /// The server fetches what the page loads before it answers this one and `publish`.
+    func check(_ page: BotPage, version: Int) async throws -> PageCheck {
+        guard let check = PageCheck.parse(try await call("GET", at(page) + "/versions/\(version)/check", query: team(page), timeout: 90))
+        else { throw URLError(.cannotParseResponse) }
+        return check
+    }
+
+    func publish(_ page: BotPage, _ ready: ReadyPage) async throws {
+        var body: [String: Any] = ["version": ready.version, "missing": ready.missing, "requestId": ready.requestId]
+        if let online = ready.replaces { body["replaces"] = ["id": online.id, "version": online.version] as [String: Any] }
+        _ = try await call("POST", at(page), query: team(page), body: body, timeout: 90)
+    }
+
+    private func at(_ page: BotPage) throws -> String {
+        "\(Self.path)/bots/\(try BotStoragePaths.safeId(page.botId))/prototypes/\(try BotStoragePaths.safeId(page.artifactId))"
+    }
+
+    private func team(_ page: BotPage) -> [URLQueryItem] { [URLQueryItem(name: "teamId", value: page.teamId)] }
+
     private func at(_ page: OnlinePage) throws -> String { "\(Self.path)/\(try BotStoragePaths.safeId(page.id))" }
 
-    private func call(_ method: String, _ path: String, query: [URLQueryItem] = [], body: [String: Any]? = nil) async throws -> Data {
+    private func call(_ method: String, _ path: String, query: [URLQueryItem] = [], body: [String: Any]? = nil,
+                      timeout: TimeInterval = 30) async throws -> Data {
         guard let url = BotStoragePaths.url(base, path, query) else { throw URLError(.badURL) }
-        let request = BotStorageAPI.request(url, method: method, token: token, clientHeader: nil, consentVersion: consentVersion)
-        return try await BotStorageAPI.send(session, body.map { BotStorageAPI.json(request, $0) } ?? request)
+        var request = BotStorageAPI.request(url, method: method, token: token, clientHeader: nil, consentVersion: consentVersion)
+        request.timeoutInterval = timeout
+        if let body { request = BotStorageAPI.json(request, body) }
+        return try await BotStorageAPI.send(session, request)
     }
 }

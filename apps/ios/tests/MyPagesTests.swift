@@ -116,6 +116,45 @@ nonisolated final class PagesServer: URLProtocol, @unchecked Sendable {
             do { try await api.delete(unsafe); check(false, "an unsafe id fails") } catch {}
             check(PagesServer.seen.isEmpty, "an unsafe id never reaches the server")
         }
+
+        // The card of a Bot's page: the version found by its content, what is online, the check and what a publish sends.
+        for (root, publishes) in [(#"{"botStorage":true,"botPages":true,"botPagesAssemble":true}"#, true), (#"{"botStorage":true,"botPages":true}"#, false),
+                                  (#"{"botStorage":true,"botPagesAssemble":true}"#, false), (#"{"botStorage":true,"botPages":true,"botPagesAssemble":1}"#, false)] {
+            check(StorageCapabilities.parse(Data(root.utf8)).pagesPublish == publishes, "publishing is offered only where the server builds the file: \(root)")
+        }
+        let made = BotPage(teamId: "team", botId: "bot", artifactId: "loja", content: "abc")
+        PagesServer.seen = []
+        PagesServer.answer = (200, #"{"versions":[{"version":1,"sha256":"00"},{"version":2,"sha256":"ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"}]}"#)
+        let kept = try? await api.driveVersion(made)
+        let changed = try? await api.driveVersion(BotPage(teamId: "team", botId: "bot", artifactId: "loja", content: "abd"))
+        check(kept == .some(2) && changed == .some(nil), "the version is the one with the same content")
+        PagesServer.answer = (200, #"{"used":3,"limit":10,"page":\#(page())}"#)
+        let online = try? await api.publication(made)
+        check(online?.used == 3 && online?.page?.shows == 2, "what is online is read")
+        check(Publication.parse(Data(#"{"used":3,"limit":10,"page":null}"#.utf8))?.page == nil && Publication.parse(Data(#"{"used":3,"limit":10,"page":{}}"#.utf8)) == nil,
+              "nothing online is not an unreadable page")
+        PagesServer.answer = (200, #"{"missing":["https://a.test/x.png","live_data"],"tooLarge":false}"#)
+        let checked = try? await api.check(made, version: 2)
+        check(checked == PageCheck(missing: ["https://a.test/x.png", "live_data"], tooLarge: false), "the check is read")
+        let again = ReadyPage(version: 2, missing: checked?.missing ?? [], replaces: online?.page)
+        do {
+            try await api.publish(made, ReadyPage(version: 2, missing: [], replaces: nil))
+            try await api.publish(made, again)
+            try await api.publish(made, again)
+        } catch { check(false, "a publish is sent: \(error)") }
+        let bot = "/api/agent/mexerica-pages/bots/bot/prototypes/loja"
+        check(PagesServer.seen.map(\.line) == ["GET /api/agent/bots/bot/mexerica-storage/prototypes/loja?teamId=team", "GET /api/agent/bots/bot/mexerica-storage/prototypes/loja?teamId=team",
+                                              "GET \(bot)?teamId=team", "GET \(bot)/versions/2/check?teamId=team"] + Array(repeating: "POST \(bot)?teamId=team", count: 3),
+              "the card's routes: \(PagesServer.seen.map(\.line))")
+        let sent = PagesServer.seen.suffix(3).compactMap(\.body)
+        check(sent.count == 3 && Set(sent[0].keys) == ["version", "missing", "requestId"], "a new page replaces none and sends no file")
+        check((sent[1]["replaces"] as? [String: Any])?["id"] as? String == "p1" && (sent[1]["replaces"] as? [String: Any])?["version"] as? Int == 4
+              && sent[1]["missing"] as? [String] == ["https://a.test/x.png", "live_data"], "an update names the page it replaces")
+        check(sent[1]["requestId"] as? String == sent[2]["requestId"] as? String && sent[0]["requestId"] as? String != sent[1]["requestId"] as? String,
+              "a retry is the same request")
+        check(missingWords(["https://a.test/x.png", "live_data", "module_imports:https://a.test/m.js", "b"])
+              == "https://a.test/x.png, live data the page loads from the web, https://a.test/m.js (imports more modules from the web)…", "what is missing is in words")
+
         PagesServer.answer = (409, #"{"error":{"code":"pages_conflict","message":"Conflict"}}"#)
         do { try await api.rename(shop, to: "Nova"); check(false, "a conflict fails") } catch {
             check((error as? BotStorageAPI.Failed)?.code == "pages_conflict", "a conflict keeps its code")

@@ -15,6 +15,7 @@ struct ConversationView: View {
     @State private var reactingTo: ReactionTarget?
     @State private var toolDetail: ChatPart.ToolPart?
     @State private var openCard: ToolCard?
+    @State private var openPage: PageCardModel?
     /// A plan link tapped in the transcript.
     @State private var planLink: PlanLink.Target?
     @Environment(\.openURL) private var openURL
@@ -310,6 +311,7 @@ struct ConversationView: View {
             }
         }
         .fullScreenCover(item: $openCard) { ToolCardPanel(card: $0) }
+        .pageCardSheet($openPage)
         .sheet(isPresented: $showTriggers) { ConversationTriggers(teamId: session.teamId, sessionId: session.sessionId, token: store.token,
                                  onEdit: { draft = $0 }).presentationDetents([.large]) }
         .sheet(isPresented: $showShare) {
@@ -670,7 +672,7 @@ struct ConversationView: View {
             } else if let block = UIBlock(tool: part) {
                 UIBlockView(block: block, onLink: open(link:))
             } else if let card = ToolCard(part) {
-                ToolCardView(card: card) { openCard = card }
+                ToolCardView(card: card, page: BotPage(card.id, in: session.shownMessages, teamId: session.teamId), onPage: { openPage = $0 }) { openCard = card }
             } else {
                 ToolCallRow(
                     part: part,

@@ -1,11 +1,20 @@
 import SwiftUI
 
-private struct PageProblem {
+struct PageProblem {
     let title: String
     var message: String?
+
+    init(title: String) { self.title = title }
+
+    /// `failed` is what could not be done; the reason comes from the server when it has one.
+    init(_ failed: String?, _ error: Error) {
+        let reason = pagesRefusal((error as? BotStorageAPI.Failed)?.code) ?? BotStorageAPI.message(error) ?? String(localized: "Try again.")
+        title = failed ?? reason
+        message = failed == nil ? nil : reason
+    }
 }
 
-private extension View {
+extension View {
     func pageProblem(_ problem: Binding<PageProblem?>, active: Bool) -> some View {
         alert(problem.wrappedValue?.title ?? "", isPresented: Binding(get: { active && problem.wrappedValue != nil }, set: { if !$0 { problem.wrappedValue = nil } })) {
             Button("OK", role: .cancel) {}
@@ -15,7 +24,7 @@ private extension View {
     }
 }
 
-private extension PageVisibility {
+extension PageVisibility {
     var icon: String { self == .link ? "link" : "lock" }
     var label: String { self == .link ? String(localized: "Anyone with the link") : String(localized: "Only you") }
     var help: String {
@@ -26,6 +35,8 @@ private extension PageVisibility {
 /// Settings › My pages: what the person has online, who opens it and the month's usage.
 struct MyPagesView: View {
     let api: PagesAPI
+    /// The card in the chat publishes here too, so the texts point to it.
+    let publishes: Bool
     @Environment(\.openURL) private var openURL
     @State private var list: Publications?
     @State private var loadFailed = false
@@ -114,7 +125,8 @@ struct MyPagesView: View {
 
     @ViewBuilder private func pages(_ pages: [OnlinePage]) -> some View {
         if pages.isEmpty {
-            Text("Nothing published yet. In Mexerica on your computer, ask a Bot for a page and choose Publish on its card.")
+            Text(publishes ? "Nothing published yet. Ask a Bot for a page and choose Publish on its card."
+                 : "Nothing published yet. In Mexerica on your computer, ask a Bot for a page and choose Publish on its card.")
                 .foregroundStyle(Theme.muted).listRowBackground(Color.clear)
                 .accessibilityIdentifier("mexerica-pages-empty")
         } else {
@@ -144,7 +156,10 @@ struct MyPagesView: View {
                             LucideIcon(page.visibility.icon, size: 13)
                             Text(verbatim: [page.visibility.label, page.updatedAt.map { HistoryTime.stamp($0) }].compactMap { $0 }.joined(separator: " · "))
                         }
-                        if page.outdated { Text("The Drive has a newer version. Update it in Mexerica on your computer, on the card in the chat.") }
+                        if page.outdated {
+                            Text(publishes ? "The Drive has a newer version. Update it on the card in the chat."
+                                 : "The Drive has a newer version. Update it in Mexerica on your computer, on the card in the chat.")
+                        }
                     }
                     .font(Theme.Text.secondary).foregroundStyle(Theme.muted)
                 }
@@ -193,8 +208,7 @@ struct MyPagesView: View {
             do {
                 try await action()
             } catch {
-                let reason = pagesRefusal((error as? BotStorageAPI.Failed)?.code) ?? BotStorageAPI.message(error) ?? String(localized: "Try again.")
-                problem = failed.map { PageProblem(title: $0, message: reason) } ?? PageProblem(title: reason)
+                problem = PageProblem(failed, error)
             }
             busy = false
         }
@@ -226,7 +240,7 @@ struct MyPagesView: View {
 }
 
 /// Who opens the page, its address, and the ways to pass it on.
-private struct SharePageSheet: View {
+struct SharePageSheet: View {
     let page: OnlinePage
     let busy: Bool
     @Binding var problem: PageProblem?
