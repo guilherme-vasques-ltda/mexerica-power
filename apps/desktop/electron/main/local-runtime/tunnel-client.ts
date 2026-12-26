@@ -1,5 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 /* eslint-disable max-lines -- the file was at the limit; the upstream update and the WhatsApp bridge add their lines */
+import { existsSync, renameSync } from 'node:fs'
+import { join } from 'node:path'
 import { InstanceStreams } from './instance-streams.ts'
 import { reportMetrics } from './metrics-report.ts'
 import { projectTransport, promptEcho } from './project-transport.ts'
@@ -219,6 +221,21 @@ export class RuntimeTunnelClient {
         this.send({ t: 'metrics', metrics }),
       )
       this.deps.onChange?.(true, false)
+      if (process.env.NUPHOS_E2E === '1' && process.env.MEXERICA_SMOKE_HOME) {
+        const folder = process.env.MEXERICA_SMOKE_HOME
+        const trigger = join(folder, 'drop-after-post')
+        if (existsSync(join(folder, 'test-disconnected'))) console.log('[test-rejoined]', Date.now())
+        const check = setInterval(() => {
+          if (this.live !== live) return clearInterval(check)
+          if (!existsSync(trigger)) return
+          clearInterval(check)
+          renameSync(trigger, join(folder, 'test-disconnected'))
+          console.log('[test-disconnected]', Date.now())
+          socket.close(1000, 'test interruption')
+        }, 50)
+
+        check.unref()
+      }
     })
     socket.addEventListener('message', (event) => {
       if (this.live !== live) return
@@ -232,6 +249,7 @@ export class RuntimeTunnelClient {
     // A failed connection fires `error` and then `close`; only `close` says why, in its code.
     socket.addEventListener('close', (event) => {
       if (this.live !== live) return
+      if (process.env.NUPHOS_E2E === '1') console.log('[test-closed]', event.code, Date.now())
       this.drop('closed', event.code)
       // Taken over: redial with reclaim, which the backend refuses while the other app holds it.
       if (event.code === CLOSE_SUPERSEDED) this.superseded = true

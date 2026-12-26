@@ -1,5 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { spawn } from 'node:child_process'
+import { existsSync, renameSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
 
 import type { CuaElicitation, CuaToolResult, ServerConfig } from './cua-host.ts'
 import type { CuaInputCleanup } from './cua-input-cleanup.ts'
@@ -41,6 +43,21 @@ export class CuaTransport {
       env: { ...env, ...config.env },
       stdio: ['pipe', 'pipe', 'ignore'],
     })
+    if (process.env.NUPHOS_E2E === '1' && process.env.MEXERICA_SMOKE_HOME) {
+      const folder = process.env.MEXERICA_SMOKE_HOME
+      const trigger = join(folder, 'cut-engine')
+      if (existsSync(join(folder, 'engine-exited'))) writeFileSync(join(folder, 'engine-restarted'), String(Date.now()))
+      const check = setInterval(() => {
+        if (!existsSync(trigger)) return
+        renameSync(trigger, join(folder, 'engine-triggered'))
+        this.process.once('exit', (_, signal) => {
+          if (signal === 'SIGKILL') writeFileSync(join(folder, 'engine-exited'), String(Date.now()))
+        })
+        this.process.kill('SIGKILL')
+      }, 100)
+      check.unref()
+      this.process.once('exit', () => clearInterval(check))
+    }
     this.process.stdout
       ?.setEncoding('utf8')
       .on('data', (chunk: string) => this.read(chunk))

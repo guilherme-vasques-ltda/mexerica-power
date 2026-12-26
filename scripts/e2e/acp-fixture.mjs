@@ -41,6 +41,7 @@ import { stream, streams } from './fixture-stream.mjs'
 import { retune } from './fixture-retune.mjs'
 import { refuse } from './fixture-turn-refusals.mjs'
 import { CLAUDE_TURN_QUOTA, CLAUDE_TURN_USAGE } from './fixture-usage.mjs'
+import { brainFor, brainCancel, brainSession } from './ia-ponte.mjs'
 import { visualize } from './fixture-visualize.mjs'
 
 const send = (message) =>
@@ -100,6 +101,9 @@ async function prompt({ sessionId, prompt: parts, _meta }) {
     .filter((part) => part.type === 'text')
     .map((part) => part.text)
     .join('\n')
+  const thinking = await brainFor({ sessionId, text, send, log })
+
+  if (thinking) return thinking
   const markers = text.match(/E2E_DELIVERY:[a-z0-9-]+/g) ?? []
   const marker = markers.at(-1) ?? 'E2E_DELIVERY:missing'
 
@@ -247,6 +251,7 @@ async function answer(request) {
         }),
       }
 
+      brainSession(sessionId, request.params)
       log({ sessionId, event: 'session', defaults, ...opening(request.params) })
 
       return nuphosApplyRuntimeDefaults(agent, heldDefaults(sessionId, request.params), {
@@ -262,6 +267,7 @@ async function answer(request) {
         request.params.sessionId,
         request.params.mcpServers?.find(({ name }) => name === 'nuphos-tools'),
       )
+      brainSession(request.params.sessionId, request.params)
       log({ sessionId: request.params.sessionId, event: 'loaded', ...opening(request.params) })
 
       return {}
@@ -290,6 +296,7 @@ for await (const line of createInterface({ input: process.stdin })) {
     continue
   }
   if (request.method === 'session/cancel') {
+    brainCancel(request.params.sessionId)
     held.get(request.params.sessionId)?.()
     held.delete(request.params.sessionId)
   }
