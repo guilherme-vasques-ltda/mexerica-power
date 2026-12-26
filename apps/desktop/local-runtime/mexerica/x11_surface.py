@@ -108,6 +108,29 @@ def covers(window, left, top):
     return False
 
 
+class ClientMessage(c.Structure):
+    _fields_ = [('kind', integer), ('serial', word), ('sent', integer), ('display', ptr),
+                ('window', word), ('message', word), ('format', integer), ('data', word * 5)]
+
+
+def give_back(previous, hud):
+    if not previous or not hud or active() != hud or window_pid(hud) != owner:
+        return
+    app = surface(previous['appPid'], previous['windowId'])
+    if not app or app['identity'] != previous['identity'] or active() != hud:
+        return
+    event = (word * 24)()
+    message = ClientMessage.from_buffer(event)
+    message.kind = 33
+    message.window = app['windowId']
+    message.message = atom(display, b'_NET_ACTIVE_WINDOW', 0)
+    message.format = 32
+    message.data[0] = 1
+    message.data[2] = hud
+    bind(x, 'XSendEvent', integer, ptr, word, integer, word, ptr)(display, root, 0, 0x180000, ref(event))
+    bind(x, 'XFlush', integer, ptr)(display)
+
+
 def surface(expected=None, target=None):
     window = target or active()
     pid = window_pid(window)

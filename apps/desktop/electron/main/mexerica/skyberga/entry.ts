@@ -6,9 +6,16 @@ const ON = /^(1|true|yes|on)$/i
 export const skybergaEnabled = (
   platform = process.platform,
   flag = process.env.MEXERICA_SKYBERGA_ENABLED,
+  env: NodeJS.ProcessEnv = process.env,
 ) =>
   desktopFeatures.panel &&
-  (platform === 'darwin' || platform === 'win32') &&
+  (platform === 'darwin' ||
+    platform === 'win32' ||
+    (platform === 'linux' &&
+      env.MEXERICA_SKYBERGA_X11 === '1' &&
+      env.XDG_SESSION_TYPE === 'x11' &&
+      !env.WAYLAND_DISPLAY &&
+      /^(?:unix)?:\d+(?:\.\d+)?$/.test(env.DISPLAY ?? ''))) &&
   (!flag || ON.test(flag))
 
 type Link = {

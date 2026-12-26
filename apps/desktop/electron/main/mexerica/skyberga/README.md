@@ -2,7 +2,13 @@
 
 ## Linux / X11
 
-The Linux entry stays off. The native path can address an existing X11 control by its
+The Linux entry stays off by default. For a local X11 session only, start the app with
+`MEXERICA_SKYBERGA_X11=1`. The general off switch still wins. Type a request in the bar
+in Act or Background. The bar must be a window the window manager can focus. On send,
+the guard asks the window manager to return focus to the previous window only if the
+bar still has it and the window still has the same identity.
+
+The native path can address an existing X11 control by its
 window, process and accessibility token. It does not fall back to typing in whatever
 window has focus. It uses the same Cua process that returned the token, not a new one.
 `x11-driver.ts` translates AT-SPI roles, removes password data and requires a value
@@ -12,9 +18,10 @@ readback before confirming text. A dispatched but unconfirmed click is not retri
 and Xi shared libraries. It watches for two Escape presses, an input takeover or a lost
 heartbeat. Only a direct child running the bundled driver may be armed. The surface
 reader uses the X11 window ID and physical root coordinates, including monitor offsets.
-The panel has not been verified across monitors with different scale factors.
+Electron on X11 converts points, not rectangles: convert each corner separately.
+One virtual display was tested at 100% and 150%, not several with mixed scales.
 
-No global hotkeys, menu, drag, app launch, screen drawing, voice or Live are advertised
+No general key input, menu, drag, app launch, screen drawing, voice or Live are advertised
 on Linux. A browser without a trusted page origin cannot be targeted. Native Wayland
 does not let an ordinary client inspect other windows' geometry, track global input
 or reliably direct an action to one of those windows. The presence of XWayland does

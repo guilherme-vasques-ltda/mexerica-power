@@ -40,12 +40,13 @@ export function createSkybergaHudWindow(
     !isAbsolute(options.preload)
   )
     throw new TypeError('Skyberga HUD needs bundled absolute paths')
+  const x11 = options.bar?.platform === 'linux'
   const win = new BrowserWindow({
-    type: process.platform === 'win32' ? 'toolbar' : 'panel',
+    type: x11 ? 'normal' : process.platform === 'win32' ? 'toolbar' : 'panel',
     width: 420,
     height: 190,
     show: false,
-    focusable: false,
+    focusable: x11,
     frame: false,
     transparent: true,
     backgroundColor: '#00000000',
@@ -212,7 +213,7 @@ export function createSkybergaHudWindow(
   win.on('blur', () => {
     focus = 'passive'
     focusedTicket = null
-    if (!win.isDestroyed()) letKeyboardGo(win, options.bar?.giveKeyboardBack)
+    if (!x11 && !win.isDestroyed()) letKeyboardGo(win, options.bar?.giveKeyboardBack)
     updateInputScope()
   })
   win.on('closed', () => {
@@ -225,8 +226,8 @@ export function createSkybergaHudWindow(
     focus = next
     focusedTicket = next === 'approval' ? (ticketId ?? null) : null
     if (next !== 'passive') setClickThrough(false)
-    if (next === 'passive') letKeyboardGo(win, options.bar?.giveKeyboardBack)
-    else win.setFocusable(true)
+    if (next !== 'passive') win.setFocusable(true)
+    else if (!x11) letKeyboardGo(win, options.bar?.giveKeyboardBack)
     // On Windows a window that takes the keyboard also gets a button in the taskbar.
     if (process.platform === 'win32') win.setSkipTaskbar(true)
     if (next === 'passive') {

@@ -225,7 +225,7 @@ export async function handleSkybergaSteps(params: Params) {
       return toolError('This computer needs a newer Mexerica to do several steps at once.')
     if (!link.pointer && steps.some((step) => NEWER_ACTIONS.has(step?.action)))
       return toolError(
-        'Nothing ran. This computer needs a newer Mexerica for double_click, drag and menu. Use the other actions.',
+        'Nothing ran. This computer does not support double_click, drag or menu. Use the other actions.',
       )
     await mark(ctx, turnId)
     if (id === undefined) {

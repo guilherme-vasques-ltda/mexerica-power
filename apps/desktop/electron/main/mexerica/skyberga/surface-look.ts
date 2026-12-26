@@ -54,14 +54,14 @@ export function readSurface(
 }
 
 /**
- * Every rule checked right before a write asks for the window again. On Windows each look starts a
+ * Every rule checked right before a write asks for the window again. On Windows and X11 each look starts a
  * program, so the looks of one uninterrupted run of code share the first: nothing waits in between.
  */
 export function sharedLook(
   executable: string,
   read = (target?: WindowAddress) => readSurface(executable, target, true),
 ) {
-  if (process.platform !== 'win32') return read
+  if (process.platform === 'darwin') return read
   const seen = new Map<string, Sample>()
 
   return (target?: WindowAddress) => {
