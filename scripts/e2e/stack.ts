@@ -6,7 +6,7 @@ import { mkdirSync, rmSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 
 import { assertLoopbackOnly, backendEnv } from './backend-env.ts'
-import { startDiscordStub } from './discord-stub.ts'
+import { discordGatewayPreload, startDiscordStub } from './discord-stub.ts'
 import { startInstaboxStub } from './instabox-stub.ts'
 import {
   artifacts,
@@ -160,9 +160,11 @@ export async function startStack(
 
   writeFileSync(acpLog, '')
   // The newest CLI release is fixed: GitHub rate-limits its unauthenticated lookup.
-  const stub = resolve(import.meta.dirname, 'cli-release-stub.ts')
+  const preload =
+    options.backendStub?.preload ?? resolve(import.meta.dirname, 'cli-release-stub.ts')
+  const backendCommand = ['bun', 'run', '--preload', discordGatewayPreload, '--preload', preload]
   const startBackend = (name = 'backend', port = backendPort, url = apiUrl) =>
-    spawn(name, ['bun', 'run', '--preload', options.backendStub?.preload ?? stub, 'src/index.ts'], {
+    spawn(name, [...backendCommand, 'src/index.ts'], {
       cwd: BACKEND_DIR,
       env: {
         ...backendEnv(port, url, mongoUri),
