@@ -181,6 +181,7 @@ const AUTHORIZE_HOST: Record<Exclude<OfficialMcpId, 'keepa'>, string> = {
   cal: 'mcp.cal.com',
   tally: 'api.tally.so',
   beehiiv: 'mcp.beehiiv.com',
+  googlesheets: 'accounts.google.com',
 }
 
 /** The page a sign-in opens: https on the provider's own host only. */

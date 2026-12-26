@@ -1,5 +1,32 @@
 # Skyberga main integration
 
+## Linux / X11
+
+The Linux entry stays off by default. For a local X11 session only, start the app with
+`MEXERICA_SKYBERGA_X11=1`. The general off switch still wins. Type a request in the bar
+in Act or Background. The bar must be a window the window manager can focus. On send,
+the guard asks the window manager to return focus to the previous window only if the
+bar still has it and the window still has the same identity.
+
+The native path can address an existing X11 control by its
+window, process and accessibility token. It does not fall back to typing in whatever
+window has focus. It uses the same Cua process that returned the token, not a new one.
+`x11-driver.ts` translates AT-SPI roles, removes password data and requires a value
+readback before confirming text. A dispatched but unconfirmed click is not retried.
+
+`skyberga-x11.py` needs a local X11 display, XInput 2, Python 3 with pidfds and the X11
+and Xi shared libraries. It watches for two Escape presses, an input takeover or a lost
+heartbeat. Only a direct child running the bundled driver may be armed. The surface
+reader uses the X11 window ID and physical root coordinates, including monitor offsets.
+Electron on X11 converts points, not rectangles: convert each corner separately.
+One virtual display was tested at 100% and 150%, not several with mixed scales.
+
+No general key input, menu, drag, app launch, screen drawing, voice or Live are advertised
+on Linux. A browser without a trusted page origin cannot be targeted. Native Wayland
+does not let an ordinary client inspect other windows' geometry, track global input
+or reliably direct an action to one of those windows. The presence of XWayland does
+not change that: no compositor extension is installed and the helper refuses Wayland.
+
 ## Windows
 
 The Windows app starts with the panel available. A session starts only on request.
@@ -18,7 +45,10 @@ The Windows app starts with the panel available. A session starts only on reques
   points at the Electron boundary. The bar follows the display work area and remembers one
   position per monitor. A single scale factor does not describe a mixed-DPI virtual desktop.
 - An executor waits ready (`spareExecutor`), because Windows takes long to start a program.
-- Not there yet: pointing, drawing on the screen, the window picture, reading text in pictures, the voice on
+- For an authorized picture, `--capture` asks only the front window to paint itself. It checks
+  the process, focus, visible frame and overlapping windows again before returning the crop.
+  It never falls back to reading pixels from the desktop.
+- Not there yet: pointing, drawing on the screen, reading text in pictures, the voice on
   this computer, the sound of Live, volume and choosing a protected app.
 
 ## Desktop host integration for contract 1.2

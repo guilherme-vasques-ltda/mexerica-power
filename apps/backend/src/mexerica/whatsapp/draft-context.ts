@@ -10,6 +10,10 @@ import type { ReplyTarget } from './inbox-reply'
 import type { WhatsappNumber } from './numbers'
 import type { ReadScope } from './inbox-history'
 
+export function groupCode(contactId: string) {
+  return createHash('sha256').update(contactId).digest('hex').slice(0, 10).toUpperCase()
+}
+
 export async function latestMessage(contactId: ObjectId, scope: ReadScope) {
   const latest = await inboxMessages().findOne(
     { contactId, ...scope.message },

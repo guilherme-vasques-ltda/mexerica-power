@@ -23,6 +23,8 @@ const START_PACE = 2
 const MAX_MS = 10 * 60_000
 /** A page still loading may not move once. Twice in a row, it is the end. */
 const STILL_AT_END = 2
+/** A slow Mac may miss the moment of one scroll, and nothing is sent then. This many in a row end it. */
+const MISSES = 3
 
 type Deps = {
   work: Pick<SkybergaWork, 'checkpoint' | 'activity' | 'step'>
@@ -56,6 +58,8 @@ export function createKeepScrolling(deps: Deps) {
     const until = performance.now() + (deps.maxMs ?? MAX_MS)
     let grant = first
     let still = 0
+    let missed = 0
+    let left = false
 
     while (performance.now() < until && still < STILL_AT_END) {
       const go = await deps.work.checkpoint(grant, signal)
@@ -71,10 +75,21 @@ export function createKeepScrolling(deps: Deps) {
         { action: 'window_scroll', direction, amount },
         grant,
         live,
-        async (surface) => !signal.aborted && mine(current) && sameSurface(surface, window),
+        async (surface) => {
+          left ||= !sameSurface(surface, window)
+
+          return !signal.aborted && mine(current) && !left
+        },
       )
 
-      started(signal.aborted ? null : outcome)
+      const failure = signal.aborted || outcome.ok ? null : outcome.reason
+
+      if (failure === 'target_changed' && !left && !live.aborted && ++missed < MISSES) {
+        await pauseFor(rest, signal)
+        continue
+      }
+      started(signal.aborted || failure === 'person_busy' ? null : outcome)
+      missed = 0
       if (outcome.ok) still = 0
       else if (outcome.reason === 'unconfirmed') still++
       // A pause cut it, or the person was using the window: the checkpoint says when to go on.

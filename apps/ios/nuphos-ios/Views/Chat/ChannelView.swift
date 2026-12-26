@@ -860,10 +860,9 @@ private struct ChannelPostRow: View {
     /// Anyone who may post here reacts to any post the chat has stored.
     private var canReact: Bool { channel.reactions.viewer != nil && !post.sending }
 
-    /// The groups' files when the chat has read them all; else the card reads them.
-    private func read(_ groupIds: [String]) -> [TransferDownloadGroup.File]? {
-        let groups = groupIds.compactMap { channel.files[$0] }
-        return groups.count == groupIds.count ? groups.flatMap { $0 } : nil
+    /// Pass along each group the chat has already read.
+    private func read(_ groupIds: [String]) -> [String: [TransferDownloadGroup.File]] {
+        groupIds.reduce(into: [:]) { $0[$1] = channel.files[$1] }
     }
 
     /// The objects the post's text links to, as read so far; nil when it links none.
@@ -886,7 +885,7 @@ private struct ChannelPostRow: View {
                     if first, !mine { header }
                     if !post.uploads.isEmpty {
                         TransferCard(groupIds: post.uploads.map(\.groupId), fromUser: mine,
-                                     names: post.uploads.flatMap { $0.files.map(\.fileName) },
+                                     names: post.uploads.reduce(into: [:]) { $0[$1.groupId] = $1.files.map(\.fileName) },
                                      files: read(post.uploads.map(\.groupId)), resolve: channel.transferGroup)
                     }
                     if let upload { localAttachments(upload.attachments) }

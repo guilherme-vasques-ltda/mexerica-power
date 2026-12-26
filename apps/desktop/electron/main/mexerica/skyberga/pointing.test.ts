@@ -52,6 +52,7 @@ async function rig(t: TestContext, { taken = true, mode = 'act' as 'act' | 'show
     own: false,
     allowed: true,
     secureInput: false,
+    front: surface as typeof surface | null,
   }
   const aims: (PointAim | undefined)[] = []
   const asked: string[] = []
@@ -59,12 +60,14 @@ async function rig(t: TestContext, { taken = true, mode = 'act' as 'act' | 'show
   const controller = new SkybergaSessionController({
     enabled: () => true,
     blockingReason: () => null,
-    captureGate: () => ({ kind: 'allowed', surface }) as never,
+    captureGate: () =>
+      set.front ? { kind: 'allowed', surface: set.front } : { kind: 'comm_error' },
     actionGate: () => ({ kind: 'allowed' }) as never,
     observe: async () => null,
     dispatch: async () => 'not_dispatched',
     interrupt: async () => true,
     startMode: () => mode,
+    previewLost: () => pointing.previewLost(),
     confirmCrop() {
       if (!set.sends) throw new Error('offline')
     },
@@ -125,6 +128,7 @@ async function rig(t: TestContext, { taken = true, mode = 'act' as 'act' | 'show
     sent,
     dir,
     pointing,
+    preview: (ref: string) => controller.readCropPreview(owner, ref),
     now: () => controller.snapshot(owner)!,
     command: (command: SessionCommand) => controller.command(owner, command),
     answer(confirmed: boolean) {
@@ -157,6 +161,43 @@ test('the keys and a click take what was clicked, in the same instant or after a
   assert.equal(r.now().state, 'confirming_crop')
   assert.deepEqual(r.aims, [{ x: 40, y: 50 }])
   assert.deepEqual(r.pointing.help(), { problem: null, lesson: false })
+})
+
+test('a system prompt interrupting the first preview discards it and leaves the next click ready', async (t) => {
+  for (const front of [null, { ...surface, windowId: 33 }]) {
+    const r = await rig(t)
+
+    await r.helper('begin')
+    await r.helper('pick', { at: { x: 40, y: 50 } })
+    const ref = r.now().selection!.cropPreviewRef
+
+    r.set.front = front
+    assert.equal(r.preview(ref), null)
+    assert.equal(r.now().state, 'idle')
+    assert.equal(r.now().mode, 'act')
+    assert.equal(r.now().selection, null)
+    assert.equal(r.pointing.help().problem, 'failed')
+    r.set.front = surface
+    assert.equal(r.preview(ref), null)
+    await r.helper('begin')
+    await r.helper('pick', { at: { x: 40, y: 50 } })
+    assert.equal(r.now().state, 'confirming_crop')
+    assert.equal(r.pointing.help().problem, null)
+    assert.deepEqual(r.preview(r.now().selection!.cropPreviewRef), Uint8Array.of(1))
+  }
+})
+
+test('an interrupted preview keeps a prior pause and the mode chosen before pointing', async (t) => {
+  const r = await rig(t)
+  const { sessionId, generation } = r.now()
+
+  await r.command({ type: 'pause', sessionId, generation })
+  await r.helper('begin')
+  await r.helper('pick', { at: { x: 40, y: 50 } })
+  r.set.front = null
+  assert.equal(r.preview(r.now().selection!.cropPreviewRef), null)
+  assert.equal(r.now().state, 'paused_human')
+  assert.equal(r.now().mode, 'act')
 })
 
 test('a drag takes the area, and letting go of the keys takes what is under the pointer', async (t) => {

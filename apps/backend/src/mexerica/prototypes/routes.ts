@@ -3,10 +3,11 @@ import { z } from 'zod'
 import { ARTIFACT_MAX_CHARS } from '@/lib/agent/tools-skilled/artifact-tool'
 import { AppError } from '@/lib/errors'
 
-import { botAccess } from '../bot-storage/access'
+import { botAccess, ownedBot } from '../bot-storage/access'
 import { failed, json, parsed, personOnly } from '../bot-storage/http'
 import { objectUrl, signStorageTicket } from '../bot-storage/ticket'
 
+import { handPrototype } from './hand'
 import { openFiles, savePrototype } from './save'
 import { prototypes } from './store'
 
@@ -24,13 +25,17 @@ const saveBody = z
   .strict()
 
 /** The interactive pages a Bot made, for its owner alone, like the rest of the Bot's Drive. */
-export function registerPrototypeRoutes(app: Hono<AuthedEnv>, ready: () => BotStorageContext) {
+export function registerPrototypeRoutes(
+  app: Hono<AuthedEnv>,
+  ready: () => BotStorageContext,
+  comments: () => boolean,
+) {
   const path = '/bots/:sessionId/mexerica-storage/prototypes'
 
   /** The page's versions whose files can still be opened. */
   const versionsFor = async (c: Context<AuthedEnv>) => {
     ready()
-    const { space } = await botAccess(c)
+    const { space, archived } = await botAccess(c)
     const line = await prototypes().findOne({
       teamId: space.teamId,
       botId: space.ref,
@@ -41,7 +46,11 @@ export function registerPrototypeRoutes(app: Hono<AuthedEnv>, ready: () => BotSt
 
     c.header('Cache-Control', 'private, no-store')
 
-    return versions.filter((version) => open.has(version.fileId))
+    const canComment = !archived && comments()
+
+    return versions
+      .filter((version) => open.has(version.fileId))
+      .map((version) => ({ ...version, canComment }))
   }
 
   app.get(`${path}/:id`, async (c) =>
@@ -76,5 +85,35 @@ export function registerPrototypeRoutes(app: Hono<AuthedEnv>, ready: () => BotSt
     ).catch(failed)
 
     return c.json({ ...saved, createdAt: saved.createdAt.toISOString() }, 201)
+  })
+
+  // Goes on with a page in another Bot once the one that made it is archived.
+  app.post(`${path}/:id/hand`, async (c) => {
+    personOnly(c)
+    const ctx = ready()
+    const { botId } = parsed(
+      z.object({ botId: z.string().min(1).max(128) }).strict(),
+      await json(c),
+    )
+    const [from, to] = await Promise.all([
+      ownedBot(c, c.req.param('sessionId')),
+      ownedBot(c, botId),
+    ])
+
+    if (!from || !to || from.teamId !== to.teamId)
+      throw new AppError(404, 'not_found', 'Bot not found')
+    if (!from.archived || to.archived)
+      throw new AppError(409, 'conflict', 'Only a page of an archived Bot goes to an active one')
+    const bot = ({ teamId, botId: sessionId, userId }: typeof from) => ({
+      teamId,
+      sessionId,
+      userId,
+    })
+
+    return c.json(
+      await handPrototype(ctx, bot(from), bot(to), parsed(artifactId, c.req.param('id'))).catch(
+        failed,
+      ),
+    )
   })
 }

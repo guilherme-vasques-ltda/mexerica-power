@@ -87,6 +87,11 @@ nonisolated enum CarPlayGate {
         if case .waiting = row.target { cards == 1 } else { true }
     }
 
+    /// While a call goes on, only what waits opens, inside it, where the server reads it there (`reads`).
+    static func opensInCall(_ row: CarPlayRow, reads: Bool) -> Bool {
+        if case .waiting = row.target { reads } else { false }
+    }
+
     /// A call goes on only while the sign-in it was opened with is the active one.
     static func holds(_ opened: CarPlaySignIn, active: CarPlaySignIn?) -> Bool { opened == active }
 
@@ -219,6 +224,7 @@ nonisolated enum CarPlayWords {
     static var botsSection: String { String(localized: "Bots") }
     static var end: String { String(localized: "Hang up") }
     static var back: String { String(localized: "Back") }
+    static var inCall: String { String(localized: "In a call. Tap to return") }
     static var ok: String { String(localized: "OK") }
 
     static func berga(waiting: Int) -> String? { waiting > 0 ? CarPlayWords.waiting(waiting) : nil }

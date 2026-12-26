@@ -1,5 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { execFile, execFileSync } from 'node:child_process'
+import { execFileSync } from 'node:child_process'
+import { fileMark } from './save-sheet.ts'
 import { screen } from 'electron'
 import { CuaHost } from '../../local-runtime/cua-host.ts'
 import type { ServerConfig } from '../../local-runtime/cua-host.ts'
@@ -37,6 +38,7 @@ import type { WindowInput } from './live-keys.ts'
 import type { createActionRunner } from './action-runner.ts'
 import { toElectron } from './windows-places.ts'
 import { namedAsMac } from './windows-ax.ts'
+import { x11Action, x11Ax } from './x11-driver.ts'
 
 type Runner = Parameters<typeof createActionRunner>[0]
 
@@ -68,17 +70,6 @@ export function desktopDriver(
       return null
     }
   }
-  /** A mark of the file open in this front window, that changes when it is written. */
-  const written = (target: WindowAddress, signal: AbortSignal) =>
-    new Promise<string | null>((resolve) => {
-      execFile(
-        executorPath,
-        ['--written', String(target.appPid), String(target.windowId)],
-        { encoding: 'utf8', timeout: 500, maxBuffer: 256, signal },
-        (error, out) =>
-          resolve(!error && /^[\da-f]{64}:[\da-f]{64}$/.test(out.trim()) ? out.trim() : null),
-      )
-    })
   const read: Parameters<typeof createDriverWindowObserver>[0] = async (tool, args, signal) => {
     const live = grant()
 
@@ -98,7 +89,9 @@ export function desktopDriver(
       () => current(live),
     )
 
-    return namedAsMac(driverRecord(reply))
+    return process.platform === 'linux'
+      ? x11Ax(driverRecord(reply))
+      : namedAsMac(driverRecord(reply))
   }
   const describe = (target: WindowAddress, live: Sample | null) => {
     if (!live || live.windowId !== target.windowId || live.appPid !== target.appPid) return null
@@ -118,15 +111,9 @@ export function desktopDriver(
     describe(intent.target, await stepWindow(intent, probe, surface, signal)),
   )
   const locate = createDriverPointPinLocator(read, metadata, () => screen.getCursorScreenPoint())
-  const prepare: Runner['prepare'] = async (
-    intent,
-    _call,
-    signal,
-    expiresAt,
-    controlIdentity,
-    draft,
-    drop,
-  ) => {
+  const prepare: Runner['prepare'] = async (...args) => {
+    const [intent, call, signal, expiresAt, controlIdentity, draft, drop] = args
+
     if (
       intent.browser ||
       signal.aborted ||
@@ -146,6 +133,8 @@ export function desktopDriver(
       sample.windowId !== target.windowId
     )
       return null
+    if (process.platform === 'linux')
+      return draft || drop ? null : x11Action(host, call, signal, expiresAt)
     const job = await prepareNativeExecution(
       executorPath,
       {
@@ -247,7 +236,7 @@ export function desktopDriver(
     look: () => lookAtSurface(executable),
     glance: () => watch.read(),
     focus,
-    written,
+    written: fileMark(executorPath),
     checkDraft: async (
       target: SurfaceIdentity,
       draft: DraftCheck,

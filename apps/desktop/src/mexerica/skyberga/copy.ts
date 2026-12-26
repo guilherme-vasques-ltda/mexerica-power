@@ -6,7 +6,7 @@
 import { locale } from '../../i18n/index.ts'
 import { launchText } from '../../../../../packages/skyberga/src/launch-copy.ts'
 import { englishText, fillText } from '../../i18n/languages.ts'
-import { isWindows } from '../../lib/platform.ts'
+import { pcPanel } from './pc.ts'
 
 import { BAR_LOCALES, BAR_PT_BR } from './copy.bar.ts'
 import { CARD_LOCALES } from './copy.card.ts'
@@ -98,7 +98,7 @@ const PC_FORMS: Record<string, string> = {
 export function sky(key: SkyKey, vars?: SkyVars, language: SkyLanguage = skyLanguage()): string {
   const text = translation(key, language)
 
-  if (!isWindows || !key.includes('Mac') || key.includes('Windows')) return fillText(text, vars)
+  if (!pcPanel || !key.includes('Mac') || key.includes('Windows')) return fillText(text, vars)
   const local = text.replace(/\bMac(?:owi|[sua이을은과])?(?![a-zA-Z])/g, (word) =>
     language === 'ru' || language === 'uk' ? 'ПК' : (PC_FORMS[word] ?? 'PC'),
   )

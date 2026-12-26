@@ -157,10 +157,11 @@ export async function refreshTokens(
   }
 }
 
-/** Whether Todoist confirmed that the access token no longer works. */
+/** Whether Todoist took the request to end one token. It answers the same for a token it ignores. */
 export async function revokeToken(
   client: TodoistClient,
-  accessToken: string,
+  token: string,
+  kind: 'access_token' | 'refresh_token',
   fetchImpl?: TodoistFetch,
 ): Promise<boolean> {
   const basic = Buffer.from(`${client.clientId}:${client.clientSecret}`).toString('base64')
@@ -175,8 +176,8 @@ export async function revokeToken(
           'content-type': 'application/x-www-form-urlencoded',
         },
         body: new URLSearchParams({
-          token: accessToken,
-          token_type_hint: 'access_token',
+          token,
+          token_type_hint: kind,
         }).toString(),
       },
       fetchImpl,

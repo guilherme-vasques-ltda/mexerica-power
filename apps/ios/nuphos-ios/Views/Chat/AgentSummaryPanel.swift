@@ -110,7 +110,7 @@ struct AgentSummaryPanel: View {
                 if !session.downloads.isEmpty {
                     SummaryCard("Files") {
                         ForEach(session.downloads, id: \.groupId) { group in
-                            TransferCard(groupIds: [group.groupId], fromUser: false, files: group.readyFiles) {
+                            TransferCard(groupIds: [group.groupId], fromUser: false, files: [group.groupId: group.readyFiles]) {
                                 try await session.transferGroup($0)
                             }
                         }
