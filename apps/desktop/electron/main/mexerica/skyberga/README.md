@@ -46,9 +46,11 @@ The Windows app starts with the panel available. A session starts only on reques
   position per monitor. A single scale factor does not describe a mixed-DPI virtual desktop.
 - An executor waits ready (`spareExecutor`), because Windows takes long to start a program.
 - The Windows audio path for Live reuses the isolated microphone window, not the bar.
-  It starts muted, takes 16 kHz mono PCM and plays 24 kHz replies. The saved Voice
-  connection still carries its own WebRTC audio. The Live button remains hidden until
-  the complete call, permissions and stopping have been tested together on Windows.
+  It starts muted, takes 16 kHz mono PCM and plays 24 kHz replies. Start with
+  `MEXERICA_SKYBERGA_WINDOWS_LIVE=1` to try Live in Settings and the bar. Only cloud
+  credentials are offered. The session still needs a provider available on the server,
+  a matching choice of media, permission and a click in the bar. The guard checks the
+  focused control on another thread and treats a stalled check as protected input.
 - For an authorized picture, `--capture` asks only the front window to paint itself. It checks
   the process, focus, visible frame and overlapping windows again before returning the crop.
   It never falls back to reading pixels from the desktop.
@@ -57,7 +59,7 @@ The Windows app starts with the panel available. A session starts only on reques
   to 30 seconds. The person checks the crop before sending it. The guard reports physical
   pixels and the window identity; a different window or generation cannot take its place.
 - Not in the Windows panel: drawing on the screen, reading text in pictures, local voice,
-  Live, volume and choosing a protected app.
+  personal keys, saved Voice connections, volume and choosing a protected app.
 
 ## Desktop host integration for contract 1.2
 

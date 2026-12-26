@@ -482,6 +482,7 @@ sealed class Guard {
   int generation;
   bool secure, hadHuman, personStarted, pressing, cleanupFailed, shutdown;
   long humanUntil, lastHeartbeat = Tools.Now(), lastEscape = -10000, sharedUntil, nextDesk;
+  long safeUntil = long.MaxValue;
   bool escapeDown;
   long hud;
   sealed class Pick {
@@ -531,12 +532,24 @@ sealed class Guard {
     Native.CloseDesktop(desk);
     return !known || name.ToString() != "Default";
   }
+  void WatchFocus() {
+    while (true) {
+      var start = Tools.Now();
+      bool safe = false;
+      try {
+        var item = AutomationElement.FocusedElement;
+        safe = item == null ? Windows.Front() == IntPtr.Zero : !item.Current.IsPassword;
+      } catch (Exception) {}
+      Interlocked.Exchange(ref safeUntil, safe ? start + 750 : 0);
+      Thread.Sleep(100);
+    }
+  }
   void Tick() {
     var now = Tools.Now();
     if (pick != null && (now - lastHeartbeat > 750 || now >= pick.Until)) FinishPick(pick, null);
     if (now >= nextDesk) {
       nextDesk = now + 100;
-      var away = Away();
+      var away = Away() || now >= Interlocked.Read(ref safeUntil);
       if (away != secure) {
         secure = away;
         Health();
@@ -581,6 +594,7 @@ sealed class Guard {
         if (now - lastEscape <= 400) { lastEscape = -10000; Event("escape", "eventTap"); return; }
         lastEscape = now;
       }
+      if (phase == "pointing") return;
     }
     var onHud = !seen.Keyboard && !seen.Move && HudAt(seen.At);
     if (!seen.Keyboard && seen.Key == 1) {
@@ -705,7 +719,6 @@ sealed class Guard {
   }
 
   bool Select(Seen seen) {
-    if (seen.Injected) return false;
     var attempt = pick;
     if (seen.Keyboard) {
       if (attempt == null || attempt.Done || seen.Key != 0x1b || !seen.Down) return false;
@@ -713,7 +726,7 @@ sealed class Guard {
       work.Add(() => FinishPick(attempt, null));
       return true;
     }
-    if (seen.Key != 1) return false;
+    if (seen.Injected || seen.Key != 1) return false;
     if (!seen.Down) {
       var down = pressed;
       if (down == null) return false;
@@ -778,6 +791,11 @@ sealed class Guard {
     }
     new Thread(Read) { IsBackground = true }.Start();
     secure = Away();
+    if (Environment.GetEnvironmentVariable("MEXERICA_SKYBERGA_WINDOWS_LIVE") == "1") {
+      safeUntil = 0;
+      secure = true;
+      new Thread(WatchFocus) { IsBackground = true }.Start();
+    }
     Health();
     while (true) {
       Action next;

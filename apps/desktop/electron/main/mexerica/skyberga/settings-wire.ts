@@ -113,6 +113,7 @@ export type MutableSettings = Omit<
   | keyof JevKeyStatus
   | 'mandatoryApps'
   | 'openaiLiveVoiceConnection'
+  | 'windowsLive'
   | (typeof liveKeyFields)[number]
 >
 
