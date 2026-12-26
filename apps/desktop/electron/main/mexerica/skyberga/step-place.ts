@@ -217,6 +217,7 @@ export function createStepPlace({
         place.window = sight.window
       if (!sameSurface(sight.window, place.window)) return 'changed'
       if (place.content && sight.content !== place.content) {
+        console.log('[probe] different', Date.now(),index,paused,retrying,!!firstForm,sight.around===around)
         if (paused || !retrying) return 'changed'
         sight = await refreshedForm(firstForm, sight, look)
         if (!sight) return 'changed'
@@ -244,7 +245,9 @@ export function createStepPlace({
       place.content = sight.content
       around ??= sight.around
 
-      return sight.scrollTo?.(step) ?? 'here'
+      const moved = sight.scrollTo?.(step)
+      if (moved) console.log('[probe] move', Date.now(),index,moved)
+      return moved ?? 'here'
     },
     /** The only place where this step may land. */
     of(index: number, bind = false): Place | null {

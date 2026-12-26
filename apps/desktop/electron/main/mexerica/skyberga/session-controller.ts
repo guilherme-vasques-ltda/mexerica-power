@@ -1869,6 +1869,7 @@ export class SkybergaSessionController {
   }
 
   private failJob(job: Job, error: SkybergaErrorCode): void {
+    console.log('[probe] refusal',Date.now(),job.intent.action,error,(new Error().stack?.split('\n')[2]??'').match(/:(\d+):\d+/)?.[1]??0)
     // A server one version behind rejects a code it does not know, so only the panel gets the others.
     const reported = error.startsWith('target_') ? 'target_changed' : error
 

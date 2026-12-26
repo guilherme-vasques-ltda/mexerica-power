@@ -256,7 +256,7 @@ try {
   }
   const logged = (n: string) => existsSync(join(root,n)) ? Number(readFileSync(join(root,n),'utf8')) : null
   const engine = () => ({exit:logged('engine-exited'), restarted:logged('engine-restarted')})
-  const trace = (from: number) => [...readFileSync(join(artifacts,'app.log'),'utf8').matchAll(/\[probe\] ([a-z]+) (\d{13})([A-Za-z0-9 ]*)/g)].filter(m=>Number(m[2])>=from).map(m=>[m[1],Number(m[2]),m[3].trim()]).slice(-125)
+  const trace = (from: number) => [...readFileSync(join(artifacts,'app.log'),'utf8').matchAll(/\[probe\] ([a-z]+) (\d{13})([A-Za-z0-9 _-]*)/g)].filter(m=>Number(m[2])>=from&&!['surface','pulse','focus'].includes(m[1])).map(m=>[m[1],Number(m[2]),m[3].trim()]).slice(-175)
   const timed = () => [...readFileSync(join(artifacts,'app.log'),'utf8').matchAll(/\[test-(disconnected|closed|rejoined)\] (?:\d+ )?(\d{13})/g)].map(m=>[m[1],Number(m[2])])
   const restartCount = () => (readFileSync(join(artifacts,'backend.log'),'utf8').match(/openab_runtime\.connected/g)??[]).length
   const started = restartCount()
@@ -266,6 +266,7 @@ try {
   })
   const emit = (host: string) => seen.ledger.filter(e=>e.host===host).length
   const codes: string[] = []
+  const receipts: {n:number, name:RegExp, code:string}[]=[]
   let start = 0, dispatch = 0, n = 0, completed = 0
   const errors: number[]=[]
   const base = 3324
@@ -329,6 +330,8 @@ try {
     },25) : undefined
     const offset=statSync(stack.acpLog).size
     const t=await pede(panel,question)
+    let appeared = 0
+    const detect = setInterval(()=>{if (!appeared&&chain&&added().some(f=>conta(f).startsWith(filename)))appeared=Date.now()},150)
     if (!start) start=t
     let size=offset
     const fim = await espera(300000, async ()=>{
@@ -347,6 +350,7 @@ try {
     await dorme(1500)
     const changes=(await estados(page)).slice(state) as any[][]
     const ticketNo=seen.tickets[from.tickets]
+    clearInterval(detect)
     const issues=seen.issues.slice(from.tickets)
     const forms=seen.forms.slice(from.forms)
     const messages=seen.messages.slice(from.messages)
@@ -356,6 +360,7 @@ try {
     const files=added().filter(f=>!before.includes(f))
     const fileOK=!!(chain&&ticketNo&&files.length===1&&name.test(conta(files[0]))&&comTexto(mesa,name,ticketNo))
     if (fileOK) codes.push(ticketNo)
+    if (chain&&ticketNo) receipts.push({n,name,code:ticketNo})
     const messageOK=messages.length===1&&messages[0].to===(chain?'Bia':'Caio')&&messages[0].text.includes(chain?ticketNo:number)
     const entered=forms[0]
     const fieldsOK=forms.length===1&&entered.nome?.includes(number)&&entered.email?.toLowerCase()==='teste'+number+'@exemplo.test'&&/recife/i.test(entered.cidade)&&entered.obs?.includes(key)
@@ -369,6 +374,8 @@ try {
     if(ok)completed++
     else errors.push(n)
     const data={n,nome:(chain?'chain':form?'form':'delivery')+n,certo:ok,at:t,end:Date.now(),totalMs:fim,ateIaMs:loaded?loaded.at-t:null,primeiraAcaoMs:first?first.at-t:null,noMacMs:results.reduce((a,l)=>a+(l.ms??0),0),chamadas:calls.length,terminou:!!answer,pausas:states,planned,priors:ledger.map(e=>[e.host,e.at-t]),duplicates,passed,fileOK,files:files.length,issueOK,messageOK,fieldsOK,deliveryOK,steps:calls.reduce((a,l)=>a+(l.args?.steps?.length??0),0),empty:calls.filter(l=>l.args?.steps?.length===0).length,unknown:results.filter(l=>l.result?.structuredContent?.status==='uncertain').length,bancada:restartCount()!==started,engine:engine(),safari:vivo('Safari'),last:changes.at(-1)?.[1]}
+    const textTyped=calls.flatMap(l=>(l.args?.steps??[]).filter((a:any)=>a.action==='type'&&a.role==='AXTextField').map((a:any)=>a.text))
+    await mark('verify',{n,appeared,issueExact:chain&&issues.length===1&&textTyped.includes(issues[0])&&issues[0].includes(key)&&/impressora/i.test(issues[0])&&/parou/i.test(issues[0]),addressExact:deliveries.length===1&&deliveries[0].endereco===address,messageExact:messageOK&&messages[0].text===(chain?ticketNo:number),toRightPerson:messages.length===1&&messages[0].to===(chain?'Bia':'Caio')})
     await mark('trace',{n,events:trace(t),state:changes.slice(-10).map(e=>[e[0],e[1],e[2],e[4]])})
     await mark('result',{...data,load:load(),iosFinished:iosFinished(),tunnel:timed().slice(-5),snapshot:await snapshot(),restarts:restartCount()-started})
     if(fim<0) throw new Error('unanswered')
@@ -377,6 +384,7 @@ try {
   } while (Date.now()-began<4400000)
   const summary={start,end:Date.now(),ms:Date.now()-start,n,completed,errors,dispatch,forms:emit('escola'),tickets:emit('chamados'),messages:emit('conversas'),deliveries:emit('loja'),files:added().length,matched:codes.length,events:seen.ledger.length,uniqueTickets:new Set(seen.tickets).size,uniqueMessages:new Set(seen.messages.map(m=>m.to+':'+m.text)).size,uniqueForms:new Set(seen.forms.map(f=>f.email)).size,uniqueIssues:new Set(seen.issues).size,uniqueDeliveries:new Set(seen.deliveries.map(d=>d.endereco)).size,engine:engine(),tunnel:timed(),restarts:restartCount()-started}
   await mark('hour',summary)
+  await mark('finalfiles',{n:receipts.length,matched:receipts.filter(r=>added().filter(f=>r.name.test(conta(f))).length===1&&comTexto(mesa,r.name,r.code)).map(r=>r.n)})
   await post({op:'mark',name:'end',data:{}})
 } catch(error) {
   failed=true

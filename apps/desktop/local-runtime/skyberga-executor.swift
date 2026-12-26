@@ -514,21 +514,22 @@ private func canStartWebText(_ parts: Int, deadline: UInt64, now: UInt64) -> Boo
     now < deadline && (parts == 1 || deadline - now >= 150_000_000)
 }
 
-private func postKeys(_ part: String, request: Request) -> Bool {
+private func prepareKeys(_ part: String) -> (down: CGEvent, up: CGEvent)? {
     let source = CGEventSource(stateID: .privateState)
     let lineBreak = part == "\n"
-    for keyDown in [true, false] {
-        guard let event = CGEvent(keyboardEventSource: source, virtualKey: lineBreak ? 36 : 0, keyDown: keyDown)
-        else { return false }
+    let key: CGKeyCode = lineBreak ? 36 : 0
+    guard let down = CGEvent(keyboardEventSource: source, virtualKey: key, keyDown: true),
+          let up = CGEvent(keyboardEventSource: source, virtualKey: key, keyDown: false)
+    else { return nil }
+    for event in [down, up] {
         if lineBreak { event.flags = .maskShift } else {
             let units = Array(part.utf16)
             units.withUnsafeBufferPointer {
                 event.keyboardSetUnicodeString(stringLength: $0.count, unicodeString: $0.baseAddress)
             }
         }
-        post(event, request: request)
     }
-    return true
+    return (down, up)
 }
 
 private struct Shortcut {
@@ -753,6 +754,13 @@ private func exactElementAtCenter(_ app: AXUIElement, _ request: Request, field:
 }
 
 private func perform(_ request: Request) -> Evidence {
+    var notes = ""
+    func trace(_ what: String) {
+        let ms = (Int64(request.deadlineNs)! - Int64(DispatchTime.now().uptimeNanoseconds)) / 1_000_000
+        notes += " \(what) \(ms)"
+    }
+    defer { FileHandle.standardError.write(Data("test \(request.action)\(notes)\n".utf8)) }
+    trace("start")
     if ["keys", "live_keys", "window_scroll", "menu"].contains(request.action) { return performFrontWindow(request) }
     let refused = Evidence(verified: false, via: nil, observedSummary: nil)
     guard request.mode == "act" || request.mode == "background",
@@ -832,11 +840,19 @@ private func perform(_ request: Request) -> Evidence {
         via = "pid-events"
         for (index, part) in parts.enumerated() {
             let unsure = Evidence(verified: false, via: via, observedSummary: "unconfirmed")
-            guard hasFocus(), permitsWrite() else { return index == 0 ? refused : unsure }
+            trace("prepare")
+            guard let keys = prepareKeys(part) else { trace("event"); return index == 0 ? refused : unsure }
+            trace("prepared")
+            guard hasFocus() else { trace("lostFocus"); return index == 0 ? refused : unsure }
+            guard permitsWrite() else { trace("denied"); return index == 0 ? refused : unsure }
+            trace("checked")
             if index == 0 && !canStartWebText(parts.count, deadline: deadline, now: DispatchTime.now().uptimeNanoseconds) {
+                trace("low")
                 return refused
             }
-            guard postKeys(part, request: request) else { return unsure }
+            post(keys.down, request: request)
+            post(keys.up, request: request)
+            trace("typed")
         }
         result = .success
     } else if request.action == "click", request.button == "left", request.drop == nil {
@@ -906,6 +922,7 @@ private func perform(_ request: Request) -> Evidence {
         }
         let next = State(hit, request)
         if let effect = prior.effect(next, text: isText), !isText || next.value == expected {
+            trace("verified")
             return Evidence(verified: true, via: via, observedSummary: effect)
         }
         if draft?.left == true {
@@ -1019,6 +1036,10 @@ if CommandLine.arguments.dropFirst() == ["--self-test"] {
     precondition(canStartWebText(1, deadline: 100_000_000, now: 66_000_000))
     precondition(canStartWebText(2, deadline: 250_000_000, now: 100_000_000))
     precondition(!canStartWebText(2, deadline: 1, now: 2))
+    let pair = prepareKeys("Texto do campo")
+    precondition(pair?.down.type == .keyDown && pair?.up.type == .keyUp)
+    let line = prepareKeys("\n")
+    precondition(line?.down.flags.contains(.maskShift) == true && line?.up.flags.contains(.maskShift) == true)
     precondition(webKeys("a\nb", role: "AXTextField") == nil && webKeys("a\tb", role: "AXTextArea") == nil)
     for keys in ["return", "enter", "cmd+a", "cmd+v", "cmd+c", "delete", "backspace", "tab", "cmd+w", "cmd+q",
                  "shift+tab", "cmd+shift+z", "ctrl+opt+shift+cmd+k", "opt+left", "home", "end", "f1", "f12",

@@ -181,6 +181,11 @@ export function createActionRunner(options: Options) {
         label: intent.target.semantic.redactedLabel,
       }
       const answer = await options.resolver.resolve(state, query, signal)
+      if(query.action==='click'||query.action==='type_text'){
+        const nodes=state.nodes.filter(x=>x.role===query.role&&[x.title,x.description,x.label].some(l=>l===query.label))
+        const f=nodes[0]?.frame
+        console.log('[probe] target',Date.now(),query.action,nodes.length,Math.round(state.windowFrame.height),f?Math.round(f.y+f.height-state.windowFrame.y):0,'target' in answer?'found':'missing')
+      }
 
       if (!('target' in answer)) return answer
       if (intent.action === 'click' && intent.args.to) {

@@ -38,7 +38,10 @@ type Clock = { uptime: bigint; receivedAt: number }
 
 /** An executor that says when it is ready, and waits for its one request. */
 function launch(executable: string) {
-  const child = spawn(executable, [], { stdio: ['pipe', 'pipe', 'ignore'] })
+  const child = spawn(executable, [], { stdio: ['pipe', 'pipe', 'pipe'] })
+  createInterface({input: child.stderr}).on('line', line=>{
+    if (/^test [A-Za-z0-9 _-]+$/.test(line)) console.log('[probe] native',Date.now(),line.slice(5))
+  })
   const lines = createInterface({ input: child.stdout })
   const clock = new Promise<Clock | null>((resolve) => {
     const failed = () => resolve(null)
@@ -222,6 +225,7 @@ export async function prepareNativeExecution(
         })
         // The sample predates receipt, so pipe latency can only shorten the deadline.
         const remaining = Math.max(0, Math.floor((expiresAt - clock.receivedAt) * 1_000_000))
+        console.log('[probe] budget',Date.now(),request.action,Math.round(expiresAt-performance.now()),request.role,request.text?.length??0)
 
         if (!canWrite() || remaining === 0) return finish('not_dispatched')
         child.stdin.write(
