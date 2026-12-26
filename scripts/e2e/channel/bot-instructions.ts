@@ -97,27 +97,28 @@ const scenario: Scenario = {
     // Refused: the dialog stays open with the text, and the reason shows in a toast.
     await field(page).fill('x'.repeat(8001))
     await save.click()
-    const toasts = page.getByRole('region', { name: 'Notifications' })
-    const reason = toasts.getByText('Instructions must be at most 8000 characters')
+    const message = 'Instructions must be at most 8000 characters'
+    const notice = page
+      .getByRole('region', { name: 'Notifications' })
+      .locator('.t-toast')
+      .filter({ hasText: message })
 
-    await reason.waitFor()
+    await notice.getByText(message, { exact: true }).waitFor()
     if ((await field(page).inputValue()).length !== 8001)
       throw new Error('A refused save lost the text')
     await shoot(page, 'save-failed')
+    await notice.getByLabel('Dismiss', { exact: true }).click()
+    await notice.waitFor({ state: 'detached' })
     await page.getByRole('button', { name: 'Cancel', exact: true }).click()
     await save.waitFor({ state: 'hidden' })
     await closeEditBot(page)
-    // An error toast stays until dismissed, and would cover what the next scenario clicks.
-    for (const dismiss of await toasts.getByLabel('Dismiss', { exact: true }).all())
-      await dismiss.click()
-    await reason.waitFor({ state: 'detached' })
     if (stored(stack, bot.sessionId) !== JSON.stringify(LONG))
       throw new Error('A refused save changed the instructions')
 
     // Out of the lists the scenarios after this one read.
     await setBotDetails(page, false)
-    await api(stack, `/agent/conversations/${bot.sessionId}/archive`, { archived: true }, 'PATCH')
     await openChat(page, 'E2E Bot')
+    await api(stack, `/agent/conversations/${bot.sessionId}/archive`, { archived: true }, 'PATCH')
   },
 }
 
