@@ -3,6 +3,8 @@
 
 import { db } from '@/lib/db'
 
+import type { StockQuote } from './commerce'
+
 export const STOCK_MACHINES = 'mexerica_cloud_stock_machines'
 export const STOCK_ORDERS = 'mexerica_cloud_stock_orders'
 
@@ -28,6 +30,7 @@ export type StockMachine = {
   region: string
   /** Changes on each reinstall; a report from an earlier install is ignored. */
   generation: number
+  renewedAt?: Date
   verified: boolean
   blocked: boolean
   /** What its agent last measured and said about itself, and when. */
@@ -42,13 +45,18 @@ export type StockOrder = {
   _id: string
   teamId: string
   userId: string
-  offerId: typeof STOCK_OFFER.id
+  /** As offered to this buyer when reserving; never changed afterwards. */
+  quote: StockQuote
   attemptKey: string
   machineId: string
+  /** The install of the machine that was reserved. */
+  generation: number
   status: 'reserved' | 'linked'
   /** The device the team sees once linked. */
   deviceId?: string
   createdAt: Date
+  /** When the sale side means the reservation to lapse. Kept only: it never frees the machine. */
+  expiresAt?: Date
   linkedAt?: Date
 }
 

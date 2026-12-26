@@ -10,9 +10,10 @@ import { db, withTransaction } from '@/lib/db'
 import { AppError } from '@/lib/errors'
 
 import { eligibleMachines } from './machines'
+import { covers } from './commerce'
 import { STOCK_OFFER, ensureStockIndexes, stockMachines, stockOrders } from './store'
 
-import type { PaymentCheck, PlanEntitlement } from './commerce'
+import type { ReadCommerce, StockQuote } from './commerce'
 import type { StockOrder } from './store'
 
 async function requireAdministrator(userId: string, teamId: string) {
@@ -40,10 +41,19 @@ async function requireAdministrator(userId: string, teamId: string) {
 export const teamOrder = (teamId: string) => stockOrders().findOne({ teamId })
 
 export async function reserveMachine(
-  input: { teamId: string; userId: string; attemptKey: string },
+  input: {
+    teamId: string
+    userId: string
+    attemptKey: string
+    quote: StockQuote
+    expiresAt?: Date
+  },
   now = new Date(),
 ): Promise<StockOrder> {
-  const { teamId, userId, attemptKey } = input
+  const { teamId, userId, attemptKey, quote, expiresAt } = input
+
+  if (quote.offerId !== STOCK_OFFER.id)
+    throw new AppError(409, 'offer_unavailable', 'This offer is not available')
 
   await requireAdministrator(userId, teamId)
   await ensureStockIndexes()
@@ -62,11 +72,13 @@ export async function reserveMachine(
     _id: randomUUID(),
     teamId,
     userId,
-    offerId: STOCK_OFFER.id,
+    quote,
     attemptKey,
     machineId: '',
+    generation: 0,
     status: 'reserved',
     createdAt: now,
+    ...(expiresAt ? { expiresAt } : {}),
   }
 
   try {
@@ -79,6 +91,7 @@ export async function reserveMachine(
 
       if (!machine) throw new AppError(409, 'out_of_stock', 'No computer is available')
       order.machineId = machine._id
+      order.generation = machine.generation
       await stockOrders().insertOne({ ...order }, { session })
     })
   } catch (error) {
@@ -93,12 +106,13 @@ export async function reserveMachine(
 }
 
 /**
- * Links the reserved machine once the payment and the plan both say yes. Any event may call it,
- * any number of times and in any order.
+ * Links the reserved machine once the sale side covers the frozen quote. Any event may call it,
+ * any number of times and in any order. Anything else leaves the order reserved and its machine
+ * held: time alone never returns it to the stock.
  */
 export async function linkPaidOrder(
   orderId: string,
-  commerce: { payment: PaymentCheck; plan: PlanEntitlement },
+  readCommerce: ReadCommerce,
   now = new Date(),
 ): Promise<StockOrder> {
   const read = async () => {
@@ -111,8 +125,7 @@ export async function linkPaidOrder(
   const order = await read()
 
   if (order.status === 'linked') return order
-  if (!(await commerce.payment.isPaid(order)) || !(await commerce.plan.isGranted(order)))
-    return order
+  if (!covers(await readCommerce(order), order.quote, now)) return order
   await requireAdministrator(order.userId, order.teamId)
   await withTransaction(async (session) => {
     const deviceId = randomUUID()
@@ -124,7 +137,7 @@ export async function linkPaidOrder(
 
     if (!claimed.matchedCount) return
     const healthy = await stockMachines().findOne(
-      { ...eligibleMachines(now), orderId },
+      { ...eligibleMachines(now), orderId, generation: order.generation },
       { session },
     )
 

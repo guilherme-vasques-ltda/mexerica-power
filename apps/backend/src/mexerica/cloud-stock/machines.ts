@@ -33,6 +33,29 @@ export async function registerMachine(
   return found!._id
 }
 
+/**
+ * A reinstall: the next generation starts unchecked and unseen. A block and an order stay, so a
+ * held machine does not return to the stock. Null when another renewal got there first. The
+ * caller decides who may ask.
+ */
+export async function renewGeneration(
+  machineId: string,
+  expectedGeneration: number,
+  now: Date,
+): Promise<number | null> {
+  const renewed = await stockMachines().findOneAndUpdate(
+    { _id: machineId, generation: expectedGeneration },
+    {
+      $inc: { generation: 1 },
+      $set: { verified: false, healthy: false, renewedAt: now },
+      $unset: { size: '', lastSignalAt: '' },
+    },
+    { returnDocument: 'after' },
+  )
+
+  return renewed?.generation ?? null
+}
+
 /** False when the report is from an unknown machine, an earlier install, or out of order. */
 export async function receiveSignal(
   report: { machineId: string; generation: number; healthy: boolean; size: MachineSize },

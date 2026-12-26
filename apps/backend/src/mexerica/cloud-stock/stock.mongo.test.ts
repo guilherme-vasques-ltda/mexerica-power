@@ -11,12 +11,12 @@ import { closeDb, connectDb, db } from '@/lib/db'
 import { gestaoAudit } from '../gestao/audit'
 import { killDepartedBox } from '../team-data/origin/box-departures'
 
-import { offerAvailable, receiveSignal } from './machines'
+import { offerAvailable, receiveSignal, renewGeneration } from './machines'
 import { addStockMachine, listStock, setStockMachine } from './operator'
 import { linkPaidOrder, reserveMachine, teamOrder } from './orders'
 import { stockMachines, stockOrders } from './store'
 
-import type { PaymentCheck, PlanEntitlement } from './commerce'
+import type { CommercialReading, ReadCommerce, StockQuote } from './commerce'
 
 const mongoEnabled = Boolean(process.env.TEST_MONGODB_URI)
 const NOW = new Date('2099-03-20T12:00:00Z')
@@ -25,10 +25,29 @@ const owner = { id: new ObjectId().toHexString(), role: 'owner' as const }
 const viewer = { id: new ObjectId().toHexString(), role: 'viewer' as const }
 const teams: ObjectId[] = []
 
-const yes = {
-  payment: { isPaid: async () => true } satisfies PaymentCheck,
-  plan: { isGranted: async () => true } satisfies PlanEntitlement,
+/** Synthetic values only. */
+const QUOTE: StockQuote = {
+  offerId: 'box-4x8-v1',
+  version: 1,
+  billingCountry: 'ZZ',
+  currency: 'xxx',
+  amountMinor: 1,
+  interval: 'month',
+  planId: 'plan-test',
+  priceId: 'price-test',
 }
+
+/** A synthetic event of payment and plan, covering the reserved quote for thirty days. */
+const reading = (change: Partial<CommercialReading> = {}): CommercialReading => ({
+  paid: true,
+  granted: true,
+  quote: QUOTE,
+  periodStart: NOW,
+  periodEnd: after(30 * 86_400),
+  ...change,
+})
+
+const yes: ReadCommerce = async () => reading()
 
 async function fictitiousTeam(role = 'ADMINISTRATOR') {
   const _id = new ObjectId()
@@ -50,7 +69,7 @@ async function fictitiousTeam(role = 'ADMINISTRATOR') {
 }
 
 const order = (team: { teamId: string; userId: string }, attemptKey = 'attempt-1', now = NOW) =>
-  reserveMachine({ ...team, attemptKey }, now)
+  reserveMachine({ ...team, attemptKey, quote: QUOTE }, now)
 
 /** The simulated agent: one healthy report of a machine large enough for the offer. */
 const report = (machineId: string, now = NOW, healthy = true, generation = 1) =>
@@ -183,18 +202,10 @@ describe.skipIf(!mongoEnabled)('cloud machine stock', () => {
     ).rejects.toMatchObject({ code: 'forbidden' })
   })
 
-  test('linking waits for both answers and happens once, however often it is asked', async () => {
+  test('linking happens once, however often it is asked', async () => {
     await readyMachine()
     const team = await fictitiousTeam()
     const made = await order(team)
-    const no = async () => false
-
-    for (const commerce of [
-      { payment: { isPaid: no }, plan: yes.plan },
-      { payment: yes.payment, plan: { isGranted: no } },
-    ])
-      expect((await linkPaidOrder(made._id, commerce, NOW)).status).toBe('reserved')
-    expect(await listTeamBoxes(team.teamId)).toEqual([])
 
     const linked = await Promise.all(
       Array.from({ length: 8 }, () => linkPaidOrder(made._id, yes, NOW)),
@@ -205,6 +216,71 @@ describe.skipIf(!mongoEnabled)('cloud machine stock', () => {
     expect((await listTeamBoxes(team.teamId)).map((box) => box.deviceId)).toEqual([
       linked[0]!.deviceId!,
     ])
+  })
+
+  test('a reading that does not cover the frozen quote keeps the machine held', async () => {
+    const machineId = await readyMachine()
+    const team = await fictitiousTeam()
+    const made = await order(team)
+    const readings: (CommercialReading | null)[] = [
+      null,
+      reading({ paid: false }),
+      reading({ granted: false }),
+      reading({ periodStart: after(1) }),
+      reading({ periodEnd: NOW }),
+      ...Object.keys(QUOTE).map((field) => reading({ quote: { ...QUOTE, [field]: 'other' } })),
+    ]
+
+    for (const answer of readings)
+      expect((await linkPaidOrder(made._id, async () => answer, NOW)).status).toBe('reserved')
+    expect((await teamOrder(team.teamId))?.quote).toEqual(QUOTE)
+    expect(await listTeamBoxes(team.teamId)).toEqual([])
+    expect((await stockMachines().findOne({ _id: machineId }))?.orderId).toBe(made._id)
+    expect(await offerAvailable(after(365 * 86_400))).toBe(false)
+  })
+
+  test('a reinstalled machine is not handed over to the earlier reservation', async () => {
+    const machineId = await readyMachine()
+    const team = await fictitiousTeam()
+    const made = await order(team)
+
+    await renewGeneration(machineId, 1, NOW)
+    await setStockMachine(owner, machineId, { verified: true }, NOW)
+    expect(await report(machineId, after(1), true, 2)).toBe(true)
+    await expect(linkPaidOrder(made._id, yes, NOW)).rejects.toMatchObject({
+      code: 'machine_unavailable',
+    })
+    expect(await listTeamBoxes(team.teamId)).toEqual([])
+  })
+
+  test('a renewal happens once and never returns a held machine to the stock', async () => {
+    const machineId = await readyMachine()
+    const team = await fictitiousTeam()
+    const expiresAt = after(1800)
+    const made = await reserveMachine(
+      { ...team, attemptKey: 'attempt-1', quote: QUOTE, expiresAt },
+      NOW,
+    )
+
+    expect((await teamOrder(team.teamId))?.expiresAt).toEqual(expiresAt)
+    await setStockMachine(owner, machineId, { blocked: true }, NOW)
+    const renewals = await Promise.all([
+      renewGeneration(machineId, 1, after(1)),
+      renewGeneration(machineId, 1, after(1)),
+    ])
+
+    expect(renewals.filter((generation) => generation === 2)).toHaveLength(1)
+    expect(renewals.filter((generation) => generation === null)).toHaveLength(1)
+    const machine = await stockMachines().findOne({ _id: machineId })
+
+    expect(machine).toMatchObject({ verified: false, healthy: false, blocked: true })
+    expect(machine?.orderId).toBe(made._id)
+    expect(machine?.size).toBeUndefined()
+    expect(machine?.lastSignalAt).toBeUndefined()
+    expect(await report(machineId, after(2))).toBe(false)
+    await setStockMachine(owner, machineId, { blocked: false, verified: true }, NOW)
+    expect(await report(machineId, after(2), true, 2)).toBe(true)
+    expect(await offerAvailable(after(2))).toBe(false)
   })
 
   test('a machine that stopped reporting is not handed over', async () => {
