@@ -1,8 +1,8 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // Desktop main-process hooks wiring HUD `clearInk` and Quick instant-command interception.
-import { createQuickApps } from './quick-app.ts'
-import { isQuickShortcut, quickScrollInput } from './quick-input.ts'
-import { asksAgain, repeats } from './again.ts'
+import { desktopApps } from './windows-apps.ts'
+import { executorKeys, isQuickShortcut, quickScrollInput } from './quick-input.ts'
+import { asksAgain, NOT_REPEATED, repeats } from './again.ts'
 import { createQuickScroll } from './quick-scroll.ts'
 import { pointAtText } from './point-text.ts'
 import { createQuickRunner } from './quick-runner.ts'
@@ -34,13 +34,6 @@ type Last = {
   text: string | null
 }
 
-const NOT_REPEATED = {
-  handled: true,
-  ok: false,
-  intent: 'control',
-  error: 'quick_not_repeated',
-} as const
-
 /**
  * Builds main-process panel hooks for Quick mode. When `quick.enabled` or `quick.instant` is off,
  * `onQuickText` returns false immediately and HUD messages flow unchanged to the model.
@@ -49,9 +42,9 @@ export function createQuickHostHooks(
   core: NonNullable<ReturnType<typeof createDesktopSession>>,
   loadShell: () => Promise<Pick<Shell, 'openExternal'>> = () =>
     import('electron').then(({ shell }) => shell),
-  apps: Pick<ReturnType<typeof createQuickApps>, 'resolve' | 'open'> = createQuickApps({
-    protectedApps: () => core.values().userApps.map(({ bundleId }) => bundleId),
-  }),
+  apps: Pick<ReturnType<typeof desktopApps>, 'resolve' | 'open'> = desktopApps(core.root, () =>
+    core.values().userApps.map(({ bundleId }) => bundleId),
+  ),
   platform: NodeJS.Platform = process.platform,
   volume: typeof setVolume = setVolume,
   direct?: Parameters<typeof createQuickScroll>[1],
@@ -74,7 +67,7 @@ export function createQuickHostHooks(
     grant: SkybergaGrant,
     signal: AbortSignal,
   ): Promise<{ ok: boolean; error?: QuickRunError }> {
-    if (platform !== 'darwin') return unsupported
+    if (platform !== 'darwin' && platform !== 'win32') return unsupported
     if (grant.mode !== 'act') return { ok: false, error: 'quick_not_allowed' }
     const flags = quick()
 
@@ -150,10 +143,13 @@ export function createQuickHostHooks(
 
       return input ? sendInput(input, surface, grant, signal) : unsupported
     },
-    pressKeys: async ({ shortcut, surface, grant, signal }) =>
-      isQuickShortcut(shortcut)
-        ? sendInput({ action: 'keys', keys: shortcut }, surface, grant, signal)
-        : unsupported,
+    pressKeys: async ({ shortcut, surface, grant, signal }) => {
+      const keys = executorKeys(shortcut)
+
+      return isQuickShortcut(keys)
+        ? sendInput({ action: 'keys', keys }, surface, grant, signal)
+        : unsupported
+    },
     findInPage: async ({ query, surface, grant, signal }) => {
       const opened = await sendInput({ action: 'keys', keys: 'cmd+f' }, surface, grant, signal)
 

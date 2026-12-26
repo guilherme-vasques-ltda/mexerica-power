@@ -1,5 +1,6 @@
 import {
   Archive,
+  Copy,
   Download,
   Ellipsis,
   FolderInput,
@@ -29,6 +30,7 @@ type Props = {
   onDownload?: () => void
   onRename?: () => void
   onMove?: () => void
+  onDuplicate?: () => void
   onShare?: () => void
   onRemove?: () => void
 }
@@ -41,6 +43,7 @@ export function ItemMenu({
   onDownload,
   onRename,
   onMove,
+  onDuplicate,
   onShare,
   onRemove,
 }: Props) {
@@ -51,7 +54,7 @@ export function ItemMenu({
   const privateLink = !document && (item.target.scope === 'personal' || item.target.scope === 'bot')
   const share = onShare ?? (href ? () => setSharing(true) : undefined)
 
-  if (!onRename && !onMove && !share && !onRemove && !onDownload) return null
+  if (!onRename && !onMove && !onDuplicate && !share && !onRemove && !onDownload) return null
 
   return (
     <>
@@ -81,6 +84,11 @@ export function ItemMenu({
           {onMove && (
             <MenuItem icon={<FolderInput className="size-3.5" />} onClick={onMove}>
               {t('Move')}
+            </MenuItem>
+          )}
+          {onDuplicate && (
+            <MenuItem icon={<Copy className="size-3.5" />} onClick={onDuplicate}>
+              {t('Duplicate')}
             </MenuItem>
           )}
           {share && (

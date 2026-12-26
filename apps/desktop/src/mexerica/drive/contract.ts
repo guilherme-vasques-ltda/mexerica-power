@@ -134,6 +134,7 @@ export type DriveOperation =
   | { kind: 'download'; target: DriveTarget; id: string; name: string }
   | { kind: 'trash'; target: DriveTarget }
   | { kind: 'changeFile'; target: DriveTarget; id: string; folder?: string; name?: string }
+  | { kind: 'copyFile'; target: DriveTarget; id: string; folder: string }
   | { kind: 'trashFile' | 'restoreFile'; target: DriveTarget; id: string }
   | { kind: 'createFolder' | 'deleteFolder'; target: DriveTarget; folder: string }
   | { kind: 'renameFolder'; target: DriveTarget; folder: string; to: string }

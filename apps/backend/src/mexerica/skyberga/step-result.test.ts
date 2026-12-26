@@ -97,6 +97,7 @@ const steps = [{ action: 'open_app', app: 'Notes' }]
 
 async function rig(lose: string, version: unknown = 1) {
   const calls: { op: string; fields: Record<string, unknown> }[] = []
+  let gone = false
   const module = await skybergaModules(
     () => true,
     async () => ({
@@ -104,26 +105,31 @@ async function rig(lose: string, version: unknown = 1) {
       async request(op, fields = {}) {
         if (op === 'status') return { grant, steps: true, recipients: true, stepResult: version }
         calls.push({ op, fields })
-        if (op === lose) throw new Error('lost')
         if (op === 'steps-result') return true
+        gone ||= op === lose
+        if (gone) throw new Error('lost')
 
         return { status: op === 'steps' ? 'running' : 'done', steps: [] }
       },
     }),
+    async () => {},
+    undefined,
     async () => {},
   )[0]!()
 
   return { run: module.handlers(ctx).skyberga_steps!, calls }
 }
 
+/** Asking again for the same work counts once. */
+const asked = (calls: { op: string }[]) => [...new Set(calls.map(({ op }) => op))]
+
 for (const loss of ['steps', 'steps-wait']) {
   test(`lost ${loss}: one display notice for the original work and no new tool request`, async () => {
     const { run, calls } = await rig(loss)
     const reply = await run({ steps })
 
-    expect(calls.map((call) => call.op)).toEqual(
-      loss === 'steps' ? ['steps', 'steps-result'] : ['steps', 'steps-wait', 'steps-result'],
-    )
+    expect(asked(calls)).toEqual(['steps', 'steps-wait', 'steps-result'])
+    expect(calls.filter(({ op }) => op !== 'steps-wait')).toHaveLength(2)
     expect(calls[0]!.fields.stepResult).toBe(1)
     expect(calls.at(-1)!.fields).toEqual({ grant, turnId: 'turn', work: calls[0]!.fields.work })
     expect(reply.isError).toBe(true)
@@ -140,7 +146,8 @@ test('an older computer, lookup by id or empty read never requests a display', a
 
     expect(answer.structuredContent).toEqual({ status: 'unreachable', work: calls[0]!.fields.work })
     expect(calls[0]!.fields).not.toHaveProperty('stepResult')
-    expect(calls.map(({ op }) => op)).toEqual(['steps', 'steps-wait'])
+    expect(asked(calls)).toEqual(['steps', 'steps-wait'])
+    expect(calls.filter(({ op }) => op === 'steps')).toHaveLength(1)
   }
   for (const input of [{ work: 'other' }, { steps: [] }]) {
     const { run, calls } = await rig('steps-wait')

@@ -431,6 +431,49 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Drive folders on MongoDB', () =>
     expect((await call(viewer, path)).status).toBe(404)
   })
 
+  test('a copy has its own bytes, a free name and its own room, for whoever may write', async () => {
+    const id = await upload(editor, teamDrive, 'A')
+    const copy = (user: string, space: string, file: string, folder?: string) =>
+      call(user, `${space}/files/${file}/copy`, 'POST', folder === undefined ? {} : { folder })
+    const used = async () => (await storageUsage().findOne({ _id: owner }))?.bytes ?? 0
+    const before = await used()
+    const { file } = await json<{ file: { id: string; name: string; folder: string } }>(
+      copy(editor, teamDrive, id),
+      201,
+    )
+
+    expect(file).toMatchObject({ name: 'a (2).txt', folder: 'A' })
+    expect(await used()).toBe(before + 1)
+    const [first, second] = await Promise.all(
+      [id, file.id].map((one) => storageFiles().findOne({ _id: one })),
+    )
+
+    expect(second!.objectKey).not.toBe(first!.objectKey)
+    expect(second!.sha256).toBe(first!.sha256!)
+    const elsewhere = await json<{ file: { name: string; folder: string } }>(
+      copy(editor, teamDrive, id, 'B'),
+      201,
+    )
+
+    expect(elsewhere.file).toMatchObject({ name: 'a.txt', folder: 'B' })
+    expect((await copy(viewer, teamDrive, id)).status).toBe(403)
+    expect((await copy(editor, personal, id)).status).toBe(404)
+    expect((await copy(editor, teamDrive, id, '../x')).status).toBe(400)
+    await json(call(editor, `${teamDrive}/files/${id}/trash`, 'POST'))
+    expect((await copy(editor, teamDrive, id)).status).toBe(409)
+  })
+
+  test('a copy that does not match its original is dropped and takes no room', async () => {
+    const id = await upload(editor, teamDrive, 'A')
+    const before = await storageFiles().countDocuments({})
+
+    await storageFiles().updateOne({ _id: id }, { $set: { sha256: 'other' } })
+    const res = await call(editor, `${teamDrive}/files/${id}/copy`, 'POST', {})
+
+    expect(res.status).toBe(409)
+    expect(await storageFiles().countDocuments({})).toBe(before)
+  })
+
   test('a Drive from before keeps what it had and gains only the missing folders', async () => {
     const file = await upload(editor, personal, 'imagens')
 

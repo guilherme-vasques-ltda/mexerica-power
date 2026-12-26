@@ -19,7 +19,7 @@ import { desktopRequest } from './session-link.ts'
 import type { createSkybergaRuntime } from './runtime.ts'
 import { SETTINGS_IPC } from './settings-wire.ts'
 
-test('Skyberga defaults on only on Mac and honors the operational override', (t) => {
+test('Skyberga defaults on only on Mac, starts on Windows only when asked and honors the override', (t) => {
   const previous = process.env.MEXERICA_SKYBERGA_ENABLED
 
   t.after(() => {
@@ -29,7 +29,10 @@ test('Skyberga defaults on only on Mac and honors the operational override', (t)
   delete process.env.MEXERICA_SKYBERGA_ENABLED
   for (const platform of ['win32', 'linux', 'darwin'] as const) {
     for (const flag of [undefined, 'true', '1', 'TRUE', ''])
-      assert.equal(skybergaEnabled(platform, flag), platform === 'darwin')
+      assert.equal(
+        skybergaEnabled(platform, flag),
+        platform === 'darwin' || (platform === 'win32' && !!flag),
+      )
     for (const flag of ['false', '0', 'FALSE', 'invalid'])
       assert.equal(skybergaEnabled(platform, flag), false)
   }
@@ -111,6 +114,41 @@ test('desktop rechecks team, account, conversation and generation on the exact a
   assert.equal(await request(run), null)
   assert.equal(submitted, 1)
 })
+test('a request that comes while the connection is returning waits, and is never refused for it', async () => {
+  const owner = { userId: 'owner', conversationId: 'chat', deviceId: 'mac' }
+  const grant = { ...owner, sessionId: 'session', generation: 3, mode: 'act' as const }
+  const base = { teamId: 't', owner }
+  let paused = true
+  let returns = true
+  const dropped: unknown[] = []
+  const request = desktopRequest({
+    runtime: { controller: { grant: () => grant } } as unknown as ReturnType<
+      typeof createSkybergaRuntime
+    >,
+    binding: () => ({ ...owner, teamId: 't' }),
+    current: () => !paused,
+    returned: async () => {
+      if (returns) paused = false
+
+      return returns
+    },
+    steps: { drop: (stop: unknown) => dropped.push(stop) } as unknown as NonNullable<
+      Parameters<typeof desktopRequest>[0]['steps']
+    >,
+    cloudConsent: () => false,
+    browserAllowed: () => false,
+  })
+
+  returns = false
+  await assert.rejects(request({ ...base, op: 'status' }), /reconnecting/)
+  await assert.rejects(request({ ...base, op: 'steps-wait', work: 'w1' }), /reconnecting/)
+  // What the person stopped meanwhile must not go on when the session does.
+  assert.equal(await request({ ...base, op: 'steps-stop', turnId: 'turn' }), true)
+  assert.deepEqual(dropped, [{ turnId: 'turn' }])
+  returns = true
+  assert.deepEqual(((await request({ ...base, op: 'status' })) as { grant: unknown }).grant, grant)
+})
+
 test('only an admitted execution grant may request browser preparation and revalidation', async () => {
   const owner = { userId: 'owner', conversationId: 'chat', deviceId: 'mac' }
   const grant = { ...owner, sessionId: 'session', generation: 3, mode: 'act' as const }

@@ -14,6 +14,7 @@ import { localizedServerError } from '../serverErrors'
 
 import { uploadDriveFile } from './client'
 import { MAX_DRIVE_UPLOAD } from './contract'
+import { unanswered } from './failures'
 
 import type { DriveTarget } from './contract'
 
@@ -22,11 +23,6 @@ type Place = { teamId: string; userId: string; target: DriveTarget | null; folde
 type Batch = { team: string; user: string; to: DriveTarget; path: string; files: File[] }
 /** A file that did not go, and what stopped it. */
 type Left = { file: File; error: unknown }
-
-/** Nothing answered: offline, a timeout, or a transfer cut short. */
-export function unanswered(error: unknown) {
-  return (error as { status?: number }).status === 0
-}
 
 /** Why a file did not go, if there is anything to say: a refusal passes the same gate as a toast. */
 function reason({ file, error }: Left): string {

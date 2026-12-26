@@ -18,6 +18,7 @@ import { noteBergaRunEnd } from '@/mexerica/berga/run-crash-hook'
 import { createBotBridge, GROK_BRIDGE_PATH } from '@/mexerica/bot-bridge/routes'
 import { startBridgeSweeps } from '@/mexerica/bot-bridge/sweeps'
 import { createBotStorageObjectRoutes } from '@/mexerica/bot-storage/routes'
+import { createPageOpenerRoutes } from '@/mexerica/pages/opener'
 import { startIdleBoxSweep } from '@/mexerica/box-idle/sweep'
 import { calendlyHookRoutes, createCalendlyNoticeRoutes } from '@/mexerica/calendly/hook-routes'
 import { createChatSettingsRoutes } from '@/mexerica/chat-settings/routes'
@@ -254,6 +255,7 @@ app.route('/mexerica-research', createResearchRoutes(researchRouteDeps(), requir
 app.route('/mexerica-outside-check', createOutsideCheckRoutes(outsideCheckRouteDeps(), requireAuth))
 app.route('/mexerica-images', createImageRoutes(imageRouteDeps(), requireAuth))
 app.route('/mexerica-storage', createBotStorageObjectRoutes())
+app.route('/mexerica-pages', createPageOpenerRoutes())
 app.route('/mexerica-private', createPrivateRoomRoutes())
 app.route('/mexerica-reserved', createReservedBotRoutes())
 app.route('/mexerica-areas', createAreaPreferenceRoutes())
