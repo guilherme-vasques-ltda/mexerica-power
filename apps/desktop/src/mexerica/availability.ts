@@ -33,7 +33,9 @@ export const ANTIGRAVITY_GOOGLE_CLOUD_UNAVAILABLE =
  * (MEXERICA_DECISION_FILES) and refuses them in the tool, so the transcript card,
  * which reads the call as the agent made it, does not draw them either.
  */
-export const DECISION_FILES_ENABLED = false as boolean
+declare const __E2E_DECISION_FILES__: boolean
+export const DECISION_FILES_ENABLED =
+  typeof __E2E_DECISION_FILES__ !== 'undefined' && __E2E_DECISION_FILES__
 
 export const MEXERICA_ENGINE_ENABLED = true as boolean
 export const MEXERICA_ENGINE_VPS_ENABLED = false as boolean
