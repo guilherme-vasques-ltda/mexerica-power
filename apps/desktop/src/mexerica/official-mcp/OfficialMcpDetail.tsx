@@ -160,6 +160,7 @@ export function OfficialMcpDetail({
       'cal',
       'tally',
       'beehiiv',
+      'googlesheets',
     ].includes(provider.id)
   const step = officialMcpStep(provider.id)
   const withStep = (text: string) => (step ? `${text} ${step}` : text)

@@ -114,5 +114,9 @@ export async function claimReadsDelivery(
     return { reason: 'check_not_standing' }
   const release = await claim()
 
-  return release ? { release } : { reason: 'target_busy' }
+  if (release) return { release }
+
+  return (await readsFireStands(message, triggerId, target, sessionId, stands))
+    ? { reason: 'target_busy' }
+    : { reason: 'check_not_standing' }
 }

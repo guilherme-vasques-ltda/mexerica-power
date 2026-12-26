@@ -4,6 +4,8 @@ Parte do design system. Princípios, cores e checklist: [DESIGN.md](../DESIGN.md
 
 ## 5.4 Cartões de conector e Mexerica Plugins
 
+Google Sheets segue a regra do Confluence nas três plataformas: um cartão Native quando disponível, com acesso às contas anteriores dos Mexerica Plugins. Automação continua nos Plugins. A inclusão de linhas sempre mostra a planilha, o intervalo e os valores para aprovação.
+
 **Apps dos dispositivos** (`mexerica/device-apps/DeviceAppsPage.tsx`, Desktop, em **Catálogo** e em **Configurações → Computadores**): uma tela só, sem outro editor. A pessoa escolhe um **computador**, depois um **app**, depois os **Bots**. Regras:
 
 - **Computadores:** lista de escolha única (`RadioGroup`), este primeiro, só com os da própria conta (sem Boxes nem aparelhos de outras contas), consultada ao abrir. Cada um traz nome e “Online” ou “Sem conexão” em palavras. Nome de rede ou endereço nunca aparece: vira o modelo (“MacBook Air”), com número quando repete, e uma linha leva a **Renomear**. **Atualizar** lê a lista e pergunta de novo ao computador escolhido; voltar à janela, não. Trocar de conta ou equipe ou falhar não conserva a lista anterior, e outro computador não toma o lugar do escolhido.

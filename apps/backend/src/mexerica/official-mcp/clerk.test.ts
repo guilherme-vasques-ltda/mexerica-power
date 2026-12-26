@@ -162,7 +162,9 @@ describe('Clerk provider', () => {
   })
 
   test('no other provider registers differently', async () => {
-    for (const id of OFFICIAL_MCP_PROVIDER_IDS.filter((other) => other !== 'clerk'))
+    for (const id of OFFICIAL_MCP_PROVIDER_IDS.filter(
+      (other) => other !== 'clerk' && other !== 'googlesheets',
+    ))
       expect(await registration(id)).not.toHaveProperty('scope')
   })
 

@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 package ai.nuphos.android.ui.chats
 
 import ai.nuphos.android.R
@@ -104,8 +105,8 @@ internal fun QuestionBody(id: String, text: String, onLink: ((String) -> Unit)?)
 
 /** The Inbox page's body: all of it, 15 in the body colour with 18 above, as iOS sets it; no "Show more". */
 @Composable
-internal fun QuestionBodyFull(text: String, modifier: Modifier = Modifier) {
-    Box(modifier) { QuestionMarkdown(text, Modifier.testTag("bot-question-body"), bodyStyle = IosText.subheadline.copy(color = MaterialTheme.colorScheme.onSurfaceVariant)) }
+internal fun QuestionBodyFull(text: String, onLink: (String) -> Unit, modifier: Modifier = Modifier) {
+    Box(modifier) { QuestionMarkdown(text, Modifier.testTag("bot-question-body"), onLink = onLink, bodyStyle = IosText.subheadline.copy(color = MaterialTheme.colorScheme.onSurfaceVariant)) }
 }
 
 /**
@@ -113,7 +114,7 @@ internal fun QuestionBodyFull(text: String, modifier: Modifier = Modifier) {
  * group's card, read with the viewer's access as a reply's are. Coil cannot load the citation itself.
  */
 @Composable
-private fun QuestionMarkdown(text: String, modifier: Modifier, onLink: ((String) -> Unit)? = null, compact: Boolean = false, bodyStyle: TextStyle? = null) {
+private fun QuestionMarkdown(text: String, modifier: Modifier, onLink: ((String) -> Unit)?, compact: Boolean = false, bodyStyle: TextStyle? = null) {
     val segments = remember(text) { ReplyFiles.segments(text) }
     val only = segments.singleOrNull() as? ReplyFiles.Segment.Text
     if (only != null) return MarkdownText(only.text, modifier, onLink = onLink, compact = compact, bodyStyle = bodyStyle)

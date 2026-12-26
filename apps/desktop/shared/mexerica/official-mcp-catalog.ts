@@ -29,6 +29,7 @@ export const OFFICIAL_MCP_IDS = [
   'cal',
   'tally',
   'beehiiv',
+  'googlesheets',
 ] as const
 
 export type OfficialMcpId = (typeof OFFICIAL_MCP_IDS)[number]
@@ -60,6 +61,7 @@ const NAMES: Record<OfficialMcpId, string> = {
   cal: 'Cal.com',
   tally: 'Tally',
   beehiiv: 'beehiiv',
+  googlesheets: 'Google Sheets',
 }
 
 /** The provider's own name, the same in every language. */
@@ -105,6 +107,7 @@ const CATEGORY: Record<OfficialMcpId, OfficialMcpCategory> = {
   cal: 'meetings',
   tally: 'document',
   beehiiv: 'sales',
+  googlesheets: 'document',
 }
 
 export const officialMcpCategory = (id: OfficialMcpId): OfficialMcpCategory => CATEGORY[id]

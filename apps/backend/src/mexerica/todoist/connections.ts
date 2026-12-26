@@ -10,7 +10,7 @@ import { CONNECTION_EFFECTS } from '../connection-policy'
 import { isTodoistId, listProjects, openToOthers } from './api'
 import { DELETE_SCOPE, refreshTokens, revokeToken, WRITE_SCOPE } from './oauth'
 import { ready, todoistConnections, todoistPending, todoistSyncs } from './store'
-import { grantOf, notConnected, withToken } from './tokens'
+import { ended, grantOf, notConnected, withToken } from './tokens'
 
 import type { TodoistBotGrant, TodoistConnection, TodoistGrant, TodoistPurpose } from './store'
 import type { TodoistDeps } from './tokens'
@@ -175,22 +175,30 @@ export async function setNewBots(owner: Owner, allowed: boolean): Promise<Todois
 }
 
 /**
- * Asks Todoist to end the authorization. An access token that lapsed is renewed first, since the
- * renewal is what would still work there. False when Todoist did not confirm.
+ * Asks Todoist to end the authorization: the access token, then the refresh token, which outlives
+ * it. Only a refused renewal proves the second one ended; should it still renew, what came is
+ * revoked too and the answer is false, so the person is told to remove Mexerica in Todoist.
  */
 export async function revokeGrant(grant: TodoistGrant, deps: TodoistDeps): Promise<boolean> {
+  const { client, accessToken, refreshToken, expiresAt } = grant
   const now = deps.now?.() ?? Date.now()
-  let token = grant.accessToken
+  const revoke = (token: string, kind: 'access_token' | 'refresh_token') =>
+    revokeToken(client, token, kind, deps.fetch)
+  const lapsed = expiresAt !== null && expiresAt <= now
+  const stopped = (await revoke(accessToken, 'access_token')) || lapsed
 
-  if (grant.refreshToken && grant.expiresAt !== null && grant.expiresAt <= now) {
-    try {
-      token = (await refreshTokens(grant.client, grant.refreshToken, deps.fetch, now)).accessToken
-    } catch {
-      return false
-    }
+  if (!refreshToken) return stopped
+  await revoke(refreshToken, 'refresh_token')
+  try {
+    const renewed = await refreshTokens(client, refreshToken, deps.fetch, now)
+
+    await revoke(renewed.accessToken, 'access_token')
+    if (renewed.refreshToken) await revoke(renewed.refreshToken, 'refresh_token')
+
+    return false
+  } catch (error) {
+    return stopped && ended(error)
   }
-
-  return revokeToken(grant.client, token, deps.fetch)
 }
 
 async function revokeRow(row: TodoistConnection, deps: TodoistDeps): Promise<boolean> {

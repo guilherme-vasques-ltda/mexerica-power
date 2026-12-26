@@ -156,6 +156,13 @@ export function createStepHands(deps: Deps) {
       return state !== null && placeOf(state) === place.content
     })
 
+    if (
+      either.aborted &&
+      !outcome.ok &&
+      outcome.reason === 'unconfirmed' &&
+      (action.action === 'keys' || action.action === 'menu' || action.action === 'window_scroll')
+    )
+      return { outcome: refused('cancelled'), sent: true }
     if (step.direct.action === 'open_url' && (outcome.ok || outcome.reason === 'unconfirmed')) {
       const wanted = new URL(step.direct.url).origin
       const opened = await watchFor(
@@ -272,16 +279,9 @@ export function createStepHands(deps: Deps) {
     },
     async run(...args: Parameters<typeof perform>): Promise<StepResult> {
       const [step, grant, , signal, place] = args
-      const refusal =
-        grant.mode === 'show'
-          ? 'show_mode'
-          : !deps.allowAct()
-            ? 'actions_disabled'
-            : deps.appsAllowed()
-              ? null
-              : 'apps_off'
-
-      if (refusal) return { outcome: refused(refusal), sent: false }
+      if (grant.mode === 'show') return { outcome: refused('show_mode'), sent: false }
+      if (!deps.allowAct()) return { outcome: refused('actions_disabled'), sent: false }
+      if (!deps.appsAllowed()) return { outcome: refused('apps_off'), sent: false }
       if (!step.saveAs) return perform(...args)
       if (!place) return { outcome: refused('target_changed'), sent: false }
 

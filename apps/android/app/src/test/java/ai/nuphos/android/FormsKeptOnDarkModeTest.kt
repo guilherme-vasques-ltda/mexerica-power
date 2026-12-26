@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 package ai.nuphos.android
 
 import ai.nuphos.android.data.BackendOrigin
@@ -151,7 +152,7 @@ class FormsKeptOnDarkModeTest {
     }
 
     @Test fun theClockOverAnOpenDocumentTurnsWithIt() {
-        show { ToolCardView(ToolCard.Artifact("doc", "Plan", "markdown", "Text")) }
+        show { ToolCardView(ToolCard.Artifact("doc", "Plan", "markdown", "Text"), onLink = {}) }
         tap("artifact-card")
         compose.onNodeWithTag("tool-card-panel").assertExists()
         val document = ShadowDialog.getLatestDialog()

@@ -12,10 +12,13 @@ import { providerAvailable } from './availability'
 import { confluenceGate, confluenceTools } from './confluence'
 import { neonReply } from './neon'
 import { neonEffects } from './neon-tools'
+import { approveDraft } from './pilots/mailchimp-card'
 import { checkBody } from './policy'
 import { officialMcpProvider } from './providers'
 import { rankAgentsReply } from './rankagents'
 import { readBody } from './request-body'
+import { sheetsAllowed, sheetsTool } from './sheets'
+import { filterListedTools } from './filter-listed-tools'
 import { ready } from './store'
 import { studioResponse } from './titanos-studio'
 import { accessTokenFor } from './tokens'
@@ -48,6 +51,7 @@ export type OfficialProxyDeps = UsableDeps & {
   packs?: GuardDeps
   neonCard?: NeonCardDeps
   confluenceGate?: typeof confluenceGate
+  sheetsAllowed?: typeof sheetsAllowed
 }
 
 /**
@@ -82,6 +86,7 @@ export function createOfficialMcpProxyHandler(deps: OfficialProxyDeps = {}) {
     const usable = await authorize()
     const body = method === 'POST' ? await readBody(c.req.raw) : undefined
     const neon = provider.id === 'neon'
+    const sheets = provider.id === 'googlesheets'
     const enforce = async (botId: string, effects: ConnectionEffect[] = ['read']) =>
       enforceConfiguredConnectionPolicy(
         { teamId, botId, connection: `official-mcp:${provider.id}` },
@@ -98,10 +103,23 @@ export function createOfficialMcpProxyHandler(deps: OfficialProxyDeps = {}) {
     if (check) {
       if (!check.allowed) return refused(check.id, provider.refusalHint)
       if (check.calls > 0 && !check.studio)
-        await enforce(usable.chooser, check.writes ? ['create', 'edit'] : ['read'])
+        await enforce(
+          usable.chooser,
+          check.writes ? (sheets ? ['create'] : ['create', 'edit']) : ['read'],
+        )
     }
+    if (
+      sheets &&
+      body &&
+      !(await (deps.sheetsAllowed ?? sheetsAllowed)(
+        { userId: usable.connection.userId, sessionId: c.get('agent').sessionId },
+        body,
+        usable.connection.scopes,
+      ))
+    )
+      return refused(JSON.parse(new TextDecoder().decode(body)).id)
     if (provider.id === 'confluence' && body) {
-      const { userId, scopes } = usable.connection
+      const { userId } = usable.connection
       const stopped = await (deps.confluenceGate ?? confluenceGate)(
         { userId, sessionId: c.get('agent').sessionId },
         body,
@@ -109,6 +127,12 @@ export function createOfficialMcpProxyHandler(deps: OfficialProxyDeps = {}) {
       )
 
       if (stopped) return stopped
+    }
+    if (provider.id === 'mailchimp' && body && check?.allowed && check.writes) {
+      const who = { userId: usable.connection.userId, sessionId: c.get('agent').sessionId }
+
+      if (!(await approveDraft(who, body)))
+        throw new AppError(403, 'forbidden', 'Mailchimp draft change not approved. Do not retry.')
     }
     // The Bot's packs are read last, after the address is resolved, so a drop or `off` made meanwhile wins.
     const send = catalogFetch(upstream, undefined, async () => {
@@ -125,10 +149,11 @@ export function createOfficialMcpProxyHandler(deps: OfficialProxyDeps = {}) {
         if (check?.allowed && check.calls)
           await enforce(current.chooser, check.writes ? ['create', 'edit'] : ['read'])
       }
-      if (neon) {
+      if (neon || sheets) {
         const { chooser } = await authorize(account)
 
-        if (check?.allowed && check.calls > 0) await enforce(chooser)
+        if (check?.allowed && check.calls > 0)
+          await enforce(chooser, check.writes ? ['create'] : ['read'])
       }
       await assertConnectorAllowed(c.get('agent'), teamId, account, deps.packs)
     })
@@ -224,10 +249,11 @@ export function createOfficialMcpProxyHandler(deps: OfficialProxyDeps = {}) {
         body,
         scopes,
         (name, current) =>
-          (provider.readTools.has(name) || !!provider.writeTools?.has(name)) &&
+          (provider.readTools.has(name) || Boolean(provider.writeTools?.has(name))) &&
           granted(name, current),
       )
     }
+    if (sheets && body) response = await filterListedTools(response, body, sheetsTool)
     const out = new Headers()
 
     for (const name of RESPONSE_HEADERS) {

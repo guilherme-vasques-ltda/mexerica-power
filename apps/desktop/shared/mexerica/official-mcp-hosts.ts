@@ -33,6 +33,7 @@ const OFFICIAL_MCP_HOST: Record<OfficialMcpId, string | null> = {
   cal: 'mcp.cal.com',
   tally: null,
   beehiiv: 'mcp.beehiiv.com',
+  googlesheets: 'sheetsmcp.googleapis.com',
 }
 
 /** The official connector a server added by address belongs to, by its exact https host. */
