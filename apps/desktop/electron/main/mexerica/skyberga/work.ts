@@ -161,7 +161,8 @@ export function createWork(controller: Sessions, readyMs = READY_MS) {
     },
     /** Waits for `comeBack`. False when a lost connection still holds the session after `ms`. */
     async returned(ms: number): Promise<boolean> {
-      const limit = AbortSignal.timeout(ms)
+      // A timer refuses a fraction, and what is left of a deadline is one.
+      const limit = AbortSignal.timeout(Math.ceil(ms))
 
       while (dropped()) {
         if (limit.aborted) return false
