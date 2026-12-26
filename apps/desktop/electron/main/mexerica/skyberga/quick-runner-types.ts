@@ -17,9 +17,14 @@ import type { VolumeAction } from './volume.ts'
 /**
  * `quick_find_term_not_written`: find opened, but Quick never types or pastes the query.
  * `quick_not_repeated`: "again" with nothing sure to repeat.
+ * `quick_point_first`: "click this" with nothing to click under the mouse.
  */
 export type QuickRunError =
-  QuickErrorCode | 'computer_screen_locked' | 'quick_find_term_not_written' | 'quick_not_repeated'
+  | QuickErrorCode
+  | 'computer_screen_locked'
+  | 'quick_find_term_not_written'
+  | 'quick_not_repeated'
+  | 'quick_point_first'
 
 export type QuickRunResult =
   | { handled: false }
