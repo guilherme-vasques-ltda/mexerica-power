@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 import { CROP_TTL_MS } from '../../../../../packages/skyberga/src/v1.3.ts'
 import { Button } from '../../components/ui/button'
 import { Kbd } from '../../components/ui/kbd'
+import { isWindows } from '../../lib/platform.ts'
 
 import { sky } from './copy.ts'
 import { CropPreview } from './CropPreview'
@@ -19,6 +20,8 @@ import type { KeyboardEvent } from 'react'
 
 /** Enter on Send with the crop counts only this long after the button took focus. */
 export const SEND_FOCUS_GUARD_MS = 250
+
+const sendModifier = (event: KeyboardEvent) => (isWindows ? event.ctrlKey : event.metaKey)
 
 const INPUT =
   'surface-raised h-9 w-full rounded-[14px] bg-surface-raised px-3 text-[13px] text-main outline-none placeholder:text-tertiary focus:ring-1 focus:ring-line-focus'
@@ -118,19 +121,19 @@ function CropReview({ selection, previewSrc = null, now = Date.now, ...props }: 
       event.preventDefault()
       props.onDiscard()
     }
-    if (event.key !== 'Enter' || !event.metaKey) return
+    if (event.key !== 'Enter' || !sendModifier(event)) return
     event.preventDefault()
     if (!event.repeat && !event.nativeEvent.isComposing) sendWithCrop()
   }
 
   function onQuestionKeyDown(event: KeyboardEvent<HTMLInputElement>) {
-    if (event.key !== 'Enter' || event.metaKey || event.nativeEvent.isComposing) return
+    if (event.key !== 'Enter' || sendModifier(event) || event.nativeEvent.isComposing) return
     event.preventDefault()
     if (!event.repeat) sendRef.current?.focus()
   }
 
   function onSendKeyDown(event: KeyboardEvent<HTMLButtonElement>) {
-    if (event.key !== 'Enter' || event.metaKey) return
+    if (event.key !== 'Enter' || sendModifier(event)) return
     // Handled here in full, so the browser's own Enter-presses-button never fires as well.
     event.preventDefault()
     const settled = focusedAt.current !== null && now() - focusedAt.current >= SEND_FOCUS_GUARD_MS

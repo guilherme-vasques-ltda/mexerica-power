@@ -204,6 +204,8 @@ extension View {
         } message: {
             if model.disconnecting == "dinzo" {
                 Text(verbatim: String(localized: "Bots lose access right away. To remove access there too, disconnect Mexerica in Dinzo settings."))
+            } else if model.disconnecting == "tally" || model.disconnecting == "beehiiv" {
+                Text(verbatim: String(localized: "Bots lose access here. Revoke access in \(name) too."))
             } else {
                 Text(verbatim: String(localized: "Mexerica stops using your \(name) account right away and asks the service to revoke the access."))
             }

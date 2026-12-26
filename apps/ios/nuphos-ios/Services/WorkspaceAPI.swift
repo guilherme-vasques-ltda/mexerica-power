@@ -9,7 +9,10 @@ enum WorkspaceAPI {
         return try JSONDecoder().decode(T.self, from: data)
     }
 
-    struct TeamEnvelope: Decodable { let team: Team }
+    struct TeamEnvelope: Decodable {
+        let team: Team
+        var alreadyMember: Bool? = nil
+    }
     struct TeamsEnvelope: Decodable { let teams: [Team] }
     struct Login: Decodable {
         let attemptId: String

@@ -31,7 +31,7 @@ export function frameChanged(before: Uint8Array, after: Uint8Array, threshold = 
   return difference / (FRAME_GRID.width * FRAME_GRID.height * 3 * 255) >= threshold
 }
 
-type Sample = SurfaceIdentity & { startTime: string }
+type Sample = SurfaceIdentity & { startTime: string; windowFrame?: Bounds }
 type Options = {
   executable: string
   surface: () => Sample | null
@@ -122,7 +122,8 @@ function takePicture(
   signal: AbortSignal,
 ): Promise<Uint8Array | null> {
   const limit = 24 * 1024 * 1024
-  const child = (options.launch ?? spawn)(options.executable, [], {
+  const args = process.platform === 'win32' ? ['--capture'] : []
+  const child = (options.launch ?? spawn)(options.executable, args, {
     stdio: ['pipe', 'pipe', 'ignore'],
   })
 
@@ -166,6 +167,7 @@ function takePicture(
         JSON.stringify({
           process: { pid: target.appPid, startTime: target.startTime },
           windowId: target.windowId,
+          ...(process.platform === 'win32' && { windowFrame: target.windowFrame }),
           bounds,
           excludedWindows: options.excludedWindows(),
           excludedProcess: process.pid,

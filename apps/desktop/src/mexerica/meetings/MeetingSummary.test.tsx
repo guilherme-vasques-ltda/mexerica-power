@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import assert from 'node:assert/strict'
 
 import { notifyManager } from '@tanstack/react-query'
@@ -109,7 +110,16 @@ async function open() {
   await act(() => askNote(scope.teamId, note.id))
   await settle()
 }
-const text = () => page.querySelector('textarea')?.value ?? ''
+const fieldFor = (label: string) => {
+  const field = [...page.querySelectorAll('textarea')].find(
+    (input) => input.getAttribute('aria-label') === label,
+  )
+
+  assert.ok(field, `missing field ${label}`)
+
+  return field
+}
+const text = () => fieldFor('Note text').value
 const button = (label: string) =>
   [...page.querySelectorAll('button')].find(
     (el) => el.textContent?.trim() === label || el.getAttribute('aria-label') === label,
@@ -122,7 +132,7 @@ const press = async (label: string) => {
   await settle()
 }
 const write = async (value: string) => {
-  const area = page.querySelector('textarea')!
+  const area = fieldFor('Note text')
   const setter = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(area), 'value')?.set
 
   await act(() => {
@@ -178,13 +188,17 @@ test('fills the open note alone, above the transcript, and names it', async () =
   await reply(ok({ summary }))
   await done
   assert.equal(asked[0]?.includes(said), true)
+  const transcript = page.querySelector('details')
+
+  assert.equal(transcript?.querySelector('summary')?.textContent, 'Transcript')
+  assert.equal(transcript?.hasAttribute('open'), false)
+  assert.ok(transcript?.textContent?.includes(said))
+  assert.match(page.textContent ?? '', /Summary\n- O pedido/)
+  await press('Edit')
   assert.match(text(), /Summary\n- O pedido[\s\S]+Decisions\n- Pedido fechado\n {2}“Fechamos/)
   assert.ok(text().indexOf('Next steps') < text().indexOf('Transcript\n'))
   assert.doesNotMatch(text(), /Transcript excerpt/)
-  assert.equal(
-    (page.querySelector('[aria-label="Title"]') as unknown as HTMLInputElement).value,
-    'Pedido de janeiro',
-  )
+  assert.equal(fieldFor('Title').value, 'Pedido de janeiro')
 })
 
 test('text the person changed waits for their click and keeps every word', async () => {
@@ -192,6 +206,7 @@ test('text the person changed waits for their click and keeps every word', async
   const done = summarizeMeetingNote(scope, note)
 
   await open()
+  await press('Edit')
   await write(`${recorded}\nMinha observação`)
   await reply(ok({ summary }))
   await done
@@ -225,6 +240,7 @@ test('without an AI it says what to connect, and asks again only on a click', as
   assert.equal(asked.length, 1)
   answer = () => Promise.resolve(ok({ summary }))
   await press('Try again')
+  await press('Edit')
   assert.match(text(), /Decisions/)
 })
 
@@ -234,6 +250,7 @@ test('a recording with nothing to summarize leaves the note as it was', async ()
   await summarizeMeetingNote(scope, note)
   await open()
   assert.match(page.textContent ?? '', /nothing to summarize/)
+  await press('Edit')
   assert.equal(text(), recorded)
 })
 

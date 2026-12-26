@@ -78,11 +78,22 @@ test("the card shows the Bot's face and name, with Edit Bot for its owner", asyn
   await act(async () => edit.click())
   // The one editor, in Settings, on this same Bot; where it runs is there too.
   assert.deepEqual(asked, ['bots.list#general/bot'])
+  const instructions = card.button('Instructions')
+
+  assert.ok(instructions)
+  await act(async () => instructions.click())
+  assert.deepEqual(asked, ['bots.list#general/bot', 'bots.list#instructions/bot'])
   await card.unmount()
 })
 
 test("a teammate's Bot has no Edit Bot, and no Task or Desktop it may not open", async () => {
-  const card = await render({ owned: false })
+  const card = await render({
+    owned: false,
+    agent: { presence: { state: 'offline', reason: 'computer_offline' } },
+  })
+
+  assert.match(card.container.textContent, /Offline/)
+  assert.equal(card.button('Instructions'), undefined)
 
   assert.equal(card.button('Edit Bot'), undefined)
   assert.equal(card.button('Job'), undefined)

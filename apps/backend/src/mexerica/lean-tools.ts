@@ -46,6 +46,13 @@ const DESCRIPTION =
   'you do not see declared, it is reached through here.'
 
 const nameOf = (definition: unknown) => (definition as { name?: unknown }).name
+const SCREEN_TOOLS = new Set([
+  'skyberga_show',
+  'skyberga_act',
+  'skyberga_steps',
+  'skyberga_ink',
+  'chrome_extension',
+])
 
 function only(module: PreviewToolModule, keep: (name: unknown) => boolean): PreviewToolModule {
   return { ...module, definitions: module.definitions.filter((entry) => keep(nameOf(entry))) }
@@ -112,13 +119,23 @@ export function leanToolModules(
   agentRuntime?: string,
   berga = false,
   epoch = LEAN_TOOLS_EPOCH,
+  skyberga = false,
 ): PreviewToolModule[] {
-  if (!berga && (!agentRuntime || !isLeanRuntime(agentRuntime))) return modules
-  const eager = berga ? bergaEagerTools() : EAGER_TOOLS
+  const screen =
+    skyberga &&
+    !berga &&
+    (agentRuntime !== 'codex' || isLeanRuntime(agentRuntime)) &&
+    modules.some((m) => m.definitions.some((d) => nameOf(d) === 'skyberga_steps'))
+
+  if (!berga && !screen && !isLeanRuntime(agentRuntime)) return modules
+  const eager = screen ? SCREEN_TOOLS : berga ? bergaEagerTools() : EAGER_TOOLS
   const deferred = modules.map((module) => only(module, (name) => !eager.has(String(name))))
 
   if (deferred.every((module) => module.definitions.length === 0)) return modules
-  const dispatcher = observed(dispatcherModule(deferred), agentRuntime ?? 'berga')
+  const dispatcher = observed(
+    dispatcherModule(deferred),
+    agentRuntime ?? (screen ? 'skyberga' : 'berga'),
+  )
   const [definition] = dispatcher.definitions as [Record<string, unknown>]
   const lean = { ...definition, description: DESCRIPTION, _meta: { 'mexerica/epoch': epoch } }
 

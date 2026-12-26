@@ -44,6 +44,8 @@ final class LiveCall: Identifiable {
     /// Opened to read what already waited; each card and what became of it goes to `onCard`.
     private let readsWaiting: Bool
     private var takesAnswers = false
+    /// The server reads what waits in another conversation while this call goes on.
+    private(set) var opensOthers = false
     var onCard: ((LiveCallServerMessage) -> Void)?
     /// The place this iPhone found for each one the server asked about.
     private var calledPlaces: [String: String] = [:]
@@ -109,6 +111,15 @@ final class LiveCall: Identifiable {
         muted.toggle()
         audio.setMuted(muted)
         if state.phase == .live { send(LiveCallAppMessage.mute(muted)) }
+    }
+
+    /// The microphone waits while the car shows no voice screen, and opens again with it.
+    func hold(_ on: Bool) { if muted != on { toggleMute() } }
+
+    /// Has the call read what waits in another conversation, or go back to its own with nil.
+    func readWaiting(in session: String?) {
+        guard opensOthers, state.phase == .live else { return }
+        send(LiveCallAppMessage.waiting(session: session))
     }
 
     /// A button's yes or no to the card being read; the server takes a yes only once it was read whole.
@@ -303,12 +314,14 @@ final class LiveCall: Identifiable {
     func callBody(model: String?, voice: String?) -> [String: Any] {
         LiveCallModel.callBody(sessionId: chat.sessionId, provider: provider, model: model, voice: voice,
                                language: LiveCallAPI.language, silenceSeconds: silenceSeconds,
-                               useBotSettings: botSettings != nil, cards: readsWaiting, places: preparesPlaces, car: fromCar)
+                               useBotSettings: botSettings != nil, cards: readsWaiting, places: preparesPlaces, car: fromCar,
+                               opens: fromCar && !readsWaiting)
     }
 
     private func openCall(model: String?, voice: String?) async throws -> String {
         let opened = try await LiveCallAPI.openCall(teamId: chat.teamId, body: callBody(model: model, voice: voice), token: token)
-        takesAnswers = readsWaiting && opened.cards
+        opensOthers = opened.opens
+        takesAnswers = opened.opens || (readsWaiting && opened.cards)
         return opened.id
     }
 

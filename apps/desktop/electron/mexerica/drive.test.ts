@@ -126,6 +126,27 @@ test('folder and file changes go to the space of each scope, with names in the b
     '/agent/teams/team/personal/mexerica-storage/files?trash=true',
   )
   assert.throws(() => driveRequest('team', { kind: 'trashFile', target, id: '../x' }))
+  assert.deepEqual(
+    driveRequest('team', { kind: 'copyFile', target: group, id: 'f', folder: 'a' }),
+    { method: 'POST', path: `${space}/files/f/copy?teamId=team`, body: { folder: 'a' } },
+  )
+  assert.deepEqual(
+    driveRequest('team', {
+      kind: 'createPublicLink',
+      target,
+      link: { kind: 'folder', item: 'a/b' },
+    }),
+    {
+      method: 'POST',
+      path: '/agent/teams/team/personal/mexerica-storage/links',
+      body: { kind: 'folder', item: 'a/b' },
+    },
+  )
+  assert.deepEqual(driveRequest('team', { kind: 'deletePublicLink', target: group, id: 'l' }), {
+    method: 'DELETE',
+    path: `${space}/links/l?teamId=team`,
+  })
+  assert.throws(() => driveRequest('team', { kind: 'deletePublicLink', target, id: '../x' }))
 })
 
 class HttpError extends Error {

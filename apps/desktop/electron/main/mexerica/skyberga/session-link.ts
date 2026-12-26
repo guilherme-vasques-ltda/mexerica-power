@@ -46,6 +46,7 @@ type Options = {
   current: (grant: SkybergaGrant) => boolean
   ink?: ReturnType<typeof createBotInk>
   steps?: SkybergaStepWork
+  pointer?: boolean
   hold?: Pick<SkybergaHold, 'wait'>
   openDownload?: OpenDownload
   showResult?: ShowResult
@@ -115,8 +116,7 @@ export function desktopRequest(options: Options) {
           grant,
           cloudConsent: options.cloudConsent(),
           // `recipients`: a message only goes to who the Bot named. The server asks for both.
-          // `pointer`: double_click, drag and menu are understood here.
-          ...(options.steps && { steps: true, recipients: true, pointer: true }),
+          ...(options.steps && { steps: true, recipients: true, pointer: options.pointer ?? true }),
           ...(options.hold && { countdown: true }),
           ...(options.openDownload && { openDownload: true }),
           ...(options.steps && options.showResult && { stepResult: 1 }),

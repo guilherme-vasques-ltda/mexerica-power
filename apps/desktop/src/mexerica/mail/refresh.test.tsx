@@ -552,7 +552,7 @@ for (const [name, lose, why] of [
 ] as const)
   test(`an email being written stays open when its account is ${name}, and is not sent`, async () => {
     await open()
-    await click('Inbox')
+    await click('Received')
     await click('New email')
     await write('to', 'bo@example.com')
     let release!: () => void
@@ -595,7 +595,7 @@ test('with another account connected, the one lost is not swapped for it', async
   accounts = [account('a'), account('b')]
   await open()
   await click('a@example.com')
-  await click('Inbox')
+  await click('Received')
   await click('New email')
   await write('to', 'bo@example.com')
   await write('Message', 'From a')

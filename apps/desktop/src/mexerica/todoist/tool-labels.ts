@@ -2,7 +2,11 @@ import { t } from '../../i18n/index.ts'
 
 /** The question the server wrote for a card, shown whole: what is deleted, shared or spent. */
 export function serverApprovalQuestion(toolName: string, input: unknown): string | null {
-  if (!/(?:^|__|: )(?:todoist_delete_task|confluence_confirm|treg_call)$/u.test(toolName))
+  if (
+    !/(?:^|__|: )(?:todoist_delete_task|confluence_confirm|googlesheets_confirm|treg_call)$/u.test(
+      toolName,
+    )
+  )
     return null
   const title = input && typeof input === 'object' ? (input as { title?: unknown }).title : null
 

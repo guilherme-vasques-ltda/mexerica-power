@@ -131,6 +131,7 @@ function setup(t: { after: (done: () => void) => void }) {
   const look = async () => ({ ...desk.found })
   const input: { event?: (event: object, reason?: string) => void } = {}
   const person = { started: true }
+  const link = { up: true, told: 0 }
   const core = {
     runtime: {
       checkSight: gate.capture.bind(gate),
@@ -144,7 +145,9 @@ function setup(t: { after: (done: () => void) => void }) {
       subscribe: () => () => {},
       signalFor: () => null,
       personStarted: () => person.started,
+      revokeOnDisconnect: () => link.told++,
     },
+    connected: () => link.up,
     liveCapture: createLiveCapture({
       executable: '/helper',
       excludedWindows: () => [],
@@ -192,6 +195,7 @@ function setup(t: { after: (done: () => void) => void }) {
   return {
     desk,
     input,
+    link,
     person,
     start: () => live.command({ ...scope, type: 'startLive', config }),
     paused: () => {
@@ -213,6 +217,15 @@ test('Live sends the picture of an ordinary window and pauses at once for a prot
   assert.ok(sent.every((name) => name === 'Editor'))
   desk.glanced = vault
   assert.equal(paused(), 'protected_app')
+})
+
+test('Live that sees the lost connection first has the session pause for it', async (t) => {
+  const { link, start, paused } = setup(t)
+
+  assert.equal((await start()).ok, true)
+  link.up = false
+  assert.equal(paused(), 'provider_disconnected')
+  assert.equal(link.told, 1)
 })
 
 test('Live does not start in front of a protected app', async (t) => {

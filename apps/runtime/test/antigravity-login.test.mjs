@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import assert from 'node:assert/strict'
 import { chmod, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
@@ -37,6 +38,7 @@ require('node:readline').createInterface({ input: process.stdin }).on('line', (c
   if (code === 'silent') process.exit(1)
   fs.writeFileSync(process.env.HOME + '/cli-owned-login', code)
   fs.writeFileSync(process.env.HOME + '/token-storage', process.env.AGY_CLI_FORCE_FILE_TOKEN_STORAGE ?? '')
+  fs.writeFileSync(process.env.HOME + '/ssh-client', process.env.SSH_CLIENT ?? '')
   fs.writeFileSync(process.env.HOME + '/network', JSON.stringify([process.env.HTTPS_PROXY, process.env.no_proxy, process.env.NODE_EXTRA_CA_CERTS]))
   process.exit(0)
 })
@@ -87,6 +89,7 @@ test('the official CLI receives the code and owns the sign-in; no credential lea
     assert.equal(await readFile(join(home, 'cli-owned-login'), 'utf8'), '4/test-code')
     // The token goes to a file in this home, not the OS keyring every home shares.
     assert.equal(await readFile(join(home, 'token-storage'), 'utf8'), '1')
+    assert.equal(await readFile(join(home, 'ssh-client'), 'utf8'), 'nuphos')
     // Behind a proxy the code exchange with Google only gets through the proxy.
     assert.deepEqual(JSON.parse(await readFile(join(home, 'network'), 'utf8')), [
       'http://proxy.test:3128',

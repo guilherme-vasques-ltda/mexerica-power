@@ -1,10 +1,13 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 package ai.nuphos.android.chats
 
 import ai.nuphos.android.data.Http
 import ai.nuphos.android.data.TokenStore
+import ai.nuphos.android.mexerica.tapGuideLink
 import ai.nuphos.android.model.EntityRef
 import ai.nuphos.android.model.InputRequest
 import ai.nuphos.android.model.ResolvedEntity
+import ai.nuphos.android.model.ToolCard
 import ai.nuphos.android.session.AgentStore
 import ai.nuphos.android.session.AiAccess
 import ai.nuphos.android.session.AuthSession
@@ -13,6 +16,7 @@ import ai.nuphos.android.session.ChatSession
 import ai.nuphos.android.ui.LocalAgentStore
 import ai.nuphos.android.ui.LocalAuthSession
 import ai.nuphos.android.ui.chat.TaskSummarySheet
+import ai.nuphos.android.ui.chat.ToolCardView
 import ai.nuphos.android.ui.chats.EntitySheet
 import ai.nuphos.android.ui.theme.NuphosTheme
 import android.app.Application
@@ -72,6 +76,7 @@ class SheetAnswerTest {
     /** Holds the server's reply until it is counted down. */
     @Volatile private var reply = CountDownLatch(0)
     private var closed = 0
+    private val opened = mutableListOf<String>()
     private var shown by mutableStateOf<ResolvedEntity?>(null)
 
     private fun entity(id: String) = ResolvedEntity(EntityRef(EntityRef.Kind.decision, id), accessible = true,
@@ -112,14 +117,14 @@ class SheetAnswerTest {
     /** The card a question named in a chat opens. */
     private fun fromAChat(id: String = "q1") {
         shown = entity(id)
-        show { shown?.let { EntitySheet(it, TOKEN, "team", onOpenTask = {}) { closed++; shown = null } } }
+        show { shown?.let { EntitySheet(it, TOKEN, "team", onOpenTask = {}, onLink = { opened += it }) { closed++; shown = null } } }
         waitForTag("bot-question")
     }
 
     /** The question [title] opened from its Task's summary. */
     private fun fromTheSummary(title: String) {
         val session = ChatSession(TOKEN, "team", "agent-guide")
-        show { TaskSummarySheet(session, TOKEN, emptyList(), { true }, {}, { closed++ }) }
+        show { TaskSummarySheet(session, TOKEN, emptyList(), { true }, {}, { closed++ }, onLink = { opened += it }) }
         openRow(title)
     }
 
@@ -158,6 +163,28 @@ class SheetAnswerTest {
         answerInWords()
         until { !present("bot-question") }
         reply.countDown()
+    }
+
+    @Test fun aLinkInAQuestionFromAChatUsesTheChatHandler() {
+        fromAChat("q-link")
+        checkLink()
+    }
+
+    @Test fun aLinkInAQuestionFromASummaryUsesTheChatHandler() {
+        fromTheSummary("See the guide?")
+        checkLink()
+    }
+
+    @Test fun aLinkInAMarkdownDocumentUsesTheChatHandler() {
+        show { ToolCardView(ToolCard.Artifact("doc", "Guide", "markdown", BODY), onLink = { opened += it }) }
+        compose.onNodeWithTag("artifact-card").performClick()
+        checkLink()
+    }
+
+    private fun checkLink() {
+        compose.tapGuideLink()
+        assertEquals(listOf(LINK), opened)
+        assertTrue(sent.isEmpty())
     }
 
     @Test fun aRefusedAnswerStaysWithWhyAndItsWords() {
@@ -259,9 +286,12 @@ class SheetAnswerTest {
 
     private companion object {
         const val TOKEN = "fixture-entity-sheet"
+        const val LINK = "https://web.mexerica.app/teams/aaaaaaaaaaaaaaaaaaaaaaaa/agent/guide"
+        const val BODY = "Read [the guide]($LINK)."
         const val LISTING = """{"conversations":[{"sessionId":"agent-guide","title":"Guide","isOwner":true,"inputRequests":[
             {"id":"q1","category":"preference","question":"Which title?","options":["Fair","Market"],"revision":1},
             {"id":"q2","category":"preference","question":"Which cover?","options":["Square","Stalls"],"revision":1},
+            {"id":"q-link","category":"preference","question":"See the guide?","body":"$BODY","options":["Yes","No"]},
             {"id":"q3","category":"approval","question":"Send the invitations?","options":["Approve","Reject"],"revision":1}]}],"hasMore":false}"""
     }
 }

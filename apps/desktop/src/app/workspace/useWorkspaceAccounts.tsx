@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { useCallback, useEffect } from 'react'
 
 import { api } from '../../api'
@@ -5,6 +6,10 @@ import { selectedAwsRoleId, selectedGcpServiceAccountId } from '../../app/accoun
 import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n'
 import { mergeIfChanged } from '../../lib/mergeIfChanged'
+import {
+  refreshTeamResources,
+  useDatabaseConnections,
+} from '../../mexerica/connectors/team-resources'
 
 import type { WorkspaceNamespacesArgs, WorkspaceNamespacesResult } from './useWorkspaceNamespaces'
 
@@ -23,8 +28,6 @@ export function useWorkspaceAccounts(a: WorkspaceAccountsArgs) {
     gceInstancesByProject,
     scope,
     active,
-    refreshKey,
-    connectorsRefreshKey,
     sshTerminal,
     loadEc2InstancesForAccount,
     loadLightsailInstancesForAccount,
@@ -34,35 +37,24 @@ export function useWorkspaceAccounts(a: WorkspaceAccountsArgs) {
 
   const accounts = teamId ? accountsByTeam[teamId] : undefined
 
+  const { data: connections, error } = useDatabaseConnections(teamId ?? '')
+
   useEffect(() => {
     if (!teamId) return
-    let cancelled = false
-    let requestVersion = 0
-    const load = () => {
-      const version = ++requestVersion
+    if (error) toast.apiError(t('Failed to load databases'), error)
+    setDatabaseConnectionsByTeam((prev) =>
+      mergeIfChanged(prev, teamId, connections ?? (error ? [] : undefined)),
+    )
+  }, [teamId, connections, error, setDatabaseConnectionsByTeam])
 
-      void api
-        .atlasListDatabaseConnections(teamId)
-        .then((connections) => {
-          if (!cancelled && version === requestVersion) {
-            setDatabaseConnectionsByTeam((prev) => mergeIfChanged(prev, teamId, connections))
-          }
-        })
-        .catch((cause: unknown) => {
-          if (cancelled || version !== requestVersion) return
-          setDatabaseConnectionsByTeam((prev) => ({ ...prev, [teamId]: [] }))
-          toast.apiError(t('Failed to load databases'), cause)
-        })
-    }
+  useEffect(() => {
+    if (!teamId) return
+    const load = () => void refreshTeamResources(teamId, 'databases')
 
-    load()
     window.addEventListener('nuphos:databases-changed', load)
 
-    return () => {
-      cancelled = true
-      window.removeEventListener('nuphos:databases-changed', load)
-    }
-  }, [teamId, refreshKey, connectorsRefreshKey, setDatabaseConnectionsByTeam])
+    return () => window.removeEventListener('nuphos:databases-changed', load)
+  }, [teamId])
 
   useEffect(() => {
     if (!scope) return

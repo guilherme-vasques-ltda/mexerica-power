@@ -30,6 +30,7 @@ import { CALENDAR_TEAM_DATA } from './calendly-data'
 import { CHAT_PREVIEW_TEAM_DATA } from './chat-preview-data'
 import { CHAT_RECEIPT_TEAM_DATA } from './chat-receipt-data'
 import { CLOUD_MACHINES_TEAM_DATA } from './cloud-machines-data'
+import { CLOUD_STOCK_TEAM_DATA } from './cloud-stock-data'
 import { CODING_PLUGIN_DATA } from './coding-plugin-data'
 import { COMPOSIO_SERVER_DATA } from './composio-server-data'
 import { MODEL_CATALOG_DATA } from './model-catalog-data'
@@ -129,6 +130,7 @@ export const MEXERICA_TEAM_DATA: TeamDataEntry[] = [
   ...CONNECTOR_USAGE_TEAM_DATA,
   ...CHAT_PREVIEW_TEAM_DATA,
   ...CLOUD_MACHINES_TEAM_DATA,
+  ...CLOUD_STOCK_TEAM_DATA,
   ...BOX_ACCOUNTS_TEAM_DATA,
   ...TURN_PAUSE_TEAM_DATA,
   TEAM_NOTICE_TEAM_DATA,

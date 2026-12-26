@@ -2,11 +2,12 @@
 import { screen } from 'electron'
 
 import { createBarSpots } from './bar-spots.ts'
+import { giveKeyboardBack, nativeHelper } from './windows.ts'
 
 import type { PanelState } from './desktop-session.ts'
 
 /** The real screens for the bar, and what tells it that one came, went or changed. */
-export function createBarHost(dir: string, state: PanelState) {
+export function createBarHost({ dir, root }: { dir: string; root: string }, state: PanelState) {
   const changed = () => state.hud?.screensChanged()
 
   screen.on('display-added', changed)
@@ -20,6 +21,7 @@ export function createBarHost(dir: string, state: PanelState) {
       spots: createBarSpots(dir),
       platform: process.platform,
       moved: () => state.barMoved?.(),
+      giveKeyboardBack: () => giveKeyboardBack(nativeHelper(root, 'guard')),
     },
     dispose() {
       screen.off('display-added', changed)

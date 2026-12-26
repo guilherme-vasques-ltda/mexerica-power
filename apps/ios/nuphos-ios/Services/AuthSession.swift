@@ -72,6 +72,8 @@ final class AuthSession {
     /// Nuphos, so the token is still unchecked. RootView checks again on return.
     private(set) var unverified = false
     private(set) var accountError: String?
+    private(set) var languageSyncFailed = false
+    private var languageWrite: Task<Void, Never>?
     private(set) var addingAccount = false
     private var returnAccountID: String?
     private var identityOrigin = NuphosAPI.baseURL.absoluteString
@@ -286,23 +288,38 @@ final class AuthSession {
         guard generation == expected, self.token == token else { return }
         sharingLoginID = try? SharedShareSession.publishLogin(token: token, accountID: user.id, backend: NuphosAPI.baseURL(for: token))
         state = .signedIn(user)
-        await syncPickedLanguage(token: token, user: user)
+        syncPickedLanguage(user: user)
         Analytics.shared.track("login")
     }
 
     /// Saves the language picked before sign-in on the account (MEP-402), so
     /// server errors and push follow it on every device. Best effort: the
     /// sign-in already succeeded, and a later launch retries from the pick.
-    private func syncPickedLanguage(token: String, user: NuphosUser) async {
+    private func syncPickedLanguage(user: NuphosUser) {
         let picked = UserDefaults.standard.string(forKey: OnboardingLanguage.preferenceKey) ?? ""
         guard !picked.isEmpty,
               OnboardingLanguage.effectiveCode(picked) != OnboardingLanguage.effectiveCode(user.language)
         else { return }
 
-        let _: AccountAPI.Empty? = try? await AccountAPI.request(
-            "me", method: "PATCH", token: token,
-            body: ["name": user.name, "username": user.username, "avatarURL": user.avatarURL, "language": picked],
-        )
+        saveLanguage(picked)
+    }
+
+    /// Keep rapid changes ordered. A late reply must never replace the current profile.
+    func saveLanguage(_ code: String) {
+        guard let token else { return }
+        let expected = generation
+        let previous = languageWrite
+        languageSyncFailed = false
+        languageWrite = Task {
+            await previous?.value
+            guard expected == generation, self.token == token else { return }
+            let result: AccountAPI.Empty? = try? await AccountAPI.request(
+                "me", method: "PATCH", token: token, body: ["language": code]
+            )
+            guard expected == generation, self.token == token,
+                  UserDefaults.standard.string(forKey: OnboardingLanguage.preferenceKey) == code else { return }
+            languageSyncFailed = result == nil
+        }
     }
 
     func addAccount() {
@@ -382,6 +399,9 @@ final class AuthSession {
     }
 
     private func resetIdentity() {
+        languageWrite?.cancel()
+        languageWrite = nil
+        languageSyncFailed = false
         accountError = nil
         sharingLoginID = nil
         SharedShareSession.revoke()

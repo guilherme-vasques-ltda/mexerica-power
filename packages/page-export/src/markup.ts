@@ -1,7 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // Small readers and writers for artifact markup and CSS, shared by the
 // inliner. No DOM: they run in the renderer and under node --test alike.
-import type { FetchedAsset } from './artifactExport.ts'
+import type { FetchedAsset } from './assemble.ts'
 
 export const REMOTE = /^(?:https?:)?\/\//i
 
@@ -133,12 +133,20 @@ const EXTENSION_TYPES: Record<string, string> = {
   js: 'text/javascript',
 }
 
+/**
+ * `closer` is what every match of `pattern` ends with. Looking no further than the last one keeps
+ * the search linear: an opening with no end would otherwise be read to the end of the text each time.
+ */
 export async function replaceAsync(
   input: string,
   pattern: RegExp,
+  closer: RegExp,
   replace: (match: RegExpExecArray) => Promise<string>,
 ): Promise<string> {
-  const matches = [...input.matchAll(pattern)] as RegExpExecArray[]
+  let end = 0
+
+  for (const match of input.matchAll(closer)) end = match.index + match[0].length
+  const matches = [...input.slice(0, end).matchAll(pattern)] as RegExpExecArray[]
   const replacements = await Promise.all(matches.map(replace))
   let output = ''
   let last = 0

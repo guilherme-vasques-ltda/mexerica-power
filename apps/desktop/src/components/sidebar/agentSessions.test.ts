@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import assert from 'node:assert/strict'
 import { mock, test } from 'node:test'
 
@@ -198,5 +199,33 @@ test('the rows stay only while the same list loads again with automatic completi
     assert.equal(client.getQueryData(agentSessionsQuery(...to).queryKey), undefined)
     stop()
     client.clear()
+  }
+})
+
+test('only a visible, focused sidebar sends one presence hint per listing', async () => {
+  const original = respond
+  const page = { visibilityState: 'visible', hasFocus: () => true }
+
+  Object.defineProperty(globalThis, 'document', { value: page, configurable: true })
+  let hints = 0
+
+  respond = async (options) => {
+    if ('desktopFocused' in options && options.desktopFocused) hints++
+
+    return { conversations: [], nextCursor: null }
+  }
+  try {
+    for (const mode of ['visible', 'hidden', 'blurred']) {
+      page.visibilityState = mode === 'hidden' ? 'hidden' : 'visible'
+      page.hasFocus = () => mode !== 'blurred'
+      const listing = await shown([])
+
+      listing.stop()
+      listing.client.clear()
+      assert.equal(hints, 1)
+    }
+  } finally {
+    Reflect.deleteProperty(globalThis, 'document')
+    respond = original
   }
 })

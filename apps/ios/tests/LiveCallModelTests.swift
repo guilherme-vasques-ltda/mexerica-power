@@ -414,6 +414,10 @@ enum LiveCallModelTests {
         for older in [#"{"call":{"id":"c1"}}"#, #"{"call":{"id":"c1","cards":2}}"#, "no"] {
             check(!LiveCallModel.showsCards(Data(older.utf8)), "an older server, or another version, does not")
         }
+        check(LiveCallModel.opensOthers(Data(#"{"call":{"id":"c1","opens":1}}"#.utf8)) && !LiveCallModel.opensOthers(Data(#"{"call":{"id":"c1","cards":1}}"#.utf8)),
+              "what waits elsewhere opens in the call only where the server says so")
+        check(LiveCallAppMessage.waiting(session: "b2") == #"{"type":"waiting","session":"b2"}"#
+              && LiveCallAppMessage.waiting(session: nil) == #"{"type":"waiting","session":null}"#, "what waits there, and back")
         check(LiveCallServerMessage.parse(#"{"type":"card_state","id":"card-1","state":"read"}"#) == .cardState(id: "card-1", state: "read"), "what became of a card")
         check(LiveCallServerMessage.parse(#"{"type":"card_state","id":"card-1"}"#) == nil, "without a state it is dropped")
         check(LiveCallAppMessage.answer(card: "card-1", allow: true) == #"{"type":"answer","card":"card-1","allow":true}"#, "the button's yes")

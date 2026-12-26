@@ -90,7 +90,9 @@ const saved = {
 const draft = 'Unsaved private title'
 const button = (container: ReturnType<typeof dom.document.createElement>, label: string) => {
   const match = [...container.querySelectorAll('button')].find(
-    (candidate) => candidate.textContent?.trim() === label,
+    (candidate) =>
+      candidate.textContent?.trim() === label ||
+      (candidate.closest('nav') && candidate.querySelector('span')?.textContent === label),
   )
 
   assert.ok(match)
@@ -275,10 +277,10 @@ test('an editor already open when the connection drops explains why saving is di
 
 type Applied = { kind: string; fields?: Record<string, unknown>; [key: string]: unknown }
 
-async function mountWith(capability: object, items: object[] = []) {
+async function mountWith(capability: object, items: object[] = [], lists: object[] = []) {
   const applied: Applied[] = []
   let revision = 0
-  const state = { lists: [] as object[], items: [...items] }
+  const state = { lists, items: [...items] }
   const view = await mount(async (_, op) => {
     if (op.kind === 'capability') return { ok: true, value: capability }
     if (op.kind === 'apply') {
@@ -1090,7 +1092,7 @@ test('typing a quick task does not render, sort or count the tasks again', async
   try {
     const input = quickInput(view.container)
 
-    assert.equal(view.container.querySelectorAll('.personal-task-row').length, 15)
+    assert.equal(view.container.querySelectorAll('.personal-task-row').length, 20)
     assert.match(view.container.textContent, /5 of 20 done today/u)
     reads.title = 0
     reads.due = 0
@@ -1611,7 +1613,10 @@ async function twoTasks(first?: object, capability?: object) {
   const find = (label: string) => {
     const inPanel = container.querySelectorAll('dialog[open] button')
     const match = [...inPanel, ...container.querySelectorAll('button')].find(
-      (each) => each.getAttribute('aria-label') === label || each.textContent?.trim() === label,
+      (each) =>
+        each.getAttribute('aria-label') === label ||
+        each.textContent?.trim() === label ||
+        (each.closest('nav') && each.querySelector('span')?.textContent === label),
     )
 
     assert.ok(match, label)
@@ -2323,5 +2328,37 @@ test('a priority and a repeat chosen here stay, with the day the repeat needs', 
     })
   } finally {
     await page.view.close()
+  }
+})
+
+test('quick add uses the active list and search keeps a draft intact', async () => {
+  const { view, applied } = await mountWith(v2, [], [{ id: 'list-1', name: 'Errands', rev: 1 }])
+
+  try {
+    const list = [...view.container.querySelectorAll<HTMLButtonElement>('nav button')].find(
+      (button) => button.textContent?.includes('Errands'),
+    )
+
+    assert.ok(list)
+    await act(() => {
+      list.click()
+    })
+    const input = quickInput(view.container)
+
+    await typeInto(input, 'Buy fruit')
+    await pressEnter(input)
+    assert.equal(applied[0]?.fields?.listId, 'list-1')
+    assert.match(view.container.textContent, /Saved in Errands/u)
+    const search = view.container.querySelector<HTMLInputElement>('input[type="search"]')
+
+    assert.ok(search)
+    await typeInto(input, 'next')
+    await typeInto(search, 'bread')
+    assert.equal(view.container.querySelector('.personal-task-row'), null)
+    await typeInto(search, 'FRUIT')
+    assert.ok(view.container.querySelector('.personal-task-row'))
+    assert.equal(input.value, 'next')
+  } finally {
+    await view.close()
   }
 })

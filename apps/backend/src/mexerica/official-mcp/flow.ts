@@ -255,7 +255,7 @@ export async function completeSignIn(
     provider.id === 'neon'
       ? await assertOneProject(provider, grant.accessToken, drop, deps.fetch)
       : undefined
-  const place = await placeSignIn({ ...input, provider }, pending.target)
+  const place = await placeSignIn({ ...input, provider }, pending.target, grant.account)
 
   if (!place) {
     await drop()
@@ -291,7 +291,7 @@ export async function completeSignIn(
   try {
     await officialMcpConnections().insertOne(connection)
   } catch {
-    await drop()
+    if (provider.id !== 'googlesheets') await drop()
     throw new AppError(409, 'official_mcp_conflict', 'Another sign-in finished first; try again')
   }
 

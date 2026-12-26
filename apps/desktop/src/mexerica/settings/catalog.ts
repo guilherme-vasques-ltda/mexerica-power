@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 /* eslint-disable max-lines -- the file was at the limit; Connected apps adds its lines */
 import {
   Accessibility,
@@ -21,7 +22,7 @@ import { BOTS_SECTION, resolveBotEditor } from '../bot-settings/route.ts'
 import { STORAGE_CONNECT_ANCHOR } from '../files/settings-link.ts'
 import { MEMORY_SETTINGS_SECTION, resolveMemorySettings } from '../memory-center/settings-route.ts'
 import { OUTSIDE_CHECK_SECTION } from '../outside-check/settings-nav.ts'
-import { isMac } from '../../lib/platform.ts'
+import { isMac, isWindows } from '../../lib/platform.ts'
 import { BOT_REACTIONS_SECTION } from '../reactions/settings-nav.ts'
 import { desktopBridge, SKYBERGA_SECTION } from '../skyberga/desktop-bridge.ts'
 
@@ -284,8 +285,7 @@ const BERGA_NOTICE_WORDS = [
 /** The sections only Mexerica has, each shown when there is something behind it. */
 function ownItems(offers: SettingsOffers): SettingsNavItem[] {
   return [
-    // Off the Mac the section is one sentence that says so, instead of nothing at all.
-    ...(desktopBridge() || !isMac
+    ...(desktopBridge() || (!isMac && !isWindows)
       ? [{ key: SKYBERGA_SECTION, label: 'Skyberga', icon: Accessibility }]
       : []),
     ...(offers.berga || offers.silence

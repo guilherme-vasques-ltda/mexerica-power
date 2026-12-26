@@ -1,6 +1,19 @@
 import { Archive, CalendarRange, CircleCheck, Clock3, ListTodo, Sun } from 'lucide-react'
 
-import { t } from '../../i18n'
+import { locale, t } from '../../i18n'
+
+import type { Item } from './contract'
+
+/** Search affects the visible rows only. Progress and sidebar totals use all tasks. */
+export function matchingTasks(items: readonly Item[], search: string) {
+  const term = search.trim().toLocaleLowerCase(locale)
+
+  return term
+    ? items.filter((item) =>
+        [item.title, item.notes].some((value) => value?.toLocaleLowerCase(locale).includes(term)),
+      )
+    : items
+}
 
 export const filters = () => [
   { key: 'today', label: t('Today'), icon: Sun },

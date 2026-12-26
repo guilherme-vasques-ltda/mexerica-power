@@ -111,6 +111,7 @@ export async function reportPdf(event: IpcMainInvokeEvent, html: unknown): Promi
     active--
     clearTimeout(timer)
     documents.delete(url)
-    if (!page.isDestroyed()) page.close()
+    // Read the view here: once nothing points to it, garbage collection destroys its page mid-print.
+    if (!page.isDestroyed()) view.webContents.close()
   }
 }

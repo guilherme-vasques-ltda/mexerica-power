@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import clsx from 'clsx'
 
 import { ExternalBotAvatar } from '../../mexerica/bot-bridge/ExternalBotAvatar'
@@ -14,6 +15,7 @@ export type Pickable = Pick<TeamMember, 'id' | 'name' | 'email' | 'avatarURL'> &
   externalLinkId?: string
   /** A teammate's public Bot, whose owner can read the chat it is added to (MEP-207). */
   guest?: true
+  reserved?: true
   removed?: true
 }
 

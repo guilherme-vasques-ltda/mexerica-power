@@ -76,12 +76,17 @@ export function catalogFeed<S extends Filed>({
   const inViewCount = (list: readonly S[], view: CardView) =>
     list.filter(({ slug }) => inView(flags(slug), view)).length
   const countIn = (id: CategoryPick, view: CardView): number => {
-    if (!source.paging) return inViewCount(id === 'more' ? allRest : allIn(id), view)
+    const loaded = inViewCount(id === 'more' ? allRest : allIn(id), view)
+
+    if (!source.paging) return loaded
     const own = services.filter(
-      ({ slug, category }) => isQueryCatalogCard(slug) && placeOf(category) === id,
+      ({ slug, category }) =>
+        (isQueryCatalogCard(slug) || source.local.some((service) => service.slug === slug)) &&
+        placeOf(category) === id,
     )
 
-    return (source.serverCount(view, id) ?? 0) + inViewCount(own, view)
+    // Partial counts can omit a category. Every loaded service still counts once.
+    return Math.max(loaded, (source.serverCount(view, id) ?? 0) + inViewCount(own, view))
   }
   const last = source.all.at(-1)
   const frontier = last ? ids.indexOf(placeOf(last.category)) : -1

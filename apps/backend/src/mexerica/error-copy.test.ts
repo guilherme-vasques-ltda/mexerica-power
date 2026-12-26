@@ -168,6 +168,19 @@ describe('localizedErrorMessage', () => {
     }
     expect(SUPPORTED_LANGUAGES).toHaveLength(21)
   })
+
+  test('distinguishes a GitHub outage and a team Google client that needs attention', () => {
+    for (const language of SUPPORTED_LANGUAGES) {
+      expect(localizedErrorMessage('github_unavailable', '503', language)).toContain('GitHub')
+      for (const code of ['credential_key_mismatch', 'credential_envelope_unsupported']) {
+        const message = localizedErrorMessage(code, 'Google OAuth client secret', language)
+
+        expect(message).toContain('Google')
+        expect(message).not.toContain('secret')
+        expect(localizedErrorMessage(code, 'other credentials', language)).toBe('other credentials')
+      }
+    }
+  })
 })
 
 describe('server settings never reach the screen', () => {

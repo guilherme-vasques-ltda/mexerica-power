@@ -173,7 +173,7 @@ export type AgentRun = {
   /** The runtime parked this turn on a blocking decision of this kind. */
   awaitingDecision?: string
   approvalPushed?: boolean
-  activityRecorded?: Promise<void>
+  activityRecorded?: Promise<void | import('@/mexerica/push-read/signals').Reply>
   abortController: AbortController
   subscribers: Set<AgentRunSubscriber>
   createdAt: number

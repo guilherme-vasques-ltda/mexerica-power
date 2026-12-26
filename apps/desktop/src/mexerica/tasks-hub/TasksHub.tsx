@@ -1,3 +1,6 @@
+import { useRef } from 'react'
+
+import { useStableCallback } from '../../hooks/useStableCallback'
 import { t } from '../../i18n'
 import { taskScope, usePersonalTasksEnabled } from '../personal-tasks/client'
 import { PERSONAL_TASKS_PAGE } from '../personal-tasks/contract'
@@ -26,6 +29,26 @@ export function TasksHub({
 }) {
   const personal = usePersonalTasksEnabled(teamId, userId)
   const shared = useSharedTaskCapability(useSharedTaskScope(teamId))
+  const beforeLeave = useRef<((proceed: () => void) => void) | null>(null)
+  const mineTab = useRef<HTMLButtonElement>(null)
+  const sharedTab = useRef<HTMLButtonElement>(null)
+  const openShared = useStableCallback(() => {
+    // Team access may have changed while the discard question was open.
+    if (!shared.data) return
+    sharedTab.current?.focus()
+    onSelect(SHARED_TASKS_PAGE)
+  })
+  const select = (key: string) => {
+    if (key === active) return
+    if (key === SHARED_TASKS_PAGE) {
+      if (beforeLeave.current) beforeLeave.current(openShared)
+      else openShared()
+
+      return
+    }
+    mineTab.current?.focus()
+    onSelect(key)
+  }
   const tabs = [
     personal || active === PERSONAL_TASKS_PAGE
       ? { key: PERSONAL_TASKS_PAGE, label: t('My tasks') }
@@ -42,18 +65,20 @@ export function TasksHub({
           {tabs.map((tab) => (
             <button
               key={tab.key}
+              ref={tab.key === PERSONAL_TASKS_PAGE ? mineTab : sharedTab}
               type="button"
               role="tab"
               aria-selected={active === tab.key}
               tabIndex={active === tab.key ? 0 : -1}
-              onClick={() => onSelect(tab.key)}
+              onClick={() => select(tab.key)}
               onKeyDown={(event) => {
                 if (event.key !== 'ArrowRight' && event.key !== 'ArrowLeft') return
                 const at = tabs.findIndex(({ key }) => key === active)
                 const next =
                   tabs[(at + (event.key === 'ArrowRight' ? 1 : -1) + tabs.length) % tabs.length]
 
-                if (next) onSelect(next.key)
+                event.preventDefault()
+                if (next) select(next.key)
               }}
             >
               {tab.label}
@@ -63,7 +88,7 @@ export function TasksHub({
       )}
       <div className="tasks-hub-page" role={tabs.length > 1 ? 'tabpanel' : undefined}>
         {active === PERSONAL_TASKS_PAGE ? (
-          <PersonalTasksPage scope={taskScope(teamId, userId)} />
+          <PersonalTasksPage beforeLeave={beforeLeave} scope={taskScope(teamId, userId)} />
         ) : (
           <SharedTasksPage teamId={teamId} />
         )}

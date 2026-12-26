@@ -1,9 +1,21 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { Blocks, CalendarDays, HardDrive, ListChecks, Mail, NotebookPen, Users } from 'lucide-react'
+import {
+  Blocks,
+  Bot,
+  CalendarDays,
+  Inbox,
+  Search,
+  HardDrive,
+  ListChecks,
+  Mail,
+  NotebookPen,
+  Users,
+} from 'lucide-react'
 
 import { SidebarUserEntry } from '../../components/sidebar/header'
 import { SidebarInvitations } from '../../components/sidebar/parts'
 import { SidebarPageTabs } from '../../components/sidebar/SidebarPageTabs'
+import { CountBadge } from '../../components/ui/count-badge'
 import { t } from '../../i18n'
 import { BERGA_TOWER_PAGE } from '../berga/page'
 import { MailFailedMark } from '../mail/MailFailedMark'
@@ -36,6 +48,8 @@ export type AppRailProps = Pick<
   | 'onRejectInvitation'
 > & {
   /** The Bots, Tasks and Inbox tabs; left out with no team. */
+  teamNavigation?: 'footer' | 'apps' | 'rail'
+  onSearch?: () => void
   tabs?: {
     page: SidebarPage
     onPage: (page: SidebarPage) => void
@@ -71,6 +85,8 @@ export function AppRail({
   berga,
   skybergaTeam,
   tabs,
+  teamNavigation = 'rail',
+  onSearch,
   stats,
   calendar,
   sharedTasks,
@@ -106,9 +122,44 @@ export function AppRail({
       className="sidebar-surface relative z-50 flex shrink-0 flex-col items-center gap-1 py-2"
     >
       {berga}
-      {tabs && (
+      {!berga && tabs && teamNavigation === 'apps' && (
+        <RailButton
+          icon={<Bot strokeWidth={1.8} aria-hidden />}
+          label={t('Bots')}
+          onClick={() => tabs.onPage(0)}
+        />
+      )}
+      {onSearch && (
+        <RailButton
+          icon={<Search strokeWidth={1.8} aria-hidden />}
+          label={t('Search')}
+          shortcut="mod+k"
+          onClick={onSearch}
+        />
+      )}
+      {tabs && teamNavigation !== 'rail' && (
+        <RailButton
+          data-tour-target="inbox"
+          icon={<Inbox strokeWidth={1.8} aria-hidden />}
+          label={t('Inbox')}
+          aria-pressed={stats?.active === 'team.inbox'}
+          badge={
+            tabs.counts[2] > 0 && (
+              <CountBadge
+                size="sm"
+                tone="attention"
+                count={tabs.counts[2]}
+                className="absolute -end-0.5 -top-0.5"
+              />
+            )
+          }
+          onClick={() => tabs.onPage(2)}
+        />
+      )}
+      {tabs && teamNavigation !== 'footer' && (
         <SidebarPageTabs
           orientation="vertical"
+          shortcutsOnly={teamNavigation === 'apps'}
           {...tabs}
           panels={
             stats?.active === 'team.home' ||

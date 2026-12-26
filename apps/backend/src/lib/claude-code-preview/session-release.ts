@@ -1,5 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { archivedConversations } from '@/lib/agent/db'
+import { config } from '@/config'
+import { releasableConversations } from '@/lib/agent/db'
 import { logEvent } from '@/lib/observability'
 import { fileTouchIndex } from '@/mexerica/file-touch'
 
@@ -8,25 +9,13 @@ import { sessionWorking } from './team-openab-runtime'
 
 import type { TeamSession } from './team-openab-runtime'
 
-/**
- * Lets go of a session nothing will prompt again: this replica forgets it, and
- * `session/close` has the runtime forget it too, so the gateway's per-connection
- * entry and the pool's session maps — the system prompt among them — go with it
- * instead of being kept for a resume that cannot come (#5002).
- *
- * An archived conversation is where that is safe to say: archiving reclaims the
- * session home, so the agent's own session is gone either way, and an unarchived
- * conversation's next prompt opens a session from the store.
- *
- * `holdsSession` is the same question across replicas: a turn that unarchived the
- * conversation may have resumed this very session elsewhere while the read ran,
- * and the holder claim is where that shows. Passed in because the claim's own
- * sweep is what calls this.
- */
-export async function releaseArchivedSessions(
+export async function releaseIdleSessions(
   holdsSession: (session: TeamSession) => Promise<boolean>,
+  now = Date.now(),
+  hours = config.mexericaIdleSessionHours,
 ): Promise<void> {
   const byTeam = new Map<string, TeamSession[]>()
+  const idleBefore = hours ? new Date(now - Math.max(4, hours) * 3_600_000) : undefined
 
   for (const session of sessionsByConversation.values()) {
     if (sessionWorking(session)) continue
@@ -34,15 +23,18 @@ export async function releaseArchivedSessions(
   }
 
   for (const [teamId, sessions] of byTeam) {
-    const archived = await archivedConversations(
+    const releasable = await releasableConversations(
       sessions.map((session) => session.conversationId),
       teamId,
+      idleBefore,
     )
 
     for (const session of sessions) {
-      if (!archived.has(session.conversationId)) continue
+      const reason = releasable.get(session.conversationId)
+
+      if (!reason) continue
       if (!(await holdsSession(session))) continue
-      releaseSession(session)
+      releaseSession(session, reason)
     }
   }
 }
@@ -51,18 +43,18 @@ export async function releaseArchivedSessions(
  * Lets go of one session, unless it was taken over or started working while
  * the caller’s read of the conversation ran.
  */
-export function releaseSession(session: TeamSession): void {
+export function releaseSession(session: TeamSession, reason: 'archived' | 'idle'): void {
   const key = `${session.teamId}:${session.conversationId}`
 
   if (sessionsByConversation.get(key) !== session || sessionWorking(session)) return
   session.stopObserving?.()
   sessionsByConversation.delete(key)
   fileTouchIndex.release(session.teamId, session.conversationId, session.openabSessionId)
-  // The runtime frees its own state; a failure leaves nothing behind here to retry.
-  void session.client.closeSession(session.openabSessionId).catch(() => {})
+  if (reason === 'archived')
+    void session.client.closeSession(session.openabSessionId).catch(() => {})
   logEvent('info', 'agent.openab_session.released', {
     team_id: session.teamId,
     session_id: session.conversationId,
-    reason: 'archived',
+    reason,
   })
 }

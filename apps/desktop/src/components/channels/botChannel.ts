@@ -78,17 +78,13 @@ function listBotChats(teamId: string, botId: string) {
 }
 
 /**
- * A 1:1 chat with a Bot, own or a teammate's public one: the open one the viewer already
- * has, else a new one, so asking twice never piles up empty chats.
+ * A 1:1 chat with a Bot: the open one the viewer already has, else a new one, so asking
+ * twice never piles up empty chats.
  */
-export async function openChatWithBot(
-  teamId: string,
-  botId: string,
-  noticed?: boolean,
-): Promise<string> {
+export async function openChatWithBot(teamId: string, botId: string): Promise<string> {
   const open = (await listBotChats(teamId, botId)).find((chat) => !chat.archivedAt)
 
-  return open?.sessionId ?? createBotChannel(teamId, botId, noticed)
+  return open?.sessionId ?? createBotChannel(teamId, botId)
 }
 
 type BotChat = { chatId: string; archived: boolean }
@@ -122,19 +118,28 @@ function findBotChannel(teamId: string, botId: string): Promise<BotChat> {
  * is not listed comes here, listed by its own session, so opening it reads that
  * (#5730). A Bot archived since the list was read leaves it, rather than coming back.
  */
-export function openBotChannel(teamId: string, botId: string, open: (key: string) => void) {
+export function openBotChannel(
+  teamId: string,
+  botId: string,
+  open: (key: string) => void,
+  unavailable?: () => void,
+) {
   const read = botReader(botId)
 
   findBotChannel(teamId, botId).then(
     ({ chatId, archived }) => {
       if (archived) {
         announceChatArchived({ sessionId: botId, teamId })
+        unavailable?.()
       } else {
         open(`agent-session:${chatId}`)
         read()
       }
     },
-    (error: unknown) => toast.apiError(t('Failed to open task'), error),
+    (error: unknown) => {
+      toast.apiError(t('Failed to open task'), error)
+      unavailable?.()
+    },
   )
 }
 

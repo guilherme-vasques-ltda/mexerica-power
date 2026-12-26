@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import assert from 'node:assert/strict'
 
 import { mock, test } from 'bun:test'
@@ -58,21 +59,24 @@ async function render(props: Partial<Props> = {}) {
   dom.document.body.append(container)
   const root = createRoot(container as unknown as HTMLElement)
 
-  await act(async () =>
-    root.render(
-      createElement(OnboardingFlow, {
-        user: { id: 'user-1', name: 'Richard' } as never,
-        dismissable: false,
-        onClose: () => {},
-        onCreateWorkspace: async () => ({ id: 'team-pied-piper' }) as never,
-        pendingInvitations: [],
-        onAcceptInvitation: async () => '',
-        onJoinDiscoverableTeam: async () => {},
-        onFinish: () => {},
-        ...props,
-      }),
-    ),
-  )
+  const display = (props: Partial<Props>) =>
+    act(async () =>
+      root.render(
+        createElement(OnboardingFlow, {
+          user: { id: 'user-1', name: 'Richard' } as never,
+          dismissable: false,
+          onClose: () => {},
+          onCreateWorkspace: async () => ({ id: 'team-pied-piper' }) as never,
+          pendingInvitations: [],
+          onAcceptInvitation: async () => '',
+          onJoinDiscoverableTeam: async () => {},
+          onFinish: () => {},
+          ...props,
+        }),
+      ),
+    )
+
+  await display(props)
   const button = (label: string) =>
     [...container.querySelectorAll('button')].find(
       (each) => (each as unknown as HTMLElement).textContent === label,
@@ -80,6 +84,7 @@ async function render(props: Partial<Props> = {}) {
 
   return {
     text: () => container.textContent ?? '',
+    update: (next: Partial<Props>) => display({ ...props, ...next }),
     click: (label: string) =>
       act(async () => {
         const target = button(label)
@@ -249,5 +254,84 @@ test('an invited account can still take a team of its own', async () => {
     assert.match(flow.text(), TOUR)
   } finally {
     await flow.unmount()
+  }
+})
+
+test('an invitation takes precedence over discovery for the same team', async () => {
+  read = accepted
+  domainTeams = async () => [{ id: 't1', name: 'Pomar', memberCount: 3 }]
+  const calls: string[] = []
+  const flow = await render({
+    pendingInvitations: [
+      {
+        id: 'i1',
+        teamId: 't1',
+        role: 'VIEWER',
+        inviteeEmail: 'ana@pomar.example',
+        team: { id: 't1', name: 'Pomar' },
+      } as never,
+    ],
+    onAcceptInvitation: async (id) => {
+      calls.push(id)
+
+      return 't1'
+    },
+    onJoinDiscoverableTeam: async () => {
+      calls.push('domain')
+    },
+  })
+
+  try {
+    assert.equal(flow.text().split('Pomar').length - 1, 1)
+    assert.match(flow.text(), /Role: Viewer/)
+    await flow.click('Join')
+    await flow.click('Continue')
+    assert.deepEqual(calls, ['i1'])
+  } finally {
+    await flow.unmount()
+  }
+})
+
+test('only the invitations displayed before Berga count as seen', async () => {
+  read = accepted
+  domainTeams = async () => []
+  const shown = new Set<string>()
+  const first = invitation('i1', 't1', 'Pomar')
+  const later = invitation('i2', 't2', 'Horta')
+  const ui = await render({
+    pendingInvitations: [first],
+    onInvitationsShown: (items) => {
+      for (const item of items) shown.add(item.id)
+    },
+  })
+
+  try {
+    assert.deepEqual([...shown], ['i1'])
+    await ui.click('Create a new team instead')
+    await ui.update({ pendingInvitations: [first, later] })
+    assert.match(ui.text(), TOUR)
+    assert.deepEqual([...shown], ['i1'])
+  } finally {
+    await ui.unmount()
+  }
+})
+
+test('a changed path requires an explicit choice, even if the same team is still offered', async () => {
+  read = accepted
+  domainTeams = async () => [{ id: 't1', name: 'Pomar', memberCount: 3 }]
+  const ui = await render()
+  const invite = invitation('i1', 't1', 'Pomar')
+
+  try {
+    await ui.click('Join')
+    await ui.update({ pendingInvitations: [invite] })
+    assert.doesNotMatch(ui.text(), /Selected/)
+    assert.match(ui.text(), /Invitation for/)
+    await ui.click('Join')
+    await ui.update({ pendingInvitations: [] })
+    assert.doesNotMatch(ui.text(), /Selected|Invitation for/)
+    assert.match(ui.text(), /your email domain/)
+  } finally {
+    await ui.unmount()
   }
 })

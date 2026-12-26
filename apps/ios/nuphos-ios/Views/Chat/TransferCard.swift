@@ -19,16 +19,16 @@ struct TransferCard: View {
     let resolve: (String) async throws -> TransferDownloadGroup
     /// Shown as plain chips once the files can no longer be fetched (the
     /// transfer expired, or it belongs to someone else).
-    var names: [String] = []
+    private let names: [String: [String]]
 
     init(groupId: String, fromUser: Bool, session: ChatSession, names: [String] = []) {
-        self.init(groupIds: [groupId], fromUser: fromUser, names: names) { try await session.transferGroup($0) }
+        self.init(groupIds: [groupId], fromUser: fromUser, names: [groupId: names]) { try await session.transferGroup($0) }
     }
 
     /// `files`, when already read, are drawn from the first frame, so the card
-    /// never grows under the reader; nil reads them when it appears. Files
+    /// never grows under the reader; missing groups are read when it appears. Files
     /// the caller reads later, after a failed first read, still show.
-    init(groupIds: [String], fromUser: Bool, names: [String] = [], files: [TransferDownloadGroup.File]? = nil,
+    init(groupIds: [String], fromUser: Bool, names: [String: [String]] = [:], files: [String: [TransferDownloadGroup.File]] = [:],
          resolve: @escaping (String) async throws -> TransferDownloadGroup) {
         self.groupIds = groupIds
         self.fromUser = fromUser
@@ -37,18 +37,23 @@ struct TransferCard: View {
         given = files
     }
 
-    private let given: [TransferDownloadGroup.File]?
-    @State private var fetched: [TransferDownloadGroup.File] = []
-    /// Why this card's own read has no files: the server said they are gone, or it could not be read.
-    @State private var failure: Failure?
+    private let given: [String: [TransferDownloadGroup.File]]
     private enum Failure { case gone, unread }
-    /// Retry reads the files again.
-    @State private var tries = 0
-    private var files: [TransferDownloadGroup.File] { given ?? fetched }
-    /// A read that fails after an earlier one worked keeps the files that one showed.
-    private var shownFailure: Failure? {
-        if let given { return given.isEmpty ? .gone : nil }
-        return fetched.isEmpty ? failure : nil
+    private struct Read {
+        var files: [TransferDownloadGroup.File]?
+        var failure: Failure?
+        var attempt = 0
+        var retrying = false
+    }
+    @State private var reads: [String: Read] = [:]
+
+    private var files: [TransferDownloadGroup.File] {
+        groupIds.flatMap { given[$0] ?? reads[$0]?.files ?? [] }
+    }
+
+    private func failure(for id: String) -> Failure? {
+        if let files = given[id] { return files.isEmpty ? .gone : nil }
+        return reads[id]?.failure
     }
 
     @State private var opening: String?
@@ -71,26 +76,21 @@ struct TransferCard: View {
                 .fixedSize()
             }
             ForEach(others) { file in openButton(file) }
-            if let shownFailure {
-                ForEach(names, id: \.self) { name in chip(name, icon: "doc") }
-                if shownFailure == .unread {
-                    HintRow(text: String(localized: "Could not load the files"), isError: true, onRetry: {
-                        failure = nil
-                        tries += 1
-                    })
-                } else if names.isEmpty {
-                    HintRow(text: String(localized: "File expired — no longer available."), isError: false)
-                }
+            ForEach(groupIds, id: \.self) { id in
+                groupNotice(id)
             }
             if failed {
                 HintRow(text: String(localized: "Couldn't open the file. Try again."), isError: true)
             }
         }
-        .task(id: tries) {
-            guard given == nil else { return }
-            guard let groups = await TransferFiles.retrying(failed: { failure = TransferFiles.isGone($0) ? .gone : .unread }, fetch) else { return }
-            fetched = groups.flatMap(\.readyFiles)
-            failure = nil
+        .background {
+            ZStack {
+                ForEach(groupIds, id: \.self) { id in
+                    let attempt = reads[id]?.attempt ?? 0
+                    Color.clear.task(id: attempt) { await read(id, attempt: attempt) }
+                }
+            }
+            .accessibilityHidden(true)
         }
         .quickLookPreview($preview, in: previewItems)
         #if os(iOS)
@@ -109,6 +109,40 @@ struct TransferCard: View {
             }
         }
         #endif
+    }
+
+    @ViewBuilder private func groupNotice(_ id: String) -> some View {
+        if let failure = failure(for: id) {
+            let names = names[id, default: []]
+            if reads[id]?.files?.isEmpty != false {
+                ForEach(names, id: \.self) { name in chip(name, icon: "doc") }
+            }
+            if failure == .unread {
+                HintRow(text: String(localized: "Could not load the files"), isError: true, onRetry: {
+                    reads[id, default: Read()].retrying = true
+                    reads[id, default: Read()].attempt += 1
+                })
+                .disabled(reads[id]?.retrying == true)
+            } else if names.isEmpty {
+                HintRow(text: String(localized: "File expired — no longer available."), isError: false)
+            }
+        }
+    }
+
+    private func read(_ id: String, attempt: Int) async {
+        guard !Task.isCancelled, (reads[id]?.attempt ?? 0) == attempt,
+              given[id] == nil, reads[id]?.files == nil, reads[id]?.failure != .gone else { return }
+        defer {
+            if reads[id]?.attempt == attempt { reads[id]?.retrying = false }
+        }
+        let group = await TransferFiles.retrying(failed: { error in
+            guard (reads[id]?.attempt ?? 0) == attempt else { return }
+            let gone = TransferFiles.isGone(error)
+            reads[id, default: Read()].failure = gone ? .gone : .unread
+        }) { try await resolve(id) }
+        guard !Task.isCancelled, (reads[id]?.attempt ?? 0) == attempt, let group else { return }
+        reads[id, default: Read()].files = group.readyFiles
+        reads[id]?.failure = nil
     }
 
     private var media: [TransferDownloadGroup.File] { files.filter { $0.isImage || $0.isVideo } }

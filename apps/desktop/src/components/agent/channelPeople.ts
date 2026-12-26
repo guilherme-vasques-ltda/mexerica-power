@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { api } from '../../api'
 import { t } from '../../i18n'
 import { announceChatArchived } from '../../lib/chatArchiveEvents'
@@ -28,7 +29,8 @@ export function agentPeople(
       avatar: agent.avatar,
       avatarBackground: agent.avatarBackground,
       removable: agent.ownerId === viewerId || channelOwnerId === viewerId,
-      ...(agent.presence ? { presence: agent.presence } : {}),
+      ...(agent.inactiveGuest ? { inactiveGuest: true } : {}),
+      ...(!agent.inactiveGuest && agent.presence ? { presence: agent.presence } : {}),
     },
   }))
 }
@@ -46,6 +48,7 @@ export function addableAgents(
     .filter((agent) => agent.avatar && !inChannel.has(agent.sessionId))
     .map((agent) => ({
       id: agent.sessionId,
+      reserved: agent.reservedFromBots,
       name: agent.title || t('Untitled task'),
       email: '',
       agent: {
@@ -78,6 +81,7 @@ export function teammateBots(
           email: member.email,
           agent: { avatar: bot.avatar },
           guest: true as const,
+          reserved: bot.reserved,
         })),
     )
 }

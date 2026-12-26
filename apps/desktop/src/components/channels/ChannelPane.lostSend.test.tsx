@@ -19,6 +19,8 @@ type Request = {
 const dom = new Window({ url: 'https://chat.test/' })
 const posts: Request[] = []
 const uploads: Request[] = []
+const bot = { id: 'bot', name: 'Test Bot' }
+const botChat = { sessionId: 'bot-chat', faces: [{ ...bot, agent: true }] }
 /** A request the test answers when it wants to. */
 const played =
   (requests: Request[]) =>
@@ -28,6 +30,11 @@ const calls: Record<string, unknown> = {
   agentPostChannelMessage: played(posts),
   fileTransferUpload: played(uploads),
   attachmentDirectoryPaths: () => Promise.resolve([]),
+  agentListConversations: (_team: string, options?: { kind?: string }) =>
+    Promise.resolve({
+      conversations: options?.kind === 'channel' ? [botChat] : [],
+      nextCursor: null,
+    }),
 }
 const pending = () =>
   new Promise<never>(() => {
@@ -57,6 +64,7 @@ mock.module('../agent/panel/useVoiceDictation', () => ({
 
 const { queryClient } = await import('../../lib/query/client')
 const { queryKeys } = await import('../../lib/query/keys')
+const { useAskBot } = await import('../../dashboards/useAskBot')
 const { ChannelPane } = await import('./ChannelPane')
 const { nameChip } = await import('../agent/panel/composerMentionChips')
 const { claimComposerDrafts, composerDraftKey, saveComposerDraft } =
@@ -89,15 +97,15 @@ async function workspace(...open: string[]) {
   person = 'me'
   localStorage.clear()
   claimComposerDrafts('me')
-  for (const chat of ['a', 'b'])
+  for (const chat of ['a', 'b', botChat.sessionId])
     queryClient.setQueryData(queryKeys.channel('team', chat), {
       detail: {
         sessionId: chat,
         kind: 'channel',
-        group: true,
+        group: chat === botChat.sessionId ? undefined : true,
         title: chat,
         isOwner: true,
-        faces: [],
+        faces: chat === botChat.sessionId ? botChat.faces : [],
         messages: [question],
       },
       agents: [],
@@ -108,6 +116,14 @@ async function workspace(...open: string[]) {
 
   document.body.append(host)
   const root = createRoot(host)
+  const opened: string[] = []
+  let ask: ReturnType<typeof useAskBot>['ask'] | undefined
+
+  function DashboardAction() {
+    ask = useAskBot('team', 'dashboard', (id) => opened.push(id)).ask
+
+    return null
+  }
   // The composer takes what waits for it one frame at a time.
   const settle = async () => {
     for (let frame = 0; frame < 6; frame += 1)
@@ -118,6 +134,7 @@ async function workspace(...open: string[]) {
       root.render(
         <StrictMode>
           <QueryClientProvider client={queryClient}>
+            {open.includes(botChat.sessionId) && <DashboardAction />}
             {chats.map((chat, pane) => (
               <section key={String(pane)}>
                 <ChannelPane
@@ -166,6 +183,19 @@ async function workspace(...open: string[]) {
 
   return {
     show,
+    askAboutPanels: async (...prompts: string[]) => {
+      const askBot = ask
+
+      assert.ok(askBot)
+      await act(async () => {
+        for (const prompt of prompts) askBot(bot, prompt)
+      })
+      assert.deepEqual(
+        opened,
+        prompts.map(() => botChat.sessionId),
+      )
+      await show(botChat.sessionId)
+    },
     /** How many times the chats on screen show it. */
     shown: (text: string) => host.textContent.split(text).length - 1,
     has: (label: string) => find(label) !== null,
@@ -270,6 +300,29 @@ test('what was typed since stays, and what failed follows it', async () => {
   await app.fail(posts[0])
   await app.show('a')
   assert.equal(app.text(), 'A new thought First')
+})
+
+test('asking a Bot about panels keeps failed sends and questions in order without posting again', async () => {
+  const app = await workspace(botChat.sessionId)
+  const messages = ['First message', 'Second message']
+  const prompts = ['About the errors panel:', 'About the traffic panel:']
+
+  for (const text of messages) {
+    await app.type(text)
+    await app.send()
+  }
+  assert.equal(posts.length, 2)
+  await app.show('b')
+  await app.fail(...posts)
+  assert.equal(app.text(), '')
+  await app.askAboutPanels(...prompts)
+  const expected = [...messages, ...prompts].join(' ')
+
+  assert.equal(app.text(), expected)
+  await app.show('b')
+  await app.show(botChat.sessionId)
+  assert.equal(app.text(), expected)
+  assert.equal(posts.length, 2)
 })
 
 test('it comes back to a chat opened again before it failed', async () => {

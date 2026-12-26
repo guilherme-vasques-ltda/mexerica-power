@@ -43,6 +43,7 @@
     <string name="mexerica_tool_todoist_move_task">Перемістити завдання Todoist</string>
     <string name="mexerica_tool_todoist_delete_task">Видалити завдання Todoist</string>
     <string name="mexerica_tool_confluence_confirm">Підтвердити дію в Confluence</string>
+    <string name="mexerica_tool_googlesheets_confirm">Підтвердити дію в Google Sheets</string>
     <string name="mexerica_tool_treg_call">Використати платний інструмент Treg</string>
     <string name="mexerica_tool_treg_answer">Отримати результат Treg</string>
 </resources>

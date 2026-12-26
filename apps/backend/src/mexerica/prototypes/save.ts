@@ -149,9 +149,9 @@ export async function keepPrototype(
   const botId = bot.sessionId
 
   try {
-    const { version } = await savePrototype((deps.context ?? storageContext)(), bot, input)
+    const { version, fileId } = await savePrototype((deps.context ?? storageContext)(), bot, input)
 
-    return { botId, result: `Saved in your Drive as version ${String(version)}.` }
+    return { botId, version, fileId, result: `Saved in your Drive as version ${String(version)}.` }
   } catch (error) {
     logEvent('warn', 'prototypes.save_failed', {
       message: error instanceof Error ? error.message : String(error),

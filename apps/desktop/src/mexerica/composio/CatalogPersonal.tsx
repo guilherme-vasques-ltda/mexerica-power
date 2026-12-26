@@ -5,7 +5,7 @@ import { usePersonalCredentials } from '../../views/cloud/use-personal-credentia
 import { nameOf } from '../../views/settings/personalCredentials'
 
 import { googleSource } from './card-source'
-import { CATALOG_GRID, accountsLines } from './catalog-card'
+import { CATALOG_GRID } from './catalog-card'
 import { googleSlugOf } from './catalog-dedupe'
 import { CatalogReturn } from './CatalogConnections'
 import { CatalogServiceAccounts, ServiceRow } from './CatalogServiceRow'
@@ -73,14 +73,14 @@ function GoogleRow({
       slug={route.slug}
       name={name}
       text={item.summary}
-      logo={<CloudLogo provider={item.provider} size={20} />}
+      logo={<CloudLogo provider={item.provider} size={30} />}
       source={route.direct.length > 0 ? googleSource(googleClient) : 'plugins'}
       accounts={[
         ...route.direct.map(({ login, available }) => ({
           label: login,
           attention: available === false,
         })),
-        ...accountsLines(route.plugin),
+        ...grid.linesOf(route.slug),
       ]}
       onActivate={() => {
         if (route.direct.length > 0) onOpenAccount(item.provider)
@@ -99,12 +99,13 @@ export function GoogleCatalogAccounts({
   provider,
 }: {
   teamId: string
-  provider: PersonalCredentialProvider
+  provider: PersonalCredentialProvider | 'googlesheets'
 }) {
   const caps = useCatalogCapabilities(teamId)
   const enabled = caps?.connections === true
-  const slug = googleSlugOf(provider) ?? ''
+  const slug = provider === 'googlesheets' ? provider : (googleSlugOf(provider) ?? '')
   const service = useGoogleService(teamId, slug, enabled && slug !== '', caps)
+  const keyed = provider === 'googlesheets' && service?.authState === 'personal_key'
   const start = useStartCatalogConnection(teamId)
 
   if (!caps || !enabled || !service) return null
@@ -116,14 +117,17 @@ export function GoogleCatalogAccounts({
         teamId={teamId}
         caps={caps}
         slug={slug}
-        name={nameOf(provider)}
-        keyed={false}
+        name={provider === 'googlesheets' ? 'Google Sheets' : nameOf(provider)}
+        keyed={keyed}
         busy={start.isPending}
         onAdd={(bots, onStarted) =>
-          start.mutate({ toolkit: slug, ...(bots ? { bots } : {}) }, { onSuccess: onStarted })
+          start.mutate(
+            { toolkit: slug, ...(keyed ? { key: true } : {}), ...(bots ? { bots } : {}) },
+            { onSuccess: onStarted },
+          )
         }
       />
-      <CatalogReturn teamId={teamId} />
+      {provider !== 'googlesheets' && <CatalogReturn teamId={teamId} />}
     </div>
   )
 }

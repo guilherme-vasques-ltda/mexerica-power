@@ -235,6 +235,9 @@ class HudPanelFixture extends EventEmitter {
   setFocusable(value: boolean) {
     this.focusable = value
   }
+  isFocusable() {
+    return this.focusable
+  }
   setIgnoreMouseEvents(ignore: boolean, options: { forward: boolean }) {
     this.forwarding.push([ignore, options.forward])
   }
@@ -263,6 +266,7 @@ class HudPanelFixture extends EventEmitter {
     this.emit('closed')
   }
   setAlwaysOnTop() {}
+  setSkipTaskbar() {}
   isVisible() {
     return this.visible
   }
@@ -295,6 +299,45 @@ test('HUD opens in the language picked in the app', () => {
 
   assert.ok(config.webPreferences?.additionalArguments?.includes('--mexerica-locale=pt-BR'))
   hud.win.destroy()
+})
+
+test('on Windows the bar gives the keyboard back to the app under it, once each time it had it', () => {
+  const platform = Object.getOwnPropertyDescriptor(process, 'platform')!
+  let given = 0
+
+  try {
+    Object.defineProperty(process, 'platform', { ...platform, value: 'win32' })
+    const hud = createSkybergaHudWindow(HudPanelFixture as unknown as typeof BrowserWindow, {
+      document: '/app/hud.html',
+      preload: '/app/preload.js',
+      onInputScope() {},
+      cursor: () => ({ x: 2, y: 3 }),
+      bar: {
+        screens: () => assert.fail('no size came from the page yet'),
+        cursor: () => ({ x: 0, y: 0 }),
+        spots: {} as never,
+        platform: 'win32',
+        moved: () => {},
+        giveKeyboardBack: () => given++,
+      },
+    })
+    const panel = hud.win as unknown as HudPanelFixture
+
+    panel.focusable = false
+    hud.show()
+    assert.equal(given, 0, 'a bar that never had it takes it from nobody')
+    hud.setFocus('composer')
+    hud.setFocus('passive')
+    panel.emit('blur')
+    assert.equal(given, 1)
+    hud.setFocus('composer')
+    panel.emit('blur')
+    assert.equal(given, 2)
+    assert.equal(panel.focusable, false)
+    hud.win.destroy()
+  } finally {
+    Object.defineProperty(process, 'platform', platform)
+  }
 })
 
 test('HUD stays passive until explicit focus, protects capture, and binds approval to a ticket', async () => {
@@ -350,6 +393,7 @@ test('a bar that broke or stopped answering no longer counts as seen, and a brok
       spots: { get: () => null, set: () => {} } as never,
       platform: 'darwin',
       moved: () => {},
+      giveKeyboardBack: () => {},
     },
   })
 

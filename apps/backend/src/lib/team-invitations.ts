@@ -69,6 +69,7 @@ export function inviteLandingUrl(teamName: string): string {
 }
 
 export type TeamInvitationEmailInput = {
+  role?: NuphosTeamRole
   to: string
   teamName: string
   // Display name of the inviting admin. May be empty; the copy adapts.
@@ -89,6 +90,9 @@ export function buildInvitationEmail(input: TeamInvitationEmailInput): {
   const inviter = input.inviterName.trim()
   const lead = inviter ? `${inviter} has invited you to join` : `You've been invited to join`
 
+  const proposed = { VIEWER: 'Viewer', EDITOR: 'Editor', ADMINISTRATOR: 'Administrator' }[
+    input.role ?? 'EDITOR'
+  ]
   const subject = `You're invited to ${teamName} on ${BRAND_NAME}`
   const button = `<a href="${escapeHtml(input.appUrl)}" style="display:inline-block;margin-top:8px;padding:11px 20px;background:#1a1a1e;color:#ffffff;text-decoration:none;border-radius:8px;font-size:14px;font-weight:600">Accept invitation</a>`
   const html = `<!DOCTYPE html>
@@ -98,6 +102,7 @@ export function buildInvitationEmail(input: TeamInvitationEmailInput): {
     <div style="font-size:16px;font-weight:600;margin-bottom:16px">You're invited to ${BRAND_NAME}</div>
     <div style="font-size:14px;color:#55555e;line-height:1.6;margin-bottom:24px">
       ${escapeHtml(lead)} <strong>${escapeHtml(teamName)}</strong> on ${BRAND_NAME}.
+      Proposed role: <strong>${proposed}</strong>.<br>
       Open ${BRAND_NAME} and sign in with <strong>${escapeHtml(input.to)}</strong> to accept the invitation.
     </div>
     ${button}
@@ -108,7 +113,7 @@ export function buildInvitationEmail(input: TeamInvitationEmailInput): {
 </body>
 </html>`
   const text =
-    `${lead} ${teamName} on ${BRAND_NAME}.\n\n` +
+    `${lead} ${teamName} on ${BRAND_NAME}.\nProposed role: ${proposed}.\n\n` +
     `Open ${BRAND_NAME} and sign in with ${input.to} to accept the invitation.\n\n${input.appUrl}\n\n` +
     `If you weren't expecting this invitation, you can safely ignore this email.`
 

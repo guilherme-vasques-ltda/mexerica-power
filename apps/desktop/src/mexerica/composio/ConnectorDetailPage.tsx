@@ -10,6 +10,7 @@ import { TodoistScreen } from '../todoist/TodoistPage'
 
 import { CatalogConnectionList, CatalogReturn } from './CatalogConnections'
 import { CatalogServiceDetail } from './CatalogGrid'
+import { GoogleCatalogAccounts } from './CatalogPersonal'
 import { useCatalogConnections } from './use-catalog'
 
 import type { CatalogGridState } from './use-catalog-grid'
@@ -39,6 +40,11 @@ export function ConnectorDetailPage({ grid }: { grid: CatalogGridState }) {
       {official ? (
         <>
           <OfficialMcpDetail state={grid.official} provider={official} />
+          {official.id === 'googlesheets' && grid.enabled && (
+            <section className="px-6 pb-8">
+              <GoogleCatalogAccounts teamId={grid.teamId} provider="googlesheets" />
+            </section>
+          )}
           <OfficialMcpDialogs state={grid.official} />
         </>
       ) : grid.detail ? (

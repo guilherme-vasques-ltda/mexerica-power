@@ -42,6 +42,8 @@ let capabilities: WhatsappCapabilities | null = null
 let number: WhatsappNumber = LINKED
 let transcription: BotTranscription | null = null
 let contactsPage: ContactsPage | null = null
+let proposals: import('./drafts').Draft[] = []
+let decision: WhatsappOp | undefined
 let messagesPage: MessagesPage | null = null
 let connected = true
 const calls: WhatsappOp['kind'][] = []
@@ -63,6 +65,18 @@ Object.defineProperty(dom, 'api', {
 
       if (op.kind === 'readContact' && !connected) throw new Error('fetch failed')
       if (op.kind === 'contacts') return contactsPage
+      if (op.kind === 'drafts') return proposals
+      if (op.kind === 'reviewDraft') {
+        proposals = proposals.map((row) => ({ ...row, valid: true, revision: row.revision + 1 }))
+
+        return 'reviewed'
+      }
+      if (op.kind === 'sendDraft' || op.kind === 'discardDraft') {
+        decision = op
+        proposals = []
+
+        return op.kind === 'sendDraft' ? 'sent' : 'discarded'
+      }
       if (op.kind === 'messages') return messagesPage
       if (op.kind === 'readContact') return contactsPage?.contacts[0]
       if (op.kind === 'picture') return op.contactId === 'a'.repeat(24) ? PICTURE : null
@@ -494,6 +508,16 @@ test('Conversations: the owner reads a chat, plain, marked read on opening; sear
     stored: null,
   }
 
+  proposals = [
+    {
+      id: 'f'.repeat(24),
+      revision: 2,
+      account: '***123',
+      reference: 'd'.repeat(24),
+      text: 'Hello',
+      valid: false,
+    },
+  ]
   contactsPage = { contacts: [ana, bia], next: null }
   messagesPage = {
     messages: [
@@ -554,6 +578,36 @@ test('Conversations: the owner reads a chat, plain, marked read on opening; sear
     assert.match(text, /Voice message · 1:05 · Media not saved/u)
     assert.match(text, /Transcript: Bom dia/u)
     assert.equal(view.container.querySelector('a[href]'), null)
+    const field = view.container.querySelector('textarea')
+
+    assert.ok(field)
+    assert.equal(field.value, 'Hello')
+    assert.match(text, /\*\*\*123/u)
+    const buttons = [...view.container.querySelectorAll('button')]
+
+    assert.ok(!buttons.some((b) => b.textContent === 'Send'))
+    await act(async () => buttons.find((b) => b.textContent === 'Review again')?.click())
+    await settle()
+    assert.ok(!calls.includes('sendDraft'))
+    assert.ok(calls.includes('reviewDraft'))
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(dom.HTMLTextAreaElement.prototype, 'value')?.set?.call(
+        field,
+        'Edited',
+      )
+      field.dispatchEvent(new dom.Event('input', { bubbles: true }) as unknown as Event)
+    })
+    await act(async () =>
+      [...view.container.querySelectorAll('button')].find((b) => b.textContent === 'Send')?.click(),
+    )
+    await settle()
+    assert.deepEqual(decision, {
+      kind: 'sendDraft',
+      id: 'f'.repeat(24),
+      revision: 3,
+      text: 'Edited',
+    })
+    assert.equal(view.container.querySelector('textarea'), null)
     assert.ok(calls.includes('messages'))
     assert.ok(calls.includes('readContact'))
     assert.ok(!calls.some((kind) => kind === 'markContact'))
@@ -561,6 +615,83 @@ test('Conversations: the owner reads a chat, plain, marked read on opening; sear
     await view.unmount()
     contactsPage = null
     messagesPage = null
+  }
+})
+
+test('a group draft identifies the chat, never the participant, and shows new context', async () => {
+  capabilities = { ...OFFER, contacts: true }
+  number = LINKED
+  const at = new Date().toISOString()
+  const groupCode = 'F0ACAD1234'
+  const reference = 'd'.repeat(24)
+  const latest = 'e'.repeat(24)
+  const group = {
+    id: 'a'.repeat(24),
+    name: null,
+    maskedNumber: null,
+    marked: true,
+    group: true,
+    groupCode,
+    unread: 0,
+    lastAt: at,
+    last: null,
+  }
+  const msg = {
+    by: 'contact' as const,
+    unconfirmed: false,
+    kind: 'text' as const,
+    at,
+    media: null,
+    transcript: null,
+    stored: null,
+    senderName: 'Author',
+  }
+  const draft = {
+    id: 'f'.repeat(24),
+    revision: 1,
+    account: '***123',
+    reference,
+    latest,
+    groupCode,
+    text: 'Answer',
+    valid: true,
+  }
+
+  contactsPage = { contacts: [group], next: null }
+  messagesPage = {
+    messages: [
+      { ...msg, id: latest, text: 'Update' },
+      { ...msg, id: reference, text: 'Question' },
+    ],
+    next: null,
+  }
+  proposals = [draft, { ...draft, id: 'b'.repeat(24), groupCode: '0000000000' }]
+  const view = await render()
+
+  try {
+    await act(async () =>
+      [...view.container.querySelectorAll('button')]
+        .find((b) => b.textContent?.includes('Conversations'))
+        ?.click(),
+    )
+    await settle()
+    await act(async () => view.container.querySelector<HTMLButtonElement>('li button')?.click())
+    await settle()
+    const buttons = [...view.container.querySelectorAll('button')].filter(
+      (b) => b.textContent === 'Send',
+    )
+    const card = buttons[0]?.closest('article')
+
+    assert.equal(buttons[0]?.disabled, false)
+    assert.equal(buttons[1]?.disabled, true)
+    assert.match(card?.textContent ?? '', /Group #F0ACAD1234/u)
+    assert.doesNotMatch(card?.querySelector('p')?.textContent ?? '', /Author/u)
+    assert.match(card?.textContent ?? '', /Question.*Latest.*Update/u)
+  } finally {
+    await view.unmount()
+    contactsPage = null
+    messagesPage = null
+    proposals = []
   }
 })
 

@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import type { AtlasTeam, TeamInvitation, UserInfo } from '../../../types'
 
 export type OnboardingFlowProps = {
@@ -17,6 +18,7 @@ export type OnboardingFlowProps = {
    * Joining a team finishes onboarding.
    */
   pendingInvitations: TeamInvitation[]
+  onInvitationsShown?: (shown: TeamInvitation[]) => void
   /** Accept an invitation; resolves the joined team's id. */
   onAcceptInvitation: (invitationId: string) => Promise<string>
   /**

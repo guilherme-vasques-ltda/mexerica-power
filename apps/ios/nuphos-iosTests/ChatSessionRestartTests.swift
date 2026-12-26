@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import Foundation
 import ObjectiveC
 import XCTest
@@ -18,6 +19,28 @@ final class ChatSessionRestartTests: XCTestCase {
         method_exchangeImplementations(method, stub)
         URLProtocol.unregisterClass(RestartingServer.self)
         super.tearDown()
+    }
+
+    @MainActor
+    func testApprovalContinuesTheMeasurementOnAnotherConnection() async {
+        RestartingServer.reset()
+        RestartingServer.run = "approval"
+        let token = UUID().uuidString
+        XCTAssertTrue(NuphosAPI.rememberOrigin("https://\(RestartingServer.host)", token: token))
+        let chat = ChatSession(token: token, teamId: "team", sessionId: "task")
+        await chat.load()
+        await until("the approval") { chat.turnLatency?.awaitsAnswer("call") == true && chat.canReply }
+        let before = chat.turnLatency
+        RestartingServer.run = "approved"
+        chat.decide(toolCallId: "call", .once)
+        let after = chat.turnLatency
+        XCTAssertEqual(after?.action, .decision)
+        XCTAssertEqual(before?.chain, after?.chain)
+        XCTAssertNotNil(after?.first[.resume])
+        await until("the text after approval") { after?.first[.text] != nil }
+        XCTAssertNil(after?.first[.visible])
+        XCTAssertNil(after?.first[.decision])
+        XCTAssertNil(before?.first[.text])
     }
 
     @MainActor
@@ -150,6 +173,17 @@ nonisolated private final class RestartingServer: URLProtocol, @unchecked Sendab
             answer(200, Self.detail(tail ?? 80))
         case "POST /agent/chat" where Self.run == nil:
             answer(409, #"{"error":{"code":"stream_not_resumable","message":"The agent stream is no longer resumable"}}"#)
+        case "POST /agent/chat" where Self.run == "approval":
+            open(200, "text/event-stream")
+            frames(#"{"type":"tool-input-available","toolCallId":"call","toolName":"Read","input":{}}"#,
+                   #"{"type":"authorization-decision","toolCallId":"call","decision":"require_auth"}"#,
+                   #"{"type":"tool-approval-request","toolCallId":"call","approvalId":"approval"}"#)
+        case "POST /agent/chat" where Self.run == "approved":
+            open(200, "text/event-stream")
+            frames(#"{"type":"tool-output-available","toolCallId":"call","output":{}}"#,
+                   #"{"type":"text-start","id":"t"}"#, #"{"type":"text-delta","id":"t","delta":"Done"}"#,
+                   #"{"type":"atlas-stream-done"}"#)
+            close()
         case "POST /agent/chat":
             Self.lock.withLock { Self.stream = self }
             open(200, "text/event-stream")
@@ -170,7 +204,7 @@ nonisolated private final class RestartingServer: URLProtocol, @unchecked Sendab
             return """
             {"sessionId":"task","teamId":"team","title":"task","isOwner":true,"readOnly":false,"agentRuntime":"claude-code",
              "messagesFirstIndex":\(stored.count - shown.count),"activeRun":\(_run.map { "{\"streamId\":\"\($0)\"}" } ?? "null"),
-             "runtimeState":{"schemaVersion":2,"epoch":"e","revision":\(revision),"state":"\(live ? "active" : "idle")","actions":{"cancel":\(live)}},
+             "runtimeState":{"schemaVersion":2,"epoch":"e","revision":\(revision),"state":"\(live ? "active" : "idle")","actions":{"cancel":\(live),"reply":\(_run == "approval")}},
              "messages":[\(shown.joined(separator: ","))]}
             """
         }

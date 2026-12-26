@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // Every fire delivers into the Trigger's bound conversation. A row stored
 // without a Task has nowhere to go and is paused.
 import '@/routes/agent'
@@ -112,6 +113,8 @@ useDb({
       // fires, read by id, are not stored yet.
       distinct: () => Promise.resolve(linkedSessions),
       find: () => ({
+        project: () => ({ toArray: async () => [] }),
+        limit: () => ({ toArray: async () => [] }),
         toArray: () => Promise.resolve([]),
         sort: () => ({
           toArray: () => {
@@ -589,11 +592,14 @@ describe('a fire a reads check let through', () => {
     })
 
     test('no turn starts when the check stops standing while the history is being read', async () => {
+      anomalies.length = 0
       onHistoryRead = () => {
         liveTrigger = live(gate({ revokedAt: new Date() }))
       }
       await fire()
       expect(runs).toHaveLength(0)
+      expect(anomalies).toHaveLength(1)
+      expect(JSON.stringify(anomalies)).toContain('check_not_standing')
     })
 
     test('nothing is posted to an outside channel on the way', async () => {

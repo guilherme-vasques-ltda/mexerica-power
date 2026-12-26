@@ -1,8 +1,9 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // #3468: a single- and a multi-select question are one card, in a chat and in the Inbox.
 import { agentEvents, agentLog } from './agent-log.ts'
 import { must } from './binding-access-scenarios.ts'
 import { artifacts, until } from './processes.ts'
-import { newTask, send } from './ui.ts'
+import { newTask, send, waitForDecisionClickHold } from './ui.ts'
 
 import type { Scenario } from './ui.ts'
 import type { Locator, Page } from 'playwright-core'
@@ -32,15 +33,21 @@ export const choiceModeScenarios: Scenario[] = [
   {
     name: 'a single- and a multi-select question are one card, answered through the Inbox',
     run: async (page, stack) => {
-      const ask = async (args: object, marker: string) => {
-        const call = {
-          label: 'Ask',
-          category: 'preference',
-          body: 'The rollout starts after the freeze.',
-          ...args,
-        }
+      const ask = async (marker: string, ...questions: object[]) => {
+        const lines = questions.map((args) => {
+          const call = {
+            label: 'Ask',
+            category: 'preference',
+            body: 'The rollout starts after the freeze.',
+            ...args,
+          }
 
-        await send(page, `Ask it E2E_CALL request_user_decision ${JSON.stringify(call)} ${marker}`)
+          return `E2E_CALL request_user_decision ${JSON.stringify(call)}`
+        })
+        const editor = page.getByRole('textbox', { name: 'Message' })
+
+        await editor.fill([...lines, marker].join('\n'))
+        await editor.press('Enter')
         await page.getByText(`ACK ${marker}`).waitFor()
       }
       const delivered = (marker: string) =>
@@ -51,16 +58,13 @@ export const choiceModeScenarios: Scenario[] = [
       await newTask(page)
       await light(page)
       await ask(
+        'E2E_DELIVERY:ask-choices',
         { question: SINGLE, options: ['E2E_DELIVERY:one-us', 'E2E_DELIVERY:one-eu'] },
-        'E2E_DELIVERY:ask-single',
-      )
-      await ask(
         {
           question: MULTI,
           options: ['E2E_DELIVERY:any-us', 'E2E_DELIVERY:any-eu', 'E2E_DELIVERY:any-ap'],
           multiSelect: true,
         },
-        'E2E_DELIVERY:ask-multi',
       )
       await page.locator(`[data-decision-question="${MULTI}"]:visible`).scrollIntoViewIfNeeded()
       await page.screenshot({ path: `${artifacts}/choice-modes-chat.png` })
@@ -69,20 +73,17 @@ export const choiceModeScenarios: Scenario[] = [
       await card(page, MULTI).screenshot({ path: `${artifacts}/choice-modes-card-multi.png` })
       // Several questions in one card, one of them multi-select, in its own Task.
       await newTask(page)
-      await ask(
-        {
-          question: SEVERAL,
-          questions: [
-            {
-              question: 'Which regions get it first?',
-              options: ['us-east', 'eu-west'],
-              multiSelect: true,
-            },
-            { question: 'Keep the old cluster?', options: ['Keep a week', 'Delete it'] },
-          ],
-        },
-        'E2E_DELIVERY:ask-several',
-      )
+      await ask('E2E_DELIVERY:ask-several', {
+        question: SEVERAL,
+        questions: [
+          {
+            question: 'Which regions get it first?',
+            options: ['us-east', 'eu-west'],
+            multiSelect: true,
+          },
+          { question: 'Keep the old cluster?', options: ['Keep a week', 'Delete it'] },
+        ],
+      })
       await page.locator(`[data-decision-question="${SEVERAL}"]:visible`).scrollIntoViewIfNeeded()
       await page.screenshot({ path: `${artifacts}/choice-modes-chat-several.png` })
       await card(page, SEVERAL).screenshot({ path: `${artifacts}/choice-modes-card-several.png` })
@@ -146,6 +147,8 @@ export const choiceModeScenarios: Scenario[] = [
       const answer = async (scope: Locator, words: [string, string], shot: string) => {
         const sets = scope.locator('fieldset').filter({ visible: true })
 
+        await sets.nth(0).waitFor()
+        await waitForDecisionClickHold(page)
         // In a form an option is a radio (a checkbox when multi-select); Other is a button.
         await sets.nth(0).getByRole('radio', { name: 'Delete', exact: true }).click()
         for (const [at, text] of words.entries()) {
@@ -187,7 +190,7 @@ export const choiceModeScenarios: Scenario[] = [
       await light(page)
       await openInInbox(page, TWO)
       await answer(
-        page.locator('body'),
+        page.locator('[data-inbox-card]:visible'),
         ['E2E_DELIVERY:inbox-old-ones', 'E2E_DELIVERY:inbox-drive'],
         'choice-modes-other-inbox',
       )

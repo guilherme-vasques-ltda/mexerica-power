@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 package ai.nuphos.android
 
 import androidx.compose.foundation.layout.Column
@@ -36,7 +37,7 @@ class InvitationsFixtureDeviceTest {
 
     private val api = object : InvitationsTransport {
         override suspend fun pending() = invites.toList()
-        override suspend fun accept(id: String) { answered += "accept:$id"; invites.removeAll { it.id == id } }
+        override suspend fun accept(id: String): Boolean { answered += "accept:$id"; invites.removeAll { it.id == id }; return false }
         override suspend fun reject(id: String) {
             if (failNext) { failNext = false; throw java.io.IOException("offline") }
             answered += "reject:$id"; invites.removeAll { it.id == id }

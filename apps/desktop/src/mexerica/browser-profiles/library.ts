@@ -16,6 +16,7 @@ export function cleanUrl(input?: string) {
   const url = URL.parse(input)
 
   if (!url || !['https:', 'http:'].includes(url.protocol) || url.username || url.password) return
+  if (url.pathname.includes('/mexerica-storage/objects/')) return
   if (
     /\/(?:oauth2?|sign-?in|login|auth|callback|reset[-_]?password|magic[-_]?link|verify)(?:\/|$)/iu.test(
       url.pathname,

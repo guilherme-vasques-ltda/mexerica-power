@@ -25,6 +25,7 @@ struct ProfileSheet: View {
     @State private var privacyError: String?
     @State private var noticeSilence = NoticeSilenceModel()
     @State private var outsideCheckReads: Int?
+    @State private var pagesOffered = StorageCapabilities.none
     @AppStorage(Whisper.promptKey) private var whisperPrompt = Whisper.defaultPrompt
 
     @State private var query = ""
@@ -33,7 +34,7 @@ struct ProfileSheet: View {
 
     /// Each row of Settings, and the page it opens.
     enum Page: String, CaseIterable, Identifiable {
-        case appearance, notifications, voice, conversation, connectors, vault, computers, places, security, privacy, about, deletion
+        case appearance, notifications, voice, conversation, connectors, vault, pages, computers, places, security, privacy, about, deletion
         var id: Self { self }
 
         var icon: String {
@@ -44,6 +45,7 @@ struct ProfileSheet: View {
             case .conversation: "message-circle"
             case .connectors: "blocks"
             case .vault: "key-round"
+            case .pages: "globe"
             case .computers: "laptop"
             case .places: "map-pin"
             case .security: "shield"
@@ -61,6 +63,7 @@ struct ProfileSheet: View {
             case .conversation: String(localized: "Conversations")
             case .connectors: String(localized: "Connectors")
             case .vault: String(localized: "Vault")
+            case .pages: String(localized: "My pages")
             case .computers: String(localized: "Computers")
             case .places: String(localized: "Places")
             case .security: String(localized: "Security")
@@ -80,7 +83,7 @@ struct ProfileSheet: View {
             case .places: [String(localized: "Arrival and departure"), String(localized: "Location")]
             case .security: [String(localized: "Signed-in devices"), String(localized: "Authentication")]
             case .privacy: [String(localized: "Send usage data"), String(localized: "Privacy policy")]
-            case .conversation, .connectors, .vault, .about, .deletion: []
+            case .conversation, .connectors, .vault, .pages, .about, .deletion: []
             }
         }
     }
@@ -90,13 +93,14 @@ struct ProfileSheet: View {
     }
 
     private static let groups: [[Page]] = [
-        [.appearance, .notifications, .voice, .conversation], [.connectors, .vault, .computers, .places], [.security, .privacy, .about], [.deletion],
+        [.appearance, .notifications, .voice, .conversation], [.connectors, .vault, .pages, .computers, .places], [.security, .privacy, .about], [.deletion],
     ]
 
     private func offers(_ page: Page) -> Bool {
         switch page {
         case .connectors: store != nil
         case .vault: session.token != nil && session.user != nil
+        case .pages: pagesOffered.pages
         case .computers: store?.selectedTeam != nil
         case .places:
             #if os(iOS) && !NUPHOS_SHARE_EXTENSION
@@ -163,6 +167,8 @@ struct ProfileSheet: View {
         case .connectors: ConnectorsPage().navigationTitle("Connectors")
         case .vault:
             if let token = session.token, let user = session.user { VaultView(token: token, userId: user.id) }
+        case .pages:
+            if let token = session.token { MyPagesView(api: PagesAPI(token: token, base: NuphosAPI.baseURL(for: token), consentVersion: session.aiConsentAccepted ? AccountAPI.aiConsentVersion : nil), publishes: pagesOffered.pagesPublish) }
         case .computers:
             settings(page) {
                 Section {
@@ -212,13 +218,19 @@ struct ProfileSheet: View {
             Picker("Language", selection: Binding(get: { OnboardingLanguage.effectiveCode(language) }, set: { code in
                 language = code
                 OnboardingLanguage.persist(picked: code)
+                session.saveLanguage(code)
             })) {
                 ForEach(OnboardingLanguage.options, id: \.0) { option in Text(verbatim: option.1).tag(option.0) }
             }
             .pickerStyle(.navigationLink)
             .accessibilityIdentifier("settings.language")
         } footer: {
-            Text("Close and open the app to see everything in the new language.")
+            if session.languageSyncFailed {
+                Text("Language saved on this device only.").foregroundStyle(Theme.attention)
+                Button("Try again") { session.saveLanguage(language) }
+            } else {
+                Text("Close and open the app to see everything in the new language.")
+            }
         }
         .listRowBackground(Theme.surface)
 
@@ -376,7 +388,7 @@ struct ProfileSheet: View {
             .navigationDestination(isPresented: $showTwoFactor) { twoFactor }
             .task(id: session.token) { await noticeSilence.load(send: sendNoticeSilence) }
             .loadsReplySwitch(teamId: store?.selectedTeam?.id)
-            .mexericaSettingsOffers(outsideCheckReads: $outsideCheckReads, teamId: store?.selectedTeam?.id)
+            .mexericaSettingsOffers(outsideCheckReads: $outsideCheckReads, pages: $pagesOffered, teamId: store?.selectedTeam?.id)
             .onAppear { if openTwoFactor { showTwoFactor = true } }
             .sheet(isPresented: $editing) { EditProfileSheet(user: currentUser) }
             // Once as the page appears: the plan and account details are read here, nowhere else.
@@ -433,6 +445,11 @@ private struct EditProfileSheet: View {
     private let user: NuphosUser
     private var currentUser: NuphosUser { session.user ?? user }
 
+    private var cleanName: String { name.trimmingCharacters(in: .whitespacesAndNewlines) }
+    private var cleanUsername: String { username.trimmingCharacters(in: .whitespacesAndNewlines) }
+    private var validName: Bool { NuphosUser.validDisplayName(name) }
+    private var validUsername: Bool { NuphosUser.validUsername(username) }
+
     init(user: NuphosUser) {
         self.user = user
         _name = State(initialValue: user.name)
@@ -444,7 +461,12 @@ private struct EditProfileSheet: View {
             Form {
                 Section("Profile") {
                     TextField("Name", text: $name).textContentType(.name)
+                    if !validName {
+                        Text("Enter a name of 1–100 characters.").font(.footnote).foregroundStyle(.red)
+                    }
                     TextField("Username", text: $username).textInputAutocapitalization(.never).autocorrectionDisabled()
+                    Text(String(localized: "Use 1–40 letters, numbers, underscores or hyphens for your username.") + " · ana_silva")
+                        .font(.footnote).foregroundStyle(validUsername ? Theme.muted : Color.red)
                 }
                 Section {
                     HStack(spacing: 14) {
@@ -455,7 +477,7 @@ private struct EditProfileSheet: View {
                         Button("Remove photo", role: .destructive) { setAvatar(nil) }
                     }
                 } footer: {
-                    Text("Without a photo, your initials are shown.")
+                    Text("Photo changes are saved immediately.")
                 }
                 .onChange(of: photo) { _, item in
                     guard let item else { return }
@@ -484,11 +506,11 @@ private struct EditProfileSheet: View {
                         Task {
                             defer { saving = false }
                             do {
-                                try await session.updateProfile(name: name.trimmingCharacters(in: .whitespacesAndNewlines), username: username.trimmingCharacters(in: .whitespacesAndNewlines), avatarURL: currentUser.avatarURL)
+                                try await session.updateProfile(name: cleanName, username: cleanUsername, avatarURL: currentUser.avatarURL)
                                 dismiss()
                             } catch { self.error = error.localizedDescription }
                         }
-                    }.disabled(saving || name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || username.isEmpty || name.count > 100 || username.count > 40)
+                    }.disabled(saving || !validName || !validUsername)
                 }
             }
         }

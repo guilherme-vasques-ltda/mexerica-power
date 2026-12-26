@@ -106,7 +106,11 @@ export function TodoistPage({
               )}
             </p>
           )}
-          <TodoistProjects teamId={teamId} account={account} />
+          <TodoistProjects
+            teamId={teamId}
+            account={account}
+            readers={state.openTasks ? bots.filter((bot) => !bot.berga && !bot.archivedAt) : []}
+          />
         </div>
       ),
     }

@@ -158,3 +158,18 @@ test('in a right-to-left language the arrows follow what is on screen', async ()
   assert.deepEqual(view.selected, ['team.plugins'])
   await view.close()
 })
+
+test('local navigation collapses without unmounting the current tab and supports vertical arrows', async () => {
+  const view = await render('team.integrations')
+  const toggle = () => view.container.querySelector('button[aria-expanded]')!
+  const page = view.container.querySelector('input')
+
+  await act(() => toggle().click())
+  assert.equal(toggle().getAttribute('aria-expanded'), 'false')
+  assert.equal(view.container.querySelector('input'), page)
+  await act(() => toggle().click())
+  await view.press('ArrowDown')
+  await view.press('ArrowUp')
+  assert.deepEqual(view.selected, ['team.plugins', 'team.integrations'])
+  await view.close()
+})

@@ -23,7 +23,7 @@ import { BrowserCommentBox } from './browser/BrowserCommentBox'
 import { BrowserExtensions } from './browser/BrowserExtensions'
 import { localPreviewRecorder } from './browser/localPreviewRecorder'
 import { focusOpenedPage } from './browser/pageFocus'
-import { useBrowserComments } from './browser/useBrowserComments'
+import { usePageComments } from '../mexerica/prototypes/usePageComments'
 
 import type { WebviewTag } from 'electron'
 
@@ -37,7 +37,6 @@ export function BrowserView({
   teamId: string
   url?: string
   onNavigate?: (url: string) => void
-  /** Receives a page comment for the agent composer, with its screenshot. */
   onComment?: (text: string, filePaths: string[]) => void
 }) {
   const [initialUrl] = useState(() => normalizeBrowserUrl(url ?? BROWSER_HOME_URL))
@@ -70,9 +69,8 @@ export function BrowserView({
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [ready, setReady] = useState(false)
-  /** The page's web contents ID, which the extension host knows the tab by. */
   const [guestId, setGuestId] = useState<number | null>(null)
-  const comments = useBrowserComments(viewRef, onComment)
+  const comments = usePageComments(viewRef, teamId, committed, onComment, userId, activeRef)
   const { reset: resetComments } = comments
 
   useEffect(() => {
@@ -111,6 +109,7 @@ export function BrowserView({
     }
     const onInPage = (event: Electron.DidNavigateInPageEvent) => {
       if (!event.isMainFrame) return
+      if (lastUrl.current.includes('/mexerica-storage/objects/')) resetComments()
       sync()
       void preview.navigatedInPage(activeRef.current)
     }
@@ -124,6 +123,7 @@ export function BrowserView({
       sync()
     }
     const onStart = () => {
+      resetComments()
       preview.invalidate()
       setLoading(true)
       setError(null)
@@ -138,9 +138,7 @@ export function BrowserView({
         setLoading(false)
       }
     }
-    const onTitle = (event: Electron.PageTitleUpdatedEvent) => {
-      setTitle(event.title || t('Browser'))
-    }
+    const onTitle = ({ title }: Electron.PageTitleUpdatedEvent) => setTitle(title || t('Browser'))
 
     view.addEventListener('dom-ready', onReady)
     view.addEventListener('did-navigate', onDocument)
@@ -213,7 +211,6 @@ export function BrowserView({
             setError(null)
             if (!viewRef.current) return
             viewRef.current.src = url
-            // Like Chrome, a committed address hands the keyboard to the page.
             viewRef.current.focus()
           }}
         >
@@ -251,7 +248,7 @@ export function BrowserView({
             buttonClass={buttonClass}
             viewRef={viewRef}
           />
-          {onComment && !bot && current?.kind !== 'temporary' && (
+          {comments.available && !bot && current?.kind !== 'temporary' && (
             <button
               type="button"
               className={clsx(
@@ -260,7 +257,7 @@ export function BrowserView({
                 comments.active &&
                   '!bg-state-selected !text-primary ring-1 ring-inset ring-line-focus hover:!bg-state-selected',
               )}
-              disabled={!ready}
+              disabled={!ready || loading || !!error || comments.saving}
               onClick={comments.toggle}
               aria-pressed={comments.active}
               aria-label={t('Comment on the page')}
@@ -272,6 +269,7 @@ export function BrowserView({
           <ExternalPageButton viewRef={viewRef} ready={ready} buttonClass={buttonClass} />
           <BrowserLoadingProgress loading={loading} failed={error !== null} />
         </form>
+        {comments.toolbar}
         {error && (
           <div
             role="alert"
@@ -288,6 +286,9 @@ export function BrowserView({
             <BrowserCommentBox
               key={comments.draft.selector}
               rect={comments.draft.rect}
+              version={comments.version}
+              zoom={browserZoom ?? 1}
+              saving={comments.saving}
               onSave={(note) => void comments.save(note)}
               onCancel={comments.cancel}
             />

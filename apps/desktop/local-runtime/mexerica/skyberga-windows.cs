@@ -39,6 +39,9 @@ static class Native {
   [DllImport("user32.dll")] public static extern int GetMessage(out Message message, IntPtr window, uint from, uint to);
   [DllImport("kernel32.dll", CharSet = CharSet.Unicode)] public static extern IntPtr GetModuleHandle(string name);
   [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
+  [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr window, out Box bounds);
+  [DllImport("user32.dll")] public static extern bool GetWindowDisplayAffinity(IntPtr window, out uint affinity);
+  [DllImport("user32.dll")] public static extern bool PrintWindow(IntPtr window, IntPtr dc, uint flags);
   [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr window);
   [DllImport("user32.dll")] public static extern IntPtr WindowFromPoint(Point at);
   [DllImport("user32.dll")] public static extern IntPtr GetMenu(IntPtr window);
@@ -183,8 +186,11 @@ static class Windows {
   public static IntPtr Front() {
     var front = Native.GetForegroundWindow();
     if (front == IntPtr.Zero) return front;
-    if (!Bar(front)) return Shell(front) ? IntPtr.Zero : front;
-    for (var next = Native.GetWindow(front, 2); next != IntPtr.Zero; next = Native.GetWindow(next, 2)) {
+    return Bar(front) ? First(Native.GetWindow(front, 2)) : Shell(front) ? IntPtr.Zero : front;
+  }
+  /** The first ordinary window from this one down. */
+  static IntPtr First(IntPtr from) {
+    for (var next = from; next != IntPtr.Zero; next = Native.GetWindow(next, 2)) {
       if ((Native.GetWindowLong(next, -20) & (Topmost | ToolWindow)) != 0 || Cloaked(next) ||
           Frame(next) == null) continue;
       return Shell(next) ? IntPtr.Zero : next;
@@ -198,6 +204,13 @@ static class Windows {
     Native.SetForegroundWindow(window);
     for (var i = 0; i < 15 && Native.GetForegroundWindow() != window; i++) Thread.Sleep(10);
     return Native.GetForegroundWindow() == window;
+  }
+  /** The keyboard goes back to the app under the bar, unless the person already took it somewhere else. */
+  public static bool GiveBack() {
+    var front = Native.GetForegroundWindow();
+    if (front != IntPtr.Zero && !Shell(front) && !Bar(front)) return true;
+    var under = First(Native.GetTopWindow(IntPtr.Zero));
+    return under == IntPtr.Zero || Raise(under);
   }
   static string NameOf(string path) {
     try {
@@ -259,6 +272,15 @@ static class Windows {
     }
   }
 
+  static List<IntPtr> Inside(IntPtr window, string kind) {
+    var found = new List<IntPtr>();
+    for (var next = Native.FindWindowEx(window, IntPtr.Zero, null, null); next != IntPtr.Zero; next = Native.FindWindowEx(window, next, null, null)) {
+      if (!Native.IsWindowVisible(next)) continue;
+      if (Kind(next) == kind) found.Add(next);
+      found.AddRange(Inside(next, kind));
+    }
+    return found;
+  }
   /** The pages of a browser window as origins only: never a path, a query, a title or page text. */
   static string[] Pages(IntPtr window, out bool late) {
     late = false;
@@ -269,18 +291,28 @@ static class Windows {
       cache.Add(AutomationElement.ControlTypeProperty);
       cache.Add(ValuePattern.Pattern);
       cache.Add(ValuePattern.ValueProperty);
-      var queue = new Queue<AutomationElement>();
-      queue.Enqueue(AutomationElement.FromHandle(window));
+      cache.Add(AutomationElement.BoundingRectangleProperty);
+      Func<AutomationElement, bool> read = item => {
+        object pattern;
+        if (!item.TryGetCachedPattern(ValuePattern.Pattern, out pattern)) return false;
+        var page = Origin(((ValuePattern)pattern).Cached.Value);
+        return page != null && (found.Add(page) || true);
+      };
       using (cache.Activate()) {
+        // Chrome, Edge and the like draw each page in a window of its own, much faster to ask than to look for.
+        // They count only when they fill most of the browser, so a side panel never speaks for the page.
+        var pages = Inside(window, "Chrome_RenderWidgetHostHWND").Select(AutomationElement.FromHandle).ToList();
+        var whole = Frame(window) ?? Rect.Empty;
+        if (!whole.IsEmpty && pages.All(item => item.Cached.ControlType == ControlType.Document && !item.Cached.BoundingRectangle.IsEmpty) &&
+            pages.Sum(item => item.Cached.BoundingRectangle.Width * item.Cached.BoundingRectangle.Height) > whole.Width * whole.Height / 2)
+          return pages.All(read) ? found.ToArray() : null;
+        var queue = new Queue<AutomationElement>();
+        queue.Enqueue(AutomationElement.FromHandle(window));
         while (queue.Count > 0) {
           if (Tools.Now() > until) { late = true; return null; }
           foreach (AutomationElement item in queue.Dequeue().FindAll(TreeScope.Children, Condition.TrueCondition)) {
             if (item.Cached.ControlType != ControlType.Document) { queue.Enqueue(item); continue; }
-            object pattern;
-            if (!item.TryGetCachedPattern(ValuePattern.Pattern, out pattern)) return null;
-            var page = Origin(((ValuePattern)pattern).Cached.Value);
-            if (page == null) return null;
-            found.Add(page);
+            if (!read(item)) return null;
           }
         }
       }
@@ -334,7 +366,11 @@ static class Control {
     var label = Tools.Text(identity, "label");
     if (id == null && label == null) return false;
     if (Tools.Hash(item.Current.AutomationId) != id) return false;
-    var name = Tools.Hash(item.Current.Name);
+    var shown = item.Current.Name;
+    // `MEMORY` in windows-ax.ts takes the same reading out of the name of a browser tab.
+    if (item.Current.ControlType == ControlType.TabItem && shown != null)
+      shown = Regex.Replace(shown, @"\s[-–—]\s[^-–—]{1,60}[-–—:]\s*\d[\d.,\s]*\p{L}{1,3}$", "");
+    var name = Tools.Hash(shown);
     return label == name || (name == null && id != null);
   }
   public static T As<T>(AutomationElement item, AutomationPattern kind) where T : class {
@@ -446,12 +482,22 @@ sealed class Guard {
   int generation;
   bool secure, hadHuman, personStarted, pressing, cleanupFailed, shutdown;
   long humanUntil, lastHeartbeat = Tools.Now(), lastEscape = -10000, sharedUntil, nextDesk;
+  long safeUntil = long.MaxValue;
   bool escapeDown;
   long hud;
+  sealed class Pick {
+    public long Hud, Until;
+    public Native.Point From;
+    public IntPtr Window;
+    public bool Done;
+  }
+  volatile Pick pick;
+  Pick pressed;
   Armed armed, shared;
   Program stopping;
 
   void Event(string type, string source, string reason = null) {
+    pick = null;
     StopExecutor();
     var message = new Fields {
       { "kind", "event" },
@@ -477,7 +523,7 @@ sealed class Guard {
     stopping.Stop();
   }
   /** The lock screen and the permission screen of Windows are another desktop, where nothing is seen. */
-  static bool Away() {
+  public static bool Away() {
     var desk = Native.OpenInputDesktop(0, false, 1);
     if (desk == IntPtr.Zero) return true;
     var name = new StringBuilder(64);
@@ -486,11 +532,24 @@ sealed class Guard {
     Native.CloseDesktop(desk);
     return !known || name.ToString() != "Default";
   }
+  void WatchFocus() {
+    while (true) {
+      var start = Tools.Now();
+      bool safe = false;
+      try {
+        var item = AutomationElement.FocusedElement;
+        safe = item == null ? Windows.Front() == IntPtr.Zero : !item.Current.IsPassword;
+      } catch (Exception) {}
+      Interlocked.Exchange(ref safeUntil, safe ? start + 750 : 0);
+      Thread.Sleep(100);
+    }
+  }
   void Tick() {
     var now = Tools.Now();
+    if (pick != null && (now - lastHeartbeat > 750 || now >= pick.Until)) FinishPick(pick, null);
     if (now >= nextDesk) {
       nextDesk = now + 100;
-      var away = Away();
+      var away = Away() || now >= Interlocked.Read(ref safeUntil);
       if (away != secure) {
         secure = away;
         Health();
@@ -535,6 +594,7 @@ sealed class Guard {
         if (now - lastEscape <= 400) { lastEscape = -10000; Event("escape", "eventTap"); return; }
         lastEscape = now;
       }
+      if (phase == "pointing") return;
     }
     var onHud = !seen.Keyboard && !seen.Move && HudAt(seen.At);
     if (!seen.Keyboard && seen.Key == 1) {
@@ -580,6 +640,7 @@ sealed class Guard {
         if (next == null || at < generation) return;
         if (!here) { StopExecutor(); hadHuman = false; session = next; generation = at; }
         phase = Tools.Get(value, "phase", "idle");
+        if (!here || phase != "pointing") pick = null;
         personStarted = Tools.Get(value, "personStarted", false);
         break;
       case "arm": Ack(id, here && Arm(value)); break;
@@ -600,11 +661,21 @@ sealed class Guard {
         else if (stopping != null) waiting.Add(id);
         else Ack(id, true);
         break;
-      case "hud": hud = Tools.Get(Tools.Get<Fields>(value, "hud", null), "windowId", 0L); break;
+      case "hud":
+        hud = Tools.Get(Tools.Get<Fields>(value, "hud", null), "windowId", 0L);
+        if (pick != null && hud != pick.Hud) FinishPick(pick, null);
+        break;
       case "hudAt":
         Ack(id, here && hooked && !secure && HudAt(new Native.Point { X = (int)Tools.Get(value, "x", -1e6), Y = (int)Tools.Get(value, "y", -1e6) }));
         break;
-      case "aim": Ack(id, false); break;
+      case "aim":
+        if (!here || phase != "pointing" || !hooked || secure || hud == 0 || armed != null || pick != null) {
+          Ack(id, false);
+          break;
+        }
+        pick = new Pick { Hud = hud, Until = Tools.Now() + 30000 };
+        Ack(id, true);
+        break;
       case "chord": break;
       default: Close(); break;
     }
@@ -625,13 +696,63 @@ sealed class Guard {
   void Close() { if (shutdown) return; shutdown = true; StopExecutor(); }
 
   volatile bool keysOn;
-  /** Its thread only copies each event, so Windows never drops the hooks for being slow. */
+  void FinishPick(Pick attempt, Native.Point? to) {
+    if (attempt != pick) return;
+    pick = null;
+    if (phase != "pointing" || !hooked || secure || shutdown) return;
+    var now = Tools.Now();
+    if (now >= attempt.Until || now - lastHeartbeat > 750) to = null;
+    var message = new Fields { { "kind", "gesture" }, { "sessionId", session }, { "generation", generation }, { "gesture", "cancel" } };
+    var surface = to != null && attempt.Window != IntPtr.Zero &&
+      Windows.At(to.Value.X, to.Value.Y) == attempt.Window
+      ? Windows.Surface(0, attempt.Window.ToInt64(), null) : null;
+    if (surface != null && Tools.Get(surface, "focused", false) && Tools.Get(surface, "appPid", 0) != Tools.Owner) {
+      var from = attempt.From;
+      int width = Math.Abs(to.Value.X - from.X), height = Math.Abs(to.Value.Y - from.Y);
+      message["gesture"] = "pick";
+      message["picked"] = surface["identity"];
+      if (width >= 16 && height >= 16)
+        message["region"] = new Fields { { "x", Math.Min(from.X, to.Value.X) }, { "y", Math.Min(from.Y, to.Value.Y) }, { "width", width }, { "height", height } };
+      else message["at"] = new Fields { { "x", from.X }, { "y", from.Y } };
+    }
+    Tools.Print(message);
+  }
+
+  bool Select(Seen seen) {
+    var attempt = pick;
+    if (seen.Keyboard) {
+      if (attempt == null || attempt.Done || seen.Key != 0x1b || !seen.Down) return false;
+      attempt.Done = true;
+      work.Add(() => FinishPick(attempt, null));
+      return true;
+    }
+    if (seen.Injected || seen.Key != 1) return false;
+    if (!seen.Down) {
+      var down = pressed;
+      if (down == null) return false;
+      pressed = null;
+      if (down.Done) return true;
+      down.Done = true;
+      work.Add(() => FinishPick(down, seen.At));
+      return true;
+    }
+    if (attempt == null || attempt.Done || Tools.Now() >= attempt.Until) return false;
+    var window = Windows.At(seen.At.X, seen.At.Y);
+    if (window.ToInt64() == attempt.Hud) return false;
+    attempt.From = seen.At;
+    attempt.Window = window;
+    pressed = attempt;
+    return true;
+  }
+
   void Listen(ManualResetEvent ready) {
     keys = (code, kind, data) => {
       if (code >= 0) {
         var one = (Native.KeyHook)Marshal.PtrToStructure(data, typeof(Native.KeyHook));
         var seen = new Seen { Keyboard = true, Key = one.Key, Down = (one.Flags & 0x80) == 0, Injected = (one.Flags & 0x10) != 0, Alt = (one.Flags & 0x20) != 0, Extra = one.Extra };
+        var cancel = Select(seen);
         work.Add(() => Input(seen));
+        if (cancel) return new IntPtr(1);
       }
       return Native.CallNextHookEx(IntPtr.Zero, code, kind, data);
     };
@@ -641,6 +762,7 @@ sealed class Guard {
         var what = kind.ToInt32();
         var button = what == 0x201 || what == 0x202 ? 1u : what == 0x204 || what == 0x205 ? 2u : what == 0x207 || what == 0x208 ? 4u : 0u;
         var seen = new Seen { Key = button, Down = what == 0x201 || what == 0x204 || what == 0x207, Move = what == 0x200, Injected = (one.Flags & 1) != 0, Extra = one.Extra, At = one.At };
+        if (Select(seen)) return new IntPtr(1);
         work.Add(() => Input(seen));
       }
       return Native.CallNextHookEx(IntPtr.Zero, code, kind, data);
@@ -669,6 +791,11 @@ sealed class Guard {
     }
     new Thread(Read) { IsBackground = true }.Start();
     secure = Away();
+    if (Environment.GetEnvironmentVariable("MEXERICA_SKYBERGA_WINDOWS_LIVE") == "1") {
+      safeUntil = 0;
+      secure = true;
+      new Thread(WatchFocus) { IsBackground = true }.Start();
+    }
     Health();
     while (true) {
       Action next;
@@ -1040,6 +1167,78 @@ static class Keys {
   }
 }
 
+static class Picture {
+  static bool Permitted(IntPtr window, Program process, Rect frame, string title, long[] excluded) {
+    uint affinity;
+    if (!process.Alive || Guard.Away() || Windows.Front() != window ||
+        Windows.PidOf(window) != process.Pid || Windows.Frame(window) != frame ||
+        Windows.Title(window) != title ||
+        !Native.GetWindowDisplayAffinity(window, out affinity) || affinity != 0) return false;
+    var focus = AutomationElement.FocusedElement;
+    if (focus == null || focus.Current.IsPassword) return false;
+    var top = Native.GetTopWindow(IntPtr.Zero);
+    for (int n = 0; n < 512 && top != IntPtr.Zero; n++, top = Native.GetWindow(top, 2)) {
+      if (top == window) return true;
+      if (!Native.IsWindowVisible(top) || Native.IsIconic(top)) continue;
+      if (excluded.Contains(top.ToInt64()) && Windows.PidOf(top) == Tools.Owner) continue;
+      var other = Windows.Frame(top);
+      if (other == null || other.Value.IntersectsWith(frame)) return false;
+    }
+    return false;
+  }
+
+  public static int Take() {
+    try {
+      var request = Tools.Json.Deserialize<Fields>(Console.In.ReadLine() ?? "{}");
+      var target = Tools.Get<Fields>(request, "process", null);
+      var pid = Tools.Get(target, "pid", 0);
+      var window = new IntPtr(Tools.Get(request, "windowId", 0L));
+      if (pid <= 1 || pid == Tools.Owner || Tools.Owner != Tools.Get(request, "excludedProcess", 0) ||
+          window == IntPtr.Zero || Tools.Get(request, "grid", true)) return 1;
+      var excluded = Tools.Json.ConvertToType<long[]>(request["excludedWindows"]);
+      var protectedApps = Tools.Json.ConvertToType<string[]>(request["protectedApps"]);
+      var frame = Tools.Bounds(Tools.Get<Fields>(request, "windowFrame", null));
+      var crop = Tools.Bounds(Tools.Get<Fields>(request, "bounds", null));
+      if (excluded.Contains(window.ToInt64()) || frame == null || crop == null ||
+          !frame.Value.Contains(crop.Value)) return 1;
+      var title = Windows.Title(window);
+      using (var process = Program.Find(pid))
+      using (var app = Windows.AppOf(window)) {
+        if (process == null || app == null || process.StartTime != Tools.Text(target, "startTime") ||
+            protectedApps.Contains(Windows.FileOf(app.Path), StringComparer.OrdinalIgnoreCase) ||
+            !Permitted(window, process, frame.Value, title, excluded)) return 1;
+        Native.Box box;
+        if (!Native.GetWindowRect(window, out box)) return 1;
+        int width = box.Right - box.Left, height = box.Bottom - box.Top;
+        if (width < 1 || height < 1 || width > 8192 || height > 8192 || (long)width * height > 16777216) return 1;
+        var area = System.Drawing.Rectangle.FromLTRB(
+          (int)Math.Ceiling(crop.Value.Left) - box.Left, (int)Math.Ceiling(crop.Value.Top) - box.Top,
+          (int)Math.Floor(crop.Value.Right) - box.Left, (int)Math.Floor(crop.Value.Bottom) - box.Top);
+        if (area.Width <= 0 || area.Height <= 0 || area.Left < 0 || area.Top < 0 ||
+            area.Right > width || area.Bottom > height) return 1;
+        var format = System.Drawing.Imaging.PixelFormat.Format24bppRgb;
+        using (var image = new System.Drawing.Bitmap(width, height, format)) {
+          using (var graphics = System.Drawing.Graphics.FromImage(image)) {
+            var dc = graphics.GetHdc();
+            try { if (!Native.PrintWindow(window, dc, 2)) return 1; }
+            finally { graphics.ReleaseHdc(dc); }
+          }
+          Native.Box after;
+          if (!Native.GetWindowRect(window, out after) || !box.Equals(after) ||
+              !Permitted(window, process, frame.Value, title, excluded)) return 1;
+          using (var part = image.Clone(area, format))
+          using (var output = new MemoryStream()) {
+            part.Save(output, System.Drawing.Imaging.ImageFormat.Png);
+            if (output.Length > 24 * 1024 * 1024) return 1;
+            output.WriteTo(Console.OpenStandardOutput());
+          }
+        }
+      }
+      return 0;
+    } catch (Exception) { return 1; }
+  }
+}
+
 static class Skyberga {
   static int Ask(string[] args, string pageApps) {
     var pid = 0;
@@ -1082,10 +1281,16 @@ static class Skyberga {
       }
       return;
     }
+    // Each line is a number to answer with, and then the process and the window when it is not the one in front.
     string line;
-    int id;
-    while ((line = Console.In.ReadLine()) != null && int.TryParse(line, out id) && id > 0)
-      Tools.Print(new Fields { { "at", id }, { "surface", Windows.Surface(0, 0, pageApps) } });
+    while ((line = Console.In.ReadLine()) != null) {
+      var parts = line.Split(' ');
+      int id, pid = 0;
+      long window = 0;
+      if (!int.TryParse(parts[0], out id) || id <= 0) return;
+      if (parts.Length != 1 && (parts.Length != 3 || !int.TryParse(parts[1], out pid) || !long.TryParse(parts[2], out window) || pid <= 1 || window <= 0)) return;
+      Tools.Print(new Fields { { "at", id }, { "surface", Windows.Surface(pid, window, pageApps) } });
+    }
   }
   static int Execute() {
     // Loads what the first look needs before the clock starts.
@@ -1171,6 +1376,8 @@ static class Skyberga {
       case "--probe-surface": Follow(pageApps, true); return 0;
       case "--release-input": return Send.Clean(new uint[0]) ? 0 : 1;
       case "--written": return 0;
+      case "--give-back": return Windows.GiveBack() ? 0 : 1;
+      case "--capture": return Picture.Take();
       case "--apps": return Done(Shell(Apps));
       case "--open": return args.Length == 4 ? Shell(() => Open(args[1], args[2], args[3])) : 1;
       case "--running": return args.Length == 3 && Windows.Of(args[1], args[2]) != IntPtr.Zero ? 0 : 1;

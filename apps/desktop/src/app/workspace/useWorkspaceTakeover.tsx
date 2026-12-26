@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { useCallback, useEffect, useState } from 'react'
 
 import { api } from '../../api'
@@ -58,11 +59,8 @@ export function useWorkspaceTakeover(a: WorkspaceTakeoverArgs) {
     const unseen = pendingInvitations.filter(
       (invitation) =>
         !dismissedInvitationIds.has(invitation.id) &&
-        // An invitation to a team this account already belongs to (e.g. it
-        // stayed pending while the user joined via email-domain discovery) is
-        // not actionable — accepting it fails — so never prompt for it. The
-        // teamsLoaded gate above keeps this check from running against a
-        // not-yet-fetched (empty) team list.
+        // Already a member: keep the sidebar entry for reconciliation without
+        // interrupting this account with a redundant prompt.
         !teams.some((team) => team.id === invitation.teamId),
     )
 
@@ -83,19 +81,15 @@ export function useWorkspaceTakeover(a: WorkspaceTakeoverArgs) {
     setInvitationTakeoverOpen(false)
   }, [takeoverInvitations])
 
-  // Onboarding's pick screen already showed every pending invitation; leaving
-  // some un-actioned there is a deliberate skip. Mark them seen when the
-  // overlay closes so the takeover doesn't immediately re-prompt for them.
-  const markPendingInvitationsSeen = useCallback(() => {
+  // Invitations received after the chooser (e.g. while connecting AI) still
+  // need their first prompt once onboarding closes.
+  const markInvitationsShown = useCallback((shown: TeamInvitation[]) => {
     setDismissedInvitationIds((prev) => {
-      if (pendingInvitations.length === 0) return prev
-      const next = new Set(prev)
+      if (shown.every(({ id }) => prev.has(id))) return prev
 
-      for (const invitation of pendingInvitations) next.add(invitation.id)
-
-      return next
+      return new Set([...prev, ...shown.map(({ id }) => id)])
     })
-  }, [pendingInvitations])
+  }, [])
 
   const continueInvitationTakeover = useCallback(
     (teamId: string) => {
@@ -162,18 +156,16 @@ export function useWorkspaceTakeover(a: WorkspaceTakeoverArgs) {
   const finishOnboarding = useCallback(
     (teamId: string | null) => {
       if (teamId) switchTeam(teamId)
-      markPendingInvitationsSeen()
       setOnboardingActive(false)
       setOnboardingForced(false)
     },
-    [switchTeam, markPendingInvitationsSeen, setOnboardingActive, setOnboardingForced],
+    [switchTeam, setOnboardingActive, setOnboardingForced],
   )
 
   const closeOnboarding = useCallback(() => {
-    markPendingInvitationsSeen()
     setOnboardingActive(false)
     setOnboardingForced(false)
-  }, [markPendingInvitationsSeen, setOnboardingActive, setOnboardingForced])
+  }, [setOnboardingActive, setOnboardingForced])
 
   // Dev-only console hook: `onboarding()` (re-)enters the flow — works whether
   // or not the account already has teams, and even while the overlay is
@@ -218,6 +210,7 @@ export function useWorkspaceTakeover(a: WorkspaceTakeoverArgs) {
     continueInvitationTakeover,
     handleTeamRemoved,
     createWorkspaceForOnboarding,
+    markInvitationsShown,
     finishOnboarding,
     closeOnboarding,
   }

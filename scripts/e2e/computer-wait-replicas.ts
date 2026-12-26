@@ -11,6 +11,7 @@ import {
   starts,
   whileOffline,
 } from './computer-wait-steps.ts'
+import { discordGatewayPreload } from './discord-stub.ts'
 import { freePorts, spawn, stop, until } from './processes.ts'
 
 import type { Stack } from './stack.ts'
@@ -25,10 +26,11 @@ export async function checkComputerWaitReplicas(stack: Stack) {
   const { sessionId, runtimeId } = conversation
   const [port] = await freePorts(1)
   const url = `http://127.0.0.1:${String(port)}`
-  const replica = spawn('computer-wait-replica', ['bun', 'src/index.ts'], {
-    cwd: BACKEND,
-    env: { ...stack.backendEnv, PORT: String(port) },
-  })
+  const replica = spawn(
+    'computer-wait-replica',
+    ['bun', '--preload', discordGatewayPreload, 'src/index.ts'],
+    { cwd: BACKEND, env: { ...stack.backendEnv, PORT: String(port) } },
+  )
   const names = Array.from({ length: COUNT }, (_, i) => `replica-${String(i).padStart(2, '0')}`)
   const headers = { authorization: `Bearer ${stack.token}`, 'content-type': 'application/json' }
   const bodyFor = (name: string) => ({

@@ -94,6 +94,14 @@ test('registerPanelHost intercepts HUD text when onQuickText handles it and pass
         : undefined
 
   const dispose = registerPanelHost(state as never, core as never, trusted as never, {
+    pointing: {
+      help: () => ({ problem: null, lesson: false }),
+      ask: (act) => {
+        focused.push(act)
+
+        return null
+      },
+    },
     onQuickText: async (text) => {
       if (text === 'pergunta antiga') {
         await Promise.resolve()
@@ -136,6 +144,10 @@ test('registerPanelHost intercepts HUD text when onQuickText handles it and pass
         await handler(hudEvent, { type: 'send', text: 'escreva uma nota' })
         asked.pop()
         assert.deepEqual(focused, value === 'win32' ? ['composer', 'passive'] : [])
+        focused.length = 0
+        await handler(hudEvent, { type: 'point', act: 'start' })
+        assert.deepEqual(focused, value === 'win32' ? ['passive', 'start'] : ['start'])
+        focused.length = 0
       }
     } finally {
       Object.defineProperty(process, 'platform', platform)

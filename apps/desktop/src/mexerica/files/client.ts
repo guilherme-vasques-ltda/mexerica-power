@@ -9,7 +9,7 @@ import {
   parseStorageCapabilities,
 } from './contract.ts'
 import { downloadUrl } from '../../../shared/mexerica/download-url.ts'
-import { pageLinkPath, parsePageVersions } from '../prototypes/contract.ts'
+import { pageLinkPath, parseHandedPage, parsePageVersions } from '../prototypes/contract.ts'
 import { parsePendingUpload, uploadSlotRequest } from './upload.ts'
 import { parseMediaRemoval } from './whatsapp-media.ts'
 
@@ -21,7 +21,7 @@ import type {
   StorageCapabilities,
   StorageQuota,
 } from './contract.ts'
-import type { PageVersion } from '../prototypes/contract.ts'
+import type { HandedPage, PageVersion } from '../prototypes/contract.ts'
 import type { UploadRequest } from './upload.ts'
 import type { MediaRemoval } from './whatsapp-media.ts'
 
@@ -38,7 +38,9 @@ export type BotStorageResult<K extends BotStorageOp['kind']> = K extends 'list' 
         ? MediaRemoval
         : K extends 'pageVersions'
           ? PageVersion[]
-          : null
+          : K extends 'handPage'
+            ? HandedPage
+            : null
 
 /** What the server offers; an old server (404), {} or any failure turns every screen off. */
 export async function readStorageCapabilities(
@@ -83,7 +85,9 @@ export async function runBotStorage<Op extends BotStorageOp>(
             ? parseMediaRemoval(answer)
             : op.kind === 'pageVersions'
               ? parsePageVersions(answer)
-              : null
+              : op.kind === 'handPage'
+                ? parseHandedPage(answer)
+                : null
 
   return parsed as BotStorageResult<Op['kind']>
 }

@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import SwiftUI
 
 // The Nuphos objects a post names (#6602), as the desktop draws them: card rows under the
@@ -319,6 +320,7 @@ struct EntitySheet: View {
     /// An approval closes it at once.
     @State private var landed = false
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.openURL) private var openURL
 
     init(entity: ResolvedEntity, token: String, teamId: String, onOpenTask: @escaping (String) -> Void) {
         self.entity = entity
@@ -343,7 +345,8 @@ struct EntitySheet: View {
                             },
                             onDismiss: {
                                 close(question) { await questions.dismiss(question) }
-                            })
+                            },
+                            onLink: open(link:))
                     } else {
                         EntityRow(entity: entity).raisedCard(cornerRadius: Theme.Radius.card)
                     }
@@ -379,5 +382,9 @@ struct EntitySheet: View {
         guard let session else { return }
         dismiss()
         onOpenTask(session)
+    }
+
+    private func open(link url: URL) {
+        if PushNotifications.shared.open(url) { dismiss() } else { openURL(url) }
     }
 }

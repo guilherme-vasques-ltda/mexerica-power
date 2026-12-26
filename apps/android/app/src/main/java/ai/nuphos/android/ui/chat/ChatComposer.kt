@@ -313,6 +313,7 @@ fun ChatComposer(
     var dismissedAt by remember(draft, mentions?.teamId) { mutableIntStateOf(-1) }
     // The `@Title`s picked into the draft, and the links they are sent as.
     val mentionLinks = remember(draft, mentions?.teamId) { mutableStateMapOf<String, String>() }
+    val botPicks = remember(draft, mentions?.teamId) { mutableStateMapOf<String, Pair<String, String>>() }
     val mentionQuery = if (effectiveDraftingEnabled && focused && mentions != null) SessionMention.query(fieldValue) else null
     val activeMention = mentionQuery?.takeUnless { text.lastIndexOf('@') == dismissedAt }
     // What `@` offers is listed whenever the composer is focused, so every
@@ -495,6 +496,7 @@ fun ChatComposer(
         updateText(merged)
         // A draft that could not be saved keeps the message where it is.
         if (fieldState.text.toString() != merged) return@LaunchedEffect
+        botPicks.putAll(rejected.botMentions)
         attachments.addAll(0, rejected.attachments)
         onRejectedRestored()
     }
@@ -657,7 +659,9 @@ fun ChatComposer(
                 if (!(if (request == null) latestSendAllowed else latestDraftingEnabled) || latestSendKey != key || incomingShares.state.value != null ||
                     (key != null && (!incomingShares.isBound(key.accountId) || store.selectedTeam?.id != key.teamId)) ||
                     fieldState.text.toString() != submittedText || attachments.map { it.id } != submittedFiles.map { it.id }) return@launch
-                val submission = ComposerSubmission(SessionMention.expand(submittedText, mentionLinks).trim(), submittedFiles, request == null && sendKeyMode.queueOnly)
+                val submission = ComposerSubmission(SessionMention.expand(submittedText, mentionLinks).trim(),
+                    submittedFiles, request == null && sendKeyMode.queueOnly,
+                    SessionMention.botMentions(submittedText, mentions?.agents.orEmpty(), botPicks))
                 accepted = request?.send?.invoke(submission) ?: latestOnSend(submission)
                 if (accepted) {
                     if (key != null) incomingShares.sent(key, submittedFiles) else incomingShares.handoff(submittedFiles)
@@ -671,6 +675,7 @@ fun ChatComposer(
                     haptics.performHapticFeedback(HapticFeedbackType.ContextClick)
                     if (draft != null) draft.submitted(true, submittedText) else localText = ""
                     mentionLinks.clear()
+                    botPicks.clear()
                     // The sent message took the `/`, even when the draft sync already emptied the field.
                     slashDismissedAt = -1
                     if (fieldState.text.toString() == submittedText) fieldState.edit { replace(0, length, "") }
@@ -889,7 +894,20 @@ fun ChatComposer(
                         }
                     }
                     mentionRows.forEach { row ->
-                        MentionRow(row.displayTitle, onClick = {
+                        val agent = mentions.agents.find { it.sessionId == row.sessionId && it.supportsMentions }
+                        if (agent != null) {
+                            for (reference in listOf(false, true)) {
+                                if (agent.inactiveGuest && !reference) continue
+                                val action = stringResource(if (reference) R.string.mex_team_cite else R.string.mex_team_call)
+                                MentionRow(row.displayTitle, detail = action + " · " + agent.mentionOwner, onClick = {
+                                    if (SessionMention.query(fieldValue) == activeMention && effectiveDraftingEnabled) {
+                                        val label = agent.mentionLabel(reference)
+                                        botPicks[label] = agent.sessionId to if (reference) "reference" else "wake"
+                                        updateText(SessionMention.insert(text, label))
+                                    }
+                                }) { AgentAvatar(row.sessionId, row.agentRuntime, 20.dp) }
+                            }
+                        } else MentionRow(row.displayTitle, onClick = {
                             // Recheck the current draft; never insert a result from a replaced query.
                             if (SessionMention.query(fieldValue) == activeMention && effectiveDraftingEnabled) {
                                 val name = "@" + row.displayTitle

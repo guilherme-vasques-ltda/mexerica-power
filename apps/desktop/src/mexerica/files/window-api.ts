@@ -7,6 +7,12 @@ import type { DriveOperation, DriveResponse } from '../drive/contract'
 import type { PagesOp, PagesResult } from '../../../shared/mexerica/pages'
 
 export type StorageWindowApi = {
+  mexericaStagePage(
+    id: string,
+    html: Uint8Array,
+    png?: ArrayBuffer,
+  ): Promise<{ id: string; files: string[] }>
+  mexericaFinishPage(id: string, keep: boolean): Promise<void>
   mexericaReportPdf(html: string): Promise<Uint8Array<ArrayBuffer>>
   mexericaBotData<Op extends BotDataOp>(op: Op): Promise<BotDataResult<Op['kind']>>
   mexericaDrive(teamId: string, op: DriveOperation): Promise<DriveResponse>

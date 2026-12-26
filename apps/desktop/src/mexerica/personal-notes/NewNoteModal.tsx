@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { useRef, useState } from 'react'
 
 import { ConfirmDialog } from '../../components/ConfirmDialog'
@@ -30,7 +31,7 @@ export function NewNoteModal({
   category: string
   offline: boolean
   extras: boolean
-  onClose: () => void
+  onClose: (saved: boolean) => void
 }) {
   const [fields, setFields] = useState<NoteFields>(() => ({
     title: '',
@@ -63,10 +64,10 @@ export function NewNoteModal({
     } finally {
       setSaving(false)
     }
-    onClose()
+    onClose(true)
   }
 
-  const cancel = () => (empty ? onClose() : setLeaving(true))
+  const cancel = () => (empty ? onClose(false) : setLeaving(true))
 
   return (
     <Modal
@@ -96,24 +97,26 @@ export function NewNoteModal({
           }
         }}
       >
-        <input
-          className={`${fieldClass} h-10 text-[16px] font-semibold`}
-          aria-label={t('Title')}
-          placeholder={t('Title')}
-          value={fields.title}
-          maxLength={200}
-          readOnly={saving}
-          onChange={(event) => edit({ title: event.target.value })}
-        />
-        <textarea
-          className={`${fieldClass} min-h-[200px] resize-y py-2 text-[14px] leading-relaxed`}
-          aria-label={t('Note text')}
-          placeholder={t('Write here…')}
-          value={fields.body}
-          maxLength={MAX_BODY}
-          readOnly={saving}
-          onChange={(event) => edit({ body: event.target.value })}
-        />
+        <div className="note-paper" data-color={fields.color || undefined}>
+          <input
+            className={`${fieldClass} h-11 text-[20px] font-semibold`}
+            aria-label={t('Title')}
+            placeholder={t('Title')}
+            value={fields.title}
+            maxLength={200}
+            readOnly={saving}
+            onChange={(event) => edit({ title: event.target.value })}
+          />
+          <textarea
+            className={`${fieldClass} min-h-[140px] resize-y py-2 text-[15px] leading-relaxed`}
+            aria-label={t('Note text')}
+            placeholder={t('Write here…')}
+            value={fields.body}
+            maxLength={MAX_BODY}
+            readOnly={saving}
+            onChange={(event) => edit({ body: event.target.value })}
+          />
+        </div>
         <CategoryPicker
           kind="notes"
           categories={categories}
@@ -142,7 +145,7 @@ export function NewNoteModal({
         description={t('What you wrote in this new note is not saved.')}
         confirmLabel={t('Discard')}
         destructive
-        onConfirm={onClose}
+        onConfirm={() => onClose(false)}
         onClose={() => setLeaving(false)}
       />
     </Modal>

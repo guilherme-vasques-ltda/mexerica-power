@@ -26,16 +26,28 @@ import type { AgentConversation } from '@/lib/agent/db'
 const OWNER = `64b5f1c2e4b0a1d2c3e4${crypto.randomUUID().slice(0, 4)}`
 const TEAM = `team${crypto.randomUUID().slice(0, 8)}`
 const BOT = `bot-${crypto.randomUUID()}`
+const ARCHIVED = `archived-${crypto.randomUUID()}`
 const PAGE = '<h1>Oi</h1><script>document.title="ok"</script>'
+let archived = false
 let root = ''
 let caller = OWNER
+let retired = true
 let signedIn: string | undefined = 'signed-in-app'
 
-useIdentity({ authenticateToken: async () => ({ user: { id: caller }, sessionId: signedIn }) })
+useIdentity({
+  authenticateToken: async () => ({ user: { id: caller }, sessionId: signedIn }),
+  getTeamMembership: async () => ({ role: 'EDITOR' }),
+})
 useAgentDb({
   getReadableConversation: async (sessionId: string) =>
-    sessionId === BOT
-      ? ({ sessionId: BOT, userId: OWNER, teamId: TEAM, avatar: 'a' } as AgentConversation)
+    sessionId === BOT || sessionId === ARCHIVED
+      ? ({
+          sessionId,
+          userId: OWNER,
+          teamId: TEAM,
+          avatar: 'a',
+          archivedAt: (sessionId === ARCHIVED ? retired : archived) ? new Date() : undefined,
+        } as AgentConversation)
       : null,
 })
 
@@ -60,8 +72,8 @@ const app = new Hono()
   .route('/mexerica-storage', createBotStorageObjectRoutes(deps))
   .route('/agent', new Hono().use('*', requireAuth).route('/', createBotStorageRoutes(deps)))
   .onError(errorHandler)
-const call = (rest: string, body?: unknown) =>
-  app.request(`/agent/bots/${BOT}/mexerica-storage/prototypes${rest}`, {
+const call = (rest: string, body?: unknown, bot = BOT) =>
+  app.request(`/agent/bots/${bot}/mexerica-storage/prototypes${rest}`, {
     method: body === undefined ? 'GET' : 'POST',
     headers: { Authorization: 'Bearer test-token', 'content-type': 'application/json' },
     ...(body === undefined ? {} : { body: JSON.stringify(body) }),
@@ -97,6 +109,25 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('the pages of a Bot, over HTTP', 
     expect(policy).toContain("connect-src 'none'")
   })
 
+  test('only an active Bot offers comments on the exact file', async () => {
+    const versions = async () =>
+      (await (await call('/painel')).json()) as {
+        versions: { canComment: boolean; fileId: string }[]
+      }
+    const file = (await versions()).versions[0]!
+
+    expect(file.canComment).toBe(true)
+    archived = true
+    try {
+      expect((await versions()).versions[0]).toMatchObject({
+        fileId: file.fileId,
+        canComment: false,
+      })
+    } finally {
+      archived = false
+    }
+  })
+
   test('a download link of the same file still never renders', async () => {
     const line = await prototypes().findOne({ teamId: TEAM, artifactId: 'painel' })
     const { ticket } = signStorageTicket(line!.versions[0]!.fileId, 'get')
@@ -112,6 +143,27 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('the pages of a Bot, over HTTP', 
     expect((await call('/painel')).status).toBe(404)
     expect((await call('/painel/versions/1/link')).status).toBe(404)
     caller = OWNER
+  })
+
+  test('only its owner, in the app, hands a page, and only from an archived Bot to an active one', async () => {
+    const hand = (botId: string, from = ARCHIVED) => call('/plano/hand', { botId }, from)
+
+    expect(
+      (await call('', { artifactId: 'plano', title: 'Plano', content: PAGE }, ARCHIVED)).status,
+    ).toBe(201)
+    expect((await hand('unknown')).status).toBe(404)
+    expect((await hand(ARCHIVED)).status).toBe(409)
+    caller = '64b5f1c2e4b0a1d2c3e4ffff'
+    expect((await hand(BOT)).status).toBe(404)
+    caller = OWNER
+    signedIn = undefined
+    expect((await hand(BOT)).status).toBe(403)
+    signedIn = 'signed-in-app'
+    retired = false
+    expect((await hand(BOT)).status).toBe(409)
+    retired = true
+    expect((await hand(BOT)).status).toBe(200)
+    expect((await call('/plano/versions/1/link')).status).toBe(200)
   })
 
   test('a token that is not the person in the app gets no link', async () => {

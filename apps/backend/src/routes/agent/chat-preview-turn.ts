@@ -7,6 +7,7 @@ import { isAutomationQueueEntry } from '@/lib/agent/automation-input'
 import { recordLocalRuntimeTurn } from '@/lib/agent/devices/local-runtime/activity'
 import { journalTurnTools } from '@/lib/agent/journal-capture'
 import { parseMessageMetadata } from '@/lib/agent/message-metadata'
+import { stoppedRuntimeConnection } from '@/lib/agent/session-stopped'
 import { takeSteerSender } from '@/lib/agent/steer-senders'
 import {
   previewRuntimeObservability,
@@ -497,7 +498,19 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
       ],
       steered,
     })
-  const prompt = promptOnce()
+  const prompt = promptOnce().catch(async (error): ReturnType<typeof promptOnce> => {
+    const current = state.current()
+
+    if (
+      state.handedOff() ||
+      !args.endpoint.local ||
+      !(await stoppedRuntimeConnection(error, current))
+    )
+      throw error
+    current.abortController.abort()
+
+    return { stopReason: 'cancelled' }
+  })
 
   void prompt.then(repeats.clear, repeats.clear)
   void prompt.then(pausing.dispose, pausing.dispose)

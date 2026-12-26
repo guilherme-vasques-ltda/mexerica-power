@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 /* eslint-disable max-lines -- the list, its rows and its keys share one index of what is selected */
 import { useEffect, useId, useMemo, useState } from 'react'
 
@@ -335,6 +336,14 @@ export function SearchResults({
       <SearchResultsFooter
         busy={busy}
         messagesLoading={messages.loading || found.waiting}
+        messageRetry={
+          messages.error && !messages.loadingMore
+            ? () => {
+                inputRef.current?.focus()
+                messages.retry()
+              }
+            : undefined
+        }
         error={results.error}
         recent={results.recent}
         mode={mode}
@@ -342,8 +351,10 @@ export function SearchResults({
         count={count}
         hasMore={results.hasMore}
         loadingMore={results.loadingMore}
-        incomplete={found.incomplete || messages.unread.length > 0}
-        oneSource={isSource(filter)}
+        incomplete={
+          found.incomplete || messages.unread.length > 0 || (messages.error && messages.loadingMore)
+        }
+        oneSource={isSource(filter) || filter === 'messages'}
         onRetry={results.retry}
         onLoadMore={() => void results.loadMore()}
       />

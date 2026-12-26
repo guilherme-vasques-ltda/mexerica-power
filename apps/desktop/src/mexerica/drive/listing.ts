@@ -24,6 +24,8 @@ export type Row = {
   shared?: boolean
   wiki?: boolean
   locked?: boolean
+  /** Anyone with its public link opens it. */
+  isPublic?: boolean
 }
 
 /** Only the server knows which roots it made; one that does not say locks none of them. */

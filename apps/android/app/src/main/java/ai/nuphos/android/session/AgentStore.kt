@@ -526,19 +526,23 @@ class AgentStore(
         fun current() = !disposed && hasAiAccess() && AiAccess.revision == consent &&
             selectedTeam?.id == team && workspaceRevision == workspace
         val chat = BotActions.createChannel(token, team, group = true, title = title)
-        var missed = false
-        if (people.isNotEmpty()) try {
-            ai.nuphos.android.data.SessionSharingApi(token, team, chat).invite(people, grantComputerUse = false)
-        } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (_: Exception) { missed = true }
-        for (bot in bots) try {
-            BotActions.addBot(token, team, chat, bot)
-        } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (_: Exception) { missed = true }
+        if (!current()) return null
+        addGroupMembers(team, chat, people, bots)
         if (!current()) return null
         loadChannels()
-        if (!current()) return null
-        val session = channelSession(chat, title.takeIf { it.isNotEmpty() })
-        if (missed) session?.notice = strings.getString(R.string.chats_new_group_partial)
-        return chat
+        return chat.takeIf { current() }
+    }
+
+    /** The roster read after these writes decides who is missing, including on uncertain replies. */
+    suspend fun addGroupMembers(team: String, chat: String, people: List<String>, bots: List<String>) {
+        if (disposed || !hasAiAccess() || selectedTeam?.id != team) return
+        if (people.isNotEmpty()) try {
+            ai.nuphos.android.data.SessionSharingApi(token, team, chat).invite(people, grantComputerUse = false)
+        } catch (e: CancellationException) { throw e } catch (_: Exception) { /* Read back below. */ }
+        for (bot in bots) try {
+            if (disposed || !hasAiAccess() || selectedTeam?.id != team) return
+            BotActions.addBot(token, team, chat, bot)
+        } catch (e: CancellationException) { throw e } catch (_: Exception) { /* Read back below. */ }
     }
 
     suspend fun loadChannels() {

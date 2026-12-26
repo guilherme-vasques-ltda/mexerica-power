@@ -33,6 +33,7 @@ import {
 } from './harness.fixture'
 import { createTodoistRoutes } from './routes'
 import { todoistClients, todoistConnections, todoistPending } from './store'
+import { tasksFor } from './tasks'
 import { TODOIST_TOOL_NAMES, todoistToolModule } from './tools'
 
 import type { TurnPlace } from './place'
@@ -241,10 +242,43 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Todoist on MongoDB', () => {
       await connect(todoist, ana, 'bots')
       expect(await disconnect(owner(), 'bots', deps())).toEqual({ revoked: true })
       expect(todoist.live()).toBe(0)
+      expect(todoist.renewable()).toBe(0)
       await connect(todoist, ana, 'bots')
       todoist.fail('/api/v1/revoke')
       expect(await disconnect(owner(), 'bots', deps())).toEqual({ revoked: false })
       expect(await connectionOf(owner(), 'bots')).toBeNull()
+    })
+
+    test('disconnecting after the access lapsed still ends the renewal', async () => {
+      await connect(todoist, ana, 'bots')
+      const later = { ...deps(), now: () => Date.now() + 2 * 3_600_000 }
+
+      todoist.lapse()
+      expect(await disconnect(owner(), 'bots', later)).toEqual({ revoked: true })
+      expect([todoist.live(), todoist.renewable()]).toEqual([0, 0])
+    })
+
+    test('a renewal that survives the disconnect is not called revoked', async () => {
+      await connect(todoist, ana, 'bots')
+      todoist.ignoreRenewalRevocation()
+      expect(await disconnect(owner(), 'bots', deps())).toEqual({ revoked: false })
+      expect(todoist.live()).toBe(0)
+      expect(await connectionOf(owner(), 'bots')).toBeNull()
+    })
+
+    test('no answer about the renewal is not a confirmation', async () => {
+      await connect(todoist, ana, 'bots')
+      todoist.fail('/oauth/access_token')
+      expect(await disconnect(owner(), 'bots', deps())).toEqual({ revoked: false })
+      expect(todoist.live()).toBe(0)
+    })
+
+    test('disconnecting one use leaves the other renewing', async () => {
+      await connect(todoist, ana, 'bots')
+      await connect(todoist, ana, 'sync')
+      expect(await disconnect(owner(), 'bots', deps())).toEqual({ revoked: true })
+      todoist.lapse()
+      expect((await projectsOf(owner(), 'sync', deps())).length).toBeGreaterThan(0)
     })
 
     test('someone who left the team keeps no connection there', async () => {
@@ -338,6 +372,75 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Todoist on MongoDB', () => {
         'todoist_project_not_allowed',
       )
       expect(todoist.sent()).toEqual([])
+    })
+
+    test('one exact project, 51 tasks and a fresh read grant for each page', async () => {
+      const query = { projectId: 'ana-casa' }
+      const child = { id: 'child', name: 'Casa', parent_id: query.projectId }
+
+      ana.projects.push(child)
+      await allowed(['read'], [query.projectId, child.id])
+      todoist.addTask(ana, { content: 'Child', project_id: child.id })
+      expect(await use('todoist_tasks', query)).toMatchObject({ tasks: [], nextCursor: null })
+      for (let i = 0; i < 51; i++) todoist.addTask(ana, { content: String(i) })
+      const first = await use('todoist_tasks', query)
+
+      expect(first.tasks).toHaveLength(50)
+      expect(first.nextCursor).toBe('50')
+      const next = { ...query, cursor: first.nextCursor }
+
+      expect(await use('todoist_tasks', next)).toMatchObject({
+        tasks: [{ title: '50' }],
+        nextCursor: null,
+      })
+      await setProjects(owner(), { allProjects: false, projectIds: [child.id] })
+      expect(await use('todoist_tasks', next)).toStartWith('todoist_project_not_allowed')
+      await setBot(owner(), BOT, ['edit'])
+      expect(await use('todoist_tasks', { projectId: child.id })).toStartWith('todoist_not_allowed')
+      expect(todoist.sent()).toEqual([])
+    })
+
+    test('checks the response scope and discards a page revoked in flight', async () => {
+      const caller = { owner: owner(), botId: BOT }
+      const query = { projectId: 'ana-casa' }
+
+      await allowed(['read'], [query.projectId, 'ana-work'])
+      todoist.addTask(ana, { content: 'Chosen' })
+      todoist.addTask(ana, { content: 'Other', project_id: 'ana-work' })
+      let revoke = false
+      const fetch = async (url: string, init: RequestInit) => {
+        const request = new URL(url)
+
+        if (request.pathname.endsWith('/tasks')) {
+          request.searchParams.delete('project_id')
+          if (revoke) await setBot(owner(), BOT, [])
+        }
+
+        return todoist.fetch(request.href, init)
+      }
+
+      expect((await tasksFor(caller, query, { fetch })).tasks.map((task) => task.title)).toEqual([
+        'Chosen',
+      ])
+      revoke = true
+      await expect(tasksFor(caller, query, { fetch })).rejects.toMatchObject({
+        code: 'todoist_not_allowed',
+      })
+    })
+
+    test('unavailable, failed and reconnect are not empty results', async () => {
+      const query = { projectId: 'ana-casa' }
+
+      await allowed(['read'])
+      todoist.fail('/api/v1/projects/ana-casa', 404)
+      expect(await use('todoist_tasks', query)).toStartWith('todoist_project_missing')
+      todoist.fail('/api/v1/tasks')
+      expect(await use('todoist_tasks', query)).toStartWith('todoist_failed')
+      todoist.fail(null)
+      todoist.revokeAll()
+      expect(await use('todoist_tasks', query)).toStartWith('todoist_reconnect')
+      await connect(todoist, ana, 'bots')
+      expect(await use('todoist_tasks', query)).toMatchObject({ tasks: [], nextCursor: null })
     })
 
     test('creates, edits, moves, completes and reopens', async () => {
@@ -532,6 +635,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Todoist on MongoDB', () => {
       expect(state).toMatchObject({
         version: 1,
         available: true,
+        openTasks: true,
         bots: accountView((await connectionOf(owner(), 'bots'))!),
         sync: { available: true, account: null, link: null },
       })

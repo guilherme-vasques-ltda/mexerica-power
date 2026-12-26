@@ -54,7 +54,7 @@ export function createQuickHostHooks(
   let last: Last | null = null
   let turn = 0
   let pendingUrl: AbortController | undefined
-  const scrolling = createQuickScroll(core, direct)
+  const scrolling = createQuickScroll(core, direct, () => turn)
   /** "Stop" is the end of a scroll that goes on. Anything else in course is paused. */
   const pause = () => {
     if (!scrolling.stop()) core.work.pause()
@@ -258,7 +258,7 @@ export function createQuickHostHooks(
     last = { sessionId: null, text: null }
     const result: QuickRunResult = (await pointAtText(core, text))
       ? { handled: true, ok: true, intent: 'point' }
-      : ((await clickHere(core, text)) ?? (await runner.run(text)))
+      : ((await clickHere(core, text, undefined, () => mine === turn)) ?? (await runner.run(text)))
 
     if (mine === turn) {
       const sessionId = result.handled ? session() : undefined

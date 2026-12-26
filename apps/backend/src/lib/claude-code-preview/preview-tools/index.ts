@@ -276,10 +276,11 @@ export function toolModulesForRuntime(
   modules: PreviewToolModule[],
   agentRuntime?: string,
   berga = false,
+  skyberga = false,
 ): PreviewToolModule[] {
   return agentRuntime === 'antigravity'
     ? [dispatcherModule(modules)]
-    : leanToolModules(modules, agentRuntime, berga)
+    : leanToolModules(modules, agentRuntime, berga, undefined, skyberga)
 }
 
 export async function previewToolModules(ctx: PreviewToolContext): Promise<PreviewToolModule[]> {
@@ -340,5 +341,6 @@ export async function previewToolModules(ctx: PreviewToolContext): Promise<Previ
     ),
     ctx.agentRuntime,
     ctx.bergaRole === 'leader',
+    ctx.skybergaChat,
   )
 }

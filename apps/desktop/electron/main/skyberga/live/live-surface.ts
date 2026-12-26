@@ -31,6 +31,17 @@ export function besideOwnApp<T extends Pick<Surface, 'appPid' | 'bundleId' | 'ap
     : front
 }
 
+/** Live may see the lost connection first. The session pauses for it and takes Live along. */
+export function linkLost(core: {
+  connected: () => boolean
+  controller: { revokeOnDisconnect: () => void }
+}): boolean {
+  if (core.connected()) return false
+  core.controller.revokeOnDisconnect()
+
+  return true
+}
+
 /**
  * Why Live has to pause for what it sees. It only waits for the next window when the window is
  * the one thing missing: a lost connection, a held capture or an unfinished input cleanup pause.

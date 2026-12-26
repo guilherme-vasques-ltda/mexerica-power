@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import * as atlas from '../atlas'
 import * as discordInstall from '../discord-install'
 import * as slackInstall from '../slack-install'
@@ -161,6 +162,8 @@ export const teamChannels = {
     atlas.removeTeamMember(teamId, memberId),
   'atlas:deleteTeam': (_e: unknown, teamId: string) => atlas.deleteTeam(teamId),
   'atlas:leaveTeam': (_e: unknown, teamId: string) => atlas.leaveTeam(teamId),
+  'atlas:transferTeamOwnership': (_e: unknown, teamId: string, userId: string) =>
+    atlas.transferTeamOwnership(teamId, userId),
   'atlas:updateTeamMemberRole': (
     _e: unknown,
     teamId: string,

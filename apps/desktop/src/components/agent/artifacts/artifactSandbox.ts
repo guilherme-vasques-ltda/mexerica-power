@@ -1,4 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { withPageHead as withArtifactHead } from '../../../../../../packages/page-export/src/assemble.ts'
 import { REPORT_SNAPSHOT } from '../../../mexerica/reports/snapshot.ts'
 
 import { SANDBOX_CDNS } from './sandboxCdns.ts'
@@ -46,6 +47,8 @@ export const ARTIFACT_LINK_MAX = 2048
 const LINK = /^(?:https?:\/\/|mailto:)/i
 
 const MESSAGE_TYPES = ['error', 'escape', 'click', 'arrow', 'blocked', 'open'] as const
+
+export { withArtifactHead }
 
 export type ArtifactFrameMessage = {
   channel: string
@@ -117,9 +120,6 @@ try{parent.postMessage({nuphosArtifact:channel,type:'click',message:JSON.stringi
   return `<base target="_blank"><script>${script}</script>`
 }
 
-// A viewport when the page brought none, and defaults that keep media inside a
-// narrow pane or a phone screen. :where() gives them no specificity, so the
-// artifact's rules win. The downloaded file (artifactExport.ts) gets them too.
 export const SANDBOX_FRAME_GUARD = `(function(){
 var uncurry=Function.prototype.bind.bind(Function.prototype.call),gop=Object.getOwnPropertyDescriptor,Watch=MutationObserver;
 function get(proto,name){return uncurry(gop(proto,name).get)}
@@ -139,28 +139,8 @@ delete Element.prototype.setHTMLUnsafe;delete ShadowRoot.prototype.setHTMLUnsafe
 Document.prototype.write=Document.prototype.writeln=function(){};
 })();`
 
-const VIEWPORT =
-  '<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">'
-const RESPONSIVE_DEFAULTS =
-  '<style>:where(html){-webkit-text-size-adjust:100%;text-size-adjust:100%}' +
-  ':where(img,video,canvas){max-width:100%;height:auto}' +
-  ':where(svg,iframe,embed,object,table){max-width:100%}:where(pre){overflow-x:auto}</style>'
-const HAS_VIEWPORT = /<meta\b[^>]*\bname\s*=\s*["']?viewport\b/i
-
 export function stripDeclarativeShadowRoots(html: string): string {
   return html.replace(/(?<![\w-])shadowrootmode(?=\s*=)/giu, 'data-removed-shadowrootmode')
-}
-
-/**
- * The artifact's markup after a fixed head: `head` first, so nothing the page
- * writes can come before it, then a charset, a viewport if the page brought
- * none, and the responsive defaults. The page is appended unparsed; the HTML
- * parser folds its own doctype, <html> and <head> into this document.
- */
-export function withArtifactHead(html: string, head: string): string {
-  const viewport = HAS_VIEWPORT.test(html) ? '' : VIEWPORT
-
-  return `<!doctype html><html><head>${head}<meta charset="utf-8">${viewport}${RESPONSIVE_DEFAULTS}</head>${html}`
 }
 
 /**

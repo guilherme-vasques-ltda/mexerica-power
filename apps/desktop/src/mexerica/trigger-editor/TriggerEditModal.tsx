@@ -352,7 +352,7 @@ function TriggerEditForm({
               {latestAnomaly && (
                 <p>
                   {clockLabel(latestAnomaly.at, dateTime)} ·{' '}
-                  {triggerAnomalyLabel(latestAnomaly.reason)}
+                  {triggerAnomalyLabel(latestAnomaly.reason, latestAnomaly.readsDrop)}
                 </p>
               )}
               {trigger.canRunNow && (

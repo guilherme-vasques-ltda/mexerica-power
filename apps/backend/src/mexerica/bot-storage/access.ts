@@ -57,7 +57,7 @@ async function readable(c: Ctx) {
 }
 
 /** The caller's own bot; anything else answers as if it did not exist. */
-export async function botAccess(c: Ctx): Promise<SpaceAccess> {
+export async function botAccess(c: Ctx): Promise<SpaceAccess & { archived: boolean }> {
   const { userId, conversation: bot } = await readable(c)
 
   if (!bot?.teamId || !opensAsBot(c, bot) || conversationAccess(bot, userId) !== 'owner')
@@ -65,6 +65,7 @@ export async function botAccess(c: Ctx): Promise<SpaceAccess> {
 
   return {
     userId,
+    archived: Boolean(bot.archivedAt),
     space: await botSpace({ teamId: bot.teamId, sessionId: bot.sessionId, userId: bot.userId }),
     write: true,
     purge: true,

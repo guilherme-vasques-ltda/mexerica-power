@@ -70,13 +70,14 @@ async function pageRendered(getActiveTab: () => RevealTabState | undefined): Pro
     await new Promise((resolve) => setTimeout(resolve, 20))
 }
 
-/** Reads back from the first loaded message to the one asked for, however far up it is. */
+/** Nearby hits extend the live tail. A distant hit is read independently in one page. */
 export async function revealAgentConversationMessage(args: {
   target: MessageRevealTarget
   getActiveTab: () => RevealTabState | undefined
   loadEarlierMessages: (tabId: string, limit: number) => Promise<void>
+  openWindow: (page: { before: number; limit: number }) => Promise<'shown' | 'not_found' | 'failed'>
   locateMessage: (messageId: string) => boolean
-}): Promise<'located' | 'aborted' | 'not_found' | 'failed'> {
+}): Promise<'located' | 'aborted' | 'shown' | 'not_found' | 'failed'> {
   let readFrom: number | undefined
   let retried = false
 
@@ -89,6 +90,16 @@ export async function revealAgentConversationMessage(args: {
     const baseIndex = tab.historyBaseIndex ?? 0
 
     if (baseIndex <= 0 || args.target.messageIndex >= baseIndex) return 'not_found'
+    const index = args.target.messageIndex
+
+    if (index >= 0 && baseIndex - index > REVEAL_READ_LIMIT) {
+      const outcome = await args.openWindow({
+        before: index + REVEAL_CONTEXT + 1,
+        limit: 2 * REVEAL_CONTEXT + 1,
+      })
+
+      return args.getActiveTab()?.id === tab.id ? outcome : 'aborted'
+    }
     // Nothing came: once more, then stop.
     if (baseIndex === readFrom) {
       if (retried) return 'failed'

@@ -2,6 +2,7 @@
 import { Check, Loader2, X } from 'lucide-react'
 
 import { t } from '../i18n'
+import { roleLabel } from '../views/members/memberRows'
 
 import { Avatar } from './Avatar'
 import { Button } from './ui/button'
@@ -128,6 +129,11 @@ export function InvitationList({
               <div className="truncate text-[12px] text-tertiary">
                 {t('Invitation for {email}', { email: invitation.inviteeEmail })}
               </div>
+              {!joined && (
+                <div className="text-[12px] text-secondary">
+                  {t('Role: {role}', { role: roleLabel(invitation.role ?? 'EDITOR') })}
+                </div>
+              )}
             </div>
             {joined ? (
               <JoinedChip />
@@ -189,6 +195,11 @@ export function InvitationList({
                   ? t('1 member · your email domain')
                   : t('{n} members · your email domain', { n: team.memberCount })}
               </div>
+              {!joined && (
+                <div className="text-[12px] text-secondary">
+                  {t('Role: {role}', { role: roleLabel('EDITOR') })}
+                </div>
+              )}
             </div>
             {joined ? (
               <JoinedChip />

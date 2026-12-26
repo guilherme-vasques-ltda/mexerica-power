@@ -57,6 +57,11 @@ struct AgentPage: View {
             .safeAreaInset(edge: .top, spacing: 0) {
                 if page == .chats {
                     VStack(spacing: 0) {
+                        if let notice = store.joinedTeamNotice {
+                            Button { store.joinedTeamNotice = nil } label: {
+                                HStack { Text(notice); Spacer(); LucideIcon("x") }.padding(12)
+                            }.buttonStyle(.plain).accessibilityHint("Close")
+                        }
                         if !invitations.isEmpty { TeamInvitationsBanner(invitations: invitations) { showInvitations = true } }
                         TeamNoticeBanner()
                     }

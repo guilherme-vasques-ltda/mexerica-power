@@ -378,7 +378,7 @@ private fun EntitySheetFrame(title: String, onDismiss: () -> Unit, footer: (@Com
  * other shows as it is now.
  */
 @Composable
-internal fun EntitySheet(entity: ResolvedEntity, token: String, teamId: String, onOpenTask: (String) -> Unit, onDismiss: () -> Unit) {
+internal fun EntitySheet(entity: ResolvedEntity, token: String, teamId: String, onOpenTask: (String) -> Unit, onLink: (String) -> Unit, onDismiss: () -> Unit) {
     val questions = remember(token, teamId) { OpenQuestions(OpenQuestions.Api(token, teamId)) }
     val scope = rememberCoroutineScope()
     // The card leaves while its answer is sent; refused, it comes back as it was filled in.
@@ -417,6 +417,7 @@ internal fun EntitySheet(entity: ResolvedEntity, token: String, teamId: String, 
                     failure = questions.failures[question.id],
                     onConnect = { connect(question) },
                     onDismiss = { reason -> closeAfter(question, questions.dismiss(question, reason, scope)) },
+                    onLink = onLink,
                     questions = questions,
                 )
             }

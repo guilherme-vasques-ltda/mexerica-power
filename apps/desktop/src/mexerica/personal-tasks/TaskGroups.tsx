@@ -1,4 +1,12 @@
-import { Archive, CalendarDays, CircleCheck, Clock3, Sun, TriangleAlert } from 'lucide-react'
+import {
+  Archive,
+  CalendarDays,
+  ChevronDown,
+  CircleCheck,
+  Clock3,
+  Sun,
+  TriangleAlert,
+} from 'lucide-react'
 import { memo, useRef } from 'react'
 
 import { t } from '../../i18n'
@@ -91,16 +99,16 @@ export const TaskGroups = memo(function TaskGroups({
           </>
         )
 
-        return key === 'later' ? (
-          <details key={key} className="personal-task-group">
-            <summary>{title}</summary>
+        return (
+          <details key={key} className="personal-task-group" open={key !== 'later'}>
+            <summary>
+              <h2>
+                {title}
+                <ChevronDown aria-hidden />
+              </h2>
+            </summary>
             {list}
           </details>
-        ) : (
-          <section key={key} className="personal-task-group">
-            <h2>{title}</h2>
-            {list}
-          </section>
         )
       })}
     </>

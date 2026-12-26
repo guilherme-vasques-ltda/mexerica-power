@@ -55,7 +55,7 @@ async function rig(overrides: Partial<SessionDependencies> = {}) {
       lock: null,
     }),
     dispatch: async (_observation, _signal, beforeWrite) =>
-      beforeWrite() ? 'verified' : 'not_dispatched',
+      (await beforeWrite()) ? 'verified' : 'not_dispatched',
     interrupt: async () => true,
     capturePointing: async () => null,
     confirmCrop: () => {},
@@ -122,7 +122,7 @@ test('20 of 20 clicks go out when none of them can be confirmed', async () => {
   let sent = 0
   const r = await rig({
     dispatch: async (_observation, _signal, beforeWrite) => {
-      if (!beforeWrite()) return 'not_dispatched'
+      if (!(await beforeWrite())) return 'not_dispatched'
       sent++
 
       return unconfirmed
@@ -197,7 +197,7 @@ test('steps waiting behind a failure do not run on a screen they were not planne
   })
   const r = await rig({
     dispatch: async (_observation, _signal, beforeWrite) => {
-      if (!beforeWrite()) return 'not_dispatched'
+      if (!(await beforeWrite())) return 'not_dispatched'
       sent++
       await held
 
@@ -218,7 +218,7 @@ test('an executor that cannot be released pauses the session instead of letting 
   const r = await rig({
     settle: async () => false,
     dispatch: async (_observation, _signal, beforeWrite) => {
-      if (!beforeWrite()) return 'not_dispatched'
+      if (!(await beforeWrite())) return 'not_dispatched'
       sent++
 
       return 'unknown'
@@ -240,7 +240,7 @@ test('a slow executor that is released lets the next step out', async () => {
       return true
     },
     dispatch: async (_observation, _signal, beforeWrite) => {
-      if (!beforeWrite()) return 'not_dispatched'
+      if (!(await beforeWrite())) return 'not_dispatched'
       order.push('sent')
 
       return order.length === 1 ? 'unknown' : 'verified'
@@ -314,7 +314,7 @@ async function slowClick(options: {
     dispatch: async (observed, signal, beforeWrite) => {
       const prepared = await runner.prepareDispatch(observed, signal)
 
-      return prepared && beforeWrite(prepared.canWrite) ? prepared.send() : 'not_dispatched'
+      return prepared && (await beforeWrite(prepared.canWrite)) ? prepared.send() : 'not_dispatched'
     },
   })
 
@@ -332,6 +332,45 @@ test('the last title check compares the front window with the one observed, not 
     assert.equal(result.status, frontTitle === 'Notes' ? 'completed' : 'failed')
     assert.equal(writes(), frontTitle === 'Notes' ? 1 : 0)
   }
+})
+
+test('a change in the same window during the last guard check stops the send', async () => {
+  let checking = false
+  let unchanged = true
+  let writes = 0
+  const r = await rig({
+    observe: async (intent) => ({
+      intent: { ...intent, target: { ...intent.target, snapshotId: 'new' } },
+      identity: 'window and control',
+      geometryExpiresAt: performance.now() + 1000,
+      redactedSummary: 'Click Send in Notes',
+      lock: null,
+      place: () => 'original',
+      still: () => unchanged,
+    }),
+    reviewAction: async () => {
+      if (checking) unchanged = false
+
+      return { kind: 'allowed' }
+    },
+    dispatch: async (_observation, _signal, beforeWrite) => {
+      if (!(await beforeWrite())) return 'not_dispatched'
+      writes++
+
+      return 'verified'
+    },
+  })
+
+  r.controller.subscribe(({ activity }) => {
+    if (activity === 'dispatching') checking = true
+  })
+  const result = await r.click('send', 'original')
+
+  assert.equal(unchanged, false)
+  assert.equal(result.status, 'failed')
+  assert.equal(result.error, 'target_changed')
+  assert.equal(result.uncertainExecution, false)
+  assert.equal(writes, 0)
 })
 
 test('slow launches do not consume the whole photo, and the final permission is still fresh', async () => {
@@ -454,7 +493,7 @@ async function uncertainClick(options: {
     dispatch: async (observed, signal, beforeWrite) => {
       const prepared = await runner.prepareDispatch(observed, signal)
 
-      return prepared && beforeWrite(prepared.canWrite) ? prepared.send() : 'not_dispatched'
+      return prepared && (await beforeWrite(prepared.canWrite)) ? prepared.send() : 'not_dispatched'
     },
   })
   const result =

@@ -183,7 +183,7 @@ fun ChannelScreen(
     // A turn held on a question or a tool approval shows none: its card answers it.
     var typing by remember(session) { mutableStateOf(emptyList<ChannelAgent>()) }
     val inTurn = session.agents.filter {
-        store.typingIn(it.sessionId, session.channelId) && !RuntimeObservation.holdsRequest(store.agentRuntime(it.sessionId))
+        it.typingIn(session.channelId, store.agentRuntime(it.sessionId))
     }
     val botWorking = session.agents.any { RuntimeObservation.turnActive(store.agentRuntime(it.sessionId)) }
     androidx.compose.runtime.SideEffect { session.botWorking = botWorking }
@@ -305,6 +305,7 @@ fun ChannelScreen(
             allowed = { auth.aiAllowed && store.selectedTeam?.id == session.teamId },
             onOpen = { id -> close(); openTask(id) },
             onDismiss = close,
+            onLink = onLink,
             lead = {
                 BotDetailsCard(
                     faces = faces,
@@ -463,7 +464,8 @@ fun ChannelScreen(
                     ChannelTranscript(session, items, viewerId, openLink, allowed = {
                         AiAccess.revision == consent && store.selectedTeam?.id == session.teamId && auth.aiAllowed
                     }, viewer = auth.user?.let { ai.nuphos.android.model.Reactor("user", it.id, it.name) },
-                        workOf = { id -> openBotTask?.takeIf { id == botFace?.id } }, sendScope = store.workScope)
+                        workOf = { id -> openBotTask?.takeIf { id == botFace?.id } },
+                        pageOf = { ai.nuphos.android.mexerica.pages.BotPage.of(it, botMessages, session.teamId) }, sendScope = store.workScope)
                 }
             }
             // A word as the chat opens, as when a new group chat couldn't bring everyone in; gone after 5 s.
@@ -526,7 +528,7 @@ fun ChannelScreen(
         val bot = entity.sessionId
         if (entity.ref.kind == EntityRef.Kind.trigger && bot != null) {
             ConversationTriggersSheet(auth.token!!, session.teamId, bot, opening = entity.ref.id) { shownEntity = null }
-        } else EntitySheet(entity, auth.token!!, session.teamId, onOpenTask = ::openTask) { shownEntity = null }
+        } else EntitySheet(entity, auth.token!!, session.teamId, onOpenTask = ::openTask, onLink = onLink) { shownEntity = null }
     }
     if (inboxOpen && botFace != null) {
         val consent = AiAccess.revision
@@ -930,6 +932,7 @@ private fun EmptyChat(faces: List<ai.nuphos.android.model.ChatFace>, title: Stri
 internal fun ChannelTranscript(session: ChannelSession, items: List<ChannelItem>, viewerId: String?, onLink: (String) -> Unit, allowed: () -> Boolean = { true },
                                 downloads: TransferDownloads = remember { TransferDownloads() }, viewer: ai.nuphos.android.model.Reactor? = null,
                                 workOf: (String) -> (() -> Unit)? = { null },
+                                pageOf: (String) -> ai.nuphos.android.mexerica.pages.BotPage? = { null },
                                 /** Where a post sent again from here runs, past this screen. */
                                 sendScope: kotlinx.coroutines.CoroutineScope? = null) {
     val state = rememberLazyListState()
@@ -1031,7 +1034,7 @@ internal fun ChannelTranscript(session: ChannelSession, items: List<ChannelItem>
                         is ChannelItem.Record -> RecordLine(item.text)
                         is ChannelItem.AnsweredInInbox -> AnsweredInInboxLine(item.post.isMine(viewerId))
                         is ChannelItem.Typing -> Unit
-                        is ChannelItem.Card -> ai.nuphos.android.ui.chat.ToolCardView(item.card)
+                        is ChannelItem.Card -> ai.nuphos.android.ui.chat.ToolCardView(item.card, onLink) { ai.nuphos.android.mexerica.pages.PageOnCard(pageOf(item.card.id)) }
                         // A Bot's chat: what the Bot and the agents under it wait on, where it was asked.
                         is ChannelItem.Question -> item.question.let { question -> ai.nuphos.android.mexerica.MexericaChatSettingsHost(session.teamId, allowed) {
                             BotQuestionCard(question, onOpen = { onLink(question.link(session.teamId)) },
@@ -1510,7 +1513,7 @@ private fun ChannelComposer(session: ChannelSession, writable: Boolean, waking: 
         mentions = if (store.selectedTeam?.id != session.teamId) null
         else session.agents.map { it.copy(presence = null) }.let { agents ->
             remember(store, session.teamId, session.botId, agents) {
-                ai.nuphos.android.ui.chat.SessionMentionSource(session.teamId, session.botId, agents.mapTo(mutableSetOf()) { it.sessionId }) {
+                ai.nuphos.android.ui.chat.SessionMentionSource(session.teamId, session.botId, agents.mapTo(mutableSetOf()) { it.sessionId }, agents) {
                     ai.nuphos.android.ui.chat.SessionMention.chatFirst(agents, store.mentionableSessions(session.teamId))
                 }
             }

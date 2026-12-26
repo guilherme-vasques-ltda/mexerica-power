@@ -247,6 +247,7 @@ export function NewChatButton({
       )}
       {groupOpen && (
         <LazyNewGroupChatDialog
+          key={teamId}
           teamId={teamId}
           onClose={() => setGroupOpen(false)}
           onCreated={(sessionId) => {

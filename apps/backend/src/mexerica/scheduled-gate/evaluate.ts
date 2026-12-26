@@ -64,6 +64,7 @@ export async function evaluateScheduledGate(
   const fields = {
     source: ctx.source,
     source_id: ctx.sourceId,
+    ...(result.kind === 'reads' && ctx.messageId ? { message_id: ctx.messageId } : {}),
     gate_kind: result.kind,
     decision: result.decision,
     reason: result.reason,

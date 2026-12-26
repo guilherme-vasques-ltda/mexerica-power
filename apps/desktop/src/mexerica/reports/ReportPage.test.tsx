@@ -5,7 +5,6 @@ import { Window } from 'happy-dom'
 import { act, useEffect } from 'react'
 
 import type { DriveOperation } from '../drive/contract'
-import type { PdfSource } from '../../components/agent/panel/MediaPreview'
 
 const dom = new Window()
 const bytes = new TextEncoder().encode('%PDF-1.7')
@@ -49,9 +48,9 @@ mock.module('../../components/agent/artifacts/ArtifactFrame', () => ({
     return <span>Interactive</span>
   },
 }))
-mock.module('../../components/agent/panel/MediaPreview', () => ({
-  PdfFrame: ({ source }: { source: PdfSource }) => {
-    assert.deepEqual(source.bytes, bytes)
+mock.module('./ReportPdfPreview', () => ({
+  default: ({ bytes: preview }: { bytes: Uint8Array }) => {
+    assert.deepEqual(preview, bytes)
 
     return <span>Viewer</span>
   },

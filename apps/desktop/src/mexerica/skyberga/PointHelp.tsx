@@ -1,6 +1,7 @@
 import { MousePointerClick } from 'lucide-react'
 
 import { Button } from '../../components/ui/button'
+import { isWindows } from '../../lib/platform.ts'
 
 import { sky } from './copy.ts'
 import { DEFAULT_SHORTCUTS, shortcutWords } from './shortcut-rules.ts'
@@ -43,7 +44,9 @@ export function PointHelp({
   shortcut: string
   onAct: (act: PointAct) => void
 }) {
-  const how = sky('Hold {keys} and click what you want.', { keys: shortcutWords(shortcut) })
+  const how = isWindows
+    ? sky('Click what you want, or drag over an area. Esc leaves.')
+    : sky('Hold {keys} and click what you want.', { keys: shortcutWords(shortcut) })
   const system = problem === 'accessibility' || problem === 'screen'
 
   return (

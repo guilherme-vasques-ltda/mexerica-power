@@ -4,7 +4,7 @@ import { MongoServerError } from 'mongodb'
 import { z } from 'zod'
 
 import { config } from '@/config'
-import { encryptLinearSecret } from '@/lib/byos/secrets'
+import { encryptGoogleOAuthClientSecret } from '@/lib/byos/secrets'
 import { AppError } from '@/lib/errors'
 import { parseObjectId } from '@/lib/objectid'
 import { zv } from '@/lib/validate'
@@ -97,7 +97,7 @@ googleOAuthClientRoutes.put(
         $set: {
           googleOAuthClient: {
             clientId,
-            encryptedClientSecret: encryptLinearSecret(clientSecret),
+            encryptedClientSecret: encryptGoogleOAuthClientSecret(clientSecret),
             updatedAt: now,
             updatedBy: c.get('userId'),
           },

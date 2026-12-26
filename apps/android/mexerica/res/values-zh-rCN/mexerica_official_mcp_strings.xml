@@ -33,6 +33,7 @@
     <string name="mexerica_official_mcp_disconnect_dinzo">Bot 会立即失去访问权限。如需一并撤销在 Dinzo 的授权，请在 Dinzo 设置中断开与 Mexerica 的连接。</string>
     <string name="mexerica_official_mcp_text_rankagents">AI 工具评测与排名。只读。</string>
     <string name="mexerica_official_mcp_text_confluence">在 Confluence 中搜索、读取、创建和编辑页面与评论。Bot 读取的内容可能会出现在它所在的群组中。</string>
+    <string name="mexerica_official_mcp_text_googlesheets">读取 Google Sheets 单元格，经你批准后添加行。自动化仍保留在 Mexerica Plugins 中。</string>
     <string name="mexerica_official_mcp_text_bling">Bling 中的商品、库存、订单、发票和账单。只读。</string>
     <string name="mexerica_official_mcp_text_monid">Monid 中的工具目录、价格和余额。只读。</string>
     <string name="mexerica_official_mcp_text_clerk">您的 Clerk 工作区中的应用。只读。</string>
@@ -41,6 +42,15 @@
     <string name="mexerica_official_mcp_error_neon">Neon 未确认只能访问一个项目，因此没有建立连接。请重试并选择“One project”。</string>
     <string name="mexerica_official_mcp_text_trello">你所选 Trello 工作区中的看板、列表和卡片。你的 Bot 可以创建和更改它们。</string>
     <string name="mexerica_official_mcp_text_treg">Treg 中按次付费的工具。Bot 会查询价格，并在每次扣费前询问你。</string>
+    <string name="mexerica_official_mcp_text_basecamp">查看项目并更新任务。</string>
+    <string name="mexerica_official_mcp_text_bitbucket">查看拉取请求并添加审查任务。</string>
+    <string name="mexerica_official_mcp_text_mailchimp">查看报告并起草营销活动，不发送。</string>
+    <string name="mexerica_official_mcp_text_monday">查看看板并创建项目。</string>
+    <string name="mexerica_official_mcp_text_granola">查找会议笔记。编辑需要付费套餐。</string>
+    <string name="mexerica_official_mcp_text_cal">查看空闲时间并预约会议。</string>
+    <string name="mexerica_official_mcp_text_tally">查看和编辑表单。</string>
+    <string name="mexerica_official_mcp_text_beehiiv">查看刊物并起草文章，不发送。</string>
+    <string name="mexerica_official_mcp_disconnect_local">Bot 将失去此处的访问权限。请同时在 %1$s 中撤销授权。</string>
     <string name="mexerica_official_mcp_off">尚未开启</string>
     <string name="mexerica_official_mcp_ask">管理此服务器的人还需要开启 %1$s。复制请求并发给对方。之后，你可以在这里用自己的账号登录。</string>
     <string name="mexerica_official_mcp_request">请在我们的 Mexerica 服务器上开启 %1$s，这样我就能用自己的账号登录。</string>

@@ -396,13 +396,13 @@ export function createOverlayHost(options: Options) {
     },
     show: (intent: ActionIntent, signal: AbortSignal, expiresAt: number) =>
       confirm(intent, signal, 'show', expiresAt),
-    // Nothing draws on the screen on Windows yet, so there no mark is waited for.
+    // Only the Mac ships an overlay helper.
     preclick: (
       intent: ActionIntent,
       signal: AbortSignal,
       expiresAt: number,
     ): Promise<VisualConfirmation | null> =>
-      process.platform === 'win32'
+      process.platform !== 'darwin' && !options.launch
         ? Promise.resolve(() => true)
         : confirm(intent, signal, 'preclick', expiresAt),
     watchInk(frameId: string, window: InkWindow) {

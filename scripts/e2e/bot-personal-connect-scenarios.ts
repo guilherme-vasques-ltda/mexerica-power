@@ -75,7 +75,7 @@ export const botPersonalConnectScenarios: Scenario[] = [
         await shoot(page, 'bot-gmail-not-connected')
 
         // Connected while the person is elsewhere in the app, then back to the chat.
-        await page.getByRole('tab', { name: 'Tasks' }).click()
+        await page.getByRole('tab', { name: 'Jobs' }).click()
         await connect(page, stack, userId)
         await openChat(page)
         await button(page, 'Use in task').waitFor()
@@ -126,7 +126,7 @@ export const botPersonalConnectScenarios: Scenario[] = [
           )`,
           BOT,
         )
-        await page.getByRole('tab', { name: 'Tasks' }).click()
+        await page.getByRole('tab', { name: 'Jobs' }).click()
         await page.getByRole('tab', { name: /^Bots/ }).click()
         await page.locator('[data-sidebar-row]').filter({ hasText: BOT }).first().click()
         // The card is there whichever state its account is in; the last scenario left Gmail unlinked.

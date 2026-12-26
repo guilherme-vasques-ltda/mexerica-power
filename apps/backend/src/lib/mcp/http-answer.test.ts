@@ -1,5 +1,8 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { expect, test } from 'bun:test'
 import { Hono } from 'hono'
+
+import { responseCompression } from '@/middleware/compression'
 
 import { answerMcp } from './http-answer'
 
@@ -51,4 +54,31 @@ test('a notification still answers 202 with no body', async () => {
 
   expect(response.status).toBe(202)
   expect(await response.text()).toBe('')
+})
+
+test('a long call flushes spaces even when the client requests gzip', async () => {
+  const work = Promise.withResolvers<{ status: 200; body: JsonRpcResponse }>()
+  const compressed = new Hono().use('*', responseCompression()).route(
+    '/',
+    app(() => work.promise),
+  )
+
+  try {
+    const response = await compressed.request('/mcp', {
+      method: 'POST',
+      headers: { 'Accept-Encoding': 'gzip' },
+    })
+
+    expect(response.headers.get('content-encoding')).toBeNull()
+    expect(response.headers.get('cache-control')).toContain('no-transform')
+    const reader = response.clone().body!.getReader()
+
+    expect(new TextDecoder().decode((await reader.read()).value)).toBe(' ')
+    expect(new TextDecoder().decode((await reader.read()).value)).toBe(' ')
+    void reader.cancel()
+    work.resolve({ status: 200, body: result })
+    expect(await response.json()).toEqual(result)
+  } finally {
+    work.resolve({ status: 200, body: result })
+  }
 })

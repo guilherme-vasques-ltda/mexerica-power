@@ -126,26 +126,27 @@ const tab = (container: Parameters<typeof buttons>[0], name: string) =>
     (item) => item.getAttribute('role') === 'tab' && item.textContent?.startsWith(name),
   )!
 
-test('a server that does not announce the catalog leaves the page as it was', async () => {
+test('an unannounced catalog stays hidden and a pending one withholds counts', async () => {
   const states: CatalogQuery[] = [
     { data: { available: false }, isPending: false, isError: false, refetch: async () => {} },
     { isPending: true, isError: false, refetch: async () => {} },
   ]
-  const pages: string[] = []
 
   for (const state of states) {
     catalog = state
     const view = await render()
 
     try {
-      pages.push(view.container.innerHTML)
+      assert.equal(
+        Boolean(tab(view.container, 'Installed').querySelector('.plugin-tab-count')),
+        !state.isPending,
+      )
       assert.doesNotMatch(view.container.textContent ?? '', /Mexerica Plugins|platform/)
       assert.equal(view.container.querySelector('.platform-status'), null)
     } finally {
       await view.close()
     }
   }
-  assert.equal(pages[0], pages[1])
 })
 
 test('an announced catalog adds one card per plugin without its own tile, with no internal text', async () => {
@@ -455,6 +456,22 @@ test('Available lists the whole catalog: missing first, the rest marked and open
     assert.match(dialogText(), /Capy · Website/)
   } finally {
     snapshot = { destinations: [], plans: [], providers: ['capy'] }
+    await view.close()
+  }
+})
+
+test('without a local bridge Updates reports lack of support instead of success', async () => {
+  catalog = ready()
+  const view = await render()
+
+  try {
+    const updates = tab(view.container, 'Updates')
+
+    await act(() => updates.click())
+    assert.equal(updates.querySelector('.plugin-tab-count'), null)
+    assert.match(view.container.textContent ?? '', /Not available on this computer/)
+    assert.doesNotMatch(view.container.textContent ?? '', /Everything is up to date/)
+  } finally {
     await view.close()
   }
 })

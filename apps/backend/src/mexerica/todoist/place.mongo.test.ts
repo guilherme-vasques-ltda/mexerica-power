@@ -203,6 +203,11 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('where a Bot may use Todoist', ()
     expect(await turn(BOT, 'trigger', { channels: [DM], by: [answer], answers: true })).toBe('chat')
   })
 
+  test('the leader cannot read even in a private chat', async () => {
+    await post(DM, typed())
+    expect(await turn(BOT, 'trigger', { channels: [DM], ctx: { bergaRole: 'leader' } })).toBeNull()
+  })
+
   test('never what another conversation asks, whoever asked it there', async () => {
     for (const by of [fromAgent(), fromAgent({ askedByOthers: true })])
       for (const sessionId of [BOT, WORK])

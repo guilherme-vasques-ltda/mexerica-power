@@ -74,16 +74,11 @@ object NuphosApi {
     suspend fun onboardingTeams(token: String, timeoutSeconds: Long): List<Team> =
         get<RequiredTeamsEnvelope>("teams", token, timeoutSeconds = timeoutSeconds).teams
 
-    @Serializable
-    private data class Invitation(val acceptedAt: String? = null, val rejectedAt: String? = null)
-
-    @Serializable
-    private data class InvitationsEnvelope(val invitations: List<Invitation>? = null)
-
-    /** `GET /invitations`: how many invitations to a workspace this account has not answered yet, as iOS reads it. */
+    /** Onboarding and the invitation cards read the same pending pages. */
     suspend fun pendingInvitations(token: String, timeoutSeconds: Long = 20): Int =
-        get<InvitationsEnvelope>("invitations", token, timeoutSeconds = timeoutSeconds).invitations.orEmpty()
-            .count { it.acceptedAt == null && it.rejectedAt == null }
+        pendingInvitationPages { query ->
+            get("invitations", token, query, timeoutSeconds = timeoutSeconds)
+        }.size
 
     suspend fun teamMembers(token: String, teamId: String, includeRemoved: Boolean = true): List<TeamMember> {
         val query = if (includeRemoved) listOf("includeRemoved" to "true") else emptyList()

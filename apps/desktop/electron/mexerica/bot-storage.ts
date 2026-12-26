@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { BrowserWindow, dialog } from 'electron'
+import { app, BrowserWindow, dialog } from 'electron'
 
 import { runBotDeletion } from '../../shared/mexerica/bot-deletion.ts'
 import {
@@ -18,6 +18,7 @@ import { agentAccount, callJson } from '../agent/http.ts'
 import { readDownload, saveDownload } from './bot-download.ts'
 import { uploadBotFile } from './bot-upload.ts'
 import { driveHandler } from './drive.ts'
+import { finishPage, stagePage } from './page-attachments.ts'
 import { reportPdf } from './report-pdf.ts'
 
 import type { BotDeletionOp } from '../../shared/mexerica/bot-deletion.ts'
@@ -120,6 +121,10 @@ async function readBytes(teamId: string | undefined, sessionId: string, fileId: 
 
 /** The bot files' IPC channels, spread into the app's (channels-app.ts). */
 export const botStorageChannels = {
+  'mexerica:stagePage': (e: IpcMainInvokeEvent, id: string, html: Uint8Array, png?: ArrayBuffer) =>
+    stagePage(e.sender, app.getPath('userData'), id, html, png),
+  'mexerica:finishPage': (e: IpcMainInvokeEvent, id: string, keep: boolean) =>
+    finishPage(e.sender, id, keep),
   'mexerica:drive': driveHandler(savedName),
   'mexerica:reportPdf': reportPdf,
   'mexerica:storageCapabilities': () => readStorageCapabilities(request),

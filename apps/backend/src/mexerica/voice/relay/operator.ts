@@ -74,7 +74,7 @@ export class LiveOperator {
       shown: (id, canAllowByVoice) => options.card({ id, canAllowByVoice }),
       state: options.cardState,
       busy: () => this.done || this.notes.lost || this.routing > 0,
-      car: options.car,
+      car: () => options.car,
     })
     this.bot = new BotRequests({
       clock: this.clock,

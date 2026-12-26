@@ -1,6 +1,8 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { useContext, useEffect, useRef, useState } from 'react'
 
 import { Switch } from '../../components/ui/Switch'
+import { pcPanel } from './pc.ts'
 import { MexeriquinhaImage } from '../MexeriquinhaImage'
 import { SettingsCard, SettingsRow } from '../voice/SettingsCard'
 
@@ -15,7 +17,7 @@ import { EngineCard } from './EngineCard'
 import { LiveSettings } from './LiveSettings'
 import { ProtectedApps } from './ProtectedApps'
 import { QuickSettings } from './QuickSettings'
-import { ShortcutKeys, ShortcutRecorder } from './ShortcutRecorder'
+import { Shortcuts } from './Shortcuts'
 import { useVoiceRefresh } from './useVoiceRefresh.ts'
 
 import type {
@@ -63,69 +65,13 @@ function Header() {
         <h1 className="text-[17px] font-bold text-main">{sky('Skyberga')}</h1>
         <p className="mt-0.5 text-[12.5px] text-secondary">
           {sky(
-            'Shows on your screen where to click and, if you allow it, acts for you on this Mac. You are always in control.',
+            pcPanel
+              ? 'Acts for you on this Mac, in the app in front or in the background. You are always in control.'
+              : 'Shows on your screen where to click and, if you allow it, acts for you on this Mac. You are always in control.',
           )}
         </p>
       </div>
     </header>
-  )
-}
-
-function Shortcuts({
-  settings,
-  off,
-  save,
-}: {
-  settings: SkybergaSettingsState
-  off: boolean
-  save: (patch: SkybergaSettingsPatch) => void
-}) {
-  const point = { combo: settings.shortcuts.pointAndAsk, name: sky('Point and Ask') }
-  const focus = { combo: settings.shortcuts.focusHud, name: sky('Bring focus to Skyberga') }
-
-  return (
-    <SettingsCard
-      title={sky('Shortcuts')}
-      footer={sky('Combinations with Control + Option are not accepted: they belong to VoiceOver.')}
-    >
-      <SettingsRow
-        label={point.name}
-        description={sky('Hold the keys and click what you want, or drag over an area.')}
-        muted={off}
-        control={
-          <ShortcutRecorder
-            {...point}
-            others={[focus]}
-            disabled={off}
-            onSave={(combo) => save({ shortcuts: { pointAndAsk: combo } })}
-          />
-        }
-      />
-      <SettingsRow
-        label={focus.name}
-        description={sky('Puts the keyboard in the panel: on the approval card, if there is one.')}
-        muted={off}
-        control={
-          <ShortcutRecorder
-            {...focus}
-            others={[point]}
-            disabled={off}
-            onSave={(combo) => save({ shortcuts: { focusHud: combo } })}
-          />
-        }
-      />
-      <SettingsRow
-        label={sky('Pause everything')}
-        description={sky('Esc twice, from any app. This one is fixed.')}
-        muted={off}
-        control={
-          <span className="flex items-center gap-2">
-            <ShortcutKeys combo="esc" />
-            <ShortcutKeys combo="esc" />
-          </span>
-        }
-      />
-    </SettingsCard>
   )
 }
 
@@ -215,12 +161,13 @@ export function SkybergaSettings({ bridge, initial }: SettingsProps) {
       <SettingsCard title={sky('General')}>
         {TOGGLES.filter(
           ({ key }) =>
-            !installed || key === 'enabled' || (key === 'allowAct' && desktopFeatures.act),
+            key === 'enabled' ||
+            (!pcPanel && (!installed || (key === 'allowAct' && desktopFeatures.act))),
         ).map(({ key, label, description }) => (
           <SettingsRow
             key={key}
             label={sky(label)}
-            description={sky(description)}
+            description={pcPanel ? undefined : sky(description)}
             muted={off && key !== 'enabled'}
             control={
               <Switch
@@ -235,41 +182,47 @@ export function SkybergaSettings({ bridge, initial }: SettingsProps) {
       </SettingsCard>
       {bridge.engine && <EngineCard engine={bridge.engine} />}
       <Shortcuts settings={settings} off={off} save={save} />
-      <div id="skyberga-protectedApps" />
-      <SettingsCard
-        title={sky('Protected apps')}
-        footer={sky('In these apps Skyberga does not read the screen, point or act, in any mode.')}
-      >
-        <ProtectedApps
-          mandatory={settings.mandatoryApps}
-          userApps={settings.userApps}
-          disabled={off}
-          onPick={bridge.pickApp}
-          onChange={(userApps) => save({ userApps })}
-        />
-      </SettingsCard>
-      {(!installed || desktopFeatures.jev) && (
+      {!pcPanel && (
         <>
-          <div id="skyberga-jev" />
+          <div id="skyberga-protectedApps" />
           <SettingsCard
-            title={sky('Quick decisions (Jev)')}
-            footer={sky('Helps Skyberga choose between similar buttons on the screen.')}
+            title={sky('Protected apps')}
+            footer={sky(
+              'In these apps Skyberga does not read the screen, point or act, in any mode.',
+            )}
           >
-            <JevSource
-              settings={settings}
-              sources={installed ? DESKTOP_SOURCES : undefined}
+            <ProtectedApps
+              mandatory={settings.mandatoryApps}
+              userApps={settings.userApps}
               disabled={off}
-              onSource={(source) => save({ source })}
-              onOpenRouterModel={(openrouterModel) => save({ openrouterModel })}
-              onConsent={(consent) => save({ consent })}
-              onAskKey={askKey}
-              onReuse={(source, on) => save({ [reuseField(source)]: on })}
-              onTest={(source) => testWithConsent(bridge, settings, source)}
+              onPick={bridge.pickApp}
+              onChange={(userApps) => save({ userApps })}
             />
           </SettingsCard>
+          {(!installed || desktopFeatures.jev) && (
+            <>
+              <div id="skyberga-jev" />
+              <SettingsCard
+                title={sky('Quick decisions (Jev)')}
+                footer={sky('Helps Skyberga choose between similar buttons on the screen.')}
+              >
+                <JevSource
+                  settings={settings}
+                  sources={installed ? DESKTOP_SOURCES : undefined}
+                  disabled={off}
+                  onSource={(source) => save({ source })}
+                  onOpenRouterModel={(openrouterModel) => save({ openrouterModel })}
+                  onConsent={(consent) => save({ consent })}
+                  onAskKey={askKey}
+                  onReuse={(source, on) => save({ [reuseField(source)]: on })}
+                  onTest={(source) => testWithConsent(bridge, settings, source)}
+                />
+              </SettingsCard>
+            </>
+          )}
         </>
       )}
-      {(!installed || desktopFeatures.live) && (
+      {(!pcPanel || settings.windowsLive) && (!installed || desktopFeatures.live) && (
         <>
           <div id="skyberga-live" />
           <LiveSettings
@@ -288,7 +241,7 @@ export function SkybergaSettings({ bridge, initial }: SettingsProps) {
           />
         </>
       )}
-      <QuickSettings settings={settings} disabled={off} onSave={save} />
+      {!pcPanel && <QuickSettings settings={settings} disabled={off} onSave={save} />}
     </div>
   )
 }

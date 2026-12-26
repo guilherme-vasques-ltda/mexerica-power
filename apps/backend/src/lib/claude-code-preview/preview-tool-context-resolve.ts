@@ -6,6 +6,7 @@ import { getConversationBySessionId } from '@/lib/agent/db'
 import { isBot } from '@/lib/agent/db/access'
 import { getSlackAgentThreadBySessionId } from '@/lib/slack/agent-bot'
 import { coordinatorRole } from '@/mexerica/berga/role'
+import { isSkybergaChat } from '@/mexerica/skyberga/chat-marker'
 
 import type { PreviewToolContext } from './preview-tool-context'
 import type { AgentSessionOrigin } from '@/lib/agent/message-origin'
@@ -24,17 +25,17 @@ export async function resolvePreviewToolContext(args: {
   ])
   const context = conversation?.claudeCodePreviewContext
   const bergaRole = coordinatorRole(conversation, args)
-  const ownBot =
+  const own =
     conversation?.sessionId === args.sessionId &&
     conversation.teamId === args.teamId &&
     conversation.userId === args.userId &&
-    (!args.conversationOwnerUserId || args.conversationOwnerUserId === args.userId) &&
-    isBot(conversation)
+    (!args.conversationOwnerUserId || args.conversationOwnerUserId === args.userId)
 
   return {
     userId: args.userId,
     ...(bergaRole ? { bergaRole } : {}),
-    ...(ownBot ? { browserBotId: args.sessionId } : {}),
+    ...(own && isBot(conversation) ? { browserBotId: args.sessionId } : {}),
+    ...(own && isSkybergaChat(conversation) ? { skybergaChat: true } : {}),
     ...(args.conversationOwnerUserId
       ? { conversationOwnerUserId: args.conversationOwnerUserId }
       : {}),

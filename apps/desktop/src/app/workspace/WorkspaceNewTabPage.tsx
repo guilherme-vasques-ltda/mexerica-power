@@ -1,5 +1,6 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { Plus, Search, Server } from 'lucide-react'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useId, useMemo, useRef, useState } from 'react'
 
 import { api } from '../../api'
 import { PageMeta } from '../../app/pageMeta'
@@ -10,8 +11,8 @@ import { useWorkspaceTab } from '../../hooks/useWorkspaceTab'
 import { t } from '../../i18n'
 import { groupByConnectorCategory } from '../../lib/connectorCategories'
 import { frecency, searchDockHistory } from '../../lib/dockHistory'
-import { newTabOptionDomId, rankNewTabOptions, withAddressOption } from '../../lib/launcherMatch'
 import { useWorkspaceNavItems } from '../../mexerica/projects/workspace-nav' // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { advancedTool, searchDestinations } from '../../mexerica/workspace/destinations'
 import { RUNTIME_TERMINAL_FILTER } from '../../views/TerminalView'
 
 import { browserAddressOption } from './browserAddressOption'
@@ -23,6 +24,7 @@ import { useSessionDesktopItems } from './useSessionDesktopItems'
 import type { Item, Section } from '../../components/sidebar/types'
 import type { DockHistoryEntry } from '../../lib/dockHistory'
 import type { NewTabOption } from '../../lib/launcherMatch'
+import type { OptionGroup } from '../../mexerica/workspace/destinations'
 import type { ReactNode } from 'react'
 
 type Props = {
@@ -37,19 +39,6 @@ type Props = {
   onOpenKey: (key: string, favoriteLabel: string | null, newTab: boolean) => void
 }
 
-type OptionGroup = {
-  key: string
-  title: string
-  favorites?: boolean
-  /** Recent and Favorites start open; the rest fold until opened. */
-  defaultCollapsed?: boolean
-  options: NewTabOption[]
-}
-
-const RECENT_LIMIT = 6
-const sameTitle = (a: NewTabOption, b: NewTabOption) =>
-  a.label.toLocaleLowerCase() === b.label.toLocaleLowerCase()
-
 export function WorkspaceNewTabPage({
   focusSearch,
   userId,
@@ -61,6 +50,7 @@ export function WorkspaceNewTabPage({
   onOpenPath,
   onOpenKey,
 }: Props) {
+  const listId = useId()
   const [query, setQuery] = useState('')
   const [activeIndex, setActiveIndex] = useState(0)
   const [now] = useState(() => Date.now())
@@ -90,16 +80,6 @@ export function WorkspaceNewTabPage({
       })),
     [rootIntegrations],
   )
-  const { favoriteItems, toggleFavorite } = useSidebarFavorites({
-    userId,
-    teamId,
-    teamView: true,
-    sections: liveSections,
-    currentHref,
-    scopeChipForPath,
-    onOpenPath,
-    onOpenKey,
-  })
   const workspaceItems = useWorkspaceNavItems(teamId).flatMap((item): Item[] =>
     item.key === 'team.terminal'
       ? [
@@ -120,6 +100,16 @@ export function WorkspaceNewTabPage({
         ]
       : [{ ...item, enabled: true }],
   )
+  const { favoriteItems, toggleFavorite, favoriteMatch, canFavorite } = useSidebarFavorites({
+    userId,
+    teamId,
+    teamView: true,
+    sections: [...liveSections, { items: workspaceItems }],
+    currentHref,
+    scopeChipForPath,
+    onOpenPath,
+    onOpenKey,
+  })
   const itemOption = (item: Item): NewTabOption => ({
     id: item.key,
     label: item.label,
@@ -138,20 +128,31 @@ export function WorkspaceNewTabPage({
     frecency: frecency(entry, now),
     open: (newTab) => onOpenPath?.(entry.href, entry.title, newTab),
   })
-  const recent = searchDockHistory(history, '', now).map((entry) => historyOption(entry))
+  const recent = searchDockHistory(history, '', now).slice(0, 6)
   const groups: OptionGroup[] = [
-    { key: 'recent', title: t('Recent'), options: recent.slice(0, RECENT_LIMIT) },
     {
       key: 'favorites',
       title: t('Favorites'),
       favorites: true,
-      options: itemOptions(favoriteItems),
+      options: itemOptions(
+        favoriteItems.filter(
+          (item) => item.key !== 'team.projects' || workspaceItems.some((w) => w.key === item.key),
+        ),
+      ),
     },
+    { key: 'recent', title: t('Recent'), options: recent.map((entry) => historyOption(entry)) },
     {
       key: 'workspace',
       title: t('Workspace'),
+      options: itemOptions(
+        workspaceItems.filter((item) => !advancedTool(item) && !favoriteMatch(item)),
+      ),
+    },
+    {
+      key: 'advanced',
+      title: t('Advanced'),
       defaultCollapsed: true,
-      options: itemOptions([...workspaceItems, ...desktopItems]),
+      options: itemOptions([...desktopItems, ...workspaceItems.filter(advancedTool)]),
     },
     ...liveSections.map((section) => ({
       key: `connectors:${section.key}`,
@@ -161,26 +162,14 @@ export function WorkspaceNewTabPage({
     })),
   ]
   const searching = query.trim() !== ''
-  const launcherOptions = groups
-    .slice(1)
-    .flatMap((group) => group.options.map((option) => ({ ...option, detail: group.title })))
-  const addressOption = onOpenPath ? browserAddressOption(query, teamId, onOpenPath) : null
-  const options: NewTabOption[] = searching
-    ? withAddressOption(
-        rankNewTabOptions(
-          [
-            ...launcherOptions.map((option) => ({
-              ...option,
-              frecency: recent.find((entry) => sameTitle(entry, option))?.frecency,
-            })),
-            ...searchDockHistory(history, query, now)
-              .map((entry) => historyOption(entry, t('Recent')))
-              .filter((entry) => !launcherOptions.some((option) => sameTitle(entry, option))),
-          ],
-          query,
-        ),
-        addressOption,
+  const options = searching
+    ? searchDestinations(
+        groups,
+        history,
+        (entry) => historyOption(entry, t('Recent')),
+        onOpenPath ? browserAddressOption(query, teamId, onOpenPath) : null,
         query,
+        now,
       )
     : browsableOptions(groups, folds.isCollapsed)
   const active = Math.min(activeIndex, options.length - 1)
@@ -188,8 +177,8 @@ export function WorkspaceNewTabPage({
   const noConnectors = !searching && liveSections.length === 0
 
   useEffect(() => {
-    document.getElementById(newTabOptionDomId(active))?.scrollIntoView({ block: 'nearest' })
-  }, [active])
+    document.getElementById(listId + '-' + String(active))?.scrollIntoView({ block: 'nearest' })
+  }, [active, listId, searching])
 
   const renderRow = (option: NewTabOption, index: number, favorites?: boolean) => (
     <NewTabOptionRow
@@ -198,7 +187,17 @@ export function WorkspaceNewTabPage({
       index={index}
       active={index === active}
       onHover={setActiveIndex}
-      onRemoveFavorite={favorites ? toggleFavorite : undefined}
+      id={listId + '-' + String(index)}
+      tile={favorites}
+      starred={!!option.item && !!favoriteMatch(option.item)}
+      onToggleFavorite={
+        option.item &&
+        (favoriteMatch(option.item) ||
+          (!option.item.onActivate &&
+            (canFavorite(option.item) || workspaceItems.includes(option.item))))
+          ? toggleFavorite
+          : undefined
+      }
     />
   )
   let groupStart = 0
@@ -210,19 +209,19 @@ export function WorkspaceNewTabPage({
       icon={<Plus className="h-3.5 w-3.5 text-tertiary" strokeWidth={1.8} />}
     >
       <div className="h-full overflow-y-auto scrollbar-thin">
-        <div className="mx-auto w-full max-w-[640px] px-5 pb-10 pt-6">
-          <div className="mb-5">
+        <div className="mx-auto w-full max-w-[640px] px-4 pb-10 pt-4">
+          <div className="mb-3">
             <InputGroup
               render={<label />}
-              className="flex h-9 items-center gap-2.5 rounded-lg border border-line-control/70 bg-main/75 px-3 transition-colors focus-within:bg-main"
+              className="flex h-9 items-center gap-2.5 rounded-lg border border-line-control/70 bg-main focus-within:ring-1 focus-within:ring-line-focus px-3 transition-colors focus-within:bg-main"
             >
               <Search className="h-3.5 w-3.5 flex-shrink-0 text-tertiary" strokeWidth={1.7} />
               <InputGroupInput
                 ref={searchRef}
                 role="combobox"
                 aria-expanded={options.length > 0}
-                aria-controls="new-tab-options"
-                aria-activedescendant={options[active] ? newTabOptionDomId(active) : undefined}
+                aria-controls={listId}
+                aria-activedescendant={options[active] ? listId + '-' + String(active) : undefined}
                 aria-label={t('Search destinations and browsing history')}
                 onFocus={() => void api.appSelectAsciiInputSource().catch(() => {})}
                 onKeyDown={(event) => {
@@ -247,12 +246,12 @@ export function WorkspaceNewTabPage({
                   setActiveIndex(0)
                 }}
                 placeholder={t('Search destinations or history')}
-                className="text-[12.5px] text-main placeholder:text-tertiary"
+                className="text-[13px] text-main placeholder:text-tertiary"
               />
             </InputGroup>
           </div>
 
-          <div id="new-tab-options" role="listbox" aria-label={t('Destinations')}>
+          <div id={listId} role="listbox" aria-label={t('Destinations')}>
             {searching ? (
               <div className="space-y-0.5">
                 {options.map((option, index) => renderRow(option, index))}

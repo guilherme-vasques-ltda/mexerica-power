@@ -82,6 +82,7 @@ export type BotStorageOp =
   | { kind: 'removeWhatsappMedia'; fileIds: string[] }
   | { kind: 'pageVersions'; artifactId: string }
   | { kind: 'savePage'; artifactId: string; title: string; content: string }
+  | { kind: 'handPage'; artifactId: string; botId: string }
 
 type Json = Record<string, unknown>
 
@@ -277,6 +278,12 @@ export function botStorageRequest(
 
       return { method: 'POST', path: at('prototypes'), body: { artifactId, title, content } }
     }
+    case 'handPage':
+      return {
+        method: 'POST',
+        path: at(`${page(op.artifactId)}/hand`),
+        body: { botId: safeId(op.botId) },
+      }
   }
 }
 
@@ -288,11 +295,3 @@ export function downloadPath(sessionId: string, teamId: string | undefined, file
 }
 
 export { formatSize, usageMeter, type UsageLevel } from './usage.ts'
-
-/** The files a deletion request names that are known here; the rest are counted apart. */
-export function filesOfRequest(request: DeletionRequest, known: StoredFile[]) {
-  const byId = new Map(known.map((file) => [file.id, file]))
-  const found = request.fileIds.flatMap((id) => byId.get(id) ?? [])
-
-  return { found, unknown: request.fileIds.length - found.length }
-}

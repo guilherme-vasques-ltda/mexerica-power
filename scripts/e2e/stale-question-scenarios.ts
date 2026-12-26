@@ -3,7 +3,7 @@ import { agentLog } from './agent-log.ts'
 import { client, must } from './binding-access-scenarios.ts'
 import { busyAnswerScenarios } from './busy-answer-scenarios.ts'
 import { todoScenarios } from './todo-scenarios.ts'
-import { calledTool } from './computer-scenarios.ts'
+import { runTriggeredTurn, taskWith } from './trigger-scenarios.ts'
 import { artifacts, until } from './processes.ts'
 import { newTask, send } from './ui.ts'
 import { withdrawnConnectScenarios } from './withdrawn-connect-scenarios.ts'
@@ -24,12 +24,32 @@ const answers = (stack: Parameters<Scenario['run']>[1], name: string) =>
 /** `name` called through E2E_CALL with `args`; waits for the turn marked `marker` to end. */
 async function callAndWait(
   page: Parameters<Scenario['run']>[0],
+  stack: Parameters<Scenario['run']>[1],
   name: string,
   args: Record<string, unknown>,
   marker: string,
+  triggeredSession?: string,
 ) {
-  await send(page, `Do it E2E_CALL ${name} ${JSON.stringify(args)} E2E_DELIVERY:${marker}`)
-  await page.getByText(`ACK E2E_DELIVERY:${marker}`).waitFor()
+  const delivery = `E2E_DELIVERY:${marker}`
+  const before = agentLog(stack).length
+  const message = `Do it E2E_CALL ${name} ${JSON.stringify(args)} ${delivery}`
+
+  if (triggeredSession) {
+    await runTriggeredTurn(stack, triggeredSession, message, marker)
+  } else {
+    await send(page, message)
+    await page.getByText(`ACK ${delivery}`).waitFor()
+  }
+  const entries = agentLog(stack).slice(before)
+  const turn = entries.find((entry) => entry.event === 'start' && entry.marker === delivery)
+  const call = entries.find(
+    (entry) =>
+      entry.event === 'called' && entry.name === name && entry.sessionId === turn?.sessionId,
+  )
+
+  must(Boolean(call), `the turn ${marker} to call ${name}`)
+
+  return JSON.stringify(call!.result)
 }
 
 const WITHDRAWN =
@@ -90,6 +110,8 @@ export const staleQuestionScenarios: Scenario[] = [
           `/agent/conversations?teamId=${stack.teamId}&pendingDecision=true`,
         )
 
+        must(listed.status === 200, `the Inbox list to answer 200, got ${listed.status}`)
+
         return (listed.body as Listed).conversations.flatMap((row) => row.inputRequests ?? [])
       }
 
@@ -98,16 +120,15 @@ export const staleQuestionScenarios: Scenario[] = [
       // or the thread would run the parent's escaped call too.
       await send(page, 'Plan the about-kid work E2E_DELIVERY:about-plan')
       await page.getByText('ACK E2E_DELIVERY:about-plan').waitFor()
+      const parent = await taskWith(stack, 'E2E_DELIVERY:about-plan')
       const start = {
         label: 'Start',
         title: 'E2E about kid',
         prompt: 'Reply E2E_DELIVERY:about-kid',
       }
 
-      await callAndWait(page, 'create_thread', start, 'about-start')
-      const threadId = /threadId[\\": ]*([0-9a-f-]{36})/.exec(
-        await calledTool(stack, 'create_thread'),
-      )?.[1]
+      const child = await callAndWait(page, stack, 'create_thread', start, 'about-start')
+      const threadId = /threadId[\\": ]*([0-9a-f-]{36})/.exec(child)?.[1]
 
       must(Boolean(threadId), 'create_thread to return a threadId')
       const ask = {
@@ -119,19 +140,32 @@ export const staleQuestionScenarios: Scenario[] = [
         about: [threadId],
       }
 
-      await callAndWait(page, 'request_user_decision', ask, 'about-ask')
+      const asked = await callAndWait(page, stack, 'request_user_decision', ask, 'about-ask')
       // The tool's text pretty-prints its JSON (`"requestId": "nuphos-…"`): match the id itself.
-      const requestId = /(nuphos-[0-9a-f-]{36})/.exec(
-        await calledTool(stack, 'request_user_decision'),
-      )?.[1]
+      const requestId = /(nuphos-[0-9a-f-]{36})/.exec(asked)?.[1]
 
-      must(Boolean(requestId), 'request_user_decision to return a requestId')
+      must(Boolean(requestId), `request_user_decision to return a requestId, got ${asked}`)
+      must(
+        (await open()).some((request) => request.id === requestId),
+        'the new question to be open before the edit',
+      )
       const correct = { label: 'Correct', requestId, body: 'It finished half of the work.' }
 
-      await callAndWait(page, 'update_user_decision', correct, 'about-edit')
+      // A human composer message answers plain questions; let the agent continue on a trigger.
+      const updated = await callAndWait(
+        page,
+        stack,
+        'update_user_decision',
+        correct,
+        'about-edit',
+        parent,
+      )
       const edited = (await open()).find((request) => request.id === requestId)
 
-      must(Boolean(edited?.updatedAt), `the edit to be stamped, got ${JSON.stringify(edited)}`)
+      must(
+        Boolean(edited?.updatedAt),
+        `the edit to be stamped, tool reply ${updated}; Inbox record ${JSON.stringify(edited)}`,
+      )
 
       await page.getByRole('tab', { name: 'Inbox' }).click()
       await page.locator('[data-inbox-question]', { hasText: QUESTION }).click()
@@ -166,22 +200,23 @@ export const staleQuestionScenarios: Scenario[] = [
           `/agent/conversations?teamId=${stack.teamId}&pendingDecision=true`,
         )
 
+        must(listed.status === 200, `the Inbox list to answer 200, got ${listed.status}`)
+
         return (listed.body as Listed).conversations.flatMap((row) => row.inputRequests ?? [])
       }
-      const threadIdOf = async () =>
-        /threadId[\\": ]*([0-9a-f-]{36})/.exec(await calledTool(stack, 'create_thread'))?.[1]
 
       await newTask(page)
       await send(page, 'Plan the withdraw-kid work E2E_DELIVERY:withdraw-plan')
       await page.getByText('ACK E2E_DELIVERY:withdraw-plan').waitFor()
+      const parent = await taskWith(stack, 'E2E_DELIVERY:withdraw-plan')
       const kid = {
         label: 'Start',
         title: 'E2E withdraw kid',
         prompt: 'Reply E2E_DELIVERY:withdraw-kid',
       }
 
-      await callAndWait(page, 'create_thread', kid, 'withdraw-start')
-      const kidId = await threadIdOf()
+      const child = await callAndWait(page, stack, 'create_thread', kid, 'withdraw-start')
+      const kidId = /threadId[\\": ]*([0-9a-f-]{36})/.exec(child)?.[1]
 
       must(Boolean(kidId), 'create_thread to return the kid threadId')
       const ask = {
@@ -193,12 +228,14 @@ export const staleQuestionScenarios: Scenario[] = [
         about: [kidId],
       }
 
-      await callAndWait(page, 'request_user_decision', ask, 'withdraw-ask')
-      const requestId = /(nuphos-[0-9a-f-]{36})/.exec(
-        await calledTool(stack, 'request_user_decision'),
-      )?.[1]
+      const asked = await callAndWait(page, stack, 'request_user_decision', ask, 'withdraw-ask')
+      const requestId = /(nuphos-[0-9a-f-]{36})/.exec(asked)?.[1]
 
-      must(Boolean(requestId), 'request_user_decision to return a requestId')
+      must(Boolean(requestId), `request_user_decision to return a requestId, got ${asked}`)
+      must(
+        (await open()).some((request) => request.id === requestId),
+        'the new question to be open before another thread tries to withdraw it',
+      )
       const withdraw = JSON.stringify({ label: 'Withdraw', requestId })
       const correct = JSON.stringify({
         label: 'Correct',
@@ -214,7 +251,7 @@ export const staleQuestionScenarios: Scenario[] = [
         prompt: `Reply E2E_DELIVERY:withdraw-other\nE2E_CALL withdraw_user_decision ${withdraw}`,
       }
 
-      await callAndWait(page, 'create_thread', other, 'withdraw-other-start')
+      await callAndWait(page, stack, 'create_thread', other, 'withdraw-other-start', parent)
       await until(
         'the unrelated thread to try withdrawing',
         async () => answers(stack, 'withdraw_user_decision').length > withdrawn,
@@ -234,7 +271,7 @@ export const staleQuestionScenarios: Scenario[] = [
         prompt: `Drop it E2E_DELIVERY:withdraw-kid-drop\nE2E_CALL update_user_decision ${correct}\nE2E_CALL withdraw_user_decision ${withdraw}`,
       }
 
-      await callAndWait(page, 'send_message_to_thread', tell, 'withdraw-tell')
+      await callAndWait(page, stack, 'send_message_to_thread', tell, 'withdraw-tell', parent)
       await until(
         'the kid thread to withdraw it',
         async () => answers(stack, 'withdraw_user_decision').length > withdrawn + 1,

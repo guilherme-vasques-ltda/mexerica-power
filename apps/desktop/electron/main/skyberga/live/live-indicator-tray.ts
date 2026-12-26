@@ -25,7 +25,7 @@ export function installLiveIndicator(
   locale = activeLocaleCode,
   barShown: () => boolean = () => false,
 ) {
-  if (process.platform !== 'darwin') return () => {}
+  if (process.platform !== 'darwin' && process.platform !== 'win32') return () => {}
   let tray: electron.Tray | null = null
   let shown = ''
   const stop = () => {
@@ -39,6 +39,11 @@ export function installLiveIndicator(
       })
   }
   const render = (snapshot: LiveSnapshot) => {
+    if (process.platform === 'win32') {
+      if (snapshot.broadcast.active && !barShown()) stop()
+
+      return
+    }
     const view = barShown() ? null : liveIndicator(snapshot, locale())
 
     if (!view) {

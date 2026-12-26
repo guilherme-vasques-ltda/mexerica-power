@@ -122,6 +122,7 @@ export function createTodoistRoutes(deps: TodoistDeps = {}) {
       version: 1 as const,
       /** A new account asks which Bots use it. */
       botAccess: true as const,
+      openTasks: true as const,
       available: true,
       bots: bots && accountView(bots),
       sync: {

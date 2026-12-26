@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // A post an agent never got while it was away reaches it once it is back.
 import { authRefusedRuntimes } from '@/lib/claude-code-preview/runtime-auth-refusal'
 import { logError } from '@/lib/observability'
@@ -80,7 +81,7 @@ export async function wakeMissedPosts(filter: Record<string, unknown>): Promise<
           const { messages } = await readChannelMessages(channel, sessionId, channel.userId, true)
           const immediate = messages.some(
             (message) =>
-              message.sender?.type === 'user' ||
+              (message.sender?.type === 'user' && !message.contextOnly) ||
               (message.sender?.type === 'system' &&
                 message.sender.id.startsWith(TRIGGER_SENDER_PREFIX)),
           )

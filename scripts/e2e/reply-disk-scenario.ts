@@ -69,7 +69,7 @@ export async function replyDiskScenario(page: Page, stack: Stack) {
     if (!(await editor.isVisible())) throw new Error('Composer is not visible without a warning')
     await cancel.click()
     await cancel.waitFor({ state: 'hidden' })
-    await (await settingButton(page, /^Runtime:/)).click()
+    await (await settingButton(page, /^AI:/)).click()
     await pickInRow(page, LAPTOP, /Claude Code/)
     switched = true
     await warning.waitFor({ timeout: 60_000 })
@@ -115,10 +115,18 @@ export async function replyDiskScenario(page: Page, stack: Stack) {
     await cdp.send('Emulation.clearDeviceMetricsOverride')
     await cdp.detach()
     if (switched) {
-      await (await settingButton(page, /^Runtime:/)).click()
+      await (await settingButton(page, /^AI:/)).click()
       await page.getByRole('menu').getByText('E2E fixture agent').first().click()
       await pickInSubmenu(page, page.getByRole('menuitem', { name: /^Claude Code/ }).last())
+      await (await settingButton(page, /^AI: .*E2E fixture agent/)).waitFor()
     }
+    await page.locator('[data-sidebar-row]').filter({ hasText: 'E2E Bot' }).first().click()
+    await row.waitFor({ state: 'hidden' })
+    const archived = await api('PATCH', `/agent/conversations/${bot}/archive`, {
+      teamId: stack.teamId,
+      archived: true,
+    })
+
     online()
     const deleted = await fetch(`${stack.apiUrl}/agent/devices/e2e-laptop`, {
       method: 'DELETE',
@@ -127,16 +135,10 @@ export async function replyDiskScenario(page: Page, stack: Stack) {
 
     deletionStatus = deleted.status
     deletionOk = deleted.ok
-    const archived = await api('PATCH', `/agent/conversations/${bot}/archive`, {
-      teamId: stack.teamId,
-      archived: true,
-    })
-
     if (archived.status !== 200) {
       deletionStatus = archived.status
       deletionOk = false
     }
-    await page.locator('[data-sidebar-row]').filter({ hasText: 'E2E Bot' }).first().click()
   }
   if (!deletionOk) throw new Error(`Removing the fixture laptop failed: ${deletionStatus}`)
   const restored = await page.evaluate(() => ({ width: innerWidth, height: innerHeight }))

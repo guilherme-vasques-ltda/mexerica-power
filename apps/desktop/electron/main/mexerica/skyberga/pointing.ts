@@ -162,6 +162,7 @@ export function createPointing(options: Options) {
 
   return {
     onPointing,
+    previewLost: () => say('failed'),
     help: (): PointHelp => ({ problem, lesson }),
     ask(act: 'start' | 'fix' | 'seen') {
       if (act === 'seen') {

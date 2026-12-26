@@ -1,5 +1,5 @@
 import clsx from 'clsx'
-import { Download, LoaderCircle } from 'lucide-react'
+import { Download, Globe, LoaderCircle } from 'lucide-react'
 
 import { t } from '../../i18n'
 import { shortDate, size } from '../files/labels'
@@ -89,12 +89,19 @@ export function DriveCells({ row, location, view, foldersOnly, download, downloa
       <span className={clsx('min-w-0 flex-1', grid && 'block w-full px-2 pt-3')}>
         <span
           className={clsx(
-            'block truncate text-sm font-semibold',
+            'flex items-center gap-1.5 text-sm font-semibold',
             grid && location.category !== 'trash' && '@[460px]/rows:pe-16',
           )}
           title={row.label}
         >
-          {row.label}
+          <span className="truncate">{row.label}</span>
+          {row.isPublic && (
+            <Globe
+              role="img"
+              aria-label={t('Public link')}
+              className="size-3.5 shrink-0 text-tertiary"
+            />
+          )}
         </span>
         {note && (
           <span className="block truncate text-xs text-tertiary" title={note}>

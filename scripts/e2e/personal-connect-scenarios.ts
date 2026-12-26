@@ -87,7 +87,7 @@ export const personalConnectScenarios: Scenario[] = [
         // What the app does when the sign-in's deep link lands: the open card reloads its
         // options and offers the grant, with no reopen (#5895).
         await page.evaluate(() => window.dispatchEvent(new Event('personal-credentials:changed')))
-        const use = card(page).getByRole('button', { name: 'Use in task', exact: true })
+        const use = card(page).getByRole('button', { name: 'Use in job', exact: true })
 
         await use.waitFor()
         await shoot(page, 'personal-gmail-inbox-use')
@@ -112,7 +112,7 @@ export const personalConnectScenarios: Scenario[] = [
           )
 
         await until('the woken turn to end', async () => Boolean(finished()))
-        await page.getByRole('tab', { name: 'Tasks' }).click()
+        await page.getByRole('tab', { name: 'Jobs' }).click()
         await rowOf(page, TASK).click()
         await card(page).getByText('Connected', { exact: true }).waitFor()
         await page.getByText(`ACK ${finished()!.marker}`).filter({ visible: true }).last().waitFor()

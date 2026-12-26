@@ -1,9 +1,11 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { useQuery } from '@tanstack/react-query'
 import { Loader2, MessageSquare, Users } from 'lucide-react'
 import { useState } from 'react'
 
-import { t } from '../../i18n'
+import { locale, t } from '../../i18n'
 import { botGuestChatQuery, botGuestChatsQuery } from '../../lib/query/team'
+import { ChatReadError } from '../../mexerica/groups/ChatReadError'
 import { SummaryRow, SummarySection } from '../agent/summary/ChatSummaryRows'
 import { Modal } from '../Modal'
 
@@ -24,13 +26,28 @@ function GuestChatDialog({
   chat: BotGuestChat
   onClose: () => void
 }) {
-  const { data: messages, isPending } = useQuery(botGuestChatQuery(teamId, botId, chat.sessionId))
+  const history = useQuery(botGuestChatQuery(teamId, botId, chat.sessionId))
+  const { data: messages, isPending } = history
+
+  const time = new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short' })
 
   return (
     <Modal open title={chatLabel(chat)} description={t('Read only')} width={560} onClose={onClose}>
       <div className="flex max-h-[60vh] flex-col gap-3 overflow-auto px-5 pb-5 pt-4">
+        {chat.participation?.length ? (
+          <p className="text-[12px] text-secondary">
+            {t('History')} ·{' '}
+            {chat.participation
+              .map(
+                ({ from, to }) =>
+                  `${time.format(new Date(from))} – ${to ? time.format(new Date(to)) : t('Now')}`,
+              )
+              .join(' · ')}
+          </p>
+        ) : null}
         {isPending && <Loader2 aria-label={t('Loading…')} className="size-4 animate-spin" />}
-        {messages?.length === 0 && (
+        <ChatReadError read={history} />
+        {!history.isError && messages?.length === 0 && (
           <p className="text-[13px] text-tertiary">{t('No messages yet')}</p>
         )}
         {messages?.map((message) => (
@@ -59,14 +76,17 @@ export function BotGuestChatsSection({
   bot: string
   owned: boolean
 }) {
-  const { data: chats } = useQuery({ ...botGuestChatsQuery(teamId, bot), enabled: owned })
-  const [open, setOpen] = useState<BotGuestChat | null>(null)
+  const listing = useQuery({ ...botGuestChatsQuery(teamId, bot), enabled: owned })
+  const { data: chats } = listing
+  const [selected, setSelected] = useState<string>()
+  const open = chats?.find((chat) => chat.sessionId === selected)
 
-  if (!owned || !chats?.length) return null
+  if (!owned || (!listing.isError && !chats?.length)) return null
 
   return (
     <SummarySection title={t('Teammates’ chats')}>
-      {chats.map((chat) => (
+      <ChatReadError read={listing} />
+      {chats?.map((chat) => (
         <SummaryRow
           key={chat.sessionId}
           icon={
@@ -78,11 +98,16 @@ export function BotGuestChatsSection({
           }
           label={chatLabel(chat)}
           note={chat.group ? chat.user.name : undefined}
-          onClick={() => setOpen(chat)}
+          onClick={() => setSelected(chat.sessionId)}
         />
       ))}
       {open && (
-        <GuestChatDialog teamId={teamId} botId={bot} chat={open} onClose={() => setOpen(null)} />
+        <GuestChatDialog
+          teamId={teamId}
+          botId={bot}
+          chat={open}
+          onClose={() => setSelected(undefined)}
+        />
       )}
     </SummarySection>
   )

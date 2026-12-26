@@ -53,6 +53,7 @@ export const agentChannelChannels = {
     e: IpcMainInvokeEvent,
     args: {
       messageId: string
+      byBot?: boolean
       title: string
       body: string
       sessionId: string
@@ -64,6 +65,22 @@ export const agentChannelChannels = {
 
     await refreshNoticeSilence()
     agent.notifyMention({ ...args, parentWindow })
+  },
+  'agent:notifyBotPost': async (
+    e: IpcMainInvokeEvent,
+    args: {
+      activitySeq: number
+      title: string
+      body: string
+      sessionId: string
+      teamId: string
+      owner: string
+    },
+  ) => {
+    const parentWindow = BrowserWindow.fromWebContents(e.sender)
+
+    await refreshNoticeSilence()
+    agent.notifyBotPost({ ...args, parentWindow })
   },
   'agent:listChannelAgents': (_e: unknown, channelId: string, teamId: string) =>
     agent.listChannelAgents(channelId, teamId),

@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { ObjectId } from 'mongodb'
 import { z } from 'zod'
 
@@ -8,8 +9,12 @@ import {
   createTeamForUser,
   getDiscoverableTeamsForEmail,
   getMyTeams,
+  getTeamMembership,
   joinTeamByEmailDomain,
 } from '@/lib/identity'
+import { normalizeInviteeEmail } from '@/lib/team-invitations'
+import { pending } from '@/mexerica/team-invitations/list'
+import { teamInvitations } from '@/models'
 import { zv } from '@/lib/validate'
 
 import type { AuthVariables } from '@/middleware/auth'
@@ -84,19 +89,34 @@ export function registerTeamsRootRoutes(teamsRoutes: Hono<{ Variables: AuthVaria
         'Your email domain is not allowed to join this team',
       )
     }
-    if (result.kind === 'already_member') {
-      throw new AppError(409, 'already_member', 'You are already a member of this team')
-    }
+    const existing = result.kind === 'already_member'
+    const membership = existing
+      ? await getTeamMembership(c.get('userId'), teamId)
+      : { team: result.team, role: 'EDITOR' as const }
+
+    if (!membership) throw new AppError(404, 'team_not_found', 'Team not found')
+
+    // Older clients can choose the domain while an invitation is open. Close the duplicate
+    // without applying its proposed role. Repeating the join is safe after a lost response.
+    await teamInvitations().updateMany(
+      {
+        teamId: new ObjectId(teamId),
+        inviteeEmail: normalizeInviteeEmail(c.get('userEmail')),
+        ...pending,
+      },
+      { $set: { acceptedAt: new Date() } },
+    )
 
     return c.json(
       {
         team: {
-          ...result.team,
-          isOwner: false,
-          role: 'EDITOR' as const,
+          ...membership.team,
+          isOwner: membership.team.ownerID === c.get('userId'),
+          role: membership.role,
         },
+        ...(existing ? { alreadyMember: true } : {}),
       },
-      201,
+      existing ? 200 : 201,
     )
   })
 }

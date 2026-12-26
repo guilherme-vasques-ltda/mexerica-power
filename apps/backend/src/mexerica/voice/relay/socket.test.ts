@@ -312,6 +312,68 @@ describe('relay routes', () => {
     expect(await open({ provider: 'google', cards: true })).not.toHaveProperty('cards')
   })
 
+  test('only a call that asks for it opens what waits in another conversation, and only where the person may answer', async () => {
+    const asked: string[] = []
+    const chats: string[] = []
+    const h = harness(on, undefined, undefined, {
+      chat: (call) => {
+        chats.push(call.sessionId)
+
+        return {
+          working: () => Promise.resolve(false),
+          asks: () => {
+            asked.push(call.sessionId)
+
+            return Promise.resolve([])
+          },
+          answer: () => Promise.resolve('changed'),
+          send: () => Promise.resolve(null),
+          reply: () => Promise.resolve(null),
+          news: () => Promise.resolve(null),
+        }
+      },
+      relay: {
+        conversation: (_c, sessionId) =>
+          sessionId === 'conv-3'
+            ? Promise.reject(new AppError(403, 'conversation_read_only', 'Read only'))
+            : Promise.resolve(undefined),
+      },
+    })
+
+    await h.saveKey()
+    const port = h.serve().port ?? 0
+    const run = async (body: object, sessions: string[]) => {
+      const calls = h.logs.length
+      const res = await h.send('POST', '/relay/calls', {
+        sessionId: 'conv-1',
+        provider: 'openai',
+        ...body,
+      })
+      const { call } = (await res.json()) as { call: { id: string; opens?: number } }
+      const { socket, got } = connect(port, call.id)
+
+      await until(() => got.texts.some(({ type }) => type === 'ready'))
+      for (const session of sessions) {
+        socket.send(JSON.stringify({ type: 'waiting', session }))
+        await Bun.sleep(50)
+      }
+      socket.send('{"type":"hangup"}')
+      await until(() => h.logs.length === calls + 1)
+
+      return { opens: call.opens, reason: (h.logs[calls] as { reason: string }).reason }
+    }
+
+    expect(await run({ car: true }, ['conv-2'])).toEqual({ opens: undefined, reason: 'protocol' })
+    expect(chats).toEqual(['conv-1'])
+    expect(await run({ car: true, opens: true }, ['conv-2', 'conv-3'])).toEqual({
+      opens: 1,
+      reason: 'hangup',
+    })
+    expect(chats).toEqual(['conv-1', 'conv-1', 'conv-2', 'conv-3'])
+    expect(asked).toContain('conv-2')
+    expect(asked).not.toContain('conv-3')
+  })
+
   test('automations by place need the switch and an app that asks for them', async () => {
     const answer = '{"type":"place","id":"place-1","state":"ready"}'
     const run = async (settings: MexericaVoiceSettings, body: object) => {

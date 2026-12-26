@@ -9,12 +9,12 @@ import {
 } from './contract'
 
 describe('contract v1', () => {
-  test('only one capability changes anything, and only the owner has it', () => {
-    expect(
-      GESTAO_CAPABILITIES.filter((capability) => !/\.(read|search)$/.test(capability)),
-    ).toEqual(['people.act'])
-    expect(capabilitiesFor('viewer')).not.toContain('people.act')
-    expect(capabilitiesFor('viewer')).not.toContain('people.read')
+  test('only accounts and the machine stock can be changed, and only by the owner', () => {
+    const changes = GESTAO_CAPABILITIES.filter((capability) => !/\.(read|search)$/.test(capability))
+
+    expect(changes).toEqual(['people.act', 'stock.write'])
+    for (const capability of [...changes, 'people.read', 'stock.read'] as const)
+      expect(capabilitiesFor('viewer')).not.toContain(capability)
   })
 
   test('the owner gets every capability; a viewer does not read the access record', () => {
@@ -22,6 +22,8 @@ describe('contract v1', () => {
     expect(capabilitiesFor('viewer')).not.toContain('connectors.read')
     expect(capabilitiesFor('viewer')).not.toContain('audit.read')
     expect(capabilitiesFor('viewer')).not.toContain('sessions.read')
+    expect(capabilitiesFor('viewer')).not.toContain('stock.read')
+    expect(capabilitiesFor('viewer')).not.toContain('stock.write')
   })
 
   test('a role the server does not know grants nothing', () => {

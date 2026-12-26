@@ -65,6 +65,7 @@ function Harness() {
         archiveChat: () => Promise.resolve(),
         confirmArchiveBot: ignore,
         confirmLeaveTask: ignore,
+        confirmLeaveChat: ignore,
         unlinkChat: () => Promise.resolve(),
       }),
   )

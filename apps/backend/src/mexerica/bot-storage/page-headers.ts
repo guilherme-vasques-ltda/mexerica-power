@@ -1,9 +1,11 @@
+import { SANDBOX_CDNS } from '../../../../../packages/page-export/src/cdns.ts'
+
 /**
  * How an interactive page a Bot made is served to a browser. The sandbox gives it an origin of its
  * own, so it reaches no cookie or storage of this server, and the policy lets it load only what its
  * preview in the app may load (artifactSandbox.ts). Its links open outside the sandbox.
  */
-const CDNS = 'https://cdn.jsdelivr.net https://unpkg.com https://cdnjs.cloudflare.com'
+const CDNS = SANDBOX_CDNS.join(' ')
 
 export const pageHeaders = {
   'Content-Type': 'text/html; charset=utf-8',

@@ -69,6 +69,43 @@ const front = {
 }
 const picture = [137, 80, 78, 71, 13, 10, 26, 10, 50]
 
+test('Windows asks the native helper for the admitted frame and only the chosen crop', async (t) => {
+  const platform = Object.getOwnPropertyDescriptor(process, 'platform')!
+
+  t.after(() => Object.defineProperty(process, 'platform', platform))
+  Object.defineProperty(process, 'platform', { ...platform, value: 'win32' })
+  const stdin = new PassThrough()
+  const stdout = new PassThrough()
+  const child = Object.assign(new EventEmitter(), { stdin, stdout, kill() {} })
+  const crop = { x: 5, y: 6, width: 4, height: 8 }
+  const capture = createCaptureAdapter({
+    executable: '/fixture/skyberga-windows.exe',
+    launch: ((_path: string, args: string[]) => {
+      assert.deepEqual(args, ['--capture'])
+
+      return child
+    }) as unknown as typeof spawn,
+    surface: () => front,
+    excludedWindows: () => [21],
+    protectedApps: () => ['protected'],
+  })
+  const result = capture(front, crop, new AbortController().signal, () => true)
+
+  assert.deepEqual(JSON.parse(String(stdin.read())), {
+    process: { pid: front.appPid, startTime: front.startTime },
+    windowId: front.windowId,
+    windowFrame: front.windowFrame,
+    bounds: crop,
+    excludedWindows: [21],
+    excludedProcess: process.pid,
+    protectedApps: ['protected'],
+    grid: false,
+  })
+  stdout.write(Buffer.from(picture))
+  child.emit('close', 0)
+  assert.deepEqual([...(await result)!], picture)
+})
+
 async function liveCapture(
   after: () => Promise<typeof front | null>,
   authorize: (surface: typeof front) => boolean = () => true,

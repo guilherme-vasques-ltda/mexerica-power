@@ -77,7 +77,7 @@ export function LiveSettings({
     voiceOnly,
     providers,
     credentials,
-  } = liveOptions(connection, choice)
+  } = liveOptions(connection, choice, settings.windowsLive)
 
   function choose(change: Partial<LiveChoice>) {
     const next = fitChoice({ ...choice, ...change }, offerVoiceConnection)

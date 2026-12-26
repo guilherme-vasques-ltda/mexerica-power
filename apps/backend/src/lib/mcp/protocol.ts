@@ -19,6 +19,7 @@ import {
   toolError,
 } from './protocol-rpc'
 import { TOOL_DEFINITIONS } from './protocol-tools'
+import { toolErrorResult } from './tool-errors'
 
 import type { JsonRpcMessage, JsonRpcResponse, ToolHandler } from './protocol-rpc'
 
@@ -189,6 +190,11 @@ export async function handleMcpMessage(
     // Don't echo err.message to the client — it can carry internal details.
     logError('mcp.dispatch_failed', err)
     if (isNotification) return null
+    if (method === 'tools/call') {
+      const result = toolErrorResult(err)
+
+      if (result.structuredContent.code !== 'INTERNAL_SERVER_ERROR') return ok(id, result)
+    }
 
     return fail(id, -32603, 'Internal error')
   }

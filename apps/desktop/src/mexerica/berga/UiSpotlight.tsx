@@ -13,12 +13,13 @@ function findTargetElement(target: TourTargetId): HTMLElement | null {
   if (target === 'bots') {
     const row = document.querySelector<HTMLElement>('[data-berga-row]')
 
-    if (row && row.getBoundingClientRect().width > 0) return row
+    if (row && !row.closest('[inert]') && row.getBoundingClientRect().width > 0) return row
   }
 
   const nodes = document.querySelectorAll<HTMLElement>(`[data-tour-target="${target}"]`)
 
   for (const node of nodes) {
+    if (node.closest('[inert]')) continue
     const rect = node.getBoundingClientRect()
 
     if (rect.width > 0 && rect.height > 0) return node

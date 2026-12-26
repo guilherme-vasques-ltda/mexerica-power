@@ -28,13 +28,14 @@ export function IncognitoToggle({ bot }: { bot: string }) {
   if (!privateRooms) return null
 
   return (
-    <span className="titlebar-no-drag ml-0.5 flex-shrink-0">
+    <span className="titlebar-no-drag ms-0.5 flex-shrink-0">
       <IconButton
         data-incognito-toggle=""
         label={open ? t('Close incognito') : t('Incognito: a chat only you and this Bot read')}
         aria-pressed={open}
+        aria-expanded={open}
         icon={<HatGlasses strokeWidth={1.8} aria-hidden />}
-        className="text-secondary hover:text-main aria-pressed:bg-state-selected aria-pressed:text-main"
+        className="text-secondary motion-reduce:transition-none motion-reduce:enabled:active:scale-100 hover:text-main aria-pressed:bg-state-selected aria-pressed:text-main"
         onClick={() => setIncognitoPanel({ bot: open ? null : bot })}
       />
     </span>
@@ -75,7 +76,7 @@ export function IncognitoSidePanel({
       }}
       style={expanded ? undefined : { width }}
       className={clsx(
-        'flex min-h-0 flex-col border-l border-line-subtle bg-surface-sheet',
+        'flex min-h-0 flex-col border-s border-line-subtle bg-surface-sheet',
         expanded ? 'absolute inset-0 z-20' : 'relative flex-shrink-0',
       )}
     >

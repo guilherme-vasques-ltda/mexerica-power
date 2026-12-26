@@ -1,5 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 /* eslint-disable max-lines -- the file was at the limit; the upstream update adds its lines */
+import type { ProfileUpdate } from '../../shared/mexerica/profile.ts'
 import type {
   AgentChatDeepLinkPayload,
   AgentChatSkillId,
@@ -62,12 +63,7 @@ export type LoginItemState = { supported: boolean; openAtLogin: boolean }
 export type WindowAppApi = MexericaWindowApi &
   EngineUpdatesWindowApi &
   WindowMacPermissionsApi & {
-    authUpdateProfile(input: {
-      name: string
-      username: string
-      avatarURL: string
-      language?: string
-    }): Promise<UserInfo>
+    authUpdateProfile(input: ProfileUpdate): Promise<UserInfo>
     /** The AI data sharing notice this build shows, and whether the account agreed to it. */
     authAIConsent(): Promise<{ version: string; accepted: boolean }>
     authSetAIConsent(accepted: boolean): Promise<{ version: string; accepted: boolean }>

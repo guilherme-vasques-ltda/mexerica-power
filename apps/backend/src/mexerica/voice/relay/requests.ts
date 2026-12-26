@@ -150,6 +150,7 @@ export function callRequest(
     language: callLanguage(fields.language),
     silenceSeconds: silenceOf(fields.silenceSeconds, silence),
     ...(fields.cards === true ? { cards: true as const } : {}),
+    ...(fields.opens === true ? { opens: true as const } : {}),
     // Only the car's screen opens a call with `cards`: an app before `car` is known by it.
     ...(fields.car === true || fields.cards === true ? { car: true as const } : {}),
   }
@@ -166,6 +167,7 @@ export const openedCall = (ticket: CallTicket, maxCallSeconds: number) => ({
   audio: RELAY_AUDIO,
   limits: { maxCallSeconds, silenceSeconds: ticket.silenceSeconds },
   ...(ticket.cards && reachesChat(ticket) ? { cards: 1 } : {}),
+  ...(ticket.opens && reachesChat(ticket) ? { opens: 1 } : {}),
   ...(ticket.places && reachesChat(ticket) ? { places: 1 } : {}),
 })
 

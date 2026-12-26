@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import SwiftUI
 
 /// "+" → New Group Chat, as Desktop's dialog: a name and who is in it, and nothing
@@ -13,6 +14,29 @@ struct NewGroupChatSheet: View {
     @State private var search = ""
     @State private var creating = false
     @State private var failure: String?
+    @State private var membersFailed = false
+    @State private var chat: ChannelSession?
+    @State private var missing: Set<String>?
+    @State private var showSummary = false
+    @State private var chosenBots = Set<String>()
+    @State private var labels: [String: String] = [:]
+
+    private var incompatible: Bool {
+        let chosen = store.bots.filter { picked.contains($0.sessionId) }
+        return chosen.count > 1 && chosen.contains { $0.reservedFromBots == true }
+    }
+
+    private var loadError: String {
+        let name = String(localized: "Team members")
+        return String(localized: "Couldn't load \(name)")
+    }
+
+    private var summary: String {
+        guard let missing else { return loadError }
+        let names = missing.compactMap { labels[$0] }.sorted()
+        return ([String(localized: "Joined") + " · \(picked.count - missing.count)/\(picked.count)",
+                 String(localized: "Missing members")] + names).joined(separator: "\n")
+    }
 
     /// The viewer's own Bots: only a Bot's owner may add it.
     private var bots: [AgentConversation] {
@@ -33,6 +57,7 @@ struct NewGroupChatSheet: View {
                 } footer: {
                     Text("Without a name, the chat is called by the people in it.")
                 }
+                if incompatible { Text("A reserved Bot cannot share a group with other Bots.").foregroundStyle(Theme.attention) }
                 if nobody {
                     ContentUnavailableView {
                         Label { Text("It’s just you for now") } icon: { Image("lucide-users").renderingMode(.template) }
@@ -61,7 +86,10 @@ struct NewGroupChatSheet: View {
                         }
                     }
                     Section {
-                        if let members {
+                        if membersFailed {
+                            Text(loadError)
+                            Button("Try again") { Task { await loadMembers() } }
+                        } else if let members {
                             InviteRows(members: members, joined: Set([store.userId].compactMap { $0 }), search: search, pending: nil, picked: picked) {
                                 toggle($0.id)
                             }
@@ -80,7 +108,7 @@ struct NewGroupChatSheet: View {
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() }.disabled(creating) }
                 ToolbarItem(placement: .confirmationAction) {
-                    if creating { ProgressView() } else { Button("Create", action: create) }
+                    if creating { ProgressView() } else { Button("Create", action: create).disabled(incompatible) }
                 }
             }
             .alert("Couldn’t create the group chat", isPresented: Binding(get: { failure != nil }, set: { if !$0 { failure = nil } })) {
@@ -88,10 +116,12 @@ struct NewGroupChatSheet: View {
             } message: {
                 Text("\(failure ?? "") Nothing was created; your name and picks are kept, so you can try again.")
             }
-            .task {
-                guard members == nil, let team = store.selectedTeam?.id else { return }
-                members = (try? await NuphosAPI.teamMembers(token: store.token, teamId: team, includeRemoved: false)) ?? []
-            }
+            .alert("Members", isPresented: $showSummary) {
+                Button("Try again", action: create)
+                Button("Open") { if let chat { finish(chat) } }
+            } message: { Text(summary) }
+            .task(id: store.selectedTeam?.id) { await loadMembers() }
+            .onChange(of: store.selectedTeam?.id) { dismiss() }
         }
         // Gone mid-create, the chat it makes would open after some later sheet instead.
         .interactiveDismissDisabled(creating)
@@ -103,19 +133,43 @@ struct NewGroupChatSheet: View {
         if picked.remove(id) == nil { picked.insert(id) }
     }
 
+    private func loadMembers() async {
+        guard let team = store.selectedTeam?.id else { return }
+        membersFailed = false
+        do {
+            let rows = try await NuphosAPI.teamMembers(token: store.token, teamId: team, includeRemoved: false)
+            guard team == store.selectedTeam?.id, !Task.isCancelled else { return }
+            members = rows
+        } catch {
+            if team == store.selectedTeam?.id && !Task.isCancelled { membersFailed = true }
+        }
+    }
+
+    private func finish(_ chat: ChannelSession) {
+        guard store.selectedTeam?.id == chat.teamId else { dismiss(); return }
+        created(chat)
+        dismiss()
+    }
+
     private func create() {
-        let botIds = Set(store.bots.map(\.sessionId))
+        guard !creating, chat != nil || !incompatible else { return }
         creating = true
         Task {
             defer { creating = false }
+            let retry = chat != nil
             do {
-                guard let chat = try await store.createGroupChat(
-                    title: name.trimmingCharacters(in: .whitespacesAndNewlines),
-                    people: picked.filter { !botIds.contains($0) }.sorted(),
-                    bots: picked.filter { botIds.contains($0) }.sorted()
-                ) else { return }
-                created(chat)
-                dismiss()
+                if chat == nil {
+                    let bots = store.bots.filter { picked.contains($0.sessionId) }
+                    chosenBots = Set(bots.map(\.sessionId))
+                    for bot in bots { labels[bot.sessionId] = bot.displayTitle }
+                    for member in members ?? [] { labels[member.id] = member.displayName }
+                    chat = try await store.createGroupChat(title: name.trimmingCharacters(in: .whitespacesAndNewlines))
+                }
+                guard let chat, store.selectedTeam?.id == chat.teamId else { dismiss(); return }
+                missing = try? await chat.addGroupSelection(people: picked.subtracting(chosenBots), bots: chosenBots, retry: retry)
+                await store.loadChannels()
+                guard store.selectedTeam?.id == chat.teamId else { dismiss(); return }
+                if missing?.isEmpty == true { finish(chat) } else { showSummary = true }
             } catch {
                 failure = error.localizedDescription
             }

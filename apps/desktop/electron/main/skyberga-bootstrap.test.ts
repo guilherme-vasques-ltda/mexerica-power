@@ -32,6 +32,7 @@ test('main bootstrap binds one authenticated pane, opens a private passive HUD o
   const protocols = new Set<string>()
   let ended = 0
   let guards = 0
+  let returnedFocus = 0
   let panels = 0
   let shows = 0
   let enabled = false
@@ -249,6 +250,7 @@ test('main bootstrap binds one authenticated pane, opens a private passive HUD o
       return {
         guard: {
           setChord: () => true,
+          giveBackX11: () => ++returnedFocus,
           health: () => ({ secureInput: false, tapActive: true, human: false }),
           isAvailable: () => true,
           blockingReason: () => null,
@@ -542,11 +544,13 @@ test('main bootstrap binds one authenticated pane, opens a private passive HUD o
     await host({ ...hudEvent, senderFrame: frame }, message)
     await host(hudEvent, { ...message, token: 'extra' })
     await host(event, { type: 'transcript', text: 'stale' }, 'old-session')
+    assert.equal(returnedFocus, 0)
     assert.deepEqual(sent, [])
     assert.equal(asked.length, 0)
     const settle = () => new Promise((resolve) => setTimeout(resolve, 10))
 
     await host(hudEvent, message)
+    assert.equal(returnedFocus, process.platform === 'linux' ? 1 : 0)
     await settle()
     assert.equal(asked.length, 1)
     assert.equal(asked[0]?.sessionId, 'chat')

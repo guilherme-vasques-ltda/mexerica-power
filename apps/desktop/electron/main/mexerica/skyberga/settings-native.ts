@@ -1,5 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { basename, isAbsolute, join } from 'node:path'
+import { windowsLive } from '../../skyberga/live/live-preferences.ts'
 import { jevKeyAccount } from './decision-http.ts'
 import {
   DEFAULT_QUICK_SETTINGS,
@@ -150,6 +151,10 @@ export async function settingsView(
   const liveKeys = await options.liveKeys?.()
   const values = await options.load(user)
   const openaiLiveVoiceConnection = await availability
+  const liveConfig =
+    process.platform === 'win32' && values.liveConfig?.credentialSource !== 'cloud'
+      ? null
+      : (values.liveConfig ?? null)
   const value = {
     ...Object.fromEntries(
       keyStatusFields.filter((key) => Object.hasOwn(keys, key)).map((key) => [key, keys[key]]),
@@ -163,8 +168,9 @@ export async function settingsView(
       geminiLiveKeySaved: liveKeys.geminiLiveKeySaved,
       openaiRealtimeKeySaved: liveKeys.openaiRealtimeKeySaved,
     }),
-    liveConfig: values.liveConfig ?? null,
-    liveConsent: values.liveConsent === true,
+    ...(windowsLive() && { windowsLive: true }),
+    liveConfig,
+    liveConsent: liveConfig !== null && values.liveConsent === true,
     ...(openaiLiveVoiceConnection && { openaiLiveVoiceConnection }),
     ...(values.liveCapCents !== undefined && { liveCapCents: values.liveCapCents }),
     quick: { ...DEFAULT_QUICK_SETTINGS, ...values.quick },

@@ -261,6 +261,7 @@ final class PushAppDelegate: NSObject, UIApplicationDelegate {
         #if os(iOS)
         TurnLiveActivity.observe()
         #if !NUPHOS_SHARE_EXTENSION
+        CarPlayCallCard.clear()
         PlaceMonitor.shared.launch()
         VoiceDictation.deleteLeftovers()
         #endif

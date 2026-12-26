@@ -26,21 +26,24 @@ const OUT_MS = 1000
  * Live pauses and goes on with the session: one Continue for both. It goes on only when the
  * session's own pause is what took it off the air, never after a pause Live had by itself. A
  * password field pauses both: leaving it is enough, unless work was cut and waits for the person.
+ * A lost connection pauses both too, and may come before or after the field.
  */
 export function followSession(live: Live, work?: Pick<SkybergaWork, 'activity' | 'resume'>) {
   let out: ReturnType<typeof setTimeout> | undefined
-  /** What started the pause in course: a password field after the person's own pause changes nothing. */
-  let began: string | null = null
+  /** Who holds the pause in course. Once it is the person, a field or the connection changes nothing. */
+  let held: 'person' | 'field' | 'link' | null = null
 
   return (snapshot: SessionSnapshot) => {
     const before = live.snapshot()?.broadcast
     const paused = snapshot.state === 'paused_human'
 
-    began = paused ? (began ?? snapshot.pauseReason) : null
+    if (!paused) held = null
+    else if (snapshot.pauseReason === 'secureInput') held = held === 'person' ? held : 'field'
+    else if (snapshot.pauseReason === 'disconnected') held ??= 'link'
+    else held = 'person'
     // Live sees the password field, or the protected app it is in, before the session does.
-    const field =
-      began === 'secureInput' &&
-      snapshot.pauseReason === began &&
+    const left =
+      held !== 'person' &&
       (before?.pausedReason === 'secure_input' || before?.pausedReason === 'protected_app')
     const took = paused && live.suspend(reasonOf(snapshot))
 
@@ -51,16 +54,15 @@ export function followSession(live: Live, work?: Pick<SkybergaWork, 'activity' |
       paused &&
       before &&
       before.state !== 'live_off' &&
-      (before.state !== 'live_paused' || before.pausedReason === 'user_interrupted' || field)
+      (before.state !== 'live_paused' || before.pausedReason === 'user_interrupted' || left)
     )
-      live.hold(took || field)
+      live.hold(took || left)
     clearTimeout(out)
     const now = live.snapshot()?.broadcast
 
     if (
       paused &&
-      began === 'secureInput' &&
-      snapshot.pauseReason === began &&
+      held === 'field' &&
       snapshot.canResume &&
       now?.state === 'live_paused' &&
       now.comesBack &&

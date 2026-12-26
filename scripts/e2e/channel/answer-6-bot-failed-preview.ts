@@ -27,9 +27,10 @@ const scenario: Scenario = {
     await send(page, `Post this ${BEFORE}`)
     await transcriptPost(page, `POSTED ${BEFORE}`).waitFor()
     const row = page.locator('[data-sidebar-row]').filter({ hasText: 'E2E Bot' }).first()
+    const preview = row.locator('[data-sidebar-row-preview]')
     const alert = row.locator('svg.lucide-circle-alert')
 
-    await row.getByText(`POSTED ${BEFORE}`).waitFor()
+    await preview.filter({ hasText: `POSTED ${BEFORE}` }).waitFor()
     // An unattended turn in the Bot's own session, as an hourly Trigger runs it.
     const trigger = (
       await api('POST', '/agent/triggers', {
@@ -55,14 +56,14 @@ const scenario: Scenario = {
     // Shot before the checks, so a run without the fix shows what it got.
     await row.screenshot({ path: `${artifacts}/bot-failed-turn-row-light.png` })
     await page.screenshot({ path: `${artifacts}/bot-failed-turn-light.png` })
-    if ((await row.getByText('Failed', { exact: true }).count()) > 0)
+    if ((await preview.filter({ hasText: /^Failed$/u }).count()) > 0)
       throw new Error('"Failed" took the place of the chat\'s newest post')
-    await row.getByText(`POSTED ${BEFORE}`).waitFor()
+    await preview.filter({ hasText: `POSTED ${BEFORE}` }).waitFor()
 
     // The next turn goes through: its post is the preview, and the alert mark is gone.
     await send(page, `Post this ${AFTER}`)
     await transcriptPost(page, `POSTED ${AFTER}`).waitFor()
-    await row.getByText(`POSTED ${AFTER}`).waitFor()
+    await preview.filter({ hasText: `POSTED ${AFTER}` }).waitFor()
     await alert.waitFor({ state: 'detached' })
     await page.waitForTimeout(500)
     await row.screenshot({ path: `${artifacts}/bot-failed-then-ok-row-light.png` })

@@ -7,6 +7,7 @@ import {
   writeGithubAccountRules,
 } from '../mexerica/github-account-rules/contract.ts'
 
+import type { ProfileUpdate } from '../../shared/mexerica/profile.ts'
 import type { LegalConsentUpdateInput, LegalDocId } from '../../shared/mexerica/legal-consent.ts'
 import type {
   AgentChatDeepLinkPayload,
@@ -37,12 +38,7 @@ import type {
 } from '../types/team.ts'
 
 export const appApi = {
-  authUpdateProfile: (input: {
-    name: string
-    username: string
-    avatarURL: string
-    language?: string
-  }) => window.api.authUpdateProfile(input),
+  authUpdateProfile: (input: ProfileUpdate) => window.api.authUpdateProfile(input),
   authAIConsent: () => window.api.authAIConsent(),
   authSetAIConsent: (accepted: boolean) => window.api.authSetAIConsent(accepted),
   mexericaLegalConsentRead: () =>

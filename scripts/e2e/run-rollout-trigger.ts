@@ -11,6 +11,7 @@ import { agentEvents, agentLog } from './agent-log.ts'
 import { inDatabase } from './database.ts'
 import { client, must } from './binding-access-scenarios.ts'
 import { startDesktop } from './desktop.ts'
+import { discordGatewayPreload } from './discord-stub.ts'
 import { artifacts, freePorts, logPath, spawn, stopAll, until } from './processes.ts'
 import { fixtureBundle, startSecondComputer } from './second-computer.ts'
 import { signInScenarios } from './sign-in-scenarios.ts'
@@ -88,7 +89,7 @@ try {
   const replica = async (name: string) => {
     const [port] = await freePorts(1)
     const url = `http://127.0.0.1:${String(port)}`
-    const child = spawn(name, ['bun', 'run', 'src/index.ts'], {
+    const child = spawn(name, ['bun', 'run', '--preload', discordGatewayPreload, 'src/index.ts'], {
       cwd: BACKEND_DIR,
       env: { ...stack.backendEnv, PORT: String(port), NUPHOS_BACKEND_URL: url },
     })

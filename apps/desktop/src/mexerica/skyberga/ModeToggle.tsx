@@ -9,15 +9,15 @@ import {
   SKYBERGA_MODES,
 } from '../../../../../packages/skyberga/src/v1.3.ts'
 
-import { isWindows } from '../../lib/platform'
+import { pcPanel } from './pc.ts'
 
 import { sky } from './copy.ts'
 import { MODE_COPY } from './mode.ts'
 
 import type { SkybergaMode } from './mode.ts'
 
-// Show me only draws on the screen, and nothing draws there on Windows yet.
-const MODES = SKYBERGA_MODES.filter((name) => name !== 'show' || !isWindows)
+// Show me only draws on the screen, and nothing draws there on Windows or X11 yet.
+const MODES = SKYBERGA_MODES.filter((name) => name !== 'show' || !pcPanel)
 const ICONS = { show: Eye, background: AppWindow, act: MousePointerClick }
 // Sized by its words, never cut: the three fit side by side in a panel 320 pt wide.
 const ITEM =

@@ -9,7 +9,12 @@ import { reportedAgentsKey } from '../agent-registry'
 import { hear } from './bus'
 import { heldTunnels } from './held-tunnels'
 import { RUNTIME_PRESENCE_HEARTBEAT_MS, publishAtOnce } from './presence'
-import { desktopFrameSchema, holderChannel, revokeAckChannel } from './protocol'
+import {
+  RUNTIME_ACCESS_REVOKED,
+  desktopFrameSchema,
+  holderChannel,
+  revokeAckChannel,
+} from './protocol'
 import { signInCheck } from './sign-in-check'
 import { parseFrame, streamRelay } from './stream-relay'
 
@@ -55,7 +60,7 @@ export async function attachRuntimeTunnel(
     const close = {
       t: 'close',
       code: 4003,
-      reason: 'Your access to this computer was removed',
+      reason: RUNTIME_ACCESS_REVOKED,
     } as const
     let closed = 0
 

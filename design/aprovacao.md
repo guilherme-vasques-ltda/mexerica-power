@@ -4,6 +4,10 @@ Parte do design system. Princípios, cores e checklist: [DESIGN.md](../DESIGN.md
 
 ## 5.6 Aprovação
 
+No Desktop, a conversa privada de WhatsApp mostra ao dono do Bot a conta, o destinatário fixo, a mensagem de referência e o rascunho editável. **Enviar** e **Descartar** exigem clique ou foco intencional. Se a conversa ou a política mudar, **Revisar de novo** atualiza a referência sem enviar. Só um novo aceite libera o envio. Uma entrega sem confirmação nunca dispara outra tentativa.
+
+Em grupos, a lista, a conversa e a revisão mostram o mesmo código do grupo, não o nome do participante. Um código ausente ou divergente bloqueia o envio. Uma citação fica fixa: se houver mensagem mais recente, o cartão mostra as duas antes de permitir o envio. A edição fica no cartão durante uma falha temporária de leitura.
+
 `views/inbox/ToolApprovalCard.tsx`, o cartão de aprovação da conversa, `mexerica/skyberga/ApprovalCard.tsx`, os cartões de pergunta, segredo e plano do iOS. Regras:
 
 - Título diz o que o agente quer fazer, em linguagem da pessoa ("Enviar e-mail para 3 pessoas"), e o detalhe técnico fica recolhido.

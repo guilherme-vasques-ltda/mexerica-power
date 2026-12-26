@@ -22,7 +22,11 @@ import { usePlugins } from './queries'
 import { PluginsAlert, ServiceCard } from './ServiceCard'
 import { ServiceTiles } from './ServiceTiles'
 import { RecentTasks } from './Task'
-import { runComponentAction, usePluginComponents } from './use-plugin-components'
+import {
+  retryPluginComponents,
+  runComponentAction,
+  usePluginComponentState,
+} from './use-plugin-components'
 import './plugins.css'
 
 import type { ComponentId } from '../../../shared/mexerica/plugin-components'
@@ -50,7 +54,8 @@ export function PluginsPage({
   const projects = useServerProjects(teamId)
   const rows = useAgentSessions(teamId).data ?? []
   const bots = rows.filter((row) => row.isOwner && isBotRow(row))
-  const components = usePluginComponents()
+  const local = usePluginComponentState()
+  const components = local.items
   const [tab, setTab] = useState<Tab>('installed')
   const [selected, setSelected] = useState<Selected | null>(null)
   const [connecting, setConnecting] = useState<Provider[] | null>(null)
@@ -68,6 +73,14 @@ export function PluginsPage({
   const connected = new Set(destinations.map((destination) => destination.target.provider))
   const providers = snapshot ? offeredServices(snapshot) : []
   const platform = usePlatformCards(teamId)
+  const serverReady =
+    Boolean(snapshot) &&
+    !plugins.error &&
+    !plugins.isPending &&
+    (platform.status === 'ready' || platform.status === 'hidden')
+  const confirmed = (id: Tab) =>
+    serverReady &&
+    (local.status === 'ready' || (local.status === 'unsupported' && id !== 'updates'))
   const lists = {
     installed: {
       destinations,
@@ -161,17 +174,37 @@ export function PluginsPage({
               onClick={() => setTab(item.id)}
             >
               {item.label()}
-              <span
-                className="plugin-tab-count"
-                data-hot={(item.id === 'updates' && count('updates') > 0) || undefined}
-              >
-                {count(item.id)}
-              </span>
+              {confirmed(item.id) && (
+                <span
+                  className="plugin-tab-count"
+                  data-hot={(item.id === 'updates' && count('updates') > 0) || undefined}
+                >
+                  {count(item.id)}
+                </span>
+              )}
             </button>
           ))}
         </div>
         {plugins.isPending && <p role="status">{t('Loading…')}</p>}
-        {count(tab) === 0 && !plugins.isPending && (
+        {local.status === 'checking' && (
+          <p role="status">
+            {t('Downloaded components')} · {t('Checking…')}
+          </p>
+        )}
+        {local.status === 'unsupported' && tab === 'updates' && (
+          <p role="status">
+            {t('Downloaded components')} · {t('Not available on this computer')}
+          </p>
+        )}
+        {local.status === 'error' && (
+          <p role="alert" className="text-sm text-error">
+            {t('Downloaded components')} · {t('Could not check for updates')}{' '}
+            <button type="button" className="underline" onClick={retryPluginComponents}>
+              {t('Try again')}
+            </button>
+          </p>
+        )}
+        {confirmed(tab) && count(tab) === 0 && (
           <p className="plugin-empty" role="status">
             {tab === 'updates'
               ? t('Everything is up to date.')
@@ -212,7 +245,9 @@ export function PluginsPage({
           onSelectPage={onSelectPage}
         />
         {tab === 'installed' && <RecentTasks teamId={teamId} plans={snapshot?.plans ?? []} />}
-        <p className="plugin-notice">{t('You choose which Bots use each account.')}</p>
+        {tab !== 'updates' && (
+          <p className="plugin-notice">{t('You choose which Bots use each account.')}</p>
+        )}
       </main>
       <Modal
         open={Boolean(destination)}

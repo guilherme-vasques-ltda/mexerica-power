@@ -5,13 +5,14 @@ import { AppError } from '@/lib/errors'
 import { withRedisLogContext } from '@/lib/redis-op-log'
 import { withAskedBy } from '@/mexerica/own-request/mark'
 import { shouldRunScheduledTrigger } from '@/mexerica/scheduled-gate'
+import { dropOutsideFire } from '@/mexerica/scheduled-gate/reads/drop'
 import { openNewsRun } from '@/mexerica/news-only/runs'
 import { withTriggerEventSpans } from '@/mexerica/trigger-event-values'
 import { recordGoodRun } from '@/mexerica/trigger-good-run'
 
 import { postChannelMessage } from './channel-chat'
 import { buildTriggerRunStamp } from './conversation-trigger-run'
-import { startConversationTurn } from './conversation-turn'
+import { startTriggerOrConversationTurn } from './conversation-turn'
 import { systemSender } from './message-metadata'
 import { isRetiredTriggerShape } from './trigger-db'
 import { resolveExecutionAuthorization } from './trigger-executor-authorization'
@@ -72,7 +73,11 @@ export async function fireTrigger(
   const triggerId = trigger._id.toHexString()
   const { target } = await resolveExecutionAuthorization(trigger)
   // Mexerica (MEP-1207): zero-token gate runs only for scheduled fires, after authorization.
-  const gateOutcome = await shouldRunScheduledTrigger(trigger, options.runKind)
+  const reads = options.runKind === 'scheduled' && trigger.scheduledGate?.kind === 'reads'
+  const fireId = options.fireId || (reads ? randomUUID() : undefined)
+  const gateOutcome = await shouldRunScheduledTrigger(trigger, options.runKind, {
+    ...(reads && fireId ? { messageId: fireMessageId(triggerId, fireId) } : {}),
+  })
 
   if (!gateOutcome.run) {
     return { sessionId: trigger.targetSessionId ?? '', run: Promise.resolve() }
@@ -89,7 +94,7 @@ export async function fireTrigger(
   // Unbound Triggers never get here: authorization pauses them.
   const { run } = await deliverToTargetSession(trigger, target, withGateNote(text, gateOutcome), {
     outside,
-    fireId: options.fireId,
+    fireId,
     trigger: runStamp,
     ...(options.runKind === 'scheduled' && options.scheduledFor
       ? { scheduledFor: options.scheduledFor }
@@ -179,10 +184,7 @@ export function triggerMetadata(
     : metadata
 }
 
-/**
- * Wakes the bound session the way a GitHub event does. A busy session parks the
- * message until its turn releases, and identical parked fires coalesce.
- */
+/** A reads fire is never parked behind a busy turn. */
 export async function deliverToTargetSession(
   trigger: AgentTrigger,
   target: AgentConversation,
@@ -202,13 +204,16 @@ export async function deliverToTargetSession(
 
   const messageId = delivery.fireId ? fireMessageId(triggerId, delivery.fireId) : randomUUID()
 
-  // A reads check looks at private data: its fire is never published to an outside channel.
-  if (target.kind === 'channel' && delivery.gateConsent) return { run: Promise.resolve() }
-  await openNewsRun(trigger, {
-    id: messageId,
-    at: delivery.scheduledFor ?? new Date(),
-    ...(delivery.trigger.kind ? { kind: delivery.trigger.kind } : {}),
-  })
+  if (delivery.gateConsent && (target.kind === 'channel' || target.botTopicOf))
+    return dropOutsideFire(triggerId, messageId, delivery.scheduledFor)
+  const open = () =>
+    openNewsRun(trigger, {
+      id: messageId,
+      at: delivery.scheduledFor ?? new Date(),
+      ...(delivery.trigger.kind ? { kind: delivery.trigger.kind } : {}),
+    })
+
+  if (!delivery.gateConsent) await open()
   if (target.kind === 'channel') {
     await postChannelMessage(target, {
       id: messageId,
@@ -222,10 +227,8 @@ export async function deliverToTargetSession(
     return { run: Promise.resolve() }
   }
 
-  // The turn records the run once it has run (runTurn), which may be later, from the queue.
-  // A Redis op that fails during it names this session and route.
   return withRedisLogContext({ session_id: sessionId, route: 'agent.resource' }, () =>
-    startConversationTurn(
+    startTriggerOrConversationTurn(
       {
         userId: target.userId,
         // resolveExecutionAuthorization paused the Trigger unless this is its team.
@@ -238,7 +241,7 @@ export async function deliverToTargetSession(
           ? { triggerTimeoutSeconds: trigger.timeoutSeconds }
           : {}),
         ...(delivery.scheduledFor ? { scheduledFor: delivery.scheduledFor.toISOString() } : {}),
-        ...(delivery.gateConsent ? { gateConsent: delivery.gateConsent } : {}),
+        ...(delivery.gateConsent ? { gateConsent: delivery.gateConsent, beforeRun: open } : {}),
         ...(delivery.heldMessage ? { heldMessage: delivery.heldMessage } : {}),
         // Alone, so nothing else that waits joins a run its owner is answering.
         ...(delivery.rehearsal ? { rehearsal: delivery.rehearsal, ownTurn: true as const } : {}),

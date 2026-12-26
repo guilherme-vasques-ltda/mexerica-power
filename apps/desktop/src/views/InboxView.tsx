@@ -1,14 +1,17 @@
-import { Inbox } from 'lucide-react'
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { History, Inbox } from 'lucide-react'
 import { useCallback, useEffect } from 'react'
 
 import { onlyThisPress } from '../components/agent/panel/onePress'
 import { EmptyState } from '../components/EmptyState'
+import { Button } from '../components/ui/button'
 import { toast } from '../components/ui/toast'
 import { useWorkspaceTab } from '../hooks/useWorkspaceTab'
 import { t } from '../i18n'
 import { useAttention } from '../mexerica/berga/useAttention'
 import { atRevision } from '../mexerica/decision-revision'
 import { waitingMessages } from '../mexerica/held-messages/contract'
+import { HeldMessageCard } from '../mexerica/held-messages/HeldMessageCard'
 import { InboxHeldMessages } from '../mexerica/held-messages/HeldMessages'
 import { useHeldMessages } from '../mexerica/held-messages/useHeldMessages'
 
@@ -23,11 +26,11 @@ import {
   useInboxSelection,
 } from './inbox/inboxSelection'
 import { openListed } from './inbox/openListed'
-import { useChannelMentions } from './inbox/useChannelMentions'
+import { useMentionList } from './inbox/useChannelMentions'
 import { snoozeQuestion } from './inbox/dismissQuestion'
 import { replyInInbox } from './inbox/useInbox'
 import { ToolApprovalCard } from './inbox/ToolApprovalCard'
-import { useInboxQuestions } from './inbox/useInboxQuestions'
+import { useInboxQuestionList } from './inbox/useInboxQuestions'
 
 import type { InboxQuestion } from './inbox/inboxItems'
 import type { InboxReply } from './inbox/useInbox'
@@ -53,12 +56,17 @@ export function InboxView({ teamId, refreshKey, onCount, onLoading, onOpenConver
   const asking = useDismissAllAsking(teamId)
   // Keys rest while the sidebar's "Dismiss all" asks first.
   const keys = isActive && !asking
-  const all = useInboxQuestions(teamId, refreshKey)
+  const { query, rows: all } = useInboxQuestionList(teamId, refreshKey)
   const selected = useInboxSelection(teamId)
   // An invite is only announced, never listed.
-  const mentions = useChannelMentions(teamId)?.filter((mention) => !mention.invited) ?? []
+  const mentionList = useMentionList(teamId)
+  const mentions = mentionList.data?.filter((mention) => !mention.invited) ?? []
   const attention = useAttention(teamId)
-  const held = waitingMessages(useHeldMessages(teamId))
+  const messages = useHeldMessages(teamId)
+  const held = waitingMessages(messages)
+  const history = messages.filter((message) => message.state === 'read')
+  const failed = [query, mentionList].filter((read) => read.isError || read.isPaused)
+  const loading = !failed.length && (query.isPending || mentionList.isPending)
   const search = useInboxSearch(teamId)
   const rows = all ? shownQuestions(all, search) : undefined
   const open = rows ? openQuestion(rows, selected) : undefined
@@ -69,7 +77,7 @@ export function InboxView({ teamId, refreshKey, onCount, onLoading, onOpenConver
   useEffect(() => {
     if (openId) selectInboxQuestion(teamId, openId)
   }, [teamId, openId])
-  useEffect(() => onLoading?.(all === null), [all, onLoading])
+  useEffect(() => onLoading?.(loading), [loading, onLoading])
   useEffect(() => onCount?.(all?.length ?? 0), [all?.length, onCount])
 
   const move = useCallback(
@@ -85,7 +93,14 @@ export function InboxView({ teamId, refreshKey, onCount, onLoading, onOpenConver
     const onKeyDown = (event: KeyboardEvent) => {
       const target = event.target as HTMLElement | null
 
-      if (event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return
+      if (
+        event.defaultPrevented ||
+        event.metaKey ||
+        event.ctrlKey ||
+        event.altKey ||
+        event.shiftKey
+      )
+        return
       if (target?.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target?.tagName ?? ''))
         return
       if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return
@@ -131,27 +146,76 @@ export function InboxView({ teamId, refreshKey, onCount, onLoading, onOpenConver
   }
 
   const caughtUp =
-    all?.length === 0 && mentions.length === 0 && !attention.items?.length && held.length === 0
+    !failed.length &&
+    !loading &&
+    all?.length === 0 &&
+    mentions.length === 0 &&
+    !attention.items?.length &&
+    held.length === 0
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col">
-      <ChannelMentions
-        mentions={mentions}
-        onOpen={(sessionId) =>
-          openListed(teamId, { sessionId, kind: 'channel' }, onOpenConversation)
-        }
-      />
-      <InboxHeldMessages
-        teamId={teamId}
-        messages={held}
-        onOpen={(sessionId) => openListed(teamId, { sessionId }, onOpenConversation)}
-      />
-      <AttentionItems
-        teamId={teamId}
-        items={attention.items ?? []}
-        onOpen={(sessionId) => openListed(teamId, { sessionId }, onOpenConversation)}
-        onDismiss={attention.dismiss}
-      />
+    <div className="@container flex min-h-0 min-w-0 flex-1 flex-col bg-surface-sheet">
+      <div className="mx-auto flex w-full max-w-[790px] items-center gap-2 px-4 pt-6 text-[13px] text-secondary @lg:px-7">
+        <Inbox aria-hidden className="size-4" />
+        {t('Inbox')}
+      </div>
+      <div className="mx-auto max-h-[40%] w-full max-w-[790px] shrink-0 overflow-y-auto px-4 @lg:px-7">
+        {failed.length > 0 ? (
+          <div
+            role="status"
+            className="flex flex-wrap items-center gap-2 py-3 text-sm text-secondary"
+          >
+            {failed.some((read) => read.isPaused) ? t('Offline') : t('Could not load the items')}
+            <Button
+              size="sm"
+              variant="secondary"
+              disabled={failed.some((read) => read.isFetching)}
+              onClick={() => {
+                for (const read of failed) void read.refetch()
+              }}
+            >
+              {t('Retry')}
+            </Button>
+          </div>
+        ) : loading ? (
+          <p role="status" className="py-3 text-sm text-secondary">
+            {t('Loading…')}
+          </p>
+        ) : null}
+        <ChannelMentions
+          mentions={mentions}
+          onOpen={(sessionId) =>
+            openListed(teamId, { sessionId, kind: 'channel' }, onOpenConversation)
+          }
+        />
+        <InboxHeldMessages
+          teamId={teamId}
+          messages={held}
+          onOpen={(sessionId) => openListed(teamId, { sessionId }, onOpenConversation)}
+        />
+        <AttentionItems
+          teamId={teamId}
+          items={attention.items ?? []}
+          onOpen={(sessionId) => openListed(teamId, { sessionId }, onOpenConversation)}
+          onDismiss={attention.dismiss}
+        />
+        {history.length > 0 && (
+          <details className="mt-3 text-[13px] text-secondary">
+            <summary className="cursor-pointer rounded-md py-2 hover:bg-state-hover focus-visible:ring-2 focus-visible:ring-line-focus">
+              <History aria-hidden className="mx-2 inline size-4" />
+              {t('History')} · {history.length}
+            </summary>
+            {history.map((message) => (
+              <HeldMessageCard key={message.id} message={message} teamId={teamId} />
+            ))}
+          </details>
+        )}
+      </div>
+      {!failed.length && search && !rows?.length && !!all?.length && (
+        <p role="status" className="p-6 text-center text-sm text-secondary">
+          {t('No results')}
+        </p>
+      )}
       {caughtUp && (
         <EmptyState
           icon={Inbox}

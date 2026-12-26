@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import assert from 'node:assert/strict'
 
 import { beforeEach, mock, spyOn, test } from 'bun:test'
@@ -198,7 +199,8 @@ const buttons = () => [...box.querySelectorAll('button')]
 const tap = (label: string) =>
   act(async () =>
     buttons()
-      .find((b) => b.textContent?.endsWith(label))
+      // The source button ends with a weekday too, such as Sunday.
+      .find((b) => !b.closest('header') && b.textContent?.endsWith(label))
       ?.click(),
   )
 const type = (words: string) =>

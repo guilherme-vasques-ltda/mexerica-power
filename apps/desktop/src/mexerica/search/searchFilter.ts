@@ -64,3 +64,19 @@ export function splitSessions<T>(
 
   return { chats, tasks, ordered: [...chats, ...tasks] }
 }
+
+/** Add the retry action to the dialog's Tab cycle while message search is down. */
+export function focusMessageRetry(dialog: HTMLElement, input: HTMLElement | null, back: boolean) {
+  const retry = dialog.querySelector<HTMLButtonElement>('[data-message-retry]')
+
+  if (!retry) return false
+  if (document.activeElement === retry) {
+    input?.focus()
+
+    return back
+  }
+  if (back || document.activeElement !== input) return false
+  retry.focus()
+
+  return true
+}

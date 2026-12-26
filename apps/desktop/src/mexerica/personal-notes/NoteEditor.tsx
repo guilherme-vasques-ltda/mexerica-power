@@ -1,10 +1,10 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { Trash2 } from 'lucide-react'
 import { useEffect, useReducer, useRef, useState } from 'react'
 
 import { ConfirmDialog } from '../../components/ConfirmDialog'
 import { Button } from '../../components/ui/button'
 import { IconButton } from '../../components/ui/icon-button'
-import { fieldClass } from '../../components/ui/input-group'
 import { toast } from '../../components/ui/toast'
 import { locale, t } from '../../i18n'
 import { MeetingNextSteps, MeetingSummaryLine } from '../meetings/MeetingSummary'
@@ -14,6 +14,7 @@ import { apply, describe, fieldsOf, saveNote, when } from './actions'
 import { notesCall, NotesError } from './client'
 import { MAX_BODY } from './contract'
 import { discardDraft, draftKey, dropDraft, keepDraft, takeDraft } from './drafts'
+import { NoteBody } from './NoteBody'
 import { NoteStyle } from './NoteStyle'
 import { createSaver } from './saver'
 
@@ -47,7 +48,7 @@ export function NoteEditor({
   const [, rerender] = useReducer((count: number) => count + 1, 0)
   const [server, setServer] = useState<Note>()
   const [confirmDelete, setConfirmDelete] = useState(false)
-  const titleRef = useRef<HTMLInputElement>(null)
+  const titleRef = useRef<HTMLTextAreaElement>(null)
   const key = draftKey(scope, note.id)
   const thrownAway = useRef(false)
   const [saver] = useState(
@@ -142,15 +143,19 @@ export function NoteEditor({
       }}
     >
       <div className="flex items-center gap-2">
-        <input
+        <textarea
+          rows={1}
           ref={titleRef}
-          className="h-9 min-w-0 flex-1 rounded-md border border-transparent bg-transparent px-1 text-[18px] font-semibold outline-none focus:border-line-focus"
+          onKeyDown={(event) => {
+            if (event.key === 'Enter' && !event.nativeEvent.isComposing) event.preventDefault()
+          }}
+          className="[field-sizing:content] min-w-0 flex-1 resize-none rounded-md border border-transparent bg-transparent px-1 text-[30px] leading-tight font-bold tracking-tight outline-none focus:border-line-focus"
           aria-label={t('Title')}
           placeholder={t('Untitled note')}
           value={draft.title}
           maxLength={200}
           readOnly={status === 'conflict'}
-          onChange={(event) => edit({ title: event.target.value })}
+          onChange={(event) => edit({ title: event.target.value.replace(/[\r\n]+/g, ' ') })}
         />
         <IconButton
           label={t('Delete note')}
@@ -242,15 +247,9 @@ export function NoteEditor({
         disabled={offline || status === 'conflict'}
         onChange={edit}
       />
-      <textarea
-        className={`${fieldClass} min-h-[280px] resize-y py-3 text-[14px] leading-relaxed`}
-        aria-label={t('Note text')}
-        placeholder={t('Write here…')}
-        value={draft.body}
-        maxLength={MAX_BODY}
-        readOnly={status === 'conflict'}
-        onChange={(event) => edit({ body: event.target.value })}
-      />
+      <div className="note-paper" data-color={draft.color || undefined}>
+        <NoteBody draft={draft} readOnly={status === 'conflict'} edit={edit} />
+      </div>
       <MeetingNextSteps scope={scope} id={note.id} draft={draft} disabled={offline} />
       <div className="flex items-center gap-2">
         <p className="flex-1 text-[11px] text-tertiary">

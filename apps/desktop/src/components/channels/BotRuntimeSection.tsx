@@ -71,7 +71,7 @@ export function BotRuntimeSection({
       ).rows
     : []
 
-  // Mexerica: the runtime row and the model row open the composer's own picker (engine, model, effort).
+  // Mexerica: the model row opens the composer's picker; the runtime row can move within the same provider.
   const ownRuntime =
     owned && runtime && provider !== 'mexerica-engine' ? { ...runtime, options } : undefined
   const picker = withEngine(model, ownRuntime, () => {})
@@ -82,13 +82,7 @@ export function BotRuntimeSection({
   return (
     <SummarySection title={t('Where it runs')}>
       {ownRuntime ? (
-        <RuntimeSelector
-          {...ownRuntime}
-          asRow
-          rowFooter={usage(runtime)}
-          menuOpen={picker.engine ? false : undefined}
-          onMenuOpenChange={picker.engine ? (next) => next && model.setOpen(true) : undefined}
-        />
+        <RuntimeSelector {...ownRuntime} asRow rowFooter={usage(runtime)} />
       ) : (
         <SummaryRow
           icon={

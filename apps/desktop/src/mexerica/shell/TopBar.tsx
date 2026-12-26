@@ -29,6 +29,7 @@ export type TopBarProps = TeamSwitcherActions & {
   teamSegment?: BreadcrumbSegment
   /** Whose notice shows under the bar. */
   teamId?: string
+  bergaActions?: ReactNode
   /** The team segment is still on its way: a skeleton stands in for the switcher. */
   teamLoading?: boolean
   /** With no team and nothing loading, offer "Create or join team" (the no-team shell). */
@@ -109,6 +110,7 @@ export function TopBar({
   history,
   chatOf,
   compactLogo,
+  bergaActions,
   ...teamActions
 }: TopBarProps) {
   const bar = useRef<HTMLDivElement>(null)
@@ -187,6 +189,7 @@ export function TopBar({
             </div>
           )}
         </div>
+        {bergaActions}
       </div>
       <div aria-hidden className="h-0.5 bg-line-brand" />
       {teamId && <TeamNoticeBar key={teamId} teamId={teamId} />}

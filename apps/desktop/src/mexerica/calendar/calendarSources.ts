@@ -183,6 +183,6 @@ export function writeHiddenSources(teamId: string, hidden: ReadonlySet<string>) 
   writeKeys(hiddenKey(teamId), hidden)
 }
 
-export const readPanelHidden = () => readLocalStorage(panelKey) === '1'
+export const readPanelHidden = () => readLocalStorage(panelKey) !== '0'
 
 export const writePanelHidden = (hidden: boolean) => writeLocalStorage(panelKey, hidden ? '1' : '0')

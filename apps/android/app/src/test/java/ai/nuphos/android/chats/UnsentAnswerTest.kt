@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 package ai.nuphos.android.chats
 
 import ai.nuphos.android.NuphosApplication
@@ -7,6 +8,7 @@ import ai.nuphos.android.data.NuphosApi
 import ai.nuphos.android.data.ShareDraftStore
 import ai.nuphos.android.data.TokenStore
 import ai.nuphos.android.data.TransferDownloadGroup
+import ai.nuphos.android.mexerica.tapGuideLink
 import ai.nuphos.android.model.AgentConversation
 import ai.nuphos.android.model.AgentConversationDetail
 import ai.nuphos.android.model.ChannelAgent
@@ -17,6 +19,7 @@ import ai.nuphos.android.session.AgentStore
 import ai.nuphos.android.session.AiAccess
 import ai.nuphos.android.session.AuthSession
 import ai.nuphos.android.session.ChannelSession
+import ai.nuphos.android.session.ConversationLink
 import ai.nuphos.android.session.IncomingShares
 import ai.nuphos.android.session.OpenQuestions
 import ai.nuphos.android.ui.LocalAgentStore
@@ -216,6 +219,15 @@ class UnsentAnswerTest {
     }
 
     private fun ask(fields: String) { question = """{"id":"q","question":"Which one?","body":"Read the notes first.","options":["A","B"],$fields}""" }
+
+    @Test fun anInboxLinkOpensTheConversationWithoutAnswering() {
+        val link = ConversationLink(team.id, CHAT)
+        question = """{"id":"q","question":"Which one?","body":"Read [the guide](${link.url}).","options":["A","B"],"category":"preference"}"""
+        openIn(Place.Inbox)
+        compose.tapGuideLink()
+        assertEquals(link, app.conversationLinks.value.value?.destination)
+        assertEquals(0, sent.size)
+    }
 
     private fun comesBack(place: Place) {
         ask(""""category":"preference","revision":1""")

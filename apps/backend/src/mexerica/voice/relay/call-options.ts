@@ -19,10 +19,24 @@ export type RelayCallOptions = {
   shuttingDown: () => boolean
   /** A button for the yes or no being read; without it the app may not send one. */
   answer?: (card: string, allow: boolean) => void
+  /** Opens what waits in another conversation; without it the app may not ask for it. */
+  waiting?: (session: string | null) => void
   /** What the iPhone answers about an automation by place; without it the app may not send it. */
   place?: (message: Extract<AppMessage, { type: 'place' | 'place_created' }>) => boolean
   /** Whether consent, the account and the sign-in still hold; false or a failure ends the call. */
   allowed?: () => Promise<boolean>
   watch?: CallWatch
   now?: () => number
+}
+
+/** What only some calls may send, handed to whoever takes it; false where this call has nobody. */
+export function passOn(
+  { answer, waiting, place }: RelayCallOptions,
+  message: Extract<AppMessage, { type: 'answer' | 'waiting' | 'place' | 'place_created' }>,
+) {
+  if (message.type === 'answer') answer?.(message.card, message.allow)
+  else if (message.type === 'waiting') waiting?.(message.session)
+  else return place?.(message) ?? false
+
+  return Boolean(message.type === 'answer' ? answer : waiting)
 }

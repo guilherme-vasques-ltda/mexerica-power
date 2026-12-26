@@ -55,8 +55,18 @@ export const agentSessionsQuery = (
       const load = (filter?: ConversationLifecycleFilter) =>
         // A cancelled listing (an archive, Undo or rename replaced it) stops paging.
         loadSidebarChats(
-          (options) =>
-            api.agentListConversations(
+          (page) => {
+            const options =
+              page.scope === 'mine' &&
+              !page.kind &&
+              !page.cursor &&
+              typeof document !== 'undefined' &&
+              document.visibilityState === 'visible' &&
+              document.hasFocus()
+                ? { ...page, desktopFocused: true }
+                : page
+
+            return api.agentListConversations(
               teamId,
               filter
                 ? { ...options, lifecycle: filter, ...(taskCompletion && { taskCompletion }) }
@@ -65,7 +75,8 @@ export const agentSessionsQuery = (
                     ...options,
                     ...(readConversationLifecycleEnabled() && { listedLifecycle: true }),
                   },
-            ),
+            )
+          },
           () => !signal.aborted,
           listed,
         )

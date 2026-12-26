@@ -117,6 +117,11 @@ export type DriveRecovery = { id: string; title: string } & (
   | { version: number; sequence: number; grants: DriveGrant[]; publishedVersion?: number }
 )
 
+/** What a public link opens: the id of a file or document, or the path of a folder. */
+export type LinkedItem = { kind: 'file' | 'document' | 'folder'; item: string }
+/** Without `id` and `url`, the person only sees that the item is public. */
+export type PublicLink = LinkedItem & { id?: string; url?: string }
+
 export type DriveOperation =
   | { kind: 'access'; id: string; wiki: boolean }
   | { kind: 'capabilities' }
@@ -138,6 +143,9 @@ export type DriveOperation =
   | { kind: 'trashFile' | 'restoreFile'; target: DriveTarget; id: string }
   | { kind: 'createFolder' | 'deleteFolder'; target: DriveTarget; folder: string }
   | { kind: 'renameFolder'; target: DriveTarget; folder: string; to: string }
+  | { kind: 'publicLinks'; target: DriveTarget }
+  | { kind: 'createPublicLink'; target: DriveTarget; link: LinkedItem }
+  | { kind: 'deletePublicLink'; target: DriveTarget; id: string }
   | { kind: 'browser' }
   | { kind: 'browserFiles'; target: DriveTarget; folder: string }
   | { kind: 'browserDocuments' }

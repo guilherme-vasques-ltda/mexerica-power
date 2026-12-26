@@ -1,8 +1,11 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import assert from 'node:assert/strict'
 
 import { beforeEach, mock, test } from 'bun:test'
 import { Window } from 'happy-dom'
 import { act, createElement, createRef } from 'react'
+
+import { focusMessageRetry } from '../../mexerica/search/searchFilter'
 
 import type { SearchFilter } from '../../mexerica/search/searchFilter'
 import type { InboxQuestion } from '../../views/inbox/inboxItems'
@@ -235,4 +238,64 @@ test('searches messages via IPC, degrades silently on 404, and reveals selected 
   await fallbackView.unmount()
 
   ;(globalThis as { window: { api?: unknown } }).window.api = originalApi
+})
+
+test('a failed message search reports a gap, keeps other sources and can retry just messages', async () => {
+  const bridge = window as { api?: unknown }
+  const original = bridge.api
+  const requests: string[] = []
+
+  try {
+    bridge.api = {
+      mexericaSearchMessages: async (_: string, { q }: { q: string }) => {
+        requests.push(q)
+        if (requests.length === 1) throw new Error('offline')
+
+        return requests.length === 2
+          ? { ok: false, status: 500 }
+          : {
+              ok: true,
+              value: { hits: [], nextCursor: null, hasMore: false, indexingPending: false },
+            }
+      },
+    }
+    const all = await render('aurora')
+
+    assert.match(all.container.textContent ?? '', /Contrato da Aurora/)
+    assert.ok(all.container.querySelector('[data-message-retry]'))
+    await all.unmount()
+    const messages = await render('aurora', 'messages')
+
+    assert.doesNotMatch(messages.container.textContent ?? '', /No results|No Bots/)
+    const retry = messages.container.querySelector<HTMLButtonElement>('[data-message-retry]')
+
+    assert.ok(retry)
+    const input = dom.document.createElement('input')
+
+    messages.container.append(input)
+    input.focus()
+    assert.ok(
+      focusMessageRetry(
+        messages.container as unknown as HTMLElement,
+        input as unknown as HTMLElement,
+        false,
+      ),
+    )
+    assert.equal(dom.document.activeElement, retry)
+    assert.ok(
+      focusMessageRetry(
+        messages.container as unknown as HTMLElement,
+        input as unknown as HTMLElement,
+        true,
+      ),
+    )
+    assert.equal(dom.document.activeElement, input)
+    await act(async () => retry.click())
+    assert.equal(messages.container.querySelector('[data-message-retry]'), null)
+    assert.match(messages.container.textContent ?? '', /No results/)
+    assert.deepEqual(requests, ['aurora', 'aurora', 'aurora'])
+    await messages.unmount()
+  } finally {
+    bridge.api = original
+  }
 })

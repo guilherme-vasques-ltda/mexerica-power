@@ -1,4 +1,8 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { useContext } from 'react'
+import { setSidebarMode } from '../../components/sidebar/sidebarModeStore'
+import { BergaActions } from '../berga/BergaActions'
+import { CompanionContext } from '../berga/companion'
 import { withChatSections } from '../../components/sidebar/chat-sections'
 import { teamSections } from '../../components/sidebar/sections-services'
 import { useSidebarModeNavigation } from '../../components/sidebar/useSidebarModeNavigation'
@@ -28,6 +32,7 @@ import { useMonitorOffer } from '../resource-monitor/useResourceMonitor'
 import { SHARED_TASKS_PAGE } from '../shared-tasks/contract'
 import { useSharedTaskCapability, useSharedTaskScope } from '../shared-tasks/useSharedTasks'
 
+import { TeamFooter } from './TeamFooter'
 import { AppRail } from './AppRail'
 import { ListTop } from './AreaTitle'
 import { railTabPicker } from './railActions'
@@ -62,6 +67,7 @@ export type RailSidebarProps = Pick<
   | 'scope'
   | 'active'
   | 'onSelect'
+  | 'onSearch'
   | 'agentSessionId'
   | 'chatShown'
   | 'connectorsOpen'
@@ -83,6 +89,7 @@ export type RailSidebarProps = Pick<
  */
 export function useAppRail(props: RailSidebarProps, context: RailContext) {
   const { scope, active, onSelect } = props
+  const companion = useContext(CompanionContext)
   const { teamView, listProps } = context
   const teamId = scope.teamId
   // In an open scope the list shows that scope; the tabs still count the team's chats.
@@ -113,8 +120,27 @@ export function useAppRail(props: RailSidebarProps, context: RailContext) {
   // From an open scope, at any depth, a tab goes back to the team's list on that page.
   const chatActive =
     props.chatShown !== false && Boolean(bergaSession) && props.agentSessionId === bergaSession
-  const openSession = (sessionId: string) => onSelect(`agent-session:${sessionId}`)
+  const beside = Boolean(
+    companion && !chatActive && (props.agentSessionId || props.chatShown === false),
+  )
+  const openSession = (sessionId: string) => {
+    if (beside && companion) companion.show('chat', sessionId)
+    else {
+      setSidebarMode(teamId, 0)
+      onSelect(`agent-session:${sessionId}`)
+    }
+  }
   const pickTab = railTabPicker({ teamView, sections: pageSections, teamId, onSelect, changePage })
+  const tabs = { page: context.page, onPage: pickTab, counts, panels: teamView }
+  const navigation =
+    !teamView || isFullWidthTeamPage(active) ? 'apps' : context.listHidden ? 'rail' : 'footer'
+  const footer =
+    navigation === 'footer' ? (
+      <TeamFooter
+        tabs={tabs}
+        onAutomations={hiddenAreas.has('agenda') ? undefined : () => onSelect('team.schedule')}
+      />
+    ) : null
   const rail = (
     <AppRail
       berga={
@@ -131,7 +157,9 @@ export function useAppRail(props: RailSidebarProps, context: RailContext) {
           />
         ) : undefined
       }
-      tabs={{ page: context.page, onPage: pickTab, counts, panels: teamView }}
+      tabs={tabs}
+      teamNavigation={navigation}
+      onSearch={props.onSearch}
       skybergaTeam={teamId ?? undefined}
       stats={{ teamId, active, agentSessionId: props.agentSessionId ?? null, onSelect }}
       drive={
@@ -202,20 +230,28 @@ export function useAppRail(props: RailSidebarProps, context: RailContext) {
     />
   )
 
-  const bergaRow =
-    bergaEnabled && teamId && userId ? (
-      <BergaRow
-        key={`${userId}:${teamId}`}
-        teamId={teamId}
-        userId={userId}
-        chatActive={chatActive}
-        pending={pending}
-        onOpenSession={openSession}
-        onOpenTower={() => onSelect(BERGA_TOWER_PAGE)}
-        onOpenComputers={props.onOpenComputers}
-      />
-    ) : undefined
+  const row =
+    bergaEnabled && teamId && userId
+      ? {
+          teamId,
+          userId,
+          chatActive,
+          pending,
+          beside,
+          onCollapse: companion?.visible ? companion.close : undefined,
+          onOpenSession: openSession,
+          onOpenTower: () => {
+            if (companion && !chatActive && active !== BERGA_TOWER_PAGE) companion.show('tower')
+            else onSelect(BERGA_TOWER_PAGE)
+          },
+          onOpenComputers: props.onOpenComputers,
+        }
+      : undefined
+  const bergaRow = row && <BergaRow key={JSON.stringify([userId, teamId])} {...row} />
+  const actions = row && (
+    <BergaActions row={row} shortcut={!teamView || context.page !== 0 || context.listHidden} />
+  )
   const berga = <ListTop teamView={teamView} page={context.page} berga={bergaRow} />
 
-  return { rail, berga, changePage, archive }
+  return { rail, berga, changePage, archive, footer, actions }
 }

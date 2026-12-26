@@ -2,6 +2,7 @@
 
 import { memo, useLayoutEffect, useState } from 'react'
 
+import { SearchHistoryContext } from '../../mexerica/search/historyPage'
 import { useSearchMessageReveal } from '../../mexerica/search/useSearchMessageReveal'
 import { SlashCommandsContext } from './panel/composerSlashCommands'
 import { HOME_TAB_ID } from './panel/model'
@@ -201,7 +202,7 @@ export const AgentPanel = memo(function AgentPanel({
   const refreshConversation = useConversationCatchUp(acc15)
 
   usePanelSessionBridge(acc15)
-  useSearchMessageReveal(acc15)
+  const searchHistory = useSearchMessageReveal(acc15)
   const c: PanelViewCtx = { ...acc15, ...computePanelRenderState(acc15), refreshConversation }
   const { activeId, setActiveId } = c
 
@@ -217,7 +218,9 @@ export const AgentPanel = memo(function AgentPanel({
   const conversationPage = <PanelConversationPage c={c} />
   const content = (
     <SlashCommandsContext.Provider value={slashCommands}>
-      <PanelContent c={c} homePage={homePage} conversationPage={conversationPage} />
+      <SearchHistoryContext.Provider value={searchHistory}>
+        <PanelContent c={c} homePage={homePage} conversationPage={conversationPage} />
+      </SearchHistoryContext.Provider>
     </SlashCommandsContext.Provider>
   )
 

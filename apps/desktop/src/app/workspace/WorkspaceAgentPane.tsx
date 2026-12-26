@@ -16,6 +16,7 @@ import { HeaderEdge } from '../../components/ui/header-edge'
 import { t } from '../../i18n'
 import { setChatSummaryDocked } from '../../lib/chatSummaryPanel'
 import { hasCloudOnboardingBinding } from '../../lib/connectorCategories'
+import { recordSessionVisit } from '../../lib/sessionHistory'
 import { ActivityDetailMenu } from '../../mexerica/activity-detail/ActivityDetailMenu'
 import { BergaFace, bergaSummary, bergaTitle } from '../../mexerica/berga/summary'
 import { TowerSidePanel, TowerToggle } from '../../mexerica/berga/TowerSide'
@@ -89,6 +90,11 @@ export function WorkspaceAgentPane({
   useEffect(() => setChatSummaryDocked(paneId, dockOpen), [paneId, dockOpen])
   const { berga, ...project } = useConversationProject({ ws, teamId, paneInFront })
   const savedSessionId = currentHeading.saved ? selectedSessionId : null
+
+  useEffect(() => {
+    if (paneInFront && savedSessionId) recordSessionVisit(user.id, teamId, savedSessionId)
+  }, [paneInFront, savedSessionId, teamId, user.id])
+
   // Mexerica (MEP-1539): a blank conversation with a Bot shows the Bot's strip and its own name. It
   // is private and runs as the Bot: no people, sharing or task menu; renamed by its title.
   const topicBot = useBotTopicOf(berga ? null : savedSessionId)

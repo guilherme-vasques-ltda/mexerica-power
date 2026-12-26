@@ -44,6 +44,7 @@
     <string name="mexerica_tool_todoist_move_task">移動 Todoist 任務</string>
     <string name="mexerica_tool_todoist_delete_task">刪除 Todoist 任務</string>
     <string name="mexerica_tool_confluence_confirm">確認 Confluence 中的操作</string>
+    <string name="mexerica_tool_googlesheets_confirm">確認 Google Sheets 中的操作</string>
     <string name="mexerica_tool_treg_call">使用 Treg 付費工具</string>
     <string name="mexerica_tool_treg_answer">取得 Treg 結果</string>
 </resources>

@@ -5,11 +5,11 @@
 import { pauseFor, STEP_WATCH_MS, watchFor } from './step-evidence.ts'
 import { activityOf, endingOf } from './step-activity.ts'
 import { createStepPlace, opens } from './step-place.ts'
-import { refusalCheck } from './step-retry.ts'
+import { GAVE_UP, refusalCheck } from './step-retry.ts'
 import { afterStep, NO_DRAFTS } from './recipient.ts'
 import { effectRecord, startingReport, stepReport, stepsLeft } from './step-left.ts'
 import { jobOf, resultRecord } from './step-result.ts'
-import { saves, sendsOnReturn, shortcutAt } from './work-step.ts'
+import { readWorkSteps, saves, sendsOnReturn, shortcutAt } from './work-step.ts'
 
 import type { EndingKind, SkybergaHold } from './hold.ts'
 import type { SkybergaSessionController } from './session-controller.ts'
@@ -20,10 +20,7 @@ import type { StepWindow } from './window-view.ts'
 import type { StepReport, WorkReport } from './step-left.ts'
 import type { ResultRequest } from './step-result.ts'
 import type { WorkStep } from './work-step.ts'
-import type {
-  SkybergaErrorCode,
-  SkybergaGrant,
-} from '../../../../../../packages/skyberga/src/v1.3.ts'
+import type { SkybergaGrant } from '../../../../../../packages/skyberga/src/v1.3.ts'
 
 export type { StepReport, WorkReport } from './step-left.ts'
 
@@ -48,14 +45,6 @@ type Job = {
 }
 type Ending = Exclude<WorkReport['status'], 'running' | 'paused' | 'done'>
 
-/** What the panel says when the work stops for one of these. */
-const GAVE_UP: Partial<Record<NonNullable<StepReport['reason']>, SkybergaErrorCode>> = {
-  target_changed: 'target_not_found',
-  not_found: 'target_not_found',
-  failed: 'driver_error',
-  screen_unavailable: 'comm_error',
-  live_paused: 'comm_error',
-}
 const RECIPIENT_POLL_MS = 100
 const SCROLL_PAUSE_MS = 350
 const SCROLL_MAX_MS = 10 * 60_000
@@ -112,9 +101,10 @@ export function createStepWork(deps: Deps) {
       const report = (
         status: StepReport['status'],
         reason?: StepReport['reason'],
-        sentItem = false,
+        proof?: Parameters<typeof stepReport>[5],
       ) => {
-        current.report.steps.push(stepReport(step, index, began, status, reason, sentItem))
+        if (status === 'uncertain') attempted.interrupted(current.steps, index, place.of(index))
+        current.report.steps.push(stepReport(step, index, began, status, reason, proof))
         tell(current)
       }
 
@@ -123,14 +113,15 @@ export function createStepWork(deps: Deps) {
         current.report.marks = startingReport(current.id, current.steps).marks
       }
       const lost = place.lost(index)
-      const changed = (): Ending => {
-        report('failed', 'target_changed')
+      const fail = (reason: StepReport['reason']): Ending => {
+        report('failed', reason)
 
         return 'failed'
       }
       const checkRefusal = refusalCheck(current.steps, index, signal, previous)
       const scrollUntil = performance.now() + SCROLL_MAX_MS
       let retrying = false
+      let scrolled = false
 
       for (;;) {
         const go = await deps.work.checkpoint(current.grant, signal)
@@ -138,8 +129,13 @@ export function createStepWork(deps: Deps) {
         if (!go) return 'stopped'
         if (go.lookAgain) cleared.clear()
         current.grant = go.grant
+        if (
+          step.selector?.role === 'AXSecureTextField' ||
+          (step.step?.action === 'click' && step.step.args.to?.role === 'AXSecureTextField')
+        )
+          return fail('locked')
         const paused = go.lookAgain && !step.keepsGoing
-        const still = lost ? 'changed' : await place.check(index, paused, retrying)
+        const still = lost ? 'changed' : await place.check(index, paused, retrying, go.dropped)
 
         if (signal.aborted) return 'stopped'
         const target = place.of(index)
@@ -150,21 +146,30 @@ export function createStepWork(deps: Deps) {
 
           return prior.status
         }
-        if (still === 'changed') return changed()
-        if (still === 'recipient') {
-          report('failed', 'recipient_unknown')
-
-          return 'failed'
-        }
+        if (still === 'changed') return fail('target_changed')
+        if (still === 'recipient') return fail('recipient_unknown')
         if (still === 'unreadable') {
           const after = await deps.work.checkpoint(current.grant, signal)
 
           if (!after) return 'stopped'
           // A pause during the reading, even one already over, is not a missing window.
           if (after.grant.generation !== current.grant.generation) continue
-          report('failed', 'screen_unavailable')
 
-          return 'failed'
+          return fail('screen_unavailable')
+        }
+        const run = (action: WorkStep) =>
+          deps.run(action, current.grant, current.turnId, signal, target)
+
+        if (still === 'up' || still === 'down') {
+          if (scrolled || paused || current.grant.mode !== 'act') return fail('target_changed')
+          const scroll = { action: 'window_scroll', direction: still, amount: 6 }
+          const { outcome } = await run(readWorkSteps([scroll])![0]!)
+
+          if (!outcome.ok && outcome.reason !== 'unconfirmed') return fail('target_changed')
+          scrolled = true
+          retrying = false
+          await pauseFor(SCROLL_PAUSE_MS, signal)
+          continue
         }
         if (step.ends && !cleared.has(step.ends)) {
           const kind = step.ends
@@ -181,7 +186,7 @@ export function createStepWork(deps: Deps) {
             if (!after) return 'stopped'
             if (after.lookAgain) continue
 
-            return changed()
+            return fail('target_changed')
           }
           const held = await deps.hold.wait(
             current.grant,
@@ -202,13 +207,7 @@ export function createStepWork(deps: Deps) {
           cleared.add(kind)
         }
         const { generation } = current.grant
-        const { outcome, sent } = await deps.run(
-          step,
-          current.grant,
-          current.turnId,
-          signal,
-          target,
-        )
+        const { outcome, sent, savedOnDesktop } = await run(step)
 
         if (sent) attempted.add(step, target)
         if (sent && !step.ends) {
@@ -236,7 +235,7 @@ export function createStepWork(deps: Deps) {
 
         if (outcome.ok || sentItem || (step.keepsGoing && outcome.reason === 'unconfirmed')) {
           if (sentItem) drafts = afterStep(drafts, step)
-          report('done', undefined, sentItem)
+          report('done', undefined, { sentItem, savedOnDesktop })
           if (opens(step)) textInDoubt = false
           await place.settle(index)
           break
@@ -265,7 +264,8 @@ export function createStepWork(deps: Deps) {
           // A pause cut it before anything was sent, so it is still the next step.
           if (after.grant.generation !== generation) continue
           current.grant = after.grant
-          if (reason === 'target_changed' && (await place.gone(index))) return changed()
+          if (reason === 'target_changed' && (await place.gone(index)))
+            return fail('target_changed')
           // Refused by the executor before it wrote anything: a slow computer, or a mark not drawn.
           const failure = await checkRefusal(reason, { place: target, look, appears })
 
@@ -273,9 +273,8 @@ export function createStepWork(deps: Deps) {
             retrying = true
             continue
           }
-          report('failed', failure)
 
-          return 'failed'
+          return fail(failure)
         }
         if (step.step?.action === 'type_text') textInDoubt = true
         if (reason === 'unconfirmed' && !step.ends && !opens(step) && !saves(step)) {

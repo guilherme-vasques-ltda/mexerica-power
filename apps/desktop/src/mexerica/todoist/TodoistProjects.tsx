@@ -3,15 +3,26 @@ import { Checkbox } from '../../components/ui/checkbox'
 import { Switch } from '../../components/ui/Switch'
 import { t } from '../../i18n'
 
-import { projectName } from './names'
+import { projectChoices } from './names'
+import { OpenTasks } from './OpenTasks'
 import { useSetTodoistProjects, useTodoistProjects } from './use-todoist'
 
 import type { TodoistAccount } from '../../../shared/mexerica/todoist'
+import type { OwnBot } from '../connector-accounts/types'
 
 /** The projects any allowed Bot may reach; none until the person chooses. */
-export function TodoistProjects({ teamId, account }: { teamId: string; account: TodoistAccount }) {
+export function TodoistProjects({
+  teamId,
+  account,
+  readers,
+}: {
+  teamId: string
+  account: TodoistAccount
+  readers: OwnBot[]
+}) {
   const active = account.status === 'active'
   const projects = useTodoistProjects(teamId, 'bots', active)
+  const choices = projectChoices(projects.data ?? [])
   const save = useSetTodoistProjects(teamId)
   const { allProjects, projectIds } = account
   const all = t('All projects, including new ones')
@@ -36,7 +47,7 @@ export function TodoistProjects({ teamId, account }: { teamId: string; account: 
           {t('Choose at least one project, or your Bots will see no tasks.')}
         </p>
       )}
-      {!allProjects && projects.isError && (
+      {active && projects.isError && (
         <div className="flex items-center gap-2 text-[12.5px] text-secondary" role="status">
           {t('Could not load the projects.')}
           <Button
@@ -49,33 +60,43 @@ export function TodoistProjects({ teamId, account }: { teamId: string; account: 
           </Button>
         </div>
       )}
-      {!allProjects && projects.isLoading && (
+      {active && projects.isLoading && (
         <p role="status" className="text-[12.5px] text-secondary">
           {t('Loading…')}
         </p>
       )}
-      {!allProjects && projects.data && (
+      {active && !allProjects && projects.isSuccess && (
         <ul className="max-h-56 space-y-0.5 overflow-y-auto scrollbar-thin">
-          {projects.data.map((project) => (
-            <li key={project.id}>
+          {choices.map(({ value: id, label }) => (
+            <li key={id}>
               <label className="flex cursor-pointer items-center gap-2.5 py-1 text-[13px] text-main">
                 <Checkbox
-                  checked={projectIds.includes(project.id)}
+                  checked={projectIds.includes(id)}
                   disabled={save.isPending}
                   onCheckedChange={(on) =>
                     save.mutate({
                       allProjects: false,
                       projectIds: on
-                        ? [...projectIds, project.id]
-                        : projectIds.filter((id) => id !== project.id),
+                        ? [...projectIds, id]
+                        : projectIds.filter((other) => other !== id),
                     })
                   }
                 />
-                <span className="min-w-0 truncate">{projectName(project)}</span>
+                <span className="min-w-0 truncate">{label}</span>
               </label>
             </li>
           ))}
         </ul>
+      )}
+      {active && projects.isSuccess && (
+        <OpenTasks
+          key={JSON.stringify([teamId, account.email])}
+          teamId={teamId}
+          bots={readers}
+          account={account}
+          projects={choices}
+          saving={save.isPending}
+        />
       )}
     </div>
   )

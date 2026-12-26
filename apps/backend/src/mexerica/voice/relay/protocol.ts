@@ -66,8 +66,13 @@ export type AppMessage =
   | { type: 'played'; seq: number; ms: number }
   | { type: 'hangup' }
   | { type: 'pong'; n: number }
-  /** A button for the yes or no being read, only from a call opened with `cards`. */
+  /** A button for the yes or no being read, only from a call opened with `cards` or `opens`. */
   | { type: 'answer'; card: string; allow: boolean }
+  /**
+   * Another conversation whose waits are read now, or null to go back to the call's own; only from a
+   * call opened with `opens`.
+   */
+  | { type: 'waiting'; session: string | null }
   /** Whether the iPhone can start an automation at the place asked about; it never names another. */
   | { type: 'place'; id: string; state: PlaceState }
   | { type: 'place_created'; id: string; ok: boolean }
@@ -100,7 +105,7 @@ export type ServerMessage =
   | { type: 'notice'; code: string }
   /** A card waits in the conversation; the app shows it, never its text here. */
   | { type: 'card'; id: string; canAllowByVoice: boolean }
-  /** What became of it, only to a call opened with `cards`: the app shows its buttons by this. */
+  /** What became of it, only to a call opened with `cards` or `opens`: the app shows its buttons by this. */
   | { type: 'card_state'; id: string; state: CardState }
   /** Asks the iPhone about a place the person named, only in a call opened with `places`. */
   | { type: 'place'; id: string; place: string }
@@ -139,6 +144,10 @@ const CONTROLS: Record<string, (fields: Record<string, unknown>) => AppMessage |
     typeof card === 'string' && /^card-\d{1,6}$/.test(card) && typeof allow === 'boolean'
       ? { type: 'answer', card, allow }
       : undefined,
+  waiting: ({ session }) =>
+    session === null || (typeof session === 'string' && session && session.length <= 200)
+      ? { type: 'waiting', session }
+      : undefined,
   place: ({ id, state }) => {
     const known = PLACE_STATES.find((each) => each === state)
 
@@ -154,6 +163,7 @@ const FIELDS: Record<string, readonly string[]> = {
   hangup: [],
   pong: ['n'],
   answer: ['card', 'allow'],
+  waiting: ['session'],
   place: ['id', 'state'],
   place_created: ['id', 'ok'],
 }

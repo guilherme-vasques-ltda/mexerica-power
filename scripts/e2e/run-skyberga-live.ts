@@ -5,7 +5,7 @@ import { spawnSync } from 'node:child_process'
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
-import { signIn } from './desktop-sign-in.ts'
+import { fromScratch, signIn } from './desktop-sign-in.ts'
 import {
   app,
   bring,
@@ -152,13 +152,13 @@ async function macSeen(stack: Stack) {
 }
 
 async function createBot(page: Page) {
-  await page.getByRole('button', { name: /^Criar do zero/ }).click()
+  await fromScratch(page)
   await page.getByRole('textbox', { name: 'Nome do Bot' }).fill('Bot fictício')
   await page.getByRole('button', { name: 'Criar', exact: true }).click()
   await page.locator('[contenteditable=true]:visible').first().waitFor()
 }
 
-async function talk(page: Page, cdp: string, provider: Provider) {
+async function talk(stack: Stack, page: Page, cdp: string, provider: Provider) {
   // What choosing the provider in Settings saves; allowing Live is not asked for.
   const saved = (await page.evaluate(
     (liveConfig) =>
@@ -217,6 +217,15 @@ async function talk(page: Page, cdp: string, provider: Provider) {
     await bring(app, 'computer.mexerica.desktop')
     await until('Live to come back by itself', listening)
     say(`${provider}: paused in Passwords and came back with no click`)
+    await stack.freezeBackend(async () => {
+      await until('the pause for the lost connection', () =>
+        panel.evaluate(`!!document.querySelector('[data-live-pause]')`),
+      )
+      await bring('Passwords', 'com.apple.Passwords')
+    })
+    await bring(app, 'computer.mexerica.desktop')
+    await until('Live to come back with the connection', listening)
+    say(`${provider}: lost the connection, went to Passwords and came back with no click`)
     await panel.evaluate(`document.querySelector('[data-live-entry="on"]').click()`)
   } finally {
     await savePanel(panel)
@@ -239,7 +248,7 @@ try {
   await createBot(page)
   say('signed in, with a Bot conversation on the screen')
   await openSkyberga(page)
-  for (const provider of Object.keys(KEYS) as Provider[]) await talk(page, cdp, provider)
+  for (const provider of Object.keys(KEYS) as Provider[]) await talk(stack, page, cdp, provider)
 
   await browser.close().catch(() => {})
   await quitApp()

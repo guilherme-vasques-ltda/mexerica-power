@@ -84,11 +84,20 @@ export type WindowChannelsApi = {
   agentSetVisibleSessions(sessionIds: string[]): Promise<void>
   agentNotifyMention(args: {
     messageId: string
+    byBot?: boolean
     title: string
     body: string
     sessionId: string
     teamId?: string
     owner?: string
+  }): Promise<void>
+  agentNotifyBotPost(args: {
+    activitySeq: number
+    title: string
+    body: string
+    sessionId: string
+    teamId: string
+    owner: string
   }): Promise<void>
   agentPostChannelMessage(
     channelId: string,

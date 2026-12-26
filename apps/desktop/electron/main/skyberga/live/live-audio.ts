@@ -2,15 +2,11 @@
 import { spawn } from 'node:child_process'
 import { Duplex } from 'node:stream'
 import { createInterface } from 'node:readline'
-import type { LivePauseReason } from '../../../../../../packages/skyberga/src/v1.4.ts'
-import { asObject, decodeAudio, LiveFault } from './live-transport.ts'
+import { asObject, decodeAudio } from './live-transport.ts'
+import { LiveAudioFault } from './audio-fault.ts'
+import type { AudioError } from './audio-fault.ts'
+export { AUDIO_PAUSES, LiveAudioFault } from './audio-fault.ts'
 
-export const AUDIO_PAUSES = {
-  live_mic_permission_denied: 'mic_permission',
-  live_mic_unavailable: 'mic_unavailable',
-  live_audio_failed: 'audio_failed',
-} as const satisfies Record<string, LivePauseReason>
-type AudioError = keyof typeof AUDIO_PAUSES
 const HOST_ERRORS = {
   permission: 'live_mic_permission_denied',
   unavailable: 'live_mic_unavailable',
@@ -19,14 +15,6 @@ const HOST_ERRORS = {
 
 /** An answer arrives in bursts, faster than the sound helper reads it. */
 const maxAnswerWaiting = 4 * 1024 * 1024
-
-export class LiveAudioFault extends LiveFault {
-  readonly reason: (typeof AUDIO_PAUSES)[AudioError]
-  constructor(code: AudioError) {
-    super(code)
-    this.reason = AUDIO_PAUSES[code]
-  }
-}
 
 export type Audio = {
   play(bytes: Uint8Array): boolean
@@ -46,6 +34,11 @@ export type OpenAudio = (signal: AbortSignal, events: AudioEvents) => Promise<Au
 export function nativeLiveAudio(executable: string): OpenAudio {
   return async (signal, events) => {
     signal.throwIfAborted()
+    if (process.platform === 'win32') {
+      const { openPcAudio } = await import('./pc-audio.ts')
+
+      return openPcAudio(signal, events)
+    }
     if (process.platform !== 'darwin') throw new LiveAudioFault('live_audio_failed')
 
     return openLiveAudioHost(executable, signal, events)
@@ -194,7 +187,9 @@ export function withMicrophonePermission(access: MicrophoneAccess, open: OpenAud
     if (
       status === 'denied' ||
       status === 'restricted' ||
-      (status === 'not-determined' && !(await access.askForMediaAccess('microphone')))
+      (status === 'not-determined' &&
+        process.platform !== 'win32' &&
+        !(await access.askForMediaAccess('microphone')))
     ) {
       signal.throwIfAborted()
       throw new LiveAudioFault('live_mic_permission_denied')

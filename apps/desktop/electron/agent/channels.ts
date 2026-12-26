@@ -1,4 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { channelMentionFields } from '../../shared/mexerica/channel-mentions.ts'
 import { DESKTOP_UI_CATALOG } from '../../shared/mexerica/chat-ui-catalog.ts'
 import { isMexeriquinha } from '../../src/mexerica/mexeriquinhas.ts'
 import { botFaceCapabilities } from '../mexerica/bot-faces.ts'
@@ -140,7 +141,7 @@ export async function postChannelMessage(
       text,
       id,
       ...(upload ? { upload } : {}),
-      ...(mentions?.length ? { mentions } : {}),
+      ...channelMentionFields(mentions),
       ...(replyTo ? { replyTo } : {}),
       clientCapabilities: {
         turnPause: true,

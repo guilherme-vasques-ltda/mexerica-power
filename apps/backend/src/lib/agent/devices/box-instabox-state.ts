@@ -48,6 +48,7 @@ export async function boxState(device: AgentDevice, online: boolean): Promise<Bo
   const box = device.box
   const sandboxId = box?.sandboxId
 
+  if (box?.provider === 'stock') return online ? 'running' : 'connecting'
   if (!box || !sandboxId) return 'creating'
   if (online) return 'running'
   const state = await shared(stateReads, sandboxId, () => readMachineState(box, sandboxId))

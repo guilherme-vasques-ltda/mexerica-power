@@ -86,6 +86,8 @@ export type GateEvaluationContext = {
   ownerUserId: string
   source: 'trigger' | 'loop' | 'workflow' | 'check'
   sourceId: string
+  /** Opaque per-fire key for scheduled reads diagnostics. */
+  messageId?: string
   /** Optional overrides for tests. */
   execGatesEnabled?: boolean
   execCommandAllowlist?: readonly string[]

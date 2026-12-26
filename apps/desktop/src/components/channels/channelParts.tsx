@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import clsx from 'clsx'
 import { CornerUpLeft, X } from 'lucide-react'
 import { useContext } from 'react'
@@ -129,9 +130,9 @@ export function ChatHeaderIcon({
   loading: boolean
 }) {
   if (loading)
-    return <span aria-hidden="true" className="size-[22px] shrink-0 rounded-full bg-state-hover" />
+    return <span aria-hidden="true" className="size-7 shrink-0 rounded-full bg-state-hover" />
 
-  return <ChatIcon faces={faces} groupPhoto={groupPhoto} title={title} size={22} />
+  return <ChatIcon faces={faces} groupPhoto={groupPhoto} title={title} size={28} />
 }
 
 // Bots keep their runtime badge wherever their face appears.

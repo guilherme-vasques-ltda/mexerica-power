@@ -1,9 +1,19 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import Foundation
 
 /// The user record `GET /auth/me` returns. Mirrors `NuphosUser` in the
 /// landing page (`src/utils/api.ts`); unknown fields are ignored so a
 /// backend addition never breaks decoding.
 struct NuphosUser: Codable, Identifiable, Equatable, Hashable, Sendable {
+    static func validDisplayName(_ name: String) -> Bool {
+        (1...100).contains(name.trimmingCharacters(in: .whitespacesAndNewlines).utf16.count)
+    }
+
+    static func validUsername(_ username: String) -> Bool {
+        let value = username.trimmingCharacters(in: .whitespacesAndNewlines)
+        return value.range(of: #"^[a-zA-Z0-9_-]{1,40}$"#, options: .regularExpression) != nil
+    }
+
     let id: String
     let email: String
     let name: String

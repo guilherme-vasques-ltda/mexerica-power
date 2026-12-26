@@ -82,17 +82,20 @@ async function checkPage(label: string, path: string, fromProfile = false) {
     const pageButton = fromProfile
       ? rail?.querySelector<HTMLButtonElement>('[aria-label="Example Person"]')
       : railButton
-    const inbox = rail?.querySelector<HTMLButtonElement>('#sidebar-inbox-tab')
+    const inbox = rail?.querySelector<HTMLButtonElement>('[aria-label="Inbox"]')
+    const footer = () => mount.querySelector('[data-team-footer] #sidebar-inbox-tab')
     const spacer = rail?.nextElementSibling as HTMLElement | undefined
     const panel = mount.querySelector('aside')
     const main = mount.querySelector('main')
 
     assert.ok(pageButton && inbox && spacer && panel && main)
+    assert.equal(rail?.querySelector('[data-tour-target="inbox"]'), inbox)
     const width = spacer.style.width
 
     assert.ok(Number.parseFloat(width) > 0)
     assert.equal(panel.hasAttribute('inert'), false)
-    assert.equal(inbox.getAttribute('aria-selected'), 'true')
+    assert.equal(inbox.getAttribute('aria-pressed'), 'true')
+    assert.equal(footer()?.getAttribute('aria-selected'), 'true')
 
     await act(() => pageButton.click())
     if (fromProfile) {
@@ -106,7 +109,8 @@ async function checkPage(label: string, path: string, fromProfile = false) {
     }
     assert.equal(main.getAttribute('data-route'), `/teams/t/${path}`)
     if (!fromProfile) assert.equal(pageButton.getAttribute('aria-pressed'), 'true')
-    assert.equal(inbox.getAttribute('aria-selected'), 'false')
+    assert.equal(inbox.getAttribute('aria-pressed'), 'false')
+    assert.equal(footer(), null)
     assert.equal(spacer.style.width, '0px')
     assert.equal(panel.hasAttribute('inert'), true)
     assert.match(panel.style.transform, /translateX\(calc\(-100%/)
@@ -114,7 +118,8 @@ async function checkPage(label: string, path: string, fromProfile = false) {
     await act(() => inbox.click())
     assert.equal(main.getAttribute('data-route'), '/teams/t/inbox')
     if (!fromProfile) assert.equal(pageButton.getAttribute('aria-pressed'), 'false')
-    assert.equal(inbox.getAttribute('aria-selected'), 'true')
+    assert.equal(inbox.getAttribute('aria-pressed'), 'true')
+    assert.equal(footer()?.getAttribute('aria-selected'), 'true')
     assert.equal(spacer.style.width, width)
     assert.equal(panel.hasAttribute('inert'), false)
     assert.equal(panel.style.transform, 'translateX(0)')

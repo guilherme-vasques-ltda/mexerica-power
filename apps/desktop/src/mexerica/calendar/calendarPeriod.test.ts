@@ -49,6 +49,18 @@ test('the hour grid spans a working day around the occurrences and the current t
 
 const at = (day: number, hour: number, minute = 0) => new Date(2026, 11, day, hour, minute)
 
+test('opens near actual work even if the local clock is at midnight', () => {
+  const morning = timeGrid([[{ key: 'first', start: at(3, 9) }]], at(3, 0, 30))
+
+  assert.equal(morning.initialTop, 7 * HOUR_HEIGHT)
+  assert.equal(morning.hours[0].hour, 0)
+  assert.equal(morning.now, HOUR_HEIGHT / 2)
+  const early = timeGrid([[{ key: 'night', start: at(3, 1) }]], at(3, 11))
+
+  assert.equal(early.initialTop, 0)
+  assert.equal(timeGrid([[]], at(3, 0)).initialTop, 8 * HOUR_HEIGHT)
+})
+
 test('a crowded hour grows for every day instead of overlapping the next hour', () => {
   const grid = timeGrid([
     [

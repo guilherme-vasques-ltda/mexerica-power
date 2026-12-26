@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { ObjectId as MongoObjectId } from 'mongodb'
 
 import { mapTeam, mapUser, teams, users } from '@/lib/identity/shared'
@@ -21,6 +22,16 @@ export async function getTeamMembership(
   if (!inTokenTeamScope(teamId)) return null
 
   return getNuphosTeamMembership(userId, teamId)
+}
+
+/** A removed person may be invited back. */
+export async function hasTeamMemberEmail(teamId: string, email: string) {
+  const user = await users().findOne(
+    { email, deletedAt: { $exists: false } },
+    { projection: { _id: 1 } },
+  )
+
+  return Boolean(user && (await getTeamMembership(user._id.toHexString(), teamId)))
 }
 
 export async function getMyTeams(userId: string): Promise<NuphosTeam[]> {
@@ -238,6 +249,7 @@ export async function getTeamMembers(
       {
         ...mapUser(user),
         role: member.role,
+        isOwner: !member.deletedAt && member.userId.equals(team.ownerID),
         joinedAt: member.joinedAt.toISOString(),
         ...(member.deletedAt ? { removedAt: member.deletedAt.toISOString() } : {}),
       },

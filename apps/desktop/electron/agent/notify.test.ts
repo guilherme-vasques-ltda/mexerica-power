@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import assert from 'node:assert/strict'
 import { EventEmitter } from 'node:events'
 import { before, beforeEach, mock, test } from 'node:test'
@@ -363,6 +364,53 @@ test('mentions are announced once, the latest 500 remembered', () => {
   for (let i = 0; i < 500; i++) mention(`m-${String(i)}`)
   mention('first')
   assert.equal(FakeNotification.shown.length, 502)
+})
+
+test('Bot posts follow focus, account, silence, mention and burst rules across windows', async (t) => {
+  const { notifyBotPost } = await import('./notify.ts')
+  const front = win(true)
+  const titles = () => FakeNotification.shown.map((n) => n.options.title)
+  const chat = {
+    owner: account,
+    teamId: 'a',
+    sessionId: 'bot-chat',
+    body: '',
+    parentWindow: front as never,
+  }
+  const post = (activitySeq: number, sessionId = chat.sessionId) =>
+    notifyBotPost({ ...chat, sessionId, activitySeq, title: `post ${String(activitySeq)}` })
+  const mention = (messageId: string, byBot: boolean) =>
+    notifyMention({ ...chat, messageId, byBot, title: messageId })
+
+  t.mock.timers.enable({ apis: ['Date'], now: 1_000_000 })
+  windows.push(front)
+  setVisibleSessions(front.webContents as never, ['bot-chat'])
+  post(1)
+  setVisibleSessions(front.webContents as never, [])
+  setSilencedUntil('manual')
+  post(1)
+  setSilencedUntil(null)
+  account = 'another'
+  post(1)
+  account = chat.owner
+  post(2)
+  post(2)
+  post(3)
+  mention('by-bot', true)
+  mention('by-person', false)
+  assert.deepEqual(titles(), ['post 2', 'by-person'])
+  FakeNotification.shown[0].emit('click')
+  assert.equal((focused()[0].payload as { sessionId: string }).sessionId, chat.sessionId)
+  t.mock.timers.tick(20_000)
+  post(3)
+  post(4)
+  assert.deepEqual(titles(), ['post 2', 'by-person', 'post 4'])
+  t.mock.timers.tick(20_000)
+  mention('bot-first', true)
+  post(5)
+  assert.deepEqual(titles(), ['post 2', 'by-person', 'post 4', 'bot-first'])
+  for (let i = 0; i < 10; i++) post(1, `other-${String(i)}`)
+  assert.equal(FakeNotification.shown.length, 10)
 })
 
 test('while silenced only a Bot waiting is told, and nothing held back comes later', () => {

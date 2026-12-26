@@ -942,13 +942,13 @@ if arguments.first == "--focus" {
               AXValueGetValue(unsafeBitCast(size, to: AXValue.self), .cgSize, &dimensions) else { return nil }
         return CGRect(origin: origin, size: dimensions)
     }
-    /// The controls of the sheet that saves a file name no window: only their parents lead to it.
+    /// The controls of the windows that open and save a file name no window: only their parents lead to it.
     func container(_ item: AXUIElement) -> AXUIElement? {
         if let window = element(read(item, kAXWindowAttribute)) { return window }
         var above = element(read(item, kAXParentAttribute))
         for _ in 0..<16 {
             guard let place = above else { break }
-            if read(place, kAXRoleAttribute) as? String == "AXSheet" { return place }
+            if ["AXSheet", "AXWindow"].contains(read(place, kAXRoleAttribute) as? String ?? "") { return place }
             above = element(read(place, kAXParentAttribute))
         }
         return nil

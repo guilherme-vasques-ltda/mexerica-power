@@ -150,6 +150,31 @@ test('the card of a Confluence confirmation shows the whole question and a short
   }
 })
 
+test('the card of a Google Sheets confirmation shows the whole question and a short button', async () => {
+  const title = `Add these rows to Google Sheets? · {"spreadsheetId":"example","range":"Sales!A1:B5","values":[["Example",2]]}`
+  const part = {
+    ...waiting,
+    toolName: 'mcp__nuphos-tools__googlesheets_confirm',
+    input: { title },
+  } as unknown as ToolPart
+  const view = await render(() => (
+    <AuthorizationActionContext.Provider
+      value={{ activeToolCallId: 'call', readOnly: false, decide: () => {} }}
+    >
+      <ToolPartView part={part} now={0} initiallyOpen />
+    </AuthorizationActionContext.Provider>
+  ))
+
+  try {
+    assert.ok([...view.container.querySelectorAll('p')].some((p) => p.textContent === title))
+    const buttons = [...view.container.querySelectorAll('button')].map((b) => b.textContent ?? '')
+
+    assert.ok(buttons.includes('Approve: Confirm an action in Google Sheets'), buttons.join(' | '))
+  } finally {
+    await view.close()
+  }
+})
+
 test('the card of a paid Treg use shows the price, the limit and the data whole', async () => {
   const title = `Estimated price: USD 0.00245 · Spending limit: USD 0.05 · Use the paid tool “Search (acme.search)” with your Treg balance · Data sent: {"params":{"q":"${'coffee '.repeat(40)}"}}`
   const part = {

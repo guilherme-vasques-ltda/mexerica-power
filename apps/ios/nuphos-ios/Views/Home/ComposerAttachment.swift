@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import PhotosUI
 import SwiftUI
 import UniformTypeIdentifiers
@@ -85,6 +86,7 @@ struct ComposerSubmission: Sendable {
     var text: String
     var attachments: [ComposerAttachment]
     var queueOnly = false
+    var botMentions: [String: ChannelAgent.Mention] = [:]
 }
 
 /// A photo's thumbnail, or a file's extension on a plain card.

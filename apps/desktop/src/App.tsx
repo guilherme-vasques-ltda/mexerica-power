@@ -23,6 +23,7 @@ import { identifyUser, track } from './lib/analytics'
 import { LocalPressureNotice } from './mexerica/computers/LocalPressureNotice'
 import { PanelErrorBoundary } from './mexerica/error-recovery/PanelErrorBoundary'
 import { LegalConsentGate } from './mexerica/legal-consent/LegalConsentGate'
+import { showLocalLanguageNotice } from './mexerica/settings/language'
 import { TerminalKeyQuestion } from './mexerica/terminal-key/TerminalKeyQuestion'
 import { AgentSetupHost } from './views/onboarding/setup/AgentSetupHost'
 import { BoxPaywallHost } from './views/settings/BoxPaywall'
@@ -120,6 +121,7 @@ function SignedInApp() {
   }, [signedIn])
 
   useEffect(followLeftAccount, [])
+  useEffect(showLocalLanguageNotice, [])
 
   async function logout(rejected = false) {
     if (!rejected && !(await api.authMayLeave())) return
@@ -155,12 +157,12 @@ function SignedInApp() {
             }
           : undefined
       }
-      onLogin={(user) => {
+      onLogin={(user, method, mfa) => {
         // Who signed in first, so the event is theirs and not the last account's.
         // Its team is none: the workspace behind Add account is the previous
         // account's, and the scope stays as it is for what follows.
         identifyUser(user)
-        track('login', { method: 'oauth', team_id: null })
+        track('login', { method, mfa, team_id: null })
         cancelAddAccount()
         // Signed in over another account: every window reloads as this one.
         if (!signedIn) void enterAs(user).then(setAuth)

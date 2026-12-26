@@ -24,7 +24,7 @@ export const sidebarScenarios: Scenario[] = [
       await page.waitForTimeout(500)
       await checkDockToggleClear(page, 'dock tab strip', '[class*="--dock-toggle-pad"]')
       await page.getByRole('button', { name: 'Close workspace panel' }).click()
-      for (const tab of ['Tasks', 'Inbox', 'Bots']) {
+      for (const tab of ['Jobs', 'Inbox', 'Bots']) {
         await page.getByRole('tab', { name: tab }).click()
         await page.waitForTimeout(500)
         await page.screenshot({ path: `${artifacts}/sidebar-${tab.toLowerCase()}.png` })
@@ -41,21 +41,27 @@ export const sidebarScenarios: Scenario[] = [
     // leave that followed reopened it as a floating peek over the widened chat.
     name: 'a collapsed sidebar stays hidden until the pointer reaches the left edge',
     run: async (page) => {
-      await page.getByRole('tab', { name: 'Tasks' }).click()
+      await page.getByRole('tab', { name: 'Jobs' }).click()
+      const rail = await page.locator('[data-app-rail]').boundingBox()
+
+      if (!rail) throw new Error('The app rail is missing')
+      const edge = rail.x + rail.width + 2
       const card = () =>
         page.evaluate(() => {
-          const { top, right } = document
-            .querySelector('aside.sidebar-surface')!
-            .getBoundingClientRect()
+          const sidebar = document.querySelector<HTMLElement>('aside.list-card')!
+          const { top, left } = sidebar.getBoundingClientRect()
 
-          return { top, right }
+          return { top, left, inert: sidebar.inert }
         })
       const at = async (x: number, y: number, peeking: boolean, what: string) => {
         await page.mouse.move(x, y, { steps: 10 })
         await page.waitForTimeout(700)
-        const { right } = await card()
+        const { left, inert } = await card()
 
-        must(right > 0 === peeking, `${what}, got the sidebar's right edge at ${right}`)
+        must(
+          left >= edge - 3 === peeking && inert !== peeking,
+          `${what}, got the sidebar at ${left} with inert=${String(inert)}`,
+        )
       }
       const shoot = async (name: string) => {
         for (const colorScheme of ['light', 'dark'] as const) {
@@ -102,15 +108,15 @@ export const sidebarScenarios: Scenario[] = [
 
       await at(spot.x, spot.y, false, 'the expand toggle not to peek the sidebar')
       await at(2, 20, false, 'the titlebar corner not to peek the sidebar')
-      await at(2, 300, true, 'the left edge to peek the sidebar')
+      await at(edge, 300, true, 'the edge beside the rail to peek the sidebar')
       await peekClearsTitlebar(spot)
       await shoot('peek')
       await at(120, 30, false, 'leaving up into the titlebar to end the peek')
-      await at(2, 300, true, 'the left edge to peek the sidebar again')
+      await at(edge, 300, true, 'the edge beside the rail to peek the sidebar again')
       // Out past the left edge, through the strip that opened it.
       await at(120, 300, true, 'the pointer on the peek to keep it')
       await at(-1, 300, false, 'leaving the window to the left to end the peek')
-      await at(2, 300, true, 'the left edge to peek the sidebar once more')
+      await at(edge, 300, true, 'the edge beside the rail to peek the sidebar once more')
       await at(700, 300, false, 'leaving past the trailing edge to end the peek')
       // Narrow, with the workspace panel open beside the chat.
       const resize = await sizeWindow(page)
@@ -124,7 +130,7 @@ export const sidebarScenarios: Scenario[] = [
         await page.waitForTimeout(500)
         const narrow = await toggleSpot()
 
-        await at(2, 300, true, 'the left edge to peek the sidebar in a narrow window')
+        await at(edge, 300, true, 'the edge beside the rail to peek the sidebar in a narrow window')
         await peekClearsTitlebar(narrow)
         await shoot('peek-narrow')
         await at(500, 300, false, 'leaving the narrow peek to end it')
@@ -151,8 +157,8 @@ export const botFoldScenarios: Scenario[] = [
       const asked = count('permission-asked E2E_DELIVERY:thread')
       // Its own Bot, so no scenario before it decides what the tree holds.
       const row = page.locator('[data-sidebar-row]').filter({ hasText: 'Fold Bot' }).first()
-      const show = row.locator('[aria-label="Show sub-tasks"]')
-      const hide = row.locator('[aria-label="Hide sub-tasks"]')
+      const show = row.locator('[aria-label="Show helper jobs"]')
+      const hide = row.locator('[aria-label="Hide helper jobs"]')
       const mustBeOpen = async (when: string) => {
         await until(
           `the Bot tree to show ${when}`,
@@ -189,8 +195,8 @@ export const botFoldScenarios: Scenario[] = [
       // Folded until someone opens it.
       await show.click()
       await mustBeOpen('once opened')
-      await page.getByRole('tab', { name: 'Tasks' }).click()
-      await page.getByRole('button', { name: 'New task', exact: true }).waitFor()
+      await page.getByRole('tab', { name: 'Jobs' }).click()
+      await page.getByRole('button', { name: 'New job', exact: true }).waitFor()
       await page.getByRole('tab', { name: 'Bots' }).click()
       await mustBeOpen('after Tasks and back')
       await page.reload()

@@ -194,6 +194,7 @@ struct AgentConversation: Codable, Identifiable, Equatable, Hashable, Sendable {
     struct Workspace: Codable, Equatable, Hashable, Sendable { var path: String? }
     /// A Bot's face, e.g. `05-rembrandt`; nil for a Task (#1691).
     var avatar: String?
+    var reservedFromBots: Bool?
     /// The tint a Bot's face sits on, e.g. `sky`; nil for none (#3504).
     var avatarBackground: String?
     /// The face was picked for its looks: it says nothing of what the Bot does.
@@ -291,6 +292,7 @@ struct AgentConversation: Codable, Identifiable, Equatable, Hashable, Sendable {
         agentSessionIds = try? c.decodeIfPresent([String].self, forKey: .agentSessionIds)
         workspace = try? c.decodeIfPresent(Workspace.self, forKey: .workspace)
         avatar = try? c.decodeIfPresent(String.self, forKey: .avatar)
+        reservedFromBots = try? c.decodeIfPresent(Bool.self, forKey: .reservedFromBots)
         avatarBackground = try? c.decodeIfPresent(String.self, forKey: .avatarBackground)
         visualOnlyAvatar = try? c.decodeIfPresent(Bool.self, forKey: .visualOnlyAvatar)
         lastMessage = try? c.decodeIfPresent(LastMessage.self, forKey: .lastMessage)

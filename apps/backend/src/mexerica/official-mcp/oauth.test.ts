@@ -51,11 +51,11 @@ describe('provider catalog', () => {
 
       for (const url of [
         provider.resource,
-        provider.protectedResourceMetadata,
+        ...(id === 'googlesheets' ? [] : [provider.protectedResourceMetadata!]),
         provider.authorizationServerMetadata,
         provider.authorize,
         provider.token,
-        provider.register,
+        ...(id === 'googlesheets' ? [] : [provider.register!]),
         ...(provider.revoke ? [provider.revoke] : []),
       ])
         expect(new URL(url).protocol).toBe('https:')
@@ -416,7 +416,7 @@ describe('Treg grants', () => {
 })
 
 describe('grants at every other provider', () => {
-  const others = OFFICIAL_MCP_PROVIDER_IDS.filter((id) => id !== 'treg')
+  const others = OFFICIAL_MCP_PROVIDER_IDS.filter((id) => id !== 'treg' && id !== 'googlesheets')
   const code = {
     clientId: 'c',
     redirectUri: 'https://api.example.test/cb',
@@ -433,9 +433,9 @@ describe('grants at every other provider', () => {
       }),
     )
 
-  test('only Treg asks for the exact grant', () => {
+  test('Treg and Google Sheets ask for the exact grant', () => {
     expect(OFFICIAL_MCP_PROVIDER_IDS.filter((id) => OFFICIAL_MCP_PROVIDERS[id].exactGrant)).toEqual(
-      ['treg'],
+      ['treg', 'googlesheets'],
     )
   })
 

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
-import { runPages } from '../../../shared/mexerica/pages.ts'
+import { newestFile, runPages } from '../../../shared/mexerica/pages.ts'
 
 import { matchingPages } from './page-search.ts'
 
@@ -48,6 +48,23 @@ test('only an address of the pages service and this server’s own opener are ta
   assert.equal(await open(link), link)
   await assert.rejects(open('https://other.example/mexerica-pages/open#painel-1.abc'))
   await assert.rejects(open(`${SERVER}/other#painel-1.abc`))
+})
+
+test('the newest file comes from the server, and an older one never passes the one online for it', async () => {
+  const newest = async (shows: number | null, latestFileId?: string) => {
+    const url = 'https://painel-1.mexerica.page/'
+    const from = { ...origin, latest: 2, fileId: 'online', ...(latestFileId && { latestFileId }) }
+    const answer = { used: 1, limit: 10, renewsAt: '', pages: [{ url, shows, origin: from }] }
+    const { pages } = await runPages(answering(answer), SERVER, { kind: 'list' })
+
+    return newestFile(pages[0]!)
+  }
+
+  assert.equal(await newest(1, 'newest'), 'newest')
+  assert.equal(await newest(null, 'newest'), 'newest')
+  assert.equal(await newest(1), null)
+  assert.equal(await newest(null), null)
+  assert.equal(await newest(2), 'online')
 })
 
 test('My pages is found by name or address, accents aside, and by who opens it', () => {

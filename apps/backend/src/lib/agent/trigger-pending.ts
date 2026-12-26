@@ -3,6 +3,7 @@ import { ObjectId } from 'mongodb'
 
 import { logEvent } from '@/lib/observability'
 import { reopenHeld } from '@/mexerica/held-messages/store'
+import { recordReadsDrop } from '@/mexerica/scheduled-gate/reads/drop'
 import { liveReadsStands } from '@/mexerica/scheduled-gate/reads/delivery'
 
 import { getConversationBySessionId } from './db'
@@ -77,6 +78,10 @@ export async function liveTriggerMessages(
     if (standing) kept.push(message)
     else {
       if (message.heldMessage) await (check.reopen ?? reopenHeld)(message.id)
+      if (message.gateConsent) {
+        await recordReadsDrop(id, message, 'check_not_standing')
+        continue
+      }
       logEvent('info', 'agent.trigger_fire.dropped', {
         session_id: sessionId,
         trigger_id: id,

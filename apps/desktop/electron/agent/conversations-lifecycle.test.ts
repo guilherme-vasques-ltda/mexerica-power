@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import assert from 'node:assert/strict'
 import { before, beforeEach, mock, test } from 'node:test'
 
@@ -137,5 +138,17 @@ test('only opted-in archive reads request storage', async () => {
       new URL(path, 'https://fixture.invalid').searchParams.get('archivedStorage'),
     ),
     ['true', null, null],
+  )
+})
+
+test('focus is an optional hint on an existing team listing', async () => {
+  await listConversations('team-a', { desktopFocused: true })
+  await listConversations('team-a', { desktopFocused: false })
+  assert.deepEqual(
+    calls.map((call) => call.path),
+    [
+      '/agent/conversations?teamId=team-a&desktopFocused=true',
+      '/agent/conversations?teamId=team-a',
+    ],
   )
 })

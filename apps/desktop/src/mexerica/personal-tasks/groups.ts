@@ -67,10 +67,7 @@ export function groupTasks(
     completed: [],
     archived: [],
   }
-  const nextWeek = new Date(`${today}T00:00:00Z`)
-
-  nextWeek.setUTCDate(nextWeek.getUTCDate() + 7)
-  const until = nextWeek.toISOString().slice(0, 10)
+  const until = weekEnd(today)
   const formatter = formattersIn(zone).day
   const entries = items.map((item) => {
     const timed = Boolean(item.due && 'instant' in item.due)
@@ -90,6 +87,10 @@ export function groupTasks(
       continue
     }
     if (item.archivedAt) continue
+    if (filter === 'today' && item.completedAt && countsToday(item, day, today, zone)) {
+      groups.completed.push(item)
+      continue
+    }
     if (filter === 'completed') {
       if (item.completedAt) groups.completed.push(item)
       continue
@@ -121,6 +122,18 @@ function matches(item: Item, filter: string, day: string, today: string, until: 
   }
 }
 
+function countsToday(item: Item, day: string, today: string, zone: string) {
+  return (
+    day === today ||
+    Boolean(
+      day &&
+      item.occurrence === today &&
+      item.completedAt &&
+      dayIn(new Date(item.completedAt), zone) === today,
+    )
+  )
+}
+
 /** Done and total among today's tasks, for the progress bar. */
 export function todayProgress(items: readonly Item[], today: string, zone: string) {
   const formatter = formattersIn(zone).day
@@ -130,13 +143,49 @@ export function todayProgress(items: readonly Item[], today: string, zone: strin
   for (const item of items) {
     if (item.archivedAt || !item.due) continue
     const day = 'instant' in item.due ? formatter.format(new Date(item.due.instant)) : item.due.date
-    const finished = item.completedAt ? dayIn(new Date(item.completedAt), zone) === today : false
 
-    if (day === today || (finished && (item.occurrence ?? day) === today)) {
+    if (countsToday(item, day, today, zone)) {
       total += 1
       if (item.completedAt) done += 1
     }
   }
 
   return { done, total }
+}
+
+function weekEnd(today: string) {
+  const nextWeek = new Date(`${today}T00:00:00Z`)
+
+  nextWeek.setUTCDate(nextWeek.getUTCDate() + 7)
+
+  return nextWeek.toISOString().slice(0, 10)
+}
+
+export function filterCounts(items: readonly Item[], today: string, zone: string) {
+  const counts: Record<string, number> = {
+    today: 0,
+    upcoming: 0,
+    all: 0,
+    undated: 0,
+    completed: 0,
+    archived: 0,
+  }
+  const until = weekEnd(today)
+
+  for (const item of items) {
+    if (item.archivedAt) counts.archived++
+    else if (item.completedAt) counts.completed++
+    else {
+      const day =
+        item.due && 'instant' in item.due
+          ? dayIn(new Date(item.due.instant), zone)
+          : (item.due?.date ?? '')
+
+      for (const key of ['today', 'upcoming', 'all', 'undated']) {
+        if (matches(item, key, day, today, until)) counts[key]++
+      }
+    }
+  }
+
+  return counts
 }

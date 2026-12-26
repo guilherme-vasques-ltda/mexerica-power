@@ -25,15 +25,19 @@ const mongoEnabled = Boolean(process.env.TEST_MONGODB_URI)
 const team = new ObjectId().toHexString()
 const sealed = (token: string) => ({ sealed: token }) as unknown as EncryptedSecret
 
+const unseal = (envelope: EncryptedSecret) => {
+  const { sealed: plaintext } = envelope as unknown as { sealed?: string }
+
+  if (!plaintext) throw new Error('unreadable envelope')
+
+  return plaintext
+}
+
 useByosSecrets({
-  encryptLinearSecret: (plaintext: string) => sealed(plaintext),
-  decryptLinearSecret: (envelope: EncryptedSecret) => {
-    const { sealed: plaintext } = envelope as unknown as { sealed?: string }
-
-    if (!plaintext) throw new Error('unreadable envelope')
-
-    return plaintext
-  },
+  encryptLinearSecret: sealed,
+  decryptLinearSecret: unseal,
+  encryptGoogleOAuthClientSecret: sealed,
+  decryptGoogleOAuthClientSecret: unseal,
 })
 
 const revoked: string[] = []

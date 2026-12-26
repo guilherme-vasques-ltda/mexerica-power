@@ -27,7 +27,7 @@ const forgetSignInHere = (provider: CliLoginProvider) =>
 
 export function localLogins(deps: {
   changed: () => void
-  refresh: (provider: CliLoginProvider) => Promise<LocalRuntimeState>
+  refresh: (provider: CliLoginProvider, restart: boolean) => Promise<LocalRuntimeState>
   /** Lists the agent, signed in here, from now on: also one removed before. */
   adopt: (provider: CliLoginProvider) => Promise<unknown>
   userId: () => string | null
@@ -43,7 +43,7 @@ export function localLogins(deps: {
         provider,
         changed: deps.changed,
         connected: async () => {
-          const cli = (await deps.refresh(provider)).agents[provider].cli
+          const cli = (await deps.refresh(provider, true)).agents[provider].cli
 
           return cli?.installed === true && cli.loggedIn === true
         },
@@ -72,12 +72,14 @@ export function localLogins(deps: {
 
   /** Where this account's agent signs in on this computer. */
   async function target(provider: CliLoginProvider, userId: string, env?: NodeJS.ProcessEnv) {
-    return loginTarget(
-      provider,
-      deps.userDir(userId),
-      env ?? (await deps.userEnv()),
-      deps.ownerHome(),
-    )
+    const targetEnv = env ?? (await deps.userEnv())
+
+    try {
+      return loginTarget(provider, deps.userDir(userId), targetEnv, deps.ownerHome())
+    } catch (error) {
+      void deps.refresh(provider, false).catch(() => null)
+      throw error
+    }
   }
 
   async function wrapper(provider: CliLoginProvider) {

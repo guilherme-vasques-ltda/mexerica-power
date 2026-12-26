@@ -6,10 +6,17 @@ const ON = /^(1|true|yes|on)$/i
 export const skybergaEnabled = (
   platform = process.platform,
   flag = process.env.MEXERICA_SKYBERGA_ENABLED,
+  env: NodeJS.ProcessEnv = process.env,
 ) =>
   desktopFeatures.panel &&
-  // On Windows it waits for the proof with the installed app, so there it starts only when asked.
-  (platform === 'darwin' ? !flag || ON.test(flag) : platform === 'win32' && ON.test(flag ?? ''))
+  (platform === 'darwin' ||
+    platform === 'win32' ||
+    (platform === 'linux' &&
+      env.MEXERICA_SKYBERGA_X11 === '1' &&
+      env.XDG_SESSION_TYPE === 'x11' &&
+      !env.WAYLAND_DISPLAY &&
+      /^(?:unix)?:\d+(?:\.\d+)?$/.test(env.DISPLAY ?? ''))) &&
+  (!flag || ON.test(flag))
 
 type Link = {
   locked: () => boolean

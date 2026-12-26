@@ -13,6 +13,24 @@ import type {
 
 const calls: { name: string; args: unknown[] }[] = []
 
+let latest: TodoistState | null = null
+const conversation = (botId: string) => ({
+  sessionId: 'private',
+  teamId: 'team',
+  kind: 'channel',
+  faces: [{ id: botId, agent: true }],
+  agentSessionIds: [botId],
+  isOwner: true,
+  owner: { id: 'me' },
+  generalAccess: 'none',
+  participantIds: ['me'],
+  readOnly: false,
+  archivedAt: null as string | null,
+})
+let destination = conversation('b1')
+let opening: Promise<void> | undefined
+
+mock.module('../../hooks/useCurrentUser', () => ({ useCurrentUser: () => ({ id: 'me' }) }))
 mock.module('../../components/ui/toast', () => ({
   toast: {
     error: (...args: unknown[]) => calls.push({ name: 'error', args }),
@@ -66,7 +84,12 @@ mock.module('../../components/ui/select', () => ({
 mock.module('../composio/ConnectionLogo', () => ({ ConnectionLogo: () => null }))
 mock.module('../../components/sidebar/agentSessions', () => ({
   useAgentSessions: () => ({
-    data: [{ sessionId: 'b1', title: 'Agenda', isOwner: true, avatar: '05-rembrandt' }],
+    data: [
+      { sessionId: 'b1', title: 'Agenda', isOwner: true, avatar: '05-rembrandt' },
+      { sessionId: 'b2', title: 'Notes', isOwner: true, avatar: '05-rembrandt' },
+      { sessionId: 'leader', title: 'Berga', isOwner: true, avatar: '05-rembrandt', berga: true },
+      { sessionId: 'other', title: 'Other', isOwner: false, avatar: '05-rembrandt' },
+    ],
   }),
 }))
 
@@ -121,7 +144,30 @@ const record =
     return reply
   }
 const windowApi = {
-  mexericaTodoistList: async () => null,
+  agentListConversations: async (teamId: string, options: { cursor?: string }) => {
+    calls.push({ name: 'list', args: [teamId, options.cursor] })
+
+    return options.cursor
+      ? {
+          conversations: [
+            { ...conversation('other'), sessionId: 'unrelated' },
+            conversation(destination.agentSessionIds[0]!),
+          ],
+          nextCursor: null,
+        }
+      : {
+          conversations: [{ ...destination, sessionId: 'old', archivedAt: '2026-01-01' }],
+          nextCursor: 'next',
+        }
+  },
+  agentGetConversation: async (...args: unknown[]) => {
+    calls.push({ name: 'chat', args })
+    await opening
+
+    return destination
+  },
+  agentSetConversationArchived: record('archive'),
+  mexericaTodoistList: async () => latest,
   mexericaTodoistStart: record('start'),
   mexericaTodoistDisconnect: record('disconnect', { revoked: true }),
   mexericaTodoistProjects: async () => [
@@ -143,6 +189,7 @@ function setUpDom() {
   const dom = new Window()
   const values = {
     window: Object.assign(dom, { api: windowApi }),
+    CustomEvent: dom.CustomEvent,
     document: dom.document,
     HTMLElement: dom.HTMLElement,
     Element: dom.Element,
@@ -163,11 +210,19 @@ function setUpDom() {
 
 async function render(shown: TodoistState) {
   const { TodoistPage } = await import('./TodoistPage')
+  const dom = setUpDom()
+  const { listenOpenInApp } = await import('../../app/workspace/openInApp')
+
+  const stop = listenOpenInApp(
+    new Map([['pane', (href: string) => calls.push({ name: 'navigate', args: [href] })]]),
+    'pane',
+  )
   const { queryClient } = await import('../../lib/query/client')
 
+  latest = shown
   queryClient.clear()
   calls.length = 0
-  const dom = setUpDom()
+  destination = conversation('b1')
   const { createRoot } = await import('react-dom/client')
   const container = dom.document.createElement('div')
 
@@ -199,10 +254,14 @@ async function render(shown: TodoistState) {
         (each) => each.textContent?.trim() === label,
       ),
     click,
-    show: (next: TodoistState) =>
-      act(() => root.render(createElement(TodoistPage, { teamId: 'team', state: next }))),
+    show: (next: TodoistState, teamId = 'team') =>
+      act(() => root.render(createElement(TodoistPage, { teamId, state: next }))),
     focused: () => dom.document.activeElement,
-    unmount: () => act(() => root.unmount()),
+    unmount: () =>
+      act(() => {
+        stop()
+        root.unmount()
+      }),
   }
 }
 const called = (name: string) => calls.filter((call) => call.name === name).map(({ args }) => args)
@@ -394,3 +453,135 @@ test('a server with Todoist off says who turns it on', async () => {
   assert.equal(view.button('Connect for sync'), undefined)
   await view.unmount()
 })
+
+const readAccount = account({
+  readOnly: true,
+  bots: [{ botId: 'b1', effects: ['read'] }],
+  projectIds: ['p1'],
+})
+const action = 'View open tasks'
+
+test('requires a capable server, an active account, my own non-leader Bot and project read access', async () => {
+  const view = await render(state({ bots: readAccount }))
+
+  assert.equal(view.button(action), undefined)
+  for (const extra of [
+    { status: 'reconnect' as const },
+    { bots: [{ botId: 'b1', effects: ['edit' as const] }] },
+    { bots: ['other', 'leader'].map((botId) => ({ botId, effects: ['read' as const] })) },
+    { projectIds: [] },
+    { projectIds: ['gone'] },
+  ]) {
+    await view.show(state({ openTasks: true, bots: { ...readAccount, ...extra } }))
+    assert.equal(view.button(action), undefined)
+  }
+  assert.match(view.text(), /no longer available/)
+  await view.unmount()
+})
+
+test('explicit Bot and homonymous subproject, appending without sending or syncing', async () => {
+  const { channelSeed, consumeChannelSeed, seedChannelComposer } =
+    await import('../../components/channels/channelSeed')
+  const original = windowApi.mexericaTodoistProjects
+
+  windowApi.mexericaTodoistProjects = async () => [
+    { id: 'p1', name: 'Casa', shared: false, inbox: false },
+    { id: 'p2', name: 'Casa', parentId: 'p1', shared: false, inbox: false },
+  ]
+  const view = await render(
+    state({
+      openTasks: true,
+      bots: account({
+        allProjects: true,
+        bots: ['b1', 'b2'].map((botId) => ({ botId, effects: ['read'] })),
+      }),
+    }),
+  )
+
+  try {
+    seedChannelComposer('private', 'Draft')
+    assert.ok(view.button(action)?.disabled)
+    await view.click('Notes')
+    assert.ok(view.button(action)?.disabled)
+    await view.click('Casa / Casa · p2')
+    assert.match(view.text(), /quota/)
+    destination = conversation('b2')
+    await act(async () => {
+      view.button(action)?.click()
+      view.button(action)?.click()
+      await wait()
+    })
+    assert.deepEqual(called('list'), [
+      ['team', undefined],
+      ['team', 'next'],
+    ])
+    assert.deepEqual(called('chat'), [
+      ['private', 'team', { tail: 1, messages: 'omit', runtimeState: 'omit' }],
+    ])
+    assert.deepEqual(called('archive'), [])
+    assert.equal(called('navigate').length, 1)
+    assert.equal(channelSeed('private')?.text, 'Draft')
+    consumeChannelSeed('private')
+    const seed = channelSeed('private')
+
+    assert.equal(seed?.replace, false)
+    assert.equal(seed?.autoSend, undefined)
+    assert.match(seed?.text ?? '', /Todoist project p2/)
+    assert.deepEqual(called('startSync'), [])
+    assert.deepEqual(called('setProjects'), [])
+  } finally {
+    consumeChannelSeed('private')
+    windowApi.mexericaTodoistProjects = original
+    await view.unmount()
+  }
+})
+
+test('a revoked grant or changed private destination never receives a draft', async () => {
+  const { channelSeed } = await import('../../components/channels/channelSeed')
+  const view = await render(state({ openTasks: true, bots: readAccount }))
+
+  destination.participantIds.push('other')
+  await view.click(action)
+  assert.equal(called('chat').length, 1)
+  destination = conversation('b1')
+  latest = state({ openTasks: true, bots: { ...readAccount, bots: [] } })
+  await view.click(action)
+  assert.equal(called('chat').length, 1)
+  assert.equal(called('navigate').length, 0)
+  assert.equal(channelSeed('private'), null)
+  await view.unmount()
+})
+
+for (const change of ['team', 'archive', 'grant', 'project', 'bot']) {
+  test(`a change of ${change} during opening cancels the draft`, async () => {
+    const { channelSeed, consumeChannelSeed } =
+      await import('../../components/channels/channelSeed')
+    const shown = state({ openTasks: true, bots: readAccount })
+    const view = await render(shown)
+    const pending = Promise.withResolvers<void>()
+
+    opening = pending.promise
+    try {
+      await view.click(action)
+      assert.equal(called('chat').length, 1)
+      if (change === 'team') await view.show(shown, 'another-team')
+      if (change === 'archive') destination.archivedAt = '2026-01-01'
+      if (change === 'bot') destination = conversation('b2')
+      if (change === 'project')
+        latest = state({ openTasks: true, bots: { ...readAccount, projectIds: [] } })
+      if (change === 'grant')
+        latest = state({ openTasks: true, bots: { ...readAccount, bots: [] } })
+      await act(async () => {
+        pending.resolve()
+        await wait()
+      })
+      assert.equal(channelSeed('private'), null)
+      assert.deepEqual(called('navigate'), [])
+    } finally {
+      pending.resolve()
+      opening = undefined
+      consumeChannelSeed('private')
+      await view.unmount()
+    }
+  })
+}

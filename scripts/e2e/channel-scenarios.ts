@@ -3,6 +3,7 @@ import { existsSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
 
 import { agentEvents, agentLog } from './agent-log.ts'
+import { completeFixtureBotSetup } from './bot-setup.ts'
 import { botAccessScenarios } from './bot-access-scenarios.ts'
 import {
   computerWithUsage,
@@ -102,13 +103,7 @@ export const channelScenarios: Scenario[] = [
       }
 
       // Setup has its own status line. Finish it before checking an established Bot's dots.
-      await send(
-        page,
-        'Confirmed: review releases. E2E_ONBOARDING_COMPLETE E2E_DELIVERY:busy-bot-setup',
-      )
-      await until('the Bot setup turn to finish', async () =>
-        agentEvents(stack).includes('finish E2E_DELIVERY:busy-bot-setup'),
-      )
+      await completeFixtureBotSetup(page, stack, 'busy-bot-setup')
       await row.getByText('Getting started', { exact: true }).waitFor({ state: 'hidden' })
       // The chat and its sidebar row side by side, typing → posts → idle (#3522).
       const stop = await screencast(page, 'bot-row-typing-sync')
@@ -143,6 +138,13 @@ export const channelScenarios: Scenario[] = [
     // #3319: a Bot's chat kept a name of its own, so a renamed Bot still showed its old one.
     name: "renaming a Bot's chat renames the Bot, and every place it shows follows",
     run: async (page, stack) => {
+      await page.getByRole('tab', { name: 'Bots' }).click()
+      const rows = page.locator('[data-sidebar-row]')
+
+      await rows
+        .filter({ hasText: /E2E Bot/ })
+        .first()
+        .click()
       const channelId = agentLog(stack).find((entry) => entry.event === 'channel')?.detail
       const rename = async (title: string) => {
         const response = await fetch(
@@ -163,11 +165,9 @@ export const channelScenarios: Scenario[] = [
       if (!channelId) throw new Error('The Bot has not answered in its chat yet')
       await rename('E2E Scout')
       try {
-        const rows = page.locator('[data-sidebar-row]')
-
         await rows.filter({ hasText: 'E2E Scout' }).first().waitFor()
         await page.locator('.workspace-agent-titlebar').getByText('E2E Scout').first().waitFor()
-        await page.getByText('Message E2E Scout', { exact: true }).waitFor()
+        await page.locator('[aria-placeholder="Message E2E Scout"]').waitFor()
         await page
           .locator('[data-post-id]:visible')
           .filter({ hasText: 'E2E Scout' })
@@ -187,7 +187,7 @@ export const channelScenarios: Scenario[] = [
         // Later scenarios find the Bot by its name.
         await rename('E2E Bot')
       }
-      await page.getByText('Message E2E Bot', { exact: true }).waitFor()
+      await page.locator('[aria-placeholder="Message E2E Bot"]').waitFor()
       // Renamed from outside the app, the Bot's sidebar row follows on its own, with no reload.
       await page
         .locator('[data-sidebar-row]')

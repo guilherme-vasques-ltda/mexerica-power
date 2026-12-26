@@ -6,7 +6,7 @@ import { getTeamMembership } from '@/lib/identity'
 import { isUpstreamRateLimit } from '@/lib/claude-code-preview/acp-refusal-notice'
 import { logError } from '@/lib/observability'
 import { BRAND_NAME } from '@/mexerica/brand'
-import { addressedAgents } from '@/mexerica/channel-router'
+import { addressedAgents, withReplyRecipient } from '@/mexerica/channel-router'
 import { postMark } from '@/mexerica/chrome-extension/asker'
 import { GUEST_MARK } from '@/mexerica/guest-turn/mark'
 import { installGuestChat } from '@/mexerica/guest-turn/post'
@@ -60,13 +60,17 @@ type Post = {
 
 export async function postChannelMessage(
   channel: AgentConversation,
-  post: Post,
+  input: Post,
   authorSessionId?: string,
 ): Promise<boolean> {
   const teamId = channel.teamId
 
   if (!teamId) return false
-  const duplicate = await hasChannelPost(channel.sessionId, channel.userId, post.id)
+  const duplicate = await hasChannelPost(channel.sessionId, channel.userId, input.id)
+  const post =
+    !duplicate && input.metadata.botMentions && input.metadata.replyTo
+      ? { ...input, metadata: await withReplyRecipient(channel, input.metadata) }
+      : input
   const persist = () => persistChannelPost({ ...channel, teamId }, post)
   const topicReply =
     !post.publicSearch &&
@@ -93,7 +97,7 @@ export async function postChannelMessage(
   } else if (
     !topicReply &&
     !post.publicSearch &&
-    !(await reactedInChannel({ ...channel, teamId }, post))
+    (post.metadata.botMentions || !(await reactedInChannel({ ...channel, teamId }, post)))
   )
     told = (await wakeChannelAgents({ ...channel, teamId }, undefined, post)) || told
   // No Bot took it, so nobody else will tell of it.
@@ -197,7 +201,7 @@ export async function postAsAgent(
   const shown = quote && (channel.external || (await agentMessages().findOne(later)))
   // An external chat's people are in Slack or Telegram: the post is a message there, or nothing.
   const { id, telegramThreadId } = channel.external
-    ? await externalPost(channel, agent, text, files, quote, inThread)
+    ? await externalPost(channel, agent, text, files, quote, inThread, via)
     : { id: randomUUID() }
   const createdTriggers = await takeCreatedTriggers(channel.sessionId, agent.sessionId)
 

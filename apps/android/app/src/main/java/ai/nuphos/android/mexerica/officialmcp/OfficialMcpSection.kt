@@ -113,8 +113,11 @@ fun rememberOfficialMcp(teamId: String, token: String, account: String, loader: 
         AlertDialog(onDismissRequest = { disconnecting = null },
             title = { Text(stringResource(R.string.mexerica_official_mcp_disconnect_title, name)) },
             text = {
-                Text(if (provider.id == "dinzo") stringResource(R.string.mexerica_official_mcp_disconnect_dinzo)
-                    else stringResource(R.string.mexerica_official_mcp_disconnect_body, name))
+                Text(when (provider.id) {
+                    "dinzo" -> stringResource(R.string.mexerica_official_mcp_disconnect_dinzo)
+                    "tally", "beehiiv" -> stringResource(R.string.mexerica_official_mcp_disconnect_local, name)
+                    else -> stringResource(R.string.mexerica_official_mcp_disconnect_body, name)
+                })
             },
             confirmButton = {
                 TextButton({

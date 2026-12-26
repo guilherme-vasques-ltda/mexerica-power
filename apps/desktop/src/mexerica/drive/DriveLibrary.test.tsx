@@ -7,7 +7,7 @@ import { Window } from 'happy-dom'
 import { act, useState } from 'react'
 
 import type { DrivePage } from '../../lib/teamOverviewNav'
-import type { DriveDoc, DriveOperation, EditorProps } from './contract'
+import type { DriveDoc, DriveOperation, EditorProps, PublicLink } from './contract'
 import type { ReactNode } from 'react'
 
 const dom = new Window()
@@ -84,6 +84,7 @@ let filesFailure = false
 let folders = false
 let copies = false
 let refusedCopy: string | undefined
+let links: PublicLink[] | undefined
 let railListing = false
 let writable = false
 let refused: string | undefined
@@ -104,6 +105,7 @@ function respond(op: DriveOperation) {
         ...(ownPlace ? { driveOwnPlace: true } : {}),
         ...(folders ? { driveFolders: true } : {}),
         ...(copies ? { driveCopy: true } : {}),
+        ...(links ? { drivePublicLinks: true } : {}),
       }
     case 'browser':
       return { available: true }
@@ -165,6 +167,16 @@ function respond(op: DriveOperation) {
         folders: [],
         files: [{ ...file, trashedAt: '2026-01-03', purgeAfter: '2026-02-02' }],
       }
+    case 'publicLinks':
+      return { links }
+    case 'createPublicLink':
+      links = [...links!, { ...op.link, id: 'link', url: 'https://server.example/public/secret' }]
+
+      return {}
+    case 'deletePublicLink':
+      links = links!.filter((link) => link.id !== op.id)
+
+      return {}
     case 'changeFile':
     case 'copyFile':
     case 'trashFile':
@@ -333,6 +345,7 @@ afterEach(async () => {
   folders = false
   copies = false
   refusedCopy = undefined
+  links = undefined
   railListing = false
   writable = false
   refused = undefined
@@ -743,6 +756,82 @@ test('without a server that copies, only documents are duplicated', async () => 
   await act(async () => root.unmount())
   await openRail()
   assert.ok((await menu('Draft')).includes('Duplicate'))
+})
+
+async function openLinked() {
+  const copied: string[] = []
+
+  railListing = true
+  root = createRoot(container as unknown as HTMLElement)
+  await act(async () =>
+    root.render(
+      <WorkspaceRowLinkContext.Provider
+        value={{
+          linkForRow: ({ filter }: { filter?: unknown }) => String(filter),
+          copyLink: async (href: string) => {
+            copied.push(href)
+          },
+          openInChat: () => {},
+        }}
+      >
+        <Browser />
+      </WorkspaceRowLinkContext.Provider>,
+    ),
+  )
+
+  return copied
+}
+
+test('a public link is made by choice, marks the item, and is turned off in Share', async () => {
+  folders = true
+  writable = true
+  links = []
+  const copied = await openLinked()
+  const marks = () => container.querySelectorAll('[aria-label="Public link"]').length
+
+  await menu('Projects')
+  await pick('Share')
+  assert.match(
+    container.textContent,
+    /Anyone with the link can open it, without signing in to Mexerica\./,
+  )
+  assert.match(container.textContent, /including what is added later/)
+  assert.equal(marks(), 0)
+  assert.ok(!calls.some((op) => op.kind === 'createPublicLink'))
+  await click('Create public link')
+  assert.deepEqual(
+    calls.find((op) => op.kind === 'createPublicLink'),
+    {
+      kind: 'createPublicLink',
+      target: { scope: 'personal' },
+      link: { kind: 'folder', item: 'Projects' },
+    },
+  )
+  assert.equal(marks(), 1)
+  assert.match(container.textContent, /Copy public link/)
+  await click('Copy public link')
+  assert.deepEqual(copied, ['https://server.example/public/secret'])
+  await click('Turn off link')
+  assert.equal(marks(), 0)
+  assert.match(container.textContent, /Create public link/)
+})
+
+test('an item inside a public folder says so, and an old server offers no public link', async () => {
+  folders = true
+  writable = true
+  links = [{ kind: 'folder', item: 'Projects', id: 'link', url: 'https://server.example/x' }]
+  await openLinked()
+  await click('Projects')
+  await menu('2026')
+  await pick('Share')
+  assert.match(container.textContent, /also opens with the public link of the folder Projects/)
+  await act(async () => root.unmount())
+  links = undefined
+  queryClient.clear()
+  await openLinked()
+  await menu('Projects')
+  await pick('Share')
+  assert.doesNotMatch(container.textContent, /public link/i)
 })
 
 test('a new folder is made in the open one, and a taken or invalid name is refused first', async () => {

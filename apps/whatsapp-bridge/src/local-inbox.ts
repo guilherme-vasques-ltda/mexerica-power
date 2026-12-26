@@ -3,6 +3,7 @@
 
 import { createHmac } from 'node:crypto'
 
+import { LocalDrafts } from './local-drafts'
 import { ProtocolError, type IncomingMessage } from './protocol'
 import type { SessionStore } from './session-store'
 
@@ -38,10 +39,14 @@ const MAX_TRANSCRIPT_CHARS = 200_000
  * reply names the chat by its key and is resolved here.
  */
 export class LocalInbox {
+  readonly drafts: LocalDrafts
+
   constructor(
     private readonly store: SessionStore,
     private readonly noticeKey: Buffer,
-  ) {}
+  ) {
+    this.drafts = new LocalDrafts(store)
+  }
 
   async keep(message: IncomingMessage, history = false): Promise<MessageNotice> {
     const generation = message.generation ?? 0
@@ -214,7 +219,14 @@ export class LocalInbox {
     for (const name of await this.store.list(account, generation)) {
       const [kind, chat, id] = name.split(':')
 
-      if (kind === 'chat' || chat !== chatKey || kept.has(id)) continue
+      if (chat !== chatKey) continue
+      if (kind === 'draft') {
+        const draft = await this.content(account, generation, name)
+
+        if (!(Number(draft?.keptAt) > since)) await this.drafts.remove(account, generation, name)
+        continue
+      }
+      if (kind === 'chat' || kept.has(id)) continue
       const message = `msg:${chatKey}:${id}`
       const content = await this.content(account, generation, message)
 
@@ -334,6 +346,7 @@ export class LocalInbox {
   }
 
   clear(account: string, generation: number): Promise<void> {
+    this.drafts.clear(account, generation)
     return this.store.clear(account, generation)
   }
 }

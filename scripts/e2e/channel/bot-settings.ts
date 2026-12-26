@@ -13,29 +13,67 @@ const composer = (page: Page) =>
     "xpath=//*[contains(concat(' ', @class, ' '), ' composer-surface ')][not(ancestor::*[@inert])] >> visible=true",
   )
 
+const botPage = (page: Page) => page.locator('.t-bot-task-mode[data-open="true"]:visible')
+
 /** A Bot chat's control is in its details, the Bot's page's in its composer. */
 const control = (page: Page, chat: boolean, name: RegExp) =>
-  (chat ? page.getByRole('complementary', { name: 'Bot details' }) : composer(page)).getByRole(
+  (chat ? page.getByRole('complementary', { name: 'Bot details' }) : botPage(page)).getByRole(
     'button',
     { name },
   )
 
-/** The permission mode and the model, as their controls read. */
-async function settings(page: Page, chat: boolean) {
-  // What it shows: the other mode's label stays in the chip, unseen, to keep its width.
-  const mode = await control(page, chat, /Authorization mode/).innerText()
-  const model = await control(page, chat, /^Model settings/).getAttribute('aria-label')
+function modelButton(page: Page, chat: boolean, model?: string) {
+  if (chat) {
+    const row = control(page, true, /^(?:AI used|Model settings)\b/)
 
-  return { full: Boolean(mode?.includes('Full')), model: model ?? '' }
+    return model ? row.filter({ has: page.getByText(new RegExp(`^${model}(?:\\s|$)`)) }) : row
+  }
+
+  return control(
+    page,
+    false,
+    model ? new RegExp(`^Model settings: ${model}\\b`) : /^Model settings/,
+  ).and(botPage(page).locator('[data-model-chip]'))
 }
 
-/** Sets the permission mode and the model. */
-async function setSettings(page: Page, chat: boolean, full: boolean, model: string) {
-  await control(page, chat, /Authorization mode/).click()
-  await page.getByRole('menuitem', { name: full ? /^Full Access/ : /^Auto Mode/ }).click()
-  await control(page, chat, /^Model settings/).click()
-  await page.getByRole(chat ? 'menuitemcheckbox' : 'option', { name: new RegExp(model) }).click()
-  await control(page, chat, new RegExp(`^Model settings: ${model}`)).waitFor()
+type PermissionMode = 'Full Access' | 'Auto Mode'
+
+function permissionButton(page: Page, chat: boolean) {
+  const button = control(page, chat, /Authorization mode/)
+
+  return chat ? button : button.and(botPage(page).locator('.composer-surface button'))
+}
+
+async function waitForPermissionMode(page: Page, chat: boolean, mode: PermissionMode) {
+  const button = permissionButton(page, chat)
+
+  await (
+    chat
+      ? button.getByText(mode, { exact: true })
+      : button.and(page.locator(`[aria-description="${mode}"]`))
+  ).waitFor()
+}
+
+async function setPermissionMode(page: Page, chat: boolean, mode: PermissionMode) {
+  await permissionButton(page, chat).click()
+  await page.getByRole('menuitem', { name: new RegExp(`^${mode}`) }).click()
+  await waitForPermissionMode(page, chat, mode)
+}
+
+async function setModel(page: Page, chat: boolean, model: string) {
+  await modelButton(page, chat).click()
+  const choice = new RegExp(`\\b${model}\\b`)
+
+  await page
+    .getByRole('option', { name: choice })
+    .or(page.getByRole('menuitemcheckbox', { name: choice }))
+    .click()
+  const apply = page
+    .getByRole('dialog', { name: 'Select model' })
+    .getByRole('button', { name: 'Apply', exact: true })
+
+  if (await apply.isVisible()) await apply.click()
+  await modelButton(page, chat, model).waitFor()
 }
 
 const scenario: Scenario = {
@@ -56,26 +94,28 @@ const scenario: Scenario = {
     await chat().screenshot({ path: `${artifacts}/bot-controls-composer-light.png` })
     // From the chat: the Bot's page shows what was picked there.
     await setBotDetails(page, true)
-    await setSettings(page, true, true, 'fixture-large')
+    await setPermissionMode(page, true, 'Auto Mode')
+    await setPermissionMode(page, true, 'Full Access')
+    await setModel(page, true, 'fixture-large')
     // Its setup has finished, so the Bot's page opens from the chat.
     await openBotTask(page)
-    await page.getByText('Back to chat').waitFor()
-    await control(page, false, /^Model settings: fixture-large/).waitFor()
-    const onPage = await settings(page, false)
+    const back = botPage(page).getByRole('button', { name: 'Back to chat', exact: true })
 
-    if (!onPage.full) throw new Error(`The Bot's page shows ${JSON.stringify(onPage)}`)
+    await back.waitFor()
+    await modelButton(page, false, 'fixture-large').waitFor()
+    await waitForPermissionMode(page, false, 'Full Access')
     // From the Bot's page: the chat shows what was picked there.
-    await setSettings(page, false, false, 'fixture-small')
-    await page.getByText('Back to chat').click()
-    await page.getByText('Back to chat').waitFor({ state: 'hidden' })
+    await setPermissionMode(page, false, 'Auto Mode')
+    await setModel(page, false, 'fixture-small')
+    await back.click()
+    await page.locator('.t-bot-task-mode').waitFor({ state: 'detached' })
     await setBotDetails(page, true)
-    await control(page, true, /^Model settings: fixture-small/).waitFor()
-    const inChat = await settings(page, true)
+    await modelButton(page, true, 'fixture-small').waitFor()
+    await waitForPermissionMode(page, true, 'Auto Mode')
 
     await setBotDetails(page, false)
 
     await chat().screenshot({ path: `${artifacts}/bot-controls-composer-after-light.png` })
-    if (inChat.full) throw new Error(`The Bot chat shows ${JSON.stringify(inChat)}`)
     // The Bot stays in Auto Mode: the Task scenario that runs last starts in Full Access,
     // so a Bot's mode leaking into the default for new chats fails there.
   },

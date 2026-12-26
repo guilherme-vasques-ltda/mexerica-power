@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import assert from 'node:assert/strict'
 
 import { notifyManager } from '@tanstack/react-query'
@@ -386,4 +387,73 @@ test('a server with extras: color and pin on a new note, pinned first, archive h
   assert.deepEqual(titles(), ['Outra nota'], 'an archived note leaves the board')
   await press('Archived notes')
   assert.deepEqual(titles(), ['Ideias'])
+})
+
+function seedBoard() {
+  extras = true
+  const now = new Date().toISOString()
+  const note: Note = {
+    id: crypto.randomUUID(),
+    title: 'Férias',
+    body: 'Planejamento\n'.repeat(130),
+    category: 'personal',
+    color: 'green',
+    pinned: false,
+    archived: false,
+    rev: 3,
+    createdAt: now,
+    updatedAt: now,
+  }
+
+  stores.set(JSON.stringify(A), [note])
+
+  return note
+}
+
+test('board actions keep the complete note, allow restoring it and respect the list switch', async () => {
+  const original = seedBoard()
+  const saved = () => stores.get(JSON.stringify(A))?.[0]
+
+  await mount()
+  assert.ok(container.querySelector('.is-board-grid'))
+  await press('Show as list')
+  assert.ok(container.querySelector('.is-board-list'))
+  await press('Show as cards')
+  await press('Pin note')
+  await settle()
+  assert.equal(saved()?.pinned, true)
+  assert.equal(saved()?.body, original.body)
+  assert.equal(saved()?.color, 'green')
+  assert.equal(field('Note text'), null)
+  await press('Archive note')
+  await settle()
+  assert.equal(saved()?.archived, true)
+  assert.deepEqual(titles(), [])
+  await press('Archived notes')
+  assert.deepEqual(titles(), [original.title])
+  await press('Unarchive note')
+  await settle()
+  await press('Back to notes')
+  assert.equal(saved()?.archived, false)
+  assert.deepEqual(titles(), [original.title])
+  assert.equal(saved()?.body, original.body)
+})
+
+test('a changed revision refreshes the board without submitting an obsolete edit', async () => {
+  const original = seedBoard()
+
+  await mount()
+  const changed = { ...original, rev: 4, title: 'Confirmado', body: 'Adicionado no celular' }
+
+  stores.set(JSON.stringify(A), [changed])
+  let writes = 0
+
+  gate = async (_, request) => {
+    if (request.kind === 'apply') writes++
+  }
+  await press('Pin note')
+  await settle()
+  assert.equal(writes, 0)
+  assert.deepEqual(titles(), [changed.title])
+  assert.equal(stores.get(JSON.stringify(A))?.[0]?.body, changed.body)
 })

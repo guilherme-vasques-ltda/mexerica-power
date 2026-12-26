@@ -1,11 +1,23 @@
 import clsx from 'clsx'
+import { Bell, CalendarDays, ListTodo, Repeat, Send, Workflow } from 'lucide-react'
 
 import { Button } from '../../components/ui/button'
 import { Checkbox } from '../../components/ui/checkbox'
 import { t } from '../../i18n'
 import { eventDotClasses } from '../../views/triggers/calendar/model'
 
+import { sourceName } from './calendarData'
+
 import type { CalendarLayer, CalendarSource, CalendarSourceKind } from './calendarSources'
+
+const layerIcons = {
+  automations: Workflow,
+  loops: Repeat,
+  reminders: Bell,
+  tasks: ListTodo,
+  google: CalendarDays,
+  posts: Send,
+}
 
 const groups: { kind: CalendarSourceKind; title: string }[] = [
   { kind: 'bot', title: t('Bots') },
@@ -54,9 +66,12 @@ export function SourceFilters({
   }
 
   return (
-    <section aria-label={t('Filters')} className="flex min-h-0 flex-col gap-2">
+    <section
+      aria-label={t('Filters')}
+      className="flex flex-col gap-2 border-t border-line-control pt-3"
+    >
       <div className="flex items-center gap-1">
-        <h2 className="min-w-0 flex-1 truncate pl-1 text-[13px] font-semibold text-primary">
+        <h2 className="min-w-0 flex-1 truncate ps-1 text-sm font-semibold text-primary">
           {t('Filters')}
         </h2>
         <Button
@@ -78,16 +93,18 @@ export function SourceFilters({
       </div>
       {layers.length > 1 && (
         <div role="group" aria-label={t('Show')} className="flex flex-col">
-          <h3 className="px-1 pb-0.5 pt-1 text-[11px] font-medium text-secondary">{t('Show')}</h3>
+          <h3 className="px-1 pb-0.5 pt-1 text-xs font-medium text-secondary">{t('Show')}</h3>
           {layers.map(({ layer, title, count }) => {
+            const Icon = layerIcons[layer]
             const shown = !hiddenLayers.has(layer)
 
             return (
               <label
                 key={layer}
-                className="flex h-7 cursor-pointer items-center gap-2 rounded-md px-1 text-[13px] hover:bg-state-hover"
+                className="flex min-h-8 motion-safe:transition-colors cursor-pointer items-center gap-2 rounded-md px-1 text-[13px] hover:bg-state-hover"
               >
                 <Checkbox checked={shown} onCheckedChange={(next) => toggleLayer(layer, next)} />
+                <Icon aria-hidden className="size-3.5 shrink-0 text-secondary" />
                 <span
                   className={clsx(
                     'min-w-0 flex-1 truncate',
@@ -96,7 +113,7 @@ export function SourceFilters({
                 >
                   {title}
                 </span>
-                <span className="shrink-0 text-[11px] tabular-nums text-tertiary">{count}</span>
+                <span className="shrink-0 text-xs tabular-nums text-tertiary">{count}</span>
               </label>
             )
           })}
@@ -111,22 +128,17 @@ export function SourceFilters({
         return (
           <div key={kind} role="group" aria-label={title} className="flex flex-col">
             {kind !== 'other' && (
-              <h3 className="px-1 pb-0.5 pt-1 text-[11px] font-medium text-secondary">{title}</h3>
+              <h3 className="px-1 pb-0.5 pt-1 text-xs font-medium text-secondary">{title}</h3>
             )}
             {rows.map((source) => {
               const shown = !hidden.has(source.key)
-              const name =
-                kind === 'other'
-                  ? t('Unknown destination')
-                  : kind === 'personal'
-                    ? t('My tasks')
-                    : source.name || t('Untitled')
+              const name = sourceName(source)
 
               return (
                 <label
                   key={source.key}
                   title={name}
-                  className="flex h-7 cursor-pointer items-center gap-2 rounded-md px-1 text-[13px] hover:bg-state-hover"
+                  className="flex min-h-8 motion-safe:transition-colors cursor-pointer items-center gap-2 rounded-md px-1 text-[13px] hover:bg-state-hover"
                 >
                   <Checkbox checked={shown} onCheckedChange={(next) => toggle(source.key, next)} />
                   <span
@@ -147,7 +159,7 @@ export function SourceFilters({
                   </span>
                   <span
                     aria-label={t('Scheduled items: {count}', { count: source.count })}
-                    className="shrink-0 text-[11px] tabular-nums text-tertiary"
+                    className="shrink-0 text-xs tabular-nums text-tertiary"
                   >
                     {source.count}
                   </span>

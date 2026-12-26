@@ -54,6 +54,7 @@ const denied = { kind: 'policy_denied', status: 403 }
 
 function fixture(probe?: (signal: AbortSignal) => Promise<Surface | null>) {
   let surface = ordinary
+  let reads = 0
   let allowedBrowser = false
   let current = grant
   let health: GuardHealth = { tapActive: true, secureInput: false, human: false }
@@ -66,7 +67,11 @@ function fixture(probe?: (signal: AbortSignal) => Promise<Surface | null>) {
     browserPage: () => page,
     enabled: () => true,
     currentGrant: () => current,
-    surface: () => surface,
+    surface: () => {
+      reads++
+
+      return surface
+    },
     health: () => health,
     userForbiddenApps: () => deniedApps,
     browserAllowed: () => allowedBrowser,
@@ -81,6 +86,7 @@ function fixture(probe?: (signal: AbortSignal) => Promise<Surface | null>) {
 
   return {
     gate,
+    reads: () => reads,
     setSurface: (changes: Partial<Surface>) => {
       surface = { ...surface, ...changes }
     },
@@ -623,6 +629,22 @@ const typeText = (text: string): ActionIntent => ({
   args: { text },
 })
 const vscode = { bundleId: 'com.microsoft.VSCode', appName: 'Code', windowTitle: 'app.ts' }
+
+test('recording Save never blocks the armed executor on another window read', () => {
+  const f = fixture()
+
+  f.setSurface(vscode)
+  assert.equal(f.gate.key(grant, 'cmd+s', window).kind, 'allowed')
+  const checked = f.reads()
+
+  assert.ok(checked > 0)
+  f.gate.recordKey('cmd+s', window, true)
+  f.gate.recordKey('cmd+s', window, false)
+  assert.equal(f.reads(), checked)
+  f.gate.recordKey('cmd+v', window, true)
+  assert.equal(f.reads(), checked + 1)
+  assert.deepEqual(f.gate.key(grant, 'return', window), denied)
+})
 
 test('Live keys never write in a terminal; the closed navigation shortcuts still pass', () => {
   const f = fixture()

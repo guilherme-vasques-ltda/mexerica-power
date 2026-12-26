@@ -226,7 +226,7 @@ function MessageList({
           )}
         </div>
       )}
-      {messages.length === 0 ? (
+      {messages.length === 0 && !tab.berga ? (
         <div className="flex min-h-[30vh] items-end">
           <AgentHomeAnimation />
         </div>

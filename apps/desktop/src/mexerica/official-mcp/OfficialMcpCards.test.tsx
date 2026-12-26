@@ -72,11 +72,17 @@ mock.module('../../components/sidebar/agentSessions', () => ({
 }))
 
 mock.module('../../components/ConfirmDialog', () => ({
-  ConfirmDialog: (props: { open: boolean; title: string; onConfirm: () => void }) =>
+  ConfirmDialog: (props: {
+    open: boolean
+    title: string
+    description: string
+    onConfirm: () => void
+  }) =>
     props.open
       ? createElement(
           'div',
           { 'data-confirm': props.title },
+          props.description,
           createElement('button', { type: 'button', onClick: props.onConfirm }, 'Confirm'),
         )
       : null,
@@ -157,6 +163,8 @@ function Grid() {
       'research',
       'infrastructure',
       'project-management',
+      'source-control',
+      'meetings',
     ].flatMap((category) => officialMcpCards(state, category).map(({ node }) => node)),
     createElement(OfficialMcpDialogs, { state }),
   )
@@ -239,7 +247,20 @@ test('the cards say what the person needs to sign in', async () => {
 })
 
 test('a service where Bots also write leaves out that nothing is changed', async () => {
-  for (const id of ['trello', 'confluence', 'clerk'] as const) {
+  for (const id of [
+    'trello',
+    'confluence',
+    'clerk',
+    'basecamp',
+    'bitbucket',
+    'mailchimp',
+    'monday',
+    'granola',
+    'cal',
+    'tally',
+    'beehiiv',
+    'googlesheets',
+  ] as const) {
     const name = officialMcpName(id)
     const account = { ...connection, provider: id, id: 'a1', name }
     const page = await render([provider({ id, name, connections: [account], botAccess: true })])
@@ -383,6 +404,18 @@ test('a broad-only provider asks for the acceptance first, and only then signs i
     undefined,
   ])
   await view.unmount()
+})
+
+test('a local disconnect explains that the person also needs to revoke access there', async () => {
+  for (const id of ['tally', 'beehiiv'] as const) {
+    const name = officialMcpName(id)
+    const view = await render([provider({ id, name, connection: { ...connection, provider: id } })])
+
+    await view.click(view.card(`Open ${name}`))
+    await view.click(view.buttons('Disconnect')[0])
+    assert.ok(view.text().includes(`Revoke access in ${name} too.`))
+    await view.unmount()
+  }
 })
 
 test('a disconnect the provider did not confirm tells the person to revoke it there too', async () => {

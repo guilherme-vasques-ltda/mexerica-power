@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import type { LarkBindInput } from '../../shared/types/messaging.ts'
 import type {
   SaveTeamRecallAccountInput,
@@ -114,6 +115,8 @@ export const teamApi = {
     window.api.atlasRemoveTeamMember(teamId, memberId),
   atlasDeleteTeam: (teamId: string) => window.api.atlasDeleteTeam(teamId),
   atlasLeaveTeam: (teamId: string) => window.api.atlasLeaveTeam(teamId),
+  atlasTransferTeamOwnership: (teamId: string, userId: string) =>
+    window.api.atlasTransferTeamOwnership(teamId, userId),
   atlasUpdateTeamMemberRole: (teamId: string, memberId: string, role: TeamRole) =>
     window.api.atlasUpdateTeamMemberRole(teamId, memberId, role),
   atlasListMyInvitations: () => window.api.atlasListMyInvitations(),

@@ -39,7 +39,7 @@ export function ChatModelPicker({
   open: boolean
   setOpen: (open: boolean) => void
   blocked: boolean
-  onSelect: (value: string) => void
+  onSelect: (value: string, nextEffort?: string) => void
   onSelectEffort: (configId: string, value: string) => void
   runtimeId?: string
   teamId?: string
@@ -79,7 +79,7 @@ export function ChatModelPicker({
               clsx(
                 't-dropdown titlebar-no-drag flex flex-col rounded-xl border border-line-control/60 bg-surface-raised shadow-[shadow:var(--surface-shadow)] outline-none',
                 engine
-                  ? 'h-[min(var(--available-height),30rem)] w-[min(40rem,var(--available-width))] overflow-hidden'
+                  ? '@container/picker h-[min(var(--available-height),32rem)] w-[min(46rem,var(--available-width))] overflow-auto scrollbar-thin'
                   : 'max-h-[min(var(--available-height),29rem)] w-[min(22rem,var(--available-width))] overflow-auto scrollbar-thin',
                 shown && 'is-open',
                 transitionStatus === 'ending' && 'is-closing',

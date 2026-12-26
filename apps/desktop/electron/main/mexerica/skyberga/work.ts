@@ -18,6 +18,8 @@ export type Go = {
   grant: SkybergaGrant
   /** The screen may have changed since the grant that was passed: read it before acting. */
   lookAgain: boolean
+  /** Only a lost connection came in between: the person did not pause or change anything here. */
+  dropped?: true
 }
 
 type Sessions = Pick<SkybergaSessionController, 'grant' | 'snapshot' | 'command' | 'subscribe'>
@@ -83,10 +85,20 @@ export function createWork(controller: Sessions, readyMs = READY_MS) {
   let ranOut = false
   /** The person or a safety check paused it, before or after the connection was lost. */
   let held = false
+  /** Since this generation, only a lost connection changed it. */
+  let since = 0
+  let last = { generation: 0, paused: false }
   const unsubscribe = controller.subscribe((snapshot) => {
+    const returning = last.paused && !held
+
     if (snapshot.state === 'paused_human') held ||= snapshot.pauseReason !== 'disconnected'
     // Pointing leaves a pause and comes back to it.
     else if (snapshot.state !== 'pointing' && snapshot.state !== 'confirming_crop') held = false
+    const pausing = snapshot.state === 'paused_human'
+
+    if (snapshot.generation !== last.generation && !returning && !(pausing && !held))
+      since = snapshot.generation
+    last = { generation: snapshot.generation, paused: pausing }
     const expired = snapshot.state === 'error' && snapshot.error === 'approval_expired'
 
     if (expired) show({ missed: true })
@@ -200,7 +212,12 @@ export function createWork(controller: Sessions, readyMs = READY_MS) {
         const { state } = now.snapshot
 
         if (state !== 'paused_human' && state !== 'pointing' && state !== 'confirming_crop')
-          return { grant: now.grant, lookAgain: now.grant.generation !== grant.generation }
+          return {
+            grant: now.grant,
+            lookAgain: now.grant.generation !== grant.generation,
+            ...(now.grant.generation !== grant.generation &&
+              grant.generation >= since && { dropped: true as const }),
+          }
         await change(signal)
       }
     },

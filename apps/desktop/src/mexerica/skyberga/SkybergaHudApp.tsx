@@ -9,6 +9,7 @@ import { scopeOf } from './bridge.ts'
 import { useHudVoice, useNoDictation } from './dictation.ts'
 import { useContentSize, useHudSettings } from './hud-shell-hooks.ts'
 import { HudPoint } from './HudPoint'
+import { pcPanel } from './pc.ts'
 import { PointAndAskCard } from './PointAndAskCard'
 import { BarPoint } from './PointHelp'
 import { resolveSkybergaPreloadApi } from './preload-adapter.ts'
@@ -112,7 +113,7 @@ function HudShell({ api, conversationId, autoStart, now = Date.now, ...props }: 
   const voice = useHudVoice(dictation, scene)
   const point = usePointExtras(api, snapshot)
   const live = useHudLive({
-    feed: api.live,
+    feed: pcPanel && !settings.windowsLive ? undefined : api.live,
     session: snapshot,
     settings: settings.live,
     actAllowed: settings.actAllowed,

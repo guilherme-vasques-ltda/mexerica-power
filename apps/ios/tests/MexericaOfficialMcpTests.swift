@@ -59,9 +59,9 @@ private func localizedKeys(_ source: String) -> [String] {
 enum MexericaOfficialMcpTests {
     static func main() async {
         // The cards, by the contract.
-        check(Mcp.known.map(\.id) == ["titanos", "otto", "visor", "higgsfield", "helium10", "junglescout", "conty", "himetrica", "dinzo", "confluence", "rankagents", "bling", "monid", "clerk", "neon", "trello", "treg"], "the providers in order")
-        check(Mcp.known.map(\.name) == ["Titanos", "Otto Doti", "Visor Finance", "Higgsfield", "Helium 10", "Jungle Scout", "Conty", "Himetrica", "Dinzo", "Confluence", "Rank Agents", "Bling", "Monid", "Clerk", "Neon", "Trello", "Treg"], "their names")
-        check(Mcp.known.map(\.category) == ["sales", "social", "finance", "media", "sales", "sales", "social", "research", "finance", "document", "research", "sales", "research", "infrastructure", "infrastructure", "project-management", "research"], "their categories")
+        check(Mcp.known.map(\.id) == ["titanos", "otto", "visor", "higgsfield", "helium10", "junglescout", "conty", "himetrica", "dinzo", "confluence", "rankagents", "bling", "monid", "clerk", "neon", "trello", "treg", "basecamp", "bitbucket", "mailchimp", "monday", "granola", "cal", "tally", "beehiiv", "googlesheets"], "the providers in order")
+        check(Mcp.known.map(\.name) == ["Titanos", "Otto Doti", "Visor Finance", "Higgsfield", "Helium 10", "Jungle Scout", "Conty", "Himetrica", "Dinzo", "Confluence", "Rank Agents", "Bling", "Monid", "Clerk", "Neon", "Trello", "Treg", "Basecamp", "Bitbucket Cloud", "Mailchimp", "monday.com", "Granola", "Cal.com", "Tally", "beehiiv", "Google Sheets"], "their names")
+        check(Mcp.known.map(\.category) == ["sales", "social", "finance", "media", "sales", "sales", "social", "research", "finance", "document", "research", "sales", "research", "infrastructure", "infrastructure", "project-management", "research", "project-management", "source-control", "sales", "project-management", "meetings", "meetings", "document", "sales", "document"], "their categories")
         check(Mcp.known.allSatisfy { !Mcp.text($0.id).isEmpty }, "each has its line")
         check(Mcp.known.allSatisfy { FileManager.default.fileExists(atPath: "nuphos-ios/Assets.xcassets/Logos/\($0.logo).imageset/Contents.json") },
               "each has its own logo in the app")
@@ -106,6 +106,14 @@ enum MexericaOfficialMcpTests {
         check(Mcp.isAuthorizeLink("dinzo", URL(string: "https://api.dinzo.com.br/oauth/authorize")!), "Dinzo opens")
         check(Mcp.isAuthorizeLink("confluence", URL(string: "https://auth.atlassian.com/authorize")!), "Confluence opens")
         check(!Mcp.isAuthorizeLink("confluence", URL(string: "https://acme.atlassian.net/authorize")!), "only on the sign-in host of Atlassian")
+        check(Mcp.isAuthorizeLink("basecamp", URL(string: "https://app.basecamp.com/oauth/authorizations/new")!), "Basecamp opens")
+        check(Mcp.isAuthorizeLink("bitbucket", URL(string: "https://auth.atlassian.com/authorize")!), "Bitbucket Cloud opens")
+        check(Mcp.isAuthorizeLink("mailchimp", URL(string: "https://oauth.mailchimp.com/oauth2/authorize")!), "Mailchimp opens")
+        check(Mcp.isAuthorizeLink("monday", URL(string: "https://auth.monday.com/oauth2/authorize")!), "monday.com opens")
+        check(Mcp.isAuthorizeLink("granola", URL(string: "https://mcp-auth.granola.ai/oauth2/authorize")!), "Granola opens")
+        check(Mcp.isAuthorizeLink("cal", URL(string: "https://mcp.cal.com/oauth/authorize")!), "Cal.com opens")
+        check(Mcp.isAuthorizeLink("tally", URL(string: "https://api.tally.so/oauth/authorize")!), "Tally opens")
+        check(Mcp.isAuthorizeLink("beehiiv", URL(string: "https://mcp.beehiiv.com/authorize")!), "beehiiv opens")
         check(Mcp.isAuthorizeLink("rankagents", URL(string: "https://rankagents.app/oauth/authorize")!), "Rank Agents opens")
         check(Mcp.isAuthorizeLink("clerk", URL(string: "https://clerk.clerk.com/oauth/authorize")!), "Clerk opens")
         check(!Mcp.isAuthorizeLink("clerk", URL(string: "https://dashboard.clerk.com/oauth/authorize")!), "Clerk's dashboard is not its sign-in")

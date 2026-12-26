@@ -32,6 +32,7 @@ import { fakeKeepaProtocol } from './keepa-protocol.fixture'
 import { keptAccounts } from './kept-accounts'
 import '../held-access'
 import { fakeProvider } from './provider.fixture'
+import { sheetsAllowed } from './sheets'
 import { OFFICIAL_MCP_PROVIDERS } from './providers'
 import { createOfficialMcpProxyHandler } from './proxy'
 import { officialConversationMcpServers } from './session'
@@ -153,6 +154,8 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('official MCP sign-in on MongoDB'
     config.mexericaOfficialMcp = {
       enabled: true,
       providers: ['helium10', 'titanos', 'visor'],
+      sheetsClientId: undefined,
+      sheetsClientSecret: undefined,
       rankAgents: false,
       bling: false,
       titanosStudioRead: false,
@@ -749,8 +752,9 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('official MCP sign-in on MongoDB'
       ] as never)
     }
 
-    function app(agent: AgentRef, member = true) {
+    function app(agent: AgentRef, member = true, sheets?: typeof sheetsAllowed) {
       const handler = createOfficialMcpProxyHandler({
+        sheetsAllowed: sheets,
         upstream: fetchAll,
         fetch: fetchAll,
         membership: (async () => (member ? { role: 'MEMBER' } : null)) as never,
@@ -779,6 +783,108 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('official MCP sign-in on MongoDB'
       id: 9,
       method: 'tools/call',
       params: { name, arguments: {} },
+    })
+
+    test('Sheets reads and appends once, only for an enabled Bot and approved values', async () => {
+      await seed()
+      const provider = OFFICIAL_MCP_PROVIDERS.googlesheets
+      const google = fakeProvider(provider)
+      const rows = [['Example', 1]]
+      const fetchGoogle = google.fetch
+
+      google.state.meta.as.token_endpoint_auth_methods_supported = ['client_secret_post']
+      google.fetch = async (url, init) => {
+        if (url === 'https://openidconnect.googleapis.com/v1/userinfo')
+          return Response.json({ sub: 'fixture-user' })
+        if (url === provider.token) {
+          const form = new URLSearchParams(init.body)
+
+          expect(form.get('client_secret')).toBe('fixture')
+          expect(form.has('resource')).toBe(false)
+          form.set('resource', provider.resource)
+
+          return fetchGoogle(url, { ...init, body: form.toString() })
+        }
+        if (url !== provider.resource) return fetchGoogle(url, init)
+        await fetchGoogle(url, init)
+        const { params } = JSON.parse(google.state.mcpBodies.at(-1)!) as {
+          params: { name: string; arguments: { values: string[][]; spreadsheetId: string } }
+        }
+
+        if (params.arguments.spreadsheetId !== 'sample') return new Response(null, { status: 403 })
+        if (params.name === 'append_values') rows.push(...params.arguments.values)
+
+        return Response.json({
+          jsonrpc: '2.0',
+          id: 9,
+          result: { structuredContent: { values: rows } },
+        })
+      }
+      for (const url of [
+        provider.issuer,
+        provider.resource,
+        provider.token,
+        'https://openidconnect.googleapis.com',
+      ])
+        newProviders.set(new URL(url).origin, google)
+      Object.assign(config.mexericaOfficialMcp, {
+        providers: [provider.id],
+        sheetsClientId: 'test-agent',
+        sheetsClientSecret: 'fixture',
+      })
+      const account = await connect(provider)
+      const route = `${provider.id}/${account.id}`
+      const target = { spreadsheetId: 'sample', range: 'Sales!A1:B5' }
+      const read = { ...call('get_values'), params: { name: 'get_values', arguments: target } }
+      const write = {
+        ...call('append_values'),
+        params: { name: 'append_values', arguments: { ...target, values: [['Example', 2]] } },
+      }
+      let approved = false
+      const run = app({ userId, sessionId: bot }, true, (who, body, scopes) =>
+        sheetsAllowed(who, body, scopes, async (_, line) => {
+          expect(JSON.parse(line)).toEqual(write.params.arguments)
+
+          return approved
+        }),
+      )
+
+      expect((await run(read, route)).status).toBe(403)
+      await setAccountBot({
+        teamId,
+        userId,
+        provider: provider.id,
+        connection: account.id,
+        botId: bot,
+        allowed: true,
+      })
+      expect(await (await run(read, route)).json()).toMatchObject({
+        result: { structuredContent: { values: [['Example', 1]] } },
+      })
+      expect(await (await run(write, route)).json()).toHaveProperty('error')
+      expect(await (await run([write, write], route)).json()).toHaveProperty('error')
+      expect(google.state.mcpBodies).toHaveLength(1)
+      approved = true
+      expect((await run(write, route)).status).toBe(200)
+      expect(await (await run(read, route)).json()).toMatchObject({
+        result: {
+          structuredContent: {
+            values: [
+              ['Example', 1],
+              ['Example', 2],
+            ],
+          },
+        },
+      })
+      expect(google.state.mcpBodies).toHaveLength(3)
+      target.spreadsheetId = 'other'
+      expect((await run(read, route)).status).toBe(403)
+      expect(await officialMcpClients().countDocuments({ provider: provider.id })).toBe(0)
+      const again = await connect(provider, userId, teamId, { kind: 'add' })
+
+      expect(again.id).toBe(account.id)
+      expect(again.botIds).toContain(bot)
+      expect(google.state.revoked).toHaveLength(0)
     })
 
     test('Keepa local protocol preserves account and Bot boundaries', async () => {

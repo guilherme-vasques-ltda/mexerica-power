@@ -20,7 +20,7 @@ export function useCalendarPeriodSelection(active: boolean, dataUpdatedAt: numbe
   const days = useMemo(() => calendarDays(mode, periodDay), [mode, periodDay])
 
   useEffect(() => {
-    if (!active || !upcoming) return
+    if (!active) return
     const refresh = () => {
       const next = new Date()
 
@@ -36,7 +36,7 @@ export function useCalendarPeriodSelection(active: boolean, dataUpdatedAt: numbe
       document.removeEventListener('visibilitychange', refresh)
       window.removeEventListener('focus', refresh)
     }
-  }, [active, upcoming])
+  }, [active])
 
   function selectDay(next: Date) {
     setDay(next)
@@ -64,7 +64,13 @@ export function useCalendarPeriodSelection(active: boolean, dataUpdatedAt: numbe
   function onKeyDown(event: KeyboardEvent<HTMLDivElement>) {
     if (!active || upcoming || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey)
       return
-    if ((event.target as HTMLElement).closest('input, textarea, select, [contenteditable]')) return
+    if (
+      event.defaultPrevented ||
+      (event.target as HTMLElement).closest(
+        'input, textarea, select, [role="combobox"], [role="listbox"], [contenteditable]',
+      )
+    )
+      return
     if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
       event.preventDefault()
       step(event.key === 'ArrowLeft' ? -1 : 1)

@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // The backend as the e2e stack runs it, on `port` and `mongoUri`; nothing here is a real credential.
 import { connect } from 'node:net'
 import { networkInterfaces } from 'node:os'
@@ -21,6 +22,7 @@ export function backendEnv(port: number, apiUrl: string, mongoUri: string) {
     ATLAS_REDIS_ENABLED: 'false',
     NUPHOS_DEV_EMAIL_OTP_LOG: 'true',
     NUPHOS_LOCAL_STACK: 'true',
+    MEXERICA_DECISION_FILES: 'true',
     // An agent host that went away: a turn waits 20 s for it instead of a minute, and its sessions'
     // reattach back-off sums to 33 s instead of 108 s. The order holds: 20 < 33 < 40. The longest
     // planned outage outside channel-away is about 8 s (question-scenarios).
@@ -47,8 +49,6 @@ export function backendEnv(port: number, apiUrl: string, mongoUri: string) {
     SONARQUBE_BYOK_ENCRYPTION_KEY: 'bG9jYWwtZTJlLXNvbmFycXViZS1rZXktbm90LXByb2Q=',
     // Where the agent reaches the backend's tools, as a runtime on this computer would.
     NUPHOS_BACKEND_URL: apiUrl,
-    // Voice input as on Nuphos Cloud, for a subscription the e2e team lacks; never reached.
-    NUPHOS_BILLING_URL: `${apiUrl}/e2e-billing`,
     OPENAI_API_KEY: 'e2e-openai-key-not-a-production-credential',
   }
 }

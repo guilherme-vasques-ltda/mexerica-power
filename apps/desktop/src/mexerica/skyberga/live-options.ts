@@ -30,10 +30,12 @@ const CREDENTIALS = LIVE_CREDENTIAL_SOURCES.filter((value) => value !== 'voice_c
 export function liveOptions(
   connection: SkybergaSettingsState['openaiLiveVoiceConnection'],
   { provider, credentialSource }: Pick<LiveChoice, 'provider' | 'credentialSource'>,
+  windows = false,
 ) {
   const offerVoiceConnection =
-    (connection !== undefined && connection !== 'server_unsupported') ||
-    credentialSource === 'voice_connection'
+    !windows &&
+    ((connection !== undefined && connection !== 'server_unsupported') ||
+      credentialSource === 'voice_connection')
   const canUseVoiceConnection = connection === 'available'
   const openaiCredentials = provider === 'openai_live' && offerVoiceConnection
   const ownKeyOnly =
@@ -69,7 +71,9 @@ export function liveOptions(
     openaiCredentials,
     ownKeyOnly,
     voiceOnly,
-    providers,
-    credentials,
+    providers: windows
+      ? providers.filter(({ value }) => !LIVE_BYOK_ONLY.includes(value))
+      : providers,
+    credentials: windows ? credentials.filter(({ value }) => value === 'cloud') : credentials,
   }
 }

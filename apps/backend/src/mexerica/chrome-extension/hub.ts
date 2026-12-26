@@ -1,6 +1,8 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { randomUUID } from 'node:crypto'
 
+import { noPanel } from './no-panel'
+
 import type {
   ExtensionBackgroundMode,
   ExtensionCallResult,
@@ -209,9 +211,7 @@ export async function dispatchExtensionCall(args: {
     return {
       ok: false,
       code: 'no_tab',
-      error: args.linkId
-        ? `Chrome extension panel ${args.linkId} is not connected. Call chrome_extension with op: "status" to see active panels.`
-        : 'No active Mexerica Chrome extension side panel is connected for this workspace. Ask the user to open the Mexerica side panel in Chrome.',
+      error: noPanel(args.linkId),
     }
   }
   const streamEntry = streams.get(link.linkId)

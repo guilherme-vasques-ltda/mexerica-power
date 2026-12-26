@@ -229,7 +229,7 @@ class CatalogGridTest {
     }
 
     @Test fun anOfferedOfficialPairLeavesOneCardAndKeepsTheAccounts() {
-        for (service in listOf("trello", "confluence")) {
+        for (service in listOf("trello", "confluence", "googlesheets")) {
             val accounts = listOf(account("a", service))
             fun slugs(replaced: Set<String>) = CatalogGridContract.cards(
                 listOf(entry(service)), accounts, "", categories, replaced = replaced).map { it.slug }

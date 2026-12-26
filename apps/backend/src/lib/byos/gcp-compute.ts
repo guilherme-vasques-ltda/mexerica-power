@@ -1,5 +1,4 @@
-import { InstancesClient, NetworksClient } from '@google-cloud/compute'
-
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { impersonateSa } from './gcp'
 import { clientOptionsFor } from './gcp-compute-shared'
 
@@ -34,6 +33,7 @@ export type GcpComputeInstance = {
 
 export async function listGcpVpcs(handle: GcpHandle): Promise<GcpVpc[]> {
   const impersonated = await impersonateSa(handle.serviceAccountEmail, handle.teamId)
+  const { NetworksClient } = await import('@google-cloud/compute')
   const client = new NetworksClient(clientOptionsFor(impersonated))
   const [networks] = await client.list({ project: handle.projectId })
 
@@ -48,6 +48,7 @@ export async function listGcpVpcs(handle: GcpHandle): Promise<GcpVpc[]> {
 
 export async function getGcpVpc(handle: GcpHandle, name: string): Promise<GcpVpc | null> {
   const impersonated = await impersonateSa(handle.serviceAccountEmail, handle.teamId)
+  const { NetworksClient } = await import('@google-cloud/compute')
   const client = new NetworksClient(clientOptionsFor(impersonated))
 
   try {
@@ -126,6 +127,7 @@ function mapGceInstance(i: RawGceInstance, fallbackZone: string): GcpComputeInst
 
 export async function listGceInstances(handle: GcpHandle): Promise<GcpComputeInstance[]> {
   const impersonated = await impersonateSa(handle.serviceAccountEmail, handle.teamId)
+  const { InstancesClient } = await import('@google-cloud/compute')
   const client = new InstancesClient(clientOptionsFor(impersonated))
   const aggregated = client.aggregatedListAsync({ project: handle.projectId, maxResults: 500 })
 

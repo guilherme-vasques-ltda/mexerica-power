@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { useCallback, useEffect, useRef, useState } from 'react'
 
 import { api } from '../../api'
@@ -19,20 +20,35 @@ export type WorkspaceTeamsSyncArgs = WorkspaceProps &
 export function useWorkspaceTeamsSync(a: WorkspaceTeamsSyncArgs) {
   const {
     teams,
-    setTeams,
+    bootstrapTeams,
+    loadTeamsTokenRef,
     setPendingInvitations,
     invitationsLoaded,
     setInvitationsLoaded,
     setError,
     teamsLoaded,
+    teamsLoading,
     setOnboardingActive,
   } = a
+  // Focus events may race each other, a foreground reload or a membership change.
+  const silentToken = useRef(0)
+
+  useEffect(() => {
+    silentToken.current++
+  }, [teams])
   const refreshTeamsSilently = useCallback(() => {
+    if (!teamsLoaded || teamsLoading) return
+    const token = loadTeamsTokenRef.current
+    const request = ++silentToken.current
+
     api
       .atlasListTeams()
-      .then((ts) => setTeams(ts))
+      .then((ts) => {
+        if (token === loadTeamsTokenRef.current && request === silentToken.current)
+          bootstrapTeams(ts)
+      })
       .catch(() => {})
-  }, [setTeams])
+  }, [bootstrapTeams, loadTeamsTokenRef, teamsLoaded, teamsLoading])
 
   // Monotonic token so a slow in-flight refresh can never clobber the state
   // with stale data. Accept/reject bump it too: their authoritative refetch
@@ -72,16 +88,21 @@ export function useWorkspaceTeamsSync(a: WorkspaceTeamsSyncArgs) {
   // Refresh on window focus — the "check Nuphos, I invited you" moment — plus
   // a slow poll as a fallback for long-lived unfocused windows.
   useEffect(() => {
-    const onFocus = () => refreshInvitationsSilently()
+    const onFocus = () => {
+      refreshInvitationsSilently()
+      refreshTeamsSilently()
+    }
 
     window.addEventListener('focus', onFocus)
+    window.addEventListener('mexerica:team-owner-changed', refreshTeamsSilently)
     const interval = window.setInterval(refreshInvitationsSilently, 5 * 60_000)
 
     return () => {
       window.removeEventListener('focus', onFocus)
+      window.removeEventListener('mexerica:team-owner-changed', refreshTeamsSilently)
       window.clearInterval(interval)
     }
-  }, [refreshInvitationsSilently])
+  }, [refreshInvitationsSilently, refreshTeamsSilently])
 
   // Decide once, after BOTH the team list and the pending-invitation list have
   // loaded, whether to drop a teamless account into onboarding. Every teamless

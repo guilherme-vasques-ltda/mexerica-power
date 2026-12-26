@@ -1,3 +1,4 @@
+import { dropItemLinks } from '../drive/public-link-store'
 import { forgetFileText } from '../search/forget-texts'
 
 import { BotStorageError, freeName, now, providerFor } from './files'
@@ -30,11 +31,15 @@ export async function trashFile(ctx: BotStorageContext, file: StorageFile) {
     { returnDocument: 'after' },
   )
 
+  // For good: restoring the file does not bring its public link back.
+  await dropItemLinks('file', [file._id])
+
   return trashed ?? file
 }
 
 export async function restoreFile(ctx: BotStorageContext, file: StorageFile) {
   if (!file.trashedAt) return file
+  await dropItemLinks('file', [file._id])
   const name = await freeName(file.spaceId, file.folder, file.name)
   const restored = await storageFiles().findOneAndUpdate(
     {

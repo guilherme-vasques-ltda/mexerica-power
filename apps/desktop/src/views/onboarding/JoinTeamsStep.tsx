@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { InvitationList } from '../../components/InvitationList'
 import { Button } from '../../components/ui/button'
 import { t } from '../../i18n'
@@ -31,7 +32,7 @@ export function JoinTeamsStep({
   onJoined: (teamId: string) => void
   onCreateOwn: () => void
 }) {
-  const { invitations, selected, joined, acting, toggle, join } = useJoinTeams({
+  const { invitations, discoverable, selected, joined, acting, toggle, join } = useJoinTeams({
     pending: pendingInvitations,
     teams,
     onAcceptInvitation,
@@ -54,7 +55,7 @@ export function JoinTeamsStep({
       <div className="max-h-[52vh] space-y-2 overflow-y-auto scrollbar-thin">
         <InvitationList
           invitations={invitations}
-          discoverableTeams={teams}
+          discoverableTeams={discoverable}
           joinedTeamIds={new Set(joined)}
           actingInvitationId={acting}
           joiningTeamId={acting}

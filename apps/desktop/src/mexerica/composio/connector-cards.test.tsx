@@ -6,6 +6,9 @@ import { mock, test } from 'bun:test'
 import { Window } from 'happy-dom'
 import { act, createElement } from 'react'
 
+import { CategorySlot } from '../catalog-hub/category-slot'
+import { catalogOverview } from './catalog-overview'
+
 import type { CatalogConnection } from './contract'
 import type { CatalogGridState } from './use-catalog-grid'
 import type { OfficialMcpProvider } from '../../../shared/mexerica/official-mcp'
@@ -36,6 +39,7 @@ const services = [
   service('canva', 'Canva', 'design'),
   service('confluence', 'Confluence', 'document'),
   service('gmail', 'Gmail', 'messaging'),
+  service('googlesheets', 'Google Sheets', 'document'),
   service('grafana', 'Grafana', 'observability'),
   service('higgsfield', 'Higgsfield', 'media'),
   service('hubspot', 'HubSpot', 'sales'),
@@ -140,6 +144,8 @@ const settle = () =>
   })
 
 async function render(data: {
+  desktop?: boolean
+  filter?: string
   official?: OfficialMcpProvider[]
   connections?: CatalogConnection[]
   shared?: CatalogConnection[]
@@ -161,7 +167,9 @@ async function render(data: {
   const { createRoot } = await import('react-dom/client')
   const container = dom.document.createElement('div')
 
-  dom.document.body.append(container)
+  const slot = dom.document.createElement('aside')
+
+  dom.document.body.append(slot, container)
   const root = createRoot(container as unknown as HTMLElement)
 
   await act(() =>
@@ -169,18 +177,22 @@ async function render(data: {
       createElement(
         QueryClientProvider,
         { client: queryClient },
-        createElement(IntegrationCatalog, {
-          teamId: 'team',
-          rows,
-          visibleRows: rows,
-          githubInstallations: [],
-          loading: false,
-          filter: '',
-          onFilterChange: () => {},
-          onAdd: (key: string) => calls.push(`add:${key}`),
-          onOpen: () => calls.push('open'),
-          onOpenSettingsSection: () => {},
-        }),
+        createElement(
+          CategorySlot.Provider,
+          { value: data.desktop ? (slot as unknown as HTMLDivElement) : undefined },
+          createElement(IntegrationCatalog, {
+            teamId: 'team',
+            rows,
+            visibleRows: rows,
+            githubInstallations: [],
+            loading: false,
+            filter: data.filter ?? '',
+            onFilterChange: () => {},
+            onAdd: (key: string) => calls.push(`add:${key}`),
+            onOpen: () => calls.push('open'),
+            onOpenSettingsSection: () => {},
+          }),
+        ),
       ),
     ),
   )
@@ -224,8 +236,8 @@ test('each card says where it comes from, with one control and no button of its 
 
   assert.deepEqual(view.marks('Grafana'), ['Mexerica Native'])
   assert.deepEqual(view.marks('Higgsfield'), ['Mexerica Native'])
-  // Canva has a card of its own that signs in through Mexerica Plugins: nothing native to prefer.
-  assert.deepEqual(view.marks('Canva'), ['Mexerica Plugins', 'Mexerica Plugins'])
+  // The existing Canva card opens the plugin account too.
+  assert.deepEqual(view.marks('Canva'), ['Mexerica Plugins'])
   assert.deepEqual(view.marks('Trello'), ['Mexerica Plugins'])
   assert.deepEqual(view.marks('GitLab'), ['Mexerica Native'])
   assert.deepEqual(view.marks('HubSpot'), ['Mexerica Plugins'])
@@ -477,6 +489,29 @@ test('Calendly accounts through Mexerica Plugins are listed on its own page', as
   await act(() => root.unmount())
 })
 
+test('Sheets has one card and preserves the existing Plugins account without starting login', async () => {
+  const name = 'Google Sheets'
+  const id = 'googlesheets'
+  const connections = [account(id, name)]
+  const previous = await render({ connections })
+
+  assert.deepEqual(previous.marks(name), ['Mexerica Plugins'])
+  await previous.unmount()
+  const fresh = await render({ official: [{ ...higgsfield, id, name }] })
+
+  await fresh.click(fresh.cards(name)[0])
+  assert.ok(fresh.text().includes('Mexerica Plugins'))
+  assert.deepEqual(calls, [])
+  await fresh.unmount()
+  const view = await render({ connections, official: [{ ...higgsfield, id, name }] })
+
+  assert.deepEqual(view.marks(name), ['Mexerica Native'])
+  await view.click(view.cards(name)[0])
+  assert.ok(view.text().includes('Conta de teste'))
+  assert.deepEqual(calls, [])
+  await view.unmount()
+})
+
 test('Confluence stays through Mexerica Plugins until the official one is offered', async () => {
   const confluence = (available: boolean) =>
     ({
@@ -573,3 +608,189 @@ test('a list that could not be read says so, keeps the rest and can be read agai
     await view.unmount()
   }
 })
+
+test('Desktop puts categories in the catalog and opens a unique mixed-access service from grid or list', async () => {
+  const view = await render({
+    desktop: true,
+    connections: [account('hubspot', 'HubSpot')],
+    shared: [{ ...account('hubspot', 'HubSpot'), id: 'other' }],
+  })
+  const doc = view.dom.document
+  const card = () => doc.querySelector('button[aria-label="Open HubSpot · Mexerica Plugins"]')
+
+  assert.ok(doc.querySelector('aside [role="group"]'))
+  assert.equal(doc.querySelectorAll('[aria-label^="Open HubSpot"]').length, 1)
+  assert.equal(card()?.closest('[data-category]')?.getAttribute('data-category'), 'connected')
+  assert.ok(card()?.textContent?.includes('My connections: 1 · Shared with the team: 1'))
+  await view.click(doc.querySelectorAll('[role="tab"]')[2])
+  assert.ok(card())
+  await view.click(doc.querySelector('button[aria-label="List"]'))
+  assert.ok(doc.querySelector('[data-layout="list"] [data-source="plugins"]'))
+  await view.click(card())
+  assert.deepEqual(calls, [])
+  await view.unmount()
+})
+
+test('Desktop account search respects the team of a Google credential', async () => {
+  const view = await render({
+    desktop: true,
+    filter: 'example.com',
+    credentials: [
+      { id: '1', teamId: 'team', provider: 'gmail', login: 'one@example.com', available: true },
+      {
+        id: '2',
+        teamId: 'different',
+        provider: 'google-drive',
+        login: 'two@example.com',
+        available: true,
+      },
+    ] as PersonalCredential[],
+  })
+
+  assert.ok(view.dom.document.querySelector('[aria-label^="Open Gmail"]'))
+  assert.equal(view.dom.document.querySelector('[aria-label^="Open Google Drive"]'), null)
+  await view.unmount()
+})
+
+test('paged Desktop counts real services even without category totals and distinguishes Outlook routes', async () => {
+  const capabilities = known.atlasCatalogCapabilities
+  const items = [service('outlook', 'Outlook', 'messaging'), service('hubspot', 'HubSpot', 'sales')]
+
+  known.atlasCatalogCapabilities = async () => ({
+    catalog: true,
+    connections: true,
+    pages: true,
+    preview: true,
+  })
+  known.atlasCatalogPage = async () => ({ items, nextCursor: null })
+  known.atlasCatalogCounts = async () => ({ total: items.length, categories: {} })
+  const view = await render({
+    desktop: true,
+    calendars: ownCalendars,
+    connections: [
+      account('hubspot', 'HubSpot'),
+      { ...account('hubspot', 'HubSpot'), id: 'second' },
+    ],
+  })
+
+  try {
+    const doc = view.dom.document
+    const tab = doc.querySelectorAll('[role="tab"]')[1]
+
+    assert.equal(tab.textContent, 'Connected2')
+    const outlook = [...doc.querySelectorAll('button[aria-label^="Open Outlook ·"]')]
+
+    assert.equal(outlook.length, 2)
+    assert.ok(outlook.some((button) => button.textContent?.includes('Personal account')))
+    assert.ok(
+      outlook.some(
+        (button) => button.getAttribute('aria-label') === 'Open Outlook · Mexerica Plugins',
+      ),
+    )
+    await view.click(tab)
+    assert.equal(doc.querySelectorAll('[data-category] .catalog-card').length, 2)
+    assert.ok(doc.querySelector('[aria-label^="Open Calendars"]'))
+    assert.ok(doc.querySelector('[aria-label^="Open HubSpot"]'))
+    assert.equal(doc.querySelector('[aria-label^="Open Outlook"]'), null)
+    assert.deepEqual(calls, [])
+  } finally {
+    await view.unmount()
+    known.atlasCatalogCapabilities = capabilities
+    delete known.atlasCatalogPage
+    delete known.atlasCatalogCounts
+  }
+})
+
+test('overview highlights six connected services once and keeps the seventh reachable', () => {
+  const cards = ['gmail', 'slack', 'notion', 'github', 'linear', 'figma', 'hubspot', 'zoom'].map(
+    (key, index) => ({
+      key,
+      name: key,
+      source: 'native' as const,
+      connected: index < 7,
+      shared: false,
+      node: null,
+    }),
+  )
+  let opened = false
+  const { apps, blocks, action } = catalogOverview(
+    [...cards, cards[0]],
+    7,
+    () => {
+      opened = true
+    },
+    'default',
+  )
+
+  assert.equal(apps.length, 6)
+  assert.deepEqual(
+    blocks.map((block) => [block.id, block.cards.map((card) => card.key)]),
+    [
+      ['popular', ['zoom']],
+      ['more', ['hubspot']],
+    ],
+  )
+  action?.onClick()
+  assert.ok(opened)
+})
+
+for (const failure of ['pinned', 'all', 'connected', 'shared']) {
+  test(`Desktop reports a failed ${failure} read and retries only that query`, async () => {
+    const capabilities = known.atlasCatalogCapabilities
+    const notice = 'Some connectors could not be checked right now.'
+    const reads: string[] = []
+    let offline = true
+    const read = (kind: string) => {
+      reads.push(kind)
+      if (offline && kind === failure) throw new Error('timeout')
+    }
+
+    known.atlasCatalogCapabilities = async () => ({
+      catalog: true,
+      connections: true,
+      teamConnections: true,
+      pages: true,
+    })
+    known.atlasCatalogPage = async ({ only }: { only?: string[] }) => {
+      read(only ? 'pinned' : 'page')
+
+      return {
+        items: only
+          ? [service('hubspot', 'HubSpot', 'sales')]
+          : [service('zoom', 'Zoom', 'meetings')],
+        nextCursor: null,
+      }
+    }
+    known.atlasCatalogCounts = async ({ only }: { only?: string[] }) => {
+      read(!only ? 'all' : only.includes('hubspot') ? 'connected' : 'shared')
+
+      return { total: 1, categories: { sales: 1 } }
+    }
+    const view = await render({
+      desktop: true,
+      connections: [account('hubspot', 'HubSpot')],
+      shared: [account('grafana', 'Grafana')],
+    })
+
+    try {
+      assert.ok(view.text().includes(notice))
+      assert.ok(view.dom.document.querySelector('[aria-label^="Open Zoom"]'))
+      const pinned = () =>
+        view.dom.document.querySelector('[data-category="connected"] [aria-label^="Open HubSpot"]')
+
+      if (failure === 'pinned') assert.equal(pinned(), null)
+      offline = false
+      reads.length = 0
+      await view.click(view.button((text) => text === 'Retry'))
+      await settle()
+      assert.deepEqual(reads, [failure])
+      assert.ok(!view.text().includes(notice))
+      assert.ok(pinned())
+    } finally {
+      await view.unmount()
+      known.atlasCatalogCapabilities = capabilities
+      delete known.atlasCatalogPage
+      delete known.atlasCatalogCounts
+    }
+  })
+}

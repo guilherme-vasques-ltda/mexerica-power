@@ -1,7 +1,7 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 package ai.nuphos.android.data
 
 import ai.nuphos.android.model.TeamInvitation
-import ai.nuphos.android.model.TeamInvitationsEnvelope
 import ai.nuphos.android.model.TeamMember
 import ai.nuphos.android.model.TeamMembersEnvelope
 import java.net.URLEncoder
@@ -18,6 +18,7 @@ interface TeamMembersTransport {
     suspend fun resend(invitationId: String): Boolean
     suspend fun cancel(invitationId: String)
     suspend fun setRole(memberId: String, role: String)
+    suspend fun transfer(memberId: String)
     suspend fun remove(memberId: String)
     suspend fun leave()
 }
@@ -34,8 +35,9 @@ class TeamMembersApi(
     override suspend fun members(): List<TeamMember> =
         decode<TeamMembersEnvelope>(send("GET", "$base/members", token, emptyList(), null)).members.filterNot { it.isRemoved }
 
-    override suspend fun invitations(): List<TeamInvitation> =
-        decode<TeamInvitationsEnvelope>(send("GET", "$base/invitations", token, emptyList(), null)).invitations.filter { it.isPending }
+    override suspend fun invitations() = pendingInvitationPages { query ->
+        decode(send("GET", "$base/invitations", token, query, null))
+    }
 
     override suspend fun invite(email: String, role: String): Boolean = emailSent(send("POST", "$base/invitations", token, emptyList(),
         JsonValue.obj("inviteeEmail" to JsonValue.Str(email), "role" to JsonValue.Str(role))))
@@ -49,6 +51,10 @@ class TeamMembersApi(
 
     override suspend fun setRole(memberId: String, role: String) {
         send("PATCH", "$base/members/${segment(memberId)}", token, emptyList(), JsonValue.obj("role" to JsonValue.Str(role)))
+    }
+
+    override suspend fun transfer(memberId: String) {
+        send("POST", "$base/transfer-ownership", token, emptyList(), JsonValue.obj("userId" to JsonValue.Str(memberId)))
     }
 
     override suspend fun remove(memberId: String) {

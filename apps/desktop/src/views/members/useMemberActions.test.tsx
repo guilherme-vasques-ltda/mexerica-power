@@ -227,3 +227,71 @@ test('removing a member says what else goes with them', () => {
   assert.match(remove.confirm ?? '', /Computers they share here stop being shared/)
   assert.match(remove.confirm ?? '', /go to the team owner/)
 })
+
+test('the owner is labelled and never has role or removal actions', async () => {
+  const row = {
+    kind: 'member',
+    member: { id: 'owner', name: 'Anna', role: 'ADMINISTRATOR', isOwner: true },
+  } as never
+
+  assert.deepEqual(actions().buildRowMenu(row), [])
+  const { renderToStaticMarkup } = await import('react-dom/server')
+  const { buildMemberColumns } = await import('./memberColumns')
+
+  assert.match(
+    renderToStaticMarkup(buildMemberColumns().find(({ key }) => key === 'name')!.render!(row)),
+    />Owner</,
+  )
+})
+
+test('only an owner can transfer to another active member, with a preview', async () => {
+  const targets: string[] = []
+  const owner = memberActions({
+    teamId: 'team',
+    currentUserId: 'me',
+    onTransferOwnership: (member) => {
+      targets.push(member.id)
+    },
+    inviteEmail: '',
+    inviteRole: 'EDITOR',
+    inviteSubmitting: false,
+    setInviteOpen: noop,
+    setInviteEmail: noop,
+    setInviteSubmitting: noop,
+    setMembers: noop,
+    setInvitations: noop,
+    actingRowKey: null,
+    setActingRowKey: noop,
+  })
+  const row = (id: string, removedAt?: string) =>
+    ({ kind: 'member', member: { id, name: 'Ana', role: 'EDITOR', removedAt } }) as never
+  const transfer = (source: ReturnType<typeof memberActions>, id: string, removedAt?: string) =>
+    source.buildRowMenu(row(id, removedAt)).find((item) => item.key === 'transfer-ownership')
+
+  assert.equal(transfer(actions(), 'other'), undefined)
+  assert.equal(transfer(owner, 'me'), undefined)
+  assert.equal(transfer(owner, 'other', 'date'), undefined)
+  const item = transfer(owner, 'other')
+
+  assert.ok(item && 'onSelect' in item)
+  assert.match(item.confirm ?? '', /Ana.*owner.*administrator.*stay/)
+  assert.deepEqual(targets, [])
+  await item.onSelect()
+  assert.deepEqual(targets, ['other'])
+})
+
+test('an outstanding invitation for an existing member can still be withdrawn', async () => {
+  const { teamMemberRows } = await import('../../mexerica/teams/memberList')
+  const rows = teamMemberRows(
+    [{ id: 'ana', email: 'Ana@example.org' } as never],
+    [{ id: 'i1', inviteeEmail: 'ana@example.org', inviteUrl: 'https://example.org' } as never],
+  )
+
+  assert.equal(rows.length, 2)
+  const menu = actions().buildRowMenu(rows[1])
+
+  assert.deepEqual(
+    menu.filter((item) => !item.separator && !item.disabled).map((item) => item.key),
+    ['cancel-invite'],
+  )
+})

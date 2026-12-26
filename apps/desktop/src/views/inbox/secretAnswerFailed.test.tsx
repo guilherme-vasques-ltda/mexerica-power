@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import assert from 'node:assert/strict'
 
 import { mock, test } from 'bun:test'
@@ -18,6 +19,7 @@ const listeners = new Set<(payload: { streamId: string; event: object }) => void
 const lines: { streamId: string; decisionReplyTo?: string; messages: unknown[] }[] = []
 const saved: string[] = []
 let open: AgentInputRequest[] = []
+let mentionsFail = false
 /** What the server answers the next line with. */
 let answer: object[] = []
 
@@ -29,7 +31,11 @@ Object.assign(dom, {
           ? [{ sessionId: 's', title: 'Task', isOwner: true, canManage: true, inputRequests: open }]
           : [],
       }),
-      agentListChannelMentions: async () => ({ mentions: [] }),
+      agentListChannelMentions: async () => {
+        if (mentionsFail) throw new Error('unavailable')
+
+        return { mentions: [] }
+      },
       agentSaveSecret: async (_s: string, _n: string, value: string) => {
         saved.push(value)
 
@@ -191,3 +197,30 @@ for (const [name, events, card, toast] of [
     assert.equal(listeners.size, 0)
     await act(async () => root.render(null))
   })
+
+test('a failed mention read offers retry without claiming the inbox is empty', async () => {
+  queryClient.clear()
+  mentionsFail = true
+  open = []
+  await act(async () =>
+    root.render(
+      createElement(
+        QueryClientProvider,
+        { client: queryClient },
+        createElement(InboxView, { teamId: 'team', refreshKey: 0, onOpenConversation: () => {} }),
+      ),
+    ),
+  )
+  await settle()
+  assert.match(shown(), /Could not load the items/)
+  assert.doesNotMatch(shown(), /all caught up/)
+  mentionsFail = false
+  const retry = [...box.querySelectorAll('button')].find((b) => b.textContent === 'Retry')
+
+  assert.ok(retry)
+  await act(async () => retry.click())
+  await settle()
+  assert.match(shown(), /all caught up/)
+  assert.doesNotMatch(shown(), /Could not load the items/)
+  await act(async () => root.render(null))
+})

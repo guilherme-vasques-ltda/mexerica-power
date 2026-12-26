@@ -1,4 +1,4 @@
-import { Plug } from 'lucide-react'
+import { Settings2 } from 'lucide-react'
 import {
   Suspense,
   lazy,
@@ -10,6 +10,7 @@ import {
   useState,
 } from 'react'
 
+import { Button } from '../../components/ui/button'
 import { useWorkspaceTab } from '../../hooks/useWorkspaceTab'
 import { t } from '../../i18n'
 import { ConnectorHeaderContext } from '../../views/cloud/connector-header'
@@ -149,7 +150,7 @@ export function ConnectorsPageLayout({
       }}
       className="min-h-0 flex-1 overflow-y-auto"
     >
-      <main className="plugins-page">
+      <main className={onList ? 'plugins-page connectors-list' : 'plugins-page'}>
         {subpage ? (
           <PageCrumbs
             home={t('Back to list')}
@@ -160,20 +161,18 @@ export function ConnectorsPageLayout({
             onHome={onHome}
           />
         ) : (
-          <header className="flex items-start justify-between gap-4">
+          <header className="flex flex-wrap items-center justify-between gap-4">
             <div>
-              <h1 className="flex items-center gap-2 text-2xl font-semibold">
-                <Plug aria-hidden size={24} />
-                {t('Connectors')}
-              </h1>
+              <h1 className="text-2xl font-semibold tracking-tight">{t('Connectors')}</h1>
               <p className="mt-2 text-secondary">
                 {t('Connect Nuphos to your code, data, cloud, and everyday tools.')}
               </p>
             </div>
             {onManage && (
-              <button className="plugin-button primary" onClick={onManage}>
+              <Button variant="secondary" onClick={onManage}>
+                <Settings2 aria-hidden size={15} />
                 {t('Manage connections')}
-              </button>
+              </Button>
             )}
           </header>
         )}

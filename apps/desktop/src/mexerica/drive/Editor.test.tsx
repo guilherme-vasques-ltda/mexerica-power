@@ -84,6 +84,7 @@ mock.module('./client', () => ({
     return { sequence: sequence + 1, leftovers: confirm ? 0 : 1 }
   },
 }))
+mock.module('./PublicLinks', () => ({ PublicLinks: () => null }))
 mock.module('./useDriveEnabled', () => ({ useDriveMove: () => moveEnabled }))
 mock.module('../../api', () => ({ api: {} }))
 const infos: string[][] = []

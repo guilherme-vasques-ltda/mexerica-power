@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // What happens to each collection the inherited code uses when a team or an account is erased
 // (MEP-183). catalog.test.ts fails on a collection the code uses that is not here, and on a
 // domain that touches a collection this catalog does not give it. A collection only a later
@@ -126,7 +127,7 @@ export const ORIGIN_CATALOG: Record<string, [team: Fate, account: Fate]> = {
   social_auth_attempts: [none('An attempt without a stable id'), expires('Its TTL')],
   supabase_oauth_pending: [by('team-oauth-pending'), by('account-oauth-pending')],
   team_byos_bindings: [
-    pending('Disconnect binding by binding'),
+    by('team-bindings', 'Grants awaiting provider revocation and unclassified bindings'),
     pending('Remove the person from memberAllowList'),
   ],
   team_home_layouts: [by('team-identity'), by('account-identity')],

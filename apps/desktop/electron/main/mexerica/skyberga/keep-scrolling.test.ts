@@ -44,7 +44,7 @@ test('asking to go on until told to stop is one command, in both languages', () 
   assert.equal(paceOf('mais rápido que ontem'), null)
 })
 
-function rig(answer: () => ToolOutcome = () => toolDone) {
+function rig(answer: () => ToolOutcome = () => toolDone, snapshot = () => ({ state: 'idle' })) {
   const grant = {
     userId: 'fixture-owner',
     conversationId: 'fixture-chat',
@@ -59,6 +59,7 @@ function rig(answer: () => ToolOutcome = () => toolDone) {
     identity: 'fixture-window',
     appName: 'Safari',
     bundleId: 'com.apple.Safari',
+    pages: ['https://example.org/'],
   }
   const live = new AbortController()
   const state = { step: null as string | null, hold: false, pauses: 0, front: window }
@@ -71,7 +72,7 @@ function rig(answer: () => ToolOutcome = () => toolDone) {
     current: () => true,
     controller: {
       grant: () => grant,
-      snapshot: () => ({ state: 'idle' }),
+      snapshot,
       signalFor: () => live.signal,
     },
     driver: { surface: () => state.front },
@@ -169,6 +170,31 @@ test('"mais rápido" and "mais devagar" change the pace, only while it scrolls',
   assert.equal(f.state.step, null)
 })
 
+test('one scroll the Mac missed does not end it, and several in a row do', async () => {
+  let asked = 0
+  const slow = rig(() => (++asked % 2 ? refused('target_changed') : toolDone))
+
+  assert.deepEqual(await slow.hooks.onQuickText('keep scrolling until I say stop'), {
+    handled: true,
+    ok: true,
+    intent: 'scroll',
+  })
+  assert.equal(asked, 2)
+  assert.notEqual(slow.state.step, null)
+  await slow.hooks.onQuickText('stop')
+  const lost = rig(() => refused('target_changed'))
+
+  assert.deepEqual(await lost.hooks.onQuickText('keep scrolling until I say stop'), {
+    handled: true,
+    ok: false,
+    intent: 'scroll',
+    error: 'quick_stale_target',
+  })
+  assert.equal(lost.amounts.length, 3)
+  await settle()
+  assert.equal(lost.state.step, null)
+})
+
 test('it ends by itself at the end of the page, in another window and when a step takes over', async () => {
   const end = rig(() => refused('unconfirmed'))
 
@@ -254,4 +280,29 @@ test('"fecha a aba" closes one tab of the browser in front, and nothing outside 
   assert.deepEqual(editor.keys, [])
   for (const text of ['fecha a aba do banco', 'fecha todas as abas', 'close all tabs'])
     assert.equal(parseInstantCommand(text), null, text)
+})
+
+test('close waits for the click and only then sends one shortcut to the same tab', async () => {
+  for (const change of ['none', 'tab', 'app', 'page', 'pause', 'other request']) {
+    let state = 'acting'
+    const f = rig(
+      () => refused('unconfirmed'),
+      () => ({ state, action: 'click' }),
+    )
+    const front = f.state.front
+    const result = f.hooks.onQuickText('fecha a aba')
+
+    await settle()
+    assert.deepEqual(f.keys, [])
+    if (change === 'tab') f.state.front = { ...front, identity: 'another tab' }
+    if (change === 'app') f.state.front = { ...front, appPid: 42 }
+    if (change === 'page') f.state.front = { ...front, pages: ['https://example.com/'] }
+    if (change === 'other request') await f.hooks.onQuickText('explique esta página')
+    state = change === 'pause' ? 'paused_human' : 'error'
+    const outcome = await result
+
+    assert.ok(outcome.handled)
+    assert.equal(outcome.ok, change === 'none')
+    assert.deepEqual(f.keys, change === 'none' ? ['cmd+w'] : [])
+  }
 })

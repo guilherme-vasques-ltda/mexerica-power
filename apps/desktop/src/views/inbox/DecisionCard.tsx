@@ -31,7 +31,7 @@ import { QuestionExplain } from '../../mexerica/question-explain/QuestionExplain
 import { AnswerFailure } from './AnswerFailure'
 import { explainQuestion } from './dismissQuestion'
 import { KeyHint } from './KeyHint'
-import { QuestionSource } from './QuestionRail'
+import { InboxAuthor } from './InboxAuthor'
 import { SnoozeMenu } from './SnoozeMenu'
 import { unsentPlace } from './unsentAnswers'
 import { useDigitKeys } from './useDigitKeys'
@@ -97,25 +97,20 @@ export function DecisionCard({
   const digitKey = (index: number) => (index < 9 ? String(index + 1) : undefined)
 
   useDigitKeys(digitKeysLive, page?.keyOptions, onAnswer)
-  // Snooze and Dismiss, the same pill as the options: ending their row, or a form's footer before Send.
-  const asides = (
-    <>
-      <SnoozeMenu className={PILL} onSnooze={onSnooze} />
-      {!dismissing && (
-        <Button
-          variant="secondary"
-          size="sm"
-          className={PILL}
-          onClick={() => {
-            setOther(false)
-            setDismissing(true)
-          }}
-        >
-          <X aria-hidden className="size-3.5" />
-          {t('Dismiss')}
-        </Button>
-      )}
-    </>
+
+  const asides = !dismissing && (
+    <Button
+      variant="secondary"
+      size="sm"
+      className={PILL}
+      onClick={() => {
+        setOther(false)
+        setDismissing(true)
+      }}
+    >
+      <X aria-hidden className="size-3.5" />
+      {t('Dismiss')}
+    </Button>
   )
 
   return (
@@ -125,28 +120,30 @@ export function DecisionCard({
         tabIndex={-1}
         onFocus={(event) => setTyping(event.target instanceof HTMLInputElement)}
         onBlur={() => setTyping(false)}
-        className="mx-auto flex w-full max-w-[640px] flex-col px-6 pb-10 pt-12 outline-none"
+        className="mx-auto flex w-full max-w-[790px] flex-col px-4 pb-10 pt-5 @lg:px-7 @lg:pt-9 outline-none"
       >
-        <QuestionSource
+        <InboxAuthor
           conversation={source}
           askedAt={request.askedAt}
           updatedAt={request.updatedAt}
           onOpen={() => onOpenSource(source)}
-        />
+        >
+          <SnoozeMenu onSnooze={onSnooze} />
+        </InboxAuthor>
         {page ? (
           <>
             <div className="mt-3">
               <DecisionTitle
                 as="h1"
                 source={taskSubject}
-                className="text-[20px] font-semibold leading-7 text-main"
+                className="text-[18px] font-semibold leading-7 text-main"
               >
                 {request.question}
               </DecisionTitle>
             </div>
             {page.body && (
               <MessageResponse
-                className="selectable mt-3 text-[13.5px] text-secondary"
+                className="selectable mt-3 text-[15px] leading-relaxed text-primary"
                 streaming={false}
                 teamId={teamId}
               >
@@ -230,7 +227,7 @@ export function DecisionCard({
             <DismissReason onDismiss={onDismiss} onClose={() => setDismissing(false)} />
           </div>
         )}
-        <footer className="mt-4 flex items-center gap-3 text-[11.5px] text-tertiary">
+        <footer className="mt-4 flex items-center gap-3 text-xs text-tertiary">
           {(other || dismissing) && typing ? (
             <>
               <KeyHint keys={['↵']} label={dismissing ? t('Dismiss') : t('Send')} />

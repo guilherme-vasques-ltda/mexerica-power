@@ -1,16 +1,23 @@
 import clsx from 'clsx'
-import { useContext } from 'react'
+import { useContext, useLayoutEffect, useRef } from 'react'
+import { createPortal } from 'react-dom'
+import { CategorySlot } from '../catalog-hub/category-slot'
+import { scrollParent } from '../virtual-rows/useVirtualRows'
+import { catalogOverview, distinguishRoutes } from './catalog-overview'
+import { CatalogToolbar } from './CatalogToolbar'
+import { useHeaderHeight } from './use-header-height'
+import type { ReactNode } from 'react'
 
 import { Button } from '../../components/ui/button'
-import { AppSelect } from '../../components/ui/select'
+
 import { t } from '../../i18n'
 
-import { CARD_VIEWS, inView, sortCards } from './browse-card'
+import { inView, sortCards } from './browse-card'
 import { fromOrigin } from './card-source'
 import { FIRST_LOOK, popularCards } from './catalog-popular'
 import { categoryIcon } from './category-icons'
 import { CatalogGrid } from './CatalogGrid'
-import { CatalogRows } from './CatalogRows'
+import { CatalogRows, Title } from './CatalogRows'
 import { serviceCards } from './service-cards'
 import { ConnectorsPageFrame } from '../connectors/host'
 import { agendasCards } from '../agendas/use-agendas-card'
@@ -21,7 +28,7 @@ import { mintlifySearchCards } from '../mintlify-search/use-mintlify-search-card
 import { OfficialMcpDialogs } from '../official-mcp/OfficialMcpCards'
 import { officialMcpCards } from '../official-mcp/use-official-mcp-cards'
 
-import type { BrowseCard, CardSort, CardView } from './browse-card'
+import type { BrowseCard, CardView } from './browse-card'
 import type { PluginCategoryId } from './catalog-categories'
 import type { CatalogBlock } from './CatalogRows'
 import type { CatalogGridState, CategoryPick } from './use-catalog-grid'
@@ -29,17 +36,12 @@ import type { CatalogGridState, CategoryPick } from './use-catalog-grid'
 /** A category of the grid with the cards the app has for it: native ones and the member's own. */
 export type BrowseSection = { id: PluginCategoryId; title: string; cards: BrowseCard[] }
 
-const viewLabel = (view: CardView) =>
-  view === 'all' ? t('All') : view === 'connected' ? t('Connected|tab') : t('Shared|tab')
-
-/**
- * The Connectors grid: tabs over it, its categories one under another in three columns, and a side
- * list on the right to sort the cards and pick one category, each with how many cards it holds.
- */
 export function ConnectorBrowse({
   grid,
   sections,
   query,
+  search,
+  onClear,
   onAddOwn,
   onManage,
 }: {
@@ -47,11 +49,28 @@ export function ConnectorBrowse({
   sections: readonly BrowseSection[]
   /** The search typed, to say nothing matches it when nothing is left to list. */
   query: string
+  search?: ReactNode
+  onClear?: () => void
   /** Adds a connector of the person's own, offered once at the end of the list. */
   onAddOwn?: () => void
   /** Opens the full list of connections, offered on the Connected and Shared tabs. */
   onManage?: () => void
 }) {
+  const slot = useContext(CategorySlot)
+  const desktop = slot !== undefined
+  const [measure, style] = useHeaderHeight<HTMLElement>()
+  const frame = useRef<HTMLDivElement>(null)
+  const selection = [grid.view, grid.picked, grid.origin, grid.sort, query].join('|')
+  const previous = useRef(selection)
+
+  useLayoutEffect(() => {
+    if (previous.current !== selection && frame.current) {
+      const parent = scrollParent(frame.current)
+
+      if (parent) parent.scrollTop = 0
+    }
+    previous.current = selection
+  }, [selection])
   // The Connectors page offers Manage connections at its top instead.
   const manage = useContext(ConnectorsPageFrame) ? undefined : onManage
   const own = (id: CategoryPick, view: CardView) =>
@@ -88,7 +107,7 @@ export function ConnectorBrowse({
         ...(plugins ? serviceCards(grid, grid.popular) : []),
       ])
     : []
-  const blocks: CatalogBlock[] = [
+  const grouped: CatalogBlock[] = [
     ...(popular.length > 0
       ? [{ id: 'popular' as const, title: t('Popular'), cards: popular }]
       : []),
@@ -96,7 +115,7 @@ export function ConnectorBrowse({
       ...picked.sections,
       ...(picked.rest ? [{ id: 'more' as const, title: t('More services') }] : []),
     ].flatMap(({ id, title }) => {
-      if (plugins && !grid.reached(id)) return []
+      if (!desktop && plugins && !grid.reached(id)) return []
       const cards = sortCards(
         [...own(id, grid.view), ...(plugins ? serviceCards(grid, grid.shownIn(id)) : [])],
         grid.sort,
@@ -111,43 +130,79 @@ export function ConnectorBrowse({
       return shown.length > 0 ? [{ id, title, cards: shown, action }] : []
     }),
   ]
-  const nothing = blocks.length === 0 && !more
+  const results = desktop ? distinguishRoutes(grouped) : grouped
+  const overview =
+    desktop && !query && !current && grid.view === 'all' && !grid.list
+      ? catalogOverview(
+          [
+            ...results.flatMap((block) => block.cards),
+            ...(plugins ? serviceCards(grid, grid.popular) : []),
+          ],
+          total('connected'),
+          () => grid.setView('connected'),
+          grid.sort,
+        )
+      : null
+  const blocks = overview?.blocks ?? results
+  const nothing = !overview?.apps.length && blocks.length === 0 && !more && !grid.unchecked
+  const categoriesNav = (
+    <div className="border-t border-line-control/70 pt-4">
+      <div>
+        <p className="mb-1.5 px-2 text-[11.5px] font-medium text-tertiary">{t('Categories')}</p>
+        <div role="group" aria-label={t('Categories')} className="flex flex-col gap-0.5">
+          {[{ id: null, title: t('All'), count: total(grid.view) }, ...listed].map(
+            ({ id, title, count: n }) => {
+              const Icon = categoryIcon(id)
+
+              return (
+                <button
+                  key={id ?? 'all'}
+                  type="button"
+                  aria-pressed={current === id}
+                  onClick={() => grid.pick(id)}
+                  className={clsx(
+                    'flex min-h-9 min-w-0 items-center gap-2 rounded-lg px-2 text-start text-[13px] transition-colors',
+                    current === id
+                      ? 'bg-state-hover font-medium text-main'
+                      : 'text-secondary hover:bg-state-hover hover:text-main',
+                  )}
+                >
+                  <Icon aria-hidden className="h-3.5 w-3.5 flex-none" strokeWidth={2} />
+                  <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">{title}</span>
+                  {grid.complete && (
+                    <span className="text-[11px] tabular-nums text-tertiary">{n}</span>
+                  )}
+                </button>
+              )
+            },
+          )}
+        </div>
+      </div>
+    </div>
+  )
 
   return (
-    <div className="pt-1">
-      <div className="mb-5 flex items-center gap-1.5">
-        <div role="tablist" aria-label={t('Connectors')} className="flex gap-1.5">
-          {CARD_VIEWS.map((view) => (
-            <button
-              key={view}
-              type="button"
-              role="tab"
-              aria-selected={grid.view === view}
-              onClick={() => grid.setView(view)}
-              className={clsx(
-                'flex h-8 items-center gap-1.5 rounded-lg px-3 text-[13px] font-medium transition-colors',
-                grid.view === view
-                  ? 'bg-state-selected text-main'
-                  : 'text-secondary hover:bg-state-hover hover:text-main',
-              )}
-            >
-              {viewLabel(view)}
-              <span className="text-[11px] tabular-nums text-tertiary">{total(view)}</span>
-            </button>
-          ))}
-        </div>
-        {manage && grid.view !== 'all' && (
-          <button
-            type="button"
-            onClick={manage}
-            className="ml-auto rounded-md px-2 text-[12.5px] text-secondary transition-colors hover:text-main focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-line-focus"
-          >
-            {t('Manage connections')}
-          </button>
-        )}
-      </div>
+    <div ref={frame} style={style} className="pt-1">
+      <CatalogToolbar
+        grid={grid}
+        measure={measure}
+        search={search}
+        clear={query ? onClear : undefined}
+        manage={manage}
+        total={total}
+      />
       <div className="flex items-start gap-6">
-        <div className="min-w-0 flex-1 space-y-6">
+        {slot
+          ? createPortal(categoriesNav, slot)
+          : !desktop && (
+              <aside
+                aria-label={t('Categories')}
+                className="sticky top-[var(--connectors-header,0px)] max-h-[60vh] w-48 max-w-[32%] overflow-y-auto"
+              >
+                {categoriesNav}
+              </aside>
+            )}
+        <div className="min-w-0 flex-1 space-y-6" data-layout={grid.list ? 'list' : 'grid'}>
           {grid.unchecked && (
             <div className="plugin-notice" role="status">
               <p>
@@ -164,7 +219,18 @@ export function ConnectorBrowse({
               </Button>
             </div>
           )}
-          <CatalogRows blocks={blocks} more={more} onNear={grid.stream.fetchNext} />
+          {overview && overview.apps.length > 0 && (
+            <section data-category="connected">
+              <Title title={t('Connected apps')} action={overview.action} />
+              <div className="catalog-connected">{overview.apps.map(({ node }) => node)}</div>
+            </section>
+          )}
+          <CatalogRows
+            list={grid.list}
+            blocks={blocks}
+            more={more}
+            onNear={grid.stream.fetchNext}
+          />
           {plugins && <CatalogGrid grid={grid} />}
           <OfficialMcpDialogs state={grid.official} />
           {nothing && (
@@ -177,12 +243,17 @@ export function ConnectorBrowse({
                 : query
                   ? t('No connectors match “{query}”.', { query })
                   : t('Nothing here yet')}
-              {grid.origin !== 'all' && (
+              {(grid.origin !== 'all' || current || query || grid.view !== 'all') && (
                 <Button
                   type="button"
                   variant="secondary"
                   size="sm"
-                  onClick={() => grid.setOrigin('all')}
+                  onClick={() => {
+                    grid.setOrigin('all')
+                    grid.pick(null)
+                    grid.setView('all')
+                    onClear?.()
+                  }}
                 >
                   {t('Clear filter')}
                 </Button>
@@ -202,58 +273,6 @@ export function ConnectorBrowse({
             </p>
           )}
         </div>
-        <aside
-          aria-label={t('Categories')}
-          className="sticky top-[var(--connectors-header,0px)] flex max-h-[calc(100vh-14rem-var(--connectors-header,0px))] w-52 flex-none flex-col gap-5 overflow-y-auto scrollbar-thin pb-2"
-        >
-          <div>
-            <p className="mb-1.5 px-2 text-[11.5px] font-medium text-tertiary">{t('Sort')}</p>
-            <AppSelect
-              size="sm"
-              ariaLabel={t('Sort')}
-              value={grid.sort}
-              onValueChange={(value) => grid.setSort(value as CardSort)}
-              options={[
-                { value: 'default', label: t('Default') },
-                { value: 'name', label: t('Name (A–Z)') },
-                { value: 'connected', label: t('Connected first') },
-              ]}
-              className="w-full"
-              triggerClassName="w-full"
-            />
-          </div>
-          <div>
-            <p className="mb-1.5 px-2 text-[11.5px] font-medium text-tertiary">{t('Categories')}</p>
-            <div role="group" aria-label={t('Categories')} className="flex flex-col gap-0.5">
-              {[{ id: null, title: t('All'), count: total(grid.view) }, ...listed].map(
-                ({ id, title, count: n }) => {
-                  const Icon = categoryIcon(id)
-
-                  return (
-                    <button
-                      key={id ?? 'all'}
-                      type="button"
-                      aria-pressed={current === id}
-                      onClick={() => grid.pick(id)}
-                      className={clsx(
-                        'flex h-8 min-w-0 items-center gap-2 rounded-lg px-2 text-left text-[13px] transition-colors',
-                        current === id
-                          ? 'bg-state-selected font-medium text-main'
-                          : 'text-secondary hover:bg-state-hover hover:text-main',
-                      )}
-                    >
-                      <Icon aria-hidden className="h-3.5 w-3.5 flex-none" strokeWidth={2} />
-                      <span className="min-w-0 flex-1 truncate">{title}</span>
-                      {grid.complete && (
-                        <span className="text-[11px] tabular-nums text-tertiary">{n}</span>
-                      )}
-                    </button>
-                  )
-                },
-              )}
-            </div>
-          </div>
-        </aside>
       </div>
     </div>
   )

@@ -7,6 +7,7 @@ import WidgetKit
 struct NuphosWidgets: WidgetBundle {
     var body: some Widget {
         TurnActivityWidget()
+        CallActivityWidget()
         BotWidget()
         BotsWidget()
         BotStatusWidget()
@@ -47,6 +48,39 @@ struct TurnActivityWidget: Widget {
         // Island views instead (#5464).
         .supplementalActivityFamilies([.small, .medium])
     }
+}
+
+/// The call under way in the car. It names no link: in the car a tap opens the app there, back at the call.
+struct CallActivityWidget: Widget {
+    var body: some WidgetConfiguration {
+        ActivityConfiguration(for: CallActivityAttributes.self) { context in
+            CallActivityContent(call: context.attributes, state: context.state)
+                .activityBackgroundTint(.black)
+                .activitySystemActionForegroundColor(.white)
+        } dynamicIsland: { context in
+            DynamicIsland {
+                DynamicIslandExpandedRegion(.bottom) {
+                    CallCard(call: context.attributes, state: context.state, small: false)
+                }
+            } compactLeading: {
+                TurnCardMark(size: 18, icon: context.attributes.icon)
+            } compactTrailing: {
+                CallTime(since: context.state.since).font(.caption).frame(maxWidth: 44)
+            } minimal: {
+                TurnCardMark(size: 18, icon: context.attributes.icon)
+            }
+            .keylineTint(context.state.waiting > 0 ? .orange : nil)
+        }
+        .supplementalActivityFamilies([.small])
+    }
+}
+
+private struct CallActivityContent: View {
+    let call: CallActivityAttributes
+    let state: CallActivityAttributes.ContentState
+    @Environment(\.activityFamily) private var family
+
+    var body: some View { CallCard(call: call, state: state, small: family == .small) }
 }
 
 /// The Lock Screen card, or its small version on Apple Watch.

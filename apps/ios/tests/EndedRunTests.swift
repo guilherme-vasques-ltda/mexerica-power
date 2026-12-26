@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import Foundation
 import ObjectiveC
 import Observation
@@ -145,6 +146,10 @@ enum EndedRunTests {
             await dropped.load()
             try? await Task.sleep(for: .seconds(4))
             check(dropped.messages.last?.text == "Stored reply", "\(id): shows \"\(dropped.messages.last?.text ?? "")\" instead of the stored reply")
+            let timing = dropped.turnLatency
+            check(timing?.action == .follow && timing?.first[.tool] != nil, "replay lost the tool")
+            check(timing?.first[.text] != nil && timing?.first[.visible] == nil, "a headless stream showed text")
+            check(timing?.reconnects == 1, "reconnect replaced the measurement")
             check(dropped.error == nil, "\(id): shows \"\(dropped.error ?? "")\" for a run that finished")
         }
 

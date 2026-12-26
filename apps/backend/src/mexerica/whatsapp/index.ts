@@ -1,4 +1,7 @@
 /* eslint-disable max-lines -- the file was at the limit; host mode adds its wiring */
+import { addDraftRoutes } from './draft-routes'
+import { maskNumber } from './settings'
+import { replyDrafts } from './reply-drafts'
 import { config } from '@/config'
 import { getConversation } from '@/lib/agent/db'
 import { isLiveBotOf } from '@/lib/agent/db/read-state'
@@ -130,6 +133,9 @@ function noticesFor(settings: MexericaWhatsappSettings) {
 
       if (!item) return
       content.set(waId, {
+        ...(typeof item.chat === 'string' && item.chat.endsWith('@s.whatsapp.net')
+          ? { maskedNumber: maskNumber(item.chat) }
+          : {}),
         ...(typeof item.text === 'string' ? { text: item.text } : {}),
         ...(typeof item.pushName === 'string' ? { senderName: item.pushName } : {}),
         ...(item.media && typeof item.media === 'object' ? { media: item.media as never } : {}),
@@ -306,6 +312,8 @@ export function createWhatsappRoutes(settings = config.mexericaWhatsapp) {
       : undefined,
   })
 
+  addDraftRoutes(app, ownedBy(ownBotOf), botToolDeps(settings))
+
   // Without a session key, host mode cannot seal the queue: the choice is not offered.
   if (!settings.host || settings.sessionKey) {
     addWhatsappTranscriptionRoutes(app, {
@@ -409,6 +417,11 @@ function botToolDeps(settings: MexericaWhatsappSettings): BotToolDeps {
 
     return {
       ready: () => whatsappReady(settings),
+      drafts: replyDrafts(
+        undefined,
+        async (botId) => (await whatsappHostService(settings)?.bridgeFor(botId)) ?? null,
+      ),
+      ownerLive: botAlive,
       suspended: whatsappSuspended,
       numbers: mongoNumberStore(),
       inbox: () => hostNoticesInbox(settings) as never,
@@ -416,7 +429,7 @@ function botToolDeps(settings: MexericaWhatsappSettings): BotToolDeps {
         hostNotices!.replyTargetHost(botId, contactId, inReplyTo, view) as never,
       reserve: reserveReply,
       forget: forgetPace,
-      send: async (params) => {
+      send: async (params, verify) => {
         const client = await whatsappHostService(settings)?.bridgeFor(params.account)
 
         if (!client) {
@@ -426,6 +439,9 @@ function botToolDeps(settings: MexericaWhatsappSettings): BotToolDeps {
           throw Object.assign(new Error('no chat on this computer'), { code: 'unknown_chat' })
         }
 
+        if (verify && !(await verify())) {
+          throw Object.assign(new Error('Review required'), { code: 'stale' })
+        }
         const to = {
           account: params.account,
           generation: params.generation,
@@ -457,6 +473,8 @@ function botToolDeps(settings: MexericaWhatsappSettings): BotToolDeps {
 
   return {
     ready: () => whatsappReady(settings),
+    ownerLive: botAlive,
+    drafts: replyDrafts(whatsappReady(settings) ? keys() : undefined),
     suspended: whatsappSuspended,
     numbers: mongoNumberStore(),
     inbox: () => whatsappInbox(settings),

@@ -1,3 +1,5 @@
+import { draftRequest } from './drafts.ts'
+import type { DraftOp, Decision, Draft } from './drafts.ts'
 import { CONTACT_ID, CONTACTS_CURSOR, parseContact, parseContactsPage } from './contacts.ts'
 import {
   botPath,
@@ -28,6 +30,7 @@ export type WhatsappRequest = (method: string, path: string, body?: unknown) => 
 
 /** A change the renderer asks for, sent over IPC and checked again here. */
 export type WhatsappOp =
+  | DraftOp
   | { kind: 'number' }
   | { kind: 'acceptRisk'; version: number }
   | { kind: 'settings'; settings: Partial<WhatsappSettings> }
@@ -49,6 +52,10 @@ export type TranscriptionChange = {
 }
 
 type Results = {
+  drafts: Draft[]
+  reviewDraft: Decision
+  sendDraft: Decision
+  discardDraft: Decision
   number: WhatsappNumber
   acceptRisk: WhatsappNumber
   settings: WhatsappNumber
@@ -219,6 +226,11 @@ async function run(
   const path = (rest = '') => botPath(teamId, botId, rest)
 
   switch (op.kind) {
+    case 'drafts':
+    case 'reviewDraft':
+    case 'sendDraft':
+    case 'discardDraft':
+      return draftRequest(request, path(), op)
     case 'number':
       return parseWhatsappNumber(await request('GET', path()))
     case 'acceptRisk':

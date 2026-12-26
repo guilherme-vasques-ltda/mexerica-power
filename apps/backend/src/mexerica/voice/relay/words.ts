@@ -71,6 +71,9 @@ export const SAID = {
   closed: fixedText(
     'The request did not go to the Bot: this server does not take calls to Berga. Tell the person so.',
   ),
+  left: fixedText(
+    'The person left that request for later: it still waits, and nothing was decided. Stop reading it, do not ask about it again, and go on with the conversation.',
+  ),
   allowed: fixedText('The yes was taken. The Bot goes on; the result comes later.'),
   denied: fixedText('The no was taken: the Bot will not do it.'),
   stays: fixedText('The call goes on: the server did not take that as a goodbye from the person.'),

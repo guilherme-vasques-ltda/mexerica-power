@@ -6,6 +6,7 @@ import { logEvent } from '@/lib/observability'
 import { askedByOwner } from './asker'
 import { callChrome } from './hold'
 import { listExtensionLinks } from './hub'
+import { NO_PANEL } from './no-panel'
 import { openDownload } from './open-download'
 import {
   chromeExtensionToolInputSchema,
@@ -42,7 +43,7 @@ export const chromeExtNote =
   'When connected, each turn’s `Chrome extension connected:` lead lists every active side panel (`linkId`, `tabId`, current page URL and title, driver/background mode, and whether it is attached to this conversation). ' +
   'Call `chrome_extension` with `op: "status"` anytime to refresh where Chrome is connected, and pass `linkId` if multiple panels are open. ' +
   'Use `look`, `capture`, `act`, `act_batch`, `open_background`, `list_tabs`, `focus_tab`, `close_tab`, `devtools`, `list_downloads`, `open_download`, and `handoff` (for login, 2FA, CAPTCHA, or payment). ' +
-  'If no panel is connected and a task needs the user’s Chrome browser, ask the user to open the Mexerica side panel in Chrome and then check `op: "status"`.'
+  `If no panel is connected and a task needs the user’s Chrome browser: ${NO_PANEL}`
 
 const OWNER_ONLY =
   "Refused: only this Bot's owner can ask to use their Chrome, and this turn has a request from someone else. " +

@@ -6,6 +6,7 @@ import { readDefaultPermissionMode, writeDefaultPermissionMode } from '../../../
 import { useApprovalDefault } from '../../../mexerica/approval-default/useApprovalDefault'
 import { toast } from '../../ui/toast'
 
+import { serverHasConversation } from './sessionActions'
 import { remembersDefaultMode, saveBypass } from './sessionBypass'
 import { onSettingsChanged } from './sessionSettingsChanged'
 
@@ -46,7 +47,9 @@ export function usePanelPermissions(acc: Acc) {
 
   // Managers set their own Full Access in a shared conversation, as the owner does.
   const activeSessionId =
-    activeTab?.foreign && !activeTab.canManage ? null : (activeTab?.sessionId ?? null)
+    activeTab && serverHasConversation(activeTab) && (!activeTab.foreign || activeTab.canManage)
+      ? activeTab.sessionId
+      : null
   // Keep the locally selected mode while the first turn is being prepared.
   // Transcript sync may already have created a row, but /chat has not yet
   // initialized its authorization state. Reconcile after the turn settles.

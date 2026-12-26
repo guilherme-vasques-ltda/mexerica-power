@@ -37,14 +37,19 @@ export class HostBridge {
   ) {
     this.accounts = new Accounts(
       connect,
-      (account, generation) =>
-        new SessionKeys(
+      (account, generation) => {
+        void this.afterKept(() => inbox.drafts.restore(account, generation)).catch(() =>
+          say('draft cleanup failed'),
+        )
+
+        return new SessionKeys(
           account,
           (_method, _params) => Promise.reject(new Error('session is local')),
           codec,
           generation,
           store,
-        ),
+        )
+      },
       (event, payload) => this.emit(event, payload),
     )
   }
@@ -153,6 +158,17 @@ export class HostBridge {
   private handlers() {
     return {
       ...accountHandlers(this.accounts),
+      'inbox.draft': async (p: unknown) => {
+        const { account, generation } = this.attemptOf(p)
+        let text: string | undefined
+
+        await this.afterKept(async () => {
+          if (field(p, 'action') === 'write') await this.chatFor(p)
+          text = await this.inbox.drafts.access(account, generation, p as Record<string, unknown>)
+        })
+
+        return { ok: true, text }
+      },
       'account.logout': async (p: unknown) => {
         const id = field(p, 'account')
         const requested = field(p, 'generation')

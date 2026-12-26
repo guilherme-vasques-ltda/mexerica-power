@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 package ai.nuphos.android.session
 
 import androidx.compose.runtime.getValue
@@ -21,6 +22,10 @@ data class InvitationsState(
     /** The POST succeeded. Only the membership read may be retried. */
     val joining: TeamInvitation? = null,
     val loaded: Boolean = false,
+    val joined: Team? = null,
+    val alreadyMember: Boolean = false,
+    val declined: String? = null,
+    val proposedRole: String? = null,
     /** The invitation being answered, so its buttons wait and no second answer goes out. */
     val busyId: String? = null,
     val refreshing: Boolean = false,
@@ -97,8 +102,9 @@ class InvitationsStore(
         job = scope.launch {
             try {
                 // An invitation that is already gone was answered elsewhere; either way it is off the list.
+                var alreadyMember = false
                 try {
-                    if (accept) api.accept(invitation.id) else api.reject(invitation.id)
+                    if (accept) alreadyMember = api.accept(invitation.id) else api.reject(invitation.id)
                 } catch (e: Exception) {
                     if (e is CancellationException) throw e
                     if (e.serverCode() != "invitation_not_found") throw e
@@ -108,6 +114,9 @@ class InvitationsStore(
                 state = state.copy(
                     invitations = state.invitations.filterNot { it.id == invitation.id },
                     joining = invitation.takeIf { accept && state.error == null },
+                    alreadyMember = alreadyMember,
+                    declined = invitation.teamName.takeIf { !accept && state.error == null },
+                    joined = null,
                 )
                 if (accept) join(ticket, invitation.teamId)
             } catch (e: Exception) {
@@ -128,8 +137,10 @@ class InvitationsStore(
             state = state.copy(error = text(R.string.couldnt_load_teams))
             return
         }
-        if (applyMemberships(saved, team)) state = state.copy(joining = null)
+        if (applyMemberships(saved, team)) state = state.copy(joining = null, joined = team, proposedRole = state.joining?.role)
     }
+
+    fun clearJoined() { state = state.copy(joined = null, proposedRole = null, declined = null) }
 
     private fun fail(e: Exception, invitationId: String? = null) {
         if (e is NuphosApi.Failure.Unauthorized) expired()

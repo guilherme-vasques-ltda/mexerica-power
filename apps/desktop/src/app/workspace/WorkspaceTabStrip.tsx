@@ -6,6 +6,7 @@ import { WorkspaceTabs } from '../../app/workspace/tabs/WorkspaceTabs'
 import { IconButton } from '../../components/ui/icon-button'
 import { t } from '../../i18n'
 import { reportShellRender } from '../../lib/tabSwitchLog'
+import { TabMenu } from '../../mexerica/workspace/TabMenu'
 
 import { pageWindowUrl } from './pageWindow'
 import { useWorkspacePane } from './WorkspacePaneContext'
@@ -62,30 +63,33 @@ export function WorkspaceTabStrip({ ws, userId }: { ws: WorkspaceController; use
             <button
               type="button"
               onClick={() => setWorkspaceDockExpanded(false)}
-              className="titlebar-no-drag ml-2 flex h-7 flex-shrink-0 cursor-pointer items-center gap-1.5 rounded-lg px-2 text-[13px] font-medium text-secondary outline-none transition-colors hover:bg-state-hover hover:text-primary focus-visible:ring-1 focus-visible:ring-line-focus"
+              className="titlebar-no-drag ms-2 flex h-7 flex-shrink-0 cursor-pointer items-center gap-1.5 rounded-lg px-2 text-[13px] font-medium text-secondary outline-none transition-colors hover:bg-state-hover hover:text-primary focus-visible:ring-1 focus-visible:ring-line-focus"
             >
-              <ArrowLeft className="size-4" strokeWidth={1.7} />
+              <ArrowLeft className="size-4 rtl:rotate-180" strokeWidth={1.7} />
               {t('Back to chat')}
             </button>
           )
         }
         trailing={
-          <IconButton
-            label={
-              workspaceDockExpanded ? t('Restore workspace panel') : t('Expand workspace panel')
-            }
-            shortcut="mod+shift+enter"
-            icon={
-              workspaceDockExpanded ? (
-                <Minimize2 strokeWidth={1.7} />
-              ) : (
-                <Maximize2 strokeWidth={1.7} />
-              )
-            }
-            aria-pressed={workspaceDockExpanded}
-            onClick={() => setWorkspaceDockExpanded((expanded) => !expanded)}
-            className="titlebar-no-drag"
-          />
+          <>
+            <TabMenu ws={ws} />
+            <IconButton
+              label={
+                workspaceDockExpanded ? t('Restore workspace panel') : t('Expand workspace panel')
+              }
+              shortcut="mod+shift+enter"
+              icon={
+                workspaceDockExpanded ? (
+                  <Minimize2 strokeWidth={1.7} />
+                ) : (
+                  <Maximize2 strokeWidth={1.7} />
+                )
+              }
+              aria-pressed={workspaceDockExpanded}
+              onClick={() => setWorkspaceDockExpanded((expanded) => !expanded)}
+              className="titlebar-no-drag"
+            />
+          </>
         }
       />
     </Profiler>

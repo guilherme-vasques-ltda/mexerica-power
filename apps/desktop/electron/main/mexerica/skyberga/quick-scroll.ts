@@ -3,11 +3,14 @@
 // starts and ends it, and closing a tab.
 import { activeLocaleCode } from '../../i18n.ts'
 import { liveStepText } from '../../skyberga/live/live-step-copy.ts'
+import { ordinaryOrigin } from './browser-page.ts'
 import { parseInstantCommand } from './instant.ts'
 import { createKeepScrolling } from './keep-scrolling.ts'
 import { liveDirectFor } from './live-actions.ts'
 import { sameSurface } from './safety-gate.ts'
 import { paceOf } from './scroll-words.ts'
+import { effectiveQuickSettings } from './settings-wire.ts'
+import { STEP_WATCH_MS, watchFor } from './step-evidence.ts'
 
 import type { createDesktopSession } from './desktop-session.ts'
 import type { ScrollDirection } from './instant.ts'
@@ -21,7 +24,8 @@ const SCROLLS_ON = new Set(['volume', 'clear', 'control'])
 
 export function createQuickScroll(
   core: NonNullable<ReturnType<typeof createDesktopSession>>,
-  given?: ReturnType<typeof liveDirectFor>,
+  given: ReturnType<typeof liveDirectFor> | undefined,
+  turn: () => number,
 ) {
   let made = given
   const direct: NonNullable<typeof given> = (...step) => {
@@ -83,14 +87,41 @@ export function createQuickScroll(
     async closeTab(surface: Surface, grant: SkybergaGrant, signal: AbortSignal) {
       if (grant.mode !== 'act') return { ok: false, error: 'quick_not_allowed' as const }
       const live = core.controller.signalFor(grant)
+      const mine = turn()
+      const stale = { ok: false, error: 'quick_stale_target' } as const
+      const current = () => {
+        const flags = effectiveQuickSettings(core.values())
 
-      if (!live) return { ok: false, error: 'quick_stale_target' as const }
+        return mine === turn() && core.current(grant) && flags.enabled && flags.instant
+      }
+
+      if (!live) return stale
+      const active = AbortSignal.any([live, signal])
+      const ready = await watchFor(
+        () => {
+          if (!current()) return false
+          const snap = core.controller.snapshot(grant)
+
+          if (snap?.state === 'acting' && snap.action === 'click') return null
+
+          return snap?.state === 'idle' || snap?.state === 'error'
+        },
+        active,
+        { watchMs: 2 * STEP_WATCH_MS },
+      )
+
+      if (!ready) return stale
 
       return done(
-        await direct({ action: 'keys', keys: 'cmd+w' }, grant, live, async (now) => {
+        await direct({ action: 'keys', keys: 'cmd+w' }, grant, active, async (now) => {
           await Promise.resolve()
 
-          return !signal.aborted && sameSurface(now, surface)
+          return (
+            current() &&
+            !active.aborted &&
+            sameSurface(now, surface) &&
+            ordinaryOrigin(now.pages) === ordinaryOrigin(surface.pages)
+          )
         }),
       )
     },

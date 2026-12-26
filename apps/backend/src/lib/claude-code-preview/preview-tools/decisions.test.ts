@@ -286,6 +286,7 @@ describe('decision tool module', () => {
     expect(findQuery).toEqual({
       userId: 'u1',
       kind: 'channel',
+      group: { $ne: true },
       agentSessionIds: ['conv-1'],
       generalAccess: 'none',
       external: { $exists: false },

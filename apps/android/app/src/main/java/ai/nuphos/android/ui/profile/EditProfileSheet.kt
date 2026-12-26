@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 package ai.nuphos.android.ui.profile
 
 import android.content.Context
@@ -103,8 +104,14 @@ internal fun EditProfileForm(user: NuphosUser, busy: Boolean, error: String?,
                 }
                 if (user.avatar != null) TextButton(onClick = onRemovePhoto, enabled = !busy) { Text(stringResource(R.string.profile_edit_remove_photo)) }
             }
+            Text(stringResource(R.string.mex_team_photo), style = MaterialTheme.typography.bodySmall)
             OutlinedTextField(name, { name = it }, label = { Text(stringResource(R.string.profile_name)) }, enabled = !busy, shape = NuphosRadius.button, modifier = Modifier.fillMaxWidth())
+            val invalidName = name.trim().length !in 1..100
+            if (invalidName) Text(stringResource(R.string.storetext_account_name_length), color = MaterialTheme.colorScheme.error)
             OutlinedTextField(username, { username = it }, label = { Text(stringResource(R.string.profile_username)) }, enabled = !busy, shape = NuphosRadius.button, modifier = Modifier.fillMaxWidth())
+            Text(stringResource(R.string.storetext_account_username_rule) + " · ana_silva",
+                style = MaterialTheme.typography.bodySmall,
+                color = if (!ai.nuphos.android.model.validUsername(username)) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant)
             error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
         }
     }

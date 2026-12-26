@@ -18,6 +18,7 @@ import ai.nuphos.android.session.AgentStore
 import ai.nuphos.android.session.ArchivedList
 import ai.nuphos.android.session.ConversationNesting
 import ai.nuphos.android.session.HistoryStatus
+import ai.nuphos.android.session.HistoryStatus.Observation.Kind
 import ai.nuphos.android.session.RuntimeObservation
 import ai.nuphos.android.ui.LocalAgentStore
 import ai.nuphos.android.ui.chat.ChatComposer
@@ -366,7 +367,6 @@ fun AgentPage(
                     }
                 }
                 else -> {
-                    val needsInput = stringResource(R.string.agent_needs_your_input)
                     LazyColumn(
                         modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface).testTag("tasks-list"),
                         state = listState,
@@ -378,8 +378,8 @@ fun AgentPage(
                             store.saveFoldedThreadIds(account, team?.id, foldedIds.toSet())
                         }
                         val task: @Composable (ConversationNesting.Row) -> Unit = { row ->
-                        val shownStatus = ConversationNesting.status(row) { store.historyObservation(it)?.label(now) }
-                        val ownStatus = if (row.conversation.isWaiting) needsInput else store.historyObservation(row.conversation)?.label(now)
+                        val shownStatus = ConversationNesting.status(row) { store.historyObservation(it)?.kind(now) }
+                        val ownStatus = if (row.conversation.isWaiting) Kind.WAITING else store.historyObservation(row.conversation)?.kind(now)
                         ConversationTreeRow(
                             row = row,
                             status = shownStatus,
@@ -469,7 +469,7 @@ private fun RefreshableHistoryState(content: @Composable () -> Unit) {
 @Composable
 internal fun ConversationTreeRow(
     row: ConversationNesting.Row,
-    status: String?,
+    status: Kind?,
     onToggle: () -> Unit,
     onClick: () -> Unit,
     onUnlink: (() -> Unit)? = null,
@@ -482,7 +482,7 @@ internal fun ConversationTreeRow(
     actionBusy: Boolean = false,
     onRename: (() -> Unit)? = null,
     onSetBot: (() -> Unit)? = null,
-    ownStatus: String? = status,
+    ownStatus: Kind? = status,
     botOwner: AgentConversation? = null,
     projectName: String? = null,
 ) {
@@ -592,7 +592,7 @@ internal fun Modifier.treeLines(
 @Composable
 internal fun ConversationRow(
     conversation: AgentConversation,
-    status: String?,
+    status: Kind?,
     threads: Int = 0,
     folded: Boolean = false,
     onToggle: () -> Unit = {},
@@ -608,7 +608,7 @@ internal fun ConversationRow(
     onRename: (() -> Unit)? = null,
     onSetBot: (() -> Unit)? = null,
     depth: Int = 0,
-    ownStatus: String? = status,
+    ownStatus: Kind? = status,
     treeRow: ConversationNesting.Row? = null,
     /** The Bot that started it, whose face it then wears. */
     botOwner: AgentConversation? = null,
@@ -638,11 +638,10 @@ internal fun ConversationRow(
     val needsInput = stringResource(R.string.agent_needs_your_input)
     val runningLabel = stringResource(R.string.convtext_status_running)
     val pausedLabel = stringResource(R.string.convtext_status_paused)
-    val backgroundLabel = stringResource(R.string.convtext_status_background_tools)
     val backgroundDesc = stringResource(R.string.agent_background_task_running)
     val unreadDesc = stringResource(R.string.agent_unread_reply)
-    val shownStatus = status ?: if (conversation.isWaiting) needsInput else null
-    val detailStatus = ownStatus?.takeUnless { it == "Unread" } ?: if (conversation.isWaiting) needsInput else null
+    val shownStatus = status ?: if (conversation.isWaiting) Kind.WAITING else null
+    val detailStatus = ownStatus?.label?.let { stringResource(it) } ?: if (conversation.isWaiting) needsInput else null
     ConversationRowActions(conversation.sessionId, actions, interactions, onClick) { surface, _ ->
         Row(
             Modifier
@@ -659,7 +658,7 @@ internal fun ConversationRow(
                 Modifier.width(TreeGeometry.GUTTER.dp).testTag("task-gutter:${conversation.sessionId}"),
                 contentAlignment = Alignment.Center,
             ) {
-                if (shownStatus == pausedLabel) Icon(
+                if (shownStatus == Kind.PAUSED) Icon(
                     painterResource(R.drawable.task_circle_alert),
                     contentDescription = null,
                     tint = muted,
@@ -771,11 +770,11 @@ internal fun ConversationRow(
                     }
                     val mark = Modifier.testTag("task-state:${conversation.sessionId}")
                     when {
-                        shownStatus == needsInput -> Icon(painterResource(R.drawable.mexerica_lucide_circle_help), null,
+                        shownStatus == Kind.WAITING -> Icon(painterResource(R.drawable.mexerica_lucide_circle_help), null,
                             mark.size(17.dp).semantics { stateDescription = needsInput }, tint = IosColor.attention)
-                        shownStatus == runningLabel -> TypingDots(mark.semantics { stateDescription = runningLabel }, 5.dp, IosColor.link)
-                        shownStatus == backgroundLabel -> TypingDots(mark.semantics { stateDescription = backgroundDesc }, 5.dp, IosColor.link)
-                        shownStatus == "Unread" || HistoryStatus.unread(conversation) -> Icon(painterResource(R.drawable.mexerica_home_check), null,
+                        shownStatus == Kind.RUNNING -> TypingDots(mark.semantics { stateDescription = runningLabel }, 5.dp, IosColor.link)
+                        shownStatus == Kind.BACKGROUND_TOOLS -> TypingDots(mark.semantics { stateDescription = backgroundDesc }, 5.dp, IosColor.link)
+                        shownStatus == Kind.UNREAD || HistoryStatus.unread(conversation) -> Icon(painterResource(R.drawable.mexerica_home_check), null,
                             mark.size(18.dp).semantics { stateDescription = unreadDesc }, tint = IosColor.success)
                     }
                 }

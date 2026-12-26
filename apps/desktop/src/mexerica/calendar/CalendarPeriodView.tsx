@@ -4,8 +4,10 @@ import { useLayoutEffect, useRef } from 'react'
 
 import { Button } from '../../components/ui/button'
 import { IconButton } from '../../components/ui/icon-button'
+import { AppSelect } from '../../components/ui/select'
 import { locale, t } from '../../i18n'
 import { eventChipClasses, eventDotClasses } from '../../views/triggers/calendar/model'
+import { clockLabel, useClockPresentation } from '../clock-format/preference'
 
 import { dayFormat, statusLabels } from './calendarData'
 import { CalendarMonth } from './CalendarMonth'
@@ -19,16 +21,22 @@ import type { ReactNode } from 'react'
 
 const weekFormat = new Intl.DateTimeFormat(locale, { dateStyle: 'medium' })
 const monthFormat = new Intl.DateTimeFormat(locale, { month: 'long', year: 'numeric' })
-const modes = [
+const modes: { value: CalendarViewMode; label: string }[] = [
   { value: 'month', label: t('Month') },
   { value: 'week', label: t('Week') },
   { value: 'day', label: t('Day') },
   { value: 'upcoming', label: t('Next 7 days') },
-] as const
+]
 const legend = ['scheduled', 'paused', 'started', 'missed'] as const
 const legendColor = 'legend'
 
 export function CalendarPeriod({
+  tabs,
+  sidebar,
+  zone,
+  controls,
+  create,
+  icon,
   mode,
   onMode,
   days,
@@ -39,12 +47,19 @@ export function CalendarPeriod({
   empty,
   upcoming,
   botName,
+  selectDay,
   openDay,
   openOccurrence,
   pickSlot,
   step,
   goToday,
 }: {
+  tabs: ReactNode
+  sidebar: ReactNode
+  zone: string
+  controls: ReactNode
+  create: ReactNode
+  icon: (row: CalendarEvent) => ReactNode
   mode: CalendarViewMode
   onMode: (mode: CalendarViewMode) => void
   days: Date[]
@@ -55,12 +70,14 @@ export function CalendarPeriod({
   empty?: ReactNode
   upcoming?: ReactNode
   botName: (row: CalendarEvent) => string | undefined
+  selectDay: (date: Date) => void
   openDay: (date: Date) => void
   openOccurrence: (key: string) => void
   pickSlot: PickSlot
   step: (direction: -1 | 1) => void
   goToday: () => void
 }) {
+  useClockPresentation()
   const moveFocus = useRef(false)
   const heading = useRef<HTMLHeadingElement>(null)
 
@@ -76,108 +93,131 @@ export function CalendarPeriod({
     openDay(date)
   }
 
-  const title =
-    mode === 'upcoming'
-      ? null
-      : {
-          month: () => monthFormat.format(day),
-          week: () => weekFormat.formatRange(days[0], days[6]),
-          day: () => dayFormat.format(day),
-        }[mode]()
+  const title = {
+    month: () => monthFormat.format(day),
+    week: () => weekFormat.formatRange(days[0], days[6]),
+    day: () => dayFormat.format(day),
+    upcoming: () => weekFormat.formatRange(days[0], days[6]),
+  }[mode]()
   const grid = { days, now, events, botName, openOccurrence, empty, openDay: showDay }
 
   return (
     <section className="flex min-h-0 min-w-0 flex-1 flex-col">
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-line-control px-3 py-2 sm:px-5">
-        <div
-          role="group"
-          aria-label={t('View')}
-          className="flex min-w-0 flex-wrap items-center gap-0.5 rounded-lg bg-surface-sunken p-0.5"
-        >
-          {modes.map(({ value, label }) => (
-            <Button
-              key={value}
-              variant={mode === value ? 'secondary' : 'ghost'}
-              size="xs"
-              aria-pressed={mode === value}
-              onClick={() => onMode(value)}
-            >
-              {label}
-            </Button>
-          ))}
+      <header className="flex flex-wrap items-end justify-between gap-3 px-4 pb-3 pt-5 @3xl:px-7 @3xl:pt-7">
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-center gap-3">
+            <h1 className="text-2xl font-bold tracking-tight text-primary">
+              {t('Calendar|deviceApp')}
+            </h1>
+            {tabs}
+          </div>
+          <h2
+            ref={heading}
+            tabIndex={-1}
+            aria-live="polite"
+            className="mt-1 rounded-sm text-sm text-secondary outline-none first-letter:uppercase focus-visible:ring-2 focus-visible:ring-line-focus"
+          >
+            {title}
+          </h2>
         </div>
-        {mode !== 'upcoming' && (
-          <>
-            <div className="flex items-center gap-0.5">
+        <div className="flex min-w-0 flex-wrap items-center gap-2">
+          <AppSelect
+            size="sm"
+            ariaLabel={t('View')}
+            value={mode}
+            options={modes}
+            onValueChange={(value) => {
+              const next = modes.find((option) => option.value === value)
+
+              if (next) onMode(next.value)
+            }}
+          />
+          {controls}
+          {mode !== 'upcoming' && (
+            <div className="flex items-center gap-0.5 border-s border-line-control ps-2">
               <IconButton
                 label={mode === 'week' ? t('Previous week') : t('Previous')}
                 shortcut="←"
                 aria-keyshortcuts="ArrowLeft"
-                icon={<ChevronLeft aria-hidden />}
+                icon={<ChevronLeft className="rtl:rotate-180" aria-hidden />}
                 onClick={() => step(-1)}
               />
-              <Button variant="ghost" size="sm" aria-keyshortcuts="T" onClick={goToday}>
+              <Button variant="ghost" size="xs" aria-keyshortcuts="T" onClick={goToday}>
                 {t('Today')}
               </Button>
               <IconButton
                 label={mode === 'week' ? t('Next week') : t('Next')}
                 shortcut="→"
                 aria-keyshortcuts="ArrowRight"
-                icon={<ChevronRight aria-hidden />}
+                icon={<ChevronRight className="rtl:rotate-180" aria-hidden />}
                 onClick={() => step(1)}
               />
             </div>
-            <h2
-              ref={heading}
-              tabIndex={-1}
-              aria-live="polite"
-              className="min-w-0 rounded-sm text-sm font-semibold text-primary outline-none first-letter:uppercase focus-visible:ring-2 focus-visible:ring-line-focus"
-            >
-              {title}
-            </h2>
-            <ul
-              aria-label={t('Status')}
-              className="ml-auto hidden items-center gap-3 text-[11px] text-secondary lg:flex"
-            >
-              {legend.map((status) => (
-                <li key={status} className="flex items-center gap-1.5">
-                  {status === 'scheduled' || status === 'paused' ? (
-                    <span
-                      aria-hidden
-                      className={clsx(
-                        'relative h-2.5 w-3.5 overflow-hidden rounded-[3px]',
-                        status === 'scheduled'
-                          ? eventChipClasses(legendColor, true)
-                          : 'border border-dashed border-line-control',
-                      )}
-                    >
-                      {status === 'scheduled' && (
+          )}
+          {create}
+        </div>
+      </header>
+      <div className="flex min-h-0 min-w-0 flex-1">
+        {sidebar}
+        <div className="flex min-h-0 min-w-0 flex-1 flex-col px-2 @3xl:px-4">
+          {notice ??
+            (mode === 'upcoming' ? (
+              upcoming
+            ) : mode === 'month' ? (
+              <CalendarMonth {...grid} day={day} />
+            ) : (
+              <CalendarTimeGrid
+                {...grid}
+                icon={icon}
+                day={day}
+                selectDay={selectDay}
+                pickSlot={pickSlot}
+              />
+            ))}
+          {!notice && (
+            <footer className="flex flex-wrap items-center justify-between gap-1 px-2 py-1">
+              {mode !== 'upcoming' && (
+                <ul
+                  aria-label={t('Status')}
+                  className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-secondary"
+                >
+                  {legend.map((status) => (
+                    <li key={status} className="flex items-center gap-1.5">
+                      {status === 'scheduled' || status === 'paused' ? (
                         <span
+                          aria-hidden
                           className={clsx(
-                            'absolute inset-y-0 left-0 w-0.5',
-                            eventDotClasses(legendColor, true),
+                            'relative h-2.5 w-3.5 overflow-hidden rounded-[3px]',
+                            status === 'scheduled'
+                              ? eventChipClasses(legendColor, true)
+                              : 'border border-dashed border-line-control',
                           )}
-                        />
+                        >
+                          {status === 'scheduled' && (
+                            <span
+                              className={clsx(
+                                'absolute inset-y-0 start-0 w-0.5',
+                                eventDotClasses(legendColor, true),
+                              )}
+                            />
+                          )}
+                        </span>
+                      ) : (
+                        <StatusMark status={status} />
                       )}
-                    </span>
-                  ) : (
-                    <StatusMark status={status} />
-                  )}
-                  {statusLabels[status]}
-                </li>
-              ))}
-            </ul>
-          </>
-        )}
+                      {statusLabels[status]}
+                    </li>
+                  ))}
+                </ul>
+              )}
+              <span className="ms-auto text-[11px] text-secondary tabular-nums">
+                <span className="sr-only">{t('Time zone')} </span>
+                {zone} · {clockLabel(now)}
+              </span>
+            </footer>
+          )}
+        </div>
       </div>
-      {notice ??
-        (mode === 'upcoming' ? (
-          upcoming
-        ) : mode === 'month' ? (
-          <CalendarMonth {...grid} day={day} />
-        ) : (
-          <CalendarTimeGrid {...grid} pickSlot={pickSlot} />
-        ))}
     </section>
   )
 }

@@ -1,9 +1,12 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { useCallback, useMemo } from 'react'
 
-import type { UpdateWorkspaceTab } from './paneTypes'
-import type { WorkspaceTabState } from '../workspaceTabState'
+import { refreshTeamResources } from '../../mexerica/connectors/team-resources'
 
-export function useTabViewSetters(tabId: string, updateTab: UpdateWorkspaceTab) {
+import type { WorkspaceTabState } from '../workspaceTabState'
+import type { UpdateWorkspaceTab } from './paneTypes'
+
+export function useTabViewSetters(tabId: string, updateTab: UpdateWorkspaceTab, teamId?: string) {
   const fields = useMemo(() => {
     const field =
       <K extends keyof WorkspaceTabState>(key: K) =>
@@ -50,12 +53,11 @@ export function useTabViewSetters(tabId: string, updateTab: UpdateWorkspaceTab) 
     [tabId, updateTab],
   )
   const onAccountsChanged = useCallback(() => {
-    // Stale-while-revalidate: keep the cached rows on screen and let the
-    // refreshKey-driven refetch swap them atomically when it lands. Dropping
-    // the cache here used to blank the whole integrations list and let each
-    // provider trickle back in separately.
+    // The tab's refresh key only reloads its page. Other panes may show the
+    // same binding, so invalidate the team inventory on an actual change.
+    if (teamId) void refreshTeamResources(teamId)
     updateTab(tabId, (cur) => ({ ...cur, refreshKey: cur.refreshKey + 1 }))
-  }, [tabId, updateTab])
+  }, [tabId, updateTab, teamId])
 
   return {
     ...fields,

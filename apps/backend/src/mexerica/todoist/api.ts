@@ -43,6 +43,7 @@ export type TodoistTask = {
 export type TodoistProject = {
   id: string
   name: string
+  parent_id?: string | null
   is_shared?: boolean
   /** Who can open it in a Todoist team, invited or not. */
   access?: { visibility?: string } | null

@@ -30,6 +30,8 @@ export type CallTicket = {
   delivery?: Delivery
   /** The app shows what waits: what waited before the call is asked too, and buttons answer it. */
   cards?: true
+  /** The app may open what waits in another conversation while the call goes on (other-waits.ts). */
+  opens?: true
   /** The app is an iPhone that can start automations by place, and creates the ones asked for. */
   places?: true
   /** A call from the car: an approval takes a tap (car.ts). */
@@ -143,6 +145,7 @@ const PER_SECOND: Partial<Record<AppMessage['type'], number>> = {
   mute: 5,
   pace: 2,
   answer: 2,
+  waiting: 2,
   place: 2,
   place_created: 2,
   played: 10,
@@ -154,6 +157,7 @@ const PER_SECOND: Partial<Record<AppMessage['type'], number>> = {
 const DROPPED_PER_SECOND: Partial<Record<AppMessage['type'], number>> = {
   pace: 10,
   answer: 10,
+  waiting: 10,
   place: 10,
   place_created: 10,
   played: 50,

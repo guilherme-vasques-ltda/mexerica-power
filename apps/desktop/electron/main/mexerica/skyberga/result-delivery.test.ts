@@ -21,7 +21,7 @@ const question = { grant, turnId: 'turn', messageId: 'question', work: 'job' }
 const base = { owner, teamId: 'team' }
 const notice = { ...base, op: 'steps-result', ...question }
 
-function rig(t: TestContext) {
+function rig(t: TestContext, pointer?: boolean) {
   const binding = { ...owner, teamId: 'team' }
   const session = new AbortController()
   const job = new AbortController()
@@ -97,12 +97,26 @@ function rig(t: TestContext) {
     binding: host.active,
     current: host.current,
     steps,
+    pointer,
     showResult: delivery.show,
     cloudConsent: () => false,
   } as unknown as Parameters<typeof desktopRequest>[0])
 
   return { state, session, job, events, frame, window, request, shown, off }
 }
+
+test('a host without pointer support still offers addressed steps and results', async (t) => {
+  const { request } = rig(t, false)
+
+  assert.deepEqual(await request({ ...base, op: 'status' }), {
+    grant,
+    cloudConsent: false,
+    steps: true,
+    recipients: true,
+    pointer: false,
+    stepResult: 1,
+  })
+})
 
 test('only the trusted app sees progress and the final answer; loss of access clears it', async (t) => {
   t.mock.timers.enable({ apis: ['setTimeout'] })

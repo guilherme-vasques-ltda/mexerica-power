@@ -50,10 +50,7 @@ type Deps = {
   /** Reads by id (records, usage, access) per operator per 10 minutes. */
   readsPer10Minutes?: number
   /** Doubles for what the operations read. */
-  data?: Pick<
-    Parameters<typeof createOperations>[0],
-    'overview' | 'list' | 'find' | 'account' | 'team' | 'connectors' | 'people' | 'personActions'
-  >
+  data?: Omit<Parameters<typeof createOperations>[0], 'endSession' | 'termHmac' | 'accountCode'>
 }
 
 type Vars = { correlationId: string }
@@ -266,7 +263,8 @@ export function createGestaoApp(deps: Deps) {
 
     // A change is recorded before it runs; a read runs first, so the record can say what it was
     // about, and nothing it found leaves before the record is written.
-    if (operation.recordFirst && !(await allowed())) return unavailable()
+    if (operation.recordFirst && !(await allowed({ target: operation.target?.(parsed) })))
+      return unavailable()
     const result = await operation.run(input)
 
     if (result.status === 400) {

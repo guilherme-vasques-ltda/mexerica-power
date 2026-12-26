@@ -16,6 +16,10 @@ nonisolated struct StorageCapabilities: Equatable, Sendable {
     var folders = false
     /// The personal and team Drive, with its documents (MEP-1833).
     var drive = false
+    /// The person may keep the pages their Bots make online (MEP-2205).
+    var pages = false
+    /// The server builds the file of a page, so the phone may publish and update one (MEP-2213).
+    var pagesPublish = false
 
     static let none = StorageCapabilities(botStorage: false, shared: false, quota: false)
 
@@ -28,7 +32,9 @@ nonisolated struct StorageCapabilities: Equatable, Sendable {
                                    device: BotStorageJSON.isTrue(root["botStorageDevice"]),
                                    s3: BotStorageJSON.isTrue(root["botStorageS3"]),
                                    folders: BotStorageJSON.isTrue(root["driveFolders"]),
-                                   drive: BotStorageJSON.isTrue(root["botStorageShared"]) && BotStorageJSON.isTrue(root["botStorageDocuments"]))
+                                   drive: BotStorageJSON.isTrue(root["botStorageShared"]) && BotStorageJSON.isTrue(root["botStorageDocuments"]),
+                                   pages: BotStorageJSON.isTrue(root["botPages"]),
+                                   pagesPublish: BotStorageJSON.isTrue(root["botPages"]) && BotStorageJSON.isTrue(root["botPagesAssemble"]))
     }
 }
 

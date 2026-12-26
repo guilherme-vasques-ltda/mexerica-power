@@ -4,6 +4,7 @@ import { AppError } from '@/lib/errors'
 
 import { OFFICIAL_MCP_PROVIDER_IDS, isClassified, officialMcpProvider } from './providers'
 import { sealAvailable } from './seal'
+import { sheetsClient } from './providers-sheets'
 
 import type { OfficialMcpProvider, OfficialMcpProviderId } from './providers'
 
@@ -37,6 +38,7 @@ const READY: ReadonlySet<OfficialMcpProviderId> = new Set([
   'confluence',
   'trello',
   'treg',
+  'googlesheets',
 ])
 
 function selected(id: OfficialMcpProviderId, settings: typeof config.mexericaOfficialMcp) {
@@ -67,7 +69,9 @@ export function providerAvailable(
 ): boolean {
   return (
     settings.enabled &&
+    (provider.id !== 'googlesheets' || !!sheetsClient(settings)) &&
     selected(provider.id, settings) &&
+    (!provider.pilot || !!provider.writeTools?.size) &&
     isClassified(provider) &&
     sealAvailable(settings) &&
     callbackUri(provider) !== null

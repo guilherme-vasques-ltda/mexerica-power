@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react'
 
 import { api } from '../../../api'
@@ -129,8 +130,8 @@ export function useSessionConfig(
           () => void sync.refresh(),
         )
     },
-    select: (selection: SessionConfigSelection) => {
-      void sync.select(selection)
+    select: (selection: SessionConfigSelection, nextEffort?: SessionConfigSelection) => {
+      void sync.select(selection, nextEffort)
     },
     refresh: () => void sync.refresh(),
     /** Cmd+N starts from the chat a message was last sent in. */

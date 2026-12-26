@@ -13,6 +13,7 @@ import { pageOperations } from './page-operations'
 import { peopleOperations } from './people-operations'
 import { personActionOperations } from './person-actions'
 import { accountProfile, isRecordId, teamProfile } from './profiles'
+import { stockOperations } from './stock'
 import { usageOf } from './usage'
 
 import type { GestaoAuditEntry, GestaoAuditTarget } from './audit'
@@ -21,6 +22,7 @@ import type { GestaoCapability } from './contract'
 import type { PeopleReads } from './people-operations'
 import type { PersonActionDeps } from './person-actions'
 import type { endGestaoSession } from './sessions'
+import type { StockDeps } from './stock'
 
 type Allowed = Extract<GestaoDecision, { ok: true }>
 
@@ -41,6 +43,8 @@ export type Operation = {
   limit?: 'search' | 'browse' | 'read'
   /** Written to the access record before it runs, because it changes something. */
   recordFirst?: true
+  /** What a change is about, read from the request so the record written first can say it. */
+  target?: (body: Record<string, unknown>) => GestaoAuditTarget | undefined
   run: (input: {
     decision: Allowed
     token: string
@@ -99,6 +103,7 @@ export function createOperations(deps: {
   audit?: typeof readGestaoAudit
   people?: PeopleReads
   personActions?: PersonActionDeps
+  stock?: StockDeps
 }): Record<string, Operation> {
   const overview = deps.overview ?? cachedGestaoOverview
   const list = deps.list ?? listGestaoAccounts
@@ -114,6 +119,7 @@ export function createOperations(deps: {
     ...peopleOperations(deps.termHmac, deps.people),
     ...personActionOperations(deps.personActions),
     ...pageOperations(deps.termHmac),
+    ...stockOperations(deps.stock),
     'GET /v1/me': {
       action: 'me.read',
       capability: 'self.read',

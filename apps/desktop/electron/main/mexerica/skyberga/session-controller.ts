@@ -57,7 +57,7 @@ import { AX_GEOMETRY_TTL_MS, isFreshGeometry } from './geometry.ts'
 import { redactAxLabel } from './decision-client.ts'
 import type { DecisionFailure } from './decision-client.ts'
 import { withinPointWindow } from './point-capture.ts'
-import type { CapturePointing, Crop, Recipient } from './point-capture.ts'
+import type { CapturePointing, ConfirmCrop, Crop, Recipient } from './point-capture.ts'
 import type { PointBounds, PointOverlayGeometry, PointPinCapture } from './point-capture.ts'
 import { pointReplyFailure } from './point-reply.ts'
 import type { PointReplyActions, PointWindow } from './point-reply.ts'
@@ -103,10 +103,6 @@ type Job = StepBinding & {
   done: boolean
   /** The person typed or clicked in the same window, so this step was cut. */
   shared?: boolean
-  counted?: boolean
-  goesOn?: boolean
-  retried?: boolean
-  onLocked?: () => void
   /** Ends with the job, so a countdown never outlives it. */
   over: AbortController
 }
@@ -138,7 +134,7 @@ export type SessionDependencies = {
   dispatch: (
     observation: Observation,
     signal: AbortSignal,
-    beforeWrite: (stillReady?: () => boolean) => boolean,
+    beforeWrite: (stillReady?: () => boolean) => Promise<boolean>,
   ) => Promise<DriverResult>
   /** What a dispatched step changed on the screen, when its executor could not tell. */
   confirm?: (
@@ -153,16 +149,8 @@ export type SessionDependencies = {
   recover?: (signal: AbortSignal) => Promise<boolean>
   generationChanged?: (grant: SkybergaGrant | null) => void
   capturePointing: CapturePointing
-  confirmCrop: (
-    recipient: Recipient,
-    bytes: Uint8Array,
-    delivery: {
-      grant: SkybergaGrant
-      selectionId: string
-      signal: AbortSignal
-      expiresAt: number
-    },
-  ) => void | Promise<void>
+  previewLost?: () => void
+  confirmCrop: ConfirmCrop
   pointPinCapture?: PointPinCapture
   pointReplyActions?: PointReplyActions
   decisionSettings?: () => DecisionConfig
@@ -270,6 +258,14 @@ export class SkybergaSessionController {
 
   snapshot(owner: SessionOwner): SessionSnapshot | null {
     return this.owns(owner) && this.state ? structuredClone(this.state) : null
+  }
+
+  clearOnNextInput() {
+    const error = this.state?.error === 'verification_failed' ? this.state : null
+
+    return () => {
+      if (error && this.state === error) this.publish('idle', 'none')
+    }
   }
 
   async shutdown(): Promise<void> {
@@ -808,7 +804,11 @@ export class SkybergaSessionController {
       !sameSurface(surface, crop.surface) ||
       this.now() >= crop.selection.createdAt + CROP_TTL_MS
     ) {
-      this.pause('pointingEnded')
+      const blocker = this.reason()
+
+      if (blocker) this.pause(blocker)
+      else this.leavePointing()
+      this.deps.previewLost?.()
 
       return null
     }
@@ -1704,35 +1704,43 @@ export class SkybergaSessionController {
     if (!observing)
       this.publish('acting', 'preparing', { action, overlay: target }, observed.geometryExpiresAt)
     if (signal.aborted || job.done) return
-    const gate = this.admit(
-      observed.intent,
-      await this.deps.reviewAction?.(observed.intent, signal),
-    )
+    const review = () => this.deps.reviewAction?.(observed.intent, signal)
+    const gate = this.admit(observed.intent, await review())
 
     if (signal.aborted || job.done) return
     if (gate.kind !== 'allowed') return this.failJob(job, gateError(gate))
     let rejection: SkybergaErrorCode | undefined
     const bound = job.draft ? { ...observed, draft: job.draft } : observed
-    const answer = await this.deps.dispatch(bound, signal, (stillReady) => {
-      if (signal.aborted || job.done || job.dispatched || rejection) return false
-      const currentGate = this.admit(observed.intent)
+    const stopped = () => signal.aborted || job.done || job.dispatched || rejection !== undefined
+    const allowed = (checked?: CuaGateResult) => {
+      if (stopped()) return false
+      const currentGate = this.admit(observed.intent, checked)
 
-      if (currentGate.kind !== 'allowed') {
-        rejection = gateError(currentGate)
-
-        return false
+      if (currentGate.kind !== 'allowed') rejection = gateError(currentGate)
+      else if (!fresh()) rejection = 'target_changed'
+      else if (!observing && this.sharedInput.active()) {
+        job.shared = true
+        rejection = 'busy_human'
       }
-      if (!fresh() || (job.place !== undefined && observed.still?.() === false)) {
+
+      return !stopped()
+    }
+    const answer = await this.deps.dispatch(bound, signal, async (stillReady) => {
+      if (stopped() || !allowed(await review())) return false
+      if (!observing)
+        this.publish(
+          'acting',
+          'dispatching',
+          { action, overlay: target },
+          observed.geometryExpiresAt,
+        )
+      if (stopped() || !allowed(await review())) return false
+      if (job.place !== undefined && observed.still?.() === false) {
         rejection = 'target_changed'
 
         return false
       }
-      if (!observing && this.sharedInput.active()) {
-        job.shared = true
-        rejection = 'busy_human'
-
-        return false
-      }
+      if (stillReady?.() === false || !fresh() || stopped()) return false
       if (ticketId) {
         const consumed = this.slot.consume(ticketId, observed.intent)
 
@@ -1743,21 +1751,6 @@ export class SkybergaSessionController {
         }
         this.clearApproval()
       }
-      if (!observing)
-        this.publish(
-          'acting',
-          'dispatching',
-          { action, overlay: target },
-          observed.geometryExpiresAt,
-        )
-      if (
-        signal.aborted ||
-        job.done ||
-        this.admit(observed.intent).kind !== 'allowed' ||
-        stillReady?.() === false ||
-        !fresh()
-      )
-        return false
       job.dispatched = true
       this.deps.onActionDispatched?.(observed.intent)
 

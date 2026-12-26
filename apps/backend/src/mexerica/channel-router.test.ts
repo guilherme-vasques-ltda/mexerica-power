@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test'
 
 import { postChannelMessage } from '@/lib/agent/channel-chat'
@@ -137,6 +138,12 @@ describe('who a person’s channel post wakes', () => {
 
     expect(await say('thanks, one more thing', reply)).toEqual(['rui'])
     expect(await say('@Ana see this', reply)).toEqual(['ana', 'rui'])
+    expect(
+      await say('@Ana see this', {
+        ...reply,
+        botMentions: [{ id: 'ana', mode: 'reference' }],
+      }),
+    ).toEqual(['rui'])
   })
 
   test('a post that is not a person’s wakes every Bot, whatever it names', async () => {
@@ -158,4 +165,31 @@ describe('who a person’s channel post wakes', () => {
       BOTS,
     )
   })
+})
+
+test('an explicit Bot can be called or cited independently of namesakes and without a fallback broadcast', async () => {
+  await agentConversations().updateOne({ sessionId: 'rui' }, { $set: { title: 'Ana' } })
+  expect(await say('@Ana', { ...person, botMentions: [{ id: 'rui', mode: 'wake' }] })).toEqual([
+    'rui',
+  ])
+  expect(await say('@Ana', { ...person, botMentions: [{ id: 'rui', mode: 'reference' }] })).toEqual(
+    [],
+  )
+  expect(
+    await say('@Ana e @Ana', {
+      ...person,
+      botMentions: [
+        { id: 'ana', mode: 'reference' },
+        { id: 'rui', mode: 'wake' },
+      ],
+    }),
+  ).toEqual(['rui'])
+  expect(await say('@Ana', { ...person, botMentions: [{ id: 'gone', mode: 'wake' }] })).toEqual([])
+  await agentConversations().updateOne(
+    { sessionId: 'channel' },
+    { $set: { agentSessionIds: ['ana'] } },
+  )
+  expect(await say('@Ana', { ...person, botMentions: [{ id: 'ana', mode: 'reference' }] })).toEqual(
+    [],
+  )
 })

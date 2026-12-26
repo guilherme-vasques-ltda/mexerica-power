@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 package ai.nuphos.android.session
 
 import androidx.annotation.StringRes
@@ -68,7 +69,15 @@ class ChannelMembers(private val transport: Transport, private val viewerId: Str
         }
     }
 
-    suspend fun leave(): Unit = attempt(R.string.chats_members_leave_failed, { leave() }) {
+    suspend fun leave(reconfirm: () -> Unit = {}): Unit = attempt(R.string.chats_members_leave_failed, { leave(reconfirm) }) {
+        if (!sharing.editable) return@attempt false
+        val shown = people.map { Triple(it.id, it.displayName, it.isOwner) }
+        sharing.load()
+        if (sharing.loadError != null) return@attempt false
+        if (shown != people.map { Triple(it.id, it.displayName, it.isOwner) }) {
+            reconfirm()
+            return@attempt true
+        }
         transport.remove(viewerId ?: return@attempt false)
         left = true
         true

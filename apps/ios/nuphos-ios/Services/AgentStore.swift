@@ -20,6 +20,18 @@ final class AgentStore {
     private var lastTeamKey: String { "nuphos.workspace.lastTeamId.\(LaunchCache.accountKey(token))" }
 
     private(set) var teams: [Team] = []
+    var joinedTeamNotice: String?
+
+    func selectJoinedTeam(_ team: Team, proposedRole: String? = nil, alreadyMember: Bool = false) {
+        select(team: team)
+        let role = team.role.flatMap(TeamRole.init(rawValue:))?.title
+        let before = proposedRole.flatMap(TeamRole.init(rawValue:))?.title
+        let label = !alreadyMember && before != nil && before != role ? [before, role].compactMap { $0 }.joined(separator: " → ") : role
+        let message = alreadyMember ? String(localized: "Already a member") : String(localized: "Joined")
+        let adjusted = !alreadyMember && proposedRole == "ADMINISTRATOR" && team.role == "EDITOR"
+        let reason = adjusted ? String(localized: "Only a current administrator can grant administrator access.") : nil
+        joinedTeamNotice = [message, team.name, label, reason].compactMap { $0 }.joined(separator: " · ")
+    }
     private(set) var teamsPhase: Phase = .idle
     /// The share extension posts to this team's Bots (#5732).
     private(set) var selectedTeam: Team? { didSet { publishSharingContext() } }
@@ -518,26 +530,13 @@ final class AgentStore {
         return id
     }
 
-    /// New Group Chat: the chat, then its people and Bots, as Desktop's dialog adds them.
-    /// Throws only when no chat was made, so the sheet keeps its name and picks. Once
-    /// it exists the chat opens anyway, saying when anyone could not be added.
-    func createGroupChat(title: String, people: [String], bots: [String]) async throws -> ChannelSession? {
+    /// A group remains a group even with one Bot and no title.
+    func createGroupChat(title: String) async throws -> ChannelSession? {
         guard let teamId = selectedTeam?.id else { return nil }
         let scope = workspaceScope
         let id = try await AgentChatAPI.createChannel(token: token, teamId: teamId, group: true, title: title)
-        let chat = channel(sessionId: id, title: title, teamId: teamId)
-        var missed = false
-        if !people.isEmpty {
-            struct Invite: Encodable { let userIds: [String]; let grantComputerUse: Bool }
-            do { _ = try await chat.access("POST", body: Invite(userIds: people, grantComputerUse: false)) } catch { missed = true }
-        }
-        for bot in bots {
-            do { try await chat.addAgent(bot) } catch { missed = true }
-        }
         guard scope == workspaceScope else { return nil }
-        if missed { chat.notice = String(localized: "Some people or Bots couldn’t be added. Add them from Members.") }
-        await loadChannels()
-        return chat
+        return channel(sessionId: id, title: title, teamId: teamId)
     }
 
     /// "Make this a Bot" or "Turn into a Task". Whether it was saved.
@@ -941,6 +940,7 @@ final class AgentStore {
 
     func select(team: Team) {
         guard team != selectedTeam else { return }
+        joinedTeamNotice = nil
         selectedTeam = team
         Analytics.shared.track("team_switched", teamID: team.id)
         UserDefaults.standard.set(team.id, forKey: lastTeamKey)

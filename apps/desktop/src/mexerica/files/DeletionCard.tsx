@@ -3,7 +3,7 @@ import { AlertTriangle } from 'lucide-react'
 import { Button } from '../../components/ui/button'
 import { t } from '../../i18n'
 
-import { filesOfRequest } from './contract'
+import { filesOfRequest } from './deletion-files'
 import { fileCount, size } from './labels'
 
 import type { DeletionRequest, StoredFile } from './contract'

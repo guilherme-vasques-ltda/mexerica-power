@@ -46,6 +46,7 @@ import { bundleRoot } from './local-runtime/index'
 import { screenHost } from './local-runtime/mac-screen'
 import { mostRecentlyFocusedVisibleAppWindow } from './windows'
 
+import type { ProfileUpdate } from '../../shared/mexerica/profile.ts'
 import type { PastedAttachmentPayload } from './dialogs'
 import type { ThemeSource } from './theme'
 import type { AgentProvider } from '../../src/types/runtime'
@@ -60,10 +61,7 @@ const handleBootState = createDefaultBootHandler(claimFirstLaunchPending, (user)
 
 export const appChannels = {
   ...mexericaAppChannels,
-  'auth:updateProfile': (
-    _e: unknown,
-    input: { name: string; username: string; avatarURL: string },
-  ) => updateProfile(input),
+  'auth:updateProfile': (_e: unknown, input: ProfileUpdate) => updateProfile(input),
   'auth:aiConsent': () => readAIConsent(),
   'auth:setAIConsent': (_e: unknown, accepted: unknown) => saveAIConsent(accepted === true),
   'app:requestNotifications': () => requestNotifications(),

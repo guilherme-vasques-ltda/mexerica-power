@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { expect, test } from 'bun:test'
 import { MongoServerError, ObjectId } from 'mongodb'
 
@@ -143,4 +144,16 @@ test('a PATCH carrying an uploaded photo URL leaves the stored avatar alone', as
   // A Google URL or a cleared photo is still the profile save's to set.
   await updateProfile(id.toHexString(), { ...profile, avatarURL: '' })
   expect((update?.values as { $set: Record<string, unknown> }).$set.avatarURL).toBe('')
+})
+
+test('changing language in an old window leaves newer profile edits and photos alone', async () => {
+  duplicate = false
+  purged = []
+  await updateProfile(id.toHexString(), { language: 'pt-BR' })
+  expect(update?.values).toEqual({ $set: { language: 'pt-BR', updatedAt: expect.any(Date) } })
+  expect(purged).toEqual([])
+  for (const input of [{ language: 'xx' }, { language: 'en', name: 'Old' }, {}])
+    await expect(updateProfile(id.toHexString(), input)).rejects.toMatchObject({
+      code: 'invalid_profile',
+    })
 })

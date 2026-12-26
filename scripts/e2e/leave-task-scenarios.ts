@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // A teammate's Task, hidden from your own list without archiving it for them (#3681).
 // The teammate sets things up through the API; the signed-in person leaves in the app.
 import { randomUUID } from 'node:crypto'
@@ -9,6 +10,8 @@ import { artifacts, until } from './processes.ts'
 import { invite, myId as me, onLaptop, say, sharedTask } from './shared-task-helpers.ts'
 
 import type { Stack } from './stack.ts'
+import { openJobs } from './ui.ts'
+
 import type { Scenario } from './ui.ts'
 import type { Page } from 'playwright-core'
 
@@ -28,13 +31,13 @@ async function leaveFromRow(
   await row.waitFor({ timeout: 30_000 })
   const offered = shot ? await bothMenus(page, row, title, shot) : []
 
-  // Archive is offered beside it, and archives it for me alone (archive-shared-task-scenarios.ts).
-  if (shot && offered.slice(-2).join('|') !== 'Leave task|Archive Task')
+  // Both menus offer Leave and Archive, with job lifecycle actions between them.
+  if (shot && (!offered.includes('Leave job') || !offered.includes('Archive Job')))
     throw new Error(`A teammate's Task offers ${offered.join(', ')}`)
-  const ask = page.getByRole('alertdialog', { name: 'Leave this task?' })
+  const ask = page.getByRole('alertdialog', { name: 'Leave this job?' })
   const choose = async () => {
     if (!(await page.getByRole('menuitem').count())) await row.click({ button: 'right' })
-    await page.getByRole('menuitem', { name: 'Leave task' }).click()
+    await page.getByRole('menuitem', { name: 'Leave job' }).click()
     await ask.waitFor()
   }
 
@@ -44,7 +47,7 @@ async function leaveFromRow(
   await ask.waitFor({ state: 'detached' })
   await row.waitFor()
   await choose()
-  await ask.getByRole('button', { name: 'Leave task' }).click()
+  await ask.getByRole('button', { name: 'Leave job' }).click()
   await row.waitFor({ state: 'detached', timeout: 15_000 })
   if (shot) await page.screenshot({ path: `${artifacts}/${shot}-gone.png` })
   await until('the server to drop the Task from my shared list', async () =>
@@ -60,7 +63,7 @@ export const leaveTaskScenarios: Scenario[] = [
     name: "a teammate's Task is left from its row's two menus after a confirmation, only for you",
     // My message waits for the offline computer, and the private Task refuses and hides itself.
     expected:
-      /queued_launch_failed|"error_code":"conversation_read_only"|"path":"\/agent\/conversations\/[\w-]+","status":404/,
+      /"event":"agent\.pending_messages\.queued_launch_failed".*"error":"The computer running this agent is offline\. Open Nuphos on it with the local agent turned on\."|"error_code":"conversation_read_only"|"path":"\/agent\/conversations\/[\w-]+","status":404/,
     run: async (page, stack) => {
       const teammate = await joinTeam(stack, 'task-owner')
       const myId = await me(stack)
@@ -78,6 +81,10 @@ export const leaveTaskScenarios: Scenario[] = [
           { level: 'full', everyone: false, userIds: [myId], managerIds: [] },
         )
         onLaptop(stack, usable, teammate.id, LAPTOP)
+        await rest(stack, teammate.token)('PATCH', `/agent/conversations/${usable}/access`, {
+          teamId: stack.teamId,
+          generalAccess: 'view',
+        })
         await invite(stack, teammate.token, usable, myId)
         // On no computer of mine to use, and private: leaving it ends my access.
         const closed = await sharedTask(stack, teammate.token, PRIVATE_TASK)
@@ -87,7 +94,7 @@ export const leaveTaskScenarios: Scenario[] = [
         goOffline()
         // Each reload loads the app's modules again, so the scenario reloads only twice.
         await page.reload()
-        await page.getByRole('tab', { name: 'Tasks' }).click()
+        await openJobs(page)
         await leaveFromRow(page, stack, teammate.token, {
           sessionId: usable,
           title: TASK,
@@ -105,35 +112,35 @@ export const leaveTaskScenarios: Scenario[] = [
 
         if (read.ok) throw new Error('I can still read a private Task after leaving it')
         // I may still reply in the other, so speaking in it joins me again, as the dialog says.
-        await say(stack, usable, teammate.token, 'Back again E2E_DELIVERY:leave-task-rejoin', {
-          id: rejoin,
-        })
-        await until('the new message to bring the Task back to my shared list', async () =>
-          (await listed(stack, stack.token, 'shared')).includes(usable),
+        const accepted = await say(
+          stack,
+          usable,
+          teammate.token,
+          'Back again E2E_DELIVERY:leave-task-rejoin',
+          { id: rejoin },
         )
-        if ((await listed(stack, stack.token, 'shared')).includes(closed))
-          throw new Error('A private Task I may not use came back')
+
+        if (accepted < 200 || accepted >= 300)
+          throw new Error(`My return message was refused: ${String(accepted)}`)
+        try {
+          await until('the new message to bring the Task back to my shared list', async () =>
+            (await listed(stack, stack.token, 'shared')).includes(usable),
+          )
+          if ((await listed(stack, stack.token, 'shared')).includes(closed))
+            throw new Error('A private Task I may not use came back')
+        } finally {
+          await rest(stack, stack.token)(
+            'DELETE',
+            `/agent/conversations/${usable}/queue/${rejoin}?teamId=${stack.teamId}`,
+          )
+        }
         // After the sidebar reads the server again: the one I rejoined is back, the other stays gone.
-        await stillGoneAfterReload(page, 'Tasks', PRIVATE_TASK)
+        await stillGoneAfterReload(page, 'Jobs', PRIVATE_TASK)
         await rowOf(page, TASK).waitFor({ timeout: 30_000 })
         await page.screenshot({ path: `${artifacts}/leave-task-rejoined.png` })
       } finally {
         goOffline()
-        // My message waits for the offline computer; I take it back.
-        await rest(stack, stack.token)(
-          'DELETE',
-          `/agent/conversations/${usable}/queue/${rejoin}?teamId=${stack.teamId}`,
-        ).catch((error: unknown) => {
-          console.warn(`Could not take back my waiting message: ${String(error)}`)
-        })
-        // Shared, it would be another computer for me in later scenarios.
-        await rest(stack, teammate.token)(
-          'PUT',
-          `/agent/devices/${LAPTOP}/share?teamId=${stack.teamId}`,
-          { level: 'off', everyone: false, userIds: [] },
-        ).catch((error: unknown) => {
-          console.warn(`Could not unshare the laptop: ${String(error)}`)
-        })
+        await rest(stack, teammate.token)('DELETE', `/agent/devices/${LAPTOP}`)
       }
       // Nothing of mine is left waiting: dropped later, it would note so in the Task and move its
       // row under a later scenario's pointer (#3910).

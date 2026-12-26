@@ -179,7 +179,7 @@ export function EditorActions({
       />
       {panel === 'comments' && !wiki && <Comments {...shared} selection={selection} />}
       {panel === 'history' && !wiki && <History session={session} teamId={teamId} close={close} />}
-      {panel === 'share' && canShare && <Sharing {...shared} />}
+      {panel === 'share' && canShare && <Sharing {...shared} teamId={teamId} />}
       {dialog && !stale && copy && (
         <ConfirmDialog
           open

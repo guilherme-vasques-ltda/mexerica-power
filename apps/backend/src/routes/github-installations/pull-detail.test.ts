@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { afterEach, describe, expect, setSystemTime, spyOn, test } from 'bun:test'
 import { Hono } from 'hono'
 
@@ -131,6 +132,14 @@ afterEach(() => {
 })
 
 describe('GET /repositories/:owner/:repo/pulls/:pullNumber', () => {
+  test('a GitHub 503 answers github_unavailable', async () => {
+    recordGithub({ '/pulls/7': refused(503) })
+    const res = await app.request('/repositories/acme/app/pulls/7')
+
+    expect(res.status).toBe(503)
+    expect(await res.json()).toEqual({ code: 'github_unavailable' })
+  })
+
   test('lists only the newest run of each check', async () => {
     // The older run was cancelled by `cancel-in-progress` and replaced on the same commit.
     serveGithub([checkRun(100, 'cancelled'), checkRun(200, 'success')])

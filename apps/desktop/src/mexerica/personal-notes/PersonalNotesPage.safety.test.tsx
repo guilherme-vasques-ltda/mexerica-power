@@ -380,3 +380,31 @@ for (const [who, other] of [
       ['do outro'],
     )
   })
+
+test('the meeting sheet folds the transcript without changing the editable note', async () => {
+  const text = 'Summary\nDetails\n\nTranscript\nOne\nTwo'
+
+  seed('Meeting', text)
+  Object.assign(notes[0]!, { category: 'meetings' })
+  await mount()
+  await openFirst()
+  assert.ok(container.querySelector('.personal-area-list button[aria-current="true"]'))
+  const transcript = container.querySelector('.personal-area-sheet details')
+
+  assert.equal(transcript?.hasAttribute('open'), false)
+  assert.match(transcript?.textContent ?? '', /One\nTwo/u)
+  await press('Edit')
+  assert.equal(body(), text)
+  assert.deepEqual(applied, [])
+})
+
+test('typing the transcript heading cannot fold a meeting while editing', async () => {
+  seed('Meeting', 'Summary')
+  Object.assign(notes[0]!, { category: 'meetings' })
+  await mount()
+  await openFirst()
+  const text = 'Summary\n\nTranscript\n'
+
+  await act(() => type(field('Note text'), text))
+  assert.equal(body(), text)
+})

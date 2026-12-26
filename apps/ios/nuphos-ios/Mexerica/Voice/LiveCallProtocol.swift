@@ -159,6 +159,11 @@ nonisolated enum LiveCallAppMessage {
     static func pong(_ n: Int) -> String { #"{"type":"pong","n":\#(n)}"# }
     /// The yes or no of a button, only in a call the server said takes it.
     static func answer(card: String, allow: Bool) -> String { #"{"type":"answer","card":"\#(card)","allow":\#(allow)}"# }
+    /// The conversation whose waits the call reads now, nil for its own again, only in a call the server said may.
+    static func waiting(session: String?) -> String {
+        let id = session.flatMap { try? JSONEncoder().encode($0) }.map { String(decoding: $0, as: UTF8.self) }
+        return #"{"type":"waiting","session":\#(id ?? "null")}"#
+    }
     /// Whether an automation can start at the place asked about, and whether one was created; never which places there are.
     static func place(id: String, state: String) -> String { #"{"type":"place","id":"\#(id)","state":"\#(state)"}"# }
     static func placeCreated(id: String, ok: Bool) -> String { #"{"type":"place_created","id":"\#(id)","ok":\#(ok)}"# }

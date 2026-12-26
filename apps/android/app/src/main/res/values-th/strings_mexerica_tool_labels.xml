@@ -44,6 +44,7 @@
     <string name="mexerica_tool_todoist_move_task">ย้ายงานใน Todoist</string>
     <string name="mexerica_tool_todoist_delete_task">ลบงานใน Todoist</string>
     <string name="mexerica_tool_confluence_confirm">ยืนยันการดำเนินการใน Confluence</string>
+    <string name="mexerica_tool_googlesheets_confirm">ยืนยันการดำเนินการใน Google Sheets</string>
     <string name="mexerica_tool_treg_call">ใช้เครื่องมือแบบเสียเงินของ Treg</string>
     <string name="mexerica_tool_treg_answer">รับผลลัพธ์จาก Treg</string>
 </resources>

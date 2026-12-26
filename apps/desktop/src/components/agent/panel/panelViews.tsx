@@ -10,6 +10,8 @@ import { runtimeIsExecuting, runtimeAllows } from '../../../lib/runtimeExecution
 import { PlanStrip } from '../../../mexerica/bot-plan/PlanStrip'
 import { liveTurnPlan } from '../../../mexerica/bot-plan/read'
 import { useRefusedSend } from '../../../mexerica/bot-topics/refusedSend'
+import { useBotTopicName } from '../../../mexerica/bot-topics/topics'
+import { ReplyAnnouncement } from '../../../mexerica/chat/ReplyAnnouncement'
 import { QuoteBanner } from '../../../mexerica/chat-quote/QuoteBanner'
 import { useConversationQuote } from '../../../mexerica/chat-quote/useConversationQuote'
 import { ChatUiTeamContext } from '../../../mexerica/chat-ui/chatUiTeam'
@@ -163,6 +165,8 @@ export function PanelConversationPage({ c }: { c: PanelViewCtx }) {
   const handleLoadEarlier = useStableCallback((tabId: string) => void loadEarlierMessages(tabId))
   const hasActiveTab = activeTab !== null
   const activeSessionId = activeTab?.sessionId ?? ''
+  const savedSessionId =
+    activeTab && serverHasConversation(activeTab) ? activeTab.sessionId : undefined
   const activeReadOnly = activeTab?.readOnly
   const quote = useConversationQuote({
     sessionId: activeSessionId,
@@ -234,9 +238,9 @@ export function PanelConversationPage({ c }: { c: PanelViewCtx }) {
     [currentUserId, editableSessionId, foreignChat, fork],
   )
   const modelSession =
-    activeTab?.sessionId && !activeTab.foreign && teamId && serverHasConversation(activeTab)
+    activeTab && savedSessionId && !activeTab.foreign && teamId
       ? {
-          sessionId: activeTab.sessionId,
+          sessionId: savedSessionId,
           teamId,
           runtimeId: activeTab.runtimeId,
           settingsAt: activeTab.timelineEvents?.findLast(
@@ -252,7 +256,7 @@ export function PanelConversationPage({ c }: { c: PanelViewCtx }) {
   const ownMode = activeTab && ownsPermissionMode(activeTab) ? activeTab : undefined
   // Mexerica: on but suspended by a voice request; only what is shown changes (voice/VoiceSuspendedNotice).
   // Read for whoever looks at the conversation; the control below is only its owner's.
-  const voiceSuspension = useVoiceSuspension(activeTab?.sessionId, activeTab?.streaming ?? false)
+  const voiceSuspension = useVoiceSuspension(savedSessionId, activeTab?.streaming ?? false)
   const bypassControl = suspendedControl(
     ownMode
       ? { active: bypassBySession[ownMode.sessionId], onSelect: selectBypassMode }
@@ -384,10 +388,16 @@ export function PanelConversationPage({ c }: { c: PanelViewCtx }) {
       {voiceHeld}
     </>
   )
-
   // What the empty chat's composer and a started one share.
+  const latest = shown?.messages.at(-1)
+  const topicName = useBotTopicName(
+    teamId ?? '',
+    teamId ? shown?.botTopicOf : undefined,
+    shown?.sessionId ?? null,
+  )
   const composerProps = shown && {
     outbox: localDelivery,
+    placeholder: shown.berga ? t('Ask Berga') : undefined,
     aboveStatus,
     onSend: quote.sendWithQuote,
     onStop: stopActive,
@@ -414,7 +424,7 @@ export function PanelConversationPage({ c }: { c: PanelViewCtx }) {
     onSeedConsumed: prompt.consumed,
     dropRegisterRef: conversationDropRef,
     draftKey: composerDraftKey(teamId, c.composerDraftId ?? shown.sessionId),
-    conversationLabel: shown.title || t('New conversation'),
+    conversationLabel: shown.berga ? t('Berga') : topicName || shown.title || t('New conversation'),
     voiceVisible: c.visible && !c.homeShown,
     onOpenConversation: () => void c.openConversation(shown.sessionId, shown.title),
     mentionScope: teamId ? { teamId, sessionId: inviteSessionId } : undefined,
@@ -485,12 +495,28 @@ export function PanelConversationPage({ c }: { c: PanelViewCtx }) {
           >
             {shown && composerProps && (
               <ChatColumn key={shown.sessionId}>
+                {c.visible && c.showingConversationPage && (
+                  <ReplyAnnouncement
+                    name={composerProps.conversationLabel}
+                    running={Boolean(running)}
+                    reply={
+                      latest?.role === 'assistant' &&
+                      !latest.stoppedByUser &&
+                      !shown.error &&
+                      shown.runtimeState?.phase !== 'failed' &&
+                      latest.parts.some((part) => part.type === 'text' && part.text.trim())
+                        ? latest.id
+                        : undefined
+                    }
+                  />
+                )}
                 {import.meta.env.DEV &&
                   teamId &&
                   shown.streaming &&
                   !shown.foreign &&
-                  !shown.readOnly && (
-                    <McpCatalogApproval teamId={teamId} sessionId={shown.sessionId} />
+                  !shown.readOnly &&
+                  savedSessionId && (
+                    <McpCatalogApproval teamId={teamId} sessionId={savedSessionId} />
                   )}
                 {teamId && !shown.foreign && !shown.readOnly && serverHasConversation(shown) && (
                   <>

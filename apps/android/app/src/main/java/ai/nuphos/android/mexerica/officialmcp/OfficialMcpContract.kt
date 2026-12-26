@@ -60,6 +60,15 @@ object OfficialMcpContract {
         Known("neon", "Neon", "infrastructure", R.string.mexerica_official_mcp_text_neon, "neon-light.svg", "mcp.neon.tech", logoDark = "neon-dark.svg", step = R.string.mexerica_official_mcp_step_neon),
         Known("trello", "Trello", "project-management", R.string.mexerica_official_mcp_text_trello, "trello.svg", "auth.atlassian.com"),
         Known("treg", "Treg", "research", R.string.mexerica_official_mcp_text_treg, "treg.png", "treg.to"),
+        Known("basecamp", "Basecamp", "project-management", R.string.mexerica_official_mcp_text_basecamp, "basecamp.svg", "app.basecamp.com"),
+        Known("bitbucket", "Bitbucket Cloud", "source-control", R.string.mexerica_official_mcp_text_bitbucket, "bitbucket.svg", "auth.atlassian.com"),
+        Known("mailchimp", "Mailchimp", "sales", R.string.mexerica_official_mcp_text_mailchimp, "mailchimp.svg", "oauth.mailchimp.com"),
+        Known("monday", "monday.com", "project-management", R.string.mexerica_official_mcp_text_monday, "monday.svg", "auth.monday.com"),
+        Known("granola", "Granola", "meetings", R.string.mexerica_official_mcp_text_granola, "granola.svg", "mcp-auth.granola.ai"),
+        Known("cal", "Cal.com", "meetings", R.string.mexerica_official_mcp_text_cal, "cal.svg", "mcp.cal.com"),
+        Known("tally", "Tally", "document", R.string.mexerica_official_mcp_text_tally, "tally.svg", "api.tally.so"),
+        Known("beehiiv", "beehiiv", "sales", R.string.mexerica_official_mcp_text_beehiiv, "beehiiv.svg", "mcp.beehiiv.com"),
+        Known("googlesheets", "Google Sheets", "document", R.string.mexerica_official_mcp_text_googlesheets, "googlesheets.svg", "accounts.google.com"),
     )
 
     fun known(id: String): Known? = KNOWN.firstOrNull { it.id == id }

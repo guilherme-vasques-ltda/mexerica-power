@@ -55,6 +55,7 @@ export function fakeTodoist() {
   let lost: { path: string; times: number } | null = null
   let failing: { path: string; status: number } | null = null
   let beforeCommands: (() => Promise<void>) | null = null
+  let endsRenewal = true
 
   const addAccount = (name: string) => {
     const account: Account = {
@@ -325,7 +326,10 @@ export function fakeTodoist() {
         .split(':')
 
       if (clients.get(id ?? '')?.secret !== secret) return json(401, { error: 'invalid_client' })
-      access.delete(new URLSearchParams(body).get('token') ?? '')
+      const ending = new URLSearchParams(body).get('token') ?? ''
+
+      access.delete(ending)
+      if (endsRenewal) refresh.delete(ending)
 
       return json(200, {})
     }
@@ -392,7 +396,12 @@ export function fakeTodoist() {
       access.clear()
       refresh.clear()
     },
+    /** Todoist answers yes to a refresh token and leaves it working. */
+    ignoreRenewalRevocation: () => {
+      endsRenewal = false
+    },
     live: () => access.size,
+    renewable: () => refresh.size,
   }
 }
 

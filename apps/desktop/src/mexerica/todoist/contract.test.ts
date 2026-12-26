@@ -50,6 +50,8 @@ const state = {
 test('the server’s Todoist is read as sent; an unknown shape is refused', () => {
   const parsed = parseTodoistState(state)
 
+  assert.equal(parsed?.openTasks, undefined)
+  assert.equal(parseTodoistState({ ...state, openTasks: true })?.openTasks, true)
   assert.deepEqual(parsed?.bots, account)
   assert.equal(parsed?.sync.link?.ended, 3)
   assert.deepEqual(parsed?.sync.link?.conflicts, link.conflicts)

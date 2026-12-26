@@ -140,7 +140,7 @@ enum ActAloneContract {
     }
 
     /// The tool's own payload, whether it arrived structured, as its one text block or bare.
-    private static func payload(of output: JSONValue?) -> JSONValue? {
+    static func payload(of output: JSONValue?) -> JSONValue? {
         let outer = object(output)
         if let structured = object(outer?["structuredContent"]) { return structured }
         if let blocks = outer?["content"]?.arrayValue, blocks.count == 1, blocks[0]["type"]?.stringValue == "text",
