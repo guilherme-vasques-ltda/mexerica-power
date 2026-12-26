@@ -6,6 +6,7 @@ import type { BotDataOp, BotDataResult } from '../bot-data/records'
 import type { DriveOperation, DriveResponse } from '../drive/contract'
 
 export type StorageWindowApi = {
+  mexericaReportPdf(html: string): Promise<Uint8Array<ArrayBuffer>>
   mexericaBotData<Op extends BotDataOp>(op: Op): Promise<BotDataResult<Op['kind']>>
   mexericaDrive(teamId: string, op: DriveOperation): Promise<DriveResponse>
   mexericaStorageCapabilities(): Promise<StorageCapabilities>

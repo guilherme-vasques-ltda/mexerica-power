@@ -1,3 +1,6 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { REPORT_SNAPSHOT } from '../../../mexerica/reports/snapshot.ts'
+
 import { SANDBOX_CDNS } from './sandboxCdns.ts'
 
 // The document an HTML artifact runs as. The frame is sandboxed without
@@ -228,12 +231,19 @@ export function simulationHtml(html: string, doc: Document) {
 }
 
 /** The artifact's markup with the bootstrap ahead of everything it loads. */
-export function artifactSrcDoc(html: string, channel: string, simulation = false): string {
+export function artifactSrcDoc(
+  html: string,
+  channel: string,
+  simulation = false,
+  printable = false,
+): string {
   const nonce = simulation ? crypto.randomUUID().replaceAll('-', '') : ''
 
   return withArtifactHead(
     stripDeclarativeShadowRoots(html),
-    artifactLockdown(channel, nonce) + artifactBootstrap(channel, nonce),
+    artifactLockdown(channel, nonce) +
+      artifactBootstrap(channel, nonce) +
+      (printable && !simulation ? `<script>${REPORT_SNAPSHOT}</script>` : ''),
   )
 }
 

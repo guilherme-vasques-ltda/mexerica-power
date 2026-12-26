@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { describe, expect, test } from 'bun:test'
 
 import routeAccess from '@/routes/route-access.json'
@@ -102,4 +103,23 @@ describe('artifacts are never served publicly', () => {
   test('no route serves an artifact', () => {
     expect(Object.keys(routeAccess).filter((route) => /artifact/i.test(route))).toEqual([])
   })
+})
+
+test('a PDF request still delivers one versioned HTML page and no PDF upload receipt', async () => {
+  const { frames, call } = artifactModule()
+  const input = {
+    label: 'Report',
+    artifactId: 'totals',
+    title: 'Totals',
+    kind: 'html',
+    openAsPdf: true,
+    content: page,
+  }
+
+  const result = await call(input)
+
+  expect(frames[0]).toMatchObject({ type: 'tool-input-available', input })
+  expect(result.structuredContent).toMatchObject({ kind: 'html', characters: page.length })
+  expect(result.structuredContent).not.toHaveProperty('drive')
+  expect((await call({ ...input, openAsPdf: 'yes' })).isError).toBe(true)
 })
