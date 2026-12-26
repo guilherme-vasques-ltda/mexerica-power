@@ -5,7 +5,7 @@ import { readFileSync, readlinkSync } from 'node:fs'
 import { join } from 'node:path'
 
 import { agentEvents } from './agent-log.ts'
-import { signIn } from './desktop-sign-in.ts'
+import { fromScratch, signIn } from './desktop-sign-in.ts'
 import { startDesktop } from './desktop.ts'
 import { artifacts, freePorts, stopAll, until } from './processes.ts'
 import { startStack } from './stack.ts'
@@ -22,7 +22,7 @@ async function openTask(page: Page, stack: Stack) {
       agentEvents(stack).includes(`finish E2E_DELIVERY:${marker}`),
     )
 
-  await page.getByRole('button', { name: /^Criar do zero/ }).click()
+  await fromScratch(page)
   await page.getByRole('textbox', { name: 'Nome do Bot' }).fill('Bot fictício')
   await page.getByRole('button', { name: 'Criar', exact: true }).click()
   await finished('missing')
