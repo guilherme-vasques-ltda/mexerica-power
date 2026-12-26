@@ -12,6 +12,7 @@ import { useBrowserComments } from '../../views/browser/useBrowserComments'
 import { preparePageChat } from '../pages/preparePageChat'
 import { PAGES_KEY } from '../pages/refreshPages'
 
+import { RevisionButtons } from './RevisionButtons'
 import { choices, mark, previewFor, previewLink, readPreviewFile } from './reference'
 
 import type { PageVersion } from './contract'
@@ -25,11 +26,14 @@ async function readChoices(ref: Reference) {
     window.api.mexericaBotStorage(teamId, botId, { kind: 'pageVersions', artifactId }),
     window.api.mexericaStorageCapabilities(),
   ])
+
   if (!capabilities.botStorage) return null
   const publication = capabilities.pages
     ? await window.api.mexericaPages({ kind: 'publication', teamId, botId, artifactId })
     : null
+
   if (capabilities.pages && (!publication || publication.page?.shows === null)) return null
+
   return choices(ref, versions, publication?.page?.shows ?? null)
 }
 
@@ -64,9 +68,11 @@ export function usePageComments(
     ref
       ? async (picked, note, screenshot, current) => {
           const valid = () => current() && view.current?.getURL() === url
+
           if (!valid()) return false
           const bytes = await readPreviewFile(ref)
           const fresh = await query.refetch({ throwOnError: true })
+
           if (!valid()) return false
           if (
             !options ||
@@ -75,8 +81,10 @@ export function usePageComments(
             options.published !== fresh.data.published
           ) {
             toast.error(t('Preview failed'), t('Try again.'))
+
             return false
           }
+
           return preparePageChat(
             ref,
             ref.title,
@@ -100,7 +108,8 @@ export function usePageComments(
     if (!ref || comments.active) return
     try {
       const link = await previewLink(ref, revision)
-      if (view.current?.getURL() === url) view.current.src = link
+
+      if (view.current?.getURL() === url) await view.current.loadURL(link)
     } catch (error) {
       toast.apiError(t('Could not open in browser'), error, { fallback: t('Try again.') })
     }
@@ -129,6 +138,7 @@ export function usePageComments(
       )}
     </div>
   )
+
   return {
     ...comments,
     toolbar,
@@ -137,34 +147,4 @@ export function usePageComments(
       ? !!options && !query.isError
       : !!onComment && !url.includes('/mexerica-storage/objects/'),
   }
-}
-
-export function RevisionButtons({
-  revision,
-  options,
-  disabled,
-  change,
-}: {
-  revision: number
-  options: NonNullable<ReturnType<typeof choices>>
-  disabled: boolean
-  change: (next: PageVersion) => void
-}) {
-  const button = (label: string, version: number, next?: PageVersion) => (
-    <Button
-      size="xs"
-      variant={revision === version ? 'ghost' : 'secondary'}
-      disabled={disabled || !next || revision === version}
-      onClick={() => next && change(next)}
-    >
-      {label} · {t('Version {version}', { version: String(version) })}
-    </Button>
-  )
-  return (
-    <>
-      {options.published !== null &&
-        button(t('Published on the web'), options.published, options.online)}
-      {button(t('Latest Revision'), options.latest.version, options.latest)}
-    </>
-  )
 }

@@ -2,13 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { runInNewContext } from 'node:vm'
 
-import {
-  STILL_PICKED_SCRIPT,
-  captureArea,
-  commentModeScript,
-  formatComment,
-  parsePick,
-} from './browserAnnotate.ts'
+import { captureArea, commentModeScript, formatComment, parsePick } from './browserAnnotate.ts'
 
 const rect = { x: 10, y: 20, width: 100, height: 30 }
 
@@ -81,10 +75,11 @@ test('identically titled charts cannot replace a removed pick before capture', a
   })
   const first = chart()
   const second = chart()
+
   parent.children.push(first, second)
   const events = new Map<string, (event: object) => void>()
   const context = {
-    window: {},
+    window: {} as { __nuphosComments?: { stillPicked(): boolean } },
     requestAnimationFrame: () => 1,
     addEventListener: (name: string, fn: (event: object) => void) => events.set(name, fn),
     document: {
@@ -94,15 +89,17 @@ test('identically titled charts cannot replace a removed pick before capture', a
         selector === 'svg:nth-of-type(1)' ? parent.children[0] : null,
     },
   }
+  // eslint-disable-next-line sonarjs/code-eval -- only the built-in picker, with a fake DOM and no page scripts
   const picked = runInNewContext(commentModeScript(), context) as Promise<unknown>
+
   events.get('click')!({
     target: first,
     preventDefault: () => {},
     stopImmediatePropagation: () => {},
   })
   assert.equal(parsePick(await picked)?.selector, 'svg:nth-of-type(1)')
-  assert.equal(runInNewContext(STILL_PICKED_SCRIPT, context), true)
+  assert.equal(context.window.__nuphosComments?.stillPicked(), true)
   first.isConnected = false
   parent.children.shift()
-  assert.equal(runInNewContext(STILL_PICKED_SCRIPT, context), false)
+  assert.equal(context.window.__nuphosComments?.stillPicked(), false)
 })

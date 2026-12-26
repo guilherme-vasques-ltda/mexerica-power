@@ -19,6 +19,7 @@ const ref = { ...first, title: 'Sales', teamId: 'team', botId: 'bot', artifactId
 
 test('A/A/B/A keeps the first two receipts on v1 and the last on v3, never guessing by chat order', () => {
   const versions = [first, second, last]
+
   assert.deepEqual(
     [first, first, second, last].map((r) => savedRevision(versions, r.sha256, r)?.version),
     [1, 1, 2, 3],
@@ -30,6 +31,7 @@ test('A/A/B/A keeps the first two receipts on v1 and the last on v3, never guess
 
 test('published v1, newest v2: choose the file viewed, never carry a removed target across', () => {
   const versions = [first, second]
+
   assert.deepEqual(choices(ref, versions, 1), { published: 1, online: first, latest: second })
   assert.equal(choices({ ...ref, ...second }, versions, 1)?.online?.fileId, 'one')
   assert.equal(choices(ref, [second], 1), null)
@@ -44,6 +46,7 @@ test('the same chart caption in two places does not identify either one', () => 
     rect: { x: 1, y: 2, width: 3, height: 4 },
   }
   const a = mark(ref, chart, 'Fix scale')
+
   assert.notEqual(a, mark(ref, { ...chart, selector: 'section:nth-of-type(2) > svg' }, 'Fix scale'))
   assert.match(a, /Drive v1 · one/)
   assert.match(a, /Fix scale/)
@@ -79,6 +82,7 @@ test('published v1 versus newest v2: fetch only the selected file, fail on lost 
         mexericaBotStorageBytes: async (team: string, bot: string, file: string) => {
           calls.push([team, bot, file])
           if (!allowed) throw new Error('Forbidden')
+
           return files.get(file)
         },
       },
@@ -103,6 +107,7 @@ test('published v1 versus newest v2: fetch only the selected file, fail on lost 
 test('a tab keeps the original reference without a ticket and another team cannot claim it', async (context) => {
   context.mock.timers.enable({ apis: ['setTimeout'] })
   const ticket = 'https://example.test/mexerica-storage/objects/temporary'
+
   Object.defineProperty(globalThis, 'window', {
     configurable: true,
     value: {

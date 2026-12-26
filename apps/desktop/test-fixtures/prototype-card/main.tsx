@@ -151,7 +151,7 @@ const { MyPages } = await import('../../src/mexerica/pages/MyPages')
 const { usePublishSessionArtifacts } =
   await import('../../src/components/agent/artifacts/useSessionArtifacts')
 
-const { RevisionButtons } = await import('../../src/mexerica/prototypes/usePageComments')
+const { RevisionButtons } = await import('../../src/mexerica/prototypes/RevisionButtons')
 const { BrowserCommentBox } = await import('../../src/views/browser/BrowserCommentBox')
 const { ArtifactFrame } = await import('../../src/components/agent/artifacts/ArtifactFrame')
 const { useState } = await import('react')
@@ -159,6 +159,7 @@ const { useState } = await import('react')
 function Preview() {
   const [revision, setRevision] = useState(1)
   const [marked, setMarked] = useState(false)
+
   return (
     <div className="relative mx-auto max-w-[960px]">
       <div className="flex flex-wrap items-center gap-2 bg-surface-panel px-3 py-1 text-xs text-secondary">

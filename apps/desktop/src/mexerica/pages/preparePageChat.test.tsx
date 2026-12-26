@@ -8,6 +8,7 @@ import {
 } from '../../components/channels/channelSeed'
 
 let archived = false
+
 mock.module('../../components/channels/botChannel', () => ({
   openBotChannel: (team: string, bot: string, open: (key: string) => void, fail: () => void) => {
     assert.deepEqual([team, bot], ['team', 'bot'])
@@ -44,6 +45,7 @@ Object.defineProperty(globalThis, 'window', {
             ['sales.png', 2],
           ],
         )
+
         return ['page', 'capture']
       },
     },

@@ -57,6 +57,7 @@ export function usePrototype(
         ])
 
         const revision = savedRevision(versions, hash, receipt)
+
         return {
           revision,
           missing: !revision && !receipt?.fileId && !versions.some((v) => v.sha256 === hash),

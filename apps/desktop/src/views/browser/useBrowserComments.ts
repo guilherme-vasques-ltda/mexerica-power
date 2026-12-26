@@ -69,6 +69,7 @@ export function useBrowserComments(
         if (onPage) {
           try {
             const image = await view.capturePage(captureArea(picked.rect))
+
             if (current !== session.current) return
             if (image.isEmpty() || (await view.executeJavaScript(STILL_PICKED_SCRIPT)) !== true)
               throw new Error('Missing target')
@@ -77,6 +78,7 @@ export function useBrowserComments(
           } catch (error) {
             if (current !== session.current) return
             toast.apiError(t('Preview failed'), error, { fallback: t('Try again.') })
+
             return stop()
           }
         }
@@ -110,9 +112,11 @@ export function useBrowserComments(
 
     if (!view || !draft || saving) return
     const current = session.current
+
     if (onPage) {
       if (!screenshot.current) return
       const valid = () => session.current === current && view === viewRef.current
+
       setSaving(true)
       try {
         if ((await onPage(draft, note, screenshot.current, valid)) && valid()) stop()
@@ -124,9 +128,10 @@ export function useBrowserComments(
       } finally {
         setSaving(false)
       }
+
       return
     }
-    if (screenshot.current || !onComment || /\/mexerica-storage\/objects\//u.test(view.getURL()))
+    if (screenshot.current || !onComment || view.getURL().includes('/mexerica-storage/objects/'))
       return
     const n = ++count.current
     const filePaths = await captureElement(view, draft, n)

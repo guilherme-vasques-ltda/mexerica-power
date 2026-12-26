@@ -11,6 +11,7 @@ export function savedRevision(
   receipt?: { version?: unknown; fileId?: unknown },
 ) {
   const matches = versions.filter((v) => v.sha256 === hash)
+
   if (receipt?.version !== undefined || receipt?.fileId !== undefined)
     return matches.find((v) => v.version === receipt.version && v.fileId === receipt.fileId) ?? null
 
@@ -19,6 +20,7 @@ export function savedRevision(
 
 export async function sha256(bytes: ArrayBuffer) {
   const digest = await crypto.subtle.digest('SHA-256', bytes)
+
   return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, '0')).join('')
 }
 
@@ -38,15 +40,18 @@ const opening = new Map<string, Reference>()
 export async function previewLink(origin: PageOrigin & { title: string }, revision: PageVersion) {
   const { teamId, botId, artifactId, title } = origin
   const url = await window.api.mexericaBotPageLink(teamId, botId, artifactId, revision.version)
+
   if (revision.fileId && revision.canComment) {
     opening.set(url, { teamId, botId, artifactId, title, ...revision, fileId: revision.fileId })
     setTimeout(() => opening.delete(url), 60_000)
   }
+
   return url
 }
 
 export function previewFor(teamId: string, url: string) {
   const ref = opening.get(url)
+
   return ref?.teamId === teamId ? ref : null
 }
 
@@ -61,6 +66,7 @@ export function choices(ref: Reference, versions: PageVersion[], published: numb
     )
   )
     return null
+
   return {
     latest: versions.at(-1)!,
     online: versions.find((v) => v.version === published),
@@ -70,5 +76,6 @@ export function choices(ref: Reference, versions: PageVersion[], published: numb
 
 export function mark(ref: Reference, picked: PickedElement, note: string) {
   const { x, y, width, height } = picked.rect
+
   return `Drive v${String(ref.version)} · ${ref.fileId}\n\`${picked.selector}\` (${[x, y, width, height].map(Math.round).join(', ')})\n${note.trim()}\n\n`
 }

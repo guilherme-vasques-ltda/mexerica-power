@@ -110,6 +110,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('the pages of a Bot, over HTTP', 
         versions: { canComment: boolean; fileId: string }[]
       }
     const file = (await versions()).versions[0]!
+
     expect(file.canComment).toBe(true)
     archived = true
     try {
