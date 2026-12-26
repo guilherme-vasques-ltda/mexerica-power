@@ -43,6 +43,7 @@
     <string name="mexerica_tool_todoist_move_task">Todoist کا کام منتقل کریں</string>
     <string name="mexerica_tool_todoist_delete_task">Todoist کا کام حذف کریں</string>
     <string name="mexerica_tool_confluence_confirm">Confluence میں ایک کارروائی کی تصدیق کریں</string>
+    <string name="mexerica_tool_googlesheets_confirm">Google Sheets میں ایک کارروائی کی تصدیق کریں</string>
     <string name="mexerica_tool_treg_call">Treg کا بامعاوضہ ٹول استعمال کریں</string>
     <string name="mexerica_tool_treg_answer">Treg کا نتیجہ حاصل کریں</string>
 </resources>

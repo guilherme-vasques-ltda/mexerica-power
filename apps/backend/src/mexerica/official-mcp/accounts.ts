@@ -82,9 +82,17 @@ export async function checkStart(
  * Where a finished sign-in goes: the account it takes the place of, if any, and its name (the
  * replaced account's, or the provider's, numbered when taken). Null when there is no room.
  */
-export async function placeSignIn(input: Owner, target: OfficialMcpPending['target']) {
+export async function placeSignIn(
+  input: Owner,
+  target: OfficialMcpPending['target'],
+  account?: string,
+) {
   const accounts = await accountsOf({ ...input, provider: input.provider.id })
-  const replaced = replacedBy(target, accounts)
+  const same =
+    input.provider.id === 'googlesheets' && account
+      ? accounts.find((row) => row.account === account)
+      : undefined
+  const replaced = same ?? replacedBy(target, accounts)
 
   if (!replaced && accounts.length >= MAX_ACCOUNTS) return null
 
