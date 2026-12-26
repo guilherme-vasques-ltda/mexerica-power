@@ -29,6 +29,25 @@ test('an ordinary second launch gives up at once', async () => {
   assert.equal(app.requested(), 1)
 })
 
+test('a previous AppImage updater marks its relaunch without the new flag', async () => {
+  const app = lockFreeAt(3)
+  const env = { APPIMAGE: '/opt/desktop.AppImage', APPIMAGE_SILENT_INSTALL: 'true' }
+
+  assert.equal(await acquireInstanceLock(app, env, 1000, 1), true)
+  assert.equal(app.requested(), 3)
+  assert.deepEqual(env, { APPIMAGE: '/opt/desktop.AppImage' })
+  assert.equal(await acquireInstanceLock(lockFreeAt(2), env, 1000, 1), false)
+})
+
+test('a normal AppImage or an unrelated silent launch still hands off once', async () => {
+  for (const env of [{ APPIMAGE: '/opt/desktop.AppImage' }, { APPIMAGE_SILENT_INSTALL: 'true' }]) {
+    const app = lockFreeAt(2)
+
+    assert.equal(await acquireInstanceLock(app, env, 1000, 1), false)
+    assert.equal(app.requested(), 1)
+  }
+})
+
 test('an update relaunch gives up when the lock never frees', async () => {
   assert.equal(await acquireInstanceLock(lockFreeAt(Infinity), relaunched(), 5, 1), false)
 })

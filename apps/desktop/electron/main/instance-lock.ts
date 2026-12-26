@@ -20,11 +20,14 @@ export async function acquireInstanceLock(
   waitMs = 10_000,
   stepMs = 250,
 ): Promise<boolean> {
-  const afterUpdate = env[UPDATE_RELAUNCH_ENV] === '1'
+  const afterUpdate =
+    env[UPDATE_RELAUNCH_ENV] === '1' ||
+    (Boolean(env.APPIMAGE) && env.APPIMAGE_SILENT_INSTALL === 'true')
   let waited = 0
 
   // eslint-disable-next-line @typescript-eslint/no-dynamic-delete -- a fixed key
   delete env[UPDATE_RELAUNCH_ENV]
+  delete env.APPIMAGE_SILENT_INSTALL
   while (!app.requestSingleInstanceLock()) {
     if (!afterUpdate || waited >= waitMs) return false
     await sleep(stepMs)
