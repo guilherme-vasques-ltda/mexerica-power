@@ -8,6 +8,8 @@ import { agentUpdateSchema } from './agent-update-schema'
 import { localUsageSchema } from './usage-schema'
 import type { TunnelPurpose } from './tunnel-purpose'
 export type { TunnelPurpose }
+export const RUNTIME_ACCESS_REVOKED = 'Your access to this computer was removed'
+
 export const LOCAL_AGENT_PROVIDERS = [
   'claude-code',
   'codex',

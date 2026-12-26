@@ -1,9 +1,11 @@
 import { afterEach, expect, test } from 'bun:test'
 
+import { OpenAbConnectionLostError } from '@/lib/claude-code-preview/openab-acp-errors'
 import { useRedis } from '@/lib/test/doubles/redis'
 import { config } from '@/config'
 
-import { sessionStopped, stoppedSince } from './session-stopped'
+import { RUNTIME_ACCESS_REVOKED } from './devices/local-runtime/protocol'
+import { sessionStopped, stoppedRuntimeConnection, stoppedSince } from './session-stopped'
 
 const enabled = config.redis.enabled
 const keys = new Map<string, string>()
@@ -74,4 +76,22 @@ test('a turn that started after the Stop is not the stopped one, on any replica'
   expect(await stoppedSince('owner', 'next', later)).toBe(false)
   expect(await stoppedSince('owner', 'next-there', later)).toBe(false)
   expect(await stoppedSince('owner', 'next-there', later - 1)).toBe(true)
+})
+
+test('only a confirmed Stop on this turn explains a revoked runtime connection', async () => {
+  config.redis.enabled = true
+  const run = { userId: 'owner', sessionId: 'active', createdAt: Date.now() }
+  const revoked = new OpenAbConnectionLostError(RUNTIME_ACCESS_REVOKED)
+
+  expect(await stoppedRuntimeConnection(revoked, run)).toBe(false)
+  sessionStopped(run.userId, run.sessionId)
+  expect(await stoppedRuntimeConnection(revoked, run)).toBe(true)
+  expect(await stoppedRuntimeConnection(new Error(revoked.message), run)).toBe(false)
+  expect(await stoppedRuntimeConnection(new OpenAbConnectionLostError('Disconnected'), run)).toBe(
+    false,
+  )
+  await Bun.sleep(2)
+  expect(await stoppedRuntimeConnection(revoked, { ...run, createdAt: Date.now() })).toBe(false)
+  answers = false
+  expect(await stoppedRuntimeConnection(revoked, { ...run, sessionId: 'unknown' })).toBe(false)
 })
