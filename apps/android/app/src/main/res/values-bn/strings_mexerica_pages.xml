@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_pages_title">আমার পেজ</string>
+    <string name="mexerica_pages_description">আপনার Bot-এর তৈরি যেসব পেজ আপনি ওয়েবে প্রকাশ করেছেন।</string>
+    <string name="mexerica_pages_load_failed">আপনার পেজগুলো লোড করা যায়নি।</string>
+    <string name="mexerica_pages_empty">এখনও কিছু প্রকাশ করা হয়নি। কোনো Bot-কে একটি পেজ বানাতে বলুন, তারপর তার কার্ডে “প্রকাশ করুন” বেছে নিন।</string>
+    <string name="mexerica_pages_search">পেজ খুঁজুন</string>
+    <string name="mexerica_pages_no_match">কিছুই মেলে না।</string>
+    <string name="mexerica_pages_usage">এই মাসে %2$sটির মধ্যে %1$sটি নতুন পেজ</string>
+    <string name="mexerica_pages_renews">%1$s পুনর্নবীকরণ</string>
+    <string name="mexerica_pages_usage_help">পেজ আপডেট করলে ঠিকানা একই থাকে এবং তা গোনা হয় না। মুছলে সংখ্যা ফেরত পাওয়া যায় না।</string>
+    <string name="mexerica_pages_outdated">Drive-এ আরও নতুন সংস্করণ আছে। চ্যাটের কার্ড থেকে আপডেট করুন।</string>
+    <string name="mexerica_pages_access">কে এটি খুলতে পারবে</string>
+    <string name="mexerica_pages_private">শুধু আপনি</string>
+    <string name="mexerica_pages_private_help">Mexerica থেকে, আপনার অ্যাকাউন্ট দিয়ে খোলে।</string>
+    <string name="mexerica_pages_link">লিংক আছে এমন যে কেউ</string>
+    <string name="mexerica_pages_link_help">সাইন ইন ছাড়াই খোলে। লিংকটি অন্যকে পাঠানো যায়।</string>
+    <string name="mexerica_pages_access_failed">কে পেজটি খুলতে পারবে তা বদলানো যায়নি</string>
+    <string name="mexerica_pages_rename_failed">নাম পরিবর্তন করা যায়নি</string>
+    <string name="mexerica_pages_open_failed">ব্রাউজারে খোলা যায়নি</string>
+    <string name="mexerica_pages_try_again">আবার চেষ্টা করুন</string>
+    <string name="mexerica_pages_delete">পৃষ্ঠা মুছুন</string>
+    <string name="mexerica_pages_delete_title">এই পেজটি ওয়েব থেকে মুছবেন?</string>
+    <string name="mexerica_pages_delete_body">ঠিকানাটি সবার জন্য কাজ করা বন্ধ করবে এবং আর ব্যবহার করা যাবে না।</string>
+    <string name="mexerica_pages_delete_keeps_file">ফাইলটি Bot-এর Drive-এ থাকবে।</string>
+    <string name="mexerica_pages_changed">এর মধ্যে পেজটি বদলে গেছে। দেখে নিয়ে আবার চেষ্টা করুন।</string>
+    <string name="mexerica_pages_monthly_limit">আপনি এই মাসের সব পেজ ব্যবহার করে ফেলেছেন।</string>
+    <string name="mexerica_pages_size">এই পেজটি প্রকাশ করার জন্য খুব বড়</string>
+    <string name="mexerica_pages_slow_down">অনেক প্রচেষ্টা; কয়েক মিনিট অপেক্ষা করুন</string>
+    <string name="mexerica_pages_storage_limit">আপনার প্রকাশিত পেজগুলো সব জায়গা ব্যবহার করে ফেলেছে।</string>
+    <string name="mexerica_pages_suspended">আপনার অ্যাকাউন্টের জন্য প্রকাশনা স্থগিত আছে।</string>
+    <string name="mexerica_pages_unavailable">এই পেজটি আর ওয়েবে নেই।</string>
+    <string name="mexerica_pages_unreachable">প্রকাশিত পেজগুলো এখন পাওয়া যাচ্ছে না। আবার চেষ্টা করুন।</string>
+</resources>

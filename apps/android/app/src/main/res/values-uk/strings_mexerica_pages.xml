@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_pages_title">Мої сторінки</string>
+    <string name="mexerica_pages_description">Сторінки, які створили ваші Боти, а ви опублікували в інтернеті.</string>
+    <string name="mexerica_pages_load_failed">Не вдалося завантажити ваші сторінки.</string>
+    <string name="mexerica_pages_empty">Поки нічого не опубліковано. Попросіть Бота зробити сторінку й натисніть «Опублікувати» на її картці.</string>
+    <string name="mexerica_pages_search">Пошук сторінок</string>
+    <string name="mexerica_pages_no_match">Нічого не збігається.</string>
+    <string name="mexerica_pages_usage">Нових сторінок цього місяця: %1$s з %2$s</string>
+    <string name="mexerica_pages_renews">Відновлює %1$s</string>
+    <string name="mexerica_pages_usage_help">Оновлення зберігає адресу сторінки й не враховується в ліміті. Видалення не повертає сторінку до ліміту.</string>
+    <string name="mexerica_pages_outdated">На Drive є новіша версія. Оновіть сторінку на картці в чаті.</string>
+    <string name="mexerica_pages_access">Хто може відкрити</string>
+    <string name="mexerica_pages_private">Лише ви</string>
+    <string name="mexerica_pages_private_help">Відкривається з Mexerica з вашим обліковим записом.</string>
+    <string name="mexerica_pages_link">Усі, хто має посилання</string>
+    <string name="mexerica_pages_link_help">Відкривається без входу. Посилання можна передати іншим.</string>
+    <string name="mexerica_pages_access_failed">Не вдалося змінити, хто може відкривати сторінку</string>
+    <string name="mexerica_pages_rename_failed">Не вдалося перейменувати</string>
+    <string name="mexerica_pages_open_failed">Не вдалося відкрити в браузері</string>
+    <string name="mexerica_pages_try_again">Спробуйте знову.</string>
+    <string name="mexerica_pages_delete">Видалити сторінку</string>
+    <string name="mexerica_pages_delete_title">Видалити цю сторінку з інтернету?</string>
+    <string name="mexerica_pages_delete_body">Адреса перестане працювати для всіх, і використати її знову не можна.</string>
+    <string name="mexerica_pages_delete_keeps_file">Файл залишиться на Drive Бота.</string>
+    <string name="mexerica_pages_changed">Тим часом сторінка змінилася. Перевірте її та спробуйте ще раз.</string>
+    <string name="mexerica_pages_monthly_limit">Ви використали всі свої сторінки за цей місяць.</string>
+    <string name="mexerica_pages_size">Ця сторінка завелика для публікації</string>
+    <string name="mexerica_pages_slow_down">Занадто багато спроб; зачекайте кілька хвилин</string>
+    <string name="mexerica_pages_storage_limit">Ваші опубліковані сторінки зайняли все доступне місце.</string>
+    <string name="mexerica_pages_suspended">Публікацію призупинено для вашого облікового запису.</string>
+    <string name="mexerica_pages_unavailable">Цієї сторінки більше немає в інтернеті.</string>
+    <string name="mexerica_pages_unreachable">Опубліковані сторінки зараз недоступні. Спробуйте ще раз.</string>
+</resources>

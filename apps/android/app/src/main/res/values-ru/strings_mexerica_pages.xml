@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_pages_title">Мои страницы</string>
+    <string name="mexerica_pages_description">Страницы, которые сделали ваши Боты, а вы опубликовали в интернете.</string>
+    <string name="mexerica_pages_load_failed">Не удалось загрузить ваши страницы.</string>
+    <string name="mexerica_pages_empty">Пока ничего не опубликовано. Попросите Бота сделать страницу и нажмите «Опубликовать» на её карточке.</string>
+    <string name="mexerica_pages_search">Поиск страниц</string>
+    <string name="mexerica_pages_no_match">Ничего не совпадает.</string>
+    <string name="mexerica_pages_usage">Новых страниц в этом месяце: %1$s из %2$s</string>
+    <string name="mexerica_pages_renews">Обновляет %1$s</string>
+    <string name="mexerica_pages_usage_help">При обновлении адрес страницы сохраняется, а лимит не расходуется. Удаление не возвращает страницу в лимит.</string>
+    <string name="mexerica_pages_outdated">На Drive есть более новая версия. Обновите страницу на карточке в чате.</string>
+    <string name="mexerica_pages_access">Кто может открыть</string>
+    <string name="mexerica_pages_private">Только вы</string>
+    <string name="mexerica_pages_private_help">Открывается из Mexerica с вашей учётной записью.</string>
+    <string name="mexerica_pages_link">Все, у кого есть ссылка</string>
+    <string name="mexerica_pages_link_help">Открывается без входа. Ссылку можно передать другим.</string>
+    <string name="mexerica_pages_access_failed">Не удалось изменить, кто может открывать страницу</string>
+    <string name="mexerica_pages_rename_failed">Не удалось переименовать</string>
+    <string name="mexerica_pages_open_failed">Не удалось открыть в браузере</string>
+    <string name="mexerica_pages_try_again">Попробуйте еще раз.</string>
+    <string name="mexerica_pages_delete">Удалить страницу</string>
+    <string name="mexerica_pages_delete_title">Удалить эту страницу из интернета?</string>
+    <string name="mexerica_pages_delete_body">Адрес перестанет работать для всех, и использовать его снова будет нельзя.</string>
+    <string name="mexerica_pages_delete_keeps_file">Файл останется на Drive Бота.</string>
+    <string name="mexerica_pages_changed">За это время страница изменилась. Проверьте её и попробуйте снова.</string>
+    <string name="mexerica_pages_monthly_limit">Вы использовали все свои страницы за этот месяц.</string>
+    <string name="mexerica_pages_size">Эта страница слишком большая для публикации</string>
+    <string name="mexerica_pages_slow_down">Слишком много попыток; подожди несколько минут</string>
+    <string name="mexerica_pages_storage_limit">Ваши опубликованные страницы заняли всё доступное место.</string>
+    <string name="mexerica_pages_suspended">Публикация приостановлена для вашей учётной записи.</string>
+    <string name="mexerica_pages_unavailable">Этой страницы больше нет в интернете.</string>
+    <string name="mexerica_pages_unreachable">Опубликованные страницы сейчас недоступны. Попробуйте снова.</string>
+</resources>

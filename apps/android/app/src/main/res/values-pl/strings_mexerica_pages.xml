@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_pages_title">Moje strony</string>
+    <string name="mexerica_pages_description">Strony utworzone przez Twoje Boty i opublikowane przez Ciebie w internecie.</string>
+    <string name="mexerica_pages_load_failed">Nie udało się wczytać Twoich stron.</string>
+    <string name="mexerica_pages_empty">Nic jeszcze nie opublikowano. Poproś Bota o stronę i wybierz Publikuj na jej karcie.</string>
+    <string name="mexerica_pages_search">Szukaj stron</string>
+    <string name="mexerica_pages_no_match">Nic nie pasuje.</string>
+    <string name="mexerica_pages_usage">Nowe strony w tym miesiącu: %1$s z %2$s</string>
+    <string name="mexerica_pages_renews">Odnawia %1$s</string>
+    <string name="mexerica_pages_usage_help">Aktualizacja strony zachowuje jej adres i nie wlicza się do limitu. Usunięcie nie zwraca strony do limitu.</string>
+    <string name="mexerica_pages_outdated">Na Drive jest nowsza wersja. Zaktualizuj stronę na karcie w czacie.</string>
+    <string name="mexerica_pages_access">Kto może ją otworzyć</string>
+    <string name="mexerica_pages_private">Tylko Ty</string>
+    <string name="mexerica_pages_private_help">Otwiera się z Mexerica, na Twoim koncie.</string>
+    <string name="mexerica_pages_link">Każdy, kto ma link</string>
+    <string name="mexerica_pages_link_help">Otwiera się bez logowania. Link można przekazać dalej.</string>
+    <string name="mexerica_pages_access_failed">Nie udało się zmienić, kto może otworzyć stronę</string>
+    <string name="mexerica_pages_rename_failed">Nie udało się zmienić nazwy</string>
+    <string name="mexerica_pages_open_failed">Nie można otworzyć w przeglądarce</string>
+    <string name="mexerica_pages_try_again">Spróbuj ponownie.</string>
+    <string name="mexerica_pages_delete">Usuń stronę</string>
+    <string name="mexerica_pages_delete_title">Usunąć tę stronę z internetu?</string>
+    <string name="mexerica_pages_delete_body">Adres przestanie działać dla wszystkich i nie będzie można użyć go ponownie.</string>
+    <string name="mexerica_pages_delete_keeps_file">Plik pozostanie na Drive Bota.</string>
+    <string name="mexerica_pages_changed">Ta strona zmieniła się w międzyczasie. Sprawdź ją i spróbuj ponownie.</string>
+    <string name="mexerica_pages_monthly_limit">Wykorzystano wszystkie Twoje strony na ten miesiąc.</string>
+    <string name="mexerica_pages_size">Ta strona jest zbyt duża, aby ją opublikować</string>
+    <string name="mexerica_pages_slow_down">Zbyt wiele prób; poczekaj kilka minut</string>
+    <string name="mexerica_pages_storage_limit">Twoje opublikowane strony zajęły całe dostępne miejsce.</string>
+    <string name="mexerica_pages_suspended">Publikowanie jest zawieszone na Twoim koncie.</string>
+    <string name="mexerica_pages_unavailable">Tej strony nie ma już w internecie.</string>
+    <string name="mexerica_pages_unreachable">Opublikowane strony są teraz niedostępne. Spróbuj ponownie.</string>
+</resources>
