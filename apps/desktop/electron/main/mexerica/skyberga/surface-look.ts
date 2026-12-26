@@ -36,6 +36,7 @@ export function readSurface(
 ): Sample | null {
   const window = target ? [String(target.appPid), String(target.windowId)] : []
   const pages = withPages ? PAGES : []
+  const start = Date.now()
 
   try {
     const value = JSON.parse(
@@ -50,6 +51,8 @@ export function readSurface(
     return sampleOf(value)
   } catch {
     return null
+  } finally {
+    if (Date.now()-start>80) console.log('[probe] surface', Date.now(), Date.now()-start)
   }
 }
 

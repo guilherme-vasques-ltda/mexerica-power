@@ -57,7 +57,13 @@ export class InputGuard {
   constructor(pipe: Pipe, options: InputGuardOptions) {
     this.pipe = pipe
     this.options = options
-    this.heartbeat = setInterval(() => this.send({ op: 'heartbeat' }), 150)
+    let previous = Date.now()
+    this.heartbeat = setInterval(() => {
+      const now = Date.now()
+      if (now - previous > 350) console.log('[probe] pulse', now, now-previous)
+      previous = now
+      this.send({ op: 'heartbeat' })
+    }, 150)
     this.heartbeat.unref()
     pipe.stdout.setEncoding('utf8').on('data', (data: string) => this.read(data))
     pipe.stdout.once('end', () => this.fault())
@@ -219,6 +225,7 @@ export class InputGuard {
 
   private fault(): void {
     if (this.failed) return
+    console.log('[probe] fault', Date.now())
     this.failed = true
     this.healthState = unavailable()
     clearInterval(this.heartbeat)
@@ -257,6 +264,9 @@ export class InputGuard {
   private handle(message: unknown): void {
     if (!record(message)) return this.fault()
     switch (message.kind) {
+      case 'timing':
+        console.log('[probe] watchdog', Date.now(), message.gap, message.alive)
+        break
       case 'health':
         if (
           typeof message.tapActive !== 'boolean' ||
@@ -274,6 +284,7 @@ export class InputGuard {
         break
       case 'event':
         if (!isGuardEvent(message.event)) return this.fault()
+        console.log('[probe] guard', Date.now(), message.event.type, message.event.source)
         if (!sameScope(this.scope, message.event)) return
         if (message.event.type === 'tapLost') this.healthState.tapActive = false
         if (message.event.type === 'secureInput') this.healthState.secureInput = true

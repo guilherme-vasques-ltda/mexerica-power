@@ -1148,6 +1148,7 @@ export class SkybergaSessionController {
   }
 
   private pause(reason: PauseReason): void {
+    console.log('[probe] pause', Date.now(), reason)
     this.invalidate()
     this.publish('paused_human', 'none', { pauseReason: reason })
   }

@@ -57,6 +57,7 @@ export function desktopDriver(
 
   /** The control that takes the next key in this front window, decoded for the fixed lock. */
   function focus(target: WindowAddress): AxFacts | null {
+    const start = Date.now()
     try {
       return readFocus(
         execFileSync(executable, ['--focus', String(target.appPid), String(target.windowId)], {
@@ -68,6 +69,8 @@ export function desktopDriver(
       )
     } catch {
       return null
+    } finally {
+      if (Date.now()-start>80) console.log('[probe] focus', Date.now(), Date.now()-start)
     }
   }
   const read: Parameters<typeof createDriverWindowObserver>[0] = async (tool, args, signal) => {

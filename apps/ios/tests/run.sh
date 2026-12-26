@@ -1,13 +1,13 @@
 #!/bin/bash
 # Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 set -euo pipefail
-if [ "${GITHUB_ACTIONS:-}" = true ] && [ "${GITHUB_REF_NAME:-}" = capy/mep-1923-hour-mac ] && [ "${IOS_ALONE:-}" != 1 ]; then
+if [ "${GITHUB_ACTIONS:-}" = true ] && [ "${GITHUB_REF_NAME:-}" = capy/mep-1923-pause-mac ] && [ "${IOS_ALONE:-}" != 1 ]; then
   out="$RUNNER_TEMP/skyberga-hour"
   mkdir -p "$out"
   export HOUR_BUILD_START=$(date +%s)
   (
     code=0
-    IOS_ALONE=1 taskpolicy -b bash "$0" "$@" || code=$?
+    IOS_ALONE=1 bash "$0" "$@" || code=$?
     echo "$code" > "$out/ios-ended"
     exit "$code"
   ) &

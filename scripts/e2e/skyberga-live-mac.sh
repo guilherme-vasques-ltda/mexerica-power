@@ -41,16 +41,28 @@ app=$(find "$PWD/release" -maxdepth 2 -name Mexerica.app | head -1)
 codesign --force --deep --sign - --entitlements build/entitlements.mac.plist "$app"
 
 step permissions
+ping() {
+  node --input-type=module -e 'import { makeKey, post } from "./scripts/e2e/ia-ponte.mjs"; import {existsSync,writeFileSync} from "node:fs"; if(!existsSync("/tmp/ia-mac-key.json")) makeKey((p,s)=>writeFileSync(p,s,{mode:0o600})); await post({op:"mark",name:"setup-stage",data:{at:Date.now(),status:process.argv[1]}})' "$1"
+}
+cd "$repo"
+ping prepared
 allow() {
   local db=$1 service=$2 run=$3
   $run sqlite3 "$db" "INSERT OR REPLACE INTO access (service, client, client_type, auth_value, auth_reason, auth_version, indirect_object_identifier, flags) VALUES ('$service', 'computer.mexerica.desktop', 0, 2, 4, 1, 'UNUSED', 0);"
 }
 for service in kTCCServiceAccessibility kTCCServiceScreenCapture kTCCServiceListenEvent kTCCServicePostEvent; do
-  allow '/Library/Application Support/com.apple.TCC/TCC.db' "$service" sudo
+  status=0
+  allow '/Library/Application Support/com.apple.TCC/TCC.db' "$service" sudo 2>"$work/access.err" || status=$?
+  if [ "$status" != 0 ]; then
+    reason=$(grep -Eio 'database is locked|database table is locked|no such table|no such column|permission denied|operation not permitted|readonly database|unable to open database|not authorized|constraint failed|disk is full|read-only' "$work/access.err" | head -1 || true)
+    echo "HOUR permissions $service $status ${reason:-unknown}"
+    ping "$service $status ${reason:-unknown}"
+    exit "$status"
+  fi
 done
 sudo killall tccd || true
 cd "$repo"
 step ready
-while [ ! -e "$out/ios-ended" ] && [ "$(($(date +%s) - HOUR_BUILD_START))" -lt 960 ]; do sleep 4; done
+ping permissions-ok
 step panel
 node --experimental-strip-types scripts/e2e/run-skyberga-ia.ts "$app"
