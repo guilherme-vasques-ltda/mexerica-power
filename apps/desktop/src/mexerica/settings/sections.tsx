@@ -23,6 +23,7 @@ import { ConnectedAppsSection } from '../connected-apps/ConnectedAppsSection'
 import { ContactDialog } from '../contact/ContactDialog'
 import { FilesSettings } from '../files/FilesSettings'
 import { STORAGE_CONNECT_ANCHOR } from '../files/settings-link'
+import { MyPages } from '../pages/MyPages'
 import { ProjectManagement } from '../projects/ProjectManagement'
 import { SKYBERGA_SECTION } from '../skyberga/desktop-bridge.ts'
 import { DesktopSettings } from '../skyberga/DesktopSettings'
@@ -34,6 +35,7 @@ import {
   CONNECTED_APPS_SECTION,
   ENGINES_SECTION,
   FILES_SECTION,
+  PAGES_SECTION,
   APPEARANCE_SECTION,
   HELP_SECTION,
   PROJECTS_SECTION,
@@ -194,6 +196,7 @@ function HelpSection({ onOpenShortcutsHelp }: SectionContext) {
 
 const SCREENS_WITHOUT_CONTEXT: Partial<Record<string, ComponentType>> = {
   [SKYBERGA_SECTION]: DesktopSettings,
+  [PAGES_SECTION]: MyPages,
   [ACTION_APPROVAL_SECTION]: ActionApprovalSection,
 }
 

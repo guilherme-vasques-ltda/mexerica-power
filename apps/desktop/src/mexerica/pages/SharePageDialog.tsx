@@ -8,6 +8,8 @@ import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n'
 import { ModalBody, ModalFooter } from '../dialog/ModalLayout'
 
+import { showPage } from './openPage'
+
 import type { OnlinePage, PageVisibility } from '../../../shared/mexerica/pages'
 import type { OpenLink } from '../../components/agent/panel/LocalUrlChip'
 
@@ -60,18 +62,7 @@ export function SharePageDialog({
     }
   }
   const show = async () => {
-    try {
-      const { id, slug } = page
-      const url =
-        page.visibility === 'link'
-          ? page.url
-          : await window.api.mexericaPages({ kind: 'open', id, slug })
-
-      if (!onOpen?.(url, false)) toast.error(t('Could not open in browser'))
-      else onClose()
-    } catch (error) {
-      toast.apiError(t('Could not open in browser'), error, { fallback: t('Try again.') })
-    }
+    if (await showPage(page, onOpen)) onClose()
   }
   const copy = async () => {
     try {

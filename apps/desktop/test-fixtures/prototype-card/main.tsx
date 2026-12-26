@@ -1,6 +1,6 @@
 // A Bot's page in the chat with made-up data: vite --config vite.prototype-card-preview.config.mjs
-// ?theme=dark, ?lang=en, ?state=saved|missing|other, ?web=off|new|private|link|old|full. Nothing
-// leaves this page.
+// ?theme=dark, ?lang=en, ?state=saved|missing|other, ?web=off|new|private|link|old|full.
+// ?screen=pages shows Settings › My pages, with ?list=empty|error|full. Nothing leaves this page.
 import '@fontsource-variable/nunito'
 
 import { QueryClientProvider } from '@tanstack/react-query'
@@ -9,7 +9,7 @@ import { createRoot } from 'react-dom/client'
 import type { Message } from '../../src/components/agent/panel/model'
 import type { ToolPart } from '../../src/components/agent/panel/parts'
 import type { BotStorageOp } from '../../src/mexerica/files/contract'
-import type { OnlinePage, PagesOp } from '../../shared/mexerica/pages'
+import type { ListedPage, OnlinePage, PagesOp } from '../../shared/mexerica/pages'
 
 const params = new URLSearchParams(location.search)
 const state = params.get('state') ?? 'saved'
@@ -43,9 +43,33 @@ let page: OnlinePage | null = ['private', 'link', 'old'].includes(web)
   ? online(web === 'old' ? 0 : 1, 1, web === 'private' ? 'private' : 'link')
   : null
 
+const list = params.get('list')
+const listed = (title: string, slug: string, days: number, latest: number): ListedPage => ({
+  ...online(1, 1, days % 2 ? 'link' : 'private'),
+  id: slug,
+  slug,
+  url: `https://${slug}.mexerica.page/`,
+  title,
+  updatedAt: new Date(Date.now() - days * 86_400_000).toISOString(),
+  origin: latest ? { teamId: 't1', botId: 'b1', artifactId: slug, latest, fileId: slug } : null,
+})
+let mine =
+  list === 'empty'
+    ? []
+    : [
+        listed('Prioridades do trimestre', 'prioridades-do-trimestre-4f1c9a', 0, 1),
+        listed('Simulador de orçamento da equipe', 'simulador-de-orcamento-77ab01', 1, 2),
+        listed('Cronograma', 'cronograma-0d2e44', 12, 0),
+      ]
+
 const known: Record<string, (...args: never[]) => unknown> = {
   apiUrlSync: () => 'https://paginas.exemplo.test',
-  mexericaStorageCapabilities: async () => ({ botStorage: true, shared: false, quota: false }),
+  mexericaStorageCapabilities: async () => ({
+    botStorage: true,
+    shared: false,
+    quota: false,
+    pages: web !== 'off',
+  }),
   mexericaBotStorage: async (_team: string, _bot: string, op: BotStorageOp) => {
     calls.push(op.kind)
     if (op.kind === 'savePage') versions = [{ version: 1, sha256 }]
@@ -54,6 +78,21 @@ const known: Record<string, (...args: never[]) => unknown> = {
   },
   mexericaPages: async (op: PagesOp) => {
     calls.push(op.kind === 'publish' ? { ...op, html: op.html.length } : op)
+    if (op.kind === 'list') {
+      if (list === 'error') throw new Error('x')
+
+      return {
+        used: list === 'full' ? 10 : 3,
+        limit: 10,
+        renewsAt: '2027-01-01T03:00:00.000Z',
+        pages: mine,
+      }
+    }
+    if (op.kind === 'delete') mine = mine.filter(({ id }) => id !== op.id)
+    if (op.kind === 'rename')
+      mine = mine.map((item) => (item.id === op.id ? { ...item, title: op.title } : item))
+    if (op.kind === 'visibility')
+      mine = mine.map((item) => (item.id === op.id ? { ...item, visibility: op.visibility } : item))
     if (op.kind === 'publication') return web === 'off' ? null : { used: 3, limit: 10, page }
     if (op.kind === 'open')
       return `https://paginas.exemplo.test/mexerica-pages/open#${op.slug}.codigo`
@@ -67,6 +106,7 @@ const known: Record<string, (...args: never[]) => unknown> = {
 
     return null
   },
+  mexericaBotStorageBytes: async () => new TextEncoder().encode(content),
   mexericaBotPageLink: async (...args: unknown[]) => {
     calls.push(args)
 
@@ -85,6 +125,7 @@ const { queryClient } = await import('../../src/lib/query/client')
 const { CurrentUserContext } = await import('../../src/hooks/useCurrentUser')
 const { ToastProvider } = await import('../../src/components/ui/ToastProvider')
 const { ArtifactToolPart } = await import('../../src/components/agent/artifacts/ArtifactCard')
+const { MyPages } = await import('../../src/mexerica/pages/MyPages')
 const { usePublishSessionArtifacts } =
   await import('../../src/components/agent/artifacts/useSessionArtifacts')
 
@@ -121,13 +162,19 @@ createRoot(document.getElementById('root')!).render(
     <ToastProvider>
       <CurrentUserContext.Provider value={{ id: 'u1' } as never}>
         <main className="min-h-screen bg-surface-sheet p-8 text-main">
-          <div className="mx-auto flex max-w-[640px] flex-col gap-4 text-[14.5px]">
-            <div className="user-message-bubble ml-auto max-w-[80%] rounded-2xl px-4 py-2.5">
-              Monte um painel para decidir o que entra no próximo trimestre.
+          {params.get('screen') === 'pages' ? (
+            <div className="mx-auto max-w-[760px]">
+              <MyPages />
             </div>
-            <p className="m-0">O painel está pronto.</p>
-            <Chat />
-          </div>
+          ) : (
+            <div className="mx-auto flex max-w-[640px] flex-col gap-4 text-[14.5px]">
+              <div className="user-message-bubble ml-auto max-w-[80%] rounded-2xl px-4 py-2.5">
+                Monte um painel para decidir o que entra no próximo trimestre.
+              </div>
+              <p className="m-0">O painel está pronto.</p>
+              <Chat />
+            </div>
+          )}
         </main>
       </CurrentUserContext.Provider>
     </ToastProvider>

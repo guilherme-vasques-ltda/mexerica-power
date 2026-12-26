@@ -8,6 +8,7 @@ import {
   FolderOpen,
   LifeBuoy,
   ListChecks,
+  PanelsTopLeft,
   Plug,
   Shield,
   ShieldCheck,
@@ -31,6 +32,8 @@ import type { SettingsNavGroup, SettingsNavItem } from '../../views/settings/set
 export { BOTS_SECTION }
 export const NOTICES_SECTION = 'you.notices'
 export const FILES_SECTION = 'you.files'
+/** What the person published at mexerica.page (MEP-2210). */
+export const PAGES_SECTION = 'you.pages'
 export const APPROVALS_SECTION = 'bots.approvals'
 export const ENGINES_SECTION = 'ai.engines'
 export const CONNECTORS_SECTION = 'connections.connectors'
@@ -69,6 +72,8 @@ export type SettingsOffers = {
   berga: boolean
   /** The server keeps the Bots' files: their space and where new ones go. */
   files: boolean
+  /** The server publishes pages. */
+  pages?: boolean
   /** The server has the page that manages projects. */
   projects?: boolean
   wiki?: boolean
@@ -89,6 +94,7 @@ const LAYOUT: { title: string; keys: string[] }[] = [
       MEMORY_SETTINGS_SECTION,
       'preferences.localSetup',
       FILES_SECTION,
+      PAGES_SECTION,
     ],
   },
   {
@@ -173,6 +179,7 @@ const KEYWORDS: Partial<Record<string, string[]>> = {
     'Backblaze B2',
     'Bunny',
   ],
+  [PAGES_SECTION]: [t('Published on the web'), t('Share'), 'mexerica.page', 'HTML'],
   'workspace.general': [t('Team settings'), t('Team ID'), t('Name')],
   'workspace.members': [t('Team settings')],
   'workspace.billing': [t('Team settings')],
@@ -300,6 +307,7 @@ function ownItems(offers: SettingsOffers): SettingsNavItem[] {
     ...(offers.files
       ? [{ key: FILES_SECTION, label: t('Files and storage'), icon: FolderOpen }]
       : []),
+    ...(offers.pages ? [{ key: PAGES_SECTION, label: t('My pages'), icon: PanelsTopLeft }] : []),
     ...(offers.wiki ? [{ key: WIKI_SECTION, label: t('Team Wiki'), icon: BookOpen }] : []),
     ...(offers.projects ? [{ key: PROJECTS_SECTION, label: t('Projects'), icon: FolderGit2 }] : []),
     ...(offers.connectedApps

@@ -86,16 +86,45 @@ export const pageUrl = (slug: string) => `https://${slug}.mexerica.page/`
 
 const PER_ANSWER = 50
 
+async function* batches(settings: NonNullable<MexericaPagesSettings>, owner: string) {
+  for (let offset = 0; ; offset += PER_ANSWER) {
+    const batch = await callPages(settings, 'list', owner, { offset })
+
+    yield batch
+    if (batch.pages.length < PER_ANSWER) return
+  }
+}
+
 /** The account's usage and its live publication of `source`, if there is one. */
 export async function findPage(
   settings: NonNullable<MexericaPagesSettings>,
   owner: string,
   source: string,
 ) {
-  for (let offset = 0; ; offset += PER_ANSWER) {
-    const { stats, pages } = await callPages(settings, 'list', owner, { offset })
+  let used = 0
+  let limit = 0
+
+  for await (const { stats, pages } of batches(settings, owner)) {
+    ;({ used, limit } = stats)
     const page = pages.find((item) => item.source === source)
 
-    if (page || pages.length < PER_ANSWER) return { stats, page }
+    if (page) return { used, limit, page }
   }
+
+  return { used, limit, page: undefined }
+}
+
+/** Everything the account has online, newest change first. */
+export async function allPages(settings: NonNullable<MexericaPagesSettings>, owner: string) {
+  let used = 0
+  let limit = 0
+  // A page changed between two answers may come in both.
+  const found = new Map<string, PublishedPage>()
+
+  for await (const { stats, pages } of batches(settings, owner)) {
+    ;({ used, limit } = stats)
+    for (const page of pages) found.set(page.id, page)
+  }
+
+  return { used, limit, pages: [...found.values()] }
 }

@@ -6,6 +6,9 @@ import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n'
 import { queryClient } from '../../lib/query/client'
 import { queryKeys } from '../../lib/query/keys'
+import { useStorageCapabilities } from '../files/use-bot-files'
+
+import { PAGES_KEY, refreshPages } from './refreshPages'
 
 import type { OnlinePage, PageOrigin, PublishInput } from '../../../shared/mexerica/pages'
 import type { ArtifactVersion } from '../../components/agent/artifacts/artifactPayload'
@@ -26,7 +29,7 @@ export function usePublication(
   const [ready, setReady] = useState<ReadyPage | null>(null)
   const queryKey = [
     ...queryKeys.team(origin?.teamId ?? ''),
-    'mexerica-publication',
+    PAGES_KEY,
     origin?.botId,
     origin?.artifactId,
   ]
@@ -34,19 +37,18 @@ export function usePublication(
     {
       queryKey,
       queryFn: () => window.api.mexericaPages({ kind: 'publication', ...origin! }),
-      enabled: Boolean(origin && driveVersion),
+      enabled: useStorageCapabilities().pages === true && Boolean(origin && driveVersion),
       retry: false,
     },
     queryClient,
   )
-  const refresh = () => queryClient.invalidateQueries({ queryKey })
   const page = data?.page ?? null
 
   return {
     /** Null until the server says it publishes pages. */
     publication: data ?? null,
     outdated: page !== null && page.shows !== driveVersion,
-    refresh,
+    refresh: refreshPages,
     preparing,
     prepare: async () => {
       setPreparing(true)
@@ -80,7 +82,7 @@ export function usePublication(
       try {
         await window.api.mexericaPages({ kind: 'publish', ...origin!, ...ready!.input })
       } finally {
-        await refresh()
+        await refreshPages()
       }
     },
   }
