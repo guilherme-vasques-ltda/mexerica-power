@@ -41,13 +41,14 @@ test('registerPanelHost intercepts HUD text when onQuickText handles it and pass
   const sourceContents = { mainFrame: sourceFrame, isDestroyed: () => false }
   let generation = 1
   const asked: unknown[] = []
+  const focused: string[] = []
   const state = {
     closed: false,
     source: { webContents: sourceContents },
     binding: { userId: 'u', deviceId: 'd', teamId: 't', conversationId: 'c' },
     hud: {
-      win: { webContents: hudContents, isDestroyed: () => false },
-      setFocus: () => {},
+      win: { webContents: hudContents, isDestroyed: () => false, isFocused: () => false },
+      setFocus: (focus: string) => void focused.push(focus),
       resizeContent: () => {},
       setClickThrough: () => {},
     },
@@ -124,6 +125,21 @@ test('registerPanelHost intercepts HUD text when onQuickText handles it and pass
     // Anything else goes to Skyberga's own conversation, unchanged, and to no window.
     await handler(hudEvent, { type: 'send', text: 'explique esta página' })
     assert.deepEqual(asked, [[state.binding, 'explique esta página']])
+
+    // Only Windows needs to be asked for the keyboard, and gives it back before the steps start.
+    const platform = Object.getOwnPropertyDescriptor(process, 'platform')!
+
+    try {
+      for (const value of ['darwin', 'win32']) {
+        Object.defineProperty(process, 'platform', { ...platform, value })
+        await handler(hudEvent, { type: 'takeFocus' })
+        await handler(hudEvent, { type: 'send', text: 'escreva uma nota' })
+        asked.pop()
+        assert.deepEqual(focused, value === 'win32' ? ['composer', 'passive'] : [])
+      }
+    } finally {
+      Object.defineProperty(process, 'platform', platform)
+    }
 
     // The voice of the conversation: heard to the end it acts or is sent, and the rest is shown.
     const sourceEvent = { sender: sourceContents, senderFrame: sourceFrame }

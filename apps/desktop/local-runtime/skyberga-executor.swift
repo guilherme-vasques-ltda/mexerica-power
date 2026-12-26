@@ -22,17 +22,24 @@ private struct ControlIdentity: Decodable {
         return (true, text.isEmpty ? nil : fingerprint(text))
     }
 
+    /// The driver names a field with no title by the words beside it, as in "Save As:".
+    private func captioned(_ item: AXUIElement) -> Bool {
+        guard let title, let caption = element(attr(item, kAXTitleUIElementAttribute)) else { return false }
+        return title == digest(caption, kAXValueAttribute).hash || title == digest(caption, kAXTitleAttribute).hash
+    }
+
     func matches(_ item: AXUIElement) -> Bool {
         guard identifier != nil || title != nil || description != nil || label != nil else { return false }
         let currentID = digest(item, kAXIdentifierAttribute)
         let currentTitle = digest(item, kAXTitleAttribute)
         let currentDescription = digest(item, kAXDescriptionAttribute)
         guard currentID.read, currentTitle.read, currentDescription.read,
-              currentID.hash == identifier, currentTitle.hash == title,
+              currentID.hash == identifier,
+              currentTitle.hash == title || (currentTitle.hash == nil && captioned(item)),
               currentDescription.hash == description else { return false }
         // The driver names a text view by what is written in it, which its identifier outlives.
         guard let label, identifier == nil else { return true }
-        return label == currentTitle.hash || label == currentDescription.hash ||
+        return label == title || label == currentDescription.hash ||
             label == digest(item, kAXValueAttribute).hash ||
             label == digest(item, "AXLabel").hash
     }
@@ -73,7 +80,7 @@ private struct DraftCheck: Decodable {
         let candidate = request.mode == "background"
             ? exactBackgroundElement(app, area, request, field: self)
             : exactElementAtCenter(app, request, field: self)
-        guard let field = candidate, !secure(field), let enclosing = element(attr(field, kAXWindowAttribute)),
+        guard let field = candidate, !secure(field), let enclosing = container(field),
               CFEqual(enclosing, window) else { return false }
         if request.action == "live_keys" {
             guard let keys = request.keys, let key = keys.split(separator: "+").last,
@@ -164,9 +171,16 @@ private func written(_ item: AXUIElement) -> String? {
           result == .noValue || attr(item, kAXNumberOfCharactersAttribute) as? Int == 0 else { return nil }
     return ""
 }
-/// The window of a control, or the open menu of an item, which belongs to no window.
+/// The window of a control, or the open menu of an item, which belongs to no window. The controls of
+/// the sheet that saves a file name no window either: only their parents lead to it.
 private func container(_ item: AXUIElement) -> AXUIElement? {
     if let window = element(attr(item, kAXWindowAttribute)) { return window }
+    var above = element(attr(item, kAXParentAttribute))
+    for _ in 0..<16 {
+        guard let place = above else { break }
+        if attr(place, kAXRoleAttribute) as? String == "AXSheet" { return place }
+        above = element(attr(place, kAXParentAttribute))
+    }
     guard attr(item, kAXRoleAttribute) as? String == "AXMenuItem",
           let menu = element(attr(item, kAXParentAttribute)),
           attr(menu, kAXRoleAttribute) as? String == "AXMenu" else { return nil }
@@ -633,7 +647,11 @@ private func exactBackgroundElement(_ app: AXUIElement, _ window: CGRect, _ requ
         frame(candidate).map { near($0, window) } ?? false
     }
     guard matching.count == 1 else { return nil }
-    var queue = matching
+    return onlyElement(in: matching[0], request, field: field)
+}
+
+private func onlyElement(in root: AXUIElement, _ request: Request, field: DraftCheck?) -> AXUIElement? {
+    var queue = [root]
     var index = 0
     var found: AXUIElement?
     while index < queue.count {
@@ -655,7 +673,8 @@ private func exactBackgroundElement(_ app: AXUIElement, _ window: CGRect, _ requ
 
 /// The requested control at its own center. What is drawn there may be a part of it, as the words of
 /// a button in a page, so its parents count. Chrome answers the first question from its last look at
-/// the page and only then looks again, so a different answer is asked a few more times.
+/// the page and only then looks again, so a different answer is asked a few more times. The sheet that
+/// saves a file answers for all it holds, so the control is looked for inside it.
 private func exactElementAtCenter(_ app: AXUIElement, _ request: Request, field: DraftCheck? = nil) -> AXUIElement? {
     let center = (field?.bounds ?? request.bounds).rect
     let role = field?.role ?? request.role
@@ -665,6 +684,9 @@ private func exactElementAtCenter(_ app: AXUIElement, _ request: Request, field:
         else { return nil }
         var current: AXUIElement?
         _ = AXUIElementCopyElementAtPosition(app, Float(center.midX), Float(center.midY), &current)
+        if let sheet = current, attr(sheet, kAXRoleAttribute) as? String == "AXSheet" {
+            return onlyElement(in: sheet, request, field: field)
+        }
         for _ in 0..<8 {
             guard let item = current else { break }
             if attr(item, kAXRoleAttribute) as? String == role,

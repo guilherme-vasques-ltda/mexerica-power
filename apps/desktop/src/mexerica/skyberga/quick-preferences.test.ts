@@ -4,6 +4,7 @@ import { test } from 'node:test'
 
 import {
   DEFAULT_QUICK_SETTINGS,
+  wordsOf,
   DEFAULT_WAKE_WORD,
   effectiveQuickSettings,
   isQuickPatch,
@@ -99,4 +100,22 @@ test('the owner can turn instant commands off and the choice is kept', () => {
   assert.equal(off.enabled, true)
   assert.equal(effectiveQuickSettings({ enabled: true, quick: off }).instant, false)
   assert.equal(readQuickSettings({})?.instant, true)
+})
+
+test('the word list takes what the person typed and keeps only words', () => {
+  assert.deepEqual(wordsOf(' Mexerica,  Zé  do Pão;Mexerica\n<b>, , Titanos'), [
+    'Mexerica',
+    'Zé do Pão',
+    'Titanos',
+  ])
+  assert.deepEqual(wordsOf(''), [])
+  assert.equal(wordsOf(Array.from({ length: 80 }, (_, i) => `n${String(i)}`).join()).length, 50)
+  assert.equal(isQuickPatch({ words: [] }), true)
+  assert.equal(isQuickPatch({ words: ['Mexerica'] }), true)
+  for (const words of ['Mexerica', [1], ['<b>'], ['a'.repeat(41)], Array(51).fill('a')])
+    assert.equal(isQuickPatch({ words }), false)
+  const quick = readQuickSettings({ words: ['Mexerica'] })
+
+  assert.ok(quick)
+  assert.deepEqual(effectiveQuickSettings({ enabled: true, quick }).words, ['Mexerica'])
 })

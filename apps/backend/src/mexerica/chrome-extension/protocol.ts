@@ -25,7 +25,7 @@ export const EXTENSION_OPS = [
 ] as const
 export type ExtensionOp = (typeof EXTENSION_OPS)[number]
 
-export const EXTENSION_TOOL_OPS = ['status', ...EXTENSION_OPS] as const
+export const EXTENSION_TOOL_OPS = ['status', 'open_download', ...EXTENSION_OPS] as const
 export type ExtensionToolOp = (typeof EXTENSION_TOOL_OPS)[number]
 
 export const EXTENSION_ACTION_KINDS = [
@@ -109,6 +109,7 @@ export const chromeExtensionToolInputSchema = z
     bodies: z.boolean().optional(),
     message: z.string().trim().min(1).max(400).optional(),
     label: z.string().trim().min(1).max(160).optional(),
+    file: z.string().min(1).max(255).optional(),
   })
   .strict()
 
