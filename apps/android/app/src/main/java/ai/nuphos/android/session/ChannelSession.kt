@@ -57,6 +57,8 @@ class ChannelSession(
         suspend fun upload(attachments: List<ComposerAttachment>, onProgress: (AttachmentTransfers.Progress) -> Unit): String = upload(attachments)
         /** `POST …/channel-messages` with `{text, id, upload, replyTo}`; a repeated id is not posted twice. */
         suspend fun post(text: String, id: String, upload: String?, replyTo: String?)
+        suspend fun post(text: String, id: String, upload: String?, replyTo: String?, bots: List<Pair<String, String>>) =
+            post(text, id, upload, replyTo)
         /**
          * Follows which of the team's conversations change (#3906) until the stream ends or fails:
          * [opened] once it is up, [changed] with each changed session. False when the backend has
@@ -93,8 +95,14 @@ class ChannelSession(
             val pending = transfers.retain(attachments)
             return transfers.prepare(token, teamId, pending, allowed = { AiAccess.bind(token)() }, onProgress = onProgress).groupId
         }
-        override suspend fun post(text: String, id: String, upload: String?, replyTo: String?) {
+        override suspend fun post(text: String, id: String, upload: String?, replyTo: String?) =
+            post(text, id, upload, replyTo, emptyList())
+
+        override suspend fun post(text: String, id: String, upload: String?, replyTo: String?, bots: List<Pair<String, String>>) {
             val body = buildList {
+                if (bots.isNotEmpty()) add("botMentions" to JsonValue.Arr(bots.map { (botId, mode) ->
+                    JsonValue.obj("id" to JsonValue.Str(botId), "mode" to JsonValue.Str(mode))
+                }))
                 add("text" to JsonValue.Str(text)); add("id" to JsonValue.Str(id))
                 if (upload != null) add("upload" to JsonValue.Str(upload))
                 if (replyTo != null) add("replyTo" to JsonValue.Str(replyTo))
@@ -350,7 +358,7 @@ class ChannelSession(
                 // Once on its way, the post finishes even if the screen that sent it leaves: cancelling here would drop
                 // a post the server may already have, with no error and no Retry.
                 kotlinx.coroutines.withContext(kotlinx.coroutines.NonCancellable) {
-                    transport.post(text, id, upload, reply?.id)
+                    transport.post(text, id, upload, reply?.id, submission.botMentions.values.toList())
                     retry = null
                     // Only for the identity that posted: a Direct Share suggestion never outlives a sign-out (#5751).
                     if (allowed()) posted()
@@ -368,7 +376,8 @@ class ChannelSession(
                 val earlier = unsent
                 unsent = if (earlier == null) submission else submission.copy(
                     text = listOf(earlier.text, submission.text).filter { it.isNotEmpty() }.joinToString("\n\n"),
-                    attachments = earlier.attachments + submission.attachments)
+                    attachments = earlier.attachments + submission.attachments,
+                    botMentions = earlier.botMentions + submission.botMentions)
                 replying = reply ?: replying.takeIf { earlier != null }
             }
         }

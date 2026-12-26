@@ -230,6 +230,7 @@ describe('agents in a channel', () => {
         {
           sessionId: 'agent-a',
           title: 'agent-a title',
+          mentionModes: true,
           ownerId: OWNER,
           provider: 'claude-code',
           avatar: '07-ada',
@@ -584,6 +585,27 @@ describe('posting to a channel', () => {
           metadata: { sender: { type: 'user', id: OWNER }, source: 'nuphos' },
         },
       ],
+    })
+  })
+
+  test('a channel stores an explicit Bot reference, dropping unknown targets and invalid modes', async () => {
+    const channelId = await createChannel()
+
+    await seedAgent('agent-a', OWNER)
+    await send('POST', `/conversations/${channelId}/agents`, { sessionId: 'agent-a' })
+    const response = await send('POST', `/conversations/${channelId}/channel-messages`, {
+      id: 'mention',
+      text: '@agent-a',
+      botMentions: [
+        { id: 'agent-a', mode: 'reference' },
+        { id: 'agent-b', mode: 'wake' },
+        { id: 'agent-a', mode: 'mistyped' },
+      ],
+    })
+
+    expect(response.status).toBe(201)
+    expect(appended[0]?.messages[0]?.metadata).toMatchObject({
+      botMentions: [{ id: 'agent-a', mode: 'reference' }],
     })
   })
 

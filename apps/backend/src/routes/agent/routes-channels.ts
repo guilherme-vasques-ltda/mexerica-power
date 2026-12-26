@@ -27,6 +27,7 @@ import { channelFacesField } from '@/lib/agent/channel-faces'
 import { postChannelMessage } from '@/lib/agent/channel-chat'
 import { steerMembershipNotice } from '@/lib/agent/channel-membership-notice'
 import { replyQuote } from '@/lib/agent/channel-reply'
+import { botMentions } from '@/mexerica/channel-mentions'
 import { resolveMentions } from '@/lib/agent/mentions'
 import { createMessageMetadata } from '@/lib/agent/message-attribution'
 import { AppError } from '@/lib/errors'
@@ -292,6 +293,8 @@ channelRoutes.post('/conversations/:sessionId/channel-messages', async (c) => {
   ])
 
   if (mentions.length > 0) metadata.mentions = mentions
+  if (Array.isArray(body.botMentions) && body.botMentions.length)
+    metadata.botMentions = botMentions(body.botMentions, channel.agentSessionIds ?? [])
   // A reply quotes what it answers, as the server read it; an unknown id is no reply.
   const replyTo = await replyQuote(channel, body.replyTo)
 

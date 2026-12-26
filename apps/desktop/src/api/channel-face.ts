@@ -16,6 +16,8 @@ export type AgentFace = {
   /** The tint a Bot's face sits on, e.g. `sky`. Absent: none. */
   avatarBackground?: string
   provider?: AgentProvider
+  inactiveGuest?: true
+  mentionModes?: true
   removable?: boolean
   presence?: BotPresence
 }
@@ -26,6 +28,7 @@ export type ChannelAgent = AgentFace & {
   sessionId: string
   title: string
   ownerId: string
+  ownerName?: string
   externalLinkId?: string
 }
 
