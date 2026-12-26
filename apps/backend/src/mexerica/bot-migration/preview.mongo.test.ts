@@ -58,7 +58,10 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('migration receipts', () => {
     db().collection<{ _id: string; teamId: string; expiresAt: Date }>('agent_bot_imports')
 
   beforeAll(async () => {
-    if (config.mongoUri !== process.env.TEST_MONGODB_URI || !config.mongoDb.includes('test'))
+    if (
+      config.mongoUri !== process.env.TEST_MONGODB_URI ||
+      !/^nuphos_test(?:_|$)/u.test(config.mongoDb)
+    )
       throw new Error('Disposable Mongo required')
     await connectDb()
   })
@@ -182,12 +185,13 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('migration receipts', () => {
       expect(bot?.madeByOwner).toBeUndefined()
       // Simulate a lost completion receipt after the side effects, then a local edit.
       item.state = 'failed'
+      await claim.save(item)
       await agentConversations().updateOne(
         { sessionId },
         { $set: { instructions: 'My revision.' } },
       )
       await applyImportBatch(claim.batch, owner, choice, operations)
-      expect(item.state).toBe('applied')
+      expect((await getBotImport(staged.id, owner)).items[0]?.state).toBe('applied')
       expect(await facts()).toBe(1)
       expect((await agentConversations().findOne({ sessionId }))?.instructions).toBe('My revision.')
       const triggers = await agentTriggers().find({ targetSessionId: sessionId }).toArray()
