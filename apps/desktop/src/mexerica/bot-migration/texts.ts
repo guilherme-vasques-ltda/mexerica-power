@@ -18,7 +18,8 @@ export const migrationText = {
   limit: () => t('This export is too large. Export fewer items.'),
   disabled: () => t('Bot imports are turned off.'),
   empty: () => t('No Bots to import. Choose another ZIP.'),
-  hints: () => t('Original models and account names stay on this computer.'),
+  hints: () =>
+    t('Account names stay on this computer. On the next screen you can select matching models.'),
   missingMember: () => t('Select every member to include this group and its routines.'),
   missingFile: () => t('Include the files used in instructions and routines.'),
   review: () => t('Check instructions and memories before sending. Routines start paused.'),

@@ -26,7 +26,7 @@ import { isOpenAbProvider } from '@/lib/claude-code-preview/runtime-provider'
 import { assertRuntimeFileImportSupported } from '@/lib/claude-code-preview/runtime-file-import-capability'
 import { AppError } from '@/lib/errors'
 import { fromSignedInApp } from '@/mexerica/berga/guard'
-import { requireMigrationAccess } from '@/mexerica/bot-migration/admission'
+import { checkMigrationModels, requireMigrationAccess } from '@/mexerica/bot-migration/admission'
 import { isMigration } from '@/mexerica/bot-migration/contract'
 import { brandForModel } from '@/mexerica/model-brand'
 import { requireAuth } from '@/middleware/auth'
@@ -157,6 +157,11 @@ const selection = z
     botKeys: z.array(z.string().max(64)).max(100),
     chatKeys: z.array(z.string().max(64)).max(100),
     enableSchedules: z.boolean(),
+    models: z
+      .array(z.strictObject({ key: z.string().max(64), model: z.string().min(1).max(129) }))
+      .min(1)
+      .max(100)
+      .optional(),
     scheduleActivationConfirmed: z.boolean().default(false),
   })
   .strict()
@@ -179,7 +184,9 @@ botImportRoutes.post('/bot-imports/:batchId/apply', (c) =>
     try {
       if (isMigration(claimed.batch.manifest)) requireMigrationAccess(fromSignedInApp(c))
       assertImportSelection(claimed.batch, parsed.data)
+      await checkMigrationModels(claimed.batch, parsed.data)
       await claimed.select({
+        ...(parsed.data.models ? { models: parsed.data.models } : {}),
         botKeys: parsed.data.botKeys,
         chatKeys: parsed.data.chatKeys,
         enableSchedules: parsed.data.enableSchedules,

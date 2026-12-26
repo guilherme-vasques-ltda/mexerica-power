@@ -115,7 +115,7 @@ export async function createBot(
     ...(bot.onboarding ? { botOnboarding: 'pending' as const } : {}),
     ...(bot.locale ? { locale: bot.locale } : {}),
     agentRuntime,
-    ...(agentRuntime === 'mexerica-engine' && bot.initialModel
+    ...((agentRuntime === 'mexerica-engine' || migratedBot) && bot.initialModel
       ? { initialModel: bot.initialModel }
       : {}),
     ...(runtimeId ? { runtimeId, ...(runtimeLabel ? { runtimeLabel } : {}) } : {}),

@@ -61,7 +61,7 @@ const local: MigrationPreview = {
     format: 'nuphos-bot-bundle',
     version: 1,
     source: { application: 'mexerica-migration', origin: 'openbot' },
-    bots: [{ ...writer, modelHint: 'Original AI' }, editor],
+    bots: [{ ...writer, modelHint: 'model-a' }, editor],
     chats: [group],
     connections: ['Calendar'],
   },
@@ -97,6 +97,9 @@ const opened = mock(() => null)
 
 mock.module('../../api', () => ({
   api: {
+    atlasGetRuntimeModelConfig: async () => ({
+      options: [{ kind: 'model', options: [{ value: 'model-a' }] }],
+    }),
     agentInspectBotMigration: inspect,
     agentStageBotMigration: stage,
     agentApplyBotImport: apply,
@@ -208,7 +211,7 @@ test('renders the local report as text with hints, reasons, and manual instructi
   )
 
   for (const text of [
-    'Original AI',
+    'model-a',
     'Calendar',
     'Archived',
     'Special',
@@ -416,4 +419,16 @@ test('a resumed partial group cannot be applied without all of its members', asy
   await click('Send for review')
   assert.equal(button('Retry incomplete items').disabled, true)
   assert.equal(apply.mock.calls.length, 0)
+})
+
+test('a matching model is opt-in on the destination and only sent at creation', async () => {
+  await click('Choose ZIP…')
+  await click('Send for review')
+  await act(async () => new Promise<void>((resolve) => setTimeout(resolve, 10)))
+  await toggle('Model')
+  assert.equal(apply.mock.calls.length, 0)
+  await click('Import 3 selected')
+  assert.deepEqual((apply.mock.calls[0][2] as { models: unknown }).models, [
+    { key: 'writer', model: 'model-a' },
+  ])
 })

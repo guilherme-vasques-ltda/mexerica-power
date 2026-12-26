@@ -147,6 +147,9 @@ export async function claimBotImport(id: string, owner: ImportOwner) {
           [...value.botKeys].sort((left, right) => left.localeCompare(right)),
           [...value.chatKeys].sort((left, right) => left.localeCompare(right)),
           value.enableSchedules,
+          [...(value.models ?? [])]
+            .sort((a, b) => a.key.localeCompare(b.key))
+            .map(({ key, model }) => [key, model]),
         ])
 
       if (batch.selection && canonical(batch.selection) !== canonical(selection))

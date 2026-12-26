@@ -41,7 +41,7 @@ Open **Bots → + → New Bot → Import Bots**. You need a server with Bot impo
 
 1. Choose the ZIP. In the local preview, select Bots, groups, memories, Skills, files and routines. Include all members of each group and any files its Bots need.
 2. Check the instructions and warnings about skipped items. Full chat history stays behind. Mexerica does not copy group memories to individual Bots.
-3. Check the destination and send your selection to the server for validation. Review the result before confirming creation.
+3. Check the destination and send your selection to the server for validation. Review the result before confirming creation. To keep a model, select it beside the Bot when the destination offers the same model. Otherwise the Bot uses the destination default.
 4. Imported Bots start without full access. Reconnect accounts manually in **Connectors** and review each Bot's permissions.
 5. Compatible routines start paused. Ask for a draft with sample data and no sending. Check the result and the schedule. To avoid duplicate runs, pause the original before enabling the copy. Set up unsupported routines manually.
 

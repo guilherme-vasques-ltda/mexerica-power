@@ -40,6 +40,7 @@ export type ImportSelection = {
   botKeys: string[]
   chatKeys: string[]
   enableSchedules: boolean
+  models?: { key: string; model: string }[]
 }
 
 export class ImportScheduleFailure extends Error {
@@ -162,7 +163,7 @@ export async function applyImportBatch(
   )
 
   for (const item of selected) {
-    if (item.state === 'applied' && item.kind === 'bot') continue
+    if (item.state === 'applied' && (item.kind === 'bot' || isMigration(batch.manifest))) continue
     await operations.checkAccess(owner)
     try {
       if (item.kind === 'bot') {

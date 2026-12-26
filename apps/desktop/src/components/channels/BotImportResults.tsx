@@ -3,12 +3,15 @@ import { t } from '../../i18n'
 import { Accounts } from '../../mexerica/bot-migration/LocalReview'
 import { migrationText } from '../../mexerica/bot-migration/texts'
 import { Button } from '../ui/button'
+import { Checkbox } from '../ui/checkbox'
 
 import { SetupReview } from './BotImportSetupReview'
 
 import type { BotImportPreview } from '../../api/bot-import-types'
 
+import type { ModelChoice } from '../../mexerica/bot-migration/useMigrationModels'
 type Props = {
+  modelForBot: ModelChoice
   preview: BotImportPreview
   items: BotImportPreview['items']
   connections: string[]
@@ -27,6 +30,7 @@ function stateLabel(state: BotImportPreview['items'][number]['state']) {
 
 export function BotImportResults({
   preview,
+  modelForBot,
   items,
   connections,
   busy,
@@ -70,6 +74,7 @@ export function BotImportResults({
         const setup = (item.kind === 'bot' ? bots : chats).find((entry) => entry.key === item.key)
 
         if (!setup) return null
+        const model = item.kind === 'bot' ? modelForBot(item.key) : undefined
         const created = item.state === 'applied'
         const avatar = item.kind === 'bot' ? preview.avatars?.[item.key] : undefined
         const manual = new Set(setup.manualTasks.map((task) => `${task.name}: ${task.reason}`))
@@ -98,6 +103,30 @@ export function BotImportResults({
                 )}
               </div>
             </SetupReview>
+            {model && (
+              <div className="px-3 text-xs text-secondary">
+                {model.model ? (
+                  <label className="flex items-center gap-2">
+                    {model.toggle && (
+                      <Checkbox
+                        disabled={busy}
+                        checked={model.checked}
+                        onCheckedChange={model.toggle}
+                      />
+                    )}
+                    <span>
+                      {t('Model')} · <bdi>{model.model}</bdi>
+                    </span>
+                  </label>
+                ) : model.loading ? (
+                  t('Getting model settings…')
+                ) : (
+                  <span>
+                    {t('The model isn’t available')} · {t('Default')}
+                  </span>
+                )}
+              </div>
+            )}
             {warnings.map((warning, index) => (
               <p className="text-xs text-status-warning" dir="auto" key={index}>
                 {warning}

@@ -1,10 +1,13 @@
 import { config } from '@/config'
 import { importedFileReferences } from '@/lib/agent/bot-import/files'
+import { runtimeModelCatalog } from '@/lib/claude-code-preview/runtime-models'
 import { AppError } from '@/lib/errors'
 import { assertNoSecretInInstructions } from '@/mexerica/instruction-secrets'
 
+import { isMigration } from './contract'
 import { checkMigrationSkills } from './skills'
 
+import type { ImportBatch, ImportSelection } from '@/lib/agent/bot-import/batch'
 import type { BotBundleArchive } from '@/lib/agent/bot-import/archive'
 
 export function requireMigrationAccess(signedIn: boolean) {
@@ -24,4 +27,37 @@ export async function checkMigration(archive: BotBundleArchive, signedIn: boolea
       importedFileReferences(text, files, '00000000-0000-4000-8000-000000000000')
   }
   await checkMigrationSkills(archive)
+}
+
+// Only the destination's advertised model IDs are valid. Never use a source
+// string to probe a provider or choose a connection on behalf of the importer.
+export async function checkMigrationModels(
+  batch: ImportBatch,
+  selection: ImportSelection,
+  read = runtimeModelCatalog,
+) {
+  const { models } = selection
+
+  if (!models?.length) return
+  if (
+    !isMigration(batch.manifest) ||
+    new Set(models.map(({ key }) => key)).size !== models.length ||
+    models.some(({ key }) => !selection.botKeys.includes(key))
+  )
+    throw new AppError(400, 'invalid_import_selection', 'Choose a model for a selected Bot')
+  const done = new Set(
+    batch.items.filter((i) => i.kind === 'bot' && i.state === 'applied').map((i) => i.key),
+  )
+  const needed = models.filter(({ key }) => !done.has(key))
+
+  if (!needed.length) return
+  const available = await read(batch.teamId, batch.runtimeId, undefined, batch.userId)
+  const offered = new Set(available.models.map(({ id }) => id))
+
+  if (needed.some(({ model }) => model === 'default' || !offered.has(model)))
+    throw new AppError(
+      409,
+      'model_unavailable',
+      'That model can no longer be used here. Choose another.',
+    )
 }

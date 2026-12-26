@@ -9,6 +9,7 @@ import { queryKeys } from '../../lib/query/keys'
 
 import { initialChoices, selection, serverSelection } from './selection'
 import { migrationText } from './texts'
+import { useMigrationModels } from './useMigrationModels'
 
 import type { Choices } from './selection'
 import type { MigrationPreview } from '../../../shared/mexerica/bot-migration'
@@ -49,6 +50,7 @@ export function useBotMigration(teamId: string) {
   const busy = useRef(false)
   const live = useRef(true)
   const session = useRef<string | undefined>(undefined)
+  const models = useMigrationModels(teamId, local?.preview, server?.preview, server?.results)
   const checked = local && selection(local.preview.manifest, local.choices)
   const review = server && serverSelection(server.preview)
   const canSend =
@@ -70,7 +72,10 @@ export function useBotMigration(teamId: string) {
     mutationFn: async (target: BotImportTarget) => {
       if (!server || !review || review.blocked || review.complete || server.preview.running) return
 
-      return api.agentApplyBotImport(target, server.preview.id, review.apply)
+      return api.agentApplyBotImport(target, server.preview.id, {
+        ...review.apply,
+        ...models.picks,
+      })
     },
     gcTime: 0,
   })
@@ -120,6 +125,7 @@ export function useBotMigration(teamId: string) {
     if (!live.current) return discard(preview.id)
     if (session.current && session.current !== preview.id) discard(session.current)
     session.current = preview.id
+    models.reset()
     stage.reset()
     create.reset()
     setReadFailed(false)
@@ -166,6 +172,7 @@ export function useBotMigration(teamId: string) {
   function edit(newCopy: boolean) {
     if (!local || busy.current) return
     setServer(undefined)
+    models.reset()
     setLocal({ ...local, newCopy })
     stage.reset()
     create.reset()
@@ -177,6 +184,7 @@ export function useBotMigration(teamId: string) {
     canSend,
     server,
     review,
+    modelForBot: models.forBot,
     uncertain: create.isError,
     action,
     busy: Boolean(action),

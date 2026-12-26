@@ -15,7 +15,7 @@ Parte do design system. Princípios, cores e checklist: [DESIGN.md](../DESIGN.md
 
 ## Importar Bots no Desktop
 
-**Importar Bots** abre um `Modal` de 680 px com corpo rolável e ações fixas. O guia explica a transferência do OpenBot e aceita o ZIP do Grok Bot, inclusive do Migrator. Quem precisa preparar a exportação pode salvar a skill e copiar o pedido. O clique fora mantém a revisão aberta.
+**Importar Bots** abre um `Modal` de 680 px com corpo rolável e ações fixas. O guia explica a transferência do OpenBot e aceita o ZIP do Grok Bot, inclusive do Migrator. Quem precisa preparar a exportação pode salvar a skill e copiar o pedido. O clique fora mantém a revisão aberta. Na revisão do servidor, o dono pode marcar o modelo de cada Bot se o destino oferecer o mesmo identificador. Sem essa escolha, o Bot usa o padrão do destino.
 
 - **Prévia local** mostra origem, servidor de destino, avisos por motivo e quantidade, contas a reconectar e modelo original de cada Bot. Contas e modelos são dicas locais. As caixas de seleção mostram quantos itens vão seguir. As listas de memórias, skills, arquivos e rotinas abrem por Bot. Listas acima do limite começam desmarcadas e mostram o máximo. Um grupo mostra os membros, o líder e suas próprias rotinas. Se faltar um membro ou arquivo necessário, o motivo aparece junto ao item e no rodapé. A pessoa pode ajustar a seleção ou retirar o grupo.
 - **Enviar para revisão** envia só a seleção. A prévia do servidor mostra o destino e o conteúdo para conferência. **Voltar** preserva as escolhas. Só a segunda confirmação cria os itens, com todas as rotinas pausadas. Os textos do ZIP aparecem como texto simples. As tarefas de configuração manual mostram o motivo, os horários disponíveis e a instrução para copiar.

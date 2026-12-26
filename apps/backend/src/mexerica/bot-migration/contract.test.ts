@@ -7,6 +7,8 @@ import {
 } from '@/lib/agent/bot-import/batch'
 import { botBundleSchema, shipsRoutinesOff } from '@/lib/agent/bot-import/manifest'
 
+import { checkMigrationModels } from './admission'
+
 import type { ImportOperations } from '@/lib/agent/bot-import/batch'
 
 const daily = {
@@ -92,4 +94,29 @@ test('a failed member holds the group until retry and successful members are not
   await applyImportBatch(plan, owner, pick, ops)
   await applyImportBatch(plan, owner, pick, ops)
   expect(applied).toEqual(['research', 'editor', 'brief'])
+})
+
+test('the app can pick an exact destination model only for a selected migrated Bot', async () => {
+  const receipt = batch()
+  const choice = { key: 'research', model: 'model-a' }
+  const read = async (teamId: string, runtime: string, model?: string, user?: string) => {
+    expect([teamId, runtime, model, user]).toEqual(['team', 'machine', undefined, 'owner'])
+
+    return { models: [{ id: 'model-a', name: 'A' }] }
+  }
+  const verify = (models: (typeof choice)[]) =>
+    checkMigrationModels(receipt, { ...pick, models }, read)
+
+  await verify([choice])
+  await expect(verify([choice, choice])).rejects.toThrow()
+  await expect(verify([{ ...choice, model: 'unavailable' }])).rejects.toThrow()
+  await expect(verify([{ ...choice, key: 'other' }])).rejects.toThrow()
+  const legacy = botBundleSchema.parse({
+    ...manifest,
+    source: { application: 'grok-bot', exportedAt: '2026-10-01T00:00:00Z' },
+  })
+
+  await expect(
+    checkMigrationModels({ ...receipt, manifest: legacy }, { ...pick, models: [choice] }, read),
+  ).rejects.toThrow()
 })

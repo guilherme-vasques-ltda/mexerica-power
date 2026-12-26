@@ -162,7 +162,13 @@ export function importOperations(
           {
             migration,
             // Create the Bot with its instructions. A retry preserves edits made since.
-            ...(migration ? { instructions } : {}),
+            ...(migration
+              ? {
+                  instructions,
+                  initialModel: batch.selection?.models?.find(({ key }) => key === source.key)
+                    ?.model,
+                }
+              : {}),
             source: { via: 'bot_import' },
             madeByOwner,
             title: source.name,

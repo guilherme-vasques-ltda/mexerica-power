@@ -154,7 +154,12 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('migration receipts', () => {
     })
     const staged = await stageBotBundle(owner, bytes, '', true)
     const claim = await claimBotImport(staged.id, owner)
-    const choice = { botKeys: ['brief'], chatKeys: [], enableSchedules: false }
+    const choice = {
+      botKeys: ['brief'],
+      chatKeys: [],
+      enableSchedules: false,
+      models: [{ key: 'brief', model: 'model-a' }],
+    }
     const item = claim.batch.items[0]!
     const { sessionId } = item
     const facts = () =>
@@ -181,7 +186,11 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('migration receipts', () => {
       })
       const bot = await agentConversations().findOne({ sessionId })
 
-      expect(bot).toMatchObject({ migratedBot: true, instructions: 'Write a summary.' })
+      expect(bot).toMatchObject({
+        migratedBot: true,
+        instructions: 'Write a summary.',
+        initialSessionConfig: { model: 'model-a' },
+      })
       expect(bot?.madeByOwner).toBeUndefined()
       // Simulate a lost completion receipt after the side effects, then a local edit.
       item.state = 'failed'

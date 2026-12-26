@@ -155,6 +155,7 @@ function ImportSession({ teamId, onClose, onOpen }: Props) {
             )}
             <BotImportResults
               preview={server.preview}
+              modelForBot={flow.modelForBot}
               items={review.items}
               results={server.results}
               uncertain={flow.uncertain}
