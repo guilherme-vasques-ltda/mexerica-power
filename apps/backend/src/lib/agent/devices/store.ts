@@ -10,7 +10,7 @@ import * as forgotten from './forgotten-devices'
 
 import type { DeviceAgentRecords } from './agent-registry'
 import type { RequestOrigin } from '@/lib/request-origin'
-import type { Collection } from 'mongodb'
+import type { ClientSession, Collection } from 'mongodb'
 
 export { isActiveTeamMember } from './team-membership'
 
@@ -18,9 +18,11 @@ export { isActiveTeamMember } from './team-membership'
  * A machine Nuphos created for this device; absent for a person's own computer. Its state is
  * never stored: instabox and presence know it. A `k8s` Box is the pod of a managed runtime,
  * which the team reaches through that runtime, so it is never listed as one of the team's Boxes.
+ * A `stock` Box is a machine prepared ahead of time (mexerica/cloud-stock): no provider SDK
+ * runs for it.
  */
 export type AgentDeviceBox = {
-  provider: 'instabox' | 'k8s'
+  provider: 'instabox' | 'k8s' | 'stock'
   /** Set once the machine is ordered; a row without one is still being created. */
   sandboxId?: string
   /** The vCPUs it was ordered with; they count against the team's limit until the machine is listed. */
@@ -165,6 +167,8 @@ export async function insertBoxAgentDevice(
   device: AgentDeviceRegistration & { box: AgentDeviceBox },
   shared?: { everyone: boolean; userIds: string[] },
   requireActiveTeam = false,
+  /** A transaction the caller already runs, for the row to commit or roll back with it. */
+  session?: ClientSession,
 ): Promise<AgentDevice> {
   const now = new Date()
   const created: AgentDevice = {
@@ -196,7 +200,7 @@ export async function insertBoxAgentDevice(
       if (!team.matchedCount) throw new AppError(409, 'team_not_found', 'Team not found')
       await agentDevices().insertOne(created, { session })
     })
-  } else await agentDevices().insertOne(created)
+  } else await agentDevices().insertOne(created, { session })
 
   return created
 }
