@@ -25,6 +25,8 @@ export async function simulation(storageDir: string) {
   for (const teamId of ['team-a', 'team-b']) identities.set(teamId, await generateIdentity())
   const ports: RecoveryPorts & ReentryPorts = {
     mayRecover: async (userId, teamId) => admins[userId] === teamId,
+    workspaceOf: async (teamId) =>
+      teamId === 'team-a' ? join(dirname(storageDir), 'source') : null,
     currentBinding: async (teamId) => bindings.get(teamId) ?? null,
     fence: async (_teamId, old) => {
       if (!state.stops) return 'unconfirmed'
@@ -32,7 +34,8 @@ export async function simulation(storageDir: string) {
 
       return 'stopped'
     },
-    provenDestination: async (teamId, { machineId, generation }) =>
+    provenDestination: async (teamId, { machineId, generation }, destination) =>
+      destination === join(dirname(storageDir), 'destination') &&
       destinations.has(`${teamId}/${machineId}/${generation}`),
     rotateIdentity: async (teamId, target, restoreId) => {
       if (rotations.includes(restoreId)) return

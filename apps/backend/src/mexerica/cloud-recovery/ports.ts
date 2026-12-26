@@ -30,6 +30,7 @@ export type RestoreRecord = {
 export type RecoveryPorts = {
   /** Whether this person may take or restore this team's data. */
   mayRecover: (userId: string, teamId: string) => Promise<boolean>
+  workspaceOf: (teamId: string) => Promise<string | null>
   currentBinding: (teamId: string) => Promise<Binding | null>
   /**
    * Blocks the install and confirms its processes stopped. A closed connection or a suspension is
@@ -37,7 +38,7 @@ export type RecoveryPorts = {
    */
   fence: (teamId: string, old: Binding) => Promise<'stopped' | 'unconfirmed'>
   /** Proof from outside that this install was set aside, empty, for this team. */
-  provenDestination: (teamId: string, target: Binding) => Promise<boolean>
+  provenDestination: (teamId: string, target: Binding, destination: string) => Promise<boolean>
   /**
    * A new identity for the destination, which becomes the team's binding; every earlier
    * credential and session stops. The same restoreId must not issue a second one.

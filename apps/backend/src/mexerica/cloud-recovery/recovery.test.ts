@@ -51,6 +51,9 @@ const LEFT_OUT = [
   '.git/modules/lib/config',
   '.pgpass',
   '.cache/blob',
+  'sessions/previous.json',
+  'machine.key',
+  'device-credential.json',
   'node_modules/p/index.js',
   'server.pem',
 ]
@@ -103,7 +106,7 @@ async function fresh() {
   sim.bindings.set('team-a', old)
   for (const [path, content] of Object.entries(KEPT)) await write(source, path, content)
   for (const path of LEFT_OUT) await write(source, path, SECRET)
-  await symlink('/etc/hostname', join(source, 'outside'))
+  await symlink(join(dir, 'outside-file'), join(source, 'outside'))
 }
 
 describe('copy', () => {
@@ -135,7 +138,7 @@ describe('copy', () => {
 
   test('a copy that fails midway leaves nothing stored or catalogued', async () => {
     await fresh()
-    source = join(dir, 'missing')
+    await rm(source, { recursive: true })
     await expect(copy()).rejects.toThrow('ENOENT')
     expect(sim.catalog).toEqual([])
     expect(await readdir(join(dir, 'storage', 'teams', 'team-a')).catch(() => [])).toEqual([])
@@ -162,6 +165,9 @@ describe('copy', () => {
     const input = { teamId: 'team-a', root: source, imageVersion }
 
     await expect(exportTeam({ ...input, userId: 'bia' }, sim.ports)).rejects.toThrow('forbidden')
+    await expect(
+      exportTeam({ ...input, userId: 'bia', teamId: 'team-b' }, sim.ports),
+    ).rejects.toThrow('forbidden')
     const file = join(dir, 'export.tar.gz')
 
     await pipeline(
@@ -187,6 +193,7 @@ describe('restore', () => {
       expect(await readFile(join(destination, path), 'utf8')).toBe(content)
     expect(sorted((await teamFiles(destination)).files)).toEqual(sorted(Object.keys(KEPT)))
     expect(sim.fenced).toEqual([old])
+    expect(await readdir(destination)).not.toContain('sessions')
     expect(sim.bindings.get('team-a')).toEqual(next)
 
     await appendFile(join(destination, 'notes/plan.md'), ', newer work')
@@ -206,6 +213,9 @@ describe('restore', () => {
 
     await write(`${destination}.restoring-restore-1`, 'files/empty.txt', 'half')
     expect((await restore({ artifactId })).step).toBe('ready')
+    expect(await readFile(`${destination}.restoring-restore-1/files/empty.txt`, 'utf8')).toBe(
+      'half',
+    )
     execFileSync(GIT, ['-C', destination, 'status'])
     expect(await readFile(join(destination, 'empty.txt'), 'utf8')).toBe('')
   })
@@ -239,6 +249,9 @@ describe('restore', () => {
     await fresh()
     const { artifactId } = await copy()
 
+    await expect(restore({ artifactId, destination: join(dir, 'elsewhere') })).rejects.toThrow(
+      'destination_unproven',
+    )
     for (const target of [
       { machineId: 'machine-9', generation: 1 },
       { machineId: 'machine-2', generation: 2 },
@@ -316,6 +329,11 @@ test('a reinstalled computer reaches the second team with nothing of the first',
   await expect(reentry()).rejects.toThrow('not_clean')
   // Stands for the provider's reinstall, on a synthetic folder of this test.
   await rm(source, { recursive: true })
+  await expect(reentry()).rejects.toThrow('not_clean')
+  await mkdir(source)
+  await write(join(dir, 'agent-home'), 'session.json', SECRET)
+  await expect(reentry()).rejects.toThrow('not_clean')
+  await rm(join(dir, 'agent-home', 'session.json'))
   const clean = await reentry()
 
   expect(clean).toEqual({ machineId: 'machine-1', generation: 2 })

@@ -7,7 +7,7 @@ import { join } from 'node:path'
 export const RESTORE_MARKER = '.mexerica-restore'
 
 const DIRECTORIES = new Set(
-  '.ssh .aws .azure .gnupg .kube .docker .config .local .cache .terraform.d .npm .bun .cargo .venv node_modules __pycache__'.split(
+  '.ssh .aws .azure .gnupg .kube .docker .config .local .cache .sessions sessions .terraform.d .npm .bun .cargo .venv node_modules __pycache__'.split(
     ' ',
   ),
 )
@@ -17,7 +17,7 @@ const FILES = [
   /^\.(netrc|npmrc|yarnrc\.yml|pypirc|git-credentials|pgpass|my\.cnf|vault-token)$/,
   /^\.?(credentials|auth|device-credential)\.json$/,
   /^id_(rsa|dsa|ecdsa|ed25519)/,
-  /\.(pem|p12|pfx|session|cookies)$/,
+  /\.(key|pem|p12|pfx|session|cookies)$/,
 ]
 
 /** Inside an assistant's own folder only what the team wrote is kept. */

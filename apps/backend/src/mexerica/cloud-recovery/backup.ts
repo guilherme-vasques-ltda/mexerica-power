@@ -24,6 +24,7 @@ export async function backupTeam(
   return ports.withTeamLock(teamId, async () => {
     if (!sameBinding(await ports.currentBinding(teamId), source))
       throw new RecoveryError('stale_generation')
+    if ((await ports.workspaceOf(teamId)) !== root) throw new RecoveryError('forbidden')
     const artifactId = randomUUID()
     const age = new Encrypter()
 
@@ -66,12 +67,13 @@ export async function backupTeam(
 /** The same files as a copy, unencrypted, handed to someone allowed to take them. */
 export async function exportTeam(
   input: { userId: string; teamId: string; root: string; imageVersion: string },
-  ports: Pick<RecoveryPorts, 'mayRecover'>,
+  ports: Pick<RecoveryPorts, 'mayRecover' | 'workspaceOf'>,
 ): Promise<Readable> {
   const { userId, teamId, root, imageVersion } = input
 
   requireIds(teamId)
-  if (!(await ports.mayRecover(userId, teamId))) throw new RecoveryError('forbidden')
+  if (!(await ports.mayRecover(userId, teamId)) || (await ports.workspaceOf(teamId)) !== root)
+    throw new RecoveryError('forbidden')
 
   return packTeam(root, { teamId, artifactId: randomUUID(), imageVersion })
 }

@@ -2,7 +2,7 @@
 // written, and the destination speaks only after its identity is new. A copy holds files only:
 // tasks and turns stay with the server, so restoring never runs or queues one.
 import { createReadStream, createWriteStream } from 'node:fs'
-import { mkdir, readFile, readdir, rename, rm, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, readFile, readdir, rename, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { Readable } from 'node:stream'
 import { pipeline } from 'node:stream/promises'
@@ -36,16 +36,14 @@ async function writeFiles(input: RestoreInput, entry: CatalogEntry, ports: Recov
   const { teamId, restoreId, destination } = input
   const marker = await readFile(join(destination, RESTORE_MARKER), 'utf8').catch(absent)
 
-  if (marker === restoreId) return
+  if (marker === entry.artifactId + ':' + restoreId) return
   if ((await readdir(destination).catch(absent))?.length)
     throw new RecoveryError('destination_not_empty')
-  const staging = `${destination}.restoring-${restoreId}`
-  const sealed = `${staging}.age`
+  const staging = await mkdtemp(`${destination}.restoring-`)
+  const sealed = join(staging, 'copy.age')
   const files = join(staging, 'files')
 
   try {
-    // Left by a restore that was killed midway.
-    await rm(staging, { recursive: true, force: true })
     await mkdir(files, { recursive: true })
     const measured = meter()
     const stored = await ports.storage.get(artifactKey(teamId, entry.artifactId))
@@ -65,12 +63,15 @@ async function writeFiles(input: RestoreInput, entry: CatalogEntry, ports: Recov
       files,
     )
 
-    if (manifest.teamId !== teamId || manifest.artifactId !== entry.artifactId)
+    if (
+      manifest.teamId !== teamId ||
+      manifest.artifactId !== entry.artifactId ||
+      manifest.imageVersion !== entry.imageVersion
+    )
       throw new RecoveryError('artifact_damaged')
-    await writeFile(join(files, RESTORE_MARKER), restoreId)
+    await writeFile(join(files, RESTORE_MARKER), entry.artifactId + ':' + restoreId)
     await rename(files, destination)
   } finally {
-    await rm(sealed, { force: true })
     await rm(staging, { recursive: true, force: true })
   }
 }
@@ -116,7 +117,7 @@ export async function restoreTeam(
     if (!sameBinding(current, record.from) && !sameBinding(current, target))
       throw new RecoveryError('stale_generation')
     // Asked before the old install is stopped: without a destination there is nothing to stop for.
-    if (!(await ports.provenDestination(teamId, target)))
+    if (!(await ports.provenDestination(teamId, target, input.destination)))
       throw new RecoveryError('destination_unproven')
     if ((await ports.fence(teamId, record.from)) !== 'stopped')
       throw new RecoveryError('old_generation_running')

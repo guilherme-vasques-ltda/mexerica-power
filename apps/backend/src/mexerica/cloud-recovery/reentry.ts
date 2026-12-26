@@ -1,6 +1,6 @@
 // Whether a computer a team left may go back to the stock. The computer's own word proves
 // nothing: the reinstall has to be confirmed from outside, and its folders found empty.
-import { readdir } from 'node:fs/promises'
+import { lstat, readdir } from 'node:fs/promises'
 
 import { RecoveryError, sameBinding } from './ports'
 
@@ -26,12 +26,9 @@ export async function proveReentry(
 
   if (!reinstall || reinstall.generation <= previous.generation || !folders.length) throw refuse()
   for (const folder of folders) {
-    const found = await readdir(folder).catch((error: NodeJS.ErrnoException) => {
-      if (error.code === 'ENOENT') return []
-      throw error
-    })
+    const info = await lstat(folder).catch(() => null)
 
-    if (found.length) throw refuse()
+    if (!info?.isDirectory() || (await readdir(folder)).length) throw refuse()
   }
 
   return { machineId: previous.machineId, generation: reinstall.generation }
