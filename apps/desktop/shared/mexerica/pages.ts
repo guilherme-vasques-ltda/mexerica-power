@@ -23,7 +23,7 @@ export type Publication = { used: number; limit: number; page: OnlinePage | null
 export type ListedPage = OnlinePage & {
   updatedAt: string
   /** `latest` is the newest version in the Drive; `fileId`, the file of the one online. */
-  origin: (PageOrigin & { latest: number; fileId: string }) | null
+  origin: (PageOrigin & { latest: number; latestFileId: string; fileId: string }) | null
 }
 
 export type Publications = { used: number; limit: number; renewsAt: string; pages: ListedPage[] }

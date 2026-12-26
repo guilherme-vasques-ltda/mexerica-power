@@ -4,7 +4,6 @@ import { useState } from 'react'
 
 import { chatTime } from '../../components/sidebar/chat-preview'
 import { AppAlertDialog } from '../../components/ui/alert-dialog'
-import { Button } from '../../components/ui/button'
 import { IconButton } from '../../components/ui/icon-button'
 import { InlineRename } from '../../components/ui/inline-rename'
 import { fieldClass } from '../../components/ui/input-group'
@@ -20,7 +19,9 @@ import { matchingPages } from './page-search'
 import { PageThumbnail } from './PageThumbnail'
 import { PAGES_KEY, refreshPages } from './refreshPages'
 import { SharePageDialog } from './SharePageDialog'
+import { TalkToBot } from './TalkToBot'
 
+import type { OpenConversation } from './TalkToBot'
 import type { ListedPage, PageVisibility, Publications } from '../../../shared/mexerica/pages'
 
 const openOutside = (url: string) => {
@@ -30,7 +31,7 @@ const openOutside = (url: string) => {
 }
 
 /** Settings › You › My pages: what the person has online, who opens it and the month's usage. */
-export function MyPages() {
+export function MyPages({ onOpenConversation }: { onOpenConversation?: OpenConversation }) {
   const user = useCurrentUser()
   const [query, setQuery] = useState('')
   const [access, setAccess] = useState<PageVisibility | 'all'>('all')
@@ -105,7 +106,7 @@ export function MyPages() {
       {shown.length > 0 && (
         <ul aria-label={t('My pages')} className="m-0 list-none divide-y divide-line-control p-0">
           {shown.map((page) => (
-            <PageRow key={page.id} page={page} />
+            <PageRow key={page.id} page={page} onOpenConversation={onOpenConversation} />
           ))}
         </ul>
       )}
@@ -153,7 +154,13 @@ function MonthUsage({ used, limit, renewsAt }: Publications) {
   )
 }
 
-function PageRow({ page }: { page: ListedPage }) {
+function PageRow({
+  page,
+  onOpenConversation,
+}: {
+  page: ListedPage
+  onOpenConversation?: OpenConversation
+}) {
   const [renaming, setRenaming] = useState(false)
   const [sharing, setSharing] = useState(false)
   const [deleting, setDeleting] = useState(false)
@@ -197,10 +204,15 @@ function PageRow({ page }: { page: ListedPage }) {
         )}
       </div>
       <span className="flex items-center gap-2">
-        <Button variant="secondary" size="sm" onClick={() => setSharing(true)}>
-          <Users aria-hidden className="size-3.5" strokeWidth={1.75} />
-          {t('Share')}
-        </Button>
+        {origin && onOpenConversation && (
+          <TalkToBot title={page.title} origin={origin} onOpenConversation={onOpenConversation} />
+        )}
+        <IconButton
+          label={t('Share')}
+          size="lg"
+          icon={<Users aria-hidden strokeWidth={1.75} />}
+          onClick={() => setSharing(true)}
+        />
         <IconButton
           label={t('Open')}
           size="lg"
