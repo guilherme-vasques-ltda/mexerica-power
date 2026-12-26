@@ -50,7 +50,7 @@ import {
 import type { StepReport } from './background/action-batch'
 import { changedAmounts } from './background/action-lock'
 
-import type { FoundLock } from './background/action-lock'
+import type { FoundLock, Sending } from './background/action-lock'
 import type { PageChanges, StepProof, Watched } from './background/page-changes'
 import type { PageOverlayCommand } from './content/page-overlay'
 import type { PendingXMention } from './shared/x-mentions'
@@ -83,7 +83,7 @@ type PendingWait = {
   /** The panel it belongs to; its conversation may change while this waits. */
   entry: PanelEntry
   tabId: number
-  kind: 'approval' | 'handoff'
+  kind: 'approval' | 'handoff' | 'countdown'
   settle: (value: boolean) => void
 }
 
@@ -581,6 +581,30 @@ async function waitForUserDecision(args: {
   return decisionPromise
 }
 
+/** Longer than the server waits for the countdown on the person's computer. */
+const COUNTDOWN_MS = 25_000
+
+/** The seconds in which the person may cancel a send, shown by Skyberga while its session is open. */
+function waitForCountdown(
+  entry: PanelEntry,
+  of: string,
+  callId: string,
+  tabId: number,
+  { what, to }: Sending,
+): Promise<boolean> {
+  return new Promise((resolve) => {
+    const settle = (go: boolean) => {
+      clearTimeout(timer)
+      pendingWaits.delete(callId)
+      resolve(go)
+    }
+    const timer = setTimeout(() => settle(false), COUNTDOWN_MS)
+
+    pendingWaits.set(callId, { callId, entry, tabId, kind: 'countdown', settle })
+    postToPanel(entry, { type: 'countdown-needed', callId, of, what, to })
+  })
+}
+
 async function executeExtensionCall(
   entry: PanelEntry,
   call: ExtensionCall,
@@ -724,6 +748,9 @@ const USES_FIELDS = new Set<BrowserAction['kind']>(['click', 'double_click', 'pr
 const BY_HAND =
   'Not sent: the final amount of this payment, or what this part of the page does, cannot be verified, and a yes from the person does not cover that. Do not guess it and do not try again. Tell the person to finish this step by hand on the page, with op "handoff".'
 
+const NOT_COUNTED =
+  'Not sent: the person cancelled it during the countdown, or the countdown could not be shown to them. Do not send it again or another way unless they ask in a new message.'
+
 type StepResult = { refused: ExtensionCallResult } | { changes?: PageChanges; proof?: StepProof }
 
 /** One action on a page: the fixed lock and the person's mode first, then the action itself. */
@@ -783,7 +810,7 @@ async function performStep(
       tabId,
       kind: 'approval',
       title: t('approvalTitle'),
-      detail: lock ? `${t(LOCK_TEXT[lock.kind])} ${step}${money}` : step,
+      detail: lock && lock.kind !== 'send' ? `${t(LOCK_TEXT[lock.kind])} ${step}${money}` : step,
       ...(batch ? { maxMs: Math.max(0, batch.endsAt - Date.now()) } : {}),
     })
 
@@ -798,9 +825,25 @@ async function performStep(
 
     return null
   }
+  /** A send only waits for the countdown, unless this mode asks for a yes to every step. */
+  const clear = async (lock: FoundLock | null): Promise<StepResult | null> => {
+    if (entry.driverMode === 'ask' || !lock?.sends) return ask(lock)
+    checkStop()
+    const callId = crypto.randomUUID()
+
+    if (running) running.asking = callId
+    const go = await waitForCountdown(entry, call.callId, callId, tabId, lock.sends)
+
+    checkStop()
+    if (!go) return { refused: { ok: false, code: 'declined', error: NOT_COUNTED } }
+    approved.set(lock.kind, lock)
+
+    return null
+  }
+
   checkStop()
   let lock = await lockForAction(tabId, action)
-  let refusal = entry.driverMode === 'ask' || lock ? await ask(lock) : null
+  let refusal = entry.driverMode === 'ask' || lock ? await clear(lock) : null
 
   if (refusal) return refusal
   const run = () =>
@@ -829,7 +872,7 @@ async function performStep(
   // The page became something else after it was checked, such as a button that turned into "Pay".
   while (outcome.lock) {
     lock = outcome.lock
-    refusal = await ask(lock)
+    refusal = await clear(lock)
     if (refusal) return refusal
     outcome = await run()
   }
@@ -1182,6 +1225,11 @@ chrome.runtime.onConnect.addListener((port) => {
     }
     if (msg.type === 'approval-reply') {
       resolveWait(msg.callId, msg.approved)
+
+      return
+    }
+    if (msg.type === 'countdown-reply') {
+      resolveWait(msg.callId, msg.go)
 
       return
     }
