@@ -32,6 +32,8 @@ import { useBotChatPlan } from '../../mexerica/bot-plan/useBotChatPlan'
 import { useRememberBotCommands } from '../../mexerica/bot-settings/useBotCommands'
 import { heldMessageRows } from '../../mexerica/held-messages/heldMessageRows'
 import { useHeldMessages } from '../../mexerica/held-messages/useHeldMessages'
+import { MotionChat } from '../../mexerica/motion/MotionPost'
+import { useMotionDock } from '../../mexerica/motion/useMotionDock'
 import { useReplySuggestions } from '../../mexerica/next-prompt/replies'
 import { useReopenChatAtMark } from '../../mexerica/mark-unread/useReopenChatAtMark'
 import { useMethodProposalDock } from '../../mexerica/method-proposal/useMethodProposalDock'
@@ -199,6 +201,15 @@ export function ChannelPane({
   useBotDesktops(teamId, channelId, bot, botState, botOwned)
   useRememberBotCommands(controls.runtimeControl?.value?.id, botState?.commands)
   const stored = detail?.messages ?? EMPTY_MESSAGES
+  const motion = useMotionDock({
+    teamId,
+    userId: user.id,
+    channelId,
+    bot: canKeepVideo ? bot : undefined,
+    messages: stored,
+    actions: prompt.actions,
+    visible,
+  })
   const { pending, ...sending } = useSendingPosts({ userId: user.id, teamId, channelId }, stored)
   const messages = useMemo(
     () => (pending.length === 0 ? stored : [...stored, ...pending]),
@@ -513,6 +524,7 @@ export function ChannelPane({
         }
         actions={
           <>
+            {motion.trigger}
             <ChatSummaryButton
               teamId={teamId}
               sessionId={channelId}
@@ -552,7 +564,7 @@ export function ChannelPane({
           }}
         />
       ) : (
-        <HeaderEdge className="relative flex min-h-0 flex-1">
+        <HeaderEdge className="relative flex min-h-0 flex-1 @container/channel">
           {visible && bot && detail && (
             <ReplyAnnouncement
               key={channelId}
@@ -591,19 +603,21 @@ export function ChannelPane({
                         busy={preparingFirstReply}
                         onChanged={refresh}
                       >
-                        <ChannelMessages
-                          messages={messages}
-                          events={events}
-                          agents={agents}
-                          viewerId={user.id}
-                          teamId={teamId}
-                          onOpenBot={openBot}
-                          onOpenNuphosLink={onOpenNuphosLink}
-                          channelId={channelId}
-                          extraRows={timelineRows}
-                          fallbackBot={fallbackBot}
-                          onReply={detail.readOnly ? undefined : handleReply}
-                        />
+                        <MotionChat.Provider value={motion.context}>
+                          <ChannelMessages
+                            messages={messages}
+                            events={events}
+                            agents={agents}
+                            viewerId={user.id}
+                            teamId={teamId}
+                            onOpenBot={openBot}
+                            onOpenNuphosLink={onOpenNuphosLink}
+                            channelId={channelId}
+                            extraRows={timelineRows}
+                            fallbackBot={fallbackBot}
+                            onReply={detail.readOnly ? undefined : handleReply}
+                          />
+                        </MotionChat.Provider>
                       </ChatRewindScope>
                     </VisualizePromptContext.Provider>
                   </QuoteJumpContext.Provider>
@@ -680,6 +694,7 @@ export function ChannelPane({
               </div>
             </ChatColumn>
           </div>
+          {motion.panel}
           {bot && botOwned && (
             <IncognitoSidePanel
               teamId={teamId}

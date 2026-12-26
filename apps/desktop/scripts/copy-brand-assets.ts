@@ -19,6 +19,8 @@ import type { Plugin } from 'vite'
 
 /** The logo files, from `brand/assets/logo/` to `logo/` under the public folder. */
 const LOGOS: readonly (readonly [string, string])[] = [
+  ['01-logo-mascote/png-medio-1200px/mexerica-logo-mascote-claro-medio.png', 'mascote-claro.png'],
+  ['01-logo-mascote/png-medio-1200px/mexerica-logo-mascote-escuro-medio.png', 'mascote-escuro.png'],
   ['02-logo-plana/svg/mexerica-logo-claro.svg', 'mexerica-logo-claro.svg'],
   ['02-logo-plana/svg/mexerica-logo-escuro.svg', 'mexerica-logo-escuro.svg'],
   ['03-simbolo/svg/mexerica-simbolo.svg', 'mexerica-simbolo.svg'],

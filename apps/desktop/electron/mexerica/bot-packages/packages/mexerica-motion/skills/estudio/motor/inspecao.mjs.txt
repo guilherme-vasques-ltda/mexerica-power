@@ -1,0 +1,312 @@
+// Triagem do arquivo exportado. Nenhum detector decide se o corte foi intencional.
+import {spawnSync} from 'node:child_process';
+import {existsSync,mkdirSync,statSync,writeFileSync} from 'node:fs';
+import {resolve,extname,join} from 'node:path';
+import {ambiente} from './midia.mjs';
+import {lerJSON} from './plano.mjs';
+
+const maxTempo=120, maxQuadros=7200, pixels=64*64;
+const local=['-threads','2','-protocol_whitelist','file,pipe','-format_whitelist'];
+const entrada=[...local,'mov,mp4,m4a,3gp,3g2,mj2,matroska,webm'];
+const ff=['-nostdin','-hide_banner','-nostats','-xerror','-filter_threads','1'];
+const arredondar=n=>Math.round(n*10000)/10000;
+const limites={pixelsPretos:0.98,lumaPreta:12,diferencaEstatica:0.8,segundosEstaticos:0.5,saltoLuma:32};
+
+function executar(programa,args,input){
+  const r=spawnSync(programa,args,{input,env:ambiente,timeout:90000,killSignal:'SIGKILL',maxBuffer:36*1024*1024});
+  if(r.error?.code==='ENOENT')throw Error('Instale '+programa+' para inspecionar o vídeo.');
+  if(r.error||r.status!==0)throw Error(programa+' não conseguiu inspecionar o vídeo dentro dos limites.');
+  return r;
+}
+
+function fonte(arquivo){
+  const st=statSync(arquivo);
+  if(!st.isFile()||st.size>180*1024*1024||!['.mp4','.webm','.mov'].includes(extname(arquivo).toLowerCase()))
+    throw Error('Escolha um vídeo local MP4, WebM ou MOV de até 180 MiB.');
+  const campos='format=duration:stream=codec_type,codec_name,width,height,nb_frames,r_frame_rate,'+
+    'color_range,color_space,color_transfer,color_primaries';
+  const dados=executar('ffprobe',['-v','error',...entrada,'-show_entries',campos,'-of','json',arquivo]);
+  const {format,streams}=JSON.parse(dados.stdout.toString());
+  const video=streams.find(s=>s.codec_type==='video');
+  if(!video?.width||!video.height||video.width*video.height>4096*2160||Math.max(video.width,video.height)>4096||
+    Number(format.duration)>maxTempo||Number(video.nb_frames)>maxQuadros)
+    throw Error('Use um vídeo de até 4K, 120 segundos e 7200 quadros.');
+  return {video,duracao:Number(format.duration),audio:streams.find(s=>s.codec_type==='audio')};
+}
+
+// Mede apenas o nível da faixa recebida. Uma trilha pode continuar tocando
+// durante toda a pausa da voz. Não fazemos reconhecimento de fala no mix.
+function medirPausas(arquivo,fim,voz){
+  const limiarDbfs=voz?-38:-60,minimoSegundos=voz?0.35:0.25;
+  const formatos=voz?[...local,'flac,wav,mp3,ogg,mov,mp4,m4a,3gp,3g2,mj2']:entrada;
+  if(voz){
+    const st=statSync(arquivo);
+    if(!st.isFile()||st.size>32*1024*1024||!/^\.(flac|wav|mp3|ogg|m4a)$/i.test(extname(arquivo)))
+      throw Error('Use uma pista de voz local FLAC, WAV, MP3, OGG ou M4A de até 32 MiB.');
+    const dados=executar('ffprobe',['-v','error',...formatos,'-show_entries','format=duration','-of','json',arquivo]);
+    const duracao=Number(JSON.parse(dados.stdout.toString()).format?.duration);
+    if(!Number.isFinite(duracao)||Math.abs(duracao-fim)>0.12)
+      throw Error('Use uma pista de voz isolada e sincronizada, com a mesma duração do vídeo.');
+  }
+  const filtros=['aresample=async=1:first_pts=0','apad=whole_dur='+fim,'atrim=duration='+fim,
+    'silencedetect=n='+limiarDbfs+'dB:d='+minimoSegundos];
+  if(!voz)filtros.push('ebur128=peak=true:framelog=verbose');
+  const r=executar('ffmpeg',[...ff,...formatos,'-i',arquivo,'-map','0:a:0','-vn','-t',String(maxTempo),
+    '-af',filtros.join(','),'-f','null','-']);
+  const log=r.stderr.toString(),intervalos=[];
+  let inicio=null;
+  for(const [,evento,valor] of log.matchAll(/\bsilence_(start|end):\s*([\d.e+-]+)/g)){
+    const t=Math.min(fim,Math.max(0,Number(valor)));
+    if(evento==='start')inicio=t;
+    else if(inicio!==null){
+      intervalos.push({inicio:arredondar(inicio),fim:arredondar(t),segundos:arredondar(t-inicio)});
+      inicio=null;
+    }
+  }
+  const maiorSegundos=Math.max(0,...intervalos.map(p=>p.segundos));
+  return {log,pausas:{limiarDbfs,minimoSegundos,maiorSegundos,intervalos}};
+}
+
+function som(arquivo,faixa,fim){
+  if(!faixa)return {presente:false};
+  const {log,pausas}=medirPausas(arquivo,fim,false);
+  const resumo=log.split('Summary:').at(-1);
+  const valor=regex=>{
+    const numero=Number(regex.exec(resumo)?.[1]);
+    return Number.isFinite(numero)?numero:null;
+  };
+  const lufs=valor(/\bI:\s+(-?[\d.]+) LUFS/);
+  const picoDbtp=valor(/Peak:\s+(-?[\d.]+) dBFS/);
+  if(lufs===null)throw Error('Não foi possível medir a intensidade integrada do áudio.');
+  return {presente:true,codec:faixa.codec_name,lufs,picoDbtp,silencio:/Peak:\s+-inf dBFS/.test(resumo),pausas};
+}
+
+// Faz uma única leitura reduzida da luminância. A contagem vem dos quadros decodificados,
+// nunca de duração × fps nominal. Os instantes PTS também cobrem a taxa variável do WebM.
+function decodificar(arquivo,duracao){
+  const r=executar('ffmpeg',[...ff,...entrada,'-i',arquivo,'-map','0:v:0','-an','-t',String(maxTempo+1),
+    '-vf','scale=64:64:flags=area,format=gray,showinfo','-fps_mode','passthrough',
+    '-frames:v',String(maxQuadros+1),'-c:v','rawvideo','-threads','1','-f','rawvideo','pipe:1']);
+  const n=r.stdout.length/pixels;
+  if(n<1||n>maxQuadros||!Number.isInteger(n))throw Error('Quantidade de quadros fora do limite.');
+  const pts=Array.from(r.stderr.toString().matchAll(/\bn:\s*\d+\s+pts:\s*\S+\s+pts_time:([\d.e+-]+)/g),m=>Number(m[1]));
+  if(pts.length!==n||pts.some((t,i)=>!Number.isFinite(t)||t<pts[i-1])||pts.at(-1)>maxTempo)
+    throw Error('Verifique a duração e os tempos dos quadros decodificados.');
+  const passo=n>1?(pts.at(-1)-pts[0])/(n-1):duracao;
+  const fim=Number.isFinite(duracao)&&duracao>pts.at(-1)?duracao:pts.at(-1)+passo;
+  if(!Number.isFinite(fim)||fim<=0||fim>maxTempo+0.01)throw Error('Duração ausente ou fora do limite.');
+  return {n,pts,fim,frame:i=>r.stdout.subarray(i*pixels,(i+1)*pixels)};
+}
+
+function diferenca(a,b){
+  let soma=0,absoluta=0;
+  for(let i=0;i<pixels;i++){
+    const d=a[i]-b[i];
+    soma+=d;
+    absoluta+=Math.abs(d);
+  }
+  return {saltoLuma:arredondar(Math.abs(soma)/pixels),diferencaPixels:arredondar(absoluta/pixels)};
+}
+
+function cadencia(pts){
+  const passos=pts.slice(1).map((t,i)=>({inicio:pts[i],fim:t,segundos:arredondar(t-pts[i])}));
+  if(!passos.length)return {intervalosLongos:0,maioresIntervalos:[]};
+  passos.sort((a,b)=>b.segundos-a.segundos);
+  const mediana=passos[Math.floor(passos.length/2)].segundos;
+  const limite=Math.max(0.1,3*mediana);
+  const longos=passos.filter(p=>p.segundos>limite);
+  return {medianaSegundos:mediana,maiorSegundos:passos[0].segundos,limiteSegundos:arredondar(limite),
+    intervalosLongos:longos.length,maioresIntervalos:longos.slice(0,12)};
+}
+
+function avaliar({n,pts,fim,frame},briefing,fps){
+  const cortes=(briefing?.cenas??[]).map(c=>c?.inicio).filter(t=>Number.isFinite(t)&&t>0);
+  const janela=Math.max(0.12,2/fps);
+  const pretos=[],estaticos=[],mudancas=[];
+  let preto=null,ancora=0,totalPreto=0;
+  const trecho=(i,j)=>({inicio:pts[i],fim:arredondar(pts[j]??fim),quadros:j-i});
+  function fechar(j){
+    if((pts[j]??fim)-pts[ancora]>=limites.segundosEstaticos)estaticos.push(trecho(ancora,j));
+    ancora=j;
+  }
+  for(let i=0;i<n;i++){
+    const atual=frame(i);
+    let escuros=0;
+    for(const p of atual)if(p<=limites.lumaPreta)escuros++;
+    if(escuros>=pixels*limites.pixelsPretos){
+      preto??=i;
+      totalPreto++;
+    }else if(preto!==null){
+      pretos.push(trecho(preto,i));
+      preto=null;
+    }
+    if(i===0)continue;
+    const d=diferenca(atual,frame(i-1));
+    mudancas.push({quadro:i,tempo:pts[i],...d});
+    if(diferenca(atual,frame(ancora)).diferencaPixels>limites.diferencaEstatica)fechar(i);
+  }
+  fechar(n);
+  if(preto!==null)pretos.push(trecho(preto,n));
+  const saltos=mudancas.sort((a,b)=>b.saltoLuma-a.saltoLuma).slice(0,12).map(item=>{
+    const corte=cortes.filter(t=>Math.abs(t-item.tempo)<=janela).sort((a,b)=>Math.abs(a-item.tempo)-Math.abs(b-item.tempo))[0];
+    return {...item,destacado:item.saltoLuma>=limites.saltoLuma,corte:corte??null,
+      posicao:!cortes.length?'sem marcação':corte===undefined?'fora dos cortes':'perto de corte'};
+  });
+  const resultado={cadencia:cadencia(pts),limites:{...limites,janelaCorte:arredondar(janela)},quadrosPretos:totalPreto,pretos,
+    congelamentos:estaticos,saltos};
+  if(briefing?.estilo==='loop'){
+    const normal=mudancas.map(d=>d.diferencaPixels).sort((a,b)=>a-b);
+    resultado.emenda={...diferenca(frame(n-1),frame(0)),medianaEntreVizinhos:normal[Math.floor(normal.length/2)]??null};
+  }
+  return resultado;
+}
+
+// Aceita briefing, manifesto com plano ou marcas de início em segundos.
+function referencia(dados){
+  const p=dados?.plano??dados?.plan??dados;
+  const segundos=p?.segundos??p?.duracao??(Array.isArray(p?.cenas)?p.cenas.at(-1)?.fim:null);
+  const erro=()=>{throw Error('Confira a duração, as cenas e as marcas do briefing.')};
+  if(!Number.isFinite(segundos)||segundos<=0||
+    (p.cenas!==undefined&&!Array.isArray(p.cenas))||
+    (p.marcas!==undefined&&!Array.isArray(p.marcas)))erro();
+  let lista=p.cenas??[];
+  if(!lista.length&&p.marcas?.length){
+    lista=p.marcas.map(m=>typeof m==='number'?{inicio:m}:m);
+    if(lista[0]?.inicio!==0)lista.unshift({inicio:0});
+    if(lista.at(-1)?.inicio===segundos)lista.pop();
+  }
+  const cenas=lista.map((c,i)=>{
+    const inicio=c?.inicio,fim=c?.fim??lista[i+1]?.inicio??segundos;
+    if(!Number.isFinite(inicio)||inicio<0||!Number.isFinite(fim)||fim<=inicio||fim>segundos||
+      (i>0&&(lista[i-1].fim??inicio)>inicio))erro();
+    return {id:c.id??String(i+1),inicio,fim};
+  });
+  return {...p,segundos,cenas};
+}
+
+// Usa o PTS decodificado dentro de [início, fim), inclusive para cenas de um
+// quadro. Um trecho ausente fica explícito em vez de receber a cena vizinha.
+function selecionarQuadros({n,pts},cenas){
+  const fixos=new Set(),cortes=[],semQuadro=[];
+  const porQuadro=new Map();
+  const margem=0.000001; // showinfo arredonda 1/30 s para 0,033333 s.
+  for(const {id,inicio,fim} of cenas){
+    const primeiro=pts.findIndex(t=>t+margem>=inicio);
+    if(inicio>0&&primeiro>0){
+      const indices=[-2,-1,0,1].map(k=>Math.max(0,Math.min(n-1,primeiro+k)));
+      cortes.push({inicio,indices});
+    }
+    if(primeiro<0||pts[primeiro]+margem>=fim){
+      semQuadro.push(id);
+      continue;
+    }
+    const meio=(inicio+fim)/2;
+    let melhor=primeiro;
+    for(let i=primeiro;i<n&&pts[i]+margem<fim;i++){
+      porQuadro.set(i,id);
+      if(Math.abs(pts[i]-meio)<Math.abs(pts[melhor]-meio))melhor=i;
+    }
+    fixos.add(melhor);
+  }
+  if(!cenas.length||n<12){
+    const amostras=Array.from({length:12},(_,i)=>{
+      const quadro=Math.round(i*(n-1)/11);
+      return {quadro,tempo:pts[quadro],...(cenas.length?{cena:porQuadro.get(quadro)??null}:{})};
+    });
+    return {amostras,cortes,semQuadro};
+  }
+  // Completa a grade pelos maiores vãos.
+  const total=Math.max(12,4*Math.ceil(fixos.size/4));
+  if(fixos.size<total)fixos.add(n-1);
+  if(fixos.size<total)fixos.add(0);
+  const indices=[...fixos].sort((a,b)=>a-b);
+  while(indices.length<Math.min(n,total)){
+    let maior=1;
+    for(let j=2;j<indices.length;j++)
+      if(indices[j]-indices[j-1]>indices[maior]-indices[maior-1])maior=j;
+    indices.splice(maior,0,Math.floor((indices[maior]+indices[maior-1])/2));
+  }
+  while(indices.length<total)indices.push(n-1);
+  const amostras=indices.map(quadro=>({
+    quadro,tempo:pts[quadro],cena:porQuadro.get(quadro)??null
+  }));
+  return {amostras,cortes,semQuadro};
+}
+
+// Um comercial com 21 cenas pode pedir mais de 100 quadros. A soma linear
+// excede o limite de profundidade do avaliador de expressões do FFmpeg.
+function seletor(indices){
+  if(indices.length<=8)return indices.map(i=>'eq(n,'+i+')').join('+');
+  const meio=Math.floor(indices.length/2);
+  return '('+seletor(indices.slice(0,meio))+')+('+seletor(indices.slice(meio))+')';
+}
+
+function folhas(arquivo,video,amostras,cortes){
+  const geral=amostras.map(a=>a.quadro);
+  const passagens=cortes.flatMap(c=>c.indices);
+  const unicos=[...new Set([...geral,...passagens])].sort((a,b)=>a-b);
+  const [largura,altura]=video.width<video.height?[216,384]:video.width>video.height?[320,180]:[256,256];
+  // Limita o buffer RGB e a altura da folha mesmo com muitos cortes.
+  const linhas=Math.max(geral.length,passagens.length)/4;
+  const escala=Math.min(1,Math.sqrt(132/(geral.length+passagens.length)),15000/(linhas*altura));
+  const w=Math.floor(largura*escala),h=Math.floor(altura*escala);
+  if(w<32||h<32)throw Error('Divida a inspeção em menos cenas por folha.');
+  const selecionar=seletor(unicos);
+  const vf="select='"+selecionar+"',scale="+w+':'+h+':force_original_aspect_ratio=decrease,setsar=1,'+
+    'pad='+w+':'+h+':(ow-iw)/2:(oh-ih)/2,format=rgb24';
+  const {stdout}=executar('ffmpeg',[...ff,...entrada,'-i',arquivo,'-map','0:v:0','-an','-vf',vf,
+    '-fps_mode','passthrough','-frames:v',String(unicos.length),'-c:v','rawvideo','-threads','1','-f','rawvideo','pipe:1']);
+  const tamanho=w*h*3;
+  if(stdout.length!==unicos.length*tamanho)throw Error('A folha de quadros ficou incompleta.');
+  function montar(indices){
+    const raw=Buffer.concat(indices.map(i=>{
+      const pos=unicos.indexOf(i)*tamanho;
+      return stdout.subarray(pos,pos+tamanho);
+    }));
+    const jpg=executar('ffmpeg',[...ff,'-f','rawvideo','-pix_fmt','rgb24','-video_size',w+'x'+h,'-i','pipe:0',
+      '-vf','tile=4x'+indices.length/4+':margin=2:padding=2:color=0x404040',
+      '-frames:v','1','-threads','1','-q:v','2','-f','mjpeg','pipe:1'],raw);
+    if(!jpg.stdout.length)throw Error('Falha ao montar a folha de quadros.');
+    return jpg.stdout;
+  }
+  return {bytes:montar(geral),transicoes:passagens.length?montar(passagens):null};
+}
+
+export function inspecao(videoPath,novoDiretorio,briefingOptPath,vozOptPath){
+  if(!videoPath||!novoDiretorio)throw Error('Use inspecao video.mp4 NOVA_PASTA [briefing.json] [--voz voz.flac].');
+  const arquivo=resolve(videoPath),dir=resolve(novoDiretorio);
+  if(existsSync(dir))throw Error('Escolha uma pasta nova para a inspeção.');
+  const plano=briefingOptPath?referencia(lerJSON(briefingOptPath)):null;
+  const {video,audio,duracao}=fonte(arquivo);
+  const leitura=decodificar(arquivo,duracao);
+  const {n,fim}=leitura,fps=n/fim;
+  const indicadores=avaliar(leitura,plano,fps);
+  const faixa=som(arquivo,audio,fim);
+  const locucao=vozOptPath?medirPausas(resolve(vozOptPath),fim,true).pausas:null;
+  const cenas=plano?.cenas??[];
+  const {amostras,cortes,semQuadro}=selecionarQuadros(leitura,cenas);
+  const {bytes,transicoes}=folhas(arquivo,video,amostras,cortes);
+  const avisos=[];
+  const faixaCor=['pc','tv'].includes(video.color_range)?video.color_range:null;
+  if(!faixaCor)avisos.push('Faixa de cor não declarada. Compare claros e sombras com a prévia.');
+  if(semQuadro.length)avisos.push('Há cenas sem quadro decodificado no intervalo previsto.');
+  if(faixa.pausas?.maiorSegundos)avisos.push('Há trechos quase inaudíveis na mixagem. Confira audio.pausas.');
+  if(locucao?.maiorSegundos>=1)avisos.push('A voz pausa por pelo menos 1 s. Confira o ritmo com a imagem e a trilha.');
+  const relatorio={arquivo,inspecao:join(dir,'inspecao.json'),quadros:join(dir,'quadros.jpg'),
+    transicoes:transicoes?join(dir,'cortes.jpg'):null,cortes,avisos,
+    video:{largura:video.width,altura:video.height,codec:video.codec_name,segundos:arredondar(fim),
+      faixaCor,matriz:video.color_space??null,transferencia:video.color_transfer??null,primarias:video.color_primaries??null,
+      quadrosDecodificados:n,fps:arredondar(fps),taxaDeclarada:video.r_frame_rate},
+    plano:plano?{segundos:plano.segundos,diferencaSegundos:arredondar(fim-plano.segundos),formato:plano.formato??null}:null,
+    cobertura:cenas.length?{previstas:cenas.length,comQuadro:cenas.length-semQuadro.length,semQuadro}:null,
+    audio:faixa,locucao,amostras,...indicadores,
+    leitura:'Índices começam em zero. '+
+      (locucao?'As pausas de locucao medem o nível da pista isolada. O som do vídeo aparece em audio. ':'')+
+      (transicoes?'Cada linha de cortes.jpg mostra dois quadros antes e dois a partir do corte. As bordas podem se repetir. ':'')+
+      'Confira com som. Pausas, cortes e telas escuras podem ser intencionais.'};
+  mkdirSync(dir,{mode:0o700});
+  writeFileSync(relatorio.quadros,bytes,{flag:'wx',mode:0o600});
+  if(transicoes)writeFileSync(relatorio.transicoes,transicoes,{flag:'wx',mode:0o600});
+  writeFileSync(relatorio.inspecao,JSON.stringify(relatorio,null,2)+'\n',{flag:'wx',mode:0o600});
+  return relatorio;
+}
