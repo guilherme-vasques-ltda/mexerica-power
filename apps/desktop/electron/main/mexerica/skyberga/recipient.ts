@@ -240,9 +240,9 @@ export function recipientOf(
     !recipient &&
     ends === 'send' &&
     field?.step?.action === 'type_text' &&
-    field.selector.role === 'AXTextField' &&
+    field.selector?.role === 'AXTextField' &&
     next.step.step?.action === 'click' &&
-    next.step.selector.role === 'AXButton'
+    next.step.selector?.role === 'AXButton'
   ) {
     const pair = formPair(field.selector.redactedLabel, next.step.selector.redactedLabel)
 
