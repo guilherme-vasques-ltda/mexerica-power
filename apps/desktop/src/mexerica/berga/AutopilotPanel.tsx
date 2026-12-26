@@ -17,6 +17,7 @@ import { AutopilotProposalList } from './AutopilotProposalList'
 import { AutopilotRulesPanel } from './AutopilotRulesPanel'
 import { AutopilotScheduleSettings } from './AutopilotScheduleSettings'
 import { runAutopilotDiagnose, saveAutopilotSettings } from './client'
+import { directorKeys } from './director/director-queries'
 import { DirectorEntry } from './director/DirectorEntry'
 import {
   autopilotAuditQuery,
@@ -205,6 +206,8 @@ export function AutopilotPanel({ teamId, userId, onOpenSession }: Props) {
         })
       },
       networkMode: 'always',
+      onSettled: () =>
+        queryClient.invalidateQueries({ queryKey: directorKeys.view(teamId, userId) }),
       onSuccess: (updated) => {
         queryClient.setQueryData(bergaKeys.autopilotSettings(teamId, userId), updated)
         void queryClient.invalidateQueries({ queryKey: bergaKeys.attention(teamId, userId) })

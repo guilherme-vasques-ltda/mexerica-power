@@ -164,6 +164,11 @@ export function DirectorModelPicker({
           if (selected) onChange(selected.model)
         }}
       />
+      {simple && !choices.length && model.engine === 'berga' && (
+        <p className="text-xs leading-4 text-secondary">
+          {t('Connect or enable a runtime in Settings → Computers.')}
+        </p>
+      )}
       {effort && (
         <AppSelect
           size="sm"

@@ -1,15 +1,12 @@
 // The optional decision can veto a continuation. Never pass tools, lessons or the proposed reply.
 import { directorDecisionKeys } from '@/config/mexerica-berga-autopilot'
 
-import {
-  decisionScore,
-  isDecisionState,
-} from '../../../../../packages/skyberga/src/director-decision.ts'
+import { decisionScore } from '../../../../../packages/skyberga/src/director-decision.ts'
 
-import { autoQuestionRefusal } from './autopilot-auto-question'
 import { readTeamPlan } from './autopilot-gateway'
 import { managedDecision, managedDirector } from './director-cloud'
 import { personalDecision } from './director-connections'
+import { directorDecisionState } from './director-decision-state'
 import { DIRECTOR_DECISIONS } from './director-policy'
 
 import type { DiagnosticCandidate } from './autopilot-gate'
@@ -22,22 +19,6 @@ export function availableDecisions(userId: string) {
   return DIRECTOR_DECISIONS.filter((name) => !!keys[name])
 }
 
-function decisionState(candidate: DiagnosticCandidate) {
-  const owner = candidate.excerpt.findLast((line) => line.role === 'user')?.text
-  const question = candidate.excerpt.at(-1)
-  const state = { owner, question: question?.text, interrupted: candidate.interrupted }
-
-  if (
-    question?.role !== 'assistant' ||
-    !isDecisionState(state) ||
-    autoQuestionRefusal(state.owner) ||
-    autoQuestionRefusal(state.question)
-  )
-    return null
-
-  return state
-}
-
 const agrees = (score: number | null) => score !== null && score >= 0.95 && score <= 1
 
 export async function decisionAgrees(
@@ -48,7 +29,7 @@ export async function decisionAgrees(
   send: (url: string, init: RequestInit) => Promise<Response> = fetch,
 ) {
   const ms = Math.min(5000, (deadlineAt ?? Infinity) - Date.now())
-  const state = decisionState(candidate)
+  const state = directorDecisionState(candidate)
 
   if (!key || ms <= 0 || !state) return false
 
@@ -75,7 +56,7 @@ export async function directorDecisionAgrees(
       )
     )
   }
-  const state = decisionState(candidate)
+  const state = directorDecisionState(candidate)
   const ms = Math.min(5000, (deadlineAt ?? Infinity) - Date.now())
 
   if (!state || ms <= 0) return false

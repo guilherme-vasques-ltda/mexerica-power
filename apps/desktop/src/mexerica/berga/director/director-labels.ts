@@ -1,4 +1,4 @@
-import { t } from '../../../i18n/index.ts'
+import { LOCALES, t } from '../../../i18n/index.ts'
 import { AGENT_PROVIDER } from '../../../types/runtime.ts'
 
 import type {
@@ -11,6 +11,70 @@ import type {
 } from './director-types.ts'
 
 export const directorName = () => t('Director mode')
+
+function settingLabel(key: string) {
+  switch (key) {
+    case 'mode':
+      return directorName()
+    case 'locale':
+      return t('Language')
+    case 'intervalMinutes':
+      return t('Check every|director')
+    case 'dailyModelWakeLimit':
+      return t('AI checks per day')
+    case 'dailyNoticeLimit':
+      return t('Notices per day')
+    case 'models':
+      return t('Models')
+    case 'decisionConnection':
+    case 'decisionModel':
+      return t('Decision model|director')
+    case 'focus':
+      return t('Where it can work')
+    case 'role':
+      return t('What it should do')
+    case 'wakeMessage':
+      return t('What to ask each time')
+    case 'compactionPercent':
+      return t('Summarize memory when it fills up')
+    case 'limitGuard':
+      return t('Stop before the plan limit')
+    case 'offerOpenChat':
+      return t('Offer to look after the open conversation')
+  }
+}
+
+function settingValue(key: string, value: string) {
+  if (key === 'locale') return LOCALES.find(({ code }) => code === value)?.name
+  if (key === 'mode') {
+    if (value === 'learning') return t('Just tell me')
+    if (value === 'autonomous') return t('Handle it when possible')
+    if (value === 'off') return t('Off|director')
+  }
+  if (!/^\d{1,4}$/.test(value)) return
+  if (key === 'intervalMinutes') return intervalLabel(Number(value))
+  if (key === 'dailyNoticeLimit' || key === 'dailyModelWakeLimit') return value
+}
+
+export function settingsSummary(note: string) {
+  const changes = new Set<string>()
+
+  for (const line of note.split('\n')) {
+    const [key, change] = line.split(': ', 2)
+    const label = settingLabel(key)
+
+    if (!label || !change) continue
+    const [before, after] = change.split(' → ')
+
+    if (before === after) continue
+    const from = settingValue(key, before)
+    const to = after && settingValue(key, after)
+
+    changes.add(from && to ? `${label}: ${from} → ${to}` : label)
+  }
+
+  return [...changes].join(' · ')
+}
 
 export function intervalLabel(minutes: number): string {
   if (minutes % 60 === 0) return t('{n} h', { n: minutes / 60 })
@@ -102,6 +166,8 @@ export function tokensLabel(tokens: number): string {
 export function directorPause(reason?: string) {
   if (!reason) return
   switch (reason) {
+    case 'paused':
+      return t('Automatic checks are paused.')
     case 'focus':
       return t('Waiting for Focus mode to end.')
     case 'quiet_hours':

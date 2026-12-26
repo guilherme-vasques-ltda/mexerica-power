@@ -365,6 +365,50 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Loops', () => {
     await schedule({}, otherSession)
   })
 
+  test('a relative request belongs to its message; a replay keeps the original alarm', async () => {
+    const ask = (requestId: string, now: Date, mergeUrl?: string) =>
+      scheduleLoop(
+        {
+          ...owner,
+          sessionId,
+          requestedBy: userId,
+          agentCaller: true,
+          requestId,
+          request: {
+            reason: 'Review',
+            check: 'Check status',
+            inMinutes: 45,
+            maxChecks: 1,
+            mergeUrl,
+          },
+        },
+        now,
+      )
+
+    await follow()
+    for (const link of [undefined, url]) {
+      const a = await ask('first', T0, link)
+
+      expect((await ask('first', minutes(1), link))._id).toEqual(a._id)
+      await removeLoop(owner, a._id.toHexString(), minutes(2))
+      await expect(ask('first', minutes(3), link)).rejects.toMatchObject({ code: 'loop_ended' })
+      const b = await ask('second', minutes(2), link)
+
+      expect(b._id).not.toEqual(a._id)
+      expect(b.nextCheckAt).toEqual(minutes(47))
+      await pauseLoop(owner, b._id.toHexString(), minutes(4))
+      const resumed = await resumeLoop(owner, b._id.toHexString(), minutes(8))
+
+      expect(resumed.nextCheckAt).toEqual(minutes(47))
+      expect(resumed.reminderId).not.toBe(b.reminderId)
+      expect((await reminders().findOne({ _id: new ObjectId(resumed.reminderId) }))?.status).toBe(
+        'pending',
+      )
+      expect((await reminders().findOne({ _id: new ObjectId(b.reminderId) }))?.status).toBe(
+        'cancelled',
+      )
+    }
+  })
   test('pause takes back the check; resume schedules the next one', async () => {
     const loop = await schedule()
     const id = loop._id.toHexString()

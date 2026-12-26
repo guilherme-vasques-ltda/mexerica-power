@@ -3,6 +3,7 @@
 // previous text in the answer so the owner sees what changed.
 import { randomUUID } from 'node:crypto'
 
+import { preferenceLabel, preferenceOf } from './director-preference'
 import { AppError } from '@/lib/errors'
 
 import {
@@ -102,7 +103,21 @@ export async function editDirectorLesson(
   const before = doc.lessons?.find((lesson) => lesson.id === id)
 
   if (!before) throw notFound()
+  if (before.preference && edit.meaning && preferenceOf(edit.meaning))
+    edit.meaning = preferenceLabel(edit.meaning)
   const lesson = applyLessonEdit(before, edit, now)
+
+  if (before.preference) {
+    const choice = preferenceOf(lesson.meaning)
+
+    if (
+      choice?.key === before.preference.key &&
+      lesson.scope === before.scope &&
+      lesson.projectId === before.projectId
+    )
+      lesson.preference = { ...before.preference, value: choice.value }
+    else delete lesson.preference
+  }
   const updated = await directors().updateOne(
     { ...directorKey(scope), lessons: { $elemMatch: { id, updatedAt: before.updatedAt } } },
     { ...invalidate, $set: { 'lessons.$': lesson, updatedAt: now } },

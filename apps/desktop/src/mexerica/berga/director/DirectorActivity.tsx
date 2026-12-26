@@ -2,7 +2,7 @@ import { Button } from '../../../components/ui/button'
 import { t } from '../../../i18n'
 import { shortTime } from '../labels'
 
-import { directorPause, outcomeLabel } from './director-labels'
+import { directorPause, outcomeLabel, settingsSummary } from './director-labels'
 import { DirectorLines } from './DirectorLines'
 
 import type { DirectorLogEntry } from './director-types'
@@ -69,9 +69,26 @@ export function DirectorActivity({
                 {shortTime(entry.at)}
               </span>
             </p>
+            {entry.kind === 'wake' &&
+              (entry.classificationCalls !== undefined || entry.decisionChecks !== undefined) && (
+                <p className="text-xs tabular-nums text-secondary">
+                  {[
+                    entry.classificationCalls !== undefined &&
+                      t('Classification passes: {n}', { n: entry.classificationCalls }),
+                    entry.decisionChecks !== undefined &&
+                      t('Second-opinion checks: {n}', { n: entry.decisionChecks }),
+                  ]
+                    .filter(Boolean)
+                    .join(' · ')}
+                </p>
+              )}
             {entry.note && (
               <p className="text-xs text-secondary">
-                {entry.kind === 'wake' ? directorPause(entry.note) : entry.note}
+                {entry.kind === 'wake'
+                  ? directorPause(entry.note)
+                  : entry.kind === 'settings'
+                    ? settingsSummary(entry.note)
+                    : entry.note}
               </p>
             )}
             {entry.items.length > 0 && (

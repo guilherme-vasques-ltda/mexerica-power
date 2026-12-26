@@ -152,7 +152,7 @@ export function lessonRules(
 
   const rank = (lesson: DirectorLesson) => LESSON_SCOPES.indexOf(lesson.scope)
   const applicable = lessons
-    .filter(fits)
+    .filter((lesson) => !lesson.preference && fits(lesson))
     .sort(
       (a, b) => rank(a) - rank(b) || (b.updatedAt?.getTime() ?? 0) - (a.updatedAt?.getTime() ?? 0),
     )

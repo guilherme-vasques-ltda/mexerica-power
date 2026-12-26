@@ -40,6 +40,7 @@ export type WakeDeps = {
     item: DirectorItem,
     doc: DirectorDoc,
     onPrompt: (tokens: number) => void,
+    onDecision: () => void,
   ) => Promise<Diagnosis>
   /** Share of the day's included AI tokens already used, or null when it is not measured. */
   usageShare: (scope: Scope, now: Date) => Promise<number | null>
@@ -51,6 +52,8 @@ export type WakeOutput = WakeResult & {
   looked: number
   lines: DirectorLine[]
   tokens: number
+  classificationCalls: number
+  decisionChecks: number
 }
 
 async function liveUsageShare(scope: Scope, now: Date): Promise<number | null> {
@@ -132,15 +135,26 @@ async function decide(
     resumedId: undefined as string | undefined,
     usedModel: false,
     tokens: 0,
+    classificationCalls: 0,
+    decisionChecks: 0,
     failed: false,
     block,
   }
 
   if (!pick || block) return state
   try {
-    const result = await deps.diagnose(scope, pick, doc, (estimate) => {
-      state.tokens += estimate
-    })
+    const result = await deps.diagnose(
+      scope,
+      pick,
+      doc,
+      (estimate) => {
+        state.tokens += estimate
+        state.classificationCalls++
+      },
+      () => {
+        state.decisionChecks++
+      },
+    )
 
     state.usedModel = result.checked > 0 && !result.noInference
     state.failed = state.usedModel && result.failed === result.checked
@@ -180,7 +194,17 @@ export async function runDirectorWake(
   const prefs = await deps.briefPrefs(scope)
   const day = localDay(now, prefs.timeZone)
   const interval = doc.settings.intervalMinutes
-  const base = { now, day, usedModel: false, noticed: false, looked: 0, lines: [], tokens: 0 }
+  const base = {
+    now,
+    day,
+    usedModel: false,
+    noticed: false,
+    looked: 0,
+    lines: [],
+    tokens: 0,
+    classificationCalls: 0,
+    decisionChecks: 0,
+  }
 
   if (prefs.focus || inQuietHours(prefs, now)) {
     const skip = prefs.focus ? 'focus' : 'quiet_hours'
@@ -203,13 +227,16 @@ export async function runDirectorWake(
     return { ...base, looked: gate.looked, counted: true, outcome: 'nothing_new', nextWakeAt }
   }
   const { pick, shown, afterCheck } = directorQueue(doc, gate.fresh, now, input.sweep)
-  const { decided, usedModel, tokens, failed, block, resumedId } = await decide(
-    scope,
-    doc,
-    pick,
-    day,
-    deps,
-  )
+  const {
+    decided,
+    usedModel,
+    tokens,
+    classificationCalls,
+    decisionChecks,
+    failed,
+    block,
+    resumedId,
+  } = await decide(scope, doc, pick, day, deps)
   const lines = shown.map((item) => {
     if (decided && item === pick) return decided
 
@@ -228,6 +255,8 @@ export async function runDirectorWake(
     resumedId,
     lines,
     tokens,
+    classificationCalls,
+    decisionChecks,
     usedModel,
     noticed: notice,
     counted: true,

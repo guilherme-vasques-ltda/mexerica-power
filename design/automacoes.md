@@ -4,6 +4,8 @@ Parte do design system. Princípios, cores e checklist: [DESIGN.md](../DESIGN.md
 
 ## 5.21 Editor de automações
 
+No Desktop, o Loop removido fica no histórico como **Removido**. A lista e o detalhe no Calendário seguem o formato da hora escolhido em Aparência.
+
 O selo **Auto Gerado** em cinza-claro identifica os Loops e as automações criadas pelo Bot. Ele permanece ao ativar ou pausar a rotina. Na grade compacta, o fundo cinza e o nome acessível indicam a origem. A cor do Bot e os alertas continuam visíveis.
 
 No Calendário de automações do Desktop, **Próximos 7 dias** é a quarta opção ao lado de Mês, Semana e Dia. A lista parte de agora, preserva os filtros de Bot, inclui as rotinas da Berga com a arte oficial e reúne as execuções restantes da mesma rotina em uma linha por dia, com o próximo horário. Não mostra **Nova automação**, navegação de datas nem legenda de estados. Abrir uma linha usa os mesmos detalhes da grade. O leitor de tela também anuncia a verificação da linha de Loop, sem mudar seu visual. A Semana continua inicial.

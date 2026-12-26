@@ -211,7 +211,7 @@ test('advanced settings start closed and open in one click', async () => {
   await shown.press('Advanced settings')
   assert.match(shown.text(), /Usage this week/)
   assert.match(shown.text(), /Restart conversation/)
-  assert.match(shown.text(), /Times per day it can think/)
+  assert.match(shown.text(), /AI checks per day/)
   await shown.press('Advanced settings')
   assert.doesNotMatch(shown.text(), /Usage this week/)
   await shown.unmount()
@@ -527,11 +527,97 @@ test('an account without extra connections keeps the system default without requ
   const shown = await render(body())
 
   assert.match(shown.text(), /System default/)
+  assert.match(shown.text(), /Settings → Computers/)
+  assert.doesNotMatch(shown.text(), /We recommend/)
   assert.match(shown.text(), /You can use just the main model/)
   assert.equal(
     calls.some((op) => op.kind === 'directorSetSettings'),
     false,
   )
+  await shown.unmount()
+})
+
+test('a pause blocks both wake buttons and hides the next check', async () => {
+  mode = 'autonomous'
+  modelFields = {
+    autonomousBlockedReason: 'paused',
+    status: { nextWakeAt: new Date().toISOString() },
+  }
+  const shown = await render(body())
+
+  assert.match(shown.text(), /Automatic checks are paused/)
+  assert.doesNotMatch(shown.text(), /Next check/)
+  await shown.press('Check now')
+  await shown.press('Advanced settings')
+  await shown.press('Check all jobs again')
+  assert.ok(!calls.some((op) => op.kind === 'directorWake'))
+  await shown.unmount()
+})
+
+test('activity translates settings, hides raw payloads and distinguishes checks from model passes', async () => {
+  modelFields = { status: { modelWakesToday: 1, noticesToday: 0, tokensThisWeek: 234 } }
+  logEntries = [
+    {
+      id: 'change',
+      kind: 'settings',
+      note: 'mode: learning → autonomous\nlocale: en → pt-BR\nmodels: [] → private-id\nrole: null → typed-text\nrole: typed-text → typed-text',
+    },
+    { id: 'wake', kind: 'wake', classificationCalls: 2, decisionChecks: 0 },
+    { id: 'older', kind: 'wake' },
+    { id: 'invalid', kind: 'wake', classificationCalls: -1, decisionChecks: 1.5 },
+  ]
+  const shown = await render(body())
+
+  assert.match(shown.text(), /One AI check can involve several model calls/)
+  assert.match(shown.text(), /only a structured summary/)
+  await shown.press('Advanced settings')
+  assert.match(shown.text(), /Just tell me → Handle it when possible/)
+  assert.match(shown.text(), /Language: English \(United States\) → Português \(Brasil\)/)
+  assert.doesNotMatch(shown.text(), /locale:|mode: learning|private-id|typed-text/)
+  const backup = dom.document.querySelector('button[aria-label="Add a backup"]')
+
+  assert.ok(backup)
+  assert.equal(backup.getAttribute('aria-description'), null)
+  assert.match(
+    shown.text(),
+    /Estimated classification input tokens: 234\. Excludes second opinions/,
+  )
+  assert.match(shown.text(), /Classification passes: 2 · Second-opinion checks: 0/)
+  assert.equal(shown.text().match(/Classification passes:/g)?.length, 1)
+  assert.equal(shown.text().match(/Second-opinion checks:/g)?.length, 1)
+  await shown.unmount()
+})
+
+test('Enter and the following blur commit a custom number only once', async () => {
+  const { NumberChoice } = await import('./NumberChoice')
+  const saves: number[] = []
+  const shown = await render(
+    createElement(NumberChoice, {
+      label: 'Percent',
+      inputLabel: 'Custom percent',
+      value: 52,
+      steps: [50],
+      min: 30,
+      max: 95,
+      format: String,
+      onSave: (next: number) => saves.push(next),
+      busy: false,
+    }),
+  )
+  const input = dom.document.querySelector('input[aria-label="Custom percent"]')
+  const set = Object.getOwnPropertyDescriptor(dom.HTMLInputElement.prototype, 'value')?.set
+
+  assert.ok(input && set)
+  await act(() => {
+    input.focus()
+    set.call(input, '57')
+    input.dispatchEvent(new dom.Event('input', { bubbles: true }))
+  })
+  await act(() => {
+    input.dispatchEvent(new dom.KeyboardEvent('keydown', { key: 'Enter', bubbles: true }))
+    input.blur()
+  })
+  assert.deepEqual(saves, [57])
   await shown.unmount()
 })
 
