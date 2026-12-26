@@ -145,6 +145,7 @@ async function speak(text: string, wake: boolean) {
         voiceContinuous: wake,
         quietMusic: true,
         wakeWord: 'skyberga',
+        words: [],
       },
       listenWhilePointing: false,
     }),

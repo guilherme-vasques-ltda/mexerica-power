@@ -43,6 +43,7 @@ const TIMEOUTS_MS: Record<string, number> = {
   steps: 10_000,
   'steps-wait': 25_000,
   countdown: 20_000,
+  'open-download': 15_000,
 }
 
 async function sendableConversation(conversationId: string, userId: string, teamId: string) {

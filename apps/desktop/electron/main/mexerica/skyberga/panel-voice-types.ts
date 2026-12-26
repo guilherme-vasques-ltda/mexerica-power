@@ -11,7 +11,7 @@ export type PanelVoiceOptions = {
   settings: () => {
     quick: Pick<
       SkybergaQuickSettings,
-      'enabled' | 'voiceLocal' | 'voiceContinuous' | 'wakeWord' | 'quietMusic'
+      'enabled' | 'voiceLocal' | 'voiceContinuous' | 'wakeWord' | 'words' | 'quietMusic'
     >
     listenWhilePointing: boolean
   }

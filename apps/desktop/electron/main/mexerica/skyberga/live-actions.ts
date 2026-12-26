@@ -88,8 +88,7 @@ export function createLiveDirect(deps: Deps) {
     const page = deps.page(surface)
 
     if (page && (!page.url || confirmReason({ url: page.url }))) return true
-    // A slow Mac may not answer the first time, and no answer locks.
-    const focus = deps.focus(surface) ?? deps.focus(surface)
+    const focus = deps.focus(surface)
 
     return !focus || Boolean(axLock(focus, place))
   }
@@ -126,6 +125,8 @@ export function createLiveDirect(deps: Deps) {
     const onDisk = saving ? await deps.written(surface, signal) : null
 
     if (there && !(await there(surface))) return 'target_changed'
+    // A window that has just opened takes a moment to say where the cursor is, and no answer locks.
+    await watchFor(() => deps.focus(surface), signal, { watchMs: 1500, pollMs: 100 })
     // The page and the focus may change during that reading, so every lock is read after it.
     if (!ready(grant, signal)) return 'live_paused'
     const again = deps.checkCapture(grant)

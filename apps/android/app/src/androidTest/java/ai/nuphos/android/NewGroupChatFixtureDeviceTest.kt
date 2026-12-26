@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 package ai.nuphos.android
 
 import android.content.Context
@@ -105,6 +106,11 @@ class NewGroupChatFixtureDeviceTest {
                     request.method == "POST" && path == "/agent/channels" && inTeam ->
                         if (createFailures > 0) { createFailures--; ok(request, """{"error":{"code":"limit","message":"Chat limit reached."}}""", 429) }
                         else { made = true; ok(request, """{"sessionId":"group-1"}""") }
+                    request.method == "GET" && path == "/agent/conversations/group-1/participants" && inTeam ->
+                        ok(request, if (inviteRefused) """{"generalAccess":"none","participants":[]}"""
+                        else """{"generalAccess":"none","participants":[{"id":"u-lena","name":"Lena Park","email":"","isOwner":false}]}""")
+                    request.method == "GET" && path == "/agent/conversations/group-1/agents" && inTeam ->
+                        ok(request, """{"agents":[{"sessionId":"bot-atlas"}]}""")
                     request.method == "POST" && path == "/agent/conversations/group-1/participants" && inTeam ->
                         if (inviteRefused) ok(request, """{"error":{"code":"forbidden","message":"Not allowed"}}""", 403)
                         else ok(request, """{"generalAccess":"none","participants":[]}""")
@@ -313,10 +319,11 @@ class NewGroupChatFixtureDeviceTest {
         pick("Lena Park")
         pick("Atlas")
         compose.onNodeWithTag("new-group-create").performClick()
+        reach("No summary") { compose.onAllNodesWithText(text(R.string.mex_team_missing)) }
+        compose.onNodeWithText("Lena Park").assertIsDisplayed()
+        compose.onNodeWithText(text(R.string.chat_open_channel)).performClick()
         reach("The chat did not open") { compose.onAllNodesWithText("Opened group-1") }
-        // The Bot is still added after the people could not be.
         assertEquals("POST /agent/conversations/group-1/agents", writePaths().last())
-        compose.runOnIdle { assertEquals(text(R.string.chats_new_group_partial), agent.channelSession("group-1")?.notice) }
     }
 
     @Test fun aNameStopsAt200Characters() {

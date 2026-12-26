@@ -942,6 +942,17 @@ if arguments.first == "--focus" {
               AXValueGetValue(unsafeBitCast(size, to: AXValue.self), .cgSize, &dimensions) else { return nil }
         return CGRect(origin: origin, size: dimensions)
     }
+    /// The controls of the windows that open and save a file name no window: only their parents lead to it.
+    func container(_ item: AXUIElement) -> AXUIElement? {
+        if let window = element(read(item, kAXWindowAttribute)) { return window }
+        var above = element(read(item, kAXParentAttribute))
+        for _ in 0..<16 {
+            guard let place = above else { break }
+            if ["AXSheet", "AXWindow"].contains(read(place, kAXRoleAttribute) as? String ?? "") { return place }
+            above = element(read(place, kAXParentAttribute))
+        }
+        return nil
+    }
     func near(_ a: CGRect?, _ b: CGRect) -> Bool {
         guard let a else { return false }
         return abs(a.minX - b.minX) <= 1 && abs(a.minY - b.minY) <= 1 &&
@@ -986,7 +997,7 @@ if arguments.first == "--focus" {
     let kind = control == nil ? "none" : "control"
     var owner: pid_t = 0
     guard AXUIElementGetPid(item, &owner) == .success, owner == pid,
-          control == nil || near(frame(element(read(item, kAXWindowAttribute))), window) else { exit(1) }
+          control == nil || near(frame(container(item)), window) else { exit(1) }
     let (roleStatus, roleValue) = copy(item, kAXRoleAttribute)
     guard roleStatus == .success else { try failed(roleStatus) }
     guard let role = roleValue as? String, !role.isEmpty else { try failed(.failure) }

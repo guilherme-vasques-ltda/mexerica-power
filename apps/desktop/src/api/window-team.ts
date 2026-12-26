@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import type {
   LarkAvailableChat,
   LarkBindInput,
@@ -182,13 +183,14 @@ export type WindowTeamApi = {
   atlasSetTeamAvatar(teamId: string, image: Uint8Array | null): Promise<AtlasTeam>
   atlasSetTeamEmailDomainDiscovery(teamId: string, enabled: boolean): Promise<AtlasTeam>
   atlasListDiscoverableTeams(): Promise<DiscoverableTeam[]>
-  atlasJoinDiscoverableTeam(teamId: string): Promise<AtlasTeam>
+  atlasJoinDiscoverableTeam(teamId: string): Promise<AtlasTeam & { alreadyMember?: boolean }>
   atlasListTeamMembers(teamId: string, includeRemoved?: boolean): Promise<TeamMember[]>
   atlasListTeamInvitations(teamId: string): Promise<TeamInvitation[]>
   atlasCancelTeamInvitation(teamId: string, invitationId: string): Promise<TeamInvitation>
   atlasRemoveTeamMember(teamId: string, memberId: string): Promise<void>
   atlasDeleteTeam(teamId: string): Promise<void>
   atlasLeaveTeam(teamId: string): Promise<void>
+  atlasTransferTeamOwnership(teamId: string, userId: string): Promise<void>
   atlasUpdateTeamMemberRole(teamId: string, memberId: string, role: TeamRole): Promise<TeamMember>
   atlasListMyInvitations(): Promise<TeamInvitation[]>
   /** `emailSent` is false when the email failed or is not set up: the invitation still stands. */

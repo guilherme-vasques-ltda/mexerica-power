@@ -1,12 +1,11 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 /* eslint max-lines: ["error", 355] -- One place decides who holds the microphone. */
-// Main-process orchestrator for Skyberga Quick local voice, continuous wake word, mute,
-// barge-in, single microphone ownership with Live, and honest correction reconciliation.
+// The voice on this Mac: wake word, mute, barge-in, one microphone with Live, and corrections.
 import { isClosedCommand } from './voice/closed.ts'
 import { withoutFillers } from './voice/fillers.ts'
 import { parseWhere } from './where.ts'
 import { evaluateVoiceUtterance, reconcileVoiceCorrection } from './voice/veto.ts'
-import { createWakeWordGate } from './voice/wake.ts'
+import { createWakeWordGate, hintsFor } from './voice/wake.ts'
 
 import type { VoiceErrorCode } from '../../../../../../packages/skyberga/src/quick.ts'
 import type { QuickRunResult } from './quick-runner-types.ts'
@@ -45,6 +44,7 @@ export type QuickVoiceDeps = {
     voiceLocalOnly: boolean
     voiceContinuous: boolean
     wakeWord: string
+    words?: readonly string[]
   }
   isLiveActive: () => boolean
   isExecuting: () => boolean
@@ -292,7 +292,7 @@ export function createQuickVoiceController(deps: QuickVoiceDeps) {
 
         return false
       }
-      // Single microphone owner: when Live is active (and localOnly is off), reuse Live instead of opening a second capture.
+      // One microphone: while Live is on it is reused, unless only the voice on this Mac may listen.
       if (deps.isLiveActive() && !flags.voiceLocalOnly) {
         active = true
         micOwner = 'live'
@@ -307,7 +307,7 @@ export function createQuickVoiceController(deps: QuickVoiceDeps) {
         onDeviceOnly: true,
         continuous: flags.voiceContinuous,
         ask,
-        hints: [flags.wakeWord.charAt(0).toUpperCase() + flags.wakeWord.slice(1)],
+        hints: hintsFor(flags),
       })
 
       if (!started) {

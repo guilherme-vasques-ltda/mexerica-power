@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { beforeEach, expect, test } from 'bun:test'
 import { ObjectId } from 'mongodb'
 
@@ -12,6 +13,7 @@ const TEAM = new ObjectId()
 const INVITER = new ObjectId()
 const INVITEE = new ObjectId().toHexString()
 let row: TeamInvitation
+let existing: NuphosTeamRole | null
 let inviterRole: NuphosTeamRole | null
 let joined: { teamId: string; userId: string; role?: NuphosTeamRole }[]
 
@@ -24,9 +26,11 @@ useAuthMiddleware({
 })
 useIdentity({
   getTeamMembership: async (userId, teamId) =>
-    userId === INVITER.toHexString() && teamId === TEAM.toHexString() && inviterRole
-      ? ({ role: inviterRole, team: {} } as never)
-      : null,
+    userId === INVITEE && existing
+      ? ({ role: existing, team: {} } as never)
+      : userId === INVITER.toHexString() && teamId === TEAM.toHexString() && inviterRole
+        ? ({ role: inviterRole, team: {} } as never)
+        : null,
   addUserToTeam: async (teamId, userId, role) => {
     joined.push({ teamId, userId, role })
 
@@ -37,7 +41,8 @@ useModels({
   teamInvitations: () =>
     ({
       findOneAndUpdate: async (_filter: unknown, update: { $set: object }) =>
-        Object.assign(row, update.$set),
+        row.acceptedAt ? null : Object.assign(row, update.$set),
+      findOne: async () => (row.acceptedAt ? row : null),
     }) as never,
 })
 
@@ -46,6 +51,7 @@ const accept = () =>
   invitationsRoutes.request(`/${row._id.toHexString()}/accept`, { method: 'POST' })
 
 beforeEach(() => {
+  existing = null
   joined = []
   inviterRole = 'ADMINISTRATOR'
 })
@@ -83,4 +89,17 @@ test('other roles are given as stored, whatever the inviter is now', async () =>
     await accept()
   }
   expect(joined.map((one) => one.role)).toEqual(['VIEWER', 'EDITOR', 'EDITOR'])
+})
+
+test('consuming a stale invitation keeps the current membership', async () => {
+  existing = 'VIEWER'
+  invite('ADMINISTRATOR')
+  expect(await (await accept()).json()).toMatchObject({
+    invitation: { role: 'VIEWER', alreadyMember: true },
+  })
+  expect(row.acceptedAt).toBeInstanceOf(Date)
+  expect(await (await accept()).json()).toMatchObject({
+    invitation: { role: 'VIEWER', alreadyMember: true },
+  })
+  expect(joined).toEqual([])
 })

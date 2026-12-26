@@ -1,3 +1,5 @@
+import { useContext } from 'react'
+import { CategorySlot } from '../catalog-hub/category-slot'
 import { useQuery } from '@tanstack/react-query'
 
 import { api } from '../../api'
@@ -78,11 +80,13 @@ export function useCatalogSource({
   search,
   waitingToSearch,
   remote,
+  matchLocal,
 }: {
   teamId: string
   caps: CatalogCapabilities | undefined
   search: string
   waitingToSearch: boolean
+  matchLocal: (service: CatalogService) => boolean
   /** What the paged server reads: the picked category and the services the tab keeps. */
   remote: Omit<CatalogPageQuery, 'cursor' | 'q'> & {
     views: Record<CardView, readonly string[] | undefined>
@@ -95,18 +99,38 @@ export function useCatalogSource({
   const indexed = indexOn ? index.data : undefined
   const paged = enabled && !pagesOn && !indexed && (!indexOn || index.isError)
   const list = useCatalogServiceList(teamId, search, paged && !waitingToSearch)
-  const base = { q: search, order: remote.order, hide: remote.hide }
+  const desktop = useContext(CategorySlot) !== undefined
+  // Read visible accounts separately so even a service on a later page can appear at the top.
+  const only = remote.views.connected ?? []
+  const pinned = useCatalogPick(
+    teamId,
+    { order: remote.order, hide: remote.hide, only },
+    desktop && pagesOn && only.length > 0,
+  )
+  const accounts =
+    desktop && pagesOn && only.length
+      ? (pinned.data?.items ?? []).filter(
+          (service) =>
+            only.includes(service.slug) && connectable(service, caps) && matchLocal(service),
+        )
+      : []
+  const base = {
+    q: search,
+    order: remote.order,
+    hide: search ? [...remote.hide, ...accounts.map((service) => service.slug)] : remote.hide,
+  }
   /**
    * The first look: no search, no category and every card. A server with the preview sends each
    * category's first few in one answer and the grid offers "See all"; the rest stays on it.
    */
-  const firstLook =
+  const previewAvailable =
     pagesOn &&
     caps?.preview === true &&
     !search &&
     !waitingToSearch &&
     remote.category === undefined &&
     remote.only === undefined
+  const firstLook = previewAvailable && !desktop
   const preview = useCatalogPick(
     teamId,
     { order: remote.order, hide: remote.hide, per: FIRST_LOOK },
@@ -115,7 +139,7 @@ export function useCatalogSource({
   const popular = useCatalogPick(
     teamId,
     { order: remote.order, hide: remote.hide, only: POPULAR_KEYS },
-    firstLook,
+    previewAvailable,
   )
   const pages = useCatalogPages(
     teamId,
@@ -152,20 +176,31 @@ export function useCatalogSource({
     ? { hasNext: preview.isPending, fetchNext: () => {} }
     : pagesOn
       ? {
-          hasNext: remote.only?.length !== 0 && (pages.hasNextPage || pages.isPending),
+          hasNext:
+            remote.only?.length !== 0 && !pages.isError && (pages.hasNextPage || pages.isPending),
           fetchNext: () => {
             if (pages.hasNextPage) void pages.fetchNextPage({ cancelRefetch: false })
           },
         }
       : { hasNext: false, fetchNext: () => {} }
 
+  // Disabled queries can retain an earlier error while a search or tab changes.
+  const failed = [pages, preview, list, pinned, ...Object.values(counts)].filter(
+    (result) => result.isEnabled && result.isError,
+  )
+
   return {
+    failed: failed.length > 0,
+    retry: () => {
+      for (const result of failed) void result.refetch({ cancelRefetch: false })
+    },
     indexed,
     /** Each category shows its first few, with the rest behind "See all". */
     firstLook,
     /** The popular services the server has, for the row before the categories. */
-    popular: firstLook ? (popular.data?.items ?? []) : [],
+    popular: previewAvailable ? (popular.data?.items ?? []) : [],
     /** Whether the server pages the catalog and counts it. */
+    local: search ? accounts : [],
     paging: pagesOn,
     /** The server's count of a category's services in a tab; undefined until it answers. */
     serverCount: (view: CardView, id: string) => {
@@ -188,7 +223,14 @@ export function useCatalogSource({
     all: firstLook
       ? (preview.data?.items ?? [])
       : pagesOn
-        ? loadedPages.flatMap((page) => page.items)
+        ? [
+            ...new Map(
+              [...loadedPages.flatMap((page) => page.items), ...accounts].map((service) => [
+                service.slug,
+                service,
+              ]),
+            ).values(),
+          ]
         : (indexed ?? (waitingToSearch ? [] : (list.data ?? []))),
     /** A Google service the catalog offers, when it can be connected. */
     google: (slug: string) => (indexed ? fromIndex(slug) : (looked[slug] ?? null)),
