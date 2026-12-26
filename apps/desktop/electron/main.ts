@@ -67,6 +67,7 @@ import {
 import { startDevBackendHealthProbe } from './main/dev-backend-health'
 import { isDev } from './main/env'
 import { prepareFirstLaunch, setFirstLaunchPending } from './main/first-launch'
+import { acquireInstanceLock } from './main/instance-lock'
 import './main/account-leave'
 import { applyAppIcon, readAppIcon, setDockBadge } from './main/app-icon'
 import { initBrowserSessionGuards } from './main/browser-sessions'
@@ -94,7 +95,7 @@ import { teardownOnQuit } from './main/quit-teardown'
 import { readPersistedThemeSource } from './main/theme'
 import { initAutoUpdaterEvents, startUpdatePolling, stopUpdatePolling } from './main/updater'
 import { initWindowChannels } from './main/window-channels'
-import { markAppQuitting } from './main/window-session'
+import { isAppQuitting, markAppQuitting } from './main/window-session'
 import { focusedAppWindow, restoreWindows, showMainWindow } from './main/windows'
 import { mexericaAgentChannels } from './mexerica/agent-channels'
 import { appWebOrigins } from './mexerica/app-web-origins.ts'
@@ -161,15 +162,17 @@ if (!isPackagedSmoke) {
 // delivered to the running window via `second-instance` instead of starting a
 // duplicate process.
 const claimIntro = prepareFirstLaunch(userDataDir)
-const gotInstanceLock = app.requestSingleInstanceLock()
+const instanceLock = acquireInstanceLock(app)
 
 // Only with the lock: it ends the Crashpad handlers a quit Nuphos left behind (#4708).
-if (gotInstanceLock) watchCrashes()
-else app.quit()
-
-setFirstLaunchPending(gotInstanceLock && (isDev || claimIntro()))
+void instanceLock.then((got) => {
+  if (!got) return app.quit()
+  watchCrashes()
+  setFirstLaunchPending(isDev || claimIntro())
+})
 
 app.on('second-instance', (_event, argv) => {
+  if (isAppQuitting()) return
   showMainWindow()
   const url = findDeepLinkInArgv(argv)
 
@@ -298,7 +301,8 @@ teardownOnQuit(app, () => {
 
 app
   .whenReady()
-  .then(() => {
+  .then(async () => {
+    if (!(await instanceLock)) return
     routeFetchThroughChromium(net)
     registerAppProtocolHandler()
     registerOwnProcesses(() => app.getAppMetrics().map((metric) => metric.pid))

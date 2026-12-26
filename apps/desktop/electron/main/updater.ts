@@ -15,6 +15,7 @@ import { logUpdateFailure } from '../mexerica/update-log.ts'
 
 import { startAutoInstall } from './auto-update-electron.ts'
 import { isDev, packagedSmokeHome } from './env.ts'
+import { UPDATE_RELAUNCH_ENV } from './instance-lock.ts'
 import { configureStableUpdateChannel } from './updater-channel.ts'
 import {
   classifyUpdaterError,
@@ -171,6 +172,7 @@ export function installUpdate() {
   }
   // quitAndInstall closes every window before before-quit fires.
   markAppQuitting()
+  process.env[UPDATE_RELAUNCH_ENV] = '1'
   loadedUpdater.quitAndInstall()
 }
 
