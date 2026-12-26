@@ -134,7 +134,7 @@ export const casos = [
       { action: 'open_app', app: 'TextEdit' },
       K('cmd+n'),
       { action: 'type', role: 'AXTextArea', text: FRASE },
-      K('cmd+s'),
+      { action: 'menu', menu: 'Arquivo > Salvar' },
       T('Salvar Como:', visto.arquivo),
       C('AXButton', 'Salvar'),
     ],
