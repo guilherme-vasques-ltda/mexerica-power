@@ -182,8 +182,7 @@ class SheetAnswerTest {
     }
 
     private fun checkLink() {
-        compose.onNodeWithText("the guide", substring = true, useUnmergedTree = true).tapGuideLink()
-        compose.waitForIdle()
+        compose.tapGuideLink()
         assertEquals(listOf(LINK), opened)
         assertTrue(sent.isEmpty())
     }

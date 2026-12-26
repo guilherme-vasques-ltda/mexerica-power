@@ -224,8 +224,7 @@ class UnsentAnswerTest {
         val link = ConversationLink(team.id, CHAT)
         question = """{"id":"q","question":"Which one?","body":"Read [the guide](${link.url}).","options":["A","B"],"category":"preference"}"""
         openIn(Place.Inbox)
-        compose.onNodeWithText("the guide", substring = true, useUnmergedTree = true).tapGuideLink()
-        compose.waitForIdle()
+        compose.tapGuideLink()
         assertEquals(link, app.conversationLinks.value.value?.destination)
         assertEquals(0, sent.size)
     }
