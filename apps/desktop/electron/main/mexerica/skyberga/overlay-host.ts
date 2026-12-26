@@ -396,8 +396,15 @@ export function createOverlayHost(options: Options) {
     },
     show: (intent: ActionIntent, signal: AbortSignal, expiresAt: number) =>
       confirm(intent, signal, 'show', expiresAt),
-    preclick: (intent: ActionIntent, signal: AbortSignal, expiresAt: number) =>
-      confirm(intent, signal, 'preclick', expiresAt),
+    // Nothing draws on the screen on Windows yet, so there no mark is waited for.
+    preclick: (
+      intent: ActionIntent,
+      signal: AbortSignal,
+      expiresAt: number,
+    ): Promise<VisualConfirmation | null> =>
+      process.platform === 'win32'
+        ? Promise.resolve(() => true)
+        : confirm(intent, signal, 'preclick', expiresAt),
     watchInk(frameId: string, window: InkWindow) {
       return inkExchange({ op: 'watchInk', inkFrameId: frameId, inkWindow: window }).then(
         ({ ok }) => ok,
