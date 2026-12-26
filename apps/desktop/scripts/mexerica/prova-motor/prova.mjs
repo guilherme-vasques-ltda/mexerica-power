@@ -19,6 +19,13 @@ if (process.platform === 'darwin') {
   report.keys = run('osascript', '-e', 'tell application "System Events" to key code 48').status
   await new Promise(resolve => setTimeout(resolve, 2500))
   if (report.running) {
+    run('osascript', '-e', 'tell application "System Events" to key code 36')
+    await new Promise(resolve => setTimeout(resolve, 4000))
+    run('open', '-a', 'Calculator')
+    await new Promise(resolve => setTimeout(resolve, 3000))
+    run('osascript', '-e', 'tell application "System Events" to key code 124 using {control down, option down}')
+    await new Promise(resolve => setTimeout(resolve, 2200))
+    run('screencapture', '-x', path.join(dir, 'calculator.png'))
     const spoken = run('osascript', '-e', 'tell application "VoiceOver" to get content of last phrase')
     report.phrase = Boolean(spoken.stdout?.trim())
     report.error = spoken.stderr?.match(/-?\d+(?=\))/)?.[0]
