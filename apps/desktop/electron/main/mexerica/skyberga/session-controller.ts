@@ -103,10 +103,6 @@ type Job = StepBinding & {
   done: boolean
   /** The person typed or clicked in the same window, so this step was cut. */
   shared?: boolean
-  counted?: boolean
-  goesOn?: boolean
-  retried?: boolean
-  onLocked?: () => void
   /** Ends with the job, so a countdown never outlives it. */
   over: AbortController
 }
@@ -262,6 +258,14 @@ export class SkybergaSessionController {
 
   snapshot(owner: SessionOwner): SessionSnapshot | null {
     return this.owns(owner) && this.state ? structuredClone(this.state) : null
+  }
+
+  clearOnNextInput() {
+    const error = this.state?.error === 'verification_failed' ? this.state : null
+
+    return () => {
+      if (error && this.state === error) this.publish('idle', 'none')
+    }
   }
 
   async shutdown(): Promise<void> {
