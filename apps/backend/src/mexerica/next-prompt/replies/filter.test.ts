@@ -166,3 +166,27 @@ test('the longest message a Bot may write, and many drafts, are read in no time'
   }
   expect(performance.now() - start).toBeLessThan(2000)
 })
+
+test('preserves the request across an acknowledgement and many Bot posts, including a late missing fact', () => {
+  const request = 'Só analise o pedido 957.'
+  const context = [
+    { from: 'person' as const, text: request },
+    { from: 'person' as const, text: 'ok' },
+    ...Array.from({ length: 7 }, () => ({ from: 'bot' as const, text: 'Em análise.' })),
+    { from: 'bot' as const, text: 'A'.repeat(1500) + ' Não tenho o endereço.' },
+  ]
+  const sent = replyPrompt(context)
+
+  expect(sent).toContain(request)
+  expect(sent).toContain('Não tenho o endereço.')
+  expect(usableReplies('["Qual é o endereço?"]', [context.at(-1)!.text])).toEqual([])
+})
+
+test('skips speaker labels and repeated questions without blocking ordinary restrictions', () => {
+  expect(
+    usableReplies(
+      '["user","assistant","Qual versão?","Não apague nada","Qual compromisso vem primeiro?"]',
+      ['Pronto. Qual versão?'],
+    ),
+  ).toEqual(['Não apague nada', 'Qual compromisso vem primeiro?'])
+})

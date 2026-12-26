@@ -92,11 +92,7 @@ export function createReplySuggestionRoutes<E extends Env>(
         'Remove passwords, keys and email addresses from your instructions.',
       )
     const catalog = await deps.catalog(teamId, userId)
-    const pick = preferences.selection
-
-    const unavailable =
-      pick && !catalog.models.some((m) => m.runtimeId === pick.runtimeId && m.model === pick.model)
-    const saved = await savePreferences(userId, teamId, preferences, Boolean(unavailable))
+    const saved = await savePreferences(userId, teamId, preferences, catalog)
 
     if (!saved) throw new AppError(404, 'not_found', 'Not found')
 

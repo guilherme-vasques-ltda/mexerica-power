@@ -16,4 +16,10 @@
     <string name="mexerica_replies_style">আমার লেখার ধরন অনুসরণ করুন</string>
     <string name="mexerica_replies_style_hint">এই টিমে Bot-এর সঙ্গে আমার অন্য ব্যক্তিগত চ্যাটের লেখা শেয়ার না করে সেগুলোতে আমার লেখার ধরন ব্যবহার করুন।</string>
     <string name="mexerica_replies_model_missing">নির্বাচিত মডেলটি পাওয়া যাচ্ছে না</string>
+    <string name="mexerica_replies_text_model">লেখার মডেল</string>
+    <string name="mexerica_replies_same_chat">চ্যাটের মডেল</string>
+    <string name="mexerica_replies_decision_model">সিদ্ধান্তের মডেল</string>
+    <string name="mexerica_replies_no_check">আলাদা যাচাই নেই</string>
+    <string name="mexerica_replies_model_hint">লেখার মডেল ব্যর্থ হলে চ্যাটের মডেল ব্যবহার করা হবে। আলাদা যাচাইয়ে একটি অতিরিক্ত অনুরোধ যায় এবং পরামর্শ বাদ পড়তে পারে।</string>
+    <string name="mexerica_replies_confirm_model">এই সংযোগের সঙ্গে সাম্প্রতিক বার্তা শেয়ার করবেন? এটি আপনার ব্যবহারের হিসাবে যোগ হবে।</string>
 </resources>

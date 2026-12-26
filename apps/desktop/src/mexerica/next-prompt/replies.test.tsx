@@ -113,10 +113,15 @@ async function mount(node: React.ReactNode) {
 
 let offer: ReplyOffer | undefined
 
-type ChatProps = { messages: AgentPersistedMessage[]; free?: boolean; working?: boolean }
+type ChatProps = {
+  messages: AgentPersistedMessage[]
+  free?: boolean
+  working?: boolean
+  empty?: boolean
+}
 
-function Chat({ messages, free = true, working = false }: ChatProps) {
-  const current = useReplySuggestions('team', 'chat', messages, { free, working })
+function Chat({ messages, free = true, working = false, empty = true }: ChatProps) {
+  const current = useReplySuggestions('team', 'chat', messages, { free, working, empty })
 
   useEffect(() => {
     offer = current
@@ -163,7 +168,7 @@ test('asks once for the message the Bot settled on, and drops it when the chat m
   await view.done()
 })
 
-test('a chat just opened waits; what arrives in it is asked about at once, and shown when the Bot is done', async () => {
+test('an active turn spends no prediction call until the Bot finishes', async () => {
   const first = said('m1', 'agent')
   const last = said('m2', 'agent')
   const view = await mount(<Chat messages={[first]} working />)
@@ -172,12 +177,12 @@ test('a chat just opened waits; what arrives in it is asked about at once, and s
   expect(asked).not.toHaveBeenCalled()
   await view.rerender(<Chat messages={[first, last]} working />)
   await act(() => Bun.sleep(30))
-  expect(asked.mock.calls).toEqual([['chat', 'm2']])
+  expect(asked).not.toHaveBeenCalled()
   expect(offer).toBeUndefined()
   await view.rerender(<Chat messages={[first, last]} />)
+  await act(() => Bun.sleep(30))
   expect(offer?.id).toBe('m2')
-  await settle()
-  expect(asked).toHaveBeenCalledTimes(1)
+  expect(asked.mock.calls).toEqual([['chat', 'm2']])
   await view.done()
 })
 
@@ -492,6 +497,112 @@ test('the field explains rejected instructions and keeps the draft for correctio
     await act(() => view.button('Save')?.click())
     await act(() => Bun.sleep(15))
     expect(server.preferences?.prompt).toBe('Write briefly')
+  } finally {
+    await view.done()
+  }
+})
+
+test('a draft and a background window both prevent a paid request', async () => {
+  const messages = [said('background', 'agent')]
+  const view = await mount(<Chat messages={messages} empty={false} />)
+  const original = dom.document.hasFocus
+
+  try {
+    await settle()
+    expect(asked).not.toHaveBeenCalled()
+    dom.document.hasFocus = () => false
+    await act(() => {
+      dom.dispatchEvent(new dom.Event('blur'))
+    })
+    await view.rerender(<Chat messages={messages} />)
+    await act(() => Bun.sleep(20))
+    expect(asked).not.toHaveBeenCalled()
+    dom.document.hasFocus = () => true
+    await act(() => {
+      dom.dispatchEvent(new dom.Event('focus'))
+    })
+    await act(() => Bun.sleep(20))
+    expect(asked.mock.calls).toEqual([['chat', 'background']])
+    await view.rerender(<Chat messages={messages} empty={false} />)
+    expect(offer).toBeUndefined()
+  } finally {
+    dom.document.hasFocus = original
+    await view.done()
+  }
+})
+
+test('prediction choices keep classifiers out of text and confirm the selected connection', async () => {
+  const model = { runtimeId: 'local', model: 'small', label: 'Home · Small' }
+  const check = { runtimeId: 'work', model: 'judge', label: 'Office · Classifier' }
+  const initial: ReplyPreferences = {
+    selection: null,
+    prompt: 'Brief',
+    personalize: true,
+    decision: { mode: 'off' },
+  }
+
+  server = {
+    version: 1,
+    enabled: true,
+    ai: 'ready',
+    preferences: initial,
+    models: [model],
+    decisionModels: [check, model],
+  }
+  const view = await mount(<ReplySuggestionsPreference teamId="team" />)
+  const choices = () =>
+    [...dom.document.querySelectorAll('[role=option]')].filter(
+      (option) => !option.closest('[data-closed]'),
+    )
+  const choose = async (field: string, label: string) => {
+    const button = view.button(field)
+
+    expect(button).toBeDefined()
+    await act(() => button!.click())
+    await act(() => Bun.sleep(25))
+    const options = choices().map((option) => option.textContent)
+
+    expect(options).toContain(label)
+    expect(options.filter((text) => text === model.label)).toHaveLength(1)
+    if (field === 'Text model') expect(options).not.toContain(check.label)
+    await act(() =>
+      (choices().find((o) => o.textContent === label) as unknown as HTMLElement).click(),
+    )
+    await act(() => Bun.sleep(30))
+  }
+  const confirm = async (label: string, action: string) => {
+    const dialog = dom.document.querySelector('[role=alertdialog]')
+
+    expect(dialog?.textContent).toContain(label)
+    expect(dialog?.textContent).toContain('Share recent messages')
+    const button = [...dialog!.querySelectorAll('button')].find((b) => b.textContent === action)
+
+    await act(() => button!.click())
+    await act(() => Bun.sleep(30))
+  }
+
+  try {
+    expect(view.button('Text model')?.textContent).toBe('Same as chat')
+    expect(view.button('Decision model')?.textContent).toBe('No separate check')
+    await choose('Text model', model.label)
+    expect(preferences).not.toHaveBeenCalled()
+    await confirm(model.label, 'Cancel')
+    expect(preferences).not.toHaveBeenCalled()
+    await choose('Decision model', check.label)
+    await confirm(check.label, 'Save')
+    const decision = { mode: 'model', model: check.model, runtimeId: check.runtimeId }
+
+    expect(preferences.mock.calls.at(-1)).toEqual(['team', { ...initial, decision }])
+    await choose('Text model', model.label)
+    await confirm(model.label, 'Save')
+    const selection = { model: model.model, runtimeId: model.runtimeId }
+
+    expect(preferences.mock.calls.at(-1)).toEqual(['team', { ...initial, selection, decision }])
+    await choose('Decision model', 'Same as chat')
+    expect(server.preferences?.decision).toEqual({ mode: 'chat' })
+    await choose('Text model', 'Same as chat')
+    await choose('Decision model', 'No separate check')
+    expect(server.preferences).toEqual(initial)
   } finally {
     await view.done()
   }

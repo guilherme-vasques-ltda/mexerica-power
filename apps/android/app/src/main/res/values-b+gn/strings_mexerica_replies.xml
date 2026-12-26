@@ -16,4 +16,10 @@
     <string name="mexerica_replies_style">Eiporu che ahaícha</string>
     <string name="mexerica_replies_style_hint">Eiporu che ahaícha ambue che ñomongeta ñemíme Bot-kuéra ndive ko atýpe, emoherakuã’ỹre umi jehaipyre.</string>
     <string name="mexerica_replies_model_missing">Pe modelo ojeporavóva ndojeporukuaái</string>
+    <string name="mexerica_replies_text_model">Jehaipyre mbojoja</string>
+    <string name="mexerica_replies_same_chat">Ñomongeta peguáicha</string>
+    <string name="mexerica_replies_decision_model">Jeporavo mbojoja</string>
+    <string name="mexerica_replies_no_check">Jehechajey’ỹre</string>
+    <string name="mexerica_replies_model_hint">Nomba’apóiramo jehaipyre mbojoja, ojeporúta ñomongetapegua. Jehechajey ambue ombojoapy peteĩ mba’ejerure ha ikatu ndohechaukái ñe’ẽñemoñe’ẽ.</string>
+    <string name="mexerica_replies_confirm_model">Embojasépa umi marandu ipyahúva ko jeikeha ndive? Kóva oike nde jeporúpe.</string>
 </resources>

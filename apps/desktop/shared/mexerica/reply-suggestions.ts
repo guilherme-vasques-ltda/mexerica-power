@@ -1,8 +1,11 @@
 /** Whether an AI the person connected can write suggestions for them. */
 export type ReplyAi = 'ready' | 'unsupported' | 'missing'
 export type ReplyModel = { runtimeId: string; model: string; label: string }
+type ReplySelection = Pick<ReplyModel, 'runtimeId' | 'model'>
 export type ReplyPreferences = {
-  selection: Pick<ReplyModel, 'runtimeId' | 'model'> | null
+  selection: ReplySelection | null
+  /** Omitted by servers that only support a single model. */
+  decision?: { mode: 'off' | 'chat' } | ({ mode: 'model' } & ReplySelection)
   prompt: string
   personalize: boolean
 }
@@ -11,6 +14,7 @@ export type ReplySwitch = {
   enabled: boolean
   ai?: ReplyAi
   models?: ReplyModel[]
+  decisionModels?: ReplyModel[]
   preferences?: ReplyPreferences
   revision?: string
 }

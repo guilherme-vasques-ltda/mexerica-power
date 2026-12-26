@@ -16,4 +16,10 @@
     <string name="mexerica_replies_style">میرا اندازِ تحریر اپنائیں</string>
     <string name="mexerica_replies_style_hint">اس ٹیم میں Bot کے ساتھ میری دوسری نجی گفتگو کا متن شیئر کیے بغیر اس میں میرے لکھنے کا انداز استعمال کریں۔</string>
     <string name="mexerica_replies_model_missing">منتخب ماڈل دستیاب نہیں ہے</string>
+    <string name="mexerica_replies_text_model">متن کا ماڈل</string>
+    <string name="mexerica_replies_same_chat">چیٹ والا ماڈل</string>
+    <string name="mexerica_replies_decision_model">فیصلے کا ماڈل</string>
+    <string name="mexerica_replies_no_check">الگ سے جانچ نہیں</string>
+    <string name="mexerica_replies_model_hint">متن کا ماڈل ناکام ہو تو چیٹ کا ماڈل استعمال ہوگا۔ الگ جانچ سے ایک اضافی درخواست جاتی ہے اور تجویز چھوڑی جا سکتی ہے۔</string>
+    <string name="mexerica_replies_confirm_model">اس کنکشن کے ساتھ حالیہ پیغامات شیئر کریں؟ یہ آپ کے استعمال میں شمار ہوگا۔</string>
 </resources>

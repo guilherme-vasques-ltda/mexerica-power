@@ -83,6 +83,45 @@ final class ReplySuggestionsUITests: XCTestCase {
     func testSettingsExplainAPlanIsNotUsed() throws { try settings(dark: false) }
     func testSettingsExplainAPlanIsNotUsedDark() throws { try settings(dark: true) }
 
+    func testChoosingADecisionModelRequiresConfirmationAndKeepsChatAsWriter() throws {
+        var responses = try fixture("channel-responses.json")
+        let saved: [String: Any] = ["selection": NSNull(), "decision": ["mode": "off"], "prompt": "", "personalize": true]
+        let fast = ["runtimeId": "key", "model": "fast", "label": "Office · Fast"]
+        var body: [String: Any] = [
+            "version": 1, "enabled": true, "ai": "ready", "preferences": saved,
+            "models": [["runtimeId": "key", "model": "text", "label": "Office · Text"]], "decisionModels": [fast],
+        ]
+        responses["GET \(route)"] = ["status": 200, "body": body]
+        let decision = ["mode": "model", "runtimeId": "key", "model": "fast"]
+        body["preferences"] = saved.merging(["decision": decision]) { _, new in new }
+        responses["PUT \(route)"] = ["status": 200, "body": body]
+        let sent = FileManager.default.temporaryDirectory.appending(path: "replies-\(UUID().uuidString).jsonl")
+        addTeardownBlock { try? FileManager.default.removeItem(at: sent) }
+        try launch(responses, page: "agent", dark: false, sent: sent)
+        app.openSettings("conversation")
+        let picker = app.descendants(matching: .any).matching(identifier: "replies.decision").firstMatch
+        for _ in 0..<8 where !(picker.exists && picker.isHittable) { app.swipeUp(velocity: .slow) }
+        XCTAssertTrue(picker.isHittable)
+        shot("replies-models", false)
+        for button in ["Cancel", "Save"] {
+            picker.tap()
+            let option = app.buttons.matching(NSPredicate(format: "label == %@", "Office · Fast")).firstMatch
+            XCTAssertTrue(option.waitForExistence(timeout: 5))
+            option.tap()
+            let alert = app.alerts.firstMatch
+            XCTAssertTrue(alert.waitForExistence(timeout: 5))
+            XCTAssertTrue(writes(sent).isEmpty, "An unconfirmed choice was saved")
+            alert.buttons[button].tap()
+            XCTAssertTrue(alert.waitForNonExistence(timeout: 5))
+        }
+        let requests = writes(sent)
+        XCTAssertEqual(requests.count, 1)
+        let request = try XCTUnwrap(requests.first?["body"] as? [String: Any])
+        let submitted = try XCTUnwrap(request["preferences"] as? [String: Any])
+        XCTAssertTrue(submitted["selection"] is NSNull)
+        XCTAssertEqual(submitted["decision"] as? [String: String], decision)
+    }
+
     func testInstructionsCanBeSavedWithAnUnavailableModelAndExplainPrivateData() throws {
         var responses = try fixture("channel-responses.json")
         let saved: [String: Any] = [
@@ -117,10 +156,7 @@ final class ReplySuggestionsUITests: XCTestCase {
         save.tap()
         let reason = app.staticTexts["replies.invalidPrompt"]
         let explained = reason.waitForExistence(timeout: 5)
-        let log = (try? String(contentsOf: sent, encoding: .utf8)) ?? ""
-        let requests = log.split(separator: "\n").compactMap { line in
-            try? JSONSerialization.jsonObject(with: Data(line.utf8)) as? [String: Any]
-        }.filter { $0["request"] as? String == "PUT \(route)" }
+        let requests = writes(sent)
         XCTAssertEqual(requests.count, 1, "Save must submit the instructions exactly once")
         let body = try XCTUnwrap(requests.first?["body"] as? [String: Any])
         let submitted = try XCTUnwrap(body["preferences"] as? [String: Any])
@@ -133,6 +169,13 @@ final class ReplySuggestionsUITests: XCTestCase {
         app.buttons["replies.cancel"].tap()
         XCTAssertFalse(reason.exists)
         XCTAssertFalse(save.isEnabled)
+    }
+
+    private func writes(_ file: URL) -> [[String: Any]] {
+        let log = (try? String(contentsOf: file, encoding: .utf8)) ?? ""
+        return log.split(separator: "\n").compactMap { line in
+            try? JSONSerialization.jsonObject(with: Data(line.utf8)) as? [String: Any]
+        }.filter { $0["request"] as? String == "PUT \(route)" }
     }
 
     private func choose(dark: Bool) throws {

@@ -14,6 +14,7 @@ import {
 } from '@/mexerica/bot-topics/model'
 import { computerWaitDeliveryFor } from '@/mexerica/computer-wait/rules'
 import { publicSearchUnavailable } from '@/mexerica/engine/public-search-policy'
+import { captureReplyOrigin } from '@/mexerica/engine/reply-origin'
 import { CUT_STOP_REASON, isClaudeCut } from '@/mexerica/cut-reply/cut'
 import { prepareFileTouchTurn } from '@/mexerica/file-touch/preview'
 import { mexericaPromptContext } from '@/mexerica/turn-undo/prompt-context'
@@ -315,6 +316,15 @@ async function promptTurn(args: PromptTurnArgs, reopened = false): Promise<Previ
         },
       )
     if (activeTurn.cancelled) return { stopReason: 'cancelled', unsent: true }
+    if (args.endpoint.engineKind) {
+      await captureReplyOrigin(
+        args,
+        session.openabSessionId,
+        nextContext.runtime.defaults?.model,
+        client,
+      ).catch(() => {})
+      if (activeTurn.cancelled) return { stopReason: 'cancelled', unsent: true }
+    }
     if (args.beforePrompt && !(await args.beforePrompt()))
       return { stopReason: 'cancelled', unsent: true }
     const result = await client

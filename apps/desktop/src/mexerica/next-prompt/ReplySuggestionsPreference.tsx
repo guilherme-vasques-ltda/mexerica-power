@@ -87,6 +87,7 @@ export function ReplySuggestionsPreference({
             key={JSON.stringify([teamId, userId])}
             saved={value.preferences}
             models={value.models ?? []}
+            decisionModels={value.decisionModels}
             saving={saving}
             onSave={set}
           />

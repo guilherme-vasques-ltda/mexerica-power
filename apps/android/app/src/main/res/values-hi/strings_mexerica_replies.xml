@@ -16,4 +16,10 @@
     <string name="mexerica_replies_style">मेरी लेखन शैली अपनाएँ</string>
     <string name="mexerica_replies_style_hint">इस टीम में Bot के साथ मेरी अन्य निजी चैट का पाठ साझा किए बिना उनमें मेरे लिखने के तरीके का इस्तेमाल करें।</string>
     <string name="mexerica_replies_model_missing">चुना हुआ मॉडल उपलब्ध नहीं है</string>
+    <string name="mexerica_replies_text_model">टेक्स्ट मॉडल</string>
+    <string name="mexerica_replies_same_chat">चैट वाला मॉडल</string>
+    <string name="mexerica_replies_decision_model">निर्णय मॉडल</string>
+    <string name="mexerica_replies_no_check">अलग से जाँच नहीं</string>
+    <string name="mexerica_replies_model_hint">टेक्स्ट मॉडल विफल होने पर चैट का मॉडल इस्तेमाल होगा। अलग जाँच में एक और अनुरोध जाता है और सुझाव छोड़ा जा सकता है।</string>
+    <string name="mexerica_replies_confirm_model">इस कनेक्शन के साथ हाल के संदेश साझा करें? यह आपके उपयोग में गिना जाएगा।</string>
 </resources>

@@ -111,6 +111,7 @@ class ReplySuggestionsTest {
             assertTrue(query.isEmpty())
             assertEquals("one", body!!["teamId"]?.stringValue)
             val sent = body["preferences"]!!
+            assertNull(sent["decision"])
             assertEquals("work", sent["selection"]?.get("runtimeId")?.stringValue)
             assertEquals("quick", sent["selection"]?.get("model")?.stringValue)
             assertEquals(prefs.prompt, sent["prompt"]?.stringValue)
@@ -173,6 +174,74 @@ class ReplySuggestionsTest {
         compose.runOnIdle { assertEquals(" oi", state.text.toString()) }
     }
 
+    @Test fun decisionPayloadAndClassifierCatalogRoundTripWithoutChangingTheWriter() = runBlocking {
+        val model = """{"runtimeId":"key","model":"small","label":"Fast"}"""
+        val raw = """{"version":1,"enabled":true,"ai":"ready","models":[],"decisionModels":[$model],
+            "preferences":{"selection":null,"prompt":"","personalize":true,"decision":{"mode":"off"}}}"""
+        val read = ReplySuggestionsApi { _, _, _ -> raw }.read("team")!!
+        val pick = ReplySelection("key", "small")
+        assertTrue(read.models.isEmpty())
+        assertEquals(listOf(ReplyModel(pick, "Fast")), read.decisionModels)
+        val defaults = ReplyPreferences(null, "", true, ReplyDecision.Off)
+        assertEquals(defaults, read.preferences)
+        for ((choice, encoded) in listOf(
+            ReplyDecision.Off to """{"mode":"off"}""", ReplyDecision.Chat to """{"mode":"chat"}""",
+            ReplyDecision.Model(pick) to """{"mode":"model","runtimeId":"key","model":"small"}""",
+        )) {
+            val api = ReplySuggestionsApi { _, _, body ->
+                val sent = body!!["preferences"]!!
+                assertEquals(JsonValue.parse(encoded), sent["decision"])
+                assertEquals(JsonValue.Null, sent["selection"])
+                """{"version":1,"enabled":true,"ai":"ready","preferences":${sent.compact}}"""
+            }
+            val next = defaults.copy(decision = choice)
+            assertEquals(next, api.savePreferences("team", next).preferences)
+        }
+        for (mode in listOf("unknown", "model")) {
+            assertNull(ReplySuggestionsApi { _, _, _ -> raw.replace("off", mode) }.read("team"))
+        }
+    }
+
+    @Test fun explicitPicksNeedConsentAndPreserveTheOtherModelAndDraft() {
+        val writer = ReplyModel(ReplySelection("work", "quick"), "Office · Quick")
+        val judge = ReplyModel(ReplySelection("work", "judge"), "Office · Decide")
+        val initial = ReplyPreferences(null, "", false, ReplyDecision.Off)
+        var saved by mutableStateOf(initial)
+        compose.setContent { MaterialTheme {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                ReplyPreferencesEditor(saved, listOf(writer), listOf(writer, judge)) { saved = it; ReplySaveResult.Saved }
+            }
+        } }
+        compose.onNodeWithTag("reply-instructions").performScrollTo().performTextInput("Draft")
+        val text = compose.onNodeWithTag("reply-model")
+        val decision = compose.onNodeWithTag("reply-decision")
+        text.performScrollTo().assertHeightIsAtLeast(48.dp).performClick()
+        compose.onNodeWithText(judge.label).assertDoesNotExist()
+        compose.onNodeWithText(writer.label).performClick()
+        compose.runOnIdle { assertEquals(initial, saved) }
+        compose.onNodeWithTag("reply-cancel-model").performClick()
+        compose.runOnIdle { assertEquals(initial, saved) }
+        decision.performScrollTo().assertHeightIsAtLeast(48.dp).performClick()
+        compose.onNodeWithText(writer.label).assertExists()
+        compose.onNodeWithText(judge.label).performClick()
+        compose.runOnIdle { assertEquals(initial, saved) }
+        compose.onNodeWithTag("reply-confirm-model").performClick()
+        val decided = initial.copy(decision = ReplyDecision.Model(judge.selection))
+        compose.runOnIdle { assertEquals(decided, saved) }
+        text.performScrollTo().performClick()
+        compose.onNodeWithText(writer.label).performClick()
+        compose.onNodeWithTag("reply-confirm-model").performClick()
+        compose.runOnIdle { assertEquals(decided.copy(selection = writer.selection), saved) }
+        text.performScrollTo().performClick()
+        compose.onNodeWithText("Same as chat").performClick()
+        compose.runOnIdle { assertEquals(decided, saved) }
+        decision.performScrollTo().performClick()
+        compose.onNodeWithText("No separate check").performClick()
+        compose.runOnIdle { assertEquals(initial, saved) }
+        compose.onNodeWithTag("reply-save").performScrollTo().performClick()
+        compose.runOnIdle { assertEquals(initial.copy(prompt = "Draft"), saved) }
+    }
+
     @Test fun modelAndStyleSaveImmediatelyWithoutCommittingOrLosingThePrompt() {
         val model = ReplyModel(ReplySelection("work", "quick"), "Office · Quick")
         val initial = ReplyPreferences(null, "", false)
@@ -182,6 +251,7 @@ class ReplySuggestionsTest {
                 ReplyPreferencesEditor(saved, listOf(model)) { saved = it; ReplySaveResult.Saved }
             }
         } }
+        compose.onNodeWithTag("reply-decision").assertDoesNotExist()
         compose.onNodeWithTag("reply-instructions").performTextInput("Frases curtas")
         compose.onNodeWithTag("reply-model").performScrollTo().performClick()
         compose.onNodeWithText(model.label).performClick()
@@ -309,10 +379,11 @@ class ReplySuggestionsTest {
         var posts by mutableStateOf(listOf(post("m1", at = Instant.now())))
         var free by mutableStateOf(true)
         var working by mutableStateOf(false)
+        var idle by mutableStateOf(true)
         var offer: ReplyOffer? = null
         // The clock moves only by hand, or the first message would settle before the second one arrives.
         compose.mainClock.autoAdvance = false
-        compose.setContent { offer = rememberReplyOffer("ana-1", "team", "chat", posts, free, working, server.api) }
+        compose.setContent { offer = rememberReplyOffer("ana-1", "team", "chat", posts, free, working, server.api, editorIdle = idle) }
         val shown = { change: () -> Unit ->
             compose.runOnIdle(change)
             // The write reaches the composition first, then the frames redraw it.
@@ -320,10 +391,11 @@ class ReplySuggestionsTest {
             repeat(3) { compose.mainClock.advanceTimeByFrame() }
             compose.waitForIdle()
         }
-        // The Bot is still closing its turn: its message is asked about at once and shown once it is done.
         shown { working = true; posts = posts + post("m2", at = Instant.now()) }
-        compose.runOnIdle { assertEquals(listOf<String?>("m2"), server.asked); assertNull(offer) }
-        shown { working = false }
+        compose.runOnIdle { assertTrue(server.asked.isEmpty()); assertNull(offer) }
+        shown { working = false; idle = false }
+        compose.runOnIdle { assertTrue(server.asked.isEmpty()); assertNull(offer) }
+        shown { idle = true }
         compose.runOnIdle {
             assertEquals(listOf<String?>("m2"), server.asked)
             assertEquals(ReplyOffer("m2", listOf("Qual o prazo?", "Prefiro a azul")), offer)

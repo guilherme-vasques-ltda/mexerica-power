@@ -56,6 +56,8 @@ export type ConversationPreviewContext = {
   /** Exact active chat turn; MCP requests use it to durably join tool memory
    * activity back to the turn accumulator across backend replicas. */
   activeTurnKey?: string
+  /** Native model submitted for this turn, independent of subsequent picker changes. */
+  replyOrigin?: ReplyOrigin
   /** Mexerica: turn key preserved across forced-pause/shutdown handoff until adoption or a newer turn. */
   handedOffTurnKey?: string
   /** Mexerica: atomic adoption lease stamped on acquisition and confirmed before loadSession. */
@@ -304,6 +306,14 @@ export type AgentClientMeta = {
 
 export type { AgentCredentialAccess } from './credential-access'
 
+/** Server-only placement of the model that wrote a private Bot reply. */
+export type ReplyOrigin = {
+  botSessionId: string
+  runtimeId: string
+  model: string
+  managed: boolean
+}
+
 export type AgentMessage = {
   _id?: ObjectId
   sessionId: string
@@ -316,6 +326,8 @@ export type AgentMessage = {
   turnOrigin?: 'autonomous'
   /** Bound to the exact post on a signed-in owner's private Bot chat. */
   signedInPostId?: string
+  /** Never taken from message metadata, a tool argument or an imported transcript. */
+  replyOrigin?: ReplyOrigin
   /**
    * Server-only: the Bot's reply post in its owner's private 1:1 chat, stamped by channel_post from the
    * verified turn it ran in and the messages that opened that turn. Never sent to a client or a model.

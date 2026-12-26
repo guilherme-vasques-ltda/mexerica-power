@@ -133,7 +133,7 @@ fun ReplySuggestionsSetting(teamId: String?, teamName: String? = null) {
                 else stringResource(R.string.chat_memory_team_label, teamName)
             Text(team, style = MaterialTheme.typography.titleSmall,
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp).semantics { heading() })
-            ReplyPreferencesEditor(current.preferences, current.models) {
+            ReplyPreferencesEditor(current.preferences, current.models, current.decisionModels) {
                 ReplySuggestions.configure(account, teamId, it, api)
             }
         }

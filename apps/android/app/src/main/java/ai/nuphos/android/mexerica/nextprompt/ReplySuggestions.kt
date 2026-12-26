@@ -6,11 +6,14 @@ import ai.nuphos.android.data.NuphosApi
 import ai.nuphos.android.model.ChannelPost
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import java.time.Duration
@@ -25,11 +28,24 @@ data class ReplySwitch(
     val preferences: ReplyPreferences? = null,
     val models: List<ReplyModel> = emptyList(),
     val revision: String? = null,
+    val decisionModels: List<ReplyModel> = emptyList(),
 )
 
 data class ReplySelection(val runtimeId: String, val model: String)
 data class ReplyModel(val selection: ReplySelection, val label: String)
-data class ReplyPreferences(val selection: ReplySelection?, val prompt: String, val personalize: Boolean) {
+sealed interface ReplyDecision {
+    data object Off : ReplyDecision
+    data object Chat : ReplyDecision
+    data class Model(val selection: ReplySelection) : ReplyDecision
+}
+
+data class ReplyPreferences(
+    val selection: ReplySelection?,
+    val prompt: String,
+    val personalize: Boolean,
+    // An absent field keeps both the UI and the request compatible with the previous server.
+    val decision: ReplyDecision? = null,
+) {
     companion object { const val MAX_PROMPT_LENGTH = 2000 }
 }
 
@@ -80,23 +96,38 @@ class ReplySuggestionsApi(private val send: ReplyRequest) {
         }
         val preferences = reply["preferences"]?.takeUnless { it.isNull }?.let { prefs ->
             val selected = prefs["selection"]?.takeUnless { it.isNull }?.let { selection(it) ?: return null }
-            ReplyPreferences(selected, prefs["prompt"]?.stringValue ?: return null, prefs["personalize"]?.boolValue ?: return null)
+            val decision = prefs["decision"]?.let {
+                when (it["mode"]?.stringValue) {
+                    "off" -> ReplyDecision.Off
+                    "chat" -> ReplyDecision.Chat
+                    "model" -> ReplyDecision.Model(selection(it) ?: return null)
+                    else -> return null
+                }
+            }
+            ReplyPreferences(selected, prefs["prompt"]?.stringValue ?: return null, prefs["personalize"]?.boolValue ?: return null, decision)
         }
-        val models = reply["models"]?.arrayValue.orEmpty().mapNotNull {
+        fun models(key: String) = reply[key]?.arrayValue.orEmpty().mapNotNull {
             ReplyModel(selection(it) ?: return@mapNotNull null, it["label"]?.stringValue?.takeIf(String::isNotBlank) ?: return@mapNotNull null)
         }
-        return ReplySwitch(reply["enabled"]?.boolValue ?: return null, ai, preferences, models, reply["revision"]?.stringValue)
+        return ReplySwitch(reply["enabled"]?.boolValue ?: return null, ai, preferences, models("models"),
+            reply["revision"]?.stringValue, models("decisionModels"))
     }
 
     suspend fun savePreferences(teamId: String, value: ReplyPreferences): ReplySwitch {
         require(value.prompt.length <= ReplyPreferences.MAX_PROMPT_LENGTH)
-        val preferences = JsonValue.obj(
-            "selection" to (value.selection?.let {
-                JsonValue.obj("runtimeId" to JsonValue.Str(it.runtimeId), "model" to JsonValue.Str(it.model))
-            } ?: JsonValue.Null),
-            "prompt" to JsonValue.Str(value.prompt),
-            "personalize" to JsonValue.Bool(value.personalize),
-        )
+        fun ReplySelection.fields() = mapOf("runtimeId" to JsonValue.Str(runtimeId), "model" to JsonValue.Str(model))
+        val preferences = JsonValue.Obj(buildMap {
+            put("selection", value.selection?.let { JsonValue.Obj(it.fields()) } ?: JsonValue.Null)
+            put("prompt", JsonValue.Str(value.prompt))
+            put("personalize", JsonValue.Bool(value.personalize))
+            value.decision?.let { decision ->
+                put("decision", when (decision) {
+                    ReplyDecision.Off -> JsonValue.obj("mode" to JsonValue.Str("off"))
+                    ReplyDecision.Chat -> JsonValue.obj("mode" to JsonValue.Str("chat"))
+                    is ReplyDecision.Model -> JsonValue.Obj(decision.selection.fields() + ("mode" to JsonValue.Str("model")))
+                })
+            }
+        })
         val body = JsonValue.obj("teamId" to JsonValue.Str(teamId), "preferences" to preferences)
         return settings(JsonValue.parse(request("PUT", emptyList(), body)))?.takeIf { it.preferences == value }
             ?: throw NuphosApi.Failure.InvalidResponse
@@ -176,14 +207,15 @@ object ReplySuggestions {
 
 /**
  * Suggested replies for the person's private chat with their Bot. [free] says nothing else in the chat
- * waits for them: a question or an approval always comes first. While the Bot is still [working] they are
- * written, so they are ready when it finishes, and never shown.
+ * waits for them: a question or an approval always comes first. Wait for a visible, idle composer
+ * and the end of the turn before spending a call.
  */
 @Composable
 fun rememberReplyOffer(
     account: String?, teamId: String, channelId: String, posts: List<ChannelPost>, free: Boolean, working: Boolean, api: ReplySuggestionsApi,
-    dismissed: String? = null,
+    dismissed: String? = null, editorIdle: Boolean = true,
 ): ReplyOffer? {
+    val lifecycle by LocalLifecycleOwner.current.lifecycle.currentStateFlow.collectAsState()
     val switch = ReplySuggestions.of(account, teamId)
     val answers = remember(account, teamId, channelId, switch?.revision, switch?.preferences) { mutableStateMapOf<String, List<String>>() }
     var settled by remember(account, teamId, channelId) { mutableStateOf<String?>(null) }
@@ -193,7 +225,8 @@ fun rememberReplyOffer(
         if (free && account != null) ReplySuggestions.load(account, teamId, api)
     }
     val newest = ReplySuggestions.answerable(posts)
-    val id = if (free && switch?.enabled == true && switch.ai == ReplyAi.Ready && newest != dismissed) newest else null
+    val active = lifecycle == Lifecycle.State.RESUMED && editorIdle && free && !working
+    val id = if (active && switch?.enabled == true && switch.ai == ReplyAi.Ready && newest != dismissed) newest else null
     LaunchedEffect(account, teamId, channelId, loaded, newest) {
         if (!loaded) return@LaunchedEffect
         val arrived = opened
@@ -212,5 +245,5 @@ fun rememberReplyOffer(
             emptyList()
         }
     }
-    return id?.takeUnless { working }?.let(answers::get)?.takeIf { it.isNotEmpty() }?.let { ReplyOffer(id, it, switch?.revision) }
+    return id?.let(answers::get)?.takeIf { it.isNotEmpty() }?.let { ReplyOffer(id, it, switch?.revision) }
 }

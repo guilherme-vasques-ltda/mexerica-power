@@ -16,4 +16,10 @@
     <string name="mexerica_replies_style">自分の文体に合わせる</string>
     <string name="mexerica_replies_style_hint">このチームの Bot との他のプライベートチャットから自分の書き方の傾向を使います。本文は共有しません。</string>
     <string name="mexerica_replies_model_missing">選択したモデルは利用できません</string>
+    <string name="mexerica_replies_text_model">テキストモデル</string>
+    <string name="mexerica_replies_same_chat">チャットと同じ</string>
+    <string name="mexerica_replies_decision_model">判定モデル</string>
+    <string name="mexerica_replies_no_check">個別の判定なし</string>
+    <string name="mexerica_replies_model_hint">テキストモデルが失敗した場合はチャットのモデルを使います。個別の判定を行うと呼び出しが1回増え、提案を省くことがあります。</string>
+    <string name="mexerica_replies_confirm_model">この接続先と最近のメッセージを共有しますか？利用量に加算されます。</string>
 </resources>

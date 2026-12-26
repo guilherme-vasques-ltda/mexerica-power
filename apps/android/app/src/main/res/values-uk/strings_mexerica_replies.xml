@@ -16,4 +16,10 @@
     <string name="mexerica_replies_style">Використовувати мій стиль письма</string>
     <string name="mexerica_replies_style_hint">Враховувати, як я пишу в інших приватних чатах із Bot у цій команді, не передаючи текст цих чатів.</string>
     <string name="mexerica_replies_model_missing">Вибрана модель недоступна</string>
+    <string name="mexerica_replies_text_model">Модель для тексту</string>
+    <string name="mexerica_replies_same_chat">Як у чаті</string>
+    <string name="mexerica_replies_decision_model">Модель для рішення</string>
+    <string name="mexerica_replies_no_check">Без окремої перевірки</string>
+    <string name="mexerica_replies_model_hint">Якщо модель для тексту не спрацює, її замінить модель чату. Окрема перевірка додає один запит і може пропустити підказку.</string>
+    <string name="mexerica_replies_confirm_model">Передати останні повідомлення через це підключення? Це враховується у вашому споживанні.</string>
 </resources>

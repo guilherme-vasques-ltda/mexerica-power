@@ -16,4 +16,10 @@
     <string name="mexerica_replies_style">Match my writing style</string>
     <string name="mexerica_replies_style_hint">Use writing patterns from my other private Bot chats in this team without sharing their text.</string>
     <string name="mexerica_replies_model_missing">Selected model unavailable</string>
+    <string name="mexerica_replies_text_model">Text model</string>
+    <string name="mexerica_replies_same_chat">Same as chat</string>
+    <string name="mexerica_replies_decision_model">Decision model</string>
+    <string name="mexerica_replies_no_check">No separate check</string>
+    <string name="mexerica_replies_model_hint">If the text model fails, the chat model takes over. A separate check adds a call and can skip the suggestion.</string>
+    <string name="mexerica_replies_confirm_model">Share recent messages with this connection? This counts toward your usage.</string>
 </resources>

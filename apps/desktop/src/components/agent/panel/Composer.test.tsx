@@ -1147,3 +1147,45 @@ test('Apply waits for the conversation model before writing the selected effort'
     await close()
   }
 })
+
+test('the suggestion request waits for an empty editor outside composition, including after a draft restore', async () => {
+  claimComposerDrafts('u')
+  saveComposerDraft('with-file', { text: '', filePaths: ['note.txt'], folderPaths: [] })
+  let ready: string | undefined
+  const composer = (key: string) => (
+    <Composer
+      {...chat}
+      draftKey={key}
+      onReplyReady={(value) => {
+        ready = value
+      }}
+    />
+  )
+  const { host, close, render } = await mount(composer('no-file'))
+
+  try {
+    assert.equal(ready, 'no-file')
+    const editor = host.querySelector<HTMLElement>('[role=textbox]')
+
+    assert.ok(editor)
+    const fire = async (event: string, value = '') =>
+      act(async () => {
+        editor.textContent = value
+        editor.dispatchEvent(new Event(event, { bubbles: true }))
+      })
+
+    await fire('input', ' ')
+    assert.equal(ready, undefined)
+    await fire('input')
+    assert.equal(ready, 'no-file')
+    await fire('compositionstart')
+    assert.equal(ready, undefined)
+    await fire('compositionend')
+    assert.equal(ready, 'no-file')
+    await render(composer('with-file'))
+    assert.equal(ready, undefined)
+  } finally {
+    await close()
+    clearComposerDrafts()
+  }
+})

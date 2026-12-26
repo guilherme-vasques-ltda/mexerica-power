@@ -16,4 +16,10 @@
     <string name="mexerica_replies_style">Usar meu jeito de escrever</string>
     <string name="mexerica_replies_style_hint">Usar padrões de escrita das minhas outras conversas privadas com Bots desta equipe sem compartilhar o texto delas.</string>
     <string name="mexerica_replies_model_missing">Modelo selecionado indisponível</string>
+    <string name="mexerica_replies_text_model">Modelo de texto</string>
+    <string name="mexerica_replies_same_chat">Mesmo da conversa</string>
+    <string name="mexerica_replies_decision_model">Modelo de decisão</string>
+    <string name="mexerica_replies_no_check">Sem verificação separada</string>
+    <string name="mexerica_replies_model_hint">Se o modelo de texto falhar, usamos o da conversa. A verificação separada faz uma chamada extra e pode dispensar a sugestão.</string>
+    <string name="mexerica_replies_confirm_model">Compartilhar mensagens recentes com esta conexão? Isso conta no seu consumo.</string>
 </resources>

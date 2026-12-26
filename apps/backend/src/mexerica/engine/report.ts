@@ -53,6 +53,7 @@ export const engineReport = z
             models: z.array(z.string().trim().min(1).max(200)).max(1000).optional(),
             sourceInstanceId: z.union([z.guid(), z.literal('default')]).optional(),
             publicSearchRevision: z.guid().optional(),
+            decisionModels: z.array(z.string().trim().min(1).max(200)).max(8).optional(),
             kind: z.enum(['card', 'managed']),
             ready: z.boolean(),
             botTopicRelay: z
@@ -70,7 +71,11 @@ export const engineReport = z
     (value) =>
       value.profiles.reduce(
         (total, profile) =>
-          total + (profile.models ?? []).reduce((bytes, id) => bytes + id.length + 4, 0),
+          total +
+          [...(profile.models ?? []), ...(profile.decisionModels ?? [])].reduce(
+            (bytes, id) => bytes + id.length + 4,
+            0,
+          ),
         0,
       ) <= 400_000,
   )
@@ -86,6 +91,7 @@ export type EngineSummary = {
   publicSearchRevision?: string
   model?: string
   models?: string[]
+  decisionModels?: string[]
   kind?: 'card' | 'managed'
 }
 

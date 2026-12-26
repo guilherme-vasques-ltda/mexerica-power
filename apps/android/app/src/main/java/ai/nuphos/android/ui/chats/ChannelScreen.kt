@@ -1480,8 +1480,9 @@ private fun ChannelComposer(session: ChannelSession, writable: Boolean, waking: 
     val token = auth.token.orEmpty()
     val repliesApi = remember(token) { ai.nuphos.android.mexerica.nextprompt.ReplySuggestionsApi(token) }
     var dismissedReplies by remember(account, session.teamId, session.channelId) { mutableStateOf<String?>(null) }
+    var editorIdle by remember(draft, session.channelId) { mutableStateOf(false) }
     val replyOffer = ai.nuphos.android.mexerica.nextprompt.rememberReplyOffer(account, session.teamId, session.channelId, session.posts,
-        repliesFree && ai.nuphos.android.mexerica.nextprompt.NextPromptPreference.shows(context, account) && token.isNotEmpty() && auth.aiAllowed && store.selectedTeam?.id == session.teamId, botWorking, repliesApi, dismissedReplies)
+        repliesFree && ai.nuphos.android.mexerica.nextprompt.NextPromptPreference.shows(context, account) && token.isNotEmpty() && auth.aiAllowed && store.selectedTeam?.id == session.teamId, botWorking, repliesApi, dismissedReplies, editorIdle)
     val shown by rememberUpdatedState(replyOffer)
     fun liveReply() = shown?.takeIf { offer ->
         val current = ReplySuggestions.of(account, session.teamId)
@@ -1536,6 +1537,7 @@ private fun ChannelComposer(session: ChannelSession, writable: Boolean, waking: 
         placeholder = stringResource(R.string.chats_message_placeholder, session.title),
         // Choosing to reply raises the keyboard.
         focusRequest = session.replyRequests,
+        onReplyAvailability = { editorIdle = it },
         nextPromptOffer = ::liveReply,
         dismissNextPrompt = { expected ->
             (liveReply() == expected).also { if (it) dismissedReplies = expected.id }

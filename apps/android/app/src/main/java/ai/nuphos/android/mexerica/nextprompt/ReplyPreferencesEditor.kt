@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -39,22 +40,19 @@ import kotlinx.coroutines.launch
 internal fun ReplyPreferencesEditor(
     saved: ReplyPreferences,
     models: List<ReplyModel>,
+    decisionModels: List<ReplyModel> = emptyList(),
     save: suspend (ReplyPreferences) -> ReplySaveResult,
 ) {
     // Scoped to the account and team by the caller. A settings refresh must not replace an open edit.
     var draft by remember { mutableStateOf<String?>(null) }
     val prompt = draft ?: saved.prompt
     val overLimit = prompt.length > ReplyPreferences.MAX_PROMPT_LENGTH
-    var menu by remember { mutableStateOf(false) }
     var saving by remember { mutableStateOf(false) }
     var savingPrompt by remember { mutableStateOf(false) }
     var invalid by remember { mutableStateOf(false) }
     var failed by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val hint = MaterialTheme.colorScheme.onSurfaceVariant
-    val automatic = stringResource(R.string.mexerica_look_automatic)
-    val selected = models.find { it.selection == saved.selection }
-    val unavailable = saved.selection != null && selected == null
     val styleLabel = stringResource(R.string.mexerica_replies_style)
 
     fun persist(value: ReplyPreferences, instructions: Boolean = false) {
@@ -80,29 +78,19 @@ internal fun ReplyPreferencesEditor(
     }
 
     Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Box {
-            Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable(enabled = !saving) { menu = true }
-                .testTag("reply-model"), verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    Text(stringResource(R.string.composer_model))
-                    Text(if (unavailable) stringResource(R.string.mexerica_replies_model_missing) else selected?.label ?: automatic,
-                        style = MaterialTheme.typography.bodySmall, color = hint)
-                }
-                Icon(painterResource(R.drawable.home_toolbar_chevron_down), contentDescription = null,
-                    modifier = Modifier.size(18.dp), tint = hint)
-            }
-            DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
-                DropdownMenuItem(text = { Text(automatic) }, onClick = {
-                    menu = false
-                    if (saved.selection != null) persist(saved.copy(selection = null))
-                })
-                models.forEach { model ->
-                    DropdownMenuItem(text = { Text(model.label) }, onClick = {
-                        menu = false
-                        if (saved.selection != model.selection) persist(saved.copy(selection = model.selection))
-                    })
-                }
-            }
+        val legacy = saved.decision == null
+        ReplyPicker(
+            title = stringResource(if (legacy) R.string.composer_model else R.string.mexerica_replies_text_model),
+            value = saved.selection?.let { ReplyDecision.Model(it) } ?: ReplyDecision.Chat,
+            models = models, saving = saving, legacy = legacy,
+        ) { persist(saved.copy(selection = (it as? ReplyDecision.Model)?.selection)) }
+        if (saved.decision != null) {
+            ReplyPicker(
+                title = stringResource(R.string.mexerica_replies_decision_model),
+                value = saved.decision, models = (models + decisionModels).distinctBy { it.selection },
+                saving = saving, decision = true,
+            ) { persist(saved.copy(decision = it)) }
+            Text(stringResource(R.string.mexerica_replies_model_hint), style = MaterialTheme.typography.bodySmall, color = hint)
         }
         OutlinedTextField(
             value = prompt,
@@ -147,5 +135,71 @@ internal fun ReplyPreferencesEditor(
         }
         if (failed) Text(stringResource(R.string.mexerica_replies_failed), color = MaterialTheme.colorScheme.error,
             style = MaterialTheme.typography.bodySmall)
+    }
+}
+
+@Composable
+private fun ReplyPicker(
+    title: String,
+    value: ReplyDecision,
+    models: List<ReplyModel>,
+    saving: Boolean,
+    legacy: Boolean = false,
+    decision: Boolean = false,
+    onChoose: (ReplyDecision) -> Unit,
+) {
+    var menu by remember { mutableStateOf(false) }
+    var confirm by remember(value, models) { mutableStateOf<ReplyModel?>(null) }
+    val chat = stringResource(if (legacy) R.string.mexerica_look_automatic else R.string.mexerica_replies_same_chat)
+    val off = stringResource(R.string.mexerica_replies_no_check)
+    val label = when (value) {
+        ReplyDecision.Chat -> chat
+        ReplyDecision.Off -> off
+        is ReplyDecision.Model -> models.find { it.selection == value.selection }?.label
+            ?: stringResource(R.string.mexerica_replies_model_missing)
+    }
+    fun choose(next: ReplyDecision) {
+        menu = false
+        if (!saving && next != value) onChoose(next)
+    }
+    Box {
+        Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable(enabled = !saving) { menu = true }
+            .testTag(if (decision) "reply-decision" else "reply-model"), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(title)
+                Text(label, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            Icon(painterResource(R.drawable.home_toolbar_chevron_down), contentDescription = null,
+                modifier = Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+            if (decision) DropdownMenuItem(text = { Text(off) }, onClick = { choose(ReplyDecision.Off) })
+            DropdownMenuItem(text = { Text(chat) }, onClick = { choose(ReplyDecision.Chat) })
+            models.forEach { model ->
+                DropdownMenuItem(text = { Text(model.label) }, onClick = {
+                    menu = false
+                    val next = ReplyDecision.Model(model.selection)
+                    if (legacy) choose(next) else if (value != next) confirm = model
+                })
+            }
+        }
+    }
+    confirm?.let { model ->
+        AlertDialog(
+            onDismissRequest = { confirm = null },
+            title = { Text(model.label) },
+            text = { Text(stringResource(R.string.mexerica_replies_confirm_model)) },
+            confirmButton = {
+                TextButton(modifier = Modifier.testTag("reply-confirm-model"), onClick = {
+                    confirm = null
+                    choose(ReplyDecision.Model(model.selection))
+                }) { Text(stringResource(R.string.chat_save)) }
+            },
+            dismissButton = {
+                TextButton(modifier = Modifier.testTag("reply-cancel-model"), onClick = { confirm = null }) {
+                    Text(stringResource(R.string.cancel))
+                }
+            },
+        )
     }
 }

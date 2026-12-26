@@ -16,4 +16,10 @@
     <string name="mexerica_replies_style">Usa il mio stile di scrittura</string>
     <string name="mexerica_replies_style_hint">Usa le mie abitudini di scrittura nelle altre chat private con i Bot di questo team senza condividerne il testo.</string>
     <string name="mexerica_replies_model_missing">Modello selezionato non disponibile</string>
+    <string name="mexerica_replies_text_model">Modello di testo</string>
+    <string name="mexerica_replies_same_chat">Come nella chat</string>
+    <string name="mexerica_replies_decision_model">Modello di decisione</string>
+    <string name="mexerica_replies_no_check">Nessuna verifica separata</string>
+    <string name="mexerica_replies_model_hint">Se il modello di testo non funziona, usiamo quello della chat. Una verifica separata aggiunge una richiesta e può saltare il suggerimento.</string>
+    <string name="mexerica_replies_confirm_model">Condividere i messaggi recenti con questa connessione? Questa operazione incide sui tuoi consumi.</string>
 </resources>

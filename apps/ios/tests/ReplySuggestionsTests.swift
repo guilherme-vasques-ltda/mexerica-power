@@ -73,7 +73,37 @@ import Foundation
         precondition(automatic.selection == nil && automatic.prompt.isEmpty && automatic.personalize)
         let data = try JSONEncoder().encode(automatic)
         let cleared = try JSONSerialization.jsonObject(with: data) as! [String: Any]
-        precondition(cleared["selection"] is NSNull)
+        precondition(cleared["selection"] is NSNull && cleared["decision"] == nil)
+        let modern = try decoder.decode(ReplySwitch.self, from: Data(#"""
+        {"version":1,"enabled":true,"ai":"ready","revision":"v2",
+         "models":[{"runtimeId":"key","model":"text","label":"Text"}],
+         "decisionModels":[{"runtimeId":"key","model":"text","label":"Duplicate"},
+                           {"runtimeId":"key","model":"fast","label":"Judge"}],
+         "preferences":{"selection":null,"decision":{"mode":"off"},"prompt":"","personalize":true}}
+        """#.utf8))
+        let sameChat = modern.preferences!
+        precondition(sameChat.selection == nil && sameChat.decision == .off)
+        precondition(modern.models?.count == 1 && modern.decisionOptions.map(\.model) == ["text", "fast"])
+        let judge = ReplySelection(runtimeId: "key", model: "fast")
+        let text = ReplySelection(runtimeId: "key", model: "text")
+        let fixed = sameChat.changing(.decision(.model(judge))).changing(.model(text))
+        let edited = fixed.changing(.style(false)).changing(.instructions("Concise"))
+        precondition(edited.selection == text && edited.decision == .model(judge))
+        precondition(edited.changing(.model(nil)).decision == .model(judge))
+        precondition(edited.changing(.decision(.chat)).selection == text)
+        for (value, expected) in [
+            (edited, ["mode": "model", "runtimeId": "key", "model": "fast"]),
+            (edited.changing(.decision(.chat)), ["mode": "chat"]),
+            (edited.changing(.decision(.off)), ["mode": "off"]),
+        ] {
+            let bytes = try JSONEncoder().encode(value)
+            let payload = try JSONSerialization.jsonObject(with: bytes) as! [String: Any]
+            precondition(payload["decision"] as? [String: String] == expected)
+            let roundTrip = try decoder.decode(ReplyPreferences.self, from: bytes)
+            precondition(roundTrip == value)
+        }
+        precondition((try? decoder.decode(ReplyDecision.self, from: Data(#"{"mode":"model"}"#.utf8))) == nil)
+        precondition((try? decoder.decode(ReplyDecision.self, from: Data(#"{"mode":"other"}"#.utf8))) == nil)
         let decoded = try decoder.decode(ReplyPreferences.self, from: data)
         precondition(decoded == automatic)
         precondition((try? decoder.decode(ReplySwitch.self, from: Data(#"{"version":1,"enabled":true,"ai":"other"}"#.utf8))) == nil)

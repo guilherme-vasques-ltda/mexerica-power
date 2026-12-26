@@ -7,9 +7,9 @@ import { AppError } from '@/lib/errors'
 import { teams, users } from '@/lib/identity/shared'
 import { fenceRow } from '@/mexerica/team-data/fence'
 
-import { defaults } from './preferences'
+import { defaults, samePick } from './preferences'
 
-import type { ReplyPreferences } from './preferences'
+import type { ReplyPick, ReplyPreferences } from './preferences'
 import type { TeamDataEntry } from '@/mexerica/team-data/registry'
 
 type Stored = { _id: ObjectId; updatedAt: Date }
@@ -66,21 +66,21 @@ const preferencesCollection = () => db().collection<PreferencesRow>('mexerica_re
 export async function readPreferences(userId: string, teamId: string) {
   const row = await preferencesCollection().findOne({ _id: teamId + ':' + userId })
 
-  return { preferences: row?.preferences ?? defaults, revision: row?.revision ?? 'default' }
+  return { preferences: { ...defaults, ...row?.preferences }, revision: row?.revision ?? 'default' }
 }
 
 export async function savePreferences(
   userId: string,
   teamId: string,
   preferences: ReplyPreferences,
-  requireSameModel: boolean,
+  catalog: { models: ReplyPick[]; decisionModels?: ReplyPick[] },
 ) {
   const owner = new ObjectId(userId)
   const revision = crypto.randomUUID()
-  let saved = false
+  let saved: ReplyPreferences | undefined
 
   await withTransaction(async (session) => {
-    saved = false
+    saved = undefined
     const team = {
       _id: new ObjectId(teamId),
       deletedAt: { $exists: false },
@@ -95,27 +95,29 @@ export async function savePreferences(
 
     const _id = teamId + ':' + userId
 
-    // A disconnected model can stay selected while the person edits the other settings.
-    if (requireSameModel) {
-      const prior = (await preferencesCollection().findOne({ _id }, { session }))?.preferences
-        .selection
+    const prior = (await preferencesCollection().findOne({ _id }, { session }))?.preferences
+    const { selection, decision } = preferences
+    const listed = (pick: ReplyPick) => catalog.models.some((entry) => samePick(entry, pick))
 
-      if (
-        !prior ||
-        prior.runtimeId !== preferences.selection?.runtimeId ||
-        prior.model !== preferences.selection.model
-      )
-        throw new AppError(400, 'invalid_request', 'Unavailable reply model.')
-    }
+    // An unavailable selection may be kept, never copied to another slot.
+    if (selection && !listed(selection) && !samePick(prior?.selection, selection))
+      throw new AppError(400, 'invalid_request', 'Unavailable reply model.')
+    if (
+      decision?.mode === 'model' &&
+      !listed(decision) &&
+      !catalog.decisionModels?.some((entry) => samePick(entry, decision)) &&
+      !(prior?.decision?.mode === 'model' && samePick(prior.decision, decision))
+    )
+      throw new AppError(400, 'invalid_request', 'Unavailable decision model.')
+    saved = { ...preferences, decision: decision ?? prior?.decision ?? defaults.decision }
     await preferencesCollection().updateOne(
       { _id },
-      { $set: { teamId, userId, preferences, revision } },
+      { $set: { teamId, userId, preferences: saved, revision } },
       { upsert: true, session },
     )
-    saved = true
   })
 
-  return saved ? { preferences, revision } : null
+  return saved ? { preferences: saved, revision } : null
 }
 
 export async function eraseAccountReplySuggestions(userId: string) {

@@ -251,6 +251,7 @@ fun ChatComposer(
     sendRequest: SendRequest? = null,
     /** Mexerica: the live call button beside the microphone, only where the person can write. */
     liveCall: (@Composable () -> Unit)? = null,
+    onReplyAvailability: ((Boolean) -> Unit)? = null,
     /** Mexerica: suggested replies above an empty field (MEP-1770); each one fills it through the given function. */
     replies: (@Composable (fill: (String) -> Boolean) -> Unit)? = null,
 ) {
@@ -737,6 +738,10 @@ fun ChatComposer(
             pickerError != null || !ownsPromptDraft() || !NextPromptPreference.shows(context, voiceAccount),
         fieldState.composition != null,
     )
+    onReplyAvailability?.let { notify ->
+        val available = canFillPrompt()
+        androidx.compose.runtime.SideEffect { notify(available) }
+    }
     fun liveOffer() = if (nextPromptOffer != null) nextPromptOffer() else
         NextPrompt.offer("$voiceTeam:$selectionScope", null, promptSuggestion(), null)
     val suggestion = liveOffer()?.takeIf { canFillPrompt() }

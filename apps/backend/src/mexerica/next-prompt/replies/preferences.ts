@@ -10,17 +10,34 @@ export function validInstructions(text: string) {
   return !carriesCredential(cues) && redactReportText(text) === text
 }
 
+const selection = z.strictObject({
+  runtimeId: z.string().trim().min(1).max(512),
+  model: z.string().trim().min(1).max(200),
+})
+
 export const preferencesSchema = z.strictObject({
-  selection: z
-    .strictObject({
-      runtimeId: z.string().min(1).max(512),
-      model: z.string().min(1).max(200),
-    })
-    .nullable()
-    .default(null),
+  selection: selection.nullable().default(null),
+  // Omitted by old clients. Preserve what another device chose.
+  decision: z
+    .discriminatedUnion('mode', [
+      z.strictObject({ mode: z.literal('off') }),
+      z.strictObject({ mode: z.literal('chat') }),
+      selection.extend({ mode: z.literal('model') }),
+    ])
+    .optional(),
   prompt: z.string().max(2000).trim(),
   personalize: z.boolean(),
 })
 
 export type ReplyPreferences = z.output<typeof preferencesSchema>
-export const defaults: ReplyPreferences = { selection: null, prompt: '', personalize: true }
+export type ReplyPick = z.output<typeof selection>
+export const defaults: ReplyPreferences = {
+  selection: null,
+  decision: { mode: 'off' },
+  prompt: '',
+  personalize: true,
+}
+
+export function samePick(a: ReplyPick | null | undefined, b: ReplyPick) {
+  return a?.runtimeId === b.runtimeId && a.model === b.model
+}

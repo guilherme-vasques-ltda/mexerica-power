@@ -16,23 +16,61 @@ struct ReplyModel: Decodable, Equatable, Sendable {
     var selection: ReplySelection { ReplySelection(runtimeId: runtimeId, model: model) }
 }
 
+/// Explicit picks stay pinned even if the same model happened to answer this turn.
+enum ReplyDecision: Codable, Hashable, Sendable {
+    case off, chat, model(ReplySelection)
+
+    private enum Keys: String, CodingKey { case mode, runtimeId, model }
+    private enum Mode: String, Codable { case off, chat, model }
+
+    var selection: ReplySelection? {
+        if case .model(let pick) = self { return pick }
+        return nil
+    }
+
+    init(from decoder: Decoder) throws {
+        let values = try decoder.container(keyedBy: Keys.self)
+        switch try values.decode(Mode.self, forKey: .mode) {
+        case .off: self = .off
+        case .chat: self = .chat
+        case .model: self = .model(try ReplySelection(from: decoder))
+        }
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var values = encoder.container(keyedBy: Keys.self)
+        switch self {
+        case .off: try values.encode(Mode.off, forKey: .mode)
+        case .chat: try values.encode(Mode.chat, forKey: .mode)
+        case .model(let pick):
+            try values.encode(Mode.model, forKey: .mode)
+            try values.encode(pick.runtimeId, forKey: .runtimeId)
+            try values.encode(pick.model, forKey: .model)
+        }
+    }
+}
+
 struct ReplyPreferences: Codable, Equatable, Sendable {
     static let limit = 2_000
     var selection: ReplySelection?
     var prompt: String
     var personalize: Bool
+    // Nil identifies the old server, which rejects unknown fields.
+    var decision: ReplyDecision?
 
     enum Change {
         case model(ReplySelection?)
+        case decision(ReplyDecision)
         case style(Bool)
         case instructions(String)
     }
 
-    /// Always use the last saved values for the other two fields. A draft is private until Save.
+    /// Always use the last saved values for the other fields. A draft is private until Save.
     func changing(_ change: Change) -> Self {
         var next = self
         switch change {
         case .model(let value): next.selection = value
+        case .decision(let value): next.decision = value
         case .style(let value): next.personalize = value
         case .instructions(let value): next.prompt = value
         }
@@ -45,6 +83,7 @@ struct ReplyPreferences: Codable, Equatable, Sendable {
         try values.encode(selection, forKey: .selection)
         try values.encode(prompt, forKey: .prompt)
         try values.encode(personalize, forKey: .personalize)
+        try values.encodeIfPresent(decision, forKey: .decision)
     }
 }
 
@@ -53,8 +92,14 @@ struct ReplySwitch: Decodable, Equatable, Sendable {
     var enabled: Bool
     let ai: ReplyAI
     let models: [ReplyModel]?
+    let decisionModels: [ReplyModel]?
     let preferences: ReplyPreferences?
     let revision: String?
+
+    var decisionOptions: [ReplyModel] {
+        var seen = Set<ReplySelection>()
+        return ((models ?? []) + (decisionModels ?? [])).filter { seen.insert($0.selection).inserted }
+    }
 }
 
 struct ReplyScope: Equatable, Sendable {
@@ -129,7 +174,7 @@ struct ReplyAsks: Sendable {
         answers[id] = nil
     }
 
-    /// While the Bot is still working they are written, so they are ready when it finishes, and never shown.
+    /// A new turn can start before the previous draft is invalidated.
     func offer(for id: String?, working: Bool, scope: ReplyScope? = nil) -> ReplyOffer? {
         guard self.scope == scope, !working, let id, !dismissed.contains(id),
               let options = answers[id], !options.isEmpty else { return nil }

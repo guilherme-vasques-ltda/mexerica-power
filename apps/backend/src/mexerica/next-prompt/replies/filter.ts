@@ -17,6 +17,7 @@ const fold = (text: string) =>
 /** Whole replies that answer nothing, as `fold` leaves them. */
 const GENERIC = new Set(
   [
+    ['assistant', 'bot', 'person', 'user', 'human', 'system'],
     ['ok', 'okay', 'yes', 'no', 'thanks', 'thank you', 'thank you very much', 'continue', 'go on'],
     ['go ahead', 'sounds good', 'great', 'perfect', 'got it', 'sure', 'please continue'],
     ['sim', 'não', 'obrigado', 'obrigada', 'muito obrigado', 'muito obrigada', 'valeu', 'beleza'],
@@ -144,6 +145,7 @@ const DECIDES_ANYWHERE = [
 const looseFold = (text: string) => text.normalize('NFKC').toLowerCase()
 
 function decides(text: string, folded: string): boolean {
+  if (/^(?:reserve|reservar|envie|enviar|mande|send|book)\b/u.test(folded)) return true
   const words = folded.split(' ')
   const loose = looseFold(text)
 
@@ -151,10 +153,12 @@ function decides(text: string, folded: string): boolean {
     words.some((word, i) => {
       // Common Portuguese nouns and adjectives share a prefix with comprar, publicar or excluir.
       if (
-        /^(?:comprovantes?|exclusiv[ao]s?)$/u.test(word) ||
+        /^(?:compromissos?|comprovantes?|exclusiv[ao]s?)$/u.test(word) ||
         (word === 'publico' && words[i + 1] === 'alvo')
       )
         return false
+
+      if (words[i - 1] === 'nao' && /^(?:apague|apagar|exclua|excluir)$/u.test(word)) return false
 
       return DECIDES.some((start) => word.startsWith(start))
     }) || DECIDES_ANYWHERE.some((part) => loose.includes(looseFold(part)))
@@ -197,6 +201,8 @@ function drafts(answer: string): unknown[] {
 /** Up to three drafts worth showing; `said` is what the chat already has, the Bot’s message last, never offered again. */
 export function usableReplies(answer: string | undefined, said: readonly string[] = []): string[] {
   const seen = new Set(said.map(fold))
+
+  for (const part of (said.at(-1) ?? '').split(/[.!?。！？۔।\n]+/u)) seen.add(fold(part))
   const known = new Set(said.flatMap(numbers))
   const missing = missingIn(said.at(-1))
   const kept: string[] = []

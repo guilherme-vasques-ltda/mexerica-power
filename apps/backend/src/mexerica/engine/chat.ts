@@ -15,6 +15,7 @@ import { ownTurn } from './direct-turn'
 import { nativePlanTools } from './plan-turn'
 import { authorizePublicSearch, consumePublicSearchPost } from './public-search'
 import { publicSearchUnavailable } from './public-search-policy'
+import { privateReplyOrigin } from './reply-origin'
 import { scopedEngineChat } from './topic-actions'
 import { validTopicGrant } from './topic-host'
 import { checkTurn } from './turn-check'
@@ -159,8 +160,20 @@ export function engineChat(
         .messages
     },
     async post(id, text) {
-      const { self } = await memberChannel(ctx, id)
-      const sent = await postAsAgent(id, self, text, [], undefined, undefined, self.sessionId)
+      const { self, channel } = await memberChannel(ctx, id)
+      const origin = await privateReplyOrigin(ctx, grant, self, channel).catch(() => undefined)
+      const sent = await postAsAgent(
+        id,
+        self,
+        text,
+        [],
+        undefined,
+        undefined,
+        self.sessionId,
+        false,
+        false,
+        origin,
+      )
 
       if (search && !sent) throw publicSearchUnavailable()
     },

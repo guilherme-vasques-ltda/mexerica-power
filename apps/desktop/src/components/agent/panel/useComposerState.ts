@@ -103,8 +103,7 @@ export function useComposerState({
   const [isEmpty, setIsEmpty] = useState(true)
 
   const [composing, setComposing] = useState(false)
-  const canCompleteSuggestion =
-    (hero || Boolean(nextPrompt)) &&
+  const readyForSuggestion =
     !hasEditorContent &&
     filePaths.length === 0 &&
     pasteItems.length === 0 &&
@@ -254,7 +253,8 @@ export function useComposerState({
     imageThumbs,
     hasEditorContent,
     isEmpty,
-    canCompleteSuggestion,
+    readyForSuggestion,
+    canCompleteSuggestion: readyForSuggestion && (hero || Boolean(nextPrompt)),
     ref,
     composingRef,
     editListenerRef,

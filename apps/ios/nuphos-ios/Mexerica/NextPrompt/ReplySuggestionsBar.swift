@@ -24,16 +24,23 @@ struct ReplyChat: Equatable {
 /// The suggested next message's place when a Bot wrote: up to three replies, each one only filling the field.
 struct ReplySuggestionsBar: View {
     let chat: ReplyChat
+    let editorIdle: Bool
     let offer: ReplyOffer?
     @Binding var asks: ReplyAsks
     var onAct: (ReplyOffer, String?) -> Bool
     @Environment(AuthSession.self) private var auth
+    @Environment(\.scenePhase) private var scenePhase
     @State private var saving = false
     @State private var failed = false
 
     private struct Moment: Equatable {
         let chat: ReplyChat
         let scope: ReplyScope?
+    }
+
+    private var ready: ReplyScope? {
+        guard editorIdle, !chat.working, scenePhase == .active else { return nil }
+        return chat.scope(for: auth)
     }
 
     var body: some View {
@@ -71,7 +78,7 @@ struct ReplySuggestionsBar: View {
             guard chat.free, let account = auth.user?.id, let token = auth.token else { return }
             await ReplySwitches.shared.load(account: account, token: token, teamId: chat.teamId)
         }
-        .task(id: Moment(chat: chat, scope: chat.scope(for: auth))) { await ask() }
+        .task(id: Moment(chat: chat, scope: ready)) { await ask() }
     }
 
     private func alternatives(_ offer: ReplyOffer) -> some View {
@@ -98,14 +105,14 @@ struct ReplySuggestionsBar: View {
     }
 
     private func ask() async {
-        guard let scope = chat.scope(for: auth) else { return }
+        guard let scope = ready else { return }
         asks.open(newest: chat.newest, scope: scope)
         guard let id = chat.newest, let token = auth.token, let wait = asks.wait(for: id) else { return }
         if wait > 0 { try? await Task.sleep(for: .seconds(wait)) }
-        guard !Task.isCancelled, chat.scope(for: auth) == scope else { return }
+        guard !Task.isCancelled, ready == scope else { return }
         let options = try? await ReplySuggestionsAPI.suggest(token: token, channelId: chat.channelId, messageId: id)
         // A request given up because the chat changed is asked again; the server keeps the first answer.
-        guard !Task.isCancelled, chat.scope(for: auth) == scope else { return }
+        guard !Task.isCancelled, ready == scope else { return }
         asks.answered(id, with: options ?? [])
     }
 
@@ -186,7 +193,7 @@ struct ReplySuggestionsSetting: View {
                     Section {
                         ReplyPreferencesEditor(
                             account: account, teamId: teamId, token: token,
-                            models: current.models ?? [], preferences: preferences, saving: $saving
+                            models: current.models ?? [], decisions: current.decisionOptions, preferences: preferences, saving: $saving
                         )
                         .disabled(saving || !current.enabled)
                     } header: {

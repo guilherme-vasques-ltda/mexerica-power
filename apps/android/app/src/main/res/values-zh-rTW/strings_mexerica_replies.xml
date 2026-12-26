@@ -16,4 +16,10 @@
     <string name="mexerica_replies_style">使用我的寫作風格</string>
     <string name="mexerica_replies_style_hint">參考我在此團隊中與 Bot 的其他私人對話中的寫作習慣，不分享對話原文。</string>
     <string name="mexerica_replies_model_missing">所選模型無法使用</string>
+    <string name="mexerica_replies_text_model">文字模型</string>
+    <string name="mexerica_replies_same_chat">與聊天相同</string>
+    <string name="mexerica_replies_decision_model">決策模型</string>
+    <string name="mexerica_replies_no_check">不另外檢查</string>
+    <string name="mexerica_replies_model_hint">文字模型失敗時，會改用聊天模型。額外檢查會增加一次呼叫，並可能略過建議。</string>
+    <string name="mexerica_replies_confirm_model">要與此連線分享最近的訊息嗎？這會計入你的用量。</string>
 </resources>

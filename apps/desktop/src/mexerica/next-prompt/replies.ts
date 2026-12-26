@@ -1,12 +1,14 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useEffect, useRef, useState } from 'react'
+import { useContext, useEffect, useRef, useState, useSyncExternalStore } from 'react'
 
 import { parseAtlasError } from '../../api/errors'
 import { composerDraftKey } from '../../components/agent/panel/composerDrafts'
 import { toast } from '../../components/ui/toast'
 import { useCurrentUser } from '../../hooks/useCurrentUser'
+import { WorkspaceTabContext } from '../../hooks/useWorkspaceTab'
 import { t } from '../../i18n'
 import { queryKeys } from '../../lib/query/keys'
+import { getDictationSessionSnapshot, subscribeDictationSession } from '../voice/dictationSession'
 
 import { useDismissedNextPrompt } from './offer'
 import { useShowsNextPrompt } from './preference'
@@ -85,24 +87,40 @@ export function answerable(
   return now - Date.parse(last.metadata.sentAt) < FRESH_MS ? last.id : undefined
 }
 
-/**
- * Suggested replies for the person's private chat with their Bot. `free` says nothing else in
- * the chat waits for them: a question, an approval or a plan always comes first. While the Bot is
- * still `working` they are written, so they are ready when it finishes, and never shown.
- */
+function watchWindow(listener: () => void) {
+  document.addEventListener('visibilitychange', listener)
+  window.addEventListener('focus', listener)
+  window.addEventListener('blur', listener)
+
+  return () => {
+    document.removeEventListener('visibilitychange', listener)
+    window.removeEventListener('focus', listener)
+    window.removeEventListener('blur', listener)
+  }
+}
+
+const focused = () => document.visibilityState !== 'hidden' && document.hasFocus()
+const dictating = () => getDictationSessionSnapshot().target?.draftKey
+
+/** Only ask for a finished turn in an active chat with a free, empty composer. */
 export function useReplySuggestions(
   teamId: string,
   channelId: string,
   messages: readonly AgentPersistedMessage[],
-  { free, working }: { free: boolean; working: boolean },
+  { free, working, empty }: { free: boolean; working: boolean; empty: boolean },
 ): ReplyOffer | undefined {
   const userId = useCurrentUser()?.id
   const shows = useShowsNextPrompt()
   const { value } = useReplySwitch(free ? teamId : undefined)
   const newest = answerable(messages)
-  const { dismissedId } = useDismissedNextPrompt(composerDraftKey(teamId, channelId))
+  const draft = composerDraftKey(teamId, channelId)
+  const { dismissedId } = useDismissedNextPrompt(draft)
+  const tab = useContext(WorkspaceTabContext)
+  const active = useSyncExternalStore(watchWindow, focused, () => false) && (tab?.isActive ?? true)
+  const voice = useSyncExternalStore(subscribeDictationSession, dictating, () => undefined)
+  const ready = active && free && empty && !working && voice !== draft
   const id =
-    free && shows && value?.enabled && value.ai === 'ready' && newest !== dismissedId
+    ready && shows && value?.enabled && value.ai === 'ready' && newest !== dismissedId
       ? newest
       : undefined
   const [settled, setSettled] = useState<string>()
@@ -134,7 +152,7 @@ export function useReplySuggestions(
     retry: false,
   })
 
-  if (!id || working || data?.messageId !== id || data.suggestions.length === 0) return undefined
+  if (!id || data?.messageId !== id || data.suggestions.length === 0) return undefined
 
   return { teamId, id, options: data.suggestions.slice(0, MAX_OPTIONS) }
 }

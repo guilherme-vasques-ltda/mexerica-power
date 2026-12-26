@@ -1,8 +1,7 @@
 import { listOwnLocalRuntimes } from '@/lib/claude-code-preview/local-runtime-catalog'
 import { ENGINE } from '@/mexerica/engine/report'
 
-import type { ReplyPreferences } from './preferences'
-
+import type { ReplyPick } from './preferences'
 import type { LocalRuntimeInstance } from '@/lib/claude-code-preview/local-runtime-catalog'
 
 export type ReplyAi = 'ready' | 'unsupported' | 'missing'
@@ -16,22 +15,49 @@ export function eligible(instance: LocalRuntimeInstance, userId: string) {
     local.ownerUserId === userId &&
     !local.shared &&
     !local.engine?.profileMissing &&
-    local.engine?.kind !== 'managed' &&
+    local.engine?.kind === 'card' &&
     local.signedIn !== false
   )
 }
 
-function names(instance: LocalRuntimeInstance) {
+/** An empty advertised list explicitly hides all chat models, including the default. */
+function names(instance: LocalRuntimeInstance, decisions = false) {
   const engine = instance.local.engine
-  const result = new Set(engine?.models)
 
-  if (engine?.model) result.add(engine.model)
+  if (decisions) return new Set(engine?.decisionModels)
+  const visible = new Set(engine?.models ?? (engine?.model ? [engine.model] : []))
 
-  return result
+  for (const model of engine?.decisionModels ?? []) visible.delete(model)
+
+  return visible
 }
 
-export function supports(instance: LocalRuntimeInstance, pick: ReplyPreferences['selection']) {
-  return pick && instance.id === pick.runtimeId && names(instance).has(pick.model)
+export function resolveModel(instances: LocalRuntimeInstance[], pick: ReplyPick, decision = false) {
+  const instance = instances.find((one) => one.id === pick.runtimeId)
+
+  if (!instance?.local.online) return
+  const native = decision && names(instance, true).has(pick.model)
+
+  if (native || names(instance).has(pick.model)) return { instance, model: pick.model, native }
+}
+
+function options(instance: LocalRuntimeInstance, quickOnDevice?: Set<string>) {
+  const { agentLabel, deviceLabel, deviceId } = instance.local
+  const label = [agentLabel, deviceLabel].filter(Boolean).join(' · ') || instance.label
+
+  return Array.from(names(instance, !!quickOnDevice)).flatMap((model) => {
+    // Quick decisions belongs to this account on the device, not to each of its chat profiles.
+    if (quickOnDevice && model.startsWith('Skyberga · ')) {
+      if (quickOnDevice.has(deviceId)) return []
+      quickOnDevice.add(deviceId)
+
+      return [
+        { runtimeId: instance.id, model, label: [deviceLabel, model].filter(Boolean).join(' · ') },
+      ]
+    }
+
+    return [{ runtimeId: instance.id, model, label: [label, model].filter(Boolean).join(' · ') }]
+  })
 }
 
 export async function replyCatalog(
@@ -43,17 +69,10 @@ export async function replyCatalog(
     ({ local }) => local.ownerUserId === userId && !local.shared && local.signedIn !== false,
   )
   const usable = connected.filter((one) => eligible(one, userId))
-  const ai: ReplyAi = usable.length ? 'ready' : connected.length ? 'unsupported' : 'missing'
-  const models = usable.flatMap((instance) => {
-    const { agentLabel, deviceLabel } = instance.local
-    const label = [agentLabel, deviceLabel].filter(Boolean).join(' · ') || instance.label
+  const models = usable.flatMap((instance) => options(instance))
+  const quickOnDevice = new Set<string>()
+  const decisionModels = usable.flatMap((instance) => options(instance, quickOnDevice))
+  const ai: ReplyAi = models.length ? 'ready' : connected.length ? 'unsupported' : 'missing'
 
-    return Array.from(names(instance), (model) => ({
-      runtimeId: instance.id,
-      model,
-      label: [label, model].filter(Boolean).join(' · '),
-    }))
-  })
-
-  return { ai, models }
+  return { ai, models, ...(decisionModels.length ? { decisionModels } : {}) }
 }

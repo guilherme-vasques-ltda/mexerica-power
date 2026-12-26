@@ -16,4 +16,10 @@
     <string name="mexerica_replies_style">내 문체에 맞추기</string>
     <string name="mexerica_replies_style_hint">이 팀의 Bot과 나눈 다른 비공개 채팅에서 내 글쓰기 패턴을 활용합니다. 대화 내용은 공유하지 않습니다.</string>
     <string name="mexerica_replies_model_missing">선택한 모델을 사용할 수 없음</string>
+    <string name="mexerica_replies_text_model">텍스트 모델</string>
+    <string name="mexerica_replies_same_chat">채팅과 동일</string>
+    <string name="mexerica_replies_decision_model">판단 모델</string>
+    <string name="mexerica_replies_no_check">별도 확인 안 함</string>
+    <string name="mexerica_replies_model_hint">텍스트 모델이 실패하면 채팅 모델을 사용합니다. 별도로 확인하면 호출이 한 번 추가되고 제안을 건너뛸 수 있습니다.</string>
+    <string name="mexerica_replies_confirm_model">최근 메시지를 이 연결과 공유할까요? 사용량에 포함됩니다.</string>
 </resources>

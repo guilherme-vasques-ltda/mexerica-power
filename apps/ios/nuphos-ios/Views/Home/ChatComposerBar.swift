@@ -119,7 +119,7 @@ struct ChatComposerBar<Controls: View>: View {
                 )
             }
             if let replies {
-                ReplySuggestionsBar(chat: replies, offer: availableReply, asks: $replyAsks, onAct: actOnReply)
+                ReplySuggestionsBar(chat: replies, editorIdle: takesSuggestion, offer: availableReply, asks: $replyAsks, onAct: actOnReply)
             }
             CompactNotice(chat: compactChat)
             composerSurface

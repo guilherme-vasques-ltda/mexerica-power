@@ -1,14 +1,22 @@
 import SwiftUI
 
-/// Model and style save immediately. Only Save sends the instructions being edited.
+/// Only the instructions' own Save action submits an edited draft.
 struct ReplyPreferencesEditor: View {
     let account: String
     let teamId: String
     let token: String
     let models: [ReplyModel]
+    let decisions: [ReplyModel]
     let preferences: ReplyPreferences
     @Binding var saving: Bool
     @State private var pending: ReplyPreferences?
+    @State private var confirming: Confirmation?
+
+    private struct Confirmation {
+        let model: ReplyModel
+        let change: ReplyPreferences.Change
+    }
+
     @State private var editedPrompt: String?
     @State private var rejectedPrompt: String?
     @State private var failed = false
@@ -16,20 +24,28 @@ struct ReplyPreferencesEditor: View {
     private var current: ReplyPreferences { pending ?? preferences }
     private var prompt: String { editedPrompt ?? preferences.prompt }
     private var invalidPrompt: Bool { rejectedPrompt == prompt }
-    private var missing: Bool {
-        current.selection != nil && !models.contains { $0.selection == current.selection }
-    }
 
     var body: some View {
         Group {
-            Picker("Model", selection: Binding(get: { current.selection }, set: { save(.model($0)) })) {
-                Text("Automatic").tag(ReplySelection?.none)
-                if missing { Text("Selected model unavailable").tag(current.selection).disabled(true) }
-                ForEach(models, id: \.selection) { model in
-                    Text(verbatim: model.label).tag(Optional(model.selection))
-                }
-            }
+            modelPicker(
+                value: current.selection.map(ReplyDecision.model) ?? .chat,
+                options: models, decision: false
+            )
             .accessibilityIdentifier("replies.model")
+            .alert(Text(verbatim: confirming?.model.label ?? ""), isPresented: Binding(
+                get: { confirming != nil }, set: { if !$0 { confirming = nil } }
+            ), presenting: confirming) { item in
+                Button("Cancel", role: .cancel) {}
+                Button("Save") { save(item.change) }
+            } message: { _ in
+                Text("Share recent messages with this connection? This counts toward your usage.")
+            }
+            if let decision = current.decision {
+                modelPicker(value: decision, options: decisions, decision: true)
+                    .accessibilityIdentifier("replies.decision")
+                Text("If the text model fails, the chat model takes over. A separate check adds a call and can skip the suggestion.")
+                    .font(Theme.Text.caption).foregroundStyle(Theme.muted)
+            }
             VStack(alignment: .leading, spacing: 4) {
                 Toggle("Match my writing style", isOn: Binding(
                     get: { current.personalize }, set: { save(.style($0)) }
@@ -63,6 +79,37 @@ struct ReplyPreferencesEditor: View {
                 }
             }
         }
+    }
+
+    private func modelPicker(value: ReplyDecision, options: [ReplyModel], decision: Bool) -> some View {
+        let legacy = preferences.decision == nil
+        let choice = Binding(get: { value }, set: { (next: ReplyDecision) in
+            guard value != next, !saving else { return }
+            let change: ReplyPreferences.Change = decision ? .decision(next) : .model(next.selection)
+            if !legacy, let pick = next.selection {
+                guard let option = options.first(where: { $0.selection == pick }) else { return }
+                confirming = Confirmation(model: option, change: change)
+            } else {
+                save(change)
+            }
+        })
+        return Picker(selection: choice) {
+            if decision { Text("No separate check").tag(ReplyDecision.off) }
+            if legacy { Text("Automatic").tag(ReplyDecision.chat) }
+            else { Text("Same as chat").tag(ReplyDecision.chat) }
+            if let pick = value.selection, !options.contains(where: { $0.selection == pick }) {
+                Text("Selected model unavailable").tag(value).disabled(true)
+            }
+            ForEach(options, id: \.selection) { model in
+                Text(verbatim: model.label).tag(ReplyDecision.model(model.selection))
+            }
+        } label: {
+            if legacy { Text("Model") }
+            else if decision { Text("Decision model") }
+            else { Text("Text model") }
+        }
+        .pickerStyle(.menu)
+        .frame(minHeight: 44)
     }
 
     private var actions: some View {

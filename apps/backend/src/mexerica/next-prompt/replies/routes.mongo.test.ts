@@ -200,6 +200,27 @@ describe.skipIf(!hasMongo)('reply suggestions with real sessions and MongoDB', (
     expect((await save(next)).status).toBe(400)
   })
 
+  test('decision choices are independent, preserved on old-client saves, and never silently reset', async () => {
+    const mine = await signIn(ana)
+    const decision = { mode: 'model', runtimeId: 'mine', model: 'compact' }
+    const save = (preferences: object) => mine.call('PUT', { teamId: team, preferences })
+
+    expect((await save({ ...defaults, decision: { mode: 'auto' } })).status).toBe(400)
+    expect(
+      (await save({ ...defaults, decision: { ...decision, runtimeId: 'other' } })).status,
+    ).toBe(400)
+    expect((await save({ ...defaults, decision })).status).toBe(200)
+    mine.catalog.mockResolvedValue({ ai: 'ready', models: [] })
+    const legacy = { selection: null, prompt: 'Muito breve', personalize: false }
+    const changed = await save(legacy)
+
+    expect(changed.json.preferences).toEqual({ ...legacy, decision })
+    expect((await save({ ...defaults, decision })).status).toBe(200)
+    expect((await save({ ...defaults, decision: { mode: 'chat' } })).status).toBe(200)
+    expect((await save({ ...defaults, decision })).status).toBe(400)
+    expect((await save(defaults)).status).toBe(200)
+  })
+
   test('refuses malformed requests and anyone without a session', async () => {
     const { app, call, suggest } = await signIn(ana)
 
@@ -243,6 +264,7 @@ describe.skipIf(!hasMongo)('reply suggestions with real sessions and MongoDB', (
       userId: me,
       messageId: message,
       index: 1,
+      replyOrigin: { botSessionId: botId, runtimeId: 'mine', model: 'compact', managed: false },
       role: 'assistant',
       parts: [{ type: 'text', text: 'Tenho duas versões prontas.' }],
       metadata: {
@@ -303,7 +325,11 @@ describe.skipIf(!hasMongo)('reply suggestions with real sessions and MongoDB', (
       endpoint: () => Promise.resolve({}),
       runtimes: () =>
         Promise.resolve([
-          { id: 'mine', provider: 'mexerica-engine', local: { ownerUserId: me, online: true } },
+          {
+            id: 'mine',
+            provider: 'mexerica-engine',
+            local: { ownerUserId: me, online: true, engine: { kind: 'card', model: 'compact' } },
+          },
         ]),
       answer,
     } as unknown as ReplySuggestionDeps
