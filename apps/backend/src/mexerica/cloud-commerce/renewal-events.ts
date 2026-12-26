@@ -1,0 +1,106 @@
+import { isDeepStrictEqual } from 'node:util'
+
+import { withTransaction } from '@/lib/db'
+
+import { cloudCheckouts, cloudSaleEvents } from '../cloud-checkout/store'
+
+import { reconcileCloudSubscription } from './renewal'
+import { readLinkedSubscription, renewalRecord } from './renewal-state'
+
+import type { BillingCycle, CheckoutRecord, SaleSource } from '../cloud-checkout/store'
+import type { RenewalSnapshot } from './renewal'
+
+export type RenewalPorts = {
+  graceMs: number
+  read: (request: {
+    orderId: string
+    teamId: string
+    stripeCustomerId: string
+    current: BillingCycle
+  }) => Promise<RenewalSnapshot | null>
+}
+
+function canAdvance(sale: CheckoutRecord, now: Date) {
+  const state = sale.renewal
+
+  return (
+    sale.phase === 'linked' &&
+    !!sale.confirmedAt &&
+    sale.confirmedAt <= now &&
+    (!state || state.checkedAt <= now) &&
+    (!state?.delivery || state.delivery.until <= now)
+  )
+}
+
+async function advance(orderId: string, ports: RenewalPorts, now: Date, eventId?: string) {
+  const before = await cloudCheckouts().findOne({ _id: orderId })
+
+  if (!before || !canAdvance(before, now)) return false
+  const linked = await readLinkedSubscription(before, ports.graceMs)
+
+  if (!linked) return false
+  const snapshot = await ports.read({
+    orderId,
+    teamId: before.teamId,
+    stripeCustomerId: linked.subscription.stripeCustomerId,
+    current: structuredClone(linked.subscription.cycle),
+  })
+  let applied = false
+
+  await withTransaction(async (session) => {
+    applied = false
+    const sale = await cloudCheckouts().findOne({ _id: orderId }, { session })
+
+    if (!sale || !canAdvance(sale, now) || sale.renewal?.revision !== before.renewal?.revision)
+      return
+    const fresh = await readLinkedSubscription(sale, ports.graceMs, session)
+
+    if (!fresh || !isDeepStrictEqual(fresh.subscription, linked.subscription)) return
+    const result = reconcileCloudSubscription(
+      fresh.subscription,
+      fresh.order,
+      snapshot,
+      now,
+      ports.graceMs,
+    )
+
+    if (!result) return
+    if (eventId) {
+      const claimed = await cloudSaleEvents().updateOne(
+        { _id: eventId, orderIds: orderId, renewedOrderIds: { $ne: orderId } },
+        { $addToSet: { renewedOrderIds: orderId } },
+        { session },
+      )
+
+      if (!claimed.modifiedCount) return
+    }
+    const renewal = renewalRecord(sale.renewal, result.subscription, result.actions, now)
+
+    await cloudCheckouts().updateOne({ _id: orderId }, { $set: { renewal } }, { session })
+    applied = true
+  })
+
+  return applied
+}
+
+export function advanceCloudRenewal(orderId: string, ports: RenewalPorts, now: Date) {
+  return advance(orderId, ports, now)
+}
+
+export async function processRenewalEvent(
+  source: SaleSource,
+  eventId: string,
+  ports: RenewalPorts,
+  now: Date,
+) {
+  const event = await cloudSaleEvents().findOne({ source, eventId })
+  const applied: string[] = []
+
+  if (!event || event.receivedAt > now) return applied
+  for (const orderId of event.orderIds) {
+    if (event.renewedOrderIds?.includes(orderId)) continue
+    if (await advance(orderId, ports, now, event._id)) applied.push(orderId)
+  }
+
+  return applied
+}

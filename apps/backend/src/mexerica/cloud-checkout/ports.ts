@@ -25,6 +25,7 @@ export type SaleEvent = {
   environment: 'test' | 'live'
   orderId?: string
   invoiceId?: string
+  subscriptionId?: string
   stripeCustomerId?: string
   teamId?: string
 }
