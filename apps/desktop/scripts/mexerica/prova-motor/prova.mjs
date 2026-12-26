@@ -129,7 +129,7 @@ async function person(name, port) {
     await page.locator('input[type=email]').fill(email); await page.keyboard.press('Enter')
     await page.locator('input[placeholder="000000"]').waitFor()
     await page.locator('input[placeholder="000000"]').fill(admin('sign-in-code', '--email', email).match(/\b\d{6}\b/)[0])
-    await wait(8000)
+    await until(async () => (await page.getByText('Aceitar e continuar').count()) || (await page.locator('[data-app-rail]').count()), 200000); await wait(8000)
     if (await page.getByText('Aceitar e continuar').count()) { for (const b of await page.locator('[role=checkbox]').all()) await b.click(); await page.getByText('Aceitar e continuar').click() }
     const ok = await until(async () => (await page.locator('[data-app-rail]').count()) > 0, 200000)
     say(name, 'signed in:', ok ? 'WORKSPACE' : (await me.text()).slice(0, 300)); if (!ok) throw new Error(`${name} did not get in`)
@@ -192,7 +192,7 @@ await c.close()
   await ana.open(); say('app open'); await ana.signIn(EMAIL, madeAt)
   const code = admin('sign-in-code', '--email', EMAIL).match(/\b\d{6}\b/)[0]
   const v = await fetch(API + '/auth/email/verify-code', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email: EMAIL, code }) }); token = (await v.json()).token; say('second session for the checks:', String(v.status))
-  spawn(exe, [...ana.flags, `mexerica://open?path=${encodeURIComponent(`/teams/${TEAM}/agent/${sessionId}`)}`], { stdio: 'ignore', env: ana.env }); await wait(5000)
+  spawn(exe, [...ana.flags, `mexerica://open?path=${encodeURIComponent(`/teams/${TEAM}/agent/${sessionId}`)}`], { stdio: 'ignore', env: ana.env }); await wait(30000)
   const page = p(), frame = page.frameLocator(`iframe[title="${title}"]:not([inert] iframe)`), total = frame.locator('#total'), layer = page.locator('.react-pdf__Page__textContent')
   const openPdf = () => page.getByRole('button', { name: t('Open PDF'), exact: true }).filter({ hasText: /^PDF$/ }).click()
   const alive = async () => (await page.getByText(said, { exact: true }).last().isVisible())
