@@ -3,10 +3,11 @@ import { execFile, execFileSync, spawn } from 'node:child_process'
 import { promisify } from 'node:util'
 import { BROWSER_APPS } from '../../../mexerica/own-desktop.ts'
 import { isBounds } from '../../../../../../packages/skyberga/src/v1.2.ts'
+import type { SkybergaGrant } from '../../../../../../packages/skyberga/src/v1.2.ts'
 import { isSurfaceIdentity } from './safety-gate.ts'
 import type { Surface, WindowAddress } from './safety-gate.ts'
 import { createSurfaceWatch } from './surface-watch.ts'
-import { createSurfaceProbe } from './surface-probe.ts'
+import { createSurfaceProbe, isProbed } from './surface-probe.ts'
 
 export type Sample = Surface & { windowFrame: Electron.Rectangle; startTime: string }
 /** Asks for the pages of a browser window too. */
@@ -52,6 +53,28 @@ export function readSurface(
   }
 }
 
+/**
+ * Every rule checked right before a write asks for the window again. On Windows each look starts a
+ * program, so the looks of one uninterrupted run of code share the first: nothing waits in between.
+ */
+export function sharedLook(
+  executable: string,
+  read = (target?: WindowAddress) => readSurface(executable, target, true),
+) {
+  if (process.platform !== 'win32') return read
+  const seen = new Map<string, Sample>()
+
+  return (target?: WindowAddress) => {
+    const key = target ? `${target.appPid}:${target.windowId}` : ''
+    const sample = seen.get(key) ?? read(target)
+
+    if (!seen.size) queueMicrotask(() => seen.clear())
+    if (sample) seen.set(key, sample)
+
+    return sample
+  }
+}
+
 /** The same fresh look at the window in front, without holding the process. */
 export async function lookAtSurface(executable: string): Promise<Sample | null> {
   try {
@@ -86,10 +109,22 @@ export function probeSurface(executable: string) {
   })
 }
 
+/** The window a step acts on: the one in front, or in the background its own. */
+export function stepWindow(
+  { grant, target }: { grant: SkybergaGrant; target: WindowAddress },
+  probe: ReturnType<typeof probeSurface>,
+  surface: (target?: WindowAddress) => Sample | null,
+  signal: AbortSignal,
+) {
+  const own = grant.mode === 'background' ? target : undefined
+
+  return isProbed(grant.mode) ? probe.read(signal, own) : surface(own)
+}
+
 export function desktopSurfaces(
   driver: {
     surface: (target?: WindowAddress) => Sample | null
-    probe: (signal: AbortSignal) => Promise<Sample | null>
+    probe: (signal: AbortSignal, target?: WindowAddress) => Promise<Sample | null>
   },
   access: (kind: 'screen' | 'apps') => boolean,
   acting: () => boolean,
@@ -107,9 +142,9 @@ export function desktopSurfaces(
     openAllowed,
     surface: (target?: WindowAddress) =>
       acting() && !access('apps') ? null : sightSurface(target),
-    async probe(signal: AbortSignal) {
+    async probe(signal: AbortSignal, target?: WindowAddress) {
       if (signal.aborted || !openAllowed()) return null
-      const sample = await driver.probe(signal)
+      const sample = await driver.probe(signal, target)
 
       return !signal.aborted && access('apps') ? visible(sample) : null
     },

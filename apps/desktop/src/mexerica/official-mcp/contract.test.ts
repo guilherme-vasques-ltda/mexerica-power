@@ -101,6 +101,14 @@ test('the cards, ids and categories match the server contract', () => {
       'neon',
       'trello',
       'treg',
+      'basecamp',
+      'bitbucket',
+      'mailchimp',
+      'monday',
+      'granola',
+      'cal',
+      'tally',
+      'beehiiv',
     ],
   )
   assert.deepEqual(OFFICIAL_MCP_IDS.map(officialMcpCategory), [
@@ -122,6 +130,14 @@ test('the cards, ids and categories match the server contract', () => {
     'infrastructure',
     'project-management',
     'research',
+    'project-management',
+    'source-control',
+    'sales',
+    'project-management',
+    'meetings',
+    'meetings',
+    'document',
+    'sales',
   ])
 })
 
@@ -347,6 +363,17 @@ test("only an https sign-in page on the provider's own host opens", () => {
   assert.equal(isAuthorizeUrl('trello', 'https://trello.com/authorize'), false)
   assert.equal(isAuthorizeUrl('treg', 'https://treg.to/oauth/authorize'), true)
   assert.equal(isAuthorizeUrl('treg', 'https://www.treg.to/oauth/authorize'), false)
+  assert.equal(
+    isAuthorizeUrl('basecamp', 'https://app.basecamp.com/oauth/authorizations/new'),
+    true,
+  )
+  assert.equal(isAuthorizeUrl('bitbucket', 'https://auth.atlassian.com/authorize'), true)
+  assert.equal(isAuthorizeUrl('mailchimp', 'https://oauth.mailchimp.com/oauth2/authorize'), true)
+  assert.equal(isAuthorizeUrl('monday', 'https://auth.monday.com/oauth2/authorize'), true)
+  assert.equal(isAuthorizeUrl('granola', 'https://mcp-auth.granola.ai/oauth2/authorize'), true)
+  assert.equal(isAuthorizeUrl('cal', 'https://mcp.cal.com/oauth/authorize'), true)
+  assert.equal(isAuthorizeUrl('tally', 'https://api.tally.so/oauth/authorize'), true)
+  assert.equal(isAuthorizeUrl('beehiiv', 'https://mcp.beehiiv.com/authorize'), true)
   assert.equal(isAuthorizeUrl('conty', 'https://api.dinzo.com.br/oauth/authorize'), false)
   assert.equal(isAuthorizeUrl('himetrica', 'https://www.himetrica.com/oauth/authorize'), false)
 })
