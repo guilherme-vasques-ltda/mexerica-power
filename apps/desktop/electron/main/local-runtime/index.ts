@@ -13,6 +13,7 @@ import { logLocalTool } from '../../agent/local-exec.ts'
 import { apiUrl, deviceRegistrationAllowed } from '../../api-endpoint.ts'
 import { authSession } from '../../auth-session.ts'
 import { keychainFor, secureStorageEnabled } from '../../auth/token-store.ts'
+import { backendProxyEnv, keepBackendProxyIn } from '../../backend-socket.ts'
 import { CLIENT_VERSION_HEADER, CLIENT_VERSION_VALUE } from '../../client-version.ts'
 import { BotStorageDeviceStream } from '../../mexerica/bot-storage-device.ts'
 import { whatsappBridgeStreams } from '../../mexerica/whatsapp-bridge-stream.ts'
@@ -201,7 +202,7 @@ imageConnections.changed = () => {
 const mexericaAi = createMexericaAi({ account: () => Promise.resolve(authSession.context()) })
 
 export async function userEnv(fresh?: boolean): Promise<NodeJS.ProcessEnv> {
-  return { ...process.env, ...((await resolveShellEnv(fresh)) ?? {}) }
+  return { ...process.env, ...((await resolveShellEnv(fresh)) ?? {}), ...backendProxyEnv() }
 }
 function broadcastState(): void {
   skybergaConnectionChanged()
@@ -520,6 +521,7 @@ export const locateAgent = (provider: LocalAgentProvider, file: string) =>
 
 /** The runtime follows the signed-in account: any change of session stops it first. */
 export function initLocalRuntime(): void {
+  keepBackendProxyIn(path.join(dataDir(), 'backend-proxy'))
   loadLocatedClis(dataDir())
   ;(browserStreams as { start?: () => void }).start?.()
   watchChromeBridge(() => tunnel?.sendStatus())
