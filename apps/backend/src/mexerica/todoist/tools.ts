@@ -119,7 +119,7 @@ const TOOLS = [
   define({
     name: 'todoist_tasks',
     description:
-      'Open Todoist tasks, 50 at a time, from one project, section or label, or by a filter in Todoist’s language (e.g. "today | overdue"). Give projectId unless the person allowed every project.',
+      'Open Todoist tasks, 50 at a time, from one project, section or label, or by a filter in Todoist’s language (e.g. "today | overdue"). Use the exact projectId given, required unless every project is allowed. If nextCursor is present, offer the next page. Only report an empty project after a successful empty read with no more pages. Report unavailable projects and other failures separately.',
     inputSchema: object({
       projectId,
       sectionId: place.sectionId,

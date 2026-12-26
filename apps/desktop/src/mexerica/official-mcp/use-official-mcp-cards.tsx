@@ -44,7 +44,9 @@ export function useOfficialMcpCards(
     ({ id, name, available, connection, connections }) =>
       (available || searching || connection !== undefined || (connections?.length ?? 0) > 0) &&
       !hidden.includes(id) &&
-      matches(`${name} ${id} ${officialMcpDescription(id)}`),
+      matches(
+        `${name} ${id} ${officialMcpDescription(id)} ${connection?.name ?? ''} ${connections?.map((account) => account.name).join(' ') ?? ''}`,
+      ),
   )
   /** Another account (`add`), or one of the person's again (`connection`); a broad-only one asks first. */
   const signIn = (

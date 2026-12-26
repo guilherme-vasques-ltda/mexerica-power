@@ -5,7 +5,7 @@ import { usePersonalCredentials } from '../../views/cloud/use-personal-credentia
 import { nameOf } from '../../views/settings/personalCredentials'
 
 import { googleSource } from './card-source'
-import { CATALOG_GRID, accountsLines } from './catalog-card'
+import { CATALOG_GRID } from './catalog-card'
 import { googleSlugOf } from './catalog-dedupe'
 import { CatalogReturn } from './CatalogConnections'
 import { CatalogServiceAccounts, ServiceRow } from './CatalogServiceRow'
@@ -73,14 +73,14 @@ function GoogleRow({
       slug={route.slug}
       name={name}
       text={item.summary}
-      logo={<CloudLogo provider={item.provider} size={20} />}
+      logo={<CloudLogo provider={item.provider} size={30} />}
       source={route.direct.length > 0 ? googleSource(googleClient) : 'plugins'}
       accounts={[
         ...route.direct.map(({ login, available }) => ({
           label: login,
           attention: available === false,
         })),
-        ...accountsLines(route.plugin),
+        ...grid.linesOf(route.slug),
       ]}
       onActivate={() => {
         if (route.direct.length > 0) onOpenAccount(item.provider)

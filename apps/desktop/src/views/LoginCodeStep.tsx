@@ -63,6 +63,7 @@ export function LoginCodeStep({
           type="button"
           variant="ghost"
           size="sm"
+          disabled={busy === 'verify'}
           onClick={onBack}
           className="titlebar-no-drag"
         >

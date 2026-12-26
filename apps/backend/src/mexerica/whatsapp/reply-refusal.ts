@@ -9,15 +9,19 @@ import type { WhatsappNumber } from './numbers'
  * when they allow it. Only a contact both on the number's reply list and marked in the inbox may
  * be answered: an older server that unmarked it changed only the inbox. With no list, none is.
  */
-export function refusal(number: WhatsappNumber, target: ReplyTarget | null): string | null {
+export function refusal(
+  number: WhatsappNumber,
+  target: ReplyTarget | null,
+  reviewed = false,
+): string | null {
   const { power, sendMode } = readSettings(number.settings)
 
   if (power === 'view')
     return 'The owner set this WhatsApp to view only: you may read it, not reply.'
-  if (sendMode === 'ask')
+  if (!reviewed && sendMode === 'ask')
     return (
-      'The owner approves each WhatsApp reply first, and that approval is not available yet. ' +
-      'Nothing was sent: show the owner your reply here instead.'
+      'The owner approves each WhatsApp reply first, and this reply cannot be submitted for review. ' +
+      'Nothing was sent: do not post the reply elsewhere.'
     )
   if (!target) return 'No such chat in this bot’s WhatsApp.'
   if (target.group && power !== 'reply-groups')

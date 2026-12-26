@@ -6,7 +6,13 @@ import { isPublicBot } from '@/mexerica/public-bots'
 
 import { agentConversations } from './db/shared'
 
-export type DirectoryBot = { sessionId: string; name: string; avatar: string; public: boolean }
+export type DirectoryBot = {
+  sessionId: string
+  name: string
+  avatar: string
+  public: boolean
+  reserved?: true
+}
 export type DirectoryMember = {
   id: string
   name: string
@@ -42,7 +48,16 @@ export async function teamDirectory(
         archivedAt: { $exists: false },
         $or: [{ public: true }, ...(onlyPublic ? [] : [{ userId: viewerId }])],
       },
-      { projection: { sessionId: 1, userId: 1, title: 1, avatar: 1, public: 1 } },
+      {
+        projection: {
+          sessionId: 1,
+          userId: 1,
+          title: 1,
+          avatar: 1,
+          public: 1,
+          reservedFromBots: 1,
+        },
+      },
     )
     .sort({ title: 1 })
     .toArray()
@@ -57,6 +72,7 @@ export async function teamDirectory(
         name: bot.title,
         avatar: bot.avatar ?? '',
         public: isPublicBot(bot),
+        ...(bot.reservedFromBots ? { reserved: true as const } : {}),
       }))
 
     const entry = (bots: DirectoryBot[]) => {

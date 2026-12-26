@@ -1,7 +1,5 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { setTimeout as delay } from 'node:timers/promises'
-
-import { InstancesClient, ProjectsClient } from '@google-cloud/compute'
-import { OsLoginServiceClient } from '@google-cloud/os-login'
 
 import { AppError } from '@/lib/errors'
 
@@ -47,6 +45,7 @@ export async function getGceInstanceSshAccess(
   name: string,
 ): Promise<GcpComputeSshAccess> {
   const impersonated = await impersonateSa(handle.serviceAccountEmail, handle.teamId)
+  const { InstancesClient, ProjectsClient } = await import('@google-cloud/compute')
   const authClient = impersonated as never
 
   // Fetch raw instance + project so we can inspect OS Login metadata. The
@@ -137,6 +136,7 @@ export async function getGceInstanceSshAccess(
   const { privateKeyPem, publicKeyOpenSsh } = generateEphemeralSshKey(`atlas-${name}`)
   const expirationMicros = ((Date.now() + 5 * 60_000) * 1000).toString()
 
+  const { OsLoginServiceClient } = await import('@google-cloud/os-login')
   const oslogin = new OsLoginServiceClient({ authClient })
   const [resp] = await oslogin.importSshPublicKey({
     parent: `users/${handle.serviceAccountEmail}`,

@@ -1617,6 +1617,28 @@ describe('an agent whose computer is offline', () => {
     expect(await failures()).toEqual([])
   })
 
+  test('mention only stays silent even after reconnect, and remains readable as context', async () => {
+    await say('@agent-a title', { ...person, botMentions: [{ id: 'agent-a', mode: 'reference' }] })
+    expect(wokenSessions()).toEqual([])
+    const read = await readChannelMessages(await channel(), 'agent-a', 'agent-a-owner', true)
+
+    expect(read.messages[0]?.contextOnly).toBe(true)
+    await wakeMissedPosts({ runtimeId: 'local_agent-a-owner_mac' })
+    expect(wokenSessions()).toEqual([])
+  })
+
+  test('replying to a person does not turn a reference into a wake on reconnect', async () => {
+    await say('hello', { ...person, botMentions: [{ id: 'agent-a', mode: 'reference' }] })
+    await say('@agent-a title', {
+      ...person,
+      replyTo: { id: 'm1', authorName: 'Owner', text: 'hello' },
+      botMentions: [{ id: 'agent-a', mode: 'reference' }],
+    })
+    expect(wokenSessions()).toEqual([])
+    await wakeMissedPosts({ runtimeId: 'local_agent-a-owner_mac' })
+    expect(wokenSessions()).toEqual([])
+  })
+
   test('is woken for the posts it missed when its computer is back, and only for those', async () => {
     await say('anyone there?')
     // Its notice was lost while it was away.
