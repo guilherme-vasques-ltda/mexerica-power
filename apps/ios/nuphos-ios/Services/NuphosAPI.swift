@@ -22,17 +22,37 @@ extension NuphosAPI {
     /// `GET /invitations`: the invitations to this account's email that nobody has answered yet. One
     /// to a team that is gone comes back without it and can never be accepted, so it is left out.
     static func pendingInvitations(token: String, timeout: TimeInterval = 20) async throws -> [TeamInvitation] {
-        struct Envelope: Decodable { let invitations: [TeamInvitation]? }
-        let envelope: Envelope = try await get("invitations", token: token, timeout: timeout)
-        return (envelope.invitations ?? []).filter { $0.isPending && $0.team != nil }
+        let invitations: [TeamInvitation] = try await invitationPages("invitations", token: token, timeout: timeout)
+        return invitations.filter { $0.isPending && $0.team != nil }
+    }
+
+    private struct InvitationPage<Row: Decodable>: Decodable {
+        let invitations: [Row]
+        let nextCursor: String?
+    }
+
+    static func invitationPages<Row: Decodable & Identifiable>(_ path: String, token: String, timeout: TimeInterval = 20) async throws -> [Row] {
+        var rows: [Row] = []
+        var seen = Set<Row.ID>()
+        var cursors = Set<String>()
+        var query = [URLQueryItem(name: "pending", value: "true")]
+        while true {
+            let page: InvitationPage<Row> = try await get(path, query: query, token: token, timeout: timeout)
+            rows += page.invitations.filter { seen.insert($0.id).inserted }
+            guard let next = page.nextCursor, !next.isEmpty else { return rows }
+            guard cursors.insert(next).inserted else { throw Failure.invalidResponse }
+            query = [query[0], URLQueryItem(name: "cursor", value: next)]
+        }
     }
 
     /// `POST /invitations/:id/accept` joins the team; `.../reject` declines. A 404 `invitation_not_found`
     /// means it was answered or withdrawn meanwhile.
-    static func answerInvitation(token: String, id: String, accept: Bool) async throws {
-        let _: JSONValue = try await WorkspaceAPI.request(
+    @discardableResult
+    static func answerInvitation(token: String, id: String, accept: Bool) async throws -> Bool {
+        let result: JSONValue = try await WorkspaceAPI.request(
             "invitations/\(id)/\(accept ? "accept" : "reject")", token: token, method: "POST", body: .object([:])
         )
+        return result["invitation"]?["alreadyMember"]?.boolValue == true
     }
 
     /// `GET /teams/:id/members?includeRemoved=true`. Removed members are

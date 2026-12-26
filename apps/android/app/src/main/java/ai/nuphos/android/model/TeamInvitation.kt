@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 package ai.nuphos.android.model
 
 import kotlinx.serialization.Serializable
@@ -26,4 +27,4 @@ data class TeamInvitation(
 }
 
 @Serializable
-data class TeamInvitationsEnvelope(val invitations: List<TeamInvitation> = emptyList())
+data class TeamInvitationsEnvelope(val invitations: List<TeamInvitation> = emptyList(), val nextCursor: String? = null)

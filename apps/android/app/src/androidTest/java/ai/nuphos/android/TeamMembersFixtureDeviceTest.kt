@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 package ai.nuphos.android
 
 import androidx.compose.runtime.remember
@@ -32,11 +33,12 @@ class TeamMembersFixtureDeviceTest {
         override suspend fun invitations() = invitations.toList()
         override suspend fun invite(email: String, role: String): Boolean {
             writes += "invite:$email:$role"
-            invitations += TeamInvitation(id = "inv2", teamId = "t1", inviteeEmail = email, role = role); return true
+            invitations += TeamInvitation(id = "inv${invitations.size + 1}", teamId = "t1", inviteeEmail = email, role = role); return true
         }
         override suspend fun resend(invitationId: String): Boolean { writes += "resend:$invitationId"; return true }
         override suspend fun cancel(invitationId: String) { writes += "cancel:$invitationId"; invitations.removeAll { it.id == invitationId } }
         override suspend fun setRole(memberId: String, role: String) { writes += "role:$memberId:$role" }
+        override suspend fun transfer(memberId: String) { writes += "transfer:$memberId" }
         override suspend fun remove(memberId: String) { writes += "remove:$memberId"; members.removeAll { it.id == memberId } }
         override suspend fun leave() { writes += "leave" }
     }
@@ -77,6 +79,19 @@ class TeamMembersFixtureDeviceTest {
         compose.onNodeWithTag("members-invite-send").performClick()
         compose.waitUntil(5_000) { compose.onAllNodesWithTag("invitation:inv2").fetchSemanticsNodes().isNotEmpty() }
         assertEquals(listOf("invite:fresh@example.com:EDITOR"), writes)
+    }
+
+    @Test fun secondInvitationStartsAsEditorEvenAfterAnAdminInvitation() {
+        render()
+        compose.onNodeWithTag("members-invite-role").performClick()
+        compose.onNodeWithTag("invite-role:ADMINISTRATOR").performClick()
+        compose.onNodeWithTag("members-invite-email").performTextInput("first@example.com")
+        compose.onNodeWithTag("members-invite-send").performClick()
+        compose.waitUntil(5_000) { compose.onAllNodesWithTag("invitation:inv2").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithTag("members-invite-email").performTextInput("next@example.com")
+        compose.onNodeWithTag("members-invite-send").performClick()
+        compose.waitUntil(5_000) { writes.size == 2 }
+        assertEquals(listOf("invite:first@example.com:ADMINISTRATOR", "invite:next@example.com:EDITOR"), writes)
     }
 
     @Test fun aPlainMemberCanOnlyLeave() {

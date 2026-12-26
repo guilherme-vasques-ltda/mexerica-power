@@ -4,6 +4,7 @@ import { Link2, Mail, ShieldCheck, UserMinus, XCircle } from 'lucide-react'
 import { api } from '../../api'
 import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n'
+import { loadTeamMembers } from '../../mexerica/teams/memberList'
 
 import { roleLabel, roleSummary } from './memberRows'
 
@@ -15,6 +16,7 @@ import type { FormEvent } from 'react'
 type ActionsArgs = {
   teamId: string
   currentUserId: string
+  onTransferOwnership?: (member: TeamMember) => void
   inviteEmail: string
   /** What the invited person joins as. */
   inviteRole: TeamRole
@@ -55,6 +57,7 @@ function copyInviteLink(url: string) {
 export function useMemberActions({
   teamId,
   currentUserId,
+  onTransferOwnership,
   inviteEmail,
   inviteRole,
   inviteSubmitting,
@@ -68,7 +71,7 @@ export function useMemberActions({
 }: ActionsArgs) {
   async function refreshRows() {
     const [memberItems, invitationItems] = await Promise.all([
-      api.atlasListTeamMembers(teamId),
+      loadTeamMembers(teamId),
       api.atlasListTeamInvitations(teamId),
     ])
 
@@ -202,10 +205,11 @@ export function useMemberActions({
           key: 'resend-invite',
           label: t('Resend email'),
           icon: Mail,
-          disabled: busy,
+          disabled: busy || row.invitation.alreadyMember,
+          hint: row.invitation.alreadyMember ? t('Joined') : undefined,
           onSelect: () => resendInvitation(row.invitation),
         },
-        ...(url
+        ...(url && !row.invitation.alreadyMember
           ? [
               {
                 key: 'copy-invite',
@@ -230,7 +234,25 @@ export function useMemberActions({
       ]
     }
 
+    if (row.member.isOwner) return []
     const isSelf = row.member.id === currentUserId
+    const transfer: ContextMenuItem[] = []
+
+    if (onTransferOwnership && !isSelf && !row.member.removedAt) {
+      transfer.push({
+        key: 'transfer-ownership',
+        label: t('Transfer ownership'),
+        icon: ShieldCheck,
+        disabled: actingRowKey !== null,
+        confirm: t(
+          'Make {name} the owner and an administrator? You stay on the team with your current role.',
+          {
+            name: row.member.name || row.member.email,
+          },
+        ),
+        onSelect: () => onTransferOwnership(row.member),
+      })
+    }
     const roleItems: ContextMenuItem[] = (['ADMINISTRATOR', 'EDITOR', 'VIEWER'] as const)
       .filter((role) => role !== row.member.role)
       .map((role) => ({
@@ -249,6 +271,7 @@ export function useMemberActions({
 
     return [
       ...roleItems,
+      ...transfer,
       ...(roleItems.length > 0 ? [{ key: 'sep-role', separator: true } as ContextMenuItem] : []),
       {
         key: 'remove-member',

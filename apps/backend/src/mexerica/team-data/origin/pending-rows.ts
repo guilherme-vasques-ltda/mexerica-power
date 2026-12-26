@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // Where the rows of a deleted team, and of an account being deleted, are in each collection the
 // catalog still marks `pending` (MEP-1765). Read only: a dry run counts them, and nothing here
 // erases. pending-rows.test.ts fails when a pending collection has no way to be found.
@@ -5,7 +6,8 @@ import { db } from '@/lib/db'
 
 import { teamPrefix } from '../sign-in-erasure'
 
-import { sameId } from './steps'
+import { idsOf, sameId } from './steps'
+import { savedSessions } from './team-chats'
 
 import type { Target } from './types'
 import type { Document } from 'mongodb'
@@ -53,7 +55,6 @@ export const PENDING_TEAM_ROWS: Record<string, Where<TeamKeys>> = {
   'agent_bot_import_files.chunks': importFile.chunks,
   'agent_bot_import_files.files': importFile.files,
   agent_bot_imports: team('teamId'),
-  agent_conversations: team('teamId'),
   agent_device_access_audit: team('teamId'),
   agent_device_exec_audit: teamOrSession('sessionId'),
   agent_device_join_tokens: ({ boxes }) => ({ deviceId: { $in: boxes } }),
@@ -67,12 +68,9 @@ export const PENDING_TEAM_ROWS: Record<string, Where<TeamKeys>> = {
     'pendingResets.teamId',
   ),
   agent_devices_forgotten: team('signIns.teamId', 'pendingResets.teamId'),
-  agent_events: session('conversationId'),
   agent_journal: teamOrSession('sessionId', 'actor.teamId'),
   agent_journal_seal: seal,
-  agent_messages: session('sessionId'),
   agent_reminders: teamOrSession('sessionId'),
-  agent_resource_links: teamOrSession('sessionId'),
   agent_task_reports: sessionAlone('sessionId'),
   agent_todos: sessionAlone('taskId'),
   agent_token_usage: teamOrSession('sessionId'),
@@ -238,14 +236,6 @@ export const UNFOUND_ACCOUNT_ROWS: Record<string, string> = {
   native_auth_sessions: 'Only a handle with no identity yet is left, and it goes by its TTL',
 }
 
-const idsOf = async (name: string, filter: Document, field = '_id') => {
-  const cursor = db()
-    .collection(name)
-    .find(filter, { projection: { [field]: 1 } })
-
-  return (await cursor.toArray()).flatMap((row) => (row[field] as unknown) ?? [])
-}
-
 async function rowKeys({ id, oid }: Pick<Target, 'id' | 'oid'>, field: string): Promise<RowKeys> {
   const mine = named(field)({ id, oid, sessions: [], importFiles: [] })
 
@@ -257,11 +247,16 @@ async function rowKeys({ id, oid }: Pick<Target, 'id' | 'oid'>, field: string): 
   }
 }
 
-async function teamKeys(target: Pick<Target, 'id' | 'oid'>): Promise<TeamKeys> {
+async function teamKeys(
+  target: Pick<Target, 'id' | 'oid'> & { jobId?: string },
+): Promise<TeamKeys> {
   const box = { 'box.teamId': sameId(target.id) }
 
+  const keys = await rowKeys(target, 'teamId')
+
   return {
-    ...(await rowKeys(target, 'teamId')),
+    ...keys,
+    sessions: [...new Set([...keys.sessions, ...(await savedSessions(target.jobId))])],
     boxes: (await idsOf('agent_devices', box, 'deviceId')) as string[],
   }
 }
@@ -283,7 +278,9 @@ const filters = <Keys>(rows: Record<string, Where<Keys>>, keys: Keys) =>
   Object.entries(rows).map(([name, where]) => [name, where(keys)] as const)
 
 /** How many rows each pending collection still has for the target; the empty ones are left out. */
-export async function countPendingRows(target: Pick<Target, 'kind' | 'id' | 'oid'>) {
+export async function countPendingRows(
+  target: Pick<Target, 'kind' | 'id' | 'oid'> & { jobId?: string },
+) {
   const pending =
     target.kind === 'team'
       ? filters(PENDING_TEAM_ROWS, await teamKeys(target))
