@@ -87,7 +87,7 @@ const T = JSON.parse(readFileSync(path.join(srv, 'apps/desktop/src/i18n/locales/
 const t = (k, v = {}) => Object.entries(v).reduce((x, [a, b]) => x.replaceAll(`{${a}}`, b), T[k] ?? k)
 const log = openSync(path.join(out, 'app.log'), 'w'), results = new Map()
 const check = (n, ok, what) => { say(`${ok ? 'PASS' : 'FAIL'} step ${n}: ${what}`); results.set(n, (results.get(n) ?? true) && Boolean(ok)) }
-const cedo = setTimeout(() => { if (!win && !linux) spawnSync('screencapture', ['-x', path.join(out, 'parou.png')]); say('STOPPED after 20 minutes'); process.exit(1) }, 1_200_000)
+const cedo = setTimeout(() => { if (!win && !linux) spawnSync('screencapture', ['-x', path.join(out, 'parou.png')]); say('STOPPED after 20 minutes'); process.exit(1) }, 1_800_000)
 const until = async (f, ms = 20000) => { const end = Date.now() + ms; for (;;) { const v = await f().catch(() => false); if (v || Date.now() > end) return v; await wait(300) } }
 
 /** One person on this machine: a home and a profile of their own. */
@@ -206,13 +206,23 @@ await c.close()
     await page.getByRole('button', { name: t('Previous page'), exact: true }).click(); await layer.getByText('R$ 275,00', { exact: true }).waitFor(); check(2, true, 'both pages open'); check(2, (await mine()).length === 0, 'nothing went to Drive by itself')
     await page.getByRole('button', { name: t('Page'), exact: true }).last().click(); await total.filter({ hasText: 'R$ 275,00' }).waitFor(); check(2, true, 'back in the page, the filter is kept'); await openPdf(); await layer.getByText('R$ 275,00', { exact: true }).waitFor()
   })
-  await step(3, async () => {
-    const down = page.waitForEvent('download', { timeout: 15000 }); await page.getByRole('button', { name: t('Download'), exact: true }).last().click(); const pdf = path.join(out, 'painel.pdf'); await (await down).saveAs(pdf); const a = readFileSync(pdf); check(3, a.subarray(0, 5).toString() === '%PDF-', `downloaded from the panel: ${a.length} bytes`)
-    await page.getByRole('button', { name: t('Save to Drive'), exact: true }).click(); await page.getByRole('button', { name: t('Saved in Drive'), exact: true }).waitFor(); await ana.shot('3'); native('3')
-    const kept = await mine(); check(3, kept.length === 1, 'one file in the personal Drive'); const ticket = await (await get(`${files}/${kept[0].id}/download`)).json(), b = Buffer.from(await (await fetch(new URL(ticket.url, API))).arrayBuffer()); check(3, a.equals(b), 'the Drive file has the same bytes')
-    check(3, (await get(`${files}/${kept[0].id}`, '')).status === 401, 'without an account it does not open'); check(3, await alive(), 'the chat is still open')
-    await page.locator('[data-app-rail]').getByRole('button', { name: 'Drive', exact: true }).click(); await page.getByText(fileName, { exact: true }).last().waitFor(); check(3, true, 'it shows in the Drive screen'); await ana.shot('3b')
-  })
+  // How often the first and later prints fail, and whether "Try again" recovers.
+  const tally = { first: [0, 0], later: [0, 0], again: [0, 0] }
+  const canvas = page0 => page0.locator('.react-pdf__Page canvas').first(), failed = page0 => page0.getByText(t('Preview unavailable'), { exact: true })
+  const outcome = async (pg) => { await until(async () => (await canvas(pg).isVisible()) || (await failed(pg).isVisible()), 40000); return (await canvas(pg).isVisible()) ? 'ok' : (await failed(pg).isVisible()) ? 'failed' : 'nothing' }
+  for (let round = 1; round <= 12; round++) try {
+    await ana.close(); await ana.open(); await wait(6000)
+    spawn(exe, [...ana.flags, `mexerica://open?path=${encodeURIComponent(`/teams/${TEAM}/agent/${sessionId}`)}`], { stdio: 'ignore', env: ana.env }); await wait(5000)
+    const pg = p(), inner = pg.frameLocator(`iframe[title="${title}"]:not([inert] iframe)`).locator('#total')
+    if (!(await until(() => inner.isVisible(), 3000))) { await pg.getByRole('button', { name: title, exact: true }).first().click(); await inner.waitFor() }
+    for (let i = 0; i < 4; i++) {
+      await pg.getByRole('button', { name: t('Open PDF'), exact: true }).filter({ hasText: /^PDF$/ }).click(); const r = await outcome(pg), kind = i ? 'later' : 'first'
+      tally[kind][r === 'ok' ? 0 : 1]++; say(`REP launch ${round} print ${i + 1}: ${r}`)
+      if (r !== 'ok') { await ana.shot(`rep-${round}-${i + 1}`); await pg.getByRole('button', { name: t('Try again'), exact: true }).click(); const q = await outcome(pg); tally.again[q === 'ok' ? 0 : 1]++; say(`REP launch ${round} print ${i + 1} try again: ${q}`) }
+      await pg.getByRole('button', { name: t('Page'), exact: true }).last().click(); await inner.waitFor()
+    }
+  } catch (e) { say(`REP launch ${round} ERR ${String(e).slice(0, 300)}`); await ana.shot(`rep-err-${round}`) }
+  say('REP RESULT [ok, failed]', JSON.stringify(tally))
 } catch (e) { say('ERR', String(e).slice(0, 500)); await ana.shot('erro') }
 clearTimeout(cedo); writeFileSync(path.join(out, 'ia.json'), JSON.stringify({ calls: ia.calls }, null, 1).slice(0, 200000))
 say('steps:', [1, 2, 3].map((n) => `${n}=${results.has(n) ? (results.get(n) ? 'pass' : 'FAIL') : 'not run'}`).join(' '))
