@@ -68,17 +68,14 @@ function isolate() {
   return isolated
 }
 
-export type OpenVoiceMedia = typeof openVoiceMedia
-export function openVoiceMedia(
-  allowed: () => boolean,
-  events: Pick<Events, 'caption' | 'speaking' | 'disconnected'>,
-) {
+export function createVoiceWindow(allowed: () => boolean, pcm = false) {
   const isolated = isolate()
   const win = new BrowserWindow({
     show: false,
     webPreferences: {
       session: isolated,
       preload: fileURLToPath(new URL('./skyberga-voice-media-preload.cjs', import.meta.url)),
+      additionalArguments: pcm ? ['--skyberga-pcm'] : [],
       sandbox: true,
       contextIsolation: true,
       nodeIntegration: false,
@@ -87,6 +84,23 @@ export function openVoiceMedia(
       autoplayPolicy: 'no-user-gesture-required',
     },
   })
+  const contents = win.webContents
+
+  admitted.set(contents, allowed)
+  contents.setWindowOpenHandler(() => ({ action: 'deny' }))
+  contents.on('will-attach-webview', (event) => event.preventDefault())
+  contents.on('will-frame-navigate', (event) => event.preventDefault())
+  contents.on('will-redirect', (event) => event.preventDefault())
+
+  return { win, revoke: () => admitted.delete(contents) }
+}
+
+export type OpenVoiceMedia = typeof openVoiceMedia
+export function openVoiceMedia(
+  allowed: () => boolean,
+  events: Pick<Events, 'caption' | 'speaking' | 'disconnected'>,
+) {
+  const { win, revoke } = createVoiceWindow(allowed)
   const contents = win.webContents
   const offer = voiceDeferred<string>()
   const ready = voiceDeferred<void>()
@@ -100,17 +114,12 @@ export function openVoiceMedia(
 
   void offer.promise.catch(() => undefined)
   void ready.promise.catch(() => undefined)
-  admitted.set(contents, allowed)
-  contents.setWindowOpenHandler(() => ({ action: 'deny' }))
-  contents.on('will-attach-webview', (event) => event.preventDefault())
-  contents.on('will-frame-navigate', (event) => event.preventDefault())
-  contents.on('will-redirect', (event) => event.preventDefault())
 
   function finalize(code: 'openai_live_disconnected' | 'live_mic_permission_denied') {
     if (destroyed) return
     destroyed = true
     clearTimeout(timer)
-    admitted.delete(contents)
+    revoke()
     offer.reject(new LiveFault(code))
     ready.reject(new LiveFault(code))
     if (!win.isDestroyed()) win.destroy()
@@ -200,7 +209,7 @@ export function openVoiceMedia(
       }
       if (closing) return
       closing = true
-      admitted.delete(contents)
+      revoke()
       try {
         contents.setAudioMuted(true)
       } catch {
