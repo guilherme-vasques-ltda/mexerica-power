@@ -1,0 +1,76 @@
+// The sale of one reservation: the command written with it, what the sale side confirmed about
+// its checkout, and why it waits when it does. It outlives a released order, so a payment that
+// shows up later still finds what it was for. No card, address or name is kept.
+
+import { db } from '@/lib/db'
+
+import type { StockQuote } from '../cloud-stock/commerce'
+
+export const CLOUD_CHECKOUTS = 'mexerica_cloud_checkouts'
+export const CLOUD_SALE_EVENTS = 'mexerica_cloud_sale_events'
+
+export type BillingCycle = {
+  subscriptionId: string
+  invoiceId: string
+  periodStart: Date
+  periodEnd: Date
+}
+
+export type CheckoutSession = {
+  checkoutId: string
+  url: string
+  stripeCustomerId: string
+  openedAt: Date
+  expiresAt: Date
+}
+
+export type CheckoutRecord = {
+  /** The order's id. */
+  _id: string
+  teamId: string
+  attemptKey: string
+  machineId: string
+  generation: number
+  quote: StockQuote
+  /** `pending`: never sent. `sent`: asked, result not confirmed yet. */
+  phase: 'pending' | 'sent' | 'open' | 'linked' | 'released'
+  /** While set and ahead, another run is sending this command. */
+  sendingUntil?: Date
+  session?: CheckoutSession
+  cycle?: BillingCycle
+  /** Why it needs reconciliation. The computer stays as it is meanwhile. */
+  review?: string
+  /** When payment and plan were first confirmed for this order. */
+  confirmedAt?: Date
+  /** When it was linked or released. */
+  closedAt?: Date
+  checkedAt: Date
+  createdAt: Date
+}
+
+export type SaleSource = 'stripe' | 'autumn'
+
+export type SaleEventRecord = {
+  _id: string
+  source: SaleSource
+  eventId: string
+  orderIds: string[]
+  receivedAt: Date
+}
+
+export const cloudCheckouts = () => db().collection<CheckoutRecord>(CLOUD_CHECKOUTS)
+export const cloudSaleEvents = () => db().collection<SaleEventRecord>(CLOUD_SALE_EVENTS)
+
+let indexes: Promise<unknown> | undefined
+
+export function ensureCheckoutIndexes(): Promise<unknown> {
+  indexes ??= Promise.all([
+    cloudCheckouts().createIndex({ teamId: 1, attemptKey: 1 }, { unique: true }),
+    cloudSaleEvents().createIndex({ source: 1, eventId: 1 }, { unique: true }),
+  ]).catch((error: unknown) => {
+    indexes = undefined
+    throw error
+  })
+
+  return indexes
+}

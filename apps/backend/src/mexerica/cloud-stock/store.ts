@@ -69,7 +69,7 @@ let indexes: Promise<unknown> | undefined
 export function ensureStockIndexes(): Promise<unknown> {
   indexes ??= Promise.all([
     stockMachines().createIndex({ provider: 1, providerRef: 1 }, { unique: true }),
-    // One order per team, and one per machine: this version has no cancelled or ended orders.
+    // One order per team, and one per machine. A released reservation is deleted, not kept here.
     stockOrders().createIndex({ teamId: 1 }, { unique: true }),
     stockOrders().createIndex({ machineId: 1 }, { unique: true }),
   ]).catch((error: unknown) => {
