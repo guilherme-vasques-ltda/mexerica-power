@@ -10,7 +10,7 @@ import time
 
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from x11_surface import (active, bind, c, covers, cursor, display, integer, owner, pages, probe,
+from x11_surface import (active, bind, c, covers, cursor, display, give_back, integer, owner, pages, probe,
                          proc, process, ptr, ref, root, surface, tell, watch, window_pid, word, x)
 
 
@@ -42,6 +42,7 @@ class Guard:
         self.last = None
         self.beat = time.monotonic()
         self.hud = None
+        self.previous = self.foreground = None
         self.pressing = False
         self.fd = bind(x, 'XConnectionNumber', integer, ptr)(display)
         self.escape_code = bind(x, 'XKeysymToKeycode', c.c_ubyte, ptr, word)(display, 0xff1b)
@@ -135,6 +136,12 @@ class Guard:
             return
         if op == 'hud':
             self.hud = (msg.get('hud') or {}).get('windowId')
+            if not self.hud:
+                self.previous = self.foreground = None
+            return
+        if op == 'giveBack':
+            if here:
+                give_back(self.previous, self.hud)
             return
         if op == 'chord':
             return
@@ -197,6 +204,11 @@ class Guard:
         try:
             while os.getppid() == owner:
                 self.inputs()
+                window = active() if self.hud else None
+                if window != self.foreground:
+                    self.foreground = window
+                    if window and window != self.hud:
+                        self.previous = surface(target=window)
                 self.health()
                 if self.armed and (time.monotonic()-self.beat > .75 or select.select([self.armed[0]], [], [], 0)[0]):
                     self.pause('tapLost')

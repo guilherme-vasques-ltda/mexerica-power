@@ -331,6 +331,7 @@ export function registerDesktopLive(
     request: desktopRequest({
       ...device,
       steps,
+      pointer: process.platform !== 'linux',
       showResult,
       returned: (ms) => core.work.returned(ms),
       cloudConsent: () =>
