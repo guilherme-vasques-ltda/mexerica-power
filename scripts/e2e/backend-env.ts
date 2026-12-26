@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // The backend as the e2e stack runs it, on `port` and `mongoUri`; nothing here is a real credential.
 import { connect } from 'node:net'
 import { networkInterfaces } from 'node:os'
@@ -21,6 +22,7 @@ export function backendEnv(port: number, apiUrl: string, mongoUri: string) {
     ATLAS_REDIS_ENABLED: 'false',
     NUPHOS_DEV_EMAIL_OTP_LOG: 'true',
     NUPHOS_LOCAL_STACK: 'true',
+    MEXERICA_DECISION_FILES: 'true',
     // An agent host that went away: a turn waits 20 s for it instead of a minute, and its sessions'
     // reattach back-off sums to 33 s instead of 108 s. The order holds: 20 < 33 < 40. The longest
     // planned outage outside channel-away is about 8 s (question-scenarios).
