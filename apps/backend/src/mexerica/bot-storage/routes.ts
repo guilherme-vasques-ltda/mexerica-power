@@ -119,7 +119,7 @@ export function createBotStorageRoutes(deps: Partial<BotStorageRouteDeps> = {}) 
   registerSpaceRoutes(app, '/channels/:sessionId', groupAccess, shared)
   registerSpaceRoutes(app, '/teams/:teamId', teamAccess, shared)
   registerDrive(app, shared, requireShared)
-  registerPrototypeRoutes(app, ready)
+  registerPrototypeRoutes(app, ready, () => settings().pageComments !== false)
   registerBackupRoutes(app, ready)
   registerBotDeletionRoutes(app, () => {
     if (!settings().botDeletion) unavailable()

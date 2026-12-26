@@ -1,13 +1,12 @@
 import { MessageCircle } from 'lucide-react'
 import { useState } from 'react'
 
-import { openBotChannel } from '../../components/channels/botChannel'
-import { seedChannelComposer } from '../../components/channels/channelSeed'
-import { setSidebarMode } from '../../components/sidebar/sidebarModeStore'
 import { Button } from '../../components/ui/button'
 import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n'
 import { useOwnBots } from '../connector-accounts/use-own-bots'
+
+import { preparePageChat } from './preparePageChat'
 
 import type { ListedPage } from '../../../shared/mexerica/pages'
 
@@ -29,7 +28,7 @@ export function TalkToBot({
   onOpenConversation: OpenConversation
 }) {
   const [opening, setOpening] = useState(false)
-  const { teamId, botId, artifactId, latestFileId } = origin
+  const { teamId, botId, latestFileId } = origin
   const bot = useOwnBots(teamId).find((row) => row.sessionId === botId)
 
   if (!bot) return null
@@ -40,26 +39,7 @@ export function TalkToBot({
       const bytes = await window.api.mexericaBotStorageBytes(teamId, botId, latestFileId)
 
       if (!bytes) throw new Error('The file is not in the Drive')
-      const filePaths = await window.api.savePastedAttachments({
-        files: [
-          { name: `${artifactId}.html`, type: 'text/html', bytes: new Uint8Array(bytes).buffer },
-        ],
-      })
-
-      openBotChannel(teamId, botId, (key) => {
-        const chatId = key.replace(/^agent-session:/u, '')
-
-        seedChannelComposer(
-          chatId,
-          t('About the page “{title}” ({id}): ', { title, id: artifactId }),
-          {
-            append: true,
-            filePaths,
-          },
-        )
-        setSidebarMode(teamId, 0)
-        onOpenConversation(chatId, teamId)
-      })
+      await preparePageChat(origin, title, bytes, onOpenConversation)
     } catch (error) {
       toast.apiError(t('Could not get the page from the Bot’s Drive'), error, {
         fallback: t('Try again.'),

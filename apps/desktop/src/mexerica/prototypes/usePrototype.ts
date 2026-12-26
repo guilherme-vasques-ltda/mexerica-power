@@ -8,6 +8,8 @@ import { payloadOf } from '../chat/tool-payload'
 import { useStorageCapabilities } from '../files/use-bot-files'
 import { deviceOff, toastDeviceOff } from '../files/use-storage-place'
 
+import { previewLink, savedRevision, sha256 } from './reference'
+
 import type { ArtifactPayload } from '../../components/agent/artifacts/artifactPayload'
 import type { OpenLink } from '../../components/agent/panel/LocalUrlChip'
 
@@ -20,15 +22,8 @@ export function prototypeBot(output: unknown): string | null {
   return typeof drive?.botId === 'string' ? drive.botId : null
 }
 
-async function sha256(text: string): Promise<string> {
-  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text))
-
-  return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, '0')).join('')
-}
-
 /**
- * A Bot's page as its Drive holds it now. The version is found by its content: the chat numbers
- * the calls it shows, and the Drive does not keep the same page twice.
+ * Bind a card to its Drive receipt. Legacy cards with ambiguous HTML open beside the chat.
  */
 export function usePrototype(
   teamId: string | undefined,
@@ -36,22 +31,36 @@ export function usePrototype(
   toolCallId: string,
   page: Page,
   onOpen: OpenLink | undefined,
+  output: unknown,
 ) {
+  const receipt = payloadOf(output)?.drive as { version?: number; fileId?: string } | undefined
   const enabled = useStorageCapabilities().botStorage && Boolean(teamId && botId)
-  const queryKey = [...queryKeys.team(teamId ?? ''), 'mexerica-prototype', botId, toolCallId]
+  const queryKey = [
+    ...queryKeys.team(teamId ?? ''),
+    'mexerica-prototype',
+    botId,
+    page.artifactId,
+    toolCallId,
+    receipt?.version,
+    receipt?.fileId,
+  ]
   const kept = useQuery(
     {
       queryKey,
       queryFn: async () => {
         const [hash, versions] = await Promise.all([
-          sha256(page.content),
+          sha256(new TextEncoder().encode(page.content).buffer),
           window.api.mexericaBotStorage(teamId, botId!, {
             kind: 'pageVersions',
             artifactId: page.artifactId,
           }),
         ])
 
-        return versions.findLast((version) => version.sha256 === hash)?.version ?? null
+        const revision = savedRevision(versions, hash, receipt)
+        return {
+          revision,
+          missing: !revision && !receipt?.fileId && !versions.some((v) => v.sha256 === hash),
+        }
       },
       enabled,
       retry: false,
@@ -75,19 +84,22 @@ export function usePrototype(
     },
     queryClient,
   )
-  const version = kept.data
+  const version = kept.data?.revision?.version
 
   return {
     saved: typeof version === 'number',
     version: version ?? null,
     /** The Drive answered and does not hold this page. */
-    missing: version === null,
+    missing: kept.data?.missing === true,
     saving: save.isPending,
     save: () => save.mutate(),
     /** Shows the saved page in the built-in browser; nothing is published. */
     open: async () => {
       try {
-        const url = await window.api.mexericaBotPageLink(teamId, botId!, page.artifactId, version!)
+        const url = await previewLink(
+          { teamId: teamId!, botId: botId!, artifactId: page.artifactId, title: page.title },
+          kept.data!.revision!,
+        )
 
         if (!onOpen?.(url, false)) toast.error(t('Could not open in browser'))
       } catch (error) {

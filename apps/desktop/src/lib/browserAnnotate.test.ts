@@ -1,7 +1,14 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import { runInNewContext } from 'node:vm'
 
-import { captureArea, commentModeScript, formatComment, parsePick } from './browserAnnotate.ts'
+import {
+  STILL_PICKED_SCRIPT,
+  captureArea,
+  commentModeScript,
+  formatComment,
+  parsePick,
+} from './browserAnnotate.ts'
 
 const rect = { x: 10, y: 20, width: 100, height: 30 }
 
@@ -60,4 +67,42 @@ test('capture area pads the element and stays inside the page', () => {
 test('only an integer pin number reaches the page script', () => {
   assert.ok(commentModeScript(3).includes('s.pin(3)'))
   assert.ok(!commentModeScript().includes('s.pin('))
+})
+
+test('identically titled charts cannot replace a removed pick before capture', async () => {
+  const parent = { children: [] as object[] }
+  const chart = () => ({
+    nodeType: 1,
+    localName: 'svg',
+    innerText: 'Sales',
+    parentElement: parent,
+    isConnected: true,
+    getBoundingClientRect: () => rect,
+  })
+  const first = chart()
+  const second = chart()
+  parent.children.push(first, second)
+  const events = new Map<string, (event: object) => void>()
+  const context = {
+    window: {},
+    requestAnimationFrame: () => 1,
+    addEventListener: (name: string, fn: (event: object) => void) => events.set(name, fn),
+    document: {
+      createElement: () => ({ style: {}, attachShadow: () => ({ append: () => {} }) }),
+      documentElement: { append: () => {} },
+      querySelector: (selector: string) =>
+        selector === 'svg:nth-of-type(1)' ? parent.children[0] : null,
+    },
+  }
+  const picked = runInNewContext(commentModeScript(), context) as Promise<unknown>
+  events.get('click')!({
+    target: first,
+    preventDefault: () => {},
+    stopImmediatePropagation: () => {},
+  })
+  assert.equal(parsePick(await picked)?.selector, 'svg:nth-of-type(1)')
+  assert.equal(runInNewContext(STILL_PICKED_SCRIPT, context), true)
+  first.isConnected = false
+  parent.children.shift()
+  assert.equal(runInNewContext(STILL_PICKED_SCRIPT, context), false)
 })

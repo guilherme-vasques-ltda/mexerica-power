@@ -25,7 +25,7 @@ Vale para tudo que a pessoa vê: Desktop, iOS, Android, CLI, extensão do Chrome
 - Tarefas, notas, pessoas, reuniões: [design/pessoal.md](design/pessoal.md)
 - E-mail: [design/email.md](design/email.md)
 - Arquivos, Drive, armazenamento: [design/arquivos.md](design/arquivos.md)
-- Computadores, pastas isoladas, navegador: [design/computadores.md](design/computadores.md)
+- Computadores, pastas isoladas, navegador e comentários na prévia privada: [design/computadores.md](design/computadores.md)
 - Configurações, instruções dos Bots, conta, equipe, Sobre: [design/configuracoes.md](design/configuracoes.md)
 - Avisos, recados, Não perturbe: [design/avisos.md](design/avisos.md)
 - Voz, ditado, ligação ao vivo: [design/voz.md](design/voz.md)

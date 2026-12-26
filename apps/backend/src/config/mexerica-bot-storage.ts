@@ -53,6 +53,7 @@ export type MexericaBotStorageSettings = {
   driveServerDisk?: boolean
   /** A person may delete one of their own archived Bots for good, with its files (MEP-1606). On unless turned off. */
   botDeletion?: boolean
+  pageComments?: boolean
 }
 
 export type ManagedBucket = {
@@ -102,6 +103,7 @@ const OFF: MexericaBotStorageSettings = {
   device: false,
   driveManaged: false,
   driveServerDisk: false,
+  pageComments: false,
   botDeletion: false,
 }
 
@@ -136,6 +138,7 @@ export function mexericaBotStorageConfig(): MexericaBotStorageSettings {
     device: bool('MEXERICA_BOT_STORAGE_DEVICE', false),
     driveManaged: bool('MEXERICA_DRIVE_MANAGED', false),
     driveServerDisk: bool('MEXERICA_DRIVE_SERVER_DISK', false),
+    pageComments: bool('MEXERICA_PAGE_COMMENTS', true),
     botDeletion: bool('MEXERICA_BOT_DELETION', true),
   }
 }

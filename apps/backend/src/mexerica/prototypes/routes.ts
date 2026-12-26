@@ -24,13 +24,17 @@ const saveBody = z
   .strict()
 
 /** The interactive pages a Bot made, for its owner alone, like the rest of the Bot's Drive. */
-export function registerPrototypeRoutes(app: Hono<AuthedEnv>, ready: () => BotStorageContext) {
+export function registerPrototypeRoutes(
+  app: Hono<AuthedEnv>,
+  ready: () => BotStorageContext,
+  comments: () => boolean,
+) {
   const path = '/bots/:sessionId/mexerica-storage/prototypes'
 
   /** The page's versions whose files can still be opened. */
   const versionsFor = async (c: Context<AuthedEnv>) => {
     ready()
-    const { space } = await botAccess(c)
+    const { space, archived } = await botAccess(c)
     const line = await prototypes().findOne({
       teamId: space.teamId,
       botId: space.ref,
@@ -41,7 +45,11 @@ export function registerPrototypeRoutes(app: Hono<AuthedEnv>, ready: () => BotSt
 
     c.header('Cache-Control', 'private, no-store')
 
-    return versions.filter((version) => open.has(version.fileId))
+    const canComment = !archived && comments()
+
+    return versions
+      .filter((version) => open.has(version.fileId))
+      .map((version) => ({ ...version, canComment }))
   }
 
   app.get(`${path}/:id`, async (c) =>

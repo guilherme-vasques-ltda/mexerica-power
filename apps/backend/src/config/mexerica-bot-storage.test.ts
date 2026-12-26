@@ -22,6 +22,7 @@ const keys = [
   'MEXERICA_BOT_STORAGE_FREE_MB',
   'MEXERICA_BOT_STORAGE_ALERT_GB',
   'MEXERICA_BOT_STORAGE_DEVICE',
+  'MEXERICA_PAGE_COMMENTS',
   'MEXERICA_BOT_DELETION',
 ] as const
 const saved = Object.fromEntries(keys.map((key) => [key, process.env[key]]))
@@ -48,6 +49,7 @@ test('bot storage is off and has no folder of its own unless the operator sets o
     device: false,
     driveManaged: false,
     driveServerDisk: false,
+    pageComments: false,
     botDeletion: false,
     s3Endpoints: [],
     encryptionKeyId: 'v1',
@@ -93,6 +95,7 @@ test('the operator turns it on, points it at a folder and sets the limits', () =
     device: true,
     driveManaged: false,
     driveServerDisk: false,
+    pageComments: true,
     botDeletion: true,
     s3Endpoints: ['https://minio.example.test', 'http://10.0.0.5:9000'],
     encryptionKeyId: 'k2',

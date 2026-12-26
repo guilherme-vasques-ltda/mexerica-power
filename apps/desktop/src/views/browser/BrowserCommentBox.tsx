@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef, useState } from 'react'
 
+import { Button } from '../../components/ui/button'
 import { InputGroup, InputGroupInput } from '../../components/ui/input-group'
 import { t } from '../../i18n'
 
@@ -10,9 +11,13 @@ const GAP = 8
 /** Comment input drawn by the host over the page, next to the picked element. */
 export function BrowserCommentBox({
   rect,
+  version,
+  saving,
   onSave,
   onCancel,
 }: {
+  version?: number
+  saving?: boolean
   rect: PickedElement['rect']
   onSave: (note: string) => void
   onCancel: () => void
@@ -51,7 +56,13 @@ export function BrowserCommentBox({
         submit()
       }}
     >
+      {version && (
+        <span className="text-xs text-secondary">
+          {t('Version {version}', { version: String(version) })}
+        </span>
+      )}
       <InputGroupInput
+        disabled={saving}
         render={<textarea rows={2} />}
         autoFocus
         value={note}
@@ -68,20 +79,12 @@ export function BrowserCommentBox({
         className="w-full resize-none text-xs text-main placeholder:text-tertiary"
       />
       <div className="mt-1 flex justify-end gap-1">
-        <button
-          type="button"
-          onClick={onCancel}
-          className="h-6 rounded px-2 text-xs text-secondary hover:bg-state-hover hover:text-main"
-        >
+        <Button size="xs" variant="ghost" disabled={saving} onClick={onCancel}>
           {t('Cancel')}
-        </button>
-        <button
-          type="submit"
-          disabled={!note.trim()}
-          className="h-6 rounded bg-line-control px-2 text-xs font-medium text-tertiary disabled:opacity-40"
-        >
-          {t('Comment')}
-        </button>
+        </Button>
+        <Button size="xs" type="submit" disabled={saving || !note.trim()}>
+          {version ? t('Add to chat') : t('Comment')}
+        </Button>
       </div>
     </InputGroup>
   )

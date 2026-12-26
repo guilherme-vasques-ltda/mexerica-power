@@ -31,6 +31,7 @@ export function commentModeScript(pin?: number): string {
     document.documentElement.append(host)
     const pins = []
     let locked = null
+    let selector = null
     let hovered = null
     let frame = 0
 
@@ -69,11 +70,12 @@ export function commentModeScript(pin?: number): string {
       swallow(event)
       if (!s.waiter || locked) return
       locked = event.target
+      selector = selectorFor(locked)
       const r = locked.getBoundingClientRect()
       const resolve = s.waiter
       s.waiter = null
       resolve({
-        selector: selectorFor(locked),
+        selector,
         text: (locked.innerText || '').slice(0, 500),
         rect: { x: r.x, y: r.y, width: r.width, height: r.height },
       })
@@ -86,6 +88,7 @@ export function commentModeScript(pin?: number): string {
     const events = [['mousemove', move], ['mousedown', swallow], ['mouseup', swallow], ['click', click], ['keydown', key]]
     s = window.__nuphosComments = {
       waiter: null,
+      stillPicked: () => Boolean(locked?.isConnected && document.querySelector(selector) === locked),
       arm: () => {
         locked = null
         return new Promise((resolve) => { s.waiter = resolve })
@@ -116,6 +119,7 @@ export function commentModeScript(pin?: number): string {
 })()`
 }
 
+export const STILL_PICKED_SCRIPT = 'window.__nuphosComments?.stillPicked() === true'
 export const EXIT_COMMENT_MODE_SCRIPT = 'window.__nuphosComments?.exit()'
 
 /** Validates the page's pick result; anything malformed is dropped. */

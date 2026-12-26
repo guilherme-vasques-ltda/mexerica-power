@@ -1,10 +1,13 @@
 import { useCallback, useRef, useState } from 'react'
 
+import { toast } from '../../components/ui/toast'
+import { t } from '../../i18n'
 import { api } from '../../api'
 import {
   captureArea,
   commentModeScript,
   EXIT_COMMENT_MODE_SCRIPT,
+  STILL_PICKED_SCRIPT,
   formatComment,
   parsePick,
 } from '../../lib/browserAnnotate'
@@ -21,16 +24,25 @@ import type { RefObject } from 'react'
 export function useBrowserComments(
   viewRef: RefObject<WebviewTag | null>,
   onComment?: (text: string, filePaths: string[]) => void,
+  onPage?: (
+    picked: PickedElement,
+    note: string,
+    screenshot: ArrayBuffer,
+    current: () => boolean,
+  ) => Promise<boolean>,
 ) {
   const [active, setActive] = useState(false)
   const [draft, setDraft] = useState<PickedElement | null>(null)
   // Bumped whenever comment mode ends, so a result from an earlier session
   // (or an earlier document) never lands in the current one.
   const session = useRef(0)
+  const screenshot = useRef<ArrayBuffer | null>(null)
+  const [saving, setSaving] = useState(false)
   const count = useRef(0)
 
   const reset = useCallback(() => {
     session.current += 1
+    screenshot.current = null
     setActive(false)
     setDraft(null)
   }, [])
@@ -49,12 +61,26 @@ export function useBrowserComments(
     // Keyboard focus belongs in the page so Esc reaches comment mode.
     view.focus()
     view.executeJavaScript(commentModeScript(pin)).then(
-      (raw: unknown) => {
+      async (raw: unknown) => {
         if (current !== session.current) return
         const picked = parsePick(raw)
 
-        if (picked) setDraft(picked)
-        else stop()
+        if (!picked) return stop()
+        if (onPage) {
+          try {
+            const image = await view.capturePage(captureArea(picked.rect))
+            if (current !== session.current) return
+            if (image.isEmpty() || (await view.executeJavaScript(STILL_PICKED_SCRIPT)) !== true)
+              throw new Error('Missing target')
+            if (current !== session.current) return
+            screenshot.current = new Uint8Array(image.toPNG()).buffer
+          } catch (error) {
+            if (current !== session.current) return
+            toast.apiError(t('Preview failed'), error, { fallback: t('Try again.') })
+            return stop()
+          }
+        }
+        setDraft(picked)
       },
       () => {
         if (current === session.current) reset()
@@ -74,6 +100,7 @@ export function useBrowserComments(
   }
 
   const cancel = () => {
+    if (onPage) return stop()
     setDraft(null)
     arm()
   }
@@ -81,8 +108,26 @@ export function useBrowserComments(
   const save = async (note: string) => {
     const view = viewRef.current
 
-    if (!view || !draft || !onComment) return
+    if (!view || !draft || saving) return
     const current = session.current
+    if (onPage) {
+      if (!screenshot.current) return
+      const valid = () => session.current === current && view === viewRef.current
+      setSaving(true)
+      try {
+        if ((await onPage(draft, note, screenshot.current, valid)) && valid()) stop()
+      } catch (error) {
+        if (valid())
+          toast.apiError(t('Could not get the page from the Bot’s Drive'), error, {
+            fallback: t('Try again.'),
+          })
+      } finally {
+        setSaving(false)
+      }
+      return
+    }
+    if (screenshot.current || !onComment || /\/mexerica-storage\/objects\//u.test(view.getURL()))
+      return
     const n = ++count.current
     const filePaths = await captureElement(view, draft, n)
 
@@ -92,7 +137,7 @@ export function useBrowserComments(
     arm(n)
   }
 
-  return { active, draft, toggle, cancel, save, reset }
+  return { active, draft, saving, toggle, cancel, save, reset }
 }
 
 async function captureElement(view: WebviewTag, picked: PickedElement, n: number) {

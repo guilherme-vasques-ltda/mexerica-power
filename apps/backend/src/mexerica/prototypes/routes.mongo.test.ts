@@ -27,6 +27,7 @@ const OWNER = `64b5f1c2e4b0a1d2c3e4${crypto.randomUUID().slice(0, 4)}`
 const TEAM = `team${crypto.randomUUID().slice(0, 8)}`
 const BOT = `bot-${crypto.randomUUID()}`
 const PAGE = '<h1>Oi</h1><script>document.title="ok"</script>'
+let archived = false
 let root = ''
 let caller = OWNER
 let signedIn: string | undefined = 'signed-in-app'
@@ -35,7 +36,13 @@ useIdentity({ authenticateToken: async () => ({ user: { id: caller }, sessionId:
 useAgentDb({
   getReadableConversation: async (sessionId: string) =>
     sessionId === BOT
-      ? ({ sessionId: BOT, userId: OWNER, teamId: TEAM, avatar: 'a' } as AgentConversation)
+      ? ({
+          sessionId: BOT,
+          userId: OWNER,
+          teamId: TEAM,
+          avatar: 'a',
+          archivedAt: archived ? new Date() : undefined,
+        } as AgentConversation)
       : null,
 })
 
@@ -95,6 +102,24 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('the pages of a Bot, over HTTP', 
     expect(policy).toContain('sandbox allow-scripts')
     expect(policy).not.toContain('allow-same-origin')
     expect(policy).toContain("connect-src 'none'")
+  })
+
+  test('only an active Bot offers comments on the exact file', async () => {
+    const versions = async () =>
+      (await (await call('/painel')).json()) as {
+        versions: { canComment: boolean; fileId: string }[]
+      }
+    const file = (await versions()).versions[0]!
+    expect(file.canComment).toBe(true)
+    archived = true
+    try {
+      expect((await versions()).versions[0]).toMatchObject({
+        fileId: file.fileId,
+        canComment: false,
+      })
+    } finally {
+      archived = false
+    }
   })
 
   test('a download link of the same file still never renders', async () => {

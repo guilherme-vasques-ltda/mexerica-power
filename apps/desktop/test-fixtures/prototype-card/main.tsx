@@ -1,5 +1,6 @@
 // A Bot's page in the chat with made-up data: vite --config vite.prototype-card-preview.config.mjs
 // ?theme=dark, ?lang=en, ?state=saved|missing|other, ?web=off|new|private|link|old|full.
+// ?screen=preview compares the published v1 and the latest v2.
 // ?screen=pages shows Settings › My pages, with ?list=empty|error|full. Nothing leaves this page.
 import '@fontsource-variable/nunito'
 
@@ -150,6 +151,44 @@ const { MyPages } = await import('../../src/mexerica/pages/MyPages')
 const { usePublishSessionArtifacts } =
   await import('../../src/components/agent/artifacts/useSessionArtifacts')
 
+const { RevisionButtons } = await import('../../src/mexerica/prototypes/usePageComments')
+const { BrowserCommentBox } = await import('../../src/views/browser/BrowserCommentBox')
+const { ArtifactFrame } = await import('../../src/components/agent/artifacts/ArtifactFrame')
+const { useState } = await import('react')
+
+function Preview() {
+  const [revision, setRevision] = useState(1)
+  const [marked, setMarked] = useState(false)
+  return (
+    <div className="relative mx-auto max-w-[960px]">
+      <div className="flex flex-wrap items-center gap-2 bg-surface-panel px-3 py-1 text-xs text-secondary">
+        <RevisionButtons
+          revision={revision}
+          disabled={marked}
+          change={(next) => setRevision(next.version)}
+          options={{ published: 1, online: { version: 1, sha256 }, latest: { version: 2, sha256 } }}
+        />
+      </div>
+      <div style={{ height: 480 }}>
+        <ArtifactFrame
+          html={revision === 1 ? content : content.replace('Calendário da equipe', 'Agenda')}
+          title="Prioridades"
+          className="h-full w-full"
+          onClickTarget={() => setMarked(true)}
+        />
+      </div>
+      {marked && (
+        <BrowserCommentBox
+          version={revision}
+          rect={{ x: 100, y: 170, width: 200, height: 45 }}
+          onCancel={() => setMarked(false)}
+          onSave={(note) => calls.push({ note, revision })}
+        />
+      )}
+    </div>
+  )
+}
+
 const output = { drive: { botId: 'b1', result: 'Saved in your Drive as version 1.' } }
 const part = {
   type: 'tool',
@@ -183,7 +222,9 @@ createRoot(document.getElementById('root')!).render(
     <ToastProvider>
       <CurrentUserContext.Provider value={{ id: 'u1' } as never}>
         <main className="min-h-screen bg-surface-sheet p-8 text-main">
-          {params.get('screen') === 'pages' ? (
+          {params.get('screen') === 'preview' ? (
+            <Preview />
+          ) : params.get('screen') === 'pages' ? (
             <div className="mx-auto max-w-[760px]">
               <MyPages onOpenConversation={(...args) => calls.push({ kind: 'chat', args })} />
             </div>

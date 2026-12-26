@@ -122,19 +122,28 @@ function findBotChannel(teamId: string, botId: string): Promise<BotChat> {
  * is not listed comes here, listed by its own session, so opening it reads that
  * (#5730). A Bot archived since the list was read leaves it, rather than coming back.
  */
-export function openBotChannel(teamId: string, botId: string, open: (key: string) => void) {
+export function openBotChannel(
+  teamId: string,
+  botId: string,
+  open: (key: string) => void,
+  unavailable?: () => void,
+) {
   const read = botReader(botId)
 
   findBotChannel(teamId, botId).then(
     ({ chatId, archived }) => {
       if (archived) {
         announceChatArchived({ sessionId: botId, teamId })
+        unavailable?.()
       } else {
         open(`agent-session:${chatId}`)
         read()
       }
     },
-    (error: unknown) => toast.apiError(t('Failed to open task'), error),
+    (error: unknown) => {
+      toast.apiError(t('Failed to open task'), error)
+      unavailable?.()
+    },
   )
 }
 
