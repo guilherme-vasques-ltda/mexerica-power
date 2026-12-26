@@ -45,6 +45,8 @@ export async function send(page: Page, text: string) {
   await page.keyboard.press('Enter')
 }
 
+export const waitForDecisionClickHold = (page: Page) => page.waitForTimeout(1_000)
+
 /** Moves the open conversation to `label`'s Claude Code runtime. */
 export async function pickAgent(page: Page, label: string, provider = 'Claude Code') {
   await page.getByRole('button', { name: /^AI:/ }).click()
