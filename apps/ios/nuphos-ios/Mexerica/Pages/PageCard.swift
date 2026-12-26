@@ -153,7 +153,7 @@ struct PageOnCard: View {
                         model.sheet = .share
                         onSheet(model)
                     }
-                    .buttonStyle(.bordered).tint(Theme.heading)
+                    .buttonStyle(.bordered).buttonBorderShape(.roundedRectangle(radius: 10)).tint(Theme.heading)
                     .accessibilityIdentifier("mexerica-page-share")
                 }
                 if model.publishes {
