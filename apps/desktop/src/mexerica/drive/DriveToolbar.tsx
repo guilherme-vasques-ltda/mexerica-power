@@ -26,6 +26,7 @@ type Props = {
   teamId: string
   userId: string
   moves: DriveMoves
+  duplicating: boolean
   location: Location
   count?: number
   hasDates: boolean
@@ -49,6 +50,7 @@ export function DriveToolbar({
   teamId,
   userId,
   moves,
+  duplicating,
   location,
   count,
   hasDates,
@@ -83,6 +85,11 @@ export function DriveToolbar({
         )}
       </div>
       <div className="ms-auto flex flex-wrap items-center gap-2">
+        {duplicating && (
+          <span role="status" className="text-secondary">
+            {t('Duplicating…')}
+          </span>
+        )}
         {moves.pending ? (
           <span role="status" className="text-secondary">
             {t('Moving…')}

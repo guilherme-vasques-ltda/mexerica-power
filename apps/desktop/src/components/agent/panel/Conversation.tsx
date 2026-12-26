@@ -189,6 +189,7 @@ export function Conversation({
           <ChatColumn>
             {tab.berga && !tab.messages.length && !tab.streaming && <BergaWelcome />}
             <ConversationMessageList
+              visible={visible}
               tab={tab}
               teamId={teamId}
               currentUrl={currentUrl}

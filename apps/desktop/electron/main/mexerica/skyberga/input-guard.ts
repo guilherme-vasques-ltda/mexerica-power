@@ -311,8 +311,8 @@ export function startSkybergaInputGuard(
   releaseHelper: string,
   options: InputGuardOptions,
 ): InputGuard {
-  if (process.platform !== 'darwin' || !isAbsolute(executable) || !isAbsolute(releaseHelper))
-    throw new Error('Skyberga guard needs bundled native helpers on macOS')
+  if (process.platform === 'linux' || !isAbsolute(executable) || !isAbsolute(releaseHelper))
+    throw new Error('Skyberga guard needs bundled native helpers')
 
   return new InputGuard(spawn(executable, [releaseHelper], { stdio: 'pipe' }), options)
 }

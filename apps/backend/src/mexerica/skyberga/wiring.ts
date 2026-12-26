@@ -42,6 +42,7 @@ const TIMEOUTS_MS: Record<string, number> = {
   prepareBrowser: 15_000,
   steps: 10_000,
   'steps-wait': 25_000,
+  countdown: 20_000,
 }
 
 async function sendableConversation(conversationId: string, userId: string, teamId: string) {
@@ -205,6 +206,7 @@ export function skybergaModules(
   open: Link = connect,
   mark = markSkybergaRead,
   inkOn: () => boolean = on,
+  wait?: (ms: number) => Promise<unknown>,
 ): (() => Promise<PreviewToolModule>)[] {
   if (!on()) return []
   const definitions = Object.entries(skybergaTools).map(([name, { description, actions }]) => ({
@@ -231,9 +233,11 @@ export function skybergaModules(
   ]
   const resolveLink = async (toolCtx: Context, device: string | undefined) => {
     const link = await open(toolCtx, device)
-    const live = link && (await status(link))
 
-    return link && live ? { ...live, request: link.request } : null
+    if (!link) return undefined
+    const live = await status(link)
+
+    return live ? { ...live, request: link.request } : null
   }
 
   return [
@@ -325,7 +329,7 @@ export function skybergaModules(
           ]),
         ),
         skyberga_steps: (raw: Record<string, unknown>) =>
-          handleSkybergaSteps({ raw, ctx, enabled: on, resolveLink, mark }),
+          handleSkybergaSteps({ raw, ctx, enabled: on, resolveLink, mark, wait }),
         ...(inkOn()
           ? {
               skyberga_ink: (raw: Record<string, unknown>) =>

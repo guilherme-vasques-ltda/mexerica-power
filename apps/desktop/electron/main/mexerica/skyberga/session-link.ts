@@ -16,6 +16,8 @@ import type { SessionOwner } from './session-controller.ts'
 import type { createBotInk } from './bot-ink.ts'
 import type { SkybergaStepWork } from './step-work.ts'
 import type { ShowResult } from './result-delivery.ts'
+import { chromeCountdown } from './chrome-countdown.ts'
+import type { SkybergaHold } from './hold.ts'
 import { readWorkSteps } from './work-step.ts'
 
 export type Binding = SessionOwner & { teamId: string }
@@ -30,6 +32,8 @@ export function matches(owner: SessionOwner, other: SessionOwner | null) {
 
 /** Shorter than the server waits for one answer. */
 const STEPS_WAIT_MS = 15_000
+/** Shorter than the server waits for the quickest answers. */
+const BACK_MS = 2000
 const isTurnId = (value: unknown): value is string =>
   typeof value === 'string' && /^[a-zA-Z0-9._:-]{1,128}$/.test(value)
 const isMoment = (value: unknown): value is number =>
@@ -41,6 +45,7 @@ type Options = {
   current: (grant: SkybergaGrant) => boolean
   ink?: ReturnType<typeof createBotInk>
   steps?: SkybergaStepWork
+  hold?: Pick<SkybergaHold, 'wait'>
   showResult?: ShowResult
   liveMint?: (grant: unknown, config: unknown, claim: boolean, streamId: unknown) => boolean
   voiceVault?: (
@@ -50,6 +55,8 @@ type Options = {
     streamId: unknown,
     offerId: unknown,
   ) => boolean
+  /** False when a lost connection still holds the session after `ms`. */
+  returned?: (ms: number) => Promise<boolean>
   cloudConsent: () => boolean
   prepareBrowser?: (grant: SkybergaGrant, origin: string, signal: AbortSignal) => Promise<unknown>
   browserAllowed: (
@@ -63,7 +70,16 @@ export function desktopRequest(options: Options) {
   const { runtime } = options
   const denied = { kind: 'policy_denied', status: 403 } as const
 
+  /** Failing makes the server ask again. A refusal would end the request. */
+  async function back(ms: number) {
+    if (options.returned && !(await options.returned(Math.max(0, ms))))
+      throw new Error('Skyberga is reconnecting')
+  }
+
   return async (body: Record<string, unknown>) => {
+    const until = performance.now() + STEPS_WAIT_MS
+
+    if (body.op !== 'steps-stop') await back(body.op === 'steps-wait' ? STEPS_WAIT_MS : BACK_MS)
     const grant = runtime.controller.grant()
     const binding = options.binding()
 
@@ -74,7 +90,7 @@ export function desktopRequest(options: Options) {
       !matches(grant, binding) ||
       !fields(body.owner, ['conversationId', 'deviceId', 'userId']) ||
       !matches(grant, body.owner as SessionOwner) ||
-      !options.current(grant)
+      (body.op !== 'steps-stop' && !options.current(grant))
     )
       return null
     switch (body.op) {
@@ -99,6 +115,7 @@ export function desktopRequest(options: Options) {
           // `recipients`: a message only goes to who the Bot named. The server asks for both.
           // `pointer`: double_click, drag and menu are understood here.
           ...(options.steps && { steps: true, recipients: true, pointer: true }),
+          ...(options.hold && { countdown: true }),
           ...(options.steps && options.showResult && { stepResult: 1 }),
           ...(options.ink && { contractVersion: '1.5', inkEnabled: options.ink.supported(grant) }),
         }
@@ -145,7 +162,13 @@ export function desktopRequest(options: Options) {
       // The grant changes at each pause, so the work itself is what is asked for.
       case 'steps-wait': {
         if (!options.steps || !isTurnId(body.work)) return null
-        const report = await options.steps.wait(body.work, STEPS_WAIT_MS, grant.sessionId)
+        const report = await options.steps.wait(
+          body.work,
+          until - performance.now(),
+          grant.sessionId,
+        )
+
+        await back(until - performance.now())
         const next = runtime.controller.grant()
 
         return next && next.sessionId === grant.sessionId && options.current(next) ? report : null
@@ -157,6 +180,10 @@ export function desktopRequest(options: Options) {
         })
 
         return true
+      case 'countdown':
+        return options.hold && isSkybergaGrant(body.grant) && sameGrant(grant, body.grant)
+          ? chromeCountdown(options.hold, grant, runtime.controller.signalFor(grant), body)
+          : null
       case 'ink-frame':
       case 'ink':
         if (

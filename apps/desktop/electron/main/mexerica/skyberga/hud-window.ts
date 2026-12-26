@@ -40,7 +40,7 @@ export function createSkybergaHudWindow(
   )
     throw new TypeError('Skyberga HUD needs bundled absolute paths')
   const win = new BrowserWindow({
-    type: 'panel',
+    type: process.platform === 'win32' ? 'toolbar' : 'panel',
     width: 420,
     height: 190,
     show: false,
@@ -73,7 +73,7 @@ export function createSkybergaHudWindow(
     (createRequire(import.meta.url)('electron') as typeof import('electron')).screen
   const cursor =
     options.cursor ??
-    (process.platform === 'darwin' && process.versions.electron
+    (['darwin', 'win32'].includes(process.platform) && process.versions.electron
       ? () => getScreen().getCursorScreenPoint()
       : undefined)
   const pointer =

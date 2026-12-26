@@ -1,7 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-// Installing, loading, updating and removing the user's extensions, each step
-// that adds access or deletes data asked first.
-import { readFile, writeFile } from 'node:fs/promises'
+// One manager per Electron session. Packages, pins and update approvals belong to its profile.
+import { readFile, rm, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 
 import { BrowserWindow, session } from 'electron'
@@ -14,37 +13,36 @@ import {
   checkInstalled,
   compareVersions,
   downloadExtension,
-  extensionsRoot,
   installedVersions,
   isExtensionId,
   latestVersion,
   pruneVersions,
   writeExtension,
 } from './store.ts'
-import { addedAccess, extensionName, installWarnings } from './warnings.ts'
+import { access, addedAccess, extensionName, installWarnings } from './warnings.ts'
 
 import type { ExtensionManifest } from './warnings.ts'
 
 export const BROWSER_PARTITION = 'persist:browser'
-
 export const browserSession = () => session.fromPartition(BROWSER_PARTITION)
 
-/** Extensions not loaded because their files differ from the Web Store's, with the reason. */
-export const failed = new Map<string, { name: string; error: string }>()
-export const pinned = new Set<string>()
-const declinedUpdates = new Set<string>()
+type Inactive = { name: string; version: string; sites: string[]; error: string | null }
 
-const pinsFile = () => path.join(extensionsRoot(), 'pinned.json')
-
-/** Tells the app's windows (not extension windows) to reload the toolbar. */
+/** Only the app's own windows receive a request to reload their toolbar. */
 export function notifyChanged() {
   for (const { webContents } of BrowserWindow.getAllWindows())
-    if (!webContents.isDestroyed() && webContents.session !== browserSession())
+    if (!webContents.isDestroyed() && webContents.session === session.defaultSession)
       webContents.send('browser-extensions:changed')
 }
 
-/** A question from the main process, so no page or renderer can answer it. */
-export function confirm(title: string, message: string, lines: string[], confirmLabel: string) {
+/** A main-owned question that a page or renderer cannot answer. */
+export function confirm(
+  title: string,
+  message: string,
+  lines: string[],
+  confirmLabel: string,
+  signal: AbortSignal,
+) {
   return showAppDialog(
     BrowserWindow.getFocusedWindow() ?? BrowserWindow.getAllWindows()[0] ?? null,
     {
@@ -53,139 +51,231 @@ export function confirm(title: string, message: string, lines: string[], confirm
       detail: lines.map((line) => (line.endsWith(':') ? line : `• ${line}`)).join('\n'),
       confirmLabel,
     },
+    signal,
   )
 }
 
-export async function setPinned(id: string, pin: boolean) {
-  if (pin) pinned.add(id)
-  else pinned.delete(id)
-  await writeFile(pinsFile(), JSON.stringify([...pinned])).catch(() => {
-    // Pins are a preference; the toolbar still shows the change until restart.
-  })
-  notifyChanged()
-}
-
-async function installedName(id: string, version: string) {
-  try {
-    const record = JSON.parse(
-      await readFile(path.join(extensionsRoot(), id, `${version}.json`), 'utf8'),
-    ) as { manifest: string }
-    const manifest = JSON.parse(
-      Buffer.from(record.manifest, 'base64').toString('utf8'),
-    ) as ExtensionManifest
-
-    return manifest.name ?? id
-  } catch {
-    return id
+async function installedManifest(root: string, id: string, version: string) {
+  const record = JSON.parse(await readFile(path.join(root, id, `${version}.json`), 'utf8')) as {
+    manifest: string
   }
+
+  return JSON.parse(Buffer.from(record.manifest, 'base64').toString('utf8')) as ExtensionManifest
 }
 
-/** Loads the newest version of each extension that passes its check, and the pins. */
-export async function loadInstalled() {
-  const saved = await readFile(pinsFile(), 'utf8')
-    .then((text) => (JSON.parse(text) as unknown[]).filter(isExtensionId))
-    .catch((): string[] => [])
+export function createExtensionManager(
+  browser: Electron.Session,
+  root: string,
+  signal: AbortSignal,
+) {
+  const { extensions } = browser
+  const inactive = new Map<string, Inactive>()
+  const pinned = new Set<string>()
+  const declinedUpdates = new Set<string>()
+  const pinsFile = path.join(root, 'pinned.json')
+  const disabledFile = (id: string) => path.join(root, id, 'disabled')
+  // Serialize writes with updates and teardown so a delayed download can't resurrect a removal.
+  let pending = Promise.resolve()
 
-  for (const id of saved) pinned.add(id)
-  for (const [id, versions] of await installedVersions()) {
+  function run<T>(work: () => Promise<T>) {
+    const result = pending.then(() => {
+      signal.throwIfAborted()
+
+      return work()
+    })
+
+    pending = result.then(
+      () => {},
+      () => {},
+    )
+
+    return result
+  }
+
+  async function setPinned(id: string, pin: boolean) {
+    if (pin && !extensions.getExtension(id)) throw new Error('Extension unavailable')
+    if (pin) pinned.add(id)
+    else pinned.delete(id)
+    await writeFile(pinsFile, JSON.stringify([...pinned])).catch(() => {
+      // Pins are a preference; the toolbar still shows the change until restart.
+    })
+    notifyChanged()
+  }
+
+  async function load(id: string, versions: string[]) {
     let error = ''
 
     for (const version of versions) {
       try {
-        await browserSession().extensions.loadExtension(await checkInstalled(id, version))
-        await pruneVersions(id, version)
-        error = ''
-        break
+        const dir = await checkInstalled(root, id, version)
+
+        signal.throwIfAborted()
+        await extensions.loadExtension(dir)
+        await pruneVersions(root, id, version).catch((caught: unknown) =>
+          logError('cleanup:', caught),
+        )
+        inactive.delete(id)
+
+        return
       } catch (caught) {
+        signal.throwIfAborted()
         error = caught instanceof Error ? caught.message : String(caught)
       }
     }
-    if (error) {
-      logError(`${id} not loaded:`, error)
-      failed.set(id, { name: await installedName(id, versions[0]), error })
+    throw new Error(error || 'No installed extension')
+  }
+
+  async function loadInstalled() {
+    const saved = await readFile(pinsFile, 'utf8')
+      .then((text) => (JSON.parse(text) as unknown[]).filter(isExtensionId))
+      .catch((): string[] => [])
+
+    for (const id of saved) pinned.add(id)
+    for (const [id, versions] of await installedVersions(root)) {
+      const version = versions[0]
+      const manifest = await installedManifest(root, id, version).catch(() => null)
+      const details = {
+        name: manifest?.name ?? id,
+        sites: [...access(manifest ?? {}).hosts],
+        version,
+      }
+
+      try {
+        // An unreadable disable marker must never enable a previously disabled extension.
+        const name = await readFile(disabledFile(id), 'utf8').catch(
+          (error: NodeJS.ErrnoException) => {
+            if (error.code === 'ENOENT') return null
+            throw error
+          },
+        )
+
+        if (name === null) await load(id, versions)
+        else inactive.set(id, { ...details, name, error: null })
+      } catch (caught) {
+        signal.throwIfAborted()
+        const error = caught instanceof Error ? caught.message : String(caught)
+
+        logError(`${id} not loaded:`, error)
+        inactive.set(id, { ...details, error })
+      }
     }
   }
-  notifyChanged()
-}
 
-/** Extensions with an install under way; a second request for one waits for nothing and says no. */
-const installing = new Set<string>()
+  async function setEnabled(id: string, enable: boolean) {
+    const current = extensions.getExtension(id)
 
-/** Asks with Chrome's warnings, then installs and loads the Web Store's latest version of `id`. */
-export async function install(id: string): Promise<boolean> {
-  if (browserSession().extensions.getExtension(id)) return true
-  if (installing.has(id)) return false
-  installing.add(id)
-  try {
-    const download = await downloadExtension(id)
+    if (enable && inactive.has(id)) {
+      const versions = await installedVersions(root)
+
+      await load(id, versions.get(id) ?? [])
+      try {
+        await rm(disabledFile(id), { force: true })
+      } catch (error) {
+        extensions.removeExtension(id)
+        throw error
+      }
+    } else if (!enable && current) {
+      await writeFile(disabledFile(id), current.name)
+      extensions.removeExtension(id)
+      inactive.set(id, {
+        name: current.name,
+        version: current.version,
+        sites: [...access(current.manifest as ExtensionManifest).hosts],
+        error: null,
+      })
+    }
+    notifyChanged()
+  }
+
+  async function install(id: string): Promise<boolean> {
+    if (extensions.getExtension(id)) return true
+    if (inactive.has(id)) return false
+    const download = await downloadExtension(id, signal)
     const allowed = await confirm(
       'Add extension',
       `Add "${extensionName(download.manifest, download.files)}"?`,
       ['It can:', ...installWarnings(download.manifest)],
       'Add extension',
+      signal,
     )
 
     if (!allowed) return false
-    await pruneVersions(id)
-    failed.delete(id)
-    await writeExtension(download)
-    await browserSession().extensions.loadExtension(await checkInstalled(id, download.version))
+    signal.throwIfAborted()
+    await writeExtension(root, download)
+    try {
+      await load(id, [download.version])
+    } catch (error) {
+      await pruneVersions(root, id)
+      throw error
+    }
     notifyChanged()
 
     return true
-  } finally {
-    installing.delete(id)
   }
-}
 
-export async function remove(id: string): Promise<boolean> {
-  const extensions = browserSession().extensions
-  const name = extensions.getExtension(id)?.name ?? failed.get(id)?.name ?? id
-  const allowed = await confirm(
-    'Remove extension',
-    `Remove "${name}"?`,
-    [brandText('The extension and its data in the Nuphos browser are deleted.')],
-    'Remove',
-  )
+  async function remove(id: string): Promise<boolean> {
+    const name = extensions.getExtension(id)?.name ?? inactive.get(id)?.name
 
-  if (!allowed) return false
-  if (extensions.getExtension(id)) extensions.removeExtension(id)
-  failed.delete(id)
-  await pruneVersions(id)
-  await setPinned(id, false)
+    if (!name) return false
+    const allowed = await confirm(
+      'Remove extension',
+      `Remove "${name}"?`,
+      [brandText('The extension and its data in the Nuphos browser are deleted.')],
+      'Remove',
+      signal,
+    )
 
-  return true
-}
+    if (!allowed) return false
+    signal.throwIfAborted()
+    if (extensions.getExtension(id)) extensions.removeExtension(id)
+    await pruneVersions(root, id)
+    inactive.delete(id)
+    await setPinned(id, false)
 
-/**
- * Downloads newer versions. One that reaches further waits for a yes; on no the
- * current version stays. A new version loads at the next launch, never under a
- * running extension.
- */
-export async function checkForUpdates() {
-  for (const extension of browserSession().extensions.getAllExtensions()) {
-    try {
-      const latest = await latestVersion(extension.id, extension.version)
+    return true
+  }
 
-      if (!latest || compareVersions(latest, extension.version) <= 0) continue
-      if (declinedUpdates.has(`${extension.id}@${latest}`)) continue
-      const download = await downloadExtension(extension.id)
+  /** Stage updates for next launch; expanded permissions always require confirmation. */
+  async function checkForUpdates() {
+    for (const extension of extensions.getAllExtensions()) {
+      try {
+        const latest = await latestVersion(extension.id, extension.version, signal)
 
-      if (compareVersions(download.version, extension.version) <= 0) continue
-      const added = addedAccess(extension.manifest as ExtensionManifest, download.manifest)
-      const allowed =
-        added.length === 0 ||
-        (await confirm(
-          'Extension update',
-          `"${extension.name}" wants more access`,
-          ['The update can also:', ...added],
-          'Update',
-        ))
+        if (!latest || compareVersions(latest, extension.version) <= 0) continue
+        if (declinedUpdates.has(`${extension.id}@${latest}`)) continue
+        const download = await downloadExtension(extension.id, signal)
 
-      if (allowed) await writeExtension(download)
-      else declinedUpdates.add(`${extension.id}@${download.version}`)
-    } catch (error) {
-      logError(`update of ${extension.id} failed:`, error)
+        if (compareVersions(download.version, extension.version) <= 0) continue
+        const added = addedAccess(extension.manifest as ExtensionManifest, download.manifest)
+        const allowed =
+          added.length === 0 ||
+          (await confirm(
+            'Extension update',
+            `"${extension.name}" wants more access`,
+            ['The update can also:', ...added],
+            'Update',
+            signal,
+          ))
+
+        signal.throwIfAborted()
+        if (allowed) await writeExtension(root, download)
+        else declinedUpdates.add(`${extension.id}@${download.version}`)
+      } catch (error) {
+        if (signal.aborted) return
+        logError(`update of ${extension.id} failed:`, error)
+      }
     }
+  }
+
+  return {
+    inactive,
+    pinned,
+    setPinned: (id: string, pin: boolean) => run(() => setPinned(id, pin)),
+    setEnabled: (id: string, enable: boolean) => run(() => setEnabled(id, enable)),
+    install: (id: string) => run(() => install(id)),
+    remove: (id: string) => run(() => remove(id)),
+    loadInstalled: () => run(loadInstalled),
+    checkForUpdates: () => run(checkForUpdates),
+    drained: () => pending,
   }
 }

@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { searchDockHistory } from '../../../lib/dockHistory.ts'
 import { teamOverviewNavItemFor } from '../../../lib/teamOverviewNav.ts'
 import { pageLocationForTab } from '../../workspaceTabFactory.ts'
@@ -49,7 +50,12 @@ export function dockMirror(
 ): DockMirror {
   const bucket = state.buckets[sessionKeyOf(sessionId)]
   const tabs = (bucket?.tabs ?? [])
-    .filter((tab) => tab.active !== 'team.new-tab')
+    .filter(
+      (tab) =>
+        tab.active !== 'team.new-tab' &&
+        tab.browserProfile?.kind !== 'temporary' &&
+        tab.browserProfile?.kind !== 'bot',
+    )
     .map((tab): DockTabEntry => {
       const title =
         tab.pageMeta?.title ?? tab.restoredTitle ?? teamOverviewNavItemFor(tab.active)?.label ?? ''

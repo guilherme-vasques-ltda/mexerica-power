@@ -59,6 +59,7 @@ export function registerDesktopLive(
     binding: core.active,
     current: core.current,
     ink: core.ink,
+    hold: core.hold,
     prepareBrowser: driver.prepareBrowser,
     browserAllowed: driver.refreshBrowser,
   }
@@ -328,6 +329,7 @@ export function registerDesktopLive(
       ...device,
       steps,
       showResult,
+      returned: (ms) => core.work.returned(ms),
       cloudConsent: () =>
         core.sessionDecision().source === 'cloud' && core.sessionDecision().consent,
       voiceVault: voice.authorize,

@@ -40,7 +40,7 @@ export type InstantIntent =
       /** Goes on until the person stops it or the page ends. */
       keep?: true
     }
-  | { kind: 'tab'; action: 'next' | 'prev' | 'new' }
+  | { kind: 'tab'; action: 'next' | 'prev' | 'new' | 'close' }
   | { kind: 'zoom'; action: 'in' | 'out' | 'reset' }
   | { kind: 'find'; query?: string }
   | { kind: 'history'; action: 'back' | 'forward' | 'reload' | 'undo' }

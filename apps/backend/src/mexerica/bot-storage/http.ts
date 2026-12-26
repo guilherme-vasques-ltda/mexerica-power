@@ -10,8 +10,6 @@ import type { AuthVariables } from '@/middleware/auth'
 import type { Context } from 'hono'
 import type { z } from 'zod'
 
-export type SignedInEnv = { Variables: AuthVariables }
-
 export function unavailable(): never {
   throw new AppError(404, 'mexerica_storage_disabled', 'This server does not support this')
 }
@@ -49,7 +47,7 @@ export function nameOf(value: unknown): string {
  * Deleting for good is the person's alone, signed in to the app: any CLI token, an agent run or a
  * preview is refused, since a bot may hold any of them.
  */
-export function personOnly(c: Pick<Context<SignedInEnv>, 'get'>) {
+export function personOnly(c: Pick<Context<{ Variables: AuthVariables }>, 'get'>) {
   if (
     !c.get('sessionId') ||
     c.get('cliToken') ||

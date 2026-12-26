@@ -4,7 +4,13 @@ import { useQuery } from '@tanstack/react-query'
 import { useCurrentUser } from '../../hooks/useCurrentUser'
 import { queryClient } from '../../lib/query/client'
 
-import { driveEnabled, driveFoldersEnabled, driveMoveEnabled, driveOwnPlace } from './client'
+import {
+  driveCopyEnabled,
+  driveEnabled,
+  driveFoldersEnabled,
+  driveMoveEnabled,
+  driveOwnPlace,
+} from './client'
 
 /** The rail and restored tabs share a single check. Old servers show no Drive controls. */
 export function useDriveAvailability(enabled = true) {
@@ -44,6 +50,9 @@ export const useDriveMove = () => useDriveFlag('move', driveMoveEnabled)
 
 /** An older server knows no empty folders, so nothing that makes or changes one is shown. */
 export const useDriveFolders = () => useDriveFlag('folders', driveFoldersEnabled)
+
+/** An older server cannot copy a file, so only documents are duplicated there. */
+export const useDriveCopy = () => useDriveFlag('copy', driveCopyEnabled)
 
 /** Whether to say where documents are kept and to offer a computer; an old server never says. */
 export const useDriveOwnPlace = () => useDriveFlag('own-place', driveOwnPlace)

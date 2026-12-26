@@ -1,11 +1,15 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { AppWindow, ChartColumn, FileCode2, FileText, Image, Shapes } from 'lucide-react'
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
+import { useMemo, useRef, useState, useSyncExternalStore } from 'react'
 
 import { PageMeta } from '../app/pageMeta'
 import { api } from '../api'
 import { AddToDesignDialog } from '../components/agent/artifacts/AddToDesignDialog'
 import { saveToBoards } from '../components/agent/artifacts/artifactActions'
-import { ArtifactFrame } from '../components/agent/artifacts/ArtifactFrame'
+import { usePaneWidth } from '../mexerica/reports/usePaneWidth'
+import { ReportPage } from '../mexerica/reports/ReportPage'
+import { useReportMode } from '../mexerica/reports/useReportMode'
+import type { ReportMode } from '../mexerica/reports/useReportMode'
 import { artifactSourceLanguage, fencedSource } from '../components/agent/artifacts/artifactPayload'
 import { svgDataUrl } from '../components/agent/artifacts/artifactSandbox'
 import { ArtifactToolbar } from '../components/agent/artifacts/ArtifactToolbar'
@@ -81,6 +85,7 @@ export function ArtifactView({
     current && conversationId && !file
       ? agentArtifactUrl(teamId, conversationId, artifactId, current.version)
       : null
+  const report = useReportMode(conversationId, file ? undefined : current, picked, setView)
   const [errors, setErrors] = useState<FrameErrors | null>(null)
   const [addingToDesign, setAddingToDesign] = useState(false)
   const Icon = current ? KIND_ICONS[current.kind] : Shapes
@@ -118,6 +123,7 @@ export function ArtifactView({
       {current ? (
         <div ref={pane} className="@container flex min-h-0 flex-1 flex-col">
           <ArtifactToolbar
+            report={report}
             active={isActive}
             density={toolbarDensity(width)}
             line={line}
@@ -154,7 +160,8 @@ export function ArtifactView({
             teamId={teamId}
             draftKey={conversationId ? composerDraftKey(teamId, conversationId) : undefined}
             version={current}
-            view={current.kind === 'code' ? 'source' : view}
+            report={report}
+            view={report?.pdf ? 'preview' : current.kind === 'code' ? 'source' : view}
             locked={Boolean(file)}
             onError={(message) => recordError(current.version, message)}
           />
@@ -182,6 +189,7 @@ function ArtifactBody({
   version,
   view,
   locked,
+  report,
   onError,
 }: {
   /** Resolves the files a document shows (`_reply-images` links) with the viewer's credentials. */
@@ -191,6 +199,7 @@ function ArtifactBody({
   view: ArtifactViewMode
   /** A file, not an artifact: drawn in the locked frame, never run. */
   locked: boolean
+  report: ReportMode | null
   onError: (message: string) => void
 }) {
   const citeRef = useRef<HTMLElement | null>(null)
@@ -223,15 +232,13 @@ function ArtifactBody({
   }
   if (version.kind === 'html') {
     return (
-      <div className="flex min-h-0 flex-1">
-        <ArtifactFrame
-          key={version.version}
-          html={version.content}
-          title={version.title}
-          className="h-full w-full"
-          onError={onError}
-        />
-      </div>
+      <ReportPage
+        key={JSON.stringify([teamId, draftKey, version.artifactId, version.version])}
+        version={version}
+        teamId={teamId}
+        report={report}
+        onError={onError}
+      />
     )
   }
   if (version.kind === 'chart') {
@@ -277,24 +284,4 @@ function ArtifactBody({
       />
     </DocumentScroll>
   )
-}
-
-/** The dock pane's width, so the toolbar can fold controls away as it narrows. */
-function usePaneWidth() {
-  // A callback ref: the pane mounts only once its artifact has loaded.
-  const [node, setNode] = useState<HTMLDivElement | null>(null)
-  const [width, setWidth] = useState(0)
-
-  useEffect(() => {
-    if (!node) return
-    const resize = new ResizeObserver((entries) => {
-      for (const entry of entries) setWidth(Math.round(entry.contentRect.width))
-    })
-
-    resize.observe(node)
-
-    return () => resize.disconnect()
-  }, [node])
-
-  return [setNode, width] as const
 }

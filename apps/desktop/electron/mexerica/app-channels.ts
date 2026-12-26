@@ -13,6 +13,7 @@ import { bergaChannels } from './berga'
 import { botBridgeChannels } from './bot-bridge'
 import { botDataChannels } from './bot-data/channels'
 import { botStorageChannels } from './bot-storage'
+import { pagesChannels } from './pages'
 import { checkpointChannels } from './checkpoints/channels'
 import { chatConnectChannels } from './chat-connect-channels'
 import { clockChannels } from './clock-format'
@@ -122,6 +123,7 @@ export const mexericaAppChannels = {
   ...voiceChannels,
   ...showOnScreenChannels,
   ...botStorageChannels,
+  ...pagesChannels,
   ...botDataChannels,
   ...bergaChannels,
   ...pluginChannels,
