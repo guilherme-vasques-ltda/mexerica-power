@@ -25,6 +25,30 @@ export function openedOrigin(steps: readonly WorkStep[], index: number) {
   return open?.action === 'open_url' ? new URL(open.url).origin : null
 }
 
+/**
+ * Whether a step goes on after a connection was lost and came back, with nobody pausing it: the
+ * same window, or the one just opened, and exactly one control that is the one meant.
+ */
+export function goesOnIn(
+  { window, screen }: Sight,
+  { selector }: WorkStep,
+  before: WorkStep | undefined,
+  place: Place | null,
+) {
+  const open = before?.direct
+  const same = place
+    ? sameSurface(window, place.window) && (!place.window.site || window.site === place.window.site)
+    : open?.action === 'open_url'
+      ? window.site === new URL(open.url).origin
+      : (open?.action === 'open_app' || open?.action === 'switch_app') &&
+        (screen.app === open.app || window.bundleId === open.app)
+  const targets = screen.controls.filter(
+    ({ role, label }) => role === selector?.role && label === (selector.redactedLabel ?? ''),
+  )
+
+  return same && targets.length === 1
+}
+
 export async function settledPage(
   first: Sight,
   read: (ready: (sight: Sight) => boolean) => Promise<Sight | null>,

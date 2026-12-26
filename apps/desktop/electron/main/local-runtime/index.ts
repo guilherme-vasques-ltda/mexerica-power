@@ -497,7 +497,7 @@ export const adoptLocalAgent = (provider: unknown) =>
 
 const logins = localLogins({
   changed: broadcastState,
-  refresh: (provider) => controller.refresh(true, [provider]),
+  refresh: (provider, restart) => controller.refresh(restart, [provider]),
   adopt: adoptLocalAgent,
   userId: () => controller.state().userId,
   userEnv,

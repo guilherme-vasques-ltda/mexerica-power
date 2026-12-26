@@ -6,6 +6,7 @@ import type { AxSnapshot } from './ax-resolver.ts'
 
 import { AX_GEOMETRY_TTL_MS, driverFrame, isFreshGeometry } from './geometry.ts'
 import { readDisplayMessage } from './step-draft.ts'
+import { documentText } from './document-text.ts'
 import type { MessageProbe } from './step-draft.ts'
 import { aimedArea, withinPointWindow } from './point-capture.ts'
 import type { PointPinCapture } from './point-capture.ts'
@@ -25,7 +26,7 @@ type Metadata = Pick<
 >
 export { windowSelector } from './window-selector.ts'
 
-type WindowRead = Pick<ActionIntent, 'grant'> & { target: WindowAddress }
+type WindowRead = Pick<ActionIntent, 'grant'> & { target: WindowAddress; readFields?: boolean }
 type WindowLook = Metadata | null | Promise<Metadata | null>
 type DriverRead = (
   tool: 'get_window_state',
@@ -48,6 +49,7 @@ export function decodeDriverAx(
   metadata: Metadata,
   observedAt: number,
   probe?: MessageProbe,
+  readFields = false,
 ): AxSnapshot | null {
   const payload = object(value)
   const result = object(payload?.structuredContent) ?? payload
@@ -91,12 +93,14 @@ export function decodeDriverAx(
       frame: driverFrame(node.frame),
     }
 
-    // Never even copy labels for secure controls. No AXValue, document observations or selection fields.
+    const text = readFields && !secure && documentText(node, entry, metadata)
+
     nodes.push(
       secure
         ? entry
         : {
             ...entry,
+            ...(text && { text }),
             // Keep the full private semantic fields for B4. Display and export apply their own limits.
             label: str(node.label),
             title: str(node.title),
@@ -142,7 +146,9 @@ async function readDriverWindow(
   session: string,
   signal: AbortSignal,
   monotonicNow: () => number,
-  only: { expectedIdentity: string; settled?: boolean } | { probe?: MessageProbe },
+  only:
+    | { expectedIdentity: string; settled?: boolean }
+    | { probe?: MessageProbe; readFields?: boolean },
 ): Promise<AxSnapshot | null> {
   const surface = await frontmost()
 
@@ -186,6 +192,7 @@ async function readDriverWindow(
         after,
         'expectedIdentity' in only && !only.settled ? startedAt : monotonicNow(),
         'probe' in only ? only.probe : undefined,
+        'readFields' in only && only.readFields,
       )
     : null
 }
@@ -204,7 +211,10 @@ export function createDriverWindowObserver(
     const look = () => frontmost(intent, signal)
     const { target, grant } = intent
 
-    return readDriverWindow(read, look, target, grant.sessionId, signal, monotonicNow, { probe })
+    return readDriverWindow(read, look, target, grant.sessionId, signal, monotonicNow, {
+      probe,
+      readFields: intent.readFields && grant.mode !== 'show',
+    })
   }
 }
 

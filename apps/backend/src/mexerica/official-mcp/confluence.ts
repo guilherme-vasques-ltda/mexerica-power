@@ -116,11 +116,12 @@ export async function confluenceGate(
   return null
 }
 
-/** The server lists every product's tools: a Bot sees only those of Confluence it may use. */
+/** The server lists every product's tools: a Bot sees only those it may use. */
 export async function confluenceTools(
   response: Response,
   body: Uint8Array,
   scopes: readonly string[],
+  allowed = mayUse,
 ): Promise<Response> {
   const parsed = readUniqueMcpMessages(body)
   const request = parsed?.messages[0] as { id: string | number; method?: unknown } | undefined
@@ -143,7 +144,7 @@ export async function confluenceTools(
   return Response.json(
     {
       ...message,
-      result: { ...message?.result, tools: tools.filter(({ name }) => mayUse(name, scopes)) },
+      result: { ...message?.result, tools: tools.filter(({ name }) => allowed(name, scopes)) },
     },
     { headers },
   )
