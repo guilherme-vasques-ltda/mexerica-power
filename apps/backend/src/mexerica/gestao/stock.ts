@@ -8,8 +8,11 @@ import { eligibleMachines } from '../cloud-stock/machines'
 import { addStockMachine, listStock, setStockMachine } from '../cloud-stock/operator'
 import { SIGNAL_MAX_AGE_MS, STOCK_OFFER, stockMachines } from '../cloud-stock/store'
 
+import { enrollOperations } from './stock-enroll'
+
 import type { StockMachine, StockOrder } from '../cloud-stock/store'
 import type { Operation, OperationResult } from './operations'
+import type { EnrollDeps } from './stock-enroll'
 
 /** A reservation older than this and still not linked is shown as stuck. */
 export const STALLED_RESERVATION_MS = 30 * 60_000
@@ -162,7 +165,7 @@ const eligibleIds = async (now: Date) =>
     ).map((machine) => machine._id),
   )
 
-export type StockDeps = {
+export type StockDeps = EnrollDeps & {
   list?: typeof listStock
   sales?: typeof saleSummaries
   eligible?: typeof eligibleIds
@@ -180,6 +183,7 @@ export function stockOperations(deps: StockDeps = {}): Record<string, Operation>
     typeof value === 'string' && MACHINE_ID.test(value) ? value : null
 
   return {
+    ...enrollOperations(deps),
     'GET /v1/stock': {
       action: 'stock.list',
       capability: 'stock.read',
@@ -190,7 +194,10 @@ export function stockOperations(deps: StockDeps = {}): Record<string, Operation>
         // The stock refuses any other role before the sale is read.
         const stock = await list({ id, role }, now)
 
-        return { body: stockView(stock, await sales(PAGE), await eligible(now), now) }
+        const view = stockView(stock, await sales(PAGE), await eligible(now), now)
+
+        // Whether the panel may offer an install code.
+        return { body: { ...view, enrollment: Boolean(deps.confirmEnrollment) } }
       },
     },
     'POST /v1/stock/add': {
