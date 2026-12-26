@@ -1,0 +1,205 @@
+// Projeto portátil do Estúdio. Só os campos que o editor usa atravessam a
+// fronteira. Nomes locais, permissões, instruções de geração e recibos ficam fora.
+import {closeSync,lstatSync,openSync,readFileSync,unlinkSync,writeFileSync} from 'node:fs';
+import {dirname,extname,join,resolve} from 'node:path';
+import {crc32} from 'node:zlib';
+import {lote} from './lote.mjs';
+import {lerJSON} from './plano.mjs';
+import {planejarProducao} from './producao.mjs';
+
+const MiB=1024*1024;
+const som=a=>['voz','musica','efeito'].includes(a?.tipo);
+const clipe=a=>['video','broll'].includes(a?.tipo);
+const visual=a=>a?.tipo==='imagem'||clipe(a);
+const exigir=(ok,erro)=>{if(!ok)throw Error(erro)};
+const formatos={imagem:['png','jpg','webp'],video:['mp4','webm'],som:['mp3','wav','m4a','ogg','flac']};
+function id(v){
+  exigir(typeof v==='string'&&/^[a-zA-Z0-9_-]{1,48}$/u.test(v),'Identificador inválido no projeto.');
+  return v;
+}
+function texto(v,max){
+  exigir(typeof v==='string'&&v.length<=max&&!/[\p{Cc}]/u.test(v),'Confira o texto e o limite de '+max+' caracteres.');
+  return v.trim();
+}
+function faixa(v,max,min=0){
+  exigir(Number.isFinite(v)&&v>=min&&v<=max,'Tempo, custo ou nível inválido no projeto.');
+  return v;
+}
+function ativo(a){
+  const {tipo,modo}=a;
+  const item={id:id(a.id),tipo,modo,descricao:texto(a.descricao,500),modelo:texto(a.modelo??'',110)};
+  if(a.custo)item.custo={unidade:texto(a.custo.unidade,48),valor:faixa(a.custo.valor,1e9)};
+  if(a.duracao!==undefined)item.duracao=faixa(a.duracao,120,0.01);
+  return item;
+}
+
+function mix(origem,plano,indice){
+  const entradas=origem===undefined?plano.ativos.filter(som).flatMap(a=>{
+    const usos=plano.cenas.filter(c=>c.ativos.includes(a.id));
+    if(!usos.length)return [];
+    const inicio=usos[0].inicio;
+    return [{id:a.id,inicio,duracao:Math.min(a.duracao??30,usos.at(-1).fim-inicio),
+      ganho:a.tipo==='voz'?1:0.35}];
+  }):origem;
+  exigir(Array.isArray(entradas)&&entradas.length<=256,'Use até 256 entradas de som.');
+  const faixas=entradas.map(c=>{
+    const fonte=indice.get(id(c?.id));
+    exigir(som(fonte),'A faixa exige um ativo de áudio do plano.');
+    const inicio=faixa(c.inicio,plano.segundos),duracao=faixa(c.duracao,plano.segundos,0.001);
+    const corte=faixa(c.corte??0,120);
+    exigir(inicio+duracao<=plano.segundos+0.000001&&corte+duracao<=(fonte.duracao??120)+0.05,
+      'A faixa ultrapassa o filme ou a duração da fonte.');
+    exigir(c.reverso===undefined||typeof c.reverso==='boolean','Use reverso booleano.');
+    return {id:c.id,inicio,duracao,corte,ganho:faixa(c.ganho??1,8),pan:faixa(c.pan??0,1,-1),
+      ataque:faixa(c.ataque??0.005,30),cauda:faixa(c.cauda??0.02,30),reverso:c.reverso===true};
+  });
+  exigir(faixas.reduce((s,c)=>s+c.duracao,0)<=240,'A mixagem ultrapassa 240 s de áudio.');
+  return faixas;
+}
+
+function preparar(b){
+  const p=planejarProducao(b);
+  exigir(p.status!=='bloqueado','Resolva os bloqueios de producao antes de empacotar.');
+  const {formato,segundos}=p;
+  exigir(formato==='9:16'&&Number.isInteger(segundos)&&segundos>=1&&segundos<=30,
+    'O Estúdio aceita vídeo vertical de 1 a 30 segundos inteiros.');
+  exigir(p.ativos.length<=64&&p.cenas.length<=30,'O Estúdio aceita até 64 ativos e 30 cenas.');
+  const ativos=p.ativos.map(ativo);
+  const indice=new Map(ativos.map(a=>[a.id,a]));
+  const plano={formato,segundos,objetivo:texto(p.objetivo,500),direcao:texto(p.direcao??'',500),ativos};
+  plano.cenas=p.cenas.map((c,i)=>{
+    const {inicio,fim}=c;
+    exigir(inicio===(p.cenas[i-1]?.fim??0)&&fim-inicio>=0.05,'Confira o intervalo da cena '+c.id+'.');
+    const original=b.cenas[i];
+    const midia=original.midia===undefined?c.ativos.find(k=>visual(indice.get(k))):id(original.midia);
+    const corte=faixa(original.corte??0,120);
+    const fonte=indice.get(midia);
+    exigir(!midia||(c.ativos.includes(midia)&&visual(fonte)),'Mídia ausente ou incompatível em '+c.id+'.');
+    exigir(!corte||clipe(fonte),'O corte exige vídeo.');
+    if(clipe(fonte)&&fonte.duracao&&b.estilo!=='pulso')
+      exigir(corte+fim-inicio<=fonte.duracao+0.05,'O corte ultrapassa o clipe em '+c.id+'.');
+    const valor=original.valor===undefined?undefined:faixa(original.valor,1e9);
+    return {id:id(c.id),inicio,fim,valor,objetivo:texto(c.objetivo,160),visual:texto(c.visual,500),
+      fala:texto(c.fala,500),texto:texto(c.texto,160),ativos:c.ativos,midia,corte};
+  });
+  exigir(plano.cenas.at(-1).fim===segundos,'O último corte precisa fechar o filme.');
+  plano.faixas=mix(b.faixas,plano,indice);
+  const ids=new Set([...plano.faixas.map(f=>f.id),...plano.cenas.map(c=>c.midia)]);
+  if(b.estilo==='pulso'){
+    const ordem='hora problema pedido reacao prova aceite virada chamada recompensa assinatura';
+    exigir(segundos===20&&plano.cenas.map(c=>c.id).join(' ')===ordem,'O roteiro diverge do modelo PULSO.');
+    for(const k of ['mesa','show','antes','depois']){
+      const a=indice.get(k);
+      exigir(['mesa','show'].includes(k)?clipe(a):a?.tipo==='imagem','Confira o material PULSO '+k+'.');
+      ids.add(k);
+    }
+    plano.estilo='pulso';
+  }else if(['loop','tipografia','dados'].includes(b.estilo)){
+    exigir(plano.cenas.every(c=>!c.midia),'O estilo gráfico não aceita mídia visual direta.');
+    if(b.estilo==='loop')exigir(plano.cenas.length===1,'Use uma única cena para o loop.');
+    if(b.estilo==='dados')exigir(plano.cenas.length<=5&&plano.cenas.every(c=>c.valor!==undefined),
+      'Use de uma a cinco cenas, cada uma com valor numérico.');
+    plano.estilo=b.estilo;
+  }
+  const materiais=ativos.filter(a=>ids.has(a.id));
+  exigir(materiais.filter(som).length<=32&&materiais.filter(clipe).length<=16,'Muitas fontes de áudio ou vídeo.');
+  return {plano,materiais};
+}
+
+function assinatura(bytes,ext){
+  const tag=(inicio,tamanho)=>bytes.toString('latin1',inicio,inicio+tamanho);
+  const hex=n=>bytes.toString('hex',0,n);
+  switch(ext){
+    case 'png':return hex(8)==='89504e470d0a1a0a';
+    case 'jpg':return hex(3)==='ffd8ff';
+    case 'webp':return tag(0,4)==='RIFF'&&tag(8,4)==='WEBP';
+    case 'wav':return tag(0,4)==='RIFF'&&tag(8,4)==='WAVE';
+    case 'm4a':case 'mp4':return tag(4,4)==='ftyp';
+    case 'webm':return hex(4)==='1a45dfa3';
+    case 'flac':return tag(0,4)==='fLaC';
+    case 'ogg':return tag(0,4)==='OggS';
+    case 'mp3':return tag(0,3)==='ID3'||(bytes[0]===255&&(bytes[1]&224)===224);
+    default:return false;
+  }
+}
+function fonte(dir,a,nome){
+  exigir(typeof nome==='string'&&nome.trim()&&!/[/\\:\p{Cc}]/u.test(nome),
+    'Indique apenas o nome local do arquivo para '+a.id+'.');
+  const ext=extname(nome).slice(1).toLowerCase().replace(/^jpeg$/,'jpg');
+  const tipo=som(a)?'som':clipe(a)?'video':'imagem';
+  exigir(formatos[tipo].includes(ext),'Formato incompatível para '+a.id+'.');
+  const caminho=join(dir,nome);
+  const st=lstatSync(caminho);
+  exigir(st.isFile()&&st.size>0&&st.size<=(tipo==='video'?127:20)*MiB,'Arquivo inválido ou grande demais em '+a.id+'.');
+  return {nome:'media/'+a.id+'.'+ext,caminho,ext,tamanho:st.size,tipo};
+}
+
+// ZIP 2.0 armazenado, nomes ASCII e data fixa. Escreva um arquivo por vez.
+function gravar(destino,entradas){
+  const fd=openSync(destino,'wx',0o600);
+  let pos=0,pronto=false;
+  const central=[];
+  const escrever=bytes=>{writeFileSync(fd,bytes);pos+=bytes.length};
+  try{
+    for(const e of entradas){
+      const bytes=e.dados??readFileSync(e.caminho);
+      exigir(bytes.length===e.tamanho&&(!e.ext||assinatura(bytes,e.ext)),'Conteúdo incompatível em '+e.nome+'.');
+      const nome=Buffer.from(e.nome);
+      const h=Buffer.alloc(30);
+      h.writeUInt32LE(0x04034b50);
+      h.writeUInt16LE(20,4);
+      h.writeUInt16LE(33,12);
+      h.writeUInt32LE(crc32(bytes),14);
+      h.writeUInt32LE(bytes.length,18);
+      h.writeUInt32LE(bytes.length,22);
+      h.writeUInt16LE(nome.length,26);
+      const d=Buffer.alloc(46);
+      d.writeUInt32LE(0x02014b50);
+      d.writeUInt16LE(20,4);
+      h.copy(d,6,4,30);
+      d.writeUInt32LE(pos,42);
+      central.push(d,nome);
+      escrever(h);escrever(nome);escrever(bytes);
+    }
+    const inicio=pos;
+    escrever(Buffer.concat(central));
+    const fim=Buffer.alloc(22);
+    fim.writeUInt32LE(0x06054b50);
+    fim.writeUInt16LE(entradas.length,8);
+    fim.writeUInt16LE(entradas.length,10);
+    fim.writeUInt32LE(pos-inicio,12);
+    fim.writeUInt32LE(inicio,16);
+    escrever(fim);
+    pronto=true;
+    return pos;
+  }finally{
+    closeSync(fd);
+    if(!pronto)unlinkSync(destino);
+  }
+}
+
+export async function empacotarProjeto(arquivo,destino){
+  exigir(typeof destino==='string'&&extname(destino).toLowerCase()==='.zip','Use um novo destino ZIP.');
+  const briefing=lerJSON(arquivo);
+  const {plano,materiais}=preparar(briefing);
+  const origens=new Map(briefing.ativos.map(a=>[a.id,a]));
+  const ausentes=materiais.filter(a=>origens.get(a.id).arquivo===undefined);
+  const dir=dirname(resolve(arquivo));
+  const saidas=new Map();
+  if(ausentes.length){
+    for(const a of ausentes)exigir(a.modo==='gerar'&&origens.get(a.id).pedido,'Informe arquivo para '+a.id+'.');
+    // Nunca repasse uma aprovação. Esta chamada consulta apenas recibos do projeto.
+    const previa=await lote(arquivo);
+    for(const p of previa.pedidos)if(p.status==='done')saidas.set(p.ativo,p.arquivo);
+    for(const a of ausentes)exigir(saidas.has(a.id),'O pedido de '+a.id+' ainda não está concluído.');
+  }
+  const arquivos=materiais.map(a=>fonte(dir,a,origens.get(a.id).arquivo??saidas.get(a.id)));
+  const tamanho=itens=>itens.reduce((total,e)=>total+e.tamanho,0);
+  exigir(tamanho(arquivos)<=127*MiB&&tamanho(arquivos.filter(a=>a.tipo==='som'))<=64*MiB,
+    'O projeto ultrapassa 127 MiB de mídia ou 64 MiB de som.');
+  const dados=Buffer.from(JSON.stringify(plano));
+  exigir(dados.length<=128*1024,'O roteiro ultrapassa 128 KiB.');
+  const bytes=gravar(destino,[{nome:'projeto.json',dados,tamanho:dados.length},...arquivos]);
+  return {arquivo:resolve(destino),materiais:materiais.map(a=>a.id),cenas:plano.cenas.length,
+    faixas:plano.faixas.length,bytes,envios:0};
+}

@@ -65,6 +65,8 @@ test('the logos and the app icon are copied under logo/', () => {
   copyBrandAssets(BRAND, output)
 
   for (const file of [
+    'mascote-claro.png',
+    'mascote-escuro.png',
     'mexerica-logo-claro.svg',
     'mexerica-logo-escuro.svg',
     'mexerica-simbolo.svg',
@@ -255,7 +257,7 @@ test('files outside the list are not copied', () => {
   assert.ok(!existsSync(path.join(output, 'LEIA-ME.txt')))
   assert.ok(!existsSync(path.join(output, 'mexeriquinhas/base/referencia.png')))
   assert.deepEqual(readdirSync(output).sort(), ['figurinhas', 'login', 'logo', 'mexeriquinhas'])
-  assert.equal(readdirSync(path.join(output, 'logo')).length, 4)
+  assert.equal(readdirSync(path.join(output, 'logo')).length, 6)
   assert.deepEqual(readdirSync(path.join(output, 'login')).sort(), [
     'ilustracao-entrada.png',
     'mexeriquinha-feliz.png',

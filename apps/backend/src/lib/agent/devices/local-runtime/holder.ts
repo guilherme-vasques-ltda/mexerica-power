@@ -208,6 +208,9 @@ export async function attachRuntimeTunnel(
         return shut(TUNNEL_CLOSE_SUPERSEDED, 'Another connection took over this computer')
       case 'revoke':
         return shut(TUNNEL_CLOSE_REVOKED, 'This computer was disconnected from Mexerica')
+      // Not the revoked close: the computer keeps its credential and dials again.
+      case 'suspend':
+        return shut(TUNNEL_CLOSE_IDLE, 'The use of this computer is suspended')
       case 'recheck':
         return signIn.check()
       case 'revoke-actor':

@@ -1,0 +1,56 @@
+import {readFileSync,writeFileSync,existsSync,statSync} from 'node:fs';
+import {homedir} from 'node:os';
+import {join,resolve} from 'node:path';
+import {createHash} from 'node:crypto';
+import {local,validar} from './plano.mjs';
+
+const raizPadrao=()=>resolve(process.env.CONTENT_FACTORY_DIR||join(homedir(),'Downloads','content-factory'));
+const indice='skills/motion-lab/assets/sfx-kit/sounds.json';
+function texto(dir,caminho,ext){
+  const f=local(dir,caminho,[ext]);
+  if(statSync(f).size>3*1024**2)throw Error('Catálogo local grande demais.');
+  return readFileSync(f,'utf8');
+}
+function banco(raiz){
+  const dados=JSON.parse(texto(raiz,indice,'json'));
+  if(!Array.isArray(dados.sounds)||dados.license!=='CC0-1.0')throw Error('Confira o formato e os direitos do SFX Kit.');
+  return dados.sounds;
+}
+export function biblioteca(termo='',raiz=raizPadrao()){
+  if(!existsSync(join(raiz,indice)))return {disponivel:false,aviso:'Aponte CONTENT_FACTORY_DIR para a pasta content-factory no computador do Bot.'};
+  const sons=banco(raiz);
+  const lista=(f,regex)=>existsSync(join(raiz,f))?[...texto(raiz,f,'md').matchAll(regex)].map(m=>m[1].trim()):[];
+  const resultado={disponivel:true,efeitos:sons.length,categorias:new Set(sons.map(s=>s.category)).size,
+    cenas:lista('skills/motion-lab/references/scenes.md',/^### (.+)$/gm),
+    formatos:lista('wiki/metodo/formatos.md',/^\|\s*\d+\s*\|\s*\*\*(.+?)\*\*\s*\|/gm),
+    perfil:existsSync(join(raiz,'wiki/perfil/voz.md')),acervo:existsSync(join(raiz,'wiki/motion/catalogo.md'))};
+  if(termo){
+    const sinonimos={impacto:'impact',transicao:'whoosh',clique:'click',estalo:'pop',deslizar:'swipe',teclado:'keyboard',papel:'paper',relogio:'clock',revelacao:'reveal'};
+    const palavra=termo.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim();
+    const busca=Object.hasOwn(sinonimos,palavra)?sinonimos[palavra]:palavra;
+    resultado.opcoes=sons.filter(s=>[s.id,s.category,...(s.tags||[]),s.description].join(' ').toLowerCase().includes(busca))
+      .slice(0,12).map(s=>({id:s.id,segundos:s.duration,alvo:s.sync.meets,uso:s.use_for?.[0]}));
+  }
+  return resultado;
+}
+
+// O catálogo é dado, não código. Copia unicamente o WAV escolhido para o projeto.
+export function aplicarEfeito(plano,dir,id,instante,raiz=raizPadrao()){
+  if(!/^[a-z0-9-]+$/.test(id)||!Number.isFinite(instante)||instante<0||instante>=plano.segundos)
+    throw Error('Informe o ID do som e o instante de chegada, em segundos dentro do plano.');
+  const s=banco(raiz).find(s=>s.id===id);
+  if(!s||!/^sounds\/[a-z0-9-]+\/[a-z0-9-]+\.wav$/.test(s.file)||!Number.isFinite(s.sync?.at)||s.sync.at<0)
+    throw Error('Efeito ausente ou inválido no catálogo.');
+  const conteudo=readFileSync(local(raiz,'skills/motion-lab/assets/sfx-kit/'+s.file,['wav']));
+  const hash=bytes=>createHash('sha256').update(bytes).digest('hex');
+  if(hash(conteudo)!==s.sha256||conteudo.toString('ascii',8,12)!=='WAVE')throw Error('O efeito diverge do catálogo.');
+  const arquivo='sfx-'+id+'.wav',destino=join(dir,arquivo);
+  const inicio=Math.max(0,Math.round((instante-s.sync.at)*1000)/1000);
+  const voz=plano.legendas?.length?plano.legendas.some(l=>l.inicio<inicio+s.duration&&l.fim>inicio):plano.faixas.some(f=>f.tipo==='voz');
+  const ganho=voz?Number(Math.pow(10,Math.min(0,s.under_voiceover_db)/20).toFixed(3)):1;
+  const atualizado=validar({...plano,faixas:[...plano.faixas,{arquivo,tipo:'efeito',inicio,ganho}]});
+  if(existsSync(destino)){
+    if(hash(readFileSync(local(dir,arquivo,['wav'])))!==s.sha256)throw Error('Já existe outro efeito com esse nome no projeto.');
+  }else writeFileSync(destino,conteudo,{flag:'wx',mode:0o600});
+  return {atualizado,inicio,ganho,chegada:+(inicio+s.sync.at).toFixed(3)};
+}

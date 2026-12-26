@@ -1,0 +1,252 @@
+// Pré-produção pura. O Bot interpreta o pedido e descreve as cenas.
+// Esta análise não abre arquivos de mídia, não escolhe credenciais e não executa pedidos.
+const visuais = ['imagem','video','broll','motion','animacao','tipografia'];
+const tipos = [...visuais,'voz','musica','efeito'];
+const exatos = ['motion','animacao','tipografia'];
+const texto = s => typeof s === 'string' && Boolean(s.trim());
+const numero = n => Number.isFinite(n) && n >= 0;
+const arredondar = n => Number(n.toFixed(6));
+const unico = lista => [...new Set(lista)];
+const alternativas = {
+  imagem:'Use uma foto autorizada ou crie um quadro de referência antes de animá-lo.',
+  video:'Use uma tomada existente do produto antes de contratar outra filmagem.',
+  broll:'Recorte um detalhe da tomada principal se ele der o mesmo contexto.',
+  motion:'Faça um corte por correspondência usando a forma que liga as cenas.',
+  animacao:'Anime posição, escala e ritmo com as formas originais da marca.',
+  tipografia:'Componha o texto como camada editável para preservar grafia e contraste.',
+  voz:'Encurte a fala ou use uma locução autorizada já disponível.',
+  musica:'Use uma faixa original autorizada ou sustente o corte com efeitos e silêncio.',
+  efeito:'Use o som direto da ação ou grave o gesto isolado.',
+};
+function exigir(ok, motivo) {
+  if (!ok) throw Error(motivo);
+}
+function lista(valor, nome) {
+  exigir(Array.isArray(valor), 'Informe uma lista em '+nome+'.');
+  return valor;
+}
+function ids(valor, nome) {
+  const itens = lista(valor,nome);
+  exigir(itens.every(texto), 'ID inválido em '+nome+'.');
+  return unico(itens);
+}
+function catalogar(itens) {
+  const catalogo = new Map();
+  for (const item of lista(itens,'catalogo')) {
+    const id = typeof item === 'string' ? item : item?.id;
+    exigir(texto(id) && !catalogo.has(id),'Modelo sem ID ou repetido.');
+    const usos = item?.tipos === undefined ? null : ids(item.tipos,'tipos do catálogo');
+    exigir(usos === null || (usos.length && usos.every(t=>tipos.includes(t))),'Tipo de modelo inválido.');
+    catalogo.set(id,usos);
+  }
+  return catalogo;
+}
+function inventario(b) {
+  const fontes = new Map(), ativos = new Map();
+  for (const r of lista(b.referencias ?? [],'referencias')) {
+    exigir(texto(r?.id) && !fontes.has(r.id),'Referência sem ID ou repetida.');
+    exigir(texto(r.papel) && texto(r.descricao),'Descreva a referência '+r.id+' e seu papel.');
+    exigir(r.tipo===undefined || tipos.includes(r.tipo),'Tipo de referência inválido em '+r.id+'.');
+    exigir(r.envioExterno===undefined || typeof r.envioExterno==='boolean','Confira a permissão de envio em '+r.id+'.');
+    fontes.set(r.id,{id:r.id,papel:r.papel,descricao:r.descricao,autorizada:r.autorizada===true,
+      ...(r.envioExterno===undefined ? {} : {envioExterno:r.envioExterno}),
+      ...(r.tipo ? {tipo:r.tipo} : {})});
+  }
+  for (const a of lista(b.ativos,'ativos')) {
+    exigir(texto(a?.id) && !ativos.has(a.id) && !fontes.has(a.id),'Ativo sem ID ou repetido.');
+    exigir(tipos.includes(a.tipo) && texto(a.descricao),'Tipo ou descrição inválida em '+a.id+'.');
+    const modo = a.modo ?? (exatos.includes(a.tipo)?'local':'gerar');
+    exigir(['local','gerar','reusar'].includes(modo),'Modo inválido em '+a.id+'.');
+    const depende = ids(a.depende ?? [],a.id+'.depende');
+    if (a.modelo !== undefined) exigir(modo==='gerar' && texto(a.modelo),'Modelo fora da geração em '+a.id+'.');
+    if (a.custo !== undefined) exigir(modo==='gerar' && numero(a.custo?.valor) && texto(a.custo.unidade),
+      'Custo inválido em '+a.id+'. Informe o total da geração e sua unidade.');
+    exigir(a.duracao===undefined || (numero(a.duracao) && a.duracao>0),'Duração inválida em '+a.id+'.');
+    ativos.set(a.id,{id:a.id,tipo:a.tipo,descricao:a.descricao,modo,depende,
+      ...(a.duracao ? {duracao:a.duracao} : {}),
+      ...(a.modelo ? {modeloSolicitado:a.modelo} : {}),
+      ...(a.custo ? {custo:{valor:a.custo.valor,unidade:a.custo.unidade.trim()}} : {})});
+  }
+  // Ordenar inclusive os órfãos para não esconder ciclos. Só a parte ligada às cenas entra no custo.
+  const ordem = [], feitos = new Set(), pilha = new Set();
+  function visitar(id) {
+    if (feitos.has(id) || fontes.has(id)) return;
+    exigir(ativos.has(id),'Dependência ausente. Confira '+id+'.');
+    exigir(!pilha.has(id),'Ciclo de dependências em '+id+'.');
+    pilha.add(id);
+    for (const anterior of ativos.get(id).depende) visitar(anterior);
+    pilha.delete(id);
+    feitos.add(id);
+    ordem.push(id);
+  }
+  for (const id of ativos.keys()) visitar(id);
+  return {fontes,ativos,ordem};
+}
+function analisarCenas(b,ativos,criticar) {
+  const cenas = [], nomes = new Set();
+  let anterior=0;
+  for (const c of lista(b.cenas,'cenas')) {
+    exigir(texto(c?.id) && !nomes.has(c.id),'Cena sem ID ou repetida.');
+    nomes.add(c.id);
+    exigir(numero(c.inicio) && numero(c.fim) && c.fim>c.inicio && c.fim<=b.segundos,
+      'Intervalo inválido em '+c.id+'.');
+    exigir(Math.abs(c.inicio-anterior)<1e-6,'Lacuna ou sobreposição em '+c.id+'.');
+    anterior=c.fim;
+    exigir(texto(c.visual) && texto(c.objetivo),'Informe ação visual e objetivo em '+c.id+'.');
+    for (const campo of ['fala','texto','transicao']) {
+      exigir(c[campo]===undefined || typeof c[campo]==='string','Confira '+campo+' em '+c.id+'.');
+    }
+    exigir(c.prova===undefined || typeof c.prova==='boolean','Prova precisa ser booleana em '+c.id+'.');
+    const usados=ids(c.ativos,c.id+'.ativos');
+    const recursos=usados.map(id=>{
+      exigir(ativos.has(id),'Ativo ausente em '+c.id+'. Confira '+id+'.');
+      return ativos.get(id);
+    });
+    const tem = tipo => recursos.some(a=>a.tipo===tipo);
+    const duracao=arredondar(c.fim-c.inicio);
+    exigir(duracao>0,'Duração de cena inválida.');
+    const fala=c.fala?.trim() ?? '', tela=c.texto?.trim() ?? '';
+    const palavras=(fala.replace(/\[[^\]]*\]/gu,'').match(/[\p{L}\p{N}]+(?:[-’'][\p{L}\p{N}]+)*/gu) ?? []).length;
+    const letras=Array.from(tela).length;
+    const alerta=(...args)=>criticar(c.id,...args);
+    if (!recursos.some(a=>visuais.includes(a.tipo))) alerta('Sem fonte visual para o corte.',
+      'Vincule a tomada que mostra a ação.','Use uma cartela editorial local.',true);
+    if (palavras && !tem('voz')) alerta('A fala não tem faixa de voz.',
+      'Vincule a locução a esta cena.','Transforme a fala em texto curto e valide a leitura.',true);
+    if (palavras/duracao>2.7) alerta('A fala pede mais de 2,7 palavras por segundo.',
+      'Encurte para até '+Math.floor(2.7*duracao)+' palavras.','Reserve pelo menos '+Math.ceil(10*palavras/2.7)/10+' s e retime as cenas vizinhas.');
+    if (letras/duracao>18) alerta('A leitura passa de 18 caracteres por segundo.',
+      'Reduza a frase para até '+Math.floor(18*duracao)+' caracteres.','Mantenha a cartela visível por mais tempo.');
+    if (tela && !recursos.some(a=>a.modo!=='gerar' && visuais.includes(a.tipo))) alerta(
+      'A grafia do texto depende da imagem gerada.','Separe o lettering em tipografia local.',
+      'Reaproveite a arte final aprovada com o texto correto.');
+    const ultima=cenas.at(-1);
+    if (ultima?.visual===c.visual && !texto(b.cenas[cenas.length-1].transicao)) alerta('A ação visual se repete no corte.',
+      'Troque o segundo plano por um detalhe que comprova a mudança.','Una as cenas sem um corte redundante.');
+    if (ultima && !texto(b.cenas[cenas.length-1].transicao) && !ultima.ativos.some(id=>usados.includes(id) && visuais.includes(ativos.get(id).tipo)))
+      alerta('A passagem da cena '+ultima.id+' não tem ligação visual definida.',
+        'Marque um corte pela forma ou pelo gesto.','Antecipe o som da próxima cena e teste o corte seco.');
+    cenas.push({id:c.id,inicio:c.inicio,fim:c.fim,duracao,objetivo:c.objetivo,visual:c.visual,
+      fala,texto:tela,prova:c.prova===true,transicao:c.transicao||'corte seco',ativos:usados,
+      palavras,porSegundo:{palavras:arredondar(palavras/duracao),caracteres:arredondar(letras/duracao)},
+      som:recursos.filter(a=>!visuais.includes(a.tipo)).map(a=>a.id)});
+  }
+  exigir(cenas.length && Math.abs(anterior-b.segundos)<1e-6,'A duração das cenas não fecha o filme.');
+  return cenas;
+}
+function modeloPara(a,catalogo) {
+  const suporta=id=>catalogo.has(id) && (catalogo.get(id)===null || catalogo.get(id).includes(a.tipo));
+  if (a.modeloSolicitado) return suporta(a.modeloSolicitado)?a.modeloSolicitado:null;
+  const declarados=[...catalogo].filter(([,usos])=>usos?.includes(a.tipo));
+  return declarados.length===1?declarados[0][0]:null;
+}
+function planejarAtivos(grafo,cenas,catalogo,criticar) {
+  const {fontes,ativos,ordem}=grafo;
+  const usos = new Map(ordem.map(id=>[id,new Set()]));
+  for (const cena of cenas) for (const id of cena.ativos) usos.get(id).add(cena.id);
+  for (const id of [...ordem].reverse()) {
+    for (const dep of ativos.get(id).depende) {
+      if (usos.has(dep)) for (const cena of usos.get(id)) usos.get(dep).add(cena);
+    }
+  }
+  const trabalhos=[], impedidos=new Set(), somenteLocal=new Set();
+  for (const id of ordem) {
+    if (!usos.get(id).size) continue;
+    const a=ativos.get(id);
+    const bloquear=(motivo,caminho)=>{impedidos.add(id);criticar(id,motivo,caminho,alternativas[a.tipo],true)};
+    const fontesUsadas=a.depende.filter(dep=>fontes.has(dep));
+    if (a.depende.some(dep=>fontes.get(dep)?.envioExterno===false || somenteLocal.has(dep))) somenteLocal.add(id);
+    const negadas=fontesUsadas.filter(dep=>!fontes.get(dep).autorizada);
+    if (negadas.length) bloquear('Referência sem autorização para o uso proposto. '+negadas.join(', '),
+      'Confirme o escopo de uso ou retire a referência.');
+    if (a.depende.some(dep=>impedidos.has(dep))) bloquear('Há uma dependência bloqueada.',
+      'Resolva a origem antes de produzir derivados.');
+    if (a.modo==='reusar' && !fontesUsadas.length) bloquear('Reuso sem fonte identificada.',
+      'Ligue o material autorizado pelo ID da referência.');
+    const janelas=cenas.filter(c=>c.ativos.includes(id));
+    const tempo=arredondar(janelas.reduce((total,c)=>total+c.duracao,0));
+    if (a.duracao && tempo && a.tipo==='voz' && a.duracao>tempo+.05)
+      criticar(id,'A locução supera as janelas reservadas.','Encurte e regrave a frase.','Abra espaço na montagem.');
+    if (a.duracao && ['video','broll','musica'].includes(a.tipo) && a.duracao+.05<tempo)
+      criticar(id,'A mídia é mais curta que o uso previsto.','Identifique um corte complementar.',
+        'Declare a repetição intencional e ouça ou veja a emenda.');
+    if (a.modo==='gerar') {
+      if (somenteLocal.has(id)) bloquear('Um insumo desta geração permite apenas uso local.',
+        'Substitua a origem por outra com autorização para envio.');
+      a.modelo=modeloPara(a,catalogo);
+      if (!a.modelo) bloquear(a.modeloSolicitado?'O modelo solicitado não está confirmado para esta função.':'Não há escolha inequívoca de modelo.',
+        'Confira o catálogo da conta e confirme o ID exato sem substituir o provedor.');
+      if (/\/(image|reference)-to-video$/u.test(a.modelo ?? '') && !a.depende.some(dep=>
+        fontes.has(dep) ? !fontes.get(dep).tipo || fontes.get(dep).tipo==='imagem' : ativos.get(dep).tipo==='imagem'))
+        bloquear('O vídeo depende de uma imagem inicial ou de referência.','Produza e confira o quadro inicial.');
+      if (!a.custo) bloquear('Preço desconhecido. Não conte como zero.','Cote a duração e a qualidade desta geração.');
+    }
+    const motivo={reusar:'Preserva a fonte já disponível.',local:'Mantém o controle de tempo, grafia e composição.',
+      gerar:'O briefing pede material novo. Verifique se a referência resolve antes de gerar.'}[a.modo];
+    trabalhos.push({...a,cenas:cenas.filter(c=>usos.get(id).has(c.id)).map(c=>c.id),
+      usoEmSegundos:tempo,bloqueado:impedidos.has(id),motivo,alternativa:alternativas[a.tipo]});
+  }
+  return trabalhos;
+}
+function orcar(ativos,limites,criticar) {
+  exigir(limites && typeof limites==='object' && !Array.isArray(limites),'Limites inválidos.');
+  const custos=new Map(), semPreco=[];
+  for (const a of ativos.filter(a=>a.modo==='gerar')) {
+    if (!a.custo) {semPreco.push(a.id);continue}
+    const {unidade,valor}=a.custo;
+    const soma=(custos.get(unidade)??0)+valor;
+    exigir(Number.isFinite(soma),'Total de custos inválido.');
+    custos.set(unidade,soma);
+  }
+  for (const [unidade,teto] of Object.entries(limites)) {
+    exigir(texto(unidade)&&numero(teto),'Limite inválido.');
+    if (Number((custos.get(unidade)??0).toPrecision(14))>teto) criticar('orcamento','O total em '+unidade+' supera o limite.',
+      'Reaproveite a tomada mais cara.','Apresente o novo total para decisão antes de executar.',true);
+  }
+  return {porUnidade:Object.fromEntries([...custos].map(([u,v])=>[u,Number(v.toPrecision(14))])),semPreco,limites};
+}
+
+export function planejarProducao(b) {
+  exigir(texto(b?.objetivo)&&texto(b.formato)&&numero(b.segundos)&&b.segundos>0,'Informe objetivo, formato e duração positiva.');
+  for (const campo of ['publico','direcao','acao'])
+    exigir(b[campo]===undefined || typeof b[campo]==='string','Confira '+campo+'.');
+  const criticas=[];
+  function criticar(alvo,motivo,a,b,bloqueio=false) {
+    criticas.push({alvo,nivel:bloqueio?'bloqueio':'revisao',motivo,opcoes:{A:a,B:b},recomendada:'A'});
+  }
+  if (!texto(b.publico)) criticar('publico','Não se sabe a quem a mensagem se dirige.',
+    'Escolha a pessoa que vive o problema.','Faça duas aberturas para públicos distintos.');
+  if (!texto(b.direcao)) criticar('direcao','Falta um fio visual que conecte os planos.',
+    'Repita uma forma ou cor da referência.','Ligue os planos pelo mesmo gesto.');
+  if (!texto(b.acao)) criticar('acao','O encerramento ainda não tem função.',
+    'Nomeie o próximo passo do público.','Se a meta é lembrança, encerre com a assinatura.');
+  const grafo=inventario(b);
+  const cenas=analisarCenas(b,grafo.ativos,criticar);
+  if (!cenas.some(c=>c.prova)) criticar('prova','Nenhuma cena foi indicada como evidência da promessa.',
+    'Mostre uma ação e seu resultado no produto.','Se não houver prova, reduza a promessa a uma pergunta.');
+  const ativos=planejarAtivos(grafo,cenas,catalogar(b.catalogo??[]),criticar);
+  const orcamento=orcar(ativos,b.limites??{},criticar);
+  const ausentes=tipos.filter(tipo=>!ativos.some(a=>a.tipo===tipo));
+  const duracaoFalada=arredondar(cenas.filter(c=>c.palavras).reduce((s,c)=>s+c.duracao,0));
+  const palavras=cenas.reduce((s,c)=>s+c.palavras,0);
+  const prova=cenas.filter(c=>c.prova).map(c=>c.id);
+  if (cenas.length>1 && !cenas[0].prova && cenas[0].fim>b.segundos/2)
+    criticar(cenas[0].id,'A abertura ocupa mais da metade do tempo sem mostrar a prova.',
+      'Antecipe o resultado e depois explique como se chegou a ele.','Use um corte de reação antes da demonstração.');
+  return {
+    status:criticas.some(c=>c.nivel==='bloqueio')?'bloqueado':criticas.length?'revisar':'planejado',
+    envios:0,autorizaExecucao:false,
+    objetivo:b.objetivo,publico:b.publico,direcao:b.direcao,acao:b.acao,formato:b.formato,segundos:b.segundos,
+    referencias:[...grafo.fontes.values()].map(r=>({...r,usadaPor:ativos.filter(a=>a.depende.includes(r.id)).map(a=>a.id)})),
+    roteiro:{abertura:cenas[0].id,prova,encerramento:cenas.at(-1).id,palavras,duracaoFalada},
+    ordem:ativos.map(a=>a.id),ativos,cenas,orcamento,criticas,tiposNaoUsados:ausentes,
+    qa:[
+      'Confirme gancho, prova e ação com o público. Cronometre a locução e ajuste a montagem aos tempos reais.',
+      'Confirme preço, autorização da fonte e do gasto no canal de execução. O plano não dispara pedidos.',
+      'Revise cada quadro de referência antes do vídeo e cada tomada antes da montagem. Compare forma, marca e continuidade.',
+      'Veja o corte sem som no celular. Confira margens, contraste, ortografia e tempo de leitura.',
+      'Ouça voz, trilha e efeitos juntos até o último quadro. Verifique cortes, sincronismo, picos e inteligibilidade.',
+      'Confira no arquivo exportado dimensões, duração, quadros, faixas e legendas. Não publique automaticamente.',
+    ],
+  };
+}

@@ -1,0 +1,95 @@
+// Leitor de referências. Só transfere texto de repositórios e revisões conhecidos.
+import {readFile,writeFile,mkdir} from 'node:fs/promises';
+import {fileURLToPath} from 'node:url';
+import {join} from 'node:path';
+
+const fontes={
+  direcao:['LottieFiles/motion-design-skill','d77a9fc8cb371cab1ba5420df5bfd232cd14c9bb','skills/motion-design/director/choreography.md'],
+  ritmo:['greensock/gsap-skills','aed9cfd3277740755f6bfc1155c7aa645403b760','skills/gsap-timeline/SKILL.md'],
+  cenas:['Vincentwei1021/video-shotcraft','ab34074c46f78e9bce3ea8455203d5c684f136eb','gallery/api/library.json'],
+  som:['Leonxlnx/earshot','613c86743cc912c1dbbbf7a8c54ac472184b5b05','docs/SFX.md'],
+  web:['heygen-com/hyperframes','22faf1786fe28d981f6a47ac572f7fbe893b51ca','skills/hyperframes/references/runtimes.md'],
+  react:['remotion-dev/skills','2d814248b8204fd4ee081ec67a8d334f020a3b88','skills/remotion-markup/video-editing.md'],
+  editor:['nexu-io/openmotion','ce1962a7ffdfd0d911e898508786a9c339bd5499','skills/openmotion-production/references/native.md'],
+  cortes:['OpenMontageInc/OpenMontage','cdf36a075870201b164c1d865c00dbf7243c9ac0','pipeline_defs/clip-factory.yaml']
+};
+const cache=fileURLToPath(new URL('./.cache/',import.meta.url));
+async function consultar(chave,caminho=fontes[chave][2]){
+  const [repositorio,sha]=fontes[chave];
+  const url='https://raw.githubusercontent.com/'+repositorio+'/'+sha+'/'+caminho;
+  const arquivo=join(cache,sha+'-'+caminho.replaceAll('/','_'));
+  let conteudo;
+  try {conteudo=await readFile(arquivo,'utf8')}
+  catch(e){
+    if(e.code!=='ENOENT')throw e;
+    const r=await fetch(url,{redirect:'error',signal:AbortSignal.timeout(20000)});
+    if(!r.ok)throw Error(url+' HTTP '+r.status);
+    conteudo=await r.text();
+    if(!conteudo.trim()||conteudo.length>350000)throw Error('Tamanho inesperado em '+url);
+    await mkdir(cache,{recursive:true});await writeFile(arquivo,conteudo);
+  }
+  return {chave,url,conteudo};
+}
+const limpar=t=>t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+const catalogo=dado=>JSON.parse(dado.conteudo).cards;
+function escolher(texto) {
+  const chaves=['direcao'];
+  if(/corte|entrevista|podcast|legenda|decupagem/.test(texto))chaves.push('cortes');
+  if(/react|remotion/.test(texto))chaves.push('react');
+  else if(!chaves.includes('cortes')||/animac|motion|vinheta/.test(texto))chaves.push('web','ritmo');
+  if(/openmotion|editor visual/.test(texto))chaves.push('editor');
+  if(!/sem som|mudo|sem audio/.test(texto)&&/\bsom\b|sfx|sonor|whoosh|estalo/.test(texto))chaves.push('som');
+  return chaves;
+}
+function filtro(texto) {
+  const exatos=Array.from(texto.matchAll(/(?:^|\s)ficha:([a-z0-9-]+)/g),m=>m[1]);
+  if(exatos.length) return [...new Set(exatos)].slice(0,2);
+  const nomes=[];
+  if(/fruta|circulo|circular|gomo|lata|rodela/.test(texto))nomes.push('circle-match-iris');
+  if(/assinatura|logo|marca|encerramento/.test(texto))nomes.push('logo-shrink-wordmark-lockup');
+  if(/grafico|dados/.test(texto))nomes.push('chart-live-moves');
+  if(/comparar|antes e depois/.test(texto))nomes.push('before-after-slider-scrub');
+  if(/ritmo|batida/.test(texto))nomes.push('beat-cut-moves');
+  if(/texto|tipografia/.test(texto))nomes.push('type-entrance-moves');
+  if(/interface|aplicativo|saas|tela/.test(texto))nomes.push('ui-to-brand-morph');
+  if(/produto|revelar/.test(texto))nomes.push('spotlight-hero-card');
+  return nomes.slice(0,2);
+}
+function recortar({chave,url,conteudo}){
+  const foco={editor:'## Native composition contract',som:'## Kits',ritmo:'## Position Parameter',cortes:'stages:'};
+  const inicio=foco[chave]?Math.max(0,conteudo.indexOf(foco[chave])):0;
+  return {chave,url,trecho:conteudo.slice(inicio,inicio+1600),truncado:inicio>0||conteudo.length>1600};
+}
+async function main(){
+  const texto=limpar(process.argv.slice(2).join(' '));
+  if(!texto||texto==='--help'){
+    console.log('node fontes.mjs --verificar | --catalogo | "pedido em português"'); return;
+  }
+  if(texto==='--verificar'){
+    for(const chave of Object.keys(fontes)){
+      const ref=await consultar(chave);
+      console.log(chave,ref.conteudo.length,ref.url);
+    }
+  }
+  if(texto==='--verificar'||texto==='--catalogo'){
+    const cards=catalogo(await consultar('cenas'));
+    const variantes=cards.flatMap(c=>c.styles.map(s=>s.key));
+    if(texto==='--catalogo')for(const c of cards)console.log(c.name,c.category,c.source);
+    console.log(cards.length,'fichas,',new Set(variantes).size,'variantes únicas,',new Set(cards.map(c=>c.category)).size,'categorias.');
+    return;
+  }
+  const refs=[];
+  for(const chave of escolher(texto))refs.push(await consultar(chave));
+  const nomes=filtro(texto);
+  if(nomes.length){
+    const cards=catalogo(await consultar('cenas'));
+    for(const nome of nomes){
+      const card=cards.find(c=>c.name===nome);
+      if(!card || !/^references\/shots\/[a-z0-9-]+\/[a-z0-9-]+\.md$/.test(card.source))
+        throw Error('Referência indisponível para '+nome);
+      refs.push(await consultar('cenas',card.source));
+    }
+  }
+  console.log(JSON.stringify(refs.map(recortar),null,2));
+}
+main().catch(e=>{console.error(e.message);process.exitCode=1});
