@@ -37,6 +37,7 @@ export function botStorageCapabilities(
     managed?: MexericaBotStorageSettings['managed']
     device?: boolean
     botDeletion?: boolean
+    pages?: boolean
   },
 ) {
   if (!settings.enabled) return {}
@@ -67,6 +68,8 @@ export function botStorageCapabilities(
     ...(settings.managed ? { botStorageManaged: true } : {}),
     ...(settings.device ? { botStorageDevice: true } : {}),
     ...(settings.botDeletion ? { botDeletion: true } : {}),
+    // The person may publish the pages their Bots make (MEP-2205).
+    ...(settings.pages ? { botPages: true } : {}),
   }
 }
 
@@ -101,7 +104,9 @@ export function createBotStorageRoutes(deps: Partial<BotStorageRouteDeps> = {}) 
     return ready()
   }
 
-  app.get('/mexerica-storage/capabilities', (c) => c.json(botStorageCapabilities(settings())))
+  app.get('/mexerica-storage/capabilities', (c) =>
+    c.json(botStorageCapabilities({ ...settings(), pages: config.mexericaPages !== null })),
+  )
 
   app.get('/mexerica-storage/usage', async (c) => {
     const ctx = ready()
