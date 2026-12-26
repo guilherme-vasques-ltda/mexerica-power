@@ -129,6 +129,7 @@ function OnAir({ icon: Icon, label }: { icon: typeof Mic; label: string }) {
 }
 
 function Words({ view, small }: Pick<SkybergaBarProps, 'view' | 'small'>) {
+  if (document.documentElement.lang === 'ur') view = { ...view, detail: null, title: 'مجھے یقین نہیں کہ یہ کون سی ایپ ہے۔ آپ خود کھولیں، پھر میں آگے بڑھوں گا۔' }
   return (
     <div role="status" aria-live="polite" className="min-w-0 flex-1">
       <p className="flex items-center gap-1.5 text-[13px] font-bold leading-[17px] text-main">
