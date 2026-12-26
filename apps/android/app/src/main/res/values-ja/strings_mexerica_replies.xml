@@ -10,7 +10,8 @@
     <string name="mexerica_replies_hint">候補は、あなたのキーで接続した AI が作成し、その利用量に含まれます。選んでもメッセージ欄に入力されるだけです。</string>
     <string name="mexerica_replies_unsupported">候補はまだサブスクリプションのプランでは使えません。パソコンの Mexerica で、キーを使って AI を接続してください。</string>
     <string name="mexerica_replies_missing">このコンピューターにはまだ AI が接続されていません。パソコンの Mexerica で接続してください。</string>
-    <string name="mexerica_replies_space">スペースで採用</string>
+    <string name="mexerica_replies_invalid_instructions">指示からパスワード、キー、メールアドレスを削除してください。</string>
+    <string name="mexerica_replies_space_hint">メッセージ欄が空のときにスペースキーを押すと、候補を入力できます。</string>
     <string name="mexerica_replies_default">空欄にすると既定の指示を使います。</string>
     <string name="mexerica_replies_style">自分の文体に合わせる</string>
     <string name="mexerica_replies_style_hint">このチームの Bot との他のプライベートチャットから自分の書き方の傾向を使います。本文は共有しません。</string>

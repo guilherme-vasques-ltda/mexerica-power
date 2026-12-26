@@ -10,7 +10,8 @@
     <string name="mexerica_replies_hint">建议由你用密钥连接的 AI 撰写，并计入其用量。选择建议只会填入消息框。</string>
     <string name="mexerica_replies_unsupported">建议目前不使用订阅套餐。请在电脑上的 Mexerica 中用密钥连接一个 AI。</string>
     <string name="mexerica_replies_missing">你的电脑尚未连接任何 AI。请在电脑上的 Mexerica 中连接。</string>
-    <string name="mexerica_replies_space">按空格键采用</string>
+    <string name="mexerica_replies_invalid_instructions">请从指令中移除密码、密钥和电子邮件地址。</string>
+    <string name="mexerica_replies_space_hint">消息框为空时，按空格键即可采纳建议。</string>
     <string name="mexerica_replies_default">留空即可使用默认指令。</string>
     <string name="mexerica_replies_style">使用我的写作风格</string>
     <string name="mexerica_replies_style_hint">参考我在此团队中与 Bot 的其他私聊中的写作习惯，不分享聊天原文。</string>

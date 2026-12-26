@@ -10,7 +10,8 @@
     <string name="mexerica_replies_hint">Les suggestions sont écrites par l’IA que vous avez connectée avec votre clé et comptent dans son utilisation. En choisir une remplit seulement la zone de message.</string>
     <string name="mexerica_replies_unsupported">Les suggestions n’utilisent pas encore les abonnements. Dans Mexerica, sur votre ordinateur, connectez une IA avec une clé.</string>
     <string name="mexerica_replies_missing">Aucune IA n’est encore connectée sur votre ordinateur. Connectez-en une dans Mexerica, sur votre ordinateur.</string>
-    <string name="mexerica_replies_space">Espace pour accepter</string>
+    <string name="mexerica_replies_invalid_instructions">Retirez les mots de passe, les clés et les adresses e-mail de vos instructions.</string>
+    <string name="mexerica_replies_space_hint">Quand le champ de message est vide, appuyez sur la barre d’espace pour accepter la suggestion.</string>
     <string name="mexerica_replies_default">Laissez ce champ vide pour utiliser les instructions par défaut.</string>
     <string name="mexerica_replies_style">Adopter mon style d’écriture</string>
     <string name="mexerica_replies_style_hint">Reprendre mes habitudes d’écriture dans les autres conversations privées avec les Bots de cette équipe, sans en partager le texte.</string>

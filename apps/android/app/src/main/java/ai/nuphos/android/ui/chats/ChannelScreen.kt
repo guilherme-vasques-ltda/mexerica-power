@@ -1476,10 +1476,10 @@ private fun ChannelComposer(session: ChannelSession, writable: Boolean, waking: 
     }
     val token = auth.token.orEmpty()
     val repliesApi = remember(token) { ai.nuphos.android.mexerica.nextprompt.ReplySuggestionsApi(token) }
+    var dismissedReplies by remember(account, session.teamId, session.channelId) { mutableStateOf<String?>(null) }
     val replyOffer = ai.nuphos.android.mexerica.nextprompt.rememberReplyOffer(account, session.teamId, session.channelId, session.posts,
-        repliesFree && ai.nuphos.android.mexerica.nextprompt.NextPromptPreference.shows(context, account) && token.isNotEmpty() && auth.aiAllowed && store.selectedTeam?.id == session.teamId, botWorking, repliesApi)
-    var dismissedReplies by remember(account, session, ReplySuggestions.of(account, session.teamId)?.revision) { mutableStateOf<String?>(null) }
-    val shown by rememberUpdatedState(replyOffer?.takeUnless { it.messageId == dismissedReplies })
+        repliesFree && ai.nuphos.android.mexerica.nextprompt.NextPromptPreference.shows(context, account) && token.isNotEmpty() && auth.aiAllowed && store.selectedTeam?.id == session.teamId, botWorking, repliesApi, dismissedReplies)
+    val shown by rememberUpdatedState(replyOffer)
     fun liveReply() = shown?.takeIf { offer ->
         val current = ReplySuggestions.of(account, session.teamId)
         offer.messageId != dismissedReplies && offer.messageId == ReplySuggestions.answerable(session.posts) &&

@@ -10,7 +10,8 @@
     <string name="mexerica_replies_hint">Las sugerencias las escribe la IA que conectaste con tu clave y cuentan en su uso. Elegir una solo completa el cuadro de mensaje.</string>
     <string name="mexerica_replies_unsupported">Las sugerencias todavía no usan planes de suscripción. En Mexerica, en tu computadora, conectá una IA con clave.</string>
     <string name="mexerica_replies_missing">Todavía no hay ninguna IA conectada en tu computadora. Conectá una en Mexerica, en tu computadora.</string>
-    <string name="mexerica_replies_space">Espacio para aceptar</string>
+    <string name="mexerica_replies_invalid_instructions">Quitá las contraseñas, claves y direcciones de correo de las instrucciones.</string>
+    <string name="mexerica_replies_space_hint">Con el cuadro de mensaje vacío, presioná la barra espaciadora para aceptar la sugerencia.</string>
     <string name="mexerica_replies_default">Dejá el campo en blanco para usar las instrucciones predeterminadas.</string>
     <string name="mexerica_replies_style">Usar mi forma de escribir</string>
     <string name="mexerica_replies_style_hint">Usar patrones de escritura de mis otros chats privados con Bots de este equipo sin compartir el texto de esos chats.</string>

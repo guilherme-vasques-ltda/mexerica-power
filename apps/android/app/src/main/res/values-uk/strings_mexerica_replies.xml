@@ -10,7 +10,8 @@
     <string name="mexerica_replies_hint">Варіанти пише ШІ, підключений із вашим ключем, і вони враховуються в його використанні. Вибір варіанта лише заповнює поле повідомлення.</string>
     <string name="mexerica_replies_unsupported">Підказки поки не працюють за підпискою. У Mexerica на комп’ютері підключіть ШІ з ключем.</string>
     <string name="mexerica_replies_missing">На вашому комп’ютері ще не підключено ШІ. Підключіть його в Mexerica на комп’ютері.</string>
-    <string name="mexerica_replies_space">Пробіл для вставлення</string>
+    <string name="mexerica_replies_invalid_instructions">Вилучіть з інструкцій паролі, ключі та адреси електронної пошти.</string>
+    <string name="mexerica_replies_space_hint">Щоб прийняти підказку, натисніть пробіл у порожньому полі повідомлення.</string>
     <string name="mexerica_replies_default">Залиште поле порожнім, щоб використовувати стандартні інструкції.</string>
     <string name="mexerica_replies_style">Використовувати мій стиль письма</string>
     <string name="mexerica_replies_style_hint">Враховувати, як я пишу в інших приватних чатах із Bot у цій команді, не передаючи текст цих чатів.</string>

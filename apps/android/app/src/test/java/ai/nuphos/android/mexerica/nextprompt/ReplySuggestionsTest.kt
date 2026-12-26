@@ -1,25 +1,41 @@
 package ai.nuphos.android.mexerica.nextprompt
 
+import ai.nuphos.android.data.AgentChatApi
 import ai.nuphos.android.data.JsonValue
 import ai.nuphos.android.data.NuphosApi
+import ai.nuphos.android.data.TokenStore
 import ai.nuphos.android.model.ChannelPost
+import ai.nuphos.android.session.AuthSession
+import ai.nuphos.android.ui.LocalAuthSession
+import android.app.Application
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.input.InputTransformation
 import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.test.assertHeightIsAtLeast
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.assertWidthIsAtLeast
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.unit.dp
+import androidx.test.core.app.ApplicationProvider
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.*
 import org.junit.Rule
@@ -63,6 +79,7 @@ class ReplySuggestionsTest {
 
     @Test fun anOlderServerOrAnUnknownAnswerHasNoSwitch() = runBlocking {
         assertNull(ReplySuggestionsApi { _, _, _ -> throw NuphosApi.Failure.Http(404, null) }.read("team"))
+        assertNull(ReplySuggestionsApi { _, _, _ -> throw AgentChatApi.conflict(404, "{}") }.read("team"))
         for (raw in listOf("{}", """{"version":2,"enabled":true,"ai":"ready"}""", """{"version":1,"enabled":true,"ai":"other"}"""))
             assertNull(ReplySuggestionsApi { _, _, _ -> raw }.read("team"))
         var seen: List<Any?>? = null
@@ -87,7 +104,7 @@ class ReplySuggestionsTest {
         ReplySuggestions.load(me, "one", first)
         ReplySuggestions.load(me, "two", first)
         assertEquals(ReplyModel(selected, "Office · Quick"), ReplySuggestions.of(me, "one")!!.models.single())
-        assertFalse(ReplySuggestions.configure(me, "one", prefs, first))
+        assertEquals(ReplySaveResult.Failed, ReplySuggestions.configure(me, "one", prefs, first))
         assertEquals("a", ReplySuggestions.of(me, "one")!!.revision)
         val changed = ReplySuggestionsApi { method, query, body ->
             assertEquals("PUT", method)
@@ -100,7 +117,7 @@ class ReplySuggestionsTest {
             assertEquals(true, sent["personalize"]?.boolValue)
             """{"version":1,"enabled":true,"ai":"ready","preferences":${sent.compact},"models":[$model],"revision":"b"}"""
         }
-        assertTrue(ReplySuggestions.configure(me, "one", prefs, changed))
+        assertEquals(ReplySaveResult.Saved, ReplySuggestions.configure(me, "one", prefs, changed))
         assertEquals(prefs, ReplySuggestions.of(me, "one")!!.preferences)
         assertEquals("b", ReplySuggestions.of(me, "one")!!.revision)
         assertEquals("a", ReplySuggestions.of(me, "two")!!.revision)
@@ -109,7 +126,7 @@ class ReplySuggestionsTest {
             assertEquals(JsonValue.Null, body!!["preferences"]?.get("selection"))
             initial
         }
-        assertTrue(ReplySuggestions.configure(me, "one", ReplyPreferences(null, "", false), reset))
+        assertEquals(ReplySaveResult.Saved, ReplySuggestions.configure(me, "one", ReplyPreferences(null, "", false), reset))
         assertNull(ReplySuggestions.of(me, "one")!!.preferences!!.selection)
     }
 
@@ -140,24 +157,102 @@ class ReplySuggestionsTest {
             state.edit { replace(0, length, "") }
             live = offer
         }
+        editor.performTextInput("  ")
+        compose.runOnIdle {
+            assertEquals("  ", state.text.toString())
+            state.edit { replace(0, length, "") }
+            live = null
+        }
+        editor.performTextInput(" ")
+        compose.runOnIdle {
+            assertEquals(" ", state.text.toString())
+            state.edit { replace(0, length, "") }
+            live = offer
+        }
         editor.performTextInput(" oi")
         compose.runOnIdle { assertEquals(" oi", state.text.toString()) }
     }
 
-    @Test fun modelInstructionsAndStyleAreSavedTogether() {
+    @Test fun modelAndStyleSaveImmediatelyWithoutCommittingOrLosingThePrompt() {
         val model = ReplyModel(ReplySelection("work", "quick"), "Office · Quick")
         val initial = ReplyPreferences(null, "", false)
         var saved by mutableStateOf(initial)
         compose.setContent { MaterialTheme {
-            ReplyPreferencesEditor(saved, listOf(model)) { saved = it; true }
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                ReplyPreferencesEditor(saved, listOf(model)) { saved = it; ReplySaveResult.Saved }
+            }
         } }
-        compose.onNodeWithTag("reply-model").performClick()
-        compose.onNodeWithText(model.label).performClick()
         compose.onNodeWithTag("reply-instructions").performTextInput("Frases curtas")
-        compose.onNodeWithTag("reply-style").performClick()
-        compose.runOnIdle { assertEquals(initial, saved) }
-        compose.onNodeWithTag("reply-save").performClick()
+        compose.onNodeWithTag("reply-model").performScrollTo().performClick()
+        compose.onNodeWithText(model.label).performClick()
+        compose.runOnIdle { assertEquals(initial.copy(selection = model.selection), saved) }
+        compose.onNodeWithTag("reply-style").performScrollTo().performClick()
+        compose.runOnIdle {
+            assertEquals(ReplyPreferences(model.selection, "", true), saved)
+            saved = saved.copy(prompt = "Outro aparelho")
+        }
+        compose.onNodeWithTag("reply-save").performScrollTo().performClick()
         compose.runOnIdle { assertEquals(ReplyPreferences(model.selection, "Frases curtas", true), saved) }
+    }
+
+    @Test fun aMissingModelStillAllowsStyleAndInstructionChangesAndLongPastesStayEditable() {
+        val initial = ReplyPreferences(ReplySelection("offline", "old"), "Antes", true)
+        var saved by mutableStateOf(initial)
+        compose.setContent { MaterialTheme {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                ReplyPreferencesEditor(saved, emptyList()) { saved = it; ReplySaveResult.Saved }
+            }
+        } }
+        compose.onNodeWithTag("reply-style").performScrollTo().performClick()
+        compose.runOnIdle { assertEquals(initial.copy(personalize = false), saved) }
+        val field = compose.onNodeWithTag("reply-instructions")
+        field.performScrollTo().performTextReplacement("x".repeat(2001))
+        compose.onNodeWithText("2001 / 2000", useUnmergedTree = true).assertExists()
+        compose.onNodeWithTag("reply-save").assertIsNotEnabled()
+        compose.onNodeWithTag("reply-cancel").performScrollTo().performClick()
+        compose.onNodeWithTag("reply-save").assertDoesNotExist()
+        field.performScrollTo().performTextReplacement("")
+        compose.onNodeWithTag("reply-save").performScrollTo().performClick()
+        compose.runOnIdle { assertEquals(initial.copy(prompt = "", personalize = false), saved) }
+    }
+
+    @Test fun instructionValidationIsShownByTheFieldAndClearedWhenEdited() {
+        val api = ReplySuggestionsApi { _, _, _ ->
+            throw AgentChatApi.conflict(400, """{"error":{"code":"invalid_reply_instructions"}}""")
+        }
+        compose.setContent { MaterialTheme {
+            ReplyPreferencesEditor(ReplyPreferences(null, "", false), emptyList()) {
+                ReplySuggestions.configure("invalid-test", "team", it, api)
+            }
+        } }
+        val field = compose.onNodeWithTag("reply-instructions")
+        field.performTextInput("Ana@example.com")
+        compose.onNodeWithTag("reply-save").performClick()
+        val warning = compose.onNodeWithTag("reply-invalid-instructions", useUnmergedTree = true)
+        warning.assertExists()
+        compose.onNodeWithTag("reply-save").assertIsNotEnabled()
+        field.performTextReplacement("Frases curtas")
+        warning.assertDoesNotExist()
+        compose.runOnIdle { assertNull(ReplySuggestions.of("invalid-test", "team")) }
+    }
+
+    @Test fun taskTouchControlsAreLargeEnoughAndUseOnlyAcceptsTheOffer() {
+        val app = ApplicationProvider.getApplicationContext<Application>()
+        val auth = AuthSession(app, TokenStore(app))
+        val offer = NextPromptOffer("task", "m", "Verifique os testes")
+        val actions = mutableListOf<Pair<NextPromptOffer, Boolean>>()
+        compose.setContent { MaterialTheme {
+            CompositionLocalProvider(LocalAuthSession provides auth) {
+                NextPromptControls(offer, null, idle = true,
+                    onAct = { item, use -> actions += item to use; true }, setGeneration = { false })
+            }
+        } }
+        listOf("composer-suggestion-chip", "next-prompt-dismiss", "next-prompt-options").forEach {
+            compose.onNodeWithTag(it).assertHeightIsAtLeast(48.dp).assertWidthIsAtLeast(48.dp)
+        }
+        compose.onNodeWithText("Use").performClick()
+        compose.onNodeWithTag("next-prompt-dismiss").performClick()
+        compose.runOnIdle { assertEquals(listOf(offer to true, offer to false), actions) }
     }
 
     @Test fun aNewRevisionDiscardsThePreviousReplyEvenWhenTheMessageDidNotChange() {
@@ -179,6 +274,34 @@ class ReplySuggestionsTest {
         }
         compose.mainClock.advanceTimeBy(2_000)
         compose.runOnIdle { assertEquals(ReplyOffer("m", listOf("second"), "second"), received) }
+    }
+
+    @Test fun changingSettingsDoesNotRequestADismissedReplyAgain() {
+        val server = Server()
+        var posts by mutableStateOf(listOf(post("m1", at = Instant.now())))
+        var dismissed by mutableStateOf<String?>(null)
+        var received: ReplyOffer? = null
+        compose.setContent {
+            received = rememberReplyOffer("dismissed", "team", "chat", posts, true, false, server.api, dismissed)
+        }
+        compose.mainClock.advanceTimeBy(2_000)
+        compose.runOnIdle {
+            assertEquals("m1", received?.messageId)
+            dismissed = "m1"
+        }
+        val changed = ReplySuggestionsApi { method, _, _ ->
+            if (method == "GET") """{"version":1,"enabled":true,"ai":"ready","revision":"changed"}"""
+            else error("Unexpected request")
+        }
+        compose.runOnIdle { runBlocking { ReplySuggestions.load("dismissed", "team", changed) } }
+        compose.mainClock.advanceTimeBy(2_000)
+        compose.runOnIdle {
+            assertNull(received)
+            assertEquals(listOf("m1"), server.asked)
+            posts = posts + post("m2", at = Instant.now())
+        }
+        compose.mainClock.advanceTimeBy(2_000)
+        compose.runOnIdle { assertEquals(listOf("m1", "m2"), server.asked) }
     }
 
     @Test fun asksOnceForTheSettledMessageAndNeverWhileSomethingElseWaits() {
@@ -230,12 +353,17 @@ class ReplySuggestionsTest {
         val used = mutableListOf<String>()
         var dismissed = 0
         var saved: Boolean? = null
-        compose.setContent { MaterialTheme { ReplyControls(ReplyOffer("m", listOf("Qual o prazo?", "Prefiro a azul")),
+        val options = listOf("Qual o prazo?", "Quero saber primeiro qual é a diferença de preço entre as duas.", "Prefiro a azul")
+        compose.setContent { MaterialTheme { ReplyControls(ReplyOffer("m", options),
             onUse = { used += it; true }, onDismiss = { dismissed++ }, setEnabled = { saved = it; false }) } }
-        compose.onNodeWithText("These suggestions use your own AI.").assertExists()
-        compose.onNodeWithTag("reply-option-0").performClick()
-        compose.onNodeWithTag("reply-option-1").performClick()
-        compose.runOnIdle { assertEquals(listOf("Qual o prazo?", "Prefiro a azul"), used) }
+        compose.onNodeWithText("These suggestions use your own AI.").assertDoesNotExist()
+        listOf("reply-option-0", "reply-dismiss", "reply-options").forEach {
+            compose.onNodeWithTag(it).assertHeightIsAtLeast(48.dp).assertWidthIsAtLeast(48.dp)
+        }
+        compose.onNodeWithText("Use").performClick()
+        compose.onNodeWithTag("reply-option-1").assertHeightIsAtLeast(48.dp).performClick()
+        compose.onNodeWithTag("reply-option-2").performScrollTo().assertHeightIsAtLeast(48.dp).performClick()
+        compose.runOnIdle { assertEquals(options, used) }
         compose.onNodeWithTag("reply-dismiss").performClick()
         compose.runOnIdle { assertEquals(1, dismissed) }
         compose.onNodeWithTag("reply-options").performClick()

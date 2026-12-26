@@ -33,17 +33,26 @@ data class ReplyPreferences(val selection: ReplySelection?, val prompt: String, 
     companion object { const val MAX_PROMPT_LENGTH = 2000 }
 }
 
+internal enum class ReplySaveResult { Saved, InvalidInstructions, Failed }
+
 /** What the person may answer to the Bot's newest message (MEP-1770). */
 data class ReplyOffer(val messageId: String, val options: List<String>, val revision: String? = null)
 
 internal typealias ReplyRequest = suspend (method: String, query: List<Pair<String, String>>, body: JsonValue?) -> String
 
 /** The person's own switch and the suggestions for one Bot message. An older server answers 404. */
-class ReplySuggestionsApi(private val request: ReplyRequest) {
+class ReplySuggestionsApi(private val send: ReplyRequest) {
     constructor(token: String) : this({ method, query, body ->
         // The server waits up to 20 s for the person's own AI.
         AgentChatApi.send(method, "mexerica-reply-suggestions", token, query, body, timeoutSeconds = 40)
     })
+
+    private suspend fun request(method: String, query: List<Pair<String, String>>, body: JsonValue?): String = try {
+        send(method, query, body)
+    } catch (failure: AgentChatApi.Conflict.Other) {
+        // AgentChatApi wraps HTTP errors, including the old server's 404, as chat conflicts.
+        throw NuphosApi.Failure.Http(failure.status, failure.serverMessage, failure.code)
+    }
 
     suspend fun read(teamId: String): ReplySwitch? {
         val reply = try {
@@ -132,13 +141,16 @@ object ReplySuggestions {
         if (read == null) switches.remove(key) else switches[key] = read
     }
 
-    suspend fun configure(account: String, teamId: String, value: ReplyPreferences, api: ReplySuggestionsApi): Boolean = try {
+    internal suspend fun configure(account: String, teamId: String, value: ReplyPreferences, api: ReplySuggestionsApi): ReplySaveResult = try {
         switches[account to teamId] = api.savePreferences(teamId, value)
-        true
+        ReplySaveResult.Saved
     } catch (failure: CancellationException) {
         throw failure
+    } catch (failure: NuphosApi.Failure.Http) {
+        if (failure.code == 400 && failure.errorCode == "invalid_reply_instructions") ReplySaveResult.InvalidInstructions
+        else ReplySaveResult.Failed
     } catch (_: Exception) {
-        false
+        ReplySaveResult.Failed
     }
 
     /** Changes only once the server confirms; false otherwise. */
@@ -170,6 +182,7 @@ object ReplySuggestions {
 @Composable
 fun rememberReplyOffer(
     account: String?, teamId: String, channelId: String, posts: List<ChannelPost>, free: Boolean, working: Boolean, api: ReplySuggestionsApi,
+    dismissed: String? = null,
 ): ReplyOffer? {
     val switch = ReplySuggestions.of(account, teamId)
     val answers = remember(account, teamId, channelId, switch?.revision, switch?.preferences) { mutableStateMapOf<String, List<String>>() }
@@ -180,7 +193,7 @@ fun rememberReplyOffer(
         if (free && account != null) ReplySuggestions.load(account, teamId, api)
     }
     val newest = ReplySuggestions.answerable(posts)
-    val id = if (free && switch?.enabled == true && switch.ai == ReplyAi.Ready) newest else null
+    val id = if (free && switch?.enabled == true && switch.ai == ReplyAi.Ready && newest != dismissed) newest else null
     LaunchedEffect(account, teamId, channelId, loaded, newest) {
         if (!loaded) return@LaunchedEffect
         val arrived = opened
