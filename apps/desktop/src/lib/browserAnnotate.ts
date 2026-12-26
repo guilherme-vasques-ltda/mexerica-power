@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // Comment mode for the in-app browser. The page script runs in the page's main
 // world (the guest is sandboxed and has no preload), so the page can replace
 // anything it calls and decide the whole result. It only reports which element
@@ -152,16 +153,16 @@ export function formatComment(n: number, url: string, picked: PickedElement, not
 }
 
 /** Padded capture area around an element, clipped at the page's top-left. */
-export function captureArea(rect: PickedElement['rect']) {
+export function captureArea(rect: PickedElement['rect'], zoom = 1) {
   const pad = 8
-  const x = Math.max(0, Math.floor(rect.x - pad))
-  const y = Math.max(0, Math.floor(rect.y - pad))
+  const x = Math.max(0, Math.floor(rect.x * zoom - pad))
+  const y = Math.max(0, Math.floor(rect.y * zoom - pad))
 
   return {
     x,
     y,
-    width: Math.max(1, Math.ceil(rect.x + rect.width + pad) - x),
-    height: Math.max(1, Math.ceil(rect.y + rect.height + pad) - y),
+    width: Math.max(1, Math.ceil((rect.x + rect.width) * zoom + pad) - x),
+    height: Math.max(1, Math.ceil((rect.y + rect.height) * zoom + pad) - y),
   }
 }
 

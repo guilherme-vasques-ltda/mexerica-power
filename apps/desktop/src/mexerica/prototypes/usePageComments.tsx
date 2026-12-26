@@ -42,6 +42,8 @@ export function usePageComments(
   teamId: string,
   url: string,
   onComment: Parameters<typeof useBrowserComments>[1],
+  userId: string | undefined,
+  active: RefObject<boolean>,
 ) {
   const ref = useMemo(() => previewFor(teamId, url), [teamId, url])
   const query = useQuery(
@@ -67,23 +69,10 @@ export function usePageComments(
     onComment,
     ref
       ? async (picked, note, screenshot, current) => {
-          const valid = () => current() && view.current?.getURL() === url
+          const valid = () => active.current && current() && view.current?.getURL() === url
 
-          if (!valid()) return false
+          if (!userId || !valid()) return false
           const bytes = await readPreviewFile(ref)
-          const fresh = await query.refetch({ throwOnError: true })
-
-          if (!valid()) return false
-          if (
-            !options ||
-            !fresh.data ||
-            options.latest.fileId !== fresh.data.latest.fileId ||
-            options.published !== fresh.data.published
-          ) {
-            toast.error(t('Preview failed'), t('Try again.'))
-
-            return false
-          }
 
           return preparePageChat(
             ref,
@@ -98,7 +87,22 @@ export function usePageComments(
                 ).href,
               )
             },
-            { text: mark(ref, picked, note), screenshot, current: valid },
+            userId,
+            {
+              text: mark(ref, picked, note),
+              screenshot,
+              current: valid,
+              verify: async () => {
+                const fresh = await readChoices(ref)
+
+                return (
+                  !!options &&
+                  !!fresh &&
+                  options.latest.fileId === fresh.latest.fileId &&
+                  options.published === fresh.published
+                )
+              },
+            },
           )
         }
       : undefined,
@@ -144,7 +148,7 @@ export function usePageComments(
     toolbar,
     version: ref?.version,
     available: ref
-      ? !!options && !query.isError
+      ? !!userId && !!options && !query.isError
       : !!onComment && !url.includes('/mexerica-storage/objects/'),
   }
 }

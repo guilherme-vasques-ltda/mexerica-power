@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { useCallback, useRef, useState } from 'react'
 
 import { toast } from '../../components/ui/toast'
@@ -68,10 +69,15 @@ export function useBrowserComments(
         if (!picked) return stop()
         if (onPage) {
           try {
-            const image = await view.capturePage(captureArea(picked.rect))
+            const zoom = view.getZoomFactor()
+            const image = await view.capturePage(captureArea(picked.rect, zoom))
 
             if (current !== session.current) return
-            if (image.isEmpty() || (await view.executeJavaScript(STILL_PICKED_SCRIPT)) !== true)
+            if (
+              image.isEmpty() ||
+              view.getZoomFactor() !== zoom ||
+              (await view.executeJavaScript(STILL_PICKED_SCRIPT)) !== true
+            )
               throw new Error('Missing target')
             if (current !== session.current) return
             screenshot.current = new Uint8Array(image.toPNG()).buffer
@@ -119,6 +125,8 @@ export function useBrowserComments(
 
       setSaving(true)
       try {
+        if ((await view.executeJavaScript(STILL_PICKED_SCRIPT)) !== true)
+          throw new Error('Missing target')
         if ((await onPage(draft, note, screenshot.current, valid)) && valid()) stop()
       } catch (error) {
         if (valid())

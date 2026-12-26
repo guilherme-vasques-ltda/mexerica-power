@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { useLayoutEffect, useRef, useState } from 'react'
 
 import { Button } from '../../components/ui/button'
@@ -12,11 +13,13 @@ const GAP = 8
 export function BrowserCommentBox({
   rect,
   version,
+  zoom = 1,
   saving,
   onSave,
   onCancel,
 }: {
   version?: number
+  zoom?: number
   saving?: boolean
   rect: PickedElement['rect']
   onSave: (note: string) => void
@@ -33,14 +36,14 @@ export function BrowserCommentBox({
     if (!box || !area) return
     const maxLeft = area.clientWidth - box.offsetWidth - GAP
     const maxTop = area.clientHeight - box.offsetHeight - GAP
-    const below = rect.y + rect.height + GAP
-    const above = rect.y - box.offsetHeight - GAP
+    const below = (rect.y + rect.height) * zoom + GAP
+    const above = rect.y * zoom - box.offsetHeight - GAP
 
     setPosition({
-      left: Math.max(GAP, Math.min(rect.x, maxLeft)),
+      left: Math.max(GAP, Math.min(rect.x * zoom, maxLeft)),
       top: below <= maxTop ? below : Math.max(GAP, Math.min(above, maxTop)),
     })
-  }, [rect])
+  }, [rect, zoom])
 
   const submit = () => {
     if (note.trim()) onSave(note)

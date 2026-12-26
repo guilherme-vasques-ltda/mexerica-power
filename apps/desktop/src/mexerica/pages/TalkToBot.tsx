@@ -3,6 +3,7 @@ import { useState } from 'react'
 
 import { Button } from '../../components/ui/button'
 import { toast } from '../../components/ui/toast'
+import { useCurrentUser } from '../../hooks/useCurrentUser'
 import { t } from '../../i18n'
 import { useOwnBots } from '../connector-accounts/use-own-bots'
 
@@ -34,7 +35,9 @@ export function TalkToBot({
   const { teamId, botId } = origin
   const bot = useOwnBots(teamId).find((row) => row.sessionId === botId)
 
-  if (!bot) return null
+  const user = useCurrentUser()
+
+  if (!bot || !user) return null
   const name = bot.title || t('Bot|deviceApps')
   const talk = async () => {
     setOpening(true)
@@ -42,7 +45,7 @@ export function TalkToBot({
       const bytes = await window.api.mexericaBotStorageBytes(teamId, botId, fileId)
 
       if (!bytes) throw new Error('The file is not in the Drive')
-      await preparePageChat(origin, title, bytes, onOpenConversation)
+      await preparePageChat(origin, title, bytes, onOpenConversation, user.id)
     } catch (error) {
       toast.apiError(t('Could not get the page from the Bot’s Drive'), error, {
         fallback: t('Try again.'),

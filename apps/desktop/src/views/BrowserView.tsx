@@ -70,7 +70,7 @@ export function BrowserView({
   const [error, setError] = useState<string | null>(null)
   const [ready, setReady] = useState(false)
   const [guestId, setGuestId] = useState<number | null>(null)
-  const comments = usePageComments(viewRef, teamId, committed, onComment)
+  const comments = usePageComments(viewRef, teamId, committed, onComment, userId, activeRef)
   const { reset: resetComments } = comments
 
   useEffect(() => {
@@ -287,6 +287,7 @@ export function BrowserView({
               key={comments.draft.selector}
               rect={comments.draft.rect}
               version={comments.version}
+              zoom={browserZoom ?? 1}
               saving={comments.saving}
               onSave={(note) => void comments.save(note)}
               onCancel={comments.cancel}

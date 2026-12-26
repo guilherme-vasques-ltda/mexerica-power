@@ -34,6 +34,7 @@ test('imports deduplicate, skip non-web destinations and strip private query and
     'about:blank',
     'https://user@example.org',
     'https://example.org/login',
+    'https://example.org/mexerica-storage/objects/preview.ticket',
     'file:///example',
   ])
     assert.equal(cleanUrl(url), undefined)

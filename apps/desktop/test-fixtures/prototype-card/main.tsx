@@ -59,7 +59,9 @@ const listed = (title: string, slug: string, days: number, latest: number): List
         artifactId: slug,
         latest,
         fileId: slug,
-        ...(params.get('server') === 'old' ? {} : { latestFileId: slug }),
+        ...(params.get('server') === 'old'
+          ? {}
+          : { latestFileId: latest === 1 ? slug : `${slug}-v${String(latest)}` }),
       }
     : null,
 })
@@ -116,7 +118,11 @@ const known: Record<string, (...args: never[]) => unknown> = {
 
     return null
   },
-  mexericaBotStorageBytes: async () => new TextEncoder().encode(content),
+  mexericaBotStorageBytes: async (team: string, bot: string, file: string) => {
+    calls.push({ kind: 'read', team, bot, file })
+
+    return new TextEncoder().encode(content)
+  },
   agentListConversations: async () => ({
     conversations: [
       { sessionId: 'b1', title: 'Lia', teamId: 't1', isOwner: true, avatar: 'a' },
@@ -131,11 +137,23 @@ const known: Record<string, (...args: never[]) => unknown> = {
     ],
     nextCursor: null,
   }),
-  savePastedAttachments: async (payload: { files: { name: string; bytes: ArrayBuffer }[] }) => {
-    calls.push({ kind: 'attach', files: payload.files.map((f) => [f.name, f.bytes.byteLength]) })
+  agentGetConversation: async () => ({
+    sessionId: 'c1',
+    teamId: 't1',
+    kind: 'channel',
+    isOwner: true,
+    owner: { id: 'u1' },
+    generalAccess: 'none',
+    readOnly: false,
+    faces: [{ id: 'b1', agent: true }],
+    agentSessionIds: ['b1'],
+  }),
+  mexericaStagePage: async (id: string, html: Uint8Array) => {
+    calls.push({ kind: 'attach', files: [[`${id}.html`, html.byteLength]] })
 
-    return ['pagina.html']
+    return { id: 'batch', files: [`${id}.html`] }
   },
+  mexericaFinishPage: async () => {},
   mexericaBotPageLink: async (...args: unknown[]) => {
     calls.push(args)
 

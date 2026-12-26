@@ -1,8 +1,16 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { runInNewContext } from 'node:vm'
 
 import { captureArea, commentModeScript, formatComment, parsePick } from './browserAnnotate.ts'
+
+test('page capture uses zoomed viewport coordinates after scrolling', () => {
+  const rect = { x: 300, y: 200, width: 120, height: 60 }
+
+  assert.deepEqual(captureArea(rect, 1.5), { x: 442, y: 292, width: 196, height: 106 })
+  assert.deepEqual(captureArea(rect, 0.8), { x: 232, y: 152, width: 112, height: 64 })
+})
 
 const rect = { x: 10, y: 20, width: 100, height: 30 }
 

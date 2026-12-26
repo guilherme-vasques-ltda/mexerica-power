@@ -2,6 +2,7 @@ import { openBotChannel } from '../../components/channels/botChannel'
 import { seedChannelComposer } from '../../components/channels/channelSeed'
 import { setSidebarMode } from '../../components/sidebar/sidebarModeStore'
 import { t } from '../../i18n'
+import { privateDestination } from '../chat/private-bot'
 
 import type { PageOrigin } from '../../../shared/mexerica/pages'
 import type { OpenConversation } from './TalkToBot'
@@ -11,37 +12,47 @@ export async function preparePageChat(
   title: string,
   bytes: Uint8Array,
   onOpenConversation: OpenConversation,
-  comment?: { text: string; screenshot: ArrayBuffer; current: () => boolean },
+  userId: string,
+  comment?: {
+    text: string
+    screenshot: ArrayBuffer
+    current: () => boolean
+    verify: () => Promise<boolean>
+  },
 ) {
-  const files = [
-    { name: `${artifactId}.html`, type: 'text/html', bytes: new Uint8Array(bytes).buffer },
-  ]
-
-  if (comment)
-    files.push({ name: `${artifactId}.png`, type: 'image/png', bytes: comment.screenshot })
-  const filePaths = await window.api.savePastedAttachments({ files })
-
-  if (filePaths.length !== files.length) throw new Error('Incomplete page attachments')
   if (comment && !comment.current()) return false
-
-  return new Promise<boolean>((resolve) =>
+  const chatId = await new Promise<string | null>((resolve) =>
     openBotChannel(
       teamId,
       botId,
-      (key) => {
-        if (comment && !comment.current()) return resolve(false)
-        const chatId = key.replace(/^agent-session:/u, '')
-
-        seedChannelComposer(
-          chatId,
-          t('About the page “{title}” ({id}): ', { title, id: artifactId }) + (comment?.text ?? ''),
-          { append: true, filePaths },
-        )
-        setSidebarMode(teamId, 0)
-        resolve(true)
-        onOpenConversation(chatId, teamId)
-      },
-      () => resolve(false),
+      (key) => resolve(key.replace(/^agent-session:/u, '')),
+      () => resolve(null),
     ),
   )
+
+  if (!chatId || (comment && !comment.current())) return false
+  const { id, files } = await window.api.mexericaStagePage(artifactId, bytes, comment?.screenshot)
+  let attached = false
+
+  try {
+    if (comment && !comment.current()) return false
+    if (files.length !== (comment ? 2 : 1)) throw new Error('Incomplete page attachments')
+    if (comment && !(await comment.verify())) throw new Error('Page changed')
+    const destination = await privateDestination(teamId, userId, chatId)
+
+    if (comment && !comment.current()) return false
+    if (destination !== botId) throw new Error('Private chat unavailable')
+    seedChannelComposer(
+      chatId,
+      t('About the page “{title}” ({id}): ', { title, id: artifactId }) + (comment?.text ?? ''),
+      { append: true, filePaths: files },
+    )
+    attached = true
+    setSidebarMode(teamId, 0)
+    onOpenConversation(chatId, teamId)
+
+    return true
+  } finally {
+    await window.api.mexericaFinishPage(id, attached)
+  }
 }
