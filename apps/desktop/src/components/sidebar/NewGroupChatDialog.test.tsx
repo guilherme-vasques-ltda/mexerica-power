@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import assert from 'node:assert/strict'
 
 import { mock, test } from 'bun:test'
@@ -126,6 +127,7 @@ async function mount() {
 
   return {
     opened,
+    text: () => container.textContent,
     closed: () => closed,
     click: (selector: string) => act(async () => el(selector).click()),
     type: (value: string) =>
@@ -159,6 +161,8 @@ test('Create makes the chat with its name and members, then opens it', async () 
     await ui.type('  Launch  ')
     await ui.click('[data-pick="richard"]')
     await ui.click('[data-pick="support-bot"]')
+    assert.match(ui.text(), /everyone here talk to it/)
+    assert.match(ui.text(), /Anything that needs approval/)
     assert.deepEqual(calls, [])
     await ui.click('button[type="submit"]')
     assert.deepEqual(calls, [
@@ -224,6 +228,8 @@ test('your own Bot opens a 1:1 chat without the owner notice', async () => {
   try {
     await ui.click('[data-pick="support-bot"]')
     assert.equal(ui.has('[data-guest-notice]'), false)
+    assert.match(ui.text(), /Open chat · Support Lead/)
+    assert.doesNotMatch(ui.text(), /Everyone here sees|Anything that needs approval/)
     await ui.click('button[type="submit"]')
     assert.deepEqual(calls, [['dm', 'team', 'support-bot', undefined]])
   } finally {
@@ -238,6 +244,8 @@ test('a name, or a second pick, keeps it a group chat', async () => {
   try {
     await ui.type('Launch')
     await ui.click('[data-pick="sre-bot"]')
+    assert.match(ui.text(), /Everyone here sees each message/)
+    assert.doesNotMatch(ui.text(), /Anything that needs approval/)
     // Its owner can read a group too, so the notice shows there as well.
     assert.equal(ui.has('[data-guest-notice]'), true)
     await ui.click('button[type="submit"]')

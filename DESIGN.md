@@ -34,6 +34,12 @@ Vale para tudo que a pessoa vê: Desktop, iOS, Android, CLI, extensão do Chrome
 
 Os números de seção valem nos dois lugares: 2 a 4 em `tokens.md`, 5 e 6 no arquivo da área, 7 em `textos.md`, 8 a 12 em `regras.md` (12 também em `celular.md`). Dados: [tokens.json](design/tokens.json) (gerado) e [inventario.md](design/inventario.md) (inconsistências conhecidas).
 
+## Desktop
+
+Em uma instalação nova, o tema inicial é Claro. Uma atualização preserva a preferência anterior, inclusive acompanhar o sistema. Valide também no escuro, com movimento reduzido, com a lista recolhida e com a coluna de apoio aberta.
+
+O centro é para a conversa ou o app em uso. Quando o Berga acompanha a pessoa em outra tela, a conversa mantém o destinatário visível e a mesma sessão ao expandir. A [barra lateral](design/barra-lateral.md), o [Berga](design/berga.md) e o [campo de mensagem](design/chat-compositor.md) seguem essa regra juntos.
+
 ## 1. Princípios
 
 1. **Calmo e de trabalho.** A Mexerica é onde times conversam com agentes o dia todo. A tela é quieta: superfícies neutras, texto bem legível e uma cor de destaque só onde algo pede ação ou atenção.

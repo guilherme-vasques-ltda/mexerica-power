@@ -2,6 +2,12 @@
 
 Parte do design system. Princípios, cores e checklist: [DESIGN.md](../DESIGN.md).
 
+## Caixa de entrada e Calendário no Desktop
+
+A Caixa de entrada usa uma coluna de leitura de até 734 px. O cabeçalho reúne rosto, origem, hora, edição, **Adiar** quando disponível e **Abrir conversa**. Abrir a origem não responde ao pedido. Menções, mensagens retidas e avisos ficam acima da decisão. **Histórico** reúne as mensagens retidas que o servidor devolve como lidas. Falha ao consultar perguntas ou menções mantém os itens disponíveis e oferece nova tentativa.
+
+No Calendário, o painel recolhível reúne mês e filtros. O título e o fuso ficam junto às abas disponíveis e à criação. Abaixo vêm navegação, período e os quatro modos. Com menos de 720 px na grade, **Semana** mantém sete datas selecionáveis e mostra os horários e itens sem hora do dia escolhido. Na grade larga, clicar na data abre **Dia**. A legenda e a hora local ficam no rodapé da grade. O triângulo indica início da execução e o visto indica conclusão.
+
 ## 5.21 Editor de automações
 
 No Calendário de automações do Desktop, **Próximos 7 dias** é a quarta opção ao lado de Mês, Semana e Dia. A lista parte de agora, preserva os filtros de Bot, inclui as rotinas da Berga com a arte oficial e reúne as execuções restantes da mesma rotina em uma linha por dia, com o próximo horário. Não mostra **Nova automação**, navegação de datas nem legenda de estados. Abrir uma linha usa os mesmos detalhes da grade. O leitor de tela também anuncia a verificação da linha de Loop, sem mudar seu visual. A Semana continua inicial.

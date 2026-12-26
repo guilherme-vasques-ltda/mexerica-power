@@ -1,6 +1,8 @@
 import { Button as BaseButton } from '@base-ui/react/button'
 import clsx from 'clsx'
+import { Workflow } from 'lucide-react'
 
+import { useElementSize } from '../../grafana/useElementSize'
 import { locale, t } from '../../i18n'
 import {
   dayKey,
@@ -18,7 +20,9 @@ import {
   eventName,
   eventTime,
   isAllDay,
+  isAutomationEvent,
   isRecord,
+  isTaskEvent,
   occurrenceLabel,
 } from './calendarData'
 import { BLOCK_HEIGHT, timeGrid } from './calendarPeriod'
@@ -32,7 +36,9 @@ import type { ReactNode } from 'react'
 const weekdayFormat = new Intl.DateTimeFormat(locale, { weekday: 'short' })
 
 export function CalendarTimeGrid({
-  days,
+  days: period,
+  day,
+  selectDay,
   now,
   events,
   botName,
@@ -42,6 +48,8 @@ export function CalendarTimeGrid({
   empty,
 }: {
   days: Date[]
+  day: Date
+  selectDay: (date: Date) => void
   now: Date
   events: Map<string, CalendarEvent[]>
   botName: (row: CalendarEvent) => string | undefined
@@ -50,6 +58,9 @@ export function CalendarTimeGrid({
   pickSlot: PickSlot
   empty?: ReactNode
 }) {
+  const { ref, width } = useElementSize<HTMLDivElement>()
+  const compact = period.length === 7 && width > 0 && width < 720
+  const days = compact ? [day] : period
   const single = days.length === 1
   const all = days.map((date) => events.get(dayKey(date)) ?? [])
   const columns = all.map((rows) => rows.filter((row) => !isAllDay(row)))
@@ -61,17 +72,24 @@ export function CalendarTimeGrid({
   }
 
   return (
-    <div className="@container relative min-h-0 flex-1 overflow-y-auto [--gutter:2.5rem] @2xl:[--gutter:3.5rem]">
+    <div
+      ref={ref}
+      className="@container relative min-h-0 flex-1 overflow-y-auto [--gutter:2.5rem] @2xl:[--gutter:3.5rem]"
+    >
       <div className="sticky top-0 z-20 border-b border-line-control bg-surface-sheet">
-        <div style={template} className="grid">
-          <span />
-          {days.map((date, index) => (
+        <div
+          style={compact ? undefined : template}
+          className={compact ? 'grid grid-cols-7' : 'grid'}
+        >
+          {!compact && <span />}
+          {period.map((date) => (
             <DayHeader
               key={dayKey(date)}
               date={date}
               now={now}
-              count={all[index].length}
-              openDay={single ? undefined : openDay}
+              count={events.get(dayKey(date))?.length ?? 0}
+              selected={compact ? sameDay(day, date) : undefined}
+              openDay={compact ? selectDay : single ? undefined : openDay}
             />
           ))}
         </div>
@@ -84,7 +102,7 @@ export function CalendarTimeGrid({
             <span
               key={hour}
               style={{ top }}
-              className="absolute right-1.5 -translate-y-1/2 text-[10.5px] tabular-nums text-secondary @2xl:right-2.5"
+              className="absolute end-1.5 -translate-y-1/2 text-xs tabular-nums text-secondary @2xl:end-2.5"
             >
               {formatEventTime(new Date(2000, 0, 1, hour))}
             </span>
@@ -97,7 +115,7 @@ export function CalendarTimeGrid({
             role="list"
             aria-label={dayFormat.format(date)}
             className={clsx(
-              'pointer-events-none relative min-w-0 border-l border-line-control/70',
+              'pointer-events-none relative min-w-0 border-s border-line-control/70',
               sameDay(date, now) && 'bg-action-primary/[0.04]',
             )}
           >
@@ -123,9 +141,9 @@ export function CalendarTimeGrid({
               <div
                 aria-hidden
                 style={{ top: grid.now }}
-                className="pointer-events-none absolute -left-px right-0 z-0 border-t-2 border-line-brand"
+                className="pointer-events-none absolute -start-px end-0 z-0 border-t-2 border-line-brand"
               >
-                <span className="absolute -left-1 -top-[5px] size-2 rounded-full bg-line-brand" />
+                <span className="absolute -start-1 -top-[5px] size-2 rounded-full bg-line-brand" />
               </div>
             )}
           </div>
@@ -144,22 +162,24 @@ function DayHeader({
   date,
   now,
   count,
+  selected,
   openDay,
 }: {
   date: Date
   now: Date
   count: number
+  selected?: boolean
   openDay?: (date: Date) => void
 }) {
   const isToday = sameDay(date, now)
   const past = !isToday && date < now
   const layout =
-    'flex min-w-0 flex-col items-center gap-0.5 px-1 py-2 @2xl:flex-row @2xl:items-baseline @2xl:gap-1.5 @2xl:px-2.5'
+    'flex min-w-0 flex-col items-center gap-0.5 px-1 py-2 @2xl:flex-row @2xl:items-center @2xl:gap-1.5 @2xl:px-2.5'
   const content = (
     <>
       <span
         className={clsx(
-          'text-[11px] first-letter:uppercase',
+          'max-w-full truncate text-[13px] first-letter:uppercase',
           isToday ? 'font-semibold text-primary' : 'text-secondary',
         )}
       >
@@ -189,11 +209,13 @@ function DayHeader({
   return (
     <BaseButton
       aria-label={dayLabel(date, count)}
+      aria-pressed={selected}
       aria-current={isToday ? 'date' : undefined}
       onClick={() => openDay(date)}
       className={clsx(
         layout,
-        'rounded-md outline-none hover:bg-state-hover focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-line-focus',
+        selected && 'bg-state-selected',
+        'rounded-md outline-none motion-safe:transition-colors hover:bg-state-hover focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-line-focus',
       )}
     >
       {content}
@@ -230,7 +252,7 @@ function Occurrence({
         title={label}
         onClick={() => openOccurrence(row.key)}
         className={clsx(
-          'relative flex size-full min-w-0 flex-col justify-center overflow-hidden rounded-md pl-1.5 pr-0.5 text-left text-[10.5px] leading-4 @2xl:text-[11px] outline-none transition-shadow hover:z-10 hover:shadow-md focus-visible:ring-2 focus-visible:ring-line-focus @2xl:pl-2.5 @2xl:pr-1.5',
+          'relative flex size-full min-w-0 flex-col justify-center overflow-hidden rounded-md ps-2 pe-1 text-start text-[13px] leading-4 outline-none motion-safe:transition-shadow hover:ring-1 hover:ring-line-focus focus-visible:ring-2 focus-visible:ring-line-focus',
           past && 'bg-state-hover',
           paused && 'border border-dashed border-line-control bg-surface-sheet',
           !past && !paused && eventChipClasses(row.color, true),
@@ -239,44 +261,36 @@ function Occurrence({
         <span
           aria-hidden
           className={clsx(
-            'absolute inset-y-0 left-0 w-[3px]',
+            'absolute inset-y-0 start-0 w-[3px]',
             eventDotClasses(row.color, true),
             (past || paused) && 'opacity-45',
           )}
         />
-        <span
-          className={clsx(
-            'flex min-w-0 gap-1',
-            single
-              ? 'items-center'
-              : 'flex-col items-start gap-0 @2xl:flex-row @2xl:items-center @2xl:gap-1',
-          )}
-        >
-          <strong
-            className={clsx(
-              'min-w-0 flex-1 truncate',
-              !single && 'hidden @2xl:block',
-              past || paused ? 'font-medium text-secondary' : 'font-semibold text-primary',
-            )}
-          >
-            {eventName(row)}
-          </strong>
-          <time
-            dateTime={row.start.toISOString()}
-            className={clsx('tabular-nums text-primary', single ? 'hidden' : '@2xl:hidden')}
-          >
+        <span className="flex w-full items-center gap-1 text-xs text-secondary">
+          {isAutomationEvent(row) && <Workflow aria-hidden className="size-3 shrink-0" />}
+          <time dateTime={row.start.toISOString()} className="truncate tabular-nums">
             {time}
           </time>
-          <StatusMark row={row} />
+          {single && (
+            <span className="truncate">
+              {' '}
+              · {bot ?? t('Unknown destination')} · {eventKindLabel(row)}
+            </span>
+          )}
+          <span className="ms-auto">
+            <StatusMark row={row} />
+          </span>
         </span>
-        <span
-          aria-hidden
-          className={clsx('truncate text-secondary', !single && 'hidden @2xl:block')}
+        <strong
+          dir="auto"
+          className={clsx(
+            'w-full truncate font-semibold',
+            past || paused ? 'text-secondary' : 'text-primary',
+            isTaskEvent(row) && row.status === 'done' && 'line-through',
+          )}
         >
-          {[bot ?? t('Unknown destination'), time, single && eventKindLabel(row)]
-            .filter(Boolean)
-            .join(' · ')}
-        </span>
+          {eventName(row)}
+        </strong>
       </BaseButton>
     </div>
   )

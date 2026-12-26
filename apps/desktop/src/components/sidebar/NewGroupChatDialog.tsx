@@ -1,4 +1,5 @@
-import { Loader2 } from 'lucide-react'
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { Loader2, Users } from 'lucide-react'
 import { useEffect, useState } from 'react'
 
 import { api } from '../../api'
@@ -11,6 +12,8 @@ import {
 } from '../../mexerica/bot-bridge/useExternalBots'
 import { GuestNotice } from '../../mexerica/guest-bot/GuestNotice'
 import { addableAgents, teammateBots } from '../agent/channelPeople'
+import { PersonFace } from '../agent/PersonFace'
+import type { Pickable } from '../agent/PersonFace'
 import { TeammatePicker } from '../agent/TeammatePicker'
 import { useTeamDirectory } from '../agent/useTeamDirectory'
 import { openChatWithBot } from '../channels/botChannel'
@@ -18,8 +21,6 @@ import { markChannel } from '../channels/channelKind'
 import { Modal } from '../Modal'
 import { Button } from '../ui/button'
 import { toast } from '../ui/toast'
-
-import type { Pickable } from '../agent/PersonFace'
 
 /**
  * "New Group Chat": a name and who is in it, and nothing exists until Create.
@@ -65,6 +66,16 @@ export function NewGroupChatDialog({
   ]
   const only = picked.length === 1 ? picked[0] : undefined
   const directBot = only?.agent && !name.trim() ? only : undefined
+
+  const groupNotice = picked.some(
+    (member) => member.agent && !member.guest && !member.externalLinkId,
+  )
+    ? t(
+        'Adding your Bot lets everyone here talk to it. Anything that needs approval still waits for you in its own chat.',
+      )
+    : t(
+        'Everyone here sees each message and decides for themselves whether to reply, as in any group chat.',
+      )
 
   const toggle = (member: Pickable) =>
     setPicked((current) =>
@@ -146,20 +157,36 @@ export function NewGroupChatDialog({
           if (!busy) void create()
         }}
       >
-        <input
-          aria-label={t('Group chat name')}
-          placeholder={t('Name (optional)')}
-          autoFocus
-          maxLength={200}
-          value={name}
-          disabled={busy}
-          onChange={(event) => setName(event.target.value)}
-          onKeyDown={(event) => {
-            if (event.key !== 'Escape') event.stopPropagation()
-            if (event.key === 'Enter' && event.nativeEvent.isComposing) event.preventDefault()
-          }}
-          className="min-w-0 rounded-md border border-main bg-main px-3 py-2 text-[13px] text-main outline-none focus:border-line-focus"
-        />
+        <div className="flex items-center gap-3">
+          <div aria-hidden className="flex shrink-0 items-center">
+            {!picked.length && <Users className="mx-1 size-6 text-tertiary" />}
+            {picked.slice(0, 3).map((person) => (
+              <PersonFace
+                key={person.id}
+                person={person}
+                size={32}
+                className="rounded-full ring-2 ring-surface-sheet not-first:-ms-2"
+              />
+            ))}
+            {picked.length > 3 && (
+              <span className="ms-1 text-[12px] text-secondary">+{picked.length - 3}</span>
+            )}
+          </div>
+          <input
+            aria-label={t('Group chat name')}
+            placeholder={t('Name (optional)')}
+            autoFocus
+            maxLength={200}
+            value={name}
+            disabled={busy}
+            onChange={(event) => setName(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key !== 'Escape') event.stopPropagation()
+              if (event.key === 'Enter' && event.nativeEvent.isComposing) event.preventDefault()
+            }}
+            className="min-w-0 flex-1 rounded-md border border-main bg-main px-3 py-2 text-[13px] text-main outline-none focus:border-line-focus"
+          />
+        </div>
         <TeammatePicker
           members={members}
           invitable={invitable}
@@ -167,6 +194,18 @@ export function NewGroupChatDialog({
           disabled={busy}
           onToggle={toggle}
         />
+        <div
+          aria-live="polite"
+          className="space-y-1 text-[13px] leading-relaxed text-secondary empty:hidden"
+        >
+          {directBot ? (
+            <p>
+              {t('Open chat')} · <bdi>{directBot.name}</bdi>
+            </p>
+          ) : (
+            picked.length > 0 && <p>{groupNotice}</p>
+          )}
+        </div>
         {picked.some((member) => member.guest) && <GuestNotice />}
         <div className="flex justify-end gap-2">
           <Button type="button" variant="secondary" size="sm" data-cancel onClick={onClose}>

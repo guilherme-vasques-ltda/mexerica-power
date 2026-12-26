@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { clsx } from 'clsx'
 
 import { SessionParticipants } from '../agent/SessionParticipants'
@@ -54,6 +55,7 @@ export function ChannelTitlebar({
       className={clsx(
         'workspace-agent-titlebar sheet-titlebar-row relative flex flex-shrink-0 items-center gap-2 pl-3',
         className,
+        // The dock toggle stays at the physical right edge in both directions.
         dockOpen ? 'pr-3' : 'pr-[var(--dock-toggle-pad)]',
       )}
     >

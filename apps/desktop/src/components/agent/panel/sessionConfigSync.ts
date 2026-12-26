@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { parseAtlasError } from '../../../api/errors.ts'
 import { t } from '../../../i18n/index.ts'
 
@@ -85,10 +86,7 @@ export class SessionConfigSync {
 
   private schedule() {
     clearTimeout(this.poll)
-    // Listed choices change only when someone picks one, and a pick, a reply
-    // ending, the menu opening and the window regaining focus all refresh;
-    // polling would only re-run the runtime's model probe. Keep polling until
-    // the session is idle and has listed some, or a failed read has recovered.
+    // Picks, completed replies and focus changes refresh settled sessions.
     const { data, error } = this.snapshot
     const settled =
       !error && (data?.status === 'ready' || data?.status === 'dormant') && data.options.length
@@ -106,8 +104,7 @@ export class SessionConfigSync {
     this.pending = true
     const version = ++this.version
 
-    // Background reads keep the last acknowledgement visible and selectable: a
-    // write supersedes them, so only a first read can be slow.
+    // Only a first read can be slow. A write supersedes a background read.
     this.publish({ loading: !this.snapshot.data && !this.snapshot.error, slow: false })
     if (!this.snapshot.data)
       this.slowTimer = setTimeout(() => {
@@ -180,14 +177,19 @@ export class SessionConfigSync {
     void this.select(next)
   }
 
-  async select(selection: SessionConfigSelection) {
+  async select(
+    selection: SessionConfigSelection,
+    nextEffort?: SessionConfigSelection,
+  ): Promise<void> {
     if (this.active && (this.streaming || this.snapshot.data?.status === 'busy')) {
       this.publish({
         queued: [
           ...(this.snapshot.queued ?? []).filter(
-            (pending) => pending.configId !== selection.configId,
+            (pending) =>
+              pending.configId !== selection.configId && pending.configId !== nextEffort?.configId,
           ),
           selection,
+          ...(nextEffort ? [nextEffort] : []),
         ],
         writeError: undefined,
       })
@@ -218,7 +220,32 @@ export class SessionConfigSync {
     try {
       const data = await bounded(this.transport.write(selection), 40_000)
 
-      if (this.active && version === this.version) this.publish({ data, loading: false })
+      if (this.active && version === this.version) {
+        // The refresh can still list the previous model's effort levels.
+        const model = data.options.find(
+          (item) => item.kind === 'model' && item.id === selection.configId,
+        )
+        const effort = data.options.find((item) => item.kind === 'effort')
+        const offered = (pick: SessionConfigSelection) =>
+          effort?.id === pick.configId && effort.options.some((row) => row.value === pick.value)
+        const previousEffort = confirmed.options.find((item) => item.kind === 'effort')
+        const changingModel = confirmed.options.some(
+          (item) => item.kind === 'model' && item.id === selection.configId,
+        )
+        const queued = this.snapshot.queued?.filter(
+          (pick) => pick.configId !== previousEffort?.id || offered(pick),
+        )
+
+        this.publish({
+          data,
+          loading: false,
+          ...(changingModel && queued && { queued: queued.length ? queued : undefined }),
+        })
+        if (nextEffort && model?.currentValue === selection.value && offered(nextEffort)) {
+          this.publish({ saving: false })
+          await this.select(nextEffort)
+        }
+      }
     } catch (error) {
       if (this.active && version === this.version)
         this.publish({ data: confirmed, queued: undefined, writeError: writeFailure(error) })
@@ -262,12 +289,7 @@ function bounded<T>(promise: Promise<T>, timeoutMs: number): Promise<T> {
   ]).finally(() => clearTimeout(timer))
 }
 
-/**
- * What a refused change reports: the reason the backend authored, else the
- * generic line. A transport failure — a timeout, a dropped connection — carries
- * no code and reads as IPC noise, so it keeps the generic text. The same gate
- * `decideErrorToast` applies before a toast shows a failure.
- */
+/** Only show the server's own refusal. Keep transport failures generic. */
 function writeFailure(error: unknown): string {
   const parsed = parseAtlasError(error)
 

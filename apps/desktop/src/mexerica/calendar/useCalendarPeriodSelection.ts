@@ -20,7 +20,7 @@ export function useCalendarPeriodSelection(active: boolean, dataUpdatedAt: numbe
   const days = useMemo(() => calendarDays(mode, periodDay), [mode, periodDay])
 
   useEffect(() => {
-    if (!active || !upcoming) return
+    if (!active) return
     const refresh = () => {
       const next = new Date()
 
@@ -36,7 +36,7 @@ export function useCalendarPeriodSelection(active: boolean, dataUpdatedAt: numbe
       document.removeEventListener('visibilitychange', refresh)
       window.removeEventListener('focus', refresh)
     }
-  }, [active, upcoming])
+  }, [active])
 
   function selectDay(next: Date) {
     setDay(next)

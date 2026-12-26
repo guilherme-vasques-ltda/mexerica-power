@@ -1,10 +1,19 @@
 import { useQuery } from '@tanstack/react-query'
-import { Archive, BarChart3, LayoutGrid, List, Mic, NotebookPen, Plus, Search } from 'lucide-react'
+import {
+  Archive,
+  BarChart3,
+  LayoutGrid,
+  List,
+  Mic,
+  NotebookPen,
+  Plus,
+  Search,
+  X,
+} from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
 import { ConfirmDialog } from '../../components/ConfirmDialog'
 import { EmptyState } from '../../components/EmptyState'
-import { Modal } from '../../components/Modal'
 import { Button } from '../../components/ui/button'
 import { IconButton } from '../../components/ui/icon-button'
 import { InputGroup, InputGroupInput } from '../../components/ui/input-group'
@@ -25,6 +34,7 @@ import { useAskedNote } from './openNote'
 import type { NotesScope, NoteSummary } from './contract'
 import type { OpenNote } from './NoteEditor'
 import '../personal-areas/personal-areas.css'
+import './notes.css'
 
 type Props = { scope: NotesScope }
 
@@ -45,7 +55,7 @@ export function NotesContent({
   const [search, setSearch] = useState('')
   const [query, setQuery] = useState('')
   const [category, setCategory] = useState('')
-  const [layout, setLayout] = useState<'list' | 'grid'>('grid')
+  const [layout, setLayout] = useState<'list' | 'grid'>('list')
   const [selected, setSelected] = useState<string>()
   const [writing, setWriting] = useState(false)
   const [archived, setArchived] = useState(false)
@@ -96,7 +106,7 @@ export function NotesContent({
     const id = selected
 
     void choose(undefined).then(() => {
-      if (id) cards.current.get(id)?.focus()
+      if (id) requestAnimationFrame(() => cards.current.get(id)?.focus())
     })
   }
 
@@ -108,7 +118,11 @@ export function NotesContent({
   )
 
   return (
-    <div className="personal-area is-board" data-personal-notes="">
+    <div
+      className="personal-area is-board"
+      data-personal-notes=""
+      data-reading={selected ? true : undefined}
+    >
       <div className="personal-area-list">
         <header className="flex flex-wrap items-start gap-2">
           <div className="personal-area-title min-w-0 flex-1">
@@ -164,7 +178,7 @@ export function NotesContent({
             onSaved={(noteId) => {
               setCategory('meetings')
               setArchived(false)
-              setSelected(noteId)
+              void choose(noteId)
             }}
           />
         )}
@@ -224,27 +238,38 @@ export function NotesContent({
           </>
         )}
       </div>
-      <Modal
-        open={selected !== undefined}
-        title={title || t('Untitled note')}
-        titleHidden
-        width={680}
-        onClose={close}
-      >
-        {selected && (
-          <NoteLoader
-            key={selected}
-            scope={scope}
-            id={selected}
-            categories={categories}
-            register={register}
-            offline={offline}
-            summary={summary}
-            onGone={() => setSelected(undefined)}
-            onBack={close}
-          />
-        )}
-      </Modal>
+      {selected && (
+        <section
+          key={selected}
+          className="personal-area-sheet"
+          aria-label={title || t('Untitled note')}
+        >
+          <div className="mx-auto max-w-[764px]">
+            <header className="flex items-center gap-2 px-6 py-4 text-[13px] text-secondary">
+              <NotebookPen className="size-4" aria-hidden />
+              <span className="flex-1">
+                {t('Notes')} · {t('Private in this team')}
+              </span>
+              <IconButton label={t('Close')} icon={<X aria-hidden />} onClick={close} />
+            </header>
+            {offline && (
+              <p className="px-6 text-[13px]" role="status">
+                {t('No connection. Your changes stay here and saving waits until it is back.')}
+              </p>
+            )}
+            <NoteLoader
+              scope={scope}
+              id={selected}
+              categories={categories}
+              register={register}
+              offline={offline}
+              summary={summary}
+              onGone={() => setSelected(undefined)}
+              onBack={close}
+            />
+          </div>
+        </section>
+      )}
       {writing && (
         <NewNoteModal
           scope={scope}

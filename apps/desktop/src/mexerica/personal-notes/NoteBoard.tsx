@@ -68,11 +68,12 @@ export function NoteBoard({
   const className = `personal-area-rows is-notes ${layout === 'grid' ? 'is-board-grid' : 'is-board-list'}`
 
   function moveFocus(event: React.KeyboardEvent, id: string) {
+    const rtl = event.currentTarget.matches(':dir(rtl)')
     const index = order.findIndex((row) => row.id === id)
     const next =
-      event.key === 'ArrowDown' || event.key === 'ArrowRight'
+      event.key === 'ArrowDown' || event.key === (rtl ? 'ArrowLeft' : 'ArrowRight')
         ? order[index + 1]
-        : event.key === 'ArrowUp' || event.key === 'ArrowLeft'
+        : event.key === 'ArrowUp' || event.key === (rtl ? 'ArrowRight' : 'ArrowLeft')
           ? order[index - 1]
           : undefined
 
@@ -131,13 +132,17 @@ export function NoteBoard({
 
   return (
     <>
-      <h2 className="personal-area-board-heading">{t('Pinned')}</h2>
+      <h2 className="personal-area-board-heading">
+        {t('Pinned')} {pinned.length}
+      </h2>
       <ul aria-label={t('Pinned')} aria-busy={busy} className={className}>
         {pinned.map(card)}
       </ul>
       {others.length > 0 && (
         <>
-          <h2 className="personal-area-board-heading">{t('Others')}</h2>
+          <h2 className="personal-area-board-heading">
+            {t('Others')} {others.length}
+          </h2>
           <ul aria-label={label} aria-busy={busy} className={className}>
             {others.map(card)}
           </ul>

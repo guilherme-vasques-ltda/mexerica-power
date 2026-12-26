@@ -28,8 +28,8 @@ export function shiftCalendarPeriod(mode: ScheduleViewMode, day: Date, direction
   return addDays(target, Math.min(last, day.getDate()) - 1)
 }
 
-export const HOUR_HEIGHT = 56
-export const BLOCK_HEIGHT = 36
+export const HOUR_HEIGHT = 68
+export const BLOCK_HEIGHT = 44
 
 export function timeGrid(columns: { key: string; start: Date }[][], now?: Date) {
   const hours = columns.flat().map((row) => row.start.getHours())

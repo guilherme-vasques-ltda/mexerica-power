@@ -6,16 +6,15 @@ import { api } from '../../api'
 import { Button } from '../../components/ui/button'
 import { t } from '../../i18n'
 import { cardSource, fromOrigin, personalSource } from '../../mexerica/composio/card-source'
+import { catalogSearch } from '../../mexerica/composio/catalog-search'
 import { ConnectorsPageFrame } from '../../mexerica/connectors/host'
 import { NativeConnectorPage } from '../../mexerica/connectors/NativeConnectorPage'
-import { OriginFilter } from '../../mexerica/connectors/OriginFilter'
 import { useGridCatalog } from '../../mexerica/use-connector-catalog'
 import { McpCardLogo, useMcpIcons, withCustomMcpCards } from '../../mexerica/custom-mcp-grid'
 import * as Plugins from '../../mexerica/composio/catalog-grid'
-import { STICKY_HEADER, useHeaderHeight } from '../../mexerica/composio/use-header-height'
 import { LinearConnectorDetail } from '../../mexerica/linear/LinearConnectorDetail'
 import { PERSONAL_CATEGORY, credentialsFor } from '../settings/personalAccounts'
-import { matchingPersonalConnectors, nameOf } from '../settings/personalCredentials'
+import { nameOf } from '../settings/personalCredentials'
 
 import { CatalogConnector } from './CatalogConnector'
 import { summarizeConnection } from './connection-summary'
@@ -57,14 +56,22 @@ export function IntegrationCatalog({
   const installedKeys = useMemo(() => new Set<string>(rows.map((row) => row.provider)), [rows])
   const catalog = useGridCatalog(installedKeys, teamId)
   const terms = useMemo(() => searchTerms(filter), [filter])
-  const personal = useMemo(() => matchingPersonalConnectors(terms), [terms])
   const plugins = Plugins.useCatalogGrid({ teamId, filter, catalog, rows })
-  const allCategories = plugins.categories(withVisibleConnectors(catalog, terms, personal))
+
   const [personalProvider, setPersonalProvider] = useState<PersonalCredentialProvider | null>(null)
   const credentialsQuery = useQuery({
     queryKey: ['catalog-personal-credentials', personalProvider],
     queryFn: () => api.atlasListPersonalCredentials(),
   })
+  const { personal, searchable } = catalogSearch(
+    catalog,
+    terms,
+    rows,
+    plugins.accountNames,
+    credentialsQuery.data ?? null,
+    teamId,
+  )
+  const allCategories = plugins.categories(withVisibleConnectors(searchable, terms, personal))
   const teamQuery = useQuery({
     queryKey: ['personal-connectors-team', teamId],
     queryFn: async () => {
@@ -85,7 +92,6 @@ export function IntegrationCatalog({
   const mcpIcons = useMcpIcons(teamId) ?? null
   const setHeader = Plugins.useConnectorPageHeader(plugins)
   const framed = useContext(ConnectorsPageFrame) && catalogTab === 'browse'
-  const [measureHeader, headerStyle] = useHeaderHeight<HTMLElement>()
 
   useEffect(() => {
     setHeader?.({
@@ -105,12 +111,10 @@ export function IntegrationCatalog({
 
     return () => setHeader?.(null)
   }, [setHeader, catalogTab, personalProvider])
-  const openPersonalCredentials = (provider: PersonalCredentialProvider) =>
-    setPersonalProvider(provider)
 
   const search = (
     <ConnectorSearch
-      catalog={catalog.map((category) => ({
+      catalog={searchable.map((category) => ({
         ...category,
         items: category.items.filter(({ key }) => fromOrigin(cardSource(key, []), plugins.origin)),
       }))}
@@ -122,11 +126,11 @@ export function IntegrationCatalog({
           provider in PERSONAL_CATEGORY &&
           fromOrigin(personalSource(provider, plugins.googleClient), plugins.origin),
       )}
-      {...plugins.searchProps(openPersonalCredentials)}
+      {...plugins.searchProps(setPersonalProvider)}
       onPick={(item) => {
         const own = item.key === 'github' || item.key === 'linear' ? item.key : null
 
-        plugins.activate(item, own, openPersonalCredentials)()
+        plugins.activate(item, own, setPersonalProvider)()
       }}
     />
   )
@@ -161,47 +165,39 @@ export function IntegrationCatalog({
     )
 
   return (
-    <div className="connector-quiet-focus flex-1" style={headerStyle}>
+    <div className="connector-quiet-focus flex-1">
       <div className="@container w-full px-6 pb-8 pt-2 selectable">
-        <header ref={measureHeader} className={catalogTab === 'browse' ? STICKY_HEADER : 'mb-8'}>
-          <div className="flex flex-wrap items-center justify-between gap-4">
-            {!framed && (
-              <h1 className="text-[24px] font-medium tracking-[-0.025em] text-main">
-                {catalogTab === 'browse' ? t('Connectors') : t('Manage connections')}
-              </h1>
-            )}
-            {catalogTab === 'browse' && (
-              <div className="flex w-[22rem] max-w-full items-center gap-1">
-                <OriginFilter value={plugins.origin} onChange={plugins.setOrigin} />
-                <div className="min-w-0 flex-1">{search}</div>
+        {!framed && (
+          <header className="mb-4">
+            <h1 className="text-[24px] font-medium tracking-tight text-main">
+              {catalogTab === 'browse' ? t('Connectors') : t('Manage connections')}
+            </h1>
+            <p className="mb-5 mt-1.5 text-[13.5px] text-secondary empty:hidden">
+              {t('Connect Nuphos to your code, data, cloud, and everyday tools.')}
+            </p>
+            {catalogTab !== 'browse' && search}
+            {catalogTab !== 'browse' && (
+              <div className="mt-5 flex gap-2">
+                {(['mine', 'shared'] as const).map((tab) => (
+                  <Button
+                    key={tab}
+                    variant={catalogTab === tab ? 'secondary' : 'ghost'}
+                    aria-pressed={catalogTab === tab}
+                    onClick={() => setCatalogTab(tab)}
+                  >
+                    {tab === 'mine' && t('My connections')}
+                    {tab === 'shared' && t('Shared with the team')}
+                  </Button>
+                ))}
               </div>
             )}
-          </div>
-          <p className="mb-5 mt-1.5 text-[13.5px] text-secondary empty:hidden">
-            {!framed && t('Connect Nuphos to your code, data, cloud, and everyday tools.')}
-          </p>
-          {catalogTab !== 'browse' && search}
-          {catalogTab !== 'browse' && (
-            <div className="mt-5 flex gap-2">
-              {(['mine', 'shared'] as const).map((tab) => (
-                <Button
-                  key={tab}
-                  variant={catalogTab === tab ? 'secondary' : 'ghost'}
-                  aria-pressed={catalogTab === tab}
-                  onClick={() => setCatalogTab(tab)}
-                >
-                  {tab === 'mine' && t('My connections')}
-                  {tab === 'shared' && t('Shared with the team')}
-                </Button>
-              ))}
-            </div>
-          )}
-        </header>
+          </header>
+        )}
         {catalogTab === 'mine' && (
           <PersonalConnectors
             teamId={teamId}
             items={personal}
-            onOpenAccount={openPersonalCredentials}
+            onOpenAccount={setPersonalProvider}
             connectedOnly
             hideHeading
           />
@@ -225,6 +221,8 @@ export function IntegrationCatalog({
 
         {catalogTab === 'browse' && (
           <Plugins.ConnectorBrowse
+            search={search}
+            onClear={() => onFilterChange('')}
             grid={plugins}
             sections={allCategories.map((category) => ({
               id: category.id,
@@ -234,17 +232,21 @@ export function IntegrationCatalog({
                   const installed = item.card?.rows ?? rows.filter((r) => r.provider === item.key)
                   const personalProvider =
                     item.key === 'github' || item.key === 'linear' ? item.key : null
-                  const own =
-                    personalProvider &&
-                    credentialsFor(credentialsQuery.data ?? null, personalProvider, teamId).at(0)
+                  const personalAccounts = personalProvider
+                    ? credentialsFor(credentialsQuery.data ?? null, personalProvider, teamId)
+                    : []
+                  const own = personalAccounts.at(0)
+                  const count = installed.length + personalAccounts.length
+                  const ownership = connectionOwnership(installed, sharing, personalAccounts.length)
                   const summary = summarizeConnection(item, installed, githubInstallations)
                   const connectedSummary = plugins.summary(
                     item.key,
                     own
                       ? {
-                          text: installed.length
-                            ? t('{n} connections', { n: installed.length + 1 })
-                            : `${t('Only me')} · ${own.login}`,
+                          text:
+                            count > 1
+                              ? t('{n} connections', { n: count })
+                              : `${t('Only me')} · ${own.login}`,
                           attention: summary?.attention ?? false,
                         }
                       : summary,
@@ -265,7 +267,7 @@ export function IntegrationCatalog({
                         logo={item.card?.rows[0] && <McpCardLogo card={item.card} />}
                         installed={installed}
                         connectedSummary={connectedSummary}
-                        sharingSummary={connectionOwnership(installed, sharing, own ? 1 : 0)}
+                        sharingSummary={ownership}
                         onActivate={
                           item.card
                             ? undefined
@@ -281,7 +283,7 @@ export function IntegrationCatalog({
                   grid: plugins,
                   items: category.personalItems,
                   credentials: credentialsQuery.data ?? null,
-                  onOpenAccount: openPersonalCredentials,
+                  onOpenAccount: setPersonalProvider,
                 }),
               ],
             }))}
