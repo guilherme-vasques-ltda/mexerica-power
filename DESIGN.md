@@ -12,7 +12,7 @@ Vale para tudo que a pessoa vê: Desktop, iOS, Android, CLI, extensão do Chrome
 - Acessibilidade, claro e escuro, arte, anti slop completo, exceções: [design/regras.md](design/regras.md)
 - Conversa, resposta do Bot e relatórios em PDF: [design/chat.md](design/chat.md)
 - Caixa de mensagem, envio, anexos: [design/chat-compositor.md](design/chat-compositor.md)
-- Aprovações, revisão de respostas do WhatsApp e perguntas: [design/aprovacao.md](design/aprovacao.md)
+- Aprovações, revisão de respostas do WhatsApp (grupo, citação e contexto mais recente) e perguntas: [design/aprovacao.md](design/aprovacao.md)
 - Berga e Torre de controle: [design/berga.md](design/berga.md)
 - Bots: criar, editar, copiar instruções e configurar skills: [design/bots.md](design/bots.md)
 - IA, modelos, conexões de IA, uso: [design/ia.md](design/ia.md)
@@ -29,7 +29,7 @@ Vale para tudo que a pessoa vê: Desktop, iOS, Android, CLI, extensão do Chrome
 - Configurações, instruções dos Bots, conta, equipe, Sobre: [design/configuracoes.md](design/configuracoes.md)
 - Avisos, recados, Não perturbe: [design/avisos.md](design/avisos.md)
 - Voz, ditado, ligação ao vivo: [design/voz.md](design/voz.md)
-- Skyberga e Live: [design/skyberga.md](design/skyberga.md)
+- Skyberga, controles por sistema e Live: [design/skyberga.md](design/skyberga.md)
 - Navegação do celular, widgets, CarPlay: [design/celular.md](design/celular.md)
 
 Os números de seção valem nos dois lugares: 2 a 4 em `tokens.md`, 5 e 6 no arquivo da área, 7 em `textos.md`, 8 a 12 em `regras.md` (12 também em `celular.md`). Dados: [tokens.json](design/tokens.json) (gerado) e [inventario.md](design/inventario.md) (inconsistências conhecidas).

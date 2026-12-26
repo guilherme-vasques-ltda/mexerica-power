@@ -22,11 +22,11 @@ enum LiveCallAPI {
     }
 
     /// `POST /mexerica-voice/relay/calls`: keeps a place for a call with this chat's Bot and answers its id.
-    static func openCall(teamId: String, body: [String: Any], token: String) async throws -> (id: String, cards: Bool) {
+    static func openCall(teamId: String, body: [String: Any], token: String) async throws -> (id: String, cards: Bool, opens: Bool) {
         let data = try await checked("POST", "mexerica-voice/relay/calls", token: token, teamId: teamId,
                                      body: try JSONSerialization.data(withJSONObject: body))
         guard let id = LiveCallModel.openedCall(data) else { throw LiveCallRefusal(code: "voice_relay_upgrade") }
-        return (id, LiveCallModel.showsCards(data))
+        return (id, LiveCallModel.showsCards(data), LiveCallModel.opensOthers(data))
     }
 
     /// The call's socket on our server, with the session's token; the provider and its key are never reached from here.

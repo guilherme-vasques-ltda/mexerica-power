@@ -13,7 +13,13 @@ import {
   windowSelector,
 } from './driver-window.ts'
 import { driverRecord } from './browser-attachment.ts'
-import { lookAtSurface, probeSurface, readSurface, watchSurface } from './surface-look.ts'
+import {
+  lookAtSurface,
+  probeSurface,
+  sharedLook,
+  stepWindow,
+  watchSurface,
+} from './surface-look.ts'
 import type { Sample } from './surface-look.ts'
 import { createBrowserHost } from './browser-host.ts'
 import {
@@ -31,6 +37,7 @@ import type { WindowInput } from './live-keys.ts'
 import type { createActionRunner } from './action-runner.ts'
 import { toElectron } from './windows-places.ts'
 import { namedAsMac } from './windows-ax.ts'
+import { x11Action, x11Ax } from './x11-driver.ts'
 
 type Runner = Parameters<typeof createActionRunner>[0]
 
@@ -45,7 +52,7 @@ export function desktopDriver(
   const watch = watchSurface(executable)
   const probe = probeSurface(executable)
 
-  const surface = (target?: WindowAddress): Sample | null => readSurface(executable, target, true)
+  const surface = sharedLook(executable)
 
   /** The control that takes the next key in this front window, decoded for the fixed lock. */
   function focus(target: WindowAddress): AxFacts | null {
@@ -92,7 +99,9 @@ export function desktopDriver(
       () => current(live),
     )
 
-    return namedAsMac(driverRecord(reply))
+    return process.platform === 'linux'
+      ? x11Ax(driverRecord(reply))
+      : namedAsMac(driverRecord(reply))
   }
   const describe = (target: WindowAddress, live: Sample | null) => {
     if (!live || live.windowId !== target.windowId || live.appPid !== target.appPid) return null
@@ -107,23 +116,14 @@ export function desktopDriver(
       scale: display.scaleFactor,
     }
   }
-  const metadata = (target: WindowAddress, background = false) =>
-    describe(target, surface(background ? target : undefined))
+  const metadata = (target: WindowAddress) => describe(target, surface())
   const snapshot = createDriverWindowObserver(read, async (intent, signal) =>
-    intent.grant.mode === 'act'
-      ? describe(intent.target, await probe.read(signal))
-      : metadata(intent.target, intent.grant.mode === 'background'),
+    describe(intent.target, await stepWindow(intent, probe, surface, signal)),
   )
   const locate = createDriverPointPinLocator(read, metadata, () => screen.getCursorScreenPoint())
-  const prepare: Runner['prepare'] = async (
-    intent,
-    _call,
-    signal,
-    expiresAt,
-    controlIdentity,
-    draft,
-    drop,
-  ) => {
+  const prepare: Runner['prepare'] = async (...args) => {
+    const [intent, call, signal, expiresAt, controlIdentity, draft, drop] = args
+
     if (
       intent.browser ||
       signal.aborted ||
@@ -134,10 +134,7 @@ export function desktopDriver(
     )
       return null
     const { target } = intent
-    const sample =
-      intent.grant.mode === 'act'
-        ? await probe.read(signal)
-        : surface(intent.grant.mode === 'background' ? target : undefined)
+    const sample = await stepWindow(intent, probe, surface, signal)
 
     if (
       !sample ||
@@ -146,6 +143,8 @@ export function desktopDriver(
       sample.windowId !== target.windowId
     )
       return null
+    if (process.platform === 'linux')
+      return draft || drop ? null : x11Action(host, call, signal, expiresAt)
     const job = await prepareNativeExecution(
       executorPath,
       {

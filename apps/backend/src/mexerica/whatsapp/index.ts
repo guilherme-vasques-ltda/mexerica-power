@@ -417,7 +417,10 @@ function botToolDeps(settings: MexericaWhatsappSettings): BotToolDeps {
 
     return {
       ready: () => whatsappReady(settings),
-      drafts: replyDrafts(),
+      drafts: replyDrafts(
+        undefined,
+        async (botId) => (await whatsappHostService(settings)?.bridgeFor(botId)) ?? null,
+      ),
       ownerLive: botAlive,
       suspended: whatsappSuspended,
       numbers: mongoNumberStore(),

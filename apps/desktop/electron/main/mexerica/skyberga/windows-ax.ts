@@ -33,6 +33,11 @@ function roleOf({ role, is_password, automation_id, actions }: Row) {
   return ROLES[role] ?? `AX${role}`
 }
 
+/** Edge and Chrome add the memory a tab uses to its name, and it changes while nobody touches the page. */
+const MEMORY = /\s[-–—]\s[^-–—]{1,60}[-–—:]\s*\d[\d.,\s]*\p{L}{1,3}$/u
+const nameOf = ({ role, label }: Row) =>
+  role === 'TabItem' && typeof label === 'string' ? { label: label.replace(MEMORY, '') } : {}
+
 const rows = (value: unknown, change: (row: Row) => Row) =>
   Array.isArray(value)
     ? value.map((row: unknown) => (row && typeof row === 'object' ? change(row as Row) : row))
@@ -46,6 +51,7 @@ export function windowsAx(window: Row | null): Row | null {
       elements: rows(window.elements, (row) => ({
         ...row,
         role: roleOf(row),
+        ...nameOf(row),
         // The driver leaves out the silent containers on top, so their children start the tree.
         ...(row.parent_index === undefined ? { depth: 0 } : {}),
       })),

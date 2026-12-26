@@ -1,0 +1,23 @@
+{
+  "en": "I couldn’t attach every file. Check the file sizes and the app’s permissions in Slack.",
+  "pt-BR": "Não consegui anexar todos os arquivos. Confira o tamanho dos arquivos e as permissões do app no Slack.",
+  "pt-PT": "Não consegui anexar todos os ficheiros. Verifique o tamanho dos ficheiros e as permissões da aplicação no Slack.",
+  "es": "No pude adjuntar todos los archivos. Revisa el tamaño de los archivos y los permisos de la aplicación en Slack.",
+  "es-AR": "No pude adjuntar todos los archivos. Revisá el tamaño de los archivos y los permisos de la app en Slack.",
+  "fr": "Je n’ai pas pu joindre tous les fichiers. Vérifiez leur taille et les autorisations de l’application dans Slack.",
+  "it": "Non ho potuto allegare tutti i file. Controlla le dimensioni dei file e le autorizzazioni dell’app su Slack.",
+  "de": "Ich konnte nicht alle Dateien anhängen. Prüfe die Dateigrößen und die Berechtigungen der App in Slack.",
+  "pl": "Nie udało mi się załączyć wszystkich plików. Sprawdź rozmiary plików i uprawnienia aplikacji w Slacku.",
+  "ru": "Не удалось прикрепить все файлы. Проверьте размеры файлов и разрешения приложения в Slack.",
+  "uk": "Не вдалося прикріпити всі файли. Перевірте розміри файлів і дозволи застосунку в Slack.",
+  "hi": "मैं सभी फ़ाइलें अटैच नहीं कर पाया। फ़ाइलों का आकार और Slack में ऐप की अनुमतियाँ जाँचें।",
+  "bn": "সব ফাইল সংযুক্ত করতে পারিনি। ফাইলের আকার ও Slack-এ অ্যাপের অনুমতি যাচাই করুন।",
+  "ur": "تمام فائلیں منسلک نہیں ہو سکیں۔ فائلوں کا سائز اور Slack میں ایپ کی اجازتیں دیکھیں۔",
+  "gn": "Ndaikatúi ambojoapy opaite vore. Ehecha mbaʼeichaitépa tuicha umi vore ha mbaʼépa ikatu ojapo pe app Slack-pe.",
+  "id": "Saya tidak bisa melampirkan semua file. Periksa ukuran file dan izin aplikasi di Slack.",
+  "ja": "一部のファイルを添付できませんでした。ファイルのサイズと Slack でのアプリの権限を確認してください。",
+  "ko": "일부 파일을 첨부하지 못했어요. 파일 크기와 Slack에서 앱에 부여한 권한을 확인하세요.",
+  "th": "ฉันแนบไฟล์ได้ไม่ครบ โปรดตรวจสอบขนาดไฟล์และสิทธิ์ของแอปใน Slack",
+  "zh-Hans": "未能附上所有文件。请检查文件大小和应用在 Slack 中的权限。",
+  "zh-Hant": "無法附上所有檔案。請檢查檔案大小和應用程式在 Slack 中的權限。"
+}

@@ -36,13 +36,16 @@ class OfficialMcpTest {
     @After fun reset() = OfficialMcpReturns.clear()
 
     @Test fun theProvidersSitInTheirContractCategories() {
-        assertEquals(listOf("titanos", "otto", "visor", "higgsfield", "helium10", "junglescout", "conty", "himetrica", "dinzo", "confluence", "rankagents", "bling", "monid", "clerk", "neon", "trello", "treg"), OfficialMcpContract.KNOWN.map { it.id })
-        assertEquals(listOf("Titanos", "Otto Doti", "Visor Finance", "Higgsfield", "Helium 10", "Jungle Scout", "Conty", "Himetrica", "Dinzo", "Confluence", "Rank Agents", "Bling", "Monid", "Clerk", "Neon", "Trello", "Treg"), OfficialMcpContract.KNOWN.map { it.name })
+        assertEquals(listOf("titanos", "otto", "visor", "higgsfield", "helium10", "junglescout", "conty", "himetrica", "dinzo", "confluence", "rankagents", "bling", "monid", "clerk", "neon", "trello", "treg", "basecamp", "bitbucket", "mailchimp", "monday", "granola", "cal", "tally", "beehiiv", "googlesheets"), OfficialMcpContract.KNOWN.map { it.id })
+        assertEquals(listOf("Titanos", "Otto Doti", "Visor Finance", "Higgsfield", "Helium 10", "Jungle Scout", "Conty", "Himetrica", "Dinzo", "Confluence", "Rank Agents", "Bling", "Monid", "Clerk", "Neon", "Trello", "Treg", "Basecamp", "Bitbucket Cloud", "Mailchimp", "monday.com", "Granola", "Cal.com", "Tally", "beehiiv", "Google Sheets"), OfficialMcpContract.KNOWN.map { it.name })
         val providers = OfficialMcpContract.KNOWN.map { OfficialMcpProvider(it.id, true, false, null) }
+        assertEquals(setOf("trello", "confluence"), CatalogGridContract.replacedByOfficial(providers))
         assertEquals(
             listOf(CatalogGridContract.SALES, CatalogGridContract.SOCIAL, CatalogGridContract.FINANCE, CatalogGridContract.MEDIA,
                 CatalogGridContract.SALES, CatalogGridContract.SALES, CatalogGridContract.SOCIAL, CatalogGridContract.RESEARCH, CatalogGridContract.FINANCE, "Document", CatalogGridContract.RESEARCH, CatalogGridContract.SALES, CatalogGridContract.RESEARCH,
-                CatalogGridContract.serverCategoryOf("infrastructure"), CatalogGridContract.serverCategoryOf("infrastructure"), "Project management", CatalogGridContract.RESEARCH),
+                CatalogGridContract.serverCategoryOf("infrastructure"), CatalogGridContract.serverCategoryOf("infrastructure"), "Project management", CatalogGridContract.RESEARCH,
+                "Project management", "Source control", CatalogGridContract.SALES, "Project management",
+                CatalogGridContract.MEETINGS, CatalogGridContract.MEETINGS, "Document", CatalogGridContract.SALES, "Document"),
             OfficialMcpContract.cards(providers, "").map { it.category })
         assertEquals(listOf("official-mcp:helium10"), OfficialMcpContract.cards(providers, "helium").map { it.slug })
     }
@@ -135,6 +138,14 @@ class OfficialMcpTest {
         assertTrue(OfficialMcpContract.isAuthorizeLink("dinzo", "https://api.dinzo.com.br/oauth/authorize"))
         assertTrue(OfficialMcpContract.isAuthorizeLink("confluence", "https://auth.atlassian.com/authorize"))
         assertFalse(OfficialMcpContract.isAuthorizeLink("confluence", "https://acme.atlassian.net/authorize"))
+        assertTrue(OfficialMcpContract.isAuthorizeLink("basecamp", "https://app.basecamp.com/oauth/authorizations/new"))
+        assertTrue(OfficialMcpContract.isAuthorizeLink("bitbucket", "https://auth.atlassian.com/authorize"))
+        assertTrue(OfficialMcpContract.isAuthorizeLink("mailchimp", "https://oauth.mailchimp.com/oauth2/authorize"))
+        assertTrue(OfficialMcpContract.isAuthorizeLink("monday", "https://auth.monday.com/oauth2/authorize"))
+        assertTrue(OfficialMcpContract.isAuthorizeLink("granola", "https://mcp-auth.granola.ai/oauth2/authorize"))
+        assertTrue(OfficialMcpContract.isAuthorizeLink("cal", "https://mcp.cal.com/oauth/authorize"))
+        assertTrue(OfficialMcpContract.isAuthorizeLink("tally", "https://api.tally.so/oauth/authorize"))
+        assertTrue(OfficialMcpContract.isAuthorizeLink("beehiiv", "https://mcp.beehiiv.com/authorize"))
         assertTrue(OfficialMcpContract.isAuthorizeLink("rankagents", "https://rankagents.app/oauth/authorize"))
         assertTrue(OfficialMcpContract.isAuthorizeLink("clerk", "https://clerk.clerk.com/oauth/authorize"))
         assertFalse(OfficialMcpContract.isAuthorizeLink("clerk", "https://dashboard.clerk.com/oauth/authorize"))

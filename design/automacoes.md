@@ -12,6 +12,8 @@ Em **Semana** e **Dia**, cada hora ocupa 56 px e cresce quando há eventos simul
 
 ## 5.21 Editor de automações
 
+Em **Editar** (último problema) e nos detalhes da ocorrência na Agenda, só o dono vê se a conversa estava ocupada ou se a checagem ou permissão já não valia. Sem esse detalhe, o texto continua **Não iniciou**. O descarte não oferece uma nova tentativa automática.
+
 Quando a semana fica estreita, os dias com compromissos têm um ponto sob a data. Selecionar uma data mostra os horários desse dia.
 
 No Calendário de automações do Desktop, **Próximos 7 dias** fica no seletor de vista junto a Mês, Semana e Dia. A lista parte de agora, preserva os filtros de Bot, inclui as rotinas da Berga com a arte oficial e reúne as execuções restantes da mesma rotina em uma linha por dia, com o próximo horário. Não mostra **Nova automação**, navegação de datas nem legenda de estados. Abrir uma linha usa os mesmos detalhes da grade. O leitor de tela também anuncia a verificação da linha de Loop, sem mudar seu visual. A Semana continua inicial.

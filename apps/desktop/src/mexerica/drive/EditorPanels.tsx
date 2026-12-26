@@ -12,6 +12,7 @@ import { locale, t } from '../../i18n'
 import { useWorkspaceRowLink } from '../../lib/workspaceRowLink'
 import { DRIVE_BROWSER } from './contract'
 import { changeGrant } from './EditorDraft'
+import { PublicLinks } from './PublicLinks'
 
 import type { DriveChoices } from './contract'
 import type { Session } from './EditorSession'
@@ -113,7 +114,7 @@ export function Comments({ session, choices, close, selection }: Props & { selec
   )
 }
 
-export function Sharing({ session, choices, close }: Props) {
+export function Sharing({ session, teamId, choices, close }: Props & { teamId: string }) {
   const { head, ready, pending, update } = session
   const { linkForRow, copyLink } = useWorkspaceRowLink()
   const href = linkForRow({ active: 'team.drive', filter: DRIVE_BROWSER + head.id })
@@ -228,6 +229,13 @@ export function Sharing({ session, choices, close }: Props) {
             </section>
           )
         })}
+        {!head.archived && (
+          <PublicLinks
+            teamId={teamId}
+            userId={head.ownerId}
+            item={{ type: 'document', target: { scope: 'personal' }, doc: head }}
+          />
+        )}
       </div>
     </Modal>
   )

@@ -7,6 +7,7 @@ Os PNG foram reduzidos para 128×128, sem outra alteração. O app não busca a 
 
 | Conector      | O que aparece                 | Origem                                                                                  | Regra de uso                                                              |
 | :------------ | :---------------------------- | :-------------------------------------------------------------------------------------- | :------------------------------------------------------------------------ |
+| Google Sheets | Ícone de planilha | Desenho próprio em SVG | Apenas para identificar o conector |
 | Titanos       | Logo do site                  | https://www.titanos.com.br (`/titanos-logo.png`)                                        | Marca do Titanos. Usada só para identificar o serviço conectado           |
 | Otto Doti     | Ícone do site                 | https://otto.doti.gg (`/apple-icon.png`)                                                | Marca do Otto Doti. Usada só para identificar o serviço conectado         |
 | Visor Finance | Ícone do site                 | https://visorfinance.app (`/meta/apple-touch-icon.png`)                                 | Marca da Visor Finance. Usada só para identificar o serviço conectado     |
@@ -30,3 +31,5 @@ Os logos de terceiros são marcas de cada empresa. Ficam no app só para identif
 O SVG do Trello mantém os traços e as cores do pacote. Só mudou o formato: as variáveis de CSS viraram os valores padrão do próprio pacote (`#1558bc` e branco), entrou o `xmlns` e saiu o `height`.
 As [regras de marca da Atlassian](https://www.atlassian.com/legal/trademark), lidas em 24/12/2026, permitem o logo para indicar que um produto funciona com o dela, sem alteração além do tamanho e sem juntar com outro logo.
 O desenho antigo (`logo-trello`, `apps/desktop/public/trello.svg`) segue na conexão pelos Mexerica Plugins. Ele não é igual a nenhum dos arquivos da Atlassian conferidos.
+
+Basecamp, Bitbucket Cloud, Mailchimp, monday.com, Granola, Cal.com, Tally e beehiiv usam pictogramas desenhados para a Mexerica, não marcas dos fornecedores.

@@ -977,7 +977,7 @@ describe('ordinary reply shadow windows', () => {
       trial: { signals, member: async () => true, report: (sample) => samples.push(sample) },
       ...overrides,
     })
-    const focus = () => signals.focus(reply.userId, reply.teamId)
+    const focus = () => signals.focus(reply.userId, reply.teamId, 'desktop')
 
     async function tick(at: number) {
       now = 100_000 + at
@@ -991,7 +991,7 @@ describe('ordinary reply shadow windows', () => {
   test('one admitted alert, two phones, three windows and no delay or second admission', async () => {
     const { n, focus, samples, signals, current, tick } = setup()
 
-    focus()
+    await focus()
     await n.runEnded(turn())
     await n.runEnded(turn())
     expect(sent).toHaveLength(2)
@@ -1000,8 +1000,8 @@ describe('ordinary reply shadow windows', () => {
     now += 5000
     // The account read on another device after Desktop closed.
     current.readSeq = 1
-    signals.read(reply)
-    focus()
+    await signals.read(reply)
+    await focus()
     await n.runEnded(turn(2))
     expect(sent).toHaveLength(4)
     await tick(30000)
@@ -1017,6 +1017,7 @@ describe('ordinary reply shadow windows', () => {
       window_ms: 30000,
       outcome: 'read',
       eligible: 1,
+      covered: 1,
       avoidable: 1,
       projected_delay_ms: 0,
       confirmed_read_ms: 20000,
@@ -1030,13 +1031,13 @@ describe('ordinary reply shadow windows', () => {
       const { n, signals, samples, focus } = setup()
 
       if (mode === 'expired') {
-        focus()
+        await focus()
         now += 10000
       }
-      if (mode === 'account') signals.focus('other', reply.teamId)
+      if (mode === 'account') await signals.focus('other', reply.teamId, 'desktop')
       if (mode === 'team') {
-        focus()
-        signals.focus(reply.userId, 'other')
+        await focus()
+        await signals.focus(reply.userId, 'other', 'desktop')
       }
       await n.runEnded(turn())
       expect(samples.map((s) => s.outcome)).toEqual(['immediate', 'immediate', 'immediate'])
@@ -1048,25 +1049,63 @@ describe('ordinary reply shadow windows', () => {
   test('focus alone, a different receipt, an unread mark or a late read cannot cancel', async () => {
     const { n, signals, focus, samples, tick, current } = setup()
 
-    focus()
+    await focus()
     await n.runEnded(turn())
     current.readSeq = 1
-    signals.read({ ...reply, teamId: 'other' })
-    signals.read({ ...reply, userId: 'other' })
-    signals.read({ ...reply, sessionId: 'other' })
+    await signals.read({ ...reply, teamId: 'other' })
+    await signals.read({ ...reply, userId: 'other' })
+    await signals.read({ ...reply, sessionId: 'other' })
     await tick(15000)
     now = 130001
-    signals.read(reply)
+    await signals.read(reply)
     await tick(30001)
     current.readSeq = 0
     await tick(45000)
-    expect(samples.map((s) => s.outcome)).toEqual(['send', 'send', 'send'])
+    expect(samples.map((s) => s.outcome)).toEqual(['unknown', 'send', 'unknown'])
+    expect(samples.map((s) => s.avoidable)).toEqual([0, 0, 0])
+    expect(samples.every((s) => !('confirmed_read_ms' in s))).toBe(true)
   })
+
+  test('a second login does not replace focus, a cumulative read does not confirm a reply', async () => {
+    const { n, signals, samples, current, tick } = setup()
+
+    await signals.focus(reply.userId, reply.teamId, 'first')
+    await signals.focus(reply.userId, 'other', 'second')
+    await n.runEnded(turn())
+    current.readSeq = 2
+    await signals.read({ ...reply, seq: 2 })
+    for (const at of [15000, 30000, 45000]) await tick(at)
+    expect(samples.map((s) => s.outcome)).toEqual(['unknown', 'unknown', 'unknown'])
+    expect(samples.every((s) => !s.covered && !s.avoidable && !('confirmed_read_ms' in s))).toBe(
+      true,
+    )
+    expect(sent).toHaveLength(2)
+  })
+
+  for (const boundary of [15000, 30000, 45000]) {
+    for (const offset of [0, 1]) {
+      test(`inclusive receipt cutoff at ${boundary} + ${offset} ms even with late timers`, async () => {
+        const { n, focus, samples, signals, current, tick } = setup()
+
+        await focus()
+        await n.runEnded(turn())
+        now += boundary + offset
+        current.readSeq = 1
+        await signals.read(reply)
+        for (const at of [15000, 30000, 45000]) await tick(Math.max(boundary + offset, at))
+        expect(samples.map((s) => s.outcome)).toEqual(
+          [15000, 30000, 45000].map((ms) => (ms >= boundary + offset ? 'read' : 'send')),
+        )
+        expect(samples.every((s) => s.covered && s.eligible)).toBe(true)
+        expect(sent).toHaveLength(2)
+      })
+    }
+  }
 
   test('lost access, changed preference and replaced token invalidate a delayed target', async () => {
     const { n, focus, samples, tick } = setup()
 
-    focus()
+    await focus()
     await n.runEnded(turn())
     lostAccess.push(reply.userId)
     await tick(15000)
@@ -1076,6 +1115,28 @@ describe('ordinary reply shadow windows', () => {
     devices = [device('new')]
     await tick(45000)
     expect(samples.map((s) => s.outcome)).toEqual(['ineligible', 'ineligible', 'ineligible'])
+  })
+
+  test('revalidate the original phones, not newly eligible replacements or passive cards', async () => {
+    const cards = new Set<string>()
+    const { n, focus, signals, current, tick, samples } = setup({ onCard: async () => cards })
+
+    await focus()
+    await n.runEnded(turn())
+    current.readSeq = 1
+    await signals.read(reply)
+    devices[0]!.token = 'changed'
+    devices.push(device('new'))
+    await tick(15000)
+    cards.add('device-bb')
+    await tick(30000)
+    cards.clear()
+    devices.splice(1, 1)
+    await tick(45000)
+    expect(samples.map((s) => s.outcome)).toEqual(['read', 'ineligible', 'ineligible'])
+    expect(samples.map((s) => s.covered)).toEqual([1, 0, 0])
+    expect(samples.slice(1).every((s) => !('confirmed_read_ms' in s))).toBe(true)
+    expect(sent).toHaveLength(2)
   })
 
   test('passive cards, muted or opted-out devices and a missing sequence stay out', async () => {
@@ -1103,9 +1164,9 @@ describe('ordinary reply shadow windows', () => {
   test('a stale sequence never earns a read, and logging cannot block delivery', async () => {
     const { n, signals, focus, samples, tick, current } = setup()
 
-    focus()
+    await focus()
     await n.runEnded(turn())
-    signals.read(reply)
+    await signals.read(reply)
     current.activitySeq = 0
     current.readSeq = 1
     await tick(15000)
@@ -1126,13 +1187,13 @@ describe('ordinary reply shadow windows', () => {
   test('approval, blocking question and failure are immediate', async () => {
     const { n, focus, samples } = setup()
 
-    focus()
+    await focus()
     await n.approvalRequested(turn())
     now += SESSION_COALESCE_MS
-    focus()
+    await focus()
     await n.runEnded({ ...turn(), awaitingDecision: 'question' })
     now += SESSION_COALESCE_MS
-    focus()
+    await focus()
     await n.runEnded({ ...turn(), frames: [frame({ type: 'error', errorText: 'Failed' })] })
     expect(sent).toHaveLength(6)
     expect(samples).toHaveLength(0)

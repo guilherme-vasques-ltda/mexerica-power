@@ -5,6 +5,7 @@ import ai.nuphos.android.R
 import ai.nuphos.android.data.JsonValue
 import ai.nuphos.android.mexerica.removed.RemovedPerson
 import ai.nuphos.android.session.BotQuestion
+import ai.nuphos.android.session.RuntimeObservation
 import ai.nuphos.android.ui.agent.ResetsIn
 import kotlinx.serialization.Serializable
 import java.time.Instant
@@ -21,7 +22,13 @@ data class ChannelAgent(val sessionId: String, val title: String = "", val owner
     val inactiveGuest: Boolean = false,
     val mentionModes: Boolean = false,
     val ownerName: String? = null,
-    val externalLinkId: String? = null) {
+    val externalLinkId: String? = null,
+    val runtimeState: JsonValue? = null) {
+    fun typingIn(channelId: String, own: JsonValue?): Boolean {
+        val state = own ?: runtimeState
+        return RuntimeObservation.typingIn(state, channelId) && !RuntimeObservation.holdsRequest(state)
+    }
+
     val supportsMentions get() = mentionModes && externalLinkId == null
     val mentionOwner get() = ownerName?.takeIf { it.isNotBlank() } ?: (ownerId ?: sessionId).takeLast(6)
 

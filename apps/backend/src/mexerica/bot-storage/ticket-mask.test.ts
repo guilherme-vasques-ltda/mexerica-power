@@ -25,6 +25,12 @@ test('a storage ticket never reaches a log line, in the path or in any other tex
   expect(logged.path).toBe('/mexerica-storage/objects/[ticket]')
 })
 
+test('a public link never reaches a log line', () => {
+  expect(maskStorageTickets(`GET /mexerica-storage/public/${ticket}/files/abc?in=x`)).toBe(
+    'GET /mexerica-storage/public/[link]/files/abc?in=x',
+  )
+})
+
 test('a trace keeps no storage ticket, in the span name or in its path', async () => {
   const seen: { name: string; attributes?: Attributes }[] = []
   const span = {

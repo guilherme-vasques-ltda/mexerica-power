@@ -7,6 +7,7 @@ Os arquivos são locais: o cartão não busca imagem na rede. Os PNG foram reduz
 
 | Conector      | O que aparece                  | Origem                                                                                                                    | Regra de uso                                                                                                        |
 | :------------ | :----------------------------- | :------------------------------------------------------------------------------------------------------------------------ | :------------------------------------------------------------------------------------------------------------------ |
+| Google Sheets | Ícone de planilha              | Desenho próprio em SVG                                                                                                    | Apenas para identificar o conector                                                                                  |
 | Titanos       | Ícone do site, reduzido        | Favicon de https://www.titanos.com.br (o site barra o download direto; obtido pelo serviço público de favicons do Google) | Marca do Titanos. Usada só para identificar o serviço conectado                                                     |
 | Otto Doti     | Ícone do site, reduzido        | https://otto.doti.gg (`/icon.png`)                                                                                        | Marca do Otto Doti. Usada só para identificar o serviço conectado                                                   |
 | Visor Finance | Ícone do site, reduzido        | https://visorfinance.app (`/meta/favicon.png`)                                                                            | Marca da Visor. Usada só para identificar o serviço conectado                                                       |
@@ -31,3 +32,5 @@ Os logos de terceiros são marcas de cada empresa. Ficam no app só para identif
 O SVG do Trello mantém os traços e as cores do pacote. Só mudou o formato: as variáveis de CSS viraram os valores padrão do próprio pacote (`#1558bc` e branco), entrou o `xmlns` e saiu o `height`.
 As [regras de marca da Atlassian](https://www.atlassian.com/legal/trademark), lidas em 24/12/2026, permitem o logo para indicar que um produto funciona com o dela, sem alteração além do tamanho e sem juntar com outro logo.
 O desenho antigo (`logo-trello`, `apps/desktop/public/trello.svg`) segue na conexão pelos Mexerica Plugins. Ele não é igual a nenhum dos arquivos da Atlassian conferidos.
+
+Basecamp, Bitbucket Cloud, Mailchimp, monday.com, Granola, Cal.com, Tally e beehiiv usam pictogramas desenhados para a Mexerica, não marcas dos fornecedores.

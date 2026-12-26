@@ -10,10 +10,12 @@ final class TurnLatency {
     enum Action: String { case send, retry, decision, follow }
     enum End: String { case completed, cancelled, failed, replaced, detached, queued, offline }
     enum Mark: String {
-        case transport, activity, reasoning, plan, tool, decision, text, visible
+        case transport, activity, reasoning, plan, tool, decision, resume, denied, text, visible
     }
 
     let action: Action
+    let chain: UUID
+    let streamId: String?
     let started: UInt64
     private let clock: () -> UInt64
     private let write: (String) -> Void
@@ -25,14 +27,26 @@ final class TurnLatency {
     private var replies = Set<String>()
     private var running = Set<String>()
     private var waiting = Set<String>()
+    private var answered = Set<String>()
     private var runtimeWaiting = false
+    private var missingResume = false
     private var last: UInt64
     private(set) var toolTime: UInt64 = 0
     private(set) var decisionTime: UInt64 = 0
+    private(set) var overlapTime: UInt64 = 0
 
-    init(action: Action, clock: @escaping () -> UInt64 = { DispatchTime.now().uptimeNanoseconds },
+    init(action: Action, streamId: String? = nil, continuing previous: TurnLatency? = nil,
+         clock: @escaping () -> UInt64 = { DispatchTime.now().uptimeNanoseconds },
          write: @escaping (String) -> Void) {
         self.action = action
+        self.streamId = streamId
+        chain = previous?.chain ?? UUID()
+        if let previous {
+            running = previous.running
+            waiting = previous.waiting
+            answered = previous.answered
+            runtimeWaiting = previous.runtimeWaiting
+        }
         self.clock = clock
         self.write = write
         started = clock()
@@ -42,7 +56,7 @@ final class TurnLatency {
 
     private func emit(_ event: String, at now: UInt64) {
         let send = action == .follow ? "unknown" : String(started)
-        write("event=\(event) action=\(action.rawValue) start_ns=\(started) send_ns=\(send) at_ns=\(now)")
+        write("event=\(event) action=\(action.rawValue) start_ns=\(started) send_ns=\(send) at_ns=\(now) chain=\(chain.uuidString)")
     }
 
     private func mark(_ mark: Mark, at now: UInt64) {
@@ -64,8 +78,28 @@ final class TurnLatency {
     // Integrate each occupied interval once, even when several calls overlap.
     private func advance(to now: UInt64) {
         if !running.isEmpty { toolTime += now - last }
-        if runtimeWaiting || !waiting.isEmpty { decisionTime += now - last }
+        if runtimeWaiting || !waiting.isEmpty {
+            decisionTime += now - last
+            if !running.isEmpty { overlapTime += now - last }
+        }
         last = now
+    }
+
+    func awaitsAnswer(_ id: String) -> Bool { waiting.contains(id) }
+
+    func answer(_ id: String, approved: Bool) {
+        guard end == nil else { return }
+        let now = clock()
+        advance(to: now)
+        resolve(id, approved: approved, at: now)
+    }
+
+    private func resolve(_ id: String, approved: Bool, at now: UInt64) {
+        guard answered.insert(id).inserted else { return }
+        waiting.remove(id)
+        runtimeWaiting = false
+        if approved { running.insert(id) } else { running.remove(id) }
+        mark(approved ? .resume : .denied, at: now)
     }
 
     func runtime(awaitsPerson: Bool, hasPlan: Bool, modelEvent: Bool = true) {
@@ -102,17 +136,27 @@ final class TurnLatency {
             case "tool-input-start", "tool-input-available":
                 mark(.activity, at: now)
                 mark(.tool, at: now)
-                if !waiting.contains(id) { running.insert(id) }
+                if !waiting.contains(id), !answered.contains(id) { running.insert(id) }
             case "tool-approval-request":
+                guard !answered.contains(id) else { return }
                 mark(.activity, at: now)
                 mark(.decision, at: now)
                 running.remove(id)
                 waiting.insert(id)
             case "authorization-decision":
-                if waiting.remove(id) != nil { running.insert(id) }
+                guard waiting.contains(id), let decision = frame["decision"]?.stringValue,
+                      decision == "allow" || decision == "deny" else { return }
+                resolve(id, approved: decision == "allow", at: now)
             default:
                 running.remove(id)
-                waiting.remove(id)
+                if waiting.remove(id) != nil {
+                    runtimeWaiting = false
+                    if type == "tool-output-denied" {
+                        mark(.denied, at: now)
+                    } else {
+                        missingResume = true
+                    }
+                }
             }
         default: break
         }
@@ -133,12 +177,11 @@ final class TurnLatency {
         end = outcome
         let now = clock()
         advance(to: now)
-        let tool = first[.tool] == nil ? "unknown" : String(toolTime)
-        let decision = first[.decision] == nil ? "unknown" : String(decisionTime)
+        let tool = missingResume || (first[.tool] == nil && toolTime == 0) ? "unknown" : String(toolTime)
+        let decision = missingResume || (first[.decision] == nil && decisionTime == 0) ? "unknown" : String(decisionTime)
+        let overlap = missingResume ? "unknown" : String(overlapTime)
         let unknown = [Mark.activity, .plan, .tool, .text, .visible, .decision]
             .filter { first[$0] == nil }.map(\.rawValue).joined(separator: ",")
-        emit("end unknown=\(unknown.isEmpty ? "none" : unknown) outcome=\(outcome.rawValue) tool_ns=\(tool) decision_ns=\(decision) pending=\(runtimeWaiting || !waiting.isEmpty)", at: now)
-        running.removeAll()
-        waiting.removeAll()
+        emit("end unknown=\(unknown.isEmpty ? "none" : unknown) outcome=\(outcome.rawValue) tool_ns=\(tool) decision_ns=\(decision) overlap_ns=\(overlap) pending=\(runtimeWaiting || !waiting.isEmpty)", at: now)
     }
 }
