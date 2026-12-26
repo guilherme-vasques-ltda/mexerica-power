@@ -2,6 +2,7 @@
 // and which copies a retention setting would let go. Nothing here deletes anything.
 import { randomUUID } from 'node:crypto'
 import { Readable } from 'node:stream'
+import { pipeline } from 'node:stream/promises'
 
 import { Encrypter } from 'age-encryption'
 
@@ -32,8 +33,19 @@ export async function backupTeam(
     const measured = meter()
     const sealed = Readable.fromWeb(encrypted as Parameters<typeof Readable.fromWeb>[0])
 
-    sealed.on('error', (error) => measured.through.destroy(error))
-    await ports.storage.put(artifactKey(teamId, artifactId), sealed.pipe(measured.through))
+    // Joined before storage starts reading, so a failure while packing is never left unheard.
+    // Both sides finish, the storage with its own cleanup, before this returns.
+    const packing = pipeline(sealed, measured.through)
+    const storing = ports.storage
+      .put(artifactKey(teamId, artifactId), measured.through)
+      .catch((error: unknown) => {
+        measured.through.destroy()
+        throw error
+      })
+    const [packed, stored] = await Promise.allSettled([packing, storing])
+
+    if (packed.status === 'rejected') throw packed.reason
+    if (stored.status === 'rejected') throw stored.reason
     const { size, sha256 } = measured.result()
     const entry = {
       artifactId,

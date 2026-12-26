@@ -141,6 +141,15 @@ describe('copy', () => {
     expect(await readdir(join(dir, 'storage', 'teams', 'team-a')).catch(() => [])).toEqual([])
   })
 
+  test('storage that refuses fails the copy without hanging', async () => {
+    await fresh()
+    sim.ports.storage.put = async () => {
+      throw new Error('refused')
+    }
+    await expect(copy()).rejects.toThrow()
+    expect(sim.catalog).toEqual([])
+  })
+
   test('a replaced install cannot add a copy', async () => {
     await fresh()
     sim.bindings.set('team-a', next)
