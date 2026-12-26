@@ -3,7 +3,7 @@
 
 export const GESTAO_CONTRACT_VERSION = 'v1'
 
-/** Every capability v1 knows. All of them only read; acting on an account is not part of v1. */
+/** Every capability v1 knows. All of them only read, except `people.act`, which changes accounts. */
 export const GESTAO_CAPABILITIES = [
   'self.read',
   'overview.read',
@@ -13,6 +13,8 @@ export const GESTAO_CAPABILITIES = [
   'usage.read',
   'sessions.read',
   'audit.read',
+  'people.read',
+  'people.act',
   'connectors.read',
 ] as const
 
@@ -24,7 +26,8 @@ export type GestaoRole = (typeof GESTAO_ROLES)[number]
 
 const ROLE_CAPABILITIES: Record<GestaoRole, readonly GestaoCapability[]> = {
   owner: GESTAO_CAPABILITIES,
-  // Masked lookups only: no access record of other operators, no connector report.
+  // Masked lookups only: no access record of other operators, no connector report, and nobody's name
+  // or address in full.
   viewer: [
     'self.read',
     'overview.read',

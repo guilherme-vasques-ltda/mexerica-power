@@ -8,6 +8,7 @@ import {
 import { AppError } from '@/lib/errors'
 import { getTeamMembership } from '@/lib/identity'
 import { logEvent } from '@/lib/observability'
+import { anyAccountBlocked } from '@/mexerica/account-standing'
 
 import type { DiscordCommandInteraction } from './channel-command'
 
@@ -67,7 +68,11 @@ export async function handleDiscordModeCommand(
   ])
 
   if (!installation || !channel) return 'Nuphos is not enabled for this thread.'
-  if (!mapping || !(await getTeamMembership(mapping.nuphosUserId, thread.teamId))) {
+  if (
+    !mapping ||
+    !(await getTeamMembership(mapping.nuphosUserId, thread.teamId)) ||
+    (await anyAccountBlocked([mapping.nuphosUserId]))
+  ) {
     return 'Link your Discord account to this Nuphos team first.'
   }
   // Permission grants are actor scoped: nobody can disarm a teammate's gate.

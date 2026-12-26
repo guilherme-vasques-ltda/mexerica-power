@@ -79,6 +79,22 @@ describe.skipIf(!mongoEnabled)('management area sessions', () => {
       expect(await findGestaoSession(bad, NOW)).toBeNull()
   })
 
+  test('it is good only from the network it began at', async () => {
+    const id = ana.toHexString()
+    const find = (token: string, ip?: string) => findGestaoSession(token, NOW, ip)
+    const v4 = await startGestaoSession(id, NOW, NOW, '192.0.2.10')
+    const v6 = await startGestaoSession(id, NOW, NOW, '2001:db8:1:2:aaaa::1')
+
+    expect(await find(v4.token, '192.0.2.10')).not.toBeNull()
+    expect(await find(v4.token, '192.0.2.11')).toBeNull()
+    expect(await find(v4.token)).toBeNull()
+    // The same computer, with the half of its address that rotates.
+    expect(await find(v6.token, '2001:0db8:1:2:bbbb:cccc:dddd:2')).not.toBeNull()
+    expect(await find(v6.token, '2001:db8:1:3:aaaa::1')).toBeNull()
+    await gestaoSessions().updateMany({ userId: id }, { $unset: { addressHash: '' } })
+    expect(await find(v4.token, '192.0.2.10')).toBeNull()
+  })
+
   test("the app's own cut ends it: sessions revoked by date, or a deletion asked for", async () => {
     const { token } = await startGestaoSession(bruno.toHexString(), NOW, NOW)
 

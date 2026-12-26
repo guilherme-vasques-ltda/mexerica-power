@@ -41,6 +41,10 @@ export type NuphosUserDoc = {
   createdAt: Date
   updatedAt: Date
   deletedAt?: Date
+  /** Blocked by the server's operators (mexerica/account-block.ts). */
+  mexericaBlockedAt?: Date
+  /** When the last block was lifted: what was issued before it stays refused. */
+  mexericaUnblockedAt?: Date
 }
 
 export type NuphosTeamDoc = {

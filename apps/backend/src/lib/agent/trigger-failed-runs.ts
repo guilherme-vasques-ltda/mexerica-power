@@ -6,6 +6,7 @@ import { USER_SETUP_MESSAGE, userSetupFailure } from '@/lib/claude-code-preview/
 import { AppError } from '@/lib/errors'
 import { logError, logEvent } from '@/lib/observability'
 
+import { isAccountDisabled } from '@/mexerica/account-standing'
 import { accountLanguage, fillTemplate, pushTemplate } from '@/mexerica/push-copy'
 import { recordTriggerFailures } from '@/mexerica/trigger-auto-pause'
 import { AUTO_PAUSE_AFTER_FAILURES } from '@/mexerica/trigger-guard'
@@ -100,6 +101,7 @@ export async function recordFailedFires(
   // Left to each record, so a turn with nothing to record never opens the database.
   deps?: TriggerRunDeps,
 ): Promise<void> {
+  if (isAccountDisabled(error)) return
   const offline = error instanceof AppError && error.code === 'runtime_offline'
   const reason = offline ? undefined : lastingFailure(error)
 

@@ -24,6 +24,8 @@ type DeletionRequest = {
   handledBy?: string
   evidence?: string
   completedAt?: Date
+  /** Asked for by the server's operators: due at once, with no 30 days to wait. */
+  immediate?: true
 }
 
 const requests = () => db().collection<DeletionRequest>('account_deletion_requests')
@@ -53,13 +55,18 @@ export async function requestAccountDeletion(user: NuphosUser, input: unknown) {
   }
   // A repeat while the request is pending finishes the cleanup below, which may have failed.
   if (!(await requests().findOne({ _id: user.id }))) await storeRequest(user, body)
-  endLiveCallsOf(user.id)
-  // Stop acting as this member at GitHub / Linear right away.
-  await deleteAllPersonalCredentials(user.id)
-  await endConnectionsOf(user.id)
-  await deleteUserAvatars(user.id)
+  await endAccountUse(user.id)
 
   return getDeletionRequest(user.id)
+}
+
+/** What a deletion ends as soon as it is asked for. */
+export async function endAccountUse(userId: string) {
+  endLiveCallsOf(userId)
+  // Stop acting as this member at GitHub / Linear right away.
+  await deleteAllPersonalCredentials(userId)
+  await endConnectionsOf(userId)
+  await deleteUserAvatars(userId)
 }
 
 async function storeRequest(user: NuphosUser, body: { code?: unknown; password?: unknown }) {

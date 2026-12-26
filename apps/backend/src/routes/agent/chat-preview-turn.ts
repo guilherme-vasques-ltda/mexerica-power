@@ -59,6 +59,7 @@ import { observeTodoAdoption } from '@/mexerica/todo-policy/adoption'
 import { putBackHeld } from '@/mexerica/queue-delivery/holds'
 import { TriggerTimedOut } from '@/mexerica/trigger-timeout'
 import { createTurnRepeatGuard, turnQuietFrame } from '@/mexerica/turn-guards/frames'
+import { assertNotBlocked } from '@/mexerica/account-standing'
 import { admitTurnToPause, startedByPerson } from '@/mexerica/turn-pause/admission'
 import { turnPausing } from '@/mexerica/turn-pause/turn-wiring'
 import { restartedToolText } from '@/mexerica/turn-restart/tool-text'
@@ -114,6 +115,8 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
   const { run, sessionId, teamId, userId } = args
   const actorUserId = args.actorUserId ?? userId
 
+  // Asked with the run already registered, so a block set meanwhile either is seen here or stops it.
+  await assertNotBlocked(userId, actorUserId)
   // A message typed in the signed-in app ends a pause; any other start waits for the person's
   // decision, and a channel's post or a Bot's turn is never taken for it (MEP-1574).
   await admitTurnToPause({
