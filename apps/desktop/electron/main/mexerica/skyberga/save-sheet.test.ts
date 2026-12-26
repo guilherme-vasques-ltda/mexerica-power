@@ -1,6 +1,8 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import { refused, toolDone } from '../../skyberga/live/live-transport.ts'
+import { finishSave } from './save-sheet.ts'
 import { effectRecord } from './step-left.ts'
 import { readWorkSteps, saves, shortcutAt } from './work-step.ts'
 
@@ -12,7 +14,7 @@ const file = { what: 'file', to: 'notes' }
 const button = { action: 'click', role: 'AXButton', label: 'Save' }
 const enter = { action: 'keys', keys: 'return' }
 const parse = (action: object, place = sheet) =>
-  shortcutAt(readWorkSteps([action],)![0]!, () => place)
+  shortcutAt(readWorkSteps([action])![0]!, () => place)
 
 test('a named save in TextEdit can finish by button or Return, never by Cancel or a send', () => {
   for (const action of [button, enter]) {
@@ -23,7 +25,15 @@ test('a named save in TextEdit can finish by button or Return, never by Cancel o
     assert.equal(saves(parse({ ...action, ...file, ends: 'send' })), false)
   }
   assert.equal(saves(parse({ ...button, ...file, label: 'Cancel' })), false)
-  assert.equal(saves(parse({ ...button, ...file }, { ...sheet, window: { ...sheet.window, bundleId: 'com.apple.Safari' } })), false)
+  assert.equal(
+    saves(
+      parse(
+        { ...button, ...file },
+        { ...sheet, window: { ...sheet.window, bundleId: 'com.apple.Safari' } },
+      ),
+    ),
+    false,
+  )
 })
 
 test('an uncertain click cannot be repeated as Return on the same save sheet', () => {
@@ -33,4 +43,50 @@ test('an uncertain click cannot be repeated as Return on the same save sheet', (
 
   record.add(click, sheet)
   assert.equal(record.block([key], 0, sheet, false)?.reason, 'already_handled')
+})
+
+test('a save needs the name on the sheet, its parent document and a fresh write', async () => {
+  for (const mode of ['saved', 'wrong name', 'another document', 'no write', 'interrupted']) {
+    const abort = new AbortController()
+    let sends = 0
+    let reads = 0
+    const send = async () => {
+      sends++
+      if (mode === 'interrupted') abort.abort()
+
+      return { sent: true, outcome: mode === 'saved' ? refused('unconfirmed') : toolDone }
+    }
+    const front = () => {
+      const windowId = mode === 'another document' ? 25 : 24
+
+      if (sends && mode === 'another document') abort.abort()
+
+      return {
+        kind: 'allowed' as const,
+        surface: sends ? { ...sheet.window, windowId } : sheet.window,
+      }
+    }
+    const result = await finishSave(
+      file.to,
+      sheet.window,
+      send,
+      front,
+      async (target, _, save) => {
+        assert.equal(save?.name, file.to)
+        if (target.windowId === 23) return mode === 'wrong name' ? null : '24'
+        assert.equal(target.windowId, 24)
+        assert.ok(save?.since)
+        reads++
+        if (mode === 'no write') abort.abort()
+
+        return mode === 'saved' ? 'mark' : null
+      },
+      abort.signal,
+    )
+
+    assert.equal(sends, mode === 'wrong name' ? 0 : 1)
+    assert.equal(reads, mode === 'saved' || mode === 'no write' ? 1 : 0)
+    assert.equal(result.outcome.ok, mode === 'saved')
+    assert.equal(result.sent, sends === 1)
+  }
 })

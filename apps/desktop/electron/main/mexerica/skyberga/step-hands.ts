@@ -9,9 +9,9 @@ import { windowSelector } from './driver-window.ts'
 import { pauseFor, watchFor } from './step-evidence.ts'
 import { sameSurface } from './safety-gate.ts'
 import { placeOf, sightOf } from './window-view.ts'
-import { showsPage } from './recipient.ts'
 import { finishSave } from './save-sheet.ts'
 import type { fileMark } from './save-sheet.ts'
+import { showsPage } from './recipient.ts'
 
 import type { AxSnapshot } from './ax-resolver.ts'
 import type { LiveDirectStep, StillThere } from './live-actions.ts'
@@ -130,52 +130,52 @@ export function createStepHands(deps: Deps) {
     }
   }
 
-    /** `place`: the only window, and what it has to show, where this step may land. */
-    async function perform(
-      step: WorkStep,
-      grant: SkybergaGrant,
-      turnId: string,
-      signal: AbortSignal,
-      place: Place | null,
-    ): Promise<StepResult> {
-      if (!step.direct) return control(step, grant, turnId, signal, place)
-      const live = deps.signalFor(grant)
+  /** `place`: the only window, and what it has to show, where this step may land. */
+  async function perform(
+    step: WorkStep,
+    grant: SkybergaGrant,
+    turnId: string,
+    signal: AbortSignal,
+    place: Place | null,
+  ): Promise<StepResult> {
+    if (!step.direct) return control(step, grant, turnId, signal, place)
+    const live = deps.signalFor(grant)
 
-      if (!live) return { outcome: refused('live_paused'), sent: false }
-      const either = AbortSignal.any([signal, live])
-      const action =
-        step.direct.action === 'keys' && step.ends === 'send' && place?.draft
-          ? { ...step.direct, draft: place.draft }
-          : step.direct
-      const outcome = await deps.direct(action, grant, either, async (surface) => {
-        if (!place) return true
-        if (!sameSurface(surface, place.window)) return false
-        if (!place.content) return true
-        const state = await read(grant, either).catch(() => null)
+    if (!live) return { outcome: refused('live_paused'), sent: false }
+    const either = AbortSignal.any([signal, live])
+    const action =
+      step.direct.action === 'keys' && step.ends === 'send' && place?.draft
+        ? { ...step.direct, draft: place.draft }
+        : step.direct
+    const outcome = await deps.direct(action, grant, either, async (surface) => {
+      if (!place) return true
+      if (!sameSurface(surface, place.window)) return false
+      if (!place.content) return true
+      const state = await read(grant, either).catch(() => null)
 
-        return state !== null && placeOf(state) === place.content
-      })
+      return state !== null && placeOf(state) === place.content
+    })
 
-      if (step.direct.action === 'open_url' && (outcome.ok || outcome.reason === 'unconfirmed')) {
-        const wanted = new URL(step.direct.url).origin
-        const opened = await watchFor(
-          async () => {
-            const state = await read(grant, either).catch(() => null)
+    if (step.direct.action === 'open_url' && (outcome.ok || outcome.reason === 'unconfirmed')) {
+      const wanted = new URL(step.direct.url).origin
+      const opened = await watchFor(
+        async () => {
+          const state = await read(grant, either).catch(() => null)
 
-            return state && showsPage(state) && state.site === wanted ? true : null
-          },
-          either,
-          APPEAR,
-        )
+          return state && showsPage(state) && state.site === wanted ? true : null
+        },
+        either,
+        APPEAR,
+      )
 
-        return { outcome: opened ? toolDone : refused('unconfirmed'), sent: true }
-      }
-
-      return {
-        outcome,
-        sent: outcome.ok || outcome.reason === 'unconfirmed' || outcome.reason === 'failed',
-      }
+      return { outcome: opened ? toolDone : refused('unconfirmed'), sent: true }
     }
+
+    return {
+      outcome,
+      sent: outcome.ok || outcome.reason === 'unconfirmed' || outcome.reason === 'failed',
+    }
+  }
 
   return {
     async matchesDraft(step: WorkStep, grant: SkybergaGrant, signal: AbortSignal, place: Place) {
@@ -229,38 +229,6 @@ export function createStepHands(deps: Deps) {
 
       return admitted.kind === 'allowed' ? admitted.surface : null
     },
-    /** `place`: the only window, and what it has to show, where this step may land. */
-    async run(
-      step: WorkStep,
-      grant: SkybergaGrant,
-      turnId: string,
-      signal: AbortSignal,
-      place: Place | null,
-    ): Promise<StepResult> {
-      const refusal =
-        grant.mode === 'show'
-          ? 'show_mode'
-          : !deps.allowAct()
-            ? 'actions_disabled'
-            : deps.appsAllowed()
-              ? null
-              : 'apps_off'
-
-      if (refusal) return { outcome: refused(refusal), sent: false }
-      if (step.saveAs) {
-        const sheet = await read(grant, signal)
-
-        return finishSave(
-          step.saveAs,
-          sheet,
-          () => perform(step, grant, turnId, signal, place),
-          () => deps.checkCapture(grant),
-          deps.written,
-          signal,
-        )
-      }
-      return perform(step, grant, turnId, signal, place)
-    },
     async appears({ selector }: WorkStep, grant: SkybergaGrant, signal: AbortSignal) {
       if (!selector) {
         await pauseFor(APPEAR.pollMs * 2, signal)
@@ -301,6 +269,26 @@ export function createStepHands(deps: Deps) {
       const sight = sightOf(state, probe)
 
       return now.kind === 'allowed' && sameSurface(now.surface, sight.window) ? sight : null
+    },
+    async run(...args: Parameters<typeof perform>): Promise<StepResult> {
+      const [step, grant, , signal, place] = args
+      const refusal =
+        grant.mode === 'show'
+          ? 'show_mode'
+          : !deps.allowAct()
+            ? 'actions_disabled'
+            : deps.appsAllowed()
+              ? null
+              : 'apps_off'
+
+      if (refusal) return { outcome: refused(refusal), sent: false }
+      if (!step.saveAs) return perform(...args)
+      if (!place) return { outcome: refused('target_changed'), sent: false }
+
+      const send = () => perform(...args)
+      const front = () => deps.checkCapture(grant)
+
+      return finishSave(step.saveAs, place.window, send, front, deps.written, signal)
     },
   }
 }

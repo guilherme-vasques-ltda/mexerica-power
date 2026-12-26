@@ -877,6 +877,36 @@ private func perform(_ request: Request) -> Evidence {
 
 /// A mark of the file open in the window with the focus, that changes when the file is written. Only
 /// its dates and size are looked at, never what it says, and its place never leaves here.
+private func saveDocument(_ sheet: AXUIElement, _ pid: pid_t, name: String) -> String? {
+    guard attr(sheet, kAXRoleAttribute) as? String == "AXSheet",
+          let parent = element(attr(sheet, kAXParentAttribute)),
+          attr(parent, kAXRoleAttribute) as? String == "AXWindow",
+          let bounds = frame(parent),
+          let rows = CGWindowListCopyWindowInfo(.optionOnScreenOnly, kCGNullWindowID) as? [[String: Any]] else { return nil }
+    let windows = rows.compactMap { row -> CGWindowID? in
+        guard row[kCGWindowOwnerPID as String] as? Int32 == pid,
+              let info = row[kCGWindowBounds as String] as? [String: Any],
+              let rect = CGRect(dictionaryRepresentation: info as CFDictionary),
+              near(rect, bounds) else { return nil }
+        return row[kCGWindowNumber as String] as? CGWindowID
+    }
+    guard windows.count == 1 else { return nil }
+    var pending = [sheet]
+    for _ in 0..<512 {
+        guard let item = pending.popLast() else { return nil }
+        if attr(item, kAXIdentifierAttribute) as? String == "saveAsNameTextField" {
+            guard attr(item, kAXRoleAttribute) as? String == "AXTextField", !secure(item),
+                  let value = attr(item, kAXValueAttribute) as? String,
+                  fingerprint(value.precomposedStringWithCanonicalMapping) == name else { return nil }
+            return String(windows[0])
+        }
+        if let children = attr(item, kAXChildrenAttribute) as? [AXUIElement] {
+            pending.append(contentsOf: children)
+        }
+    }
+    return nil
+}
+
 private func writtenMark(_ pid: pid_t, _ windowId: CGWindowID, save: [String]) -> String? {
     guard NSWorkspace.shared.frontmostApplication?.processIdentifier == pid,
           let rows = CGWindowListCopyWindowInfo(.optionIncludingWindow, windowId) as? [[String: Any]],
@@ -886,8 +916,9 @@ private func writtenMark(_ pid: pid_t, _ windowId: CGWindowID, save: [String]) -
     let app = AXUIElementCreateApplication(pid)
     AXUIElementSetMessagingTimeout(app, 0.15)
     guard let window = element(attr(app, kAXFocusedWindowAttribute)),
-          let place = frame(window), near(place, bounds),
-          let document = attr(window, kAXDocumentAttribute),
+          let place = frame(window), near(place, bounds) else { return nil }
+    if save.count == 1 { return saveDocument(window, pid, name: save[0]) }
+    guard let document = attr(window, kAXDocumentAttribute),
           let url = (document as? URL) ?? (document as? String).flatMap({ URL(string: $0) }), url.isFileURL,
           (url.host ?? "").isEmpty, (try? url.resourceValues(forKeys: [.volumeIsLocalKey]))?.volumeIsLocal == true,
           let file = try? FileManager.default.attributesOfItem(atPath: url.path),
@@ -911,7 +942,7 @@ if CommandLine.arguments.dropFirst() == ["--check-draft"] {
     print("match")
     exit(0)
 }
-if [4, 6].contains(CommandLine.arguments.count), CommandLine.arguments[1] == "--written",
+if (4...6).contains(CommandLine.arguments.count), CommandLine.arguments[1] == "--written",
    let pid = pid_t(CommandLine.arguments[2]), let window = CGWindowID(CommandLine.arguments[3]) {
     if let mark = writtenMark(pid, window, save: Array(CommandLine.arguments.dropFirst(4))) { print(mark) }
     exit(0)

@@ -112,7 +112,9 @@ export function shortcutAt(step: WorkStep, bind: () => Place | null): WorkStep {
     ((direct?.action === 'keys' && /^(?:return|enter)$/u.test(direct.keys)) ||
       (step.step?.action === 'click' &&
         step.selector.role === 'AXButton' &&
-        /^(?:save|salvar|guardar|enregistrer|salva|speichern)$/iu.test(step.selector.redactedLabel))) &&
+        /^(?:save|salvar|guardar|enregistrer|salva|speichern)$/iu.test(
+          step.selector.redactedLabel,
+        ))) &&
     bind()?.window.bundleId === 'com.apple.TextEdit'
   )
     return { ...step, saveAs: step.recipient }
