@@ -47,9 +47,9 @@ export function officialMcpDescription(id: OfficialMcpId): string {
         'Boards, lists and cards in the Trello workspaces you choose. Your Bots can create and change them.',
       )
     case 'basecamp':
-      return t('View projects and update tasks.')
+      return t('View projects and update to-dos.')
     case 'bitbucket':
-      return t('View pull requests and add review tasks.')
+      return t('View pull requests and add review to-dos.')
     case 'mailchimp':
       return t('View reports and draft campaigns without sending them.')
     case 'monday':

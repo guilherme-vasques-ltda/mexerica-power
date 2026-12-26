@@ -313988,7 +313988,7 @@
         }
       }
     },
-    "View projects and update tasks." : {
+    "View projects and update to-dos." : {
       "localizations" : {
         "bn" : {
           "stringUnit" : {
@@ -314236,7 +314236,7 @@
         }
       }
     },
-    "View pull requests and add review tasks." : {
+    "View pull requests and add review to-dos." : {
       "localizations" : {
         "bn" : {
           "stringUnit" : {
