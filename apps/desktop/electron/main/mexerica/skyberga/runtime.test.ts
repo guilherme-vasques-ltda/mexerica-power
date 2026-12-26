@@ -676,6 +676,64 @@ const quickTarget = {
   surfaceIdentity: surface.identity,
 }
 
+test('a late input result cannot clear a pause or an error from another step', async () => {
+  const f = runtimeFixture()
+  const { controller } = f.runtime
+
+  try {
+    await f.start()
+    controller.gaveUp(controller.grant()!, 'verification_failed')
+    const clearPrevious = controller.clearOnNextInput()
+
+    await f.command('pause')
+    clearPrevious()
+    assert.equal(controller.snapshot(owner)?.state, 'paused_human')
+    await tick()
+    await f.command('resume')
+    controller.gaveUp(controller.grant()!, 'verification_failed')
+    clearPrevious()
+    assert.equal(controller.snapshot(owner)?.state, 'error')
+  } finally {
+    f.runtime.dispose()
+  }
+})
+
+test('a sent scroll replaces the previous verification error, but a refused one does not', async () => {
+  for (const sent of [false, true]) {
+    const f = quickFixture(
+      sent
+        ? {
+            verification: 'unknown',
+            evidence: { verified: false, via: 'hid-events', observedSummary: 'unconfirmed' },
+          }
+        : 'not_dispatched',
+    )
+    const { controller } = f.runtime
+
+    try {
+      await f.start()
+      await f.command('setMode', { mode: 'act' })
+      await tick()
+      const grant = controller.grant()!
+
+      controller.gaveUp(grant, 'verification_failed')
+      assert.equal(controller.snapshot(owner)?.state, 'error')
+      const result = await f.runtime.quickInput(
+        grant,
+        { action: 'window_scroll', direction: 'down', amount: 3 },
+        quickTarget,
+        new AbortController().signal,
+      )
+
+      assert.equal(result, sent ? 'sent' : 'refused')
+      assert.equal(controller.snapshot(owner)?.state, sent ? 'idle' : 'error')
+      assert.deepEqual(controller.grant(), grant)
+    } finally {
+      f.runtime.dispose()
+    }
+  }
+})
+
 test('a finished browser step frees the watchdog and keeps the browser open', async () => {
   const ops: Record<string, unknown>[] = []
   let discarded = 0
