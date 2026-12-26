@@ -168,6 +168,7 @@ function SummaryBody({
   const work = useWorkSection({
     sessionId,
     teamId,
+    enabled: conversation !== undefined,
     runtimeState: runtimeStates.get(sessionId),
     onOpenRequest,
   })

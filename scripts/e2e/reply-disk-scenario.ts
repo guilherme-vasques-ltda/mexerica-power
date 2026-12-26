@@ -127,6 +127,8 @@ export async function replyDiskScenario(page: Page, stack: Stack) {
 
     deletionStatus = deleted.status
     deletionOk = deleted.ok
+    await page.locator('[data-sidebar-row]').filter({ hasText: 'E2E Bot' }).first().click()
+    await row.waitFor({ state: 'hidden' })
     const archived = await api('PATCH', `/agent/conversations/${bot}/archive`, {
       teamId: stack.teamId,
       archived: true,
@@ -136,7 +138,6 @@ export async function replyDiskScenario(page: Page, stack: Stack) {
       deletionStatus = archived.status
       deletionOk = false
     }
-    await page.locator('[data-sidebar-row]').filter({ hasText: 'E2E Bot' }).first().click()
   }
   if (!deletionOk) throw new Error(`Removing the fixture laptop failed: ${deletionStatus}`)
   const restored = await page.evaluate(() => ({ width: innerWidth, height: innerHeight }))

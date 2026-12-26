@@ -40,16 +40,18 @@ export function openStep(
 export function useWorkSection({
   sessionId,
   teamId,
+  enabled = true,
   runtimeState,
   onOpenRequest,
 }: {
   sessionId: string
   teamId: string
+  enabled?: boolean
   runtimeState: RuntimeExecution | undefined
   onOpenRequest: (sessionId: string, target?: JournalChatTarget) => void
 }) {
-  const plan = useWorkPlan(teamId, sessionId, runtimeTurnActive(runtimeState))
-  const view = workView(plan, runtimeState)
+  const plan = useWorkPlan(teamId, sessionId, runtimeTurnActive(runtimeState), enabled)
+  const view = enabled ? workView(plan, runtimeState) : null
 
   if (!view) return null
   const line = liveLine(runtimeState)

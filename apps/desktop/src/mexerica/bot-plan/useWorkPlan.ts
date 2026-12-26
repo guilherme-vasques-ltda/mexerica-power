@@ -22,11 +22,13 @@ export function useWorkPlan(
   teamId: string,
   sessionId: string,
   turnActive: boolean,
+  enabled = true,
 ): WorkPlan | null {
   const { data, isError, refetch } = useQuery(
     {
       queryKey: queryKeys.workPlan(teamId, sessionId),
       queryFn: async () => readWorkPlan(await api.agentGetWorkPlan(sessionId, teamId)),
+      enabled,
       retry: false,
       staleTime: 0,
       gcTime: 0,
@@ -39,10 +41,11 @@ export function useWorkPlan(
   )
 
   useEffect(() => {
+    if (!enabled) return
     const timer = window.setTimeout(() => void refetch(), SETTLE_MS)
 
     return () => window.clearTimeout(timer)
-  }, [turnActive, refetch])
+  }, [enabled, turnActive, refetch])
 
-  return isError ? null : (data ?? null)
+  return !enabled || isError ? null : (data ?? null)
 }
