@@ -205,6 +205,16 @@ function fillsForm(steps: readonly WorkStep[], end: number, draft: boolean) {
   return fields.size > 1 || (fields.size === 0 && !draft)
 }
 
+export function formPair(field: string, button: string) {
+  const action = plain(button)
+  const label = plain(field)
+
+  if (!/^(?:save|open|create|guardar|salvar|abrir|criar|crear)$/u.test(action)) return
+  if (!label || /\b(?:message|mensagem|mensaje|reply|resposta|chat)\b/u.test(label)) return
+
+  return JSON.stringify([label, action])
+}
+
 /**
  * The name the window has to show before the step at `index` types or sends: null when it needs
  * none. Its `name` is null when a message says nothing of who it is for. `form`: a page needs no
@@ -215,13 +225,29 @@ export function recipientOf(
   steps: readonly WorkStep[],
   index: number,
   drafts: Drafts,
-): { name: string | null; form: boolean } | null {
+): { name: string | null; form: boolean; pair?: string } | null {
   const next = sending(steps, index)
 
   if (!next) return null
   const { ends, marked, mark, recipient } = next.step
   const draft = hasDraft(steps.slice(0, next.end).reduce(afterStep, drafts))
   const form = mark?.what === 'form' && fillsForm(steps, next.end, draft)
+  const field = steps[next.end - 1]
+
+  if (
+    !form &&
+    mark?.what === 'form' &&
+    !recipient &&
+    ends === 'send' &&
+    field?.step?.action === 'type_text' &&
+    field.selector?.role === 'AXTextField' &&
+    next.step.step?.action === 'click' &&
+    next.step.selector?.role === 'AXButton'
+  ) {
+    const pair = formPair(field.selector.redactedLabel, next.step.selector.redactedLabel)
+
+    if (pair) return { name: null, form: true, pair }
+  }
 
   if (recipient === null)
     return ends === 'send' && (marked || form || draft) ? { name: null, form } : null
