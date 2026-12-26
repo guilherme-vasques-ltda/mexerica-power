@@ -17,6 +17,16 @@ import type { createCaptureAdapter } from './capture-adapter.ts'
 export type PointBounds = PointPin['bounds']
 export type Recipient = { id: string; name: string }
 export type Crop = { selection: PointingSelection; bytes: Uint8Array }
+export type ConfirmCrop = (
+  recipient: Recipient,
+  bytes: Uint8Array,
+  delivery: {
+    grant: SkybergaGrant
+    selectionId: string
+    signal: AbortSignal
+    expiresAt: number
+  },
+) => void | Promise<void>
 export type CapturePointing = (
   recipient: Recipient,
   signal: AbortSignal,

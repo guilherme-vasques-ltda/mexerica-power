@@ -71,6 +71,14 @@ export const officialMocks = (params: URLSearchParams) => {
     'bling',
     'clerk',
     'confluence',
+    'basecamp',
+    'bitbucket',
+    'mailchimp',
+    'monday',
+    'granola',
+    'cal',
+    'tally',
+    'beehiiv',
     'neon',
   ] as const
   const accounts = new Map(native.map((id) => [id, [] as ReturnType<typeof account>[]]))

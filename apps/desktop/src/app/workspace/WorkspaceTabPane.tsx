@@ -119,7 +119,7 @@ export const WorkspaceTabPane = memo(
     }, [tab.scope, tabId, updateTab])
     const detailSetters = useTabDetailSetters(tabId, updateTab)
     const pageHref = pageLocationForTab(tab).href
-    const viewSetters = useTabViewSetters(tabId, updateTab)
+    const viewSetters = useTabViewSetters(tabId, updateTab, tab.scope.teamId)
     const connectorActions = useTabConnectorActions({ tabId, tab, enterScopeInTab })
     const clusterPickers = useTabClusterPickers({
       tabId,
@@ -141,7 +141,14 @@ export const WorkspaceTabPane = memo(
 
     return (
       <WorkspaceRowLinkProvider value={rowLinkValue}>
-        <WorkspaceTabContext.Provider value={{ ...workspaceTabContextValue, conversationId }}>
+        <WorkspaceTabContext.Provider
+          value={{
+            ...workspaceTabContextValue,
+            conversationId,
+            browserProfile: tab.browserProfile,
+            browserZoom: tab.browserZoom,
+          }}
+        >
           <div className={layout.className} style={layout.style}>
             {mounted && (
               <div className="flex-1 min-h-0 flex">

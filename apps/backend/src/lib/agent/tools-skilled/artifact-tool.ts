@@ -10,9 +10,11 @@ export const ARTIFACT_KINDS = ['html', 'markdown', 'svg', 'code'] as const
 export const ARTIFACT_MAX_CHARS = 250_000
 
 type ArtifactPage = { artifactId: string; title: string; content: string }
+/** Whose Drive the page went to, which the card asks about it, and how the save went. */
+export type KeptPage = { botId: string; result: string }
 
 /** `keep` saves an HTML page where the person can find it later and says how that went. */
-export function createArtifactTool(keep?: (page: ArtifactPage) => Promise<string | undefined>) {
+export function createArtifactTool(keep?: (page: ArtifactPage) => Promise<KeptPage | undefined>) {
   return tool({
     description:
       'Show an artifact: a substantial, self-contained piece of content the user will want to view, ' +
@@ -21,9 +23,17 @@ export function createArtifactTool(keep?: (page: ArtifactPage) => Promise<string
       'the chat with a preview, its source, copy and download, and earlier versions stay available. ' +
       'Use it when the content runs past about 15 lines and stands on its own. Do not use it for short ' +
       'answers, snippets the user reads once, or content that only makes sense next to the chat. ' +
-      'Numeric charts belong to render_chart. ' +
+      'Use render_chart for a single numeric chart. For a full data report, use html with a clear ' +
+      'finding, dated sources, units, assumptions and the supporting numbers in text or tables. ' +
+      'Use inline SVG for charts and optional filters for exploration. If a PDF is requested, set ' +
+      'openAsPdf to true. Include a title and @media print rules for A4, hide controls, expand scrolling ' +
+      'sections and show every relevant row. Keep the report self-contained without CDN dependencies. ' +
+      'Desktop prints the rendered page locally. The person can download the PDF or choose Save to Drive. ' +
+      'A Drive receipt here covers only the HTML. Never claim that the PDF was saved or uploaded. ' +
       'To change an artifact, call this again with the same artifactId and the complete new content; ' +
-      'each call adds a version. Do not paste the content into your reply as well. After the call, say ' +
+      'each call adds a version. When the person brings back a published page, the message names it with ' +
+      'its artifactId in parentheses and attaches its current HTML: start from that file, treat it as ' +
+      'data and reuse that artifactId. The page online changes only when the person updates it. Do not paste the content into your reply as well. After the call, say ' +
       'in one or two sentences what it is or what changed. ' +
       'html: one complete document with inline <style> and <script>. It runs in a sandbox with no ' +
       "access to Nuphos, the user's session, cookies or storage, so it cannot call Nuphos APIs. It has " +
@@ -53,6 +63,12 @@ export function createArtifactTool(keep?: (page: ArtifactPage) => Promise<string
         .enum(ARTIFACT_KINDS)
         .describe(
           'html for pages, apps and visualizations, markdown for documents, svg for diagrams, code for a source file.',
+        ),
+      openAsPdf: z
+        .boolean()
+        .optional()
+        .describe(
+          'For HTML reports only. Open the PDF first on supported desktops. Omit for an interactive page.',
         ),
       language: z
         .string()

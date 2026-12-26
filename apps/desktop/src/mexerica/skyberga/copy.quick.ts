@@ -18,6 +18,12 @@ export const QUICK_PT_BR = {
   'Navigation in Show me': 'Navegação no Mostre-me',
   'Lets light navigation commands (scroll, tabs, zoom, find, back, forward and reload) run while in Show me mode. Clicks, undo and opening apps or addresses still require Act mode.':
     'Permite comandos leves de navegação (rolar, abas, zoom, buscar, voltar, avançar e recarregar) mesmo no modo Mostre-me. Cliques, desfazer e abrir apps ou endereços continuam exigindo o modo Agir.',
+  'Lower the sound while I talk': 'Baixar o som enquanto eu falo',
+  'Music and videos get quieter while Skyberga listens to your request, and go back right after.':
+    'Músicas e vídeos ficam mais baixos enquanto o Skyberga ouve o seu pedido e voltam logo depois.',
+  'Words you say often': 'Palavras que você usa muito',
+  'Names of people, places and projects, separated by commas. They help this Mac write them right when you talk, and they never leave it.':
+    'Nomes de pessoas, lugares e projetos, separados por vírgula. Ajudam este Mac a escrever certo quando você fala e nunca saem dele.',
   'Block Live mode': 'Bloquear Modo Live',
   'Ends any active Skyberga Live session and prevents another from starting. Voice on this Mac keeps working.':
     'Encerra qualquer sessão Live do Skyberga e impede que outra comece. A Voz neste Mac continua funcionando.',
@@ -62,6 +68,8 @@ export const QUICK_PT_BR = {
     'Mude para o modo Agir para executar este comando rápido.',
   'Instant commands cannot act on a protected app or the Skyberga panel.':
     'Comandos rápidos não atuam sobre um app protegido nem sobre o painel do Skyberga.',
+  'Skyberga could not tell what to click. Put the mouse over the button or link and ask again.':
+    'O Skyberga não soube o que clicar. Ponha o mouse sobre o botão ou link e peça de novo.',
   'Which one do you mean?': 'Qual deles você quer?',
   'More than one matching label was found on screen. Be more specific.':
     'Mais de um rótulo igual apareceu na tela. Seja mais específico.',
@@ -119,6 +127,12 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Navigation in Show me': 'Navegación en Muéstrame',
     'Lets light navigation commands (scroll, tabs, zoom, find, back, forward and reload) run while in Show me mode. Clicks, undo and opening apps or addresses still require Act mode.':
       'Permite comandos ligeros de navegación (desplazar, pestañas, zoom, buscar, atrás, adelante y recargar) en modo Muéstrame. Clics, deshacer y abrir apps o direcciones siguen requiriendo modo Actuar.',
+    'Lower the sound while I talk': 'Bajar el sonido mientras hablo',
+    'Music and videos get quieter while Skyberga listens to your request, and go back right after.':
+      'La música y los videos se oyen más bajo mientras Skyberga escucha tu petición y vuelven justo después.',
+    'Words you say often': 'Palabras que usas mucho',
+    'Names of people, places and projects, separated by commas. They help this Mac write them right when you talk, and they never leave it.':
+      'Nombres de personas, lugares y proyectos, separados por comas. Ayudan a este Mac a escribirlos bien cuando hablas y nunca salen de él.',
     'Block Live mode': 'Bloquear modo Live',
     'Ends any active Skyberga Live session and prevents another from starting. Voice on this Mac keeps working.':
       'Finaliza cualquier sesión Live de Skyberga e impide iniciar otra. La Voz en este Mac sigue funcionando.',
@@ -163,6 +177,8 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
       'Cambia al modo Actuar para ejecutar este comando rápido.',
     'Instant commands cannot act on a protected app or the Skyberga panel.':
       'Los comandos rápidos no actúan sobre una app protegida ni sobre el panel de Skyberga.',
+    'Skyberga could not tell what to click. Put the mouse over the button or link and ask again.':
+      'Skyberga no supo qué pulsar. Pon el ratón sobre el botón o enlace y pídelo de nuevo.',
     'Which one do you mean?': '¿Cuál de ellos quieres?',
     'More than one matching label was found on screen. Be more specific.':
       'Se encontró más de una etiqueta coincidente en pantalla. Sé más específico.',
@@ -215,6 +231,12 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Navigation in Show me': 'Navigation en mode Montrer',
     'Lets light navigation commands (scroll, tabs, zoom, find, back, forward and reload) run while in Show me mode. Clicks, undo and opening apps or addresses still require Act mode.':
       'Autorise la navigation légère (défilement, onglets, zoom, recherche, retour, suivant et actualiser) en mode Montrer. Les clics, l’annulation et l’ouverture d’apps ou d’adresses exigent toujours le mode Agir.',
+    'Lower the sound while I talk': 'Baisser le son pendant que je parle',
+    'Music and videos get quieter while Skyberga listens to your request, and go back right after.':
+      'La musique et les vidéos baissent pendant que Skyberga écoute votre demande, puis reviennent juste après.',
+    'Words you say often': 'Mots que vous dites souvent',
+    'Names of people, places and projects, separated by commas. They help this Mac write them right when you talk, and they never leave it.':
+      'Noms de personnes, de lieux et de projets, séparés par des virgules. Ils aident ce Mac à bien les écrire quand vous parlez et ne le quittent jamais.',
     'Block Live mode': 'Bloquer le mode Live',
     'Ends any active Skyberga Live session and prevents another from starting. Voice on this Mac keeps working.':
       'Met fin à toute session Skyberga Live et empêche le démarrage d’une autre. La Voix sur ce Mac continue de fonctionner.',
@@ -259,6 +281,8 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
       'Passez en mode Agir pour exécuter cette commande instantanée.',
     'Instant commands cannot act on a protected app or the Skyberga panel.':
       'Les commandes instantanées ne peuvent pas agir sur une app protégée ni sur le panneau Skyberga.',
+    'Skyberga could not tell what to click. Put the mouse over the button or link and ask again.':
+      'Skyberga n’a pas su où cliquer. Placez la souris sur le bouton ou le lien et redemandez.',
     'Which one do you mean?': 'Lequel voulez-vous ?',
     'More than one matching label was found on screen. Be more specific.':
       'Plusieurs libellés identiques apparaissent à l’écran. Soyez plus précis.',
@@ -311,6 +335,12 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Navigation in Show me': 'Navigasi di mode Tunjukkan',
     'Lets light navigation commands (scroll, tabs, zoom, find, back, forward and reload) run while in Show me mode. Clicks, undo and opening apps or addresses still require Act mode.':
       'Mengizinkan navigasi ringan (gulir, tab, zoom, cari, kembali, maju, muat ulang) saat mode Tunjukkan. Klik, urungkan, dan membuka aplikasi atau alamat tetap memerlukan mode Bertindak.',
+    'Lower the sound while I talk': 'Kecilkan suara saat saya bicara',
+    'Music and videos get quieter while Skyberga listens to your request, and go back right after.':
+      'Musik dan video menjadi lebih pelan saat Skyberga mendengarkan permintaan Anda, lalu kembali seperti semula.',
+    'Words you say often': 'Kata yang sering Anda ucapkan',
+    'Names of people, places and projects, separated by commas. They help this Mac write them right when you talk, and they never leave it.':
+      'Nama orang, tempat, dan proyek, dipisahkan dengan koma. Kata-kata ini membantu Mac ini menuliskannya dengan benar saat Anda bicara dan tidak pernah keluar dari Mac ini.',
     'Block Live mode': 'Blokir mode Live',
     'Ends any active Skyberga Live session and prevents another from starting. Voice on this Mac keeps working.':
       'Akhiri sesi Skyberga Live yang aktif dan cegah sesi baru. Suara di Mac ini tetap berfungsi.',
@@ -354,6 +384,8 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
       'Beralihlah ke mode Bertindak untuk menjalankan perintah instan ini.',
     'Instant commands cannot act on a protected app or the Skyberga panel.':
       'Perintah instan tidak dapat bekerja pada aplikasi terlindungi atau panel Skyberga.',
+    'Skyberga could not tell what to click. Put the mouse over the button or link and ask again.':
+      'Skyberga tidak tahu apa yang harus diklik. Arahkan mouse ke tombol atau tautan, lalu minta lagi.',
     'Which one do you mean?': 'Yang mana yang Anda maksud?',
     'More than one matching label was found on screen. Be more specific.':
       'Ditemukan lebih dari satu label yang cocok di layar. Mohon lebih spesifik.',
@@ -406,6 +438,12 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Navigation in Show me': 'ガイド中のナビゲーション',
     'Lets light navigation commands (scroll, tabs, zoom, find, back, forward and reload) run while in Show me mode. Clicks, undo and opening apps or addresses still require Act mode.':
       'ガイドモード中でも軽いナビゲーション（スクロール、タブ、拡大縮小、検索、戻る、進む、再読み込み）を使えるようにします。クリック・元に戻す・アプリやURLを開く操作は引き続き実行モードが必要です。',
+    'Lower the sound while I talk': '話している間は音量を下げる',
+    'Music and videos get quieter while Skyberga listens to your request, and go back right after.':
+      'Skyberga が依頼を聞いている間は音楽や動画の音量が下がり、終わるとすぐ元に戻ります。',
+    'Words you say often': 'よく使う言葉',
+    'Names of people, places and projects, separated by commas. They help this Mac write them right when you talk, and they never leave it.':
+      '人名、地名、プロジェクト名をコンマで区切って入力します。話したときにこの Mac が正しく書き取る助けになり、この Mac の外に出ることはありません。',
     'Block Live mode': 'Live モードをブロック',
     'Ends any active Skyberga Live session and prevents another from starting. Voice on this Mac keeps working.':
       'Skyberga Live の実行中のセッションを終了し、新しいセッションを開始できないようにします。「この Mac での音声」は引き続き使えます。',
@@ -450,6 +488,8 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
       'この即時コマンドを実行するには実行モードに切り替えてください。',
     'Instant commands cannot act on a protected app or the Skyberga panel.':
       '保護対象アプリや Skyberga のパネル上では即時コマンドを実行できません。',
+    'Skyberga could not tell what to click. Put the mouse over the button or link and ask again.':
+      'Skyberga はどれをクリックするか分かりませんでした。ボタンやリンクにマウスを重ねて、もう一度頼んでください。',
     'Which one do you mean?': 'どれのことですか？',
     'More than one matching label was found on screen. Be more specific.':
       '一致するラベルが画面上に複数見つかりました。より具体的に指定してください。',
@@ -502,6 +542,12 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Navigation in Show me': '안내 모드에서 탐색 허용',
     'Lets light navigation commands (scroll, tabs, zoom, find, back, forward and reload) run while in Show me mode. Clicks, undo and opening apps or addresses still require Act mode.':
       '안내 모드에서도 가벼운 탐색 명령(스크롤, 탭, 확대/축소, 찾기, 뒤로, 앞으로, 새로고침)을 실행할 수 있습니다. 클릭, 실행 취소, 앱·주소 열기는 여전히 실행 모드가 필요합니다.',
+    'Lower the sound while I talk': '내가 말하는 동안 소리 줄이기',
+    'Music and videos get quieter while Skyberga listens to your request, and go back right after.':
+      'Skyberga가 요청을 듣는 동안 음악과 동영상 소리가 작아지고, 끝나면 바로 돌아옵니다.',
+    'Words you say often': '자주 말하는 단어',
+    'Names of people, places and projects, separated by commas. They help this Mac write them right when you talk, and they never leave it.':
+      '사람, 장소, 프로젝트 이름을 쉼표로 구분해 입력하세요. 말할 때 이 Mac이 올바르게 받아쓰도록 돕고, 이 Mac 밖으로 나가지 않습니다.',
     'Block Live mode': 'Live 모드 차단',
     'Ends any active Skyberga Live session and prevents another from starting. Voice on this Mac keeps working.':
       '진행 중인 Skyberga Live 세션을 종료하고 새 세션을 차단합니다. 이 Mac에서 음성 사용은 계속 작동합니다.',
@@ -546,6 +592,8 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
       '이 즉시 명령을 실행하려면 실행 모드로 전환하세요.',
     'Instant commands cannot act on a protected app or the Skyberga panel.':
       '보호된 앱이나 Skyberga 패널에서는 즉시 명령을 실행할 수 없습니다.',
+    'Skyberga could not tell what to click. Put the mouse over the button or link and ask again.':
+      'Skyberga가 무엇을 클릭할지 알 수 없었습니다. 버튼이나 링크 위에 마우스를 올리고 다시 요청하세요.',
     'Which one do you mean?': '어느 것을 말씀하시나요?',
     'More than one matching label was found on screen. Be more specific.':
       '화면에서 일치하는 라벨이 두 개 이상 발견되었습니다. 더 구체적으로 말해 주세요.',
@@ -597,6 +645,12 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Navigation in Show me': 'นำทางในโหมดแสดงให้ดู',
     'Lets light navigation commands (scroll, tabs, zoom, find, back, forward and reload) run while in Show me mode. Clicks, undo and opening apps or addresses still require Act mode.':
       'อนุญาตคำสั่งนำทางเบาๆ (เลื่อน แท็บ ซูม ค้นหา ย้อนกลับ ไปข้างหน้า โหลดใหม่) ในโหมดแสดงให้ดู การคลิก ย้อนกลับการแก้ไข และเปิดแอปหรือที่อยู่ยังต้องใช้โหมดลงมือทำ',
+    'Lower the sound while I talk': 'ลดเสียงขณะที่ฉันพูด',
+    'Music and videos get quieter while Skyberga listens to your request, and go back right after.':
+      'เพลงและวิดีโอจะเบาลงขณะที่ Skyberga ฟังคำขอของคุณ แล้วกลับมาดังเท่าเดิมทันทีหลังจากนั้น',
+    'Words you say often': 'คำที่คุณพูดบ่อย',
+    'Names of people, places and projects, separated by commas. They help this Mac write them right when you talk, and they never leave it.':
+      'ชื่อคน สถานที่ และโปรเจกต์ คั่นด้วยเครื่องหมายจุลภาค ช่วยให้ Mac เครื่องนี้เขียนได้ถูกต้องเมื่อคุณพูด และจะไม่ออกจากเครื่องนี้',
     'Block Live mode': 'บล็อกโหมด Live',
     'Ends any active Skyberga Live session and prevents another from starting. Voice on this Mac keeps working.':
       'จบเซสชัน Skyberga Live ที่กำลังทำงานและป้องกันการเริ่มเซสชันใหม่ เสียงบน Mac เครื่องนี้ยังใช้งานได้',
@@ -639,6 +693,8 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Switch to Act mode to run this instant command.': 'สลับไปที่โหมดลงมือทำเพื่อใช้คำสั่งทันทีนี้',
     'Instant commands cannot act on a protected app or the Skyberga panel.':
       'คำสั่งทันทีไม่สามารถทำงานบนแอปที่ปกป้องหรือแผงของ Skyberga ได้',
+    'Skyberga could not tell what to click. Put the mouse over the button or link and ask again.':
+      'Skyberga ไม่รู้ว่าต้องคลิกอะไร วางเมาส์บนปุ่มหรือลิงก์แล้วขออีกครั้ง',
     'Which one do you mean?': 'คุณหมายถึงอันไหน',
     'More than one matching label was found on screen. Be more specific.':
       'พบป้ายชื่อที่ตรงกันมากกว่าหนึ่งแห่งบนหน้าจอ โปรดระบุให้ชัดเจนขึ้น',
@@ -690,6 +746,12 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Navigation in Show me': '指引模式下允许导航',
     'Lets light navigation commands (scroll, tabs, zoom, find, back, forward and reload) run while in Show me mode. Clicks, undo and opening apps or addresses still require Act mode.':
       '允许在指引模式下执行轻量导航指令（滚动、标签页、缩放、查找、后退、前进和刷新）。点击、撤销以及打开应用或网址仍需执行模式。',
+    'Lower the sound while I talk': '我说话时调低声音',
+    'Music and videos get quieter while Skyberga listens to your request, and go back right after.':
+      'Skyberga 听你的请求时，音乐和视频的声音会变小，听完马上恢复。',
+    'Words you say often': '你常说的词',
+    'Names of people, places and projects, separated by commas. They help this Mac write them right when you talk, and they never leave it.':
+      '人名、地名和项目名，用逗号分隔。它们能帮助这台 Mac 在你说话时写对这些词，而且绝不会离开这台 Mac。',
     'Block Live mode': '阻止 Live 模式',
     'Ends any active Skyberga Live session and prevents another from starting. Voice on this Mac keeps working.':
       '结束正在运行的 Skyberga Live 会话并阻止新会话。“在这台 Mac 上使用语音”仍可使用。',
@@ -732,6 +794,8 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Switch to Act mode to run this instant command.': '请切换到执行模式后再运行该即时指令。',
     'Instant commands cannot act on a protected app or the Skyberga panel.':
       '即时指令无法作用于受保护的应用或 Skyberga 自身面板。',
+    'Skyberga could not tell what to click. Put the mouse over the button or link and ask again.':
+      'Skyberga 不确定要点击什么。请把鼠标放在按钮或链接上，然后再说一次。',
     'Which one do you mean?': '你指的是哪一个？',
     'More than one matching label was found on screen. Be more specific.':
       '屏幕上找到多个匹配的标签，请说得更具体一些。',
@@ -779,6 +843,12 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Navigation in Show me': '引導模式下允許導覽',
     'Lets light navigation commands (scroll, tabs, zoom, find, back, forward and reload) run while in Show me mode. Clicks, undo and opening apps or addresses still require Act mode.':
       '允許在引導模式下執行輕量導覽指令（捲動、分頁、縮放、尋找、上一頁、下一頁與重新整理）。點擊、復原及開啟應用程式或網址仍需執行模式。',
+    'Lower the sound while I talk': '我說話時調低聲音',
+    'Music and videos get quieter while Skyberga listens to your request, and go back right after.':
+      'Skyberga 聽你的要求時，音樂和影片的聲音會變小，聽完馬上恢復。',
+    'Words you say often': '你常說的詞',
+    'Names of people, places and projects, separated by commas. They help this Mac write them right when you talk, and they never leave it.':
+      '人名、地名和專案名稱，以逗號分隔。這些詞能幫助這台 Mac 在你說話時正確寫出，而且絕不會離開這台 Mac。',
     'Block Live mode': '封鎖 Live 模式',
     'Ends any active Skyberga Live session and prevents another from starting. Voice on this Mac keeps working.':
       '結束執行中的 Skyberga Live 工作階段並阻止新工作階段。「在這台 Mac 上使用語音」仍可使用。',
@@ -821,6 +891,8 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Switch to Act mode to run this instant command.': '請切換至執行模式後再執行該即時指令。',
     'Instant commands cannot act on a protected app or the Skyberga panel.':
       '即時指令無法作用於受保護的應用程式或 Skyberga 自身面板。',
+    'Skyberga could not tell what to click. Put the mouse over the button or link and ask again.':
+      'Skyberga 不確定要點按什麼。請把滑鼠放在按鈕或連結上，然後再說一次。',
     'Which one do you mean?': '你指的是哪一個？',
     'More than one matching label was found on screen. Be more specific.':
       '螢幕上找到多個相符標籤，請說得更具體一些。',
@@ -868,6 +940,12 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Navigation in Show me': 'Navegación en Mostrame',
     'Lets light navigation commands (scroll, tabs, zoom, find, back, forward and reload) run while in Show me mode. Clicks, undo and opening apps or addresses still require Act mode.':
       'Permite comandos livianos de navegación (desplazar, pestañas, zoom, buscar, atrás, adelante y recargar) en modo Mostrame. Clics, deshacer y abrir apps o direcciones siguen necesitando el modo Actuar.',
+    'Lower the sound while I talk': 'Bajar el sonido mientras hablo',
+    'Music and videos get quieter while Skyberga listens to your request, and go back right after.':
+      'La música y los videos se escuchan más bajo mientras Skyberga escucha tu pedido y vuelven enseguida.',
+    'Words you say often': 'Palabras que usás mucho',
+    'Names of people, places and projects, separated by commas. They help this Mac write them right when you talk, and they never leave it.':
+      'Nombres de personas, lugares y proyectos, separados por comas. Ayudan a esta Mac a escribirlos bien cuando hablás y nunca salen de ella.',
     'Block Live mode': 'Bloquear modo Live',
     'Ends any active Skyberga Live session and prevents another from starting. Voice on this Mac keeps working.':
       'Termina cualquier sesión Live de Skyberga e impide iniciar otra. La Voz en esta Mac sigue funcionando.',
@@ -912,6 +990,8 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
       'Cambiá al modo Actuar para ejecutar este comando rápido.',
     'Instant commands cannot act on a protected app or the Skyberga panel.':
       'Los comandos rápidos no actúan sobre una app protegida ni sobre el panel de Skyberga.',
+    'Skyberga could not tell what to click. Put the mouse over the button or link and ask again.':
+      'Skyberga no supo dónde hacer clic. Poné el mouse sobre el botón o enlace y pedilo de nuevo.',
     'Which one do you mean?': '¿Cuál de ellos querés?',
     'More than one matching label was found on screen. Be more specific.':
       'Se encontró más de una etiqueta coincidente en pantalla. Sé más específico.',
@@ -964,6 +1044,12 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Navigation in Show me': 'Navegação em Mostrar-me',
     'Lets light navigation commands (scroll, tabs, zoom, find, back, forward and reload) run while in Show me mode. Clicks, undo and opening apps or addresses still require Act mode.':
       'Permite comandos leves de navegação (deslocar, separadores, zoom, procurar, retroceder, avançar e recarregar) no modo Mostrar-me. Cliques, anular e abrir apps ou endereços continuam a exigir o modo Agir.',
+    'Lower the sound while I talk': 'Baixar o som enquanto falo',
+    'Music and videos get quieter while Skyberga listens to your request, and go back right after.':
+      'A música e os vídeos ficam mais baixos enquanto o Skyberga ouve o seu pedido e voltam logo a seguir.',
+    'Words you say often': 'Palavras que usa muito',
+    'Names of people, places and projects, separated by commas. They help this Mac write them right when you talk, and they never leave it.':
+      'Nomes de pessoas, lugares e projetos, separados por vírgulas. Ajudam este Mac a escrevê-los bem quando fala e nunca saem dele.',
     'Block Live mode': 'Bloquear modo Live',
     'Ends any active Skyberga Live session and prevents another from starting. Voice on this Mac keeps working.':
       'Termina qualquer sessão Live ativa do Skyberga e impede o início de outra. A Voz neste Mac continua a funcionar.',
@@ -1008,6 +1094,8 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
       'Mude para o modo Agir para executar este comando instantâneo.',
     'Instant commands cannot act on a protected app or the Skyberga panel.':
       'Os comandos instantâneos não podem agir numa app protegida nem no painel do Skyberga.',
+    'Skyberga could not tell what to click. Put the mouse over the button or link and ask again.':
+      'O Skyberga não soube onde clicar. Ponha o rato sobre o botão ou a ligação e peça de novo.',
     'Which one do you mean?': 'Qual deles pretende?',
     'More than one matching label was found on screen. Be more specific.':
       'Foi encontrada mais do que uma etiqueta correspondente no ecrã. Seja mais específico.',
@@ -1060,6 +1148,12 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Navigation in Show me': 'दिखाएँ मोड में नेविगेशन',
     'Lets light navigation commands (scroll, tabs, zoom, find, back, forward and reload) run while in Show me mode. Clicks, undo and opening apps or addresses still require Act mode.':
       'दिखाएँ मोड में हल्के नेविगेशन कमांड (स्क्रॉल, टैब, ज़ूम, खोजें, पीछे, आगे और रीलोड) चलने देता है। क्लिक, पूर्ववत और ऐप या पते खोलने के लिए अभी भी काम करें मोड चाहिए।',
+    'Lower the sound while I talk': 'मेरे बोलते समय आवाज़ कम करें',
+    'Music and videos get quieter while Skyberga listens to your request, and go back right after.':
+      'जब Skyberga आपका अनुरोध सुनता है, तब संगीत और वीडियो की आवाज़ कम हो जाती है और तुरंत बाद वापस आ जाती है।',
+    'Words you say often': 'वे शब्द जो आप अक्सर बोलते हैं',
+    'Names of people, places and projects, separated by commas. They help this Mac write them right when you talk, and they never leave it.':
+      'लोगों, जगहों और प्रोजेक्ट के नाम, कॉमा से अलग करके। ये आपके बोलने पर इस Mac को सही लिखने में मदद करते हैं और कभी इससे बाहर नहीं जाते।',
     'Block Live mode': 'Live मोड ब्लॉक करें',
     'Ends any active Skyberga Live session and prevents another from starting. Voice on this Mac keeps working.':
       'किसी भी सक्रिय Skyberga Live सत्र को समाप्त करता है और नया शुरू होने से रोकता है। “इस Mac पर आवाज” काम करती रहती है।',
@@ -1103,6 +1197,8 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
       'इस तुरंत कमांड को चलाने के लिए काम करें मोड पर जाएँ।',
     'Instant commands cannot act on a protected app or the Skyberga panel.':
       'तुरंत कमांड सुरक्षित ऐप या Skyberga पैनल पर काम नहीं कर सकते।',
+    'Skyberga could not tell what to click. Put the mouse over the button or link and ask again.':
+      'Skyberga समझ नहीं पाया कि किस पर क्लिक करना है। माउस को बटन या लिंक पर रखें और फिर से कहें।',
     'Which one do you mean?': 'आपका मतलब किससे है?',
     'More than one matching label was found on screen. Be more specific.':
       'स्क्रीन पर एक से ज़्यादा मिलते-जुलते लेबल मिले। थोड़ा और स्पष्ट बताएँ।',
@@ -1154,6 +1250,12 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Navigation in Show me': 'Navigazione in Mostrami',
     'Lets light navigation commands (scroll, tabs, zoom, find, back, forward and reload) run while in Show me mode. Clicks, undo and opening apps or addresses still require Act mode.':
       'Consente comandi leggeri di navigazione (scorrimento, schede, zoom, trova, indietro, avanti e ricarica) in modalità Mostrami. Clic, annulla e apertura di app o indirizzi richiedono ancora la modalità Agisci.',
+    'Lower the sound while I talk': 'Abbassa l’audio mentre parlo',
+    'Music and videos get quieter while Skyberga listens to your request, and go back right after.':
+      'Musica e video si abbassano mentre Skyberga ascolta la tua richiesta e tornano come prima subito dopo.',
+    'Words you say often': 'Parole che dici spesso',
+    'Names of people, places and projects, separated by commas. They help this Mac write them right when you talk, and they never leave it.':
+      'Nomi di persone, luoghi e progetti, separati da virgole. Aiutano questo Mac a scriverli bene quando parli e non lo lasciano mai.',
     'Block Live mode': 'Blocca modalità Live',
     'Ends any active Skyberga Live session and prevents another from starting. Voice on this Mac keeps working.':
       'Termina qualsiasi sessione Live attiva di Skyberga e impedisce di avviarne un’altra. La Voce su questo Mac continua a funzionare.',
@@ -1199,6 +1301,8 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
       'Passa alla modalità Agisci per eseguire questo comando istantaneo.',
     'Instant commands cannot act on a protected app or the Skyberga panel.':
       'I comandi istantanei non possono agire su un’app protetta o sul pannello di Skyberga.',
+    'Skyberga could not tell what to click. Put the mouse over the button or link and ask again.':
+      'Skyberga non ha capito dove fare clic. Metti il mouse sul pulsante o sul link e chiedi di nuovo.',
     'Which one do you mean?': 'Quale intendi?',
     'More than one matching label was found on screen. Be more specific.':
       'Trovate più etichette corrispondenti sullo schermo. Sii più specifico.',
@@ -1251,6 +1355,12 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Navigation in Show me': 'আমাকে দেখান মোডে নেভিগেশন',
     'Lets light navigation commands (scroll, tabs, zoom, find, back, forward and reload) run while in Show me mode. Clicks, undo and opening apps or addresses still require Act mode.':
       'আমাকে দেখান মোডে হালকা নেভিগেশন কমান্ড (স্ক্রল, ট্যাব, জুম, খোঁজা, পিছনে, সামনে ও রিলোড) চালাতে দেয়। ক্লিক, আনডু এবং অ্যাপ বা ঠিকানা খুলতে এখনো কাজ করুন মোড লাগে।',
+    'Lower the sound while I talk': 'আমি কথা বলার সময় শব্দ কমাও',
+    'Music and videos get quieter while Skyberga listens to your request, and go back right after.':
+      'Skyberga আপনার অনুরোধ শোনার সময় গান ও ভিডিওর শব্দ কমে যায় এবং ঠিক পরেই আগের মতো হয়।',
+    'Words you say often': 'যে শব্দগুলো আপনি প্রায়ই বলেন',
+    'Names of people, places and projects, separated by commas. They help this Mac write them right when you talk, and they never leave it.':
+      'মানুষ, জায়গা ও প্রকল্পের নাম, কমা দিয়ে আলাদা করে। আপনি কথা বললে এগুলো এই Mac-কে ঠিকভাবে লিখতে সাহায্য করে এবং কখনও এর বাইরে যায় না।',
     'Block Live mode': 'Live মোড ব্লক করুন',
     'Ends any active Skyberga Live session and prevents another from starting. Voice on this Mac keeps working.':
       'চলমান যেকোনো Skyberga Live সেশন শেষ করে এবং নতুনটি শুরু হতে দেয় না। “এই Mac-এ ভয়েস” কাজ করতে থাকে।',
@@ -1294,6 +1404,8 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
       'এই তাৎক্ষণিক কমান্ড চালাতে কাজ করুন মোডে যান।',
     'Instant commands cannot act on a protected app or the Skyberga panel.':
       'তাৎক্ষণিক কমান্ড সুরক্ষিত অ্যাপ বা Skyberga প্যানেলে কাজ করতে পারে না।',
+    'Skyberga could not tell what to click. Put the mouse over the button or link and ask again.':
+      'Skyberga বুঝতে পারেনি কোথায় ক্লিক করতে হবে। বোতাম বা লিঙ্কের ওপর মাউস রেখে আবার বলুন।',
     'Which one do you mean?': 'আপনি কোনটি বোঝাচ্ছেন?',
     'More than one matching label was found on screen. Be more specific.':
       'স্ক্রিনে একাধিক মিল থাকা লেবেল পাওয়া গেছে। আরেকটু নির্দিষ্ট করে বলুন।',
@@ -1346,6 +1458,12 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Navigation in Show me': 'Навигация в режиме «Покажи мне»',
     'Lets light navigation commands (scroll, tabs, zoom, find, back, forward and reload) run while in Show me mode. Clicks, undo and opening apps or addresses still require Act mode.':
       'Разрешает лёгкие команды навигации (прокрутка, вкладки, масштаб, поиск, назад, вперёд и обновление) в режиме «Покажи мне». Клики, отмена и открытие приложений или адресов по-прежнему требуют режим «Действовать».',
+    'Lower the sound while I talk': 'Убавлять звук, пока я говорю',
+    'Music and videos get quieter while Skyberga listens to your request, and go back right after.':
+      'Музыка и видео становятся тише, пока Skyberga слушает вашу просьбу, а сразу после громкость возвращается.',
+    'Words you say often': 'Слова, которые вы часто говорите',
+    'Names of people, places and projects, separated by commas. They help this Mac write them right when you talk, and they never leave it.':
+      'Имена людей, названия мест и проектов через запятую. Они помогают этому Mac правильно записывать их, когда вы говорите, и никогда его не покидают.',
     'Block Live mode': 'Заблокировать режим Live',
     'Ends any active Skyberga Live session and prevents another from starting. Voice on this Mac keeps working.':
       'Завершает любую активную сессию Skyberga Live и запрещает запускать новую. «Голос на этом Mac» продолжает работать.',
@@ -1390,6 +1508,8 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
       'Переключитесь в режим «Действовать», чтобы выполнить эту быструю команду.',
     'Instant commands cannot act on a protected app or the Skyberga panel.':
       'Быстрые команды не работают в защищённых приложениях и панели Skyberga.',
+    'Skyberga could not tell what to click. Put the mouse over the button or link and ask again.':
+      'Skyberga не понял, что нажать. Наведите мышь на кнопку или ссылку и попросите ещё раз.',
     'Which one do you mean?': 'Какой из них нужен?',
     'More than one matching label was found on screen. Be more specific.':
       'На экране найдено несколько подходящих подписей. Уточните запрос.',
@@ -1442,6 +1562,12 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Navigation in Show me': 'دکھائیں موڈ میں نیویگیشن',
     'Lets light navigation commands (scroll, tabs, zoom, find, back, forward and reload) run while in Show me mode. Clicks, undo and opening apps or addresses still require Act mode.':
       'دکھائیں موڈ میں ہلکی نیویگیشن کمانڈز (اسکرول، ٹیب، زوم، تلاش، پیچھے، آگے اور ریلوڈ) چلنے دیتا ہے۔ کلکس، انڈو اور ایپس یا پتے کھولنے کے لیے عمل کریں موڈ درکار ہے۔',
+    'Lower the sound while I talk': 'جب میں بولوں تو آواز کم کریں',
+    'Music and videos get quieter while Skyberga listens to your request, and go back right after.':
+      'جب Skyberga آپ کی درخواست سنتا ہے تو موسیقی اور ویڈیو کی آواز کم ہو جاتی ہے، اور فوراً بعد واپس آ جاتی ہے۔',
+    'Words you say often': 'وہ الفاظ جو آپ اکثر بولتے ہیں',
+    'Names of people, places and projects, separated by commas. They help this Mac write them right when you talk, and they never leave it.':
+      'لوگوں، جگہوں اور پروجیکٹس کے نام، کوما سے الگ کر کے۔ یہ آپ کے بولنے پر اس Mac کو درست لکھنے میں مدد دیتے ہیں اور کبھی اس سے باہر نہیں جاتے۔',
     'Block Live mode': 'Live موڈ بلاک کریں',
     'Ends any active Skyberga Live session and prevents another from starting. Voice on this Mac keeps working.':
       'کسی بھی فعال Skyberga Live سیشن کو ختم کرتا ہے اور نیا شروع ہونے سے روکتا ہے۔ “اس Mac پر آواز” کام کرتی رہتی ہے۔',
@@ -1485,6 +1611,8 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
       'یہ فوری کمانڈ چلانے کے لیے عمل کریں موڈ پر جائیں۔',
     'Instant commands cannot act on a protected app or the Skyberga panel.':
       'فوری کمانڈز محفوظ ایپ یا Skyberga پینل پر کام نہیں کر سکتیں۔',
+    'Skyberga could not tell what to click. Put the mouse over the button or link and ask again.':
+      'Skyberga سمجھ نہیں سکا کہ کس پر کلک کرنا ہے۔ ماؤس کو بٹن یا لنک پر رکھیں اور دوبارہ کہیں۔',
     'Which one do you mean?': 'آپ کی مراد کون سا ہے؟',
     'More than one matching label was found on screen. Be more specific.':
       'اسکرین پر ایک سے زیادہ ملتے جلتے لیبل ملے۔ زیادہ واضح بتائیں۔',
@@ -1536,6 +1664,12 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Navigation in Show me': 'Jeguata Ehechauka módope',
     'Lets light navigation commands (scroll, tabs, zoom, find, back, forward and reload) run while in Show me mode. Clicks, undo and opening apps or addresses still require Act mode.':
       'Oheja jeguata jerure (scroll, tab, zoom, jeheka) Ehechauka módope. Klik ha app jeipe’a oikotevẽ Ejapo módo.',
+    'Lower the sound while I talk': 'Emboguejy pe mba’epu añe’ẽ aja',
+    'Music and videos get quieter while Skyberga listens to your request, and go back right after.':
+      'Umi purahéi ha vidéo iñe’ẽmbeguevéta Skyberga ohendu aja ne mba’ejerure, ha upéi ojevy jey.',
+    'Words you say often': 'Ñe’ẽ reipurúva py’ỹi',
+    'Names of people, places and projects, separated by commas. They help this Mac write them right when you talk, and they never leave it.':
+      'Tapicha, tenda ha tembiapo réra, coma-pe oñemboja’óva. Oipytyvõ ko Mac-pe ohai porã hag̃ua reñe’ẽ jave ha araka’eve nosẽi chugui.',
     'Block Live mode': 'Ejoko Live módo',
     'Ends any active Skyberga Live session and prevents another from starting. Voice on this Mac keeps working.':
       'Ombopaha Skyberga Live ha ndohejavéi oñepyrũ ambue. Ñe’ẽ ko Mac-pe omba’apo gueteri.',
@@ -1579,6 +1713,8 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
       'Ehasa Ejapo módope rejapo haguã ko jerure pya’e.',
     'Instant commands cannot act on a protected app or the Skyberga panel.':
       'Jerure pya’e ndaikatúi omba’apo app oñangarekóva térã Skyberga panel-pe.',
+    'Skyberga could not tell what to click. Put the mouse over the button or link and ask again.':
+      'Skyberga ndoikuaái mba’épa oikutúta. Emoĩ pe mouse votõ térã enlace ári ha ejerure jey.',
     'Which one do you mean?': 'Mávapa reipota?',
     'More than one matching label was found on screen. Be more specific.':
       'Ojejuhu hetave etiqueta ojoguáva. Ere porãve.',
@@ -1630,6 +1766,12 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Navigation in Show me': 'Navigation in Zeig mir',
     'Lets light navigation commands (scroll, tabs, zoom, find, back, forward and reload) run while in Show me mode. Clicks, undo and opening apps or addresses still require Act mode.':
       'Erlaubt einfache Navigationsbefehle (Scrollen, Tabs, Zoom, Suchen, Zurück, Vorwärts und Neu laden) im Modus Zeig mir. Klicks, Rückgängig und das Öffnen von Apps oder Adressen erfordern weiter Handeln.',
+    'Lower the sound while I talk': 'Ton leiser stellen, während ich spreche',
+    'Music and videos get quieter while Skyberga listens to your request, and go back right after.':
+      'Musik und Videos werden leiser, während Skyberga deine Bitte hört, und danach sofort wieder lauter.',
+    'Words you say often': 'Wörter, die du oft sagst',
+    'Names of people, places and projects, separated by commas. They help this Mac write them right when you talk, and they never leave it.':
+      'Namen von Personen, Orten und Projekten, durch Kommas getrennt. Sie helfen diesem Mac, sie beim Sprechen richtig zu schreiben, und verlassen ihn nie.',
     'Block Live mode': 'Live-Modus blockieren',
     'Ends any active Skyberga Live session and prevents another from starting. Voice on this Mac keeps working.':
       'Beendet jede aktive Skyberga-Live-Sitzung und verhindert den Start einer neuen. „Stimme auf diesem Mac“ funktioniert weiter.',
@@ -1675,6 +1817,8 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
       'Wechsle in den Modus Handeln, um diesen Sofortbefehl auszuführen.',
     'Instant commands cannot act on a protected app or the Skyberga panel.':
       'Sofortbefehle können nicht auf geschützte Apps oder das Skyberga-Panel wirken.',
+    'Skyberga could not tell what to click. Put the mouse over the button or link and ask again.':
+      'Skyberga wusste nicht, was angeklickt werden soll. Halte die Maus über die Schaltfläche oder den Link und bitte noch einmal darum.',
     'Which one do you mean?': 'Welches meinst du?',
     'More than one matching label was found on screen. Be more specific.':
       'Mehrere passende Beschriftungen wurden auf dem Bildschirm gefunden. Bitte genauer angeben.',
@@ -1727,6 +1871,12 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Navigation in Show me': 'Nawigacja w trybie Pokaż mi',
     'Lets light navigation commands (scroll, tabs, zoom, find, back, forward and reload) run while in Show me mode. Clicks, undo and opening apps or addresses still require Act mode.':
       'Pozwala na lekkie polecenia nawigacji (przewijanie, karty, zoom, szukanie, wstecz, dalej i odśwież) w trybie Pokaż mi. Kliknięcia, cofanie i otwieranie aplikacji nadal wymagają trybu Działaj.',
+    'Lower the sound while I talk': 'Ścisz dźwięk, gdy mówię',
+    'Music and videos get quieter while Skyberga listens to your request, and go back right after.':
+      'Muzyka i filmy są cichsze, gdy Skyberga słucha Twojej prośby, a zaraz potem głośność wraca.',
+    'Words you say often': 'Słowa, których często używasz',
+    'Names of people, places and projects, separated by commas. They help this Mac write them right when you talk, and they never leave it.':
+      'Imiona osób, nazwy miejsc i projektów, oddzielone przecinkami. Pomagają temu Macowi poprawnie je zapisywać, gdy mówisz, i nigdy go nie opuszczają.',
     'Block Live mode': 'Zablokuj tryb Live',
     'Ends any active Skyberga Live session and prevents another from starting. Voice on this Mac keeps working.':
       'Kończy każdą aktywną sesję Skyberga Live i zapobiega uruchamianiu kolejnej. „Głos na tym Macu” nadal działa.',
@@ -1771,6 +1921,8 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
       'Przełącz się w tryb Działaj, aby uruchomić to szybkie polecenie.',
     'Instant commands cannot act on a protected app or the Skyberga panel.':
       'Szybkie polecenia nie mogą działać na chronionej aplikacji ani panelu Skyberga.',
+    'Skyberga could not tell what to click. Put the mouse over the button or link and ask again.':
+      'Skyberga nie wiedział, co kliknąć. Ustaw mysz na przycisku lub linku i poproś jeszcze raz.',
     'Which one do you mean?': 'Który masz na myśli?',
     'More than one matching label was found on screen. Be more specific.':
       'Znaleziono więcej niż jedną pasującą etykietę na ekranie. Doprecyzuj.',
@@ -1823,6 +1975,12 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Navigation in Show me': 'Навігація в режимі «Покажи мені»',
     'Lets light navigation commands (scroll, tabs, zoom, find, back, forward and reload) run while in Show me mode. Clicks, undo and opening apps or addresses still require Act mode.':
       'Дозволяє легкі команди навігації (прокручування, вкладки, масштаб, пошук, назад, уперед і оновлення) у режимі «Покажи мені». Кліки, скасування й відкриття застосунків потребують режиму «Діяти».',
+    'Lower the sound while I talk': 'Стишувати звук, поки я говорю',
+    'Music and videos get quieter while Skyberga listens to your request, and go back right after.':
+      'Музика й відео стають тихішими, поки Skyberga слухає ваше прохання, а одразу після цього гучність повертається.',
+    'Words you say often': 'Слова, які ви часто кажете',
+    'Names of people, places and projects, separated by commas. They help this Mac write them right when you talk, and they never leave it.':
+      'Імена людей, назви місць і проєктів через кому. Вони допомагають цьому Mac правильно записувати їх, коли ви говорите, і ніколи його не залишають.',
     'Block Live mode': 'Заблокувати режим Live',
     'Ends any active Skyberga Live session and prevents another from starting. Voice on this Mac keeps working.':
       'Завершує будь-яку активну сесію Skyberga Live і не дає почати нову. «Голос на цьому Mac» працює далі.',
@@ -1866,6 +2024,8 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
       'Перемкніться в режим «Діяти», щоб виконати цю швидку команду.',
     'Instant commands cannot act on a protected app or the Skyberga panel.':
       'Швидкі команди не працюють у захищених застосунках і панелі Skyberga.',
+    'Skyberga could not tell what to click. Put the mouse over the button or link and ask again.':
+      'Skyberga не зрозумів, що натиснути. Наведіть мишу на кнопку або посилання й попросіть ще раз.',
     'Which one do you mean?': 'Який із них потрібен?',
     'More than one matching label was found on screen. Be more specific.':
       'На екрані знайдено кілька відповідних підписів. Уточніть запит.',

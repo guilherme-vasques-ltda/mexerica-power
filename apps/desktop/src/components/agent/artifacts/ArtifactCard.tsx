@@ -1,17 +1,23 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { clsx } from 'clsx'
-import { PanelRight } from 'lucide-react'
+import { Download, ExternalLink, PanelRight } from 'lucide-react'
 import { useEffect } from 'react'
 
 import { useWorkspacePane } from '../../../app/workspace/WorkspacePaneContext'
 import { t } from '../../../i18n'
 import { artifactPagePath, pickArtifactVersion } from '../../../lib/sessionArtifacts'
+import { OpenPdfButton } from '../../../mexerica/reports/OpenPdfButton'
 import { SaveArtifact } from '../../../mexerica/drive/SaveArtifact'
+import { PageActions } from '../../../mexerica/pages/PageActions'
+import { usePublication } from '../../../mexerica/pages/usePublication'
+import { prototypeBot, usePrototype } from '../../../mexerica/prototypes/usePrototype'
+import { Button } from '../../ui/button'
 import { MessageResponse } from '../MessageResponse'
 import { LoadingText, ToolElapsedBadge } from '../panel/partChrome'
 import { getToolLabel } from '../panel/toolPartUtils'
 import { ToolPartView } from '../panel/ToolPartView'
 
+import { downloadArtifact } from './artifactActions'
 import { ArtifactThumbnail } from './ArtifactFrame'
 import { artifactKindLabel, parseArtifactPayload } from './artifactPayload'
 import { svgDataUrl } from './artifactSandbox'
@@ -81,9 +87,9 @@ function ArtifactCard({
   const latest = version === total
   const canOpen = Boolean(teamId && onOpen && call)
 
-  const open = (follow: boolean) => {
+  const open = (follow: boolean, pdf = false) => {
     if (!teamId || !onOpen || !call) return
-    pickArtifactVersion(call.sessionId, call.artifactId, follow ? null : version)
+    pickArtifactVersion(call.sessionId, call.artifactId, follow ? null : version, pdf)
     onOpen(artifactPagePath(teamId, call.artifactId), false)
   }
 
@@ -92,15 +98,23 @@ function ArtifactCard({
     call && done && latest && canOpen
       ? `${call.sessionId}:${call.artifactId}:${String(version)}`
       : null,
-    () => open(true),
+    () => open(true, payload.openAsPdf),
   )
+  const botId = done && payload.kind === 'html' ? prototypeBot(part.output) : null
+  const kept = usePrototype(teamId, botId, part.toolCallId, payload, onOpen)
+  const online = usePublication(
+    latest && teamId && botId ? { teamId, botId, artifactId: payload.artifactId } : null,
+    kept.version,
+    { ...payload, toolCallId: part.toolCallId, version },
+  )
+  const page = latest ? online.publication?.page : null
   const meta = versionMeta(artifactKindLabel(payload), version, total)
 
   return (
     <div className={CARD}>
       {latest && <ArtifactPreview payload={payload} teamId={teamId} />}
-      <div className="flex items-center gap-4 px-4 py-3.5">
-        <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3.5">
+        <div className="flex min-w-0 flex-1 basis-48 flex-col gap-0.5">
           {/* The title opens the preview. Save sits above its stretched hit area. */}
           <button
             type="button"
@@ -118,7 +132,29 @@ function ArtifactCard({
           >
             {payload.title}
           </button>
-          <span className="truncate text-[12.5px] leading-5 text-secondary">{meta}</span>
+          <span className="truncate text-[12.5px] leading-5 text-secondary">
+            {kept.saved ? `${meta} · ${t('Saved in Drive')}` : meta}
+          </span>
+          {page && (
+            <span className="truncate text-[12.5px] leading-5 text-secondary">
+              {t('Published on the web')} ·{' '}
+              {page.visibility === 'link' ? t('Anyone with the link') : t('Only you')}
+            </span>
+          )}
+          {kept.missing && (
+            <span className="flex items-center gap-1 text-[12.5px] leading-5 text-secondary">
+              {t('Not saved in Drive')}
+              <Button
+                variant="ghost"
+                size="xs"
+                className="relative z-10"
+                disabled={kept.saving}
+                onClick={kept.save}
+              >
+                {kept.saving ? t('Saving…') : t('Try again')}
+              </Button>
+            </span>
+          )}
         </div>
         {done && teamId && payload.kind === 'markdown' && (
           <SaveArtifact
@@ -130,13 +166,41 @@ function ArtifactCard({
             content={payload.content}
           />
         )}
-        <span
-          aria-hidden
-          className="inline-flex h-7 shrink-0 items-center gap-1 rounded-md border border-line-control px-2 text-[12px] leading-none text-secondary transition-colors duration-150 group-hover/artifact:bg-state-hover group-hover/artifact:text-main group-active/artifact:bg-state-hover group-has-[button:disabled]/artifact:opacity-50 motion-reduce:transition-none"
-        >
-          {t('Open')}
-          <PanelRight className="size-3" strokeWidth={1.75} />
-        </span>
+        {done && payload.kind === 'html' && (
+          <OpenPdfButton disabled={!canOpen} onClick={() => open(latest, true)} />
+        )}
+        {botId ? (
+          <span className="relative z-10 flex flex-wrap gap-2">
+            <Button
+              variant="secondary"
+              size="sm"
+              disabled={!canOpen}
+              onClick={() => (kept.saved ? void kept.open() : open(latest))}
+            >
+              <ExternalLink aria-hidden className="size-3.5" strokeWidth={1.75} />
+              {t('Open')}
+            </Button>
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={() =>
+                void downloadArtifact({ ...payload, toolCallId: part.toolCallId, version })
+              }
+            >
+              <Download aria-hidden className="size-3.5" strokeWidth={1.75} />
+              {t('Download')}
+            </Button>
+            {latest && kept.saved && <PageActions state={online} onOpen={onOpen} />}
+          </span>
+        ) : (
+          <span
+            aria-hidden
+            className="inline-flex h-7 shrink-0 items-center gap-1 rounded-md border border-line-control px-2 text-[12px] leading-none text-secondary transition-colors duration-150 group-hover/artifact:bg-state-hover group-hover/artifact:text-main group-active/artifact:bg-state-hover group-has-[button:disabled]/artifact:opacity-50 motion-reduce:transition-none"
+          >
+            {t('Open')}
+            <PanelRight className="size-3" strokeWidth={1.75} />
+          </span>
+        )}
       </div>
     </div>
   )

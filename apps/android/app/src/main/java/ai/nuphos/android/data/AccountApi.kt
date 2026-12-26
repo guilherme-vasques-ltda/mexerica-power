@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 package ai.nuphos.android.data
 
 import ai.nuphos.android.model.*
@@ -54,11 +55,13 @@ class AccountApi internal constructor(private val token: String, private val cli
         put("accepted", accepted)
     })
 
-    suspend fun updateProfile(name: String, username: String, avatarURL: String, language: String? = null): NuphosUser {
+    suspend fun updateLanguage(language: String): NuphosUser =
+        execute("me", "PATCH", buildJsonObject { put("language", language) })
+
+    suspend fun updateProfile(name: String, username: String, avatarURL: String): NuphosUser {
         require(profileValidationError(name, username) == null) { "Invalid profile." }
         return execute("me", "PATCH", buildJsonObject {
             put("name", name.trim()); put("username", username.trim()); put("avatarURL", avatarURL)
-            if (language != null) put("language", language)
         })
     }
 

@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import clsx from 'clsx'
 import { FileText, Play } from 'lucide-react'
 import { useEffect, useState } from 'react'
@@ -132,6 +133,7 @@ export type PdfSource = {
   size: number | null
   /** Mexerica: the bytes when the caller already has them, and the page to open at. */
   bytes?: Uint8Array<ArrayBuffer>
+  fitWidth?: boolean
   page?: number
 }
 
@@ -201,7 +203,13 @@ export function PdfFrame({ source, name }: { source: PdfSource; name: string }) 
   if (blob)
     return (
       <iframe
-        src={page ? `${blob}#page=${String(page)}` : blob}
+        src={
+          source.fitWidth
+            ? `${blob}#navpanes=0&view=FitH`
+            : page
+              ? `${blob}#page=${String(page)}`
+              : blob
+        }
         title={name}
         className="h-full w-full rounded-lg bg-white shadow-2xl"
       />

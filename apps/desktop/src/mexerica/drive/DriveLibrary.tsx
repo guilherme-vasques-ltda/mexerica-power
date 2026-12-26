@@ -21,12 +21,13 @@ import { useDriveLibrary } from './useDriveLibrary'
 import { useDriveMoves } from './useDriveMoves'
 import { useDriveUpload } from './useDriveUpload'
 import { useItemActions } from './useItemActions'
+import { usePublicLinks } from './usePublicLinks'
 
 import type { DrivePage } from '../../lib/teamOverviewNav'
 import type { DriveChoices, DriveDoc } from './contract'
 import type { Source } from './CreateDocument'
 import type { Location } from './library'
-import type { View, Order } from './listing'
+import type { Order, Row, View } from './listing'
 
 type Props = {
   page: DrivePage
@@ -104,7 +105,20 @@ export function DriveLibrary(props: Props) {
     onDownload,
   })
   const options = scopeOptions(choices)
-  const listing = drive ? libraryItems(rows, location, options, userId, wiki, order, locked) : []
+  const links = usePublicLinks(teamId, userId, drive ? target : null).data
+  const linked = new Set(links?.map(({ kind, item }) => `${kind}:${item}`))
+  const publicKey = ({ file, doc, name }: Row) => {
+    if (file) return `file:${file.id}`
+    if (doc) return `document:${doc.id}`
+
+    return folder ? `folder:${folder}/${name}` : `folder:${name}`
+  }
+  const listing = drive
+    ? libraryItems(rows, location, options, userId, wiki, order, locked).map((row) => ({
+        ...row,
+        isPublic: linked.has(publicKey(row)),
+      }))
+    : []
   const moves = useDriveMoves({
     teamId,
     location,
@@ -181,6 +195,7 @@ export function DriveLibrary(props: Props) {
             teamId={teamId}
             userId={userId}
             moves={moves}
+            duplicating={items.duplicating}
             location={location}
             count={loading || failed ? undefined : count}
             hasFiles={hasFiles}

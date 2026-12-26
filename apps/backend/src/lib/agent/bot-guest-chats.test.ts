@@ -66,7 +66,9 @@ const chat = (agent: string, extra: Record<string, unknown> = {}) => ({
 
 const at = (minute: number) => setSystemTime(new Date(Date.UTC(2026, 0, 1, 0, minute)))
 const audited = async () =>
-  (await botGuestChats('bot', 'owner', 'team'))?.map((one) => one.sessionId).sort()
+  (await botGuestChats('bot', 'owner', 'team'))
+    ?.map((one) => one.sessionId)
+    .sort((a, b) => a.localeCompare(b))
 const readable = async (chatId: string) => {
   const messages = await botGuestChatMessages('bot', 'owner', 'team', chatId)
 
@@ -153,6 +155,14 @@ test('the owner reads only what was posted while the Bot was in the chat', async
   at(6)
   await post('mate-group', 'mate', 3, 'again')
   expect(await readable('mate-group')).toEqual(['from during', 'from again'])
+  const chat = (await botGuestChats('bot', 'owner', 'team'))?.find(
+    (one) => one.sessionId === 'mate-group',
+  )
+
+  expect(chat?.participation).toEqual([
+    { from: '2026-01-01T00:01:00.000Z', to: '2026-01-01T00:03:00.000Z' },
+    { from: '2026-01-01T00:05:00.000Z' },
+  ])
 })
 
 test('the owner reads a chat a teammate brought the Bot into, and nothing else, through it', async () => {

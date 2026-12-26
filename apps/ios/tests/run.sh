@@ -17,6 +17,10 @@ swiftc nuphos-ios/Models/Connector.swift nuphos-ios/Services/Chat/JSONValue.swif
 # The Vault card: which card saves to the Vault, the reply, and the devices it is wrapped for (MEP-529).
 swiftc -parse-as-library nuphos-ios/Services/Chat/JSONValue.swift nuphos-ios/Mexerica/VaultCard/MexericaVaultCard.swift tests/MexericaVaultCardTests.swift -o "$test_dir/mexerica-vault-card-tests"
 "$test_dir/mexerica-vault-card-tests"
+python3 -B tests/turn_latency_test.py
+swiftc -parse-as-library -default-isolation MainActor nuphos-ios/Services/Chat/JSONValue.swift \
+  nuphos-ios/Mexerica/TurnLatency.swift tests/TurnLatencyTests.swift -o "$test_dir/turn-latency-tests"
+"$test_dir/turn-latency-tests"
 # Messages kept without a connection: the queue on disk, one delivery each, accounts and teams apart, files in parts (MEP-725).
 swiftc -parse-as-library -default-isolation MainActor nuphos-ios/Services/Chat/JSONValue.swift nuphos-ios/Mexerica/OfflineSend/OfflineOutbox.swift \
   nuphos-ios/Mexerica/OfflineSend/OfflineSender.swift nuphos-ios/Mexerica/OfflineSend/ResumableUpload.swift tests/MexericaOfflineSendTests.swift -o "$test_dir/mexerica-offline-send-tests"
@@ -261,7 +265,9 @@ swiftc -parse-as-library -default-isolation MainActor nuphos-ios/Mexerica/Mexeri
 # The personal and team Drive: its folders, documents and routes, both ways (MEP-1833).
 swiftc -parse-as-library -default-isolation MainActor nuphos-ios/Mexerica/MexericaNoRedirect.swift nuphos-ios/Mexerica/BotFiles/BotStorage.swift \
   nuphos-ios/Mexerica/BotFiles/BotStorageAPI.swift nuphos-ios/Mexerica/BotFiles/StoragePlaces.swift nuphos-ios/Mexerica/BotFiles/MyStorage.swift \
-  nuphos-ios/Mexerica/BotFiles/BotFolders.swift nuphos-ios/Mexerica/Drive/DriveContract.swift tests/DriveTests.swift -o "$test_dir/drive-tests"
+  nuphos-ios/Mexerica/BotFiles/BotFolders.swift nuphos-ios/Mexerica/Drive/DriveContract.swift \
+  nuphos-ios/Mexerica/Drive/DriveFolderNames.swift nuphos-ios/Mexerica/Drive/DriveItem.swift nuphos-ios/Mexerica/Drive/DriveLink.swift \
+  Shared/SessionLink.swift tests/DriveTests.swift -o "$test_dir/drive-tests"
 "$test_dir/drive-tests"
 "$test_dir/my-storage-tests"
 # Saving a note or a contact whose earlier answer was lost.
@@ -415,6 +421,7 @@ swiftc -target arm64-apple-ios18.0-macabi -sdk "$macos_sdk" -Fsystem "$macos_sdk
   BotAvatars/BotWidgetSnapshot.swift BotAvatars/SingleTilde.swift \
   nuphos-ios/Services/AgentStore.swift \
   nuphos-ios/Mexerica/ApprovalDefault/ApprovalDefault.swift nuphos-ios/Mexerica/ApprovalDefault/ApprovalDefaultModel.swift \
+  nuphos-ios/Services/UIEventLog.swift nuphos-ios/Mexerica/TurnLatency.swift \
   nuphos-ios/Services/Chat/ChatSession.swift nuphos-ios/Mexerica/OfflineSend/ChatSession+OfflineSend.swift \
   nuphos-ios/Mexerica/NextPrompt/NextPromptAPI.swift \
   nuphos-ios/Mexerica/PlanStatus/PlanStatus.swift nuphos-ios/Mexerica/PlanStatus/PlanStatusAPI.swift \

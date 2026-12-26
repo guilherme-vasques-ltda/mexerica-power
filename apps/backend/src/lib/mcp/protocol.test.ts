@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { describe, expect, test } from 'bun:test'
 
 import {
@@ -162,6 +163,29 @@ describe('handleMcpMessage', () => {
     const res = await handleMcpMessage({ jsonrpc: '2.0', method: 'initialize' }, tools)
 
     expect(res).toBeNull()
+  })
+
+  test('a rate-limited tool returns a retry hint without running again or echoing the cause', async () => {
+    let calls = 0
+    const response = await handleMcpMessage(
+      { jsonrpc: '2.0', id: 8, method: 'tools/call', params: { name: 'busy' } },
+      {
+        busy: async () => {
+          calls++
+          throw Object.assign(new Error('private detail'), { status: 429 })
+        },
+      },
+    )
+
+    expect(calls).toBe(1)
+    expect(response).toMatchObject({
+      id: 8,
+      result: {
+        isError: true,
+        structuredContent: { code: 'RATE_LIMITED', is_retryable: true },
+      },
+    })
+    expect(JSON.stringify(response)).not.toContain('private detail')
   })
 
   test('an unexpected tool exception maps to a generic -32603 without the message', async () => {

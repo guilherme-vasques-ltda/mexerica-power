@@ -19,7 +19,7 @@ import { desktopRequest } from './session-link.ts'
 import type { createSkybergaRuntime } from './runtime.ts'
 import { SETTINGS_IPC } from './settings-wire.ts'
 
-test('Skyberga defaults on only on Mac and honors the operational override', (t) => {
+test('Skyberga defaults on on Mac and Windows only and honors the override', (t) => {
   const previous = process.env.MEXERICA_SKYBERGA_ENABLED
 
   t.after(() => {
@@ -29,7 +29,7 @@ test('Skyberga defaults on only on Mac and honors the operational override', (t)
   delete process.env.MEXERICA_SKYBERGA_ENABLED
   for (const platform of ['win32', 'linux', 'darwin'] as const) {
     for (const flag of [undefined, 'true', '1', 'TRUE', ''])
-      assert.equal(skybergaEnabled(platform, flag), platform === 'darwin')
+      assert.equal(skybergaEnabled(platform, flag), platform !== 'linux')
     for (const flag of ['false', '0', 'FALSE', 'invalid'])
       assert.equal(skybergaEnabled(platform, flag), false)
   }
@@ -111,6 +111,130 @@ test('desktop rechecks team, account, conversation and generation on the exact a
   assert.equal(await request(run), null)
   assert.equal(submitted, 1)
 })
+test('a send in Chrome goes only after the countdown of this session', async () => {
+  const owner = { userId: 'u', conversationId: 'c', deviceId: 'mac' }
+  const grant = { ...owner, sessionId: 's', generation: 1, mode: 'act' as const }
+  const session = new AbortController()
+  const held: unknown[] = []
+  let outcome: unknown = { grant, lookAgain: false }
+  const request = desktopRequest({
+    runtime: {
+      controller: { grant: () => grant, signalFor: () => session.signal },
+    } as unknown as ReturnType<typeof createSkybergaRuntime>,
+    binding: () => ({ ...owner, teamId: 't' }),
+    current: () => true,
+    hold: {
+      wait: async (_grant, what, signal) => {
+        held.push(what)
+
+        return (signal.aborted ? null : outcome) as null
+      },
+    },
+    cloudConsent: () => false,
+    browserAllowed: () => false,
+  })
+  const base = { teamId: 't', owner }
+  const ask = { ...base, op: 'countdown', grant, what: 'form', to: 'site.test' }
+
+  assert.deepEqual(await request({ ...base, op: 'status' }), {
+    grant,
+    cloudConsent: false,
+    countdown: true,
+  })
+  assert.equal(await request(ask), 'go')
+  assert.deepEqual(held, [{ kind: 'send', count: 1, what: 'form', to: 'site.test' }])
+  for (const refused of ['cancelled', 'interrupted', 'notice_unavailable', null]) {
+    outcome = refused
+    assert.equal(await request(ask), refused)
+  }
+  outcome = { grant, lookAgain: false }
+  for (const wrong of [
+    { grant: { ...grant, generation: 2 } },
+    { owner: { ...owner, conversationId: 'other' } },
+    { what: 'anything' },
+    { to: 'two\nlines' },
+  ])
+    assert.equal(await request({ ...ask, ...wrong }), null)
+  assert.equal(held.length, 5)
+  session.abort()
+  assert.equal(await request(ask), null)
+})
+test('a download opens only for this session, while it may act', async () => {
+  const owner = { userId: 'u', conversationId: 'c', deviceId: 'mac' }
+  const grant = { ...owner, sessionId: 's', generation: 1, mode: 'act' as 'act' | 'show' }
+  const session = new AbortController()
+  const file = { name: 'a.pdf', bytes: 3, path: null }
+  const opened: unknown[] = []
+  let access = 'allowed'
+  const request = desktopRequest({
+    runtime: {
+      controller: { grant: () => grant, signalFor: () => session.signal },
+      checkOpen: () => ({ kind: access }),
+    } as unknown as ReturnType<typeof createSkybergaRuntime>,
+    binding: () => ({ ...owner, teamId: 't' }),
+    current: () => true,
+    openDownload: async (which) => {
+      opened.push(which)
+
+      return 'opened'
+    },
+    cloudConsent: () => false,
+    browserAllowed: () => false,
+  })
+  const base = { teamId: 't', owner }
+  const ask = { ...base, op: 'open-download', grant, file }
+
+  assert.deepEqual(await request({ ...base, op: 'status' }), {
+    grant,
+    cloudConsent: false,
+    openDownload: true,
+  })
+  assert.equal(await request(ask), 'opened')
+  assert.equal(await request({ ...ask, grant: { ...grant, generation: 2 } }), null)
+  assert.equal(await request({ ...ask, file: { ...file, name: '../a.pdf' } }), null)
+  access = 'policy_denied'
+  assert.equal(await request(ask), null)
+  access = 'allowed'
+  grant.mode = 'show'
+  assert.equal(await request(ask), null)
+  assert.deepEqual(opened, [file])
+})
+
+test('a request that comes while the connection is returning waits, and is never refused for it', async () => {
+  const owner = { userId: 'owner', conversationId: 'chat', deviceId: 'mac' }
+  const grant = { ...owner, sessionId: 'session', generation: 3, mode: 'act' as const }
+  const base = { teamId: 't', owner }
+  let paused = true
+  let returns = true
+  const dropped: unknown[] = []
+  const request = desktopRequest({
+    runtime: { controller: { grant: () => grant } } as unknown as ReturnType<
+      typeof createSkybergaRuntime
+    >,
+    binding: () => ({ ...owner, teamId: 't' }),
+    current: () => !paused,
+    returned: async () => {
+      if (returns) paused = false
+
+      return returns
+    },
+    steps: { drop: (stop: unknown) => dropped.push(stop) } as unknown as NonNullable<
+      Parameters<typeof desktopRequest>[0]['steps']
+    >,
+    cloudConsent: () => false,
+    browserAllowed: () => false,
+  })
+
+  returns = false
+  await assert.rejects(request({ ...base, op: 'status' }), /reconnecting/)
+  await assert.rejects(request({ ...base, op: 'steps-wait', work: 'w1' }), /reconnecting/)
+  // What the person stopped meanwhile must not go on when the session does.
+  assert.equal(await request({ ...base, op: 'steps-stop', turnId: 'turn' }), true)
+  assert.deepEqual(dropped, [{ turnId: 'turn' }])
+  returns = true
+  assert.deepEqual(((await request({ ...base, op: 'status' })) as { grant: unknown }).grant, grant)
+})
+
 test('only an admitted execution grant may request browser preparation and revalidation', async () => {
   const owner = { userId: 'owner', conversationId: 'chat', deviceId: 'mac' }
   const grant = { ...owner, sessionId: 'session', generation: 3, mode: 'act' as const }

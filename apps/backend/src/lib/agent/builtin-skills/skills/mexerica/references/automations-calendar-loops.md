@@ -2,7 +2,9 @@
 
 ## Automation Calendar
 
-Open **Automation calendar** from the sidebar to see scheduled work across **Day**, **Week**, or **Month** views (with **Today**, mini-month picker, and time zone).
+Open **Automation calendar** from the sidebar. The date range appears below the title. On Desktop the view menu starts on **Week**. Use it to select **Month**, **Day**, or **Next 7 days**. Use the arrows to move between periods and **Today** to return. The day and week grids open near the first scheduled item. Scroll up to see earlier hours. On narrow windows, select one of the seven dates above the schedule. The status key, time zone and local time appear below the grid.
+
+Open the calendar sidebar with the filter button to see the mini calendar and all sources. Desktop remembers whether you left it open. With the sidebar closed, wider windows show up to four source shortcuts. Select one to hide or restore its events.
 
 - **Combined sources:**
   - **Google Calendar** (connected calendars — Bots only touch your calendar when you ask in a direct chat; **inviting guests and deleting events with guests can only be done by you in the app**, never by Bots).
@@ -113,7 +115,9 @@ A scheduled automation can look at your own data first and wake the Bot only if 
 - **What it can look at (up to 4 steps):** new messages in one of your own conversations, notes you added or changed (optionally in one category), and an entry of **My tasks** that changed status (optionally to one status). It reads only what you own, and only reads: it never changes anything and it runs no code, written by you or by a Bot.
 - **How steps combine:** wake the Bot when any step matches (default) or only when every step matches. The first check only notes where things stand and never wakes the Bot.
 - **Your permission:** you must tick the permission box when you save the check. Only you can set, change, take back or remove it, not a Bot or another member, even on a draft. If you untick it on a saved check and save, the check stays but stops: it reads nothing and the Bot is not woken until you tick it and save again. Only choosing **None** and saving removes the check, and the editor then warns that every scheduled run will wake the Bot.
-- **Where it wakes the Bot:** only a conversation that is yours alone (not shared, not a team chat, not a Slack channel and not linked to any outside channel or bridge). If the conversation is shared or linked later, the check stops until you fix it. If that conversation is busy with another turn when the check passes, that wake is skipped instead of waiting in line, and the next change wakes the Bot. The waking message carries one fixed sentence, never what was read, and only you see what the check watches.
+- **Where it wakes the Bot:** only a conversation that is yours alone (not shared, not a team chat, not a Slack channel and not linked to any outside channel or bridge). If the conversation is shared or linked later, the check stops until you fix it. The waking message carries one fixed sentence, never what was read, and only you see what the check watches.
+- **If the Bot does not wake up.** When too many checks are running, the automation skips the read and keeps its previous reference. Once a check finds a change, it remembers the new value. If you withdraw permission or the conversation is busy, the Bot skips that turn. It won’t try again when the conversation is free. For example, a task that stays completed won’t wake the Bot again.
+- **Why a run did not start.** On Desktop, the owner can open **Edit** for the latest problem or select the occurrence in the calendar. When available, the reason says whether the conversation was busy or the check or permission was no longer valid. Other viewers only see that the run did not start.
 - **Test check:** shows what would happen now. A test never wakes the Bot, never spends tokens and never changes what the check remembers.
 - **If a read fails:** the Bot is not woken. After 3 failures in a row the automation is paused, you get one notice, and the editor says it was paused; fix the check and turn the automation on again.
 - **Loops:** this kind of check is for scheduled automations (Triggers) only; Loops do not use it.

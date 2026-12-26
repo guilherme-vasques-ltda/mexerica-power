@@ -7,14 +7,20 @@ import type { ReactNode } from 'react'
 export function CalendarLoadNotice({
   query,
 }: {
-  query: { isPending: boolean; isFetching: boolean; refetch: () => Promise<unknown> }
+  query: {
+    isPaused: boolean
+    isPending: boolean
+    isFetching: boolean
+    refetch: () => Promise<unknown>
+  }
 }) {
-  return query.isPending ? (
+  return query.isPending && !query.isPaused ? (
     <p role="status" aria-busy className="px-5 py-6 text-sm text-secondary">
       {t('Loading…')}
     </p>
   ) : (
-    <div className="px-5 py-6">
+    <div role="status" className="flex items-center gap-3 px-5 py-6 text-sm text-secondary">
+      {query.isPaused ? t('Offline') : t('Could not load automations')}
       <Button
         variant="secondary"
         size="sm"

@@ -3,6 +3,7 @@
 ## Bots vs Jobs
 
 - **Bot:** a persistent teammate with its own name, Mexeriquinha face, standing instructions, memory, private 1:1 chat, optional triggers, and connections. Best for ongoing roles (support, sales, scheduling, finance, content).
+- **Bot details (Desktop)** open from the Bot’s face or name at the top of its chat, or with Cmd/Ctrl + I. In a group, select the Bot’s face or name on its message. For your own Bot, **Instructions** opens that editor tab directly. Expand **Start conversations** or **Advanced settings** for more controls when available.
 - **Change your own Bot (Desktop):** the pencil in the Bot's details, **Edit Bot** in its sidebar menu, and **Settings → Bot settings** all open the same page for that Bot. Only its owner can change it.
   - **General:** name, character, background, **Public**, where it runs, and whether it is reserved.
   - **Connections:** what it may access, WhatsApp, the **Bot package** of a Bot that came complete, and its connection settings.
@@ -54,6 +55,8 @@ This works in the Desktop, iPhone and Android apps, and is on for everyone. On a
 
 If Desktop cannot confirm what happened to a message or the reply took too long, select **Refresh conversation** when offered. This checks the open conversation for a saved reply without sending the message again or starting a new job. Desktop can still follow a reply already in progress. A missing reply does not mean your message was rejected, and a slow reply does not mean the Bot’s computer is offline.
 
+When you ask a Bot about a dashboard panel, the question goes after the text already waiting in that chat, including messages that failed to send. Opening the chat this way does not send anything.
+
 ## A job that ends without an answer
 
 Sometimes a Bot does the work in a job and stops without writing anything. When that happens after a message of yours, Mexerica asks the Bot, once, to write the answer. A short line in the job says so, in your language. The Bot is told to answer from what it already did and not to run, repeat or undo any action.
@@ -87,7 +90,9 @@ In a chat with a Bot, the same notice appears under the **Thinking…** line, 30
 
 ## Topics with the same Bot (Desktop)
 
-Open **Bots** and choose your own private Bot. Under its name, select **+** to start a blank topic: it opens at once, with the model and connection of the tab you were on. Select **Main** to return to the main conversation, or a topic to resume it. Switching tabs does not stop a reply in another tab.
+Open **Bots** and choose your own private Bot. **Main** stays pinned and returns to the original chat. **+** goes to an empty topic if one is available on servers that support changing models. Otherwise it starts a topic with the current tab’s model and connection. Switching tabs keeps replies running. Double-click a topic to rename it. With a tab focused, use the arrow keys, Home or End to switch. The on-screen arrows scroll without switching.
+
+**×** or Delete archives a topic tab on this device. Its history, draft and pending decisions stay available. **Topics** counts open tabs including **Main**. Select **Reopen** beside an archived topic to return to it. With six or more entries, search covers open and archived topics. Enter opens a single match.
 
 Each topic uses the same Bot’s identity and standing instructions, not a copy of the Bot. Only you can open it. Topics keep their own history and drafts but do not read from or save to **Memories**. Connected accounts such as Titanos work in topics when you allowed them for that Bot, following its **Always**, **On request** or **Off** choice; what you load in one topic stays in that topic. The private media library and Titanos Studio stay in the main conversation only. The **+** is available only for supported Bots on servers that support topics.
 
@@ -142,8 +147,13 @@ For a built-in provider, both the server and the connected Desktop must support 
 
 ## Group Chats & Adding People
 
+In a group, you can see when a Bot is working on a reply to that group even if someone else owns it. This indicator never shares the Bot's private messages, tools or work in other chats. It stops while the Bot waits for an answer or approval. An older server may show the indicator only to people who can open the Bot's own conversation.
+
 - **Bot groups:** combine multiple people and Bots in one channel. Everyone in the group sees each message, and each Bot decides whether to reply. Supports targeted **Reply**, `@mentions`, group photo, and external Bots (private groups only, text-only when addressed).
-- **Guest Bots (Desktop):** you can make your own Bot public, for your team only: check **Public** when you create it or in **Edit Bot**. Teammates can then add it to their chats, in **Members** or **New Group Chat**, without you there. Before adding it, the app tells them that you, the Bot’s owner, can read what is posted in the chat while the Bot is in it; you read those chats, without writing, under **Teammates’ chats** in the Bot’s summary. Nothing from before it joined or after it leaves is shown to you or to the Bot. A guest Bot can only reply and react: it has none of your accounts, files, tools, memory or conversations. That holds even when you are in the chat too, in your own group chat included, for as long as it was a teammate who added it. To have your Bot work there as your own, remove it in **Members** and add it yourself. It answers people, not other Bots, up to a daily limit per Bot (20 unless the server administrator changed it), and only while it runs on Claude Code with its computer on; otherwise the chat shows why it could not reply, and you are told in your own chat with the Bot. If it says the app on the Bot’s computer needs an update, update Mexerica on the computer where the Bot runs; the Bot answers as a guest again after that. Unchecking **Public** takes it out of teammates’ group chats and it stops replying in their direct chats. Only a person can add a teammate’s Bot, never another Bot, and only in the Desktop app for now. The server administrator can turn public Bots off; then the option does not show. Its replies carry a **Guest in this chat** label; point at it to read why the Bot is there and who can read the chat. When another Bot spoke right before it, a line says that Bot **passed the turn**. Replies posted before the server was updated have no label, and iPhone and Android do not show the label or the line yet.
+- **New Group Chat:** even with just one Bot and no name, this starts a separate group. For a private conversation, open the Bot itself. A sidebar section only organizes your shortcuts. It never invites anyone. Desktop shows the people and Bots you pick before you create the group. If some invitations fail, check the names and choose **Retry** to add only the missing members to the same group. **Open chat** opens the group as it stands.
+- **Who answers:** with a compatible server, use **@** on Desktop to find the Bot by its owner. Choose **Call Bot** to ask for a response or **Mention only** to refer to it without starting a turn. Replying to a Bot also addresses it. Older versions use text names. If two people or two Bots have the same name, pick the intended recipient from the menu. For a general message the server can choose which Bots to call. Otherwise all available Bots can receive it.
+- **Leave chat (Desktop):** the sidebar menu shows who will take over the group and its message history if you own it. The first other person to join takes over. If you are the last person, the chat will be archived. You can cancel before leaving.
+- **Guest Bots (Desktop):** you can make your own Bot public, for your team only: check **Public** when you create it or in **Edit Bot**. Teammates can then add it to their chats, in **Members** or **New Group Chat**, without you there. Before adding it, the app tells them that you, the Bot’s owner, can read what is posted in the chat while the Bot is in it; you read those chats, without writing, under **Teammates’ chats** in the Bot’s summary. Nothing from before it joined or after it leaves is shown to you or to the Bot. A guest Bot can only reply and react: it has none of your accounts, files, tools, memory or conversations. That holds even when you are in the chat too, in your own group chat included, for as long as it was a teammate who added it. To have your Bot work there as your own, remove it in **Members** and add it yourself. It answers people, not other Bots, up to a daily limit per Bot (20 unless the server administrator changed it), and only while it runs on Claude Code with its computer on; otherwise the chat shows why it could not reply, and you are told in your own chat with the Bot. If it says the app on the Bot’s computer needs an update, update Mexerica on the computer where the Bot runs; the Bot answers as a guest again after that. When you uncheck **Public**, your guest Bot leaves groups you are absent from. It stays in groups you participate in and in teammates’ direct chats. Desktop shows **Inactive · Private** there because it can no longer respond as a guest. Earlier messages remain in the chat. Only a person can add a teammate’s Bot, never another Bot, and only in the Desktop app for now. The server administrator can turn public Bots off; then the option does not show. Its replies carry a **Guest in this chat** label; point at it to read why the Bot is there and who can read the chat. When another Bot spoke right before it, a line says that Bot **passed the turn**. Replies posted before the server was updated have no label, and iPhone and Android do not show the label or the line yet.
 - **Adding people & access levels:** click **Add people** (on a Job) or **Members** (in a group). Roles:
   - **Owner**
   - **Can view** (read-only)
@@ -238,7 +248,8 @@ For a built-in provider, both the server and the connected Desktop must support 
 
 A person can let one of their Bots write to them first. It is **off** for every Bot until its owner turns it on: open the Bot's settings (**Settings → Bot settings → Automations**, or the Bot's details in its chat) → **Start conversations** → **Let this Bot write to you first**. A Bot cannot turn this on for itself.
 
-- **When it writes:** only about its own work: a question that has waited 2 hours for the person, a finished job nobody went back to for an hour, or a deadline it agreed to follow that comes within 24 hours. "We have not talked in a while" is never a reason, and staying quiet is the normal result.
+- **When it writes:** a question has waited 2 hours, a job has had a result to share for an hour, or a follow-up with a set deadline ends within 24 hours. A message about something else leaves the result available. The default seven-day limit on checks does not trigger a reminder.
+- **What comes first:** the Bot considers the nearest deadline first if it falls before the next check. Otherwise, the oldest waiting question comes first. Just before writing, the Bot checks that the same item still needs attention. Answering or snoozing a question stops its pending reminder.
 - **It only talks:** the message is text in the private chat between the Bot and the person. No tool runs and nothing is sent anywhere else. Never in a group, and not for a public or archived Bot or for Berga.
 - **Limits:** up to 4 messages a day per Bot and 6 a day for the person from all their Bots together. AI decides whether to write, up to 4 checks a day per Bot, and those checks count in the usual AI usage. With nothing concrete to say, no AI is used.
 - **Quiet:** it respects the Bot's **Quiet hours** (10 PM to 8 AM until changed), the person's own quiet hours, Focus and **Do not disturb**.
@@ -258,6 +269,8 @@ A person can let one of their Bots write to them first. It is **off** for every 
 - **Switch:** **Settings → You → Suggest models in @** turns the Models section off or on (on by default). With an older server the chip still goes as plain `@Model name` text.
 
 ## Helper jobs, Fork, Job Plan, Background & Shared Jobs
+
+- **Collapsed jobs on Android:** the row keeps its own description. Its indicator also covers hidden jobs: a request for your input takes priority over a running job, then a pause, background work and an unread reply. Changing the app language does not change that order.
 
 - **Helper jobs & background jobs:** Bots can delegate background work to child sessions that inherit their permissions and report back when done.
 - **Fork (`/fork`):** from `/` slash commands or **More actions**, **Fork job** / **Fork Bot** (or **Continue in an isolated copy** when applicable) branches a conversation without altering the original.
@@ -311,6 +324,8 @@ It uses only what the app already has: no AI writes it and nothing extra is spen
 
 ## Summarize conversation (Desktop)
 
+Use **Copy** for the whole summary or select text to copy just that part. Both actions check that the source messages are still available and unchanged.
+
 The **Summarize conversation** button at the top of a Job, a Bot chat, a group or one of a Bot's tabs writes a short summary to help the person pick the conversation up again: **What was asked**, **What happened** and **Still open** (only when a message says something is open). It starts only when the person presses it, reads only that conversation, never another tab, and changes nothing in it.
 
 - **Sources:** each entry has links such as **Source 1** that go to the message it came from, also when it is further up. An entry without a true source is not shown. If a message is edited or taken back, the entries that came from it go away: at once while the panel is open and the app is connected, otherwise when the person opens it again, presses a source or copies the text. If the person loses access to the conversation, the whole summary goes at the next of those checks. Without an answer from the server, a source does not open and nothing is copied, but the summary stays. Nothing is summarized again by itself. The panel closes when a source opens; pressing the button again shows the same summary.
@@ -346,6 +361,10 @@ To come back to something later, mark it unread. In a Job, hover a reply and cho
 ## Effort when the model or AI changes
 A saved effort level that the new model or AI does not offer is carried to the closest level it does offer (the higher one when two are equally close, so `xhigh` can become `max`), instead of going back to the default. A level you choose now is never swapped: if it is not offered, the choice is refused.
 
+## Model and effort below the message box (Desktop)
+
+Open the model below the message box. Where switching providers is available, compare providers, search models or use favorites, choose effort and select **Apply** for the active conversation. Closing before applying discards those choices. The separate effort button changes the level directly when the model supports it.
+
 ## Effort shortcuts (Desktop)
 
 In an open conversation, lower or raise the AI effort by one step without opening model settings: `Ctrl+Shift+,` and `Ctrl+Shift+.` on macOS, `Alt+Shift+,` and `Alt+Shift+.` on Windows and Linux. A short notice shows the new level; at the lowest or highest level, it says the effort is already at that level. The shortcuts are on by default and can be turned off with the **Effort shortcuts** switch at the bottom of the keyboard shortcuts sheet (`⌘/` on macOS, `Ctrl+/` elsewhere). While the switch is off, the two effort rows are hidden from the sheet.
@@ -364,6 +383,8 @@ With **Enter starts a new line**, use **Command+Enter** on Mac, iPhone, or iPad,
 The on-screen keyboard on phones and tablets works as before. In the Chrome extension, if that panel is already following a reply, finish the current reply before sending another message; the multiline shortcut does not stop the reply. This setting does not change the terminal's keyboard.
 
 ## Inbox ("Needs your reply")
+
+- **Links on iPhone, iPad and Android:** tap a link in a Bot's question or a Markdown document to open it just like a link in a chat. Conversations and plans open in Mexerica. Opening a link does not answer the question.
 
 Centralizes everything waiting on you so nothing gets lost as chats scroll:
 
@@ -422,7 +443,7 @@ Type at least **2 characters** in Search (**⌘K** / **Ctrl+K**) and the first l
 
 Search (**⌘K** / **Ctrl+K**) also finds words inside messages, not only Bot and job names. Type a word or phrase and matching messages appear in their own **Messages** group, or pick the **Messages** filter to see only them. Each result shows the conversation, a short excerpt with your words highlighted, who sent it and when; click it (or press Enter) to open the conversation right at that message.
 
-- **An old message:** a job reads back to it, however far up it is. **Loading earlier messages…** shows at the top meanwhile; you can keep scrolling and typing, and leaving stops it. Very far back takes a few seconds. If the message no longer exists, Mexerica says so. In channels, groups and Bot chats, only the latest **200** messages open right at the message on Desktop for now; an older one opens the chat at its end.
+- **An old message:** a job opens a distant match directly, with the surrounding messages in a separate section above the latest conversation. Choose **Load earlier messages** above the section or **Load more** below it to read in either direction. **Jump to latest** takes you back to the end. You can keep typing as new messages arrive. If the message no longer exists, Mexerica says so. In channels, groups and Bot chats, only the latest **200** messages open right at the message on Desktop for now; an older one opens the chat at its end.
 - **Attachments:** file names of attachments are searched too, and the result shows which file matched. To search the text inside PDFs and `.zip` files, see below.
 - **Inside files (when the server offers it):** once you type, **Also search inside files** appears under the filters. It starts off, and this device remembers your choice; **⌘⇧F** / **Ctrl+Shift+F** turns it on and off. Turned on, a result found inside a PDF shows the page and an excerpt; choose it to open the PDF at that page. If the PDF is no longer kept, the conversation opens at the message it was sent in. A result found inside a `.zip` shows the name of the file in it and an excerpt; choose it to open the conversation at the message the `.zip` was sent in.
   - Only PDFs and `.zip` files sent in conversations after the server began to read each of them are searched, up to **25 MB** each. In a long PDF only the beginning is searched: about **64,000 characters**, roughly the first 20 full pages.
@@ -505,7 +526,7 @@ Select some text inside one message (in a Job or Bot conversation, or in a team 
 ## Context Usage & Automatic Pruning
 
 - **Idle conversations:** the server can reduce memory used by finished replies that are already saved. The conversation stays open, its messages are unchanged, and you can keep chatting without waking it. Work in progress, approvals, and moving a conversation are left alone.
-- When idle, chats display **`{percent}% of the conversation space used`** when the AI reports it.
+- When idle, chats display **`{percent}% of the conversation space used`** when the AI reports it. On Desktop, open the percentage below the message box for details. **Unavailable** means there is no confirmed reading for this model.
 - **Automatic pruning:** once conversation payload exceeds **96 KB**, old tool outputs are trimmed automatically while protecting the latest **2 steps** (minimum savings thresholds apply). Summarization compaction is automatic; `/compact` asks for one now.
 - **`/compact` (Desktop, iPhone, Android, the Chrome extension and the CLI, also as `mexerica compact --session ID`):** typed in any chat with an AI, or picked from the `/` menu where the app has one, it compacts that AI's session. It is never sent as a message, and the messages in the chat stay as they are. In a direct chat with a Bot it compacts the Bot's own session, which its other chats share; in a group it compacts each Bot you own there. The app says it worked only when the AI confirms it. When Mexerica finds no way to compact an AI, the app asks first whether to start a new session with only the recent messages: older details leave the AI's memory but stay in the chat, and this cannot be undone. Canceling or closing the question changes nothing. In the CLI, `mexerica compact` starts one only with `--new-session`. If the connection drops or the work is stopped after the command went out, the app says the AI did not confirm it. In incognito there is nothing to compact, because each message starts fresh. Only the owner can use it, and an older server says it needs an update. Typed as a reply on a phone notification it is not sent; open the chat to use it.
 

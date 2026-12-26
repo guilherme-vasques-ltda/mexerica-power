@@ -24,6 +24,16 @@ export const QUICK_SHORTCUTS = Object.freeze([
   'escape',
 ] as const)
 
+/** The executors read the shortcuts of the Mac, and the one of Windows sends them as its own. */
+export const executorKeys = (shortcut: string) =>
+  shortcut === 'alt+left'
+    ? 'cmd+['
+    : shortcut === 'alt+right'
+      ? 'cmd+]'
+      : shortcut.endsWith('tab')
+        ? shortcut
+        : shortcut.replace(/^ctrl\+/, 'cmd+')
+
 export type QuickShortcut = (typeof QUICK_SHORTCUTS)[number]
 
 export type QuickInput =

@@ -22,9 +22,11 @@ type NativeKey =
  * that card is offered.
  */
 const WHEN_OFFERED: Record<string, NativeKey> = {
+  canva: 'canva',
   better_stack: 'betterstack',
   calendly: 'calendly',
   confluence: 'confluence',
+  googlesheets: 'googlesheets',
   grafana: 'grafana',
   higgsfield: 'higgsfield',
   junglescout: 'junglescout',

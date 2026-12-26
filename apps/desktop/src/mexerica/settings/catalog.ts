@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 /* eslint-disable max-lines -- the file was at the limit; Connected apps adds its lines */
 import {
   Accessibility,
@@ -8,6 +9,7 @@ import {
   FolderOpen,
   LifeBuoy,
   ListChecks,
+  PanelsTopLeft,
   Plug,
   Shield,
   ShieldCheck,
@@ -20,7 +22,7 @@ import { BOTS_SECTION, resolveBotEditor } from '../bot-settings/route.ts'
 import { STORAGE_CONNECT_ANCHOR } from '../files/settings-link.ts'
 import { MEMORY_SETTINGS_SECTION, resolveMemorySettings } from '../memory-center/settings-route.ts'
 import { OUTSIDE_CHECK_SECTION } from '../outside-check/settings-nav.ts'
-import { isMac } from '../../lib/platform.ts'
+import { isMac, isWindows } from '../../lib/platform.ts'
 import { BOT_REACTIONS_SECTION } from '../reactions/settings-nav.ts'
 import { desktopBridge, SKYBERGA_SECTION } from '../skyberga/desktop-bridge.ts'
 
@@ -31,6 +33,8 @@ import type { SettingsNavGroup, SettingsNavItem } from '../../views/settings/set
 export { BOTS_SECTION }
 export const NOTICES_SECTION = 'you.notices'
 export const FILES_SECTION = 'you.files'
+/** What the person published at mexerica.page (MEP-2210). */
+export const PAGES_SECTION = 'you.pages'
 export const APPROVALS_SECTION = 'bots.approvals'
 export const ENGINES_SECTION = 'ai.engines'
 export const CONNECTORS_SECTION = 'connections.connectors'
@@ -69,6 +73,8 @@ export type SettingsOffers = {
   berga: boolean
   /** The server keeps the Bots' files: their space and where new ones go. */
   files: boolean
+  /** The server publishes pages. */
+  pages?: boolean
   /** The server has the page that manages projects. */
   projects?: boolean
   wiki?: boolean
@@ -89,6 +95,7 @@ const LAYOUT: { title: string; keys: string[] }[] = [
       MEMORY_SETTINGS_SECTION,
       'preferences.localSetup',
       FILES_SECTION,
+      PAGES_SECTION,
     ],
   },
   {
@@ -173,6 +180,7 @@ const KEYWORDS: Partial<Record<string, string[]>> = {
     'Backblaze B2',
     'Bunny',
   ],
+  [PAGES_SECTION]: [t('Published on the web'), t('Share'), 'mexerica.page', 'HTML'],
   'workspace.general': [t('Team settings'), t('Team ID'), t('Name')],
   'workspace.members': [t('Team settings')],
   'workspace.billing': [t('Team settings')],
@@ -277,8 +285,7 @@ const BERGA_NOTICE_WORDS = [
 /** The sections only Mexerica has, each shown when there is something behind it. */
 function ownItems(offers: SettingsOffers): SettingsNavItem[] {
   return [
-    // Off the Mac the section is one sentence that says so, instead of nothing at all.
-    ...(desktopBridge() || !isMac
+    ...(desktopBridge() || (!isMac && !isWindows)
       ? [{ key: SKYBERGA_SECTION, label: 'Skyberga', icon: Accessibility }]
       : []),
     ...(offers.berga || offers.silence
@@ -300,6 +307,7 @@ function ownItems(offers: SettingsOffers): SettingsNavItem[] {
     ...(offers.files
       ? [{ key: FILES_SECTION, label: t('Files and storage'), icon: FolderOpen }]
       : []),
+    ...(offers.pages ? [{ key: PAGES_SECTION, label: t('My pages'), icon: PanelsTopLeft }] : []),
     ...(offers.wiki ? [{ key: WIKI_SECTION, label: t('Team Wiki'), icon: BookOpen }] : []),
     ...(offers.projects ? [{ key: PROJECTS_SECTION, label: t('Projects'), icon: FolderGit2 }] : []),
     ...(offers.connectedApps

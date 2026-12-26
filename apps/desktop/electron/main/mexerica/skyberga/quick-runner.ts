@@ -10,7 +10,7 @@ import { confirmReason } from './confirm-policy.ts'
 import { instantScope, parseInstantCommand } from './instant.ts'
 import { createLabelCache, matchExactLabel, validateOcrLabels } from './label-match.ts'
 import { knownSite } from './open-names.ts'
-import { shortcutFor } from './quick-runner-types.ts'
+import { inBrowser, shortcutFor } from './quick-runner-types.ts'
 import { sameSurface } from './safety-gate.ts'
 
 import type { InstantIntent, ScrollDirection } from './instant.ts'
@@ -326,6 +326,9 @@ export function createQuickRunner(deps: QuickRunnerDeps) {
       if (gateErr) return fail(intent.kind, grant.mode, start, gateErr)
       if (signal.aborted) return fail(intent.kind, grant.mode, start, 'quick_paused')
 
+      // Elsewhere the same keys may close a whole document: that is for the Bot to look at.
+      if (intent.kind === 'tab' && intent.action === 'close' && !inBrowser(inspected.surface))
+        return { handled: false }
       if (intent.kind === 'click_label') {
         return runClickLabel(intent, grant, inspected.surface, signal, start)
       }
@@ -343,6 +346,7 @@ export function createQuickRunner(deps: QuickRunnerDeps) {
           direction: resolved.direction,
           unit: resolved.unit,
           amount: resolved.amount,
+          ...(intent.keep && { keep: true }),
           surface: inspected.surface,
           grant,
           signal,

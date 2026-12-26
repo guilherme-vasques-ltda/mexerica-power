@@ -10,6 +10,8 @@ export type StorageCapabilities = {
   backup?: true
   device?: true
   botDeletion?: true
+  /** The person may publish the pages their Bots make (MEP-2205). */
+  pages?: true
 }
 
 export const NO_STORAGE: StorageCapabilities = { botStorage: false, shared: false, quota: false }
@@ -78,6 +80,8 @@ export type BotStorageOp =
   | { kind: 'confirmDeletion'; requestId: string }
   | { kind: 'dismissDeletion'; requestId: string }
   | { kind: 'removeWhatsappMedia'; fileIds: string[] }
+  | { kind: 'pageVersions'; artifactId: string }
+  | { kind: 'savePage'; artifactId: string; title: string; content: string }
 
 type Json = Record<string, unknown>
 
@@ -99,6 +103,7 @@ export function parseStorageCapabilities(raw: unknown): StorageCapabilities {
     ...(raw.botStorageBackup === true ? { backup: true } : {}),
     ...(raw.botStorageDevice === true ? { device: true } : {}),
     ...(raw.botDeletion === true ? { botDeletion: true } : {}),
+    ...(raw.botPages === true ? { pages: true } : {}),
   }
 }
 
@@ -229,6 +234,7 @@ export function botStorageRequest(
     botStoragePath(sessionId, rest, { ...query, teamId })
   const file = (id: string) => `files/${encodeURIComponent(safeId(id))}`
   const deletion = (id: string) => `deletions/${encodeURIComponent(safeId(id))}`
+  const page = (id: string) => `prototypes/${encodeURIComponent(safeId(id))}`
 
   switch (op.kind) {
     case 'list':
@@ -264,6 +270,13 @@ export function botStorageRequest(
         path: botStoragePath(sessionId, 'media/remove', { teamId }, 'whatsapp'),
         body: { fileIds: removalIds(op.fileIds).map(safeId) },
       }
+    case 'pageVersions':
+      return { method: 'GET', path: at(page(op.artifactId)) }
+    case 'savePage': {
+      const { artifactId, title, content } = op
+
+      return { method: 'POST', path: at('prototypes'), body: { artifactId, title, content } }
+    }
   }
 }
 

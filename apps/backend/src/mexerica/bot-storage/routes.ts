@@ -7,6 +7,8 @@ import { z } from 'zod'
 import { config } from '@/config'
 
 import { registerBotDeletionRoutes } from '../bot-deletion/routes'
+import { registerPublicLinks } from '../drive/public-links'
+import { registerPublicPages } from '../drive/public-page'
 import { registerDrive } from '../drive/routes'
 import { registerPrototypeRoutes } from '../prototypes/routes'
 
@@ -37,6 +39,8 @@ export function botStorageCapabilities(
     managed?: MexericaBotStorageSettings['managed']
     device?: boolean
     botDeletion?: boolean
+    publicLinks?: boolean
+    pages?: boolean
   },
 ) {
   if (!settings.enabled) return {}
@@ -54,6 +58,9 @@ export function botStorageCapabilities(
           driveMove: true,
           // Folders are made, renamed and deleted on their own (MEP-1805).
           driveFolders: true,
+          // The server copies a file, beside the original or into another folder of its space.
+          driveCopy: true,
+          ...(settings.publicLinks ? { drivePublicLinks: true } : {}),
         }
       : {}),
     ...(settings.s3 ? { botStorageS3: true, botStorageMove: true } : {}),
@@ -65,6 +72,8 @@ export function botStorageCapabilities(
     ...(settings.managed ? { botStorageManaged: true } : {}),
     ...(settings.device ? { botStorageDevice: true } : {}),
     ...(settings.botDeletion ? { botDeletion: true } : {}),
+    // The person may publish the pages their Bots make (MEP-2205).
+    ...(settings.pages ? { botPages: true } : {}),
   }
 }
 
@@ -99,7 +108,9 @@ export function createBotStorageRoutes(deps: Partial<BotStorageRouteDeps> = {}) 
     return ready()
   }
 
-  app.get('/mexerica-storage/capabilities', (c) => c.json(botStorageCapabilities(settings())))
+  app.get('/mexerica-storage/capabilities', (c) =>
+    c.json(botStorageCapabilities({ ...settings(), pages: config.mexericaPages !== null })),
+  )
 
   app.get('/mexerica-storage/usage', async (c) => {
     const ctx = ready()
@@ -111,7 +122,14 @@ export function createBotStorageRoutes(deps: Partial<BotStorageRouteDeps> = {}) 
   registerSpaceRoutes(app, '/bots/:sessionId', botAccess, ready)
   registerSpaceRoutes(app, '/channels/:sessionId', groupAccess, shared)
   registerSpaceRoutes(app, '/teams/:teamId', teamAccess, shared)
-  registerDrive(app, shared, requireShared)
+  const linksOn = () => {
+    requireShared()
+    if (!settings().publicLinks) unavailable()
+  }
+
+  registerPublicLinks(app, '/channels/:sessionId', groupAccess, linksOn)
+  registerPublicLinks(app, '/teams/:teamId', teamAccess, linksOn)
+  registerDrive(app, shared, requireShared, linksOn)
   registerPrototypeRoutes(app, ready)
   registerBackupRoutes(app, ready)
   registerBotDeletionRoutes(app, () => {
@@ -176,7 +194,16 @@ export function createBotStorageRoutes(deps: Partial<BotStorageRouteDeps> = {}) 
 }
 
 export function createBotStorageObjectRoutes(deps: Partial<BotStorageRouteDeps> = {}) {
-  return objectRoutes({ ...liveDeps, ...deps })
+  const all = { ...liveDeps, ...deps }
+  const app = objectRoutes(all)
+
+  registerPublicPages(app, () => {
+    const current = all.settings()
+
+    return current.enabled && current.shared && current.publicLinks ? all.context(current) : null
+  })
+
+  return app
 }
 
 startBotStorageSweep()

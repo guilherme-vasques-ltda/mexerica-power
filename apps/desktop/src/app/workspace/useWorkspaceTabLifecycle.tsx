@@ -1,7 +1,8 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { useCallback, useEffect } from 'react'
 
 import { api } from '../../api'
-import { restorePersistedTab } from '../../app/workspacePersistence'
+import { restorePersistedTab, serializeWorkspace } from '../../app/workspacePersistence'
 import { logNewTabRequested } from '../../lib/tabSwitchLog'
 import { collectLocalTerminalTabIds, planSshTeardownForLogout } from '../../lib/terminalTabTeardown'
 
@@ -26,12 +27,9 @@ function pushClosedTabSnapshot(
   closing: WorkspaceTabState,
 ) {
   if (stack.at(-1)?.closedId === closing.id) return
-  stack.push({
-    closedId: closing.id,
-    navHistory: closing.navHistory,
-    navHistoryIndex: closing.navHistoryIndex,
-    title: closing.pageMeta?.title ?? closing.restoredTitle,
-  })
+  const snapshot = serializeWorkspace([closing], closing.id)?.tabs[0]
+
+  if (snapshot) stack.push({ ...snapshot, closedId: closing.id })
   if (stack.length > 10) stack.shift()
 }
 
@@ -93,6 +91,8 @@ export function useWorkspaceTabLifecycle(a: Args) {
       // new id, runtime state (SSH PTY, kubeconfig context, loading flags) reset,
       // navigation history copied.
       const clone = restorePersistedTab({
+        browserProfile: src.browserProfile,
+        browserZoom: src.browserZoom,
         navHistory: src.navHistory,
         navHistoryIndex: src.navHistoryIndex,
         title: src.pageMeta?.title ?? src.restoredTitle,

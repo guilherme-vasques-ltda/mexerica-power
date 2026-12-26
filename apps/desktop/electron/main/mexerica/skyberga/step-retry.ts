@@ -1,10 +1,21 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { pauseFor } from './step-evidence.ts'
 import { sameSurface } from './surface-policy.ts'
+import type { StepReport } from './step-left.ts'
 import type { Place } from './step-place.ts'
 import type { Sight } from './window-view.ts'
 import type { WorkStep } from './work-step.ts'
 import type { ToolRefusal } from '../../skyberga/live/live-transport.ts'
+import type { SkybergaErrorCode } from '../../../../../../packages/skyberga/src/v1.3.ts'
+
+/** What the panel says when the work stops for one of these. */
+export const GAVE_UP: Partial<Record<NonNullable<StepReport['reason']>, SkybergaErrorCode>> = {
+  target_changed: 'target_not_found',
+  not_found: 'target_not_found',
+  failed: 'driver_error',
+  screen_unavailable: 'comm_error',
+  live_paused: 'comm_error',
+}
 
 const MAY_BE_LATE: ReadonlySet<ToolRefusal> = new Set([
   'target_changed',
@@ -23,6 +34,30 @@ export function openedOrigin(steps: readonly WorkStep[], index: number) {
   const open = steps[before]?.direct
 
   return open?.action === 'open_url' ? new URL(open.url).origin : null
+}
+
+/**
+ * Whether a step goes on after a connection was lost and came back, with nobody pausing it: the
+ * same window, or the one just opened, and exactly one control that is the one meant.
+ */
+export function goesOnIn(
+  { window, screen }: Sight,
+  { selector }: WorkStep,
+  before: WorkStep | undefined,
+  place: Place | null,
+) {
+  const open = before?.direct
+  const same = place
+    ? sameSurface(window, place.window) && (!place.window.site || window.site === place.window.site)
+    : open?.action === 'open_url'
+      ? window.site === new URL(open.url).origin
+      : (open?.action === 'open_app' || open?.action === 'switch_app') &&
+        (screen.app === open.app || window.bundleId === open.app)
+  const targets = screen.controls.filter(
+    ({ role, label }) => role === selector?.role && label === (selector.redactedLabel ?? ''),
+  )
+
+  return same && targets.length === 1
 }
 
 export async function settledPage(

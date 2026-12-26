@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { MongoServerError, ObjectId } from 'mongodb'
 import { z } from 'zod'
 
@@ -35,7 +36,23 @@ export const profileUpdateSchema = z
   })
   .strict()
 
+const languageOnly = z.object({ language: z.enum(SUPPORTED_LANGUAGES) }).strict()
+
 export async function updateProfile(userId: string, input: unknown) {
+  // A second device may have edited the profile since the language picker opened.
+  const preference = languageOnly.safeParse(input)
+
+  if (preference.success) {
+    const user = await users().findOneAndUpdate(
+      { _id: new ObjectId(userId), deletedAt: { $exists: false } },
+      { $set: { language: preference.data.language, updatedAt: new Date() } },
+      { returnDocument: 'after' },
+    )
+
+    if (!user) throw new AppError(404, 'user_not_found', 'Your account no longer exists')
+
+    return mapUser(user)
+  }
   const parsed = profileUpdateSchema.safeParse(input)
 
   if (!parsed.success)

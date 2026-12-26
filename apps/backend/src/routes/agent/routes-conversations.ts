@@ -30,6 +30,7 @@ import { isTeamIdShape } from '@/lib/team-id'
 import { withArchivedStorage } from '@/mexerica/bot-storage/archived-usage'
 import { viewerActionFields } from '@/mexerica/conversation-detail'
 import { parseLifecycleParam } from '@/mexerica/conversation-lifecycle/params'
+import { pushSignals } from '@/mexerica/push-read/signals'
 import { nextPromptDetail } from '@/mexerica/next-prompt/policy'
 import { replyFailureLines, wantsReplyFailures } from '@/mexerica/reply-failure/timeline'
 import { reservedObserver } from '@/mexerica/reserved-bots/caller'
@@ -42,7 +43,7 @@ import {
   serializeConversationActiveRun,
   serializeConversationForViewer,
 } from './conversation-view'
-import { parseArchivedParam, parseSortParam } from './conversations-list-params'
+import { parseArchivedParam, parseListScope, parseSortParam } from './conversations-list-params'
 import { restingRuntimeState, serializeConversationList } from './conversations-list-view'
 import { parseTriggerIdsParam } from './conversations-trigger-param'
 import {
@@ -81,17 +82,10 @@ agent.get('/conversations', async (c) => {
   if (!teamId) {
     throw new AppError(403, 'forbidden', 'You are not a member of this team')
   }
-  const scopeParam = c.req.query('scope')
+  const scope = parseListScope(c.req.query('scope'))
 
-  if (
-    scopeParam != null &&
-    scopeParam !== 'mine' &&
-    scopeParam !== 'team' &&
-    scopeParam !== 'shared'
-  ) {
-    throw new AppError(400, 'invalid_request', "scope must be 'mine', 'team' or 'shared'")
-  }
-  const scope = scopeParam ?? undefined
+  if (c.req.query('desktopFocused') === 'true')
+    void pushSignals.focus(userId, teamId, c.get('sessionId'))
   const ownerId = c.req.query('ownerId')?.trim() || undefined
 
   if (ownerId && !isTeamIdShape(ownerId)) {

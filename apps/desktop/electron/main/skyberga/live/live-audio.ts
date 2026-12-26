@@ -17,6 +17,9 @@ const HOST_ERRORS = {
   internalError: 'live_audio_failed',
 } as const satisfies Record<string, AudioError>
 
+/** An answer arrives in bursts, faster than the sound helper reads it. */
+const maxAnswerWaiting = 4 * 1024 * 1024
+
 export class LiveAudioFault extends LiveFault {
   readonly reason: (typeof AUDIO_PAUSES)[AudioError]
   constructor(code: AudioError) {
@@ -103,7 +106,9 @@ export async function openLiveAudioHost(
 
     const abort = () => close()
     const command = (entry: object, stream = input) => {
-      if (closed || stream.destroyed || stream.writableLength > 48 * 1024) return false
+      const limit = stream === input ? maxAnswerWaiting : 48 * 1024
+
+      if (closed || stream.destroyed || stream.writableLength > limit) return false
       stream.write(JSON.stringify(entry) + '\n')
 
       return true

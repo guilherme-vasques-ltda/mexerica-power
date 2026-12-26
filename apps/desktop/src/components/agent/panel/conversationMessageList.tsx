@@ -7,6 +7,7 @@ import { Fragment, useContext, useMemo } from 'react'
 import { t } from '../../../i18n'
 import { runtimeAllows, runtimeIsExecuting } from '../../../lib/runtimeExecution'
 import { BergaAssistantMessage } from '../../../mexerica/berga/BergaSpeech'
+import { BrowserLive } from '../../../mexerica/browser-live/BrowserLive'
 import { UndoGate } from '../../../mexerica/chat/checkpoints'
 import { RewindNotice } from '../../../mexerica/chat/rewind/RewindNotice'
 import { RewindScope } from '../../../mexerica/chat/rewind/RewindScope'
@@ -57,6 +58,7 @@ const proposesPermission = (message: Message) =>
   message.parts.some((part) => part.type === 'tool' && part.toolName === 'propose_permission_grant')
 
 function MessageList({
+  visible,
   tab,
   teamId,
   currentUrl,
@@ -77,6 +79,7 @@ function MessageList({
   onRequestFeedbackComment,
 }: Pick<
   ConversationProps,
+  | 'visible'
   | 'teamId'
   | 'currentUrl'
   | 'onLoadEarlier'
@@ -223,7 +226,7 @@ function MessageList({
           )}
         </div>
       )}
-      {messages.length === 0 ? (
+      {messages.length === 0 && !tab.berga ? (
         <div className="flex min-h-[30vh] items-end">
           <AgentHomeAnimation />
         </div>
@@ -312,6 +315,9 @@ function MessageList({
           onOpenNuphosLink={onOpenNuphosLink}
         />
       ))}
+      {visible && teamId && !tab.foreign && !tab.readOnly && !tab.unsaved && (
+        <BrowserLive team={teamId} session={tab.sessionId} onDrawn={onWaitingCardDrawn} />
+      )}
       <OpenQuestionCards tab={tab} now={now} onWaitingCardDrawn={onWaitingCardDrawn} />
       {tab.movingTo && <MovingSessionLine label={tab.movingTo} />}
       <InlineBackgroundWork

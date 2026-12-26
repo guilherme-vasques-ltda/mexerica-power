@@ -2,6 +2,8 @@ package ai.nuphos.android.mexerica.files
 
 import ai.nuphos.android.R
 import ai.nuphos.android.ui.profile.PushedPage
+import android.text.format.Formatter
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
@@ -17,7 +19,6 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
-import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
@@ -42,6 +43,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -59,18 +61,25 @@ private data class DrivePlace(val scope: DriveScope, val view: DriveView, val fo
 /** What was read of one place; a part that failed is null and the rest still shows. */
 private class DriveLoaded(val place: DrivePlace, val documents: List<DriveEntry>?, val listing: FileListing?, val failed: Boolean)
 
+/** Where a link leaves the person in the Drive. */
+internal class DriveStart(val scope: DriveScope, val folder: String = "", val document: String? = null, val file: StoredFile? = null)
+
 /** The personal and the team Drive (MEP-1833), with the folders and actions of the computer. */
 @Composable
 fun MexericaDrivePage(token: String, teamId: String, userId: String, capabilities: StorageCapabilities, onBack: () -> Unit) = key(token, teamId) {
-    DrivePage({ scope -> BotStorageApi(token, teamId, "", drive = scope) }, userId, capabilities, onBack)
+    DrivePage({ scope -> BotStorageApi(token, teamId, "", drive = scope) }, userId, capabilities, onBack = onBack)
 }
 
 @Composable
-internal fun DrivePage(apiFor: (DriveScope) -> BotStorageApi, userId: String, capabilities: StorageCapabilities, onBack: () -> Unit) {
-    var scope by rememberSaveable { mutableStateOf(DriveScope.PERSONAL) }
+internal fun DrivePage(
+    apiFor: (DriveScope) -> BotStorageApi, userId: String, capabilities: StorageCapabilities, start: DriveStart? = null, onBack: () -> Unit,
+) {
+    var scope by rememberSaveable { mutableStateOf(start?.scope ?: DriveScope.PERSONAL) }
     var view by rememberSaveable { mutableStateOf(DriveView.ACTIVE) }
-    var folder by rememberSaveable { mutableStateOf("") }
-    var opened by rememberSaveable { mutableStateOf<String?>(null) }
+    var folder by rememberSaveable { mutableStateOf(start?.folder.orEmpty()) }
+    var opened by rememberSaveable { mutableStateOf(start?.document) }
+    var order by rememberSaveable { mutableStateOf(DriveOrder.NAME) }
+    val details = remember { mutableStateOf<DriveRow?>(start?.file?.let { DriveRow.File(it) }) }
     val api = remember(scope) { apiFor(scope) }
     val scroll = rememberScrollState()
     val loaded = remember { mutableStateOf<DriveLoaded?>(null) }
@@ -84,11 +93,8 @@ internal fun DrivePage(apiFor: (DriveScope) -> BotStorageApi, userId: String, ca
         onBack = { if (folder.isEmpty()) onBack() else folder = parentOf(folder) },
         titleTag = "mexerica-drive-title",
     ) {
-        Column(
-            Modifier.fillMaxSize().verticalScroll(scroll).navigationBarsPadding().padding(horizontal = 16.dp, vertical = 8.dp)
-                .testTag("mexerica-drive"),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
+        DriveFolder(api, DrivePlace(scope, view, folder), loaded, details, order, userId, capabilities, scroll,
+            onOrder = { order = it }, onFolder = { folder = it }, onOpen = { opened = it }) {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 DriveScope.entries.forEach { choice ->
                     FilterChip(selected = scope == choice, onClick = { scope = choice; folder = "" }, modifier = Modifier.testTag("mexerica-drive-${choice.id}"),
@@ -101,17 +107,18 @@ internal fun DrivePage(apiFor: (DriveScope) -> BotStorageApi, userId: String, ca
                         modifier = Modifier.testTag("mexerica-drive-view-${choice.name.lowercase()}"))
                 }
             }
-            DriveFolder(api, DrivePlace(scope, view, folder), loaded, userId, capabilities, onFolder = { folder = it }, onOpen = { opened = it })
         }
     }
 }
 
 @Composable
 private fun DriveFolder(
-    api: BotStorageApi, place: DrivePlace, held: MutableState<DriveLoaded?>, userId: String, capabilities: StorageCapabilities,
-    onFolder: (String) -> Unit, onOpen: (String) -> Unit,
+    api: BotStorageApi, place: DrivePlace, held: MutableState<DriveLoaded?>, details: MutableState<DriveRow?>, order: DriveOrder,
+    userId: String, capabilities: StorageCapabilities, scroll: ScrollState,
+    onOrder: (DriveOrder) -> Unit, onFolder: (String) -> Unit, onOpen: (String) -> Unit, header: @Composable () -> Unit,
 ) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     val work = rememberCoroutineScope()
     var loaded by held
     var version by remember { mutableIntStateOf(0) }
@@ -119,6 +126,10 @@ private fun DriveFolder(
     var failed by remember(place) { mutableStateOf<Int?>(null) }
     var asked by remember(place) { mutableStateOf<FolderAsk?>(null) }
     var creating by remember(place) { mutableStateOf(false) }
+    var picked by rememberSaveable(place.scope, place.view, place.folder) { mutableStateOf(ArrayList<String>()) }
+    var moving by remember(place) { mutableStateOf(false) }
+    var notMoved by remember(place) { mutableStateOf<Pair<String, Int>?>(null) }
+    var grid by remember { mutableStateOf(drivePreferences(context).getBoolean(DRIVE_GRID_KEY, true)) }
     val active = place.view == DriveView.ACTIVE
     val inTrash = place.view == DriveView.TRASH
 
@@ -152,75 +163,186 @@ private fun DriveFolder(
         failed = if (StorageProblem.of(it) == StorageProblem.COMPUTER_OFF) R.string.mexerica_drive_host_offline else R.string.mexerica_files_failed_download
     }, onUploaded = { version++ })
     val data = loaded?.takeIf { it.place == place }
-    if (data == null) {
-        CircularProgressIndicator(Modifier.padding(16.dp))
-        return
-    }
-    val rows = driveRows(data.documents.orEmpty(), data.listing, place.scope, place.folder, archived = place.view == DriveView.ARCHIVED)
-    val canWrite = data.listing?.canWrite == true
+    val rows = data?.let { driveRows(it.documents.orEmpty(), it.listing, place.scope, place.folder, archived = place.view == DriveView.ARCHIVED) }
+    val canWrite = data?.listing?.canWrite == true
     val holdsFolders = active && canHoldFolders(place.folder, canWrite, capabilities, drive = true)
+    val all = rows?.all(place.folder).orEmpty()
+    val orders = offeredOrders(all)
+    val shownOrder = order.takeIf { it in orders } ?: DriveOrder.NAME
+    fun locked(row: DriveRow) =
+        active && row is DriveRow.Folder && isLockedFolder(botSpace = false, place.folder, row.name, data?.listing?.lockedFolders)
+    val movable = if (!active) emptyMap() else all.mapNotNull { row ->
+        selectableMove(row, userId, canWrite, holdsFolders, locked(row))?.let { row.key to it }
+    }.toMap()
+    val selected = picked.filter { it in movable }
+    val selecting = selected.isNotEmpty()
+    fun toggle(key: String) {
+        if (!busy && key in movable) picked = ArrayList(if (key in picked) picked - key else picked + key)
+    }
 
-    if (data.failed) ErrorRow(R.string.mexerica_drive_failed_load) { version++ }
-    failed?.let { Problem(it) }
-    if (active && canWrite) {
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Button(onClick = { creating = true }, enabled = !busy, modifier = Modifier.heightIn(min = 48.dp).testTag("mexerica-drive-new-document")) {
-                Icon(Icons.Outlined.Add, null, Modifier.size(18.dp))
-                Text(stringResource(R.string.mexerica_drive_new_document), Modifier.padding(start = 8.dp))
+    fun moveSelected(to: String) {
+        if (busy) return
+        val entries = all.filter { it.key in selected }.map { it to movable.getValue(it.key) }
+        moving = false
+        busy = true
+        notMoved = null
+        work.launch {
+            val stayed = moveEach(entries) { api.move(it.second, to) }
+            picked = ArrayList(stayed.map { it.first.first.key })
+            stayed.firstOrNull()?.let { (_, failure) ->
+                notMoved = notMovedNames(stayed.map { it.first.first.name }) { resources.getString(R.string.mexerica_drive_more_names, it) } to
+                    (folderRefusal(failure) ?: R.string.mexerica_drive_failed_change)
             }
-            if (holdsFolders) NewFolderButton(!busy) { asked = FolderAsk.Create(place.folder) }
-            UploadRow(transfers.uploading, busy, transfers.upload)
+            busy = false
+            version++
         }
-        transfers.refused?.let { RefusalNote(R.string.mexerica_files_upload_failed, it) }
     }
-    if (place.folder.isNotEmpty()) TextButton(onClick = { onFolder(parentOf(place.folder)) }, modifier = Modifier.testTag("mexerica-drive-up")) {
-        Text(stringResource(R.string.mexerica_files_back) + " · " + drivePath(context, place.folder))
-    }
-    rows.folders.forEach { name ->
-        val path = pathIn(place.folder, name)
-        FolderRow(path, !busy, onOpen = { onFolder(path) }, onAsk = if (holdsFolders) ({ asked = it }) else null)
-    }
-    rows.documents.forEach { document ->
-        DocumentRow(document, document.sharedWith(userId), !busy, onOpen = { onOpen(document.id) }, onAsk = { asked = it },
-            onRestore = { change { api.setArchived(document.id, false) } })
-    }
-    rows.files.forEach { file ->
-        FileRow(context, file, inTrash, canWrite, busy,
-            onDownload = { transfers.download(file) },
-            onTrash = { asked = FolderAsk.TrashFile(file) },
-            onAsk = { asked = it },
-            onRestore = { change { api.restore(file.id) } },
-            onDelete = null,
-            path = { drivePath(context, it) })
-    }
-    if (!data.failed && rows.folders.isEmpty() && rows.documents.isEmpty() && rows.files.isEmpty()) Text(
-        stringResource(if (inTrash) R.string.mexerica_files_trash_empty else R.string.mexerica_files_folder_empty),
-        style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("mexerica-drive-empty"),
-    )
 
+    fun actions(row: DriveRow): List<ItemAction> = buildList {
+        if (row.key in movable) add(ItemAction(R.string.mexerica_drive_select) { toggle(row.key) })
+        add(ItemAction(R.string.mexerica_drive_details) { details.value = row })
+        val teamId = api.teamId
+        if (teamId != null && !inTrash && (row as? DriveRow.File)?.file?.ready != false) add(ItemAction(R.string.chat_share_copy_link) {
+            copyDriveLink(context, DriveLink.of(teamId, row, place.scope, userId, data?.listing?.fileLinks == true))
+        })
+        when (row) {
+            is DriveRow.Folder -> if (holdsFolders && !locked(row)) {
+                add(ItemAction(R.string.mexerica_home_rename) { asked = FolderAsk.RenameFolder(row.path) })
+                add(ItemAction(R.string.composer_move) { asked = FolderAsk.MoveFolder(row.path) })
+                add(ItemAction(R.string.mexerica_home_delete, danger = true) { asked = FolderAsk.DeleteFolder(row.path) })
+            }
+            is DriveRow.Document -> {
+                val document = row.entry
+                val shared = document.sharedWith(userId)
+                if (document.canEdit && !document.archived) {
+                    add(ItemAction(R.string.mexerica_home_rename) { asked = FolderAsk.RenameDocument(document) })
+                    if (!shared) add(ItemAction(R.string.composer_move) { asked = FolderAsk.MoveDocument(document) })
+                }
+                if (document.canManage) add(
+                    if (document.archived) ItemAction(R.string.mexerica_files_restore) { change { api.setArchived(document.id, false) } }
+                    else ItemAction(R.string.mexerica_drive_archive) { asked = FolderAsk.ArchiveDocument(document) })
+            }
+            is DriveRow.File -> if (!inTrash) {
+                if (row.file.ready) add(ItemAction(R.string.mexerica_files_download) { transfers.download(row.file) })
+                if (canWrite) {
+                    add(ItemAction(R.string.mexerica_home_rename) { asked = FolderAsk.RenameFile(row.file) })
+                    add(ItemAction(R.string.composer_move) { asked = FolderAsk.MoveFile(row.file) })
+                    add(ItemAction(R.string.mexerica_files_move_to_trash, danger = true) { asked = FolderAsk.TrashFile(row.file) })
+                }
+            }
+        }
+    }
+
+    fun open(row: DriveRow) = when (row) {
+        is DriveRow.Folder -> onFolder(row.path)
+        is DriveRow.Document -> onOpen(row.entry.id)
+        is DriveRow.File -> details.value = row
+    }
+
+    val sharedWithMe = stringResource(R.string.mexerica_drive_shared)
+    fun summary(row: DriveRow): String? = when (row) {
+        is DriveRow.Folder -> null
+        is DriveRow.Document -> listOfNotNull(sharedWithMe.takeIf { row.entry.sharedWith(userId) }, shortDate(row.entry.updatedAt))
+            .joinToString(" · ")
+        is DriveRow.File -> listOfNotNull(
+            Formatter.formatShortFileSize(context, row.file.size),
+            drivePath(context, row.file.folder).takeIf { inTrash },
+            row.file.purgeAfter?.takeIf { inTrash }?.let { resources.getString(R.string.mexerica_files_purge_on, shortDate(it)) },
+            resources.getString(R.string.mexerica_files_not_available).takeIf { !row.file.ready },
+            row.file.updatedAt?.takeIf { !inTrash }?.let(::shortDate),
+        ).joinToString(" · ")
+    }
+
+    Column(Modifier.fillMaxSize().testTag("mexerica-drive")) {
+        Column(
+            Modifier.weight(1f).fillMaxWidth().verticalScroll(scroll).navigationBarsPadding().padding(horizontal = 16.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            header()
+            if (data == null) {
+                CircularProgressIndicator(Modifier.padding(16.dp))
+                return@Column
+            }
+            if (data.failed) ErrorRow(R.string.mexerica_drive_failed_load) { version++ }
+            failed?.let { Problem(it) }
+            if (active && canWrite && !selecting) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Button(onClick = { creating = true }, enabled = !busy, modifier = Modifier.heightIn(min = 48.dp).testTag("mexerica-drive-new-document")) {
+                        Icon(Icons.Outlined.Add, null, Modifier.size(18.dp))
+                        Text(stringResource(R.string.mexerica_drive_new_document), Modifier.padding(start = 8.dp))
+                    }
+                    if (holdsFolders) NewFolderButton(!busy) { asked = FolderAsk.Create(place.folder) }
+                    UploadRow(transfers.uploading, busy, transfers.upload)
+                }
+                transfers.refused?.let { RefusalNote(R.string.mexerica_files_upload_failed, it) }
+            }
+            if (place.folder.isNotEmpty()) TextButton(onClick = { onFolder(parentOf(place.folder)) }, modifier = Modifier.testTag("mexerica-drive-up")) {
+                Text(stringResource(R.string.mexerica_files_back) + " · " + drivePath(context, place.folder))
+            }
+            DriveToolbar(shownOrder, orders, grid, onOrder) {
+                grid = it
+                drivePreferences(context).edit().putBoolean(DRIVE_GRID_KEY, it).apply()
+            }
+            DriveCells(sortRows(all, shownOrder).map { row ->
+                DriveCell(
+                    row, summary(row), actions(row), locked(row),
+                    picked = (row.key in selected).takeIf { selecting }, selectable = row.key in movable,
+                    onClick = { if (selecting) toggle(row.key) else open(row) },
+                    onLongClick = { toggle(row.key) }.takeIf { row.key in movable },
+                    footer = (row as? DriveRow.File)?.takeIf { inTrash && canWrite }?.let { trashed ->
+                        @Composable {
+                            TextButton(onClick = { change { api.restore(trashed.file.id) } }, enabled = !busy) {
+                                Text(stringResource(R.string.mexerica_files_restore))
+                            }
+                        }
+                    },
+                )
+            }, grid, !busy)
+            if (!data.failed && all.isEmpty()) Text(
+                stringResource(if (inTrash) R.string.mexerica_files_trash_empty else R.string.mexerica_files_folder_empty),
+                style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("mexerica-drive-empty"),
+            )
+        }
+        notMoved?.let { (names, reason) ->
+            Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp).testTag("mexerica-drive-not-moved")) {
+                Text(names, color = MaterialTheme.colorScheme.error)
+                Problem(reason)
+            }
+        }
+        if (selecting) DriveSelectionBar(selected.size, busy, onMove = { moving = true }) { picked = ArrayList() }
+    }
+    if (data == null) return
+
+    val known = data.documents.orEmpty().filter { it.scope == place.scope.id && !it.archived && !it.sharedWith(userId) }.map { it.folder }
     asked?.let { ask ->
-        FolderDialog(api, ask, rows.folders, onDone = { asked = null; version++ }, onDismiss = { asked = null },
-            known = data.documents.orEmpty().filter { it.scope == place.scope.id && !it.archived && !it.sharedWith(userId) }.map { it.folder })
+        FolderDialog(api, ask, rows?.folders.orEmpty(), onDone = { asked = null; version++ }, onDismiss = { asked = null }, known = known)
     }
+    if (moving && selecting) MoveDialog(api, stringResource(R.string.composer_move), selected.map(movable::getValue), known, busy, null,
+        onDismiss = { moving = false }, onMove = ::moveSelected)
     if (creating) NewDocumentDialog(api, place.folder, onCreated = { creating = false; onOpen(it) }) { creating = false }
-}
-
-/** A document in its folder, with only what this person may do to it. */
-@Composable
-private fun DocumentRow(
-    document: DriveEntry, shared: Boolean, enabled: Boolean, onOpen: () -> Unit, onAsk: (FolderAsk) -> Unit, onRestore: () -> Unit,
-) = ItemRow(
-    Icons.Outlined.Description, document.title,
-    listOfNotNull(if (shared) stringResource(R.string.mexerica_drive_shared) else null, shortDate(document.updatedAt)).joinToString(" · "),
-    enabled, modifier = Modifier.testTag("mexerica-drive-document"), onOpen = onOpen, actions = buildList {
-        if (document.canEdit && !document.archived) {
-            add(ItemAction(R.string.mexerica_home_rename) { onAsk(FolderAsk.RenameDocument(document)) })
-            if (!shared) add(ItemAction(R.string.composer_move) { onAsk(FolderAsk.MoveDocument(document)) })
+    details.value?.let { row ->
+        val button: Pair<Int, () -> Unit>? = when (row) {
+            is DriveRow.Folder -> R.string.mexerica_drive_open_folder to { onFolder(row.path) }
+            is DriveRow.Document -> R.string.mexerica_drive_open to { onOpen(row.entry.id) }
+            is DriveRow.File -> (R.string.mexerica_files_download to { transfers.download(row.file) }).takeIf { row.file.ready && !inTrash }
         }
-        if (document.canManage) add(
-            if (document.archived) ItemAction(R.string.mexerica_files_restore, onClick = onRestore)
-            else ItemAction(R.string.mexerica_drive_archive) { onAsk(FolderAsk.ArchiveDocument(document)) })
-    })
+        val scopeName = stringResource(if (place.scope == DriveScope.PERSONAL) R.string.mexerica_drive_personal else R.string.mexerica_drive_team)
+        val about = DriveAbout(userId, scopeName, when (row) {
+            is DriveRow.Folder -> parentOf(row.path)
+            is DriveRow.Document -> row.entry.folder
+            is DriveRow.File -> row.file.folder
+        })
+        DriveDetails(
+            row, about,
+            contents = { path ->
+                val archived = place.view == DriveView.ARCHIVED
+                val listing = if (archived) null else api.list(path)
+                sortRows(driveRows(data.documents.orEmpty(), listing, place.scope, path, archived).all(path), DriveOrder.NAME)
+            },
+            button = button?.let { (label, action) -> label to { details.value = null; action() } },
+        ) { details.value = null }
+    }
+}
 
 /** The title of a new document. When the server asks which computer keeps it, the choice shows and the title stays. */
 @Composable

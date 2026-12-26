@@ -7,7 +7,7 @@ import { Window } from 'happy-dom'
 import { act, useState } from 'react'
 
 import type { DrivePage } from '../../lib/teamOverviewNav'
-import type { DriveDoc, DriveOperation, EditorProps } from './contract'
+import type { DriveDoc, DriveOperation, EditorProps, PublicLink } from './contract'
 import type { ReactNode } from 'react'
 
 const dom = new Window()
@@ -82,6 +82,9 @@ let account = 'owner'
 let browserFailure = 0
 let filesFailure = false
 let folders = false
+let copies = false
+let refusedCopy: string | undefined
+let links: PublicLink[] | undefined
 let railListing = false
 let writable = false
 let refused: string | undefined
@@ -101,6 +104,8 @@ function respond(op: DriveOperation) {
         botStorageDocuments: enabled,
         ...(ownPlace ? { driveOwnPlace: true } : {}),
         ...(folders ? { driveFolders: true } : {}),
+        ...(copies ? { driveCopy: true } : {}),
+        ...(links ? { drivePublicLinks: true } : {}),
       }
     case 'browser':
       return { available: true }
@@ -162,7 +167,18 @@ function respond(op: DriveOperation) {
         folders: [],
         files: [{ ...file, trashedAt: '2026-01-03', purgeAfter: '2026-02-02' }],
       }
+    case 'publicLinks':
+      return { links }
+    case 'createPublicLink':
+      links = [...links!, { ...op.link, id: 'link', url: 'https://server.example/public/secret' }]
+
+      return {}
+    case 'deletePublicLink':
+      links = links!.filter((link) => link.id !== op.id)
+
+      return {}
     case 'changeFile':
+    case 'copyFile':
     case 'trashFile':
     case 'restoreFile':
     case 'createFolder':
@@ -192,6 +208,8 @@ Object.assign(dom, {
       if (op.kind === 'files' && filesFailure)
         return { ok: false, status: 503, message: 'unavailable' }
       if (offline && op.kind === 'changeFile') return { ok: false, status: 0, message: 'offline' }
+      if (op.kind === 'copyFile' && op.id === refusedCopy)
+        return { ok: false, status: 409, message: refusal('storage_file_unavailable') }
       if (refused && op.kind === 'renameFolder')
         return { ok: false, status: 409, message: refusal(refused) }
       if (op.kind === 'files' && pendingFiles) return { ok: true, value: await pendingFiles }
@@ -325,6 +343,9 @@ afterEach(async () => {
   browserFailure = 0
   filesFailure = false
   folders = false
+  copies = false
+  refusedCopy = undefined
+  links = undefined
   railListing = false
   writable = false
   refused = undefined
@@ -685,6 +706,134 @@ test('copying an internal link grants no access and opening one fetches details 
   assert.equal(calls.filter((op) => op.kind === 'fileInfo').length, 1)
 })
 
+test('a file, a document and a whole folder are duplicated beside the original', async () => {
+  folders = true
+  copies = true
+  writable = true
+  await openRail()
+  await menu('Projects')
+  await pick('Duplicate')
+  const space = { scope: 'personal' }
+
+  assert.deepEqual(changes(), [
+    { kind: 'createFolder', target: space, folder: 'Projects (2)' },
+    { kind: 'createFolder', target: space, folder: 'Projects (2)/2026' },
+    { kind: 'copyFile', target: space, id: 'file', folder: 'Projects (2)/2026' },
+  ])
+  await menu('Draft')
+  await pick('Duplicate')
+  assert.deepEqual(
+    calls.flatMap((op) => (op.kind === 'create' ? [op.input] : [])),
+    [{ scope: 'personal', title: 'Copy of Draft', folder: '', template: true, content: '# One' }],
+  )
+  calls.length = 0
+  await click('Projects')
+  await click('2026')
+  await menu('Plan.pdf')
+  await pick('Duplicate')
+  assert.deepEqual(changes(), [
+    { kind: 'copyFile', target: space, id: 'file', folder: 'Projects/2026' },
+  ])
+  assert.deepEqual(messages, ['Done', 'Done', 'Done'])
+})
+
+test('a folder that is only partly copied names what stayed behind', async () => {
+  folders = true
+  copies = true
+  writable = true
+  refusedCopy = 'file'
+  await openRail()
+  await menu('Projects')
+  await pick('Duplicate')
+  assert.deepEqual(messages, ['Plan.pdf'])
+})
+
+test('without a server that copies, only documents are duplicated', async () => {
+  folders = true
+  writable = true
+  await openRail()
+  assert.ok(!(await menu('Projects')).includes('Duplicate'))
+  await act(async () => root.unmount())
+  await openRail()
+  assert.ok((await menu('Draft')).includes('Duplicate'))
+})
+
+async function openLinked() {
+  const copied: string[] = []
+
+  railListing = true
+  root = createRoot(container as unknown as HTMLElement)
+  await act(async () =>
+    root.render(
+      <WorkspaceRowLinkContext.Provider
+        value={{
+          linkForRow: ({ filter }: { filter?: unknown }) => String(filter),
+          copyLink: async (href: string) => {
+            copied.push(href)
+          },
+          openInChat: () => {},
+        }}
+      >
+        <Browser />
+      </WorkspaceRowLinkContext.Provider>,
+    ),
+  )
+
+  return copied
+}
+
+test('a public link is made by choice, marks the item, and is turned off in Share', async () => {
+  folders = true
+  writable = true
+  links = []
+  const copied = await openLinked()
+  const marks = () => container.querySelectorAll('[aria-label="Public link"]').length
+
+  await menu('Projects')
+  await pick('Share')
+  assert.match(
+    container.textContent,
+    /Anyone with the link can open it, without signing in to Mexerica\./,
+  )
+  assert.match(container.textContent, /including what is added later/)
+  assert.equal(marks(), 0)
+  assert.ok(!calls.some((op) => op.kind === 'createPublicLink'))
+  await click('Create public link')
+  assert.deepEqual(
+    calls.find((op) => op.kind === 'createPublicLink'),
+    {
+      kind: 'createPublicLink',
+      target: { scope: 'personal' },
+      link: { kind: 'folder', item: 'Projects' },
+    },
+  )
+  assert.equal(marks(), 1)
+  assert.match(container.textContent, /Copy public link/)
+  await click('Copy public link')
+  assert.deepEqual(copied, ['https://server.example/public/secret'])
+  await click('Turn off link')
+  assert.equal(marks(), 0)
+  assert.match(container.textContent, /Create public link/)
+})
+
+test('an item inside a public folder says so, and an old server offers no public link', async () => {
+  folders = true
+  writable = true
+  links = [{ kind: 'folder', item: 'Projects', id: 'link', url: 'https://server.example/x' }]
+  await openLinked()
+  await click('Projects')
+  await menu('2026')
+  await pick('Share')
+  assert.match(container.textContent, /also opens with the public link of the folder Projects/)
+  await act(async () => root.unmount())
+  links = undefined
+  queryClient.clear()
+  await openLinked()
+  await menu('Projects')
+  await pick('Share')
+  assert.doesNotMatch(container.textContent, /public link/i)
+})
+
 test('a new folder is made in the open one, and a taken or invalid name is refused first', async () => {
   folders = true
   writable = true
@@ -745,6 +894,7 @@ test('a document keeps its text when renamed, and is archived at the sequence ju
     'Export Markdown (.md)',
     'Rename',
     'Move',
+    'Duplicate',
     'Share',
     'Archive',
   ])

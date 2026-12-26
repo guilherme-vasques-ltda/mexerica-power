@@ -18,6 +18,8 @@ export type Go = {
   grant: SkybergaGrant
   /** The screen may have changed since the grant that was passed: read it before acting. */
   lookAgain: boolean
+  /** Only a lost connection came in between: the person did not pause or change anything here. */
+  dropped?: true
 }
 
 type Sessions = Pick<SkybergaSessionController, 'grant' | 'snapshot' | 'command' | 'subscribe'>
@@ -81,7 +83,22 @@ export function createWork(controller: Sessions, readyMs = READY_MS) {
 
   /** The last thing published was a request that ran out. */
   let ranOut = false
+  /** The person or a safety check paused it, before or after the connection was lost. */
+  let held = false
+  /** Since this generation, only a lost connection changed it. */
+  let since = 0
+  let last = { generation: 0, paused: false }
   const unsubscribe = controller.subscribe((snapshot) => {
+    const returning = last.paused && !held
+
+    if (snapshot.state === 'paused_human') held ||= snapshot.pauseReason !== 'disconnected'
+    // Pointing leaves a pause and comes back to it.
+    else if (snapshot.state !== 'pointing' && snapshot.state !== 'confirming_crop') held = false
+    const pausing = snapshot.state === 'paused_human'
+
+    if (snapshot.generation !== last.generation && !returning && !(pausing && !held))
+      since = snapshot.generation
+    last = { generation: snapshot.generation, paused: pausing }
     const expired = snapshot.state === 'error' && snapshot.error === 'approval_expired'
 
     if (expired) show({ missed: true })
@@ -104,6 +121,13 @@ export function createWork(controller: Sessions, readyMs = READY_MS) {
     }
   })
   const paused = () => session()?.snapshot.state === 'paused_human'
+  const ready = () => {
+    const now = session()?.snapshot
+
+    return now?.state === 'paused_human' && now.canResume
+  }
+  /** Paused by a lost connection and by nothing else. */
+  const dropped = () => paused() && !held
   const halt = createHalt(controller)
 
   return {
@@ -112,7 +136,8 @@ export function createWork(controller: Sessions, readyMs = READY_MS) {
     /** Cuts the queue and the step in course before it returns. */
     pause() {
       pauses++
-      if (!paused()) void command('pause')
+      if (paused()) held = true
+      else void command('pause')
     },
     /** False while something still keeps it paused, such as a password field in focus. */
     async resume(): Promise<boolean> {
@@ -131,6 +156,32 @@ export function createWork(controller: Sessions, readyMs = READY_MS) {
         if (deadline.aborted) return false
         await change(deadline)
       }
+    },
+    /**
+     * The connection is back. What it alone paused goes on as with Continue: the screen is read
+     * again, and a step that may have gone out is not repeated.
+     */
+    async comeBack(): Promise<void> {
+      const id = controller.grant()?.sessionId
+      const ended = id && signal(id)
+
+      if (!ended) return
+      while (!ended.aborted && dropped()) {
+        if (!ready()) await change(ended)
+        else if ((await command('resume'))?.ok || ready()) return
+      }
+    },
+    /** Waits for `comeBack`. False when a lost connection still holds the session after `ms`. */
+    async returned(ms: number): Promise<boolean> {
+      // A timer refuses a fraction, and what is left of a deadline is one.
+      const limit = AbortSignal.timeout(Math.ceil(ms))
+
+      while (dropped()) {
+        if (limit.aborted) return false
+        await change(limit)
+      }
+
+      return true
     },
     stop() {
       void command('stop')
@@ -161,7 +212,12 @@ export function createWork(controller: Sessions, readyMs = READY_MS) {
         const { state } = now.snapshot
 
         if (state !== 'paused_human' && state !== 'pointing' && state !== 'confirming_crop')
-          return { grant: now.grant, lookAgain: now.grant.generation !== grant.generation }
+          return {
+            grant: now.grant,
+            lookAgain: now.grant.generation !== grant.generation,
+            ...(now.grant.generation !== grant.generation &&
+              grant.generation >= since && { dropped: true as const }),
+          }
         await change(signal)
       }
     },

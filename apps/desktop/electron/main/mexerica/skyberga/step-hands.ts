@@ -39,7 +39,7 @@ type Deps = {
   knownWindow?: (target: WindowAddress) => StepWindow | null
   metadata: (target: WindowAddress) => Parameters<typeof windowSelector>[0] | null
   snapshot: (
-    read: { grant: SkybergaGrant; target: WindowAddress },
+    read: { grant: SkybergaGrant; target: WindowAddress; readFields?: boolean },
     signal: AbortSignal,
     probe?: MessageProbe,
   ) => Promise<AxSnapshot | null>
@@ -215,6 +215,13 @@ export function createStepHands(deps: Deps) {
         return state !== null && placeOf(state) === place.content
       })
 
+      if (
+        either.aborted &&
+        !outcome.ok &&
+        outcome.reason === 'unconfirmed' &&
+        (action.action === 'keys' || action.action === 'menu' || action.action === 'window_scroll')
+      )
+        return { outcome: refused('cancelled'), sent: true }
       if (step.direct.action === 'open_url' && (outcome.ok || outcome.reason === 'unconfirmed')) {
         const wanted = new URL(step.direct.url).origin
         const opened = await watchFor(
@@ -266,7 +273,8 @@ export function createStepHands(deps: Deps) {
       const target = admitted.surface
       const expected = textAt?.({ window: target, content: null })
       const probe = expected ? { expected } : undefined
-      const state = await deps.snapshot({ grant, target }, signal, probe)
+      const readFields = grant.mode !== 'show' && deps.appsAllowed() && deps.allowAct()
+      const state = await deps.snapshot({ grant, target, readFields }, signal, probe)
 
       // Read across a pause, it may be of what the person opened meanwhile.
       if (!state || signal.aborted) return null

@@ -34,6 +34,60 @@ type Request = {
   drop?: Bounds
 }
 
+type Clock = { uptime: bigint; receivedAt: number }
+
+/** An executor that says when it is ready, and waits for its one request. */
+function launch(executable: string) {
+  const child = spawn(executable, [], { stdio: ['pipe', 'pipe', 'ignore'] })
+  const lines = createInterface({ input: child.stdout })
+  const clock = new Promise<Clock | null>((resolve) => {
+    const failed = () => resolve(null)
+
+    child.once('error', failed)
+    child.stdin.on('error', failed)
+    child.once('exit', failed)
+    lines.once('line', (line) => {
+      const match = /^ready (\d{1,20})$/.exec(line)
+
+      // The line of a spare executor may wait here while the app is busy, which would age its sample.
+      // Node and the Windows helper read the same clock, so there the sample is taken now.
+      const uptime =
+        match && (process.platform === 'win32' ? process.hrtime.bigint() : BigInt(match[1]!))
+
+      resolve(uptime ? { uptime, receivedAt: performance.now() } : null)
+    })
+  })
+  const discard = () => {
+    if (child.exitCode === null && child.signalCode === null) child.kill('SIGKILL')
+  }
+
+  return { child, lines, clock, discard }
+}
+
+/** Windows takes long to start a program, so there the next executor is already waiting. */
+let spare: ReturnType<typeof launch> | undefined
+
+export const spareExecutor = {
+  keep(executable: string) {
+    if (process.platform === 'win32') spare ??= launch(executable)
+  },
+  drop() {
+    spare?.discard()
+    spare = undefined
+  },
+}
+
+function takeExecutor(executable: string) {
+  const ready = spare?.child.exitCode === null ? spare : undefined
+
+  spare = undefined
+  const job = ready ?? launch(executable)
+
+  spareExecutor.keep(executable)
+
+  return job
+}
+
 export async function checkNativeDraft(
   executable: string,
   target: Pick<Request, 'pid' | 'startTime' | 'windowId'>,
@@ -92,37 +146,25 @@ export async function prepareNativeExecution(
   }
   if (!canWrite()) return null
   const eventTag = randomBytes(6).readUIntBE(0, 6) || 1
-  const child = spawn(executable, [], { stdio: ['pipe', 'pipe', 'ignore'] })
-  const discard = () => {
-    if (child.exitCode === null && child.signalCode === null) child.kill('SIGKILL')
-  }
+  const { child, lines, discard, clock: started } = takeExecutor(executable)
   let finish: (value: DriverResult) => void = () => {}
   let sent = false
-  let readiness: (value: { uptime: bigint; receivedAt: number } | null) => void = () => {}
-  const failed = () => {
-    readiness(null)
-    finish('unknown')
-  }
+  const failed = () => finish('unknown')
 
   child.once('error', failed)
   child.stdin.on('error', failed)
   child.once('exit', failed)
-  const lines = createInterface({ input: child.stdout })
-  const clock = await new Promise<{ uptime: bigint; receivedAt: number } | null>((resolve) => {
+  const clock = await new Promise<Clock | null>((resolve) => {
     const abort = () => readiness(null)
     const timeout = setTimeout(abort, 400)
-
-    readiness = (sample) => {
+    const readiness = (sample: Clock | null) => {
       clearTimeout(timeout)
       signal.removeEventListener('abort', abort)
       resolve(sample)
     }
-    signal.addEventListener('abort', abort, { once: true })
-    lines.once('line', (line) => {
-      const match = /^ready (\d{1,20})$/.exec(line)
 
-      readiness(match ? { uptime: BigInt(match[1]!), receivedAt: performance.now() } : null)
-    })
+    signal.addEventListener('abort', abort, { once: true })
+    void started.then(readiness)
     if (signal.aborted) abort()
   })
 

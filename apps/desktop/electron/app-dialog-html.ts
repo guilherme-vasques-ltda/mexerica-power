@@ -13,6 +13,7 @@ export type AppDialogOptions = {
     files: readonly { name: string; detail?: string }[]
     prompt?: { label: string; text: string }
   }
+  alternateLabel?: string
   confirmLabel?: string
   cancelLabel?: string
 }
@@ -69,7 +70,7 @@ h2 { margin: 12px 0 4px; font-size: 13px; }
 ul { margin: 0; padding-inline-start: 20px; }
 li + li { margin-block-start: 4px; }
 .message { border: 1px solid ${color('line.control')}; border-radius: 8px; padding: 8px; }
-footer { display: flex; justify-content: flex-end; gap: 8px; padding: 14px 24px; border-top: 1px solid ${color('line.control')}; }
+footer { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; padding: 14px 24px; border-top: 1px solid ${color('line.control')}; }
 form { margin: 0; }
 button { border: 1px solid ${color('line.control')}; border-radius: 10px; padding: 8px 16px; font: inherit; color: ${color('text.primary')}; background: ${color('surface.raised')}; cursor: pointer; }
 button:focus-visible { outline: 2px solid ${color('line.focus')}; outline-offset: 3px; }
@@ -81,6 +82,7 @@ ${review?.prompt ? `<h2>${escapeHtml(review.prompt.label)}</h2><p class="message
 ${review ? `<h2>${escapeHtml(review.filesLabel)}</h2><ul>${items}</ul>` : ''}
 </main>
 <footer><form action="https://nuphos-dialog.invalid/cancel"><button autofocus>${cancel}</button></form>
+${options.alternateLabel ? `<form action="https://nuphos-dialog.invalid/alternate"><button>${escapeHtml(options.alternateLabel)}</button></form>` : ''}
 ${options.confirmLabel ? `<form action="https://nuphos-dialog.invalid/confirm"><button class="confirm">${escapeHtml(options.confirmLabel)}</button></form>` : ''}
 </footer></body></html>`
 }

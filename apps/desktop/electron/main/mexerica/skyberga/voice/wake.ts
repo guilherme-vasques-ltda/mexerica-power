@@ -189,3 +189,12 @@ export function createWakeWordGate(
     },
   }
 }
+
+/** What the recognizer is told to expect. The name comes first: it is the one the helper is taught. */
+export const hintsFor = ({
+  wakeWord,
+  words = [],
+}: {
+  wakeWord: string
+  words?: readonly string[]
+}) => [wakeWord.charAt(0).toUpperCase() + wakeWord.slice(1), ...words]

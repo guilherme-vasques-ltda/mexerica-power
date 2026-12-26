@@ -384,10 +384,10 @@ export function PanelConversationPage({ c }: { c: PanelViewCtx }) {
       {voiceHeld}
     </>
   )
-
   // What the empty chat's composer and a started one share.
   const composerProps = shown && {
     outbox: localDelivery,
+    placeholder: shown.berga ? t('Ask Berga') : undefined,
     aboveStatus,
     onSend: quote.sendWithQuote,
     onStop: stopActive,

@@ -1,9 +1,12 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { Archive, ArchiveRestore, Pin, PinOff } from 'lucide-react'
 
 import { IconButton } from '../../components/ui/icon-button'
 import { t } from '../../i18n'
 
 import type { NoteColor, NoteExtras } from './contract'
+
+import './note-colors.css'
 
 const COLORS: { value: NoteColor; label: () => string }[] = [
   { value: '', label: () => t('No color') },
@@ -19,6 +22,34 @@ const COLORS: { value: NoteColor; label: () => string }[] = [
   { value: 'gray', label: () => t('Gray') },
 ]
 
+export function NoteColors({
+  value,
+  disabled,
+  onChange,
+}: {
+  value: NoteColor
+  disabled?: boolean
+  onChange: (color: NoteColor) => void
+}) {
+  return (
+    <div className="personal-area-swatches" role="radiogroup" aria-label={t('Note color')}>
+      {COLORS.map((color) => (
+        <button
+          key={color.value || 'none'}
+          type="button"
+          role="radio"
+          data-color={color.value}
+          aria-checked={value === color.value}
+          aria-label={color.label()}
+          title={color.label()}
+          disabled={disabled}
+          onClick={() => onChange(color.value)}
+        />
+      ))}
+    </div>
+  )
+}
+
 /** Color, pin and archive of one note, shown only when the server keeps them. */
 export function NoteStyle({
   value,
@@ -33,21 +64,11 @@ export function NoteStyle({
 }) {
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <div className="personal-area-swatches" role="radiogroup" aria-label={t('Note color')}>
-        {COLORS.map((color) => (
-          <button
-            key={color.value || 'none'}
-            type="button"
-            role="radio"
-            data-color={color.value}
-            aria-checked={value.color === color.value}
-            aria-label={color.label()}
-            title={color.label()}
-            disabled={disabled}
-            onClick={() => onChange({ color: color.value })}
-          />
-        ))}
-      </div>
+      <NoteColors
+        value={value.color}
+        disabled={disabled}
+        onChange={(color) => onChange({ color })}
+      />
       <span className="flex-1" />
       <IconButton
         label={value.pinned ? t('Unpin note') : t('Pin note')}

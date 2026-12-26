@@ -1,8 +1,16 @@
 # Client Surfaces: Desktop, Mobile, Chrome Extension & CLI
 
+## Message search on Desktop
+
+If Messages fails to load, you can still open results from other sources. From the search field, press Tab to reach **Retry**. The same query and filters stay in place. Retry loads the missing message results without repeating successful searches.
+
 ## Terms and Privacy (Desktop, iOS and Android)
 
 After signing in, review the Terms of Service and the Privacy Policy separately. Both have an in-app reader and a link to the official page. Check both boxes to continue, or leave the screen without agreeing. In **Account**, you can see each document's status, version and acceptance date. When a new version is required, the app asks you to review it again. If that happens while the desktop app is open, the review screen appears over your work right away: nothing you were writing is lost, and the app loads again as soon as you accept, there or on another device. On iPhone, the screen also appears with the app open; after you accept, the app returns to Home, and the message you were writing is still there when you open its conversation again. On Android, close the app completely and open it again to see the screen. Consent for AI is separate. Older self-hosted servers that do not offer this feature do not show the screen.
+
+## Desktop behind a proxy
+
+When Desktop reaches Mexerica through the system's HTTP or HTTPS proxy, built-in Bot tools use that route in new sessions. A proxy set in the shell takes priority. Use HTTP or HTTPS instead of SOCKS for these tools. After a VPN change, let Desktop reconnect and start a new session.
 
 ## Help and About
 
@@ -15,6 +23,8 @@ On desktop, open **Settings → Help → About Mexerica**, or the **?** button a
 - The **Privacy Policy** explains how Mexerica handles data. Your personal choices, such as sharing usage data or allowing AI data sharing, stay in privacy or account settings.
 
 ## Desktop (macOS, Windows, Linux)
+
+On Linux, after you restart to install an AppImage update, give Mexerica up to 10 seconds to finish closing the old copy before you open it again. Opening the app normally still brings the running window forward.
 
 The full workspace app. Runs both the UI and your local computer host for Bots.
 
@@ -41,10 +51,18 @@ In the message box menu, **Analyze an image** sends a PNG, JPEG or WebP picture 
 
 ### New Tab & Split Panes beside a chat
 
+On Desktop, **New tab** shows favorites and up to six recent destinations. Search also finds tools in collapsed sections. Type a web address to open it in the browser. Hold Ctrl or ⌘ while clicking a destination or pressing Enter to request another tab. Look under **Advanced** for terminals, monitoring and the session computer when available.
+
+The tab count opens the list of pages. Choose a page, duplicate the active tab, close the others or reopen the last closed tab. With a tab title focused, use Left and Right to switch, Shift with an arrow to reorder, Home or End to jump to either end and Delete to close.
+
 Opening a **New tab** alongside a Bot or Job chat gives access to:
 
 - **Projects** (when enabled on the server)
 - **Browser** (_Navegador_): embedded web browser with page-level **pin comments** and extension support.
+  - Open **Browser profiles** in the toolbar. The personal profile belongs to this account and team on this computer. Create a named profile to keep another account on the same site. Selecting a profile opens a new tab. **Previous browser** lets you explicitly associate the former shared data with one account and team. **Temporary** has no saved tabs, extensions or history. Downloaded files stay on the computer.
+  - **Browser tabs** lets you find pages, save a group and reopen it, or preview and undo imports from HTML bookmarks and Chrome JSON history. **Browser data** offers search, zoom, a home page, one-time permissions, **Clear cache** and **Forget site**. Forgetting a site may sign you out of related subdomains. Manage extensions separately for each persistent personal or work profile.
+  - Bots work in a separate profile. On this computer, the conversation can show a **Live preview** of the actual tab. Turn the preview off to hide the picture. Use **Take over** before signing in or entering a code. The Bot cannot read or operate the browser during this pause. Changing tabs keeps the pause. **Hand back to the Bot** explicitly resumes work, or **Close tab** ends it. Keep passwords and login cookies in the browser. Do not send them in chat.
+  - The site access prompt offers **Read only** and **Ask before acting**. Access expires in 15 minutes or when you take over. Approval applies to the displayed action once. If a click looks like a recent unverified attempt, the prompt warns you, even after a restart. Check the site before allowing it again. After a pause or changed page, check the account and outcome again before proceeding.
   - Tabs and pop-up windows that Bots open start muted. Your own tabs start with sound enabled. Use the speaker button in the browser toolbar or on the tab, or choose **Mute tab** or **Unmute tab** from the tab menu. The choice applies only to that tab and, for a Bot tab, any windows it opened. It stays in effect until you close the tab, even when the page reloads or the Desktop app restores the tab. It doesn't change voice or calls.
   - **Tabs your Bots open** in this browser close by themselves after **15 minutes** without use, to save memory. A tab you are looking at, a tab waiting for you (for example a sign-in), and your own tabs are never closed. These Bot tabs also skip a short list of known ad and tracker sites; sign-in pages and the sites you visit are not affected.
   - When a Bot wants to show you a page while you are in another conversation or area of the app, you stay where you are: the page waits in that Bot's conversation, and you see it when you open it.
@@ -76,6 +94,10 @@ In **Settings › Appearance › Notices and focus**, the first line, **Do not d
 - **It follows your account:** the choice is the same in every team, on every computer and on every phone you are signed in to: pausing in one place pauses all. Without a connection, the computer uses the last choice it read and still ends it on time.
 - It does not change Berga's Focus or Quiet hours, which keep their own settings. On the phone, the number on the app icon keeps updating while paused, and on iPhone no new Live Activity card starts (one already showing keeps updating). Older self-hosted servers without this feature do not show it.
 
+### Bot posts on Desktop
+
+Desktop also notifies you when a Bot posts a new reply in a chat you watch, including a group. Clicking opens that chat. Old posts, chats already in view and chats linked to Slack do not raise these alerts. Several posts close together count as one. Stop watching the chat to turn these alerts off, or use **Do not disturb** to pause them.
+
 ### Clicking a notification
 
 On the computer, clicking a Mexerica notification opens exactly what it was about and briefly outlines it: a mention opens the channel at that message; a Bot waiting for your approval or answer opens its card in the Inbox; a finished or failed job opens the conversation at its last reply or at the error. The click only works in the account and the team that are already open in the window that showed the notification: it never switches account or team, and it needs you to still have access to that conversation, which the app checks with the server before showing anything; if you change account or team while it is opening, it stops there. Otherwise nothing opens (the app tells you so when the team is not the open one). If the approval or question was already answered or expired, the app only tells you so, and the message that is gone is reported the same way. The click works while the app has a window open: with the app closed, it is not kept for later. When you click several notifications, the last click wins.
@@ -85,6 +107,8 @@ On the computer, clicking a Mexerica notification opens exactly what it was abou
 When the desktop app closes, crashes or restarts, it reopens on the same conversation in each pane and, if a job was open over that conversation, on that same job. The app first asks the server whether you can still open them. If a job was deleted or you lost access, the conversation opens without it. If the server cannot be reached, the app keeps trying and does not forget where you were. Coming back does not resend messages already sent or restart a Bot's finished work. Two things that were still pending can continue without a click: a message you wrote while offline is sent once the app is open with a connection, and the Bot then replies to it; and, when its conversation or job reopens, a port forward that a Bot had asked this computer to start, and that was still waiting, can run again.
 
 ### Code & GitHub PR integration
+
+If a repository request returns `github_unavailable` (503), GitHub is temporarily unavailable. Try the read again later. You do not need to reinstall the GitHub App.
 
 Inside repository views, inspect changed files, diffs, PR discussions, and check status, and submit **Approve**, **Request changes**, **Comment**, or **Merge** (merge commit, squash, or rebase) using your local `gh auth login` session.
 
@@ -127,8 +151,11 @@ Requires Chrome 120+ on desktop. Connects to Mexerica Cloud or self-hosted serve
 - **Stopping before a message goes out:** choosing **Stop** while its files are still uploading puts the text, the files and the page back in the box. Opening another chat or team at that moment does not send it either: a notice at the top says which chat it is in, and it is back in the box when that chat is open again. If more than 10 files end up in the box, remove some before sending. Closing the panel, signing out or signing in again discards it.
 - **Visual annotations (`#1..#10`):** drop up to 10 numbered pins on page elements with notes and read-only React/Vue/Svelte tree inspection.
 - **Browser control (CDP):** opens background tabs in colored Tab Groups or a background window with **Ask before**, **Automatic**, or **Read-only** modes. Top overlay (`Approve` / `Decline` / `Stop` / `Continue`) automatically blocks password, card, and OTP fields, redacts credentials in DevTools, and detaches immediately when closed.
-- **Use my Chrome:** the side panel asks once whether Mexerica may use this Chrome. After **Use my Chrome**, the Bot can work in every open tab with the accounts already signed in there, without asking at each step: open sites, switch tabs, fill in and send forms, and download files. It works in tabs behind the one on screen, and what it does goes out in the person's name. Incognito tabs stay out of reach. Chrome may also ask about downloads; refusing only means the Bot does not learn the folder of a saved file.
+- **Use my Chrome:** the side panel asks once whether Mexerica may use this Chrome. After **Use my Chrome**, the Bot can work in every open tab with the accounts already signed in there, without asking at each step: open sites, switch tabs, close a tab you name, fill in and send forms, and download files. It works in tabs behind the one on screen, and what it does goes out in the person's name. Incognito tabs stay out of reach. Chrome may also ask about downloads; refusing only means the Bot does not learn the folder of a saved file.
 - **Several steps at once:** when the next steps are already clear, such as filling in a form and sending it, the Bot sends them together (up to 20) and gets back what each one changed. The batch ends at the first step that fails, that shows no effect, that the person refuses or that leads to another page, and the person's **Stop** ends it before the next step. It needs an updated extension; with an older one the Bot goes one step at a time.
+- **Before a send:** while Skyberga is open on the Mac, a click or key in Chrome that sends something Skyberga asked for (a form, a message, a post) waits **3 seconds** in the Skyberga bar, with **Cancel**. Cancelled, it does not go out. It needs an updated app and extension. Without a Skyberga session open for that request, sends go out at once.
+- **Opening a downloaded file:** ask Skyberga to open a file it just downloaded in Chrome, and it opens on the Mac in the usual app for it. It works for documents, pictures, sound and video from the last 24 hours. Programs, installers, web pages and compressed files are left for the person to open. It needs Skyberga open for that request and an updated app.
+- **Without the extension, or with its side panel closed:** on a Mac, Skyberga does the work on the screen instead, in the browser page in front, so the person sees it happen there. Working in tabs behind, several tabs at once and opening a downloaded file need the side panel open. Only the person can open it, with a click.
 - **What still asks:** passwords, the vault or security codes, and payments wait for the person's **Approve**, or for the person to fill them in, in every mode. Parts of a page the extension cannot read, such as some embedded frames, ask too. The card for a payment shows its total, and a new card comes when an amount on the page changes. When the extension cannot confirm the total, the person finishes the payment on the page.
 - **Who can ask:** only the Bot's owner. In a group chat, a Slack or Discord thread or a shared conversation, the Bot uses the owner's Chrome only when the owner is the one asking. If a teammate, a teammate's Bot or an outside event such as a GitHub comment is part of the same turn, the Bot says that only its owner can ask to use the owner's Chrome and answers the rest normally. That includes a teammate who writes while the Bot is still working. The owner can ask again in a new message once that turn ends. Work the Bot hands to a helper or schedules for later follows whoever asked for it. In a workflow, once a teammate starts the run or moves it on (approves, asks for changes, tries again, skips or resumes), its next steps do not use the owner's Chrome. An automation uses it on its schedule or when its owner runs it, not when a webhook or an event of a connected account fires it. The direct conversation with the owner works as before, with no extra question.
 - **Taking it back:** open the extension's **Settings → Use of your Chrome → Turn off**. Work stops at once and the Bot goes back to the side panel's tab and the tabs it opens. Signing out also removes the permission.

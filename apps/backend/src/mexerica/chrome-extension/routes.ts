@@ -3,15 +3,19 @@ import { Hono } from 'hono'
 import { bodyLimit } from 'hono/body-limit'
 import { z } from 'zod'
 
+import { isBarDestination } from '../../../../../packages/skyberga/src/bar.ts'
+
 import { AppError } from '@/lib/errors'
 import { getTeamMembership } from '@/lib/identity'
 import { zv } from '@/lib/validate'
 import * as authMiddleware from '@/middleware/auth'
 
+import { countDown } from './countdown'
 import { endChrome, hasEnded, holdChrome, pausedAfter, releaseChrome } from './hold'
 import {
   attachExtensionStream,
   listExtensionLinks,
+  pendingCallOf,
   registerExtensionLink,
   resolveExtensionCallResult,
   touchExtensionLink,
@@ -38,6 +42,13 @@ const holdSchema = z
   })
   .strict()
 
+const sendsSchema = z
+  .object({
+    what: z.enum(['form', 'message', 'other']),
+    to: z.string().trim().max(253),
+  })
+  .strict()
+
 const requireAuth: typeof authMiddleware.requireAuth = (c, next) =>
   authMiddleware.requireAuth(c, next)
 
@@ -47,7 +58,10 @@ const requireAuth: typeof authMiddleware.requireAuth = (c, next) =>
  */
 const holdQuery = z.object({ turn: z.coerce.number().int().positive().optional() })
 
-export function createChromeExtensionRoutes(stops = { saveContinue, saveEnd, savePause }) {
+export function createChromeExtensionRoutes(
+  stops = { saveContinue, saveEnd, savePause },
+  count = countDown,
+) {
   const routes = new Hono<{ Variables: AuthVariables }>()
 
   routes.use('*', requireAuth)
@@ -204,6 +218,23 @@ export function createChromeExtensionRoutes(stops = { saveContinue, saveEnd, sav
       }
 
       return c.json({ ok: true })
+    },
+  )
+
+  // The extension asks right before a click or a key that sends something.
+  routes.post(
+    '/links/:linkId/countdown/:callId',
+    zv('param', resultParams),
+    zv('json', sendsSchema),
+    async (c) => {
+      const { linkId, callId } = c.req.valid('param')
+      const { what, to } = c.req.valid('json')
+      const call = pendingCallOf(c.get('userId'), linkId, callId)
+      const go =
+        call !== null && (await count(call, { what, to: isBarDestination(to) ? to : null }))
+
+      // The call may have ended meanwhile, and then nobody waits for what it would send.
+      return c.json({ go: go && pendingCallOf(c.get('userId'), linkId, callId) !== null })
     },
   )
 

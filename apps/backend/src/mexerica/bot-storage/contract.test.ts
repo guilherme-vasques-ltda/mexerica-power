@@ -187,3 +187,8 @@ test('own places for documents are announced with shared spaces only (MEP-427)',
   expect(botStorageCapabilities({ enabled: true })).not.toHaveProperty('driveMove')
   expect(botStorageCapabilities({ enabled: false, shared: true })).toEqual({})
 })
+
+test('publishing pages is announced only where the server can publish', () => {
+  expect(botStorageCapabilities({ enabled: true, pages: true })).toMatchObject({ botPages: true })
+  expect(botStorageCapabilities({ enabled: true, pages: false })).not.toHaveProperty('botPages')
+})

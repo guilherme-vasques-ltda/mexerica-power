@@ -10,6 +10,7 @@ import { liveNow } from '../../skyberga/live/live-snapshot.ts'
 import { sameGrant } from './safety-gate.ts'
 import { matches } from './session-link.ts'
 import { SETTINGS_IPC, fields } from './settings-wire.ts'
+import { toScreen } from './windows-places.ts'
 
 import type { PanelState, createDesktopSession } from './desktop-session.ts'
 import type { TrustedFrame } from './ipc.ts'
@@ -207,7 +208,8 @@ export function registerPanelHost(
       }
 
       if (!point || !guard || !ready()) return hold.unavailable(id)
-      const accessible = await guard.hudAt(point.x, point.y)
+      const at = toScreen(point)
+      const accessible = await guard.hudAt(at.x, at.y)
 
       if (hold.current()?.check !== check) return null
       if (!accessible || !ready()) return hold.unavailable(id)
@@ -230,7 +232,17 @@ export function registerPanelHost(
 
       return null
     }
-    if (request.type === 'send') return deliver(event, request.text)
+    if (request.type === 'send') {
+      // The steps act on the window below, which on Windows lost the keyboard to the bar.
+      if (process.platform === 'win32') state.hud.setFocus('passive')
+
+      return deliver(event, request.text)
+    }
+    // A click alone never gives this window the keyboard on Windows.
+    if (request.type === 'takeFocus')
+      return process.platform === 'win32' && !state.hud.win.isFocused()
+        ? state.hud.setFocus('composer')
+        : null
     if (
       (request.type === 'startVoice' ||
         request.type === 'stopVoice' ||

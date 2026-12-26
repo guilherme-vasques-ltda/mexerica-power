@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 package ai.nuphos.android.ui.workspace
 
 import androidx.compose.foundation.layout.*
@@ -18,8 +19,12 @@ import ai.nuphos.android.R
 fun WorkspaceSetupSheet(store: WorkspaceSetupStore, invitations: InvitationsStore? = null, onDismiss: () -> Unit) {
     var name by remember { mutableStateOf("") }
     val state = store.state
+    val pending = invitations?.state
+    val invited = pending?.invitations.orEmpty().mapTo(mutableSetOf()) { it.teamId }
+    pending?.joining?.let { invited += it.teamId }
+    val available = state.discoverable.filterNot { it.id in invited }
     // Answering an invitation reads memberships back, so it and a create or join take turns.
-    val answering = invitations?.state?.busyId != null || invitations?.state?.let { it.joining != null && it.refreshing } == true
+    val answering = pending?.busyId != null || pending?.joining != null
     DisposableEffect(store) {
         store.open()
         onDispose { store.close() }
@@ -30,7 +35,7 @@ fun WorkspaceSetupSheet(store: WorkspaceSetupStore, invitations: InvitationsStor
         Column(Modifier.fillMaxWidth().imePadding().verticalScroll(rememberScrollState()).padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text(stringResource(R.string.shell_set_up_workspace), style = MaterialTheme.typography.headlineSmall)
             Text(stringResource(R.string.shell_workspace_setup_body))
-            if (invitations != null && (invitations.pendingCount > 0 || invitations.state.error != null)) {
+            if (invitations != null && (invitations.pendingCount > 0 || invitations.state.error != null || invitations.state.joining != null)) {
                 Text(stringResource(R.string.invitations_title), style = MaterialTheme.typography.titleMedium)
                 InvitationRows(invitations, enabled = !state.busy)
             }
@@ -44,10 +49,10 @@ fun WorkspaceSetupSheet(store: WorkspaceSetupStore, invitations: InvitationsStor
             }
             Text(stringResource(R.string.shell_workspaces_to_join), style = MaterialTheme.typography.titleMedium)
             state.discoveryError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-            if (state.discoveryLoaded && state.discoverable.isEmpty()) Text(stringResource(R.string.shell_no_workspaces_to_join))
-            state.discoverable.forEach { team ->
+            if (state.discoveryLoaded && available.isEmpty() && invited.isEmpty()) Text(stringResource(R.string.shell_no_workspaces_to_join))
+            if (pending == null || pending.loaded && !pending.refreshing && (pending.error == null || pending.errorId != null)) available.forEach { team ->
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    Text(team.name, Modifier.weight(1f).padding(end = 8.dp))
+                    Text(team.name + " · " + ai.nuphos.android.ui.members.teamRoleName("EDITOR"), Modifier.weight(1f).padding(end = 8.dp))
                     OutlinedButton(onClick = { store.join(team.id) }, enabled = !state.busy && !state.reviewRequired && !answering) { Text(stringResource(R.string.shell_join_workspace, team.name)) }
                 }
             }

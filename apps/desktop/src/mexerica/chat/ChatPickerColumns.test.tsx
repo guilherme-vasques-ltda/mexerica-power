@@ -166,7 +166,7 @@ async function mount(
         model={modelChoice}
         effort={effort}
         blocked={false}
-        onSelect={(value) => steps.push(`model:${value}`)}
+        onSelect={(value, level) => steps.push([`model:${value}`, level].filter(Boolean).join('/'))}
         onSelectEffort={(id, value) => steps.push(`${id}:${value}`)}
         searchRef={createRef()}
         teamId="team-1"
@@ -249,7 +249,10 @@ test('the models carry ⌘ numbers and stars, and the effort column checks the r
     ],
   )
   await view.press('[role="radio"]', 'Low')
-  assert.deepEqual(view.steps, ['effort:low'])
+  await settle()
+  assert.deepEqual(view.steps, [])
+  await view.press('button', 'Apply')
+  assert.deepEqual(view.steps, ['effort:low', 'close'])
   await view.unmount()
 })
 
@@ -260,6 +263,9 @@ test('the open list claims ⌘1…⌘9 from the app and picks by position', asyn
   await act(() => {
     for (const listener of shellListeners) listener('select-tab-3')
   })
+  await settle()
+  assert.deepEqual(view.steps, [])
+  await view.press('button', 'Apply')
   assert.deepEqual(view.steps, ['model:terra'])
   await view.unmount()
   assert.equal(numberShortcutsClaimed(), false)
@@ -322,6 +328,9 @@ test('picking a model on another engine moves the chat there with the model and 
   await settle()
   assert.equal(reads.at(-1), 'claude-laptop:{"effort":"high"}')
   await view.press('[role="option"]', 'Vega')
+  await settle()
+  assert.deepEqual(view.steps, [])
+  await view.press('button', 'Apply')
   assert.deepEqual(view.steps, ['close', 'move:claude-laptop'])
   assert.deepEqual(heldEnginePick('chat-1')?.picks, { model: 'vega', effort: 'high' })
   assert.equal(heldEnginePick('chat-1')?.runtimeId, 'claude-laptop')
@@ -344,6 +353,9 @@ test('where it runs is a detail: another computer can be chosen, and its models 
   assert.equal(reads.at(-1), 'claude-desktop:{}')
   assert.deepEqual(view.steps, [], 'choosing the computer moves nothing')
   await view.press('[role="option"]', 'Luna')
+  await settle()
+  assert.deepEqual(view.steps, [])
+  await view.press('button', 'Apply')
   assert.deepEqual(view.steps, ['close', 'move:claude-desktop'])
   await view.unmount()
 })
@@ -403,6 +415,9 @@ test('Vercel Token Pass models sit in their own group before the Vercel groups, 
   assert.equal(new Set(modelNames(view.body as unknown as HTMLElement)).size, options.length)
   assert.equal(options.filter((option) => option.querySelector('kbd')).length, options.length)
   await view.press('[role="option"]', 'zai/glm-5.3')
+  await settle()
+  assert.deepEqual(view.steps, [])
+  await view.press('button', 'Apply')
   assert.deepEqual(view.steps, ['model:vercel-ai-gateway/zai/glm-5.3'])
   await view.unmount()
 })
@@ -550,5 +565,27 @@ test('a new model says so, and a retired one leaves once its successor is offere
   } finally {
     await view.unmount()
     queryClient.clear()
+  }
+})
+
+test('model and effort stay local until applied together, switching views discards them', async () => {
+  const view = await mount()
+
+  try {
+    await view.press('[role="option"]', 'Terra')
+    await view.press('[role="radio"]', 'Low')
+    await view.press('[role="toolbar"] button', 'Favorites')
+    await view.press('[role="toolbar"] button', 'Codex (current)')
+    assert.equal(
+      view.body.querySelector('[role="radio"][aria-checked="true"]')?.textContent,
+      'Medium',
+    )
+    await view.press('[role="option"]', 'Astra')
+    await view.press('[role="radio"]', 'Low')
+    assert.deepEqual(view.steps, [])
+    await view.press('button', 'Apply')
+    assert.deepEqual(view.steps, ['model:astra/low'])
+  } finally {
+    await view.unmount()
   }
 })

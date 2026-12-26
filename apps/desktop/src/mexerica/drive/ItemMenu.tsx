@@ -1,5 +1,6 @@
 import {
   Archive,
+  Copy,
   Download,
   Ellipsis,
   FolderInput,
@@ -19,28 +20,38 @@ import { t } from '../../i18n'
 import { useWorkspaceRowLink } from '../../lib/workspaceRowLink'
 
 import { itemName } from './items'
+import { PublicLinks } from './PublicLinks'
 
 import type { DriveItem } from './items'
 
 type Props = {
+  teamId: string
+  userId: string
   item: DriveItem
+  /** The person may open the item to anyone. */
+  canPublicLink?: boolean
   filter?: string
   onOpen?: () => void
   onDownload?: () => void
   onRename?: () => void
   onMove?: () => void
+  onDuplicate?: () => void
   onShare?: () => void
   onRemove?: () => void
 }
 
 /** The actions of one row. Each is there only when the person may do it. */
 export function ItemMenu({
+  teamId,
+  userId,
   item,
+  canPublicLink,
   filter,
   onOpen,
   onDownload,
   onRename,
   onMove,
+  onDuplicate,
   onShare,
   onRemove,
 }: Props) {
@@ -51,7 +62,7 @@ export function ItemMenu({
   const privateLink = !document && (item.target.scope === 'personal' || item.target.scope === 'bot')
   const share = onShare ?? (href ? () => setSharing(true) : undefined)
 
-  if (!onRename && !onMove && !share && !onRemove && !onDownload) return null
+  if (!onRename && !onMove && !onDuplicate && !share && !onRemove && !onDownload) return null
 
   return (
     <>
@@ -81,6 +92,11 @@ export function ItemMenu({
           {onMove && (
             <MenuItem icon={<FolderInput className="size-3.5" />} onClick={onMove}>
               {t('Move')}
+            </MenuItem>
+          )}
+          {onDuplicate && (
+            <MenuItem icon={<Copy className="size-3.5" />} onClick={onDuplicate}>
+              {t('Duplicate')}
             </MenuItem>
           )}
           {share && (
@@ -121,6 +137,7 @@ export function ItemMenu({
               <Link2 className="size-4" />
               {t('Copy link')}
             </Button>
+            {canPublicLink && <PublicLinks teamId={teamId} userId={userId} item={item} />}
           </div>
         </Modal>
       )}

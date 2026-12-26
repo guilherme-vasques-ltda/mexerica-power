@@ -16,6 +16,7 @@ import { aimedArea } from './point-capture.ts'
 import { createPointing } from './pointing.ts'
 import { SkybergaSessionController } from './session-controller.ts'
 
+import type { SessionCommand } from '../../../../../../packages/skyberga/src/v1.3.ts'
 import type { PointAim } from './pointing-wire.ts'
 
 const owner = { deviceId: 'desk', userId: 'person', conversationId: 'chat' }
@@ -45,11 +46,13 @@ async function rig(t: TestContext, { taken = true, mode = 'act' as 'act' | 'show
   })
   const set = {
     taken,
+    sends: true,
     accessibility: true,
     screen: true,
     own: false,
     allowed: true,
     secureInput: false,
+    front: surface as typeof surface | null,
   }
   const aims: (PointAim | undefined)[] = []
   const asked: string[] = []
@@ -57,13 +60,17 @@ async function rig(t: TestContext, { taken = true, mode = 'act' as 'act' | 'show
   const controller = new SkybergaSessionController({
     enabled: () => true,
     blockingReason: () => null,
-    captureGate: () => ({ kind: 'allowed', surface }) as never,
+    captureGate: () =>
+      set.front ? { kind: 'allowed', surface: set.front } : { kind: 'comm_error' },
     actionGate: () => ({ kind: 'allowed' }) as never,
     observe: async () => null,
     dispatch: async () => 'not_dispatched',
     interrupt: async () => true,
     startMode: () => mode,
-    confirmCrop() {},
+    previewLost: () => pointing.previewLost(),
+    confirmCrop() {
+      if (!set.sends) throw new Error('offline')
+    },
     capturePointing: async (to, _signal, _surface, aim) => {
       aims.push(aim)
       const createdAt = Date.now()
@@ -121,7 +128,9 @@ async function rig(t: TestContext, { taken = true, mode = 'act' as 'act' | 'show
     sent,
     dir,
     pointing,
+    preview: (ref: string) => controller.readCropPreview(owner, ref),
     now: () => controller.snapshot(owner)!,
+    command: (command: SessionCommand) => controller.command(owner, command),
     answer(confirmed: boolean) {
       const { sessionId, generation, selection } = controller.snapshot(owner)!
 
@@ -154,6 +163,43 @@ test('the keys and a click take what was clicked, in the same instant or after a
   assert.deepEqual(r.pointing.help(), { problem: null, lesson: false })
 })
 
+test('a system prompt interrupting the first preview discards it and leaves the next click ready', async (t) => {
+  for (const front of [null, { ...surface, windowId: 33 }]) {
+    const r = await rig(t)
+
+    await r.helper('begin')
+    await r.helper('pick', { at: { x: 40, y: 50 } })
+    const ref = r.now().selection!.cropPreviewRef
+
+    r.set.front = front
+    assert.equal(r.preview(ref), null)
+    assert.equal(r.now().state, 'idle')
+    assert.equal(r.now().mode, 'act')
+    assert.equal(r.now().selection, null)
+    assert.equal(r.pointing.help().problem, 'failed')
+    r.set.front = surface
+    assert.equal(r.preview(ref), null)
+    await r.helper('begin')
+    await r.helper('pick', { at: { x: 40, y: 50 } })
+    assert.equal(r.now().state, 'confirming_crop')
+    assert.equal(r.pointing.help().problem, null)
+    assert.deepEqual(r.preview(r.now().selection!.cropPreviewRef), Uint8Array.of(1))
+  }
+})
+
+test('an interrupted preview keeps a prior pause and the mode chosen before pointing', async (t) => {
+  const r = await rig(t)
+  const { sessionId, generation } = r.now()
+
+  await r.command({ type: 'pause', sessionId, generation })
+  await r.helper('begin')
+  await r.helper('pick', { at: { x: 40, y: 50 } })
+  r.set.front = null
+  assert.equal(r.preview(r.now().selection!.cropPreviewRef), null)
+  assert.equal(r.now().state, 'paused_human')
+  assert.equal(r.now().mode, 'act')
+})
+
 test('a drag takes the area, and letting go of the keys takes what is under the pointer', async (t) => {
   const area = { x: 10, y: 20, width: 90, height: 60 }
   const drag = await rig(t)
@@ -182,6 +228,29 @@ test('after the crop is answered it goes on in the mode it was, with nothing to 
     assert.equal(r.now().state, 'idle')
     assert.equal(r.now().mode, 'act')
   }
+})
+
+test('a crop that could not be sent says so, and leaves the session in the mode it was', async (t) => {
+  const r = await rig(t)
+
+  r.set.sends = false
+  await r.helper('begin')
+  await r.helper('pick', { at: { x: 40, y: 50 } })
+  assert.deepEqual(await r.answer(true), { ok: false, error: 'comm_error' })
+  assert.equal(r.now().state, 'idle')
+  assert.equal(r.now().mode, 'act')
+})
+
+test('pointing while paused stays paused, in the mode it was', async (t) => {
+  const r = await rig(t)
+  const { sessionId, generation } = r.now()
+
+  await r.command({ type: 'pause', sessionId, generation })
+  await r.helper('begin')
+  await r.helper('pick', { at: { x: 40, y: 50 } })
+  await r.answer(false)
+  assert.equal(r.now().state, 'paused_human')
+  assert.equal(r.now().mode, 'act')
 })
 
 test('the button points with no key, and Esc goes back to the mode it was in', async (t) => {

@@ -1,12 +1,53 @@
 # Skyberga main integration
 
+## Linux / X11
+
+The Linux entry stays off. The native path can address an existing X11 control by its
+window, process and accessibility token. It does not fall back to typing in whatever
+window has focus. It uses the same Cua process that returned the token, not a new one.
+`x11-driver.ts` translates AT-SPI roles, removes password data and requires a value
+readback before confirming text. A dispatched but unconfirmed click is not retried.
+
+`skyberga-x11.py` needs a local X11 display, XInput 2, Python 3 with pidfds and the X11
+and Xi shared libraries. It watches for two Escape presses, an input takeover or a lost
+heartbeat. Only a direct child running the bundled driver may be armed. The surface
+reader uses the X11 window ID and physical root coordinates, including monitor offsets.
+The panel has not been verified across monitors with different scale factors.
+
+No global hotkeys, menu, drag, app launch, screen drawing, voice or Live are advertised
+on Linux. A browser without a trusted page origin cannot be targeted. Native Wayland
+does not let an ordinary client inspect other windows' geometry, track global input
+or reliably direct an action to one of those windows. The presence of XWayland does
+not change that: no compositor extension is installed and the helper refuses Wayland.
+
+## Windows
+
+The Windows app starts with the panel available. A session starts only on request.
+
+- `local-runtime/mexerica/skyberga-windows.cs` is the guard, the window in front and the executor in one
+  program, with the messages of `skyberga-guard.swift` and `skyberga-executor.swift`. `prepare.mjs` builds it
+  with the C# compiler that Windows carries, so it stays within C# 5.
+- `windows-ax.ts` gives the controls the names the rules already read (`Edit` is `AXTextField`). A field that
+  Windows marks as a password is `AXSecureTextField`, and the helper refuses it again by itself.
+- Shortcuts travel in the words of the Mac: `cmd` is Ctrl and `opt` is Alt. The panel shows
+  Ctrl+Shift+Space, not Mac symbols. Esc twice pauses from any app. In Background a field must
+  be empty: setting its value would replace existing text.
+- `windows-apps.ts` opens the apps of the Start menu. Settings, Windows Security and the password and
+  permission prompts are protected, and the guard pauses when Windows shows its own secure screen.
+- The driver and the helper use physical pixels. `windows-places.ts` converts rectangles and
+  points at the Electron boundary. The bar follows the display work area and remembers one
+  position per monitor. A single scale factor does not describe a mixed-DPI virtual desktop.
+- An executor waits ready (`spareExecutor`), because Windows takes long to start a program.
+- Not there yet: pointing, drawing on the screen, the window picture, reading text in pictures, the voice on
+  this computer, the sound of Live, volume and choosing a protected app.
+
 ## Desktop host integration for contract 1.2
 
 The active session reads Jev settings on start and publishes a new revision on source or consent changes.
 A session opt-out remains in force until the session explicitly opts in or ends. Native typing requires a
 freshly observed editable control. The HUD receives only a description of the edit.
 
-The Mac app and backend default to enabled. Set `MEXERICA_SKYBERGA_ENABLED=false` or `0` to disable
+The Mac and Windows apps and backend default to enabled. Set `MEXERICA_SKYBERGA_ENABLED=false` or `0` to disable
 the feature operationally. The per-account `enabled` switch starts off on a new profile and survives
 app restarts once the person sets it; a profile saved before that choice was recorded starts off. A new session
 still requires an explicit user action. It starts in Act when the account allows the modes
@@ -104,7 +145,7 @@ An old item gaining a status, an incoming echo, a cleared field or a status else
 Without that evidence do not claim success or retry the send.
 
 An executor outside the session, such as a batch in Chrome, registers with
-`core.work.onHalt({ stop, go, end })`. Only Continue calls `go`; pointing during a pause keeps it
+`core.work.onHalt({ stop, go, end })`. Only Continue, or `work.comeBack()`, calls `go`; pointing during a pause keeps it
 stopped. Stop, 30 minutes unused and closing the app call `end`, paused or not: end the work of this
 session and never take it up again. What already went out is not undone, so never say it was.
 `BarUpdate.halt` carries `work.halt()` to the page, which says "Paused" only for `stopped`.
@@ -141,6 +182,10 @@ rechecks the window and starts a new wait. The fixed approval lock still applies
 
 Call `disconnect()` on transport loss and `reconnect()` after the authenticated transport
 returns. Keep `connected()` current. A reconnect cannot authorize a terminated grant.
+Then call `work.comeBack()`: a session that only the lost connection paused goes on as with Continue,
+in a new generation. Any other pause, before or during the loss, still waits for the person. Server
+requests that arrive meanwhile wait in `desktopRequest` and fail if it takes too long, so the
+server asks again; they are never refused for it.
 Only main publishes `paused_human.canResume`. Health changes and local cleanup completion
 refresh it immediately. While paused, main also checks shared cleanup and retries guard
 recovery once a second. Recovery never sends a command or starts another generation.

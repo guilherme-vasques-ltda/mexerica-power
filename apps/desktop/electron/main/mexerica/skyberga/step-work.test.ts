@@ -623,6 +623,207 @@ test('a pause keeps what is left, and Continue goes on from the same step', asyn
   assert.equal(mac.windows.Notes?.controls[0]?.value, 'Done today')
 })
 
+test('a lost connection holds the steps, and they go on by themselves without repeating any', async () => {
+  const { begin, steps, work, controller, mac } = await rig((mac) => {
+    mac.actMs = 20
+  })
+  const { id } = begin([...form, ...chat, ...note])
+
+  await until(() => mac.sent.length === 1)
+  controller.revokeOnDisconnect()
+  assert.equal((await steps.wait(id, 60))?.status, 'paused')
+  await work.comeBack()
+  const report = await steps.wait(id, 20_000)
+
+  assert.equal(report?.status, 'done')
+  assert.deepEqual(mac.sent, ['form:Ana:ana at lab', 'message:Form sent'])
+  assert.equal(mac.windows.Notes?.controls[0]?.value, 'Done today')
+})
+
+/** Three buttons that only count, as on a calculator. */
+const counter = (mac: FakeMac) => {
+  mac.actMs = 20
+  mac.windows.Notes!.controls = ['1', '2', '3'].map((label) => ({
+    role: 'AXButton',
+    label,
+    press: (now: FakeMac) => {
+      now.sent.push(label)
+      now.windows.Notes!.controls.push({ role: 'AXStaticText', label: 'Shows ' + label })
+    },
+  }))
+}
+const count = [
+  { action: 'open_app', app: 'Notes' },
+  ...['1', '2', '3'].map((label) => click(label)),
+]
+
+test('ordinary clicks go on after a lost connection, each one once', async () => {
+  const { begin, steps, work, controller, mac } = await rig(counter)
+  let lost = 0
+
+  // Between two clicks, twice in the same request.
+  mac.prepared = () => {
+    if (mac.sent.length === lost && lost < 2) {
+      lost++
+      controller.revokeOnDisconnect()
+      setTimeout(() => void work.comeBack(), 20)
+    }
+  }
+  const { id } = begin(count)
+  const report = await steps.wait(id, 20_000)
+
+  assert.equal(lost, 2)
+  assert.equal(report?.status, 'done')
+  assert.deepEqual(statuses(report), ['done', 'done', 'done', 'done'])
+  assert.deepEqual(mac.sent, ['1', '2', '3'])
+})
+
+test('a click the lost connection cut on its way out stays in doubt and is not made again', async () => {
+  const { begin, steps, work, controller, mac } = await rig((mac) => {
+    counter(mac)
+    mac.windows.Notes!.controls[1]!.press = (now) => {
+      now.sent.push('2')
+      controller.revokeOnDisconnect()
+    }
+  })
+  const { id } = begin(count)
+
+  await until(() => mac.sent.length === 2)
+  await steps.wait(id, 60)
+  await work.comeBack()
+  const report = await steps.wait(id, 20_000)
+
+  assert.equal(report?.status, 'uncertain')
+  assert.deepEqual(mac.sent, ['1', '2'])
+})
+
+test('a new list in the same request cannot repeat a click interrupted in flight', async () => {
+  const { all, work, controller, mac } = await rig((mac) => {
+    counter(mac)
+    mac.windows.Notes!.controls[1]!.press = (now) => {
+      now.sent.push('2')
+      if (now.sent.length === 1) controller.revokeOnDisconnect()
+    }
+  })
+  const request = [count[0]!, click('2')]
+  const interrupted = await all(request)
+
+  assert.equal(interrupted?.status, 'uncertain')
+  await work.comeBack()
+  assert.equal((await all([]))?.screen?.app, 'Notes')
+  const before = [...mac.acted]
+
+  assert.equal((await all(request))?.steps[0]?.reason, 'already_handled')
+  assert.deepEqual(mac.acted, before)
+  const repeated = await all([click('2')])
+
+  assert.deepEqual(mac.sent, ['2'])
+  assert.equal(repeated?.status, 'uncertain')
+  assert.equal(repeated.steps[0]?.reason, 'already_handled')
+  assert.deepEqual(repeated.left, [])
+  await all([click('3')])
+  await all([click('2')], 'the person asked again')
+  assert.deepEqual(mac.sent, ['2', '3', '2'])
+})
+
+test('pausing an outgoing click protects that window without blocking a different one', async () => {
+  const { all, work, mac } = await rig((mac) => {
+    mac.front = 'Notes'
+    mac.windows.Notes!.controls = [
+      {
+        role: 'AXButton',
+        label: 'Add',
+        press: (now) => {
+          now.sent.push('Notes')
+          work.pause()
+        },
+      },
+    ]
+    mac.windows.Messenger!.controls = [
+      {
+        role: 'AXButton',
+        label: 'Add',
+        press: (now) => {
+          now.sent.push('Messenger')
+        },
+      },
+    ]
+  })
+
+  assert.equal((await all([click('Add')]))?.status, 'uncertain')
+  await work.comeBack()
+  assert.equal(work.paused(), true)
+  assert.equal(await work.resume(), true)
+  assert.equal((await all([click('ADD')]))?.steps[0]?.reason, 'already_handled')
+  await all([{ action: 'open_app', app: 'Messenger' }])
+  await all([click('Add')])
+  assert.deepEqual(mac.sent, ['Notes', 'Messenger'])
+})
+
+test('a lost connection while checking a shortcut does not let a new list press it again', async () => {
+  const { all, work, controller, mac } = await rig((mac) => {
+    mac.front = 'Notes'
+    mac.windows.Notes!.key = () => controller.revokeOnDisconnect()
+  })
+  const shortcut = [{ action: 'keys', keys: 'cmd+b' }]
+  const first = await all(shortcut)
+
+  assert.deepEqual(mac.acted, ['Notes:cmd+b'])
+  assert.equal(first?.status, 'uncertain')
+  await work.comeBack()
+  assert.equal((await all(shortcut))?.steps[0]?.reason, 'already_handled')
+  assert.deepEqual(mac.acted, ['Notes:cmd+b'])
+})
+
+test('after a lost connection a click never lands blind: the window, the target and no pause of the person', async () => {
+  for (const change of ['window', 'title', 'gone', 'twice', 'person'] as const) {
+    const { begin, steps, work, controller, mac } = await rig(counter)
+    let lost = false
+
+    mac.prepared = () => {
+      if (lost) return
+      lost = true
+      controller.revokeOnDisconnect()
+    }
+    const { id } = begin(count)
+
+    await until(() => lost)
+    await steps.wait(id, 60)
+    const { controls } = mac.windows.Notes!
+
+    if (change === 'window') mac.front = 'Messenger'
+    if (change === 'title') mac.windows.Notes!.title = 'Another note'
+    if (change === 'gone') controls.shift()
+    if (change === 'twice') controls.push({ ...controls[0]! })
+    if (change === 'person') work.pause()
+    await work.comeBack()
+    if (change === 'person') assert.equal(await work.resume(), true)
+    const report = await steps.wait(id, 20_000)
+
+    assert.equal(report?.status, 'failed', change)
+    assert.equal(report?.steps.at(-1)?.reason, 'target_changed', change)
+    assert.equal(report?.left.length, 4, change)
+    assert.deepEqual(mac.sent, [], change)
+  }
+})
+
+test('a send the lost connection cut in the middle stays in doubt and is not sent again', async () => {
+  const { all, work, controller, mac } = await rig((mac) => {
+    mac.windows.Messenger!.controls[1]!.press = (current) => {
+      current.sent.push('message')
+      controller.revokeOnDisconnect()
+    }
+  })
+  const first = await all(chat)
+
+  assert.deepEqual(mac.sent, ['message'])
+  assert.equal(first?.status, 'uncertain')
+  await work.comeBack()
+  assert.equal(work.paused(), false)
+  assert.equal((await all(chat))?.steps.at(-1)?.reason, 'already_handled')
+  assert.deepEqual(mac.sent, ['message'])
+})
+
 test('a missing bar cancels the step with its own reason and no chance to replay it', async () => {
   const { all, hold, mac } = await rig(undefined, 5, false)
   const first = await all(chat)

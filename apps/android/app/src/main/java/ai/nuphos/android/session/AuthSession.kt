@@ -85,6 +85,7 @@ class AuthSession(
         check(app.getSharedPreferences("nuphos.backend", Application.MODE_PRIVATE)
             .edit().putString("origin", origin).commit()) { "Could not save the server address." }
         (app as? ai.nuphos.android.NuphosApplication)?.conversationLinks?.clear()
+        (app as? ai.nuphos.android.NuphosApplication)?.driveLinks?.clear()
         BackendOrigin.select(origin)
         serverOrigin = origin
     }
@@ -183,6 +184,9 @@ class AuthSession(
     private var legalConsentRequest = 0L
     var consentError: String? by mutableStateOf(null)
         private set
+    private var languageWrite: kotlinx.coroutines.Job? = null
+    var languageSyncFailed by mutableStateOf(false)
+        private set
     var profileError: String? by mutableStateOf(null)
         private set
     /** Home opened from the saved account, and the server has not answered for it yet. */
@@ -207,6 +211,9 @@ class AuthSession(
     var beforeSessionEnd: suspend () -> Unit = {}
 
     private fun beginIdentity(preserveDrafts: Boolean = false): Long {
+        languageWrite?.cancel()
+        languageWrite = null
+        languageSyncFailed = false
         if (state !is State.Restoring) onIdentityReset()
         if (!preserveDrafts) {
             composerDrafts.clear()
@@ -762,14 +769,14 @@ class AuthSession(
         state = State.SignedIn(user)
         loadAIConsent()
         loadLegalConsent()
-        syncPickedLanguage(user, received)
+        syncPickedLanguage(user)
     }
 
     /**
      * Saves this device's language on the account (MEP-402), so server errors
      * and push follow it everywhere. Best effort: sign-in already succeeded.
      */
-    private fun syncPickedLanguage(user: NuphosUser, token: String) {
+    private fun syncPickedLanguage(user: NuphosUser) {
         val picked = ai.nuphos.android.data.OnboardingLanguage.code(
             app.resources.configuration.locales[0] ?: java.util.Locale.getDefault()
         )
@@ -777,8 +784,19 @@ class AuthSession(
             ?.let { ai.nuphos.android.data.OnboardingLanguage.code(java.util.Locale.forLanguageTag(it)) }
 
         if (picked == saved) return
-        scope.launch {
-            runCatching { AccountApi(token).updateProfile(user.name, user.username, user.avatarURL, language = picked) }
+        saveLanguage(picked)
+    }
+
+    fun saveLanguage(code: String) {
+        val current = token ?: return
+        val expected = generation
+        val previous = languageWrite
+        languageSyncFailed = false
+        languageWrite = scope.launch {
+            previous?.join()
+            if (generation != expected || token != current) return@launch
+            val failed = runCatching { AccountApi(current).updateLanguage(code) }.isFailure
+            if (generation == expected && token == current) languageSyncFailed = failed
         }
     }
 

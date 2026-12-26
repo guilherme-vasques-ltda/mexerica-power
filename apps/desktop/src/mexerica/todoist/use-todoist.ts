@@ -1,4 +1,4 @@
-import { useMutation, useQuery } from '@tanstack/react-query'
+import { queryOptions, useMutation, useQuery } from '@tanstack/react-query'
 import { useEffect } from 'react'
 
 import { todoistError } from '../../../shared/mexerica/todoist'
@@ -37,12 +37,40 @@ function pollEvery(state: TodoistState | null | undefined): number {
   return link.state === 'active' ? 30_000 : 0
 }
 
+const accountQuery = (teamId: string) =>
+  queryOptions({
+    queryKey: todoistKey(teamId),
+    queryFn: () => window.api.mexericaTodoistList(teamId),
+  })
+
+const projectQuery = (teamId: string, purpose: TodoistPurpose) =>
+  queryOptions({
+    queryKey: [...todoistKey(teamId), 'projects', purpose],
+    queryFn: () => window.api.mexericaTodoistProjects(teamId, purpose),
+  })
+
+export async function currentReaderAccount(teamId: string) {
+  const state = await queryClient.query({ ...accountQuery(teamId), staleTime: 0 })
+
+  if (!state?.available || !state.openTasks || state.bots?.status !== 'active') return null
+
+  return state.bots
+}
+
+export async function currentAccess(teamId: string) {
+  const account = await currentReaderAccount(teamId)
+
+  if (!account) return null
+  const projects = await queryClient.query({ ...projectQuery(teamId, 'bots'), staleTime: 0 })
+
+  return { account, projects }
+}
+
 /** The person's Todoist; null on a server from before it, which hides the card. */
 export function useTodoist(teamId: string, watch = false) {
   return useQuery(
     {
-      queryKey: todoistKey(teamId),
-      queryFn: () => window.api.mexericaTodoistList(teamId),
+      ...accountQuery(teamId),
       enabled: teamId !== '',
       staleTime: 60 * 1000,
       refetchInterval: (query) => (watch ? pollEvery(query.state.data) : 0),
@@ -54,8 +82,7 @@ export function useTodoist(teamId: string, watch = false) {
 export function useTodoistProjects(teamId: string, purpose: TodoistPurpose, enabled: boolean) {
   return useQuery(
     {
-      queryKey: [...todoistKey(teamId), 'projects', purpose],
-      queryFn: () => window.api.mexericaTodoistProjects(teamId, purpose),
+      ...projectQuery(teamId, purpose),
       enabled,
       staleTime: 60 * 1000,
     },

@@ -76,6 +76,7 @@ export type PanelRequest =
         | 'startVoice'
         | 'stopVoice'
         | 'cancelVoice'
+        | 'takeFocus'
         | 'releaseFocus'
         | 'close'
         | 'context'
@@ -218,6 +219,7 @@ export function isPanelRequest(v: unknown): v is PanelRequest {
         'startVoice',
         'stopVoice',
         'cancelVoice',
+        'takeFocus',
         'releaseFocus',
         'close',
         'context',
@@ -243,7 +245,8 @@ export const isQuickRunError = (v: unknown): v is QuickRunError =>
   isQuickErrorCode(v) ||
   v === 'computer_screen_locked' ||
   v === 'quick_find_term_not_written' ||
-  v === 'quick_not_repeated'
+  v === 'quick_not_repeated' ||
+  v === 'quick_point_first'
 
 export function isPanelVoiceUpdate(v: unknown): v is PanelVoiceUpdate {
   return (

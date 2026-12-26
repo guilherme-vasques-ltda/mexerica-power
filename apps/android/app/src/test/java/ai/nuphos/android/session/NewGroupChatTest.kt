@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 package ai.nuphos.android.session
 
 import ai.nuphos.android.data.BotActions
@@ -11,6 +12,13 @@ import org.junit.Test
 
 class NewGroupChatTest {
     private class Fake(var members: List<TeamMember> = emptyList(), var refuse: String? = null) : NewGroupChat.Transport {
+        var roster: Set<String>? = null
+        val retried = mutableListOf<Triple<String, List<String>, List<String>>>()
+        override suspend fun present(chat: String) = roster ?: made.flatMap { it.second + it.third }.toSet()
+        override suspend fun add(chat: String, people: List<String>, bots: List<String>) {
+            retried += Triple(chat, people, bots)
+            roster = roster.orEmpty() + people + bots
+        }
         val made = mutableListOf<Triple<String, List<String>, List<String>>>()
         override suspend fun members() = members
         override suspend fun create(title: String, people: List<String>, bots: List<String>): String? {
@@ -38,6 +46,27 @@ class NewGroupChatTest {
         state.toggle("u2"); state.toggle("u2")
         assertEquals("chat-1", state.create())
         assertEquals(Triple("Launch room", listOf("u1", "u2"), listOf("bot-a", "bot-b")), fake.made.single())
+    }
+
+    @Test fun onlyMissingMembersAreRetriedInTheSameChat() = runBlocking {
+        val fake = Fake(members).apply { roster = setOf("u2") }
+        val state = NewGroupChat(fake, "me", bots).apply { load() }
+        listOf("u2", "u1", "bot-a").forEach(state::toggle)
+        assertNull(state.create())
+        assertEquals(setOf("Omar Diaz", "Atlas"), state.missingNames.toSet())
+        fake.roster = setOf("u1", "u2")
+        assertEquals("chat-1", state.create())
+        assertEquals(1, fake.made.size)
+        assertEquals(Triple("chat-1", emptyList<String>(), listOf("bot-a")), fake.retried.single())
+    }
+
+    @Test fun aReservedBotBlocksASecondBotBeforeCreating() = runBlocking {
+        val fake = Fake()
+        val state = NewGroupChat(fake, "me", listOf(bots.first().copy(reservedFromBots = true), bots.last()))
+        bots.forEach { state.toggle(it.sessionId) }
+        assertTrue(state.incompatible)
+        assertNull(state.create())
+        assertTrue(fake.made.isEmpty())
     }
 
     @Test fun nobodyPickedStillMakesAChat() = runBlocking {
@@ -74,12 +103,19 @@ class NewGroupChatTest {
     }
 
     @Test fun anUnreadableTeamStillOffersTheBots() = runBlocking {
-        val state = NewGroupChat(object : NewGroupChat.Transport {
-            override suspend fun members(): List<TeamMember> = throw IllegalStateException("offline")
-            override suspend fun create(title: String, people: List<String>, bots: List<String>) = null
+        var offline = true
+        val state = NewGroupChat(object : NewGroupChat.Transport by Fake() {
+            override suspend fun members(): List<TeamMember> = if (offline) error("offline") else listOf(TeamMember("u1", "Omar"))
         }, "me", bots).apply { load() }
-        assertEquals(emptyList<TeamMember>(), state.members)
+        assertNull(state.members)
+        assertTrue(state.loadFailed)
         assertEquals(2, state.bots("").size); assertFalse(state.alone)
+        state.toggle("bot-a")
+        offline = false
+        state.load()
+        assertFalse(state.loadFailed)
+        assertEquals("u1", state.others.single().id)
+        assertEquals(setOf("bot-a"), state.picked)
     }
 
     @Test fun aGroupChatIsMadeAsAGroupWithItsName() = runBlocking {

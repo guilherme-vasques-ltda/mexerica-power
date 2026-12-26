@@ -11,6 +11,14 @@ Parte do design system. Princípios, cores e checklist: [DESIGN.md](../DESIGN.md
 - Retomar existe só no próprio computador. O celular e o Bot nunca retomam.
 - Falha ao parar ou retomar vira `toast.apiError`. A explicação longa fica no `Tooltip`, nunca em `title=`.
 
+## Painel de ferramentas do Desktop
+
+Em **Nova aba**, os favoritos reais vêm primeiro, em grade adaptável. Abaixo ficam até seis recentes, os atalhos do espaço de trabalho, **Avançado** (computador disponível, terminais e monitoramento) e os grupos de conexões. Avançado começa recolhido. A preferência de cada grupo vale por equipe. A estrela altera os favoritos da conta na equipe, sem fixar uma sessão de computador ou terminal da IA.
+
+A busca inclui grupos recolhidos, histórico do painel e endereços. Setas percorrem resultados, Esc limpa a busca e Ctrl ou ⌘ com clique ou Enter pede outra aba. Cada painel controla seu próprio foco.
+
+A faixa mantém **+** e a contagem fora da rolagem. As abas inativas cedem espaço primeiro, com nome completo no menu e controles de som, iPhone e fechamento acessíveis. O contador lista as abas e permite duplicar a ativa, fechar as outras e reabrir a última disponível. Com foco no título, setas seguem a direção visual, Shift com seta reordena, Home e End vão às pontas e Delete fecha.
+
 ## 5.20 Som por aba no navegador
 
 O navegador embutido do Desktop usa `IconButton` com `Volume2` ou `VolumeX` na barra e, quando uma aba está silenciada ou reproduz som, também na faixa de abas. A faixa reserva o espaço do botão para o título não mudar de largura e mantém o indicador de iPhone e o botão de fechar em posições separadas. O botão tem foco visível, nome acessível estável e estado pressionado quando silenciado; a dica e o menu da aba dizem **Silenciar aba** ou **Ativar som da aba**.
@@ -29,3 +37,9 @@ Registro de atividade (o que um Bot fez no computador, `mexerica/local-activity/
 ## Central de pastas isoladas (Configurações › Este computador)
 
 Lista somente de leitura (`mexerica/project-workspaces/IsolatedCopiesSection.tsx`), logo abaixo do registro de atividade. A lista aparece na hora, com uma linha por pasta (uma cópia de vários repositórios é uma linha só): nome do projeto, branch em `code`, caminho em `text.tertiary` e o estado em palavras. O estado chega depois, linha a linha: enquanto isso a linha diz "Verificando…". O tamanho só existe para cópia de um repositório e só no Linux, onde o app prova que mediu a pasta certa; enquanto mede diz "Calculando tamanho…" (números tabulares) e, no Windows, no macOS ou quando a medida falha, estoura o limite ou muda durante a leitura, diz "Tamanho indisponível", nunca "0". A cópia de vários repositórios mostra só a contagem de projetos, sem soma de tamanho. Ações por linha: **Abrir pasta** (só cópia de um repositório) e **Abrir conversa** (só com conversa). Com um Bot trabalhando na pasta, a linha leva o selo "Em uso". A central não apaga, não conclui e não para nada; cópias já finalizadas não aparecem. Vazio é uma frase; erro de carga usa `LoadFailed`; falha ao abrir vira toast (`toast.apiError`).
+
+### Perfis no navegador integrado
+
+Na barra da aba, o botão com o ícone de pessoa e o nome abre o modal **Perfis do navegador**. A seleção abre outra aba e conserva a conta das que já existiam. **Pessoal** pertence à conta e à equipe deste computador. **Navegador anterior** exige confirmação para vincular os dados antigos. **Temporário** fica fora de histórico, restauração e extensões. Um perfil do Bot é identificado na própria aba e na prévia da conversa.
+
+**Abas do navegador** reúne busca, grupos salvos, favoritos e histórico do perfil. A prévia de importação informa destino, itens, duplicatas e descartes. **Dados do navegador** separa zoom, busca, página inicial, permissões pontuais, limpeza de cache e exclusão dos dados do site. A exclusão menciona subdomínios e pede confirmação com Cancelar como padrão. As extensões mostram versão, sites declarados e controles de ativação, fixação e remoção do perfil aberto.

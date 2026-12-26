@@ -3,7 +3,6 @@ import clsx from 'clsx'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { useLayoutEffect, useMemo, useRef, useState } from 'react'
 
-import { Button } from '../../components/ui/button'
 import { IconButton } from '../../components/ui/icon-button'
 import { locale, t } from '../../i18n'
 import { addDays, dayKey, sameDay, startOfDay } from '../../views/triggers/calendar/model'
@@ -34,14 +33,12 @@ export function MiniMonth({
   range,
   marked,
   onSelect,
-  onToday,
 }: {
   day: Date
   now: Date
   range?: [Date, Date]
   marked: (start: Date, end: Date) => ReadonlySet<string>
   onSelect: (date: Date) => void
-  onToday: () => void
 }) {
   const [month, setMonth] = useState(() => startOfDay(day))
   const [focused, setFocused] = useState(() => startOfDay(day))
@@ -93,22 +90,19 @@ export function MiniMonth({
   return (
     <section aria-label={t('Mini calendar')} className="flex flex-col gap-1">
       <div className="flex items-center gap-0.5">
-        <h2 className="min-w-0 flex-1 truncate pl-1 text-[13px] font-semibold text-primary first-letter:uppercase">
+        <h2 className="min-w-0 flex-1 truncate ps-1 text-sm font-semibold text-primary first-letter:uppercase">
           {monthFormat.format(month)}
         </h2>
-        <Button variant="ghost" size="xs" onClick={onToday}>
-          {t('Today')}
-        </Button>
         <IconButton
           size="sm"
           label={t('Previous month')}
-          icon={<ChevronLeft aria-hidden />}
+          icon={<ChevronLeft className="rtl:rotate-180" aria-hidden />}
           onClick={() => page(-1)}
         />
         <IconButton
           size="sm"
           label={t('Next month')}
-          icon={<ChevronRight aria-hidden />}
+          icon={<ChevronRight className="rtl:rotate-180" aria-hidden />}
           onClick={() => page(1)}
         />
       </div>
@@ -117,7 +111,7 @@ export function MiniMonth({
           <span
             key={dayKey(date)}
             title={nameFormat.format(date)}
-            className="py-1 text-center text-[11px] text-tertiary"
+            className="py-1 text-center text-xs text-tertiary"
           >
             {initialFormat.format(date)}
           </span>
@@ -127,7 +121,7 @@ export function MiniMonth({
         ref={grid}
         role="group"
         aria-label={monthFormat.format(month)}
-        className="grid grid-cols-7 gap-y-0.5"
+        className="grid grid-cols-7 gap-y-1"
         onKeyDown={onKeyDown}
       >
         {days.map((date) => {
@@ -154,8 +148,10 @@ export function MiniMonth({
                 onSelect(date)
               }}
               className={clsx(
-                'relative flex h-7 items-center justify-center text-[11.5px] tabular-nums outline-none focus-visible:z-10 focus-visible:ring-2 focus-visible:ring-line-focus',
-                shaded ? 'bg-state-hover first:rounded-l-md' : 'rounded-md hover:bg-state-hover',
+                'relative flex h-7 items-center justify-center text-[13px] motion-safe:transition-colors tabular-nums outline-none focus-visible:z-10 focus-visible:ring-2 focus-visible:ring-line-focus',
+                shaded
+                  ? 'bg-state-hover first:rounded-s-md last:rounded-e-md'
+                  : 'rounded-md hover:bg-state-hover',
               )}
             >
               <span

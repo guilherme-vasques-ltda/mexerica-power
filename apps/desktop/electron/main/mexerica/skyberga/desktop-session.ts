@@ -25,9 +25,10 @@ import { ownChats } from './window-chats.ts'
 import { REPLY_IPC, HOST_IPC } from './host-wire.ts'
 import { createPanelChat } from './panel-chat.ts'
 import { ordinaryPage } from './browser-page.ts'
-import { createAxResolver } from './ax-resolver.ts'
+import { createPointed } from './click-here.ts'
 import { createDecisionClient } from './decision-client.ts'
 import { desktopDriver } from './driver.ts'
+import { spareExecutor } from './execution-adapter.ts'
 import { desktopSurfaces } from './surface-look.ts'
 import { skybergaEnabled } from './entry.ts'
 import { createLiveInput } from '../../skyberga/live/live-input.ts'
@@ -49,6 +50,7 @@ import { cloudRequest, matches } from './session-link.ts'
 import { createHold } from './hold.ts'
 import { createPurchase } from './purchase.ts'
 import { createWork } from './work.ts'
+import { nativeHelper, windowsDriver } from './windows.ts'
 import { skybergaProviderKeychain } from './settings-ipc.ts'
 import { desktopFeatures } from '../../../../../../packages/skyberga/src/release.ts'
 import { ownDecision, scopedDecisionKeychain } from './byok-settings.ts'
@@ -72,12 +74,15 @@ export const appUrl = () =>
 
 export function createDesktopSession(state: PanelState) {
   const root = bundleRoot()
-  const driverConfig = cuaDriverConfig(root, true)
+  const guardPath = nativeHelper(root, 'guard')
+  const driverConfig =
+    process.platform === 'win32' || process.platform === 'linux'
+      ? windowsDriver(cuaDriverConfig(root, false), guardPath)
+      : cuaDriverConfig(root, true)
 
   if (!driverConfig?.releaseInputOnInterrupt) return
   const dir = app.getPath('userData')
   const access = computerGate(join(dir, 'local-runtime'))
-  const guardPath = join(root, 'skyberga-guard')
   const prefs = preferences(dir)
   const account = () => {
     const { api, userId } = authSession.context()
@@ -126,14 +131,16 @@ export function createDesktopSession(state: PanelState) {
 
     return binding && next?.teamId === binding.teamId && matches(binding, next) ? binding : null
   }
-  const current = (grant: SkybergaGrant) =>
+  const usable = (grant: SkybergaGrant) =>
     !captureHeld() &&
     skybergaEnabled() &&
-    live !== null &&
-    sameGrant(grant, live) &&
     matches(grant, active()) &&
     connected() &&
-    values().enabled &&
+    values().enabled
+  const current = (grant: SkybergaGrant) =>
+    live !== null &&
+    sameGrant(grant, live) &&
+    usable(grant) &&
     (grant.mode === 'show' || hasExecutionGrant(live, grant, values().allowAct))
   const decision = (): DecisionConfig => ownDecision(values(), desktopFeatures.jev)
 
@@ -171,7 +178,7 @@ export function createDesktopSession(state: PanelState) {
     surface: () => driver.surface(),
     timeoutMs: 1000,
   })
-  const executor = join(root, 'skyberga-executor')
+  const executor = nativeHelper(root, 'executor')
   const driver = desktopDriver(guardPath, driverConfig, current, () => live, executor)
 
   function sessionDecision(): DecisionConfig {
@@ -186,7 +193,8 @@ export function createDesktopSession(state: PanelState) {
   })
   const crops = createCropDelivery({
     transport: async () => (await import('../../../atlas/misc')).postFileTransfer,
-    host: (grant) => (current(grant) && runtime.controller.signalFor(grant) ? active() : null),
+    // A crop leaves with the session paused, when `live` is empty.
+    host: (grant) => (usable(grant) && runtime.controller.signalFor(grant) ? active() : null),
     accept: (place, part) => {
       chat.attach(place, part)
       state.cropTaken?.()
@@ -198,13 +206,14 @@ export function createDesktopSession(state: PanelState) {
     () => isExecutionMode(live?.mode),
     (id) => exclusions.includes(id) || state.hud?.captureExclusion() === id,
   )
+  const pointed = createPointed(decide)
   const runner = createActionRunner({
     current,
     admit: (intent) => runtime.checkAction(intent),
     review: (intent, signal) => runtime.reviewAction(intent, signal),
     snapshot: driver.snapshot,
     front: surfaces.sightSurface,
-    resolver: createAxResolver(decide),
+    resolver: pointed.resolver,
     browser: driver.browser,
     prepareBrowserAction: driver.prepareBrowserAction,
     prepare: driver.prepare,
@@ -222,8 +231,12 @@ export function createDesktopSession(state: PanelState) {
     },
     deferGuard: true,
     onPointing: (...gesture) => pointing.onPointing(...gesture),
-    launchGuard: (options) =>
-      startSkybergaInputGuard(guardPath, join(root, 'cua-permission'), attach(options)),
+    previewLost: () => pointing.previewLost(),
+    launchGuard: (options) => {
+      spareExecutor.keep(executor)
+
+      return startSkybergaInputGuard(guardPath, join(root, 'cua-permission'), attach(options))
+    },
     releaseInputOnInterrupt: driverConfig.releaseInputOnInterrupt,
     interruptBrowser: driver.browser.interrupt,
     prepareProtectedPaste: (text, target, signal) => driver.preparePaste(text, target, signal),
@@ -257,9 +270,7 @@ export function createDesktopSession(state: PanelState) {
     }),
     confirmCrop: crops.send,
     pointReplyActions: {
-      copy: (text) => {
-        void clipboard.writeText(text)
-      },
+      copy: (text) => void clipboard.writeText(text),
       openConversation: (context) => {
         const { source } = state
 
@@ -286,6 +297,7 @@ export function createDesktopSession(state: PanelState) {
 
   return {
     ink,
+    pointed,
     pointing,
     runtime,
     chat,

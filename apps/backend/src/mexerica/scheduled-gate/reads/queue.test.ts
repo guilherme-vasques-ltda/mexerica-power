@@ -73,21 +73,23 @@ describe('the claim of a delivery', () => {
 
   test('after a revocation nothing is claimed, so nothing starts or publishes', async () => {
     const c = claim()
-    const release = await claimReadsDelivery(own(), triggerId, task, 's', c.claim, () =>
+    const result = await claimReadsDelivery(own(), triggerId, task, 's', c.claim, () =>
       Promise.resolve(false),
     )
 
-    expect(release).toBeNull()
+    expect(result).toEqual({ reason: 'check_not_standing' })
     expect(c.calls.claimed).toBe(0)
   })
 
   test('with no Trigger named, or none of its fire, nothing is claimed either', async () => {
     const c = claim()
 
-    expect(await claimReadsDelivery(own(), undefined, task, 's', c.claim, yes)).toBeNull()
+    expect(await claimReadsDelivery(own(), undefined, task, 's', c.claim, yes)).toEqual({
+      reason: 'check_not_standing',
+    })
     expect(
       await claimReadsDelivery(own({ gateConsent: undefined }), triggerId, task, 's', c.claim, yes),
-    ).toBeNull()
+    ).toEqual({ reason: 'check_not_standing' })
     expect(c.calls.claimed).toBe(0)
   })
 
@@ -105,15 +107,28 @@ describe('the claim of a delivery', () => {
   test('a busy conversation drops it instead of parking it', async () => {
     expect(
       await claimReadsDelivery(own(), triggerId, task, 's', () => Promise.resolve(null), yes),
-    ).toBeNull()
+    ).toEqual({ reason: 'target_busy' })
+  })
+
+  test('revocation during a denied claim is not counted as busy', async () => {
+    let valid = true
+    const deny = async () => {
+      valid = false
+
+      return null
+    }
+
+    expect(await claimReadsDelivery(own(), triggerId, task, 's', deny, async () => valid)).toEqual({
+      reason: 'check_not_standing',
+    })
   })
 
   test('a check that stands gets the claim and releases it', async () => {
     const c = claim()
-    const release = await claimReadsDelivery(own(), triggerId, task, 's', c.claim, yes)
+    const result = await claimReadsDelivery(own(), triggerId, task, 's', c.claim, yes)
 
     expect(c.calls.claimed).toBe(1)
-    release?.()
+    if ('release' in result) result.release()
     expect(c.calls.released).toBe(1)
   })
 })

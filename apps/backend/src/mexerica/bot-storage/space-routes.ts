@@ -5,6 +5,7 @@ import { AppError } from '@/lib/errors'
 import { createFolder, deleteFolder, keepFolder, renameFolder } from '../drive/folders'
 import { seedDefaultFolders, systemFolders } from '../drive/default-folders'
 
+import { copyFile } from './copy-file'
 import { createPendingFile, fileInSpace, listFiles, moveFile, publicFile } from './files'
 import { failed, json, nameOf, parsed, personOnly } from './http'
 import { objectUrl, signStorageTicket } from './ticket'
@@ -35,6 +36,7 @@ const uploadBody = z.object({
 const moveBody = z
   .object({ folder: z.string().max(1024).optional(), name: z.string().max(1024).optional() })
   .refine((body) => body.folder !== undefined || body.name !== undefined)
+const copyBody = z.object({ folder: z.string().max(1024).optional() }).strict()
 const folderBody = z.object({ folder: z.string().min(1).max(1024) }).strict()
 const renameBody = folderBody.extend({ to: z.string().min(1).max(1024) }).strict()
 
@@ -204,6 +206,21 @@ export function registerSpaceRoutes(
     if (moved.folder !== before.folder) await keepFolder(access.space, before.folder)
 
     return c.json({ file: publicFile(moved) })
+  })
+
+  app.post(`${base}/files/:fileId/copy`, async (c) => {
+    const { ctx, access } = await enter(c)
+    const { folder } = parsed(copyBody, await json(c))
+    const original = await file(writable(access), c)
+    const copy = await copyFile(
+      ctx,
+      access.space,
+      original,
+      folder === undefined ? original.folder : folderIn(access, folder),
+      access.userId,
+    ).catch(failed)
+
+    return c.json({ file: publicFile(copy) }, 201)
   })
 
   app.post(`${base}/files/:fileId/trash`, async (c) => {

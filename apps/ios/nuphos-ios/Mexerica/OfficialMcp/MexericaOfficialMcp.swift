@@ -33,6 +33,15 @@ enum MexericaOfficialMcp {
         Known(id: "neon", name: "Neon", category: "infrastructure", logo: "logo-official-neon", authorizeHost: "mcp.neon.tech"),
         Known(id: "trello", name: "Trello", category: "project-management", logo: "logo-official-trello", authorizeHost: "auth.atlassian.com"),
         Known(id: "treg", name: "Treg", category: "research", logo: "logo-official-treg", authorizeHost: "treg.to"),
+        Known(id: "basecamp", name: "Basecamp", category: "project-management", logo: "logo-official-basecamp", authorizeHost: "app.basecamp.com"),
+        Known(id: "bitbucket", name: "Bitbucket Cloud", category: "source-control", logo: "logo-official-bitbucket", authorizeHost: "auth.atlassian.com"),
+        Known(id: "mailchimp", name: "Mailchimp", category: "sales", logo: "logo-official-mailchimp", authorizeHost: "oauth.mailchimp.com"),
+        Known(id: "monday", name: "monday.com", category: "project-management", logo: "logo-official-monday", authorizeHost: "auth.monday.com"),
+        Known(id: "granola", name: "Granola", category: "meetings", logo: "logo-official-granola", authorizeHost: "mcp-auth.granola.ai"),
+        Known(id: "cal", name: "Cal.com", category: "meetings", logo: "logo-official-cal", authorizeHost: "mcp.cal.com"),
+        Known(id: "tally", name: "Tally", category: "document", logo: "logo-official-tally", authorizeHost: "api.tally.so"),
+        Known(id: "beehiiv", name: "beehiiv", category: "sales", logo: "logo-official-beehiiv", authorizeHost: "mcp.beehiiv.com"),
+        Known(id: "googlesheets", name: "Google Sheets", category: "document", logo: "logo-official-googlesheets", authorizeHost: "accounts.google.com"),
     ]
 
     static func known(_ id: String) -> Known? { known.first { $0.id == id } }
@@ -157,6 +166,15 @@ enum MexericaOfficialMcp {
         case "neon": String(localized: "Branches, databases and SQL in one Neon project. Bots can also make changes.")
         case "trello": String(localized: "Boards, lists and cards in the Trello workspaces you choose. Your Bots can create and change them.")
         case "treg": String(localized: "Paid tools by the use, in Treg. Bots check prices and ask you before each charge.")
+        case "basecamp": String(localized: "View projects and update to-dos.")
+        case "bitbucket": String(localized: "View pull requests and add review to-dos.")
+        case "mailchimp": String(localized: "View reports and draft campaigns without sending them.")
+        case "monday": String(localized: "View boards and create items.")
+        case "granola": String(localized: "Find meeting notes. Editing requires a paid plan.")
+        case "cal": String(localized: "Check availability and book meetings.")
+        case "tally": String(localized: "View and edit forms.")
+        case "beehiiv": String(localized: "View publications and draft posts without sending them.")
+        case "googlesheets": String(localized: "Reads cells and adds rows to your Google Sheets after you approve. Automations stay in Mexerica Plugins.")
         default: ""
         }
     }

@@ -129,7 +129,6 @@ export function renderTeamToolPages(ctx: ScopeRenderContext): ReactNode | undefi
   }
 
   if (active === 'team.terminal') return <LazyTerminalView teamId={scope.teamId} filter={filter} />
-
   if (active === 'team.desktop') {
     return <LazyDesktopView teamId={scope.teamId} filter={filter} onFilterChange={onFilterChange} />
   }
@@ -151,6 +150,7 @@ export function renderTeamToolPages(ctx: ScopeRenderContext): ReactNode | undefi
       t('Members'),
       <Users className="w-3.5 h-3.5 text-tertiary" strokeWidth={1.8} />,
       <TeamMembersView
+        key={scope.teamId}
         teamId={scope.teamId}
         currentUserId={currentUserId}
         filter={filter}

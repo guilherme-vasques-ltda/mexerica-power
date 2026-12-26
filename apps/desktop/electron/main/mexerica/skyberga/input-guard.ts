@@ -50,14 +50,14 @@ export class InputGuard {
   private scope: Scope = noScope
   private nextId = 0
   private failed = false
+  /** How long an answer may take. The first start of the helper can be slow. */
+  private patience = 10_000
   private termination: Promise<boolean> | null = null
 
   constructor(pipe: Pipe, options: InputGuardOptions) {
     this.pipe = pipe
     this.options = options
-    this.heartbeat = setInterval(() => {
-      this.send({ op: 'heartbeat' })
-    }, 150)
+    this.heartbeat = setInterval(() => this.send({ op: 'heartbeat' }), 150)
     this.heartbeat.unref()
     pipe.stdout.setEncoding('utf8').on('data', (data: string) => this.read(data))
     pipe.stdout.once('end', () => this.fault())
@@ -78,9 +78,8 @@ export class InputGuard {
   blockingReason(): PauseReason | null {
     if (this.healthState.secureInput) return 'secureInput'
     if (!this.healthState.tapActive) return 'tapLost'
-    if (this.healthState.human) return 'takeover'
 
-    return null
+    return this.healthState.human ? 'takeover' : null
   }
 
   update(snapshot: SessionSnapshot): void {
@@ -206,7 +205,7 @@ export class InputGuard {
     const id = ++this.nextId
 
     return new Promise((resolve) => {
-      const timer = setTimeout(() => this.fault(), 2_500)
+      const timer = setTimeout(() => this.fault(), this.patience)
 
       timer.unref()
       this.replies.set(id, (ok) => {
@@ -265,6 +264,7 @@ export class InputGuard {
           typeof message.human !== 'boolean'
         )
           return this.fault()
+        this.patience = 2_500
         this.healthState = {
           tapActive: message.tapActive,
           secureInput: message.secureInput,
@@ -311,8 +311,8 @@ export function startSkybergaInputGuard(
   releaseHelper: string,
   options: InputGuardOptions,
 ): InputGuard {
-  if (process.platform !== 'darwin' || !isAbsolute(executable) || !isAbsolute(releaseHelper))
-    throw new Error('Skyberga guard needs bundled native helpers on macOS')
+  if (!isAbsolute(executable) || !isAbsolute(releaseHelper))
+    throw new Error('Skyberga guard needs bundled native helpers')
 
   return new InputGuard(spawn(executable, [releaseHelper], { stdio: 'pipe' }), options)
 }

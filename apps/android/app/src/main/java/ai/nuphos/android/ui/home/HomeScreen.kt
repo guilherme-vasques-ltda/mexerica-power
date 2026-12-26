@@ -390,6 +390,9 @@ fun HomeRoute(
             )
             if (openingLink != null || openingNotification != null)
                 CircularProgressIndicator(Modifier.align(Alignment.Center))
+            if (membershipAuth.aiAllowed && membershipAuth.user?.id == user.id) {
+                ai.nuphos.android.mexerica.files.DriveLinkHost(token, user.id)
+            }
         }
     }
 }
@@ -473,7 +476,7 @@ fun HomeScreen(
     }
     DisposableEffect(setup) { onDispose { setup.close() } }
     // Invitations to a team, answered here; an accepted one selects its team, as joining from the setup sheet does.
-    val invitations = remember(store, auth.generation, auth.token, AiAccess.revision, setupEpoch) {
+    val invitations = remember(store, auth.generation, auth.token, AiAccess.revision) {
         val accountGeneration = auth.generation
         val token = auth.token.orEmpty()
         val access = AiAccess.bind(token)
@@ -489,6 +492,9 @@ fun HomeScreen(
             }, { if (current()) auth.signOut(NuphosApi.Failure.Unauthorized.message) }, setupStrings)
     }
     DisposableEffect(invitations) { onDispose { invitations.close() } }
+    LaunchedEffect(store.selectedTeam?.id) {
+        if (invitations.state.joined?.id != store.selectedTeam?.id) invitations.clearJoined()
+    }
     LaunchedEffect(store.workspaceRevision, auth.generation, auth.token, AiAccess.revision) {
         if (!setup.isSourceCurrent()) {
             setup.close()
@@ -662,6 +668,12 @@ fun HomeScreen(
                 .padding(padding)
                 .consumeWindowInsets(padding),
         ) {
+            setup.state.joined?.takeIf { it.id == store.selectedTeam?.id }?.let { team ->
+                val label = if (setup.state.alreadyMember) R.string.mex_team_member else R.string.mex_team_joined
+                TextButton(onClick = setup::clearJoined) {
+                    Text(stringResource(label) + " · " + team.name + " · " + ai.nuphos.android.ui.members.teamRoleName(team.role))
+                }
+            }
             InvitationsBanner(invitations) { showInvitations = true }
             ai.nuphos.android.mexerica.teamnotice.TeamNoticeBanner(auth.token, store.selectedTeam?.id)
             if (store.selectedTeam == null && store.teamsPhase == AgentStore.Phase.Loaded && current == HomePage.Inbox) {
