@@ -238,7 +238,8 @@ For a built-in provider, both the server and the connected Desktop must support 
 
 A person can let one of their Bots write to them first. It is **off** for every Bot until its owner turns it on: open the Bot's settings (**Settings → Bot settings → Automations**, or the Bot's details in its chat) → **Start conversations** → **Let this Bot write to you first**. A Bot cannot turn this on for itself.
 
-- **When it writes:** only about its own work: a question that has waited 2 hours for the person, a finished job nobody went back to for an hour, or a deadline it agreed to follow that comes within 24 hours. "We have not talked in a while" is never a reason, and staying quiet is the normal result.
+- **When it writes:** a question has waited 2 hours, a job has had a result to share for an hour, or a follow-up with a set deadline ends within 24 hours. A message about something else leaves the result available. The default seven-day limit on checks does not trigger a reminder.
+- **What comes first:** the Bot considers the nearest deadline first if it falls before the next check. Otherwise, the oldest waiting question comes first. Just before writing, the Bot checks that the same item still needs attention. Answering or snoozing a question stops its pending reminder.
 - **It only talks:** the message is text in the private chat between the Bot and the person. No tool runs and nothing is sent anywhere else. Never in a group, and not for a public or archived Bot or for Berga.
 - **Limits:** up to 4 messages a day per Bot and 6 a day for the person from all their Bots together. AI decides whether to write, up to 4 checks a day per Bot, and those checks count in the usual AI usage. With nothing concrete to say, no AI is used.
 - **Quiet:** it respects the Bot's **Quiet hours** (10 PM to 8 AM until changed), the person's own quiet hours, Focus and **Do not disturb**.

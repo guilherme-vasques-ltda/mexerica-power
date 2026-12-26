@@ -86,6 +86,50 @@ const waiting = (ids: string[], askedAt?: Date) =>
     { $set: { inputRequests: ids.map((id) => question(id, askedAt)) as never } },
   )
 
+const finish = (id = 'r', hours = -2) =>
+  agentConversations().updateOne(
+    { sessionId: JOB },
+    { $set: { taskReport: { id, status: 'done', summary: 'Planilha pronta.', at: at(hours) } } },
+  )
+
+const chatPost = (sourceSessionId: string, hours = -1) =>
+  agentMessages().insertOne({
+    sessionId: CHAT,
+    userId: OWNER,
+    messageId: 'm',
+    index: 0,
+    role: 'user',
+    parts: [{ type: 'text', text: sourceSessionId === JOB ? 'Planilha pronta.' : 'Convite azul.' }],
+    metadata: {
+      version: 1,
+      sender: { type: 'agent', id: BOT, displayName: 'Lia' },
+      source: 'agent.thread',
+      sourceSessionId,
+      sentAt: at(hours).toISOString(),
+    },
+    createdAt: at(hours),
+    updatedAt: at(hours),
+  })
+
+const followUp = (reason: string, hours: number, created = -48) =>
+  loops().insertOne({
+    _id: new ObjectId(),
+    sessionId: BOT,
+    userId: OWNER,
+    teamId: TEAM,
+    requestedBy: OWNER,
+    status: 'active',
+    reason,
+    check: 'Conferir',
+    checks: 0,
+    maxChecks: 8,
+    wakes: [],
+    tokens: 0,
+    deadlineAt: at(hours),
+    createdAt: at(created),
+    updatedAt: at(created),
+  })
+
 describe.skipIf(!process.env.TEST_MONGODB_URI)('a Bot that starts a conversation', () => {
   beforeAll(async () => {
     await connectDb()
@@ -172,54 +216,164 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('a Bot that starts a conversation
     expect(await outreachOn(OWNER, DAY)).toBe(1)
   })
 
-  test('a finished job nobody went back to counts; one the chat already covered does not', async () => {
-    const report = { id: 'r', status: 'done', summary: 'Planilha pronta.', at: at(-2) }
-
+  test('an unrelated post leaves the finished job available, with the chat as context', async () => {
     await allow()
-    await agentConversations().updateOne(
-      { sessionId: JOB },
-      { $set: { taskReport: report as never } },
-    )
-    await agentMessages().insertOne({
-      sessionId: CHAT,
-      userId: OWNER,
-      messageId: 'm',
-      index: 0,
-      role: 'user',
-      parts: [{ type: 'text', text: 'Vi, obrigada.' }],
-      createdAt: at(-1),
-      updatedAt: at(-1),
-    })
+    await finish()
+    await chatPost(BOT)
+    await sweepInitiatives(deps())
+    expect(prompts[0]).toContain('Planilha pronta.')
+    expect(prompts[0]).toContain('Convite azul.')
+  })
+
+  test('a post from the job covers that report, but not a later version', async () => {
+    await allow()
+    await finish('older', -4)
+    await chatPost(JOB, -3)
     await sweepInitiatives(deps())
     expect(prompts).toEqual([])
-    await agentMessages().deleteMany({ sessionId: CHAT })
-    await initiatives().updateOne({ userId: OWNER }, { $set: { nextLookAt: new Date(0) } })
-    await sweepInitiatives(deps())
+    await finish('newer', -2)
+    await sweepInitiatives(deps(at(1)))
     expect(prompts[0]).toContain('Planilha pronta.')
   })
 
   test('a deadline within a day is told in the person’s own time; a later one waits', async () => {
-    const loop = (hours: number) =>
-      ({
-        sessionId: BOT,
-        userId: OWNER,
-        teamId: TEAM,
-        status: 'active',
-        reason: 'Inscrição da feira',
-        deadlineAt: at(hours),
-        createdAt: at(-48),
-      }) as never
-
     await allow()
-    await loops().insertOne(loop(30))
+    await followUp('Inscrição da feira', 30)
     await sweepInitiatives(deps())
     expect(prompts).toEqual([])
-    await loops().insertOne(loop(18))
+    await followUp('Inscrição da feira', 18)
     await initiatives().updateOne({ userId: OWNER }, { $set: { nextLookAt: new Date(0) } })
     await sweepInitiatives(deps())
 
     expect(prompts).toHaveLength(1)
-    expect(prompts[0]).toContain('Agreed deadline: Thursday, 24 December 2026 at 09:00')
+    expect(prompts[0]).toContain('Thursday, 24 December 2026 at 09:00')
+    expect(prompts[0]).not.toContain('Agreed deadline')
+  })
+
+  test('the nearest deadline wins even if the other follow-up was created first', async () => {
+    await allow()
+    await followUp('Amanhã', 20)
+    await followUp('Hoje', 0.25, -0.75)
+    await sweepInitiatives(deps())
+    expect(prompts[0]).toContain('Hoje')
+    expect(prompts[0]).not.toContain('Amanhã')
+  })
+
+  test('a deadline before the next look outranks an older question', async () => {
+    await allow()
+    await waiting(['q1'])
+    await followUp('Inscrição', 0.25, -0.75)
+    await sweepInitiatives(deps())
+    expect(prompts[0]).toContain('Inscrição')
+  })
+
+  test('a later deadline leaves the waiting question first', async () => {
+    await allow()
+    await waiting(['q1'])
+    await followUp('Inscrição', 20)
+    await sweepInitiatives(deps())
+    expect(prompts[0]).toContain('R$ 900')
+  })
+
+  test('the seven-day default on an old follow-up does not create urgency', async () => {
+    await allow()
+    await followUp('Só acompanhamento', 18, -150)
+    await sweepInitiatives(deps())
+    expect(prompts).toEqual([])
+    await loops().updateOne({ sessionId: BOT }, { $set: { explicitDeadline: true } })
+    await sweepInitiatives(deps(at(1)))
+    expect(prompts[0]).toContain('Só acompanhamento')
+  })
+
+  test('an answer during generation cancels the post even if another question remains', async () => {
+    await allow()
+    await waiting(['first', 'second'])
+    answer = async () => {
+      await waiting(['second'])
+
+      return SPEAK
+    }
+    await sweepInitiatives(deps())
+    expect(prompts).toHaveLength(1)
+    expect(await posts()).toEqual([])
+    expect(await outreachOn(OWNER, DAY)).toBe(0)
+    expect(await stored()).toMatchObject({ asksToday: 1, spokenToday: 0 })
+    expect((await stored()).pending).toBeUndefined()
+  })
+
+  test('snoozing a question while the Bot thinks cancels the post', async () => {
+    await allow()
+    await waiting(['q1'])
+    answer = async () => {
+      await agentConversations().updateOne(
+        { sessionId: JOB },
+        { $set: { 'inputRequests.0.snoozedUntil': at(2) } },
+      )
+
+      return SPEAK
+    }
+    await sweepInitiatives(deps())
+    expect(prompts).toHaveLength(1)
+    expect(await posts()).toEqual([])
+    expect(await outreachOn(OWNER, DAY)).toBe(0)
+  })
+
+  test('the job itself posts the result while the Bot thinks', async () => {
+    await allow()
+    await finish()
+    answer = async () => {
+      await chatPost(JOB, 0)
+
+      return SPEAK
+    }
+    await sweepInitiatives(deps())
+    expect(prompts).toHaveLength(1)
+    expect((await posts()).map((post) => post.messageId)).toEqual(['m'])
+    expect(await outreachOn(OWNER, DAY)).toBe(0)
+  })
+
+  test('a finished job the owner snoozed or settled stays quiet', async () => {
+    await allow()
+    await finish()
+    await agentConversations().updateOne(
+      { sessionId: JOB },
+      { $set: { memberSnoozedUntil: { [OWNER]: at(0.5) } } },
+    )
+    await sweepInitiatives(deps())
+    await agentConversations().updateOne(
+      { sessionId: JOB },
+      { $set: { memberSettledAt: { [OWNER]: at(0.75) } } },
+    )
+    await sweepInitiatives(deps(at(1)))
+    expect(prompts).toEqual([])
+  })
+
+  test('a cancelled follow-up cannot trigger a post after generation', async () => {
+    await allow()
+    await followUp('Inscrição', 2)
+    answer = async () => {
+      await loops().updateOne({ sessionId: BOT }, { $set: { status: 'cancelled' } })
+
+      return SPEAK
+    }
+    await sweepInitiatives(deps())
+    expect(prompts).toHaveLength(1)
+    expect(await posts()).toEqual([])
+    expect(await outreachOn(OWNER, DAY)).toBe(0)
+  })
+
+  test('a replaced report cannot trigger a post after generation', async () => {
+    await allow()
+    await finish()
+    answer = async () => {
+      await finish('new')
+
+      return SPEAK
+    }
+    await sweepInitiatives(deps())
+    expect(prompts).toHaveLength(1)
+    expect(await posts()).toEqual([])
+    expect(await outreachOn(OWNER, DAY)).toBe(0)
   })
 
   test('staying quiet is kept with its reason and still spends the day’s model calls', async () => {

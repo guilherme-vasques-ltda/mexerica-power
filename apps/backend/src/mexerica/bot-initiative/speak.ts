@@ -32,8 +32,9 @@ const data = (value: string) => value.replaceAll('<', 'â€¹').replaceAll('>', 'â€
 
 const KIND: Record<Fact['kind'], string> = {
   waiting: 'A job is stopped, waiting for the owner to answer this question',
-  finished: 'A job finished and the owner has not been told or gone back to it',
-  deadline: 'Something the assistant agreed to follow reaches its deadline within a day',
+  finished: 'A job finished. Stay quiet if the chat already covers this result',
+  deadline:
+    'A follow-up ends within a day. Only mention a deadline for the owner if the job or chat confirms it',
 }
 
 export function speakPrompt(input: {
