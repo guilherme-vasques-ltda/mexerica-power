@@ -35,6 +35,7 @@ release=desktop-v0.180.0
 curl -fsSL -o "$work/app.zip" "https://github.com/guilherme-vasques-ltda/mexerica-power/releases/download/$release/Mexerica-${release#desktop-v}-arm64.zip"
 unzip -q -j "$work/app.zip" 'Mexerica.app/Contents/Resources/local-runtime/openab' -d "$work"
 node local-runtime/prepare.mjs --targets darwin-arm64 --require --openab "$work/openab"
+build/local-runtime/darwin-arm64/skyberga-executor --self-test
 pnpm exec vite build
 pnpm exec electron-builder --mac dir --arm64 --publish never -c.mac.identity=null -c.mac.notarize=false
 app=$(find "$PWD/release" -maxdepth 2 -name Mexerica.app | head -1)

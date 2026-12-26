@@ -510,6 +510,10 @@ private func webKeys(_ text: String, role: String) -> [String]? {
     return part.isEmpty ? parts : parts + [part]
 }
 
+private func canStartWebText(_ parts: Int, deadline: UInt64, now: UInt64) -> Bool {
+    now < deadline && (parts == 1 || deadline - now >= 150_000_000)
+}
+
 private func postKeys(_ part: String, request: Request) -> Bool {
     let source = CGEventSource(stateID: .privateState)
     let lineBreak = part == "\n"
@@ -829,6 +833,9 @@ private func perform(_ request: Request) -> Evidence {
         for (index, part) in parts.enumerated() {
             let unsure = Evidence(verified: false, via: via, observedSummary: "unconfirmed")
             guard hasFocus(), permitsWrite() else { return index == 0 ? refused : unsure }
+            if index == 0 && !canStartWebText(parts.count, deadline: deadline, now: DispatchTime.now().uptimeNanoseconds) {
+                return refused
+            }
             guard postKeys(part, request: request) else { return unsure }
         }
         result = .success
@@ -1008,6 +1015,10 @@ if CommandLine.arguments.dropFirst() == ["--self-test"] {
     precondition(webKeys(String(repeating: "👩‍👩‍👧‍👦", count: 9), role: "AXTextField")?
         .allSatisfy { $0.utf16.count <= 20 } == true)
     precondition(webKeys("a\r\nb", role: "AXTextArea") == ["a", "\n", "b"])
+    precondition(!canStartWebText(2, deadline: 100_000_000, now: 66_000_000))
+    precondition(canStartWebText(1, deadline: 100_000_000, now: 66_000_000))
+    precondition(canStartWebText(2, deadline: 250_000_000, now: 100_000_000))
+    precondition(!canStartWebText(2, deadline: 1, now: 2))
     precondition(webKeys("a\nb", role: "AXTextField") == nil && webKeys("a\tb", role: "AXTextArea") == nil)
     for keys in ["return", "enter", "cmd+a", "cmd+v", "cmd+c", "delete", "backspace", "tab", "cmd+w", "cmd+q",
                  "shift+tab", "cmd+shift+z", "ctrl+opt+shift+cmd+k", "opt+left", "home", "end", "f1", "f12",
