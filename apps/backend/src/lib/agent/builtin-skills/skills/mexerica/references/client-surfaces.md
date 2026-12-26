@@ -1,5 +1,9 @@
 # Client Surfaces: Desktop, Mobile, Chrome Extension & CLI
 
+## Message search on Desktop
+
+If Messages fails to load, you can still open results from other sources. From the search field, press Tab to reach **Retry**. The same query and filters stay in place. Retry loads the missing message results without repeating successful searches.
+
 ## Terms and Privacy (Desktop, iOS and Android)
 
 After signing in, review the Terms of Service and the Privacy Policy separately. Both have an in-app reader and a link to the official page. Check both boxes to continue, or leave the screen without agreeing. In **Account**, you can see each document's status, version and acceptance date. When a new version is required, the app asks you to review it again. If that happens while the desktop app is open, the review screen appears over your work right away: nothing you were writing is lost, and the app loads again as soon as you accept, there or on another device. On iPhone, the screen also appears with the app open; after you accept, the app returns to Home, and the message you were writing is still there when you open its conversation again. On Android, close the app completely and open it again to see the screen. Consent for AI is separate. Older self-hosted servers that do not offer this feature do not show the screen.
@@ -15,6 +19,8 @@ On desktop, open **Settings → Help → About Mexerica**, or the **?** button a
 - The **Privacy Policy** explains how Mexerica handles data. Your personal choices, such as sharing usage data or allowing AI data sharing, stay in privacy or account settings.
 
 ## Desktop (macOS, Windows, Linux)
+
+On Linux, after you restart to install an AppImage update, give Mexerica up to 10 seconds to finish closing the old copy before you open it again. Opening the app normally still brings the running window forward.
 
 The full workspace app. Runs both the UI and your local computer host for Bots.
 
@@ -40,6 +46,10 @@ On the computer, when a reply takes more than 10 seconds, a short line under the
 In the message box menu, **Analyze an image** sends a PNG, JPEG or WebP picture (up to 25 MB) to an image model from **AI for Bots** and inserts the answer into your draft. Large pictures are reduced automatically to fit 1568 px and 5 MB; turn off **Reduce large images** in the dialog to send long screenshots at their original size, up to 5 MB. A picture over 5 MB is refused with the switch off: turn it on again or choose a smaller image.
 
 ### New Tab & Split Panes beside a chat
+
+On Desktop, **New tab** shows favorites and up to six recent destinations. Search also finds tools in collapsed sections. Type a web address to open it in the browser. Hold Ctrl or ⌘ while clicking a destination or pressing Enter to request another tab. Look under **Advanced** for terminals, monitoring and the session computer when available.
+
+The tab count opens the list of pages. Choose a page, duplicate the active tab, close the others or reopen the last closed tab. With a tab title focused, use Left and Right to switch, Shift with an arrow to reorder, Home or End to jump to either end and Delete to close.
 
 Opening a **New tab** alongside a Bot or Job chat gives access to:
 
@@ -135,6 +145,7 @@ Requires Chrome 120+ on desktop. Connects to Mexerica Cloud or self-hosted serve
 - **Several steps at once:** when the next steps are already clear, such as filling in a form and sending it, the Bot sends them together (up to 20) and gets back what each one changed. The batch ends at the first step that fails, that shows no effect, that the person refuses or that leads to another page, and the person's **Stop** ends it before the next step. It needs an updated extension; with an older one the Bot goes one step at a time.
 - **Before a send:** while Skyberga is open on the Mac, a click or key in Chrome that sends something Skyberga asked for (a form, a message, a post) waits **3 seconds** in the Skyberga bar, with **Cancel**. Cancelled, it does not go out. It needs an updated app and extension. Without a Skyberga session open for that request, sends go out at once.
 - **Opening a downloaded file:** ask Skyberga to open a file it just downloaded in Chrome, and it opens on the Mac in the usual app for it. It works for documents, pictures, sound and video from the last 24 hours. Programs, installers, web pages and compressed files are left for the person to open. It needs Skyberga open for that request and an updated app.
+- **Without the extension, or with its side panel closed:** on a Mac, Skyberga does the work on the screen instead, in the browser page in front, so the person sees it happen there. Working in tabs behind, several tabs at once and opening a downloaded file need the side panel open. Only the person can open it, with a click.
 - **What still asks:** passwords, the vault or security codes, and payments wait for the person's **Approve**, or for the person to fill them in, in every mode. Parts of a page the extension cannot read, such as some embedded frames, ask too. The card for a payment shows its total, and a new card comes when an amount on the page changes. When the extension cannot confirm the total, the person finishes the payment on the page.
 - **Who can ask:** only the Bot's owner. In a group chat, a Slack or Discord thread or a shared conversation, the Bot uses the owner's Chrome only when the owner is the one asking. If a teammate, a teammate's Bot or an outside event such as a GitHub comment is part of the same turn, the Bot says that only its owner can ask to use the owner's Chrome and answers the rest normally. That includes a teammate who writes while the Bot is still working. The owner can ask again in a new message once that turn ends. Work the Bot hands to a helper or schedules for later follows whoever asked for it. In a workflow, once a teammate starts the run or moves it on (approves, asks for changes, tries again, skips or resumes), its next steps do not use the owner's Chrome. An automation uses it on its schedule or when its owner runs it, not when a webhook or an event of a connected account fires it. The direct conversation with the owner works as before, with no extra question.
 - **Taking it back:** open the extension's **Settings → Use of your Chrome → Turn off**. Work stops at once and the Bot goes back to the side panel's tab and the tabs it opens. Signing out also removes the permission.

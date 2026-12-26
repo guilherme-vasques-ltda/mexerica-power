@@ -23,14 +23,15 @@ export function AutomationTabs({
   ]
 
   return (
-    <div role="tablist" aria-label={t('Automations')} className="ml-auto flex gap-1">
+    <div role="tablist" aria-label={t('Automations')} className="flex min-w-0 flex-wrap gap-1">
       {tabs.map(({ id, icon: Icon, label }) => (
         <Button
           key={id}
           role="tab"
           aria-selected={shown === id}
-          variant={shown === id ? 'secondary' : 'ghost'}
-          size="xs"
+          variant="ghost"
+          className={shown === id ? 'bg-surface-sunken text-primary' : 'text-secondary'}
+          size="sm"
           onClick={() => onChange(id)}
         >
           <Icon aria-hidden className="size-3.5" />

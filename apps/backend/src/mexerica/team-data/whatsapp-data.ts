@@ -2,6 +2,7 @@
 import { agentConversations } from '@/lib/agent/db/shared'
 import { db } from '@/lib/db'
 
+import { eraseDrafts } from '../whatsapp/draft-store'
 import { inboxContacts, inboxes, inboxMessages } from '../whatsapp/inbox-docs'
 import { whatsappNumberCollection } from '../whatsapp/numbers'
 import { whatsappSessionCollection } from '../whatsapp/session-rows'
@@ -80,6 +81,7 @@ async function eraseInboxesOf(bots: string[]) {
     if (await whatsappNumberCollection().findOne({ _id: botId, retired: { $ne: true } })) {
       throw new Error(STILL_SIGNED_IN)
     }
+    await eraseDrafts({ botId })
     await inboxMessages().deleteMany({ botId })
     await inboxContacts().deleteMany({ botId })
     await inboxes().deleteMany({ botId })
@@ -167,6 +169,18 @@ const RETIRED =
   'A retired mark holds only a bot id and a counter, and refuses any later write to that sign-in'
 
 export const WHATSAPP_TEAM_DATA: TeamDataEntry[] = [
+  {
+    collection: 'mexerica_whatsapp_drafts',
+    holds: 'Private reply proposals pending review for up to one day',
+    exported: false,
+    why: 'Private correspondence with people outside the team',
+    eraseTeam: async (teamId) => {
+      await eraseDrafts({ teamId: sameTeam(teamId) })
+    },
+    eraseAccount: async (userId) => {
+      await eraseDrafts({ userId })
+    },
+  },
   {
     collection: 'mexerica_whatsapp_numbers',
     holds: "Each bot's WhatsApp number, its state and settings",

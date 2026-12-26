@@ -211,6 +211,9 @@ export function serializeTrigger(
 
   for (const field of RETIRED_TRIGGER_FIELDS) delete (rest as Record<string, unknown>)[field]
 
+  if (!exposeReadsGate && rest.runAnomalies)
+    rest.runAnomalies = rest.runAnomalies.map(({ readsDrop: _private, ...entry }) => entry)
+
   // Composio's own ids route events and stay server-side; clients see what it watches.
   const composio = rest.composio && {
     event: rest.composio.event,

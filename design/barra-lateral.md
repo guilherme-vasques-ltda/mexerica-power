@@ -2,6 +2,12 @@
 
 Parte do design system. Princípios, cores e checklist: [DESIGN.md](../DESIGN.md).
 
+## Navegação do Desktop
+
+O trilho mantém a Caixa de entrada da equipe antes do Calendário. O catálogo abre pelo ícone de apps. No rodapé da lista da equipe, um traço discreto separa Bots, Trabalhos, Pendências e o atalho de Automações. Pendências abre a mesma Caixa de entrada. O guia rápido aponta para o ícone da Caixa no trilho, que continua disponível em outros apps. As abas da equipe preservam contagem, ordem e teclado. Ao recolher a lista, os atalhos voltam ao trilho. Apps pessoais usam sua própria navegação.
+
+Selecionar um Bot abre a conversa. Clicar de novo no Bot ativo abre seus Detalhes. O grupo mantém o acesso aos participantes e às permissões. A aba Principal do Bot fica fixa enquanto os outros assuntos rolam.
+
 ## 5.12 Contadores da barra lateral
 
 `mexerica/home/SidebarStatusBadges.tsx` e `sidebarStatusCounts.ts` (Desktop): cada grupo recolhido e lista recolhida de trabalhos auxiliares mostra, só quando há algo, contadores compactos com tooltip e texto para leitor de tela ("3 esperando você", "1 falhou"): a espera usa o `CountBadge` `md` (20 px, número de 11 px, corte em `9+`) em `action.primary`, o mesmo token do ponto laranja da linha, não `status.attention`; a falha usa `CircleAlert` em `status.danger` com o número ao lado (`1`…`9`, `9+`). Nas linhas abertas de conversa ou Bot, a pílula de espera só aparece com 2 ou mais (com 1 fica só o ponto laranja); a falha mostra um único `CircleAlert` em `status.danger`, sem número, com tooltip "Failed" traduzido, substituindo o alerta cinza próprio da linha quando os contadores estão ligados. Pílula e ícone ficam presos na borda direita do horário; a seta de dobrar e o menu ficam antes deles e não os empurram para dentro. No grupo recolhido e no cabeçalho dos trabalhos auxiliares a contagem soma os Bots e trabalhos auxiliares; aberto, cada linha mostra o próprio total (num Bot, a conversa dele e os trabalhos auxiliares, mesmo dobrados). Em zero, ou com a opção desligada em Configurações → Aparência, no grupo Sidebar (Barra lateral), nada aparece.
