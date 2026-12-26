@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 
 import { ThemeProvider } from '../../hooks/ThemeProvider'
+import { isWindows } from '../../lib/platform'
 
 import { NO_ACTIVITY } from './bar-view.ts'
 import { desktopBridge } from './desktop-bridge.ts'
 import { sky } from './copy.ts'
+import { useNoDictation } from './dictation.ts'
 import { HudErrorBoundary } from './HudErrorBoundary'
 import { HudReply } from './HudReply'
 import { SkybergaHudApp } from './SkybergaHudApp'
@@ -76,6 +78,9 @@ const usePanelDictation: UseSkybergaDictation = ({ onText }) => {
   }
 }
 
+// Pointing, Live and the voice of this computer have no helper on Windows yet.
+const useDictation = isWindows ? useNoDictation : usePanelDictation
+
 export function DesktopHud() {
   const [bridge] = useState(() => desktopBridge())
   const [conversationId, setConversation] = useState<string | null>(null)
@@ -106,7 +111,9 @@ export function DesktopHud() {
       update,
       onProof,
       onMove: (move: BarMove) => bridge?.host.request({ type: 'bar', move }),
-      onPoint: (act: PointAct) => bridge?.host.request({ type: 'point', act }),
+      onPoint: isWindows
+        ? undefined
+        : (act: PointAct) => bridge?.host.request({ type: 'point', act }),
     }),
     [bridge, update, onProof],
   )
@@ -123,6 +130,17 @@ export function DesktopHud() {
     }
   }, [bridge])
   useEffect(() => bridge?.host.onReply?.(setReply), [bridge])
+  // On Windows a click does not bring the keyboard here, so the place to write asks for it.
+  useEffect(() => {
+    if (!isWindows) return
+    const ask = ({ target }: Event) => {
+      if (target instanceof HTMLInputElement) bridge?.host.request({ type: 'takeFocus' })
+    }
+
+    document.addEventListener('pointerup', ask)
+
+    return () => document.removeEventListener('pointerup', ask)
+  }, [bridge])
   useEffect(() => bridge?.host.onInk?.(({ visible }) => setInkVisible(visible)), [bridge])
 
   useEffect(
@@ -136,8 +154,11 @@ export function DesktopHud() {
     [bridge],
   )
 
-  if (!bridge || !conversationId) return null
-  const { api, host, resizeContent } = bridge
+  const withoutLive = useMemo(() => bridge && { ...bridge.api, live: undefined }, [bridge])
+
+  if (!bridge || !withoutLive || !conversationId) return null
+  const { host, resizeContent } = bridge
+  const api = isWindows ? withoutLive : bridge.api
 
   return (
     <HudErrorBoundary onFail={() => host.request({ type: 'close' })}>
@@ -150,7 +171,7 @@ export function DesktopHud() {
           api={api}
           conversationId={conversationId}
           theme="inherit"
-          useDictation={usePanelDictation}
+          useDictation={useDictation}
           onContentSize={resizeContent}
           reply={reply && <HudReply reply={reply} onClose={() => setReply(null)} />}
           localNotice={
