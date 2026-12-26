@@ -511,7 +511,7 @@ private func webKeys(_ text: String, role: String) -> [String]? {
 }
 
 private func canStartWebText(_ parts: Int, deadline: UInt64, now: UInt64) -> Bool {
-    now < deadline && (parts == 1 || deadline - now >= 150_000_000)
+    now < deadline && (parts == 1 || deadline - now >= 250_000_000)
 }
 
 private func prepareKeys(_ part: String) -> (down: CGEvent, up: CGEvent)? {
@@ -1021,7 +1021,8 @@ if CommandLine.arguments.dropFirst() == ["--self-test"] {
     precondition(webKeys("a\r\nb", role: "AXTextArea") == ["a", "\n", "b"])
     precondition(!canStartWebText(2, deadline: 100_000_000, now: 66_000_000))
     precondition(canStartWebText(1, deadline: 100_000_000, now: 66_000_000))
-    precondition(canStartWebText(2, deadline: 250_000_000, now: 100_000_000))
+    precondition(!canStartWebText(2, deadline: 335_000_000, now: 100_000_000))
+    precondition(canStartWebText(2, deadline: 350_000_000, now: 100_000_000))
     precondition(!canStartWebText(2, deadline: 1, now: 2))
     let pair = prepareKeys("Texto do campo")
     precondition(pair?.down.type == .keyDown && pair?.up.type == .keyUp)
