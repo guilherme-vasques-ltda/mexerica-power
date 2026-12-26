@@ -85,6 +85,7 @@ class AuthSession(
         check(app.getSharedPreferences("nuphos.backend", Application.MODE_PRIVATE)
             .edit().putString("origin", origin).commit()) { "Could not save the server address." }
         (app as? ai.nuphos.android.NuphosApplication)?.conversationLinks?.clear()
+        (app as? ai.nuphos.android.NuphosApplication)?.driveLinks?.clear()
         BackendOrigin.select(origin)
         serverOrigin = origin
     }

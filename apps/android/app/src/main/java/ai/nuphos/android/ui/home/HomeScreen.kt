@@ -390,6 +390,9 @@ fun HomeRoute(
             )
             if (openingLink != null || openingNotification != null)
                 CircularProgressIndicator(Modifier.align(Alignment.Center))
+            if (membershipAuth.aiAllowed && membershipAuth.user?.id == user.id) {
+                ai.nuphos.android.mexerica.files.DriveLinkHost(token, user.id)
+            }
         }
     }
 }
