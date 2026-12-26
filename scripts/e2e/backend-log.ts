@@ -39,6 +39,8 @@ const OPTIONAL_READ_REFUSALS = [
   [/^\/mexerica-mail\/v1\/[a-f0-9]{24}\/state$/, 404, 'not_found'],
   [/^\/mexerica-calendly\/notices$/, 404, 'calendly_unavailable'],
   [/^\/mexerica-whatsapp\/capabilities$/, 404, 'not_found'],
+  [/^\/admin\/session$/, 403, 'forbidden'],
+  [/^\/mexerica\/oauth\/connections$/, 404, 'not_found'],
   [/^\/agent\/mexerica-bot-packages\/bots\/[a-f0-9-]{36}$/, 404, 'package_not_found'],
   [
     /^\/personal-credentials\/gmail-accounts\/[a-f0-9]{24}\/bots\/[a-f0-9-]{36}$/,

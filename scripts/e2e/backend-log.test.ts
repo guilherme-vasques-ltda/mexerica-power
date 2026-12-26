@@ -132,6 +132,29 @@ test('an unconfigured GitHub App can fail the Catalog readiness read only', () =
   )
 })
 
+test('Settings can probe admin access and optional connected apps without granting either', () => {
+  const get = { level: 'info', event: 'http.request', method: 'GET' }
+  const admin = { ...get, path: '/admin/session', status: 403, error_code: 'forbidden' }
+  const apps = {
+    ...get,
+    path: '/mexerica/oauth/connections',
+    status: 404,
+    error_code: 'not_found',
+  }
+  const unexpected = [
+    { ...admin, path: '/admin/usage' },
+    { ...admin, status: 401 },
+    { ...apps, path: `${apps.path}/other`, method: 'DELETE' },
+    { ...apps, error_code: 'session_required', status: 403 },
+  ]
+
+  log([admin, apps, ...unexpected])
+  assert.deepEqual(
+    backendFailures(0),
+    unexpected.map((line) => JSON.stringify(line)),
+  )
+})
+
 // #5879: a 499 the client left is excused only where a scenario expects it (the computer card's
 // desktop stream), so one on any other route, such as a hang the client gave up on, still counts.
 test('a request the client left is still a backend failure', () => {

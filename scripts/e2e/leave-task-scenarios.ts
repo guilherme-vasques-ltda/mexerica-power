@@ -72,6 +72,7 @@ export const leaveTaskScenarios: Scenario[] = [
         owner: { token: teammate.token, deviceId: LAPTOP, label: `E2E ${LAPTOP}` },
       })
       const rejoin = randomUUID()
+      let rejoinAccepted = false
 
       try {
         await rest(stack, teammate.token)(
@@ -80,6 +81,10 @@ export const leaveTaskScenarios: Scenario[] = [
           { level: 'full', everyone: false, userIds: [myId], managerIds: [] },
         )
         onLaptop(stack, usable, teammate.id, LAPTOP)
+        await rest(stack, teammate.token)('PATCH', `/agent/conversations/${usable}/access`, {
+          teamId: stack.teamId,
+          generalAccess: 'view',
+        })
         await invite(stack, teammate.token, usable, myId)
         // On no computer of mine to use, and private: leaving it ends my access.
         const closed = await sharedTask(stack, teammate.token, PRIVATE_TASK)
@@ -107,35 +112,36 @@ export const leaveTaskScenarios: Scenario[] = [
 
         if (read.ok) throw new Error('I can still read a private Task after leaving it')
         // I may still reply in the other, so speaking in it joins me again, as the dialog says.
-        await say(stack, usable, teammate.token, 'Back again E2E_DELIVERY:leave-task-rejoin', {
-          id: rejoin,
-        })
+        const accepted = await say(
+          stack,
+          usable,
+          teammate.token,
+          'Back again E2E_DELIVERY:leave-task-rejoin',
+          { id: rejoin },
+        )
+
+        rejoinAccepted = accepted >= 200 && accepted < 300
+        if (!rejoinAccepted) throw new Error(`My return message was refused: ${String(accepted)}`)
         await until('the new message to bring the Task back to my shared list', async () =>
           (await listed(stack, stack.token, 'shared')).includes(usable),
         )
         if ((await listed(stack, stack.token, 'shared')).includes(closed))
           throw new Error('A private Task I may not use came back')
         // After the sidebar reads the server again: the one I rejoined is back, the other stays gone.
-        await stillGoneAfterReload(page, 'Tasks', PRIVATE_TASK)
+        await stillGoneAfterReload(page, 'Jobs', PRIVATE_TASK)
         await rowOf(page, TASK).waitFor({ timeout: 30_000 })
         await page.screenshot({ path: `${artifacts}/leave-task-rejoined.png` })
       } finally {
         goOffline()
-        // My message waits for the offline computer; I take it back.
-        await rest(stack, stack.token)(
-          'DELETE',
-          `/agent/conversations/${usable}/queue/${rejoin}?teamId=${stack.teamId}`,
-        ).catch((error: unknown) => {
-          console.warn(`Could not take back my waiting message: ${String(error)}`)
-        })
-        // Shared, it would be another computer for me in later scenarios.
-        await rest(stack, teammate.token)(
-          'PUT',
-          `/agent/devices/${LAPTOP}/share?teamId=${stack.teamId}`,
-          { level: 'off', everyone: false, userIds: [] },
-        ).catch((error: unknown) => {
-          console.warn(`Could not unshare the laptop: ${String(error)}`)
-        })
+        try {
+          if (rejoinAccepted)
+            await rest(stack, stack.token)(
+              'DELETE',
+              `/agent/conversations/${usable}/queue/${rejoin}?teamId=${stack.teamId}`,
+            )
+        } finally {
+          await rest(stack, teammate.token)('DELETE', `/agent/devices/${LAPTOP}`)
+        }
       }
       // Nothing of mine is left waiting: dropped later, it would note so in the Task and move its
       // row under a later scenario's pointer (#3910).
