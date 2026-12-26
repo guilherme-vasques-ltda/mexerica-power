@@ -41,10 +41,16 @@ async function requireAdministrator(userId: string, teamId: string) {
 export const teamOrder = (teamId: string) => stockOrders().findOne({ teamId })
 
 export async function reserveMachine(
-  input: { teamId: string; userId: string; attemptKey: string; quote: StockQuote },
+  input: {
+    teamId: string
+    userId: string
+    attemptKey: string
+    quote: StockQuote
+    expiresAt?: Date
+  },
   now = new Date(),
 ): Promise<StockOrder> {
-  const { teamId, userId, attemptKey, quote } = input
+  const { teamId, userId, attemptKey, quote, expiresAt } = input
 
   if (quote.offerId !== STOCK_OFFER.id)
     throw new AppError(409, 'offer_unavailable', 'This offer is not available')
@@ -72,6 +78,7 @@ export async function reserveMachine(
     generation: 0,
     status: 'reserved',
     createdAt: now,
+    ...(expiresAt ? { expiresAt } : {}),
   }
 
   try {

@@ -11,7 +11,7 @@ import { closeDb, connectDb, db } from '@/lib/db'
 import { gestaoAudit } from '../gestao/audit'
 import { killDepartedBox } from '../team-data/origin/box-departures'
 
-import { offerAvailable, receiveSignal } from './machines'
+import { offerAvailable, receiveSignal, renewGeneration } from './machines'
 import { addStockMachine, listStock, setStockMachine } from './operator'
 import { linkPaidOrder, reserveMachine, teamOrder } from './orders'
 import { stockMachines, stockOrders } from './store'
@@ -35,7 +35,6 @@ const QUOTE: StockQuote = {
   interval: 'month',
   planId: 'plan-test',
   priceId: 'price-test',
-  termMonths: 1,
 }
 
 /** A synthetic event of payment and plan, covering the reserved quote for thirty days. */
@@ -245,11 +244,43 @@ describe.skipIf(!mongoEnabled)('cloud machine stock', () => {
     const team = await fictitiousTeam()
     const made = await order(team)
 
-    await stockMachines().updateOne({ _id: machineId }, { $inc: { generation: 1 } })
+    await renewGeneration(machineId, 1, NOW)
+    await setStockMachine(owner, machineId, { verified: true }, NOW)
+    expect(await report(machineId, after(1), true, 2)).toBe(true)
     await expect(linkPaidOrder(made._id, yes, NOW)).rejects.toMatchObject({
       code: 'machine_unavailable',
     })
     expect(await listTeamBoxes(team.teamId)).toEqual([])
+  })
+
+  test('a renewal happens once and never returns a held machine to the stock', async () => {
+    const machineId = await readyMachine()
+    const team = await fictitiousTeam()
+    const expiresAt = after(1800)
+    const made = await reserveMachine(
+      { ...team, attemptKey: 'attempt-1', quote: QUOTE, expiresAt },
+      NOW,
+    )
+
+    expect((await teamOrder(team.teamId))?.expiresAt).toEqual(expiresAt)
+    await setStockMachine(owner, machineId, { blocked: true }, NOW)
+    const renewals = await Promise.all([
+      renewGeneration(machineId, 1, after(1)),
+      renewGeneration(machineId, 1, after(1)),
+    ])
+
+    expect(renewals.filter((generation) => generation === 2)).toHaveLength(1)
+    expect(renewals.filter((generation) => generation === null)).toHaveLength(1)
+    const machine = await stockMachines().findOne({ _id: machineId })
+
+    expect(machine).toMatchObject({ verified: false, healthy: false, blocked: true })
+    expect(machine?.orderId).toBe(made._id)
+    expect(machine?.size).toBeUndefined()
+    expect(machine?.lastSignalAt).toBeUndefined()
+    expect(await report(machineId, after(2))).toBe(false)
+    await setStockMachine(owner, machineId, { blocked: false, verified: true }, NOW)
+    expect(await report(machineId, after(2), true, 2)).toBe(true)
+    expect(await offerAvailable(after(2))).toBe(false)
   })
 
   test('a machine that stopped reporting is not handed over', async () => {

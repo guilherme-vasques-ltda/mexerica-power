@@ -13,8 +13,6 @@ export type StockQuote = {
   interval: 'month' | 'year'
   planId: string
   priceId: string
-  /** How long the buyer commits for, in months. */
-  termMonths: number
 }
 
 export type CommercialReading = {
@@ -38,7 +36,6 @@ const QUOTE_FIELDS = [
   'interval',
   'planId',
   'priceId',
-  'termMonths',
 ] as const satisfies readonly (keyof StockQuote)[]
 
 /** Only a paid, granted, current reading of exactly what was reserved. */

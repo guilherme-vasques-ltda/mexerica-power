@@ -30,6 +30,7 @@ export type StockMachine = {
   region: string
   /** Changes on each reinstall; a report from an earlier install is ignored. */
   generation: number
+  renewedAt?: Date
   verified: boolean
   blocked: boolean
   /** What its agent last measured and said about itself, and when. */
@@ -54,6 +55,8 @@ export type StockOrder = {
   /** The device the team sees once linked. */
   deviceId?: string
   createdAt: Date
+  /** When the sale side means the reservation to lapse. Kept only: it never frees the machine. */
+  expiresAt?: Date
   linkedAt?: Date
 }
 
