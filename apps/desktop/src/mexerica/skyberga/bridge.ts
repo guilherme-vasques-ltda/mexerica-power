@@ -79,6 +79,7 @@ export type SkybergaShortcuts = { pointAndAsk: string; focusHud: string }
 
 export type SkybergaSettingsState = JevKeyStatus & {
   liveConfig?: LiveConfig | null
+  windowsLive?: boolean
   liveConsent?: boolean
   /** The most one Live session may spend, in cents; absent reads as the default cap. */
   liveCapCents?: number

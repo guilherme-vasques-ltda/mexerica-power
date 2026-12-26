@@ -101,6 +101,8 @@ fun ProfileSheet(user: NuphosUser, workspaceName: String? = null, onWorkspace: (
     var vault by remember(user.id) { mutableStateOf(false) }
     var withdraw by remember(user.id) { mutableStateOf(false) }
     var about by remember(user.id) { mutableStateOf(false) }
+    var myPages by remember(auth.generation) { mutableStateOf(false) }
+    val pagesOffered = ai.nuphos.android.mexerica.pages.rememberPagesOffered(auth.token)
     val uri = LocalUriHandler.current
     // Kept across the restart a new theme or language makes.
     var page by rememberSaveable(user.id) { mutableStateOf<SettingsPage?>(null) }
@@ -122,6 +124,7 @@ fun ProfileSheet(user: NuphosUser, workspaceName: String? = null, onWorkspace: (
                 onDeletion = { deletion = true },
                 onAppIcon = { appIcon = true },
                 onAbout = { about = true },
+                onMyPages = if (pagesOffered.pages) ({ myPages = true }) else null,
                 alone = alone,
                 onAloneChanges = { aloneChanges = true },
                 accounts = { SavedAccountsList(auth, allowAdding = true, onSwitch = close, onEditProfile = { edit = true }) },
@@ -220,6 +223,10 @@ fun ProfileSheet(user: NuphosUser, workspaceName: String? = null, onWorkspace: (
         if (deletion) AccountDeletionSheet(onDismiss = { deletion = false })
         if (appIcon) AppIconSheet(onDismiss = { appIcon = false })
         if (about) ai.nuphos.android.mexerica.about.MexericaAboutPage(onDismiss = { about = false })
+        if (myPages && subscriptionToken != null) {
+            val api = remember(subscriptionToken) { ai.nuphos.android.mexerica.pages.PagesApi(subscriptionToken) }
+            ai.nuphos.android.mexerica.pages.MyPages(api, pagesOffered.pagesPublish) { myPages = false }
+        }
         if (withdraw) {
             AlertDialog(
                 onDismissRequest = { withdraw = false },
@@ -266,6 +273,7 @@ internal fun ProfileContent(
     legalSettings: (@Composable () -> Unit)? = null,
     onConnectors: (() -> Unit)? = null,
     onAbout: (() -> Unit)? = null,
+    onMyPages: (() -> Unit)? = null,
     onDeviceApps: (() -> Unit)? = null,
     onOutsideCheck: (() -> Unit)? = null,
     alone: ai.nuphos.android.mexerica.actalone.AloneSettingsModel? = null,
@@ -301,6 +309,7 @@ internal fun ProfileContent(
                         if (talk.isNotEmpty()) put(SettingsPage.Conversation, talk)
                         if (onConnectors != null) put(SettingsPage.Connectors, emptyList())
                         if (onVault != null) put(SettingsPage.Vault, emptyList())
+                        if (onMyPages != null) put(SettingsPage.Pages, emptyList())
                         val computers = listOfNotNull(R.string.account_computer_access.takeIf { onComputerAccess != null },
                             R.string.mexerica_device_apps_title.takeIf { onDeviceApps != null })
                         if (computers.isNotEmpty()) put(SettingsPage.Computers, computers)
@@ -315,6 +324,7 @@ internal fun ProfileContent(
                         when (opened) {
                             SettingsPage.Connectors -> onConnectors?.invoke()
                             SettingsPage.Vault -> onVault?.invoke()
+                            SettingsPage.Pages -> onMyPages?.invoke()
                             SettingsPage.About -> onAbout?.invoke()
                             SettingsPage.Deletion -> onDeletion()
                             else -> onPage(opened)
@@ -403,7 +413,7 @@ internal fun ProfileContent(
                     }
                 }
                 // Each opens a whole page of its own from the list.
-                SettingsPage.Connectors, SettingsPage.Vault, SettingsPage.About, SettingsPage.Deletion -> Unit
+                SettingsPage.Connectors, SettingsPage.Vault, SettingsPage.Pages, SettingsPage.About, SettingsPage.Deletion -> Unit
             }
         }
     }

@@ -194,6 +194,31 @@ test('each missed run keeps its reason after a later run, and Run now keeps its 
   assert.match(occurrenceLabel(past[1]), /Manual run/)
 })
 
+test('the calendar explains a skipped check when the owner receives its reason', () => {
+  const at = '2026-12-01T05:30:00.000Z'
+
+  for (const readsDrop of ['target_busy', 'check_not_standing'] as const) {
+    const [row] = calendarOccurrences(
+      [
+        {
+          ...trigger,
+          runAnomalies: [{ id: 'one', kind: 'scheduled', at, reason: 'did-not-run', readsDrop }],
+        },
+      ],
+      new Date('2026-12-01T00:00:00Z'),
+      new Date('2026-12-02T00:00:00Z'),
+      new Date('2026-12-02T09:00:00Z'),
+    )
+
+    assert.equal(
+      anomalyReasonLabel(row),
+      readsDrop === 'target_busy'
+        ? 'Did not start. The conversation was busy.'
+        : 'Did not start. The check or permission was no longer valid.',
+    )
+  }
+})
+
 test('missedRunAt shows once: by itself from an older server, inside the history otherwise', () => {
   const window = [
     new Date('2026-11-30T00:00:00Z'),

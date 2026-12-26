@@ -76,7 +76,7 @@ import kotlin.math.roundToLong
  * raised surface, outline border, title in body medium, description/kind in footnote, as iOS (`ToolCard.swift:5-59`).
  */
 @Composable
-fun ToolCardView(card: ToolCard) {
+fun ToolCardView(card: ToolCard, onLink: (String) -> Unit, pages: (@Composable () -> Unit)? = null) {
     var open by remember { mutableStateOf(false) }
     val shape = RoundedCornerShape(12.dp)
     Surface(
@@ -90,23 +90,26 @@ fun ToolCardView(card: ToolCard) {
             .testTag(if (card is ToolCard.Chart) "chart-card" else "artifact-card"),
     ) {
         when (card) {
-            is ToolCard.Artifact -> Row(
-                Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(16.dp),
-            ) {
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(
-                        card.title,
-                        style = IosText.body,
-                        fontWeight = FontWeight.Medium,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    Text(kindLabel(card.kind), style = IosText.footnote, color = LocalMuted.current)
+            is ToolCard.Artifact -> Column {
+                Row(
+                    Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(16.dp),
+                ) {
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(
+                            card.title,
+                            style = IosText.body,
+                            fontWeight = FontWeight.Medium,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        Text(kindLabel(card.kind), style = IosText.footnote, color = LocalMuted.current)
+                    }
+                    OpenBadge()
                 }
-                OpenBadge()
+                pages?.invoke()
             }
             is ToolCard.Chart -> Column(
                 Modifier.padding(16.dp),
@@ -141,7 +144,7 @@ fun ToolCardView(card: ToolCard) {
             }
         }
     }
-    if (open) ToolCardPanel(card) { open = false }
+    if (open) ToolCardPanel(card, onLink) { open = false }
 }
 
 @Composable
@@ -174,7 +177,7 @@ private fun kindLabel(kind: String) = when (kind) {
 /** The card opened over the chat. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun ToolCardPanel(card: ToolCard, onClose: () -> Unit) {
+private fun ToolCardPanel(card: ToolCard, onLink: (String) -> Unit, onClose: () -> Unit) {
     val canvas = LocalChatCanvas.current
     Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         val view = LocalView.current
@@ -208,7 +211,7 @@ private fun ToolCardPanel(card: ToolCard, onClose: () -> Unit) {
                             "html" -> ArtifactPage(card.content)
                             "svg" -> ArtifactPage("<body style=\"margin:0\">${card.content}</body>")
                             "markdown" -> Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp)) {
-                                MarkdownText(card.content, selectable = true)
+                                MarkdownText(card.content, selectable = true, onLink = onLink)
                             }
                             else -> SelectionContainer {
                                 Text(

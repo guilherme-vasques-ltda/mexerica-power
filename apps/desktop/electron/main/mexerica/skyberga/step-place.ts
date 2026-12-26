@@ -1,12 +1,12 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 320] -- Where a step belongs is one decision, read in one place. */
+/* eslint max-lines: ["error", 330] -- Where a step belongs is one decision, read in one place. */
 // Where work in several steps belongs. The person may open another app or another conversation at
 // any moment, and buttons there have the same names: a step only lands where the ones before it were.
 import { appearedInSentItems } from './step-draft.ts'
 import { isDraft, recipientOf } from './recipient.ts'
 import { sameSurface } from './safety-gate.ts'
 import { showsSaved } from './step-evidence.ts'
-import { openedOrigin, refreshedForm, safariForm, settledPage } from './step-retry.ts'
+import { goesOnIn, openedOrigin, refreshedForm, safariForm, settledPage } from './step-retry.ts'
 
 import type { SurfaceIdentity } from './safety-gate.ts'
 import type { Sight, StepWindow } from './window-view.ts'
@@ -112,6 +112,7 @@ export function createStepPlace({
       index: number,
       paused: boolean,
       retrying = false,
+      dropped = false,
     ): Promise<'here' | 'changed' | 'unreadable' | 'recipient'> {
       const step = steps[index]!
 
@@ -120,7 +121,16 @@ export function createStepPlace({
 
         return 'here'
       }
-      if (paused && !place?.content) return 'changed'
+      if (paused && !place?.content) {
+        if (!dropped || feeds(index)) return 'changed'
+        const sight = await read((seen) => goesOnIn(seen, step, steps[index - 1], place))
+
+        if (!sight) return 'unreadable'
+        if (!goesOnIn(sight, step, steps[index - 1], place)) return 'changed'
+        place = { window: sight.window, content: null }
+
+        return 'here'
+      }
       let front = here()
       const recipient = recipientOf(steps, index, drafts)
       const opening = step.ends !== 'delete' && opens(steps[index - 1] ?? step)
@@ -170,7 +180,7 @@ export function createStepPlace({
       if (!place?.content && step.selector) await appears(step)
       const isOpen = (sight: Sight) =>
         !recipient ||
-        (recipient.form && sight.page) ||
+        (recipient.form && sight.page && (!recipient.pair || recipient.pair === sight.pair)) ||
         (recipient.name !== null && sight.names.includes(recipient.name))
       let sight = await read((seen) => !recipient?.name || !!place?.content || isOpen(seen))
 

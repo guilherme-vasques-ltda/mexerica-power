@@ -104,9 +104,9 @@ export function LazyWorkspaceSettings({
           onTeamRemoved={ws.handleTeamRemoved}
           onSignOut={ws.handleLogout}
           onUserUpdated={onUserUpdated}
-          onOpenConversation={(sessionId) => {
+          onOpenConversation={(sessionId, teamId) => {
             ws.setSettingsOpen(false)
-            ws.openConversationInNewTab(sessionId)
+            ws.openConversationInNewTab(sessionId, teamId)
           }}
           onOpenAgentChat={(prompt, options) => {
             ws.setSettingsOpen(false)

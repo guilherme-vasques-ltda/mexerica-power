@@ -676,6 +676,129 @@ const quickTarget = {
   surfaceIdentity: surface.identity,
 }
 
+test('a late input result cannot clear a pause or an error from another step', async () => {
+  const f = runtimeFixture()
+  const { controller } = f.runtime
+
+  try {
+    await f.start()
+    controller.gaveUp(controller.grant()!, 'verification_failed')
+    const clearPrevious = controller.clearOnNextInput()
+
+    await f.command('pause')
+    clearPrevious()
+    assert.equal(controller.snapshot(owner)?.state, 'paused_human')
+    await tick()
+    await f.command('resume')
+    controller.gaveUp(controller.grant()!, 'verification_failed')
+    clearPrevious()
+    assert.equal(controller.snapshot(owner)?.state, 'error')
+  } finally {
+    f.runtime.dispose()
+  }
+})
+
+test('a sent scroll replaces the previous verification error, but a refused one does not', async () => {
+  for (const sent of [false, true]) {
+    const f = quickFixture(
+      sent
+        ? {
+            verification: 'unknown',
+            evidence: { verified: false, via: 'hid-events', observedSummary: 'unconfirmed' },
+          }
+        : 'not_dispatched',
+    )
+    const { controller } = f.runtime
+
+    try {
+      await f.start()
+      await f.command('setMode', { mode: 'act' })
+      await tick()
+      const grant = controller.grant()!
+
+      controller.gaveUp(grant, 'verification_failed')
+      assert.equal(controller.snapshot(owner)?.state, 'error')
+      const result = await f.runtime.quickInput(
+        grant,
+        { action: 'window_scroll', direction: 'down', amount: 3 },
+        quickTarget,
+        new AbortController().signal,
+      )
+
+      assert.equal(result, sent ? 'sent' : 'refused')
+      assert.equal(controller.snapshot(owner)?.state, sent ? 'idle' : 'error')
+      assert.deepEqual(controller.grant(), grant)
+    } finally {
+      f.runtime.dispose()
+    }
+  }
+})
+
+test('a click with no visible change does not revoke the next tab shortcut', async () => {
+  let finishClick!: () => void
+  const receipt = {
+    verification: 'unknown',
+    evidence: { verified: false, via: 'pid-events', observedSummary: 'unconfirmed' },
+  } as const
+  const executor = (pid: number) => ({
+    child: { pid, exitCode: null, signalCode: null } as unknown as ChildProcess,
+    eventTag: pid,
+    send: async () => receipt,
+    discard: () => {},
+  })
+  const f = runtimeFixture({
+    prepareDispatch: async () => executor(5151),
+    confirm: () =>
+      new Promise((resolve) => {
+        finishClick = () => resolve(null)
+      }),
+    prepareQuickInput: () => ({
+      ...executor(5252),
+      send: async () => {
+        finishClick()
+        await tick()
+
+        return receipt
+      },
+    }),
+  })
+  const ops: string[] = []
+
+  ;(f.watchdogs[0] as unknown as { stdin: PassThrough }).stdin.on('data', (data) => {
+    const { op } = JSON.parse(String(data))
+
+    if (op === 'arm' || op === 'disarm' || op === 'revoke') ops.push(op)
+  })
+  try {
+    await f.start()
+    await f.command('setMode', { mode: 'act' })
+    await tick()
+    const click = f.runtime.submit(f.intent('click'), 'turn')
+
+    await tick()
+    const waiting = f.runtime.controller.snapshot(owner)
+
+    assert.ok(waiting?.state === 'awaiting_approval')
+    await f.command('respondApproval', { ticketId: waiting.approval.ticketId, decision: 'approve' })
+    await tick()
+    assert.equal(ops.at(-1), 'disarm')
+    ops.length = 0
+    const grant = f.runtime.controller.grant()!
+    const close = await f.runtime.quickInput(
+      grant,
+      { action: 'live_keys', keys: 'cmd+w' },
+      quickTarget,
+      f.runtime.controller.signalFor(grant)!,
+    )
+
+    assert.equal(close, 'sent')
+    assert.equal((await click).status, 'failed')
+    assert.deepEqual(ops, ['arm', 'disarm'])
+  } finally {
+    f.runtime.dispose()
+  }
+})
+
 test('a finished browser step frees the watchdog and keeps the browser open', async () => {
   const ops: Record<string, unknown>[] = []
   let discarded = 0

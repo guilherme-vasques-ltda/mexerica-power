@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 
 import { ThemeProvider } from '../../hooks/ThemeProvider'
 import { isWindows } from '../../lib/platform'
+import { pcPanel } from './pc.ts'
 
 import { NO_ACTIVITY } from './bar-view.ts'
 import { desktopBridge } from './desktop-bridge.ts'
@@ -78,8 +79,8 @@ const usePanelDictation: UseSkybergaDictation = ({ onText }) => {
   }
 }
 
-// Pointing, Live and the voice of this computer have no helper on Windows yet.
-const useDictation = isWindows ? useNoDictation : usePanelDictation
+// Voice input is not available on Windows or X11.
+const useDictation = pcPanel ? useNoDictation : usePanelDictation
 
 export function DesktopHud() {
   const [bridge] = useState(() => desktopBridge())
@@ -111,9 +112,10 @@ export function DesktopHud() {
       update,
       onProof,
       onMove: (move: BarMove) => bridge?.host.request({ type: 'bar', move }),
-      onPoint: isWindows
-        ? undefined
-        : (act: PointAct) => bridge?.host.request({ type: 'point', act }),
+      onPoint:
+        pcPanel && !(isWindows && update.point)
+          ? undefined
+          : (act: PointAct) => bridge?.host.request({ type: 'point', act }),
     }),
     [bridge, update, onProof],
   )
@@ -130,9 +132,9 @@ export function DesktopHud() {
     }
   }, [bridge])
   useEffect(() => bridge?.host.onReply?.(setReply), [bridge])
-  // On Windows a click does not bring the keyboard here, so the place to write asks for it.
+  // A click may leave the keyboard with the app under the bar.
   useEffect(() => {
-    if (!isWindows) return
+    if (!pcPanel) return
     const ask = ({ target }: Event) => {
       if (target instanceof HTMLInputElement) bridge?.host.request({ type: 'takeFocus' })
     }
@@ -154,11 +156,8 @@ export function DesktopHud() {
     [bridge],
   )
 
-  const withoutLive = useMemo(() => bridge && { ...bridge.api, live: undefined }, [bridge])
-
-  if (!bridge || !withoutLive || !conversationId) return null
-  const { host, resizeContent } = bridge
-  const api = isWindows ? withoutLive : bridge.api
+  if (!bridge || !conversationId) return null
+  const { host, resizeContent, api } = bridge
 
   return (
     <HudErrorBoundary onFail={() => host.request({ type: 'close' })}>

@@ -1,22 +1,31 @@
-// Each card's mark, from the provider's own site; where each one came from is in ORIGEM.md.
+// See ORIGEM.md for the source of each mark.
+import basecamp from './basecamp.svg?url'
+import beehiiv from './beehiiv.svg?url'
+import bitbucket from './bitbucket.svg?url'
 import bling from './bling.png?url'
+import cal from './cal.svg?url'
 import clerk from './clerk.png?url'
 import confluence from './confluence.svg?url'
+import googlesheets from './googlesheets.svg?url'
 import conty from './conty.png?url'
 import dinzo from './dinzo.png?url'
+import granola from './granola.svg?url'
 import helium10 from './helium10.png?url'
 import higgsfield from './higgsfield.png?url'
 import himetrica from './himetrica.png?url'
 import junglescout from './junglescout.svg?url'
 import keepa from './keepa.png?url'
+import mailchimp from './mailchimp.svg?url'
+import monday from './monday.svg?url'
 import monid from './monid.png?url'
 import neonDark from './neon-dark.svg?url'
 import neon from './neon-light.svg?url'
 import otto from './otto.png?url'
 import rankagents from './rankagents.png?url'
+import tally from './tally.svg?url'
 import titanos from './titanos.png?url'
-import trello from './trello.svg?url'
 import treg from './treg.png?url'
+import trello from './trello.svg?url'
 import visor from './visor.png?url'
 
 import type { OfficialMcpId } from '../../../../shared/mexerica/official-mcp'
@@ -33,6 +42,7 @@ const LOGOS: Record<OfficialMcpId, string> = {
   dinzo,
   keepa,
   confluence,
+  googlesheets,
   rankagents,
   bling,
   monid,
@@ -40,6 +50,14 @@ const LOGOS: Record<OfficialMcpId, string> = {
   neon,
   trello,
   treg,
+  basecamp,
+  bitbucket,
+  mailchimp,
+  monday,
+  granola,
+  cal,
+  tally,
+  beehiiv,
 }
 
 /** The provider's own file for a dark background, when it asks for another one there. */

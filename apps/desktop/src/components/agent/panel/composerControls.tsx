@@ -2,6 +2,7 @@
 /* eslint-disable max-lines -- the file was at the limit; the wait for a pasted file adds its lines */
 import clsx from 'clsx'
 import { ArrowUp, ChevronDown, ListOrdered, LoaderCircle, Square } from 'lucide-react'
+import { useId } from 'react'
 
 import { t } from '../../../i18n'
 import { useComposerSendKeyMode } from '../../../mexerica/composer-send/preference'
@@ -31,6 +32,7 @@ import type {
 } from 'react'
 
 export function ComposerEditor({
+  conversationLabel,
   hero,
   streaming,
   hasEditorContent,
@@ -45,6 +47,7 @@ export function ComposerEditor({
   onCompositionStart,
   onCompositionEnd,
 }: {
+  conversationLabel?: string
   hero: boolean
   streaming: boolean
   hasEditorContent: boolean
@@ -60,6 +63,7 @@ export function ComposerEditor({
   onCompositionEnd: () => void
 }) {
   const pastes = usePastedTextChips()
+  const labelId = useId()
 
   return (
     <div
@@ -70,6 +74,9 @@ export function ComposerEditor({
       )}
     >
       {pastes.dialog}
+      <span id={labelId} hidden>
+        {conversationLabel ? t('Message {name}', { name: conversationLabel }) : t('Message')}
+      </span>
       {!hasEditorContent && !hasNextPrompt && (
         <div className="pointer-events-none absolute start-0 top-0 z-0 flex max-w-full items-baseline gap-2">
           <span
@@ -111,6 +118,7 @@ export function ComposerEditor({
         role="textbox"
         aria-multiline="true"
         aria-label="Message"
+        aria-labelledby={labelId}
         aria-keyshortcuts={hasNextPrompt ? 'Tab ArrowRight Escape' : undefined}
         aria-placeholder={streaming ? AGENT_QUEUE_PLACEHOLDER : displayedPlaceholder}
         data-placeholder=""

@@ -45,6 +45,7 @@ struct ChannelView: View {
     /// The Bot whose agent is being switched, from the offline strip.
     @State private var switchingBot: ChatSession?
     @State private var openCard: ToolCard?
+    @State private var openPage: PageCardModel?
     /// A to-do, Inbox card or Trigger a post named, open over the chat (#6602).
     @State private var shownEntity: ResolvedEntity?
     @State private var switchError: String?
@@ -242,8 +243,7 @@ struct ChannelView: View {
     /// question or a tool approval shows none: its card answers it.
     private var inTurn: [ChannelAgent] {
         channel.agents.filter { agent in
-            guard let observation = store.observations.value(team: channel.teamId, session: agent.sessionId) else { return false }
-            return observation.typing(in: channel.channelId) && !observation.holdsRequest
+            agent.typing(in: channel.channelId, own: store.observations.value(team: channel.teamId, session: agent.sessionId))
         }
     }
 
@@ -337,6 +337,7 @@ struct ChannelView: View {
                 }
             }
             .fullScreenCover(item: $openCard) { ToolCardPanel(card: $0) }
+            .pageCardSheet($openPage)
             .sheet(isPresented: Binding(get: { shownEntity != nil }, set: { if !$0 { shownEntity = nil } })) {
                 if let entity = shownEntity {
                     if entity.kind == .trigger, let bot = entity.target?.sessionId {
@@ -707,7 +708,7 @@ struct ChannelView: View {
             case .typing(let agents, let fallback):
                 TypingRow(agents: agents, teamId: channel.teamId, fallback: fallback)
             case .card(let card):
-                ToolCardView(card: card) { openCard = card }
+                ToolCardView(card: card, page: BotPage(card.id, in: botSession?.messages ?? [], teamId: channel.teamId), onPage: { openPage = $0 }) { openCard = card }
             case .question(let question):
                 BotQuestionCard(
                     question: question,
@@ -861,10 +862,9 @@ private struct ChannelPostRow: View {
     /// Anyone who may post here reacts to any post the chat has stored.
     private var canReact: Bool { channel.reactions.viewer != nil && !post.sending }
 
-    /// The groups' files when the chat has read them all; else the card reads them.
-    private func read(_ groupIds: [String]) -> [TransferDownloadGroup.File]? {
-        let groups = groupIds.compactMap { channel.files[$0] }
-        return groups.count == groupIds.count ? groups.flatMap { $0 } : nil
+    /// Pass along each group the chat has already read.
+    private func read(_ groupIds: [String]) -> [String: [TransferDownloadGroup.File]] {
+        groupIds.reduce(into: [:]) { $0[$1] = channel.files[$1] }
     }
 
     /// The objects the post's text links to, as read so far; nil when it links none.
@@ -887,7 +887,7 @@ private struct ChannelPostRow: View {
                     if first, !mine { header }
                     if !post.uploads.isEmpty {
                         TransferCard(groupIds: post.uploads.map(\.groupId), fromUser: mine,
-                                     names: post.uploads.flatMap { $0.files.map(\.fileName) },
+                                     names: post.uploads.reduce(into: [:]) { $0[$1.groupId] = $1.files.map(\.fileName) },
                                      files: read(post.uploads.map(\.groupId)), resolve: channel.transferGroup)
                     }
                     if let upload { localAttachments(upload.attachments) }

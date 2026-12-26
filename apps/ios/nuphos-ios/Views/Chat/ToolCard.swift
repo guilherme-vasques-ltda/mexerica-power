@@ -5,9 +5,22 @@ import WebKit
 
 struct ToolCardView: View {
     let card: ToolCard
+    var page: BotPage?
+    var onPage: (PageCardModel) -> Void = { _ in }
     let onOpen: () -> Void
 
     var body: some View {
+        VStack(spacing: 0) {
+            openButton
+            if let page { PageOnCard(page: page, onSheet: onPage) }
+        }
+        .background(Theme.raised, in: RoundedRectangle(cornerRadius: 12))
+        .overlay(RoundedRectangle(cornerRadius: 12).stroke(Theme.outline))
+        .frame(maxWidth: 520, alignment: .leading)
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private var openButton: some View {
         Button(action: onOpen) {
             Group {
             switch card {
@@ -38,13 +51,9 @@ struct ToolCardView: View {
                 .padding(16)
             }
             }
-            .background(Theme.raised, in: RoundedRectangle(cornerRadius: 12))
-            .overlay(RoundedRectangle(cornerRadius: 12).stroke(Theme.outline))
             .contentShape(RoundedRectangle(cornerRadius: 12))
         }
         .buttonStyle(.plain)
-        .frame(maxWidth: 520, alignment: .leading)
-        .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityIdentifier(card.isChart ? "chart.card" : "artifact.card")
     }
 
@@ -110,7 +119,7 @@ struct ToolCardPanel: View {
         case .artifact(_, _, "svg", let content):
             ArtifactWebView(html: "<body style=\"margin:0\">\(content)</body>", open: { openURL($0) }).ignoresSafeArea(edges: .bottom)
         case .artifact(_, _, "markdown", let content):
-            ScrollView { AssistantMarkdown(text: content).padding(16).frame(maxWidth: .infinity, alignment: .leading) }
+            ScrollView { AssistantMarkdown(text: content, onLink: open(link:)).padding(16).frame(maxWidth: .infinity, alignment: .leading) }
         case .artifact(_, _, _, let content):
             ScrollView([.vertical, .horizontal]) {
                 Text(content).font(.system(.footnote, design: .monospaced)).textSelection(.enabled).padding(16)
@@ -122,6 +131,10 @@ struct ToolCardPanel: View {
             }
             .padding(16)
         }
+    }
+
+    private func open(link url: URL) {
+        if PushNotifications.shared.open(url) { dismiss() } else { openURL(url) }
     }
 }
 

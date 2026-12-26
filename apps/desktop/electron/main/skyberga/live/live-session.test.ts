@@ -29,11 +29,12 @@ async function rig(t: TestContext, selected = config) {
   }
   let consent = true
   let password = false
+  let link = true
   let handleOnOpen: string | null = null
   let provider: Parameters<LiveOptions['connect']>[2] | undefined
   const session = new SkybergaSessionController({
     enabled: () => true,
-    blockingReason: () => (password ? 'secureInput' : null),
+    blockingReason: () => (!link ? 'disconnected' : password ? 'secureInput' : null),
     captureGate: () => ({ kind: 'allowed', surface: { windowId: 1, appPid: 2, identity: 'w' } }),
     actionGate: () => ({ kind: 'allowed' }),
     observe: () => assert.fail('no action runs here'),
@@ -128,6 +129,15 @@ async function rig(t: TestContext, selected = config) {
       password = false
       session.refreshResumeAvailability()
     },
+    loseLink() {
+      link = false
+      session.revokeOnDisconnect()
+    },
+    async findLink() {
+      link = true
+      session.refreshResumeAvailability()
+      await work.comeBack()
+    },
     revoke() {
       consent = false
     },
@@ -195,6 +205,53 @@ test('Live comes back when it saw the password field or the protected app first'
     assert.equal(r.session().state, 'idle', first)
     assert.equal(r.live.snapshot()?.broadcast.active, true, first)
   }
+})
+
+test('a lost connection brings Live back with the session, also around a password field', async (t) => {
+  type Rig = Awaited<ReturnType<typeof rig>>
+  const ways: Record<string, (r: Rig) => void> = {
+    alone: (r) => r.loseLink(),
+    'before the field': (r) => {
+      r.loseLink()
+      r.enterPassword()
+    },
+    'after the field': (r) => {
+      r.enterPassword()
+      r.loseLink()
+    },
+    'in a protected app': (r) => {
+      r.live.suspend('protected_app')
+      r.loseLink()
+    },
+  }
+
+  for (const [name, away] of Object.entries(ways)) {
+    const r = await rig(t)
+
+    away(r)
+    await wait(OUT)
+    assert.equal(r.calls.opened, 1, name)
+    r.leavePassword()
+    await wait(OUT)
+    assert.equal(r.calls.opened, 1, `${name}: nothing opens without the connection`)
+    await r.findLink()
+    await wait(OUT)
+    assert.equal(r.session().state, 'idle', name)
+    assert.equal(r.live.snapshot()?.broadcast.active, true, name)
+  }
+})
+
+test('a pause of the person outlasts a lost connection and a password field', async (t) => {
+  const r = await rig(t)
+
+  r.work.pause()
+  r.loseLink()
+  r.enterPassword()
+  r.leavePassword()
+  await r.findLink()
+  await wait(OUT)
+  assert.equal(r.session().state, 'paused_human')
+  assert.equal(r.calls.opened, 1)
 })
 
 test('work cut by a password field, and a pause of the person, still wait for Continue', async (t) => {

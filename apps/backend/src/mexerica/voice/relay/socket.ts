@@ -11,13 +11,13 @@ import { livePace } from '../voice-tuning'
 
 import { botCallSettings } from './bot-call-settings'
 import { RelayCall } from './call'
-import { carCall } from './car'
 import { guarded } from './chat'
 import { silenceFor, watchAll } from './ending'
 import { geminiBotAllowed, mountGeminiBot, reachesBot } from './gemini-bot'
 import { mountGeminiTerms, requireGeminiTerms } from './gemini-terms'
 import { RelaySlots } from './limits'
 import { LiveOperator } from './operator'
+import { OtherWaits } from './other-waits'
 import { appSocket } from './app-socket'
 import { startGeminiCall } from './gemini-call'
 import { startOpenAICall } from './openai-call'
@@ -147,10 +147,10 @@ export function mountRelayRoutes(
         (await deps.consented(userId, consent)) &&
         !(await deps.deletionPending(userId)) &&
         (await signedIn())
-      const mayUse = async () =>
+      const mayUse = async (sessionId = ticket.sessionId) =>
         (await allowed()) &&
         (await reachesBot(relay.geminiBot, ticket)) &&
-        relay.conversation(c, ticket.sessionId, ticket).then(
+        relay.conversation(c, sessionId, ticket).then(
           () => true,
           () => false,
         )
@@ -181,7 +181,7 @@ export function mountRelayRoutes(
     key: string,
     check: () => Promise<unknown>,
     allowed: () => Promise<boolean>,
-    mayUse: () => Promise<boolean>,
+    mayUse: (sessionId?: string) => Promise<boolean>,
     signInId: string | undefined,
     asPerson: AsPerson,
   ) {
@@ -194,18 +194,26 @@ export function mountRelayRoutes(
       send: (message) => call?.send(message),
       bot: async () => (await relay.persona(ticket))?.name,
     })
+    const others = new OtherWaits(ticket, {
+      may: mayUse,
+      chat: (asked) => relay.chat(asked, asPerson),
+    })
     const chat = relay.chat(ticket, asPerson)
     const operator = reachesChat(ticket)
       ? new LiveOperator({
-          chat: guarded(places?.over(chat) ?? chat, mayUse, () => call?.end('consent')),
+          chat: guarded(others.over(places?.over(chat) ?? chat), mayUse, () =>
+            call?.end('consent'),
+          ),
           router: gemini ? voiceRouter : openAIRouter(key, deps.upstream, ticket.places),
           // Gemini gives no word times: a card's answer is what comes once the voice stopped.
           ...(gemini ? { wordTimes: false as const } : {}),
           owner: { userId: ticket.userId, sessionId: ticket.sessionId },
           language: ticket.language,
-          car: carCall(ticket),
+          get car() {
+            return others.car
+          },
           card: (card) => call?.send({ type: 'card', ...card }),
-          ...(ticket.cards && {
+          ...((ticket.cards || ticket.opens) && {
             cardState: (id, state) => call?.send({ type: 'card_state', id, state }),
           }),
           end: (reason) => call?.end(reason),
@@ -222,28 +230,16 @@ export function mountRelayRoutes(
 
       return upstream
     }
-    const connect = async (onEvent: UpstreamListener, signal: AbortSignal) =>
-      ticket.provider === 'google'
-        ? startGeminiCall({
-            ticket,
-            key,
-            who: ticket.who ?? [],
-            open: deps.openProviderSocket,
-            onEvent,
-            signal,
-          }).then(attach)
-        : startOpenAICall({
-            ticket,
-            key,
-            who: ticket.who ?? [],
-            open: deps.openProviderSocket,
-            pace: () => call?.paceInUse,
-            allowed,
-            refuse: () => call?.end('consent'),
-            check,
-            onEvent,
-            signal,
-          }).then(attach)
+    const connect = async (onEvent: UpstreamListener, signal: AbortSignal) => {
+      const { openProviderSocket: open } = deps
+      const shared = { ticket, key, who: ticket.who ?? [], open, onEvent, signal }
+      const refuse = () => call?.end('consent')
+      const pace = () => call?.paceInUse
+
+      return gemini
+        ? startGeminiCall(shared).then(attach)
+        : startOpenAICall({ ...shared, pace, allowed, refuse, check }).then(attach)
+    }
 
     return {
       onOpen: (_event: Event, ws: WSContext) => {
@@ -268,7 +264,8 @@ export function mountRelayRoutes(
             void relay.meter?.(ticket, summary)
           },
           shuttingDown: relay.shuttingDown,
-          answer: ticket.cards && operator?.tapped,
+          answer: (ticket.cards || ticket.opens) && operator?.tapped,
+          waiting: operator && others.turns(operator),
           place: operator && places?.answered,
           allowed,
           silenceSeconds: ticket.silenceSeconds,

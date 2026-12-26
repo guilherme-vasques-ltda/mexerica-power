@@ -88,7 +88,7 @@ export function createSkybergaRuntime(options: Options) {
   let disconnected = false
   const connected = () => !disposed && !disconnected && options.connected()
   let binding: ReturnType<typeof bindSkybergaInputGuard> | undefined
-  let activeExecutor: Dispatch | undefined
+  let activeExecutor: { child: Child; step?: Dispatch } | undefined
   const inputCleanup = options.inputCleanup ?? cuaInputCleanup
   const stoppedExecutors = new WeakMap<Child, Promise<boolean>>()
   const surfaceReads = new Set<string>()
@@ -160,7 +160,7 @@ export function createSkybergaRuntime(options: Options) {
   }
 
   /** Without the browser: a step that could not be confirmed keeps the page it was working on. */
-  const settle = () => (activeExecutor ? interruptDriver() : Promise.resolve(true))
+  const settle = () => (activeExecutor?.step ? interruptDriver() : Promise.resolve(true))
 
   async function interrupt(): Promise<boolean> {
     const driver = interruptDriver()
@@ -258,7 +258,7 @@ export function createSkybergaRuntime(options: Options) {
 
         return 'not_dispatched'
       }
-      activeExecutor = pending
+      activeExecutor = { child: pending.child, step: pending }
       let sent = false
       // A receipt means the executor finished and released its input, whatever it could confirm.
       let finished = false
@@ -304,7 +304,7 @@ export function createSkybergaRuntime(options: Options) {
         return result
       } finally {
         // Keep the child reachable if a sent request throws or has an uncertain outcome.
-        if (activeExecutor === pending && (!sent || finished)) activeExecutor = undefined
+        if (activeExecutor?.step === pending && (!sent || finished)) activeExecutor = undefined
         if (!sent || (finished && pending.eventTag !== undefined)) pending.discard()
       }
     },
@@ -314,6 +314,7 @@ export function createSkybergaRuntime(options: Options) {
     recover,
     generationChanged: options.generationChanged,
     capturePointing: options.capturePointing,
+    previewLost: options.previewLost,
     confirmCrop: options.confirmCrop,
     pointPinCapture: options.pointPinCapture,
     pointReplyActions: {
@@ -486,16 +487,14 @@ export function createSkybergaRuntime(options: Options) {
         ? checkKey(grant, keyOf(input)!, target)
         : checkCapture(grant)
       ).kind === 'allowed'
-    const record = (certain: boolean) => {
-      const keys = keyOf(input)
-
-      if (keys) gate.recordKey(keys, target, certain)
-    }
 
     if (!options.prepareQuickInput || !watchdog || activeExecutor || !isWindowInput(input))
       return 'refused'
     // The caller waits before it reads the locks: a wait in here would outlast them.
     if (controller.sharedInput.active() || !allowed()) return 'refused'
+    const clearPrevious = controller.clearOnNextInput()
+    const keys = keyOf(input)
+    const record = (certain: boolean) => keys && gate.recordKey(keys, target, certain)
     const pending = await options.prepareQuickInput(input, target, signal)
 
     if (!pending) return 'refused'
@@ -533,6 +532,7 @@ export function createSkybergaRuntime(options: Options) {
     if (typeof result === 'object' && result.evidence.via) {
       record(true)
       await release()
+      clearPrevious()
 
       return 'sent'
     }

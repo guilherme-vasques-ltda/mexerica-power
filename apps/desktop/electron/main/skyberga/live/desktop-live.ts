@@ -38,11 +38,14 @@ import { liveDirectFor } from '../../mexerica/skyberga/live-actions.ts'
 import { createStepHands } from '../../mexerica/skyberga/step-hands.ts'
 import { createStepWork } from '../../mexerica/skyberga/step-work.ts'
 import { permitsLive } from './live-preferences.ts'
-import { besideOwnApp, sightPause } from './live-surface.ts'
+import { besideOwnApp, linkLost, sightPause } from './live-surface.ts'
 import { createScreenPermission } from './live-screen-permission.ts'
 import { screenHost } from '../../local-runtime/mac-screen.ts'
 import { screenPermission } from '../../local-runtime/screen-permission-probe.ts'
 import type { OpenCredentialDialog } from '../../mexerica/skyberga/credential-window.ts'
+
+/** The session is paused, over or with the person pointing. */
+const HOLDS_LIVE = ['paused_human', 'stopped', 'pointing', 'confirming_crop']
 
 export function registerDesktopLive(
   core: NonNullable<ReturnType<typeof createDesktopSession>>,
@@ -128,6 +131,7 @@ export function registerDesktopLive(
       appsAllowed,
       checkCapture: runtime.checkCapture,
       checkDraft: driver.checkDraft,
+      written: driver.written,
       knownWindow: driver.surface,
       metadata: driver.metadata,
       snapshot: driver.snapshot,
@@ -185,15 +189,9 @@ export function registerDesktopLive(
     blocked(grant, config) {
       const session = controller.snapshot(grant)
 
-      if (
-        !session ||
-        session.state === 'paused_human' ||
-        session.state === 'stopped' ||
-        session.state === 'pointing' ||
-        session.state === 'confirming_crop'
-      )
-        return 'user_interrupted'
+      if (!session || HOLDS_LIVE.includes(session.state)) return 'user_interrupted'
       if (!screenAllowed() || !consent(config)) return 'consent_revoked'
+      if (linkLost(core)) return 'provider_disconnected'
       const health = runtime.guard?.health()
 
       if (health?.secureInput) return 'secure_input'
@@ -330,6 +328,7 @@ export function registerDesktopLive(
     request: desktopRequest({
       ...device,
       steps,
+      pointer: process.platform !== 'linux',
       showResult,
       returned: (ms) => core.work.returned(ms),
       cloudConsent: () =>

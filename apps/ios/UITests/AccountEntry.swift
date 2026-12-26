@@ -39,7 +39,7 @@ extension XCUIApplication {
     func openSettings(_ page: String? = nil) {
         XCTAssertTrue(accountEntry.waitForExistence(timeout: 25), "No way to the account")
         accountEntry.tap()
-        let settings = buttons.matching(NSPredicate(format: "label IN %@", ["Settings", "Ajustes"])).firstMatch
+        let settings = buttons.matching(NSPredicate(format: "label IN %@", ["Settings", "Ajustes", "ترتیبات"])).firstMatch
         if settings.waitForExistence(timeout: 5) { settings.tap() }
         XCTAssertTrue(textFields["settings.search"].waitForExistence(timeout: 15), "Settings did not open")
         guard let page else { return }

@@ -15,6 +15,7 @@ import type { VisualConfirmation } from './overlay-host.ts'
 
 import { AX_GEOMETRY_TTL_MS, isFreshGeometry } from './geometry.ts'
 import { watchFor, windowTrace } from './step-evidence.ts'
+import { isProbed } from './surface-probe.ts'
 import { placeOf, stillThere } from './window-view.ts'
 
 /** What is left for the executor to start and write. With less, the control is read again. */
@@ -113,7 +114,7 @@ export function createActionRunner(options: Options) {
     options.admit(intent).kind === 'allowed' &&
     (!intent.browser || options.browser.beforeWrite(intent))
   const review = async (intent: ActionIntent, signal: AbortSignal) => {
-    if (!options.review || intent.browser || intent.grant.mode !== 'act')
+    if (!options.review || intent.browser || !isProbed(intent.grant.mode))
       return ready(intent, signal)
     if (signal.aborted || !options.current(intent.grant)) return false
     const gate = await options.review(intent, signal)

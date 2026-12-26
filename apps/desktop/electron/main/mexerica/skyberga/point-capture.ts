@@ -17,6 +17,16 @@ import type { createCaptureAdapter } from './capture-adapter.ts'
 export type PointBounds = PointPin['bounds']
 export type Recipient = { id: string; name: string }
 export type Crop = { selection: PointingSelection; bytes: Uint8Array }
+export type ConfirmCrop = (
+  recipient: Recipient,
+  bytes: Uint8Array,
+  delivery: {
+    grant: SkybergaGrant
+    selectionId: string
+    signal: AbortSignal
+    expiresAt: number
+  },
+) => void | Promise<void>
 export type CapturePointing = (
   recipient: Recipient,
   signal: AbortSignal,
@@ -95,6 +105,7 @@ export function createSingleCapture(options: {
     const grant = options.currentGrant()
 
     if (!grant || grant.conversationId !== recipient.id) return null
+    if ('picked' in aim && aim.picked !== expected.identity) return null
     const target = await options.locate(grant, expected, undefined, signal, aim)
     const metadata = options.metadata(expected)
 

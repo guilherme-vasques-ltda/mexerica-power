@@ -24,7 +24,7 @@ export function desktopPointing({ runtime, driver, live, dir, root, changed }: O
   const { controller } = runtime
   const helper = screenHost(root)
 
-  return createPointing({
+  const pointing = createPointing({
     controller,
     state() {
       const grant = live()
@@ -50,4 +50,10 @@ export function desktopPointing({ runtime, driver, live, dir, root, changed }: O
     seen: join(dir, 'skyberga-point-example'),
     changed,
   })
+
+  const enabled =
+    process.platform === 'darwin' ||
+    (process.platform === 'win32' && process.env.MEXERICA_SKYBERGA_POINT === '1')
+
+  return { ...pointing, button: enabled ? pointing : undefined }
 }

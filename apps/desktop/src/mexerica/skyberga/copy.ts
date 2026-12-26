@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // Skyberga's own text catalog. The app's translate function requires every key in all locale
 // files, which live outside this folder, so these components use `sky` until the keys are
 // merged there. It follows the same rules: the English text is the key, `{name}` marks a
@@ -5,6 +6,7 @@
 import { locale } from '../../i18n/index.ts'
 import { launchText } from '../../../../../packages/skyberga/src/launch-copy.ts'
 import { englishText, fillText } from '../../i18n/languages.ts'
+import { pcPanel } from './pc.ts'
 
 import { BAR_LOCALES, BAR_PT_BR } from './copy.bar.ts'
 import { CARD_LOCALES } from './copy.card.ts'
@@ -84,20 +86,40 @@ export type SkyVars = Record<string, string | number>
 /** Active app locale. Quick and Settings strings translate in all 21 locales; the rest fall back to en/pt-BR. */
 export const skyLanguage = (): SkyLanguage => locale
 
+/** The forms of the word "Mac" that would not read well with "PC" in their place. */
+const PC_FORMS: Record<string, string> = {
+  Macs: 'PCs',
+  Mac이: 'PC가',
+  Mac을: 'PC를',
+  Mac은: 'PC는',
+  Mac과: 'PC와',
+}
+
 export function sky(key: SkyKey, vars?: SkyVars, language: SkyLanguage = skyLanguage()): string {
+  const text = translation(key, language)
+
+  if (!pcPanel || !key.includes('Mac') || key.includes('Windows')) return fillText(text, vars)
+  const local = text.replace(/\bMac(?:owi|[sua이을은과])?(?![a-zA-Z])/g, (word) =>
+    language === 'ru' || language === 'uk' ? 'ПК' : (PC_FORMS[word] ?? 'PC'),
+  )
+
+  return fillText(local, vars)
+}
+
+function translation(key: SkyKey, language: SkyLanguage): string {
   if (
     key === 'Thinking' ||
     key === 'Change or remove key' ||
     key === 'Only filtered screen labels go to TypeSafe. Never what you typed.'
   )
     return launchText(language, key)
-  if (language === 'en') return fillText(englishText(key), vars)
+  if (language === 'en') return englishText(key)
   const voiceConnectionText = liveVoiceConnectionText(key, language)
 
-  if (voiceConnectionText !== undefined) return fillText(voiceConnectionText, vars)
+  if (voiceConnectionText !== undefined) return voiceConnectionText
   const quickTable = QUICK_LOCALES[language]
 
-  if (Object.hasOwn(quickTable, key)) return fillText(quickTable[key as QuickKey], vars)
+  if (Object.hasOwn(quickTable, key)) return quickTable[key as QuickKey]
   for (const table of [
     LIVE_ACT_LOCALES[language],
     LIVE_AUDIO_LOCALES[language],
@@ -122,9 +144,9 @@ export function sky(key: SkyKey, vars?: SkyVars, language: SkyLanguage = skyLang
     language === 'pt-BR' ? {} : CARD_LOCALES[language],
     language === 'pt-BR' ? {} : MODE_LOCALES[language],
   ] as Record<string, string>[])
-    if (Object.hasOwn(table, key)) return fillText(table[key]!, vars)
+    if (Object.hasOwn(table, key)) return table[key]!
 
-  return fillText(language === 'pt-BR' ? SKY_PT_BR[key] : englishText(key), vars)
+  return language === 'pt-BR' ? SKY_PT_BR[key] : englishText(key)
 }
 
 /** Picks the singular or the plural key and fills `{n}`. */

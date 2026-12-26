@@ -182,19 +182,21 @@ export function SidebarItemContextMenu({
                 : []),
             ]
           : []),
-        ...(!channel &&
-        menu.item.key.startsWith('agent-session:') &&
-        menu.item.watching !== undefined
+        ...(menu.item.key.startsWith('agent-session:') && menu.item.watching !== undefined
           ? [
               {
                 key: 'watch',
-                label: menu.item.watching
-                  ? noun === 'bot'
-                    ? t('Unwatch Bot')
-                    : t('Unwatch task')
-                  : noun === 'bot'
-                    ? t('Watch Bot')
-                    : t('Watch task'),
+                label: channel
+                  ? menu.item.watching
+                    ? t('Unwatch chat')
+                    : t('Watch chat')
+                  : menu.item.watching
+                    ? noun === 'bot'
+                      ? t('Unwatch Bot')
+                      : t('Unwatch task')
+                    : noun === 'bot'
+                      ? t('Watch Bot')
+                      : t('Watch task'),
                 icon: menu.item.watching ? BellOff : Bell,
                 onSelect: () => watchChat(menu.item, teamId),
               },
@@ -267,13 +269,15 @@ function watchChat(item: Item, teamId: string) {
       const bot = Boolean(item.bot || item.botChannelOf)
 
       toast.apiError(
-        bot
-          ? watching
-            ? t('Could not watch Bot')
-            : t('Could not unwatch Bot')
-          : watching
-            ? t('Could not watch task')
-            : t('Could not unwatch task'),
+        item.channel
+          ? t('Could not change this setting')
+          : bot
+            ? watching
+              ? t('Could not watch Bot')
+              : t('Could not unwatch Bot')
+            : watching
+              ? t('Could not watch task')
+              : t('Could not unwatch task'),
         err,
         { fallback: t('Check your connection and try again.') },
       )

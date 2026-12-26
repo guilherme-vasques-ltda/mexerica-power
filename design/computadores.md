@@ -43,3 +43,7 @@ Lista somente de leitura (`mexerica/project-workspaces/IsolatedCopiesSection.tsx
 Na barra da aba, o botão com o ícone de pessoa e o nome abre o modal **Perfis do navegador**. A seleção abre outra aba e conserva a conta das que já existiam. **Pessoal** pertence à conta e à equipe deste computador. **Navegador anterior** exige confirmação para vincular os dados antigos. **Temporário** fica fora de histórico, restauração e extensões. Um perfil do Bot é identificado na própria aba e na prévia da conversa.
 
 **Abas do navegador** reúne busca, grupos salvos, favoritos e histórico do perfil. A prévia de importação informa destino, itens, duplicatas e descartes. **Dados do navegador** separa zoom, busca, página inicial, permissões pontuais, limpeza de cache e exclusão dos dados do site. A exclusão menciona subdomínios e pede confirmação com Cancelar como padrão. As extensões mostram versão, sites declarados e controles de ativação, fixação e remoção do perfil aberto.
+
+### Comentários na prévia privada (Desktop)
+
+Ao abrir uma página pelo cartão do Bot, a faixa do navegador mostra a versão do Drive em uso. **Publicada na web** e **Última revisão** abrem a versão indicada para conferência. **Comentar na página** marca um elemento. A caixa mostra a versão e **Adicionar ao chat** prepara o pedido sem enviar. Durante a marcação, a troca de versão fica desativada. Outra versão abre sem marcas. Sem referência segura, não há ação de comentar.

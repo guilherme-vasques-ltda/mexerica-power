@@ -1,6 +1,8 @@
 // A Bot's page in the chat with made-up data: vite --config vite.prototype-card-preview.config.mjs
 // ?theme=dark, ?lang=en, ?state=saved|missing|other, ?web=off|new|private|link|old|full.
-// ?screen=pages shows Settings › My pages, with ?list=empty|error|full. Nothing leaves this page.
+// ?screen=preview compares the published v1 and the latest v2.
+// ?screen=pages shows Settings › My pages, with ?list=empty|error|full, ?bot=archived and
+// ?server=old. Nothing leaves this page.
 import '@fontsource-variable/nunito'
 
 import { QueryClientProvider } from '@tanstack/react-query'
@@ -43,6 +45,8 @@ let page: OnlinePage | null = ['private', 'link', 'old'].includes(web)
   ? online(web === 'old' ? 0 : 1, 1, web === 'private' ? 'private' : 'link')
   : null
 
+const active =
+  params.get('bot') === 'archived' ? { id: 'b2', title: 'Nina' } : { id: 'b1', title: 'Lia' }
 const list = params.get('list')
 const listed = (title: string, slug: string, days: number, latest: number): ListedPage => ({
   ...online(1, 1, days % 2 ? 'link' : 'private'),
@@ -51,7 +55,18 @@ const listed = (title: string, slug: string, days: number, latest: number): List
   url: `https://${slug}.mexerica.page/`,
   title,
   updatedAt: new Date(Date.now() - days * 86_400_000).toISOString(),
-  origin: latest ? { teamId: 't1', botId: 'b1', artifactId: slug, latest, fileId: slug } : null,
+  origin: latest
+    ? {
+        teamId: 't1',
+        botId: 'b1',
+        artifactId: slug,
+        latest,
+        fileId: slug,
+        ...(params.get('server') === 'old'
+          ? {}
+          : { latestFileId: latest === 1 ? slug : `${slug}-v${String(latest)}` }),
+      }
+    : null,
 })
 let mine =
   list === 'empty'
@@ -73,6 +88,11 @@ const known: Record<string, (...args: never[]) => unknown> = {
   mexericaBotStorage: async (_team: string, _bot: string, op: BotStorageOp) => {
     calls.push(op.kind)
     if (op.kind === 'savePage') versions = [{ version: 1, sha256 }]
+    if (op.kind === 'handPage') {
+      calls.push(op)
+
+      return { artifactId: op.artifactId, fileId: 'f2' }
+    }
 
     return versions
   },
@@ -86,6 +106,7 @@ const known: Record<string, (...args: never[]) => unknown> = {
         limit: 10,
         renewsAt: '2027-01-01T03:00:00.000Z',
         pages: mine,
+        ...(params.get('server') === 'old' ? {} : { handsOver: true as const }),
       }
     }
     if (op.kind === 'delete') mine = mine.filter(({ id }) => id !== op.id)
@@ -106,7 +127,42 @@ const known: Record<string, (...args: never[]) => unknown> = {
 
     return null
   },
-  mexericaBotStorageBytes: async () => new TextEncoder().encode(content),
+  mexericaBotStorageBytes: async (team: string, bot: string, file: string) => {
+    calls.push({ kind: 'read', team, bot, file })
+
+    return new TextEncoder().encode(content)
+  },
+  agentListConversations: async () => ({
+    conversations: [
+      { sessionId: active.id, title: active.title, teamId: 't1', isOwner: true, avatar: 'a' },
+      {
+        sessionId: 'c1',
+        kind: 'channel',
+        title: active.title,
+        teamId: 't1',
+        isOwner: true,
+        faces: [{ id: active.id, agent: true }],
+      },
+    ],
+    nextCursor: null,
+  }),
+  agentGetConversation: async () => ({
+    sessionId: 'c1',
+    teamId: 't1',
+    kind: 'channel',
+    isOwner: true,
+    owner: { id: 'u1' },
+    generalAccess: 'none',
+    readOnly: false,
+    faces: [{ id: active.id, agent: true }],
+    agentSessionIds: [active.id],
+  }),
+  mexericaStagePage: async (id: string, html: Uint8Array) => {
+    calls.push({ kind: 'attach', files: [[`${id}.html`, html.byteLength]] })
+
+    return { id: 'batch', files: [`${id}.html`] }
+  },
+  mexericaFinishPage: async () => {},
   mexericaBotPageLink: async (...args: unknown[]) => {
     calls.push(args)
 
@@ -128,6 +184,45 @@ const { ArtifactToolPart } = await import('../../src/components/agent/artifacts/
 const { MyPages } = await import('../../src/mexerica/pages/MyPages')
 const { usePublishSessionArtifacts } =
   await import('../../src/components/agent/artifacts/useSessionArtifacts')
+
+const { RevisionButtons } = await import('../../src/mexerica/prototypes/RevisionButtons')
+const { BrowserCommentBox } = await import('../../src/views/browser/BrowserCommentBox')
+const { ArtifactFrame } = await import('../../src/components/agent/artifacts/ArtifactFrame')
+const { useState } = await import('react')
+
+function Preview() {
+  const [revision, setRevision] = useState(1)
+  const [marked, setMarked] = useState(false)
+
+  return (
+    <div className="relative mx-auto max-w-[960px]">
+      <div className="flex flex-wrap items-center gap-2 bg-surface-panel px-3 py-1 text-xs text-secondary">
+        <RevisionButtons
+          revision={revision}
+          disabled={marked}
+          change={(next) => setRevision(next.version)}
+          options={{ published: 1, online: { version: 1, sha256 }, latest: { version: 2, sha256 } }}
+        />
+      </div>
+      <div style={{ height: 480 }}>
+        <ArtifactFrame
+          html={revision === 1 ? content : content.replace('Calendário da equipe', 'Agenda')}
+          title="Prioridades"
+          className="h-full w-full"
+          onClickTarget={() => setMarked(true)}
+        />
+      </div>
+      {marked && (
+        <BrowserCommentBox
+          version={revision}
+          rect={{ x: 100, y: 170, width: 200, height: 45 }}
+          onCancel={() => setMarked(false)}
+          onSave={(note) => calls.push({ note, revision })}
+        />
+      )}
+    </div>
+  )
+}
 
 const output = { drive: { botId: 'b1', result: 'Saved in your Drive as version 1.' } }
 const part = {
@@ -162,9 +257,11 @@ createRoot(document.getElementById('root')!).render(
     <ToastProvider>
       <CurrentUserContext.Provider value={{ id: 'u1' } as never}>
         <main className="min-h-screen bg-surface-sheet p-8 text-main">
-          {params.get('screen') === 'pages' ? (
+          {params.get('screen') === 'preview' ? (
+            <Preview />
+          ) : params.get('screen') === 'pages' ? (
             <div className="mx-auto max-w-[760px]">
-              <MyPages />
+              <MyPages onOpenConversation={(...args) => calls.push({ kind: 'chat', args })} />
             </div>
           ) : (
             <div className="mx-auto flex max-w-[640px] flex-col gap-4 text-[14.5px]">

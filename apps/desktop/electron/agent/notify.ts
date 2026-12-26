@@ -56,10 +56,51 @@ export function setVisibleSessions(sender: WebContents, sessionIds: string[]) {
 // Only recent ones matter: an old mention is no longer new to any poll.
 const announcedMentions = new Set<string>()
 const MAX_ANNOUNCED_MENTIONS = 500
+const BOT_POST_COALESCE_MS = 20_000
+const BOT_POSTS_PER_MINUTE = 8
+const announcedPosts = new Map<string, { at: number; seq: number }>()
+let recentPosts: number[] = []
+
+function rememberPost(key: string, seq: number, at: number) {
+  announcedPosts.delete(key)
+  announcedPosts.set(key, { at, seq })
+  for (const oldest of announcedPosts.keys()) {
+    if (announcedPosts.size <= MAX_ANNOUNCED_MENTIONS) break
+    announcedPosts.delete(oldest)
+  }
+}
+
+export function notifyBotPost(args: {
+  activitySeq: number
+  title: string
+  body: string
+  sessionId: string
+  teamId: string
+  owner: string
+  parentWindow?: BrowserWindow | null
+}): void {
+  if (!args.owner || args.owner !== accountOf(authSession.context())) return
+  const key = JSON.stringify([args.owner, args.teamId, args.sessionId])
+  const previous = announcedPosts.get(key)
+  const now = Date.now()
+
+  if (args.activitySeq <= (previous?.seq ?? 0)) return
+  if (previous && now - previous.at < BOT_POST_COALESCE_MS) {
+    previous.seq = args.activitySeq
+
+    return
+  }
+  recentPosts = recentPosts.filter((at) => now - at < 60_000)
+  if (recentPosts.length >= BOT_POSTS_PER_MINUTE) return
+  if (!notifyAgentStopped({ ...args, kind: 'other', target: undefined })) return
+  recentPosts.push(now)
+  rememberPost(key, args.activitySeq, now)
+}
 
 /** Someone @mentioned this person; clicking opens where they said it. */
 export function notifyMention(args: {
   messageId: string
+  byBot?: boolean
   title: string
   body: string
   sessionId: string
@@ -73,11 +114,17 @@ export function notifyMention(args: {
     if (announcedMentions.size <= MAX_ANNOUNCED_MENTIONS) break
     announcedMentions.delete(oldest)
   }
-  notifyAgentStopped({
+  const key = JSON.stringify([args.owner, args.teamId, args.sessionId])
+  const previous = announcedPosts.get(key)
+
+  if (args.byBot && previous && Date.now() - previous.at < BOT_POST_COALESCE_MS) return
+  const shown = notifyAgentStopped({
     ...args,
     kind: 'mention',
     target: { kind: 'mention', messageId: args.messageId },
   })
+
+  if (shown && args.byBot) rememberPost(key, previous?.seq ?? 0, Date.now())
 }
 
 // Fired by the renderer, not from the stream: a stream ending is not the turn
@@ -95,7 +142,7 @@ export function notifyAgentStopped(args: {
   /** The account the asking window is in; only believed when it is the one in use now. */
   owner?: unknown
   parentWindow?: BrowserWindow | null
-}): void {
+}): boolean {
   const { title, body, sessionId, teamId, parentWindow } = args
   // Written by the renderer: a target this app could not have written is not the same as none,
   // so its click is refused instead of opening the conversation.
@@ -108,10 +155,10 @@ export function notifyAgentStopped(args: {
 
   const focused = BrowserWindow.getFocusedWindow()
 
-  if (focused && visibleSessions.get(focused.webContents)?.has(sessionId)) return
+  if (focused && visibleSessions.get(focused.webContents)?.has(sessionId)) return false
   const n = openNotice(noticeKindOf(args.kind), { title, body })
 
-  if (!n) return
+  if (!n) return false
   const release = retainNotification(n)
 
   n.on('close', release)
@@ -131,6 +178,8 @@ export function notifyAgentStopped(args: {
     })
   })
   n.show()
+
+  return true
 }
 
 // Every window's sidebar watches the same computers and finds a grant within a minute of each

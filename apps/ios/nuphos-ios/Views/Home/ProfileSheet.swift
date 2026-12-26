@@ -25,6 +25,7 @@ struct ProfileSheet: View {
     @State private var privacyError: String?
     @State private var noticeSilence = NoticeSilenceModel()
     @State private var outsideCheckReads: Int?
+    @State private var pagesOffered = StorageCapabilities.none
     @AppStorage(Whisper.promptKey) private var whisperPrompt = Whisper.defaultPrompt
 
     @State private var query = ""
@@ -33,7 +34,7 @@ struct ProfileSheet: View {
 
     /// Each row of Settings, and the page it opens.
     enum Page: String, CaseIterable, Identifiable {
-        case appearance, notifications, voice, conversation, connectors, vault, computers, places, security, privacy, about, deletion
+        case appearance, notifications, voice, conversation, connectors, vault, pages, computers, places, security, privacy, about, deletion
         var id: Self { self }
 
         var icon: String {
@@ -44,6 +45,7 @@ struct ProfileSheet: View {
             case .conversation: "message-circle"
             case .connectors: "blocks"
             case .vault: "key-round"
+            case .pages: "globe"
             case .computers: "laptop"
             case .places: "map-pin"
             case .security: "shield"
@@ -61,6 +63,7 @@ struct ProfileSheet: View {
             case .conversation: String(localized: "Conversations")
             case .connectors: String(localized: "Connectors")
             case .vault: String(localized: "Vault")
+            case .pages: String(localized: "My pages")
             case .computers: String(localized: "Computers")
             case .places: String(localized: "Places")
             case .security: String(localized: "Security")
@@ -81,7 +84,7 @@ struct ProfileSheet: View {
             case .security: [String(localized: "Signed-in devices"), String(localized: "Authentication")]
             case .privacy: [String(localized: "Send usage data"), String(localized: "Privacy policy")]
             case .conversation: [String(localized: "Suggested next message"), String(localized: "Suggested replies")]
-            case .connectors, .vault, .about, .deletion: []
+            case .connectors, .vault, .pages, .about, .deletion: []
             }
         }
     }
@@ -91,13 +94,14 @@ struct ProfileSheet: View {
     }
 
     private static let groups: [[Page]] = [
-        [.appearance, .notifications, .voice, .conversation], [.connectors, .vault, .computers, .places], [.security, .privacy, .about], [.deletion],
+        [.appearance, .notifications, .voice, .conversation], [.connectors, .vault, .pages, .computers, .places], [.security, .privacy, .about], [.deletion],
     ]
 
     private func offers(_ page: Page) -> Bool {
         switch page {
         case .connectors: store != nil
         case .vault: session.token != nil && session.user != nil
+        case .pages: pagesOffered.pages
         case .computers: store?.selectedTeam != nil
         case .places:
             #if os(iOS) && !NUPHOS_SHARE_EXTENSION
@@ -164,6 +168,8 @@ struct ProfileSheet: View {
         case .connectors: ConnectorsPage().navigationTitle("Connectors")
         case .vault:
             if let token = session.token, let user = session.user { VaultView(token: token, userId: user.id) }
+        case .pages:
+            if let token = session.token { MyPagesView(api: PagesAPI(token: token, base: NuphosAPI.baseURL(for: token), consentVersion: session.aiConsentAccepted ? AccountAPI.aiConsentVersion : nil), publishes: pagesOffered.pagesPublish) }
         case .computers:
             settings(page) {
                 Section {
@@ -383,7 +389,7 @@ struct ProfileSheet: View {
             .navigationDestination(isPresented: $showTwoFactor) { twoFactor }
             .task(id: session.token) { await noticeSilence.load(send: sendNoticeSilence) }
             .loadsReplySwitch(teamId: store?.selectedTeam?.id)
-            .mexericaSettingsOffers(outsideCheckReads: $outsideCheckReads, teamId: store?.selectedTeam?.id)
+            .mexericaSettingsOffers(outsideCheckReads: $outsideCheckReads, pages: $pagesOffered, teamId: store?.selectedTeam?.id)
             .onAppear { if openTwoFactor { showTwoFactor = true } }
             .sheet(isPresented: $editing) { EditProfileSheet(user: currentUser) }
             // Once as the page appears: the plan and account details are read here, nowhere else.

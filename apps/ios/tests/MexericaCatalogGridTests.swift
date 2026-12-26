@@ -197,15 +197,23 @@ enum MexericaCatalogGridTests {
         check(found.map(\.id) == ["native:jira:j1"], "the search narrows the native rows too")
         // The official MCP cards sit in their contract's category, sorted with the rest (MEP-1032).
         let official = MexericaOfficialMcp.known.map { MexericaOfficialMcp.Provider(id: $0.id, available: true, broadOnly: false, connection: nil) }
+        let replaced = Grid.replacedByOfficial(official)
+        check(replaced == ["trello", "confluence", "googlesheets"], "other official services keep their Plugins cards")
+        let sheets = [account("sheet-account", "googlesheets")]
+        check(Grid.cards(services: [entry("googlesheets")], rows: sheets, query: "", replaced: replaced).isEmpty
+              && Grid.older(rows: sheets, replaced: replaced)["googlesheets"]?.accounts.map(\.id) == ["sheet-account"],
+              "the single Sheets card keeps the existing Plugins account")
+        let unavailable = MexericaOfficialMcp.Provider(id: "googlesheets", available: false, broadOnly: false, connection: nil)
+        check(Grid.replacedByOfficial([unavailable]).isEmpty, "unavailable Sheets leaves the Plugins card in place")
         let sales = Grid.items(.sales, native: [], cards: Grid.cards(services: [entry("hubspot", "HubSpot")], rows: [], query: ""), query: "", official: official)
-        check(sales.map(\.id) == ["official-mcp:bling", "official-mcp:helium10", "catalog:hubspot", "official-mcp:junglescout", "official-mcp:titanos"],
+        check(sales.map(\.id) == ["official-mcp:beehiiv", "official-mcp:bling", "official-mcp:helium10", "catalog:hubspot", "official-mcp:junglescout", "official-mcp:mailchimp", "official-mcp:titanos"],
               "Titanos, Helium 10, Jungle Scout and Bling are with sales")
         check(Grid.items(.social, native: [], cards: [], query: "", official: official).map(\.id) == ["official-mcp:conty", "official-mcp:otto"],
               "Conty and Otto Doti are with social media")
         check(Grid.items(.finance, native: [], cards: [], query: "", official: official).map(\.id) == ["official-mcp:dinzo", "official-mcp:visor"],
               "Dinzo and Visor Finance are with finance")
         check(Grid.items(.media, native: [], cards: [], query: "", official: official).map(\.id) == ["official-mcp:higgsfield"], "Higgsfield is with media")
-        check(Grid.items(.native(.document), native: [], cards: [], query: "", official: official).map(\.id) == ["official-mcp:confluence"], "Confluence is with documents")
+        check(Grid.items(.native(.document), native: [], cards: [], query: "", official: official).map(\.id) == ["official-mcp:confluence", "official-mcp:googlesheets", "official-mcp:tally"], "Confluence and Tally are with documents")
         check(Grid.items(.sales, native: [], cards: [], query: "jungle", official: official).map(\.id) == ["official-mcp:junglescout"], "the search finds them")
         let conty = MexericaOfficialMcp.Provider(id: "conty", available: false, broadOnly: false, connection: nil)
         check(Grid.items(.social, native: [], cards: Grid.cards(services: [entry("reddit", "Reddit")], rows: [], query: ""), query: "",

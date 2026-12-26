@@ -5,7 +5,7 @@
 import { pauseFor, STEP_WATCH_MS, watchFor } from './step-evidence.ts'
 import { activityOf, endingOf } from './step-activity.ts'
 import { createStepPlace, opens } from './step-place.ts'
-import { refusalCheck } from './step-retry.ts'
+import { GAVE_UP, refusalCheck } from './step-retry.ts'
 import { afterStep, NO_DRAFTS } from './recipient.ts'
 import { effectRecord, startingReport, stepReport, stepsLeft } from './step-left.ts'
 import { jobOf, resultRecord } from './step-result.ts'
@@ -20,10 +20,7 @@ import type { StepWindow } from './window-view.ts'
 import type { StepReport, WorkReport } from './step-left.ts'
 import type { ResultRequest } from './step-result.ts'
 import type { WorkStep } from './work-step.ts'
-import type {
-  SkybergaErrorCode,
-  SkybergaGrant,
-} from '../../../../../../packages/skyberga/src/v1.3.ts'
+import type { SkybergaGrant } from '../../../../../../packages/skyberga/src/v1.3.ts'
 
 export type { StepReport, WorkReport } from './step-left.ts'
 
@@ -48,14 +45,6 @@ type Job = {
 }
 type Ending = Exclude<WorkReport['status'], 'running' | 'paused' | 'done'>
 
-/** What the panel says when the work stops for one of these. */
-const GAVE_UP: Partial<Record<NonNullable<StepReport['reason']>, SkybergaErrorCode>> = {
-  target_changed: 'target_not_found',
-  not_found: 'target_not_found',
-  failed: 'driver_error',
-  screen_unavailable: 'comm_error',
-  live_paused: 'comm_error',
-}
 const RECIPIENT_POLL_MS = 100
 const SCROLL_PAUSE_MS = 350
 const SCROLL_MAX_MS = 10 * 60_000
@@ -112,9 +101,10 @@ export function createStepWork(deps: Deps) {
       const report = (
         status: StepReport['status'],
         reason?: StepReport['reason'],
-        sentItem = false,
+        proof?: Parameters<typeof stepReport>[5],
       ) => {
-        current.report.steps.push(stepReport(step, index, began, status, reason, sentItem))
+        if (status === 'uncertain') attempted.interrupted(current.steps, index, place.of(index))
+        current.report.steps.push(stepReport(step, index, began, status, reason, proof))
         tell(current)
       }
 
@@ -138,8 +128,16 @@ export function createStepWork(deps: Deps) {
         if (!go) return 'stopped'
         if (go.lookAgain) cleared.clear()
         current.grant = go.grant
+        if (
+          step.selector?.role === 'AXSecureTextField' ||
+          (step.step?.action === 'click' && step.step.args.to?.role === 'AXSecureTextField')
+        ) {
+          report('failed', 'locked')
+
+          return 'failed'
+        }
         const paused = go.lookAgain && !step.keepsGoing
-        const still = lost ? 'changed' : await place.check(index, paused, retrying)
+        const still = lost ? 'changed' : await place.check(index, paused, retrying, go.dropped)
 
         if (signal.aborted) return 'stopped'
         const target = place.of(index)
@@ -202,7 +200,7 @@ export function createStepWork(deps: Deps) {
           cleared.add(kind)
         }
         const { generation } = current.grant
-        const { outcome, sent } = await deps.run(
+        const { outcome, sent, savedOnDesktop } = await deps.run(
           step,
           current.grant,
           current.turnId,
@@ -236,7 +234,7 @@ export function createStepWork(deps: Deps) {
 
         if (outcome.ok || sentItem || (step.keepsGoing && outcome.reason === 'unconfirmed')) {
           if (sentItem) drafts = afterStep(drafts, step)
-          report('done', undefined, sentItem)
+          report('done', undefined, { sentItem, savedOnDesktop })
           if (opens(step)) textInDoubt = false
           await place.settle(index)
           break

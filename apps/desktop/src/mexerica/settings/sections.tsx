@@ -55,7 +55,7 @@ export type SectionContext = {
   teamName?: string
   userId: string
   onSelect: (section: string) => void
-  onOpenConversation?: (sessionId: string) => void
+  onOpenConversation?: (sessionId: string, teamId?: string) => void
   onOpenShortcutsHelp?: () => void
 }
 
@@ -197,7 +197,6 @@ function HelpSection({ onOpenShortcutsHelp }: SectionContext) {
 
 const SCREENS_WITHOUT_CONTEXT: Partial<Record<string, ComponentType>> = {
   [SKYBERGA_SECTION]: DesktopSettings,
-  [PAGES_SECTION]: MyPages,
   [ACTION_APPROVAL_SECTION]: ActionApprovalSection,
 }
 
@@ -211,6 +210,7 @@ export function MexericaSettingsSection({
   const Screen = SCREENS_WITHOUT_CONTEXT[section]
 
   if (Screen) return <Screen />
+  if (section === PAGES_SECTION) return <MyPages onOpenConversation={context.onOpenConversation} />
   if (section === HELP_SECTION) return <HelpSection {...context} />
   // Engines was its own screen before AI for Bots; a link to it still lands there.
   if (section === CONNECT_AI_SECTION || section === ENGINES_SECTION)

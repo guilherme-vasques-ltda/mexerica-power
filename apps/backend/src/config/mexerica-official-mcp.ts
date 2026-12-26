@@ -9,6 +9,8 @@ export function mexericaOfficialMcpConfig() {
     enabled: bool('MEXERICA_OFFICIAL_MCP', true),
     /** Only these are offered; empty offers every one that is ready. */
     providers: optionalList('MEXERICA_OFFICIAL_MCP_PROVIDERS'),
+    sheetsClientId: optional('GOOGLE_SHEETS_AGENT_OAUTH_CLIENT_ID')?.trim(),
+    sheetsClientSecret: optional('GOOGLE_SHEETS_AGENT_OAUTH_CLIENT_SECRET')?.trim(),
     /** Rank Agents is offered without being listed; false turns it off for everyone. */
     rankAgents: bool('MEXERICA_RANKAGENTS', true),
     /** Bling too (MEP-112); false turns it off for everyone. */

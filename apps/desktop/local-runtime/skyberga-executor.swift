@@ -28,8 +28,10 @@ private struct ControlIdentity: Decodable {
         return title == digest(caption, kAXValueAttribute).hash || title == digest(caption, kAXTitleAttribute).hash
     }
 
+    /// A field with no name at all, as many search boxes, is told by having none in the same place.
     func matches(_ item: AXUIElement) -> Bool {
-        guard identifier != nil || title != nil || description != nil || label != nil else { return false }
+        guard identifier != nil || title != nil || description != nil || label != nil ||
+              textRoles.contains(attr(item, kAXRoleAttribute) as? String ?? "") else { return false }
         let currentID = digest(item, kAXIdentifierAttribute)
         let currentTitle = digest(item, kAXTitleAttribute)
         let currentDescription = digest(item, kAXDescriptionAttribute)
@@ -41,6 +43,7 @@ private struct ControlIdentity: Decodable {
         guard let label, identifier == nil else { return true }
         return label == title || label == currentDescription.hash ||
             label == digest(item, kAXValueAttribute).hash ||
+            label == digest(item, kAXPlaceholderValueAttribute).hash ||
             label == digest(item, "AXLabel").hash
     }
 }
@@ -172,18 +175,21 @@ private func written(_ item: AXUIElement) -> String? {
     return ""
 }
 /// The window of a control, or the open menu of an item, which belongs to no window. The controls of
-/// the sheet that saves a file name no window either: only their parents lead to it.
+/// the windows that open and save a file name no window either: only their parents lead to it.
 private func container(_ item: AXUIElement) -> AXUIElement? {
     if let window = element(attr(item, kAXWindowAttribute)) { return window }
     var above = element(attr(item, kAXParentAttribute))
+    var window: AXUIElement?
     for _ in 0..<16 {
-        guard let place = above else { break }
-        if attr(place, kAXRoleAttribute) as? String == "AXSheet" { return place }
+        guard window == nil, let place = above else { break }
+        let role = attr(place, kAXRoleAttribute) as? String
+        if role == "AXSheet" { return place }
+        if role == "AXWindow" { window = place }
         above = element(attr(place, kAXParentAttribute))
     }
     guard attr(item, kAXRoleAttribute) as? String == "AXMenuItem",
           let menu = element(attr(item, kAXParentAttribute)),
-          attr(menu, kAXRoleAttribute) as? String == "AXMenu" else { return nil }
+          attr(menu, kAXRoleAttribute) as? String == "AXMenu" else { return window }
     return menu
 }
 private func frame(_ item: AXUIElement) -> CGRect? {
@@ -297,9 +303,9 @@ private func expectedText(_ item: AXUIElement, _ before: State, _ insertion: Str
     return SHA256.hash(data: Data(expected.utf8))
 }
 
-private func post(_ event: CGEvent, request: Request) {
+private func post(_ event: CGEvent, request: Request, toFront: Bool = false) {
     event.setIntegerValueField(.eventSourceUserData, value: request.eventTag)
-    event.postToPid(request.pid)
+    if toFront { event.post(tap: .cghidEventTap) } else { event.postToPid(request.pid) }
 }
 
 /// The window that takes a mouse event sent to a process. Without it AppKit reads the place from the
@@ -372,9 +378,10 @@ private func wheel(_ request: Request, _ point: CGPoint) -> Bool {
         event.postToPid(request.pid)
         return true
     }
-    guard onTop(request, point),
+    guard let spot = wheelPoint(request, point),
           let move = CGEvent(mouseEventSource: CGEventSource(stateID: .privateState), mouseType: .mouseMoved,
-                             mouseCursorPosition: point, mouseButton: .left) else { return false }
+                             mouseCursorPosition: spot, mouseButton: .left) else { return false }
+    event.location = spot
     move.setIntegerValueField(.eventSourceUserData, value: request.eventTag)
     move.post(tap: .cghidEventTap)
     Thread.sleep(forTimeInterval: 0.03)
@@ -388,16 +395,49 @@ private func parent(of pid: pid_t) -> pid_t? {
     return proc_pidinfo(pid, PROC_PIDTBSDINFO, 0, &info, size) == size ? pid_t(info.pbi_ppid) : nil
 }
 
-/// Whether the app of the request takes a click there. The mark Mexerica draws is a helper that lets
-/// the pointer through, so it does not count.
-private func onTop(_ request: Request, _ point: CGPoint) -> Bool {
+private func hitAt(_ point: CGPoint) -> (item: AXUIElement, owner: pid_t)? {
     let screen = AXUIElementCreateSystemWide()
     AXUIElementSetMessagingTimeout(screen, 0.15)
     var hit: AXUIElement?
     var owner: pid_t = 0
     guard AXUIElementCopyElementAtPosition(screen, Float(point.x), Float(point.y), &hit) == .success,
-          let hit, AXUIElementGetPid(hit, &owner) == .success else { return false }
+          let hit, AXUIElementGetPid(hit, &owner) == .success else { return nil }
+    return (hit, owner)
+}
+
+/// Whether the app of the request takes a click there. The mark Mexerica draws is a helper that lets
+/// the pointer through, so it does not count.
+private func onTop(_ request: Request, _ point: CGPoint) -> Bool {
+    guard let owner = hitAt(point)?.owner else { return false }
     return owner == request.pid || (owner != getppid() && parent(of: owner) == getppid())
+}
+
+private func wheelPoint(_ request: Request, _ center: CGPoint) -> CGPoint? {
+    if onTop(request, center) { return center }
+    guard request.action == "window_scroll", hitAt(center)?.owner == getppid(),
+          let deadline = UInt64(request.deadlineNs) else { return nil }
+    let window = request.bounds.rect
+    let spot = uncoveredPoint(window) { point in
+        guard DispatchTime.now().uptimeNanoseconds < deadline,
+              let hit = hitAt(point), hit.owner == request.pid,
+              let target = container(hit.item), let bounds = frame(target) else { return false }
+        return near(bounds, window)
+    }
+    guard let spot, allowedProcess(request), windowFrame(request).map({ near($0, window) }) == true,
+          NSWorkspace.shared.frontmostApplication?.processIdentifier == request.pid,
+          hitAt(spot)?.owner == request.pid, DispatchTime.now().uptimeNanoseconds < deadline else { return nil }
+    return spot
+}
+
+private func uncoveredPoint(_ window: CGRect, matches: (CGPoint) -> Bool) -> CGPoint? {
+    let dx = window.width * 0.375
+    let dy = window.height * 0.375
+    return [
+        CGPoint(x: window.midX, y: window.midY + dy),
+        CGPoint(x: window.midX - dx, y: window.midY),
+        CGPoint(x: window.midX + dx, y: window.midY),
+        CGPoint(x: window.midX, y: window.midY - dy),
+    ].first(where: matches)
 }
 
 private func pidEvents(_ request: Request, _ window: CGRect) -> Bool {
@@ -564,7 +604,9 @@ private enum LiveKeys {
     }
 }
 
-private func frontWindowEvents(_ request: Request, _ window: CGRect) -> Bool {
+/// The sheet that saves a file is drawn by a process of the system, and a shortcut sent to the app never
+/// gets there, as the one that picks the Desktop. In Act it goes to whoever has the keyboard.
+private func frontWindowEvents(_ request: Request, _ window: CGRect, sheet: Bool) -> Bool {
     let source = CGEventSource(stateID: .privateState)
     switch request.action {
     case "keys", "live_keys":
@@ -577,8 +619,9 @@ private func frontWindowEvents(_ request: Request, _ window: CGRect) -> Bool {
         else { return false }
         down.flags = shortcut.flags
         up.flags = shortcut.flags
-        post(down, request: request)
-        post(up, request: request)
+        let toFront = sheet && request.mode == "act"
+        post(down, request: request, toFront: toFront)
+        post(up, request: request, toFront: toFront)
         return true
     case "window_scroll": return wheel(request, CGPoint(x: window.midX, y: window.midY))
     default: return false
@@ -633,7 +676,8 @@ private func performFrontWindow(_ request: Request) -> Evidence {
         _ = AXUIElementPerformAction(item, kAXPressAction as CFString)
         return Evidence(verified: false, via: "ax-press", observedSummary: "unconfirmed")
     }
-    guard frontWindowEvents(request, window) else { return refused }
+    let sheet = attr(focusedWindow, kAXRoleAttribute) as? String == "AXSheet"
+    guard frontWindowEvents(request, window, sheet: sheet) else { return refused }
     // Let posted events drain before main disarms the watchdog for this tag.
     Thread.sleep(forTimeInterval: 0.08)
     let mouse = request.action == "window_scroll" && request.mode == "act"
@@ -671,10 +715,18 @@ private func onlyElement(in root: AXUIElement, _ request: Request, field: DraftC
     return found
 }
 
+/// Whether this is what a window that opens or saves a file answers for every point in it: the sheet,
+/// or in a window of its own the split view that fills it and names no window.
+private func drawnBySystem(_ item: AXUIElement) -> Bool {
+    let role = attr(item, kAXRoleAttribute) as? String
+    return role == "AXSheet" || (role == "AXSplitGroup" && attr(item, kAXWindowAttribute) == nil)
+}
+
 /// The requested control at its own center. What is drawn there may be a part of it, as the words of
 /// a button in a page, so its parents count. Chrome answers the first question from its last look at
-/// the page and only then looks again, so a different answer is asked a few more times. The sheet that
-/// saves a file answers for all it holds, so the control is looked for inside it.
+/// the page and only then looks again, so a different answer is asked a few more times. The windows that
+/// open and save a file answer for all they hold, so the control is looked for inside them. A menu opened
+/// there answers for nothing past their edges, so its items are looked for from the window.
 private func exactElementAtCenter(_ app: AXUIElement, _ request: Request, field: DraftCheck? = nil) -> AXUIElement? {
     let center = (field?.bounds ?? request.bounds).rect
     let role = field?.role ?? request.role
@@ -684,9 +736,7 @@ private func exactElementAtCenter(_ app: AXUIElement, _ request: Request, field:
         else { return nil }
         var current: AXUIElement?
         _ = AXUIElementCopyElementAtPosition(app, Float(center.midX), Float(center.midY), &current)
-        if let sheet = current, attr(sheet, kAXRoleAttribute) as? String == "AXSheet" {
-            return onlyElement(in: sheet, request, field: field)
-        }
+        if let current, drawnBySystem(current) { return onlyElement(in: current, request, field: field) }
         for _ in 0..<8 {
             guard let item = current else { break }
             if attr(item, kAXRoleAttribute) as? String == role,
@@ -694,7 +744,8 @@ private func exactElementAtCenter(_ app: AXUIElement, _ request: Request, field:
             current = element(attr(item, kAXParentAttribute))
         }
     }
-    return nil
+    guard role == "AXMenuItem", let window = element(attr(app, kAXFocusedWindowAttribute)) else { return nil }
+    return onlyElement(in: window, request, field: field)
 }
 
 private func perform(_ request: Request) -> Evidence {
@@ -705,7 +756,8 @@ private func perform(_ request: Request) -> Evidence {
           request.eventTag > 0, request.bounds.valid,
           let deadline = UInt64(request.deadlineNs), deadline > DispatchTime.now().uptimeNanoseconds,
           allowedProcess(request), let window = windowFrame(request),
-          window.contains(request.bounds.rect) else { return refused }
+          // An open menu may go past the edges of its window.
+          request.role == "AXMenuItem" || window.contains(request.bounds.rect) else { return refused }
     let app = AXUIElementCreateApplication(request.pid)
     AXUIElementSetMessagingTimeout(app, 0.15)
     var hit: AXUIElement?
@@ -759,6 +811,11 @@ private func perform(_ request: Request) -> Evidence {
         else { return refused }
         for _ in 0..<10 where !hasFocus() { Thread.sleep(forTimeInterval: 0.02) }
         guard hasFocus() else { return refused }
+    }
+    // A name asked for again, as after choosing the folder, is not written twice.
+    if request.action == "type_text", role == "AXTextField", let text = request.text, !text.isEmpty,
+       written(hit) == text, permitsWrite() {
+        return Evidence(verified: true, via: "ax-value", observedSummary: "value_changed")
     }
     let prior = State(hit, request)
     let draft = request.action == "click" ? Draft(app, besides: hit) : nil
@@ -854,7 +911,37 @@ private func perform(_ request: Request) -> Evidence {
 
 /// A mark of the file open in the window with the focus, that changes when the file is written. Only
 /// its dates and size are looked at, never what it says, and its place never leaves here.
-private func writtenMark(_ pid: pid_t, _ windowId: CGWindowID) -> String? {
+private func saveDocument(_ sheet: AXUIElement, _ pid: pid_t, name: String) -> String? {
+    guard attr(sheet, kAXRoleAttribute) as? String == "AXSheet",
+          let parent = element(attr(sheet, kAXParentAttribute)),
+          attr(parent, kAXRoleAttribute) as? String == "AXWindow",
+          let bounds = frame(parent),
+          let rows = CGWindowListCopyWindowInfo(.optionOnScreenOnly, kCGNullWindowID) as? [[String: Any]] else { return nil }
+    let windows = rows.compactMap { row -> CGWindowID? in
+        guard row[kCGWindowOwnerPID as String] as? Int32 == pid,
+              let info = row[kCGWindowBounds as String] as? [String: Any],
+              let rect = CGRect(dictionaryRepresentation: info as CFDictionary),
+              near(rect, bounds) else { return nil }
+        return row[kCGWindowNumber as String] as? CGWindowID
+    }
+    guard windows.count == 1 else { return nil }
+    var pending = [sheet]
+    for _ in 0..<512 {
+        guard let item = pending.popLast() else { return nil }
+        if attr(item, kAXIdentifierAttribute) as? String == "saveAsNameTextField" {
+            guard attr(item, kAXRoleAttribute) as? String == "AXTextField", !secure(item),
+                  let value = attr(item, kAXValueAttribute) as? String,
+                  fingerprint(value.precomposedStringWithCanonicalMapping) == name else { return nil }
+            return String(windows[0])
+        }
+        if let children = attr(item, kAXChildrenAttribute) as? [AXUIElement] {
+            pending.append(contentsOf: children)
+        }
+    }
+    return nil
+}
+
+private func writtenMark(_ pid: pid_t, _ windowId: CGWindowID, save: [String]) -> String? {
     guard NSWorkspace.shared.frontmostApplication?.processIdentifier == pid,
           let rows = CGWindowListCopyWindowInfo(.optionIncludingWindow, windowId) as? [[String: Any]],
           let row = rows.first, row[kCGWindowOwnerPID as String] as? Int32 == pid,
@@ -863,18 +950,28 @@ private func writtenMark(_ pid: pid_t, _ windowId: CGWindowID) -> String? {
     let app = AXUIElementCreateApplication(pid)
     AXUIElementSetMessagingTimeout(app, 0.15)
     guard let window = element(attr(app, kAXFocusedWindowAttribute)),
-          let place = frame(window), near(place, bounds),
-          let document = attr(window, kAXDocumentAttribute),
+          let place = frame(window), near(place, bounds) else { return nil }
+    if save.count == 1 { return saveDocument(window, pid, name: save[0]) }
+    guard let document = attr(window, kAXDocumentAttribute),
           let url = (document as? URL) ?? (document as? String).flatMap({ URL(string: $0) }), url.isFileURL,
           (url.host ?? "").isEmpty, (try? url.resourceValues(forKeys: [.volumeIsLocalKey]))?.volumeIsLocal == true,
           let file = try? FileManager.default.attributesOfItem(atPath: url.path),
           file[.type] as? FileAttributeType == .typeRegular,
           let date = file[.modificationDate] as? Date else { return nil }
-    func digest(_ value: String) -> String {
-        SHA256.hash(data: Data(value.utf8)).map { String(format: "%02x", $0) }.joined()
+    if !save.isEmpty {
+        guard save.count == 2, let since = Double(save[1]), date.timeIntervalSince1970 * 1000 >= since,
+              attr(window, "AXEdited") as? Bool != true,
+              [url.lastPathComponent, url.deletingPathExtension().lastPathComponent].contains(where: {
+                  fingerprint($0.precomposedStringWithCanonicalMapping) == save[0]
+              }) else { return nil }
     }
     let mark = "\(date.timeIntervalSince1970)|\(file[.size] ?? 0)|\(file[.systemFileNumber] ?? 0)"
-    return digest(url.path) + ":" + digest(mark)
+    let proof = fingerprint(url.path) + ":" + fingerprint(mark)
+    if !save.isEmpty, let desktop = FileManager.default.urls(for: .desktopDirectory, in: .userDomainMask).first,
+       url.deletingLastPathComponent().standardizedFileURL == desktop.standardizedFileURL {
+        return proof + ":desktop"
+    }
+    return proof
 }
 
 if CommandLine.arguments.dropFirst() == ["--check-draft"] {
@@ -884,12 +981,17 @@ if CommandLine.arguments.dropFirst() == ["--check-draft"] {
     print("match")
     exit(0)
 }
-if CommandLine.arguments.count == 4, CommandLine.arguments[1] == "--written",
+if (4...6).contains(CommandLine.arguments.count), CommandLine.arguments[1] == "--written",
    let pid = pid_t(CommandLine.arguments[2]), let window = CGWindowID(CommandLine.arguments[3]) {
-    if let mark = writtenMark(pid, window) { print(mark) }
+    if let mark = writtenMark(pid, window, save: Array(CommandLine.arguments.dropFirst(4))) { print(mark) }
     exit(0)
 }
 if CommandLine.arguments.dropFirst() == ["--self-test"] {
+    let text = CGRect(x: 79, y: 56, width: 673, height: 439)
+    let panel = CGRect(x: 240, y: 0, width: 544, height: 470)
+    let clear = uncoveredPoint(text) { text.contains($0) && !panel.contains($0) }
+    precondition(clear.map { $0.x < panel.minX } == true)
+    precondition(uncoveredPoint(text) { _ in false } == nil)
     _ = KeyboardLayout.key(for: "v")
     let state: [String: Any] = ["mode": "background", "action": "paste", "pid": 2,
         "startTime": "0:0", "windowId": 1, "role": "AXTextField", "deadlineNs": "0",

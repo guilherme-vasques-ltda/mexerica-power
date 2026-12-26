@@ -57,7 +57,7 @@ import { AX_GEOMETRY_TTL_MS, isFreshGeometry } from './geometry.ts'
 import { redactAxLabel } from './decision-client.ts'
 import type { DecisionFailure } from './decision-client.ts'
 import { withinPointWindow } from './point-capture.ts'
-import type { CapturePointing, Crop, Recipient } from './point-capture.ts'
+import type { CapturePointing, ConfirmCrop, Crop, Recipient } from './point-capture.ts'
 import type { PointBounds, PointOverlayGeometry, PointPinCapture } from './point-capture.ts'
 import { pointReplyFailure } from './point-reply.ts'
 import type { PointReplyActions, PointWindow } from './point-reply.ts'
@@ -103,10 +103,6 @@ type Job = StepBinding & {
   done: boolean
   /** The person typed or clicked in the same window, so this step was cut. */
   shared?: boolean
-  counted?: boolean
-  goesOn?: boolean
-  retried?: boolean
-  onLocked?: () => void
   /** Ends with the job, so a countdown never outlives it. */
   over: AbortController
 }
@@ -153,16 +149,8 @@ export type SessionDependencies = {
   recover?: (signal: AbortSignal) => Promise<boolean>
   generationChanged?: (grant: SkybergaGrant | null) => void
   capturePointing: CapturePointing
-  confirmCrop: (
-    recipient: Recipient,
-    bytes: Uint8Array,
-    delivery: {
-      grant: SkybergaGrant
-      selectionId: string
-      signal: AbortSignal
-      expiresAt: number
-    },
-  ) => void | Promise<void>
+  previewLost?: () => void
+  confirmCrop: ConfirmCrop
   pointPinCapture?: PointPinCapture
   pointReplyActions?: PointReplyActions
   decisionSettings?: () => DecisionConfig
@@ -270,6 +258,14 @@ export class SkybergaSessionController {
 
   snapshot(owner: SessionOwner): SessionSnapshot | null {
     return this.owns(owner) && this.state ? structuredClone(this.state) : null
+  }
+
+  clearOnNextInput() {
+    const error = this.state?.error === 'verification_failed' ? this.state : null
+
+    return () => {
+      if (error && this.state === error) this.publish('idle', 'none')
+    }
   }
 
   async shutdown(): Promise<void> {
@@ -808,7 +804,11 @@ export class SkybergaSessionController {
       !sameSurface(surface, crop.surface) ||
       this.now() >= crop.selection.createdAt + CROP_TTL_MS
     ) {
-      this.pause('pointingEnded')
+      const blocker = this.reason()
+
+      if (blocker) this.pause(blocker)
+      else this.leavePointing()
+      this.deps.previewLost?.()
 
       return null
     }

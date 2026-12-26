@@ -84,7 +84,8 @@ agent.get('/conversations', async (c) => {
   }
   const scope = parseListScope(c.req.query('scope'))
 
-  if (c.req.query('desktopFocused') === 'true') pushSignals.focus(userId, teamId)
+  if (c.req.query('desktopFocused') === 'true')
+    void pushSignals.focus(userId, teamId, c.get('sessionId'))
   const ownerId = c.req.query('ownerId')?.trim() || undefined
 
   if (ownerId && !isTeamIdShape(ownerId)) {

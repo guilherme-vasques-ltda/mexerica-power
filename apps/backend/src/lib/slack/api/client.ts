@@ -52,6 +52,7 @@ export type SlackApiResponse = {
   file_id?: string
   // files.completeUploadExternal result.
   files?: { id?: string; title?: string }[]
+  file?: { url_private?: string; name?: string; mimetype?: string }
   // chat.getPermalink result.
   permalink?: string
 }
