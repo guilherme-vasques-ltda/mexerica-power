@@ -12,31 +12,11 @@ import { t } from '../../i18n'
 import { emptyNavigation, pageLocationForNavigation } from '../../lib/appRoutes'
 import { privateDestination } from '../chat/private-bot'
 
-import { projectName } from './names'
 import { currentAccess } from './use-todoist'
 
-import type { TodoistAccount, TodoistProject } from '../../../shared/mexerica/todoist'
+import type { TodoistAccount } from '../../../shared/mexerica/todoist'
+import type { projectChoices } from './names'
 import type { OwnBot } from '../connector-accounts/types'
-
-// Keep the same labels in the grant list and the picker, even when just one namesake is allowed.
-export function projectChoices(projects: TodoistProject[]) {
-  const names = new Map(projects.map((row) => [row.id, projectName(row)]))
-  const seen = new Set<string>()
-  const duplicates = new Set<string>()
-
-  for (const name of names.values()) {
-    if (seen.has(name)) duplicates.add(name)
-    seen.add(name)
-  }
-
-  return projects.map((row) => {
-    const name = projectName(row)
-    const parent = row.parentId && names.get(row.parentId)
-    const label = duplicates.has(name) ? `${name} · ${row.id}` : name
-
-    return { value: row.id, label: parent ? `${parent} / ${label}` : label }
-  })
-}
 
 const reads = (account: TodoistAccount, id: string) =>
   account.bots.some((grant) => grant.botId === id && grant.effects.includes('read'))

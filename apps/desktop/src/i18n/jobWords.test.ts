@@ -91,6 +91,8 @@ const PERSONAL: Record<string, string[]> = {
     'Repeating task',
     'Repeating tasks, subtasks and appointments stay out of the sync.',
     'See completed Todoist tasks',
+    'Show open tasks only in Todoist project {project}. Tell me if there is another page.',
+    'View open tasks',
     'Sees the tasks and sections of the chosen projects, completed ones too.',
     'Shared tasks are unavailable.',
     'Shared tasks',

@@ -3,7 +3,8 @@ import { Checkbox } from '../../components/ui/checkbox'
 import { Switch } from '../../components/ui/Switch'
 import { t } from '../../i18n'
 
-import { OpenTasks, projectChoices } from './OpenTasks'
+import { projectChoices } from './names'
+import { OpenTasks } from './OpenTasks'
 import { useSetTodoistProjects, useTodoistProjects } from './use-todoist'
 
 import type { TodoistAccount } from '../../../shared/mexerica/todoist'
