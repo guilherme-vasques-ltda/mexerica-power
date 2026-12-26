@@ -4,6 +4,16 @@ import { test } from 'node:test'
 
 import { windowsAx } from './windows-ax.ts'
 
+test('the memory a browser tab uses is not part of its name', () => {
+  const named = (role: string, label: string) =>
+    (windowsAx({ elements: [{ role, label }] })?.elements as { label: string }[])[0]?.label
+
+  assert.equal(named('TabItem', 'Form - Memory usage - 19.8 MB'), 'Form')
+  assert.equal(named('TabItem', 'Lista - compras - Uso de memória – 1.019,8 MB'), 'Lista - compras')
+  assert.equal(named('TabItem', 'Report - May 2026'), 'Report - May 2026')
+  assert.equal(named('Button', 'Form - Memory usage - 19.8 MB'), 'Form - Memory usage - 19.8 MB')
+})
+
 test('a Windows window reads in the names of the Mac, and a password keeps its lock', () => {
   const window = windowsAx({
     pid: 1,
