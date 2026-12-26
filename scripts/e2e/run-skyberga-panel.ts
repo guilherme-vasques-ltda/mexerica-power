@@ -253,7 +253,7 @@ setInterval(()=>{
   samples.push({at:new Date().toISOString().slice(11,23),load:+loadavg()[0].toFixed(2),idle})
   previous=next
 },500).unref()
-const idleNow=()=>samples.length>20 && samples.at(-1)!.load<6 && samples.slice(-20).reduce((s,v)=>s+v.idle,0)/20>=60
+const idleNow=()=>samples.length>20 && samples.at(-1)!.load<6 && samples.slice(-20).reduce((s,v)=>s+v.idle,0)/20>=70 && samples.slice(-4).every(v=>v.idle>=60)
 async function calma() {
   const t = Date.now()
   for(let i=0;i<120&&!idleNow();i++) {
@@ -262,6 +262,10 @@ async function calma() {
   }
   say('carga ' + carga() + ' depois de ' + String(Date.now() - t) + ' ms, idle='+idleNow())
   say('load '+spawnSync('bash',['-c',`ps -A -o %cpu=,comm= | sort -rn | head -10 | while read n c; do echo "$n \${c##*/}"; done`]).stdout.toString().trim().split('\n').join(' '))
+  if(!idleNow()) throw new Error('INCONCLUSIVE: did not reach 70% idle over 10 s')
+  const build=spawnSync('pgrep',['-x','vite|electron-builder|tsc|swiftc|clang|xcodebuild|esbuild|pnpm|make']).status
+  say('build process absent '+String(build===1))
+  if(build!==1) throw new Error('INCONCLUSIVE: build process present')
 }
 async function pede(panel: Panel, texto: string) {
   await abre(panel)
@@ -327,19 +331,34 @@ try {
   await parte('queda com nova lista', async () => {
     const digit = (label:string) => ({action:'click',role:'AXButton',label})
     const delivery = 'E2E_DELIVERY:replay'
+    shot('before-first')
     await calma()
     say('before first click '+JSON.stringify(samples.slice(-10)))
-    await comando(stack, panel, 'primeiro numero', 'E2E_DELIVERY:primeiro', 'soma isso E2E_CALL skyberga_steps '+JSON.stringify({steps:[{action:'open_app',app:'Calculator'},digit('1')]})+' E2E_DELIVERY:primeiro', true)
+    const old=agente(stack).length
+    await comando(stack, panel, 'primeiro numero', 'E2E_DELIVERY:primeiro', 'soma isso E2E_IDLE E2E_CALL skyberga_steps '+JSON.stringify({steps:[digit('1')]})+' E2E_DELIVERY:primeiro', true)
+    const result = agente(stack).slice(old).find(l=>l.event==='called')
+    const safeSummary = (l:Linha|undefined) => ({status:relato(l)?.status,steps:relato(l)?.steps,error:!relato(l)&&JSON.stringify(l?.result)?.match(/policy_denied|unreachable|comm_error|invalid_command|live_paused|target_changed|cancelled/g)})
+    say('first result '+JSON.stringify(safeSummary(result)))
+    if(!result) throw new Error('INCONCLUSIVE: no idle window for first call')
+    if(await pausado(panel)) {
+      say('paused before network test; manual Continue for the next independent request')
+      await espera(15000,()=>clica(panel,'resume'))
+      await dorme(1800)
+      if(await pausado(panel)) throw new Error('still paused')
+    }
+    shot('before-drop')
+    await calma()
     say('before new request '+JSON.stringify(samples.slice(-10)))
     const since = (await estados(page)).length
     const from = agente(stack).length
     const fresh = async () => (await estados(page)).slice(since) as unknown[][]
     const presses = (list:unknown[][]) => list.filter(row => row[5] === 'dispatching').length
-    await pede(panel, 'soma isso E2E_REPLAY E2E_CALL skyberga_steps '+JSON.stringify({steps:[digit('2')]})+' '+delivery)
-    const fired = await espera(30000, async () => presses(await fresh()) > 0)
+    await pede(panel, 'soma isso E2E_IDLE E2E_REPLAY E2E_CALL skyberga_steps '+JSON.stringify({steps:[digit('2')]})+' '+delivery)
+    const fired = await espera(60000, async () => presses(await fresh()) > 0)
     if (fired >= 0) {
       await dorme(120)
       await derruba(false,3000)
+      shot('after-drop')
     }
     const end = await espera(90000,async () => (await resposta(panel)).startsWith('done|ACK '+delivery))
     const events = await fresh()
@@ -356,6 +375,7 @@ try {
     shot('replay')
   })
   const cards = (await estados(page) as unknown[][]).filter(e=>e[1]==='awaiting_approval')
+  say('idle at tool '+JSON.stringify(agente(stack).filter(l=>l.event==='just-before').map(({idle,load,ok})=>({idle,load,ok}))))
   for (const [at] of (await estados(page) as unknown[][]).filter(e=>e[5]==='dispatching')) {
     const i = samples.findIndex(s=>s.at>=String(at))
     if(i>=0) say('cpu at click '+JSON.stringify({at,cores:cpus().length,previous10sIdle:samples.slice(i-20,i).reduce((s,v)=>s+v.idle,0)/20,around:samples.slice(i-3,i+3)}))

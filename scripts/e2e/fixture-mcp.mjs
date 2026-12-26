@@ -2,6 +2,7 @@
 import { randomUUID } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { cpus, loadavg } from 'node:os'
 
 // The Nuphos tools server each session was given, when the backend offers one.
 const tools = new Map()
@@ -98,6 +99,19 @@ function parseArgs(args) {
 export async function callNamed({ log, send, sessionId, text }) {
   // One call per line, in order, all in this turn's conversation (#3887 drives one tab with several).
   for (const [, name, args] of text.matchAll(/E2E_CALL (\S+) (\{.*\})/g)) {
+    if(name==='skyberga_steps' && text.includes('E2E_IDLE')) {
+      const read=()=>cpus().reduce(({idle,total},{times})=>({idle:idle+times.idle,total:total+Object.values(times).reduce((s,n)=>s+n,0)}),{idle:0,total:0})
+      let before=read(),ok=false,idle=0
+      for(let n=0;n<18 && !ok;n++){
+        await new Promise(r=>setTimeout(r,2000))
+        const next=read()
+        idle=Math.round((next.idle-before.idle)*100/(next.total-before.total))
+        ok=idle>=65 && loadavg()[0]<6
+        before=next
+      }
+      log({sessionId,event:'just-before',idle,load:loadavg()[0],ok})
+      if(!ok) return
+    }
     // E2E_SHOWN: each call is also reported to the client as Claude Code and Codex do, so
     // the transcript keeps it as a step, as it does for a real runtime.
     const message = text.includes('E2E_SHOWN')
@@ -105,7 +119,7 @@ export async function callNamed({ log, send, sessionId, text }) {
       : await call(sessionId, name, parseArgs(args))
 
     log({ sessionId, event: 'called', name, result: message.result ?? message.error })
-    if (name === 'skyberga_steps' && text.includes('E2E_REPLAY')) {
+    if (name === 'skyberga_steps' && text.includes('E2E_REPLAY') && message.result?.structuredContent?.status === 'uncertain') {
       await new Promise(resolve => setTimeout(resolve, 3500))
       for (const input of [{ steps: [] }, parseArgs(args)]) {
         const next = await call(sessionId, name, input)
