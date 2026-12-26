@@ -39,6 +39,9 @@ static class Native {
   [DllImport("user32.dll")] public static extern int GetMessage(out Message message, IntPtr window, uint from, uint to);
   [DllImport("kernel32.dll", CharSet = CharSet.Unicode)] public static extern IntPtr GetModuleHandle(string name);
   [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
+  [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr window, out Box bounds);
+  [DllImport("user32.dll")] public static extern bool GetWindowDisplayAffinity(IntPtr window, out uint affinity);
+  [DllImport("user32.dll")] public static extern bool PrintWindow(IntPtr window, IntPtr dc, uint flags);
   [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr window);
   [DllImport("user32.dll")] public static extern IntPtr WindowFromPoint(Point at);
   [DllImport("user32.dll")] public static extern IntPtr GetMenu(IntPtr window);
@@ -510,7 +513,7 @@ sealed class Guard {
     stopping.Stop();
   }
   /** The lock screen and the permission screen of Windows are another desktop, where nothing is seen. */
-  static bool Away() {
+  public static bool Away() {
     var desk = Native.OpenInputDesktop(0, false, 1);
     if (desk == IntPtr.Zero) return true;
     var name = new StringBuilder(64);
@@ -1073,6 +1076,78 @@ static class Keys {
   }
 }
 
+static class Picture {
+  static bool Permitted(IntPtr window, Program process, Rect frame, string title, long[] excluded) {
+    uint affinity;
+    if (!process.Alive || Guard.Away() || Windows.Front() != window ||
+        Windows.PidOf(window) != process.Pid || Windows.Frame(window) != frame ||
+        Windows.Title(window) != title ||
+        !Native.GetWindowDisplayAffinity(window, out affinity) || affinity != 0) return false;
+    var focus = AutomationElement.FocusedElement;
+    if (focus == null || focus.Current.IsPassword) return false;
+    var top = Native.GetTopWindow(IntPtr.Zero);
+    for (int n = 0; n < 512 && top != IntPtr.Zero; n++, top = Native.GetWindow(top, 2)) {
+      if (top == window) return true;
+      if (!Native.IsWindowVisible(top) || Native.IsIconic(top)) continue;
+      if (excluded.Contains(top.ToInt64()) && Windows.PidOf(top) == Tools.Owner) continue;
+      var other = Windows.Frame(top);
+      if (other == null || other.Value.IntersectsWith(frame)) return false;
+    }
+    return false;
+  }
+
+  public static int Take() {
+    try {
+      var request = Tools.Json.Deserialize<Fields>(Console.In.ReadLine() ?? "{}");
+      var target = Tools.Get<Fields>(request, "process", null);
+      var pid = Tools.Get(target, "pid", 0);
+      var window = new IntPtr(Tools.Get(request, "windowId", 0L));
+      if (pid <= 1 || pid == Tools.Owner || Tools.Owner != Tools.Get(request, "excludedProcess", 0) ||
+          window == IntPtr.Zero || Tools.Get(request, "grid", true)) return 1;
+      var excluded = Tools.Json.ConvertToType<long[]>(request["excludedWindows"]);
+      var protectedApps = Tools.Json.ConvertToType<string[]>(request["protectedApps"]);
+      var frame = Tools.Bounds(Tools.Get<Fields>(request, "windowFrame", null));
+      var crop = Tools.Bounds(Tools.Get<Fields>(request, "bounds", null));
+      if (excluded.Contains(window.ToInt64()) || frame == null || crop == null ||
+          !frame.Value.Contains(crop.Value)) return 1;
+      var title = Windows.Title(window);
+      using (var process = Program.Find(pid))
+      using (var app = Windows.AppOf(window)) {
+        if (process == null || app == null || process.StartTime != Tools.Text(target, "startTime") ||
+            protectedApps.Contains(Windows.FileOf(app.Path), StringComparer.OrdinalIgnoreCase) ||
+            !Permitted(window, process, frame.Value, title, excluded)) return 1;
+        Native.Box box;
+        if (!Native.GetWindowRect(window, out box)) return 1;
+        int width = box.Right - box.Left, height = box.Bottom - box.Top;
+        if (width < 1 || height < 1 || width > 8192 || height > 8192 || (long)width * height > 16777216) return 1;
+        var area = System.Drawing.Rectangle.FromLTRB(
+          (int)Math.Ceiling(crop.Value.Left) - box.Left, (int)Math.Ceiling(crop.Value.Top) - box.Top,
+          (int)Math.Floor(crop.Value.Right) - box.Left, (int)Math.Floor(crop.Value.Bottom) - box.Top);
+        if (area.Width <= 0 || area.Height <= 0 || area.Left < 0 || area.Top < 0 ||
+            area.Right > width || area.Bottom > height) return 1;
+        var format = System.Drawing.Imaging.PixelFormat.Format24bppRgb;
+        using (var image = new System.Drawing.Bitmap(width, height, format)) {
+          using (var graphics = System.Drawing.Graphics.FromImage(image)) {
+            var dc = graphics.GetHdc();
+            try { if (!Native.PrintWindow(window, dc, 2)) return 1; }
+            finally { graphics.ReleaseHdc(dc); }
+          }
+          Native.Box after;
+          if (!Native.GetWindowRect(window, out after) || !box.Equals(after) ||
+              !Permitted(window, process, frame.Value, title, excluded)) return 1;
+          using (var part = image.Clone(area, format))
+          using (var output = new MemoryStream()) {
+            part.Save(output, System.Drawing.Imaging.ImageFormat.Png);
+            if (output.Length > 24 * 1024 * 1024) return 1;
+            output.WriteTo(Console.OpenStandardOutput());
+          }
+        }
+      }
+      return 0;
+    } catch (Exception) { return 1; }
+  }
+}
+
 static class Skyberga {
   static int Ask(string[] args, string pageApps) {
     var pid = 0;
@@ -1211,6 +1286,7 @@ static class Skyberga {
       case "--release-input": return Send.Clean(new uint[0]) ? 0 : 1;
       case "--written": return 0;
       case "--give-back": return Windows.GiveBack() ? 0 : 1;
+      case "--capture": return Picture.Take();
       case "--apps": return Done(Shell(Apps));
       case "--open": return args.Length == 4 ? Shell(() => Open(args[1], args[2], args[3])) : 1;
       case "--running": return args.Length == 3 && Windows.Of(args[1], args[2]) != IntPtr.Zero ? 0 : 1;
