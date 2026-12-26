@@ -337,10 +337,12 @@ export class SafetyGate {
 
   /** After a key left for the window; `certain` is false when it may not have arrived. */
   recordKey(keys: string, target: WindowAddress, certain: boolean): void {
-    const surface = this.deps.surface()
-    const same = surface?.appPid === target.appPid && surface.windowId === target.windowId
+    this.typedLine.recordKey(target, keys, certain, () => {
+      const surface = this.deps.surface()
+      const same = surface?.appPid === target.appPid && surface.windowId === target.windowId
 
-    this.typedLine.recordKey(target, keys, certain, !same || isShellSurface(surface))
+      return !same || isShellSurface(surface)
+    })
   }
 
   /** Use before a legacy route can dispatch, even if its own Full Access check passed. */
