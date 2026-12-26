@@ -14,6 +14,8 @@ import { locale, t } from '../../i18n'
 import { queryClient } from '../../lib/query/client'
 import { LoadFailed, SectionHeader } from '../../views/settings/shared'
 
+import { newestFile } from '../../../shared/mexerica/pages'
+
 import { showPage } from './openPage'
 import { matchingPages } from './page-search'
 import { PageThumbnail } from './PageThumbnail'
@@ -106,7 +108,12 @@ export function MyPages({ onOpenConversation }: { onOpenConversation?: OpenConve
       {shown.length > 0 && (
         <ul aria-label={t('My pages')} className="m-0 list-none divide-y divide-line-control p-0">
           {shown.map((page) => (
-            <PageRow key={page.id} page={page} onOpenConversation={onOpenConversation} />
+            <PageRow
+              key={page.id}
+              page={page}
+              canHand={list.data?.handsOver === true}
+              onOpenConversation={onOpenConversation}
+            />
           ))}
         </ul>
       )}
@@ -156,15 +163,18 @@ function MonthUsage({ used, limit, renewsAt }: Publications) {
 
 function PageRow({
   page,
+  canHand,
   onOpenConversation,
 }: {
   page: ListedPage
+  canHand: boolean
   onOpenConversation?: OpenConversation
 }) {
   const [renaming, setRenaming] = useState(false)
   const [sharing, setSharing] = useState(false)
   const [deleting, setDeleting] = useState(false)
   const { id, version, origin, shows } = page
+  const newest = newestFile(page)
   const Access = page.visibility === 'link' ? Link2 : Lock
   const change = async (op: Parameters<typeof window.api.mexericaPages>[0]) => {
     try {
@@ -204,8 +214,14 @@ function PageRow({
         )}
       </div>
       <span className="flex items-center gap-2">
-        {origin && onOpenConversation && (
-          <TalkToBot title={page.title} origin={origin} onOpenConversation={onOpenConversation} />
+        {origin && newest && onOpenConversation && (
+          <TalkToBot
+            title={page.title}
+            origin={origin}
+            fileId={newest}
+            canHand={canHand}
+            onOpenConversation={onOpenConversation}
+          />
         )}
         <IconButton
           label={t('Share')}

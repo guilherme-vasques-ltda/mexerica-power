@@ -22,11 +22,28 @@ export type Publication = { used: number; limit: number; page: OnlinePage | null
 /** A page in the person's list, with the Bot's page it came from while that exists. */
 export type ListedPage = OnlinePage & {
   updatedAt: string
-  /** `latest` is the newest version in the Drive; `fileId`, the file of the one online. */
-  origin: (PageOrigin & { latest: number; latestFileId: string; fileId: string }) | null
+  /**
+   * `latest` is the newest version in the Drive and `latestFileId` its file, which an older server
+   * does not send; `fileId`, the file of the one online.
+   */
+  origin: (PageOrigin & { latest: number; latestFileId?: string; fileId: string }) | null
 }
 
-export type Publications = { used: number; limit: number; renewsAt: string; pages: ListedPage[] }
+/** The file of the newest version; null when the server does not say which one it is. */
+export function newestFile({ origin, shows }: ListedPage): string | null {
+  if (!origin) return null
+
+  return origin.latestFileId ?? (shows === origin.latest ? origin.fileId : null)
+}
+
+export type Publications = {
+  used: number
+  limit: number
+  renewsAt: string
+  pages: ListedPage[]
+  /** This server can hand a page of an archived Bot to another Bot. */
+  handsOver?: true
+}
 
 export type PublishInput = {
   version: number
@@ -64,12 +81,18 @@ const originPath = ({ teamId, botId, artifactId }: PageOrigin) =>
   `${encodeURIComponent(safeId(artifactId))}?teamId=${encodeURIComponent(teamId)}`
 
 function parsePublications(raw: unknown): Publications {
-  const { used, limit, renewsAt, pages } = raw as Publications
+  const { used, limit, renewsAt, pages, handsOver } = raw as Publications
 
   if (typeof used !== 'number' || typeof limit !== 'number' || !Array.isArray(pages))
     throw new Error('Invalid answer')
 
-  return { used, limit, renewsAt, pages: pages.filter((page) => PAGE_URL.test(page.url)) }
+  return {
+    used,
+    limit,
+    renewsAt,
+    pages: pages.filter((page) => PAGE_URL.test(page.url)),
+    ...(handsOver === true ? { handsOver } : {}),
+  }
 }
 
 export function parsePublication(raw: unknown): Publication {

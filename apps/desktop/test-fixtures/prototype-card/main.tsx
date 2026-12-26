@@ -1,6 +1,7 @@
 // A Bot's page in the chat with made-up data: vite --config vite.prototype-card-preview.config.mjs
 // ?theme=dark, ?lang=en, ?state=saved|missing|other, ?web=off|new|private|link|old|full.
-// ?screen=pages shows Settings › My pages, with ?list=empty|error|full and ?bot=archived. Nothing leaves this page.
+// ?screen=pages shows Settings › My pages, with ?list=empty|error|full, ?bot=archived and
+// ?server=old. Nothing leaves this page.
 import '@fontsource-variable/nunito'
 
 import { QueryClientProvider } from '@tanstack/react-query'
@@ -54,7 +55,14 @@ const listed = (title: string, slug: string, days: number, latest: number): List
   title,
   updatedAt: new Date(Date.now() - days * 86_400_000).toISOString(),
   origin: latest
-    ? { teamId: 't1', botId: 'b1', artifactId: slug, latest, latestFileId: slug, fileId: slug }
+    ? {
+        teamId: 't1',
+        botId: 'b1',
+        artifactId: slug,
+        latest,
+        fileId: slug,
+        ...(params.get('server') === 'old' ? {} : { latestFileId: slug }),
+      }
     : null,
 })
 let mine =
@@ -95,6 +103,7 @@ const known: Record<string, (...args: never[]) => unknown> = {
         limit: 10,
         renewsAt: '2027-01-01T03:00:00.000Z',
         pages: mine,
+        ...(params.get('server') === 'old' ? {} : { handsOver: true as const }),
       }
     }
     if (op.kind === 'delete') mine = mine.filter(({ id }) => id !== op.id)

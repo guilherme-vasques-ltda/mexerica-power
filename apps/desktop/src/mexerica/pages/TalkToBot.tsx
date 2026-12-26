@@ -13,7 +13,7 @@ import { useOwnBots } from '../connector-accounts/use-own-bots'
 import { OtherBotDialog } from './OtherBotDialog'
 import { refreshPages } from './refreshPages'
 
-import type { ListedPage } from '../../../shared/mexerica/pages'
+import type { PageOrigin } from '../../../shared/mexerica/pages'
 
 /** Opens a chat, in the team it belongs to. */
 export type OpenConversation = (sessionId: string, teamId?: string) => void
@@ -26,20 +26,26 @@ export type OpenConversation = (sessionId: string, teamId?: string) => void
 export function TalkToBot({
   title,
   origin,
+  fileId,
+  canHand,
   onOpenConversation,
 }: {
   title: string
-  origin: NonNullable<ListedPage['origin']>
+  origin: PageOrigin
+  /** The newest version in the Drive. */
+  fileId: string
+  /** The server can hand the page to another Bot. */
+  canHand: boolean
   onOpenConversation: OpenConversation
 }) {
   const [opening, setOpening] = useState(false)
   const [choosing, setChoosing] = useState(false)
-  const { teamId, botId, artifactId, latestFileId } = origin
+  const { teamId, botId, artifactId } = origin
   const listed = useAgentSessions(teamId).data !== undefined
   const bots = useOwnBots(teamId)
   const bot = bots.find((row) => row.sessionId === botId)
 
-  if (!listed || !bots.length) return null
+  if (!bot && !(canHand && listed && bots.length)) return null
   const attach = async (toBot: string, page: { artifactId: string; fileId: string }) => {
     const bytes = await window.api.mexericaBotStorageBytes(teamId, toBot, page.fileId)
 
@@ -93,7 +99,7 @@ export function TalkToBot({
         await refreshPages()
       }
     })
-  const talk = () => run(() => attach(botId, { artifactId, fileId: latestFileId }))
+  const talk = () => run(() => attach(botId, { artifactId, fileId }))
 
   return (
     <>
