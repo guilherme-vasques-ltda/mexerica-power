@@ -99,12 +99,10 @@ export function PlatformGroup({
   const [open, setOpen] = useState<string | null>(null)
   const opener = useRef<HTMLElement | null>(null)
 
-  if (platform.status === 'hidden') return null
+  if (platform.status === 'hidden' || platform.status === 'pending') return null
   const title = t('Mexerica Plugins')
 
   if (platform.status !== 'ready') {
-    if (tab === 'updates') return null
-
     return (
       <section className="space-y-3" aria-label={title}>
         <h2 className="plugin-group-title">{title}</h2>

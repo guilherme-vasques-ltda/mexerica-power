@@ -1,71 +1,27 @@
 // The strip over a Bot's chat (MEP-1539): the Bot's main conversation, its blank topics and the
 // + that opens a new one. Each is its own conversation, so moving between them never stops a
 // reply or touches a draft; nothing is copied from one to another.
-import clsx from 'clsx'
 import { LoaderCircle, Plus } from 'lucide-react'
 import { useEffect, useId, useRef, useState } from 'react'
 
+import { TOPIC_MODEL_UNAVAILABLE } from '../../../shared/mexerica/bot-topics'
+import { parseAtlasError } from '../../api/errors'
 import { useAgentSessions } from '../../components/sidebar/agentSessions'
 import { IconButton } from '../../components/ui/icon-button'
 import { toast } from '../../components/ui/toast'
-import { Tooltip } from '../../components/ui/tooltip'
 import { t } from '../../i18n'
+import { useAnsweredOnDevice } from '../../views/inbox/useInbox'
 import { announce } from '../a11y/announce'
 
 import { StartTopicDialog } from './StartTopicDialog'
+import { RenameTopic, TopicMenu } from './TopicMenu'
 import { botOrigin, rememberBotOrigin } from './topicOf'
-import {
-  findBotMainChat,
-  mayHaveTopics,
-  topicTitle,
-  useBotTopics,
-  useCreateBotTopic,
-} from './topics'
-
-import { TOPIC_MODEL_UNAVAILABLE } from '../../../shared/mexerica/bot-topics'
-import { parseAtlasError } from '../../api/errors'
+import { TopicRail } from './TopicRail'
+import { findBotMainChat, mayHaveTopics, useBotTopics, useCreateBotTopic } from './topics'
+import { reusableTopic, topicTabs, useArchivedTabs } from './topicTabs'
 
 import type { NewBotTopic } from '../../../shared/mexerica/bot-topics'
-import type { ReactNode } from 'react'
-
-const ITEM = clsx(
-  'inline-flex h-7 min-w-0 max-w-[200px] shrink-0 cursor-pointer items-center gap-1.5 rounded-md px-2',
-  'text-[13px] font-medium outline-none transition-colors duration-150 ease-out motion-reduce:transition-none',
-  'focus-visible:ring-1 focus-visible:ring-line-focus',
-)
-
-function StripItem({
-  current,
-  label,
-  onClick,
-  children,
-}: {
-  current: boolean
-  label: string
-  onClick: () => void
-  children: ReactNode
-}) {
-  return (
-    <Tooltip
-      content={label}
-      trigger={
-        <button
-          type="button"
-          aria-current={current ? 'page' : undefined}
-          onClick={current ? undefined : onClick}
-          className={clsx(
-            ITEM,
-            current
-              ? 'bg-state-selected text-primary'
-              : 'text-secondary hover:bg-state-hover hover:text-primary',
-          )}
-        />
-      }
-    >
-      {children}
-    </Tooltip>
-  )
-}
+import type { TopicTab } from './topicTabs'
 
 export function BotTopicStrip({
   teamId,
@@ -88,7 +44,34 @@ export function BotTopicStrip({
   const { supported, topics, capabilities, nativeRuntimeId } = useBotTopics(
     teamId,
     mayHaveTopics(row) ? bot : undefined,
+    mainChatId ? undefined : 30_000,
   )
+  const answered = useAnsweredOnDevice()
+  const { archived, setArchived } = useArchivedTabs(teamId, bot)
+  const [editing, setEditing] = useState<TopicTab | null>(null)
+  const [checking, setChecking] = useState(false)
+  const nav = useRef<HTMLElement>(null)
+  const [preview, setPreview] = useState<{ id: string; text: string }>()
+  const untitled = topics.some((topic) => topic.sessionId === current && !topic.title.trim())
+
+  useEffect(() => {
+    const pane = nav.current?.parentElement
+
+    if (!pane || !untitled) return
+    function changed(event: Event) {
+      const target = event.target
+
+      if (
+        target instanceof HTMLElement &&
+        target.matches('.atlas-composer[contenteditable="true"]')
+      ) {
+        setPreview({ id: current, text: target.textContent.slice(0, 100) })
+      }
+    }
+    pane.addEventListener('input', changed)
+
+    return () => pane.removeEventListener('input', changed)
+  }, [current, untitled])
   const describedBy = useId()
   // A server that changes an untouched topic's model: + opens at once, and the chat's own picker
   // changes it. An older one takes it only when the topic is made, so + asks first. A model that
@@ -116,6 +99,15 @@ export function BotTopicStrip({
     announce(t('Blank conversation opened'))
   })
 
+  const [previous, setPrevious] = useState(current)
+
+  if (previous !== current) {
+    setPrevious(current)
+    setEditing(null)
+    setChoosing(null)
+    setChecking(false)
+    setPreview(undefined)
+  }
   if (!bot || !supported) return null
   const onMain = current === mainChatId || !topics.some((topic) => topic.sessionId === current)
   const direct = capabilities.includes('repick_model')
@@ -127,6 +119,7 @@ export function BotTopicStrip({
       { bot, from: current, options },
       {
         onError: (error) => {
+          if (!stillHere({ bot, current })) return
           // A refused model leaves the choice open for another pick.
           if (parseAtlasError(error).code !== TOPIC_MODEL_UNAVAILABLE)
             toast.apiError(t('Could not open the blank conversation'), error)
@@ -137,63 +130,98 @@ export function BotTopicStrip({
       },
     )
 
-  const openMain = () => {
+  const tabs = topicTabs(teamId, topics, archived, answered, preview)
+  const visible = tabs.filter((tab) => !tab.archived || tab.pending || tab.id === current)
+  const active = visible.find((tab) => tab.id === current) ?? visible[0]
+  const busy = create.isPending || checking
+  const openMain = (beforeOpen?: () => void) => {
+    function go(id: string) {
+      beforeOpen?.()
+      onOpen(id)
+    }
     const origin = mainChatId ?? botOrigin(bot)
 
-    if (origin) return onOpen(origin)
+    if (origin) return go(origin)
     const from = { bot, current }
 
     void findBotMainChat(teamId, bot, listed).then(
       (chat) => {
         if (!stillHere(from)) return
-        if (chat) onOpen(chat)
+        if (chat) go(chat)
         else toast.error(t('Failed to open task'))
       },
       (error: unknown) => toast.apiError(t('Failed to open task'), error),
     )
   }
 
+  const select = (tab: TopicTab) => {
+    if (tab.archived) setArchived(tab.id, false)
+    if (tab === active) return
+    if (tab.id) onOpen(tab.id)
+    else openMain()
+  }
+
+  function archive(tab: TopicTab) {
+    if (!tab.id || tab.archived) return
+    const hide = () => setArchived(tab.id, true)
+
+    if (tab !== active) return hide()
+    const index = visible.indexOf(tab)
+    const next = visible[index + 1] ?? visible[index - 1]
+
+    if (!next.id) return openMain(hide)
+    hide()
+    onOpen(next.id)
+  }
+  const plus = async () => {
+    if (asksFirst) return setChoosing('first')
+    const from = { bot, current }
+    const editor = nav.current?.parentElement?.querySelector<HTMLElement>(
+      '.atlas-composer[contenteditable="true"]',
+    )
+    const candidates = topics.filter(
+      (topic) =>
+        !archived.has(topic.sessionId) && (topic.sessionId !== current || !editor?.textContent),
+    )
+
+    if (direct && candidates.length) {
+      setChecking(true)
+      const id = await reusableTopic(teamId, bot, candidates)
+
+      if (!stillHere(from)) return
+      setChecking(false)
+      if (id) {
+        if (id === current) editor?.focus()
+        else onOpen(id)
+
+        return
+      }
+    }
+    start(direct && !onMain ? { from: current } : undefined)
+  }
+  const controls = { active, select, archive, rename: setEditing }
+
   return (
     <nav
+      ref={nav}
       aria-label={t('Conversations with this Bot')}
-      className="flex h-10 shrink-0 items-center gap-1 overflow-x-auto px-3 scrollbar-none"
+      className="@container mx-3 mb-3 flex h-[42px] min-w-0 shrink-0 items-center gap-1 border-b border-line-control text-[13px]"
     >
-      {/* The header above already shows the Bot's name and face. */}
-      <StripItem current={onMain} label={t('Main conversation')} onClick={openMain}>
-        <span className="truncate">{t('Main|topic tab')}</span>
-      </StripItem>
-      {topics.map((topic, index) => {
-        const title = topicTitle(topic, index)
-
-        return (
-          <StripItem
-            key={topic.sessionId}
-            current={topic.sessionId === current}
-            label={title}
-            onClick={() => onOpen(topic.sessionId)}
-          >
-            <span className="truncate">{title}</span>
-          </StripItem>
-        )
-      })}
+      <TopicRail bot={bot} tabs={visible} {...controls} />
       <IconButton
         label={t('Start blank')}
         aria-describedby={describedBy}
         size="md"
-        disabled={create.isPending}
+        disabled={busy}
         icon={
-          create.isPending ? (
-            <LoaderCircle className="animate-spin motion-reduce:animate-none" />
-          ) : (
-            <Plus />
-          )
+          busy ? <LoaderCircle className="animate-spin motion-reduce:animate-none" /> : <Plus />
         }
-        onClick={() => {
-          if (asksFirst) setChoosing('first')
-          // The main chat runs on the Bot's own model, which the server takes by default.
-          else start(direct && !onMain ? { from: current } : undefined)
-        }}
+        onClick={() => void plus()}
       />
+      <TopicMenu key={current} tabs={tabs} {...controls} />
+      {editing && tabs.some((tab) => tab.id === editing.id) && (
+        <RenameTopic teamId={teamId} tab={editing} close={() => setEditing(null)} />
+      )}
       {choosing && (
         <StartTopicDialog
           teamId={teamId}

@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
@@ -65,4 +66,21 @@ test('with no room beside, the details close and open only as a look, keeping th
   assert.equal(isBotDetailsOpen('a'), false)
   setBotDetailsNarrow('a', false)
   assert.equal(isBotDetailsOpen('a'), true)
+})
+
+test('making room for requested details keeps them open without changing the saved preference', () => {
+  for (const preference of [false, true]) {
+    setBotDetailsOpen('ana', preference)
+    // At 1280 px the Berga companion makes the chat narrow. Opening details hides it.
+    if (preference) dismissBotDetails('ana')
+    setBotDetailsNarrow('ana', true)
+    setBotDetailsOpen('ana', true)
+    assert.equal(isBotDetailsOpen('ana'), true)
+    setBotDetailsNarrow('ana', false)
+    assert.equal(isBotDetailsOpen('ana'), true)
+    assert.equal(values.get('nuphos.botDetailsOpen'), preference ? '1' : '0')
+    assert.equal(isBotDetailsOpen('other'), preference)
+    dismissBotDetails('ana')
+    assert.equal(isBotDetailsOpen('ana'), false)
+  }
 })

@@ -195,7 +195,18 @@ export const Sidebar = memo(function Sidebar({
   const showSidebar = !fullWidthMainPage && (!collapsed || peek)
   const teamMenu = { onOpenComputers, onOpenSettings, onOpenMyPreferences }
   const appRail = useAppRail(
-    { ...rail, scope, active, onSelect, onOpenPath, agentSessionId, chatShown, user, ...teamMenu },
+    {
+      ...rail,
+      scope,
+      active,
+      onSearch,
+      onSelect,
+      onOpenPath,
+      agentSessionId,
+      chatShown,
+      user,
+      ...teamMenu,
+    },
     {
       teamView,
       sections: sidebarSections,
@@ -219,6 +230,7 @@ export const Sidebar = memo(function Sidebar({
     chatOf: (id: string) => agentSessions.find((chat) => chat.sessionId === id),
     onSearch,
     berga: appRail.berga,
+    bergaActions: appRail.actions,
     teamSegment,
     teamId: scope?.teamId,
     ...teamMenu,
@@ -244,7 +256,7 @@ export const Sidebar = memo(function Sidebar({
         />
       )}
       <aside
-        inert={fullWidthMainPage}
+        inert={!showSidebar}
         style={{
           insetInlineStart: RAIL_WIDTH,
           width,
@@ -261,7 +273,7 @@ export const Sidebar = memo(function Sidebar({
         data-focus-region={showSidebar ? 'sidebar' : undefined}
         className={clsx(
           'list-card absolute z-40 flex flex-col',
-          'transition-transform duration-[340ms] ease-[cubic-bezier(0.22,1,0.36,1)]',
+          'transition-transform motion-reduce:transition-none duration-[240ms] ease-[cubic-bezier(0.22,1,0.36,1)]',
           showSidebar ? 'pointer-events-auto' : 'pointer-events-none',
           // Lift the card off the content while it floats; docked it sits on the desk.
           collapsed && peek && 'shadow-2xl',
@@ -295,6 +307,7 @@ export const Sidebar = memo(function Sidebar({
             </SidebarNavStack>
           </nav>
         )}
+        {appRail.footer}
         {dynamicNavigation &&
           identitySegment &&
           (scope.kind === 'aws-account' || scope.kind === 'gcp-project') && (

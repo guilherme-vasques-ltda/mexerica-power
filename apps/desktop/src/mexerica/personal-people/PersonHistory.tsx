@@ -74,11 +74,11 @@ export function PersonHistory({
       {newest.length === 0 ? (
         <p className="text-[12.5px] text-tertiary">{t('Nothing in the history yet')}</p>
       ) : (
-        <ol className="flex flex-col gap-3 border-l-2 border-main pl-3.5">
+        <ol className="flex flex-col gap-4 border-s-2 border-main ps-3.5">
           {newest.map((line) => (
             <li key={line.id} className="flex items-start gap-2">
               <div className="min-w-0 flex-1">
-                <p className="text-[13px] [overflow-wrap:anywhere]">{line.text}</p>
+                <p className="text-[15px] leading-relaxed [overflow-wrap:anywhere]">{line.text}</p>
                 <p className="flex flex-wrap items-center gap-x-1.5 text-[12px] text-tertiary">
                   <time dateTime={line.at}>{dayFormat().format(new Date(line.at))}</time>
                   {line.sessionId && (

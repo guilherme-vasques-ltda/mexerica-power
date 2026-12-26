@@ -59,7 +59,11 @@ mock.module('../ui/menu', () => ({
   MenuItem: ({ children, onClick }: { children: ReactNode; onClick: () => void }) =>
     createElement('div', { role: 'menuitem', onClick }, children),
 }))
-mock.module('../../lib/agentAvatarChoices', () => ({ receiveAgentAvatars: () => {} }))
+mock.module('../../lib/agentAvatarChoices', () => ({
+  receiveAgentAvatars: () => {},
+  useAgentAvatarPick: () => undefined,
+  useAgentAvatarBackground: () => undefined,
+}))
 mock.module('../ui/select', () => ({
   AppSelect: ({
     options,

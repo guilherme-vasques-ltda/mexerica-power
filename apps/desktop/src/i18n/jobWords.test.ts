@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import assert from 'node:assert/strict'
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -83,7 +84,6 @@ const PERSONAL: Record<string, string[]> = {
     'Notes or Tasks are turned off for you.',
     'Only you and the person you choose can see this task.',
     'Projects & tasks',
-    'Quick task, for example: Call Ana tomorrow 15:00. Enter saves it to the Inbox.',
     'Read Todoist tasks',
     'Read a Todoist task',
     'Reconnect to view shared tasks.',

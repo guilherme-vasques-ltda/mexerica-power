@@ -11,6 +11,14 @@ Parte do design system. Princípios, cores e checklist: [DESIGN.md](../DESIGN.md
 - Retomar existe só no próprio computador. O celular e o Bot nunca retomam.
 - Falha ao parar ou retomar vira `toast.apiError`. A explicação longa fica no `Tooltip`, nunca em `title=`.
 
+## Painel de ferramentas do Desktop
+
+Em **Nova aba**, os favoritos reais vêm primeiro, em grade adaptável. Abaixo ficam até seis recentes, os atalhos do espaço de trabalho, **Avançado** (computador disponível, terminais e monitoramento) e os grupos de conexões. Avançado começa recolhido. A preferência de cada grupo vale por equipe. A estrela altera os favoritos da conta na equipe, sem fixar uma sessão de computador ou terminal da IA.
+
+A busca inclui grupos recolhidos, histórico do painel e endereços. Setas percorrem resultados, Esc limpa a busca e Ctrl ou ⌘ com clique ou Enter pede outra aba. Cada painel controla seu próprio foco.
+
+A faixa mantém **+** e a contagem fora da rolagem. As abas inativas cedem espaço primeiro, com nome completo no menu e controles de som, iPhone e fechamento acessíveis. O contador lista as abas e permite duplicar a ativa, fechar as outras e reabrir a última disponível. Com foco no título, setas seguem a direção visual, Shift com seta reordena, Home e End vão às pontas e Delete fecha.
+
 ## 5.20 Som por aba no navegador
 
 O navegador embutido do Desktop usa `IconButton` com `Volume2` ou `VolumeX` na barra e, quando uma aba está silenciada ou reproduz som, também na faixa de abas. A faixa reserva o espaço do botão para o título não mudar de largura e mantém o indicador de iPhone e o botão de fechar em posições separadas. O botão tem foco visível, nome acessível estável e estado pressionado quando silenciado; a dica e o menu da aba dizem **Silenciar aba** ou **Ativar som da aba**.
