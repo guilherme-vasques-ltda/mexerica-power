@@ -30,7 +30,8 @@ export const stepsToolDefinition = {
     'sentItem: true means the named conversation showed a new copy of the exact message marked as sent. ' +
     'It does not prove delivery or reading. Without it, do not claim the message was sent or send it again. ' +
     'On the save step use what: file or note, and to: the exact name. Only saved: true proves a ' +
-    'save; do not reopen the file to check. unconfirmed: no effect was seen. Do not repeat it. ' +
+    'save; savedOnDesktop: true confirms the Desktop folder. Do not reopen the file to check. ' +
+    'unconfirmed: no effect was seen. Do not repeat it. ' +
     'If a later sentItem or saved confirms the goal, continue with the next independent task. ' +
     'running or paused: call again with only work, the id you got. Never start a ' +
     'second list or an empty read while waiting. If you cannot recover the report, say what is unknown and stop. ' +

@@ -20,6 +20,7 @@ export type PreviewToolContext = {
   callerTurnKey?: string
   ownerRequestId?: string
   bergaRole?: 'leader' | 'specialist'
+  skybergaChat?: true
   /** Who started the active turn: a live user, or a trigger/automation/alert. */
   turnOrigin?: AgentSessionOrigin
   /** Immutable turn origin bound to the caller's verified MCP token (`tor`). */
