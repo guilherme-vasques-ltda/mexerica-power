@@ -1,7 +1,9 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { useMemo } from 'react'
 
 import { externalPageLink } from '../../lib/externalPageLink'
 import { toAbsoluteAtlasUrl } from '../../lib/webBaseUrl'
+import { refreshTeamResources } from '../../mexerica/connectors/team-resources'
 import { pageLocationForTab } from '../workspaceTabFactory'
 
 import { computeBreadcrumb } from './breadcrumb/computeBreadcrumb'
@@ -11,10 +13,10 @@ import { showsListControls, toolbarSegmentsOf, useToolbarSlots } from './useWork
 import { WorkspaceMainPane } from './WorkspaceMainPane'
 import { useWorkspacePane } from './WorkspacePaneContext'
 
-import type { TabBucket } from './store/workspaceState'
-import type { WorkspaceController } from './useWorkspaceController'
 import type { UserInfo } from '../../types'
 import type { WorkspaceTabState } from '../workspaceTabState'
+import type { TabBucket } from './store/workspaceState'
+import type { WorkspaceController } from './useWorkspaceController'
 
 const NO_BUCKETS: Readonly<Record<string, TabBucket>> = {}
 const NO_TABS: ReadonlySet<string> = new Set()
@@ -76,7 +78,10 @@ export function WorkspaceMainPage({
         // The search box rewrites the current history entry, as in the dock.
         setActiveFilter: (filter) =>
           updateTab(tab.id, (cur) => ({ ...cur, filter }), { history: 'replace' }),
-        onRefresh: () => updateTab(tab.id, (cur) => ({ ...cur, refreshKey: cur.refreshKey + 1 })),
+        onRefresh: () => {
+          void refreshTeamResources(tab.scope.teamId)
+          updateTab(tab.id, (cur) => ({ ...cur, refreshKey: cur.refreshKey + 1 }))
+        },
       }}
     />
   )

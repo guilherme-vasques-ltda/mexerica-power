@@ -42,6 +42,15 @@
     <string name="mexerica_official_mcp_error_neon">Neon non ha confermato l’accesso a un solo progetto, quindi non è stato collegato nulla. Riprova e scegli “One project”.</string>
     <string name="mexerica_official_mcp_text_trello">Bacheche, liste e schede degli spazi di lavoro Trello che scegli. I tuoi Bot possono crearle e modificarle.</string>
     <string name="mexerica_official_mcp_text_treg">Strumenti a pagamento per uso, in Treg. I Bot consultano i prezzi e ti chiedono prima di ogni addebito.</string>
+    <string name="mexerica_official_mcp_text_basecamp">Consulta i progetti e aggiorna le attività.</string>
+    <string name="mexerica_official_mcp_text_bitbucket">Consulta le pull request e aggiungi attività di revisione.</string>
+    <string name="mexerica_official_mcp_text_mailchimp">Consulta i report e prepara campagne senza inviarle.</string>
+    <string name="mexerica_official_mcp_text_monday">Consulta le bacheche e crea elementi.</string>
+    <string name="mexerica_official_mcp_text_granola">Cerca appunti delle riunioni. Per modificarli serve un piano a pagamento.</string>
+    <string name="mexerica_official_mcp_text_cal">Verifica la disponibilità e prenota riunioni.</string>
+    <string name="mexerica_official_mcp_text_tally">Consulta e modifica i moduli.</string>
+    <string name="mexerica_official_mcp_text_beehiiv">Consulta le pubblicazioni e prepara bozze senza inviarle.</string>
+    <string name="mexerica_official_mcp_disconnect_local">I Bot perdono l’accesso qui. Revoca l’accesso anche su %1$s.</string>
     <string name="mexerica_official_mcp_off">Non ancora acceso</string>
     <string name="mexerica_official_mcp_ask">Chi gestisce questo server deve ancora attivare %1$s. Copia la richiesta e inviagliela. Poi accedi qui con il tuo account.</string>
     <string name="mexerica_official_mcp_request">Per favore, attiva %1$s sul nostro server Mexerica, così posso accedere con il mio account.</string>

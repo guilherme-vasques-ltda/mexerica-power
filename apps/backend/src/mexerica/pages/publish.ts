@@ -106,6 +106,7 @@ export async function publicationsOf(settings: Settings, owner: string) {
                 botId: line.botId,
                 artifactId: line.artifactId,
                 latest: latest.version,
+                latestFileId: latest.fileId,
                 fileId: kept.fileId,
               }
             : null,

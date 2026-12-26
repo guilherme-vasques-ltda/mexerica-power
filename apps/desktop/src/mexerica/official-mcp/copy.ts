@@ -50,6 +50,22 @@ export function officialMcpDescription(id: OfficialMcpId): string {
       return t(
         'Boards, lists and cards in the Trello workspaces you choose. Your Bots can create and change them.',
       )
+    case 'basecamp':
+      return t('View projects and update to-dos.')
+    case 'bitbucket':
+      return t('View pull requests and add review to-dos.')
+    case 'mailchimp':
+      return t('View reports and draft campaigns without sending them.')
+    case 'monday':
+      return t('View boards and create items.')
+    case 'granola':
+      return t('Find meeting notes. Editing requires a paid plan.')
+    case 'cal':
+      return t('Check availability and book meetings.')
+    case 'tally':
+      return t('View and edit forms.')
+    case 'beehiiv':
+      return t('View publications and draft posts without sending them.')
     case 'treg':
       return t('Paid tools by the use, in Treg. Bots check prices and ask you before each charge.')
   }

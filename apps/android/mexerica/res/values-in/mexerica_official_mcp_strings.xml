@@ -42,6 +42,15 @@
     <string name="mexerica_official_mcp_error_neon">Neon tidak mengonfirmasi akses ke satu proyek saja, jadi tidak ada yang terhubung. Coba lagi dan pilih “One project”.</string>
     <string name="mexerica_official_mcp_text_trello">Papan, daftar, dan kartu di ruang kerja Trello yang Anda pilih. Bot Anda dapat membuat dan mengubahnya.</string>
     <string name="mexerica_official_mcp_text_treg">Alat berbayar per pemakaian di Treg. Bot memeriksa harga dan meminta izin Anda sebelum setiap tagihan.</string>
+    <string name="mexerica_official_mcp_text_basecamp">Lihat proyek dan perbarui tugas.</string>
+    <string name="mexerica_official_mcp_text_bitbucket">Lihat pull request dan tambahkan tugas peninjauan.</string>
+    <string name="mexerica_official_mcp_text_mailchimp">Lihat laporan dan susun draf kampanye tanpa mengirimnya.</string>
+    <string name="mexerica_official_mcp_text_monday">Lihat papan dan buat item.</string>
+    <string name="mexerica_official_mcp_text_granola">Cari catatan rapat. Perlu paket berbayar untuk mengedit.</string>
+    <string name="mexerica_official_mcp_text_cal">Periksa ketersediaan dan jadwalkan rapat.</string>
+    <string name="mexerica_official_mcp_text_tally">Lihat dan edit formulir.</string>
+    <string name="mexerica_official_mcp_text_beehiiv">Lihat publikasi dan buat draf tulisan tanpa mengirimnya.</string>
+    <string name="mexerica_official_mcp_disconnect_local">Bot kehilangan akses di sini. Cabut juga akses di %1$s.</string>
     <string name="mexerica_official_mcp_off">Belum diaktifkan</string>
     <string name="mexerica_official_mcp_ask">Pengelola server ini masih perlu mengaktifkan %1$s. Salin permintaannya dan kirimkan kepadanya. Setelah itu, Anda masuk di sini dengan akun Anda sendiri.</string>
     <string name="mexerica_official_mcp_request">Tolong aktifkan %1$s di server Mexerica kita, supaya saya bisa masuk dengan akun saya.</string>

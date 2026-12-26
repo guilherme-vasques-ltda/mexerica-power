@@ -1,3 +1,5 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { useMutation } from '@tanstack/react-query'
 import { Plus } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 
@@ -7,10 +9,12 @@ import { PageHeader } from '../components/PageHeader'
 import { Table } from '../components/Table'
 import { SearchBox } from '../components/Toolbar'
 import { Button } from '../components/ui/button'
+import { toast } from '../components/ui/toast'
 import { useReportLoading } from '../components/useReportLoading'
 import { useToolbarPrimaryAction } from '../hooks/useToolbarPrimaryAction'
 import { useWorkspaceTab } from '../hooks/useWorkspaceTab'
 import { t } from '../i18n'
+import { loadTeamMembers, teamMemberRows } from '../mexerica/teams/memberList'
 
 import { InviteMemberModal } from './members/InviteMemberModal'
 import { buildMemberColumns } from './members/memberColumns'
@@ -66,12 +70,13 @@ export function TeamMembersView({
   useResetOnKey(`${teamId}|${String(refreshKey)}`, () => {
     setLoading(true)
     setError(null)
+    setMenuState(null)
   })
 
   useEffect(() => {
     let cancelled = false
 
-    Promise.all([api.atlasListTeamMembers(teamId), api.atlasListTeamInvitations(teamId)])
+    Promise.all([loadTeamMembers(teamId), api.atlasListTeamInvitations(teamId)])
       .then(([memberItems, invitationItems]) => {
         if (cancelled) return
         setMembers(memberItems)
@@ -89,17 +94,7 @@ export function TeamMembersView({
     }
   }, [teamId, refreshKey])
 
-  const rows = useMemo<MemberRow[]>(() => {
-    const memberRows = members.map<MemberRow>((member) => ({ kind: 'member', member }))
-    const memberEmails = new Set(members.map((member) => member.email.toLowerCase()))
-    const invitationRows = invitations
-      .filter((invitation) => !invitation.acceptedAt && !invitation.rejectedAt)
-      .filter((invitation) => !memberEmails.has(invitation.inviteeEmail.toLowerCase()))
-      .map<MemberRow>((invitation) => ({ kind: 'invitation', invitation }))
-
-    return [...memberRows, ...invitationRows]
-  }, [members, invitations])
-
+  const rows = useMemo(() => teamMemberRows(members, invitations), [members, invitations])
   const effectiveFilter = filter ?? internalFilter
   const filtered = useMemo(() => applyFilter(rows, effectiveFilter), [rows, effectiveFilter])
   const currentMember = useMemo(
@@ -126,9 +121,33 @@ export function TeamMembersView({
     onCount?.(filtered.length)
   }, [filtered.length, onCount])
 
+  const transfer = useMutation({
+    mutationFn: (member: TeamMember) => api.atlasTransferTeamOwnership(teamId, member.id),
+    retry: false,
+    onMutate: (member) => setActingRowKey(member.id),
+    onSuccess: (_, member) => {
+      setMembers((items) =>
+        items.map((item) =>
+          item.id === member.id
+            ? { ...item, role: 'ADMINISTRATOR', isOwner: true }
+            : { ...item, isOwner: false },
+        ),
+      )
+      window.dispatchEvent(new Event('mexerica:team-owner-changed'))
+      toast.success(t('Ownership transferred'), member.name || member.email)
+    },
+    onError: (error) => {
+      toast.apiError(t('Could not transfer ownership'), error, {
+        fallback: t('Check your connection and try again.'),
+      })
+    },
+    onSettled: () => setActingRowKey(null),
+  })
+
   const { submitInvite, buildRowMenu } = useMemberActions({
     teamId,
     currentUserId,
+    onTransferOwnership: currentMember?.isOwner ? transfer.mutate : undefined,
     inviteEmail,
     inviteRole,
     inviteSubmitting,
@@ -183,6 +202,16 @@ export function TeamMembersView({
             onRowContextMenu={
               canManageMembers
                 ? (row, e) => {
+                    if (row.kind === 'member' && row.member.isOwner) {
+                      toast.info(
+                        t('Owner'),
+                        t(
+                          'Only the owner can transfer ownership. The owner cannot be removed or assigned another role.',
+                        ),
+                      )
+
+                      return
+                    }
                     setMenuState({ row, x: e.clientX, y: e.clientY })
                   }
                 : undefined

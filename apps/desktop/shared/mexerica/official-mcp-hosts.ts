@@ -25,6 +25,14 @@ const OFFICIAL_MCP_HOST: Record<OfficialMcpId, string | null> = {
   neon: 'mcp.neon.tech',
   trello: 'mcp.trello.com',
   treg: 'treg.to',
+  basecamp: 'mcp.basecamp.com',
+  bitbucket: null,
+  mailchimp: 'mcp.mailchimp.com',
+  monday: 'mcp.monday.com',
+  granola: 'mcp.granola.ai',
+  cal: 'mcp.cal.com',
+  tally: null,
+  beehiiv: 'mcp.beehiiv.com',
   googlesheets: 'sheetsmcp.googleapis.com',
 }
 

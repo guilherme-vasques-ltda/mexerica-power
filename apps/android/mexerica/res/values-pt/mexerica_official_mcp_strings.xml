@@ -42,6 +42,15 @@
     <string name="mexerica_official_mcp_disconnect_dinzo">Os Bots perdem acesso na hora. Para remover o acesso lá também, desconecte o Mexerica nas configurações do Dinzo.</string>
     <string name="mexerica_official_mcp_text_rankagents">Análises e rankings de ferramentas de IA. Só leitura.</string>
     <string name="mexerica_official_mcp_text_treg">Ferramentas pagas por uso, no Treg. Os Bots consultam preços e pedem o seu ok antes de cada cobrança.</string>
+    <string name="mexerica_official_mcp_text_basecamp">Consulte projetos e atualize tarefas.</string>
+    <string name="mexerica_official_mcp_text_bitbucket">Consulte pull requests e adicione tarefas de revisão.</string>
+    <string name="mexerica_official_mcp_text_mailchimp">Consulte relatórios e prepare campanhas sem enviar.</string>
+    <string name="mexerica_official_mcp_text_monday">Consulte quadros e crie itens.</string>
+    <string name="mexerica_official_mcp_text_granola">Encontre notas de reuniões. Para editar, é preciso um plano pago.</string>
+    <string name="mexerica_official_mcp_text_cal">Consulte horários e marque reuniões.</string>
+    <string name="mexerica_official_mcp_text_tally">Consulte e edite formulários.</string>
+    <string name="mexerica_official_mcp_text_beehiiv">Consulte publicações e prepare rascunhos sem enviar.</string>
+    <string name="mexerica_official_mcp_disconnect_local">Os Bots perdem o acesso aqui. Revogue o acesso também em %1$s.</string>
     <string name="mexerica_official_mcp_off">Ainda não está ligado</string>
     <string name="mexerica_official_mcp_ask">Quem cuida deste servidor ainda precisa ligar o %1$s. Copie o pedido e envie para essa pessoa. Depois, você entra aqui com a sua própria conta.</string>
     <string name="mexerica_official_mcp_request">Por favor, ligue o %1$s no nosso servidor do Mexerica, para eu entrar com a minha conta.</string>

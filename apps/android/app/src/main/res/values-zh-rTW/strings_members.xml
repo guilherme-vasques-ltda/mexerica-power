@@ -41,4 +41,16 @@
     <string name="members_err_already_invited">該電子郵件已受邀。</string>
     <string name="members_err_resend_too_soon">這封邀請剛寄出，請幾分鐘後再試。</string>
     <string name="members_err_forbidden">只有團隊管理員可以這麼做。</string>
+    <string name="mex_team_joined">已加入</string>
+    <string name="mex_team_missing">未加入的成員</string>
+    <string name="mex_team_reserved">專用機器人無法與其他機器人加入同一群組。</string>
+    <string name="mex_team_transfer">轉讓擁有權</string>
+    <string name="mex_team_transfer_confirm">%1$s 將擁有並管理團隊。你將保留管理員權限，稍後可以退出。</string>
+    <string name="mex_team_member">已是成員</string>
+    <string name="mex_team_photo">相片變更會立即儲存。</string>
+    <string name="mex_team_inactive">已停用 · 私人</string>
+    <string name="mex_team_cite">引用</string>
+    <string name="mex_team_call">呼叫</string>
+    <string name="mex_team_local_language">語言僅儲存在此裝置上。</string>
+    <string name="mex_team_admin_rule">只有現任管理員可以授予管理員權限。</string>
 </resources>

@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import '@/routes/agent'
 
 import { beforeEach, expect, test } from 'bun:test'
@@ -26,10 +27,10 @@ useDb({
     collection: (name: string) => ({
       // Not a Task under a Bot: a plain bump.
       findOne: () => Promise.resolve(null),
-      updateOne: (filter: unknown, update: unknown) => {
+      findOneAndUpdate: (filter: unknown, update: unknown) => {
         if (name === 'agent_conversations') bumps.push({ filter, update })
 
-        return Promise.resolve({ matchedCount: 1 })
+        return Promise.resolve({ teamId: 'team-a', activitySeq: bumps.length })
       },
     }),
   })) as unknown as typeof dbActual.db,
@@ -56,6 +57,12 @@ test('every turn boundary, and nothing else, records conversation activity', asy
   }
 
   expect(bumps).toEqual([bump, bump])
+  expect(await run.activityRecorded).toEqual({
+    userId: 'owner',
+    teamId: 'team-a',
+    sessionId: 'session-a',
+    seq: 2,
+  })
   run.releaseOwnership()
 })
 

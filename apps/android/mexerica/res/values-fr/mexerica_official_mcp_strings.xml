@@ -42,6 +42,15 @@
     <string name="mexerica_official_mcp_error_neon">Neon n’a pas confirmé l’accès à un seul projet, rien n’a donc été connecté. Réessayez et choisissez « One project ».</string>
     <string name="mexerica_official_mcp_text_trello">Tableaux, listes et cartes des espaces de travail Trello que vous choisissez. Vos Bots peuvent les créer et les modifier.</string>
     <string name="mexerica_official_mcp_text_treg">Outils payants à l’usage, dans Treg. Les Bots consultent les prix et vous demandent avant chaque débit.</string>
+    <string name="mexerica_official_mcp_text_basecamp">Consultez les projets et mettez à jour les tâches.</string>
+    <string name="mexerica_official_mcp_text_bitbucket">Consultez les pull requests et ajoutez des tâches de revue.</string>
+    <string name="mexerica_official_mcp_text_mailchimp">Consultez les rapports et préparez des campagnes sans les envoyer.</string>
+    <string name="mexerica_official_mcp_text_monday">Consultez les tableaux et créez des éléments.</string>
+    <string name="mexerica_official_mcp_text_granola">Recherchez des notes de réunion. Leur modification nécessite un forfait payant.</string>
+    <string name="mexerica_official_mcp_text_cal">Vérifiez les disponibilités et réservez des réunions.</string>
+    <string name="mexerica_official_mcp_text_tally">Consultez et modifiez les formulaires.</string>
+    <string name="mexerica_official_mcp_text_beehiiv">Consultez les publications et préparez des brouillons sans les envoyer.</string>
+    <string name="mexerica_official_mcp_disconnect_local">Les Bots perdent leur accès ici. Révoquez aussi cet accès dans %1$s.</string>
     <string name="mexerica_official_mcp_off">Pas encore activé</string>
     <string name="mexerica_official_mcp_ask">La personne qui gère ce serveur doit encore activer %1$s. Copiez la demande et envoyez-la-lui. Ensuite, vous vous connectez ici avec votre propre compte.</string>
     <string name="mexerica_official_mcp_request">Merci d’activer %1$s sur notre serveur Mexerica, pour que je puisse me connecter avec mon compte.</string>

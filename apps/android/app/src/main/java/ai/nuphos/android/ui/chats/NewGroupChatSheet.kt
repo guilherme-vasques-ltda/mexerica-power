@@ -1,7 +1,9 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 package ai.nuphos.android.ui.chats
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.selection.toggleable
@@ -54,6 +56,13 @@ fun NewGroupChatSheet(onCreated: (String) -> Unit, onDismiss: () -> Unit) {
     val state = remember(store, team.id, token) {
         NewGroupChat(object : NewGroupChat.Transport {
             override suspend fun members() = NuphosApi.teamMembers(token, team.id, includeRemoved = false)
+            override suspend fun present(chat: String): Set<String> {
+                val people = ai.nuphos.android.data.SessionSharingApi(token, team.id, chat).read().participants
+                val bots = NuphosApi.channelAgents(token, team.id, chat)
+                return (people.map { it.id } + bots.map { it.sessionId }).toSet()
+            }
+            override suspend fun add(chat: String, people: List<String>, bots: List<String>) =
+                store.addGroupMembers(team.id, chat, people, bots)
             override suspend fun create(title: String, people: List<String>, bots: List<String>) = store.createGroupChat(title, people, bots)
         }, auth.user?.id, store.addableBots)
     }
@@ -61,6 +70,28 @@ fun NewGroupChatSheet(onCreated: (String) -> Unit, onDismiss: () -> Unit) {
     var search by remember { mutableStateOf("") }
     LaunchedEffect(state) { state.load() }
     // Gone mid-create, the chat it makes would open after some later sheet instead.
+    val created = state.created
+    if (created != null && created.isNotEmpty()) {
+        val missing = state.missing
+        AlertDialog(onDismissRequest = { if (!state.creating) onCreated(created) },
+            title = { Text(stringResource(R.string.members_section_members)) },
+            text = {
+                if (state.creating) Spinner()
+                else if (missing == null) Text(stringResource(R.string.chats_members_load_failed))
+                else Column(Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState())) {
+                    Text(stringResource(R.string.mex_team_joined) + " · " + (state.picked.size - missing.size) + "/" + state.picked.size)
+                    Text(stringResource(R.string.mex_team_missing))
+                    state.missingNames.forEach { Text(it) }
+                }
+            },
+            confirmButton = { TextButton(enabled = !state.creating, onClick = {
+                scope.launch { state.create()?.let(onCreated) }
+            }) { Text(stringResource(R.string.chats_members_retry)) } },
+            dismissButton = { TextButton(enabled = !state.creating, onClick = { onCreated(created) }) {
+                Text(stringResource(R.string.chat_open_channel))
+            } })
+        return
+    }
     val sheet = rememberModalBottomSheetState(skipPartiallyExpanded = true,
         confirmValueChange = { it != SheetValue.Hidden || !state.creating })
     // A grouped List: the cards on the canvas, as the Share sheet.
@@ -68,7 +99,9 @@ fun NewGroupChatSheet(onCreated: (String) -> Unit, onDismiss: () -> Unit) {
     CompositionLocalProvider(LocalGroupedColors provides colors) {
         ModalBottomSheet(onDismissRequest = { if (!state.creating) onDismiss() }, sheetState = sheet, containerColor = colors.sheet) {
             Column(Modifier.fillMaxWidth().imePadding().testTag("new-group-sheet")) {
-                Bar(state.creating, onCancel = onDismiss) { scope.launch { state.create()?.let(onCreated) } }
+                Bar(state.creating, state.incompatible, onCancel = onDismiss) { scope.launch { state.create()?.let(onCreated) } }
+                if (state.incompatible) Text(stringResource(R.string.mex_team_reserved), Modifier.padding(12.dp),
+                    color = MaterialTheme.colorScheme.error)
                 SearchField(search, stringResource(R.string.chats_new_group_search), "new-group-search", filled = true,
                     enabled = !state.creating) { search = it }
                 LazyColumn(Modifier.fillMaxWidth().testTag("new-group-list"),
@@ -98,8 +131,12 @@ fun NewGroupChatSheet(onCreated: (String) -> Unit, onDismiss: () -> Unit) {
                         }
                         item(key = "team") {
                             val people = state.people(search)
-                            Group(team.name, card = state.members == null || people.isNotEmpty()) {
-                                if (state.members == null) Line { Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { Spinner() } }
+                            Group(team.name) {
+                                if (state.loadFailed) Line {
+                                    Text(stringResource(R.string.chats_members_load_failed), Modifier.weight(1f))
+                                    TextButton(onClick = { scope.launch { state.load() } }) { Text(stringResource(R.string.chats_members_retry)) }
+                                } else if (state.members == null) Line { Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { Spinner() } }
+                                else if (people.isEmpty()) Line { Text(stringResource(R.string.chat_share_no_teammates), color = LocalMuted.current) }
                                 else people.forEachIndexed { i, member ->
                                     key(member.id) {
                                         // The invite list's separators run from the face, as iOS draws them there.
@@ -123,7 +160,7 @@ fun NewGroupChatSheet(onCreated: (String) -> Unit, onDismiss: () -> Unit) {
 
 /** The navigation bar: Cancel and Create as glass capsules, the title inline between them, a spinner while it creates. */
 @Composable
-private fun Bar(creating: Boolean, onCancel: () -> Unit, onCreate: () -> Unit) {
+private fun Bar(creating: Boolean, incompatible: Boolean, onCancel: () -> Unit, onCreate: () -> Unit) {
     Box(Modifier.fillMaxWidth().height(Grouped.barHeight).padding(horizontal = Grouped.margin)) {
         GlassButton(Modifier.align(Alignment.CenterStart).height(Grouped.control).testTag("new-group-cancel"), CircleShape, onCancel, enabled = !creating) {
             Text(stringResource(R.string.cancel), Modifier.padding(horizontal = 16.dp), style = IosText.body, color = MaterialTheme.colorScheme.onSurface)
@@ -132,7 +169,7 @@ private fun Bar(creating: Boolean, onCancel: () -> Unit, onCreate: () -> Unit) {
             overflow = TextOverflow.Ellipsis, style = IosText.headline, color = MaterialTheme.colorScheme.onSurface)
         Box(Modifier.align(Alignment.CenterEnd).height(Grouped.control), contentAlignment = Alignment.Center) {
             if (creating) Box(Modifier.padding(horizontal = 16.dp).testTag("new-group-creating")) { Spinner() }
-            else GlassButton(Modifier.height(Grouped.control).testTag("new-group-create"), CircleShape, onCreate) {
+            else GlassButton(Modifier.height(Grouped.control).testTag("new-group-create"), CircleShape, onCreate, enabled = !incompatible) {
                 Text(stringResource(R.string.chats_new_bot_create), Modifier.padding(horizontal = 16.dp), style = IosText.headline,
                     color = MaterialTheme.colorScheme.onSurface)
             }

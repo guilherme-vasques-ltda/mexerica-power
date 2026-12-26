@@ -5,6 +5,7 @@ import { mock, test } from 'bun:test'
 import { Window } from 'happy-dom'
 import { act, createElement, createRef } from 'react'
 
+let offline = false
 const reads = { members: 0, chats: 0 }
 const modelConfigCalls: string[] = []
 const runtimeList = [
@@ -104,8 +105,12 @@ mock.module('../../../api.ts', () => ({
   api: {
     atlasListTeamMembers: async () => {
       reads.members++
+      if (offline) throw new Error('offline')
 
-      return [{ id: 'u1', name: 'Alice Chen', username: 'alice', email: 'alice@example.test' }]
+      return [
+        { id: 'u1', name: 'Alice Chen', username: 'alice', email: 'alice@example.test' },
+        { id: 'u2', name: 'Ben', email: 'ben@example.test' },
+      ]
     },
     agentGetConversationParticipants: async () => ({
       participants: [{ id: 'u1' }, { id: 'u2' }],
@@ -160,7 +165,9 @@ mock.module('./composerMentionOptions', () => ({
                 ? `${(option.model as { label: string; provider: string }).label} · ${(option.model as { provider: string }).provider}`
                 : option.kind === 'deliverable'
                   ? `Deliverable: ${(option.deliverable as { title: string }).title}`
-                  : (option.session as { title: string }).title,
+                  : [(option.session as { title: string }).title, option.detail]
+                      .filter(Boolean)
+                      .join(' '),
         ),
       ),
     ),
@@ -196,6 +203,8 @@ async function inComposer(
     navigator: dom.navigator,
     document: dom.document,
     Node: dom.Node,
+    HTMLElement: dom.HTMLElement,
+    Element: dom.Element,
     localStorage: dom.localStorage,
     IS_REACT_ACT_ENVIRONMENT: true,
   }
@@ -287,7 +296,11 @@ async function inComposer(
     beforeMount?.(dom)
     await act(() =>
       root.render(
-        createElement(QueryClientProvider, { client: new QueryClient() }, createElement(Probe)),
+        createElement(
+          QueryClientProvider,
+          { client: new QueryClient({ defaultOptions: { queries: { retry: false } } }) },
+          createElement(Probe),
+        ),
       ),
     )
     // The composer reads what the menu offers as it opens, before any @.
@@ -495,4 +508,50 @@ test('Escape closes the menu until another @ is typed, and Enter then sends', as
     assert.equal(editor.querySelector('[data-mention-user-id]'), null)
     assert.match(await type('@alice @ali'), /Alice Chen/)
   })
+})
+
+test('two Bots with the same name show their owners and can be called or cited separately', async () => {
+  const agents = [
+    { sessionId: 'one', title: 'Review', ownerId: 'u1', mentionModes: true as const },
+    { sessionId: 'two', title: 'Review', ownerId: 'u2', mentionModes: true as const },
+  ]
+
+  await inComposer(
+    { teamId: 'team', sessionId: 'group', only: { agents, selfId: 'u1' } },
+    async (type, { selectFirst, keys, send }) => {
+      const menu = await type('@Review')
+
+      assert.match(menu, /Call Bot/)
+      assert.match(menu, /Mention only/)
+      assert.match(menu, /Alice Chen/)
+      assert.match(menu, /Ben/)
+      await selectFirst()
+      const wake = (await send('@Review ')) as unknown[]
+
+      assert.deepEqual(wake[2], [{ id: 'agent:wake:one', displayName: 'Review', offset: 0 }])
+      await type('@Review')
+      for (let n = 0; n < 3; n++) await keys('ArrowDown')
+      await selectFirst()
+      const mention = (await send('@Review ')) as unknown[]
+
+      assert.deepEqual(mention[2], [
+        { id: 'agent:reference:two', displayName: 'Review', offset: 0 },
+      ])
+    },
+  )
+})
+
+test('a failed member read can be retried without clearing the mention', async () => {
+  offline = true
+  try {
+    await inComposer({ teamId: 'team', sessionId: 'here' }, async (type) => {
+      assert.match(await type('@ali'), /Failed to load team members/)
+      offline = false
+      await act(async () => document.querySelector('button')!.click())
+      await act(async () => wait(30))
+      assert.match(document.body.textContent ?? '', /Alice Chen/)
+    })
+  } finally {
+    offline = false
+  }
 })

@@ -96,7 +96,8 @@ export function createOfficialMcpProxyHandler(deps: OfficialProxyDeps = {}) {
       config.mexericaOfficialMcp.titanosStudioRead && usable.liveBot && c.req.param('connection')
         ? usable.connection.scopes
         : []
-    const check = body ? checkBody(provider, body, studioScopes) : null
+    let scopes = usable.connection.scopes
+    const check = body ? checkBody(provider, body, studioScopes, scopes) : null
 
     if (check) {
       if (!check.allowed) return refused(check.id, provider.refusalHint)
@@ -132,6 +133,15 @@ export function createOfficialMcpProxyHandler(deps: OfficialProxyDeps = {}) {
 
       // Several requests or a renewal may come first: the account, and Neon's policy, are read again.
       if (provider.id === 'rankagents' || provider.id === 'confluence') await authorize(account)
+      if (provider.pilot) {
+        const current = await authorize(account)
+
+        scopes = current.connection.scopes
+        if (body && !checkBody(provider, body, [], scopes).allowed)
+          throw new AppError(403, 'forbidden', 'This connection no longer allows that action.')
+        if (check?.allowed && check.calls)
+          await enforce(current.chooser, check.writes ? ['create', 'edit'] : ['read'])
+      }
       if (neon || sheets) {
         const { chooser } = await authorize(account)
 
@@ -224,6 +234,18 @@ export function createOfficialMcpProxyHandler(deps: OfficialProxyDeps = {}) {
     }
     if (provider.id === 'confluence' && body)
       response = await confluenceTools(response, body, usable.connection.scopes)
+    if (provider.pilot && body) {
+      const { granted } = provider.pilot
+
+      response = await confluenceTools(
+        response,
+        body,
+        scopes,
+        (name, current) =>
+          (provider.readTools.has(name) || !!provider.writeTools?.has(name)) &&
+          granted(name, current),
+      )
+    }
     if (sheets && body) response = await filterListedTools(response, body, sheetsTool)
     const out = new Headers()
 

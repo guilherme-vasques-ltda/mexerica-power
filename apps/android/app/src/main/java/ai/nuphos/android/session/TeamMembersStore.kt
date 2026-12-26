@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 package ai.nuphos.android.session
 
 import androidx.compose.runtime.getValue
@@ -34,7 +35,7 @@ class TeamMembersStore(
     private val api: TeamMembersTransport,
     private val scope: CoroutineScope,
     private val selfId: String,
-    private val ownerId: String?,
+    ownerId: String?,
     /** The viewer is an admin of the team. */
     val canManage: Boolean,
     private val sourceCurrent: () -> Boolean,
@@ -45,15 +46,30 @@ class TeamMembersStore(
     private val strings: android.content.res.Resources? = null,
     /** Runs a leave and its follow-up, which must outlive the page: the server may already have accepted it. */
     private val leaveScope: CoroutineScope = scope,
+    private val transferred: (String) -> Unit = {},
 ) {
     var state by mutableStateOf(TeamMembersState())
         private set
+    private var ownerId by mutableStateOf(ownerId)
     private var generation = 0L
     private var job: Job? = null
     private fun text(id: Int, vararg args: Any): String = strings?.getString(id, *args).orEmpty()
     private fun current(ticket: Long) = generation == ticket && sourceCurrent()
 
-    fun isOwner(member: TeamMember) = ownerId != null && member.id == ownerId
+    fun isOwner(member: TeamMember) = member.id == ownerId
+    fun canTransfer(member: TeamMember) = selfId == ownerId && canChange(member) && !member.isRemoved
+
+    fun transfer(member: TeamMember) {
+        if (!canTransfer(member)) return
+        write(member.id, R.string.members_err_member) {
+            api.transfer(member.id)
+            if (sourceCurrent()) {
+                ownerId = member.id
+                transferred(member.id)
+            }
+            text(R.string.members_role_changed, member.displayName, text(R.string.members_owner))
+        }
+    }
 
     /** An admin can change anyone but themselves and the owner. */
     fun canChange(member: TeamMember) = canManage && member.id != selfId && !isOwner(member)
@@ -158,7 +174,12 @@ class TeamMembersStore(
                 val notice = action()
                 if (!current(ticket)) return@launch
                 state = state.copy(notice = notice)
-                load(ticket)
+                try { load(ticket) } catch (e: Exception) {
+                    if (e is CancellationException) throw e
+                    if (!current(ticket)) return@launch
+                    if (e is NuphosApi.Failure.Unauthorized) expired()
+                    else state = state.copy(error = text(R.string.members_load_failed))
+                }
             } catch (e: Exception) {
                 if (e is CancellationException) throw e
                 if (current(ticket)) {
@@ -175,7 +196,10 @@ class TeamMembersStore(
     private suspend fun load(ticket: Long) {
         val members = api.members()
         val invitations = api.invitations()
-        if (current(ticket)) state = state.copy(members = members, invitations = invitations, loaded = true)
+        if (current(ticket)) {
+            members.firstOrNull { it.isOwner == true }?.let { ownerId = it.id }
+            state = state.copy(members = members, invitations = invitations, loaded = true)
+        }
     }
 
     private fun fail(e: Exception, fallback: Int) {
@@ -195,6 +219,7 @@ class TeamMembersStore(
             code == "cannot_leave_as_last_admin" -> R.string.members_err_last_admin_leave
             code == "member_not_found" -> R.string.members_err_member_gone
             code == "invitation_not_found" -> R.string.members_err_invite_gone
+            code == "already_member" -> R.string.mex_team_member
             code == "invitation_already_exists" -> R.string.members_err_already_invited
             code == "resend_too_soon" -> R.string.members_err_resend_too_soon
             e.serverStatus() == 403 -> R.string.members_err_forbidden

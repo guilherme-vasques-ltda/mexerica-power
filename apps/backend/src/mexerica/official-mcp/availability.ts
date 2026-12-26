@@ -71,6 +71,7 @@ export function providerAvailable(
     settings.enabled &&
     (provider.id !== 'googlesheets' || !!sheetsClient(settings)) &&
     selected(provider.id, settings) &&
+    (!provider.pilot || !!provider.writeTools?.size) &&
     isClassified(provider) &&
     sealAvailable(settings) &&
     callbackUri(provider) !== null

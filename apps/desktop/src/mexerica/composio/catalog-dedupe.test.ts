@@ -33,6 +33,17 @@ test('an official connector takes over its Mexerica Plugins card only while it i
   assert.deepEqual([...replacedByOfficial(official('trello', true))], ['trello'])
   assert.deepEqual([...replacedByOfficial(official('trello', false))], [])
   assert.deepEqual([...replacedByOfficial(official('higgsfield', true))], [])
+  for (const id of [
+    'basecamp',
+    'bitbucket',
+    'mailchimp',
+    'monday',
+    'granola',
+    'cal',
+    'tally',
+    'beehiiv',
+  ])
+    assert.deepEqual([...replacedByOfficial(official(id, true))], [], id)
   assert.deepEqual([...replacedByOfficial([])], [])
 })
 

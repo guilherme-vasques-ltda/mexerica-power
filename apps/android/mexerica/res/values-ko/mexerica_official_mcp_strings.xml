@@ -42,6 +42,15 @@
     <string name="mexerica_official_mcp_error_neon">Neon에서 프로젝트 하나에만 접근한다는 것이 확인되지 않아 연결되지 않았습니다. 다시 시도하고 ‘One project’를 선택하세요.</string>
     <string name="mexerica_official_mcp_text_trello">선택한 Trello 워크스페이스의 보드, 목록, 카드. Bot이 만들고 변경할 수 있습니다.</string>
     <string name="mexerica_official_mcp_text_treg">Treg의 사용량별 유료 도구입니다. Bot이 가격을 확인하고 결제 전마다 물어봅니다.</string>
+    <string name="mexerica_official_mcp_text_basecamp">프로젝트를 확인하고 작업을 업데이트합니다.</string>
+    <string name="mexerica_official_mcp_text_bitbucket">풀 리퀘스트를 확인하고 검토 작업을 추가합니다.</string>
+    <string name="mexerica_official_mcp_text_mailchimp">보고서를 확인하고 캠페인 초안을 작성합니다. 발송하지 않습니다.</string>
+    <string name="mexerica_official_mcp_text_monday">보드를 확인하고 항목을 만듭니다.</string>
+    <string name="mexerica_official_mcp_text_granola">회의 노트를 검색합니다. 편집하려면 유료 요금제가 필요합니다.</string>
+    <string name="mexerica_official_mcp_text_cal">가능한 시간을 확인하고 회의를 예약합니다.</string>
+    <string name="mexerica_official_mcp_text_tally">양식을 확인하고 편집합니다.</string>
+    <string name="mexerica_official_mcp_text_beehiiv">발행물을 확인하고 게시물 초안을 작성합니다. 발송하지 않습니다.</string>
+    <string name="mexerica_official_mcp_disconnect_local">여기에서 Bot의 접근 권한이 사라집니다. %1$s에서도 접근 권한을 취소하세요.</string>
     <string name="mexerica_official_mcp_off">아직 켜지지 않았습니다</string>
     <string name="mexerica_official_mcp_ask">이 서버를 운영하는 분이 아직 %1$s을(를) 켜야 합니다. 요청 문구를 복사해 보내 주세요. 그런 다음 여기에서 본인 계정으로 로그인합니다.</string>
     <string name="mexerica_official_mcp_request">제 계정으로 로그인할 수 있도록 Mexerica 서버에서 %1$s을(를) 켜 주세요.</string>

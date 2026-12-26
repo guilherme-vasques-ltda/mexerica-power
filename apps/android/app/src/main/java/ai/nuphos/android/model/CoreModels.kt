@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 package ai.nuphos.android.model
 
 import ai.nuphos.android.mexerica.removed.RemovedPerson
@@ -72,6 +73,7 @@ data class TeamMember(
     val avatarURL: String? = null,
     val role: String? = null,
     val removedAt: String? = null,
+    val isOwner: Boolean? = null,
 ) {
     val displayName: String
         get() = name.ifEmpty { username.ifEmpty { email } }

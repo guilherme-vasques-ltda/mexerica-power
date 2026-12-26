@@ -163,7 +163,7 @@ export function authorizeUrl(
     url.searchParams.set('prompt', 'consent select_account')
     url.searchParams.set('include_granted_scopes', 'false')
   } else url.searchParams.set('resource', provider.resource)
-  url.searchParams.set('scope', provider.scopes.join(' '))
+  if (provider.scopes.length) url.searchParams.set('scope', provider.scopes.join(' '))
 
   return url.href
 }

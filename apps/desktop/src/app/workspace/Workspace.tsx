@@ -7,6 +7,7 @@ import { PortForwardBottomBar } from '../../components/PortForwardBottomBar'
 import { NoTeamSidebar } from '../../components/sidebar/NoTeamSidebar'
 import { setSidebarMode } from '../../components/sidebar/sidebarModeStore'
 import { TeamInvitationsTakeover } from '../../components/TeamInvitationsPanel'
+import { Button } from '../../components/ui/button'
 import { t } from '../../i18n'
 import { recordSessionVisit } from '../../lib/sessionHistory'
 import { NotificationTargetHost } from '../../mexerica/notification-target/NotificationTargetHost'
@@ -113,10 +114,9 @@ function WorkspacePane({ user, onLogout, onUserUpdated }: WorkspaceProps) {
     !invitationTakeoverOpen &&
     (pane?.active ?? true)
 
-  // Full-screen "Create or join team" page (workspace picker). Rendered in the
-  // no-scope shell too, where the picker's entry is also reachable.
   const createOrJoinOverlay = createOrJoinOpen ? (
     <LazyCreateOrJoinTeamView
+      pendingInvitations={pendingInvitations}
       user={user}
       onClose={() => setCreateOrJoinOpen(false)}
       onJoin={joinDiscoverableTeam}
@@ -124,10 +124,6 @@ function WorkspacePane({ user, onLogout, onUserUpdated }: WorkspaceProps) {
     />
   ) : null
 
-  // Onboarding takes over the whole window. It renders before the no-scope
-  // empty shell so a brand-new user sees the guided flow instead of the bare
-  // "no teams" error, and before the main shell so a dev-forced session covers
-  // the app entirely.
   if (onboardingActive) {
     return (
       <LazyOnboardingFlow
@@ -135,6 +131,7 @@ function WorkspacePane({ user, onLogout, onUserUpdated }: WorkspaceProps) {
         user={user}
         dismissable={onboardingForced}
         onClose={closeOnboarding}
+        onInvitationsShown={ws.markInvitationsShown}
         onCreateWorkspace={createWorkspaceForOnboarding}
         pendingInvitations={pendingInvitations}
         onAcceptInvitation={acceptInvitation}
@@ -160,6 +157,23 @@ function WorkspacePane({ user, onLogout, onUserUpdated }: WorkspaceProps) {
       </div>
     )
   }
+
+  const invitationTakeover = invitationTakeoverOpen ? (
+    <PanelErrorBoundary
+      panel="team-invitations"
+      variant="modal"
+      resetKey={takeoverInvitations.length}
+      onClose={closeInvitationTakeover}
+    >
+      <TeamInvitationsTakeover
+        invitations={takeoverInvitations}
+        onAcceptInvitation={acceptInvitation}
+        onRejectInvitation={rejectInvitation}
+        onClose={closeInvitationTakeover}
+        onContinue={continueInvitationTakeover}
+      />
+    </PanelErrorBoundary>
+  ) : null
 
   if (!scope) {
     return (
@@ -201,46 +215,25 @@ function WorkspacePane({ user, onLogout, onUserUpdated }: WorkspaceProps) {
                   {teamsLoading ? t('Retrying…') : t('Retry')}
                 </button>
               </>
-            ) : pendingInvitations.length > 0 ? (
-              <div className="max-w-md text-center">
-                {t('Accept a team invitation from the sidebar to get started.')}
-              </div>
+            ) : teamsLoaded && !teamsLoading ? (
+              <>
+                <p>{t('You are not on a team yet.')}</p>
+                {pendingInvitations.length > 0 && (
+                  <p>{t('Accept a team invitation from the sidebar to get started.')}</p>
+                )}
+                <Button onClick={openCreateTeam}>{t('Create or join team')}</Button>
+              </>
             ) : (
               t('Loading teams…')
             )}
           </div>
         </main>
         {createOrJoinOverlay}
+        {invitationTakeover}
       </div>
     )
   }
 
-  // Shared by the main-shell return below. Not rendered in the onboarding /
-  // login / no-scope branches (onboarding hosts its own copy of the
-  // invitation flow).
-  const invitationTakeover = invitationTakeoverOpen ? (
-    <PanelErrorBoundary
-      panel="team-invitations"
-      variant="modal"
-      resetKey={takeoverInvitations.length}
-      onClose={closeInvitationTakeover}
-    >
-      <TeamInvitationsTakeover
-        invitations={takeoverInvitations}
-        onAcceptInvitation={acceptInvitation}
-        onRejectInvitation={rejectInvitation}
-        onClose={closeInvitationTakeover}
-        onContinue={continueInvitationTakeover}
-      />
-    </PanelErrorBoundary>
-  ) : null
-
-  // Any tab — not just the active one — scoped to a team this account isn't a
-  // member of stops the whole app. Per-tab degradation is what let a workspace
-  // with a broken tab keep looking usable: switching away hid it, while the
-  // broken tab's own pages failed request by request and its chat list
-  // answered with whatever the backend could still scope. One team per
-  // workspace is the design; a tab that can't name its team breaks it.
   const hasUnknownTeamTab =
     teamsLoaded && tabs.some((tab) => !teams.some((team) => team.id === tab.scope.teamId))
 

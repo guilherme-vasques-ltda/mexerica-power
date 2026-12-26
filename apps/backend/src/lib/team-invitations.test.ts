@@ -10,10 +10,13 @@ describe('buildInvitationEmail', () => {
       to: 'invitee@example.com',
       teamName: 'Acme',
       inviterName: 'Alice',
+      role: 'VIEWER',
       appUrl: 'https://example.com/invite',
     })
 
     expect(subject).toBe("You're invited to Acme on Mexerica")
+    expect(html).toContain('Proposed role: <strong>Viewer</strong>')
+    expect(text).toContain('Proposed role: Viewer')
     expect(html).toContain('Alice has invited you to join')
     expect(html).toContain('<strong>Acme</strong>')
     expect(html).toContain('<strong>invitee@example.com</strong>')

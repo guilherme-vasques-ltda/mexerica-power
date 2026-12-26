@@ -113,11 +113,12 @@ export async function confluenceGate(
   return null
 }
 
-/** The server lists every product's tools: a Bot sees only those of Confluence it may use. */
+/** The server lists every product's tools: a Bot sees only those it may use. */
 export async function confluenceTools(
   response: Response,
   body: Uint8Array,
   scopes: readonly string[],
+  allowed = mayUse,
 ): Promise<Response> {
-  return filterListedTools(response, body, (name) => mayUse(name, scopes))
+  return filterListedTools(response, body, (name) => allowed(name, scopes))
 }

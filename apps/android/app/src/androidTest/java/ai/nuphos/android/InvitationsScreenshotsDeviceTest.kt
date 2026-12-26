@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 package ai.nuphos.android
 
 import androidx.compose.foundation.layout.Box
@@ -51,7 +52,7 @@ class InvitationsScreenshotsDeviceTest {
 
     private class Api(val list: List<TeamInvitation>, val hold: CompletableDeferred<Unit>? = null, val failAnswer: Boolean = false) : InvitationsTransport {
         override suspend fun pending(): List<TeamInvitation> { hold?.await(); return list }
-        override suspend fun accept(id: String) { if (failAnswer) throw IOException("offline") }
+        override suspend fun accept(id: String): Boolean { if (failAnswer) throw IOException("offline"); return false }
         override suspend fun reject(id: String) { if (failAnswer) throw IOException("offline") }
     }
     private val teams = object : WorkspaceTransport {

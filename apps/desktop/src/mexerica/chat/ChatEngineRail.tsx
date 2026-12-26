@@ -13,7 +13,8 @@ export const FAVORITES_VIEW = 'favorites'
 
 /** ↑/↓ move between the rail's buttons, Home/End to its ends. */
 function moveFocus(event: KeyboardEvent<HTMLDivElement>) {
-  const step = { ArrowDown: 1, ArrowUp: -1 }[event.key]
+  const forward = getComputedStyle(event.currentTarget).direction === 'rtl' ? -1 : 1
+  const step = { ArrowDown: 1, ArrowUp: -1, ArrowRight: forward, ArrowLeft: -forward }[event.key]
   const buttons = [...event.currentTarget.querySelectorAll<HTMLButtonElement>('button')]
   const at = buttons.indexOf(document.activeElement as HTMLButtonElement)
   let next: number | undefined
@@ -40,7 +41,7 @@ function RailButton({
   children: ReactNode
 }) {
   return (
-    <Tooltip content={label} side="right">
+    <Tooltip content={label} side="inline-end" triggerClassName="shrink-0 @[660px]/picker:w-full">
       <button
         type="button"
         aria-label={label}
@@ -49,16 +50,17 @@ function RailButton({
         data-current={current ? '' : undefined}
         onClick={onClick}
         className={clsx(
-          'relative flex size-8 shrink-0 items-center justify-center rounded-md text-secondary outline-none transition-colors',
+          'relative flex size-8 @[660px]/picker:w-full @[660px]/picker:justify-start @[660px]/picker:px-2 @[660px]/picker:gap-2 shrink-0 items-center justify-center rounded-md text-secondary outline-none transition-colors',
           'hover:bg-state-hover hover:text-main focus-visible:ring-2 focus-visible:ring-line-focus',
           pressed && 'bg-state-selected text-main',
         )}
       >
         {children}
+        <span className="hidden min-w-0 truncate text-xs @[660px]/picker:block">{label}</span>
         {current && (
           <span
             aria-hidden
-            className="absolute bottom-0.5 right-0.5 size-1.5 rounded-full bg-action-primary ring-2 ring-surface-raised"
+            className="absolute bottom-0.5 end-0.5 size-1.5 rounded-full bg-action-primary ring-2 ring-surface-raised"
           />
         )}
       </button>
@@ -82,10 +84,10 @@ export function ChatEngineRail({
   return (
     <div
       role="toolbar"
-      aria-orientation="vertical"
+
       aria-label={t('Engines')}
       onKeyDown={moveFocus}
-      className="flex w-12 shrink-0 flex-col items-center gap-1 border-r border-line-control/60 py-2"
+      className="flex shrink-0 items-center gap-1 p-1 @[540px]/picker:w-12 @[540px]/picker:flex-col @[660px]/picker:w-40"
     >
       <RailButton
         label={t('Favorites')}
@@ -98,8 +100,11 @@ export function ChatEngineRail({
           fill={view === FAVORITES_VIEW ? 'currentColor' : 'none'}
         />
       </RailButton>
-      <span aria-hidden className="my-0.5 h-px w-6 shrink-0 bg-line-control/60" />
-      <div className="flex min-h-0 flex-1 flex-col items-center gap-1 overflow-y-auto scrollbar-none">
+      <span
+        aria-hidden
+        className="hidden @[540px]/picker:block my-0.5 h-px w-6 shrink-0 bg-line-control/60"
+      />
+      <div className="flex min-h-0 min-w-0 flex-1 items-center gap-1 overflow-auto scrollbar-thin @[540px]/picker:w-full @[540px]/picker:flex-col">
         {engines.map((engine) => (
           <RailButton
             key={engine.key}
