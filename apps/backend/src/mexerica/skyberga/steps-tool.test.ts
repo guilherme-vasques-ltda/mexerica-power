@@ -129,6 +129,21 @@ for (const reason of [undefined, 'notice_unavailable']) {
   })
 }
 
+test('an interruption after dispatch is not reported as a cancelled send', async () => {
+  const earlier = { index: 0, status: 'done', ms: 21 }
+  const send = { index: 1, status: 'uncertain', reason: 'cancelled', ms: 43 }
+  const report = { status: 'uncertain', steps: [earlier, send], left: [], screen: null }
+  const { run, calls } = await setup({ answers: [report] })
+  const reply = await run({ work: 'interrupted' })
+
+  expect(reply.structuredContent).toEqual({
+    ...report,
+    steps: [earlier, { index: 1, status: 'uncertain', ms: 43 }],
+  })
+  expect(JSON.stringify(reply.content)).not.toContain('cancelled')
+  expect(calls.map(({ op }) => op)).toEqual(['mark', 'steps-wait'])
+})
+
 test('losing access while waiting is not a receipt or permission to try again', async () => {
   const { run, calls } = await setup({ answers: [null] })
   const reply = await run({ steps })
