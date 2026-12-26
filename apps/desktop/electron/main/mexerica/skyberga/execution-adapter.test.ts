@@ -1,6 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import assert from 'node:assert/strict'
-import { chmodSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { chmodSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
@@ -8,6 +8,7 @@ import { frameChanged, FRAME_GRID } from './capture-adapter.ts'
 import {
   checkNativeDraft,
   prepareNativeExecution,
+  spareExecutor,
   verifyNativeAction,
 } from './execution-adapter.ts'
 import { textFingerprint } from './step-draft.ts'
@@ -89,6 +90,61 @@ test('an executor that does not say how it acted wrote nothing, and any other od
     assert.equal(await job.send(), expected, answer)
     job.discard()
   }
+})
+
+test('a Mac session prepares the next helper before the request without giving it any input', async (t) => {
+  const folder = mkdtempSync(join(tmpdir(), 'executor-'))
+  const executable = join(folder, 'executor')
+  const waiting = join(folder, 'waiting')
+  const sent = join(folder, 'sent')
+  const platform = Object.getOwnPropertyDescriptor(process, 'platform')!
+
+  t.after(() => {
+    Object.defineProperty(process, 'platform', platform)
+    spareExecutor.drop()
+    rmSync(folder, { recursive: true })
+  })
+  writeFileSync(
+    executable,
+    `#!/bin/sh
+[ "$1" = --warm ] || exit 1
+echo $$ > '${waiting}'.$$
+mv '${waiting}'.$$ '${waiting}'
+echo 'ready 1'
+read -r request || exit 1
+echo $$ > '${sent}'
+echo '{"verified":false}'
+read end
+`,
+    { mode: 0o700 },
+  )
+  Object.defineProperty(process, 'platform', { ...platform, value: 'darwin' })
+  spareExecutor.keep(executable)
+  for (let i = 0; i < 100 && !existsSync(waiting); i++)
+    await new Promise((resolve) => setTimeout(resolve, 10))
+  assert.ok(existsSync(waiting))
+  const first = readFileSync(waiting, 'utf8')
+  const job = await prepareNativeExecution(
+    executable,
+    {
+      pid: 2,
+      startTime: '1:1',
+      windowId: 3,
+      mode: 'act',
+      action: 'type_text',
+      role: 'AXTextField',
+      bounds: { x: 0, y: 0, width: 10, height: 10 },
+      text: 'Test',
+    },
+    performance.now() + 900,
+    new AbortController().signal,
+  )
+
+  assert.ok(job)
+  t.after(job.discard)
+  assert.equal(existsSync(sent), false)
+  assert.equal(await job.send(), 'not_dispatched')
+  assert.equal(readFileSync(sent, 'utf8'), first)
 })
 
 test('on Windows the deadline does not age with the ready line of a waiting executor', async (t) => {

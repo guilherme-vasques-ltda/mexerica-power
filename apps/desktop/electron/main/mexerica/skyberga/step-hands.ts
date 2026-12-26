@@ -90,7 +90,10 @@ export function createStepHands(deps: Deps) {
     const admitted = deps.checkCapture(grant)
 
     if (admitted.kind === 'busy_human') return nothing('person_busy')
-    if (admitted.kind === 'policy_denied') return nothing('protected_app')
+    if (admitted.kind === 'policy_denied') {
+      console.log('[probe] policy',Date.now(),'capture')
+      return nothing('protected_app')
+    }
     if (admitted.kind === 'allowed' && place && !sameSurface(admitted.surface, place.window))
       return nothing('target_changed')
     const metadata = admitted.kind === 'allowed' ? deps.metadata(admitted.surface) : null
@@ -123,6 +126,7 @@ export function createStepHands(deps: Deps) {
       })
 
       if (locked) return nothing('locked')
+      if (result.status!=='completed') console.log('[probe] refused',Date.now(),result.error,result.verification)
 
       return { outcome: actionOutcome(result), sent: result.verification !== 'not_dispatched' }
     } finally {

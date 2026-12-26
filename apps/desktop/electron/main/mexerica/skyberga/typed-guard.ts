@@ -235,6 +235,7 @@ export class TypedLineTracker {
     const scopeKey = scopeKeyOf(target)
     const cleanChunk = normalizeBackspaces(chunk)
     const { text: combined, overflow } = this.preview(scopeKey, chunk)
+    if (overflow) console.log('[probe] policy',Date.now(),'full')
 
     return (
       this.isFull(scopeKey) ||

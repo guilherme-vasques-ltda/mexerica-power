@@ -1064,6 +1064,10 @@ if CommandLine.arguments.dropFirst() == ["--self-test"] {
     precondition(menuName(" Salvar Como… ") == menuName("salvar como..."))
     print("Skyberga executor keyboard, shortcut lists, front window and background paste checks passed")
 } else {
+    if CommandLine.arguments.dropFirst() == ["--warm"] {
+        _ = NSRunningApplication.current.bundleIdentifier
+        _ = prepareKeys(" ")
+    }
     FileHandle.standardOutput.write(Data("ready \(DispatchTime.now().uptimeNanoseconds)\n".utf8))
     guard let input = readLine(), input.utf8.count <= 48_000 else { exit(1) }
     do {
