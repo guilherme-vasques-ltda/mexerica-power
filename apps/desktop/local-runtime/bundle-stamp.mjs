@@ -20,6 +20,7 @@ export const PATCH_SOURCES = [
 export const STAMP_SOURCES = [
   'prepare.mjs',
   'computer-use-permission.swift',
+  'mexerica/skyberga-windows.cs',
   'mac-screen-host.swift',
   'rtc-host/main.go',
   'rtc-host/go.mod',
