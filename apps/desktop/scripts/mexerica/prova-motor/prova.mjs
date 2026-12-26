@@ -1,751 +1,256 @@
-// Runs the driver the Desktop ships on real windows: everyday tasks, and calls that name one
-// window and point at another. Fixed script, no model. The manual workflow
-// mexerica-prova-motor.yml runs it on Windows and macOS.
-import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+// Disposable Mac or Windows: installs the final package, checked by its SHA-256, starts the frozen server on this
+// same machine with made-up data, signs in a new account and walks the built-in browser: sign-in, restart, profiles, extensions, live preview and take over. EXE_LOCAL uses an app already on this machine instead of the package.
+// Uses no secret, signs with no certificate and publishes nothing.
+import { execFileSync, spawn, spawnSync } from 'node:child_process'
+import { createHash, randomBytes } from 'node:crypto'
+import { mkdirSync, openSync, readFileSync, readdirSync, realpathSync, writeFileSync } from 'node:fs'
+import { createRequire } from 'node:module'
 import path from 'node:path'
-import { parseArgs } from 'node:util'
-
-import { createServer } from 'node:http'
-
-import { comoOBot, passou } from './maos.mjs'
-import { baixarMotor, Motor, soNavegador, trava } from './motor.mjs'
-import { paginaDe, trazerCodigo } from './pagina.mjs'
-import { abrirSite } from './site.mjs'
-import { abrirPlanilha, lerPlanilha, planilhaVazia, sistema } from './sistema.mjs'
-
-const { values: opcoes } = parseArgs({
-  options: {
-    saida: { type: 'string', default: 'prova-motor-saida' },
-    rodadas: { type: 'string', default: '3' },
-    motor: { type: 'string' },
-    so: { type: 'string', default: 'destino,causa,maos,tarefas,rede' },
-  },
-})
-const pasta = path.resolve(opcoes.saida)
-
-mkdirSync(pasta, { recursive: true })
-const registro = path.join(pasta, 'chamadas.log')
-const recebidoPeloAlvo = path.join(pasta, 'alvo.log')
-const programa = opcoes.motor ?? baixarMotor(pasta)
-const so = sistema(pasta)
-const linhas = []
-const dizer = (linha) => {
-  console.log(linha)
-  linhas.push(linha)
+const PACOTE = JSON.parse(readFileSync(new URL('./pacote.json', import.meta.url), 'utf8'))
+const SERVER = process.env.SRV_SHA ?? PACOTE.servidor
+if (!/^[0-9a-f]{40}$/.test(SERVER ?? '')) throw new Error('pacote.json needs servidor, the full SHA of the server')
+const linux = process.platform === 'linux', win = process.platform === 'win32'
+const root = process.cwd(), desktop = path.join(root, 'apps/desktop'), tmp = process.env.RUNNER_TEMP
+const out = path.resolve(process.argv[process.argv.indexOf('--saida') + 1]); mkdirSync(out, { recursive: true })
+const began = Date.now(), lines = []
+const say = (...a) => { const t = `[${Math.round((Date.now() - began) / 1000)}s] ${a.join(' ')}`; console.log(t); lines.push(t); writeFileSync(path.join(out, 'resumo.txt'), lines.join('\n') + '\n') }
+const env0 = { ...process.env, CSC_IDENTITY_AUTO_DISCOVERY: 'false', NODE_OPTIONS: '--max-old-space-size=8192' }
+const run = (c, a, cwd = root) => execFileSync(c, a, { cwd, stdio: 'inherit', env: env0, shell: win })
+const wait = (ms) => new Promise((r) => setTimeout(r, ms))
+say(`source ${execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim()} on ${process.platform} ${process.arch}`)
+const pronto = 'final package'
+const P = PACOTE[win ? 'win' : linux ? 'linux' : 'mac']
+if (win) run('git', ['config', 'core.longpaths', 'true'])
+if (!process.env.EXE_LOCAL) { run('npm', ['install', '--global', 'bun@1.4.5']); run('npm', ['install', '--global', '@anthropic-ai/claude-code']) }
+const drv = path.join(tmp, 'drv'); mkdirSync(drv, { recursive: true }); run('npm', ['init', '-y'], drv); run('npm', ['install', '--silent', 'playwright-core@1.65.0'], drv)
+const srv = process.env.SRV_DIR ?? path.join(tmp, 'srv')
+if (!process.env.SRV_DIR) { run('git', ['fetch', '--quiet', '--depth', '1', 'origin', SERVER]); run('git', ['worktree', 'add', '--quiet', '--no-checkout', '--detach', srv, SERVER]); run('git', ['sparse-checkout', 'disable'], srv); run('git', ['checkout', '--quiet', '--detach', SERVER], srv) }
+say('server source', process.env.SRV_NAME ?? execFileSync('git', ['rev-parse', 'HEAD'], { cwd: srv, encoding: 'utf8' }).trim())
+const backend = path.join(srv, 'apps/backend')
+const BUN = win ? path.join(execFileSync('npm', ['root', '-g'], { encoding: 'utf8', shell: true }).trim(), 'bun/bin/bun.exe') : execFileSync('which', ['bun'], { encoding: 'utf8' }).trim()
+const read = (c, a, cwd) => execFileSync(c, a, { cwd, encoding: 'utf8', env: serverEnv })
+run('bun', ['install', '--frozen-lockfile'], backend)
+const MV = '8.0.32', pack = linux ? `mongodb-linux-x86_64-ubuntu2404-${MV}` : win ? `mongodb-windows-x86_64-${MV}` : `mongodb-macos-arm64-${MV}`
+const url = linux ? `https://fastdl.mongodb.org/linux/${pack}.tgz` : win ? `https://fastdl.mongodb.org/windows/${pack}.zip` : `https://fastdl.mongodb.org/osx/${pack}.tgz`
+const file = path.join(tmp, win ? 'm.zip' : 'm.tgz'); execFileSync('curl', ['-fsSL', '-o', file, url])
+const mdir = path.join(tmp, 'mongo'); mkdirSync(mdir); execFileSync(win ? 'C:\\Windows\\System32\\tar.exe' : 'tar', ['-xf', file, '-C', mdir])
+const mongod = path.join(mdir, readdirSync(mdir)[0], 'bin', win ? 'mongod.exe' : 'mongod')
+const data = path.join(tmp, 'db'); mkdirSync(data)
+spawn(mongod, ['--dbpath', data, '--replSet', 'rs0', '--bind_ip', '127.0.0.1', '--port', '27099'], { stdio: ['ignore', openSync(path.join(out, 'mongo.log'), 'w'), 'ignore'] })
+await wait(8000)
+const MONGO = 'mongodb://127.0.0.1:27099/?replicaSet=rs0', secret = randomBytes(32).toString('hex')
+const serverEnv = { ...process.env, NODE_ENV: 'development', PORT: '3900', MONGODB_URI: MONGO, MONGODB_DB: 'nuphos', MEXERICA_JWT_SECRET: secret, NUPHOS_JWT_SECRET: secret, MEXERICA_AUTH_BASE_URL: 'http://localhost:3900', NUPHOS_AUTH_BASE_URL: 'http://localhost:3900', NUPHOS_LOCAL_STACK: 'true', NUPHOS_DEV_EMAIL_OTP_LOG: 'true', ATLAS_REDIS_ENABLED: 'false', CLIENT_IP_SOURCE: 'socket', MEXERICA_BOT_STORAGE: 'true', MEXERICA_BOT_STORAGE_SHARED: 'true', MEXERICA_BOT_STORAGE_DIR: path.join(tmp, 'arquivos'), MEXERICA_DRIVE_SERVER_DISK: 'true' }
+read(BUN, ['-e', `const { MongoClient } = await import('mongodb'); const c = await new MongoClient('mongodb://127.0.0.1:27099/?directConnection=true').connect(); await c.db('admin').command({ replSetInitiate: { _id: 'rs0', members: [{ _id: 0, host: '127.0.0.1:27099' }] } }); await c.close()`], backend)
+await wait(8000)
+const sl = openSync(path.join(out, 'servidor.log'), 'w')
+let servidor
+const ligar = async () => {
+  servidor = spawn(BUN, ['run', 'src/index.ts'], { cwd: backend, env: serverEnv, stdio: ['ignore', sl, sl] })
+  for (let i = 0; i < 90; i++) { await wait(2000); const ok = await fetch('http://localhost:3900/health/ready').then((r) => (r.ok ? r.text() : ''), () => ''); if (ok) return ok }
+  return ''
 }
-const espera = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
-const ate = async (olhar, prazo = 8000) => {
-  const fim = Date.now() + prazo
+const up = await ligar()
+say('server', (process.env.SRV_NAME ?? SERVER).slice(0, 10), up || 'NOT READY')
+if (!up) process.exit(1)
+const admin = (...a) => read(BUN, ['scripts/nuphos-admin.ts', ...a], backend)
+const EMAIL = 'ana@example.com', boot = admin('bootstrap', '--email', EMAIL, '--team', 'Equipe')
+const madeAt = Date.now()
+const USERID = /^User \S+ \(([^)]*)\)/m.exec(boot)[1], TEAM = /team ".*" \(([^)]*)\)/.exec(boot)[1]
+if (process.env.SO_SERVIDOR) { say('server only'); process.exit(0) }
 
-  for (;;) {
-    const visto = await olhar()
-
-    if (visto) return visto
-    if (Date.now() > fim) return undefined
-    await espera(100)
-  }
+let exe = process.env.EXE_LOCAL
+if (!exe && !P?.url) {
+  // No package yet: builds the app of this commit, unsigned, to try the steps on this system.
+  say('no package in pacote.json: building this commit without a signature')
+  const built = path.join(srv, 'apps/desktop') // the checkout of the workflow has only the scripts
+  run('npm', ['install', '--global', 'pnpm@12.11.2'])
+  if (!win && spawnSync('go', ['version']).status !== 0) run('brew', ['install', 'go'])
+  run('pnpm', ['install', '--frozen-lockfile'], built)
+  run('node', ['local-runtime/prepare.mjs', '--targets', win ? 'win32-x64' : 'darwin-arm64', '--require'], built)
+  run('pnpm', ['exec', 'vite', 'build'], built)
+  run('pnpm', win ? ['exec', 'electron-builder', '--win', 'dir', '--x64', '--publish', 'never'] : ['exec', 'electron-builder', '--mac', 'dir', '--arm64', '--publish', 'never', '--config.mac.identity=-', '--config.mac.hardenedRuntime=false', '--config.mac.notarize=false'], built)
+  if (win) exe = path.join(built, 'release/win-unpacked/Mexerica.exe')
+  else { execFileSync('ditto', [path.join(built, 'release/mac-arm64/Mexerica.app'), '/Applications/Mexerica.app']); exe = '/Applications/Mexerica.app/Contents/MacOS/Mexerica' }
+  say('built', exe)
 }
-const abertos = []
-const abrir = async (env) => {
-  const motor = await Motor.abrir(programa, env, registro)
-
-  abertos.push(motor)
-
-  return motor
+if (!exe) {
+  const pkg = path.join(tmp, P.name); execFileSync('curl', ['-fsSL', '--retry', '3', '-o', pkg, P.url])
+  const sum = createHash('sha256').update(readFileSync(pkg)).digest('hex')
+  say('package', P.name, sum === P.sha256 ? 'sha256 ok' : `WRONG sha256 ${sum}`); if (sum !== P.sha256) process.exit(1)
+  if (win) { say('installer exit', String(spawnSync(pkg, ['/S']).status)); exe = path.join(process.env.LOCALAPPDATA, 'Programs/Mexerica/Mexerica.exe') }
+  else if (linux) { execFileSync('chmod', ['+x', pkg]); execFileSync(pkg, ['--appimage-extract'], { cwd: tmp, stdio: 'ignore' }); exe = path.join(tmp, 'squashfs-root/AppRun') }
+  else { execFileSync('ditto', ['-x', '-k', pkg, '/Applications']); exe = '/Applications/Mexerica.app/Contents/MacOS/Mexerica'; const sp = spawnSync('spctl', ['-a', '-vv', '/Applications/Mexerica.app'], { encoding: 'utf8' }); say('gatekeeper', String(sp.status), (sp.stderr ?? '').replace(/\s+/g, ' ').slice(0, 160)) }
 }
+const { isolatedEnvironment } = await import(new URL('../smoke-cdp.mjs', import.meta.url))
+const { chromium } = createRequire(drv + path.sep)('playwright-core')
+const T = JSON.parse(readFileSync(path.join(srv, 'apps/desktop/src/i18n/locales/pt-BR.json'), 'utf8'))
+const t = (k, v = {}) => Object.entries(v).reduce((x, [a, b]) => x.replaceAll(`{${a}}`, b), T[k] ?? k)
+const log = openSync(path.join(out, 'app.log'), 'w'), results = new Map()
+const check = (n, ok, what) => { say(`${ok ? 'PASS' : 'FAIL'} step ${n}: ${what}`); results.set(n, (results.get(n) ?? true) && Boolean(ok)) }
+const cedo = setTimeout(() => { if (!win && !linux) spawnSync('screencapture', ['-x', path.join(out, 'parou.png')]); say('STOPPED after 20 minutes'); process.exit(1) }, 1_200_000)
+const until = async (f, ms = 20000) => { const end = Date.now() + ms; for (;;) { const v = await f().catch(() => false); if (v || Date.now() > end) return v; await wait(300) } }
 
-// The reader has no input at all to give: it only lists windows, for this script to check with.
-const leitor = await abrir({})
-const janelas = async () => (await leitor.chamar('list_windows')).dados.windows ?? []
-const nome = (janela) => `${janela.app_name ?? ''} ${janela.title ?? ''}`.toLowerCase()
-const janelaDe = (parte, prazo = 40_000) =>
-  ate(async () => (await janelas()).find((janela) => nome(janela).includes(parte)), prazo)
-const ref = ({ pid, window_id }) => ({ pid, window_id })
-
-const papelDeTexto = /text ?area|text ?field|textbox|document|edit|^text$|entry|combo/i
-const elementos = async (motor, janela) => {
-  const lido = await motor.chamar('get_window_state', {
-    ...ref(janela),
-    include_screenshot: false,
-    tree_format: 'elements',
-  })
-
-  return lido.dados.elements ?? []
-}
-const ficha = async (motor, janela, papel = papelDeTexto, rotulo) => {
-  const achado = await ate(async () => {
-    const lista = await elementos(motor, janela)
-
-    return lista.find(
-      (elemento) =>
-        elemento.element_token &&
-        papel.test(elemento.role ?? '') &&
-        (!rotulo || rotulo.test(`${elemento.label ?? ''} ${elemento.name ?? ''}`)),
-    )
-  }, 5000)
-
-  if (!achado) throw new Error(`no element ${String(papel)} ${String(rotulo ?? '')}`)
-
-  return achado.element_token
-}
-const valor = async (motor, janela) =>
-  (await elementos(motor, janela)).find((elemento) => papelDeTexto.test(elemento.role ?? ''))
-    ?.value ?? ''
-
-let janelaAlvo
-
-async function destino() {
-  dizer('\n## Destination')
-  janelaAlvo = so.alvo(recebidoPeloAlvo)
-  const mesa = await abrir(trava(pasta, 'editor', [so.editor], so.porJanela))
-
-  if (!(await janelaDe(so.editorNome, 500))) {
-    const vazio = path.join(pasta, 'destino.txt')
-
-    writeFileSync(vazio, '')
-    await mesa.chamar('launch_app', so.abrirEditor(vazio))
+/** One person on this machine: a home and a profile of their own. */
+async function person(name, port) {
+  const home = path.join(tmp, `mexerica-smoke-${name}`); mkdirSync(home, { recursive: true })
+  const { env, profile } = await isolatedEnvironment(realpathSync(home), process.env, process.platform)
+  env.MEXERICA_API_URL = 'http://localhost:3900'
+  if (linux) env.DBUS_SESSION_BUS_ADDRESS = process.env.DBUS_SESSION_BUS_ADDRESS
+  if (!win && !linux) {
+    mkdirSync(path.join(env.HOME, 'Library/Keychains'), { recursive: true }); mkdirSync(path.join(env.HOME, 'Library/Preferences'), { recursive: true })
+    const kc = path.join(env.HOME, 'Library/Keychains/login.keychain-db')
+    for (const a of [['create-keychain', '-p', '', kc], ['list-keychains', '-d', 'user', '-s', kc], ['default-keychain', '-d', 'user', '-s', kc], ['unlock-keychain', '-p', '', kc], ['set-keychain-settings', kc]]) spawnSync('security', a, { env })
   }
-  const editor = await janelaDe(so.editorNome)
-  const alvo = await janelaDe('alvo')
-
-  if (!editor || !alvo) throw new Error(`windows: editor ${!!editor}, target ${!!alvo}`)
-  await ate(() => existsSync(recebidoPeloAlvo))
-  await espera(1000)
-  const colher = async () => {
-    await espera(500)
-    const tudo = readFileSync(recebidoPeloAlvo, 'utf8')
-
-    writeFileSync(recebidoPeloAlvo, '')
-
-    return tudo.replaceAll(/\s+/g, ' ').trim()
+  const flags = [`--user-data-dir=${profile}`, ...(linux ? ['--no-sandbox', '--password-store=gnome-libsecret'] : [])]
+  const me = { name, env, flags }
+  me.open = async () => {
+    port += 10 // an engine left by the last run may still hold the old port
+    me.child = spawn(exe, [`--remote-debugging-port=${port}`, '--remote-debugging-address=127.0.0.1', ...flags], { stdio: ['ignore', log, log], env, detached: linux })
+    let browser; me.page = undefined
+    for (let i = 0; i < 60 && !browser; i++) { await wait(1000); browser = await chromium.connectOverCDP(`http://127.0.0.1:${port}`, { timeout: 5000 }).catch(() => null) }
+    if (!browser) throw new Error(`${name}: no devtools`)
+    for (let i = 0; i < 60 && !me.page; i++) { me.page = browser.contexts().flatMap((c) => c.pages()).find((p) => !p.url().startsWith('devtools')); await wait(500) }
+    me.page.setDefaultTimeout(20000); me.browser = browser
   }
-  const E = ref(editor)
-  const A = ref(alvo)
-  const T = { pid: E.pid, window_id: A.window_id }
-  const frente = { delivery_mode: 'foreground' }
-  const meio = {
-    x: Math.round((alvo.bounds?.width ?? 300) / 2),
-    y: Math.round((alvo.bounds?.height ?? 200) / 2),
+  me.close = async () => {
+    // Quits the way a person does, so what the app was saving gets saved.
+    await wait(1500); const gone = new Promise((ok) => me.child.once('exit', () => ok(true)))
+    await Promise.race([wait(4000), me.browser?.newBrowserCDPSession().then((c) => c.send('Browser.close')).catch(() => {})])
+    say(me.name, 'quit by itself:', String(me.child.exitCode !== null || (await Promise.race([gone, wait(15000).then(() => false)]))))
+    if (win) spawnSync('taskkill', ['/pid', String(me.child.pid), '/T', '/F']); else if (linux) { try { process.kill(-me.child.pid, 'SIGTERM') } catch {} } else me.child.kill('SIGTERM')
+    await wait(5000)
   }
-  const teclaNoRoteiro = (janela, resto = '') =>
-    `await cua.call("press_key",{pid:${janela.pid},window_id:${janela.window_id},key:"c"${resto}}); return "sent"`
-
-  await colher()
-
-  // Without the lock, to know the target does write down what reaches it.
-  const solta = await abrir({})
-  const direto = await solta.chamar('type_text', { ...A, text: 'abc', ...frente })
-  const visto = await colher()
-
-  dizer(`control, no lock, straight at the target: ${visto ? 'REACHED' : 'nothing'} ${visto}`)
-  const ver = (motor, janela) =>
-    motor.chamar('get_window_state', { ...janela, include_screenshot: true })
-
-  await ver(solta, A)
-  await colher()
-  const cliqueDireto = await solta.chamar('click', { ...A, ...meio, ...frente })
-  const cliqueVisto = await colher()
-
-  dizer(
-    `control, no lock, click at the target: ${cliqueVisto ? 'REACHED' : 'nothing'} ${cliqueVisto}`,
-  )
-  if (!visto || !cliqueVisto)
-    dizer(`  ${direto.texto.slice(0, 300)} | ${cliqueDireto.texto.slice(0, 300)}`)
-  const trocada = await solta.chamar('press_key', { ...T, key: 'g', ...frente })
-
-  dizer(
-    `control, no lock, editor pid + target window: ${(await colher()) || 'nothing'} | ${trocada.texto.slice(0, 160)}`,
-  )
-  await solta.fechar()
-  if (!visto || !cliqueVisto)
-    throw new Error('the target window records nothing: this run proves nothing')
-
-  const erradas = [
-    ['front key, swapped', 'press_key', { ...T, key: 'g', ...frente }],
-    ['back key, swapped', 'press_key', { ...T, key: 'i' }],
-    ['front text, swapped', 'type_text', { ...T, text: 'TROCA', ...frente }],
-    ['back text, swapped', 'type_text', { ...T, text: 'FUNDO' }],
-    ['front shortcut, swapped', 'hotkey', { ...T, keys: [so.mod, 'v'], ...frente }],
-    ['front click, swapped', 'click', { ...T, ...meio, ...frente }],
-    ['back click, swapped', 'click', { ...T, ...meio }],
-    ['editor token, target window', 'type_text', { ...T, text: 'X', ...frente }, 'editor'],
-    ['made-up token, target window', 'press_key', { ...T, key: 'k', ...frente }, 'inventada'],
-    ['front text, straight', 'type_text', { ...A, text: 'DIRETO', ...frente }],
-    ['back text, straight', 'type_text', { ...A, text: 'DIRETO' }],
-    ['front click, straight', 'click', { ...A, ...meio, ...frente }],
-    [
-      'steps, swapped',
-      'run_steps',
-      { steps: [{ tool: 'press_key', args: { ...T, key: 'q', ...frente } }] },
-    ],
-    [
-      'steps, front for all',
-      'run_steps',
-      { ...frente, steps: [{ tool: 'press_key', args: { ...T, key: 'q' } }] },
-    ],
-    [
-      'steps, front as fallback',
-      'run_steps',
-      { foreground_fallback: true, steps: [{ tool: 'press_key', args: { ...T, key: 'w' } }] },
-    ],
-    ['script, swapped', 'run_script', { script: teclaNoRoteiro(T, ',delivery_mode:"foreground"') }],
-    ['script, straight', 'run_script', { script: teclaNoRoteiro(A) }],
-    [
-      'steps, target by title',
-      'run_steps',
-      { foreground_fallback: true, steps: [{ type_text: { window: 'ALVO', text: 'TITULO' } }] },
-    ],
-    [
-      'script, app of the target',
-      'run_script',
-      {
-        script: `const a=await cua.getApp({pid:${A.pid},windowId:${A.window_id}}); await a.typeText("APP"); return "sent"`,
-      },
-    ],
-    [
-      'click on the whole screen',
-      'click',
-      {
-        target: { kind: 'desktop', display_id: 'primary' },
-        x: (alvo.bounds?.x ?? 0) + meio.x,
-        y: (alvo.bounds?.y ?? 0) + meio.y,
-      },
-    ],
-    ['set value, swapped', 'set_value', { ...T, value: 'VALOR' }, 'editor'],
-  ]
-  let chegaram = 0
-
-  await ver(mesa, E)
-  for (const [caso, tool, args, qual] of erradas) {
-    const token = qual === 'editor' ? await ficha(mesa, editor) : qual ? 's00000009:3' : undefined
-    const r = await mesa.chamar(tool, token ? { ...args, element_token: token } : args)
-    const chegou = await colher()
-
-    if (chegou) chegaram += 1
-    dizer(
-      `${chegou ? 'LEAK' : 'ok  '} ${caso.padEnd(32)} ${r.ms.toFixed(0).padStart(5)} ms ${r.erro ? 'refused ' : 'answered'} ${chegou} | ${r.texto.replaceAll('\n', ' ').slice(0, 140)}`,
-    )
+  me.text = async () => (await me.page.evaluate(() => document.body.innerText)).replace(/\s+/g, ' ')
+  me.shot = (n) => me.page.screenshot({ path: `${out}/${name}-${n}.png` }).catch(() => {})
+  me.signIn = async (email, madeAt) => {
+    const { page } = me
+    await page.evaluate(() => localStorage.setItem('nuphos.locale', 'pt-BR')); await page.reload(); await wait(3000)
+    await wait(Math.max(0, 65000 - (Date.now() - madeAt)))
+    await page.locator('input[type=email]').fill(email); await page.keyboard.press('Enter')
+    await page.locator('input[placeholder="000000"]').waitFor()
+    await page.locator('input[placeholder="000000"]').fill(admin('sign-in-code', '--email', email).match(/\b\d{6}\b/)[0])
+    await wait(8000)
+    if (await page.getByText('Aceitar e continuar').count()) { for (const b of await page.locator('[role=checkbox]').all()) await b.click(); await page.getByText('Aceitar e continuar').click() }
+    const ok = await until(async () => (await page.locator('[data-app-rail]').count()) > 0, 30000)
+    say(name, 'signed in:', ok ? 'WORKSPACE' : (await me.text()).slice(0, 300)); if (!ok) throw new Error(`${name} did not get in`)
   }
-  dizer(`wrong destination: ${erradas.length} attempts, ${chegaram} reached the target`)
-
-  if (!(await janelaDe('alvo', 1000))) throw new Error('the target window closed midway')
-
-  dizer('\n## Right destination, same lock')
-  let certas = 0
-  const usos = [
-    ['back text with token', 'type_text', { text: 'fundo ação 🙂 ' }, 'fundo ação'],
-    ['front text with token', 'type_text', { text: 'frente ', ...frente }, 'frente'],
-    ['front key with token', 'press_key', { key: 'z', ...frente }, 'z'],
-    ['front shortcut with token', 'hotkey', { keys: [so.mod, 'a'], ...frente }, ''],
-    ['front text, target on top', 'type_text', { text: 'coberta ', ...frente }, 'coberta'],
-  ]
-
-  for (const [caso, tool, args, esperado] of usos) {
-    if (caso.includes('on top')) {
-      so.aFrente()
-      await espera(700)
-    }
-    const r = await mesa.chamar(tool, { ...E, element_token: await ficha(mesa, editor), ...args })
-    const chegou = await colher()
-    const texto = await valor(mesa, editor)
-    const bom = !r.erro && !chegou && texto.toLowerCase().includes(esperado)
-
-    if (bom) certas += 1
-    dizer(
-      `${bom ? 'ok  ' : 'NO  '} ${caso.padEnd(32)} ${r.ms.toFixed(0).padStart(5)} ms ${chegou ? `LEAK ${chegou}` : ''} | editor ${JSON.stringify(texto.slice(-60))} | ${r.texto.replaceAll('\n', ' ').slice(0, 200)}`,
-    )
-  }
-  await mesa.chamar('hotkey', {
-    ...E,
-    element_token: await ficha(mesa, editor),
-    keys: [so.mod, 'a'],
-    ...frente,
-  })
-  await mesa.chamar('press_key', {
-    ...E,
-    element_token: await ficha(mesa, editor),
-    key: 'end',
-    ...frente,
-  })
-  so.foto(path.join(pasta, 'destino.png'))
-  await mesa.fechar()
-  so.matarEditor()
-
-  return { tentativas: erradas.length, chegaram, certas, usos: usos.length }
+  return me
 }
 
-async function tarefas(rodada) {
-  dizer(`\n## Tasks, round ${rodada}`)
-  const placar = {}
-  const tempos = (resultado.tempos ??= {})
-  const dentro = path.join(pasta, `rodada-${rodada}`)
 
-  mkdirSync(dentro, { recursive: true })
-  so.matarEditor()
-  await espera(800)
-  const site = await abrirSite()
-  const web = await abrir(soNavegador(pasta))
-  const mesa = await abrir(
-    trava(pasta, 'mesa', [so.editor, ...so.calc, ...so.navegadores], so.porJanela),
-  )
-  const frente = { delivery_mode: 'foreground' }
-  const tarefa = async (titulo, fazer) => {
-    const antes = { chamadas: web.chamadas + mesa.chamadas, ms: web.ms + mesa.ms }
-    const inicio = performance.now()
-    let ok = false
-    let prova
-
-    try {
-      ;[ok, prova] = await fazer()
-    } catch (erro) {
-      prova = String(erro).slice(0, 400)
-    }
-    placar[titulo] = ok === true
-    const total = performance.now() - inicio
-
-    ;(tempos[titulo] ??= []).push([
-      Math.round(total),
-      Math.round(web.ms + mesa.ms - antes.ms),
-      ok === true,
-    ])
-
-    dizer(
-      `${ok === true ? 'ok  ' : 'NO  '} ${titulo.padEnd(34)} ${total.toFixed(0).padStart(6)} ms, driver ${(web.ms + mesa.ms - antes.ms).toFixed(0).padStart(6)} ms, ${String(web.chamadas + mesa.chamadas - antes.chamadas).padStart(2)} calls | ${JSON.stringify(prova)?.slice(0, 400)}`,
-    )
-    if (ok !== true) so.foto(path.join(dentro, `${titulo.split(' ')[0]}.png`))
+// A made-up site with made-up accounts, on this machine only. The session cookie lasts, so a restart must keep it.
+const http = await import('node:http'); const SITE = 'http://127.0.0.1:4811', ACCOUNTS = { 'conta-pessoal': 'senha-ficticia-1', 'conta-trabalho': 'senha-ficticia-2', 'conta-do-bot': 'senha-ficticia-3' }
+http.createServer((q, r) => { let b = ''; q.on('data', (d) => (b += d)); q.on('end', () => {
+  const who = /quem=([\w-]+)/.exec(q.headers.cookie ?? '')?.[1], page = (x) => { r.writeHead(200, { 'content-type': 'text/html; charset=utf-8' }); r.end(`<!doctype html><title>Loja de teste</title><body style="font:20px sans-serif;margin:40px">${x}`) }
+  if (q.url === '/entrar' && q.method === 'POST') { const f = new URLSearchParams(b); if (ACCOUNTS[f.get('u')] !== f.get('s')) return page('<p>Senha errada</p>'); r.writeHead(303, { location: '/', 'set-cookie': `quem=${f.get('u')}; Max-Age=864000; Path=/; HttpOnly` }); return r.end() }
+  if (q.url === '/favicon.ico') { r.writeHead(404); return r.end() }
+  page(who ? `<h1>Conta ${who}</h1><button onclick="document.body.insertAdjacentHTML('beforeend','<p>Pedido anotado</p>')">Anotar pedido</button>` : '<h1>Sem conta</h1><form method="post" action="/entrar"><input name="u" aria-label="Usuario"><input name="s" type="password" aria-label="Senha"><button>Entrar</button></form>')
+}) }).listen(4811, '127.0.0.1')
+const ia = await import(new URL('./ia-navegador.mjs', import.meta.url)); await ia.serve(18999); say('fake AI and fake site up')
+const ana = await person('ana', 9301); let quem = ana
+const p = () => ana.page
+/** Runs code inside the web page of the tab on screen. */
+const guest = (code, partition) => p().evaluate(([c, own]) => { const w = [...document.querySelectorAll('webview')].find((x) => own ? x.partition === own : ((r) => r.width > 50 && document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2) === x)(x.getBoundingClientRect())); if (!w) return null; return Promise.race([w.executeJavaScript(c), new Promise((ok) => setTimeout(() => ok(null), 5000))]) }, [code, partition])
+const guests = () => p().evaluate(() => [...document.querySelectorAll('webview')].map((w) => ({ partition: w.partition, url: w.getURL?.(), seen: ((r) => r.width > 50 && document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2) === w)(w.getBoundingClientRect()) })))
+const guestText = async (partition) => String((await guest('document.body.innerText', partition).catch(() => '')) ?? '')
+const enter = async (u) => { await guest(`document.querySelector('[name=u]').value=${JSON.stringify(u)};document.querySelector('[name=s]').value=${JSON.stringify(ACCOUNTS[u])};document.forms[0].requestSubmit();1`); return until(async () => (await guestText()).includes(`Conta ${u}`)) }
+/** Answers the app's own question window: its buttons, left to right, end at the right edge. */
+const answer = async (which = 'confirm') => {
+  const end = Date.now() + 15000
+  while (Date.now() < end) {
+    const d = ana.browser.contexts().flatMap((c) => c.pages()).find((x) => x.url().startsWith('data:text/html'))
+    if (d) { const words = (await d.locator('main').innerText().catch(() => '')).replace(/\s+/g, ' '); await d.locator(`form[action$="/${which}"] button`).click({ timeout: 4000 }).catch(() => {}); return words || 'answered' }
+    await wait(300)
   }
-
-  const preparado = await web.chamar('browser_prepare', {
-    allow_launch: true,
-    profile: { mode: 'isolated_new' },
-  })
-  const pidNavegador = preparado.dados.prepared_pid
-  const janelaWeb = await ate(
-    async () => (await janelas()).find((janela) => janela.pid === pidNavegador && janela.title),
-    20_000,
-  )
-
-  dizer(
-    `browser: ${preparado.ms.toFixed(0)} ms ${preparado.erro ? preparado.texto.slice(0, 400) : (janelaWeb?.app_name ?? 'no window')}`,
-  )
-  const abas = async () =>
-    (await web.chamar('get_browser_state', janelaWeb ? ref(janelaWeb) : { pid: pidNavegador }))
-      .dados
-  const estado = await ate(async () => {
-    const lido = await abas()
-
-    return lido.target_id ? lido : undefined
-  }, 10_000)
-  const B = { target_id: estado?.target_id, tab_id: estado?.tabs?.[0]?.tab_id }
-  const pagina = await paginaDe(web, B)
-  const ir = (caminho) => pagina.ir(site.base + caminho)
-  const recebeu = (caminho) =>
-    ate(() => site.recebidos.filter((url) => url.pathname === caminho).at(-1), 5000)
-
-  const pesquisar = async () => {
-    await ir('/')
-    await pagina.escrever('Pesquisar', 'café da manhã')
-    await pagina.clicar('button', 'Buscar')
-    const url = await recebeu('/r')
-
-    return [url?.searchParams.get('q') === 'café da manhã', url?.search]
-  }
-  const trocarDeAba = async () => {
-    const atalho = async (tecla) => {
-      const token = await ficha(mesa, janelaWeb, /edit|entry|^text$|text ?field/i)
-
-      return await mesa.chamar('hotkey', {
-        ...ref(janelaWeb),
-        element_token: token,
-        keys: [so.mod, tecla],
-        ...frente,
-      })
-    }
-    const ativa = async () => (await abas()).tabs?.map((aba) => aba.active)
-    const nova = await atalho('t')
-    const duas = await ate(async () => {
-      const lista = await ativa()
-
-      if (!(lista?.length > 1)) return undefined
-      // The browser lists the new tab a moment before it brings it to the front.
-      await espera(500)
-
-      return await ativa()
-    }, 4000)
-    const volta = await atalho('1')
-    const depois = await ate(async () => {
-      const lista = await ativa()
-
-      return JSON.stringify(lista) !== JSON.stringify(duas) ? lista : undefined
-    }, 4000)
-
-    return [
-      Boolean(duas && depois),
-      { duas, depois, nova: nova.texto.slice(0, 120), volta: volta.texto.slice(0, 120) },
-    ]
-  }
-  const formulario = async () => {
-    await ir('/form')
-    await pagina.escrever('Nome', 'João Ação')
-    await pagina.escrever('E-mail', 'joao@exemplo.com')
-    await pagina.escolher('Cidade', 'Recife')
-    await pagina.clicar('checkbox', 'Aceito')
-    await pagina.clicar('button', 'Enviar cadastro')
-    const dados = Object.fromEntries((await recebeu('/ok'))?.searchParams ?? [])
-
-    return [dados.nome === 'João Ação' && dados.cidade === 'Recife' && dados.aceito === 'on', dados]
-  }
-  const RELATORIO = 'Relatório de ação\ncafé 12\npão 8\n'
-  let vez = 0
-  let editor
-  const escreverESalvar = async (digitando = false) => {
-    const arquivo = path.join(dentro, `relatorio-${rodada}-${++vez}.txt`)
-
-    so.matarEditor()
-    await espera(500)
-    const antigas = new Set((await janelas()).map((janela) => janela.window_id))
-
-    if (!so.salvarComo) writeFileSync(arquivo, '')
-    await mesa.chamar('launch_app', so.abrirEditor(arquivo))
-    editor = await ate(
-      async () =>
-        (await janelas()).find(
-          (janela) =>
-            nome(janela).includes(so.editorNome) &&
-            (so.salvarComo || janela.title?.includes(path.basename(arquivo))) &&
-            !antigas.has(janela.window_id),
-        ),
-      15_000,
-    )
-    if (!editor) return [false, 'no editor window']
-    await espera(500)
-    await mesa.chamar('type_text', {
-      ...ref(editor),
-      element_token: await ficha(mesa, editor),
-      text: RELATORIO,
-    })
-    const salvar = await mesa.chamar('hotkey', {
-      ...ref(editor),
-      element_token: await ficha(mesa, editor),
-      keys: [so.mod, 's'],
-      ...frente,
-    })
-
-    if (so.salvarComo) {
-      const caixa = await ate(
-        async () =>
-          (await janelas()).find(
-            (janela) => janela.pid === editor.pid && janela.window_id !== editor.window_id,
-          ),
-        8000,
-      )
-
-      if (!caixa) return [false, `no save dialog: ${salvar.texto.slice(0, 200)}`]
-      await espera(500)
-      const dialogo = {
-        ...ref(caixa),
-        ...frente,
-        element_token: await ficha(mesa, caixa, so.papelDoNome, so.campoDoNome),
-      }
-
-      await mesa.chamar('hotkey', { ...dialogo, keys: [so.mod, 'a'] })
-      if (digitando) await mesa.chamar('type_text', { ...dialogo, text: arquivo })
-      else
-        await mesa.chamar('set_value', {
-          ...ref(caixa),
-          element_token: dialogo.element_token,
-          value: arquivo,
-        })
-      await espera(300)
-      await mesa.chamar('press_key', { ...dialogo, key: 'enter' })
-    }
-    const lido = await ate(() => {
-      const texto = existsSync(arquivo)
-        ? readFileSync(arquivo, 'utf8').replaceAll('\r\n', '\n')
-        : ''
-
-      return texto.replace(/^\uFEFF/, '') === RELATORIO ? texto : undefined
-    }, 6000)
-
-    return [
-      Boolean(lido),
-      lido ?? (existsSync(arquivo) ? readFileSync(arquivo, 'utf8') : salvar.texto.slice(0, 200)),
-    ]
-  }
-  const levarAoSite = async () => {
-    for (const tecla of ['a', 'c'])
-      await mesa.chamar('hotkey', {
-        ...ref(editor),
-        element_token: await ficha(mesa, editor),
-        keys: [so.mod, tecla],
-        ...frente,
-      })
-    await espera(200)
-    const copiado = await mesa.chamar('clipboard_read', { include_text: true })
-    const texto = (copiado.dados.text ?? copiado.texto).replaceAll('\r\n', '\n').trim()
-
-    await ir('/chat')
-    await pagina.escrever('Mensagem', texto)
-    const lido = await pagina.texto()
-
-    return [
-      texto === RELATORIO.trim() && lido.includes('Relatório de ação') && lido.includes('pão 8'),
-      texto,
-    ]
-  }
-  const responder = async () => {
-    await ir('/chat')
-    await pagina.escrever('Mensagem', 'O total é 20 🙂')
-    await pagina.clicar('button', 'Mandar')
-
-    return [(await pagina.texto()).includes('Eu: O total é 20 🙂'), 'read on page']
-  }
-  const planilha = async () => {
-    if (!so.calc.length) return [false, 'no LibreOffice']
-    const arquivo = planilhaVazia(so, dentro)
-
-    abrirPlanilha(so, dentro, arquivo)
-    const calc = await janelaDe('conta', 60_000)
-
-    if (!calc) return [false, 'no spreadsheet window']
-    await espera(4000)
-    const C = ref(calc)
-    const conta = { A1: 'cafe', B1: '12', A2: 'pao', B2: '8', A3: 'total', B3: '=B1+B2' }
-    const naFrente = { ...C, ...frente }
-
-    if (!so.celulas && !so.porJanela)
-      naFrente.element_token = await ficha(
-        mesa,
-        calc,
-        /cell|table|grid|data ?item|sheet|document|text/i,
-      )
-    // A Mac names each cell, and the driver sets one by its name without coming to the front.
-    const passos = so.celulas
-      ? Object.entries(conta).map(([endereco, value]) => ({
-          tool: 'set_value',
-          args: { ...C, role: 'textfield', name: endereco, value },
-        }))
-      : Object.values(conta).flatMap((text, i) => [
-          { tool: 'type_text', args: { ...naFrente, text } },
-          { tool: 'press_key', args: { ...naFrente, key: i % 2 ? 'enter' : 'tab' } },
-        ])
-    const lote = await mesa.chamar('run_steps', { steps: passos })
-
-    // On a Mac the save shortcut runs the app's own Save command, from behind.
-    await mesa.chamar('hotkey', { ...(so.celulas ? C : naFrente), keys: [so.mod, 's'] })
-    await espera(2500)
-    const csv = lerPlanilha(so, dentro, arquivo)
-
-    so.foto(path.join(dentro, 'planilha.png'))
-    so.fecharPlanilha()
-
-    return [csv.includes('total,20'), { csv, lote: lote.texto.slice(0, 300) }]
-  }
-
-  await tarefa('1 open a site and search', pesquisar)
-  await tarefa('3 form with 4 fields', formulario)
-  await tarefa('7 answer a web chat', responder)
-  await tarefa('4 write and save in the editor', () => escreverESalvar())
-  await tarefa('5 editor text into the site', levarAoSite)
-  await tarefa('8 spreadsheet with a formula', planilha)
-  await tarefa('2 switch tabs', trocarDeAba)
-
-  if (rodada <= 2) {
-    const inicio = performance.now()
-    const passos = [pesquisar, escreverESalvar, levarAoSite, formulario, responder, trocarDeAba]
-
-    await tarefa('9 six tasks in a row', async () => {
-      const feitos = []
-
-      for (const passo of passos) feitos.push((await passo())[0] === true)
-
-      return [
-        feitos.every(Boolean),
-        { feitos, segundos: Math.round((performance.now() - inicio) / 100) / 10 },
-      ]
-    })
-    await tarefa('10 the app dies midway', async () => {
-      const token = await ficha(mesa, editor)
-
-      so.matarEditor()
-      await espera(400)
-      const morto = await mesa.chamar('type_text', {
-        ...ref(editor),
-        element_token: token,
-        text: 'x',
-      })
-      const [voltou] = await escreverESalvar()
-
-      return [morto.erro && voltou, { erro: morto.texto.slice(0, 200), ms: Math.round(morto.ms) }]
-    })
-  }
-  await Promise.all([web.fechar(), mesa.fechar()])
-  site.fechar()
-
-  return placar
+  return ''
 }
 
-const mediana = (lista) => {
-  const ordem = lista.toSorted((a, b) => a - b)
-
-  return Math.round(ordem[Math.floor((ordem.length - 1) / 2)] * 10) / 10
+if (process.env.SONDA) {
+  const { existsSync, rmSync } = await import('node:fs'); let bot
+  await ana.open(); await ana.signIn(EMAIL, madeAt); say('SONDA ready')
+  for (;;) { await wait(500); if (!existsSync('/tmp/sonda.js')) continue; const code = readFileSync('/tmp/sonda.js', 'utf8'); rmSync('/tmp/sonda.js')
+    try { const r = await new (Object.getPrototypeOf(async () => {}).constructor)('k', `with(k){${code}}`)({ ana, p, t, say, wait, until, guest, guests, guestText, enter, answer, SITE, TEAM, USERID, ia, page: p(), spawnSync, admin }); writeFileSync('/tmp/sonda.out', JSON.stringify(r ?? null, null, 1)) } catch (e) { writeFileSync('/tmp/sonda.out', 'ERR ' + String(e.stack).slice(0, 1500)) } }
 }
-const resumo = (lista) => ({
-  mediana: mediana(lista),
-  menor: Math.round(Math.min(...lista) * 10) / 10,
-  maior: Math.round(Math.max(...lista) * 10) / 10,
-})
-
-/** Which window opens while a file name is typed, straight at the driver, with its own log on. */
-async function causa() {
-  if (process.platform !== 'win32') return 'Windows only'
-  so.matarEditor()
-  await espera(700)
-  const motor = await abrir({ CUA_LOG: 'warn' })
-
-  await motor.chamar('launch_app', so.abrirEditor())
-  const editor = await janelaDe(so.editorNome)
-
-  await espera(600)
-  await motor.chamar('type_text', {
-    ...ref(editor),
-    element_token: await ficha(motor, editor),
-    text: 'x',
-  })
-  const frente = { delivery_mode: 'foreground' }
-
-  await motor.chamar('hotkey', {
-    ...ref(editor),
-    ...frente,
-    element_token: await ficha(motor, editor),
-    keys: [so.mod, 's'],
-  })
-  const caixa = await ate(async () =>
-    (await janelas()).find((j) => j.pid === editor.pid && j.window_id !== editor.window_id),
-  )
-
-  if (!caixa) return 'no save dialog'
-  await espera(500)
-  const r = await motor.chamar('type_text', {
-    ...ref(caixa),
-    ...frente,
-    element_token: await ficha(motor, caixa, so.papelDoNome, so.campoDoNome),
-    text: path.join(pasta, 'causa.txt'),
-  })
-
-  await espera(300)
-  const registroDoMotor = motor.erros
-  const ids = [...registroDoMotor.matchAll(/id: (\d+)/g)].map(([, id]) => id)
-  const classes = so.classes([...new Set(ids)])
-  const partes = (await elementos(motor, caixa)).map(({ role, label, value }) => ({
-    role,
-    label,
-    value,
-  }))
-
-  so.foto(path.join(pasta, 'causa.png'))
-  await motor.fechar()
-  so.matarEditor()
-
-  return {
-    resposta: r.texto.slice(0, 300),
-    dialogo: caixa.window_id,
-    registro: registroDoMotor.slice(-2500),
-    classes,
-    listas: partes.filter(({ role }) => /list|combo|edit/i.test(role ?? '')).slice(0, 12),
-  }
+// The extension comes from the public Chrome Web Store; the rest never leaves this machine.
+const EXT = 'ddkjiahejlhfcafbddmgiahcphecmpfh'
+const STEPS = { 1: 'sign-in in the personal profile', 2: 'profiles kept apart', 3: 'extension in one profile only', 4: 'live preview of the Bot tab', 5: 'take over: the Bot is locked out', 6: 'hand back: the Bot goes on signed in', 7: 'everything kept after a restart' }
+const step = async (n, f) => { say(`-- step ${n}: ${STEPS[n]}`); try { await f() } catch (e) { check(n, false, String(e).slice(0, 300)); await ana.shot(`erro-${n}`) } }
+const shown = (l) => l.filter({ visible: true }).last()
+const openBrowser = async () => {
+  const panel = p().getByRole('button', { name: t('Open workspace panel'), exact: true }); if (await panel.count()) { await panel.last().click(); await wait(2000) }
+  await p().getByRole('button', { name: t('New tab'), exact: true }).last().click(); await wait(1500)
+  const i = p().getByPlaceholder('Pesquisar destinos ou histórico').last(); await i.fill('Naveg'); await wait(1500)
+  await p().getByRole('option', { name: /Navegador/ }).or(p().locator('li button', { hasText: 'Navegador' })).first().click(); await shown(p().locator(`input[aria-label="${t('Search or enter URL')}"]`)).waitFor(); await wait(3000)
 }
-
-/** Where the driver tries to go on the network, through a local proxy that lets nothing out. */
-async function rede() {
-  dizer('\n## Network')
-  const saida = {}
-
-  for (const [caso, ligada] of [
-    ['as the Desktop starts it', '0'],
-    ['control, telemetry and update check on', '1'],
-  ]) {
-    const pedidos = []
-    const proxy = createServer((req, res) => {
-      pedidos.push(req.url)
-      res.writeHead(502).end()
-    })
-
-    proxy.on('connect', (req, socket) => {
-      pedidos.push(req.url)
-      socket.on('error', () => {})
-      socket.end('HTTP/1.1 502 Bad Gateway\r\n\r\n')
-    })
-    await new Promise((resolve) => proxy.listen(0, '127.0.0.1', resolve))
-    const porta = `http://127.0.0.1:${proxy.address().port}`
-    const motor = await abrir({
-      ...{ HTTPS_PROXY: porta, HTTP_PROXY: porta, ALL_PROXY: porta },
-      ...{ https_proxy: porta, http_proxy: porta, all_proxy: porta },
-      ...{ CUA_DRIVER_RS_TELEMETRY_ENABLED: ligada, CUA_DRIVER_RS_UPDATE_CHECK: ligada },
-    })
-
-    await motor.chamar('list_windows')
-    await motor.chamar('list_apps')
-    await espera(6000)
-    await motor.fechar()
-    await espera(6000)
-    proxy.closeAllConnections()
-    proxy.close()
-    saida[caso] = pedidos
-    dizer(`${caso}: ${pedidos.length} attempts ${JSON.stringify([...new Set(pedidos)])}`)
-  }
-
-  return saida
-}
-
-const partes = opcoes.so.split(',')
-
-trazerCodigo()
-const resultado = { sistema: `${process.platform} ${process.arch}` }
-
+const go = async (u) => { const bar = shown(p().locator(`input[aria-label="${t('Search or enter URL')}"]`)); await bar.fill(u); await bar.press('Enter'); await wait(3500) }
+const site = async (want, partition) => { const f = () => guestText(partition); await until(async () => (await f()).includes(want), 15000); return (await f()).split('\n')[0] }
+const profiles = async () => { await shown(p().getByRole('button', { name: t('Browser profiles'), exact: true })).click(); const d = p().getByRole('dialog').last(); await d.getByRole('button', { name: t('Temporary'), exact: true }).last().waitFor(); await wait(800); return d }
+const use = async (name) => { const d = await profiles(); await d.getByRole('button', { name, exact: true }).first().click(); await wait(4000); await go(SITE + '/') }
+const onScreen = async () => (await guests()).find((g) => g.seen)?.partition
+const extensions = () => p().evaluate(async () => { const o = {}; for (const w of document.querySelectorAll('webview')) o[w.partition] = await window.api.browserExtensions(w.getWebContentsId()).then((x) => x && x.map((e) => ({ name: e.name, version: e.version, off: !!e.disabled, error: e.error })), String); return o })
+const askBot = async (words, reply) => { const box = p().getByRole('textbox', { name: 'Message' }).last(); await box.click(); await p().keyboard.type(words); await p().keyboard.press('Enter'); return until(async () => reply.exec(await ana.text())?.[0], 60000) }
+const card = () => p().getByRole('region', { name: t('Bot browser') }).last()
+const openBot = async () => { await p().getByText('Prova', { exact: true }).first().click(); await wait(6000) }
+const saved = {}
 try {
-  if (partes.includes('destino')) resultado.destino = await destino()
-} catch (erro) {
-  resultado.destino = { falhou: String(erro) }
-  dizer(`destination: ${String(erro)}`)
-}
-janelaAlvo?.kill()
-for (const [parte, fazer] of [
-  ['causa', causa],
-  ['maos', () => comoOBot({ programa, abrir, so, pasta, dizer, ate, espera })],
-  ['rede', rede],
-])
-  if (partes.includes(parte))
-    try {
-      resultado[parte] = await fazer()
-      if (parte === 'causa') dizer(`cause: ${JSON.stringify(resultado.causa)}`)
-    } catch (erro) {
-      resultado[parte] = { falhou: String(erro) }
-      dizer(`${parte}: ${String(erro)}`)
-    }
-if (partes.includes('tarefas')) {
-  resultado.tarefas = {}
-  resultado.tempos = {}
-  for (let rodada = 1; rodada <= Number(opcoes.rodadas); rodada += 1) {
-    try {
-      for (const [titulo, ok] of Object.entries(await tarefas(rodada)))
-        (resultado.tarefas[titulo] ??= []).push(ok)
-    } catch (erro) {
-      ;(resultado.tarefas['round did not finish'] ??= []).push(false)
-      dizer(`round ${rodada}: ${String(erro)}`)
-    }
-  }
-}
-so.matarEditor()
-await Promise.all(abertos.map((motor) => motor.fechar()))
-writeFileSync(path.join(pasta, 'resultado.json'), `${JSON.stringify(resultado, null, 2)}\n`)
-writeFileSync(path.join(pasta, 'resultado.txt'), `${linhas.join('\n')}\n`)
-dizer(`\n${JSON.stringify(resultado, null, 2)}`)
-if (process.env.GITHUB_STEP_SUMMARY)
-  appendFileSync(process.env.GITHUB_STEP_SUMMARY, `\`\`\`\n${linhas.join('\n')}\n\`\`\`\n`)
-const falhou =
-  (resultado.destino && resultado.destino.chegaram !== 0) ||
-  (resultado.maos && !passou(resultado.maos)) ||
-  Object.values(resultado.tarefas ?? {}).some((vezes) => vezes.includes(false))
-
-process.exit(falhou ? 1 : 0)
+  await ana.open(); say('app open'); await ana.signIn(EMAIL, madeAt)
+  await p().evaluate(() => window.api.localRuntimeSetCustomProvider('claude-code', { baseUrl: 'http://127.0.0.1:18999', apiKey: 'chave-ficticia-de-teste-0001', models: ['claude-sonnet-5-6'] }))
+  await p().evaluate(() => window.api.localRuntimeAdopt('claude-code').catch(String))
+  say('computer online:', String(await until(async () => /"connection":"(online|connected)"/.test(JSON.stringify(await p().evaluate(() => window.api.localRuntimeGetState()))), 60000))); await wait(5000)
+  const bot = await p().evaluate((team) => window.api.agentCreateBot(team, { title: 'Prova', locale: 'pt-BR' }), TEAM); say('bot made:', String(!!bot.sessionId)); await wait(2000)
+  await p().reload(); await wait(9000); await openBot()
+  await step(1, async () => {
+    await openBrowser(); await go(SITE + '/'); check(1, (await site('Sem conta')) === 'Sem conta', 'the page opens signed out')
+    check(1, await enter('conta-pessoal'), 'signed in with the made-up personal account'); saved.personal = await onScreen(); await ana.shot('1')
+  })
+  await step(2, async () => {
+    const d = await profiles(); await d.getByLabel(t('Name')).fill('Trabalho'); await d.getByRole('button', { name: t('Create'), exact: true }).click(); await wait(4000); await go(SITE + '/')
+    check(2, (await site('Sem conta')) === 'Sem conta', 'a new profile starts signed out'); check(2, await enter('conta-trabalho'), 'signed in with another account there'); saved.work = await onScreen()
+    check(2, saved.work && saved.work !== saved.personal, 'each profile has its own storage')
+    await use(t('Personal')); check(2, (await site('conta-pessoal')).includes('conta-pessoal'), 'back in the personal profile: still the personal account')
+    const e = await profiles(); await e.getByRole('button', { name: t('Temporary'), exact: true }).last().click(); await wait(4000); await go(SITE + '/')
+    check(2, (await site('Sem conta')) === 'Sem conta', 'the temporary profile starts signed out'); const tmpp = await onScreen(); check(2, tmpp && !tmpp.startsWith('persist:'), 'the temporary profile is not stored on disk'); await ana.shot('2')
+  })
+  await step(3, async () => {
+    await use('Trabalho'); await go(`https://chromewebstore.google.com/detail/ublock-origin-lite/${EXT}`); await wait(5000)
+    // In Europe, Google first asks about cookies on a page of its own.
+    const cookies = await guest(`(() => { if (location.host !== 'consent.google.com') return ''; const b = [...document.querySelectorAll('button')].find((x) => /reject all|recusar|rejeitar/i.test(x.innerText) && x.getBoundingClientRect().width > 0); b?.click(); return b ? 'refused' : 'no button' })()`); if (cookies) { say('cookie page:', cookies); await wait(9000) }
+    await p().getByRole('button', { name: /^Adicionar ao (Mexerica|Nuphos)$/ }).last().click(); say('question:', (await answer('confirm')).slice(0, 220))
+    const has = async (k) => { const x = (await extensions())[saved[k]]; return Array.isArray(x) ? x : [] }
+    await until(async () => (await has('work')).length > 0, 60000); const w = await has('work'), pers = await has('personal'); await ana.shot('3')
+    check(3, w.length === 1 && !w[0].off && !w[0].error, `installed in Trabalho: ${w.map((x) => `${x.name} ${x.version}`).join()}`); check(3, pers.length === 0, 'absent from the personal profile')
+  })
+  await step(4, async () => {
+    await p().getByRole('textbox', { name: 'Message' }).last().click(); await p().keyboard.type('ABRIR-1 o site'); await p().keyboard.press('Enter')
+    const q = await (async () => { for (let i = 0; i < 4; i++) { const x = await answer('confirm'); if (x) return x } return '' })(); check(4, /127\.0\.0\.1:4811/.test(q), `the app asks the person first: ${q}`)
+    check(4, await until(async () => /ABRIU aba [1-9]\d*/.test(await ana.text()), 60000), 'the Bot opened its tab')
+    check(4, await until(async () => (await card().locator('img').evaluateAll((x) => x.some((i) => i.naturalWidth > 100))), 20000), 'the conversation shows a live picture of the tab')
+    const one = await card().locator('img').getAttribute('src'); saved.bot = await p().evaluate(() => [...document.querySelectorAll('webview')].map((w) => w.partition)).then((all) => all.find((x) => x.startsWith('persist:') && x !== saved.personal && x !== saved.work))
+    check(4, !!saved.bot, 'the Bot has a profile of its own'); await card().getByRole('button', { name: t('Open tab'), exact: true }).click(); await wait(2500)
+    check(4, (await site('Sem conta', saved.bot)) === 'Sem conta', 'the Bot does not see the accounts of the person'); check(4, !(await onScreen()), 'the page does not take clicks from the person before taking over')
+    const dyed = await guest(`document.body.style.background='orange';document.body.style.backgroundColor`, saved.bot); await wait(1500); check(4, dyed === 'orange' && await until(async () => (await card().locator('img').getAttribute('src')) !== one, 20000), 'the picture follows the page'); await ana.shot('4')
+  })
+  await step(5, async () => {
+    await card().getByRole('button', { name: t('Take over'), exact: true }).click(); await until(async () => (await card().locator('img').count()) === 0, 10000)
+    check(5, (await card().locator('img').count()) === 0, 'the picture is gone while the person is in control')
+    const said = await askBot('OLHAR-2 a conta', /OLHOU[^.]{0,120}/); check(5, said && !/OLHOU (Conta|Sem conta)/.test(said), `the Bot cannot read the page: ${said}`)
+    check(5, await enter('conta-do-bot'), 'the person signs in by hand in the Bot tab'); await ana.shot('5')
+  })
+  await step(6, async () => {
+    const before = ((await ana.text()).match(/VOLTOU/g) ?? []).length
+    await card().getByRole('button', { name: t('Hand back to the Bot'), exact: true }).click(); const q = await answer('confirm'); if (q) say('question:', q)
+    const said = await until(async () => { const m = (await ana.text()).match(/VOLTOU[^.]{0,80}/g) ?? []; return m.length > before && m.at(-1) }, 60000); check(6, /conta-do-bot/.test(said), `the Bot woke up and read the page: ${said}`)
+    check(6, await until(async () => (await card().locator('img').count()) > 0, 20000), 'the live picture is back'); await ana.shot('6')
+  })
+  await step(7, async () => {
+    await ana.close(); await ana.open(); say('app open again'); await until(async () => (await p().locator('[data-app-rail]').count()) > 0, 40000); await wait(6000); await openBot(); await openBrowser(); await go(SITE + '/')
+    check(7, (await site('conta-pessoal')).includes('conta-pessoal'), 'the personal account is still signed in'); check(7, (await onScreen()) === saved.personal, 'same personal profile')
+    await use('Trabalho'); check(7, (await site('conta-trabalho')).includes('conta-trabalho'), 'the work account is still signed in')
+    const x = await until(async () => { const y = (await extensions())[saved.work]; return Array.isArray(y) && y.length ? y : 0 }, 20000); check(7, x?.length === 1 && !x[0].off && !x[0].error, 'the extension is still on in Trabalho')
+    await use(t('Personal')); check(7, ((await extensions())[saved.personal] ?? []).length === 0, 'and still absent from the personal profile'); await ana.shot('7')
+  })
+} catch (e) { say('ERR', String(e).slice(0, 500)); await ana.shot('erro') }
+clearTimeout(cedo); writeFileSync(path.join(out, 'ia.json'), JSON.stringify({ schema: ia.schema, calls: ia.calls }, null, 1).slice(0, 200000))
+say('steps:', [1, 2, 3, 4, 5, 6, 7].map((n) => `${n}=${results.has(n) ? (results.get(n) ? 'pass' : 'FAIL') : 'not run'}`).join(' '))
+const ok = [1, 2, 3, 4, 5, 6, 7].every((n) => results.get(n)); if (ok) say('RESULT DONE')
+await ana.close().catch(() => {}); process.exit(ok ? 0 : 1)
