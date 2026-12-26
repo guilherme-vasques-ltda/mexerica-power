@@ -3581,7 +3581,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ переехал. Их старые копии сохранились до сих пор."
+            "value" : "%@ — уже на новом месте. Старые копии сохранены."
           }
         },
         "th" : {
@@ -3593,7 +3593,7 @@
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ переїхав. Досі зберігаються їх старі екземпляри."
+            "value" : "%@ — переміщено. Старі копії все ще зберігаються."
           }
         },
         "ur" : {
@@ -60155,7 +60155,7 @@
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Zadzwoń do Bot"
+            "value" : "Zadzwoń do Bota"
           }
         },
         "pt-BR" : {
@@ -76312,6 +76312,130 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "確認 Confluence 中的操作"
+          }
+        }
+      }
+    },
+    "Confirm an action in Google Sheets" : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Google Sheets-এ একটি কাজ নিশ্চিত করুন"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eine Aktion in Google Sheets bestätigen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Confirmar una acción en Google Sheets"
+          }
+        },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Confirmar una acción en Google Sheets"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Confirmer une action dans Google Sheets"
+          }
+        },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Emoneĩ peteĩ tembiapo Google Sheets-pe"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Google Sheets में एक कार्रवाई की पुष्टि करें"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Konfirmasi tindakan di Google Sheets"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conferma un’azione in Google Sheets"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Google Sheets での操作を確認"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Google Sheets 작업 확인"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Potwierdź działanie w Google Sheets"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Confirmar uma ação no Google Sheets"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Confirmar uma ação no Google Sheets"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Подтвердить действие в Google Sheets"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ยืนยันการดำเนินการใน Google Sheets"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Підтвердити дію в Google Sheets"
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Google Sheets میں ایک کارروائی کی تصدیق کریں"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "确认 Google Sheets 中的操作"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "確認 Google Sheets 中的操作"
           }
         }
       }
@@ -129610,6 +129734,130 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "已儲存的模型無法使用"
+          }
+        }
+      }
+    },
+    "Reads cells and adds rows to your Google Sheets after you approve. Automations stay in Mexerica Plugins." : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Google Sheets থেকে সেল পড়ে এবং আপনার অনুমোদন নিয়ে সারি যোগ করে। অটোমেশন Mexerica Plugins-এ থাকে।"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Liest Zellen und fügt nach deiner Zustimmung Zeilen in Google Sheets hinzu. Automatisierungen bleiben in Mexerica Plugins."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lee celdas y añade filas en Google Sheets con tu aprobación. Las automatizaciones siguen en Mexerica Plugins."
+          }
+        },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lee celdas y agrega filas en Google Sheets con tu aprobación. Las automatizaciones siguen en Mexerica Plugins."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lit les cellules et ajoute des lignes dans Google Sheets avec votre accord. Les automatisations restent dans Mexerica Plugins."
+          }
+        },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Omoñe’ẽ umi koty’i ha, remoneĩ rire, omoĩve tysýi Google Sheets-pe. Umi tembiapo ijeheguíva opyta Mexerica Plugins-pe."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Google Sheets में सेल पढ़ता है और आपकी मंज़ूरी पर पंक्तियाँ जोड़ता है। ऑटोमेशन Mexerica Plugins में रहते हैं।"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Membaca sel dan menambahkan baris di Google Sheets setelah Anda setujui. Otomatisasi tetap di Mexerica Plugins."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Legge le celle e aggiunge righe in Google Sheets con la tua approvazione. Le automazioni restano in Mexerica Plugins."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Google Sheets のセルを読み取り、承認後に行を追加します。自動化は Mexerica Plugins に残ります。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Google Sheets에서 셀을 읽고 승인 후 행을 추가합니다. 자동화는 Mexerica Plugins에 유지됩니다."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Odczytuje komórki i po zatwierdzeniu dodaje wiersze w Google Sheets. Automatyzacje pozostają w Mexerica Plugins."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lê células e adiciona linhas no Google Sheets com sua aprovação. As automações continuam nos Mexerica Plugins."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lê células e acrescenta linhas no Google Sheets com a sua aprovação. As automatizações continuam nos Mexerica Plugins."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Читает ячейки и с вашего согласия добавляет строки в Google Sheets. Автоматизации остаются в Mexerica Plugins."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "อ่านเซลล์และเพิ่มแถวใน Google Sheets เมื่อคุณอนุมัติ ระบบอัตโนมัติยังอยู่ใน Mexerica Plugins"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Читає клітинки та з вашого дозволу додає рядки в Google Sheets. Автоматизації залишаються в Mexerica Plugins."
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Google Sheets میں خانے پڑھتا ہے اور آپ کی منظوری سے قطاریں شامل کرتا ہے۔ خودکار کام Mexerica Plugins میں رہتے ہیں۔"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "读取 Google Sheets 单元格，经你批准后添加行。自动化仍保留在 Mexerica Plugins 中。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "讀取 Google Sheets 儲存格，經你核准後新增列。自動化仍保留在 Mexerica Plugins 中。"
           }
         }
       }
@@ -211987,7 +212235,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Verschiebe deine Dateien: %1$lld oder %2$lld"
+            "value" : "Deine Dateien werden verschoben: %1$lld von %2$lld"
           }
         },
         "es" : {
@@ -218149,7 +218397,7 @@
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nie Bot został usunięty"
+            "value" : "Żaden Bot nie zostanie usunięty"
           }
         },
         "pt-BR" : {
@@ -284209,7 +284457,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Der Umzug wurde gestoppt."
+            "value" : "Das Verschieben wurde gestoppt."
           }
         },
         "es" : {
@@ -284239,7 +284487,7 @@
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "कदम रोक दिया गया."
+            "value" : "स्थानांतरण रोक दिया गया।"
           }
         },
         "id" : {
@@ -284251,7 +284499,7 @@
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Il movimento è stato interrotto."
+            "value" : "Lo spostamento è stato interrotto."
           }
         },
         "ja" : {
@@ -284269,7 +284517,7 @@
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ruch został zatrzymany."
+            "value" : "Przenoszenie zostało zatrzymane."
           }
         },
         "pt-BR" : {
@@ -284287,7 +284535,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Движение было остановлено."
+            "value" : "Перемещение остановлено."
           }
         },
         "th" : {
@@ -284299,7 +284547,7 @@
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Переїзд було зупинено."
+            "value" : "Переміщення зупинено."
           }
         },
         "ur" : {
@@ -356814,7 +357062,7 @@
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Powiedz temu Bot, jak ma pracować…"
+            "value" : "Powiedz temu Botowi, jak ma pracować…"
           }
         },
         "pt-BR" : {
@@ -389019,7 +389267,7 @@
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Chatta con Bot e opera nei lavori"
+            "value" : "Chatta con i Bot e opera nei lavori"
           }
         },
         "ja" : {
@@ -450615,6 +450863,137 @@
         }
       }
     },
+    "In a call. Tap to return" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "কলে আছেন। ফিরতে ট্যাপ করুন"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Im Gespräch. Tippen für zurück"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In a call. Tap to return"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En llamada. Toca para volver"
+          }
+        },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En llamada. Tocá para volver"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En appel. Touchez pour revenir"
+          }
+        },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eñe’ẽ hína. Epoko eho jey hag̃ua"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "कॉल जारी है। लौटने के लिए टैप करें"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sedang menelepon. Ketuk untuk kembali"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In chiamata. Tocca per tornare"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "通話中。タップして戻る"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "통화 중. 탭하여 돌아가기"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trwa rozmowa. Dotknij, aby wrócić"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Em ligação. Toque para voltar"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Em chamada. Toca para voltar"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Идёт звонок. Коснись для возврата"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "กำลังโทร แตะเพื่อกลับ"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Триває дзвінок. Торкнись і вернись"
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "کال جاری ہے۔ واپسی کے لیے ٹیپ کریں"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "通话中，点按返回"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "通話中，點按返回"
+          }
+        }
+      }
+    },
     "Tap to talk" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -451659,137 +452038,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "你的回答？"
-          }
-        }
-      }
-    },
-    "Approve? Say yes or no" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "bn" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "অনুমোদন? হ্যাঁ বা না বলুন"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Genehmigen? Sag Ja oder Nein"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Approve? Say yes or no"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "¿Apruebas? Di sí o no"
-          }
-        },
-        "es-AR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "¿Aprobás? Decí sí o no"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Approuver ? Dites oui ou non"
-          }
-        },
-        "gn" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Remonéĩpa? Ere heẽ térã nahániri"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "मंज़ूर करें? हाँ या नहीं कहें"
-          }
-        },
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Setujui? Ucapkan ya atau tidak"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Approvi? Di’ sì o no"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "承認しますか？「はい」か「いいえ」で"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "승인할까요? 예 또는 아니요"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Zatwierdzić? Powiedz tak lub nie"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Aprovar? Diga sim ou não"
-          }
-        },
-        "pt-PT" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Aprovar? Diz sim ou não"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Одобрить? Скажи да или нет"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "อนุมัติไหม พูดว่าใช่หรือไม่"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Схвалити? Скажи так чи ні"
-          }
-        },
-        "ur" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "منظور کریں؟ ہاں یا نہیں کہیں"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "批准吗？请说是或否"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "要核准嗎？請說是或否"
           }
         }
       }

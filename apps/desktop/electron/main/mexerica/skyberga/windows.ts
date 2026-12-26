@@ -7,7 +7,14 @@ import type { BrowserWindow } from 'electron'
 import type { ServerConfig } from '../../local-runtime/cua-host.ts'
 
 export const nativeHelper = (root: string, name: 'guard' | 'executor') =>
-  join(root, process.platform === 'win32' ? 'skyberga-windows.exe' : `skyberga-${name}`)
+  join(
+    root,
+    process.platform === 'linux'
+      ? 'skyberga-x11.py'
+      : process.platform === 'win32'
+        ? 'skyberga-windows.exe'
+        : `skyberga-${name}`,
+  )
 
 /** Electron leaves the keyboard with the taskbar when the bar lets go of it, not with the app under it. */
 export function giveKeyboardBack(helper: string) {

@@ -20,11 +20,16 @@ import { t } from '../../i18n'
 import { useWorkspaceRowLink } from '../../lib/workspaceRowLink'
 
 import { itemName } from './items'
+import { PublicLinks } from './PublicLinks'
 
 import type { DriveItem } from './items'
 
 type Props = {
+  teamId: string
+  userId: string
   item: DriveItem
+  /** The person may open the item to anyone. */
+  canPublicLink?: boolean
   filter?: string
   onOpen?: () => void
   onDownload?: () => void
@@ -37,7 +42,10 @@ type Props = {
 
 /** The actions of one row. Each is there only when the person may do it. */
 export function ItemMenu({
+  teamId,
+  userId,
   item,
+  canPublicLink,
   filter,
   onOpen,
   onDownload,
@@ -129,6 +137,7 @@ export function ItemMenu({
               <Link2 className="size-4" />
               {t('Copy link')}
             </Button>
+            {canPublicLink && <PublicLinks teamId={teamId} userId={userId} item={item} />}
           </div>
         </Modal>
       )}

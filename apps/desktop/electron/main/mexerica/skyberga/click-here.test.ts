@@ -95,7 +95,19 @@ test('the control under the mouse is chosen among others with the same name', as
 })
 
 function rig(result: object = { status: 'completed' }) {
-  const state = { mode: 'act' as 'act' | 'show', session: 'idle', gate: 'allowed', instant: true }
+  const state = {
+    mode: 'act' as 'act' | 'show',
+    session: 'idle',
+    gate: 'allowed',
+    instant: true,
+    late: 0,
+    fronts: [] as (string | null)[],
+    cursor: { x: 320, y: 110 },
+    metadata: 'fixture-window',
+    current: true,
+    pending: true,
+    denied: 0,
+  }
   const sent: { action: string; args: object }[] = []
   const over: string[] = []
   const window = { windowId: 1, appPid: 7, identity: 'fixture-window' }
@@ -103,10 +115,16 @@ function rig(result: object = { status: 'completed' }) {
   const core = {
     values: () => ({ enabled: true, quick: { enabled: true, instant: state.instant } }),
     controller: { grant: now, snapshot: () => ({ state: state.session }) },
-    current: () => true,
+    current: () => state.current,
     driver: {
+      surface: () => {
+        const identity = state.fronts.length ? state.fronts.shift()! : window.identity
+
+        return identity && { ...window, identity, appName: 'Safari', bundleId: 'com.apple.Safari' }
+      },
       metadata: () => ({
         ...window,
+        identity: state.metadata,
         displayId: '1',
         scale: 1,
         windowFrame: snapshot.windowFrame,
@@ -115,7 +133,10 @@ function rig(result: object = { status: 'completed' }) {
     },
     pointed: createPointed(() => assert.fail('no model is asked')),
     runtime: {
-      checkCapture: () => ({ kind: state.gate, surface: window }),
+      checkCapture: () => ({
+        kind: state.late-- > 0 ? 'comm_error' : state.denied-- > 0 ? 'policy_denied' : state.gate,
+        surface: window,
+      }),
       submit: async (intent: { action: string; args: object }) => {
         sent.push(intent)
 
@@ -132,10 +153,12 @@ function rig(result: object = { status: 'completed' }) {
     sent,
     over,
     ask: (text: string) =>
-      clickHere(core as unknown as Parameters<typeof clickHere>[0], text, async () => ({
-        x: 320,
-        y: 110,
-      })),
+      clickHere(
+        core as unknown as Parameters<typeof clickHere>[0],
+        text,
+        async () => ({ ...state.cursor }),
+        () => state.pending,
+      ),
   }
 }
 
@@ -176,4 +199,68 @@ test('it clicks nothing in Show me, paused, over a protected app or with the com
     assert.equal(said?.handled && !said.ok ? said.error : said, error)
     assert.equal(f.sent.length, 0)
   }
+})
+
+test('a window that does not answer at first is asked again, and only a few times', async () => {
+  const slow = rig()
+
+  slow.state.late = 2
+  assert.equal((await slow.ask('clica nisso'))?.handled, true)
+  assert.equal(slow.sent.length, 1)
+
+  const silent = rig()
+
+  silent.state.late = 10
+  assert.deepEqual(await silent.ask('clica nisso'), {
+    handled: true,
+    ok: false,
+    intent: 'click_label',
+    error: 'quick_point_first',
+  })
+  assert.equal(silent.sent.length, 0)
+  assert.equal(silent.state.late, 7)
+})
+
+test('the click is not sent to a window that took the place of the first one', async () => {
+  for (const fronts of [['fixture-window', 'other'], ['other'], ['fixture-window', null], [null]]) {
+    const moved = rig()
+
+    moved.state.late = 1
+    moved.state.fronts = fronts
+    const result = await moved.ask('clica nisso')
+
+    assert.equal(result?.handled && result.ok, false)
+    assert.equal(moved.sent.length, 0)
+  }
+})
+
+test('only the pending click at the original cursor and tab may survive the wait', async () => {
+  for (const changed of [
+    { cursor: { x: 120, y: 110 } },
+    { metadata: 'other-tab' },
+    { instant: false },
+    { pending: false },
+    { current: false },
+    { session: 'paused_human' },
+  ]) {
+    const r = rig()
+
+    r.state.late = 1
+    const asked = r.ask('clica nisso')
+
+    await new Promise((resolve) => setImmediate(resolve))
+    Object.assign(r.state, changed)
+    await asked
+    assert.equal(r.sent.length, 0, JSON.stringify(changed))
+  }
+})
+
+test('the gate may recover but a click already submitted is never repeated', async () => {
+  const r = rig({ status: 'failed', error: 'policy_denied' })
+
+  r.state.denied = 1
+  const result = await r.ask('clica nisso')
+
+  assert.ok(result?.handled && !result.ok && result.error === 'quick_protected_app')
+  assert.equal(r.sent.length, 1)
 })

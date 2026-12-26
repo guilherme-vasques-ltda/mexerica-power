@@ -41,6 +41,7 @@ enum MexericaOfficialMcp {
         Known(id: "cal", name: "Cal.com", category: "meetings", logo: "logo-official-cal", authorizeHost: "mcp.cal.com"),
         Known(id: "tally", name: "Tally", category: "document", logo: "logo-official-tally", authorizeHost: "api.tally.so"),
         Known(id: "beehiiv", name: "beehiiv", category: "sales", logo: "logo-official-beehiiv", authorizeHost: "mcp.beehiiv.com"),
+        Known(id: "googlesheets", name: "Google Sheets", category: "document", logo: "logo-official-googlesheets", authorizeHost: "accounts.google.com"),
     ]
 
     static func known(_ id: String) -> Known? { known.first { $0.id == id } }
@@ -173,6 +174,7 @@ enum MexericaOfficialMcp {
         case "cal": String(localized: "Check availability and book meetings.")
         case "tally": String(localized: "View and edit forms.")
         case "beehiiv": String(localized: "View publications and draft posts without sending them.")
+        case "googlesheets": String(localized: "Reads cells and adds rows to your Google Sheets after you approve. Automations stay in Mexerica Plugins.")
         default: ""
         }
     }

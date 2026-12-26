@@ -1,4 +1,5 @@
 import { CallAudio } from './call-audio'
+import { passOn } from './call-options'
 import { CLOSED, FAILURES, warning } from './ending'
 import { HeldAudio } from './held-audio'
 import { MessageRate, MicRate } from './limits'
@@ -141,14 +142,11 @@ export class RelayCall {
       this.pongN = message.n
       this.lastPong = this.now()
     } else if (message.type === 'hangup') this.end('hangup')
-    else if (message.type === 'answer') {
-      if (this.options.answer) this.options.answer(message.card, message.allow)
-      else this.end('protocol')
-    } else if (message.type === 'pace') this.pace.ask(message.value, this.upstream, this.now())
+    else if (message.type === 'pace') this.pace.ask(message.value, this.upstream, this.now())
     else if (message.type === 'played') {
       this.audio.played(message.seq)
       this.options.watch?.played(message.seq)
-    } else if (!this.options.place?.(message)) this.end('protocol')
+    } else if (!passOn(this.options, message)) this.end('protocol')
   }
 
   /** The app's socket closed or failed without hanging up. */

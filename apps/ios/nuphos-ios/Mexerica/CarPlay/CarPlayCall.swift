@@ -19,7 +19,7 @@ enum CarPlayScreen: Equatable {
 }
 
 /// One call from the car: the same live call the phone places, owned by the car's scene instead of a
-/// screen, so it goes on while the iPhone is locked and ends when the car's voice screen closes.
+/// screen, so it goes on while the iPhone is locked and while the car shows the tabs, until the person hangs up.
 @MainActor
 final class CarPlayCall {
     enum Exit { case hangUp, disconnected, screenUnavailable }
@@ -29,8 +29,14 @@ final class CarPlayCall {
     private let attempt: LiveCallAttempt
     /// The state to show, and why the call is over when it failed.
     private let changed: (CarPlayScreen, CarPlayFailure?) -> Void
-    /// Set in a call that reads what waits.
+    /// Set while the call reads what waits.
     private var ask: CarPlayAsk?
+    /// What is read was opened inside this call, which goes on after it.
+    private var joined = false
+    /// The voice screen is not shown, so the microphone waits.
+    private var held = false
+    /// Something else waits on the person now, told while an ordinary call goes on.
+    var waitingChanged: (() -> Void)?
     private var live: LiveCall?
     /// What the call needs from the server, asked while the voice screen opens.
     private var finding: Task<Result<Found, Stop>, Never>?
@@ -66,6 +72,8 @@ final class CarPlayCall {
         }
     }
 
+    var started: Bool { opening != nil }
+
     /// The voice screen is shown: the call may open.
     func start() {
         guard opening == nil, !over else { return }
@@ -77,6 +85,34 @@ final class CarPlayCall {
     func press(_ button: CarPlayAsk.Button) {
         guard !over, let answer = ask?.answer(button) else { return }
         live?.answer(card: answer.card, allow: answer.allow)
+    }
+
+    /// Whether a row of what waits may be read inside this call now.
+    var opensOthers: Bool { !over && ask == nil && live?.opensOthers == true && live?.state.phase == .live }
+
+    /// Reads what waits in another conversation, inside this call.
+    func open(_ row: CarPlayRow) -> Bool {
+        guard opensOthers, let live, case .waiting(_, let session, let kind) = row.target else { return false }
+        ask = CarPlayAsk(kind: kind)
+        joined = true
+        live.readWaiting(in: session)
+        followAsk(live)
+        return true
+    }
+
+    /// Leaves the request read inside this call as it stands, and goes on with the call.
+    func leave() {
+        guard joined, let live else { return }
+        joined = false
+        ask = nil
+        live.readWaiting(in: nil)
+        show(live)
+    }
+
+    /// Apple lets the microphone work only with the voice screen shown.
+    func hold(_ on: Bool) {
+        held = on
+        live?.hold(on)
     }
 
     /// The person closed the voice screen, or the car went away: nothing more is shown.
@@ -161,7 +197,8 @@ final class CarPlayCall {
         Task { await chat.load() }
         let call = place(chat, provider: found.provider, silence: found.silence, readsBot: found.readsBot)
         live = call
-        if ask != nil { call.onCard = { [weak self, weak call] in self?.heard($0, from: call) } }
+        call.onCard = { [weak self, weak call] in self?.heard($0, from: call) }
+        if held { call.hold(true) }
         call.start()
         watch(call)
         guardSignIn(call)
@@ -197,6 +234,10 @@ final class CarPlayCall {
     /// What the server says of the card it reads.
     private func heard(_ message: LiveCallServerMessage, from call: LiveCall?) {
         guard let call, live === call, !over else { return }
+        guard ask != nil else {
+            if case .card = message { waitingChanged?() }
+            return
+        }
         switch message {
         case .card(let id, _): ask?.reads(id)
         case .cardState(let id, let state): ask?.became(state, of: id, at: .now)
@@ -208,7 +249,7 @@ final class CarPlayCall {
     /// Closes the call by itself once what waited is answered and the voice is done, or nothing waits.
     private func followAsk(_ call: LiveCall) {
         Task { [weak self, weak call] in
-            while let self, let call, self.live === call, !self.over {
+            while let self, let call, self.live === call, !self.over, self.ask != nil {
                 if call.shown != .connecting { self.ask?.live(at: .now) }
                 self.ask?.tick(speaking: call.shown == .speaking, at: .now)
                 self.showAsk(call)
@@ -220,6 +261,7 @@ final class CarPlayCall {
     private func showAsk(_ call: LiveCall) {
         guard let ask, live === call, !over else { return }
         guard let end = ask.end else { return changed(.ask(ask.shown), nil) }
+        if joined { return leave() }
         attempt.finish(.local, at: .local)
         call.hangUp()
         finish(end == .nothingWaits ? .nothingWaits : nil)
@@ -243,14 +285,20 @@ final class CarPlayCall {
         }
         // What the card is at moves that screen, not who is talking.
         if ask != nil, call.shown != .ended { return watch(call) }
+        if call.shown == .ended { return finish(CarPlayFailure(code: call.endCode, status: call.endStatus)) }
+        show(call)
+        watch(call)
+    }
+
+    /// Who is talking in an ordinary call.
+    private func show(_ call: LiveCall) {
         switch call.shown {
         case .connecting: changed(.voice(.connecting), nil)
         case .listening: changed(.voice(.listening), nil)
         case .speaking: changed(.voice(.speaking), nil)
         case .botWorking, .approvalWaiting: changed(.voice(.working), nil)
-        case .ended: return finish(CarPlayFailure(code: call.endCode, status: call.endStatus))
+        case .ended: break
         }
-        watch(call)
     }
 
     private func finish(_ failure: CarPlayFailure?, reason: LiveCallAttempt.Failure? = nil) {

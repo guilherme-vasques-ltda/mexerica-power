@@ -36,8 +36,8 @@ class OfficialMcpTest {
     @After fun reset() = OfficialMcpReturns.clear()
 
     @Test fun theProvidersSitInTheirContractCategories() {
-        assertEquals(listOf("titanos", "otto", "visor", "higgsfield", "helium10", "junglescout", "conty", "himetrica", "dinzo", "confluence", "rankagents", "bling", "monid", "clerk", "neon", "trello", "treg", "basecamp", "bitbucket", "mailchimp", "monday", "granola", "cal", "tally", "beehiiv"), OfficialMcpContract.KNOWN.map { it.id })
-        assertEquals(listOf("Titanos", "Otto Doti", "Visor Finance", "Higgsfield", "Helium 10", "Jungle Scout", "Conty", "Himetrica", "Dinzo", "Confluence", "Rank Agents", "Bling", "Monid", "Clerk", "Neon", "Trello", "Treg", "Basecamp", "Bitbucket Cloud", "Mailchimp", "monday.com", "Granola", "Cal.com", "Tally", "beehiiv"), OfficialMcpContract.KNOWN.map { it.name })
+        assertEquals(listOf("titanos", "otto", "visor", "higgsfield", "helium10", "junglescout", "conty", "himetrica", "dinzo", "confluence", "rankagents", "bling", "monid", "clerk", "neon", "trello", "treg", "basecamp", "bitbucket", "mailchimp", "monday", "granola", "cal", "tally", "beehiiv", "googlesheets"), OfficialMcpContract.KNOWN.map { it.id })
+        assertEquals(listOf("Titanos", "Otto Doti", "Visor Finance", "Higgsfield", "Helium 10", "Jungle Scout", "Conty", "Himetrica", "Dinzo", "Confluence", "Rank Agents", "Bling", "Monid", "Clerk", "Neon", "Trello", "Treg", "Basecamp", "Bitbucket Cloud", "Mailchimp", "monday.com", "Granola", "Cal.com", "Tally", "beehiiv", "Google Sheets"), OfficialMcpContract.KNOWN.map { it.name })
         val providers = OfficialMcpContract.KNOWN.map { OfficialMcpProvider(it.id, true, false, null) }
         assertEquals(setOf("trello", "confluence"), CatalogGridContract.replacedByOfficial(providers))
         assertEquals(
@@ -45,7 +45,7 @@ class OfficialMcpTest {
                 CatalogGridContract.SALES, CatalogGridContract.SALES, CatalogGridContract.SOCIAL, CatalogGridContract.RESEARCH, CatalogGridContract.FINANCE, "Document", CatalogGridContract.RESEARCH, CatalogGridContract.SALES, CatalogGridContract.RESEARCH,
                 CatalogGridContract.serverCategoryOf("infrastructure"), CatalogGridContract.serverCategoryOf("infrastructure"), "Project management", CatalogGridContract.RESEARCH,
                 "Project management", "Source control", CatalogGridContract.SALES, "Project management",
-                CatalogGridContract.MEETINGS, CatalogGridContract.MEETINGS, "Document", CatalogGridContract.SALES),
+                CatalogGridContract.MEETINGS, CatalogGridContract.MEETINGS, "Document", CatalogGridContract.SALES, "Document"),
             OfficialMcpContract.cards(providers, "").map { it.category })
         assertEquals(listOf("official-mcp:helium10"), OfficialMcpContract.cards(providers, "helium").map { it.slug })
     }

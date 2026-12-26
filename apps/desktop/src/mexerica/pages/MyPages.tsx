@@ -108,7 +108,12 @@ export function MyPages({ onOpenConversation }: { onOpenConversation?: OpenConve
       {shown.length > 0 && (
         <ul aria-label={t('My pages')} className="m-0 list-none divide-y divide-line-control p-0">
           {shown.map((page) => (
-            <PageRow key={page.id} page={page} onOpenConversation={onOpenConversation} />
+            <PageRow
+              key={page.id}
+              page={page}
+              canHand={list.data?.handsOver === true}
+              onOpenConversation={onOpenConversation}
+            />
           ))}
         </ul>
       )}
@@ -158,9 +163,11 @@ function MonthUsage({ used, limit, renewsAt }: Publications) {
 
 function PageRow({
   page,
+  canHand,
   onOpenConversation,
 }: {
   page: ListedPage
+  canHand: boolean
   onOpenConversation?: OpenConversation
 }) {
   const [renaming, setRenaming] = useState(false)
@@ -212,6 +219,7 @@ function PageRow({
             title={page.title}
             origin={origin}
             fileId={newest}
+            canHand={canHand}
             onOpenConversation={onOpenConversation}
           />
         )}

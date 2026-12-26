@@ -1,8 +1,10 @@
 import { ObjectId } from 'mongodb'
 
 import { day, drafts, forgetText, hasRoom, heldText, holdText, readyDrafts } from './draft-store'
-import { activeOwner, binding, destination } from './draft-context'
+import { activeOwner, binding, destination, groupCode } from './draft-context'
 import { botViewOf } from './inbox-history'
+import { localDraft } from './host-drafts'
+import type { DraftHost } from './host-drafts'
 import { Refused } from './refused'
 import { replyLimitsOf } from './reply-limits'
 import { refusal } from './reply-refusal'
@@ -25,8 +27,14 @@ function pending(owner: Owner, id: string, revision: number) {
   }
 }
 
-export function replyDrafts(keys?: SessionSealKeys) {
-  function content(row: Draft) {
+export function replyDrafts(keys?: SessionSealKeys, host?: DraftHost) {
+  async function content(row: Draft) {
+    if (row.host) {
+      if (!host) return undefined
+      const text = await localDraft(host, row, 'read')
+
+      return typeof text === 'string' ? text : undefined
+    }
     if (!keys) return heldText(row._id.toHexString())
     if (!row.sealed) return undefined
 
@@ -66,7 +74,7 @@ export function replyDrafts(keys?: SessionSealKeys) {
   }
 
   async function deliver(row: Draft, deps: BotToolDeps, edit?: string) {
-    const original = content(row)
+    const original = await content(row)
     const live = await current(row, deps)
 
     if (!live || !original) return 'review_again'
@@ -98,14 +106,13 @@ export function replyDrafts(keys?: SessionSealKeys) {
     async propose(n: WhatsappNumber, t: ReplyTarget, text: string, inReplyTo?: string) {
       if (!n.maskedNumber || !t.latest || (inReplyTo && !t.quote))
         throw new Refused('Review requires a linked number and an available reference message.')
-      if (!keys && !hasRoom()) throw new Refused('There are too many pending replies.')
       await readyDrafts()
       const _id = new ObjectId()
       const id = _id.toHexString()
       const createdAt = new Date()
 
       if (!(await activeOwner(n.ownerId, createdAt))) throw new Refused('Account unavailable.')
-      await drafts().insertOne({
+      const row: Draft = {
         _id,
         botId: n.botId,
         userId: n.ownerId,
@@ -121,15 +128,30 @@ export function replyDrafts(keys?: SessionSealKeys) {
         createdAt,
         expiresAt: new Date(createdAt.getTime() + day),
         ...(keys ? { sealed: sealSessionValue(keys, 'draft:' + id, text) } : {}),
-      })
-      if (!keys) holdText(id, { botId: n.botId, teamId: n.teamId, userId: n.ownerId }, text)
+      }
+
+      if (!keys && host && t.chatKey) {
+        row.host = { generation: n.generation, chatKey: t.chatKey }
+        if (!(await localDraft(host, row, 'write', text))) delete row.host
+      }
+      if (!keys && !row.host) {
+        if (!hasRoom()) throw new Refused('There are too many pending replies.')
+        holdText(id, { botId: n.botId, teamId: n.teamId, userId: n.ownerId }, text)
+      }
+      await drafts()
+        .insertOne(row)
+        .catch(async (error) => {
+          forgetText(id)
+          if (host && row.host) await localDraft(host, row, 'delete').catch(() => undefined)
+          throw error
+        })
 
       return { status: 'pending_review' }
     },
 
     async list(owner: Owner, contactId: string, deps: BotToolDeps) {
       if (!(await activeOwner(owner.userId, new Date()))) return []
-      const rows = await drafts()
+      const rows = drafts()
         .find({
           ...owner,
           contactId,
@@ -137,14 +159,13 @@ export function replyDrafts(keys?: SessionSealKeys) {
           expiresAt: { $gt: new Date() },
         })
         .sort({ _id: 1 })
-        .limit(10)
-        .toArray()
+        .batchSize(10)
       const result = []
 
-      for (const row of rows) {
-        const text = content(row)
+      for await (const row of rows) {
+        const text = await content(row)
 
-        if (!text) continue
+        if (!text || row.expiresAt.getTime() <= Date.now()) continue
         const live = await current(row, deps)
 
         result.push({
@@ -152,9 +173,12 @@ export function replyDrafts(keys?: SessionSealKeys) {
           revision: row.revision,
           account: row.account,
           reference: row.reference,
+          ...(live?.target.group ? { groupCode: groupCode(row.contactId) } : {}),
+          ...(live && live.target.latest !== row.reference ? { latest: live.target.latest } : {}),
           text,
           valid: Boolean(live),
         })
+        if (result.length === 10) break
       }
 
       return result
@@ -206,6 +230,7 @@ export function replyDrafts(keys?: SessionSealKeys) {
       } else {
         forgetText(id)
         await drafts().deleteOne(claimed)
+        if (host && row.host) await localDraft(host, row, 'delete').catch(() => undefined)
       }
       console.info('whatsapp.draft_decision', {
         status,

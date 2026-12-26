@@ -1,0 +1,115 @@
+import assert from 'node:assert/strict'
+import { mock, test } from 'bun:test'
+
+import {
+  channelSeed,
+  consumeChannelSeed,
+  seedChannelComposer,
+} from '../../components/channels/channelSeed'
+
+let archived = false
+let destination: string | null = 'bot'
+const finished: boolean[] = []
+let afterWrite = () => {}
+
+mock.module('../chat/private-bot', () => ({
+  privateDestination: async (...args: string[]) => {
+    assert.deepEqual(args, ['team', 'owner', 'chat'])
+
+    return destination
+  },
+}))
+
+mock.module('../../components/channels/botChannel', () => ({
+  openBotChannel: (team: string, bot: string, open: (key: string) => void, fail: () => void) => {
+    assert.deepEqual([team, bot], ['team', 'bot'])
+    if (archived) fail()
+    else open('agent-session:chat')
+  },
+}))
+mock.module('../../components/sidebar/sidebarModeStore', () => ({ setSidebarMode: () => {} }))
+mock.module('../../i18n', () => ({ t: () => 'Sales: ' }))
+const { preparePageChat } = await import('./preparePageChat')
+const origin = { teamId: 'team', botId: 'bot', artifactId: 'sales' }
+const bytes = new Uint8Array([1])
+const comment = {
+  text: 'Drive v1 · one',
+  screenshot: new Uint8Array([2]).buffer,
+  current: () => true,
+  verify: async () => true,
+}
+const opened: string[] = []
+const open = (id: string, team?: string) => opened.push(id, String(team))
+
+Object.defineProperty(globalThis, 'window', {
+  configurable: true,
+  value: {
+    api: {
+      mexericaStagePage: async (id: string, html: Uint8Array, png: ArrayBuffer) => {
+        assert.deepEqual([id, ...html, ...new Uint8Array(png)], ['sales', 1, 2])
+        afterWrite()
+
+        return { id: 'batch', files: ['page', 'capture'] }
+      },
+      mexericaFinishPage: async (id: string, keep: boolean) => {
+        assert.equal(id, 'batch')
+        finished.push(keep)
+      },
+    },
+  },
+})
+
+test('append only to the Bot chat in its team, no publication or sending API', async () => {
+  seedChannelComposer('chat', 'Draft')
+  assert.equal(await preparePageChat(origin, 'Sales', bytes, open, 'owner', comment), true)
+  assert.deepEqual(finished.splice(0), [true])
+  assert.deepEqual(opened, ['chat', 'team'])
+  assert.equal(channelSeed('chat')?.text, 'Draft')
+  consumeChannelSeed('chat')
+  assert.equal(channelSeed('chat')?.replace, false)
+  assert.equal(channelSeed('chat')?.text, 'Sales: Drive v1 · one')
+  assert.deepEqual(channelSeed('chat')?.filePaths, ['page', 'capture'])
+  consumeChannelSeed('chat')
+})
+
+test('no draft after navigation or archive during the handoff', async () => {
+  assert.equal(
+    await preparePageChat(origin, 'Sales', bytes, open, 'owner', {
+      ...comment,
+      current: () => false,
+    }),
+    false,
+  )
+  archived = true
+  assert.equal(await preparePageChat(origin, 'Sales', bytes, open, 'owner', comment), false)
+  archived = false
+  assert.deepEqual(finished, [])
+  assert.equal(channelSeed('chat'), null)
+})
+
+test('discard both files on cancellation, lost access, or a different destination after writing', async () => {
+  let current = true
+  const prepare = (verify = comment.verify) =>
+    preparePageChat(origin, 'Sales', bytes, open, 'owner', {
+      ...comment,
+      current: () => current,
+      verify,
+    })
+
+  afterWrite = () => {
+    current = false
+  }
+  assert.equal(await prepare(), false)
+  afterWrite = () => {}
+  current = true
+  await assert.rejects(
+    prepare(async () => false),
+    /Page changed/,
+  )
+  for (destination of [null, 'another']) {
+    await assert.rejects(prepare(), /Private chat unavailable/)
+  }
+  destination = 'bot'
+  assert.deepEqual(finished.splice(0), [false, false, false, false])
+  assert.equal(channelSeed('chat'), null)
+})

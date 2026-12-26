@@ -36,6 +36,7 @@ export type WorkStep = (
   marked: boolean
   /** For the person to read. Null for a step on the way. */
   mark: WorkMark | null
+  saveAs?: string
   /** The step as it was asked, when `ends` was only supposed from a Return after a text. */
   asked?: WorkStep
   /** A Return that only searches or starts a new line. */
@@ -55,8 +56,8 @@ function placeOf(direct: LiveDirectStep): string | null {
 }
 
 /** The key that saves a document. */
-export const saves = ({ direct }: Pick<WorkStep, 'direct'>) =>
-  direct?.action === 'keys' && savesWith(direct.keys)
+export const saves = ({ direct, saveAs }: Pick<WorkStep, 'direct' | 'saveAs'>) =>
+  !!saveAs || (direct?.action === 'keys' && savesWith(direct.keys))
 
 const returns = (direct: LiveDirectStep | null) =>
   direct?.action === 'keys' && /(?:^|\+)(?:return|enter)$/i.test(direct.keys)
@@ -104,6 +105,19 @@ function endingOf(
 export function shortcutAt(step: WorkStep, bind: () => Place | null): WorkStep {
   const { direct, said, mark } = step
 
+  if (
+    !step.ends &&
+    step.recipient &&
+    (mark?.what === 'file' || mark?.what === 'note') &&
+    ((direct?.action === 'keys' && /^(?:return|enter)$/u.test(direct.keys)) ||
+      (step.step?.action === 'click' &&
+        step.selector?.role === 'AXButton' &&
+        /^(?:save|salvar|guardar|enregistrer|salva|speichern)$/iu.test(
+          step.selector.redactedLabel,
+        ))) &&
+    bind()?.window.bundleId === 'com.apple.TextEdit'
+  )
+    return { ...step, saveAs: step.recipient }
   if (
     direct?.action !== 'keys' ||
     said.ends !== undefined ||

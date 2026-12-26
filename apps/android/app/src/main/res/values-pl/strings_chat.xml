@@ -232,7 +232,7 @@
     <string name="chat_bot_edit_character">Charakter</string>
     <string name="chat_bot_edit_background">Tło</string>
     <string name="chat_bot_edit_instructions">Instrukcje</string>
-    <string name="chat_bot_edit_instructions_placeholder">Powiedz temu Bot, jak ma pracować…</string>
+    <string name="chat_bot_edit_instructions_placeholder">Powiedz temu Botowi, jak ma pracować…</string>
     <string name="chat_bot_edit_save_failed">Nie można zapisać Bot</string>
     <string name="chat_trigger_run">Uruchom teraz</string>
     <string name="chat_trigger_run_title">Uruchomić „%1$s” teraz?</string>

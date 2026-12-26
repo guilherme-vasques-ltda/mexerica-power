@@ -69,7 +69,7 @@ enum MexericaCatalogGrid {
     static func nativeKey(_ slug: String) -> String? { nativeKeys[slug] }
 
     /// Catalog services an official connector of the same product replaces while the server offers it.
-    private static let overPlugins: Set<String> = ["trello", "confluence"]
+    private static let overPlugins: Set<String> = ["trello", "confluence", "googlesheets"]
 
     static func replacedByOfficial(_ official: [MexericaOfficialMcp.Provider]) -> Set<String> {
         Set(official.filter { $0.available && overPlugins.contains($0.id) }.map(\.id))

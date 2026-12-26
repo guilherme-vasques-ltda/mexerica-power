@@ -13,10 +13,12 @@ import { deliverToTargetSession, fireMessageId } from '@/lib/agent/trigger-execu
 import { serializeTrigger } from '@/lib/agent/trigger-service/shared'
 import { closeDb, connectDb } from '@/lib/db'
 import { useIdentity } from '@/lib/test/doubles/identity'
+import { useObservability } from '@/lib/test/doubles/observability'
 import { useTriggerRunExecute } from '@/lib/test/doubles/trigger-run-execute'
 
 import { shouldRunScheduledTrigger } from '../trigger-hook'
 
+import { recordReadsDrop } from './drop'
 import { gateStateCollection, gateStateKey } from './state'
 
 import type { AgentConversation } from '@/lib/agent/db'
@@ -27,6 +29,13 @@ const teamId = new ObjectId().toHexString()
 const userId = new ObjectId().toHexString()
 const enabled = config.mexericaGateReads.enabled
 const turns: string[] = []
+const events: string[] = []
+
+useObservability({
+  logEvent: (_, event) => {
+    events.push(event)
+  },
+})
 
 useIdentity({ getTeamMembership: () => Promise.resolve({ role: 'ADMINISTRATOR' }) })
 useTriggerRunExecute({
@@ -50,6 +59,51 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
       await agentTriggers().deleteMany({ teamId })
       await agentConversations().deleteMany({ teamId })
       await closeDb()
+    })
+
+    test('concurrent and evicted repeats count once per scheduled occurrence', async () => {
+      const _id = new ObjectId()
+      const id = _id.toHexString()
+
+      await agentTriggers().insertOne({ _id, teamId, triggerType: 'cron' } as AgentTrigger)
+      const drop = (minute: number) => {
+        const at = new Date(Date.UTC(2026, 11, 21, 10, minute)).toISOString()
+
+        return recordReadsDrop(
+          id,
+          { id: crypto.randomUUID(), scheduledTriggerId: id, scheduledFor: at, receivedAt: at },
+          'target_busy',
+        )
+      }
+
+      events.length = 0
+      await Promise.all(Array.from({ length: 8 }, () => drop(0)))
+      for (let i = 1; i <= 20; i++) await drop(i)
+      await drop(0)
+      expect((await agentTriggers().findOne({ _id }))?.runAnomalies).toHaveLength(20)
+      expect(events.filter((e) => e === 'agent.trigger_fire.dropped')).toHaveLength(21)
+      expect(events).toContain('agent.trigger_fire.outside_history')
+    })
+
+    test('missing and unwritable histories do not emit countable drops', async () => {
+      const _id = new ObjectId()
+      const id = _id.toHexString()
+      const at = new Date().toISOString()
+      const message = { id, scheduledTriggerId: id, scheduledFor: at, receivedAt: at }
+
+      events.length = 0
+      await recordReadsDrop(id, message, 'target_busy')
+      await agentTriggers().insertOne({
+        _id,
+        teamId,
+        triggerType: 'cron',
+        runAnomalies: 'invalid',
+      } as unknown as AgentTrigger)
+      await recordReadsDrop(id, message, 'target_busy')
+      expect(events.filter((event) => event.startsWith('agent.trigger_fire.'))).toEqual([
+        'agent.trigger_fire.history_unavailable',
+        'agent.trigger_fire.history_failed',
+      ])
     })
 
     test.each(['free', 'target_busy', 'check_not_standing'])('%s', async (outcome) => {
@@ -106,6 +160,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
           },
         })
 
+      events.length = 0
       expect((await check('first')).result?.reason).toBe('baseline_recorded')
       task = 'completed'
       const positive = await check('second')
@@ -162,9 +217,16 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
           },
         ])
         expect(serializeTrigger(row!).runAnomalies?.[0]?.readsDrop).toBeUndefined()
+        expect(serializeTrigger(row!, { exposeReadsGate: true }).runAnomalies?.[0]?.readsDrop).toBe(
+          outcome,
+        )
       }
       expect((await check('third')).result?.reason).toBe(
         outcome === 'check_not_standing' ? 'owner_consent_revoked' : 'no_change',
+      )
+      expect(events.filter((e) => e === 'mexerica.scheduled_gate.evaluated')).toHaveLength(1)
+      expect(events.filter((e) => e === 'agent.trigger_fire.dropped')).toHaveLength(
+        outcome === 'free' ? 0 : 1,
       )
     })
   },

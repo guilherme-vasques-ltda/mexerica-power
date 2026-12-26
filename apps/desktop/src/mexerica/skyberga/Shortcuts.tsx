@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { isWindows } from '../../lib/platform'
+import { pcPanel } from './pc.ts'
 import { SettingsCard, SettingsRow } from '../voice/SettingsCard'
 import { sky } from './copy.ts'
 import { ShortcutKeys, ShortcutRecorder } from './ShortcutRecorder'
@@ -21,12 +21,12 @@ export function Shortcuts({
     <SettingsCard
       title={sky('Shortcuts')}
       footer={
-        isWindows
+        pcPanel
           ? undefined
           : sky('Combinations with Control + Option are not accepted: they belong to VoiceOver.')
       }
     >
-      {!isWindows && (
+      {!pcPanel && (
         <SettingsRow
           label={point.name}
           description={sky('Hold the keys and click what you want, or drag over an area.')}
@@ -44,7 +44,7 @@ export function Shortcuts({
       <SettingsRow
         label={focus.name}
         description={
-          isWindows
+          pcPanel
             ? undefined
             : sky('Puts the keyboard in the panel: on the approval card, if there is one.')
         }
@@ -52,7 +52,7 @@ export function Shortcuts({
         control={
           <ShortcutRecorder
             {...focus}
-            others={isWindows ? [] : [point]}
+            others={pcPanel ? [] : [point]}
             disabled={off}
             onSave={(combo) => save({ shortcuts: { focusHud: combo } })}
           />
