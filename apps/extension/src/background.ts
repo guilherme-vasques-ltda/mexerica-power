@@ -453,6 +453,9 @@ async function listReachableTabs(entry: PanelEntry) {
   }
 }
 
+/** Time for the answer to reach the server before the side panel closes. */
+const CLOSE_AFTER_MS = 1000
+
 const LOCK_TEXT = {
   password: 'lockPassword',
   vault: 'lockVault',
@@ -685,19 +688,46 @@ async function executeExtensionCall(
   }
 
   if (op === 'close_tab') {
-    if (!params.tabId || !isSessionManagedTab(entry.sessionKey, params.tabId)) {
-      return {
-        ok: false,
-        code: 'no_tab',
-        error: 'Can only close background tabs opened by this session.',
-      }
+    const { tabId } = params
+    const own = tabId !== undefined && isSessionManagedTab(entry.sessionKey, tabId)
+
+    if (tabId === undefined || (!own && !(await canBorrowTab(tabId)))) return tabNotFound()
+    if (!own && entry.driverMode === 'read-only') {
+      return { ok: false, code: 'read_only', error: 'Extension is in read-only mode.' }
     }
-    await sendOverlay(params.tabId, { mode: 'clear' })
-    await detachDebugger(params.tabId)
-    await chrome.tabs.remove(params.tabId).catch(() => {})
+    if (!own && entry.driverMode === 'ask') {
+      const { title, url } = await chrome.tabs.get(tabId)
+      const ok = await waitForUserDecision({
+        entry,
+        callId: call.callId,
+        tabId,
+        kind: 'approval',
+        title: t('approvalTitle'),
+        detail: `✕ ${title || url}`,
+      })
+
+      if (!ok) return { ok: false, code: 'declined', error: 'User declined closing this tab.' }
+    }
+    if (runningBatches.get(call.callId)?.stopped) {
+      return { ok: false, error: 'Stopped by the person.' }
+    }
+    await sendOverlay(tabId, { mode: 'clear' })
+    await detachDebugger(tabId)
+    if (tabId === entry.tabId) {
+      // The side panel goes with its tab, so the answer has to leave before it.
+      setTimeout(() => void chrome.tabs.remove(tabId).catch(() => {}), CLOSE_AFTER_MS)
+
+      return { ok: true, data: { closing: tabId, endsConnection: true } }
+    }
+    await chrome.tabs.remove(tabId).catch(() => {})
+    // A page with something unsaved may ask the person first, and then the tab is still there.
+    const left = await chrome.tabs.get(tabId).catch(() => null)
+
     await pushSessionTabs(entry)
 
-    return { ok: true, data: { closed: params.tabId } }
+    return left
+      ? { ok: false, error: 'The tab is still open: its page may be asking the person to confirm.' }
+      : { ok: true, data: { closed: tabId } }
   }
 
   const targetTabId = await resolveTargetTab(entry, params.tabId)
