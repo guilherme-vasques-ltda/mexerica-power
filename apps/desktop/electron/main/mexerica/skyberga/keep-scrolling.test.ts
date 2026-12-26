@@ -53,10 +53,17 @@ function rig(answer: () => ToolOutcome = () => toolDone) {
     generation: 1,
     mode: 'act',
   }
-  const window = { windowId: 1, appPid: 7, identity: 'fixture-window' }
+  const window = {
+    windowId: 1,
+    appPid: 7,
+    identity: 'fixture-window',
+    appName: 'Safari',
+    bundleId: 'com.apple.Safari',
+  }
   const live = new AbortController()
   const state = { step: null as string | null, hold: false, pauses: 0, front: window }
   const amounts: number[] = []
+  const keys: string[] = []
   let go: (() => void) | undefined
   const core = {
     values: () => ({ enabled: true, quick: { enabled: true, instant: true }, userApps: [] }),
@@ -101,6 +108,7 @@ function rig(answer: () => ToolOutcome = () => toolDone) {
     async () => true,
     async (step: LiveDirectStep, _grant, _signal, there?: StillThere) => {
       if (!(await there?.(state.front as Surface))) return refused('target_changed')
+      if (step.action === 'keys') keys.push(step.keys)
       if (step.action === 'window_scroll')
         amounts.push(step.direction === 'up' ? -step.amount : step.amount)
 
@@ -112,6 +120,7 @@ function rig(answer: () => ToolOutcome = () => toolDone) {
     hooks,
     state,
     amounts,
+    keys,
     hold() {
       go = () => {}
     },
@@ -171,7 +180,7 @@ test('it ends by itself at the end of the page, in another window and when a ste
   const moved = rig()
 
   await moved.hooks.onQuickText('continua rolando')
-  moved.state.front = { windowId: 2, appPid: 9, identity: 'another-window' }
+  moved.state.front = { ...moved.state.front, windowId: 2, identity: 'another-window' }
   await settle(450)
   assert.equal(moved.amounts.length, 1)
   assert.equal(moved.state.step, null)
@@ -214,4 +223,35 @@ test('while the Bot is acting, the request is left for it', async () => {
   assert.deepEqual(await f.hooks.onQuickText('continua rolando'), { handled: false })
   assert.deepEqual(f.amounts, [])
   assert.equal(f.state.step, 'Digitando…')
+})
+
+test('"fecha a aba" closes one tab of the browser in front, and nothing outside a browser', async () => {
+  for (const text of ['fecha a aba', 'close this tab']) {
+    const f = rig()
+
+    assert.deepEqual(await f.hooks.onQuickText(text), { handled: true, ok: true, intent: 'tab' })
+    assert.deepEqual(f.keys, ['cmd+w'])
+  }
+  const same = rig(() => refused('unconfirmed'))
+
+  assert.deepEqual(await same.hooks.onQuickText('fechar aba'), {
+    handled: true,
+    ok: true,
+    intent: 'tab',
+  })
+  const locked = await rig(() => refused('locked')).hooks.onQuickText('fecha a aba')
+
+  assert.ok(locked.handled && !locked.ok)
+  assert.equal(locked.error, 'quick_protected_app')
+  const editor = rig()
+
+  editor.state.front = {
+    ...editor.state.front,
+    appName: 'TextEdit',
+    bundleId: 'com.apple.TextEdit',
+  }
+  assert.deepEqual(await editor.hooks.onQuickText('fecha a aba'), { handled: false })
+  assert.deepEqual(editor.keys, [])
+  for (const text of ['fecha a aba do banco', 'fecha todas as abas', 'close all tabs'])
+    assert.equal(parseInstantCommand(text), null, text)
 })

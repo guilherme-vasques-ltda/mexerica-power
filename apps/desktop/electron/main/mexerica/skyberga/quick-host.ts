@@ -144,6 +144,7 @@ export function createQuickHostHooks(
       return input ? sendInput(input, surface, grant, signal) : unsupported
     },
     pressKeys: async ({ shortcut, surface, grant, signal }) => {
+      if (shortcut === 'cmd+w') return scrolling.closeTab(surface, grant, signal)
       const keys = executorKeys(shortcut)
 
       return isQuickShortcut(keys)
