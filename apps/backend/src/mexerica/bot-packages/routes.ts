@@ -68,7 +68,7 @@ export function packageView(installed: InstalledPackage, ready: ReadonlySet<stri
   }
 }
 
-const missing = () => new AppError(404, 'not_found', 'This Bot has no package')
+const missing = () => new AppError(404, 'package_not_found', 'This Bot has no package')
 
 export function createBotPackageRoutes(deps: PackageDeps = livePackageDeps) {
   const app = new Hono<{ Variables: { userId: string } }>()

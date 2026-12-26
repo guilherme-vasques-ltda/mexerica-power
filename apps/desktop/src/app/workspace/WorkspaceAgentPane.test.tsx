@@ -86,6 +86,7 @@ async function withPane(check: (pane: Pane) => Promise<void>) {
       },
     }),
     document: dom.document,
+    localStorage: dom.localStorage,
     HTMLElement: dom.HTMLElement,
     Element: dom.Element,
     Node: dom.Node,
@@ -107,7 +108,7 @@ async function withPane(check: (pane: Pane) => Promise<void>) {
   dom.document.body.append(container)
   const root = createRoot(container as unknown as HTMLElement)
   const ws = new Proxy(
-    { selectedSessionId: 'new-task', workspaceActions: {} },
+    { selectedSessionId: 'new-task', workspaceActions: {}, mainPageOpen: false },
     { get: (target, key) => (key in target ? target[key as keyof typeof target] : noop) },
   )
   const render = () =>
@@ -152,6 +153,22 @@ test('a new Task asks for its resources once stored, and its composer answers no
     assert.equal(panelProps.replyTarget, undefined)
     assert.ok(container.querySelector('[data-mock="participants"]'))
     assert.ok(container.querySelector('[data-mock="task-menu"]'))
+  }))
+
+test('a new Task only appears in recents once the server has stored it', () =>
+  withPane(async ({ render }) => {
+    const { readSessionHistory } = await import('../../lib/sessionHistory')
+
+    saved = false
+    reported = undefined
+    await render()
+    assert.deepEqual(readSessionHistory('user-1', 'team-1'), [])
+    saved = true
+    await render()
+    assert.deepEqual(
+      readSessionHistory('user-1', 'team-1').map(({ sessionId }) => sessionId),
+      ['new-task'],
+    )
   }))
 
 test("a Bot's private topic offers no people, sharing or task menu, and is renamed by its title", () =>

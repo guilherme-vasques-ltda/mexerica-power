@@ -165,6 +165,8 @@ export function PanelConversationPage({ c }: { c: PanelViewCtx }) {
   const handleLoadEarlier = useStableCallback((tabId: string) => void loadEarlierMessages(tabId))
   const hasActiveTab = activeTab !== null
   const activeSessionId = activeTab?.sessionId ?? ''
+  const savedSessionId =
+    activeTab && serverHasConversation(activeTab) ? activeTab.sessionId : undefined
   const activeReadOnly = activeTab?.readOnly
   const quote = useConversationQuote({
     sessionId: activeSessionId,
@@ -236,9 +238,9 @@ export function PanelConversationPage({ c }: { c: PanelViewCtx }) {
     [currentUserId, editableSessionId, foreignChat, fork],
   )
   const modelSession =
-    activeTab?.sessionId && !activeTab.foreign && teamId && serverHasConversation(activeTab)
+    activeTab && savedSessionId && !activeTab.foreign && teamId
       ? {
-          sessionId: activeTab.sessionId,
+          sessionId: savedSessionId,
           teamId,
           runtimeId: activeTab.runtimeId,
           settingsAt: activeTab.timelineEvents?.findLast(
@@ -254,7 +256,7 @@ export function PanelConversationPage({ c }: { c: PanelViewCtx }) {
   const ownMode = activeTab && ownsPermissionMode(activeTab) ? activeTab : undefined
   // Mexerica: on but suspended by a voice request; only what is shown changes (voice/VoiceSuspendedNotice).
   // Read for whoever looks at the conversation; the control below is only its owner's.
-  const voiceSuspension = useVoiceSuspension(activeTab?.sessionId, activeTab?.streaming ?? false)
+  const voiceSuspension = useVoiceSuspension(savedSessionId, activeTab?.streaming ?? false)
   const bypassControl = suspendedControl(
     ownMode
       ? { active: bypassBySession[ownMode.sessionId], onSelect: selectBypassMode }
@@ -512,8 +514,9 @@ export function PanelConversationPage({ c }: { c: PanelViewCtx }) {
                   teamId &&
                   shown.streaming &&
                   !shown.foreign &&
-                  !shown.readOnly && (
-                    <McpCatalogApproval teamId={teamId} sessionId={shown.sessionId} />
+                  !shown.readOnly &&
+                  savedSessionId && (
+                    <McpCatalogApproval teamId={teamId} sessionId={savedSessionId} />
                   )}
                 {teamId && !shown.foreign && !shown.readOnly && serverHasConversation(shown) && (
                   <>
