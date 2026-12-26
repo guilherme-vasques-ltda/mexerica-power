@@ -5,7 +5,7 @@ import { client } from './binding-access-scenarios.ts'
 import { inDatabase } from './database.ts'
 import { artifacts, until } from './processes.ts'
 
-import { connectorsPage, pickCatalogConnector } from './ui.ts'
+import { connectorsPage, openConnectors, pickCatalogConnector } from './ui.ts'
 
 import type { Scenario } from './ui.ts'
 import type { Page } from 'playwright-core'
@@ -56,9 +56,10 @@ export const personalAccountScenarios: Scenario[] = [
       }
 
       try {
-        await pickCatalogConnector(page, 'GitHub', 'Your personal account')
-        // The member's accounts are listed on the service's own page.
-        const connectors = connectorsPage(page)
+        const connectors = await openConnectors(page)
+
+        await connectors.getByRole('button', { name: 'Manage connections' }).click()
+        await connectors.getByRole('button', { name: /^Open GitHub(?: ·|$)/ }).click()
 
         await connectors.getByText(`Connected as ${WORK}`).waitFor()
         await connectors.getByText(`Connected as ${HOME}`).waitFor()
@@ -78,7 +79,9 @@ export const personalAccountScenarios: Scenario[] = [
         await shoot(page, 'personal-accounts-one')
         assert.equal(logins(), `["${WORK}"]`)
         await connectors.getByRole('button', { name: 'Back to list' }).click()
-        await connectors.getByText(`Connected as ${WORK}`).waitFor({ state: 'hidden' })
+        await connectors
+          .getByRole('button', { name: `Disconnect ${WORK}` })
+          .waitFor({ state: 'hidden' })
       } finally {
         inDatabase(
           stack.mongoUri,
@@ -91,6 +94,8 @@ export const personalAccountScenarios: Scenario[] = [
   {
     // The team has no Google OAuth client: its admin can open Team settings, a member is told whom to ask.
     name: 'a Google account waiting for the team OAuth client sends an admin to Team settings and a member to the admin',
+    expected:
+      /"event":"http\.request",[^}]*"method":"GET","path":"\/personal-credentials\/gmail-accounts\/[a-f0-9]{24}","status":404,"error_code":"gmail_accounts_disabled"/,
     run: async (page, stack) => {
       const anonymous = client(stack.apiUrl, '')
       const email = `ada-admin-${String(Date.now())}@example.com`
@@ -113,7 +118,38 @@ export const personalAccountScenarios: Scenario[] = [
         `/invitations/${String((invited.body as { invitation?: { id: string } }).invitation?.id)}/accept`,
       )
 
-      // A Google account still waiting for the client opens Gmail's own page, which says why.
+      const directOAuth = await page.evaluateHandle(
+        async ({ apiPath, cachePath, keysPath, teamIds }) => {
+          const { api } = await import(apiPath)
+          const { queryClient } = await import(cachePath)
+          const { queryKeys } = await import(keysPath)
+          const original = api.atlasGetTeamGoogleClient
+          const refresh = () =>
+            Promise.all(
+              teamIds.map((id) =>
+                queryClient.invalidateQueries({ queryKey: queryKeys.teamGoogleClient(id) }),
+              ),
+            )
+
+          api.atlasGetTeamGoogleClient = async (id: string) => ({
+            ...(await original(id)),
+            directOAuth: true,
+          })
+          await refresh()
+
+          return async () => {
+            api.atlasGetTeamGoogleClient = original
+            await refresh()
+          }
+        },
+        {
+          apiPath: '/src/api.ts',
+          cachePath: '/src/lib/query/client.ts',
+          keysPath: '/src/lib/query/keys.ts',
+          teamIds: [stack.teamId, teamId],
+        },
+      )
+
       const connectors = connectorsPage(page)
       const hint = connectors.getByText(/Needs a Google OAuth client/).first()
       const open = async () => {
@@ -130,22 +166,30 @@ export const personalAccountScenarios: Scenario[] = [
         await page.getByRole('menuitem', { name: new RegExp(`${name}$`) }).click()
       }
 
-      // The app's own person made the E2E team, so is its admin.
-      await open()
-      await connectors.getByRole('button', { name: 'Open Team settings' }).first().waitFor()
-      await shoot(page, 'personal-google-admin')
-      await close()
+      try {
+        // The app's own person made the E2E team, so is its admin.
+        await open()
+        await connectors.getByRole('button', { name: 'Open Team settings' }).first().waitFor()
+        await shoot(page, 'personal-google-admin')
+        await close()
 
-      await switchTo(/^E2E$/, 'Ada Studio')
-      await open()
-      await connectors
-        .getByText(/Ask .+ to add one in Team settings/)
-        .first()
-        .waitFor()
-      assert.equal(await connectors.getByRole('button', { name: 'Open Team settings' }).count(), 0)
-      await shoot(page, 'personal-google-member')
-      await close()
-      await switchTo(/^Ada Studio$/, 'E2E')
+        await switchTo(/^E2E$/, 'Ada Studio')
+        await open()
+        await connectors
+          .getByText(/Ask .+ to add one in Team settings/)
+          .first()
+          .waitFor()
+        assert.equal(
+          await connectors.getByRole('button', { name: 'Open Team settings' }).count(),
+          0,
+        )
+        await shoot(page, 'personal-google-member')
+        await close()
+        await switchTo(/^Ada Studio$/, 'E2E')
+      } finally {
+        await directOAuth.evaluate((restore) => restore())
+        await directOAuth.dispose()
+      }
     },
   },
 ]
