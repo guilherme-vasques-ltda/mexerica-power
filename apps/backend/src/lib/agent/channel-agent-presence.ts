@@ -21,21 +21,20 @@ type Listed = { sessionId: string; ownerId: string }
 
 /** The agents as they are when their presence cannot be read: the chat still lists them. */
 export async function withPresence<T extends Listed>(
-  chat: Pick<AgentConversation, 'teamId' | 'sessionId'>,
+  teamId: string | undefined,
   agents: T[],
+  channelId?: string,
 ): Promise<(T & { presence?: BotPresence; runtimeState?: ChannelAgentWork })[]> {
-  const { teamId } = chat
-
   if (!teamId || agents.length === 0) return agents
 
-  return presences(teamId, chat.sessionId, agents).catch((error: unknown) => {
+  return presences(teamId, agents, channelId).catch((error: unknown) => {
     logError('agent.channel.presence_failed', error, { team_id: teamId })
 
     return agents
   })
 }
 
-async function presences<T extends Listed>(teamId: string, channelId: string, agents: T[]) {
+async function presences<T extends Listed>(teamId: string, agents: T[], channelId?: string) {
   const owners = [...new Set(agents.map((agent) => agent.ownerId))]
   const [rows, runs, members, holds] = await Promise.all([
     agentConversations()
@@ -66,6 +65,7 @@ async function presences<T extends Listed>(teamId: string, channelId: string, ag
       const local = getLocalActiveAgentRun(agent.ownerId, agent.sessionId)
 
       if (!local) return runs[i]
+      if (!channelId) return local
       const channelIds = await runChannels({
         userId: agent.ownerId,
         sessionId: agent.sessionId,
@@ -76,14 +76,14 @@ async function presences<T extends Listed>(teamId: string, channelId: string, ag
     }),
   )
   const ids = agents.map((agent, i) =>
-    live[i]?.channelIds.includes(channelId)
+    channelId && live[i]?.channelIds.includes(channelId)
       ? liveAttachment(rowOf.get(agent.sessionId))?.openabSessionId
       : undefined,
   )
   const states = ids.some(Boolean) ? await readRuntimeStates(teamId, ids) : []
 
   return agents.map((agent, i) => {
-    const work = channelAgentWork(channelId, states[i], live[i])
+    const work = channelId && channelAgentWork(channelId, states[i], live[i])
 
     return {
       ...agent,
