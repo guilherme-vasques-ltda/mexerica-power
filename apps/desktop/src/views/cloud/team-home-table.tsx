@@ -6,14 +6,15 @@ import { api } from '../../api'
 import { Button } from '../../components/ui/button'
 import { t } from '../../i18n'
 import { cardSource, fromOrigin, personalSource } from '../../mexerica/composio/card-source'
+import * as Plugins from '../../mexerica/composio/catalog-grid'
+import { STICKY_HEADER, useHeaderHeight } from '../../mexerica/composio/use-header-height'
 import { ConnectorsPageFrame } from '../../mexerica/connectors/host'
 import { NativeConnectorPage } from '../../mexerica/connectors/NativeConnectorPage'
 import { OriginFilter } from '../../mexerica/connectors/OriginFilter'
-import { useGridCatalog } from '../../mexerica/use-connector-catalog'
+import { useTeamConnectors } from '../../mexerica/connectors/team-resources'
 import { McpCardLogo, useMcpIcons, withCustomMcpCards } from '../../mexerica/custom-mcp-grid'
-import * as Plugins from '../../mexerica/composio/catalog-grid'
-import { STICKY_HEADER, useHeaderHeight } from '../../mexerica/composio/use-header-height'
 import { LinearConnectorDetail } from '../../mexerica/linear/LinearConnectorDetail'
+import { useGridCatalog } from '../../mexerica/use-connector-catalog'
 import { PERSONAL_CATEGORY, credentialsFor } from '../settings/personalAccounts'
 import { matchingPersonalConnectors, nameOf } from '../settings/personalCredentials'
 
@@ -26,9 +27,9 @@ import { searchTerms, withVisibleConnectors } from './connector-suggestions'
 import { PersonalConnectors } from './personal-connectors'
 import { InstalledList } from './team-home-installed'
 
-import type { IntegrationPlatformRow } from './team-home-bind'
 import type { PersonalCredentialProvider, GithubInstallation } from '../../types'
 import type { AddIntegrationKey } from '../addIntegrationCatalog'
+import type { IntegrationPlatformRow } from './team-home-bind'
 
 export function IntegrationCatalog({
   teamId,
@@ -77,11 +78,7 @@ export function IntegrationCatalog({
     },
     enabled: personalProvider !== null,
   })
-  const sharingQuery = useQuery({
-    queryKey: ['connector-sharing', teamId, rows.map((row) => row.key).join(',')],
-    queryFn: () => api.atlasListTeamConnectors(teamId),
-  })
-  const sharing = sharingQuery.data?.sharing
+  const sharing = useTeamConnectors(teamId).data?.sharing
   const mcpIcons = useMcpIcons(teamId) ?? null
   const setHeader = Plugins.useConnectorPageHeader(plugins)
   const framed = useContext(ConnectorsPageFrame) && catalogTab === 'browse'
