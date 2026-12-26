@@ -8,6 +8,7 @@ import type { StoragePlaceOp } from '../../src/mexerica/files/places'
 import type { PagesOp } from '../../shared/mexerica/pages'
 
 export const storagePreloadApi = {
+  mexericaReportPdf: (html: string) => ipcRenderer.invoke('mexerica:reportPdf', html),
   mexericaDrive: (teamId: string, op: DriveOperation) =>
     ipcRenderer.invoke('mexerica:drive', teamId, op),
   mexericaBotData: (op: BotDataOp) => ipcRenderer.invoke('mexerica:botData', op),
