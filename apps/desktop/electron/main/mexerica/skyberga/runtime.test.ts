@@ -884,6 +884,86 @@ test('a step on the computer arms the watchdog with the window it writes in', as
   }
 })
 
+for (const change of ['none', 'pause', 'window', 'monitor', 'expired']) {
+  test(`an armed click checks the window twice without blocking the guard: ${change}`, async () => {
+    let armed = false
+    let reads = 0
+    let blocking = 0
+    let writes = 0
+    let now = Date.now()
+    const child = Object.assign(new EventEmitter(), {
+      pid: 5151,
+      exitCode: null,
+      signalCode: null,
+      kill: (): boolean => child.emit('exit'),
+    })
+    const f = runtimeFixture({
+      now: () => now,
+      surface: () => {
+        if (armed) blocking++
+
+        return surface
+      },
+      probe: async () => {
+        if (!armed) return surface
+        reads++
+        await tick()
+        if (reads === 2) {
+          if (change === 'pause') await f.command('pause')
+          if (change === 'monitor') f.watchdogs[0]!.emit('exit')
+          if (change === 'expired') now += 60_000
+          if (change === 'window') return { ...surface, windowId: surface.windowId + 1 }
+        }
+
+        return surface
+      },
+      prepareDispatch: async () => ({
+        child: child as unknown as ChildProcess,
+        eventTag: 78,
+        send: async () => {
+          writes++
+
+          return 'verified' as const
+        },
+        discard: () => {},
+      }),
+    })
+    const pipe = f.watchdogs[0] as unknown as { stdin: PassThrough }
+
+    pipe.stdin.on('data', (data) => {
+      const { op } = JSON.parse(String(data))
+
+      if (op === 'arm') armed = true
+      if (op === 'disarm' || op === 'revoke') armed = false
+    })
+    try {
+      await f.start()
+      await f.command('setMode', { mode: 'act' })
+      await tick()
+      const pending = f.runtime.submit(f.intent('click'), 'turn')
+
+      await tick()
+      const waiting = f.runtime.controller.snapshot(owner)
+
+      assert.ok(waiting?.state === 'awaiting_approval')
+      await f.command('respondApproval', {
+        ticketId: waiting.approval.ticketId,
+        decision: 'approve',
+      })
+      const result = await pending
+
+      assert.equal(reads, 2)
+      assert.equal(blocking, 0)
+      assert.equal(writes, change === 'none' ? 1 : 0)
+      assert.equal(result.status === 'completed', change === 'none')
+      if (change === 'pause' || change === 'monitor')
+        assert.equal(f.runtime.controller.snapshot(owner)?.state, 'paused_human')
+    } finally {
+      f.runtime.dispose()
+    }
+  })
+}
+
 test('Quick keys arm the watchdog for the executor tag, send once and disarm', async () => {
   const f = quickFixture({
     verification: 'unknown',

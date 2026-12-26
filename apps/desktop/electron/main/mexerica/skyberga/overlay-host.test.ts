@@ -423,7 +423,7 @@ test('C.2 a 1100 ms helper boot fails a click as target_changed without preparin
     dispatch: async (observed, signal, beforeWrite) => {
       const prepared = await runner.prepareDispatch(observed, signal)
 
-      return prepared && beforeWrite(prepared.canWrite) ? prepared.send() : 'not_dispatched'
+      return prepared && (await beforeWrite(prepared.canWrite)) ? prepared.send() : 'not_dispatched'
     },
     interrupt: async () => true,
     capturePointing: async () => null,

@@ -48,7 +48,7 @@ async function rig(overrides: Partial<SessionDependencies> = {}, readyMs?: numbe
       lock: null,
     }),
     dispatch: async (_observation, _signal, beforeWrite) => {
-      if (!beforeWrite()) return 'not_dispatched'
+      if (!(await beforeWrite())) return 'not_dispatched'
       sent++
 
       return 'verified'
@@ -121,7 +121,7 @@ test('a pause cuts the step in course and says it may have gone out', async () =
   let release = () => {}
   const r = await rig({
     dispatch: async (_observation, _signal, beforeWrite) => {
-      beforeWrite()
+      await beforeWrite()
       await new Promise<void>((resolve) => {
         release = resolve
       })

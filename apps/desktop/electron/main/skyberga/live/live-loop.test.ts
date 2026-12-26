@@ -154,7 +154,7 @@ test('a Live act runs at once on an ordinary control; at the fixed lock it waits
       lock: intent.target.semantic.redactedLabel === 'Pagar' ? 'payment' : null,
     }),
     dispatch: async (observed, _signal, beforeWrite) => {
-      if (!beforeWrite()) return 'not_dispatched'
+      if (!(await beforeWrite())) return 'not_dispatched'
       written.push(observed.intent.target.semantic.redactedLabel)
 
       return 'verified'
