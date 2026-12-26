@@ -12,10 +12,14 @@ import { newTask, send } from './ui.ts'
 
 import type { Scenario } from './ui.ts'
 
+const STOPPED_RUNTIME =
+  /"event":"agent\.chat\.request\.error","error_name":"OpenAbConnectionLostError","error_message":"OpenAB ACP connection closed: Your access to this computer was removed",[^}]*"route":"\/agent\/chat","method":"POST",[^}]*"aborted":true/
+
 export const turnScenarios: Scenario[] = [
   {
     // The flow #2812 was reported in. Its race (a Stop during the queued turn's startup) is not reproduced.
     name: 'queue a message during a turn, press Stop, and the queued message still runs',
+    expected: STOPPED_RUNTIME,
     run: async (page, stack) => {
       await newTask(page)
       await send(page, 'Work until stopped E2E_HOLD E2E_DELIVERY:held')
@@ -28,12 +32,11 @@ export const turnScenarios: Scenario[] = [
       await page.getByText('Turn stopped').filter({ visible: true }).waitFor()
       await page.getByText('ACK E2E_DELIVERY:queued').waitFor()
       const events = agentEvents(stack)
+      const cancelled = events.indexOf('cancelled E2E_DELIVERY:held')
+      const queued = events.indexOf('start E2E_DELIVERY:queued')
 
-      if (
-        events.indexOf('cancelled E2E_DELIVERY:held') > events.indexOf('start E2E_DELIVERY:queued')
-      ) {
-        throw new Error(`The queued message ran before the turn was stopped: ${events.join(', ')}`)
-      }
+      if (cancelled < 0 || queued <= cancelled)
+        throw new Error('The held turn did not stop before the queued turn started')
     },
   },
   {
@@ -158,6 +161,7 @@ export const turnScenarios: Scenario[] = [
   {
     // #2872: the agent read the message once its session opened, seconds after the Stop.
     name: 'Stop while the agent is still starting, and the agent never reads the message',
+    expected: STOPPED_RUNTIME,
     run: async (page, stack) => {
       const openings = () => agentEvents(stack).filter((event) => event === 'opening').length
       const before = openings()
