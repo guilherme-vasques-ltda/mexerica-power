@@ -2,6 +2,7 @@
 // signs its interactions. Nothing here reaches Discord.
 import { createHash, generateKeyPairSync, sign } from 'node:crypto'
 import { createServer } from 'node:http'
+import { resolve } from 'node:path'
 
 import type { Stack } from './stack.ts'
 import type { Duplex } from 'node:stream'
@@ -9,6 +10,9 @@ import type { Duplex } from 'node:stream'
 export const DISCORD_GUILD = 'GE2E'
 export const DISCORD_CHANNEL = 'CE2E'
 export const DISCORD_BOT = 'DE2EBOT'
+export const discordGatewayPreload = resolve(import.meta.dirname, 'discord-gateway-preload.ts')
+
+const gatewayUrl = 'wss://e2e-gateway.discord.gg/gateway'
 
 // Made per run, as only this process signs interactions for the backend it starts.
 const { publicKey, privateKey } = generateKeyPairSync('ed25519')
@@ -31,10 +35,10 @@ export const discordInteractionReplies = () => [...interactionReplies]
 
 const json = (body: unknown) => Response.json(body)
 
-async function rest(request: Request, path: string, origin: string): Promise<Response> {
+async function rest(request: Request, path: string): Promise<Response> {
   const parts = path.split('/').filter(Boolean)
 
-  if (path === '/gateway/bot') return json({ url: `${origin.replace('http', 'ws')}/gateway` })
+  if (path === '/gateway/bot') return json({ url: gatewayUrl })
   if (parts[0] === 'interactions') return new Response(null, { status: 204 })
   if (parts[0] === 'webhooks') {
     interactionReplies.push((await request.json()) as { content?: string })
@@ -111,7 +115,7 @@ function* frames(buffer: Buffer): Generator<{ opcode: number; text: string; end:
   }
 }
 
-function serveGateway(socket: Duplex, key: string, port: number) {
+function serveGateway(socket: Duplex, key: string) {
   // eslint-disable-next-line sonarjs/hashing -- RFC 6455 fixes SHA-1 for the handshake.
   const accept = createHash('sha1')
     .update(`${key}258EAFA5-E914-47DA-95CA-C5AB0DC85B11`)
@@ -121,7 +125,6 @@ function serveGateway(socket: Duplex, key: string, port: number) {
     'HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n' +
       `Sec-WebSocket-Accept: ${accept}\r\n\r\n`,
   )
-  gateway = socket
   send(socket, { op: 10, d: { heartbeat_interval: 30_000 } })
   let pending = Buffer.alloc(0)
 
@@ -136,9 +139,10 @@ function serveGateway(socket: Duplex, key: string, port: number) {
       if (op === 1) send(socket, { op: 11 })
       // Identify or resume: either way the backend learns who the bot is.
       if (op === 2 || op === 6) {
+        gateway = socket
         dispatch('READY', {
           session_id: 'e2e',
-          resume_gateway_url: `ws://127.0.0.1:${String(port)}/gateway`,
+          resume_gateway_url: gatewayUrl,
           user: { id: DISCORD_BOT },
         })
       }
@@ -161,7 +165,7 @@ export async function startDiscordStub(): Promise<Record<string, string>> {
       const path = (request.url ?? '/').split('?')[0].replace(/^\/api\/v10/, '')
       const fetchRequest = new Request(origin + path, { method: request.method, body })
 
-      void rest(fetchRequest, path, origin).then(async (answer) => {
+      void rest(fetchRequest, path).then(async (answer) => {
         response.writeHead(answer.status, { 'content-type': 'application/json' })
         response.end(Buffer.from(await answer.arrayBuffer()))
       })
@@ -169,7 +173,7 @@ export async function startDiscordStub(): Promise<Record<string, string>> {
   })
 
   server.on('upgrade', (request, socket) => {
-    serveGateway(socket, String(request.headers['sec-websocket-key']), port)
+    serveGateway(socket, String(request.headers['sec-websocket-key']))
   })
   await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))
   const address = server.address()
@@ -178,6 +182,7 @@ export async function startDiscordStub(): Promise<Record<string, string>> {
   server.unref()
 
   return {
+    E2E_DISCORD_GATEWAY_PORT: String(port),
     DISCORD_API_BASE_URL: `http://127.0.0.1:${String(port)}/api/v10`,
     DISCORD_BOT_TOKEN: 'e2e-discord-bot-token',
     DISCORD_PUBLIC_KEY: publicKey

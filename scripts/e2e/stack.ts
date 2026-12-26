@@ -6,7 +6,7 @@ import { mkdirSync, rmSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 
 import { assertLoopbackOnly, backendEnv } from './backend-env.ts'
-import { startDiscordStub } from './discord-stub.ts'
+import { discordGatewayPreload, startDiscordStub } from './discord-stub.ts'
 import { startInstaboxStub } from './instabox-stub.ts'
 import {
   artifacts,
@@ -162,18 +162,30 @@ export async function startStack(
   // The newest CLI release is fixed: GitHub rate-limits its unauthenticated lookup.
   const stub = resolve(import.meta.dirname, 'cli-release-stub.ts')
   const startBackend = (name = 'backend', port = backendPort, url = apiUrl) =>
-    spawn(name, ['bun', 'run', '--preload', options.backendStub?.preload ?? stub, 'src/index.ts'], {
-      cwd: BACKEND_DIR,
-      env: {
-        ...backendEnv(port, url, mongoUri),
-        ...(options.boxes ? { NUPHOS_PUBLIC_BACKEND_URL: apiUrl } : {}),
-        ...(options.freeBox
-          ? { BOX_DEFAULT_MONTHLY_HOURS: '50', BOX_DEFAULT_VCPU_LIMIT: '2' }
-          : {}),
-        ...fakes,
-        ...options.backendStub?.env,
+    spawn(
+      name,
+      [
+        'bun',
+        'run',
+        '--preload',
+        discordGatewayPreload,
+        '--preload',
+        options.backendStub?.preload ?? stub,
+        'src/index.ts',
+      ],
+      {
+        cwd: BACKEND_DIR,
+        env: {
+          ...backendEnv(port, url, mongoUri),
+          ...(options.boxes ? { NUPHOS_PUBLIC_BACKEND_URL: apiUrl } : {}),
+          ...(options.freeBox
+            ? { BOX_DEFAULT_MONTHLY_HOURS: '50', BOX_DEFAULT_VCPU_LIMIT: '2' }
+            : {}),
+          ...fakes,
+          ...options.backendStub?.env,
+        },
       },
-    })
+    )
   const backendReady = () =>
     until('the backend to be ready', async () => (await fetch(`${apiUrl}/health/ready`)).ok)
   const backends = [startBackend()]
