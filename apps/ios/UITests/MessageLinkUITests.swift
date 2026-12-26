@@ -62,6 +62,7 @@ final class MessageLinkUITests: XCTestCase {
                 ]],
                 "GET /agent/conversations?pendingDecision=true": question(in: "task-setup", body: text),
             ])
+            XCTAssertTrue(message("One question is open.").waitForExistence(timeout: 90), "The chat did not load")
             tap(app.buttons["entity.decision.setup-question"].firstMatch)
         }
     }
