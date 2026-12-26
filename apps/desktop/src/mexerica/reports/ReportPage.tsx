@@ -103,7 +103,8 @@ function PrintPreview({
     }
   }, [page, attempt, filename])
 
-  const printed = page && result && result !== 'failed' && result.file.name === filename ? result : null
+  const printed =
+    page && result && result !== 'failed' && result.file.name === filename ? result : null
 
   return (
     <div className="absolute inset-0 flex min-h-0 flex-col bg-main">
@@ -149,7 +150,14 @@ function PrintPreview({
           {result === 'failed' ? (
             <>
               {t('Preview unavailable')}
-              <Button size="sm" variant="secondary" onClick={() => {setResult(undefined);setAttempt((n) => n + 1)}}>
+              <Button
+                size="sm"
+                variant="secondary"
+                onClick={() => {
+                  setResult(undefined)
+                  setAttempt((n) => n + 1)
+                }}
+              >
                 {t('Try again')}
               </Button>
             </>
