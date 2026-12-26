@@ -1,0 +1,35 @@
+// Reserving a computer and writing the command that opens its checkout, in one transaction.
+
+import { AppError } from '@/lib/errors'
+
+import { reserveMachine } from '../cloud-stock/orders'
+
+import { cloudCheckouts, ensureCheckoutIndexes } from './store'
+
+export async function reserveForCheckout(
+  input: Parameters<typeof reserveMachine>[0],
+  now = new Date(),
+) {
+  const { teamId, attemptKey } = input
+
+  await ensureCheckoutIndexes()
+  if (await cloudCheckouts().findOne({ teamId, attemptKey, phase: 'released' }))
+    throw new AppError(409, 'order_released', 'This attempt has ended; start a new one')
+
+  return reserveMachine(input, now, (order, session) =>
+    cloudCheckouts().insertOne(
+      {
+        _id: order._id,
+        teamId,
+        attemptKey,
+        machineId: order.machineId,
+        generation: order.generation,
+        quote: order.quote,
+        phase: 'pending',
+        checkedAt: now,
+        createdAt: now,
+      },
+      { session },
+    ),
+  )
+}
