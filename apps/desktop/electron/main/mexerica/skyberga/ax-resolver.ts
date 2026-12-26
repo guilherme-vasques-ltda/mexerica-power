@@ -32,6 +32,7 @@ type Node = {
   label?: string
   title?: string
   description?: string
+  text?: string
   automation_id?: string
   enabled?: boolean
   frame?: Bounds

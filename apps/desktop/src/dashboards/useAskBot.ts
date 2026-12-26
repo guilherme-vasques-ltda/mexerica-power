@@ -1,3 +1,5 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+
 import { useQuery } from '@tanstack/react-query'
 import { useMemo, useState } from 'react'
 
@@ -48,7 +50,7 @@ export function useAskBot(
     openBotChannel(teamId, bot.id, (key) => {
       const chatId = key.replace(/^agent-session:/, '')
 
-      seedChannelComposer(chatId, prompt)
+      seedChannelComposer(chatId, prompt, { append: true })
       setSidebarMode(teamId, 0)
       onOpenConversation(chatId)
     })

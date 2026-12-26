@@ -118,6 +118,7 @@ export type AgentTriggerRunAnomaly = {
   at: string
   firedAt?: string
   reason?: 'did-not-run' | 'cut-off-after-tools' | 'timed-out'
+  readsDrop?: 'target_busy' | 'check_not_standing'
 }
 
 export type AgentTriggerNotifyMode = 'always' | 'news'

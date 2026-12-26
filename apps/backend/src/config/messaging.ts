@@ -1,7 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { IOS_BUNDLE_ID } from '@/mexerica/app-ids'
 
-import { optional } from './env'
+import { bool, optional } from './env'
 
 // Chat surfaces the agent talks through, plus product analytics.
 export function messagingConfig() {
@@ -15,6 +15,7 @@ export function messagingConfig() {
       host: process.env.POSTHOG_HOST ?? 'https://us.i.posthog.com',
     },
     slack: {
+      channelFiles: bool('MEXERICA_SLACK_CHANNEL_FILES', true),
       signingSecret: optional('SLACK_SIGNING_SECRET'),
       botToken: optional('SLACK_BOT_TOKEN'),
       botUserId: optional('SLACK_BOT_USER_ID'),

@@ -1,5 +1,8 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { beforeEach, describe, expect, spyOn, test } from 'bun:test'
+import { ObjectId } from 'mongodb'
 
+import { config } from '@/config'
 import { agentConversations, agentMessages } from '@/lib/agent/db'
 import { channelToolModule } from '@/lib/claude-code-preview/preview-tools/channels'
 import * as transfers from '@/lib/file-transfer/service'
@@ -21,6 +24,7 @@ const RECORD = '00000000-0000-4000-8000-000000000021'
 const CHAT = '00000000-0000-4000-8000-000000000022'
 let memory = portabilityDb()
 let posted: Record<string, unknown>[] = []
+let uploads: Record<string, unknown>[] = []
 let slackFails = false
 let scope = 'chat:write'
 // A token that refuses a custom name, whatever its stored scope says.
@@ -70,10 +74,24 @@ useSlackInstallations({
     Promise.resolve({ botToken: 'xoxb-1', botUserId: 'UBOT', binding: { scope } } as never),
 })
 useSlackApi({
+  slackApiGet: (_token: string, method: string, params: Record<string, unknown>) => {
+    uploads.push({ method, ...params })
+
+    return Promise.resolve({
+      ok: true,
+      upload_url: 'https://slack.test/up',
+      file_id: 'F1',
+    } as never)
+  },
   slackApi: (_token: string, method: string, body: Record<string, unknown>) => {
     if (slackFails) return Promise.reject(new Error('channel_not_found'))
     if (refusesName && body.username)
       return Promise.reject(new AppError(502, 'slack_api_error', 'missing_scope'))
+    if (method === 'files.completeUploadExternal') {
+      uploads.push({ method, ...body })
+
+      return Promise.resolve({ ok: true } as never)
+    }
     posted.push({ method, ...body })
 
     return Promise.resolve({ ok: true, ts: `20.${String(posted.length)}` } as never)
@@ -127,6 +145,7 @@ const post = (args: Record<string, unknown>) =>
 beforeEach(async () => {
   memory = portabilityDb()
   posted = []
+  uploads = []
   slackFails = false
   scope = 'chat:write'
   refusesName = false
@@ -270,7 +289,105 @@ describe("a Bot's post in a Slack channel's external chat", () => {
     expect(await agentMessages().countDocuments({ 'metadata.sender.type': 'agent' })).toBe(0)
   })
 
+  test('files are uploaded into the thread of the post that carries them', async () => {
+    const group = {
+      groupId: 'g1',
+      status: 'ready',
+      direction: 'download',
+      files: [
+        { fileName: 'chart.svg', size: 4, status: 'ready', downloadUrl: 'https://s3.test/chart' },
+      ],
+    }
+    const ready = spyOn(transfers, 'getTransferGroup').mockResolvedValue(
+      group as unknown as Awaited<ReturnType<typeof transfers.getTransferGroup>>,
+    )
+    const resolved = spyOn(transfers, 'resolveDownloads').mockResolvedValue(
+      group as unknown as Awaited<ReturnType<typeof transfers.resolveDownloads>>,
+    )
+    const realFetch = globalThis.fetch
+
+    globalThis.fetch = (async (_url: string | URL | Request, init?: RequestInit) =>
+      new Response(init?.method === 'POST' ? 'OK' : new Uint8Array([1, 2, 3, 4]), {
+        status: 200,
+      })) as typeof fetch
+    try {
+      const result = await post({ channelId: RECORD, text: 'See file.', files: ['g1'] })
+
+      expect(result).toMatchObject({ structuredContent: { posted: true, files: 1 } })
+      expect(resolved).toHaveBeenCalledWith(
+        expect.objectContaining({ userId: 'owner', sessionId: 'bot', teamId: new ObjectId(TEAM) }),
+        'g1',
+      )
+      expect(posted[0]).toMatchObject({ method: 'chat.postMessage', channel: 'C1' })
+      expect(uploads).toEqual([
+        { method: 'files.getUploadURLExternal', filename: 'chart.svg', length: 4 },
+        {
+          method: 'files.completeUploadExternal',
+          files: [{ id: 'F1', title: 'chart.svg' }],
+          channel_id: 'C1',
+          thread_ts: '20.1',
+        },
+      ])
+      expect(await agentMessages().countDocuments({ 'metadata.sender.type': 'agent' })).toBe(1)
+    } finally {
+      globalThis.fetch = realFetch
+      resolved.mockRestore()
+      ready.mockRestore()
+    }
+  })
+
+  test('files that cannot be found fail the call before anything is posted', async () => {
+    const ready = spyOn(transfers, 'getTransferGroup').mockResolvedValue({
+      groupId: 'g1',
+      status: 'ready',
+      direction: 'download',
+    } as Awaited<ReturnType<typeof transfers.getTransferGroup>>)
+    const gone = spyOn(transfers, 'resolveDownloads').mockRejectedValue(new Error('expired'))
+
+    try {
+      expect(await post({ channelId: RECORD, text: 'See file.', files: ['g1'] })).toMatchObject({
+        isError: true,
+      })
+      expect(posted).toEqual([])
+    } finally {
+      gone.mockRestore()
+      ready.mockRestore()
+    }
+  })
+
+  test('a Task posting as its Bot must resolve the files in the Task conversation', async () => {
+    const { postToSlack } = await import('./external-chat-post')
+
+    await seed('task', { parentSessionId: 'bot' })
+    const denied = spyOn(transfers, 'resolveDownloads').mockRejectedValue(new Error('unavailable'))
+
+    try {
+      await expect(
+        postToSlack(
+          { sessionId: RECORD, userId: 'owner' },
+          { sessionId: 'bot' },
+          'See file.',
+          undefined,
+          false,
+          [{ type: 'transfer-download', groupId: 'g1' }],
+          'task',
+        ),
+      ).rejects.toThrow('unavailable')
+      expect(denied).toHaveBeenCalledWith(
+        expect.objectContaining({ sessionId: 'task', userId: 'owner', teamId: new ObjectId(TEAM) }),
+        'g1',
+      )
+      expect(posted).toEqual([])
+      expect(uploads).toEqual([])
+    } finally {
+      denied.mockRestore()
+    }
+  })
+
   test('files are refused rather than dropped, until Slack uploads are wired', async () => {
+    const enabled = config.slack.channelFiles
+
+    config.slack.channelFiles = false
     const ready = spyOn(transfers, 'getTransferGroup').mockResolvedValue({
       groupId: 'g1',
       status: 'ready',
@@ -284,6 +401,7 @@ describe("a Bot's post in a Slack channel's external chat", () => {
       })
       expect(posted).toEqual([])
     } finally {
+      config.slack.channelFiles = enabled
       ready.mockRestore()
     }
   })

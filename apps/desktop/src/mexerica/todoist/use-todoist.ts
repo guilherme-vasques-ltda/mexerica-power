@@ -49,13 +49,21 @@ const projectQuery = (teamId: string, purpose: TodoistPurpose) =>
     queryFn: () => window.api.mexericaTodoistProjects(teamId, purpose),
   })
 
-export async function currentAccess(teamId: string) {
+export async function currentReaderAccount(teamId: string) {
   const state = await queryClient.query({ ...accountQuery(teamId), staleTime: 0 })
 
   if (!state?.available || !state.openTasks || state.bots?.status !== 'active') return null
+
+  return state.bots
+}
+
+export async function currentAccess(teamId: string) {
+  const account = await currentReaderAccount(teamId)
+
+  if (!account) return null
   const projects = await queryClient.query({ ...projectQuery(teamId, 'bots'), staleTime: 0 })
 
-  return { account: state.bots, projects }
+  return { account, projects }
 }
 
 /** The person's Todoist; null on a server from before it, which hides the card. */

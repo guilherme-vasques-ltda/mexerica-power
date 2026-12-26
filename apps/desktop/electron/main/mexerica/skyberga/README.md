@@ -2,17 +2,21 @@
 
 ## Windows
 
-Off by default until it is proven with the installed app. `MEXERICA_SKYBERGA_ENABLED=1` starts it.
+The Windows app starts with the panel available. A session starts only on request.
 
 - `local-runtime/mexerica/skyberga-windows.cs` is the guard, the window in front and the executor in one
   program, with the messages of `skyberga-guard.swift` and `skyberga-executor.swift`. `prepare.mjs` builds it
   with the C# compiler that Windows carries, so it stays within C# 5.
 - `windows-ax.ts` gives the controls the names the rules already read (`Edit` is `AXTextField`). A field that
   Windows marks as a password is `AXSecureTextField`, and the helper refuses it again by itself.
-- Shortcuts travel in the words of the Mac: `cmd` is Ctrl and `opt` is Alt.
+- Shortcuts travel in the words of the Mac: `cmd` is Ctrl and `opt` is Alt. The panel shows
+  Ctrl+Shift+Space, not Mac symbols. Esc twice pauses from any app. In Background a field must
+  be empty: setting its value would replace existing text.
 - `windows-apps.ts` opens the apps of the Start menu. Settings, Windows Security and the password and
   permission prompts are protected, and the guard pauses when Windows shows its own secure screen.
-- Places are physical pixels in the helper and the driver, and `windows-places.ts` converts them for Electron.
+- The driver and the helper use physical pixels. `windows-places.ts` converts rectangles and
+  points at the Electron boundary. The bar follows the display work area and remembers one
+  position per monitor. A single scale factor does not describe a mixed-DPI virtual desktop.
 - An executor waits ready (`spareExecutor`), because Windows takes long to start a program.
 - Not there yet: pointing, drawing on the screen, the window picture, reading text in pictures, the voice on
   this computer, the sound of Live, volume and choosing a protected app.
@@ -23,7 +27,7 @@ The active session reads Jev settings on start and publishes a new revision on s
 A session opt-out remains in force until the session explicitly opts in or ends. Native typing requires a
 freshly observed editable control. The HUD receives only a description of the edit.
 
-The Mac app and backend default to enabled. Set `MEXERICA_SKYBERGA_ENABLED=false` or `0` to disable
+The Mac and Windows apps and backend default to enabled. Set `MEXERICA_SKYBERGA_ENABLED=false` or `0` to disable
 the feature operationally. The per-account `enabled` switch starts off on a new profile and survives
 app restarts once the person sets it; a profile saved before that choice was recorded starts off. A new session
 still requires an explicit user action. It starts in Act when the account allows the modes

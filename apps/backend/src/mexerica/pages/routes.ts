@@ -9,7 +9,7 @@ import { json, parsed, personOnly, unavailable } from '../bot-storage/http'
 
 import { callPages } from './gateway'
 import { openerUrl } from './opener'
-import { prototypeOf, publicationOf, publicationsOf, publish } from './publish'
+import { changePage, prototypeOf, publicationOf, publicationsOf, publish } from './publish'
 
 import type { AuthedEnv } from '../bot-storage/access'
 import type { MexericaPagesSettings } from '@/config/mexerica-pages'
@@ -89,12 +89,12 @@ export function createPagesRoutes(
     const { current, owner } = ready(c)
     const id = parsed(pageId, c.req.param('id'))
     const body = parsed(change, await json(c))
-    const [action, value] =
-      'title' in body ? ['title', body.title] : ['visibility', body.visibility]
+    const what =
+      'title' in body
+        ? ({ action: 'title', value: body.title } as const)
+        : ({ action: 'visibility', value: body.visibility } as const)
 
-    return c.json(
-      await callPages(current, 'change', owner, { id, version: body.version, action, value }),
-    )
+    return c.json(await changePage(current, owner, { id, version: body.version, ...what }))
   })
 
   app.delete('/mexerica-pages/:id', async (c) => {
@@ -102,7 +102,7 @@ export function createPagesRoutes(
     const id = parsed(pageId, c.req.param('id'))
     const at = parsed(z.coerce.number().pipe(version), c.req.query('version'))
 
-    return c.json(await callPages(current, 'change', owner, { id, version: at, action: 'delete' }))
+    return c.json(await changePage(current, owner, { id, version: at, action: 'delete' }))
   })
 
   return app

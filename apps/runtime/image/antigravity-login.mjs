@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // The official CLI owns Google sign-in and its credential store. Only its authorize
 // URL, the final result and, when it fails, the CLI's own last line, with any address
 // or token-like string taken out, cross OpenAB's operator-gated login channel.
@@ -61,6 +62,7 @@ export async function runAntigravityLogin({
       ),
       HOME: home,
       USERPROFILE: home,
+      SSH_CLIENT: 'nuphos',
     },
     stdio: ['pipe', 'pipe', 'pipe'],
   })
