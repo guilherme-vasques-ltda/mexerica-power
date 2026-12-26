@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import Foundation
 
 /// One row of `GET /teams/:id/members` (`TeamMember` in the desktop's
@@ -11,6 +12,7 @@ struct TeamMember: Codable, Identifiable, Equatable, Hashable, Sendable {
     let avatarURL: String?
     let role: String?
     let removedAt: Date?
+    var isOwner: Bool? = nil
 
     /// The desktop's `memberDisplayName`: name, else username, else email.
     var displayName: String {
@@ -33,6 +35,7 @@ struct TeamMember: Codable, Identifiable, Equatable, Hashable, Sendable {
         username = try c.decodeIfPresent(String.self, forKey: .username) ?? ""
         avatarURL = try c.decodeIfPresent(String.self, forKey: .avatarURL)
         role = try c.decodeIfPresent(String.self, forKey: .role)
+        isOwner = try c.decodeIfPresent(Bool.self, forKey: .isOwner)
         removedAt = try? c.decodeIfPresent(Date.self, forKey: .removedAt)
     }
 

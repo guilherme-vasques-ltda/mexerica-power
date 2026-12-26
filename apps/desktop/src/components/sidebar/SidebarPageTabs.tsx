@@ -27,6 +27,8 @@ export function SidebarPageTabs({
   counts,
   orientation = 'horizontal',
   panels = true,
+  shortcutsOnly = false,
+  inboxLabel,
 }: {
   page: SidebarPage
   onPage: (page: SidebarPage) => void
@@ -36,9 +38,11 @@ export function SidebarPageTabs({
   orientation?: 'horizontal' | 'vertical'
   /** Whether the pages are on screen; with a scope shown instead, no tab is selected. */
   panels?: boolean
+  shortcutsOnly?: boolean
+  inboxLabel?: string
 }) {
   const vertical = orientation === 'vertical'
-  const labels = [t('Bots'), t('Tasks'), t('Inbox')]
+  const labels = [t('Bots'), t('Tasks'), inboxLabel ?? t('Inbox')]
   const order = useSidebarTabOrder()
   const showHints = useSidebarShortcutHints()
 
@@ -72,6 +76,8 @@ export function SidebarPageTabs({
   const [preview, setPreview] = useState<SidebarTabOrder | null>(null)
   const dropping = useRef<SidebarTabOrder | null>(null)
   const [announcement, setAnnouncement] = useState('')
+
+  if (shortcutsOnly) return null
   const shown = preview ?? order
   const label = (id: SidebarPage) =>
     counts[id] > 0 ? `${labels[id]} · ${String(counts[id])}` : labels[id]
@@ -142,6 +148,7 @@ export function SidebarPageTabs({
               key={SIDEBAR_PAGES[id]}
               page={id}
               label={label(id)}
+              caption={vertical ? undefined : labels[id]}
               shortcutHint={showHints ? String(index + 1) : undefined}
               tooltipSide={vertical ? 'right' : undefined}
               shortcut={`${isMac ? 'ctrl' : 'alt'}+${String(index + 1)}`}

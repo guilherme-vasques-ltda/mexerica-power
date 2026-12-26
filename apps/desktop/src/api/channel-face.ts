@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import type { AgentProvider } from '../types/runtime'
 
 /** A member a chat's icon shows (up to two, whoever spoke last first): a person, or an agent by its session. */
@@ -15,6 +16,8 @@ export type AgentFace = {
   /** The tint a Bot's face sits on, e.g. `sky`. Absent: none. */
   avatarBackground?: string
   provider?: AgentProvider
+  inactiveGuest?: true
+  mentionModes?: true
   removable?: boolean
   presence?: BotPresence
 }
@@ -24,6 +27,7 @@ export type ChannelAgent = AgentFace & {
   sessionId: string
   title: string
   ownerId: string
+  ownerName?: string
   externalLinkId?: string
 }
 

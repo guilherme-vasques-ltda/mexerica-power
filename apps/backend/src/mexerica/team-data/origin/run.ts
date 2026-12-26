@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // Finds the deleted teams past their 30 days and the due account deletions, and erases what the
 // inherited code keeps for them (MEP-183). On by default: MEXERICA_ORIGIN_ERASURE=false turns it
 // off, and MEXERICA_ORIGIN_ERASURE_APPLY=false makes a run only count what it would erase.
@@ -19,6 +20,8 @@ import { teamBoxes, teamRuntimes } from './machines'
 import { accountParent, teamParent } from './parents'
 import { countPendingRows } from './pending-rows'
 import { BLOCKED, ensureJob, jobId, jobs } from './store'
+import { teamBindings } from './team-bindings'
+import { teamChats } from './team-chats'
 import { teamContent, teamIdentity, teamPush } from './team-domains'
 import { tracesDomain } from './traces'
 
@@ -34,6 +37,8 @@ export const ORIGIN_DOMAINS: Domain[] = [
   teamPush,
   teamContent,
   teamOAuthPending,
+  teamBindings,
+  teamChats,
   tracesDomain('team'),
   mexericaData('team'),
   // A transfer it waits for needs the owner still able to sign in.

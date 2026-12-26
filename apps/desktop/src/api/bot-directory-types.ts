@@ -1,5 +1,12 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 /** A Bot in the team directory; `public` Bots may be brought into any teammate's chat. */
-export type TeamDirectoryBot = { sessionId: string; name: string; avatar: string; public: boolean }
+export type TeamDirectoryBot = {
+  sessionId: string
+  name: string
+  avatar: string
+  public: boolean
+  reserved?: true
+}
 
 export type TeamDirectoryMember = {
   id: string
@@ -17,6 +24,7 @@ export type BotGuestChat = {
   user: { id: string; name: string; email: string; avatarURL: string }
   lastActiveAt: string
   archived: boolean
+  participation?: { from: string; to?: string }[]
 }
 
 export type BotGuestMessage = {

@@ -24,8 +24,6 @@ import { PersonEditor } from './PersonEditor'
 import type { PeopleCommand, PeopleOperation, PeopleScope, Person } from './contract'
 import '../personal-areas/personal-areas.css'
 
-type Props = { scope: PeopleScope }
-
 export function PeopleContent({
   scope,
   people,
@@ -33,7 +31,8 @@ export function PeopleContent({
   offline,
   extras,
   history = false,
-}: Props & {
+}: {
+  scope: PeopleScope
   people: Person[]
   teamName?: string
   offline: boolean
@@ -154,7 +153,7 @@ export function PeopleContent({
             {t('New person')}
           </Button>
         </header>
-        <InputGroup className="flex h-8 items-center gap-2 rounded-md border border-main bg-surface px-2.5">
+        <InputGroup className="flex h-9 items-center gap-2 rounded-lg border border-main bg-surface px-2.5">
           <Search className="size-3.5 text-tertiary" aria-hidden />
           <InputGroupInput
             className="text-[12.5px] placeholder:text-tertiary"
@@ -181,6 +180,7 @@ export function PeopleContent({
                     if (element) rows.current.set(row.id, element)
                     else rows.current.delete(row.id)
                   }}
+                  className="border-s-[3px] border-transparent aria-[current=true]:border-action-primary"
                   aria-current={row.id === selected ? 'true' : undefined}
                   onClick={() => choose(row.id)}
                   onKeyDown={(event) => moveFocus(event, row.id)}
@@ -189,8 +189,8 @@ export function PeopleContent({
                     {initials(row.name)}
                   </i>
                   <span className="personal-area-row-text">
-                    <span>{row.name}</span>
-                    <span>{rowSummary(row, today)}</span>
+                    <span className="!text-[15px]">{row.name}</span>
+                    <span className="!text-[13px]">{rowSummary(row, today)}</span>
                   </span>
                 </button>
               </li>

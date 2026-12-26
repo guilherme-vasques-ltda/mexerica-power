@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import XCTest
 
 /// "+" makes what its tab lists, and New Group Chat makes a chat with a name and who is in it,
@@ -44,6 +45,7 @@ final class NewGroupChatUITests: XCTestCase {
             ["id": me, "name": "Jordan Lee", "email": "me@example.com", "avatarURL": "", "isOwner": true, "role": "owner"],
             ["id": "riley", "name": "Riley Chen", "email": "riley@example.com", "avatarURL": "", "isOwner": false, "role": "reply"],
         ]])
+        responses["GET /agent/conversations/\(chat)/participants"] = responses["POST /agent/conversations/\(chat)/participants"]
         set("POST /agent/conversations/\(chat)/agents", ["agents": [
             ["sessionId": "scribe", "title": "Launch planner", "ownerId": me, "avatar": "07-ada", "provider": "claude-code"],
         ]])
@@ -116,13 +118,16 @@ final class NewGroupChatUITests: XCTestCase {
         var open = try XCTUnwrap(responses["GET /agent/conversations/\(chat)"] as? [String: Any])
         open["delayMs"] = 3000
         responses["GET /agent/conversations/\(chat)"] = open
+        set("GET /agent/conversations/\(chat)/agents", ["agents": []])
         set("POST /agent/conversations/\(chat)/agents", ["error": ["message": "Synthetic failure"]], status: 500)
         try listNewChat()
         try openSheet()
         pick("Launch planner")
         app.navigationBars["New Group Chat"].buttons["Create"].tap()
-        let notice = app.staticTexts["Some people or Bots couldn’t be added. Add them from Members."]
-        XCTAssertTrue(notice.waitForExistence(timeout: 10), "No notice for the Bot that was not added")
+        let notice = app.alerts["Members"]
+        XCTAssertTrue(notice.waitForExistence(timeout: 10))
+        XCTAssertTrue(notice.staticTexts.matching(NSPredicate(format: "label CONTAINS 'Launch planner'")).firstMatch.exists)
+        notice.buttons["Open"].tap()
         XCTAssertTrue(app.descendants(matching: .any)["chat.empty"].waitForExistence(timeout: 10), "The chat did not open")
         shot("partial")
     }

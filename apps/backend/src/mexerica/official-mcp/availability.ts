@@ -68,6 +68,7 @@ export function providerAvailable(
   return (
     settings.enabled &&
     selected(provider.id, settings) &&
+    (!provider.pilot || !!provider.writeTools?.size) &&
     isClassified(provider) &&
     sealAvailable(settings) &&
     callbackUri(provider) !== null

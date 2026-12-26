@@ -161,6 +161,33 @@ test('transport drop fails closed and abort before native arm acknowledgement pr
   assert.equal(f.guard.blockingReason(), 'tapLost')
 })
 
+test('a helper still starting is waited for, and once it spoke a late answer is a fault', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout', 'setInterval'] })
+  const f = fixture()
+  const recovered = f.guard.recover()
+
+  t.mock.timers.tick(5_000)
+  assert.equal(f.guard.isAvailable(), true)
+  f.pipe.stdout.emit(
+    'data',
+    JSON.stringify({ kind: 'health', tapActive: true, secureInput: false, human: false }) + '\n',
+  )
+  f.pipe.stdout.emit(
+    'data',
+    JSON.stringify({
+      kind: 'ack',
+      id: f.commands.find(({ op }) => op === 'recover')?.id,
+      ok: true,
+    }) + '\n',
+  )
+  assert.equal(await recovered, true)
+  const late = f.guard.recover()
+
+  t.mock.timers.tick(2_500)
+  assert.equal(await late, false)
+  assert.equal(f.guard.blockingReason(), 'tapLost')
+})
+
 test('the native guard learns whether the person opened the session with every scope', () => {
   const pipe = Object.assign(new EventEmitter(), {
     stdin: new PassThrough(),

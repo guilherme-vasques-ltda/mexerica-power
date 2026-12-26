@@ -37,7 +37,8 @@ export function MessageRow({
   return (
     <li
       className={clsx(
-        'flex items-start gap-2 rounded-lg px-2 py-2',
+        'flex items-start gap-2 rounded-xl border-s-[3px] px-3 py-3',
+        open ? 'border-action-primary' : 'border-transparent',
         open || checked ? 'bg-state-selected' : 'hover:bg-state-hover',
       )}
     >
@@ -61,13 +62,13 @@ export function MessageRow({
           <span
             dir="auto"
             className={clsx(
-              'min-w-0 flex-1 truncate text-[13px] text-primary',
+              'min-w-0 flex-1 truncate text-[15px] text-primary',
               unread && 'font-semibold',
             )}
           >
             {who}
           </span>
-          <span className="shrink-0 text-[11px] tabular-nums text-tertiary">
+          <span className="shrink-0 text-[12px] tabular-nums text-tertiary">
             {shortDate(message.date)}
           </span>
         </span>
@@ -75,7 +76,7 @@ export function MessageRow({
           <span
             dir="auto"
             className={clsx(
-              'min-w-0 flex-1 truncate text-[12.5px]',
+              'min-w-0 flex-1 truncate text-[13px]',
               unread ? 'font-medium text-primary' : 'text-secondary',
             )}
           >
@@ -98,7 +99,7 @@ export function MessageRow({
           )}
         </span>
         {account && (
-          <span className="mt-0.5 flex items-center gap-1.5 text-[11px] text-tertiary">
+          <span className="mt-0.5 flex items-center gap-1.5 text-[12px] text-tertiary">
             <AccountDot color={account.color} />
             <span className="truncate">{account.address}</span>
           </span>

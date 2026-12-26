@@ -8,8 +8,8 @@ export const skybergaEnabled = (
   flag = process.env.MEXERICA_SKYBERGA_ENABLED,
 ) =>
   desktopFeatures.panel &&
-  // On Windows it waits for the proof with the installed app, so there it starts only when asked.
-  (platform === 'darwin' ? !flag || ON.test(flag) : platform === 'win32' && ON.test(flag ?? ''))
+  (platform === 'darwin' || platform === 'win32') &&
+  (!flag || ON.test(flag))
 
 type Link = {
   locked: () => boolean

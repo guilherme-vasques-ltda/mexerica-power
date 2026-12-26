@@ -1,6 +1,6 @@
 // A Bot's page in the chat with made-up data: vite --config vite.prototype-card-preview.config.mjs
 // ?theme=dark, ?lang=en, ?state=saved|missing|other, ?web=off|new|private|link|old|full.
-// ?screen=pages shows Settings › My pages, with ?list=empty|error|full. Nothing leaves this page.
+// ?screen=pages shows Settings › My pages, with ?list=empty|error|full and ?server=old. Nothing leaves this page.
 import '@fontsource-variable/nunito'
 
 import { QueryClientProvider } from '@tanstack/react-query'
@@ -51,7 +51,16 @@ const listed = (title: string, slug: string, days: number, latest: number): List
   url: `https://${slug}.mexerica.page/`,
   title,
   updatedAt: new Date(Date.now() - days * 86_400_000).toISOString(),
-  origin: latest ? { teamId: 't1', botId: 'b1', artifactId: slug, latest, fileId: slug } : null,
+  origin: latest
+    ? {
+        teamId: 't1',
+        botId: 'b1',
+        artifactId: slug,
+        latest,
+        fileId: slug,
+        ...(params.get('server') === 'old' ? {} : { latestFileId: slug }),
+      }
+    : null,
 })
 let mine =
   list === 'empty'
@@ -107,6 +116,25 @@ const known: Record<string, (...args: never[]) => unknown> = {
     return null
   },
   mexericaBotStorageBytes: async () => new TextEncoder().encode(content),
+  agentListConversations: async () => ({
+    conversations: [
+      { sessionId: 'b1', title: 'Lia', teamId: 't1', isOwner: true, avatar: 'a' },
+      {
+        sessionId: 'c1',
+        kind: 'channel',
+        title: 'Lia',
+        teamId: 't1',
+        isOwner: true,
+        faces: [{ id: 'b1', agent: true }],
+      },
+    ],
+    nextCursor: null,
+  }),
+  savePastedAttachments: async (payload: { files: { name: string; bytes: ArrayBuffer }[] }) => {
+    calls.push({ kind: 'attach', files: payload.files.map((f) => [f.name, f.bytes.byteLength]) })
+
+    return ['pagina.html']
+  },
   mexericaBotPageLink: async (...args: unknown[]) => {
     calls.push(args)
 
@@ -164,7 +192,7 @@ createRoot(document.getElementById('root')!).render(
         <main className="min-h-screen bg-surface-sheet p-8 text-main">
           {params.get('screen') === 'pages' ? (
             <div className="mx-auto max-w-[760px]">
-              <MyPages />
+              <MyPages onOpenConversation={(...args) => calls.push({ kind: 'chat', args })} />
             </div>
           ) : (
             <div className="mx-auto flex max-w-[640px] flex-col gap-4 text-[14.5px]">

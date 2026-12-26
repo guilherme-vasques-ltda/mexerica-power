@@ -1,11 +1,13 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { beforeEach, expect, test } from 'bun:test'
+import { ObjectId } from 'mongodb'
 
 import { useDb } from '@/lib/test/doubles/db'
 import { portabilityDb } from '@/lib/test/runtime-portability-db'
 import { withPublicBotsOn } from '@/mexerica/public-bots-test-support'
 
 import { setBotPublic } from './bot-membership'
+import { listChannelAgents } from './channel-agents'
 import { agentConversations } from './shared'
 
 import type * as dbActual from '@/lib/db'
@@ -94,4 +96,37 @@ test('made private, a Bot returns the chats it left, for the caller to tell its 
 test('a Task has nothing to make public', async () => {
   expect(await setBotPublic('task', 'owner', 'team', true)).toBe(false)
   expect(await visibility('task')).toBeUndefined()
+})
+
+test('private guests stay clearly inactive with their owner or in a direct chat, never for an owned Bot', async () => {
+  const chat = { kind: 'channel', userId: 'mate', agentSessionIds: ['bot'], guestAgentIds: ['bot'] }
+
+  await setBotPublic('bot', 'owner', 'team', true)
+  await seed('shared-group', { ...chat, participantIds: ['owner'], group: true })
+  await seed('mate-dm', chat)
+  await seed('owned', { ...chat, group: true, guestAgentIds: [] })
+  const list = async (sessionId: string) =>
+    listChannelAgents((await agentConversations().findOne({ sessionId }))!)
+
+  expect((await list('mate-dm'))[0]?.inactiveGuest).toBeUndefined()
+  await setBotPublic('bot', 'owner', 'team', false)
+  for (const id of ['shared-group', 'mate-dm'])
+    expect((await list(id))[0]?.inactiveGuest).toBe(true)
+  expect((await list('owned'))[0]?.inactiveGuest).toBeUndefined()
+  await setBotPublic('bot', 'owner', 'team', true)
+  expect((await list('shared-group'))[0]?.inactiveGuest).toBeUndefined()
+})
+
+test('a Bot in a group carries its owner name to disambiguate duplicate titles', async () => {
+  const id = new ObjectId()
+
+  memory.rows('users').push({ _id: id, name: 'Olive' })
+  await seed('owned-bot', { userId: id.toHexString(), avatar: '07-ada' })
+  const agents = await listChannelAgents({
+    teamId: 'team',
+    group: true,
+    agentSessionIds: ['owned-bot'],
+  })
+
+  expect(agents[0]?.ownerName).toBe('Olive')
 })

@@ -44,7 +44,8 @@ function TeamSessionPane({
 }: SessionPaneProps & { teamId: string }) {
   const bots = useAgentSessions(teamId)
   const firstBot =
-    bots.data !== undefined && !bots.data.some((row) => row.avatar && row.kind !== 'channel')
+    bots.data !== undefined &&
+    !bots.data.some((row) => row.avatar && !row.berga && row.kind !== 'channel')
 
   usePrefetchRecentChannels(teamId, bots.data)
   const sessionId = ws.selectedSessionId
@@ -57,6 +58,7 @@ function TeamSessionPane({
     sessionId,
     channel,
     readOnly: ws.selectedSessionReadOnly,
+    companionId: ws.companion?.visible ? ws.companion.panel?.sessionId : undefined,
   })
 
   if (views !== retained) setRetained(views)
