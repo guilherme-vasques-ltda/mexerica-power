@@ -13,7 +13,7 @@ import {
   windowSelector,
 } from './driver-window.ts'
 import { driverRecord } from './browser-attachment.ts'
-import { lookAtSurface, probeSurface, readSurface, watchSurface } from './surface-look.ts'
+import { lookAtSurface, probeSurface, sharedLook, watchSurface } from './surface-look.ts'
 import type { Sample } from './surface-look.ts'
 import { createBrowserHost } from './browser-host.ts'
 import {
@@ -45,7 +45,7 @@ export function desktopDriver(
   const watch = watchSurface(executable)
   const probe = probeSurface(executable)
 
-  const surface = (target?: WindowAddress): Sample | null => readSurface(executable, target, true)
+  const surface = sharedLook(executable)
 
   /** The control that takes the next key in this front window, decoded for the fixed lock. */
   function focus(target: WindowAddress): AxFacts | null {
