@@ -41,6 +41,9 @@ import type { SavedWindow } from './window-session-core'
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 
 const appWindows = new Set<BrowserWindow>()
+
+export const isWorkspaceHost = (host: Electron.WebContents) =>
+  [...appWindows].some((win) => !win.isDestroyed() && win.webContents === host)
 const appWindowFocusOrder: BrowserWindow[] = []
 
 function rememberAppWindowFocus(win: BrowserWindow) {

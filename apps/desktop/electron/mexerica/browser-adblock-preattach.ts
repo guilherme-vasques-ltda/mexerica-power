@@ -212,15 +212,19 @@ function ensureHostPreAttachState(
       if (webPreferences && typeof webPreferences === 'object') {
         Reflect.deleteProperty(webPreferences, AGENT_TAB_PREF_KEY)
       }
-      if (params?.partition !== BROWSER_PARTITION) return
-      const parsedToken = parseAgentTabToken(params.webpreferences)
+      if (
+        params?.partition !== BROWSER_PARTITION &&
+        !/^(?:persist:)?mex-browser-[\da-f-]{36}$/u.test(params?.partition ?? '')
+      )
+        return
+      const parsedToken = parseAgentTabToken(params?.webpreferences)
 
       if (!parsedToken) return
       const waiting = [...state.entries].find(
         (entry) =>
           entry.state === 'waiting' &&
           entry.token === parsedToken &&
-          (!entry.expectedUrl || urlsMatch(entry.expectedUrl, params.src)),
+          (!entry.expectedUrl || urlsMatch(entry.expectedUrl, params?.src)),
       )
 
       if (!waiting) return
