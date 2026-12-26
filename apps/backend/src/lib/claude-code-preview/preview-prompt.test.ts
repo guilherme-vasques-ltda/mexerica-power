@@ -230,10 +230,8 @@ test('a computer’s own agent is told it runs there, not in the team sandbox', 
   const mac = await on('mac')
 
   expect(mac).not.toContain('nuphos-desktop')
-  // A Mac hands its own screen over too, so a sign-in reaches someone away from it (#5315).
-  expect(mac).toContain(
-    'goes on this computer’s screen (a page with local_browser show), handed to them with a request_user_decision `computer` card',
-  )
+  // A private step in the integrated browser waits for explicit return.
+  expect(mac).toContain('use local_browser handoff and wait for explicit return')
   // A Linux computer with a desktop pool hands its session's desktop over, as a Box does.
   const pool = await on('linux-desktops')
 
@@ -252,8 +250,8 @@ test('a computer’s own agent is told it runs there, not in the team sandbox', 
   const screen = await on('linux-screen')
 
   expect(screen).not.toContain('nuphos-desktop')
-  expect(screen).toContain('goes on this computer’s screen (a page with local_browser show)')
-  // A computer that cannot hand its screen over is not told to try.
+  expect(screen).toContain('use local_browser handoff and wait for explicit return')
+  // No implicit device change if this machine has no screen.
   const linux = await on('linux')
 
   expect(linux).toContain(noScreen)

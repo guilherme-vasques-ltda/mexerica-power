@@ -280,8 +280,7 @@ struct MexericaBotFilesView: View {
             }
             if let here = place {
                 ForEach(listing?.folders ?? [], id: \.self) { name in
-                    MexericaFolderRow(path: "\(here)/\(name)", onOpen: { place = "\(here)/\(name)" },
-                                      onAsk: holdsFolders ? { folderAsk = $0 } : nil)
+                    MexericaFolderRow(path: "\(here)/\(name)") { place = "\(here)/\(name)" }
                 }
             }
             ForEach(listing?.files ?? []) { file in fileRow(file, inTrash: inTrash) }

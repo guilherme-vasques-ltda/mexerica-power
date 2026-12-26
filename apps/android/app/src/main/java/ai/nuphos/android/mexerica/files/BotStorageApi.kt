@@ -92,6 +92,9 @@ class BotStorageApi(
     }
 
     suspend fun list(folder: String) = FileListing.parse(send("GET", at("files", "folder" to folder)))
+    /** One file by its id, wherever it was moved to; only a server that announces `fileLinks` answers. */
+    suspend fun file(fileId: String) = storedFileOf(Json.parseToJsonElement(send("GET", at(BotStoragePaths.file(fileId)))))
+        ?: throw IOException("bot storage: unreadable file")
     suspend fun trashList() = FileListing.parse(send("GET", at("files", "trash" to "true")))
     suspend fun usage() = SpaceUsage.parse(send("GET", at("usage")))
     suspend fun deletions() = DeletionRequest.parseList(send("GET", at("deletions")))

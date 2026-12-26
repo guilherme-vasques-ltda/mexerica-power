@@ -14,30 +14,21 @@ func botFolderProblem(_ error: Error, otherwise: String = String(localized: "Cou
     }
 }
 
-/// An inner folder, with what can be done to it when `onAsk` is there.
+/// An inner folder of a Bot. The server keeps every one of them as it is, so it only opens (MEP-2204).
 struct MexericaFolderRow: View {
     let path: String
     let onOpen: () -> Void
-    let onAsk: ((BotFolderAsk) -> Void)?
 
     var body: some View {
-        HStack {
-            Button(action: onOpen) {
+        Button(action: onOpen) {
+            HStack {
                 Label { Text(botPathName(path)) } icon: { Image(systemName: "folder") }
                     .frame(maxWidth: .infinity, alignment: .leading)
+                Image(systemName: "lock.fill").font(.caption).foregroundStyle(.secondary).accessibilityLabel("Locked folder")
             }
-            .buttonStyle(.borderless)
-            if let onAsk {
-                Menu {
-                    Button("Rename") { onAsk(.renameFolder(path)) }
-                    Button("Move") { onAsk(.moveFolder(path)) }
-                    Button("Delete", role: .destructive) { onAsk(.deleteFolder(path)) }
-                } label: {
-                    Image(systemName: "ellipsis").frame(minWidth: 44, minHeight: 44)
-                }
-                .accessibilityLabel(Text("Actions for \(botPathName(path))"))
-            }
+            .frame(minHeight: 44)
         }
+        .buttonStyle(.borderless)
         .accessibilityIdentifier("mexerica-folders-row")
     }
 }
@@ -49,6 +40,8 @@ struct MexericaFolderSheet: View {
     let siblings: [String]
     /// Folders only documents are in, which the list of files does not name.
     var known: [String] = []
+    /// Takes the chosen folder instead of moving here, for a move of several items.
+    var onPick: ((String) -> Void)?
     let onDone: () -> Void
     @Environment(\.dismiss) private var dismiss
     @State private var typed = ""
@@ -59,7 +52,7 @@ struct MexericaFolderSheet: View {
 
     private var moves: Bool {
         switch ask {
-        case .moveFile, .moveFolder, .moveDocument: true
+        case .moveFile, .moveFolder, .moveDocument, .moveMany: true
         default: false
         }
     }
@@ -80,7 +73,7 @@ struct MexericaFolderSheet: View {
                     Section { Text("Its files go to the trash and its documents are archived. You can restore both. Pages published from it leave the Wiki.") }
                 case .trashFile: Section { Text("You can restore it from the trash until it is deleted for good.") }
                 case .archiveDocument(let document): Section { Text(document.title); Text("Editing will be disabled until you restore the document.") }
-                case .moveFile, .moveFolder, .moveDocument: destinations
+                case .moveFile, .moveFolder, .moveDocument, .moveMany: destinations
                 default:
                     Section {
                         TextField("Name", text: $typed).accessibilityIdentifier("mexerica-folders-name")
@@ -112,7 +105,7 @@ struct MexericaFolderSheet: View {
         switch ask {
         case .create: Text("New folder")
         case .renameFolder, .renameFile, .renameDocument: Text("Rename")
-        case .moveFolder, .moveFile, .moveDocument: Text("Move \(ask.name)")
+        case .moveFolder, .moveFile, .moveDocument, .moveMany: Text("Move \(ask.name)")
         case .trashFile: Text("Move “\(ask.name)” to the trash?")
         case .archiveDocument: Text("Archive document?")
         case .deleteFolder: Text("Delete the folder “\(ask.name)”?")
@@ -124,7 +117,7 @@ struct MexericaFolderSheet: View {
         case .deleteFolder: Button("Delete", role: .destructive) { run() }
         case .trashFile: Button("Move to trash", role: .destructive) { run() }
         case .archiveDocument: Button("Archive") { run() }
-        case .moveFile, .moveFolder, .moveDocument: Button("Move here") { run() }.disabled(!ask.canMove(to: here, drive: drive))
+        case .moveFile, .moveFolder, .moveDocument, .moveMany: Button("Move here") { run() }.disabled(!ask.canMove(to: here, drive: drive))
         case .create: Button("Create") { run() }.disabled(name == nil || taken)
         default: Button("Save") { if name == ask.name { dismiss() } else { run() } }.disabled(name == nil || taken)
         }
@@ -141,7 +134,7 @@ struct MexericaFolderSheet: View {
                 }
             }
             if let folders {
-                ForEach(folders.filter { ask != .moveFolder($0) }, id: \.self) { path in
+                ForEach(folders.filter { !moving($0) }, id: \.self) { path in
                     Button { here = path } label: {
                         Label { Text(drive || path.contains("/") ? botPathName(path) : BotFilesFormat.folder(path)) } icon: { Image(systemName: "folder") }
                     }
@@ -150,6 +143,12 @@ struct MexericaFolderSheet: View {
                 ProgressView()
             }
         }
+    }
+
+    /// A folder being moved is no destination.
+    private func moving(_ path: String) -> Bool {
+        if case .moveMany(let asks) = ask { return asks.contains(.moveFolder(path)) }
+        return ask == .moveFolder(path)
     }
 
     private func load() async {
@@ -168,6 +167,11 @@ struct MexericaFolderSheet: View {
 
     private func run() {
         guard !busy else { return }
+        if let onPick {
+            onPick(here ?? "")
+            dismiss()
+            return
+        }
         busy = true
         problem = nil
         Task {

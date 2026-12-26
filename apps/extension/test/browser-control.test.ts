@@ -388,6 +388,28 @@ describe.skipIf(!chromePath)('the extension working in this Chrome', () => {
     expect(await activeTab()).toBe(front)
   }, 20_000)
 
+  test('closes a tab of the person only with the yes to use this Chrome', async () => {
+    const extra = await inExtension<number>(
+      `return (await chrome.tabs.create({ url: '${server.url}', active: false })).id`,
+    )
+    const isOpen = () =>
+      inExtension<boolean>(`return Boolean(await chrome.tabs.get(${extra}).catch(() => null))`)
+
+    await setAccess(false)
+    expect(await call('close_tab', { tabId: extra })).toMatchObject({ ok: false, code: 'no_tab' })
+    await setAccess(true, 'read-only')
+    expect(await call('close_tab', { tabId: extra })).toMatchObject({ code: 'read_only' })
+    await setAccess(true, 'ask')
+    await inExtension('globalThis.answer = false')
+    expect(await call('close_tab', { tabId: extra })).toMatchObject({ code: 'declined' })
+    await inExtension('globalThis.answer = true; asked.length = 0; askedIds.length = 0')
+    expect(await isOpen()).toBe(true)
+    await setAccess(true)
+    expect(await call('close_tab', { tabId: extra })).toEqual({ ok: true, data: { closed: extra } })
+    expect(await isOpen()).toBe(false)
+    expect(await activeTab()).toBe(front)
+  }, 20_000)
+
   test('a send waits for its countdown, and Cancel keeps it in', async () => {
     const answer = (go: boolean | null) =>
       inExtension(`globalThis.countdown = ${String(go)}; counted.length = 0`)

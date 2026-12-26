@@ -2,11 +2,11 @@ import { agentWebviewPreferences } from '../../app/workspace/watchedDockTabs'
 
 import { bindBrowserAudio, browserAudioPreferences } from './store'
 
-export function createBrowserWebview(tabId: string, url: string) {
+export function createBrowserWebview(tabId: string, url: string, partition: string) {
   const view = document.createElement('webview')
 
+  view.setAttribute('partition', partition)
   view.setAttribute('src', url)
-  view.setAttribute('partition', 'persist:browser')
   view.setAttribute('allowpopups', '')
   view.setAttribute(
     'webpreferences',

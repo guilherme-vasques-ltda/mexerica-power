@@ -266,6 +266,12 @@ test('a pause the person made before or during a lost connection waits for Conti
   }
 })
 
+test('what is left of a deadline, almost never a whole number, is a time to wait', async () => {
+  const r = await rig({ blockingReason: () => null })
+
+  assert.equal(await r.work.returned(11_553.602600000002), true)
+})
+
 test('a session stopped while the connection is lost stays stopped', async () => {
   const r = await rig({ blockingReason: () => 'disconnected' })
 

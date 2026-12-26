@@ -261,7 +261,9 @@ swiftc -parse-as-library -default-isolation MainActor nuphos-ios/Mexerica/Mexeri
 # The personal and team Drive: its folders, documents and routes, both ways (MEP-1833).
 swiftc -parse-as-library -default-isolation MainActor nuphos-ios/Mexerica/MexericaNoRedirect.swift nuphos-ios/Mexerica/BotFiles/BotStorage.swift \
   nuphos-ios/Mexerica/BotFiles/BotStorageAPI.swift nuphos-ios/Mexerica/BotFiles/StoragePlaces.swift nuphos-ios/Mexerica/BotFiles/MyStorage.swift \
-  nuphos-ios/Mexerica/BotFiles/BotFolders.swift nuphos-ios/Mexerica/Drive/DriveContract.swift tests/DriveTests.swift -o "$test_dir/drive-tests"
+  nuphos-ios/Mexerica/BotFiles/BotFolders.swift nuphos-ios/Mexerica/Drive/DriveContract.swift \
+  nuphos-ios/Mexerica/Drive/DriveFolderNames.swift nuphos-ios/Mexerica/Drive/DriveItem.swift nuphos-ios/Mexerica/Drive/DriveLink.swift \
+  Shared/SessionLink.swift tests/DriveTests.swift -o "$test_dir/drive-tests"
 "$test_dir/drive-tests"
 "$test_dir/my-storage-tests"
 # Saving a note or a contact whose earlier answer was lost.
