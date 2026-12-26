@@ -300,9 +300,9 @@ private func expectedText(_ item: AXUIElement, _ before: State, _ insertion: Str
     return SHA256.hash(data: Data(expected.utf8))
 }
 
-private func post(_ event: CGEvent, request: Request) {
+private func post(_ event: CGEvent, request: Request, toFront: Bool = false) {
     event.setIntegerValueField(.eventSourceUserData, value: request.eventTag)
-    event.postToPid(request.pid)
+    if toFront { event.post(tap: .cghidEventTap) } else { event.postToPid(request.pid) }
 }
 
 /// The window that takes a mouse event sent to a process. Without it AppKit reads the place from the
@@ -567,7 +567,9 @@ private enum LiveKeys {
     }
 }
 
-private func frontWindowEvents(_ request: Request, _ window: CGRect) -> Bool {
+/// The sheet that saves a file is drawn by a process of the system, and a shortcut sent to the app never
+/// gets there, as the one that picks the Desktop. In Act it goes to whoever has the keyboard.
+private func frontWindowEvents(_ request: Request, _ window: CGRect, sheet: Bool) -> Bool {
     let source = CGEventSource(stateID: .privateState)
     switch request.action {
     case "keys", "live_keys":
@@ -580,8 +582,9 @@ private func frontWindowEvents(_ request: Request, _ window: CGRect) -> Bool {
         else { return false }
         down.flags = shortcut.flags
         up.flags = shortcut.flags
-        post(down, request: request)
-        post(up, request: request)
+        let toFront = sheet && request.mode == "act"
+        post(down, request: request, toFront: toFront)
+        post(up, request: request, toFront: toFront)
         return true
     case "window_scroll": return wheel(request, CGPoint(x: window.midX, y: window.midY))
     default: return false
@@ -636,7 +639,8 @@ private func performFrontWindow(_ request: Request) -> Evidence {
         _ = AXUIElementPerformAction(item, kAXPressAction as CFString)
         return Evidence(verified: false, via: "ax-press", observedSummary: "unconfirmed")
     }
-    guard frontWindowEvents(request, window) else { return refused }
+    let sheet = attr(focusedWindow, kAXRoleAttribute) as? String == "AXSheet"
+    guard frontWindowEvents(request, window, sheet: sheet) else { return refused }
     // Let posted events drain before main disarms the watchdog for this tag.
     Thread.sleep(forTimeInterval: 0.08)
     let mouse = request.action == "window_scroll" && request.mode == "act"
