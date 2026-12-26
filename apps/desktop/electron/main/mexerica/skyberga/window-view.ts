@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto'
 
 import { redactAxLabel } from './decision-client.ts'
 import { ordinaryOrigin } from './browser-page.ts'
-import { openNames, showsPage } from './recipient.ts'
+import { formPair, openNames, showsPage } from './recipient.ts'
 import { redactKeepingReceipt } from './receipt-number.ts'
 import { expectedDraft, messageItems } from './step-draft.ts'
 
@@ -28,6 +28,7 @@ export type Sight = {
   window: StepWindow
   content: string
   pageContent: string | null
+  pair?: string
   /** The content that typing leaves as it is: no fields, and no buttons, which often follow them. */
   around: string
   /** Who or what is open, as the window itself says. Compared here, never sent. */
@@ -91,8 +92,41 @@ const contentOf = ({
 export const placeOf = (snapshot: AxSnapshot) =>
   [snapshot.pid, snapshot.window_id, snapshot.surfaceIdentity, contentOf(snapshot)].join(':')
 
+function singleField(nodes: AxSnapshot['nodes'], title: string) {
+  const controls = nodes.filter(
+    ({ role }) => FIELDS.has(role) || /Button$|^AXSecureTextField$/u.test(role),
+  )
+  const [field, button] = controls
+
+  if (
+    controls.length !== 2 ||
+    field?.role !== 'AXTextField' ||
+    button?.role !== 'AXButton' ||
+    field.enabled === false ||
+    button.enabled === false
+  )
+    return
+  const label = field.title || field.description
+  const headings = nodes.filter(({ role }) => role === 'AXHeading')
+  const [heading] = headings
+
+  if (!label || headings.length !== 1 || !heading || (heading.label || heading.title) !== title)
+    return
+  if (nodes.filter(({ role }) => role === 'AXWebArea').length !== 1) return
+  if (nodes.some(({ role }) => role === 'AXList' || role === 'AXTable' || role === 'AXLog')) return
+  if (
+    !nodes.some(
+      (item) => item.role === 'AXStaticText' && item.label === label && item.index < field.index,
+    )
+  )
+    return
+
+  return formPair(label, button.title || button.label || button.description || '')
+}
+
 function pageContent(snapshot: AxSnapshot, inside: ReturnType<typeof insideField>) {
-  if (!showsPage(snapshot) || !snapshot.nodes.some(({ role }) => role === 'AXWebArea')) return null
+  if (!showsPage(snapshot) || !snapshot.nodes.some(({ role }) => role === 'AXWebArea'))
+    return { pageContent: null }
   const area = new Set<number>()
   const nodes = snapshot.nodes.filter(({ index, role, parent_index }) => {
     if (role !== 'AXWebArea' && (parent_index === null || !area.has(parent_index))) return false
@@ -101,7 +135,12 @@ function pageContent(snapshot: AxSnapshot, inside: ReturnType<typeof insideField
     return !FOLLOWS_TYPING.test(role) || !inside(parent_index)
   })
 
-  return nodes.some(({ role }) => FIELDS.has(role)) ? contentOf({ ...snapshot, nodes }) : null
+  return {
+    pageContent: nodes.some(({ role }) => FIELDS.has(role))
+      ? contentOf({ ...snapshot, nodes })
+      : null,
+    pair: snapshot.site ? singleField(nodes, snapshot.windowTitle) : undefined,
+  }
 }
 
 export function sightOf(snapshot: AxSnapshot, probe?: MessageProbe): Sight {
@@ -134,7 +173,7 @@ export function sightOf(snapshot: AxSnapshot, probe?: MessageProbe): Sight {
     },
     content: placeOf(snapshot),
     draft: (action) => expectedDraft(snapshot, action),
-    pageContent: pageContent(snapshot, typed),
+    ...pageContent(snapshot, typed),
     around: contentOf({ ...snapshot, nodes }),
     names: openNames(snapshot),
     get sentItems() {
