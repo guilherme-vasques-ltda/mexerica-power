@@ -145,6 +145,8 @@ For a built-in provider, both the server and the connected Desktop must support 
 
 ## Group Chats & Adding People
 
+In a group, you can see when a Bot is working on a reply to that group even if someone else owns it. This indicator never shares the Bot's private messages, tools or work in other chats. It stops while the Bot waits for an answer or approval. An older server may show the indicator only to people who can open the Bot's own conversation.
+
 - **Bot groups:** combine multiple people and Bots in one channel. Everyone in the group sees each message, and each Bot decides whether to reply. Supports targeted **Reply**, `@mentions`, group photo, and external Bots (private groups only, text-only when addressed).
 - **New Group Chat:** even with just one Bot and no name, this starts a separate group. For a private conversation, open the Bot itself. A sidebar section only organizes your shortcuts. It never invites anyone. Desktop shows the people and Bots you pick before you create the group. If some invitations fail, check the names and choose **Retry** to add only the missing members to the same group. **Open chat** opens the group as it stands.
 - **Who answers:** with a compatible server, use **@** on Desktop to find the Bot by its owner. Choose **Call Bot** to ask for a response or **Mention only** to refer to it without starting a turn. Replying to a Bot also addresses it. Older versions use text names. If two people or two Bots have the same name, pick the intended recipient from the menu. For a general message the server can choose which Bots to call. Otherwise all available Bots can receive it.

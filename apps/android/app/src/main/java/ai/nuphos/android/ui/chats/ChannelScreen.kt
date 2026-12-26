@@ -183,7 +183,7 @@ fun ChannelScreen(
     // A turn held on a question or a tool approval shows none: its card answers it.
     var typing by remember(session) { mutableStateOf(emptyList<ChannelAgent>()) }
     val inTurn = session.agents.filter {
-        store.typingIn(it.sessionId, session.channelId) && !RuntimeObservation.holdsRequest(store.agentRuntime(it.sessionId))
+        it.typingIn(session.channelId, store.agentRuntime(it.sessionId))
     }
     val botWorking = session.agents.any { RuntimeObservation.turnActive(store.agentRuntime(it.sessionId)) }
     androidx.compose.runtime.SideEffect { session.botWorking = botWorking }
