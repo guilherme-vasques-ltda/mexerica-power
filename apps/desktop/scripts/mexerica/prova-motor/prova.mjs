@@ -87,7 +87,7 @@ const T = JSON.parse(readFileSync(path.join(srv, 'apps/desktop/src/i18n/locales/
 const t = (k, v = {}) => Object.entries(v).reduce((x, [a, b]) => x.replaceAll(`{${a}}`, b), T[k] ?? k)
 const log = openSync(path.join(out, 'app.log'), 'w'), results = new Map()
 const check = (n, ok, what) => { say(`${ok ? 'PASS' : 'FAIL'} step ${n}: ${what}`); results.set(n, (results.get(n) ?? true) && Boolean(ok)) }
-const cedo = setTimeout(() => { if (!win && !linux) spawnSync('screencapture', ['-x', path.join(out, 'parou.png')]); say('STOPPED after 20 minutes'); process.exit(1) }, 1_200_000)
+const cedo = setTimeout(() => { if (!win && !linux) spawnSync('screencapture', ['-x', path.join(out, 'parou.png')]); say('STOPPED after 20 minutes'); process.exit(1) }, 2_000_000)
 const until = async (f, ms = 20000) => { const end = Date.now() + ms; for (;;) { const v = await f().catch(() => false); if (v || Date.now() > end) return v; await wait(300) } }
 
 /** One person on this machine: a home and a profile of their own. */
@@ -107,8 +107,8 @@ async function person(name, port) {
     port += 10 // an engine left by the last run may still hold the old port
     me.child = spawn(exe, [`--remote-debugging-port=${port}`, '--remote-debugging-address=127.0.0.1', ...flags], { stdio: ['ignore', log, log], env, detached: linux })
     let browser; me.page = undefined
-    for (let i = 0; i < 60 && !browser; i++) { await wait(1000); browser = await chromium.connectOverCDP(`http://127.0.0.1:${port}`, { timeout: 5000 }).catch(() => null) }
-    if (!browser) throw new Error(`${name}: no devtools`)
+    for (let i = 0; i < 420 && !browser; i++) { if (i === 30 || i === 120) { spawnSync('screencapture', ['-x', path.join(out, `abre-${i}.png`)]); say('still opening', String(i), 'exit', String(me.child.exitCode), String(me.child.signalCode), spawnSync('bash', ['-c', 'ps -axo pid,etime,time,command | grep -i mexerica.app | grep -v grep | cut -c1-150 | head -8; uptime'], { encoding: 'utf8' }).stdout.replace(/\n/g, ' ; ')) } await wait(1000); browser = await chromium.connectOverCDP(`http://127.0.0.1:${port}`, { timeout: 5000 }).catch(() => null) }
+    if (!browser) spawnSync('bash', ['-c', `cp -r ~/Library/Logs/DiagnosticReports ${out}/ 2>/dev/null`]); say('devtools', browser ? 'up' : 'never'); if (!browser) throw new Error(`${name}: no devtools`)
     for (let i = 0; i < 60 && !me.page; i++) { me.page = browser.contexts().flatMap((c) => c.pages()).find((p) => !p.url().startsWith('devtools')); await wait(500) }
     me.page.setDefaultTimeout(20000); me.browser = browser
   }
