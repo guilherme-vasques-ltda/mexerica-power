@@ -6,7 +6,7 @@ import { createRoot } from 'react-dom/client'
 
 import type { Tab } from '../../components/agent/panel/model'
 
-const TOTAL = 1000
+const TOTAL = 10000
 const TAIL = 30
 const ANSWER_MS = 200
 
@@ -28,6 +28,9 @@ const dom = new Window()
 
 for (const [key, value] of Object.entries({
   window: dom,
+  HTMLElement: dom.HTMLElement,
+  Element: dom.Element,
+  Node: dom.Node,
   document: dom.document,
   navigator: dom.navigator,
   localStorage: dom.localStorage,
@@ -65,6 +68,11 @@ mock.module('../../components/ui/toast', () => ({
   toast: { error: say, info: say, apiError: say },
 }))
 
+const text = ({ message }: { message: { id: string } }) => <span>{message.id}</span>
+
+mock.module('../../components/agent/panel/UserMessage', () => ({ UserMessage: text }))
+mock.module('../../components/agent/panel/AssistantMessage', () => ({ AssistantMessage: text }))
+const { HistoryExcerpt } = await import('./HistoryExcerpt')
 const { runLoadEarlierMessages } = await import('../../components/agent/panel/loadEarlierMessages')
 const { clearPendingMessageReveal } = await import('./messageNavigation')
 const { dispatchMessageSearchReveal, useSearchMessageReveal } =
@@ -99,10 +107,19 @@ function Panel() {
     [],
   )
 
-  useSearchMessageReveal({ activeTab, tabsRef, panelRootRef, loadEarlierMessages })
+  const history = useSearchMessageReveal({
+    teamId: 'team',
+    activeTab,
+    tabsRef,
+    panelRootRef,
+    loadEarlierMessages,
+  })
 
   return (
     <div ref={panelRootRef}>
+      {history?.sessionId === activeTab.sessionId && (
+        <HistoryExcerpt history={history} tab={activeTab} teamId="team" onOpen={() => {}} />
+      )}
       {activeTab.messages
         .filter(({ id }) => id !== hidden)
         .map(({ id }) => (
@@ -173,8 +190,8 @@ test.each([50, 100, 180, 200, 400, 999])('a message %i back is reached', async (
   const messages = box.querySelectorAll('[data-message-id]').length
 
   expect(ms).toBeDefined()
-  // Up to the message and a few above it, no more.
-  expect(messages).toBe(Math.min(TOTAL, back + 20))
+  expect(messages).toBe(back <= TAIL + 100 ? back + 20 : TAIL + 41)
+  expect(reads).toHaveLength(1)
   expect(Math.max(...reads.map(({ limit }) => limit))).toBeLessThanOrEqual(100)
   expect(toasts).toEqual([])
   await close()
@@ -211,8 +228,8 @@ test('a message newer than what is loaded is not said to be gone', async () => {
 
 test('a message that shows nothing is not said to be gone', async () => {
   await open()
-  hidden = 'm990'
-  await find(990)
+  hidden = 'm9990'
+  await find(9990)
   await wait(20_000)
   expect(reads).toEqual([])
   expect(toasts).toEqual([])
@@ -234,9 +251,10 @@ test('no answer is not taken for a message that is gone', async () => {
 test('another conversation on screen stops the reads; coming back goes on', async () => {
   await open()
   await find(100)
-  await wait(300)
+  await wait(50)
   await act(async () => show('other'))
   await wait(1000)
+  expect(box.querySelectorAll('[data-message-id="m100"]')).toHaveLength(0)
   const left = reads.length
 
   await wait(10_000)
@@ -245,6 +263,47 @@ test('another conversation on screen stops the reads; coming back goes on', asyn
   await act(async () => show('s'))
   await wait(10_000)
   expect(box.querySelector('[data-message-id="m100"]')).not.toBeNull()
+  await close()
+  clearPendingMessageReveal()
+})
+
+test('opens a distant hit and expands both ways without pulling intervening pages into the live tail', async () => {
+  await open()
+  expect(await reach(100)).toBeDefined()
+  expect(reads).toEqual([{ before: 121, limit: 41 }])
+  expect(box.querySelectorAll('p')).toHaveLength(TAIL)
+  for (const name of ['Load earlier messages', 'Load more']) {
+    const button = Array.from(box.querySelectorAll('button')).find((el) => el.textContent === name)
+
+    expect(button).toBeDefined()
+    await act(async () => button!.click())
+    await wait(500)
+  }
+  expect(reads).toEqual([
+    { before: 121, limit: 41 },
+    { before: 80, limit: 30 },
+    { before: 151, limit: 30 },
+  ])
+  expect(box.querySelectorAll('p')).toHaveLength(TAIL)
+  expect(box.querySelector('[data-message-id="m50"]')).not.toBeNull()
+  expect(box.querySelector('[data-message-id="m150"]')).not.toBeNull()
+  expect(box.querySelector('[data-message-id="m9970"]')).not.toBeNull()
+  expect(await reach(9996)).toBeDefined()
+  expect(box.querySelectorAll('[data-message-id="m100"]')).toHaveLength(0)
+  expect(reads).toHaveLength(3)
+  await close()
+  clearPendingMessageReveal()
+})
+
+test('a new jump replaces an in-flight window', async () => {
+  await open()
+  await find(100)
+  await wait(50)
+  await find(700)
+  await wait(1000)
+  expect(marked(700)).toBe(true)
+  expect(box.querySelectorAll('[data-message-id="m100"]')).toHaveLength(0)
+  expect(toasts).toEqual([])
   await close()
   clearPendingMessageReveal()
 })

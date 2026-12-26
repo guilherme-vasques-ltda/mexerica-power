@@ -110,6 +110,8 @@ export const queryKeys = {
   /** A Task's transcript as last read, so it opens without a read first. */
   task: (teamId: string, sessionId: string) =>
     [...queryKeys.team(teamId), 'task', sessionId] as const,
+  messageWindow: (teamId: string, sessionId: string, before: number, limit: number) =>
+    [...queryKeys.team(teamId), accountScoped('message-window'), sessionId, before, limit] as const,
   reviewDestination: (teamId: string, userId: string, sessionId: string) =>
     [...queryKeys.team(teamId), 'review-destination', userId, sessionId] as const,
   taskPlan: (teamId: string, sessionId: string, userId: string) =>
