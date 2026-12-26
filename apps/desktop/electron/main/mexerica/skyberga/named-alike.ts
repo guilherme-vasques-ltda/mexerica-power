@@ -34,6 +34,22 @@ export function namedAlike<N extends Named, M extends { node: N; ancestors: read
   return outer.length === 1 ? outer[0]! : null
 }
 
+/**
+ * The folders of a save window. The menu lists the way to the one in use and then the favorites, so
+ * the Desktop comes twice while in use. The favorite is the known place.
+ */
+export function favoriteFolder<
+  M extends { node: { automation_id?: string; parent_index: number | null } },
+>(same: readonly M[]): M | null {
+  const menu = same[0]?.node.parent_index
+
+  return same.every(
+    ({ node }) => node.automation_id === 'retargetFromMenuItem:' && node.parent_index === menu,
+  )
+    ? (same.at(-1) ?? null)
+    : null
+}
+
 type Item = {
   index: number
   parent_index: number | null

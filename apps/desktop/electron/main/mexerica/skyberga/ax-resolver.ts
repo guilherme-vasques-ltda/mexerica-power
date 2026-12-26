@@ -21,7 +21,7 @@ import { axLocks } from './confirm-policy.ts'
 import { controlIdentityOf } from './control-identity.ts'
 import type { ControlIdentity } from './control-identity.ts'
 import { AX_GEOMETRY_TTL_MS } from './geometry.ts'
-import { foldedItems, namedAlike, nameless, norm } from './named-alike.ts'
+import { favoriteFolder, foldedItems, namedAlike, nameless, norm } from './named-alike.ts'
 
 type Bounds = OverlayTarget['bounds']
 type Node = {
@@ -237,6 +237,9 @@ export function createAxResolver(decide: Decide) {
       if (!best) return { error: all.length > 0 ? 'target_not_found' : 'target_changed' }
       if ((best.score >= 4 || wanted === '') && best.score > (ranked[1]?.score ?? -1))
         return { target: best.ax, risk: query.floor }
+      const folder = favoriteFolder(ranked.filter(({ score }) => score === best.score))
+
+      if (folder && best.score >= 7) return { target: folder.ax, risk: query.floor }
       if (best.score === 3) return { error: 'target_not_found' }
       if (ranked.length < 2) return { error: 'target_changed' }
       const sendable = ranked.filter(({ node }) => isExportableRole(node.role)).slice(0, 15)

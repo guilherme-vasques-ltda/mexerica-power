@@ -677,7 +677,8 @@ private func onlyElement(in root: AXUIElement, _ request: Request, field: DraftC
 /// The requested control at its own center. What is drawn there may be a part of it, as the words of
 /// a button in a page, so its parents count. Chrome answers the first question from its last look at
 /// the page and only then looks again, so a different answer is asked a few more times. The sheet that
-/// saves a file answers for all it holds, so the control is looked for inside it.
+/// saves a file answers for all it holds, so the control is looked for inside it. A menu opened from
+/// that sheet answers for nothing past its edges, so its items are looked for from the window.
 private func exactElementAtCenter(_ app: AXUIElement, _ request: Request, field: DraftCheck? = nil) -> AXUIElement? {
     let center = (field?.bounds ?? request.bounds).rect
     let role = field?.role ?? request.role
@@ -697,7 +698,8 @@ private func exactElementAtCenter(_ app: AXUIElement, _ request: Request, field:
             current = element(attr(item, kAXParentAttribute))
         }
     }
-    return nil
+    guard role == "AXMenuItem", let window = element(attr(app, kAXFocusedWindowAttribute)) else { return nil }
+    return onlyElement(in: window, request, field: field)
 }
 
 private func perform(_ request: Request) -> Evidence {
