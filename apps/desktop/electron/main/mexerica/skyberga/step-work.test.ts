@@ -1814,6 +1814,25 @@ const shop = (mac: FakeMac) => {
   controls.push({ role: 'AXTextField', label: 'Password' })
 }
 
+test('a request naming a secure field stops before searching for it or starting a drag', async () => {
+  const role = 'AXSecureTextField'
+
+  for (const step of [
+    { action: 'type', role, label: 'Hidden', text: 'sample' },
+    { action: 'click', role, label: 'Hidden' },
+    { action: 'drag', role: 'AXButton', label: 'Send form', to_role: role, to_label: 'Hidden' },
+  ]) {
+    const { all, mac } = await rig(shop)
+
+    await all([site])
+    const before = [...mac.acted]
+    const result = await all([step])
+
+    assert.equal(result?.steps[0]?.reason, 'locked')
+    assert.deepEqual(mac.acted, before)
+  }
+})
+
 test('a purchase nobody asked for and a password are left to the person, with no card', async () => {
   for (const asked of [null, 'fill in my name', 'do not buy it yet'])
     for (const step of [

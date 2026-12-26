@@ -128,6 +128,14 @@ export function createStepWork(deps: Deps) {
         if (!go) return 'stopped'
         if (go.lookAgain) cleared.clear()
         current.grant = go.grant
+        if (
+          step.selector?.role === 'AXSecureTextField' ||
+          (step.step?.action === 'click' && step.step.args.to?.role === 'AXSecureTextField')
+        ) {
+          report('failed', 'locked')
+
+          return 'failed'
+        }
         const paused = go.lookAgain && !step.keepsGoing
         const still = lost ? 'changed' : await place.check(index, paused, retrying, go.dropped)
 
