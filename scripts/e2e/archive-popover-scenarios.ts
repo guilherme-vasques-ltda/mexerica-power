@@ -44,7 +44,13 @@ export async function archivedTask(stack: Stack, title: string, parentSessionId?
 
 async function openArchived(page: Page, title: string) {
   await openFromSearch(page, 'Archive')
-  await page.getByText(title, { exact: true }).waitFor({ timeout: 15_000 })
+  const archive = page
+    .getByRole('main')
+    .filter({ has: page.getByRole('button', { name: 'Unarchive', exact: true }) })
+
+  await archive.getByText(title, { exact: true }).waitFor({ timeout: 15_000 })
+
+  return archive
 }
 
 export const archivePopoverScenarios: Scenario[] = [
@@ -59,8 +65,9 @@ export const archivePopoverScenarios: Scenario[] = [
       await openJobs(page)
       // The window stays open; the archive changes behind it.
       await archivedTask(stack, LATER)
-      await openArchived(page, LATER)
-      await page.getByText(FIRST, { exact: true }).waitFor()
+      const archive = await openArchived(page, LATER)
+
+      await archive.getByText(FIRST, { exact: true }).waitFor()
       await page.screenshot({ path: `${artifacts}/archived-page-reopened.png` })
       await openJobs(page)
     },
@@ -78,10 +85,10 @@ export const archivePopoverScenarios: Scenario[] = [
       await archivedTask(stack, BOTS, bot.sessionId)
       await archivedTask(stack, MINE)
       await page.evaluate(() => document.documentElement.classList.replace('dark', 'light'))
-      await openArchived(page, MINE)
+      const archive = await openArchived(page, MINE)
 
       // Both came in the same page of the archive, so the Bot's Task is left out, not late.
-      if ((await page.getByText(BOTS, { exact: true }).count()) > 0)
+      if ((await archive.getByText(BOTS, { exact: true }).count()) > 0)
         throw new Error("the Archived page lists the Bot's Task")
       await page.screenshot({ path: `${artifacts}/archived-page-bot-work.png` })
       await openJobs(page)

@@ -190,7 +190,7 @@ export async function openBotTask(page: Page) {
 }
 
 export async function openBots(page: Page) {
-  const tab = page.getByRole('tab', { name: 'Bots', exact: true })
+  const tab = page.getByRole('tab', { name: /^Bots(?: · \d+)?$/ })
 
   if (await tab.isVisible()) await tab.click()
   else await page.getByRole('button', { name: 'Bots', exact: true }).click()
