@@ -28,8 +28,10 @@ private struct ControlIdentity: Decodable {
         return title == digest(caption, kAXValueAttribute).hash || title == digest(caption, kAXTitleAttribute).hash
     }
 
+    /// A field with no name at all, as many search boxes, is told by having none in the same place.
     func matches(_ item: AXUIElement) -> Bool {
-        guard identifier != nil || title != nil || description != nil || label != nil else { return false }
+        guard identifier != nil || title != nil || description != nil || label != nil ||
+              textRoles.contains(attr(item, kAXRoleAttribute) as? String ?? "") else { return false }
         let currentID = digest(item, kAXIdentifierAttribute)
         let currentTitle = digest(item, kAXTitleAttribute)
         let currentDescription = digest(item, kAXDescriptionAttribute)
@@ -41,6 +43,7 @@ private struct ControlIdentity: Decodable {
         guard let label, identifier == nil else { return true }
         return label == title || label == currentDescription.hash ||
             label == digest(item, kAXValueAttribute).hash ||
+            label == digest(item, kAXPlaceholderValueAttribute).hash ||
             label == digest(item, "AXLabel").hash
     }
 }
@@ -297,9 +300,9 @@ private func expectedText(_ item: AXUIElement, _ before: State, _ insertion: Str
     return SHA256.hash(data: Data(expected.utf8))
 }
 
-private func post(_ event: CGEvent, request: Request) {
+private func post(_ event: CGEvent, request: Request, toFront: Bool = false) {
     event.setIntegerValueField(.eventSourceUserData, value: request.eventTag)
-    event.postToPid(request.pid)
+    if toFront { event.post(tap: .cghidEventTap) } else { event.postToPid(request.pid) }
 }
 
 /// The window that takes a mouse event sent to a process. Without it AppKit reads the place from the
@@ -564,7 +567,9 @@ private enum LiveKeys {
     }
 }
 
-private func frontWindowEvents(_ request: Request, _ window: CGRect) -> Bool {
+/// The sheet that saves a file is drawn by a process of the system, and a shortcut sent to the app never
+/// gets there, as the one that picks the Desktop. In Act it goes to whoever has the keyboard.
+private func frontWindowEvents(_ request: Request, _ window: CGRect, sheet: Bool) -> Bool {
     let source = CGEventSource(stateID: .privateState)
     switch request.action {
     case "keys", "live_keys":
@@ -577,8 +582,9 @@ private func frontWindowEvents(_ request: Request, _ window: CGRect) -> Bool {
         else { return false }
         down.flags = shortcut.flags
         up.flags = shortcut.flags
-        post(down, request: request)
-        post(up, request: request)
+        let toFront = sheet && request.mode == "act"
+        post(down, request: request, toFront: toFront)
+        post(up, request: request, toFront: toFront)
         return true
     case "window_scroll": return wheel(request, CGPoint(x: window.midX, y: window.midY))
     default: return false
@@ -633,7 +639,8 @@ private func performFrontWindow(_ request: Request) -> Evidence {
         _ = AXUIElementPerformAction(item, kAXPressAction as CFString)
         return Evidence(verified: false, via: "ax-press", observedSummary: "unconfirmed")
     }
-    guard frontWindowEvents(request, window) else { return refused }
+    let sheet = attr(focusedWindow, kAXRoleAttribute) as? String == "AXSheet"
+    guard frontWindowEvents(request, window, sheet: sheet) else { return refused }
     // Let posted events drain before main disarms the watchdog for this tag.
     Thread.sleep(forTimeInterval: 0.08)
     let mouse = request.action == "window_scroll" && request.mode == "act"
@@ -674,7 +681,8 @@ private func onlyElement(in root: AXUIElement, _ request: Request, field: DraftC
 /// The requested control at its own center. What is drawn there may be a part of it, as the words of
 /// a button in a page, so its parents count. Chrome answers the first question from its last look at
 /// the page and only then looks again, so a different answer is asked a few more times. The sheet that
-/// saves a file answers for all it holds, so the control is looked for inside it.
+/// saves a file answers for all it holds, so the control is looked for inside it. A menu opened from
+/// that sheet answers for nothing past its edges, so its items are looked for from the window.
 private func exactElementAtCenter(_ app: AXUIElement, _ request: Request, field: DraftCheck? = nil) -> AXUIElement? {
     let center = (field?.bounds ?? request.bounds).rect
     let role = field?.role ?? request.role
@@ -694,7 +702,8 @@ private func exactElementAtCenter(_ app: AXUIElement, _ request: Request, field:
             current = element(attr(item, kAXParentAttribute))
         }
     }
-    return nil
+    guard role == "AXMenuItem", let window = element(attr(app, kAXFocusedWindowAttribute)) else { return nil }
+    return onlyElement(in: window, request, field: field)
 }
 
 private func perform(_ request: Request) -> Evidence {
@@ -705,7 +714,8 @@ private func perform(_ request: Request) -> Evidence {
           request.eventTag > 0, request.bounds.valid,
           let deadline = UInt64(request.deadlineNs), deadline > DispatchTime.now().uptimeNanoseconds,
           allowedProcess(request), let window = windowFrame(request),
-          window.contains(request.bounds.rect) else { return refused }
+          // An open menu may go past the edges of its window.
+          request.role == "AXMenuItem" || window.contains(request.bounds.rect) else { return refused }
     let app = AXUIElementCreateApplication(request.pid)
     AXUIElementSetMessagingTimeout(app, 0.15)
     var hit: AXUIElement?
@@ -759,6 +769,11 @@ private func perform(_ request: Request) -> Evidence {
         else { return refused }
         for _ in 0..<10 where !hasFocus() { Thread.sleep(forTimeInterval: 0.02) }
         guard hasFocus() else { return refused }
+    }
+    // A name asked for again, as after choosing the folder, is not written twice.
+    if request.action == "type_text", role == "AXTextField", let text = request.text, !text.isEmpty,
+       written(hit) == text, permitsWrite() {
+        return Evidence(verified: true, via: "ax-value", observedSummary: "value_changed")
     }
     let prior = State(hit, request)
     let draft = request.action == "click" ? Draft(app, besides: hit) : nil
