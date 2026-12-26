@@ -164,7 +164,10 @@ export function localizedErrorMessage(
       original.slice('Requires one of: '.length),
     )
   }
-  const entry = ERROR_COPY[code]
+  const googleClient =
+    (code === 'credential_key_mismatch' || code === 'credential_envelope_unsupported') &&
+    original.includes('Google OAuth client secret')
+  const entry = ERROR_COPY[googleClient ? 'google_oauth_client_unreadable' : code]
 
   if (!entry) return original
   if (entry.match === 'exact' && original !== entry.en) return original

@@ -40,6 +40,11 @@ minute. `message.fileTo {account, generation, chatKey, token, caption, quote}`
 sends it, once; `media.drop` forgets it. An audio takes no caption, and an Ogg one
 goes as a voice message.
 
+With `inbox.draft`, the host stores pending reply text in its sealed local inbox.
+`inbox.draft {account, generation, chatKey, id, expiresAt, action, text?}` writes,
+reads or deletes a draft (`write`, `read`, `delete`). `expiresAt` is in milliseconds.
+These operations never call WhatsApp. Only a separate reply request sends text.
+
 With `inbox.forget`, the bridge also deletes from what it keeps.
 `inbox.forget {account, generation, chatKey, ago, keep, keepChat}` deletes one
 chat, forgotten `ago` seconds before the request: what arrived here after that

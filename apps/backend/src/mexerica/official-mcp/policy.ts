@@ -66,10 +66,11 @@ export function checkBody(
   provider: OfficialMcpProvider,
   body: Uint8Array,
   studioScopes: readonly string[] = [],
+  grantedScopes: readonly string[] = [],
 ): BodyCheck {
   const parsed = readUniqueMcpMessages(body)
 
-  if (!parsed) return { allowed: false, id: null }
+  if (!parsed || (provider.pilot && parsed.batch)) return { allowed: false, id: null }
   let calls = 0
   let writes = false
 
@@ -100,6 +101,19 @@ export function checkBody(
       if (studio) return { allowed: true, calls: 1, studio: { ...studio, id } }
     }
     if (method === 'tools/call') {
+      if (provider.pilot) {
+        const params = message.params
+
+        if (!isObject(params) || typeof params.name !== 'string') return { allowed: false, id }
+        const args = params.arguments === undefined ? {} : params.arguments
+
+        if (
+          !isObject(args) ||
+          !provider.pilot.granted(params.name, grantedScopes) ||
+          provider.pilot.accepts?.(params.name, args) === false
+        )
+          return { allowed: false, id }
+      }
       const write = writeCall(provider, message.params)
 
       if (write || readCall(provider, message.params)) {

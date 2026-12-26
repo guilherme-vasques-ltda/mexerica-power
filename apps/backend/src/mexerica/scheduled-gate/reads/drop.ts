@@ -1,7 +1,7 @@
 // MEP-793: correlate a positive check with its terminal drop, without keeping the check or its data.
 import { ObjectId } from 'mongodb'
 
-import { writeRunAnomaly } from '@/lib/agent/trigger-anomaly-write'
+import { anomalyOutcome, writeRunAnomaly } from '@/lib/agent/trigger-anomaly-write'
 import { agentTriggers } from '@/lib/agent/trigger-db'
 import { droppedFireAnomaly, droppedFireOf } from '@/lib/agent/trigger-run-anomalies'
 import { logEvent } from '@/lib/observability'
@@ -27,13 +27,16 @@ export async function recordReadsDrop(
         { runAnomalies: 1 },
       )
 
-      if (before?.runAnomalies?.some((row) => row.id === entry.id && row.readsDrop)) return
+      if (!before) return logEvent('info', 'agent.trigger_fire.history_unavailable', fields)
+      if (anomalyOutcome(before, entry) === 'too-old')
+        return logEvent('info', 'agent.trigger_fire.outside_history', fields)
+      if (before.runAnomalies?.some((row) => row.id === entry.id && row.readsDrop)) return
+      logEvent('info', 'agent.trigger_fire.dropped', fields)
     } catch {
       // A failed diagnostic must never retry the fire or expose a database error's payload.
       logEvent('warn', 'agent.trigger_fire.history_failed', fields)
     }
-  }
-  logEvent('info', 'agent.trigger_fire.dropped', fields)
+  } else logEvent('info', 'agent.trigger_fire.history_unavailable', fields)
 }
 
 export async function dropOutsideFire(triggerId: string, id: string, due?: Date) {

@@ -1,10 +1,10 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { useQuery } from '@tanstack/react-query'
 import { useEffect, useRef, useSyncExternalStore } from 'react'
 
 import { parseAtlasError } from '../../api/errors.ts'
 import { api } from '../../api.ts'
 import { cardReplyId, matchInputRequest } from '../../components/agent/panel/replyTarget.ts'
-import { useAgentSessions } from '../../components/sidebar/agentSessions.ts'
 import { useAgentAvatarPicks, isBotRow } from '../../lib/agentAvatarChoices.ts'
 import { useAgentRuntimeStates } from '../../lib/agentRuntimeStates.ts'
 import { refreshInputRequests } from '../../lib/inputRequestRefresh.ts'
@@ -230,10 +230,12 @@ export function useInboxListing(teamId: string, reloadKey?: unknown, includeOnbo
 }
 
 /** How many questions wait on the viewer in this team, settling this device's answers. */
-export function useInboxCount(teamId: string): number {
+export function useInboxCount(
+  teamId: string,
+  chats: readonly AgentConversation[] | undefined,
+): number {
   const { data: listing, dataUpdatedAt } = useInboxListing(teamId, undefined, true)
   const onDevice = useAnsweredOnDevice()
-  const chats = useAgentSessions(teamId).data
   const picks = useAgentAvatarPicks()
   const states = useAgentRuntimeStates()
 

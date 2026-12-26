@@ -57,6 +57,8 @@ This works in the Desktop, iPhone and Android apps, and is on for everyone. On a
 
 If Desktop cannot confirm what happened to a message or the reply took too long, select **Refresh conversation** when offered. This checks the open conversation for a saved reply without sending the message again or starting a new job. Desktop can still follow a reply already in progress. A missing reply does not mean your message was rejected, and a slow reply does not mean the Bot’s computer is offline.
 
+When you ask a Bot about a dashboard panel, the question goes after the text already waiting in that chat, including messages that failed to send. Opening the chat this way does not send anything.
+
 ## A job that ends without an answer
 
 Sometimes a Bot does the work in a job and stops without writing anything. When that happens after a message of yours, Mexerica asks the Bot, once, to write the answer. A short line in the job says so, in your language. The Bot is told to answer from what it already did and not to run, repeat or undo any action.
@@ -146,6 +148,8 @@ For a built-in provider, both the server and the connected Desktop must support 
 - Turn it off in **Settings → Appearance → Ready-to-send request links**; then the copy action disappears and only the basic link stays.
 
 ## Group Chats & Adding People
+
+In a group, you can see when a Bot is working on a reply to that group even if someone else owns it. This indicator never shares the Bot's private messages, tools or work in other chats. It stops while the Bot waits for an answer or approval. An older server may show the indicator only to people who can open the Bot's own conversation.
 
 - **Bot groups:** combine multiple people and Bots in one channel. Everyone in the group sees each message, and each Bot decides whether to reply. Supports targeted **Reply**, `@mentions`, group photo, and external Bots (private groups only, text-only when addressed).
 - **New Group Chat:** even with just one Bot and no name, this starts a separate group. For a private conversation, open the Bot itself. A sidebar section only organizes your shortcuts. It never invites anyone. Desktop shows the people and Bots you pick before you create the group. If some invitations fail, check the names and choose **Retry** to add only the missing members to the same group. **Open chat** opens the group as it stands.
@@ -268,6 +272,8 @@ A person can let one of their Bots write to them first. It is **off** for every 
 
 ## Helper jobs, Fork, Job Plan, Background & Shared Jobs
 
+- **Collapsed jobs on Android:** the row keeps its own description. Its indicator also covers hidden jobs: a request for your input takes priority over a running job, then a pause, background work and an unread reply. Changing the app language does not change that order.
+
 - **Helper jobs & background jobs:** Bots can delegate background work to child sessions that inherit their permissions and report back when done.
 - **Fork (`/fork`):** from `/` slash commands or **More actions**, **Fork job** / **Fork Bot** (or **Continue in an isolated copy** when applicable) branches a conversation without altering the original.
 - **Job plan:** structured multi-step plan card with **Approve**, **Approve step**, **Request changes**, **Pause**, **Resume**, **Cancel plan**, **Evidence**, and **Expected outcome**. Everyone who can read the job sees its plan; approving a plan does not auto-trigger a Bot.
@@ -379,6 +385,8 @@ With **Enter starts a new line**, use **Command+Enter** on Mac, iPhone, or iPad,
 The on-screen keyboard on phones and tablets works as before. In the Chrome extension, if that panel is already following a reply, finish the current reply before sending another message; the multiline shortcut does not stop the reply. This setting does not change the terminal's keyboard.
 
 ## Inbox ("Needs your reply")
+
+- **Links on iPhone, iPad and Android:** tap a link in a Bot's question or a Markdown document to open it just like a link in a chat. Conversations and plans open in Mexerica. Opening a link does not answer the question.
 
 Centralizes everything waiting on you so nothing gets lost as chats scroll:
 

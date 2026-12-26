@@ -17,6 +17,7 @@ struct ChannelAgent: Decodable, Equatable, Identifiable, Sendable {
     var mentionModes: Bool? = nil
     var ownerName: String? = nil
     var externalLinkId: String? = nil
+    var runtimeState: JSONValue? = nil
     var supportsMentions: Bool { mentionModes == true && externalLinkId == nil }
     var mentionOwner: String {
         if let ownerName, !ownerName.isEmpty { return ownerName }
@@ -47,6 +48,11 @@ struct ChannelAgent: Decodable, Equatable, Identifiable, Sendable {
         return selected
     }
     var id: String { sessionId }
+
+    func typing(in channelId: String, own: RuntimeObservation?) -> Bool {
+        guard let observation = own ?? runtimeState.map({ RuntimeObservation(snapshot: $0, observedAt: 0) }) else { return false }
+        return observation.typing(in: channelId) && !observation.holdsRequest
+    }
 }
 
 /// Whether a Bot can reply now (`presence`), read as Desktop and Android read it.

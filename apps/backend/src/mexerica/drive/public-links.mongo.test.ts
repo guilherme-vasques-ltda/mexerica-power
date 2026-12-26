@@ -1,0 +1,380 @@
+// Public links of the Drive (MEP-2214): who makes one, what it opens and when it stops.
+import { mkdtemp, rm } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test } from 'bun:test'
+import { Hono } from 'hono'
+import { ObjectId } from 'mongodb'
+
+import { config } from '@/config'
+import { agentConversations } from '@/lib/agent/db/shared'
+import { closeDb, connectDb, withTransaction } from '@/lib/db'
+import { errorHandler } from '@/lib/errors'
+import { createUserSession, userSessions } from '@/lib/identity/sessions'
+import { teams, users } from '@/lib/identity/shared'
+import { requireAuth } from '@/middleware/auth'
+
+import { storageContext } from '../bot-storage/context'
+import { createBotStorageObjectRoutes, createBotStorageRoutes } from '../bot-storage/routes'
+import { storageFiles, storageSpaces, storageUsage } from '../bot-storage/store'
+
+import { revokeDriveMembership } from './departure'
+import { publicLinks } from './public-link-store'
+import { documents } from './storage'
+
+import type { DriveDoc, DriveInput } from './contract'
+import type { BotStorageContext } from '../bot-storage/files'
+import type { AgentConversation } from '@/lib/agent/db/shared'
+
+const id = () => new ObjectId().toHexString()
+const team = id()
+const [owner, editor, viewer] = [id(), id(), id()] as const
+const people = [owner, editor, viewer]
+const sessions = new Map<string, string>()
+const group = crypto.randomUUID()
+const bot = crypto.randomUUID()
+const teamDrive = `/teams/${team}/mexerica-storage`
+const personal = `/teams/${team}/personal/mexerica-storage`
+const groupDrive = `/channels/${group}/mexerica-storage`
+const docs = `/teams/${team}/drive/documents`
+const original = config.mexericaBotStorage
+let root = ''
+let ctx: BotStorageContext
+const deps = { context: () => ctx }
+const app = new Hono()
+  .route('/mexerica-storage', createBotStorageObjectRoutes(deps))
+  .route('/agent', new Hono().use('*', requireAuth).route('/', createBotStorageRoutes(deps)))
+  .onError(errorHandler)
+
+function call(user: string, path: string, method = 'GET', body?: unknown) {
+  // A group is read as the member of its team.
+  const query = path.startsWith('/channels/') ? `?teamId=${team}` : ''
+
+  return app.request(`/agent${path}${query}`, {
+    method,
+    headers: {
+      Authorization: `Bearer ${sessions.get(user) ?? ''}`,
+      'content-type': 'application/json',
+    },
+    ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+  })
+}
+
+async function json<T>(request: Response | Promise<Response>, status = 200) {
+  const res = await request
+  const body: unknown = await res.json()
+
+  expect(res.status, JSON.stringify(body)).toBe(status)
+
+  return body as T
+}
+
+const write = (user: string, input: Partial<DriveInput>) =>
+  json<DriveDoc>(
+    call(user, docs, 'POST', {
+      scope: 'personal',
+      title: 'Doc',
+      content: 'x',
+      folder: '',
+      template: false,
+      ...input,
+    }),
+    201,
+  )
+
+type Link = { kind: string; item: string; id?: string; url?: string }
+
+const share = (user: string, space: string, kind: string, item: string) =>
+  call(user, `${space}/links`, 'POST', { kind, item })
+const shared = async (user: string, space: string, kind: string, item: string) => {
+  const { link } = await json<{ link: Link }>(share(user, space, kind, item), 201)
+
+  return { id: link.id!, path: new URL(link.url!).pathname }
+}
+const links = async (user: string, space: string) =>
+  (await json<{ links: Link[] }>(call(user, `${space}/links`))).links
+// No Authorization anywhere below: this is anyone on the internet.
+const visit = (path: string) => app.request(path, { headers: { 'Accept-Language': 'pt-BR' } })
+
+async function upload(user: string, space: string, folder: string, name = 'a.txt', text = 'x') {
+  const { file, upload: target } = await json<{ file: { id: string }; upload: { url: string } }>(
+    call(user, `${space}/files`, 'POST', { folder, name, size: text.length }),
+    201,
+  )
+
+  await app.request(new URL(target.url).pathname, { method: 'PUT', body: text })
+
+  return file.id
+}
+
+describe.skipIf(!process.env.TEST_MONGODB_URI)('Drive public links on MongoDB', () => {
+  beforeAll(async () => {
+    if (config.mongoUri !== process.env.TEST_MONGODB_URI || !/test/i.test(config.mongoDb))
+      throw new Error('Use the test Mongo URI and a test database')
+    await connectDb()
+    root = await mkdtemp(join(tmpdir(), 'drive-links-'))
+    const now = new Date()
+
+    for (const user of people) {
+      await users().insertOne({
+        _id: new ObjectId(user),
+        name: user,
+        username: user,
+        email: `${user}@example.invalid`,
+        language: user === owner ? 'pt-BR' : 'en-US',
+        avatarURL: '',
+        createdAt: now,
+        updatedAt: now,
+      })
+      sessions.set(user, await createUserSession(user))
+    }
+    await teams().insertOne({
+      _id: new ObjectId(team),
+      name: 'Drive',
+      avatarUrl: '',
+      ownerID: new ObjectId(owner),
+      contactEmails: [],
+      createdAt: now,
+      updatedAt: now,
+      members: [
+        { userId: new ObjectId(owner), role: 'ADMINISTRATOR', joinedAt: now },
+        { userId: new ObjectId(editor), role: 'EDITOR', joinedAt: now },
+        { userId: new ObjectId(viewer), role: 'VIEWER', joinedAt: now },
+      ],
+    })
+  })
+
+  beforeEach(async () => {
+    config.mexericaBotStorage = {
+      ...original,
+      enabled: true,
+      shared: true,
+      dir: root,
+      maxFileBytes: 1024,
+      freeBytes: null,
+      device: false,
+      managed: null,
+      s3: false,
+      driveServerDisk: true,
+      publicLinks: true,
+    }
+    ctx = storageContext()
+    const chat = {
+      teamId: team,
+      userId: owner,
+      title: 'Chat',
+      firstMessage: '',
+      messageCount: 0,
+      createdAt: new Date(),
+      lastActiveAt: new Date(),
+    }
+
+    await agentConversations().insertMany([
+      { ...chat, sessionId: group, kind: 'channel', group: true, participantIds: [editor] },
+      { ...chat, sessionId: bot, generalAccess: 'none', avatar: 'x' },
+    ] as unknown as AgentConversation[])
+  })
+
+  afterEach(async () => {
+    config.mexericaBotStorage = original
+    await publicLinks().deleteMany({ teamId: team })
+    await documents().deleteMany({ teamId: team })
+    await agentConversations().deleteMany({ teamId: team })
+    await storageFiles().deleteMany({ teamId: team })
+    await storageSpaces().deleteMany({ teamId: team })
+    await storageUsage().deleteMany({ _id: { $in: people } })
+  })
+
+  afterAll(async () => {
+    if (!root) return
+    await teams().deleteMany({ _id: new ObjectId(team) })
+    await userSessions().deleteMany({ userId: { $in: people } })
+    await users().deleteMany({ _id: { $in: people.map((user) => new ObjectId(user)) } })
+    await closeDb()
+    await rm(root, { recursive: true, force: true })
+  })
+
+  test('a file opens as a plain page and only downloads, whatever it holds', async () => {
+    const script = '<script>alert(1)</script>'
+
+    for (const name of [
+      'page.html',
+      'drawing.svg',
+      'code.js',
+      '<b>&.xhtml'.replaceAll(/[<>]/gu, ''),
+    ]) {
+      const file = await upload(owner, personal, 'Segredo', name, script)
+      const { path } = await shared(owner, personal, 'file', file)
+      const page = await visit(path)
+      const html = await page.text()
+
+      expect(page.status).toBe(200)
+      expect(page.headers.get('x-robots-tag')).toBe('noindex, nofollow')
+      expect(page.headers.get('content-security-policy')).toContain("default-src 'none'")
+      expect(page.headers.get('referrer-policy')).toBe('no-referrer')
+      expect(html).toContain('Baixar')
+      for (const hidden of [script, 'Segredo', owner, team, 'Drive'])
+        expect(html).not.toContain(hidden)
+      const got = await visit(`${path}/files/${file}`)
+
+      expect(got.headers.get('content-type')).toBe('application/octet-stream')
+      expect(got.headers.get('content-disposition')).toStartWith('attachment;')
+      expect(got.headers.get('x-content-type-options')).toBe('nosniff')
+      expect(got.headers.get('content-security-policy')).toBe("default-src 'none'; sandbox")
+      expect(await got.text()).toBe(script)
+    }
+  })
+
+  test('a name is shown as text, never as a tag', async () => {
+    const doc = await write(owner, { title: '<img src=x onerror=alert(1)>', content: '# Oi' })
+    const { path } = await shared(owner, personal, 'document', doc.id)
+    const html = await (await visit(path)).text()
+
+    expect(html).not.toContain('<img')
+    expect(html).toContain('&lt;img')
+    expect(html).not.toContain('# Oi')
+    const got = await visit(`${path}/documents/${doc.id}`)
+
+    expect(got.headers.get('content-disposition')).toEndWith('.md')
+    expect(await got.text()).toBe('# Oi')
+  })
+
+  test('a folder shows what is inside it, also what comes later, and nothing outside it', async () => {
+    const inside = await upload(owner, personal, 'Obra/Fotos', 'dentro.txt')
+    const outside = await upload(owner, personal, 'Obra 2', 'fora.txt')
+    const other = await write(owner, { title: 'Fora', folder: 'Obra 2' })
+    const { path } = await shared(owner, personal, 'folder', 'Obra')
+    const later = await write(owner, { title: 'Depois', folder: 'Obra/Textos/2026' })
+    const top = await (await visit(path)).text()
+
+    expect(top).toContain('Fotos/')
+    expect(top).toContain('Textos/')
+    expect(top).not.toContain('Obra 2')
+    expect(await (await visit(`${path}?in=Fotos`)).text()).toContain('dentro.txt')
+    expect(await (await visit(`${path}?in=${encodeURIComponent('Textos/2026')}`)).text()).toContain(
+      'Depois.md',
+    )
+    expect((await visit(`${path}/files/${inside}`)).status).toBe(200)
+    expect((await visit(`${path}/documents/${later.id}`)).status).toBe(200)
+    for (const refused of [
+      `/files/${outside}`,
+      `/documents/${other.id}`,
+      `/documents/${inside}`,
+      '?in=..%2FObra%202',
+      '?in=Nada',
+    ])
+      expect((await visit(path + refused)).status, refused).toBe(404)
+  })
+
+  test('a link follows its file and its folder when they are renamed', async () => {
+    const file = await upload(owner, personal, 'Antes/Sub')
+    const [one, folder, sub] = await Promise.all([
+      shared(owner, personal, 'file', file),
+      shared(owner, personal, 'folder', 'Antes'),
+      shared(owner, personal, 'folder', 'Antes/Sub'),
+    ])
+
+    await json(call(owner, `${personal}/folders`, 'PATCH', { folder: 'Antes', to: 'Agora' }))
+    for (const { path } of [one, folder, sub]) expect((await visit(path)).status).toBe(200)
+    expect(
+      (await links(owner, personal))
+        .flatMap((l) => (l.kind === 'folder' ? [l.item] : []))
+        .toSorted((a, b) => a.localeCompare(b)),
+    ).toEqual(['Agora', 'Agora/Sub'])
+  })
+
+  test('turning a link off works at once, and a new one has another address', async () => {
+    const file = await upload(owner, personal, '')
+    const first = await shared(owner, personal, 'file', file)
+
+    expect((await shared(owner, personal, 'file', file)).path).toBe(first.path)
+    await json(call(owner, `${personal}/links/${first.id}`, 'DELETE'))
+    expect((await visit(first.path)).status).toBe(404)
+    expect((await visit(`${first.path}/files/${file}`)).status).toBe(404)
+    const next = await shared(owner, personal, 'file', file)
+
+    expect(next.path).not.toBe(first.path)
+    expect((await visit(first.path)).status).toBe(404)
+    config.mexericaBotStorage = { ...config.mexericaBotStorage, publicLinks: false }
+    expect((await visit(next.path)).status).toBe(404)
+    expect((await share(owner, personal, 'file', file)).status).toBe(404)
+  })
+
+  test('the trash and the archive turn links off for good', async () => {
+    const file = await upload(owner, personal, 'Pasta')
+    const doc = await write(owner, { folder: 'Pasta' })
+    const [a, b] = await Promise.all([
+      shared(owner, personal, 'file', file),
+      shared(owner, personal, 'document', doc.id),
+    ])
+
+    await json(call(owner, `${personal}/files/${file}/trash`, 'POST'))
+    const act = (action: string, expectedSequence: number) =>
+      json<DriveDoc>(
+        call(owner, `${docs}/${doc.id}`, 'PATCH', {
+          version: 1,
+          change: { action, expectedSequence },
+        }),
+      )
+    const archived = await act('archive', 1)
+
+    for (const { path } of [a, b]) expect((await visit(path)).status).toBe(404)
+    expect((await share(owner, personal, 'file', file)).status).toBe(404)
+    await json(call(owner, `${personal}/files/${file}/restore`, 'POST'))
+    await act('restore', archived.sequence!)
+    for (const { path } of [a, b]) expect((await visit(path)).status).toBe(404)
+    expect(await links(owner, personal)).toEqual([])
+    const folder = await shared(owner, personal, 'folder', 'Pasta')
+
+    await json(call(owner, `${personal}/folders?folder=Pasta`, 'DELETE'))
+    await json(call(owner, `${personal}/folders`, 'POST', { folder: 'Pasta' }), 201)
+    expect((await visit(folder.path)).status).toBe(404)
+  })
+
+  test('only who may change the item makes a link or sees its address, and never for a Bot', async () => {
+    const file = await upload(editor, teamDrive, 'Time')
+
+    expect((await share(viewer, teamDrive, 'file', file)).status).toBe(403)
+    const { id: made } = await shared(editor, teamDrive, 'file', file)
+
+    expect(await links(viewer, teamDrive)).toEqual([{ kind: 'file', item: file }])
+    expect((await call(viewer, `${teamDrive}/links/${made}`, 'DELETE')).status).toBe(403)
+    expect((await share(editor, personal, 'file', file)).status).toBe(404)
+    expect((await share(owner, `/bots/${bot}/mexerica-storage`, 'folder', 'gerados')).status).toBe(
+      404,
+    )
+    const doc = await write(owner, { scope: 'group', ref: group, folder: 'Atas' })
+
+    // An editor may change the group's folder, but not make public a document of someone else.
+    expect((await share(editor, groupDrive, 'document', doc.id)).status).toBe(403)
+    expect((await share(editor, groupDrive, 'folder', 'Atas')).status).toBe(403)
+    const { path } = await shared(owner, groupDrive, 'folder', 'Atas')
+
+    expect((await visit(path)).status).toBe(200)
+    await agentConversations().updateOne({ sessionId: group }, { $set: { archivedAt: new Date() } })
+    expect((await visit(path)).status).toBe(404)
+  })
+
+  test('who leaves the team leaves no link behind', async () => {
+    const file = await upload(editor, teamDrive, 'Time')
+    const { path } = await shared(editor, teamDrive, 'file', file)
+
+    await withTransaction((session) => revokeDriveMembership(team, editor, session))
+    expect((await visit(path)).status).toBe(404)
+    expect(await publicLinks().countDocuments({ teamId: team })).toBe(0)
+  })
+
+  test('a file kept on a computer that is off is not available for now', async () => {
+    const file = await upload(owner, personal, '')
+    const { path } = await shared(owner, personal, 'file', file)
+
+    await storageFiles().updateOne({ _id: file }, { $set: { state: 'unavailable' } })
+    for (const at of [path, `${path}/files/${file}`]) {
+      const page = await visit(at)
+
+      expect(page.status).toBe(503)
+      expect(await page.text()).toContain('Não disponível agora')
+    }
+  })
+})

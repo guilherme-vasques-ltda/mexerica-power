@@ -9,6 +9,7 @@ import { storageFiles, storageSpaces } from '../bot-storage/store'
 import { trashFile } from '../bot-storage/trash'
 
 import { actorFor, denied, permissions } from './access'
+import { dropFolderLinks, dropItemLinks, renameFolderLinks } from './public-link-store'
 import { documents, readContent } from './storage'
 
 import type { SpaceAccess } from '../bot-storage/access'
@@ -26,7 +27,7 @@ const under = (folder: string) =>
   new RegExp(`^${folder.replace(/[.*+?^${}()|[\]\\]/gu, '\\$&')}(?:/|$)`, 'u')
 
 /** The documents of the space a person browses together with its files. */
-function documentsIn(space: StorageSpace, folder?: string): Filter<DocumentRow> {
+export function documentsIn(space: StorageSpace, folder?: string): Filter<DocumentRow> {
   const scope = space.kind as DriveScope
 
   return {
@@ -82,7 +83,7 @@ export async function keepDocumentFolder(row: DocumentRow, payerUserId: string, 
 }
 
 /** The folder's documents, once the person may do `right` to every one of them. */
-async function allowedDocuments(
+export async function allowedDocuments(
   { space, userId }: SpaceAccess,
   folder: string,
   right: 'canEdit' | 'canManage',
@@ -103,7 +104,7 @@ function noFolder(): never {
   throw new BotStorageError(404, 'not_found', 'Folder not found')
 }
 
-async function folderExists(space: StorageSpace, folder: string) {
+export async function folderExists(space: StorageSpace, folder: string) {
   const found = await Promise.all([
     storageSpaces().findOne({ _id: space._id, folders: under(folder) }),
     storageFiles().findOne({ spaceId: space._id, folder: under(folder) }),
@@ -163,6 +164,7 @@ export async function renameFolder(access: SpaceAccess, from: string, to: string
       { session },
     )
     await storageFiles().updateMany(files, [{ $set: { folder: renamed('$folder') } }], { session })
+    await renameFolderLinks(space._id, under(from), next, session)
     // The sequence fences an edit already on its way, which would bring the old folder back.
     await documents().updateMany(
       { ...documentsIn(space, from), _id: { $in: rows.map((row) => row._id) } },
@@ -211,6 +213,11 @@ export async function deleteFolder(ctx: BotStorageContext, access: SpaceAccess, 
       $inc: { sequence: 1 },
     },
   )
+  await dropItemLinks(
+    'document',
+    rows.map((row) => row._id),
+  )
+  await dropFolderLinks(space._id, under(folder))
   await storageSpaces().updateOne({ _id: space._id }, { $pull: { folders: under(folder) } })
 
   return { files: files.length, documents: rows.length }

@@ -175,18 +175,21 @@ private func written(_ item: AXUIElement) -> String? {
     return ""
 }
 /// The window of a control, or the open menu of an item, which belongs to no window. The controls of
-/// the sheet that saves a file name no window either: only their parents lead to it.
+/// the windows that open and save a file name no window either: only their parents lead to it.
 private func container(_ item: AXUIElement) -> AXUIElement? {
     if let window = element(attr(item, kAXWindowAttribute)) { return window }
     var above = element(attr(item, kAXParentAttribute))
+    var window: AXUIElement?
     for _ in 0..<16 {
-        guard let place = above else { break }
-        if attr(place, kAXRoleAttribute) as? String == "AXSheet" { return place }
+        guard window == nil, let place = above else { break }
+        let role = attr(place, kAXRoleAttribute) as? String
+        if role == "AXSheet" { return place }
+        if role == "AXWindow" { window = place }
         above = element(attr(place, kAXParentAttribute))
     }
     guard attr(item, kAXRoleAttribute) as? String == "AXMenuItem",
           let menu = element(attr(item, kAXParentAttribute)),
-          attr(menu, kAXRoleAttribute) as? String == "AXMenu" else { return nil }
+          attr(menu, kAXRoleAttribute) as? String == "AXMenu" else { return window }
     return menu
 }
 private func frame(_ item: AXUIElement) -> CGRect? {
@@ -678,11 +681,18 @@ private func onlyElement(in root: AXUIElement, _ request: Request, field: DraftC
     return found
 }
 
+/// Whether this is what a window that opens or saves a file answers for every point in it: the sheet,
+/// or in a window of its own the split view that fills it and names no window.
+private func drawnBySystem(_ item: AXUIElement) -> Bool {
+    let role = attr(item, kAXRoleAttribute) as? String
+    return role == "AXSheet" || (role == "AXSplitGroup" && attr(item, kAXWindowAttribute) == nil)
+}
+
 /// The requested control at its own center. What is drawn there may be a part of it, as the words of
 /// a button in a page, so its parents count. Chrome answers the first question from its last look at
-/// the page and only then looks again, so a different answer is asked a few more times. The sheet that
-/// saves a file answers for all it holds, so the control is looked for inside it. A menu opened from
-/// that sheet answers for nothing past its edges, so its items are looked for from the window.
+/// the page and only then looks again, so a different answer is asked a few more times. The windows that
+/// open and save a file answer for all they hold, so the control is looked for inside them. A menu opened
+/// there answers for nothing past their edges, so its items are looked for from the window.
 private func exactElementAtCenter(_ app: AXUIElement, _ request: Request, field: DraftCheck? = nil) -> AXUIElement? {
     let center = (field?.bounds ?? request.bounds).rect
     let role = field?.role ?? request.role
@@ -692,9 +702,7 @@ private func exactElementAtCenter(_ app: AXUIElement, _ request: Request, field:
         else { return nil }
         var current: AXUIElement?
         _ = AXUIElementCopyElementAtPosition(app, Float(center.midX), Float(center.midY), &current)
-        if let sheet = current, attr(sheet, kAXRoleAttribute) as? String == "AXSheet" {
-            return onlyElement(in: sheet, request, field: field)
-        }
+        if let current, drawnBySystem(current) { return onlyElement(in: current, request, field: field) }
         for _ in 0..<8 {
             guard let item = current else { break }
             if attr(item, kAXRoleAttribute) as? String == role,

@@ -13,7 +13,7 @@ test('a catalog service the grid already has a card for maps to that card', () =
 })
 
 test('the rest of the catalog has no native card', () => {
-  assert.equal(nativeKeyOf('googlesheets'), null)
+  assert.equal(nativeKeyOf('googlesheets', new Set(['googlesheets'])), null)
   assert.equal(nativeKeyOf('hubspot'), null)
   assert.equal(nativeKeyOf('toString'), null)
   assert.equal(nativeKeyOf('__proto__'), null)
@@ -33,6 +33,17 @@ test('an official connector takes over its Mexerica Plugins card only while it i
   assert.deepEqual([...replacedByOfficial(official('trello', true))], ['trello'])
   assert.deepEqual([...replacedByOfficial(official('trello', false))], [])
   assert.deepEqual([...replacedByOfficial(official('higgsfield', true))], [])
+  for (const id of [
+    'basecamp',
+    'bitbucket',
+    'mailchimp',
+    'monday',
+    'granola',
+    'cal',
+    'tally',
+    'beehiiv',
+  ])
+    assert.deepEqual([...replacedByOfficial(official(id, true))], [], id)
   assert.deepEqual([...replacedByOfficial([])], [])
 })
 

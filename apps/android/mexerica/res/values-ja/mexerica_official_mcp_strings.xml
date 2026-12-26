@@ -33,6 +33,7 @@
     <string name="mexerica_official_mcp_disconnect_dinzo">Botはすぐにアクセスできなくなります。Dinzo側でもアクセスを取り消すには、Dinzoの設定でMexericaの連携を解除してください。</string>
     <string name="mexerica_official_mcp_text_rankagents">AIツールのレビューとランキング。読み取り専用。</string>
     <string name="mexerica_official_mcp_text_confluence">Confluence のページとコメントを検索、閲覧、作成、編集します。Bot が読んだ内容は、参加しているグループに表示されることがあります。</string>
+    <string name="mexerica_official_mcp_text_googlesheets">Google Sheets のセルを読み取り、承認後に行を追加します。自動化は Mexerica Plugins に残ります。</string>
     <string name="mexerica_official_mcp_text_bling">Blingの商品、在庫、注文、請求書、支払い。読み取り専用。</string>
     <string name="mexerica_official_mcp_text_monid">Monidのツールカタログ、価格、残高。読み取り専用。</string>
     <string name="mexerica_official_mcp_text_clerk">Clerkのワークスペースにあるアプリケーション。読み取り専用。</string>
@@ -41,6 +42,15 @@
     <string name="mexerica_official_mcp_error_neon">1つのプロジェクトだけへのアクセスをNeonが確認できなかったため、接続されていません。もう一度試して「One project」を選んでください。</string>
     <string name="mexerica_official_mcp_text_trello">選択したTrelloワークスペースのボード、リスト、カード。Botが作成や変更を行えます。</string>
     <string name="mexerica_official_mcp_text_treg">Treg の従量課金ツール。Bot が価格を調べ、課金のたびに事前に確認します。</string>
+    <string name="mexerica_official_mcp_text_basecamp">プロジェクトを確認し、タスクを更新します。</string>
+    <string name="mexerica_official_mcp_text_bitbucket">プルリクエストを確認し、レビュータスクを追加します。</string>
+    <string name="mexerica_official_mcp_text_mailchimp">レポートを確認し、キャンペーンの下書きを作成します。送信はしません。</string>
+    <string name="mexerica_official_mcp_text_monday">ボードを確認し、アイテムを作成します。</string>
+    <string name="mexerica_official_mcp_text_granola">会議メモを検索します。編集には有料プランが必要です。</string>
+    <string name="mexerica_official_mcp_text_cal">空き時間を確認し、会議を予約します。</string>
+    <string name="mexerica_official_mcp_text_tally">フォームを確認、編集します。</string>
+    <string name="mexerica_official_mcp_text_beehiiv">刊行物を確認し、記事の下書きを作成します。送信はしません。</string>
+    <string name="mexerica_official_mcp_disconnect_local">ここでのBotのアクセスは停止します。%1$s側でもアクセスを取り消してください。</string>
     <string name="mexerica_official_mcp_off">まだ有効になっていません</string>
     <string name="mexerica_official_mcp_ask">このサーバーの管理担当者が %1$s を有効にする必要があります。依頼文をコピーして送ってください。その後、ここでご自身のアカウントでサインインします。</string>
     <string name="mexerica_official_mcp_request">自分のアカウントでサインインできるように、Mexerica サーバーで %1$s を有効にしてください。</string>
