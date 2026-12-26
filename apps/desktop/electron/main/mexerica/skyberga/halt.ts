@@ -14,7 +14,10 @@ export type HaltHook = {
    * `end`, `report` says when that changes; at any other time it does nothing.
    */
   stop: (report: (stopped: boolean) => void) => Promise<void>
-  /** The person pressed Continue in this same session, and `stop` is over. Nothing else calls it. */
+  /**
+   * The person pressed Continue, or a lost connection came back, in this same session, and `stop`
+   * is over. Nothing else calls it.
+   */
   go: () => void
   /**
    * Stop, 30 minutes unused or the app closing, paused or not: end the work of this session and never

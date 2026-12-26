@@ -75,6 +75,8 @@ export type QuickRunnerDeps = {
     direction: ScrollDirection
     unit: 'notches' | 'page'
     amount: number
+    /** On until the person stops it. */
+    keep?: true
     surface: Surface
     grant: SkybergaGrant
     signal: AbortSignal

@@ -31,7 +31,7 @@ export function driveAccessRejected(error: unknown) {
 }
 
 async function driveFlag(
-  name: 'botStorageDocuments' | 'driveMove' | 'driveOwnPlace' | 'driveFolders',
+  name: 'botStorageDocuments' | 'driveMove' | 'driveOwnPlace' | 'driveFolders' | 'driveCopy',
 ) {
   try {
     const flags = await request<Record<string, unknown>>('', { kind: 'capabilities' })
@@ -59,6 +59,11 @@ export function driveOwnPlace() {
 /** Whether the server keeps empty folders and renames or deletes one whole (MEP-1805). */
 export function driveFoldersEnabled() {
   return driveFlag('driveFolders')
+}
+
+/** Whether the server copies a file by itself. */
+export function driveCopyEnabled() {
+  return driveFlag('driveCopy')
 }
 
 export async function driveHosts(teamId: string) {
@@ -145,6 +150,7 @@ export async function changeDrive(
     {
       kind:
         | 'changeFile'
+        | 'copyFile'
         | 'trashFile'
         | 'restoreFile'
         | 'createFolder'

@@ -273,7 +273,7 @@ A person can let one of their Bots write to them first. It is **off** for every 
 
 ## Bot resource use (Desktop)
 
-Open **Bot resource use** near the bottom of the sidebar to see the processor and memory in use by active jobs that Mexerica runs directly on this computer. Search by job or Bot name, and select a column to put the highest use first. Processor use needs two readings. Select up to 50 jobs at a time.
+Open your profile (your initials at the bottom of the sidebar) and choose **Bot resource use**, above **Stats**, to see the processor and memory in use by active jobs that Mexerica runs directly on this computer. Search by job or Bot name, and select a column to put the highest use first. Processor use needs two readings. Select up to 50 jobs at a time.
 
 - **Stop jobs** cancels the selected work normally. The conversations are still there so you can continue later.
 - **End jobs** closes the selected work after you confirm. Unfinished work may be lost, but this does not delete conversations.

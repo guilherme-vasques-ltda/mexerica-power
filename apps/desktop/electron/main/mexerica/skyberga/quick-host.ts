@@ -1,8 +1,9 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // Desktop main-process hooks wiring HUD `clearInk` and Quick instant-command interception.
-import { createQuickApps } from './quick-app.ts'
-import { isQuickShortcut, quickScrollInput } from './quick-input.ts'
+import { desktopApps } from './windows-apps.ts'
+import { executorKeys, isQuickShortcut, quickScrollInput } from './quick-input.ts'
 import { asksAgain, repeats } from './again.ts'
+import { createQuickScroll } from './quick-scroll.ts'
 import { pointAtText } from './point-text.ts'
 import { createQuickRunner } from './quick-runner.ts'
 import { sameSurface } from './safety-gate.ts'
@@ -48,16 +49,22 @@ export function createQuickHostHooks(
   core: NonNullable<ReturnType<typeof createDesktopSession>>,
   loadShell: () => Promise<Pick<Shell, 'openExternal'>> = () =>
     import('electron').then(({ shell }) => shell),
-  apps: Pick<ReturnType<typeof createQuickApps>, 'resolve' | 'open'> = createQuickApps({
-    protectedApps: () => core.values().userApps.map(({ bundleId }) => bundleId),
-  }),
+  apps: Pick<ReturnType<typeof desktopApps>, 'resolve' | 'open'> = desktopApps(core.root, () =>
+    core.values().userApps.map(({ bundleId }) => bundleId),
+  ),
   platform: NodeJS.Platform = process.platform,
   volume: typeof setVolume = setVolume,
+  direct?: Parameters<typeof createQuickScroll>[1],
 ) {
   const quick = () => effectiveQuickSettings(core.values())
   let last: Last | null = null
   let turn = 0
   let pendingUrl: AbortController | undefined
+  const scrolling = createQuickScroll(core, direct)
+  /** "Stop" is the end of a scroll that goes on. Anything else in course is paused. */
+  const pause = () => {
+    if (!scrolling.stop()) core.work.pause()
+  }
   const unsupported = { ok: false, error: 'quick_unsupported' } as const
 
   /** Rechecks grant, mode, preferences and the admitted window, then sends one closed input. */
@@ -67,7 +74,7 @@ export function createQuickHostHooks(
     grant: SkybergaGrant,
     signal: AbortSignal,
   ): Promise<{ ok: boolean; error?: QuickRunError }> {
-    if (platform !== 'darwin') return unsupported
+    if (platform !== 'darwin' && platform !== 'win32') return unsupported
     if (grant.mode !== 'act') return { ok: false, error: 'quick_not_allowed' }
     const flags = quick()
 
@@ -129,22 +136,27 @@ export function createQuickHostHooks(
     },
     safetyCheck: (_intent, grant) => core.runtime.checkCapture(grant),
     clearInk: () => core.ink.clear('user'),
-    pauseSession: () => core.work.pause(),
+    pauseSession: pause,
     resumeSession: () => core.work.resume(),
     stopSession: () => core.stop(),
     cancelPending: () => {
+      scrolling.stop()
       pendingUrl?.abort()
     },
     setVolume: (action) => volume(action),
-    scroll: async ({ surface, grant, signal, ...scroll }) => {
+    scroll: async ({ surface, grant, signal, keep, ...scroll }) => {
+      if (keep) return platform === 'darwin' ? scrolling.start(scroll, surface, grant) : unsupported
       const input = quickScrollInput(scroll)
 
       return input ? sendInput(input, surface, grant, signal) : unsupported
     },
-    pressKeys: async ({ shortcut, surface, grant, signal }) =>
-      isQuickShortcut(shortcut)
-        ? sendInput({ action: 'keys', keys: shortcut }, surface, grant, signal)
-        : unsupported,
+    pressKeys: async ({ shortcut, surface, grant, signal }) => {
+      const keys = executorKeys(shortcut)
+
+      return isQuickShortcut(keys)
+        ? sendInput({ action: 'keys', keys }, surface, grant, signal)
+        : unsupported
+    },
     findInPage: async ({ query, surface, grant, signal }) => {
       const opened = await sendInput({ action: 'keys', keys: 'cmd+f' }, surface, grant, signal)
 
@@ -230,6 +242,8 @@ export function createQuickHostHooks(
 
   async function onQuickText(asked: string): Promise<QuickRunResult> {
     const said = withoutFillers(asked)
+
+    if (scrolling.pace(said)) return { handled: true, ok: true, intent: 'scroll' }
     const again = asksAgain(said)
     const session = () => core.controller.grant()?.sessionId
     const before = last && (last.sessionId === null || last.sessionId === session()) ? last : null
@@ -240,6 +254,11 @@ export function createQuickHostHooks(
     const text = (again && before?.text) || said
     const mine = ++turn
 
+    if (!scrolling.gives(text)) {
+      last = null
+
+      return { handled: false }
+    }
     // Until this one is over, and if it breaks, there is nothing sure to repeat.
     last = { sessionId: null, text: null }
     const result: QuickRunResult = (await pointAtText(core, text))
@@ -259,6 +278,7 @@ export function createQuickHostHooks(
     onQuickText,
     /** Something went to the conversation: "again" is about that now. */
     forget() {
+      scrolling.stop()
       turn++
       last = null
     },
@@ -267,12 +287,15 @@ export function createQuickHostHooks(
       turn++
       if (last) last = { ...last, text: null }
       if (action === 'clear') await core.ink.clear('user')
-      else if (action === 'pause') core.work.pause()
+      else if (action === 'pause') pause()
       else if (action === 'resume') {
         if (!core.work.paused()) return false
         await core.work.resume()
       } else if (action === 'stop') core.stop()
-      else pendingUrl?.abort()
+      else {
+        scrolling.stop()
+        pendingUrl?.abort()
+      }
 
       return true
     },

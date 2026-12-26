@@ -373,13 +373,13 @@ export class SkybergaSessionController {
   /** Given up, or nothing could be taken: back to how it was before, in the mode it was. */
   leavePointing(): void {
     if (this.state?.state !== 'pointing' && this.state?.state !== 'confirming_crop') return
-    if (this.before.paused) return this.pause('pointingEnded')
     this.goBack()
   }
 
   private goBack(): void {
-    this.invalidate()
     this.mode = this.before.mode
+    if (this.before.paused) return this.pause('pointingEnded')
+    this.invalidate()
     this.publish('idle', 'none')
   }
 
@@ -1379,13 +1379,14 @@ export class SkybergaSessionController {
       !!surface &&
       sameSurface(crop.surface, surface)
     const bytes = confirmed ? Uint8Array.from(crop.bytes) : null
+    let failed = false
 
     this.pause('pointingEnded')
+    const { signal } = this.generationAbort
 
     if (bytes) {
       try {
         const paused = this.grant()
-        const signal = this.generationAbort.signal
 
         if (
           this.recipient !== recipient ||
@@ -1408,16 +1409,15 @@ export class SkybergaSessionController {
         if (signal.aborted || this.recipient !== recipient) return denied('cancelled')
       } catch {
         bytes.fill(0)
-
-        return denied('comm_error')
+        failed = true
       }
     }
 
     if (input.confirmed && !confirmed) return denied('cancelled')
-    // Answered: it goes on as it was, with nothing to press.
-    if (!this.before.paused && !this.reason()) this.goBack()
+    // Answered, sent or not: it goes on as it was, with nothing to press.
+    if (!signal.aborted && !this.reason()) this.goBack()
 
-    return this.reply()
+    return failed ? denied('comm_error') : this.reply()
   }
 
   private respond(input: ApprovalResponse): CommandReply {

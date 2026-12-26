@@ -5,10 +5,12 @@ import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n'
 import { queryClient } from '../../lib/query/client'
 
-import { canMoveTo, itemErrorOf, itemName, moveItem } from './items'
+import { toastFailed } from './failedToast'
+import { unanswered } from './failures'
+import { canMoveTo, itemName, moveItem } from './items'
 import { useDriveDrop } from './useDriveDrop'
-import { unanswered } from './useDriveUpload'
 
+import type { Failure } from './failures'
 import type { DriveItem } from './items'
 import type { Location } from './library'
 import type { Row } from './listing'
@@ -63,7 +65,7 @@ export function useDriveMoves(options: Options) {
   const moving = useMutation(
     {
       mutationFn: async ({ entries, folder }: Batch) => {
-        const failed: { key: string; name: string; error: unknown }[] = []
+        const failed: (Failure & { key: string })[] = []
 
         for (const [index, [key, item]] of entries.entries()) {
           try {
@@ -80,20 +82,8 @@ export function useDriveMoves(options: Options) {
         return failed
       },
       onSuccess: (failed, { folder }) => {
-        if (failed.length) {
-          const names = failed
-            .slice(0, 3)
-            .map((item) => item.name)
-            .join(', ')
-          const title =
-            failed.length > 3
-              ? `${names} ${t('+{count} more', { count: failed.length - 3 })}`
-              : names
-
-          toast.apiError(title, failed[0].error, {
-            fallback: itemErrorOf(failed[0].error) ?? t('Could not save the change. Try again.'),
-          })
-        } else toast.success(t('Done'), folder || t('All folders'))
+        if (failed.length) toastFailed(failed)
+        else toast.success(t('Done'), folder || t('All folders'))
         refresh()
       },
     },
