@@ -1,0 +1,186 @@
+import { isDeepStrictEqual } from 'node:util'
+
+import { matchesOrder, matchesPlan, settledInvoice } from './reading'
+
+import type { StockOrder } from '../cloud-stock/store'
+import type { BillingCycle, CloudBillingSnapshot } from './reading'
+
+type Sale = Pick<StockOrder, '_id' | 'teamId' | 'machineId' | 'generation' | 'quote'> & {
+  phase: string
+  session?: { stripeCustomerId: string }
+  confirmedAt?: Date
+  cycle?: BillingCycle
+}
+
+export type CloudSubscription = {
+  allocation: Pick<
+    StockOrder,
+    '_id' | 'teamId' | 'userId' | 'machineId' | 'generation' | 'quote'
+  > & {
+    deviceId: string
+  }
+  stripeCustomerId: string
+  cycle: BillingCycle
+  graceUntil: Date
+  status: 'active' | 'grace' | 'suspended' | 'ending' | 'retained'
+  review: boolean
+}
+
+export type RenewalSnapshot = {
+  cycle: BillingCycle
+  stripe: (NonNullable<CloudBillingSnapshot['stripe']> & { cancelAt?: Date }) | null
+  autumn: (NonNullable<CloudBillingSnapshot['autumn']> & { cancelAt?: Date }) | null
+}
+
+function graceDeadline(cycle: BillingCycle, graceMs: number) {
+  const end = new Date(cycle.periodEnd.getTime() + graceMs)
+
+  if (!Number.isSafeInteger(graceMs) || graceMs < 0 || !Number.isFinite(end.getTime()))
+    throw new RangeError('Invalid grace period')
+
+  return end
+}
+
+function allocation(order: StockOrder) {
+  const { _id, teamId, userId, machineId, generation, quote, deviceId } = order
+
+  if (order.status !== 'linked' || !deviceId?.trim()) return null
+
+  return { _id, teamId, userId, machineId, generation, quote, deviceId }
+}
+
+export function startCloudSubscription(
+  order: StockOrder,
+  sale: Sale,
+  graceMs: number,
+): CloudSubscription | null {
+  const linked = allocation(order)
+  const { cycle, session, confirmedAt } = sale
+
+  if (
+    !linked ||
+    sale.phase !== 'linked' ||
+    !confirmedAt ||
+    !cycle?.invoiceId.trim() ||
+    !cycle.subscriptionId.trim() ||
+    !session?.stripeCustomerId.trim() ||
+    !(cycle.periodStart <= confirmedAt && confirmedAt < cycle.periodEnd)
+  )
+    return null
+  if (
+    sale._id !== order._id ||
+    sale.teamId !== order.teamId ||
+    sale.machineId !== order.machineId ||
+    sale.generation !== order.generation ||
+    !isDeepStrictEqual(sale.quote, order.quote)
+  )
+    return null
+
+  return {
+    allocation: structuredClone(linked),
+    stripeCustomerId: session.stripeCustomerId,
+    cycle: structuredClone(cycle),
+    graceUntil: graceDeadline(cycle, graceMs),
+    status: 'active',
+    review: false,
+  }
+}
+
+function advanceCycle(
+  current: CloudSubscription,
+  order: StockOrder,
+  snapshot: RenewalSnapshot,
+  now: Date,
+  graceMs: number,
+): CloudSubscription {
+  const { cycle, stripe, autumn } = snapshot
+  const link = {
+    ...cycle,
+    orderId: order._id,
+    teamId: order.teamId,
+    generation: order.generation,
+    stripeCustomerId: current.stripeCustomerId,
+  }
+
+  if (
+    !stripe ||
+    cycle.subscriptionId !== current.cycle.subscriptionId ||
+    !matchesOrder(order, link, stripe)
+  )
+    return current
+
+  const same = isDeepStrictEqual(current.cycle, cycle)
+  const next =
+    cycle.invoiceId !== current.cycle.invoiceId &&
+    cycle.periodStart.getTime() === current.cycle.periodEnd.getTime()
+
+  if (!same && !next) return current
+  if (['disputed', 'refunded', 'review'].includes(stripe.settlement))
+    return { ...current, review: true }
+  if (!autumn || !matchesPlan(order, link, autumn)) return current
+
+  const ending =
+    stripe.cancelAt?.getTime() === cycle.periodEnd.getTime() &&
+    autumn.cancelAt?.getTime() === cycle.periodEnd.getTime()
+
+  if (same) return ending ? scheduleEnd(current) : current
+  if (
+    current.status === 'ending' ||
+    !settledInvoice(stripe, now) ||
+    !autumn.granted ||
+    !(cycle.periodStart <= now && now < cycle.periodEnd)
+  )
+    return current
+
+  return {
+    ...current,
+    cycle: structuredClone(cycle),
+    graceUntil: graceDeadline(cycle, graceMs),
+    status: ending ? 'ending' : 'active',
+  }
+}
+
+function scheduleEnd(current: CloudSubscription): CloudSubscription {
+  if (current.status === 'ending') return current
+
+  return { ...current, status: current.status === 'active' ? 'ending' : 'retained' }
+}
+
+function atDeadline(checked: CloudSubscription, now: Date): CloudSubscription {
+  if (now < checked.cycle.periodEnd || checked.status === 'retained') return checked
+  if (checked.status === 'ending') return { ...checked, status: 'retained' }
+  if (checked.status === 'suspended') return checked
+  const status = now < checked.graceUntil ? 'grace' : 'suspended'
+
+  return checked.status === status ? checked : { ...checked, status }
+}
+
+type RenewalAction = 'notify_due' | 'notify_ending' | 'suspend' | 'resume' | 'retain' | 'review'
+
+export function reconcileCloudSubscription(
+  current: CloudSubscription,
+  order: StockOrder,
+  snapshot: RenewalSnapshot | null,
+  now: Date,
+  graceMs: number,
+): { subscription: CloudSubscription; actions: RenewalAction[] } | null {
+  if (!Number.isFinite(now.getTime()) || !isDeepStrictEqual(allocation(order), current.allocation))
+    return null
+  if (current.status === 'retained') return { subscription: current, actions: [] }
+  const checked =
+    snapshot && !current.review ? advanceCycle(current, order, snapshot, now, graceMs) : current
+  const subscription = atDeadline(checked, now)
+  const actions: RenewalAction[] = []
+
+  if (subscription.review && !current.review) actions.push('review')
+  if (current.status !== subscription.status) {
+    if (subscription.status === 'grace') actions.push('notify_due')
+    if (subscription.status === 'suspended') actions.push('suspend')
+    if (subscription.status === 'retained') actions.push('retain')
+    if (subscription.status === 'ending') actions.push('notify_ending')
+    if (current.status === 'suspended' && subscription.cycle.invoiceId !== current.cycle.invoiceId)
+      actions.push('resume')
+  }
+
+  return { subscription, actions }
+}
