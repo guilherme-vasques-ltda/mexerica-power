@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // A teammate's Task, hidden from your own list without archiving it for them (#3681).
 // The teammate sets things up through the API; the signed-in person leaves in the app.
 import { randomUUID } from 'node:crypto'
@@ -62,7 +63,7 @@ export const leaveTaskScenarios: Scenario[] = [
     name: "a teammate's Task is left from its row's two menus after a confirmation, only for you",
     // My message waits for the offline computer, and the private Task refuses and hides itself.
     expected:
-      /queued_launch_failed|"error_code":"conversation_read_only"|"path":"\/agent\/conversations\/[\w-]+","status":404/,
+      /"event":"agent\.pending_messages\.queued_launch_failed".*"error":"The computer running this agent is offline\. Open Nuphos on it with the local agent turned on\."|"error_code":"conversation_read_only"|"path":"\/agent\/conversations\/[\w-]+","status":404/,
     run: async (page, stack) => {
       const teammate = await joinTeam(stack, 'task-owner')
       const myId = await me(stack)
@@ -72,7 +73,6 @@ export const leaveTaskScenarios: Scenario[] = [
         owner: { token: teammate.token, deviceId: LAPTOP, label: `E2E ${LAPTOP}` },
       })
       const rejoin = randomUUID()
-      let rejoinAccepted = false
 
       try {
         await rest(stack, teammate.token)(
@@ -120,28 +120,27 @@ export const leaveTaskScenarios: Scenario[] = [
           { id: rejoin },
         )
 
-        rejoinAccepted = accepted >= 200 && accepted < 300
-        if (!rejoinAccepted) throw new Error(`My return message was refused: ${String(accepted)}`)
-        await until('the new message to bring the Task back to my shared list', async () =>
-          (await listed(stack, stack.token, 'shared')).includes(usable),
-        )
-        if ((await listed(stack, stack.token, 'shared')).includes(closed))
-          throw new Error('A private Task I may not use came back')
+        if (accepted < 200 || accepted >= 300)
+          throw new Error(`My return message was refused: ${String(accepted)}`)
+        try {
+          await until('the new message to bring the Task back to my shared list', async () =>
+            (await listed(stack, stack.token, 'shared')).includes(usable),
+          )
+          if ((await listed(stack, stack.token, 'shared')).includes(closed))
+            throw new Error('A private Task I may not use came back')
+        } finally {
+          await rest(stack, stack.token)(
+            'DELETE',
+            `/agent/conversations/${usable}/queue/${rejoin}?teamId=${stack.teamId}`,
+          )
+        }
         // After the sidebar reads the server again: the one I rejoined is back, the other stays gone.
         await stillGoneAfterReload(page, 'Jobs', PRIVATE_TASK)
         await rowOf(page, TASK).waitFor({ timeout: 30_000 })
         await page.screenshot({ path: `${artifacts}/leave-task-rejoined.png` })
       } finally {
         goOffline()
-        try {
-          if (rejoinAccepted)
-            await rest(stack, stack.token)(
-              'DELETE',
-              `/agent/conversations/${usable}/queue/${rejoin}?teamId=${stack.teamId}`,
-            )
-        } finally {
-          await rest(stack, teammate.token)('DELETE', `/agent/devices/${LAPTOP}`)
-        }
+        await rest(stack, teammate.token)('DELETE', `/agent/devices/${LAPTOP}`)
       }
       // Nothing of mine is left waiting: dropped later, it would note so in the Task and move its
       // row under a later scenario's pointer (#3910).
