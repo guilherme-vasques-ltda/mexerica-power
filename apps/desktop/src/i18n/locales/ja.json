@@ -3657,6 +3657,8 @@
   "Did not answer, so not searched: {sources}": "応答がないため検索していません: {sources}",
   "Did not finish": "完了しませんでした",
   "Did not start": "開始されませんでした",
+  "Did not start. The check or permission was no longer valid.": "チェックまたは権限が無効になっていたため、開始されませんでした。",
+  "Did not start. The conversation was busy.": "会話が使用中だったため、開始されませんでした。",
   "Didn't start": "起動しませんでした",
   "Different on each side: {n}. You choose which version stays.": "内容が異なるもの: {n}。どちらを残すかはあなたが選びます。",
   "Dimensions": "ディメンション",

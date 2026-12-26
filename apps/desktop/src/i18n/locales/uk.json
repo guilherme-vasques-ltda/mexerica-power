@@ -3657,6 +3657,8 @@
   "Did not answer, so not searched: {sources}": "Немає відповіді, тому пошук не виконано: {sources}",
   "Did not finish": "Не завершено",
   "Did not start": "Не заводився",
+  "Did not start. The check or permission was no longer valid.": "Не запущено. Перевірка або дозвіл утратили чинність.",
+  "Did not start. The conversation was busy.": "Не запущено. Чат був зайнятий.",
   "Didn't start": "Не почався",
   "Different on each side: {n}. You choose which version stays.": "Відрізняються з кожного боку: {n}. Ви вибираєте, яка версія залишиться.",
   "Dimensions": "Розміри",

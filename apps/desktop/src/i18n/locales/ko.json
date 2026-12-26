@@ -3657,6 +3657,8 @@
   "Did not answer, so not searched: {sources}": "응답이 없어 검색하지 않음: {sources}",
   "Did not finish": "완료되지 않음",
   "Did not start": "시작되지 않음",
+  "Did not start. The check or permission was no longer valid.": "확인 결과나 권한이 더 이상 유효하지 않아 시작하지 않았습니다.",
+  "Did not start. The conversation was busy.": "대화가 사용 중이라 시작하지 않았습니다.",
   "Didn't start": "시작되지 않음",
   "Different on each side: {n}. You choose which version stays.": "양쪽이 서로 다름: {n}. 유지할 버전은 직접 선택합니다.",
   "Dimensions": "차원",
