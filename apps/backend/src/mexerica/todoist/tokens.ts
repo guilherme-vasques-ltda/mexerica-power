@@ -51,7 +51,7 @@ export async function markReconnect(row: Pick<TodoistConnection, '_id' | 'genera
 }
 
 /** Todoist said the authorization, or this server's registration, is over; anything else may pass. */
-const ended = (error: unknown) =>
+export const ended = (error: unknown) =>
   error instanceof TodoistError &&
   [400, 401].includes(error.status) &&
   ['invalid_grant', 'invalid_client'].includes(error.reason)
