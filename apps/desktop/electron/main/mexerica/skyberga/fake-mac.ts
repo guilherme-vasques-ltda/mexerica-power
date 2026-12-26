@@ -304,12 +304,12 @@ export async function fakeSession(
       }
       if (mac.unready > 0) {
         mac.unready--
-        beforeWrite(prepared?.canWrite)
+        await beforeWrite(prepared?.canWrite)
 
         return 'not_dispatched'
       }
 
-      return prepared && beforeWrite(prepared.canWrite) ? prepared.send() : 'not_dispatched'
+      return prepared && (await beforeWrite(prepared.canWrite)) ? prepared.send() : 'not_dispatched'
     },
     interrupt: async () => true,
     capturePointing: async () => null,

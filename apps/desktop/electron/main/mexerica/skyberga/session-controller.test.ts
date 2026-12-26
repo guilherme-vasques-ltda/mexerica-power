@@ -67,7 +67,7 @@ function rig(overrides: Partial<SessionDependencies> = {}) {
       }
     },
     dispatch: async (_observation, _signal, beforeWrite) =>
-      beforeWrite() ? 'verified' : 'not_dispatched',
+      (await beforeWrite()) ? 'verified' : 'not_dispatched',
     interrupt: async () => true,
     capturePointing: async (recipient) => {
       const bytes = Uint8Array.from([1, 2, 3])
@@ -241,7 +241,7 @@ test('a key of the person right before the write ends the step with nothing sent
   const r: ReturnType<typeof rig> = rig({
     dispatch: async (_observation, _signal, beforeWrite) => {
       r.controller.sharedInput.touch()
-      if (!beforeWrite()) return 'not_dispatched'
+      if (!(await beforeWrite())) return 'not_dispatched'
       sent++
 
       return 'verified'
@@ -268,7 +268,7 @@ test('post-approval reobservation uses a new AX token and never exposes it to th
   const sent: string[] = []
   const r = rig({
     dispatch: async (observation, _signal, beforeWrite) => {
-      if (!beforeWrite()) return 'not_dispatched'
+      if (!(await beforeWrite())) return 'not_dispatched'
       sent.push(observation.elementToken!)
 
       return 'verified'
@@ -354,7 +354,7 @@ test('pointer takeover revokes approval and in-flight work before publishing poi
   let requests = 0
   const r = rig({
     dispatch: async (_observation, active, beforeWrite) => {
-      if (!beforeWrite()) return 'not_dispatched'
+      if (!(await beforeWrite())) return 'not_dispatched'
       requests++
       signal = active
 
@@ -397,7 +397,7 @@ test('a request nobody answers ends alone: the next step runs without Continue, 
   const sent: string[] = []
   const r = rig({
     dispatch: async (observation, _signal, beforeWrite) => {
-      if (!beforeWrite()) return 'not_dispatched'
+      if (!(await beforeWrite())) return 'not_dispatched'
       sent.push(observation.intent.requestId)
 
       return 'verified'
@@ -436,7 +436,7 @@ test('the second request in a row nobody answers waits for Continue, and ignorin
   const sent: string[] = []
   const r = rig({
     dispatch: async (observation, _signal, beforeWrite) => {
-      if (!beforeWrite()) return 'not_dispatched'
+      if (!(await beforeWrite())) return 'not_dispatched'
       sent.push(observation.intent.requestId)
 
       return 'verified'
@@ -502,7 +502,7 @@ test('an approval past its time does not cross the write boundary even when its 
     setTimer: () => 0,
     dispatch: async (_observation, _signal, beforeWrite) => {
       await armed
-      if (!beforeWrite()) return 'not_dispatched'
+      if (!(await beforeWrite())) return 'not_dispatched'
       writes++
 
       return 'verified'
@@ -535,7 +535,7 @@ test('a ticket that expires during watchdog arming never crosses the driver writ
   const r = rig({
     dispatch: async (_observation, _signal, beforeWrite) => {
       await arming
-      if (!beforeWrite()) return 'not_dispatched'
+      if (!(await beforeWrite())) return 'not_dispatched'
       writes++
 
       return 'verified'
@@ -563,7 +563,7 @@ test('a ticket that expires during watchdog arming never crosses the driver writ
 test('an abandoned executor reply cannot strand a resumed generation', async () => {
   const r = rig({
     dispatch: async (_observation, _signal, beforeWrite) => {
-      assert.equal(beforeWrite(), true)
+      assert.equal(await beforeWrite(), true)
 
       return new Promise(() => {})
     },
@@ -1033,7 +1033,7 @@ async function checkNativeApproval(mode: 'act' | 'background', action: 'click' |
     dispatch: async (observed, signal, beforeWrite) => {
       const prepared = await runner.prepareDispatch(observed, signal)
 
-      return prepared && beforeWrite() ? prepared.send() : 'not_dispatched'
+      return prepared && (await beforeWrite()) ? prepared.send() : 'not_dispatched'
     },
   })
 
@@ -1253,7 +1253,7 @@ test('B4 the HUD error retains validated negative AX evidence after approval', a
   const evidence = { verified: false, via: 'ax-press', observedSummary: 'no_change' } as const
   const r = rig({
     dispatch: async (_observation, _signal, write) =>
-      write() ? { verification: 'unknown', evidence } : 'not_dispatched',
+      (await write()) ? { verification: 'unknown', evidence } : 'not_dispatched',
   })
 
   await r.start()
@@ -1285,7 +1285,7 @@ test('an executor that refused after the write was allowed sent nothing, and the
   const r = rig({
     settle: async () => ++settled > 0,
     dispatch: async (_observation, _signal, write) =>
-      write() && !refuse ? 'verified' : 'not_dispatched',
+      (await write()) && !refuse ? 'verified' : 'not_dispatched',
   })
   const run = async (id: string) => {
     const pending = r.controller.run(r.intent(id))
@@ -1394,7 +1394,7 @@ test('a key of the person in the same window cuts that step alone, and one plann
       redactedSummary: 'Click Add in Calculator',
     }),
     dispatch: async (_observation, _signal, beforeWrite) => {
-      if (!beforeWrite()) return 'not_dispatched'
+      if (!(await beforeWrite())) return 'not_dispatched'
       if (++writes > 1) return 'verified'
       const cut = once(events, 'cut')
 
@@ -1665,7 +1665,7 @@ async function lockedRun(c: LockCase, decision: 'approve' | 'deny' = 'deny') {
     dispatch: async (observed, signal, beforeWrite) => {
       const ready = await runner.prepareDispatch(observed, signal)
 
-      return ready && beforeWrite() ? ready.send() : 'not_dispatched'
+      return ready && (await beforeWrite()) ? ready.send() : 'not_dispatched'
     },
   })
 

@@ -1,7 +1,7 @@
 #!/bin/bash
 # Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 set -euo pipefail
-if [ "${GITHUB_ACTIONS:-}" = true ] && [ "${GITHUB_REF_NAME:-}" = capy/mep-1923-pause-mac ] && [ "${IOS_ALONE:-}" != 1 ]; then
+if [ "${GITHUB_ACTIONS:-}" = true ] && [ "${GITHUB_REF_NAME:-}" = capy/mep-1923-pause-fixed ] && [ "${IOS_ALONE:-}" != 1 ]; then
   out="$RUNNER_TEMP/skyberga-hour"
   mkdir -p "$out"
   export HOUR_BUILD_START=$(date +%s)
