@@ -1,9 +1,13 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { useState } from 'react'
+
+import { Button } from '../../components/ui/button'
 import { Switch } from '../../components/ui/Switch'
+import { inputClasses } from '../../views/settings/styles'
 import { SettingsCard, SettingsRow } from '../voice/SettingsCard'
 
 import { sky } from './copy.ts'
-import { effectiveQuickSettings } from './quick-preferences.ts'
+import { effectiveQuickSettings, wordsOf } from './quick-preferences.ts'
 
 import type { SkybergaSettingsPatch, SkybergaSettingsState } from './bridge.ts'
 import type { SkyKey } from './copy.ts'
@@ -55,6 +59,68 @@ const CHILD_TOGGLES: readonly {
       'Ends any active Skyberga Live session and prevents another from starting. Voice on this Mac keeps working.',
   },
 ]
+
+function WordsRow({
+  words,
+  disabled,
+  onSave,
+}: {
+  words: readonly string[]
+  disabled: boolean
+  onSave: (words: string[]) => void
+}) {
+  const saved = words.join(', ')
+  const [draft, setDraft] = useState<string | null>(null)
+  const save = () => {
+    if (draft === null) return
+    const next = wordsOf(draft)
+
+    setDraft(null)
+    if (next.join(', ') !== saved) onSave(next)
+  }
+
+  return (
+    <SettingsRow
+      label={sky('Words you say often')}
+      description={sky(
+        'Names of people, places and projects, separated by commas. They help this Mac write them right when you talk, and they never leave it.',
+      )}
+      muted={disabled}
+      control={
+        draft === null && (
+          <Button
+            size="xs"
+            variant="secondary"
+            disabled={disabled}
+            aria-label={`${sky('Change')}: ${sky('Words you say often')}`}
+            onClick={() => setDraft(saved)}
+          >
+            {sky('Change')}
+          </Button>
+        )
+      }
+    >
+      {draft !== null ? (
+        <input
+          autoFocus
+          type="text"
+          autoComplete="off"
+          spellCheck={false}
+          value={draft}
+          aria-label={sky('Words you say often')}
+          onChange={(event) => setDraft(event.target.value)}
+          onBlur={save}
+          onKeyDown={(event) => {
+            if (event.key === 'Enter' && !event.nativeEvent.isComposing) save()
+          }}
+          className={inputClasses}
+        />
+      ) : (
+        saved && <p className="text-[12px] break-words text-secondary">{saved}</p>
+      )}
+    </SettingsRow>
+  )
+}
 
 /**
  * Skyberga Quick feature flags in Settings. Explains what changes and
@@ -110,6 +176,11 @@ export function QuickSettings({
             }
           />
         ))}
+        <WordsRow
+          words={active.words}
+          disabled={childDisabled || !active.voiceLocal}
+          onSave={(words) => onSave({ quick: { words } })}
+        />
       </SettingsCard>
     </div>
   )
