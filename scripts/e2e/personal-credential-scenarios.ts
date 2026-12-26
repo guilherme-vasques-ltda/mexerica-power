@@ -41,6 +41,7 @@ async function handout(stack: Stack, marker: string): Promise<{ status: number; 
 }
 
 const NOT_SELECTED = 'personal_credential_not_selected'
+const DIRECT_OAUTH_DISABLED = 'google_direct_oauth_disabled'
 
 export const personalCredentialScenarios: Scenario[] = [
   {
@@ -48,9 +49,9 @@ export const personalCredentialScenarios: Scenario[] = [
     // the selection. They now follow the connector rule: ticked in a new chat, refused by a list
     // without them, and kept by a conversation that never stored a list.
     name: 'a Google Personal Credential follows the connector rule: default, unticked, and no list',
-    // The handout's own answers: refused when unticked, and with no Google client in this stack.
+    // Selection is checked before the local stack's disabled direct Google OAuth.
     expected:
-      /personal-credentials\/google-calendar\/token".*"error_code":"(personal_credential_not_selected|google_oauth_client_not_configured)"/,
+      /"event":"http\.request",[^}]*"method":"GET","path":"\/teams\/[a-f0-9]{24}\/personal-credentials\/google-calendar\/token","status":(?:403,"error_code":"personal_credential_not_selected"|409,"error_code":"google_direct_oauth_disabled")/,
     run: async (page, stack) => {
       const owner = client(stack.apiUrl, stack.token)
       const me = (await owner('GET', '/auth/me')).body as { user?: { id: string }; id?: string }
@@ -81,10 +82,10 @@ export const personalCredentialScenarios: Scenario[] = [
         )
         await page.getByText('ACK E2E_DELIVERY:personal-default').waitFor()
         must(selected(stack, userId).includes('"google-calendar"'), 'a new chat to tick it')
-        // Past the gate; this stack has no Google client, which is what it reports next.
+        // Past the selection gate; this stack does not issue direct Google tokens.
         must(
-          (await handout(stack, 'E2E_DELIVERY:personal-default')).code !== NOT_SELECTED,
-          'a new chat to be handed it',
+          (await handout(stack, 'E2E_DELIVERY:personal-default')).code === DIRECT_OAUTH_DISABLED,
+          'a new chat to reach the direct Google OAuth gate',
         )
 
         await page.getByRole('button', { name: 'Credentials', exact: true }).last().click()
@@ -141,8 +142,8 @@ export const personalCredentialScenarios: Scenario[] = [
           'the Trigger to fire',
         )
         must(
-          (await handout(stack, 'E2E_DELIVERY:personal-trigger')).code !== NOT_SELECTED,
-          'a conversation with no list to keep it',
+          (await handout(stack, 'E2E_DELIVERY:personal-trigger')).code === DIRECT_OAUTH_DISABLED,
+          'a conversation with no list to reach the direct Google OAuth gate',
         )
       } finally {
         if (triggerId) await owner('DELETE', `/agent/triggers/${triggerId}?teamId=${stack.teamId}`)
