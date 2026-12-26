@@ -59,6 +59,7 @@ export function registerDesktopLive(
     binding: core.active,
     current: core.current,
     ink: core.ink,
+    hold: core.hold,
     prepareBrowser: driver.prepareBrowser,
     browserAllowed: driver.refreshBrowser,
   }

@@ -24,3 +24,11 @@ export const asksAgain = (text: string) =>
 
 /** Doing one of these twice is what "again" asks for. */
 export const repeats = (kind: InstantIntent['kind']) => REPEATS.has(kind)
+
+/** There is nothing sure to repeat. */
+export const NOT_REPEATED = {
+  handled: true,
+  ok: false,
+  intent: 'control',
+  error: 'quick_not_repeated',
+} as const

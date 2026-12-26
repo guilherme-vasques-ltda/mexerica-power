@@ -96,6 +96,15 @@ export class ExtensionServerBridge {
     }
   }
 
+  /** Whether a send may go out, once its countdown ended. Without an answer it does not. */
+  async countdown(callId: string, sends: { what: string; to: string }): Promise<boolean> {
+    const caller = this.callers.get(callId) ?? this.client
+
+    return (
+      (await caller?.countDownChromeCall(this.linkId, callId, sends).catch(() => false)) === true
+    )
+  }
+
   stop(): void {
     this.running = false
     if (this.reconnectTimer) {

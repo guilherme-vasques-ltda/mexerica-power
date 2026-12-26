@@ -27,6 +27,8 @@ const NOTICE: Partial<Record<Notice, SkyKey>> = {
   quick_protected_app: 'This screen is protected. Do this part yourself, then ask me for the rest.',
   quick_not_allowed: 'Switch to Act mode to run this instant command.',
   quick_not_repeated: 'Skyberga did not repeat that. Say or type the whole command.',
+  quick_point_first:
+    'Skyberga could not tell what to click. Put the mouse over the button or link and ask again.',
   quick_find_term_not_written:
     'Find opened. Type the search term yourself; Skyberga did not write it.',
   request_too_long:

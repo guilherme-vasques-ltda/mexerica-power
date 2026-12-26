@@ -19,6 +19,7 @@ function rig(over: { granted?: boolean; allow?: boolean; signedOut?: boolean } =
   const controls: string[] = []
   const hurried: string[] = []
   const heard: boolean[] = []
+  const quiet: boolean[] = []
   const activity = new Set<() => void>()
   const step = (next: string | null) => {
     state.step = next
@@ -32,7 +33,13 @@ function rig(over: { granted?: boolean; allow?: boolean; signedOut?: boolean } =
     paused: false,
     locale: 'pt-BR',
     listen: true,
-    quick: { enabled: true, voiceLocal: true, voiceContinuous: false, wakeWord: 'skyberga' },
+    quick: {
+      enabled: true,
+      voiceLocal: true,
+      voiceContinuous: false,
+      quietMusic: true,
+      wakeWord: 'skyberga',
+    },
     granted: over.granted ?? true,
     open: false,
     asked: 0,
@@ -103,6 +110,9 @@ function rig(over: { granted?: boolean; allow?: boolean; signedOut?: boolean } =
     send: (text) => void sent.push(text),
     show: (update) => void shown.push(update),
     used: () => {},
+    quiet: (on) => {
+      if (on !== (quiet.at(-1) ?? false)) quiet.push(on)
+    },
     work: {
       activity: () => ({
         step: state.step,
@@ -123,8 +133,60 @@ function rig(over: { granted?: boolean; allow?: boolean; signedOut?: boolean } =
     wakeRetryMs: 10,
   })
 
-  return { voice, state, say, starts, shown, sent, ran, controls, hurried, heard, step, activity }
+  return {
+    voice,
+    state,
+    say,
+    starts,
+    shown,
+    sent,
+    ran,
+    controls,
+    hurried,
+    heard,
+    quiet,
+    step,
+    activity,
+  }
 }
+
+test('the sound goes down only while a request is being said', async () => {
+  const f = rig()
+
+  f.voice.request('startVoice')
+  await settle()
+  assert.deepEqual(f.quiet, [true])
+  f.voice.request('stopVoice')
+  await settle()
+  assert.deepEqual(f.quiet, [true, false])
+
+  f.state.quick.voiceContinuous = true
+  f.voice.refresh()
+  await settle()
+  f.say({ type: 'partial', text: 'a letra de uma música' })
+  f.say({ type: 'final', text: 'a letra de uma música' })
+  await settle()
+  assert.equal(f.quiet.length, 2)
+  f.say({ type: 'partial', text: 'Skyberga rola' })
+  assert.deepEqual(f.quiet.slice(2), [true])
+  f.say({ type: 'final', text: 'Skyberga rola para baixo' })
+  await settle()
+  assert.deepEqual(f.quiet.slice(2), [true, false])
+  f.say({ type: 'partial', text: 'Skyberga rola' })
+  f.state.session = null
+  f.voice.refresh()
+  assert.equal(f.quiet.at(-1), false)
+
+  f.state.session = { id: 's2', pointing: false }
+  f.state.quick.quietMusic = false
+  f.voice.refresh()
+  await settle()
+  const before = f.quiet.length
+
+  f.say({ type: 'partial', text: 'Skyberga rola' })
+  assert.equal(f.quiet.length, before)
+  f.voice.dispose()
+})
 
 test('the app starts, and the screen locks, with nobody signed in', () => {
   const f = rig({ signedOut: true })

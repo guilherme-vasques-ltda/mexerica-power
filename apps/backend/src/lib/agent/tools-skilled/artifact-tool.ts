@@ -23,7 +23,13 @@ export function createArtifactTool(keep?: (page: ArtifactPage) => Promise<KeptPa
       'the chat with a preview, its source, copy and download, and earlier versions stay available. ' +
       'Use it when the content runs past about 15 lines and stands on its own. Do not use it for short ' +
       'answers, snippets the user reads once, or content that only makes sense next to the chat. ' +
-      'Numeric charts belong to render_chart. ' +
+      'Use render_chart for a single numeric chart. For a full data report, use html with a clear ' +
+      'finding, dated sources, units, assumptions and the supporting numbers in text or tables. ' +
+      'Use inline SVG for charts and optional filters for exploration. If a PDF is requested, set ' +
+      'openAsPdf to true. Include a title and @media print rules for A4, hide controls, expand scrolling ' +
+      'sections and show every relevant row. Keep the report self-contained without CDN dependencies. ' +
+      'Desktop prints the rendered page locally. The person can download the PDF or choose Save to Drive. ' +
+      'A Drive receipt here covers only the HTML. Never claim that the PDF was saved or uploaded. ' +
       'To change an artifact, call this again with the same artifactId and the complete new content; ' +
       'each call adds a version. Do not paste the content into your reply as well. After the call, say ' +
       'in one or two sentences what it is or what changed. ' +
@@ -55,6 +61,12 @@ export function createArtifactTool(keep?: (page: ArtifactPage) => Promise<KeptPa
         .enum(ARTIFACT_KINDS)
         .describe(
           'html for pages, apps and visualizations, markdown for documents, svg for diagrams, code for a source file.',
+        ),
+      openAsPdf: z
+        .boolean()
+        .optional()
+        .describe(
+          'For HTML reports only. Open the PDF first on supported desktops. Omit for an interactive page.',
         ),
       language: z
         .string()

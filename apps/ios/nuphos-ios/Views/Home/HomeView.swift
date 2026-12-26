@@ -112,6 +112,12 @@ struct HomeView: View {
                         .sheet(item: Bindable(PushNotifications.shared).pendingPlan) { target in
                             PlanLinkSheet(target: target) { PushNotifications.shared.pendingPlan = nil }
                         }
+                        .sheet(item: Bindable(PushNotifications.shared).pendingDrive) { page in
+                            MexericaDriveLinkView(token: store.token, userId: user.id, page: page, capabilities: home.storage) {
+                                PushNotifications.shared.pendingDrive = nil
+                            }
+                            .toggleStyle(SwitchColor())
+                        }
                         .environment(store)
                         .environment(plans)
                         .environment(connectors)

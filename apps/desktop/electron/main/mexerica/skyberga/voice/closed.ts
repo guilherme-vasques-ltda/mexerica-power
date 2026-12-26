@@ -1,5 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { asksAgain } from '../again.ts'
+import { clicksHere } from '../click-here.ts'
 import { parseInstantCommand } from '../instant.ts'
 import { paceOf } from '../scroll-words.ts'
 
@@ -19,5 +20,10 @@ const CLOSED = new Set<InstantIntent['kind']>([
 export function isClosedCommand(text: string): boolean {
   const intent = parseInstantCommand(text)
 
-  return asksAgain(text) || paceOf(text) !== null || (intent !== null && CLOSED.has(intent.kind))
+  return (
+    asksAgain(text) ||
+    paceOf(text) !== null ||
+    clicksHere(text) !== null ||
+    (intent !== null && CLOSED.has(intent.kind))
+  )
 }
