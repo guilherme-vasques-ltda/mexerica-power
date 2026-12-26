@@ -51,8 +51,8 @@ import {
 } from './preview-sandbox-notes'
 import { runtimeLabel } from './runtime-provider'
 
-import type { AgentConversation } from '@/lib/agent/db'
 import type { OpenAbProvider } from './runtime-provider'
+import type { AgentConversation } from '@/lib/agent/db'
 
 export type PreviewPromptArgs = {
   coordinationOnly?: boolean
@@ -116,11 +116,11 @@ async function runtimeWhere(runtimeId: string | null | undefined): Promise<strin
   const handOver = ownDesktop
     ? ''
     : desktopOpen
-      ? '; a sign-in, human check or other step only the user can do goes on this computer’s screen (a page with local_browser show), handed to them with a request_user_decision `computer` card so they can take over from wherever they are'
-      : '; this computer has no screen to hand over: for a sign-in or human check only the user can do, open it on another computer selected for this conversation that has one and hand it over with a request_user_decision `computer` card, its deviceId in `device`; with none, ask for what they can type with a `credential` card, or tell them plainly it cannot be shown to them'
+      ? '; for a sign-in, human check or private input in the integrated browser, use local_browser handoff and wait for explicit return. Outside that browser, the screen can be handed to them with a request_user_decision `computer` card'
+      : '; this computer has no screen to hand over. For a sign-in or human check, ask before using another computer selected for this conversation. Use local_browser handoff with its deviceId in `device` only when authorized. Otherwise explain the limitation.'
 
   const card =
-    '; a sign-in or human check only the user can do is handed to them with a request_user_decision `computer` card for the computer its page is open on, this desktop or another'
+    '; use local_browser handoff for a private browser step. A step in a different app is handed to them with a request_user_decision `computer` card for the computer its page is open on, this desktop or another'
   const machineNote = device.box
     ? '; ignore MACHINE.md’s notes about display :1 and an instabox dashboard'
     : ''

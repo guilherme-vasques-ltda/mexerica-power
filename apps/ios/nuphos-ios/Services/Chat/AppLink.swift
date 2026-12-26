@@ -8,6 +8,7 @@ enum AppLink: Equatable {
     case session(teamId: String, sessionId: String)
     case plan(PlanLink.Target)
     case conversations
+    case drive(DriveLinkPage)
 
     /// The page `url` points at: a nuphos.ai URL, a bare path, or the
     /// `mexerica://open?url=<page>` hand-off nuphos.ai uses to open the app.
@@ -18,6 +19,8 @@ enum AppLink: Equatable {
             self = .session(teamId: link.teamId, sessionId: link.sessionId)
         } else if let plan = PlanLink.target(in: page) {
             self = .plan(plan)
+        } else if let link = DriveLinkPage.target(in: page) {
+            self = .drive(link)
         } else if page == SessionLink.conversations {
             self = .conversations
         } else {

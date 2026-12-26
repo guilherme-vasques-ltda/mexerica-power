@@ -1159,6 +1159,7 @@
     "POST /mexerica-chrome/links",
     "DELETE /mexerica-chrome/links/:linkId",
     "GET /mexerica-chrome/links/:linkId/events",
+    "POST /mexerica-chrome/links/:linkId/countdown/:callId",
     "POST /mexerica-chrome/links/:linkId/results/:callId",
     "GET /mexerica-private/capabilities",
     "GET /mexerica-reserved/capabilities",

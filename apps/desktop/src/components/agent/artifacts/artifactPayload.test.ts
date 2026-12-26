@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import assert from 'node:assert/strict'
 import test from 'node:test'
 
@@ -165,4 +166,18 @@ test('labels kinds the way the card reads them', () => {
 test('a source fence outlasts every backtick run inside it', () => {
   assert.equal(fencedSource('a', 'html'), '```html\na\n```')
   assert.equal(fencedSource('x ```` y', 'markdown'), '`````markdown\nx ```` y\n`````')
+})
+
+test('only HTML pages may ask to start in PDF mode, with an explicit boolean', () => {
+  const page = {
+    artifactId: 'sales',
+    title: 'Sales',
+    content: '<p>135</p>',
+    kind: 'html',
+    openAsPdf: true,
+  }
+
+  assert.equal(parseArtifactPayload(page)?.openAsPdf, true)
+  assert.equal(parseArtifactPayload({ ...page, openAsPdf: 'true' })?.openAsPdf, undefined)
+  assert.equal(parseArtifactPayload({ ...page, kind: 'code' })?.openAsPdf, undefined)
 })

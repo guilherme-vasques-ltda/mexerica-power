@@ -15,6 +15,8 @@ nonisolated enum BotFolderAsk: Identifiable, Equatable, Sendable {
     case renameDocument(DriveEntry)
     case moveDocument(DriveEntry)
     case archiveDocument(DriveEntry)
+    /// Several items picked in the Drive, moved to one folder.
+    case moveMany([BotFolderAsk])
 
     var id: String {
         switch self {
@@ -28,6 +30,7 @@ nonisolated enum BotFolderAsk: Identifiable, Equatable, Sendable {
         case .renameDocument(let document): "rename-document-\(document.id)"
         case .moveDocument(let document): "move-document-\(document.id)"
         case .archiveDocument(let document): "archive-document-\(document.id)"
+        case .moveMany(let asks): "move-many-" + asks.map(\.id).joined(separator: ",")
         }
     }
 
@@ -38,6 +41,7 @@ nonisolated enum BotFolderAsk: Identifiable, Equatable, Sendable {
         case .renameFolder(let path), .moveFolder(let path), .deleteFolder(let path): botPathName(path)
         case .renameFile(let file), .moveFile(let file), .trashFile(let file): file.name
         case .renameDocument(let document), .moveDocument(let document), .archiveDocument(let document): document.title
+        case .moveMany(let asks): String(localized: "\(asks.count) selected")
         }
     }
 
@@ -52,6 +56,8 @@ nonisolated enum BotFolderAsk: Identifiable, Equatable, Sendable {
         case .moveFolder(let path):
             return (drive || folder == botFolderRoot || folder.hasPrefix(botFolderRoot + "/"))
                 && folder != botPathParent(path) && !(folder + "/").hasPrefix(path + "/")
+        case .moveMany(let asks):
+            return !asks.isEmpty && asks.allSatisfy { $0.canMove(to: folder, drive: drive) }
         default:
             return false
         }
@@ -114,6 +120,16 @@ nonisolated extension BotStorageAPI {
         case .renameDocument(let document): try await changeDocument(document.id, title: name)
         case .moveDocument(let document): try await changeDocument(document.id, folder: folder)
         case .archiveDocument(let document): try await setArchived(document.id, true)
+        case .moveMany(let asks): for ask in asks { try await perform(ask, folder: folder) }
         }
+    }
+
+    /// Moves one at a time; what is refused does not stop the others and comes back to stay picked.
+    func moveEach(_ asks: [BotFolderAsk], to folder: String) async -> [(ask: BotFolderAsk, error: Error)] {
+        var failed: [(ask: BotFolderAsk, error: Error)] = []
+        for ask in asks {
+            do { try await perform(ask, folder: folder) } catch { failed.append((ask, error)) }
+        }
+        return failed
     }
 }

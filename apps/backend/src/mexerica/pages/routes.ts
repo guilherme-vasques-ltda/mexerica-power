@@ -7,9 +7,9 @@ import { config } from '@/config'
 import { botAccess } from '../bot-storage/access'
 import { json, parsed, personOnly, unavailable } from '../bot-storage/http'
 
-import { callPages, pageUrl } from './gateway'
+import { callPages } from './gateway'
 import { openerUrl } from './opener'
-import { prototypeOf, publicationOf, publish } from './publish'
+import { prototypeOf, publicationOf, publicationsOf, publish } from './publish'
 
 import type { AuthedEnv } from '../bot-storage/access'
 import type { MexericaPagesSettings } from '@/config/mexerica-pages'
@@ -17,7 +17,6 @@ import type { Context } from 'hono'
 
 const pageId = z.uuid()
 const version = z.number().int().positive()
-const offset = z.coerce.number().int().min(0).max(100_000).default(0)
 const slug = z.string().regex(/^[a-z0-9][a-z0-9-]{0,62}$/u)
 const artifactId = z.string().regex(/^[a-z0-9][a-z0-9-]{0,63}$/u)
 /** What the pages service takes, in characters; escaped as JSON each may weigh six bytes. */
@@ -57,11 +56,7 @@ export function createPagesRoutes(
   app.get('/mexerica-pages', async (c) => {
     const { current, owner } = ready(c)
 
-    const { stats, pages } = await callPages(current, 'list', owner, {
-      offset: parsed(offset, c.req.query('offset')),
-    })
-
-    return c.json({ stats, pages: pages.map((page) => ({ ...page, url: pageUrl(page.slug) })) })
+    return c.json(await publicationsOf(current, owner))
   })
 
   // A link that opens the private page once, within a minute.

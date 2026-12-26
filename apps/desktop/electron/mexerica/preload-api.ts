@@ -1,5 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 /* eslint-disable max-lines -- the file was at the limit; the machine memory API adds its lines */
+import { profilesApi } from './browser-profiles/preload'
 import { ipcRenderer } from 'electron'
 
 import {
@@ -88,6 +89,7 @@ type Subscribe = (channel: string, cb: (payload: unknown) => void) => () => void
 /** The bridge calls Mexerica adds to the Desktop window API (see src/mexerica/window-api.ts). */
 export function mexericaPreloadApi(subscribeDeepLink: Subscribe) {
   return {
+    ...profilesApi,
     mexericaSetBrowserPopupAudio: (guestId: number, muted: boolean) =>
       ipcRenderer.send(BROWSER_POPUP_AUDIO_CHANNEL, guestId, muted),
     onMexericaBrowserAudibility: (callback: (guestId: number, audible: boolean) => void) => {

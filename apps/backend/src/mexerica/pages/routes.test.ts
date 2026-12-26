@@ -52,11 +52,9 @@ beforeEach(() => {
 afterAll(() => gateway.stop(true))
 
 test('the owner is who signed in, whatever the app sends', async () => {
-  expect((await call('GET', '?owner=other&offset=50')).status).toBe(200)
   expect((await call('PATCH', `/${PAGE}`, { version: 2, visibility: 'link' })).status).toBe(200)
   expect((await call('DELETE', `/${PAGE}?version=2`)).status).toBe(200)
   expect(seen).toEqual([
-    { path: '/v1/list', key: 'Bearer secret-key', body: { offset: 50, owner: OWNER } },
     {
       path: '/v1/change',
       key: 'Bearer secret-key',

@@ -3,6 +3,10 @@ import { test } from 'node:test'
 
 import { runPages } from '../../../shared/mexerica/pages.ts'
 
+import { matchingPages } from './page-search.ts'
+
+import type { ListedPage } from '../../../shared/mexerica/pages.ts'
+
 const SERVER = 'https://app.example/api'
 const origin = { teamId: 't1', botId: 'b1', artifactId: 'painel' }
 const answering = (answer: unknown) => async () => answer
@@ -44,4 +48,31 @@ test('only an address of the pages service and this server’s own opener are ta
   assert.equal(await open(link), link)
   await assert.rejects(open('https://other.example/mexerica-pages/open#painel-1.abc'))
   await assert.rejects(open(`${SERVER}/other#painel-1.abc`))
+})
+
+test('My pages is found by name or address, accents aside, and by who opens it', () => {
+  const page = (title: string, slug: string, visibility: ListedPage['visibility']) =>
+    ({ title, slug, visibility }) as ListedPage
+  const pages = [
+    page('Decisões do mês', 'decisoes-1a', 'link'),
+    page('Orçamento', 'x-2b', 'private'),
+  ]
+  const found = (query: string, access: ListedPage['visibility'] | 'all' = 'all') =>
+    matchingPages(pages, query, access).map(({ slug }) => slug)
+
+  assert.deepEqual(found(''), ['decisoes-1a', 'x-2b'])
+  assert.deepEqual(found('mes decisoes'), ['decisoes-1a'])
+  assert.deepEqual(found('X-2B'), ['x-2b'])
+  assert.deepEqual(found('', 'private'), ['x-2b'])
+  assert.deepEqual(found('decisoes', 'private'), [])
+})
+
+test('the list drops an address that is not of the pages service', async () => {
+  const pages = [{ url: 'https://a-1.mexerica.page/' }, { url: 'https://a-1.example.com/' }]
+  const list = await runPages(answering({ used: 1, limit: 10, renewsAt: '', pages }), SERVER, {
+    kind: 'list',
+  })
+
+  assert.deepEqual(list.pages, [pages[0]])
+  await assert.rejects(runPages(answering({ stats: {}, pages }), SERVER, { kind: 'list' }))
 })

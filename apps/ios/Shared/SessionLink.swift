@@ -4,7 +4,7 @@ import Foundation
 /// The canonical web link to a conversation — what desktop's "Copy session
 /// URL" puts on the clipboard (`lib/app-routes/producerTeam.ts` builds the
 /// path, `ATLAS_WEB_BASE_URL` the origin).
-enum SessionLink {
+nonisolated enum SessionLink {
     static let webBase = "https://web.mexerica.app"
     /// Where the Live Activity sends a tap outside its rows: the conversation list.
     static let conversations = URL(string: "\(webBase)/agent")!
@@ -44,12 +44,12 @@ enum SessionLink {
         return parts
     }
 
-    private static func segment(_ value: String) -> String {
+    static func segment(_ value: String) -> String {
         value.addingPercentEncoding(withAllowedCharacters: .urlPathSegmentAllowed) ?? value
     }
 }
 
-private extension CharacterSet {
+private nonisolated extension CharacterSet {
     /// `encodeURIComponent`'s unreserved set: everything else is escaped,
     /// including the `/` and `:` that `.urlPathAllowed` would let through.
     static let urlPathSegmentAllowed = CharacterSet(
