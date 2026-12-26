@@ -269,6 +269,15 @@ static class Windows {
     }
   }
 
+  static List<IntPtr> Inside(IntPtr window, string kind) {
+    var found = new List<IntPtr>();
+    for (var next = Native.FindWindowEx(window, IntPtr.Zero, null, null); next != IntPtr.Zero; next = Native.FindWindowEx(window, next, null, null)) {
+      if (!Native.IsWindowVisible(next)) continue;
+      if (Kind(next) == kind) found.Add(next);
+      found.AddRange(Inside(next, kind));
+    }
+    return found;
+  }
   /** The pages of a browser window as origins only: never a path, a query, a title or page text. */
   static string[] Pages(IntPtr window, out bool late) {
     late = false;
@@ -279,18 +288,28 @@ static class Windows {
       cache.Add(AutomationElement.ControlTypeProperty);
       cache.Add(ValuePattern.Pattern);
       cache.Add(ValuePattern.ValueProperty);
-      var queue = new Queue<AutomationElement>();
-      queue.Enqueue(AutomationElement.FromHandle(window));
+      cache.Add(AutomationElement.BoundingRectangleProperty);
+      Func<AutomationElement, bool> read = item => {
+        object pattern;
+        if (!item.TryGetCachedPattern(ValuePattern.Pattern, out pattern)) return false;
+        var page = Origin(((ValuePattern)pattern).Cached.Value);
+        return page != null && (found.Add(page) || true);
+      };
       using (cache.Activate()) {
+        // Chrome, Edge and the like draw each page in a window of its own, much faster to ask than to look for.
+        // They count only when they fill most of the browser, so a side panel never speaks for the page.
+        var pages = Inside(window, "Chrome_RenderWidgetHostHWND").Select(AutomationElement.FromHandle).ToList();
+        var whole = Frame(window) ?? Rect.Empty;
+        if (!whole.IsEmpty && pages.All(item => item.Cached.ControlType == ControlType.Document && !item.Cached.BoundingRectangle.IsEmpty) &&
+            pages.Sum(item => item.Cached.BoundingRectangle.Width * item.Cached.BoundingRectangle.Height) > whole.Width * whole.Height / 2)
+          return pages.All(read) ? found.ToArray() : null;
+        var queue = new Queue<AutomationElement>();
+        queue.Enqueue(AutomationElement.FromHandle(window));
         while (queue.Count > 0) {
           if (Tools.Now() > until) { late = true; return null; }
           foreach (AutomationElement item in queue.Dequeue().FindAll(TreeScope.Children, Condition.TrueCondition)) {
             if (item.Cached.ControlType != ControlType.Document) { queue.Enqueue(item); continue; }
-            object pattern;
-            if (!item.TryGetCachedPattern(ValuePattern.Pattern, out pattern)) return null;
-            var page = Origin(((ValuePattern)pattern).Cached.Value);
-            if (page == null) return null;
-            found.Add(page);
+            if (!read(item)) return null;
           }
         }
       }
