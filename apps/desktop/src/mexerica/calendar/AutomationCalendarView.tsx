@@ -1,10 +1,8 @@
 import { useQuery } from '@tanstack/react-query'
-import { Clock3, PanelLeftClose, PanelLeftOpen } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 
 import { Modal } from '../../components/Modal'
 import { useAgentSessions } from '../../components/sidebar/agentSessions'
-import { IconButton } from '../../components/ui/icon-button'
 import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n'
 import { addDays } from '../../views/triggers/calendar/model'
@@ -32,6 +30,7 @@ import {
   writeHiddenSources,
   writePanelHidden,
 } from './calendarSources'
+import { CalendarSourcesBar, SourceIcon } from './CalendarSourcesBar'
 import { EventDetails } from './EventDetails'
 import { MiniMonth } from './MiniMonth'
 import { NewInCalendar } from './NewInCalendar'
@@ -140,140 +139,142 @@ export function AutomationCalendarView({
       />
     ) : undefined
 
+  const tabs = (
+    <AutomationTabs
+      shown={shown}
+      loopsOn={loopsOn}
+      checksOn={checksOn}
+      onChange={(next) => {
+        if (next === 'calendar' && upcoming) period.changeMode('upcoming')
+        setTab(next)
+      }}
+    />
+  )
+
   return (
     <div
-      className="flex min-h-0 min-w-0 flex-1 gap-2 bg-surface-canvas"
+      className="@container flex min-h-0 min-w-0 flex-1 flex-col bg-surface-sheet"
       onKeyDown={detail ? undefined : period.onKeyDown}
     >
-      {showCalendar && !panelHidden && (
-        <aside
-          id="automation-calendar-sidebar"
-          aria-label={t('Calendar sidebar')}
-          className="flex w-[min(18rem,38%)] shrink-0 flex-col gap-4 overflow-y-auto rounded-xl bg-surface-panel p-4"
-        >
-          {!upcoming && (
-            <MiniMonth
-              day={day}
-              now={now}
-              range={mode === 'week' ? [days[0], addDays(days[6], 1)] : undefined}
-              marked={marked}
-              onSelect={selectDay}
-              onToday={period.goToday}
-            />
-          )}
-          <SourceFilters
-            sources={sources}
-            hidden={hidden}
-            onChange={changeHidden}
-            layers={layers}
-            hiddenLayers={hiddenLayers}
-            onLayers={changeLayers}
-          />
-        </aside>
-      )}
-
-      <div className="flex min-h-0 min-w-0 flex-1 flex-col rounded-xl bg-surface-sheet">
-        <header className="flex min-w-0 flex-wrap items-center justify-between gap-3 border-b border-line-control px-5 py-3">
-          <div className="flex min-w-0 items-center gap-2">
-            {showCalendar && (
-              <IconButton
-                label={panelHidden ? t('Show calendar sidebar') : t('Hide calendar sidebar')}
-                aria-expanded={!panelHidden}
-                aria-controls="automation-calendar-sidebar"
-                icon={panelHidden ? <PanelLeftOpen aria-hidden /> : <PanelLeftClose aria-hidden />}
-                onClick={() => {
-                  setPanelHidden(!panelHidden)
-                  writePanelHidden(!panelHidden)
-                }}
-              />
-            )}
-            <div className="min-w-0">
-              <h1 className="flex items-center gap-2 text-lg font-semibold text-primary">
-                {t('Automation calendar')}
-              </h1>
-              <p className="flex min-w-0 items-center gap-1.5 break-words text-xs text-secondary">
-                <Clock3 aria-hidden className="size-3.5 shrink-0" />
-                <span>
-                  {t('Time zone')}: {zoneLabel(timeZone, period.periodDay)}
-                </span>
-              </p>
-            </div>
-          </div>
-          <AutomationTabs
-            shown={shown}
-            loopsOn={loopsOn}
-            checksOn={checksOn}
-            onChange={(next) => {
-              if (next === 'calendar' && upcoming) period.changeMode('upcoming')
-              setTab(next)
-            }}
-          />
-          {showCalendar && !upcoming && (
-            <NewInCalendar
-              teamId={teamId}
-              day={day}
-              google={own.google}
-              conversations={ownChats}
-              picked={picked}
-            />
-          )}
+      {!showCalendar && (
+        <header className="flex flex-wrap items-center gap-3 px-5 py-3">
+          <h1 className="text-lg font-semibold text-primary">{t('Automation calendar')}</h1>
+          {tabs}
         </header>
+      )}
+      {shown === 'checks' && (
+        <OneTimeChecksPanel
+          teamId={teamId}
+          userId={userId}
+          conversations={ownChats}
+          onOpenConversation={onOpenConversation}
+        />
+      )}
+      {shown === 'loops' && (
+        <LoopsPanel
+          teamId={teamId}
+          userId={userId}
+          botName={(sessionId) => sessions.get(sessionId)?.title}
+          onOpenConversation={onOpenConversation}
+        />
+      )}
+      {showCalendar && (
+        <CalendarPeriod
+          tabs={tabs}
+          zone={zoneLabel(timeZone, period.periodDay)}
+          controls={
+            <CalendarSourcesBar
+              sources={sources}
+              sessions={sessions}
+              hidden={hidden}
+              onChange={changeHidden}
+              panelHidden={panelHidden}
+              togglePanel={() => {
+                setPanelHidden(!panelHidden)
+                writePanelHidden(!panelHidden)
+              }}
+            />
+          }
+          create={
+            !upcoming && (
+              <NewInCalendar
+                teamId={teamId}
+                day={day}
+                google={own.google}
+                conversations={ownChats}
+                picked={picked}
+              />
+            )
+          }
+          icon={(row) => {
+            const source = botFor(row) ?? sources.find((item) => item.color === row.color)
+            const session = sessions.get(source?.sessionId ?? '')
 
-        {shown === 'checks' && (
-          <OneTimeChecksPanel
-            teamId={teamId}
-            userId={userId}
-            conversations={ownChats}
-            onOpenConversation={onOpenConversation}
-          />
-        )}
-        {shown === 'loops' && (
-          <LoopsPanel
-            teamId={teamId}
-            userId={userId}
-            botName={(sessionId) => sessions.get(sessionId)?.title}
-            onOpenConversation={onOpenConversation}
-          />
-        )}
-        {showCalendar && (
-          <CalendarPeriod
-            mode={mode}
-            onMode={(next) => {
-              period.changeMode(next)
-              setPicked(undefined)
-            }}
-            {...{ day, days, now, events, selectDay, openOccurrence }}
-            botName={(row) => {
-              if (isGoogleEvent(row)) return row.google.calendarName
-
-              return isTaskEvent(row) ? t('My tasks') : target(row)?.title
-            }}
-            notice={query.isSuccess ? undefined : <CalendarLoadNotice query={query} />}
-            empty={empty}
-            upcoming={
-              upcoming && (
-                <CalendarUpcoming
-                  days={days}
-                  now={now}
-                  events={events}
-                  source={botFor}
-                  sessions={sessions}
-                  loopsOn={loopsOn}
-                  empty={empty}
-                  openOccurrence={openOccurrence}
+            return <SourceIcon size={16} source={source} session={session} />
+          }}
+          sidebar={
+            !panelHidden && (
+              <aside
+                id="automation-calendar-sidebar"
+                aria-label={t('Calendar sidebar')}
+                className="flex w-[min(15rem,38%)] shrink-0 flex-col gap-4 overflow-y-auto border-e border-line-control px-3 py-2"
+              >
+                {!upcoming && (
+                  <MiniMonth
+                    day={day}
+                    now={now}
+                    range={mode === 'week' ? [days[0], addDays(days[6], 1)] : undefined}
+                    marked={marked}
+                    onSelect={selectDay}
+                  />
+                )}
+                <SourceFilters
+                  sources={sources}
+                  hidden={hidden}
+                  onChange={changeHidden}
+                  layers={layers}
+                  hiddenLayers={hiddenLayers}
+                  onLayers={changeLayers}
                 />
-              )
-            }
-            openDay={(next) => {
-              selectDay(next)
-              period.changeMode('day')
-            }}
-            pickSlot={setPicked}
-            step={period.step}
-            goToday={period.goToday}
-          />
-        )}
-      </div>
+              </aside>
+            )
+          }
+          mode={mode}
+          onMode={(next) => {
+            period.changeMode(next)
+            setPicked(undefined)
+          }}
+          {...{ day, days, now, events, selectDay, openOccurrence }}
+          botName={(row) => {
+            if (isGoogleEvent(row)) return row.google.calendarName
+
+            return isTaskEvent(row) ? t('My tasks') : target(row)?.title
+          }}
+          notice={query.isSuccess ? undefined : <CalendarLoadNotice query={query} />}
+          empty={empty}
+          upcoming={
+            upcoming && (
+              <CalendarUpcoming
+                days={days}
+                now={now}
+                events={events}
+                source={botFor}
+                sessions={sessions}
+                loopsOn={loopsOn}
+                empty={empty}
+                openOccurrence={openOccurrence}
+              />
+            )
+          }
+          openDay={(next) => {
+            selectDay(next)
+            period.changeMode('day')
+          }}
+          pickSlot={setPicked}
+          step={period.step}
+          goToday={period.goToday}
+        />
+      )}
       <Modal
         open={Boolean(detail)}
         onClose={() => setOpened(undefined)}

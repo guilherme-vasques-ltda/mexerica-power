@@ -6,6 +6,8 @@ import { Checkbox } from '../../components/ui/checkbox'
 import { t } from '../../i18n'
 import { eventDotClasses } from '../../views/triggers/calendar/model'
 
+import { sourceName } from './calendarData'
+
 import type { CalendarLayer, CalendarSource, CalendarSourceKind } from './calendarSources'
 
 const layerIcons = {
@@ -69,7 +71,7 @@ export function SourceFilters({
       className="flex flex-col gap-2 border-t border-line-control pt-3"
     >
       <div className="flex items-center gap-1">
-        <h2 className="min-w-0 flex-1 truncate ps-1 text-[15px] font-semibold text-primary">
+        <h2 className="min-w-0 flex-1 truncate ps-1 text-sm font-semibold text-primary">
           {t('Filters')}
         </h2>
         <Button
@@ -99,7 +101,7 @@ export function SourceFilters({
             return (
               <label
                 key={layer}
-                className="flex min-h-9 motion-safe:transition-colors cursor-pointer items-center gap-2 rounded-md px-1 text-sm hover:bg-state-hover"
+                className="flex min-h-8 motion-safe:transition-colors cursor-pointer items-center gap-2 rounded-md px-1 text-[13px] hover:bg-state-hover"
               >
                 <Checkbox checked={shown} onCheckedChange={(next) => toggleLayer(layer, next)} />
                 <Icon aria-hidden className="size-3.5 shrink-0 text-secondary" />
@@ -130,18 +132,13 @@ export function SourceFilters({
             )}
             {rows.map((source) => {
               const shown = !hidden.has(source.key)
-              const name =
-                kind === 'other'
-                  ? t('Unknown destination')
-                  : kind === 'personal'
-                    ? t('My tasks')
-                    : source.name || t('Untitled')
+              const name = sourceName(source)
 
               return (
                 <label
                   key={source.key}
                   title={name}
-                  className="flex min-h-9 motion-safe:transition-colors cursor-pointer items-center gap-2 rounded-md px-1 text-sm hover:bg-state-hover"
+                  className="flex min-h-8 motion-safe:transition-colors cursor-pointer items-center gap-2 rounded-md px-1 text-[13px] hover:bg-state-hover"
                 >
                   <Checkbox checked={shown} onCheckedChange={(next) => toggle(source.key, next)} />
                   <span

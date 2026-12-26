@@ -28,11 +28,14 @@ export function shiftCalendarPeriod(mode: ScheduleViewMode, day: Date, direction
   return addDays(target, Math.min(last, day.getDate()) - 1)
 }
 
-export const HOUR_HEIGHT = 68
-export const BLOCK_HEIGHT = 44
+export const HOUR_HEIGHT = 56
+export const BLOCK_HEIGHT = 26
 
 export function timeGrid(columns: { key: string; start: Date }[][], now?: Date) {
   const hours = columns.flat().map((row) => row.start.getHours())
+
+  // A clock before dawn must not push every scheduled item below the fold.
+  const earliest = hours.length ? Math.min(...hours) : undefined
 
   if (now) hours.push(now.getHours())
   let first = hours.length ? Math.max(0, Math.min(...hours) - 1) : 8
@@ -41,6 +44,10 @@ export function timeGrid(columns: { key: string; start: Date }[][], now?: Date) 
   if (last - first < 9) {
     last = Math.min(24, first + 9)
     first = Math.max(0, last - 9)
+  }
+  if (earliest === undefined) {
+    first = Math.min(first, 8)
+    last = Math.max(last, 17)
   }
   const heights = Array.from({ length: last - first }, () => HOUR_HEIGHT)
   const local = new Map<string, [number, number]>()
@@ -68,5 +75,6 @@ export function timeGrid(columns: { key: string; start: Date }[][], now?: Date) 
     height: offsets.length ? offsets[offsets.length - 1] + heights[heights.length - 1] : 0,
     tops: new Map([...local].map(([key, [hour, top]]) => [key, offsets[hour] + top])),
     now: now && at(now.getHours(), now.getMinutes()),
+    initialTop: at(Math.max(first, earliest === undefined ? 8 : earliest - 2), 0),
   }
 }

@@ -2,7 +2,9 @@
 
 ## Automation Calendar
 
-Open **Automation calendar** from the sidebar to see scheduled work across **Day**, **Week**, or **Month** views (with **Today**, mini-month picker, and time zone). On a narrow Desktop window, **Week** keeps all seven dates above a single day’s schedule. Choose a date to see its events or use the arrows to change weeks. The status key and current local time appear below the grid.
+Open **Automation calendar** from the sidebar. The date range appears below the title. On Desktop the view menu starts on **Week**. Use it to select **Month**, **Day**, or **Next 7 days**. Use the arrows to move between periods and **Today** to return. The day and week grids open near the first scheduled item. Scroll up to see earlier hours. On narrow windows, select one of the seven dates above the schedule. The status key, time zone and local time appear below the grid.
+
+Open the calendar sidebar with the filter button to see the mini calendar and all sources. Desktop remembers whether you left it open. With the sidebar closed, wider windows show up to four source shortcuts. Select one to hide or restore its events.
 
 - **Combined sources:**
   - **Google Calendar** (connected calendars — Bots only touch your calendar when you ask in a direct chat; **inviting guests and deleting events with guests can only be done by you in the app**, never by Bots).

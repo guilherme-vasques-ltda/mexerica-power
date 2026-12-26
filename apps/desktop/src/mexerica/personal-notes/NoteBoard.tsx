@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { Clock, Pin, Users } from 'lucide-react'
 
 import {
@@ -9,9 +10,11 @@ import { t } from '../../i18n'
 import { categoryLabel } from '../personal-areas/categories'
 
 import { when } from './actions'
+import { draftKey, hasDraft } from './drafts'
+import { NoteActions } from './NoteActions'
 
 import type { MeetingCardPreview } from '../../../../../packages/personal-areas/src/meeting-note'
-import type { NoteSummary } from './contract'
+import type { NotesScope, NoteSummary } from './contract'
 import type { RefObject } from 'react'
 
 /** The server sends the first 240 characters of each note; a longer one ends mid-text. */
@@ -51,10 +54,12 @@ export function NoteBoard({
   empty,
   selected,
   cards,
+  actions,
   onOpen,
 }: {
   notes: NoteSummary[]
   layout: 'list' | 'grid'
+  actions?: NotesScope
   label: string
   busy?: boolean
   empty: string
@@ -65,7 +70,7 @@ export function NoteBoard({
   const pinned = notes.filter((note) => note.pinned)
   const others = notes.filter((note) => !note.pinned)
   const order = [...pinned, ...others]
-  const className = `personal-area-rows is-notes ${layout === 'grid' ? 'is-board-grid' : 'is-board-list'}`
+  const className = `notes-wall is-board-${layout}`
 
   function moveFocus(event: React.KeyboardEvent, id: string) {
     const rtl = event.currentTarget.matches(':dir(rtl)')
@@ -88,9 +93,12 @@ export function NoteBoard({
         ? readMeetingPreview(note.preview, note.preview.length >= PREVIEW_LENGTH)
         : null
 
+    const canChange = actions && !hasDraft(draftKey(actions, note.id))
+
     return (
-      <li key={note.id}>
+      <li key={note.id} className="note-tile" data-color={note.color || undefined}>
         <button
+          className="note-open"
           type="button"
           data-color={note.color || undefined}
           ref={(element) => {
@@ -101,18 +109,21 @@ export function NoteBoard({
           onClick={() => onOpen(note.id)}
           onKeyDown={(event) => moveFocus(event, note.id)}
         >
-          {(note.title || !note.preview) && <span>{note.title || t('Untitled note')}</span>}
+          {(note.title || !note.preview) && (
+            <span className="note-title">{note.title || t('Untitled note')}</span>
+          )}
           {meeting ? (
             <MeetingCardBody meeting={meeting} />
           ) : (
             note.preview && <span className="personal-area-card-text">{note.preview}</span>
           )}
           <span className="personal-area-card-meta">
-            {note.pinned && <Pin className="size-3" aria-label={t('Pinned')} />}
+            {note.pinned && !canChange && <Pin className="size-3" aria-label={t('Pinned')} />}
             {note.category && <em>{categoryLabel('notes', note.category)}</em>}
             <small>{sentence(when(note.updatedAt))}</small>
           </span>
         </button>
+        {canChange && <NoteActions note={note} scope={actions} />}
       </li>
     )
   }
@@ -132,7 +143,7 @@ export function NoteBoard({
 
   return (
     <>
-      <h2 className="personal-area-board-heading">
+      <h2 className="notes-heading">
         {t('Pinned')} {pinned.length}
       </h2>
       <ul aria-label={t('Pinned')} aria-busy={busy} className={className}>
@@ -140,7 +151,7 @@ export function NoteBoard({
       </ul>
       {others.length > 0 && (
         <>
-          <h2 className="personal-area-board-heading">
+          <h2 className="notes-heading">
             {t('Others')} {others.length}
           </h2>
           <ul aria-label={label} aria-busy={busy} className={className}>

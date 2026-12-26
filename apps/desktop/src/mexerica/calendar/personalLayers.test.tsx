@@ -409,3 +409,29 @@ test('narrow week keeps all dates selectable and moves the timed and all-day row
     else Reflect.deleteProperty(proto, 'clientWidth')
   }
 })
+
+test('source shortcuts share filters with the calendar sidebar and remember the panel choice', async () => {
+  const reopen = await mount()
+  const sidebar = () => dom.document.querySelector('#automation-calendar-sidebar')
+  const toggle = async (label: string) => {
+    const control = dom.document.querySelector(`button[aria-label="${label}"]`)
+
+    assert.ok(control, label)
+    await act(async () => (control as unknown as HTMLButtonElement).click())
+  }
+
+  assert.equal(sidebar(), null)
+  await toggle('My tasks')
+  assert.equal(shows().task, false)
+  await toggle('Show calendar sidebar')
+  assert.ok(sidebar())
+  assert.equal(shows().task, false)
+  await reopen('team-b', 'ana')
+  assert.ok(sidebar())
+  await toggle('Hide calendar sidebar')
+  await reopen('team-a', 'ana')
+  assert.equal(sidebar(), null)
+  assert.equal(shows().task, false)
+  await toggle('My tasks')
+  assert.deepEqual(shows(), both)
+})

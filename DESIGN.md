@@ -40,6 +40,8 @@ Em uma instalação nova, o tema inicial é Claro. Uma atualização preserva a 
 
 O centro é para a conversa ou o app em uso. Quando o Berga acompanha a pessoa em outra tela, a conversa mantém o destinatário visível e a mesma sessão ao expandir. A [barra lateral](design/barra-lateral.md), o [Berga](design/berga.md) e o [campo de mensagem](design/chat-compositor.md) seguem essa regra juntos.
 
+Em [Notas](design/pessoal.md), o mural dá prioridade ao texto e às cores escolhidas pela pessoa. No [Calendário](design/automacoes.md), a semana ocupa a folha. A cor identifica a origem de cada evento e o ícone indica o estado. Ambos preservam a leitura com o Berga ao lado.
+
 ## 1. Princípios
 
 1. **Calmo e de trabalho.** A Mexerica é onde times conversam com agentes o dia todo. A tela é quieta: superfícies neutras, texto bem legível e uma cor de destaque só onde algo pede ação ou atenção.

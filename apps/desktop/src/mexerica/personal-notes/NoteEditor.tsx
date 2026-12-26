@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { Trash2 } from 'lucide-react'
 import { useEffect, useReducer, useRef, useState } from 'react'
 
@@ -246,7 +247,9 @@ export function NoteEditor({
         disabled={offline || status === 'conflict'}
         onChange={edit}
       />
-      <NoteBody draft={draft} readOnly={status === 'conflict'} edit={edit} />
+      <div className="note-paper" data-color={draft.color || undefined}>
+        <NoteBody draft={draft} readOnly={status === 'conflict'} edit={edit} />
+      </div>
       <MeetingNextSteps scope={scope} id={note.id} draft={draft} disabled={offline} />
       <div className="flex items-center gap-2">
         <p className="flex-1 text-[11px] text-tertiary">
