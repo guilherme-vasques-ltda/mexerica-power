@@ -116,3 +116,13 @@ describe('Loops routes', () => {
     expect(seen.every((entry) => JSON.stringify(entry.owner).includes('user-a'))).toBe(true)
   })
 })
+
+test('native checks show provider reads without counting gate skips on regular loops', () => {
+  const merge = { id: 'pr', number: 12, locale: 'en' }
+
+  expect(presentLoop(loop({ checks: 0, gateSkips: 1, merge }), NOW).checks).toBe(1)
+  expect(
+    presentLoop(loop({ checks: 0, gateSkips: 1, merge, status: 'resolved' }), NOW).checks,
+  ).toBe(2)
+  expect(presentLoop(loop({ checks: 0, gateSkips: 1 }), NOW).checks).toBe(0)
+})

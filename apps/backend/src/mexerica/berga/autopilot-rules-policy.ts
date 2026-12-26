@@ -21,6 +21,7 @@ export const AUTOPILOT_RULE_DECISIONS = ['enable', 'dismiss', 'revoke'] as const
 export type AutopilotRuleDecision = (typeof AUTOPILOT_RULE_DECISIONS)[number]
 
 export const MAX_ENABLED_AUTOPILOT_RULES = 12
+export const MAX_DIRECTOR_LESSONS = 30
 export const MAX_SUGGESTED_AUTOPILOT_RULES = 8
 export const MIN_RULE_TITLE_CHARS = 4
 export const MAX_RULE_TITLE_CHARS = 80
@@ -163,7 +164,6 @@ export function validateRuleDraft(input: {
   return { kind, title, instruction }
 }
 
-/** Defense-in-depth check applied before any stored rule enters the classifier prompt. */
 export const isSafePromptRule = (rule: PromptAutopilotRule): boolean =>
   validateRuleDraft(rule) !== null
 
@@ -172,7 +172,7 @@ export const filterSafePromptRules = (
 ): PromptAutopilotRule[] =>
   rules
     .filter(isSafePromptRule)
-    .slice(0, MAX_ENABLED_AUTOPILOT_RULES)
+    .slice(0, MAX_ENABLED_AUTOPILOT_RULES + MAX_DIRECTOR_LESSONS)
     .map(({ kind, title, instruction }) => ({ kind, title, instruction }))
 
 function canonicalKey(value: string): string {

@@ -8,6 +8,7 @@ import {
   resolvePushActor,
   revalidateResourceTurnActor,
 } from '@/mexerica/bot-dispatch/resource-guard'
+import { advanceMergeAlarm } from '@/mexerica/loops/merge-event'
 import { watchedCi } from '@/mexerica/pr-watch/apply'
 import { settleLinkedTasks } from '@/mexerica/task-completion/merge'
 import { getConversationBySessionId } from './db'
@@ -151,12 +152,7 @@ export function githubStatusCommit(event: string, payload: unknown) {
 
 const PULL_STATE_ACTIONS = new Set(['closed', 'reopened', 'converted_to_draft', 'ready_for_review'])
 
-/**
- * The PR state a linked tag should show after an open, close or draft change.
- * Unlike wakeups this includes our own events: agents merge through the App,
- * and a tag that only refreshed on a wake would stay "open" after every such
- * merge.
- */
+/** Includes our own merges through the App, even when the event cannot wake the Bot. */
 export function githubPullState(event: string, payload: unknown) {
   const parsed = payloadSchema.safeParse(payload)
 
@@ -271,6 +267,8 @@ async function wakeLinkedSessions(
         actorAllowed ??= canPush(routed.installationId, pushActor.repository, pushActor.login)
         if (!(await actorAllowed)) continue
       }
+      if (pullState?.key === routed.key && ['merged', 'closed'].includes(pullState.state))
+        await advanceMergeAlarm(conversation, resource.id, deliveryId)
       const wakeCi = ci ? await watchedCi(conversation, resource, ci) : undefined
 
       if (wakeCi === null) continue

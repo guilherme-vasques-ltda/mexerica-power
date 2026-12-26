@@ -59,6 +59,7 @@ test('a loop check reads as one: its reason, its conversation and the check it w
   const [row] = loopOccurrences([loop('merge', { checks: 2, maxChecks: 10 })], day, next)
 
   assert.ok(isLoopEvent(row))
+  assert.match(occurrenceLabel(row), /Auto Generated/)
   assert.equal(eventName(row), 'Wait for merge')
   assert.equal(eventSessionId(row), 'ana')
   assert.equal(isRecord(row), false)

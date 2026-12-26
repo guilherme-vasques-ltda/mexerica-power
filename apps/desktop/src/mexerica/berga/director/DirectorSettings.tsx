@@ -1,3 +1,4 @@
+import { Button } from '../../../components/ui/button'
 import { Checkbox } from '../../../components/ui/checkbox'
 import { AppSelect } from '../../../components/ui/select'
 import { Switch } from '../../../components/ui/Switch'
@@ -20,9 +21,13 @@ type Props = {
 }
 
 function pinnedIds(userId: string, teamId: string) {
-  return readSidebarFavorites(userId, teamId)
-    .map(favoriteSessionId)
-    .filter((id): id is string => Boolean(id))
+  return [
+    ...new Set(
+      readSidebarFavorites(userId, teamId)
+        .map(favoriteSessionId)
+        .filter((id): id is string => Boolean(id)),
+    ),
+  ].slice(0, 50)
 }
 
 function Focus({ teamId, userId, view, busy, onSave }: Props) {
@@ -48,11 +53,21 @@ function Focus({ teamId, userId, view, busy, onSave }: Props) {
         disabled={busy}
         options={[
           { value: 'all', label: t('All tasks') },
-          { value: 'pinned', label: t('Pinned') },
+          { value: 'pinned', label: t('Selection from pinned conversations') },
           { value: 'projects', label: t('Custom (by project)') },
         ]}
         onValueChange={choose}
       />
+      {focus.kind === 'pinned' && (
+        <div className="flex flex-wrap items-center gap-2 text-xs text-secondary">
+          <span>
+            {t('Selected')} {focus.sessionIds.length}/50
+          </span>
+          <Button size="xs" variant="secondary" disabled={busy} onClick={() => choose('pinned')}>
+            {t('Refresh')}
+          </Button>
+        </div>
+      )}
       {focus.kind === 'projects' && (
         <ul className="flex flex-col gap-0.5">
           {projects.map((project) => {
@@ -129,18 +144,21 @@ export function DirectorSettings(props: Props) {
 
   return (
     <div className="flex min-w-0 flex-col gap-4">
-      <DirectorModels
-        teamId={teamId}
-        models={view.models}
-        busy={busy}
-        onSave={(models) => onSave({ models })}
-      />
+      {!view.managedModels && (
+        <DirectorModels
+          teamId={teamId}
+          models={view.models}
+          personalModels={view.personalModels}
+          busy={busy}
+          onSave={(models) => onSave({ models })}
+        />
+      )}
       <Focus {...props} />
       <div className="flex items-start gap-3">
         <div className="min-w-0 flex-1">
           <p className="text-[12.5px] font-medium text-primary">
             {t('Offer to look after the open conversation')}
-            <span className="ml-1.5 rounded bg-surface-sunken px-1.5 py-0.5 text-[11px] text-secondary">
+            <span className="ms-1.5 rounded bg-surface-sunken px-1.5 py-0.5 text-[11px] text-secondary">
               {t('Coming soon')}
             </span>
           </p>

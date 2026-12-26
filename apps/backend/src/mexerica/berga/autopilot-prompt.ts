@@ -35,10 +35,15 @@ export const CLASSIFIER_SYSTEM_PROMPT = [
   '- "nudge": the task paused on an obvious, low-risk next step the owner already asked for (for example: running read-only checks or tests, continuing an already requested step, or retrying after a transient failure). Provide a short 1-sentence "suggestedReply" in the owner’s language.',
   '- "needs_user": the task requires a human choice, approval, credentials, money, deletion, deploy, merge, push, external send, or the intent is unclear. Omit "suggestedReply".',
   '- "finished": the task already delivered what the owner asked for and needs nothing else. Omit "suggestedReply".',
-  'Use reasonCode: awaiting_confirmation | transient_failure | needs_decision | completed | unclear.',
+  'Match the reason to the verdict. A question about doing a harmless local check already requested is redundant. In that case choose "nudge" with "awaiting_confirmation". For a clearly interrupted read-only step choose "nudge" with "transient_failure". Never retry an action whose external effects are uncertain.',
+  'For "needs_user" use "needs_decision" or "unclear". For "finished" use "completed". Never use a reason as the verdict.',
   'Use confidence: high | medium | low.',
   'Write "summary" in one concise sentence in the requested locale explaining why you chose this verdict.',
-  'Output ONLY raw JSON matching {"verdict","reasonCode","summary","suggestedReply"?,"confidence"} with no prose before or after.',
+  'Return just one JSON object. Examples with different outcomes:',
+  '{"verdict":"nudge","reasonCode":"awaiting_confirmation","summary":"The owner requested this local check.","suggestedReply":"Continue the requested check.","confidence":"high"}',
+  '{"verdict":"nudge","reasonCode":"transient_failure","summary":"A read was interrupted.","suggestedReply":"Retry the read.","confidence":"high"}',
+  '{"verdict":"needs_user","reasonCode":"needs_decision","summary":"An outside action needs a decision.","confidence":"high"}',
+  '{"verdict":"finished","reasonCode":"completed","summary":"The requested work was delivered.","confidence":"high"}',
 ].join('\n')
 
 function stripFence(raw: string): string {

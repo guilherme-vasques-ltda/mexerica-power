@@ -1,20 +1,12 @@
 // Loops (MEP-994): the Bot's tools to schedule a check on itself, list its checks and settle one.
 // They act only on the conversation the turn runs in, and a check's wake-up approves nothing.
-import { z } from 'zod'
-
 import { config } from '@/config'
 import { toolInputJsonSchema } from '@/lib/claude-code-preview/preview-tools/ai-sdk-adapter'
 import { AppError } from '@/lib/errors'
 import { toolError, toolResult } from '@/lib/mcp/protocol'
 
-import {
-  DEFAULT_MAX_CHECKS,
-  MAX_CHECK,
-  MAX_CHECKS,
-  MAX_OUTCOME,
-  MAX_REASON,
-  isForgotten,
-} from './policy'
+import { scheduleSchema, resolveSchema, reportSchema } from './input'
+import { DEFAULT_MAX_CHECKS, isForgotten, visibleChecks } from './policy'
 import { listLoops, recordLoopVerdict, scheduleLoop, settleLoop } from './service'
 
 import type { Loop } from './store'
@@ -29,35 +21,13 @@ export const LIST_TOOL = 'loop_list'
 export const REPORT_TOOL = 'loop_report'
 export const RESOLVE_TOOL = 'loop_resolve'
 
-const scheduleSchema = z.object({
-  reason: z.string().min(1).max(MAX_REASON),
-  check: z.string().min(1).max(MAX_CHECK),
-  inMinutes: z.number().int().min(10).max(43_200).optional(),
-  at: z.string().max(40).optional(),
-  maxChecks: z.number().int().min(1).max(MAX_CHECKS).optional(),
-  deadlineHours: z.number().int().min(1).max(720).optional(),
-})
-
-const reportSchema = z.object({
-  loopId: z.string().min(1).max(40),
-  report: z.string().min(1).max(4000),
-})
-
-const resolveSchema = z.object({
-  loopId: z.string().min(1).max(40),
-  outcome: z.enum(['done', 'gave_up', 'cancelled']).default('done'),
-  note: z.string().max(MAX_OUTCOME).optional(),
-})
-
 const definitions = [
   {
     name: SCHEDULE_TOOL,
     description:
-      'Schedule a check on yourself in this same conversation, so you do not forget something that is not ready yet: a merge, a review, a store or extension approval, a deploy, a reply from someone. ' +
-      'Use it when you promised to follow up or when the next step waits on something outside this chat; not for work you can do now, and not for recurring automations. ' +
-      'You are woken with the reason and what to check. If it is still not settled, the next check is scheduled on its own with growing waits (15 min, 1 h, 4 h, then daily) until maxChecks or the deadline; call loop_resolve once it is settled. ' +
-      `Defaults: first check in 15 minutes, ${String(DEFAULT_MAX_CHECKS)} checks, deadline in 7 days. Each check costs a turn, so pick the fewest that work. ` +
-      'Tell the person in one line that you will check again and when.',
+      'Save a requested or promised follow-up now. No approval for a private status check. Return only reason and check, e.g. {"reason":"Review","check":"Check review status and tell me here when complete."}. ' +
+      'Add inMinutes only for a requested delay. For merge notification only, include mergeUrl copied exactly from a linked PR. Do not invent links or dates. ' +
+      `Defaults: 15 minutes, ${String(DEFAULT_MAX_CHECKS)} checks, 7 days. The server checks linked merges directly. Other checks wake you with increasing delays until loop_resolve. Confirm nextCheckAt after success.`,
     inputSchema: toolInputJsonSchema(scheduleSchema),
   },
   {
@@ -88,7 +58,7 @@ export function loopView(loop: Loop) {
     loopId: loop._id.toHexString(),
     reason: loop.reason,
     status: loop.status,
-    checks: loop.checks,
+    checks: visibleChecks(loop),
     maxChecks: loop.maxChecks,
     nextCheckAt: loop.status === 'active' ? loop.nextCheckAt?.toISOString() : undefined,
     deadlineAt: loop.deadlineAt.toISOString(),
@@ -137,13 +107,15 @@ export function loopToolModule(enabled = config.mexericaLoops): PreviewToolModul
         const problem = scheduleProblem(ctx)
 
         if (problem) return toolError(problem)
-        const data = scheduleSchema.safeParse(args)
+        const { label: _label, ...input } = args
+        const data = scheduleSchema.safeParse(input)
 
         if (!data.success) return toolError('Invalid arguments. Check the tool definition.')
         const loop = await scheduleLoop({
           ...scopeOf(ctx),
           requestedBy: ctx.userId,
           agentCaller: true,
+          locale: ctx.locale,
           request: data.data,
         })
 

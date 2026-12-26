@@ -58,6 +58,8 @@ export async function createTrigger(
   await assertCanCreateTrigger(ctx)
   const agentDraft = isAgentCaller(ctx)
 
+  const source = agentDraft ? 'agent' : ctx.source
+
   input = draftForAgent(input, ctx)
 
   const name = input.name.trim().slice(0, 100)
@@ -169,7 +171,7 @@ export async function createTrigger(
       messageTemplate,
       enabled: input.enabled ?? true,
       ...(agentDraft ? { lifecycle: 'draft' as const } : {}),
-      ...(ctx.source !== 'user' ? { source: ctx.source } : {}),
+      ...(source !== 'user' ? { source } : {}),
       ...(ctx.sourceContext ? { sourceContext: ctx.sourceContext } : {}),
       ...(input.expiresAt ? { expiresAt: input.expiresAt } : {}),
       ...(input.timeoutSeconds !== undefined ? { timeoutSeconds: input.timeoutSeconds } : {}),

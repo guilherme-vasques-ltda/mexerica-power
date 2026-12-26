@@ -40,8 +40,7 @@ export type AgentTriggerReadsRevokeInput = { kind: 'reads'; ownerConsent: false 
 /** What the server keeps of any check before waking; the editor reads only the `reads` kind. */
 export type AgentTriggerScheduledGate = { kind: string; [field: string]: unknown }
 
-// Who created the trigger: absent/'user' = this UI or the API. 'agent' (the
-// removed agent trigger tools) and 'automation' only appear on older rows.
+// Who created the trigger, independently of who last enabled it.
 export type AgentTriggerSource = 'user' | 'agent' | 'automation'
 export type AgentTrigger = {
   scheduleDescription?: string

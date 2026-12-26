@@ -31,6 +31,7 @@ import { readDeviceMetrics } from '../device-metrics.ts'
 import { isDev } from '../env.ts'
 import { createMexericaAi, withMexericaAi } from '../mexerica/ai-gateway.ts'
 import { createMeetingSummary } from '../mexerica/meeting-summary.ts'
+import { withDirectorDecision } from '../mexerica/director-decision.ts'
 import { createVisionService } from '../mexerica/vision/service.ts'
 import { visionCards } from '../mexerica/vision/cards.ts'
 import { chatImageAccess } from '../mexerica/chat-images/access.ts'
@@ -77,7 +78,7 @@ import { tunnelUrlFor } from './device-credential.ts'
 import { startDiskMaintenance } from './disk-usage.ts'
 import { appUpdateStatus, appUpdateTunnel } from './app-update-request.ts'
 import { localLogins } from './local-logins.ts'
-import { stopAllComputerAccess } from './computer-access.ts'
+import { computerUsePaused, stopAllComputerAccess } from './computer-access.ts'
 import { resetNativeControl, watchChromeBridge } from '../mexerica/chrome-agent/controller.ts'
 import { skybergaConnectionChanged, skybergaTransport } from '../mexerica/skyberga/entry.ts'
 import { macScreenApp } from './mac-screen-app.ts'
@@ -271,13 +272,18 @@ const controller: LocalRuntimeController = new LocalRuntimeController({
     const [guardedStatus, guardedInstances] = memoryLimit.wrap(
       ...memoryGuard.wrap(runtime, runtimeStatus, appTunnel.status, appTunnel.instances),
     )
+    const withDecisions = withDirectorDecision(guardedInstances, {
+      session: directorSession,
+      cards: personalCards,
+      profiles: imageConnections,
+    })
     const { status, instances, ...access } = macScreen.accessDeps(
-      skybergaTransport(guardedStatus, guardedInstances),
+      skybergaTransport(guardedStatus, withDecisions),
       () => tunnel?.sendStatus(),
     )
 
     const announcedStatus = () => {
-      const state = status()
+      const state = { ...status(), directorDecision: true as const }
 
       return engineActive(authSession.context().signal)
         ? engineAnnouncement(state, engineCatalog)
@@ -365,12 +371,20 @@ const modelList = () => modelListEnabled(authSession.context().signal)
 const observations = nativeObservations()
 
 export const engineIssue = app.isPackaged && engineFile ? linuxEngineIssue() : undefined
-const legacyCards =
-  engineFile && !engineIssue
-    ? engineCards(dataDir(), providerKeys, (owner) =>
-        authSession.context().userId === owner ? readEngineCardLinks(dataDir(), owner) : [],
-      )
-    : undefined
+const personalCards = engineCards(dataDir(), providerKeys, (owner) =>
+  authSession.context().userId === owner ? readEngineCardLinks(dataDir(), owner) : [],
+)
+const legacyCards = engineFile && !engineIssue ? personalCards : undefined
+
+function directorSession() {
+  const { userId, token, signal, api } = authSession.context()
+  const state = controller.state()
+
+  if (!token || !userId || state.userId !== userId || state.connection !== 'online') return null
+  if (computerUsePaused(dataDir())) return null
+
+  return { userId, deviceId: readDeviceIdentity().deviceId, api, signal }
+}
 
 // A development build keeps the AI's keys in memory only, so nothing could return to them.
 const enginePoints = secureStorageEnabled()

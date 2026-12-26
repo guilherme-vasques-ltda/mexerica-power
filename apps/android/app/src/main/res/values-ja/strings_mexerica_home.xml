@@ -81,4 +81,5 @@
     <plurals name="mexerica_home_runs">
         <item quantity="other">%1$d 件の実行</item>
     </plurals>
+    <string name="mexerica_home_auto_generated">自動生成</string>
 </resources>

@@ -76,9 +76,43 @@ export function engineLabel(engine: DirectorEngine | 'berga'): string {
   return AGENT_PROVIDER[engine].label
 }
 
+export const RECOMMENDED_MODEL = 'DeepSeek V4.1 Flash 1214'
+export const GEMINI_DECISION = 'Gemini Decision 2'
+
+export function modelLabel(model: string) {
+  return model === 'deepseek/deepseek-v4.1-flash-1214' ? RECOMMENDED_MODEL : model
+}
+
+export const decisionProviders = {
+  gemini: 'Google',
+  jev: 'TypeSafe',
+  'openrouter-jev': 'OpenRouter',
+  'openrouter-gemini': 'OpenRouter',
+  'vercel-jev': 'Vercel AI Gateway',
+  'vercel-gemini': 'Vercel AI Gateway',
+}
+
 export function tokensLabel(tokens: number): string {
   if (tokens >= 1_000_000) return `${(tokens / 1_000_000).toFixed(1)}M`
   if (tokens >= 1000) return `${String(Math.round(tokens / 1000))}k`
 
   return String(tokens)
+}
+
+export function directorPause(reason?: string) {
+  if (!reason) return
+  switch (reason) {
+    case 'focus':
+      return t('Waiting for Focus mode to end.')
+    case 'quiet_hours':
+      return t('Quiet hours now: notices wait.')
+    case 'daily_limit':
+      return t('The AI checks of today are used up. Try again tomorrow.')
+    case 'usage_limit':
+      return t('Usage limit reached')
+    case 'no_model':
+      return t('Model unavailable')
+    case 'error':
+      return t('Could not check the tasks.')
+  }
 }

@@ -33,8 +33,7 @@ export type ComposioTriggerBinding = {
 
 /**
  * Who created the trigger. 'user' = the desktop/web UI (and legacy rows with
- * no value), 'agent' = the removed agent trigger tools. 'agent' and
- * 'automation' have no current writer; they stay readable for stored rows.
+ * no value), 'agent' = a Bot, 'automation' = a legacy automation.
  */
 export type TriggerSource = 'user' | 'agent' | 'automation'
 export type TriggerExecutionAuthorizationStatus = 'unchecked' | 'valid' | 'invalid'

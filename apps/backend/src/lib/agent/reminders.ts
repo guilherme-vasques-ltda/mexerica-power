@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { ObjectId } from 'mongodb'
 
 import { db } from '@/lib/db'
@@ -49,6 +50,7 @@ export type Reminder = {
   nextAttemptAt: Date
   /** Idempotency key of the create call, so a retried create does not make a second reminder. */
   dedupeKey?: string
+  mergeEvent?: string
   lastError?: string
   /** Set once the reminder is saved where its owner reads it. Nothing else sets it. */
   ackedAt?: Date

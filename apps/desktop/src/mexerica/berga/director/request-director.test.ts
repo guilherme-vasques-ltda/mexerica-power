@@ -159,3 +159,37 @@ test('lessons are checked before they leave', () => {
   assert.throws(() => run({ kind: 'directorEditLesson', id: 'l1', lesson: { evidence: ' ' } }))
   assert.throws(() => run({ kind: 'directorEditLesson', id: 'l1', lesson: {} }))
 })
+
+test('the optional veto provider can be selected or cleared, never set to an arbitrary address', () => {
+  for (const decisionModel of ['gemini', 'jev', null])
+    assert.deepEqual(save({ decisionModel }).body, { revision: 1, decisionModel })
+  assert.throws(() => save({ decisionModel: 'other' }))
+})
+
+test('personal choices keep their exact binding and accept one decision source at most', () => {
+  const model = {
+    engine: 'mexerica-engine',
+    runtimeId: 'local_person_device',
+    model: 'provider/model',
+  }
+  const id = 'a'.repeat(64)
+
+  assert.deepEqual(saveModels([{ ...model, unknown: true }]).body, { revision: 1, models: [model] })
+  assert.throws(() => saveModels([{ ...model, runtimeId: '../other' }]))
+  assert.throws(() => saveModels([{ ...model, engine: 'claude-code' }]))
+  assert.throws(() => saveModels([{ ...model, model: undefined }]))
+  assert.throws(() => saveModels([{ ...model, runtimeId: undefined }]))
+  assert.throws(() => saveModels([{ ...model, effort: 'low' }]))
+  assert.deepEqual(save({ decisionConnection: id, decisionModel: null }).body, {
+    revision: 1,
+    decisionConnection: id,
+    decisionModel: null,
+  })
+  assert.deepEqual(save({ decisionConnection: null, decisionModel: null }).body, {
+    revision: 1,
+    decisionConnection: null,
+    decisionModel: null,
+  })
+  assert.throws(() => save({ decisionConnection: id, decisionModel: 'gemini' }))
+  assert.throws(() => save({ decisionConnection: 'invalid' }))
+})

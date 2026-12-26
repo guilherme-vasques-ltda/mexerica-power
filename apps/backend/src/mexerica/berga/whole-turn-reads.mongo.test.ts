@@ -13,11 +13,17 @@ import { ObjectId } from 'mongodb'
 import { config } from '@/config'
 import { agentConversations } from '@/lib/agent/db/shared'
 import { setSessionBypass } from '@/lib/agent/auto-mode/store'
+import { systemSender } from '@/lib/agent/message-system-sender'
+import { reminders } from '@/lib/agent/reminders'
+import { loops } from '../loops/store'
+import { scheduleLoop } from '../loops/service'
+import { advanceLoops } from '../loops/advance'
 import { createMessageMetadata } from '@/lib/agent/message-attribution'
 import * as runStore from '@/lib/agent/run-store'
 import { answerPermissionRequest } from '@/lib/claude-code-preview/openab-acp-permission'
 import { parseToolUpdate } from '@/lib/claude-code-preview/preview-agent-update'
 import { closeDb, connectDb, db } from '@/lib/db'
+import { useRuntimeRequestStore } from '@/lib/test/doubles/runtime-request-store'
 import { teams, users } from '@/lib/identity/shared'
 import { useChatPreviewFinish } from '@/lib/test/doubles/chat-preview-finish'
 import { useClaudeCodePreviewRuntime } from '@/lib/test/doubles/claude-code-preview-runtime'
@@ -53,6 +59,26 @@ useClaudeCodePreviewRuntime({
 useChatPreviewFinish({
   finishPreviewTurn: () => Promise.resolve(),
   persistInterruptedPreviewTurn: () => Promise.resolve(),
+})
+
+// The test runtime declines every card. A missing runtime or a cancelled call is not a card.
+const cards = new Map<unknown, unknown>()
+
+useRuntimeRequestStore({
+  runtimeRequestStore: (_session, { operation, wait, waitId }) => {
+    if (operation === 'register') {
+      cards.set(waitId, wait)
+
+      return { wait }
+    }
+    if (operation === 'read')
+      return {
+        wait: cards.get(waitId),
+        decision: { payload: { decision: 'rejected' }, resolvedAt: Date.now() },
+      }
+
+    return { waits: [] }
+  },
 })
 
 const { runClaudeCodePreviewChatTurn } = await import('@/routes/agent/chat-preview-turn')
@@ -104,19 +130,23 @@ async function answered(
   input: object = {},
   before: (prompt: Prompt) => unknown = () => undefined,
   taskUndo = true,
+  alarm?: string,
 ) {
-  const id = randomUUID()
+  const id = alarm ? 'reminder-task-' + alarm : randomUUID()
   const sent: OpenAbPermissionOutcome[] = []
+
+  cards.clear()
 
   const run = createAgentRun(scope.userId, sessionId, `stream-${id}`, {
     requestId: `request-${id}`,
     userId: scope.userId,
     sessionId,
     streamId: `stream-${id}`,
-    route: '/agent/chat',
+    route: alarm ? 'agent.resource' : '/agent/chat',
     method: 'POST',
   })
 
+  if (alarm) run.deadlineAt = Date.now() + 60000
   agentRuns.set(run.key, run)
   during = async (prompt) => {
     const { update, params } = RUNTIMES[provider](tool, input)
@@ -124,21 +154,19 @@ async function answered(
     await before(prompt)
     await Bun.sleep(50)
     prompt.onAgentUpdate?.(parseToolUpdate('call', update))
-    const answer = answerPermissionRequest({
+    await answerPermissionRequest({
       params: { sessionId: RUNTIME, ...params },
       targets: [{ sessionId: RUNTIME, onPermissionRequest: prompt.onPermissionRequest }],
       send: (result) => sent.push(result),
     })
-
-    await Promise.race([answer, Bun.sleep(700)])
   }
   await runClaudeCodePreviewChatTurn({
     run,
     sessionId,
     ...scope,
     actorUserId: scope.userId,
-    origin: 'user',
-    humanTurn: true,
+    origin: alarm ? 'trigger' : 'user',
+    humanTurn: !alarm,
     signedIn: true,
     actionUndo: true,
     taskUndo,
@@ -146,7 +174,9 @@ async function answered(
       {
         id,
         role: 'user',
-        metadata: await createMessageMetadata(scope.userId, 'nuphos'),
+        metadata: alarm
+          ? systemSender('scheduled-work:' + alarm, 'Scheduled work')
+          : await createMessageMetadata(scope.userId, 'nuphos'),
         parts: [{ type: 'text', text: 'Quais Bots eu tenho?' }],
       },
     ],
@@ -156,8 +186,11 @@ async function answered(
   } as PreviewChatTurnArgs)
   agentRuns.delete(run.key)
   const outcome = sent[0]?.outcome
+  const selected = outcome?.outcome === 'selected' ? outcome.optionId : undefined
 
-  return outcome?.outcome === 'selected' ? outcome.optionId : undefined
+  expect(cards.size).toBe(selected || alarm ? 0 : 1)
+
+  return selected
 }
 
 describe.skipIf(!process.env.TEST_MONGODB_URI)('a whole turn over own data', () => {
@@ -203,6 +236,86 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('a whole turn over own data', () 
     Object.assign(config, { mongoDb: savedDb })
   })
 
+  for (const [text, delay, onClose] of [
+    ['Me avisa quando subir o merge', 15, true],
+    ['Confira em 20 minutos se o merge terminou', 20, false],
+    [
+      'Confira daqui a 20 minutos se a revisão da loja terminou e me conte o resultado.',
+      20,
+      undefined,
+    ],
+  ] as const)
+    test('saves a private check before answering without a model or card: ' + text, async () => {
+      const link = {
+        id: 'linked',
+        provider: 'github',
+        url: 'https://github.com/demo/site/pull/42',
+        number: 42,
+        state: 'open',
+      }
+
+      await agentConversations().updateOne(
+        { sessionId },
+        { $set: { linkedResources: [link as never] } },
+      )
+      const id = randomUUID()
+      const streamId = 'stream-' + id
+      const run = createAgentRun(scope.userId, sessionId, streamId, {
+        ...scope,
+        sessionId,
+        streamId,
+        route: '/agent/chat',
+        method: 'POST',
+        requestId: id,
+      })
+
+      agentRuns.set(run.key, run)
+      during = async () => {
+        throw new Error('Unexpected model call')
+      }
+      cards.clear()
+      try {
+        await runClaudeCodePreviewChatTurn({
+          run,
+          sessionId,
+          ...scope,
+          actorUserId: scope.userId,
+          origin: 'user',
+          humanTurn: true,
+          signedIn: true,
+          actionUndo: true,
+          messages: [
+            {
+              id,
+              role: 'user',
+              metadata: await createMessageMetadata(scope.userId, 'nuphos'),
+              parts: [{ type: 'text', text }],
+            },
+          ],
+          firstMessage: text,
+          locale: 'pt-BR',
+          endpoint: { url, authKey: 'k', provider: 'codex', backendUrl: 'https://backend.invalid' },
+        } as PreviewChatTurnArgs)
+        const saved = await loops().findOne({
+          ...scope,
+          sessionId,
+          ...(onClose === undefined
+            ? { reason: 'a revisão da loja terminou' }
+            : { 'merge.id': 'linked', 'merge.onClose': onClose }),
+        })
+
+        expect(saved?.status).toBe('active')
+        expect(saved?.reminderId).toBeDefined()
+        expect(saved?.maxChecks).toBe(delay === 15 ? 8 : 1)
+        expect(saved!.nextCheckAt!.getTime() - saved!.createdAt.getTime()).toBe(delay * 60_000)
+        if (onClose === undefined) expect(saved?.merge).toBeUndefined()
+        expect(cards.size).toBe(0)
+      } finally {
+        agentRuns.delete(run.key)
+        await agentConversations().updateOne({ sessionId }, { $unset: { linkedResources: '' } })
+      }
+    })
+
   for (const [provider, once] of [
     ['codex', 'allow_once'],
     ['claude-code', 'allow-once'],
@@ -210,8 +323,101 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('a whole turn over own data', () 
     test(`${provider}: the Bots and the Tower are read with no card, and a write is never allowed on its own`, async () => {
       expect(await answered(provider, 'berga_bots')).toBe(once)
       expect(await answered(provider, 'berga_tower', { status: 'working' })).toBe(once)
+      expect(await answered(provider, 'berga_tower', { status: 'working', cursor: '' })).toBe(once)
+      expect(
+        await answered(provider, 'berga_tower', { status: 'working', cursor: 'invalid' }),
+      ).toBeUndefined()
       expect(await answered(provider, 'berga_delegate', { steps: [] })).toBeUndefined()
       expect(await answered(provider, 'berga_stop', { requestId: 'r' })).toBeUndefined()
+    })
+
+    test(`${provider}: only the last alarm can finish its own check`, async () => {
+      const loop = await scheduleLoop({
+        ...scope,
+        requestedBy: scope.userId,
+        agentCaller: true,
+        sessionId,
+        request: { reason: randomUUID(), check: 'Check the review', maxChecks: 1 },
+      })
+      const loopId = loop._id.toHexString()
+      const alarm = loop.reminderId!
+
+      await reminders().updateOne(
+        { _id: new ObjectId(alarm) },
+        { $set: { status: 'delivered', dispatchedAt: new Date() } },
+      )
+      await advanceLoops()
+      const settle = (input: object) =>
+        answered(provider, 'loop_resolve', input, undefined, true, alarm)
+
+      expect(await settle({ loopId })).toBe(once)
+      expect(
+        await answered(
+          provider,
+          'nuphos_tool',
+          { tool: 'loop_resolve', arguments: { loopId } },
+          undefined,
+          true,
+          alarm,
+        ),
+      ).toBe(once)
+      expect(await settle({ loopId: new ObjectId().toHexString() })).toBeUndefined()
+      expect(await settle({ loopId, outcome: 'cancelled' })).toBeUndefined()
+    })
+    test(`${provider}: a private follow-up schedules and lists its checks without another decision`, async () => {
+      const check = {
+        reason: 'PR 42',
+        check: 'Check if PR 42 merged and report here.',
+        inMinutes: 15,
+      }
+
+      for (const [tool, input] of [
+        ['loop_schedule', check],
+        ['loop_list', {}],
+      ] as const) {
+        expect(await answered(provider, tool, input)).toBe(once)
+        expect(await answered(provider, 'nuphos_tool', { tool, arguments: input })).toBe(once)
+      }
+      for (const bad of [
+        { ...check, maxChecks: 20 },
+        { ...check, scheduledGate: {} },
+        { ...check, teamId: 'other' },
+        { ...check, inMinutes: 2 },
+      ]) {
+        expect(await answered(provider, 'loop_schedule', bad)).toBeUndefined()
+      }
+      expect(await answered(provider, 'loop_resolve', { loopId: 'other' })).toBeUndefined()
+    })
+
+    test(`${provider}: private reads need no card, directly and through the dispatcher`, async () => {
+      for (const [tool, input] of [
+        ['berga_tower', { status: 'working' }],
+        ['personal_notes_find', { query: 'projeto' }],
+        ['personal_people_find', { query: 'Ana' }],
+        ['mexerica_docs', { doc: 'personal-areas' }],
+      ] as const) {
+        expect(await answered(provider, tool, input)).toBe(once)
+        expect(await answered(provider, 'nuphos_tool', { tool, arguments: input })).toBe(once)
+      }
+    })
+
+    test(`${provider}: a live page, a different owner or a write through the dispatcher still asks`, async () => {
+      for (const [tool, input] of [
+        ['mexerica_docs', { siteIndex: true }],
+        ['mexerica_docs', { doc: 'list', sitePath: 'en/bots/berga' }],
+        ['mexerica_docs', { doc: 'unlisted' }],
+        ['personal_notes_find', { userId: 'other' }],
+        ['personal_people_find', { teamId: 'other' }],
+      ] as const) {
+        expect(await answered(provider, tool, input)).toBeUndefined()
+        expect(await answered(provider, 'nuphos_tool', { tool, arguments: input })).toBeUndefined()
+      }
+      expect(
+        await answered(provider, 'nuphos_tool', {
+          tool: 'personal_note_create',
+          arguments: { body: 'x' },
+        }),
+      ).toBeUndefined()
     })
 
     test(`${provider}: My tasks are listed, added to and edited with no card, but not deleted or edited beside a running command`, async () => {

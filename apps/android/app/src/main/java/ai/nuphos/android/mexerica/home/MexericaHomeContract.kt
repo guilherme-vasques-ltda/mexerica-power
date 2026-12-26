@@ -26,6 +26,7 @@ data class CalendarAutomation(
     val scheduleDescription: String?,
     val cronExpression: String?,
     val timeZone: String?,
+    val source: String? = null,
 )
 
 enum class RunState { Upcoming, Past, Missed, Failed }
@@ -87,6 +88,7 @@ object MexericaHomeContract {
                 scheduleDescription = row["scheduleDescription"]?.stringValue,
                 cronExpression = row["cronExpression"]?.stringValue,
                 timeZone = row["timeZone"]?.stringValue,
+                source = row["source"]?.stringValue,
             )
         }
         val runs = json?.get("runs")?.arrayValue.orEmpty().mapNotNull { row ->

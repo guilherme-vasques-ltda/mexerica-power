@@ -33,6 +33,7 @@ import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import java.util.UUID
 import ai.nuphos.android.R
+import ai.nuphos.android.mexerica.home.GeneratedBadge
 import androidx.compose.ui.res.stringResource
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -107,6 +108,7 @@ fun ConversationTriggersSheet(
                     Column(Modifier.weight(1f).clickable(role = Role.Button) { opened = trigger.id }.testTag("trigger-row-${trigger.id}"),
                         verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Text(trigger.name, style = MaterialTheme.typography.titleSmall)
+                        GeneratedBadge(trigger.source)
                         Text(trigger.schedule, style = MaterialTheme.typography.bodySmall)
                         if (trigger.eventOnlyMessage) Text(stringResource(R.string.chat_trigger_event_only_short), style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.error, modifier = Modifier.testTag("trigger-event-only-sign"))
@@ -187,6 +189,7 @@ private fun TriggerDetails(
         // Instruction, schedule and action as separate groups, like the iOS sections and Desktop cards.
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            GeneratedBadge(trigger.source)
             // A webhook Trigger sends what arrives, so it has no instruction to show.
             trigger.messageTemplate?.takeIf { it.isNotBlank() }?.let { instruction ->
                 TriggerGroup {

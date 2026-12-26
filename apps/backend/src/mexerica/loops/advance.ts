@@ -19,6 +19,10 @@ export const COUNT_AFTER_MS = 15 * 60_000
 export const COUNT_WINDOW_MS = 60 * 60_000
 const BATCH = 200
 
+// Delivery starts a turn. Give the last check time to report before the sweep expires its loop.
+const finishing = (loop: Loop, now: Date) =>
+  !!loop.followUpKey && !loop.merge && now.getTime() - loop.updatedAt.getTime() < 10 * 60_000
+
 /** A check was handed to the conversation (or skipped by a gate): advance and schedule next. */
 async function checkDelivered(
   loop: Loop,
@@ -41,6 +45,7 @@ async function checkDelivered(
   const next = nextCheckAt(advanced, now)
 
   if (!next) {
+    if (finishing(advanced, now)) return
     await endLoop(advanced, 'exhausted', 'not settled by the last check', now, ['active'])
     logEvent('info', 'mexerica.loop.exhausted', { loop_id: advanced._id.toHexString() })
 
@@ -128,7 +133,8 @@ async function rescheduleMissing(now: Date): Promise<number> {
 
     try {
       if (next) await scheduleCheck({ ...loop, nextCheckAt: next }, now)
-      else await endLoop(loop, 'exhausted', 'not settled by the last check', now, ['active'])
+      else if (!finishing(loop, now))
+        await endLoop(loop, 'exhausted', 'not settled by the last check', now, ['active'])
     } catch (error) {
       logError('mexerica.loop.reschedule_failed', error, { loop_id: loop._id.toHexString() })
     }

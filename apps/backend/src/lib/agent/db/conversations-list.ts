@@ -76,6 +76,8 @@ export async function getConversations(
     reservedFrom?: string
     /** With `reservedFrom`: the reserved Bots are left out too, for a caller that shows no stubs. */
     hideReservedBots?: true
+    /** Narrow the tower before pagination while retaining all viewer filters. */
+    towerFocus?: { sessionIds: string[] } | { projectIds: string[] }
   },
 ): Promise<{
   conversations: AgentConversation[]
@@ -111,6 +113,14 @@ export async function getConversations(
     external: { $exists: false },
   }
 
+  const focus = options.towerFocus
+
+  if (focus)
+    (query.$and as unknown[]).push(
+      'sessionIds' in focus
+        ? { sessionId: { $in: focus.sessionIds } }
+        : { mexericaProjectId: { $in: focus.projectIds } },
+    )
   if (reserved) {
     const hidden = shown ? reserved.hide : [...reserved.hide, ...reserved.roots]
 

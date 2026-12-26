@@ -82,4 +82,5 @@
         <item quantity="one">%1$d বার চলেছে</item>
         <item quantity="other">%1$d বার চলেছে</item>
     </plurals>
+    <string name="mexerica_home_auto_generated">স্বয়ংক্রিয়ভাবে তৈরি</string>
 </resources>

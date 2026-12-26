@@ -234,3 +234,38 @@ test('the brief reads the Director summary, up to five lines, and accepts an old
   assert.equal(old.director, undefined)
   assert.equal(other.director, undefined, 'only a director item carries lines')
 })
+
+test('personal models and decision choices only carry recognized connection metadata', () => {
+  const runtimeId = 'local_owner_device'
+  const id = 'ab'.repeat(32)
+  const model = { engine: 'mexerica-engine', runtimeId, model: 'provider/model' }
+  const decision = { id, route: 'vercel-gemini', label: 'Laptop' }
+  const fields = {
+    revision: 1,
+    models: [model],
+    personalModels: [
+      { runtimeId, label: 'One', models: ['provider/model', null, ''] },
+      { runtimeId: '!', label: 'Two', models: ['other'] },
+    ],
+    decisionConnection: id,
+    decisionConnections: [
+      { ...decision, unexpected: true },
+      { ...decision, route: 'arbitrary' },
+      { ...decision, id: 'none' },
+    ],
+  }
+
+  const view = parseDirectorView(fields)
+
+  assert.deepEqual(view.models, [model])
+  assert.deepEqual(view.personalModels, [{ runtimeId, label: 'One', models: ['provider/model'] }])
+  assert.equal(view.decisionConnection, id)
+  assert.deepEqual(view.decisionConnections, [decision])
+  const cloud = parseDirectorView({ ...fields, managedModels: true })
+
+  assert.deepEqual(cloud.models, [{ engine: 'mexerica-ai' }])
+  assert.equal(cloud.personalModels, undefined)
+  assert.equal(cloud.decisionConnections, undefined)
+  assert.equal(cloud.decisionConnection, undefined)
+  assert.equal(parseDirectorView({ revision: 1 }).decisionConnections, undefined)
+})

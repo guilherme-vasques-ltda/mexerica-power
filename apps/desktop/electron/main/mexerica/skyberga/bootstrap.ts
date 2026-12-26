@@ -14,7 +14,7 @@ import { registerAvailability } from './availability.ts'
 import { resultDelivery } from './result-delivery.ts'
 import { personalConnectionTests } from './decision-providers.ts'
 import { appUrl, createDesktopSession } from './desktop-session.ts'
-import { attachSkyberga, skybergaEnabled } from './entry.ts'
+import { attachSkyberga, directorLink, skybergaEnabled } from './entry.ts'
 import { panelSender, registerPanelHost } from './host-ipc.ts'
 import { createQuickHostHooks } from './quick-host.ts'
 import { HUD_URL, createSkybergaHudWindow } from './hud-window.ts'
@@ -340,6 +340,7 @@ export function startSkyberga({ stopLive }: { stopLive?: () => void } = {}) {
   })
 
   const detach = attachSkyberga({
+    director: directorLink(core),
     locked: () => Boolean(controller.grant()),
     request: live.request,
     connectionChanged: () => {

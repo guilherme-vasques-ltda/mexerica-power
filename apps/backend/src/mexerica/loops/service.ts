@@ -7,6 +7,8 @@ import { withoutHiddenSessions } from '@/lib/identity/token-team-scope'
 import { logEvent } from '@/lib/observability'
 import { parseScheduledGate } from '@/mexerica/scheduled-gate'
 
+import { insertCheck, followUpKey } from './create'
+import { mergeTarget } from './merge'
 import { endLoop, scheduleCheck, withdrawCheck } from './checks'
 import {
   LoopRequestError,
@@ -43,6 +45,7 @@ export async function scheduleLoop(
     sessionId: string
     requestedBy: string
     agentCaller?: boolean
+    locale?: string
     request: LoopRequest
   },
   now = new Date(),
@@ -88,6 +91,8 @@ export async function scheduleLoop(
     teamId: input.teamId,
     sessionId: input.sessionId,
     requestedBy: input.requestedBy,
+    ...(input.agentCaller ? { followUpKey: followUpKey(input.request) } : {}),
+    ...(input.request.mergeUrl ? { merge: await mergeTarget(input, input.request.mergeUrl) } : {}),
     reason: plan.reason,
     check: plan.check,
     status: 'active',
@@ -102,13 +107,9 @@ export async function scheduleLoop(
     updatedAt: now,
   }
 
-  await loops().insertOne(loop)
-  try {
-    await scheduleCheck(loop, now)
-  } catch (error) {
-    await loops().deleteOne({ _id: loop._id })
-    throw error
-  }
+  const prior = await insertCheck(loop, now)
+
+  if (prior) return prior
   logEvent('info', 'mexerica.loop.scheduled', {
     loop_id: loop._id.toHexString(),
     team_id: loop.teamId,

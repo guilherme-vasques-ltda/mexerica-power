@@ -37,24 +37,34 @@ export type Permission = {
   signal?: AbortSignal
 }
 
-/** Reading, adding to and editing the person's own My tasks; nothing here deletes (MEP-1983). */
-const TASK_TOOLS = ['personal_tasks_list', 'personal_task_create', 'personal_task_update'] as const
-
-/** What skips the card on Codex: reads of what the person already sees, and their own tasks (MEP-1982). */
-const CODEX_ALONE: ReadonlySet<string> = new Set([
-  ...TASK_TOOLS,
+/** Codex and Claude's dispatcher share these owner reads. Only My tasks and limited follow-ups can also write here. */
+const OWNER_CALLS = [
+  'personal_tasks_list',
+  'personal_task_create',
+  'personal_task_update',
+  'personal_notes_find',
+  'personal_people_find',
+  'mexerica_docs',
   'berga_overview',
   'berga_directory',
   'berga_tower',
   'berga_bots',
+  'loop_schedule',
+  'loop_list',
   'list_agent_runtimes',
-])
+] as const
 
 function codexCall(call: KnownTool) {
   const { mcpToolName: name = '', mcpToolId, input } = call
-  const tool = mcpToolId === `mcp__nuphos-tools__${name}` ? ownerTool(mcpToolId) : undefined
+  const tool = OWNER_CALLS.find((each) => each === name)
 
-  if (!tool || !CODEX_ALONE.has(tool) || 'parentToolUseId' in call || 'subagent' in call) return
+  if (
+    !tool ||
+    mcpToolId !== `mcp__nuphos-tools__${tool}` ||
+    'parentToolUseId' in call ||
+    'subagent' in call
+  )
+    return
 
   return readArguments(tool, input)
 }
@@ -79,15 +89,15 @@ function codexTools(
 const DISPATCHER = `mcp__nuphos-tools__${DISPATCH_TOOL}`
 
 /**
- * A My tasks call Claude makes through Mexerica's own dispatcher, where Berga finds these tools.
+ * An owner call Claude makes through Mexerica's own dispatcher, where Berga finds these tools.
  * The dispatcher runs exactly the tool and arguments named here; any other shape still asks.
  */
-function dispatchedTask({ request, knownTool }: Permission) {
+function dispatchedOwnerCall({ request, knownTool }: Permission) {
   const { name, title, rawInput } = request.toolCall
 
   if (!request.rootTool || name !== DISPATCHER || title !== name) return
   const { tool: inner, arguments: input, ...rest } = (rawInput ?? {}) as Record<string, unknown>
-  const tool = TASK_TOOLS.find((each) => each === inner)
+  const tool = OWNER_CALLS.find((each) => each === inner)
 
   if (!tool || Object.keys(rest).length > 0) return
   if (knownTool) {
@@ -199,7 +209,7 @@ export function readPermissions(turn: ReadTurn, checks = writeChecks) {
       return
     const tools = turn.otherOpenCalls
       ? codexTools(args, turn.otherOpenCalls)
-      : [readTool(args) ?? dispatchedTask(args)]
+      : [readTool(args) ?? dispatchedOwnerCall(args)]
 
     if (
       !tools[0] ||

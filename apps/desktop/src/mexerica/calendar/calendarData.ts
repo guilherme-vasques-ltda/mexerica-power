@@ -5,6 +5,7 @@ import { locale, t } from '../../i18n/index.ts'
 import { queryKeys } from '../../lib/query/keys.ts'
 import { formatEventTime } from '../../views/triggers/calendar/model.ts'
 import { buildScheduleEvents } from '../../views/triggers/calendar/occurrences.ts'
+import { generatedByBot } from '../trigger-editor/origin.ts'
 import { triggerAnomalyLabel } from '../trigger-editor/anomalyLabel.ts'
 
 import { ottoTitle } from './calendarOtto.ts'
@@ -59,6 +60,9 @@ export type CalendarEvent =
 
 export const isAutomationEvent = (row: CalendarEvent): row is CalendarOccurrence => 'trigger' in row
 export const isLoopEvent = (row: CalendarEvent): row is LoopOccurrence => 'loop' in row
+// Only a Bot schedules a Loop. Ordinary triggers can also come from the person.
+export const isGeneratedEvent = (row: CalendarEvent) =>
+  isLoopEvent(row) || (isAutomationEvent(row) && generatedByBot(row.trigger))
 export const isReminderEvent = (row: CalendarEvent): row is ReminderOccurrence => 'reminder' in row
 export const isTaskEvent = (row: CalendarEvent): row is TaskOccurrence => 'task' in row
 export const isGoogleEvent = (row: CalendarEvent): row is GoogleOccurrence => 'google' in row
@@ -213,6 +217,7 @@ export function occurrenceLabel(row: CalendarEvent, bot?: string) {
     eventName(row),
     bot,
     eventKindLabel(row),
+    isGeneratedEvent(row) && t('Auto Generated'),
     isAutomationEvent(row) && row.anomaly?.kind === 'manual' && t('Manual run'),
     anomalyReasonLabel(row),
   ]

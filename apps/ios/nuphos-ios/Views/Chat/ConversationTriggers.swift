@@ -1,7 +1,9 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import SwiftUI
 
 struct ConversationTrigger: Decodable, Identifiable {
     let id: String
+    var source: String? = nil
     let name: String
     let enabled: Bool
     let triggerType: String
@@ -60,6 +62,7 @@ struct ConversationTriggers: View {
                         Button { opened = trigger.id } label: {
                             VStack(alignment: .leading, spacing: 5) {
                                 Text(trigger.name).foregroundStyle(Theme.heading)
+                                GeneratedBadge(source: trigger.source)
                                 Text(trigger.schedule).font(.caption).foregroundStyle(Theme.body)
                                 if trigger.eventOnlyMessage == true { Text("Only the incoming text").font(.caption).foregroundStyle(Theme.warning) }
                                 if let next = nextRunLabel(trigger) { Text(next).font(.caption).foregroundStyle(Theme.body) }
@@ -107,6 +110,7 @@ struct ConversationTriggers: View {
     private func details(_ trigger: ConversationTrigger) -> some View {
         List {
             Section {
+                GeneratedBadge(source: trigger.source)
                 Text(trigger.messageTemplate ?? "").foregroundStyle(Theme.body).textSelection(.enabled)
                     .accessibilityIdentifier("trigger-instruction")
                 if trigger.eventOnlyMessage == true {

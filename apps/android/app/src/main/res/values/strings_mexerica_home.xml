@@ -82,4 +82,5 @@
         <item quantity="one">%1$d run</item>
         <item quantity="other">%1$d runs</item>
     </plurals>
+    <string name="mexerica_home_auto_generated">Auto Generated</string>
 </resources>

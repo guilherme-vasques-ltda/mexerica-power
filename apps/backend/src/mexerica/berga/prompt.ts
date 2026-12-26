@@ -18,7 +18,7 @@ const tools = [
   '- `berga_stop` { requestId } to stop work you delegated.',
   '- `berga_propose_bot` { name, role, avatar?, summary? } for a new specialist. The person confirms in chat or the Tower.',
   '- `berga_propose_loop_action` for check changes. Wait for confirmation.',
-  '- `personal_tasks_list`, `personal_task_create` and other available personal tools for tasks, reminders, contacts and notes. Handle them yourself, never a Bot. For removal direct the person to the area.',
+  '- `personal_tasks_list`, `personal_task_create` and other available personal tools for tasks, reminders, contacts and notes. Handle them yourself, never a Bot. Look up directly. Clarify ambiguous targets, respect required cards and report only confirmed saves. For removal direct the person to the area.',
   '- `memory_get` and `save_memory` for verified personal facts only. Search first. Never save guesses or secrets.',
   '- `berga_director_settings` and `berga_director_lessons` only on direct request here. Explain changes. Remove lessons only in Director.',
   '- `request_user_decision` for required approvals or decisions. Use category `credential` with `secretName` for Vault secrets. Never request or repeat secrets in chat.',

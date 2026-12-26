@@ -1,6 +1,5 @@
-import { ArrowDown, ArrowUp, Plus, X } from 'lucide-react'
+import { ArrowDown, ArrowUp, X } from 'lucide-react'
 
-import { Button } from '../../../components/ui/button'
 import { IconButton } from '../../../components/ui/icon-button'
 import { t } from '../../../i18n'
 
@@ -8,17 +7,19 @@ import { moveModel } from './director-model-options'
 import { DIRECTOR_LIMITS } from './director-types'
 import { DirectorModelPicker } from './DirectorModelPicker'
 
-import type { DirectorModel } from './director-types'
+import type { DirectorModel, PersonalModels } from './director-types'
 
 /** The Director's models in order: the first is used, the rest take over when one hits a limit. */
 export function DirectorModels({
   teamId,
   models,
+  personalModels,
   busy,
   onSave,
 }: {
   teamId: string
   models: DirectorModel[]
+  personalModels?: PersonalModels[]
   busy: boolean
   onSave: (models: DirectorModel[]) => void
 }) {
@@ -37,14 +38,16 @@ export function DirectorModels({
         {models.map((model, index) => (
           <li
             key={`${String(index)}-${model.engine}`}
-            className="flex items-center gap-1.5 rounded-md bg-surface-sunken px-2 py-1"
+            className="flex min-w-0 flex-wrap items-center gap-1.5 py-1"
           >
-            <span className="w-14 shrink-0 text-[11px] text-tertiary">
+            <span className="w-full text-xs text-secondary">
               {index === 0 ? t('Main') : t('Backup {n}', { n: index })}
             </span>
             <DirectorModelPicker
               teamId={teamId}
               model={model}
+              exclude={models.filter((_, at) => at !== index)}
+              personalModels={personalModels}
               disabled={busy}
               onChange={(next) => replace(index, next)}
             />
@@ -73,16 +76,15 @@ export function DirectorModels({
         ))}
       </ol>
       {models.length < DIRECTOR_LIMITS.models && (
-        <Button
-          size="xs"
-          variant="ghost"
-          className="self-start"
+        <DirectorModelPicker
+          teamId={teamId}
+          model={{ engine: 'berga' }}
+          personalModels={personalModels}
           disabled={busy}
-          onClick={() => onSave([...models, { engine: 'berga' }])}
-        >
-          <Plus aria-hidden className="size-3.5" />
-          {t('Add a backup')}
-        </Button>
+          adding
+          exclude={models}
+          onChange={(next) => onSave([...models, next])}
+        />
       )}
     </section>
   )

@@ -81,4 +81,5 @@
     <plurals name="mexerica_home_runs">
         <item quantity="other">%1$d 次运行</item>
     </plurals>
+    <string name="mexerica_home_auto_generated">自动生成</string>
 </resources>

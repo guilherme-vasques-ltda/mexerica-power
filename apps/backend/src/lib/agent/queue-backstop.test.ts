@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { afterAll, beforeEach, describe, expect, test } from 'bun:test'
 import Redis from 'ioredis'
 
@@ -115,9 +116,9 @@ describe.skipIf(!client)('queue backstop cost per tick', () => {
     await sweepQueuedSessions('0')
     await untilStarted()
     expect(started).toEqual(['backstop-waiting'])
-    // The claim, the index page, one pipeline of 12 queue reads, dropping the gone
-    // queue's entry, and the started session's own check before its turn.
-    expect(count()).toEqual({ set: 1, sscan: 1, pipeline: 1, lrange: 13, eval: 1 })
+    // The winning replica also reads the stale-claim index once, before scanning the queues.
+    // The 12 queue reads share one pipeline. Only the waiting queue gets a second read.
+    expect(count()).toEqual({ set: 1, smembers: 1, sscan: 1, pipeline: 1, lrange: 13, eval: 1 })
     expect(await client!.sismember(QUEUED_SESSIONS_KEY, `${OWNER}:backstop-gone`)).toBe(0)
   })
 

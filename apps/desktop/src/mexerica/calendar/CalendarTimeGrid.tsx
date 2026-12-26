@@ -18,6 +18,7 @@ import {
   eventName,
   eventTime,
   isAllDay,
+  isGeneratedEvent,
   isRecord,
   occurrenceLabel,
 } from './calendarData'
@@ -216,6 +217,7 @@ function Occurrence({
 }) {
   const label = occurrenceLabel(row, bot)
   const past = isRecord(row)
+  const generated = isGeneratedEvent(row)
   const paused = row.status === 'paused'
   const time = eventTime(row)
 
@@ -233,7 +235,7 @@ function Occurrence({
           'relative flex size-full min-w-0 flex-col justify-center overflow-hidden rounded-md pl-1.5 pr-0.5 text-left text-[10.5px] leading-4 @2xl:text-[11px] outline-none transition-shadow hover:z-10 hover:shadow-md focus-visible:ring-2 focus-visible:ring-line-focus @2xl:pl-2.5 @2xl:pr-1.5',
           past && 'bg-state-hover',
           paused && 'border border-dashed border-line-control bg-surface-sheet',
-          !past && !paused && eventChipClasses(row.color, true),
+          !past && !paused && (generated ? 'bg-surface-sunken' : eventChipClasses(row.color, true)),
         )}
       >
         <span
@@ -273,7 +275,12 @@ function Occurrence({
           aria-hidden
           className={clsx('truncate text-secondary', !single && 'hidden @2xl:block')}
         >
-          {[bot ?? t('Unknown destination'), time, single && eventKindLabel(row)]
+          {[
+            generated && t('Auto Generated'),
+            bot ?? t('Unknown destination'),
+            time,
+            single && eventKindLabel(row),
+          ]
             .filter(Boolean)
             .join(' · ')}
         </span>

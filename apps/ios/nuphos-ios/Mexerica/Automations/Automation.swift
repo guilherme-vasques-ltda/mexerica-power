@@ -11,6 +11,7 @@ nonisolated struct MexericaAutomation: Decodable, Equatable, Identifiable, Senda
     }
 
     let id: String
+    var source: String? = nil
     var name: String
     var enabled: Bool
     let triggerType: String

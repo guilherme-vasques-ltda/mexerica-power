@@ -197,6 +197,7 @@ struct MexericaAgendaView: View {
                 }
                 VStack(alignment: .leading, spacing: 2) {
                     Text(automation.name).font(.headline.weight(.regular)).foregroundStyle(Theme.heading).lineLimit(1)
+                    GeneratedBadge(source: automation.source)
                     Text(detail(automation, bot: bot)).font(.subheadline).foregroundStyle(Theme.muted).lineLimit(1)
                 }
                 Spacer(minLength: 8)
@@ -260,6 +261,7 @@ struct MexericaAgendaView: View {
                         Button { shown = row.automation } label: {
                             HStack(spacing: 8) {
                                 RunState(state: row.run.state, iconOnly: true)
+                                GeneratedBadge(source: row.automation.source)
                                 Text("\(row.run.at.formatted(date: .omitted, time: .shortened)) · \(row.automation.name)")
                                     .font(.subheadline)
                                     .foregroundStyle(Theme.heading)
@@ -373,6 +375,7 @@ private struct AutomationSheet: View {
         VStack(alignment: .leading, spacing: 0) {
             VStack(alignment: .leading, spacing: 4) {
                 Text(automation.name).font(.title2.weight(.semibold)).foregroundStyle(Theme.heading)
+                GeneratedBadge(source: automation.source)
                 if let bot {
                     Text("Automation of \(store.title(of: bot))").font(.body).foregroundStyle(Theme.muted)
                 } else {

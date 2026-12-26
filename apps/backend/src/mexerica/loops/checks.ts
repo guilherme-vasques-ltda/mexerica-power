@@ -10,8 +10,8 @@ import type { Loop } from './store'
 import type { LoopVerdictRecord } from './verdict'
 
 /** One key per planned check: a retried schedule finds the reminder it already made. */
-const dedupeKey = (loop: Pick<Loop, '_id' | 'checks' | 'gateSkips'>, at: Date) =>
-  `loop-${loop._id.toHexString()}-${String(loop.checks + 1)}-${String(loop.gateSkips ?? 0)}-${String(at.getTime())}`
+const dedupeKey = (loop: Pick<Loop, '_id' | 'checks' | 'gateSkips' | 'merge'>, at: Date) =>
+  `loop-${loop.merge ? 'merge-' : ''}${loop._id.toHexString()}-${String(loop.checks + 1)}-${String(loop.gateSkips ?? 0)}-${String(at.getTime())}`
 
 /**
  * Puts the planned check (`nextCheckAt`) of an active loop in the reminders, once, and records

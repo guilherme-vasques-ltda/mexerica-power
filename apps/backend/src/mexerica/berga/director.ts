@@ -2,12 +2,15 @@
 // and restart its memory. Every change is logged with what it was before.
 import { AppError } from '@/lib/errors'
 
+import { directorOptions, validateDirectorOptions } from './director-options'
+import { directorReadiness } from './director-autonomy'
 import { localDay, MINUTE } from './brief-policy'
 import { readPreferences } from './brief-store'
 import { isStopPatch, parseDirectorPatch, patchFields, roleText, wakeText } from './director-policy'
 import {
   appendDirectorLog,
   claimDirectorNow,
+  countDiscardedModelWake,
   directorKey,
   directors,
   ensureDirector,
@@ -23,7 +26,7 @@ import type { Scope } from './proposal-store'
 
 export type Via = DirectorLogDoc['via']
 
-export async function directorView(doc: DirectorDoc, now: Date) {
+export async function directorView(doc: DirectorDoc, now: Date, includeChoices = true) {
   const { settings } = doc
   const day = localDay(now, (await readPreferences(doc)).preferences.timeZone)
   const today = (field: 'wakesToday' | 'modelWakesToday' | 'noticesToday') =>
@@ -33,12 +36,11 @@ export async function directorView(doc: DirectorDoc, now: Date) {
   return {
     revision: doc.revision,
     mode: settings.mode,
-    autonomousReady: false,
-    autonomousBlockedReason: 'needs_berga_tools' as const,
+    ...(await directorReadiness(doc)),
     intervalMinutes: settings.intervalMinutes,
     dailyModelWakeLimit: settings.dailyModelWakeLimit,
     dailyNoticeLimit: settings.dailyNoticeLimit,
-    models: settings.models,
+    ...(await directorOptions(doc, settings, includeChoices)),
     focus: settings.focus,
     offerOpenChat: settings.offerOpenChat,
     role: roleText(settings),
@@ -62,8 +64,13 @@ export async function directorView(doc: DirectorDoc, now: Date) {
   }
 }
 
-export async function readDirectorView(scope: Scope, now = new Date(), locale?: string) {
-  return directorView(await ensureDirector(scope, now, locale), now)
+export async function readDirectorView(
+  scope: Scope,
+  now = new Date(),
+  locale?: string,
+  includeChoices = true,
+) {
+  return directorView(await ensureDirector(scope, now, locale), now, includeChoices)
 }
 
 const conflict = () =>
@@ -79,9 +86,11 @@ const shown = (value: unknown) =>
 function describeChange(before: DirectorSettings, patch: DirectorPatch): string {
   return Object.entries(patch as Record<string, unknown>)
     .filter(([key, value]) => key !== 'revision' && value !== undefined)
-    .map(
-      ([key, value]) => `${key}: ${shown(before[key as keyof DirectorSettings])} → ${shown(value)}`,
-    )
+    .map(([key, value]) => {
+      if (key === 'decisionConnection') return 'decisionConnection: ' + (value ? 'on' : 'off')
+
+      return `${key}: ${shown(before[key as keyof DirectorSettings])} → ${shown(value)}`
+    })
     .join('\n')
     .slice(0, 9000)
 }
@@ -90,6 +99,8 @@ function describeChange(before: DirectorSettings, patch: DirectorPatch): string 
 export async function updateDirectorSettings(scope: Scope, input: unknown, via: Via = 'window') {
   const now = new Date()
   const patch = parseDirectorPatch(input)
+
+  await validateDirectorOptions(scope, patch, via)
   const current = await ensureDirector(scope, now, patch.locale)
   const { set, unset } = patchFields(patch)
   const stop = isStopPatch(patch)
@@ -98,7 +109,8 @@ export async function updateDirectorSettings(scope: Scope, input: unknown, via: 
     current.settings.mode === 'off' && patch.mode !== undefined && patch.mode !== 'off'
   const reschedule = turningOn || patch.intervalMinutes !== undefined
 
-  if (reschedule && !current.wakeLeaseId)
+  unset.push('wakeLeaseId')
+  if (reschedule || current.wakeLeaseId)
     set.nextWakeAt = new Date(now.getTime() + interval * MINUTE)
   const updated = await directors().findOneAndUpdate(
     { ...directorKey(scope), ...(stop ? {} : { revision: patch.revision }) },
@@ -120,7 +132,7 @@ export async function updateDirectorSettings(scope: Scope, input: unknown, via: 
     note: describeChange(current.settings, patch),
   })
 
-  return directorView(updated, now)
+  return directorView(updated, now, via === 'window')
 }
 
 /** Acordar agora / Varrer tarefas: one wake under the same lease as the scheduler's. */
@@ -145,12 +157,24 @@ export async function completeWake(
   via: Via,
   deps: WakeDeps,
 ): Promise<void> {
-  const wakeCount = claim.doc.wakeCount ?? 0
-  // A full sweep on the first wake and every fifth one, as the role tells the model.
-  const full = sweep || wakeCount % 5 === 0
-  const output = await runDirectorWake(scope, claim.doc, { sweep: full }, deps)
+  // Only a person can request a recheck of an unchanged task.
+  const output = await runDirectorWake(scope, claim.doc, { sweep: sweep && via === 'window' }, deps)
 
-  await finishDirectorWake(scope, claim.leaseId, output)
+  if (!(await finishDirectorWake(scope, claim.leaseId, output))) {
+    if (output.usedModel) await countDiscardedModelWake(scope, output.day)
+    if (output.tokens)
+      await appendDirectorLog(scope, {
+        at: output.now,
+        kind: 'wake',
+        via,
+        outcome: 'skipped',
+        looked: 0,
+        items: [],
+        tokens: output.tokens,
+      })
+
+    return
+  }
   if (!output.outcome && !output.skipReason) return
   await appendDirectorLog(scope, {
     at: output.now,
@@ -159,6 +183,7 @@ export async function completeWake(
     ...(output.outcome ? { outcome: output.outcome } : { outcome: 'skipped' as const }),
     looked: output.looked,
     items: output.lines,
+    ...(output.resumedId ? { resumedId: output.resumedId } : {}),
     ...(output.skipReason ? { note: output.skipReason } : {}),
     tokens: output.tokens,
   })
@@ -172,8 +197,15 @@ export async function resetDirector(scope: Scope) {
   const updated = await directors().findOneAndUpdate(
     directorKey(scope),
     {
-      $unset: { seen: '', summary: '' },
-      $set: { wakeCount: 0, updatedAt: now },
+      $unset: {
+        seen: '',
+        summary: '',
+        wakeLeaseId: '',
+        deferred: '',
+        lastSkipReason: '',
+        lastOutcome: '',
+      },
+      $set: { wakeCount: 0, learnSince: now, updatedAt: now },
       $inc: { revision: 1 },
     },
     { returnDocument: 'after' },

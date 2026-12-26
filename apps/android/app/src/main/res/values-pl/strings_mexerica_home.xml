@@ -84,4 +84,5 @@
         <item quantity="many">%1$d uruchomień</item>
         <item quantity="other">%1$d uruchomienia</item>
     </plurals>
+    <string name="mexerica_home_auto_generated">Wygenerowano automatycznie</string>
 </resources>

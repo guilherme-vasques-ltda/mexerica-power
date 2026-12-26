@@ -11,15 +11,18 @@ import { errorHandler } from '@/lib/errors'
 import { BERGA_TEAM_DATA } from '../team-data/berga-data'
 
 import { DEFAULT_PREFERENCES } from './brief-policy'
-import { completeWake, updateDirectorSettings } from './director'
+import { completeWake, resetDirector, updateDirectorSettings } from './director'
 import {
   claimDueDirector,
+  claimDirectorNow,
+  finishDirectorWake,
   directorLog,
   directors,
   ensureDirector,
   readDirector,
   setupDirector,
 } from './director-store'
+import { liveDiagnose } from './director-diagnose'
 import { createBergaRoutes } from './routes'
 
 import type { WakeDeps } from './director-wake'
@@ -53,11 +56,8 @@ const wakeDeps = (now: Date, calls: string[]): WakeDeps => ({
   now: () => now,
   // No quiet hours, so a wake never depends on the time the suite runs.
   briefPrefs: () => Promise.resolve({ ...DEFAULT_PREFERENCES, quietStart: 0, quietEnd: 0 }),
-  diagnose: (_s, item) => {
-    calls.push(item.sessionId)
-
-    return Promise.resolve({ checked: 1, created: 0, failed: 0, proposals: [] })
-  },
+  // A failed task now reaches diagnosis. With no transcript it must never reach a model.
+  diagnose: (s, item, doc) => liveDiagnose(s, item, doc, () => calls.push(item.sessionId)),
   usageShare: () => Promise.resolve(null),
   plan: () => Promise.resolve('free'),
 })
@@ -259,14 +259,82 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Director mode on MongoDB', () =>
         })
       ).status,
     ).toBe(404)
+    await directorLog().insertOne({
+      ...scope,
+      _id: randomUUID(),
+      at: new Date(),
+      expiresAt: new Date(Date.now() + 86400000),
+      kind: 'lesson',
+      via: 'window',
+      looked: 0,
+      items: [],
+      note: '+ [general] "release é meu" → Deixe releases para o dono.',
+    })
     const removed = await app.request(`/berga/director/lessons/${made.lesson.id}`, {
       method: 'DELETE',
     })
 
     expect(removed.status).toBe(200)
     expect((await readDirector(scope))?.lessons).toEqual([])
+    expect((await readDirector(scope))?.revision).toBe(3)
+    expect(JSON.stringify(await directorLog().find(scope).toArray())).not.toContain('release')
   })
 
+  test('reset wins against an outstanding wake and its summary', async () => {
+    const now = new Date()
+
+    await ensureDirector(scope, now)
+    const claim = await claimDirectorNow(scope, now)
+
+    await resetDirector(scope)
+    const committed = await finishDirectorWake(scope, claim!.leaseId, {
+      now,
+      day: '2026-12-25',
+      nextWakeAt: now,
+      counted: true,
+      usedModel: false,
+      noticed: true,
+      seen: [{ sessionId: 'old', at: now }],
+      summary: { id: 'old', at: now, lines: [], notice: true },
+    })
+
+    expect(committed).toBe(false)
+    expect((await readDirector(scope))?.summary).toBeUndefined()
+    expect((await readDirector(scope))?.seen).toBeUndefined()
+  })
+  test('recurring scans preserve the notice budget for changed decisions', async () => {
+    const start = Date.now()
+
+    await ensureDirector(scope, new Date(start))
+    const events = []
+
+    for (let n = 0; n < 12; n++) {
+      const now = new Date(start + n * 15 * 60000)
+      const askedAt = new Date(now.getTime() - 600000)
+
+      if (n === 0 || n === 11)
+        await agentConversations().insertOne({
+          ...scope,
+          sessionId: randomUUID(),
+          title: 'Question',
+          metadata: { source: 'app' },
+          generalAccess: 'none',
+          messageCount: 2,
+          createdAt: askedAt,
+          lastActiveAt: askedAt,
+          inputRequests: [
+            { id: 'q', status: 'open', category: 'approval', question: 'Which?', askedAt },
+          ],
+        } as never)
+      const claim = await claimDirectorNow(scope, now)
+
+      await completeWake(scope, claim!, false, 'schedule', wakeDeps(now, []))
+      const doc = await readDirector(scope)
+
+      if (doc?.summary?.notice && doc.summary.at.getTime() === now.getTime()) events.push(n + 1)
+    }
+    expect(events).toEqual([1, 12])
+  })
   test('account deletion erases the settings, memory and log', async () => {
     await updateDirectorSettings(scope, { revision: 0, intervalMinutes: 15 })
     await Promise.all(BERGA_TEAM_DATA.map((entry) => entry.eraseAccount?.(scope.userId)))

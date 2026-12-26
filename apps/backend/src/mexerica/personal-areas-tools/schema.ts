@@ -71,7 +71,12 @@ export const inputs = {
       (v) => [v.title, v.notes, v.priority, v.date, v.time].some((field) => field !== undefined),
       { message: 'Nothing to change.' },
     ),
-  personal_people_find: z.object({ label, query }).strict(),
+  personal_people_find: z
+    .object({
+      query: query.describe('Just the name or other search term from the request.'),
+      label,
+    })
+    .strict(),
   personal_person_create: z
     .object({
       label,
@@ -98,7 +103,9 @@ export const inputs = {
       (v) => [v.name, v.relation, v.contact, v.notes, v.addNote].some((f) => f !== undefined),
       { message: 'Nothing to change.' },
     ),
-  personal_notes_find: z.object({ label, query }).strict(),
+  personal_notes_find: z
+    .object({ query: query.describe('Only the words to look up in Notes.'), label })
+    .strict(),
   personal_note_create: z
     .object({
       label,
@@ -133,7 +140,7 @@ export const DESCRIPTIONS: Record<PersonalAreaTool, string> = {
   personal_task_update:
     "Edit an open task found with personal_tasks_list, right away, when the person asks: its title, notes (send the whole new text), priority or date. Send only what changes. date null removes the date and time null only the hour; a new time needs the person's IANA timeZone. When more than one task fits what they said, ask which one before calling this. It cannot complete, move or delete a task: for that, point the person to My tasks.",
   personal_people_find:
-    "Find contacts in the person's People area by name, category, e-mail, phone, notes or history. Returns each contact's id, category (relation), contact details, notes and latest history lines. Look a person up here before talking about them or acting on them, and before adding anyone.",
+    "Pass the search term in the query field. Find contacts in the person's People area by name, category, e-mail, phone, notes or history. Returns each contact's id, category (relation), contact details, notes and latest history lines. Look a person up here before talking about them or acting on them, and before adding anyone.",
   personal_person_create:
     "Add a contact to the person's People area. relation is the category (e.g. client, supplier, family, team); contact holds e-mails and phones; addNote starts the contact's history with one dated line. Refused when the contact already exists (same e-mail or phone, or the same name): update that one instead. Pass distinct true only after checking that a contact with a similar name is someone else." +
     AUTO,
@@ -141,7 +148,7 @@ export const DESCRIPTIONS: Record<PersonalAreaTool, string> = {
     'Update a contact found with personal_people_find: change its name, category (relation), contact details (send the whole new value, keeping what was there) or notes, and add one dated line to its history with addNote (a recent fact, a decision, a preference). Never removes the contact.' +
     AUTO,
   personal_notes_find:
-    "Find the person's notes by words in the title, text or category. Returns each note's id.",
+    "Pass the search term in the query field. Find the person's notes by words in the title, text or category. Returns each note's id.",
   personal_note_create: "Save a note in the person's Notes area." + AUTO,
   personal_note_update:
     'Update a note found with personal_notes_find: replace its title, body or category, or add text to its end with append. Never removes the note.' +

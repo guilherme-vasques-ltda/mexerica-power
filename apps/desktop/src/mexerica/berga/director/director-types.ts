@@ -1,5 +1,22 @@
 // The Director mode's contract with the server (MEP-993): the window's view, its log and lessons.
 
+export const DIRECTOR_DECISIONS = ['gemini', 'jev'] as const
+export type DirectorDecision = (typeof DIRECTOR_DECISIONS)[number]
+export const DECISION_ROUTES = [
+  ...DIRECTOR_DECISIONS,
+  'openrouter-gemini',
+  'openrouter-jev',
+  'vercel-gemini',
+  'vercel-jev',
+] as const
+export type DecisionConnection = {
+  id: string
+  route: (typeof DECISION_ROUTES)[number]
+  label: string
+}
+export type PersonalModels = { runtimeId: string; label: string; models: string[] }
+export const DECISION_ID = /^[a-f0-9]{64}$/u
+export const RUNTIME_ID = /^local_[\w-]{1,394}$/u
 export const DIRECTOR_MODES = ['off', 'learning', 'autonomous'] as const
 export type DirectorMode = (typeof DIRECTOR_MODES)[number]
 
@@ -27,7 +44,8 @@ export const DIRECTOR_ENGINES = [
 export type DirectorEngine = (typeof DIRECTOR_ENGINES)[number]
 
 export type DirectorModel =
-  { engine: 'berga' } | { engine: DirectorEngine; model?: string; effort?: DirectorEffort }
+  | { engine: 'berga' }
+  | { engine: DirectorEngine; model?: string; effort?: DirectorEffort; runtimeId?: string }
 
 export type DirectorFocus =
   | { kind: 'all' }
@@ -66,6 +84,11 @@ export const DIRECTOR_COMPACTION_STEPS = [30, 50, 70, 85] as const
 
 export type DirectorStatus = {
   lastWakeAt?: string
+  nextWakeAt?: string
+  lastSkipReason?: string
+  lastOutcome?: DirectorOutcome
+  modelWakesToday?: number
+  noticesToday?: number
   tokensThisWeek: number
   lessons: number
 }
@@ -74,10 +97,17 @@ export type DirectorView = {
   revision: number
   mode: DirectorMode
   autonomousReady: boolean
+  autonomousBlockedReason?: 'disabled' | 'paused' | 'needs_auto_replies'
   intervalMinutes: number
   dailyModelWakeLimit: number
   dailyNoticeLimit: number
+  managedModels?: boolean
   models: DirectorModel[]
+  personalModels?: PersonalModels[]
+  decisionConnections?: DecisionConnection[]
+  decisionConnection?: string
+  decisionModel?: DirectorDecision
+  decisionModels?: DirectorDecision[]
   focus: DirectorFocus
   offerOpenChat: boolean
   role: string
@@ -97,6 +127,8 @@ export type DirectorSettingsPatch = {
   dailyModelWakeLimit?: number
   dailyNoticeLimit?: number
   models?: DirectorModel[]
+  decisionConnection?: string | null
+  decisionModel?: DirectorDecision | null
   focus?: DirectorFocus
   offerOpenChat?: boolean
   role?: string | null

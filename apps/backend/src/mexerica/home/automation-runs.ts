@@ -11,6 +11,7 @@ export const MAX_RUNS = 4000
 
 export type CalendarTrigger = {
   id?: string
+  source?: 'user' | 'agent' | 'automation'
   name: string
   triggerType: string
   cronExpression?: string
@@ -141,6 +142,7 @@ export function calendarAutomation(trigger: CalendarTrigger) {
   return {
     id: trigger.id,
     name: trigger.name,
+    ...(trigger.source ? { source: trigger.source } : {}),
     enabled: trigger.enabled,
     canManage: trigger.canManage === true,
     targetSessionId: trigger.targetSessionId ?? null,

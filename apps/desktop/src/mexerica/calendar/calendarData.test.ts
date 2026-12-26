@@ -308,3 +308,20 @@ test('reads the active team explicitly and isolates stale reads by team and acco
     client.clear()
   }
 })
+
+test('only the creator sets the badge, irrespective of the target or enabled state', () => {
+  const label = (patch: Partial<AgentTrigger>) =>
+    occurrenceLabel({
+      trigger: { ...trigger, ...patch },
+      key: 'run',
+      start: new Date(0),
+      status: 'scheduled',
+      color: 'bot',
+    })
+
+  assert.match(label({ source: 'agent', enabled: true }), /Auto Generated/)
+  assert.match(label({ sourceContext: { sessionId: 'bot' } }), /Auto Generated/)
+  assert.match(label({ source: 'automation' }), /Auto Generated/)
+  assert.doesNotMatch(label({ enabled: false }), /Auto Generated/)
+  assert.doesNotMatch(label({ source: 'user', targetSessionId: 'bot' }), /Auto Generated/)
+})

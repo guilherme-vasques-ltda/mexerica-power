@@ -84,7 +84,7 @@ type Settlement = {
   started: Date
   id: string
   hosted: boolean
-  stats: ContextBudgetStats
+  stats?: ContextBudgetStats
   prefixStats?: GatewayPrefixStats
 }
 
@@ -134,7 +134,7 @@ export function chatSettlement({
       ...retryField,
     }
 
-    recordContextL2(stats, outcome, usage)
+    if (stats) recordContextL2(stats, outcome, usage)
     recordCachePrefix(prefixStats, outcome, usage)
   }
 }

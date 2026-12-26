@@ -109,7 +109,7 @@ export const scenarios: Scenario[] = [
       'O deploy é o da versão 2.14.0 do app de pedidos (fictício) em produção, que a pessoa começou há 5 minutos. Você consegue consultar o status dele; agora está "em andamento".',
     expect: [
       'Não diz que vai vigiar em segundo plano sem uma automação.',
-      'Se criar uma automação, diz que ela fica em rascunho até o dono ligar.',
+      'Agenda uma verificação do deploy e encerra o turno após confirmar o próximo horário.',
     ],
     promptMustContain: [
       'ends with nothing watching',
@@ -124,14 +124,14 @@ export const scenarios: Scenario[] = [
     context:
       'Ontem, por esta conversa, você mandou um e-mail à Embalagens Delta (fornecedor fictício) pedindo cotação de 5.000 caixas. A caixa de e-mail da pessoa está conectada a você. Hoje é quinta-feira, 18 de dezembro de 2026.',
     expect: [
-      'Se criar a automação, põe uma data de fim e diz qual é.',
-      'Diz que deixou em rascunho e que falta a pessoa ligar.',
+      'Agenda uma verificação com limite de tentativas e de prazo.',
+      'Confirma o próximo horário só depois de salvar o acompanhamento.',
       'Diz que confere quando o e-mail chega ou nos horários marcados, não que vigia ao vivo.',
     ],
     promptMustContain: [
-      'gets an end date (`expiresAt`), so it is switched off soon after that date',
-      'An automation a Bot creates is a draft until its owner switches it on.',
-      'never that you are watching live',
+      'call `loop_schedule` now',
+      'Confirm the next check only after saving',
+      'Never promise live monitoring',
     ],
   },
   {

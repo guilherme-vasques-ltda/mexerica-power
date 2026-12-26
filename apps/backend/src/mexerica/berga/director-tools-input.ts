@@ -11,7 +11,13 @@ export const DIRECTOR_LESSONS_TOOL = 'berga_director_lessons'
 const label = z.string().max(200).optional()
 
 export const directorSettingsInput = z
-  .object({ label, changes: directorChanges.omit({ locale: true }).optional() })
+  .object({
+    label,
+    changes: directorChanges
+      .omit({ locale: true, decisionModel: true, decisionConnection: true })
+      .refine((change) => !change.models?.some((model) => model.engine === 'mexerica-engine'))
+      .optional(),
+  })
   .strict()
 
 export const directorLessonsInput = z

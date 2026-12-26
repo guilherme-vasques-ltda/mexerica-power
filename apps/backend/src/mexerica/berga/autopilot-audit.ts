@@ -7,11 +7,8 @@ import { AppError } from '@/lib/errors'
 import { normalizeAutopilotScope } from './autopilot-settings-policy'
 import { autopilotProposals, openOrExpiredSending } from './autopilot-store'
 
-import type {
-  AutopilotDeliveryMode,
-  AutopilotProposalDoc,
-  AutopilotReasonCode,
-} from './autopilot-store'
+import type { AutopilotDeliveryMode, AutopilotReasonCode } from './autopilot-store'
+import type { AutopilotProposalDoc } from './autopilot-types'
 import type { Scope } from './proposal-store'
 
 export const AUTOPILOT_AUDIT_OUTCOMES = [
@@ -260,7 +257,7 @@ export async function completeAutopilotSend(
   scope: Scope,
   id: string,
   sendLeaseId: string,
-  receipt: { messageId: string; mode: AutopilotDeliveryMode },
+  receipt: { messageId: string; mode: AutopilotDeliveryMode; acceptedSuggestion?: boolean },
   now = new Date(),
 ): Promise<boolean> {
   const { teamId, userId } = normalizeAutopilotScope(scope)
@@ -272,6 +269,7 @@ export async function completeAutopilotSend(
         sentAt: now,
         sentMessageId: receipt.messageId,
         deliveryMode: receipt.mode,
+        ...(receipt.acceptedSuggestion && { acceptedSuggestion: true }),
         updatedAt: now,
       },
       $unset: { sendLeaseId: '', sendLeaseUntil: '' },

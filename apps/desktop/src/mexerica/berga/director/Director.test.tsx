@@ -28,13 +28,16 @@ let mode = 'learning'
 let logEntries: unknown[] = []
 let directorLines: unknown[] | undefined = []
 let lessonRows: unknown[] = []
+let modelFields: Record<string, unknown> = {}
 
 const view = () => ({
   revision,
   mode,
   intervalMinutes: 60,
+  decisionModels: ['gemini', 'jev'],
   models: [{ engine: 'codex', model: 'example-model', effort: 'high' }],
   status: { lessons: 0, tokensThisWeek: 0 },
+  ...modelFields,
 })
 
 const answers: Partial<Record<BergaOperation['kind'], () => unknown>> = {
@@ -106,6 +109,7 @@ beforeEach(() => {
   mode = 'learning'
   logEntries = []
   lessonRows = []
+  modelFields = {}
   dom.localStorage.clear()
   directorLines = []
   dom.document.body.innerHTML = ''
@@ -168,6 +172,8 @@ test('a server with director: 1 shows the button, which opens the window', async
 test('saving sends the revision it read, and never offers max or ultra', async () => {
   const shown = await render(body())
 
+  assert.match(shown.text(), /Decision model/)
+  assert.match(shown.text(), /Charges may apply/)
   assert.doesNotMatch(shown.text(), /\b(max|ultra|high)\b/i)
   await shown.press('Director mode')
   const sent = calls.find((op) => op.kind === 'directorSetSettings')
@@ -259,6 +265,49 @@ test('Check now calls wake now, and the last check summarizes the task results',
   await shown.unmount()
 })
 
+test('the panel distinguishes a sent turn and queued work from confirmed progress', async () => {
+  modelFields = {
+    status: {
+      nextWakeAt: '2026-12-17T21:10:00Z',
+      modelWakesToday: 2,
+      noticesToday: 1,
+    },
+  }
+  logEntries = [
+    {
+      id: 'wake',
+      at: '2026-12-17T21:00:00Z',
+      kind: 'wake',
+      outcome: 'summarized',
+      items: [
+        { sessionId: 'a', title: 'Tests', verdict: 'unblocked', reason: 'sent_auto' },
+        { sessionId: 'b', title: 'Summary', verdict: 'skipped', reason: 'queued' },
+        { sessionId: 'c', title: 'Browser', verdict: 'needs_you', reason: 'decision' },
+        { sessionId: 'd', title: 'Build', verdict: 'finished', reason: 'checked' },
+      ],
+    },
+  ]
+  const shown = await render(body())
+
+  assert.match(shown.text(), /Sent automatically/)
+  assert.match(shown.text(), /Queued/)
+  assert.match(shown.text(), /Next check/)
+  assert.match(shown.text(), /AI checks 2\/12 · Notices 1\/3/)
+  await shown.press('Advanced settings')
+  assert.match(shown.text(), /Needs a decision/)
+  assert.doesNotMatch(shown.text(), /Unblocked|checked|model_needs_you/)
+  await shown.unmount()
+})
+
+test('the panel explains why a check was skipped', async () => {
+  modelFields = { status: { lastSkipReason: 'focus' } }
+  const shown = await render(body())
+
+  assert.match(shown.text(), /Waiting for Focus mode to end/)
+  assert.doesNotMatch(shown.text(), /No summary/)
+  await shown.unmount()
+})
+
 test('the brief shows the Director summary with its lines, and opens the task', async () => {
   directorLines = [
     { sessionId: 's1', title: 'Deploy da API', verdict: 'needs_you', reason: 'Pede a chave' },
@@ -340,5 +389,309 @@ test('lessons display optional evidence, confidence, and uncertain attribution b
   assert.match(shown.text(), /High confidence/)
   assert.match(shown.text(), /Uncertain attribution/)
   assert.match(shown.text(), /legacy rule/)
+  await shown.unmount()
+})
+
+const personalModel = {
+  engine: 'mexerica-engine',
+  runtimeId: 'local_owner_device',
+  model: 'deepseek/deepseek-v4.1-flash-1214',
+}
+const connectionId = '3a'.repeat(32)
+const available = {
+  models: [{ engine: 'berga' }],
+  personalModels: [
+    { runtimeId: personalModel.runtimeId, label: 'OpenRouter', models: [personalModel.model] },
+  ],
+  decisionConnections: [
+    { id: connectionId, route: 'openrouter-gemini', label: 'Laptop' },
+    { id: '2b'.repeat(32), route: 'vercel-jev', label: 'Desktop' },
+  ],
+}
+
+async function choose(
+  press: (button: string) => Promise<void>,
+  label: string,
+  name: string,
+  provider?: string,
+) {
+  const writes = () => calls.filter((op) => op.kind === 'directorSetSettings')
+  const before = writes().length
+
+  await press(label)
+  if (provider) {
+    const tab = [...dom.document.querySelectorAll('[role="tab"]')].find(
+      (item) => item.textContent === provider,
+    )
+
+    assert.ok(tab, provider)
+    await act(() => tab.click())
+    await settle()
+    assert.equal(writes().length, before, 'browsing a provider is a preview')
+    const option = [...dom.document.querySelectorAll('[role="option"]')].find(
+      (item) => item.getAttribute('title') === name,
+    )
+
+    assert.ok(option, name)
+    await act(() => option.click())
+    await settle()
+  } else await press(name)
+  const sent = writes().at(-1)
+
+  assert.equal(writes().length, before + 1)
+  assert.ok(sent && sent.kind === 'directorSetSettings')
+
+  return sent.settings
+}
+
+test('saved connections are opt-in and picking a main model does not enable an extra backup', async () => {
+  modelFields = available
+  const shown = await render(body())
+
+  assert.match(shown.text(), /System default/)
+  assert.match(shown.text(), /We recommend DeepSeek V4.1 Flash 1214 with Gemini Decision 2/)
+  assert.equal(
+    calls.some((op) => op.kind === 'directorSetSettings'),
+    false,
+  )
+  const primary = await choose(shown.press, 'Main model', 'DeepSeek V4.1 Flash 1214', 'OpenRouter')
+
+  assert.deepEqual(primary.models, [personalModel])
+  assert.equal(primary.decisionModel, undefined)
+  const decision = await choose(
+    shown.press,
+    'Decision model',
+    'Gemini Decision 2 · Laptop',
+    'OpenRouter',
+  )
+
+  assert.equal(decision.decisionConnection, connectionId)
+  assert.equal(decision.decisionModel, null)
+  assert.equal(decision.models, undefined)
+  await shown.unmount()
+})
+
+test('a disconnected decision provider stays visible until cleared and never exposes its id', async () => {
+  modelFields = {
+    ...available,
+    decisionConnection: connectionId,
+    decisionConnections: [],
+    decisionModels: [],
+  }
+  const shown = await render(body())
+
+  assert.match(shown.text(), /Unavailable connection/)
+  assert.ok(!shown.text().includes(connectionId))
+  const changed = await choose(shown.press, 'Decision model', 'Off')
+
+  assert.equal(changed.decisionConnection, null)
+  assert.equal(changed.decisionModel, null)
+  await shown.unmount()
+})
+
+test('the managed Director shows only Mexerica AI even with advanced settings open', async () => {
+  modelFields = {
+    ...available,
+    models: [personalModel],
+    managedModels: true,
+    decisionConnection: connectionId,
+  }
+  const shown = await render(body())
+
+  assert.match(shown.text(), /Mexerica AI/)
+  await shown.press('Advanced settings')
+  assert.doesNotMatch(
+    shown.text(),
+    /Main model|Decision model|OpenRouter|DeepSeek|Gemini|Add a backup/,
+  )
+  assert.equal(dom.document.querySelector('[aria-label="Model"]'), null)
+  await shown.unmount()
+})
+
+test('changing a decision provider on an older server avoids sending new fields', async () => {
+  const shown = await render(body())
+  const changed = await choose(shown.press, 'Decision model', 'Jev 1.16 · Server', 'TypeSafe')
+
+  assert.equal(changed.decisionModel, 'jev')
+  assert.equal('decisionConnection' in changed, false)
+  await shown.unmount()
+})
+
+test('an account without extra connections keeps the system default without requiring a decision model', async () => {
+  modelFields = {
+    models: [{ engine: 'berga' }],
+    personalModels: [],
+    decisionModels: [],
+    decisionConnections: [],
+  }
+  const shown = await render(body())
+
+  assert.match(shown.text(), /System default/)
+  assert.match(shown.text(), /You can use just the main model/)
+  assert.equal(
+    calls.some((op) => op.kind === 'directorSetSettings'),
+    false,
+  )
+  await shown.unmount()
+})
+
+test('returning to the system default keeps manual backups and a direct choice clears a personal decision', async () => {
+  const backup = { engine: 'claude-code', model: 'backup' }
+
+  modelFields = {
+    ...available,
+    models: [personalModel, backup],
+    decisionConnection: '2b'.repeat(32),
+  }
+
+  const shown = await render(body())
+
+  assert.match(shown.text(), /Jev 1.16Vercel AI Gateway · Desktop/)
+  const standard = await choose(shown.press, 'Main model', 'System default')
+
+  assert.deepEqual(standard.models, [{ engine: 'berga' }, backup])
+  const direct = await choose(shown.press, 'Decision model', 'Gemini Decision 2 · Server', 'Google')
+
+  assert.equal(direct.decisionModel, 'gemini')
+  assert.equal(direct.decisionConnection, null)
+  await shown.unmount()
+})
+
+test('a disconnected personal model can be reset in advanced settings without exposing its id', async () => {
+  modelFields = {
+    ...available,
+    models: [personalModel],
+    personalModels: [],
+  }
+
+  const shown = await render(body())
+
+  await shown.press('Advanced settings')
+  assert.ok(!shown.text().includes(personalModel.runtimeId))
+  const controls = [
+    ...dom.document.querySelectorAll('button[aria-label="Main model"],button[aria-label="Model"]'),
+  ]
+
+  assert.equal(controls.length, 2)
+  assert.ok(controls.every((control) => control.textContent === 'Unavailable connection'))
+  await act(() => controls[1]!.click())
+  await settle()
+  await shown.press('System default')
+  const changed = calls.find((op) => op.kind === 'directorSetSettings')
+
+  assert.ok(changed && changed.kind === 'directorSetSettings')
+  assert.deepEqual(changed.settings.models, [{ engine: 'berga' }])
+  await shown.unmount()
+})
+
+test('a provider preview can be dismissed without a write and reopened at the saved provider', async () => {
+  modelFields = { ...available, decisionConnection: connectionId }
+  const shown = await render(body())
+
+  await shown.press('Decision model')
+  await shown.press('Vercel AI Gateway')
+  assert.equal(
+    dom.document.querySelector('[role="option"]')?.getAttribute('title'),
+    'Jev 1.16 · Desktop',
+  )
+  const search = dom.document.querySelector('input[role="combobox"]')
+
+  assert.ok(search)
+  await act(() => {
+    search.dispatchEvent(
+      new dom.KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }),
+    )
+  })
+  await settle()
+  assert.equal(dom.document.querySelector('[role="tab"]'), null)
+  await shown.press('Decision model')
+  assert.equal(
+    dom.document.querySelector('[role="tab"][aria-selected="true"]')?.textContent,
+    'OpenRouter',
+  )
+  assert.equal(
+    calls.some((op) => op.kind === 'directorSetSettings'),
+    false,
+  )
+  await shown.unmount()
+})
+
+test('arrow down and Enter choose a model without typing a search first', async () => {
+  modelFields = { ...available, decisionConnection: connectionId }
+  const shown = await render(body())
+
+  await shown.press('Decision model')
+  await shown.press('Vercel AI Gateway')
+  const search = dom.document.querySelector('input[role="combobox"]')
+
+  assert.ok(search)
+  for (const key of ['ArrowDown', 'Enter']) {
+    await act(() => {
+      search.focus()
+      search.dispatchEvent(
+        new dom.KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }),
+      )
+    })
+    await settle()
+  }
+
+  const writes = calls.filter((op) => op.kind === 'directorSetSettings')
+
+  assert.equal(writes.length, 1)
+  assert.equal(writes[0]?.settings.decisionConnection, '2b'.repeat(32))
+  assert.equal(writes[0]?.settings.decisionModel, null)
+  await shown.unmount()
+})
+
+test('two connections offering the same model keep distinct selections', async () => {
+  modelFields = {
+    ...available,
+    personalModels: [
+      ...available.personalModels,
+      {
+        runtimeId: 'local_owner_second',
+        label: 'Vercel AI Gateway',
+        models: [personalModel.model],
+      },
+    ],
+  }
+  const shown = await render(body())
+  const picked = await choose(
+    shown.press,
+    'Main model',
+    'DeepSeek V4.1 Flash 1214',
+    'Vercel AI Gateway',
+  )
+
+  assert.deepEqual(picked.models, [{ ...personalModel, runtimeId: 'local_owner_second' }])
+  await shown.unmount()
+})
+
+test('two computers with the same provider show the device without a server label or id', async () => {
+  modelFields = {
+    ...available,
+    personalModels: [
+      {
+        runtimeId: 'local_owner_first',
+        label: 'OpenRouter - Connection 1 in Laptop',
+        models: [personalModel.model],
+      },
+      {
+        runtimeId: 'local_owner_second',
+        label: 'OpenRouter - Connection 1 in Desktop',
+        models: [personalModel.model],
+      },
+    ],
+  }
+  const shown = await render(body())
+  const picked = await choose(
+    shown.press,
+    'Main model',
+    'DeepSeek V4.1 Flash 1214 · Connection 1 · Desktop',
+    'OpenRouter',
+  )
+
+  assert.deepEqual(picked.models, [{ ...personalModel, runtimeId: 'local_owner_second' }])
+  assert.doesNotMatch(shown.text(), /local_owner_| in Desktop/)
   await shown.unmount()
 })

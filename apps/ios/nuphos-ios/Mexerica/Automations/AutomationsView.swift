@@ -131,6 +131,7 @@ struct AutomationsView: View {
             Button { opened = automation.id } label: {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(verbatim: automation.name).foregroundStyle(Theme.heading)
+                    GeneratedBadge(source: automation.source)
                     Text(verbatim: [automation.startText, place?.name].compactMap(\.self).joined(separator: " · "))
                         .font(.footnote).foregroundStyle(Theme.muted)
                     if automation.kind == .place, place == nil, automation.canManage == true {
@@ -228,6 +229,7 @@ private struct AutomationDetail: View {
                 Section { PlacePermission() }.listRowBackground(Theme.surface)
             }
             Section {
+                GeneratedBadge(source: automation.source)
                 Toggle("Active", isOn: Binding(get: { automation.enabled }, set: { enabled in Task { await toggle(enabled) } }))
                     .disabled(automation.canManage != true || saving)
                 if automation.kind == .place {

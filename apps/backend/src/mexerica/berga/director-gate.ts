@@ -31,12 +31,19 @@ export type DirectorItem = {
   attentionAt: Date
   /** A private task of the person's own, the only kind whose text may reach a model. */
   ownPrivate: boolean
+  questionId?: string
+  askedAt?: number
   idleMinutes: number
   projectId?: string
 }
 
 export type DirectorGateDeps = {
-  findVisible: (scope: Scope, since: Date, quietBefore: Date) => Promise<AgentConversation[]>
+  findVisible: (
+    scope: Scope,
+    since: Date,
+    quietBefore: Date,
+    focus: DirectorFocus,
+  ) => Promise<AgentConversation[]>
   access: (rows: AgentConversation[], viewerId: string) => Promise<unknown[]>
   activeRuns: (rows: AgentConversation[]) => Promise<unknown[]>
 }
@@ -55,12 +62,17 @@ const involved = (row: AgentConversation, userId: string) =>
   row.userId === userId || Boolean(row.participantIds?.includes(userId))
 
 /** Reads the tower's own pages, newest first, and keeps the person's quiet tasks in the window. */
-async function liveFindVisible(scope: Scope, since: Date, quietBefore: Date) {
+async function liveFindVisible(scope: Scope, since: Date, quietBefore: Date, focus: DirectorFocus) {
   const found: AgentConversation[] = []
   let cursor: string | undefined
 
   for (let page = 0; page < SCAN_PAGES && found.length < SCAN_LIMIT; page++) {
-    const { rows, nextCursor } = await towerRows(scope, cursor)
+    const { rows, nextCursor } = await towerRows(
+      scope,
+      cursor,
+      false,
+      focus.kind === 'all' ? undefined : focus,
+    )
 
     found.push(
       ...rows.filter(
@@ -147,7 +159,8 @@ export function classifyRow(row: AgentConversation, userId: string, now: Date): 
     verdict: reason === 'finished' ? 'finished' : 'needs_you',
     reason,
     attentionAt: new Date(Math.max(...times)),
-    ownPrivate: reason === 'stalled' && ownPrivateShape(row, userId),
+    ...(question ? { questionId: question.id, askedAt: new Date(question.askedAt).getTime() } : {}),
+    ownPrivate: (reason === 'stalled' || reason === 'failed') && ownPrivateShape(row, userId),
     idleMinutes: Math.max(0, Math.floor((now.getTime() - row.lastActiveAt.getTime()) / 60_000)),
     ...(row.mexericaProjectId ? { projectId: row.mexericaProjectId } : {}),
   }
@@ -161,8 +174,15 @@ export function inFocus(row: AgentConversation, focus: DirectorFocus): boolean {
   return true
 }
 
-export const isNew = (item: DirectorItem, seen: ReadonlyMap<string, number>): boolean =>
-  (seen.get(item.sessionId) ?? 0) < item.attentionAt.getTime()
+export function isNew(item: DirectorItem, seen: ReadonlyMap<string, SeenEntry>): boolean {
+  const last = seen.get(item.sessionId)
+
+  if (!last || (last.reason && last.reason !== item.reason)) return true
+  if (last.questionId && item.questionId)
+    return last.questionId !== item.questionId || last.askedAt !== item.askedAt
+
+  return last.at < item.attentionAt
+}
 
 export type GateResult = { looked: number; fresh: DirectorItem[] }
 
@@ -178,13 +198,14 @@ export async function directorCandidates(
       scope,
       new Date(now.getTime() - MAX_AGE_MS),
       new Date(now.getTime() - MIN_IDLE_MS),
+      input.focus,
     )
   ).filter((row) => !isBot(row) && inFocus(row, input.focus))
 
   if (!rows.length) return { looked: 0, fresh: [] }
   const [access, runs] = await Promise.all([deps.access(rows, scope.userId), deps.activeRuns(rows)])
   const visible = rows.filter((_, i) => Boolean(access[i]) && !runs[i])
-  const seen = new Map(input.seen.map((entry) => [entry.sessionId, entry.at.getTime()]))
+  const seen = new Map(input.seen.map((entry) => [entry.sessionId, entry]))
   const items = visible.map((row) => classifyRow(row, scope.userId, now))
   const fresh = input.sweep ? items : items.filter((item) => isNew(item, seen))
 

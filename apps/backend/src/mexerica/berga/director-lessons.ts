@@ -12,7 +12,13 @@ import {
   parseLessonDraft,
   parseLessonEdit,
 } from './director-lessons-policy'
-import { appendDirectorLog, directorKey, directors, ensureDirector } from './director-store'
+import {
+  appendDirectorLog,
+  directorKey,
+  directorLog,
+  directors,
+  ensureDirector,
+} from './director-store'
 
 import type { DirectorLesson } from './director-store'
 import type { Scope } from './proposal-store'
@@ -28,8 +34,17 @@ const note = (action: string, lesson: DirectorLesson) => {
     ...(lesson.confounded ? ['confounded'] : []),
   ].join(', ')
 
-  return `${action} [${tags}] "${lesson.words}" → ${lesson.meaning}`
+  return `${action} [${tags}]`
 }
+
+const invalidate = { $inc: { revision: 1 }, $unset: { wakeLeaseId: '' as const } }
+
+// Old versions recorded whole lessons without an id. Scrub only their free text for this owner.
+const redactOldNotes = (scope: Scope) =>
+  directorLog().updateMany(
+    { ...directorKey(scope), kind: 'lesson', note: { $regex: '"' } },
+    { $set: { note: '[…]' } },
+  )
 
 export async function listDirectorLessons(scope: Scope, now = new Date()) {
   const doc = await ensureDirector(scope, now)
@@ -58,7 +73,7 @@ export async function teachDirectorLesson(
   }
   const updated = await directors().updateOne(
     { ...directorKey(scope), [`lessons.${String(MAX_LESSONS - 1)}`]: { $exists: false } },
-    { $push: { lessons: lesson }, $set: { updatedAt: now } },
+    { ...invalidate, $push: { lessons: lesson }, $set: { updatedAt: now } },
   )
 
   if (!updated.modifiedCount)
@@ -89,11 +104,12 @@ export async function editDirectorLesson(
   if (!before) throw notFound()
   const lesson = applyLessonEdit(before, edit, now)
   const updated = await directors().updateOne(
-    { ...directorKey(scope), 'lessons.id': id, 'lessons.updatedAt': before.updatedAt },
-    { $set: { 'lessons.$': lesson, updatedAt: now } },
+    { ...directorKey(scope), lessons: { $elemMatch: { id, updatedAt: before.updatedAt } } },
+    { ...invalidate, $set: { 'lessons.$': lesson, updatedAt: now } },
   )
 
   if (!updated.modifiedCount) throw notFound()
+  await redactOldNotes(scope)
   await appendDirectorLog(scope, {
     at: now,
     kind: 'lesson',
@@ -111,10 +127,13 @@ export async function removeDirectorLesson(scope: Scope, id: string, via: Via, n
   const before = doc.lessons?.find((lesson) => lesson.id === id)
 
   if (!before) throw notFound()
-  await directors().updateOne(directorKey(scope), {
-    $pull: { lessons: { id } },
-    $set: { updatedAt: now },
-  })
+  const removed = await directors().updateOne(
+    { ...directorKey(scope), lessons: { $elemMatch: { id, updatedAt: before.updatedAt } } },
+    { ...invalidate, $pull: { lessons: { id } }, $set: { updatedAt: now } },
+  )
+
+  if (!removed.modifiedCount) throw notFound()
+  await redactOldNotes(scope)
   await appendDirectorLog(scope, {
     at: now,
     kind: 'lesson',

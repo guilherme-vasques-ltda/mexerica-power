@@ -26,6 +26,10 @@ export type AutopilotProposalDoc = Scope & {
   sessionId: string
   lastHumanMessageId: string
   taskTitle: string
+  projectId?: string
+  directorWake?: { leaseId: string; revision: number }
+  acceptedSuggestion?: boolean
+  habitKey?: string
   status: AutopilotProposalStatus
   verdict?: AutopilotVerdict
   reasonCode: AutopilotReasonCode
@@ -69,3 +73,12 @@ export type AutopilotClassification = {
 
 export type AutopilotClaim =
   { id: string; claimed: true; leaseId: string } | { id: string; claimed: false }
+
+export type AutopilotSendResult = {
+  ok: true
+  id: string
+  sessionId: string
+  messageId: string
+  sentAt: string
+  mode: AutopilotDeliveryMode
+}

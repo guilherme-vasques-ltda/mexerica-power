@@ -109,8 +109,117 @@ describe('Director wake', () => {
 
     expect(calls).toEqual(['a'])
     expect(out.outcome).toBe('proposed')
-    expect(out.summary?.lines.find((l) => l.sessionId === 'a')?.verdict).toBe('unblocked')
-    expect(out.seen?.map((e) => e.sessionId).sort()).toEqual(['a', 'b', 'shared'])
+    expect(out.summary?.lines.find((l) => l.sessionId === 'a')?.verdict).toBe('needs_you')
+    expect(out.seen?.map((e) => e.sessionId).sort()).toEqual(['a', 'shared'])
+    await runDirectorWake(scope, doc({ seen: out.seen }), { sweep: false }, deps)
+    expect(calls).toEqual(['a', 'b'])
+  })
+
+  test('one private job advances even behind five decisions. Pending diagnoses never request help', async () => {
+    const questions = Array.from({ length: 5 }, (_, i) =>
+      own(String(i), {
+        inputRequests: [
+          {
+            id: 'q',
+            status: 'open',
+            category: 'approval',
+            question: 'Which?',
+            askedAt: minutesAgo(5),
+          },
+        ],
+      } as Partial<AgentConversation>),
+    )
+    const { calls, deps } = harness([...questions, own('sixth')])
+    const out = await runDirectorWake(scope, doc(), { sweep: false }, deps)
+
+    expect(calls).toEqual(['sixth'])
+    expect(out.lines).toHaveLength(5)
+    expect(out.lines.at(-1)?.reason).toBe('proposal')
+    const many = await runDirectorWake(
+      scope,
+      doc(),
+      { sweep: false },
+      harness(['a', 'b', 'c', 'd', 'e'].map((id) => own(id))).deps,
+    )
+
+    expect(many.lines.filter((line) => line.verdict === 'needs_you')).toHaveLength(1)
+    expect(many.lines.filter((line) => line.reason === 'queued')).toHaveLength(4)
+  })
+
+  test('rechecks distinguish new questions from background activity on the same question', async () => {
+    const question = (id: string, minutes: number) =>
+      own('s', {
+        lastActiveAt: minutesAgo(minutes),
+        inputRequests: [
+          { id, status: 'open', category: 'approval', question: 'Which?', askedAt: minutesAgo(20) },
+        ],
+      } as Partial<AgentConversation>)
+    const first = await runDirectorWake(
+      scope,
+      doc(),
+      { sweep: false },
+      harness([question('a', 10)]).deps,
+    )
+    const next = doc({ seen: first.seen })
+
+    expect(first.noticed).toBe(true)
+    expect(
+      (await runDirectorWake(scope, next, { sweep: true }, harness([question('a', 5)]).deps))
+        .noticed,
+    ).toBe(false)
+    expect(
+      (await runDirectorWake(scope, next, { sweep: false }, harness([question('b', 10)]).deps))
+        .noticed,
+    ).toBe(true)
+  })
+
+  test('a failed or unconfirmed diagnosis rotates to the next task without claiming success', async () => {
+    const { deps, calls } = harness([own('a'), own('b')])
+    const failed = await runDirectorWake(
+      scope,
+      doc(),
+      { sweep: false },
+      {
+        ...deps,
+        diagnose: async () => ({ checked: 1, created: 0, failed: 1, proposals: [] }),
+      },
+    )
+
+    expect(failed.seen).toEqual([])
+    expect(failed.noticed).toBe(false)
+    await runDirectorWake(scope, doc({ deferred: failed.deferred }), { sweep: false }, deps)
+    expect(calls).toEqual(['b'])
+    const missing = await runDirectorWake(
+      scope,
+      doc(),
+      { sweep: false },
+      {
+        ...deps,
+        diagnose: async () => ({ checked: 1, created: 1, failed: 0, proposals: [] }),
+      },
+    )
+
+    expect(missing.lines[0]?.reason).toBe('queued')
+    expect(missing.seen).toEqual([])
+  })
+
+  test('a runtime error on one conversation leaves the next one eligible', async () => {
+    const { deps, calls } = harness([own('a'), own('b')])
+    const failed = await runDirectorWake(
+      scope,
+      doc(),
+      { sweep: false },
+      {
+        ...deps,
+        diagnose: () =>
+          Promise.reject(new AppError(409, 'berga_runtime_unsupported', 'unavailable')),
+      },
+    )
+
+    expect(failed.skipReason).toBe('no_model')
+    expect(failed.usedModel).toBe(false)
+    await runDirectorWake(scope, doc({ deferred: failed.deferred }), { sweep: false }, deps)
+    expect(calls).toEqual(['b'])
   })
 
   test('the daily cap and the usage guard keep the model out but still summarize', async () => {
@@ -124,6 +233,7 @@ describe('Director wake', () => {
 
     expect(capped.calls).toEqual([])
     expect(atCap.skipReason).toBe('daily_limit')
+    expect(atCap.seen).toEqual([])
     expect(atCap.summary?.lines).toHaveLength(1)
     const busy = harness([own('a')], { usageShare: () => Promise.resolve(0.85) })
     const guarded = await runDirectorWake(scope, doc(), { sweep: false }, busy.deps)
@@ -273,6 +383,28 @@ describe('Director model chain', () => {
     await expect(strict(scope, candidate, 'pt-BR')).rejects.toThrow('invalid JSON')
   })
 
+  test('one 429 per connection, isolated cooldown, other accounts can still run', async () => {
+    const a = { engine: 'mexerica-engine', runtimeId: 'local_a', model: 'example' } as const
+    const b = { ...a, runtimeId: 'local_b' }
+    const tries: string[] = []
+    const chain = classifyWithChain([a, a, b], 'role', (s) => {
+      tries.push(s.userId)
+
+      return Promise.reject(new AppError(429, 'limit', 'busy'))
+    })
+    const candidate = {
+      sessionId: 's',
+      taskTitle: 'task',
+      lastHumanMessageId: 'm',
+      idleMinutes: 10,
+      interrupted: false,
+      excerpt: [],
+    }
+
+    for (const userId of ['a', 'a', 'b'])
+      await expect(chain({ ...scope, userId }, candidate, 'en')).rejects.toThrow()
+    expect(tries).toEqual(['a', 'a', 'b', 'b'])
+  })
   test('passes the chosen model and level to the runtime, never for other engines', () => {
     expect(
       modelDeps({ engine: 'claude-code', model: 'm', effort: 'high' })?.runtimeDefaults,

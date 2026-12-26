@@ -1,5 +1,7 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { logError, logEvent } from '@/lib/observability'
 import { notifyNudge } from '@/lib/push/notify-entry'
+import { checkMerge } from '@/mexerica/loops/merge'
 import { takeScheduledCheck } from '@/mexerica/scheduled-gate/once/run'
 
 import { noticeFailedReminders } from './reminder-notice'
@@ -58,6 +60,15 @@ async function failReminder(reminder: Reminder, reason: string, now: Date): Prom
 
 async function attemptReminder(reminder: Reminder, now: Date, notify: Notify): Promise<void> {
   try {
+    if (reminder.dedupeKey?.startsWith('loop-merge-') && reminder.createdBy === 'conversation') {
+      const result = await checkMerge(reminder, now)
+
+      if (!result) return
+      await saveReminder(result)
+      await ackReminder(result._id, now, notify)
+
+      return
+    }
     if (reminder.kind === 'task' || reminder.kind === 'alarm') {
       await dispatchTask(reminder, now)
 

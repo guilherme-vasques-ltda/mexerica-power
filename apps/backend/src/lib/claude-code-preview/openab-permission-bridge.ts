@@ -140,6 +140,7 @@ export async function handleOpenAbPermissionRequest(
     /** Mexerica: calls the request may really be about, when codex-acp asks with another one open. */
     otherCalls?: KnownTool[]
     reads?: ReadPermissions
+    loopResult?: (tool: string | null, input: unknown) => Promise<boolean>
     /** Mexerica (MEP-1790): the automation this turn runs, and what its owner lets it do alone. */
     automation?: RunPermissions
     emit: (frame: Record<string, unknown>) => void
@@ -305,6 +306,14 @@ export async function handleOpenAbPermissionRequest(
       'bot_topic_relay',
       'The server only delivers a short answer to its original private topic.',
     )
+  if (
+    !mustAsk &&
+    unattended.headless &&
+    unattended.failFast &&
+    !unattended.wokenChannelIds.length &&
+    (await args.loopResult?.(revealedTool, call.input).catch(() => false))
+  )
+    return allow('loop_result', 'The conversation may finish the check that woke it.')
   if (
     !mustAsk &&
     unattended.headless &&
