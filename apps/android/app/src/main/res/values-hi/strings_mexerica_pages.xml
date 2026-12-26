@@ -3,13 +3,13 @@
     <string name="mexerica_pages_title">मेरे पेज</string>
     <string name="mexerica_pages_description">आपके Bots के बनाए पेज, जिन्हें आपने वेब पर प्रकाशित किया।</string>
     <string name="mexerica_pages_load_failed">आपके पेज लोड नहीं हो सके।</string>
-    <string name="mexerica_pages_empty">अभी कुछ प्रकाशित नहीं है। किसी Bot से पेज बनवाएँ और उसके कार्ड पर “प्रकाशित करें” चुनें।</string>
+    <string name="mexerica_pages_empty">अभी कुछ प्रकाशित नहीं है। अपने कंप्यूटर पर Mexerica में किसी Bot से पेज बनवाएँ और उसके कार्ड पर “प्रकाशित करें” चुनें।</string>
     <string name="mexerica_pages_search">पेज खोजें</string>
     <string name="mexerica_pages_no_match">कुछ भी मेल नहीं खाता.</string>
     <string name="mexerica_pages_usage">इस महीने %2$s में से %1$s नए पेज</string>
     <string name="mexerica_pages_renews">%1$s को नवीनीकृत करता है</string>
     <string name="mexerica_pages_usage_help">पेज अपडेट करने पर पता वही रहता है और गिनती नहीं बढ़ती। हटाने पर गिनती वापस नहीं मिलती।</string>
-    <string name="mexerica_pages_outdated">Drive में नया वर्शन है। चैट के कार्ड से इसे अपडेट करें।</string>
+    <string name="mexerica_pages_outdated">Drive में नया वर्शन है। अपने कंप्यूटर पर Mexerica में चैट के कार्ड से इसे अपडेट करें।</string>
     <string name="mexerica_pages_access">इसे कौन खोल सकता है</string>
     <string name="mexerica_pages_private">सिर्फ़ आप</string>
     <string name="mexerica_pages_private_help">Mexerica से, आपके खाते के साथ खुलता है।</string>

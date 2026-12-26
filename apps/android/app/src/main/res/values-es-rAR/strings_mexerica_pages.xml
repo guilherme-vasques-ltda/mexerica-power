@@ -3,13 +3,13 @@
     <string name="mexerica_pages_title">Mis páginas</string>
     <string name="mexerica_pages_description">Páginas que hicieron tus Bots y publicaste en la web.</string>
     <string name="mexerica_pages_load_failed">No se pudieron cargar tus páginas.</string>
-    <string name="mexerica_pages_empty">Todavía no publicaste nada. Pedile una página a un Bot y elegí Publicar en su tarjeta.</string>
+    <string name="mexerica_pages_empty">Todavía no publicaste nada. En Mexerica en tu computadora, pedile una página a un Bot y elegí Publicar en su tarjeta.</string>
     <string name="mexerica_pages_search">Buscar páginas</string>
     <string name="mexerica_pages_no_match">No hay resultados.</string>
     <string name="mexerica_pages_usage">%1$s de %2$s páginas nuevas este mes</string>
     <string name="mexerica_pages_renews">Se renueva el %1$s</string>
     <string name="mexerica_pages_usage_help">Actualizar una página mantiene su dirección y no cuenta. Eliminarla no devuelve una página al mes.</string>
-    <string name="mexerica_pages_outdated">El Drive tiene una versión más nueva. Actualizala en la tarjeta del chat.</string>
+    <string name="mexerica_pages_outdated">El Drive tiene una versión más nueva. Actualizala en Mexerica en tu computadora, en la tarjeta del chat.</string>
     <string name="mexerica_pages_access">Quién puede abrirla</string>
     <string name="mexerica_pages_private">Solo vos</string>
     <string name="mexerica_pages_private_help">Se abre desde Mexerica, con tu cuenta.</string>

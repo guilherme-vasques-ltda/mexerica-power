@@ -3,13 +3,13 @@
     <string name="mexerica_pages_title">আমার পেজ</string>
     <string name="mexerica_pages_description">আপনার Bot-এর তৈরি যেসব পেজ আপনি ওয়েবে প্রকাশ করেছেন।</string>
     <string name="mexerica_pages_load_failed">আপনার পেজগুলো লোড করা যায়নি।</string>
-    <string name="mexerica_pages_empty">এখনও কিছু প্রকাশ করা হয়নি। কোনো Bot-কে একটি পেজ বানাতে বলুন, তারপর তার কার্ডে “প্রকাশ করুন” বেছে নিন।</string>
+    <string name="mexerica_pages_empty">এখনও কিছু প্রকাশ করা হয়নি। আপনার কম্পিউটারে Mexerica-এ কোনো Bot-কে একটি পেজ বানাতে বলুন, তারপর তার কার্ডে “প্রকাশ করুন” বেছে নিন।</string>
     <string name="mexerica_pages_search">পেজ খুঁজুন</string>
     <string name="mexerica_pages_no_match">কিছুই মেলে না।</string>
     <string name="mexerica_pages_usage">এই মাসে %2$sটির মধ্যে %1$sটি নতুন পেজ</string>
     <string name="mexerica_pages_renews">%1$s পুনর্নবীকরণ</string>
     <string name="mexerica_pages_usage_help">পেজ আপডেট করলে ঠিকানা একই থাকে এবং তা গোনা হয় না। মুছলে সংখ্যা ফেরত পাওয়া যায় না।</string>
-    <string name="mexerica_pages_outdated">Drive-এ আরও নতুন সংস্করণ আছে। চ্যাটের কার্ড থেকে আপডেট করুন।</string>
+    <string name="mexerica_pages_outdated">Drive-এ আরও নতুন সংস্করণ আছে। আপনার কম্পিউটারে Mexerica-এ চ্যাটের কার্ড থেকে আপডেট করুন।</string>
     <string name="mexerica_pages_access">কে এটি খুলতে পারবে</string>
     <string name="mexerica_pages_private">শুধু আপনি</string>
     <string name="mexerica_pages_private_help">Mexerica থেকে, আপনার অ্যাকাউন্ট দিয়ে খোলে।</string>

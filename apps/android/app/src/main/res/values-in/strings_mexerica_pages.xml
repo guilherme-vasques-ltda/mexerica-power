@@ -3,13 +3,13 @@
     <string name="mexerica_pages_title">Halaman saya</string>
     <string name="mexerica_pages_description">Halaman buatan Bot Anda yang Anda terbitkan di web.</string>
     <string name="mexerica_pages_load_failed">Tidak dapat memuat halaman Anda.</string>
-    <string name="mexerica_pages_empty">Belum ada yang diterbitkan. Minta sebuah halaman kepada Bot, lalu pilih Terbitkan di kartunya.</string>
+    <string name="mexerica_pages_empty">Belum ada yang diterbitkan. Di Mexerica pada komputer Anda, minta sebuah halaman kepada Bot, lalu pilih Terbitkan di kartunya.</string>
     <string name="mexerica_pages_search">Cari halaman</string>
     <string name="mexerica_pages_no_match">Tidak ada yang cocok.</string>
     <string name="mexerica_pages_usage">%1$s dari %2$s halaman baru bulan ini</string>
     <string name="mexerica_pages_renews">Diperpanjang %1$s</string>
     <string name="mexerica_pages_usage_help">Memperbarui halaman mempertahankan alamatnya dan tidak dihitung. Menghapus tidak mengembalikan jatah.</string>
-    <string name="mexerica_pages_outdated">Drive memiliki versi yang lebih baru. Perbarui lewat kartu di chat.</string>
+    <string name="mexerica_pages_outdated">Drive memiliki versi yang lebih baru. Perbarui di Mexerica pada komputer Anda, lewat kartu di chat.</string>
     <string name="mexerica_pages_access">Siapa yang bisa membukanya</string>
     <string name="mexerica_pages_private">Hanya Anda</string>
     <string name="mexerica_pages_private_help">Dibuka dari Mexerica, dengan akun Anda.</string>

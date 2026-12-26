@@ -3,13 +3,13 @@
     <string name="mexerica_pages_title">自分のページ</string>
     <string name="mexerica_pages_description">Botが作成し、あなたがWebに公開したページです。</string>
     <string name="mexerica_pages_load_failed">ページを読み込めませんでした。</string>
-    <string name="mexerica_pages_empty">まだ公開したページはありません。Botにページを頼み、そのカードで「公開」を選んでください。</string>
+    <string name="mexerica_pages_empty">まだ公開したページはありません。コンピューターのMexericaでBotにページを頼み、そのカードで「公開」を選んでください。</string>
     <string name="mexerica_pages_search">ページを検索</string>
     <string name="mexerica_pages_no_match">一致するものがありません。</string>
     <string name="mexerica_pages_usage">今月の新しいページ: %2$s件中%1$s件</string>
     <string name="mexerica_pages_renews">%1$s に更新</string>
     <string name="mexerica_pages_usage_help">ページを更新してもアドレスは変わらず、件数にも数えません。削除しても件数は戻りません。</string>
-    <string name="mexerica_pages_outdated">Driveに新しいバージョンがあります。チャットのカードから更新してください。</string>
+    <string name="mexerica_pages_outdated">Driveに新しいバージョンがあります。コンピューターのMexericaで、チャットのカードから更新してください。</string>
     <string name="mexerica_pages_access">開ける人</string>
     <string name="mexerica_pages_private">自分だけ</string>
     <string name="mexerica_pages_private_help">Mexericaから、あなたのアカウントで開きます。</string>

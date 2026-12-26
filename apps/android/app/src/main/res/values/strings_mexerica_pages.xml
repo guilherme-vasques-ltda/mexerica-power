@@ -3,13 +3,13 @@
     <string name="mexerica_pages_title">My pages</string>
     <string name="mexerica_pages_description">Pages your Bots made and you published on the web.</string>
     <string name="mexerica_pages_load_failed">Could not load your pages.</string>
-    <string name="mexerica_pages_empty">Nothing published yet. Ask a Bot for a page and choose Publish on its card.</string>
+    <string name="mexerica_pages_empty">Nothing published yet. In Mexerica on your computer, ask a Bot for a page and choose Publish on its card.</string>
     <string name="mexerica_pages_search">Search pages</string>
     <string name="mexerica_pages_no_match">Nothing matches.</string>
     <string name="mexerica_pages_usage">%1$s of %2$s new pages this month</string>
     <string name="mexerica_pages_renews">Renews %1$s</string>
     <string name="mexerica_pages_usage_help">Updating a page keeps its address and does not count. Deleting does not give one back.</string>
-    <string name="mexerica_pages_outdated">The Drive has a newer version. Update it on the card in the chat.</string>
+    <string name="mexerica_pages_outdated">The Drive has a newer version. Update it in Mexerica on your computer, on the card in the chat.</string>
     <string name="mexerica_pages_access">Who can open it</string>
     <string name="mexerica_pages_private">Only you</string>
     <string name="mexerica_pages_private_help">Opens from Mexerica, with your account.</string>

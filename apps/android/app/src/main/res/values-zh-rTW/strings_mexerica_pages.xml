@@ -3,13 +3,13 @@
     <string name="mexerica_pages_title">我的頁面</string>
     <string name="mexerica_pages_description">由你的 Bot 製作、你發布到網路上的頁面。</string>
     <string name="mexerica_pages_load_failed">無法載入你的頁面。</string>
-    <string name="mexerica_pages_empty">尚未發布任何內容。請讓 Bot 製作一個頁面，然後在其卡片上選擇「發布」。</string>
+    <string name="mexerica_pages_empty">尚未發布任何內容。請在電腦上的 Mexerica 中讓 Bot 製作一個頁面，然後在其卡片上選擇「發布」。</string>
     <string name="mexerica_pages_search">搜尋頁面</string>
     <string name="mexerica_pages_no_match">沒有相符的結果。</string>
     <string name="mexerica_pages_usage">本月新頁面：%1$s/%2$s</string>
     <string name="mexerica_pages_renews">%1$s 續訂</string>
     <string name="mexerica_pages_usage_help">更新頁面會保留原網址，也不計入數量。刪除頁面不會退還數量。</string>
-    <string name="mexerica_pages_outdated">Drive 中有較新的版本。請在聊天中的卡片上更新。</string>
+    <string name="mexerica_pages_outdated">Drive 中有較新的版本。請在電腦上的 Mexerica 中，透過聊天中的卡片更新。</string>
     <string name="mexerica_pages_access">誰可以開啟</string>
     <string name="mexerica_pages_private">僅限你自己</string>
     <string name="mexerica_pages_private_help">使用你的帳號從 Mexerica 開啟。</string>

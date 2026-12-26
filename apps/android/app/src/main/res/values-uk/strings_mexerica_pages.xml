@@ -3,13 +3,13 @@
     <string name="mexerica_pages_title">Мої сторінки</string>
     <string name="mexerica_pages_description">Сторінки, які створили ваші Боти, а ви опублікували в інтернеті.</string>
     <string name="mexerica_pages_load_failed">Не вдалося завантажити ваші сторінки.</string>
-    <string name="mexerica_pages_empty">Поки нічого не опубліковано. Попросіть Бота зробити сторінку й натисніть «Опублікувати» на її картці.</string>
+    <string name="mexerica_pages_empty">Поки нічого не опубліковано. У Mexerica на комп’ютері попросіть Бота зробити сторінку й натисніть «Опублікувати» на її картці.</string>
     <string name="mexerica_pages_search">Пошук сторінок</string>
     <string name="mexerica_pages_no_match">Нічого не збігається.</string>
     <string name="mexerica_pages_usage">Нових сторінок цього місяця: %1$s з %2$s</string>
     <string name="mexerica_pages_renews">Відновлює %1$s</string>
     <string name="mexerica_pages_usage_help">Оновлення зберігає адресу сторінки й не враховується в ліміті. Видалення не повертає сторінку до ліміту.</string>
-    <string name="mexerica_pages_outdated">На Drive є новіша версія. Оновіть сторінку на картці в чаті.</string>
+    <string name="mexerica_pages_outdated">На Drive є новіша версія. Оновіть сторінку в Mexerica на комп’ютері, на картці в чаті.</string>
     <string name="mexerica_pages_access">Хто може відкрити</string>
     <string name="mexerica_pages_private">Лише ви</string>
     <string name="mexerica_pages_private_help">Відкривається з Mexerica з вашим обліковим записом.</string>

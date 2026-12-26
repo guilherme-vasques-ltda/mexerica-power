@@ -3,13 +3,13 @@
     <string name="mexerica_pages_title">Che páginakuéra</string>
     <string name="mexerica_pages_description">Umi página nde Bot-kuéra ojapova’ekue ha nde remoherakuãva web-pe.</string>
     <string name="mexerica_pages_load_failed">Ndaikatúi oñemyenyhẽ nde páginakuéra.</string>
-    <string name="mexerica_pages_empty">Ne’ĩra eremoherakuã mba’eve. Ejerure peteĩ Bot-pe página ha eiporavo Omoherakuã itarhétape.</string>
+    <string name="mexerica_pages_empty">Ne’ĩra eremoherakuã mba’eve. Mexerica-pe ne computadora-pe, ejerure peteĩ Bot-pe página ha eiporavo Omoherakuã itarhétape.</string>
     <string name="mexerica_pages_search">Eheka página</string>
     <string name="mexerica_pages_no_match">Mba’eve ndojoajúi.</string>
     <string name="mexerica_pages_usage">%1$s página pyahu %2$s-gui ko jasýpe</string>
     <string name="mexerica_pages_renews">Ombopyahu %1$s.</string>
     <string name="mexerica_pages_usage_help">Rembopyahúramo página, hendaite opyta ha ndojepapái. Rembogue ramo, ndojevýi ndéve.</string>
-    <string name="mexerica_pages_outdated">Drive-pe oĩ versión ipyahuvéva. Embopyahu itarhéta rupive chat-pe.</string>
+    <string name="mexerica_pages_outdated">Drive-pe oĩ versión ipyahuvéva. Embopyahu Mexerica-pe ne computadora-pe, itarhéta rupive chat-pe.</string>
     <string name="mexerica_pages_access">Máva ikatu oipe’a</string>
     <string name="mexerica_pages_private">Nde añoite</string>
     <string name="mexerica_pages_private_help">Ojepe’a Mexerica guive, nde cuenta ndive.</string>

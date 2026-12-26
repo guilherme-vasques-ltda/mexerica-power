@@ -97,7 +97,7 @@ class MyPagesScreenTest {
     @Test fun showsThePagesAndTheMonth() {
         open()
         waitForText("Loja")
-        listOf("3 de 10 páginas novas neste mês", "Renova em 1 de janeiro", "loja.mexerica.page", "Só você", "O Drive tem uma versão mais nova")
+        listOf("3 de 10 páginas novas neste mês", "Renova em 1 de janeiro", "loja.mexerica.page", "Só você", "O Drive tem uma versão mais nova. Atualize no Mexerica do computador, pelo cartão no chat.")
             .forEach(::waitForText)
         compose.onNode(hasSetTextAction()).performTextInput("outra")
         waitForText("Nada encontrado.")
@@ -135,7 +135,7 @@ class MyPagesScreenTest {
         waitForText("O arquivo continua no Drive do Bot.")
         assertEquals(listOf("GET /agent/mexerica-pages"), asked.toList())
         compose.onNodeWithTag("mexerica-pages-confirm").performClick()
-        waitForText("Nada publicado ainda")
+        waitForText("Nada publicado ainda. No Mexerica do computador, peça uma página a um Bot e escolha Publicar no cartão dela.")
         assertEquals(listOf("GET /agent/mexerica-pages", "DELETE /agent/mexerica-pages/p1?version=1", "GET /agent/mexerica-pages"), asked.toList())
     }
 

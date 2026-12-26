@@ -3,13 +3,13 @@
     <string name="mexerica_pages_title">我的页面</string>
     <string name="mexerica_pages_description">由你的 Bot 制作、你发布到网上的页面。</string>
     <string name="mexerica_pages_load_failed">无法加载你的页面。</string>
-    <string name="mexerica_pages_empty">还没有发布任何内容。请让 Bot 制作一个页面，然后在其卡片上选择“发布”。</string>
+    <string name="mexerica_pages_empty">还没有发布任何内容。请在电脑上的 Mexerica 中让 Bot 制作一个页面，然后在其卡片上选择“发布”。</string>
     <string name="mexerica_pages_search">搜索页面</string>
     <string name="mexerica_pages_no_match">没有匹配的结果。</string>
     <string name="mexerica_pages_usage">本月新页面：%1$s/%2$s</string>
     <string name="mexerica_pages_renews">%1$s 续费</string>
     <string name="mexerica_pages_usage_help">更新页面会保留原地址，也不计入数量。删除页面不会退还数量。</string>
-    <string name="mexerica_pages_outdated">Drive 中有更新的版本。请在聊天中的卡片上更新。</string>
+    <string name="mexerica_pages_outdated">Drive 中有更新的版本。请在电脑上的 Mexerica 中，通过聊天中的卡片更新。</string>
     <string name="mexerica_pages_access">谁可以打开</string>
     <string name="mexerica_pages_private">仅你自己</string>
     <string name="mexerica_pages_private_help">使用你的账号从 Mexerica 打开。</string>

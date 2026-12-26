@@ -3,13 +3,13 @@
     <string name="mexerica_pages_title">Mes pages</string>
     <string name="mexerica_pages_description">Les pages créées par vos Bots et que vous avez publiées sur le web.</string>
     <string name="mexerica_pages_load_failed">Impossible de charger vos pages.</string>
-    <string name="mexerica_pages_empty">Rien de publié pour l’instant. Demandez une page à un Bot, puis choisissez Publier sur sa carte.</string>
+    <string name="mexerica_pages_empty">Rien de publié pour l’instant. Dans Mexerica sur votre ordinateur, demandez une page à un Bot, puis choisissez Publier sur sa carte.</string>
     <string name="mexerica_pages_search">Rechercher des pages</string>
     <string name="mexerica_pages_no_match">Aucun résultat.</string>
     <string name="mexerica_pages_usage">%1$s nouvelles pages sur %2$s ce mois-ci</string>
     <string name="mexerica_pages_renews">Renouvellement le %1$s</string>
     <string name="mexerica_pages_usage_help">Mettre à jour une page garde son adresse et ne compte pas. La supprimer ne rend pas une page au mois.</string>
-    <string name="mexerica_pages_outdated">Le Drive contient une version plus récente. Mettez la page à jour depuis sa carte dans le chat.</string>
+    <string name="mexerica_pages_outdated">Le Drive contient une version plus récente. Mettez la page à jour dans Mexerica sur votre ordinateur, depuis sa carte dans le chat.</string>
     <string name="mexerica_pages_access">Qui peut l’ouvrir</string>
     <string name="mexerica_pages_private">Vous seul</string>
     <string name="mexerica_pages_private_help">S’ouvre depuis Mexerica, avec votre compte.</string>

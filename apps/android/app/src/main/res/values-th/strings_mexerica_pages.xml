@@ -3,13 +3,13 @@
     <string name="mexerica_pages_title">หน้าของฉัน</string>
     <string name="mexerica_pages_description">หน้าที่ Bot ของคุณสร้างและคุณเผยแพร่บนเว็บ</string>
     <string name="mexerica_pages_load_failed">โหลดหน้าของคุณไม่สำเร็จ</string>
-    <string name="mexerica_pages_empty">ยังไม่มีหน้าที่เผยแพร่ ขอให้ Bot สร้างหน้า แล้วเลือก เผยแพร่ บนการ์ดของหน้านั้น</string>
+    <string name="mexerica_pages_empty">ยังไม่มีหน้าที่เผยแพร่ ใน Mexerica บนคอมพิวเตอร์ ขอให้ Bot สร้างหน้า แล้วเลือก เผยแพร่ บนการ์ดของหน้านั้น</string>
     <string name="mexerica_pages_search">ค้นหาหน้า</string>
     <string name="mexerica_pages_no_match">ไม่พบรายการที่ตรงกัน</string>
     <string name="mexerica_pages_usage">หน้าใหม่เดือนนี้ %1$s จาก %2$s</string>
     <string name="mexerica_pages_renews">ต่ออายุ %1$s</string>
     <string name="mexerica_pages_usage_help">การอัปเดตหน้าจะใช้ที่อยู่เดิมและไม่นับรวม การลบจะไม่คืนจำนวนหน้า</string>
-    <string name="mexerica_pages_outdated">ใน Drive มีเวอร์ชันใหม่กว่า อัปเดตได้จากการ์ดในแชต</string>
+    <string name="mexerica_pages_outdated">ใน Drive มีเวอร์ชันใหม่กว่า อัปเดตได้ใน Mexerica บนคอมพิวเตอร์ จากการ์ดในแชต</string>
     <string name="mexerica_pages_access">ใครเปิดได้บ้าง</string>
     <string name="mexerica_pages_private">เฉพาะคุณ</string>
     <string name="mexerica_pages_private_help">เปิดจาก Mexerica ด้วยบัญชีของคุณ</string>
