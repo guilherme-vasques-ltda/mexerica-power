@@ -21,6 +21,7 @@ const NOT_SENT = new Set([
   'cancelled',
   'media_gone',
 ])
+
 export const NOTHING_SENT = {
   status: 'unavailable',
   note: 'The message could not be sent; nothing went out.',

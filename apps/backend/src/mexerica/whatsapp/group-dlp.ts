@@ -39,8 +39,11 @@ export async function groupRisk(text: string) {
     for (const match of normalized.matchAll(/\bpix\b/gi)) {
       const near = normalized.slice(Math.max(0, match.index - 80), match.index + 83)
 
-      if (/\S+@\S+|(?:\d[ ().+/-]*){8}|[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}/i.test(near))
-        return 'pix'
+      const address = /\S@\S/.test(near)
+      const phone = /\d{8}/.test(near.replace(/[ ().+/-]/g, ''))
+      const randomKey = /[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}/i.test(near)
+
+      if (address || phone || randomKey) return 'pix'
     }
   }
   // Check each possible end at a digit boundary. A second number after a space

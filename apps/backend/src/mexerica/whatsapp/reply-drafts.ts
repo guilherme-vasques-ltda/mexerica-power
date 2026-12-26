@@ -30,7 +30,7 @@ export function replyDrafts(keys?: SessionSealKeys) {
     if (!keys) return heldText(row._id.toHexString())
     if (!row.sealed) return undefined
 
-    return openSessionValue(keys, 'draft:' + row._id, row.sealed).plaintext
+    return openSessionValue(keys, 'draft:' + row._id.toHexString(), row.sealed).plaintext
   }
 
   async function current(row: Draft, deps: BotToolDeps, renew = false) {
@@ -163,6 +163,7 @@ export function replyDrafts(keys?: SessionSealKeys) {
     async review(owner: Owner, id: string, revision: number, deps: BotToolDeps) {
       const filter = pending(owner, id, revision)
       const row = await drafts().findOne(filter)
+
       if (!row) return { status: 'unavailable' }
       const live = await current(row, deps, true)
 

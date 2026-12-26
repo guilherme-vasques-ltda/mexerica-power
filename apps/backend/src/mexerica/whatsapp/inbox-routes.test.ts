@@ -122,6 +122,7 @@ function setup(settings = on, withInbox = true) {
     ownBot,
     ...(withInbox ? { inbox } : {}),
   }).onError(errorHandler)
+
   addDraftRoutes(app, ownedBy(ownBot), {
     numbers,
     ready: () => true,

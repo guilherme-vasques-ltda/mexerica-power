@@ -61,6 +61,7 @@ async function setup(host = true, group = false) {
     forget: async () => {},
     send: async (params) => {
       sent.push(params)
+
       return { id: 'sent' }
     },
   }
@@ -104,7 +105,10 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('WhatsApp draft review', () => {
     const { send, sent } = await setup(false)
     const results = await Promise.all([send('edited'), send('edited')])
 
-    expect(results.map((r) => r.status).sort()).toEqual(['review_again', 'sent'])
+    expect(results.map((r) => r.status).sort((a, b) => a.localeCompare(b))).toEqual([
+      'review_again',
+      'sent',
+    ])
     expect(sent).toHaveLength(1)
     expect(sent[0]).toMatchObject({ text: 'edited', to: 'chat', generation: 3 })
   })
@@ -227,6 +231,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('WhatsApp draft review', () => {
 
     deps.send = async (params) => {
       sent.push(params)
+
       return {}
     }
     expect((await send()).status).toBe('delivery_unknown')
@@ -240,7 +245,9 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('WhatsApp draft review', () => {
 
     deps.send = async () => {
       calls++
-      throw Object.assign(new Error('Simulated bridge failure'), { code: calls === 1 ? 'not_connected' : 'timeout' })
+      throw Object.assign(new Error('Simulated bridge failure'), {
+        code: calls === 1 ? 'not_connected' : 'timeout',
+      })
     }
     expect((await send()).status).toBe('unavailable')
     expect((await send()).status).toBe('review_again')
