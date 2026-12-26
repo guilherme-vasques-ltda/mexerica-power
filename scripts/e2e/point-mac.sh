@@ -49,6 +49,9 @@ ditto -x -k "$work/final.zip" /Applications
 app=/Applications/Mexerica.app
 codesign --verify --deep --strict "$app"
 spctl -a -vv "$app"
+mkdir -p build/local-runtime
+cp -R "$app/Contents/Resources/local-runtime" build/local-runtime/darwin-arm64
+test -f build/local-runtime/darwin-arm64/manifest.json
 step permissions
 allow() {
   local db=$1 service=$2 run=$3
