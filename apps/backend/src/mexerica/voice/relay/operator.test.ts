@@ -6,11 +6,13 @@ import { WORKING_FIRST_MS, WORKING_REPEAT_MS } from './ending'
 import { LiveOperator } from './operator'
 import { voiceRouter } from './router'
 import { ECHO_MARGIN_MS } from './turns'
+import { OtherWaits } from './other-waits'
 import { SAID, UPDATE_PREFIX } from './words'
 
 import type { Ask, Said } from './ask'
 import type { CarCall } from './car'
 import type { ChatBridge } from './chat'
+import type { CallTicket } from './limits'
 import type { Judged, Proposal, Router, RouterAsk } from './router'
 import type { Clock } from './clock'
 
@@ -966,6 +968,105 @@ describe('the operator and the Bot', () => {
 
     return h
   }
+
+  const IN_CAR: CallTicket = {
+    id: 'call-1',
+    userId: 'person',
+    sessionId: 'conv-1',
+    provider: 'openai',
+    model: 'gpt-live-1.2',
+    voice: 'marin',
+    language: 'pt-BR',
+    silenceSeconds: 60,
+    opens: true,
+    car: true,
+  }
+
+  test('what waits in another conversation is opened in the call, answered there alone, and the call goes on', async () => {
+    const h = harness({ cards: [READ] })
+    const elsewhere = { cards: [{ ...READ, id: 'other', key: 'other' }], may: true }
+    const taken: [string, string][] = []
+    const others = new OtherWaits(IN_CAR, {
+      may: () => Promise.resolve(elsewhere.may),
+      chat: () => ({
+        asks: () => Promise.resolve(elsewhere.cards),
+        answer: (key, said) => {
+          taken.push([key, said.verdict])
+          elsewhere.cards = []
+
+          return Promise.resolve('taken')
+        },
+      }),
+    })
+
+    const turn = others.turns(h.operator)
+    const look = async () => {
+      h.operator.options.car = others.car
+      await h.advance(0)
+    }
+
+    h.operator.options.chat = others.over(h.operator.options.chat)
+    await look()
+    await h.announce()
+    await h.advance(2_000)
+    expect(h.told.at(-1)?.text).toContain('no need to end this call')
+    expect(h.states).toEqual(['card-1 read'])
+
+    turn?.('conv-2')
+    await look()
+    expect(h.appCards.at(-1)?.id).toBe('card-2')
+    // The card of the call's own conversation, and a yes before the end, allow nothing.
+    h.operator.tapped('card-1', true)
+    h.operator.tapped('card-2', true)
+    await h.advance(0)
+    expect(taken).toEqual([])
+    await h.announce('Cartão card 2: o Bot quer: read, em src/app.ts.')
+    await h.advance(2_000)
+    expect(h.states).toContain('card-2 read')
+    h.operator.tapped('card-2', true)
+    await h.advance(0)
+    expect(taken).toEqual([['other', 'yes']])
+    expect(h.answers).toEqual([])
+    expect(h.states).toContain('card-2 allowed')
+
+    turn?.(null)
+    await look()
+    expect(h.appCards.at(-1)?.id).toBe('card-3')
+    expect(h.ended).toEqual([])
+  })
+
+  test('another conversation the person may no longer answer in shows and takes nothing', async () => {
+    const given: string[] = []
+    const others = new OtherWaits(IN_CAR, {
+      may: () => Promise.resolve(false),
+      chat: () => ({
+        asks: () => Promise.resolve([READ]),
+        answer: (key) => {
+          given.push(key)
+
+          return Promise.resolve('taken')
+        },
+      }),
+    })
+    const h = harness()
+
+    others.turns(h.operator)?.('conv-2')
+    const chat = others.over(h.operator.options.chat)
+
+    expect(await chat.asks()).toEqual([])
+    expect(await chat.answer(READ.key, { verdict: 'yes', words: 'yes' })).toBe('changed')
+    expect(given).toEqual([])
+  })
+
+  test('a request left for later stops being read, and still waits', async () => {
+    const h = harness({ cards: [READ], car: 'buttons' })
+
+    await h.announce()
+    h.operator.cards.turned(false)
+    await h.advance(0)
+    expect(h.told.some(({ text }) => text.includes('left that request for later'))).toBe(true)
+    expect(h.answers).toEqual([])
+  })
 
   test('a proposed request goes to the Bot once, in the exact words said', async () => {
     const h = await proposed()
