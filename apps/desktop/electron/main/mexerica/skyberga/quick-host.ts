@@ -4,6 +4,7 @@ import { desktopApps } from './windows-apps.ts'
 import { executorKeys, isQuickShortcut, quickScrollInput } from './quick-input.ts'
 import { asksAgain, NOT_REPEATED, repeats } from './again.ts'
 import { createQuickScroll } from './quick-scroll.ts'
+import { secondLook } from './second-look.ts'
 import { clickHere } from './click-here.ts'
 import { pointAtText } from './point-text.ts'
 import { createQuickRunner } from './quick-runner.ts'
@@ -258,7 +259,7 @@ export function createQuickHostHooks(
     last = { sessionId: null, text: null }
     const result: QuickRunResult = (await pointAtText(core, text))
       ? { handled: true, ok: true, intent: 'point' }
-      : ((await clickHere(core, text)) ?? (await runner.run(text)))
+      : await secondLook(core, async () => (await clickHere(core, text)) ?? runner.run(text))
 
     if (mine === turn) {
       const sessionId = result.handled ? session() : undefined
