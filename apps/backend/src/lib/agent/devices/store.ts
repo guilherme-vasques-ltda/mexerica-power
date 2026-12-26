@@ -45,6 +45,7 @@ export type AgentDeviceBox = {
   servedAt?: Date
   /** Since when its host is not connected while the machine runs, and when that was last read. */
   unseen?: { since: Date; checkedAt: Date }
+  retiredAt?: Date
 }
 
 export type DeviceGrant = {

@@ -1,6 +1,6 @@
 //! `mexerica machine`: a computer in the operator's stock, before it belongs to any team. It
 //! enrolls with a one-time code, keeps its own key and then only reports what it measures.
-//! It signs in to nothing, opens no port and takes no work: no answer of the server is run.
+//! Reporting alone signs in to nothing or takes work. Binding is a separate operation.
 
 use std::io::Read as _;
 use std::os::unix::fs::PermissionsExt;
@@ -18,6 +18,9 @@ use sha2::{Digest, Sha256};
 
 use crate::mexerica::hex;
 
+#[path = "stock_binding.rs"]
+mod binding;
+
 const DEFAULT_DIR: &str = "/var/lib/mexerica-machine";
 const PROTOCOL: u32 = 1;
 const DOMAIN: &str = "mexerica-machine-signal:v1\n";
@@ -34,6 +37,8 @@ pub enum MachineCommand {
     },
     /// Report this computer's health until the service is stopped.
     Run,
+    #[command(hide = true)]
+    Bind,
 }
 
 #[derive(Serialize, Deserialize)]
@@ -53,6 +58,10 @@ pub async fn command(command: &MachineCommand) -> Result<i32> {
             Ok(0)
         }
         MachineCommand::Run => run(&dir).await,
+        MachineCommand::Bind => {
+            binding::bind(&dir).await?;
+            Ok(0)
+        }
     }
 }
 
