@@ -1,5 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { expect, spyOn, test } from 'bun:test'
+import { config } from '@/config'
 import * as db from '@/lib/agent/db'
 import { mergeToolHandlers } from '@/lib/claude-code-preview/preview-tool-context'
 import { resolvePreviewToolContext } from '@/lib/claude-code-preview/preview-tool-context-resolve'
@@ -102,4 +103,15 @@ test('regular chats, coordinators, the single-tool runtime and sessions without 
   const basic = groups.slice(deviceTools.length)
 
   expect(names(toolModulesForRuntime(basic, 'claude-code', false, true))).toEqual(names(basic))
+})
+
+test('disabling the compact catalog on Codex also restores the full Skyberga catalog', () => {
+  const enabled = config.mexericaLeanToolsCodex
+
+  try {
+    config.mexericaLeanToolsCodex = false
+    expect(toolModulesForRuntime(groups, 'codex', false, true)).toBe(groups)
+  } finally {
+    config.mexericaLeanToolsCodex = enabled
+  }
 })
