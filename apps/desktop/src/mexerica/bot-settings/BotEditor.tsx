@@ -10,10 +10,12 @@ import { useLeaveGuard } from '../settings-link/leaveGuard'
 
 import { BotCommandsSection } from './BotCommandsSection'
 import { BotMemorySection } from './BotMemorySection'
+import { botSkillsAndCopy } from './editorOptions'
 import { BOT_TABS } from './route'
 import { SectionFold } from './section-fold'
 import { useBotDraft } from './useBotDraft'
 
+import type { AgentConversation } from '../../api/agent-types'
 import type { BotTab } from './route'
 import type { BotDraft } from './useBotDraft'
 import type { ReactNode } from 'react'
@@ -22,6 +24,7 @@ const LABELS: Record<BotTab, () => string> = {
   general: () => t('General'),
   connections: () => t('Connections'),
   instructions: () => t('Instructions'),
+  skills: () => t('Skills'),
   automations: () => t('Automations'),
   tools: () => t('Tools'),
 }
@@ -55,6 +58,7 @@ export function BotEditor({
   bot,
   title,
   instructions,
+  rows,
   runtimeId,
   initialTab = 'general',
   sections,
@@ -64,6 +68,7 @@ export function BotEditor({
   title: string
   /** As saved; the caller waits for it, so an unread text is never saved over. */
   instructions: string
+  rows?: readonly AgentConversation[]
   runtimeId: string | undefined
   initialTab?: BotTab
   /** The settings that apply at once, for each tab. */
@@ -71,11 +76,15 @@ export function BotEditor({
 }) {
   const draft = useBotDraft(teamId, bot, title, instructions)
   const { dirty } = draft
-  const [tab, setTab] = useState<BotTab>(initialTab)
+  const expanded = botSkillsAndCopy.use()
+  const tabs = expanded ? BOT_TABS : BOT_TABS.filter((id) => id !== 'skills')
+
+  const first = !expanded && initialTab === 'skills' ? 'connections' : initialTab
+  const [tab, setTab] = useState<BotTab>(first)
   // A tab opened once stays mounted: a note being written survives a look at another tab.
-  const [seen, setSeen] = useState<ReadonlySet<BotTab>>(() => new Set([initialTab]))
+  const [seen, setSeen] = useState<ReadonlySet<BotTab>>(() => new Set([first]))
   const [leaving, setLeaving] = useState<{ proceed: () => void } | null>(null)
-  const ask = useCallback((proceed: () => void) => setLeaving({ proceed }), [])
+  const ask = useCallback((proceed: () => void) => setLeaving({ proceed }), [setLeaving])
 
   useLeaveGuard(dirty, ask)
 
@@ -97,6 +106,7 @@ export function BotEditor({
       </DraftForm>
     ),
     connections: null,
+    skills: null,
     instructions: (
       <>
         <DraftForm draft={draft}>
@@ -105,7 +115,10 @@ export function BotEditor({
             sessionId={bot}
             name={title}
             instructions={draft.instructions}
+            rows={expanded ? rows : undefined}
             onInstructionsChange={(next) => draft.edit({ instructions: next })}
+            unsaved={draft.instructions !== instructions}
+            onInstructionsRestored={(text) => void draft.restored(text)}
           />
         </DraftForm>
         <SectionFold value="open">
@@ -137,13 +150,13 @@ export function BotEditor({
           aria-label={t('Edit Bot')}
           className="flex flex-wrap gap-x-5 border-b border-line-control"
         >
-          {BOT_TABS.map((id) => (
+          {tabs.map((id) => (
             <Tabs.Tab key={id} value={id} className={tabClass}>
               {LABELS[id]()}
             </Tabs.Tab>
           ))}
         </Tabs.List>
-        {BOT_TABS.map((id) => (
+        {tabs.map((id) => (
           <Tabs.Panel
             key={id}
             value={id}

@@ -32,7 +32,8 @@ import { createMessageMetadata } from '@/lib/agent/message-attribution'
 import { AppError } from '@/lib/errors'
 import { ownerTopicReply } from '@/mexerica/bot-topics/human-answer'
 import { appDirectory, assertGuestNoticed } from '@/mexerica/guest-turn/add'
-import { announcesTurnPause } from '@/mexerica/turn-pause/chat'
+import { refuseMakingOutsideProject } from '@/mexerica/reserved-bots/caller'
+import { chatClient } from '@/mexerica/chat-ui/channel-client'
 
 import { buildConversationOwnerMap } from './conversation-view'
 import { refuseAgentIntoReserved } from './reserved-guard'
@@ -90,6 +91,8 @@ async function agentsResponse(channel: AgentConversation | null) {
 channelRoutes.post('/channels', async (c) => {
   const body = await readBody(c)
   const teamId = await requireTeam(c, body)
+
+  await refuseMakingOutsideProject(c)
   // A chat may go unnamed: each member then sees it called by the others in it.
   const title = typeof body.title === 'string' ? body.title.trim() : ''
 
@@ -297,7 +300,7 @@ channelRoutes.post('/conversations/:sessionId/channel-messages', async (c) => {
     metadata,
     files: upload ? [upload] : [],
     signedIn: Boolean(c.get('sessionId')),
-    turnPause: announcesTurnPause(body),
+    chatClient: chatClient(body.clientCapabilities),
     topicReply: ownerTopicReply(c.req.header('X-Atlas-Locale'), !token && !c.get('agentRun')),
   })
   // Speaking in a channel is joining it, as it is anywhere else.

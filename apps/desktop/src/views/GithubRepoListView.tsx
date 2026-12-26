@@ -9,6 +9,7 @@ import { t } from '../i18n'
 import { withResourceListCache, resourceListCacheKey } from '../lib/resourceListCache'
 import { useLinkOnlyRowMenu, useWorkspaceRowLink } from '../lib/workspaceRowLink'
 
+import { CenteredError, CenteredLoading } from './CenteredPanels'
 import { useResourceList } from './useResourceList'
 
 import type { Column } from '../components/Table'
@@ -131,21 +132,11 @@ export function GithubRepoListView({
   ]
 
   if (error) {
-    return (
-      <div className="flex-1 flex items-center justify-center px-4">
-        <div className="text-error text-[12.5px] max-w-lg text-center whitespace-pre-wrap">
-          {error}
-        </div>
-      </div>
-    )
+    return <CenteredError message={error} surface="github_repo_list_error" />
   }
 
   if (loading) {
-    return (
-      <div className="flex-1 flex items-center justify-center text-tertiary text-[12.5px]">
-        {t('Loading…')}
-      </div>
-    )
+    return <CenteredLoading />
   }
 
   return (

@@ -19,6 +19,7 @@ import { createBrowserHost } from './browser-host.ts'
 import {
   checkNativeDraft,
   prepareNativeExecution,
+  spareExecutor,
   verifyNativeAction,
 } from './execution-adapter.ts'
 import type { DriverResult } from './session-controller.ts'
@@ -26,9 +27,10 @@ import type { PointWindow } from './point-reply.ts'
 import { readFocus } from './confirm-policy.ts'
 import { ordinaryOrigin } from './browser-page.ts'
 import type { AxFacts } from './confirm-policy.ts'
-import type { LiveKeysInput } from './live-keys.ts'
-import type { QuickInput } from './quick-input.ts'
+import type { WindowInput } from './live-keys.ts'
 import type { createActionRunner } from './action-runner.ts'
+import { toElectron } from './windows-places.ts'
+import { namedAsMac } from './windows-ax.ts'
 
 type Runner = Parameters<typeof createActionRunner>[0]
 
@@ -83,18 +85,18 @@ export function desktopDriver(
       host = instance
     }
 
-    return driverRecord(
-      await host.run(
-        { session: live.sessionId, turn: live.sessionId, tool, arguments: args },
-        signal,
-        async () => false,
-        () => current(live),
-      ),
+    const reply = await host.run(
+      { session: live.sessionId, turn: live.sessionId, tool, arguments: args },
+      signal,
+      async () => false,
+      () => current(live),
     )
+
+    return namedAsMac(driverRecord(reply))
   }
   const describe = (target: WindowAddress, live: Sample | null) => {
     if (!live || live.windowId !== target.windowId || live.appPid !== target.appPid) return null
-    const display = screen.getDisplayMatching(live.windowFrame)
+    const display = screen.getDisplayMatching(toElectron(live.windowFrame))
 
     return {
       ...live,
@@ -120,6 +122,7 @@ export function desktopDriver(
     expiresAt,
     controlIdentity,
     draft,
+    drop,
   ) => {
     if (
       intent.browser ||
@@ -152,6 +155,7 @@ export function desktopDriver(
         role: target.semantic.role,
         controlIdentity,
         ...(draft && { draft }),
+        ...(drop && { drop }),
         bounds: target.bounds,
         action: intent.action,
         ...intent.args,
@@ -184,17 +188,13 @@ export function desktopDriver(
     return prepareWindowRequest({ action: 'paste', text }, target, signal)
   }
 
-  function prepareQuickInput(
-    input: QuickInput | LiveKeysInput,
-    target: PointWindow,
-    signal: AbortSignal,
-  ) {
+  function prepareQuickInput(input: WindowInput, target: PointWindow, signal: AbortSignal) {
     return prepareWindowRequest(input, target, signal)
   }
 
-  /** One executor request for the exact front window the caller admitted, in Act only. */
+  /** One executor request for the exact front window the caller admitted. Pasting is for Act only. */
   function prepareWindowRequest(
-    input: QuickInput | LiveKeysInput | { action: 'paste'; text: string },
+    input: WindowInput | { action: 'paste'; text: string },
     target: PointWindow,
     signal: AbortSignal,
   ) {
@@ -203,7 +203,8 @@ export function desktopDriver(
 
     if (
       !active ||
-      active.mode !== 'act' ||
+      active.mode === 'show' ||
+      (input.action === 'paste' && active.mode !== 'act') ||
       !current(active) ||
       !sample ||
       sample.appPid !== target.appPid ||
@@ -290,6 +291,7 @@ export function desktopDriver(
       const old = host
 
       host = undefined
+      spareExecutor.drop()
       probe.close()
       await Promise.allSettled([old?.close(), browser.interrupt()])
     },

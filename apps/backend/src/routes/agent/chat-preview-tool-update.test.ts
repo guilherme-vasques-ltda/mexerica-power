@@ -328,3 +328,54 @@ describe('a tool error event whose errorText is not a string (#4920)', () => {
     expect(logged()).toEqual([])
   })
 })
+
+describe('a call titled like a tool lookup', () => {
+  const title = 'select:Read,Grep'
+  const run = (payload: Record<string, unknown>) => {
+    const log = createRealToolLog()
+    const frames: unknown[] = []
+
+    for (const status of ['in_progress', 'completed']) {
+      const update = parseToolUpdate('call', {
+        sessionUpdate: status === 'completed' ? 'tool_call_update' : 'tool_call',
+        title,
+        status,
+        ...payload,
+      })
+
+      if (update.kind === 'tool')
+        handlePreviewToolUpdate((frame) => frames.push(frame.type), log, update)
+    }
+
+    return { shown: frames.includes('tool-output-available'), steps: log.list().length }
+  }
+
+  test.each([
+    ['Claude Code', { rawInput: { command: 'ls' }, _meta: { claudeCode: { toolName: 'Bash' } } }],
+    ['Codex and OpenCode', { kind: 'execute', rawInput: { command: title } }],
+  ])('a %s command is shown and kept', (_runtime, payload) => {
+    expect(run(payload)).toEqual({ shown: true, steps: 1 })
+  })
+
+  test('a Mexerica tool keeps the input that arrives last', () => {
+    const log = createRealToolLog()
+    const inputs = [{ label: title }, { label: title, page: 2 }]
+
+    for (const rawInput of inputs) {
+      const update = parseToolUpdate('call', { title: 'mcp__nuphos-tools__channel_read', rawInput })
+
+      if (update.kind === 'tool') handlePreviewToolUpdate(() => {}, log, update)
+    }
+
+    expect(log.list()[0]?.input).toEqual(inputs[1])
+  })
+
+  test('the lookup itself stays hidden', () => {
+    const rawInput = { query: title }
+
+    expect(run({ rawInput, _meta: { claudeCode: { toolName: 'ToolSearch' } } })).toEqual({
+      shown: false,
+      steps: 0,
+    })
+  })
+})

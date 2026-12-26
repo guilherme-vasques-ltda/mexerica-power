@@ -1,30 +1,39 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // What a backend needs to run as one of several replicas, as on Nuphos Cloud: a shared Redis, and
 // a rolling deploy that starts a new replica before the old one drains.
-import { readFileSync } from 'node:fs'
+import { readFileSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
 
-import { freePorts, logPath, signalGroup, spawn, until } from './processes.ts'
+import { artifacts, freePorts, installed, logPath, signalGroup, spawn, until } from './processes.ts'
 
 import type { ChildProcess } from 'node:child_process'
 
 const REDIS_IMAGE = 'redis:7.4-alpine'
 
-/** A Redis and the Sentinel the backend finds it through. */
+/** A Redis and its Sentinel: a redis-server on this computer (REDIS_SERVER names it), else its image. */
 export async function startRedis(): Promise<Record<string, string>> {
   const [redisPort, sentinelPort] = (await freePorts(2)).map(String)
-  const run = ['docker', 'run', '--rm', '--network', 'host', REDIS_IMAGE]
+  const redisServer = process.env.REDIS_SERVER ?? 'redis-server'
+  const listen = ['--bind', '127.0.0.1', '--port', redisPort, '--save', '']
   const sentinel = [
     `port ${sentinelPort}`,
     'bind 127.0.0.1',
     `sentinel monitor mymaster 127.0.0.1 ${redisPort} 1`,
-  ].join('\\n')
+  ]
 
-  spawn('redis', [...run, 'redis-server', '--bind', '127.0.0.1', '--port', redisPort, '--save', ''])
-  spawn('sentinel', [
-    ...run,
-    'sh',
-    '-c',
-    `printf '${sentinel}' > /tmp/s.conf && redis-sentinel /tmp/s.conf`,
-  ])
+  if (installed(redisServer)) {
+    const conf = join(artifacts, 'sentinel.conf')
+
+    writeFileSync(conf, `${sentinel.join('\n')}\n`)
+    spawn('redis', [redisServer, ...listen])
+    spawn('sentinel', [redisServer, conf, '--sentinel'])
+  } else {
+    const run = ['docker', 'run', '--rm', '--network', 'host', REDIS_IMAGE]
+    const script = `printf '${sentinel.join('\\n')}' > /tmp/s.conf && redis-sentinel /tmp/s.conf`
+
+    spawn('redis', [...run, 'redis-server', ...listen])
+    spawn('sentinel', [...run, 'sh', '-c', script])
+  }
   await until('Redis Sentinel to name a master', async () =>
     readFileSync(logPath('sentinel'), 'utf8').includes('+monitor master mymaster'),
   )

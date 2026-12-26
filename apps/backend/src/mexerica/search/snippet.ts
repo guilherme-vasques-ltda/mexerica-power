@@ -24,14 +24,6 @@ function isWhitespaceCode(code: number): boolean {
   )
 }
 
-function isCombiningDiacritic(code: number): boolean {
-  return (
-    (code >= 0x0300 && code <= 0x036f) ||
-    (code >= 0x1ab0 && code <= 0x1aff) ||
-    (code >= 0xfe20 && code <= 0xfe2f)
-  )
-}
-
 export function normalizePlainText(raw: string): string {
   let out = ''
   let pendingSpace = false
@@ -65,17 +57,13 @@ export function foldTextWithMap(text: string): {
   for (let i = 0; i < text.length;) {
     const cp = text.codePointAt(i) ?? 0
     const step = cp > 0xffff ? 2 : 1
-    const rawSlice = text.slice(i, i + step)
-    const decomposed = rawSlice.normalize('NFD').toLowerCase()
 
-    for (const ch of decomposed) {
-      const code = ch.charCodeAt(0)
+    const token = foldToken(text.slice(i, i + step))
 
-      if (isCombiningDiacritic(code)) continue
-      folded += ch
-      startMap.push(i)
-      endMap.push(i + step)
-    }
+    folded += token
+    // One entry per UTF-16 unit, as `indexOf` counts them.
+    startMap.push(...Array<number>(token.length).fill(i))
+    endMap.push(...Array<number>(token.length).fill(i + step))
 
     i += step
   }
@@ -110,11 +98,7 @@ function mergeRanges(ranges: HighlightRange[]): HighlightRange[] {
   return merged
 }
 
-export function findLinearMatchRanges(
-  text: string,
-  tokens: readonly string[],
-  maxRanges = MAX_RANGES,
-): HighlightRange[] {
+export function findLinearMatchRanges(text: string, tokens: readonly string[]): HighlightRange[] {
   if (!text || tokens.length === 0) return []
   const { folded, startMap, endMap } = foldTextWithMap(text)
 
@@ -125,7 +109,7 @@ export function findLinearMatchRanges(
   for (const token of foldedTokens) {
     let from = 0
 
-    while (rawRanges.length < maxRanges * 2) {
+    while (rawRanges.length < MAX_RANGES * 2) {
       const idx = folded.indexOf(token, from)
 
       if (idx === -1) break
@@ -137,7 +121,7 @@ export function findLinearMatchRanges(
     }
   }
 
-  return mergeRanges(rawRanges).slice(0, maxRanges)
+  return mergeRanges(rawRanges).slice(0, MAX_RANGES)
 }
 
 export function textHasAnyToken(text: string, tokens: readonly string[]): boolean {

@@ -178,46 +178,32 @@ test('SkybergaHudView shows Clear drawings only when annotations exist on an act
   assert.equal(findClear(), undefined)
 })
 
-test('SkybergaHudView renders Done only with confirmed evidence and unconfirmed notice otherwise', async () => {
-  const container = dom.document.createElement('div')
+test('the words the person types are saved when they leave the field', async () => {
+  const { bridge, container, click } = await mount({
+    enabled: true,
+    quick: { ...DEFAULT_QUICK_SETTINGS },
+  })
+  const change = container.querySelector('button[aria-label="Change: Words you say often"]')
 
-  dom.document.body.append(container)
-  const root = createRoot(container as unknown as HTMLElement)
+  await click(change as unknown as HTMLButtonElement)
+  const field = container.querySelector(
+    'input[aria-label="Words you say often"]',
+  ) as unknown as HTMLInputElement
 
-  mounted.push(root)
-  const noop = () => {
-    /* intentionally empty */
-  }
-  const renderWithVerification = async (
-    verification: { confirmed: boolean; code?: 'verify_unconfirmed' | 'plan_aborted' } | null,
-  ) => {
-    await act(async () => {
-      root.render(
-        createElement(SkybergaHudView, {
-          snapshot: skybergaFixtures.idle,
-          verification,
-          onStop: noop,
-          onClose: noop,
-          onResume: noop,
-          onModeChange: noop,
-          onApproval: noop,
-          onSend: noop,
-        }),
-      )
-      await settle()
-    })
-  }
-
-  await renderWithVerification({ confirmed: true })
-  const confirmed = container.querySelector('[role="status"][data-verify-confirmed="true"]')
-
-  assert.ok(confirmed)
-  assert.match(confirmed.textContent, /Done/)
-
-  await renderWithVerification({ confirmed: false, code: 'plan_aborted' })
-  const unconfirmed = container.querySelector('[role="status"][data-verify-confirmed="false"]')
-
-  assert.ok(unconfirmed)
-  assert.match(unconfirmed.textContent, /Could not confirm it finished/)
-  assert.match(unconfirmed.textContent, /unexpected dialog or window change/)
+  assert.ok(field)
+  await act(async () => {
+    Object.getOwnPropertyDescriptor(dom.HTMLInputElement.prototype, 'value')?.set?.call(
+      field,
+      'Mexerica,  Zé do Pão, <b>',
+    )
+    field.dispatchEvent(new dom.Event('input', { bubbles: true }) as unknown as Event)
+    await settle()
+  })
+  assert.deepEqual(bridge.current().quick?.words, [])
+  await act(async () => {
+    field.dispatchEvent(new dom.Event('focusout', { bubbles: true }) as unknown as Event)
+    await settle()
+  })
+  assert.deepEqual(bridge.current().quick?.words, ['Mexerica', 'Zé do Pão'])
+  assert.ok(container.textContent.includes('Mexerica, Zé do Pão'))
 })

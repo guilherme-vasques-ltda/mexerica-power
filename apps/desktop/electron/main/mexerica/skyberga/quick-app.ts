@@ -1,11 +1,12 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // Finds an installed macOS app by its file name, the name macOS shows in the person's language or a
-// reviewed nickname, and opens it by bundle id for Skyberga Quick. Two different matches open nothing.
+// reviewed nickname, and opens it by bundle id for Skyberga Quick. Two different matches open nothing,
+// nor does an app whose name on the screen nobody could read: it may be a protected one.
 // Never runs a shell: names only select an existing `.app` folder, and the launch takes a checked id.
 import { execFile } from 'node:child_process'
 import { readdir } from 'node:fs/promises'
 import { homedir } from 'node:os'
-import { join } from 'node:path'
+import { basename, join } from 'node:path'
 
 import { isSensitiveApp } from '../../../mexerica/cua-sensitive-apps.ts'
 import { isOwnApp } from '../../../mexerica/own-desktop.ts'
@@ -35,7 +36,17 @@ const SHOWN_NAMES = `function run(paths) {
   return JSON.stringify(paths.map((path) => ObjC.unwrap(files.displayNameAtPath(path))))
 }`
 
-type InstalledApp = { path: string; name: string; shown: string }
+/** The app macOS opens for a bundle id, as its path and the name Finder shows, or null. */
+const APP_OF_ID = `function run([id]) {
+  ObjC.import('AppKit')
+  const url = $.NSWorkspace.sharedWorkspace.URLForApplicationWithBundleIdentifier(id)
+  if (url.isNil()) return 'null'
+  const files = $.NSFileManager.defaultManager
+  return JSON.stringify([url.path, files.displayNameAtPath(url.path)].map(ObjC.unwrap))
+}`
+
+/** `shown` is missing when macOS did not say it. */
+type InstalledApp = { path: string; name: string; shown?: string }
 
 const withoutSuffix = (name: string) => name.replace(/\.app$/i, '')
 
@@ -55,6 +66,9 @@ const runFile: Run = (file, args, timeout = 1500) =>
 
 const timedOut = (error: unknown) =>
   error instanceof Error && (error.cause as { killed?: boolean } | undefined)?.killed === true
+
+/** Finder is an app like the others for the person, but lives apart from them. */
+const FINDER = { path: '/System/Library/CoreServices/Finder.app', name: 'Finder' }
 
 const appFolders = () => [
   '/Applications',
@@ -98,17 +112,19 @@ export function createQuickApps(options: Options) {
           .map((entry) => ({ path: join(folder, entry), name: withoutSuffix(entry) })),
       ),
     )
-    const apps = found.flat()
+    const apps = [...found.flat(), ...(options.folders ? [] : [FINDER])]
     const names = apps.length ? await shownNames(apps.map(({ path }) => path)) : []
 
-    return apps.map((app, index) => ({ ...app, shown: names[index] ?? app.name }))
+    return apps.map((app, index) => ({ ...app, shown: names[index] }))
   }
 
   /** The name itself decides; a nickname counts only when no app has that name. */
   async function find(name: string): Promise<InstalledApp[]> {
     const apps = await installed()
     const key = nameKey(name)
-    const named = apps.filter((app) => nameKey(app.name) === key || nameKey(app.shown) === key)
+    const named = apps.filter(({ name: file, shown = file }) =>
+      [file, shown].some((of) => nameKey(of) === key),
+    )
 
     if (named.length) return named
     const files = new Set(appFileNames(name).map(nameKey))
@@ -116,21 +132,58 @@ export function createQuickApps(options: Options) {
     return apps.filter((app) => files.has(nameKey(app.name)))
   }
 
-  async function bundleOf(path: string): Promise<string | null> {
-    const id = await run('/usr/bin/plutil', [
-      '-extract',
-      'CFBundleIdentifier',
-      'raw',
-      '-o',
-      '-',
-      join(path, 'Contents', 'Info.plist'),
-    ]).catch(() => '')
+  async function infoOf(path: string, key: 'CFBundleIdentifier' | 'CFBundleDisplayName') {
+    const plist = join(path, 'Contents', 'Info.plist')
+    const value = await run('/usr/bin/plutil', ['-extract', key, 'raw', '-o', '-', plist]).catch(
+      () => '',
+    )
 
-    return BUNDLE_ID.test(id.trim()) ? id.trim() : null
+    return value.trim()
+  }
+
+  /** Null when no app has this bundle id; throws when macOS does not answer. */
+  async function locate(bundleId: string): Promise<InstalledApp | null> {
+    const found: unknown = JSON.parse(
+      await run('/usr/bin/osascript', ['-l', 'JavaScript', '-e', APP_OF_ID, bundleId]),
+    )
+
+    if (found === null) return null
+    if (!Array.isArray(found) || !found.every((one) => one && typeof one === 'string'))
+      throw new Error('App not located')
+    const [path, shown] = found as [string, string]
+
+    return { path, name: withoutSuffix(basename(path)), shown: withoutSuffix(shown) }
+  }
+
+  /** What is known of one app, or `ambiguous` when nobody could tell its name on the screen. */
+  async function identify(
+    bundleId: string,
+    app: Omit<InstalledApp, 'path'> & { path?: string },
+  ): Promise<ResolvedQuickApp | 'ambiguous'> {
+    // A renamed app keeps the name it says of itself, which macOS then no longer shows.
+    const declared = app.path ? await infoOf(app.path, 'CFBundleDisplayName') : ''
+    const said = app.shown ?? declared
+    const shown = said || app.name
+    const found = {
+      name: app.name,
+      ...(shown === app.name ? {} : { shown }),
+      ...(!declared || declared === app.name || declared === shown ? {} : { declared }),
+      bundleId,
+      sensitive: [app.name, shown, declared].some(
+        (appName) =>
+          matchesProtectedApp([...systemApps, ...options.protectedApps()], { bundleId, appName }) ||
+          isSensitiveApp({ bundleId, name: appName }) ||
+          bank.test(normalize(appName)),
+      ),
+      ownApp: isOwnApp({ bundleId, name: app.name }),
+    }
+    const known = said || found.sensitive || found.ownApp || bundleId.startsWith('com.apple.')
+
+    return known ? found : 'ambiguous'
   }
 
   return {
-    /** `ambiguous` when the name fits two different apps: guessing could open the wrong one. */
+    /** `ambiguous` when the name fits two apps, or one that cannot be told: nothing is guessed. */
     async resolve(name: string): Promise<ResolvedQuickApp | 'ambiguous' | null> {
       const wanted = withoutSuffix(name.normalize('NFC').trim())
 
@@ -138,45 +191,24 @@ export function createQuickApps(options: Options) {
       const matches = new Map<string, InstalledApp>()
 
       for (const app of await find(wanted)) {
-        const bundleId = await bundleOf(app.path)
+        const bundleId = await infoOf(app.path, 'CFBundleIdentifier')
 
-        if (bundleId && !matches.has(bundleId)) matches.set(bundleId, app)
+        if (!BUNDLE_ID.test(bundleId)) return 'ambiguous'
+        if (!matches.has(bundleId)) matches.set(bundleId, app)
       }
       if (matches.size > 1) return 'ambiguous'
       const [match] = matches
 
       if (!match) return null
-      const [bundleId, app] = match
 
-      return {
-        name: app.name,
-        bundleId,
-        sensitive: [app.name, app.shown].some(
-          (appName) =>
-            matchesProtectedApp([...systemApps, ...options.protectedApps()], {
-              bundleId,
-              appName,
-            }) ||
-            isSensitiveApp({ bundleId, name: appName }) ||
-            bank.test(normalize(appName)),
-        ),
-        ownApp: isOwnApp({ bundleId, name: app.name }),
-      }
+      return identify(...match)
     },
-    /** An app named by bundle id; opening it fails later when it is not installed. */
-    resolveBundle(bundleId: string): ResolvedQuickApp | null {
+    /** An app named by bundle id, held to the same names as one asked for by name. */
+    async resolveBundle(bundleId: string): Promise<ResolvedQuickApp | 'ambiguous' | null> {
       if (platform !== 'darwin' || !BUNDLE_ID.test(bundleId) || !bundleId.includes('.')) return null
+      const app = await locate(bundleId).catch(() => ({ name: bundleId }))
 
-      return {
-        name: bundleId,
-        bundleId,
-        sensitive:
-          matchesProtectedApp([...systemApps, ...options.protectedApps()], {
-            bundleId,
-            appName: bundleId,
-          }) || isSensitiveApp({ bundleId, name: bundleId }),
-        ownApp: isOwnApp({ bundleId }),
-      }
+      return app && identify(bundleId, app)
     },
     async running(app: ResolvedQuickApp): Promise<boolean> {
       if (platform !== 'darwin' || !BUNDLE_ID.test(app.bundleId)) return false

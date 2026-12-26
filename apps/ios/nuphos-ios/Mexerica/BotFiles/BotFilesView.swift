@@ -280,8 +280,7 @@ struct MexericaBotFilesView: View {
             }
             if let here = place {
                 ForEach(listing?.folders ?? [], id: \.self) { name in
-                    MexericaFolderRow(path: "\(here)/\(name)", onOpen: { place = "\(here)/\(name)" },
-                                      onAsk: holdsFolders ? { folderAsk = $0 } : nil)
+                    MexericaFolderRow(path: "\(here)/\(name)") { place = "\(here)/\(name)" }
                 }
             }
             ForEach(listing?.files ?? []) { file in fileRow(file, inTrash: inTrash) }
@@ -299,38 +298,9 @@ struct MexericaBotFilesView: View {
     }
 
     private func fileRow(_ file: StoredFile, inTrash: Bool) -> some View {
-        let canWrite = listing?.canWrite == true
-        var details = [BotFilesFormat.size(file.size)]
-        if inTrash { details.append(BotFilesFormat.path(file.folder)) }
-        if inTrash, let purge = file.purgeAfter { details.append(String(localized: "Deleted for good on \(BotFilesFormat.date(purge))")) }
-        if !file.ready { details.append(String(localized: "Not available")) }
-        return VStack(alignment: .leading, spacing: 4) {
-            Text(file.name).lineLimit(1)
-            Text(details.joined(separator: " · ")).font(.caption).foregroundStyle(.secondary)
-        }
-        .accessibilityIdentifier("mexerica-files-row")
-        .swipeActions(edge: .trailing) {
-            if inTrash {
-                Button("Delete for good", role: .destructive) { ask = .file(file) }
-                if canWrite { Button("Restore") { change { try await api.restore(file.id) } } }
-            } else {
-                if canWrite { Button("Move to trash", role: .destructive) { change { try await api.trash(file.id) } } }
-                if file.ready { Button("Download") { download(file) }.tint(.blue) }
-            }
-        }
-        .contextMenu {
-            if inTrash {
-                if canWrite { Button("Restore") { change { try await api.restore(file.id) } } }
-                Button("Delete for good", role: .destructive) { ask = .file(file) }
-            } else {
-                if file.ready { Button("Download") { download(file) } }
-                if canWrite {
-                    Button("Rename") { folderAsk = .renameFile(file) }
-                    Button("Move") { folderAsk = .moveFile(file) }
-                }
-                if canWrite { Button("Move to trash", role: .destructive) { change { try await api.trash(file.id) } } }
-            }
-        }
+        MexericaFileRow(file: file, inTrash: inTrash, canWrite: listing?.canWrite == true, path: BotFilesFormat.path,
+                        onDownload: { download(file) }, onTrash: { change { try await api.trash(file.id) } }, onAsk: { folderAsk = $0 },
+                        onRestore: { change { try await api.restore(file.id) } }, onDelete: { ask = .file(file) })
     }
 
     private func download(_ file: StoredFile) {
@@ -389,6 +359,72 @@ struct MexericaBotFilesView: View {
         return Alert(title: Text(title), message: Text(message),
                      primaryButton: .destructive(Text("Delete for good")) { change(action) },
                      secondaryButton: .cancel())
+    }
+}
+
+/// One file of a Bot's files or of the Drive, with what the person may do to it on a swipe and in its menus.
+struct MexericaFileRow: View {
+    let file: StoredFile
+    let inTrash: Bool
+    let canWrite: Bool
+    let path: (String) -> String
+    let onDownload: () -> Void
+    let onTrash: () -> Void
+    let onAsk: (BotFolderAsk) -> Void
+    let onRestore: () -> Void
+    /// Absent where nothing is deleted for good by hand.
+    var onDelete: (() -> Void)?
+
+    private var details: String {
+        var details = [BotFilesFormat.size(file.size)]
+        if inTrash { details.append(path(file.folder)) }
+        if inTrash, let purge = file.purgeAfter { details.append(String(localized: "Deleted for good on \(BotFilesFormat.date(purge))")) }
+        if !file.ready { details.append(String(localized: "Not available")) }
+        return details.joined(separator: " · ")
+    }
+
+    private var hasActions: Bool { inTrash ? canWrite || onDelete != nil : canWrite || file.ready }
+
+    var body: some View {
+        HStack {
+            Label {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(file.name).lineLimit(1)
+                    Text(details).font(.caption).foregroundStyle(.secondary)
+                }
+            } icon: { Image(systemName: "doc") }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .accessibilityIdentifier("mexerica-files-row")
+            if hasActions {
+                Menu { actions } label: { Image(systemName: "ellipsis").frame(minWidth: 44, minHeight: 44) }
+                    .accessibilityLabel(Text("Actions for \(file.name)"))
+                    .accessibilityIdentifier("mexerica-files-menu")
+            }
+        }
+        .swipeActions(edge: .trailing) {
+            if inTrash {
+                if let onDelete { Button("Delete for good", role: .destructive, action: onDelete) }
+                if canWrite { Button("Restore", action: onRestore) }
+            } else {
+                if canWrite { Button("Move to trash", role: .destructive, action: onTrash) }
+                if file.ready { Button("Download", action: onDownload).tint(.blue) }
+            }
+        }
+        .contextMenu { actions }
+    }
+
+    @ViewBuilder private var actions: some View {
+        if inTrash {
+            if canWrite { Button("Restore", action: onRestore) }
+            if let onDelete { Button("Delete for good", role: .destructive, action: onDelete) }
+        } else {
+            if file.ready { Button("Download", action: onDownload) }
+            if canWrite {
+                Button("Rename") { onAsk(.renameFile(file)) }
+                Button("Move") { onAsk(.moveFile(file)) }
+                Button("Move to trash", role: .destructive, action: onTrash)
+            }
+        }
     }
 }
 
@@ -499,7 +535,7 @@ private struct PickedMedia: Transferable {
 }
 
 /// The system share sheet for a downloaded file: the person saves it to Files or sends it on.
-private struct ShareFile: UIViewControllerRepresentable {
+struct ShareFile: UIViewControllerRepresentable {
     let url: URL
 
     func makeUIViewController(context: Context) -> UIActivityViewController {

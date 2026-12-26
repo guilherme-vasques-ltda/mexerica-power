@@ -51,12 +51,11 @@ export async function setupSessionRecentsIndexes(): Promise<void> {
 
 /**
  * Combines two visit lists: keeps each session once with its newest `openedAt`,
- * orders newest first, and caps the result at `limit`.
+ * orders newest first, and caps the result at `MAX_SESSION_RECENTS`.
  */
 export function mergeSessionVisits(
   existing: readonly SessionRecentVisit[],
   incoming: readonly SessionRecentVisit[],
-  limit = MAX_SESSION_RECENTS,
 ): SessionRecentVisit[] {
   const byId = new Map<string, number>()
 
@@ -72,7 +71,7 @@ export function mergeSessionVisits(
   return [...byId.entries()]
     .map(([sessionId, openedAt]) => ({ sessionId, openedAt }))
     .sort((a, b) => b.openedAt - a.openedAt)
-    .slice(0, limit)
+    .slice(0, MAX_SESSION_RECENTS)
 }
 
 export function sameSessionVisits(

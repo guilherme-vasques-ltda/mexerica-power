@@ -31,4 +31,18 @@
     <string name="mexerica_tool_linear_link_pr">Прив’язати pull request до Linear</string>
     <string name="mexerica_tool_linear_relate_issues">Пов’язати проблеми Linear</string>
     <string name="mexerica_tool_linear_link_conversation">Прив’язати проблему Linear до бесіди</string>
+    <string name="mexerica_tool_todoist_projects">Переглянути проєкти Todoist</string>
+    <string name="mexerica_tool_todoist_sections">Переглянути розділи Todoist</string>
+    <string name="mexerica_tool_todoist_tasks">Прочитати завдання з Todoist</string>
+    <string name="mexerica_tool_todoist_task">Прочитати одне завдання Todoist</string>
+    <string name="mexerica_tool_todoist_completed">Переглянути завершені завдання Todoist</string>
+    <string name="mexerica_tool_todoist_create_task">Створити завдання Todoist</string>
+    <string name="mexerica_tool_todoist_edit_task">Змінити завдання Todoist</string>
+    <string name="mexerica_tool_todoist_complete_task">Завершити завдання Todoist</string>
+    <string name="mexerica_tool_todoist_reopen_task">Знову відкрити завдання Todoist</string>
+    <string name="mexerica_tool_todoist_move_task">Перемістити завдання Todoist</string>
+    <string name="mexerica_tool_todoist_delete_task">Видалити завдання Todoist</string>
+    <string name="mexerica_tool_confluence_confirm">Підтвердити дію в Confluence</string>
+    <string name="mexerica_tool_treg_call">Використати платний інструмент Treg</string>
+    <string name="mexerica_tool_treg_answer">Отримати результат Treg</string>
 </resources>

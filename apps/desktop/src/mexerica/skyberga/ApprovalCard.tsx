@@ -36,7 +36,10 @@ export type ApprovalCardProps = {
   approval: ApprovalChallenge
   /** The redacted target the ticket is bound to: app, window title and label. */
   target: OverlayTarget
-  onDecide: (decision: 'approve' | 'deny') => void
+  /** Resolves to false when main did not take the answer: the card then takes another. */
+  onDecide: (decision: 'approve' | 'deny') => unknown
+  /** The panel already says why, so the card does not say it again. */
+  toldAbove?: boolean
   /** The mode the action would be done in, named so the person knows what a yes means. */
   mode?: ExecutionMode
   /** The combo that brings focus to the card, to name it in the hint. */
@@ -145,12 +148,14 @@ export function ApprovalCard({
   focusShortcut = DEFAULT_SHORTCUTS.focusHud,
   now = Date.now,
   handle,
+  toldAbove = false,
 }: ApprovalCardProps) {
   const hintId = useId()
   const [focused, setFocused] = useState(false)
   const root = useRef<HTMLDivElement>(null)
   const focusedAt = useRef<number | null>(null)
   const decided = useRef<string | null>(null)
+  const [refused, setRefused] = useState(false)
   const clickCounts = useClickGuard(approval.ticketId, now)
   const remainingMs = Math.max(0, approval.expiresAt - useClock(now))
   const expired = remainingMs === 0
@@ -178,7 +183,12 @@ export function ApprovalCard({
     if (decided.current === approval.ticketId) return
     if (decision === 'approve' && now() >= approval.expiresAt) return
     decided.current = approval.ticketId
-    onDecide(decision)
+    setRefused(false)
+    void Promise.resolve(onDecide(decision)).then((taken) => {
+      if (taken !== false) return
+      decided.current = null
+      setRefused(true)
+    })
   }
 
   function onFocus(event: FocusEvent<HTMLDivElement>) {
@@ -248,23 +258,35 @@ export function ApprovalCard({
       ) : (
         <Countdown remainingMs={remainingMs} />
       )}
-      <p id={hintId} className="mt-1 text-[11.5px] text-tertiary">
-        {focused
-          ? sky('Card in focus. Enter approves, Esc declines.')
-          : sky('{keys} brings focus here. Without focus, Enter does not approve.', {
-              keys: shortcutText(focusShortcut),
-            })}
+      {/* Pressing a button focuses the card, so what focus shows already has its place: nothing
+          moves between the press and the click. */}
+      <p id={hintId} className="mt-1 grid text-[11.5px] text-tertiary">
+        <span className={clsx('col-start-1 row-start-1', !focused && 'invisible')}>
+          {sky('Card in focus. Enter approves, Esc declines.')}
+        </span>
+        <span className={clsx('col-start-1 row-start-1', focused && 'invisible')}>
+          {sky('{keys} brings focus here. Without focus, Enter does not approve.', {
+            keys: shortcutText(focusShortcut),
+          })}
+        </span>
       </p>
       <div className="mt-2.5 flex gap-2">
         <Button size="sm" disabled={expired} onClick={() => clickCounts() && decide('approve')}>
           {sky('Approve once')}
-          {focused && <Kbd combo="enter" className={KEY_ON_FILL} />}
+          <Kbd combo="enter" className={clsx(KEY_ON_FILL, !focused && 'invisible')} />
         </Button>
         <Button variant="secondary" size="sm" disabled={expired} onClick={() => decide('deny')}>
           {sky('Decline')}
-          {focused && <Kbd combo="esc" />}
+          <Kbd combo="esc" className={clsx(!focused && 'invisible')} />
         </Button>
       </div>
+      {refused && !toldAbove && !expired && (
+        <p role="alert" className="mt-2 text-[12px] font-semibold text-status-danger">
+          {sky('Your answer did not go through. Try again, or press {keys} first.', {
+            keys: shortcutText(focusShortcut),
+          })}
+        </p>
+      )}
     </div>
   )
 }

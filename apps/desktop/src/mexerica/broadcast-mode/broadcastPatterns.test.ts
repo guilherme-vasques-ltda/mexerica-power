@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 
-import { findBroadcastRanges, hasBroadcastMatch } from './broadcastPatterns.ts'
+import { findBroadcastRanges, hasBroadcastMatch, scanBroadcastWindow } from './broadcastPatterns.ts'
 
 function matched(text: string): string[] {
   return findBroadcastRanges(text).map((r) => text.slice(r.start, r.end))
@@ -122,4 +122,57 @@ test('stays linear on long comma-separated numeric runs', () => {
 
   assert.equal(ranges.length, 0)
   assert.ok(performance.now() - start < 200, 'pattern scan should remain linear')
+})
+
+/** Reads a long text window by window, as the masking engine does. */
+function windowed(text: string) {
+  const mask = new Uint8Array(text.length)
+  let from = 0
+
+  while (from < text.length) {
+    const { ranges, next } = scanBroadcastWindow(text, from)
+
+    assert.ok(next > from)
+    for (const { start, end } of ranges) mask.fill(1, start, end)
+    from = next
+  }
+
+  return mask
+}
+
+test('windows find a match at every position around their edges', () => {
+  const cases = ['ana@example.com', 'token="abc def ghi"', 'v1.2.3.4', '192.168.10.20', 'US$ 12.50']
+
+  for (const sample of cases) {
+    const whole = findBroadcastRanges(sample)[0] ?? { start: 0, end: 0 }
+
+    for (const edge of [49_152, 50_176, 65_536]) {
+      for (let at = edge - 30; at < edge + 30; at += 1) {
+        const mask = windowed(`${'\n'.repeat(at)}${sample}${'\n'.repeat(70_000 - at)}`)
+        const label = `${sample} at ${String(at)}`
+        const start = whole.end > 0 ? at + whole.start : -1
+
+        assert.equal(mask.indexOf(1), start, label)
+        assert.equal(mask.lastIndexOf(1), whole.end > 0 ? at + whole.end - 1 : -1, label)
+      }
+    }
+  }
+})
+
+test('a value longer than a window stays masked to its end', () => {
+  const value = 'word '.repeat(40_000)
+  const text = `${'\n'.repeat(40_000)}password="${value}"\nplain text`
+  const mask = windowed(text)
+  const start = text.indexOf('"') + 1
+
+  assert.equal(mask.indexOf(1), start)
+  assert.ok(mask.subarray(start, start + value.length).every((cell) => cell === 1))
+  assert.equal(mask[text.length - 1], 0)
+})
+
+test('many chained field names are read in linear time', () => {
+  const started = performance.now()
+
+  assert.equal(findBroadcastRanges('token:'.repeat(20_000)).length, 1)
+  assert.ok(performance.now() - started < 2000)
 })

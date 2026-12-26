@@ -1,7 +1,6 @@
 import { nuphosBoxDesktopMcpServers } from './box-desktop-mcp.mjs'
 import { nuphosAuthorizeComputerUse } from './computer-use-permission.mjs'
 import { nuphosDesktopClaudeEnv } from './claude-session-env.mjs'
-import { nuphosOfferTeamSkills, nuphosSkillsTreeIntact } from './skills-plugin.mjs'
 import { nuphosReloadSkillPlugins } from './skills-reload.mjs'
 import { nuphosLocalSyncSkills } from './skills-sync.mjs'
 import { withCodexNoAi, withTerminalKeyTurn } from './terminal-key-turn.mjs'
@@ -32,13 +31,17 @@ export function patchDesktopBridge(source) {
   )
 }
 
+/** The import nuphosLocalSyncSkills needs, in place of the image's own sync. */
+const importTeamSkills = (source) =>
+  replaceOnce(source, 'nuphosSyncRuntimeSkills } from ', 'nuphosOpenTeamSkills } from ')
+
 /**
  * The image's ACP shim, for Grok Build, OpenCode and DeepSeek Harness: the same bridge as the
  * adapters (in its own module), and the desktop's skills sync.
  */
 export function patchDesktopShim(source) {
   const patched = replaceOnce(
-    source,
+    importTeamSkills(source),
     'await nuphosSyncRuntimeSkills(message.params)',
     'await nuphosLocalSyncSkills(message.params)',
   )
@@ -48,7 +51,7 @@ export function patchDesktopShim(source) {
 }
 
 export function patchDesktopAdapter(source, provider) {
-  let patched = patchDesktopBridge(source)
+  let patched = importTeamSkills(patchDesktopBridge(source))
   if (!patched.includes('await nuphosSyncRuntimeSkills(params);'))
     throw new Error('Desktop adapter patch anchor moved: skills sync')
   patched = patched.replaceAll(
@@ -104,7 +107,7 @@ export function patchDesktopAdapter(source, provider) {
 
   const claudeEnv =
     provider === 'claude-code'
-      ? `import { constants as nuphosDesktopFs, mkdirSync as nuphosDesktopMkdir, writeFileSync as nuphosDesktopWrite } from 'node:fs';\nimport { join as nuphosDesktopJoin } from 'node:path';\n${nuphosDesktopClaudeEnv.toString()}\n${nuphosBoxDesktopMcpServers.toString()}\n${nuphosSkillsTreeIntact.toString()}\n${nuphosOfferTeamSkills.toString()}\n${nuphosReloadSkillPlugins.toString()}\n`
+      ? `import { constants as nuphosDesktopFs, mkdirSync as nuphosDesktopMkdir, writeFileSync as nuphosDesktopWrite } from 'node:fs';\nimport { join as nuphosDesktopJoin } from 'node:path';\n${nuphosDesktopClaudeEnv.toString()}\n${nuphosBoxDesktopMcpServers.toString()}\n${nuphosReloadSkillPlugins.toString()}\n`
       : ''
 
   const computerUse =

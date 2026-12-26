@@ -4,10 +4,12 @@ import { bodyLimit } from 'hono/body-limit'
 import { config } from '@/config'
 import { AppError } from '@/lib/errors'
 
+import { personalTasksEnabled } from './availability'
 import { notFound } from './errors'
 import { operation } from './model'
 import { createPersonalTasksService, mongoPersonalTasks } from './store'
 
+import type { Snapshot } from './model'
 import type { Owner } from './store'
 import type { TeamAuthVariables } from '@/lib/identity/request-variables'
 
@@ -22,11 +24,7 @@ type Deps = {
 
 export function createPersonalTasksRoutes(
   deps: Deps = {
-    enabled: ({ teamId, userId }) =>
-      Boolean(config.auth.jwtSecret) &&
-      config.mexericaPersonalTasks.enabled &&
-      (config.mexericaPersonalTasks.pilot.size === 0 ||
-        config.mexericaPersonalTasks.pilot.has(`${teamId}:${userId}`)),
+    enabled: personalTasksEnabled,
     blocks: () => config.mexericaPersonalTasks.blocks,
     server: config.auth.publicBaseUrl,
     service: createPersonalTasksService(mongoPersonalTasks, config.auth.jwtSecret ?? ''),
@@ -34,6 +32,8 @@ export function createPersonalTasksRoutes(
 ) {
   const app = new Hono<Env>()
   const blocksOn = () => deps.blocks?.() ?? true
+  const offered = ({ blocks, ...snapshot }: Snapshot) =>
+    blocks && blocksOn() ? { ...snapshot, blocks } : snapshot
 
   app.use('*', async (c, next) => {
     c.header('Cache-Control', 'private, no-store')
@@ -66,11 +66,9 @@ export function createPersonalTasksRoutes(
       teamName: c.get('team').name,
     }),
   )
-  app.get('/snapshot', async (c) => {
-    const { blocks, ...snapshot } = await deps.service.snapshot(c.get('personalTasksOwner'))
-
-    return c.json(blocks && blocksOn() ? { ...snapshot, blocks } : snapshot)
-  })
+  app.get('/snapshot', async (c) =>
+    c.json(offered(await deps.service.snapshot(c.get('personalTasksOwner')))),
+  )
   app.post('/apply', bodyLimit({ maxSize: 16_384 }), async (c) => {
     const body: unknown = await c.req.json().catch(() => null)
     const parsed = operation.safeParse(body)
@@ -84,7 +82,17 @@ export function createPersonalTasksRoutes(
         'Setting time aside is turned off on this server.',
       )
 
-    return c.json(await deps.service.apply(c.get('personalTasksOwner'), parsed.data))
+    const { revision, snapshot } = await deps.service.apply(
+      c.get('personalTasksOwner'),
+      parsed.data,
+    )
+
+    // The whole list only for who shows it: the others read just whether it worked.
+    return c.json(
+      c.req.header('Prefer') === 'return=representation'
+        ? { revision, snapshot: offered(snapshot) }
+        : { revision },
+    )
   })
 
   return app

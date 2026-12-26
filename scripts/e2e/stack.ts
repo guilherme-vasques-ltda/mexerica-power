@@ -1,13 +1,23 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // The stack under test: a real MongoDB, file store, backend and OpenAB, with a deterministic
 // ACP agent in place of a model and fakes for what it calls out to. Nothing reaches the internet.
-import { execFileSync, spawnSync } from 'node:child_process'
+import { execFileSync } from 'node:child_process'
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 
 import { assertLoopbackOnly, backendEnv } from './backend-env.ts'
 import { startDiscordStub } from './discord-stub.ts'
 import { startInstaboxStub } from './instabox-stub.ts'
-import { artifacts, freePorts, frozen, signInCode, spawn, stop, until } from './processes.ts'
+import {
+  artifacts,
+  freePorts,
+  frozen,
+  installed,
+  signInCode,
+  spawn,
+  stop,
+  until,
+} from './processes.ts'
 import { rollBackend, startRedis } from './replicas.ts'
 import {
   agentOnline,
@@ -60,7 +70,7 @@ export function startMongo(freePort: number): string {
   const port = String(freePort)
   const mongod = process.env.MONGOD ?? 'mongod'
 
-  if (spawnSync(mongod, ['--version'], { stdio: 'ignore' }).status === 0) {
+  if (installed(mongod)) {
     const dbpath = join(artifacts, 'mongo')
 
     mkdirSync(dbpath, { recursive: true })

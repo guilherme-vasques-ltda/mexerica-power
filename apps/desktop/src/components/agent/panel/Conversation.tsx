@@ -45,7 +45,6 @@ export function Conversation({
   tab,
   teamId,
   currentUrl,
-  sidebar = false,
   composer = null,
   visible = true,
   onDockToSidebar,
@@ -102,6 +101,7 @@ export function Conversation({
     hasEarlier,
     scrollToBottom,
     captureEarlierAnchor,
+    followLatestOrMarkUnseen,
     handleScroll,
     handleWheel,
     handleTouchStart,
@@ -186,9 +186,10 @@ export function Conversation({
           onBeforeJump={lockScrollToHistory}
           {...{ tab, visible, hasEarlier, onLoadEarlier, onQuote }}
         >
-          <ChatColumn sidebar={sidebar}>
+          <ChatColumn>
             {tab.berga && !tab.messages.length && !tab.streaming && <BergaWelcome />}
             <ConversationMessageList
+              visible={visible}
               tab={tab}
               teamId={teamId}
               currentUrl={currentUrl}
@@ -196,9 +197,8 @@ export function Conversation({
               now={now}
               statusLabel={displayStatusLabel}
               sendingFeedback={sendingFeedback}
-              hasEarlier={hasEarlier}
-              captureEarlierAnchor={captureEarlierAnchor}
-              onLoadEarlier={onLoadEarlier}
+              {...{ hasEarlier, captureEarlierAnchor, onLoadEarlier }}
+              onWaitingCardDrawn={followLatestOrMarkUnseen}
               activePlanCanAct={activePlanCanAct}
               onOpenNuphosLink={onOpenNuphosLink}
               onOpenAgentSettings={onOpenAgentSettings}

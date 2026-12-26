@@ -66,6 +66,8 @@ export type ConversationPreviewContext = {
   handoffEpoch?: number
   ownerRequestId?: string
   directTurnNonce?: string
+  /** Mexerica: text the owner did not send from their signed-in app joined that turn. */
+  unsignedText?: true
   /** Origin of that active turn; conversation-principal writes that must come
    * from a live user (e.g. Instructions) require `user`. */
   activeTurnOrigin?: AgentSessionOrigin
@@ -88,6 +90,7 @@ export type ConversationPreviewContext = {
   localTools?: boolean
   secretCard?: boolean
   actionUndo?: boolean
+  taskUndo?: boolean
   chartTypes?: string[]
   uiCatalog?: string[]
   /** The runtime's guess at the next user prompt; '' while the ended turn awaits one. */
@@ -116,6 +119,13 @@ export type AgentConversation = ConversationTaskState & {
   avatarBackground?: string
   /** A Bot any teammate may find and bring into a chat. Absent = private, as Bots made before #5683 are. */
   public?: boolean
+  /**
+   * Mexerica (MEP-1954): its owner made this Bot in the signed-in app. Absent when an agent, an
+   * automation or a token made it, and on Bots older than this: then nobody can tell.
+   */
+  madeByOwner?: true
+  /** Mexerica (MEP-1954): it was a Bot and became a Task. As a Bot again it keeps the accounts it had, and joins no other by itself. */
+  wasBot?: true
   /** Mexerica (MEP-1574): no other Bot reads, messages or joins this Bot. Only its owner sets it, never a tool. */
   reservedFromBots?: true
   /**
@@ -128,8 +138,10 @@ export type AgentConversation = ConversationTaskState & {
     version: string
     requirements: { provider: string; required: boolean; reason: string }[]
   }
-  /** A Bot's own standing instructions, written by the Bot through `update_self`. */
+  /** The owner's mission for this Bot, or the shared guidance for a group. */
   instructions?: string
+  /** Private owner preferences for Berga. Its CEO role always comes from the server. */
+  bergaPreferences?: string
   firstMessage: string
   messageCount: number
   transcriptUpdatedAt?: Date
@@ -188,6 +200,8 @@ export type AgentConversation = ConversationTaskState & {
   /** Mexerica (MEP-1783): the owner's stop points of the run that opened this job, for all its turns. */
   jobStopPoints?: string[]
   parentSessionId?: string // The managing conversation: create_thread's opener or set_thread_parent's choice.
+  /** Mexerica (MEP-2193): Skyberga's own chat, on this computer. Set on insert, by the server alone. */
+  skybergaChat?: { deviceId: string }
   botTopicOf?: string
   botTopicInstructions?: string
   botTopicModel?: { runtimeId: string; modelId: string }
@@ -224,6 +238,12 @@ export type AgentConversation = ConversationTaskState & {
   workspace?: { kind: 'folder'; path: string; runtimeId: string }
   /** The Mexerica project a task opened in, or a Bot was moved into (MEP-500). */
   mexericaProjectId?: string
+  /** Mexerica (MEP-1974): the project this Bot is the own one of. Set on insert, by the server alone. */
+  projectBotOf?: string
+  /** Mexerica (MEP-1974): the project's Bot that opened this work, at any depth. Set on insert. */
+  projectBotId?: string
+  /** Mexerica (MEP-1974): the deleted project this Bot was the own one of. Set when it is let go. */
+  projectBotFrom?: string
   /** Mexerica (MEP-1353): files carried from the previous computer, relative to the workspace. */
   mexericaMovedFiles?: { folder: string; at: Date }
   mexericaTaskPlan?: TaskPlan
@@ -246,6 +266,7 @@ export type AgentConversation = ConversationTaskState & {
   claudeCodePreviewWorkLost?: { at: Date; reason: BackgroundWorkLoss }
   /** sha256 of the standing instructions the attached agent was last given (see `instructionsUpdate`). */
   instructionsDigest?: string
+  botStarter?: 'coordinate'
   /** `started` is the legacy one-time introduction, not an active setup lifecycle. */
   botOnboarding?: 'pending' | 'active' | 'completed' | 'started'
   webhookDispatched?: true

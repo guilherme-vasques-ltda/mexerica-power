@@ -1,4 +1,6 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { zValidator as origZValidator } from '@hono/zod-validator'
+import { flattenError } from 'zod'
 
 import { AppError } from '@/lib/errors'
 
@@ -17,7 +19,7 @@ export function zv<T extends ZodSchema, K extends Target>(
 ): MiddlewareHandler<object, string, ValidatedInput<T, K>, never> {
   return origZValidator(target, schema, (result) => {
     if (!result.success) {
-      throw new AppError(400, 'validation_error', 'Invalid input', result.error.flatten())
+      throw new AppError(400, 'validation_error', 'Invalid input', flattenError(result.error))
     }
   }) as unknown as MiddlewareHandler<object, string, ValidatedInput<T, K>, never>
 }

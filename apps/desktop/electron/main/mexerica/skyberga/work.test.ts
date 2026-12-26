@@ -213,6 +213,76 @@ test('a password field in focus keeps it paused', async () => {
   assert.equal(r.work.paused(), true)
 })
 
+test('what only a lost connection paused goes on by itself, as with Continue', async () => {
+  let reason: PauseReason | null = null
+  const r = await rig({ blockingReason: () => reason })
+  const grant = r.controller.grant()!
+
+  for (let drops = 0; drops < 2; drops++) {
+    reason = 'disconnected'
+    r.controller.revokeOnDisconnect()
+    // The transport may tell the same loss more than once.
+    r.controller.revokeOnDisconnect()
+    await tick()
+    assert.equal(await r.work.returned(1), false)
+    const next = r.work.checkpoint(grant, live)
+    const back = r.work.comeBack()
+
+    await tick()
+    assert.equal(r.work.paused(), true)
+    const answer = r.work.returned(1000)
+
+    reason = null
+    r.controller.refreshResumeAvailability()
+    await back
+    assert.equal(await answer, true)
+    assert.equal(r.work.paused(), false)
+    assert.equal((await next)?.lookAgain, true)
+  }
+  assert.equal(r.controller.grant()?.mode, grant.mode)
+})
+
+test('a pause the person made before or during a lost connection waits for Continue', async () => {
+  for (const when of ['before', 'during', 'panel'] as const) {
+    let reason: PauseReason | null = null
+    const r = await rig({ blockingReason: () => reason })
+
+    if (when === 'before') r.work.pause()
+    reason = 'disconnected'
+    r.controller.revokeOnDisconnect()
+    if (when === 'during') r.work.pause()
+    if (when === 'panel') {
+      const { sessionId, generation } = r.controller.grant()!
+
+      await r.controller.command(owner, { type: 'pause', sessionId, generation })
+    }
+    reason = null
+    await tick()
+    r.controller.refreshResumeAvailability()
+    await r.work.comeBack()
+    assert.equal(r.work.paused(), true, when)
+    assert.equal(await r.work.returned(1), true, when)
+    assert.equal(await r.work.resume(), true, when)
+  }
+})
+
+test('what is left of a deadline, almost never a whole number, is a time to wait', async () => {
+  const r = await rig({ blockingReason: () => null })
+
+  assert.equal(await r.work.returned(11_553.602600000002), true)
+})
+
+test('a session stopped while the connection is lost stays stopped', async () => {
+  const r = await rig({ blockingReason: () => 'disconnected' })
+
+  r.controller.revokeOnDisconnect()
+  const back = r.work.comeBack()
+
+  r.work.stop()
+  await back
+  assert.equal(r.controller.grant(), null)
+})
+
 test('Stop ends the work that a pause only holds', async () => {
   const r = await rig()
   const grant = r.controller.grant()!
@@ -227,6 +297,90 @@ test('Stop ends the work that a pause only holds', async () => {
   assert.equal(signal.aborted, true)
   assert.equal(r.work.signal(grant.sessionId), null)
   assert.equal(await r.work.resume(), false)
+})
+
+test('a request nobody answered stays on the bar while other work goes on', async () => {
+  const lock = 'password' as const
+  const timers: (() => void)[] = []
+  const r = await rig({
+    observe: async (intent) => ({
+      intent,
+      elementToken: 'token',
+      identity: 'window and control',
+      geometryExpiresAt: performance.now() + 1000,
+      redactedSummary: 'Click Send in Notes',
+      lock: intent.requestId === 'free' ? null : lock,
+    }),
+    setTimer: (work) => timers.push(work),
+    clearTimer: () => {},
+  })
+  const run = (requestId: string) =>
+    r.controller.run({
+      requestId,
+      action: 'click',
+      grant: r.controller.grant()!,
+      target,
+      args: { button: 'left' },
+      browser: null,
+    })
+  const first = run('password')
+
+  await tick()
+  assert.equal(r.work.activity().missed, false)
+  timers.at(-1)!()
+  assert.equal((await first).status, 'failed')
+  assert.equal(r.work.activity().missed, true)
+  assert.equal((await run('free')).status, 'completed')
+  assert.equal(r.work.activity().missed, true)
+  void run('password-again')
+  await tick()
+  assert.equal(r.work.activity().missed, false, 'the card itself takes its place')
+  timers.at(-1)!()
+  await tick()
+  assert.ok(r.work.paused(), 'the second in a row pauses')
+  assert.equal(await r.work.resume(), true)
+  void run('password-once-more')
+  await tick()
+  timers.at(-1)!()
+  await tick()
+  assert.equal(r.work.activity().missed, true)
+  const { sessionId, generation } = r.controller.grant()!
+  const closed = await r.controller.command(owner, { type: 'resume', sessionId, generation })
+
+  assert.ok(closed.ok)
+  assert.equal(r.work.activity().missed, false, 'the person closed the notice')
+  r.work.stop()
+})
+
+test('how a request ended stays through a pause and goes away with the next action', async () => {
+  const r = await rig()
+  const over = {
+    over: true,
+    goals: [{ action: 'message' as const, outcome: 'uncertain' as const }],
+    yours: false,
+  }
+  const run = (requestId: string) =>
+    r.controller.run({
+      requestId,
+      action: 'click',
+      grant: r.controller.grant()!,
+      target,
+      args: { button: 'left' },
+      browser: null,
+    })
+
+  r.work.job({ ...over, over: false })
+  await run('its-own-step')
+  assert.equal(r.work.activity().job?.over, false)
+  r.work.job(over)
+  r.work.pause()
+  assert.equal(await r.work.resume(), true)
+  assert.deepEqual(r.work.activity().job, over)
+  await run('another-request')
+  assert.equal(r.work.activity().job, null)
+  r.work.job(over)
+  r.work.stop()
+  assert.equal(r.work.activity().job, null)
 })
 
 test('a step that gave up while paused does not run after Continue', async () => {
@@ -248,11 +402,23 @@ test('the bar hears the step and what is needed, also across a pause', async () 
   r.work.step('Scrolling', { hold: true })
   r.work.step('Scrolling', { hold: true })
   r.work.pause()
-  assert.deepEqual(r.work.activity(), { step: 'Scrolling', needs: null, hold: true })
+  assert.deepEqual(r.work.activity(), {
+    step: 'Scrolling',
+    needs: null,
+    hold: true,
+    missed: false,
+    job: null,
+  })
   assert.equal(await r.work.resume(), true)
   r.work.needs('Type the password')
   r.work.stop()
-  assert.deepEqual(r.work.activity(), { step: null, needs: null, hold: false })
+  assert.deepEqual(r.work.activity(), {
+    step: null,
+    needs: null,
+    hold: false,
+    missed: false,
+    job: null,
+  })
   assert.equal(seen.length, 3)
 })
 

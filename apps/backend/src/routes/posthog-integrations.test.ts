@@ -108,7 +108,6 @@ useByosPosthogOAuth({
       expiresAt: new Date(Date.now() + 3600_000),
       scope: grantedScope,
       scopedTeams: [2],
-      scopedOrganizations: [],
     }
   },
 })

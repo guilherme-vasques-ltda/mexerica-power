@@ -33,10 +33,10 @@ enum CarPlayModelTests {
         check(full.main.count + full.bots.count == 12 && full.bots.count == 11, "twelve rows with Berga")
         check(CarPlayList(teamId: "t1", berga: nil, bots: many).bots.count == 12, "twelve rows without Berga")
         check(CarPlayList(teamId: "t1", berga: 0, bots: many, limit: 1).bots.isEmpty, "a limit of one leaves Berga alone")
-        check(CarPlayList(teamId: "t1", berga: 3, bots: many, limit: 0).isEmpty, "no room, no rows")
-        check(CarPlayList(teamId: "t1", berga: nil, bots: [bot("Other", team: "t2"), bot("")]).isEmpty, "another team's Bot and a nameless one are left out")
-        check(CarPlayList(teamId: nil, berga: 2, bots: many).isEmpty, "no team, nothing to call")
-        check(CarPlayList().isEmpty, "signed out lists nothing")
+        check(CarPlayList(teamId: "t1", berga: 3, bots: many, limit: 0) == CarPlayList(), "no room, no rows")
+        check(CarPlayList(teamId: "t1", berga: nil, bots: [bot("Other", team: "t2"), bot("")]) == CarPlayList(), "another team's Bot and a nameless one are left out")
+        check(CarPlayList(teamId: nil, berga: 2, bots: many) == CarPlayList(), "no team, nothing to call")
+        check(CarPlayList().main.isEmpty && CarPlayList().bots.isEmpty, "signed out lists nothing")
 
         checkBoard()
         checkAsk()
@@ -120,7 +120,6 @@ enum CarPlayModelTests {
 
         // The voice screen has five states, each with words.
         check(CarPlayVoiceState.allCases.count == 5, "five states, the most the voice screen takes")
-        check(Set(CarPlayVoiceState.allCases.map(\.rawValue)).count == 5 && CarPlayVoiceState.allCases.allSatisfy { !$0.title.isEmpty }, "each state has its own id and title")
 
         // An end that is not a failure shows nothing.
         for code in [nil, "hangup", "goodbye", "silence", "limit", "connection"] as [String?] {

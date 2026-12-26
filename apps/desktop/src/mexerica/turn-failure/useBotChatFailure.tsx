@@ -23,13 +23,18 @@ export function useBotChatFailure(
   messages: AgentPersistedMessage[],
   viewerId: string,
   send: ((text: string) => void) | undefined,
+  /** The messages without those still on their way, which a chat opened again shows too. */
+  stored = messages,
 ): TimelineRow[] {
   const reason = runtimeFailureReason(botState)
   const post = useMemo(() => unansweredPost(messages, viewerId), [messages, viewerId])
   // A failed request belongs to the post that was the latest when it failed: a message sent
   // after it has not failed yet, even while the run still reports the earlier failure.
   const failure = failureOf(botState)
-  const [seen, setSeen] = useState({ failure, postId: post?.id })
+  const [seen, setSeen] = useState(() => ({
+    failure,
+    postId: unansweredPost(stored, viewerId)?.id,
+  }))
 
   if (seen.failure !== failure) setSeen({ failure, postId: post?.id })
   const retry = useStableCallback(() => {

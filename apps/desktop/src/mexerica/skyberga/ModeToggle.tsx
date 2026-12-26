@@ -9,13 +9,15 @@ import {
   SKYBERGA_MODES,
 } from '../../../../../packages/skyberga/src/v1.3.ts'
 
+import { isWindows } from '../../lib/platform'
+
 import { sky } from './copy.ts'
 import { MODE_COPY } from './mode.ts'
 
 import type { SkybergaMode } from './mode.ts'
 
-export type { SkybergaMode }
-
+// Show me only draws on the screen, and nothing draws there on Windows yet.
+const MODES = SKYBERGA_MODES.filter((name) => name !== 'show' || !isWindows)
 const ICONS = { show: Eye, background: AppWindow, act: MousePointerClick }
 // Sized by its words, never cut: the three fit side by side in a panel 320 pt wide.
 const ITEM =
@@ -56,7 +58,7 @@ export function ModeToggle({
         aria-label={sky('Mode')}
         className="flex w-full min-w-0 gap-0.5 rounded-lg border border-line-control bg-surface-sheet p-0.5"
       >
-        {SKYBERGA_MODES.map((name) => {
+        {MODES.map((name) => {
           const Icon = ICONS[name]
           const allowed = allowsSessionMode(name, actAllowed)
           const lit = mode === name

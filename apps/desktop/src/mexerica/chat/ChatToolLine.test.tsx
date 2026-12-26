@@ -78,13 +78,16 @@ test('a single call is one line, its approval says what it does, and no raw inpu
   try {
     const text = view.container.textContent ?? ''
 
-    assert.equal(text.split(label).length - 1, 1, 'the title shows once')
+    const [line = '', card = ''] = text.split('Needs your OK')
+
+    assert.equal(line.split(label).length - 1, 1, 'the title shows once')
+    assert.equal(card.split(label).length - 1, 2, 'then only in the sentence and the button')
     assert.doesNotMatch(text, /Input|"label"/u)
     assert.doesNotMatch(text, /Authorization required/u)
-    assert.match(text, /Needs your OK to conferir Bots para criar lembrete pessoal/u)
+    assert.match(text, /Needs your OK: “Conferir Bots para criar lembrete pessoal”\./u)
     const buttons = [...view.container.querySelectorAll('button')].map((b) => b.textContent)
 
-    assert.ok(buttons.includes('Approve: conferir Bots para criar lembrete pessoal'))
+    assert.ok(buttons.includes('Approve: Conferir Bots para criar lembrete pessoal'))
     assert.ok(buttons.includes('Not now'))
     const approve = [...view.container.querySelectorAll('button')].find((b) =>
       b.textContent?.startsWith('Approve:'),
@@ -95,6 +98,114 @@ test('a single call is one line, its approval says what it does, and no raw inpu
   } finally {
     await view.close()
   }
+})
+
+test('the card to delete a Todoist task shows its whole name and a short button', async () => {
+  const title = `Delete the task “${'Comprar café e pão '.repeat(12)}” for good, with its subtasks`
+  const part = {
+    ...waiting,
+    toolName: 'todoist_delete_task',
+    input: { title },
+  } as unknown as ToolPart
+  const view = await render(() => (
+    <AuthorizationActionContext.Provider
+      value={{ activeToolCallId: 'call', readOnly: false, decide: () => {} }}
+    >
+      <ToolPartView part={part} now={0} initiallyOpen />
+    </AuthorizationActionContext.Provider>
+  ))
+
+  try {
+    assert.ok([...view.container.querySelectorAll('p')].some((p) => p.textContent === title))
+    const buttons = [...view.container.querySelectorAll('button')].map((b) => b.textContent ?? '')
+
+    assert.ok(buttons.includes('Approve: Delete a Todoist task'), buttons.join(' | '))
+  } finally {
+    await view.close()
+  }
+})
+
+test('the card of a Confluence confirmation shows the whole question and a short button', async () => {
+  const title = `Turn off the public link of this Confluence content · {"contentId":"123"}`
+  const part = {
+    ...waiting,
+    toolName: 'mcp__nuphos-tools__confluence_confirm',
+    input: { title },
+  } as unknown as ToolPart
+  const view = await render(() => (
+    <AuthorizationActionContext.Provider
+      value={{ activeToolCallId: 'call', readOnly: false, decide: () => {} }}
+    >
+      <ToolPartView part={part} now={0} initiallyOpen />
+    </AuthorizationActionContext.Provider>
+  ))
+
+  try {
+    assert.ok([...view.container.querySelectorAll('p')].some((p) => p.textContent === title))
+    const buttons = [...view.container.querySelectorAll('button')].map((b) => b.textContent ?? '')
+
+    assert.ok(buttons.includes('Approve: Confirm an action in Confluence'), buttons.join(' | '))
+  } finally {
+    await view.close()
+  }
+})
+
+test('the card of a paid Treg use shows the price, the limit and the data whole', async () => {
+  const title = `Estimated price: USD 0.00245 · Spending limit: USD 0.05 · Use the paid tool “Search (acme.search)” with your Treg balance · Data sent: {"params":{"q":"${'coffee '.repeat(40)}"}}`
+  const part = {
+    ...waiting,
+    toolName: 'treg_call',
+    input: { title },
+  } as unknown as ToolPart
+  const view = await render(() => (
+    <AuthorizationActionContext.Provider
+      value={{ activeToolCallId: 'call', readOnly: false, decide: () => {} }}
+    >
+      <ToolPartView part={part} now={0} initiallyOpen />
+    </AuthorizationActionContext.Provider>
+  ))
+
+  try {
+    assert.ok([...view.container.querySelectorAll('p')].some((p) => p.textContent === title))
+    const buttons = [...view.container.querySelectorAll('button')].map((b) => b.textContent ?? '')
+
+    assert.ok(buttons.includes('Approve: Use a paid Treg tool'), buttons.join(' | '))
+  } finally {
+    await view.close()
+  }
+})
+
+test('only a computer action with its summary hides the input the server withheld', async () => {
+  const input = { tool: 'mac_press_key', arguments: '[REDACTED]' }
+  const textOf = async (toolName: string, hasNativeCuaSummary: boolean) => {
+    const part = {
+      ...waiting,
+      toolName,
+      input,
+      approval: { id: 'w', hasNativeCuaSummary },
+    } as unknown as ToolPart
+    const view = await render(() => (
+      <AuthorizationActionContext.Provider
+        value={{ activeToolCallId: 'other', readOnly: false, decide: () => {} }}
+      >
+        <ToolPartView part={part} now={0} initiallyOpen />
+      </AuthorizationActionContext.Provider>
+    ))
+
+    try {
+      const line = view.container.querySelector('button')
+
+      if (!view.container.textContent?.includes('REDACTED')) await act(async () => line?.click())
+
+      return view.container.textContent ?? ''
+    } finally {
+      await view.close()
+    }
+  }
+
+  assert.doesNotMatch(await textOf('local_cua', true), /mac_press_key|REDACTED/u)
+  assert.match(await textOf('local_cua', false), /REDACTED/u)
+  assert.match(await textOf('mcp__github__call', true), /REDACTED/u)
 })
 
 test('a created task reads as one line with a way to open it, never as JSON', async () => {

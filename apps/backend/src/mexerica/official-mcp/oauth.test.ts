@@ -3,6 +3,7 @@ import { describe, expect, test } from 'bun:test'
 import {
   OfficialMcpOAuthError,
   authorizeUrl,
+  exchangeCode,
   grantOf,
   refreshGrant,
   registerClient,
@@ -18,7 +19,7 @@ import type { OfficialMcpProvider } from './providers'
 
 const titanos = OFFICIAL_MCP_PROVIDERS.titanos
 const helium = OFFICIAL_MCP_PROVIDERS.helium10
-const { conty, himetrica, dinzo, monid } = OFFICIAL_MCP_PROVIDERS
+const { conty, himetrica, dinzo, monid, treg } = OFFICIAL_MCP_PROVIDERS
 
 const json = (body: unknown, status = 200) => Response.json(body, { status })
 
@@ -59,8 +60,9 @@ describe('provider catalog', () => {
       ])
         expect(new URL(url).protocol).toBe('https:')
       expect(
-        provider.scopes.some((scope) => /:(write|invoke|execute|run|call)$/u.test(scope)),
-      ).toBe(false)
+        provider.scopes.filter((scope) => /:(write|invoke|execute|run|call)$/u.test(scope)),
+        // Treg's runs only behind the card of treg/tools.ts.
+      ).toEqual(provider.id === 'treg' ? ['treg:call'] : [])
     }
   })
 
@@ -102,6 +104,12 @@ describe('verifyProvider', () => {
         resource: 'https://mcp.monid.ai/v1',
         authorize: 'https://clerk.app.monid.ai/oauth/authorize',
         revoke: 'https://clerk.app.monid.ai/oauth/token/revoke',
+      },
+      {
+        provider: treg,
+        resource: 'https://treg.to/mcp/',
+        authorize: 'https://treg.to/oauth/authorize',
+        revoke: 'https://treg.to/oauth/revoke',
       },
     ]
 
@@ -318,6 +326,141 @@ describe('refreshGrant', () => {
   })
 })
 
+describe('Treg grants', () => {
+  const answer = (scope?: string) =>
+    sent(() =>
+      json({
+        access_token: 'at',
+        refresh_token: 'rt',
+        token_type: 'Bearer',
+        expires_in: 3600,
+        ...(scope === undefined ? {} : { scope }),
+      }),
+    )
+  const code = {
+    clientId: 'c',
+    redirectUri: 'https://api.example.test/cb',
+    code: 'x',
+    verifier: 'v',
+  }
+  const grant = {
+    accessToken: 'old',
+    refreshToken: 'rt-old',
+    expiresAt: 0,
+    scopes: ['treg:catalog', 'treg:read'],
+  }
+
+  for (const scope of ['treg:catalog treg:call treg:read', 'treg:catalog treg:read']) {
+    test(`sign-in and renewal keep what was granted: ${scope}`, async () => {
+      expect((await exchangeCode(treg, code, answer(scope))).scopes).toEqual(scope.split(' '))
+      const held = { clientId: 'c', grant: { ...grant, scopes: scope.split(' ') } }
+
+      expect((await refreshGrant(treg, held, answer(scope))).scopes).toEqual(scope.split(' '))
+    })
+  }
+
+  // Treg reads a token that names no scope as holding all three, the paid one included.
+  for (const [name, scope] of [
+    ['a scope that was not asked', 'treg:catalog treg:call treg:read treg:table'],
+    ['only a scope that was not asked', 'treg:identity'],
+    ['an empty scope', ''],
+    ['a blank scope', ' '],
+    ['no scope named', undefined],
+  ] as const) {
+    test(`refuses ${name}, at sign-in and at renewal`, async () => {
+      await expect(exchangeCode(treg, code, answer(scope))).rejects.toMatchObject({
+        kind: 'overreach',
+      })
+      await expect(
+        refreshGrant(treg, { clientId: 'c', grant }, answer(scope)),
+      ).rejects.toMatchObject({ kind: 'overreach' })
+    })
+  }
+
+  for (const [name, body, refused] of [
+    [
+      'an unreadable scope',
+      { access_token: 'at', refresh_token: 'rt', token_type: 'Bearer', scope: null },
+      { accessToken: 'at', refreshToken: 'rt' },
+    ],
+    [
+      'a refresh token of another shape',
+      { access_token: 'at', refresh_token: 7, token_type: 'Bearer', scope: 'treg:read' },
+      { accessToken: 'at', refreshToken: null },
+    ],
+    ['no readable token', { access_token: 7, token_type: 'Bearer', scope: 'treg:read' }, undefined],
+  ] as const) {
+    test(`refuses ${name}, keeping what can be revoked`, async () => {
+      const error = (await refreshGrant(
+        treg,
+        { clientId: 'c', grant },
+        sent(() => json(body)),
+      ).catch((caught: unknown) => caught)) as OfficialMcpOAuthError
+
+      expect(error.kind).toBe('overreach')
+      if (refused) expect(error.refused).toMatchObject(refused)
+      else expect(error.refused).toBeUndefined()
+    })
+  }
+
+  test('a refused grant is kept for revocation only, out of what a log would print', async () => {
+    const error = (await exchangeCode(treg, code, answer('treg:identity')).catch(
+      (caught: unknown) => caught,
+    )) as OfficialMcpOAuthError
+
+    expect(error.refused).toMatchObject({ accessToken: 'at', refreshToken: 'rt' })
+    expect(Object.keys(error)).not.toContain('refused')
+    expect(JSON.stringify(error)).not.toContain('rt')
+    expect(error.message).toBe('Official MCP authorization failed (overreach)')
+  })
+})
+
+describe('grants at every other provider', () => {
+  const others = OFFICIAL_MCP_PROVIDER_IDS.filter((id) => id !== 'treg')
+  const code = {
+    clientId: 'c',
+    redirectUri: 'https://api.example.test/cb',
+    code: 'x',
+    verifier: 'v',
+  }
+  const answer = (scope?: string) =>
+    sent(() =>
+      json({
+        access_token: 'at',
+        refresh_token: 'rt',
+        token_type: 'Bearer',
+        ...(scope !== undefined && { scope }),
+      }),
+    )
+
+  test('only Treg asks for the exact grant', () => {
+    expect(OFFICIAL_MCP_PROVIDER_IDS.filter((id) => OFFICIAL_MCP_PROVIDERS[id].exactGrant)).toEqual(
+      ['treg'],
+    )
+  })
+
+  for (const id of others)
+    test(`${id}: a wider grant is only refused, and an unnamed scope is what was asked`, async () => {
+      const provider = OFFICIAL_MCP_PROVIDERS[id]
+      const scopes = [...provider.scopes]
+      const grant = { accessToken: 'old', refreshToken: 'rt-old', expiresAt: 0, scopes }
+      const signIn = (scope?: string) => exchangeCode(provider, code, answer(scope))
+      const renew = (scope?: string) =>
+        refreshGrant(provider, { clientId: 'c', grant }, answer(scope))
+
+      for (const ask of [signIn, renew]) {
+        const error: unknown = await ask([...scopes, 'extra:write'].join(' ')).catch(
+          (caught: unknown) => caught,
+        )
+
+        expect(error).toMatchObject({ kind: 'rejected' })
+        expect((error as OfficialMcpOAuthError).refused).toBeUndefined()
+        expect((await ask()).scopes).toEqual(scopes)
+        expect((await ask('')).scopes).toEqual([])
+      }
+    })
+})
+
 describe('revokeGrant', () => {
   test('revokes the refresh and the access token and reports a failure', async () => {
     const hints: string[] = []
@@ -440,6 +583,61 @@ describe('checkBody', () => {
         allowed: false,
         id: 1,
       })
+  })
+
+  test('Treg looks up the catalog and balance, and nothing that spends reaches it', () => {
+    expect(treg.scopes).toEqual(['treg:catalog', 'treg:call', 'treg:read'])
+    for (const name of [...treg.readTools].filter((each) => each !== 'call_result'))
+      expect(checkBody(treg, body(call(name)))).toEqual({ allowed: true, calls: 1 })
+    for (const name of ['call', 'call_media', 'hub_create', 'hub_update', 'review', 'call_result'])
+      expect(checkBody(treg, body(call(name, { readOnlyHint: true })))).toEqual({
+        allowed: false,
+        id: 1,
+      })
+  })
+
+  test('every tool Treg publishes is either a free lookup or refused', () => {
+    // src/treg/mcp.py at superdesigndev/treg: each tool and the scope it needs.
+    const published = {
+      'treg:catalog': [
+        'catalog_search',
+        'catalog_get',
+        'catalog_request',
+        'feedback',
+        'review',
+        'mark',
+      ],
+      'treg:read': ['balance', 'my_tools', 'resources_list', 'hub_mine', 'call_result'],
+      'treg:call': ['call', 'call_media', 'hub_create', 'hub_update', 'task_status'],
+    }
+    const passing = Object.values(published)
+      .flat()
+      .filter((name) => checkBody(treg, body(call(name, { call_id: 'c1' }))).allowed)
+
+    expect(new Set(passing)).toEqual(new Set(treg.readTools))
+    // Checking a use already paid for is the only one there that spends nothing.
+    expect(published['treg:call'].filter((name) => treg.readTools.has(name))).toEqual([
+      'task_status',
+    ])
+    for (const args of [{}, { call_id: '' }, { call_id: 7 }, { limit: 50 }])
+      expect(checkBody(treg, body(call('call_result', args))).allowed).toBe(false)
+  })
+
+  test('Treg: a paid call cannot ride on a lookup, another spelling or another method', () => {
+    const paid = { endpoint_id: 'example.paid', max_cost_usd: 1 }
+
+    for (const refused of [
+      [call('catalog_search'), call('call', paid, 2)],
+      call('Call', paid),
+      call(' call', paid),
+      call('call:free', paid),
+      call('catalog_call_read', paid),
+      call('catalog_call_write', paid),
+      { jsonrpc: '2.0', method: 'tools/call', params: { name: 'call', arguments: paid } },
+      { jsonrpc: '2.0', id: 1, method: 'resources/read', params: { uri: 'skill://example' } },
+      { jsonrpc: '2.0', id: 1, method: 'prompts/get', params: { name: 'example' } },
+    ])
+      expect(checkBody(treg, body(refused))).toMatchObject({ allowed: false })
   })
 
   test("Titanos' dispatcher runs only a read tool", () => {

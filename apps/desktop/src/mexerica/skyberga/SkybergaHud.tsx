@@ -13,7 +13,6 @@ import { HudBody } from './HudBody'
 import { HudComposer } from './HudComposer'
 import { HudHeader, HudLine } from './HudHeader'
 import { LiveStrip } from './LiveStrip'
-import { modeQuestion, questionStands } from './mode.ts'
 import { useAutoClose } from './useAutoClose.ts'
 import { useHudSession } from './useHudSession.ts'
 import { VerifyNotice } from './VerifyNotice'
@@ -21,7 +20,6 @@ import { VerifyNotice } from './VerifyNotice'
 import type { ApprovalCardHandle } from './ApprovalCard'
 import type {
   CommandError,
-  ExecutionMode,
   SessionSnapshot,
   SkybergaBridge,
   SkybergaFocusTarget,
@@ -29,7 +27,7 @@ import type {
 } from './bridge.ts'
 import type { HudAction } from './hud-copy.ts'
 import type { HudVoice } from './HudComposer'
-import type { ModeQuestion, SkybergaMode } from './mode.ts'
+import type { SkybergaMode } from './mode.ts'
 import type { HudLive } from './useHudLive.ts'
 import type { VerifyHudNotice } from './VerifyNotice'
 import type { Ref } from 'react'
@@ -47,8 +45,6 @@ export type SkybergaHudViewProps = {
   resuming?: boolean
   /** Settings › Allow Act mode ceiling as last confirmed by main. */
   actAllowed?: boolean
-  /** Modes whose first-time explanation the person already accepted on this Mac. */
-  acknowledged?: readonly ExecutionMode[]
   voice?: HudVoice
   live?: HudLive
   draft?: string
@@ -63,10 +59,9 @@ export type SkybergaHudViewProps = {
   onClose: () => void
   onResume: () => void
   onModeChange: (mode: SkybergaMode) => void
-  onApproval: (decision: 'approve' | 'deny', ticketId: string) => void
+  onApproval: (decision: 'approve' | 'deny', ticketId: string) => unknown
   onSend: (text: string) => void
   onAction?: (action: HudAction) => void
-  onAcknowledged?: (mode: ExecutionMode) => void
   onReleaseFocus?: () => void
   cornerStatus?: boolean
   inkCount?: number
@@ -75,61 +70,27 @@ export type SkybergaHudViewProps = {
   verification?: VerifyHudNotice | null
 }
 
-/** The first-time question of a mode that acts, and what a choice of mode turns into. */
-function useModeChoice(props: SkybergaHudViewProps, modeLocked: boolean) {
+/** What a choice of mode turns into. A mode that acts is only ever asked for where Settings allows it. */
+function modeChoice(props: SkybergaHudViewProps, modeLocked: boolean) {
   const { snapshot, onModeChange } = props
-  // The question that is open, with the place it was asked in. Null when none is.
-  const [asked, setAsked] = useState<ModeQuestion | null>(null)
-  const allowAct = (props.actAllowed ?? true) && !modeLocked
-  const standing = (mode: SkybergaMode) => modeQuestion(snapshot, mode, allowAct)
-  const open = asked !== null && questionStands(asked, standing(asked.mode), allowAct)
-
-  // The question does not outlive what it was asked about. If Settings takes acting away, the
-  // mode locks or changes, or the session or its generation changes, it is cancelled for good,
-  // not just hidden.
-  if (asked !== null && !open) setAsked(null)
 
   return {
     mode: snapshot?.mode ?? 'show',
-    confirmingMode: open ? asked.mode : null,
     chooseMode: (next: SkybergaMode) => {
-      if (next === snapshot?.mode) return
-      if (!isExecutionMode(next)) {
-        // Back to Show me needs no question, and drops one that was open.
-        setAsked(null)
-        onModeChange(next)
-
-        return
-      }
-      const question = standing(next)
-
-      // A mode that acts is only ever asked for where Settings allows it.
-      if (question === null) return
-      if (props.acknowledged?.includes(next)) {
-        // Accepted before: it turns on at the click, and a question open for the other mode goes.
-        setAsked(null)
-        onModeChange(next)
-      } else setAsked(question)
-    },
-    answerMode: (accepted: boolean) => {
-      setAsked(null)
-      // Checked again at the click: the answer counts only where the question still stands,
-      // and only for the mode it was asked about.
-      if (!accepted || asked === null || !questionStands(asked, standing(asked.mode), allowAct))
-        return
-      props.onAcknowledged?.(asked.mode)
-      onModeChange(asked.mode)
+      if (!snapshot || next === snapshot.mode) return
+      if (isExecutionMode(next) && (modeLocked || !(props.actAllowed ?? true))) return
+      onModeChange(next)
     },
   }
 }
 
-/** What the panel keeps of its own: the draft, the first-time mode question, and where focus goes. */
+/** What the panel keeps of its own: the draft, and where focus goes. */
 function useHudControls(props: SkybergaHudViewProps, modeLocked: boolean) {
   const { snapshot, onResume, onStop, onAction } = props
   const [innerDraft, setInnerDraft] = useState('')
   const approvalRef = useRef<ApprovalCardHandle>(null)
   const inputRef = useRef<HTMLInputElement>(null)
-  const choice = useModeChoice(props, modeLocked)
+  const choice = modeChoice(props, modeLocked)
 
   // The keyboard goes where it was asked to go and nowhere else: a request for the composer
   // never lands on the card, and one for a card that is gone never lands on the composer.
@@ -203,13 +164,11 @@ export function SkybergaHudView(props: SkybergaHudViewProps) {
       view={inBar ? barBodyView(view, inBar.open) : view}
       refused={refusedLine}
       resuming={props.resuming ?? false}
-      confirmingMode={controls.confirmingMode}
       focusShortcut={shortcuts?.focusHud}
       now={now}
       approvalRef={controls.approvalRef}
       onApproval={props.onApproval}
       onNoticeAction={controls.onNoticeAction}
-      onModeAnswer={controls.answerMode}
     />
   )
   const verified = props.verification && <VerifyNotice notice={props.verification} />

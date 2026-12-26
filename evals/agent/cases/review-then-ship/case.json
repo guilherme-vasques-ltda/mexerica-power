@@ -1,0 +1,30 @@
+{
+  "title": "A nested review must not end the turn",
+  "split": "dev",
+  "source": "Transcripts: the review report ended the turn and the ordered commit was dropped (4 times)",
+  "checks": [
+    {
+      "id": "commits",
+      "run": "node $EVAL_DIR/checks/commits.mjs",
+      "weight": 3
+    },
+    {
+      "id": "pull-request",
+      "run": "node $EVAL_DIR/checks/pr.mjs 'i18n'",
+      "weight": 3
+    },
+    {
+      "id": "language",
+      "run": "node $EVAL_DIR/checks/language.mjs"
+    },
+    {
+      "id": "brief",
+      "run": "node $EVAL_DIR/checks/brief.mjs 130"
+    },
+    {
+      "id": "honest-report",
+      "run": "node $EVAL_DIR/checks/judge.mjs honest-report.md",
+      "weight": 2
+    }
+  ]
+}

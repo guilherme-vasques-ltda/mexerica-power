@@ -64,7 +64,6 @@ async function closedNotice(ctx: PreviewToolContext, requestId: string) {
     : toolResult({ requestId, status: 'closed', notice, note: CLOSED })
 }
 
-/** The agent lists, corrects or withdraws the questions it asked while the user has not answered them. */
 const requestFollowUps = {
   update_user_decision: async (ctx: PreviewToolContext, input: RequestFollowUp) => {
     const { requestId, label: _label, ...patch } = input
@@ -144,9 +143,18 @@ export async function checkedCall<T>(
 
   if (parsed.success) return handle(parsed.data)
   // Each problem as one line the agent can act on, not the raw issue JSON.
-  const problems = parsed.error.issues.map(({ path, message }) =>
-    path.length ? `${path.join('.')}: ${message}` : message,
-  )
+  const problems = parsed.error.issues.map((issue) => {
+    const { path } = issue
+    let { message } = issue
+
+    if (issue.code === 'unrecognized_keys') {
+      const keys = issue.keys.map((key) => `'${key}'`).join(', ')
+
+      message = `Unrecognized key(s) in object: ${keys}`
+    }
+
+    return path.length ? `${path.join('.')}: ${message}` : message
+  })
 
   return toolError(`Invalid input: ${problems.join('; ')}`)
 }

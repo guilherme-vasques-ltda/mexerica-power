@@ -128,7 +128,9 @@ export function useAlertEditor(
       toast.success(t('Alert saved'))
       onClose()
     } catch (err) {
-      toast.apiError(t('Could not save alert'), err)
+      toast.apiError(t('Could not save alert'), err, {
+        fallback: t('Check your connection and try again.'),
+      })
     } finally {
       setSaving(false)
     }

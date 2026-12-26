@@ -390,6 +390,9 @@ fun HomeRoute(
             )
             if (openingLink != null || openingNotification != null)
                 CircularProgressIndicator(Modifier.align(Alignment.Center))
+            if (membershipAuth.aiAllowed && membershipAuth.user?.id == user.id) {
+                ai.nuphos.android.mexerica.files.DriveLinkHost(token, user.id)
+            }
         }
     }
 }
@@ -663,6 +666,7 @@ fun HomeScreen(
                 .consumeWindowInsets(padding),
         ) {
             InvitationsBanner(invitations) { showInvitations = true }
+            ai.nuphos.android.mexerica.teamnotice.TeamNoticeBanner(auth.token, store.selectedTeam?.id)
             if (store.selectedTeam == null && store.teamsPhase == AgentStore.Phase.Loaded && current == HomePage.Inbox) {
                 // As iOS's Inbox: its own setup page, not the shared prompt.
                 Box(Modifier.fillMaxWidth().weight(1f)) {

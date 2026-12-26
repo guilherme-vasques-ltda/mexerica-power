@@ -41,7 +41,6 @@ export async function unbindGrafanaInstance(teamId: string, instanceId: string):
   await call<void>('DELETE', `/teams/${teamId}/grafana-instances/${instanceId}`)
 }
 
-// `body` is JSON-serialized when present.
 export async function grafanaProxy<T>(
   teamId: string,
   instanceId: string,

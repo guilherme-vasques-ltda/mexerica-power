@@ -33,7 +33,6 @@ import { checkNotificationReplyAccess, verifyThreadTeamAccess } from '@/routes/s
 import { executeSlackAgentTurn } from '@/routes/slack/turn'
 import { claimSlackTurnOrQueue } from '@/routes/slack/turn-admission'
 
-// Exported for tests (see handleAppMention).
 export async function handleThreadMessage(envelope: SlackEventEnvelope): Promise<void> {
   const event = envelope.event
   const eventId = envelope.event_id
@@ -249,13 +248,9 @@ export async function handleThreadMessage(envelope: SlackEventEnvelope): Promise
       channel: event.channel,
       threadTs: event.thread_ts,
       nuphosToken: turnNuphosToken,
-      sender: { slackUserId: event.user, displayName: senderName },
       messages,
       firstMessage: resolvedText,
       reactionMessageTs: event.ts,
-      // In a channel conversation the channel itself is the search context.
-      contextChannelId: event.channel,
-      actionToken: event.action_token,
       transcriptThreadKey: threadKey,
     })
   } finally {

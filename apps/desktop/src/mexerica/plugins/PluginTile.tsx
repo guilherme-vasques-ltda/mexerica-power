@@ -1,4 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { Check } from 'lucide-react'
+
 import type { ReactNode } from 'react'
 
 /** One compact card of the Plugins grid: logo, name, one line, version and its action. */
@@ -46,6 +48,16 @@ export function PluginTile({
         {action}
       </div>
     </article>
+  )
+}
+
+/** Stands where a tile's action would in the whole catalog: already in, and it opens the same place. */
+export function PluginMark({ label, onClick }: { label: string; onClick: () => void }) {
+  return (
+    <button type="button" className="plugin-mark" onClick={onClick}>
+      <Check size={14} aria-hidden />
+      {label}
+    </button>
   )
 }
 

@@ -3,12 +3,10 @@ import { Plus, Puzzle } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 
 import { componentName, hasUpdate } from '../../../shared/mexerica/plugin-components'
-import { openInApp } from '../../app/workspace/openInApp'
 import { Modal } from '../../components/Modal'
 import { useAgentSessions } from '../../components/sidebar/agentSessions'
 import { t } from '../../i18n'
 import { isBotRow } from '../../lib/agentAvatarChoices'
-import { emptyNavigation, pageLocationForNavigation } from '../../lib/appRoutes'
 import { AREAS } from '../areas/catalog'
 import { useServerProjects } from '../projects/queries'
 
@@ -19,11 +17,11 @@ import { ConnectForm } from './ConnectForm'
 import { canViewProject, offeredServices, providerNames } from './model'
 import { PlatformGroup } from './platform/PlatformGroup'
 import { platformCount, usePlatformCards } from './platform/use-platform-cards'
-import { PluginGroup, PluginTile } from './PluginTile'
-import { ProviderMark } from './ProviderMark'
+import { PluginGroup } from './PluginTile'
 import { usePlugins } from './queries'
 import { PluginsAlert, ServiceCard } from './ServiceCard'
-import { PluginTask } from './Task'
+import { ServiceTiles } from './ServiceTiles'
+import { RecentTasks } from './Task'
 import { runComponentAction, usePluginComponents } from './use-plugin-components'
 import './plugins.css'
 
@@ -39,7 +37,15 @@ const TABS: { id: Tab; label: () => string }[] = [
   { id: 'updates', label: () => t('Updates') },
 ]
 
-export function PluginsPage({ teamId, userId }: { teamId: string; userId: string }) {
+export function PluginsPage({
+  teamId,
+  userId,
+  onSelectPage,
+}: {
+  teamId: string
+  userId: string
+  onSelectPage: (page: string) => void
+}) {
   const plugins = usePlugins(teamId)
   const projects = useServerProjects(teamId)
   const rows = useAgentSessions(teamId).data ?? []
@@ -69,15 +75,15 @@ export function PluginsPage({ teamId, userId }: { teamId: string; userId: string
       providers: [] as Provider[],
     },
     available: {
-      destinations: [],
-      components: components.filter((status) => !status.installed),
+      destinations,
+      components: [...components].sort((a, b) => Number(!!a.installed) - Number(!!b.installed)),
       providers: providers.filter((provider) => !connected.has(provider)),
     },
     updates: { destinations: [], components: components.filter(hasUpdate), providers: [] },
   }
   const shown = lists[tab]
   const count = (id: Tab) =>
-    (id === 'installed' ? AREAS.length : 0) +
+    (id === 'updates' ? 0 : AREAS.length) +
     lists[id].destinations.length +
     lists[id].components.length +
     lists[id].providers.length +
@@ -90,7 +96,6 @@ export function PluginsPage({ teamId, userId }: { teamId: string; userId: string
     selected && 'component' in selected
       ? components.find((item) => item.id === selected.component)
       : undefined
-  const bound = (bot: Record<string, unknown>) => Object.keys(bot).length
 
   return (
     <div className="min-h-0 flex-1 overflow-y-auto">
@@ -170,92 +175,44 @@ export function PluginsPage({ teamId, userId }: { teamId: string; userId: string
           <p className="plugin-empty" role="status">
             {tab === 'updates'
               ? t('Everything is up to date.')
-              : tab === 'available'
-                ? t('Nothing else to add on this server right now.')
-                : t('Nothing installed yet. See what is available.')}
+              : t('Nothing installed yet. See what is available.')}
           </p>
         )}
-        {tab === 'installed' && <AreaTiles userId={userId} />}
-        {(shown.destinations.length > 0 || shown.providers.length > 0) && (
-          <PluginGroup title={t('Services')}>
-            {shown.destinations.map((item) => (
-              <PluginTile
-                key={item.id}
-                logo={<ProviderMark provider={item.target.provider} decorative />}
-                name={providerNames[item.target.provider]}
-                description={item.name}
-                meta={
-                  bound(item.grants) === 1
-                    ? t('1 Bot with access')
-                    : t('{count} Bots with access', { count: bound(item.grants) })
-                }
-                action={
-                  <button
-                    className="plugin-button"
-                    onClick={() => setSelected({ destination: item.id })}
-                  >
-                    {t('Manage')}
-                  </button>
-                }
-                onOpen={() => setSelected({ destination: item.id })}
-              />
-            ))}
-            {shown.providers.map((provider) => (
-              <PluginTile
-                key={provider}
-                logo={<ProviderMark provider={provider} decorative />}
-                name={providerNames[provider]}
-                description={t('Bots hand code tasks to this service.')}
-                meta={t('Service')}
-                action={
-                  <button
-                    className="plugin-button primary"
-                    onClick={() => setConnecting([provider])}
-                  >
-                    {t('Connect')}
-                  </button>
-                }
-                onOpen={() => setConnecting([provider])}
-              />
-            ))}
-          </PluginGroup>
+        {tab !== 'updates' && (
+          <AreaTiles
+            userId={userId}
+            {...(tab === 'available' ? { onOpenInstalled: () => setTab('installed') } : {})}
+          />
         )}
+        <ServiceTiles
+          destinations={shown.destinations}
+          providers={shown.providers}
+          catalog={tab === 'available'}
+          onConnect={(provider) => setConnecting([provider])}
+          onManage={(id) => setSelected({ destination: id })}
+        />
         {shown.components.length > 0 && (
           <PluginGroup title={t('Downloaded components')}>
             {shown.components.map((status) => (
               <ComponentTile
                 key={status.id}
                 status={status}
+                catalog={tab === 'available'}
                 onAction={(action) => void runComponentAction(status.id, action)}
                 onOpen={() => setSelected({ component: status.id })}
               />
             ))}
           </PluginGroup>
         )}
-        <PlatformGroup teamId={teamId} tab={tab} platform={platform} />
-        {tab === 'installed' && snapshot && snapshot.plans.length > 0 && (
-          <section className="space-y-4" aria-label={t('Recent tasks')}>
-            <h2 className="plugin-group-title">{t('Recent tasks')}</h2>
-            {snapshot.plans.slice(0, 20).map((plan) => (
-              <PluginTask
-                key={plan.id}
-                plan={plan}
-                onOpen={() =>
-                  openInApp(
-                    pageLocationForNavigation(
-                      emptyNavigation({ kind: 'team', teamId }, 'team.agent', {
-                        agentSessionId: plan.sessionId,
-                      }),
-                    ).href,
-                  )
-                }
-              />
-            ))}
-          </section>
-        )}
-        <p className="plugin-notice">
-          {t('You confirm each external action in the chat. New Bots start with no access.')}
-        </p>
+        <PlatformGroup
+          teamId={teamId}
+          userId={userId}
+          tab={tab}
+          platform={platform}
+          onSelectPage={onSelectPage}
+        />
+        {tab === 'installed' && <RecentTasks teamId={teamId} plans={snapshot?.plans ?? []} />}
+        <p className="plugin-notice">{t('You choose which Bots use each account.')}</p>
       </main>
       <Modal
         open={Boolean(destination)}

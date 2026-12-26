@@ -17,11 +17,10 @@ import type { ClientSession, Filter, ObjectId } from 'mongodb'
 export async function getTeamMembership(
   userId: string,
   teamId: string,
-  signal?: AbortSignal,
 ): Promise<TeamMembership | null> {
   if (!inTokenTeamScope(teamId)) return null
 
-  return getNuphosTeamMembership(userId, teamId, signal)
+  return getNuphosTeamMembership(userId, teamId)
 }
 
 export async function getMyTeams(userId: string): Promise<NuphosTeam[]> {
@@ -205,17 +204,6 @@ export async function addUserToTeam(
   return result.modifiedCount > 0
 }
 
-/** Active (non-tombstoned) member count. */
-export async function countActiveTeamMembers(teamId: string): Promise<number> {
-  if (!MongoObjectId.isValid(teamId)) return 0
-  const team = await teams().findOne(
-    { _id: new MongoObjectId(teamId), deletedAt: { $exists: false } },
-    { projection: { members: 1 } },
-  )
-
-  return team?.members.filter((member) => !member.deletedAt).length ?? 0
-}
-
 export async function getTeamMembers(
   teamId: string,
   opts?: { includeRemoved?: boolean },
@@ -260,23 +248,19 @@ export async function getTeamMembers(
 async function getNuphosTeamMembership(
   userId: string,
   teamId: string,
-  signal?: AbortSignal,
 ): Promise<TeamMembership | null> {
   if (!MongoObjectId.isValid(userId) || !MongoObjectId.isValid(teamId)) return null
   const userObjectId = new MongoObjectId(userId)
-  const team = await teams().findOne(
-    {
-      _id: new MongoObjectId(teamId),
-      deletedAt: { $exists: false },
-      members: {
-        $elemMatch: {
-          userId: userObjectId,
-          deletedAt: { $exists: false },
-        },
+  const team = await teams().findOne({
+    _id: new MongoObjectId(teamId),
+    deletedAt: { $exists: false },
+    members: {
+      $elemMatch: {
+        userId: userObjectId,
+        deletedAt: { $exists: false },
       },
     },
-    { signal },
-  )
+  })
 
   if (!team) return null
   const member = team.members.find((m) => m.userId.equals(userObjectId) && !m.deletedAt)

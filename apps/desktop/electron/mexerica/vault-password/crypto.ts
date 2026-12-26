@@ -7,7 +7,7 @@ import * as nodeCrypto from 'node:crypto'
 
 import { argon2idAsync } from '@noble/hashes/argon2.js'
 
-import { generateDeviceKey, publicKeyFromPrivate } from '../../vault/crypto.ts'
+import { gcmOpen, gcmSeal, generateDeviceKey, publicKeyFromPrivate } from '../../vault/crypto.ts'
 
 export type SecretKind = 'password' | 'generated'
 export type Kdf = { name: 'argon2id'; memoryKiB: number; iterations: number; parallelism: number }
@@ -48,8 +48,8 @@ export function normalizeSecret(kind: SecretKind, secret: string): string {
 }
 
 /** A key the app makes for the person: 24 characters, about 120 bits, in groups of four. */
-export function newRecoveryKey(random: (size: number) => Buffer = nodeCrypto.randomBytes): string {
-  const chars = [...random(24)].map((byte) => BASE32[byte % 32])
+export function newRecoveryKey(): string {
+  const chars = [...nodeCrypto.randomBytes(24)].map((byte) => BASE32[byte % 32])
 
   return Array.from({ length: 6 }, (_, at) => chars.slice(at * 4, at * 4 + 4).join('')).join('-')
 }
@@ -148,14 +148,7 @@ export function sealVaultKey(
   at: SealBinding,
   nonce: Buffer = nodeCrypto.randomBytes(12),
 ): string {
-  const cipher = nodeCrypto.createCipheriv('aes-256-gcm', derived, nonce).setAAD(sealAad(at))
-
-  return Buffer.concat([
-    nonce,
-    cipher.update(privateKey),
-    cipher.final(),
-    cipher.getAuthTag(),
-  ]).toString('base64')
+  return Buffer.concat([nonce, gcmSeal(derived, nonce, sealAad(at), privateKey)]).toString('base64')
 }
 
 /** The Vault key's private half, or null when this secret does not open the seal. */
@@ -164,18 +157,29 @@ export function openVaultKey(derived: Buffer, sealed: string, at: SealBinding): 
 
   if (bytes.length !== 60) return null
   try {
-    const decipher = nodeCrypto
-      .createDecipheriv('aes-256-gcm', derived, bytes.subarray(0, 12))
-      .setAAD(sealAad(at))
-
-    decipher.setAuthTag(bytes.subarray(44))
-    const privateKey = Buffer.concat([decipher.update(bytes.subarray(12, 44)), decipher.final()])
+    const privateKey = gcmOpen(derived, bytes.subarray(0, 12), sealAad(at), bytes.subarray(12))
 
     // The seal is bound to its public half; the key inside must be that half's own.
     return publicKeyFromPrivate(privateKey).toString('base64') === at.publicKey ? privateKey : null
   } catch {
     return null
   }
+}
+
+/** Opens the record's seal with `secret`; null when it does not open. */
+export async function openRecord(
+  record: Omit<SealBinding, 'userId'> & { sealed: string },
+  userId: string,
+  secret: string,
+): Promise<Buffer | null> {
+  const derived = await deriveKey(
+    record.kind,
+    secret,
+    Buffer.from(record.salt, 'base64'),
+    record.kdf,
+  )
+
+  return openVaultKey(derived, record.sealed, { userId, ...record })
 }
 
 /** A device endorsed with the Vault key: only a holder of that key makes or checks one. */

@@ -31,4 +31,18 @@
     <string name="mexerica_tool_linear_link_pr">পুল অনুরোধকে Linear-এর সাথে লিঙ্ক করুন</string>
     <string name="mexerica_tool_linear_relate_issues">Linear সমস্যাগুলোকে সম্পর্কিত করুন</string>
     <string name="mexerica_tool_linear_link_conversation">Linear সমস্যাকে কথোপকথনের সাথে লিঙ্ক করুন</string>
+    <string name="mexerica_tool_todoist_projects">Todoist-এর প্রকল্প দেখুন</string>
+    <string name="mexerica_tool_todoist_sections">Todoist-এর বিভাগ দেখুন</string>
+    <string name="mexerica_tool_todoist_tasks">Todoist-এর কাজগুলো পড়ুন</string>
+    <string name="mexerica_tool_todoist_task">Todoist-এর একটি কাজ পড়ুন</string>
+    <string name="mexerica_tool_todoist_completed">Todoist-এর সম্পন্ন কাজ দেখুন</string>
+    <string name="mexerica_tool_todoist_create_task">Todoist-এ কাজ তৈরি করুন</string>
+    <string name="mexerica_tool_todoist_edit_task">Todoist-এর কাজ বদলান</string>
+    <string name="mexerica_tool_todoist_complete_task">Todoist-এর কাজ সম্পন্ন করুন</string>
+    <string name="mexerica_tool_todoist_reopen_task">Todoist-এর কাজ আবার খুলুন</string>
+    <string name="mexerica_tool_todoist_move_task">Todoist-এর কাজ সরান</string>
+    <string name="mexerica_tool_todoist_delete_task">Todoist-এর কাজ মুছুন</string>
+    <string name="mexerica_tool_confluence_confirm">Confluence-এ একটি কাজ নিশ্চিত করুন</string>
+    <string name="mexerica_tool_treg_call">Treg-এর পেইড টুল ব্যবহার করুন</string>
+    <string name="mexerica_tool_treg_answer">Treg-এর ফলাফল আনুন</string>
 </resources>

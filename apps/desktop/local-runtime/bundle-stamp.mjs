@@ -12,7 +12,6 @@ export const PATCH_SOURCES = [
   'adapter-patches.mjs',
   'box-desktop-mcp.mjs',
   'skills-sync.mjs',
-  'skills-plugin.mjs',
   'skills-reload.mjs',
   'claude-session-env.mjs',
   'terminal-key-turn.mjs',
@@ -82,6 +81,7 @@ export const RUNTIME_SOURCES = [
   'runtime-guard.sh',
   'native-question.mjs',
   'session-home.mjs',
+  'team-skills.mjs',
   'process-death.mjs',
   ATTACHMENT_JOB,
   SESSION_HOMES_JOB,
@@ -170,10 +170,8 @@ export const ENGINE_SOURCES = [
 ]
 
 /** What a bundle records as its stamp: the staging sources and the openab it carries. */
-export function stagedStamp(platform = process.platform) {
-  const engine = ['darwin', 'linux', 'win32'].includes(platform) ? digestOf(ENGINE_SOURCES) : ''
-
-  return `${bundleStamp()}${engine}-${openabRevision()}`
+export function stagedStamp() {
+  return `${bundleStamp()}${digestOf(ENGINE_SOURCES)}-${openabRevision()}`
 }
 
 /** ready, missing (no usable bundle) or stale (staged from other sources). */

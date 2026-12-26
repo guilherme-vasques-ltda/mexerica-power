@@ -145,7 +145,3 @@ describe('playbookToItem', () => {
     expect(item.text).not.toContain('Traps:')
   })
 })
-
-// buildMemorySavedFrame retired with the Phase 2 PR 3 swap — the runtime's
-// renderMemorySavedFrame owns the wire frame now, golden-locked by
-// memory-slots/save-frame.test.ts.

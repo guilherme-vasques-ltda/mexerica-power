@@ -206,7 +206,13 @@ async function run(loss: (typeof cases)[number]) {
 
     return structuredClone(reply)
   }
-  const module = await skybergaModules()[0]!()
+  const module = await skybergaModules(
+    undefined,
+    undefined,
+    undefined,
+    undefined,
+    async () => {},
+  )[0]!()
   const counted = countNativeTools([module], { enabled: () => true, record: async () => {} })
   const guarded = guardProjectReads(counted, ctx, {
     readInTurn: async () => read,
@@ -256,7 +262,8 @@ async function run(loss: (typeof cases)[number]) {
 
       return
     }
-    if (loss === 'steps') expect(seen[0]!.status).toBe('running')
+    // The server asks again for the same work first, so the notice already has how it ended.
+    if (loss === 'steps') expect(seen[0]!.status).not.toBe('running')
     const lines = seen.at(-1)!.lines
 
     expect(lines.map(({ action }) => action)).toEqual([

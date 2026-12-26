@@ -5,11 +5,15 @@ import test from 'node:test'
 import { createLiveDirect } from './live-actions.ts'
 
 import { readFocus } from './confirm-policy.ts'
+import { jumpClock } from '../../../../test-fixtures/clock/jump-clock.ts'
+
 import type { AxFacts } from './confirm-policy.ts'
 import type { LiveDirectStep } from './live-actions.ts'
 import type { CaptureAdmission, Surface } from './safety-gate.ts'
 import type { ResolvedQuickApp } from './quick-runner-types.ts'
 import type { CuaGateResult, SkybergaGrant } from '../../../../../../packages/skyberga/src/v1.3.ts'
+
+jumpClock()
 
 const grant = (mode: SkybergaGrant['mode'] = 'act'): SkybergaGrant => ({
   userId: 'owner',
@@ -43,6 +47,28 @@ const installed: Record<string, ResolvedQuickApp> = {
     sensitive: false,
     ownApp: true,
   },
+  wallet: {
+    name: 'Wallet Helper',
+    shown: 'PayPal',
+    bundleId: 'com.example.wallet',
+    sensitive: false,
+    ownApp: false,
+  },
+  money: {
+    name: 'PayPal',
+    shown: 'Money',
+    bundleId: 'com.example.pay',
+    sensitive: false,
+    ownApp: false,
+  },
+  renamed: {
+    name: 'Renamed',
+    declared: 'PayPal',
+    bundleId: 'com.example.renamed',
+    sensitive: false,
+    ownApp: false,
+  },
+  plain: { name: 'Plain', bundleId: 'com.paypal.PayPal', sensitive: false, ownApp: false },
   paypal: { name: 'PayPal', bundleId: 'com.paypal.PayPal', sensitive: false, ownApp: false },
 }
 
@@ -55,7 +81,7 @@ function rig(
     key?: CuaGateResult
     executor?: 'sent' | 'refused' | 'unknown'
     running?: string[]
-    focus?: AxFacts | null
+    focus?: AxFacts | null | (() => AxFacts | null)
     /** What was asked for never shows on the screen. */
     nothingSeen?: boolean
     page?: () => { url: string }
@@ -90,7 +116,11 @@ function rig(
     checkKey: () => options.key ?? { kind: 'allowed' },
     surface: () => surface,
     focus: () =>
-      options.focus === undefined ? { role: 'AXTextArea', title: 'Note' } : options.focus,
+      typeof options.focus === 'function'
+        ? options.focus()
+        : options.focus === undefined
+          ? { role: 'AXTextArea', title: 'Note' }
+          : options.focus,
     page: () => options.page?.() ?? null,
     waited: async () => options.waited === true,
     trace: async (_grant, _target, signal) => {
@@ -107,9 +137,12 @@ function rig(
       return options.executor ?? 'sent'
     },
     apps: {
-      resolve: async (name) => installed[name.toLowerCase()] ?? null,
-      resolveBundle: (bundleId) =>
-        Object.values(installed).find((app) => app.bundleId === bundleId) ?? null,
+      resolve: async (name) =>
+        name === 'Unclear' ? 'ambiguous' : (installed[name.toLowerCase()] ?? null),
+      resolveBundle: async (bundleId) =>
+        bundleId === 'com.example.unclear'
+          ? 'ambiguous'
+          : (Object.values(installed).find((app) => app.bundleId === bundleId) ?? null),
       running: async (app) => (options.running ?? ['com.apple.Safari']).includes(app.bundleId),
       open: async (app) => {
         opened.push(app.bundleId)
@@ -241,6 +274,7 @@ test('with no window in front, apps and sites open and everything else still wai
 
   assert.equal(await r.run({ action: 'open_app', app: '1Password' }), 'protected_app')
   assert.equal(await r.run({ action: 'open_app', app: 'PayPal' }), 'locked')
+  assert.equal(await r.run({ action: 'open_app', app: 'wallet' }), 'locked')
   assert.equal(
     await r.run({ action: 'open_url', url: 'https://www.paypal.com/checkout' }),
     'locked',
@@ -248,6 +282,36 @@ test('with no window in front, apps and sites open and everything else still wai
   assert.equal(await r.run({ action: 'open_app', app: 'Safari' }, 'show'), 'act_only')
   assert.equal(await r.run({ action: 'keys', keys: 'return' }), 'live_paused')
   assert.deepEqual([r.sent, r.opened, r.urls], [[], [], []])
+})
+
+test('an app that cannot be told for sure is not opened, nor taken for a missing one', async () => {
+  const r = rig()
+
+  assert.equal(await r.run({ action: 'open_app', app: 'Unclear' }), 'app_unsure')
+  assert.equal(await r.run({ action: 'switch_app', app: 'Unclear' }), 'app_unsure')
+  assert.equal(await r.run({ action: 'open_app', app: 'com.example.unclear' }), 'app_unsure')
+  assert.deepEqual(r.opened, [])
+})
+
+test('a payment app is known by its bundle id when no name says so', async () => {
+  const r = rig()
+
+  assert.equal(await r.run({ action: 'open_app', app: 'plain' }), 'locked')
+  assert.deepEqual(r.opened, [])
+})
+
+test('a renamed payment app is known by the name it says of itself', async () => {
+  const r = rig()
+
+  assert.equal(await r.run({ action: 'open_app', app: 'renamed' }), 'locked')
+  assert.deepEqual(r.opened, [])
+})
+
+test('a payment app is known by its file name when the screen shows another', async () => {
+  const r = rig()
+
+  assert.equal(await r.run({ action: 'open_app', app: 'money' }), 'locked')
+  assert.deepEqual(r.opened, [])
 })
 
 test('a payment app, payment site or payment window is left to the person', async () => {
@@ -265,7 +329,7 @@ test('a payment app, payment site or payment window is left to the person', asyn
   assert.equal(checkout.sent.length, 0)
 })
 
-test('a session that only shows never acts, and keys or scrolling need Act', async () => {
+test('a session that only shows never acts, and keys, menus and scrolling work in the background too', async () => {
   const r = rig()
 
   for (const step of [
@@ -274,12 +338,14 @@ test('a session that only shows never acts, and keys or scrolling need Act', asy
     { action: 'open_url', url: 'https://example.com' },
   ] as const)
     assert.equal(await r.run(step, 'show'), 'act_only')
-  assert.equal(await r.run({ action: 'keys', keys: 'return' }, 'background'), 'act_only')
-  assert.equal(
-    await r.run({ action: 'window_scroll', direction: 'up', amount: 2 }, 'background'),
-    'act_only',
-  )
   assert.deepEqual([r.sent, r.opened, r.urls], [[], [], []])
+  await r.run({ action: 'keys', keys: 'return' }, 'background')
+  await r.run({ action: 'window_scroll', direction: 'up', amount: 2 }, 'background')
+  await r.run({ action: 'menu', menu: 'File > New Note' }, 'background')
+  assert.equal(r.sent.length, 3)
+  assert.equal(await r.run({ action: 'menu', menu: 'File' }), 'invalid_request')
+  assert.equal(await r.run({ action: 'menu', menu: 'Store > Buy now' }), 'locked')
+  assert.equal(r.sent.length, 3)
 })
 
 test('only http and https addresses open, and switch_app needs the app running', async () => {
@@ -333,6 +399,16 @@ test('the guard focus answer decides the lock: an AX error or a strange answer s
     results: ['done', 'done'],
     sent: 2,
   })
+})
+
+test('a window that has just opened may take a moment to say where the cursor is', async () => {
+  let asked = 0
+  const r = rig({
+    focus: () => (++asked > 5 ? { role: 'AXWindow', title: 'Untitled' } : null),
+  })
+
+  assert.equal(await r.run({ action: 'keys', keys: 'cmd+n' }), 'done')
+  assert.equal(r.sent.length, 1)
 })
 
 test('a key the typed-text rules refuse is never sent; scrolling does not depend on them', async () => {

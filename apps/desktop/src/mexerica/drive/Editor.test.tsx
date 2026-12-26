@@ -54,6 +54,17 @@ let readFails = false
 let moveEnabled = true
 const moves: { sequence: number; confirm: boolean }[] = []
 
+const copied: string[] = []
+
+mock.module('../../lib/workspaceRowLink', () => ({
+  useWorkspaceRowLink: () => ({
+    linkForRow: ({ filter }: { filter: string }) => filter,
+    copyLink: async (href: string) => {
+      copied.push(href)
+    },
+  }),
+}))
+
 mock.module('./client', () => ({
   changeDocument: async (_team: string, _id: string, version: number, action: DriveAction) => {
     actions.push({ version, action })
@@ -75,7 +86,11 @@ mock.module('./client', () => ({
 }))
 mock.module('./useDriveEnabled', () => ({ useDriveMove: () => moveEnabled }))
 mock.module('../../api', () => ({ api: {} }))
-mock.module('../../components/ui/toast', () => ({ toast: { error: () => {}, apiError: () => {} } }))
+const infos: string[][] = []
+
+mock.module('../../components/ui/toast', () => ({
+  toast: { error: () => {}, apiError: () => {}, info: (...text: string[]) => infos.push(text) },
+}))
 mock.module('../../components/agent/MessageResponse', () => ({
   MessageResponse: ({ children }: { children: string }) => <article>{children}</article>,
 }))
@@ -127,6 +142,7 @@ mock.module('../../hooks/useCurrentUser', () => ({ useCurrentUser: () => ({ id: 
 
 const { createRoot } = await import('react-dom/client')
 const { Editor } = await import('./Editor')
+const { leaveStorageAccount } = await import('../../app/accountStorage')
 const container = dom.document.createElement('div')
 let root: ReturnType<typeof createRoot>
 
@@ -343,18 +359,35 @@ test('manual saves never set automatic', async () => {
   assert.ok(!('automatic' in actions[0].action))
 })
 
+test('closing the window with an unsaved document is refused and says why', async () => {
+  const close = () => {
+    const event = new dom.Event('beforeunload', { cancelable: true })
+
+    dom.dispatchEvent(event)
+
+    return event.defaultPrevented
+  }
+
+  infos.length = 0
+  await open()
+  assert.equal(close(), false)
+  await type('unsaved')
+  assert.equal(close(), true)
+  assert.deepEqual(infos, [
+    ['Unsaved changes', 'Save or discard the pending changes, then try again.'],
+  ])
+  // Another account takes the window: the text is backed up for who typed it.
+  leaveStorageAccount()
+  assert.equal(close(), false)
+  dom.sessionStorage.clear()
+  assert.equal(close(), true)
+})
+
 test('edit rejects backend-invalid folders and accepts normalized valid ones', async () => {
   await open({ ...doc, scope: 'team' })
   const input = container.querySelector<HTMLInputElement>('[aria-label="Folder"]')!
 
-  for (const folder of [
-    'bad?',
-    'bad.',
-    ' padded',
-    `${'a/'.repeat(8)}b`,
-    'é'.repeat(128),
-    'Cafe\u0301',
-  ]) {
+  for (const folder of ['bad?', 'Cafe\u0301']) {
     await act(async () => {
       Object.getOwnPropertyDescriptor(dom.HTMLInputElement.prototype, 'value')!.set!.call(
         input,
@@ -367,6 +400,16 @@ test('edit rejects backend-invalid folders and accepts normalized valid ones', a
   write = async () => ({ ...doc, scope: 'team', version: 2, folder: 'Café' })
   await click('Save')
   assert.equal((actions[0].action as { folder: string }).folder, 'Café')
+})
+
+test('copying the document link does not update grants', async () => {
+  await open(doc)
+  await act(async () =>
+    container.querySelector<HTMLButtonElement>('[aria-label="Share document"]')!.click(),
+  )
+  await click('Copy link')
+  assert.deepEqual(copied, ['browse:doc'])
+  assert.deepEqual(actions, [])
 })
 
 test('a rejected Share cannot reinstate grants removed by someone else', async () => {

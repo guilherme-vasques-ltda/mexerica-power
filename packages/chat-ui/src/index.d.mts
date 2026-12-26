@@ -51,12 +51,11 @@ export function isSafeUrl(raw: unknown, options?: { allowMailto?: boolean }): ra
 export function isSafeHttpsUrl(raw: unknown): raw is string
 export function isIsoDateOrDateTime(raw: unknown): raw is string
 
-export const safeUrlSchema: z.ZodEffects<z.ZodString, string, string>
-export const safeHttpsUrlSchema: z.ZodEffects<z.ZodString, string, string>
-export const isoDateOrDateTimeSchema: z.ZodEffects<z.ZodString, string, string>
+export const safeUrlSchema: z.ZodString
+export const safeHttpsUrlSchema: z.ZodString
+export const isoDateOrDateTimeSchema: z.ZodString
 
 export type CalloutTone = 'note' | 'tip' | 'important' | 'warning' | 'caution' | 'success'
-export const CALLOUT_TONES: readonly CalloutTone[]
 
 export interface CalloutLink {
   label: string
@@ -77,16 +76,10 @@ export interface CalloutBlock {
   fallback?: string
 }
 
-export const calloutLinkSchema: z.ZodType<CalloutLink>
-export const calloutPropsSchema: z.ZodType<CalloutProps>
-export const CALLOUT_LIMITS: Readonly<Record<string, number>>
-export function calloutToMarkdown(block: CalloutBlock): string
 export const calloutBlockSpec: BlockSpec<'callout', CalloutProps>
 
 export type DeltaDirection = 'up' | 'down' | 'flat'
 export type DeltaGoodDirection = 'up' | 'down'
-export const DELTA_DIRECTIONS: readonly DeltaDirection[]
-export const DELTA_GOOD_DIRECTIONS: readonly DeltaGoodDirection[]
 
 export interface InfoCardDelta {
   value: string
@@ -116,17 +109,10 @@ export interface InfoCardBlock {
   fallback?: string
 }
 
-export const infoCardDeltaSchema: z.ZodType<InfoCardDelta>
-export const infoCardStatSchema: z.ZodType<InfoCardStat>
-export const infoCardPropsSchema: z.ZodType<InfoCardProps>
-export const INFO_CARD_LIMITS: Readonly<Record<string, number>>
-export function infoCardToMarkdown(block: InfoCardBlock): string
 export const infoCardBlockSpec: BlockSpec<'info-card', InfoCardProps>
 
 export type DataTableColumnType = 'text' | 'number' | 'currency' | 'percent' | 'date' | 'link'
 export type DataTableAlignment = 'left' | 'center' | 'right'
-export const DATA_TABLE_COLUMN_TYPES: readonly DataTableColumnType[]
-export const DATA_TABLE_ALIGNMENTS: readonly DataTableAlignment[]
 
 export interface DataTableLinkCell {
   label: string
@@ -159,13 +145,6 @@ export interface DataTableBlock {
   fallback?: string
 }
 
-export const dataTableLinkCellSchema: z.ZodType<DataTableLinkCell>
-export const dataTableCellSchema: z.ZodType<DataTableCell>
-export const dataTableColumnSchema: z.ZodType<DataTableColumn>
-export const dataTableRowSchema: z.ZodType<DataTableRow>
-export const dataTablePropsSchema: z.ZodType<DataTableProps>
-export const DATA_TABLE_LIMITS: Readonly<Record<string, number>>
-export function dataTableToMarkdown(block: DataTableBlock): string
 export const dataTableBlockSpec: BlockSpec<'data-table', DataTableProps>
 
 export interface SourceFileRef {
@@ -194,11 +173,6 @@ export interface SourcesBlock {
   fallback?: string
 }
 
-export const sourceFileRefSchema: z.ZodType<SourceFileRef>
-export const sourceItemSchema: z.ZodType<SourceItem>
-export const sourcesPropsSchema: z.ZodType<SourcesProps>
-export const SOURCES_LIMITS: Readonly<Record<string, number>>
-export function sourcesToMarkdown(block: SourcesBlock): string
 export const sourcesBlockSpec: BlockSpec<'sources', SourcesProps>
 
 export interface LinkPreviewProps {
@@ -214,9 +188,6 @@ export interface LinkPreviewBlock {
   fallback?: string
 }
 
-export const linkPreviewPropsSchema: z.ZodType<LinkPreviewProps>
-export const LINK_PREVIEW_LIMITS: Readonly<Record<string, number>>
-export function linkPreviewToMarkdown(block: LinkPreviewBlock): string
 export const linkPreviewBlockSpec: BlockSpec<'link-preview', LinkPreviewProps>
 
 export interface MapPin {
@@ -245,15 +216,12 @@ export interface MapView {
 }
 
 export const mapPinSchema: z.ZodType<MapPin>
-export const mapPropsSchema: z.ZodType<MapProps>
-export const MAP_LIMITS: Readonly<Record<string, number>>
 export const MAP_SIZE: Readonly<{ width: number; height: number; padding: number }>
 export const MAP_MIN_ZOOM: number
 export const MAP_MAX_ZOOM: number
 export function projectToWorld(lat: number, lng: number, zoom: number): { x: number; y: number }
 export function fitMapView(pins: readonly MapPin[], zoom?: number): MapView
 export function openStreetMapUrl(view: MapView, marker?: boolean): string
-export function mapToMarkdown(block: MapBlock): string
 export const mapBlockSpec: BlockSpec<'map', MapProps>
 
 export interface MessageDraftProps {
@@ -269,9 +237,6 @@ export interface MessageDraftBlock {
   fallback?: string
 }
 
-export const messageDraftPropsSchema: z.ZodType<MessageDraftProps>
-export const MESSAGE_DRAFT_LIMITS: Readonly<Record<string, number>>
-export function messageDraftToMarkdown(block: MessageDraftBlock): string
 export const messageDraftBlockSpec: BlockSpec<'message-draft', MessageDraftProps>
 
 export type StatusListStatus = 'failed' | 'waiting' | 'done'
@@ -296,12 +261,62 @@ export interface StatusListBlock {
 
 /** In the order a list shows them: problems first. */
 export const STATUS_LIST_STATUSES: readonly StatusListStatus[]
-export const statusListItemSchema: z.ZodType<StatusListItem>
-export const statusListPropsSchema: z.ZodType<StatusListProps>
-export const STATUS_LIST_LIMITS: Readonly<Record<string, number>>
 export function sortStatusItems(items: readonly StatusListItem[]): StatusListItem[]
-export function statusListToMarkdown(block: StatusListBlock): string
 export const statusListBlockSpec: BlockSpec<'status-list', StatusListProps>
+
+export type TaskBoardBlock = BlockEnvelope<
+  'task-board',
+  {
+    title: string
+    columns: { label: string; tasks: { label: string; owner?: string }[] }[]
+  }
+>
+export type LayoutPlanBlock = BlockEnvelope<
+  'layout-plan',
+  {
+    title: string
+    columns: number
+    places: {
+      label: string
+      symbol?:
+        | 'store'
+        | 'fruit'
+        | 'bread'
+        | 'flowers'
+        | 'coffee'
+        | 'dairy'
+        | 'honey'
+        | 'seat'
+        | 'tree'
+        | 'door'
+    }[]
+  }
+>
+export type QuantityEstimateBlock = BlockEnvelope<
+  'quantity-estimate',
+  {
+    title: string
+    quantityLabel: string
+    groupLabel: string
+    extraLabel: string
+    resultLabel: string
+    quantity: number
+    perUnit: number
+    extraPercent: number
+    unitPrice: number
+    currency: string
+  }
+>
+export function calculateEstimate(props: QuantityEstimateBlock['props']): {
+  units: number
+  total: number
+}
+export const taskBoardBlockSpec: BlockSpec<'task-board', TaskBoardBlock['props']>
+export const layoutPlanBlockSpec: BlockSpec<'layout-plan', LayoutPlanBlock['props']>
+export const quantityEstimateBlockSpec: BlockSpec<
+  'quantity-estimate',
+  QuantityEstimateBlock['props']
+>
 
 export type ChatUiBlock =
   | CalloutBlock
@@ -312,6 +327,9 @@ export type ChatUiBlock =
   | MapBlock
   | MessageDraftBlock
   | StatusListBlock
+  | TaskBoardBlock
+  | LayoutPlanBlock
+  | QuantityEstimateBlock
 export type ChatUiBlockType = ChatUiBlock['type']
 export type ChatUiCatalogId =
   | 'callout@1'
@@ -322,6 +340,9 @@ export type ChatUiCatalogId =
   | 'map@1'
   | 'message-draft@1'
   | 'status-list@1'
+  | 'task-board@1'
+  | 'layout-plan@1'
+  | 'quantity-estimate@1'
 
 export interface BlockEnvelope<TType extends string = string, TProps = unknown> {
   v: 1
@@ -357,29 +378,18 @@ export interface ParseBlockOptions {
 export type ParseBlockResult<TBlock = ChatUiBlock> =
   { ok: true; block: TBlock } | { ok: false; reason: string }
 
-export interface ParseBlocksOptions extends ParseBlockOptions {
-  maxBlocks?: number
-}
-
-export type ParseBlocksResult<TBlock = ChatUiBlock> =
-  { ok: true; blocks: TBlock[] } | { ok: false; reason: string }
-
 export interface Catalog<TBlock extends BlockEnvelope = ChatUiBlock> {
   readonly version: 1
   readonly definitions: readonly BlockDefinition[]
   readonly ids: readonly string[]
-  readonly types: readonly string[]
   getDefinition(typeOrId: string): BlockDefinition | undefined
   filterCatalogIds(raw: unknown): string[]
-  buildEnvelopeSchema(allowedIds?: readonly string[]): z.ZodTypeAny
   parseBlock(input: unknown, options?: ParseBlockOptions): ParseBlockResult<TBlock>
-  parseBlocks(inputs: unknown, options?: ParseBlocksOptions): ParseBlocksResult<TBlock>
   toMarkdown(block: TBlock): string
   fallbackOf(block: TBlock): string
 }
 
 export function formatBlockId(type: string, version: number): string
-export function parseBlockId(id: unknown): { type: string; version: number } | null
 export function createBlockDefinition<TType extends string, TProps>(
   spec: BlockSpec<TType, TProps>,
 ): BlockDefinition<TType, TProps>
@@ -396,22 +406,19 @@ export const BUILTIN_BLOCK_SPECS: readonly [
   typeof mapBlockSpec,
   typeof messageDraftBlockSpec,
   typeof statusListBlockSpec,
+  typeof taskBoardBlockSpec,
+  typeof layoutPlanBlockSpec,
+  typeof quantityEstimateBlockSpec,
 ]
 
 export const CATALOG: Catalog<ChatUiBlock>
 export const CATALOG_IDS: readonly ChatUiCatalogId[]
-export const CATALOG_TYPES: readonly ChatUiBlockType[]
 
 export function getBlockDefinition(typeOrId: string): BlockDefinition | undefined
 export function filterCatalogIds(raw: unknown): ChatUiCatalogId[]
-export function buildEnvelopeSchema(allowedIds?: readonly string[]): z.ZodTypeAny
 export function parseBlock(
   input: unknown,
   options?: ParseBlockOptions,
 ): ParseBlockResult<ChatUiBlock>
-export function parseBlocks(
-  inputs: unknown,
-  options?: ParseBlocksOptions,
-): ParseBlocksResult<ChatUiBlock>
 export function toMarkdown(block: ChatUiBlock): string
 export function fallbackOf(block: ChatUiBlock): string

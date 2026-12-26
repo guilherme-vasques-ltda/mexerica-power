@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // What a `render_artifact` call carries, and the version lines a chat's calls
 // form. The backend tool echoes only a receipt, so the call's input is the
 // artifact.
@@ -14,6 +15,7 @@ export type ArtifactPayload = {
   artifactId: string
   title: string
   kind: ArtifactKind
+  openAsPdf?: boolean
   language?: string
   content: string
 }
@@ -31,7 +33,7 @@ const ID = /^[a-z0-9][a-z0-9-]{0,63}$/
 
 export function parseArtifactPayload(value: unknown): ArtifactPayload | null {
   if (!value || typeof value !== 'object') return null
-  const { artifactId, title, kind, language, content } = value as Record<string, unknown>
+  const { artifactId, title, kind, language, content, openAsPdf } = value as Record<string, unknown>
 
   if (typeof artifactId !== 'string' || !ID.test(artifactId)) return null
   if (typeof title !== 'string' || !title.trim()) return null
@@ -42,6 +44,7 @@ export function parseArtifactPayload(value: unknown): ArtifactPayload | null {
     artifactId,
     title: title.trim(),
     kind: kind as ArtifactKind,
+    ...(kind === 'html' && openAsPdf === true ? { openAsPdf } : {}),
     ...(kind === 'code' && typeof language === 'string' && language.trim()
       ? { language: language.trim().toLowerCase() }
       : {}),
@@ -201,8 +204,4 @@ export function fencedSource(content: string, language: string): string {
   const fence = '`'.repeat(longest + 1)
 
   return `${fence}${language}\n${content}\n${fence}`
-}
-
-export function artifactLineCount(content: string): number {
-  return content.split('\n').length
 }

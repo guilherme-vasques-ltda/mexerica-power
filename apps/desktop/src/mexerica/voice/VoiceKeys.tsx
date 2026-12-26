@@ -10,6 +10,7 @@ import { inputClasses } from '../../views/settings/styles'
 
 import { voiceKeyPageLabel, voiceKeyTestFailed, voiceKeyTested } from './key-test'
 import { VOICE_PROVIDER_INFO, voiceKeyStatusText } from './providers'
+import { KeysUnreadable, RemovableKeys } from './SavedKeyParts'
 import { useVoiceKeyChange, useVoiceKeysQuery, VOICE_KEY_VAULT } from './use-voice'
 
 import type { VoiceKey, VoiceProvider } from './contract'
@@ -24,14 +25,7 @@ export function VoiceKeys({ userId, provider }: { userId: string; provider: Voic
 
   return (
     <div className="space-y-2 px-4 py-3">
-      {query.isError && (
-        <div className="flex items-center gap-3">
-          <p className="text-[12px] text-error">{t('Could not load your saved keys.')}</p>
-          <Button size="xs" variant="secondary" onClick={() => void query.refetch()}>
-            {t('Try again')}
-          </Button>
-        </div>
-      )}
+      {query.isError && <KeysUnreadable onRetry={() => void query.refetch()} />}
       {keys === undefined && !query.isError && (
         <p className="text-[12px] text-tertiary">{t('Loading your saved keys…')}</p>
       )}
@@ -68,8 +62,6 @@ export function SavedVoiceKeys({
   onRetry?: () => void
   hideKeySuffix?: boolean
 }) {
-  const change = useVoiceKeyChange(userId, VOICE_KEY_VAULT)
-
   if (keys.length === 0 && !offline) return null
 
   return (
@@ -78,39 +70,14 @@ export function SavedVoiceKeys({
       <p className="text-[12px] text-tertiary">
         {t('Voice is off for you right now. You can still remove the keys you saved.')}
       </p>
-      {offline && (
-        <div className="flex items-center gap-3">
-          <p className="text-[12px] text-error">{t('Could not load your saved keys.')}</p>
-          <Button size="xs" variant="secondary" onClick={onRetry}>
-            {t('Try again')}
-          </Button>
-        </div>
-      )}
-      {keys.map((saved) => (
-        <div
-          key={saved.provider}
-          className="flex items-center justify-between gap-3 rounded-lg border border-main p-3"
-        >
-          <div>
-            <div className="text-[13px] font-medium text-main">
-              {VOICE_PROVIDER_INFO[saved.provider].name}
-            </div>
-            <div className="text-[12px] text-tertiary">
-              {voiceKeyStatusText(saved.status, saved.last4, hideKeySuffix)}
-            </div>
-          </div>
-          <Button
-            size="xs"
-            variant="ghost"
-            disabled={Boolean(change.pending)}
-            onClick={() => {
-              if (!change.isBusy()) change.mutate({ kind: 'remove', provider: saved.provider })
-            }}
-          >
-            {t('Remove')}
-          </Button>
-        </div>
-      ))}
+      {offline && <KeysUnreadable onRetry={onRetry} />}
+      <RemovableKeys
+        userId={userId}
+        vault={VOICE_KEY_VAULT}
+        keys={keys}
+        nameOf={(provider) => VOICE_PROVIDER_INFO[provider].name}
+        hideKeySuffix={hideKeySuffix}
+      />
     </div>
   )
 }
@@ -169,12 +136,13 @@ export function VoiceKeyRow<P extends string>({
     event.preventDefault()
     if (!value || change.isBusy()) return
     field.current?.focus()
-    setDraft('')
     setTested(null)
     change.mutate(
       { kind: 'save', provider, sent: vault.save(provider, value) },
       {
         onSuccess: (savedKey) => {
+          // Only a saved key leaves the field: after a failure, Save sends it again.
+          setDraft((typed) => (typed.trim() === value ? '' : typed))
           if (savedKey?.status === 'ok') onSaved?.()
         },
       },

@@ -1,8 +1,9 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { z } from 'zod'
 
-import { objectIdSchema, planNumberSchema } from './shared'
+import { databaseErrorCategorySchema, objectIdSchema, planNumberSchema } from './shared'
 
-const databaseChangeStatusSchema = z.enum([
+export const databaseChangeStatusSchema = z.enum([
   'draft',
   'pending_approval',
   'approved',
@@ -64,18 +65,8 @@ export const databaseChangeRequestResponseSchema = z.object({
   executionId: z.string().nullable(),
   executionStartedAt: z.string().datetime().nullable(),
   executionCompletedAt: z.string().datetime().nullable(),
-  executionResult: z.record(z.unknown()).nullable(),
-  executionErrorCategory: z
-    .enum([
-      'dns',
-      'route',
-      'tls',
-      'authentication',
-      'authorization',
-      'database-unavailable',
-      'unknown',
-    ])
-    .nullable(),
+  executionResult: z.record(z.string(), z.unknown()).nullable(),
+  executionErrorCategory: databaseErrorCategorySchema.nullable(),
   executionErrorMessage: z.string().nullable(),
   events: z.array(
     z.object({

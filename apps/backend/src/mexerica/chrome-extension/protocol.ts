@@ -25,7 +25,7 @@ export const EXTENSION_OPS = [
 ] as const
 export type ExtensionOp = (typeof EXTENSION_OPS)[number]
 
-export const EXTENSION_TOOL_OPS = ['status', ...EXTENSION_OPS] as const
+export const EXTENSION_TOOL_OPS = ['status', 'open_download', ...EXTENSION_OPS] as const
 export type ExtensionToolOp = (typeof EXTENSION_TOOL_OPS)[number]
 
 export const EXTENSION_ACTION_KINDS = [
@@ -47,7 +47,7 @@ export type ExtensionActionKind = (typeof EXTENSION_ACTION_KINDS)[number]
 
 export const registerLinkSchema = z
   .object({
-    linkId: z.string().uuid(),
+    linkId: z.guid(),
     teamId: z.string().regex(/^[0-9a-f]{24}$/i, 'teamId must be a 24-hex id'),
     sessionId: z.string().trim().min(1).max(128).optional(),
     tabId: z.number().int().positive().optional(),
@@ -98,7 +98,7 @@ export const MAX_BATCH_ACTIONS = 20
 export const chromeExtensionToolInputSchema = z
   .object({
     op: z.enum(EXTENSION_TOOL_OPS),
-    linkId: z.string().uuid().optional(),
+    linkId: z.guid().optional(),
     tabId: z.number().int().positive().optional(),
     url: z.string().trim().url().max(2048).optional(),
     action: extensionActionSchema.optional(),
@@ -109,6 +109,7 @@ export const chromeExtensionToolInputSchema = z
     bodies: z.boolean().optional(),
     message: z.string().trim().min(1).max(400).optional(),
     label: z.string().trim().min(1).max(160).optional(),
+    file: z.string().min(1).max(255).optional(),
   })
   .strict()
 

@@ -31,6 +31,23 @@ data class BotQuestion(
     val typed: Boolean get() = request.planId == null && !connectable &&
         (request.category != "credential" || (request.secretName == null && !request.options.isNullOrEmpty()))
 
+    /** An approval, of a plan or of anything else: given once, on its own card, and never filled in again for the person. */
+    val approval: Boolean get() = request.planId != null || request.category == "approval"
+
+    /**
+     * Desktop's `ordinary` (replyTarget.ts): a plain preference, whose refused answer comes back on its card. Never an
+     * approval, a risk, a plan, a secret or a card that asks for more than an answer: those come back empty.
+     */
+    val ordinary: Boolean get() = request.category == "preference" && request.planId == null && request.secretName == null &&
+        request.mexericaConnect == null && request.mexericaSettings == null
+
+    /**
+     * What a sheet keeps an [ordinary] question's answer under: this question in this wording, as the entries of
+     * one belong to no other. Null for any other question.
+     */
+    val keptUnder: String? get() = if (!ordinary) null
+        else "$id:${listOf(request.question, request.options, form).hashCode()}"
+
     /**
      * The member's own credentials an integration question names, answered only by adding them to
      * `personalCredentialIds`; null unless every named credential is personal and no providers are mixed in.

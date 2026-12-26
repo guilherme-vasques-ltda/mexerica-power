@@ -7,9 +7,6 @@ import type { AgentCredentialOptions } from '../../../api/agent-credential-types
 import type { AgentConversation } from '../../../api/agent-types.ts'
 import type { TeamMember } from '../../../types'
 
-export { matchModels } from '../../../mexerica/mention/modelHint.ts'
-export { mentionQuery } from '../../../mexerica/mention/query.ts'
-
 /** Current members whose name, username or email contains the query. */
 export function matchMembers(
   members: readonly TeamMember[],

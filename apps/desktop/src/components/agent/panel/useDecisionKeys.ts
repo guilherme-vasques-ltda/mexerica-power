@@ -4,8 +4,10 @@ import { isMac } from '../../../lib/platform'
 import { isComposingKey } from '../../../mexerica/composer-send/mode'
 import { readComposerSendKeyMode } from '../../../mexerica/composer-send/preference'
 
+import { decisionsHeld } from './decisionHold'
 import { decisionKey, focusedBoxHasText } from './decisionKeys'
 import { composerOf, ownsShortcut } from './modelSelectorParts'
+import { justShown, onlyThisPress, samePress } from './onePress'
 
 import type { DecisionKey } from './decisionKeys'
 import type { RefObject } from 'react'
@@ -30,10 +32,11 @@ export function useDecisionKeys(
   })
 
   const act = useCallback(
-    (run: () => unknown) => {
+    (run: () => unknown, event?: KeyboardEvent) => {
       const box = composerOf(ref.current)?.querySelector<HTMLElement>('[aria-label="Message"]')
 
       if (run() === false) return false
+      onlyThisPress(event)
       window.requestAnimationFrame(() => box?.focus({ preventScroll: true }))
 
       return true
@@ -43,6 +46,7 @@ export function useDecisionKeys(
 
   useEffect(() => {
     if (!enabled) return
+    const shownAt = performance.now()
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.repeat || isComposingKey(event, false)) return
       const card = ref.current
@@ -54,7 +58,9 @@ export function useDecisionKeys(
       const key = decisionKey(event, isMac, focusedBoxHasText(active), composerOwnsEnter)
 
       if (!key || event.defaultPrevented || !card || !ownsShortcut(card, LIVE_CARD)) return
-      if (!act(() => latest.current(key))) return
+      const early = decisionsHeld() || samePress(event) || justShown(shownAt)
+
+      if (!early && !act(() => latest.current(key), event)) return
       // Capture phase, so the composer's Enter doesn't also send; first live card wins.
       event.preventDefault()
       event.stopImmediatePropagation()

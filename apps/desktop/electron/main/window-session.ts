@@ -2,8 +2,8 @@ import path from 'node:path'
 
 import { app, BrowserWindow, ipcMain, screen } from 'electron'
 
-import { readConfig } from '../auth/config'
-import { authSession } from '../auth-session'
+import { readConfig } from '../auth/config.ts'
+import { authSession } from '../auth-session.ts'
 
 import {
   DEFAULT_WINDOW_SIZE,
@@ -15,9 +15,9 @@ import {
   restorableSurface,
   sameDestination,
   writeWindowSession,
-} from './window-session-core'
+} from './window-session-core.ts'
 
-import type { Rect, SavedWindow } from './window-session-core'
+import type { Rect, SavedWindow } from './window-session-core.ts'
 
 export type WindowPlacement = {
   bounds: Partial<Rect> & { width: number; height: number }
@@ -132,14 +132,25 @@ export function trackWindow(win: BrowserWindow, restored: SavedWindow | null) {
   win.on('unmaximize', update)
   win.on('enter-full-screen', update)
   win.on('leave-full-screen', update)
+  let closing: SavedWindow | undefined
+
   win.on('close', () => {
     update()
+    closing = tracked.get(win)
     const others = [...tracked.keys()].some((other) => other !== win && !other.isDestroyed())
 
     if (!quitting && others) {
       tracked.delete(win)
       scheduleSave()
     }
+  })
+  // The page refused to close (a recording, a document being saved), so the app is not quitting
+  // after all and this window is still one to reopen.
+  win.webContents.on('will-prevent-unload', () => {
+    quitting = false
+    if (tracked.has(win) || !closing) return
+    tracked.set(win, closing)
+    scheduleSave()
   })
   scheduleSave()
 }

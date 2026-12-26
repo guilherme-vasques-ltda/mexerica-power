@@ -28,11 +28,12 @@ async function rig(t: TestContext, selected = config) {
     told: [] as string[],
   }
   let consent = true
+  let password = false
   let handleOnOpen: string | null = null
   let provider: Parameters<LiveOptions['connect']>[2] | undefined
   const session = new SkybergaSessionController({
     enabled: () => true,
-    blockingReason: () => null,
+    blockingReason: () => (password ? 'secureInput' : null),
     captureGate: () => ({ kind: 'allowed', surface: { windowId: 1, appPid: 2, identity: 'w' } }),
     actionGate: () => ({ kind: 'allowed' }),
     observe: () => assert.fail('no action runs here'),
@@ -45,7 +46,8 @@ async function rig(t: TestContext, selected = config) {
   const live = createLiveController({
     grant: () => session.grant(),
     consent: () => consent,
-    blocked: () => null,
+    blocked: () =>
+      session.snapshot(owner)?.state === 'paused_human' ? ('user_interrupted' as const) : null,
     connect: async (_config, _signal, events) => {
       calls.opened++
       calls.previous.push(events.previous)
@@ -77,7 +79,7 @@ async function rig(t: TestContext, selected = config) {
   })
   const work = createWork(session)
 
-  session.subscribe(followSession(live))
+  session.subscribe(followSession(live, work))
   t.after(() => {
     work.dispose()
     live.dispose()
@@ -111,6 +113,20 @@ async function rig(t: TestContext, selected = config) {
     async step() {
       void provider?.tool({ id: 'step', tool: 'act', input: { action: 'click' } })
       await settle()
+    },
+    session: () => session.snapshot(owner)!,
+    enterPassword() {
+      password = true
+      const { sessionId, generation } = session.grant()!
+
+      session.handleGuardEvent({
+        ...{ sessionId, generation, type: 'secureInput' },
+        ...{ timestamp: 1, source: 'eventTap' },
+      })
+    },
+    leavePassword() {
+      password = false
+      session.refreshResumeAvailability()
     },
     revoke() {
       consent = false
@@ -147,6 +163,62 @@ test('an interruption that reaches Live before the session still comes back', as
   assert.equal(r.live.snapshot()?.broadcast.active, true)
 })
 
+const OUT = 1100
+const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms))
+
+test('leaving a password field brings the session and Live back with no click', async (t) => {
+  const r = await rig(t)
+
+  r.enterPassword()
+  await settle()
+  assert.equal(r.session().pauseReason, 'secureInput')
+  assert.equal(r.live.snapshot()?.broadcast.pausedReason, 'secure_input')
+  await wait(OUT)
+  assert.equal(r.calls.opened, 1, 'nothing opens in the password field')
+  r.leavePassword()
+  await wait(OUT)
+  assert.equal(r.session().state, 'idle')
+  assert.equal(r.live.snapshot()?.broadcast.active, true)
+})
+
+test('Live comes back when it saw the password field or the protected app first', async (t) => {
+  for (const first of ['secure_input', 'protected_app'] as const) {
+    const r = await rig(t)
+
+    r.live.suspend(first)
+    r.enterPassword()
+    await settle()
+    assert.equal(r.live.snapshot()?.broadcast.pausedReason, 'secure_input', first)
+    assert.equal(r.comesBack(), 'screen', first)
+    r.leavePassword()
+    await wait(OUT)
+    assert.equal(r.session().state, 'idle', first)
+    assert.equal(r.live.snapshot()?.broadcast.active, true, first)
+  }
+})
+
+test('work cut by a password field, and a pause of the person, still wait for Continue', async (t) => {
+  const working = await rig(t)
+
+  working.work.step('Writing')
+  working.enterPassword()
+  await settle()
+  working.leavePassword()
+  await wait(OUT)
+  assert.equal(working.session().state, 'paused_human')
+  assert.equal(working.calls.opened, 1)
+
+  const paused = await rig(t)
+
+  paused.work.pause()
+  paused.enterPassword()
+  await settle()
+  paused.leavePassword()
+  await wait(OUT)
+  assert.equal(paused.session().state, 'paused_human')
+  assert.equal(paused.calls.opened, 1)
+})
+
 test('Continue does not turn on a Live that was off or had stopped for its own reason', async (t) => {
   const off = await rig(t)
 
@@ -163,6 +235,21 @@ test('Continue does not turn on a Live that was off or had stopped for its own r
   assert.equal(await capped.work.resume(), true)
   await settle()
   assert.equal(capped.calls.opened, 1)
+})
+
+test('a cap raised during the pause opens nothing, and Continue does what the bar says', async (t) => {
+  const r = await rig(t)
+
+  r.live.suspend('cost_cap')
+  r.work.pause()
+  assert.equal(r.comesBack(), null)
+  assert.ok((await r.live.command({ ...r.scope(), type: 'raiseCap', capMicroUsd: 1_000_000 })).ok)
+  await settle()
+  assert.equal(r.calls.opened, 1, 'the session is still paused')
+  assert.notEqual(r.comesBack(), null, 'the bar says that Continue brings Live back')
+  assert.equal(await r.work.resume(), true)
+  await settle()
+  assert.equal(r.calls.opened, 2)
 })
 
 test('a Live turned off during the pause stays off', async (t) => {

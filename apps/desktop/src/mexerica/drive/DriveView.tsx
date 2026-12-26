@@ -15,15 +15,18 @@ import { DRIVE_NAV_ITEMS } from '../../lib/teamOverviewNav'
 import { AccessRecovery } from './AccessRecovery'
 import { recheckDriveBrowser, useDriveBrowser } from './browser'
 import { driveChoices, readDocument } from './client'
+import { DriveLink } from './DriveLink'
+import { parseDriveLink } from './links'
 import { DriveLibrary } from './DriveLibrary'
 import { PlaceLine } from './DrivePlace'
+import { noteTeamPlace, useTeamPlace } from './teamPlace'
 import { Editor } from './Editor'
 import { start } from './library'
 import { placeErrorOf, teamOnOwnComputer } from './place'
 import { useDriveAvailability, useDriveOwnPlace } from './useDriveEnabled'
 import { WikiWithdrawal } from './WikiWithdrawal'
 
-import type { DriveDoc } from './contract'
+import type { DriveDoc, DriveTarget } from './contract'
 import type { DrivePage } from '../../lib/teamOverviewNav'
 
 type Props = {
@@ -31,6 +34,8 @@ type Props = {
   userId: string
   page: DrivePage
   documentId: string
+  link?: string
+  linkedTarget?: DriveTarget
   /** The team folder a shortcut opens. */
   folder?: string
   /** Opened from the main rail, which follows the person's access to this team. */
@@ -41,23 +46,13 @@ type Props = {
 
 const emptyChoices = { bots: [], groups: [], users: [] }
 
-// The list has no place of its own: the last team document seen says where the team's are.
-const teamPlaceKey = (teamId: string, userId: string) => [
-  ...queryKeys.team(teamId),
-  'drive',
-  userId,
-  'team-on-own-computer',
-]
-
-function noteTeamPlace(teamId: string, userId: string, mine: boolean | undefined) {
-  if (mine !== undefined) queryClient.setQueryData(teamPlaceKey(teamId, userId), mine)
-}
-
 export function DriveView(props: Props) {
   const check = useDriveAvailability(!props.rail)
   const browser = useDriveBrowser(props.teamId, props.userId, props.rail === true)
   const loading = props.rail ? browser.loading : check.isPending
-  const available = props.rail ? browser.available : !check.isError && check.data
+  // A check with no answer keeps the list and a half-filled form; an open document closes.
+  const kept = check.data === true && !(check.isError && props.documentId)
+  const available = props.rail ? browser.available : kept
   const retry = props.rail ? browser.refetch : check.refetch
 
   if (loading)
@@ -79,10 +74,23 @@ export function DriveView(props: Props) {
       </div>
     )
 
+  const intent = props.link === undefined ? undefined : parseDriveLink(props.link, props.userId)
+
+  if (intent === null || intent?.fileId)
+    return (
+      <DriveLink
+        teamId={props.teamId}
+        userId={props.userId}
+        link={intent}
+        onClose={() => props.onNavigate('team.drive')}
+      />
+    )
+
   return (
     <DrivePageView
-      key={JSON.stringify([props.teamId, props.userId, props.page, props.rail])}
+      key={JSON.stringify([props.teamId, props.userId, props.page, props.rail, props.link])}
       {...props}
+      {...(intent && { folder: intent.folder, linkedTarget: intent.target })}
     />
   )
 }
@@ -92,13 +100,17 @@ function DrivePageView({
   userId,
   page,
   documentId,
+  linkedTarget,
   folder,
   rail,
   onNavigate,
   onOpenConversation,
 }: Props) {
   const wiki = page === 'team.wiki'
-  const [location, setLocation] = useState(() => start(page, folder))
+  const [location, setLocation] = useState(() => ({
+    ...start(page, folder),
+    ...(linkedTarget && { target: linkedTarget }),
+  }))
   const [opened, setOpened] = useState(folder)
   // The document whose sharing was asked for from its row.
   const [sharing, setSharing] = useState('')
@@ -132,15 +144,7 @@ function DrivePageView({
     if (rail) recheckDriveBrowser(teamId, userId, doc.error)
   }, [rail, doc.error, teamId, userId])
   const ownPlace = useDriveOwnPlace()
-  const teamOnComputer = useQuery(
-    {
-      queryKey: teamPlaceKey(teamId, userId),
-      queryFn: () => false,
-      staleTime: Infinity,
-      gcTime: Infinity,
-    },
-    queryClient,
-  ).data
+  const teamOnComputer = useTeamPlace(teamId, userId)
   const seenTeamPlace = teamOnOwnComputer(doc.data)
 
   useEffect(() => noteTeamPlace(teamId, userId, seenTeamPlace), [teamId, userId, seenTeamPlace])

@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto'
 
 import { afterAll, beforeAll, describe, expect, spyOn, test } from 'bun:test'
+import { ObjectId } from 'mongodb'
 
 import * as decisions from '@/lib/claude-code-preview/decision-waiter'
 import * as runtime from '@/lib/claude-code-preview/session-execution-state'
@@ -13,7 +14,7 @@ import { setConversationArchived } from './db/archive'
 import { agentConversations } from './db/shared'
 
 const owner = randomUUID()
-const team = randomUUID()
+const team = new ObjectId().toHexString()
 const sessionId = randomUUID()
 
 describe.skipIf(!process.env.TEST_MONGODB_URI)('archiving a Task on an offline computer', () => {

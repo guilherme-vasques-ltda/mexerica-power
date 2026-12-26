@@ -6,7 +6,6 @@ import { OsLoginServiceClient } from '@google-cloud/os-login'
 import { AppError } from '@/lib/errors'
 
 import { impersonateSa } from './gcp'
-import { ensureConfigured } from './gcp-compute-shared'
 import { generateEphemeralSshKey } from './ssh-keys'
 
 import type { GcpHandle } from './gcp'
@@ -47,7 +46,6 @@ export async function getGceInstanceSshAccess(
   zone: string,
   name: string,
 ): Promise<GcpComputeSshAccess> {
-  ensureConfigured()
   const impersonated = await impersonateSa(handle.serviceAccountEmail, handle.teamId)
   const authClient = impersonated as never
 

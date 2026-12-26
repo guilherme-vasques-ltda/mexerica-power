@@ -65,7 +65,10 @@ export function personalMemoryTools(tools: Record<string, unknown>): Record<stri
     if (!tool || typeof execute !== 'function') continue
     kept[name] = {
       ...tool,
-      description: `${tool.description ?? ''} ${rule.note}`.trim(),
+      description:
+        (name === 'save_memory'
+          ? 'Save a verified durable personal fact or preference after lookup, never a secret. '
+          : 'Look up a relevant personal fact before asking again or saving. ') + rule.note,
       execute: async (input: unknown, options: unknown) => {
         if (!rule.before(input)) return refused(`Here: ${rule.note}`)
         const output = await execute(input, options)

@@ -4,8 +4,6 @@ import * as actual from '@/lib/byos/secrets'
 
 import { buildDouble, makeInstaller } from '../double-registry'
 
-export const real = { ...actual }
-
 const double = buildDouble('@/lib/byos/secrets', actual)
 
 await mock.module('@/lib/byos/secrets', () => double)

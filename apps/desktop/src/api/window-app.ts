@@ -1,5 +1,33 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 /* eslint-disable max-lines -- the file was at the limit; the upstream update adds its lines */
+import type {
+  AgentChatDeepLinkPayload,
+  AgentChatSkillId,
+  AgentChatSkillInstallResult,
+  AgentChatSkillStatus,
+  AgentChatSkillTarget,
+  AgentChatSkillUninstallResult,
+  AgentFocusSessionPayload,
+  AppOpenDeepLinkPayload,
+  LocalAgentSessionInfo,
+  LocalSessionSource,
+  WindowMacPermissionsApi,
+  LocalSkillImportOutcome,
+  LocalSetupResult,
+  LocalSetupStatus,
+  LocalSkillInfo,
+  PastedAttachmentPayload,
+} from '../../shared/types/app-types.ts'
+import type {
+  GithubSkillCandidate,
+  GithubSkillPreview,
+  GithubSkillUpdate,
+  SkillScope,
+  TeamSkillHistory,
+  TeamSkillManifest,
+  TeamSkillObject,
+  TeamSkillObjectDetail,
+} from '../../shared/types/plan-types.ts'
 import type { MapPatch, MapContents, Diagram, MapList } from '../architecture/schema'
 import type { DashboardViewRange } from '../dashboards/schema'
 import type {
@@ -27,34 +55,6 @@ import type {
   UpdaterState,
   UserInfo,
 } from '../types/team.ts'
-import type {
-  AgentChatDeepLinkPayload,
-  AgentChatSkillId,
-  AgentChatSkillInstallResult,
-  AgentChatSkillStatus,
-  AgentChatSkillTarget,
-  AgentChatSkillUninstallResult,
-  AgentFocusSessionPayload,
-  AppOpenDeepLinkPayload,
-  LocalAgentSessionInfo,
-  LocalSessionSource,
-  WindowMacPermissionsApi,
-  LocalSkillImportOutcome,
-  LocalSetupResult,
-  LocalSetupStatus,
-  LocalSkillInfo,
-  PastedAttachmentPayload,
-} from './app-types.ts'
-import type {
-  GithubSkillCandidate,
-  GithubSkillPreview,
-  GithubSkillUpdate,
-  SkillScope,
-  TeamSkillHistory,
-  TeamSkillManifest,
-  TeamSkillObject,
-  TeamSkillObjectDetail,
-} from './plan-types.ts'
 
 /** Whether the OS opens Nuphos at login (macOS and Windows releases only). */
 export type LoginItemState = { supported: boolean; openAtLogin: boolean }
@@ -62,7 +62,6 @@ export type LoginItemState = { supported: boolean; openAtLogin: boolean }
 export type WindowAppApi = MexericaWindowApi &
   EngineUpdatesWindowApi &
   WindowMacPermissionsApi & {
-    claimFirstLaunchIntro?(): Promise<boolean>
     authUpdateProfile(input: {
       name: string
       username: string
@@ -85,7 +84,7 @@ export type WindowAppApi = MexericaWindowApi &
       provider: PersonalCredentialProvider,
       teamId?: string,
       connectionId?: string,
-    ): Promise<void>
+    ): Promise<{ revoked: boolean }>
     atlasListSignInSessions(): Promise<SignInSession[]>
     atlasSignOutSession(id: string): Promise<void>
     atlasSignOutOtherSessions(): Promise<number>
@@ -290,6 +289,8 @@ export type WindowAppApi = MexericaWindowApi &
       action: 'claim' | 'release',
       kind: 'chat' | 'global' | 'meeting',
     ): Promise<{ ok: boolean }>
+    /** Whether this window has a meeting no note holds yet; automatic updates wait for it. */
+    meetingUnsaved?(unsaved: boolean): Promise<void>
     globalDictationCopy?(text: string): Promise<{ ok: boolean }>
     onGlobalDictationTriggered?(
       listener: (payload: { pausedForMeeting: boolean }) => void,

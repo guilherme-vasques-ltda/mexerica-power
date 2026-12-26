@@ -4,7 +4,6 @@
 // channel delivery, …), served to the Claude Code runtime per conversation.
 import { createHash } from 'node:crypto'
 
-import { coordinatesOnly } from '@/mexerica/berga/full-access'
 import { brandSurface } from '@/mexerica/model-brand'
 
 import { mergeToolHandlers } from './preview-tool-context'
@@ -30,31 +29,26 @@ const DECISIONS =
 const CALLS =
   'Domain resources use native skills backed by the ' +
   'canonical Nuphos REST API. Every call renders its own card in the Nuphos chat UI — ' +
-  'do not re-describe the output in prose beyond what the user needs. Every ' +
-  "tool takes a `label`: a 5-12 word summary of this call in the user's " +
-  'language, shown as the step title. For save_memory, always pass `scope` ' +
+  'do not re-describe the output in prose beyond what the user needs. Where ' +
+  "requested, provide a `label`: a 5-12 word summary of this call in the user's " +
+  'language, shown as the step title. When memory writes are allowed, for save_memory always pass `scope` ' +
   'explicitly: use `team` for shared infrastructure state or changes, ' +
   'operational decisions, and reusable findings; use `personal` only for ' +
   'user-specific preferences or context.'
 
 export const NUPHOS_TOOLS_INSTRUCTIONS =
-  `Nuphos's native tools for this conversation: memory (save_memory / ` +
-  `memory_get), charts, artifacts, team-skill authoring, decisions, local Desktop actions, ` +
-  `connector setup (create_connector), computers from Nuphos on team instabox accounts (list_boxes / create_box / update_box), Nuphos sub-agents (create_thread / send_message_to_thread / update_task / list_agent_runtimes / set_thread_parent / archive_thread / stop_thread), Nuphos channels (channel_read / channel_post / channel_create / channel_invite / team_directory), emoji reactions on people's messages (message_react), meetings (meeting_join / meeting_chat / meeting_leave, when set up), the owner's My tasks, People and Notes in their private chat (personal_tasks_list / personal_task_create / personal_people_find / personal_person_create / personal_person_update / personal_notes_find / personal_note_create / personal_note_update, when on), and channel delivery. ${
-    SUB_AGENTS
-  }List yours with list_recent_conversations children:true. ${
-    DECISIONS
-  }When the user asks for an artifact, a document, or to see HTML, an SVG or a full file ` +
-  `rendered, show it with render_artifact; it opens beside the chat. ${CALLS}`
+  `Use only tools offered in this conversation. When available: ${SUB_AGENTS}List yours with list_recent_conversations children:true. ${DECISIONS}` +
+  `Show requested documents and HTML with render_artifact when present. ${CALLS}`
 
 export function nuphosToolsSurface(
   modules: readonly PreviewToolModule[],
   agentRuntime?: string,
   role?: PreviewToolContext['bergaRole'],
 ): McpSurface {
-  const advice = coordinatesOnly(role)
-    ? `Coordinate with berga_overview and berga_delegate. The person's own tasks, contacts and notes you handle yourself with the personal_* tools. ${DECISIONS}`
-    : NUPHOS_TOOLS_INSTRUCTIONS
+  const advice =
+    role === 'leader'
+      ? `Coordinate with berga_overview and berga_delegate. Use available personal_* tools for the person's own tasks, contacts and notes. Memory scope "personal" only, search by query. ${DECISIONS}`
+      : NUPHOS_TOOLS_INSTRUCTIONS
 
   return brandSurface({
     serverName: 'nuphos-tools',

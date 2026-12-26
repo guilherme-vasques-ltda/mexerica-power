@@ -8,8 +8,7 @@ import { z } from 'zod'
 import { bool } from '@/config/env'
 import { AppError } from '@/lib/errors'
 import { zv } from '@/lib/validate'
-import { MAX_DEVICES } from '@/lib/vault'
-import { refuseRetiredWrites } from '@/mexerica/vault-restart/generation'
+import { MAX_DEVICES, MAX_ITEMS } from '@/lib/vault'
 
 import { challengeVaultKey, enrollWithVaultKey } from './enroll'
 import { challengeHolder, proveHolder } from './holder'
@@ -50,7 +49,7 @@ const base64 = (bytes: number) =>
     })
 const key = base64(32)
 const mac = base64(32)
-const id = z.string().uuid()
+const id = z.guid()
 const kdf = z
   .object({
     name: z.literal('argon2id'),
@@ -62,6 +61,26 @@ const kdf = z
 const endorsement = z.object({ deviceId: id, mac }).strict()
 // AES-256-GCM over the Vault key's 32-byte private half: 12-byte nonce, ciphertext and tag.
 const sealed = base64(60)
+const itemName = z.string().regex(/^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/)
+const itemRef = z
+  .object({ target: z.literal('item'), ref: itemName, revision: z.string().datetime() })
+  .strict()
+const entryRef = z
+  .object({
+    target: z.literal('entry'),
+    ref: id.regex(/^[0-9a-f-]+$/),
+    revision: z.string().regex(/^[1-9]\d{0,15}$/),
+  })
+  .strict()
+const wrapped = z
+  .string()
+  .min(1)
+  .max(256)
+  .regex(/^[A-Za-z0-9+/]+={0,2}$/)
+const wrap = z.discriminatedUnion('target', [
+  itemRef.extend({ wrapped }),
+  entryRef.extend({ wrapped }),
+])
 const passwordBody = z
   .object({
     kind: z.enum(['password', 'generated']),
@@ -71,35 +90,13 @@ const passwordBody = z
     sealed,
     previous: id.nullable(),
     endorsements: z.array(endorsement).min(1).max(MAX_DEVICES),
+    wraps: z.array(wrap).max(MAX_ITEMS).optional(),
+    unopened: z
+      .array(z.discriminatedUnion('target', [itemRef, entryRef]))
+      .max(MAX_ITEMS)
+      .optional(),
   })
   .strict()
-const itemName = z.string().regex(/^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/)
-const wrap = z.discriminatedUnion('target', [
-  z
-    .object({
-      target: z.literal('item'),
-      ref: itemName,
-      revision: z.string().datetime(),
-      wrapped: z
-        .string()
-        .min(1)
-        .max(256)
-        .regex(/^[A-Za-z0-9+/]+={0,2}$/),
-    })
-    .strict(),
-  z
-    .object({
-      target: z.literal('entry'),
-      ref: id.regex(/^[0-9a-f-]+$/),
-      revision: z.string().regex(/^[1-9]\d{0,15}$/),
-      wrapped: z
-        .string()
-        .min(1)
-        .max(256)
-        .regex(/^[A-Za-z0-9+/]+={0,2}$/),
-    })
-    .strict(),
-])
 
 /** The person, in a sign-in session or with their own CLI token: never a Bot, a task or an agent. */
 export function askerOf(c: Context<Caller>): Asker & { sessionId?: string } {
@@ -116,7 +113,7 @@ export function askerOf(c: Context<Caller>): Asker & { sessionId?: string } {
   return { userId, key: sessionId ?? `cli-token:${userId}`, sessionId }
 }
 
-export function vaultPasswordRoutes(refuseRetired: MiddlewareHandler = refuseRetiredWrites) {
+export function vaultPasswordRoutes(refuseRetired: MiddlewareHandler) {
   return new Hono<Caller>()
     .use('*', async (c, next) => {
       askerOf(c)

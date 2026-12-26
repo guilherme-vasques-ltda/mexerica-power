@@ -89,7 +89,9 @@ export function SessionResources({
       await agentApi.agentUnlinkSessionResource(sessionId, teamId, resourceId)
       setRemoved((ids) => [...ids, resourceId])
     } catch (error) {
-      toast.apiError(t('Could not unlink resource'), error)
+      toast.apiError(t('Could not unlink resource'), error, {
+        fallback: t('Check your connection and try again.'),
+      })
     } finally {
       setRemoving((ids) => ids.filter((id) => id !== resourceId))
     }

@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { tool } from 'ai'
 import { z } from 'zod'
 
@@ -8,7 +9,12 @@ export const ARTIFACT_KINDS = ['html', 'markdown', 'svg', 'code'] as const
 /** Large enough for a full single-page app, small enough to keep a transcript openable. */
 export const ARTIFACT_MAX_CHARS = 250_000
 
-export function createArtifactTool() {
+type ArtifactPage = { artifactId: string; title: string; content: string }
+/** Whose Drive the page went to, which the card asks about it, and how the save went. */
+export type KeptPage = { botId: string; result: string }
+
+/** `keep` saves an HTML page where the person can find it later and says how that went. */
+export function createArtifactTool(keep?: (page: ArtifactPage) => Promise<KeptPage | undefined>) {
   return tool({
     description:
       'Show an artifact: a substantial, self-contained piece of content the user will want to view, ' +
@@ -17,7 +23,13 @@ export function createArtifactTool() {
       'the chat with a preview, its source, copy and download, and earlier versions stay available. ' +
       'Use it when the content runs past about 15 lines and stands on its own. Do not use it for short ' +
       'answers, snippets the user reads once, or content that only makes sense next to the chat. ' +
-      'Numeric charts belong to render_chart. ' +
+      'Use render_chart for a single numeric chart. For a full data report, use html with a clear ' +
+      'finding, dated sources, units, assumptions and the supporting numbers in text or tables. ' +
+      'Use inline SVG for charts and optional filters for exploration. If a PDF is requested, set ' +
+      'openAsPdf to true. Include a title and @media print rules for A4, hide controls, expand scrolling ' +
+      'sections and show every relevant row. Keep the report self-contained without CDN dependencies. ' +
+      'Desktop prints the rendered page locally. The person can download the PDF or choose Save to Drive. ' +
+      'A Drive receipt here covers only the HTML. Never claim that the PDF was saved or uploaded. ' +
       'To change an artifact, call this again with the same artifactId and the complete new content; ' +
       'each call adds a version. Do not paste the content into your reply as well. After the call, say ' +
       'in one or two sentences what it is or what changed. ' +
@@ -50,6 +62,12 @@ export function createArtifactTool() {
         .describe(
           'html for pages, apps and visualizations, markdown for documents, svg for diagrams, code for a source file.',
         ),
+      openAsPdf: z
+        .boolean()
+        .optional()
+        .describe(
+          'For HTML reports only. Open the PDF first on supported desktops. Omit for an interactive page.',
+        ),
       language: z
         .string()
         .trim()
@@ -64,12 +82,17 @@ export function createArtifactTool() {
     }),
     // The card is drawn from the call's input. Echoing the content back would
     // spend the model's context on a copy it already wrote.
-    execute: ({ artifactId, title, kind, content }) => ({
-      artifactId,
-      title,
-      kind,
-      characters: content.length,
-      shown: 'The artifact is open beside the chat.',
-    }),
+    execute: async ({ artifactId, title, kind, content }) => {
+      const drive = kind === 'html' ? await keep?.({ artifactId, title, content }) : undefined
+
+      return {
+        artifactId,
+        title,
+        kind,
+        characters: content.length,
+        shown: 'The artifact is open beside the chat.',
+        ...(drive ? { drive } : {}),
+      }
+    },
   })
 }

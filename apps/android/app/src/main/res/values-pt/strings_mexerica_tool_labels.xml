@@ -32,4 +32,18 @@
     <string name="mexerica_tool_linear_link_pr">Vincular pull request ao Linear</string>
     <string name="mexerica_tool_linear_relate_issues">Relacionar issues do Linear</string>
     <string name="mexerica_tool_linear_link_conversation">Vincular issue do Linear à conversa</string>
+    <string name="mexerica_tool_todoist_projects">Ver projetos do Todoist</string>
+    <string name="mexerica_tool_todoist_sections">Ver seções do Todoist</string>
+    <string name="mexerica_tool_todoist_tasks">Ler tarefas do Todoist</string>
+    <string name="mexerica_tool_todoist_task">Ler uma tarefa do Todoist</string>
+    <string name="mexerica_tool_todoist_completed">Ver tarefas concluídas do Todoist</string>
+    <string name="mexerica_tool_todoist_create_task">Criar uma tarefa no Todoist</string>
+    <string name="mexerica_tool_todoist_edit_task">Alterar uma tarefa do Todoist</string>
+    <string name="mexerica_tool_todoist_complete_task">Concluir uma tarefa do Todoist</string>
+    <string name="mexerica_tool_todoist_reopen_task">Reabrir uma tarefa do Todoist</string>
+    <string name="mexerica_tool_todoist_move_task">Mover uma tarefa do Todoist</string>
+    <string name="mexerica_tool_todoist_delete_task">Excluir uma tarefa do Todoist</string>
+    <string name="mexerica_tool_confluence_confirm">Confirmar uma ação no Confluence</string>
+    <string name="mexerica_tool_treg_call">Usar uma ferramenta paga do Treg</string>
+    <string name="mexerica_tool_treg_answer">Buscar um resultado do Treg</string>
 </resources>

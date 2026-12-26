@@ -6,8 +6,6 @@ export const GUIDE_MAX = 2000
 
 export type GuideScope = 'team' | 'personal'
 
-export const GUIDE_SCOPES: readonly GuideScope[] = ['team', 'personal']
-
 /** What Berga reads when nobody wrote a guide. The app shows its own translated copy. */
 export const DEFAULT_GUIDE = [
   'Quick, simple steps (a short search, a summary, sorting messages): prefer a faster, lower-cost model.',

@@ -1,103 +1,43 @@
 import { call } from './client'
 
-import type { AgentProvider } from '../../src/types/runtime'
+import type {
+  AtlasTeam,
+  DiscoverableTeam,
+  SidebarFavoriteCloudEntry,
+  SidebarFavoritesCloudSnapshot,
+  TeamInvitation,
+  TeamMember,
+  TeamRole,
+} from '../../src/types/team.ts'
 
-/** Compatibility with older servers; never used to restrict access. */
-export type TeamBillingSummary = { activated: boolean; active: boolean }
+export type { BindingAccess } from '../../shared/types/k8s-core.ts'
+export type { SidebarFavoriteCloudEntry, TeamRole } from '../../src/types/team.ts'
 
-export type Team = {
-  id: string
-  name: string
-  avatarUrl?: string
-  ownerID?: string
-  contactEmails?: string[]
-  allowedEmailDomains?: string[]
-  agentRuntime?: AgentProvider
-  createdAt?: string
-  isOwner?: boolean
-  role?: TeamRole
-  /** Whether the signed-in member's email is on a public provider, so its domain can't be allowed. */
-  viewerEmailDomainPublic?: boolean
-  billing?: TeamBillingSummary
-  /** Free Boxes the cleanup deleted, newest last. */
-  freeBoxesDeleted?: { deviceId: string; at: string }[]
-}
-
-export type DiscoverableTeam = {
-  id: string
-  name: string
-  avatarUrl?: string
-  memberCount: number
-  memberPreviews: { name: string; avatarURL: string }[]
-}
-
-export type BindingAccess = {
-  memberAllowList: string[]
-  /** The member who connected the binding; absent on bindings connected before it was kept. */
-  ownerUserId?: string | null
-  updatedAt: string | null
-  updatedBy: string | null
-}
-
-export type TeamRole = 'ADMINISTRATOR' | 'EDITOR' | 'VIEWER'
-
-export type TeamMember = {
-  id: string
-  email: string
-  name: string
-  username: string
-  avatarURL?: string
-  language?: string
-  createdAt?: string
-  role: TeamRole
-  joinedAt: string
-}
-
-export type TeamInvitation = {
-  id: string
-  inviterId: string
-  teamId: string
-  team?: Pick<Team, 'id' | 'name' | 'avatarUrl'>
-  invitedAt: string
-  inviteeEmail: string
-  acceptedAt?: string
-  rejectedAt?: string
-  inviteUrl?: string
-  role?: 'ADMINISTRATOR' | 'EDITOR' | 'VIEWER'
-}
-
-export type SidebarFavoriteEntry = { label: string; key?: string; href?: string }
-export type SidebarFavoritesSnapshot = {
-  entries: SidebarFavoriteEntry[]
-  revision: number
-  updatedAt: string | null
-}
-
-export async function listTeams(): Promise<Team[]> {
+export async function listTeams(): Promise<AtlasTeam[]> {
   // Team discovery is the desktop bootstrap gate. The shared development
   // Mongo replica can take well over the global 15s request budget while its
   // Tailscale path is relayed, so let the backend finish instead of leaving the
   // entire app on an opaque IPC timeout screen.
-  const data = await call<{ teams: Team[] }>('GET', '/teams', undefined, { timeoutMs: 60_000 })
+  const data = await call<{ teams: AtlasTeam[] }>('GET', '/teams', undefined, { timeoutMs: 60_000 })
 
   return data.teams ?? []
 }
 
-export async function createTeam(name: string): Promise<Team> {
-  const data = await call<{ team: Team }>('POST', '/teams', { name }, { retry: false })
+export async function createTeam(name: string): Promise<AtlasTeam> {
+  const data = await call<{ team: AtlasTeam }>('POST', '/teams', { name }, { retry: false })
 
   return data.team
 }
 
-export async function getSidebarFavorites(teamId: string): Promise<SidebarFavoritesSnapshot> {
+export async function getSidebarFavorites(teamId: string): Promise<SidebarFavoritesCloudSnapshot> {
   return call('GET', `/teams/${encodeURIComponent(teamId)}/favorites`)
 }
 
 export async function putSidebarFavorites(
   teamId: string,
-  entries: SidebarFavoriteEntry[],
+  entries: SidebarFavoriteCloudEntry[],
   expectedRevision: number,
-): Promise<SidebarFavoritesSnapshot> {
+): Promise<SidebarFavoritesCloudSnapshot> {
   return call(
     'PUT',
     `/teams/${encodeURIComponent(teamId)}/favorites`,
@@ -170,21 +110,29 @@ export async function putHomeLayout(
   )
 }
 
-export async function updateTeam(teamId: string, input: { name: string }): Promise<Team> {
-  return call<Team>('PATCH', `/teams/${teamId}`, input, { retry: false })
+export async function updateTeam(teamId: string, input: { name: string }): Promise<AtlasTeam> {
+  return call<AtlasTeam>('PATCH', `/teams/${teamId}`, input, { retry: false })
 }
 
 /** Uploads an already-cropped icon (the backend re-encodes it), or removes it with `null`. */
-export async function setTeamAvatar(teamId: string, image: Uint8Array | null): Promise<Team> {
+export async function setTeamAvatar(teamId: string, image: Uint8Array | null): Promise<AtlasTeam> {
   return image
-    ? call<Team>('PUT', `/teams/${teamId}/avatar`, image, { retry: false })
-    : call<Team>('DELETE', `/teams/${teamId}/avatar`, undefined, { retry: false })
+    ? call<AtlasTeam>('PUT', `/teams/${teamId}/avatar`, image, { retry: false })
+    : call<AtlasTeam>('DELETE', `/teams/${teamId}/avatar`, undefined, { retry: false })
 }
 
 // Enables/disables workspace discovery for the acting admin's own email
 // domain; the backend derives the domain from the caller, never free-form.
-export async function setTeamEmailDomainDiscovery(teamId: string, enabled: boolean): Promise<Team> {
-  return call<Team>('PUT', `/teams/${teamId}/allowed-email-domains`, { enabled }, { retry: false })
+export async function setTeamEmailDomainDiscovery(
+  teamId: string,
+  enabled: boolean,
+): Promise<AtlasTeam> {
+  return call<AtlasTeam>(
+    'PUT',
+    `/teams/${teamId}/allowed-email-domains`,
+    { enabled },
+    { retry: false },
+  )
 }
 
 export async function listDiscoverableTeams(): Promise<DiscoverableTeam[]> {
@@ -193,10 +141,15 @@ export async function listDiscoverableTeams(): Promise<DiscoverableTeam[]> {
   return data.teams ?? []
 }
 
-export async function joinDiscoverableTeam(teamId: string): Promise<Team> {
-  const data = await call<{ team: Team }>('POST', `/teams/discoverable/${teamId}/join`, undefined, {
-    retry: false,
-  })
+export async function joinDiscoverableTeam(teamId: string): Promise<AtlasTeam> {
+  const data = await call<{ team: AtlasTeam }>(
+    'POST',
+    `/teams/discoverable/${teamId}/join`,
+    undefined,
+    {
+      retry: false,
+    },
+  )
 
   return data.team
 }

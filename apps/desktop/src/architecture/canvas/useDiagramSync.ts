@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 
 import { api } from '../../api'
+import { parseAtlasError } from '../../api/errors.ts'
 import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n/index.ts'
 import { pollWhileVisible } from '../../lib/pollWhileVisible'
@@ -38,6 +39,19 @@ export function useDiagramSync({
   const saving = useRef(false)
   const [tick, setTick] = useState(0)
   const retry = () => setTick((n) => n + 1)
+  // The edit that waits out the pause below, and whether the map was closed.
+  const waiting = useRef<(() => void) | undefined>(undefined)
+  const closed = useRef(false)
+
+  // Before the effect that saves: closing the map ends the wait, not the edit.
+  useEffect(() => {
+    closed.current = false
+
+    return () => {
+      closed.current = true
+      waiting.current?.()
+    }
+  }, [])
 
   useEffect(() => {
     onRenameRef.current?.(diagram.name)
@@ -59,7 +73,8 @@ export function useDiagramSync({
       return
     }
     setSaveState('saving')
-    const timer = setTimeout(() => {
+    const save = () => {
+      waiting.current = undefined
       saving.current = true
       api
         .archSaveDiagram(teamId, diagram.id, patch)
@@ -73,17 +88,35 @@ export function useDiagramSync({
           if (diagramRef.current === diagram) baseline.current = saved
           setSaveState('saved')
           retry()
+          // Nothing draws a closed map again to send what changed during this save.
+          if (!closed.current || diagramRef.current === diagram) return
+          const rest = mapPatch(baseline.current, diagramRef.current)
+
+          return rest ? api.archSaveDiagram(teamId, diagram.id, rest) : undefined
         })
         .catch((e: unknown) => {
           setSaveState('error')
-          toast.apiError(t('Failed to save diagram'), e)
+          // Without an answer the edit still waits: closing the map sends it once more.
+          if (parseAtlasError(e).code === undefined) waiting.current = save
+          toast.apiError(
+            t('Failed to save diagram'),
+            e,
+            // The map says it itself while it is open.
+            closed.current ? { fallback: t('Check your connection and try again.') } : undefined,
+          )
         })
         .finally(() => {
           saving.current = false
         })
-    }, 600)
+    }
+    const timer = setTimeout(save, 600)
 
-    return () => clearTimeout(timer)
+    waiting.current = save
+
+    return () => {
+      clearTimeout(timer)
+      waiting.current = undefined
+    }
   }, [diagram, teamId, tick, setDiagram, diagramRef])
 
   // A stale poll must never replace a local draft, even during the debounce or after a failure.

@@ -1,7 +1,7 @@
 // The server side of the Vault password as this app calls it (MEP-1017): the record, the proofs
 // and the wraps. A write the server refuses until this sign-in is tied to this device proves this
 // device's key once and is asked again.
-import { signedIn } from '../../account-request.ts'
+import { accountGone, signedIn } from '../../account-request.ts'
 import { call } from '../../atlas/client.ts'
 import { atlasErrorInfo } from '../../atlas/error.ts'
 import { t } from '../../main/i18n.ts'
@@ -23,6 +23,8 @@ export type PasswordRecord = {
 }
 export type Wrap = { target: 'item' | 'entry'; ref: string; revision: string; wrapped: string }
 export type ListedWrap = Wrap & { stale: boolean }
+/** The old Vault key's wraps, as they go with a new one. */
+export type OldWraps = { wraps: Wrap[]; unopened: Omit<Wrap, 'wrapped'>[] }
 
 export type ApiDeps = {
   call: typeof call
@@ -83,24 +85,36 @@ export function passwordApi(deps: Partial<ApiDeps> = {}) {
     }
   }
 
+  const capabilities = () =>
+    d
+      .call<{ vaultPassword?: number; vaultPasswordWraps?: number }>(
+        'GET',
+        '/mexerica-vault/capabilities',
+      )
+      .catch(() => null)
+
   return {
     userId: d.userId,
     device: d.device,
 
     async available(): Promise<boolean> {
-      const caps = await d
-        .call<{ vaultPassword?: number }>('GET', '/mexerica-vault/capabilities')
-        .catch(() => null)
+      return (await capabilities())?.vaultPassword === 1
+    },
 
-      return caps?.vaultPassword === 1
+    /** Whether the server takes the old wraps in the same write as a new Vault key. */
+    async takesWraps(): Promise<boolean> {
+      return (await capabilities())?.vaultPasswordWraps === 1
     },
 
     async record(): Promise<PasswordRecord | null> {
       return (await d.call<{ password: PasswordRecord | null }>('GET', base)).password
     },
 
-    put: (write: Omit<PasswordRecord, 'id' | 'version'> & { previous: string | null }) =>
-      asHolder(() => d.call<{ password: PasswordRecord }>('PUT', base, write, once)),
+    put: (
+      write: Omit<PasswordRecord, 'id' | 'version'> & {
+        previous: string | null
+      } & Partial<OldWraps>,
+    ) => asHolder(() => d.call<{ password: PasswordRecord }>('PUT', base, write, once)),
 
     endorse: (publicKey: string, deviceId: string, mac: string) =>
       asHolder(() => d.call('POST', `${base}/endorsements`, { publicKey, deviceId, mac }, once)),
@@ -125,3 +139,23 @@ export function passwordApi(deps: Partial<ApiDeps> = {}) {
 }
 
 export type PasswordApi = ReturnType<typeof passwordApi>
+
+/**
+ * Writes the record. When the write fails, the server is asked what it holds: a record with this
+ * very seal is this write, whose answer was lost, so it stands. Anything else is the failure it was.
+ */
+export async function save(
+  api: Pick<PasswordApi, 'put' | 'record'>,
+  write: Parameters<PasswordApi['put']>[0],
+): Promise<PasswordRecord> {
+  try {
+    return (await api.put(write)).password
+  } catch (error) {
+    if (accountGone(error)) throw error
+    const now = await api.record().catch(() => null)
+
+    if (now?.sealed !== write.sealed || now.publicKey !== write.publicKey) throw error
+
+    return now
+  }
+}

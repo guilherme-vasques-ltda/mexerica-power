@@ -6,6 +6,7 @@ import { workspaceReducer } from './workspaceReducer.ts'
 import {
   createWorkspaceState,
   currentSessionKey,
+  selectAllResidentTabs,
   selectCurrentBucket,
   selectMainPageTab,
   selectScope,
@@ -34,7 +35,6 @@ type CurrentSessionAction = WorkspaceAction extends infer A
  * Commands bound once per store, so their identity never changes: listing one
  * in a dependency array is correct forever. The "current session" variants
  * resolve the session when they run, from the store, never from a render.
- * A new tab always belongs to a chat's dock, so opening one leaves the main page.
  */
 export type WorkspaceActions = {
   selectSession: (
@@ -78,7 +78,7 @@ export type WorkspaceActions = {
   adoptBuckets: (buckets: Readonly<Record<string, TabBucket>>) => void
   /** Hands docks over to a restored split pane, which then holds the only copy. */
   releaseBuckets: (keys: readonly string[]) => void
-  /** Opens the Connectors dialog over the current page, or closes it with null. */
+  /** Asks for Connectors, which opens as the main page. */
   setConnectorsDialog: (dialog: ConnectorsDialogState | null) => void
 }
 
@@ -116,12 +116,12 @@ export function createWorkspaceStore(
 
     state = next
     if (action.type !== 'releaseBuckets') {
+      // A tab set aside on a team switch moves to another bucket and keeps its audio choices.
+      const kept = new Set(selectAllResidentTabs(next).map((tab) => tab.id))
+
       for (const [key, bucket] of Object.entries(previous.buckets)) {
         if (bucket === next.buckets[key]) continue
-        for (const tab of bucket.tabs) {
-          if (!next.buckets[key]?.tabs.some((current) => current.id === tab.id))
-            clearBrowserAudio(tab.id)
-        }
+        for (const tab of bucket.tabs) if (!kept.has(tab.id)) clearBrowserAudio(tab.id)
       }
     }
     for (const listener of listeners) listener()

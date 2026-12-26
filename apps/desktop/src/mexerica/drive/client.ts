@@ -1,4 +1,4 @@
-import { parseFileListing } from '../files/contract'
+import { parseFile, parseFileListing } from '../files/contract'
 
 import { MAX_DRIVE_UPLOAD } from './contract'
 
@@ -24,15 +24,23 @@ async function request<T>(teamId: string, op: DriveOperation): Promise<T> {
   return response.value as T
 }
 
+export function driveAccessRejected(error: unknown) {
+  const status = (error as { status?: number } | null)?.status
+
+  return status === 401 || status === 403 || status === 404
+}
+
 async function driveFlag(
-  name: 'botStorageDocuments' | 'driveMove' | 'driveOwnPlace' | 'driveFolders',
+  name: 'botStorageDocuments' | 'driveMove' | 'driveOwnPlace' | 'driveFolders' | 'driveCopy',
 ) {
   try {
     const flags = await request<Record<string, unknown>>('', { kind: 'capabilities' })
 
     return flags[name] === true
-  } catch {
-    return false
+  } catch (error) {
+    // Old servers answer 404. No answer at all is not a "no": the last one stays.
+    if (driveAccessRejected(error)) return false
+    throw error
   }
 }
 
@@ -51,6 +59,11 @@ export function driveOwnPlace() {
 /** Whether the server keeps empty folders and renames or deletes one whole (MEP-1805). */
 export function driveFoldersEnabled() {
   return driveFlag('driveFolders')
+}
+
+/** Whether the server copies a file by itself. */
+export function driveCopyEnabled() {
+  return driveFlag('driveCopy')
 }
 
 export async function driveHosts(teamId: string) {
@@ -114,6 +127,18 @@ export async function listDriveFiles(
     await request(teamId, { kind: browseOnly ? 'browserFiles' : 'files', target, folder }),
   )
 }
+export async function linkedFile(teamId: string, target: DriveTarget, id: string, folder?: string) {
+  // Servers from before file links can only look up an ID in its original folder.
+  const file =
+    folder === undefined
+      ? parseFile(await request(teamId, { kind: 'fileInfo', target, id }))
+      : (await listDriveFiles(teamId, target, folder)).files.find((item) => item.id === id)
+
+  if (!file || file.id !== id || file.trashedAt || file.state !== 'ready')
+    throw new Error('File unavailable')
+
+  return file
+}
 export async function listDriveTrash(teamId: string, target: DriveTarget) {
   return parseFileListing(await request(teamId, { kind: 'trash', target }))
 }
@@ -125,6 +150,7 @@ export async function changeDrive(
     {
       kind:
         | 'changeFile'
+        | 'copyFile'
         | 'trashFile'
         | 'restoreFile'
         | 'createFolder'
@@ -145,6 +171,7 @@ export function downloadDriveFile(teamId: string, target: DriveTarget, file: Sto
 }
 export async function uploadDriveFile(
   teamId: string,
+  userId: string,
   target: DriveTarget,
   folder: string,
   file: File,
@@ -152,6 +179,7 @@ export async function uploadDriveFile(
   if (file.size > MAX_DRIVE_UPLOAD) throw new Error('File exceeds the 100 MiB upload limit')
   await request(teamId, {
     kind: 'upload',
+    userId,
     target,
     folder,
     name: file.name,

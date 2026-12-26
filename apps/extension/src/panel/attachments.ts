@@ -4,16 +4,6 @@ export const MAX_ATTACHMENTS = 10
 
 export type AttachmentKind = 'img' | 'vid' | 'aud' | 'arq'
 
-export type TaggedAttachment = {
-  tag: string
-  kind: AttachmentKind
-  name: string
-  mimeType: string
-  size: number
-  dataUrl?: string
-  file?: File
-}
-
 const IMAGE_EXT_RE = /\.(png|jpe?g|gif|webp|avif|svg|bmp|ico)$/i
 const VIDEO_EXT_RE = /\.(mp4|webm|mov|m4v|mkv|avi)$/i
 const AUDIO_EXT_RE = /\.(mp3|wav|ogg|m4a|flac|aac|opus)$/i
@@ -90,6 +80,24 @@ export function formatFileSize(bytes: number | null | undefined): string {
   }
 
   return `${(bytes / (1024 * 1024 * 1024)).toFixed(2)} GB`
+}
+
+/** Joins blocks written apart: a label in a text follows the file of its own block to its new number. */
+export function joinAttachmentBlocks<T extends { name: string; mimeType: string; tag?: string }>(
+  blocks: { text: string; files: T[] }[],
+): { text: string; files: (T & { tag: string; kind: AttachmentKind })[] } {
+  const files = assignAttachmentTags(blocks.flatMap((block) => block.files))
+  let next = 0
+  const texts = blocks.map((block) => {
+    const renamed = new Map(block.files.map((file) => [file.tag, files[next++]!.tag]))
+
+    return block.text.replace(
+      /(?<!\w)@(?:img|vid|aud|arq)\d+(?!\w)/g,
+      (tag) => renamed.get(tag) ?? tag,
+    )
+  })
+
+  return { text: texts.filter(Boolean).join('\n\n'), files }
 }
 
 /** Builds a compact attachment index so `@img1`/`@arq1` references resolve unambiguously for the bot. */

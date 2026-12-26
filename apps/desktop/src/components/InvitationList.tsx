@@ -10,15 +10,15 @@ import type { DiscoverableTeam, TeamInvitation } from '../types'
 
 /*
  * Shared "pending invitations" card list — the single source of the invitation
- * experience. The onboarding workspace step embeds it in deferred-commit mode
- * for teamless users, and TeamInvitationsTakeover surfaces the same cards in
+ * experience. Onboarding embeds it in deferred-commit mode for teamless users,
+ * and TeamInvitationsTakeover surfaces the same cards in
  * immediate mode to signed-in users with teams.
  */
 
-/** Deferred-commit mode (onboarding's pick screen): cards only toggle a
+/** Deferred-commit mode (onboarding's JoinTeamsStep): cards only toggle a
  *  selection and the caller joins everything at once on Continue, so a click
  *  never does anything irreversible. Omit for immediate mode (takeover,
- *  sidebar), where Accept/Reject/Join act on click. */
+ *  sidebar), where Accept/Reject act on click. */
 type InvitationSelection = {
   invitationIds: ReadonlySet<string>
   teamIds: ReadonlySet<string>
@@ -38,7 +38,6 @@ type InvitationListProps = {
   joiningTeamId?: string | null
   onAcceptInvitation?: (invitationId: string) => void
   onRejectInvitation?: (invitationId: string) => void
-  onJoinDiscoverableTeam?: (team: DiscoverableTeam) => void
   selection?: InvitationSelection
   /** Card surface: 'stage' is the onboarding panel's frosted 2xl card;
    *  'modal' matches the tighter card idiom used inside Modal/popover
@@ -48,7 +47,7 @@ type InvitationListProps = {
 
 function JoinedChip() {
   return (
-    <span className="inline-flex h-8 items-center gap-1 rounded-md border border-action-primary/35 bg-state-selected px-2.5 text-[12.5px] font-medium text-secondary">
+    <span className="inline-flex h-8 items-center gap-1 rounded-md border border-action-primary/35 bg-state-selected px-2.5 text-[13px] font-medium text-secondary">
       <Check className="h-3 w-3" />
       {t('Joined')}
     </span>
@@ -68,15 +67,13 @@ function SelectToggle({
   onToggle: () => void
 }) {
   return (
-    <button
-      type="button"
+    <Button
+      size="sm"
+      variant="secondary"
       disabled={disabled}
+      aria-pressed={selected}
       onClick={onToggle}
-      className={
-        selected
-          ? 'titlebar-no-drag inline-flex h-8 items-center gap-1 rounded-md border border-action-primary/35 bg-state-selected px-2.5 text-[12.5px] font-medium text-secondary transition-colors hover:bg-state-selected disabled:cursor-default disabled:opacity-60'
-          : 'titlebar-no-drag inline-flex h-8 items-center gap-1 rounded-md bg-action-primary px-2.5 text-[12.5px] font-medium text-inverse transition-colors hover:bg-action-primary/90 disabled:cursor-default disabled:opacity-60'
-      }
+      className="titlebar-no-drag"
     >
       {pending ? (
         <Loader2 className="h-3 w-3 animate-spin" />
@@ -84,7 +81,7 @@ function SelectToggle({
         selected && <Check className="h-3 w-3" />
       )}
       {selected ? t('Selected') : t('Join')}
-    </button>
+    </Button>
   )
 }
 
@@ -96,7 +93,6 @@ export function InvitationList({
   joiningTeamId = null,
   onAcceptInvitation,
   onRejectInvitation,
-  onJoinDiscoverableTeam,
   selection,
   variant = 'stage',
 }: InvitationListProps) {
@@ -112,7 +108,7 @@ export function InvitationList({
   return (
     <>
       {showSectionLabels && (
-        <div className="px-1 pb-0.5 text-[11.5px] text-tertiary">{t('Invitations')}</div>
+        <div className="px-1 pb-0.5 text-[12px] text-tertiary">{t('Invitations')}</div>
       )}
       {invitations.map((invitation) => {
         const joined = joinedTeamIds.has(invitation.teamId)
@@ -148,7 +144,7 @@ export function InvitationList({
                   type="button"
                   disabled={busy}
                   onClick={() => onRejectInvitation?.(invitation.id)}
-                  className="titlebar-no-drag inline-flex h-8 items-center gap-1 rounded-md border border-line-control px-2.5 text-[12.5px] font-medium text-secondary transition-colors hover:bg-state-hover hover:text-main disabled:cursor-default disabled:opacity-60"
+                  className="titlebar-no-drag inline-flex h-8 items-center gap-1 rounded-md border border-line-control px-2.5 text-[13px] font-medium text-secondary transition-colors hover:bg-state-hover hover:text-main disabled:cursor-default disabled:opacity-60"
                 >
                   <X className="h-3 w-3" />
                   {t('Reject')}
@@ -173,9 +169,7 @@ export function InvitationList({
         )
       })}
       {showSectionLabels && (
-        <div className="px-1 pb-0.5 pt-2 text-[11.5px] text-tertiary">
-          {t('Teams you can join')}
-        </div>
+        <div className="px-1 pb-0.5 pt-2 text-[12px] text-tertiary">{t('Teams you can join')}</div>
       )}
       {discoverableTeams.map((team) => {
         const joined = joinedTeamIds.has(team.id)
@@ -205,18 +199,7 @@ export function InvitationList({
                 disabled={busy}
                 onToggle={() => selection.onToggleTeam(team)}
               />
-            ) : (
-              <Button
-                size="sm"
-                className="titlebar-no-drag"
-                type="button"
-                disabled={busy}
-                onClick={() => onJoinDiscoverableTeam?.(team)}
-              >
-                {joiningTeamId === team.id && <Loader2 className="h-3 w-3 animate-spin" />}
-                {t('Join')}
-              </Button>
-            )}
+            ) : null}
           </div>
         )
       })}

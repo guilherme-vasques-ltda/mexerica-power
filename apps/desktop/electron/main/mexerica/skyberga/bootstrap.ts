@@ -2,15 +2,7 @@
 /* eslint max-lines: ["error", 390] -- The engine card (MEP-1078) is wired with the other settings. */
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import {
-  BrowserWindow,
-  dialog,
-  globalShortcut,
-  ipcMain,
-  powerMonitor,
-  session,
-  systemPreferences,
-} from 'electron'
+import { BrowserWindow, dialog, globalShortcut, ipcMain, powerMonitor, session } from 'electron'
 import { authSession } from '../../../auth-session.ts'
 import { activeLocaleCode } from '../../i18n.ts'
 import { serveAppAssets } from '../../app-protocol.ts'
@@ -29,6 +21,8 @@ import { HUD_URL, createSkybergaHudWindow } from './hud-window.ts'
 import { createIdleStop } from './idle-stop.ts'
 import { createPanelVoice } from './panel-voice.ts'
 import { createAppleSpeechAsrEngine } from './voice/asr.ts'
+import { microphone } from './voice/microphone.ts'
+import { createQuiet } from './voice/quiet.ts'
 import { HOST_IPC } from './host-wire.ts'
 import { registerSkybergaIpc } from './ipc.ts'
 import { watchScreenAway } from './screen-away.ts'
@@ -42,6 +36,7 @@ import { credentialDialogs } from './credential-window.ts'
 import { matches } from './session-link.ts'
 import { registerSkybergaSettingsIpc, pickMacProtectedApp } from './settings-ipc.ts'
 import { desktopEngineStatus } from './engine-status.ts'
+import { toElectron } from './windows-places.ts'
 import type { PanelState } from './desktop-session.ts'
 import type { TrustedFrame } from './ipc.ts'
 import type { WebContents } from 'electron'
@@ -53,7 +48,7 @@ export function startSkyberga({ stopLive }: { stopLive?: () => void } = {}) {
   const core = createDesktopSession(state)
 
   if (!core) return
-  const { runtime, controller, driver, overlay } = core
+  const { runtime, controller, driver, overlay, pointing } = core
   const { connected, stop, values, pane, active, decision } = core
   let activation = 0
   let accelerator: string | undefined
@@ -78,6 +73,7 @@ export function startSkyberga({ stopLive }: { stopLive?: () => void } = {}) {
         return { userId, deviceId, conversationId }
       },
       approvalFocused: (id) => panel && Boolean(state.hud?.approvalFocused(id)),
+      personPressed: async (id) => panel && runtime.guard.press.take(id),
       permit: async (command, previous) => {
         const next = owner()
 
@@ -116,7 +112,7 @@ export function startSkyberga({ stopLive }: { stopLive?: () => void } = {}) {
       },
     }
   }
-  const availability = registerAvailability(core, trusted)
+  const availability = registerAvailability(core, appUrl)
   const offIpc = registerSkybergaIpc(ipcMain, controller, trusted)
   const settingsFrame = (sender: WebContents) => {
     const frame = trusted(sender)
@@ -131,17 +127,13 @@ export function startSkyberga({ stopLive }: { stopLive?: () => void } = {}) {
         if (!userId || !token) return null
 
         return (
-          frame.owner() ?? {
-            userId,
-            deviceId: getLocalRuntimeState().deviceId,
-            conversationId: '',
-          }
+          frame.owner() ?? { userId, deviceId: getLocalRuntimeState().deviceId, conversationId: '' }
         )
       },
     }
   }
 
-  const sendRequest = panelSender(state, core, trusted)
+  const sendRequest = panelSender(core)
   const results = resultDelivery(core, trusted, () => state.source?.webContents)
   const openCredentialDialog = credentialDialogs(() => controller.shutdown())
   const live = registerDesktopLive(
@@ -194,7 +186,10 @@ export function startSkyberga({ stopLive }: { stopLive?: () => void } = {}) {
     engine: desktopEngineStatus,
   })
 
-  const quickHost = createQuickHostHooks(core)
+  const quiet = createQuiet()
+  const quickHost = createQuickHostHooks(core, undefined, undefined, undefined, quiet.setVolume)
+
+  state.cropTaken = () => quickHost.forget()
   const screenAway = watchScreenAway(powerMonitor, () => voice.refresh())
   const voice = createPanelVoice({
     asr: createAppleSpeechAsrEngine({ executable: join(core.root, 'skyberga-asr') }),
@@ -211,15 +206,13 @@ export function startSkyberga({ stopLive }: { stopLive?: () => void } = {}) {
         : null
     },
     liveOn: () => live.on?.() ?? false,
-    microphone: {
-      granted: () => systemPreferences.getMediaAccessStatus('microphone') === 'granted',
-      ask: () => systemPreferences.askForMediaAccess('microphone'),
-    },
+    microphone,
     control: (...args) => quickHost.control(...args),
     instant: quickHost.onQuickText,
     send(text) {
       const grant = controller.grant()
 
+      quickHost.forget()
       if (grant) sendRequest(grant, text)
     },
     show(update) {
@@ -228,15 +221,32 @@ export function startSkyberga({ stopLive }: { stopLive?: () => void } = {}) {
       if (panel && !panel.isDestroyed()) panel.webContents.mainFrame.send(HOST_IPC, update)
     },
     used: idle.used,
+    quiet: quiet.set,
+    work: core.work,
+    onHearsStop: () => state.barMoved?.(),
     locale: activeLocaleCode,
   })
   const removeHost = registerPanelHost(state, core, trusted, {
     away: screenAway.away,
     onQuickText: quickHost.onQuickText,
     onVoice: (...args) => voice.request(...args),
+    // A request waiting for an answer is already in view, and only the shortcut goes to it.
+    onShow: () => focusPanel(false),
+    onLive: live.onPhase,
+    hearsStop: () => voice.hearsStop(),
+    pointing,
   })
   const offLive = live.onPhase?.(voice.refresh)
 
+  function focusPanel(approval: boolean) {
+    const b = active()
+    const ticket = b ? controller.snapshot(b)?.approval?.ticketId : undefined
+    const focus = ticket ? 'approval' : 'composer'
+
+    if (!b || !state.hud || !state.measured || (ticket && !approval)) return
+    state.hud.setFocus(focus, ticket)
+    settings.requestFocus(state.hud.win.webContents, focus)
+  }
   function bindShortcut() {
     if (accelerator) globalShortcut.unregister(accelerator)
     accelerator = undefined
@@ -254,25 +264,14 @@ export function startSkyberga({ stopLive }: { stopLive?: () => void } = {}) {
       .replace('ctrl', 'Control')
 
     try {
-      if (
-        globalShortcut.register(shortcut, () => {
-          const b = active()
-
-          if (!b || !state.hud || !state.measured) return
-          const ticket = controller.snapshot(b)?.approval?.ticketId
-          const focus = ticket ? 'approval' : 'composer'
-
-          state.hud.setFocus(focus, ticket)
-          settings.requestFocus(state.hud.win.webContents, focus)
-        })
-      )
-        accelerator = shortcut
+      if (globalShortcut.register(shortcut, () => focusPanel(true))) accelerator = shortcut
     } catch {
       /* An unavailable accelerator never grants focus. */
     }
   }
   function release() {
     idle.clear()
+    pointing.close()
     state.source?.off('closed', stop)
     state.source = null
     state.binding = null
@@ -291,6 +290,7 @@ export function startSkyberga({ stopLive }: { stopLive?: () => void } = {}) {
   const offHud = controller.subscribe((snapshot) => {
     if (snapshot.state === 'stopped') {
       voice.refresh()
+      core.chat.end()
       void core.ink.clear('stop')
       release()
       void runtime.releaseGuard()
@@ -299,9 +299,10 @@ export function startSkyberga({ stopLive }: { stopLive?: () => void } = {}) {
       return
     }
     if (!state.hud && state.source && state.binding && !state.closed) {
-      controller.setPointingRecipient({ id: state.binding.conversationId, name: 'Conversa atual' })
+      controller.setPointingRecipient({ id: state.binding.conversationId, name: 'Skyberga' })
       state.source.once('closed', stop)
       idle.start()
+      pointing.open()
       bindShortcut()
       const panel = createSkybergaHudWindow(BrowserWindow, {
         bar: bar.options,
@@ -332,8 +333,9 @@ export function startSkyberga({ stopLive }: { stopLive?: () => void } = {}) {
         })
     }
     idle.used()
-    if (snapshot.overlay) state.hud?.follow(snapshot.overlay.bounds)
-    state.hud?.setClickThrough(!state.measured || snapshot.state === 'pointing')
+    if (snapshot.overlay) state.hud?.follow(toElectron(snapshot.overlay.bounds))
+    // While pointing the helper keeps every click but those on the panel, so its buttons still work.
+    state.hud?.setClickThrough(!state.measured)
     voice.refresh()
   })
 
@@ -341,13 +343,11 @@ export function startSkyberga({ stopLive }: { stopLive?: () => void } = {}) {
     locked: () => Boolean(controller.grant()),
     request: live.request,
     connectionChanged: () => {
-      if (state.source && !active()) {
-        stop()
-
-        return
-      }
-      if (connected()) runtime.reconnect()
-      else runtime.disconnect()
+      if (state.source && !active()) stop()
+      else if (connected()) {
+        runtime.reconnect()
+        void core.work.comeBack()
+      } else runtime.disconnect()
     },
   })
   const offAuth = authSession.subscribe(stop)
@@ -359,9 +359,7 @@ export function startSkyberga({ stopLive }: { stopLive?: () => void } = {}) {
       state.closed = true
       stopLive?.()
       bar.dispose()
-      detach()
-      offAuth()
-      offAccess()
+      for (const off of [detach, offAuth, offAccess]) off()
       offLive?.()
       screenAway.dispose()
       voice.dispose()

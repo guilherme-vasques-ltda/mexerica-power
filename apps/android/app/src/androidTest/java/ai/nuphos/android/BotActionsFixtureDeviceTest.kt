@@ -216,6 +216,7 @@ class BotActionsFixtureDeviceTest {
         }
         compose.runOnIdle { store.refresh() }
     }
+    private fun words(id: Int) = InstrumentationRegistry.getInstrumentation().targetContext.getString(id)
     private fun waitText(text: String) = compose.waitUntil(8_000) { compose.onAllNodesWithText(text, substring = true).fetchSemanticsNodes().isNotEmpty() }
     private fun waitTag(tag: String) = compose.waitUntil(8_000) { compose.onAllNodesWithTag(tag).fetchSemanticsNodes().isNotEmpty() }
     private fun menu(id: String) {
@@ -429,7 +430,7 @@ class BotActionsFixtureDeviceTest {
     @Test fun theBotFailingRestoresTheChatAndTryAgainFinishes() {
         archiveAnswers["bot-1 true"] = 500
         archiveFromBots()
-        waitText(BotArchive.FAILED)
+        waitText(words(BotArchive.FAILED))
         assertEquals(listOf("PATCH /agent/conversations/chat-bot1/archive", "PATCH /agent/conversations/bot-1/archive",
             "PATCH /agent/conversations/chat-bot1/archive"), archiveWrites())
         assertFalse("chat-bot1" in archived)
@@ -437,7 +438,7 @@ class BotActionsFixtureDeviceTest {
         compose.onNodeWithText("Try again").performClick()
         compose.waitUntil(8_000) { "bot-1" in archived && "chat-bot1" in archived }
         settle()
-        compose.onNodeWithText(BotArchive.FAILED).assertDoesNotExist()
+        compose.onNodeWithText(words(BotArchive.FAILED)).assertDoesNotExist()
     }
 
     @Test fun aRestoreThatFailsSaysWhatIsLeftAndRestoreChatsReadsFirst() {
@@ -445,14 +446,14 @@ class BotActionsFixtureDeviceTest {
         archiveAnswers["chat-bot1 false"] = 500
         archiveFromBots()
         waitText("Archive Bot didn't finish")
-        compose.onNodeWithText(BotArchive.NOT_RESTORED).assertExists()
+        compose.onNodeWithText(words(BotArchive.NOT_RESTORED)).assertExists()
         compose.onNodeWithText("“Grace”: not archived.").assertExists()
         compose.onNodeWithText("Your chats with it: 1 archived.").assertExists()
         assertTrue("chat-bot1" in archived)
         archiveAnswers.clear()
         writes.clear()
         compose.onNodeWithText("Restore chats").performClick()
-        waitText(BotArchive.RESTORED)
+        waitText(words(BotArchive.RESTORED))
         assertEquals(listOf("PATCH /agent/conversations/chat-bot1/archive"), writes)
         assertFalse("chat-bot1" in archived)
     }
@@ -460,7 +461,7 @@ class BotActionsFixtureDeviceTest {
     @Test fun refusedForAccessSendsNoRestore() {
         archiveAnswers["bot-1 true"] = 403
         archiveFromBots()
-        waitText(BotArchive.NO_ACCESS)
+        waitText(words(BotArchive.NO_ACCESS))
         assertEquals("No restore after a 403", 2, archiveWrites().size)
         compose.onNodeWithText("Your chats with it: 1 archived.").assertExists()
     }
@@ -513,9 +514,9 @@ class BotActionsFixtureDeviceTest {
         release.countDown()
         settle()
         assertEquals(listOf("PATCH /agent/conversations/chat-bot1/archive"), archiveWrites())
-        compose.onNodeWithText(BotArchive.STOPPED).assertDoesNotExist()
+        compose.onNodeWithText(words(BotArchive.STOPPED)).assertDoesNotExist()
         compose.runOnIdle { store.select(teamA) }
-        waitText(BotArchive.STOPPED)
+        waitText(words(BotArchive.STOPPED))
     }
 
     @Test fun switchingTeamBeforeAnyWriteSendsNothingAndSaysNothing() {
@@ -533,11 +534,11 @@ class BotActionsFixtureDeviceTest {
     @Test fun signingOutForgetsTheReport() {
         archiveAnswers["bot-1 true"] = 403
         archiveFromBots()
-        waitText(BotArchive.NO_ACCESS)
+        waitText(words(BotArchive.NO_ACCESS))
         val app = InstrumentationRegistry.getInstrumentation().targetContext.applicationContext as NuphosApplication
         compose.runOnIdle { app.authSession.onIdentityReset() }
         assertNull(BotArchiveIssues.of(token))
         compose.waitForIdle()
-        compose.onNodeWithText(BotArchive.NO_ACCESS).assertDoesNotExist()
+        compose.onNodeWithText(words(BotArchive.NO_ACCESS)).assertDoesNotExist()
     }
 }

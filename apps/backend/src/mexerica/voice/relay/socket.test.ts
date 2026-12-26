@@ -312,6 +312,35 @@ describe('relay routes', () => {
     expect(await open({ provider: 'google', cards: true })).not.toHaveProperty('cards')
   })
 
+  test('automations by place need the switch and an app that asks for them', async () => {
+    const answer = '{"type":"place","id":"place-1","state":"ready"}'
+    const run = async (settings: MexericaVoiceSettings, body: object) => {
+      const h = harness(settings)
+
+      await h.saveKey()
+      const res = await h.send('POST', '/relay/calls', {
+        sessionId: 'conv-1',
+        provider: 'openai',
+        ...body,
+      })
+      const { call } = (await res.json()) as { call: { id: string; places?: number } }
+      const { socket, got } = connect(h.serve().port ?? 0, call.id)
+
+      await until(() => got.texts.some(({ type }) => type === 'ready'))
+      socket.send(answer)
+      await Bun.sleep(50)
+      socket.send('{"type":"hangup"}')
+      await until(() => h.logs.length === 1)
+
+      return { places: call.places, reason: (h.logs[0] as { reason: string }).reason }
+    }
+    const places = { ...on, places: true }
+
+    expect(await run(places, { places: true })).toEqual({ places: 1, reason: 'hangup' })
+    expect(await run(places, {})).toEqual({ places: undefined, reason: 'protocol' })
+    expect(await run(on, { places: true })).toEqual({ places: undefined, reason: 'protocol' })
+  })
+
   test('a call from the car tells the voice that an approval takes a tap, and any other call does not', async () => {
     const h = harness()
 
@@ -1521,7 +1550,6 @@ describe('a Gemini call and the Bot', () => {
     ['never chose', undefined],
     ['refused', { version: GEMINI_BOT_VERSION, allowed: false }],
     ['allowed an older version', { version: GEMINI_BOT_VERSION - 1, allowed: true }],
-    ["only accepted Google's terms, as an older app does", undefined],
   ] as const)
     test(`a person who ${what} gets the call that only talks: nothing reaches the Bot or Google`, async () => {
       const c = geminiCall(['qual é o código do pedido?'])

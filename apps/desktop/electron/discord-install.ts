@@ -1,7 +1,8 @@
 import { shell } from 'electron'
 
-import * as atlas from './atlas'
-import { connectorCallbackError, connectorCallbackParams } from './connector-oauth-callback'
+import * as atlas from './atlas.ts'
+import { connectorCallbackError, connectorCallbackParams } from './connector-oauth-callback.ts'
+import { appCallbackUrl } from './mexerica/app-callback.ts'
 
 export const DISCORD_CALLBACK_HOST = 'discord-callback'
 const TIMEOUT_MS = 10 * 60 * 1000
@@ -39,17 +40,13 @@ export async function startOAuth(teamId: string, operation: 'install' | 'link'):
 }
 
 export function isCallbackUrl(rawUrl: string): boolean {
-  try {
-    const url = new URL(rawUrl)
-
-    return url.hostname === DISCORD_CALLBACK_HOST || url.host === DISCORD_CALLBACK_HOST
-  } catch {
-    return false
-  }
+  return appCallbackUrl(rawUrl, DISCORD_CALLBACK_HOST) !== null
 }
 
 export async function handleCallback(rawUrl: string): Promise<void> {
-  const url = new URL(rawUrl)
+  const url = appCallbackUrl(rawUrl, DISCORD_CALLBACK_HOST)
+
+  if (!url) return
   const state = url.searchParams.get('state')
   const request = state ? pending.get(state) : null
 

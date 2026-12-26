@@ -32,9 +32,15 @@
     <string name="mexerica_official_mcp_text_dinzo">Wydatki i salda. Wymaga planu Premium lub Ultra. Tylko odczyt.</string>
     <string name="mexerica_official_mcp_disconnect_dinzo">Boty natychmiast tracą dostęp. Aby usunąć dostęp także po stronie Dinzo, odłącz Mexerica w ustawieniach Dinzo.</string>
     <string name="mexerica_official_mcp_text_rankagents">Recenzje i rankingi narzędzi AI. Tylko odczyt.</string>
+    <string name="mexerica_official_mcp_text_confluence">Wyszukuje, czyta, tworzy i edytuje strony i komentarze w Confluence. To, co przeczyta Bot, może pojawić się w grupach, w których jest.</string>
     <string name="mexerica_official_mcp_text_bling">Produkty, stany magazynowe, zamówienia, faktury i płatności w Bling. Tylko odczyt.</string>
     <string name="mexerica_official_mcp_text_monid">Katalog narzędzi, ceny i saldo w Monid. Tylko odczyt.</string>
     <string name="mexerica_official_mcp_text_clerk">Aplikacje w Twoim obszarze roboczym Clerk. Tylko odczyt.</string>
+    <string name="mexerica_official_mcp_text_neon">Gałęzie, bazy danych i SQL jednego projektu Neon. Boty mogą też wprowadzać zmiany.</string>
+    <string name="mexerica_official_mcp_step_neon">Na stronie Neon wybierz „One project” i pozostaw zaznaczone Branches.</string>
+    <string name="mexerica_official_mcp_error_neon">Neon nie potwierdził dostępu tylko do jednego projektu, więc nic nie połączono. Spróbuj ponownie i wybierz „One project”.</string>
+    <string name="mexerica_official_mcp_text_trello">Tablice, listy i karty z wybranych przez Ciebie obszarów roboczych Trello. Twoje Boty mogą je tworzyć i zmieniać.</string>
+    <string name="mexerica_official_mcp_text_treg">Narzędzia płatne za użycie w Treg. Boty sprawdzają ceny i pytają Cię przed każdym obciążeniem.</string>
     <string name="mexerica_official_mcp_off">Jeszcze nie włączone</string>
     <string name="mexerica_official_mcp_ask">Osoba prowadząca ten serwer musi jeszcze włączyć %1$s. Skopiuj prośbę i wyślij ją tej osobie. Potem zalogujesz się tutaj na własne konto.</string>
     <string name="mexerica_official_mcp_request">Proszę o włączenie %1$s na naszym serwerze Mexerica, żebym mógł zalogować się na swoje konto.</string>

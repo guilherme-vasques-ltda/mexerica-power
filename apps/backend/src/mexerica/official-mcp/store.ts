@@ -2,6 +2,7 @@ import { createHash, randomBytes } from 'node:crypto'
 
 import { db } from '@/lib/db'
 
+import type { ConfirmedBots } from '../connection-bot-access'
 import type { OfficialMcpProviderId } from './providers'
 import type { OfficialMcpSecret } from './seal'
 import type { Collection, ObjectId } from 'mongodb'
@@ -33,6 +34,8 @@ export type OfficialMcpPending = {
    * again. Absent on a sign-in from an app that knows one account per provider.
    */
   target?: { kind: 'add' } | { kind: 'replace'; connectionId: string }
+  /** Who will use a new account, confirmed by the person before the sign-in. */
+  botAccess?: ConfirmedBots
   /** The person's entry in the team when the sign-in started; another entry cannot use it. */
   membership: number
   clientId: string
@@ -77,8 +80,14 @@ export type OfficialMcpConnection = {
   account?: string
   grant?: OfficialMcpSecret
   accessExpiresAt?: Date | null
-  /** Bots of this person allowed to use the connection, by the person, one by one. */
+  /** Neon: the one project proven at sign-in. Never changed; another one takes a new sign-in. */
+  project?: string
+  /** Neon: the generation whose access was last proven to stay on `project`. */
+  projectProvenAt?: number
+  /** Bots of this person allowed to use the connection, by the person. */
   botIds: string[]
+  /** Each Bot the person makes later in the app is added to `botIds` when it is made. */
+  newBots?: true
   lease?: { id: string; until: Date }
   /** The provider asked to wait: nothing is sent for this connection before then. */
   limitedUntil?: Date

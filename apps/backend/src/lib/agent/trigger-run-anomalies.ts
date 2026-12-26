@@ -46,12 +46,16 @@ export const scheduledFireOf = (job: { id?: string; opts: { prevMillis?: number 
     : {}),
 })
 
-/** What a queued message keeps of a scheduled fire: its Trigger and, when known, its slot. */
+/**
+ * What a queued message keeps of a scheduled fire: its Trigger and, when known, its slot. Mexerica
+ * (MEP-1912): a fire by place is the owner's own rule too, with nobody else's words and no slot, so
+ * it runs under the same limits: nobody is there to ask, and only what they allowed runs alone.
+ */
 export const scheduledFireStamp = (
   trigger?: { id: string; kind?: string },
   scheduledFor?: string,
 ) =>
-  trigger?.kind === 'scheduled'
+  trigger?.kind === 'scheduled' || trigger?.kind === 'place'
     ? { scheduledTriggerId: trigger.id, ...(scheduledFor ? { scheduledFor } : {}) }
     : trigger?.kind === 'manual'
       ? { manualFire: true as const }

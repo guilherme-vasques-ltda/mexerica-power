@@ -12,6 +12,7 @@ import { Switch } from '../../ui/Switch'
 import { toast } from '../../ui/toast'
 import { ChatLink } from '../MessageResponse'
 import { SessionLinkLabel } from '../SessionLinkLabel'
+import { TriggerIcon } from '../summary/triggerIcon'
 
 import { NextRuns } from './TriggerCardBody'
 import { triggerCardInfo } from './triggerCards'
@@ -76,7 +77,7 @@ export function TriggerCard({
 
       return true
     } catch (err) {
-      toast.apiError(failure, err)
+      toast.apiError(failure, err, { fallback: t('Check your connection and try again.') })
 
       return false
     } finally {
@@ -93,7 +94,7 @@ export function TriggerCard({
             trigger.enabled ? 'bg-state-selected text-primary' : 'bg-surface-sunken text-tertiary',
           )}
         >
-          <AlarmClock aria-hidden className="size-4" strokeWidth={1.75} />
+          <TriggerIcon trigger={trigger} className="size-4" />
         </span>
         <div className="min-w-0 flex-1">
           <div className="flex min-w-0 items-baseline gap-2">
@@ -124,7 +125,9 @@ export function TriggerCard({
         description={
           switching
             ? [
-                t('“{name}” will run on its schedule again.', { name: trigger.name }),
+                trigger.triggerType === 'cron'
+                  ? t('“{name}” will run on its schedule again.', { name: trigger.name })
+                  : t('“{name}” will run again.', { name: trigger.name }),
                 nextRunLine(trigger),
               ]
                 .filter(Boolean)
@@ -141,9 +144,11 @@ export function TriggerCard({
         }}
         onClose={() => setSwitching(null)}
       />
-      <div className="border-t border-line-control px-3.5 py-2.5">
-        <NextRuns trigger={trigger} />
-      </div>
+      {(trigger.triggerType === 'cron' || trigger.triggerType === 'webhook') && (
+        <div className="border-t border-line-control px-3.5 py-2.5">
+          <NextRuns trigger={trigger} />
+        </div>
+      )}
       {teamId && trigger.targetSessionId && trigger.targetSessionId !== sessionId && (
         <footer className="flex items-center justify-end gap-1 border-t border-line-control px-2 py-1.5">
           <ChatLink

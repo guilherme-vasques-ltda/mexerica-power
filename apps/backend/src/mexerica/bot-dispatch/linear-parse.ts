@@ -14,7 +14,7 @@ const linearActorSchema = z.object({
 const linearLabelSchema = z.object({ id: z.string().optional(), name: z.string() })
 const linearStateSchema = z.object({ name: z.string(), type: z.string().optional() })
 const linearIssueDataSchema = z.object({
-  id: z.string().uuid(),
+  id: z.guid(),
   teamId: z.string().optional(),
   identifier: z.string().optional(),
   title: z.string().default(''),
@@ -25,7 +25,6 @@ const linearIssueDataSchema = z.object({
   botActor: z.unknown().optional(),
   state: linearStateSchema.optional(),
   labels: z.array(linearLabelSchema).optional(),
-  labelIds: z.array(z.string()).optional(),
 })
 const linearUserSchema = z.object({
   id: z.string().optional(),
@@ -33,7 +32,7 @@ const linearUserSchema = z.object({
   isMe: z.boolean().optional(),
 })
 const linearCommentIssueSchema = z.object({
-  id: z.string().uuid().optional(),
+  id: z.guid().optional(),
   teamId: z.string().optional(),
   identifier: z.string().optional(),
   title: z.string().optional(),
@@ -41,9 +40,9 @@ const linearCommentIssueSchema = z.object({
   state: linearStateSchema.optional(),
 })
 const linearCommentDataSchema = z.object({
-  id: z.string().uuid(),
+  id: z.guid(),
   body: z.string().default(''),
-  issueId: z.string().uuid().optional(),
+  issueId: z.guid().optional(),
   url: z.string().optional(),
   userId: z.string().optional(),
   botActor: z.unknown().optional(),
@@ -63,7 +62,7 @@ const linearEnvelopeSchema = z.object({
   url: z.string().optional(),
   actor: linearActorSchema.optional(),
   updatedFrom: linearUpdatedFromSchema.optional(),
-  data: z.unknown(),
+  data: z.unknown().optional(),
 })
 
 type LinearEnvelope = z.infer<typeof linearEnvelopeSchema>

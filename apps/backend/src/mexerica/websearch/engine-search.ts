@@ -36,87 +36,6 @@ function filterSearchItems(
   return out
 }
 
-async function settleFailedTransport(opts: {
-  recipe: WebSearchRecipe
-  res: Extract<SafeFetchResult, { ok: false }>
-  reservation: BudgetReservation
-  worstCaseUsd: number
-  started: number
-  keySource: 'ours' | 'own'
-  scope: ExecutionScope
-  meter: WebSearchMeterFn
-  now: () => number
-}): Promise<SearchOutcome> {
-  const { recipe, res, reservation, started, now, scope, keySource, meter } = opts
-  const billed = res.code === 'websearch_timeout' && res.sentNetworkRequest ? opts.worstCaseUsd : 0
-
-  if (billed > 0) reservation.settle(billed)
-  else reservation.release()
-  if (res.sentNetworkRequest) {
-    await emitSearchMeter({
-      meter,
-      recipe,
-      scope,
-      keySource,
-      estimatedCostUsd: billed,
-      ok: false,
-      nowMs: now(),
-    })
-  }
-
-  return {
-    ok: false,
-    attempt: failedAttempt({
-      recipe,
-      started,
-      nowMs: now(),
-      reason: res.code,
-      costUsd: billed,
-      status: res.status,
-    }),
-  }
-}
-
-async function settleFailureOutcome(opts: {
-  recipe: WebSearchRecipe
-  reservation: BudgetReservation
-  billed: number
-  reason: string
-  status: number
-  started: number
-  keySource: 'ours' | 'own'
-  scope: ExecutionScope
-  meter: WebSearchMeterFn
-  now: () => number
-}): Promise<SearchOutcome> {
-  const { recipe, reservation, billed, reason, status, started, keySource, scope, meter, now } =
-    opts
-
-  if (billed > 0) reservation.settle(billed)
-  else reservation.release()
-  await emitSearchMeter({
-    meter,
-    recipe,
-    scope,
-    keySource,
-    estimatedCostUsd: billed,
-    ok: false,
-    nowMs: now(),
-  })
-
-  return {
-    ok: false,
-    attempt: failedAttempt({
-      recipe,
-      started,
-      nowMs: now(),
-      reason,
-      costUsd: billed,
-      status,
-    }),
-  }
-}
-
 /** Settles budget, records metering, and builds the sanitized search response or failure attempt. */
 export async function settleSearchResponse(opts: {
   recipe: WebSearchRecipe
@@ -134,59 +53,56 @@ export async function settleSearchResponse(opts: {
 }): Promise<SearchOutcome> {
   const { recipe, res, reservation, started, now, scope, keySource, meter } = opts
 
+  const fail = async (reason: string, billed: number): Promise<SearchOutcome> => {
+    if (billed > 0) reservation.settle(billed)
+    else reservation.release()
+    if (res.ok || res.sentNetworkRequest) {
+      await emitSearchMeter({
+        meter,
+        recipe,
+        scope,
+        keySource,
+        estimatedCostUsd: billed,
+        ok: false,
+        nowMs: now(),
+      })
+    }
+
+    return {
+      ok: false,
+      attempt: failedAttempt({
+        recipe,
+        started,
+        nowMs: now(),
+        reason,
+        costUsd: billed,
+        status: res.status,
+      }),
+    }
+  }
+
   if (!res.ok) {
-    return settleFailedTransport({ ...opts, res })
+    const billed = res.code === 'websearch_timeout' && res.sentNetworkRequest
+
+    return fail(res.code, billed ? opts.worstCaseUsd : 0)
   }
 
   if (res.status < 200 || res.status >= 300) {
-    const billed = recipe.pricing.chargeOnError ? recipe.pricing.perCallUsd : 0
+    const { chargeOnError, perCallUsd } = recipe.pricing
 
-    return settleFailureOutcome({
-      recipe,
-      reservation,
-      billed,
-      reason: classifyHttpStatus(res.status),
-      status: res.status,
-      started,
-      keySource,
-      scope,
-      meter,
-      now,
-    })
+    return fail(classifyHttpStatus(res.status), chargeOnError ? perCallUsd : 0)
   }
 
   const parsed = parseSearchBody(recipe, res.body)
 
   if (!parsed.ok) {
-    return settleFailureOutcome({
-      recipe,
-      reservation,
-      billed: recipe.pricing.perCallUsd,
-      reason: parsed.reason,
-      status: res.status,
-      started,
-      keySource,
-      scope,
-      meter,
-      now,
-    })
+    return fail(parsed.reason, recipe.pricing.perCallUsd)
   }
 
   const sanitized = sanitizeSearchItems(filterSearchItems(parsed.items, opts.policy), opts.count)
 
   if (sanitized.items.length === 0) {
-    return settleFailureOutcome({
-      recipe,
-      reservation,
-      billed: recipe.pricing.perCallUsd,
-      reason: 'empty_results',
-      status: res.status,
-      started,
-      keySource,
-      scope,
-      meter,
-      now,
-    })
+    return fail('empty_results', recipe.pricing.perCallUsd)
   }
 
   const actualUsd = recipe.pricing.perCallUsd + recipe.pricing.perItemUsd * sanitized.items.length

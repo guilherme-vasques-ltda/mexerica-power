@@ -29,7 +29,7 @@ require('node:readline').createInterface({ input: process.stdin }).on('line', (l
   if (message.method === 'notifications/cancelled') fs.appendFileSync(log, 'cancelled\\n')
   if (message.method === 'tools/call') {
     const { name, arguments: args } = message.params
-    fs.appendFileSync(log, (name === 'move_cursor' ? name + ' ' + args.x : name) + '\\n')
+    fs.appendFileSync(log, (args.button === 'none' ? 'move ' + args.x : name) + '\\n')
     setTimeout(() => send({ content: [] }), 400)
   }
 })
@@ -93,7 +93,7 @@ test('a moving pointer goes on at once, and only its newest position waits for t
     for (let i = 0; i < 500 && told().length < 2; i++) await wait(10)
     // Longer than the driver takes to answer, so a third move would have gone by now.
     await wait(600)
-    assert.deepEqual(told(), ['move_cursor 1', 'move_cursor 3'])
+    assert.deepEqual(told(), ['move 1', 'move 3'])
   } finally {
     input.close()
     stopFakeDriver(driver)
@@ -119,7 +119,7 @@ test('a click drops the move still waiting, so it never lands at a stale positio
     for (let i = 0; i < 500 && told().length < 2; i++) await wait(10)
     // Longer than the driver takes to answer, so a waiting move would have gone by now.
     await wait(600)
-    assert.deepEqual(told(), ['move_cursor 1', 'click'])
+    assert.deepEqual(told(), ['move 1', 'click'])
   } finally {
     input.close()
     stopFakeDriver(driver)

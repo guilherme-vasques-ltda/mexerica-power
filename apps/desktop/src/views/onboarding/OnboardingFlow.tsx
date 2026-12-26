@@ -3,17 +3,19 @@ import { useEffect, useState } from 'react'
 
 import { api } from '../../api'
 import { requestAddAccount } from '../../app/accounts'
+import { useStableCallback } from '../../hooks/useStableCallback'
 import { t } from '../../i18n'
 
 import { AIConsentStep } from './AIConsentStep'
+import { JoinTeamsStep } from './JoinTeamsStep'
 import { WakeBergaStep } from './WakeBergaStep'
 
 import type { OnboardingFlowProps } from './flow/shared'
-
-export type { OnboardingFlowProps } from './flow/shared'
+import type { DiscoverableTeam } from '../../types'
 
 /**
- * Onboarding v4: legal AI consent notice, then "Wake up Berga" (connect an AI subscription or key,
+ * Onboarding v4: legal AI consent notice, the teams already waiting for this account
+ * (joining one lands there), then "Wake up Berga" in a team of its own (connect an AI subscription or key,
  * auto-skip if an AI is already connected, or explore the workspace freely without connecting AI).
  */
 export function OnboardingFlow({
@@ -21,10 +23,14 @@ export function OnboardingFlow({
   dismissable,
   onClose,
   onCreateWorkspace,
+  pendingInvitations,
+  onAcceptInvitation,
+  onJoinDiscoverableTeam,
   onLogout,
   onFinish,
 }: OnboardingFlowProps) {
   const consent = useAIConsent()
+  const joining = useTeamsToJoin(consent.state === 'accepted', pendingInvitations.length > 0)
 
   // Dev-forced sessions keep an invisible Esc escape hatch.
   useEffect(() => {
@@ -66,12 +72,26 @@ export function OnboardingFlow({
         </div>
       ) : (
         <div className="m-auto w-full">
-          <WakeBergaStep
-            userId={user.id}
-            dismissable={dismissable}
-            onCreateWorkspace={onCreateWorkspace}
-            onFinish={onFinish}
-          />
+          {joining.step === 'loading' ? (
+            <Loader2 className="mx-auto h-5 w-5 animate-spin text-tertiary" />
+          ) : joining.step === 'join' ? (
+            <JoinTeamsStep
+              user={user}
+              pendingInvitations={pendingInvitations}
+              teams={joining.teams}
+              onAcceptInvitation={onAcceptInvitation}
+              onJoinTeam={onJoinDiscoverableTeam}
+              onJoined={onFinish}
+              onCreateOwn={joining.skip}
+            />
+          ) : (
+            <WakeBergaStep
+              userId={user.id}
+              dismissable={dismissable}
+              onCreateWorkspace={onCreateWorkspace}
+              onFinish={onFinish}
+            />
+          )}
         </div>
       )}
       {onLogout && (
@@ -112,4 +132,36 @@ function useAIConsent() {
   }, [])
 
   return { state, error, load, accept: () => setState('accepted') }
+}
+
+/**
+ * Whether there are teams to offer before one is created. Decided once, when the domain's teams are
+ * read: an invitation that comes later must not take the person out of the next step.
+ */
+function useTeamsToJoin(ready: boolean, invited: boolean) {
+  const [teams, setTeams] = useState<DiscoverableTeam[]>([])
+  const [step, setStep] = useState<'loading' | 'join' | 'own'>('loading')
+  const decide = useStableCallback((found: DiscoverableTeam[]) => {
+    setTeams(found)
+    setStep(invited || found.length > 0 ? 'join' : 'own')
+  })
+
+  useEffect(() => {
+    if (!ready) return
+    let active = true
+
+    // A failed read never keeps a new account out: it is offered its invitations alone.
+    void api
+      .atlasListDiscoverableTeams()
+      .catch(() => [])
+      .then((found) => {
+        if (active) decide(found)
+      })
+
+    return () => {
+      active = false
+    }
+  }, [ready, decide])
+
+  return { step, teams, skip: () => setStep('own') }
 }

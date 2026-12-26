@@ -148,9 +148,16 @@ function Grid() {
   return createElement(
     'div',
     null,
-    ...['sales', 'social', 'finance', 'media', 'research', 'infrastructure'].flatMap((category) =>
-      officialMcpCards(state, category).map(({ node }) => node),
-    ),
+    ...[
+      'sales',
+      'social',
+      'finance',
+      'media',
+      'document',
+      'research',
+      'infrastructure',
+      'project-management',
+    ].flatMap((category) => officialMcpCards(state, category).map(({ node }) => node)),
     createElement(OfficialMcpDialogs, { state }),
   )
 }
@@ -227,6 +234,19 @@ test('the cards say what the person needs to sign in', async () => {
 
     await page.click(page.card(`Open ${name}`))
     assert.ok(page.text().includes(text), text)
+    await page.unmount()
+  }
+})
+
+test('a service where Bots also write leaves out that nothing is changed', async () => {
+  for (const id of ['trello', 'confluence', 'clerk'] as const) {
+    const name = officialMcpName(id)
+    const account = { ...connection, provider: id, id: 'a1', name }
+    const page = await render([provider({ id, name, connections: [account], botAccess: true })])
+
+    await page.click(page.card(`Open ${name}`))
+    assert.ok(page.text().includes('You choose which Bots use each account.'))
+    assert.equal(page.text().includes('nothing is changed in your account'), id === 'clerk')
     await page.unmount()
   }
 })
@@ -312,6 +332,35 @@ test('a click opens the page, never a sign-in, and Connect there signs in', asyn
     undefined,
   ])
   await view.unmount()
+})
+
+test('Neon says what to choose on its page, before Connect and with an account', async () => {
+  const step = "On Neon's page, choose “One project” and keep Branches selected."
+  const view = await render([provider({ id: 'neon', name: 'Neon', connections: [] })])
+
+  assert.ok(!view.text().includes(step))
+  await view.click(view.card('Open Neon'))
+  assert.ok(
+    view
+      .text()
+      .includes('Branches, databases and SQL in one Neon project. Bots can also make changes.'),
+  )
+  assert.ok(view.text().includes(step))
+  await view.unmount()
+
+  const other = await render([
+    provider({
+      id: 'neon',
+      name: 'Neon',
+      connection,
+      connections: [{ ...connection, id: '1', name: 'Neon' }],
+    }),
+  ])
+
+  await other.click(other.card('Open Neon'))
+  assert.ok(other.text().includes(step))
+  assert.ok(!other.text().includes('Bots only read'))
+  await other.unmount()
 })
 
 test('a broad-only provider asks for the acceptance first, and only then signs in', async () => {

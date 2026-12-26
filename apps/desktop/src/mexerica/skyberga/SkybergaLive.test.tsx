@@ -3,7 +3,7 @@
 // snapshot main sent and this page could read.
 import assert from 'node:assert/strict'
 
-import { afterEach, test } from 'bun:test'
+import { afterEach, onTestFinished, spyOn, test } from 'bun:test'
 import { Window } from 'happy-dom'
 import { act, createElement, StrictMode } from 'react'
 
@@ -267,24 +267,12 @@ test('with no Live bridge the panel is exactly the panel of 1.3', async () => {
   assert.equal(drawn(withLive.container.innerHTML), html)
 })
 
-test('turning Live on is never one click: the panel first says what goes live and to whom', async () => {
+test('one click turns Live on, with exactly what Settings holds and no question', async () => {
   const side = main()
   const hud = await mount(side)
 
   await hud.later(() => hud.entry()?.click())
-  assert.deepEqual(types(side), [])
   assert.deepEqual(side.prepared, [])
-  assert.deepEqual(hud.notices(), ['question'])
-  assert.match(
-    hud.text(),
-    /Your microphone and your screen go live to Gemini Live, through Mexerica Cloud, until you stop\./,
-  )
-  await hud.click('Not now')
-  assert.deepEqual(hud.notices(), [])
-  assert.deepEqual(types(side), [])
-  await hud.later(() => hud.entry()?.click())
-  await hud.click('Turn Live on')
-  // The start carries the session's scope and exactly the config Settings holds.
   assert.deepEqual(side.sent, [{ ...SCOPE, type: 'startLive', config: configs.gemini }])
   assert.deepEqual(hud.notices(), ['on-air'])
   assert.equal(hud.entry()?.getAttribute('data-live-entry'), 'on')
@@ -292,59 +280,42 @@ test('turning Live on is never one click: the panel first says what goes live an
   assert.equal(hud.entry()?.getAttribute('data-live-airing'), 'true')
 })
 
-test('each saved Voice call names the payer before sending audio, and can be canceled or ended', async () => {
+test('one click starts a saved Voice call with its own one-call offer, and one ends it', async () => {
   const side = main({ settings: SAVED_VOICE })
   const hud = await mount(side)
+  const start = {
+    ...SCOPE,
+    type: 'startLive',
+    config: SAVED_VOICE.liveConfig,
+    voiceConnectionConsent: VOICE_CALL_CONSENT,
+  }
 
   await hud.later(() => hud.entry()?.click())
-  assert.deepEqual(types(side), [])
   assert.deepEqual(side.prepared, [SCOPE])
-  const question = hud.one('[data-live-question]')?.textContent ?? ''
-
-  assert.match(question, /audio goes directly between this Mac and OpenAI/)
-  assert.match(question, /Billed to: the OpenAI account linked to this Voice connection/)
-  assert.match(question, /this Mac ends the call/)
-  await hud.click('Cancel')
-  assert.deepEqual(types(side), [])
-  await hud.later(() => hud.entry()?.click())
-  await hud.click('Start call')
-  assert.deepEqual(side.sent, [
-    {
-      ...SCOPE,
-      type: 'startLive',
-      config: SAVED_VOICE.liveConfig,
-      voiceConnectionConsent: VOICE_CALL_CONSENT,
-    },
-  ])
+  assert.deepEqual(side.sent, [start])
   assert.deepEqual(hud.media(), ['mic:true'])
   await hud.later(() => hud.entry()?.click())
   assert.deepEqual(types(side), ['startLive', 'stopLive'])
   await hud.later(() => hud.entry()?.click())
-  assert.deepEqual(hud.notices(), ['question'])
-  assert.deepEqual(types(side), ['startLive', 'stopLive'])
+  assert.deepEqual(side.prepared, [SCOPE, SCOPE])
+  assert.deepEqual(types(side), ['startLive', 'stopLive', 'startLive'])
 })
 
-test('re-reading saved Voice settings closes an old question across account and permission changes', async () => {
-  const side = main({ settings: SAVED_VOICE })
+test('re-reading saved Voice settings drops a start still being prepared', async () => {
+  const waited = Promise.withResolvers<unknown>()
+  const side = main({ settings: SAVED_VOICE, prepareVoice: () => waited.promise })
   const hud = await mount(side)
 
   await hud.later(() => hud.entry()?.click())
-  const oldAnswer = hud.button('Start call')
-
-  assert.ok(oldAnswer)
+  assert.deepEqual(hud.notices(), ['preparing-voice-connection'])
   side.slowReads()
   await hud.later(() => side.focus.forEach((listener) => listener('composer')))
   assert.deepEqual(hud.notices(), [])
-  await hud.later(() => side.reads.shift()?.({ ...side.store.current(), ...SAVED_VOICE }))
-  await hud.later(() => oldAnswer.click())
-  assert.deepEqual(types(side), [])
-  await hud.later(() => hud.entry()?.click())
-  assert.deepEqual(hud.notices(), ['question'])
-
-  await hud.later(() => side.focus.forEach((listener) => listener('composer')))
   await hud.later(() =>
     side.reads.shift()?.({ ...side.store.current(), openaiLiveVoiceConnection: 'not_authorized' }),
   )
+  await hud.later(() => waited.resolve(VOICE_OFFER))
+  assert.deepEqual(types(side), [])
   await hud.later(() => hud.entry()?.click())
   assert.deepEqual(hud.notices(), ['setup-voiceConnection'])
   assert.match(hud.text(), /Check the OpenAI connection in Settings › Voice/)
@@ -359,13 +330,12 @@ test('a saved Voice call refused by the provider never asks the person to add an
   const hud = await mount(side)
 
   await hud.later(() => hud.entry()?.click())
-  await hud.click('Start call')
   assert.match(hud.text(), /Check the OpenAI connection in Settings › Voice/)
   assert.doesNotMatch(hud.text(), /Add the key|with your own key/)
   assert.deepEqual(types(side), ['startLive'])
 })
 
-test('resuming a saved Voice call after pause or mute asks before starting another call', async () => {
+test('resuming a saved Voice call after pause or mute is one click, with a new offer', async () => {
   for (const [reason, action] of [
     ['protected_app', 'Continue Live'],
     ['mic_muted', 'Unmute microphone'],
@@ -386,12 +356,7 @@ test('resuming a saved Voice call after pause or mute asks before starting anoth
     const hud = await mount(side)
 
     await hud.click(action)
-    assert.deepEqual(types(side), [])
-    assert.ok(hud.button('Start call'))
-    await hud.click('Cancel')
-    assert.deepEqual(types(side), [])
-    await hud.click(action)
-    await hud.click('Start call')
+    assert.deepEqual(side.prepared, [{ sessionId: SCOPE.sessionId, generation: SCOPE.generation }])
     assert.deepEqual(side.sent, [
       reason === 'mic_muted'
         ? { ...SCOPE, type: 'unmuteMic', voiceConnectionConsent: VOICE_CALL_CONSENT }
@@ -407,14 +372,10 @@ test('resuming a saved Voice call after pause or mute asks before starting anoth
 })
 
 test('an expired, unconfirmed or absent saved Voice offer never starts a call', async () => {
-  let now = FIXTURE_NOW
   const expired = main({ settings: SAVED_VOICE })
-  const hud = await mount(expired, { now: () => now })
+  const hud = await mount(expired, { now: () => VOICE_OFFER.expiresAt })
 
   await hud.later(() => hud.entry()?.click())
-  assert.ok(hud.button('Start call'))
-  now = VOICE_OFFER.expiresAt
-  await hud.click('Start call')
   assert.deepEqual(expired.sent, [])
   assert.match(hud.text(), /The call confirmation expired/)
   await hud.unmount()
@@ -428,7 +389,6 @@ test('an expired, unconfirmed or absent saved Voice offer never starts a call', 
     const refused = await mount(side)
 
     await refused.later(() => refused.entry()?.click())
-    assert.equal(refused.button('Start call'), undefined)
     assert.deepEqual(side.sent, [])
     assert.match(refused.text(), /I could not use your saved Voice connection/)
     await refused.unmount()
@@ -472,7 +432,6 @@ test('Live cannot start without a chosen config and its own permission', async (
     await hud.later(() => hud.entry()?.click())
     assert.deepEqual(hud.notices(), [notice])
     assert.match(hud.text(), words)
-    assert.equal(hud.button('Turn Live on'), undefined)
     await hud.click('Open Settings')
     assert.deepEqual(hud.events, [['settings', 'jev']])
     assert.deepEqual(types(side), [])
@@ -486,16 +445,13 @@ test('Live cannot start without a chosen config and its own permission', async (
   assert.deepEqual([opened, hud.events], [['live'], []])
 })
 
-test('while Settings is being read again, Live cannot be started and an open question closes', async () => {
+test('while Settings is being read again, Live cannot be started', async () => {
   const side = main()
   const hud = await mount(side)
 
-  await hud.later(() => hud.entry()?.click())
-  assert.deepEqual(hud.notices(), ['question'])
   side.slowReads()
   // Main asks for the keyboard: the panel reads Settings again, and until then knows nothing.
   await hud.later(() => side.focus.forEach((listener) => listener('composer')))
-  assert.deepEqual(hud.notices(), [])
   assert.equal(hud.entry()?.disabled, true)
   assert.equal(hud.entry()?.title, 'Reading the Live settings…')
   await hud.later(() => hud.entry()?.click())
@@ -508,19 +464,14 @@ test('while Settings is being read again, Live cannot be started and an open que
   assert.deepEqual(types(side), [])
 })
 
-test('the yes counts only for the config that was on screen when it was asked', async () => {
+test('the click starts the config Settings holds by then, not the one from before', async () => {
   const side = main()
   const hud = await mount(side)
 
-  await hud.later(() => hud.entry()?.click())
-  const yes = hud.button('Turn Live on')
-
-  // Settings changes under the open question: another provider, not yet allowed.
   await side.store.update({ liveConfig: configs.openai })
   await hud.later(() => side.focus.forEach((listener) => listener('composer')))
-  assert.deepEqual(hud.notices(), [])
-  await hud.later(() => yes?.click())
-  assert.deepEqual(types(side), [])
+  await hud.later(() => hud.entry()?.click())
+  assert.deepEqual(side.sent, [{ ...SCOPE, type: 'startLive', config: configs.openai }])
 })
 
 test('listening shows the microphone and the screen as main said, and nothing more', async () => {
@@ -746,7 +697,9 @@ test('each pause says its reason and that microphone and screen are paused', asy
       hud.text(),
       reason === 'screen_permission'
         ? /Live comes back on its own once you allow it\./
-        : /Live does not come back on its own\./,
+        : reason === 'protected_app' || reason === 'secure_input'
+          ? /Live comes back on its own when you leave here\./
+          : /Live does not come back on its own\./,
       reason,
     )
     // Nothing is shown as live, and there is nothing to mute or interrupt.
@@ -797,6 +750,22 @@ test('without the Screen Recording grant, the pause opens that list and says Liv
   await hud.unmount()
 })
 
+test('a microphone pause opens the System Settings list that solves it, and can go on from there', async () => {
+  for (const [reason, open] of [
+    ['mic_permission', 'Open microphone permission'],
+    ['mic_unavailable', 'Open Sound settings'],
+  ] as const) {
+    const side = main({ live: paused(reason) })
+    const hud = await mount(side)
+
+    await hud.click(open)
+    assert.equal(side.screenSettings(), 1)
+    assert.deepEqual(types(side), [])
+    assert.ok(hud.button('Continue Live'))
+    await hud.unmount()
+  }
+})
+
 test('a start that a pause stopped shows only the pause, not a second notice', async () => {
   const side = main({
     settings: { liveConfig: configs.openai, liveConsent: true },
@@ -809,7 +778,6 @@ test('a start that a pause stopped shows only the pause, not a second notice', a
   const hud = await mount(side)
 
   await hud.later(() => hud.entry()?.click())
-  await hud.click('Turn Live on')
   assert.deepEqual(hud.notices(), ['paused'])
   assert.equal(hud.one('[data-live-error]'), null)
   await hud.unmount()
@@ -834,7 +802,6 @@ test('GPT-Live shows one local microphone problem, never on-air, failed provider
   const hud = await mount(side)
 
   await hud.later(() => hud.entry()?.click())
-  await hud.click('Turn Live on')
   assert.deepEqual(hud.notices(), ['paused'])
   assert.match(hud.text(), /Live paused: microphone not available/)
   assert.doesNotMatch(hud.text(), /Ready to help|disconnected|screen is paused|screen are paused/)
@@ -934,7 +901,6 @@ test('each of the closed errors is said as main said it, with no other provider 
     const hud = await mount(side)
 
     await hud.later(() => hud.entry()?.click())
-    await hud.click('Turn Live on')
     const notice = hud.one('[data-live-error]')
     const copy = LIVE_ERROR_COPY[error]
 
@@ -964,7 +930,6 @@ test('an error about another provider is never shown under this stream', async (
   const hud = await mount(side)
 
   await hud.later(() => hud.entry()?.click())
-  await hud.click('Turn Live on')
   assert.equal(hud.one('[data-live-error]')?.getAttribute('data-live-error'), 'live_comm_error')
   assert.doesNotMatch(hud.text(), /OpenAI/)
 })
@@ -989,7 +954,6 @@ test('an answer this page cannot read is a lost connection: Live is not shown as
     const hud = await mount(main({ answer: () => reply }))
 
     await hud.later(() => hud.entry()?.click())
-    await hud.click('Turn Live on')
     assert.equal(hud.one('[data-live-error]')?.getAttribute('data-live-error'), 'live_comm_error')
     assert.deepEqual(hud.media(), [])
     assert.equal(hud.one('[data-live-state]'), null)
@@ -1125,7 +1089,6 @@ test('under StrictMode the stream is heard once and every control still works', 
   const hud = await mount(side, { strict: true })
 
   await hud.later(() => hud.entry()?.click())
-  await hud.click('Turn Live on')
   assert.deepEqual(types(side), ['startLive'])
   assert.deepEqual(hud.notices(), ['on-air'])
   await hud.click('Mute microphone')
@@ -1150,9 +1113,6 @@ test('with acting allowed, turning Live on moves the session to Act first and st
   const hud = await mount(side)
 
   await hud.later(() => hud.entry()?.click())
-  assert.match(hud.text(), /Live acts here on its own/)
-  assert.deepEqual(types(side), [])
-  await hud.click('Turn Live on')
   const moved = side.bridge.current()!
 
   assert.equal(moved.mode, 'act')
@@ -1178,8 +1138,6 @@ test('with acting allowed and the session already in Act, Live starts with no mo
   const hud = await mount(side)
 
   await hud.later(() => hud.entry()?.click())
-  assert.match(hud.text(), /Live acts here on its own/)
-  await hud.click('Turn Live on')
   assert.deepEqual(side.bridge.commands, [])
   assert.deepEqual(side.sent, [{ ...SCOPE, type: 'startLive', config: configs.gemini }])
 })
@@ -1190,25 +1148,97 @@ test('when main refuses the move to Act, Live does not start', async () => {
 
   side.bridge.command = async () => ({ ok: false, error: 'policy_denied' }) as never
   await hud.later(() => hud.entry()?.click())
-  await hud.click('Turn Live on')
   assert.deepEqual(side.sent, [])
 })
 
-test('with acting off in Settings, the question says nothing about clicking', async () => {
-  const hud = await mount(main())
+const spending = (spentMicroUsd: number, capMicroUsd: number, from: Live = snapshots.listening) =>
+  ({
+    ...from,
+    revision: 10 + spentMicroUsd,
+    broadcast: { ...from.broadcast, liveMs: 60_000, spentMicroUsd, capMicroUsd },
+  }) as Live
+const asksCap = (hud: Awaited<ReturnType<typeof mount>>) => hud.notices().includes('cap')
+const raises = (side: ReturnType<typeof main>) => side.sent.filter((c) => c.type === 'raiseCap')
 
-  await hud.later(() => hud.entry()?.click())
-  assert.doesNotMatch(hud.text(), /acts here on its own/)
+test('close to the cap the panel asks once, and only a yes allows a step more', async () => {
+  const side = main({ live: spending(700_000, 1_000_000) })
+  const hud = await mount(side)
+
+  assert.equal(asksCap(hud), false)
+  await hud.later(() => side.memory.publish(spending(800_000, 1_000_000)))
+  assert.equal(asksCap(hud), true)
+  assert.match(hud.text(), /Allow \$1\.00 more for this session\?/)
+  assert.deepEqual(raises(side), [], 'the question alone allows nothing')
+  await hud.click('Keep the cap')
+  assert.equal(asksCap(hud), false)
+  await hud.later(() => side.memory.publish(spending(900_000, 1_000_000)))
+  assert.equal(asksCap(hud), false, 'and it is not asked again at the same cap')
+  assert.deepEqual(raises(side), [])
 })
 
-test('with the screen going live, the question says a switched window is seen without asking again', async () => {
-  const hud = await mount(main())
+test('a yes names the cap that was shown, and the question goes away', async () => {
+  const live = spending(800_000, 1_000_000)
+  const side = main({ live })
+  const clock = spyOn(Date, 'now').mockReturnValue(1000)
 
-  await hud.later(() => hud.entry()?.click())
-  assert.match(hud.text(), /If you switch to another window or app, Live sees the new one/)
-  const voice = { ...configs.gemini, videoEnabled: false, maxFps: 0 }
-  const voiceOnly = await mount(main({ settings: { liveConfig: voice, liveConsent: true } }))
+  onTestFinished(() => clock.mockRestore())
+  const hud = await mount(side)
 
-  await voiceOnly.later(() => voiceOnly.entry()?.click())
-  assert.doesNotMatch(voiceOnly.text(), /If you switch to another window/)
+  clock.mockReturnValue(1499)
+  await hud.click('Allow $1.00 more')
+  assert.deepEqual(raises(side), [], 'a click meant for what was there before spends nothing')
+  clock.mockReturnValue(1500)
+  await hud.click('Allow $1.00 more')
+  assert.deepEqual(raises(side), [
+    {
+      sessionId: live.sessionId,
+      generation: live.generation,
+      type: 'raiseCap',
+      capMicroUsd: 1_000_000,
+    },
+  ])
+  assert.equal(asksCap(hud), false)
+  assert.equal(side.memory.current()?.broadcast.capMicroUsd, 2_000_000)
+})
+
+test('a yes counts only after the button has been there a moment, each time it comes', async () => {
+  const side = main({ live: spending(100_000, 1_000_000) })
+  const clock = spyOn(Date, 'now').mockReturnValue(1000)
+
+  onTestFinished(() => clock.mockRestore())
+  const hud = await mount(side)
+  const yes = async (at: number) => {
+    clock.mockReturnValue(at)
+    await hud.click('Allow $1.00 more')
+
+    return raises(side).length
+  }
+
+  side.holdAnswers()
+  clock.mockReturnValue(60_000)
+  await hud.later(() => side.memory.publish(spending(800_000, 1_000_000)))
+  assert.equal(await yes(60_499), 0, 'the question came with the panel already open')
+  clock.mockReturnValue(90_000)
+  await hud.later(() => side.memory.publish(spending(1_000_000, 1_000_000, paused('cost_cap'))))
+  assert.equal(await yes(90_499), 0, 'and the button came again when Live stopped at the cap')
+  assert.equal(await yes(90_500), 1)
+})
+
+test('stopped at the cap Live offers the same step, but not past the highest cap', async () => {
+  const at = async (capMicroUsd: number) => {
+    const hud = await mount(main({ live: spending(capMicroUsd, capMicroUsd, paused('cost_cap')) }))
+
+    assert.deepEqual(hud.notices(), ['paused'])
+
+    assert.equal(
+      hud.text().includes('Or allow $1.00 more, for this session only.'),
+      hud.button('Allow $1.00 more') !== undefined,
+      'the text says what the button does',
+    )
+
+    return hud.button('Allow $1.00 more') !== undefined
+  }
+
+  assert.equal(await at(1_000_000), true)
+  assert.equal(await at(20_000_000), false)
 })

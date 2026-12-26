@@ -119,6 +119,22 @@ async function localRepo(root: string, name: string, commit = 'base') {
   return dest
 }
 
+/** Adds and removes files whose names alone fill more than a million characters of history. */
+async function longHistory(dest: string) {
+  const dir = path.join(dest, 'many')
+
+  await mkdir(dir)
+  await Promise.all(
+    Array.from({ length: 5_000 }, (_, i) =>
+      writeFile(path.join(dir, `${i}-${'x'.repeat(200)}`), ''),
+    ),
+  )
+  git(dest, 'add', '.')
+  git(dest, 'commit', '-q', '-m', 'Add many')
+  git(dest, 'rm', '-r', '-q', 'many')
+  git(dest, 'commit', '-q', '-m', 'Remove many')
+}
+
 const exists = (target: string) =>
   stat(target).then(
     () => true,
@@ -373,6 +389,70 @@ test('refuses secret files in the working tree, in a new commit and in history',
       error.kind === 'secret-files' &&
       error.files?.includes('.env') === true,
   )
+})
+
+test('checks every path in history, whatever its name or the length of the list', async (t) => {
+  const { temp, root } = await workspace(t)
+  const { fetchImpl, calls } = fakeGithub(201, 'acme/long-app')
+  const publish = (name: string) =>
+    publishLocal(
+      'team',
+      { name, owner: 'acme', isPublic: false },
+      context(root, { remoteUrl: remoteUrl(temp), fetch: fetchImpl }),
+    )
+  const refused = (file: string) => (error: unknown) => {
+    assert.ok(error instanceof GithubGitError)
+    assert.equal(error.kind, 'secret-files')
+    assert.deepEqual(error.files, [file])
+
+    return true
+  }
+  const accented = await localRepo(root, 'accented')
+
+  await mkdir(path.join(accented, 'configuração'))
+  await writeFile(path.join(accented, 'configuração', '.env'), 'SECRET=1\n')
+  git(accented, 'add', '.')
+  git(accented, 'commit', '-m', 'Add env')
+  git(accented, 'rm', '-r', 'configuração')
+  git(accented, 'commit', '-m', 'Remove env')
+  await assert.rejects(() => publish('accented'), refused('configuração/.env'))
+
+  const merged = await localRepo(root, 'merged')
+
+  const startMerge = (branch: string) => {
+    git(merged, 'switch', '-c', branch)
+    git(merged, 'commit', '--allow-empty', '-m', branch)
+    git(merged, 'switch', 'main')
+    git(merged, 'merge', '--no-ff', '--no-commit', branch)
+  }
+
+  startMerge('adds')
+  await writeFile(path.join(merged, '.env'), 'SECRET=1\n')
+  git(merged, 'add', '.')
+  git(merged, 'commit', '--no-edit')
+  startMerge('removes')
+  git(merged, 'rm', '.env')
+  git(merged, 'commit', '--no-edit')
+  await assert.rejects(() => publish('merged'), refused('.env'))
+
+  const long = await localRepo(root, 'long')
+
+  await writeFile(path.join(long, '.env'), 'SECRET=1\n')
+  git(long, 'add', '.')
+  git(long, 'commit', '-m', 'Add env')
+  git(long, 'rm', '.env')
+  git(long, 'commit', '-m', 'Remove env')
+  await longHistory(long)
+  await assert.rejects(() => publish('long'), refused('.env'))
+  assert.equal(calls.length, 0)
+
+  const clean = await localRepo(root, 'long-app')
+
+  await longHistory(clean)
+  const bare = await bareRepo(temp, 'acme', 'long-app')
+
+  assert.deepEqual(await publish('long-app'), { fullName: 'acme/long-app', branch: 'main' })
+  assert.equal(git(bare, 'rev-parse', 'refs/heads/main'), git(clean, 'rev-parse', 'HEAD'))
 })
 
 test('refuses a folder with an origin, a rebase in progress, bad names and folders outside the root', async (t) => {

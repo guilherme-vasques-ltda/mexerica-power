@@ -53,7 +53,7 @@ test('locates an already loaded message in an agent conversation without paging'
   clearPendingMessageReveal()
 })
 
-test('pages backwards up to maxPages when messageIndex is earlier than historyBaseIndex, and aborts on session switch', async () => {
+test('pages backwards up to the limit when messageIndex is earlier than historyBaseIndex, and aborts on session switch', async () => {
   const target = {
     sessionId: 'sess-2',
     messageId: 'm-5',
@@ -71,7 +71,6 @@ test('pages backwards up to maxPages when messageIndex is earlier than historyBa
       baseIndex = Math.max(0, baseIndex - 20)
     },
     locateMessage: () => baseIndex <= 5,
-    maxPages: 5,
   })
 
   assert.equal(outcome, 'located')

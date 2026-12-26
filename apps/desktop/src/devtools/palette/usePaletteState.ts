@@ -59,20 +59,6 @@ export function usePaletteState() {
     [theme],
   )
 
-  const setTokenTriple = useCallback(
-    (name: string, triple: string) => {
-      if (!/^\s*\d{1,3}\s*,\s*\d{1,3}\s*,\s*\d{1,3}\s*$/.test(triple)) return
-      const clean = triple
-        .split(',')
-        .map((n) => String(Math.max(0, Math.min(255, parseInt(n, 10)))))
-        .join(', ')
-
-      setOverrides(setOverride(theme, name, clean)[theme])
-      setRev((r) => r + 1)
-    },
-    [theme],
-  )
-
   const resetToken = useCallback(
     (name: string) => {
       setOverrides(clearOverride(theme, name)[theme])
@@ -110,13 +96,9 @@ export function usePaletteState() {
     registry,
     overrides,
     rev,
-    refreshRegistry,
     setTokenColor,
-    setTokenTriple,
     resetToken,
     resetAll,
     exportJson,
   }
 }
-
-export type PaletteState = ReturnType<typeof usePaletteState>

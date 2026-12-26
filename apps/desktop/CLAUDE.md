@@ -4,7 +4,19 @@
 
 ## Design system
 
-The root [`DESIGN.md`](../../DESIGN.md) holds the visual and copy rules for every surface. Read it before changing UI, and update it in the same PR when a visual, token or component changes. The rules below stay in force.
+Read the root [`DESIGN.md`](../../DESIGN.md) and the `design/` file of the screen you change; update them in the same PR.
+
+## What CI fails on most
+
+- **300 lines per file**, blank lines and comments included (tests exempt). Check `wc -l` first and move a cohesive part to a new file beside it.
+- **Layers:** `electron/` does not import from `src/`. A type both use lives in `shared/`.
+- **Locale files:** all 21 languages, keys sorted (`node scripts/sort-locales.mjs`).
+- **Tests:** `*.test.tsx` uses `bun:test`, one file per process (`bun test src/x/Y.test.tsx`); `*.test.ts` uses `node:test`. A new import in a component breaks the tests that mock that module without the new name.
+
+## Screens that load data
+
+- Loading, failed and empty are three different states. A failed read says so and offers a retry.
+- Urdu reads right to left: `ms-`/`me-`, `ps-`/`pe-`, `start-`/`end-`, `text-start`/`text-end`, never left/right.
 
 ## Components
 
@@ -12,8 +24,8 @@ The root [`DESIGN.md`](../../DESIGN.md) holds the visual and copy rules for ever
   UI element, check whether Base UI provides it.
 - If Base UI does not have it, try to compose it from existing components in
   this repo (e.g. `src/components/ui/*`).
-- Only if that is also impossible, **ask** whether a new component should be
-  created. Do **not** proactively invent new components.
+- Only if that is also impossible, create the smallest component that does the
+  job, from the design tokens, and say so in the PR.
 - Never restyle a native control in a view: dropdowns use `AppSelect`, toggles
   `Switch`, filled actions `Button`, dialogs `Modal`. `primitiveGuard.test.ts`
   fails CI on a raw `<select>`, `role="switch"` or filled rounded `<button>`.
@@ -33,6 +45,9 @@ The root [`DESIGN.md`](../../DESIGN.md) holds the visual and copy rules for ever
   atlas sentinel) are shown; network/transport/unexpected errors are suppressed
   and reported to PostHog instead. Never build the description yourself with
   `parseAtlasError(e).message` / `e.message` — that bypasses the whitelist.
+- **Where a person typed or attached something, pass `fallback`** (usually
+  `t('Check your connection and try again.')`), so a save that got no answer
+  from the server says so instead of failing silently.
 - `toast.error(title, description?)` is only for **hand-authored** messages
   (validation feedback, local failures with a message you wrote yourself).
   `src/lib/toastErrorGuard.test.ts` fails CI if a `toast.error` description is

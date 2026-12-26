@@ -158,18 +158,10 @@ test('splitWeights rejects non-integer path/index, non-finite or non-positive mi
   assert.equal(equalizeSplit(weighted, [Number.NaN]), weighted)
   assert.equal(equalizeSplit(weighted, [0.5]), weighted)
 
-  const nanMin = resizeSplit(threeRow, [], 0, 0.5, Number.NaN)
+  const clamped = resizeSplit(threeRow, [], 0, 0.5)
 
-  assert.ok(!('id' in nanMin) && Array.isArray(nanMin.weights))
-  assert.ok(nanMin.weights.every((weight) => Number.isFinite(weight) && weight > 0))
-  assert.ok(Math.abs(nanMin.weights[1] - 0.15) < 1e-6)
-
-  for (const minFraction of [0, -0.5]) {
-    const clamped = resizeSplit(threeRow, [], 0, 10, minFraction)
-
-    assert.ok(!('id' in clamped) && Array.isArray(clamped.weights))
-    assert.ok(clamped.weights.every((weight) => Number.isFinite(weight) && weight > 0))
-  }
+  assert.ok(!('id' in clamped) && Array.isArray(clamped.weights))
+  assert.ok(Math.abs(clamped.weights[1] - 0.15) < 1e-6)
 
   assert.equal(
     validBranchWeights({

@@ -49,7 +49,7 @@ RUN chmod -R a+rX /opt/nuphos-runtime \
 
 COPY --chmod=755 sync-skills.sh /usr/local/bin/nuphos-sync-skills
 COPY --chmod=755 seed-codex-auth.sh /usr/local/bin/nuphos-seed-codex-auth
-COPY patch-session.mjs reply-image-stream.mjs reply-images.mjs runtime-defaults.mjs mcp-bridge-config.mjs session-home.mjs \
+COPY patch-session.mjs reply-image-stream.mjs reply-images.mjs runtime-defaults.mjs mcp-bridge-config.mjs session-home.mjs team-skills.mjs \
      process-death.mjs acp-shim.mjs agent-adopt.mjs hermes-session.mjs opencode-session.mjs pi-session.mjs native-question.mjs \
      cmd-shell.mjs /opt/
 # Sourced via BASH_ENV, so it is read, never executed.
@@ -309,11 +309,14 @@ ENV OPENAB_RUNTIME_LABEL="${RUNTIME_LABEL}" \
 # openab exits when the file its CMD names is missing, so the image carries one
 # and a bare `docker run` needs no volume. A mount at /etc/openab/config.toml
 # replaces this file; openab reads that single path and merges nothing.
-COPY openab-config.claude-code.toml openab-config.codex.toml openab-config.grok.toml \
-     openab-config.antigravity.toml openab-config.opencode.toml openab-config.hermes.toml \
-     openab-config.dsh.toml mexerica/openab-config.claude-code-whatsapp.toml /tmp/nuphos-config/
-RUN install -d -m 755 /etc/openab \
- && install -m 644 "/tmp/nuphos-config/openab-config.${RUNTIME_PROVIDER}.toml" \
+COPY openab-config.claude-code.toml openab-config.codex.toml openab-config.antigravity.toml \
+     openab-config.default.toml mexerica/openab-config.claude-code-whatsapp.toml /tmp/nuphos-config/
+RUN case "${RUNTIME_PROVIDER}" in \
+      grok|opencode|hermes|dsh) config=default ;; \
+      *) config="${RUNTIME_PROVIDER}" ;; \
+    esac \
+ && install -d -m 755 /etc/openab \
+ && install -m 644 "/tmp/nuphos-config/openab-config.${config}.toml" \
       /etc/openab/config.toml \
  && rm -rf /tmp/nuphos-config
 

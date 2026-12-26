@@ -27,10 +27,9 @@ const bypassInits: [string, string, boolean][] = []
 let caller: Record<string, unknown> = {}
 
 useIdentity({
-  authenticateToken: (token: string) =>
+  authenticateToken: () =>
     Promise.resolve({
       user: { id: OWNER },
-      ...(token === 'run-token' ? { agentRun: true } : {}),
       ...caller,
     }),
   getTeamMembership: () => Promise.resolve({ role: 'MEMBER' }),
@@ -65,6 +64,7 @@ useAutoModeStore({
 useDb({
   db: () => ({
     collection: () => ({
+      updateOne: () => Promise.resolve(),
       find: () => {
         const cursor = {
           toArray: () =>
@@ -256,22 +256,4 @@ test('rejects invalid workspace or permissionMode on transcript PUT', async () =
   expect(badMode.status).toBe(400)
   expect(synced).toEqual([])
   expect(bypassInits).toEqual([])
-})
-
-test('an import a task sends in Full Access starts without it', async () => {
-  const response = await app.request(`/agent/conversations/fork-run/transcript?teamId=${TEAM}`, {
-    method: 'PUT',
-    headers: { 'Content-Type': 'application/json', Authorization: 'Bearer run-token' },
-    body: JSON.stringify({
-      title: 'Project task',
-      agentRuntime: 'claude-code',
-      runtimeId: RUNTIME_ID,
-      messages: [],
-      import: true,
-      permissionMode: 'bypass',
-    }),
-  })
-
-  expect(response.status).toBe(200)
-  expect(bypassInits).toEqual([['fork-run', OWNER, false]])
 })

@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { z } from 'zod'
 
 import {
@@ -7,21 +8,11 @@ import {
   databaseResourceEngineSchema,
 } from './connection-schemas'
 import { databaseMongoReadQuerySchema } from './request-schemas'
-import { objectIdSchema } from './shared'
+import { databaseErrorCategorySchema, objectIdSchema } from './shared'
 
 const healthSchema = z.object({
   status: z.enum(['healthy', 'unreachable', 'auth-failed', 'permission-denied', 'unknown']),
-  errorCategory: z
-    .enum([
-      'dns',
-      'route',
-      'tls',
-      'authentication',
-      'authorization',
-      'database-unavailable',
-      'unknown',
-    ])
-    .nullable(),
+  errorCategory: databaseErrorCategorySchema.nullable(),
   message: z.string().nullable(),
   checkedAt: z.string().datetime(),
   latencyMs: z.number().nonnegative(),
@@ -123,12 +114,12 @@ export const databaseCollectionDetailResponseSchema = z.object({
   database: z.string(),
   name: z.string(),
   type: z.enum(['collection', 'view', 'timeseries']),
-  options: z.record(z.unknown()),
+  options: z.record(z.string(), z.unknown()),
   stats: collectionStatsSchema,
   indexes: z.array(
     z.object({
       name: z.string(),
-      keys: z.record(z.unknown()),
+      keys: z.record(z.string(), z.unknown()),
       unique: z.boolean(),
       sparse: z.boolean(),
       hidden: z.boolean(),
@@ -139,7 +130,7 @@ export const databaseCollectionDetailResponseSchema = z.object({
   ),
   indexesTruncated: z.boolean(),
   validation: z.object({
-    validator: z.record(z.unknown()).nullable(),
+    validator: z.record(z.string(), z.unknown()).nullable(),
     level: z.string().nullable(),
     action: z.string().nullable(),
     truncated: z.boolean(),
@@ -147,14 +138,14 @@ export const databaseCollectionDetailResponseSchema = z.object({
   view: z
     .object({
       source: z.string(),
-      pipeline: z.array(z.record(z.unknown())),
+      pipeline: z.array(z.record(z.string(), z.unknown())),
       pipelineTruncated: z.boolean(),
     })
     .nullable(),
   sharding: z.object({
     available: z.boolean(),
     sharded: z.boolean().nullable(),
-    shardKey: z.record(z.unknown()).nullable(),
+    shardKey: z.record(z.string(), z.unknown()).nullable(),
     unique: z.boolean().nullable(),
     balancing: z.enum(['enabled', 'disabled']).nullable(),
   }),
@@ -206,17 +197,7 @@ export const databaseQueryAuditSchema = z.object({
   durationMs: z.number().int().nonnegative().nullable(),
   rowCount: z.number().int().nonnegative().nullable(),
   truncated: z.boolean().nullable(),
-  errorCategory: z
-    .enum([
-      'dns',
-      'route',
-      'tls',
-      'authentication',
-      'authorization',
-      'database-unavailable',
-      'unknown',
-    ])
-    .nullable(),
+  errorCategory: databaseErrorCategorySchema.nullable(),
   createdAt: z.string().datetime(),
   completedAt: z.string().datetime().nullable(),
 })

@@ -212,15 +212,19 @@ function ensureHostPreAttachState(
       if (webPreferences && typeof webPreferences === 'object') {
         Reflect.deleteProperty(webPreferences, AGENT_TAB_PREF_KEY)
       }
-      if (params?.partition !== BROWSER_PARTITION) return
-      const parsedToken = parseAgentTabToken(params.webpreferences)
+      if (
+        params?.partition !== BROWSER_PARTITION &&
+        !/^(?:persist:)?mex-browser-[\da-f-]{36}$/u.test(params?.partition ?? '')
+      )
+        return
+      const parsedToken = parseAgentTabToken(params?.webpreferences)
 
       if (!parsedToken) return
       const waiting = [...state.entries].find(
         (entry) =>
           entry.state === 'waiting' &&
           entry.token === parsedToken &&
-          (!entry.expectedUrl || urlsMatch(entry.expectedUrl, params.src)),
+          (!entry.expectedUrl || urlsMatch(entry.expectedUrl, params?.src)),
       )
 
       if (!waiting) return
@@ -259,11 +263,10 @@ export function createPreAttachRegistration(
     url?: string
     token: string
     env?: NodeJS.ProcessEnv
-    timeoutMs?: number
   },
   tracker: ProvisionalTracker,
 ): () => void {
-  const { app, host, session, url, token, env, timeoutMs = DEFAULT_PRE_ATTACH_TIMEOUT_MS } = options
+  const { app, host, session, url, token, env } = options
   const normalizedToken = token.trim()
 
   if (!normalizedToken || !tracker.isEnabled(env)) return noop
@@ -279,15 +282,16 @@ export function createPreAttachRegistration(
     timer: null,
   }
 
-  if (timeoutMs > 0) {
-    entry.timer = setTimeout(() => finishEntry(host, state, entry, tracker), timeoutMs)
-    if (
-      typeof entry.timer === 'object' &&
-      'unref' in entry.timer &&
-      typeof entry.timer.unref === 'function'
-    ) {
-      entry.timer.unref()
-    }
+  entry.timer = setTimeout(
+    () => finishEntry(host, state, entry, tracker),
+    DEFAULT_PRE_ATTACH_TIMEOUT_MS,
+  )
+  if (
+    typeof entry.timer === 'object' &&
+    'unref' in entry.timer &&
+    typeof entry.timer.unref === 'function'
+  ) {
+    entry.timer.unref()
   }
   state.entries.add(entry)
 

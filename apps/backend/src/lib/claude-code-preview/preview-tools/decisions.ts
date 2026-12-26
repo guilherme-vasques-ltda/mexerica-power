@@ -28,12 +28,14 @@ import {
   withChatConnect,
 } from '@/mexerica/chat-connect'
 import {
-  chatSettingsOf,
   chatSettingsProblem,
   chatSettingsReply,
   withChatSettings,
 } from '@/mexerica/chat-settings/card'
+import { chatSettingsOf } from '@/mexerica/chat-settings/request'
 import { withExplanation } from '@/mexerica/question-explain/tool'
+import { skybergaChatOf } from '@/mexerica/skyberga/chat-marker'
+import { NOT_IN_SKYBERGA } from '@/mexerica/skyberga/session-permission'
 import { publishDecisionToSlack } from '@/mexerica/slack-decision-cards'
 import { runStopPointsOf } from '@/mexerica/stop-points/answered'
 import { stopPointOf, stopPointProblem, withStopPoint } from '@/mexerica/stop-points/card'
@@ -56,7 +58,7 @@ import {
 } from './decision-requests'
 import { awaitDecisionOnce } from './decision-wait'
 
-import type { PreviewClientToolCall, PreviewWaitKind } from '../decision-waiter'
+import type { PreviewClientToolCall } from '../decision-waiter'
 import type {
   PreviewToolContext,
   PreviewToolModule,
@@ -111,13 +113,7 @@ const MAX_DURABLE_INPUT_CHARS = 32_768
 
 async function blockForDecision(
   ctx: PreviewToolContext,
-  args: {
-    toolCallId: string
-    kind: PreviewWaitKind
-    ref?: string
-    clientTool?: PreviewClientToolCall
-    instruction: string
-  },
+  args: { toolCallId: string; clientTool: PreviewClientToolCall },
   base: Record<string, unknown>,
   options: BlockOptions,
 ) {
@@ -125,24 +121,27 @@ async function blockForDecision(
     userId: ctx.userId,
     sessionId: ctx.sessionId,
     waitId: args.toolCallId,
-    kind: args.kind,
-    ...(args.ref ? { ref: args.ref } : {}),
-    ...(args.clientTool ? { clientTool: args.clientTool } : {}),
+    kind: 'client-tool',
+    clientTool: args.clientTool,
   })
   const outcome = await awaitDecisionOnce({
     userId: ctx.userId,
     sessionId: ctx.sessionId,
     waitId: args.toolCallId,
-    kind: args.kind,
+    kind: 'client-tool',
     ...(options.timeoutMs === undefined ? {} : { timeoutMs: options.timeoutMs }),
   })
 
   if (outcome.status === 'decided')
-    return toolResult({ ...base, ...outcome.decision.payload, instruction: args.instruction })
+    return toolResult({
+      ...base,
+      ...outcome.decision.payload,
+      instruction: CLIENT_TOOL_INSTRUCTION,
+    })
   logEvent('info', 'agent.preview_decision.unanswered', {
     session_id: ctx.sessionId,
     user_id: ctx.userId,
-    wait_kind: args.kind,
+    wait_kind: 'client-tool',
     wait_id: args.toolCallId,
   })
   // The transcript card must say what the model was told: the wait is over.
@@ -168,6 +167,7 @@ function requestHandler(
   options: BlockOptions,
 ): ToolHandler {
   const handle = async (raw: Record<string, unknown>) => {
+    if (await skybergaChatOf(ctx.sessionId)) return toolError(NOT_IN_SKYBERGA)
     // Written out in the body too, for clients that draw only question and body.
     const written = withQuestionsInBody(raw)
     const args = written === undefined ? raw : { ...raw, body: written }
@@ -285,6 +285,7 @@ function clientToolHandler(
         reason: 'no_desktop_session',
         instruction: CLIENT_TOOL_UNREACHABLE_INSTRUCTION,
       })
+    if (await skybergaChatOf(ctx.sessionId)) return toolError(NOT_IN_SKYBERGA)
     const toolCallId = `nuphos-${randomUUID()}`
     const streamId = await options.runStreamId(ctx).catch(() => {})
     const durableInput = JSON.stringify(args).length <= MAX_DURABLE_INPUT_CHARS
@@ -300,12 +301,7 @@ function clientToolHandler(
 
     // No `ref`: a client tool is addressed by its waitId, and a ref keyed on the
     // tool name would collide across every session that runs the same tool.
-    return blockForDecision(
-      ctx,
-      { toolCallId, kind: 'client-tool', clientTool, instruction: CLIENT_TOOL_INSTRUCTION },
-      { tool: name },
-      options,
-    )
+    return blockForDecision(ctx, { toolCallId, clientTool }, { tool: name }, options)
   }
 }
 
@@ -316,7 +312,7 @@ export function decisionToolModule(options: Partial<BlockOptions> = {}): Preview
     runStreamId: options.runStreamId ?? previewRunStreamId,
   }
   const classic = classicDecisionTools()
-  const localTools = createLocalTools(true)
+  const localTools = createLocalTools()
 
   return {
     definitions: [...definitionsOf(classic), ...definitionsOf(localTools)],

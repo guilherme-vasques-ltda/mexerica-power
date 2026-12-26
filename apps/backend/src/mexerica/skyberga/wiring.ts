@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 350] -- Keep Skyberga HTTP routes and tool module wiring in one owner. */
+/* eslint max-lines: ["error", 352] -- Keep Skyberga HTTP routes and tool module wiring in one owner. */
 import { randomUUID } from 'node:crypto'
 import type { Hono } from 'hono'
 import { createLiveSessionHandler } from '@/skyberga/live/live-session'
@@ -13,6 +13,7 @@ import type {
 import { toolError, toolResult } from '@/lib/mcp/protocol'
 import { isSkybergaGrant } from '../../../../../packages/skyberga/src/v1.3.ts'
 import type { SkybergaGrant } from '../../../../../packages/skyberga/src/v1.3.ts'
+import { registerSkybergaChatRoutes } from './chat-routes'
 import { handleSkybergaInk, inkToolDefinition } from './ink-tool'
 import { handleSkybergaSteps, stepsToolDefinition } from './steps-tool'
 import { sameGrant, sameOwner } from './session-grant'
@@ -41,6 +42,8 @@ const TIMEOUTS_MS: Record<string, number> = {
   prepareBrowser: 15_000,
   steps: 10_000,
   'steps-wait': 25_000,
+  countdown: 20_000,
+  'open-download': 15_000,
 }
 
 async function sendableConversation(conversationId: string, userId: string, teamId: string) {
@@ -95,15 +98,7 @@ export const connect: Link = async (ctx, device) => {
 
 type Device = NonNullable<Awaited<ReturnType<Link>>>
 async function status(link: Device, expected?: SkybergaGrant) {
-  const reply = (await link.request('status')) as {
-    grant?: unknown
-    cloudConsent?: unknown
-    contractVersion?: unknown
-    inkEnabled?: unknown
-    steps?: unknown
-    recipients?: unknown
-    stepResult?: unknown
-  } | null
+  const reply = (await link.request('status')) as Record<string, unknown> | null
   const grant = reply?.grant
 
   return isSkybergaGrant(grant) &&
@@ -116,6 +111,7 @@ async function status(link: Device, expected?: SkybergaGrant) {
         inkEnabled: reply?.inkEnabled === true,
         steps: reply?.steps === true && reply.recipients === true,
         stepResult: reply?.stepResult === 1,
+        pointer: reply?.pointer === true,
       }
     : null
 }
@@ -124,6 +120,7 @@ export function registerSkybergaRoutes(app: App, on = enabled, open: Link = conn
   if (!on()) return
   const liveOn = () => on() && config.mexericaSkyberga.live
 
+  registerSkybergaChatRoutes(app, on)
   registerVoiceVaultRoutes(
     app,
     skybergaVoiceVault(liveOn, sendableConversation, async ({ teamId, userId }, op, proof) => {
@@ -210,6 +207,7 @@ export function skybergaModules(
   open: Link = connect,
   mark = markSkybergaRead,
   inkOn: () => boolean = on,
+  wait?: (ms: number) => Promise<unknown>,
 ): (() => Promise<PreviewToolModule>)[] {
   if (!on()) return []
   const definitions = Object.entries(skybergaTools).map(([name, { description, actions }]) => ({
@@ -236,9 +234,11 @@ export function skybergaModules(
   ]
   const resolveLink = async (toolCtx: Context, device: string | undefined) => {
     const link = await open(toolCtx, device)
-    const live = link && (await status(link))
 
-    return link && live ? { ...live, request: link.request } : null
+    if (!link) return undefined
+    const live = await status(link)
+
+    return live ? { ...live, request: link.request } : null
   }
 
   return [
@@ -330,7 +330,7 @@ export function skybergaModules(
           ]),
         ),
         skyberga_steps: (raw: Record<string, unknown>) =>
-          handleSkybergaSteps({ raw, ctx, enabled: on, resolveLink, mark }),
+          handleSkybergaSteps({ raw, ctx, enabled: on, resolveLink, mark, wait }),
         ...(inkOn()
           ? {
               skyberga_ink: (raw: Record<string, unknown>) =>

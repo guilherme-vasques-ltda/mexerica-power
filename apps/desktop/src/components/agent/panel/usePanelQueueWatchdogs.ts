@@ -52,7 +52,9 @@ export function usePanelQueueWatchdogs({
         },
         (error: unknown) => {
           setPhase(tab.id, null)
-          toast.apiError(t('Could not send the stop request'), error)
+          toast.apiError(t('Could not send the stop request'), error, {
+            fallback: t('Check your connection and try again.'),
+          })
         },
       )
     },
@@ -94,6 +96,7 @@ export function usePanelQueueWatchdogs({
           toast.apiError(
             late ? t('Too late to take this message back') : t('Could not take it back'),
             error,
+            { fallback: t('Check your connection and try again.') },
           )
 
           return null
@@ -138,7 +141,9 @@ export function usePanelQueueWatchdogs({
           toast.info(t('The turn had already started, so your message stays and the turn stops'))
         } else {
           setPhase(tab.id, null)
-          toast.apiError(t('Could not take back the message'), error)
+          toast.apiError(t('Could not take back the message'), error, {
+            fallback: t('Check your connection and try again.'),
+          })
         }
 
         return true

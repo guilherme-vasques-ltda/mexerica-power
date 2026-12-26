@@ -39,14 +39,11 @@ describe('buildPreviewSystemPrompt', () => {
 
     expect(prompt).toContain('installed in `.claude/skills`')
     expect(prompt).toContain('call `request_user_decision` with category `approval`')
-    expect(prompt).not.toContain('nuphos-plan')
     expect(prompt).toContain('native `nuphos-dashboards` skill FIRST')
     expect(prompt).toContain('canonical Nuphos REST APIs')
     expect(prompt).toContain('through its API script')
-    expect(prompt).not.toContain('bound cost_dashboard_')
     expect(prompt).toContain('accepted by the ordinary `/teams/...` APIs')
     expect(prompt).toContain('canonical `_links`/resource paths')
-    expect(prompt).not.toContain('skill_load')
   })
 
   // #4087: a running agent reloads when its system prompt changes, so where the person is as they
@@ -59,7 +56,6 @@ describe('buildPreviewSystemPrompt', () => {
 
     expect(lead).toStartWith('Earlier note')
     expect(lead).toContain('native `architecture-diagram` skill FIRST')
-    expect(lead).not.toContain('call the skill tool with "architecture-diagram"')
     expect(lead).toContain('kubeconfig context "prod"')
     expect(await withPageContext(undefined, {})).toBeUndefined()
     expect(await withPageContext(undefined, { provider: 'codex', diagramId: 'd' })).toContain(
@@ -115,6 +111,8 @@ test('Codex receives native skill paths and its runtime identity', async () => {
 
   expect(prompt).toContain('running as Codex')
   expect(prompt).toContain('installed in `.agents/skills`')
+  // A team's own skills are not in the workspace, whatever path their text gives.
+  expect(prompt).toContain('or in `~/.agents/skills/<name>`')
   expect(prompt).toContain('nuphos-credentials')
   expect(prompt).toContain('## Approval before risky cloud changes')
   expect(prompt.replace('(Claude Code, Codex and others)', '')).not.toContain('Claude Code')
@@ -152,13 +150,6 @@ describe.each(['claude-code', 'codex'] as const)('%s tooling description', (prov
     const prompt = await build()
 
     expect(prompt).toContain('call `get_kubeconfig`')
-    expect(prompt).not.toContain('NO setup step')
-    expect(prompt).not.toContain('Never run a kubeconfig-loading script')
-    expect(prompt).not.toContain('injected into KUBECONFIG')
-    expect(prompt).not.toContain('pre-authenticated')
-    expect(prompt).not.toContain('Skill registry (authoritative)')
-    expect(prompt).not.toContain('classic Nuphos sandbox')
-    expect(prompt).not.toContain('bash access')
   })
 
   test('states the Zeabur rule once, conditioned on an attached provider', async () => {
@@ -170,7 +161,6 @@ describe.each(['claude-code', 'codex'] as const)('%s tooling description', (prov
     })
 
     expect(prompt).toContain('When no Zeabur provider is listed, do not use either of them.')
-    expect(prompt).not.toContain('Do NOT use the `zeabur` CLI')
   })
 })
 
@@ -223,7 +213,6 @@ test('a computer’s own agent is told it runs there, not in the team sandbox', 
 
   expect(headless).toContain(noScreen)
   expect(headless).not.toContain('handed to them')
-  expect(headless).not.toContain('card is refused here')
   expect(headless).toContain('another computer selected for this conversation')
   expect(headless).toContain('its deviceId in `device`')
 
@@ -241,10 +230,8 @@ test('a computer’s own agent is told it runs there, not in the team sandbox', 
   const mac = await on('mac')
 
   expect(mac).not.toContain('nuphos-desktop')
-  // A Mac hands its own screen over too, so a sign-in reaches someone away from it (#5315).
-  expect(mac).toContain(
-    'goes on this computer’s screen (a page with local_browser show), handed to them with a request_user_decision `computer` card',
-  )
+  // A private step in the integrated browser waits for explicit return.
+  expect(mac).toContain('use local_browser handoff and wait for explicit return')
   // A Linux computer with a desktop pool hands its session's desktop over, as a Box does.
   const pool = await on('linux-desktops')
 
@@ -263,8 +250,8 @@ test('a computer’s own agent is told it runs there, not in the team sandbox', 
   const screen = await on('linux-screen')
 
   expect(screen).not.toContain('nuphos-desktop')
-  expect(screen).toContain('goes on this computer’s screen (a page with local_browser show)')
-  // A computer that cannot hand its screen over is not told to try.
+  expect(screen).toContain('use local_browser handoff and wait for explicit return')
+  // No implicit device change if this machine has no screen.
   const linux = await on('linux')
 
   expect(linux).toContain(noScreen)

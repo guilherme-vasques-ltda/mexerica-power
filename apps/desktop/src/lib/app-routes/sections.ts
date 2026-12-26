@@ -176,16 +176,6 @@ export function clusterPageSegment(active: string): string {
       return 'nodes'
     case 'config.storage':
       return 'storage/storage-classes'
-    case 'storage.storage-classes':
-      return 'storage/storage-classes'
-    case 'storage.persistent-volumes':
-      return 'storage/persistent-volumes'
-    case 'storage.persistent-volume-claims':
-      return 'storage/persistent-volume-claims'
-    case 'networking.endpoint-slices':
-      return 'networking/endpoint-slices'
-    case 'networking.network-policies':
-      return 'networking/network-policies'
     default:
       return active.replace('.', '/')
   }

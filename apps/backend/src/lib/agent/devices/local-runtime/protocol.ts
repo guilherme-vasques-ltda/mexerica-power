@@ -105,14 +105,15 @@ const localAgentStatusSchema = z.object({
   /** When that computer read it. Codex reports its windows as offsets from the
    *  moment it was asked, so normalizing against anything else drifts. */
   usageAt: z.string().max(40).optional().catch(undefined),
-  /** The account whose quota it spends, as a hash only that computer can make. */
+  /** The account whose quota it spends, as a hash only that computer can make.
+   *  16-hex keys came from computers that named the person, not the quota, so they are dropped. */
   accountKey: z.optional(z.string().regex(/^[0-9a-f]{20}$/u)).catch(undefined),
 })
 
 export type LocalAgentStatus = z.infer<typeof localAgentStatusSchema>
 
 export const agentInstanceSchema = z.object({
-  instanceId: z.string().uuid(),
+  instanceId: z.guid(),
   provider: z.enum(LOCAL_AGENT_PROVIDERS),
   label: z.string().trim().min(1).max(200),
   /** Pending until its first sign-in; only ready agents are listed. Absent from older hosts. */
@@ -121,7 +122,6 @@ export const agentInstanceSchema = z.object({
 })
 export type AgentInstance = z.infer<typeof agentInstanceSchema>
 export const localAgentInstanceStatusSchema = localAgentStatusSchema.merge(agentInstanceSchema)
-export type LocalAgentInstanceStatus = z.infer<typeof localAgentInstanceStatusSchema>
 export const localRuntimeStatusSchema = z.object({
   mexericaEngine: engineReport.optional().catch(undefined),
   agentInstances: z.boolean().optional(),
@@ -283,7 +283,6 @@ export const desktopFrameSchema = z.discriminatedUnion('t', [
   }),
 ])
 
-export type DesktopFrame = z.infer<typeof desktopFrameSchema>
 /** Backend → desktop over the tunnel WebSocket. */
 export type BackendFrame =
   | {

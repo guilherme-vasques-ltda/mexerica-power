@@ -714,7 +714,8 @@ test('a warmed cursor agent that cannot take the session is restarted under it',
     async ({ call, children }) => {
       await call('initialize', { protocolVersion: 1 })
       // A working directory it cannot enter: the handoff fails.
-      const { seen } = (await call('session/new', session('Be Nuphos.'))).result
+      const cwd = '/no-such-workspace'
+      const { seen } = (await call('session/new', { ...session('Be Nuphos.'), cwd })).result
 
       assert.equal(children.length, 2)
       assert.match(seen.env.HOME, /\.mexerica\/session-homes\/[0-9a-f]{64}$/)
@@ -1675,7 +1676,7 @@ rl.on('line', (line) => {
 })
 `
 
-test('a reopened session takes the stored settings; a value not offered or not taken is left as restored', async () => {
+test('a reopened session takes the stored settings; a value not offered, not taken or rejected is left as restored', async () => {
   await withShim(
     'grok',
     async ({ call }) => {
@@ -1690,7 +1691,7 @@ test('a reopened session takes the stored settings; a value not offered or not t
 
       assert.equal((await load('b')).result.configOptions[0].currentValue, 'b')
       assert.equal((await load('retired')).result.configOptions[0].currentValue, 'a')
-      assert.match((await load('c')).error.message, /rejected/)
+      assert.equal((await load('c')).result.configOptions[0].currentValue, 'a')
       assert.equal((await load('d')).result.configOptions[0].currentValue, 'a')
     },
     RESTORING_AGENT,
@@ -1968,13 +1969,15 @@ test('an opencode turn its provider refuses fails with OpenCode’s own error in
 })
 
 // A native OpenCode stand-in whose new sessions report the given model as their current one.
-const opencodeOn = (model) => `
+const opencodeOn = (model, refuses = false) => `
 const rl = require('node:readline').createInterface({ input: process.stdin })
 rl.on('line', (line) => {
   const m = JSON.parse(line)
   if (m.id === undefined) return
   const options = [{ id: 'model', category: 'model', currentValue: ${JSON.stringify(model)}, options: [
     { value: 'opencode/free-one' }, { value: 'mexerica-ai/mexerica' }] }]
+  if (${String(refuses)} && m.method === 'session/set_config_option')
+    return process.stdout.write(JSON.stringify({ jsonrpc: '2.0', id: m.id, error: { code: -32603, message: 'rejected' } }) + '\\n')
   const result = m.method === 'session/new'
     ? { sessionId: 'ses_1', configOptions: options }
     : m.method === 'session/set_config_option' ? { configOptions: options } : { ok: true }
@@ -2009,6 +2012,26 @@ test('a new OpenCode session left on OpenCode’s own model asks for a choice be
     },
     opencodeOn('opencode/free-one'),
   )
+})
+
+test('an OpenCode session whose saved model was refused or is gone never runs on OpenCode’s own', async () => {
+  for (const saved of ['mexerica-ai/mexerica', 'mexerica-ai/retired']) {
+    await withShim(
+      'opencode',
+      async ({ call }) => {
+        await call('initialize', { protocolVersion: 1 })
+        const opened = await call('session/new', {
+          ...session('Be Nuphos.'),
+          _meta: { ...session('Be Nuphos.')._meta, 'ai.nuphos/runtimeDefaults': { model: saved } },
+        })
+        const refused = await call('session/prompt', { sessionId: 'ses_1', prompt: hi })
+
+        assert.equal(opened.error, undefined, 'the session opens')
+        assert.match(refused.error?.message ?? '', /No model chosen/u, saved)
+      },
+      opencodeOn('opencode/free-one', true),
+    )
+  }
 })
 
 test('an OpenCode session on a model somebody chose is never held', async () => {

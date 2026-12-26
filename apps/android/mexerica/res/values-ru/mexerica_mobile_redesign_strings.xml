@@ -64,7 +64,7 @@
     <string name="mexerica_tower_needs_you">Требуют внимания</string>
     <string name="mexerica_tower_delegated">Порученные задачи</string>
     <string name="mexerica_tower_pause">Приостановить шаги</string>
-    <string name="mexerica_tower_resume">Возобновить задачу</string>
+    <string name="mexerica_tower_resume">Возобновить запрос</string>
     <string name="mexerica_tower_stop">Остановить</string>
     <string name="mexerica_tower_all_clear_title">Всё под контролем</string>
     <string name="mexerica_tower_all_clear_body">Сейчас нет порученных задач или запросов на одобрение.</string>

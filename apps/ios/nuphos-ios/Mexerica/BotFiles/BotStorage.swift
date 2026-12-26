@@ -14,6 +14,8 @@ nonisolated struct StorageCapabilities: Equatable, Sendable {
     var s3 = false
     /// Folders made, renamed and deleted on their own (MEP-1805).
     var folders = false
+    /// The personal and team Drive, with its documents (MEP-1833).
+    var drive = false
 
     static let none = StorageCapabilities(botStorage: false, shared: false, quota: false)
 
@@ -25,9 +27,13 @@ nonisolated struct StorageCapabilities: Equatable, Sendable {
                                    backup: BotStorageJSON.isTrue(root["botStorageBackup"]),
                                    device: BotStorageJSON.isTrue(root["botStorageDevice"]),
                                    s3: BotStorageJSON.isTrue(root["botStorageS3"]),
-                                   folders: BotStorageJSON.isTrue(root["driveFolders"]))
+                                   folders: BotStorageJSON.isTrue(root["driveFolders"]),
+                                   drive: BotStorageJSON.isTrue(root["botStorageShared"]) && BotStorageJSON.isTrue(root["botStorageDocuments"]))
     }
 }
+
+/// The two Drives of a team on the phone (MEP-1833).
+nonisolated enum DriveScope: String, CaseIterable, Sendable { case personal, team }
 
 /// The six folders every Bot has, in the order the Desktop shows them.
 nonisolated let botFolders = ["recebidos", "gerados", "whatsapp", "conversas", "backups", "exportacoes"]
@@ -40,12 +46,18 @@ nonisolated struct StoredFile: Equatable, Identifiable, Sendable {
     let ready: Bool
     let createdAt: String
     var purgeAfter: String?
+    var updatedAt: String?
+    var contentType: String?
 }
 
 nonisolated struct FileListing: Equatable, Sendable {
     let files: [StoredFile]
     let folders: [String]
     let canWrite: Bool
+    /// The top folders the server keeps as they are; nil on an older server, or below the top.
+    var lockedFolders: [String]?
+    /// The server finds a file by its id alone, so a link need not name its folder.
+    var fileLinks = false
 
     static let empty = FileListing(files: [], folders: [], canWrite: false)
 
@@ -56,7 +68,9 @@ nonisolated struct FileListing: Equatable, Sendable {
         guard let root = BotStorageJSON.object(data) else { return .empty }
         return FileListing(files: (root["files"] as? [Any] ?? []).compactMap(BotStorageJSON.file),
                            folders: (root["folders"] as? [Any] ?? []).compactMap { $0 as? String },
-                           canWrite: BotStorageJSON.isTrue(root["canWrite"]))
+                           canWrite: BotStorageJSON.isTrue(root["canWrite"]),
+                           lockedFolders: (root["lockedFolders"] as? [Any])?.compactMap { $0 as? String },
+                           fileLinks: BotStorageJSON.isTrue(root["fileLinks"]))
     }
 }
 
@@ -154,6 +168,12 @@ nonisolated enum BotStoragePaths {
         return ("agent/bots/\(try safeId(bot))/mexerica-storage/\(rest)", items)
     }
 
+    /// The same routes for the person's own Drive in a team, or the team's (MEP-1833).
+    static func drive(teamId: String?, _ scope: DriveScope, _ rest: String, _ extra: [(String, String?)] = []) throws -> (path: String, query: [URLQueryItem]) {
+        let items = extra.compactMap { name, value in value.map { URLQueryItem(name: name, value: $0) } }
+        return ("agent/teams/\(try safeId(teamId ?? ""))/\(scope == .personal ? "personal/" : "")mexerica-storage/\(rest)", items)
+    }
+
     static func file(_ id: String) throws -> String { "files/\(try safeId(id))" }
     static func deletion(_ id: String) throws -> String { "deletions/\(try safeId(id))" }
 
@@ -229,9 +249,10 @@ nonisolated enum BotStorageJSON {
     static func file(_ raw: Any) -> StoredFile? {
         guard let o = raw as? [String: Any], let id = o["id"] as? String, let folder = o["folder"] as? String,
               let name = o["name"] as? String, let size = count(o["size"]), let created = o["createdAt"] as? String,
-              o["updatedAt"] is String else { return nil }
+              let updated = o["updatedAt"] as? String else { return nil }
         return StoredFile(id: id, folder: folder, name: name, size: size, ready: o["state"] as? String == "ready",
-                          createdAt: created, purgeAfter: o["purgeAfter"] as? String)
+                          createdAt: created, purgeAfter: o["purgeAfter"] as? String, updatedAt: updated,
+                          contentType: o["contentType"] as? String)
     }
 }
 

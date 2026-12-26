@@ -1,18 +1,22 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+/* eslint max-lines: ["error", 310] -- Both ways a request leaves the panel stay side by side. */
 import { ipcMain } from 'electron'
 
 import { raiseWindow } from '../../../window-raise.ts'
 
 import { BAR_IPC, HOST_IPC, INK_STATE_IPC, isPanelRequest, isVoiceUpdate } from './host-wire.ts'
 import { frameOf } from './ipc.ts'
+import { liveNow } from '../../skyberga/live/live-snapshot.ts'
 import { sameGrant } from './safety-gate.ts'
 import { matches } from './session-link.ts'
 import { SETTINGS_IPC, fields } from './settings-wire.ts'
+import { toScreen } from './windows-places.ts'
 
 import type { PanelState, createDesktopSession } from './desktop-session.ts'
 import type { TrustedFrame } from './ipc.ts'
 import type { BarUpdate } from '../../../../../../packages/skyberga/src/bar.ts'
-import type { SkybergaGrant } from '../../../../../../packages/skyberga/src/v1.3.ts'
+import type { LiveSnapshot, SkybergaGrant } from '../../../../../../packages/skyberga/src/v1.4.ts'
+import type { Pointer } from './pointing.ts'
 import type { QuickRunResult } from './quick-runner.ts'
 import type { IpcMainInvokeEvent, WebContents } from 'electron'
 
@@ -20,6 +24,14 @@ export type PanelHostHooks = {
   away?: () => boolean
   /** Intercepts HUD composer text in main when Quick instant commands are active. */
   onQuickText?: (text: string) => Promise<QuickRunResult> | QuickRunResult
+  /** The person clicked Skyberga in the app while the bar is already up. */
+  onShow?: () => void
+  /** Hears each change of Live, to say on the icon that it listens or needs the person. */
+  onLive?: (listener: (snapshot: LiveSnapshot) => void) => () => void
+  /** Whether "stop" said alone would pause right now. */
+  hearsStop?: () => boolean
+  /** The Point button, and what the bar says about pointing. */
+  pointing?: Pointer
   /** The panel's microphone on this Mac. False leaves it to the voice of the conversation. */
   onVoice?: (type: 'startVoice' | 'stopVoice' | 'cancelVoice') => boolean
 }
@@ -27,27 +39,22 @@ export type PanelHostHooks = {
 type Core = NonNullable<ReturnType<typeof createDesktopSession>>
 type Trusted = (sender: WebContents) => TrustedFrame | undefined
 
-export function panelSender(state: PanelState, { active, controller }: Core, trusted: Trusted) {
+/** What the person asked of Skyberga goes to its own conversation, never to a Bot's. */
+export function panelSender({ active, controller, purchase, chat }: Core) {
   return (from: SkybergaGrant, text: string) => {
     const context = active()
     const grant = controller.grant()
-    const sender = state.source?.webContents
-    const request = { type: 'send', text }
 
     if (
-      !sender ||
-      sender.isDestroyed() ||
-      !isPanelRequest(request) ||
+      !isPanelRequest({ type: 'send', text }) ||
       !context ||
       !grant ||
       !sameGrant(grant, from) ||
-      !matches(grant, context) ||
-      !frameOf(sender, sender.mainFrame, trusted(sender))
+      !matches(grant, context)
     )
       return false
-    const { teamId, conversationId } = context
-
-    sender.mainFrame.send(HOST_IPC, { teamId, conversationId, sessionId: grant.sessionId, request })
+    purchase.asked(text)
+    chat.ask(context, text)
 
     return true
   }
@@ -55,7 +62,7 @@ export function panelSender(state: PanelState, { active, controller }: Core, tru
 
 export function registerPanelHost(
   state: PanelState,
-  { active, controller, stop, crops, ink, work, hold, runtime }: Core,
+  { active, controller, purchase, stop, chat, ink, work, hold, runtime }: Core,
   trusted: Trusted,
   hooks?: PanelHostHooks,
 ) {
@@ -89,29 +96,43 @@ export function registerPanelHost(
         return null
       if (result.handled) return result.ok ? null : result.error
     }
-    const { teamId, conversationId } = context
-
-    source.webContents.mainFrame.send(HOST_IPC, {
-      teamId,
-      conversationId,
-      sessionId: grant.sessionId,
-      request: { type: 'send', text },
-    })
+    purchase.asked(text)
+    chat.ask(context, text)
 
     return null
   }
 
+  let heard: { sessionId: string; now: BarUpdate['live'] } | null = null
   const bar = (): BarUpdate => ({
     ...work.activity(),
     ending: hold.current(),
+    halt: work.halt(),
+    hearsStop: hooks?.hearsStop?.() ?? false,
+    ...(hooks?.pointing && { point: hooks.pointing.help() }),
+    live: heard && heard.sessionId === controller.grant()?.sessionId ? heard.now : null,
     ...(state.hud?.frame() ?? { notch: null, home: true }),
   })
+  /** For the icon in the app: how it goes, with no countdown to answer and no result to close. */
+  const iconState = (): BarUpdate => ({ ...bar(), ending: null, job: null })
   const showBar = () => {
     const hud = state.hud?.win
+    const app = state.source?.webContents
 
     if (hud && !hud.isDestroyed()) hud.webContents.mainFrame.send(BAR_IPC, bar())
+    if (app && !app.isDestroyed() && frameOf(app, app.mainFrame, trusted(app)))
+      app.mainFrame.send(BAR_IPC, iconState())
   }
   const offWork = work.onActivity(showBar)
+  const offHalt = work.onHaltChange(showBar)
+  const offLive = hooks?.onLive?.((snapshot) => {
+    const { sessionId } = snapshot
+    const now = liveNow(snapshot)
+
+    // It speaks up for each sound and each cent. Only a change of state is news here.
+    if (heard?.sessionId === sessionId && heard.now === now) return
+    heard = { sessionId, now }
+    showBar()
+  })
   let checking: string | undefined
 
   state.barMoved = showBar
@@ -127,8 +148,9 @@ export function registerPanelHost(
 
     if (!context || !grant || !matches(grant, context)) return null
     if (sender === state.source.webContents) {
-      if (isPanelRequest(request) && request.type === 'cropAck') {
-        crops.ack(request.id, request.accepted)
+      if (isPanelRequest(request) && request.type === 'barState') return iconState()
+      if (isPanelRequest(request) && request.type === 'show') {
+        hooks?.onShow?.()
 
         return null
       }
@@ -148,11 +170,7 @@ export function registerPanelHost(
 
       return null
     }
-    if (
-      sender !== state.hud.win.webContents ||
-      !isPanelRequest(request) ||
-      request.type === 'cropAck'
-    )
+    if (sender !== state.hud.win.webContents || !isPanelRequest(request) || request.type === 'show')
       return null
     if (request.type === 'context') return context.conversationId
     if (request.type === 'barState') return bar()
@@ -190,7 +208,8 @@ export function registerPanelHost(
       }
 
       if (!point || !guard || !ready()) return hold.unavailable(id)
-      const accessible = await guard.hudAt(point.x, point.y)
+      const at = toScreen(point)
+      const accessible = await guard.hudAt(at.x, at.y)
 
       if (hold.current()?.check !== check) return null
       if (!accessible || !ready()) return hold.unavailable(id)
@@ -206,13 +225,24 @@ export function registerPanelHost(
 
       return null
     }
+    if (request.type === 'point') return hooks?.pointing?.ask(request.act) ?? null
     if (request.type === 'close') return stop()
     if (request.type === 'clearInk') {
       void ink.clear('user')
 
       return null
     }
-    if (request.type === 'send') return deliver(event, request.text)
+    if (request.type === 'send') {
+      // The steps act on the window below, which on Windows lost the keyboard to the bar.
+      if (process.platform === 'win32') state.hud.setFocus('passive')
+
+      return deliver(event, request.text)
+    }
+    // A click alone never gives this window the keyboard on Windows.
+    if (request.type === 'takeFocus')
+      return process.platform === 'win32' && !state.hud.win.isFocused()
+        ? state.hud.setFocus('composer')
+        : null
     if (
       (request.type === 'startVoice' ||
         request.type === 'stopVoice' ||
@@ -245,13 +275,14 @@ export function registerPanelHost(
     if (![size.width, size.height].every((n) => Number.isFinite(n) && n > 0)) return
     state.hud.resizeContent({ width: size.width, height: size.height })
     state.measured = true
-    if (state.binding)
-      state.hud.setClickThrough(controller.snapshot(state.binding)?.state === 'pointing')
+    if (state.binding) state.hud.setClickThrough(false)
   })
 
   return () => {
     offInk()
     offWork()
+    offHalt()
+    offLive?.()
     state.barMoved = undefined
     ipcMain.removeHandler(HOST_IPC)
     ipcMain.removeHandler(SETTINGS_IPC.resize)

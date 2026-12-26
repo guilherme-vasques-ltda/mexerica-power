@@ -1,14 +1,36 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { useContext, useMemo } from 'react'
+import { useContext, useEffect, useMemo, useRef } from 'react'
 
 import { t } from '../../../i18n'
 
 import { StoredApproval } from './StoredApproval'
 import { DecisionToolPart } from './ConnectCard'
 import { ConnectCardContext } from './connectCardContext'
+import { holdDecisions } from './decisionHold'
 import { openQuestionParts } from './openQuestionParts'
+import { WaitingApproval } from './WaitingApproval'
 
+import type { AgentApprovalCard } from '../../../api/agent-input-request'
 import type { Tab } from './model'
+import type { ToolPart } from './parts'
+import type { WaitingCardDrawn } from './WaitingApproval'
+
+const canAnswer = (card: AgentApprovalCard) => card.status === 'waiting' && card.canAnswer
+
+/**
+ * The approval that waits and this transcript never got the buttons of, the oldest first. One at a
+ * time, and none while the transcript shows buttons or its stream may still bring them: an answer
+ * always belongs to the one approval on screen.
+ */
+function waitingCard(tab: Tab, tools: ReadonlyMap<string, ToolPart>) {
+  if (tab.readOnly || (tab.streaming && !tab.connected)) return null
+  const asked = [...tools.values()].findLast((part) => part.state === 'approval-requested')
+  const live = tab.approvalCards?.find((card) => card.toolCallId === asked?.toolCallId)
+
+  if (asked && (!live || canAnswer(live))) return null
+
+  return tab.approvalCards?.find((card) => canAnswer(card) && !tools.get(card.toolCallId)?.approval)
+}
 
 /**
  * The conversation's open questions, drawn under its own transcript from the
@@ -17,24 +39,53 @@ import type { Tab } from './model'
  * what keeps the question answerable in its own conversation instead of leaving
  * it open in the Inbox alone.
  */
-export function OpenQuestionCards({ tab, now }: { tab: Tab; now: number }) {
+export function OpenQuestionCards({
+  tab,
+  now,
+  onWaitingCardDrawn,
+}: {
+  tab: Tab
+  now: number
+  onWaitingCardDrawn: WaitingCardDrawn
+}) {
   const open = useContext(ConnectCardContext)?.openQuestions
   const cards = useMemo(() => openQuestionParts(tab.messages, open), [tab.messages, open])
 
-  const toolIds = useMemo(
+  const tools = useMemo(
     () =>
-      new Set(
+      new Map(
         tab.messages.flatMap((message) =>
-          message.parts.flatMap((part) => (part.type === 'tool' ? [part.toolCallId] : [])),
+          message.parts.flatMap((part) => (part.type === 'tool' ? [[part.toolCallId, part]] : [])),
         ),
       ),
     [tab.messages],
   )
   const late = tab.approvalCards?.filter(
-    (card) => card.status === 'timed_out' && card.canAnswer && !toolIds.has(card.toolCallId),
+    (card) => card.status === 'timed_out' && card.canAnswer && !tools.has(card.toolCallId),
   )
+  const waiting = waitingCard(tab, tools)
+  const shown = [
+    ...cards.map((part) => part.toolCallId),
+    ...(late ?? []).map((card) => card.waitId),
+  ].join(' ')
+  const drawn = useRef<string[]>(undefined)
 
-  if (cards.length === 0 && !late?.length) return null
+  // The questions are read after the transcript: one that comes then is new content below it.
+  useEffect(() => {
+    const before = drawn.current
+    const now = shown.split(' ').filter(Boolean)
+
+    drawn.current = now
+    if (now.every((id) => before?.includes(id))) return
+    const follow = onWaitingCardDrawn()
+
+    // The chat then moves under the pointer: a click on its way to something else is no answer.
+    if (before && follow) holdDecisions()
+
+    return follow
+  }, [shown, onWaitingCardDrawn])
+
+  if (cards.length === 0 && !late?.length && !waiting) return null
   // Open questions accept replies through the server queue, even while the
   // runtime is busy or offline. Only the viewer's permission gates the card.
   const canReply = !tab.readOnly
@@ -47,6 +98,16 @@ export function OpenQuestionCards({ tab, now }: { tab: Tab; now: number }) {
           <StoredApproval card={card} />
         </div>
       ))}
+      {waiting && (
+        <WaitingApproval
+          key={waiting.waitId}
+          card={waiting}
+          now={now}
+          streaming={tab.streaming}
+          others={(open?.length ?? 0) + (late?.length ?? 0)}
+          onDrawn={onWaitingCardDrawn}
+        />
+      )}
       {cards.map((part) => (
         <DecisionToolPart key={part.toolCallId} part={part} now={now} canReply={canReply} />
       ))}

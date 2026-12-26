@@ -1,5 +1,6 @@
 // What a window told about itself when it was read (MEP-1818), and the longer look for what a
 // short read left out.
+import { isPress } from './cua-lock.ts'
 import type { Action } from './cua-lock.ts'
 
 export type SeenElement = {
@@ -13,6 +14,7 @@ export type SeenElement = {
   title?: string
   description?: string
   placeholder?: string
+  value?: string
   is_password?: boolean
 }
 /** One window as the driver last described it to this session. */
@@ -30,6 +32,13 @@ export const WHOLE_WINDOW = 5000
 /** A read stops after a second when it does not say, and a spreadsheet takes about that long. */
 const WHOLE_WINDOW_MS = 10_000
 
+export const WHOLE_READ = {
+  include_screenshot: false,
+  tree_format: 'elements',
+  max_elements: WHOLE_WINDOW,
+  timeout_ms: WHOLE_WINDOW_MS,
+}
+
 /** What a read of the window told; `whole` when it asked for every element. */
 export function seenWindow(
   facts: Record<string, unknown>,
@@ -38,7 +47,11 @@ export function seenWindow(
 ): SeenWindow {
   const elements = Array.isArray(facts.elements) ? (facts.elements as SeenElement[]) : []
   const reason = typeof facts.degraded_reason === 'string' ? facts.degraded_reason : ''
-  const uncut = whole && facts.truncated !== true && !reason.startsWith('ax_window_unresolved')
+  const uncut =
+    whole &&
+    facts.truncated !== true &&
+    (facts.total_element_count === undefined || facts.total_element_count === elements.length) &&
+    !reason.startsWith('ax_window_unresolved')
 
   return {
     elements: new Map(
@@ -54,13 +67,16 @@ export function seenWindow(
 
 type Look = (tool: string, args: Record<string, unknown>) => Promise<{ isError?: boolean }>
 
+export const coversWindow = (seen: SeenWindow | undefined) =>
+  Boolean(seen?.complete || seen?.noFocus || seen?.uncut)
+
 /** Whether the action leans on what the last read of its window left out. */
-export function needsWholeWindow({ token, args }: Action, seen: SeenWindow): boolean {
+export function needsWholeWindow({ tool, token, args }: Action, seen: SeenWindow): boolean {
   const typed = args.text ?? args.value
 
   return (
-    !(seen.complete || seen.noFocus || seen.uncut) &&
-    (token === undefined || (typeof typed === 'string' && typed.includes('\t')))
+    !coversWindow(seen) &&
+    (isPress(tool) || token === undefined || (typeof typed === 'string' && typed.includes('\t')))
   )
 }
 
@@ -78,15 +94,21 @@ export async function wholeWindow(
   const result = await look('get_window_state', {
     pid,
     window_id,
-    include_screenshot: false,
-    tree_format: 'elements',
-    max_elements: WHOLE_WINDOW,
-    timeout_ms: WHOLE_WINDOW_MS,
+    ...WHOLE_READ,
   })
   const facts = (result as { structuredContent?: Record<string, unknown> }).structuredContent
 
-  if (result.isError || !facts) return seen
+  if (
+    result.isError ||
+    !facts ||
+    !Array.isArray(facts.elements) ||
+    (facts.pid !== undefined && facts.pid !== pid) ||
+    (facts.window_id !== undefined && facts.window_id !== window_id)
+  )
+    return seen
   const whole = seenWindow(facts, true, platform)
+
+  if (seen.elements.size && !whole.elements.size) return seen
   const others = [...whole.elements].map(([token, part]) => [`look ${token}`, part] as const)
 
   return { ...whole, elements: new Map([...others, ...seen.elements]) }

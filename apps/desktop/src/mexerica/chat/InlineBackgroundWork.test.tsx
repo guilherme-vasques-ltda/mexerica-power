@@ -118,6 +118,7 @@ test('renders plain status line without expandable trigger when there are no bac
   )
 
   assert.ok(host.textContent?.includes('Working…'))
+  assert.ok(host.querySelector('[data-motion="working"]'))
   assert.equal(host.querySelector('button[aria-expanded]'), null)
   assert.equal(host.querySelector('[role="region"]'), null)
 })

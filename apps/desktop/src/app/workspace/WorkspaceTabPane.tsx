@@ -1,12 +1,11 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import clsx from 'clsx'
-import { Fragment, memo, useCallback, useEffect, useMemo } from 'react'
+import { Fragment, memo, useCallback, useEffect } from 'react'
 
 import { api } from '../../api'
 import { KubeContextProvider } from '../../hooks/KubeContextProvider'
 import { WorkspaceTabContext } from '../../hooks/useWorkspaceTab'
 import { t } from '../../i18n'
-import { hasCloudOnboardingBinding } from '../../lib/connectorCategories'
 import { connectKubernetesCluster } from '../../lib/kubernetesCluster'
 import { WorkspaceRowLinkProvider } from '../../lib/WorkspaceRowLinkProvider'
 import { ProjectCommandsPanel } from '../../mexerica/project-workspaces/ProjectCommandsPanel.tsx'
@@ -16,7 +15,6 @@ import { PageMetaContext } from '../pageMetaContext'
 import { ScopeContent } from '../scopeContent/ScopeContent'
 import { pageLocationForTab } from '../workspaceTabFactory'
 
-import { PaneAgentPage } from './PaneAgentPage'
 import { useTabClusterPickers } from './useTabClusterPickers'
 import { useTabConnectorActions } from './useTabConnectorActions'
 import { useTabDetailSetters } from './useTabDetailSetters'
@@ -37,7 +35,6 @@ export const WorkspaceTabPane = memo(
     active,
     mounted,
     accounts,
-    firstRunDevForced,
     databaseConnections,
     githubInstallations,
     gitlabBindings,
@@ -48,16 +45,10 @@ export const WorkspaceTabPane = memo(
     scopeChipForPath,
     onOpenPath,
     onOpenKey,
-    onDockAgentToSidebar,
-    pendingPageImport,
-    onPagePendingImportConsumed,
-    pendingChatPrompt,
-    onChatPromptConsumed,
     onOpenNuphosLink,
     onOpenNodeLink,
     onOpenPlanInChat,
     onOpenConversation,
-    onAgentSessionTitle,
     onOpenAuditConversation,
     copyLink,
     openInChat,
@@ -73,7 +64,6 @@ export const WorkspaceTabPane = memo(
     onRequestBindGitlab,
     onOpenSettingsSection,
     isTeamAdmin,
-    renderAgentPage = true,
     dockVisible = true,
   }: WorkspaceTabPaneProps) => {
     const tabId = tab.id
@@ -129,17 +119,6 @@ export const WorkspaceTabPane = memo(
     }, [tab.scope, tabId, updateTab])
     const detailSetters = useTabDetailSetters(tabId, updateTab)
     const pageHref = pageLocationForTab(tab).href
-    // "Has this team connected a cloud?" — the same question the sidebar's
-    // first-run checklist asks, off the same provider list, so the two can't
-    // disagree. Deliberately NOT accountSetHasAnyBinding: that counts Slack and
-    // the other chat surfaces, and a team whose only connector is Slack has
-    // nothing for the agent to look at.
-    const agentUnbound = useMemo(() => {
-      if (firstRunDevForced) return true
-      if (accounts === undefined) return false
-
-      return !hasCloudOnboardingBinding(accounts)
-    }, [accounts, firstRunDevForced])
     const viewSetters = useTabViewSetters(tabId, updateTab)
     const connectorActions = useTabConnectorActions({ tabId, tab, enterScopeInTab })
     const clusterPickers = useTabClusterPickers({
@@ -149,13 +128,27 @@ export const WorkspaceTabPane = memo(
       enterScopeInTab,
       enterCluster,
     })
-    const { setPageMeta, pageMetaContext, rowLinkValue, workspaceTabContextValue } = useTabPageMeta(
-      { tabId, userId: user.id, tab, active, pageHref, updateTab, copyLink, openInChat },
-    )
+    const { pageMetaContext, rowLinkValue, workspaceTabContextValue } = useTabPageMeta({
+      tabId,
+      userId: user.id,
+      tab,
+      active,
+      pageHref,
+      updateTab,
+      copyLink,
+      openInChat,
+    })
 
     return (
       <WorkspaceRowLinkProvider value={rowLinkValue}>
-        <WorkspaceTabContext.Provider value={{ ...workspaceTabContextValue, conversationId }}>
+        <WorkspaceTabContext.Provider
+          value={{
+            ...workspaceTabContextValue,
+            conversationId,
+            browserProfile: tab.browserProfile,
+            browserZoom: tab.browserZoom,
+          }}
+        >
           <div className={layout.className} style={layout.style}>
             {mounted && (
               <div className="flex-1 min-h-0 flex">
@@ -253,26 +246,6 @@ export const WorkspaceTabPane = memo(
                     </PageMetaContext.Provider>
                   </div>
                 </div>
-                {renderAgentPage && (
-                  <PaneAgentPage
-                    tab={tab}
-                    user={user}
-                    active={active}
-                    isTeamAdmin={isTeamAdmin}
-                    pageHref={pageHref}
-                    agentUnbound={agentUnbound}
-                    pendingPageImport={pendingPageImport}
-                    pendingChatPrompt={pendingChatPrompt}
-                    onDockAgentToSidebar={onDockAgentToSidebar}
-                    updateTab={updateTab}
-                    onAgentSessionTitle={onAgentSessionTitle}
-                    onOpenNuphosLink={onOpenNuphosLink}
-                    onOpenSettingsSection={onOpenSettingsSection}
-                    onPagePendingImportConsumed={onPagePendingImportConsumed}
-                    onChatPromptConsumed={onChatPromptConsumed}
-                    setPageMeta={setPageMeta}
-                  />
-                )}
               </div>
             )}
             {tab.switching && (

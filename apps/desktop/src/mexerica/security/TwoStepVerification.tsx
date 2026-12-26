@@ -52,10 +52,7 @@ const CONFIRM = {
   }),
 }
 
-/**
- * The second step after signing in, and passkeys. Same server calls as the two-factor
- * section it replaces on this screen, laid out as rows.
- */
+/** The second step after signing in, and passkeys. */
 export function TwoStepVerification({ onSignOut }: { onSignOut: () => void }) {
   const [view, setView] = useState<View>({ state: 'loading' })
   const [busy, setBusy] = useState(false)

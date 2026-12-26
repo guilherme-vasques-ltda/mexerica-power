@@ -6,8 +6,9 @@ import { ObjectId } from 'mongodb'
 import { createBinderOnlyAccess } from '@/lib/byos/access'
 import { mexericaConnectorAvailability } from '@/mexerica/connector-availability'
 
+import { composioIntegrationView } from './connector-oauth-shared'
 import { installVercelHarness, MEMBER, TEAM, app, s, start } from './vercel-app-testing'
-import { persistVercelBinding, publicView } from './vercel-integrations'
+import { persistVercelBinding } from './vercel-integrations'
 
 import type { VercelIntegrationBinding } from '@/models'
 
@@ -87,7 +88,7 @@ describe('Vercel bindings', () => {
   })
 
   test('public metadata does not expose the Composio connection or credentials', () => {
-    const view = publicView({
+    const view = composioIntegrationView({
       id: new ObjectId(),
       label: 'Fixture',
       handle: 'fixture',

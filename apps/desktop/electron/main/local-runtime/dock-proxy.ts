@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // A page on this Mac or its network, opened on the owner's iPhone: each request
 // the phone's page makes comes here over the device tunnel and is fetched from
 // this Mac, as its in-app browser would. Only hosts that one of the
@@ -15,7 +16,7 @@ import type { CuaToolResult } from './cua-host.ts'
 export const PROXY_MAX_BYTES = 4 * 1024 * 1024
 const FETCH_TIMEOUT_MS = 15_000
 
-/** Request headers the phone may pass on; the Mac's own session supplies cookies and the rest. */
+/** Request headers the phone may pass on; local account data stays on the Mac. */
 const REQUEST_HEADERS = new Set([
   'accept',
   'accept-language',
@@ -65,7 +66,6 @@ const text = (value: unknown): CuaToolResult => ({
   content: [{ type: 'text', text: JSON.stringify(value) }],
 })
 
-/** One request from the phone's page: fetched here, answered with status, headers and body. */
 /** Redirects followed here, each re-checked against the conversation's dock. */
 const MAX_REDIRECTS = 5
 
@@ -118,8 +118,8 @@ function sessionRequest(
     const request = net.request({
       url: url.href,
       method: init.method,
-      session: session.fromPartition('persist:browser'),
-      useSessionCookies: true,
+      session: session.fromPartition('mex-browser-phone'),
+      useSessionCookies: false,
       redirect: 'manual',
     })
     const stop = (refused: string) => {

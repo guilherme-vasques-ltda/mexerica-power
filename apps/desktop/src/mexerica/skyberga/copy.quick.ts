@@ -18,6 +18,12 @@ export const QUICK_PT_BR = {
   'Navigation in Show me': 'Navegação no Mostre-me',
   'Lets light navigation commands (scroll, tabs, zoom, find, back, forward and reload) run while in Show me mode. Clicks, undo and opening apps or addresses still require Act mode.':
     'Permite comandos leves de navegação (rolar, abas, zoom, buscar, voltar, avançar e recarregar) mesmo no modo Mostre-me. Cliques, desfazer e abrir apps ou endereços continuam exigindo o modo Agir.',
+  'Lower the sound while I talk': 'Baixar o som enquanto eu falo',
+  'Music and videos get quieter while Skyberga listens to your request, and go back right after.':
+    'Músicas e vídeos ficam mais baixos enquanto o Skyberga ouve o seu pedido e voltam logo depois.',
+  'Words you say often': 'Palavras que você usa muito',
+  'Names of people, places and projects, separated by commas. They help this Mac write them right when you talk, and they never leave it.':
+    'Nomes de pessoas, lugares e projetos, separados por vírgula. Ajudam este Mac a escrever certo quando você fala e nunca saem dele.',
   'Block Live mode': 'Bloquear Modo Live',
   'Ends any active Skyberga Live session and prevents another from starting. Voice on this Mac keeps working.':
     'Encerra qualquer sessão Live do Skyberga e impede que outra comece. A Voz neste Mac continua funcionando.',
@@ -25,8 +31,8 @@ export const QUICK_PT_BR = {
   'The microphone in the panel understands you on this Mac, and the sound never leaves it. In English and Portuguese, short commands such as opening a site or an app, scrolling and changing tabs happen right away. Off, it uses the voice from Settings › Voice.':
     'O microfone do painel entende você neste Mac, e o som nunca sai dele. Em português e inglês, comandos curtos, como abrir um site ou um app, rolar e trocar de aba, acontecem na hora. Desligado, ele usa a voz de Configurações › Voz.',
   'Answer when I say “Skyberga”': 'Responder quando eu disser “Skyberga”',
-  'Keeps the microphone open while the Skyberga panel is open, and what you say after “Skyberga” is sent right away. Anything else is thrown away on this Mac. Any voice near the Mac counts, even one in a video.':
-    'Deixa o microfone aberto enquanto o painel do Skyberga está aberto, e o que você diz depois de “Skyberga” é enviado na hora. O resto é descartado neste Mac. Qualquer voz perto do Mac vale, até a de um vídeo.',
+  'Keeps the microphone open while the Skyberga panel is open, and what you say after “Skyberga” is sent right away. While Skyberga is doing steps, with the app in English or Portuguese, “stop” or “pause” alone pauses it. Anything else is thrown away on this Mac. Any voice near the Mac counts, even one in a video.':
+    'Deixa o microfone aberto enquanto o painel do Skyberga está aberto, e o que você diz depois de “Skyberga” é enviado na hora. Enquanto o Skyberga executa passos, com o app em português ou inglês, só “pare” ou “pausa” já o pausa. O resto é descartado neste Mac. Qualquer voz perto do Mac vale, até a de um vídeo.',
   'Say “Skyberga” and what you want.': 'Diga “Skyberga” e o que você quer.',
   'Your request went past 15 seconds, so Skyberga did not send it. Check the text in the box and send it yourself.':
     'Seu pedido passou de 15 segundos, então o Skyberga não enviou. Confira o texto na caixa e envie você mesmo.',
@@ -54,12 +60,16 @@ export const QUICK_PT_BR = {
   'Skyberga cannot draw over a protected app or its own panel.':
     'O Skyberga não pode desenhar sobre um app protegido nem sobre o próprio painel.',
   'Instant command not recognized locally.': 'Comando rápido não reconhecido localmente.',
+  'Skyberga did not repeat that. Say or type the whole command.':
+    'O Skyberga não repetiu isso. Diga ou escreva o comando inteiro.',
   'This instant command is not available on this device. Try asking Skyberga normally.':
     'Este comando rápido não está disponível neste dispositivo. Tente pedir normalmente ao Skyberga.',
   'Switch to Act mode to run this instant command.':
     'Mude para o modo Agir para executar este comando rápido.',
   'Instant commands cannot act on a protected app or the Skyberga panel.':
     'Comandos rápidos não atuam sobre um app protegido nem sobre o painel do Skyberga.',
+  'Skyberga could not tell what to click. Put the mouse over the button or link and ask again.':
+    'O Skyberga não soube o que clicar. Ponha o mouse sobre o botão ou link e peça de novo.',
   'Which one do you mean?': 'Qual deles você quer?',
   'More than one matching label was found on screen. Be more specific.':
     'Mais de um rótulo igual apareceu na tela. Seja mais específico.',
@@ -117,6 +127,12 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Navigation in Show me': 'Navegación en Muéstrame',
     'Lets light navigation commands (scroll, tabs, zoom, find, back, forward and reload) run while in Show me mode. Clicks, undo and opening apps or addresses still require Act mode.':
       'Permite comandos ligeros de navegación (desplazar, pestañas, zoom, buscar, atrás, adelante y recargar) en modo Muéstrame. Clics, deshacer y abrir apps o direcciones siguen requiriendo modo Actuar.',
+    'Lower the sound while I talk': 'Bajar el sonido mientras hablo',
+    'Music and videos get quieter while Skyberga listens to your request, and go back right after.':
+      'La música y los videos se oyen más bajo mientras Skyberga escucha tu petición y vuelven justo después.',
+    'Words you say often': 'Palabras que usas mucho',
+    'Names of people, places and projects, separated by commas. They help this Mac write them right when you talk, and they never leave it.':
+      'Nombres de personas, lugares y proyectos, separados por comas. Ayudan a este Mac a escribirlos bien cuando hablas y nunca salen de él.',
     'Block Live mode': 'Bloquear modo Live',
     'Ends any active Skyberga Live session and prevents another from starting. Voice on this Mac keeps working.':
       'Finaliza cualquier sesión Live de Skyberga e impide iniciar otra. La Voz en este Mac sigue funcionando.',
@@ -124,8 +140,8 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'The microphone in the panel understands you on this Mac, and the sound never leaves it. In English and Portuguese, short commands such as opening a site or an app, scrolling and changing tabs happen right away. Off, it uses the voice from Settings › Voice.':
       'El micrófono del panel te entiende en este Mac y el sonido nunca sale de él. En inglés y portugués, los comandos cortos, como abrir un sitio o una app, desplazarse y cambiar de pestaña, ocurren al instante. Si está desactivado, usa la voz de Configuración › Voz.',
     'Answer when I say “Skyberga”': 'Responder cuando diga “Skyberga”',
-    'Keeps the microphone open while the Skyberga panel is open, and what you say after “Skyberga” is sent right away. Anything else is thrown away on this Mac. Any voice near the Mac counts, even one in a video.':
-      'Mantiene el micrófono abierto mientras el panel de Skyberga está abierto, y lo que dices después de “Skyberga” se envía al instante. Todo lo demás se descarta en este Mac. Vale cualquier voz cerca del Mac, incluso la de un vídeo.',
+    'Keeps the microphone open while the Skyberga panel is open, and what you say after “Skyberga” is sent right away. While Skyberga is doing steps, with the app in English or Portuguese, “stop” or “pause” alone pauses it. Anything else is thrown away on this Mac. Any voice near the Mac counts, even one in a video.':
+      'Mantiene el micrófono abierto mientras el panel de Skyberga está abierto, y lo que dices después de “Skyberga” se envía al instante. Mientras Skyberga realiza pasos, con la app en inglés o portugués, basta con decir “stop” o “pause” para pausarlo. Todo lo demás se descarta en este Mac. Vale cualquier voz cerca del Mac, incluso la de un vídeo.',
     'Say “Skyberga” and what you want.': 'Di “Skyberga” y lo que quieres.',
     'Your request went past 15 seconds, so Skyberga did not send it. Check the text in the box and send it yourself.':
       'Tu petición pasó de 15 segundos, así que Skyberga no la envió. Revisa el texto del cuadro y envíalo tú.',
@@ -153,12 +169,16 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Skyberga cannot draw over a protected app or its own panel.':
       'Skyberga no puede dibujar sobre una app protegida ni sobre su propio panel.',
     'Instant command not recognized locally.': 'Comando rápido no reconocido localmente.',
+    'Skyberga did not repeat that. Say or type the whole command.':
+      'Skyberga no lo repitió. Di o escribe el comando completo.',
     'This instant command is not available on this device. Try asking Skyberga normally.':
       'Este comando rápido no está disponible en este dispositivo. Prueba a pedírselo normalmente a Skyberga.',
     'Switch to Act mode to run this instant command.':
       'Cambia al modo Actuar para ejecutar este comando rápido.',
     'Instant commands cannot act on a protected app or the Skyberga panel.':
       'Los comandos rápidos no actúan sobre una app protegida ni sobre el panel de Skyberga.',
+    'Skyberga could not tell what to click. Put the mouse over the button or link and ask again.':
+      'Skyberga no supo qué pulsar. Pon el ratón sobre el botón o enlace y pídelo de nuevo.',
     'Which one do you mean?': '¿Cuál de ellos quieres?',
     'More than one matching label was found on screen. Be more specific.':
       'Se encontró más de una etiqueta coincidente en pantalla. Sé más específico.',
@@ -211,6 +231,12 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Navigation in Show me': 'Navigation en mode Montrer',
     'Lets light navigation commands (scroll, tabs, zoom, find, back, forward and reload) run while in Show me mode. Clicks, undo and opening apps or addresses still require Act mode.':
       'Autorise la navigation légère (défilement, onglets, zoom, recherche, retour, suivant et actualiser) en mode Montrer. Les clics, l’annulation et l’ouverture d’apps ou d’adresses exigent toujours le mode Agir.',
+    'Lower the sound while I talk': 'Baisser le son pendant que je parle',
+    'Music and videos get quieter while Skyberga listens to your request, and go back right after.':
+      'La musique et les vidéos baissent pendant que Skyberga écoute votre demande, puis reviennent juste après.',
+    'Words you say often': 'Mots que vous dites souvent',
+    'Names of people, places and projects, separated by commas. They help this Mac write them right when you talk, and they never leave it.':
+      'Noms de personnes, de lieux et de projets, séparés par des virgules. Ils aident ce Mac à bien les écrire quand vous parlez et ne le quittent jamais.',
     'Block Live mode': 'Bloquer le mode Live',
     'Ends any active Skyberga Live session and prevents another from starting. Voice on this Mac keeps working.':
       'Met fin à toute session Skyberga Live et empêche le démarrage d’une autre. La Voix sur ce Mac continue de fonctionner.',
@@ -218,8 +244,8 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'The microphone in the panel understands you on this Mac, and the sound never leaves it. In English and Portuguese, short commands such as opening a site or an app, scrolling and changing tabs happen right away. Off, it uses the voice from Settings › Voice.':
       'Le micro du panneau vous comprend sur ce Mac, et le son n’en sort jamais. En anglais et en portugais, les commandes courtes, comme ouvrir un site ou une app, faire défiler et changer d’onglet, s’exécutent aussitôt. Désactivé, il utilise la voix de Paramètres › Voix.',
     'Answer when I say “Skyberga”': 'Répondre quand je dis « Skyberga »',
-    'Keeps the microphone open while the Skyberga panel is open, and what you say after “Skyberga” is sent right away. Anything else is thrown away on this Mac. Any voice near the Mac counts, even one in a video.':
-      'Garde le micro ouvert tant que le panneau Skyberga est ouvert, et ce que vous dites après « Skyberga » est envoyé aussitôt. Tout le reste est supprimé sur ce Mac. Toute voix proche du Mac compte, même celle d’une vidéo.',
+    'Keeps the microphone open while the Skyberga panel is open, and what you say after “Skyberga” is sent right away. While Skyberga is doing steps, with the app in English or Portuguese, “stop” or “pause” alone pauses it. Anything else is thrown away on this Mac. Any voice near the Mac counts, even one in a video.':
+      'Garde le micro ouvert tant que le panneau Skyberga est ouvert, et ce que vous dites après « Skyberga » est envoyé aussitôt. Pendant que Skyberga effectue des étapes, avec l’app en anglais ou en portugais, dire seulement « stop » ou « pause » suffit à le mettre en pause. Tout le reste est supprimé sur ce Mac. Toute voix proche du Mac compte, même celle d’une vidéo.',
     'Say “Skyberga” and what you want.': 'Dites « Skyberga » et ce que vous voulez.',
     'Your request went past 15 seconds, so Skyberga did not send it. Check the text in the box and send it yourself.':
       'Votre demande a dépassé 15 secondes, Skyberga ne l’a donc pas envoyée. Vérifiez le texte dans la zone de saisie et envoyez-le vous-même.',
@@ -247,12 +273,16 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Skyberga cannot draw over a protected app or its own panel.':
       'Skyberga ne peut pas dessiner sur une app protégée ni sur son propre panneau.',
     'Instant command not recognized locally.': 'Commande instantanée non reconnue localement.',
+    'Skyberga did not repeat that. Say or type the whole command.':
+      'Skyberga n’a pas répété cela. Dites ou écrivez la commande entière.',
     'This instant command is not available on this device. Try asking Skyberga normally.':
       'Cette commande instantanée n’est pas disponible sur cet appareil. Demandez normalement à Skyberga.',
     'Switch to Act mode to run this instant command.':
       'Passez en mode Agir pour exécuter cette commande instantanée.',
     'Instant commands cannot act on a protected app or the Skyberga panel.':
       'Les commandes instantanées ne peuvent pas agir sur une app protégée ni sur le panneau Skyberga.',
+    'Skyberga could not tell what to click. Put the mouse over the button or link and ask again.':
+      'Skyberga n’a pas su où cliquer. Placez la souris sur le bouton ou le lien et redemandez.',
     'Which one do you mean?': 'Lequel voulez-vous ?',
     'More than one matching label was found on screen. Be more specific.':
       'Plusieurs libellés identiques apparaissent à l’écran. Soyez plus précis.',
@@ -305,6 +335,12 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Navigation in Show me': 'Navigasi di mode Tunjukkan',
     'Lets light navigation commands (scroll, tabs, zoom, find, back, forward and reload) run while in Show me mode. Clicks, undo and opening apps or addresses still require Act mode.':
       'Mengizinkan navigasi ringan (gulir, tab, zoom, cari, kembali, maju, muat ulang) saat mode Tunjukkan. Klik, urungkan, dan membuka aplikasi atau alamat tetap memerlukan mode Bertindak.',
+    'Lower the sound while I talk': 'Kecilkan suara saat saya bicara',
+    'Music and videos get quieter while Skyberga listens to your request, and go back right after.':
+      'Musik dan video menjadi lebih pelan saat Skyberga mendengarkan permintaan Anda, lalu kembali seperti semula.',
+    'Words you say often': 'Kata yang sering Anda ucapkan',
+    'Names of people, places and projects, separated by commas. They help this Mac write them right when you talk, and they never leave it.':
+      'Nama orang, tempat, dan proyek, dipisahkan dengan koma. Kata-kata ini membantu Mac ini menuliskannya dengan benar saat Anda bicara dan tidak pernah keluar dari Mac ini.',
     'Block Live mode': 'Blokir mode Live',
     'Ends any active Skyberga Live session and prevents another from starting. Voice on this Mac keeps working.':
       'Akhiri sesi Skyberga Live yang aktif dan cegah sesi baru. Suara di Mac ini tetap berfungsi.',
@@ -312,8 +348,8 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'The microphone in the panel understands you on this Mac, and the sound never leaves it. In English and Portuguese, short commands such as opening a site or an app, scrolling and changing tabs happen right away. Off, it uses the voice from Settings › Voice.':
       'Mikrofon di panel memahami Anda di Mac ini, dan suaranya tidak pernah keluar dari Mac. Dalam bahasa Inggris dan Portugis, perintah singkat seperti membuka situs atau app, menggulir, dan berpindah tab langsung dijalankan. Jika dimatikan, mikrofon memakai suara dari Pengaturan › Suara.',
     'Answer when I say “Skyberga”': 'Jawab saat saya mengucapkan “Skyberga”',
-    'Keeps the microphone open while the Skyberga panel is open, and what you say after “Skyberga” is sent right away. Anything else is thrown away on this Mac. Any voice near the Mac counts, even one in a video.':
-      'Mikrofon tetap terbuka selama panel Skyberga terbuka, dan yang Anda ucapkan setelah “Skyberga” langsung dikirim. Selain itu dibuang di Mac ini. Suara siapa pun di dekat Mac berlaku, termasuk dari video.',
+    'Keeps the microphone open while the Skyberga panel is open, and what you say after “Skyberga” is sent right away. While Skyberga is doing steps, with the app in English or Portuguese, “stop” or “pause” alone pauses it. Anything else is thrown away on this Mac. Any voice near the Mac counts, even one in a video.':
+      'Mikrofon tetap terbuka selama panel Skyberga terbuka, dan yang Anda ucapkan setelah “Skyberga” langsung dikirim. Saat Skyberga menjalankan langkah-langkah, dengan app dalam bahasa Inggris atau Portugis, “stop” atau “pause” saja sudah menjedanya. Selain itu dibuang di Mac ini. Suara siapa pun di dekat Mac berlaku, termasuk dari video.',
     'Say “Skyberga” and what you want.': 'Ucapkan “Skyberga” dan apa yang Anda inginkan.',
     'Your request went past 15 seconds, so Skyberga did not send it. Check the text in the box and send it yourself.':
       'Permintaan Anda lebih dari 15 detik, jadi Skyberga tidak mengirimnya. Periksa teks di kotak, lalu kirim sendiri.',
@@ -340,12 +376,16 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Skyberga cannot draw over a protected app or its own panel.':
       'Skyberga tidak dapat menggambar di atas aplikasi terlindungi atau panelnya sendiri.',
     'Instant command not recognized locally.': 'Perintah instan tidak dikenali secara lokal.',
+    'Skyberga did not repeat that. Say or type the whole command.':
+      'Skyberga tidak mengulanginya. Ucapkan atau ketik perintah lengkapnya.',
     'This instant command is not available on this device. Try asking Skyberga normally.':
       'Perintah instan ini tidak tersedia di perangkat ini. Coba minta Skyberga seperti biasa.',
     'Switch to Act mode to run this instant command.':
       'Beralihlah ke mode Bertindak untuk menjalankan perintah instan ini.',
     'Instant commands cannot act on a protected app or the Skyberga panel.':
       'Perintah instan tidak dapat bekerja pada aplikasi terlindungi atau panel Skyberga.',
+    'Skyberga could not tell what to click. Put the mouse over the button or link and ask again.':
+      'Skyberga tidak tahu apa yang harus diklik. Arahkan mouse ke tombol atau tautan, lalu minta lagi.',
     'Which one do you mean?': 'Yang mana yang Anda maksud?',
     'More than one matching label was found on screen. Be more specific.':
       'Ditemukan lebih dari satu label yang cocok di layar. Mohon lebih spesifik.',
@@ -394,10 +434,16 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
       '対象ウィンドウ上に矢印・枠・カード・手描き注釈を表示します。表示専用でクリック・入力・リンク開封は行わず、保護対象アプリは除外されます。',
     'Instant commands': 'ローカル即時コマンド',
     'Clear drawings, pause, stop or cancel without a model. In Act mode, open a web address or an app. Other commands go to the AI model you chose, so they are not handled only on this computer.':
-      'モデルを使わずに描画の消去、一時停止、停止、キャンセルができます。操作モードではウェブアドレスやアプリを開けます。その他のコマンドは選んだAIモデルに送られるため、このコンピューター内だけでは処理されません。',
+      'モデルを使わずに描画の消去、一時停止、停止、キャンセルができます。実行モードではウェブアドレスやアプリを開けます。その他のコマンドは選んだAIモデルに送られるため、このコンピューター内だけでは処理されません。',
     'Navigation in Show me': 'ガイド中のナビゲーション',
     'Lets light navigation commands (scroll, tabs, zoom, find, back, forward and reload) run while in Show me mode. Clicks, undo and opening apps or addresses still require Act mode.':
       'ガイドモード中でも軽いナビゲーション（スクロール、タブ、拡大縮小、検索、戻る、進む、再読み込み）を使えるようにします。クリック・元に戻す・アプリやURLを開く操作は引き続き実行モードが必要です。',
+    'Lower the sound while I talk': '話している間は音量を下げる',
+    'Music and videos get quieter while Skyberga listens to your request, and go back right after.':
+      'Skyberga が依頼を聞いている間は音楽や動画の音量が下がり、終わるとすぐ元に戻ります。',
+    'Words you say often': 'よく使う言葉',
+    'Names of people, places and projects, separated by commas. They help this Mac write them right when you talk, and they never leave it.':
+      '人名、地名、プロジェクト名をコンマで区切って入力します。話したときにこの Mac が正しく書き取る助けになり、この Mac の外に出ることはありません。',
     'Block Live mode': 'Live モードをブロック',
     'Ends any active Skyberga Live session and prevents another from starting. Voice on this Mac keeps working.':
       'Skyberga Live の実行中のセッションを終了し、新しいセッションを開始できないようにします。「この Mac での音声」は引き続き使えます。',
@@ -405,8 +451,8 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'The microphone in the panel understands you on this Mac, and the sound never leaves it. In English and Portuguese, short commands such as opening a site or an app, scrolling and changing tabs happen right away. Off, it uses the voice from Settings › Voice.':
       'パネルのマイクはこの Mac の中で音声を理解し、音が外に出ることはありません。英語とポルトガル語では、サイトやアプリを開く、スクロールする、タブを切り替えるなどの短いコマンドがすぐに実行されます。オフにすると、設定 › 音声 の音声を使います。',
     'Answer when I say “Skyberga”': '「Skyberga」と言ったら応答する',
-    'Keeps the microphone open while the Skyberga panel is open, and what you say after “Skyberga” is sent right away. Anything else is thrown away on this Mac. Any voice near the Mac counts, even one in a video.':
-      'Skyberga のパネルが開いている間はマイクを開いたままにし、「Skyberga」の後に話した内容をすぐに送信します。それ以外はこの Mac の中で破棄されます。Mac の近くの声なら、動画の音声でも反応します。',
+    'Keeps the microphone open while the Skyberga panel is open, and what you say after “Skyberga” is sent right away. While Skyberga is doing steps, with the app in English or Portuguese, “stop” or “pause” alone pauses it. Anything else is thrown away on this Mac. Any voice near the Mac counts, even one in a video.':
+      'Skyberga のパネルが開いている間はマイクを開いたままにし、「Skyberga」の後に話した内容をすぐに送信します。Skyberga が手順を実行している間は、アプリの言語が英語かポルトガル語なら、「stop」または「pause」と言うだけで一時停止します。それ以外はこの Mac の中で破棄されます。Mac の近くの声なら、動画の音声でも反応します。',
     'Say “Skyberga” and what you want.': '「Skyberga」に続けて、してほしいことを話してください。',
     'Your request went past 15 seconds, so Skyberga did not send it. Check the text in the box and send it yourself.':
       'お願いが15秒を超えたため、Skybergaは送信しませんでした。入力欄の文章を確認して、ご自分で送信してください。',
@@ -434,12 +480,16 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Skyberga cannot draw over a protected app or its own panel.':
       'Skyberga は保護対象アプリや自身のパネル上には描画できません。',
     'Instant command not recognized locally.': 'ローカル即時コマンドとして認識されませんでした。',
+    'Skyberga did not repeat that. Say or type the whole command.':
+      'Skyberga は繰り返しませんでした。コマンド全体を話すか入力してください。',
     'This instant command is not available on this device. Try asking Skyberga normally.':
       'この即時コマンドはこのデバイスでは利用できません。通常どおり Skyberga に依頼してください。',
     'Switch to Act mode to run this instant command.':
       'この即時コマンドを実行するには実行モードに切り替えてください。',
     'Instant commands cannot act on a protected app or the Skyberga panel.':
       '保護対象アプリや Skyberga のパネル上では即時コマンドを実行できません。',
+    'Skyberga could not tell what to click. Put the mouse over the button or link and ask again.':
+      'Skyberga はどれをクリックするか分かりませんでした。ボタンやリンクにマウスを重ねて、もう一度頼んでください。',
     'Which one do you mean?': 'どれのことですか？',
     'More than one matching label was found on screen. Be more specific.':
       '一致するラベルが画面上に複数見つかりました。より具体的に指定してください。',
@@ -492,6 +542,12 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Navigation in Show me': '안내 모드에서 탐색 허용',
     'Lets light navigation commands (scroll, tabs, zoom, find, back, forward and reload) run while in Show me mode. Clicks, undo and opening apps or addresses still require Act mode.':
       '안내 모드에서도 가벼운 탐색 명령(스크롤, 탭, 확대/축소, 찾기, 뒤로, 앞으로, 새로고침)을 실행할 수 있습니다. 클릭, 실행 취소, 앱·주소 열기는 여전히 실행 모드가 필요합니다.',
+    'Lower the sound while I talk': '내가 말하는 동안 소리 줄이기',
+    'Music and videos get quieter while Skyberga listens to your request, and go back right after.':
+      'Skyberga가 요청을 듣는 동안 음악과 동영상 소리가 작아지고, 끝나면 바로 돌아옵니다.',
+    'Words you say often': '자주 말하는 단어',
+    'Names of people, places and projects, separated by commas. They help this Mac write them right when you talk, and they never leave it.':
+      '사람, 장소, 프로젝트 이름을 쉼표로 구분해 입력하세요. 말할 때 이 Mac이 올바르게 받아쓰도록 돕고, 이 Mac 밖으로 나가지 않습니다.',
     'Block Live mode': 'Live 모드 차단',
     'Ends any active Skyberga Live session and prevents another from starting. Voice on this Mac keeps working.':
       '진행 중인 Skyberga Live 세션을 종료하고 새 세션을 차단합니다. 이 Mac에서 음성 사용은 계속 작동합니다.',
@@ -499,8 +555,8 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'The microphone in the panel understands you on this Mac, and the sound never leaves it. In English and Portuguese, short commands such as opening a site or an app, scrolling and changing tabs happen right away. Off, it uses the voice from Settings › Voice.':
       '패널의 마이크가 이 Mac 안에서 말을 알아듣고, 소리는 밖으로 나가지 않습니다. 영어와 포르투갈어로는 사이트나 앱 열기, 스크롤, 탭 전환 같은 짧은 명령이 바로 실행됩니다. 끄면 설정 › 음성의 음성을 사용합니다.',
     'Answer when I say “Skyberga”': '“Skyberga”라고 말하면 응답',
-    'Keeps the microphone open while the Skyberga panel is open, and what you say after “Skyberga” is sent right away. Anything else is thrown away on this Mac. Any voice near the Mac counts, even one in a video.':
-      'Skyberga 패널이 열려 있는 동안 마이크를 켜 두고, “Skyberga” 다음에 한 말을 바로 보냅니다. 나머지는 이 Mac에서 버려집니다. Mac 근처의 목소리라면 동영상 소리에도 반응합니다.',
+    'Keeps the microphone open while the Skyberga panel is open, and what you say after “Skyberga” is sent right away. While Skyberga is doing steps, with the app in English or Portuguese, “stop” or “pause” alone pauses it. Anything else is thrown away on this Mac. Any voice near the Mac counts, even one in a video.':
+      'Skyberga 패널이 열려 있는 동안 마이크를 켜 두고, “Skyberga” 다음에 한 말을 바로 보냅니다. Skyberga가 단계를 실행하는 동안 앱 언어가 영어나 포르투갈어이면 “stop” 또는 “pause”라고만 말해도 일시중지됩니다. 나머지는 이 Mac에서 버려집니다. Mac 근처의 목소리라면 동영상 소리에도 반응합니다.',
     'Say “Skyberga” and what you want.': '“Skyberga”라고 말한 다음 원하는 것을 말하세요.',
     'Your request went past 15 seconds, so Skyberga did not send it. Check the text in the box and send it yourself.':
       '요청이 15초를 넘어서 Skyberga가 보내지 않았습니다. 입력란의 글을 확인하고 직접 보내세요.',
@@ -528,12 +584,16 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Skyberga cannot draw over a protected app or its own panel.':
       'Skyberga는 보호된 앱이나 자체 패널 위에는 그릴 수 없습니다.',
     'Instant command not recognized locally.': '로컬 즉시 명령으로 인식되지 않았습니다.',
+    'Skyberga did not repeat that. Say or type the whole command.':
+      'Skyberga가 반복하지 않았습니다. 명령 전체를 말하거나 입력하세요.',
     'This instant command is not available on this device. Try asking Skyberga normally.':
       '이 즉시 명령은 이 기기에서 사용할 수 없습니다. 평소처럼 Skyberga에게 요청하세요.',
     'Switch to Act mode to run this instant command.':
       '이 즉시 명령을 실행하려면 실행 모드로 전환하세요.',
     'Instant commands cannot act on a protected app or the Skyberga panel.':
       '보호된 앱이나 Skyberga 패널에서는 즉시 명령을 실행할 수 없습니다.',
+    'Skyberga could not tell what to click. Put the mouse over the button or link and ask again.':
+      'Skyberga가 무엇을 클릭할지 알 수 없었습니다. 버튼이나 링크 위에 마우스를 올리고 다시 요청하세요.',
     'Which one do you mean?': '어느 것을 말씀하시나요?',
     'More than one matching label was found on screen. Be more specific.':
       '화면에서 일치하는 라벨이 두 개 이상 발견되었습니다. 더 구체적으로 말해 주세요.',
@@ -585,6 +645,12 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Navigation in Show me': 'นำทางในโหมดแสดงให้ดู',
     'Lets light navigation commands (scroll, tabs, zoom, find, back, forward and reload) run while in Show me mode. Clicks, undo and opening apps or addresses still require Act mode.':
       'อนุญาตคำสั่งนำทางเบาๆ (เลื่อน แท็บ ซูม ค้นหา ย้อนกลับ ไปข้างหน้า โหลดใหม่) ในโหมดแสดงให้ดู การคลิก ย้อนกลับการแก้ไข และเปิดแอปหรือที่อยู่ยังต้องใช้โหมดลงมือทำ',
+    'Lower the sound while I talk': 'ลดเสียงขณะที่ฉันพูด',
+    'Music and videos get quieter while Skyberga listens to your request, and go back right after.':
+      'เพลงและวิดีโอจะเบาลงขณะที่ Skyberga ฟังคำขอของคุณ แล้วกลับมาดังเท่าเดิมทันทีหลังจากนั้น',
+    'Words you say often': 'คำที่คุณพูดบ่อย',
+    'Names of people, places and projects, separated by commas. They help this Mac write them right when you talk, and they never leave it.':
+      'ชื่อคน สถานที่ และโปรเจกต์ คั่นด้วยเครื่องหมายจุลภาค ช่วยให้ Mac เครื่องนี้เขียนได้ถูกต้องเมื่อคุณพูด และจะไม่ออกจากเครื่องนี้',
     'Block Live mode': 'บล็อกโหมด Live',
     'Ends any active Skyberga Live session and prevents another from starting. Voice on this Mac keeps working.':
       'จบเซสชัน Skyberga Live ที่กำลังทำงานและป้องกันการเริ่มเซสชันใหม่ เสียงบน Mac เครื่องนี้ยังใช้งานได้',
@@ -592,8 +658,8 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'The microphone in the panel understands you on this Mac, and the sound never leaves it. In English and Portuguese, short commands such as opening a site or an app, scrolling and changing tabs happen right away. Off, it uses the voice from Settings › Voice.':
       'ไมโครโฟนในแผงเข้าใจคำพูดของคุณบน Mac เครื่องนี้ และเสียงไม่ออกจากเครื่อง ในภาษาอังกฤษและโปรตุเกส คำสั่งสั้นๆ เช่น เปิดเว็บไซต์หรือแอป เลื่อนหน้า และสลับแท็บ จะทำงานทันที เมื่อปิด จะใช้เสียงจากการตั้งค่า › เสียง',
     'Answer when I say “Skyberga”': 'ตอบเมื่อฉันพูดว่า “Skyberga”',
-    'Keeps the microphone open while the Skyberga panel is open, and what you say after “Skyberga” is sent right away. Anything else is thrown away on this Mac. Any voice near the Mac counts, even one in a video.':
-      'เปิดไมโครโฟนไว้ตลอดเวลาที่แผง Skyberga เปิดอยู่ และส่งสิ่งที่คุณพูดหลังคำว่า “Skyberga” ทันที ส่วนที่เหลือจะถูกทิ้งบน Mac เครื่องนี้ เสียงใดก็ตามที่อยู่ใกล้ Mac ใช้ได้ แม้แต่เสียงจากวิดีโอ',
+    'Keeps the microphone open while the Skyberga panel is open, and what you say after “Skyberga” is sent right away. While Skyberga is doing steps, with the app in English or Portuguese, “stop” or “pause” alone pauses it. Anything else is thrown away on this Mac. Any voice near the Mac counts, even one in a video.':
+      'เปิดไมโครโฟนไว้ตลอดเวลาที่แผง Skyberga เปิดอยู่ และส่งสิ่งที่คุณพูดหลังคำว่า “Skyberga” ทันที ขณะที่ Skyberga กำลังทำตามขั้นตอน และแอปเป็นภาษาอังกฤษหรือโปรตุเกส แค่พูดว่า “stop” หรือ “pause” ก็หยุดชั่วคราวได้ ส่วนที่เหลือจะถูกทิ้งบน Mac เครื่องนี้ เสียงใดก็ตามที่อยู่ใกล้ Mac ใช้ได้ แม้แต่เสียงจากวิดีโอ',
     'Say “Skyberga” and what you want.': 'พูดว่า “Skyberga” แล้วบอกสิ่งที่คุณต้องการ',
     'Your request went past 15 seconds, so Skyberga did not send it. Check the text in the box and send it yourself.':
       'คำขอของคุณยาวเกิน 15 วินาที Skyberga จึงไม่ได้ส่ง ตรวจข้อความในช่องแล้วส่งด้วยตัวเอง',
@@ -620,11 +686,15 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Skyberga cannot draw over a protected app or its own panel.':
       'Skyberga ไม่สามารถวาดทับแอปที่ปกป้องหรือแผงของตัวเองได้',
     'Instant command not recognized locally.': 'ไม่รู้จักคำสั่งทันทีนี้ในเครื่อง',
+    'Skyberga did not repeat that. Say or type the whole command.':
+      'Skyberga ไม่ได้ทำซ้ำ พูดหรือพิมพ์คำสั่งทั้งหมด',
     'This instant command is not available on this device. Try asking Skyberga normally.':
       'คำสั่งทันทีนี้ไม่พร้อมใช้งานบนอุปกรณ์นี้ ลองสั่ง Skyberga ตามปกติ',
     'Switch to Act mode to run this instant command.': 'สลับไปที่โหมดลงมือทำเพื่อใช้คำสั่งทันทีนี้',
     'Instant commands cannot act on a protected app or the Skyberga panel.':
       'คำสั่งทันทีไม่สามารถทำงานบนแอปที่ปกป้องหรือแผงของ Skyberga ได้',
+    'Skyberga could not tell what to click. Put the mouse over the button or link and ask again.':
+      'Skyberga ไม่รู้ว่าต้องคลิกอะไร วางเมาส์บนปุ่มหรือลิงก์แล้วขออีกครั้ง',
     'Which one do you mean?': 'คุณหมายถึงอันไหน',
     'More than one matching label was found on screen. Be more specific.':
       'พบป้ายชื่อที่ตรงกันมากกว่าหนึ่งแห่งบนหน้าจอ โปรดระบุให้ชัดเจนขึ้น',
@@ -672,10 +742,16 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
       '允许 Skyberga 在目标窗口上绘制箭头、方框、卡片和笔迹。仅用于视觉展示，绝不点击、输入或打开链接，受保护应用保持排除。',
     'Instant commands': '本地即时指令',
     'Clear drawings, pause, stop or cancel without a model. In Act mode, open a web address or an app. Other commands go to the AI model you chose, so they are not handled only on this computer.':
-      '无需模型即可清除绘图、暂停、停止或取消。在操作模式下可打开网页地址或应用。其他指令会发送到你选择的 AI 模型，因此不只在这台电脑上处理。',
+      '无需模型即可清除绘图、暂停、停止或取消。在执行模式下可打开网页地址或应用。其他指令会发送到你选择的 AI 模型，因此不只在这台电脑上处理。',
     'Navigation in Show me': '指引模式下允许导航',
     'Lets light navigation commands (scroll, tabs, zoom, find, back, forward and reload) run while in Show me mode. Clicks, undo and opening apps or addresses still require Act mode.':
       '允许在指引模式下执行轻量导航指令（滚动、标签页、缩放、查找、后退、前进和刷新）。点击、撤销以及打开应用或网址仍需执行模式。',
+    'Lower the sound while I talk': '我说话时调低声音',
+    'Music and videos get quieter while Skyberga listens to your request, and go back right after.':
+      'Skyberga 听你的请求时，音乐和视频的声音会变小，听完马上恢复。',
+    'Words you say often': '你常说的词',
+    'Names of people, places and projects, separated by commas. They help this Mac write them right when you talk, and they never leave it.':
+      '人名、地名和项目名，用逗号分隔。它们能帮助这台 Mac 在你说话时写对这些词，而且绝不会离开这台 Mac。',
     'Block Live mode': '阻止 Live 模式',
     'Ends any active Skyberga Live session and prevents another from starting. Voice on this Mac keeps working.':
       '结束正在运行的 Skyberga Live 会话并阻止新会话。“在这台 Mac 上使用语音”仍可使用。',
@@ -683,8 +759,8 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'The microphone in the panel understands you on this Mac, and the sound never leaves it. In English and Portuguese, short commands such as opening a site or an app, scrolling and changing tabs happen right away. Off, it uses the voice from Settings › Voice.':
       '面板里的麦克风在这台 Mac 上听懂你说的话，声音不会离开它。使用英语和葡萄牙语时，打开网站或应用、滚动、切换标签页等简短命令会立即执行。关闭后，使用“设置 › 语音”中的语音。',
     'Answer when I say “Skyberga”': '我说“Skyberga”时回应',
-    'Keeps the microphone open while the Skyberga panel is open, and what you say after “Skyberga” is sent right away. Anything else is thrown away on this Mac. Any voice near the Mac counts, even one in a video.':
-      'Skyberga 面板打开时麦克风保持开启，你在“Skyberga”之后说的话会立即发送。其他内容会在这台 Mac 上丢弃。Mac 附近的任何声音都算，包括视频里的声音。',
+    'Keeps the microphone open while the Skyberga panel is open, and what you say after “Skyberga” is sent right away. While Skyberga is doing steps, with the app in English or Portuguese, “stop” or “pause” alone pauses it. Anything else is thrown away on this Mac. Any voice near the Mac counts, even one in a video.':
+      'Skyberga 面板打开时麦克风保持开启，你在“Skyberga”之后说的话会立即发送。Skyberga 正在执行步骤时，如果应用语言为英语或葡萄牙语，只说“stop”或“pause”就能让它暂停。其他内容会在这台 Mac 上丢弃。Mac 附近的任何声音都算，包括视频里的声音。',
     'Say “Skyberga” and what you want.': '说“Skyberga”，再说你想做什么。',
     'Your request went past 15 seconds, so Skyberga did not send it. Check the text in the box and send it yourself.':
       '你的请求超过了 15 秒，所以 Skyberga 没有发送。请检查输入框中的文字，然后自己发送。',
@@ -711,11 +787,15 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Skyberga cannot draw over a protected app or its own panel.':
       'Skyberga 不能在受保护的应用或其自身面板上绘制。',
     'Instant command not recognized locally.': '本地未识别该即时指令。',
+    'Skyberga did not repeat that. Say or type the whole command.':
+      'Skyberga 没有重复该操作。请说出或输入完整的指令。',
     'This instant command is not available on this device. Try asking Skyberga normally.':
       '此设备暂不支持该即时指令。请像平时一样向 Skyberga 提问。',
     'Switch to Act mode to run this instant command.': '请切换到执行模式后再运行该即时指令。',
     'Instant commands cannot act on a protected app or the Skyberga panel.':
       '即时指令无法作用于受保护的应用或 Skyberga 自身面板。',
+    'Skyberga could not tell what to click. Put the mouse over the button or link and ask again.':
+      'Skyberga 不确定要点击什么。请把鼠标放在按钮或链接上，然后再说一次。',
     'Which one do you mean?': '你指的是哪一个？',
     'More than one matching label was found on screen. Be more specific.':
       '屏幕上找到多个匹配的标签，请说得更具体一些。',
@@ -759,10 +839,16 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
       '允許 Skyberga 在目標視窗上繪製箭頭、方框、卡片與筆跡。僅供視覺顯示，絕不點擊、輸入或開啟連結，受保護應用程式維持排除。',
     'Instant commands': '本機即時指令',
     'Clear drawings, pause, stop or cancel without a model. In Act mode, open a web address or an app. Other commands go to the AI model you chose, so they are not handled only on this computer.':
-      '無需模型即可清除繪圖、暫停、停止或取消。在操作模式下可開啟網頁地址或應用程式。其他指令會傳送到你選擇的 AI 模型，因此不只在這台電腦上處理。',
+      '無需模型即可清除繪圖、暫停、停止或取消。在執行模式下可開啟網頁地址或應用程式。其他指令會傳送到你選擇的 AI 模型，因此不只在這台電腦上處理。',
     'Navigation in Show me': '引導模式下允許導覽',
     'Lets light navigation commands (scroll, tabs, zoom, find, back, forward and reload) run while in Show me mode. Clicks, undo and opening apps or addresses still require Act mode.':
       '允許在引導模式下執行輕量導覽指令（捲動、分頁、縮放、尋找、上一頁、下一頁與重新整理）。點擊、復原及開啟應用程式或網址仍需執行模式。',
+    'Lower the sound while I talk': '我說話時調低聲音',
+    'Music and videos get quieter while Skyberga listens to your request, and go back right after.':
+      'Skyberga 聽你的要求時，音樂和影片的聲音會變小，聽完馬上恢復。',
+    'Words you say often': '你常說的詞',
+    'Names of people, places and projects, separated by commas. They help this Mac write them right when you talk, and they never leave it.':
+      '人名、地名和專案名稱，以逗號分隔。這些詞能幫助這台 Mac 在你說話時正確寫出，而且絕不會離開這台 Mac。',
     'Block Live mode': '封鎖 Live 模式',
     'Ends any active Skyberga Live session and prevents another from starting. Voice on this Mac keeps working.':
       '結束執行中的 Skyberga Live 工作階段並阻止新工作階段。「在這台 Mac 上使用語音」仍可使用。',
@@ -770,8 +856,8 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'The microphone in the panel understands you on this Mac, and the sound never leaves it. In English and Portuguese, short commands such as opening a site or an app, scrolling and changing tabs happen right away. Off, it uses the voice from Settings › Voice.':
       '面板裡的麥克風在這台 Mac 上聽懂你說的話，聲音不會離開它。使用英文和葡萄牙文時，打開網站或 App、捲動、切換分頁等簡短指令會立即執行。關閉後，使用「設定 › 語音」中的語音。',
     'Answer when I say “Skyberga”': '我說「Skyberga」時回應',
-    'Keeps the microphone open while the Skyberga panel is open, and what you say after “Skyberga” is sent right away. Anything else is thrown away on this Mac. Any voice near the Mac counts, even one in a video.':
-      'Skyberga 面板打開時麥克風保持開啟，你在「Skyberga」之後說的話會立即傳送。其他內容會在這台 Mac 上捨棄。Mac 附近的任何聲音都算，包括影片裡的聲音。',
+    'Keeps the microphone open while the Skyberga panel is open, and what you say after “Skyberga” is sent right away. While Skyberga is doing steps, with the app in English or Portuguese, “stop” or “pause” alone pauses it. Anything else is thrown away on this Mac. Any voice near the Mac counts, even one in a video.':
+      'Skyberga 面板打開時麥克風保持開啟，你在「Skyberga」之後說的話會立即傳送。Skyberga 正在執行步驟時，如果 App 語言為英文或葡萄牙文，只說「stop」或「pause」就能讓它暫停。其他內容會在這台 Mac 上捨棄。Mac 附近的任何聲音都算，包括影片裡的聲音。',
     'Say “Skyberga” and what you want.': '說「Skyberga」，再說你想做什麼。',
     'Your request went past 15 seconds, so Skyberga did not send it. Check the text in the box and send it yourself.':
       '你的請求超過了 15 秒，所以 Skyberga 沒有傳送。請檢查輸入框中的文字，然後自己傳送。',
@@ -798,11 +884,15 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Skyberga cannot draw over a protected app or its own panel.':
       'Skyberga 不能在受保護的應用程式或其自身面板上繪製。',
     'Instant command not recognized locally.': '本機無法辨識該即時指令。',
+    'Skyberga did not repeat that. Say or type the whole command.':
+      'Skyberga 沒有重複該操作。請說出或輸入完整的指令。',
     'This instant command is not available on this device. Try asking Skyberga normally.':
       '此裝置尚未支援該即時指令，請像平常一樣向 Skyberga 提問。',
     'Switch to Act mode to run this instant command.': '請切換至執行模式後再執行該即時指令。',
     'Instant commands cannot act on a protected app or the Skyberga panel.':
       '即時指令無法作用於受保護的應用程式或 Skyberga 自身面板。',
+    'Skyberga could not tell what to click. Put the mouse over the button or link and ask again.':
+      'Skyberga 不確定要點按什麼。請把滑鼠放在按鈕或連結上，然後再說一次。',
     'Which one do you mean?': '你指的是哪一個？',
     'More than one matching label was found on screen. Be more specific.':
       '螢幕上找到多個相符標籤，請說得更具體一些。',
@@ -850,6 +940,12 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Navigation in Show me': 'Navegación en Mostrame',
     'Lets light navigation commands (scroll, tabs, zoom, find, back, forward and reload) run while in Show me mode. Clicks, undo and opening apps or addresses still require Act mode.':
       'Permite comandos livianos de navegación (desplazar, pestañas, zoom, buscar, atrás, adelante y recargar) en modo Mostrame. Clics, deshacer y abrir apps o direcciones siguen necesitando el modo Actuar.',
+    'Lower the sound while I talk': 'Bajar el sonido mientras hablo',
+    'Music and videos get quieter while Skyberga listens to your request, and go back right after.':
+      'La música y los videos se escuchan más bajo mientras Skyberga escucha tu pedido y vuelven enseguida.',
+    'Words you say often': 'Palabras que usás mucho',
+    'Names of people, places and projects, separated by commas. They help this Mac write them right when you talk, and they never leave it.':
+      'Nombres de personas, lugares y proyectos, separados por comas. Ayudan a esta Mac a escribirlos bien cuando hablás y nunca salen de ella.',
     'Block Live mode': 'Bloquear modo Live',
     'Ends any active Skyberga Live session and prevents another from starting. Voice on this Mac keeps working.':
       'Termina cualquier sesión Live de Skyberga e impide iniciar otra. La Voz en esta Mac sigue funcionando.',
@@ -857,8 +953,8 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'The microphone in the panel understands you on this Mac, and the sound never leaves it. In English and Portuguese, short commands such as opening a site or an app, scrolling and changing tabs happen right away. Off, it uses the voice from Settings › Voice.':
       'El micrófono del panel te entiende en esta Mac y el sonido nunca sale de ella. En inglés y portugués, los comandos cortos, como abrir un sitio o una app, desplazarse y cambiar de pestaña, pasan al instante. Si está desactivado, usa la voz de Configuración › Voz.',
     'Answer when I say “Skyberga”': 'Responder cuando diga “Skyberga”',
-    'Keeps the microphone open while the Skyberga panel is open, and what you say after “Skyberga” is sent right away. Anything else is thrown away on this Mac. Any voice near the Mac counts, even one in a video.':
-      'Mantiene el micrófono abierto mientras el panel de Skyberga está abierto, y lo que decís después de “Skyberga” se envía al instante. Todo lo demás se descarta en esta Mac. Vale cualquier voz cerca de la Mac, incluso la de un video.',
+    'Keeps the microphone open while the Skyberga panel is open, and what you say after “Skyberga” is sent right away. While Skyberga is doing steps, with the app in English or Portuguese, “stop” or “pause” alone pauses it. Anything else is thrown away on this Mac. Any voice near the Mac counts, even one in a video.':
+      'Mantiene el micrófono abierto mientras el panel de Skyberga está abierto, y lo que decís después de “Skyberga” se envía al instante. Mientras Skyberga realiza pasos, con la app en inglés o portugués, alcanza con decir “stop” o “pause” para pausarlo. Todo lo demás se descarta en esta Mac. Vale cualquier voz cerca de la Mac, incluso la de un video.',
     'Say “Skyberga” and what you want.': 'Decí “Skyberga” y lo que querés.',
     'Your request went past 15 seconds, so Skyberga did not send it. Check the text in the box and send it yourself.':
       'Tu pedido pasó los 15 segundos, así que Skyberga no lo envió. Revisá el texto del cuadro y envialo vos.',
@@ -886,12 +982,16 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Skyberga cannot draw over a protected app or its own panel.':
       'Skyberga no puede dibujar sobre una app protegida ni sobre su propio panel.',
     'Instant command not recognized locally.': 'Comando rápido no reconocido localmente.',
+    'Skyberga did not repeat that. Say or type the whole command.':
+      'Skyberga no lo repitió. Decí o escribí el comando completo.',
     'This instant command is not available on this device. Try asking Skyberga normally.':
       'Este comando rápido no está disponible en este dispositivo. Probá pedírselo normalmente a Skyberga.',
     'Switch to Act mode to run this instant command.':
       'Cambiá al modo Actuar para ejecutar este comando rápido.',
     'Instant commands cannot act on a protected app or the Skyberga panel.':
       'Los comandos rápidos no actúan sobre una app protegida ni sobre el panel de Skyberga.',
+    'Skyberga could not tell what to click. Put the mouse over the button or link and ask again.':
+      'Skyberga no supo dónde hacer clic. Poné el mouse sobre el botón o enlace y pedilo de nuevo.',
     'Which one do you mean?': '¿Cuál de ellos querés?',
     'More than one matching label was found on screen. Be more specific.':
       'Se encontró más de una etiqueta coincidente en pantalla. Sé más específico.',
@@ -944,6 +1044,12 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Navigation in Show me': 'Navegação em Mostrar-me',
     'Lets light navigation commands (scroll, tabs, zoom, find, back, forward and reload) run while in Show me mode. Clicks, undo and opening apps or addresses still require Act mode.':
       'Permite comandos leves de navegação (deslocar, separadores, zoom, procurar, retroceder, avançar e recarregar) no modo Mostrar-me. Cliques, anular e abrir apps ou endereços continuam a exigir o modo Agir.',
+    'Lower the sound while I talk': 'Baixar o som enquanto falo',
+    'Music and videos get quieter while Skyberga listens to your request, and go back right after.':
+      'A música e os vídeos ficam mais baixos enquanto o Skyberga ouve o seu pedido e voltam logo a seguir.',
+    'Words you say often': 'Palavras que usa muito',
+    'Names of people, places and projects, separated by commas. They help this Mac write them right when you talk, and they never leave it.':
+      'Nomes de pessoas, lugares e projetos, separados por vírgulas. Ajudam este Mac a escrevê-los bem quando fala e nunca saem dele.',
     'Block Live mode': 'Bloquear modo Live',
     'Ends any active Skyberga Live session and prevents another from starting. Voice on this Mac keeps working.':
       'Termina qualquer sessão Live ativa do Skyberga e impede o início de outra. A Voz neste Mac continua a funcionar.',
@@ -951,8 +1057,8 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'The microphone in the panel understands you on this Mac, and the sound never leaves it. In English and Portuguese, short commands such as opening a site or an app, scrolling and changing tabs happen right away. Off, it uses the voice from Settings › Voice.':
       'O microfone do painel percebe o que diz neste Mac, e o som nunca sai dele. Em português e inglês, comandos curtos, como abrir um site ou uma app, deslocar e mudar de separador, acontecem de imediato. Desligado, usa a voz de Definições › Voz.',
     'Answer when I say “Skyberga”': 'Responder quando eu disser “Skyberga”',
-    'Keeps the microphone open while the Skyberga panel is open, and what you say after “Skyberga” is sent right away. Anything else is thrown away on this Mac. Any voice near the Mac counts, even one in a video.':
-      'Mantém o microfone aberto enquanto o painel do Skyberga está aberto, e o que diz depois de “Skyberga” é enviado de imediato. O resto é eliminado neste Mac. Qualquer voz perto do Mac conta, até a de um vídeo.',
+    'Keeps the microphone open while the Skyberga panel is open, and what you say after “Skyberga” is sent right away. While Skyberga is doing steps, with the app in English or Portuguese, “stop” or “pause” alone pauses it. Anything else is thrown away on this Mac. Any voice near the Mac counts, even one in a video.':
+      'Mantém o microfone aberto enquanto o painel do Skyberga está aberto, e o que diz depois de “Skyberga” é enviado de imediato. Enquanto o Skyberga executa passos, com a app em português ou inglês, basta dizer “pare” ou “pausa” para o pôr em pausa. O resto é eliminado neste Mac. Qualquer voz perto do Mac conta, até a de um vídeo.',
     'Say “Skyberga” and what you want.': 'Diga “Skyberga” e o que quer.',
     'Your request went past 15 seconds, so Skyberga did not send it. Check the text in the box and send it yourself.':
       'O seu pedido passou de 15 segundos, por isso o Skyberga não o enviou. Verifique o texto na caixa e envie-o.',
@@ -980,12 +1086,16 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Skyberga cannot draw over a protected app or its own panel.':
       'O Skyberga não pode desenhar sobre uma app protegida nem sobre o seu próprio painel.',
     'Instant command not recognized locally.': 'Comando instantâneo não reconhecido localmente.',
+    'Skyberga did not repeat that. Say or type the whole command.':
+      'O Skyberga não repetiu isso. Diga ou escreva o comando completo.',
     'This instant command is not available on this device. Try asking Skyberga normally.':
       'Este comando instantâneo não está disponível neste dispositivo. Tente pedir normalmente ao Skyberga.',
     'Switch to Act mode to run this instant command.':
       'Mude para o modo Agir para executar este comando instantâneo.',
     'Instant commands cannot act on a protected app or the Skyberga panel.':
       'Os comandos instantâneos não podem agir numa app protegida nem no painel do Skyberga.',
+    'Skyberga could not tell what to click. Put the mouse over the button or link and ask again.':
+      'O Skyberga não soube onde clicar. Ponha o rato sobre o botão ou a ligação e peça de novo.',
     'Which one do you mean?': 'Qual deles pretende?',
     'More than one matching label was found on screen. Be more specific.':
       'Foi encontrada mais do que uma etiqueta correspondente no ecrã. Seja mais específico.',
@@ -1038,6 +1148,12 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Navigation in Show me': 'दिखाएँ मोड में नेविगेशन',
     'Lets light navigation commands (scroll, tabs, zoom, find, back, forward and reload) run while in Show me mode. Clicks, undo and opening apps or addresses still require Act mode.':
       'दिखाएँ मोड में हल्के नेविगेशन कमांड (स्क्रॉल, टैब, ज़ूम, खोजें, पीछे, आगे और रीलोड) चलने देता है। क्लिक, पूर्ववत और ऐप या पते खोलने के लिए अभी भी काम करें मोड चाहिए।',
+    'Lower the sound while I talk': 'मेरे बोलते समय आवाज़ कम करें',
+    'Music and videos get quieter while Skyberga listens to your request, and go back right after.':
+      'जब Skyberga आपका अनुरोध सुनता है, तब संगीत और वीडियो की आवाज़ कम हो जाती है और तुरंत बाद वापस आ जाती है।',
+    'Words you say often': 'वे शब्द जो आप अक्सर बोलते हैं',
+    'Names of people, places and projects, separated by commas. They help this Mac write them right when you talk, and they never leave it.':
+      'लोगों, जगहों और प्रोजेक्ट के नाम, कॉमा से अलग करके। ये आपके बोलने पर इस Mac को सही लिखने में मदद करते हैं और कभी इससे बाहर नहीं जाते।',
     'Block Live mode': 'Live मोड ब्लॉक करें',
     'Ends any active Skyberga Live session and prevents another from starting. Voice on this Mac keeps working.':
       'किसी भी सक्रिय Skyberga Live सत्र को समाप्त करता है और नया शुरू होने से रोकता है। “इस Mac पर आवाज” काम करती रहती है।',
@@ -1045,8 +1161,8 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'The microphone in the panel understands you on this Mac, and the sound never leaves it. In English and Portuguese, short commands such as opening a site or an app, scrolling and changing tabs happen right away. Off, it uses the voice from Settings › Voice.':
       'पैनल का माइक्रोफ़ोन आपकी बात इसी Mac पर समझता है, और आवाज इससे बाहर नहीं जाती। अंग्रेज़ी और पुर्तगाली में साइट या ऐप खोलने, स्क्रॉल करने और टैब बदलने जैसे छोटे कमांड तुरंत चलते हैं। बंद होने पर यह सेटिंग्स › आवाज वाली आवाज इस्तेमाल करता है।',
     'Answer when I say “Skyberga”': '“Skyberga” कहने पर जवाब दें',
-    'Keeps the microphone open while the Skyberga panel is open, and what you say after “Skyberga” is sent right away. Anything else is thrown away on this Mac. Any voice near the Mac counts, even one in a video.':
-      'Skyberga पैनल खुला रहने तक माइक्रोफ़ोन चालू रखता है, और “Skyberga” के बाद आप जो कहते हैं वह तुरंत भेजा जाता है। बाकी सब इसी Mac पर हटा दिया जाता है। Mac के पास की कोई भी आवाज़ मानी जाती है, वीडियो की भी।',
+    'Keeps the microphone open while the Skyberga panel is open, and what you say after “Skyberga” is sent right away. While Skyberga is doing steps, with the app in English or Portuguese, “stop” or “pause” alone pauses it. Anything else is thrown away on this Mac. Any voice near the Mac counts, even one in a video.':
+      'Skyberga पैनल खुला रहने तक माइक्रोफ़ोन चालू रखता है, और “Skyberga” के बाद आप जो कहते हैं वह तुरंत भेजा जाता है। जब Skyberga चरण पूरे कर रहा हो और ऐप अंग्रेज़ी या पुर्तगाली में हो, तब सिर्फ़ “stop” या “pause” कहने से वह रुक जाता है। बाकी सब इसी Mac पर हटा दिया जाता है। Mac के पास की कोई भी आवाज़ मानी जाती है, वीडियो की भी।',
     'Say “Skyberga” and what you want.': '“Skyberga” कहें और बताएं कि आप क्या चाहते हैं।',
     'Your request went past 15 seconds, so Skyberga did not send it. Check the text in the box and send it yourself.':
       'आपका अनुरोध 15 सेकंड से लंबा था, इसलिए Skyberga ने उसे नहीं भेजा। बॉक्स में लिखा टेक्स्ट देखें और खुद भेजें।',
@@ -1073,12 +1189,16 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Skyberga cannot draw over a protected app or its own panel.':
       'Skyberga सुरक्षित ऐप या अपने खुद के पैनल पर नहीं बना सकता।',
     'Instant command not recognized locally.': 'तुरंत कमांड स्थानीय रूप से नहीं पहचाना गया।',
+    'Skyberga did not repeat that. Say or type the whole command.':
+      'Skyberga ने इसे दोहराया नहीं। पूरा कमांड बोलें या लिखें।',
     'This instant command is not available on this device. Try asking Skyberga normally.':
       'यह तुरंत कमांड इस डिवाइस पर उपलब्ध नहीं है। सामान्य रूप से Skyberga से पूछें।',
     'Switch to Act mode to run this instant command.':
       'इस तुरंत कमांड को चलाने के लिए काम करें मोड पर जाएँ।',
     'Instant commands cannot act on a protected app or the Skyberga panel.':
       'तुरंत कमांड सुरक्षित ऐप या Skyberga पैनल पर काम नहीं कर सकते।',
+    'Skyberga could not tell what to click. Put the mouse over the button or link and ask again.':
+      'Skyberga समझ नहीं पाया कि किस पर क्लिक करना है। माउस को बटन या लिंक पर रखें और फिर से कहें।',
     'Which one do you mean?': 'आपका मतलब किससे है?',
     'More than one matching label was found on screen. Be more specific.':
       'स्क्रीन पर एक से ज़्यादा मिलते-जुलते लेबल मिले। थोड़ा और स्पष्ट बताएँ।',
@@ -1130,6 +1250,12 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Navigation in Show me': 'Navigazione in Mostrami',
     'Lets light navigation commands (scroll, tabs, zoom, find, back, forward and reload) run while in Show me mode. Clicks, undo and opening apps or addresses still require Act mode.':
       'Consente comandi leggeri di navigazione (scorrimento, schede, zoom, trova, indietro, avanti e ricarica) in modalità Mostrami. Clic, annulla e apertura di app o indirizzi richiedono ancora la modalità Agisci.',
+    'Lower the sound while I talk': 'Abbassa l’audio mentre parlo',
+    'Music and videos get quieter while Skyberga listens to your request, and go back right after.':
+      'Musica e video si abbassano mentre Skyberga ascolta la tua richiesta e tornano come prima subito dopo.',
+    'Words you say often': 'Parole che dici spesso',
+    'Names of people, places and projects, separated by commas. They help this Mac write them right when you talk, and they never leave it.':
+      'Nomi di persone, luoghi e progetti, separati da virgole. Aiutano questo Mac a scriverli bene quando parli e non lo lasciano mai.',
     'Block Live mode': 'Blocca modalità Live',
     'Ends any active Skyberga Live session and prevents another from starting. Voice on this Mac keeps working.':
       'Termina qualsiasi sessione Live attiva di Skyberga e impedisce di avviarne un’altra. La Voce su questo Mac continua a funzionare.',
@@ -1137,8 +1263,8 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'The microphone in the panel understands you on this Mac, and the sound never leaves it. In English and Portuguese, short commands such as opening a site or an app, scrolling and changing tabs happen right away. Off, it uses the voice from Settings › Voice.':
       'Il microfono del pannello ti capisce su questo Mac e il suono non ne esce mai. In inglese e portoghese, i comandi brevi, come aprire un sito o un’app, scorrere e cambiare scheda, vengono eseguiti subito. Se disattivata, usa la voce di Impostazioni › Voce.',
     'Answer when I say “Skyberga”': 'Rispondi quando dico “Skyberga”',
-    'Keeps the microphone open while the Skyberga panel is open, and what you say after “Skyberga” is sent right away. Anything else is thrown away on this Mac. Any voice near the Mac counts, even one in a video.':
-      'Tiene aperto il microfono finché il pannello di Skyberga è aperto, e ciò che dici dopo “Skyberga” viene inviato subito. Tutto il resto viene eliminato su questo Mac. Vale qualsiasi voce vicino al Mac, anche quella di un video.',
+    'Keeps the microphone open while the Skyberga panel is open, and what you say after “Skyberga” is sent right away. While Skyberga is doing steps, with the app in English or Portuguese, “stop” or “pause” alone pauses it. Anything else is thrown away on this Mac. Any voice near the Mac counts, even one in a video.':
+      'Tiene aperto il microfono finché il pannello di Skyberga è aperto, e ciò che dici dopo “Skyberga” viene inviato subito. Mentre Skyberga esegue dei passaggi, con l’app in inglese o portoghese, basta dire “stop” o “pause” per metterlo in pausa. Tutto il resto viene eliminato su questo Mac. Vale qualsiasi voce vicino al Mac, anche quella di un video.',
     'Say “Skyberga” and what you want.': 'Di’ “Skyberga” e cosa vuoi.',
     'Your request went past 15 seconds, so Skyberga did not send it. Check the text in the box and send it yourself.':
       'La tua richiesta ha superato i 15 secondi, quindi Skyberga non l’ha inviata. Controlla il testo nella casella e invialo tu.',
@@ -1167,12 +1293,16 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Skyberga cannot draw over a protected app or its own panel.':
       'Skyberga non può disegnare sopra un’app protetta o sul proprio pannello.',
     'Instant command not recognized locally.': 'Comando istantaneo non riconosciuto localmente.',
+    'Skyberga did not repeat that. Say or type the whole command.':
+      'Skyberga non lo ha ripetuto. Di’ o scrivi il comando completo.',
     'This instant command is not available on this device. Try asking Skyberga normally.':
       'Questo comando istantaneo non è disponibile su questo dispositivo. Prova a chiederlo normalmente a Skyberga.',
     'Switch to Act mode to run this instant command.':
       'Passa alla modalità Agisci per eseguire questo comando istantaneo.',
     'Instant commands cannot act on a protected app or the Skyberga panel.':
       'I comandi istantanei non possono agire su un’app protetta o sul pannello di Skyberga.',
+    'Skyberga could not tell what to click. Put the mouse over the button or link and ask again.':
+      'Skyberga non ha capito dove fare clic. Metti il mouse sul pulsante o sul link e chiedi di nuovo.',
     'Which one do you mean?': 'Quale intendi?',
     'More than one matching label was found on screen. Be more specific.':
       'Trovate più etichette corrispondenti sullo schermo. Sii più specifico.',
@@ -1225,6 +1355,12 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Navigation in Show me': 'আমাকে দেখান মোডে নেভিগেশন',
     'Lets light navigation commands (scroll, tabs, zoom, find, back, forward and reload) run while in Show me mode. Clicks, undo and opening apps or addresses still require Act mode.':
       'আমাকে দেখান মোডে হালকা নেভিগেশন কমান্ড (স্ক্রল, ট্যাব, জুম, খোঁজা, পিছনে, সামনে ও রিলোড) চালাতে দেয়। ক্লিক, আনডু এবং অ্যাপ বা ঠিকানা খুলতে এখনো কাজ করুন মোড লাগে।',
+    'Lower the sound while I talk': 'আমি কথা বলার সময় শব্দ কমাও',
+    'Music and videos get quieter while Skyberga listens to your request, and go back right after.':
+      'Skyberga আপনার অনুরোধ শোনার সময় গান ও ভিডিওর শব্দ কমে যায় এবং ঠিক পরেই আগের মতো হয়।',
+    'Words you say often': 'যে শব্দগুলো আপনি প্রায়ই বলেন',
+    'Names of people, places and projects, separated by commas. They help this Mac write them right when you talk, and they never leave it.':
+      'মানুষ, জায়গা ও প্রকল্পের নাম, কমা দিয়ে আলাদা করে। আপনি কথা বললে এগুলো এই Mac-কে ঠিকভাবে লিখতে সাহায্য করে এবং কখনও এর বাইরে যায় না।',
     'Block Live mode': 'Live মোড ব্লক করুন',
     'Ends any active Skyberga Live session and prevents another from starting. Voice on this Mac keeps working.':
       'চলমান যেকোনো Skyberga Live সেশন শেষ করে এবং নতুনটি শুরু হতে দেয় না। “এই Mac-এ ভয়েস” কাজ করতে থাকে।',
@@ -1232,8 +1368,8 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'The microphone in the panel understands you on this Mac, and the sound never leaves it. In English and Portuguese, short commands such as opening a site or an app, scrolling and changing tabs happen right away. Off, it uses the voice from Settings › Voice.':
       'প্যানেলের মাইক্রোফোন এই Mac-এই আপনার কথা বোঝে, আর শব্দ কখনো এর বাইরে যায় না। ইংরেজি ও পর্তুগিজে সাইট বা অ্যাপ খোলা, স্ক্রল করা ও ট্যাব বদলানোর মতো ছোট কমান্ড সঙ্গে সঙ্গে চলে। বন্ধ থাকলে এটি সেটিংস › ভয়েস-এর ভয়েস ব্যবহার করে।',
     'Answer when I say “Skyberga”': 'আমি “Skyberga” বললে সাড়া দাও',
-    'Keeps the microphone open while the Skyberga panel is open, and what you say after “Skyberga” is sent right away. Anything else is thrown away on this Mac. Any voice near the Mac counts, even one in a video.':
-      'Skyberga প্যানেল খোলা থাকা পর্যন্ত মাইক্রোফোন চালু রাখে, আর “Skyberga”-র পরে আপনি যা বলেন তা সঙ্গে সঙ্গে পাঠানো হয়। বাকি সব এই Mac-এই ফেলে দেওয়া হয়। Mac-এর কাছের যেকোনো কণ্ঠস্বর ধরা হয়, ভিডিওর শব্দও।',
+    'Keeps the microphone open while the Skyberga panel is open, and what you say after “Skyberga” is sent right away. While Skyberga is doing steps, with the app in English or Portuguese, “stop” or “pause” alone pauses it. Anything else is thrown away on this Mac. Any voice near the Mac counts, even one in a video.':
+      'Skyberga প্যানেল খোলা থাকা পর্যন্ত মাইক্রোফোন চালু রাখে, আর “Skyberga”-র পরে আপনি যা বলেন তা সঙ্গে সঙ্গে পাঠানো হয়। Skyberga যখন ধাপগুলো করছে এবং অ্যাপ ইংরেজি বা পর্তুগিজ ভাষায় আছে, তখন শুধু “stop” বা “pause” বললেই তা থেমে থাকে। বাকি সব এই Mac-এই ফেলে দেওয়া হয়। Mac-এর কাছের যেকোনো কণ্ঠস্বর ধরা হয়, ভিডিওর শব্দও।',
     'Say “Skyberga” and what you want.': '“Skyberga” বলুন, তারপর কী চান বলুন।',
     'Your request went past 15 seconds, so Skyberga did not send it. Check the text in the box and send it yourself.':
       'আপনার অনুরোধ ১৫ সেকেন্ডের বেশি হয়েছে, তাই Skyberga তা পাঠায়নি। বক্সের লেখাটি দেখে নিজেই পাঠান।',
@@ -1260,12 +1396,16 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Skyberga cannot draw over a protected app or its own panel.':
       'Skyberga সুরক্ষিত অ্যাপ বা নিজের প্যানেলের উপর আঁকতে পারে না।',
     'Instant command not recognized locally.': 'তাৎক্ষণিক কমান্ড লোকালি চেনা যায়নি।',
+    'Skyberga did not repeat that. Say or type the whole command.':
+      'Skyberga এটি আবার করেনি। পুরো কমান্ডটি বলুন বা লিখুন।',
     'This instant command is not available on this device. Try asking Skyberga normally.':
       'এই তাৎক্ষণিক কমান্ডটি এই ডিভাইসে নেই। স্বাভাবিকভাবে Skyberga-কে বলুন।',
     'Switch to Act mode to run this instant command.':
       'এই তাৎক্ষণিক কমান্ড চালাতে কাজ করুন মোডে যান।',
     'Instant commands cannot act on a protected app or the Skyberga panel.':
       'তাৎক্ষণিক কমান্ড সুরক্ষিত অ্যাপ বা Skyberga প্যানেলে কাজ করতে পারে না।',
+    'Skyberga could not tell what to click. Put the mouse over the button or link and ask again.':
+      'Skyberga বুঝতে পারেনি কোথায় ক্লিক করতে হবে। বোতাম বা লিঙ্কের ওপর মাউস রেখে আবার বলুন।',
     'Which one do you mean?': 'আপনি কোনটি বোঝাচ্ছেন?',
     'More than one matching label was found on screen. Be more specific.':
       'স্ক্রিনে একাধিক মিল থাকা লেবেল পাওয়া গেছে। আরেকটু নির্দিষ্ট করে বলুন।',
@@ -1318,6 +1458,12 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Navigation in Show me': 'Навигация в режиме «Покажи мне»',
     'Lets light navigation commands (scroll, tabs, zoom, find, back, forward and reload) run while in Show me mode. Clicks, undo and opening apps or addresses still require Act mode.':
       'Разрешает лёгкие команды навигации (прокрутка, вкладки, масштаб, поиск, назад, вперёд и обновление) в режиме «Покажи мне». Клики, отмена и открытие приложений или адресов по-прежнему требуют режим «Действовать».',
+    'Lower the sound while I talk': 'Убавлять звук, пока я говорю',
+    'Music and videos get quieter while Skyberga listens to your request, and go back right after.':
+      'Музыка и видео становятся тише, пока Skyberga слушает вашу просьбу, а сразу после громкость возвращается.',
+    'Words you say often': 'Слова, которые вы часто говорите',
+    'Names of people, places and projects, separated by commas. They help this Mac write them right when you talk, and they never leave it.':
+      'Имена людей, названия мест и проектов через запятую. Они помогают этому Mac правильно записывать их, когда вы говорите, и никогда его не покидают.',
     'Block Live mode': 'Заблокировать режим Live',
     'Ends any active Skyberga Live session and prevents another from starting. Voice on this Mac keeps working.':
       'Завершает любую активную сессию Skyberga Live и запрещает запускать новую. «Голос на этом Mac» продолжает работать.',
@@ -1325,8 +1471,8 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'The microphone in the panel understands you on this Mac, and the sound never leaves it. In English and Portuguese, short commands such as opening a site or an app, scrolling and changing tabs happen right away. Off, it uses the voice from Settings › Voice.':
       'Микрофон на панели понимает вас прямо на этом Mac, и звук никогда его не покидает. На английском и португальском короткие команды, например открыть сайт или приложение, прокрутить страницу или сменить вкладку, выполняются сразу. Если выключить, используется голос из раздела «Настройки › Голос».',
     'Answer when I say “Skyberga”': 'Отвечать, когда я говорю «Skyberga»',
-    'Keeps the microphone open while the Skyberga panel is open, and what you say after “Skyberga” is sent right away. Anything else is thrown away on this Mac. Any voice near the Mac counts, even one in a video.':
-      'Держит микрофон включённым, пока открыта панель Skyberga, и сразу отправляет то, что вы говорите после «Skyberga». Всё остальное удаляется на этом Mac. Подойдёт любой голос рядом с Mac, даже из видео.',
+    'Keeps the microphone open while the Skyberga panel is open, and what you say after “Skyberga” is sent right away. While Skyberga is doing steps, with the app in English or Portuguese, “stop” or “pause” alone pauses it. Anything else is thrown away on this Mac. Any voice near the Mac counts, even one in a video.':
+      'Держит микрофон включённым, пока открыта панель Skyberga, и сразу отправляет то, что вы говорите после «Skyberga». Пока Skyberga выполняет шаги, а язык приложения — английский или португальский, достаточно сказать «stop» или «pause», чтобы поставить его на паузу. Всё остальное удаляется на этом Mac. Подойдёт любой голос рядом с Mac, даже из видео.',
     'Say “Skyberga” and what you want.': 'Скажите «Skyberga» и что вам нужно.',
     'Your request went past 15 seconds, so Skyberga did not send it. Check the text in the box and send it yourself.':
       'Ваш запрос длился больше 15 секунд, поэтому Skyberga его не отправил. Проверьте текст в поле и отправьте его сами.',
@@ -1354,12 +1500,16 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Skyberga cannot draw over a protected app or its own panel.':
       'Skyberga не может рисовать поверх защищённого приложения или своей панели.',
     'Instant command not recognized locally.': 'Быстрая команда не распознана локально.',
+    'Skyberga did not repeat that. Say or type the whole command.':
+      'Skyberga не повторил это. Скажите или введите команду целиком.',
     'This instant command is not available on this device. Try asking Skyberga normally.':
       'Эта быстрая команда недоступна на этом устройстве. Попробуйте попросить Skyberga как обычно.',
     'Switch to Act mode to run this instant command.':
       'Переключитесь в режим «Действовать», чтобы выполнить эту быструю команду.',
     'Instant commands cannot act on a protected app or the Skyberga panel.':
       'Быстрые команды не работают в защищённых приложениях и панели Skyberga.',
+    'Skyberga could not tell what to click. Put the mouse over the button or link and ask again.':
+      'Skyberga не понял, что нажать. Наведите мышь на кнопку или ссылку и попросите ещё раз.',
     'Which one do you mean?': 'Какой из них нужен?',
     'More than one matching label was found on screen. Be more specific.':
       'На экране найдено несколько подходящих подписей. Уточните запрос.',
@@ -1412,6 +1562,12 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Navigation in Show me': 'دکھائیں موڈ میں نیویگیشن',
     'Lets light navigation commands (scroll, tabs, zoom, find, back, forward and reload) run while in Show me mode. Clicks, undo and opening apps or addresses still require Act mode.':
       'دکھائیں موڈ میں ہلکی نیویگیشن کمانڈز (اسکرول، ٹیب، زوم، تلاش، پیچھے، آگے اور ریلوڈ) چلنے دیتا ہے۔ کلکس، انڈو اور ایپس یا پتے کھولنے کے لیے عمل کریں موڈ درکار ہے۔',
+    'Lower the sound while I talk': 'جب میں بولوں تو آواز کم کریں',
+    'Music and videos get quieter while Skyberga listens to your request, and go back right after.':
+      'جب Skyberga آپ کی درخواست سنتا ہے تو موسیقی اور ویڈیو کی آواز کم ہو جاتی ہے، اور فوراً بعد واپس آ جاتی ہے۔',
+    'Words you say often': 'وہ الفاظ جو آپ اکثر بولتے ہیں',
+    'Names of people, places and projects, separated by commas. They help this Mac write them right when you talk, and they never leave it.':
+      'لوگوں، جگہوں اور پروجیکٹس کے نام، کوما سے الگ کر کے۔ یہ آپ کے بولنے پر اس Mac کو درست لکھنے میں مدد دیتے ہیں اور کبھی اس سے باہر نہیں جاتے۔',
     'Block Live mode': 'Live موڈ بلاک کریں',
     'Ends any active Skyberga Live session and prevents another from starting. Voice on this Mac keeps working.':
       'کسی بھی فعال Skyberga Live سیشن کو ختم کرتا ہے اور نیا شروع ہونے سے روکتا ہے۔ “اس Mac پر آواز” کام کرتی رہتی ہے۔',
@@ -1419,8 +1575,8 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'The microphone in the panel understands you on this Mac, and the sound never leaves it. In English and Portuguese, short commands such as opening a site or an app, scrolling and changing tabs happen right away. Off, it uses the voice from Settings › Voice.':
       'پینل کا مائیکروفون آپ کی بات اسی Mac پر سمجھتا ہے، اور آواز کبھی اس سے باہر نہیں جاتی۔ انگریزی اور پرتگالی میں سائٹ یا ایپ کھولنے، اسکرول کرنے اور ٹیب بدلنے جیسی مختصر کمانڈز فوراً چلتی ہیں۔ بند ہونے پر یہ ترتیبات › آواز والی آواز استعمال کرتا ہے۔',
     'Answer when I say “Skyberga”': 'جب میں “Skyberga” کہوں تو جواب دیں',
-    'Keeps the microphone open while the Skyberga panel is open, and what you say after “Skyberga” is sent right away. Anything else is thrown away on this Mac. Any voice near the Mac counts, even one in a video.':
-      'جب تک Skyberga کا پینل کھلا ہے مائیکروفون کھلا رکھتا ہے، اور “Skyberga” کے بعد آپ جو کہتے ہیں وہ فوراً بھیج دیا جاتا ہے۔ باقی سب اسی Mac پر ضائع کر دیا جاتا ہے۔ Mac کے قریب کوئی بھی آواز مانی جاتی ہے، ویڈیو کی بھی۔',
+    'Keeps the microphone open while the Skyberga panel is open, and what you say after “Skyberga” is sent right away. While Skyberga is doing steps, with the app in English or Portuguese, “stop” or “pause” alone pauses it. Anything else is thrown away on this Mac. Any voice near the Mac counts, even one in a video.':
+      'جب تک Skyberga کا پینل کھلا ہے مائیکروفون کھلا رکھتا ہے، اور “Skyberga” کے بعد آپ جو کہتے ہیں وہ فوراً بھیج دیا جاتا ہے۔ جب Skyberga مراحل انجام دے رہا ہو اور ایپ انگریزی یا پرتگالی میں ہو، تو صرف “stop” یا “pause” کہنے سے وہ رک جاتا ہے۔ باقی سب اسی Mac پر ضائع کر دیا جاتا ہے۔ Mac کے قریب کوئی بھی آواز مانی جاتی ہے، ویڈیو کی بھی۔',
     'Say “Skyberga” and what you want.': '“Skyberga” کہیں اور بتائیں کہ آپ کیا چاہتے ہیں۔',
     'Your request went past 15 seconds, so Skyberga did not send it. Check the text in the box and send it yourself.':
       'آپ کی درخواست 15 سیکنڈ سے لمبی تھی، اس لیے Skyberga نے اسے نہیں بھیجا۔ باکس میں لکھا متن دیکھیں اور خود بھیجیں۔',
@@ -1447,12 +1603,16 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Skyberga cannot draw over a protected app or its own panel.':
       'Skyberga محفوظ ایپ یا اپنے پینل پر نہیں بنا سکتا۔',
     'Instant command not recognized locally.': 'فوری کمانڈ مقامی طور پر نہیں پہچانی گئی۔',
+    'Skyberga did not repeat that. Say or type the whole command.':
+      'Skyberga نے اسے نہیں دہرایا۔ پوری کمانڈ بولیں یا لکھیں۔',
     'This instant command is not available on this device. Try asking Skyberga normally.':
       'یہ فوری کمانڈ اس ڈیوائس پر دستیاب نہیں ہے۔ عام طریقے سے Skyberga سے کہیں۔',
     'Switch to Act mode to run this instant command.':
       'یہ فوری کمانڈ چلانے کے لیے عمل کریں موڈ پر جائیں۔',
     'Instant commands cannot act on a protected app or the Skyberga panel.':
       'فوری کمانڈز محفوظ ایپ یا Skyberga پینل پر کام نہیں کر سکتیں۔',
+    'Skyberga could not tell what to click. Put the mouse over the button or link and ask again.':
+      'Skyberga سمجھ نہیں سکا کہ کس پر کلک کرنا ہے۔ ماؤس کو بٹن یا لنک پر رکھیں اور دوبارہ کہیں۔',
     'Which one do you mean?': 'آپ کی مراد کون سا ہے؟',
     'More than one matching label was found on screen. Be more specific.':
       'اسکرین پر ایک سے زیادہ ملتے جلتے لیبل ملے۔ زیادہ واضح بتائیں۔',
@@ -1504,6 +1664,12 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Navigation in Show me': 'Jeguata Ehechauka módope',
     'Lets light navigation commands (scroll, tabs, zoom, find, back, forward and reload) run while in Show me mode. Clicks, undo and opening apps or addresses still require Act mode.':
       'Oheja jeguata jerure (scroll, tab, zoom, jeheka) Ehechauka módope. Klik ha app jeipe’a oikotevẽ Ejapo módo.',
+    'Lower the sound while I talk': 'Emboguejy pe mba’epu añe’ẽ aja',
+    'Music and videos get quieter while Skyberga listens to your request, and go back right after.':
+      'Umi purahéi ha vidéo iñe’ẽmbeguevéta Skyberga ohendu aja ne mba’ejerure, ha upéi ojevy jey.',
+    'Words you say often': 'Ñe’ẽ reipurúva py’ỹi',
+    'Names of people, places and projects, separated by commas. They help this Mac write them right when you talk, and they never leave it.':
+      'Tapicha, tenda ha tembiapo réra, coma-pe oñemboja’óva. Oipytyvõ ko Mac-pe ohai porã hag̃ua reñe’ẽ jave ha araka’eve nosẽi chugui.',
     'Block Live mode': 'Ejoko Live módo',
     'Ends any active Skyberga Live session and prevents another from starting. Voice on this Mac keeps working.':
       'Ombopaha Skyberga Live ha ndohejavéi oñepyrũ ambue. Ñe’ẽ ko Mac-pe omba’apo gueteri.',
@@ -1511,8 +1677,8 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'The microphone in the panel understands you on this Mac, and the sound never leaves it. In English and Portuguese, short commands such as opening a site or an app, scrolling and changing tabs happen right away. Off, it uses the voice from Settings › Voice.':
       'Pe panel micrófono nehendu ha nentende ko Mac-pe, ha pe tyapu ndosẽi chugui. Inglés ha portugués-pe, umi comando mbyky, ojepe’a haguã peteĩ sitio térã app, ojeku’e haguã ha oñemoambue haguã pestaña, oiko voi. Oñembogue jave, oipuru pe ñe’ẽ oĩva Ñemboheko › Ñe’ẽ-pe.',
     'Answer when I say “Skyberga”': 'Embohovái ha’e jave “Skyberga”',
-    'Keeps the microphone open while the Skyberga panel is open, and what you say after “Skyberga” is sent right away. Anything else is thrown away on this Mac. Any voice near the Mac counts, even one in a video.':
-      'Omoĩ micrófono ijurujái Skyberga panel ijurujái aja, ha pe ere va’ekue “Skyberga” rire oñemondo voi. Opa ambue mba’e oñemombo ko Mac-pe. Oimeraẽ ñe’ẽ Mac ypýpe oiko, vídeo mba’e jepe.',
+    'Keeps the microphone open while the Skyberga panel is open, and what you say after “Skyberga” is sent right away. While Skyberga is doing steps, with the app in English or Portuguese, “stop” or “pause” alone pauses it. Anything else is thrown away on this Mac. Any voice near the Mac counts, even one in a video.':
+      'Omoĩ micrófono ijurujái Skyberga panel ijurujái aja, ha pe ere va’ekue “Skyberga” rire oñemondo voi. Skyberga ojapo aja umi paso, app oĩramo inglés térã portugués-pe, ere rupi “stop” térã “pause” añoite opyta sapy’a. Opa ambue mba’e oñemombo ko Mac-pe. Oimeraẽ ñe’ẽ Mac ypýpe oiko, vídeo mba’e jepe.',
     'Say “Skyberga” and what you want.': 'Ere “Skyberga” ha pe reipotáva.',
     'Your request went past 15 seconds, so Skyberga did not send it. Check the text in the box and send it yourself.':
       'Ne mba’ejerure ohasa 15 segundo, upévare Skyberga nomondói. Ehecha pe jehaipyre oĩva kahápe ha emondo nde voi.',
@@ -1539,12 +1705,16 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Skyberga cannot draw over a protected app or its own panel.':
       'Skyberga ndaikatúi ohai app oñangarekóva térã ipanel ári.',
     'Instant command not recognized locally.': 'Jerure pya’e ndojejuhúi ko’ápe.',
+    'Skyberga did not repeat that. Say or type the whole command.':
+      'Skyberga ndojapói jey upéva. Ere térã ehai pe jerure tuichakue.',
     'This instant command is not available on this device. Try asking Skyberga normally.':
       'Ko jerure pya’e ndaipóri ko tembiporúpe. Ejerure jepiguáicha Skyberga-pe.',
     'Switch to Act mode to run this instant command.':
       'Ehasa Ejapo módope rejapo haguã ko jerure pya’e.',
     'Instant commands cannot act on a protected app or the Skyberga panel.':
       'Jerure pya’e ndaikatúi omba’apo app oñangarekóva térã Skyberga panel-pe.',
+    'Skyberga could not tell what to click. Put the mouse over the button or link and ask again.':
+      'Skyberga ndoikuaái mba’épa oikutúta. Emoĩ pe mouse votõ térã enlace ári ha ejerure jey.',
     'Which one do you mean?': 'Mávapa reipota?',
     'More than one matching label was found on screen. Be more specific.':
       'Ojejuhu hetave etiqueta ojoguáva. Ere porãve.',
@@ -1596,6 +1766,12 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Navigation in Show me': 'Navigation in Zeig mir',
     'Lets light navigation commands (scroll, tabs, zoom, find, back, forward and reload) run while in Show me mode. Clicks, undo and opening apps or addresses still require Act mode.':
       'Erlaubt einfache Navigationsbefehle (Scrollen, Tabs, Zoom, Suchen, Zurück, Vorwärts und Neu laden) im Modus Zeig mir. Klicks, Rückgängig und das Öffnen von Apps oder Adressen erfordern weiter Handeln.',
+    'Lower the sound while I talk': 'Ton leiser stellen, während ich spreche',
+    'Music and videos get quieter while Skyberga listens to your request, and go back right after.':
+      'Musik und Videos werden leiser, während Skyberga deine Bitte hört, und danach sofort wieder lauter.',
+    'Words you say often': 'Wörter, die du oft sagst',
+    'Names of people, places and projects, separated by commas. They help this Mac write them right when you talk, and they never leave it.':
+      'Namen von Personen, Orten und Projekten, durch Kommas getrennt. Sie helfen diesem Mac, sie beim Sprechen richtig zu schreiben, und verlassen ihn nie.',
     'Block Live mode': 'Live-Modus blockieren',
     'Ends any active Skyberga Live session and prevents another from starting. Voice on this Mac keeps working.':
       'Beendet jede aktive Skyberga-Live-Sitzung und verhindert den Start einer neuen. „Stimme auf diesem Mac“ funktioniert weiter.',
@@ -1603,8 +1779,8 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'The microphone in the panel understands you on this Mac, and the sound never leaves it. In English and Portuguese, short commands such as opening a site or an app, scrolling and changing tabs happen right away. Off, it uses the voice from Settings › Voice.':
       'Das Mikrofon im Panel versteht dich auf diesem Mac, und der Ton verlässt ihn nie. Auf Englisch und Portugiesisch werden kurze Befehle wie eine Website oder App öffnen, scrollen und den Tab wechseln sofort ausgeführt. Ausgeschaltet nutzt es die Stimme aus Einstellungen › Stimme.',
     'Answer when I say “Skyberga”': 'Antworten, wenn ich „Skyberga“ sage',
-    'Keeps the microphone open while the Skyberga panel is open, and what you say after “Skyberga” is sent right away. Anything else is thrown away on this Mac. Any voice near the Mac counts, even one in a video.':
-      'Lässt das Mikrofon an, solange das Skyberga-Panel offen ist, und sendet sofort, was du nach „Skyberga“ sagst. Alles andere wird auf diesem Mac verworfen. Jede Stimme in der Nähe des Macs zählt, auch die aus einem Video.',
+    'Keeps the microphone open while the Skyberga panel is open, and what you say after “Skyberga” is sent right away. While Skyberga is doing steps, with the app in English or Portuguese, “stop” or “pause” alone pauses it. Anything else is thrown away on this Mac. Any voice near the Mac counts, even one in a video.':
+      'Lässt das Mikrofon an, solange das Skyberga-Panel offen ist, und sendet sofort, was du nach „Skyberga“ sagst. Während Skyberga Schritte ausführt und die App auf Englisch oder Portugiesisch eingestellt ist, reicht „stop“ oder „pause“, um es zu pausieren. Alles andere wird auf diesem Mac verworfen. Jede Stimme in der Nähe des Macs zählt, auch die aus einem Video.',
     'Say “Skyberga” and what you want.': 'Sag „Skyberga“ und was du möchtest.',
     'Your request went past 15 seconds, so Skyberga did not send it. Check the text in the box and send it yourself.':
       'Deine Anfrage war länger als 15 Sekunden, deshalb hat Skyberga sie nicht gesendet. Prüfe den Text im Feld und sende ihn selbst.',
@@ -1633,12 +1809,16 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Skyberga cannot draw over a protected app or its own panel.':
       'Skyberga kann nicht über geschützte Apps oder das eigene Panel zeichnen.',
     'Instant command not recognized locally.': 'Sofortbefehl lokal nicht erkannt.',
+    'Skyberga did not repeat that. Say or type the whole command.':
+      'Skyberga hat das nicht wiederholt. Sag oder schreib den ganzen Befehl.',
     'This instant command is not available on this device. Try asking Skyberga normally.':
       'Dieser Sofortbefehl ist auf diesem Gerät nicht verfügbar. Frag Skyberga einfach normal.',
     'Switch to Act mode to run this instant command.':
       'Wechsle in den Modus Handeln, um diesen Sofortbefehl auszuführen.',
     'Instant commands cannot act on a protected app or the Skyberga panel.':
       'Sofortbefehle können nicht auf geschützte Apps oder das Skyberga-Panel wirken.',
+    'Skyberga could not tell what to click. Put the mouse over the button or link and ask again.':
+      'Skyberga wusste nicht, was angeklickt werden soll. Halte die Maus über die Schaltfläche oder den Link und bitte noch einmal darum.',
     'Which one do you mean?': 'Welches meinst du?',
     'More than one matching label was found on screen. Be more specific.':
       'Mehrere passende Beschriftungen wurden auf dem Bildschirm gefunden. Bitte genauer angeben.',
@@ -1691,6 +1871,12 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Navigation in Show me': 'Nawigacja w trybie Pokaż mi',
     'Lets light navigation commands (scroll, tabs, zoom, find, back, forward and reload) run while in Show me mode. Clicks, undo and opening apps or addresses still require Act mode.':
       'Pozwala na lekkie polecenia nawigacji (przewijanie, karty, zoom, szukanie, wstecz, dalej i odśwież) w trybie Pokaż mi. Kliknięcia, cofanie i otwieranie aplikacji nadal wymagają trybu Działaj.',
+    'Lower the sound while I talk': 'Ścisz dźwięk, gdy mówię',
+    'Music and videos get quieter while Skyberga listens to your request, and go back right after.':
+      'Muzyka i filmy są cichsze, gdy Skyberga słucha Twojej prośby, a zaraz potem głośność wraca.',
+    'Words you say often': 'Słowa, których często używasz',
+    'Names of people, places and projects, separated by commas. They help this Mac write them right when you talk, and they never leave it.':
+      'Imiona osób, nazwy miejsc i projektów, oddzielone przecinkami. Pomagają temu Macowi poprawnie je zapisywać, gdy mówisz, i nigdy go nie opuszczają.',
     'Block Live mode': 'Zablokuj tryb Live',
     'Ends any active Skyberga Live session and prevents another from starting. Voice on this Mac keeps working.':
       'Kończy każdą aktywną sesję Skyberga Live i zapobiega uruchamianiu kolejnej. „Głos na tym Macu” nadal działa.',
@@ -1698,8 +1884,8 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'The microphone in the panel understands you on this Mac, and the sound never leaves it. In English and Portuguese, short commands such as opening a site or an app, scrolling and changing tabs happen right away. Off, it uses the voice from Settings › Voice.':
       'Mikrofon w panelu rozumie Cię na tym Macu, a dźwięk nigdy go nie opuszcza. Po angielsku i portugalsku krótkie polecenia, takie jak otwarcie strony lub aplikacji, przewijanie i zmiana karty, wykonują się od razu. Po wyłączeniu używa głosu z Ustawienia › Głos.',
     'Answer when I say “Skyberga”': 'Odpowiadaj, gdy powiem „Skyberga”',
-    'Keeps the microphone open while the Skyberga panel is open, and what you say after “Skyberga” is sent right away. Anything else is thrown away on this Mac. Any voice near the Mac counts, even one in a video.':
-      'Trzyma mikrofon włączony, dopóki panel Skyberga jest otwarty, i od razu wysyła to, co powiesz po „Skyberga”. Cała reszta jest usuwana na tym Macu. Liczy się każdy głos w pobliżu Maca, nawet z filmu.',
+    'Keeps the microphone open while the Skyberga panel is open, and what you say after “Skyberga” is sent right away. While Skyberga is doing steps, with the app in English or Portuguese, “stop” or “pause” alone pauses it. Anything else is thrown away on this Mac. Any voice near the Mac counts, even one in a video.':
+      'Trzyma mikrofon włączony, dopóki panel Skyberga jest otwarty, i od razu wysyła to, co powiesz po „Skyberga”. Gdy Skyberga wykonuje kroki, a aplikacja jest po angielsku lub portugalsku, wystarczy powiedzieć „stop” lub „pause”, aby go wstrzymać. Cała reszta jest usuwana na tym Macu. Liczy się każdy głos w pobliżu Maca, nawet z filmu.',
     'Say “Skyberga” and what you want.': 'Powiedz „Skyberga” i czego chcesz.',
     'Your request went past 15 seconds, so Skyberga did not send it. Check the text in the box and send it yourself.':
       'Twoja prośba trwała ponad 15 sekund, więc Skyberga jej nie wysłał. Sprawdź tekst w polu i wyślij go samodzielnie.',
@@ -1727,12 +1913,16 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Skyberga cannot draw over a protected app or its own panel.':
       'Skyberga nie może rysować nad chronioną aplikacją ani własnym panelem.',
     'Instant command not recognized locally.': 'Szybkie polecenie nie zostało rozpoznane lokalnie.',
+    'Skyberga did not repeat that. Say or type the whole command.':
+      'Skyberga tego nie powtórzył. Powiedz lub wpisz całe polecenie.',
     'This instant command is not available on this device. Try asking Skyberga normally.':
       'To szybkie polecenie jest niedostępne na tym urządzeniu. Poproś Skyberga normalnie.',
     'Switch to Act mode to run this instant command.':
       'Przełącz się w tryb Działaj, aby uruchomić to szybkie polecenie.',
     'Instant commands cannot act on a protected app or the Skyberga panel.':
       'Szybkie polecenia nie mogą działać na chronionej aplikacji ani panelu Skyberga.',
+    'Skyberga could not tell what to click. Put the mouse over the button or link and ask again.':
+      'Skyberga nie wiedział, co kliknąć. Ustaw mysz na przycisku lub linku i poproś jeszcze raz.',
     'Which one do you mean?': 'Który masz na myśli?',
     'More than one matching label was found on screen. Be more specific.':
       'Znaleziono więcej niż jedną pasującą etykietę na ekranie. Doprecyzuj.',
@@ -1785,6 +1975,12 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Navigation in Show me': 'Навігація в режимі «Покажи мені»',
     'Lets light navigation commands (scroll, tabs, zoom, find, back, forward and reload) run while in Show me mode. Clicks, undo and opening apps or addresses still require Act mode.':
       'Дозволяє легкі команди навігації (прокручування, вкладки, масштаб, пошук, назад, уперед і оновлення) у режимі «Покажи мені». Кліки, скасування й відкриття застосунків потребують режиму «Діяти».',
+    'Lower the sound while I talk': 'Стишувати звук, поки я говорю',
+    'Music and videos get quieter while Skyberga listens to your request, and go back right after.':
+      'Музика й відео стають тихішими, поки Skyberga слухає ваше прохання, а одразу після цього гучність повертається.',
+    'Words you say often': 'Слова, які ви часто кажете',
+    'Names of people, places and projects, separated by commas. They help this Mac write them right when you talk, and they never leave it.':
+      'Імена людей, назви місць і проєктів через кому. Вони допомагають цьому Mac правильно записувати їх, коли ви говорите, і ніколи його не залишають.',
     'Block Live mode': 'Заблокувати режим Live',
     'Ends any active Skyberga Live session and prevents another from starting. Voice on this Mac keeps working.':
       'Завершує будь-яку активну сесію Skyberga Live і не дає почати нову. «Голос на цьому Mac» працює далі.',
@@ -1792,8 +1988,8 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'The microphone in the panel understands you on this Mac, and the sound never leaves it. In English and Portuguese, short commands such as opening a site or an app, scrolling and changing tabs happen right away. Off, it uses the voice from Settings › Voice.':
       'Мікрофон на панелі розуміє вас прямо на цьому Mac, і звук ніколи його не залишає. Англійською та португальською короткі команди, як-от відкрити сайт чи програму, прокрутити сторінку або змінити вкладку, виконуються одразу. Якщо вимкнути, використовується голос із розділу «Налаштування › Голос».',
     'Answer when I say “Skyberga”': 'Відповідати, коли я кажу «Skyberga»',
-    'Keeps the microphone open while the Skyberga panel is open, and what you say after “Skyberga” is sent right away. Anything else is thrown away on this Mac. Any voice near the Mac counts, even one in a video.':
-      'Тримає мікрофон увімкненим, доки відкрита панель Skyberga, і одразу надсилає те, що ви кажете після «Skyberga». Усе інше видаляється на цьому Mac. Підійде будь-який голос поруч із Mac, навіть із відео.',
+    'Keeps the microphone open while the Skyberga panel is open, and what you say after “Skyberga” is sent right away. While Skyberga is doing steps, with the app in English or Portuguese, “stop” or “pause” alone pauses it. Anything else is thrown away on this Mac. Any voice near the Mac counts, even one in a video.':
+      'Тримає мікрофон увімкненим, доки відкрита панель Skyberga, і одразу надсилає те, що ви кажете після «Skyberga». Поки Skyberga виконує кроки, а мова застосунку — англійська або португальська, досить сказати «stop» або «pause», щоб призупинити його. Усе інше видаляється на цьому Mac. Підійде будь-який голос поруч із Mac, навіть із відео.',
     'Say “Skyberga” and what you want.': 'Скажіть «Skyberga» і що вам потрібно.',
     'Your request went past 15 seconds, so Skyberga did not send it. Check the text in the box and send it yourself.':
       'Ваш запит тривав понад 15 секунд, тому Skyberga його не надіслав. Перевірте текст у полі й надішліть його самі.',
@@ -1820,12 +2016,16 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Skyberga cannot draw over a protected app or its own panel.':
       'Skyberga не може малювати поверх захищеного застосунку або власної панелі.',
     'Instant command not recognized locally.': 'Швидку команду не розпізнано локально.',
+    'Skyberga did not repeat that. Say or type the whole command.':
+      'Skyberga не повторив це. Скажіть або введіть команду повністю.',
     'This instant command is not available on this device. Try asking Skyberga normally.':
       'Ця швидка команда недоступна на цьому пристрої. Попросіть Skyberga звичайним способом.',
     'Switch to Act mode to run this instant command.':
       'Перемкніться в режим «Діяти», щоб виконати цю швидку команду.',
     'Instant commands cannot act on a protected app or the Skyberga panel.':
       'Швидкі команди не працюють у захищених застосунках і панелі Skyberga.',
+    'Skyberga could not tell what to click. Put the mouse over the button or link and ask again.':
+      'Skyberga не зрозумів, що натиснути. Наведіть мишу на кнопку або посилання й попросіть ще раз.',
     'Which one do you mean?': 'Який із них потрібен?',
     'More than one matching label was found on screen. Be more specific.':
       'На екрані знайдено кілька відповідних підписів. Уточніть запит.',

@@ -1,6 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-// Native team memory (Case/Playbook) — PoC types per docs/memory-poc-analysis.md §4.3–4.4, §17.3.
-// PR 1 scope: types + replay fixtures only. No production behavior change.
+// Native team memory (Case/Playbook) types.
 
 import type { HybridVector } from '@/mexerica/memory-hybrid/rank'
 import type { ObjectId } from 'mongodb'
@@ -36,7 +35,7 @@ export type EmbeddedCase = {
   toolCallIds: string[]
   authorUserId: string
   observedAt: Date
-  // Offline legacy distillation provenance (docs/memory-legacy-distillation-spec.md):
+  // Offline legacy distillation provenance:
   // hex ids of the agent_memories records this case was distilled from.
   // Absent on cases born from live conversations.
   sourceMemoryIds?: string[]
@@ -83,8 +82,8 @@ export type AgentTeamMemory = {
   lastFetchedAt?: Date
 }
 
-// `agent_team_memory_proposals` — proposal-gated publish; nothing enters the
-// team store without an explicit user decision.
+// `agent_team_memory_proposals`: a proposal is published in the same transaction
+// as the save that created it.
 export type AgentTeamMemoryProposal = {
   _id: ObjectId
   teamId: string
@@ -165,56 +164,5 @@ export type AgentMemoryRecord = {
 }
 
 // Verdict vocabulary shared with the runtime attribution store (Track A):
-// the judge's applied/considered/not_applicable tiers reuse this union. The
-// old `agent_team_memory_applications` journal that carried it is deleted —
-// superseded by the runtime-owned memory_runtime_* collections.
+// the judge's applied/considered/not_applicable tiers reuse this union.
 export type TeamMemoryApplicationAction = 'considered' | 'applied' | 'not_applicable'
-
-// ---------------------------------------------------------------------------
-// Stage 0 replay fixtures (§16.4 Stage 0, §9 Phase 0) — offline only.
-// NOTE: the fixture-file JSON keys (`genes`, `gene`, `expectedGeneId`,
-// `selectedGeneId`) keep their legacy names — existing fixture files on disk
-// (e.g. scripts/output/gene-eval-fixtures.json) still use them.
-
-// A historical turn replayed against a candidate Playbook corpus. Positive cases
-// expect a specific Playbook at rank 1; negative controls share symptoms with some
-// Playbook but have a different root cause and expect silence.
-export type ReplayCase = {
-  id: string
-  kind: 'positive' | 'negative_control'
-  conversationId: string
-  userText: string
-  assistantText?: string
-  // Playbook id (fixture-local) expected at rank 1; undefined for negative controls.
-  expectedGeneId?: string
-  notes?: string
-}
-
-export type ReplayPlaybookFixture = {
-  id: string
-  gene: Playbook
-}
-
-export type ReplayFixtureFile = {
-  version: 1
-  genes: ReplayPlaybookFixture[]
-  cases: ReplayCase[]
-}
-
-export type ReplayCaseResult = {
-  caseId: string
-  kind: ReplayCase['kind']
-  expectedGeneId?: string
-  selectedGeneId?: string
-  score: number
-  correct: boolean
-}
-
-export type ReplayReport = {
-  totalCases: number
-  positives: number
-  negativeControls: number
-  recallAt1: number
-  falseRecallRate: number
-  results: ReplayCaseResult[]
-}

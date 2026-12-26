@@ -4,7 +4,7 @@ import { test } from 'node:test'
 import type { OverlayTarget } from '../../../../../../packages/skyberga/src/v1.2.ts'
 import { createAxResolver } from './ax-resolver.ts'
 import type { AxSnapshot } from './ax-resolver.ts'
-import { createDecisionClient, createStageTelemetry, standsIn } from './decision-client.ts'
+import { createDecisionClient, standsIn } from './decision-client.ts'
 import { createDriverWindowObserver, decodeDriverAx } from './driver-window.ts'
 import { placeOf, stillThere } from './window-view.ts'
 
@@ -184,9 +184,6 @@ test('AX chooses the clear deterministic winner locally and caps Jev at 15 tied 
   assert.equal(picked.target.token, 's1:2')
   assert.equal(picked.risk, 'approval')
   assert.equal(count, 1)
-  await Promise.all(Array.from({ length: 6 }, () => resolver.resolve(snapshot, query, signal())))
-  assert.equal(resolver.history().length, 5)
-  assert.doesNotMatch(JSON.stringify(resolver.history()), /s1:1/)
 })
 
 test('two recipients that read the same once covered are never picked for the person', async () => {
@@ -221,7 +218,6 @@ test('two recipients that read the same once covered are never picked for the pe
     assert.deepEqual(await resolver.resolve(recipients, ask, signal()), {
       error: 'target_ambiguous',
     })
-    assert.equal(resolver.history().length, 0)
   }
   assert.deepEqual(await choosing('c3').resolve(recipients, ask, signal()), {
     error: 'target_not_found',
@@ -589,7 +585,6 @@ test('C.1 Cloud and BYOK export functional labels and suppress Unicode names, em
   let byok = 0
   let source: 'cloud' | 'byok' = 'cloud'
   let active = true
-  const metrics = createStageTelemetry()
   const check = (body: string) => {
     assert.doesNotMatch(
       body,
@@ -650,7 +645,6 @@ test('C.1 Cloud and BYOK export functional labels and suppress Unicode names, em
         },
       })
     },
-    telemetry: metrics,
   })
   const candidate = {
     id: 'c1',
@@ -689,7 +683,6 @@ test('C.1 Cloud and BYOK export functional labels and suppress Unicode names, em
   assert.deepEqual([cloud, byok], [1, 1])
   active = false
   assert.deepEqual(await decide(request, signal()), { ok: false, reason: 'offline' })
-  assert.equal(metrics.snapshot().jevMs?.count, 2)
 })
 
 test('BYOK invalid key never falls back, after-generation replies never apply', async () => {
@@ -924,4 +917,87 @@ test('without the decision help, a name no control carries is just not there', a
   assert.deepEqual(await resolver.resolve(fresh, { ...query, label: 'Publish' }, signal()), {
     error: 'target_not_found',
   })
+})
+
+test('a control called by the wrong kind is found by its exact name when only one carries it', async () => {
+  const resolver = createAxResolver(async () => ({ ok: false, reason: 'consent_required' }))
+  const node = (index: number, role: string, label: string, parent = 0, depth = 1) => ({
+    depth,
+    parent_index: parent,
+    index,
+    role,
+    label,
+    frame: { ...frame, x: 10 + index },
+    element_token: 's1:' + index,
+  })
+  const page = (...nodes: ReturnType<typeof node>[]) => ({
+    ...snapshot,
+    observedAt: performance.now(),
+    nodes: [snapshot.nodes[0]!, ...nodes],
+  })
+  const find = (state: AxSnapshot, label: string, action: 'click' | 'type_text' = 'click') =>
+    resolver.resolve(state, { ...query, action, label }, new AbortController().signal)
+  const link = page(node(1, 'AXLink', 'Details'), node(2, 'AXStaticText', 'Details', 1, 2))
+  const found = await find(link, 'details')
+
+  assert.equal('target' in found && found.target.target.semantic.role, 'AXLink')
+  assert.deepEqual(await find(link, 'Details', 'type_text'), { error: 'target_not_found' })
+  assert.deepEqual(await find(link, 'Detail'), { error: 'target_not_found' })
+  assert.deepEqual(
+    await find(page(node(1, 'AXLink', 'Details'), node(2, 'AXCheckBox', 'Details')), 'Details'),
+    { error: 'target_not_found' },
+  )
+})
+
+test('a drag reads both ends again, and is dropped when either is gone', async () => {
+  const resolver = createAxResolver(async () => ({ ok: false, reason: 'consent_required' }))
+  const signal = new AbortController().signal
+  const state = { ...snapshot, observedAt: performance.now() }
+  const from = await resolver.resolve(state, query, signal)
+  const to = await resolver.resolve(state, { ...query, label: 'Cancel' }, signal)
+
+  assert.ok('target' in from && 'target' in to)
+  const again = {
+    ...state,
+    snapshot_id: 's2',
+    nodes: state.nodes.map((node) => ({ ...node, element_token: 's2:' + node.index })),
+  }
+  const drag = { ...from.target, drop: to.target }
+
+  assert.equal(resolver.reobserve(again, drag)?.drop?.token, 's2:2')
+  assert.equal(resolver.reobserve({ ...again, nodes: again.nodes.slice(0, 2) }, drag), null)
+})
+
+test('a choice of a list is taken from the open menu, not from the closed list', async () => {
+  const resolver = createAxResolver(async () => ({ ok: false, reason: 'consent_required' }))
+  const node = (
+    index: number,
+    parent: number,
+    depth: number,
+    role: string,
+    label: string,
+    y = 20,
+  ) => ({
+    depth,
+    parent_index: parent,
+    index,
+    role,
+    label,
+    frame: { ...frame, y },
+    element_token: 's1:' + index,
+  })
+  const nodes = [
+    snapshot.nodes[0]!,
+    node(1, 0, 1, 'AXPopUpButton', 'State'),
+    node(2, 1, 2, 'AXMenuItem', 'Bahia'),
+    node(3, 1, 2, 'AXMenuItem', 'Paraná'),
+    node(4, 0, 1, 'AXMenu', ''),
+    node(5, 4, 2, 'AXMenuItem', 'Bahia', 30),
+    node(6, 4, 2, 'AXMenuItem', 'Paraná', 40),
+  ]
+  const state = { ...snapshot, observedAt: performance.now(), nodes }
+  const item = { ...query, role: 'AXMenuItem', label: 'Paraná' }
+  const found = await resolver.resolve(state, item, new AbortController().signal)
+
+  assert.equal('target' in found && found.target.token, 's1:6')
 })

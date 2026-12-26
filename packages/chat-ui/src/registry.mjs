@@ -1,27 +1,11 @@
 import { z } from 'zod'
 
-import {
-  CATALOG_VERSION,
-  MAX_BLOCK_BYTES,
-  MAX_BLOCKS_PER_MESSAGE,
-  MAX_FALLBACK_LENGTH,
-  utf8ByteLength,
-} from './limits.mjs'
+import { CATALOG_VERSION, MAX_BLOCK_BYTES, MAX_FALLBACK_LENGTH, utf8ByteLength } from './limits.mjs'
 
 const BLOCK_TYPE_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/
-const BLOCK_ID_RE = /^([a-z0-9]+(?:-[a-z0-9]+)*)@([1-9]\d*)$/
 
 export function formatBlockId(type, version) {
   return `${type}@${version}`
-}
-
-export function parseBlockId(id) {
-  if (typeof id !== 'string') return null
-  const match = BLOCK_ID_RE.exec(id)
-  if (!match) return null
-  const version = Number.parseInt(match[2], 10)
-  if (!Number.isSafeInteger(version) || version < 1) return null
-  return { type: match[1], version }
 }
 
 export function createBlockDefinition(spec) {
@@ -128,27 +112,9 @@ export function createCatalog(specs) {
 
   const frozenDefinitions = Object.freeze(definitions)
   const ids = Object.freeze(definitions.map((def) => def.id))
-  const types = Object.freeze(definitions.map((def) => def.type))
 
   function getDefinition(typeOrId) {
     return byType.get(typeOrId) ?? byId.get(typeOrId)
-  }
-
-  function buildEnvelopeSchema(allowedIds) {
-    const selected = allowedIds
-      ? definitions.filter((def) => allowedIds.includes(def.id))
-      : definitions
-
-    if (selected.length === 0) {
-      return z.never()
-    }
-    if (selected.length === 1) {
-      return selected[0].envelopeSchema
-    }
-    return z.discriminatedUnion(
-      'type',
-      selected.map((def) => def.envelopeSchema),
-    )
   }
 
   function parseBlock(input, options = {}) {
@@ -205,28 +171,6 @@ export function createCatalog(specs) {
     return ids.filter((id) => seen.has(id))
   }
 
-  function parseBlocks(inputs, options = {}) {
-    if (!Array.isArray(inputs)) {
-      return { ok: false, reason: 'Blocks list must be an array' }
-    }
-    const maxBlocks = options.maxBlocks ?? MAX_BLOCKS_PER_MESSAGE
-    if (inputs.length > maxBlocks) {
-      return {
-        ok: false,
-        reason: `Message exceeds maximum of ${maxBlocks} UI blocks (${inputs.length} received)`,
-      }
-    }
-    const blocks = []
-    for (let i = 0; i < inputs.length; i += 1) {
-      const result = parseBlock(inputs[i], options)
-      if (!result.ok) {
-        return { ok: false, reason: `Block ${i}: ${result.reason}` }
-      }
-      blocks.push(result.block)
-    }
-    return { ok: true, blocks }
-  }
-
   function toMarkdown(block) {
     if (!block || typeof block !== 'object') {
       throw new TypeError('Block must be an object')
@@ -250,12 +194,9 @@ export function createCatalog(specs) {
     version: CATALOG_VERSION,
     definitions: frozenDefinitions,
     ids,
-    types,
     getDefinition,
     filterCatalogIds,
-    buildEnvelopeSchema,
     parseBlock,
-    parseBlocks,
     toMarkdown,
     fallbackOf,
   })

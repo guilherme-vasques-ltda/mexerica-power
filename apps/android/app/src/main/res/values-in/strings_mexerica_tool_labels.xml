@@ -32,4 +32,18 @@
     <string name="mexerica_tool_linear_link_pr">Tautkan pull request ke Linear</string>
     <string name="mexerica_tool_linear_relate_issues">Hubungkan issue Linear</string>
     <string name="mexerica_tool_linear_link_conversation">Tautkan issue Linear ke percakapan</string>
+    <string name="mexerica_tool_todoist_projects">Lihat proyek Todoist</string>
+    <string name="mexerica_tool_todoist_sections">Lihat bagian Todoist</string>
+    <string name="mexerica_tool_todoist_tasks">Baca tugas Todoist</string>
+    <string name="mexerica_tool_todoist_task">Baca satu tugas Todoist</string>
+    <string name="mexerica_tool_todoist_completed">Lihat tugas Todoist yang selesai</string>
+    <string name="mexerica_tool_todoist_create_task">Buat tugas Todoist</string>
+    <string name="mexerica_tool_todoist_edit_task">Ubah tugas Todoist</string>
+    <string name="mexerica_tool_todoist_complete_task">Selesaikan tugas Todoist</string>
+    <string name="mexerica_tool_todoist_reopen_task">Buka kembali tugas Todoist</string>
+    <string name="mexerica_tool_todoist_move_task">Pindahkan tugas Todoist</string>
+    <string name="mexerica_tool_todoist_delete_task">Hapus tugas Todoist</string>
+    <string name="mexerica_tool_confluence_confirm">Konfirmasi tindakan di Confluence</string>
+    <string name="mexerica_tool_treg_call">Gunakan alat Treg berbayar</string>
+    <string name="mexerica_tool_treg_answer">Ambil hasil dari Treg</string>
 </resources>

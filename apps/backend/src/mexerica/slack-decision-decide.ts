@@ -26,8 +26,6 @@ import type { AgentConversation } from '@/lib/agent/db'
 import type { InputRequest } from '@/lib/agent/db/pending-decision'
 import type { InteractionRepliers } from '@/lib/slack/interaction-replies'
 
-export type { DecisionChoiceInteractionArgs } from './slack-decision-auth'
-
 const clickedRefOf = (auth: AuthorizedDecisionClick) => ({
   workspaceId: auth.thread.slackWorkspaceId,
   channel: auth.channelId,

@@ -33,7 +33,7 @@ const queryRequest = z.discriminatedUnion('method', [
   z.strictObject({
     ...request,
     method: z.literal('tools/call'),
-    params: z.strictObject({ name: z.string().max(64), arguments: z.unknown() }),
+    params: z.strictObject({ name: z.string().max(64), arguments: z.unknown().optional() }),
   }),
 ])
 

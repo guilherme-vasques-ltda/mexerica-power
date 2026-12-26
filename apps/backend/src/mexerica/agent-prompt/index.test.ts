@@ -10,7 +10,7 @@ import { getSystemPrompt, loadTemplate } from '@/lib/agent/system-prompt'
 import { renderInstructionsBlock } from '@/lib/instructions/prompt'
 
 import { BRAND_NAME } from '../brand'
-import { brandSystemPrompt } from '../model-brand'
+import { brandForModel, brandSystemPrompt } from '../model-brand'
 
 import {
   UPSTREAM_OPENING,
@@ -124,7 +124,13 @@ describe('agentBasePrompt', () => {
     expect(branded).toContain('# Reporting Mexerica problems')
     expect(branded).toContain('(`<nuphos_bot_identity>`)')
     expect(branded).toContain('starting with `nuphos`')
-    expect(branded).toContain('`nuphos-agent-skills-prod`')
+    expect(brandForModel('`nuphos-agent-skills-prod`')).toBe('`nuphos-agent-skills-prod`')
+    expect(branded).toContain('`mexerica-capacidades`')
+    expect(branded).toContain('`wiki_search`')
+    expect(branded).toContain('references/conexoes.md')
+    expect(branded).not.toContain('credentials:[{provider:"personal",id:"gmail"}]')
+    expect(branded).toContain('honor the requested path')
+    expect(branded).not.toContain('Save it the moment')
     expect(branded).toContain(`You are the ${BRAND_NAME} Agent.`)
   })
 
@@ -191,7 +197,7 @@ describe('agentBasePrompt', () => {
 
 describe('core.md', () => {
   test('stays within its size budget and has no placeholder left', () => {
-    expect(CORE.length).toBeLessThanOrEqual(6750)
+    expect(CORE.length).toBeLessThanOrEqual(3600)
     expect(CORE).not.toContain('{{')
     expect(CORE).not.toMatch(ORIGIN_NAME)
   })
@@ -200,15 +206,6 @@ describe('core.md', () => {
   test('the whole fixed block stays within its size budget', async () => {
     const { prompt } = await agentBasePrompt('en-US')
 
-    expect(prompt.length).toBeLessThanOrEqual(25_500)
-  })
-
-  test('requires matching the requested format and reopening deliverables in # Truth', () => {
-    const start = CORE.indexOf('# Truth')
-    const next = CORE.indexOf('\n# ', start)
-    const truth = next === -1 ? CORE.slice(start) : CORE.slice(start, next)
-
-    expect(truth).toContain('exact requested format')
-    expect(truth).toContain('Reopen and read back')
+    expect(prompt.length).toBeLessThanOrEqual(19_500)
   })
 })

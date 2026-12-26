@@ -14,8 +14,10 @@ import {
   deleteTeamComposioConnections,
 } from '../composio-connection-flow'
 import { composioConnections } from '../composio-connections'
+import { allBotsOf } from '../connection-policy-store'
 import { eraseGoogleRevocations } from '../google-direct-revocations'
 import { eraseResponseStyle, RESPONSE_STYLE_COLLECTION } from '../response-style/store'
+import { TEAM_NOTICE_TEAM_DATA } from '../team-notice/store'
 
 import { ADMIN_DATA } from './admin-data'
 import { APPROVAL_DATA } from './approval-data'
@@ -36,12 +38,15 @@ import { CONNECTION_NAMES_TEAM_DATA } from './connection-names-data'
 import { CONVERSATION_FILE_MOVES_TEAM_DATA } from './conversation-file-moves-data'
 import { DEVICE_APPS_TEAM_DATA } from './device-apps-data'
 import { EXTERNAL_MCP_TEAM_DATA } from './external-mcp-data'
+import { BOT_INTERVIEW_TEAM_DATA } from './bot-interview-data'
 import { FEATURE_TEAM_DATA } from './feature-data'
 import { GITHUB_ACCOUNT_RULES_TEAM_DATA } from './github-account-rules-data'
 import { GOOGLE_LINK_TEAM_DATA } from './google-link-data'
 import { IMAGES_TEAM_DATA } from './images-data'
+import { INSTRUCTION_VERSIONS_TEAM_DATA } from './instruction-versions-data'
 import { LINEAR_TEAM_DATA } from './linear-data'
 import { CONNECTOR_USAGE_TEAM_DATA } from './connector-usage-data'
+import { TODOIST_TEAM_DATA } from './todoist-data'
 import { MCP_CALL_AUDIT_TEAM_DATA } from './mcp-call-audit-data'
 import { MCP_ICONS_TEAM_DATA } from './mcp-icons-data'
 import { MAIL_TEAM_DATA } from './mail-data'
@@ -52,6 +57,7 @@ import { PLUGIN_PLATFORM_DATA } from './plugin-platform-data'
 import { OPENAI_ASYNC_TEAM_DATA } from './openai-async-data'
 import { OTTO_TEAM_DATA } from './otto-data'
 import { PERSONAL_WORK_TEAM_DATA } from './personal-work-data'
+import { PROTOTYPES_TEAM_DATA } from './prototypes-data'
 import { OUTSIDE_CHECK_DATA } from './outside-check-data'
 import { RESEARCH_TEAM_DATA } from './research-data'
 import { REWIND_TEAM_DATA } from './rewind-data'
@@ -95,6 +101,7 @@ export const identityGone = async (userId: string) =>
 
 export const MEXERICA_TEAM_DATA: TeamDataEntry[] = [
   ...PERSONAL_WORK_TEAM_DATA,
+  PROTOTYPES_TEAM_DATA,
   ...SKYBERGA_TEAM_DATA,
   ...CHAT_RECEIPT_TEAM_DATA,
   ...CODING_PLUGIN_DATA,
@@ -109,7 +116,10 @@ export const MEXERICA_TEAM_DATA: TeamDataEntry[] = [
   ...CALENDAR_TEAM_DATA,
   ...OTTO_TEAM_DATA,
   ...LINEAR_TEAM_DATA,
+  ...TODOIST_TEAM_DATA,
   ...BOT_DELETION_TEAM_DATA,
+  BOT_INTERVIEW_TEAM_DATA,
+  INSTRUCTION_VERSIONS_TEAM_DATA,
   ...CONNECTION_NAMES_TEAM_DATA,
   ...GITHUB_ACCOUNT_RULES_TEAM_DATA,
   ...CONVERSATION_FILE_MOVES_TEAM_DATA,
@@ -121,6 +131,7 @@ export const MEXERICA_TEAM_DATA: TeamDataEntry[] = [
   ...CLOUD_MACHINES_TEAM_DATA,
   ...BOX_ACCOUNTS_TEAM_DATA,
   ...TURN_PAUSE_TEAM_DATA,
+  TEAM_NOTICE_TEAM_DATA,
   ...ITEM_JOBS_TEAM_DATA,
   {
     collection: AUTO_COMPACTION_COLLECTION,
@@ -183,7 +194,7 @@ export const MEXERICA_TEAM_DATA: TeamDataEntry[] = [
   {
     collection: 'mexerica_google_revocations',
     holds:
-      'Sealed Google tokens still to revoke after a team replaced or removed its own Google OAuth client',
+      'Sealed Google tokens still to revoke after a member disconnected, or a team replaced or removed its own Google OAuth client',
     exported: false,
     why: 'Work in progress against another service',
     eraseTeam: (teamId) => eraseGoogleRevocations({ teamId }),
@@ -260,6 +271,9 @@ export const MEXERICA_TEAM_DATA: TeamDataEntry[] = [
         : [],
     eraseTeam: (teamId) =>
       collection('mexerica_connection_policies').deleteMany({ teamId: sameTeam(teamId) }),
+    // A Bot's rules go with the Bot; the person's choice for all their Bots carries their id.
+    eraseAccount: (userId) =>
+      collection('mexerica_connection_policies').deleteMany({ botId: allBotsOf(userId) }),
   },
   {
     collection: 'mexerica_gmail_account_owners',

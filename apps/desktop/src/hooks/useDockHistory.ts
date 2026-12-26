@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { useCallback, useEffect, useMemo, useSyncExternalStore } from 'react'
 
 import {
@@ -29,7 +30,8 @@ const countedHrefByTab = new Map<string, string>()
 /** Records every page a dock tab shows, so New Tab can offer it again. */
 export function useRecordDockVisit(userId: string, tab: WorkspaceTabState) {
   const meta = tab.pageMeta
-  const href = meta?.key === 'team.new-tab' ? undefined : meta?.location.href
+  const href =
+    meta?.key === 'team.new-tab' || meta?.key === 'team.browser' ? undefined : meta?.location.href
   const title = meta?.title
 
   useEffect(() => {

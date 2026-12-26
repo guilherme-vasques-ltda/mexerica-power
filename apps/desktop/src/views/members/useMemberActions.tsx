@@ -105,7 +105,9 @@ export function useMemberActions({
         toast.apiError(t('Invitation sent, but list refresh failed'), refreshErr)
       }
     } catch (err) {
-      toast.apiError(t('Invite failed'), err)
+      toast.apiError(t('Invite failed'), err, {
+        fallback: t('Check your connection and try again.'),
+      })
     } finally {
       setInviteSubmitting(false)
     }
@@ -123,7 +125,9 @@ export function useMemberActions({
           Boolean(answer.invitation.inviteUrl ?? invitation.inviteUrl),
         )
     } catch (err) {
-      toast.apiError(t('Resend failed'), err)
+      toast.apiError(t('Resend failed'), err, {
+        fallback: t('Check your connection and try again.'),
+      })
     } finally {
       setActingRowKey(null)
     }
@@ -142,7 +146,9 @@ export function useMemberActions({
         toast.apiError(t('Invitation cancelled, but list refresh failed'), refreshErr)
       }
     } catch (err) {
-      toast.apiError(t('Cancel invite failed'), err)
+      toast.apiError(t('Cancel invite failed'), err, {
+        fallback: t('Check your connection and try again.'),
+      })
     } finally {
       setActingRowKey(null)
     }
@@ -161,7 +167,9 @@ export function useMemberActions({
         toast.apiError(t('Member removed, but list refresh failed'), refreshErr)
       }
     } catch (err) {
-      toast.apiError(t('Remove member failed'), err)
+      toast.apiError(t('Remove member failed'), err, {
+        fallback: t('Check your connection and try again.'),
+      })
     } finally {
       setActingRowKey(null)
     }
@@ -176,7 +184,9 @@ export function useMemberActions({
 
       setMembers((prev) => prev.map((item) => (item.id === updated.id ? updated : item)))
     } catch (err) {
-      toast.apiError(t('Role change failed'), err)
+      toast.apiError(t('Role change failed'), err, {
+        fallback: t('Check your connection and try again.'),
+      })
     } finally {
       setActingRowKey(null)
     }

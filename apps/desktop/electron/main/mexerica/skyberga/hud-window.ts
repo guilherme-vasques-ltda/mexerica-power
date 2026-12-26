@@ -2,6 +2,8 @@
 import { createRequire } from 'node:module'
 import { isAbsolute } from 'node:path'
 
+import { activeLocaleCode } from '../../i18n.ts'
+
 import { createBarPlace } from './bar-place.ts'
 import { createPointerForwardingGate } from './pointer-forwarding-gate.ts'
 
@@ -21,7 +23,6 @@ type HudOptions = {
   partition?: string
   onInputScope: (scope: HudInputScope) => void
   onUnavailable?: (win: BrowserWindow) => void
-  clickThrough?: boolean
   /** Main obtains cursor positions in Electron screen coordinates (DIP). */
   cursor?: () => Point
   workArea?: (bounds: Rectangle) => Rectangle | undefined
@@ -39,7 +40,7 @@ export function createSkybergaHudWindow(
   )
     throw new TypeError('Skyberga HUD needs bundled absolute paths')
   const win = new BrowserWindow({
-    type: 'panel',
+    type: process.platform === 'win32' ? 'toolbar' : 'panel',
     width: 420,
     height: 190,
     show: false,
@@ -56,7 +57,7 @@ export function createSkybergaHudWindow(
     webPreferences: {
       preload: options.preload,
       partition: options.partition,
-      additionalArguments: ['--mexerica-skyberga=hud'],
+      additionalArguments: ['--mexerica-skyberga=hud', `--mexerica-locale=${activeLocaleCode()}`],
       contextIsolation: true,
       sandbox: true,
       nodeIntegration: false,
@@ -72,7 +73,7 @@ export function createSkybergaHudWindow(
     (createRequire(import.meta.url)('electron') as typeof import('electron')).screen
   const cursor =
     options.cursor ??
-    (process.platform === 'darwin' && process.versions.electron
+    (['darwin', 'win32'].includes(process.platform) && process.versions.electron
       ? () => getScreen().getCursorScreenPoint()
       : undefined)
   const pointer =
@@ -224,6 +225,8 @@ export function createSkybergaHudWindow(
     focusedTicket = next === 'approval' ? (ticketId ?? null) : null
     if (next !== 'passive') setClickThrough(false)
     win.setFocusable(next !== 'passive')
+    // On Windows a window that takes the keyboard also gets a button in the taskbar.
+    if (process.platform === 'win32') win.setSkipTaskbar(true)
     if (next === 'passive') {
       if (win.isFocused()) win.blur()
       win.showInactive()
@@ -234,7 +237,6 @@ export function createSkybergaHudWindow(
     updateInputScope()
   }
 
-  if (options.clickThrough) setClickThrough(true)
   const ready = options.document === HUD_URL ? win.loadURL(HUD_URL) : win.loadFile(options.document)
 
   return {

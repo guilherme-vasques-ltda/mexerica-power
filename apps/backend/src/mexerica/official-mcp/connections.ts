@@ -1,9 +1,10 @@
 import { ObjectId } from 'mongodb'
 
 import { agentConversations } from '@/lib/agent/db'
-import { isLiveBotOf } from '@/lib/agent/db/read-state'
 import { AppError } from '@/lib/errors'
 
+import { ACCOUNT_BOT, takesAccountsOf } from '../account-bot'
+import { roomForBot } from '../account-bots'
 import { normalizeName } from '../connection-name-text'
 
 import { accountsOf, otherNames } from './accounts'
@@ -47,8 +48,8 @@ const accountFilter = (input: Account, provider: OfficialMcpProvider) => ({
 
 /**
  * The catalog for one person: every provider, whether it can be used, and their accounts. One with
- * no classified tool is left out, since nobody can turn it on, unless the person has an account to
- * manage. The oldest account is also sent as `connection` for apps that know one per provider.
+ * no classified tool, or that waits for the server to name it, is left out unless the person has an
+ * account to manage. The oldest account is also sent as `connection` for apps that know one per provider.
  */
 export async function listForPerson(input: Person) {
   await ready()
@@ -70,18 +71,21 @@ export async function listForPerson(input: Person) {
     const provider = officialMcpProvider(id)!
     const accounts = connections.filter((row) => row.provider === id).map(connectionView)
 
-    if (accounts.length === 0 && !isClassified(provider)) return []
+    const offered = providerAvailable(provider)
+
+    if (accounts.length === 0 && (!isClassified(provider) || (provider.namedOnly && !offered)))
+      return []
 
     return [
       {
         id,
         name: provider.name,
-        available: providerAvailable(provider),
+        available: offered,
         broadOnly: provider.broadOnly,
+        /** A new account asks which Bots use it. */
+        botAccess: true as const,
         ...(provider.loopback ? { desktopOnly: true } : {}),
-        ...(id === 'titanos' && privateMediaEnabled() && providerAvailable(provider)
-          ? { privateMedia: true }
-          : {}),
+        ...(id === 'titanos' && privateMediaEnabled() && offered ? { privateMedia: true } : {}),
         ...(accounts[0] ? { connection: accounts[0] } : {}),
         connections: accounts,
       },
@@ -170,12 +174,12 @@ export async function ownBots(input: Person, botIds: string[]): Promise<boolean>
   const bots = await agentConversations()
     .find(
       { sessionId: { $in: botIds }, userId: input.userId, teamId: input.teamId },
-      { projection: { sessionId: 1, userId: 1, teamId: 1, kind: 1, avatar: 1, archivedAt: 1 } },
+      { projection: ACCOUNT_BOT },
     )
     .toArray()
 
   return botIds.every((id) =>
-    bots.some((bot) => bot.sessionId === id && isLiveBotOf(bot, input.userId, input.teamId)),
+    bots.some((bot) => bot.sessionId === id && takesAccountsOf(bot, input.userId, input.teamId)),
   )
 }
 
@@ -196,7 +200,7 @@ export async function setAccountBot(
   if (input.allowed && !(await ownBots(input, [input.botId]))) throw badBot()
   const updated = await officialMcpConnections().findOneAndUpdate(
     input.allowed
-      ? { ...filter, status: 'active', 'botIds.99': { $exists: false } }
+      ? { ...filter, status: 'active', ...roomForBot('botIds') }
       : { ...filter, status: { $ne: 'closing' } },
     {
       ...(input.allowed
@@ -204,6 +208,26 @@ export async function setAccountBot(
         : { $pull: { botIds: input.botId } }),
       $set: { updatedAt: new Date() },
     },
+    { returnDocument: 'after' },
+  )
+
+  if (!updated) throw notFound()
+
+  return connectionView(updated)
+}
+
+/** Whether each Bot the person makes later gets this account; the Bots they have do not change. */
+export async function setAccountNewBots(
+  input: Account & { allowed: boolean },
+): Promise<OfficialMcpConnectionView> {
+  const provider = input.allowed ? availableProvider(input.provider) : knownProvider(input.provider)
+
+  await ready()
+  const updated = await officialMcpConnections().findOneAndUpdate(
+    { ...accountFilter(input, provider), status: input.allowed ? 'active' : { $ne: 'closing' } },
+    input.allowed
+      ? { $set: { newBots: true, updatedAt: new Date() } }
+      : { $set: { updatedAt: new Date() }, $unset: { newBots: '' } },
     { returnDocument: 'after' },
   )
 

@@ -30,6 +30,7 @@ final class PushNotifications: NSObject, UNUserNotificationCenterDelegate {
 
     var pendingTarget: PushTarget?
     var pendingPlan: PlanLink.Target?
+    var pendingDrive: DriveLinkPage?
     /// The Live Activity was tapped outside its rows: show the conversation list.
     var pendingConversations = false
 
@@ -42,6 +43,7 @@ final class PushNotifications: NSObject, UNUserNotificationCenterDelegate {
         case .session(let teamId, let sessionId): pendingTarget = PushTarget(teamId: teamId, sessionId: sessionId)
         case .plan(let plan): pendingPlan = plan
         case .conversations: pendingConversations = true
+        case .drive(let link): pendingDrive = link
         case nil: return false
         }
         return true
@@ -258,9 +260,21 @@ final class PushAppDelegate: NSObject, UIApplicationDelegate {
         PushNotifications.shared.install()
         #if os(iOS)
         TurnLiveActivity.observe()
+        #if !NUPHOS_SHARE_EXTENSION
+        PlaceMonitor.shared.launch()
+        VoiceDictation.deleteLeftovers()
+        #endif
         #endif
         return true
     }
+
+    #if os(iOS) && !NUPHOS_SHARE_EXTENSION
+    func application(_ application: UIApplication, handleEventsForBackgroundURLSession identifier: String, completionHandler: @escaping () -> Void) {
+        guard PlaceNotices.owns(identifier) else { return completionHandler() }
+        PlaceNotices.shared.finished = completionHandler
+        PlaceNotices.shared.resume()
+    }
+    #endif
 
     func application(_ application: UIApplication, didRegisterForRemoteNotificationsWithDeviceToken deviceToken: Data) {
         PushNotifications.shared.didRegister(deviceToken: deviceToken)

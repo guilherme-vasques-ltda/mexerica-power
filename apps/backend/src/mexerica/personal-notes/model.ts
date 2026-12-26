@@ -10,7 +10,7 @@ export const MAX_BODY = 100_000
 export const PREVIEW_LENGTH = 240
 export const MAX_RESULTS = 50
 
-const id = z.string().uuid()
+const id = z.guid()
 
 export const noteId = id
 export const NOTE_COLORS = [

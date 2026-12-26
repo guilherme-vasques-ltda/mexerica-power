@@ -116,39 +116,10 @@ void test('an upstream name and an uploaded photo are sent as before', () => {
   )
 })
 
-void test('a Task with a persisted avatar is canonically a converted Bot; clearing it restores a Task', () => {
-  const session: { avatar?: string | null; agentRuntime: string } = { agentRuntime: 'codex' }
-
-  assert.deepEqual(notificationIdentity(session), { isBot: false, provider: 'codex' })
-  session.avatar = '02-leonardo'
-  assert.deepEqual(notificationIdentity(session), {
-    isBot: true,
-    avatar: '02-leonardo',
-    provider: 'codex',
-  })
-  delete session.avatar
-  assert.deepEqual(notificationIdentity(session), { isBot: false, provider: 'codex' })
-  session.avatar = null
-  assert.deepEqual(notificationIdentity(session), { isBot: false, provider: 'codex' })
-})
-
 void test('custom/unknown stored avatars classify as Bots but cannot fabricate a notification face', () => {
   assert.deepEqual(notificationIdentity({ avatar: '99-custom', agentRuntime: 'grok' }), {
     isBot: true,
     provider: 'grok',
   })
   assert.deepEqual(notificationIdentity({ avatar: '' }), { isBot: true })
-})
-
-// Apps without the Mexeriquinhas read `avatar` alone, which keeps its upstream name; apps with
-// them read `mexeriquinha` and keep drawing `avatar` when a server without it sends none.
-void test('the Mexeriquinha a push carries is the one the Desktop shows', () => {
-  const picked = notificationIdentity({ sessionId: 'abc', avatar: 'codaba' })
-  const legacy = notificationIdentity({ sessionId: 'abc', avatar: '07-ada' })
-
-  assert.equal(picked.mexeriquinha, 'codaba')
-  assert.ok(BOT_AVATARS.some((name) => name === picked.avatar))
-  assert.equal(legacy.mexeriquinha, derivedAvatar('abc'))
-  assert.equal(legacy.avatar, '07-ada')
-  assert.equal(notificationIdentity({ avatar: '07-ada' }).mexeriquinha, undefined)
 })

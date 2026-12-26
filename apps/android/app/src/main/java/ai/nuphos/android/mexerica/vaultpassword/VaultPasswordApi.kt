@@ -9,6 +9,7 @@ import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonObjectBuilder
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.add
 import kotlinx.serialization.json.addJsonObject
@@ -50,6 +51,8 @@ data class PasswordWrite(
     val sealed: String,
     val previous: String?,
     val endorsements: List<Endorsement>,
+    /** What a new Vault key takes over from the old one; not sent otherwise, as an older server refuses it. */
+    val taken: OldWraps? = null,
 )
 
 /** An item (`target` item, `ref` its name) or entry (`ref` its id) key wrapped for the Vault key. */
@@ -59,10 +62,18 @@ data class Wrap(val target: String, val ref: String, val revision: String, val w
 @Serializable
 data class ListedWrap(val target: String, val ref: String, val revision: String, val wrapped: String, val stale: Boolean = false)
 
+/** One wrap at the revision it was read at. */
+data class WrapRef(val target: String, val ref: String, val revision: String)
+
+/** The old Vault key's wraps, as they go with a new one; [unopened] are the ones the old key does not open. */
+data class OldWraps(val wraps: List<Wrap>, val unopened: List<WrapRef>)
+
 /** The routes under `/mexerica-vault/password` (`apps/backend/src/mexerica/vault-password/routes.ts`); tests fake them. */
 interface VaultPasswordRoutes {
     /** Whether the server announces `vaultPassword: 1`; false on an older one. */
     suspend fun available(): Boolean
+    /** Whether the server takes the old wraps in the same write as a new Vault key. */
+    suspend fun takesWraps(): Boolean
     suspend fun record(): PasswordRecord?
     suspend fun put(write: PasswordWrite): PasswordRecord
     suspend fun endorse(publicKey: String, deviceId: String, mac: String)
@@ -79,7 +90,7 @@ interface VaultPasswordRoutes {
     }
 }
 
-@Serializable private data class Caps(val vaultPassword: Int? = null)
+@Serializable private data class Caps(val vaultPassword: Int? = null, val vaultPasswordWraps: Int? = null)
 @Serializable private data class RecordEnvelope(val password: PasswordRecord? = null)
 @Serializable private data class Wraps(val wraps: List<ListedWrap> = emptyList())
 
@@ -88,8 +99,11 @@ class VaultPasswordApi internal constructor(private val token: String, private v
 
     private val origin = BackendOrigin.forToken(token)
 
-    override suspend fun available() =
-        runCatching { decode<Caps>(call("GET", "capabilities", null)).vaultPassword == 1 }.getOrDefault(false)
+    private suspend fun caps() = runCatching { decode<Caps>(call("GET", "capabilities", null)) }.getOrNull()
+
+    override suspend fun available() = caps()?.vaultPassword == 1
+
+    override suspend fun takesWraps() = caps()?.vaultPasswordWraps == 1
 
     override suspend fun record() = decode<RecordEnvelope>(call("GET", "password", null)).password
 
@@ -105,6 +119,12 @@ class VaultPasswordApi internal constructor(private val token: String, private v
             put("sealed", write.sealed)
             put("previous", write.previous?.let { JsonPrimitive(it) } ?: JsonNull)
             putJsonArray("endorsements") { write.endorsements.forEach { addJsonObject { put("deviceId", it.deviceId); put("mac", it.mac) } } }
+            write.taken?.let { taken ->
+                putWraps(taken.wraps)
+                putJsonArray("unopened") {
+                    taken.unopened.forEach { addJsonObject { put("target", it.target); put("ref", it.ref); put("revision", it.revision) } }
+                }
+            }
         }
         return decode<RecordEnvelope>(call("PUT", "password", body)).password ?: throw NuphosApi.Failure.InvalidResponse
     }
@@ -126,10 +146,12 @@ class VaultPasswordApi internal constructor(private val token: String, private v
         require(wraps.size <= VaultPasswordRoutes.WRAPS_PER_CALL)
         call("PUT", "password/wraps", buildJsonObject {
             put("publicKey", publicKey)
-            putJsonArray("wraps") {
-                wraps.forEach { addJsonObject { put("target", it.target); put("ref", it.ref); put("revision", it.revision); put("wrapped", it.wrapped) } }
-            }
+            putWraps(wraps)
         })
+    }
+
+    private fun JsonObjectBuilder.putWraps(wraps: List<Wrap>) = putJsonArray("wraps") {
+        wraps.forEach { addJsonObject { put("target", it.target); put("ref", it.ref); put("revision", it.revision); put("wrapped", it.wrapped) } }
     }
 
     override suspend fun holderChallenge(deviceId: String) =

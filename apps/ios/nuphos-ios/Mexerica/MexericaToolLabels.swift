@@ -179,6 +179,20 @@ enum MexericaToolLabels {
         case "linear_link_pr": String(localized: "Link a pull request to Linear")
         case "linear_relate_issues": String(localized: "Relate Linear issues")
         case "linear_link_conversation": String(localized: "Link Linear issue to conversation")
+        case "todoist_projects": String(localized: "See Todoist projects")
+        case "todoist_sections": String(localized: "See Todoist sections")
+        case "todoist_tasks": String(localized: "Read Todoist tasks")
+        case "todoist_task": String(localized: "Read a Todoist task")
+        case "todoist_completed": String(localized: "See completed Todoist tasks")
+        case "todoist_create_task": String(localized: "Create a Todoist task")
+        case "todoist_edit_task": String(localized: "Change a Todoist task")
+        case "todoist_complete_task": String(localized: "Complete a Todoist task")
+        case "todoist_reopen_task": String(localized: "Reopen a Todoist task")
+        case "todoist_move_task": String(localized: "Move a Todoist task")
+        case "todoist_delete_task": String(localized: "Delete a Todoist task")
+        case "confluence_confirm": String(localized: "Confirm an action in Confluence")
+        case "treg_call": String(localized: "Use a paid Treg tool")
+        case "treg_answer": String(localized: "Get a Treg result")
         default: nil
         }
     }

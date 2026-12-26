@@ -2,14 +2,13 @@
 /* eslint-disable max-lines -- the origin's file plus the Mexerica changes */
 import { Hono } from 'hono'
 
-import { config } from '@/config'
 import { agentSubjectId, verifyAgentForActor } from '@/lib/agents/identity'
 import { agentSessionClusterContexts, renderAgentKubeconfig } from '@/lib/byos/agent-kubeconfig'
 import { listSelectedCredentials } from '@/lib/claude-code-preview/credential-listing'
 import {
   CREDENTIALS_MCP_SURFACE,
   credentialsMcpTools,
-} from '@/lib/claude-code-preview/credentials-mcp'
+} from '@/lib/claude-code-preview/credentials-mcp-surface'
 import { scopedPathAllowed, verifyPreviewMcpToken } from '@/lib/claude-code-preview/mcp-token'
 import {
   isStaleTurnBoundContext,
@@ -223,35 +222,9 @@ teamScoped.post('/mcp-tools', (c) =>
         throw new AppError(403, 'stale_turn_token', 'Turn token no longer matches the active turn')
 
       const current = { ...ctx, blockCodingPlugins: !c.get('previewConversationOwnerUserId') }
-      const loadTools = (context: typeof current) =>
-        chatTools(context, payload, c.get('engineGrant'))
-      const base = withPlanStatus(await loadTools(current), current, payload)
+      const tools = await chatTools(current, payload, c.get('engineGrant'))
 
-      if (current.botTopicAnswerOnly || !config.readBatchTest) return base
-      const { addReadBatch } = await import('@/mexerica/read-batch/tool')
-
-      return addReadBatch(base, current, payload, {
-        signal: c.req.raw.signal,
-        loadTools: async (context) =>
-          loadTools({ ...context, blockCodingPlugins: current.blockCodingPlugins }),
-        async checkToken() {
-          const bearer = bearerOf(c.req.header('Authorization'))
-          const claims = bearer ? verifyPreviewMcpToken(bearer, c.req.path) : null
-
-          return Boolean(
-            claims?.aud === 'nuphos-preview-mcp' &&
-            claims.hum &&
-            claims.sub === current.userId &&
-            claims.own === current.userId &&
-            claims.tky === current.turnKey &&
-            claims.tor === 'user' &&
-            !claims.act &&
-            !claims.lim &&
-            scopedPathAllowed(c.req.path, claims) &&
-            !(await isTokenRevoked(claims, true)),
-          )
-        },
-      })
+      return withPlanStatus(tools, current, payload)
     },
     'tools',
   ),
@@ -294,9 +267,6 @@ teamScoped.get('/mcp-tools', sseUnsupported)
 const teamMcpProxy = createTeamMcpProxyHandler({ discovery: runtimeMcpCatalog.open })
 
 teamScoped.on(['POST', 'GET', 'DELETE'], '/mcp-servers/:serverId', teamMcpProxy)
-
-// Script-backed native Claude Code skill. The same conversation-scoped bearer
-// as the MCP mounts authenticates these REST calls; Plan itself is not an MCP.
 
 // Mounted under `/agent-sessions/:sessionId/teams/:teamId/...` for cloud/connector credentials and kubeconfigs.
 teamScoped.route('/aws-accounts/:accountId', accountScoped)

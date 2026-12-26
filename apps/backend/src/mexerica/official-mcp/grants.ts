@@ -1,4 +1,4 @@
-import { revokeGrant } from './oauth'
+import { OfficialMcpOAuthError, revokeGrant } from './oauth'
 import { officialMcpProvider } from './providers'
 import { openOfficial } from './seal'
 import {
@@ -32,6 +32,17 @@ export async function revokeSealed(
   } catch {
     return false
   }
+}
+
+/** Revokes the grant an `overreach` refused, best effort; any other failure left none to revoke. */
+export async function revokeRefused(
+  provider: OfficialMcpProvider,
+  clientId: string,
+  error: unknown,
+  fetchImpl?: OAuthFetch,
+): Promise<void> {
+  if (error instanceof OfficialMcpOAuthError && error.refused)
+    await revokeGrant(provider, { clientId, grant: error.refused }, fetchImpl)
 }
 
 export async function discardPending(pending: OfficialMcpPending, fetchImpl?: OAuthFetch) {
@@ -71,6 +82,7 @@ export type OfficialMcpConnectionView = {
   status: OfficialMcpConnection['status']
   scopes: string[]
   botIds: string[]
+  newBots: boolean
   createdAt: string
   updatedAt: string
 }
@@ -82,6 +94,7 @@ export const connectionView = (connection: OfficialMcpConnection): OfficialMcpCo
   status: connection.status,
   scopes: connection.scopes,
   botIds: connection.botIds,
+  newBots: connection.newBots === true,
   createdAt: connection.createdAt.toISOString(),
   updatedAt: connection.updatedAt.toISOString(),
 })

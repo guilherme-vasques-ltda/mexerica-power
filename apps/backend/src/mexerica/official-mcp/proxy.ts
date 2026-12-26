@@ -1,143 +1,53 @@
-import { ObjectId } from 'mongodb'
-
 import { config } from '@/config'
-import { isBot, isLiveBotOf } from '@/lib/agent/db/read-state'
 import { AppError } from '@/lib/errors'
-import { getTeamMembership } from '@/lib/identity'
 import { OutboundBlockedError, pinnedFetch } from '@/lib/net/safe-outbound'
 import { logEvent } from '@/lib/observability'
 
 import { assertConnectorAllowed } from '../bot-packs/call-guard'
-import { botSourceOf } from '../bot-topics/bot-source'
 import { enforceConfiguredConnectionPolicy } from '../connection-policy-store'
 import { countConnectorCall } from '../connector-usage/count'
 import { catalogFetch } from '../mcp-discovery/forward-scope'
 
 import { providerAvailable } from './availability'
-import { eraseWhere } from './connections'
-import { closeConnection } from './grants'
-import { stillMember } from './membership'
+import { confluenceGate, confluenceTools } from './confluence'
+import { neonReply } from './neon'
+import { neonEffects } from './neon-tools'
 import { checkBody } from './policy'
 import { officialMcpProvider } from './providers'
 import { rankAgentsReply } from './rankagents'
-import { officialMcpConnections, ready } from './store'
+import { readBody } from './request-body'
+import { ready } from './store'
 import { studioResponse } from './titanos-studio'
 import { accessTokenFor } from './tokens'
+import { usableConnection } from './usable-connection'
 
 import type { GuardDeps } from '../bot-packs/call-guard'
-import type { TokenDeps } from './tokens'
+import type { ConnectionEffect } from '../connection-policy'
+import type { NeonCardDeps } from './neon-card'
+import type { UsableDeps } from './usable-connection'
 import type { AgentRef } from '@/lib/agents/identity'
 import type { McpProxyFetch } from '@/lib/mcp/proxy'
 import type { Context } from 'hono'
 
-const REQUEST_HEADERS = [
-  'content-type',
-  'accept',
-  'mcp-session-id',
-  'mcp-protocol-version',
-] as const
+const REQUEST_HEADERS = ['content-type', 'accept', 'mcp-session-id', 'mcp-protocol-version']
 const RESPONSE_HEADERS = ['content-type', 'mcp-session-id', 'cache-control'] as const
-const MAX_BODY_BYTES = 1024 * 1024
 const UPSTREAM_TIMEOUT_MS = 120_000
 
-async function readBody(req: Request): Promise<Uint8Array> {
-  const declared = Number(req.headers.get('content-length'))
-  const tooLarge = () =>
-    new AppError(413, 'payload_too_large', 'MCP proxy request body exceeds 1 MiB limit.')
-
-  if (Number.isFinite(declared) && declared > MAX_BODY_BYTES) throw tooLarge()
-  const reader = req.body?.getReader() as ReadableStreamDefaultReader<Uint8Array> | undefined
-
-  if (!reader) return new Uint8Array(0)
-  const chunks: Uint8Array[] = []
-  let total = 0
-
-  for (;;) {
-    const { done, value } = await reader.read()
-
-    if (done) break
-    total += value.byteLength
-    if (total > MAX_BODY_BYTES) {
-      await reader.cancel().catch(() => {})
-      throw tooLarge()
-    }
-    chunks.push(value)
-  }
-
-  return Buffer.concat(chunks, total)
-}
-
-const refused = (id: unknown) =>
+const refused = (id: unknown, hint = '') =>
   Response.json({
     jsonrpc: '2.0',
     id: id ?? null,
     error: {
       code: -32001,
-      message:
-        'Mexerica blocked this request: only functions classified as read-only run on this connection.',
+      message: `Mexerica blocked this request: only functions it has classified for this service run on this connection.${hint}`,
     },
   })
 
-export type OfficialProxyDeps = TokenDeps & {
+export type OfficialProxyDeps = UsableDeps & {
   upstream?: McpProxyFetch
-  membership?: typeof getTeamMembership
-  source?: typeof botSourceOf
   packs?: GuardDeps
-}
-
-/**
- * Who may use the account in this conversation: only its owner acting in their own
- * conversation, still in the team; under a Bot or in its private topics, only a Bot the owner
- * allowed on that account.
- * Without an account id (a session set up before several accounts), the oldest account.
- */
-async function usableConnection(
-  agent: AgentRef,
-  teamId: string,
-  providerId: string,
-  accountId: string | undefined,
-  deps: OfficialProxyDeps,
-) {
-  const owner = agent.conversationOwnerUserId ?? agent.userId
-
-  if (agent.userId !== owner) return null
-  if (!(await (deps.membership ?? getTeamMembership)(owner, teamId))) {
-    // Someone who left the team keeps nothing here: revoke at the provider and remove.
-    await eraseWhere({ teamId, userId: owner }, deps).catch(() => {})
-
-    return null
-  }
-  if (accountId !== undefined && !/^[a-f0-9]{24}$/u.test(accountId)) return null
-  const connection = await officialMcpConnections().findOne(
-    {
-      teamId,
-      userId: owner,
-      provider: providerId as never,
-      ...(accountId === undefined ? {} : { _id: new ObjectId(accountId) }),
-      status: officialMcpProvider(providerId)?.signInLapses
-        ? { $in: ['active', 'reconnect'] }
-        : 'active',
-    },
-    { sort: { createdAt: 1, _id: 1 } },
-  )
-
-  if (!connection) return null
-
-  // A connection made in an earlier entry in the team ended with it.
-  if (!(await stillMember(connection))) {
-    await closeConnection({ _id: connection._id }, deps.fetch).catch(() => {})
-
-    return null
-  }
-  const source = await (deps.source ?? botSourceOf)(agent.sessionId)
-
-  if (!source || source.userId !== owner) return null
-  const bot = isBot(source) ? source.sessionId : null
-
-  if (bot && !connection.botIds.includes(bot)) return null
-
-  // A topic reads what its Bot reads, less the Studio, which stays in the Bot's own conversation.
-  return { connection, bot, liveBot: !source.topic && isLiveBotOf(source, owner, teamId) }
+  neonCard?: NeonCardDeps
+  confluenceGate?: typeof confluenceGate
 }
 
 /**
@@ -171,6 +81,12 @@ export function createOfficialMcpProxyHandler(deps: OfficialProxyDeps = {}) {
     }
     const usable = await authorize()
     const body = method === 'POST' ? await readBody(c.req.raw) : undefined
+    const neon = provider.id === 'neon'
+    const enforce = async (botId: string, effects: ConnectionEffect[] = ['read']) =>
+      enforceConfiguredConnectionPolicy(
+        { teamId, botId, connection: `official-mcp:${provider.id}` },
+        { effects: neon ? neonEffects(body) : effects, verified: true },
+      )
 
     const studioScopes =
       config.mexericaOfficialMcp.titanosStudioRead && usable.liveBot && c.req.param('connection')
@@ -179,20 +95,31 @@ export function createOfficialMcpProxyHandler(deps: OfficialProxyDeps = {}) {
     const check = body ? checkBody(provider, body, studioScopes) : null
 
     if (check) {
-      if (!check.allowed) return refused(check.id)
-      if (check.calls > 0 && usable.bot && !check.studio) {
-        await enforceConfiguredConnectionPolicy(
-          { teamId, botId: usable.bot, connection: `official-mcp:${provider.id}` },
-          { effects: ['read'], verified: true },
-        )
-      }
+      if (!check.allowed) return refused(check.id, provider.refusalHint)
+      if (check.calls > 0 && !check.studio)
+        await enforce(usable.chooser, check.writes ? ['create', 'edit'] : ['read'])
+    }
+    if (provider.id === 'confluence' && body) {
+      const { userId, scopes } = usable.connection
+      const stopped = await (deps.confluenceGate ?? confluenceGate)(
+        { userId, sessionId: c.get('agent').sessionId },
+        body,
+        scopes,
+      )
+
+      if (stopped) return stopped
     }
     // The Bot's packs are read last, after the address is resolved, so a drop or `off` made meanwhile wins.
     const send = catalogFetch(upstream, undefined, async () => {
       const account = usable.connection._id.toHexString()
 
-      // One call here may send several requests: each one needs the account still allowed.
-      if (provider.id === 'rankagents') await authorize(account)
+      // Several requests or a renewal may come first: the account, and Neon's policy, are read again.
+      if (provider.id === 'rankagents' || provider.id === 'confluence') await authorize(account)
+      if (neon) {
+        const { chooser } = await authorize(account)
+
+        if (check?.allowed && check.calls > 0) await enforce(chooser)
+      }
       await assertConnectorAllowed(c.get('agent'), teamId, account, deps.packs)
     })
 
@@ -210,17 +137,11 @@ export function createOfficialMcpProxyHandler(deps: OfficialProxyDeps = {}) {
         (answer) => answer.ok,
       )
 
+    const own = { provider, connection: usable.connection, body, send, deps }
+
+    if (neon) return counted(() => neonReply({ ...own, agent: c.get('agent'), until }))
     if (provider.id === 'rankagents') {
-      return counted(() =>
-        rankAgentsReply({
-          provider,
-          connection: usable.connection,
-          body,
-          send,
-          signal: until(),
-          deps,
-        }),
-      )
+      return counted(() => rankAgentsReply({ ...own, signal: until() }))
     }
     const headers = new Headers()
 
@@ -241,18 +162,14 @@ export function createOfficialMcpProxyHandler(deps: OfficialProxyDeps = {}) {
 
       if (
         !current?.liveBot ||
-        !current.bot ||
-        current.bot !== usable.bot ||
+        current.chooser !== usable.chooser ||
         !current.connection.scopes.includes(check.studio.scope)
       )
         return refused(null)
-      await enforceConfiguredConnectionPolicy(
-        { teamId, botId: current.bot, connection: 'official-mcp:titanos' },
-        { effects: ['read'], verified: true },
-      )
+      await enforce(current.chooser)
       logEvent('info', 'titanos.studio.read', {
         teamId,
-        botId: usable.bot,
+        botId: usable.chooser,
         connection: usable.connection._id.toHexString(),
         operation: check.studio.name,
       })
@@ -261,7 +178,7 @@ export function createOfficialMcpProxyHandler(deps: OfficialProxyDeps = {}) {
 
     try {
       response = await counted(() =>
-        send(provider.resource, { method, headers, body, signal: until() }),
+        send(provider.endpoint ?? provider.resource, { method, headers, body, signal: until() }),
       )
     } catch (error) {
       if (error instanceof OutboundBlockedError) {
@@ -287,6 +204,8 @@ export function createOfficialMcpProxyHandler(deps: OfficialProxyDeps = {}) {
         (await studioResponse(response, check.studio, check.studio.id)) ?? refused(check.studio.id)
       )
     }
+    if (provider.id === 'confluence' && body)
+      response = await confluenceTools(response, body, usable.connection.scopes)
     const out = new Headers()
 
     for (const name of RESPONSE_HEADERS) {

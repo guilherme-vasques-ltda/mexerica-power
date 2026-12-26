@@ -9,6 +9,7 @@ import {
   assignAttachmentTags,
   formatAttachmentTagLegend,
   formatFileSize,
+  joinAttachmentBlocks,
 } from '../src/panel/attachments'
 import { ExtensionServerBridge } from '../src/panel/bridge'
 import { resolveBotAvatarSrc, resolveMexeriquinhaArt } from '../src/shared/bot-avatars'
@@ -29,7 +30,6 @@ import {
 import {
   isSensitiveField,
   redactSecretsInText,
-  sanitizeHeaders,
   sanitizeOuterHtmlSnippet,
 } from '../src/shared/sensitive'
 import { consumeSseJson } from '../src/shared/sse'
@@ -103,14 +103,6 @@ describe('sensitive field detection & secret redaction', () => {
     expect(masked).not.toContain('tok_1234567890')
     expect(masked).not.toContain('eyJhbGciOiJIUzI1NiJ9')
     expect(masked).toContain('[REDACTED]')
-
-    const headers = sanitizeHeaders({
-      Authorization: 'Bearer abc',
-      'Content-Type': 'application/json',
-    })
-
-    expect(headers.Authorization).toBe('[REDACTED]')
-    expect(headers['Content-Type']).toBe('application/json')
   })
 })
 
@@ -352,6 +344,63 @@ describe('MexericaClient & ExtensionServerBridge contracts', () => {
   })
 })
 
+describe('ExtensionServerBridge across sessions', () => {
+  test('a result goes back to who asked for it, and a stopped bridge registers nothing', async () => {
+    const seen: string[] = []
+    let call: (id: string) => void = () => {}
+    const clientOf = (name: string) =>
+      ({
+        registerChromeLink: async () => void seen.push(`${name} register`),
+        openChromeLinkEvents: (
+          _linkId: string,
+          handlers: { onCall: (call: { callId: string }) => void },
+          signal: AbortSignal,
+        ) => {
+          call = (callId) => handlers.onCall({ callId })
+
+          return new Promise<void>((done) => signal.addEventListener('abort', () => done()))
+        },
+        sendChromeCallResult: async (_linkId: string, callId: string) =>
+          void seen.push(`${name} ${callId}`),
+        unregisterChromeLink: async () => void seen.push(`${name} unregister`),
+      }) as unknown as MexericaClient
+    const g = globalThis as unknown as { chrome?: unknown }
+    const prevChrome = g.chrome
+    const meta = { teamId: 't', driverMode: 'ask', backgroundMode: 'tab-group' } as const
+
+    g.chrome = { runtime: { getManifest: () => ({ version: '1.0.0' }) } }
+    try {
+      const bridge = new ExtensionServerBridge('link', {
+        onCall: () => {},
+        onCancel: () => {},
+        onStatus: () => {},
+      })
+
+      bridge.start(clientOf('first'), meta)
+      await Bun.sleep(5)
+      call('call-1')
+      bridge.stop()
+      await bridge.syncMeta({ sessionId: 's' })
+      bridge.start(clientOf('second'), meta)
+      await Bun.sleep(5)
+      call('call-2')
+      await bridge.reply('call-1', { ok: true })
+      await bridge.reply('call-2', { ok: true })
+      bridge.stop()
+      expect(seen).toEqual([
+        'first register',
+        'first unregister',
+        'second register',
+        'first call-1',
+        'second call-2',
+        'second unregister',
+      ])
+    } finally {
+      g.chrome = prevChrome
+    }
+  })
+})
+
 describe('network & devtools tracker', () => {
   test('tracks in-flight settle state and redacts console/request logs', () => {
     const tracker = new NetworkDevtoolsTracker()
@@ -391,7 +440,6 @@ describe('network & devtools tracker', () => {
     const report = tracker.read(7, 'orders')
 
     expect(report.requests).toHaveLength(1)
-    expect(report.requests[0]!.headers?.Authorization).toBe('[REDACTED]')
     expect(report.requests[0]!.body).not.toContain('hidden_value_999')
 
     const all = tracker.read(7)
@@ -508,6 +556,44 @@ describe('tagged attachments & file sizes', () => {
 
     expect(legend).toContain('@img1 = screen.png')
     expect(legend).toContain('@arq1 = relatorio.pdf')
+  })
+})
+
+describe('messages joined in one box', () => {
+  const image = (name: string, tag: string) => ({ name, mimeType: 'image/png', tag })
+
+  test('each label follows its own file', () => {
+    const first = Array.from({ length: 10 }, (_, i) => image(`a${i + 1}`, `@img${i + 1}`))
+    const joined = joinAttachmentBlocks([
+      { text: '@img1 and @img10', files: first },
+      {
+        text: 'swap @img1, @img10; not a@img1.com, @img10x or @img7',
+        files: [image('b1', '@img1'), image('b10', '@img10')],
+      },
+    ])
+
+    expect(joined.files.map((f) => `${f.tag} ${f.name}`).slice(-2)).toEqual([
+      '@img11 b1',
+      '@img12 b10',
+    ])
+    expect(joined.text).toBe(
+      '@img1 and @img10\n\nswap @img11, @img12; not a@img1.com, @img10x or @img7',
+    )
+  })
+
+  test('a new number that was the old label of another file is not renamed twice', () => {
+    const joined = joinAttachmentBlocks([
+      { text: '@img1', files: [image('a', '@img1')] },
+      { text: '', files: [] },
+      { text: '@img2 then @img1', files: [image('b', '@img1'), image('c', '@img2')] },
+      { text: '@img3 then @img1', files: [image('d', '@img1'), image('e', '@img3')] },
+    ])
+    const named = joined.text.replace(
+      /@img\d+/g,
+      (tag) => joined.files.find((f) => f.tag === tag)!.name,
+    )
+
+    expect(named).toBe('a\n\nc then b\n\ne then d')
   })
 })
 

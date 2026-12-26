@@ -27,7 +27,10 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.SaveableStateHolder
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
@@ -125,9 +128,11 @@ internal fun BotQuestionCard(
                     val asides: @Composable () -> Unit = {
                         SetAside(onDismiss, asksReason, onSnooze, dismissing) { dismissing = !dismissing }
                     }
-                    if (form != null) QuestionForm(question.id, form, onForm, asides)
-                    else if (replies != null && secret == null) QuestionOptions(question.id, DecisionQuestion(question.request.question, replies.map { it.second }),
-                        question.typed, answersInPlace, onAnswer, asides, lettered)
+                    if (form != null) AnswerPlace(question) { sent -> QuestionForm(question.id, form, { sent(); onForm(it) }, asides) }
+                    else if (replies != null && secret == null) AnswerPlace(question) { sent ->
+                        QuestionOptions(question.id, DecisionQuestion(question.request.question, replies.map { it.second }),
+                            question.typed, answersInPlace, { sent(); onAnswer(it) }, asides, lettered)
+                    }
                     else {
                         if (secret != null) AskedSecretCard(question, secret)
                         else {
@@ -146,6 +151,30 @@ internal fun BotQuestionCard(
         if (failure != null) Text(stringResource(R.string.chats_question_send_failed, failure), Modifier.testTag("bot-question-failure"),
             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
     }
+}
+
+/**
+ * Where the answer to [question] is filled in, in a card a list or page brings back as it was. [content] calls `sent` as
+ * the answer leaves: refused, it is there again only on an ordinary question the Bot has not changed since.
+ */
+@Composable
+internal fun AnswerPlace(question: BotQuestion, content: @Composable (sent: () -> Unit) -> Unit) {
+    val asked = question.request.copy(explain = null, snoozedUntil = null).hashCode()
+    var form by rememberSaveable { mutableIntStateOf(0) }
+    var sentTo by rememberSaveable { mutableStateOf<Int?>(null) }
+    if (sentTo != null && sentTo != asked) {
+        sentTo = null
+        form++
+    }
+    // Another key is another form: what the last one held is not read again.
+    key(form) { content { if (question.ordinary) sentTo = asked else form++ } }
+}
+
+/** [content], the card of [question], as it was filled in when it last left; any but an ordinary one's starts empty. */
+@Composable
+internal fun SaveableStateHolder.KeepAnswer(question: BotQuestion, content: @Composable () -> Unit) {
+    val key = question.keptUnder
+    if (key == null) content() else SaveableStateProvider(key, content)
 }
 
 /** A Bot's inbox panel shares its height with the Tasks and the keyboard: the card's body is the 14sp secondary text and its pills are 36 high. */

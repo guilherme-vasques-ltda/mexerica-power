@@ -4,10 +4,17 @@ import { t } from '../../i18n'
 import { AREAS } from '../areas/catalog'
 import { setAreaHidden, useHiddenAreas } from '../areas/visibility'
 
-import { PluginGroup, PluginTile } from './PluginTile'
+import { PluginGroup, PluginMark, PluginTile } from './PluginTile'
 
 /** The app's own areas: each one turned on or off for this person. Off only hides it; its data stays. */
-export function AreaTiles({ userId }: { userId: string }) {
+export function AreaTiles({
+  userId,
+  onOpenInstalled,
+}: {
+  userId: string
+  /** Set in the whole catalog: each area is only marked, and leads to where its switch is. */
+  onOpenInstalled?: () => void
+}) {
   const hidden = useHiddenAreas(userId)
 
   return (
@@ -16,7 +23,7 @@ export function AreaTiles({ userId }: { userId: string }) {
         <PluginTile
           key={key}
           logo={
-            <span className="plugin-logo" aria-hidden="true">
+            <span className="plugin-logo" data-kind="area" aria-hidden="true">
               <Icon size={20} />
             </span>
           }
@@ -25,12 +32,17 @@ export function AreaTiles({ userId }: { userId: string }) {
           meta={t('Comes with the app')}
           off={hidden.has(key)}
           action={
-            <Switch
-              label={label()}
-              checked={!hidden.has(key)}
-              onChange={(on) => void setAreaHidden(userId, key, !on)}
-            />
+            onOpenInstalled ? (
+              <PluginMark label={t('Installed')} onClick={onOpenInstalled} />
+            ) : (
+              <Switch
+                label={label()}
+                checked={!hidden.has(key)}
+                onChange={(on) => void setAreaHidden(userId, key, !on)}
+              />
+            )
           }
+          {...(onOpenInstalled ? { onOpen: onOpenInstalled } : {})}
         />
       ))}
     </PluginGroup>

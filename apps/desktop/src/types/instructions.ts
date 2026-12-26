@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import type { ResponseStyle } from '../../shared/mexerica/response-style'
 
 export type InstructionScope = 'team' | 'personal'
@@ -42,3 +43,12 @@ export type UpdateInstructionInput = {
   content?: string
   enabled?: boolean
 }
+
+export type InstructionContext = {
+  sessionId: string
+  scope: 'group' | 'berga'
+  title: string
+  text: string
+}
+
+export type InstructionContextEdit = Omit<InstructionContext, 'title'> & { previous: string }

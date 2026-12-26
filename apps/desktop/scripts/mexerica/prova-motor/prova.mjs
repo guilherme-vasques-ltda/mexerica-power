@@ -1,18 +1,15 @@
 // Runs the driver the Desktop ships on real windows: everyday tasks, and calls that name one
 // window and point at another. Fixed script, no model. The manual workflow
 // mexerica-prova-motor.yml runs it on Windows and macOS.
-import {
-  appendFileSync,
-  existsSync,
-  mkdirSync,
-  readdirSync,
-  readFileSync,
-  writeFileSync,
-} from 'node:fs'
+import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { parseArgs } from 'node:util'
 
+import { createServer } from 'node:http'
+
+import { comoOBot, passou } from './maos.mjs'
 import { baixarMotor, Motor, soNavegador, trava } from './motor.mjs'
+import { paginaDe, trazerCodigo } from './pagina.mjs'
 import { abrirSite } from './site.mjs'
 import { abrirPlanilha, lerPlanilha, planilhaVazia, sistema } from './sistema.mjs'
 
@@ -21,7 +18,7 @@ const { values: opcoes } = parseArgs({
     saida: { type: 'string', default: 'prova-motor-saida' },
     rodadas: { type: 'string', default: '3' },
     motor: { type: 'string' },
-    so: { type: 'string', default: 'destino,tarefas' },
+    so: { type: 'string', default: 'destino,causa,maos,tarefas,rede' },
   },
 })
 const pasta = path.resolve(opcoes.saida)
@@ -270,25 +267,6 @@ async function destino() {
     key: 'end',
     ...frente,
   })
-  for (const [modo, extra] of [
-    ['background', {}],
-    ['foreground', {}],
-    ...(process.platform === 'darwin' ? [['background', { post_action_wait: 'none' }]] : []),
-  ]) {
-    const token = await ficha(mesa, editor)
-    const lote = await mesa.chamar('run_steps', {
-      delivery_mode: modo,
-      steps: Array.from({ length: 20 }, (_, i) => ({
-        tool: 'type_text',
-        args: { ...E, ...extra, element_token: token, text: `p${i} ` },
-      })),
-    })
-    const texto = await valor(mesa, editor)
-
-    dizer(
-      `batch of 20 steps, ${modo}${extra.post_action_wait ? ' without the wait' : ''}: ${lote.ms.toFixed(0)} ms ${lote.erro ? 'ERROR ' + lote.texto.slice(0, 300) : ''} text ${texto.includes('p18 p19') ? 'ok' : JSON.stringify(texto.slice(-80))} target ${(await colher()) || 'nothing'}`,
-    )
-  }
   so.foto(path.join(pasta, 'destino.png'))
   await mesa.fechar()
   so.matarEditor()
@@ -299,6 +277,7 @@ async function destino() {
 async function tarefas(rodada) {
   dizer(`\n## Tasks, round ${rodada}`)
   const placar = {}
+  const tempos = (resultado.tempos ??= {})
   const dentro = path.join(pasta, `rodada-${rodada}`)
 
   mkdirSync(dentro, { recursive: true })
@@ -324,6 +303,12 @@ async function tarefas(rodada) {
     placar[titulo] = ok === true
     const total = performance.now() - inicio
 
+    ;(tempos[titulo] ??= []).push([
+      Math.round(total),
+      Math.round(web.ms + mesa.ms - antes.ms),
+      ok === true,
+    ])
+
     dizer(
       `${ok === true ? 'ok  ' : 'NO  '} ${titulo.padEnd(34)} ${total.toFixed(0).padStart(6)} ms, driver ${(web.ms + mesa.ms - antes.ms).toFixed(0).padStart(6)} ms, ${String(web.chamadas + mesa.chamadas - antes.chamadas).padStart(2)} calls | ${JSON.stringify(prova)?.slice(0, 400)}`,
     )
@@ -336,7 +321,7 @@ async function tarefas(rodada) {
   })
   const pidNavegador = preparado.dados.prepared_pid
   const janelaWeb = await ate(
-    async () => (await janelas()).find((janela) => janela.pid === pidNavegador),
+    async () => (await janelas()).find((janela) => janela.pid === pidNavegador && janela.title),
     20_000,
   )
 
@@ -352,47 +337,15 @@ async function tarefas(rodada) {
     return lido.target_id ? lido : undefined
   }, 10_000)
   const B = { target_id: estado?.target_id, tab_id: estado?.tabs?.[0]?.tab_id }
-  const ir = (caminho) => web.chamar('browser_navigate', { ...B, url: site.base + caminho })
-  const pagina = () =>
-    web.chamar('get_browser_state', {
-      ...B,
-      snapshot_format: 'semantic_v2',
-      include_screenshot: false,
-    })
-  const noDaPagina = async (papel, rotulo) => {
-    const lido = await pagina()
-    const pilha = [lido.dados]
-
-    while (pilha.length) {
-      const no = pilha.pop()
-
-      if (!no || typeof no !== 'object') continue
-      if (
-        no.ref &&
-        no.actions?.length &&
-        String(no.role).toLowerCase().includes(papel) &&
-        String(no.name ?? '').includes(rotulo)
-      )
-        return no.ref
-      pilha.push(...Object.values(no))
-    }
-    throw new Error(`no ${papel} ${rotulo}: ${lido.texto.slice(0, 200)}`)
-  }
-  const escreverNaPagina = async (rotulo, text) =>
-    await web.chamar('browser_type', { ...B, ref: await noDaPagina('textbox', rotulo), text })
-  const clicarNaPagina = async (papel, rotulo) =>
-    await web.chamar('browser_click', {
-      ...B,
-      ref: await noDaPagina(papel, rotulo),
-      input_route: 'dom_event',
-    })
+  const pagina = await paginaDe(web, B)
+  const ir = (caminho) => pagina.ir(site.base + caminho)
   const recebeu = (caminho) =>
     ate(() => site.recebidos.filter((url) => url.pathname === caminho).at(-1), 5000)
 
   const pesquisar = async () => {
     await ir('/')
-    await escreverNaPagina('Pesquisar', 'café da manhã')
-    await clicarNaPagina('button', 'Buscar')
+    await pagina.escrever('Pesquisar', 'café da manhã')
+    await pagina.clicar('button', 'Buscar')
     const url = await recebeu('/r')
 
     return [url?.searchParams.get('q') === 'café da manhã', url?.search]
@@ -413,7 +366,11 @@ async function tarefas(rodada) {
     const duas = await ate(async () => {
       const lista = await ativa()
 
-      return lista?.length > 1 ? lista : undefined
+      if (!(lista?.length > 1)) return undefined
+      // The browser lists the new tab a moment before it brings it to the front.
+      await espera(500)
+
+      return await ativa()
     }, 4000)
     const volta = await atalho('1')
     const depois = await ate(async () => {
@@ -429,15 +386,11 @@ async function tarefas(rodada) {
   }
   const formulario = async () => {
     await ir('/form')
-    await escreverNaPagina('Nome', 'João Ação')
-    await escreverNaPagina('E-mail', 'joao@exemplo.com')
-    await web.chamar('browser_select', {
-      ...B,
-      ref: await noDaPagina('combobox', 'Cidade'),
-      label: 'Recife',
-    })
-    await clicarNaPagina('checkbox', 'Aceito')
-    await clicarNaPagina('button', 'Enviar')
+    await pagina.escrever('Nome', 'João Ação')
+    await pagina.escrever('E-mail', 'joao@exemplo.com')
+    await pagina.escolher('Cidade', 'Recife')
+    await pagina.clicar('checkbox', 'Aceito')
+    await pagina.clicar('button', 'Enviar cadastro')
     const dados = Object.fromEntries((await recebeu('/ok'))?.searchParams ?? [])
 
     return [dados.nome === 'João Ação' && dados.cidade === 'Recife' && dados.aceito === 'on', dados]
@@ -445,8 +398,8 @@ async function tarefas(rodada) {
   const RELATORIO = 'Relatório de ação\ncafé 12\npão 8\n'
   let vez = 0
   let editor
-  const escreverESalvar = async () => {
-    const arquivo = path.join(dentro, `relatorio-${++vez}.txt`)
+  const escreverESalvar = async (digitando = false) => {
+    const arquivo = path.join(dentro, `relatorio-${rodada}-${++vez}.txt`)
 
     so.matarEditor()
     await espera(500)
@@ -496,7 +449,13 @@ async function tarefas(rodada) {
       }
 
       await mesa.chamar('hotkey', { ...dialogo, keys: [so.mod, 'a'] })
-      await mesa.chamar('type_text', { ...dialogo, text: arquivo })
+      if (digitando) await mesa.chamar('type_text', { ...dialogo, text: arquivo })
+      else
+        await mesa.chamar('set_value', {
+          ...ref(caixa),
+          element_token: dialogo.element_token,
+          value: arquivo,
+        })
       await espera(300)
       await mesa.chamar('press_key', { ...dialogo, key: 'enter' })
     }
@@ -526,36 +485,20 @@ async function tarefas(rodada) {
     const texto = (copiado.dados.text ?? copiado.texto).replaceAll('\r\n', '\n').trim()
 
     await ir('/chat')
-    await escreverNaPagina('Mensagem', texto)
-    const lido = JSON.stringify((await pagina()).dados)
+    await pagina.escrever('Mensagem', texto)
+    const lido = await pagina.texto()
 
     return [
       texto === RELATORIO.trim() && lido.includes('Relatório de ação') && lido.includes('pão 8'),
       texto,
     ]
   }
-  const baixar = async () => {
-    const destinoDoArquivo = path.join(dentro, 'baixados')
-
-    mkdirSync(destinoDoArquivo, { recursive: true })
-    await ir('/arq')
-    const r = await web.chamar('browser_download', {
-      ...B,
-      ref: await noDaPagina('link', 'Baixar'),
-      destination_root: destinoDoArquivo,
-    })
-    const baixados = readdirSync(destinoDoArquivo).map((arquivo) =>
-      readFileSync(path.join(destinoDoArquivo, arquivo), 'utf8'),
-    )
-
-    return [baixados.at(-1)?.includes('cafe,12') === true, r.texto.slice(0, 200)]
-  }
   const responder = async () => {
     await ir('/chat')
-    await escreverNaPagina('Mensagem', 'O total é 20 🙂')
-    await clicarNaPagina('button', 'Mandar')
+    await pagina.escrever('Mensagem', 'O total é 20 🙂')
+    await pagina.clicar('button', 'Mandar')
 
-    return [JSON.stringify((await pagina()).dados).includes('Eu: O total é 20 🙂'), 'read on page']
+    return [(await pagina.texto()).includes('Eu: O total é 20 🙂'), 'read on page']
   }
   const planilha = async () => {
     if (!so.calc.length) return [false, 'no LibreOffice']
@@ -602,25 +545,16 @@ async function tarefas(rodada) {
   await tarefa('1 open a site and search', pesquisar)
   await tarefa('3 form with 4 fields', formulario)
   await tarefa('7 answer a web chat', responder)
-  await tarefa('6 download a file', baixar)
-  await tarefa('4 write and save in the editor', escreverESalvar)
+  await tarefa('4 write and save in the editor', () => escreverESalvar())
   await tarefa('5 editor text into the site', levarAoSite)
   await tarefa('8 spreadsheet with a formula', planilha)
   await tarefa('2 switch tabs', trocarDeAba)
 
   if (rodada <= 2) {
     const inicio = performance.now()
-    const passos = [
-      pesquisar,
-      escreverESalvar,
-      levarAoSite,
-      formulario,
-      baixar,
-      responder,
-      trocarDeAba,
-    ]
+    const passos = [pesquisar, escreverESalvar, levarAoSite, formulario, responder, trocarDeAba]
 
-    await tarefa('9 seven tasks in a row', async () => {
+    await tarefa('9 six tasks in a row', async () => {
       const feitos = []
 
       for (const passo of passos) feitos.push((await passo())[0] === true)
@@ -651,7 +585,122 @@ async function tarefas(rodada) {
   return placar
 }
 
+const mediana = (lista) => {
+  const ordem = lista.toSorted((a, b) => a - b)
+
+  return Math.round(ordem[Math.floor((ordem.length - 1) / 2)] * 10) / 10
+}
+const resumo = (lista) => ({
+  mediana: mediana(lista),
+  menor: Math.round(Math.min(...lista) * 10) / 10,
+  maior: Math.round(Math.max(...lista) * 10) / 10,
+})
+
+/** Which window opens while a file name is typed, straight at the driver, with its own log on. */
+async function causa() {
+  if (process.platform !== 'win32') return 'Windows only'
+  so.matarEditor()
+  await espera(700)
+  const motor = await abrir({ CUA_LOG: 'warn' })
+
+  await motor.chamar('launch_app', so.abrirEditor())
+  const editor = await janelaDe(so.editorNome)
+
+  await espera(600)
+  await motor.chamar('type_text', {
+    ...ref(editor),
+    element_token: await ficha(motor, editor),
+    text: 'x',
+  })
+  const frente = { delivery_mode: 'foreground' }
+
+  await motor.chamar('hotkey', {
+    ...ref(editor),
+    ...frente,
+    element_token: await ficha(motor, editor),
+    keys: [so.mod, 's'],
+  })
+  const caixa = await ate(async () =>
+    (await janelas()).find((j) => j.pid === editor.pid && j.window_id !== editor.window_id),
+  )
+
+  if (!caixa) return 'no save dialog'
+  await espera(500)
+  const r = await motor.chamar('type_text', {
+    ...ref(caixa),
+    ...frente,
+    element_token: await ficha(motor, caixa, so.papelDoNome, so.campoDoNome),
+    text: path.join(pasta, 'causa.txt'),
+  })
+
+  await espera(300)
+  const registroDoMotor = motor.erros
+  const ids = [...registroDoMotor.matchAll(/id: (\d+)/g)].map(([, id]) => id)
+  const classes = so.classes([...new Set(ids)])
+  const partes = (await elementos(motor, caixa)).map(({ role, label, value }) => ({
+    role,
+    label,
+    value,
+  }))
+
+  so.foto(path.join(pasta, 'causa.png'))
+  await motor.fechar()
+  so.matarEditor()
+
+  return {
+    resposta: r.texto.slice(0, 300),
+    dialogo: caixa.window_id,
+    registro: registroDoMotor.slice(-2500),
+    classes,
+    listas: partes.filter(({ role }) => /list|combo|edit/i.test(role ?? '')).slice(0, 12),
+  }
+}
+
+/** Where the driver tries to go on the network, through a local proxy that lets nothing out. */
+async function rede() {
+  dizer('\n## Network')
+  const saida = {}
+
+  for (const [caso, ligada] of [
+    ['as the Desktop starts it', '0'],
+    ['control, telemetry and update check on', '1'],
+  ]) {
+    const pedidos = []
+    const proxy = createServer((req, res) => {
+      pedidos.push(req.url)
+      res.writeHead(502).end()
+    })
+
+    proxy.on('connect', (req, socket) => {
+      pedidos.push(req.url)
+      socket.on('error', () => {})
+      socket.end('HTTP/1.1 502 Bad Gateway\r\n\r\n')
+    })
+    await new Promise((resolve) => proxy.listen(0, '127.0.0.1', resolve))
+    const porta = `http://127.0.0.1:${proxy.address().port}`
+    const motor = await abrir({
+      ...{ HTTPS_PROXY: porta, HTTP_PROXY: porta, ALL_PROXY: porta },
+      ...{ https_proxy: porta, http_proxy: porta, all_proxy: porta },
+      ...{ CUA_DRIVER_RS_TELEMETRY_ENABLED: ligada, CUA_DRIVER_RS_UPDATE_CHECK: ligada },
+    })
+
+    await motor.chamar('list_windows')
+    await motor.chamar('list_apps')
+    await espera(6000)
+    await motor.fechar()
+    await espera(6000)
+    proxy.closeAllConnections()
+    proxy.close()
+    saida[caso] = pedidos
+    dizer(`${caso}: ${pedidos.length} attempts ${JSON.stringify([...new Set(pedidos)])}`)
+  }
+
+  return saida
+}
+
 const partes = opcoes.so.split(',')
+
+trazerCodigo()
 const resultado = { sistema: `${process.platform} ${process.arch}` }
 
 try {
@@ -661,8 +710,22 @@ try {
   dizer(`destination: ${String(erro)}`)
 }
 janelaAlvo?.kill()
+for (const [parte, fazer] of [
+  ['causa', causa],
+  ['maos', () => comoOBot({ programa, abrir, so, pasta, dizer, ate, espera })],
+  ['rede', rede],
+])
+  if (partes.includes(parte))
+    try {
+      resultado[parte] = await fazer()
+      if (parte === 'causa') dizer(`cause: ${JSON.stringify(resultado.causa)}`)
+    } catch (erro) {
+      resultado[parte] = { falhou: String(erro) }
+      dizer(`${parte}: ${String(erro)}`)
+    }
 if (partes.includes('tarefas')) {
   resultado.tarefas = {}
+  resultado.tempos = {}
   for (let rodada = 1; rodada <= Number(opcoes.rodadas); rodada += 1) {
     try {
       for (const [titulo, ok] of Object.entries(await tarefas(rodada)))
@@ -682,6 +745,7 @@ if (process.env.GITHUB_STEP_SUMMARY)
   appendFileSync(process.env.GITHUB_STEP_SUMMARY, `\`\`\`\n${linhas.join('\n')}\n\`\`\`\n`)
 const falhou =
   (resultado.destino && resultado.destino.chegaram !== 0) ||
+  (resultado.maos && !passou(resultado.maos)) ||
   Object.values(resultado.tarefas ?? {}).some((vezes) => vezes.includes(false))
 
 process.exit(falhou ? 1 : 0)

@@ -1,44 +1,20 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { Hono } from 'hono'
-import { z } from 'zod'
 
-import { config } from '@/config'
-import { credentialSource, getConversationBySessionId } from '@/lib/agent/db'
-import { isBot } from '@/lib/agent/db/read-state'
-import { verifyPreviewMcpToken } from '@/lib/claude-code-preview/mcp-token'
 import { desktopCallbackResponse } from '@/lib/desktop-callback-page'
 import { AppError } from '@/lib/errors'
-import { getNuphosUserById, getTeamMembership } from '@/lib/identity'
-import { isTokenRevoked } from '@/lib/internal-token/revocation'
 import { logError } from '@/lib/observability'
 import {
   claimPersonalCredential,
   deletePersonalCredential,
   listPersonalCredentials,
   PERSONAL_CREDENTIAL_PROVIDERS,
-  personalGoogleTokenOf,
-  personalOwnToken,
   stagePersonalCredentialOAuth,
   startPersonalCredentialOAuth,
 } from '@/lib/personal-credentials'
-import {
-  composioToolProvider,
-  composioUserId,
-  executeComposioTool,
-} from '@/lib/personal-credentials/composio'
-import { NAMES } from '@/lib/personal-credentials/exchange'
-import { isGoogleProvider, teamGoogleClient } from '@/lib/personal-credentials/google'
-import { zv } from '@/lib/validate'
 import { appLink } from '@/mexerica/app-link'
-import { pluginsBrandText } from '@/mexerica/brand'
-import { assertOlderRecordCurrent } from '@/mexerica/composio-google-migrated'
 import { personalConnectionNameRoutes } from '@/mexerica/connection-name-routes'
-import { enforcePersonalConnectionPolicy } from '@/mexerica/connection-policy-store'
-import { legacyGmailAccount } from '@/mexerica/gmail-accounts'
-import { genericGmailAccount, gmailGenericEnabled } from '@/mexerica/gmail-generic'
-import { gmailAccountId, legacyGmailId, requireGmailAccount } from '@/mexerica/gmail-policy'
 import { gmailAccountRoutes } from '@/mexerica/gmail-routes'
-import { directGoogleOAuthEnabled, requireDirectGoogleOAuth } from '@/mexerica/google-direct-oauth'
 import { requireAuth } from '@/middleware/auth'
 
 import type { AuthVariables } from '@/middleware/auth'
@@ -100,14 +76,15 @@ personalCredentialRoutes.post('/:provider/complete', requireAuth, async (c) => {
 })
 
 personalCredentialRoutes.delete('/:provider', requireAuth, async (c) => {
-  await deletePersonalCredential(
+  const revoked = await deletePersonalCredential(
     c.get('userId'),
     providerParam(c.req.param('provider')),
     c.req.query('teamId'),
     c.req.query('connectionId'),
   )
 
-  return c.body(null, 204)
+  // Without a body, as clients know it, unless the person still has something to do at Google.
+  return revoked ? c.body(null, 204) : c.json({ revoked })
 })
 
 // Public: the provider redirects the browser here. The state ties the code to

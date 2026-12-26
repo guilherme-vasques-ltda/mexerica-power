@@ -20,8 +20,10 @@ import {
   requeuePendingAtHead,
   scanQueuedSessions,
 } from './pending-queue'
+import { stopMeantFor } from './session-stopped'
 
 import type { PendingUserMessage } from './pending-message-types'
+import type { EndedTurn } from './session-stopped'
 
 type QueuedTurnStarter = (userId: string, sessionId: string, released: boolean) => Promise<void>
 
@@ -39,7 +41,12 @@ const REFUSED_WAIT_MS = 5 * 60_000
 const OWN_RELEASE_MS = 5_000
 // A reset can come early (a raised limit) with nothing to release the queue; look hourly.
 const USAGE_WAIT_MS = 60 * 60_000
-const backoff = new Map<string, { timer?: ReturnType<typeof setTimeout>; delayMs: number }>()
+
+/** What a retry waits for, when its end is announced: the runtime's own turn, or a held send. */
+type Announced = 'runtime' | 'computer'
+type Wait = { timer?: ReturnType<typeof setTimeout>; delayMs: number; on?: Announced }
+
+const backoff = new Map<string, Wait>()
 const backoffKey = (userId: string, sessionId: string) => `${userId}:${sessionId}`
 
 function start(userId: string, sessionId: string, released = false): void {
@@ -84,12 +91,55 @@ export function sessionReleased(userId: string, sessionId: string, released = tr
   if (!backoff.get(backoffKey(userId, sessionId))?.timer) start(userId, sessionId, released)
 }
 
-/** The queue could not run now. Look again later, waiting longer each time. */
-export function retryQueuedTurn(userId: string, sessionId: string): void {
+/** What a scheduled retry waits for is over: the queue starts now instead. Any other retry stays. */
+function startInsteadOfRetry(userId: string, sessionId: string, over: Announced): void {
   const key = backoffKey(userId, sessionId)
   const entry = backoff.get(key)
 
-  if (entry?.timer) return
+  if (entry?.on === over) {
+    clearTimeout(entry.timer)
+    backoff.delete(key)
+  }
+  sessionReleased(userId, sessionId)
+}
+
+/**
+ * A turn the runtime started by itself ended and its reply is stored, so a retry scheduled because
+ * the runtime was busy is not waited for. Only this says the runtime may be free now: a claim let
+ * go, or a message that only joined the queue, uses sessionReleased, or each one would ask the
+ * runtime again. A Stop meant for that turn leaves the message to its retry, also one that arrives
+ * just after the turn ended.
+ */
+export async function runtimeTurnEnded(
+  userId: string,
+  sessionId: string,
+  turn: EndedTurn,
+): Promise<void> {
+  if (await stopMeantFor(userId, sessionId, turn)) return
+  // Read only now: a try that failed meanwhile keeps its own wait.
+  if (backoff.get(backoffKey(userId, sessionId))?.on === 'runtime')
+    startInsteadOfRetry(userId, sessionId, 'runtime')
+}
+
+/** A send held for its computer was settled, or may go on: so may what waited behind it. */
+export function computerWaitEnded(userId: string, sessionId: string): void {
+  startInsteadOfRetry(userId, sessionId, 'computer')
+}
+
+/**
+ * The queue could not run now. Look again later, waiting longer each time. `on` when the end of
+ * what it waits for is announced, which then ends the wait. A failed try takes that away from a
+ * retry already scheduled, so its own wait is not cut short.
+ */
+export function retryQueuedTurn(userId: string, sessionId: string, on?: Announced): void {
+  const key = backoffKey(userId, sessionId)
+  const entry = backoff.get(key)
+
+  if (entry?.timer) {
+    if (!on || entry.on) entry.on = on
+
+    return
+  }
   const delayMs = Math.min((entry?.delayMs ?? MIN_RETRY_MS / 2) * 2, MAX_RETRY_MS)
   const timer = setTimeout(() => {
     backoff.set(key, { delayMs })
@@ -97,7 +147,7 @@ export function retryQueuedTurn(userId: string, sessionId: string): void {
   }, delayMs)
 
   timer.unref()
-  backoff.set(key, { timer, delayMs })
+  backoff.set(key, { timer, delayMs, on })
 }
 
 /** A queued turn started or the queue emptied: the next wait starts short again. */
@@ -210,8 +260,7 @@ export async function requeueTurnQueue(
  */
 export function waitingOutRefusal(head: PendingUserMessage | undefined, released: boolean) {
   const until = Date.parse(head?.retryAfter ?? '')
-  // A head stored before \`refusedAt\` waited a fixed time.
-  const refusedAt = Date.parse(head?.refusedAt ?? '') || until - REFUSED_WAIT_MS
+  const refusedAt = Date.parse(head?.refusedAt ?? '')
 
   return until > Date.now() && (!released || Date.now() - refusedAt < OWN_RELEASE_MS)
 }

@@ -5,6 +5,7 @@ import { api } from '../../../api'
 import { t } from '../../../i18n'
 import { isSnoozed } from '../../../lib/agentInputRequests'
 import { refreshInputRequests } from '../../../lib/inputRequestRefresh'
+import { dropUnsent } from '../../../views/inbox/unsentAnswers'
 import { toast } from '../../ui/toast'
 import { AgentPanel } from '../AgentPanel'
 import { conversationQuestions } from '../panel/replyTarget'
@@ -113,10 +114,13 @@ export function SessionInputReply({
         teamId,
         'dismissed',
       )
+      dropUnsent(request.inputRequest.id)
       setDismissed(true)
       refreshInputRequests()
     } catch (error) {
-      toast.apiError(t('Could not dismiss question'), error)
+      toast.apiError(t('Could not dismiss question'), error, {
+        fallback: t('Check your connection and try again.'),
+      })
     } finally {
       setDismissing(false)
     }

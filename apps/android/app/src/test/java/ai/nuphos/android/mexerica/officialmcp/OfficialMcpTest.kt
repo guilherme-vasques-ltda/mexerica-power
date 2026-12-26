@@ -36,13 +36,13 @@ class OfficialMcpTest {
     @After fun reset() = OfficialMcpReturns.clear()
 
     @Test fun theProvidersSitInTheirContractCategories() {
-        assertEquals(listOf("titanos", "otto", "visor", "higgsfield", "helium10", "junglescout", "conty", "himetrica", "dinzo", "rankagents", "bling", "monid", "clerk"), OfficialMcpContract.KNOWN.map { it.id })
-        assertEquals(listOf("Titanos", "Otto Doti", "Visor Finance", "Higgsfield", "Helium 10", "Jungle Scout", "Conty", "Himetrica", "Dinzo", "Rank Agents", "Bling", "Monid", "Clerk"), OfficialMcpContract.KNOWN.map { it.name })
+        assertEquals(listOf("titanos", "otto", "visor", "higgsfield", "helium10", "junglescout", "conty", "himetrica", "dinzo", "confluence", "rankagents", "bling", "monid", "clerk", "neon", "trello", "treg"), OfficialMcpContract.KNOWN.map { it.id })
+        assertEquals(listOf("Titanos", "Otto Doti", "Visor Finance", "Higgsfield", "Helium 10", "Jungle Scout", "Conty", "Himetrica", "Dinzo", "Confluence", "Rank Agents", "Bling", "Monid", "Clerk", "Neon", "Trello", "Treg"), OfficialMcpContract.KNOWN.map { it.name })
         val providers = OfficialMcpContract.KNOWN.map { OfficialMcpProvider(it.id, true, false, null) }
         assertEquals(
             listOf(CatalogGridContract.SALES, CatalogGridContract.SOCIAL, CatalogGridContract.FINANCE, CatalogGridContract.MEDIA,
-                CatalogGridContract.SALES, CatalogGridContract.SALES, CatalogGridContract.SOCIAL, CatalogGridContract.RESEARCH, CatalogGridContract.FINANCE, CatalogGridContract.RESEARCH, CatalogGridContract.SALES, CatalogGridContract.RESEARCH,
-                CatalogGridContract.serverCategoryOf("infrastructure")),
+                CatalogGridContract.SALES, CatalogGridContract.SALES, CatalogGridContract.SOCIAL, CatalogGridContract.RESEARCH, CatalogGridContract.FINANCE, "Document", CatalogGridContract.RESEARCH, CatalogGridContract.SALES, CatalogGridContract.RESEARCH,
+                CatalogGridContract.serverCategoryOf("infrastructure"), CatalogGridContract.serverCategoryOf("infrastructure"), "Project management", CatalogGridContract.RESEARCH),
             OfficialMcpContract.cards(providers, "").map { it.category })
         assertEquals(listOf("official-mcp:helium10"), OfficialMcpContract.cards(providers, "helium").map { it.slug })
     }
@@ -51,6 +51,17 @@ class OfficialMcpTest {
         val root = listOf(File("../mexerica/assets/official-mcp-logos"), File("apps/android/mexerica/assets/official-mcp-logos")).first { it.isDirectory }
         OfficialMcpContract.KNOWN.map { it.logo }.forEach { assertTrue(it, File(root, it).isFile) }
         assertTrue(File(root, "ORIGEM.md").isFile)
+    }
+
+    @Test fun everyLanguageHasEveryLine() {
+        val res = listOf(File("../mexerica/res"), File("apps/android/mexerica/res")).first { it.isDirectory }
+        val name = Regex("<string name=\"([^\"]+)\">")
+        val lines = res.listFiles { dir -> dir.name.startsWith("values") }!!
+            .map { File(it, "mexerica_official_mcp_strings.xml") }
+            .filter { it.isFile }
+            .associate { file -> file.parentFile!!.name to name.findAll(file.readText()).map { it.groupValues[1] }.toSet() }
+        assertTrue(lines.keys.containsAll(listOf("values", "values-pt", "values-pt-rBR")))
+        lines.forEach { (language, names) -> assertEquals(language, lines.getValue("values"), names) }
     }
 
     @Test fun aProviderTheServerHasNotTurnedOnComesAfterTheOnesThatWork() {
@@ -122,9 +133,15 @@ class OfficialMcpTest {
         assertTrue(OfficialMcpContract.isAuthorizeLink("conty", "https://mcp.appconty.com/authorize"))
         assertTrue(OfficialMcpContract.isAuthorizeLink("himetrica", "https://app.himetrica.com/oauth/authorize"))
         assertTrue(OfficialMcpContract.isAuthorizeLink("dinzo", "https://api.dinzo.com.br/oauth/authorize"))
+        assertTrue(OfficialMcpContract.isAuthorizeLink("confluence", "https://auth.atlassian.com/authorize"))
+        assertFalse(OfficialMcpContract.isAuthorizeLink("confluence", "https://acme.atlassian.net/authorize"))
         assertTrue(OfficialMcpContract.isAuthorizeLink("rankagents", "https://rankagents.app/oauth/authorize"))
         assertTrue(OfficialMcpContract.isAuthorizeLink("clerk", "https://clerk.clerk.com/oauth/authorize"))
         assertFalse(OfficialMcpContract.isAuthorizeLink("clerk", "https://dashboard.clerk.com/oauth/authorize"))
+        assertTrue(OfficialMcpContract.isAuthorizeLink("neon", "https://mcp.neon.tech/api/authorize"))
+        assertFalse(OfficialMcpContract.isAuthorizeLink("neon", "https://neon.tech/api/authorize"))
+        assertTrue(OfficialMcpContract.isAuthorizeLink("trello", "https://auth.atlassian.com/authorize"))
+        assertFalse(OfficialMcpContract.isAuthorizeLink("trello", "https://trello.com/authorize"))
         assertFalse(OfficialMcpContract.isAuthorizeLink("himetrica", "https://api.dinzo.com.br/oauth/authorize"))
     }
 
@@ -133,6 +150,7 @@ class OfficialMcpTest {
         assertNull(model.start(OfficialMcpProvider("titanos", true, false, null), acceptBroad = false))
         assertEquals(OfficialMcpNotice.Failed(R.string.mexerica_official_mcp_error_broad), model.notice)
         assertEquals(R.string.mexerica_official_mcp_unavailable, OfficialMcpContract.errorText("official_mcp_unavailable"))
+        assertEquals(R.string.mexerica_official_mcp_error_neon, OfficialMcpContract.errorText("official_mcp_one_project"))
         assertEquals(R.string.mexerica_official_mcp_error_changed, OfficialMcpContract.errorText("official_mcp_provider_changed"))
     }
 

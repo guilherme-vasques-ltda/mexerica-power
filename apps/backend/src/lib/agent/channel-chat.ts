@@ -11,11 +11,12 @@ import { postMark } from '@/mexerica/chrome-extension/asker'
 import { GUEST_MARK } from '@/mexerica/guest-turn/mark'
 import { installGuestChat } from '@/mexerica/guest-turn/post'
 import { stampSignedInPost } from '@/mexerica/notebooks/post'
+import { ownerWroteInChat } from '@/mexerica/outside-check/suspect-turn'
 import { isPublicBot } from '@/mexerica/public-bots'
 import { guestBotsOpen } from '@/mexerica/public-bots-state'
 import { reactedInChannel } from '@/mexerica/reactions/social-channel'
 import { endPauseByMessage } from '@/mexerica/turn-pause/admission'
-import { stampPauseClient } from '@/mexerica/turn-pause/chat'
+import { stampChatClient } from '@/mexerica/chat-ui/channel-client'
 
 import { externalPost } from './channel-external-post'
 import { hasChannelPost, persistChannelPost } from './channel-post-transcript'
@@ -46,8 +47,7 @@ type Post = {
   files?: object[]
   /** Typed in the app by a signed-in person, not sent with a CLI or agent-run token. */
   signedIn?: boolean
-  /** The app it was typed in draws the card of a paused turn (MEP-1787). */
-  turnPause?: boolean
+  chatClient?: import('@/mexerica/chat-ui/channel-client').ChatClient
   /** Mexerica (MEP-1768): an automation's fire that marks nothing unread; its Bot's turn decides. */
   newsOnly?: true
   topicReply?: (
@@ -75,7 +75,7 @@ export async function postChannelMessage(
 
   if (duplicate || (!topicReply && !(await persist()))) return false
   await stampSignedInPost(channel, post, authorSessionId)
-  if (!authorSessionId) await stampPauseClient(channel, post)
+  if (!authorSessionId) await stampChatClient(channel, post)
   let told = !post.newsOnly
   const tell = async () => {
     await bumpConversationActivity(channel.sessionId, channel.userId)
@@ -280,6 +280,8 @@ export async function notifyAgent(
 
   // An agent's posts still wait for the turn to end: one wake per turn (#1458).
   if (!fromAgent && (await steerRunningTurn(agent, channel, metadata))) return true
+  // Mexerica (MEP-1823): writing here also ends what a suspicious text held back, as the turn starts.
+  if (person === agent.userId) await ownerWroteInChat(sessionId, channel.sessionId)
   const waiting = (await listPendingUserMessages(agent.userId, sessionId)).find(
     (message) => message.metadata?.sender?.id === metadata.sender.id,
   )

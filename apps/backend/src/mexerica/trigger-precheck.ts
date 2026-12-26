@@ -48,7 +48,6 @@ export type TriggerPrecheckState = {
 export type CronPrecheckDeps = PrecheckFetchDeps & {
   triggers?: Pick<Collection<AgentTrigger>, 'updateOne'>
   authorize?: (trigger: AgentTrigger) => Promise<unknown>
-  leaseMs?: number
   now?: () => Date
 }
 export type PrecheckEvaluation =
@@ -169,15 +168,14 @@ type ClaimDispatchInput = {
   trigger: AgentTrigger
   hash: string
   now: Date
-  leaseMs: number
   dispatch: (onAccepted: () => Promise<void>, deliveryKey: string) => Promise<unknown>
 }
 
 async function claimAndDispatchPrecheck(input: ClaimDispatchInput): Promise<PrecheckEvaluation> {
-  const { triggers, trigger, hash, now, leaseMs, dispatch } = input
+  const { triggers, trigger, hash, now, dispatch } = input
   const precheckRevision = trigger.precheckRevision ?? 0
   const leaseToken = randomUUID()
-  const leaseExpiresAt = new Date(now.getTime() + leaseMs)
+  const leaseExpiresAt = new Date(now.getTime() + PRECHECK_LEASE_MS)
   const { deliveryKey, filter } = buildClaimPlan(trigger, hash, now)
   const claim = await triggers.updateOne(filter, {
     $set: {
@@ -264,7 +262,6 @@ export async function runCronTriggerPrecheck(
     trigger,
     hash: outcome.hash,
     now,
-    leaseMs: deps?.leaseMs ?? PRECHECK_LEASE_MS,
     dispatch,
   })
 }
@@ -273,21 +270,16 @@ export async function runCronTriggerPrecheck(
 export async function dispatchCronWithPrecheck(
   trigger: AgentTrigger,
   fire: (deliveryKey: string) => Promise<{ run: Promise<unknown> }>,
-  deps?: CronPrecheckDeps,
 ): Promise<PrecheckEvaluation> {
   if (!trigger._id) throw new Error('dispatchCronWithPrecheck requires a trigger id')
   const triggerId = trigger._id.toHexString()
 
-  return await runCronTriggerPrecheck(
-    trigger,
-    async (onAccepted, deliveryKey) => {
-      await countingTriggerFailures(triggerId, async () => {
-        const { run } = await fire(deliveryKey)
+  return await runCronTriggerPrecheck(trigger, async (onAccepted, deliveryKey) => {
+    await countingTriggerFailures(triggerId, async () => {
+      const { run } = await fire(deliveryKey)
 
-        await onAccepted()
-        await run
-      })
-    },
-    deps,
-  )
+      await onAccepted()
+      await run
+    })
+  })
 }

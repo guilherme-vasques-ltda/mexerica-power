@@ -12,7 +12,7 @@ import { ALONE_KINDS } from './kinds'
 import { findAction, readAloneSettings, saveAloneSettings } from './store'
 import { undoAction } from './undo'
 
-const action = zv('param', z.object({ id: z.string().uuid() }))
+const action = zv('param', z.object({ id: z.guid() }))
 const change = z.union([
   z.object({ off: z.boolean() }).strict(),
   z.object({ kind: z.enum(ALONE_KINDS), ask: z.boolean() }).strict(),

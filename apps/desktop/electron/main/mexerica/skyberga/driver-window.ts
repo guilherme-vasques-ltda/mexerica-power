@@ -7,7 +7,7 @@ import type { AxSnapshot } from './ax-resolver.ts'
 import { AX_GEOMETRY_TTL_MS, driverFrame, isFreshGeometry } from './geometry.ts'
 import { readDisplayMessage } from './step-draft.ts'
 import type { MessageProbe } from './step-draft.ts'
-import { withinPointWindow } from './point-capture.ts'
+import { aimedArea, withinPointWindow } from './point-capture.ts'
 import type { PointPinCapture } from './point-capture.ts'
 import type { SurfaceIdentity, WindowAddress } from './safety-gate.ts'
 
@@ -23,29 +23,7 @@ type Metadata = Pick<
   | 'surfaceIdentity'
   | 'bundleId'
 >
-export function windowSelector(
-  metadata: Metadata & WindowAddress,
-  snapshotId: string,
-): OverlayTarget {
-  const { appPid, windowId, displayId, scale, windowFrame, appName } = metadata
-
-  return {
-    appPid,
-    windowId,
-    displayId,
-    scale,
-    bounds: windowFrame,
-    appName,
-    redactedWindowTitle: null,
-    snapshotId,
-    semantic: {
-      role: 'AXWindow',
-      redactedLabel: '',
-      hierarchy: [],
-      relativeBounds: { x: 0, y: 0, width: 1, height: 1 },
-    },
-  }
-}
+export { windowSelector } from './window-selector.ts'
 
 type WindowRead = Pick<ActionIntent, 'grant'> & { target: WindowAddress }
 type WindowLook = Metadata | null | Promise<Metadata | null>
@@ -164,7 +142,7 @@ async function readDriverWindow(
   session: string,
   signal: AbortSignal,
   monotonicNow: () => number,
-  only: { expectedIdentity: string } | { probe?: MessageProbe },
+  only: { expectedIdentity: string; settled?: boolean } | { probe?: MessageProbe },
 ): Promise<AxSnapshot | null> {
   const surface = await frontmost()
 
@@ -206,7 +184,7 @@ async function readDriverWindow(
         result,
         target,
         after,
-        'expectedIdentity' in only ? startedAt : monotonicNow(),
+        'expectedIdentity' in only && !only.settled ? startedAt : monotonicNow(),
         'probe' in only ? only.probe : undefined,
       )
     : null
@@ -239,7 +217,7 @@ export function createDriverPointPinLocator(
 ): PointPinCapture['locate'] {
   const resolver = createAxResolver(async () => ({ ok: false, reason: 'offline' }))
 
-  return async (grant, expected, region, signal) => {
+  return async (grant, expected, region, signal, aim) => {
     const snapshot = await readDriverWindow(
       read,
       () => frontmost(expected),
@@ -247,7 +225,7 @@ export function createDriverPointPinLocator(
       grant.sessionId,
       signal,
       monotonicNow,
-      { expectedIdentity: expected.identity },
+      { expectedIdentity: expected.identity, settled: aim !== undefined },
     )
 
     if (!snapshot) return null
@@ -277,7 +255,16 @@ export function createDriverPointPinLocator(
 
       return { bounds: region, windowBounds, appName, elementLabel: '', geometryExpiresAt }
     }
-    const hit = resolver.point(snapshot, cursor())
+    const at = aim && 'width' in aim ? null : (aim ?? cursor())
+    const hit = at && resolver.point(snapshot, at)
+
+    if (aim && !hit) {
+      const bounds = aimedArea(aim, windowBounds)
+
+      if (!bounds || overlapsSecureField(bounds)) return null
+
+      return { bounds, windowBounds, appName, elementLabel: '', geometryExpiresAt }
+    }
 
     if (!hit || !withinPointWindow(hit.target.bounds, windowBounds)) return null
     // A hit can contain a secure descendant even when the pointer itself is outside it.

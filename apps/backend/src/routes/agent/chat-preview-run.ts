@@ -79,6 +79,8 @@ export type PreviewChatTurnArgs = {
   secretCardEnabled?: boolean
   /** The client driving this turn shows an undo for what was done without asking. */
   actionUndo?: boolean
+  /** That undo covers an edit in My tasks too. */
+  taskUndo?: boolean
   /** Chart types the client driving this turn can draw. */
   chartTypes?: string[]
   /** Chat UI blocks the client driving this turn can draw. */
@@ -135,9 +137,10 @@ export function queuedHandOff(turn: PreviewChatTurnArgs, state: PreviewRunState)
 
       return delivered
     },
-    /** The agent answered. */
+    /** The agent answered or asked: the turn takes the send. True when it did. */
     take: () => {
-      if (!queued || taken) return
+      if (!queued) return Promise.resolve(false)
+      if (taken) return taken
       taken = takePendingUserMessages(turn.userId, turn.sessionId, [queued], 'delivered').then(
         (took) => {
           if (took.length === 0) state.current().abortController.abort()
@@ -145,6 +148,8 @@ export function queuedHandOff(turn: PreviewChatTurnArgs, state: PreviewRunState)
           return took.length > 0
         },
       )
+
+      return taken
     },
     /** requeueUnsent; a send this turn took from the queue is put back. */
     requeue: async (
@@ -305,6 +310,7 @@ export function createPreviewRunState(args: {
         args.sessionId,
         decision.streamId ?? randomUUID(),
         current.trace,
+        { executionId: current.executionId, humanTurn: current.humanTurn },
       )
 
       registerAgentRun(next)

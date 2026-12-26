@@ -4,13 +4,12 @@
  * 4.5:1 on Cream as an icon. The ratios are measured in railIconContrast.test.ts.
  */
 
-/* The page shown in the rail (Bots, Tasks, Inbox, Stats): its icon in the brand's Orange
+/* The page shown in the rail (Bots, Tasks, Inbox): its icon in the brand's Orange
    on a tile of the same Orange. A tab picked up to reorder keeps its solid chip. */
 html:not(.light)
   [data-app-rail]
   .sidebar-page-tab:not(.is-lifted)
-  .sidebar-page-indicator.is-active,
-html:not(.light) [data-app-rail] [data-rail-page][aria-pressed='true'] {
+  .sidebar-page-indicator.is-active {
   background: rgba(var(--color-action-primary), 0.2);
   color: rgb(var(--color-action-primary));
 }

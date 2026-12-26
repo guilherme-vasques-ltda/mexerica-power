@@ -12,6 +12,8 @@ struct ProfileSheet: View {
     let user: NuphosUser
     /// Back to two-factor setup after the sign-in it asked for.
     var openTwoFactor = false
+    /// The server starts automations by place.
+    var places = false
     private var currentUser: NuphosUser { session.user ?? user }
     @AppStorage(BotAvatars.enabledKey, store: BotAvatars.defaults) private var botAvatars = true
     @AppStorage(Analytics.sendUsageDataKey, store: Analytics.defaults) private var sendUsageData = true
@@ -31,7 +33,7 @@ struct ProfileSheet: View {
 
     /// Each row of Settings, and the page it opens.
     enum Page: String, CaseIterable, Identifiable {
-        case appearance, notifications, voice, conversation, connectors, vault, computers, security, privacy, about, deletion
+        case appearance, notifications, voice, conversation, connectors, vault, computers, places, security, privacy, about, deletion
         var id: Self { self }
 
         var icon: String {
@@ -43,6 +45,7 @@ struct ProfileSheet: View {
             case .connectors: "blocks"
             case .vault: "key-round"
             case .computers: "laptop"
+            case .places: "map-pin"
             case .security: "shield"
             case .privacy: "lock"
             case .about: "circle-help"
@@ -59,6 +62,7 @@ struct ProfileSheet: View {
             case .connectors: String(localized: "Connectors")
             case .vault: String(localized: "Vault")
             case .computers: String(localized: "Computers")
+            case .places: String(localized: "Places")
             case .security: String(localized: "Security")
             case .privacy: String(localized: "Privacy")
             case .about: String(localized: "About Mexerica")
@@ -73,6 +77,7 @@ struct ProfileSheet: View {
             case .notifications: [String(localized: "Notify when a reply is ready"), String(localized: "Computer notifications")]
             case .voice: [String(localized: "Voice"), String(localized: "Transcription prompt")]
             case .computers: [String(localized: "Computer access")]
+            case .places: [String(localized: "Arrival and departure"), String(localized: "Location")]
             case .security: [String(localized: "Signed-in devices"), String(localized: "Authentication")]
             case .privacy: [String(localized: "Send usage data"), String(localized: "Privacy policy")]
             case .conversation, .connectors, .vault, .about, .deletion: []
@@ -85,7 +90,7 @@ struct ProfileSheet: View {
     }
 
     private static let groups: [[Page]] = [
-        [.appearance, .notifications, .voice, .conversation], [.connectors, .vault, .computers], [.security, .privacy, .about], [.deletion],
+        [.appearance, .notifications, .voice, .conversation], [.connectors, .vault, .computers, .places], [.security, .privacy, .about], [.deletion],
     ]
 
     private func offers(_ page: Page) -> Bool {
@@ -93,6 +98,13 @@ struct ProfileSheet: View {
         case .connectors: store != nil
         case .vault: session.token != nil && session.user != nil
         case .computers: store?.selectedTeam != nil
+        case .places:
+            #if os(iOS) && !NUPHOS_SHARE_EXTENSION
+            // Places saved before stay in reach, to be deleted.
+            session.user != nil && (places || !PlaceMonitor.shared.book.places.isEmpty)
+            #else
+            false
+            #endif
         default: true
         }
     }
@@ -160,6 +172,10 @@ struct ProfileSheet: View {
                 }
                 .listRowBackground(Theme.surface)
             }
+        case .places:
+            #if os(iOS) && !NUPHOS_SHARE_EXTENSION
+            PlacesView()
+            #endif
         case .security:
             settings(page) {
                 Section {

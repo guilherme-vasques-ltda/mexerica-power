@@ -9,17 +9,8 @@
 
 import { mexericaToolNoun } from '../mexerica/tool-labels.ts'
 
-// local_exec is not listed: it no longer executes through this client-tool
-// path (the backend dispatches it to a device directly), so it falls through
-// to CLIENT_TOOL_DEFAULT_DEADLINE_MS like any other unlisted tool.
-export const CLIENT_TOOL_DEADLINE_MS: Record<string, number> = {}
-
 // Uploads and port-forward setup can legitimately outlast a shell command.
-export const CLIENT_TOOL_DEFAULT_DEADLINE_MS = 120_000
-
-export function clientToolDeadlineMs(toolName: string): number {
-  return CLIENT_TOOL_DEADLINE_MS[toolName] ?? CLIENT_TOOL_DEFAULT_DEADLINE_MS
-}
+const CLIENT_TOOL_DEFAULT_DEADLINE_MS = 120_000
 
 export function clientToolDeadlineMessage(toolName: string, deadlineMs: number): string {
   return `${mexericaToolNoun(toolName)} did not respond after ${String(Math.round(deadlineMs / 1000))}s on this computer.`
@@ -37,7 +28,7 @@ export async function withClientToolDeadline<T>(
     onDeadline?: (info: { toolName: string; deadlineMs: number }) => void
   } = {},
 ): Promise<T> {
-  const deadlineMs = opts.deadlineMs ?? clientToolDeadlineMs(toolName)
+  const deadlineMs = opts.deadlineMs ?? CLIENT_TOOL_DEFAULT_DEADLINE_MS
   let timer: ReturnType<typeof setTimeout> | undefined
 
   try {

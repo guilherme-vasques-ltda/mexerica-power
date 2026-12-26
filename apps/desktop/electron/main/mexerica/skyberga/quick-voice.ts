@@ -1,9 +1,11 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 350] -- One place decides who holds the microphone. */
-// Main-process orchestrator for Skyberga Quick local voice, continuous wake word, mute,
-// barge-in, single microphone ownership with Live, and honest correction reconciliation.
+/* eslint max-lines: ["error", 355] -- One place decides who holds the microphone. */
+// The voice on this Mac: wake word, mute, barge-in, one microphone with Live, and corrections.
+import { isClosedCommand } from './voice/closed.ts'
+import { withoutFillers } from './voice/fillers.ts'
+import { parseWhere } from './where.ts'
 import { evaluateVoiceUtterance, reconcileVoiceCorrection } from './voice/veto.ts'
-import { createWakeWordGate } from './voice/wake.ts'
+import { createWakeWordGate, hintsFor } from './voice/wake.ts'
 
 import type { VoiceErrorCode } from '../../../../../../packages/skyberga/src/quick.ts'
 import type { QuickRunResult } from './quick-runner-types.ts'
@@ -42,12 +44,14 @@ export type QuickVoiceDeps = {
     voiceLocalOnly: boolean
     voiceContinuous: boolean
     wakeWord: string
+    words?: readonly string[]
   }
   isLiveActive: () => boolean
   isExecuting: () => boolean
   getActionQueue: () => { dispatched: readonly ActionRef[]; pending: readonly ActionRef[] }
   invalidatePendingActions: (ids: readonly string[]) => Promise<void> | void
-  onControl: (action: LocalVoiceControlAction) => Promise<void> | void
+  /** False when the word asked for nothing here, so it is part of the conversation. */
+  onControl: (action: LocalVoiceControlAction) => Promise<boolean | void> | void
   onInstant: (text: string) => Promise<QuickRunResult>
   onForwardText: (text: string, meta: { correction: boolean }) => Promise<void> | void
   onPhase?: (phase: QuickVoicePhase) => void
@@ -56,6 +60,8 @@ export type QuickVoiceDeps = {
   onWake?: () => void
   /** The wake word was said alone, and no request came. */
   onMissed?: () => void
+  /** Whether these words are taken now without the wake word. */
+  alone?: (text: string) => boolean
   /** Only part of a request, cut or never heard to the end: nothing acts on it. */
   onCut?: (text: string) => void
   onTelemetry?: (event: QuickVoiceTelemetry) => void
@@ -71,6 +77,7 @@ export function createQuickVoiceController(deps: QuickVoiceDeps) {
   const wake = createWakeWordGate({
     now: deps.now,
     onMissed: () => deps.onMissed?.(),
+    alone: deps.alone,
   })
 
   const setPhase = (next: QuickVoicePhase) => {
@@ -143,6 +150,7 @@ export function createQuickVoiceController(deps: QuickVoiceDeps) {
     }
     if (cut) return deps.onCut?.(text)
 
+    text = withoutFillers(text)
     const decision = evaluateVoiceUtterance(text)
 
     if (decision.kind === 'empty') return
@@ -154,7 +162,12 @@ export function createQuickVoiceController(deps: QuickVoiceDeps) {
         if (pendingIds.length > 0) await deps.invalidatePendingActions(pendingIds)
         if (decision.action === 'stop') wake.reset()
       }
-      await deps.onControl(decision.action)
+      if ((await deps.onControl(decision.action)) === false) {
+        await deps.onForwardText(text, { correction: false })
+        log(text.length, 'forward', earlyUsed)
+
+        return
+      }
       log(text.length, 'control', earlyUsed)
 
       return
@@ -189,20 +202,22 @@ export function createQuickVoiceController(deps: QuickVoiceDeps) {
 
       return
     }
-    if (decision.kind === 'vetoed') {
+    // "Onde está Salvar?" is a question this Mac may answer by pointing.
+    if (decision.kind === 'vetoed' && !parseWhere(text)) {
       await deps.onForwardText(text, { correction: false })
       log(text.length, 'vetoed', earlyUsed)
 
       return
     }
-    const instant = await deps.onInstant(decision.text)
+    const said = decision.kind === 'direct' ? decision.text : text
+    const instant = await deps.onInstant(said)
 
     if (instant.handled) {
       log(text.length, 'instant', earlyUsed)
 
       return
     }
-    await deps.onForwardText(decision.text, { correction: false })
+    await deps.onForwardText(said, { correction: false })
     log(text.length, 'forward', earlyUsed)
   }
 
@@ -215,6 +230,11 @@ export function createQuickVoiceController(deps: QuickVoiceDeps) {
     }
     if (event.type === 'partial') {
       wake.begin()
+      if (deps.flags().voiceContinuous) {
+        const asked = wake.peek(event.text)
+
+        if (asked && isClosedCommand(withoutFillers(asked))) deps.asr.hurry?.(event.text)
+      }
       // Safety rule: partial transcripts NEVER execute commands; they only trigger barge-in pause or UI phase.
       if (deps.isExecuting()) handleBargeIn()
       else setPhase('transcribing')
@@ -241,6 +261,7 @@ export function createQuickVoiceController(deps: QuickVoiceDeps) {
 
   return {
     phase: () => phase,
+    called: (text: string) => wake.peek(text) !== null,
     micOwner: () => micOwner,
     isMuted: () => muted,
     isLiveAllowed: () => {
@@ -271,7 +292,7 @@ export function createQuickVoiceController(deps: QuickVoiceDeps) {
 
         return false
       }
-      // Single microphone owner: when Live is active (and localOnly is off), reuse Live instead of opening a second capture.
+      // One microphone: while Live is on it is reused, unless only the voice on this Mac may listen.
       if (deps.isLiveActive() && !flags.voiceLocalOnly) {
         active = true
         micOwner = 'live'
@@ -286,7 +307,7 @@ export function createQuickVoiceController(deps: QuickVoiceDeps) {
         onDeviceOnly: true,
         continuous: flags.voiceContinuous,
         ask,
-        hints: [flags.wakeWord.charAt(0).toUpperCase() + flags.wakeWord.slice(1)],
+        hints: hintsFor(flags),
       })
 
       if (!started) {

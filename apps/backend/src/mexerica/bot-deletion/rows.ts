@@ -42,6 +42,8 @@ export const BY_SESSION: Record<string, string> = {
   memory_runtime_ingest_events: 'conversationId',
   memory_runtime_preview_activity: 'conversationId',
   mexerica_attachment_texts: 'sessionId',
+  mexerica_bot_interviews: 'sessionId',
+  mexerica_bot_instruction_versions: 'sessionId',
   mexerica_message_search_index: 'sessionId',
   mexerica_berga_autopilot_audit: 'sessionId',
   mexerica_berga_autopilot_proposals: 'sessionId',
@@ -61,6 +63,8 @@ export const BY_SESSION: Record<string, string> = {
   mexerica_alone_actions: 'sessionId',
   mexerica_mcp_elicitations: 'sessionId',
   mexerica_mcp_external_reads: 'sessionId',
+  mexerica_official_mcp_kept_accounts: '_id',
+  mexerica_project_limits: '_id',
   mexerica_meeting_transcripts: 'sessionId',
   mexerica_outside_suspect_turns: '_id',
   mexerica_rewound_messages: 'sessionId',
@@ -91,7 +95,6 @@ export const BY_BOT: Record<string, string> = {
   mexerica_bot_dispatch_sessions: 'botId',
   mexerica_connection_policies: 'botId',
   mexerica_linear_grants: 'botId',
-  mexerica_mcp_device_grants: 'botId',
   mexerica_plugin_work: 'binding.botId',
   mexerica_device_app_calls: 'botId',
   mexerica_device_app_cards: 'botId',
@@ -100,6 +103,7 @@ export const BY_BOT: Record<string, string> = {
   mexerica_coding_plans: 'botId',
   mexerica_transcription_bot_tools: '_id',
   mexerica_transcription_jobs: 'botId',
+  mexerica_prototypes: 'botId',
   mexerica_public_bots_turns: 'botId',
   mexerica_public_bots_usage: 'botId',
   mexerica_alone_actions: 'botId',
@@ -164,9 +168,8 @@ async function unlink(ids: Ids) {
   await rows('mexerica_image_choices').updateMany({ _id: ids.userId as never }, {
     $pull: { bots: botId },
   } as never)
-  await rows('mexerica_calendly_connections').updateMany({ 'bots.botId': botId }, {
-    $pull: { bots: { botId } },
-  } as never)
+  for (const each of ['mexerica_calendly_connections', 'mexerica_todoist_connections'])
+    await rows(each).updateMany({ 'bots.botId': botId }, { $pull: { bots: { botId } } } as never)
   await rows('mexerica_coding_connections').updateMany(
     { ...mine(ids), [`connection.grants.${botId}`]: { $exists: true } },
     {

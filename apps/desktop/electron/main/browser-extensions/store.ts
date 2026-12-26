@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // Chrome Web Store extensions on disk: download, check, install, load, update.
 //
 // <userData>/browser-extensions/<id>/<version>/       the extension's files
@@ -73,14 +74,14 @@ function check(id: string, verifiedContents: string, files: Record<string, Uint8
 }
 
 /** The latest Web Store version of `id`, downloaded and checked. */
-export async function downloadExtension(id: string): Promise<Download> {
+export async function downloadExtension(id: string, signal?: AbortSignal): Promise<Download> {
   const url = new URL('https://clients2.google.com/service/update2/crx')
 
   url.searchParams.set('response', 'redirect')
   url.searchParams.set('acceptformat', 'crx3')
   url.searchParams.set('prodversion', process.versions.chrome)
   url.searchParams.set('x', `id=${id}&installsource=ondemand&uc`)
-  const response = await net.fetch(url.href)
+  const response = await net.fetch(url.href, { signal })
 
   if (!response.ok) throw new Error(`The Chrome Web Store answered ${String(response.status)}`)
   if (Number(response.headers.get('content-length')) > MAX_DOWNLOAD_BYTES)
@@ -117,8 +118,8 @@ const manifestOnDisk = (record: InstallRecord) =>
   )
 
 /** Writes a checked download in place. Its record goes last, so a half-written version is never loaded. */
-export async function writeExtension(download: Download): Promise<string> {
-  const dir = path.join(extensionsRoot(), download.id)
+export async function writeExtension(root: string, download: Download): Promise<void> {
+  const dir = path.join(root, download.id)
   const target = path.join(dir, download.version)
   const staging = path.join(dir, `.staging-${randomUUID()}`)
 
@@ -138,8 +139,6 @@ export async function writeExtension(download: Download): Promise<string> {
   } finally {
     await rm(staging, { recursive: true, force: true })
   }
-
-  return target
 }
 
 /** Every regular file under `dir`, by `/`-separated relative path. Links and other kinds throw. */
@@ -163,8 +162,8 @@ async function readTree(dir: string, prefix = ''): Promise<Record<string, Uint8A
  * back to the signed one plus the key, and returns its folder. Throws on any
  * difference.
  */
-export async function checkInstalled(id: string, version: string): Promise<string> {
-  const dir = path.join(extensionsRoot(), id, version)
+export async function checkInstalled(root: string, id: string, version: string): Promise<string> {
+  const dir = path.join(root, id, version)
 
   if ((await lstat(dir)).isSymbolicLink()) throw new Error(`${dir} is a link`)
   const record = JSON.parse(await readFile(`${dir}.json`, 'utf8')) as InstallRecord
@@ -180,12 +179,12 @@ export async function checkInstalled(id: string, version: string): Promise<strin
 }
 
 /** Installed versions of each extension, newest first. */
-export async function installedVersions(): Promise<Map<string, string[]>> {
+export async function installedVersions(root: string): Promise<Map<string, string[]>> {
   const found = new Map<string, string[]>()
-  const ids = await readdir(extensionsRoot()).catch((): string[] => [])
+  const ids = await readdir(root).catch((): string[] => [])
 
   for (const id of ids.filter(isExtensionId)) {
-    const entries = await readdir(path.join(extensionsRoot(), id)).catch((): string[] => [])
+    const entries = await readdir(path.join(root, id)).catch((): string[] => [])
     const versions = entries
       .filter((name) => name.endsWith('.json'))
       .map((name) => name.slice(0, -'.json'.length))
@@ -199,8 +198,8 @@ export async function installedVersions(): Promise<Map<string, string[]>> {
 }
 
 /** Deletes every version of `id` except `keep`. */
-export async function pruneVersions(id: string, keep?: string): Promise<void> {
-  const dir = path.join(extensionsRoot(), id)
+export async function pruneVersions(root: string, id: string, keep?: string): Promise<void> {
+  const dir = path.join(root, id)
 
   if (!keep) {
     await rm(dir, { recursive: true, force: true })
@@ -208,19 +207,23 @@ export async function pruneVersions(id: string, keep?: string): Promise<void> {
     return
   }
   for (const name of await readdir(dir).catch((): string[] => []))
-    if (name !== keep && name !== `${keep}.json`)
+    if (name !== keep && name !== `${keep}.json` && name !== 'disabled')
       await rm(path.join(dir, name), { recursive: true, force: true })
 }
 
 /** The latest version the Web Store offers for `id`, or null when it has none. */
-export async function latestVersion(id: string, current: string): Promise<string | null> {
+export async function latestVersion(
+  id: string,
+  current: string,
+  signal?: AbortSignal,
+): Promise<string | null> {
   const url = new URL('https://clients2.google.com/service/update2/crx')
 
   url.searchParams.set('response', 'updatecheck')
   url.searchParams.set('acceptformat', 'crx3')
   url.searchParams.set('prodversion', process.versions.chrome)
   url.searchParams.set('x', `id=${id}&v=${current}&uc`)
-  const response = await net.fetch(url.href)
+  const response = await net.fetch(url.href, { signal })
 
   if (!response.ok) return null
   const version = /<updatecheck\b[^>]*\bversion="([\d.]+)"/.exec(await response.text())?.[1]

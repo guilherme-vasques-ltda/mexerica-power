@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict'
 import { mock, test } from 'node:test'
 
-import { HOST_IPC } from './host-wire.ts'
+import { HOST_IPC, isPanelVoiceUpdate } from './host-wire.ts'
 
 test('registerPanelHost intercepts HUD text when onQuickText handles it and passes through otherwise', async () => {
   const handlers = new Map<string, (...args: unknown[]) => unknown>()
@@ -24,7 +24,7 @@ test('registerPanelHost intercepts HUD text when onQuickText handles it and pass
     },
   })
 
-  const { registerPanelHost } = await import('./host-ipc.ts')
+  const { panelSender, registerPanelHost } = await import('./host-ipc.ts')
   const { createSkybergaPreloadApi } = await import('../../../preload-parts/skyberga.ts')
   const shown: unknown[] = []
   const hudFrame = {
@@ -40,13 +40,15 @@ test('registerPanelHost intercepts HUD text when onQuickText handles it and pass
   const hudContents = { mainFrame: hudFrame, isDestroyed: () => false }
   const sourceContents = { mainFrame: sourceFrame, isDestroyed: () => false }
   let generation = 1
+  const asked: unknown[] = []
+  const focused: string[] = []
   const state = {
     closed: false,
     source: { webContents: sourceContents },
     binding: { userId: 'u', deviceId: 'd', teamId: 't', conversationId: 'c' },
     hud: {
-      win: { webContents: hudContents, isDestroyed: () => false },
-      setFocus: () => {},
+      win: { webContents: hudContents, isDestroyed: () => false, isFocused: () => false },
+      setFocus: (focus: string) => void focused.push(focus),
       resizeContent: () => {},
       setClickThrough: () => {},
     },
@@ -65,9 +67,10 @@ test('registerPanelHost intercepts HUD text when onQuickText handles it and pass
       }),
       snapshot: () => null,
     },
+    purchase: { asked: () => {} },
     stop: () => {},
-    work: { onActivity: () => () => {} },
-    crops: { ack: () => {} },
+    work: { onActivity: () => () => {}, halt: () => 'stopped', onHaltChange: () => () => {} },
+    chat: { ask: (place: unknown, text: string) => void asked.push([place, text]) },
     ink: {
       subscribe: () => () => {},
       clear: async () => {
@@ -117,41 +120,63 @@ test('registerPanelHost intercepts HUD text when onQuickText handles it and pass
 
     // Handled locally -> NOT forwarded to source/model.
     assert.equal(await preload.host.sendText('rola para baixo'), 'quick_unsupported')
-    assert.equal(forwarded.length, 0)
+    assert.deepEqual(asked, [])
 
-    // Unhandled natural language -> forwarded to source/model unchanged.
+    // Anything else goes to Skyberga's own conversation, unchanged, and to no window.
     await handler(hudEvent, { type: 'send', text: 'explique esta página' })
-    assert.equal(forwarded.length, 1)
+    assert.deepEqual(asked, [[state.binding, 'explique esta página']])
+
+    // Only Windows needs to be asked for the keyboard, and gives it back before the steps start.
+    const platform = Object.getOwnPropertyDescriptor(process, 'platform')!
+
+    try {
+      for (const value of ['darwin', 'win32']) {
+        Object.defineProperty(process, 'platform', { ...platform, value })
+        await handler(hudEvent, { type: 'takeFocus' })
+        await handler(hudEvent, { type: 'send', text: 'escreva uma nota' })
+        asked.pop()
+        assert.deepEqual(focused, value === 'win32' ? ['composer', 'passive'] : [])
+      }
+    } finally {
+      Object.defineProperty(process, 'platform', platform)
+    }
 
     // The voice of the conversation: heard to the end it acts or is sent, and the rest is shown.
     const sourceEvent = { sender: sourceContents, senderFrame: sourceFrame }
+
+    assert.ok(isPanelVoiceUpdate({ type: 'notice', code: 'quick_not_repeated' }))
     const spoken = (text: string, send?: true) =>
       handler(sourceEvent, { type: 'transcript', text, ...(send ? { send } : {}) }, 's1')
 
     await spoken('rola para baixo', true)
     assert.deepEqual(shown, [{ type: 'notice', code: 'quick_unsupported' }])
     await spoken('resume esta página', true)
-    assert.deepEqual((forwarded.pop() as { request: unknown }).request, {
-      type: 'send',
-      text: 'resume esta página',
-    })
+    assert.deepEqual(asked.pop(), [state.binding, 'resume esta página'])
     await spoken('rola para baixo')
     assert.deepEqual(shown.at(-1), { type: 'transcript', text: 'rola para baixo' })
     await handler(sourceEvent, { type: 'transcript', text: 'de outra', send: true }, 's0')
     assert.equal(shown.length, 2)
-    assert.equal(forwarded.length, 1)
+    assert.equal(asked.length, 1)
 
-    // Flag off -> instant phrase also forwards unchanged.
+    // Flag off -> an instant phrase is asked like any other.
     quickEnabled = false
     await handler(hudEvent, { type: 'send', text: 'rola para baixo' })
-    assert.equal(forwarded.length, 2)
+    assert.equal(asked.length, 2)
 
     await handler(hudEvent, { type: 'send', text: 'pergunta antiga' })
-    assert.equal(forwarded.length, 2)
+    assert.equal(asked.length, 2)
+
+    // Voice and Live send by the same way, only for the session that heard it.
+    const send = panelSender(core as never)
+    const grant = core.controller.grant()
+
+    assert.equal(send(grant as never, 'abre a Calculadora'), true)
+    assert.equal(send({ ...grant, sessionId: 's0' } as never, 'de outra'), false)
+    assert.deepEqual(asked.slice(2), [[state.binding, 'abre a Calculadora']])
 
     await handler(hudEvent, { type: 'clearInk' })
     assert.equal(cleared, 1)
-    assert.equal(forwarded.length, 2)
+    assert.deepEqual(forwarded, [], 'no window of the app hears what was asked')
   } finally {
     dispose()
   }

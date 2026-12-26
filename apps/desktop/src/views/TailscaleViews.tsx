@@ -12,6 +12,7 @@ import { useWorkspaceTab } from '../hooks/useWorkspaceTab'
 import { t } from '../i18n'
 import { reportFrontendError } from '../lib/frontendErrorReporter'
 
+import { applyFilter } from './cloud/shared'
 import { useResetOnKey } from './useResetOnKey'
 
 import type { ContextMenuItem } from '../components/ContextMenu'
@@ -24,13 +25,6 @@ type Props = {
   refreshKey: number
   onCount: (n: number) => void
   onLoading?: (loading: boolean) => void
-}
-
-function applyFilter<T>(items: T[], filter: string, getText: (item: T) => string) {
-  if (!filter) return items
-  const f = filter.toLowerCase()
-
-  return items.filter((x) => getText(x).toLowerCase().includes(f))
 }
 
 function ErrorBlock({ message }: { message: string }) {

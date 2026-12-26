@@ -1,7 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { isBot } from '@/lib/agent/db/access'
 import { isBotChat } from '@/lib/agent/db/archive'
-import { agentConversations, agentMessages } from '@/lib/agent/db/shared'
+import { agentConversations } from '@/lib/agent/db/shared'
 import { ownerBotChat } from '@/lib/agent/decision-channel-reply'
 import { liveChannels } from '@/lib/agent/live-channels'
 import { activeRunForSession } from '@/lib/agent/run-admission'
@@ -9,6 +9,7 @@ import { externalLinks, internal } from '@/mexerica/internal-audience'
 import { memoryAllowed } from '@/mexerica/memory-control/settings'
 
 import { humanGrant } from './access'
+import { signedInOwnerPost } from './post'
 
 import type { Grant } from './access'
 import type { PreviewToolContext } from '@/lib/claude-code-preview/preview-tool-context'
@@ -126,23 +127,7 @@ export async function turnGrant(
       !(await memoryAllowed(userId, teamId, channelId))
     )
       return
-    const post = await agentMessages().findOne(
-      {
-        sessionId: channelId,
-        userId,
-        messageId,
-        signedInPostId: messageId,
-        role: 'user',
-        'metadata.sender.type': 'user',
-        'metadata.sender.id': userId,
-        'metadata.source': 'nuphos',
-        'metadata.cliTokenId': { $exists: false },
-        'metadata.unattested': { $exists: false },
-      },
-      { projection: { _id: 1 } },
-    )
-
-    if (!post) return
+    if (!(await signedInOwnerPost(userId, channelId, messageId))) return
   }
   const grant = await humanGrant(identity, sessionId)
 

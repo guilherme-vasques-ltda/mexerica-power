@@ -193,7 +193,6 @@ export function renderTeamPages(ctx: ScopeRenderContext): React.ReactNode | unde
   }
   if (active === 'observability.dashboards') {
     if (!grafanaInstance) {
-      // The effect above will redirect to the picker on the next tick.
       return null
     }
     const target = { teamId: scope.teamId, instanceId: grafanaInstance.id }

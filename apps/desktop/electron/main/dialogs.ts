@@ -7,8 +7,7 @@ import { app, BrowserWindow, dialog } from 'electron'
 import type { IpcMainInvokeEvent, OpenDialogOptions } from 'electron'
 
 export type PastedAttachmentPayload = {
-  paths?: string[]
-  files?: { name?: string; type?: string; bytes: ArrayBuffer | Uint8Array | number[] }[]
+  files?: { name?: string; type?: string; bytes: ArrayBuffer | Uint8Array }[]
 }
 
 // Electron 43 changed an open dialog with no `defaultPath` to start in
@@ -78,34 +77,18 @@ async function ensurePastedAttachmentDir(): Promise<string> {
 }
 
 export async function savePastedAttachments(payload: PastedAttachmentPayload): Promise<string[]> {
-  const paths =
-    payload.paths?.filter((value) => typeof value === 'string' && value.length > 0) ?? []
   const files = payload.files ?? []
 
-  if (paths.length === 0 && files.length === 0) return []
+  if (files.length === 0) return []
 
   const dir = await ensurePastedAttachmentDir()
   const out: string[] = []
 
-  for (const sourcePath of paths) {
-    const baseName = safePastedFileName(path.basename(sourcePath), null, out.length)
-    const dest = await uniqueDestinationPath(dir, baseName)
-
-    await fs.cp(sourcePath, dest, { recursive: true, force: false, errorOnExist: true })
-    out.push(dest)
-  }
-
   for (const file of files) {
     const baseName = safePastedFileName(file.name, file.type, out.length)
     const dest = await uniqueDestinationPath(dir, baseName)
-    const bytes =
-      file.bytes instanceof Uint8Array
-        ? file.bytes
-        : Array.isArray(file.bytes)
-          ? Uint8Array.from(file.bytes)
-          : new Uint8Array(file.bytes)
 
-    await fs.writeFile(dest, bytes)
+    await fs.writeFile(dest, new Uint8Array(file.bytes))
     out.push(dest)
   }
 

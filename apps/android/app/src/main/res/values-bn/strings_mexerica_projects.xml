@@ -3,6 +3,7 @@
     <string name="mexerica_projects_title">প্রকল্প</string>
     <string name="mexerica_projects_leave">প্রকল্প ছাড়ুন</string>
     <string name="mexerica_projects_failed">বাঁচাতে পারেনি। আবার চেষ্টা করুন</string>
+    <string name="mexerica_projects_changed">অন্য কেউ এই প্রজেক্ট বদলেছে। সেভ করার আগে পরিবর্তন দেখতে এটি আবার খুলুন।</string>
     <string name="mexerica_projects_empty">এখনো কোনো প্রকল্প নেই। প্রকল্প টিমের GitHub রিপোজিটরি (প্রতিটির একটি করে ব্রাঞ্চ) ও তার প্রতিটি জবের নির্দেশনা একত্র করে।</string>
     <plurals name="mexerica_projects_repos_count">
         <item quantity="one">%1$dটি রিপোজিটরি</item>
@@ -27,12 +28,12 @@
     <string name="mexerica_projects_no_more_repos">আর কোন ভান্ডার নেই। আরও দেখতে সেটিংসে GitHub কানেক্ট করুন।</string>
     <string name="mexerica_projects_add_repo">একটি GitHub সংগ্রহস্থল লিঙ্ক করুন</string>
     <string name="mexerica_projects_who">কে দেখে</string>
-    <string name="mexerica_projects_shared_bots">Bots অন্যান্য লোকেদের সাথে কথা বলে শুধুমাত্র সেই প্রকল্পে যোগ দিতে পারে যা পুরো দল দেখে।</string>
+    <string name="mexerica_projects_shared_bots">যেসব Bot-এর সঙ্গে অন্যরা কথা বলে, সেগুলো শুধু সেই প্রজেক্টে যোগ দিতে পারে যা পুরো টিম দেখে।</string>
     <string name="mexerica_projects_delete">প্রকল্প মুছুন</string>
     <string name="mexerica_projects_create">প্রকল্প তৈরি করুন</string>
     <string name="mexerica_projects_save">সংরক্ষণ করুন</string>
     <string name="mexerica_projects_delete_title">%1$s মুছবেন?</string>
-    <string name="mexerica_projects_delete_body">এর জব এবং Bots প্রকল্প ছাড়াই থাকে। ইতিমধ্যে কম্পিউটারে থাকা ক্লোনগুলি মুছে ফেলা হয় না৷ কর্মপ্রবাহের যে প্রক্রিয়াগুলো এখনো খোলা, সেগুলো বাতিল হয়।</string>
+    <string name="mexerica_projects_delete_body">প্রকল্পের নিজস্ব Bot থাকলে, সেই Bot এবং তার খোলা জবগুলো আর্কাইভ করা হয়, এখনো চলতে থাকলেও। অন্য জব ও Bots প্রকল্প ছাড়াই থাকে। ইতিমধ্যে কম্পিউটারে থাকা ক্লোনগুলি মুছে ফেলা হয় না৷ কর্মপ্রবাহের যে প্রক্রিয়াগুলো এখনো খোলা, সেগুলো বাতিল হয়।</string>
     <string name="mexerica_projects_bot_menu">প্রকল্প</string>
     <string name="mexerica_projects_bot_title">%1$s-এর প্রকল্প</string>
     <string name="mexerica_projects_none">কোনো প্রকল্প নেই</string>

@@ -59,17 +59,7 @@ export function registerSkybergaSettingsIpc(
   options: Options,
 ) {
   const now = options.now ?? Date.now
-  const mandatoryApps = [
-    ...new Map(
-      [...(options.mandatoryApps ?? []), ...systemApps].map((app) => [
-        app.bundleId.toLowerCase(),
-        structuredClone(app),
-      ]),
-    ).values(),
-  ]
-
-  if (!mandatoryApps.every(isProtectedApp)) throw new TypeError('Invalid mandatory Skyberga apps')
-  const mandatory = new Set(mandatoryApps.map(({ bundleId }) => bundleId.toLowerCase()))
+  const mandatory = new Set(systemApps.map(({ bundleId }) => bundleId.toLowerCase()))
   const previews = new Map<string, Preview>()
   const channels: string[] = []
   const probes = settingsProbes(options)
@@ -79,7 +69,7 @@ export function registerSkybergaSettingsIpc(
     disposed ? null : frameOf(sender, frame, options.trusted(sender))
 
   const state = (user: Owner, sender: WebContents, refresh = false) =>
-    settingsView(options, user, mandatoryApps, mandatory, sender, refresh)
+    settingsView(options, user, systemApps, mandatory, sender, refresh)
 
   function handle(
     channel: string,

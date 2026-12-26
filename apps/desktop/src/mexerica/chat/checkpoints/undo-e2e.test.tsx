@@ -17,6 +17,7 @@ import { checkpointService } from '../../../../electron/mexerica/checkpoints/ser
 import { sandbox } from '../../../../electron/mexerica/checkpoints/test-helpers.ts'
 import { folderIdentity } from '../../../../electron/project-workspaces/paths.ts'
 import { TURN_META } from '../../../../shared/mexerica/turn-undo.ts'
+import { realClock } from '../../../../test-fixtures/clock/jump-clock.bun.mjs'
 
 import type { AccountContext } from '../../../../electron/auth-session.ts'
 import type {
@@ -27,6 +28,8 @@ import type { CheckpointsRequest, UndoTurn } from '../../../../shared/mexerica/t
 import type { AgentPersistedMessage } from '../../../api'
 import type { Tab } from '../../../components/agent/panel/model'
 import type { Root } from 'react-dom/client'
+
+realClock()
 
 const dom = new Window()
 const browser: Record<string, unknown> = {

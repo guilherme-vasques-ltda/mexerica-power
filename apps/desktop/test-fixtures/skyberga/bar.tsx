@@ -22,10 +22,15 @@ const { sky } = await import('../../src/mexerica/skyberga/copy')
 const { COMES_BACK } = await import('../../src/mexerica/skyberga/live-view')
 const { createMemoryBridge } = await import('../../src/mexerica/skyberga/memory-bridge')
 const { createMemorySettingsBridge } = await import('../../src/mexerica/skyberga/memory-settings')
-const { skybergaFixtures: f } = await import('../../../../packages/skyberga/src/fixtures')
+const { createMemoryLiveBridge } = await import('../../src/mexerica/skyberga/memory-live')
+const { resolveSkybergaPreloadApi } = await import('../../src/mexerica/skyberga/preload-adapter')
+const { skybergaFixtures: f, v14Fixtures } =
+  await import('../../../../packages/skyberga/src/fixtures')
+
+const { POINT_PROBLEMS } = await import('../../../../packages/skyberga/src/bar')
 
 type Snapshot = NonNullable<Parameters<typeof barView>[0]['snapshot']>
-type Update = Partial<typeof NO_ACTIVITY>
+type Update = Partial<Omit<typeof NO_ACTIVITY, 'live'>>
 const none = () => {}
 const notch = { width: 205, height: 37 }
 
@@ -41,7 +46,7 @@ function Screen({
   return (
     <div>
       <p className="mb-2 text-[13px] font-semibold text-main">{name}</p>
-      <div className="relative flex h-[150px] items-start justify-center overflow-hidden rounded-xl bg-surface-sunken">
+      <div className="relative flex min-h-[150px] items-start justify-center overflow-hidden rounded-xl bg-surface-sunken">
         {camera && (
           <span
             className="absolute top-0 z-10 rounded-b-xl bg-black"
@@ -81,29 +86,52 @@ function Bar({
   )
 }
 
-function Panel({ of }: { of: unknown }) {
+function Panel({ of, live, ...update }: { of: unknown; live?: object } & Update) {
   return (
     <SkybergaHudApp
-      api={
-        {
+      api={resolveSkybergaPreloadApi({
+        mexericaSkyberga: {
           session: createMemoryBridge(of as Snapshot),
           settings: createMemorySettingsBridge({ enabled: true }),
           getCropPreviewSrc: async () => null,
           onFocusRequest: () => none,
-        } as never
-      }
+          ...(live && {
+            live: { ...createMemoryLiveBridge(live as never), openScreenSettings: none },
+          }),
+        },
+      })}
       conversationId="demo"
       onSend={none}
       onClose={none}
       onOpenSettings={none}
       theme="inherit"
-      bar={{ update: NO_ACTIVITY, onMove: none }}
+      bar={{ update: { ...NO_ACTIVITY, ...update }, onMove: none, onPoint: none }}
     />
   )
 }
 
 const paused = (pauseReason: string) => ({ ...f.paused_human, pauseReason })
 const acting = (action: string) => ({ ...f.acting, action })
+const { listening } = v14Fixtures.snapshots
+const closeToTheCap = {
+  ...listening,
+  broadcast: {
+    ...listening.broadcast,
+    liveMs: 725_000,
+    spentMicroUsd: 830_000,
+    capMicroUsd: 1_000_000,
+  },
+}
+const atTheCap = {
+  ...closeToTheCap,
+  broadcast: {
+    ...v14Fixtures.snapshots.protected_app.broadcast,
+    liveMs: 725_000,
+    spentMicroUsd: 1_000_000,
+    capMicroUsd: 1_000_000,
+    pausedReason: 'cost_cap',
+  },
+}
 const root = document.getElementById('root')
 
 if (!root) throw new Error('Missing preview mount point')
@@ -112,6 +140,20 @@ createRoot(root).render(
     <Screen name="Ready">
       <Bar of={f.idle} />
     </Screen>
+    <Screen name="How to point, the first time">
+      <Panel of={f.idle} point={{ problem: null, lesson: true }} />
+    </Screen>
+    <Screen name="How to point, later">
+      <Panel of={f.idle} />
+    </Screen>
+    <Screen name="Pointing">
+      <Panel of={f.pointing} />
+    </Screen>
+    {POINT_PROBLEMS.map((problem) => (
+      <Screen key={problem} name={`Pointing: ${problem}`}>
+        <Panel of={f.idle} point={{ problem, lesson: false }} />
+      </Screen>
+    ))}
     <Screen name="Typing">
       <Bar of={acting('type_text')} step="Preenchendo o campo Cidade" />
     </Screen>
@@ -124,8 +166,48 @@ createRoot(root).render(
     <Screen name="Paused, Live comes back">
       <Bar of={paused('manual')} back={sky(COMES_BACK.both)} />
     </Screen>
+    <Screen name="Pausing, waiting for Chrome">
+      <Bar of={paused('manual')} halt="stopping" />
+    </Screen>
+    <Screen name="Chrome did not confirm">
+      <Bar of={paused('manual')} halt="unconfirmed" />
+    </Screen>
     <Screen name="Password field">
       <Bar of={f.secure_input} />
+    </Screen>
+    <Screen name="Paused, with what is left">
+      <Bar
+        of={paused('manual')}
+        job={{
+          over: false,
+          goals: [
+            { action: 'submit', outcome: 'uncertain' },
+            { action: 'message', outcome: 'waiting' },
+            { action: 'note', outcome: 'waiting' },
+          ],
+          yours: false,
+        }}
+      />
+    </Screen>
+    <Screen name="How the request ended">
+      <Panel
+        of={f.idle}
+        job={{
+          over: true,
+          goals: [
+            { action: 'submit', outcome: 'uncertain' },
+            { action: 'message', outcome: 'sent' },
+            { action: 'note', outcome: 'saved' },
+          ],
+          yours: false,
+        }}
+      />
+    </Screen>
+    <Screen name="Ended at a protected screen">
+      <Panel
+        of={f.idle}
+        job={{ over: true, goals: [{ action: 'submit', outcome: 'skipped' }], yours: true }}
+      />
     </Screen>
     <Screen name="Small">
       <Bar of={acting('scroll')} small onAir />
@@ -141,6 +223,21 @@ createRoot(root).render(
     </Screen>
     <div className="flex justify-center">
       <Panel of={f.awaiting_approval} />
+    </div>
+    <Screen name="Nobody answered">
+      <Bar of={acting('scroll')} missed />
+    </Screen>
+    <Screen name="Nobody answered twice">
+      <Bar of={paused('approvalExpired')} />
+    </Screen>
+    <div className="flex justify-center">
+      <Panel of={f.idle} live={closeToTheCap} />
+    </div>
+    <div className="flex justify-center">
+      <Panel of={{ ...f.error_409, error: 'approval_expired' }} missed />
+    </div>
+    <div className="flex justify-center">
+      <Panel of={f.idle} live={atTheCap} />
     </div>
     <div className="flex justify-center" data-open>
       <Panel of={f.idle} />

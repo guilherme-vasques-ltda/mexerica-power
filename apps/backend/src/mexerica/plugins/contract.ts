@@ -24,7 +24,7 @@ const id = z
   .string()
   .regex(/^[a-zA-Z0-9_-]{1,128}$/u)
   .refine((k) => !Object.hasOwn(Object.prototype, k))
-const uuid = z.string().uuid()
+const uuid = z.guid()
 
 export const threadId = z.string().regex(/^[A-Za-z0-9][A-Za-z0-9_-]{0,190}$/u)
 const field = z.string().trim().min(1).max(512).regex(/^\S+$/u)

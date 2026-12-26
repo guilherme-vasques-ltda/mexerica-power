@@ -31,4 +31,18 @@
     <string name="mexerica_tool_linear_link_pr">पुल अनुरोध को Linear से जोड़ें</string>
     <string name="mexerica_tool_linear_relate_issues">Linear समस्याओं को आपस में जोड़ें</string>
     <string name="mexerica_tool_linear_link_conversation">Linear समस्या को बातचीत से जोड़ें</string>
+    <string name="mexerica_tool_todoist_projects">Todoist के प्रोजेक्ट देखें</string>
+    <string name="mexerica_tool_todoist_sections">Todoist के सेक्शन देखें</string>
+    <string name="mexerica_tool_todoist_tasks">Todoist के कार्य पढ़ें</string>
+    <string name="mexerica_tool_todoist_task">Todoist का एक कार्य पढ़ें</string>
+    <string name="mexerica_tool_todoist_completed">Todoist के पूरे हुए कार्य देखें</string>
+    <string name="mexerica_tool_todoist_create_task">Todoist में कार्य बनाएँ</string>
+    <string name="mexerica_tool_todoist_edit_task">Todoist का कार्य बदलें</string>
+    <string name="mexerica_tool_todoist_complete_task">Todoist का कार्य पूरा करें</string>
+    <string name="mexerica_tool_todoist_reopen_task">Todoist का कार्य फिर से खोलें</string>
+    <string name="mexerica_tool_todoist_move_task">Todoist का कार्य ले जाएँ</string>
+    <string name="mexerica_tool_todoist_delete_task">Todoist का कार्य हटाएँ</string>
+    <string name="mexerica_tool_confluence_confirm">Confluence में एक कार्रवाई की पुष्टि करें</string>
+    <string name="mexerica_tool_treg_call">Treg का सशुल्क टूल इस्तेमाल करें</string>
+    <string name="mexerica_tool_treg_answer">Treg का नतीजा पाएँ</string>
 </resources>

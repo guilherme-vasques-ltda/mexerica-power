@@ -33,12 +33,14 @@ import {
   LazyArchitectureView,
   LazyArtifactView,
   LazyAuditLogView,
-  LazyAutomationCalendarView,
   LazyDesignsView,
   LazyDesktopView,
+  LazyTerminalView,
+} from './teamLazyPages'
+import {
+  LazyAutomationCalendarView,
   LazyDriveView,
   LazyNuphosDashboardsView,
-  LazyTerminalView,
 } from './TeamToolLazyViews'
 
 import type { ScopeRenderContext } from './context'

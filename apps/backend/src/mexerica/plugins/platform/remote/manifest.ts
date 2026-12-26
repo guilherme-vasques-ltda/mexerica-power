@@ -10,7 +10,6 @@ export const REMOTE_EFFECTS = ['read', 'write', 'send'] as const
 export type RemoteEffect = (typeof REMOTE_EFFECTS)[number]
 /** The only kinds of data a remote tool may ever send out. */
 export const DATA_SCOPES = ['text', 'title', 'summary', 'identifier', 'name', 'timestamp'] as const
-export type DataScope = (typeof DATA_SCOPES)[number]
 
 export const REMOTE_LIMITS = { destinations: 8, fields: 16, path: 200, tools: 16 } as const
 const DEFAULT_PORT = 443
@@ -56,13 +55,13 @@ const binding = z
     tool: z.string().max(80),
     destination: z.string().regex(localName),
     /** Payload field -> the kind of data it carries. Nothing outside this map is ever sent. */
-    fields: z.record(z.enum(DATA_SCOPES)),
+    fields: z.record(z.string(), z.enum(DATA_SCOPES)),
   })
   .strict()
 
 export const remotePackageSchema = z
   .object({
-    manifest: z.unknown(),
+    manifest: z.unknown().optional(),
     remote: z
       .object({
         destinations: z.array(destination).min(1).max(REMOTE_LIMITS.destinations),

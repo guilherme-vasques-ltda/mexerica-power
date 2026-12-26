@@ -1,5 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // Shared types and platform shortcut mapping for Skyberga Quick instant runner.
+import { isBrowserApp } from '../../../mexerica/own-desktop.ts'
+
 import type {
   Bounds,
   CuaGateResult,
@@ -10,14 +12,25 @@ import type { QuickErrorCode } from '../../../../../../packages/skyberga/src/qui
 import type { InstantIntent, ScrollDirection } from './instant.ts'
 import type { OcrLabel } from './label-match.ts'
 import type { Surface } from './safety-gate.ts'
+import type { VolumeAction } from './volume.ts'
 
-/** `quick_find_term_not_written`: find opened, but Quick never types or pastes the query. */
+/**
+ * `quick_find_term_not_written`: find opened, but Quick never types or pastes the query.
+ * `quick_not_repeated`: "again" with nothing sure to repeat.
+ * `quick_point_first`: "click this" with nothing to click under the mouse.
+ */
 export type QuickRunError =
-  QuickErrorCode | 'computer_screen_locked' | 'quick_find_term_not_written'
+  | QuickErrorCode
+  | 'computer_screen_locked'
+  | 'quick_find_term_not_written'
+  | 'quick_not_repeated'
+  | 'quick_point_first'
 
 export type QuickRunResult =
   | { handled: false }
   | { handled: true; ok: true; intent: InstantIntent['kind']; preview?: string }
+  /** The words were found in the window and are being pointed at. */
+  | { handled: true; ok: true; intent: 'point'; preview?: undefined }
   | {
       handled: true
       ok: false
@@ -41,6 +54,10 @@ export type QuickSurfaceState =
 
 export type ResolvedQuickApp = {
   name: string
+  /** The name on the screen, when it is not the file name. */
+  shown?: string
+  /** The name the app says of itself, when it is neither of those. */
+  declared?: string
   bundleId: string
   sensitive: boolean
   ownApp: boolean
@@ -55,12 +72,18 @@ export type QuickRunnerDeps = {
   safetyCheck: (intent: InstantIntent, grant: SkybergaGrant, surface: Surface) => CuaGateResult
   clearInk: () => Promise<{ cleared: number }> | { cleared: number }
   pauseSession: () => Promise<void> | void
+  /** False while something still keeps it paused. */
+  resumeSession: () => Promise<boolean>
   stopSession: () => Promise<void> | void
   cancelPending: () => Promise<void> | void
+  /** Touches no window, so it needs none in front. False when nothing changed. */
+  setVolume?: (action: VolumeAction) => Promise<boolean>
   scroll: (args: {
     direction: ScrollDirection
     unit: 'notches' | 'page'
     amount: number
+    /** On until the person stops it. */
+    keep?: true
     surface: Surface
     grant: SkybergaGrant
     signal: AbortSignal
@@ -77,7 +100,7 @@ export type QuickRunnerDeps = {
     grant: SkybergaGrant
     signal: AbortSignal
   }) => Promise<{ ok: boolean; error?: QuickRunError }>
-  /** `ambiguous` when the name fits more than one installed app. */
+  /** `ambiguous` when an installed app has the name, but which one to open is not certain. */
   resolveApp: (name: string) => Promise<ResolvedQuickApp | 'ambiguous' | null>
   openApp: (
     app: ResolvedQuickApp,
@@ -119,6 +142,9 @@ export type QuickRunnerDeps = {
   now?: () => number
 }
 
+export const inBrowser = ({ bundleId, appName }: Surface) =>
+  isBrowserApp({ bundleId, name: appName })
+
 export function shortcutFor(
   intent: Extract<InstantIntent, { kind: 'tab' | 'zoom' | 'history' }>,
   platform: NodeJS.Platform,
@@ -128,6 +154,7 @@ export function shortcutFor(
   if (intent.kind === 'tab') {
     if (intent.action === 'next') return 'ctrl+tab'
     if (intent.action === 'prev') return 'ctrl+shift+tab'
+    if (intent.action === 'close') return `${mod}+w`
 
     return `${mod}+t`
   }

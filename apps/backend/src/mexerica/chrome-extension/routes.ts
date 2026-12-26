@@ -3,15 +3,19 @@ import { Hono } from 'hono'
 import { bodyLimit } from 'hono/body-limit'
 import { z } from 'zod'
 
+import { isBarDestination } from '../../../../../packages/skyberga/src/bar.ts'
+
 import { AppError } from '@/lib/errors'
 import { getTeamMembership } from '@/lib/identity'
 import { zv } from '@/lib/validate'
 import * as authMiddleware from '@/middleware/auth'
 
-import { endChrome, hasEnded, holdChrome, releaseChrome } from './hold'
+import { countDown } from './countdown'
+import { endChrome, hasEnded, holdChrome, pausedAfter, releaseChrome } from './hold'
 import {
   attachExtensionStream,
   listExtensionLinks,
+  pendingCallOf,
   registerExtensionLink,
   resolveExtensionCallResult,
   touchExtensionLink,
@@ -25,8 +29,8 @@ import type { AuthVariables } from '@/middleware/auth'
 const HEARTBEAT_MS = 20_000
 const MAX_RESULT_BYTES = 5 * 1024 * 1024
 
-const linkIdParam = z.object({ linkId: z.string().uuid() })
-const resultParams = z.object({ linkId: z.string().uuid(), callId: z.string().uuid() })
+const linkIdParam = z.object({ linkId: z.guid() })
+const resultParams = z.object({ linkId: z.guid(), callId: z.guid() })
 const teamIdSchema = z.string().regex(/^[0-9a-f]{24}$/i)
 const listQuery = z.object({ teamId: teamIdSchema.optional() })
 const holdSchema = z
@@ -34,14 +38,30 @@ const holdSchema = z
     conversationId: z.string().trim().min(1).max(128),
     state: z.enum(['paused', 'running', 'ended']),
     /** One per session of the app: its pauses, its Continue and its end all name it. */
-    pauseId: z.string().uuid(),
+    pauseId: z.guid(),
+  })
+  .strict()
+
+const sendsSchema = z
+  .object({
+    what: z.enum(['form', 'message', 'other']),
+    to: z.string().trim().max(253),
   })
   .strict()
 
 const requireAuth: typeof authMiddleware.requireAuth = (c, next) =>
   authMiddleware.requireAuth(c, next)
 
-export function createChromeExtensionRoutes(stops = { saveContinue, saveEnd, savePause }) {
+/**
+ * Counts the presses of Pause and Continue in a session, so that a Continue that was slow on its way
+ * never lifts a newer pause. In the address, since an older server refuses a body it does not know.
+ */
+const holdQuery = z.object({ turn: z.coerce.number().int().positive().optional() })
+
+export function createChromeExtensionRoutes(
+  stops = { saveContinue, saveEnd, savePause },
+  count = countDown,
+) {
   const routes = new Hono<{ Variables: AuthVariables }>()
 
   routes.use('*', requireAuth)
@@ -70,15 +90,24 @@ export function createChromeExtensionRoutes(stops = { saveContinue, saveEnd, sav
   })
 
   // The pause of Skyberga on the person's computer reaches the work in their Chrome through here.
-  routes.put('/hold', zv('json', holdSchema), async (c) => {
+  routes.put('/hold', zv('query', holdQuery), zv('json', holdSchema), async (c) => {
     // Only the person pauses and continues: never a Bot's turn or a command-line token.
     if (!c.get('sessionId') || c.get('agentRun') || c.get('cliToken'))
       throw new AppError(403, 'forbidden', 'Only the person can pause this')
     const { state, pauseId, conversationId } = c.req.valid('json')
     const scope = { userId: c.get('userId'), conversationId }
+    const { turn } = c.req.valid('query')
 
     if (state === 'running') {
+      const late = () => turn !== undefined && pausedAfter(scope, pauseId, turn)
+
+      if (late()) return c.json({ state: 'paused' })
       await stops.saveContinue(scope, pauseId)
+      if (late()) {
+        await stops.savePause(scope, pauseId)
+
+        return c.json({ state: 'paused' })
+      }
       releaseChrome(scope, pauseId)
 
       return c.json({ state })
@@ -89,7 +118,7 @@ export function createChromeExtensionRoutes(stops = { saveContinue, saveEnd, sav
     // Cut first: what is going on must not wait for the database.
     const [stopped] = await Promise.all(
       state === 'paused'
-        ? [holdChrome(scope, pauseId), stops.savePause(scope, pauseId)]
+        ? [holdChrome(scope, pauseId, undefined, undefined, turn), stops.savePause(scope, pauseId)]
         : [endChrome(scope, pauseId), stops.saveEnd(scope)],
     )
 
@@ -189,6 +218,23 @@ export function createChromeExtensionRoutes(stops = { saveContinue, saveEnd, sav
       }
 
       return c.json({ ok: true })
+    },
+  )
+
+  // The extension asks right before a click or a key that sends something.
+  routes.post(
+    '/links/:linkId/countdown/:callId',
+    zv('param', resultParams),
+    zv('json', sendsSchema),
+    async (c) => {
+      const { linkId, callId } = c.req.valid('param')
+      const { what, to } = c.req.valid('json')
+      const call = pendingCallOf(c.get('userId'), linkId, callId)
+      const go =
+        call !== null && (await count(call, { what, to: isBarDestination(to) ? to : null }))
+
+      // The call may have ended meanwhile, and then nobody waits for what it would send.
+      return c.json({ go: go && pendingCallOf(c.get('userId'), linkId, callId) !== null })
     },
   )
 

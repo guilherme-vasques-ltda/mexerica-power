@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { z } from 'zod'
 
 import {
@@ -70,7 +71,7 @@ export function registerRuntimeLoginRoutes(teamScoped: Hono<{ Variables: TeamAut
   teamScoped.delete(
     path,
     requireLoginRole,
-    zv('json', z.object({ attemptId: z.string().uuid() }).strict()),
+    zv('json', z.object({ attemptId: z.guid() }).strict()),
     async (c) => {
       await cancelRuntimeLogin(
         c.get('teamId'),
@@ -89,7 +90,7 @@ export function registerRuntimeLoginRoutes(teamScoped: Hono<{ Variables: TeamAut
       'json',
       z
         .object({
-          attemptId: z.string().uuid(),
+          attemptId: z.guid(),
           // A code, an address, a choice or a typed value; checked against the step.
           code: z
             .string()

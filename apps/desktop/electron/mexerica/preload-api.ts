@@ -1,5 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 /* eslint-disable max-lines -- the file was at the limit; the machine memory API adds its lines */
+import { profilesApi } from './browser-profiles/preload'
 import { ipcRenderer } from 'electron'
 
 import {
@@ -29,7 +30,10 @@ import { modelCatalogPreloadApi } from './model-catalog-preload'
 import { chatSummaryPreloadApi } from './chat-summary-preload'
 import { replySuggestionsPreloadApi } from './reply-suggestions-preload'
 import { responseStylePreloadApi } from './response-style-preload'
+import { botInterviewPreloadApi } from './bot-interview-preload'
+import { teamNoticePreloadApi } from './team-notice-preload'
 import { instructionReviewPreloadApi } from './instruction-review-preload'
+import { instructionVersionsPreloadApi } from './instruction-versions-preload'
 import { gmailReviewPreloadApi } from './gmail-review-preload'
 import { homePreloadApi } from './home-preload'
 import { boxIdlePreloadApi } from './box-idle-preload'
@@ -85,6 +89,7 @@ type Subscribe = (channel: string, cb: (payload: unknown) => void) => () => void
 /** The bridge calls Mexerica adds to the Desktop window API (see src/mexerica/window-api.ts). */
 export function mexericaPreloadApi(subscribeDeepLink: Subscribe) {
   return {
+    ...profilesApi,
     mexericaSetBrowserPopupAudio: (guestId: number, muted: boolean) =>
       ipcRenderer.send(BROWSER_POPUP_AUDIO_CHANNEL, guestId, muted),
     onMexericaBrowserAudibility: (callback: (guestId: number, audible: boolean) => void) => {
@@ -102,7 +107,10 @@ export function mexericaPreloadApi(subscribeDeepLink: Subscribe) {
     ...replySuggestionsPreloadApi,
     ...usageSpikePreloadApi,
     ...responseStylePreloadApi,
+    ...teamNoticePreloadApi,
     ...instructionReviewPreloadApi,
+    ...botInterviewPreloadApi,
+    ...instructionVersionsPreloadApi,
     ...approvalDefaultPreloadApi,
     ...agentCredentialsPreloadApi,
     ...memoryPreloadApi,
@@ -180,6 +188,10 @@ export function mexericaPreloadApi(subscribeDeepLink: Subscribe) {
       subscribeDeepLink('deep-link:official-mcp', cb),
     onGoogleCalendarDeepLink: (cb: (payload: unknown) => void) =>
       subscribeDeepLink('deep-link:google-calendar', cb),
+    onTodoistDeepLink: (cb: (payload: unknown) => void) =>
+      subscribeDeepLink('deep-link:todoist', cb),
+    onMailSignIn: (cb: (payload: unknown) => void) =>
+      subscribeDeepLink('deep-link:mail-sign-in', cb),
     onGoogleCalendarAgentDeepLink: (cb: (payload: unknown) => void) =>
       subscribeDeepLink('deep-link:google-calendar-agent', cb),
     atlasConnectionNames: (target: ConnectionNameTarget) =>

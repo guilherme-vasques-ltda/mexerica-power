@@ -13,7 +13,6 @@ import {
 import { botInstructions } from '@/lib/agent/bot-instructions'
 import { startBotOnboarding } from '@/lib/agent/bot-onboarding'
 import { AVATAR_FEATURES, isMexeriquinha } from '@/lib/agent/mexeriquinhas'
-import { createBot } from '@/lib/agent/bots'
 import { steerMembershipNotice } from '@/lib/agent/channel-membership-notice'
 import { startConversationTurn } from '@/lib/agent/conversation-turn'
 import {
@@ -31,10 +30,14 @@ import {
 import { AppError } from '@/lib/errors'
 import { pruneAvatars, storeAvatar } from '@/lib/identity/avatar-upload'
 import { logError } from '@/lib/observability'
-import { isAgentCaller } from '@/mexerica/berga/guard'
+import { openAccountsToNewBot } from '@/mexerica/account-bots'
+import { fromSignedInApp, isAgentCaller } from '@/mexerica/berga/guard'
+import { createBotForCaller } from '@/mexerica/bot-from-maker'
 import { assertGeneralRuntime } from '@/mexerica/engine/placement'
 import { mexericaBotCapabilities, newBotWithTeamDefault } from '@/mexerica/default-model/apply'
 import { changeBotEngine } from '@/mexerica/engine/routes'
+import { refuseMakingOutsideProject } from '@/mexerica/reserved-bots/caller'
+import { instructionSourceOf } from '@/mexerica/instruction-versions/source'
 import {
   readInstructionsToReview,
   reviewBotInstructions,
@@ -127,7 +130,11 @@ agent.patch('/conversations/:sessionId/instructions', async (c) => {
   const teamId = await resolveVerifiedTeamId(c, readTeamIdCandidate(c, body.data.teamId))
   const { instructions } = body.data
 
-  if (!(await updateBotSelf(sessionId, userId, teamId, { instructions })))
+  if (
+    !(await updateBotSelf(sessionId, userId, teamId, { instructions }, 'update_self', {
+      source: instructionSourceOf(c),
+    }))
+  )
     throw new AppError(404, 'not_found', 'Bot not found')
 
   return c.json({ instructions })
@@ -221,16 +228,18 @@ agent.post('/bots', async (c) => {
   const teamId = await resolveVerifiedTeamId(c, readTeamIdCandidate(c, body.data.teamId))
 
   if (!teamId) throw new AppError(403, 'forbidden', 'Workspace membership is required')
+  await refuseMakingOutsideProject(c)
 
   // A Bot works on its own, so it starts in full access, as a new chat would set it.
-  // That is its person's to give: one a task or agent token makes starts without.
-  const fullAccess = !isAgentCaller(c)
+  // That is its person's to give: one a task or agent token makes starts without, and with
+  // that agent's own selection.
   const requested = { agentRuntime, runtimeId, runtimeLabel }
 
   return c.json(
     await newBotWithTeamDefault(c, teamId, requested, (placement) =>
-      createBot(c.get('userId'), teamId, fullAccess, {
+      createBotForCaller(c, teamId, {
         source: { via: 'new_bot' },
+        madeByOwner: fromSignedInApp(c),
         onboarding: body.data.onboarding,
         starter: body.data.starter,
         visualOnlyAvatar: body.data.visualOnlyAvatar,
@@ -250,7 +259,7 @@ agent.post('/bots', async (c) => {
 const MAKE_BOT_PROMPT =
   'This conversation is now a Bot: a persistent agent with its own name, face and standing instructions. ' +
   'From the conversation so far, choose a short name for yourself and write the instructions you should keep following, ' +
-  'then save both with the `update_self` tool. Reply with one line saying who you are now.'
+  'then propose each through the current Bot settings flow. Use `update_self` for edits only when direct edits are enabled. Confirm only saved changes.'
 
 // "Make this a Bot": a top-level Task gets the face its id derives, so it is a Bot at
 // once, and is asked to name and describe itself with `update_self`.
@@ -275,11 +284,12 @@ agent.post('/conversations/:sessionId/bot', async (c) => {
   const avatar = derivedAvatar(sessionId)
 
   // A second click that lost the race finds the face set: nothing more to do.
-  if (!(await claimBotAvatar(sessionId, avatar, userId))) {
+  if (!(await claimBotAvatar(sessionId, avatar, userId, fromSignedInApp(c)))) {
     const current = await getReadableConversation(sessionId, userId, teamId)
 
     return c.json({ avatar: current?.avatar ?? avatar })
   }
+  if (fromSignedInApp(c)) await openAccountsToNewBot(userId, teamId, sessionId)
   // Runs or queues as its own turn; the reply streams to whoever watches. Both
   // the hand-off and the turn itself report a failure here, not as unhandled.
   void startConversationTurn(
@@ -303,7 +313,7 @@ agent.post('/conversations/:sessionId/bot', async (c) => {
   return c.json({ avatar })
 })
 
-const onboardingBody = z.object({ channelId: z.string().uuid() }).strict()
+const onboardingBody = z.object({ channelId: z.guid() }).strict()
 
 agent.post('/conversations/:sessionId/bot-onboarding', async (c) => {
   const body = onboardingBody.safeParse(await c.req.json().catch(() => ({})))

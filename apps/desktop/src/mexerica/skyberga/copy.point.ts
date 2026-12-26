@@ -5,13 +5,10 @@ export const POINT_PT_BR = {
   '{n} of {max}': '{n} de {max}',
   '{n} of {max} targets pinned': '{n} de {max} alvos fixados',
   'Selected area': 'Área selecionada',
-  '{label} · {app}': '{label} · {app}',
   'Remove target {n}: {label}, in {app}': 'Tirar o alvo {n}: {label}, no {app}',
   'Clear the pinned targets': 'Limpar os alvos fixados',
   Clear: 'Limpar',
   'Crop of target {n}': 'Recorte do alvo {n}',
-  'Shift+click pins more targets • drag to crop an area':
-    'Shift+clique fixa mais alvos • arraste para recortar uma área',
   'That is the limit of {max} targets. Remove one to pin another.':
     'Este é o limite de {max} alvos. Tire um para fixar outro.',
   'Dragging an area · {w} × {h} pt': 'Arrastando uma área · {w} × {h} pt',

@@ -545,6 +545,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('a guest Bot in a teammate’s ch
     answer = () => 'Back.'
     await t.say('And now?')
     await until(async () => (await textsOf(t.chat)).includes('Back.'))
-    expect(await lines()).toEqual([])
+    // The reply is written before the notice is taken off the chat.
+    await until(async () => (await lines()).length === 0)
   })
 })

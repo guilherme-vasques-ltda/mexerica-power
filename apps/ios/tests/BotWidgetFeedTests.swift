@@ -48,7 +48,6 @@ enum BotWidgetFeedTests {
                                                 backend: URL(string: "https://api.example.test")!, context: .init(teamID: "t"))
         let stale = [BotWidgetSnapshot.Bot(teamId: "t", sessionId: "ada", botId: "ada", name: "Ada", avatar: "05-rembrandt",
                                            avatarBackground: nil, runtime: nil, lastActiveAt: .distantPast, lastMessage: nil, state: .read)]
-        precondition(stale[0].state == .read)
         var seen: [String] = []
         let fresh = await BotWidgetFeed.fetch(session: session) { request in
             let query = request.url!.query!

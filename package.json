@@ -23,6 +23,7 @@
     "e2e:chat-switch": "bun scripts/e2e/run-chat-switch.ts",
     "e2e:chat-latency": "bun scripts/e2e/run-chat-latency.ts",
     "e2e:desktop-return": "node --experimental-strip-types scripts/e2e/run-desktop-return.ts",
+    "e2e:skyberga-live-mac": "bash scripts/e2e/skyberga-live-mac.sh",
     "e2e:computer-wait": "bun scripts/e2e/run-computer-wait.ts",
     "e2e:trigger-filters": "bun scripts/e2e/run-trigger-filters.ts",
     "e2e:trigger-secret": "bun scripts/e2e/run-trigger-secret.ts",
@@ -47,9 +48,11 @@
     "dev:login": "bun scripts/dev-stack-cli.ts login",
     "dev:join": "bun scripts/dev-stack-cli.ts join",
     "dev:instances": "bun scripts/dev-stack-cli.ts instances",
+    "on:main": "node scripts/on-main.mjs",
     "measure:idle": "node scripts/measure-idle.mjs",
-    "test": "node --test --experimental-strip-types brand/*.test.ts scripts/*.test.mjs scripts/*.test.ts eslint-rules/*.test.mjs packages/*/src/*.test.mjs 'packages/!(skyberga)/src/*.test.ts' && bun test packages/skyberga/src",
+    "test": "node --test --experimental-strip-types brand/*.test.ts scripts/*.test.mjs scripts/*.test.ts eslint-rules/*.test.mjs packages/*/src/*.test.mjs 'packages/!(skyberga|plugin-sdk)/src/*.test.ts' && bun test packages/skyberga/src packages/plugin-sdk/src",
     "lint": "eslint scripts eslint-rules",
+    "check:changed": "node scripts/check-changed.mjs",
     "check:cycles": "node scripts/check-import-cycles.mjs",
     "check:layers": "node scripts/check-layer-imports.mjs",
     "check:path-case": "node scripts/check-path-case.mjs",
@@ -73,8 +76,7 @@
     "prettier": "3.9.6",
     "typescript": "^5.9.3",
     "typescript-eslint": "^8.65.0",
-    "zod": "^3.23.8",
-    "zod-to-json-schema": "^3.25.0"
+    "zod": "^4.6.6"
   },
   "overrides": {
     "cross-spawn": "^7.1.2"

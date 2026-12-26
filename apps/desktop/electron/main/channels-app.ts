@@ -21,6 +21,7 @@ import { uploadResumable } from '../mexerica/attachment-upload'
 import { forgetSignedOutMessages } from '../mexerica/offline-outbox-channels'
 import { raiseWindow } from '../window-raise'
 
+import { mayLeaveAccount } from './account-leave'
 import { readAppIcon, setAppIcon, setDockBadge } from './app-icon'
 import { broadcastBootConfig } from './boot-config'
 import { getChangelogState } from './changelog'
@@ -110,6 +111,7 @@ export const appChannels = {
   // The analytics identity is reset when the account is left (account-leave.ts),
   // not when these return: a slow revoke must not clear the next account's.
   'auth:logout': () => auth.logout().finally(forgetSignedOutMessages),
+  'auth:mayLeave': () => mayLeaveAccount(),
   'auth:cancel': () => auth.cancelPendingLogin(),
   // Leaving the active account reloads every window (account-leave.ts).
   'auth:listAccounts': () => auth.listAccounts(),
@@ -184,14 +186,6 @@ export const appChannels = {
     if (error) throw new Error(error)
   },
   'app:openExternal': (_e: unknown, url: string) => openExternal(url),
-  'app:openSsh': async (_e: unknown, url: string) => {
-    const parsed = new URL(url)
-
-    if (parsed.protocol !== 'ssh:') {
-      throw new Error('Only ssh URLs can be opened by this action.')
-    }
-    await shell.openExternal(parsed.toString())
-  },
   'dialog:selectLocalFile': async (e: IpcMainInvokeEvent) => {
     const paths = await pickPaths(e, ['openFile', 'multiSelections'])
 
@@ -243,7 +237,7 @@ export const appChannels = {
   // --- File transfer ---
   'fileTransfer:upload': (
     _e: IpcMainInvokeEvent,
-    args: { teamId: string; sessionId?: string; filePaths: string[]; label?: string },
+    args: { teamId: string; sessionId?: string; filePaths: string[] },
   ) => uploadResumable(args),
   'fileTransfer:resolve': (
     _e: IpcMainInvokeEvent,

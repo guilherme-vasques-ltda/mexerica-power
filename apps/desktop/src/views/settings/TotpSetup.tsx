@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { encode } from 'uqr'
 
 import { api } from '../../api'
+import { parseAtlasError } from '../../api/errors'
 import { CodeInput } from '../../components/CodeInput'
 import { Button } from '../../components/ui/button'
 import { toast } from '../../components/ui/toast'
@@ -30,7 +31,12 @@ export function TotpSetup({
       onEnabled(await api.atlasConfirmMfaSetup(value))
       toast.success(t('Two-factor authentication is on'))
     } catch (err) {
-      toast.apiError(t('That code didn’t work'), err)
+      // Without an error code the server never checked it, so the digits are not at fault.
+      toast.apiError(
+        parseAtlasError(err).code ? t('That code didn’t work') : t('Could not send the code'),
+        err,
+        { fallback: t('Check your connection and try again.') },
+      )
       setCode('')
     } finally {
       setBusy(false)

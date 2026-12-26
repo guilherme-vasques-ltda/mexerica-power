@@ -24,7 +24,7 @@ import type { SocialClaims, SocialProvider } from '@/lib/identity/social'
 import type { AuthVariables } from '@/middleware/auth'
 import type { Context } from 'hono'
 
-const id = z.string().uuid()
+const id = z.guid()
 const x25519Key = z
   .string()
   .regex(/^[A-Za-z0-9+/]{43}=$/)

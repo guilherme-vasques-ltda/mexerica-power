@@ -29,9 +29,11 @@ const deliverableId = '10000000-0000-4000-8000-000000000001'
 const commentId = '20000000-0000-4000-8000-000000000001'
 const owner = 'owner'
 const at = '2026-12-19T18:00:00.000Z'
+const UNCONFIRMED = 'Não foi possível confirmar o que aconteceu com esta mensagem.'
 const messages: string[] = []
 const ops: DeliverablesOperation[] = []
 const started: {
+  streamId: string
   sessionId: string
   locale?: string
   messages: { parts?: { text?: string }[] }[]
@@ -67,6 +69,17 @@ let capabilities: Record<string, number> = { projects: 1, deliverables: 1, deliv
 let comments: DeliverableComment[] = []
 let canComment = true
 let failures = 0
+let replyFails = false
+
+type Frame = { streamId: string; event: { type: string; error?: string } }
+
+const listeners = new Set<(frame: Frame) => void>()
+/** The answer each start gets at once; null leaves it waiting for `answer`. */
+let outcome: Frame['event'] | null = { type: 'queued' }
+
+function answer(streamId: string | undefined, event: Frame['event']) {
+  for (const listener of [...listeners]) listener({ streamId: streamId ?? '', event })
+}
 
 Object.assign(dom, {
   api: {
@@ -83,8 +96,14 @@ Object.assign(dom, {
       ],
       nextCursor: null,
     }),
+    onAgentEvent: (listener: (frame: Frame) => void) => {
+      listeners.add(listener)
+
+      return () => listeners.delete(listener)
+    },
     agentStart: async (args: (typeof started)[number]) => {
       started.push(args)
+      if (outcome) answer(args.streamId, outcome)
     },
     mexericaProjects: async (_teamId: string, raw: ProjectOperation): Promise<ProjectResponse> => {
       if (raw.kind === 'capabilities') return { ok: true, value: capabilities }
@@ -93,8 +112,11 @@ Object.assign(dom, {
 
       ops.push(op)
       if (op.kind === 'deliverable') return { ok: true, value: { item } }
-      if (op.kind === 'deliverableComments' && failures > 0) {
-        failures -= 1
+      if (
+        (op.kind === 'deliverableComments' && failures > 0) ||
+        (op.kind === 'replyDeliverableComment' && replyFails)
+      ) {
+        if (op.kind === 'deliverableComments') failures -= 1
 
         return {
           ok: false,
@@ -149,7 +171,10 @@ mock.module('../../../components/ui/toast', () => ({
   toast: {
     success: (text: string) => messages.push(text),
     error: (text: string) => messages.push(text),
-    apiError: (title: string) => messages.push(title),
+    // As the real one: a request that outlived its account says nothing.
+    apiError: (title: string, error: Error) => {
+      if (error.message !== 'AccountChangedError') messages.push(title)
+    },
   },
 }))
 mock.module('../../../components/agent/MessageResponse', () => ({
@@ -223,10 +248,13 @@ afterEach(() => {
   comments = []
   canComment = true
   failures = 0
+  replyFails = false
   item.kind = 'plan'
   messages.length = 0
   ops.length = 0
   started.length = 0
+  listeners.clear()
+  outcome = { type: 'queued' }
 })
 
 test('a server without comments shows the text alone and never asks for them', async () => {
@@ -386,6 +414,85 @@ test('Send to Bot asks the source conversation as the composer does', async () =
   }
 })
 
+test('Send to Bot is busy until the outcome and one click is one message', async () => {
+  comments = [comment()]
+  outcome = null
+  const view = await mount()
+
+  try {
+    await settle(() => buttons(view, 'Enviar para o Bot').length > 0, 'the send button')
+    await act(async () => button(view, 'Enviar para o Bot').click())
+    assert.equal(button(view, 'Enviando…').disabled, true)
+    await act(async () => button(view, 'Enviando…').click())
+    assert.equal(started.length, 1)
+    assert.deepEqual(messages, [])
+    await act(async () => answer(started[0]?.streamId, { type: 'queued' }))
+    assert.deepEqual(messages, ['Comentários abertos enviados ao Bot.'])
+    assert.equal(button(view, 'Enviar para o Bot').disabled, false)
+    assert.equal(listeners.size, 0)
+  } finally {
+    await view.close()
+  }
+})
+
+test('comments that were not sent, or that nobody can confirm, stay open to try again', async () => {
+  comments = [comment()]
+  const view = await mount()
+
+  try {
+    await settle(() => buttons(view, 'Enviar para o Bot').length > 0, 'the send button')
+    for (const [event, words] of [
+      [
+        { type: 'error', error: 'HTTP 403' },
+        ['Não foi possível enviar os comentários. Tente de novo.'],
+      ],
+      [{ type: 'chat-unconfirmed' }, [UNCONFIRMED]],
+      [{ type: 'aborted' }, []],
+    ] as const) {
+      messages.length = 0
+      outcome = event
+      await act(async () => button(view, 'Enviar para o Bot').click())
+      await settle(() => buttons(view, 'Enviar para o Bot').length > 0, 'the button back')
+      assert.deepEqual(messages, words)
+      assert.equal(button(view, 'Enviar para o Bot').disabled, false)
+      assert.match(text(view), /Abertos \(1\)/)
+    }
+    assert.equal(started.length, 3)
+    assert.equal(
+      ops.some((op) => op.kind === 'setDeliverableCommentStatus'),
+      false,
+    )
+  } finally {
+    await view.close()
+  }
+})
+
+test('leaving while it waits cancels nothing, and coming back does not send it twice', async () => {
+  comments = [comment()]
+  outcome = null
+  const left = await mount()
+
+  await settle(() => buttons(left, 'Enviar para o Bot').length > 0, 'the send button')
+  await act(async () => button(left, 'Enviar para o Bot').click())
+  await left.close()
+  assert.equal(started.length, 1)
+  assert.equal(listeners.size, 1)
+  const back = await mount()
+
+  try {
+    await settle(() => buttons(back, 'Enviar para o Bot').length > 0, 'the send button again')
+    await act(async () => button(back, 'Enviar para o Bot').click())
+    assert.equal(started.length, 1)
+    await act(async () => answer(started[0]?.streamId, { type: 'chat-unconfirmed' }))
+    // One notice on screen: the app shows equal ones once (toast.ts).
+    assert.deepEqual([...new Set(messages)], [UNCONFIRMED])
+    assert.equal(listeners.size, 0)
+    assert.equal(button(back, 'Enviar para o Bot').disabled, false)
+  } finally {
+    await back.close()
+  }
+})
+
 test('with no open comment there is nothing to send', async () => {
   comments = [comment({ status: 'resolved' })]
   const view = await mount()
@@ -429,6 +536,79 @@ test('a file or page deliverable shows its text without the comments', async () 
       ops.some((op) => op.kind === 'deliverableComments'),
       false,
     )
+  } finally {
+    await view.close()
+  }
+})
+
+const written = (view: { container: Element }) =>
+  view.container.querySelector('textarea')?.value ?? null
+const readAgain = () =>
+  act(async () =>
+    queryClient.invalidateQueries({ predicate: (q) => q.queryKey.includes('comments') }),
+  )
+
+async function replying() {
+  comments = [comment()]
+  const view = await mount()
+
+  await settle(() => text(view).includes('Qual loja?'), 'the comment')
+  await act(async () => button(view, 'Responder').click())
+  await type(view, 'Escreva uma resposta', 'A da Rua 7')
+
+  return view
+}
+
+test('a failed read hides the comments and keeps the reply being written', async () => {
+  const view = await replying()
+
+  try {
+    const field = view.container.querySelector('textarea')
+
+    failures = 1
+    await readAgain()
+    assert.match(text(view), /Não foi possível carregar os comentários\./)
+    assert.doesNotMatch(text(view), /Qual loja\?|Resolver/)
+    assert.equal(written(view), 'A da Rua 7')
+    await act(async () => button(view, 'Tentar de novo').click())
+    await settle(() => text(view).includes('Qual loja?'), 'the comments again')
+    assert.equal(written(view), 'A da Rua 7')
+    // The same field all along: the cursor does not leave it.
+    assert.ok(view.container.querySelector('textarea') === field)
+  } finally {
+    await view.close()
+  }
+})
+
+test('a reply that was not sent stays when the comments do not load either', async () => {
+  const view = await replying()
+
+  try {
+    replyFails = true
+    failures = 1
+    await act(async () => buttons(view, 'Responder').at(-1)?.click())
+    await settle(() => failures === 0, 'the read after the failure')
+    assert.equal(written(view), 'A da Rua 7')
+    replyFails = false
+    await act(async () => buttons(view, 'Responder').at(-1)?.click())
+    await settle(() => written(view) === null, 'the reply sent')
+    assert.equal(ops.filter((op) => op.kind === 'replyDeliverableComment').length, 2)
+  } finally {
+    await view.close()
+  }
+})
+
+test('a comment resolved meanwhile stays on screen while its reply is written', async () => {
+  const view = await replying()
+
+  try {
+    comments = [comment({ status: 'resolved' })]
+    await readAgain()
+    await settle(() => text(view).includes('Abertos (0)'), 'the resolved comment')
+    assert.match(text(view), /Qual loja\?/)
+    assert.equal(written(view), 'A da Rua 7')
+    await act(async () => button(view, 'Cancelar').click())
+    assert.doesNotMatch(text(view), /Qual loja\?/)
   } finally {
     await view.close()
   }

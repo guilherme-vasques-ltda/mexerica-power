@@ -6,7 +6,8 @@ export function upsertConfigMapKey(
   namespace: string,
   name: string,
   key: string,
-  value: string,
+  /** `null` removes the key. */
+  value: string | null,
   source: 'data' | 'binaryData' = 'data',
 ) {
   return withAuthRetry(context, async () => {
@@ -34,22 +35,7 @@ export function removeConfigMapKey(
   key: string,
   source: 'data' | 'binaryData',
 ) {
-  return withAuthRetry(context, async () => {
-    const { coreApi } = getClients(context)
-    const current = await coreApi.readNamespacedConfigMap({ name, namespace })
-
-    if (current.immutable === true) {
-      throw new Error('This ConfigMap is immutable and cannot be edited.')
-    }
-    await coreApi.patchNamespacedConfigMap(
-      {
-        name,
-        namespace,
-        body: { [source]: { [key]: null } },
-      },
-      k8sLib.setHeaderOptions('Content-Type', k8sLib.PatchStrategy.MergePatch),
-    )
-  })
+  return upsertConfigMapKey(context, namespace, name, key, null, source)
 }
 
 export function upsertSecretKey(

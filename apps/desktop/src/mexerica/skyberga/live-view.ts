@@ -4,6 +4,8 @@
 import {
   formatAired,
   formatUsd as formatMicroUsd,
+  LIVE_CAP_MAX_CENTS,
+  LIVE_CAP_STEP_CENTS,
   LIVE_CAP_WARN,
   LIVE_PAUSE_ERRORS,
 } from '../../../../../packages/skyberga/src/v1.4.ts'
@@ -49,7 +51,6 @@ export type LiveView = {
   phase: LivePhase
   /** "Gemini Live · Mexerica Cloud": the provider and the credential the person chose. */
   origin: string | null
-  provider: string | null
   /** The media the config allows, each as it is now. Empty when Live is off or unknown. */
   media: LiveMedium[]
   /** What the microphone button would do now, or null when there is nothing to mute. */
@@ -59,12 +60,18 @@ export type LiveView = {
     reason: LivePauseReason
     title: string
     line: string
+    /** The other way on, when it can go on from here and not only from Settings. */
+    more: string | null
     actions: LiveAction[]
     /** What the session going on puts back on the air. */
     comesBack: 'mic' | 'screen' | 'both' | null
+    /** Leaving where the person is brings Live back, with no click. */
+    leaves: boolean
   } | null
   /** Time on the air and the estimated spend of the session, while something is on the air. */
   meter: { line: string; near: boolean } | null
+  /** The cap that one yes can raise, and by how much. Null at the highest cap there is. */
+  raise: { capMicroUsd: number; more: string } | null
 }
 
 /** What the session going on puts back on the air, and how to keep it off. */
@@ -114,12 +121,12 @@ const SCREEN: Record<LiveMedium['state'], SkyKey> = {
 const NOTHING: LiveView = {
   phase: 'off',
   origin: null,
-  provider: null,
   media: [],
   micButton: null,
   canInterrupt: false,
   pause: null,
   meter: null,
+  raise: null,
 }
 
 /** Dollars from millionths, in the app's language. */
@@ -139,6 +146,14 @@ function meterOf(broadcast: LiveSnapshot['broadcast'], say: Say): LiveView['mete
     }),
     near: spentMicroUsd >= capMicroUsd * LIVE_CAP_WARN,
   }
+}
+
+function raiseOf({ capMicroUsd }: LiveSnapshot['broadcast']): LiveView['raise'] {
+  const step = LIVE_CAP_STEP_CENTS * 10_000
+
+  return capMicroUsd && capMicroUsd + step <= LIVE_CAP_MAX_CENTS * 10_000
+    ? { capMicroUsd, more: formatUsd(step) }
+    : null
 }
 
 const micButton = (live: boolean) => (live ? 'mute' : 'unmute')
@@ -188,10 +203,12 @@ export function liveView(snapshot: LiveSnapshot | null, unknown: boolean, say: S
   const copy = pauseCopy(broadcast)
   const cap = formatUsd(broadcast.capMicroUsd ?? 0)
   const spent = formatUsd(broadcast.spentMicroUsd ?? 0)
+  const raise = raiseOf(broadcast)
+  /** Stopped at the cap, and one yes takes it further without going to Settings. */
+  const here = broadcast.pausedReason === 'cost_cap' && raise ? { more: raise.more } : null
 
   return {
     phase,
-    provider,
     origin: say('{provider} · {source}', {
       provider,
       source: say(LIVE_CREDENTIAL_COPY[config.credentialSource].name),
@@ -207,6 +224,7 @@ export function liveView(snapshot: LiveSnapshot | null, unknown: boolean, say: S
     micButton: paused || !config.voiceEnabled ? null : micButton(broadcast.micLive),
     canInterrupt: phase === 'speaking',
     meter: phase === 'listening' || phase === 'speaking' ? meterOf(broadcast, say) : null,
+    raise,
     pause:
       copy && broadcast.pausedReason
         ? {
@@ -219,36 +237,14 @@ export function liveView(snapshot: LiveSnapshot | null, unknown: boolean, say: S
                 : copy.line,
               { provider, cap, spent },
             ),
-            actions: copy.actions,
+            more: here ? say('Or allow {more} more, for this session only.', here) : null,
+            actions: here ? ['raiseCap', ...copy.actions] : copy.actions,
             comesBack: broadcast.comesBack ?? null,
+            leaves:
+              config.credentialSource !== 'voice_connection' &&
+              (broadcast.pausedReason === 'protected_app' ||
+                broadcast.pausedReason === 'secure_input'),
           }
         : null,
   }
-}
-
-/** What turning Live on will send, and to whom, said before the click that does it. */
-export function liveQuestion(config: LiveConfig, say: Say): string {
-  if (config.credentialSource === 'voice_connection')
-    return [
-      say('Only audio goes directly between this Mac and OpenAI. Your screen is not shared.'),
-      say('Billed to: the OpenAI account linked to this Voice connection.'),
-      say('If permission is lost, this Mac ends the call.'),
-    ].join(' ')
-  const names = {
-    provider: say(LIVE_PROVIDER_COPY[config.provider].name),
-    source: say(LIVE_CREDENTIAL_COPY[config.credentialSource].via),
-  }
-
-  if (config.voiceEnabled && config.videoEnabled)
-    return say(
-      'Your microphone and your screen go live to {provider}, {source}, until you stop.',
-      names,
-    )
-
-  return say(
-    config.voiceEnabled
-      ? 'Your microphone goes live to {provider}, {source}, until you stop.'
-      : 'Your screen goes live to {provider}, {source}, until you stop.',
-    names,
-  )
 }

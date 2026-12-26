@@ -1,5 +1,5 @@
 // Grants of a team's own Google OAuth client that Google did not confirm as revoked when the
-// client was replaced or removed. The credential is gone from personal_credentials either way;
+// client was replaced or removed, or a member disconnected. The credential is gone from personal_credentials either way;
 // this queue keeps only its sealed token, so the grant is revoked later instead of forgotten.
 import { randomUUID } from 'node:crypto'
 
@@ -8,8 +8,7 @@ import { ObjectId } from 'mongodb'
 import { db } from '@/lib/db'
 import { logEvent } from '@/lib/observability'
 import { GOOGLE_PROVIDERS } from '@/lib/personal-credentials/google'
-import { revokeQuietly } from '@/lib/personal-credentials/revoke'
-import { open } from '@/lib/personal-credentials/seal'
+import { open, seal } from '@/lib/personal-credentials/seal'
 import { personalCredentials } from '@/models'
 
 import { MAX_REVOCATION_ATTEMPTS, revocationBackoff } from './composio-revocation-queue'
@@ -24,6 +23,10 @@ type GoogleRevocation = {
   provider: PersonalCredentialProvider
   /** The refresh token when there is one, since revoking it ends the whole grant. */
   encryptedToken: EncryptedSecret
+  /** Google's id for the account, when the grant came from E-mail's own sign-in. */
+  subject?: string
+  /** Google's id for an account its member disconnected; connected again, its grant is kept. */
+  account?: string
   attempts: number
   nextAttemptAt: Date
   createdAt: Date
@@ -63,7 +66,11 @@ async function revokeAtGoogle(token: string): Promise<'revoked' | 'unknown'> {
 
 const errorName = (error: unknown) => (error instanceof Error ? error.name : 'unknown')
 
-async function queue(doc: PersonalCredential, sealed: EncryptedSecret): Promise<void> {
+async function queue(
+  doc: Pick<PersonalCredential, 'teamId' | 'userId' | 'provider'>,
+  sealed: EncryptedSecret,
+  owner: Pick<GoogleRevocation, 'subject' | 'account'> = {},
+): Promise<void> {
   const now = new Date()
 
   await googleRevocations().insertOne({
@@ -72,18 +79,36 @@ async function queue(doc: PersonalCredential, sealed: EncryptedSecret): Promise<
     userId: doc.userId,
     provider: doc.provider,
     encryptedToken: sealed,
+    ...owner,
     attempts: 1,
     nextAttemptAt: new Date(now.getTime() + revocationBackoff(1)),
     createdAt: now,
   })
 }
 
+/** A grant of E-mail's own sign-in that Google did not confirm as ended. */
+export const queueGoogleRevocation = (grant: {
+  teamId: string
+  userId: string
+  provider: PersonalCredentialProvider
+  subject: string
+  token: string
+}) => queue(grant, seal(grant.provider, grant.token), { subject: grant.subject })
+
+/** The person signed in again: ending the older grant now would end the new one with it. */
+export const forgetGoogleRevocations = (subject: string) =>
+  googleRevocations().deleteMany({ subject })
+
 /**
  * Ends one Google account's grant to the team's client, given every stored credential of it.
  * Refresh tokens go first; tokens are tried until Google confirms one, and a token Google
  * does not answer for is queued for the sweep. Throws only when the queue write fails.
+ * False when Google did not confirm. `account` is set when the member disconnected it.
  */
-export async function revokeOrQueueGoogleAccount(docs: PersonalCredential[]): Promise<void> {
+export async function revokeOrQueueGoogleAccount(
+  docs: PersonalCredential[],
+  account?: string,
+): Promise<boolean> {
   const candidates = [
     ...docs.flatMap((doc) =>
       doc.encryptedRefreshToken ? [{ doc, sealed: doc.encryptedRefreshToken }] : [],
@@ -93,60 +118,30 @@ export async function revokeOrQueueGoogleAccount(docs: PersonalCredential[]): Pr
     ),
   ]
 
+  let queued = false
+
   for (const { doc, sealed } of candidates) {
     try {
-      if ((await revokeAtGoogle(open(doc.provider, sealed))) === 'revoked') return
+      if ((await revokeAtGoogle(open(doc.provider, sealed))) === 'revoked') return true
     } catch (error) {
       logEvent('warn', 'google_direct.revoke_queued', { errorName: errorName(error) })
-      await queue(doc, sealed)
+      await queue(doc, sealed, account ? { account } : {})
+      queued = true
     }
   }
+
+  return !queued
 }
 
-const MAX_CLEAR_ROUNDS = 3
-
-/**
- * Ends the team's Google credentials created before `createdBefore`: Composio connections are
- * deleted there, and each direct Google account is revoked once or queued. Only the versions
- * that were ended are deleted; one rewritten meanwhile is read and ended again, and one added
- * meanwhile is left for whoever owns it.
- */
-export async function endTeamGoogleGrants(teamId: string, createdBefore: Date): Promise<void> {
-  let filter: Record<string, unknown> = {
+/** Ending the older grant of an account connected again would end the new one with it. */
+const connectedAgain = async ({ teamId, account }: GoogleRevocation) =>
+  account !== undefined &&
+  (await personalCredentials().countDocuments({
     teamId,
+    providerUserId: account,
     provider: { $in: [...GOOGLE_PROVIDERS] },
-    createdAt: { $lt: createdBefore },
-  }
-
-  for (let round = 0; round < MAX_CLEAR_ROUNDS; round++) {
-    const docs = await personalCredentials().find(filter).toArray()
-
-    if (!docs.length) return
-    const accounts = new Map<string, PersonalCredential[]>()
-
-    for (const doc of docs) {
-      if (doc.composioAccountId) {
-        await revokeQuietly(doc)
-        continue
-      }
-      const account = `${doc.userId}:${doc.providerUserId}`
-
-      accounts.set(account, [...(accounts.get(account) ?? []), doc])
-    }
-    for (const group of accounts.values()) await revokeOrQueueGoogleAccount(group)
-    const ended = await personalCredentials().deleteMany({
-      $or: docs.map((doc) => ({ _id: doc._id, updatedAt: doc.updatedAt })),
-    })
-
-    if (ended.deletedCount === docs.length) return
-    filter = {
-      teamId,
-      provider: { $in: [...GOOGLE_PROVIDERS] },
-      _id: { $in: docs.map((doc) => doc._id) },
-    }
-  }
-  throw new Error('Google credentials kept changing while they were ended')
-}
+    composioAccountId: { $exists: false },
+  })) > 0
 
 const due = (now: Date) => ({ failedAt: { $exists: false }, nextAttemptAt: { $lte: now } })
 
@@ -171,7 +166,8 @@ export async function processGoogleRevocations(limit = BATCH): Promise<void> {
     const held = { _id: claimed._id, leaseId }
 
     try {
-      await revokeAtGoogle(open(claimed.provider, claimed.encryptedToken))
+      if (!(await connectedAgain(claimed)))
+        await revokeAtGoogle(open(claimed.provider, claimed.encryptedToken))
       await googleRevocations().deleteOne(held)
     } catch (error) {
       const attempts = claimed.attempts + 1

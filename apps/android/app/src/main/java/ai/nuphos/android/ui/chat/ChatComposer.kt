@@ -428,33 +428,61 @@ fun ChatComposer(
         } catch (_: Exception) { voice.cancel(); voice.error = resources.getString(R.string.composer_voice_start_failed) }
     }
     val voiceView = androidx.compose.ui.platform.LocalView.current
-    DisposableEffect(voice.phase == VoiceInput.Phase.Recording, voiceView) {
+    // Until the words arrive too: a screen that turns off leaves the app, which discards them.
+    DisposableEffect(voice.phase, voiceView) {
         val previous = voiceView.keepScreenOn
-        if (voice.phase == VoiceInput.Phase.Recording) voiceView.keepScreenOn = true
-        onDispose { voiceView.keepScreenOn = previous }
+        val letGo = Runnable { voiceView.keepScreenOn = previous }
+        val transcribing = voice.phase == VoiceInput.Phase.Transcribing
+        if (transcribing || voice.phase == VoiceInput.Phase.Recording) voiceView.keepScreenOn = true
+        // The phone's own recognizer has no time limit: one that never answers must not hold the screen.
+        if (transcribing) voiceView.postDelayed(letGo, 5 * 60_000L)
+        onDispose { voiceView.removeCallbacks(letGo); letGo.run() }
     }
     val lifecycle = LocalLifecycleOwner.current.lifecycle
+    val activity = androidx.activity.compose.LocalActivity.current
+    // Only for this account, team and destination: anywhere else the recording is deleted, not shown.
+    val voiceOwner = listOf(voiceToken, voiceAccount, voiceTeam, voiceAuth.generation, voiceConsentRevision, draft?.key)
+    val redrawn = ai.nuphos.android.voice.rememberRedrawnDictation(draft?.key?.destination)
     DisposableEffect(voice, lifecycle) {
         val observer = LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_STOP) { voice.cancel() }
+            // A kept recording waits for its notice, so the person can go and fix the connection.
+            if (event == Lifecycle.Event.ON_STOP && voice.active) { voice.cancel() }
         }
         lifecycle.addObserver(observer)
-        onDispose { lifecycle.removeObserver(observer); voice.cancel() }
+        onDispose {
+            lifecycle.removeObserver(observer)
+            // A new language or text size draws this screen again; the recording waits for it.
+            if (activity?.isChangingConfigurations == true) redrawn?.keep(voiceOwner, voice)
+            voice.cancel()
+        }
     }
     LaunchedEffect(effectiveDraftingEnabled) { if (!effectiveDraftingEnabled) attachmentJob?.cancel() }
     LaunchedEffect(effectiveDraftingEnabled) { if (!effectiveDraftingEnabled) voice.cancel() }
+    val voiceReady = voice.available
+    LaunchedEffect(voice, voiceReady, redrawn) { if (voiceReady) redrawn?.returnTo(voiceOwner, voice) }
     BackHandler(enabled = voice.active) { voice.cancel() }
     voice.error?.let { message ->
-        AlertDialog(onDismissRequest = { voice.error = null }, title = { Text(stringResource(R.string.composer_voice_failed)) },
+        AlertDialog(onDismissRequest = voice::dismissError,
+            // A stray tap outside must not cost the recording.
+            properties = androidx.compose.ui.window.DialogProperties(dismissOnClickOutside = !voice.canRetryAudio),
+            title = { Text(stringResource(if (voice.reachedLimit) R.string.mexerica_voice_use_dictation else R.string.composer_voice_failed)) },
             text = { Column {
                 Text(message)
                 voice.pendingText?.let { words -> androidx.compose.foundation.text.selection.SelectionContainer { Text(words) } }
             } },
             confirmButton = {
                 if (voice.pendingText != null) TextButton(onClick = voice::retryText) { Text(stringResource(R.string.composer_add_to_draft)) }
-                else TextButton(onClick = { voice.error = null }) { Text(stringResource(R.string.composer_ok)) }
+                else if (voice.canRetryAudio) TextButton(onClick = voice::retryAudio) {
+                    Text(stringResource(if (voice.reachedLimit) R.string.shell_voice_transcribe_edit else R.string.try_again))
+                }
+                else TextButton(onClick = voice::dismissError) { Text(stringResource(R.string.composer_ok)) }
             },
-            dismissButton = { if (voice.pendingText != null) TextButton(onClick = voice::discardText) { Text(stringResource(R.string.composer_discard_transcript)) } })
+            dismissButton = {
+                if (voice.pendingText != null) TextButton(onClick = voice::discardText) { Text(stringResource(R.string.composer_discard_transcript)) }
+                else if (voice.canRetryAudio) TextButton(onClick = voice::dismissError) {
+                    Text(stringResource(if (voice.reachedLimit) R.string.mexerica_drive_discard else R.string.cancel))
+                }
+            })
     }
     val hasText = text.isNotBlank()
     val hasPayload = hasText || attachments.isNotEmpty()

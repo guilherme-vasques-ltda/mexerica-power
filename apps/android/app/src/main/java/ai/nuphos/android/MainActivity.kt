@@ -2,6 +2,7 @@
 package ai.nuphos.android
 
 import android.content.Intent
+import android.content.res.Configuration
 import android.os.Bundle
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -60,6 +61,7 @@ class MainActivity : ComponentActivity() {
             setIntent(Intent(intent).also { it.data = null })
         }
         (application as NuphosApplication).conversationLinks.restore(savedInstanceState?.getString("conversation_link"))
+        (application as NuphosApplication).driveLinks.restore(savedInstanceState?.getString("drive_link"))
         SingletonImageLoader.setSafe { context ->
             ImageLoader.Builder(context)
                 .components { add(ai.nuphos.android.mexerica.OriginHostGuard.imageFetcher()) }
@@ -77,6 +79,16 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    /**
+     * The phone turning dark or light keeps this screen (`uiMode` in the manifest). Compose follows by itself; the Activity's
+     * own theme, which dialogs and web pages start from, and the window's color are read only once, so they are set here.
+     */
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        theme.rebase()
+        super.onConfigurationChanged(newConfig)
+        window.setBackgroundDrawableResource(if (newConfig.isNightModeActive) R.color.nuphos_canvas_dark else R.color.nuphos_canvas)
+    }
+
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
@@ -87,6 +99,7 @@ class MainActivity : ComponentActivity() {
         outState.putBoolean("handled_incoming_share", handledShare)
         outState.putString("handled_conversation_url", handledConversationUrl)
         outState.putString("conversation_link", (application as NuphosApplication).conversationLinks.value.value?.destination?.url)
+        outState.putString("drive_link", (application as NuphosApplication).driveLinks.value.value?.url)
         super.onSaveInstanceState(outState)
     }
 
@@ -178,6 +191,12 @@ class MainActivity : ComponentActivity() {
                 handledConversationUrl = data.toString()
                 (application as NuphosApplication).conversationLinks.offer(destination)
                 setIntent(Intent(intent).also { it.data = null })
+                return
+            }
+            ai.nuphos.android.mexerica.files.DriveLink.parseIncoming(data.toString())?.let {
+                handledConversationUrl = data.toString()
+                (application as NuphosApplication).driveLinks.offer(it)
+                setIntent(Intent(intent).also { copy -> copy.data = null })
                 return
             }
         }

@@ -32,9 +32,15 @@
     <string name="mexerica_official_mcp_text_dinzo">支出和餘額。需要 Premium 或 Ultra 方案。唯讀。</string>
     <string name="mexerica_official_mcp_disconnect_dinzo">Bot 會立即失去存取權。若也要撤銷 Dinzo 端的授權，請在 Dinzo 的設定中解除與 Mexerica 的連結。</string>
     <string name="mexerica_official_mcp_text_rankagents">AI 工具評測和排名。唯讀。</string>
+    <string name="mexerica_official_mcp_text_confluence">在 Confluence 中搜尋、讀取、建立和編輯頁面與留言。Bot 讀取的內容可能會出現在它所在的群組中。</string>
     <string name="mexerica_official_mcp_text_bling">Bling 中的商品、庫存、訂單、發票和帳單。唯讀。</string>
     <string name="mexerica_official_mcp_text_monid">Monid 中的工具目錄、價格和餘額。唯讀。</string>
     <string name="mexerica_official_mcp_text_clerk">您 Clerk 工作區中的應用程式。唯讀。</string>
+    <string name="mexerica_official_mcp_text_neon">一個 Neon 專案的分支、資料庫和 SQL。Bot 也可以進行變更。</string>
+    <string name="mexerica_official_mcp_step_neon">請在 Neon 頁面選擇「One project」，並保持 Branches 為選取狀態。</string>
+    <string name="mexerica_official_mcp_error_neon">Neon 未確認只能存取一個專案，因此沒有建立連線。請再試一次並選擇「One project」。</string>
+    <string name="mexerica_official_mcp_text_trello">你所選 Trello 工作區中的看板、清單和卡片。你的 Bot 可以建立和變更它們。</string>
+    <string name="mexerica_official_mcp_text_treg">Treg 中按次付費的工具。Bot 會查詢價格，並在每次扣款前詢問你。</string>
     <string name="mexerica_official_mcp_off">尚未開啟</string>
     <string name="mexerica_official_mcp_ask">管理此伺服器的人還需要開啟 %1$s。複製請求並傳給對方。之後，你可以在這裡用自己的帳號登入。</string>
     <string name="mexerica_official_mcp_request">請在我們的 Mexerica 伺服器上開啟 %1$s，這樣我就能用自己的帳號登入。</string>

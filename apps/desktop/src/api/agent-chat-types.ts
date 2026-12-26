@@ -22,19 +22,22 @@ export type ToolApprovalResult = {
 }
 
 export type AgentStartArgs = {
-  /** Mexerica (MEP-796): wait up to 24 hours on the server for an offline computer. */
+  /** Mexerica (MEP-796): its sender chose to wait up to 24 hours for an offline computer. */
   computerWait?: { intentId: string }
-  /** Mexerica (MEP-796): an offline computer answers with an offer to wait, not a failure. */
+  /** Offer that wait (409 `computer_wait_available`) when the computer is offline mid-send. */
   offlineComputerPolicy?: 'ask'
   attachmentScope?: string
   /** Mexerica (MEP-1447): one-time receipt for the PDF and WAV parts the person confirmed; never stored. */
   responsesAttachments?: SendMeta
+  /** Mexerica (MEP-725): a message this device keeps and sends later if no answer comes back. */
   keepUnsent?: 'first' | 'turn'
   decisionReplyTo?: string
   streamId: string
   sessionId: string
   teamId?: string
   messages: unknown[]
+  /** Absolute transcript index of messages[0] when the tab holds only a
+   *  paginated tail; the backend hydrates the stored prefix. */
   baseIndex?: number
   locale?: string
   url?: string
@@ -42,10 +45,15 @@ export type AgentStartArgs = {
   canvasContext?: string
   resume?: boolean
   resumeFrom?: number
+  /** Auto-resuming a stream that ended without an atlas-turn-complete signal: the
+   *  backend adds a "continue from where you left off" system message. */
   continueAfterInterruption?: boolean
+  /** Why the turn is being continued. 'permission-decision' = an admin just decided an
+   *  inline permission proposal, so the backend words the nudge as a clean pause. */
   resumeReason?: 'permission-decision' | 'approval-decision' | 'client-tool'
   credentialAccess?: AgentCredentialSelection
-  /** Authorization mode for a conversation being created by this call. */
+  /** Authorization mode for a conversation being created by this call; the backend honours
+   *  it only then, and the renderer stops sending it once the session exists. */
   permissionMode?: 'auto' | 'bypass'
   agentRuntime?: AgentProvider
   runtimeId?: string
@@ -72,12 +80,19 @@ export type NativeCuaApprovalSummary = {
   modifiers?: ('command' | 'control' | 'option' | 'shift')[]
 }
 
+/** What a waiting approval asks: the call, and what of it must be read before it is allowed. */
+export type ToolApprovalDetails = {
+  summary?: NativeCuaApprovalSummary
+  /** Absent from a server that only knows the summary. */
+  call?: { title: string; input?: unknown; risk?: unknown; automation?: unknown }
+}
+
 export type AgentDecisionApi = {
   agentNativeCuaSummary(
     sessionId: string,
     approvalId: string,
     teamId?: string,
-  ): Promise<{ summary: NativeCuaApprovalSummary }>
+  ): Promise<ToolApprovalDetails>
   agentCatalogApproval(
     sessionId: string,
     teamId: string,

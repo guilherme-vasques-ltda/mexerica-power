@@ -73,8 +73,8 @@ export async function reportJoinTimeouts(windowMs: number, now = Date.now()): Pr
 export async function logJoinOutcome(
   task: AgentConversation,
   ended: { code?: string; sub_code?: string | null },
-  knownStatus?: { joined: boolean } | null,
-): Promise<{ joined: boolean } | null> {
+  knownStatus?: { joined: boolean },
+): Promise<void> {
   const { botId, url } = task.meeting ?? { botId: '', url: '' }
   const status =
     knownStatus !== undefined
@@ -95,12 +95,10 @@ export async function logJoinOutcome(
     platform: meetingPlatform(url),
   }
 
-  if (!status) return null
+  if (!status) return
   if (status.joined) logEvent('info', 'meeting_bot.joined', details)
   else if (ended.sub_code !== 'bot_received_leave_call')
     logMeetingBotFailure('failed_before_join', details)
-
-  return status
 }
 
 /**

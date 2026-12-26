@@ -24,6 +24,7 @@ import { listRuntimeInstances } from '@/lib/claude-code-preview/runtime-catalog'
 import { isOpenAbProvider } from '@/lib/claude-code-preview/runtime-provider'
 import { assertRuntimeFileImportSupported } from '@/lib/claude-code-preview/runtime-file-import-capability'
 import { AppError } from '@/lib/errors'
+import { fromSignedInApp } from '@/mexerica/berga/guard'
 import { brandForModel } from '@/mexerica/model-brand'
 import { requireAuth } from '@/middleware/auth'
 
@@ -117,7 +118,7 @@ botImportRoutes.post('/bot-imports/preview', (c) =>
     if (!bytes) throw new AppError(413, 'import_size_limit', 'Choose a ZIP smaller than 100 MB')
     const copy = c.req.query('copyId') ?? ''
 
-    if (copy && !z.string().uuid().safeParse(copy).success)
+    if (copy && !z.guid().safeParse(copy).success)
       throw new AppError(400, 'invalid_request', 'copyId must identify an explicit new copy')
     try {
       const staged = await stageBotBundle(owner, bytes, copy)
@@ -177,7 +178,13 @@ botImportRoutes.post('/bot-imports/:batchId/apply', (c) =>
       // A task or agent token is refused before this (`cli-token-access`); were one let
       // through, its Bots would still start without Full Access.
       const fullAccess = !c.get('agentRun') && c.get('cliToken')?.kind !== 'agent'
-      const operations = importOperations(claimed.batch, archive, claimed.save, fullAccess)
+      const operations = importOperations(
+        claimed.batch,
+        archive,
+        claimed.save,
+        fullAccess,
+        fromSignedInApp(c),
+      )
 
       await applyImportBatch(claimed.batch, owner, parsed.data, operations)
 

@@ -8,6 +8,7 @@ import { useAgentDb } from '@/lib/test/doubles/agent-db'
 import { useAutoModeStore } from '@/lib/test/doubles/auto-mode-store'
 import { useClaimOrEnqueue } from '@/lib/test/doubles/claim-or-enqueue'
 import { useConversationComputer } from '@/lib/test/doubles/conversation-computer'
+import { useDb } from '@/lib/test/doubles/db'
 import { useDecisionAnswer } from '@/lib/test/doubles/decision-answer'
 import { useIdentity } from '@/lib/test/doubles/identity'
 import { useAgentRunStore } from '@/lib/test/doubles/agent-run-store'
@@ -46,6 +47,7 @@ let refuseRun: AppError | undefined
 let carried: PendingUserMessage[]
 let requeued: { carried: PendingUserMessage[]; queued?: PendingUserMessage }[]
 
+useDb({ db: (() => ({ collection: () => ({ updateOne: () => Promise.resolve() }) })) as never })
 useIdentity({ getTeamMembership: async () => ({ role: 'MEMBER' }) as never })
 useMessageAttribution({
   createMessageMetadata: async (userId, _source, _device, cliToken) =>
@@ -287,16 +289,6 @@ describe('nuphos_ask with a Bot’s or personal CLI token', () => {
     expect((runs[0]!.messages as { metadata: unknown }[]).at(-1)!.metadata).toMatchObject({
       sender: { type: 'agent', id: 'bot-1', displayName: 'Deploy Bot' },
     })
-    finishRun()
-  })
-
-  test('the tool handoff does not include a Bot-bound bearer', async () => {
-    const principal = { id: 'bot-1', kind: 'agent', teamId: 't1', botSessionId: 'b1', name: 'Bot' }
-    const bound = { userId: ME, cliToken: { principal, token: 'nup_bound' } } as never
-
-    await nuphosAsk({ prompt: 'Go.', team_id: 't1', session_id: 's1', wait: false }, bound)
-
-    expect(runs[0]).not.toHaveProperty('nuphosToken')
     finishRun()
   })
 

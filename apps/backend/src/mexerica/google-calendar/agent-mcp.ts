@@ -23,7 +23,7 @@ const EVENT_TYPES = [
 ]
 const DETAILED_READ_ROLES = new Set(['reader', 'writerWithoutPrivateAccess', 'writer', 'owner'])
 
-const record = z.record(z.unknown())
+const record = z.record(z.string(), z.unknown())
 const id = z.string().min(1)
 const text = z.string().optional()
 const flag = z.boolean().optional()
@@ -169,7 +169,7 @@ async function call<T>(
   accessToken: string,
   name: 'list_calendars' | 'list_events',
   args: Record<string, unknown>,
-  schema: z.ZodType<T, z.ZodTypeDef, unknown>,
+  schema: z.ZodType<T>,
   { fetchImpl, confirmation }: { fetchImpl: GoogleFetch; confirmation?: AgentCalendarConfirmation },
 ): Promise<T> {
   const params = {

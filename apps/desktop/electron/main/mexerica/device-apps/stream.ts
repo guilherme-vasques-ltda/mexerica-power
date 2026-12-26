@@ -1,12 +1,11 @@
+import { LocalStream } from '../../local-runtime/local-stream.ts'
+
 import { helperAnswer } from './helper.ts'
 import { parseCall } from './ops.ts'
 import { CallError, failure, NOTES_VERSION, PROTOCOL_VERSION, WRITE_VERSION } from './protocol.ts'
 
 import type { DeviceAppsResult, HelperRequest } from './protocol.ts'
 import type { WriteLedger } from './writes.ts'
-import type { SocketEvent, SocketLike } from '../../local-runtime/tunnel-client.ts'
-
-type Listener = (event: SocketEvent) => void
 
 export type DeviceAppsDeps = {
   /** Why this computer cannot answer at all, such as not being a Mac; `undefined` when it can. */
@@ -110,26 +109,13 @@ export async function answerCall(raw: string, deps: DeviceAppsDeps): Promise<Dev
  * The `deviceApps` stream: the backend opens it, sends one `call`, gets one `result`, and the
  * stream closes. A second frame on the same stream is ignored.
  */
-export class DeviceAppsStream implements SocketLike {
-  readyState = 0
-  private readonly listeners = new Map<string, Set<Listener>>()
+export class DeviceAppsStream extends LocalStream {
   private started = false
   private readonly deps: DeviceAppsDeps
 
   constructor(deps: DeviceAppsDeps) {
+    super()
     this.deps = deps
-    queueMicrotask(() => {
-      if (this.readyState !== 0) return
-      this.readyState = 1
-      this.emit('open', {})
-    })
-  }
-
-  addEventListener(type: string, listener: Listener): void {
-    const listeners = this.listeners.get(type) ?? new Set<Listener>()
-
-    listeners.add(listener)
-    this.listeners.set(type, listeners)
   }
 
   send(data: string): void {
@@ -140,16 +126,5 @@ export class DeviceAppsStream implements SocketLike {
       this.emit('message', { data: JSON.stringify(result) })
       this.close()
     })
-  }
-
-  close(): void {
-    if (this.readyState === 3) return
-    this.readyState = 3
-    this.emit('close', { code: 1000 })
-    this.listeners.clear()
-  }
-
-  private emit(type: string, event: SocketEvent): void {
-    for (const listener of this.listeners.get(type) ?? []) listener(event)
   }
 }

@@ -21,7 +21,7 @@ import type { LinearAuth, LinearFetch } from './api'
 import type { Owner } from './connections'
 import type { DraftScope, TaskPreviewInput } from './task-contract'
 
-const uuid = z.string().uuid()
+const uuid = z.guid()
 const issueSchema = z.object({
   id: uuid,
   identifier: issueIdentifier,

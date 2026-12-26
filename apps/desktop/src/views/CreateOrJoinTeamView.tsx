@@ -73,7 +73,9 @@ export function CreateOrJoinTeamView({ user, onClose, onJoin, onCreate }: Props)
       setJoinedIds((prev) => new Set(prev).add(team.id))
       toast.success(t('Joined {name}', { name: team.name }))
     } catch (err) {
-      toast.apiError(t('Could not join {name}', { name: team.name }), err)
+      toast.apiError(t('Could not join {name}', { name: team.name }), err, {
+        fallback: t('Check your connection and try again.'),
+      })
     } finally {
       setJoiningId(null)
     }
@@ -88,7 +90,9 @@ export function CreateOrJoinTeamView({ user, onClose, onJoin, onCreate }: Props)
     try {
       await onCreate(trimmed)
     } catch (err) {
-      toast.apiError(t('Could not create team'), err)
+      toast.apiError(t('Could not create team'), err, {
+        fallback: t('Check your connection and try again.'),
+      })
     } finally {
       setCreating(false)
     }
@@ -211,9 +215,6 @@ export function CreateOrJoinTeamView({ user, onClose, onJoin, onCreate }: Props)
                   className="w-full h-10 rounded-md border border-line-control bg-surface px-3 text-[13px] text-main outline-none transition-colors focus:border-line-focus placeholder:text-tertiary"
                 />
               </label>
-              {/* Enabled fill per design: soft off-white in dark mode, overridden to pure white on the light theme
-                via the html.light ancestor variant. The hairline black/10
-                border keeps it visible on light's near-white canvas. */}
               <button
                 type="submit"
                 disabled={!name.trim() || creating}

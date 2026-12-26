@@ -5,6 +5,7 @@ import './chat-preview-autonomous-runs'
 
 import { isAutomationQueueEntry } from '@/lib/agent/automation-input'
 import { recordLocalRuntimeTurn } from '@/lib/agent/devices/local-runtime/activity'
+import { journalTurnTools } from '@/lib/agent/journal-capture'
 import { parseMessageMetadata } from '@/lib/agent/message-metadata'
 import { takeSteerSender } from '@/lib/agent/steer-senders'
 import {
@@ -40,6 +41,7 @@ import {
   settleComputerWait,
 } from '@/mexerica/computer-wait/transitions'
 import { CUT_STOP_REASON } from '@/mexerica/cut-reply/cut'
+import { pauseWhenShown } from '@/mexerica/decision-cards/pause-when-shown'
 import { isPublicSearchNotice } from '@/mexerica/engine/public-search-notice'
 import { publicSearchUnavailable } from '@/mexerica/engine/public-search-policy'
 import { agentHostAway } from '@/lib/claude-code-preview/openab-acp-connect'
@@ -60,6 +62,7 @@ import { createTurnRepeatGuard, turnQuietFrame } from '@/mexerica/turn-guards/fr
 import { assertNotBlocked } from '@/mexerica/account-standing'
 import { admitTurnToPause, startedByPerson } from '@/mexerica/turn-pause/admission'
 import { turnPausing } from '@/mexerica/turn-pause/turn-wiring'
+import { restartedToolText } from '@/mexerica/turn-restart/tool-text'
 import { runTurnKey } from '@/mexerica/turn-undo/reply-key'
 
 import { previewTurnAccess, renewPreviewTurnEnv } from './chat-preview-access'
@@ -69,7 +72,6 @@ import { installPreviewFrameConsumer } from './chat-preview-frame-consumer'
 import {
   CONNECTION_LOST_TOOL_ERROR,
   HANDED_OFF,
-  HANDED_OFF_TOOL_ERROR,
   handedOff,
   lostToReattach,
 } from './chat-preview-handoff'
@@ -127,13 +129,23 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
   const compact = args.turnSource === IDLE_COMPACTION_SOURCE
   const requestId = run.trace?.requestId ?? randomUUID()
   // Cryptographic server-generated execution id per turn (never derived from X-Request-Id; MEP-900).
-  // Mexerica (MEP-1981): a compaction's key, made by the server (compactionTurnKey), is also the one
-  // on record, so that what its agent writes after a lost connection is known as its own.
-  const executionId = compact ? requestId : randomUUID()
+  // Mexerica (MEP-2052): the run's own, so its record, session and lease all name the same turn.
+  const executionId = run.executionId ?? randomUUID()
   const startedAt = Date.now()
   const acc = { text: '', reasoning: '' }
   const orderedParts = createPreviewAssistantPartAccumulator()
   const toolLog = createPreviewToolLog()
+  const journal = journalTurnTools(
+    {
+      userId: actorUserId,
+      teamId,
+      conversationId: sessionId,
+      requestId: executionId,
+      streamId: run.streamId,
+      modelId: '',
+    },
+    toolLog.list,
+  )
   const proof = observeRunProof(run.channelIds)
   const repeats = createTurnRepeatGuard((frame) => {
     state.emit(frame)
@@ -153,6 +165,9 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
     clientCanDecide: args.turnPauseClient === true,
     state: () => state,
   })
+  const cards = pauseWhenShown((wait) => {
+    state.onPause(wait)
+  })
   const state = createPreviewRunState({
     run,
     userId,
@@ -163,6 +178,7 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
         observeElicitationTurnFrame(teamId, sessionId, frame)
       }
       pausing.frame(frame)
+      cards.frame(frame)
     },
   })
 
@@ -239,10 +255,11 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
     onPause: (wait) => {
       repeats.stopFailures()
       pausing.decision(wait.waitId, false)
-      state.onPause(wait)
+      cards.waiting(wait)
     },
     onResume: (wait, decision) => {
       pausing.decision(wait.waitId, true)
+      cards.answered(wait)
       adopt(decision)
     },
   })
@@ -273,6 +290,7 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
     todoAdoption?.observe(update)
     handlePreviewToolUpdate(state.emit, toolLog, update)
     nativeReads.tool(update)
+    journal.tool(update)
     plan.observe(update)
     if (toolLog.list().some((step) => step.toolCallId === update.toolCallId)) {
       orderedParts.appendTool(update.toolCallId)
@@ -293,7 +311,7 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
       conversationId: sessionId,
       userId: actorUserId,
       conversationOwnerUserId: userId,
-      turnKey: requestId,
+      turnKey: executionId,
       turnOrigin: args.origin,
       undoKey: runTurnKey(run),
       ownRequest: prepared.ownRequest,
@@ -361,12 +379,12 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
                 wait_id: wait.waitId,
               }),
             )
-            handOff.take()
+            void handOff.take()
           }
         : undefined,
       onTextDelta: (delta, metadata) => {
         diagnostic.progress()
-        handOff.take()
+        void handOff.take()
         steer.observe()
         acc.text += delta
         if (orderedParts.appendText(delta, metadata)) {
@@ -416,7 +434,7 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
           return
         }
         diagnostic.progress()
-        handOff.take()
+        void handOff.take()
         if (update.kind === 'plan') {
           todoAdoption?.plan()
           orderedParts.appendTool(plan.show(update))
@@ -436,6 +454,8 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
         turnPermissions(args, state, access.mcpServers, executionId, toolLog, {
           handleTool,
           onDecision: adopt,
+          // Asking means the agent started on this send: it leaves the queue first.
+          beforeAsk: handOff.take,
           ...(automation ? { automation } : {}),
         }),
       ),
@@ -481,6 +501,7 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
 
   void prompt.then(repeats.clear, repeats.clear)
   void prompt.then(pausing.dispose, pausing.dispose)
+  void prompt.then(journal.end, journal.end)
 
   try {
     if ((await Promise.race([prompt, handedOff(state.signal)])) === HANDED_OFF) {
@@ -488,8 +509,9 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
       state.unbind()
       // The turn runs on here until shutdown hands it on with this replica's connection.
       prompt.catch(() => {})
+      void journal.end()
       await receipt.accepted
-      if (!wait || receipt.accepted) await persistHandedOff(HANDED_OFF_TOOL_ERROR)
+      if (!wait || receipt.accepted) await persistHandedOff(restartedToolText(args.locale))
       await clearActiveTurn({ preserveHandoff: true })
 
       return

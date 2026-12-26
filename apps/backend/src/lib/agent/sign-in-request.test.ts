@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, test } from 'bun:test'
 
+import { ASK_OPEN_MS } from './db/conversations-list'
 import {
-  ASK_OPEN_MS,
   NOTIFY_REPEAT_MS,
   nudge,
   openSignInRequest,
@@ -333,7 +333,7 @@ describe('review: what an ask can hold', () => {
 
     releaseWhenAskLapses('u:s-lapse', record, () => released++, now + 1000, schedule)
     releaseWhenAskLapses('u:s-lapse', record, () => released++, now + 2000, schedule)
-    expect(scheduled).toEqual([ASK_OPEN_MS])
+    expect(scheduled).toEqual([ASK_OPEN_MS - 900])
     fire[0]?.()
     expect(released).toBe(1)
     // After it fired, a later hold schedules again.

@@ -1,24 +1,18 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import {
-  Activity,
-  Blocks,
-  CalendarDays,
-  HardDrive,
-  ListChecks,
-  Mail,
-  NotebookPen,
-  Users,
-} from 'lucide-react'
+import { Blocks, CalendarDays, HardDrive, ListChecks, Mail, NotebookPen, Users } from 'lucide-react'
 
 import { SidebarUserEntry } from '../../components/sidebar/header'
 import { SidebarInvitations } from '../../components/sidebar/parts'
 import { SidebarPageTabs } from '../../components/sidebar/SidebarPageTabs'
 import { t } from '../../i18n'
 import { BERGA_TOWER_PAGE } from '../berga/page'
+import { MailFailedMark } from '../mail/MailFailedMark'
 
 import { RailButton } from './RailButton'
 import { ProfileNews } from './ProfileNews'
-import { SkybergaRailToggle } from './SkybergaRailToggle'
+import { ResourceUseMenuItem } from './ResourceUseMenuItem'
+import { SkybergaControl } from '../skyberga/SkybergaControl'
+import { SkybergaEntry } from './SkybergaEntry'
 import { StatsMenuItem } from './StatsMenuItem'
 import '../../components/sidebar/sidebar-pages.css'
 import './app-rail.css'
@@ -52,13 +46,16 @@ export type AppRailProps = Pick<
   /** BERGA's fixed entry, above the tabs; left out where the server has no BERGA. */
   berga?: ReactNode
   stats?: SidebarStatsButtonProps
+  /** The team Skyberga opens in; left out with no team. */
+  skybergaTeam?: string
   drive?: { active: boolean; onOpen: () => void }
   calendar?: { active: boolean; onOpen: () => void }
   sharedTasks?: { active: boolean; onOpen: () => void }
   personalTasks?: { active: boolean; onOpen: () => void }
   people?: { active: boolean; onOpen: () => void }
   notes?: { active: boolean; onOpen: () => void }
-  mail?: { active: boolean; onOpen: () => void }
+  /** `failed`: the server could not be asked about E-mail, which the page offers to try again. */
+  mail?: { active: boolean; failed?: boolean; onOpen: () => void }
   resourceMonitor?: { active: boolean; onOpen: () => void }
   /** Connectors, Plugins and Marketplace: whether one is shown, and opening Connectors. */
   catalog?: { active: boolean; onOpen: () => void }
@@ -67,10 +64,12 @@ export type AppRailProps = Pick<
 /**
  * The column of icons left of the list, under the top bar. It stays when the
  * list collapses. On top: the page tabs. At the foot: Catalog, pending
- * invitations and the profile, whose menu is the way into Settings and Stats.
+ * invitations and the profile, whose menu is the way into Settings, Stats and Bot
+ * resource use.
  */
 export function AppRail({
   berga,
+  skybergaTeam,
   tabs,
   stats,
   calendar,
@@ -163,8 +162,9 @@ export function AppRail({
       )}
       {mail && (
         <RailButton
-          label={t('Email')}
+          label={mail.failed ? t("Email didn't load.") : t('Email')}
           icon={<Mail strokeWidth={1.8} aria-hidden />}
+          badge={mail.failed && <MailFailedMark />}
           aria-pressed={mail.active}
           onClick={mail.onOpen}
         />
@@ -178,15 +178,8 @@ export function AppRail({
         />
       )}
       <div className="flex-1" />
-      <SkybergaRailToggle />
-      {resourceMonitor && (
-        <RailButton
-          label={t('Bot resource use')}
-          icon={<Activity strokeWidth={1.8} aria-hidden />}
-          aria-pressed={resourceMonitor.active}
-          onClick={resourceMonitor.onOpen}
-        />
-      )}
+      <SkybergaEntry />
+      {skybergaTeam && <SkybergaControl key={skybergaTeam} teamId={skybergaTeam} />}
       {catalog && (
         <RailButton
           data-tour-target="connectors"
@@ -210,7 +203,12 @@ export function AppRail({
             user={user}
             onOpenUserSettings={onOpenUserSettings}
             onLogout={onLogout}
-            pages={stats && <StatsMenuItem onSelect={stats.onSelect} />}
+            pages={
+              <>
+                {resourceMonitor && <ResourceUseMenuItem onOpen={resourceMonitor.onOpen} />}
+                {stats && <StatsMenuItem onSelect={stats.onSelect} />}
+              </>
+            }
           />
           <ProfileNews />
         </div>

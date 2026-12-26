@@ -10,13 +10,13 @@ import type { WorkspaceTeamsResult } from './useWorkspaceTeams'
 import type { WorkspaceProps } from './workspaceProps'
 import type { TeamInvitation } from '../../types'
 
-type Args = WorkspaceProps &
+export type WorkspaceTeamsSyncArgs = WorkspaceProps &
   WorkspaceShellStateResult &
   WorkspaceActiveTabResult &
   WorkspaceTabSyncResult &
   WorkspaceTeamsResult
 
-export function useWorkspaceTeamsSync(a: Args) {
+export function useWorkspaceTeamsSync(a: WorkspaceTeamsSyncArgs) {
   const {
     teams,
     setTeams,
@@ -86,8 +86,7 @@ export function useWorkspaceTeamsSync(a: Args) {
   // Decide once, after BOTH the team list and the pending-invitation list have
   // loaded, whether to drop a teamless account into onboarding. Every teamless
   // account enters — invited users see their pending invitations inside the
-  // overlay's workspace step (accept continues the flow from the security
-  // briefing), so the intro demo is no longer skipped for them. We still wait
+  // overlay, before it creates a team of their own. We still wait
   // for the invitation fetch so the overlay mounts with the invitations in
   // hand. The error string doubles as the dev-dismiss fallback shown behind
   // the (non-dismissible) overlay. Dev-forced sessions (`window.onboarding()`)

@@ -6,12 +6,14 @@ import { isAbsolute } from 'node:path'
 
 import { isGuardEvent } from '../../../../../../packages/skyberga/src/v1.3.ts'
 import type { GuardEvent, SessionSnapshot } from '../../../../../../packages/skyberga/src/v1.3.ts'
+import { createPersonPress } from './person-press.ts'
+import { readPointing, sameScope } from './pointing-wire.ts'
 
 import type { HudInputScope } from './hud-window.ts'
+import type { Gesture, PointAim, Scope } from './pointing-wire.ts'
 import type { GuardHealth } from './safety-gate.ts'
 import type { PauseReason, SkybergaSessionController } from './session-controller.ts'
 
-type Scope = Pick<GuardEvent, 'sessionId' | 'generation'>
 /** The window an executor writes in. The person's own key or click there cuts it. */
 export type InputTarget = { windowId: number; appPid: number }
 type MotionReason = 'mouse' | 'keyboard' | 'pointing'
@@ -23,7 +25,7 @@ type Pipe = Pick<ChildProcessWithoutNullStreams, 'stdin' | 'stdout'> & {
 export type InputGuardOptions = {
   onHealthChange?: () => void
   onEvent: (event: GuardEvent, reason?: MotionReason) => void
-  onPointing: (gesture: 'begin' | 'end', scope: Scope) => void
+  onPointing: (gesture: Gesture, scope: Scope, aim?: PointAim) => void
   /** The person opened the session: their physical input is theirs to share, not a takeover. */
   personStarted?: () => boolean
 }
@@ -36,11 +38,9 @@ function record(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
 }
 
-function sameScope(left: Scope, right: Scope): boolean {
-  return left.sessionId === right.sessionId && left.generation === right.generation
-}
-
 export class InputGuard {
+  /** What the person pressed on the panel, to tell their click from a simulated one. */
+  readonly press = createPersonPress()
   private readonly pipe: Pipe
   private readonly options: InputGuardOptions
   private readonly heartbeat: ReturnType<typeof setInterval>
@@ -84,6 +84,7 @@ export class InputGuard {
   }
 
   update(snapshot: SessionSnapshot): void {
+    this.press.about(snapshot.approval?.ticketId ?? null)
     this.scope = { sessionId: snapshot.sessionId, generation: snapshot.generation }
     this.send({
       op: 'scope',
@@ -103,6 +104,11 @@ export class InputGuard {
       return false
 
     return this.send({ op: 'chord', modifiers })
+  }
+
+  /** Points with no key held. */
+  aim(): Promise<boolean> {
+    return this.request({ op: 'aim', ...this.scope })
   }
 
   setHud(scope: HudInputScope): boolean {
@@ -280,13 +286,15 @@ export class InputGuard {
           return this.fault()
         this.options.onEvent(message.event, message.reason)
         break
-      case 'gesture':
-        if (message.gesture !== 'begin' && message.gesture !== 'end') return this.fault()
-        if (
-          message.sessionId === this.scope.sessionId &&
-          message.generation === this.scope.generation
-        )
-          this.options.onPointing(message.gesture, this.scope)
+      case 'gesture': {
+        const point = readPointing(message, this.scope)
+
+        if (!point) this.fault()
+        else if (point.current) this.options.onPointing(point.gesture, this.scope, point.aim)
+        break
+      }
+      case 'press':
+        if (sameScope(this.scope, message as Scope)) this.press.seen()
         break
       case 'ack':
         if (typeof message.id !== 'number' || typeof message.ok !== 'boolean') return this.fault()
@@ -303,8 +311,8 @@ export function startSkybergaInputGuard(
   releaseHelper: string,
   options: InputGuardOptions,
 ): InputGuard {
-  if (process.platform !== 'darwin' || !isAbsolute(executable) || !isAbsolute(releaseHelper))
-    throw new Error('Skyberga guard needs bundled native helpers on macOS')
+  if (process.platform === 'linux' || !isAbsolute(executable) || !isAbsolute(releaseHelper))
+    throw new Error('Skyberga guard needs bundled native helpers')
 
   return new InputGuard(spawn(executable, [releaseHelper], { stdio: 'pipe' }), options)
 }
@@ -313,15 +321,16 @@ export function startSkybergaInputGuard(
 export function bindSkybergaInputGuard(
   controller: SkybergaSessionController,
   launch: (options: InputGuardOptions) => InputGuard,
+  onPointing: InputGuardOptions['onPointing'] = (gesture) => {
+    if (gesture === 'begin') controller.beginPointing()
+    else void controller.capturePointing({ endOnFailure: true })
+  },
 ) {
   const guard = launch({
     onHealthChange: () => controller.refreshResumeAvailability(),
     onEvent: (event, reason) => controller.handleGuardEvent(event, reason),
     personStarted: () => controller.personStarted(),
-    onPointing: (gesture) => {
-      if (gesture === 'begin') controller.beginPointing()
-      else void controller.capturePointing({ endOnFailure: true })
-    },
+    onPointing,
   })
   const off = controller.subscribe((snapshot) => guard.update(snapshot))
 

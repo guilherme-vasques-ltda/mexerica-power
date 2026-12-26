@@ -236,6 +236,34 @@ test('mode changes, takeover, Secure Input and tap loss require explicit healthy
   }
 })
 
+test('a key of the person right before the write ends the step with nothing sent, and nothing pauses', async () => {
+  let sent = 0
+  const r: ReturnType<typeof rig> = rig({
+    dispatch: async (_observation, _signal, beforeWrite) => {
+      r.controller.sharedInput.touch()
+      if (!beforeWrite()) return 'not_dispatched'
+      sent++
+
+      return 'verified'
+    },
+  })
+
+  await r.start()
+  await r.command('setMode', { mode: 'act' })
+  await flush()
+  const result = r.controller.run(r.intent())
+
+  await flush()
+  assert.ok((await r.command('respondApproval', { ticketId: r.ticket(), decision: 'approve' })).ok)
+  const reply = await result
+
+  assert.ok(isActionResult(reply) && reply.status === 'failed')
+  assert.equal(reply.error, 'busy_human')
+  assert.equal(reply.uncertainExecution, false)
+  assert.equal(sent, 0)
+  assert.notEqual(r.controller.snapshot(owner)?.state, 'paused_human')
+})
+
 test('post-approval reobservation uses a new AX token and never exposes it to the HUD', async () => {
   const sent: string[] = []
   const r = rig({
@@ -309,7 +337,11 @@ for (const variant of ['snapshot', 'semantic', 'identity', 'expiry'] as const) {
 
     assert.equal(reply.verification, 'not_dispatched')
     assert.equal(reply.uncertainExecution, false)
-    assert.equal(r.controller.snapshot(owner)?.state, 'error', 'the session is not paused')
+    assert.equal(
+      r.controller.snapshot(owner)?.state,
+      variant === 'semantic' || variant === 'identity' ? 'idle' : 'error',
+      'the session is not paused, and a screen that moved on is no error',
+    )
     const stop = await r.command('stop')
 
     assert.ok(stop.ok && stop.snapshot.state === 'stopped')
@@ -398,6 +430,100 @@ test('a request nobody answers ends alone: the next step runs without Continue, 
   await r.command('respondApproval', { ticketId: r.ticket(), decision: 'approve' })
   assert.equal((await other).status, 'completed')
   assert.deepEqual(sent, ['other'])
+})
+
+test('the second request in a row nobody answers waits for Continue, and ignoring it sends nothing', async () => {
+  const sent: string[] = []
+  const r = rig({
+    dispatch: async (observation, _signal, beforeWrite) => {
+      if (!beforeWrite()) return 'not_dispatched'
+      sent.push(observation.intent.requestId)
+
+      return 'verified'
+    },
+  })
+  const ask = async (requestId: string, decision?: 'approve') => {
+    const step = r.controller.run(r.intent(requestId))
+
+    await flush()
+    if (decision) await r.command('respondApproval', { ticketId: r.ticket(), decision })
+    else r.advance(20_000)
+
+    return step
+  }
+  const state = () => r.controller.snapshot(owner)!
+
+  await r.start()
+  await r.command('setMode', { mode: 'act' })
+  await flush()
+  await ask('ignored-1')
+  assert.equal(state().state, 'error')
+  await ask('answered', 'approve')
+  await ask('ignored-2')
+  assert.equal(state().state, 'error', 'an answer starts the count again')
+  const last = await ask('ignored-3')
+
+  assert.ok(last.status === 'failed')
+  assert.equal(last.error, 'approval_expired')
+  assert.equal(last.uncertainExecution, false)
+  assert.equal(state().pauseReason, 'approvalExpired')
+  await flush()
+  r.advance(60 * 60_000)
+  assert.equal((await r.controller.run(r.intent('meanwhile', 'show'))).status, 'failed')
+  assert.equal(state().state, 'paused_human', 'only the person takes it out of the pause')
+  assert.deepEqual(sent, ['answered'])
+  assert.ok((await r.command('resume')).ok)
+  await ask('ignored-4')
+  assert.equal(state().state, 'error', 'and Continue starts the count again')
+  await ask('ignored-5')
+  assert.equal(state().pauseReason, 'approvalExpired', 'so two more pause again')
+  await flush()
+  assert.ok((await r.command('resume')).ok)
+  await ask('ignored-6')
+  await r.command('stop')
+  await flush()
+  await r.start()
+  await r.command('setMode', { mode: 'act' })
+  await flush()
+  await ask('ignored-7')
+  assert.equal(state().state, 'error', 'a new session starts its own count')
+  assert.deepEqual(sent, ['answered'])
+})
+
+test('an approval past its time does not cross the write boundary even when its timer is late', async () => {
+  let time = 10_000
+  let writes = 0
+  let arm!: () => void
+  const armed = new Promise<void>((resolve) => {
+    arm = resolve
+  })
+  const r = rig({
+    now: () => time,
+    setTimer: () => 0,
+    dispatch: async (_observation, _signal, beforeWrite) => {
+      await armed
+      if (!beforeWrite()) return 'not_dispatched'
+      writes++
+
+      return 'verified'
+    },
+  })
+
+  await r.start()
+  await r.command('setMode', { mode: 'act' })
+  await flush()
+  const step = r.controller.run(r.intent())
+
+  await flush()
+  await r.command('respondApproval', { ticketId: r.ticket(), decision: 'approve' })
+  await flush()
+  time += 20_000
+  arm()
+  const result = await step
+
+  assert.ok(result.status === 'failed')
+  assert.equal(result.verification, 'not_dispatched')
+  assert.equal(writes, 0)
 })
 
 test('a ticket that expires during watchdog arming never crosses the driver write boundary', async () => {
@@ -1410,20 +1536,24 @@ test('a blocker that appears while a step is under way keeps its own cause', asy
   }
 })
 
-test('a session opens in the start mode main allows: Act when acting is allowed, else Show me', async () => {
-  const acting = rig({ startMode: () => 'act' })
+test('a session opens in the mode main remembers, else Show me, and a choice is told to main', async () => {
+  const chosen: string[] = []
+  const acting = rig({ startMode: () => 'act', modeChosen: (mode) => void chosen.push(mode) })
   const opened = await acting.start()
 
   assert.ok(opened.ok)
   assert.equal(opened.snapshot.mode, 'act')
   assert.equal(acting.controller.grant()?.mode, 'act')
 
-  for (const startMode of [undefined, () => 'show' as const, () => 'background' as const]) {
-    const showing = rig(startMode ? { startMode } : {})
+  await acting.command('setMode', { mode: 'background' })
+  assert.deepEqual(chosen, ['background'])
+
+  for (const mode of [undefined, 'show', 'background'] as const) {
+    const showing = rig(mode ? { startMode: () => mode } : {})
     const shown = await showing.start()
 
     assert.ok(shown.ok)
-    assert.equal(shown.snapshot.mode, 'show')
+    assert.equal(shown.snapshot.mode, mode ?? 'show')
   }
 })
 
@@ -1565,8 +1695,17 @@ async function lockedRun(c: LockCase, decision: 'approve' | 'deny' = 'deny') {
       : aimed,
   )
 
+  const progress = { ended: false }
+  const end = () => {
+    progress.ended = true
+  }
+
+  work.then(end, end)
   await flush()
   await flush()
+  // A busy machine takes more turns of the event loop to reach the card.
+  while (!progress.ended && ctl.controller.snapshot(owner)?.state !== 'awaiting_approval')
+    await flush()
   const snapshot = ctl.controller.snapshot(owner)
 
   if (snapshot?.state === 'awaiting_approval')

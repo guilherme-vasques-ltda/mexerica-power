@@ -4,6 +4,7 @@ import { randomUUID } from 'node:crypto'
 import { agentConversations, agentMessages } from '@/lib/agent/db/shared'
 import { logError, logEvent } from '@/lib/observability'
 import { isBerga } from '@/mexerica/berga/marker'
+import { isSkybergaChat } from '@/mexerica/skyberga/chat-marker'
 
 import { indexMessageBatch } from './indexer'
 import { attachmentTexts, messageSearchIndex, searchBackfillState } from './store'
@@ -93,7 +94,7 @@ function groupMessagesBySession(messages: readonly AgentMessage[]) {
 export async function runMessageSearchBackfillBatch(
   deps: BackfillDeps & { lastMessageObjectId?: ObjectId; leaseOwner: string },
 ): Promise<{ processed: number; lastMessageObjectId?: ObjectId; completed: boolean }> {
-  const now = (deps.now ?? (() => new Date()))()
+  const now = new Date()
   const msgCol = (deps.messagesCollection ?? agentMessages)()
   const convCol = (deps.conversationsCollection ?? agentConversations)()
   const stateCol = (deps.backfillStateCollection ?? searchBackfillState)()
@@ -115,7 +116,16 @@ export async function runMessageSearchBackfillBatch(
   const conversations = await convCol
     .find(
       { sessionId: { $in: sessionIds } },
-      { projection: { sessionId: 1, userId: 1, teamId: 1, external: 1, metadata: 1 } },
+      {
+        projection: {
+          sessionId: 1,
+          userId: 1,
+          teamId: 1,
+          external: 1,
+          metadata: 1,
+          skybergaChat: 1,
+        },
+      },
     )
     .toArray()
   const convByKey = new Map(conversations.map((conv) => [`${conv.userId}:${conv.sessionId}`, conv]))
@@ -123,7 +133,7 @@ export async function runMessageSearchBackfillBatch(
   for (const group of groups) {
     const conv = convByKey.get(`${group.ownerUserId}:${group.sessionId}`)
 
-    if (!conv?.teamId || conv.external || isBerga(conv)) continue
+    if (!conv?.teamId || conv.external || isBerga(conv) || isSkybergaChat(conv)) continue
     const triggerId = (conv.metadata as { trigger?: { id?: string } } | undefined)?.trigger?.id
 
     if (triggerId) continue
@@ -138,7 +148,6 @@ export async function runMessageSearchBackfillBatch(
         conversationsCollection: deps.conversationsCollection ?? agentConversations,
         messageSearchIndexCollection: deps.messageSearchIndexCollection ?? messageSearchIndex,
         attachmentTextsCollection: deps.attachmentTextsCollection ?? attachmentTexts,
-        now: deps.now,
       },
     )
   }
@@ -176,11 +185,10 @@ export async function runMessageSearchBackfill(
   shouldStop: () => boolean = () => activeStop,
 ): Promise<void> {
   const leaseOwner = deps?.leaseOwner ?? randomUUID()
-  const nowFn = deps?.now ?? (() => new Date())
   const stateCol = (deps?.backfillStateCollection ?? searchBackfillState)()
   const sleepFn =
     deps?.sleep ?? ((ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms)))
-  const initialState = await acquireLease(stateCol, leaseOwner, nowFn())
+  const initialState = await acquireLease(stateCol, leaseOwner, new Date())
 
   if (!initialState) return
 

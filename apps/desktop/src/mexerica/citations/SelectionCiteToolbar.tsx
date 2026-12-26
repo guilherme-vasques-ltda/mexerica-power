@@ -39,8 +39,6 @@ export function SelectionCiteToolbar({
   const targetKind = target.kind
   const targetFilePath = target.kind === 'plan' ? '' : target.filePath
   const targetSourceText = target.kind === 'plan' ? undefined : target.sourceText
-  const targetSide = target.kind === 'plan' ? undefined : target.side
-  const targetLanguage = target.kind === 'plan' ? undefined : target.language
   const targetMode = target.kind === 'plan' ? undefined : target.mode
   const targetPlanTitle = target.kind === 'plan' ? target.planTitle : ''
 
@@ -65,8 +63,6 @@ export function SelectionCiteToolbar({
             kind: targetKind,
             filePath: targetFilePath,
             sourceText: targetSourceText,
-            side: targetSide,
-            language: targetLanguage,
             mode: targetMode,
           }
     const next = resolveViewerSelection(rootRef.current, sel, nextTarget)
@@ -87,10 +83,8 @@ export function SelectionCiteToolbar({
     rootRef,
     targetFilePath,
     targetKind,
-    targetLanguage,
     targetMode,
     targetPlanTitle,
-    targetSide,
     targetSourceText,
   ])
 

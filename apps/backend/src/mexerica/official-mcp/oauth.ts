@@ -1,13 +1,12 @@
 import { createHash, randomBytes } from 'node:crypto'
 
+import { grantOf, withAccount } from './grant-response'
 import { OfficialMcpOAuthError, defaultFetch, send } from './http'
-import { sha256 } from './store'
+import { accepted, revokeGrant } from './revoke'
 
 import type { OAuthFetch } from './http'
 import type { OfficialMcpProvider } from './providers'
 import type { OfficialMcpGrant } from './store'
-
-const TOKEN = /^[A-Za-z0-9\-._~+/]+=*$/u
 
 const includes = (metadata: Record<string, unknown>, key: string, value: string) =>
   Array.isArray(metadata[key]) && (metadata[key] as unknown[]).includes(value)
@@ -141,63 +140,6 @@ export function authorizeUrl(
   return url.href
 }
 
-/**
- * The grant in a token response, checked against the contract: a bearer token of sane shape and
- * no scope beyond what was asked. A response that names no scope was granted what was asked.
- */
-export function grantOf(
-  body: Record<string, unknown> | null,
-  requested: readonly string[],
-  previous?: Pick<OfficialMcpGrant, 'refreshToken' | 'scopes'>,
-  now = Date.now(),
-): OfficialMcpGrant {
-  const access = body?.access_token
-  const refresh = body?.refresh_token
-  const expiresIn = body?.expires_in
-  const scope = body?.scope
-
-  if (
-    typeof access !== 'string' ||
-    !TOKEN.test(access) ||
-    access.length > 16_384 ||
-    typeof body?.token_type !== 'string' ||
-    body.token_type.toLowerCase() !== 'bearer' ||
-    (refresh !== undefined &&
-      refresh !== null &&
-      (typeof refresh !== 'string' || !refresh || refresh.length > 16_384)) ||
-    (expiresIn !== undefined && (typeof expiresIn !== 'number' || expiresIn <= 0)) ||
-    (scope !== undefined && typeof scope !== 'string')
-  )
-    throw new OfficialMcpOAuthError('rejected')
-  const scopes =
-    typeof scope === 'string'
-      ? scope.split(' ').filter(Boolean)
-      : (previous?.scopes ?? [...requested])
-
-  if (!scopes.every((granted) => requested.includes(granted)))
-    throw new OfficialMcpOAuthError('rejected')
-
-  return {
-    accessToken: access,
-    refreshToken: typeof refresh === 'string' ? refresh : (previous?.refreshToken ?? null),
-    expiresAt: typeof expiresIn === 'number' ? now + expiresIn * 1000 : null,
-    scopes,
-  }
-}
-
-/** The grant with the account it is for, where the provider names it. */
-function withAccount(
-  provider: OfficialMcpProvider,
-  body: Record<string, unknown> | null,
-  grant: OfficialMcpGrant,
-): OfficialMcpGrant {
-  const sub = body?.sub
-
-  return provider.namesAccount && typeof sub === 'string' && sub && sub.length <= 256
-    ? { ...grant, account: sha256(`${provider.id}:${sub}`) }
-    : grant
-}
-
 const form = (values: Record<string, string>) => new URLSearchParams(values).toString()
 
 async function tokenRequest(
@@ -238,7 +180,13 @@ export async function exchangeCode(
     fetchImpl,
   )
 
-  return withAccount(provider, body, grantOf(body, provider.scopes))
+  return accepted(provider, input.clientId, body, fetchImpl, () =>
+    withAccount(
+      provider,
+      body,
+      grantOf(body, provider.scopes, undefined, undefined, provider.exactGrant),
+    ),
+  )
 }
 
 export async function refreshGrant(
@@ -259,42 +207,14 @@ export async function refreshGrant(
     fetchImpl,
   )
 
-  return withAccount(provider, body, grantOf(body, input.grant.scopes, input.grant, now))
+  return accepted(provider, input.clientId, body, fetchImpl, () =>
+    withAccount(
+      provider,
+      body,
+      grantOf(body, input.grant.scopes, input.grant, now, provider.exactGrant),
+    ),
+  )
 }
 
-/** RFC 7009, best effort: a failure leaves the local deletion standing. */
-export async function revokeGrant(
-  provider: OfficialMcpProvider,
-  input: { clientId: string; grant: OfficialMcpGrant },
-  fetchImpl: OAuthFetch = defaultFetch,
-): Promise<boolean> {
-  const endpoint = provider.revoke
-
-  if (!endpoint) return false
-  const tokens: [string, string][] = input.grant.refreshToken
-    ? [
-        [input.grant.refreshToken, 'refresh_token'],
-        [input.grant.accessToken, 'access_token'],
-      ]
-    : [[input.grant.accessToken, 'access_token']]
-  let revoked = true
-
-  for (const [token, hint] of tokens) {
-    try {
-      const { status } = await send(fetchImpl, endpoint, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-        body: form({ token, token_type_hint: hint, client_id: input.clientId }),
-      })
-
-      if (status !== 200) revoked = false
-    } catch {
-      revoked = false
-    }
-  }
-
-  return revoked
-}
-
-export { OfficialMcpOAuthError }
+export { OfficialMcpOAuthError, grantOf, revokeGrant }
 export type { OAuthFetch }

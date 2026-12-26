@@ -2,7 +2,7 @@
 /** A session left alone closes. Any use of it starts the count again. */
 export const SESSION_IDLE_MS = 30 * 60_000
 
-export function createIdleStop(stop: () => void, idleMs = SESSION_IDLE_MS) {
+export function createIdleStop(stop: () => void) {
   let timer: ReturnType<typeof setTimeout> | undefined
 
   const clear = () => {
@@ -11,7 +11,7 @@ export function createIdleStop(stop: () => void, idleMs = SESSION_IDLE_MS) {
   }
   const start = () => {
     clear()
-    timer = setTimeout(stop, idleMs)
+    timer = setTimeout(stop, SESSION_IDLE_MS)
   }
 
   return {

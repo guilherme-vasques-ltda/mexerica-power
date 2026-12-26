@@ -5,11 +5,7 @@ import type { ChildProcessWithoutNullStreams } from 'node:child_process'
 import { isAbsolute } from 'node:path'
 import { createInterface } from 'node:readline'
 import { isDeepStrictEqual } from 'node:util'
-import {
-  isActionIntent,
-  isOverlayTarget,
-  isSessionSnapshot,
-} from '../../../../../../packages/skyberga/src/v1.3.ts'
+import { isActionIntent, isSessionSnapshot } from '../../../../../../packages/skyberga/src/v1.3.ts'
 import type {
   ActionIntent,
   OverlayTarget,
@@ -22,7 +18,6 @@ import type { InkOverlayOp } from './ink-controller.ts'
 import type { InkWindow } from './bot-ink.ts'
 import { readInkAck } from './bot-ink.ts'
 
-type Bounds = OverlayTarget['bounds']
 type Options = {
   executable: string
   deferLaunch?: boolean
@@ -47,7 +42,6 @@ type Pending = {
   sent: boolean
   finish: (confirmation: VisualConfirmation | null) => void
 }
-const finite = (n: unknown) => typeof n === 'number' && Number.isFinite(n) && Math.abs(n) < 100_000
 
 export function createOverlayHost(options: Options) {
   if (!isAbsolute(options.executable)) throw new TypeError('Expected absolute overlay helper path')
@@ -71,7 +65,6 @@ export function createOverlayHost(options: Options) {
     | undefined
   let pendingClearInk: ((res: { cleared: number }) => void) | undefined
   const inkLoss = new Set<(id?: string) => void>()
-  let protectedBounds: Bounds | undefined
   let doneUntil = 0
 
   function invalidate() {
@@ -382,7 +375,6 @@ export function createOverlayHost(options: Options) {
       latest = snapshot
       latestExpiresAt = expiresAt
       if (pointsChanged) drawPoints()
-      if (snapshot.state !== 'pointing') protectedBounds = undefined
       if (sameVisual || dispatching) return
       if (snapshot.state === 'awaiting_approval' && geometryFresh)
         draw(snapshot.overlay, 'approval', expiresAt, { action: snapshot.approval.action })
@@ -404,46 +396,15 @@ export function createOverlayHost(options: Options) {
     },
     show: (intent: ActionIntent, signal: AbortSignal, expiresAt: number) =>
       confirm(intent, signal, 'show', expiresAt),
-    preclick: (intent: ActionIntent, signal: AbortSignal, expiresAt: number) =>
-      confirm(intent, signal, 'preclick', expiresAt),
-    pointer(point: { x: number; y: number }, captureAllowed: boolean) {
-      if (latest?.state !== 'pointing' || !captureAllowed || !finite(point.x) || !finite(point.y))
-        return false
-      const shield = protectedBounds
-
-      if (
-        shield &&
-        point.x >= shield.x &&
-        point.x < shield.x + shield.width &&
-        point.y >= shield.y &&
-        point.y < shield.y + shield.height
-      )
-        return false
-      protectedBounds = undefined
-
-      return send({ op: 'pointer', x: point.x, y: point.y })
-    },
-    pointed(target: unknown, expiresAt: number) {
-      return (
-        latest?.state === 'pointing' &&
-        !protectedBounds &&
-        isOverlayTarget(target) &&
-        draw(target, 'pointed', expiresAt)
-      )
-    },
-    shield(displayId: string, rect: Bounds) {
-      if (
-        latest?.state !== 'pointing' ||
-        !/^[a-zA-Z0-9._:-]{1,128}$/.test(displayId) ||
-        ![rect.x, rect.y, rect.width, rect.height].every(finite) ||
-        rect.width <= 0 ||
-        rect.height <= 0
-      )
-        return false
-      protectedBounds = { ...rect }
-
-      return send({ op: 'shield', displayId, rect })
-    },
+    // Nothing draws on the screen on Windows yet, so there no mark is waited for.
+    preclick: (
+      intent: ActionIntent,
+      signal: AbortSignal,
+      expiresAt: number,
+    ): Promise<VisualConfirmation | null> =>
+      process.platform === 'win32'
+        ? Promise.resolve(() => true)
+        : confirm(intent, signal, 'preclick', expiresAt),
     watchInk(frameId: string, window: InkWindow) {
       return inkExchange({ op: 'watchInk', inkFrameId: frameId, inkWindow: window }).then(
         ({ ok }) => ok,

@@ -1,3 +1,5 @@
+import { useState } from 'react'
+
 import { Button } from '../../components/ui/button'
 import { t } from '../../i18n'
 import { catalogConnectionKey } from '../chat-connect/contract'
@@ -8,11 +10,14 @@ import { usePolicyAccess } from '../connector-accounts/use-policy-access'
 import { useConnectionRename } from '../use-connection-names'
 
 import { catalogServiceText } from './catalog-text'
+import { ConnectionBots } from './ConnectionBots'
 import { ConnectionLogo } from './ConnectionLogo'
+import { NewAccountBots } from './NewAccountBots'
 import { useCatalogActions, useCatalogNames } from './use-catalog-actions'
 import { useCatalogConnections } from './use-catalog'
 
-import type { AccountView } from '../connector-accounts/types'
+import type { AccountView, OwnBot } from '../connector-accounts/types'
+import type { BotAccessChoice } from '../../../shared/mexerica/bot-access'
 import type { CatalogCapabilities, CatalogConnection } from './contract'
 import type { ReactNode } from 'react'
 
@@ -30,6 +35,7 @@ function useAccountViews(
   caps: CatalogCapabilities,
   rows: CatalogConnection[],
   access: ReturnType<typeof usePolicyAccess>,
+  bots: OwnBot[],
 ) {
   const actions = useCatalogActions(teamId, caps)
   const names = useCatalogNames(teamId, rows)
@@ -58,6 +64,8 @@ function useAccountViews(
         : undefined
     const key = catalogConnectionKey(row.id)
 
+    const accessFor = access.knows(key) ? access.accessFor(key) : undefined
+
     return {
       key: row.id,
       name,
@@ -79,8 +87,19 @@ function useAccountViews(
         share && button(t('Share with the team'), () => share(row)),
       ].filter(Boolean) as ReactNode[],
       disconnect: { disabled: actions.busy, onClick: () => actions.remove(row) },
-      ...(access.knows(key)
-        ? { access: access.accessFor(key) }
+      ...(caps.botAccess &&
+        !row.olderRecord && {
+          bots: (
+            <ConnectionBots
+              teamId={teamId}
+              id={row.id}
+              account={{ name, ...(accessFor && { access: accessFor }) }}
+              bots={bots}
+            />
+          ),
+        }),
+      ...(accessFor
+        ? { access: accessFor }
         : {
             note: t('Each connection starts with no Bot allowed. Allow it per Bot in Bot details.'),
           }),
@@ -121,13 +140,15 @@ export function CatalogServicePage({
   keyed: boolean
   busy: boolean
   addLabel?: string
-  onAdd: () => void
+  /** With `bots`, who will use the new account, confirmed by its owner. */
+  onAdd: (bots?: BotAccessChoice, onStarted?: () => void) => void
   notice?: ReactNode
 }) {
   const rows = (useCatalogConnections(teamId, true) ?? []).filter(({ toolkit }) => toolkit === slug)
   const bots = useOwnBots(teamId)
   const access = usePolicyAccess(teamId, rows.length > 0 ? bots : [])
-  const { views, dialogs, busy: acting } = useAccountViews(teamId, caps, rows, access)
+  const { views, dialogs, busy: acting } = useAccountViews(teamId, caps, rows, access, bots)
+  const [asking, setAsking] = useState(false)
   const logo = (size: number) => (
     <LogoFrame size={size}>
       {(inner) => (
@@ -148,11 +169,27 @@ export function CatalogServicePage({
       bots={bots}
       add={{
         disabled: busy || acting,
-        onClick: onAdd,
+        onClick: caps.botAccess ? () => setAsking(true) : () => onAdd(),
         ...(rows.length === 0 && addLabel ? { label: addLabel } : {}),
       }}
+      adding={
+        asking && (
+          <NewAccountBots
+            teamId={teamId}
+            name={name}
+            bots={bots}
+            busy={busy || acting}
+            onConfirm={(choice) => onAdd(choice, () => setAsking(false))}
+            onCancel={() => setAsking(false)}
+          />
+        )
+      }
       empty={t('No account connected yet.')}
-      footnote={t('Each account starts with no Bot allowed.')}
+      footnote={
+        caps.botAccess
+          ? t('You choose which Bots use each account.')
+          : t('Each account starts with no Bot allowed.')
+      }
     >
       {keyed && (
         <p className="text-[12px] text-secondary">

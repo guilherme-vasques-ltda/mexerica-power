@@ -59,6 +59,15 @@
   color: rgb(var(--mx-brand-ink));
   border-color: transparent;
 }
+.plugin-mark {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 8px 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: rgb(var(--color-text-secondary));
+}
 .plugin-button:disabled {
   opacity: 0.5;
   cursor: default;
@@ -97,6 +106,13 @@
 }
 .plugin-logo[data-kind='tool'] {
   background: transparent;
+}
+/* The plate is white in every theme, so its line icon takes each theme's dark ink. */
+.plugin-logo[data-kind='area'] {
+  color: rgb(var(--color-text-primary));
+}
+html:not(.light) .plugin-logo[data-kind='area'] {
+  color: rgb(var(--color-text-inverse));
 }
 .plugin-logo[data-size='lg'] {
   flex-basis: 64px;

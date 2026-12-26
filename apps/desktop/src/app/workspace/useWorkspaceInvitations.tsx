@@ -5,21 +5,11 @@ import { t } from '../../i18n'
 
 import { selectScope } from './store/workspaceState'
 
-import type { WorkspaceActiveTabResult } from './useWorkspaceActiveTab'
-import type { WorkspaceShellStateResult } from './useWorkspaceShellState'
-import type { WorkspaceTabSyncResult } from './useWorkspaceTabSync'
-import type { WorkspaceTeamsResult } from './useWorkspaceTeams'
-import type { WorkspaceTeamsSyncResult } from './useWorkspaceTeamsSync'
-import type { WorkspaceProps } from './workspaceProps'
+import type { WorkspaceTeamsSyncArgs, WorkspaceTeamsSyncResult } from './useWorkspaceTeamsSync'
 
-type Args = WorkspaceProps &
-  WorkspaceShellStateResult &
-  WorkspaceActiveTabResult &
-  WorkspaceTabSyncResult &
-  WorkspaceTeamsResult &
-  WorkspaceTeamsSyncResult
+export type WorkspaceInvitationsArgs = WorkspaceTeamsSyncArgs & WorkspaceTeamsSyncResult
 
-export function useWorkspaceInvitations(a: Args) {
+export function useWorkspaceInvitations(a: WorkspaceInvitationsArgs) {
   const {
     teams,
     setTeams,
@@ -36,9 +26,6 @@ export function useWorkspaceInvitations(a: Args) {
     applyPendingInvitations,
   } = a
 
-  // Workspace discovery by email domain: joining a discoverable workspace is
-  // still available from the "Create or join" picker; we no longer auto-prompt
-  // after login.
   const joinDiscoverableTeam = useCallback(
     async (teamId: string) => {
       await api.atlasJoinDiscoverableTeam(teamId)
@@ -55,8 +42,7 @@ export function useWorkspaceInvitations(a: Args) {
     [bootstrapTeams, setLandingCelebration, setTeams, workspaceStore],
   )
 
-  // Resolves the joined team's id so the onboarding overlay can keep walking
-  // its flow (security briefing → connect) on the accepted team.
+  // Resolves the joined team's id so onboarding can finish on that team.
   const acceptInvitation = useCallback(
     async (invitationId: string): Promise<string> => {
       const accepted = await api.atlasAcceptInvitation(invitationId)

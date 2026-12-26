@@ -3,13 +3,12 @@
 import { isActionIntent } from '../../../../../../packages/skyberga/src/v1.3.ts'
 import type { ActionIntent, SkybergaGrant } from '../../../../../../packages/skyberga/src/v1.3.ts'
 import type { ChildProcess } from 'node:child_process'
-import type { createAxResolver, AxSnapshot, AxTarget } from './ax-resolver.ts'
+import type { createAxResolver, AxQuery, AxSnapshot, AxTarget } from './ax-resolver.ts'
 import type { ControlIdentity } from './control-identity.ts'
 import { describeAction } from './action-description.ts'
 import { confirmReason } from './confirm-policy.ts'
 import type { TextEffect } from './action-description.ts'
 import { redactAxLabel } from './decision-client.ts'
-import type { createStageTelemetry } from './decision-client.ts'
 import type { Observation, DriverResult, SessionDependencies } from './session-controller.ts'
 import type { createBrowserSupervisor } from './browser-supervisor.ts'
 import type { VisualConfirmation } from './overlay-host.ts'
@@ -24,73 +23,37 @@ const MAX_REREADS = 2
 
 type Mutation = Exclude<ActionIntent, { action: 'show' | 'get_browser_state' }>
 type DriverCall = {
-  tool:
-    | 'click'
-    | 'type_text'
-    | 'scroll'
-    | 'get_browser_state'
-    | 'browser_click'
-    | 'browser_type'
-    | 'browser_navigate'
+  tool: 'click' | 'type_text' | 'scroll'
   args: Record<string, unknown>
 }
 
 export function atomicDriverCall(
-  intent: Exclude<ActionIntent, { action: 'show' }>,
+  intent: Exclude<ActionIntent, { action: 'show' } | { browser: object }>,
   token: string,
-  browserRef?: string,
 ): DriverCall | null {
-  const session = intent.grant.sessionId
-
-  if (intent.browser) {
-    const { tab_id, target_id } = intent.browser
-    const base = { session, tab_id, target_id }
-
-    switch (intent.action) {
-      case 'get_browser_state':
-        return {
-          tool: intent.action,
-          args: { ...base, include_screenshot: false, snapshot_format: 'semantic_v2' },
-        }
-      case 'browser_navigate':
-        return { tool: intent.action, args: { ...base, url: intent.args.url } }
-      case 'browser_click':
-        return browserRef
-          ? { tool: intent.action, args: { ...base, ref: browserRef, input_route: 'dom_event' } }
-          : null
-      case 'browser_type':
-        return browserRef
-          ? { tool: intent.action, args: { ...base, ref: browserRef, text: intent.args.text } }
-          : null
-    }
-  } else {
-    if (!token.startsWith(intent.target.snapshotId + ':')) return null
-    const base = {
-      session,
-      pid: intent.target.appPid,
-      window_id: intent.target.windowId,
-      element_token: token,
-    }
-
-    switch (intent.action) {
-      case 'click':
-        return { tool: intent.action, args: { ...base, button: intent.args.button } }
-      case 'type_text':
-        return { tool: intent.action, args: { ...base, text: intent.args.text, literal: true } }
-      case 'scroll':
-        return {
-          tool: intent.action,
-          args: { ...base, direction: intent.args.direction, amount: intent.args.amount },
-        }
-    }
+  if (!token.startsWith(intent.target.snapshotId + ':')) return null
+  const base = {
+    session: intent.grant.sessionId,
+    pid: intent.target.appPid,
+    window_id: intent.target.windowId,
+    element_token: token,
   }
 
-  return null
+  switch (intent.action) {
+    case 'click':
+      return { tool: intent.action, args: { ...base, button: intent.args.button } }
+    case 'type_text':
+      return { tool: intent.action, args: { ...base, text: intent.args.text, literal: true } }
+    case 'scroll':
+      return {
+        tool: intent.action,
+        args: { ...base, direction: intent.args.direction, amount: intent.args.amount },
+      }
+  }
 }
 
 type Prepared = {
   child: Pick<ChildProcess, 'pid' | 'exitCode' | 'signalCode' | 'kill' | 'once'>
-  /** One supported atomic driver call, with the fresh token or exact native browser binding. */
   eventTag?: number
   write: (stillAllowed: () => boolean) => Promise<unknown>
   verify: (receipt: unknown, signal: AbortSignal) => Promise<DriverResult>
@@ -114,6 +77,7 @@ type Options = {
     geometryExpiresAt: number,
     controlIdentity: ControlIdentity | undefined,
     draft?: Observation['draft'],
+    drop?: AxTarget['target']['bounds'],
   ) => Promise<Prepared | null>
   /** DOM refs stay inside the supervised executor and are resolved at dispatch. */
   prepareBrowserAction?: (
@@ -131,7 +95,6 @@ type Options = {
   monotonicNow?: () => number
   /** Only the effect of typing can be described. The formatter never sees the text. */
   describeSensitiveAction?: (effect: TextEffect) => string | undefined
-  telemetry?: ReturnType<typeof createStageTelemetry>
 }
 
 /** Ports for Wave B's controller and watchdog. The controller owns the only ticket and writes once. */
@@ -160,10 +123,7 @@ export function createActionRunner(options: Options) {
 
   async function snapshot(intent: ActionIntent, signal: AbortSignal) {
     if (!(await review(intent, signal))) return null
-    const start = performance.now()
     const value = await options.snapshot(intent, signal)
-
-    options.telemetry?.record('axMs', performance.now() - start)
 
     return (await review(intent, signal)) &&
       value?.pid === intent.target.appPid &&
@@ -196,6 +156,8 @@ export function createActionRunner(options: Options) {
       lock:
         ax.lock ??
         (intent.action === 'click' ? ax.clickLock : null) ??
+        ax.drop?.lock ??
+        ax.drop?.clickLock ??
         confirmReason({ url: updated.browser?.url }),
     }
   }
@@ -208,23 +170,25 @@ export function createActionRunner(options: Options) {
       const state = await snapshot(intent, signal)
 
       if (!state) return null
-      const answer = await options.resolver.resolve(
-        state,
-        {
-          grant: intent.grant,
-          requestId: intent.requestId,
-          action: intent.action,
-          floor:
-            intent.action === 'show' || intent.action === 'get_browser_state'
-              ? 'allow'
-              : 'approval',
-          role: intent.target.semantic.role,
-          label: intent.target.semantic.redactedLabel,
-        },
-        signal,
-      )
+      const query: AxQuery = {
+        grant: intent.grant,
+        requestId: intent.requestId,
+        action: intent.action,
+        floor:
+          intent.action === 'show' || intent.action === 'get_browser_state' ? 'allow' : 'approval',
+        role: intent.target.semantic.role,
+        label: intent.target.semantic.redactedLabel,
+      }
+      const answer = await options.resolver.resolve(state, query, signal)
 
       if (!('target' in answer)) return answer
+      if (intent.action === 'click' && intent.args.to) {
+        const { role, redactedLabel: label } = intent.args.to
+        const drop = await options.resolver.resolve(state, { ...query, role, label }, signal)
+
+        if (!('target' in drop)) return drop
+        answer.target = { ...answer.target, drop: drop.target }
+      }
       if (
         !(await review(intent, signal)) ||
         (answer.risk === 'approval' &&
@@ -331,6 +295,7 @@ export function createActionRunner(options: Options) {
           geometryExpiresAt,
           ax?.controlIdentity,
           observed.draft,
+          ax?.drop?.target.bounds,
         )
       }
       const verifiedIntent =
@@ -357,8 +322,6 @@ export function createActionRunner(options: Options) {
           // A final local binding check is also done by the controller before consuming the ticket.
           if (sent || !ready(intent, signal) || !canWrite()) return 'not_dispatched'
           sent = true
-          const start = performance.now()
-
           try {
             const receipt = await prepared.write(() => ready(intent, signal) && canWrite())
 
@@ -369,8 +332,6 @@ export function createActionRunner(options: Options) {
             return (await review(verifiedIntent, signal)) ? verified : 'unknown'
           } catch {
             return 'unknown'
-          } finally {
-            options.telemetry?.record('executionMs', performance.now() - start)
           }
         },
       }

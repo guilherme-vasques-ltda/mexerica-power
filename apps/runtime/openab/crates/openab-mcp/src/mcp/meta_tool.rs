@@ -1,10 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-//! Single `mcp` meta-tool the LLM sees. See ADR §5.2 + §5.3.
-//!
-//! Scope: action enum + dispatch wiring + all seven actions
-//! (`help`, `list_servers`, `list_tools`, `search_tools`, `describe_tool`, `call`, `status`).
-//! OAuth `login` / `complete_login` are CLI-only (`mcp login`), not
-//! LLM-facing meta-tool actions.
+//! Shared MCP capability dispatcher (ADR §5.2 + §5.3): tool discovery
+//! (`fetch_tools`), argument validation and `call_tool`.
 
 use std::time::Instant;
 
@@ -14,86 +10,10 @@ use rmcp::model::{
 };
 use rmcp::service::{PeerRequestOptions, RoleClient, RunningService, ServiceError};
 use rmcp::transport::streamable_http_client::StreamableHttpError;
-use serde::Deserialize;
-use serde_json::{json, Value};
+use serde_json::Value;
 use sha2::{Digest, Sha256};
 
-use super::runtime::{McpRuntimeManager, OpenabClientHandler, ServerStatus};
-
-/// Deserialized form of the meta-tool's input JSON (ADR §5.2). The LLM
-/// sends `{ "action": "...", ... }`; `tag = "action"` routes by that field.
-#[derive(Debug, Deserialize)]
-#[serde(tag = "action", rename_all = "snake_case")]
-pub enum Action {
-    Help,
-    ListServers,
-    ListTools {
-        server: String,
-    },
-    SearchTools {
-        #[serde(default)]
-        query: String,
-        #[serde(default)]
-        server: Option<String>,
-    },
-    DescribeTool {
-        server: String,
-        tool: String,
-    },
-    Call {
-        server: String,
-        tool: String,
-        #[serde(default)]
-        arguments: Value,
-    },
-    Status {
-        #[serde(default)]
-        server: Option<String>,
-    },
-}
-
-/// Entry point — the LLM tool dispatcher hands us a deserialized `Action`
-/// and we return the JSON payload that becomes the tool result.
-pub async fn dispatch(
-    manager: &McpRuntimeManager,
-    action: Action,
-) -> Result<(Value, Option<bool>)> {
-    match action {
-        Action::Help => Ok((json!(HELP), None)),
-        Action::ListServers => Ok((list_servers(manager).await, None)),
-        Action::ListTools { server } => list_tools(manager, &server).await.map(|v| (v, None)),
-        Action::SearchTools { query, server } => {
-            search_tools(manager, &query, server.as_deref())
-                .await
-                .map(|v| (v, None))
-        }
-        Action::DescribeTool { server, tool } => describe_tool(manager, &server, &tool)
-            .await
-            .map(|v| (v, None)),
-        Action::Call {
-            server,
-            tool,
-            arguments,
-        } => call_tool(manager, &server, &tool, arguments).await,
-        Action::Status { server } => Ok((status(manager, server.as_deref()).await, None)),
-    }
-}
-
-const HELP: &str = "\
-The `mcp` tool lets you talk to configured MCP servers.
-
-Actions:
-  help                         show this message
-  list_servers                 list configured servers and status
-  list_tools(server)           list tools exposed by a server
-  search_tools(query, server?) search tools by name/description across servers
-  describe_tool(server, tool)  show input_schema for one tool
-  call(server, tool, args)     invoke a tool
-  status(server?)              per-server health + last error
-
-Connections are lazy: the first action that needs a server spawns its \
-child process and runs the handshake. Idle servers are evicted after \
-the configured TTL.";
+use super::runtime::{McpRuntimeManager, OpenabClientHandler};
 
 /// Fail fast if the server never advertised the `tools` capability in its
 /// `InitializeResult`. Without this guard a `tools/list` or `tools/call`
@@ -138,23 +58,23 @@ fn auth_challenge_scope(e: &ServiceError) -> Option<Option<String>> {
     }
 }
 
-/// Build the caller-facing error for a request-time OAuth challenge. The MCP
-/// login flow is interactive (`mcp login <server>`, stdin paste-back), so an
-/// automatic in-band reauth-and-retry is impossible here (row 424 ⚠️): the
-/// best we can do is set `NeedsAuth` and tell the operator to re-login,
-/// surfacing the challenge-provided scope when the server sent one.
+/// Build the caller-facing error for a request-time OAuth challenge. No sign-in
+/// flow exists here, so an in-band reauth-and-retry is impossible (row 424 ⚠️):
+/// set `NeedsAuth` and name the scope when the server sent one.
 fn needs_reauth_error(server: &str, required_scope: &Option<String>) -> anyhow::Error {
-    match required_scope {
-        Some(scope) if !scope.is_empty() => anyhow!(
-            "mcp server {server:?} rejected the request — insufficient scope (server requires {scope:?}); re-authenticate with `mcp login {server} --scope {scope}`"
-        ),
-        _ => anyhow!(
-            "mcp server {server:?} rejected the request (HTTP 401) — (re)authenticate with `mcp login {server}`"
-        ),
-    }
+    let reason = match required_scope {
+        Some(scope) if !scope.is_empty() => {
+            format!("insufficient scope (server requires {scope:?})")
+        }
+        _ => "HTTP 401".to_string(),
+    };
+    anyhow!(
+        "mcp server {server:?} rejected the request: {reason}. {}",
+        super::runtime::STORED_SIGN_IN_HINT
+    )
 }
 
-async fn call_tool(
+pub(crate) async fn call_tool(
     manager: &McpRuntimeManager,
     server: &str,
     tool: &str,
@@ -192,6 +112,18 @@ async fn call_tool(
         .map(|b| format!("{b:02x}"))
         .collect::<String>();
     let started = Instant::now();
+    let audit_exit = |outcome: &str, is_error: bool| {
+        tracing::info!(
+            target: "mcp.audit",
+            server,
+            tool,
+            args_sha256 = %args_sha256,
+            duration_ms = started.elapsed().as_millis() as u64,
+            outcome,
+            is_error,
+            "mcp call_tool exit"
+        );
+    };
     tracing::info!(
         target: "mcp.audit",
         server,
@@ -223,16 +155,7 @@ async fn call_tool(
     // and can self-correct, and no malformed call reaches the server.
     if let Some(t) = tool_def {
         if let Err(e) = validate_args(t.input_schema.as_ref(), &args_map) {
-            tracing::info!(
-                target: "mcp.audit",
-                server,
-                tool,
-                args_sha256 = %args_sha256,
-                duration_ms = started.elapsed().as_millis() as u64,
-                outcome = "refused",
-                is_error = true,
-                "mcp call_tool exit"
-            );
+            audit_exit("refused", true);
             return Err(e).with_context(|| format!("call_tool {tool:?} on {server:?}"));
         }
     }
@@ -259,16 +182,7 @@ async fn call_tool(
         }
         Ok(_) => {
             manager.record_tool_call_outcome(server, false);
-            tracing::info!(
-                target: "mcp.audit",
-                server,
-                tool,
-                args_sha256 = %args_sha256,
-                duration_ms = started.elapsed().as_millis() as u64,
-                outcome = "err",
-                is_error = true,
-                "mcp call_tool exit"
-            );
+            audit_exit("err", true);
             return Err(anyhow!(
                 "call_tool {tool:?} on {server:?}: unexpected non-CallToolResult response"
             ));
@@ -288,16 +202,7 @@ async fn call_tool(
             // return an actionable re-login error instead (row 424).
             if let Some(required_scope) = auth_challenge_scope(&e) {
                 manager.mark_needs_auth(server).await;
-                tracing::info!(
-                    target: "mcp.audit",
-                    server,
-                    tool,
-                    args_sha256 = %args_sha256,
-                    duration_ms = started.elapsed().as_millis() as u64,
-                    outcome = "auth_required",
-                    is_error = true,
-                    "mcp call_tool exit"
-                );
+                audit_exit("auth_required", true);
                 return Err(needs_reauth_error(server, &required_scope))
                     .with_context(|| format!("call_tool {tool:?} on {server:?}"));
             }
@@ -307,16 +212,7 @@ async fn call_tool(
             // the Ok-reset semantics above (ADR §5.9 error model).
             if matches!(e, ServiceError::McpError(_)) {
                 manager.record_tool_call_outcome(server, true);
-                tracing::info!(
-                    target: "mcp.audit",
-                    server,
-                    tool,
-                    args_sha256 = %args_sha256,
-                    duration_ms = started.elapsed().as_millis() as u64,
-                    outcome = "err",
-                    is_error = true,
-                    "mcp call_tool exit"
-                );
+                audit_exit("err", true);
                 return Err(anyhow::Error::new(e))
                     .with_context(|| format!("call_tool {tool:?} on {server:?}"));
             }
@@ -326,30 +222,12 @@ async fn call_tool(
             // Connected fast-path (#959 F1). Best-effort — teardown failure must
             // not mask the original transport error returned below.
             let _ = manager.disconnect(server).await;
-            tracing::info!(
-                target: "mcp.audit",
-                server,
-                tool,
-                args_sha256 = %args_sha256,
-                duration_ms = started.elapsed().as_millis() as u64,
-                outcome = "err",
-                is_error = true,
-                "mcp call_tool exit"
-            );
+            audit_exit("err", true);
             return Err(anyhow::Error::new(e))
                 .with_context(|| format!("call_tool {tool:?} on {server:?}"));
         }
     };
-    tracing::info!(
-        target: "mcp.audit",
-        server,
-        tool,
-        args_sha256 = %args_sha256,
-        duration_ms = started.elapsed().as_millis() as u64,
-        outcome = "ok",
-        is_error = result.is_error.unwrap_or(false),
-        "mcp call_tool exit"
-    );
+    audit_exit("ok", result.is_error.unwrap_or(false));
     let is_error = result.is_error;
     let value = serde_json::to_value(&result).context("serialize CallToolResult")?;
     Ok((value, is_error))
@@ -452,44 +330,6 @@ pub(crate) async fn fetch_tools(
     Ok(tools)
 }
 
-/// Compact projection of an MCP `Tool` shared by `list_tools` and
-/// `describe_tool`. Surfaces the spec metadata an LLM needs to choose a
-/// tool: display `title`, behavioural `annotations` hints, and the
-/// `task_support` execution mode. `input_schema`/`output_schema`/`icons`
-/// are left for `describe_tool` to attach (progressive disclosure).
-fn tool_summary(t: &rmcp::model::Tool) -> Value {
-    let mut map = serde_json::Map::new();
-    map.insert("name".into(), Value::String(t.name.to_string()));
-    if let Some(title) = &t.title {
-        map.insert("title".into(), Value::String(title.clone()));
-    }
-    if let Some(description) = &t.description {
-        map.insert("description".into(), Value::String(description.to_string()));
-    }
-    if let Some(ann) = &t.annotations {
-        let mut a = serde_json::Map::new();
-        if let Some(v) = &ann.title {
-            a.insert("title".into(), Value::String(v.clone()));
-        }
-        if let Some(v) = ann.read_only_hint {
-            a.insert("read_only_hint".into(), Value::Bool(v));
-        }
-        if let Some(v) = ann.destructive_hint {
-            a.insert("destructive_hint".into(), Value::Bool(v));
-        }
-        if let Some(v) = ann.idempotent_hint {
-            a.insert("idempotent_hint".into(), Value::Bool(v));
-        }
-        if let Some(v) = ann.open_world_hint {
-            a.insert("open_world_hint".into(), Value::Bool(v));
-        }
-        if !a.is_empty() {
-            map.insert("annotations".into(), Value::Object(a));
-        }
-    }
-    Value::Object(map)
-}
-
 /// Validate a `call`'s `arguments` against the tool's declared `inputSchema`
 /// before dispatching `tools/call` (MCP rows 19-20). `validator_for`
 /// auto-selects the JSON Schema draft from the schema's `$schema` keyword
@@ -534,184 +374,15 @@ pub(crate) fn validate_args(
     }
 }
 
-async fn list_tools(manager: &McpRuntimeManager, server: &str) -> Result<Value> {
-    let entries: Vec<Value> = fetch_tools(manager, server)
-        .await?
-        .into_iter()
-        .map(|t| tool_summary(&t))
-        .collect();
-    Ok(Value::Array(entries))
-}
-
-fn tool_matches_query(server: &str, tool: &rmcp::model::Tool, terms: &[String]) -> bool {
-    if terms.is_empty() {
-        return true;
-    }
-    let haystack = format!(
-        "{} {} {} {}",
-        server,
-        tool.name,
-        tool.title.as_deref().unwrap_or(""),
-        tool.description.as_deref().unwrap_or("")
-    )
-    .to_lowercase();
-    terms.iter().all(|term| haystack.contains(&term.to_lowercase()))
-}
-
-async fn search_tools(
-    manager: &McpRuntimeManager,
-    query: &str,
-    server_filter: Option<&str>,
-) -> Result<Value> {
-    let terms: Vec<String> = query
-        .split_whitespace()
-        .map(|term| term.to_lowercase())
-        .collect();
-    let targets: Vec<String> = match server_filter {
-        Some(server) => vec![server.to_string()],
-        None => manager
-            .catalog()
-            .iter()
-            .map(|entry| entry.name.clone())
-            .collect(),
-    };
-    let mut matches = Vec::new();
-    let mut errors = Vec::new();
-    for server in targets {
-        match fetch_tools(manager, &server).await {
-            Ok(tools) => {
-                for tool in tools {
-                    if !tool_matches_query(&server, &tool, &terms) {
-                        continue;
-                    }
-                    let mut entry = tool_summary(&tool);
-                    if let Some(obj) = entry.as_object_mut() {
-                        obj.insert("server".into(), json!(server));
-                    }
-                    matches.push(entry);
-                }
-            }
-            Err(err) => {
-                if server_filter.is_some() {
-                    return Err(err);
-                }
-                errors.push(json!({ "server": server, "error": format!("{err:#}") }));
-            }
-        }
-    }
-    let mut out = serde_json::Map::new();
-    out.insert("matches".into(), Value::Array(matches));
-    if !errors.is_empty() {
-        out.insert("errors".into(), Value::Array(errors));
-    }
-    Ok(Value::Object(out))
-}
-
-async fn describe_tool(manager: &McpRuntimeManager, server: &str, tool: &str) -> Result<Value> {
-    // Progressive disclosure (ADR §5.2): `list_tools` returns the compact
-    // `tool_summary`; this action adds the full `input_schema` (plus
-    // `output_schema`/`icons` when present) for one tool. MCP has no
-    // single-tool query, so we list + filter.
-    let tool_def = fetch_tools(manager, server)
-        .await?
-        .into_iter()
-        .find(|t| t.name.as_ref() == tool)
-        .ok_or_else(|| anyhow!("no tool {tool:?} on mcp server {server:?}"))?;
-    let mut summary = tool_summary(&tool_def);
-    let obj = summary
-        .as_object_mut()
-        .expect("tool_summary always returns a JSON object");
-    obj.insert(
-        "input_schema".into(),
-        serde_json::to_value(&tool_def.input_schema).context("serialize tool input_schema")?,
-    );
-    if let Some(output_schema) = &tool_def.output_schema {
-        obj.insert(
-            "output_schema".into(),
-            serde_json::to_value(output_schema).context("serialize tool output_schema")?,
-        );
-    }
-    if let Some(icons) = &tool_def.icons {
-        obj.insert(
-            "icons".into(),
-            serde_json::to_value(icons).context("serialize tool icons")?,
-        );
-    }
-    Ok(summary)
-}
-
-async fn status(manager: &McpRuntimeManager, filter: Option<&str>) -> Value {
-    let snapshot = manager.snapshot().await;
-    let entries: Vec<Value> = snapshot
-        .into_iter()
-        .filter(|(name, _, _)| match filter {
-            Some(f) => f == name.as_str(),
-            None => true,
-        })
-        .map(|(name, status, transport)| {
-            let last_error = match &status {
-                ServerStatus::Failed(msg) => Some(msg.clone()),
-                _ => None,
-            };
-            json!({
-                "name": name,
-                "status": status_label(&status),
-                "transport": transport,
-                "last_error": last_error,
-            })
-        })
-        .collect();
-    Value::Array(entries)
-}
-
-async fn list_servers(manager: &McpRuntimeManager) -> Value {
-    let snapshot = manager.snapshot().await;
-    let entries: Vec<Value> = snapshot
-        .into_iter()
-        .map(|(name, status, transport)| {
-            json!({
-                "name": name,
-                "status": status_label(&status),
-                "transport": transport,
-            })
-        })
-        .collect();
-    Value::Array(entries)
-}
-
-fn status_label(status: &ServerStatus) -> &'static str {
-    match status {
-        // `Disconnected` is the cold/idle state — config loaded but the
-        // child process hasn't been spawned yet. Lazy connect happens on
-        // the first `call` / `list_tools`, so this is NOT a failure mode.
-        // Earlier label `"disconnected"` confused LLMs into reporting the
-        // server as broken on a plain `list_servers` (PR #959 F1 PoC
-        // observation). `"failed"` already covers the error case below.
-        ServerStatus::Disconnected => "idle",
-        ServerStatus::Connecting => "connecting",
-        ServerStatus::Connected => "connected",
-        ServerStatus::NeedsAuth => "needs_auth",
-        ServerStatus::Failed(_) => "failed",
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::mcp::config::McpConfig;
+    use serde_json::json;
 
     fn mgr_from(json: &str) -> McpRuntimeManager {
         let cfg: McpConfig = serde_json::from_str(json).unwrap();
         McpRuntimeManager::from_config(cfg)
-    }
-
-    #[tokio::test]
-    async fn help_returns_doc_string() {
-        let mgr = mgr_from(r#"{"mcpServers":{}}"#);
-        let (result, _) = dispatch(&mgr, Action::Help).await.unwrap();
-        let s = result.as_str().unwrap();
-        assert!(s.contains("list_servers"));
-        assert!(s.contains("call(server, tool"));
     }
 
     fn transport_send_error(inner: StreamableHttpError<reqwest::Error>) -> ServiceError {
@@ -756,48 +427,18 @@ mod tests {
     }
 
     #[test]
-    fn needs_reauth_error_mentions_login_and_scope() {
+    fn needs_reauth_error_names_server_scope_and_stored_sign_in() {
         let plain = needs_reauth_error("linear", &None).to_string();
-        assert!(plain.contains("mcp login linear"), "got: {plain}");
+        assert!(plain.contains("linear"), "got: {plain}");
+        assert!(plain.contains("stored OAuth sign-in"), "got: {plain}");
+        assert!(!plain.contains("mcp login"), "got: {plain}");
         assert!(plain.contains("401"), "got: {plain}");
 
         let scoped = needs_reauth_error("linear", &Some("repo:write".into())).to_string();
-        assert!(scoped.contains("mcp login linear"), "got: {scoped}");
+        assert!(scoped.contains("linear"), "got: {scoped}");
+        assert!(scoped.contains("stored OAuth sign-in"), "got: {scoped}");
         assert!(scoped.contains("repo:write"), "got: {scoped}");
         assert!(scoped.contains("insufficient scope"), "got: {scoped}");
-    }
-
-    #[test]
-    fn tool_summary_is_dialect_agnostic() {
-        use rmcp::model::Tool;
-        use std::sync::Arc;
-
-        // The LLM-facing summary never reflects the `$schema` dialect: dialect
-        // handling lives at the `call` path (`validate_args`), not in describe /
-        // list. Surfacing it here previously made models decline callable tools
-        // (exa/fs draft-07, 2026-06-05).
-        let mut d07 = serde_json::Map::new();
-        d07.insert(
-            "$schema".into(),
-            Value::String("http://json-schema.org/draft-07/schema#".into()),
-        );
-        let foreign = Tool::new("legacy", "old schema", Arc::new(d07));
-        let v = tool_summary(&foreign);
-        assert!(v.get("available").is_none());
-        assert!(v.get("unavailable_reason").is_none());
-
-        // Explicit 2020-12 (with trailing '#') => no diagnostic fields.
-        let mut ok = serde_json::Map::new();
-        ok.insert(
-            "$schema".into(),
-            Value::String("https://json-schema.org/draft/2020-12/schema#".into()),
-        );
-        let v_ok = tool_summary(&Tool::new("modern", "ok", Arc::new(ok)));
-        assert!(v_ok.get("available").is_none());
-
-        // Absent $schema => no diagnostic fields.
-        let v_absent = tool_summary(&Tool::new("plain", "ok", Arc::new(serde_json::Map::new())));
-        assert!(v_absent.get("available").is_none());
     }
 
     fn schema_map(json: Value) -> serde_json::Map<String, Value> {
@@ -899,35 +540,6 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn list_servers_reports_name_status_transport() {
-        let mgr = mgr_from(
-            r#"{
-                "mcpServers": {
-                    "fs": { "type": "stdio", "command": "mcp-server-filesystem" },
-                    "linear": { "type": "http", "url": "https://mcp.linear.app/mcp" }
-                }
-            }"#,
-        );
-        let (result, _) = dispatch(&mgr, Action::ListServers).await.unwrap();
-        let entries = result.as_array().unwrap();
-        assert_eq!(entries.len(), 2);
-        let by_name: std::collections::HashMap<_, _> = entries
-            .iter()
-            .map(|e| (e["name"].as_str().unwrap(), e))
-            .collect();
-        assert_eq!(by_name["fs"]["transport"], "stdio");
-        assert_eq!(by_name["fs"]["status"], "idle");
-        assert_eq!(by_name["linear"]["transport"], "http");
-    }
-
-    #[tokio::test]
-    async fn list_servers_empty_yields_empty_array() {
-        let mgr = mgr_from(r#"{"mcpServers":{}}"#);
-        let (result, _) = dispatch(&mgr, Action::ListServers).await.unwrap();
-        assert!(result.as_array().unwrap().is_empty());
-    }
-
-    #[tokio::test]
     async fn call_rejects_non_object_arguments() {
         let mgr = mgr_from(
             r#"{
@@ -936,15 +548,8 @@ mod tests {
                 }
             }"#,
         );
-        let err = dispatch(
-            &mgr,
-            Action::Call {
-                server: "fs".into(),
-                tool: "read".into(),
-                arguments: json!("oops, a string"),
-            },
-        )
-        .await
+        let err = call_tool(&mgr, "fs", "read", json!("oops, a string"))
+            .await
         .unwrap_err()
         .to_string();
         assert!(err.contains("must be a JSON object"), "got: {err}");
@@ -964,15 +569,8 @@ mod tests {
                 }
             }"#,
         );
-        let err = dispatch(
-            &mgr,
-            Action::Call {
-                server: "broken".into(),
-                tool: "read".into(),
-                arguments: Value::Null,
-            },
-        )
-        .await
+        let err = call_tool(&mgr, "broken", "read", Value::Null)
+            .await
         .unwrap_err()
         .to_string();
         assert!(err.contains("connect mcp server"), "got: {err}");
@@ -996,295 +594,13 @@ mod tests {
                 }
             }"#,
         );
-        let err = dispatch(
-            &mgr,
-            Action::Call {
-                server: "gmail".into(),
-                tool: "send_message".into(),
-                arguments: Value::Null,
-            },
-        )
-        .await
+        let err = call_tool(&mgr, "gmail", "send_message", Value::Null)
+            .await
         .unwrap_err()
         .to_string();
         assert!(
             err.contains("blocked by the configured tool_filter"),
             "got: {err}"
         );
-    }
-
-    #[tokio::test]
-    async fn list_tools_propagates_connect_failure() {
-        let mgr = mgr_from(
-            r#"{
-                "mcpServers": {
-                    "broken": {
-                        "type": "stdio",
-                        "command": "/nonexistent/path/openab-mcp-test-stub-zzz"
-                    }
-                }
-            }"#,
-        );
-        let err = dispatch(
-            &mgr,
-            Action::ListTools {
-                server: "broken".into(),
-            },
-        )
-        .await
-        .unwrap_err()
-        .to_string();
-        assert!(err.contains("connect mcp server"), "got: {err}");
-    }
-
-    #[tokio::test]
-    async fn describe_tool_propagates_connect_failure() {
-        let mgr = mgr_from(
-            r#"{
-                "mcpServers": {
-                    "broken": {
-                        "type": "stdio",
-                        "command": "/nonexistent/path/openab-mcp-test-stub-zzz"
-                    }
-                }
-            }"#,
-        );
-        let err = dispatch(
-            &mgr,
-            Action::DescribeTool {
-                server: "broken".into(),
-                tool: "read".into(),
-            },
-        )
-        .await
-        .unwrap_err()
-        .to_string();
-        assert!(err.contains("connect mcp server"), "got: {err}");
-    }
-
-    #[tokio::test]
-    async fn status_lists_each_server_with_null_last_error_by_default() {
-        let mgr = mgr_from(
-            r#"{
-                "mcpServers": {
-                    "fs": { "type": "stdio", "command": "mcp-server-filesystem" },
-                    "linear": { "type": "http", "url": "https://mcp.linear.app/mcp" }
-                }
-            }"#,
-        );
-        let (result, _) = dispatch(&mgr, Action::Status { server: None })
-            .await
-            .unwrap();
-        let entries = result.as_array().unwrap();
-        assert_eq!(entries.len(), 2);
-        for e in entries {
-            assert_eq!(e["status"], "idle");
-            assert!(e["last_error"].is_null());
-        }
-    }
-
-    #[tokio::test]
-    async fn status_labels_failed_servers_with_last_error() {
-        // Status uses a `Failed` state distinct from `idle`; the LLM should
-        // see the failure surfaced explicitly via `status: "failed"` +
-        // `last_error: <msg>` rather than collapsing into `idle`.
-        let mgr = mgr_from(
-            r#"{
-                "mcpServers": {
-                    "broken": {
-                        "type": "stdio",
-                        "command": "/nonexistent/openab-mcp-test-stub-zzz"
-                    }
-                }
-            }"#,
-        );
-        // Trip the Failed state via a connect attempt that will fail at spawn.
-        let _ = dispatch(
-            &mgr,
-            Action::Call {
-                server: "broken".into(),
-                tool: "anything".into(),
-                arguments: serde_json::json!({}),
-            },
-        )
-        .await;
-        let (result, _) = dispatch(&mgr, Action::Status { server: None })
-            .await
-            .unwrap();
-        let entries = result.as_array().unwrap();
-        assert_eq!(entries.len(), 1);
-        assert_eq!(entries[0]["status"], "failed");
-        assert!(
-            !entries[0]["last_error"].is_null(),
-            "Failed status should carry last_error"
-        );
-    }
-
-    #[tokio::test]
-    async fn status_filter_by_server_returns_single_entry() {
-        let mgr = mgr_from(
-            r#"{
-                "mcpServers": {
-                    "fs": { "type": "stdio", "command": "mcp-server-filesystem" },
-                    "linear": { "type": "http", "url": "https://mcp.linear.app/mcp" }
-                }
-            }"#,
-        );
-        let (result, _) = dispatch(
-            &mgr,
-            Action::Status {
-                server: Some("fs".into()),
-            },
-        )
-        .await
-        .unwrap();
-        let entries = result.as_array().unwrap();
-        assert_eq!(entries.len(), 1);
-        assert_eq!(entries[0]["name"], "fs");
-        assert_eq!(entries[0]["transport"], "stdio");
-    }
-
-    #[tokio::test]
-    async fn status_unknown_filter_returns_empty_array() {
-        let mgr = mgr_from(
-            r#"{
-                "mcpServers": {
-                    "fs": { "type": "stdio", "command": "mcp-server-filesystem" }
-                }
-            }"#,
-        );
-        let (result, _) = dispatch(
-            &mgr,
-            Action::Status {
-                server: Some("nope".into()),
-            },
-        )
-        .await
-        .unwrap();
-        assert!(result.as_array().unwrap().is_empty());
-    }
-
-    #[tokio::test]
-    async fn status_surfaces_last_error_after_failed_connect() {
-        let mgr = mgr_from(
-            r#"{
-                "mcpServers": {
-                    "broken": {
-                        "type": "stdio",
-                        "command": "/nonexistent/path/openab-mcp-test-stub-zzz"
-                    }
-                }
-            }"#,
-        );
-        let _ = dispatch(
-            &mgr,
-            Action::ListTools {
-                server: "broken".into(),
-            },
-        )
-        .await;
-        let (result, _) = dispatch(&mgr, Action::Status { server: None })
-            .await
-            .unwrap();
-        let entries = result.as_array().unwrap();
-        assert_eq!(entries.len(), 1);
-        assert_eq!(entries[0]["status"], "failed");
-        let last_error = entries[0]["last_error"].as_str().unwrap();
-        assert!(last_error.contains("spawn"), "got: {last_error}");
-    }
-
-    #[test]
-    fn action_deserializes_from_meta_tool_payload() {
-        let payload = json!({
-            "action": "call",
-            "server": "github",
-            "tool": "create_issue",
-            "arguments": { "title": "x" }
-        });
-        let action: Action = serde_json::from_value(payload).unwrap();
-        match action {
-            Action::Call {
-                server,
-                tool,
-                arguments,
-            } => {
-                assert_eq!(server, "github");
-                assert_eq!(tool, "create_issue");
-                assert_eq!(arguments["title"], "x");
-            }
-            other => panic!("expected Call, got {other:?}"),
-        }
-    }
-
-    #[test]
-    fn action_search_tools_deserializes() {
-        let payload = json!({
-            "action": "search_tools",
-            "query": "create issue",
-            "server": "github"
-        });
-        let action: Action = serde_json::from_value(payload).unwrap();
-        match action {
-            Action::SearchTools { query, server } => {
-                assert_eq!(query, "create issue");
-                assert_eq!(server.as_deref(), Some("github"));
-            }
-            other => panic!("expected SearchTools, got {other:?}"),
-        }
-    }
-
-    #[tokio::test]
-    async fn search_tools_surfaces_broken_servers_without_aborting_cross_server_search() {
-        let mgr = mgr_from(
-            r#"{
-                "mcpServers": {
-                    "broken": {
-                        "type": "stdio",
-                        "command": "/nonexistent/openab-mcp-search-stub-zzz"
-                    }
-                }
-            }"#,
-        );
-        let (result, _) = dispatch(
-            &mgr,
-            Action::SearchTools {
-                query: "issue".into(),
-                server: None,
-            },
-        )
-        .await
-        .unwrap();
-        assert_eq!(result["matches"].as_array().unwrap().len(), 0);
-        let errors = result["errors"].as_array().unwrap();
-        assert_eq!(errors.len(), 1);
-        assert_eq!(errors[0]["server"], "broken");
-    }
-
-    #[test]
-    fn tool_matches_query_requires_all_terms_case_insensitively() {
-        let tool = rmcp::model::Tool::new(
-            "create_issue",
-            "Open a new GitHub issue in a repository",
-            std::sync::Arc::new(serde_json::Map::new()),
-        );
-        assert!(tool_matches_query(
-            "github",
-            &tool,
-            &["github".into(), "ISSUE".into()]
-        ));
-        assert!(!tool_matches_query(
-            "github",
-            &tool,
-            &["github".into(), "calendar".into()]
-        ));
-    }
-
-    #[test]
-    fn action_status_server_is_optional() {
-        let action: Action = serde_json::from_value(json!({ "action": "status" })).unwrap();
-        assert!(matches!(action, Action::Status { server: None }));
-        let action: Action =
-            serde_json::from_value(json!({ "action": "status", "server": "fs" })).unwrap();
-        assert!(matches!(action, Action::Status { server: Some(_) }));
     }
 }

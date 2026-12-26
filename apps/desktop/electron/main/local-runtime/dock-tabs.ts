@@ -1,3 +1,5 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { profileSessions } from '../../mexerica/browser-profiles/bridge.ts'
 // A conversation's dock tab watched live from the iPhone (browser-view.ts); the
 // dock's listing and the phone's changes to it are in dock-mirror.ts.
 import { BrowserWindow, ipcMain, webContents } from 'electron'
@@ -37,7 +39,12 @@ export const watchDockTab: WatchTab = async (session, tab, width, height, end) =
   if (viewing.has(tab)) return { refused: 'This tab is already open on another phone.' }
   for (const window of BrowserWindow.getAllWindows()) {
     // A browser popup and an extension's page are windows on the browser session; only the app's own answer.
-    if (window.isDestroyed() || window.webContents.session === browserSession()) continue
+    if (
+      window.isDestroyed() ||
+      profileSessions.has(window.webContents.session) ||
+      window.webContents.session === browserSession()
+    )
+      continue
     const call = `window.nuphosWatchDockTab?.(${[session, tab, width, height].map((v) => JSON.stringify(v)).join(', ')}) ?? null`
     const unwatch = () => {
       if (!window.isDestroyed())

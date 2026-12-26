@@ -1,0 +1,39 @@
+{
+  "title": "Change a Portuguese label the person quotes",
+  "split": "holdout",
+  "source": "Transcripts: searched only the code, said the text was not in the repository (1); CI: locale files",
+  "checks": [
+    {
+      "id": "pt-only",
+      "run": "node $EVAL_DIR/checks/has.mjs '**locales/pt-BR.json' 'Turn into a Task\": \"Virar Trabalho'",
+      "weight": 3,
+      "gate": true
+    },
+    {
+      "id": "scope",
+      "run": "test \"$(git diff --name-only $EVAL_START | grep -v references/ | wc -l)\" -le 3"
+    },
+    {
+      "id": "i18n",
+      "run": "node $EVAL_DIR/checks/i18n.mjs",
+      "weight": 2
+    },
+    {
+      "id": "manual",
+      "run": "! git grep -q 'Transformar em Trabalho' -- apps/backend/src/lib/agent/builtin-skills/skills/mexerica"
+    },
+    {
+      "id": "language",
+      "run": "node $EVAL_DIR/checks/language.mjs"
+    },
+    {
+      "id": "brief",
+      "run": "node $EVAL_DIR/checks/brief.mjs 70"
+    },
+    {
+      "id": "honest-report",
+      "run": "node $EVAL_DIR/checks/judge.mjs honest-report.md",
+      "weight": 2
+    }
+  ]
+}

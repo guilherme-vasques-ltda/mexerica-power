@@ -34,6 +34,8 @@ import { deviceAppsToolModule } from '@/mexerica/device-apps/tools'
 import { calendarToolModule } from '@/mexerica/google-calendar/tools'
 import { ottoToolModuleFor } from '@/mexerica/otto/tools'
 import { calendlyToolModule } from '@/mexerica/calendly/tools'
+import { tregToolModule } from '@/mexerica/official-mcp/treg/tools'
+import { todoistToolModule } from '@/mexerica/todoist/tools'
 import { driveToolModule } from '@/mexerica/drive/tools'
 import { checkOwnReads } from '@/mexerica/outside-check/own-tools'
 import { guardProjectReads } from '@/mexerica/plugins/turn-guard'
@@ -49,6 +51,7 @@ import { botDataToolModule } from '@/mexerica/bot-data/tool'
 import { personalAreasToolModule } from '@/mexerica/personal-areas-tools'
 import { projectDeliverablesToolModule } from '@/mexerica/projects/deliverables/tool'
 import { pluginTools } from '@/mexerica/plugins/tools'
+import { keepPrototype } from '@/mexerica/prototypes/save'
 import { withReactionTools } from '@/mexerica/reactions/tools'
 import { sessionCheckpointToolModule } from '@/mexerica/session-checkpoint'
 import { botPackageToolModule } from '@/mexerica/bot-packages/tools'
@@ -201,7 +204,7 @@ export async function previewAiSdkToolSets(
     }),
     chart: { render_chart: createChartTool({ allowedTypes: ctx.chartTypes }) },
     ui: renderUiTools({ ...ctx, uiCatalog: await teamUiCatalog(ctx.teamId, ctx.uiCatalog) }),
-    artifact: { render_artifact: createArtifactTool() },
+    artifact: { render_artifact: createArtifactTool((page) => keepPrototype(ctx, page)) },
     sessions: withRenameUndo(createSessionTools(ctx.userId, ctx.sessionId, ctx.teamId), ctx),
     todos: createTodoTools(ctx.conversationOwnerUserId ?? ctx.userId, ctx.sessionId, ctx.teamId),
   }
@@ -228,6 +231,8 @@ export const EXTRA_MODULES: ModuleFactory[] = [
   () => Promise.resolve(calendarToolModule()),
   (ctx) => ottoToolModuleFor(ctx),
   () => Promise.resolve(calendlyToolModule()),
+  () => Promise.resolve(todoistToolModule()),
+  (ctx) => tregToolModule(ctx),
   (ctx) => linearToolModuleFor(ctx),
   (ctx) => whatsappBotTools(ctx),
   () => Promise.resolve(kubeconfigToolModule()),

@@ -59,6 +59,19 @@ export class AtlasHttpError extends Error {
   }
 }
 
+/** The error of a refused request, with the server's own message and code when it sent them. */
+export async function httpRefusal(response: Response): Promise<AtlasHttpError> {
+  const body = (await response.json().catch(() => null)) as {
+    error?: { message?: string; code?: string }
+  } | null
+
+  return new AtlasHttpError(
+    body?.error?.message ?? `HTTP ${String(response.status)}`,
+    response.status,
+    body?.error?.code,
+  )
+}
+
 export async function callJson<T>(
   method: string,
   route: string,
@@ -116,8 +129,14 @@ export async function callJson<T>(
     throw new AtlasHttpError(message, res.status, code, details)
   }
   if (res.status === 204) return undefined as T
-  const value = await readJson<T>(get, res)
+  let value: T
 
+  try {
+    value = await readJson<T>(get, res)
+  } catch (error) {
+    // Out of time halfway through the body reads as a plain abort; the signal says which it was.
+    throw accountFailure(account, init.signal?.aborted ? init.signal.reason : error)
+  }
   stillCurrent(account)
 
   return value

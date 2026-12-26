@@ -32,4 +32,18 @@
     <string name="mexerica_tool_linear_link_pr">將拉取請求連結到 Linear</string>
     <string name="mexerica_tool_linear_relate_issues">關聯 Linear 議題</string>
     <string name="mexerica_tool_linear_link_conversation">將 Linear 議題連結到對話</string>
+    <string name="mexerica_tool_todoist_projects">查看 Todoist 專案</string>
+    <string name="mexerica_tool_todoist_sections">查看 Todoist 分區</string>
+    <string name="mexerica_tool_todoist_tasks">讀取 Todoist 任務清單</string>
+    <string name="mexerica_tool_todoist_task">讀取一個 Todoist 任務</string>
+    <string name="mexerica_tool_todoist_completed">查看已完成的 Todoist 任務</string>
+    <string name="mexerica_tool_todoist_create_task">建立 Todoist 任務</string>
+    <string name="mexerica_tool_todoist_edit_task">修改 Todoist 任務</string>
+    <string name="mexerica_tool_todoist_complete_task">完成 Todoist 任務</string>
+    <string name="mexerica_tool_todoist_reopen_task">重新開啟 Todoist 任務</string>
+    <string name="mexerica_tool_todoist_move_task">移動 Todoist 任務</string>
+    <string name="mexerica_tool_todoist_delete_task">刪除 Todoist 任務</string>
+    <string name="mexerica_tool_confluence_confirm">確認 Confluence 中的操作</string>
+    <string name="mexerica_tool_treg_call">使用 Treg 付費工具</string>
+    <string name="mexerica_tool_treg_answer">取得 Treg 結果</string>
 </resources>

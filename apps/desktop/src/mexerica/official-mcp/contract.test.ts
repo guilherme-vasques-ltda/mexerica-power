@@ -63,7 +63,12 @@ test('a server added by address is an official connector only on its exact https
   assert.equal(officialMcpAt('https://mcp.bling.com.br/mcp'), 'bling')
   assert.equal(officialMcpAt('https://mcp.monid.ai/v1'), 'monid')
   assert.equal(officialMcpAt('https://mcp.clerk.com/mcp'), 'clerk')
+  assert.equal(officialMcpAt('https://mcp.neon.tech/mcp?readonly=true'), 'neon')
+  assert.equal(officialMcpAt('https://mcp.trello.com/v1'), 'trello')
+  assert.equal(officialMcpAt('https://treg.to/mcp/'), 'treg')
   for (const address of [
+    // Atlassian's server also has Jira and more: an address there is not taken for Confluence.
+    'https://mcp.atlassian.com/v2/mcp',
     'http://rankagents.app/mcp',
     'https://rankagents.app.evil.example/mcp',
     'https://evil.example/rankagents.app',
@@ -88,10 +93,14 @@ test('the cards, ids and categories match the server contract', () => {
       'himetrica',
       'dinzo',
       'keepa',
+      'confluence',
       'rankagents',
       'bling',
       'monid',
       'clerk',
+      'neon',
+      'trello',
+      'treg',
     ],
   )
   assert.deepEqual(OFFICIAL_MCP_IDS.map(officialMcpCategory), [
@@ -105,10 +114,14 @@ test('the cards, ids and categories match the server contract', () => {
     'research',
     'finance',
     'research',
+    'document',
     'research',
     'sales',
     'research',
     'infrastructure',
+    'infrastructure',
+    'project-management',
+    'research',
   ])
 })
 
@@ -175,6 +188,19 @@ test('an unavailable Keepa with an empty account list stays hidden', () => {
   })
 
   assert.deepEqual(providers, [])
+})
+
+test('Confluence and Trello show only when the server sends them, and other apps ignore an id they do not know', () => {
+  const dinzo = { id: 'dinzo', name: 'Dinzo', available: true, broadOnly: false }
+  const confluence = { ...dinzo, id: 'confluence', name: 'Confluence', connections: [] }
+  const trello = { ...dinzo, id: 'trello', name: 'Trello', connections: [] }
+  const ids = (...providers: object[]) =>
+    parseOfficialMcpList({ version: 1, providers })?.map(({ id }) => id)
+
+  assert.deepEqual(ids(dinzo), ['dinzo'])
+  assert.deepEqual(ids(confluence, dinzo), ['dinzo', 'confluence'])
+  assert.deepEqual(ids({ ...confluence, id: 'confluence-next' }, dinzo), ['dinzo'])
+  assert.deepEqual(ids(trello, confluence, dinzo), ['dinzo', 'confluence', 'trello'])
 })
 
 test('the list keeps known providers in the app order, with their connection', () => {
@@ -275,6 +301,7 @@ test('errors map to what the person is told', () => {
   assert.equal(officialMcpError('access_denied'), 'cancelled')
   assert.equal(officialMcpError('official_mcp_not_ready'), 'expired')
   assert.equal(officialMcpError('official_mcp_broad_consent'), 'broad_consent')
+  assert.equal(officialMcpError('official_mcp_one_project'), 'one_project')
   assert.equal(officialMcpError('official_mcp_unavailable'), 'unavailable')
   assert.equal(officialMcpError('official_mcp_provider_changed'), 'failed')
   assert.equal(officialMcpError(undefined), 'failed')
@@ -306,12 +333,20 @@ test("only an https sign-in page on the provider's own host opens", () => {
   assert.equal(isAuthorizeUrl('dinzo', 'https://api.dinzo.com.br/oauth/authorize'), true)
   assert.equal(isAuthorizeUrl('rankagents', 'https://rankagents.app/oauth/authorize'), true)
   assert.equal(isAuthorizeUrl('rankagents', 'https://www.rankagents.app/oauth/authorize'), false)
+  assert.equal(isAuthorizeUrl('confluence', 'https://auth.atlassian.com/authorize?x=1'), true)
+  assert.equal(isAuthorizeUrl('confluence', 'https://acme.atlassian.net/authorize'), false)
   assert.equal(isAuthorizeUrl('bling', 'https://mcp.bling.com.br/authorize'), true)
   assert.equal(isAuthorizeUrl('bling', 'https://www.bling.com.br/authorize'), false)
   assert.equal(isAuthorizeUrl('monid', 'https://clerk.app.monid.ai/oauth/authorize'), true)
   assert.equal(isAuthorizeUrl('monid', 'https://monid.ai/oauth/authorize'), false)
   assert.equal(isAuthorizeUrl('clerk', 'https://clerk.clerk.com/oauth/authorize'), true)
   assert.equal(isAuthorizeUrl('clerk', 'https://dashboard.clerk.com/oauth/authorize'), false)
+  assert.equal(isAuthorizeUrl('neon', 'https://mcp.neon.tech/api/authorize'), true)
+  assert.equal(isAuthorizeUrl('neon', 'https://neon.tech/api/authorize'), false)
+  assert.equal(isAuthorizeUrl('trello', 'https://auth.atlassian.com/authorize?x=1'), true)
+  assert.equal(isAuthorizeUrl('trello', 'https://trello.com/authorize'), false)
+  assert.equal(isAuthorizeUrl('treg', 'https://treg.to/oauth/authorize'), true)
+  assert.equal(isAuthorizeUrl('treg', 'https://www.treg.to/oauth/authorize'), false)
   assert.equal(isAuthorizeUrl('conty', 'https://api.dinzo.com.br/oauth/authorize'), false)
   assert.equal(isAuthorizeUrl('himetrica', 'https://www.himetrica.com/oauth/authorize'), false)
 })

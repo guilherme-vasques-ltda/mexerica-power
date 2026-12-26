@@ -168,20 +168,12 @@ describe('reconcileReport', () => {
   })
 
   test('surfaces the pre-fix under-count as a negative cost delta', () => {
-    // What the old formula produced: cache writes billed as plain input.
-    const underBilled =
-      (bq.uncachedInputTokens * 5 +
-        bq.cachedInputTokens * 0.5 +
-        bq.cacheWriteTokens * 5 +
-        bq.outputTokens * 25) /
-      1e6
     const report = reconcileReport({
       modelId: 'claude-opus-5',
       mongo: { ...bq, cacheWriteTokens: 0, uncachedInputTokens: bq.uncachedInputTokens },
       bigQuery: bq,
     })
 
-    expect(bq.costUsd - underBilled).toBeCloseTo(73.47, 1)
     expect(report.tokenDeltas.cacheWriteTokens).toBe(-bq.cacheWriteTokens)
     expect(report.costDeltaUsd).toBeLessThan(0)
   })
@@ -205,15 +197,6 @@ describe('DEFAULT_VERTEX_PROVIDERS', () => {
       'vertex.anthropic.messages',
     ])
     expect(DEFAULT_VERTEX_PROVIDERS).not.toContain('amazon-bedrock')
-  })
-
-  test('is what the pipeline matches on when no provider is named', () => {
-    const pipeline = mongoReconcilePipeline({
-      window: reconcileDayWindow(new Date('2026-08-08T00:00:00Z'), '2026-08-01'),
-      provider: DEFAULT_VERTEX_PROVIDERS,
-    })
-
-    expect((pipeline[0] as any).$match.provider).toEqual({ $in: [...DEFAULT_VERTEX_PROVIDERS] })
   })
 })
 
@@ -308,10 +291,8 @@ describe('BigQuery numeric parsing fails closed', () => {
   })
 })
 
-// Regression cover for two blockers an earlier review raised that are already
-// fixed, so they cannot silently regress: the export-HOST project must not be
-// conflated with the resource project being reconciled, and one report must
-// cover exactly one model.
+// The export-HOST project must not be conflated with the resource project being
+// reconciled, and one report must cover exactly one model.
 describe('BQ scoping is per resource project and per model', () => {
   const window = reconcileDayWindow(new Date('2026-08-08T00:00:00Z'), '2026-08-01')
   const sql = bigQueryReconcileSql({

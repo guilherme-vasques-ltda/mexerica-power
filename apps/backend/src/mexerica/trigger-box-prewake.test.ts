@@ -121,6 +121,7 @@ test('a daily routine on a Box gets one wake 2 minutes before its fire, with an 
 
   expect(jobId).toBe(prewakeJobId(triggerId, fireAt))
   expect(jobId).not.toContain(':')
+  // Never `triggerId`: a worker from before prewakes would take the job for a cron fire.
   expect([...jobs.values()]).toEqual([
     {
       name: BOX_PREWAKE_JOB,
@@ -309,16 +310,6 @@ test('the job wakes the Box once for its slot, and nothing for a slot that moved
   trigger = null
   expect(await runPrewake({ prewakeOf: triggerId, fireAt })).toBe('not-due')
   expect(wakes).toEqual([])
-})
-
-test('a job never carries triggerId, so a worker from before it cannot take it for a cron fire', async () => {
-  const { queue, jobs } = fakeQueue()
-
-  await schedulePrewake(queue, { triggerId })
-  const [job] = [...jobs.values()]
-
-  expect(job?.data).toEqual({ prewakeOf: triggerId, fireAt: expect.any(String) })
-  expect('triggerId' in (job?.data ?? {})).toBe(false)
 })
 
 test('a Task whose fire would not be authorized gets no wake, early or at the fire', async () => {

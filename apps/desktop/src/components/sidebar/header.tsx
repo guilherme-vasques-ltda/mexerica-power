@@ -19,10 +19,8 @@ import { SidebarHistoryButtons } from './history-buttons'
 import { SidebarToggleButton } from './nav-stack'
 import { TeamSwitcherMenu } from './team-switcher-menu'
 import type { TeamSwitcherActions } from './team-switcher-menu'
-import { SidebarStatsButton } from './SidebarStatsButton'
 
 import type { ChatLookup, HistoryTimeline } from './historyRows'
-import type { SidebarStatsButtonProps } from './SidebarStatsButton'
 import type { AccountSummary, UserInfo } from '../../types'
 import type { BreadcrumbSegment } from '../Toolbar'
 import type { ReactNode } from 'react'
@@ -40,9 +38,7 @@ export function SidebarHeaderBar({
   history,
   chatOf,
   onSearch,
-  stats,
 }: {
-  stats?: SidebarStatsButtonProps
   onToggleCollapse?: () => void
   canGoBack: boolean
   canGoForward: boolean
@@ -60,9 +56,8 @@ export function SidebarHeaderBar({
       <div className="titlebar-no-drag flex items-center titlebar-lead-pad">
         {onToggleCollapse && <SidebarToggleButton collapsed={false} onClick={onToggleCollapse} />}
         {onSearch && <SidebarSearchButton onSearch={onSearch} />}
-        {stats && <SidebarStatsButton {...stats} />}
       </div>
-      <div className={stats ? '[&_button]:w-6' : undefined}>
+      <div>
         <SidebarHistoryButtons
           canGoBack={canGoBack}
           canGoForward={canGoForward}
@@ -137,6 +132,20 @@ export function SidebarUserEntry({
   const name = user.name || user.username || user.email
   const [waiting, setWaiting] = useState<AccountSummary[]>([])
 
+  async function logOutOfAll() {
+    if (!(await api.authMayLeave())) return
+    const undo = signOutLocally()
+
+    try {
+      await api.authSignOutAllAccounts()
+    } catch (e: unknown) {
+      // Said, not downgraded to signing out of this account alone; and
+      // this window's drafts come back, since every account stays.
+      undo(user)
+      toast.apiError(t('Could not log out'), e)
+    }
+  }
+
   return (
     <Menu
       onOpenChange={(open) => {
@@ -195,19 +204,7 @@ export function SidebarUserEntry({
           {t('Log out')}
         </MenuItem>
         {waiting.length > 0 && (
-          <MenuItem
-            icon={<Users className="h-3.5 w-3.5" />}
-            onClick={() => {
-              const undo = signOutLocally()
-
-              // Said, not downgraded to signing out of this account alone; and
-              // this window's drafts come back, since every account stays.
-              void api.authSignOutAllAccounts().catch((e: unknown) => {
-                undo(user)
-                toast.apiError(t('Could not log out'), e)
-              })
-            }}
-          >
+          <MenuItem icon={<Users className="h-3.5 w-3.5" />} onClick={() => void logOutOfAll()}>
             {t('Log out of all accounts')}
           </MenuItem>
         )}

@@ -463,9 +463,10 @@ final class ChatSession {
         let shown = loaded ? signature() : nil
         do {
             let observedAt = ProcessInfo.processInfo.systemUptime
-            await MexericaReactions.shared.refresh(token: token, teamId: teamId)
-            try Task.checkCancellation()
+            // Read beside the conversation and awaited before it shows, so the react button does not come in late.
+            async let reactionsRead: Void = MexericaReactions.shared.refresh(token: token, teamId: teamId)
             let detail = try await NuphosAPI.conversationDetail(token: token, teamId: teamId, sessionId: sessionId)
+            await reactionsRead
             try Task.checkCancellation()
             if let shown, streaming || signature() != shown { return }
             loadError = nil
@@ -573,9 +574,8 @@ final class ChatSession {
         return reply.parts.compactMap { if case .text(let t) = $0 { t.text } else { nil } }.joined()
     }
 
-    /// Sends text plus attachments. Runtime agents get every attachment from
-    /// the transfer store, so the chat request stays small. The built-in agent
-    /// still reads photos inline for vision; its files upload first.
+    /// Sends text plus attachments. Every attachment goes through the transfer
+    /// store, so the chat request stays small.
     func send(_ submission: ComposerSubmission) {
         let trimmed = submission.text.trimmingCharacters(in: .whitespacesAndNewlines)
         let attachments = submission.attachments
@@ -1035,19 +1035,8 @@ final class ChatSession {
         send("Requested changes to the plan. \(reason)")
     }
 
-    // MARK: - Feedback
-
-    func rate(messageId: String, rating: String?) async {
-        guard ownsChat else { return }
-        try? await AgentChatAPI.feedback(token: token, teamId: teamId, sessionId: sessionId, messageId: messageId, rating: rating)
-        if let i = messages.firstIndex(where: { $0.id == messageId }) { messages[i].feedback = rating }
-    }
-
     // MARK: - Stop
 
-    /// Asks the runtime to stop. The stream stays open: the runtime closes
-    /// the turn with its own terminal frames (and persists what it did). If
-    /// those never come, the turn is closed locally after the last probe.
     /// Mexerica (MEP-1429): the first turn's mode, asked again; false when Stop came meanwhile, and the turn does not go out.
     private func confirmedFirstMode(_ id: String, _ submission: ComposerSubmission?) async -> Bool {
         guard permissionMode == .bypass, let confirm = confirmFirstMode else { return true }
@@ -1059,6 +1048,9 @@ final class ChatSession {
         return true
     }
 
+    /// Asks the runtime to stop. The stream stays open: the runtime closes
+    /// the turn with its own terminal frames (and persists what it did). If
+    /// those never come, the turn is closed locally after the last probe.
     func stop() {
         if let id = messages.last?.id, firstTurn.stop(messages: &messages, failed: &failedSubmission) { MexericaOfflineSend.shared.sender.discard(id); stoppedByUser = true; return }
         if isNativeRuntime {
@@ -1317,6 +1309,8 @@ final class ChatSession {
         let serverTotal = (detail.messagesFirstIndex ?? 0) + detail.messages.count
         let localTotal = baseIndex + messages.count
         guard rewound || serverTotal >= localTotal, !detail.messages.isEmpty else { return }
+        // The answer went on by itself after a restart: nothing to ask for.
+        if serverTotal > localTotal, detail.messages.last?.role == .assistant, error == describeStall(Paused(reason: "shutdown", detail: nil)) { error = nil }
 
         let serverBase = detail.messagesFirstIndex ?? 0
         let adopted: [ChatMessage]
@@ -1606,6 +1600,12 @@ final class ChatSession {
                     phaseLabel = String(localized: "Waiting for the runtime to be ready…")
                     try? await Task.sleep(for: backoff(notReadyRetries, base: 0.5, max: 3))
                     continue
+                // A restart answers so for longer than one try: a run already followed waits as for any lost connection.
+                case .other(_, _, let code) where isNativeRuntime && (accepted || options.explicitResume) && reconnects < 20 && [502, 503, 504, 520, 521, 522, 523, 524].contains(code):
+                    reconnects += 1
+                    phaseLabel = String(localized: "Reconnecting…")
+                    try? await Task.sleep(for: backoff(reconnects, base: 0.5, max: 3))
+                    continue
                 case .other(_, _, let code) where reconnects == 0 && [502, 503, 504, 520, 521, 522, 523, 524].contains(code) && gatewayRetries < 3:
                     gatewayRetries += 1
                     try? await Task.sleep(for: backoff(gatewayRetries, base: 0.7, max: 5))
@@ -1703,8 +1703,8 @@ final class ChatSession {
             return
         case "atlas-turn-complete", "atlas-turn-paused":
             awaitingAdmission = false
-            if let turn = frame["turnKey"]?.stringValue ?? currentStreamId {
-                ConversationUnread.forAccount(token).observe(team: teamId, session: sessionId, turn: turn)
+            if (frame["turnKey"]?.stringValue ?? currentStreamId) != nil {
+                ConversationUnread.forAccount(token).observe(team: teamId, session: sessionId)
             }
             phaseLabel = nil
             return

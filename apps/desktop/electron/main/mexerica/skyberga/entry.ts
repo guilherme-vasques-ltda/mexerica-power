@@ -1,9 +1,15 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { desktopFeatures } from '../../../../../../packages/skyberga/src/release.ts'
+
+const ON = /^(1|true|yes|on)$/i
+
 export const skybergaEnabled = (
   platform = process.platform,
   flag = process.env.MEXERICA_SKYBERGA_ENABLED,
-) => desktopFeatures.panel && platform === 'darwin' && (!flag || /^(1|true|yes|on)$/i.test(flag))
+) =>
+  desktopFeatures.panel &&
+  // On Windows it waits for the proof with the installed app, so there it starts only when asked.
+  (platform === 'darwin' ? !flag || ON.test(flag) : platform === 'win32' && ON.test(flag ?? ''))
 
 type Link = {
   locked: () => boolean

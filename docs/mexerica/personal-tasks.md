@@ -20,6 +20,9 @@ server signing secret; rotating that secret can invalidate in-flight retries,
 which should be reconciled by reloading. Operation IDs may be retried for 24
 hours; expired requests are rejected, not replayed as new writes.
 The server rechecks expiration after each read and before a transaction writes.
+`POST /apply` answers with the new revision. With `Prefer: return=representation` it also
+answers with the whole list as saved (`snapshot`, the same as `GET /snapshot`), so the page
+does not read it again; receipts never hold that list.
 
 The pilot requires MongoDB with transactions. Writes check that the account
 and team are still active and the person still belongs to the team, inside the
@@ -39,11 +42,19 @@ limit is 500 per list; finished time older than 90 days makes room for new. A se
 from before this feature keeps tasks working but drops the reserved time of a list it
 writes to, which matters only when rolling a server back. An older app ignores it.
 
+Quick tasks typed in a row on Desktop wait in memory and are saved one at a time, after any
+change already being saved. The first failure, or a list that can no longer be read, gives
+the texts not saved back to the field; leaving the page does not stop them, and a request
+for an account that is no longer signed in is refused before it leaves the computer.
+
 The pilot does not queue edits offline. A missing write response can be retried
 with the same operation from the open page. When a refresh fails temporarily,
 the open page keeps its draft in memory for the same server, account and team,
 marks the list as possibly out of date, and blocks writes until the next
 successful refresh. An access denial or scope change clears the draft and list.
+A write refused with 404 may mean either a task or list deleted on another device
+or an area no longer available, so the client reads the list again once: that read
+clears everything if access ended, and otherwise the draft stays with a message.
 Before offering offline edits, add
 an account-scoped, protected local store with a durable outbox; then verify
 restart, lost responses, reconciliation, logout and missing system protection.

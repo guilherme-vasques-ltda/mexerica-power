@@ -33,7 +33,6 @@ const reply = (markdown: string) =>
 const toolPart = (part: Partial<ToolPart>) =>
   renderToStaticMarkup(
     createElement(UiBlockToolPart, {
-      now: 0,
       part: {
         type: 'tool',
         toolCallId: 'c1',
@@ -70,17 +69,6 @@ test('an invalid fence shows its fallback with no error on screen', () => {
   assert.doesNotMatch(html, /<section/)
 })
 
-test('a block this app does not draw shows its Markdown fallback', () => {
-  const sources = {
-    v: 1,
-    type: 'sources',
-    props: { items: [{ id: 1, title: 'Relatório exemplo', url: 'https://docs.example.com/q4' }] },
-  }
-
-  assert.match(toolPart({ output: sources }), /Relatório exemplo/)
-  assert.match(reply(fence(JSON.stringify(sources))), /Relatório exemplo/)
-})
-
 test('a catalog callout matches the Markdown Callout visual, supports success + link, and sanitizes HTML', () => {
   const callout = {
     v: 1,
@@ -102,19 +90,36 @@ test('a catalog callout matches the Markdown Callout visual, supports success + 
   assert.equal(fromTool.toLowerCase().includes('<script'), false)
 })
 
-test("a fence with nothing to show stays code, and a person's reply is not drawn", () => {
-  assert.match(reply(fence('{not json')), /\{not json/)
+test('an incomplete call shows the fruit until the block can be drawn', () => {
+  const html = toolPart({ state: 'input-streaming', input: {} })
+
+  assert.match(html, /data-motion="loading"/)
+  assert.match(html, /role="status"/)
+  assert.doesNotMatch(toolPart({ output: CARD }), /data-motion=/)
+})
+
+test("a broken visual hides its internals and a person's code stays intact", () => {
+  const unavailable = reply(fence('{not json'))
+
+  assert.doesNotMatch(unavailable, /not json/)
+  assert.match(unavailable, /Preview unavailable|Pré-visualização indisponível/)
   const person = renderToStaticMarkup(
     createElement(MessageResponse, { children: fence(JSON.stringify(CARD)) }),
   )
 
   assert.doesNotMatch(person, /<section/)
+  assert.match(person, /info-card/)
 })
 
-test('a failed render_ui call keeps the tool row', () => {
-  const html = toolPart({ state: 'output-error', errorText: 'invalid', input: CARD })
-
-  assert.doesNotMatch(html, /<section/)
+test('failed or unreadable visuals show a short notice without the tool details', () => {
+  for (const html of [
+    toolPart({ state: 'output-error', errorText: 'invalid', input: CARD }),
+    toolPart({ output: { type: 'invalid' } }),
+  ]) {
+    assert.match(html, /Preview unavailable|Pré-visualização indisponível/)
+    assert.doesNotMatch(html, /<section|invalid|render_ui/)
+  }
+  assert.match(toolPart({ output: { fallback: 'Sem pedidos ainda' } }), /Sem pedidos ainda/)
 })
 
 test('sources block renders URL + file sources without third-party images and wires [2] citation marker', () => {
@@ -182,4 +187,54 @@ test('a valid data-table renders typed columns, filter input, and pagination for
   assert.match(html, /Showing 1–50 of 60|Mostrando 1–50 de 60/)
   assert.match(html, /https:\/\/erp\.example\.com\/orders\/1/)
   assert.match(html, /Dados fictícios/)
+})
+
+test('an interactive draft appears in the Bot reply from both a fence and a tool, with plain labels', () => {
+  const drafts = [
+    {
+      v: 1,
+      type: 'task-board',
+      props: {
+        title: 'Plano',
+        columns: [
+          { label: 'Hoje', tasks: [{ label: '<b>Nina</b>' }] },
+          { label: 'Amanhã', tasks: [] },
+        ],
+      },
+    },
+    {
+      v: 1,
+      type: 'layout-plan',
+      props: {
+        title: 'Lugares',
+        columns: 2,
+        places: [{ label: '<b>Nina</b>' }, { label: 'Caju' }],
+      },
+    },
+    {
+      v: 1,
+      type: 'quantity-estimate',
+      props: {
+        title: 'Guias',
+        quantityLabel: '<b>Nina</b>',
+        groupLabel: 'Grupo',
+        extraLabel: 'Reserva',
+        resultLabel: 'Guias',
+        quantity: 696,
+        perUnit: 2,
+        extraPercent: 10,
+        currency: 'BRL',
+        unitPrice: 0.8,
+      },
+    },
+  ]
+
+  for (const draft of drafts) {
+    for (const html of [reply(fence(JSON.stringify(draft))), toolPart({ output: draft })]) {
+      assert.ok(html.includes(`data-ui-block="${draft.type}"`))
+      assert.match(html, /&lt;b&gt;Nina&lt;\/b&gt;/)
+      assert.doesNotMatch(html, /<b>Nina|<iframe/)
+      if (draft.type === 'quantity-estimate') assert.match(html, /383/)
+    }
+  }
 })

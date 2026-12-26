@@ -7,7 +7,10 @@ import { t } from '../../i18n'
 
 import { LocalProcessActions } from './LocalProcessActions'
 
-import type { LocalListener, LocalPortsSnapshot } from '../../api/local-diagnostics-types'
+import type {
+  LocalListener,
+  LocalPortsSnapshot,
+} from '../../../shared/types/local-diagnostics-types'
 
 const REFRESH_MS = 10_000
 

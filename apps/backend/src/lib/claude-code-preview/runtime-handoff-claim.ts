@@ -1,7 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // Which replica adopts a handed-off turn, and which handoffs are refused
-// instead. Split out of runtime-handoff.ts, which had reached the file line
-// limit, so the age policy below has somewhere to be explained.
+// instead.
 import { randomUUID } from 'node:crypto'
 
 import { getConversationBySessionId, markConversationWorkLost } from '@/lib/agent/db'

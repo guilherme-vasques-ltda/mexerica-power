@@ -1,4 +1,4 @@
-// Gmail through the connection the person already made: the same mailbox operations, asked of Gmail's own API.
+// Gmail, however the person connected it: the same mailbox operations, asked of Gmail's own API.
 import { LIMITS } from './contract'
 import { mailErrors } from './errors'
 import {
@@ -65,7 +65,7 @@ function gmailId(id: string): string {
   return id
 }
 
-export function createGmailMailbox({ request, ask, verify }: GmailConnection) {
+export function createGmailMailbox({ request, ask, readyToSend }: GmailConnection) {
   const one = async (
     row: GmailRow,
     run: MailRun,
@@ -260,7 +260,7 @@ export function createGmailMailbox({ request, ask, verify }: GmailConnection) {
   }
 
   const sender: Sender<GmailRow> = {
-    ready: verify,
+    ready: readyToSend,
 
     async send(row, raw, _to, signal, reply) {
       const answer = await request(
