@@ -39,6 +39,10 @@ export const leaveChatScenarios: Scenario[] = [
       if (!offered.includes('Leave chat') || offered.some((label) => label.startsWith('Archive')))
         throw new Error(`A teammate's group chat offers ${offered.join(', ')}`)
       await page.getByRole('menuitem', { name: 'Leave chat' }).click()
+      const confirm = page.getByRole('dialog', { name: 'Leave chat', exact: true })
+
+      await confirm.getByRole('button', { name: 'Leave chat', exact: true }).click()
+      await confirm.waitFor({ state: 'detached' })
       await row.waitFor({ state: 'detached', timeout: 15_000 })
       await until('the server to drop the chat from my shared list', async () =>
         (await listed(stack, stack.token, 'shared', 'channel')).every(
