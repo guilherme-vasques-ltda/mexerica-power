@@ -29,6 +29,7 @@ import { BOX_ACCOUNTS_TEAM_DATA } from './box-accounts-data'
 import { CALENDAR_TEAM_DATA } from './calendly-data'
 import { CHAT_PREVIEW_TEAM_DATA } from './chat-preview-data'
 import { CHAT_RECEIPT_TEAM_DATA } from './chat-receipt-data'
+import { CLOUD_AGENT_DATA } from './cloud-agent-data'
 import { CLOUD_MACHINES_TEAM_DATA } from './cloud-machines-data'
 import { CLOUD_STOCK_TEAM_DATA } from './cloud-stock-data'
 import { CODING_PLUGIN_DATA } from './coding-plugin-data'
@@ -358,6 +359,7 @@ export const MEXERICA_TEAM_DATA: TeamDataEntry[] = [
   ...DEVICE_APPS_TEAM_DATA,
   ...GOOGLE_LINK_TEAM_DATA,
   ...ADMIN_DATA,
+  ...CLOUD_AGENT_DATA,
   ...VAULT_ENTRIES_TEAM_DATA,
   ...SEARCH_TEAM_DATA,
   ...REWIND_TEAM_DATA,

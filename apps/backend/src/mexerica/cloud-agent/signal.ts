@@ -1,0 +1,104 @@
+// A signed report from an enrolled machine. The machine and its generation come from the key,
+// never from what was sent.
+
+import { createPublicKey, verify } from 'node:crypto'
+
+import { AppError } from '@/lib/errors'
+
+import { receiveSignal } from '../cloud-stock/machines'
+
+import { SIGNAL_DOMAIN, SIGNAL_MAX_SKEW_MS, signalSchema } from './contract'
+import { sha256 } from './enrollment'
+import { stockGeneration } from './generation'
+import { healthProblems, measuredSize } from './health'
+import { agentMachines } from './store'
+
+import type { Signal } from './contract'
+import type { AgentMachine } from './store'
+
+export type SignedSignal = { publicKey: string; signature: string; body: string }
+
+const unknown = () =>
+  new AppError(401, 'unknown_machine', 'This machine identity is not valid; enroll it again')
+
+function signedBy({ publicKey, signature, body }: SignedSignal): boolean {
+  try {
+    const key = createPublicKey({
+      key: { kty: 'OKP', crv: 'Ed25519', x: publicKey },
+      format: 'jwk',
+    })
+
+    return verify(null, Buffer.from(SIGNAL_DOMAIN + body), key, Buffer.from(signature, 'base64url'))
+  } catch {
+    return false
+  }
+}
+
+function read(body: string): Signal {
+  try {
+    return signalSchema.parse(JSON.parse(body))
+  } catch {
+    throw new AppError(400, 'bad_signal', 'The report is not in a known form')
+  }
+}
+
+/** Each machine needs its own way out, and keeps it. */
+async function egressProblem(machine: AgentMachine, egressHash: string) {
+  if (machine.egressHash && machine.egressHash !== egressHash) return 'egress_changed'
+  const shared = await agentMachines().findOne({
+    _id: { $ne: machine._id },
+    egressHash,
+    publicKey: { $exists: true },
+  })
+
+  return shared ? 'egress_shared' : undefined
+}
+
+export async function acceptSignal(
+  signed: SignedSignal,
+  observedAddress: string | undefined,
+  now = new Date(),
+): Promise<{ healthy: boolean; problems: string[] }> {
+  const machine = await agentMachines().findOne({ publicKey: signed.publicKey })
+
+  if (!machine || !signedBy(signed)) throw unknown()
+  if ((await stockGeneration(machine._id)) !== machine.generation) throw unknown()
+  const signal = read(signed.body)
+
+  if (Math.abs(now.getTime() - signal.sentAt) > SIGNAL_MAX_SKEW_MS)
+    throw new AppError(409, 'clock_skew', 'The machine clock is off')
+
+  const egressHash = observedAddress ? sha256(observedAddress) : undefined
+  const found = egressHash ? await egressProblem(machine, egressHash) : undefined
+  const quarantine = machine.quarantine ?? found
+  const fresh = await agentMachines().updateOne(
+    {
+      _id: machine._id,
+      publicKey: signed.publicKey,
+      $or: [{ lastSentAt: { $exists: false } }, { lastSentAt: { $lt: signal.sentAt } }],
+    },
+    {
+      $set: {
+        lastSentAt: signal.sentAt,
+        ...(egressHash && !machine.egressHash ? { egressHash } : {}),
+        ...(quarantine ? { quarantine } : {}),
+      },
+    },
+  )
+
+  if (!fresh.matchedCount) throw new AppError(409, 'replayed', 'This report was already received')
+  const problems = [
+    ...healthProblems(signal),
+    ...(quarantine ? [quarantine] : []),
+    ...(egressHash ? [] : ['egress_unknown']),
+  ]
+  const healthy = problems.length === 0
+  const kept = await receiveSignal(
+    { machineId: machine._id, generation: machine.generation, healthy, size: measuredSize(signal) },
+    now,
+  )
+
+  if (!kept) throw new AppError(409, 'stale_signal', 'This report arrived out of order')
+
+  return { healthy, problems }
+}
