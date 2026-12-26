@@ -13,6 +13,22 @@ import type {
 
 const calls: { name: string; args: unknown[] }[] = []
 
+let latest: TodoistState | null = null
+let destination: string | null = 'b1'
+
+mock.module('../../hooks/useCurrentUser', () => ({ useCurrentUser: () => ({ id: 'me' }) }))
+mock.module('../../components/channels/botChannel', () => ({
+  openChatWithBot: async (...args: unknown[]) => {
+    calls.push({ name: 'chat', args })
+
+    return 'private'
+  },
+}))
+mock.module('../chat/private-bot', () => ({ privateDestination: async () => destination }))
+mock.module('../../app/workspace/openInApp', () => ({
+  openInApp: (href: string) => calls.push({ name: 'navigate', args: [href] }),
+}))
+mock.module('../../components/sidebar/sidebarModeStore', () => ({ setSidebarMode: () => {} }))
 mock.module('../../components/ui/toast', () => ({
   toast: {
     error: (...args: unknown[]) => calls.push({ name: 'error', args }),
@@ -66,7 +82,12 @@ mock.module('../../components/ui/select', () => ({
 mock.module('../composio/ConnectionLogo', () => ({ ConnectionLogo: () => null }))
 mock.module('../../components/sidebar/agentSessions', () => ({
   useAgentSessions: () => ({
-    data: [{ sessionId: 'b1', title: 'Agenda', isOwner: true, avatar: '05-rembrandt' }],
+    data: [
+      { sessionId: 'b1', title: 'Agenda', isOwner: true, avatar: '05-rembrandt' },
+      { sessionId: 'b2', title: 'Notes', isOwner: true, avatar: '05-rembrandt' },
+      { sessionId: 'leader', title: 'Berga', isOwner: true, avatar: '05-rembrandt', berga: true },
+      { sessionId: 'other', title: 'Other', isOwner: false, avatar: '05-rembrandt' },
+    ],
   }),
 }))
 
@@ -121,7 +142,7 @@ const record =
     return reply
   }
 const windowApi = {
-  mexericaTodoistList: async () => null,
+  mexericaTodoistList: async () => latest,
   mexericaTodoistStart: record('start'),
   mexericaTodoistDisconnect: record('disconnect', { revoked: true }),
   mexericaTodoistProjects: async () => [
@@ -165,6 +186,7 @@ async function render(shown: TodoistState) {
   const { TodoistPage } = await import('./TodoistPage')
   const { queryClient } = await import('../../lib/query/client')
 
+  latest = shown
   queryClient.clear()
   calls.length = 0
   const dom = setUpDom()
@@ -392,5 +414,93 @@ test('a server with Todoist off says who turns it on', async () => {
 
   assert.ok(view.text().includes('An administrator needs to turn on Todoist on this server.'))
   assert.equal(view.button('Connect for sync'), undefined)
+  await view.unmount()
+})
+
+const readAccount = account({
+  readOnly: true,
+  bots: [{ botId: 'b1', effects: ['read'] }],
+  projectIds: ['p1'],
+})
+const action = 'View open tasks'
+
+test('requires a capable server, an active account, my own non-leader Bot and project read access', async () => {
+  const view = await render(state({ bots: readAccount }))
+
+  assert.equal(view.button(action), undefined)
+  for (const extra of [
+    { status: 'reconnect' as const },
+    { bots: [{ botId: 'b1', effects: ['edit' as const] }] },
+    { bots: ['other', 'leader'].map((botId) => ({ botId, effects: ['read' as const] })) },
+    { projectIds: [] },
+    { projectIds: ['gone'] },
+  ]) {
+    await view.show(state({ openTasks: true, bots: { ...readAccount, ...extra } }))
+    assert.equal(view.button(action), undefined)
+  }
+  assert.match(view.text(), /no longer available/)
+  await view.unmount()
+})
+
+test('explicit Bot and homonymous subproject, appending without sending or syncing', async () => {
+  const { channelSeed, consumeChannelSeed, seedChannelComposer } =
+    await import('../../components/channels/channelSeed')
+  const original = windowApi.mexericaTodoistProjects
+
+  windowApi.mexericaTodoistProjects = async () => [
+    { id: 'p1', name: 'Casa', shared: false, inbox: false },
+    { id: 'p2', name: 'Casa', parentId: 'p1', shared: false, inbox: false },
+  ]
+  const view = await render(
+    state({
+      openTasks: true,
+      bots: account({
+        allProjects: true,
+        bots: ['b1', 'b2'].map((botId) => ({ botId, effects: ['read'] })),
+      }),
+    }),
+  )
+
+  try {
+    seedChannelComposer('private', 'Draft')
+    assert.ok(view.button(action)?.disabled)
+    await view.click('Notes')
+    assert.ok(view.button(action)?.disabled)
+    await view.click('Casa / Casa · p2')
+    assert.match(view.text(), /quota/)
+    destination = 'b2'
+    await view.click(action)
+    assert.deepEqual(called('chat'), [['team', 'b2']])
+    assert.equal(called('navigate').length, 1)
+    assert.equal(channelSeed('private')?.text, 'Draft')
+    consumeChannelSeed('private')
+    const seed = channelSeed('private')
+
+    assert.equal(seed?.replace, false)
+    assert.equal(seed?.autoSend, undefined)
+    assert.match(seed?.text ?? '', /Todoist project p2/)
+    assert.deepEqual(called('startSync'), [])
+    assert.deepEqual(called('setProjects'), [])
+  } finally {
+    destination = 'b1'
+    consumeChannelSeed('private')
+    windowApi.mexericaTodoistProjects = original
+    await view.unmount()
+  }
+})
+
+test('a revoked grant or changed private destination never receives a draft', async () => {
+  const { channelSeed } = await import('../../components/channels/channelSeed')
+  const view = await render(state({ openTasks: true, bots: readAccount }))
+
+  destination = null
+  await view.click(action)
+  assert.equal(called('chat').length, 1)
+  destination = 'b1'
+  latest = state({ openTasks: true, bots: { ...readAccount, bots: [] } })
+  await view.click(action)
+  assert.equal(called('chat').length, 1)
+  assert.equal(called('navigate').length, 0)
+  assert.equal(channelSeed('private'), null)
   await view.unmount()
 })

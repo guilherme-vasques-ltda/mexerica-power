@@ -56,7 +56,7 @@ export function NewInCalendar({
 
   return (
     <>
-      <Button size="xs" onClick={() => setExpression(MORNING)}>
+      <Button size="sm" onClick={() => setExpression(MORNING)}>
         <Plus aria-hidden className="size-3.5" />
         {t('New automation')}
       </Button>
