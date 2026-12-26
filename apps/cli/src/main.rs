@@ -207,6 +207,13 @@ enum Command {
         #[command(subcommand)]
         command: FilesCommand,
     },
+    /// A computer of the operator's stock: enroll it and report its health. Needs no sign-in.
+    #[cfg(target_os = "linux")]
+    #[command(hide = true)]
+    Machine {
+        #[command(subcommand)]
+        command: mexerica::stock_machine::MachineCommand,
+    },
     /// Install the official wacli on this computer, to run by hand. Needs no sign-in.
     Wacli {
         #[command(subcommand)]
@@ -434,6 +441,8 @@ async fn run(args: Args) -> Result<i32> {
             return Ok(0);
         }
         Some(Command::Update) => return update::update().await,
+        #[cfg(target_os = "linux")]
+        Some(Command::Machine { command }) => return mexerica::stock_machine::command(command).await,
         Some(Command::Wacli { command }) => return mexerica::wacli::command(*command, args.json).await,
         Some(Command::Voice { command: None }) => {
             println!("{}", voice::answer(args.json));
@@ -579,6 +588,8 @@ async fn run(args: Args) -> Result<i32> {
         }
         #[cfg(target_os = "linux")]
         Some(Command::EngineVault) => unreachable!("handled before sign-in"),
+        #[cfg(target_os = "linux")]
+        Some(Command::Machine { .. }) => unreachable!("handled before sign-in"),
         Some(Command::Private(private)) => mexerica::private::command(&ctx, private).await,
         Some(Command::Projects { name }) => mexerica::projects::command(&ctx, name).await,
         Some(Command::Storage) => mexerica::storage::command(&ctx.api, ctx.json).await,

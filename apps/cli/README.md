@@ -29,6 +29,20 @@ on a terminal; the server's join command and services still start `nuphos`.
 Do not use the Nuphos installer or put Mexerica's CLI on a shared PATH.
 Automatic updates are off.
 
+## Stock machines
+
+For whoever runs a server's stock of cloud computers, not for people's own computers. A machine
+enrolls with a one-time code that lasts 10 minutes, keeps its own key and only reports its
+health; it joins no team, opens no port and runs nothing the server sends. On an empty Ubuntu
+24.04 or Debian 12 or 13 x86_64 server, as root, with `install-machine.sh` beside `install.sh`:
+
+```sh
+sh install-machine.sh --server URL
+```
+
+Running it again with a new code reinstalls the identity, and the earlier one stops being
+accepted. No server offers these routes yet.
+
 ## Usage
 
 ```sh
