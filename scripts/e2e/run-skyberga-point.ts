@@ -459,7 +459,8 @@ try {
     nota('abrir: Safari na frente', ms >= 0, { ms, naFrente: naFrente(), painel: await avisos() })
   })
   for (const q of ['a', 'b']) { execFileSync('open', ['-a', 'Safari', `http://127.0.0.1:${porta}/${q}`]); await espera(20_000, () => vivo(q)); await dorme(1_500) }
-  await parte('clicar aqui', async () => {
+  for (const vez of ['cedo', 'depois']) await parte('clicar aqui ' + vez, async () => {
+    if (vez === 'depois') await dorme(10_000)
     await foto('duas-abas')
     if (!(await temCampo())) await escreve('')
     const { x, y } = alvo('Safari')
@@ -467,8 +468,8 @@ try {
     const antes = clicou
     await escreve('clica nisso')
     const ms = await espera(8_000, () => clicou > antes)
-    await dorme(1_500); await foto('clicar')
-    nota('clicar aqui: uma vez, no que esta embaixo do mouse', ms >= 0 && clicou === antes + 1, { ms, cliques: clicou - antes, painel: await avisos(), estado: (await estado(page))?.state })
+    await dorme(1_500); await foto('clicar-' + vez)
+    nota('clicar aqui (' + vez + '): uma vez, no que esta embaixo do mouse', ms >= 0 && clicou === antes + 1, { ms, cliques: clicou - antes, painel: await avisos(), estado: (await estado(page))?.state })
   })
   await parte('fechar aba', async () => {
     const antes = { a: passou('a'), b: vivo('b') }

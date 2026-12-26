@@ -100,6 +100,21 @@ export function createPointed(decide: Parameters<typeof createAxResolver>[0]) {
   }
 }
 
+const LOOKS = 3
+const WAKES_MS = 400
+
+/** A browser still opening its page may not answer in time. Nothing was sent, so it is asked again. */
+async function admit(core: Core, grant: SkybergaGrant) {
+  let admitted = core.runtime.checkCapture(grant)
+
+  for (let look = 1; look < LOOKS && admitted.kind === 'comm_error'; look++) {
+    await new Promise((resolve) => setTimeout(resolve, WAKES_MS))
+    admitted = core.runtime.checkCapture(grant)
+  }
+
+  return admitted
+}
+
 const cursorNow = async (): Promise<PointAt> =>
   (await import('electron')).screen.getCursorScreenPoint()
 
@@ -112,7 +127,7 @@ async function click(
   if (core.controller.snapshot(grant)?.state === 'paused_human') return 'quick_paused'
   if (grant.mode !== 'act') return 'quick_not_allowed'
   const place = await cursor()
-  const admitted = core.runtime.checkCapture(grant)
+  const admitted = await admit(core, grant)
 
   console.error('[clicar] captura', admitted.kind)
   if (admitted.kind === 'policy_denied') return 'quick_protected_app'
