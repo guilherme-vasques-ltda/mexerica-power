@@ -90,6 +90,8 @@ When the desktop app closes, crashes or restarts, it reopens on the same convers
 
 ### Code & GitHub PR integration
 
+If a repository request returns `github_unavailable` (503), GitHub is temporarily unavailable. Try the read again later. You do not need to reinstall the GitHub App.
+
 Inside repository views, inspect changed files, diffs, PR discussions, and check status, and submit **Approve**, **Request changes**, **Comment**, or **Merge** (merge commit, squash, or rebase) using your local `gh auth login` session.
 
 ### When a panel fails
