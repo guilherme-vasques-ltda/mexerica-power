@@ -1,5 +1,25 @@
 # Skyberga main integration
 
+## Linux / X11
+
+The Linux entry stays off. The native path can address an existing X11 control by its
+window, process and accessibility token. It does not fall back to typing in whatever
+window has focus. It uses the same Cua process that returned the token, not a new one.
+`x11-driver.ts` translates AT-SPI roles, removes password data and requires a value
+readback before confirming text. A dispatched but unconfirmed click is not retried.
+
+`skyberga-x11.py` needs a local X11 display, XInput 2, Python 3 with pidfds and the X11
+and Xi shared libraries. It watches for two Escape presses, an input takeover or a lost
+heartbeat. Only a direct child running the bundled driver may be armed. The surface
+reader uses the X11 window ID and physical root coordinates, including monitor offsets.
+The panel has not been verified across monitors with different scale factors.
+
+No global hotkeys, menu, drag, app launch, screen drawing, voice or Live are advertised
+on Linux. A browser without a trusted page origin cannot be targeted. Native Wayland
+does not let an ordinary client inspect other windows' geometry, track global input
+or reliably direct an action to one of those windows. The presence of XWayland does
+not change that: no compositor extension is installed and the helper refuses Wayland.
+
 ## Windows
 
 Off by default until it is proven with the installed app. `MEXERICA_SKYBERGA_ENABLED=1` starts it.

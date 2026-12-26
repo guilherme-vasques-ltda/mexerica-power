@@ -21,6 +21,8 @@ export const STAMP_SOURCES = [
   'prepare.mjs',
   'computer-use-permission.swift',
   'mac-screen-host.swift',
+  'mexerica/skyberga-x11.py',
+  'mexerica/x11_surface.py',
   'rtc-host/main.go',
   'rtc-host/go.mod',
   'rtc-host/go.sum',

@@ -6,7 +6,14 @@ import { join } from 'node:path'
 import type { ServerConfig } from '../../local-runtime/cua-host.ts'
 
 export const nativeHelper = (root: string, name: 'guard' | 'executor') =>
-  join(root, process.platform === 'win32' ? 'skyberga-windows.exe' : `skyberga-${name}`)
+  join(
+    root,
+    process.platform === 'linux'
+      ? 'skyberga-x11.py'
+      : process.platform === 'win32'
+        ? 'skyberga-windows.exe'
+        : `skyberga-${name}`,
+  )
 
 /** The driver of this computer, with the helper letting go of what a cut step left down. */
 export const windowsDriver = (config: ServerConfig | null, helper: string): ServerConfig | null =>
