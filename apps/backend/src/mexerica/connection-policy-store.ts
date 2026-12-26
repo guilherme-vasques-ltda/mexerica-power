@@ -1,42 +1,18 @@
-/* eslint-disable max-lines -- the file was at the limit; the choice for all of a person's Bots adds its lines */
-import { agentConversations } from '@/lib/agent/db'
-import { db } from '@/lib/db'
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { AppError } from '@/lib/errors'
 import { logEvent } from '@/lib/observability'
 
-import { ACCOUNT_BOT, takesAccountsOf } from './account-bot'
 import { withTeamRow } from './composio-connection-slots'
-import { normalizeId } from './composio-departure-marks'
 import { teamConnectionsOn } from './composio-team-connections'
 import { decideConnectionAction } from './connection-policy'
+import { collection, defaultPolicy, openThroughAll, pairFilter } from './connection-policy-read'
 
-import type {
-  ClassifiedAction,
-  ConnectionDecision,
-  ConnectionEffect,
-  ConnectionPolicy,
-  ConnectionPolicyMode,
-} from './connection-policy'
-import type { ClientSession, Collection, ObjectId } from 'mongodb'
+import type { ClassifiedAction, ConnectionDecision, ConnectionPolicy } from './connection-policy'
+import type { ConnectionPair } from './connection-policy-read'
+import type { ClientSession } from 'mongodb'
 
-/** One bot and one connection, both by stable id in one team. */
-export type ConnectionPair = { teamId: string; botId: string; connection: string }
-
-type StoredConnectionPolicy = ConnectionPair & {
-  _id?: ObjectId
-  mode: ConnectionPolicyMode
-  effects: ConnectionEffect[]
-  revision: number
-  updatedBy: string
-  updatedAt: Date
-}
-
-/**
- * The bot id an owner's choice for all their bots is saved under, those made later included. No
- * conversation has it, so a server that does not know it opens nothing.
- */
-export const allBotsOf = (userId: string) => `*:${normalizeId(userId)}`
-const isAllBots = (botId: string) => botId.startsWith('*:')
+export { allBotsOf, connectionPolicyRevisions, followsAllBots } from './connection-policy-read'
+export type { ConnectionPair } from './connection-policy-read'
 
 export type ConnectionPolicyStore = {
   /** The bot's own choice, or its owner's choice for all their bots when it has none. */
@@ -49,18 +25,6 @@ export type ConnectionPolicyStore = {
     actor: string,
   ): Promise<ConnectionPolicy | null>
 }
-
-const collection = (): Collection<StoredConnectionPolicy> =>
-  db().collection<StoredConnectionPolicy>('mexerica_connection_policies')
-
-export const connectionPolicyRevisions = (teamId: string, ids: string[]) =>
-  collection()
-    .find(
-      { teamId, botId: { $in: [...ids, /^\*:/u] } },
-      { projection: { botId: 1, connection: 1, revision: 1 } },
-    )
-    .sort({ botId: 1, connection: 1 })
-    .toArray()
 
 let indexes: Promise<unknown> | undefined
 
@@ -78,69 +42,11 @@ function ensureIndexes() {
   return indexes
 }
 
-const pairFilter = ({ teamId, botId, connection }: ConnectionPair) => ({
-  teamId,
-  botId,
-  connection,
-})
-
 const isDuplicateKey = (error: unknown) =>
   typeof error === 'object' && error !== null && (error as { code?: unknown }).code === 11000
 
 /** Creates the pair index; call before a transaction, where an index cannot be created. */
 export const ensureConnectionPolicyIndexes = () => ensureIndexes()
-
-const FOLLOWS_ALL = { ...ACCOUNT_BOT, madeByOwner: 1 } as const
-
-/** Whether the owner's choice for all their bots reaches this one. */
-export const followsAllBots = (
-  bot: Parameters<typeof takesAccountsOf>[0] & { madeByOwner?: true },
-  ownerId: string,
-  teamId: string,
-) => takesAccountsOf(bot, ownerId, teamId) && bot.madeByOwner === true
-
-/** The connections a bot uses only through its owner's choice for all their bots. */
-async function openThroughAll(teamId: string, botId: string, session?: ClientSession) {
-  const bot = await agentConversations().findOne(
-    { sessionId: botId, teamId },
-    { projection: FOLLOWS_ALL, session },
-  )
-
-  if (!bot || !followsAllBots(bot, bot.userId, teamId)) return []
-  const own = await collection().distinct('connection', { teamId, botId }, { session })
-  const all = await collection()
-    .find(
-      { teamId, botId: allBotsOf(bot.userId), mode: 'all', connection: { $nin: own } },
-      { projection: { connection: 1, mode: 1, effects: 1 }, session },
-    )
-    .toArray()
-
-  return all.filter(({ connection }) => connection.startsWith('composio:'))
-}
-
-/**
- * What a bot with no choice of its own gets from its owner's choice for all their bots. Only
- * Mexerica Plugins connections have one, and only a live bot that same person is known to have
- * made takes it: one an agent made, or of unknown origin, waits for its owner to open it.
- */
-async function inheritedPolicy(
-  pair: ConnectionPair,
-  session?: ClientSession,
-): Promise<ConnectionPolicy | null> {
-  if (!pair.connection.startsWith('composio:') || isAllBots(pair.botId)) return null
-  const bot = await agentConversations().findOne(
-    { sessionId: pair.botId, teamId: pair.teamId },
-    { projection: FOLLOWS_ALL, session },
-  )
-
-  if (!bot || !followsAllBots(bot, bot.userId, pair.teamId)) return null
-  const all = await collection().countDocuments(
-    { ...pairFilter({ ...pair, botId: allBotsOf(bot.userId) }), mode: 'all' },
-    { session },
-  )
-
-  return all ? { mode: 'all', effects: [], revision: 0, inherited: true } : null
-}
 
 /** The store, optionally inside a transaction so its writes commit with others or not at all. */
 export const connectionPolicyStoreIn = (session?: ClientSession): ConnectionPolicyStore => ({
@@ -152,7 +58,7 @@ export const connectionPolicyStoreIn = (session?: ClientSession): ConnectionPoli
 
     return doc
       ? { mode: doc.mode, effects: doc.effects, revision: doc.revision }
-      : inheritedPolicy(pair, session)
+      : defaultPolicy(pair, session)
   },
 
   async save(pair, policy, expectedRevision, actor) {

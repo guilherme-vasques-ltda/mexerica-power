@@ -6,10 +6,20 @@ import type {
   BotImportStart,
   BotImportTarget,
 } from '../../src/api/bot-import-types'
+import type { MigrationPick } from '../../shared/mexerica/bot-migration'
 import type { EntityRef } from '../../src/api/entity-ref-types'
 import type { ChannelReplyPayload } from '../../shared/mexerica/chat-quote'
 
 export const channelsApi = {
+  agentInspectBotMigration: (teamId: string) =>
+    ipcRenderer.invoke('agent:inspectBotMigration', teamId),
+  agentStageBotMigration: (
+    target: BotImportStart,
+    id: string,
+    pick: MigrationPick,
+    newCopy?: boolean,
+  ) => ipcRenderer.invoke('agent:stageBotMigration', target, id, pick, newCopy),
+  agentDiscardBotMigration: (id: string) => ipcRenderer.invoke('agent:discardBotMigration', id),
   agentGetBotImportStatus: (target: BotImportTarget, id: string) =>
     ipcRenderer.invoke('agent:getBotImportStatus', target, id),
   agentChooseBotImport: (

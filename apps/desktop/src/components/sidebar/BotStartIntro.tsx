@@ -64,8 +64,8 @@ export function BotStartIntro({
     },
     {
       icon: Download,
-      title: t('Import from Grok Bot'),
-      detail: t('Bring a Bot you already have in Grok Bot, with its skills and memories.'),
+      title: t('Import Bots'),
+      detail: t('Bring Bots and groups from OpenBot or Grok Bot.'),
       onClick: onImport,
     },
   ]

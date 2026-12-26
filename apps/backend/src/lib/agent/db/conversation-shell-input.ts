@@ -54,6 +54,7 @@ export type ConversationShellInput = {
     projectBotOf?: string
     /** Mexerica (MEP-1954): its owner made it in the signed-in app. */
     madeByOwner?: true
+    migratedBot?: true
     change: ConversationTimelineEvent
   }
   workspace?: NonNullable<AgentConversation['workspace']>

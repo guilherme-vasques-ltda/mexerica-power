@@ -1,6 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { z } from 'zod'
 
+import { isMigration, migrationSource, validMigration } from '@/mexerica/bot-migration/contract'
 import { packageProblems } from '@/mexerica/bot-packages/manifest-rules'
 
 export const BUNDLE_LIMITS = {
@@ -171,6 +172,7 @@ export const botBundleSchema = z
     format: z.literal('nuphos-bot-bundle'),
     version: z.literal(1),
     source: z.discriminatedUnion('application', [
+      migrationSource,
       z
         .object({
           application: z.literal('grok-bot'),
@@ -241,6 +243,8 @@ export const botBundleSchema = z
       value.bots.some((item) => item.commands || item.skills.some((skill) => skill.needs))
     )
       context.addIssue({ code: 'custom', message: 'Commands are only supported for packages' })
+    if (isMigration(value) && !validMigration(value))
+      context.addIssue({ code: 'custom', message: 'Invalid external Bot migration' })
     const unique = (keys: string[], label: string) => {
       if (new Set(keys).size !== keys.length)
         context.addIssue({ code: 'custom', message: `Duplicate ${label} key` })
@@ -283,8 +287,10 @@ export const botBundleSchema = z
 
 export type BotBundle = z.infer<typeof botBundleSchema>
 
-/** What comes from a catalog brings its routines turned off, whatever the import asked. */
-export const shipsRoutinesOff = ({ source }: BotBundle) =>
-  source.application === 'nuphos-template' || source.application === 'mexerica-package'
+/** Catalog and migrated routines always arrive paused. */
+export const shipsRoutinesOff = (bundle: BotBundle) =>
+  isMigration(bundle) ||
+  bundle.source.application === 'nuphos-template' ||
+  bundle.source.application === 'mexerica-package'
 export type ImportedBot = BotBundle['bots'][number]
 export type ImportedChat = BotBundle['chats'][number]

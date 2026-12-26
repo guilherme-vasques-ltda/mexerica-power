@@ -4,6 +4,10 @@ import { receiveAgentAvatars } from '../lib/agentAvatarChoices.ts'
 import type { ChannelReplyPayload } from './mention-types.ts'
 
 export const channelsApi = {
+  agentInspectBotMigration: (teamId: string) => window.api.agentInspectBotMigration(teamId),
+  agentStageBotMigration: (...args: Parameters<typeof window.api.agentStageBotMigration>) =>
+    window.api.agentStageBotMigration(...args),
+  agentDiscardBotMigration: (id: string) => window.api.agentDiscardBotMigration(id),
   agentGetBotImportStatus: (...args: Parameters<typeof window.api.agentGetBotImportStatus>) =>
     window.api.agentGetBotImportStatus(...args),
   agentChooseBotImport: (...args: Parameters<typeof window.api.agentChooseBotImport>) =>

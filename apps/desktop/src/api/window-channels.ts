@@ -2,6 +2,11 @@
 import type { ChannelAgent, ChannelMention } from './agent-types.ts'
 import type { ChannelReplyPayload } from './mention-types.ts'
 import type { BotGuestChat, BotGuestMessage, TeamDirectoryMember } from './bot-directory-types.ts'
+import type {
+  MigrationPreview,
+  MigrationPick,
+  MigrationFailure,
+} from '../../shared/mexerica/bot-migration'
 import type { EntityRef, ResolvedEntityRef } from './entity-ref-types.ts'
 import type {
   BotImportPreview,
@@ -13,6 +18,14 @@ import type {
 
 /** Channels: places where people and agents talk. */
 export type WindowChannelsApi = {
+  agentInspectBotMigration(teamId: string): Promise<MigrationPreview | MigrationFailure | null>
+  agentStageBotMigration(
+    target: BotImportStart,
+    id: string,
+    pick: MigrationPick,
+    newCopy?: boolean,
+  ): Promise<BotImportPreview>
+  agentDiscardBotMigration(id: string): Promise<void>
   agentGetBotImportStatus(target: BotImportTarget, id: string): Promise<BotImportPreview>
   agentChooseBotImport(
     target: BotImportStart,
