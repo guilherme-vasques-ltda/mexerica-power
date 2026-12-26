@@ -25,3 +25,61 @@ html.light [data-app-rail] .personal-tasks-rail-button[aria-pressed='true'] {
 [data-app-rail]:has([data-berga-rail]) .sidebar-page-tab:has(#sidebar-bots-tab) {
   display: none;
 }
+
+/* Keep the footer out of the scrolling list. Long names truncate before the icons do. */
+[data-team-footer] {
+  container-type: inline-size;
+}
+[data-team-footer] .sidebar-page-indicators {
+  padding: 0;
+  flex: 3;
+  min-width: 0;
+}
+[data-team-footer] .sidebar-page-tabs {
+  width: 100%;
+}
+[data-team-footer] .sidebar-page-tab,
+[data-team-footer] > button {
+  flex: 1;
+  min-width: 0;
+}
+[data-team-footer] .sidebar-page-indicator {
+  width: 100%;
+  height: 38px;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 11px;
+  line-height: 13px;
+  font-weight: 500;
+}
+[data-team-footer] .sidebar-page-indicator > span:first-of-type {
+  max-width: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+[data-team-footer] .sidebar-page-indicator svg {
+  width: 14px;
+  height: 14px;
+}
+[data-team-footer] .sidebar-page-indicator.is-active {
+  background: var(--sidebar-overlay-active);
+  color: rgb(var(--color-text-link));
+}
+[data-team-footer] .sidebar-page-shortcut {
+  inset-block-start: -4px;
+}
+@container (max-width: 234px) {
+  [data-team-footer] .sidebar-page-indicator {
+    height: 32px;
+  }
+  [data-team-footer] .sidebar-page-indicator > span:first-of-type {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-app-rail] button,
+  [data-team-footer] button {
+    transition: none;
+  }
+}

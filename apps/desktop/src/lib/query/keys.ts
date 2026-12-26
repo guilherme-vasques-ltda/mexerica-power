@@ -1,4 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { accountScoped } from '../../app/accountStorage.ts'
+
 /** Every query key starts with its scope, so one `invalidateQueries` on a prefix refreshes all
  *  of it. Build keys here, never inline. */
 export const queryKeys = {
@@ -7,6 +9,13 @@ export const queryKeys = {
   engineOffer: (userId: string | undefined) => ['user', userId, 'engine-offer'] as const,
   botTemplates: () => ['bot-templates'] as const,
   team: (teamId: string) => ['team', teamId] as const,
+  teamResources: (teamId: string) =>
+    [...queryKeys.team(teamId), accountScoped('resources')] as const,
+  teamConnectors: (teamId: string) => [...queryKeys.teamResources(teamId), 'connectors'] as const,
+  gitlabNamespaces: (teamId: string) =>
+    [...queryKeys.teamResources(teamId), 'gitlab-namespaces'] as const,
+  databaseConnections: (teamId: string) =>
+    [...queryKeys.teamResources(teamId), 'databases'] as const,
   teamDefaultModel: (teamId: string, userId: string, epoch: number, visit: string) =>
     [...queryKeys.team(teamId), 'default-model', userId, epoch, visit] as const,
   defaultModelCatalog: (setting: readonly unknown[], revision: number, runtimeId: string) =>
@@ -114,6 +123,8 @@ export const queryKeys = {
   /** A Task's transcript as last read, so it opens without a read first. */
   task: (teamId: string, sessionId: string) =>
     [...queryKeys.team(teamId), 'task', sessionId] as const,
+  messageWindow: (teamId: string, sessionId: string, before: number, limit: number) =>
+    [...queryKeys.team(teamId), accountScoped('message-window'), sessionId, before, limit] as const,
   reviewDestination: (teamId: string, userId: string, sessionId: string) =>
     [...queryKeys.team(teamId), 'review-destination', userId, sessionId] as const,
   taskPlan: (teamId: string, sessionId: string, userId: string) =>

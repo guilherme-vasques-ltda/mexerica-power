@@ -16,6 +16,7 @@ const dom = new Window({ url: 'https://composer.test/' })
 const globals: Record<string, unknown> = {
   window: dom,
   Event: dom.Event,
+  CustomEvent: dom.CustomEvent,
   KeyboardEvent: dom.KeyboardEvent,
   MouseEvent: dom.MouseEvent,
   navigator: dom.navigator,
@@ -183,7 +184,7 @@ async function mount(ui: ReactNode) {
 }
 
 for (const surface of ['Chat', 'Home', 'Berga']) {
-  test(`${surface} opens on two lines with every control on the row under the text, inside the card`, async () => {
+  test(`${surface} keeps sending inside the card and model settings underneath`, async () => {
     const home = surface === 'Home'
     const permissions = ownsPermissionMode({ sessionId: surface, berga: surface === 'Berga' })
       ? bypass
@@ -215,7 +216,9 @@ for (const surface of ['Chat', 'Home', 'Berga']) {
       const box = host.querySelector('.composer-surface')
 
       assert.ok(box)
-      assert.equal(box.nextElementSibling, null, 'nothing hangs below the card')
+      const settings = box.nextElementSibling
+
+      assert.ok(settings)
       const card = box.querySelector('.composer-two-lines')
       const [text, footer] = [card?.firstElementChild, card?.lastElementChild]
 
@@ -224,10 +227,11 @@ for (const surface of ['Chat', 'Home', 'Berga']) {
       assert.equal(footer.firstElementChild?.getAttribute('aria-label'), 'Add attachment')
       for (const label of ['Add attachment', 'Voice input', 'Send'])
         assert.ok(footer.querySelector(`[aria-label="${label}"]`), label)
-      const model = footer.querySelector('[data-model-chip]')
+      const model = settings.querySelector('[data-model-chip]')
 
       assert.equal(model?.getAttribute('aria-label'), 'Model settings: Astra Medium')
       assert.ok(model?.querySelector('svg'))
+      assert.ok(settings.querySelector('[data-quick-effort]'))
       const meter = footer.querySelector('[role=meter]')
 
       assert.equal(meter?.children.length, 8)
@@ -244,7 +248,7 @@ for (const surface of ['Chat', 'Home', 'Berga']) {
       for (const label of ['Credentials', 'Computers']) {
         assert.equal(Boolean(footer.querySelector(`[aria-label="${label}"]`)), surface !== 'Berga')
       }
-      const ring = footer.querySelector('[aria-label*="conversation space used"]')
+      const ring = settings.querySelector('[aria-label*="conversation space used"]')
 
       assert.equal(Boolean(ring), !home)
       if (!home) {
@@ -1079,3 +1083,67 @@ for (const kind of ['job', 'bot']) {
     }
   })
 }
+
+test('quick effort changes only effort without opening the model list', async () => {
+  const select = mock(noop)
+  const { host, close } = await mount(
+    <Composer {...common} newChat newConversationModelControl={{ ...picker, select }} />,
+  )
+
+  try {
+    await act(async () => host.querySelector<HTMLButtonElement>('[data-quick-effort]')?.click())
+    assert.equal(document.querySelector('[aria-label="Search models"]'), null)
+    const high = [...document.querySelectorAll<HTMLButtonElement>('[role="radio"]')].find((row) =>
+      row.textContent.includes('High'),
+    )
+
+    assert.ok(high)
+    await act(async () => high.click())
+    assert.deepEqual(
+      select.mock.calls.map((call) => call[0]),
+      [{ configId: 'effort', value: 'high' }],
+    )
+  } finally {
+    await close()
+  }
+})
+
+test('Apply waits for the conversation model before writing the selected effort', async () => {
+  const writes: string[] = []
+  const original = window.api.agentSetSessionConfig
+
+  window.api.agentSetSessionConfig = async (_session, _team, change) => {
+    writes.push(change.configId)
+
+    return {
+      ...picker.data!,
+      options: picker.data!.options.map((option) =>
+        option.id === change.configId ? { ...option, currentValue: change.value } : option,
+      ),
+    }
+  }
+  const { host, close } = await mount(
+    <Composer {...chat} runtimeControl={{ ...control, onSelect: noop }} />,
+  )
+
+  try {
+    await act(async () => host.querySelector<HTMLButtonElement>('[data-model-chip]')?.click())
+    const press = async (selector: string, text: string) => {
+      const button = [...document.querySelectorAll<HTMLElement>(selector)].find((el) =>
+        el.textContent.includes(text),
+      )
+
+      assert.ok(button, text)
+      await act(async () => button.click())
+    }
+
+    await press('[role=option]', 'Small')
+    await press('[role=radio]', 'High')
+    assert.deepEqual(writes, [])
+    await press('button', 'Apply')
+    assert.deepEqual(writes, ['model', 'effort'])
+  } finally {
+    window.api.agentSetSessionConfig = original
+    await close()
+  }
+})

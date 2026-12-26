@@ -66,7 +66,13 @@ export async function connected(owner: Owner, purpose: TodoistPurpose): Promise<
   return row
 }
 
-export type TodoistProjectView = { id: string; name: string; shared: boolean; inbox: boolean }
+export type TodoistProjectView = {
+  id: string
+  name: string
+  parentId?: string
+  shared: boolean
+  inbox: boolean
+}
 
 /** The person's open projects, for them to choose from in the app. */
 export async function projectsOf(
@@ -77,12 +83,15 @@ export async function projectsOf(
   const row = await connected(owner, purpose)
   const projects = await withToken(row, deps, (token) => listProjects({ token, fetch: deps.fetch }))
 
-  return projects.map((project) => ({
-    id: project.id,
-    name: project.name,
-    shared: openToOthers(project),
-    inbox: project.inbox_project === true,
-  }))
+  return projects
+    .filter((project) => purpose !== 'bots' || !project.is_frozen)
+    .map((project) => ({
+      ...(project.parent_id && { parentId: project.parent_id }),
+      id: project.id,
+      name: project.name,
+      shared: openToOthers(project),
+      inbox: project.inbox_project === true,
+    }))
 }
 
 /** The projects any Bot of the person may reach; a new connection starts with none. */

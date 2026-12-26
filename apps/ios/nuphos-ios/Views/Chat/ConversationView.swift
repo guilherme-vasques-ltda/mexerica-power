@@ -629,7 +629,8 @@ struct ConversationView: View {
             VStack(alignment: .leading, spacing: 6) {
                 if !closing.text.isEmpty {
                     AssistantMarkdown(text: closing.text, streaming: false, onLink: open(link:),
-                                      resolveTransfer: { try await session.transferGroup($0) }, drawsBlocks: true)
+                                      resolveTransfer: { try await session.transferGroup($0) }, drawsBlocks: true,
+                                      onTextAppear: { session.turnLatency?.displayed(messageId: messageId) })
                         .environment(\.visualizePrompt, { draft = $0 })
                         .environment(\.addReaction, done ? addReaction(to: messageId) : nil)
                         .rewindable(session.rewinder, messageId: messageId)
@@ -643,7 +644,8 @@ struct ConversationView: View {
             let done = !inProgress(messageId)
             VStack(alignment: .leading, spacing: 6) {
                 AssistantMarkdown(text: text, streaming: streaming, onLink: open(link:),
-                                  resolveTransfer: { try await session.transferGroup($0) }, drawsBlocks: true)
+                                  resolveTransfer: { try await session.transferGroup($0) }, drawsBlocks: true,
+                                  onTextAppear: { session.turnLatency?.displayed(messageId: messageId) })
                     .environment(\.visualizePrompt, { draft = $0 })
                     .environment(\.addReaction, done ? addReaction(to: messageId) : nil)
                     .rewindable(session.rewinder, messageId: messageId)
