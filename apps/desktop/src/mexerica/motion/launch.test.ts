@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
 
-import { compactLaunch, launchPlan, launchDraft } from './launch.ts'
+import { cleanTemplateText, compactLaunch, launchPlan, launchDraft } from './launch.ts'
 import { openProject, packProject } from './media/project.ts'
 import { parseProduction, readProduction, productionRequest } from './production.ts'
 
@@ -23,6 +23,15 @@ const post = {
 } as AgentPersistedMessage
 const proposal = (value: unknown) =>
   readProduction(post, 'motion', ['```mexerica-producao', JSON.stringify(value), '```'].join('\n'))
+
+test('typed launch text stays editable while invalid incoming text is rejected', () => {
+  const typed = '  São` João\n\t!'
+  const nome = cleanTemplateText(typed)
+
+  assert.equal(nome, '  São João!')
+  assert.equal(launchPlan({ estilo: 'lancamento', evento: { nome } }).evento?.nome, 'São João!')
+  assert.equal(proposal({ estilo: 'lancamento', evento: { nome: typed } }), null)
+})
 
 test('the packaged launch script is the same as the local template in either orientation', () => {
   assert.deepEqual(compactLaunch(launchPlan()), sample)

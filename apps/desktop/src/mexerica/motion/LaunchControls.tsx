@@ -4,7 +4,7 @@ import { Button } from '../../components/ui/button'
 import { fieldClass } from '../../components/ui/input-group'
 import { t } from '../../i18n'
 
-import { eventLimits, launchPlan, locationReply } from './launch'
+import { cleanTemplateText, eventLimits, launchPlan, locationReply } from './launch'
 import { launchPainter } from './media/launchArt'
 
 import type { LaunchEvent } from './launch'
@@ -129,7 +129,7 @@ export function EventFields({
             }}
             onFocus={() => change(value, preview[key])}
             onChange={(e) =>
-              change({ ...value, [key]: e.target.value.replace(/[`\p{Cc}]/gu, '') }, preview[key])
+              change({ ...value, [key]: cleanTemplateText(e.target.value) }, preview[key])
             }
           />
         </label>

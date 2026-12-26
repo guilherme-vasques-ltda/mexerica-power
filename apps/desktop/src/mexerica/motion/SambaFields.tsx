@@ -2,6 +2,8 @@ import { Button } from '../../components/ui/button'
 import { fieldClass } from '../../components/ui/input-group'
 import { t } from '../../i18n'
 
+import { cleanTemplateText } from './launch'
+
 import type { Shot } from './production'
 
 // Scrub to the beat being written, including quick captions between keyframes.
@@ -48,7 +50,7 @@ export function SambaFields({
               onChange={(event) => {
                 const parts = [...values]
 
-                parts[i] = event.target.value.replace(/[`|\p{Cc}]/gu, '')
+                parts[i] = cleanTemplateText(event.target.value).replaceAll('|', '')
                 update(parts.join(' | '))
               }}
             />

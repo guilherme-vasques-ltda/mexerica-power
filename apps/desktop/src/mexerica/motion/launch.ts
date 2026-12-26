@@ -40,9 +40,20 @@ function fields(value: unknown, allowed: string[]) {
 
   return value as Record<string, unknown>
 }
+
+// Keep typed copy on one line and inside the chat's fenced project block.
+export function cleanTemplateText(value: string) {
+  return value.replace(/[`\p{Cc}]/gu, '')
+}
+
 function copy(value: unknown, fallback: string, max: number) {
   if (value === undefined) return fallback
-  if (typeof value !== 'string' || !value.trim() || value.length > max || /[\p{Cc}`]/u.test(value))
+  if (
+    typeof value !== 'string' ||
+    !value.trim() ||
+    value.length > max ||
+    cleanTemplateText(value) !== value
+  )
     throw new Error('Invalid launch copy')
 
   return value.trim()

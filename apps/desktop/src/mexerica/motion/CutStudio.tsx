@@ -10,7 +10,7 @@ import { CutExport } from './CutExport'
 import { CutFiles, OpenCut } from './CutFiles'
 import { CutPlan } from './CutPlan'
 import { CutPlayer } from './CutPlayer'
-import { copyLimits } from './launch'
+import { cleanTemplateText, copyLimits } from './launch'
 import { Aspect, EventFields } from './LaunchControls'
 import { materials, productionRequest } from './production'
 import { ScenePicker } from './ScenePicker'
@@ -190,9 +190,7 @@ export function CutStudio({
                         setEdits(
                           new Map(edits).set(
                             shot.id,
-                            launch
-                              ? event.target.value.replace(/[`\p{Cc}]/gu, '')
-                              : event.target.value,
+                            launch ? cleanTemplateText(event.target.value) : event.target.value,
                           ),
                         )
                       }
