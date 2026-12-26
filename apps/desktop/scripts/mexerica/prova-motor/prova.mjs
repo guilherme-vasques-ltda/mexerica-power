@@ -6,6 +6,27 @@ import path from 'node:path'
 import { parseArgs } from 'node:util'
 
 import { createServer } from 'node:http'
+import { spawnSync } from 'node:child_process'
+
+if (process.platform === 'darwin') {
+  const dir = process.argv[process.argv.indexOf('--saida') + 1]
+  mkdirSync(dir, { recursive: true })
+  const run = (bin, ...args) => spawnSync(bin, args, { timeout: 12000, encoding: 'utf8' })
+  const report = {}
+  report.start = run('open', '-a', 'VoiceOver').status
+  await new Promise(resolve => setTimeout(resolve, 9000))
+  report.running = run('pgrep', '-x', 'VoiceOver').status === 0
+  report.keys = run('osascript', '-e', 'tell application "System Events" to key code 48').status
+  await new Promise(resolve => setTimeout(resolve, 2500))
+  if (report.running) {
+    const spoken = run('osascript', '-e', 'tell application "VoiceOver" to get content of last phrase')
+    report.phrase = Boolean(spoken.stdout?.trim())
+    report.error = spoken.stderr?.match(/-?\d+(?=\))/)?.[0]
+  }
+  console.log(JSON.stringify(report))
+  writeFileSync(path.join(dir, 'voice.json'), JSON.stringify(report))
+  process.exit(0)
+}
 
 import { comoOBot, passou } from './maos.mjs'
 import { baixarMotor, Motor, soNavegador, trava } from './motor.mjs'
