@@ -129,7 +129,7 @@ async function person(name, port) {
     await page.locator('input[type=email]').fill(email); await page.keyboard.press('Enter')
     await page.locator('input[placeholder="000000"]').waitFor()
     await page.locator('input[placeholder="000000"]').fill(admin('sign-in-code', '--email', email).match(/\b\d{6}\b/)[0])
-    await wait(8000)
+    await until(async () => (await page.getByText('Aceitar e continuar').count()) || (await page.locator('[data-app-rail]').count()), 200000); await wait(8000)
     if (await page.getByText('Aceitar e continuar').count()) { for (const b of await page.locator('[role=checkbox]').all()) await b.click(); await page.getByText('Aceitar e continuar').click() }
     const ok = await until(async () => (await page.locator('[data-app-rail]').count()) > 0, 200000)
     say(name, 'signed in:', ok ? 'WORKSPACE' : (await me.text()).slice(0, 300)); if (!ok) throw new Error(`${name} did not get in`)
