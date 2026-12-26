@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 
 import { readLocalStorage, writeLocalStorage } from '../../app/localStorage'
+import { refreshTeamResources } from '../../mexerica/connectors/team-resources'
 import { useSettingsRequests } from '../../mexerica/settings-link/openSettings'
 import { clearTwoFactorResume, wantsTwoFactorResume } from '../../views/settings/resumeTwoFactor'
 
@@ -125,10 +126,13 @@ export function useWorkspaceShellState() {
     openConnectors()
     setSlackBindRequested(true)
   }, [openConnectors])
-  // Bumped when the Connectors dialog changes a binding. The dialog has no tab
-  // of its own whose refreshKey would refetch the team's connectors.
+  // Refresh the dialog's detail and the team's shared inventory together.
   const [connectorsRefreshKey, setConnectorsRefreshKey] = useState(0)
-  const refreshConnectors = useCallback(() => setConnectorsRefreshKey((n) => n + 1), [])
+  const teamId = workspace.workspaceScope?.teamId
+  const refreshConnectors = useCallback(() => {
+    if (teamId) void refreshTeamResources(teamId)
+    setConnectorsRefreshKey((n) => n + 1)
+  }, [teamId])
   const pane = useWorkspacePane()
 
   const sessionSearchOpen = pane?.sessionSearchOpen ?? false
