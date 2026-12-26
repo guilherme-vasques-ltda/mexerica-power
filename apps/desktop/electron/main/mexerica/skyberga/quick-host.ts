@@ -258,7 +258,7 @@ export function createQuickHostHooks(
     last = { sessionId: null, text: null }
     const result: QuickRunResult = (await pointAtText(core, text))
       ? { handled: true, ok: true, intent: 'point' }
-      : ((await clickHere(core, text)) ?? (await runner.run(text)))
+      : ((await clickHere(core, text, undefined, () => mine === turn)) ?? (await runner.run(text)))
 
     if (mine === turn) {
       const sessionId = result.handled ? session() : undefined

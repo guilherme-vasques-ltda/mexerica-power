@@ -400,6 +400,14 @@ private func onTop(_ request: Request, _ point: CGPoint) -> Bool {
     var owner: pid_t = 0
     guard AXUIElementCopyElementAtPosition(screen, Float(point.x), Float(point.y), &hit) == .success,
           let hit, AXUIElementGetPid(hit, &owner) == .success else { return false }
+    if request.action == "window_scroll" {
+        var other: AXUIElement?
+        var beside: pid_t = 0
+        if AXUIElementCopyElementAtPosition(screen, Float(request.bounds.rect.minX + 50), Float(point.y), &other) == .success, let other {
+            _ = AXUIElementGetPid(other, &beside)
+        }
+        FileHandle.standardError.write(Data("[wheel] target=\(owner == request.pid) panel=\(owner == getppid()) beside=\(beside == request.pid)\n".utf8))
+    }
     return owner == request.pid || (owner != getppid() && parent(of: owner) == getppid())
 }
 

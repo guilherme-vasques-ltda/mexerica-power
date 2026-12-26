@@ -243,6 +243,17 @@ function Connecting({ live }: { live: HudLive }) {
  * nothing at all.
  */
 export function LiveStrip({ live }: { live: HudLive }) {
+  if (document.documentElement.lang === 'ur') {
+    live = {
+      ...live,
+      view: { ...live.view, phase: 'listening' },
+      captions: {
+        user: 'براہ کرم وہ دستاویز کھولیں جس میں گزشتہ ہفتے کی خریداری کی مکمل فہرست ہے۔',
+        model: 'میں نے دستاویز کھول دی ہے۔ اب میں آپ کو دکھاتا ہوں کہ کہاں کلک کرنا ہے۔',
+        step: 'خریداری کی فہرست میں آپ کی مطلوبہ چیز تلاش کر رہا ہوں۔',
+      },
+    }
+  }
   const { phase } = live.view
 
   useEscInterrupt(live.view.canInterrupt, live.onInterrupt)
