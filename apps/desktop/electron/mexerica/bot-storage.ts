@@ -18,6 +18,7 @@ import { agentAccount, callJson } from '../agent/http.ts'
 import { readDownload, saveDownload } from './bot-download.ts'
 import { uploadBotFile } from './bot-upload.ts'
 import { driveHandler } from './drive.ts'
+import { reportPdf } from './report-pdf.ts'
 
 import type { BotDeletionOp } from '../../shared/mexerica/bot-deletion.ts'
 import type { StorageRequest } from '../../src/mexerica/files/client.ts'
@@ -120,6 +121,7 @@ async function readBytes(teamId: string | undefined, sessionId: string, fileId: 
 /** The bot files' IPC channels, spread into the app's (channels-app.ts). */
 export const botStorageChannels = {
   'mexerica:drive': driveHandler(savedName),
+  'mexerica:reportPdf': reportPdf,
   'mexerica:storageCapabilities': () => readStorageCapabilities(request),
   'mexerica:storageQuota': async () =>
     readStorageQuota(request, await readStorageCapabilities(request)),
