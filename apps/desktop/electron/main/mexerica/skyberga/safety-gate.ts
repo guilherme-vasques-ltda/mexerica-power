@@ -1,5 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 /* eslint max-lines: ["error", 390] -- The own-app page check sits with the other browser checks. */
+import { isProbed } from './surface-probe.ts'
 import {
   canCapture,
   isActionIntent,
@@ -118,7 +119,7 @@ export type SafetyDependencies = {
   currentGrant: () => SkybergaGrant | null
   health: () => GuardHealth
   surface: (target?: WindowAddress) => Surface | null
-  probe?: (signal: AbortSignal) => Promise<Surface | null>
+  probe?: (signal: AbortSignal, target?: WindowAddress) => Promise<Surface | null>
   mandatoryApps?: () => readonly string[]
   userForbiddenApps?: () => readonly string[]
   browserAllowed: (binding: BrowserBinding, grant: SkybergaGrant, windowId: number) => boolean
@@ -258,9 +259,10 @@ export class SafetyGate {
 
   async review(value: unknown, signal: AbortSignal): Promise<CuaGateResult> {
     if (signal.aborted || !isActionIntent(value)) return DENIED
-    if (!this.deps.probe || value.grant.mode !== 'act') return this.action(value)
+    if (!this.deps.probe || !isProbed(value.grant.mode)) return this.action(value)
     try {
-      const seen = this.idle(value.grant) ? await this.deps.probe(signal) : null
+      const target = value.grant.mode === 'background' ? value.target : undefined
+      const seen = this.idle(value.grant) ? await this.deps.probe(signal, target) : null
 
       return signal.aborted ? DENIED : this.checkAction(value, seen)
     } catch {

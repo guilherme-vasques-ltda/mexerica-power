@@ -15,7 +15,13 @@ useSlackApi({
       : null
   },
   slackApi: async () => ({ ok: true }),
-  slackApiGet: async () => ({ ok: true }),
+  slackApiGet: async (_token: string, method: string, params: Record<string, unknown>) =>
+    method === 'files.info' && params.file === 'FCONNECT'
+      ? {
+          ok: true,
+          file: { name: 'chart.png', url_private: 'https://files.slack.com/chart?size=4' },
+        }
+      : { ok: true },
 })
 
 const { ingestSlackAttachments } = await import('@/routes/slack/attachments')
@@ -133,6 +139,14 @@ describe('listSlackHistoryFiles', () => {
 describe('placeSlackHistoryFiles', () => {
   const place = (files: { fileName: string }[]) =>
     Promise.resolve(files.map((file) => `/work/attachments/${file.fileName}`))
+
+  test('a Slack Connect placeholder in history becomes a local path, not a private URL', async () => {
+    const messages = [{ files: [{ id: 'FCONNECT', file_access: 'check_file_info' }] }]
+
+    expect(await placeSlackHistoryFiles('test', messages, place)).toEqual([
+      { files: [{ id: 'FCONNECT', name: 'chart.png', path: '/work/attachments/chart.png' }] },
+    ])
+  })
 
   test('lists a local path for each fetched file and drops the Slack URLs', async () => {
     const plain = { ts: '1.1', text: 'no files here' }

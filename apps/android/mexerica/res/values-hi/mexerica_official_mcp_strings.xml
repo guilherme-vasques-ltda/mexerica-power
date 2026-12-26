@@ -41,6 +41,15 @@
     <string name="mexerica_official_mcp_error_neon">Neon ने सिर्फ़ एक प्रोजेक्ट के एक्सेस की पुष्टि नहीं की, इसलिए कुछ भी कनेक्ट नहीं हुआ। फिर से कोशिश करें और “One project” चुनें।</string>
     <string name="mexerica_official_mcp_text_trello">आपके चुने हुए Trello वर्कस्पेस के बोर्ड, सूचियाँ और कार्ड। आपके Bot इन्हें बना और बदल सकते हैं।</string>
     <string name="mexerica_official_mcp_text_treg">Treg में हर इस्तेमाल पर भुगतान वाले टूल। Bots कीमतें देखते हैं और हर शुल्क से पहले आपसे पूछते हैं।</string>
+    <string name="mexerica_official_mcp_text_basecamp">प्रोजेक्ट देखें और काम अपडेट करें।</string>
+    <string name="mexerica_official_mcp_text_bitbucket">पुल अनुरोध देखें और समीक्षा के काम जोड़ें।</string>
+    <string name="mexerica_official_mcp_text_mailchimp">रिपोर्ट देखें और अभियान का ड्राफ़्ट बनाएँ, बिना भेजे।</string>
+    <string name="mexerica_official_mcp_text_monday">बोर्ड देखें और आइटम बनाएँ।</string>
+    <string name="mexerica_official_mcp_text_granola">मीटिंग के नोट खोजें। बदलाव के लिए सशुल्क प्लान चाहिए।</string>
+    <string name="mexerica_official_mcp_text_cal">खाली समय देखें और मीटिंग बुक करें।</string>
+    <string name="mexerica_official_mcp_text_tally">फ़ॉर्म देखें और उनमें बदलाव करें।</string>
+    <string name="mexerica_official_mcp_text_beehiiv">प्रकाशन देखें और पोस्ट का ड्राफ़्ट बनाएँ, बिना भेजे।</string>
+    <string name="mexerica_official_mcp_disconnect_local">यहाँ Bot की पहुँच हट जाएगी। %1$s में भी पहुँच रद्द करें।</string>
     <string name="mexerica_official_mcp_off">अभी तक चालू नहीं हुआ</string>
     <string name="mexerica_official_mcp_ask">इस सर्वर को चलाने वाले व्यक्ति को अभी %1$s चालू करना है। अनुरोध कॉपी करके उन्हें भेजें। फिर आप यहाँ अपने खाते से साइन इन करें।</string>
     <string name="mexerica_official_mcp_request">कृपया हमारे Mexerica सर्वर पर %1$s चालू करें, ताकि मैं अपने खाते से साइन इन कर सकूँ।</string>

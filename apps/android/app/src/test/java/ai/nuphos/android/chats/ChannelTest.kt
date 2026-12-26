@@ -28,6 +28,16 @@ import org.junit.Test
 import java.time.Instant
 
 class ChannelTest {
+    @Test fun groupActivityUsesOnlyThisChatAndDefersToTheLocalObservation() {
+        val bot = Http.json.decodeFromString<ChannelAgent>(
+            """{"sessionId":"bot","runtimeState":{"schemaVersion":2,"state":"active","phase":"working","channelIds":["chat"]}}"""
+        )
+        assertTrue(bot.typingIn("chat", null))
+        assertFalse(bot.typingIn("other", null))
+        assertFalse(bot.typingIn("chat", JsonValue.parse("""{"state":"idle"}""")))
+        assertFalse(bot.copy(runtimeState = null).typingIn("chat", null))
+    }
+
     private fun message(json: String): ChatMessage = Http.json.decodeFromString(json)
     private val person = """{"id":"m1","role":"user","metadata":{"version":1,"sender":{"type":"user","id":"diana","displayName":"Diana Prince"},"sentAt":"2026-11-03T09:20:00.000Z"},"parts":[{"type":"text","text":"Morning!"}]}"""
     private val agent = """{"id":"m2","role":"user","metadata":{"version":1,"sender":{"type":"agent","id":"agent-ops","displayName":"Release ops"},"sentAt":"2026-11-03T09:23:00.000Z","sourceSessionId":"agent-ops"},"parts":[{"type":"text","text":"Screenshots:"},{"type":"transfer-download","groupId":"g1"},{"type":"transfer-download","groupId":"g2"}]}"""

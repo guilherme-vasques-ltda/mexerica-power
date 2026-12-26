@@ -1,9 +1,12 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { useAttention } from '../../mexerica/berga/useAttention'
 import { waitingMessages } from '../../mexerica/held-messages/contract'
 import { useHeldMessages } from '../../mexerica/held-messages/useHeldMessages'
 import { useMentionNotifications } from '../../views/inbox/mentionNotification'
 import { useChannelMentions } from '../../views/inbox/useChannelMentions'
 import { useInboxCount } from '../../views/inbox/useInbox'
+
+import { useBotPostNotifications } from './use-bot-post-notifications'
 
 /**
  * The Inbox tab's badge: how many questions wait on the viewer, the chats
@@ -12,6 +15,7 @@ import { useInboxCount } from '../../views/inbox/useInbox'
  */
 export function useInboxBadge(teamId: string): number {
   const mentions = useChannelMentions(teamId)
+  const chats = useBotPostNotifications(teamId)
   const attention = useAttention(teamId).items?.length ?? 0
   const held = waitingMessages(useHeldMessages(teamId)).length
 
@@ -19,5 +23,5 @@ export function useInboxBadge(teamId: string): number {
 
   const listed = mentions?.filter((mention) => !mention.invited).length ?? 0
 
-  return useInboxCount(teamId) + listed + attention + held
+  return useInboxCount(teamId, chats) + listed + attention + held
 }

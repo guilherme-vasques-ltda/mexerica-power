@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto'
 
 import { AppError } from '@/lib/errors'
+import { logError, logEvent } from '@/lib/observability'
 
 import { prototypes } from '../prototypes/store'
 
@@ -117,6 +118,41 @@ export async function publicationsOf(settings: Settings, owner: string) {
   }
 }
 
+/** Renames, shares or deletes a page, and leaves who did it on record without what it says. */
+export async function changePage(
+  settings: Settings,
+  owner: string,
+  change: {
+    id: string
+    version: number
+    action: 'title' | 'visibility' | 'delete'
+    value?: string
+  },
+) {
+  const result = await callPages(settings, 'change', owner, change)
+  const { id, version, action, value } = change
+
+  logEvent('info', 'pages.changed', {
+    user_id: owner,
+    page_id: id,
+    page_version: version,
+    action,
+    ...(action === 'visibility' ? { visibility: value } : {}),
+  })
+  if (action === 'delete')
+    try {
+      await prototypes().updateOne(
+        { userId: owner, 'online.pageId': id },
+        { $unset: { online: '' } },
+      )
+    } catch (error) {
+      // The page is already off the web, which is what the person asked for.
+      logError('pages.unlink_failed', error)
+    }
+
+  return result
+}
+
 export async function publish(
   settings: Settings,
   owner: string,
@@ -138,6 +174,12 @@ export async function publish(
     },
   })
 
+  logEvent('info', 'pages.published', {
+    user_id: owner,
+    page_id: pageId,
+    page_version: pageVersion,
+    update: Boolean(replaces),
+  })
   // A slower answer of an older update never hides the newer one.
   await prototypes().updateOne(
     {
