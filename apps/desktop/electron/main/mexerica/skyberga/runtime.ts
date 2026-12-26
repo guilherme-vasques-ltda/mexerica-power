@@ -192,9 +192,17 @@ export function createSkybergaRuntime(options: Options) {
   }
 
   function checkCapture(grant: SkybergaGrant) {
-    if (!connected() || inputCleanup.blocked) return offline
+    if (!connected() || inputCleanup.blocked) {
+      console.error('[rolar] captura sem ligacao', connected(), inputCleanup.blocked)
 
-    return options.grantAllowed(grant) ? gate.capture(grant) : denied
+      return offline
+    }
+    const t0 = performance.now()
+    const result = options.grantAllowed(grant) ? gate.capture(grant) : denied
+
+    console.error('[rolar] captura', result.kind, Math.round(performance.now() - t0), 'ms')
+
+    return result
   }
 
   /** Whether an app or a site may be opened now, with or without a window in front. */
@@ -524,7 +532,10 @@ export function createSkybergaRuntime(options: Options) {
     let result: DriverResult
 
     try {
+      const t0 = performance.now()
+
       result = await pending.send()
+      console.error('[rolar] enviado', input.action, JSON.stringify(result), Math.round(performance.now() - t0), 'ms', signal.aborted)
     } catch (error) {
       record(false)
       throw error

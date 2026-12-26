@@ -154,6 +154,7 @@ export async function prepareNativeExecution(
         }
         signal.addEventListener('abort', aborted, { once: true })
         lines.once('line', (line) => {
+          console.error('[rolar] executor', line)
           try {
             const evidence: unknown = JSON.parse(line)
 

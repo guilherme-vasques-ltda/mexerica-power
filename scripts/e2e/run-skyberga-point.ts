@@ -438,7 +438,9 @@ try {
     await escreve('rola pra baixo')
     const foi = await espera(5_000, () => rolagens() > 0)
     await foto('comum'); await dorme(2_000)
-    nota('rola uma vez', foi >= 0, { foi })
+    const e = await estado(page)
+    nota('rola uma vez', foi >= 0, { foi, estado: e?.state, motivo: e?.pauseReason })
+    if (e?.state === 'paused_human') { await panel.evaluate("[...document.querySelectorAll('button')].find((b) => /Continuar|Resume/.test(b.innerText))?.click()"); await dorme(3_000) }
   })
   await parte('rolar ate falar pare', async () => {
     await escreve('continua rolando até eu falar pare')

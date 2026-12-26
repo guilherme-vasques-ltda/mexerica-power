@@ -47,7 +47,9 @@ export function readSurface(
     ) as Sample
 
     return sampleOf(value)
-  } catch {
+  } catch (error) {
+    console.error('[rolar] janela nao lida', String(error).slice(0, 200))
+
     return null
   }
 }
