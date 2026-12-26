@@ -183,8 +183,11 @@ static class Windows {
   public static IntPtr Front() {
     var front = Native.GetForegroundWindow();
     if (front == IntPtr.Zero) return front;
-    if (!Bar(front)) return Shell(front) ? IntPtr.Zero : front;
-    for (var next = Native.GetWindow(front, 2); next != IntPtr.Zero; next = Native.GetWindow(next, 2)) {
+    return Bar(front) ? First(Native.GetWindow(front, 2)) : Shell(front) ? IntPtr.Zero : front;
+  }
+  /** The first ordinary window from this one down. */
+  static IntPtr First(IntPtr from) {
+    for (var next = from; next != IntPtr.Zero; next = Native.GetWindow(next, 2)) {
       if ((Native.GetWindowLong(next, -20) & (Topmost | ToolWindow)) != 0 || Cloaked(next) ||
           Frame(next) == null) continue;
       return Shell(next) ? IntPtr.Zero : next;
@@ -198,6 +201,13 @@ static class Windows {
     Native.SetForegroundWindow(window);
     for (var i = 0; i < 15 && Native.GetForegroundWindow() != window; i++) Thread.Sleep(10);
     return Native.GetForegroundWindow() == window;
+  }
+  /** The keyboard goes back to the app under the bar, unless the person already took it somewhere else. */
+  public static bool GiveBack() {
+    var front = Native.GetForegroundWindow();
+    if (front != IntPtr.Zero && !Shell(front) && !Bar(front)) return true;
+    var under = First(Native.GetTopWindow(IntPtr.Zero));
+    return under == IntPtr.Zero || Raise(under);
   }
   static string NameOf(string path) {
     try {
@@ -1171,6 +1181,7 @@ static class Skyberga {
       case "--probe-surface": Follow(pageApps, true); return 0;
       case "--release-input": return Send.Clean(new uint[0]) ? 0 : 1;
       case "--written": return 0;
+      case "--give-back": return Windows.GiveBack() ? 0 : 1;
       case "--apps": return Done(Shell(Apps));
       case "--open": return args.Length == 4 ? Shell(() => Open(args[1], args[2], args[3])) : 1;
       case "--running": return args.Length == 3 && Windows.Of(args[1], args[2]) != IntPtr.Zero ? 0 : 1;
