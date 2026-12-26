@@ -13,10 +13,11 @@ export const TOGGLE = '[data-summary-toggle]'
 // Matches the menus' Positioner: 6px under the trigger, end-aligned.
 const SIDE_OFFSET = 6
 const EDGE = 8
+
 // The transcript keeps at least this much beside the panel, else the panel floats.
-const BESIDE_MIN = { list: 600, reply: 800 }
+export const SUMMARY_MIN_WIDTH = 600
+const REPLY_MIN_WIDTH = 800
 const LEAVE_GRACE_MS = 300
-let lastNarrow: boolean | undefined
 
 type Edge = { left: number } | { right: number }
 type Geometry = { width: number; top: number; edge: Edge; maxHeight: number }
@@ -92,7 +93,9 @@ export function useSummaryPlacement(
     const frame = frameRef.current
 
     if (!frame) return
-    const update = () => setGeometry(measure(frame))
+    const update = () => {
+      if (frame.getClientRects().length) setGeometry(measure(frame))
+    }
     const observer = new ResizeObserver(update)
     const pane = frame.closest(PANE)
 
@@ -110,7 +113,7 @@ export function useSummaryPlacement(
     }
   }, [frameRef])
 
-  const min = selected ? BESIDE_MIN.reply : BESIDE_MIN.list
+  const min = selected ? REPLY_MIN_WIDTH : SUMMARY_MIN_WIDTH
   const floating = docked || (geometry !== undefined && geometry.width < min)
   const style: CSSProperties | undefined =
     floating && geometry
@@ -122,33 +125,6 @@ export function useSummaryPlacement(
       : undefined
 
   return { floating, style }
-}
-
-/**
- * Whether the area `frameRef` fills has no room for the panel beside the transcript, measured
- * while the panel is closed too; undefined until measured. An open dock takes that room as well.
- * A chat switched to starts from the last chat's answer: the same pane, so the same room.
- */
-export function useNoRoomBeside(frameRef: RefObject<HTMLElement | null>, docked: boolean) {
-  const [narrow, setNarrow] = useState(lastNarrow)
-
-  useLayoutEffect(() => {
-    const frame = frameRef.current
-
-    if (!frame) return
-    const update = () => {
-      lastNarrow = frame.offsetWidth < BESIDE_MIN.list
-      setNarrow(lastNarrow)
-    }
-    const observer = new ResizeObserver(update)
-
-    update()
-    observer.observe(frame)
-
-    return () => observer.disconnect()
-  }, [frameRef])
-
-  return narrow === undefined ? undefined : docked || narrow
 }
 
 /** Whether the text cursor is in a field inside `root`, where leaving with the mouse is not leaving. */

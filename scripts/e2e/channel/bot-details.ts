@@ -81,7 +81,7 @@ async function shootBanner(page: Page, stack: Stack, cdp: CDPSession) {
   const goOffline = await laptopOnline(stack, { diskPercent: 93 })
   const banner = page.getByRole('status').filter({ hasText: 'disk is almost full' })
   const pick = async (runtime: string, agent: RegExp) => {
-    await (await settingButton(page, /^Runtime:/)).click()
+    await (await settingButton(page, /^AI:/)).click()
     await pickInRow(page, runtime, agent)
   }
 

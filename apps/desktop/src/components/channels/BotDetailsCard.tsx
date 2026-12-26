@@ -68,7 +68,7 @@ export function BotDetailsCard({
                   <button
                     type="button"
                     className="rounded px-1.5 py-1 text-link hover:underline focus-visible:ring-1 focus-visible:ring-line-focus"
-                    onClick={() => openBotEditor(bot, 'instructions')}
+                    onClick={(event) => openBotEditor(bot, 'instructions', event.currentTarget)}
                   >
                     {t('Instructions')}
                   </button>
@@ -79,7 +79,7 @@ export function BotDetailsCard({
               <IconButton
                 label={t('Edit Bot')}
                 icon={<Pencil />}
-                onClick={() => openBotEditor(bot)}
+                onClick={(event) => openBotEditor(bot, undefined, event.currentTarget)}
               />
             )}
           </>
