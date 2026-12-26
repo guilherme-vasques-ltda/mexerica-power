@@ -13,7 +13,13 @@ struct ChannelAgent: Decodable, Equatable, Identifiable, Sendable {
     var avatarBackground: String? = nil
     /// Whether it can reply now, as the server works it out; nil from a server without it.
     var presence: BotPresence? = nil
+    var runtimeState: JSONValue? = nil
     var id: String { sessionId }
+
+    func typing(in channelId: String, own: RuntimeObservation?) -> Bool {
+        guard let observation = own ?? runtimeState.map({ RuntimeObservation(snapshot: $0, observedAt: 0) }) else { return false }
+        return observation.typing(in: channelId) && !observation.holdsRequest
+    }
 }
 
 /// Whether a Bot can reply now (`presence`), read as Desktop and Android read it.

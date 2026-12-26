@@ -5,6 +5,7 @@ import ai.nuphos.android.R
 import ai.nuphos.android.data.JsonValue
 import ai.nuphos.android.mexerica.removed.RemovedPerson
 import ai.nuphos.android.session.BotQuestion
+import ai.nuphos.android.session.RuntimeObservation
 import ai.nuphos.android.ui.agent.ResetsIn
 import kotlinx.serialization.Serializable
 import java.time.Instant
@@ -17,7 +18,13 @@ data class ChannelAgent(val sessionId: String, val title: String = "", val owner
     /** The tint its face sits on; null for none. */
     val avatarBackground: String? = null,
     /** Whether it can reply now, as the server works it out. */
-    val presence: BotPresence? = null) {
+    val presence: BotPresence? = null,
+    val runtimeState: JsonValue? = null) {
+    fun typingIn(channelId: String, own: JsonValue?): Boolean {
+        val state = own ?: runtimeState
+        return RuntimeObservation.typingIn(state, channelId) && !RuntimeObservation.holdsRequest(state)
+    }
+
     companion object {
         /**
          * The strip above the composer while a chat's Bot has its computer offline, as on Desktop: the

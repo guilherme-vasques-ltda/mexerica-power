@@ -85,7 +85,7 @@ function requireText(value: unknown, name: string, max: number): string {
 async function agentsResponse(channel: AgentConversation | null) {
   const found = channelOrNotFound(channel)
 
-  return { agents: await withPresence(found.teamId, await listChannelAgents(found)) }
+  return { agents: await withPresence(found, await listChannelAgents(found)) }
 }
 
 channelRoutes.post('/channels', async (c) => {

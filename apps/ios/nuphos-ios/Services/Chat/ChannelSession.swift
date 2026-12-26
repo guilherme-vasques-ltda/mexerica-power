@@ -92,7 +92,11 @@ final class ChannelSession {
         if let detail = NuphosAPI.cachedConversationDetail(token: token, sessionId: channelId) {
             let agents = LaunchCache.chat(Self.agentsName(channelId), token: token)
                 .flatMap { try? JSONDecoder().decode(AgentsEnvelope.self, from: $0).agents }
-            apply(detail, agents: agents ?? [])
+            apply(detail, agents: (agents ?? []).map { agent in
+                var cached = agent
+                cached.runtimeState = nil
+                return cached
+            })
         }
     }
 
