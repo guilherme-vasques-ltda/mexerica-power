@@ -124,7 +124,7 @@ fun ProfileSheet(user: NuphosUser, workspaceName: String? = null, onWorkspace: (
                 onDeletion = { deletion = true },
                 onAppIcon = { appIcon = true },
                 onAbout = { about = true },
-                onMyPages = if (pagesOffered) ({ myPages = true }) else null,
+                onMyPages = if (pagesOffered.pages) ({ myPages = true }) else null,
                 alone = alone,
                 onAloneChanges = { aloneChanges = true },
                 accounts = { SavedAccountsList(auth, allowAdding = true, onSwitch = close, onEditProfile = { edit = true }) },
@@ -225,7 +225,7 @@ fun ProfileSheet(user: NuphosUser, workspaceName: String? = null, onWorkspace: (
         if (about) ai.nuphos.android.mexerica.about.MexericaAboutPage(onDismiss = { about = false })
         if (myPages && subscriptionToken != null) {
             val api = remember(subscriptionToken) { ai.nuphos.android.mexerica.pages.PagesApi(subscriptionToken) }
-            ai.nuphos.android.mexerica.pages.MyPages(api) { myPages = false }
+            ai.nuphos.android.mexerica.pages.MyPages(api, pagesOffered.pagesPublish) { myPages = false }
         }
         if (withdraw) {
             AlertDialog(

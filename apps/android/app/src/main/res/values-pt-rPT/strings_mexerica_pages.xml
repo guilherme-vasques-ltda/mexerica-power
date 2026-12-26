@@ -31,4 +31,21 @@
     <string name="mexerica_pages_suspended">A publicação está suspensa para a sua conta.</string>
     <string name="mexerica_pages_unavailable">Esta página já não está na web.</string>
     <string name="mexerica_pages_unreachable">As páginas publicadas não estão disponíveis agora. Tente novamente.</string>
+    <string name="mexerica_pages_publish">Publicar</string>
+    <string name="mexerica_pages_update">Atualizar página</string>
+    <string name="mexerica_pages_publish_title">Publicar esta página?</string>
+    <string name="mexerica_pages_update_title">Atualizar a página publicada?</string>
+    <string name="mexerica_pages_publish_body">Ganha um endereço próprio na web. Só você a pode abrir até a partilhar.</string>
+    <string name="mexerica_pages_update_link">O endereço mantém-se. Qualquer pessoa com a ligação verá esta versão.</string>
+    <string name="mexerica_pages_update_private">O endereço mantém-se. Só você a pode abrir.</string>
+    <string name="mexerica_pages_update_free">Atualizar não gasta as suas páginas do mês.</string>
+    <string name="mexerica_pages_will_use">Vai usar %1$s de %2$s páginas este mês.</string>
+    <string name="mexerica_pages_missing">Algumas partes podem não funcionar na web: %1$s</string>
+    <string name="mexerica_pages_missing_live">dados ao vivo que a página carrega da web</string>
+    <string name="mexerica_pages_missing_module">um script de módulo que importa da web</string>
+    <string name="mexerica_pages_missing_imports">%1$s (importa mais módulos da web)</string>
+    <string name="mexerica_pages_published">Publicada na web</string>
+    <string name="mexerica_pages_publish_failed">Não foi possível publicar a página</string>
+    <string name="mexerica_pages_empty_card">Ainda nada publicado. Peça uma página a um Bot e escolha Publicar no cartão dela.</string>
+    <string name="mexerica_pages_outdated_card">O Drive tem uma versão mais recente. Atualize no cartão da conversa.</string>
 </resources>

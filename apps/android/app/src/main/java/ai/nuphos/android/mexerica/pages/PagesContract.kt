@@ -5,8 +5,10 @@ import ai.nuphos.android.mexerica.home.SearchText
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.intOrNull
 import java.io.IOException
 import java.time.Instant
@@ -26,13 +28,15 @@ data class OnlinePage(
     val inDrive: Boolean,
     /** The Drive has a newer version than the one online. */
     val outdated: Boolean,
+    /** The version of the Bot's Drive that is online; null when the server does not know. */
+    val shows: Int? = null,
 )
 
 /** What the person has online and how many of the month's new pages are used. */
 data class Publications(val used: Int, val limit: Int, val renewsAt: Instant?, val pages: List<OnlinePage>) {
     companion object {
         fun parse(body: String): Publications {
-            val root = runCatching { Json.parseToJsonElement(body) }.getOrNull() as? JsonObject ?: throw IOException("pages: unreadable list")
+            val root = objectOf(body) ?: throw IOException("pages: unreadable list")
             val used = root["used"].int()
             val limit = root["limit"].int()
             val pages = root["pages"] as? JsonArray
@@ -41,6 +45,37 @@ data class Publications(val used: Int, val limit: Int, val renewsAt: Instant?, v
         }
     }
 }
+
+/** The live page made from one page of a Bot, null while there is none, and the month's usage. */
+data class Publication(val used: Int, val limit: Int, val page: OnlinePage?) {
+    companion object {
+        fun parse(body: String): Publication {
+            val root = objectOf(body)
+            val used = root?.get("used").int()
+            val limit = root?.get("limit").int()
+            if (used == null || limit == null) throw IOException("pages: unreadable publication")
+            val raw = root?.get("page")?.takeIf { it !is JsonNull }
+            return Publication(used, limit, raw?.let { pageOf(it) ?: throw IOException("pages: unreadable page") })
+        }
+    }
+}
+
+/** What the server found before the person confirms: what may not work online, and whether it fits. */
+data class PageCheck(val missing: List<String>, val tooLarge: Boolean) {
+    companion object {
+        fun parse(body: String): PageCheck {
+            val root = objectOf(body)
+            val missing = root?.get("missing") as? JsonArray
+            val tooLarge = (root?.get("tooLarge") as? JsonPrimitive)?.booleanOrNull
+            if (missing == null || tooLarge == null) throw IOException("pages: unreadable check")
+            return PageCheck(missing.mapNotNull { it.text() }, tooLarge)
+        }
+    }
+}
+
+/** The Drive's version with exactly this content: the chat numbers its calls another way. */
+fun driveVersion(body: String, sha256: String): Int? = (objectOf(body)?.get("versions") as? JsonArray).orEmpty()
+    .mapNotNull { it as? JsonObject }.lastOrNull { it["sha256"].text() == sha256 }?.get("version").int()
 
 private val PAGE_URL = Regex("https://[a-z0-9][a-z0-9-]{0,62}\\.mexerica\\.page/")
 private val OPENER = Regex("/mexerica-pages/open#[a-z0-9-]{1,63}\\.[A-Za-z0-9_-]{1,200}")
@@ -61,12 +96,13 @@ private fun pageOf(raw: JsonElement): OnlinePage? {
         updatedAt = page["updatedAt"].instant(),
         inDrive = origin != null,
         outdated = latest != null && shows != null && latest > shows,
+        shows = shows,
     )
 }
 
 /** The link that opens a private page once: only this [server]'s own opener is taken. */
 fun openerLink(body: String, server: String): String? {
-    val url = (runCatching { Json.parseToJsonElement(body) }.getOrNull() as? JsonObject)?.get("url").text() ?: return null
+    val url = objectOf(body)?.get("url").text() ?: return null
     val base = server.removeSuffix("/")
     return url.takeIf { it.startsWith(base) && OPENER.matches(it.removePrefix(base)) }
 }
@@ -90,6 +126,7 @@ fun pagesRefusal(code: String?): Int? = when (code) {
     else -> null
 }
 
+private fun objectOf(body: String): JsonObject? = runCatching { Json.parseToJsonElement(body) }.getOrNull() as? JsonObject
 private fun JsonElement?.text(): String? = (this as? JsonPrimitive)?.takeIf { it.isString }?.content
 private fun JsonElement?.int(): Int? = (this as? JsonPrimitive)?.takeIf { !it.isString }?.intOrNull
 private fun JsonElement?.instant(): Instant? = text()?.let { runCatching { Instant.parse(it) }.getOrNull() }

@@ -31,4 +31,21 @@
     <string name="mexerica_pages_suspended">내 계정의 게시가 정지되었습니다.</string>
     <string name="mexerica_pages_unavailable">이 페이지는 더 이상 웹에 없습니다.</string>
     <string name="mexerica_pages_unreachable">지금은 게시된 페이지를 사용할 수 없습니다. 다시 시도하세요.</string>
+    <string name="mexerica_pages_publish">게시</string>
+    <string name="mexerica_pages_update">페이지 업데이트</string>
+    <string name="mexerica_pages_publish_title">이 페이지를 게시할까요?</string>
+    <string name="mexerica_pages_update_title">게시된 페이지를 업데이트할까요?</string>
+    <string name="mexerica_pages_publish_body">웹에 전용 주소가 생깁니다. 공유하기 전까지는 나만 열 수 있습니다.</string>
+    <string name="mexerica_pages_update_link">주소는 그대로입니다. 링크가 있는 모든 사용자에게 이 버전이 표시됩니다.</string>
+    <string name="mexerica_pages_update_private">주소는 그대로입니다. 나만 열 수 있습니다.</string>
+    <string name="mexerica_pages_update_free">업데이트해도 이번 달 페이지 수는 줄지 않습니다.</string>
+    <string name="mexerica_pages_will_use">이번 달에 %2$s페이지 중 %1$s페이지를 사용하게 됩니다.</string>
+    <string name="mexerica_pages_missing">일부는 웹에서 작동하지 않을 수 있습니다: %1$s</string>
+    <string name="mexerica_pages_missing_live">페이지가 웹에서 불러오는 실시간 데이터</string>
+    <string name="mexerica_pages_missing_module">웹에서 가져오는 모듈 스크립트</string>
+    <string name="mexerica_pages_missing_imports">%1$s (웹에서 추가 모듈을 가져옴)</string>
+    <string name="mexerica_pages_published">웹에 게시됨</string>
+    <string name="mexerica_pages_publish_failed">페이지를 게시하지 못했습니다</string>
+    <string name="mexerica_pages_empty_card">아직 게시한 페이지가 없습니다. Bot에게 페이지를 요청한 뒤 카드에서 게시를 선택하세요.</string>
+    <string name="mexerica_pages_outdated_card">Drive에 더 새로운 버전이 있습니다. 채팅의 카드에서 업데이트하세요.</string>
 </resources>

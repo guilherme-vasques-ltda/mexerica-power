@@ -31,4 +31,21 @@
     <string name="mexerica_pages_suspended">La publicación está suspendida para tu cuenta.</string>
     <string name="mexerica_pages_unavailable">Esta página ya no está en la web.</string>
     <string name="mexerica_pages_unreachable">Las páginas publicadas no están disponibles ahora. Intentá de nuevo.</string>
+    <string name="mexerica_pages_publish">Publicar</string>
+    <string name="mexerica_pages_update">Actualizar página</string>
+    <string name="mexerica_pages_publish_title">¿Publicar esta página?</string>
+    <string name="mexerica_pages_update_title">¿Actualizar la página publicada?</string>
+    <string name="mexerica_pages_publish_body">Va a tener su propia dirección en la web. Solo vos podés abrirla hasta que la compartas.</string>
+    <string name="mexerica_pages_update_link">La dirección sigue siendo la misma. Cualquier persona con el enlace va a ver esta versión.</string>
+    <string name="mexerica_pages_update_private">La dirección sigue siendo la misma. Solo vos podés abrirla.</string>
+    <string name="mexerica_pages_update_free">Actualizar no gasta tus páginas del mes.</string>
+    <string name="mexerica_pages_will_use">Vas a usar %1$s de %2$s páginas este mes.</string>
+    <string name="mexerica_pages_missing">Algunas partes podrían no funcionar en la web: %1$s</string>
+    <string name="mexerica_pages_missing_live">datos en vivo que la página carga desde la web</string>
+    <string name="mexerica_pages_missing_module">un script de módulo que importa desde la web</string>
+    <string name="mexerica_pages_missing_imports">%1$s (importa más módulos desde la web)</string>
+    <string name="mexerica_pages_published">Publicada en la web</string>
+    <string name="mexerica_pages_publish_failed">No se pudo publicar la página</string>
+    <string name="mexerica_pages_empty_card">Todavía no publicaste nada. Pedile una página a un Bot y elegí Publicar en su tarjeta.</string>
+    <string name="mexerica_pages_outdated_card">El Drive tiene una versión más nueva. Actualizala en la tarjeta del chat.</string>
 </resources>

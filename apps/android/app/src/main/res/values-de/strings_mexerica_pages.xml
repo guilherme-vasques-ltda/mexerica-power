@@ -31,4 +31,21 @@
     <string name="mexerica_pages_suspended">Das Veröffentlichen ist für Ihr Konto gesperrt.</string>
     <string name="mexerica_pages_unavailable">Diese Seite ist nicht mehr online.</string>
     <string name="mexerica_pages_unreachable">Veröffentlichte Seiten sind gerade nicht verfügbar. Versuchen Sie es erneut.</string>
+    <string name="mexerica_pages_publish">Veröffentlichen</string>
+    <string name="mexerica_pages_update">Seite aktualisieren</string>
+    <string name="mexerica_pages_publish_title">Diese Seite veröffentlichen?</string>
+    <string name="mexerica_pages_update_title">Veröffentlichte Seite aktualisieren?</string>
+    <string name="mexerica_pages_publish_body">Sie erhält eine eigene Adresse im Web. Nur Sie können sie öffnen, bis Sie sie teilen.</string>
+    <string name="mexerica_pages_update_link">Die Adresse bleibt gleich. Alle mit dem Link sehen diese Version.</string>
+    <string name="mexerica_pages_update_private">Die Adresse bleibt gleich. Nur Sie können sie öffnen.</string>
+    <string name="mexerica_pages_update_free">Das Aktualisieren verbraucht keine Ihrer Seiten für den Monat.</string>
+    <string name="mexerica_pages_will_use">Sie verwenden dann %1$s von %2$s Seiten in diesem Monat.</string>
+    <string name="mexerica_pages_missing">Einige Teile funktionieren online möglicherweise nicht: %1$s</string>
+    <string name="mexerica_pages_missing_live">Live-Daten, die die Seite aus dem Web lädt</string>
+    <string name="mexerica_pages_missing_module">ein Modulskript, das aus dem Web importiert</string>
+    <string name="mexerica_pages_missing_imports">%1$s (importiert weitere Module aus dem Web)</string>
+    <string name="mexerica_pages_published">Im Web veröffentlicht</string>
+    <string name="mexerica_pages_publish_failed">Die Seite konnte nicht veröffentlicht werden</string>
+    <string name="mexerica_pages_empty_card">Noch nichts veröffentlicht. Bitte einen Bot um eine Seite und wähle auf ihrer Karte „Veröffentlichen“.</string>
+    <string name="mexerica_pages_outdated_card">Im Drive liegt eine neuere Version. Aktualisiere die Seite auf der Karte im Chat.</string>
 </resources>

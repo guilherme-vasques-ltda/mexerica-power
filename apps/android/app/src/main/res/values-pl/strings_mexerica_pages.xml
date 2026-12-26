@@ -31,4 +31,21 @@
     <string name="mexerica_pages_suspended">Publikowanie jest zawieszone na Twoim koncie.</string>
     <string name="mexerica_pages_unavailable">Tej strony nie ma już w internecie.</string>
     <string name="mexerica_pages_unreachable">Opublikowane strony są teraz niedostępne. Spróbuj ponownie.</string>
+    <string name="mexerica_pages_publish">Publikuj</string>
+    <string name="mexerica_pages_update">Zaktualizuj stronę</string>
+    <string name="mexerica_pages_publish_title">Opublikować tę stronę?</string>
+    <string name="mexerica_pages_update_title">Zaktualizować opublikowaną stronę?</string>
+    <string name="mexerica_pages_publish_body">Otrzyma własny adres w internecie. Tylko Ty możesz ją otworzyć, dopóki jej nie udostępnisz.</string>
+    <string name="mexerica_pages_update_link">Adres pozostaje ten sam. Każdy, kto ma link, zobaczy tę wersję.</string>
+    <string name="mexerica_pages_update_private">Adres pozostaje ten sam. Tylko Ty możesz ją otworzyć.</string>
+    <string name="mexerica_pages_update_free">Aktualizacja nie zużywa Twoich stron na ten miesiąc.</string>
+    <string name="mexerica_pages_will_use">Wykorzystasz %1$s z %2$s stron w tym miesiącu.</string>
+    <string name="mexerica_pages_missing">Niektóre części mogą nie działać w internecie: %1$s</string>
+    <string name="mexerica_pages_missing_live">dane na żywo, które strona ładuje z Internetu</string>
+    <string name="mexerica_pages_missing_module">skrypt modułu importujący z Internetu</string>
+    <string name="mexerica_pages_missing_imports">%1$s (importuje więcej modułów z Internetu)</string>
+    <string name="mexerica_pages_published">Opublikowana w internecie</string>
+    <string name="mexerica_pages_publish_failed">Nie udało się opublikować strony</string>
+    <string name="mexerica_pages_empty_card">Nic jeszcze nie opublikowano. Poproś Bota o stronę i wybierz Publikuj na jej karcie.</string>
+    <string name="mexerica_pages_outdated_card">Na Drive jest nowsza wersja. Zaktualizuj stronę na karcie w czacie.</string>
 </resources>

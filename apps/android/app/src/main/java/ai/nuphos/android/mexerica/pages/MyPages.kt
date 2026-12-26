@@ -5,6 +5,7 @@ import ai.nuphos.android.mexerica.clock.ClockPreference
 import ai.nuphos.android.mexerica.files.BotStorageApi
 import ai.nuphos.android.mexerica.files.ItemAction
 import ai.nuphos.android.mexerica.files.ItemMenu
+import ai.nuphos.android.mexerica.files.StorageCapabilities
 import ai.nuphos.android.mexerica.files.refusalText
 import ai.nuphos.android.mexerica.settings.SearchLine
 import ai.nuphos.android.model.HistoryTime
@@ -14,6 +15,7 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
+import android.content.res.Resources
 import android.text.format.DateFormat
 import android.widget.Toast
 import androidx.compose.foundation.clickable
@@ -74,6 +76,7 @@ import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import java.time.Instant
 import java.time.ZoneId
@@ -84,22 +87,55 @@ private const val MAX_TITLE = 120
 
 private enum class PageAsk { SHARE, RENAME, DELETE }
 
-/** Whether this server publishes pages; false until it says so, and on any failure. */
+/** What this server offers for pages; nothing until it says so, and on any failure. */
 @Composable
-fun rememberPagesOffered(token: String?): Boolean =
-    produceState(false, token) { value = token != null && BotStorageApi.capabilities(token).pages }.value
+fun rememberPagesOffered(token: String?): StorageCapabilities =
+    produceState(StorageCapabilities.NONE, token) { value = token?.let { BotStorageApi.capabilities(it) } ?: StorageCapabilities.NONE }.value
+
+/** One change at a time, and a short notice when it fails. */
+internal class PageTask(private val scope: CoroutineScope, private val context: Context, private val resources: Resources) {
+    var busy by mutableStateOf(false)
+        private set
+
+    fun run(failed: Int?, action: suspend () -> Unit) {
+        if (busy) return
+        busy = true
+        scope.launch {
+            try {
+                action()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                val reason = pagesRefusal((e as? BotStorageApi.Failed)?.code)?.let { resources.getString(it) }
+                    ?: refusalText(e) ?: resources.getString(R.string.mexerica_pages_try_again)
+                say(listOfNotNull(failed?.let { resources.getString(it) }, reason).joinToString("\n"))
+            } finally {
+                busy = false
+            }
+        }
+    }
+
+    fun say(text: String) = Toast.makeText(context, text, Toast.LENGTH_LONG).show()
+}
+
+@Composable
+internal fun rememberPageTask(): PageTask {
+    val scope = rememberCoroutineScope()
+    val context = LocalContext.current
+    val resources = LocalResources.current
+    return remember(scope, context, resources) { PageTask(scope, context, resources) }
+}
 
 /** Settings → My pages: what the person has online, who opens it and the month's usage. */
 @Composable
-internal fun MyPages(api: PagesApi, onDismiss: () -> Unit) {
-    val context = LocalContext.current
-    val resources = LocalResources.current
+internal fun MyPages(api: PagesApi, publishes: Boolean, onDismiss: () -> Unit) {
+    val task = rememberPageTask()
+    val busy = task.busy
     val uri = LocalUriHandler.current
     val scope = rememberCoroutineScope()
     var list by remember { mutableStateOf<Publications?>(null) }
     var loadFailed by remember { mutableStateOf(false) }
     var query by remember { mutableStateOf("") }
-    var busy by remember { mutableStateOf(false) }
     var asked by remember { mutableStateOf<Pair<PageAsk, String>?>(null) }
 
     suspend fun load() {
@@ -113,24 +149,7 @@ internal fun MyPages(api: PagesApi, onDismiss: () -> Unit) {
         }
     }
 
-    fun run(failed: Int?, action: suspend () -> Unit) {
-        if (busy) return
-        busy = true
-        scope.launch {
-            try {
-                action()
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                val reason = pagesRefusal((e as? BotStorageApi.Failed)?.code)?.let { resources.getString(it) }
-                    ?: refusalText(e) ?: resources.getString(R.string.mexerica_pages_try_again)
-                Toast.makeText(context, listOfNotNull(failed?.let { resources.getString(it) }, reason).joinToString("\n"), Toast.LENGTH_LONG).show()
-            }
-            busy = false
-        }
-    }
-
-    fun change(failed: Int?, action: suspend () -> Unit) = run(failed) {
+    fun change(failed: Int?, action: suspend () -> Unit) = task.run(failed) {
         try {
             action()
         } finally {
@@ -138,7 +157,7 @@ internal fun MyPages(api: PagesApi, onDismiss: () -> Unit) {
         }
     }
 
-    fun open(page: OnlinePage) = run(R.string.mexerica_pages_open_failed) { uri.openUri(api.link(page)) }
+    fun open(page: OnlinePage) = task.run(R.string.mexerica_pages_open_failed) { uri.openUri(api.link(page)) }
 
     LaunchedEffect(api) { load() }
     PushedPage(stringResource(R.string.mexerica_pages_title), onDismiss, titleTag = "mexerica-pages-title") {
@@ -165,7 +184,7 @@ internal fun MyPages(api: PagesApi, onDismiss: () -> Unit) {
             }
             item { MonthUsage(loaded) }
             if (loaded.pages.isEmpty()) item {
-                Text(stringResource(R.string.mexerica_pages_empty), Modifier.padding(vertical = 24.dp).testTag("mexerica-pages-empty"),
+                Text(stringResource(if (publishes) R.string.mexerica_pages_empty_card else R.string.mexerica_pages_empty), Modifier.padding(vertical = 24.dp).testTag("mexerica-pages-empty"),
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             else item { SearchLine(query, { query = it }, stringResource(R.string.mexerica_pages_search), Modifier.testTag("mexerica-pages-search")) }
@@ -174,7 +193,7 @@ internal fun MyPages(api: PagesApi, onDismiss: () -> Unit) {
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             items(shown, key = { it.id }) { page ->
-                PageRow(page, enabled = !busy, onOpen = { open(page) }) { asked = it to page.id }
+                PageRow(page, publishes, enabled = !busy, onOpen = { open(page) }) { asked = it to page.id }
             }
         }
     }
@@ -224,7 +243,7 @@ private fun renewalDay(at: Instant, locale: Locale): String =
     DateTimeFormatter.ofPattern(DateFormat.getBestDateTimePattern(locale, "dMMMM"), locale).format(at.atZone(ZoneId.of("America/Sao_Paulo")))
 
 @Composable
-private fun PageRow(page: OnlinePage, enabled: Boolean, onOpen: () -> Unit, onAsk: (PageAsk) -> Unit) = Column {
+private fun PageRow(page: OnlinePage, publishes: Boolean, enabled: Boolean, onOpen: () -> Unit, onAsk: (PageAsk) -> Unit) = Column {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Column(
             Modifier.weight(1f).heightIn(min = 48.dp).testTag("mexerica-page-${page.id}")
@@ -241,7 +260,8 @@ private fun PageRow(page: OnlinePage, enabled: Boolean, onOpen: () -> Unit, onAs
                 Text(listOfNotNull(stringResource(page.visibility.label), page.updatedAt?.let { HistoryTime.stamp(it, zone = ClockPreference.zone()) })
                     .joinToString(" · "), style = small, color = muted)
             }
-            if (page.outdated) Text(stringResource(R.string.mexerica_pages_outdated), style = small, color = muted)
+            if (page.outdated) Text(stringResource(if (publishes) R.string.mexerica_pages_outdated_card else R.string.mexerica_pages_outdated),
+                style = small, color = muted)
         }
         ItemMenu(page.title, listOf(
             ItemAction(R.string.mexerica_drive_open, onClick = onOpen),
@@ -254,13 +274,13 @@ private fun PageRow(page: OnlinePage, enabled: Boolean, onOpen: () -> Unit, onAs
 }
 
 private val PageVisibility.icon get() = if (this == PageVisibility.LINK) R.drawable.dock_lucide_link else R.drawable.settings_lucide_lock
-private val PageVisibility.label get() = if (this == PageVisibility.LINK) R.string.mexerica_pages_link else R.string.mexerica_pages_private
+internal val PageVisibility.label get() = if (this == PageVisibility.LINK) R.string.mexerica_pages_link else R.string.mexerica_pages_private
 private val PageVisibility.help get() = if (this == PageVisibility.LINK) R.string.mexerica_pages_link_help else R.string.mexerica_pages_private_help
 
 /** Who opens the page, its address, and the ways to pass it on. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun SharePage(page: OnlinePage, busy: Boolean, onDismiss: () -> Unit, onOpen: () -> Unit, onVisibility: (PageVisibility) -> Unit) {
+internal fun SharePage(page: OnlinePage, busy: Boolean, onDismiss: () -> Unit, onOpen: () -> Unit, onVisibility: (PageVisibility) -> Unit) {
     val context = LocalContext.current
     val copied = stringResource(R.string.mexerica_drive_link_copied)
     val muted = MaterialTheme.colorScheme.onSurfaceVariant

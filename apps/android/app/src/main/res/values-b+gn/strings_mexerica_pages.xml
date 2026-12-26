@@ -31,4 +31,21 @@
     <string name="mexerica_pages_suspended">Ne cuenta ndaikatúi ko’ág̃a omoherakuã página.</string>
     <string name="mexerica_pages_unavailable">Ko página ndaipóri véima web-pe.</string>
     <string name="mexerica_pages_unreachable">Umi página oñemoherakuãva ndaikatúi ojeporu ko’ág̃a. Eha’ã jey.</string>
+    <string name="mexerica_pages_publish">Omoherakuã</string>
+    <string name="mexerica_pages_update">Embopyahu página</string>
+    <string name="mexerica_pages_publish_title">Emoherakuãpa ko página?</string>
+    <string name="mexerica_pages_update_title">Embopyahúpa pe página oñemoherakuãva?</string>
+    <string name="mexerica_pages_publish_body">Oguerekóta ikundaharape tee web-pe. Nde añoite ikatu reipe’a remoherakuã peve ambuépe.</string>
+    <string name="mexerica_pages_update_link">Pe kundaharape ndoikoéi. Oimeraẽ oguerekóva pe enlace ohecháta ko versión.</string>
+    <string name="mexerica_pages_update_private">Pe kundaharape ndoikoéi. Nde añoite ikatu reipe’a.</string>
+    <string name="mexerica_pages_update_free">Rembopyahúramo nereiporúi ne página jasygua.</string>
+    <string name="mexerica_pages_will_use">Reiporúta %1$s página %2$s apytégui ko jasýpe.</string>
+    <string name="mexerica_pages_missing">Oĩ vore ikatúva nomba’apói web-pe: %1$s</string>
+    <string name="mexerica_pages_missing_live">dato oikovéva pe página okargáva web-gui</string>
+    <string name="mexerica_pages_missing_module">peteĩ script módulo rehegua oguerúva web-gui</string>
+    <string name="mexerica_pages_missing_imports">%1$s (ogueru hetave módulo web-gui)</string>
+    <string name="mexerica_pages_published">Oñemoherakuã web-pe</string>
+    <string name="mexerica_pages_publish_failed">Ndaikatúi oñemoherakuã pe página</string>
+    <string name="mexerica_pages_empty_card">Ne’ĩra eremoherakuã mba’eve. Ejerure peteĩ Bot-pe página ha eiporavo Omoherakuã itarhétape.</string>
+    <string name="mexerica_pages_outdated_card">Drive-pe oĩ versión ipyahuvéva. Embopyahu itarhéta rupive chat-pe.</string>
 </resources>
