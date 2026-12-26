@@ -25,6 +25,7 @@ const OFFICIAL_MCP_HOST: Record<OfficialMcpId, string | null> = {
   neon: 'mcp.neon.tech',
   trello: 'mcp.trello.com',
   treg: 'treg.to',
+  googlesheets: 'sheetsmcp.googleapis.com',
 }
 
 /** The official connector a server added by address belongs to, by its exact https host. */

@@ -99,12 +99,13 @@ export function GoogleCatalogAccounts({
   provider,
 }: {
   teamId: string
-  provider: PersonalCredentialProvider
+  provider: PersonalCredentialProvider | 'googlesheets'
 }) {
   const caps = useCatalogCapabilities(teamId)
   const enabled = caps?.connections === true
-  const slug = googleSlugOf(provider) ?? ''
+  const slug = provider === 'googlesheets' ? provider : (googleSlugOf(provider) ?? '')
   const service = useGoogleService(teamId, slug, enabled && slug !== '', caps)
+  const keyed = provider === 'googlesheets' && service?.authState === 'personal_key'
   const start = useStartCatalogConnection(teamId)
 
   if (!caps || !enabled || !service) return null
@@ -116,14 +117,17 @@ export function GoogleCatalogAccounts({
         teamId={teamId}
         caps={caps}
         slug={slug}
-        name={nameOf(provider)}
-        keyed={false}
+        name={provider === 'googlesheets' ? 'Google Sheets' : nameOf(provider)}
+        keyed={keyed}
         busy={start.isPending}
         onAdd={(bots, onStarted) =>
-          start.mutate({ toolkit: slug, ...(bots ? { bots } : {}) }, { onSuccess: onStarted })
+          start.mutate(
+            { toolkit: slug, ...(keyed ? { key: true } : {}), ...(bots ? { bots } : {}) },
+            { onSuccess: onStarted },
+          )
         }
       />
-      <CatalogReturn teamId={teamId} />
+      {provider !== 'googlesheets' && <CatalogReturn teamId={teamId} />}
     </div>
   )
 }

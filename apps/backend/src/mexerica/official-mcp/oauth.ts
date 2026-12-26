@@ -3,6 +3,8 @@ import { createHash, randomBytes } from 'node:crypto'
 import { grantOf, withAccount } from './grant-response'
 import { OfficialMcpOAuthError, defaultFetch, send } from './http'
 import { accepted, revokeGrant } from './revoke'
+import { sheetsClient, sheetsProviders, validSheetsScopes } from './providers-sheets'
+import { sha256 } from './store'
 
 import type { OAuthFetch } from './http'
 import type { OfficialMcpProvider } from './providers'
@@ -20,6 +22,27 @@ export async function verifyProvider(
   provider: OfficialMcpProvider,
   fetchImpl: OAuthFetch = defaultFetch,
 ): Promise<void> {
+  if (provider.id === 'googlesheets') {
+    const { status, body } = await send(fetchImpl, provider.authorizationServerMetadata)
+
+    if (
+      status !== 200 ||
+      !body ||
+      provider.resource !== sheetsProviders.googlesheets.resource ||
+      body.issuer !== provider.issuer ||
+      body.authorization_endpoint !== provider.authorize ||
+      body.token_endpoint !== provider.token ||
+      body.revocation_endpoint !== provider.revoke ||
+      !includes(body, 'code_challenge_methods_supported', 'S256') ||
+      !includes(body, 'response_types_supported', 'code') ||
+      !includes(body, 'token_endpoint_auth_methods_supported', 'client_secret_post')
+    )
+      throw new OfficialMcpOAuthError('metadata')
+
+    return
+  }
+  if (!provider.protectedResourceMetadata || !provider.register)
+    throw new OfficialMcpOAuthError('metadata')
   const resource = await send(fetchImpl, provider.protectedResourceMetadata)
   const prm = resource.body
 
@@ -58,6 +81,7 @@ export async function registerClient(
   redirectUri: string,
   fetchImpl: OAuthFetch = defaultFetch,
 ): Promise<string> {
+  if (!provider.register) throw new OfficialMcpOAuthError('metadata')
   const { status, body } = await send(fetchImpl, provider.register, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -134,7 +158,11 @@ export function authorizeUrl(
   url.searchParams.set('state', input.state)
   url.searchParams.set('code_challenge', challengeOf(input.verifier))
   url.searchParams.set('code_challenge_method', 'S256')
-  url.searchParams.set('resource', provider.resource)
+  if (provider.id === 'googlesheets') {
+    url.searchParams.set('access_type', 'offline')
+    url.searchParams.set('prompt', 'consent select_account')
+    url.searchParams.set('include_granted_scopes', 'false')
+  } else url.searchParams.set('resource', provider.resource)
   url.searchParams.set('scope', provider.scopes.join(' '))
 
   return url.href
@@ -147,6 +175,18 @@ async function tokenRequest(
   values: Record<string, string>,
   fetchImpl: OAuthFetch,
 ): Promise<Record<string, unknown> | null> {
+  if (provider.id === 'googlesheets') {
+    const client = sheetsClient()
+
+    if (
+      !client ||
+      client.clientId !== values.client_id ||
+      provider.token !== sheetsProviders.googlesheets.token
+    )
+      throw new OfficialMcpOAuthError('invalid_client')
+    delete values.resource
+    values.client_secret = client.clientSecret
+  }
   const { status, body, retryAfterMs } = await send(fetchImpl, provider.token, {
     method: 'POST',
     headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
@@ -180,13 +220,26 @@ export async function exchangeCode(
     fetchImpl,
   )
 
-  return accepted(provider, input.clientId, body, fetchImpl, () =>
+  const grant = await accepted(provider, input.clientId, body, fetchImpl, () =>
     withAccount(
       provider,
       body,
       grantOf(body, provider.scopes, undefined, undefined, provider.exactGrant),
     ),
   )
+
+  if (provider.id !== 'googlesheets') return grant
+  if (!validSheetsScopes(grant.scopes) || !grant.refreshToken || !grant.expiresAt)
+    throw OfficialMcpOAuthError.overreach(grant)
+  const identity = await send(fetchImpl, 'https://openidconnect.googleapis.com/v1/userinfo', {
+    headers: { Authorization: `Bearer ${grant.accessToken}` },
+  })
+  const subject = identity.body?.sub
+
+  if (identity.status !== 200 || typeof subject !== 'string' || !subject || subject.length > 255)
+    throw OfficialMcpOAuthError.overreach(grant)
+
+  return { ...grant, account: sha256(`googlesheets:${subject}`) }
 }
 
 export async function refreshGrant(
@@ -207,13 +260,19 @@ export async function refreshGrant(
     fetchImpl,
   )
 
-  return accepted(provider, input.clientId, body, fetchImpl, () =>
+  const grant = await accepted(provider, input.clientId, body, fetchImpl, () =>
     withAccount(
       provider,
       body,
       grantOf(body, input.grant.scopes, input.grant, now, provider.exactGrant),
     ),
   )
+
+  if (provider.id !== 'googlesheets') return grant
+  if (!validSheetsScopes(grant.scopes) || !grant.expiresAt)
+    throw OfficialMcpOAuthError.overreach(grant)
+
+  return { ...grant, account: input.grant.account }
 }
 
 export { OfficialMcpOAuthError, grantOf, revokeGrant }

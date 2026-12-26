@@ -7,6 +7,7 @@ Os PNG foram reduzidos para 128×128, sem outra alteração. O app não busca a 
 
 | Conector      | O que aparece                 | Origem                                                                                  | Regra de uso                                                              |
 | :------------ | :---------------------------- | :-------------------------------------------------------------------------------------- | :------------------------------------------------------------------------ |
+| Google Sheets | Ícone de planilha | Desenho próprio em SVG | Apenas para identificar o conector |
 | Titanos       | Logo do site                  | https://www.titanos.com.br (`/titanos-logo.png`)                                        | Marca do Titanos. Usada só para identificar o serviço conectado           |
 | Otto Doti     | Ícone do site                 | https://otto.doti.gg (`/apple-icon.png`)                                                | Marca do Otto Doti. Usada só para identificar o serviço conectado         |
 | Visor Finance | Ícone do site                 | https://visorfinance.app (`/meta/apple-touch-icon.png`)                                 | Marca da Visor Finance. Usada só para identificar o serviço conectado     |

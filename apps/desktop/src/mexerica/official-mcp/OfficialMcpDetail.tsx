@@ -146,7 +146,8 @@ export function OfficialMcpDetail({
   const views = useAccountViews(state, provider, accounts, connecting?.target, setLeaving, bots)
   const asks = several && provider.botAccess === true
   const shown = provider.available || accounts.length > 0
-  const writes = provider.privateMedia || ['confluence', 'neon', 'trello'].includes(provider.id)
+  const writes =
+    provider.privateMedia || ['confluence', 'neon', 'trello', 'googlesheets'].includes(provider.id)
   const step = officialMcpStep(provider.id)
   const withStep = (text: string) => (step ? `${text} ${step}` : text)
 

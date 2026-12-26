@@ -33,6 +33,7 @@ enum MexericaOfficialMcp {
         Known(id: "neon", name: "Neon", category: "infrastructure", logo: "logo-official-neon", authorizeHost: "mcp.neon.tech"),
         Known(id: "trello", name: "Trello", category: "project-management", logo: "logo-official-trello", authorizeHost: "auth.atlassian.com"),
         Known(id: "treg", name: "Treg", category: "research", logo: "logo-official-treg", authorizeHost: "treg.to"),
+        Known(id: "googlesheets", name: "Google Sheets", category: "document", logo: "logo-official-googlesheets", authorizeHost: "accounts.google.com"),
     ]
 
     static func known(_ id: String) -> Known? { known.first { $0.id == id } }
@@ -157,6 +158,7 @@ enum MexericaOfficialMcp {
         case "neon": String(localized: "Branches, databases and SQL in one Neon project. Bots can also make changes.")
         case "trello": String(localized: "Boards, lists and cards in the Trello workspaces you choose. Your Bots can create and change them.")
         case "treg": String(localized: "Paid tools by the use, in Treg. Bots check prices and ask you before each charge.")
+        case "googlesheets": String(localized: "Reads cells and adds rows to your Google Sheets after you approve. Automations stay in Mexerica Plugins.")
         default: ""
         }
     }

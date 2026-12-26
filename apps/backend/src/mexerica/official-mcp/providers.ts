@@ -8,6 +8,7 @@ import { keepaProviders } from './providers-keepa'
 import { monidProviders } from './providers-monid'
 import { neonProviders } from './providers-neon'
 import { rankAgentsProviders } from './providers-rankagents'
+import { sheetsProviders } from './providers-sheets'
 import { tregProviders } from './providers-treg'
 import { trelloProviders } from './providers-trello'
 import titanosReadTools from './titanos-read-tools.json'
@@ -273,6 +274,7 @@ export const OFFICIAL_MCP_PROVIDERS: Readonly<Record<OfficialMcpProviderId, Offi
     ...tregProviders,
     ...contyHimetricaDinzoProviders,
     ...trelloProviders,
+    ...sheetsProviders,
   }
 
 export const OFFICIAL_MCP_PROVIDER_IDS = Object.keys(

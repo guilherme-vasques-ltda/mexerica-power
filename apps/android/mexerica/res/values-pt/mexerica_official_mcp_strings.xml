@@ -7,6 +7,7 @@
     <string name="mexerica_official_mcp_text_helium10">Palavras-chave, produtos, concorrentes e lucros da Amazon no Helium 10. Só leitura.</string>
     <string name="mexerica_official_mcp_text_junglescout">Categorias, marcas, vendas e palavras-chave da Amazon no Jungle Scout. Só leitura.</string>
     <string name="mexerica_official_mcp_text_confluence">Busca, lê, cria e edita páginas e comentários no Confluence. O que o Bot lê pode aparecer nos grupos em que ele está.</string>
+    <string name="mexerica_official_mcp_text_googlesheets">Lê células e adiciona linhas no Google Sheets com sua aprovação. As automações continuam nos Mexerica Plugins.</string>
     <string name="mexerica_official_mcp_text_bling">Produtos, estoque, pedidos, notas fiscais e contas no Bling. Só leitura.</string>
     <string name="mexerica_official_mcp_text_monid">Catálogo de ferramentas, preços e saldo no Monid. Só leitura.</string>
     <string name="mexerica_official_mcp_text_clerk">Os aplicativos da sua área de trabalho no Clerk. Só leitura.</string>

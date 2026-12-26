@@ -33,6 +33,7 @@
     <string name="mexerica_official_mcp_disconnect_dinzo">Bot의 접근 권한이 즉시 해제됩니다. Dinzo에서도 권한을 없애려면 Dinzo 설정에서 Mexerica 연결을 해제하세요.</string>
     <string name="mexerica_official_mcp_text_rankagents">AI 도구 리뷰 및 순위. 읽기 전용.</string>
     <string name="mexerica_official_mcp_text_confluence">Confluence의 페이지와 댓글을 검색하고 읽고 만들고 편집합니다. Bot이 읽은 내용은 Bot이 속한 그룹에 나타날 수 있습니다.</string>
+    <string name="mexerica_official_mcp_text_googlesheets">Google Sheets에서 셀을 읽고 승인 후 행을 추가합니다. 자동화는 Mexerica Plugins에 유지됩니다.</string>
     <string name="mexerica_official_mcp_text_bling">Bling의 상품, 재고, 주문, 송장 및 청구 내역. 읽기 전용.</string>
     <string name="mexerica_official_mcp_text_monid">Monid의 도구 카탈로그, 가격 및 잔액. 읽기 전용.</string>
     <string name="mexerica_official_mcp_text_clerk">Clerk 워크스페이스의 애플리케이션. 읽기 전용.</string>

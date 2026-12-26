@@ -2,6 +2,7 @@
 import bling from './bling.png?url'
 import clerk from './clerk.png?url'
 import confluence from './confluence.svg?url'
+import googlesheets from './googlesheets.svg?url'
 import conty from './conty.png?url'
 import dinzo from './dinzo.png?url'
 import helium10 from './helium10.png?url'
@@ -33,6 +34,7 @@ const LOGOS: Record<OfficialMcpId, string> = {
   dinzo,
   keepa,
   confluence,
+  googlesheets,
   rankagents,
   bling,
   monid,

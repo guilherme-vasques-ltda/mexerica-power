@@ -25,6 +25,7 @@ const WHEN_OFFERED: Record<string, NativeKey> = {
   better_stack: 'betterstack',
   calendly: 'calendly',
   confluence: 'confluence',
+  googlesheets: 'googlesheets',
   grafana: 'grafana',
   higgsfield: 'higgsfield',
   junglescout: 'junglescout',

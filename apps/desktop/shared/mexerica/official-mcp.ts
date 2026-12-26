@@ -22,6 +22,7 @@ export const OFFICIAL_MCP_IDS = [
   'neon',
   'trello',
   'treg',
+  'googlesheets',
 ] as const
 
 export type OfficialMcpId = (typeof OFFICIAL_MCP_IDS)[number]
@@ -78,6 +79,7 @@ const NAMES: Record<OfficialMcpId, string> = {
   neon: 'Neon',
   trello: 'Trello',
   treg: 'Treg',
+  googlesheets: 'Google Sheets',
 }
 
 /** The provider's own name, the same in every language. */
@@ -113,6 +115,7 @@ const CATEGORY: Record<OfficialMcpId, OfficialMcpCategory> = {
   neon: 'infrastructure',
   trello: 'project-management',
   treg: 'research',
+  googlesheets: 'document',
 }
 
 export const officialMcpCategory = (id: OfficialMcpId): OfficialMcpCategory => CATEGORY[id]
@@ -253,6 +256,7 @@ const AUTHORIZE_HOST: Record<Exclude<OfficialMcpId, 'keepa'>, string> = {
   neon: 'mcp.neon.tech',
   trello: 'auth.atlassian.com',
   treg: 'treg.to',
+  googlesheets: 'accounts.google.com',
 }
 
 /** The page a sign-in opens: https on the provider's own host only. */

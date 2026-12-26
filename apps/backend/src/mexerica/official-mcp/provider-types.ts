@@ -17,6 +17,7 @@ export type OfficialMcpProviderId =
   | 'neon'
   | 'trello'
   | 'treg'
+  | 'googlesheets'
 
 export type OfficialMcpProvider = {
   id: OfficialMcpProviderId
@@ -26,13 +27,13 @@ export type OfficialMcpProvider = {
   /** The address dialed for the conversation, when it is the resource with a fixed query. */
   endpoint?: string
   /** Where the provider publishes its RFC 9728 protected resource metadata. */
-  protectedResourceMetadata: string
+  protectedResourceMetadata: string | null
   /** Where the provider publishes its RFC 8414 authorization server metadata. */
   authorizationServerMetadata: string
   issuer: string
   authorize: string
   token: string
-  register: string
+  register: string | null
   revoke: string | null
   /** The provider sends `iss` on the authorization response (RFC 9207), so it is required. */
   issInResponse: boolean
