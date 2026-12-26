@@ -6,7 +6,9 @@ import ai.nuphos.android.model.ChatPart
 import ai.nuphos.android.model.ToolCard
 import ai.nuphos.android.ui.chat.ToolCardView
 import ai.nuphos.android.ui.theme.NuphosTheme
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isEnabled
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
@@ -83,6 +85,12 @@ class PageCardTest {
 
     private fun waitForTag(tag: String) = compose.waitUntil(10_000) { compose.onAllNodesWithTag(tag).fetchSemanticsNodes().isNotEmpty() }
 
+    /** The buttons are off while the page is checked, sent or read again. */
+    private fun tap(tag: String) {
+        compose.waitUntil(10_000) { compose.onAllNodes(hasTestTag(tag) and isEnabled()).fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithTag(tag).performClick()
+    }
+
     private fun posts() = asked.filter { it.startsWith("POST") }
 
     @Test fun publishesOnlyAfterAsking() {
@@ -90,11 +98,11 @@ class PageCardTest {
         open()
         waitForTag("mexerica-page-publish")
         assertTrue(compose.onAllNodesWithTag("mexerica-page-share").fetchSemanticsNodes().isEmpty())
-        compose.onNodeWithTag("mexerica-page-publish").performClick()
+        tap("mexerica-page-publish")
         listOf("Publicar esta página?", "Só você pode abrir até compartilhar.", "Você usará 4 de 10 páginas neste mês.",
             "https://a.test/x.png, dados ao vivo que a página carrega da web").forEach(::waitForText)
         assertTrue(posts().isEmpty())
-        compose.onNodeWithTag("mexerica-page-confirm").performClick()
+        tap("mexerica-page-confirm")
         waitForText("Publicada na web · Só você")
         waitForTag("mexerica-page-share")
         assertTrue(compose.onAllNodesWithTag("mexerica-page-publish").fetchSemanticsNodes().isEmpty())
@@ -109,13 +117,12 @@ class PageCardTest {
         refusal = "pages_storage_limit"
         open()
         waitForText("Publicada na web · Qualquer pessoa com o link")
-        compose.onNodeWithTag("mexerica-page-publish").performClick()
+        tap("mexerica-page-publish")
         listOf("Atualizar a página publicada?", "Qualquer pessoa com o link verá esta versão.", "Atualizar não gasta suas páginas do mês.").forEach(::waitForText)
-        compose.onNodeWithTag("mexerica-page-confirm").performClick()
+        tap("mexerica-page-confirm")
         compose.waitUntil(10_000) { posts().size == 1 && asked.last().startsWith("GET /agent/mexerica-pages") }
         refusal = null
-        compose.waitForIdle()
-        compose.onNodeWithTag("mexerica-page-confirm").performClick()
+        tap("mexerica-page-confirm")
         compose.waitUntil(10_000) { compose.onAllNodesWithTag("mexerica-page-confirm").fetchSemanticsNodes().isEmpty() }
         assertEquals(2, posts().size)
         assertEquals(posts()[0], posts()[1])
@@ -127,9 +134,8 @@ class PageCardTest {
         open()
         waitForTag("mexerica-page-publish")
         repeat(2) {
-            compose.onNodeWithTag("mexerica-page-publish").performClick()
-            waitForTag("mexerica-page-confirm")
-            compose.onNodeWithTag("mexerica-page-confirm").performClick()
+            tap("mexerica-page-publish")
+            tap("mexerica-page-confirm")
             compose.waitUntil(10_000) { compose.onAllNodesWithTag("mexerica-page-confirm").fetchSemanticsNodes().isEmpty() }
         }
         assertEquals(2, posts().size)
@@ -139,8 +145,7 @@ class PageCardTest {
     @Test fun aPageTooLargeIsNeverAsked() {
         check = """{"missing":[],"tooLarge":true}"""
         open()
-        waitForTag("mexerica-page-publish")
-        compose.onNodeWithTag("mexerica-page-publish").performClick()
+        tap("mexerica-page-publish")
         compose.waitUntil(10_000) { asked.any { it.contains("/versions/2/check") } }
         compose.waitForIdle()
         assertTrue(compose.onAllNodesWithTag("mexerica-page-confirm").fetchSemanticsNodes().isEmpty())
