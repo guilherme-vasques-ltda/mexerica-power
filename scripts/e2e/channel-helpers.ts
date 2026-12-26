@@ -123,7 +123,8 @@ export async function pickRuntime(page: Page, row: string, item: RegExp) {
 
 /** Shoots the composer in light; whether its runtime line shows the usage bar. */
 export async function shootRuntimeLine(page: Page, name: string) {
-  const bar = page.getByRole('progressbar', { name: 'Usage remaining' }).first()
+  const composer = page.locator('.composer-surface:visible').last()
+  const bar = composer.getByRole('meter', { name: 'Usage remaining' })
   const path = `${artifacts}/${name}-composer-light.png`
 
   await page.evaluate(() => {
@@ -132,29 +133,35 @@ export async function shootRuntimeLine(page: Page, name: string) {
   })
   await bar.waitFor({ timeout: 30_000 }).catch(() => {})
   await page.waitForTimeout(500)
-  await page.locator('.composer-surface:visible').last().screenshot({ path })
+  await composer.screenshot({ path })
 
   return (await bar.count()) > 0
 }
 
-/** #6248: at the hero width the composer chip keeps its tightest window, the 5-hour one, with what
- *  is left of it, and the whole "resets in" and the other window are in its tooltip. */
+/** #6248: the composer meter shows what is left of the tightest window; the tooltip names both. */
 export async function shootChipResets(page: Page) {
   const composer = page.locator('.composer-surface:visible').last()
+  const meter = composer.getByRole('meter', { name: 'Usage remaining' })
 
-  await composer.getByText('5h', { exact: true }).waitFor({ timeout: 30_000 })
-  await composer.getByText(/^13%$/u).waitFor({ timeout: 10_000 })
+  await meter.waitFor({ timeout: 30_000 })
+  if ((await meter.getAttribute('aria-valuenow')) !== '13')
+    throw new Error('The composer meter does not show the tighter 5-hour allowance')
+  await composer
+    .getByText(/^13%(?: left)?$/u)
+    .filter({ visible: true })
+    .waitFor({ timeout: 10_000 })
   if (await composer.getByText('Week', { exact: true }).isVisible())
     throw new Error('The looser weekly window is on the hero-width chip')
   await page.screenshot({ path: `${artifacts}/usage-resets-chip-wide-light.png` })
-  await composer.getByRole('progressbar', { name: 'Usage remaining' }).first().hover()
+  await meter.hover()
+
   await page
-    .getByText(/resets in (2h 5\dm|3h 0m)/u)
-    .first()
+    .getByText(/^5h: 13% left · resets in (?:2h 5\dm|3h 0m)$/u)
+    .filter({ visible: true })
     .waitFor({ timeout: 10_000 })
   await page
-    .getByText(/Weekly: 80% left/u)
-    .first()
+    .getByText(/^Week: 80% left · resets in 2d 5h$/u)
+    .filter({ visible: true })
     .waitFor({ timeout: 10_000 })
   await page.screenshot({ path: `${artifacts}/usage-resets-chip-tooltip-light.png` })
   await page.mouse.move(0, 0)
