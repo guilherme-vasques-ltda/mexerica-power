@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
@@ -27,4 +28,20 @@ test('new tasks, audit locks and team changes remain isolated', () => {
   assert.deepEqual(retainSessionViews(both, { ...task, teamId: 'other', channel: undefined }), {
     teamId: 'other',
   })
+})
+
+test('Berga has one draft owner when moving between the main chat, a Bot and a personal page', () => {
+  const session = { ...task, sessionId: 'berga' }
+  const main = retainSessionViews({}, session)
+  const hidden = retainSessionViews(main, bot)
+  const beside = retainSessionViews(hidden, { ...bot, companionId: 'berga' })
+
+  assert.equal(beside.agent, undefined)
+  assert.equal(beside.channelId, bot.sessionId)
+  const expanded = retainSessionViews(beside, session)
+
+  assert.equal(expanded.agent?.sessionId, 'berga')
+  assert.notEqual(expanded.agent, main.agent)
+  assert.equal(retainSessionViews(expanded, { ...session, companionId: 'berga' }).agent, undefined)
+  assert.equal(retainSessionViews(hidden, { ...bot, companionId: 'other' }), hidden)
 })

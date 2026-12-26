@@ -5,7 +5,7 @@ import { randomUUID } from 'node:crypto'
 import { outOfUsageUntilReset, refusedForNow } from '@/lib/claude-code-preview/runtime-refusal'
 import { AppError } from '@/lib/errors'
 import { getTeamMembership, signNuphosToken } from '@/lib/identity'
-import { logError, logEvent } from '@/lib/observability'
+import { logError } from '@/lib/observability'
 import { automationOf, rehearsalOf } from '@/mexerica/automation-permissions/decide'
 import {
   claimOrDeferTurn,
@@ -21,6 +21,7 @@ import { noteItemJobFailed } from '@/mexerica/item-jobs/store'
 import { settleNewsRuns } from '@/mexerica/news-only/runs'
 import { isPublicSearchNotice } from '@/mexerica/engine/public-search-notice'
 import { claimReadsDelivery, readsFireStands } from '@/mexerica/scheduled-gate/reads/delivery'
+import { recordReadsDrop } from '@/mexerica/scheduled-gate/reads/drop'
 import { heldOver } from '@/mexerica/queue-delivery/holds'
 import { filterAutomaticFollowups } from '@/mexerica/todo-policy/continuation'
 import { continuesTopicPause, pauseActorOf } from '@/mexerica/turn-pause/actor'
@@ -93,10 +94,20 @@ export async function executeConversationTurn(...args: TurnArgs): Promise<void> 
   await startConversationTurn(...args).then(({ run }) => run)
 }
 
-/** Queued messages run together across senders. App sends always run alone. */
-export async function startConversationTurn(
+type TurnStart = { status: 'started' | 'queued'; run: Promise<string | undefined> }
+
+/** Ordinary senders keep their two statuses. Only the Trigger executor submits reads fires. */
+export async function startConversationTurn(...args: TurnArgs): Promise<TurnStart> {
+  const result = await startTriggerOrConversationTurn(...args)
+
+  if (result.status === 'dropped') return { status: 'queued', run: result.run }
+
+  return result
+}
+
+export async function startTriggerOrConversationTurn(
   ...[data, target, renderedText, source, metadata]: TurnArgs
-): Promise<{ status: 'started' | 'queued'; run: Promise<string | undefined> }> {
+): Promise<TurnStart | { status: 'dropped'; run: Promise<undefined> }> {
   const message = {
     ...buildPendingUserMessage({
       renderedText,
@@ -131,7 +142,7 @@ export async function startConversationTurn(
   )
     return queued
   if (data.gateConsent) {
-    const release = await claimReadsDelivery(
+    const result = await claimReadsDelivery(
       message,
       data.trigger?.id,
       target,
@@ -139,17 +150,16 @@ export async function startConversationTurn(
       () => turnRunner.claimAgentRunForSession(data.userId, data.targetSessionId),
     )
 
-    if (!release) {
-      logEvent('info', 'agent.trigger_fire.dropped', {
-        session_id: data.targetSessionId,
-        trigger_id: data.trigger?.id,
-        reason: 'check_not_standing_or_target_busy',
-      })
+    if ('reason' in result) {
+      await recordReadsDrop(data.trigger?.id, message, result.reason)
 
-      return queued
+      return { status: 'dropped', run: Promise.resolve(undefined) }
     }
 
-    return { status: 'started', run: runTurn(data, target, source, [message]).finally(release) }
+    return {
+      status: 'started',
+      run: runTurn(data, target, source, [message]).finally(result.release),
+    }
   }
   if (target.botTopicModel) {
     const instance = await topicModelRuntime(data, target.botTopicModel)
@@ -250,7 +260,7 @@ const mayStillReply = async (conversation: AgentConversation, userId: string) =>
  * thread message it takes and cannot run is reported to its sender.
  */
 export async function runTurn(
-  data: DeliveredTo & Pick<ConversationTurn, 'trigger'>,
+  data: DeliveredTo & Pick<ConversationTurn, 'trigger' | 'beforeRun'>,
   target: AgentConversation,
   source: string,
   pending: PendingUserMessage[],
@@ -310,8 +320,11 @@ export async function runTurn(
     if (
       head.gateConsent &&
       !(await readsFireStands(head, triggerIdOf(head), history.conversation, data.targetSessionId))
-    )
+    ) {
+      await recordReadsDrop(triggerIdOf(head), head, 'check_not_standing')
+
       return
+    }
     const actor =
       pauseActorOf(fresh) ?? (isTeammateNotice(head, data.userId) ? head.actorUserId! : data.userId)
 
@@ -321,6 +334,7 @@ export async function runTurn(
         'conversation_read_only',
         'its author can no longer reply in this conversation.',
       )
+    if (head.gateConsent) await data.beforeRun?.()
     started = true
     const turnStartedAt = new Date()
     const scheduledTriggerId = scheduledTriggerOf(fresh)

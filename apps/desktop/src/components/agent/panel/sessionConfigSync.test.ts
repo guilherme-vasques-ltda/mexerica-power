@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
@@ -561,4 +562,98 @@ test('a pick held during a reply survives Desktop quitting before the reply ends
   assert.equal(after.getSnapshot().queued, undefined)
   // Once applied it is not applied again on the next launch.
   assert.equal(new SessionConfigSync(transport, 'chat', storage).getSnapshot().queued, undefined)
+})
+
+test('Apply never writes the draft effort to a model that was not confirmed', async (t) => {
+  const writes: string[] = []
+  const sync = new SessionConfigSync({
+    read: async () => offering(['first', 'requested'], ['low', 'high']),
+    write: async (selection) => {
+      writes.push(selection.configId)
+
+      return offering(['first', 'requested'], ['low', 'high'])
+    },
+  })
+
+  t.after(sync.start())
+  await flush()
+  await sync.select(
+    { configId: 'model', value: 'requested' },
+    { configId: 'effort', value: 'high' },
+  )
+  assert.deepEqual(writes, ['model'])
+})
+
+for (const queued of [false, true]) {
+  for (const levels of [[], ['low'], ['low', 'high']]) {
+    test(`Apply validates effort against the new model acknowledgement (queued=${queued}, levels=${levels.join(',')})`, async (t) => {
+      const writes: string[] = []
+      const sync = new SessionConfigSync({
+        // A read after the model write may still list the previous model's levels.
+        read: async () => queueable,
+        write: async ({ configId, value }) => {
+          writes.push(`${configId}:${value}`)
+
+          return offering(['new'], levels)
+        },
+      })
+
+      t.after(sync.start())
+      await flush()
+      if (queued) sync.setStreaming(true)
+      await sync.select({ configId: 'model', value: 'new' }, { configId: 'effort', value: 'high' })
+      if (queued) sync.setStreaming(false)
+      await flush()
+      await flush()
+      assert.deepEqual(
+        writes,
+        levels.includes('high') ? ['model:new', 'effort:high'] : ['model:new'],
+      )
+      assert.equal(sync.getSnapshot().queued, undefined)
+    })
+  }
+}
+
+test('dropping an incompatible effort keeps other queued actions and their original config IDs', async (t) => {
+  const writes: string[] = []
+  const state = (levels: string[]) => {
+    const data = offering(['old', 'new'], levels)
+
+    data.options[1].id = 'profile-effort'
+    data.options.push({
+      kind: 'fast',
+      id: 'profile-speed',
+      name: 'Speed',
+      currentValue: 'off',
+      options: [{ value: 'on', name: 'On' }],
+    })
+
+    return data
+  }
+  const sync = new SessionConfigSync({
+    read: async () => state(['low', 'high']),
+    write: async ({ configId }) => {
+      writes.push(configId)
+
+      const response = state(['low'])
+
+      response.options[0].currentValue = 'new'
+
+      return response
+    },
+  })
+
+  t.after(sync.start())
+  sync.setStreaming(true)
+  await flush()
+  await sync.select({ configId: 'profile-speed', value: 'on' })
+  await sync.select(
+    { configId: 'model', value: 'new' },
+    { configId: 'profile-effort', value: 'high' },
+  )
+  sync.setStreaming(false)
+  await flush()
+  await flush()
+  assert.deepEqual(writes, ['model', 'profile-speed'])
+  assert.equal(sync.getSnapshot().queued, undefined)
 })

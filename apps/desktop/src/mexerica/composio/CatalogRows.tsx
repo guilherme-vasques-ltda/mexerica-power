@@ -21,16 +21,15 @@ type Row =
   | { kind: 'title'; key: string; id: CatalogBlock['id']; title: string; action?: BlockAction }
   | { kind: 'cards'; key: string; id: CatalogBlock['id']; cards: readonly ReactNode[] }
 
-/** The narrowest a card gets: four fit the modal's usual width, more on a wider one. */
-const CARD_MIN = 150
-const GAP = 8
-const CARD_HEIGHT = 58
-const TITLE_HEIGHT = 40
+const CARD_MIN = 260
+const GAP = 12
+const CARD_HEIGHT = 90
+const TITLE_HEIGHT = 48
 /** Below this many rows every row is drawn; above it, only the ones in view. */
 const VIRTUAL_FROM = 40
 
 function columnsFor(width: number) {
-  return Math.max(1, Math.floor((width + GAP) / (CARD_MIN + GAP)))
+  return Math.min(3, Math.max(1, Math.floor((width + GAP) / (CARD_MIN + GAP))))
 }
 
 function rowsOf(blocks: readonly CatalogBlock[], columns: number): Row[] {
@@ -73,10 +72,10 @@ export function CardSkeletons({ columns, count }: { columns: number; count: numb
   )
 }
 
-function Title({ title, action }: { title: string; action?: BlockAction }) {
+export function Title({ title, action }: { title: string; action?: BlockAction }) {
   return (
-    <div className="flex items-baseline justify-between gap-3 pb-2 pt-4 first:pt-0">
-      <h2 className="text-[13px] font-medium text-main">{title}</h2>
+    <div className="flex items-baseline justify-between gap-3 pb-3 pt-4 first:pt-0">
+      <h2 className="text-[18px] font-semibold text-main">{title}</h2>
       {action && (
         <button
           type="button"
@@ -141,7 +140,7 @@ function VirtualRows({ rows, columns }: { rows: Row[]; columns: number }) {
             ref={virtualizer.measureElement}
             data-index={item.index}
             data-category={row.id}
-            className="absolute left-0 top-0 w-full"
+            className="absolute start-0 top-0 w-full"
             style={{ transform: `translateY(${String(item.start - margin)}px)` }}
           >
             {row.kind === 'title' ? (
@@ -159,22 +158,25 @@ function VirtualRows({ rows, columns }: { rows: Row[]; columns: number }) {
 }
 
 /**
- * The Connectors list: each section's title over its cards, at least four to a row when the
+ * The Connectors list: each section's title over its cards, up to three to a row when the
  * window allows. A long list draws only the rows in view, and when more is on the server it is
  * read as the person scrolls near the end, with card-shaped placeholders meanwhile.
  */
 export function CatalogRows({
   blocks,
+  list = false,
   more,
   onNear,
 }: {
+  list?: boolean
   blocks: readonly CatalogBlock[]
   /** More cards are still on the server. */
   more: boolean
   onNear: () => void
 }) {
   const frame = useRef<HTMLDivElement>(null)
-  const [columns, setColumns] = useState(4)
+  const [measured, setColumns] = useState(3)
+  const columns = list ? 1 : measured
 
   useLayoutEffect(() => {
     const node = frame.current
@@ -200,7 +202,7 @@ export function CatalogRows({
         <VirtualRows rows={rows} columns={columns} />
       ) : (
         blocks.map(({ id, title, cards, action }) => (
-          <section key={id} data-category={id} className="pb-2">
+          <section key={id} data-category={id} className="pb-6">
             <Title title={title} action={action} />
             <Cards columns={columns}>{cards.map(({ node }) => node)}</Cards>
           </section>

@@ -1,9 +1,11 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { directReply, observeReply } from '@/mexerica/push-read/trial'
+import type { Trial } from '@/mexerica/push-read/trial'
 import { logError } from '@/lib/observability'
 
 import { createPushAdmitter } from './admit'
 import type { sendFcmBadge } from './fcm'
-import { sendAndroidAlert, sendAndroidBadge } from './badge'
+import { reachableDevices, sendAndroidAlert, sendAndroidBadge } from './badge'
 import { botDestination } from './bot-destination'
 import { sendIos } from './ios'
 import { apsSound, splitByCard } from './live-activity-quiet'
@@ -43,6 +45,7 @@ export type TurnNotifierDeps = {
   onCard?: (userId: string, sessionId: string) => Promise<ReadonlySet<string>>
   /** Whether the person's silence lets this kind ring (MEP-1773); absent means always. */
   mayRing?: MayRing
+  trial?: Trial
 }
 
 export const BADGE_DEBOUNCE_MS = 5_000
@@ -73,16 +76,7 @@ export function createTurnNotifier(deps: TurnNotifierDeps) {
   const send = (devices: PushDevice[], payload: Record<string, unknown>, collapseId: string) =>
     sendIos(deps, devices, payload, collapseId)
 
-  /** This user's devices that what is configured can reach. */
-  async function reachable(userId: string): Promise<PushDevice[]> {
-    const projectId = deps.fcmProject?.()
-
-    return (await deps.devices.listForUser(userId)).filter((device) =>
-      device.platform === 'ios'
-        ? Boolean(deps.credentials())
-        : Boolean(deps.sendFcm) && Boolean(projectId) && device.projectId === projectId,
-    )
-  }
+  const reachable = (userId: string) => reachableDevices(deps, userId)
 
   /** One alert; without a conversation it opens the app, and Android, which needs one, is skipped. */
   async function alertUser(
@@ -159,15 +153,23 @@ export function createTurnNotifier(deps: TurnNotifierDeps) {
         const eligible = rings ? wanting : []
 
         if (!admit(userId, run.sessionId)) return
-        await run.activityRecorded
+        const reply = await run.activityRecorded
         const excluded = devices.filter((device) => !eligible.includes(device))
 
         if (eligible.length > 0) {
           const push = { title: conversationTitle(conversation), body: content.text, teamId }
           const showing = content.quiet ? deps.onCard : undefined
 
-          for (const [targets, aps] of await splitByCard(showing, userId, sessionId, eligible))
+          for (const [targets, aps] of await splitByCard(showing, userId, sessionId, eligible)) {
+            if (
+              deps.trial &&
+              content.kind === 'finished' &&
+              'sound' in aps &&
+              directReply(reply, conversation, userId, teamId, sessionId)
+            )
+              observeReply(deps, deps.trial, reply, targets, reachable)
             await alertUser(userId, targets, { ...push, sessionId, aps }, conversation)
+          }
         }
         if (excluded.length > 0) await pushBadge(userId, excluded)
       }),

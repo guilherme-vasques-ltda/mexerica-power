@@ -12,6 +12,8 @@ import { BergaVisualGuide } from '../../../mexerica/berga/BergaVisualGuide'
 import { ConversationQuoteScope } from '../../../mexerica/chat-quote/ConversationQuoteScope'
 import { BergaWelcome } from '../../../mexerica/berga/Welcome'
 import { DirectBotPluginPlans } from '../../../mexerica/plugins/ChatPlans'
+import { HistoryExcerpt } from '../../../mexerica/search/HistoryExcerpt'
+import { useSearchHistory } from '../../../mexerica/search/historyPage'
 
 import { ChatColumn } from './ChatColumn'
 import { useComposerOverlay } from './composerOverlay'
@@ -58,6 +60,7 @@ export function Conversation({
   onMessageFeedback,
   onQuote,
 }: ConversationProps) {
+  const history = useSearchHistory(tab, teamId)
   const ref = useRef<HTMLDivElement>(null)
   const shouldFollowRef = useRef(true)
   const unseenNewContentRef = useRef(false)
@@ -65,8 +68,6 @@ export function Conversation({
   const userScrollIntentVersionRef = useRef(0)
   const userLockedScrollRef = useRef(false)
   const touchStartYRef = useRef<number | null>(null)
-  // Assistant message awaiting the optional thumbs-down comment. The vote is
-  // already recorded when this opens; the dialog only adds detail.
   const [feedbackCommentFor, setFeedbackCommentFor] = useState<string | null>(null)
   const [now, setNow] = useState(() => Date.now())
   const lastMsg = tab.messages.findLast(isShownMessage)
@@ -75,7 +76,6 @@ export function Conversation({
   const jump = useJumpToLatest(tab.messages, lastMsg?.id)
   const room = useComposerOverlay(composer)
 
-  // A bar opening over the end keeps a transcript that follows the latest message at its end.
   useLayoutEffect(() => {
     const el = ref.current
 
@@ -87,7 +87,6 @@ export function Conversation({
   const lastStreamToken = useMemo(() => lastStreamTokenFor(lastMsg), [lastMsg])
   const status = computeStatus(tab, lastMsg)
   const statusLabel = status?.label ?? null
-  // Presentation only: bridge the local send and the next runtime snapshot.
   const sendingFeedback =
     !statusLabel &&
     tab.streaming &&
@@ -115,7 +114,7 @@ export function Conversation({
     lastStreamToken,
     localCommandToolToken,
     statusLabel: displayStatusLabel,
-    onLoadEarlier,
+    onLoadEarlier: history ? undefined : onLoadEarlier,
     ref,
     shouldFollowRef,
     unseenNewContentRef,
@@ -142,7 +141,6 @@ export function Conversation({
     }
   }, [hasRunningTool])
 
-  // Reserve space above the messages for the floating page-mode controls.
   const hasHeaderOverlay = Boolean(onDockToSidebar)
   const responseRevision = `${String(tab.messages.length)}:${lastMsg?.id ?? ''}:${String(tab.streaming)}`
   const showAddons = Boolean(teamId && visible && !tab.foreign && !tab.readOnly && !tab.unsaved)
@@ -150,8 +148,6 @@ export function Conversation({
   return (
     <div className="relative flex-1 min-h-0">
       {hasHeaderOverlay && (
-        // Opaque raised island (composer recipe) — scrolling text disappears
-        // behind it instead of colliding with ghost buttons.
         <div className="surface-raised absolute right-4 top-3 z-20 flex items-center gap-0.5 rounded-lg bg-agentCanvas p-0.5">
           {onDockToSidebar && (
             <button
@@ -178,7 +174,6 @@ export function Conversation({
           'h-full overflow-auto scrollbar-thin selectable',
           hasHeaderOverlay ? 'pt-16' : 'pt-4',
         )}
-        // Room at the end for the bars floating above the composer, so the last message stays whole.
         style={{ paddingBottom: `calc(1rem + ${String(room)}px)` }}
       >
         <ConversationQuoteScope
@@ -188,6 +183,12 @@ export function Conversation({
         >
           <ChatColumn>
             {tab.berga && !tab.messages.length && !tab.streaming && <BergaWelcome />}
+            {history && (
+              <HistoryExcerpt
+                {...{ history, tab, teamId, onOpenNuphosLink }}
+                onOpen={lockScrollToHistory}
+              />
+            )}
             <ConversationMessageList
               visible={visible}
               tab={tab}
@@ -197,7 +198,8 @@ export function Conversation({
               now={now}
               statusLabel={displayStatusLabel}
               sendingFeedback={sendingFeedback}
-              {...{ hasEarlier, captureEarlierAnchor, onLoadEarlier }}
+              hasEarlier={hasEarlier && !history}
+              {...{ captureEarlierAnchor, onLoadEarlier }}
               onWaitingCardDrawn={followLatestOrMarkUnseen}
               activePlanCanAct={activePlanCanAct}
               onOpenNuphosLink={onOpenNuphosLink}
@@ -243,9 +245,12 @@ export function Conversation({
       <TurnRail messages={tab.messages} scrollRef={ref} onBeforeJump={lockScrollToHistory} />
       <JumpToLatestButton
         unseen={jump.unseen}
-        visible={jump.show}
+        visible={jump.show || !!history?.page}
         bottomOffset={room}
-        onClick={scrollToBottom}
+        onClick={() => {
+          history?.dismiss()
+          scrollToBottom()
+        }}
       />
       {feedbackCommentFor && (
         <FeedbackCommentDialog
@@ -260,17 +265,7 @@ export function Conversation({
   )
 }
 
-type RetainedProps = Omit<ConversationProps, 'tab' | 'onLoadEarlier'> & {
-  /** Every chat the panel keeps open. */
-  tabs: Tab[]
-  shown: Tab | null
-  onLoadEarlier: (tabId: string) => void
-}
-
-/**
- * Each chat the panel keeps open stays mounted, hidden while another is shown,
- * so switching back to it shows it again instead of building it anew.
- */
+/** Keep hidden conversations mounted so switching back preserves the transcript. */
 export function RetainedConversations({
   tabs,
   shown,
@@ -278,7 +273,11 @@ export function RetainedConversations({
   composer,
   onLoadEarlier,
   ...props
-}: RetainedProps) {
+}: Omit<ConversationProps, 'tab' | 'onLoadEarlier'> & {
+  tabs: Tab[]
+  shown: Tab | null
+  onLoadEarlier: (tabId: string) => void
+}) {
   return tabs.map((tab) => (
     <Activity key={tab.id} mode={tab === shown ? 'visible' : 'hidden'}>
       <RetainedConversation

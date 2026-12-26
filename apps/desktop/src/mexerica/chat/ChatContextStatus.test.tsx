@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { test } from 'bun:test'
 import { renderToStaticMarkup } from 'react-dom/server'
 
+import { publishRuntimeStates } from '../../lib/agentRuntimeStates'
 import { ChatContextStatus, ComposerContext, ContextUsageDetail } from './ChatContextStatus'
 
 test('chat context labels the used share and offers exact remaining tokens', () => {
@@ -41,7 +42,8 @@ function renderComposer(currentValue: string) {
 
 test('the composer projects only the window reported by its model', () => {
   assert.match(renderComposer('selected'), /25% of the conversation space used/)
-  assert.equal(renderComposer('different'), '')
+  assert.match(renderComposer('different'), /Unavailable/)
+  assert.doesNotMatch(renderComposer('different'), /25%/)
 })
 
 test('the meter is a button that opens the detail, not a hover-only hint', () => {
@@ -91,4 +93,36 @@ test('the detail names each reported count in plain words, and skips the rest', 
   const partial = detail({ usedTokens: 25, limitTokens: 100, freshTokens: 5, outputTokens: 3 })
 
   assert.match(partial, /This provider does not report the other details\./)
+})
+
+test('a Bot uses its own published context when the channel has no send runtime', () => {
+  publishRuntimeStates([
+    [
+      'bot-context',
+      {
+        schemaVersion: 2,
+        state: 'idle',
+        phase: 'idle',
+        epoch: 'a',
+        providerEpoch: 'b',
+        contextUsage: { model: 'connected', usedTokens: 13, limitTokens: 100 },
+      },
+    ],
+  ])
+  const html = renderToStaticMarkup(
+    <ComposerContext
+      sessionId="bot-context"
+      modelControl={{
+        saving: false,
+        data: {
+          status: 'ready',
+          options: [
+            { id: 'model', kind: 'model', currentValue: 'connected', name: 'Model', options: [] },
+          ],
+        },
+      }}
+    />,
+  )
+
+  assert.match(html, /13% of the conversation space used/)
 })

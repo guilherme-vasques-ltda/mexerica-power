@@ -326,3 +326,43 @@ test('hostReady is kept only when the server sends it as a boolean', () => {
   assert.equal('hostReady' in parseWhatsappNumber({ state: 'off' }), false)
   assert.equal('hostReady' in parseWhatsappNumber({ state: 'off', hostReady: 'no' }), false)
 })
+
+test('draft review sends only the accepted text and revision to a fixed path', async () => {
+  const id = 'a'.repeat(24)
+  const seen: unknown[] = []
+  const request: WhatsappRequest = async (method, path, body) => {
+    seen.push({ method, path, body })
+
+    return { status: 'sent' }
+  }
+  const edit = {
+    kind: 'sendDraft' as const,
+    id,
+    revision: 3,
+    text: '  approved  ',
+    contactId: 'other',
+  }
+
+  assert.equal(await runWhatsapp(request, 'team', 'bot', edit), 'sent')
+  assert.deepEqual(seen, [
+    {
+      method: 'POST',
+      path: '/mexerica-whatsapp/team/bots/bot/drafts/' + id + '/send',
+      body: { revision: 3, text: edit.text },
+    },
+  ])
+  for (const change of [
+    { id: '../send' },
+    { revision: 0 },
+    { text: '  ' },
+    { text: 'a'.repeat(4097) },
+  ])
+    await assert.rejects(runWhatsapp(request, 'team', 'bot', { ...edit, ...change }))
+  assert.equal(seen.length, 1)
+  const older = async () => {
+    throw Object.assign(new Error('Not found'), { status: 404 })
+  }
+
+  assert.deepEqual(await runWhatsapp(older, 'team', 'bot', { kind: 'drafts', contactId: id }), [])
+  assert.equal(await runWhatsapp(async () => ({}), 'team', 'bot', edit), 'delivery_unknown')
+})
