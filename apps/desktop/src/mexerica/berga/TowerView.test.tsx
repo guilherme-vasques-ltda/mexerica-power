@@ -154,6 +154,7 @@ const { locale } = await import('../../i18n')
 const { TowerCompactFilters } = await import('./TowerCompactFilters')
 const { TowerView } = await import('./TowerView')
 const { bergaKeys } = await import('./queries')
+const { directorKeys } = await import('./director/director-queries')
 const { shortTime } = await import('./labels')
 const { queryClient } = await import('../../lib/query/client')
 const { createRoot } = await import('react-dom/client')
@@ -781,7 +782,7 @@ test('a read names the lookup and a stale dismissal refreshes without retrying',
     { kind: 'autonomy', id: read.id, revision: 4, decision: 'dismiss' },
   ])
   assert.equal(view.button('Review'), undefined)
-  assert.match(view.text(), /Nothing is approved automatically yet/)
+  assert.match(view.text(), /No learned approval rules are active yet/)
   await act(() => view.root.unmount())
 })
 
@@ -1569,6 +1570,9 @@ test('bounded autonomous replies require explicit consent, offer instant pause, 
   ) as HTMLButtonElement | undefined
 
   assert.ok(confirmButton)
+  const directorKey = directorKeys.view('team1', 'u1')
+
+  queryClient.setQueryData(directorKey, { autonomousReady: false })
   await act(async () => {
     confirmButton.click()
   })
@@ -1576,6 +1580,7 @@ test('bounded autonomous replies require explicit consent, offer instant pause, 
   assert.deepEqual(savedPatches, [
     { kind: 'autopilotSetSettings', settings: { revision: 2, locale, autonomousEnabled: true } },
   ])
+  assert.equal(queryClient.getQueryState(directorKey)?.isInvalidated, true)
   assert.match(view.text(), /1 of 3 automatic replies today/)
   assert.match(view.text(), /Bounded automatic replies are on below\./)
   assert.match(view.text(), /No proposals waiting for review\. Bounded automatic replies are on/)
@@ -1599,7 +1604,9 @@ test('bounded autonomous replies require explicit consent, offer instant pause, 
   await view.click('Schedule')
   await settle()
   assert.match(view.text(), /Bounded automatic replies on · 1 of 1 replies today/)
+  queryClient.setQueryData(directorKey, { autonomousReady: true })
   await view.click('Pause')
+  assert.equal(queryClient.getQueryState(directorKey)?.isInvalidated, true)
   await settle()
   assert.deepEqual(savedPatches.at(-1), {
     kind: 'autopilotSetSettings',

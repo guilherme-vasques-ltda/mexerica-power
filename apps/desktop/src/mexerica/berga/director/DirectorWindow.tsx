@@ -7,6 +7,8 @@ import { Button } from '../../../components/ui/button'
 import { t } from '../../../i18n'
 import { queryClient } from '../../../lib/query/client'
 
+import { useClockPresentation } from '../../clock-format/preference'
+
 import { directorName } from './director-labels'
 import { directorLogQuery, directorQuery } from './director-queries'
 import { DirectorActivity } from './DirectorActivity'
@@ -39,6 +41,7 @@ function loggedTasks(entries: DirectorLogEntry[] | undefined) {
 
 /** The Director mode's settings and activity, read and saved per person and team. */
 export function DirectorBody({ teamId, userId, lessonsSupported, onOpenSession }: Props) {
+  useClockPresentation()
   const view = useQuery(directorQuery(teamId, userId), queryClient)
   const log = useQuery(directorLogQuery(teamId, userId), queryClient)
   const writes = useDirectorWrites(teamId, userId, view.data)

@@ -41,6 +41,9 @@ function bounded(
     : fallback
 }
 
+const isCount = (value: unknown): value is number =>
+  typeof value === 'number' && Number.isSafeInteger(value) && value >= 0
+
 const count = (raw: unknown) =>
   typeof raw === 'number' && Number.isFinite(raw) && raw >= 0 ? Math.floor(raw) : 0
 
@@ -203,6 +206,12 @@ function parseLogEntry(raw: Raw): DirectorLogEntry | null {
       kind,
       at: text(raw.at) ?? '',
       looked: count(raw.looked),
+      ...(kind === 'wake' && isCount(raw.classificationCalls)
+        ? { classificationCalls: raw.classificationCalls }
+        : {}),
+      ...(kind === 'wake' && isCount(raw.decisionChecks)
+        ? { decisionChecks: raw.decisionChecks }
+        : {}),
       items: list(raw.items)
         .map(parseLoggedLine)
         .filter((line): line is DirectorBriefLine => line !== null),

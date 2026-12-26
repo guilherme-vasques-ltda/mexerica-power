@@ -25,7 +25,11 @@ export function DirectorAdvancedActions({
   return (
     <section className="flex flex-col gap-3 text-[12.5px] text-secondary">
       <p>
-        {t('Usage this week')}: {tokensLabel(view.status.tokensThisWeek)}
+        {t('Usage this week')}:{' '}
+        {t(
+          'Estimated classification input tokens: {n}. Excludes second opinions. This is not a cost.',
+          { n: tokensLabel(view.status.tokensThisWeek) },
+        )}
       </p>
       <div className="flex flex-wrap gap-2">
         {lessonsSupported && (
@@ -36,7 +40,7 @@ export function DirectorAdvancedActions({
         <Button
           size="xs"
           variant="secondary"
-          disabled={writes.busy || view.mode === 'off'}
+          disabled={writes.busy || view.mode === 'off' || view.autonomousBlockedReason === 'paused'}
           onClick={() => writes.wake.mutate('sweep')}
         >
           {t('Check all tasks again')}

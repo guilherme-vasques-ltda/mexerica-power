@@ -171,6 +171,8 @@ export async function completeWake(
         looked: 0,
         items: [],
         tokens: output.tokens,
+        classificationCalls: output.classificationCalls,
+        decisionChecks: output.decisionChecks,
       })
 
     return
@@ -186,6 +188,8 @@ export async function completeWake(
     ...(output.resumedId ? { resumedId: output.resumedId } : {}),
     ...(output.skipReason ? { note: output.skipReason } : {}),
     tokens: output.tokens,
+    classificationCalls: output.classificationCalls,
+    decisionChecks: output.decisionChecks,
   })
 }
 

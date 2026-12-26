@@ -13,6 +13,7 @@ import {
 import { briefWords } from './brief-copy'
 import { directorReadiness } from './director-autonomy'
 import { managedDirector } from './director-cloud'
+import { directorDecisionState } from './director-decision-state'
 import { directorDecisionAgrees } from './director-decision'
 import { lessonRules } from './director-lessons-policy'
 import { estimateTokens } from './director-memory'
@@ -38,6 +39,7 @@ export async function liveDiagnose(
   item: DirectorItem,
   doc: DirectorDoc,
   onPrompt: (tokens: number) => void,
+  onDecision?: () => void,
 ): Promise<Diagnosis> {
   const { settings } = doc
   const chain = classifyWithChain(
@@ -101,7 +103,13 @@ export async function liveDiagnose(
       } as const
       const last = candidate.excerpt.at(-1)
 
-      if (last?.role === 'assistant' && autoQuestionRefusal(last.text)) {
+      if (
+        last?.role === 'assistant' &&
+        (autoQuestionRefusal(last.text) ||
+          /\b(?:credentials?|credenciais|credenciales|another project|outro projeto|otro proyecto|go ahead with it)\b/iu.test(
+            last.text,
+          ))
+      ) {
         noInference = true
 
         return review
@@ -112,7 +120,9 @@ export async function liveDiagnose(
         countPrompt: (system, user) => onPrompt(estimateTokens(system, user)),
       })
 
+      if (result.verdict === 'nudge' && !directorDecisionState(candidate)) return review
       if (!automatic || result.verdict !== 'nudge' || result.confidence !== 'high') return result
+      if (managedDirector() || settings.decisionConnection || settings.decisionModel) onDecision?.()
       const ok = await directorDecisionAgrees(scope, settings, candidate, options?.deadlineAt)
 
       return ok ? result : review

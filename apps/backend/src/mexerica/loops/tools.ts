@@ -115,6 +115,7 @@ export function loopToolModule(enabled = config.mexericaLoops): PreviewToolModul
           ...scopeOf(ctx),
           requestedBy: ctx.userId,
           agentCaller: true,
+          requestId: ctx.ownerRequestId ?? ctx.callerTurnKey ?? ctx.turnKey,
           locale: ctx.locale,
           request: data.data,
         })

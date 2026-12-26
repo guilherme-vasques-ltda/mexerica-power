@@ -44,6 +44,7 @@ export type Loop = {
   deadlineAt: Date
   /** The pending reminder of the next check; absent while none is scheduled. */
   reminderId?: string
+  scheduleVersion?: number
   nextCheckAt?: Date
   /** The most recent checks, newest last. */
   wakes: LoopWake[]

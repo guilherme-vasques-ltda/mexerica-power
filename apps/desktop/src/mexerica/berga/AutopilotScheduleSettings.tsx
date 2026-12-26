@@ -13,6 +13,7 @@ import { scheduleStatusText } from './autopilot-notices'
 import { AutopilotAutoSection } from './AutopilotAutoSection'
 import { AutopilotUnreadPause } from './AutopilotUnreadPause'
 import { BergaError, saveAutopilotSettings } from './client'
+import { directorKeys } from './director/director-queries'
 import { AUTOPILOT_DAILY_SCAN_OPTIONS, AUTOPILOT_INTERVAL_OPTIONS } from './contract'
 import { bergaKeys } from './queries'
 
@@ -85,6 +86,8 @@ export function AutopilotScheduleSettings({
         })
       },
       networkMode: 'always',
+      onSettled: () =>
+        queryClient.invalidateQueries({ queryKey: directorKeys.view(teamId, userId) }),
       onSuccess: (updated) => {
         queryClient.setQueryData(bergaKeys.autopilotSettings(teamId, userId), updated)
         void queryClient.invalidateQueries({ queryKey: bergaKeys.attention(teamId, userId) })

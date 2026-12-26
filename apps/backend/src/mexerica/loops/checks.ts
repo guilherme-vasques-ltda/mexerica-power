@@ -10,8 +10,11 @@ import type { Loop } from './store'
 import type { LoopVerdictRecord } from './verdict'
 
 /** One key per planned check: a retried schedule finds the reminder it already made. */
-const dedupeKey = (loop: Pick<Loop, '_id' | 'checks' | 'gateSkips' | 'merge'>, at: Date) =>
-  `loop-${loop.merge ? 'merge-' : ''}${loop._id.toHexString()}-${String(loop.checks + 1)}-${String(loop.gateSkips ?? 0)}-${String(at.getTime())}`
+const dedupeKey = (
+  loop: Pick<Loop, '_id' | 'checks' | 'gateSkips' | 'merge' | 'scheduleVersion'>,
+  at: Date,
+) =>
+  `loop-${loop.merge ? 'merge-' : ''}${loop._id.toHexString()}-${String(loop.checks + 1)}-${String(loop.gateSkips ?? 0)}-${String(at.getTime())}${loop.scheduleVersion ? '-' + String(loop.scheduleVersion) : ''}`
 
 /**
  * Puts the planned check (`nextCheckAt`) of an active loop in the reminders, once, and records
@@ -22,7 +25,7 @@ export async function scheduleCheck(loop: Loop, now: Date): Promise<void> {
 
   if (!at) return
   const due = new Date(Math.max(at.getTime(), now.getTime() + 5_000))
-  const { reminder } = await createReminder(
+  const { reminder, created } = await createReminder(
     {
       userId: loop.userId,
       teamId: loop.teamId,
@@ -35,10 +38,25 @@ export async function scheduleCheck(loop: Loop, now: Date): Promise<void> {
     now,
   )
 
-  await loops().updateOne(
-    { _id: loop._id, status: 'active', reminderId: { $exists: false } },
+  const linked = await loops().updateOne(
+    {
+      _id: loop._id,
+      status: 'active',
+      scheduleVersion: loop.scheduleVersion ?? { $exists: false },
+      reminderId: { $exists: false },
+    },
     { $set: { reminderId: reminder._id.toHexString(), updatedAt: now } },
   )
+
+  if (
+    created &&
+    !linked.matchedCount &&
+    !(await loops().findOne({ _id: loop._id, reminderId: reminder._id.toHexString() }))
+  )
+    await cancelReminder(
+      { userId: loop.userId, sessionId: loop.sessionId },
+      reminder._id.toHexString(),
+    )
 }
 
 export async function endLoop(
@@ -81,7 +99,7 @@ export async function withdrawCheck(loop: Loop, now: Date): Promise<boolean> {
   if (!reminderId) return true
   const released = await loops().updateOne(
     { _id: loop._id, reminderId },
-    { $unset: { reminderId: '', nextCheckAt: '' }, $set: { updatedAt: now } },
+    { $unset: { reminderId: '' }, $set: { updatedAt: now } },
   )
 
   if (released.modifiedCount === 0) return false

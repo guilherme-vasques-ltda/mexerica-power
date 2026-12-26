@@ -6,6 +6,7 @@ import { t } from '../../i18n'
 import { queryClient } from '../../lib/query/client'
 
 import { answerAutopilotReview, BergaError } from './client'
+import { directorKeys } from './director/director-queries'
 import { bergaKeys } from './queries'
 
 import type { AutopilotReviewDecision } from './contract'
@@ -31,9 +32,12 @@ export function AutopilotReviewActions({
       },
       onSettled: () =>
         Promise.all(
-          [bergaKeys.attention, bergaKeys.autopilotSettings, bergaKeys.autopilotAudit].map((key) =>
-            queryClient.invalidateQueries({ queryKey: key(teamId, userId) }),
-          ),
+          [
+            bergaKeys.attention,
+            bergaKeys.autopilotSettings,
+            bergaKeys.autopilotAudit,
+            directorKeys.view,
+          ].map((key) => queryClient.invalidateQueries({ queryKey: key(teamId, userId) })),
         ),
     },
     queryClient,

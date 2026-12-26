@@ -52,6 +52,9 @@ const logView = (
   via: entry.via,
   ...(entry.outcome ? { outcome: entry.outcome } : {}),
   looked: entry.looked,
+  classificationCalls: entry.classificationCalls,
+  decisionChecks: entry.decisionChecks,
+  tokens: entry.tokens,
   items: entry.items.map((item) =>
     visible.has(item.sessionId) ? item : { verdict: item.verdict, reason: item.reason },
   ),

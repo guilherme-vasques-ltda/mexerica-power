@@ -1,4 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { agentConversations } from '@/lib/agent/db/shared'
 import { config } from '@/config'
 
 import { allows, preferences } from '../memory-control/settings'
@@ -6,6 +7,8 @@ import { allows, preferences } from '../memory-control/settings'
 import { readAutopilotSettingsDoc } from './autopilot-settings'
 import { autopilotProposals } from './autopilot-store'
 import { DAY } from './brief-policy'
+import { habitFor } from './director-habit'
+import { learnedChoice } from './director-preference'
 import { readDirector } from './director-store'
 
 import type { AutopilotProposalDoc } from './autopilot-types'
@@ -56,6 +59,26 @@ async function followsChoices(
   const prefs = await preferences(scope)
 
   if (!allows(prefs, proposal.sessionId)) return false
+  const room =
+    confirmation && director.lessons?.some((lesson) => lesson.preference?.key === 'tests')
+      ? await agentConversations().findOne({
+          teamId: scope.teamId,
+          userId: scope.userId,
+          sessionId: proposal.sessionId,
+        })
+      : null
+  const preference =
+    room && habitFor(room, 'tests') === proposal.habitKey
+      ? learnedChoice(
+          director,
+          proposal.projectId,
+          'tests',
+          (id) => allows(prefs, id),
+          proposal.habitKey,
+        )
+      : undefined
+
+  if (preference === 'ask') return false
   const since = new Date(
     Math.max(
       now.getTime() - 30 * DAY,
@@ -85,7 +108,9 @@ async function followsChoices(
 
   return (
     latest.every((item) => allows(prefs, item.sessionId)) &&
-    learnedContinuation(proposal.reasonCode, latest)
+    (learnedContinuation(proposal.reasonCode, latest) ||
+      (preference === 'continue' &&
+        latest.every((item) => item.status === 'sent' && item.acceptedSuggestion)))
   )
 }
 

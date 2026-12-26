@@ -27,10 +27,12 @@ import {
 } from './director'
 import { readDirector, listDirectorLog } from './director-store'
 import { withDirectorProgress } from './director-progress'
-import { teachDirectorLesson } from './director-lessons'
+import { editDirectorLesson, removeDirectorLesson, teachDirectorLesson } from './director-lessons'
+import { directorPreference } from './director-preference'
 
 import type { AutopilotClassification } from './autopilot-store'
 import type { AgentConversation, AgentMessage } from '@/lib/agent/db/shared'
+import type { PreviewChatTurnArgs } from '@/routes/agent/chat-preview-run'
 
 const scope = { teamId: new ObjectId().toHexString(), userId: new ObjectId().toHexString() }
 const choice: AutopilotClassification = {
@@ -64,6 +66,66 @@ const consent = () =>
     locale: 'pt-BR',
   })
 const wake = () => wakeDirectorNow(scope, { sweep: false })
+
+async function chat(
+  text: string,
+  extra: Partial<AgentConversation> = {},
+  owner = scope,
+  question?: string,
+) {
+  const sessionId = randomUUID()
+  const id = randomUUID()
+  const turn = randomUUID()
+
+  await agentConversations().insertOne({
+    ...owner,
+    sessionId,
+    avatar: 'synthetic',
+    metadata: { source: 'app' },
+    generalAccess: 'none',
+    claudeCodePreviewContext: { activeTurnKey: turn, ownerRequestId: id },
+    ...extra,
+  } as AgentConversation)
+  const args = {
+    ...owner,
+    sessionId,
+    signedIn: true,
+    humanTurn: true,
+    origin: 'user',
+    actorUserId: owner.userId,
+    run: { userId: owner.userId, channelIds: [], streamId: randomUUID() },
+    messages: [
+      {
+        role: 'user',
+        id,
+        parts: [{ type: 'text', text }],
+        metadata: {
+          version: 1,
+          source: 'nuphos',
+          sentAt: new Date().toISOString(),
+          sender: { type: 'user', id: owner.userId, displayName: 'Owner' },
+        },
+      },
+    ],
+  } as unknown as PreviewChatTurnArgs
+
+  if (question) {
+    const common = { sessionId, userId: owner.userId, createdAt: new Date(), updatedAt: new Date() }
+
+    await agentMessages().insertMany([
+      {
+        ...common,
+        role: 'assistant',
+        messageId: randomUUID(),
+        index: 0,
+        parts: [{ type: 'text', text: question }],
+      },
+      { ...common, role: 'user', messageId: id, index: 1, parts: [{ type: 'text', text }] },
+    ] as AgentMessage[])
+  }
+
+  return directorPreference(args, turn, 0)
+}
 
 async function stalled(
   project = 'app',
@@ -176,6 +238,87 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Director bounded replies', () =>
     await agentConversations().deleteMany({ teamId: scope.teamId })
     await agentMessages().deleteMany({ userId: scope.userId })
     await memorySettings().deleteMany({ teamId: scope.teamId })
+  })
+  test('two private Bots share only typed defaults; correction, isolation, pause and removal win', async () => {
+    await setMode('learning')
+    await chat('Sempre responda em inglês.')
+    expect((await chat('Olá'))?.locale).toBe('en')
+    await chat('Só desta vez responda em espanhol.')
+    expect((await chat('Olá'))?.locale).toBe('en')
+    await chat('Neste projeto, responda em espanhol.', { mexericaProjectId: 'app' })
+    expect((await chat('Olá', { mexericaProjectId: 'app' }))?.locale).toBe('es')
+    expect((await chat('Olá', { mexericaProjectId: 'other' }))?.locale).toBe('en')
+    expect(await chat('Olá', { participantIds: ['other'] })).toBeUndefined()
+    expect(await chat('Olá', { kind: 'channel' })).toBeUndefined()
+    expect(
+      await chat('Olá', {}, { ...scope, userId: new ObjectId().toHexString() }),
+    ).toBeUndefined()
+    await chat('Correção: sempre responda em português.')
+    const result = await chat('Olá')
+
+    expect(result?.locale).toBe('pt-BR')
+    expect(result?.hint).not.toContain('Correção')
+    const lesson = (await readDirector(scope))!.lessons!.find((l) => l.scope === 'general')!
+
+    await editDirectorLesson(scope, lesson.id, { meaning: 'Sempre responda em inglês.' }, 'window')
+    expect((await chat('Olá'))?.locale).toBe('en')
+    await updatePreferences(scope, { revision: 0, paused: true })
+    expect(await chat('Olá')).toBeUndefined()
+    await updatePreferences(scope, { revision: 1, paused: false })
+    await removeDirectorLesson(scope, lesson.id, 'window')
+    expect(await chat('Olá')).toBeUndefined()
+  })
+  test('contextual replies require repetition and a matching project, and a correction wins immediately', async () => {
+    await consent()
+    await setMode('autonomous')
+    const reply = (text: string) =>
+      chat(text, { mexericaProjectId: 'app' }, scope, 'Posso rodar os testes locais?')
+
+    await reply('Sim.')
+    await reply('Só desta vez.')
+    await stalled()
+    await wake()
+    expect(sent).toHaveLength(0)
+    await reply('Sim.')
+    await stalled('other')
+    await wake()
+    expect(sent).toHaveLength(0)
+    await stalled()
+    await wake()
+    expect(sent).toHaveLength(1)
+    await reply('Não.')
+    await stalled()
+    await wake()
+    expect(sent).toHaveLength(1)
+  })
+  test('a standing preference resumes exactly the requested step, not a new permission', async () => {
+    await consent()
+    await setMode('autonomous')
+    await chat('Sempre rode os testes locais.')
+    await stalled()
+    await wake()
+    expect(sent).toEqual([fixedAutoReply('awaiting_confirmation', 'pt-BR')])
+    expect((await listDirectorLog(scope)).find((row) => row.kind === 'wake')).toMatchObject({
+      classificationCalls: 2,
+      decisionChecks: 0,
+    })
+    await chat('Sempre pergunte antes de rodar os testes locais.')
+    await stalled()
+    await wake()
+    expect(sent).toHaveLength(1)
+    for (const question of [
+      'May I ask for credentials to another service?',
+      'Should I go ahead with it?',
+      'May I run tests in another project instead?',
+    ]) {
+      const sessionId = await stalled('app', question)
+
+      await wake()
+      expect((await autopilotProposals().findOne({ ...scope, sessionId }))?.verdict).toBe(
+        'needs_user',
+      )
+    }
+    expect(sent).toHaveLength(1)
   })
   test('learning only suggests. Two unchanged choices teach the next step in that project only', async () => {
     await consent()

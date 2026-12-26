@@ -113,10 +113,10 @@ function Limits({ view, busy, onSave }: Omit<Props, 'teamId' | 'userId'>) {
         {t('Limits')}
       </h3>
       <div className="flex flex-wrap items-center gap-2 text-[12.5px] text-primary">
-        <span>{t('Times per day it can think')}</span>
+        <span>{t('AI checks per day')}</span>
         <AppSelect
           size="sm"
-          ariaLabel={t('Times per day it can think')}
+          ariaLabel={t('AI checks per day')}
           value={String(view.dailyModelWakeLimit)}
           disabled={busy}
           options={wakes.map((n) => ({ value: String(n), label: String(n) }))}

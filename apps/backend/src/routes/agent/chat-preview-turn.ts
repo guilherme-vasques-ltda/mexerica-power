@@ -28,6 +28,7 @@ import { createTurnDiagnostics } from '@/lib/claude-code-preview/turn-diagnostic
 import { RunHandoff } from '@/lib/lifecycle'
 import { logError } from '@/lib/observability'
 import { appendMcpServerNotices } from '@/lib/mcp/declaration-budget'
+import { directorPreference } from '@/mexerica/berga/director-preference'
 import { withDirectFollowUp } from '@/mexerica/loops/direct-follow-up'
 import { automationRun } from '@/mexerica/automation-permissions/decide'
 import { watchOutside } from '@/mexerica/act-alone/outside'
@@ -303,8 +304,12 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
     args.endpoint.provider === 'mexerica-engine'
       ? prepared.accessOptions.engine?.botTopicRelay
       : undefined
+  const preference =
+    isolated || compact || steered.length || wait
+      ? undefined
+      : await directorPreference(args, executionId, prepared.carried.length).catch(() => undefined)
   const promptRun = withDirectFollowUp(
-    { userId, sessionId, teamId, locale: args.locale, run: args.run },
+    { userId, sessionId, teamId, locale: preference?.locale ?? args.locale, run: args.run },
     directFollowUpInput(args),
     runClaudeCodePreviewPrompt,
     () => steered.length === 0 && !wait && !isolated,
@@ -342,6 +347,9 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
       runtime: { provider: args.endpoint.provider ?? 'claude-code', env: access.runtimeEnv },
       renewRuntimeEnv: renewPreviewTurnEnv(args, prepared),
       ...(systemPrompt ? { systemPrompt } : {}),
+      ...(preference && !steered.length
+        ? { systemPrompt: [systemPrompt, preference.hint].filter(Boolean).join('\n\n') }
+        : {}),
       signal: state.signal,
       authorizeComputerWait:
         wait && args.queued

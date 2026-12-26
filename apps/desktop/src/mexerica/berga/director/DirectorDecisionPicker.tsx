@@ -62,7 +62,7 @@ export function DirectorDecisionPicker({
         {empty
           ? t('Compatible connections appear here. You can use just the main model.')
           : t(
-              'The provider checks your request and the Bot’s last question before an automatic reply. Charges may apply.',
+              'For a second opinion, the provider receives only a structured summary of the action, scope, constraints and recognized corrections, not raw conversation data. Charges may apply.',
             )}
       </p>
     </div>

@@ -145,6 +145,8 @@ export type DirectorLogEntry = {
   via?: 'window' | 'chat' | 'schedule'
   outcome?: DirectorOutcome
   looked: number
+  classificationCalls?: number
+  decisionChecks?: number
   items: DirectorBriefLine[]
   note?: string
 }

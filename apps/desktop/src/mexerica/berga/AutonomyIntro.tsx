@@ -40,7 +40,9 @@ export function AutonomyIntro({
       </p>
       {empty && (
         <div className="space-y-1 rounded-lg bg-surface-sunken p-3 text-[12.5px]">
-          <p className="font-medium text-primary">{t('Nothing is approved automatically yet.')}</p>
+          <p className="font-medium text-primary">
+            {t('No learned approval rules are active yet.')}
+          </p>
           <p className="text-secondary">
             {t(
               'Example: a Bot asks to pass the same task, with the same title and instructions, to another Bot, and you approve it five times in a row. The offer then appears here. Only that exact request is approved for you, up to {uses} times in {days} days.',

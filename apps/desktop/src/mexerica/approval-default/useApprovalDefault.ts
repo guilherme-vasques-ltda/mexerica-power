@@ -57,7 +57,7 @@ export function useApprovalDefault(apply: (mode: PermissionMode) => void): void 
     if (!noticeShown && takeApprovalNotice(localStorage, guarded)) {
       noticeShown = true
       toast.info(
-        t('Actions are now approved automatically'),
+        t('New conversations approve commands automatically by default'),
         t('Dangerous commands still ask for confirmation. You can change this in Settings.'),
         {
           action: {

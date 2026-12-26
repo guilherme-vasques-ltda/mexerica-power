@@ -106,6 +106,7 @@ export function withDirectFollowUp(
       sessionId,
       requestedBy: userId,
       agentCaller: true,
+      requestId: message.id,
       locale,
       request: plan,
     })

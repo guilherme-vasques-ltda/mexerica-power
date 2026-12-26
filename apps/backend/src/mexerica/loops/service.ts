@@ -7,18 +7,10 @@ import { withoutHiddenSessions } from '@/lib/identity/token-team-scope'
 import { logEvent } from '@/lib/observability'
 import { parseScheduledGate } from '@/mexerica/scheduled-gate'
 
-import { insertCheck, followUpKey } from './create'
+import { existingDelay, insertCheck, followUpKey, requestedPlan } from './create'
 import { mergeTarget } from './merge'
 import { endLoop, scheduleCheck, withdrawCheck } from './checks'
-import {
-  LoopRequestError,
-  MAX_LOOPS_PER_BOT,
-  MAX_LOOPS_PER_PERSON,
-  MIN_INTERVAL_MS,
-  nextCheckAt,
-  OPEN_STATUSES,
-  planLoop,
-} from './policy'
+import { MAX_LOOPS_PER_BOT, MAX_LOOPS_PER_PERSON, nextCheckAt, OPEN_STATUSES } from './policy'
 import { loops } from './store'
 import { parseVerdictRecord } from './verdict'
 import { recordLoopVerdictWith } from './verdict-write'
@@ -45,20 +37,16 @@ export async function scheduleLoop(
     sessionId: string
     requestedBy: string
     agentCaller?: boolean
+    requestId?: string
     locale?: string
     request: LoopRequest
   },
   now = new Date(),
 ): Promise<Loop> {
-  const plan = (() => {
-    try {
-      return planLoop(input.request, now)
-    } catch (error) {
-      if (error instanceof LoopRequestError)
-        throw new AppError(400, 'invalid_request', error.message)
-      throw error
-    }
-  })()
+  const plan = requestedPlan(input.request, now)
+  const delay = await existingDelay(input)
+
+  if (delay) return delay
   const open = { status: { $in: [...OPEN_STATUSES] } }
   const [forBot, forPerson] = await Promise.all([
     loops().countDocuments({ sessionId: input.sessionId, ...open }),
@@ -91,7 +79,7 @@ export async function scheduleLoop(
     teamId: input.teamId,
     sessionId: input.sessionId,
     requestedBy: input.requestedBy,
-    ...(input.agentCaller ? { followUpKey: followUpKey(input.request) } : {}),
+    ...(input.agentCaller ? { followUpKey: followUpKey(input.request, input.requestId) } : {}),
     ...(input.request.mergeUrl ? { merge: await mergeTarget(input, input.request.mergeUrl) } : {}),
     reason: plan.reason,
     check: plan.check,
@@ -237,7 +225,6 @@ export async function pauseLoop(
   return getLoop(owner, id)
 }
 
-/** Picks up where it stopped: the next check after the wait the loop had reached. */
 export async function resumeLoop(
   owner: LoopOwner,
   id: string,
@@ -251,8 +238,9 @@ export async function resumeLoop(
     throw new AppError(409, 'loop_ended', `The loop already ended: ${existing.status}`)
   checkExpected(existing, expectedUpdatedAt)
   const next = nextCheckAt(existing, now)
+  const planned = existing.nextCheckAt && existing.nextCheckAt > now ? existing.nextCheckAt : next
 
-  if (!next) {
+  if (!next || !planned) {
     const ended = await endLoop(
       existing,
       'exhausted',
@@ -268,21 +256,25 @@ export async function resumeLoop(
     return getLoop(owner, id)
   }
   const resumed = await loops().findOneAndUpdate(
-    { _id: existing._id, status: 'paused', ...updatedFilter(expectedUpdatedAt) },
     {
+      _id: existing._id,
+      status: 'paused',
+      updatedAt: existing.updatedAt,
+      reminderId: existing.reminderId ?? { $exists: false },
+    },
+    {
+      $inc: { scheduleVersion: 1 },
       $set: {
         status: 'active',
         updatedAt: now,
-        ...(existing.reminderId
-          ? {}
-          : { nextCheckAt: new Date(Math.max(next.getTime(), now.getTime() + MIN_INTERVAL_MS)) }),
+        ...(existing.reminderId ? {} : { nextCheckAt: planned }),
       },
     },
     { returnDocument: 'after' },
   )
 
-  if (!resumed && expectedUpdatedAt) throw loopConflict()
-  if (resumed && !resumed.reminderId) await scheduleCheck(resumed, now)
+  if (!resumed) throw loopConflict()
+  if (!resumed.reminderId) await scheduleCheck(resumed, now)
 
   return getLoop(owner, id)
 }

@@ -75,6 +75,7 @@ const { createRoot } = await import('react-dom/client')
 const { queryClient } = await import('../../lib/query/client')
 const { parseAttention } = await import('../../mexerica/berga/parse-attention')
 const { bergaKeys } = await import('../../mexerica/berga/queries')
+const { directorKeys } = await import('../../mexerica/berga/director/director-queries')
 const { workflowKeys } = await import('../../mexerica/projects-area/workflows/queries')
 
 const failed: BergaAttentionItem = {
@@ -362,10 +363,12 @@ test('the monthly question shows the period, answers from the Inbox and refreshe
   ]) {
     bergaOps.length = 0
     queryClient.setQueryData(bergaKeys.attention(teamId, owner), [item])
+    queryClient.setQueryData(directorKeys.view(teamId, owner), { autonomousReady: true })
     await act(async () => button(name)?.click())
     await settle(
       () => queryClient.getQueryState(bergaKeys.attention(teamId, owner))?.isInvalidated === true,
     )
+    assert.equal(queryClient.getQueryState(directorKeys.view(teamId, owner))?.isInvalidated, true)
     assert.deepEqual(bergaOps, [{ kind: 'autopilotReview', askedAt: at, decision }])
     assert.equal(queryClient.getQueryState(bergaKeys.attention(teamId, owner))?.isInvalidated, true)
     await settle(() => button(name)?.disabled === false)

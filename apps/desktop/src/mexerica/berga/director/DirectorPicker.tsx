@@ -171,8 +171,8 @@ export function DirectorPicker({
       <Popover.Trigger
         disabled={disabled || (!providers.length && !value && (!adding || hideReset))}
         aria-label={label}
-        aria-description={[title, detail].filter(Boolean).join(' · ')}
-        title={[title, detail].filter(Boolean).join(' · ')}
+        aria-description={adding ? undefined : [title, detail].filter(Boolean).join(' · ')}
+        title={adding ? undefined : [title, detail].filter(Boolean).join(' · ')}
         className={clsx(
           'flex w-full min-w-0 items-center gap-3 rounded-lg border border-line-control bg-surface-raised px-3 text-start text-[13px] text-primary outline-none transition-colors enabled:cursor-pointer enabled:hover:bg-state-hover focus-visible:ring-2 focus-visible:ring-line-focus disabled:cursor-not-allowed disabled:text-secondary data-[popup-open]:border-line-focus',
           compact ? 'h-9' : 'min-h-14 py-2',

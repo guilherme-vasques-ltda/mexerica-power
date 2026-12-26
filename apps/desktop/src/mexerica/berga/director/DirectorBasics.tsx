@@ -24,7 +24,7 @@ function waitingFor(view: DirectorView) {
   if (view.autonomousBlockedReason === 'needs_auto_replies')
     return [
       t('Berga still needs permission to act. Until then, it only tells you.'),
-      [t('Automatic checks'), t('Bounded automatic replies')].join(' → '),
+      [t('Schedule'), t('Automatic checks'), t('Bounded automatic replies')].join(' → '),
     ].join(' ')
 
   return t('Berga still needs permission to act. Until then, it only tells you.')
@@ -95,7 +95,7 @@ export function DirectorPower({
               </Radio.Root>
             ))}
           </RadioGroup>
-          {!view.autonomousReady && (
+          {(!view.autonomousReady || view.autonomousBlockedReason) && (
             <p className="text-[12.5px] text-secondary" role="status">
               {waitingFor(view)}
             </p>
@@ -109,7 +109,7 @@ export function DirectorPower({
 function LastCheck({ entries, view }: { entries?: DirectorLogEntry[]; view: DirectorView }) {
   const { status } = view
   const on = view.mode !== 'off'
-  const next = on ? shortTime(status.nextWakeAt) : ''
+  const next = on && view.autonomousBlockedReason !== 'paused' ? shortTime(status.nextWakeAt) : ''
   const entry = entries?.find((item) => item.kind === 'wake' || item.kind === 'reset')
   const wake = entry?.kind === 'wake' ? entry : undefined
   const time = shortTime(entry?.kind === 'reset' ? undefined : (wake?.at ?? status.lastWakeAt))
@@ -168,6 +168,7 @@ function LastCheck({ entries, view }: { entries?: DirectorLogEntry[]; view: Dire
             </span>
           )}
           {today && <span>{today}</span>}
+          {today && <span>{t('One AI check can involve several model calls.')}</span>}
         </p>
       )}
     </div>
@@ -217,7 +218,7 @@ export function DirectorBasics({
               simple
               onChange={(model) => save.mutate({ models: [model, ...backups] })}
             />
-            {(view.personalModels || view.decisionConnections) && (
+            {(!!view.personalModels?.length || !!view.decisionConnections?.length) && (
               <p className="text-balance text-xs leading-4 text-secondary">
                 {t('We recommend {model} with {decision}.', {
                   model: RECOMMENDED_MODEL,
@@ -242,7 +243,7 @@ export function DirectorBasics({
         <Button
           size="sm"
           variant="primary"
-          disabled={busy || view.mode === 'off'}
+          disabled={busy || view.mode === 'off' || view.autonomousBlockedReason === 'paused'}
           onClick={() => wake.mutate('now')}
         >
           {t('Check now|director')}

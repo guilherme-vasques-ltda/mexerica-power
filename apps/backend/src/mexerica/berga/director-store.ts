@@ -33,6 +33,7 @@ export type DirectorLesson = {
   scope: 'task' | 'project' | 'general'
   sessionId?: string
   projectId?: string
+  preference?: { habit?: string; key: string; value: string; source: string; messageId: string }
   words: string
   meaning: string
   evidence?: string
@@ -84,7 +85,9 @@ export type DirectorLogDoc = Scope & {
   items: DirectorLine[]
   resumedId?: string
   note?: string
-  /** Estimated prompt and answer tokens of this wake (characters / 4). */
+  classificationCalls?: number
+  decisionChecks?: number
+  /** Estimated classifier input only. */
   tokens?: number
   expiresAt: Date
 }

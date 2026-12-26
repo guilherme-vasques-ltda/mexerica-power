@@ -9,6 +9,7 @@ import { ConfirmDialog } from '../../components/ConfirmDialog'
 import { Button } from '../../components/ui/button'
 import { toast } from '../../components/ui/toast'
 import { locale, t } from '../../i18n'
+import { clockLabel, useClockPresentation } from '../clock-format/preference'
 
 import { actOnLoop } from './client'
 import { formatTokens, isOpen, orderLoops, topSpenders } from './contract'
@@ -17,14 +18,14 @@ import { loopKeys, loopsQuery } from './queries'
 import type { LoopAction } from './client'
 import type { LoopRow, LoopStatus } from './contract'
 
-const when = new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short' })
+const when = (value: string) => clockLabel(value, { dateStyle: 'medium', timeStyle: 'short' })
 
 const STATUS_LABEL: Record<LoopStatus, () => string> = {
   active: () => t('Active'),
   paused: () => t('Paused'),
   resolved: () => t('Settled'),
   exhausted: () => t('Gave up'),
-  cancelled: () => t('Removed'),
+  cancelled: () => t('Removed|loop'),
 }
 
 type Props = {
@@ -35,6 +36,7 @@ type Props = {
 }
 
 export function LoopsPanel({ teamId, userId, botName, onOpenConversation }: Props) {
+  useClockPresentation()
   const client = useQueryClient()
   const query = useQuery(loopsQuery(teamId, userId))
   const [removing, setRemoving] = useState<LoopRow | null>(null)
@@ -193,12 +195,12 @@ function LoopItem({
           {row.nextCheckAt && (
             <span className="inline-flex items-center gap-1">
               <RefreshCw aria-hidden className="size-3" />
-              {t('Next check')}: {when.format(new Date(row.nextCheckAt))}
+              {t('Next check')}: {when(row.nextCheckAt)}
             </span>
           )}
           {open && (
             <span>
-              {t('Until')}: {when.format(new Date(row.deadlineAt))}
+              {t('Until')}: {when(row.deadlineAt)}
             </span>
           )}
           <span>
