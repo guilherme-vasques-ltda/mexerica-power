@@ -12,10 +12,17 @@ import type { SaleEvent, SalePorts } from './ports'
 import type { SaleSource } from './store'
 
 /** By the most specific reference the event carries. */
-async function ordersOf({ orderId, invoiceId, stripeCustomerId, teamId }: SaleEvent) {
+async function ordersOf({
+  orderId,
+  invoiceId,
+  subscriptionId,
+  stripeCustomerId,
+  teamId,
+}: SaleEvent) {
   const filters = [
     orderId && { _id: orderId },
     invoiceId && { 'cycle.invoiceId': invoiceId },
+    subscriptionId && { 'cycle.subscriptionId': subscriptionId },
     stripeCustomerId && { 'session.stripeCustomerId': stripeCustomerId },
     teamId && { teamId },
   ]

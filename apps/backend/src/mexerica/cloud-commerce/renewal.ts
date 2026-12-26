@@ -155,7 +155,8 @@ function atDeadline(checked: CloudSubscription, now: Date): CloudSubscription {
   return checked.status === status ? checked : { ...checked, status }
 }
 
-type RenewalAction = 'notify_due' | 'notify_ending' | 'suspend' | 'resume' | 'retain' | 'review'
+export type RenewalAction =
+  'notify_due' | 'notify_ending' | 'suspend' | 'resume' | 'retain' | 'review'
 
 export function reconcileCloudSubscription(
   current: CloudSubscription,

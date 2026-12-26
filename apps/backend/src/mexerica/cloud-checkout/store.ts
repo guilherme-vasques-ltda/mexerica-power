@@ -4,6 +4,7 @@
 
 import { db } from '@/lib/db'
 
+import type { CloudSubscription, RenewalAction } from '../cloud-commerce/renewal'
 import type { StockQuote } from '../cloud-stock/commerce'
 
 export const CLOUD_CHECKOUTS = 'mexerica_cloud_checkouts'
@@ -24,6 +25,17 @@ export type CheckoutSession = {
   expiresAt: Date
 }
 
+export type RenewalRecord = Pick<
+  CloudSubscription,
+  'cycle' | 'status' | 'graceUntil' | 'review'
+> & {
+  binding: string
+  revision: number
+  checkedAt: Date
+  pending: { id: string; kind: RenewalAction; revision: number }[]
+  delivery?: { id: string; until: Date }
+}
+
 export type CheckoutRecord = {
   /** The order's id. */
   _id: string
@@ -38,6 +50,7 @@ export type CheckoutRecord = {
   sendingUntil?: Date
   session?: CheckoutSession
   cycle?: BillingCycle
+  renewal?: RenewalRecord
   /** Why it needs reconciliation. The computer stays as it is meanwhile. */
   review?: string
   /** When payment and plan were first confirmed for this order. */
@@ -55,6 +68,7 @@ export type SaleEventRecord = {
   source: SaleSource
   eventId: string
   orderIds: string[]
+  renewedOrderIds?: string[]
   receivedAt: Date
 }
 
