@@ -4,6 +4,7 @@ import { useEffect, useSyncExternalStore } from 'react'
 
 import { Button } from '../../components/ui/button'
 
+import { WhatsappDrafts } from './WhatsappDrafts'
 import { ContactAvatar } from './ContactAvatar'
 import { contactName, shortTime } from './conversation-format'
 import { conversationOf } from './messages'
@@ -100,7 +101,7 @@ function Bubble({
   )
 }
 
-/** One conversation, read only. Opening it marks it read; it reads again while it is open. */
+/** One conversation with private reply review. Opening it marks it read; it reads again while it is open. */
 export function WhatsappConversation({
   teamId,
   bot,
@@ -172,6 +173,7 @@ export function WhatsappConversation({
           )}
         </ol>
       )}
+      <WhatsappDrafts teamId={teamId} bot={bot} contact={contact} messages={messages} />
     </section>
   )
 }

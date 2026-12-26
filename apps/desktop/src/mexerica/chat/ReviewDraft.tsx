@@ -2,7 +2,6 @@ import { useQuery } from '@tanstack/react-query'
 import { MessageSquareText } from 'lucide-react'
 import { useRef, useState } from 'react'
 
-import { api } from '../../api'
 import { openInApp } from '../../app/workspace/openInApp'
 import { botOfChannel } from '../../components/channels/botChats'
 import { seedChannelComposer } from '../../components/channels/channelSeed'
@@ -17,9 +16,10 @@ import { useCurrentUser } from '../../hooks/useCurrentUser'
 import { t } from '../../i18n'
 import { emptyNavigation, pageLocationForNavigation } from '../../lib/appRoutes'
 import { queryClient } from '../../lib/query/client'
-import { queryKeys } from '../../lib/query/keys'
 
-import type { AgentConversation } from '../../api/agent-types'
+import { privateBot, privateDestination } from './private-bot'
+
+import type { Chat } from './private-bot'
 
 type Props = { teamId: string; sessionId: string; text: string }
 
@@ -49,47 +49,6 @@ export function ReviewDraft(props: Props) {
       )}
     </>
   )
-}
-
-type Chat = AgentConversation & { generalAccess?: string; participantIds?: string[] }
-
-function privateOwner(row: Chat, teamId: string, userId: string) {
-  return (
-    row.teamId === teamId &&
-    row.isOwner === true &&
-    row.owner?.id === userId &&
-    row.generalAccess === 'none' &&
-    !row.participantIds?.some((id) => id !== userId)
-  )
-}
-
-function privateBot(row: Chat, teamId: string, userId: string) {
-  const bot = botOfChannel(row)
-
-  if (!bot || row.kind !== 'channel' || row.readOnly !== false || row.archivedAt || row.external)
-    return null
-  if (!privateOwner(row, teamId, userId)) return null
-
-  return row.agentSessionIds?.length === 1 && row.agentSessionIds[0] === bot ? bot : null
-}
-
-// The sidebar can retain an older page. Read the selected chat again without its transcript.
-function reviewDestination(teamId: string, userId: string, id: string) {
-  return queryClient.query({
-    queryKey: queryKeys.reviewDestination(teamId, userId, id),
-    queryFn: async () => {
-      const row = await api.agentGetConversation(id, teamId, {
-        tail: 1,
-        messages: 'omit',
-        runtimeState: 'omit',
-      })
-
-      return row.sessionId === id ? privateBot(row, teamId, userId) : null
-    },
-    staleTime: 0,
-    gcTime: 0,
-    retry: false,
-  })
 }
 
 function reviewOptions(rows: readonly Chat[], sessionId: string, teamId: string, userId: string) {
@@ -135,7 +94,7 @@ function ReviewDialog({
 
     setChecking(true)
     try {
-      const bot = await reviewDestination(teamId, userId, selected.id)
+      const bot = await privateDestination(teamId, userId, selected.id)
 
       if (!node?.isConnected) return
       if (bot !== selected.bot) {

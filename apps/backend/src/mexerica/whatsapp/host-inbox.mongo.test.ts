@@ -74,7 +74,9 @@ describe.skipIf(!mongoEnabled)('WhatsApp host notice inbox with MongoDB', () => 
     const store = hostInboxNoticeStore(async (_botId, key, waIds) => {
       asked.push({ chatKey: key, waIds })
 
-      return new Map(waIds.map((id) => [id, { text: `texto ${id}`, senderName: 'Ana' }]))
+      return new Map(
+        waIds.map((id) => [id, { text: `texto ${id}`, senderName: 'Ana', maskedNumber: '***123' }]),
+      )
     })
 
     expect(await store.receiveNotice(bot, notice('C1'), now, { generation: 1 })).toBe(true)
@@ -82,7 +84,23 @@ describe.skipIf(!mongoEnabled)('WhatsApp host notice inbox with MongoDB', () => 
     const page = await store.messages(bot, contact!.id)
 
     expect(asked).toEqual([{ chatKey, waIds: ['C1'] }])
-    expect(page?.messages[0]).toMatchObject({ text: 'texto C1', senderName: 'Ana' })
+    expect(page?.messages[0]).toMatchObject({
+      text: 'texto C1',
+      senderName: 'Ana',
+      maskedNumber: '***123',
+    })
+    const hidden = await store.messages(bot, contact!.id, undefined, {
+      groups: false,
+      history: false,
+    })
+
+    expect(hidden?.messages[0]).not.toHaveProperty('maskedNumber')
+    const first = await store.replyTargetHost(bot, contact!.id)
+
+    expect(first?.latest).toBe(page?.messages[0]?.id)
+    await store.receiveNotice(bot, notice('C2'), now, { generation: 1 })
+    expect((await store.replyTargetHost(bot, contact!.id))?.latest).not.toBe(first?.latest)
+    expect(asked).toHaveLength(2)
   })
 
   test('the bot sees history and groups only as the owner allows; the owner sees all', async () => {

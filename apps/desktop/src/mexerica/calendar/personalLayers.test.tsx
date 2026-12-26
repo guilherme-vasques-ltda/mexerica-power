@@ -383,3 +383,55 @@ test('another team or person never sees what the failed read kept', async () => 
   await open('team-a', 'bruno')
   assert.deepEqual(shows(), neither)
 })
+
+test('narrow week keeps all dates selectable and moves the timed and all-day rows together', async () => {
+  const proto = dom.HTMLElement.prototype
+  const original = Object.getOwnPropertyDescriptor(proto, 'clientWidth')
+
+  Object.defineProperty(proto, 'clientWidth', { configurable: true, get: () => 480 })
+  try {
+    await mount()
+    const buttons = () => [...dom.document.querySelectorAll('.sticky button[aria-pressed]')]
+
+    assert.equal(buttons().length, 7)
+    assert.deepEqual(shows(), both)
+    const other = buttons().find((button) => button.getAttribute('aria-pressed') === 'false')!
+    const current = buttons().find((button) => button.getAttribute('aria-current') === 'date')!
+
+    await act(async () => (other as unknown as HTMLElement).click())
+    assert.equal(other.getAttribute('aria-pressed'), 'true')
+    assert.deepEqual(shows(), neither)
+    assert.equal(buttons().length, 7)
+    await act(async () => (current as unknown as HTMLElement).click())
+    assert.deepEqual(shows(), both)
+  } finally {
+    if (original) Object.defineProperty(proto, 'clientWidth', original)
+    else Reflect.deleteProperty(proto, 'clientWidth')
+  }
+})
+
+test('source shortcuts share filters with the calendar sidebar and remember the panel choice', async () => {
+  const reopen = await mount()
+  const sidebar = () => dom.document.querySelector('#automation-calendar-sidebar')
+  const toggle = async (label: string) => {
+    const control = dom.document.querySelector(`button[aria-label="${label}"]`)
+
+    assert.ok(control, label)
+    await act(async () => (control as unknown as HTMLButtonElement).click())
+  }
+
+  assert.equal(sidebar(), null)
+  await toggle('My tasks')
+  assert.equal(shows().task, false)
+  await toggle('Show calendar sidebar')
+  assert.ok(sidebar())
+  assert.equal(shows().task, false)
+  await reopen('team-b', 'ana')
+  assert.ok(sidebar())
+  await toggle('Hide calendar sidebar')
+  await reopen('team-a', 'ana')
+  assert.equal(sidebar(), null)
+  assert.equal(shows().task, false)
+  await toggle('My tasks')
+  assert.deepEqual(shows(), both)
+})

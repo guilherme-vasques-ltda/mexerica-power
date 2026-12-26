@@ -1,5 +1,4 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-// What the Bot is told of the window in front: names of controls, never values, passwords or pixels.
 import { createHash } from 'node:crypto'
 
 import { redactAxLabel } from './decision-client.ts'
@@ -18,7 +17,7 @@ const FIELDS = new Set(['AXTextField', 'AXTextArea', 'AXComboBox', 'AXSearchFiel
 export type WindowView = {
   app: string
   title: string
-  controls: { role: string; label: string }[]
+  controls: { role: string; label: string; text?: string }[]
   /** More controls than fit here. */
   more: boolean
 }
@@ -158,7 +157,9 @@ export function windowView(snapshot: AxSnapshot): WindowView {
 
     above = text
 
-    return name || FIELDS.has(role) ? [{ role, label: name }] : []
+    return name || FIELDS.has(role)
+      ? [{ role, label: name, ...(node.text && { text: node.text }) }]
+      : []
   })
 
   return {
