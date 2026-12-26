@@ -126,7 +126,7 @@ const known: Record<string, (...args: never[]) => unknown> = {
   savePastedAttachments: async (payload: { files: { name: string; bytes: ArrayBuffer }[] }) => {
     calls.push({ kind: 'attach', files: payload.files.map((f) => [f.name, f.bytes.byteLength]) })
 
-    return ['/tmp/pagina.html']
+    return ['pagina.html']
   },
   mexericaBotPageLink: async (...args: unknown[]) => {
     calls.push(args)
