@@ -21,7 +21,8 @@ if modo == "ouvir" {
     }, userInfo: nil)
     // As a real keyboard and mouse look: the guard, further on, reads the process that posted it.
     let marca = CGEvent.tapCreate(tap: .cghidEventTap, place: .headInsertEventTap, options: .defaultTap, eventsOfInterest: mask | (1 << CGEventType.mouseMoved.rawValue) | (1 << CGEventType.keyUp.rawValue), callback: { _, _, e, _ in
-        e.setIntegerValueField(.eventSourceUnixProcessID, value: 0)
+        // Skyberga marks its own input: only what stands for the person loses its origin.
+        if e.getIntegerValueField(.eventSourceUserData) == 0 { e.setIntegerValueField(.eventSourceUnixProcessID, value: 0) }
         return Unmanaged.passUnretained(e)
     }, userInfo: nil)
     print("marca", marca != nil)
