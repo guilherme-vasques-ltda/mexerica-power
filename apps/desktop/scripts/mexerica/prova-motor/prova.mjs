@@ -9,7 +9,7 @@ import path from 'node:path'
 const manifest = 'bab0410b3807ddb243567550bdbc9a732e0f580c'
 execFileSync('git', ['fetch', '--quiet', '--depth', '1', 'origin', manifest])
 const PACOTE = JSON.parse(execFileSync('git', ['show', `${manifest}:apps/desktop/scripts/mexerica/prova-motor/pacote.json`], {encoding:'utf8'}))
-const SERVER = process.env.SRV_SHA ?? PACOTE.servidor
+const SERVER = 'ee0d78830c5960afa49a04788627d851e874838d'
 if (!/^[0-9a-f]{40}$/.test(SERVER ?? '')) throw new Error('pacote.json needs servidor, the full SHA of the server')
 const linux = process.platform === 'linux', win = process.platform === 'win32'
 const root = process.cwd(), desktop = path.join(root, 'apps/desktop'), tmp = process.env.RUNNER_TEMP
@@ -83,6 +83,13 @@ if (!exe) {
   else if (linux) { execFileSync('chmod', ['+x', pkg]); execFileSync(pkg, ['--appimage-extract'], { cwd: tmp, stdio: 'ignore' }); exe = path.join(tmp, 'squashfs-root/AppRun') }
   else { execFileSync('ditto', ['-x', '-k', pkg, '/Applications']); exe = '/Applications/Mexerica.app/Contents/MacOS/Mexerica'; const sp = spawnSync('spctl', ['-a', '-vv', '/Applications/Mexerica.app'], { encoding: 'utf8' }); say('gatekeeper', String(sp.status), (sp.stderr ?? '').replace(/\s+/g, ' ').slice(0, 160)) }
 }
+const built = path.join(srv, 'apps/desktop')
+run('npm', ['install', '--global', 'pnpm@12.11.2'])
+run('pnpm', ['install', '--frozen-lockfile'], built)
+run('node', ['local-runtime/prepare.mjs', '--targets', 'darwin-arm64', '--openab', '/Applications/Mexerica.app/Contents/Resources/local-runtime/openab', '--require'], built)
+run('pnpm', ['exec', 'vite', 'build'], built)
+run('pnpm', ['exec', 'electron-builder', '--mac', 'dir', '--arm64', '--publish', 'never', '--config.mac.identity=-', '--config.mac.hardenedRuntime=false', '--config.mac.notarize=false'], built)
+exe = path.join(built,'release/mac-arm64/Mexerica.app/Contents/MacOS/Mexerica')
 const { isolatedEnvironment } = await import(new URL('../smoke-cdp.mjs', import.meta.url))
 const { chromium } = createRequire(drv + path.sep)('playwright-core')
 const T = JSON.parse(readFileSync(path.join(srv, 'apps/desktop/src/i18n/locales/pt-BR.json'), 'utf8'))
@@ -168,15 +175,24 @@ try {
   }
   spawnSync('open',['-a','VoiceOver'])
   await wait(9000)
+  await key(48)
+  native('welcome')
   await key(36)
   await wait(4500)
-  os('tell application "Mexerica" to activate')
+  spawnSync('open',['-a','Calculator'])
+  await wait(3000)
+  await key(124,'using {control down, option down}')
+  native('control')
+  os('tell application "System Events" to set frontmost of first process whose name is "Mexerica" to true')
   await p().bringToFront()
   await wait(2500)
   native('inicio');await key(48);native('teclado')
   await main().click({position:{x:12,y:10}})
   await wait(2200)
   native('entrada')
+  await key(124,'using {control down, option down}')
+  native('controle-editor')
+  await main().click({position:{x:12,y:10}})
   await key(48)
   native('tab')
   await key(48,'using {shift down}')
@@ -214,6 +230,8 @@ try {
   native('principal')
   await key(48)
   native('principal-tab')
+  const fold=side().getByRole('button',{name:t('Collapse'),exact:true})
+  await fold.click({timeout:4000});await wait(1300);say('collapsed',await side().count()===0);native('collapsed')
 } catch(e){say('stage stopped',String(e).slice(0,150));native('fim')}
 await ana.close().catch(()=>{})
 process.exit(0)
