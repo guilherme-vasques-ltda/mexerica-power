@@ -45,6 +45,10 @@ The Windows app starts with the panel available. A session starts only on reques
   points at the Electron boundary. The bar follows the display work area and remembers one
   position per monitor. A single scale factor does not describe a mixed-DPI virtual desktop.
 - An executor waits ready (`spareExecutor`), because Windows takes long to start a program.
+- The Windows audio path for Live reuses the isolated microphone window, not the bar.
+  It starts muted, takes 16 kHz mono PCM and plays 24 kHz replies. The saved Voice
+  connection still carries its own WebRTC audio. The Live button remains hidden until
+  the complete call, permissions and stopping have been tested together on Windows.
 - For an authorized picture, `--capture` asks only the front window to paint itself. It checks
   the process, focus, visible frame and overlapping windows again before returning the crop.
   It never falls back to reading pixels from the desktop.
