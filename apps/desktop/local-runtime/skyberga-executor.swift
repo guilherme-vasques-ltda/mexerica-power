@@ -869,7 +869,7 @@ private func perform(_ request: Request) -> Evidence {
 
 /// A mark of the file open in the window with the focus, that changes when the file is written. Only
 /// its dates and size are looked at, never what it says, and its place never leaves here.
-private func writtenMark(_ pid: pid_t, _ windowId: CGWindowID) -> String? {
+private func writtenMark(_ pid: pid_t, _ windowId: CGWindowID, save: [String]) -> String? {
     guard NSWorkspace.shared.frontmostApplication?.processIdentifier == pid,
           let rows = CGWindowListCopyWindowInfo(.optionIncludingWindow, windowId) as? [[String: Any]],
           let row = rows.first, row[kCGWindowOwnerPID as String] as? Int32 == pid,
@@ -885,11 +885,15 @@ private func writtenMark(_ pid: pid_t, _ windowId: CGWindowID) -> String? {
           let file = try? FileManager.default.attributesOfItem(atPath: url.path),
           file[.type] as? FileAttributeType == .typeRegular,
           let date = file[.modificationDate] as? Date else { return nil }
-    func digest(_ value: String) -> String {
-        SHA256.hash(data: Data(value.utf8)).map { String(format: "%02x", $0) }.joined()
+    if !save.isEmpty {
+        guard save.count == 2, let since = Double(save[1]), date.timeIntervalSince1970 * 1000 >= since,
+              attr(window, "AXEdited") as? Bool != true,
+              [url.lastPathComponent, url.deletingPathExtension().lastPathComponent].contains(where: {
+                  fingerprint($0.precomposedStringWithCanonicalMapping) == save[0]
+              }) else { return nil }
     }
     let mark = "\(date.timeIntervalSince1970)|\(file[.size] ?? 0)|\(file[.systemFileNumber] ?? 0)"
-    return digest(url.path) + ":" + digest(mark)
+    return fingerprint(url.path) + ":" + fingerprint(mark)
 }
 
 if CommandLine.arguments.dropFirst() == ["--check-draft"] {
@@ -899,9 +903,9 @@ if CommandLine.arguments.dropFirst() == ["--check-draft"] {
     print("match")
     exit(0)
 }
-if CommandLine.arguments.count == 4, CommandLine.arguments[1] == "--written",
+if [4, 6].contains(CommandLine.arguments.count), CommandLine.arguments[1] == "--written",
    let pid = pid_t(CommandLine.arguments[2]), let window = CGWindowID(CommandLine.arguments[3]) {
-    if let mark = writtenMark(pid, window) { print(mark) }
+    if let mark = writtenMark(pid, window, save: Array(CommandLine.arguments.dropFirst(4))) { print(mark) }
     exit(0)
 }
 if CommandLine.arguments.dropFirst() == ["--self-test"] {

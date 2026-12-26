@@ -1,5 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { execFile, execFileSync } from 'node:child_process'
+import { execFileSync } from 'node:child_process'
+import { fileMark } from './save-sheet.ts'
 import { screen } from 'electron'
 import { CuaHost } from '../../local-runtime/cua-host.ts'
 import type { ServerConfig } from '../../local-runtime/cua-host.ts'
@@ -62,17 +63,6 @@ export function desktopDriver(
       return null
     }
   }
-  /** A mark of the file open in this front window, that changes when it is written. */
-  const written = (target: WindowAddress, signal: AbortSignal) =>
-    new Promise<string | null>((resolve) => {
-      execFile(
-        executorPath,
-        ['--written', String(target.appPid), String(target.windowId)],
-        { encoding: 'utf8', timeout: 500, maxBuffer: 256, signal },
-        (error, out) =>
-          resolve(!error && /^[\da-f]{64}:[\da-f]{64}$/.test(out.trim()) ? out.trim() : null),
-      )
-    })
   const read: Parameters<typeof createDriverWindowObserver>[0] = async (tool, args, signal) => {
     const live = grant()
 
@@ -247,7 +237,7 @@ export function desktopDriver(
     look: () => lookAtSurface(executable),
     glance: () => watch.read(),
     focus,
-    written,
+    written: fileMark(executorPath),
     checkDraft: async (
       target: SurfaceIdentity,
       draft: DraftCheck,
