@@ -10,12 +10,14 @@ import { cachedGestaoOverview } from './overview'
 import { accessOf } from './access'
 import { readGestaoAudit } from './audit-read'
 import { accountProfile, isRecordId, teamProfile } from './profiles'
+import { stockOperations } from './stock'
 import { usageOf } from './usage'
 
 import type { GestaoAuditTarget } from './audit'
 import type { GestaoDecision } from './authorize'
 import type { GestaoCapability } from './contract'
 import type { endGestaoSession } from './sessions'
+import type { StockDeps } from './stock'
 
 type Allowed = Extract<GestaoDecision, { ok: true }>
 
@@ -34,6 +36,8 @@ export type Operation = {
   limit?: 'search' | 'read'
   /** Written to the access record before it runs, because it changes something. */
   recordFirst?: true
+  /** What a change is about, read from the request so the record written first can say it. */
+  target?: (body: Record<string, unknown>) => GestaoAuditTarget | undefined
   run: (input: {
     decision: Allowed
     token: string
@@ -83,6 +87,7 @@ export function createOperations(deps: {
   usage?: typeof usageOf
   access?: typeof accessOf
   audit?: typeof readGestaoAudit
+  stock?: StockDeps
 }): Record<string, Operation> {
   const overview = deps.overview ?? cachedGestaoOverview
   const list = deps.list ?? listGestaoAccounts
@@ -95,6 +100,7 @@ export function createOperations(deps: {
   const connectors = deps.connectors ?? connectorReport
 
   return {
+    ...stockOperations(deps.stock),
     'GET /v1/me': {
       action: 'me.read',
       capability: 'self.read',
