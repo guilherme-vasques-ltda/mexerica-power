@@ -1,0 +1,89 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+import { createDriverWindowObserver } from './driver-window.ts'
+import { windowView } from './window-view.ts'
+import type { SkybergaGrant } from '../../../../../../packages/skyberga/src/v1.3.ts'
+
+const field = { role: 'AXTextField', title: 'City', value: 'Recife' }
+const target = { appPid: 3, windowId: 4 }
+const grant = { sessionId: 's', mode: 'act' } as SkybergaGrant
+async function read(elements: object[], readFields = true, browser = false) {
+  const snapshot = await createDriverWindowObserver(
+    async () => ({
+      pid: 3,
+      window_id: 4,
+      snapshot_id: 's',
+      total_element_count: elements.length,
+      elements: elements.map((node, i) => ({
+        depth: 0,
+        element_index: i,
+        frame: { x: 10, y: 20, w: 180, h: 50 },
+        ...node,
+      })),
+    }),
+    () => ({
+      appName: browser ? 'Safari' : 'TextEdit',
+      windowTitle: 'Delivery',
+      frontmost: true,
+      surfaceIdentity: 'front',
+      displayId: 'main',
+      scale: 1,
+      windowFrame: { x: 0, y: 0, width: 400, height: 400 },
+      site: browser ? 'https://example.test' : null,
+    }),
+  )({ grant, target, readFields }, new AbortController().signal)
+
+  assert.ok(snapshot)
+
+  return windowView(snapshot).controls
+}
+
+test('only a requested screen reading includes the text, without changing the target name', async () => {
+  assert.deepEqual(await read([field], false), [{ role: field.role, label: field.title }])
+  assert.deepEqual(await read([field]), [
+    { role: field.role, label: field.title, text: field.value },
+  ])
+  const document = { role: 'AXTextArea', label: 'New address: Elm Street 42\nBoxes: 2' }
+
+  assert.deepEqual(await read([document]), [
+    { role: document.role, label: '', text: 'New address: Elm Street 42 Boxes: 2' },
+  ])
+})
+
+test('sensitive, disabled and off-window values and the browser address stay out', async () => {
+  const hidden = [
+    { subrole: 'AXSecureTextField' },
+    { title: 'Password' },
+    { label: 'Password' },
+    { placeholder: 'Verification code' },
+    { title: 'Vault' },
+    { title: 'Card number' },
+    { enabled: false },
+    { frame: { x: 900, y: 900, w: 100, h: 30 } },
+  ].map((extra) => ({ ...field, ...extra }))
+
+  assert.doesNotMatch(JSON.stringify(await read(hidden)), /Recife/)
+  assert.doesNotMatch(JSON.stringify(await read([field], false, true)), /Recife/)
+  assert.doesNotMatch(JSON.stringify(await read([field], true, true)), /Recife/)
+  assert.match(
+    JSON.stringify(await read([{ ...field, in_web_content: true }], true, true)),
+    /Recife/,
+  )
+  assert.doesNotMatch(
+    JSON.stringify(
+      await read([{ role: 'AXSecureTextField' }, { ...field, depth: 1, parent_index: 0 }]),
+    ),
+    /Recife/,
+  )
+})
+
+test('document previews mask personal numbers and leave secrets out', async () => {
+  const controls = await read([
+    { role: 'AXTextArea', value: 'Call 1112223333 at noon' },
+    { role: 'AXTextArea', value: 'my password is not for sharing' },
+  ])
+
+  assert.match(JSON.stringify(controls), /Call \[redacted\]/)
+  assert.doesNotMatch(JSON.stringify(controls), /1112223333|not for sharing/)
+})
