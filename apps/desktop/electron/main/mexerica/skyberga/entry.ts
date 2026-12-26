@@ -4,6 +4,7 @@ import { desktopFeatures } from '../../../../../../packages/skyberga/src/release
 import { jevKeyAccount } from './decision-http.ts'
 
 import type { DecisionConfig } from '../../../../../../packages/skyberga/src/v1.3.ts'
+import type { createDesktopSession } from './desktop-session.ts'
 
 const ON = /^(1|true|yes|on)$/i
 
@@ -27,6 +28,15 @@ type Link = {
   connectionChanged: () => void
 }
 let link: Link | undefined
+
+export function directorLink(core: NonNullable<ReturnType<typeof createDesktopSession>>) {
+  return {
+    enabled: () => core.connected() && core.values().enabled,
+    decision: core.decision,
+    revision: core.prefs.consentRevision,
+    keychain: core.keychain,
+  }
+}
 
 export function attachSkyberga(value: Link) {
   if (link) throw new Error('Skyberga already initialized')

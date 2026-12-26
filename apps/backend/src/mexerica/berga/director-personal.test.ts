@@ -44,6 +44,8 @@ function connection() {
   return target
 }
 
+const spies: { mockRestore: () => void }[] = []
+
 function fixture() {
   const available = spyOn(catalog, 'listRuntimeInstances').mockResolvedValue([connection()])
   const endpoint = spyOn(local, 'resolveLocalRuntimeEndpoint').mockResolvedValue({
@@ -55,6 +57,11 @@ function fixture() {
   const preset = spyOn(defaults, 'readTeamDefaultModel').mockResolvedValue(null)
   const berga = spyOn(identity, 'findBerga').mockResolvedValue(null)
   const cloud = spyOn(gateway, 'completeViaMexericaAi').mockResolvedValue(result)
+  const prompt: ToollessClient['prompt'] = (_id, _text, delta) => {
+    delta(result)
+
+    return Promise.resolve({ stopReason: 'end_turn' })
+  }
   const client = {
     initialize: mock(() =>
       Promise.resolve({
@@ -69,24 +76,26 @@ function fixture() {
       } as Record<string, unknown>),
     ),
     createSession: mock(() => Promise.resolve({ sessionId: 'isolated' })),
-    prompt: mock<ToollessClient['prompt']>((_id, _text, delta) => {
-      delta(result)
-
-      return Promise.resolve({ stopReason: 'end_turn' })
-    }),
+    prompt: mock(prompt),
     closeSession: mock(() => Promise.resolve({})),
     cancel: mock(),
     close: mock(),
   }
 
-  spyOn(OpenAbAcpClient, 'connect').mockResolvedValue(client as unknown as OpenAbAcpClient)
+  const connect = spyOn(OpenAbAcpClient, 'connect').mockResolvedValue(
+    client as unknown as OpenAbAcpClient,
+  )
+
+  spies.push(available, endpoint, preset, berga, cloud, connect)
 
   return { available, endpoint, preset, berga, cloud, client }
 }
 
 describe('Director uses the existing personal connections', () => {
   useEnabledEngine()
-  afterEach(() => mock.restore())
+  afterEach(() => {
+    for (const spy of spies.splice(0)) spy.mockRestore()
+  })
 
   test('lists just the signed-in owner’s live chat model choices', async () => {
     const { available, endpoint } = fixture()
