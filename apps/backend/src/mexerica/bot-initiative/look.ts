@@ -180,9 +180,13 @@ async function consider(row: Initiative, room: Room, fact: Candidate, deps: Look
   const now = deps.now()
   const day = localDay(now, row.timeZone)
   const decide = (result: 'quiet' | 'failed', reason?: string) =>
-    recordDecision(row, { at: now, result, kind: fact.kind, ...(reason ? { reason } : {}) })
+    recordDecision(
+      row,
+      { at: now, result, kind: fact.kind, ...(reason ? { reason } : {}) },
+      fact.key,
+    )
 
-  if (!(await countAsk(row, day, fact.key))) return
+  if (!(await countAsk(row, day, 'look'))) return
   let words: Words
 
   try {
@@ -212,7 +216,7 @@ export async function rehearse(row: Initiative, deps: LookDeps = liveLook): Prom
   const fact = await nextFact(row, room, now)
 
   if (!fact) return { result: 'nothing' }
-  if (!(await countAsk(row, localDay(now, row.timeZone)))) return { result: 'limit' }
+  if (!(await countAsk(row, localDay(now, row.timeZone), 'test'))) return { result: 'limit' }
   const { speak, message, reason } = await think(row, room, fact, deps)
 
   return speak && message ? { result: 'speak', reason, message } : { result: 'quiet', reason }

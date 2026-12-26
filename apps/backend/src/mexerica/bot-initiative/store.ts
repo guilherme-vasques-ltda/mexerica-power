@@ -116,18 +116,18 @@ export async function release(row: Initiative, now: Date): Promise<void> {
   )
 }
 
-/**
- * Counts a model call before it is made, so one that fails or stays quiet is counted too. `fact` is
- * then never thought about again; a test the person asked for has none. False when the day is full.
- */
-export async function countAsk(row: Initiative, day: string, fact?: string): Promise<boolean> {
+/** Count even failed calls, but only consume a fact with a quiet decision or a settled message. */
+export async function countAsk(
+  row: Initiative,
+  day: string,
+  mode: 'look' | 'test',
+): Promise<boolean> {
   const today = (count: string) => ({
     $cond: [{ $eq: ['$day', day] }, { $ifNull: [count, 0] }, 0],
   })
-  const seen = { $concatArrays: [{ $ifNull: ['$seen', []] }, [fact]] }
   const { matchedCount } = await initiatives().updateOne(
     {
-      ...(fact ? held(row) : { _id: row._id, enabled: true }),
+      ...(mode === 'look' ? held(row) : { _id: row._id, enabled: true }),
       $or: [{ day: { $ne: day } }, { asksToday: { $lt: MAX_ASKS_PER_BOT } }],
     },
     [
@@ -136,7 +136,6 @@ export async function countAsk(row: Initiative, day: string, fact?: string): Pro
           day,
           asksToday: { $add: [today('$asksToday'), 1] },
           spokenToday: today('$spokenToday'),
-          ...(fact ? { seen: { $slice: [seen, -MAX_SEEN] } } : {}),
         },
       },
     ],
@@ -145,10 +144,21 @@ export async function countAsk(row: Initiative, day: string, fact?: string): Pro
   return matchedCount > 0
 }
 
-export async function recordDecision(row: Initiative, decision: InitiativeDecision): Promise<void> {
+const seen = (fact: string) => ({ $each: [fact], $slice: -MAX_SEEN })
+
+export async function recordDecision(
+  row: Initiative,
+  decision: InitiativeDecision,
+  fact: string,
+): Promise<void> {
   await initiatives().updateOne(
     { _id: row._id, leaseId: row.leaseId },
-    { $push: { decisions: { $each: [decision], $slice: -MAX_DECISIONS } } },
+    {
+      $push: {
+        decisions: { $each: [decision], $slice: -MAX_DECISIONS },
+        ...(decision.result === 'quiet' ? { seen: seen(fact) } : {}),
+      },
+    },
   )
 }
 
@@ -186,6 +196,7 @@ export async function settleMessage(row: Initiative, posted: boolean, now: Date)
           }
         : {}),
       $push: {
+        seen: seen(pending.fact),
         decisions: {
           $each: [
             {

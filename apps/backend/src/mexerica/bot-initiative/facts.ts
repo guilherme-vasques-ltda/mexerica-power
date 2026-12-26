@@ -127,7 +127,7 @@ async function deadlineFacts(row: Initiative, now: Date): Promise<DeadlineFact[]
 
 const oldest = (a: Fact, b: Fact) => a.at.getTime() - b.at.getTime()
 
-/** Pick an unseen fact, or revalidate only the one countAsk already marked seen. */
+/** Pick an unseen fact, or revalidate only the one the model considered. */
 export async function nextFact(
   row: Initiative,
   { bot, chat }: { bot: AgentConversation; chat: AgentConversation },
