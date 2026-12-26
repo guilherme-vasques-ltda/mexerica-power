@@ -278,11 +278,13 @@ export class SafetyGate {
       const target = value.grant.mode === 'background' ? value.target : undefined
       const admitted = this.inspect(value.grant, target, seen)
 
-      if (admitted.kind !== 'allowed') return admitted
+      if (admitted.kind !== 'allowed') { console.error('[clicar] recusa', admitted.kind, JSON.stringify(seen)); return admitted }
       const { surface } = admitted
 
-      if (surface.appPid !== value.target.appPid || surface.windowId !== value.target.windowId)
+      if (surface.appPid !== value.target.appPid || surface.windowId !== value.target.windowId) {
+        console.error('[clicar] outra janela', surface.windowId, value.target.windowId)
         return DENIED
+      }
       if (isTerminal(surface) && value.action !== 'show') return DENIED
       if (
         (value.action === 'type_text' || value.action === 'browser_type') &&

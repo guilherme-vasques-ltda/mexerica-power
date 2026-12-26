@@ -79,6 +79,8 @@ export function createPointed(decide: Parameters<typeof createAxResolver>[0]) {
       if (!at) return byName.resolve(snapshot, query, signal)
       const target = signal.aborted ? null : byName.point(snapshot, at)
 
+      console.error('[clicar] alvo', JSON.stringify(target && { s: target.target.semantic, lock: target.lock, clickLock: target.clickLock }), JSON.stringify(snapshot.nodes.filter((n) => n.frame && at.x >= n.frame.x && at.y >= n.frame.y && at.x < n.frame.x + n.frame.width && at.y < n.frame.y + n.frame.height).map((n) => [n.index, n.parent_index, n.depth, n.role, n.label?.slice(0, 40), n.title?.slice(0, 40), n.enabled, !!n.element_token])).slice(0, 1500))
+
       return target && !HOLDERS.has(target.target.semantic.role)
         ? { target, risk: query.floor }
         : { error: 'target_not_found' }
@@ -112,6 +114,7 @@ async function click(
   const place = await cursor()
   const admitted = core.runtime.checkCapture(grant)
 
+  console.error('[clicar] captura', admitted.kind)
   if (admitted.kind === 'policy_denied') return 'quick_protected_app'
   const window = admitted.kind === 'allowed' && core.driver.metadata(admitted.surface)
   const requestId = randomUUID()
@@ -132,6 +135,8 @@ async function click(
       core.runtime.submit(intent, turnId),
     )
     const outcome = actionOutcome(result)
+
+    console.error('[clicar] fim', JSON.stringify(result).slice(0, 600), JSON.stringify(outcome), JSON.stringify(place))
 
     // It was sent, and nothing was seen to change: that is told on the bar.
     if (outcome.ok || outcome.reason === 'unconfirmed') return null

@@ -1615,6 +1615,7 @@ export class SkybergaSessionController {
 
       if (job.done || signal.aborted) return
       if (how === 'go') return this.reobserved(job, initial, signal)
+      console.error('[clicar] trava', how, initial.lock)
       if (how === 'left') job.onLocked?.()
       if (how === 'cancelled') this.finishInterrupted(job)
       else this.complete(job, this.actionFailure(job.intent, 'policy_denied', false))

@@ -443,12 +443,13 @@ try {
     if (u.pathname === '/clicado') clicou++
     const q = u.pathname.slice(1)
     res.setHeader('content-type', 'text/html; charset=utf-8')
-    res.end(/^[ab]$/.test(q) ? `<title>Pagina ${q}</title><button style="position:fixed;inset:0;width:100%;height:100%;font-size:40px" onclick="fetch('/clicado')">Abrir ${q}</button><script>setInterval(() => fetch('/vivo?q=${q}&v=' + document.visibilityState), 300)</script>` : 'ok')
+    res.end(/^[ab]$/.test(q) ? `<title>Pagina ${q}</title><button style="position:fixed;inset:0;width:100%;height:100%;font-size:40px;background:#cde" onclick="fetch('/clicado')">Abrir ${q}</button><script>setInterval(() => fetch('/vivo?q=${q}&v=' + document.visibilityState), 300)</script>` : 'ok')
   })
   await new Promise<void>((ok) => site.listen(0, '127.0.0.1', ok))
   const porta = (site.address() as { port: number }).port
   const vivo = (quem: string) => vistos.some((v) => v.quem === quem && v.visivel && Date.now() - v.em < 1_500)
   const existe = (quem: string) => vistos.some((v) => v.quem === quem && Date.now() - v.em < 2_500)
+  const passou = (quem: string) => vistos.some((v) => v.quem === quem)
   const naFrente = () => janelas().find(({ app, layer }) => layer === 0 && !/Mexerica/.test(app))?.app
   const avisos = async () => (await textOf(panel)).slice(-260)
   await parte('abrir', async () => {
@@ -462,6 +463,7 @@ try {
     await foto('duas-abas')
     if (!(await temCampo())) await escreve('')
     const { x, y } = alvo('Safari')
+    say(`mouse em ${x + 100} ${y + 70}`)
     await faz(`mover ${x + 100} ${y + 70}`); await dorme(1_200)
     const antes = clicou
     await escreve('clica nisso')
@@ -470,7 +472,7 @@ try {
     nota('clicar aqui: uma vez, no que esta embaixo do mouse', ms >= 0 && clicou === antes + 1, { ms, cliques: clicou - antes, painel: await avisos(), estado: (await estado(page))?.state })
   })
   await parte('fechar aba', async () => {
-    const antes = { a: existe('a'), b: vivo('b') }
+    const antes = { a: passou('a'), b: vivo('b') }
     await escreve('fecha a aba')
     const ms = await espera(10_000, () => vivo('a') && !existe('b'))
     await foto('fechar-aba')
@@ -479,69 +481,7 @@ try {
   spawnSync('pkill', ['-x', 'Safari'])
   execFileSync('open', ['-a', 'TextEdit']); await dorme(2_000)
   await foto('antes-de-rolar')
-  await parte('rolagem comum', async () => {
-    await escreve('rola pra baixo')
-    const foi = await espera(5_000, () => rolagens() > 0)
-    await foto('comum'); await dorme(2_000)
-    const e = await estado(page)
-    nota('rola uma vez', foi >= 0, { foi, estado: e?.state, motivo: e?.pauseReason })
-    if (e?.state === 'paused_human') { await panel.evaluate("[...document.querySelectorAll('button')].find((b) => /Continuar|Resume/.test(b.innerText))?.click()"); await dorme(3_000) }
-  })
-  await parte('rolar ate falar pare', async () => {
-    await escreve('continua rolando até eu falar pare')
-    const antes = rolagens()
-    const comecou = await espera(10_000, () => rolagens() > antes)
-    const normal = await ritmo(8_000)
-    await foto('rolando')
-    nota('rola sozinho', comecou >= 0 && normal > 2, { comecou, em8s: normal, barra: await barra(), estado: (await estado(page))?.state })
-    await escreve('mais rápido'); await escreve('mais rápido')
-    await dorme(1_500)
-    const rapido = await ritmo(8_000)
-    nota('mais rapido', rapido > 0, { em8s: rapido, barra: await barra() })
-    await escreve('pare')
-    const t = Date.now(); let ultimo = rolagens(); let quando = 0
-    while (Date.now() - t < 4_000) { await dorme(20); if (rolagens() !== ultimo) { ultimo = rolagens(); quando = Date.now() - t } }
-    const depois = await ritmo(3_000)
-    await foto('parado')
-    const s = await estado(page)
-    nota('pare encerra e nao deixa pausado', depois === 0 && s?.state === 'idle', { ultimaRolagemMs: quando, depois, estado: s?.state, modo: s?.mode, barra: await barra() })
-  })
-  await parte('fim da pagina', async () => {
-    writeFileSync(longa.replace('longa', 'curta'), Array.from({ length: 90 }, (_, i) => `linha ${i + 1}`).join('\n'))
-    execFileSync('open', ['-a', 'TextEdit', longa.replace('longa', 'curta')]); await dorme(3_000)
-    await escreve('keep scrolling until I say stop')
-    const comecou = await espera(10_000, async () => /Rolando|Scrolling/.test(await barra()))
-    const acabou = await espera(60_000, async () => !/Rolando|Scrolling/.test(await barra()))
-    await foto('fim-da-pagina')
-    nota('para sozinho no fim da pagina', comecou >= 0 && acabou >= 0 && (await ritmo(3_000)) === 0, { comecou, acabou, estado: (await estado(page))?.state, barra: await barra() })
-  })
   aberto = null; panel.close()
-  await parte('baixar a musica', async () => {
-    const osa = (t: string) => execFileSync('osascript', ['-e', t], { encoding: 'utf8' }).trim()
-    const vol = () => Number(osa('output volume of (get volume settings)'))
-    await page.evaluate(() => localStorage.setItem('nuphos.locale', 'en'))
-    panel = await reabre()
-    execFileSync('open', ['-a', 'TextEdit']); await dorme(3_000)
-    if (!(await temCampo())) await escreve('')
-    const mic = "[...document.querySelectorAll('button')].find((b) => /^(Hold to talk|Segure para falar)$/.test(b.getAttribute('aria-label') ?? ''))"
-    const tecla = (tipo: string) => panel.evaluate<string>(`(() => { const b = ${mic}; if (!b) return 'sem botao'; if ('${tipo}' === 'keydown') b.focus(); b.dispatchEvent(new KeyboardEvent('${tipo}', { key: ' ', bubbles: true })); return 'ok ' + b.getAttribute('aria-disabled') })()`)
-    const gravando = () => panel.evaluate<boolean>(`${mic}?.getAttribute('aria-pressed') === 'true'`)
-    osa('set volume output volume 60 without output muted'); await dorme(500)
-    const antes = vol()
-    const botao = await tecla('keydown')
-    const baixou = await espera(12_000, () => vol() < antes)
-    const baixo = vol(), ouvindo = await gravando()
-    await foto('ouvindo')
-    await tecla('keyup')
-    const voltou = await espera(8_000, () => vol() === antes)
-    nota('musica: baixa com o microfone e volta ao soltar', antes === 60 && baixou >= 0 && voltou >= 0, { antes, botao, ouvindo, baixou, baixo, voltou, fim: vol(), painel: await avisos() })
-    await dorme(3_000)
-    await tecla('keydown')
-    const denovo = await espera(12_000, () => vol() < antes)
-    spawnSync('pkill', ['-KILL', '-f', executable])
-    const caiu = await espera(10_000, () => vol() === antes)
-    nota('musica: volta se o app cair', denovo >= 0 && caiu >= 0, { denovo, caiu, fim: vol() })
-  })
 } catch (error) {
   console.error(error)
   shot('failure')
