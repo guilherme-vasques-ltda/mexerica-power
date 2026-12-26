@@ -102,7 +102,7 @@ export function BergaCompanionPanel({ ws, teamId, user }: Props) {
         width={width}
         onWidth={resize}
       />
-      <div className="flex shrink-0 items-center gap-1 px-3 pt-2.5">
+      <div data-berga-header="" className="flex shrink-0 items-center gap-1 px-3 pt-2.5">
         <MexeriquinhaImage
           art="berga"
           state="livre"
