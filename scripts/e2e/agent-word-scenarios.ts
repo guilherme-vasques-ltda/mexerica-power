@@ -95,7 +95,7 @@ export const agentWordScenarios: Scenario[] = [
       const search = catalog.getByRole('combobox', { name: 'Search connectors' })
       const said: string[] = []
 
-      for (const provider of ['AWS', 'Slack']) {
+      for (const provider of ['Microsoft Azure', 'Slack']) {
         await search.fill(provider)
         await search.press('Escape')
         await catalog
