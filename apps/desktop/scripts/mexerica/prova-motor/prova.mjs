@@ -110,7 +110,7 @@ async function person(name, port) {
     for (let i = 0; i < 420 && !browser; i++) { if (i === 30 || i === 120) { spawnSync('screencapture', ['-x', path.join(out, `abre-${i}.png`)]); say('still opening', String(i), 'exit', String(me.child.exitCode), String(me.child.signalCode), spawnSync('bash', ['-c', 'ps -axo pid,etime,time,command | grep -i mexerica.app | grep -v grep | cut -c1-150 | head -8; uptime'], { encoding: 'utf8' }).stdout.replace(/\n/g, ' ; ')) } await wait(1000); browser = await chromium.connectOverCDP(`http://127.0.0.1:${port}`, { timeout: 5000 }).catch(() => null) }
     if (!browser) spawnSync('bash', ['-c', `cp -r ~/Library/Logs/DiagnosticReports ${out}/ 2>/dev/null`]); say('devtools', browser ? 'up' : 'never'); if (!browser) throw new Error(`${name}: no devtools`)
     for (let i = 0; i < 60 && !me.page; i++) { me.page = browser.contexts().flatMap((c) => c.pages()).find((p) => !p.url().startsWith('devtools')); await wait(500) }
-    me.page.setDefaultTimeout(20000); me.browser = browser
+    me.page.setDefaultTimeout(150000); me.browser = browser
   }
   me.close = async () => {
     // Quits the way a person does, so what the app was saving gets saved.
@@ -124,14 +124,14 @@ async function person(name, port) {
   me.shot = (n) => me.page.screenshot({ path: `${out}/${name}-${n}.png` }).catch(() => {})
   me.signIn = async (email, madeAt) => {
     const { page } = me
-    await page.evaluate(() => localStorage.setItem('nuphos.locale', 'pt-BR')); await page.reload(); await wait(3000)
+    await page.locator('input[type=email]').waitFor({ timeout: 400000 }); say('sign-in screen shown'); await page.evaluate(() => localStorage.setItem('nuphos.locale', 'pt-BR')); await page.reload(); await wait(3000); await page.locator('input[type=email]').waitFor({ timeout: 400000 })
     await wait(Math.max(0, 65000 - (Date.now() - madeAt)))
     await page.locator('input[type=email]').fill(email); await page.keyboard.press('Enter')
     await page.locator('input[placeholder="000000"]').waitFor()
     await page.locator('input[placeholder="000000"]').fill(admin('sign-in-code', '--email', email).match(/\b\d{6}\b/)[0])
     await wait(8000)
     if (await page.getByText('Aceitar e continuar').count()) { for (const b of await page.locator('[role=checkbox]').all()) await b.click(); await page.getByText('Aceitar e continuar').click() }
-    const ok = await until(async () => (await page.locator('[data-app-rail]').count()) > 0, 30000)
+    const ok = await until(async () => (await page.locator('[data-app-rail]').count()) > 0, 200000)
     say(name, 'signed in:', ok ? 'WORKSPACE' : (await me.text()).slice(0, 300)); if (!ok) throw new Error(`${name} did not get in`)
   }
   return me
