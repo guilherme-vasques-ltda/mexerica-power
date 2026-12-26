@@ -47,7 +47,10 @@ beforeEach(() => {
   dom.document.body.innerHTML = ''
 })
 
-async function render(teamId = 'team1', extra: { chatActive?: boolean; pending?: number } = {}) {
+async function render(
+  teamId = 'team1',
+  extra: { chatActive?: boolean; pending?: number; beside?: boolean; onCollapse?: () => void } = {},
+) {
   const events: string[] = []
   const container = dom.document.createElement('div')
 
@@ -183,5 +186,34 @@ test('opening the conversation turns the sidebar to Bots', async () => {
 
   await rail.press('Chat with Berga')
   assert.equal(sidebarMode('team1', 1), 0)
+  await rail.unmount()
+})
+
+test('opening Berga beside a chat leaves the current list selected', async () => {
+  const { sidebarMode, setSidebarMode } = await import('../../components/sidebar/sidebarModeStore')
+
+  reply = () => Promise.resolve({ ok: true, value: { sessionId: 'berga-1' } })
+  setSidebarMode('team1', 2)
+  const rail = await render('team1', { beside: true })
+
+  await rail.press('Chat with Berga')
+  assert.deepEqual(rail.events, ['session:berga-1'])
+  assert.equal(sidebarMode('team1', 1), 2)
+  await rail.unmount()
+})
+
+test('the compact shortcut collapses the companion without reopening the conversation', async () => {
+  let closed = false
+  const rail = await render('team1', {
+    beside: true,
+    onCollapse: () => {
+      closed = true
+    },
+  })
+
+  assert.ok(dom.document.querySelector('.berga-row[data-compact]'))
+  await rail.press('Collapse · Berga')
+  assert.equal(closed, true)
+  assert.deepEqual(asked, [])
   await rail.unmount()
 })

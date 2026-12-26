@@ -1,5 +1,9 @@
 # Client Surfaces: Desktop, Mobile, Chrome Extension & CLI
 
+## Message search on Desktop
+
+If Messages fails to load, you can still open results from other sources. From the search field, press Tab to reach **Retry**. The same query and filters stay in place. Retry loads the missing message results without repeating successful searches.
+
 ## Terms and Privacy (Desktop, iOS and Android)
 
 After signing in, review the Terms of Service and the Privacy Policy separately. Both have an in-app reader and a link to the official page. Check both boxes to continue, or leave the screen without agreeing. In **Account**, you can see each document's status, version and acceptance date. When a new version is required, the app asks you to review it again. If that happens while the desktop app is open, the review screen appears over your work right away: nothing you were writing is lost, and the app loads again as soon as you accept, there or on another device. On iPhone, the screen also appears with the app open; after you accept, the app returns to Home, and the message you were writing is still there when you open its conversation again. On Android, close the app completely and open it again to see the screen. Consent for AI is separate. Older self-hosted servers that do not offer this feature do not show the screen.
@@ -15,6 +19,8 @@ On desktop, open **Settings → Help → About Mexerica**, or the **?** button a
 - The **Privacy Policy** explains how Mexerica handles data. Your personal choices, such as sharing usage data or allowing AI data sharing, stay in privacy or account settings.
 
 ## Desktop (macOS, Windows, Linux)
+
+On Linux, after you restart to install an AppImage update, give Mexerica up to 10 seconds to finish closing the old copy before you open it again. Opening the app normally still brings the running window forward.
 
 The full workspace app. Runs both the UI and your local computer host for Bots.
 
@@ -40,6 +46,10 @@ On the computer, when a reply takes more than 10 seconds, a short line under the
 In the message box menu, **Analyze an image** sends a PNG, JPEG or WebP picture (up to 25 MB) to an image model from **AI for Bots** and inserts the answer into your draft. Large pictures are reduced automatically to fit 1568 px and 5 MB; turn off **Reduce large images** in the dialog to send long screenshots at their original size, up to 5 MB. A picture over 5 MB is refused with the switch off: turn it on again or choose a smaller image.
 
 ### New Tab & Split Panes beside a chat
+
+On Desktop, **New tab** shows favorites and up to six recent destinations. Search also finds tools in collapsed sections. Type a web address to open it in the browser. Hold Ctrl or ⌘ while clicking a destination or pressing Enter to request another tab. Look under **Advanced** for terminals, monitoring and the session computer when available.
+
+The tab count opens the list of pages. Choose a page, duplicate the active tab, close the others or reopen the last closed tab. With a tab title focused, use Left and Right to switch, Shift with an arrow to reorder, Home or End to jump to either end and Delete to close.
 
 Opening a **New tab** alongside a Bot or Job chat gives access to:
 

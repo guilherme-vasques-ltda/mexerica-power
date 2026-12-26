@@ -1,16 +1,13 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { useQuery } from '@tanstack/react-query'
-import { Archive, BarChart3, LayoutGrid, List, Mic, NotebookPen, Plus, Search } from 'lucide-react'
+import { NotebookPen, X } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
 import { ConfirmDialog } from '../../components/ConfirmDialog'
 import { EmptyState } from '../../components/EmptyState'
-import { Modal } from '../../components/Modal'
-import { Button } from '../../components/ui/button'
 import { IconButton } from '../../components/ui/icon-button'
-import { InputGroup, InputGroupInput } from '../../components/ui/input-group'
 import { t } from '../../i18n'
 import { queryClient } from '../../lib/query/client'
-import { canRecordLocalMeeting, useLocalMeetingPhase } from '../meetings/localMeetingHooks'
 import { LocalMeetingSetup } from '../meetings/LocalMeetingRecorder'
 import { categoriesFor, inCategory } from '../personal-areas/categories'
 import { CategoryBar } from '../personal-areas/CategoryBar'
@@ -20,11 +17,14 @@ import { NewNoteModal } from './NewNoteModal'
 import { NoteBoard } from './NoteBoard'
 import { NoteLoader } from './NoteLoader'
 import { NotesInsightsPanel } from './NotesInsightsPanel'
+import { NotesToolbar } from './NotesToolbar'
 import { useAskedNote } from './openNote'
 
 import type { NotesScope, NoteSummary } from './contract'
 import type { OpenNote } from './NoteEditor'
 import '../personal-areas/personal-areas.css'
+import './notes.css'
+import './note-board.css'
 
 type Props = { scope: NotesScope }
 
@@ -51,7 +51,6 @@ export function NotesContent({
   const [archived, setArchived] = useState(false)
   const [showInsights, setShowInsights] = useState(false)
   const [recordSetup, setRecordSetup] = useState(false)
-  const meetingPhase = useLocalMeetingPhase()
   const [leaving, setLeaving] = useState<string | null>()
   const open = useRef<OpenNote | null>(null)
   const register = useCallback((note: OpenNote | null) => {
@@ -73,6 +72,18 @@ export function NotesContent({
         notes.map((note) => note.category),
       ),
     [notes],
+  )
+  const visible = useMemo(
+    () => notes.filter((note) => Boolean(note.archived) === archived),
+    [notes, archived],
+  )
+  const filters = useMemo(
+    () =>
+      categoriesFor(
+        'notes',
+        visible.map((note) => note.category),
+      ),
+    [visible],
   )
   const source = query ? (found.data ?? []) : notes
   const shown = source.filter(
@@ -96,65 +107,37 @@ export function NotesContent({
     const id = selected
 
     void choose(undefined).then(() => {
-      if (id) cards.current.get(id)?.focus()
+      if (id) requestAnimationFrame(() => cards.current.get(id)?.focus())
     })
   }
 
-  const newNote = (
-    <Button size="sm" disabled={offline} onClick={() => setWriting(true)}>
-      <Plus className="size-4" aria-hidden />
-      {t('New note')}
-    </Button>
-  )
-
   return (
-    <div className="personal-area is-board" data-personal-notes="">
+    <div
+      className="personal-area is-board"
+      data-layout={selected ? 'list' : layout}
+      data-personal-notes=""
+      data-reading={selected ? true : undefined}
+    >
       <div className="personal-area-list">
-        <header className="flex flex-wrap items-start gap-2">
-          <div className="personal-area-title min-w-0 flex-1">
-            <h1>{archived ? t('Archived notes') : t('Notes')}</h1>
-            <p>
-              {teamName ? t('Private · {team}', { team: teamName }) : t('Private in this team')}
-            </p>
-            {offline && (
-              <p role="status">
-                {t('No connection. Your changes stay here and saving waits until it is back.')}
-              </p>
-            )}
-          </div>
-          {extras && (
-            <IconButton
-              label={archived ? t('Back to notes') : t('Archived notes')}
-              icon={archived ? <NotebookPen aria-hidden /> : <Archive aria-hidden />}
-              aria-pressed={archived}
-              onClick={() => setArchived(!archived)}
-            />
-          )}
-          <IconButton
-            label={layout === 'list' ? t('Show as cards') : t('Show as list')}
-            icon={layout === 'list' ? <LayoutGrid aria-hidden /> : <List aria-hidden />}
-            onClick={() => setLayout(layout === 'list' ? 'grid' : 'list')}
-          />
-          <IconButton
-            label={t('Summary')}
-            icon={<BarChart3 aria-hidden />}
-            aria-pressed={showInsights}
-            onClick={() => setShowInsights((open) => !open)}
-          />
-          {canRecordLocalMeeting() && (
-            <Button
-              size="sm"
-              variant="secondary"
-              aria-expanded={recordSetup}
-              disabled={offline || meetingPhase !== 'idle'}
-              onClick={() => setRecordSetup((value) => !value)}
-            >
-              <Mic className="size-3.5" aria-hidden />
-              {t('Record meeting')}
-            </Button>
-          )}
-          {newNote}
-        </header>
+        <NotesToolbar
+          teamName={teamName}
+          offline={offline}
+          extras={extras}
+          archived={archived}
+          toggleArchive={() => {
+            setCategory('')
+            setArchived(!archived)
+          }}
+          grid={layout === 'grid'}
+          toggleLayout={selected ? undefined : () => setLayout(layout === 'list' ? 'grid' : 'list')}
+          insights={showInsights}
+          toggleInsights={() => setShowInsights(!showInsights)}
+          recording={recordSetup}
+          toggleRecording={() => setRecordSetup(!recordSetup)}
+          search={search}
+          onSearch={setSearch}
+          onCreate={() => setWriting(true)}
+        />
         {recordSetup && (
           <LocalMeetingSetup
             scope={scope}
@@ -164,7 +147,7 @@ export function NotesContent({
             onSaved={(noteId) => {
               setCategory('meetings')
               setArchived(false)
-              setSelected(noteId)
+              void choose(noteId)
             }}
           />
         )}
@@ -174,36 +157,20 @@ export function NotesContent({
             icon={NotebookPen}
             title={t('No notes yet')}
             description={t('Keep ideas, lists and reminders here. Only you can see them.')}
-            primaryAction={{
-              label: t('New note'),
-              icon: Plus,
-              disabled: offline,
-              onClick: () => setWriting(true),
-            }}
           />
         ) : (
           <>
-            <InputGroup className="flex h-9 w-full max-w-[560px] items-center gap-2 self-center rounded-lg border border-main bg-surface px-3">
-              <Search className="size-3.5 text-tertiary" aria-hidden />
-              <InputGroupInput
-                className="text-[13px] placeholder:text-tertiary"
-                type="search"
-                aria-label={t('Search notes')}
-                placeholder={t('Search title and text')}
-                value={search}
-                onChange={(event) => setSearch(event.target.value)}
-              />
-            </InputGroup>
             <CategoryBar
               label={t('Categories')}
-              categories={categories}
+              categories={filters}
               value={category}
-              total={notes.length}
+              total={visible.length}
               onChange={setCategory}
             />
             <NoteBoard
               notes={shown}
-              layout={layout}
+              layout={selected ? 'list' : layout}
+              actions={extras && !selected && !writing && !offline ? scope : undefined}
               label={query ? t('Search results') : t('Notes')}
               busy={query ? found.isFetching : undefined}
               empty={
@@ -224,27 +191,38 @@ export function NotesContent({
           </>
         )}
       </div>
-      <Modal
-        open={selected !== undefined}
-        title={title || t('Untitled note')}
-        titleHidden
-        width={680}
-        onClose={close}
-      >
-        {selected && (
-          <NoteLoader
-            key={selected}
-            scope={scope}
-            id={selected}
-            categories={categories}
-            register={register}
-            offline={offline}
-            summary={summary}
-            onGone={() => setSelected(undefined)}
-            onBack={close}
-          />
-        )}
-      </Modal>
+      {selected && (
+        <section
+          key={selected}
+          className="personal-area-sheet"
+          aria-label={title || t('Untitled note')}
+        >
+          <div className="mx-auto max-w-[764px]">
+            <header className="flex items-center gap-2 px-6 py-4 text-[13px] text-secondary">
+              <NotebookPen className="size-4" aria-hidden />
+              <span className="flex-1">
+                {t('Notes')} · {t('Private in this team')}
+              </span>
+              <IconButton label={t('Close')} icon={<X aria-hidden />} onClick={close} />
+            </header>
+            {offline && (
+              <p className="px-6 text-[13px]" role="status">
+                {t('No connection. Your changes stay here and saving waits until it is back.')}
+              </p>
+            )}
+            <NoteLoader
+              scope={scope}
+              id={selected}
+              categories={categories}
+              register={register}
+              offline={offline}
+              summary={summary}
+              onGone={() => setSelected(undefined)}
+              onBack={close}
+            />
+          </div>
+        </section>
+      )}
       {writing && (
         <NewNoteModal
           scope={scope}
@@ -252,7 +230,15 @@ export function NotesContent({
           category={category}
           offline={offline}
           extras={extras}
-          onClose={() => setWriting(false)}
+          onClose={(saved) => {
+            setWriting(false)
+            if (saved) {
+              setArchived(false)
+              setSearch('')
+              setQuery('')
+              setCategory('')
+            }
+          }}
         />
       )}
       <ConfirmDialog

@@ -4,7 +4,10 @@ import { MexeriquinhaImage } from '../MexeriquinhaImage'
 /** A first-use suggestion in the empty transcript. It never becomes a stored user message. */
 export function BergaWelcome() {
   return (
-    <div className="mx-auto flex max-w-sm flex-col items-center gap-2 px-4 pt-[12vh] text-center">
+    <div
+      data-berga-welcome=""
+      className="mx-auto flex max-w-sm flex-col items-center gap-2 px-4 pt-[12vh] text-center"
+    >
       <MexeriquinhaImage
         art="berga"
         state="livre"

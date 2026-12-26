@@ -87,6 +87,7 @@ export function useOpenBergaChat(
   teamId: string,
   userId: string,
   onSession: (sessionId: string) => void,
+  selectBots = true,
 ) {
   const [pending, setPending] = useState(false)
   const current = useRef<string | null>(scopeKey(teamId, userId))
@@ -111,7 +112,7 @@ export function useOpenBergaChat(
       markNeedsComputer(teamId, userId, false)
       rememberBergaSession(teamId, userId, sessionId)
       // BERGA's chat is a Bot's: the list shows Bots with it selected, not the Inbox or Tasks.
-      setSidebarMode(teamId, 0)
+      if (selectBots) setSidebarMode(teamId, 0)
       onSession(sessionId)
 
       return 'opened'
@@ -128,7 +129,7 @@ export function useOpenBergaChat(
     } finally {
       if (live()) setPending(false)
     }
-  }, [teamId, userId, onSession])
+  }, [teamId, userId, onSession, selectBots])
 
   return { open, pending }
 }
