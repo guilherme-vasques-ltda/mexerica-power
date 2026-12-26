@@ -339,6 +339,9 @@ private final class SkybergaGuard {
             tapLost()
         }
         if let driver = armed, time - lastHeartbeat > 750 * milliseconds || !driver.process.alive {
+            if tapHealthy {
+                FileHandle.standardError.write(Data("TICK gap=\((time - lastHeartbeat) / milliseconds) alive=\(driver.process.alive)\n".utf8))
+            }
             tapHealthy = false
             event("tapLost", "watchdog")
             health()

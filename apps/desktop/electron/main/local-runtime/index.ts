@@ -115,7 +115,7 @@ export function bundleRoot(): string {
     `${process.platform}-${process.arch}`,
   )
 }
-const findBundle = (): LocalRuntimeBundle | null => readBundle(bundleRoot())
+const findBundle = () => globalThis.measure?globalThis.measure('bundle',()=>readBundle(bundleRoot())):readBundle(bundleRoot())
 // A dev build keeps keys in memory until it quits, out of the OS credential store (token-store.ts).
 const devKeys = new Map<string, string>()
 const imageConnections: ImageConnections = {}
@@ -609,6 +609,9 @@ export function stopLocalRuntime(): Promise<void> {
   return controller.shutdown()
 }
 export function getLocalRuntimeState(): LocalRuntimeViewState {
+  return globalThis.measure?globalThis.measure('local',fullState):fullState()
+}
+function fullState() {
   const state = controller.state()
 
   return {

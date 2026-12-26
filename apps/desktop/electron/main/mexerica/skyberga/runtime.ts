@@ -279,6 +279,7 @@ export function createSkybergaRuntime(options: Options) {
               return Promise.resolve('not_dispatched' as const)
             sent = true
 
+            globalThis.report?.('gate2')
             return pending.send()
           },
           pending.eventTag,

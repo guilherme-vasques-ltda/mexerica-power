@@ -57,7 +57,13 @@ export class InputGuard {
   constructor(pipe: Pipe, options: InputGuardOptions) {
     this.pipe = pipe
     this.options = options
-    this.heartbeat = setInterval(() => this.send({ op: 'heartbeat' }), 150)
+    let last=Date.now()
+    this.heartbeat = setInterval(() => {
+      const now=Date.now()
+      if(globalThis.timings || now-last>500) console.error('TIMING beat '+now+' gap='+(now-last))
+      last=now
+      this.send({ op: 'heartbeat' })
+    }, 150)
     this.heartbeat.unref()
     pipe.stdout.setEncoding('utf8').on('data', (data: string) => this.read(data))
     pipe.stdout.once('end', () => this.fault())
@@ -120,6 +126,8 @@ export class InputGuard {
 
   /** Arm the watchdog with the OS PID of the main process's real, direct child before any input. */
   disarm(scope: Scope, pid: number | undefined, eventTag?: number): Promise<boolean> {
+    globalThis.report?.('disarm')
+    globalThis.timings=null
     return sameScope(scope, this.scope)
       ? this.request({ op: 'disarm', ...scope, pid, eventTag })
       : Promise.resolve(false)
@@ -151,6 +159,12 @@ export class InputGuard {
       ...(target && { targetWindow: target.windowId, targetPid: target.appPid }),
     })
 
+    globalThis.timings = {}
+    globalThis.report = (what) => {
+      if(globalThis.timings) console.error('TIMING '+what+' '+Date.now()+' '+Object.entries(globalThis.timings).map(([k,v])=>k+'='+v[0]+':'+v[1].toFixed(1)).join(' '))
+      globalThis.timings = {}
+    }
+    globalThis.report('arm')
     return (
       accepted &&
       !this.failed &&
@@ -275,7 +289,12 @@ export class InputGuard {
       case 'event':
         if (!isGuardEvent(message.event)) return this.fault()
         if (!sameScope(this.scope, message.event)) return
-        if (message.event.type === 'tapLost') this.healthState.tapActive = false
+        if (message.event.type === 'tapLost') {
+          console.error('TIMING lost '+Date.now()+' '+String(message.reason))
+          globalThis.report?.('lost')
+          globalThis.timings=null
+          this.healthState.tapActive = false
+        }
         if (message.event.type === 'secureInput') this.healthState.secureInput = true
         if (
           message.reason !== undefined &&
@@ -314,7 +333,9 @@ export function startSkybergaInputGuard(
   if (!isAbsolute(executable) || !isAbsolute(releaseHelper))
     throw new Error('Skyberga guard needs bundled native helpers')
 
-  return new InputGuard(spawn(executable, [releaseHelper], { stdio: 'pipe' }), options)
+  const child=spawn(executable, [releaseHelper], { stdio: 'pipe' })
+  child.stderr.on('data',part=>{if(part.toString().startsWith('TICK')) console.error('TIMING '+part.toString().trim())})
+  return new InputGuard(child,options)
 }
 
 /** Glue for the isolated main registration. The generation stays guarded during resume. */

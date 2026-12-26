@@ -1716,6 +1716,7 @@ export class SkybergaSessionController {
     const answer = await this.deps.dispatch(bound, signal, (stillReady) => {
       if (signal.aborted || job.done || job.dispatched || rejection) return false
       const currentGate = this.admit(observed.intent)
+      globalThis.report?.('gate1')
 
       if (currentGate.kind !== 'allowed') {
         rejection = gateError(currentGate)

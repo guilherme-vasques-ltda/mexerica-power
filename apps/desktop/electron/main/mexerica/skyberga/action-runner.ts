@@ -324,6 +324,7 @@ export function createActionRunner(options: Options) {
           if (sent || !ready(intent, signal) || !canWrite()) return 'not_dispatched'
           sent = true
           try {
+            globalThis.report?.('gate3')
             const receipt = await prepared.write(() => ready(intent, signal) && canWrite())
 
             if (!(await review(intent, signal)) && !(await review(verifiedIntent, signal)))

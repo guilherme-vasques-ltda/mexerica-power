@@ -73,6 +73,15 @@ export const appUrl = () =>
   isDev ? new URL(process.env.VITE_DEV_SERVER_URL!).href : 'app://./index.html'
 
 export function createDesktopSession(state: PanelState) {
+  globalThis.measure=(name,fn)=>{
+    if(!globalThis.timings) return fn()
+    const t=performance.now()
+    try{return fn()}finally{
+      const rec=(globalThis.timings[name]??=[0,0])
+      rec[0]++
+      rec[1]+=performance.now()-t
+    }
+  }
   const root = bundleRoot()
   const guardPath = nativeHelper(root, 'guard')
   const driverConfig =
@@ -93,7 +102,8 @@ export function createDesktopSession(state: PanelState) {
     return key
   }
   const keychain = scopedDecisionKeychain(skybergaProviderKeychain(keychainFor), account)
-  const values = () => {
+  const values=()=>globalThis.measure('values',_values)
+  const _values = () => {
     const saved = prefs.load(account())
 
     return { ...saved, allowAct: desktopFeatures.act && saved.allowAct }
@@ -111,7 +121,8 @@ export function createDesktopSession(state: PanelState) {
       exclusions = ids
     },
   })
-  const connected = () => {
+  const connected=()=>globalThis.measure('connected',_connected)
+  const _connected = () => {
     const auth = authSession.context()
     const local = getLocalRuntimeState()
 
@@ -125,7 +136,8 @@ export function createDesktopSession(state: PanelState) {
 
   const { pane, openChat } = ownChats({ state, connected, live: () => live !== null, appUrl })
 
-  const active = () => {
+  const active=()=>globalThis.measure('active',_active)
+  const _active = () => {
     const { binding } = state
     const next = state.source && pane(state.source)
 
@@ -137,7 +149,8 @@ export function createDesktopSession(state: PanelState) {
     matches(grant, active()) &&
     connected() &&
     values().enabled
-  const current = (grant: SkybergaGrant) =>
+  const current = (grant) => globalThis.measure('current',()=>curr(grant))
+  const curr = (grant: SkybergaGrant) =>
     live !== null &&
     sameGrant(grant, live) &&
     usable(grant) &&
@@ -244,6 +257,7 @@ export function createDesktopSession(state: PanelState) {
     ...runner,
     show: overlay.show,
     ...surfaces,
+    surface:(...args)=>globalThis.measure('look',()=>surfaces.surface(...args)),
     browserAllowed: (browser, grant, windowId) => driver.browser.allows(browser, grant, windowId),
     browserPage: (surface) =>
       driver.browser.runs(surface.appPid)
