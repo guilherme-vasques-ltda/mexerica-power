@@ -84,7 +84,7 @@ export async function defaultPolicy(
 ): Promise<ConnectionPolicy | null> {
   const catalog = pair.connection.startsWith('composio:')
 
-  if (isAllBots(pair.botId) || (!catalog && !legacyDefault.test(pair.connection))) return null
+  if ((!catalog && !legacyDefault.test(pair.connection)) || isAllBots(pair.botId)) return null
   const bot = await agentConversations().findOne(
     { sessionId: pair.botId, teamId: pair.teamId },
     { projection: FOLLOWS_ALL, session },
