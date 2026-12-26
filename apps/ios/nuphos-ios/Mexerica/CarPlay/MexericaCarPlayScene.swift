@@ -4,8 +4,9 @@ import UIKit
 
 /// Mexerica in the car: three tabs, the person's Bots by their faces with Berga first, what waits for
 /// an answer and what is at work, and the system's voice screen while one of them is on a call. From
-/// iOS 27 that screen lies over the tabs; before it, it takes the whole display, and leaving it for the
-/// tabs keeps the call with the microphone paused, since Apple allows recording only with that screen.
+/// iOS 27 that screen lies over the tabs and, since it covers their bar, leads to each of them; before
+/// it, it takes the whole display, and leaving it for the tabs keeps the call with the microphone
+/// paused, since Apple allows recording only with that screen.
 /// A request that waits is read out in the call, and only then may it be approved. Built from the
 /// system's templates only. The screen never shows what was said, a conversation's title or a card's
 /// text: faces, names, counts, times and state, and the rest is spoken.
@@ -297,6 +298,7 @@ final class MexericaCarPlayScene: NSObject, CPTemplateApplicationSceneDelegate, 
         let next = CPVoiceControlTemplate(voiceControlStates: states(for: row))
         next.userInfo = row
         next.leadingNavigationBarButtons = leading(row)
+        next.trailingNavigationBarButtons = overTabs(row) ? [bar("hammer.fill", to: jobs)] : []
         voice = next
         let shown = if #available(iOS 27.0, *) {
             try? await interface.showOverlayTemplate(next, animated: true)
@@ -316,11 +318,28 @@ final class MexericaCarPlayScene: NSObject, CPTemplateApplicationSceneDelegate, 
         voice.activateVoiceControlState(withIdentifier: screen.id)
     }
 
-    /// Over the tabs an ordinary call needs no way out; elsewhere it leads to For you without ending the call.
+    /// An ordinary call shown over the tabs: its screen hides their bar, so it carries the way to each of them.
+    private func overTabs(_ row: CarPlayRow) -> Bool {
+        if case .waiting = row.target { false } else { Self.overlays }
+    }
+
+    /// Over the tabs it leads to Bots; elsewhere an ordinary call leads to For you without ending.
     private func leading(_ row: CarPlayRow) -> [CPBarButton] {
         if asked != nil { return [bar(CarPlayWords.back) { $0.leave() }] }
         if case .waiting = row.target { return [bar(CarPlayWords.back) { await $0.close() }] }
-        return Self.overlays ? [] : [bar(CarPlayWords.forYou) { await $0.toForYou() }]
+        return overTabs(row) ? [bar("bubble.left.and.bubble.right.fill", to: bots)] : [bar(CarPlayWords.forYou) { await $0.toForYou() }]
+    }
+
+    private func bar(_ symbol: String, to tab: CPListTemplate) -> CPBarButton {
+        CPBarButton(image: UIImage(systemName: symbol) ?? UIImage()) { [weak self] _ in
+            Task { @MainActor in self?.turn(to: tab) }
+        }
+    }
+
+    /// Another tab under the voice screen; the call and its microphone go on.
+    private func turn(to tab: CPListTemplate) {
+        tabs.select(tab)
+        if stale { Task { await reload() } }
     }
 
     private func bar(_ title: String, _ act: @escaping @MainActor (MexericaCarPlayScene) async -> Void) -> CPBarButton {
@@ -355,18 +374,26 @@ final class MexericaCarPlayScene: NSObject, CPTemplateApplicationSceneDelegate, 
     /// The Bot's face is on every state.
     private func states(for row: CarPlayRow) -> [CPVoiceControlState] {
         let face = CarPlayFaces.image(row.face, side: 150, scale: scale)
-        func state(_ id: String, _ title: String, _ buttons: [CarPlayAsk.Button]) -> CPVoiceControlState {
+        func state(_ id: String, _ title: String, _ buttons: [CPButton]) -> CPVoiceControlState {
             let shown = CPVoiceControlState(identifier: id, titleVariants: [title], image: face, repeats: false)
-            shown.actionButtons = buttons.map(button)
+            shown.actionButtons = buttons
             return shown
         }
         guard case .waiting(_, _, let kind) = row.target else {
-            return CarPlayVoiceState.allCases.map { state($0.rawValue, $0.title, [.end]) }
+            return CarPlayVoiceState.allCases.map { state($0.rawValue, $0.title, (overTabs(row) ? [forYou()] : []) + [button(.end)]) }
         }
         let inCall = asked != nil
         return CarPlayAsk.states(kind).map {
-            state($0.rawValue, CarPlayWords.title($0, kind, name: row.title), CarPlayAsk.buttons($0, kind, inCall: inCall))
+            state($0.rawValue, CarPlayWords.title($0, kind, name: row.title), CarPlayAsk.buttons($0, kind, inCall: inCall).map(button))
         }
+    }
+
+    private func forYou() -> CPButton {
+        let shown = CPButton(image: Self.symbol("bell.fill")) { [weak self] _ in
+            Task { @MainActor in if let self { self.turn(to: self.waiting) } }
+        }
+        shown.title = CarPlayWords.forYou
+        return shown
     }
 
     private func button(_ button: CarPlayAsk.Button) -> CPButton {
