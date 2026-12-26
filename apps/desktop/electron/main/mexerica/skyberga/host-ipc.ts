@@ -225,7 +225,12 @@ export function registerPanelHost(
 
       return null
     }
-    if (request.type === 'point') return hooks?.pointing?.ask(request.act) ?? null
+    if (request.type === 'point') {
+      if (!hooks?.pointing) return null
+      if (process.platform === 'win32' && request.act === 'start') state.hud.setFocus('passive')
+
+      return hooks.pointing.ask(request.act)
+    }
     if (request.type === 'close') return stop()
     if (request.type === 'clearInk') {
       void ink.clear('user')

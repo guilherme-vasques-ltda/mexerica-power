@@ -234,7 +234,7 @@ export function startSkyberga({ stopLive }: { stopLive?: () => void } = {}) {
     onShow: () => focusPanel(false),
     onLive: live.onPhase,
     hearsStop: () => voice.hearsStop(),
-    pointing,
+    pointing: pointing.button,
   })
   const offLive = live.onPhase?.(voice.refresh)
 
