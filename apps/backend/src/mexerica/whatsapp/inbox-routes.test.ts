@@ -5,6 +5,9 @@ import { errorHandler } from '@/lib/errors'
 import { useIdentity } from '@/lib/test/doubles/identity'
 import { noReservedBots, useReservedBoundary } from '@/lib/test/doubles/reserved-boundary'
 
+import { addDraftRoutes } from './draft-routes'
+import { ownedBy } from './route-guards'
+import { replyDrafts } from './reply-drafts'
 import { memoryNumberStore } from './numbers'
 import { createMexericaWhatsappRoutes } from './routes'
 
@@ -99,6 +102,8 @@ function setup(settings = on, withInbox = true) {
     },
   }
   const numbers = memoryNumberStore()
+  const ownBot = async (userId: string, teamId: string, botId: string) =>
+    userId === owner && teamId === team && botId === bot
   const app = createMexericaWhatsappRoutes(settings, {
     numbers,
     replyList: {
@@ -114,9 +119,23 @@ function setup(settings = on, withInbox = true) {
     },
     link: () => ({ connected: () => false }) as unknown as WhatsappLink,
     pictures: async (_botId, id) => (id === contactId ? 'AQID' : undefined),
-    ownBot: async (userId, teamId, botId) => userId === owner && teamId === team && botId === bot,
+    ownBot,
     ...(withInbox ? { inbox } : {}),
   }).onError(errorHandler)
+  addDraftRoutes(app, ownedBy(ownBot), {
+    numbers,
+    ready: () => true,
+    inbox: () => undefined,
+    target: async () => null,
+    send: async () => null,
+    reserve: async () => ({ ok: true }),
+    forget: async () => {},
+    drafts: {
+      ...replyDrafts(),
+      list: async () => [],
+      decide: async () => ({ status: 'discarded' }),
+    },
+  })
   const call = async (method: string, path: string, token = 'owner', body?: unknown) => {
     const response = await app.request(path, {
       method,
@@ -135,6 +154,24 @@ function setup(settings = on, withInbox = true) {
 }
 
 describe('WhatsApp inbox routes', () => {
+  test('private review is available exclusively to the owner in an app session', async () => {
+    const { call } = setup()
+    const url = base + '/contacts/' + contactId + '/drafts'
+
+    for (const [token, status] of [
+      ['owner', 200],
+      ['stranger', 404],
+      ['cli', 403],
+      ['run', 403],
+    ] as const) {
+      expect((await call('GET', url, token)).status).toBe(status)
+      expect(
+        (await call('POST', base + '/drafts/' + contactId + '/send', token, { revision: 1 }))
+          .status,
+      ).toBe(status)
+    }
+  })
+
   test('a contact picture goes to its owner only, as bytes, and none for a contact gone', async () => {
     const { call } = setup()
     const path = `${base}/contacts/${contactId}/picture`
