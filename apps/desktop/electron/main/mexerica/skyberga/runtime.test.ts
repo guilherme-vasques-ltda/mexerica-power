@@ -734,6 +734,71 @@ test('a sent scroll replaces the previous verification error, but a refused one 
   }
 })
 
+test('a click with no visible change does not revoke the next tab shortcut', async () => {
+  let finishClick!: () => void
+  const receipt = {
+    verification: 'unknown',
+    evidence: { verified: false, via: 'pid-events', observedSummary: 'unconfirmed' },
+  } as const
+  const executor = (pid: number) => ({
+    child: { pid, exitCode: null, signalCode: null } as unknown as ChildProcess,
+    eventTag: pid,
+    send: async () => receipt,
+    discard: () => {},
+  })
+  const f = runtimeFixture({
+    prepareDispatch: async () => executor(5151),
+    confirm: () =>
+      new Promise((resolve) => {
+        finishClick = () => resolve(null)
+      }),
+    prepareQuickInput: () => ({
+      ...executor(5252),
+      send: async () => {
+        finishClick()
+        await tick()
+
+        return receipt
+      },
+    }),
+  })
+  const ops: string[] = []
+
+  ;(f.watchdogs[0] as unknown as { stdin: PassThrough }).stdin.on('data', (data) => {
+    const { op } = JSON.parse(String(data))
+
+    if (op === 'arm' || op === 'disarm' || op === 'revoke') ops.push(op)
+  })
+  try {
+    await f.start()
+    await f.command('setMode', { mode: 'act' })
+    await tick()
+    const click = f.runtime.submit(f.intent('click'), 'turn')
+
+    await tick()
+    const waiting = f.runtime.controller.snapshot(owner)
+
+    assert.ok(waiting?.state === 'awaiting_approval')
+    await f.command('respondApproval', { ticketId: waiting.approval.ticketId, decision: 'approve' })
+    await tick()
+    assert.equal(ops.at(-1), 'disarm')
+    ops.length = 0
+    const grant = f.runtime.controller.grant()!
+    const close = await f.runtime.quickInput(
+      grant,
+      { action: 'live_keys', keys: 'cmd+w' },
+      quickTarget,
+      f.runtime.controller.signalFor(grant)!,
+    )
+
+    assert.equal(close, 'sent')
+    assert.equal((await click).status, 'failed')
+    assert.deepEqual(ops, ['arm', 'disarm'])
+  } finally {
+    f.runtime.dispose()
+  }
+})
+
 test('a finished browser step frees the watchdog and keeps the browser open', async () => {
   const ops: Record<string, unknown>[] = []
   let discarded = 0

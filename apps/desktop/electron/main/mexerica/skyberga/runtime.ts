@@ -88,7 +88,7 @@ export function createSkybergaRuntime(options: Options) {
   let disconnected = false
   const connected = () => !disposed && !disconnected && options.connected()
   let binding: ReturnType<typeof bindSkybergaInputGuard> | undefined
-  let activeExecutor: Dispatch | undefined
+  let activeExecutor: { child: Child; step?: Dispatch } | undefined
   const inputCleanup = options.inputCleanup ?? cuaInputCleanup
   const stoppedExecutors = new WeakMap<Child, Promise<boolean>>()
   const surfaceReads = new Set<string>()
@@ -160,7 +160,7 @@ export function createSkybergaRuntime(options: Options) {
   }
 
   /** Without the browser: a step that could not be confirmed keeps the page it was working on. */
-  const settle = () => (activeExecutor ? interruptDriver() : Promise.resolve(true))
+  const settle = () => (activeExecutor?.step ? interruptDriver() : Promise.resolve(true))
 
   async function interrupt(): Promise<boolean> {
     const driver = interruptDriver()
@@ -258,7 +258,7 @@ export function createSkybergaRuntime(options: Options) {
 
         return 'not_dispatched'
       }
-      activeExecutor = pending
+      activeExecutor = { child: pending.child, step: pending }
       let sent = false
       // A receipt means the executor finished and released its input, whatever it could confirm.
       let finished = false
@@ -304,7 +304,7 @@ export function createSkybergaRuntime(options: Options) {
         return result
       } finally {
         // Keep the child reachable if a sent request throws or has an uncertain outcome.
-        if (activeExecutor === pending && (!sent || finished)) activeExecutor = undefined
+        if (activeExecutor?.step === pending && (!sent || finished)) activeExecutor = undefined
         if (!sent || (finished && pending.eventTag !== undefined)) pending.discard()
       }
     },
