@@ -3,9 +3,12 @@
 import { ObjectId } from 'mongodb'
 
 import { db, withTransaction } from '@/lib/db'
-import { users } from '@/lib/identity/shared'
+import { teams, users } from '@/lib/identity/shared'
 import { fenceRow } from '@/mexerica/team-data/fence'
 
+import { defaults } from './preferences'
+
+import type { ReplyPreferences } from './preferences'
 import type { TeamDataEntry } from '@/mexerica/team-data/registry'
 
 type Stored = { _id: ObjectId; updatedAt: Date }
@@ -48,6 +51,57 @@ export async function setReplySuggestions(userId: string, enabled: boolean): Pro
   return saved
 }
 
+// Account switch rows keep their ObjectId, also for servers one version behind.
+// Personal instructions are separate per team, so saving them cannot turn the switch off.
+type PreferencesRow = {
+  _id: string
+  teamId: string
+  userId: string
+  preferences: ReplyPreferences
+  revision: string
+}
+const preferencesCollection = () => db().collection<PreferencesRow>('mexerica_reply_suggestions_v1')
+
+export async function readPreferences(userId: string, teamId: string) {
+  const row = await preferencesCollection().findOne({ _id: teamId + ':' + userId })
+
+  return { preferences: row?.preferences ?? defaults, revision: row?.revision ?? 'default' }
+}
+
+export async function savePreferences(
+  userId: string,
+  teamId: string,
+  preferences: ReplyPreferences,
+) {
+  const owner = new ObjectId(userId)
+  const revision = crypto.randomUUID()
+  let saved = false
+
+  await withTransaction(async (session) => {
+    saved = false
+    const team = {
+      _id: new ObjectId(teamId),
+      deletedAt: { $exists: false },
+      members: { $elemMatch: { userId: owner, deletedAt: { $exists: false } } },
+    }
+
+    if (
+      !(await fenceRow(users(), active(owner), session)) ||
+      !(await fenceRow(teams(), team, session))
+    )
+      return
+
+    await preferencesCollection().updateOne(
+      { _id: teamId + ':' + userId },
+      { $set: { teamId, userId, preferences, revision } },
+      { upsert: true, session },
+    )
+    saved = true
+  })
+
+  return saved ? { preferences, revision } : null
+}
+
 export async function eraseAccountReplySuggestions(userId: string) {
   const _id = new ObjectId(userId)
 
@@ -58,12 +112,14 @@ export async function eraseAccountReplySuggestions(userId: string) {
       { session },
     )
     await collection().deleteOne({ _id }, { session })
+    await preferencesCollection().deleteMany({ userId }, { session })
   })
 }
 
 export const REPLY_SUGGESTIONS_DATA: TeamDataEntry = {
   collection: 'mexerica_reply_suggestions_v1',
-  holds: 'Who turned off reply suggestions in their Bot chats',
+  holds: 'Account switch and personal Bot reply settings by team',
+  eraseTeam: (teamId) => preferencesCollection().deleteMany({ teamId }),
   exported: false,
   why: 'A person’s own choice, not team data',
   eraseAccount: eraseAccountReplySuggestions,

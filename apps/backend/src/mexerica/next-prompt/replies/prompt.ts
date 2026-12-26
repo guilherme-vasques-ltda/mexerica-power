@@ -32,3 +32,17 @@ export function replyPrompt(lines: readonly ReplyLine[]): string {
 
   return `Conversation, oldest first, as JSON data:\n${JSON.stringify(quoted)}`
 }
+
+/** The editable part guides phrasing. Source material and output constraints stay fixed. */
+export function replyInstructions(prompt: string, style: string) {
+  return [
+    REPLY_SYSTEM_PROMPT,
+    'Put the most likely next message first. Prefer a single sentence under 12 words. An empty array is better than a guess.',
+    style && 'The person usually writes with ' + style + '.',
+    prompt &&
+      'Apply these personal preferences for wording and tone when consistent with the rules above: ' +
+        JSON.stringify(redactReportText(prompt)),
+  ]
+    .filter(Boolean)
+    .join('\n')
+}

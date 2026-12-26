@@ -10,9 +10,17 @@ import { createUserSession, userSessions } from '@/lib/identity/sessions'
 import { users } from '@/lib/identity/shared'
 import { requireAuth } from '@/middleware/auth'
 
+import { defaults } from './preferences'
+import { replyStyle } from './style'
 import { createReplySuggestionRoutes } from './routes'
 import { replySuggestionDeps, suggestReplies } from './service'
-import { eraseAccountReplySuggestions, replySuggestionsOn, setReplySuggestions } from './store'
+import {
+  readPreferences,
+  REPLY_SUGGESTIONS_DATA,
+  eraseAccountReplySuggestions,
+  replySuggestionsOn,
+  setReplySuggestions,
+} from './store'
 
 import type { AgentConversation, AgentMessage } from '@/lib/agent/db/shared'
 import type { ReplySuggestionDeps } from './service'
@@ -35,6 +43,10 @@ describe.skipIf(!hasMongo)('reply suggestions with real sessions and MongoDB', (
     Object.assign(config, { mongoDb: testDb })
     await connectDb()
     const now = new Date()
+
+    await db()
+      .collection('teams')
+      .insertOne({ _id: new ObjectId(team), members: people.map((userId) => ({ userId })) })
 
     await users().insertMany(
       people.map((_id) => ({
@@ -60,7 +72,10 @@ describe.skipIf(!hasMongo)('reply suggestions with real sessions and MongoDB', (
   async function signIn(user: ObjectId) {
     const token = await createUserSession(user.toHexString())
     const suggest = mock(() => Promise.resolve(['Qual o prazo?']))
-    const ai = mock(() => Promise.resolve('ready' as const))
+    const catalog = mock(async () => ({
+      ai: 'ready' as const,
+      models: [{ runtimeId: 'mine', model: 'compact', label: 'Office · compact' }],
+    }))
     const app = new Hono()
 
     app.onError(errorHandler)
@@ -69,7 +84,7 @@ describe.skipIf(!hasMongo)('reply suggestions with real sessions and MongoDB', (
       createReplySuggestionRoutes(requireAuth, {
         read: replySuggestionsOn,
         save: setReplySuggestions,
-        ai,
+        catalog,
         suggest,
       }),
     )
@@ -95,14 +110,58 @@ describe.skipIf(!hasMongo)('reply suggestions with real sessions and MongoDB', (
       version: 1,
       enabled: false,
     })
-    expect((await mine.call('GET', undefined, '/s?teamId=team')).json).toEqual({
+    expect((await mine.call('GET', undefined, '/s?teamId=' + team)).json).toMatchObject({
       version: 1,
       enabled: false,
       ai: 'ready',
+      preferences: defaults,
     })
     expect((await theirs.call('GET')).json.enabled).toBe(true)
     await mine.call('PUT', { enabled: true })
     expect((await mine.call('GET')).json.enabled).toBe(true)
+  })
+
+  test('the account switch and the team’s reply preferences survive each other', async () => {
+    const mine = await signIn(ana)
+    const theirs = await signIn(bia)
+    const selection = { runtimeId: 'mine', model: 'compact' }
+    const preferences = { selection, prompt: 'Frases curtas', personalize: false }
+    const save = (value: object) => mine.call('PUT', { teamId: team, preferences: value })
+    const read = () => mine.call('GET', undefined, '/s?teamId=' + team)
+    const other = new ObjectId().toHexString()
+
+    expect((await mine.call('GET', undefined, '/s?teamId=' + other)).status).toBe(404)
+    expect((await mine.call('PUT', { teamId: other, preferences })).status).toBe(404)
+    for (const invalid of [
+      { ...preferences, prompt: 'a'.repeat(2001) },
+      { ...preferences, personalize: 1 },
+      { ...preferences, selection: { ...selection, model: 'unlisted' } },
+      { ...preferences, selection: { ...selection, runtimeId: 'someone-else' } },
+      { ...preferences, prompt: 'sk-proj-abcdefghijklmnopqrstuvwxyz0123456789ABCD' },
+    ])
+      expect((await save(invalid)).status).toBe(400)
+    const changed = await save(preferences)
+
+    expect(changed.status).toBe(200)
+    expect(changed.json.revision).not.toBe('default')
+    expect((await read()).json).toMatchObject({
+      enabled: true,
+      preferences,
+      revision: changed.json.revision,
+    })
+    expect((await theirs.call('GET', undefined, '/s?teamId=' + team)).json.preferences).toEqual(
+      defaults,
+    )
+    await mine.call('PUT', { enabled: false })
+    expect((await read()).json).toMatchObject({ enabled: false, preferences })
+    await mine.call('PUT', { enabled: true })
+    const reset = await save({ prompt: ' ', personalize: true })
+
+    expect(reset.json).toMatchObject({ enabled: true, preferences: defaults })
+    expect(reset.json.revision).not.toEqual(changed.json.revision)
+    await save(preferences)
+    await REPLY_SUGGESTIONS_DATA.eraseTeam!(team)
+    expect((await read()).json.preferences).toEqual(defaults)
   })
 
   test('refuses malformed requests and anyone without a session', async () => {
@@ -125,9 +184,12 @@ describe.skipIf(!hasMongo)('reply suggestions with real sessions and MongoDB', (
   test('an erased account keeps nothing and cannot turn it on again', async () => {
     const theirs = await signIn(bia)
 
+    await theirs.call('PUT', { teamId: team, preferences: { ...defaults, prompt: 'Formal' } })
     await theirs.call('PUT', { enabled: false })
     await eraseAccountReplySuggestions(bia.toHexString())
     expect((await theirs.call('GET')).json.enabled).toBe(false)
+    expect((await readPreferences(bia.toHexString(), team)).preferences).toEqual(defaults)
+    expect((await theirs.call('PUT', { teamId: team, preferences: defaults })).status).toBe(404)
     expect((await theirs.call('PUT', { enabled: true })).status).toBe(404)
   })
 
@@ -159,6 +221,42 @@ describe.skipIf(!hasMongo)('reply suggestions with real sessions and MongoDB', (
 
     return { userId: me, channelId: chat, messageId: message }
   }
+
+  test('style comes only from my replies in other private chats in this team', async () => {
+    const { channelId } = await chatWith({}, { avatar: 'circle' })
+    const head = (await agentMessages().findOne({ sessionId: channelId }))!
+    const { _id, ...base } = head
+    const reply = (index: number, text: string) => ({
+      ...base,
+      index,
+      messageId: crypto.randomUUID(),
+      role: 'user' as const,
+      metadata: {
+        version: 1 as const,
+        source: 'nuphos' as const,
+        sentAt: new Date().toISOString(),
+        sender: { type: 'user' as const, id: me, displayName: 'Sample' },
+      },
+      parts: [{ type: 'text', text }],
+    })
+
+    await agentMessages().insertMany([
+      reply(2, 'veja o primeiro'),
+      { ...base, index: 3, messageId: crypto.randomUUID() },
+      reply(4, 'tente outro'),
+      { ...base, index: 5, messageId: crypto.randomUUID() },
+      reply(6, 'agora teste'),
+    ])
+    const style = () => replyStyle(me, team, 'another')
+
+    expect(await style()).toContain('lowercase')
+    expect(await style()).not.toContain('agora')
+    expect(await replyStyle(me, team, channelId)).toBe('')
+    expect(await replyStyle(me, 'other-team', 'another')).toBe('')
+    expect(await replyStyle(bia.toHexString(), team, 'another')).toBe('')
+    await agentConversations().updateOne({ sessionId: channelId }, { $set: { group: true } })
+    expect(await style()).toBe('')
+  })
 
   function computer() {
     const drafts: ReplySuggestionDeps['answer'] = async ({ ready }) =>
@@ -203,6 +301,24 @@ describe.skipIf(!hasMongo)('reply suggestions with real sessions and MongoDB', (
     ])
       expect(await suggestReplies(refused, deps)).toEqual([])
     expect(answer).not.toHaveBeenCalled()
+  })
+
+  test('a reply is no longer available after leaving the team', async () => {
+    const { answer, deps } = computer()
+    const ask = await chatWith()
+
+    expect(await suggestReplies(ask, deps)).toHaveLength(1)
+    const teams = db().collection('teams')
+    const row = { _id: new ObjectId(team), 'members.userId': ana }
+
+    await teams.updateOne(row, { $set: { 'members.$.deletedAt': new Date() } })
+    try {
+      expect(await suggestReplies(ask, deps)).toEqual([])
+      expect(await suggestReplies(await chatWith(), deps)).toEqual([])
+      expect(answer).toHaveBeenCalledTimes(1)
+    } finally {
+      await teams.updateOne(row, { $unset: { 'members.$.deletedAt': '' } })
+    }
   })
 
   test('the day’s limit holds in the database', async () => {
