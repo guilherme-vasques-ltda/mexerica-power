@@ -24,8 +24,8 @@ export function callbackUri(provider: OfficialMcpProvider): string | null {
 }
 
 /**
- * Offered when the server names no provider. Keepa waits for the apps to open its sign-in, Neon
- * for its sign-in to be proven with a real account, and Rank Agents and Bling each have their own switch.
+ * Offered when the server names no provider. Keepa waits for the apps to open its sign-in, and
+ * Rank Agents and Bling each have their own switch.
  */
 const READY: ReadonlySet<OfficialMcpProviderId> = new Set([
   'titanos',
@@ -35,6 +35,7 @@ const READY: ReadonlySet<OfficialMcpProviderId> = new Set([
   'himetrica',
   'dinzo',
   'clerk',
+  'neon',
   'confluence',
   'trello',
   'treg',
