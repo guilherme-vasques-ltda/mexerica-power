@@ -235,7 +235,7 @@ extension CarPlayWords {
         case .connecting: CarPlayVoiceState.connecting.title
         case .reading: String(localized: "\(name) is reading it to you")
         case .asking: String(localized: "Your answer?")
-        case .deciding: String(localized: "Approve? Say yes or no")
+        case .deciding: String(localized: "Asks for approval")
         case .approved: String(localized: "Approved")
         case .refused: String(localized: "Declined")
         case .answered: String(localized: "Answer sent")

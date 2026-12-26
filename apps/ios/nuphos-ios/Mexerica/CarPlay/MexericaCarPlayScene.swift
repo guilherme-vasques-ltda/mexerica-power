@@ -4,9 +4,9 @@ import UIKit
 
 /// Mexerica in the car: three tabs, the person's Bots by their faces with Berga first, what waits for
 /// an answer and what is at work, and the system's voice screen while one of them is on a call. From
-/// iOS 27 that screen lies over the tabs and, since it covers their bar, leads to each of them; before
-/// it, it takes the whole display, and leaving it for the tabs keeps the call with the microphone
-/// paused, since Apple allows recording only with that screen.
+/// iOS 27 that screen lies over the tabs, covers their bar and has a button to For you; before it, it
+/// takes the whole display. Putting it away for the tabs keeps the call with the microphone paused,
+/// since Apple allows recording only with that screen.
 /// A request that waits is read out in the call, and only then may it be approved. Built from the
 /// system's templates only. The screen never shows what was said, a conversation's title or a card's
 /// text: faces, names, counts, times and state, and the rest is spoken.
@@ -94,7 +94,7 @@ final class MexericaCarPlayScene: NSObject, CPTemplateApplicationSceneDelegate, 
             try? await Task.sleep(for: .milliseconds(500))
             guard !Task.isCancelled, self.voice === voice, scene?.activationState == .foregroundActive else { return }
             self.voice = nil
-            away()
+            putAway()
         }
     }
 
@@ -291,7 +291,10 @@ final class MexericaCarPlayScene: NSObject, CPTemplateApplicationSceneDelegate, 
     /// Leaves what is read inside the call for later; the call goes on.
     private func leave() {
         #if DEBUG
-        if CarPlayPreview.on { return changed(.voice(.listening), nil) }
+        if CarPlayPreview.on {
+            CarPlayPreview.playing?.cancel()
+            return changed(.voice(.listening), nil)
+        }
         #endif
         call?.leave()
     }
@@ -326,7 +329,6 @@ final class MexericaCarPlayScene: NSObject, CPTemplateApplicationSceneDelegate, 
         let next = CPVoiceControlTemplate(voiceControlStates: states(for: row))
         next.userInfo = row
         next.leadingNavigationBarButtons = leading(row)
-        next.trailingNavigationBarButtons = overTabs(row) ? [bar("hammer.fill", to: jobs)] : []
         voice = next
         let shown = if #available(iOS 27.0, *) {
             try? await interface.showOverlayTemplate(next, animated: true)
@@ -346,28 +348,20 @@ final class MexericaCarPlayScene: NSObject, CPTemplateApplicationSceneDelegate, 
         voice.activateVoiceControlState(withIdentifier: screen.id)
     }
 
-    /// An ordinary call shown over the tabs: its screen hides their bar, so it carries the way to each of them.
-    private func overTabs(_ row: CarPlayRow) -> Bool {
-        if case .waiting = row.target { false } else { Self.overlays }
-    }
-
-    /// Over the tabs it leads to Bots; elsewhere an ordinary call leads to For you without ending.
+    /// The way out of the full voice screen, without ending an ordinary call. Over the tabs the system
+    /// shows its own X in place of these (`putAway`).
     private func leading(_ row: CarPlayRow) -> [CPBarButton] {
         if asked != nil { return [bar(CarPlayWords.back) { $0.leave() }] }
         if case .waiting = row.target { return [bar(CarPlayWords.back) { await $0.close() }] }
-        return overTabs(row) ? [bar("bubble.left.and.bubble.right.fill", to: bots)] : [bar(CarPlayWords.forYou) { await $0.toForYou() }]
+        return [bar(CarPlayWords.forYou) { await $0.toForYou() }]
     }
 
-    private func bar(_ symbol: String, to tab: CPListTemplate) -> CPBarButton {
-        CPBarButton(image: UIImage(systemName: symbol) ?? UIImage()) { [weak self] _ in
-            Task { @MainActor in self?.turn(to: tab) }
-        }
-    }
-
-    /// Another tab under the voice screen; the call and its microphone go on.
-    private func turn(to tab: CPListTemplate) {
-        tabs.select(tab)
-        if stale { Task { await reload() } }
+    /// The person closed the voice screen over the tabs with its X: what is read stays for later, and an
+    /// ordinary call goes on without the microphone.
+    private func putAway() {
+        guard Self.overlays, let talking else { return away() }
+        if asked != nil { return leave() }
+        if case .waiting = talking.target { Task { await close() } } else { away() }
     }
 
     private func bar(_ title: String, _ act: @escaping @MainActor (MexericaCarPlayScene) async -> Void) -> CPBarButton {
@@ -408,7 +402,7 @@ final class MexericaCarPlayScene: NSObject, CPTemplateApplicationSceneDelegate, 
             return shown
         }
         guard case .waiting(_, _, let kind) = row.target else {
-            return CarPlayVoiceState.allCases.map { state($0.rawValue, $0.title, (overTabs(row) ? [forYou()] : []) + [button(.end)]) }
+            return CarPlayVoiceState.allCases.map { state($0.rawValue, $0.title, (Self.overlays ? [forYou()] : []) + [button(.end)]) }
         }
         let inCall = asked != nil
         return CarPlayAsk.states(kind).map {
@@ -416,9 +410,14 @@ final class MexericaCarPlayScene: NSObject, CPTemplateApplicationSceneDelegate, 
         }
     }
 
+    /// For you under the voice screen; the call and its microphone go on.
     private func forYou() -> CPButton {
         let shown = CPButton(image: Self.symbol("bell.fill")) { [weak self] _ in
-            Task { @MainActor in if let self { self.turn(to: self.waiting) } }
+            Task { @MainActor in
+                guard let self else { return }
+                self.tabs.select(self.waiting)
+                if self.stale { await self.reload() }
+            }
         }
         shown.title = CarPlayWords.forYou
         return shown
