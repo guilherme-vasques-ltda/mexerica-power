@@ -9,7 +9,6 @@ import { setSidebarMode } from '../../components/sidebar/sidebarModeStore'
 import { TeamInvitationsTakeover } from '../../components/TeamInvitationsPanel'
 import { Button } from '../../components/ui/button'
 import { t } from '../../i18n'
-import { recordSessionVisit } from '../../lib/sessionHistory'
 import { NotificationTargetHost } from '../../mexerica/notification-target/NotificationTargetHost'
 import { PanelErrorBoundary } from '../../mexerica/error-recovery/PanelErrorBoundary'
 import { useHasTopBar } from '../../mexerica/shell/useTopBar'
@@ -92,12 +91,6 @@ function WorkspacePane({ user, onLogout, onUserUpdated }: WorkspaceProps) {
     createTeamAndEnter,
     handleLogout,
   } = ws
-
-  useEffect(() => {
-    if (scope?.teamId && ws.selectedSessionId && !ws.mainPageOpen && (pane?.active ?? true)) {
-      recordSessionVisit(user.id, scope.teamId, ws.selectedSessionId)
-    }
-  }, [user.id, scope?.teamId, ws.selectedSessionId, ws.mainPageOpen, pane?.active])
 
   const searchBlocked =
     settingsOpen || createOrJoinOpen || invitationTakeoverOpen || onboardingActive || !scope

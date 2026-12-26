@@ -73,7 +73,7 @@ const scenario: Scenario = {
     if ((await details(page).getByText('Bot instructions').count()) > 0)
       throw new Error('Bot details still shows the instructions')
     await openAdvanced(page)
-    await (await openEditBot(page, 'Automations')).getByText('No triggers yet').waitFor()
+    await (await openEditBot(page, 'Automations')).getByText('No automations yet').waitFor()
     await openAdvanced(page)
     await shoot(page, 'empty')
 
