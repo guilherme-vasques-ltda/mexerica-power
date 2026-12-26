@@ -14,9 +14,25 @@ const refusal: QuickRunResult = {
 }
 const done: QuickRunResult = { handled: true, ok: true, intent: 'scroll' }
 
-async function ask(answers: QuickRunResult[], bundleId = 'com.apple.Safari', appName = 'Safari') {
+const page = { windowId: 1, appPid: 7, identity: 'page-a' }
+
+async function ask(
+  answers: QuickRunResult[],
+  bundleId = 'com.apple.Safari',
+  appName = 'Safari',
+  after: typeof page | null = page,
+) {
   let runs = 0
-  const core = { driver: { surface: () => ({ bundleId, appName }) } }
+  let looks = 0
+  const core = {
+    driver: {
+      surface: () => {
+        const front = looks++ ? after : page
+
+        return front && { ...front, bundleId, appName }
+      },
+    },
+  }
   const result = await secondLook(
     core as unknown as Parameters<typeof secondLook>[0],
     async () => answers[Math.min(runs++, answers.length - 1)]!,
@@ -38,4 +54,12 @@ test('a protected app, a command that worked and any other failure are not tried
   assert.equal((await ask([done])).runs, 1)
   assert.equal((await ask([stale, done])).runs, 1)
   assert.equal((await ask([{ handled: false }, done])).runs, 1)
+})
+
+test('another window, another tab or none in front by then ends it with nothing sent', async () => {
+  for (const after of [{ ...page, windowId: 2 }, { ...page, identity: 'page-b' }, null])
+    assert.deepEqual(await ask([refusal, done], undefined, undefined, after), {
+      result: refusal,
+      runs: 1,
+    })
 })

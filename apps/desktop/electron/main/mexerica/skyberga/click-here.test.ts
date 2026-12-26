@@ -101,6 +101,7 @@ function rig(result: object = { status: 'completed' }) {
     gate: 'allowed',
     instant: true,
     late: 0,
+    fronts: [] as (string | null)[],
   }
   const sent: { action: string; args: object }[] = []
   const over: string[] = []
@@ -111,6 +112,11 @@ function rig(result: object = { status: 'completed' }) {
     controller: { grant: now, snapshot: () => ({ state: state.session }) },
     current: () => true,
     driver: {
+      surface: () => {
+        const identity = state.fronts.length ? state.fronts.shift()! : window.identity
+
+        return identity && { ...window, identity }
+      },
       metadata: () => ({
         ...window,
         displayId: '1',
@@ -202,4 +208,17 @@ test('a window that does not answer at first is asked again, and only a few time
   })
   assert.equal(silent.sent.length, 0)
   assert.equal(silent.state.late, 7)
+})
+
+test('the click is not sent to a window that took the place of the first one', async () => {
+  for (const fronts of [['fixture-window', 'other'], ['other'], ['fixture-window', null], [null]]) {
+    const moved = rig()
+
+    moved.state.late = 1
+    moved.state.fronts = fronts
+    const result = await moved.ask('clica nisso')
+
+    assert.equal(result?.handled && result.ok, false)
+    assert.equal(moved.sent.length, 0)
+  }
 })
