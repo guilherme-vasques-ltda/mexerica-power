@@ -54,7 +54,7 @@
   outline: 2px solid var(--pa-focus);
   outline-offset: -2px;
 }
-.note-tile:has(.note-pin) .note-open > :first-child {
+.note-tile:has(> .note-pin) .note-open > span:first-child {
   padding-inline-end: 1.7rem;
 }
 .note-title {
