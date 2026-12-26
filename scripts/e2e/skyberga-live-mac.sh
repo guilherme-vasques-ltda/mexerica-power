@@ -14,6 +14,7 @@ trap 'find "$E2E_ARTIFACTS" -maxdepth 1 -name "*.png" -exec cp {} "$out/" \;' EX
 step() { echo "== $(date +%T) $*"; }
 
 step tools
+command -v go || brew install --quiet go
 npm install --global --silent "bun@$(cat "$repo/.bun-version")" pnpm@10
 curl -fsSL https://fastdl.mongodb.org/osx/mongodb-macos-arm64-8.0.32.tgz | tar -xz -C "$work"
 export MONGOD="$(echo "$work"/mongodb-*/bin/mongod)"
