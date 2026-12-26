@@ -12,7 +12,7 @@ import { recordGoodRun } from '@/mexerica/trigger-good-run'
 
 import { postChannelMessage } from './channel-chat'
 import { buildTriggerRunStamp } from './conversation-trigger-run'
-import { startConversationTurn } from './conversation-turn'
+import { startTriggerOrConversationTurn } from './conversation-turn'
 import { systemSender } from './message-metadata'
 import { isRetiredTriggerShape } from './trigger-db'
 import { resolveExecutionAuthorization } from './trigger-executor-authorization'
@@ -212,6 +212,7 @@ export async function deliverToTargetSession(
       at: delivery.scheduledFor ?? new Date(),
       ...(delivery.trigger.kind ? { kind: delivery.trigger.kind } : {}),
     })
+
   if (!delivery.gateConsent) await open()
   if (target.kind === 'channel') {
     await postChannelMessage(target, {
@@ -227,7 +228,7 @@ export async function deliverToTargetSession(
   }
 
   return withRedisLogContext({ session_id: sessionId, route: 'agent.resource' }, () =>
-    startConversationTurn(
+    startTriggerOrConversationTurn(
       {
         userId: target.userId,
         // resolveExecutionAuthorization paused the Trigger unless this is its team.

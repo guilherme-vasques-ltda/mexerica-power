@@ -81,8 +81,8 @@ type ConversationTurn = {
   | 'rehearsal'
 >
 
-type TurnArgs<T = ConversationTurn> = [
-  data: T,
+type TurnArgs = [
+  data: ConversationTurn,
   target: AgentConversation,
   renderedText: string,
   source: 'agent.thread' | 'agent.resource',
@@ -94,17 +94,20 @@ export async function executeConversationTurn(...args: TurnArgs): Promise<void> 
   await startConversationTurn(...args).then(({ run }) => run)
 }
 
-type TurnStart<Status = 'started' | 'queued'> = { status: Status; run: Promise<string | undefined> }
-type GatedStart = TurnStart<'started' | 'queued' | 'dropped'>
+type TurnStart = { status: 'started' | 'queued'; run: Promise<string | undefined> }
 
-/** Only a reads fire can be discarded at admission. Other senders keep their two statuses. */
-export function startConversationTurn(
-  ...args: TurnArgs<ConversationTurn & { gateConsent?: never }>
-): Promise<TurnStart>
-export function startConversationTurn(...args: TurnArgs): Promise<GatedStart>
-export async function startConversationTurn(
+/** Ordinary senders keep their two statuses. Only the Trigger executor submits reads fires. */
+export async function startConversationTurn(...args: TurnArgs): Promise<TurnStart> {
+  const result = await startTriggerOrConversationTurn(...args)
+
+  if (result.status === 'dropped') return { status: 'queued', run: result.run }
+
+  return result
+}
+
+export async function startTriggerOrConversationTurn(
   ...[data, target, renderedText, source, metadata]: TurnArgs
-): Promise<GatedStart> {
+): Promise<TurnStart | { status: 'dropped'; run: Promise<undefined> }> {
   const message = {
     ...buildPendingUserMessage({
       renderedText,
