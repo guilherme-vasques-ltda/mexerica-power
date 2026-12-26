@@ -1,6 +1,8 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { useLayoutEffect, useSyncExternalStore } from 'react'
 
 import { ChatLinkMenuContext } from '../../components/agent/chatLinkMenuContext'
+import { CompanionContext } from '../../mexerica/berga/companion'
 import { PanelErrorBoundary } from '../../mexerica/error-recovery/PanelErrorBoundary'
 
 import { WorkspacePaneContext } from './WorkspacePaneContext'
@@ -44,7 +46,9 @@ export function ActivePaneSidebar({
     >
       <WorkspacePaneContext.Provider value={pane}>
         <ChatLinkMenuContext.Provider value={ws.chatLinkMenuActions}>
-          <WorkspaceSidebarPanel ws={ws} user={user} />
+          <CompanionContext.Provider value={ws.companion}>
+            <WorkspaceSidebarPanel ws={ws} user={user} />
+          </CompanionContext.Provider>
         </ChatLinkMenuContext.Provider>
       </WorkspacePaneContext.Provider>
     </PanelErrorBoundary>

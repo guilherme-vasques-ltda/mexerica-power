@@ -40,6 +40,8 @@ export type Loop = {
   /** Mexerica (MEP-1207): optional zero-token gate evaluated before waking the Bot. */
   scheduledGate?: ScheduledGate
   deadlineAt: Date
+  /** Older follow-ups saved only the end of the monitoring window. */
+  explicitDeadline?: boolean
   /** The pending reminder of the next check; absent while none is scheduled. */
   reminderId?: string
   nextCheckAt?: Date

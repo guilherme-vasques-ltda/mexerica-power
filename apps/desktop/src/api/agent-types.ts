@@ -84,6 +84,7 @@ export type AgentConversationParticipant = AgentConversationPerson & {
 export type { AgentFace, BotPresence, ChannelAgent, ChannelFace } from './channel-face'
 
 export type AgentConversation = AgentDecisionCardState & {
+  reservedFromBots?: true
   externalBotDirect?: true
   externalBotPrivateRoom?: true
   /** Answered questions whose agent has not run the answer yet, with the line their card shows. */

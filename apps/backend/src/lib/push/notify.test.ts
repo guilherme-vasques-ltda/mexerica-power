@@ -3,6 +3,8 @@ import { generateKeyPairSync } from 'node:crypto'
 
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test'
 
+import { createSignals } from '@/mexerica/push-read/signals'
+import type { Trial } from '@/mexerica/push-read/trial'
 import { mayNotifyNow } from '../../../../../packages/notice-rule/src/notice-rule.ts'
 
 import { SESSION_COALESCE_MS, USER_PUSHES_PER_MINUTE } from './admit'
@@ -953,5 +955,187 @@ describe('while the person silenced their notices', () => {
 
     expect(badges()).toBe(0)
     expect(sent).toHaveLength(2)
+  })
+})
+
+describe('ordinary reply shadow windows', () => {
+  const reply = { userId: 'user-1', sessionId: 'session-1', teamId: 'team-1', seq: 1 }
+  const turn = (seq = 1) =>
+    run({ userId: reply.userId, activityRecorded: Promise.resolve({ ...reply, seq }) })
+
+  function setup(overrides: Partial<TurnNotifierDeps> = {}) {
+    const signals = createSignals(() => now)
+    const samples: Parameters<Trial['report']>[0][] = []
+    const current: PushConversation = {
+      ...reply,
+      watcherIds: [reply.userId],
+      activitySeq: 2,
+      readSeq: 0,
+    }
+    const n = notifier({
+      conversation: async () => current,
+      trial: { signals, member: async () => true, report: (sample) => samples.push(sample) },
+      ...overrides,
+    })
+    const focus = () => signals.focus(reply.userId, reply.teamId)
+
+    async function tick(at: number) {
+      now = 100_000 + at
+      scheduled.shift()!.work()
+      await new Promise((resolve) => setImmediate(resolve))
+    }
+
+    return { signals, samples, current, n, focus, tick }
+  }
+
+  test('one admitted alert, two phones, three windows and no delay or second admission', async () => {
+    const { n, focus, samples, signals, current, tick } = setup()
+
+    focus()
+    await n.runEnded(turn())
+    await n.runEnded(turn())
+    expect(sent).toHaveLength(2)
+    expect(scheduled.map((s) => s.delayMs)).toEqual([15000, 30000, 45000])
+    await tick(15000)
+    now += 5000
+    // The account read on another device after Desktop closed.
+    current.readSeq = 1
+    signals.read(reply)
+    focus()
+    await n.runEnded(turn(2))
+    expect(sent).toHaveLength(4)
+    await tick(30000)
+    // The second reply's 15-second deadline falls before the first reply's 45-second one.
+    const second = scheduled.splice(1, 1)
+
+    scheduled.unshift(...second)
+    await tick(35000)
+    await tick(45000)
+    expect(samples.map((s) => s.outcome)).toEqual(['send', 'read', 'send', 'read'])
+    expect(samples.map((s) => s.avoidable)).toEqual([0, 1, 0, 1])
+    expect(samples[1]).toEqual({
+      window_ms: 30000,
+      outcome: 'read',
+      eligible: 1,
+      avoidable: 1,
+      projected_delay_ms: 0,
+      confirmed_read_ms: 20000,
+    })
+    expect(samples[2]?.projected_delay_ms).toBe(15000)
+    expect(sent).toHaveLength(4)
+  })
+
+  test('missing or old Desktop, expired focus, another account or team never grants time', async () => {
+    for (const mode of ['absent', 'expired', 'account', 'team']) {
+      const { n, signals, samples, focus } = setup()
+
+      if (mode === 'expired') {
+        focus()
+        now += 10000
+      }
+      if (mode === 'account') signals.focus('other', reply.teamId)
+      if (mode === 'team') {
+        focus()
+        signals.focus(reply.userId, 'other')
+      }
+      await n.runEnded(turn())
+      expect(samples.map((s) => s.outcome)).toEqual(['immediate', 'immediate', 'immediate'])
+    }
+    expect(scheduled).toHaveLength(0)
+    expect(sent).toHaveLength(8)
+  })
+
+  test('focus alone, a different receipt, an unread mark or a late read cannot cancel', async () => {
+    const { n, signals, focus, samples, tick, current } = setup()
+
+    focus()
+    await n.runEnded(turn())
+    current.readSeq = 1
+    signals.read({ ...reply, teamId: 'other' })
+    signals.read({ ...reply, userId: 'other' })
+    signals.read({ ...reply, sessionId: 'other' })
+    await tick(15000)
+    now = 130001
+    signals.read(reply)
+    await tick(30001)
+    current.readSeq = 0
+    await tick(45000)
+    expect(samples.map((s) => s.outcome)).toEqual(['send', 'send', 'send'])
+  })
+
+  test('lost access, changed preference and replaced token invalidate a delayed target', async () => {
+    const { n, focus, samples, tick } = setup()
+
+    focus()
+    await n.runEnded(turn())
+    lostAccess.push(reply.userId)
+    await tick(15000)
+    lostAccess = []
+    for (const d of devices) d.notifyOnCompletion = false
+    await tick(30000)
+    devices = [device('new')]
+    await tick(45000)
+    expect(samples.map((s) => s.outcome)).toEqual(['ineligible', 'ineligible', 'ineligible'])
+  })
+
+  test('passive cards, muted or opted-out devices and a missing sequence stay out', async () => {
+    const { n, samples } = setup({ onCard: async () => new Set(['device-aa', 'device-bb']) })
+
+    await n.runEnded(turn())
+    expect(samples).toHaveLength(0)
+    const muted = setup({ mayRing: async () => false })
+
+    await muted.n.runEnded(turn())
+    expect(muted.samples).toHaveLength(0)
+    const other = setup()
+
+    await other.n.runEnded(run())
+    devices.forEach((d) => {
+      d.notifyOnCompletion = false
+    })
+    expect(other.samples).toHaveLength(0)
+    const disabled = setup()
+
+    await disabled.n.runEnded(turn())
+    expect(disabled.samples).toHaveLength(0)
+  })
+
+  test('a stale sequence never earns a read, and logging cannot block delivery', async () => {
+    const { n, signals, focus, samples, tick, current } = setup()
+
+    focus()
+    await n.runEnded(turn())
+    signals.read(reply)
+    current.activitySeq = 0
+    current.readSeq = 1
+    await tick(15000)
+    expect(samples[0]).toMatchObject({ outcome: 'unknown', avoidable: 0 })
+    const broken = setup({
+      trial: {
+        member: async () => true,
+        report: () => {
+          throw new Error('offline')
+        },
+      },
+    })
+
+    await broken.n.runEnded(turn())
+    expect(sent).toHaveLength(4)
+  })
+
+  test('approval, blocking question and failure are immediate', async () => {
+    const { n, focus, samples } = setup()
+
+    focus()
+    await n.approvalRequested(turn())
+    now += SESSION_COALESCE_MS
+    focus()
+    await n.runEnded({ ...turn(), awaitingDecision: 'question' })
+    now += SESSION_COALESCE_MS
+    focus()
+    await n.runEnded({ ...turn(), frames: [frame({ type: 'error', errorText: 'Failed' })] })
+    expect(sent).toHaveLength(6)
+    expect(samples).toHaveLength(0)
+    expect(scheduled).toHaveLength(0)
   })
 })

@@ -43,9 +43,26 @@ export function buildMemberColumns(): Column<MemberRow>[] {
             </div>
           )}
           <div className="min-w-0">
-            <div className="text-main font-medium truncate">{rowName(row)}</div>
+            <div className="flex items-center gap-2">
+              <span className="truncate text-main font-medium">{rowName(row)}</span>
+              {row.kind === 'member' && row.member.isOwner && (
+                <Tooltip
+                  content={t(
+                    'Only the owner can transfer ownership. The owner cannot be removed or assigned another role.',
+                  )}
+                >
+                  <span className="shrink-0 rounded-md bg-state-selected px-2 py-0.5 text-[12px] text-secondary">
+                    {t('Owner')}
+                  </span>
+                </Tooltip>
+              )}
+            </div>
             <div className="text-[12px] text-tertiary truncate">
-              {row.kind === 'member' ? `@${row.member.username}` : t('Invited')}
+              {row.kind === 'member'
+                ? `@${row.member.username}`
+                : row.invitation.alreadyMember
+                  ? t('Joined')
+                  : t('Invited')}
             </div>
           </div>
         </div>

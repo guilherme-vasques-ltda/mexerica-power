@@ -1,3 +1,4 @@
+import { latestMessage } from './draft-context'
 import {
   contactContext,
   inboxContacts,
@@ -21,6 +22,7 @@ export type ReplyTarget = {
   chatKey?: string
   group: boolean
   marked: boolean
+  latest?: string
   /** When the contact last wrote, for the reply delay. */
   lastIn: Date | null
   quote?: { id: string; fromMe: boolean; participant?: string }
@@ -68,6 +70,7 @@ export async function replyTarget(
     chat: secret.chat,
     group: contact.group,
     marked: contact.marked,
+    latest: await latestMessage(contact._id, scope),
     lastIn: lastIn?.at ?? null,
     ...(quoted
       ? {

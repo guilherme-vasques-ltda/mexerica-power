@@ -115,7 +115,7 @@ export function ConnectorSearch({
       <div className="relative">
         <Search
           aria-hidden
-          className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-tertiary"
+          className="pointer-events-none absolute start-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-tertiary"
           strokeWidth={2}
         />
         <ComboboxInput
@@ -123,8 +123,8 @@ export function ConnectorSearch({
           placeholder={t('Search connectors')}
           showTrigger={false}
           onFocus={() => setOpen(true)}
-          className="h-8 rounded-lg border-line-control/55 bg-transparent"
-          inputClassName="pl-8 text-[12.5px]"
+          className="h-9 rounded-lg border-transparent bg-state-hover"
+          inputClassName="ps-8 text-[13px]"
         />
       </div>
       <ComboboxContent className="p-1">
@@ -153,7 +153,7 @@ export function ConnectorSearch({
                         : t('Team connector')}
                   </span>
                 </span>
-                <span className="ml-auto flex-none pl-3 text-[11.5px] text-tertiary">
+                <span className="ms-auto flex-none ps-3 text-[11.5px] text-tertiary">
                   {statusOf(suggestion, installed)}
                 </span>
               </span>

@@ -30,6 +30,7 @@ export function useSearchExtras({
     inbox: filterShows(filter, 'inbox') ? foundInbox : NONE,
     messages: {
       ...foundMessages,
+      error: listsMessages && foundMessages.error,
       hits: listsMessages ? foundMessages.hits : NONE,
       unread: listsMessages ? foundMessages.unread : NONE,
       hasMore: listsMessages && foundMessages.hasMore,

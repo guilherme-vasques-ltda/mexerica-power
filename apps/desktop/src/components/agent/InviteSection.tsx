@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { Loader2 } from 'lucide-react'
 
 import { t } from '../../i18n'
@@ -17,6 +18,7 @@ function addLabel(count: number) {
 /** The picker and the button that adds whoever it picked. */
 export function InviteSection({
   members,
+  retryMembers,
   invitable,
   picked,
   onToggle,
@@ -24,6 +26,7 @@ export function InviteSection({
   pending,
   onInvite,
 }: {
+  retryMembers?: () => void
   members: Pickable[] | null
   invitable: Pickable[]
   picked: Pickable[]
@@ -36,6 +39,7 @@ export function InviteSection({
     <>
       <TeammatePicker
         members={members}
+        retryMembers={retryMembers}
         invitable={invitable}
         picked={picked}
         disabled={pending !== null}

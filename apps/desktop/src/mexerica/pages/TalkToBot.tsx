@@ -9,7 +9,7 @@ import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n'
 import { useOwnBots } from '../connector-accounts/use-own-bots'
 
-import type { ListedPage } from '../../../shared/mexerica/pages'
+import type { PageOrigin } from '../../../shared/mexerica/pages'
 
 /** Opens a chat, in the team it belongs to. */
 export type OpenConversation = (sessionId: string, teamId?: string) => void
@@ -22,14 +22,17 @@ export type OpenConversation = (sessionId: string, teamId?: string) => void
 export function TalkToBot({
   title,
   origin,
+  fileId,
   onOpenConversation,
 }: {
   title: string
-  origin: NonNullable<ListedPage['origin']>
+  origin: PageOrigin
+  /** The newest version in the Drive. */
+  fileId: string
   onOpenConversation: OpenConversation
 }) {
   const [opening, setOpening] = useState(false)
-  const { teamId, botId, artifactId, latestFileId } = origin
+  const { teamId, botId, artifactId } = origin
   const bot = useOwnBots(teamId).find((row) => row.sessionId === botId)
 
   if (!bot) return null
@@ -37,7 +40,7 @@ export function TalkToBot({
   const talk = async () => {
     setOpening(true)
     try {
-      const bytes = await window.api.mexericaBotStorageBytes(teamId, botId, latestFileId)
+      const bytes = await window.api.mexericaBotStorageBytes(teamId, botId, fileId)
 
       if (!bytes) throw new Error('The file is not in the Drive')
       const filePaths = await window.api.savePastedAttachments({

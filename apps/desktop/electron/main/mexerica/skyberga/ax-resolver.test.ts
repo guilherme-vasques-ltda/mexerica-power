@@ -254,6 +254,87 @@ test('two recipients that read the same once covered are never picked for the pe
   )
 })
 
+test('a request with no name takes the only field that has none', async () => {
+  const field = (index: number, title?: string) => ({
+    ...snapshot.nodes[1]!,
+    index,
+    role: 'AXTextField',
+    // The driver tells the hint inside the box as its label.
+    label: title ?? 'What do you want to read?',
+    title,
+    description: undefined,
+    element_token: 's1:' + String(index),
+  })
+  const resolver = createAxResolver(async () => ({ ok: false, reason: 'consent_required' }))
+  const choose = (...nodes: ReturnType<typeof field>[]) =>
+    resolver.resolve(
+      { ...snapshot, nodes: [snapshot.nodes[0]!, ...nodes] },
+      { ...query, role: 'AXTextField', label: '', action: 'type_text' },
+      signal(),
+    )
+  const found = await choose(field(1), field(2, 'smart search field'))
+
+  assert.ok('target' in found)
+  assert.equal(found.target.token, 's1:1')
+  assert.ok(!('target' in (await choose(field(1), field(2)))))
+})
+
+test('an item of an open menu is found past the edge of the window', async () => {
+  const { x, y, height } = snapshot.windowFrame
+  const below = (role: string) => ({
+    ...snapshot,
+    nodes: [
+      snapshot.nodes[0]!,
+      {
+        ...snapshot.nodes[1]!,
+        role,
+        label: 'Desktop',
+        title: 'Desktop',
+        frame: { x: x + 10, y: y + height + 20, width: 100, height: 20 },
+      },
+    ],
+  })
+  const find = (role: string) =>
+    createAxResolver(async () => ({ ok: false, reason: 'consent_required' })).resolve(
+      below(role),
+      { ...query, role, label: 'Desktop' },
+      signal(),
+    )
+
+  assert.ok('target' in (await find('AXMenuItem')))
+  assert.ok(!('target' in (await find('AXButton'))))
+})
+
+test('a folder listed twice in a save window is the favorite one', async () => {
+  const folders = (automation_id: string) => ({
+    ...snapshot,
+    nodes: [
+      snapshot.nodes[0]!,
+      ...[1, 2].map((index) => ({
+        ...snapshot.nodes[1]!,
+        index,
+        role: 'AXMenuItem',
+        label: 'Desktop',
+        title: 'Desktop',
+        automation_id,
+        frame: { ...snapshot.nodes[1]!.frame!, y: snapshot.windowFrame.y + index * 24 },
+        element_token: 's1:' + String(index),
+      })),
+    ],
+  })
+  const find = (automation_id: string) =>
+    createAxResolver(async () => ({ ok: false, reason: 'consent_required' })).resolve(
+      folders(automation_id),
+      { ...query, role: 'AXMenuItem', label: 'Desktop' },
+      signal(),
+    )
+  const found = await find('retargetFromMenuItem:')
+
+  assert.ok('target' in found)
+  assert.equal(found.target.token, 's1:2')
+  assert.ok(!('target' in (await find('openRecent:'))))
+})
+
 test('a covered name in the request must be on the chosen control', async () => {
   const screen = (...nodes: { label?: string; title?: string; description?: string }[]) => ({
     ...snapshot,

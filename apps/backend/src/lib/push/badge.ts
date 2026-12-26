@@ -1,5 +1,7 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { logEvent } from '@/lib/observability'
 
+import type { TurnNotifierDeps } from './notify'
 import type { PushDevice } from './devices'
 import type { FcmRequest, FcmResponse, sendFcmBadge } from './fcm'
 
@@ -50,5 +52,18 @@ export async function sendAndroidAlert(
           logEvent('warn', 'push.fcm.send_failed', { session_id: request.sessionId })
         }
       }),
+  )
+}
+
+export async function reachableDevices(
+  deps: TurnNotifierDeps,
+  userId: string,
+): Promise<PushDevice[]> {
+  const projectId = deps.fcmProject?.()
+
+  return (await deps.devices.listForUser(userId)).filter((device) =>
+    device.platform === 'ios'
+      ? Boolean(deps.credentials())
+      : Boolean(deps.sendFcm) && Boolean(projectId) && device.projectId === projectId,
   )
 }

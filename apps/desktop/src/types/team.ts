@@ -157,6 +157,7 @@ export type DiscoverableTeam = {
 export type TeamRole = 'ADMINISTRATOR' | 'EDITOR' | 'VIEWER'
 
 export type TeamMember = UserInfo & {
+  isOwner?: boolean
   role: TeamRole
   joinedAt: string
   /** ISO time this member was removed from the team; present only for members
@@ -173,6 +174,7 @@ export type TeamInvitation = {
   inviteeEmail: string
   acceptedAt?: string
   rejectedAt?: string
+  alreadyMember?: boolean
   inviteUrl?: string
   role?: TeamRole
 }

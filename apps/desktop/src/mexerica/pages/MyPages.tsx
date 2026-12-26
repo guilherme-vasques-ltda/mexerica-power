@@ -14,6 +14,8 @@ import { locale, t } from '../../i18n'
 import { queryClient } from '../../lib/query/client'
 import { LoadFailed, SectionHeader } from '../../views/settings/shared'
 
+import { newestFile } from '../../../shared/mexerica/pages'
+
 import { showPage } from './openPage'
 import { matchingPages } from './page-search'
 import { PageThumbnail } from './PageThumbnail'
@@ -165,6 +167,7 @@ function PageRow({
   const [sharing, setSharing] = useState(false)
   const [deleting, setDeleting] = useState(false)
   const { id, version, origin, shows } = page
+  const newest = newestFile(page)
   const Access = page.visibility === 'link' ? Link2 : Lock
   const change = async (op: Parameters<typeof window.api.mexericaPages>[0]) => {
     try {
@@ -204,8 +207,13 @@ function PageRow({
         )}
       </div>
       <span className="flex items-center gap-2">
-        {origin && onOpenConversation && (
-          <TalkToBot title={page.title} origin={origin} onOpenConversation={onOpenConversation} />
+        {origin && newest && onOpenConversation && (
+          <TalkToBot
+            title={page.title}
+            origin={origin}
+            fileId={newest}
+            onOpenConversation={onOpenConversation}
+          />
         )}
         <IconButton
           label={t('Share')}
