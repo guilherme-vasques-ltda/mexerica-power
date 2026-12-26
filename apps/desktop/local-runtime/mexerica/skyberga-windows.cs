@@ -363,7 +363,11 @@ static class Control {
     var label = Tools.Text(identity, "label");
     if (id == null && label == null) return false;
     if (Tools.Hash(item.Current.AutomationId) != id) return false;
-    var name = Tools.Hash(item.Current.Name);
+    var shown = item.Current.Name;
+    // `MEMORY` in windows-ax.ts takes the same reading out of the name of a browser tab.
+    if (item.Current.ControlType == ControlType.TabItem && shown != null)
+      shown = Regex.Replace(shown, @"\s[-–—]\s[^-–—]{1,60}[-–—:]\s*\d[\d.,\s]*\p{L}{1,3}$", "");
+    var name = Tools.Hash(shown);
     return label == name || (name == null && id != null);
   }
   public static T As<T>(AutomationElement item, AutomationPattern kind) where T : class {
