@@ -76,7 +76,7 @@ export function createDesktopSession(state: PanelState) {
   const root = bundleRoot()
   const guardPath = nativeHelper(root, 'guard')
   const driverConfig =
-    process.platform === 'win32'
+    process.platform === 'win32' || process.platform === 'linux'
       ? windowsDriver(cuaDriverConfig(root, false), guardPath)
       : cuaDriverConfig(root, true)
 
