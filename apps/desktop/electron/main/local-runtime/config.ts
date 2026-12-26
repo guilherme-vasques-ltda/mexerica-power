@@ -139,6 +139,8 @@ export function agentCliEnv(launch: AgentCliLaunch): Record<string, string> {
 }
 
 export function agentEnv(launch: LocalRuntimeLaunch): Record<string, string> {
+  const backendProxyFile = envValue(launch.env, 'NUPHOS_BACKEND_PROXY_FILE')
+
   return {
     ...agentCliEnv(launch),
     MEXERICA_SESSION_HOMES_ROOT: sessionHomesRoot(launch.agentHome),
@@ -146,6 +148,7 @@ export function agentEnv(launch: LocalRuntimeLaunch): Record<string, string> {
     MCP_TOOL_TIMEOUT: '1800000',
     MCP_TIMEOUT: '30000',
     NUPHOS_MCP_BRIDGE: launch.adapter.bridge,
+    ...(backendProxyFile ? { NUPHOS_BACKEND_PROXY_FILE: backendProxyFile } : {}),
     NUPHOS_CUA_PERMISSION_CLIENT: runtimeOverridePath(launch.bundle.root, 'cua-permission'),
     NUPHOS_RUNTIME_WORKSPACE: launch.workspace,
     ...shellGuardEnv(launch),

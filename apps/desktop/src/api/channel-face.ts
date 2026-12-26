@@ -24,6 +24,7 @@ export type AgentFace = {
 
 /** An agent in a channel: its session, which is the agent. */
 export type ChannelAgent = AgentFace & {
+  runtimeState?: import('../lib/runtimeExecution').RuntimeExecution
   sessionId: string
   title: string
   ownerId: string

@@ -611,7 +611,7 @@ class ChannelSession(
     private fun openOnKept() {
         val cache = kept ?: return
         val detail = cache.detail(channelId) ?: return
-        apply(detail, cache.agents(channelId).orEmpty(), fresh = false)
+        apply(detail, cache.agents(channelId).orEmpty().map { it.copy(runtimeState = null) }, fresh = false)
         fromDevice = true
     }
 

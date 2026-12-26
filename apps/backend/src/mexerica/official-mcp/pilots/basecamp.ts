@@ -33,8 +33,12 @@ export const basecamp: OfficialMcpProvider = {
 
   scopes: ['mcp', 'read', 'full', 'offline_access'],
   readTools,
+  writeTools: new Set(['create_todo', 'complete_todo']),
 
   pilot: {
+    accepts: (name, args) =>
+      name !== 'create_todo' ||
+      (!Object.hasOwn(args, 'assignee_ids') && !Object.hasOwn(args, 'completion_subscriber_ids')),
     granted: (name, scopes) =>
       scopes.includes('full') || (readTools.has(name) && scopes.includes('read')),
   },
