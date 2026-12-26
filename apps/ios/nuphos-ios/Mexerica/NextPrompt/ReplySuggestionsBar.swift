@@ -119,7 +119,7 @@ struct ReplySuggestionsBar: View {
                 Text("Suggestions are written by the AI you connected with your key, and count toward its use. Choosing one only fills the message box.")
             }
         } label: {
-            LucideIcon("slider.horizontal.3").font(Theme.Text.label).foregroundStyle(Theme.muted)
+            LucideIcon("sliders-horizontal").foregroundStyle(Theme.muted)
                 .frame(width: 44, height: 44).contentShape(Rectangle())
         }
         .accessibilityLabel("Suggestion options")

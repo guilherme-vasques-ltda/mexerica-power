@@ -96,13 +96,21 @@ final class ReplySuggestionsUITests: XCTestCase {
         ]]
         try launch(responses, page: "agent", dark: false)
         app.openSettings("conversation")
-        let field = app.descendants(matching: .any).matching(identifier: "replies.prompt").firstMatch
+        let field = app.textFields["replies.prompt"]
         let save = app.buttons["replies.save"]
-        for _ in 0..<10 where !save.exists || !save.isHittable { app.swipeUp(velocity: .slow) }
+        // Put the whole row above the keyboard before editing. A full swipe with the
+        // keyboard open can leave Save behind the navigation bar, yet still hittable.
+        let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: 0.72))
+        let end = app.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: 0.56))
+        for _ in 0..<8 {
+            if save.exists, save.frame.maxY <= app.frame.midY, field.isHittable { break }
+            start.press(forDuration: 0.05, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.3)
+        }
         XCTAssertTrue(field.isHittable)
         field.tap()
         field.typeText("ana@example.com")
-        for _ in 0..<3 where !save.isHittable { app.swipeUp(velocity: .slow) }
+        XCTAssertGreaterThan(save.frame.minY, app.navigationBars["Conversations"].frame.maxY)
+        XCTAssertTrue(save.isHittable)
         XCTAssertTrue(save.isEnabled)
         save.tap()
         let reason = app.staticTexts["replies.invalidPrompt"]

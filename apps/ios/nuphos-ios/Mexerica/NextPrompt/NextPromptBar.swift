@@ -84,7 +84,7 @@ struct NextPromptBar: View {
                 if manages { Text("Turning off generation stops new suggestions for everyone in this Task.") }
             }
         } label: {
-            LucideIcon("slider.horizontal.3").font(Theme.Text.label).foregroundStyle(Theme.muted)
+            LucideIcon("sliders-horizontal").foregroundStyle(Theme.muted)
                 .frame(width: 44, height: 44).contentShape(Rectangle())
         }
         .accessibilityLabel("Suggestion options")
