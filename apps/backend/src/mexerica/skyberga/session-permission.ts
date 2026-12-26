@@ -90,7 +90,9 @@ export async function skybergaTurnLine(
     return 'Skyberga is open but cannot run step lists here. Do not switch to another computer or browser control tool.'
 
   return (
-    'Skyberga is open. For this screen use skyberga_steps now. Apps and Chrome are already allowed through it. ' +
+    'Skyberga is open. For this screen use skyberga_steps now. Start with the requested target: ' +
+    '{"steps":[{"action":"open_app","app":"…"}]} or {"steps":[{"action":"open_url","url":"…"}]}. ' +
+    'If the request depends on what is open, read it with {"steps":[]} instead. Do not assume which browser is open. ' +
     'Do not ask again or use another computer or browser control tool. ' +
     `Only these actions: ${stepActions(live.pointer).join(', ')}.`
   )
