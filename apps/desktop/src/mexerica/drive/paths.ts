@@ -167,6 +167,16 @@ export function driveRequest(teamId: string, op: DriveOperation): Request {
         method: 'DELETE',
         path: spacePath(team, op.target, 'folders', { folder: op.folder }),
       }
+    case 'publicLinks':
+      return { method: 'GET', path: spacePath(team, op.target, 'links') }
+    case 'createPublicLink':
+      return {
+        method: 'POST',
+        path: spacePath(team, op.target, 'links'),
+        body: { kind: op.link.kind, item: op.link.item },
+      }
+    case 'deletePublicLink':
+      return { method: 'DELETE', path: spacePath(team, op.target, `links/${safeId(op.id)}`) }
     case 'upload':
       if (!(op.bytes instanceof ArrayBuffer) || op.bytes.byteLength > MAX_DRIVE_UPLOAD)
         throw new Error('Invalid upload')

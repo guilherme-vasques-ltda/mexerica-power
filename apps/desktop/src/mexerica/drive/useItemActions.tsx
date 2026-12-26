@@ -61,7 +61,14 @@ export function useItemActions({
   const changesFolders = serverFolders && canWrite && canHoldFolders(location)
 
   function refresh() {
-    for (const list of ['files', 'file-link', 'list', 'browser-files', 'browser-documents'])
+    for (const list of [
+      'files',
+      'file-link',
+      'list',
+      'browser-files',
+      'browser-documents',
+      'public-links',
+    ])
       void queryClient.invalidateQueries({
         queryKey: [...queryKeys.team(teamId), 'drive', userId, list],
       })
@@ -124,7 +131,10 @@ export function useItemActions({
 
         return (
           <ItemMenu
+            teamId={teamId}
+            userId={userId}
             item={item}
+            canPublicLink={canWrite && target.scope !== 'bot'}
             filter={driveLinkFilter(item, userId, fileLinks)}
             onOpen={() => onFolder(name)}
             onRename={edit ? ask('rename', item) : undefined}
@@ -148,7 +158,10 @@ export function useItemActions({
 
         return (
           <ItemMenu
+            teamId={teamId}
+            userId={userId}
             item={item}
+            canPublicLink={doc.canManage && own && !doc.archived && scope !== 'bot'}
             filter={driveLinkFilter(item, userId, fileLinks)}
             onOpen={() => onOpen(doc.id)}
             onDownload={() => void exportDocument(doc)}
@@ -178,7 +191,10 @@ export function useItemActions({
 
         return (
           <ItemMenu
+            teamId={teamId}
+            userId={userId}
             item={item}
+            canPublicLink={canWrite && target.scope !== 'bot'}
             filter={file.state === 'ready' ? driveLinkFilter(item, userId, fileLinks) : undefined}
             onDownload={onDownload && file.state === 'ready' ? () => onDownload(file) : undefined}
             onRename={edit ? ask('rename', item) : undefined}
