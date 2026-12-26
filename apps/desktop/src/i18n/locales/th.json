@@ -3661,6 +3661,8 @@
   "Did not answer, so not searched: {sources}": "ไม่ตอบกลับ จึงไม่ได้ค้นหา: {sources}",
   "Did not finish": "ทำงานไม่เสร็จ",
   "Did not start": "ไม่ได้เริ่ม",
+  "Did not start. The check or permission was no longer valid.": "ไม่ได้เริ่ม เนื่องจากการตรวจสอบหรือสิทธิ์ใช้ไม่ได้แล้ว",
+  "Did not start. The conversation was busy.": "ไม่ได้เริ่ม เนื่องจากการสนทนาไม่ว่าง",
   "Didn't start": "เริ่มไม่สำเร็จ",
   "Different on each side: {n}. You choose which version stays.": "ต่างกันในแต่ละฝั่ง: {n} คุณเป็นผู้เลือกเวอร์ชันที่จะเก็บไว้",
   "Dimensions": "มิติ",

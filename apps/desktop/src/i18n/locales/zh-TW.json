@@ -3661,6 +3661,8 @@
   "Did not answer, so not searched: {sources}": "沒有回應，因此未搜尋：{sources}",
   "Did not finish": "未完成",
   "Did not start": "未啟動",
+  "Did not start. The check or permission was no longer valid.": "未啟動。檢查或權限已失效。",
+  "Did not start. The conversation was busy.": "未啟動。當時對話忙碌中。",
   "Didn't start": "未啟動",
   "Different on each side: {n}. You choose which version stays.": "兩邊不同：{n}。由你選擇要保留哪個版本。",
   "Dimensions": "維度",

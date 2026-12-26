@@ -3661,6 +3661,8 @@
   "Did not answer, so not searched: {sources}": "Sans réponse, donc non parcourus : {sources}",
   "Did not finish": "Non terminée",
   "Did not start": "N’a pas démarré",
+  "Did not start. The check or permission was no longer valid.": "Aucun démarrage. La vérification ou l’autorisation n’était plus valide.",
+  "Did not start. The conversation was busy.": "Aucun démarrage. La conversation était occupée.",
   "Didn't start": "Non démarré",
   "Different on each side: {n}. You choose which version stays.": "Différentes de chaque côté : {n}. Vous choisissez la version à garder.",
   "Dimensions": "Dimensions",

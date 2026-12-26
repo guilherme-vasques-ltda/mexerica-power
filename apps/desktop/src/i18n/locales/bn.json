@@ -3661,6 +3661,8 @@
   "Did not answer, so not searched: {sources}": "সাড়া দেয়নি, তাই খোঁজা হয়নি: {sources}",
   "Did not finish": "শেষ হয়নি",
   "Did not start": "শুরু হয়নি",
+  "Did not start. The check or permission was no longer valid.": "শুরু হয়নি। যাচাই বা অনুমতি আর বৈধ ছিল না।",
+  "Did not start. The conversation was busy.": "শুরু হয়নি। কথোপকথনটি ব্যস্ত ছিল।",
   "Didn't start": "শুরু হয়নি",
   "Different on each side: {n}. You choose which version stays.": "দুই দিকে আলাদা: {n}। কোন সংস্করণ থাকবে তা আপনি বেছে নেন।",
   "Dimensions": "মাত্রা",

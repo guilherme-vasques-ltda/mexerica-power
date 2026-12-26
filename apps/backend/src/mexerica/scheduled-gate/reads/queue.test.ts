@@ -110,6 +110,19 @@ describe('the claim of a delivery', () => {
     ).toEqual({ reason: 'target_busy' })
   })
 
+  test('revocation during a denied claim is not counted as busy', async () => {
+    let valid = true
+    const deny = async () => {
+      valid = false
+
+      return null
+    }
+
+    expect(await claimReadsDelivery(own(), triggerId, task, 's', deny, async () => valid)).toEqual({
+      reason: 'check_not_standing',
+    })
+  })
+
   test('a check that stands gets the claim and releases it', async () => {
     const c = claim()
     const result = await claimReadsDelivery(own(), triggerId, task, 's', c.claim, yes)

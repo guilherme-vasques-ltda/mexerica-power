@@ -3661,6 +3661,8 @@
   "Did not answer, so not searched: {sources}": "जवाब नहीं मिला, इसलिए नहीं खोजा गया: {sources}",
   "Did not finish": "पूरा नहीं हुआ",
   "Did not start": "शुरू नहीं हुआ",
+  "Did not start. The check or permission was no longer valid.": "शुरू नहीं हुआ। जाँच या अनुमति अब मान्य नहीं थी।",
+  "Did not start. The conversation was busy.": "शुरू नहीं हुआ। बातचीत व्यस्त थी।",
   "Didn't start": "शुरू नहीं हुआ",
   "Different on each side: {n}. You choose which version stays.": "दोनों तरफ़ अलग: {n}। आप चुनते हैं कि कौन-सा संस्करण रहे।",
   "Dimensions": "आयाम",

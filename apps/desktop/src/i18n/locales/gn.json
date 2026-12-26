@@ -3661,6 +3661,8 @@
   "Did not answer, so not searched: {sources}": "Nombohováiri, upévare ndojehekái: {sources}",
   "Did not finish": "Ndopái",
   "Did not start": "Noñepyrũikuri",
+  "Did not start. The check or permission was no longer valid.": "Noñepyrũikuri. Pe jehechajey térã ñemoneĩ ndovaléivéma kuri.",
+  "Did not start. The conversation was busy.": "Noñepyrũikuri. Ojeiporuhína kuri pe ñomongeta.",
   "Didn't start": "Noñepyrũi",
   "Different on each side: {n}. You choose which version stays.": "Iñambuéva peteĩteĩ hendápe: {n}. Nde eiporavo mba’e versión-pa opyta.",
   "Dimensions": "Dimensiones rehegua",
