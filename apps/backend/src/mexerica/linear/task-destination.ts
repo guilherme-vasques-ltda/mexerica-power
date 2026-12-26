@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { agentConversations } from '@/lib/agent/db'
 import { isBot, readsConversation } from '@/lib/agent/db/access'
 import { isLiveBotOf } from '@/lib/agent/db/read-state'
@@ -9,8 +10,7 @@ import { canSeeProject } from '@/mexerica/projects/access'
 import { othersTalkTo } from '@/mexerica/projects/conversation'
 import { mongoProjectStore } from '@/mexerica/projects/store'
 
-import { grantViewOf } from './connections'
-import { linearGrants } from './store'
+import { grantsForAccount } from './connections'
 
 import type { Owner, ViewGrants } from './connections'
 import type { TaskConfirmInput } from './task-contract'
@@ -52,12 +52,6 @@ function taskBot(
   )
 }
 
-async function taskGrants({ teamId, userId }: Owner, account: string) {
-  const rows = await linearGrants().find({ teamId, userId, account }).toArray()
-
-  return grantViewOf(rows, account)
-}
-
 async function botMayRead(bot: AgentConversation, grants: ViewGrants) {
   const verbs = grants.bots.find((row) => row.botId === bot.sessionId)?.verbs ?? grants.newBots
 
@@ -91,7 +85,7 @@ export async function taskOptions(owner: Owner, accountId: string) {
       .sort({ createdAt: 1, sessionId: 1 })
       .limit(200)
       .toArray(),
-    taskGrants(owner, accountId),
+    grantsForAccount(owner, accountId),
   ])
   const choices = await Promise.all(
     bots
@@ -117,7 +111,7 @@ export async function taskDestination(
   const [project, bot, grants] = await Promise.all([
     mongoProjectStore.get(owner.teamId, projectId),
     agentConversations().findOne({ teamId: owner.teamId, userId: owner.userId, sessionId: botId }),
-    taskGrants(owner, accountId),
+    grantsForAccount(owner, accountId),
   ])
 
   if (

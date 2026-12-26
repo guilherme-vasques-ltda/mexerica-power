@@ -1,8 +1,10 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // The person's Linear accounts: connect with a pasted key, name, read across the three sources
 // (personal key, personal OAuth, team workspace) and disconnect. The key is sealed on the way in
 // and never sent back to the app or to a Bot.
 import { ObjectId } from 'mongodb'
 
+import { agentConversations } from '@/lib/agent/db/shared'
 import { canUseBinding } from '@/lib/byos/access'
 import { AppError } from '@/lib/errors'
 import { logEvent } from '@/lib/observability'
@@ -61,12 +63,20 @@ export const newBotsDefault = (): LinearVerb[] => [...LINEAR_VERBS]
 
 export const defaultGrantView = (): ViewGrants => ({ bots: [], newBots: newBotsDefault() })
 
-/** The grants rows of one account as the app reads them: Bots with a row, and the new-Bot default. */
-export function grantViewOf(rows: readonly LinearGrant[], account: string): ViewGrants {
+/** A migrated Bot without its own choice appears closed, including on accounts connected later. */
+export function grantViewOf(
+  rows: readonly Pick<LinearGrant, 'account' | 'botId' | 'verbs'>[],
+  account: string,
+  migrated: readonly string[] = [],
+): ViewGrants {
   const mine = rows.filter((row) => row.account === account)
-  const bots = mine
-    .filter((row) => row.botId !== DEFAULT_BOT)
-    .map(({ botId, verbs }) => ({ botId, verbs: [...verbs] }))
+  const choices = new Map<string, LinearVerb[]>(migrated.map((id) => [id, []]))
+
+  for (const row of mine) {
+    if (row.botId !== DEFAULT_BOT) choices.set(row.botId, [...row.verbs])
+  }
+  const bots = [...choices]
+    .map(([botId, verbs]) => ({ botId, verbs }))
     .sort((a, b) => a.botId.localeCompare(b.botId))
   const fallback = mine.find((row) => row.botId === DEFAULT_BOT)
 
@@ -161,10 +171,31 @@ export async function accountsOf(owner: Owner): Promise<LinearKeyConnection[]> {
     .toArray()
 }
 
-export async function grantsOfUser(owner: Pick<Owner, 'teamId' | 'userId'>) {
+/** The same effective grants for the account screen, task destinations and tool calls. */
+export async function grantsOfUser(
+  { teamId, userId }: Pick<Owner, 'teamId' | 'userId'>,
+  { account, botIds }: { account?: string; botIds?: string[] } = {},
+) {
   await ready()
+  const [rows, migrated] = await Promise.all([
+    linearGrants()
+      .find({ teamId, userId, ...(account ? { account } : {}) })
+      .toArray(),
+    agentConversations().distinct('sessionId', {
+      teamId,
+      userId,
+      migratedBot: true,
+      ...(botIds ? { sessionId: { $in: botIds } } : {}),
+    }),
+  ])
 
-  return linearGrants().find({ teamId: owner.teamId, userId: owner.userId }).toArray()
+  return (id: string) => grantViewOf(rows, id, migrated)
+}
+
+export async function grantsForAccount(owner: Pick<Owner, 'teamId' | 'userId'>, account: string) {
+  const grants = await grantsOfUser(owner, { account })
+
+  return grants(account)
 }
 
 async function teamWorkspaces(owner: Owner): Promise<LinearWorkspaceBinding[]> {
@@ -183,7 +214,7 @@ async function teamWorkspaces(owner: Owner): Promise<LinearWorkspaceBinding[]> {
 export async function listAccounts(owner: Owner): Promise<LinearAccountView[]> {
   const rows = await accountsOf(owner)
   const grants = await grantsOfUser(owner)
-  const keys = rows.map((row) => keyView(row, grantViewOf(grants, `key:${row._id.toHexString()}`)))
+  const keys = rows.map((row) => keyView(row, grants(`key:${row._id.toHexString()}`)))
   const oauth = (await listPersonalCredentials(owner.userId))
     .filter(
       (credential) =>
@@ -191,9 +222,9 @@ export async function listAccounts(owner: Owner): Promise<LinearAccountView[]> {
         (!credential.teamId || credential.teamId === owner.teamId),
     )
     .sort((a, b) => a.connectedAt.localeCompare(b.connectedAt) || a.id.localeCompare(b.id))
-    .map((credential) => oauthView(credential, grantViewOf(grants, `oauth:${credential.id}`)))
+    .map((credential) => oauthView(credential, grants(`oauth:${credential.id}`)))
   const workspaces = (await teamWorkspaces(owner)).map((binding) =>
-    workspaceView(binding, owner, grantViewOf(grants, `workspace:${binding.id.toHexString()}`)),
+    workspaceView(binding, owner, grants(`workspace:${binding.id.toHexString()}`)),
   )
 
   return [...keys, ...oauth, ...workspaces]
@@ -226,11 +257,8 @@ export async function renameAccount(
 
   if (!updated) throw notFound()
   const account = `key:${updated._id.toHexString()}`
-  const grants = await linearGrants()
-    .find({ teamId: owner.teamId, userId: owner.userId, account })
-    .toArray()
 
-  return keyView(updated, grantViewOf(grants, account))
+  return keyView(updated, await grantsForAccount(owner, account))
 }
 
 /** Removes one key account, its sealed key and its Bot permissions at once. The key stays in Linear. */

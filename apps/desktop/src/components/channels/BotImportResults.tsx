@@ -1,77 +1,116 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { t } from '../../i18n'
+import { Accounts } from '../../mexerica/bot-migration/LocalReview'
+import { migrationText } from '../../mexerica/bot-migration/texts'
 import { Button } from '../ui/button'
+
+import { SetupReview } from './BotImportSetupReview'
 
 import type { BotImportPreview } from '../../api/bot-import-types'
 
-export function BotImportResults({
-  preview,
-  keys,
-  busy,
-  onRefresh,
-  onRetry,
-  onOpen,
-  onDone,
-}: {
+type Props = {
   preview: BotImportPreview
-  keys: { bot: string[]; chat: string[] }
+  items: BotImportPreview['items']
+  connections: string[]
+  results: boolean
+  uncertain: boolean
   busy: boolean
   onRefresh: () => void
-  onRetry: () => void
   onOpen: (id: string) => void
-  onDone: () => void
-}) {
+}
+
+function stateLabel(state: BotImportPreview['items'][number]['state']) {
+  if (state === 'pending') return t('Pending')
+
+  return state === 'applied' ? t('Created') : t('Needs attention')
+}
+
+export function BotImportResults({
+  preview,
+  items,
+  connections,
+  busy,
+  results,
+  uncertain,
+  onRefresh,
+  onOpen,
+}: Props) {
+  const { bots, chats } = preview.manifest
+
   return (
     <>
-      <h3 className="font-medium">{t('Import results')}</h3>
-      {preview.running && (
-        <div className="flex items-center gap-3">
-          <p className="flex-1 text-secondary">
-            {t('Import is still running. Refresh to see the latest results.')}
+      <section className="space-y-1" role="status">
+        <h3 className="font-semibold">
+          {results ? t('Import results') : t('Review before importing')}
+        </h3>
+        <p className="text-secondary">
+          {t('Routines')} · {t('They arrive turned off. You choose which ones to turn on.')}
+        </p>
+        {results && (
+          <p className="text-xs text-secondary">
+            {t(
+              'Previously completed items are kept. Retry finishes incomplete items; creating another copy is a separate choice.',
+            )}
           </p>
-          <Button variant="secondary" disabled={busy} onClick={() => onRefresh()}>
+        )}
+      </section>
+      {(preview.running || uncertain) && (
+        <div className="flex flex-wrap items-center gap-2">
+          {preview.running && (
+            <p className="text-secondary">
+              {t('Import is still running. Refresh to see the latest results.')}
+            </p>
+          )}
+          <Button variant="secondary" size="sm" disabled={busy} onClick={onRefresh}>
             {t('Refresh import status')}
           </Button>
         </div>
       )}
-      <div className="max-h-[50vh] space-y-3 overflow-y-auto">
-        {preview.items
-          .filter((item) => keys[item.kind].includes(item.key))
-          .map((item) => (
-            <section
-              key={`${item.kind}:${item.key}`}
-              className="space-y-1 rounded-lg border border-line-control p-3"
-            >
-              <p className="font-medium">
-                {
-                  preview.manifest[item.kind === 'bot' ? 'bots' : 'chats'].find(
-                    (setup) => setup.key === item.key,
-                  )?.name
-                }{' '}
-                · {item.state === 'applied' ? t('Created') : t('Needs attention')}
+      {items.map((item) => {
+        const setup = (item.kind === 'bot' ? bots : chats).find((entry) => entry.key === item.key)
+
+        if (!setup) return null
+        const created = item.state === 'applied'
+        const avatar = item.kind === 'bot' ? preview.avatars?.[item.key] : undefined
+        const manual = new Set(setup.manualTasks.map((task) => `${task.name}: ${task.reason}`))
+        const warnings = item.warnings.filter((warning) => !manual.has(warning))
+
+        return (
+          <div key={`${item.kind}:${item.key}`} className="space-y-1">
+            <SetupReview setup={setup} bots={bots}>
+              <div className="flex flex-wrap items-center gap-2 text-xs">
+                {typeof avatar === 'string' && avatar.startsWith('data:image/webp;base64,') && (
+                  <img src={avatar} alt="" width={32} height={32} className="rounded-full" />
+                )}
+                <span className="text-secondary">
+                  {item.kind === 'bot' ? t('Bot') : t('Group')}
+                </span>
+                {results && <span>{stateLabel(item.state)}</span>}
+                {created && (
+                  <Button
+                    size="xs"
+                    variant="secondary"
+                    disabled={busy}
+                    onClick={() => onOpen(item.privateChatId ?? item.sessionId)}
+                  >
+                    {t('Open')}
+                  </Button>
+                )}
+              </div>
+            </SetupReview>
+            {warnings.map((warning, index) => (
+              <p className="text-xs text-status-warning" dir="auto" key={index}>
+                {warning}
               </p>
-              {item.error && <p className="text-status-danger">{item.error}</p>}
-              {item.warnings.map((warning, index) => (
-                <p className="text-secondary" key={index}>
-                  {warning}
-                </p>
-              ))}
-              {item.state === 'applied' && (
-                <Button
-                  variant="ghost"
-                  onClick={() => onOpen(item.privateChatId ?? item.sessionId)}
-                >
-                  {t('Open')}
-                </Button>
-              )}
-            </section>
-          ))}
-      </div>
-      <div className="flex gap-2">
-        <Button variant="secondary" disabled={busy || preview.running} onClick={onRetry}>
-          {t('Retry incomplete items')}
-        </Button>
-        <Button onClick={onDone}>{t('Done')}</Button>
-      </div>
+            ))}
+          </div>
+        )
+      })}
+      <Accounts connections={results ? connections : []} />
+      <section className="space-y-1">
+        <h3 className="font-medium">{t('Test')}</h3>
+        <p className="text-secondary">{migrationText.test()}</p>
+      </section>
     </>
   )
 }

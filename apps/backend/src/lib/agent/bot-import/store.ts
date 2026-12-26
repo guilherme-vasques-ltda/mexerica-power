@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { randomUUID } from 'node:crypto'
 import { Readable } from 'node:stream'
 import { pipeline } from 'node:stream/promises'
@@ -7,6 +8,8 @@ import { GridFSBucket } from 'mongodb'
 import { db } from '@/lib/db'
 import { AppError } from '@/lib/errors'
 import { renderAvatar } from '@/lib/identity/avatar-upload'
+import { checkMigration } from '@/mexerica/bot-migration/admission'
+import { isMigration } from '@/mexerica/bot-migration/contract'
 import { checkedPackage } from '@/mexerica/bot-packages/install'
 
 import { readBotBundle } from './archive'
@@ -26,10 +29,16 @@ const batches = () => db().collection<StoredBatch>('agent_bot_imports')
 const bucket = () => new GridFSBucket(db(), { bucketName: 'agent_bot_import_files' })
 const scope = (id: string, owner: ImportOwner) => ({ _id: id, ...owner })
 
-export async function stageBotBundle(owner: ImportOwner, bytes: Uint8Array, copyId = '') {
+export async function stageBotBundle(
+  owner: ImportOwner,
+  bytes: Uint8Array,
+  copyId = '',
+  signedIn = false,
+) {
   const archive = await readBotBundle(bytes)
 
-  await checkedPackage(archive)
+  if (isMigration(archive.manifest)) await checkMigration(archive, signedIn)
+  else await checkedPackage(archive)
   const batch = newImportBatch(owner, archive.digest, archive.manifest, copyId)
   const existing = await batches().findOne(scope(batch.id, owner))
 
@@ -54,7 +63,13 @@ export async function stageBotBundle(owner: ImportOwner, bytes: Uint8Array, copy
       await batches().updateOne(
         { ...scope(batch.id, owner), fileId: existing.fileId },
         {
-          $set: { fileId: upload.id, expiresAt: batch.expiresAt },
+          $set: {
+            fileId: upload.id,
+            expiresAt: batch.expiresAt,
+            ...(isMigration(batch.manifest)
+              ? { manifest: batch.manifest, avatars: batch.avatars }
+              : {}),
+          },
           $unset: { stagedRemoved: '' },
         },
       )
@@ -83,6 +98,7 @@ export async function getBotImport(id: string, owner: ImportOwner) {
   const batch = await batches().findOne(scope(id, owner))
 
   if (!batch) throw new AppError(404, 'import_not_found', 'Import batch not found')
+  if (!batch.manifest) throw new AppError(410, 'import_expired', 'Choose the export again')
   assertImportOwner(batch, owner)
 
   return batch
@@ -173,10 +189,14 @@ export async function discardBotImport(id: string, owner: ImportOwner) {
   await bucket()
     .delete(batch.fileId)
     .catch(() => {})
-  // Preserve the source mapping and result receipt; discard only the staged bytes.
-  await batches().updateOne(scope(id, owner), {
-    $set: { expiresAt: new Date(), stagedRemoved: true },
-  })
+  // Migrated text and avatars live only as long as their preview. Keep the retry receipt.
+  await batches().updateOne(
+    { ...scope(id, owner), fileId: batch.fileId },
+    {
+      $set: { expiresAt: new Date(), stagedRemoved: true },
+      ...(isMigration(batch.manifest) ? { $unset: { manifest: '', avatars: '' } } : {}),
+    },
+  )
 }
 
 export function botImportPreview(batch: ImportBatch & { leaseUntil?: Date }) {

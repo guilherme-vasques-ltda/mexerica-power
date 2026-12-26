@@ -1,0 +1,201 @@
+import { randomUUID } from 'node:crypto'
+
+import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
+import { strToU8, zipSync } from 'fflate'
+import { ObjectId } from 'mongodb'
+
+import { config } from '@/config'
+import { applyImportBatch } from '@/lib/agent/bot-import/batch'
+import { importOperations } from '@/lib/agent/bot-import/operations'
+import { agentConversations } from '@/lib/agent/db'
+import { agentTriggers } from '@/lib/agent/trigger-db'
+import { useIdentity } from '@/lib/test/doubles/identity'
+import { useRuntimeCatalog } from '@/lib/test/doubles/runtime-catalog'
+import { botPackages } from '@/mexerica/bot-packages/store'
+import { cleanupExpiredBotImports } from '@/lib/agent/bot-import/cleanup'
+import {
+  claimBotImport,
+  discardBotImport,
+  getBotImport,
+  readStagedBotBundle,
+  stageBotBundle,
+} from '@/lib/agent/bot-import/store'
+import { closeDb, connectDb, db } from '@/lib/db'
+
+useIdentity({ getTeamMembership: async () => ({ role: 'ADMINISTRATOR' }) })
+useRuntimeCatalog({
+  requireRuntimeInstance: async () => ({
+    status: 'active',
+    provider: 'codex',
+    id: 'test-box',
+    kind: 'external',
+    label: 'Fixture',
+  }),
+})
+
+const owner = {
+  teamId: new ObjectId().toHexString(),
+  userId: new ObjectId().toHexString(),
+  runtimeId: 'test-box',
+  agentRuntime: 'codex',
+}
+const zip = (instructions = 'Draft a note.') =>
+  zipSync({
+    'manifest.json': strToU8(
+      JSON.stringify({
+        format: 'nuphos-bot-bundle',
+        version: 1,
+        source: { application: 'mexerica-migration', origin: 'openbot' },
+        bots: [
+          { key: 'draft', name: 'Draft', instructions, memories: ['I prefer a short summary.'] },
+        ],
+      }),
+    ),
+  })
+
+describe.skipIf(!process.env.TEST_MONGODB_URI)('migration receipts', () => {
+  const records = () =>
+    db().collection<{ _id: string; teamId: string; expiresAt: Date }>('agent_bot_imports')
+
+  beforeAll(async () => {
+    if (config.mongoUri !== process.env.TEST_MONGODB_URI || !config.mongoDb.includes('test'))
+      throw new Error('Disposable Mongo required')
+    await connectDb()
+  })
+  afterAll(async () => {
+    const filter = { teamId: owner.teamId }
+
+    await records().deleteMany(filter)
+    await agentTriggers().deleteMany(filter)
+    await botPackages().deleteMany(filter)
+    await agentConversations().deleteMany(filter)
+    await db().collection('agent_memories').deleteMany({ ownerUserId: owner.userId })
+    await closeDb()
+  })
+
+  test('no file upload for an unsigned caller, disabled feature or dangling file reference', async () => {
+    await expect(stageBotBundle(owner, zip())).rejects.toThrow()
+    await expect(stageBotBundle(owner, zip('Read {{file:missing}}'), '', true)).rejects.toThrow()
+    const enabled = config.agent.botMigration
+
+    try {
+      config.agent.botMigration = false
+      await expect(stageBotBundle(owner, zip(), '', true)).rejects.toThrow()
+    } finally {
+      config.agent.botMigration = enabled
+    }
+    expect(await records().countDocuments({ teamId: owner.teamId })).toBe(0)
+  })
+
+  test('expiry drops preview contents, and restaging recalls completed work', async () => {
+    const bytes = zip()
+    const original = await stageBotBundle(owner, bytes, '', true)
+    const { id } = original
+
+    expect((await readStagedBotBundle(original)).digest).toBe(original.digest)
+    await expect(getBotImport(id, { ...owner, userId: randomUUID() })).rejects.toThrow()
+    const claim = await claimBotImport(id, owner)
+
+    await claim.select({ botKeys: ['draft'], chatKeys: [], enableSchedules: false })
+    await claim.save({ ...claim.batch.items[0]!, state: 'applied' })
+    await claim.release()
+    await records().updateOne({ _id: id }, { $set: { expiresAt: new Date(0) } })
+    await cleanupExpiredBotImports()
+    const receipt = await records().findOne({ _id: id })
+
+    expect(receipt).not.toHaveProperty('manifest')
+    expect(receipt).not.toHaveProperty('avatars')
+    await expect(getBotImport(id, owner)).rejects.toThrow()
+    const again = await stageBotBundle(owner, bytes, '', true)
+
+    expect(again.items[0]?.sessionId).toBe(original.items[0]?.sessionId)
+    expect(again.items[0]?.state).toBe('applied')
+    expect(again.manifest.bots[0]?.memories).toHaveLength(1)
+    const copy = await stageBotBundle(owner, bytes, randomUUID(), true)
+
+    expect(copy.items[0]?.sessionId).not.toBe(original.items[0]?.sessionId)
+    await discardBotImport(copy.id, owner)
+    await discardBotImport(id, owner)
+    expect(await records().findOne({ _id: id })).not.toHaveProperty('manifest')
+  })
+
+  test('a real migration preserves private skills, facts, paused routines and edits on retry', async () => {
+    const bytes = zipSync({
+      'manifest.json': strToU8(
+        JSON.stringify({
+          format: 'nuphos-bot-bundle',
+          version: 1,
+          source: { application: 'mexerica-migration', origin: 'grok-bot' },
+          bots: [
+            {
+              key: 'brief',
+              name: 'Brief',
+              instructions: 'Write a summary.',
+              memories: ['Prefer short summaries.'],
+              skills: [{ key: 'notes', directory: 'notes' }],
+              schedules: [
+                {
+                  key: 'weekday',
+                  name: 'Brief',
+                  prompt: 'Draft a note',
+                  requestedEnabled: false,
+                  timeZone: 'UTC',
+                  schedule: { kind: 'cron', expression: '0 9 * * 1-5' },
+                },
+              ],
+            },
+          ],
+        }),
+      ),
+      'notes/SKILL.md': strToU8('---\nname: notes\ndescription: Prepare notes\n---\nBe brief.'),
+    })
+    const staged = await stageBotBundle(owner, bytes, '', true)
+    const claim = await claimBotImport(staged.id, owner)
+    const choice = { botKeys: ['brief'], chatKeys: [], enableSchedules: false }
+    const item = claim.batch.items[0]!
+    const { sessionId } = item
+    const facts = () =>
+      db()
+        .collection('agent_memories')
+        .countDocuments({ ownerUserId: owner.userId, restrictedToSessionId: sessionId })
+
+    try {
+      await claim.select(choice)
+      const operations = importOperations(
+        claim.batch,
+        await readStagedBotBundle(staged),
+        claim.save,
+        true,
+        true,
+      )
+
+      await applyImportBatch(claim.batch, owner, choice, operations)
+      expect(item.state).toBe('applied')
+      expect(await facts()).toBe(1)
+      expect(await botPackages().findOne({ _id: sessionId })).toMatchObject({
+        ownerId: owner.userId,
+        packageId: 'migration:brief',
+      })
+      const bot = await agentConversations().findOne({ sessionId })
+
+      expect(bot).toMatchObject({ migratedBot: true, instructions: 'Write a summary.' })
+      expect(bot?.madeByOwner).toBeUndefined()
+      // Simulate a lost completion receipt after the side effects, then a local edit.
+      item.state = 'failed'
+      await agentConversations().updateOne(
+        { sessionId },
+        { $set: { instructions: 'My revision.' } },
+      )
+      await applyImportBatch(claim.batch, owner, choice, operations)
+      expect(item.state).toBe('applied')
+      expect(await facts()).toBe(1)
+      expect((await agentConversations().findOne({ sessionId }))?.instructions).toBe('My revision.')
+      const triggers = await agentTriggers().find({ targetSessionId: sessionId }).toArray()
+
+      expect(triggers.map((t) => t.enabled)).toEqual([false])
+    } finally {
+      await claim.release()
+      await discardBotImport(staged.id, owner)
+    }
+  })
+})

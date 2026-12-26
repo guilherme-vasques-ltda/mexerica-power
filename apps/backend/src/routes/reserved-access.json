@@ -1093,6 +1093,7 @@
     "GET /agent/auto-mode/policy/rules",
     "GET /agent/bot-imports/:batchId",
     "DELETE /agent/bot-imports/:batchId/stage",
+    "GET /agent/bot-imports/capabilities",
     "GET /agent/bot-imports/export-skill",
     "GET /agent/bots/capabilities",
     "POST /agent/chat/:streamId/report-failure",

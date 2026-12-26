@@ -28,6 +28,19 @@ The full workspace app. Runs both the UI and your local computer host for Bots.
 
 Sidebar and overview navigation include **Meus Bots** (with **Berga** pinned at the top), **Jobs**, **Inbox**, **Control tower**, **Catalog** (tabs for **Connectors**, **Plugins**, **Device apps** and **Marketplace**), **Automation calendar**, **My tasks**, **People**, **Notes**, **Projects**, **Drive / Documents / Wiki**, **Shared tasks**, **Stats**, **Archived**, and **Settings**. On the computer, open **Settings** from your profile picture at the bottom of the sidebar, or with `⌘,` (`Ctrl+,` on Windows and Linux); there is no separate gear.
 
+### Import Bots from OpenBot or Grok Bot (Desktop only)
+
+Open **Bots → + → New Bot → Import Bots**. You need a server with Bot imports enabled.
+
+- **OpenBot** — In the server settings, open **Transfer**. Export the Bots with their settings and any working files they need.
+- **Grok Bot** — Use the ZIP from Migrator by OpenBot. Or choose **Save skill** in Mexerica, add the Skill to a temporary helper in Grok Bot and ask it to prepare the ZIP. Approve working files separately.
+
+1. Choose the ZIP. In the local preview, select Bots, groups, memories, Skills, files and routines. Include all members of each group and any files its Bots need.
+2. Check the instructions and warnings about skipped items. Full chat history stays behind. Mexerica does not copy group memories to individual Bots.
+3. Check the destination and send your selection to the server for validation. Review the result before confirming creation.
+4. Imported Bots start without full access. Reconnect accounts manually in **Connectors** and review each Bot's permissions.
+5. Compatible routines start paused. Ask for a draft with sample data and no sending. Check the result and the schedule. To avoid duplicate runs, pause the original before enabling the copy. Set up unsupported routines manually.
+
 ### Team status at the top of Stats
 
 At the top of **Stats**, **Summary of Bot conversations** shows one or two short sentences, each starting with its period, for example "Now: 1 question waiting for you." and "Last 7 days: 3 jobs done." The server counts them without AI, and the last line says where the numbers come from and when ("From this team's conversations you can open · updated at 14:05").

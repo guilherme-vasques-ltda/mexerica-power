@@ -19,11 +19,11 @@ import type {
 const limit = 100_000_000
 const query = (target: BotImportStart) => `?${new URLSearchParams(target).toString()}`
 
-async function chosenBytes() {
+export async function chosenBytes(migration = false) {
   const chosen = await dialog.showOpenDialog({
-    title: 'Choose a Grok Bot export',
+    ...(!migration ? { title: 'Choose a Grok Bot export' } : {}),
     properties: ['openFile'],
-    filters: [{ name: brandText('Nuphos Bot bundle'), extensions: ['zip'] }],
+    filters: [{ name: migration ? 'ZIP' : brandText('Nuphos Bot bundle'), extensions: ['zip'] }],
   })
   const path = chosen.filePaths[0]
 
@@ -33,7 +33,8 @@ async function chosenBytes() {
   try {
     const stat = await handle.stat()
 
-    if (!stat.isFile() || stat.size > limit) throw new Error('Choose a ZIP smaller than 100 MB')
+    if (!stat.isFile() || stat.size > limit)
+      throw new RangeError('Choose a ZIP smaller than 100 MB')
     const stream = handle.createReadStream({ start: 0, end: limit, autoClose: false })
     const chunks: Buffer[] = []
     let bytes = 0
@@ -42,7 +43,7 @@ async function chosenBytes() {
       const data = Buffer.from(chunk as Uint8Array)
 
       bytes += data.length
-      if (bytes > limit) throw new Error('Choose a ZIP smaller than 100 MB')
+      if (bytes > limit) throw new RangeError('Choose a ZIP smaller than 100 MB')
       chunks.push(data)
     }
 
@@ -65,12 +66,13 @@ export async function chooseBotImport(
   return previewBotImport(target, bytes, newCopy)
 }
 
-async function previewBotImport(
+export async function previewBotImport(
   target: BotImportStart,
   bytes: Uint8Array,
   newCopy: boolean | string,
+  current?: Awaited<ReturnType<typeof agentAccount>>,
 ) {
-  const account = await agentAccount()
+  const account = current ?? (await agentAccount())
   const copyId = typeof newCopy === 'string' ? newCopy : crypto.randomUUID()
   const copyQuery = newCopy ? `&copyId=${encodeURIComponent(copyId)}` : ''
   const route = `/agent/bot-imports/preview${query(target)}${copyQuery}`

@@ -1,5 +1,7 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { createHash, randomUUID } from 'node:crypto'
 import { AppError } from '@/lib/errors'
+import { isMigration } from '@/mexerica/bot-migration/contract'
 
 import { shipsRoutinesOff } from './manifest'
 
@@ -114,6 +116,16 @@ export function assertImportSelection(batch: ImportBatch, selection: ImportSelec
         'Selection contains duplicate or unknown keys',
       )
   }
+  if (isMigration(batch.manifest)) {
+    const incomplete = batch.manifest.chats.some(
+      (chat) =>
+        selection.chatKeys.includes(chat.key) &&
+        chat.members.some((key) => !selection.botKeys.includes(key)),
+    )
+
+    if (incomplete || selection.enableSchedules)
+      throw new AppError(400, 'invalid_import_selection', 'Keep groups complete and schedules off')
+  }
   if (selection.botKeys.length + selection.chatKeys.length === 0)
     throw new AppError(400, 'invalid_import_selection', 'Select at least one Bot or chat')
 }
@@ -172,6 +184,8 @@ export async function applyImportBatch(
           mapping.has(key) ? [mapping.get(key)!] : [],
         )
 
+        if (isMigration(batch.manifest) && members.length !== source.members.length)
+          throw new Error('Retry after every member has been imported')
         if (!members.length) throw new Error('No selected members imported successfully')
         const lead = source.lead ? mapping.get(source.lead) : undefined
         const missing = source.members.length - members.length

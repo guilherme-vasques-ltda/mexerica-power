@@ -238,7 +238,7 @@ export function NewChatButton({
                     setImportOpen(true)
                   }}
                 >
-                  {t('Import from Grok Bot…')}
+                  {t('Import Bots')}
                 </Button>
               </div>
             </div>

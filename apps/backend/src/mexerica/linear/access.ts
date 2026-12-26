@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 /* eslint-disable max-lines -- one access calculation shared by tools and routes */
 // One calculation of which Linear accounts a turn may use for one verb, shared by the routes'
 // future tools and tests. Order: switch on, requester owns the account (or may use the team
@@ -29,16 +30,9 @@ import { effectiveCredentialAccess } from '../personal-owner-access'
 
 import { LinearApiError } from './api'
 import { linearEnabled } from './availability'
-import {
-  DEFAULT_BOT,
-  failed,
-  newBotsDefault,
-  notFound,
-  rateLimited,
-  reconnect,
-} from './connections'
+import { failed, grantsOfUser, notFound, rateLimited, reconnect } from './connections'
 import { sealAvailable, openKey } from './seal'
-import { linearGrants, linearKeys, ready, tokenContext } from './store'
+import { linearKeys, tokenContext } from './store'
 import { LINEAR_VERBS } from './types'
 
 import type { LinearSecret } from './seal'
@@ -405,19 +399,18 @@ export async function usableLinearAccounts(
     (selection?.personalCredentialIds == null || selection.personalCredentialIds.includes('linear'))
   const workspaceBot = await actingBotId(chat, ctx)
   const readers = workspaceBot ? await readersOf(chat, ctx.teamId, roles) : null
-  const grants = await linearGrants().find({ teamId: ctx.teamId, userId: ctx.userId }).toArray()
+  const grants = await grantsOfUser(ctx, {
+    botIds: [personalBotId, workspaceBot].filter((id) => id !== null),
+  })
   const allows = (account: string, botId: string, byName = false): boolean => {
-    const mine = grants.filter((row) => row.account === account)
-    const own = mine.find((row) => row.botId === botId)
+    const { bots, newBots } = grants(account)
+    const own = bots.find((row) => row.botId === botId)
 
     if (byName && !own) return false
-    const verbs =
-      own?.verbs ?? mine.find((row) => row.botId === DEFAULT_BOT)?.verbs ?? newBotsDefault()
 
-    return verbs.includes(verb)
+    return (own?.verbs ?? newBots).includes(verb)
   }
 
-  await ready()
   const accounts: LinearAccessAccount[] = []
   let ownAway = false
 

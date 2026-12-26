@@ -26,7 +26,7 @@ test('the four ways to start are cards, the first one creating from scratch', ()
   assert.deepEqual(titles(html), [
     'Create from scratch',
     'Start from a template',
-    'Import from Grok Bot',
+    'Import Bots',
     'Connect external Bot',
   ])
   assert.ok(html.includes('Create a Bot'))
@@ -38,11 +38,7 @@ test('without external Bots the card to connect one is left out', () => {
     createElement(BotStartIntro, { onCreate: noop, onTemplate: noop, onImport: noop }),
   )
 
-  assert.deepEqual(titles(html), [
-    'Create from scratch',
-    'Start from a template',
-    'Import from Grok Bot',
-  ])
+  assert.deepEqual(titles(html), ['Create from scratch', 'Start from a template', 'Import Bots'])
 })
 
 test('each card runs its own action', async () => {

@@ -125,7 +125,8 @@ export default defineConfig(({ command }) => ({
           'skyberga-credential-preload': 'electron/mexerica/skyberga/credential-preload.ts',
           'show-on-screen-preload': 'electron/mexerica/show-on-screen-page-preload.ts',
           'skyberga-voice-media-preload': 'electron/mexerica/skyberga/voice-media/preload.ts',
-          // Not a preload: the worker that keeps a round's files (MEP-1305), built on its own like these.
+          // Both workers also run outside the app archive.
+          'bot-migration-worker': 'electron/mexerica/bot-migration/worker.ts',
           'checkpoints-worker': 'electron/mexerica/checkpoints/worker.ts',
         },
         vite: {
@@ -136,7 +137,8 @@ export default defineConfig(({ command }) => ({
               output: {
                 format: 'cjs',
                 entryFileNames: '[name].cjs',
-                // Several entries need it on; none imports another or anything dynamic, so no chunks.
+                // Rolldown can share a CommonJS helper between the two unpacked workers.
+                chunkFileNames: 'worker-chunks/[name]-[hash].cjs',
                 codeSplitting: true,
               },
             },
