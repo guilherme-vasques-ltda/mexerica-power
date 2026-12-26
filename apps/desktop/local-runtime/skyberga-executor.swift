@@ -28,8 +28,10 @@ private struct ControlIdentity: Decodable {
         return title == digest(caption, kAXValueAttribute).hash || title == digest(caption, kAXTitleAttribute).hash
     }
 
+    /// A field with no name at all, as many search boxes, is told by having none in the same place.
     func matches(_ item: AXUIElement) -> Bool {
-        guard identifier != nil || title != nil || description != nil || label != nil else { return false }
+        guard identifier != nil || title != nil || description != nil || label != nil ||
+              textRoles.contains(attr(item, kAXRoleAttribute) as? String ?? "") else { return false }
         let currentID = digest(item, kAXIdentifierAttribute)
         let currentTitle = digest(item, kAXTitleAttribute)
         let currentDescription = digest(item, kAXDescriptionAttribute)

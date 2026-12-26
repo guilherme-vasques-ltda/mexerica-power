@@ -254,6 +254,30 @@ test('two recipients that read the same once covered are never picked for the pe
   )
 })
 
+test('a request with no name takes the only field that has none', async () => {
+  const field = (index: number, label?: string) => ({
+    ...snapshot.nodes[1]!,
+    index,
+    role: 'AXTextField',
+    label,
+    title: undefined,
+    description: undefined,
+    element_token: 's1:' + String(index),
+  })
+  const resolver = createAxResolver(async () => ({ ok: false, reason: 'consent_required' }))
+  const choose = (...nodes: ReturnType<typeof field>[]) =>
+    resolver.resolve(
+      { ...snapshot, nodes: [snapshot.nodes[0]!, ...nodes] },
+      { ...query, role: 'AXTextField', label: '', action: 'type_text' },
+      signal(),
+    )
+  const found = await choose(field(1), field(2, 'smart search field'))
+
+  assert.ok('target' in found)
+  assert.equal(found.target.token, 's1:1')
+  assert.ok(!('target' in (await choose(field(1), field(2)))))
+})
+
 test('a covered name in the request must be on the chosen control', async () => {
   const screen = (...nodes: { label?: string; title?: string; description?: string }[]) => ({
     ...snapshot,

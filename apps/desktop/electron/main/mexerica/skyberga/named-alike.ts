@@ -8,6 +8,10 @@ const FIELDS = new Set(['AXTextField', 'AXTextArea', 'AXComboBox', 'AXSearchFiel
 export const norm = (value: string) =>
   value.normalize('NFKC').trim().toLowerCase().replace(/\s+/gu, ' ')
 
+/** Whether the page or the app gave it no name, as a search box with only a hint inside. */
+export const nameless = ({ label, title, description }: Omit<Named, 'role'>) =>
+  ![label, title, description].some((name) => name?.trim())
+
 /** The only control with exactly this name, when the kind asked for has none: a link called a button. */
 export function namedAlike<N extends Named, M extends { node: N; ancestors: readonly N[] }>(
   all: readonly M[],
