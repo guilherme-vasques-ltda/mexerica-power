@@ -20,8 +20,21 @@ export const queryKeys = {
     ['user', userId, 'chat-summary-available'] as const,
   replySwitch: (teamId: string, userId: string) =>
     [...queryKeys.team(teamId), 'reply-switch', userId] as const,
-  replySuggestions: (teamId: string, userId: string, channelId: string, messageId: string) =>
-    [...queryKeys.team(teamId), 'reply-suggestions', userId, channelId, messageId] as const,
+  replySuggestions: (
+    teamId: string,
+    userId: string,
+    channelId: string,
+    messageId: string,
+    revision?: string,
+  ) =>
+    [
+      ...queryKeys.team(teamId),
+      'reply-suggestions',
+      userId,
+      channelId,
+      messageId,
+      revision,
+    ] as const,
   usageSpike: (teamId: string, userId: string | undefined) =>
     [...queryKeys.team(teamId), 'usage-spike', userId] as const,
   answerSuggestion: (teamId: string, sessionId: string, requestId: string, updatedAt?: string) =>

@@ -10,6 +10,7 @@ import { t } from '../../i18n'
 import { announce } from '../a11y/announce'
 
 import { useReplySwitch } from './replies'
+import { UseSuggestion } from './UseSuggestion'
 
 import type { ReplyOffer } from './replies'
 import type { KeyboardEvent } from 'react'
@@ -51,12 +52,13 @@ export function ReplyOptions({
       onKeyDown={onKeyDown}
       className="mb-2 min-w-0 text-[12px] text-tertiary"
     >
-      <div className="mb-1 flex min-w-0 items-center gap-1">
-        <p className="min-w-0 flex-1">
+      <div className="mb-1 flex min-w-0 flex-wrap items-center gap-1">
+        <p className="min-w-0 flex-1 basis-32 break-words">
           {t('Suggested replies')}
           <span aria-hidden> · </span>
           {t('These suggestions use your own AI.')}
         </p>
+        <UseSuggestion text={replies.options[0]} onUse={onUse} />
         <Button variant="ghost" size="xs" onClick={onDismiss}>
           {t('Dismiss')}
           <span aria-hidden>
@@ -86,8 +88,8 @@ export function ReplyOptions({
           </MenuContent>
         </Menu>
       </div>
-      <div className="flex flex-wrap gap-1.5">
-        {replies.options.map((text, index) => (
+      <div className="flex flex-wrap gap-1.5 empty:hidden">
+        {replies.options.slice(1).map((text) => (
           <Button
             key={text}
             variant="secondary"
@@ -98,11 +100,6 @@ export function ReplyOptions({
             <span dir="auto" className="min-w-0 break-words">
               {text}
             </span>
-            {index === 0 && (
-              <span aria-hidden>
-                <Kbd combo="tab" />
-              </span>
-            )}
           </Button>
         ))}
       </div>

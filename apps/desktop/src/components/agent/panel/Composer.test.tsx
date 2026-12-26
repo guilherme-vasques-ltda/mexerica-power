@@ -1022,3 +1022,60 @@ for (const [surface, props] of Object.entries({
       await close()
     }
   })
+
+for (const kind of ['job', 'bot']) {
+  test(`the ${kind} suggestion is a placeholder until right arrow accepts it without sending`, async () => {
+    const first = 'Show me the latest changes'
+    const replies =
+      kind === 'bot' ? { teamId: 'team', id: 'last', options: [first, 'Compare them'] } : undefined
+    const onSend = mock(() => true)
+    const { host, close } = await mount(
+      <Composer
+        {...chat}
+        onSend={onSend}
+        draftKey={`inline-${kind}`}
+        replies={replies}
+        promptSuggestion={replies ? null : first}
+      />,
+    )
+
+    try {
+      const editor = host.querySelector<HTMLElement>('[role=textbox]')
+
+      assert.ok(editor)
+      assert.equal(editor.getAttribute('aria-placeholder'), first)
+      assert.equal(editor.textContent, '')
+      assert.ok(host.querySelector('[aria-label="Send"]')?.hasAttribute('disabled'))
+      assert.ok(
+        ![...host.querySelectorAll('button')].some((button) => button.textContent === first),
+      )
+      if (replies) assert.ok(host.textContent?.includes('Compare them'))
+      const arrow = new KeyboardEvent('keydown', {
+        key: 'ArrowRight',
+        bubbles: true,
+        cancelable: true,
+      })
+
+      await act(async () => {
+        editor.focus()
+        editor.dispatchEvent(arrow)
+      })
+      assert.equal(arrow.defaultPrevented, true)
+      assert.equal(editor.textContent, first)
+      const moveCaret = new KeyboardEvent('keydown', {
+        key: 'ArrowRight',
+        bubbles: true,
+        cancelable: true,
+      })
+
+      await act(async () => {
+        editor.dispatchEvent(moveCaret)
+      })
+      assert.equal(moveCaret.defaultPrevented, false)
+      assert.equal(editor.textContent, first)
+      assert.equal(onSend.mock.calls.length, 0)
+    } finally {
+      await close()
+    }
+  })
+}

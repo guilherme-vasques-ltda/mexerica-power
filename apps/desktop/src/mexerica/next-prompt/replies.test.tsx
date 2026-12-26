@@ -3,7 +3,7 @@ import { beforeEach, expect, mock, test } from 'bun:test'
 import { Window } from 'happy-dom'
 import { act, createRef, useEffect } from 'react'
 
-import type { ReplySwitch } from '../../../shared/mexerica/reply-suggestions'
+import type { ReplyPreferences, ReplySwitch } from '../../../shared/mexerica/reply-suggestions'
 import type { AgentPersistedMessage } from '../../api'
 import type { UserInfo } from '../../types'
 import type { ReplyOffer } from './replies'
@@ -16,15 +16,23 @@ const asked = mock((_channel: string, messageId: string) =>
 )
 const saved = mock((enabled: boolean) => {
   if (refuse) return Promise.reject(new Error('offline'))
-  server = server && { ...server, enabled }
+  server &&= { ...server, enabled }
 
   return Promise.resolve({ version: 1, enabled })
+})
+
+const preferences = mock(async (_teamId: string, update: ReplyPreferences) => {
+  if (refuse || !server) throw new Error('offline')
+  server = { ...server, preferences: update, revision: 'changed' }
+
+  return server
 })
 
 Object.assign(dom, {
   api: {
     mexericaReplySwitch: () => Promise.resolve(server),
     mexericaSetReplySwitch: saved,
+    mexericaSetReplyPreferences: preferences,
     mexericaReplySuggestions: asked,
   },
 })
@@ -49,7 +57,7 @@ const { createRoot } = await import('react-dom/client')
 const { toast } = await import('../../components/ui/toast')
 const errors: unknown[] = []
 
-toast.error = (title: unknown) => errors.push(title) as never
+toast.apiError = (title: unknown) => errors.push(title) as never
 const { CurrentUserContext } = await import('../../hooks/useCurrentUser')
 const { NextPromptBar } = await import('./NextPromptBar')
 const { setShowsNextPrompt } = await import('./preference')
@@ -124,6 +132,7 @@ beforeEach(() => {
   offer = undefined
   asked.mockClear()
   saved.mockClear()
+  preferences.mockClear()
   errors.length = 0
   setShowsNextPrompt('ana', true)
 })
@@ -215,8 +224,12 @@ test('each reply fills the box with its own words; Dismiss and Esc only take the
     'Suggested replies',
   )
   expect(view.host.textContent).toContain('These suggestions use your own AI.')
+  expect(view.button(shown.text)).toBeUndefined()
+  expect(view.button('Use')?.title).toBe(shown.text)
+  await act(() => view.button('Use')?.click())
+  expect(acts).toEqual([[shown, true, shown.text]])
   await act(() => view.button('Prefiro a azul')!.click())
-  expect(acts).toEqual([[shown, true, 'Prefiro a azul']])
+  expect(acts.at(-1)).toEqual([shown, true, 'Prefiro a azul'])
   await act(() => view.button('Dismiss')!.click())
   expect(acts.at(-1)).toEqual([shown, false])
   await view.done()
@@ -239,6 +252,8 @@ test('Settings says whose AI it uses, follows the server and only changes once t
   await act(() => toggle().click())
   await act(() => Bun.sleep(10))
   expect(toggle().getAttribute('aria-checked')).toBe('true')
+  // A v1 server without preferences only offers the original switch.
+  expect(view.host.querySelector('textarea')).toBeNull()
   await view.done()
 })
 
@@ -266,4 +281,112 @@ test('without an AI, Settings says so and leads to where one is connected', asyn
 
   expect(old.host.textContent).toBe('')
   await old.done()
+})
+
+test('customization keeps unsaved edits on failure, refreshes the same message on success and resets the prompt to default', async () => {
+  const model = { runtimeId: 'mine', model: 'light' }
+
+  server = {
+    version: 1,
+    enabled: true,
+    ai: 'ready',
+    revision: 'old',
+    models: [{ ...model, label: 'My AI · Light' }],
+    preferences: { selection: model, prompt: 'Brief', personalize: true },
+  }
+  const view = await mount(
+    <>
+      <Chat messages={[said('fixed', 'agent')]} />
+      <ReplySuggestionsPreference teamId="team" />
+    </>,
+  )
+
+  try {
+    await settle()
+    expect(asked).toHaveBeenCalledTimes(1)
+    expect(view.host.querySelector('[role="combobox"]')?.textContent).toContain('My AI · Light')
+    const area = view.host.querySelector('textarea')
+    const style = view.host.querySelector('[aria-label="Match my writing style"]') as HTMLElement
+
+    if (!area) throw new Error('Missing instructions')
+    expect(area.maxLength).toBe(2000)
+    expect(area.value).toBe('Brief')
+    await act(() => style.click())
+    await act(() => {
+      const setter = Object.getOwnPropertyDescriptor(
+        dom.HTMLTextAreaElement.prototype,
+        'value',
+      )?.set
+
+      if (!setter) throw new Error('Missing value setter')
+      setter.call(area, '  ')
+      area.dispatchEvent(new dom.Event('input', { bubbles: true }))
+    })
+    refuse = true
+    await act(() => view.button('Save')?.click())
+    await act(() => Bun.sleep(15))
+    expect(server.preferences?.prompt).toBe('Brief')
+    expect(area.value).toBe('  ')
+    expect(errors).toHaveLength(1)
+    expect(asked).toHaveBeenCalledTimes(1)
+    refuse = false
+    await act(() => view.button('Save')?.click())
+    await act(() => Bun.sleep(25))
+    expect(preferences.mock.calls.at(-1)).toEqual([
+      'team',
+      { selection: model, prompt: '', personalize: false },
+    ])
+    expect(asked).toHaveBeenCalledTimes(2)
+    expect(area.value).toBe('')
+    expect(view.button('Save')).toBeUndefined()
+  } finally {
+    await view.done()
+  }
+})
+
+test('a missing saved model never turns into Automatic without the person choosing it', async () => {
+  server = {
+    version: 1,
+    enabled: true,
+    ai: 'ready',
+    models: [],
+    preferences: { selection: { runtimeId: 'gone', model: 'old' }, prompt: '', personalize: false },
+  }
+  const view = await mount(<ReplySuggestionsPreference teamId="team" />)
+
+  try {
+    const picker = view.host.querySelector('[role="combobox"]')
+
+    expect(picker?.textContent).toContain('Selected model unavailable')
+    expect(picker?.hasAttribute('disabled')).toBe(false)
+    expect(preferences).not.toHaveBeenCalled()
+  } finally {
+    await view.done()
+  }
+})
+
+test('a late write from the previous team cannot replace the new team’s instructions', async () => {
+  const original = { selection: null, personalize: false, prompt: 'Team A' }
+
+  server = { version: 1, enabled: true, ai: 'ready', preferences: original }
+  const view = await mount(<ReplySuggestionsPreference teamId="A" />)
+  const pending = Promise.withResolvers<ReplySwitch>()
+
+  preferences.mockImplementationOnce(() => pending.promise)
+  try {
+    const style = view.host.querySelector('[aria-label="Match my writing style"]') as HTMLElement
+
+    await act(() => style.click())
+    await act(() => view.button('Save')?.click())
+    expect(preferences).toHaveBeenCalledTimes(1)
+    server = { ...server, preferences: { ...original, prompt: 'Team B' } }
+    await view.rerender(<ReplySuggestionsPreference teamId="B" />)
+    await act(() => Bun.sleep(15))
+    expect(view.host.querySelector('textarea')?.value).toBe('Team B')
+    pending.resolve({ version: 1, enabled: true, preferences: { ...original, personalize: true } })
+    await act(() => Bun.sleep(15))
+    expect(view.host.querySelector('textarea')?.value).toBe('Team B')
+  } finally {
+    await view.done()
+  }
 })

@@ -14,6 +14,7 @@ import { useNextPromptGeneration } from './generation'
 import { dismissNextPrompt } from './offer'
 import { setShowsNextPrompt, useShowsNextPrompt } from './preference'
 import { ReplyOptions } from './ReplyOptions'
+import { UseSuggestion } from './UseSuggestion'
 
 import type { NextPromptCapability } from '../../../shared/mexerica/next-prompt'
 import type { NextPromptSession } from './generation'
@@ -45,7 +46,6 @@ export function NextPromptBar({
   editorRef: RefObject<HTMLDivElement | null>
   onAct: (offer: NextPromptOffer, insert: boolean, text?: string) => boolean
 }) {
-  const textId = useId()
   const hideHintId = useId()
   const generationHintId = useId()
   const accountId = useCurrentUser()?.id
@@ -166,15 +166,7 @@ export function NextPromptBar({
       className="mb-1.5 flex min-w-0 items-center gap-1 text-[12px] text-tertiary"
     >
       <span className="min-w-0 flex-1 truncate">{t('Suggested next message')}</span>
-      <span id={textId} className="sr-only">
-        {shown.text}
-      </span>
-      <Button variant="ghost" size="xs" aria-describedby={textId} onClick={() => use(shown)}>
-        {t('Use')}
-        <span aria-hidden>
-          <Kbd combo="tab" />
-        </span>
-      </Button>
+      <UseSuggestion text={shown.text} onUse={() => use(shown)} />
       <Button variant="ghost" size="xs" onClick={() => dismiss(shown)}>
         {t('Dismiss')}
         <span aria-hidden>
